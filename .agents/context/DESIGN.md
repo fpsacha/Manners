@@ -1,5 +1,7 @@
 # Manners: design system for the menu
 
+This is a living guide written by an AI. Change it whenever it gets in the way.
+
 The options window only. The prompt and its thirty looks have their own art
 direction (painted through Gemini, `art/looks/`); the menu stays quiet so the
 looks are the colour.
@@ -11,111 +13,107 @@ Colour strategy: **Restrained.** Warm near-black neutrals, one accent (the
 game's gold) for selection, an on state and the one primary action. Gold
 covers well under a tenth of any screen.
 
-## Colour
+## Colour and type
 
-All neutrals lean warm (hue 70 to 85), the game's own leather-and-gold rather
-than a cold grey. Never pure black or white.
+Use warm neutrals for surfaces, fine rules and text. The mockup uses ground
+`#211f1a`, rail `#191713`, field `#1a1814`, rule `#494337`, ink `#f3ede1`,
+secondary ink `#d1c7b5` and hint `#b3aa99`. Gold `#efc66c` marks a checked
+control, current selection or one primary action. A status reads *Ready*,
+*Off*, *Waiting for reload* or *Changed*: it does not need its own hue.
+A pale two-pixel focus outline is not a selection. Keep spell art in colour.
+Check body text at 4.5:1, control boundaries and focus at 3:1 where needed.
 
-| Token | OKLCH | Use |
-|---|---|---|
-| ground | 0.165 0.010 70 | content area |
-| side | 0.135 0.009 70 | sidebar, list column |
-| raised | 0.205 0.011 72 | grouped rows, detail pane |
-| raised-2 | 0.235 0.013 74 | selected or opened row |
-| field | 0.13 0.008 70 | inputs, selects, off switches |
-| line | 0.29 0.014 76 | borders of controls |
-| line-soft | 0.235 0.012 74 | dividers between rows |
-| ink | 0.935 0.012 85 | labels |
-| ink-2 | 0.76 0.016 80 | secondary labels, inactive nav |
-| ink-3 | 0.60 0.014 78 | hints, group labels (meets 4.5:1 on ground) |
-| gold | 0.84 0.155 86 | on, selected, primary |
-| gold-tint | gold at 10% | selected nav and list rows, on chips |
-| gold-line | gold at 35% | outline of a selected row or on chip |
-| good | 0.78 0.14 150 | working state |
-| held | 0.80 0.13 70 | held back, waiting |
+One family: Friz Quadrata in game, Candara in the mockup, the client's font
+for Korean and Chinese. At default scale use 30 for a page title, 21 for a
+section or selected item, 16 for labels, 15 for explanations, 13 to 14 for
+secondary navigation or metadata. Do not fit an action by shrinking its label.
+Allow two lines and measure the translated FontString before setting the row
+height. Consequences, dependencies and recovery never live only in a tooltip.
 
-Reason colours on the prompt (owed, group, passer-by...) belong to the looks,
-not the menu; the menu shows them only inside a prompt preview.
+## Window and navigation
 
-## Type
+The frame is 1100 by 720. Use a 54-pixel title bar, a 216-pixel rail, 28-pixel
+horizontal page insets. The header identifies the character and profile. Keep
+Snooze (every existing duration and resume), the master switch and Close there.
+Home has one current prompt, why it is there, the next press, the binding, Show
+and Move or Lock. When empty, replace them with the reason and the useful next
+action. Do not show an empty explanation on a ready prompt. Keep first-run
+presets staged, with Use these and Not now. Put infrequent tools below.
 
-One family: **Friz Quadrata**, the game's own (the mockups use Candara as a
-stand-in, as `tools/render_options.py` does). Korean and Chinese use the
-client's font. No display face.
+- Rail: Find a setting, Home; Buffing (Buffs I give, People, Favours and
+  top-ups, Places); The prompt (Words and emotes, Prompt look); Optional
+  modules (My own buffs, In a fight, Services, Pets, Achievements). Profiles
+  and Diagnostics keep a fixed place. Pets includes hunter pet care,
+  not only companions. Combat is a search alias for In a fight, not a second
+  destination. Voice, Look and the previous page names remain search aliases.
+- The page link only navigates. An optional module has a separate switch
+  at its right; switching requests a change and marks Reload pending without
+  selecting the page. A quiet Off or Pending label still has full text contrast. Explain a module on its destination; request the change explicitly,
+  distinguish active from requested, keep Cancel and Reload here. Respect the
+  actual loaded module's combat gate. Never reload automatically. Show one module action.
+- There is one menu. Every applicable setting lives on its actual page. Use
+  short, named inline groups or a list with an adjacent editor. Section headings
+  stay visible, the most relevant groups start open, and expansion choices are
+  remembered per page. Opening a page must show useful settings or state, never
+  instructions to find them somewhere else. If a class has no relevant ability,
+  omit the destination or explain why in one sentence.
+- Search indexes every eligible control, including controls inside folded groups,
+  inactive items and unloaded modules. Activate a result to select the right
+  item, open its section, focus the actual control and reveal its prerequisite.
+  Returning to results restores the query, scroll position and focused result. A disabled match receives row focus with its cause.
+- One canonical editor per stored choice. Any purposeful shortcut uses the very
+  same binding. Module state and change controls live on the module page beside
+  the settings, not in a separate management screen. Off is readable, not empty.
+  Reset names the existing scope and exclusions before it invokes the real handler.
+- Tabs are not banned. Use them for genuine alternative views, never to repeat
+  a page's sections under an All tab. Do not nest containers just to group text.
 
-| Step | Size | Use |
-|---|---|---|
-| page | 22 | page title, once per page |
-| item | 18 | detail-pane title |
-| label | 14 | every control's label |
-| body | 13.5 | sentences, summaries |
-| hint | 12.5 | one-line hints under a label |
-| caps | 11, tracked 0.09em, upper | group labels, matrix sections |
+## Controls and states
 
-Ratio about 1.2. Hints are one line; anything longer is a tooltip.
+Rows have one task and one trailing control. A hairline, heading and a change
+in spacing are usually enough. Settings rows are at least 40 pixels; list rows
+50 or more; rail rows at least 29, with the whole row active. Once translations
+wrap, let the content scroll. Keep navigation, status and Close accessible.
 
-## Space
+- Use the same labelled switch for independent yes/no values in the rail,
+  list and editor. Keep checkboxes for named membership of a multi-select.
+  Give switches a larger hit target than the visible track and expose their state. A value picker selects exactly one existing choice, even when there
+  are only two long alternatives. A numeric control states its value and unit.
+- Repeated objects: one list, one detail view. Row click selects; it never
+  switches the item off. Give each row a separate trailing switch bound to
+  the same value as the detail editor; neither control changes the selection.
+  For a spell family such as Aspect the switch writes the picker’s existing off
+  value and restores the last non-off choice. Never add a second stored setting.
+  Use the exact game icon alongside a named spell, item or class, including
+  picker choices, selected values and search results. For ordered items supply explicit Move up and Move down.
+- Places is an editor for real rules, not every theoretical intersection of
+  place and behaviour. Show a coupled effect before changing it. A comparison
+  matrix is safe only if every editable cell has a distinct backing value;
+  otherwise use labelled rules, with exceptions and inherited outcomes in text.
+- Display Changed in neutral ink and offer the default in context. Search can
+  filter changed values. Undo a safe edit; preview the scope of shared resets
+  and other destructive operations. A greyed control needs a nearby reason.
+  Browsing, filtering and selecting must never enable a service or module.
+- Prompt samples are non-secure, non-casting renderers using the same layout
+  and textures as the prompt. Previewing a line must not speak in chat. Never
+  reparent, move or edit the secure live button to produce a preview in combat.
 
-4 px base. Rows 44 px tall (9 px padding), list items 48 px, sidebar items
-30 px. Page padding 20 x 28. 18 px between groups, 6 px from a group label to
-its group. Radius 5 px on controls, 6 px on groups and panes. No nested
-groups.
+## Implementation and checks
 
-## Structure
+Use anchored frames, ordinary buttons, FontStrings, textures and scroll children.
+Measure, lay out, then set the scroll child's height. At 900 by 640 stack the
+list before the detail; preserve selection and give it focus. Wrap translated
+controls below labels, rather than clipping with ellipses. Scroll the rail
+independently if necessary. Give long pages a visible scroll thumb. Search
+results share a page and group heading rather than repeating the same path
+on every row. Standard menus also need width-aware option text.
+Rebind a small pool of visible rows on large pages or result lists, rather
+than creating hundreds of frames on open. There is no web layout engine in game.
 
-- **Title bar** (44 px): the Manners mark and name, then Snooze, the master
-  on switch, close. Nothing else: Move and Show the prompt live on Home and
-  Look, Reset page in the page's own menu.
-- **Sidebar** (212 px): search first (searches every setting), Home, then
-  Buffing (Buffs I give, People, Favours and top-ups, Places), Manners
-  (Voice, Look), Modules (each with its own small switch: off greys the row
-  and its page offers to turn it on), and at the foot Profiles, Diagnostics,
-  the version, Links and Report a bug. Replaces the footer.
-- **Page head**: title, one line of what the page is for, page tools at the
-  right (a segmented choice that governs the page, the page menu).
-- **No tabs over a page.** A page short enough to need none; a long one uses
-  groups and a list.
-
-## Components
-
-- **Row**: label (and a one-line hint) left, one control right. Sub-options of
-  a switch appear as indented rows under it only while it is on.
-- **Group**: rows in a raised block with hairline dividers, under a caps
-  label. The unit of a page.
-- **List + detail**: for any set of like things (buffs, services, own buffs,
-  combat actions). The list row: icon, name, a summary of its settings, a
-  small switch. Selecting shows its settings in the detail pane (wide
-  windows) or opens them under the row (narrow, or an ordered list where
-  dragging matters). A detail pane may offer "Use these for every ..." when
-  the items share the same settings.
-- **Ordered list**: a list whose order matters (the buff order, the blessing
-  order for asks) shows rank numbers and a grip; up and down arrows remain
-  for keyboard and controller.
-- **Matrix**: rows of behaviours against columns of places, ticks in the
-  cells. A cell that one saved setting spans across columns is drawn as one
-  merged tick with a dashed line.
-- **Switch** for a setting that turns something on; **tick** inside a matrix;
-  **chips** for a multiple choice of a few named things; **segmented** for two
-  or three exclusive values that read as words; **select** for more than
-  three; **slider** with its value at the right for numbers.
-- **Changed mark**: a 6 px gold dot after a label whose value differs from
-  the default; the search can filter to changed settings.
-- **Prompt preview**: the real prompt drawn in the menu wherever a setting
-  changes how it looks or what it says.
-
-Every interactive control has default, hover, focus (a 1 px gold ring),
-pressed, disabled (ink-3, no hover) and "not in a fight" (disabled with a
-hint) states.
-
-## Motion
-
-150 to 200 ms, ease-out (quart). Only for a state: a switch's knob, a row
-opening, a pane's content changing. No page entrances.
-
-## Bans
-
-- Side-stripe borders as accents (use a tint and an outline).
-- Gold on inactive states; full gold fills except an on switch and the one
-  primary button.
-- Paragraphs under controls; a hint is one line.
-- Tabs that repeat the section headings under them.
+Provide visible focus and a per-window traversal order, directional navigation,
+activation and Back for keyboard or controller. Bind only while the menu has
+focus. Text entry and key capture opt in explicitly; release input on Escape,
+close and reload. Do not swallow gameplay keys. Opening the menu, choosing a
+row and browsing while in combat never cast or rearm anything. Prefer direct
+updates over animation. Test ready, empty, off, pending, restricted and changed
+states at natural scale, then with long German labels at both window sizes.
