@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Names in Cyrillic:** on a client in English, French, German or another language written in Latin letters, a name
+  written in Cyrillic no longer shows as empty boxes on the prompt and in the list under it.
+
 ## 1.15.26
 
 *10 December 2026*

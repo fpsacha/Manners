@@ -133,8 +133,54 @@ end
 -- FitLine left it, when FitLine measured it there, so a look need not measure
 -- again. `paths` names a face for one line where a look sets it apart (the
 -- name's), the rest keeping `path`; ApplyStyle empties it for every style.
+-- `face` is the file each line was last set in by FitLine (nil: not known, so
+-- the next fit sets it).
 local fit = { path = nil, flags = "", base = {}, size = {}, room = {}, drawn = {}, width = 0, textX = 0,
-	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {} }
+	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {} }
+
+-- Cyrillic on a client that writes in Latin letters. A name from a player
+-- whose client writes in Russian is in Cyrillic, and the faces a western
+-- client draws the prompt in have no Cyrillic letters: Friz Quadrata (the
+-- default), Morpheus and Skurri as the game ships them for the Latin
+-- alphabet, and Manners' own four (Fonts/). Each letter came out as an empty
+-- box. The game keeps a Cyrillic cut of its three (the ones LibSharedMedia
+-- registers on a Russian client, and the ones Blizzard_Fonts_Shared's
+-- families name for the alphabet "russian"); a line holding Cyrillic is drawn
+-- in that cut, and Manners' own fonts give way to Friz Quadrata's. Any other
+-- file (Arial Narrow has the letters, a font from another addon may) is left
+-- as the player chose it. Keys are lower case with backslashes.
+local CYRILLIC_FRIZ = "Fonts\\FRIZQT___CYR.TTF"
+local CYRILLIC_FACE = {
+	["fonts\\frizqt__.ttf"] = CYRILLIC_FRIZ,
+	["fonts\\morpheus.ttf"] = "Fonts\\MORPHEUS_CYR.TTF",
+	["fonts\\skurri.ttf"] = "Fonts\\SKURRI_CYR.TTF",
+	["interface\\addons\\manners\\fonts\\cinzel.ttf"] = CYRILLIC_FRIZ,
+	["interface\\addons\\manners\\fonts\\alegreya.ttf"] = CYRILLIC_FRIZ,
+	["interface\\addons\\manners\\fonts\\medievalsharp.ttf"] = CYRILLIC_FRIZ,
+	["interface\\addons\\manners\\fonts\\imfellenglish.ttf"] = CYRILLIC_FRIZ,
+}
+
+-- Whether a line holds a Cyrillic letter: U+0400 to U+04FF, which UTF-8
+-- writes as a lead byte 0xD0 to 0xD3 and one continuation byte.
+local function HasCyrillic(text)
+	return type(text) == "string" and text:find("[\208-\211][\128-\191]") ~= nil
+end
+
+-- The face a line is drawn in: `path`, or its Cyrillic cut when the line
+-- holds Cyrillic and `path` has none. A secret or unknown text keeps `path`.
+local function FaceFor(path, text)
+	if type(path) ~= "string" or not HasCyrillic(text) then return path end
+	return CYRILLIC_FACE[path:gsub("/", "\\"):lower()] or path
+end
+
+-- The text a line holds, when it can be read: what the caller passed, or what
+-- the font string says; nil for a secret one. On every repaint, so no pcall:
+-- GetText does not throw, and a secret answer is checked as SetLine checks it.
+local function ReadableText(fs, text)
+	if text == nil then text = fs:GetText() end
+	if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then return nil end
+	return text
+end
 
 -- The inset from the right-hand edge when nothing is beside the lines.
 local EDGE_ROOM = 10
@@ -175,22 +221,24 @@ end
 local function FitLine(fs, text)
 	local base = fit.base[fs]
 	if not base or not fit.path then return end
-	local path = fit.paths[fs] or fit.path
+	-- In the line's Cyrillic cut when it holds Cyrillic (CYRILLIC_FACE), read
+	-- from the font string when the caller did not say what it holds.
+	local path = FaceFor(fit.paths[fs] or fit.path, ReadableText(fs, text))
 	local room = fit.room[fs] or math.max(MIN_ROOM, fit.width - (fit.left or fit.textX) - (fit.right or EDGE_ROOM))
 	local memo = text ~= nil and fit.memo[fs] or nil
 	if memo and memo.text == text and memo.room == room and memo.base == base
 		and memo.path == path and memo.flags == fit.flags then
-		if fit.size[fs] ~= memo.size then
+		if fit.size[fs] ~= memo.size or fit.face[fs] ~= path then
 			SafeFont(fs, path, memo.size, fit.flags)
-			fit.size[fs] = memo.size
+			fit.size[fs], fit.face[fs] = memo.size, path
 		end
 		fit.drawn[fs] = memo.width
 		if S.activeLook then S.activeLook:Fitted(fs) end
 		return
 	end
-	if fit.size[fs] ~= base then
+	if fit.size[fs] ~= base or fit.face[fs] ~= path then
 		SafeFont(fs, path, base, fit.flags)
-		fit.size[fs] = base
+		fit.size[fs], fit.face[fs] = base, path
 	end
 	local least = math.max(7, math.floor(base * 0.8 + 0.5))
 	local size = base
@@ -382,7 +430,7 @@ local function StyleText(p, style, fontPath, textX, chipRoom, twoLine, countSize
 	fit.path, fit.flags, fit.paths = fontPath, outline, {}
 	fit.width, fit.textX, fit.chipRoom, fit.twoLine = p.width, textX, chipRoom, twoLine
 	fit.base[R.nameText], fit.base[R.subText] = p.fontSize, subSize
-	fit.size, fit.memo = {}, {}
+	fit.size, fit.memo, fit.face = {}, {}, {}
 	SafeFont(R.nameText, fontPath, p.fontSize, outline)
 	SafeFont(R.subText, fontPath, subSize, outline)
 	fit.size[R.nameText], fit.size[R.subText] = p.fontSize, subSize
@@ -453,4 +501,5 @@ end
 lib.ink, lib.fit, lib.GREYS = ink, fit, GREYS
 lib.EDGE_ROOM, lib.TEXT_CONTRAST = EDGE_ROOM, TEXT_CONTRAST
 lib.Legible, lib.TextWidth, lib.FitLine, lib.SetLine = Legible, TextWidth, FitLine, SetLine
+lib.FaceFor = FaceFor
 lib.ShowChip, lib.StyleText = ShowChip, StyleText
