@@ -491,6 +491,21 @@ do
 end
 
 do
+	local scenario = "pets: hidden journal answers do not summon or count as failures"
+	with(scenario, { flavour = "camelot", on = true, journal = { owned = 2, works = false } }, function(ns)
+		for _ = 1, ns.Pet.GIVE_UP + 1 do
+			world.journal.refuse = true
+			local before = #world.journal.calls
+			tick(ns, ns.Pet.TRY_EVERY + 1)
+			if #world.journal.calls ~= before then fail(scenario, "summoned on an unreadable journal") end
+			world.journal.refuse = false
+			tick(ns, ns.Pet.TRY_EVERY + 1)
+			if #world.journal.calls ~= before + 1 then fail(scenario, "withheld answers counted as failures") end
+		end
+	end)
+end
+
+do
 	local scenario = "pets: a journal that brings nothing out three times is left to the player"
 	with(scenario, { flavour = "camelot", on = true, journal = { owned = 2, works = false } }, function(ns)
 		for _ = 1, ns.Pet.GIVE_UP + 2 do tick(ns, ns.Pet.TRY_EVERY + 1) end

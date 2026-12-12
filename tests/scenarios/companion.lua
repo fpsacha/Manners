@@ -282,6 +282,69 @@ local function rig(ns, blocking)
 end
 
 do
+	local scenario = "companion: page reset stops automatic moments and keeps hunter settings"
+	with(scenario, function(ns)
+		local r = rig(ns)
+		fight(50)
+		companionEntry(ns)
+		local beast = ns.db.profile.beast
+		beast.mend = false
+		ns.OptionsPage.ResetPage("pet")
+		if beast.companion or beast.companionMode then fail(scenario, "reset left automatic moments on") end
+		if ns.PlayerClass() ~= "HUNTER" and beast.mend then fail(scenario, "reset changed hidden hunter settings") end
+		if r.keys() and r.keys():IsShown() then fail(scenario, "a parked moment survived reset") end
+		r.done()
+	end)
+end
+
+do
+	local scenario = "companion: a profile can turn moments back on after a reset"
+	with(scenario, function(ns)
+		-- Mock.deliver checks the actual registration after UnregisterAllEvents.
+		local create, made = CreateFrame, {}
+		CreateFrame = function(...)
+			local frame = create(...)
+			made[#made + 1] = frame
+			return frame
+		end
+		H.findOption(ns.optionsTable, "beastCompanion").set(nil, true)
+		CreateFrame = create
+		local listener
+		for _, frame in ipairs(made) do
+			if frame.events and frame.events.QUEST_TURNED_IN then listener = frame end
+		end
+		if not listener then fail(scenario, "missing companion listener") return end
+		ns.OptionsPage.ResetPage("pet")
+		if listener.events.QUEST_TURNED_IN then fail(scenario, "still listening after reset") end
+		ns.db.profile.beast.companion = true
+		companionEntry(ns)
+		Mock.deliver(listener, "PLAYER_REGEN_DISABLED")
+		Mock.advance(50)
+		Mock.deliver(listener, "PLAYER_REGEN_ENABLED")
+		Mock.advance(4)
+		local entry = companionEntry(ns)
+		if not entry or entry.bond ~= "praise" then fail(scenario, "no moment after enabling by profile") end
+	end)
+end
+
+do
+	local scenario = "companion: a parked moment checks the switch again before sending"
+	with(scenario, function(ns)
+		local r = rig(ns)
+		fight(50)
+		companionEntry(ns)
+		local keys = r.keys()
+		if not keys then r.done() fail(scenario, "no pending moment") return end
+		ns.db.profile.beast.companionPraise = false
+		Mock.fire(keys, "OnKeyDown", "A")
+		if #r.sent ~= 0 then fail(scenario, "sent a disabled moment") end
+		H.findOption(ns.optionsTable, "beastCompanion").set(nil, false)
+		if keys:IsShown() then fail(scenario, "kept listening while disabled") end
+		r.done()
+	end)
+end
+
+do
 	local scenario = "companion: by itself, the scan sends nothing and a key press sends the emote"
 	with(scenario, function(ns)
 		local mode = H.findOption(ns.optionsTable, "beastCompanionMode")

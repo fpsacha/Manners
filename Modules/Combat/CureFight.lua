@@ -206,6 +206,7 @@ for index = 1, 2 do
 end
 
 local header, armedList, armedTwo, armedKinds
+local armedRanks = {}
 -- The spells the first button's macro holds on Shift and on Ctrl (nil: none),
 -- the modifier of each spell of its list ([spell] = "shift", "ctrl" or false),
 -- and the choice they were armed from.
@@ -415,20 +416,22 @@ local function Arm(slot, macro)
 end
 
 -- A slot's person buttons: the cure by name at a unit of their own, and the
--- slot's Shift and Ctrl cures where its macro has them. `spell` nil: disarmed.
+-- slot's Shift and Ctrl cures where its macro has them. A modifier may be
+-- the only spell. An explicit Nothing must block fallback to the plain spell.
 -- Out of combat only. Answers how many are armed.
-local function ArmPeople(slot, spell, shiftSpell, ctrlSpell)
+local function ArmPeople(slot, spell, shiftSpell, ctrlSpell, none)
 	slot.peopleOn = false
 	if not slot.people then return 0 end
+	local enabled = spell or shiftSpell or ctrlSpell
 	for _, person in ipairs(slot.people) do
 		local button = person.button
-		if spell then
-			button:SetAttribute("type1", "spell")
-			button:SetAttribute("spell", spell.name)
+		if enabled then
+			button:SetAttribute("type1", spell and "spell" or "none")
+			button:SetAttribute("spell", spell and spell.name or nil)
 			button:SetAttribute("unit", person.unit)
-			button:SetAttribute("shift-type1", shiftSpell and "spell" or nil)
+			button:SetAttribute("shift-type1", shiftSpell and "spell" or none and none.shift and "none" or nil)
 			button:SetAttribute("shift-spell1", shiftSpell and shiftSpell.name or nil)
-			button:SetAttribute("ctrl-type1", ctrlSpell and "spell" or nil)
+			button:SetAttribute("ctrl-type1", ctrlSpell and "spell" or none and none.ctrl and "none" or nil)
 			button:SetAttribute("ctrl-spell1", ctrlSpell and ctrlSpell.name or nil)
 			person.armed = true
 		elseif person.armed then
@@ -438,8 +441,8 @@ local function ArmPeople(slot, spell, shiftSpell, ctrlSpell)
 			person.armed = false
 		end
 	end
-	slot.peopleOn = spell ~= nil
-	return spell and #slot.people or 0
+	slot.peopleOn = enabled ~= nil
+	return enabled and #slot.people or 0
 end
 
 -- Beside the break-free button where there is one, else the prompt's right edge:
@@ -467,14 +470,16 @@ local function Place(p)
 	for index = 1, 2 do
 		local slot = slots[index]
 		local under = Layout.AttachGet(KEY) == "under"
-		if slot.people and size .. tostring(under) ~= slot.peopleKey then
-			slot.peopleKey = size .. tostring(under)
+		local below = second.list and second.button
+		local peopleKey = size .. tostring(under) .. tostring(below ~= nil)
+		if slot.people and peopleKey ~= slot.peopleKey then
+			slot.peopleKey = peopleKey
 			for n, person in ipairs(slot.people) do
 				local at = (n - 1) * (size + PEOPLE_GAP)
 				person.button:ClearAllPoints()
 				if index == 1 and under then
 					-- Under the prompt, the row above would stand over it: below the buttons instead.
-					person.button:SetPoint("TOPLEFT", second.button or slot.button, "BOTTOMLEFT", at, -PEOPLE_GAP - (second.button and size + PEOPLE_GAP or 0))
+					person.button:SetPoint("TOPLEFT", below or slot.button, "BOTTOMLEFT", at, -PEOPLE_GAP - (below and size + PEOPLE_GAP or 0))
 				elseif index == 1 then
 					person.button:SetPoint("BOTTOMLEFT", slot.button, "TOPLEFT", at, PEOPLE_GAP)
 				else
@@ -704,7 +709,7 @@ local function ReadOne(unit, now)
 	local kind, debuff, ends, secret, back, listed, cure, threw
 	local asked = caps.secretRestrictions == true and CanList()
 	if caps.secretRestrictions == true then
-		local ok, k, d, e, s, h, n, c = pcall(ns.CureFightRead, unit, now, armedKinds)
+		local ok, k, d, e, s, h, n, c = pcall(ns.CureFightRead, unit, now, armedKinds, armedRanks)
 		if ok then
 			kind, debuff, ends, secret, back, listed, cure = k, d, e, s, h, n, c
 		else
@@ -712,7 +717,7 @@ local function ReadOne(unit, now)
 			last.threw = last.threw + 1
 		end
 	else
-		kind, debuff, ends, secret, back, listed, cure = ns.CureFightRead(unit, now, armedKinds)
+		kind, debuff, ends, secret, back, listed, cure = ns.CureFightRead(unit, now, armedKinds, armedRanks)
 	end
 	last.reads = last.reads + 1
 	if secret then last.secret = last.secret + 1 end
@@ -900,7 +905,7 @@ local function PaintPeople(slot, fighting)
 		end
 		if rec then
 			local spell = rec.spell or slot.list[1]
-			local mod = slot.index == 1 and rec.spell and modOf[rec.spell] or false
+			local mod = slot.index == 1 and modOf[spell] or false
 			local key = tostring(rec.name) .. ":" .. tostring(spell.name) .. ":" .. tostring(mod) .. ":" .. tostring(rec.class)
 			if key ~= person.paintedKey then
 				person.paintedKey = key
@@ -1334,11 +1339,20 @@ function CureFight:Refresh()
 	ReadKey(first)
 	if each then ReadKey(second) end
 	-- The first button's macro holds Shift and Ctrl in either case, so they still
-	-- cast theirs on its key; with a button each it advertises and shows only its own.
+	-- cast theirs on its key. With two buttons, only a kind that neither
+	-- button covers on its own needs a Ctrl hint on the first.
 	local macro, shiftOn, ctrlOn = MacroFor(plainSpell, shiftSpell, ctrlSpell)
 	wipe(modOf)
 	if each then
 		first.list, second.list = { plainSpell }, { shiftSpell }
+		if ctrlOn and ctrlOn ~= plainSpell and ctrlOn ~= shiftSpell then
+			for kind in pairs(ctrlOn.kinds) do
+				if not plainSpell.kinds[kind] and not shiftSpell.kinds[kind] then
+					first.list[2], modOf[ctrlOn] = ctrlOn, "ctrl"
+					break
+				end
+			end
+		end
 	else
 		first.list, second.list = {}, nil
 		for _, pick in ipairs({ { plainSpell, false }, { shiftOn, "shift" }, { ctrlOn, "ctrl" } }) do
@@ -1368,11 +1382,13 @@ function CureFight:Refresh()
 	-- The kinds a press can cast: Shift's and Ctrl's only while they are free,
 	-- or while Shift's cure has a button of its own.
 	armedKinds = {}
+	wipe(armedRanks)
 	for index = 1, 2 do
 		local slot = slots[index]
 		local kinds = {}
 		if slot.list then
 			for _, spell in ipairs(slot.list) do
+				armedRanks[spell.cure.ranks] = true
 				for kind in pairs(spell.kinds) do
 					armedKinds[kind] = true
 					kinds[kind] = true
@@ -1393,7 +1409,9 @@ function CureFight:Refresh()
 	-- A button for each person: the plain cure and the clauses of the macro; the
 	-- second slot's own cure.
 	local people = PeopleOn(db)
-	ArmPeople(first, people and macro and first.list and (plainSpell or first.list[1]) or nil, shiftOn, ctrlOn)
+	local armedPeople = people and macro and first.list
+	ArmPeople(first, armedPeople and plainSpell or nil, armedPeople and shiftOn or nil,
+		armedPeople and ctrlOn or nil, ChoseNothing(db))
 	ArmPeople(second, people and each and shiftSpell or nil)
 	placedPeople = people
 	if header then

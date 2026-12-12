@@ -136,3 +136,9 @@ mutate("Options/Diagnostics.lua",
        "\t\t\ttostring(db.prompt.thankWhisper), \"?\")\n",
        "thankdelay: the full check-up leaves the pause out",
        expect="thankdelay: on, nothing at once and the /thank after the pause", script=S)
+
+mutate("Favours.lua",
+       "if db.prompt.thankAsk == true and ns.ThankPark then return ThankFavour(seen, emote, whisper) end",
+       "",
+       "audit December: a pause ignores asking first",
+       expect="thankdelay: asking first", script="runscenarios.py")

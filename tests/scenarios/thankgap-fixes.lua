@@ -76,6 +76,18 @@ end
 
 -- ------------------------------------------------ the second buffer
 do
+	local scenario = "thankgap-fix: turning Manners off cancels the retry"
+	with(scenario, function(ns)
+		favour(ns, "nameplate1")
+		Mock.advance(1)
+		favour(ns, "nameplate2")
+		ns.db.profile.enabled = false
+		Mock.runTimers(15)
+		if thanked("nameplate2") ~= 0 then fail(scenario, "sent a thank while disabled") end
+	end)
+end
+
+do
 	local scenario = "thankgap-fix: a second buffer inside the gap is thanked once the gap is over"
 	with(scenario, function(ns, me)
 		favour(ns, "nameplate1")

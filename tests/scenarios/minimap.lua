@@ -832,7 +832,9 @@ do
 
 			owe(ns, "Anna Aim")
 			owe(ns, "Bo Bell")
+			ns.owed["Bad Stamp"] = { at = GetTime(), expires = "?" }
 			ns.RefreshBrokerText()
+			ns.owed["Bad Stamp"] = nil
 			if not tostring(broker.text):find("2 waiting", 1, true) then
 				fail(scenario, "the launcher does not count the favours waiting: " .. tostring(broker.text))
 			end

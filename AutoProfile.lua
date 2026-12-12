@@ -426,6 +426,9 @@ local function Doomed(name)
 	local sv = Saved()
 	record.saved = sv and type(sv.profiles) == "table" and sv.profiles[name] or nil
 	record.keys = P.Users(name)
+	local global = Global()
+	record.start = global and global.newCharacters == name
+	record.choices = {}
 	local stores = { Store() }
 	if sv and type(sv.char) == "table" then
 		for _, char in pairs(sv.char) do
@@ -433,6 +436,9 @@ local function Doomed(name)
 		end
 	end
 	for _, st in ipairs(stores) do
+		if type(st.chose) == "table" and st.chose.profile == name then
+			record.choices[st] = st.chose
+		end
 		if type(st.rules) == "table" then
 			for at, rule in pairs(st.rules) do
 				if rule == name then record.rules[#record.rules + 1] = { st = st, at = at } end
@@ -544,6 +550,11 @@ local UNDO = {
 		for _, rule in ipairs(r.rules) do
 			if type(rule.st.rules) == "table" and rule.st.rules[rule.at] == nil then rule.st.rules[rule.at] = r.name end
 		end
+		for st, choice in pairs(r.choices) do
+			if st.chose == nil then st.chose = choice end
+		end
+		local global = Global()
+		if r.start and global and global.newCharacters == nil then global.newCharacters = r.name end
 		return true
 	end,
 	reset = function(db, r) return PutBack(db, r.snapshot) end,
@@ -1118,6 +1129,14 @@ do
 	local Deleted = addon.ProfileDeleted
 	function addon:ProfileDeleted(event, db, name, ...)
 		Carry(Store(), name, nil)
+		-- A later profile with the same name must not inherit these links.
+		local sv, global = Saved(), Global()
+		if sv and type(sv.char) == "table" then
+			for _, char in pairs(sv.char) do
+				if type(char) == "table" then Carry(char.autoProfile, name, nil) end
+			end
+		end
+		if global and global.newCharacters == name then global.newCharacters = nil end
 		return Deleted(self, event, db, name, ...)
 	end
 end

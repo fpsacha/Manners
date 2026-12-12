@@ -63,9 +63,10 @@ local function WaitingCount()
 	if type(owed) ~= "table" or type(expiry) ~= "function" then return 0 end
 	local now, n = GetTime(), 0
 	for _, debt in pairs(owed) do
-		if type(debt) == "table" then
-			local ok, ends = pcall(expiry, debt)
-			if ok and type(ends) == "number" and ends > now then n = n + 1 end
+		-- DebtExpiry only does arithmetic on our own stamps. Skip a broken
+		-- entry without paying for a protected call per person every scan.
+		if type(debt) == "table" and type(debt.expires) == "number" then
+			if expiry(debt) > now then n = n + 1 end
 		end
 	end
 	return n

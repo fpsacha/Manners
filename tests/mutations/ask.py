@@ -333,7 +333,7 @@ mutate("Options/Who.lua",
        expect=RESET, script=S)
 
 mutate("Options/Advanced.lua",
-       "\t\t\"sources.ask\", \"ask.channel\", \"ask.line\", \"ask.blessingOrder\", \"ask.inTowns\", \"ask.own\",\n",
+       "\t\t\"sources.ask\", \"ask.channel\", \"ask.line\", \"ask.blessingOrder\", \"ask.inTowns\",\n",
        "",
        "ask: the page's reset leaves asking as it is",
        expect=RESET, script=S)
@@ -398,3 +398,9 @@ mutate("Ask.lua",
        "\tlocal since = nearSince[full] or (now - 3600)",
        "ask: somebody new counts as long arrived",
        expect="ask: nobody is asked the moment they come near, only after staying", script="runscenarios.py")
+
+mutate("Options/Advanced.lua",
+       "\"ask.rest\", \"ask.targetNow\", \"ask.minLevel\",",
+       "\"ask.rest\", \"ask.targetNow\", \"ask.minLevel\", \"ask.own\",",
+       "audit December: a reset erases the player's request",
+       expect="click reset: put back ask.own", script="runscenarios.py")

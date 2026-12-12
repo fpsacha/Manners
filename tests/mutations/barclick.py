@@ -327,3 +327,9 @@ mutate(C,
        "",
        "barclick: the trail does not say why the bar macro held back",
        expect="the trail does not say the bar macro was held back for a cooldown", script=S)
+
+mutate("Prompt/Macro.lua",
+       "if phrase and phrase:find(\"[\", 1, true) then phrase = nil end",
+       "",
+       "audit December: a bracketed line strands the bar",
+       expect="barclick: brackets in speech", script="runscenarios.py")

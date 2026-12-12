@@ -21,3 +21,9 @@ mutate("Options/Window/WidgetsEntry.lua",
        "\tSubmit(row)\n",
        "linesbox: Accept stays lit after the lines were kept",
        expect="linesbox: leaving the box keeps the lines typed", script=S)
+
+mutate("Options/Window/WidgetsEntry.lua",
+       "return COMMANDS[row.item.path] == true",
+       "return Bind().Value(row.item) == \"\"",
+       "audit December: empty settings discard the first edit",
+       expect="linesbox: the first lines", script="runscenarios.py")

@@ -20,8 +20,8 @@ mutate("GroupBuffs.lua",
        expect="groupbuffs11-fix: Gift of the Wild is held back over an Enchanted Lute", script=S)
 
 mutate("GroupBuffs.lua",
-       "and ns.ReadingSource(guid, buff.key) == \"camp\"",
-       "and false",
+       'if current then return source == "camp" and Reached(unit) end',
+       "if current then return false end",
        "groupbuffs11-fix: no member by a campsite holds a group version back",
        expect="groupbuffs11-fix: Arcane Brilliance is held back over an Incense Candle", script=S)
 
@@ -36,3 +36,9 @@ mutate("Core.lua",
        "",
        "groupbuffs11-fix: a campsite buff with no worth is not marked as the reading's source",
        expect="groupbuffs11-fix: Gift of the Wild is held back over an Enchanted Lute", script=S)
+
+mutate("GroupBuffs.lua",
+       "campRead.camp = plain(read(unit, ns.CAMP_BENEFITS))",
+       "campRead.camp = nil",
+       "audit December: a skipped member loses a campsite benefit",
+       expect="groupbuffs11-fix: a skipped member", script="runscenarios.py")

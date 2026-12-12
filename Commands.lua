@@ -1001,8 +1001,15 @@ do
 		["speech.mixedLines"] = true,
 		["speech.presetChoice"] = true,
 		["speech.onlyWhenReturning"] = true,
+		["speech.lineEvery"] = true,
 		-- Saying it in a battleground or an arena too (Battle.lua).
 		["battle.speak"] = true,
+	}
+
+	local SHARE_EMOTES = {
+		["prompt.thankEmoteToken"] = true,
+		["prompt.thankEmoteMore"] = true,
+		["prompt.thankOdd"] = true,
 	}
 
 	-- Say nothing in a party, Say nothing in a raid (Speech.lua, ns.GroupQuiet):
@@ -1374,7 +1381,12 @@ do
 		return ("%06x"):format(h)
 	end
 
-	function ns.ExportSettings()
+	-- The public check-up needs the switches but no custom prose or guild list.
+	local PRIVATE_FIELDS = {
+		["speech.phrases"] = true, ["speech.mixedLines"] = true, ["ask.own"] = true,
+		["filters.skipGuilds"] = true, ["prompt.format"] = true,
+	}
+	function ns.ExportSettings(report)
 		local profile = addon.db and addon.db.profile
 		if not profile then return nil end
 		local parts = {}
@@ -1390,6 +1402,8 @@ do
 			-- it is the default: a string without it is read as one from before
 			-- a battleground had a section (Battle.lua, CarryPasted).
 			if not text and field.name == "battle.team" and ns.Battle.Shared(profile) then text = "1" end
+			if report == true and (PRIVATE_FIELDS[field.name]
+				or field.name ~= "prompt.reasonPalette" and field.name:find("^prompt%.reason%u")) then text = nil end
 			if text then parts[#parts + 1] = field.name .. "=" .. text end
 		end
 		local signed = ns.SHARE_PREFIX .. table.concat(parts, ";")
@@ -1535,6 +1549,8 @@ do
 	-- has them. Returns what was kept back.
 	local function ApplySettings(profile, parsed, own)
 		local speaking = profile.speech and profile.speech.enabled == true
+		local emotes = profile.prompt and profile.prompt.thankEmote == true
+		local thanks = emotes or (profile.prompt and profile.prompt.thankWhisper == true)
 		local asking = type(profile.sources) == "table" and profile.sources.ask == true
 		local kept = { switch = false, thank = false, words = false }
 		for _, field in ipairs(ShareFields()) do
@@ -1551,6 +1567,11 @@ do
 				else
 					holder[field.key] = value == true
 				end
+			elseif not own and emotes and SHARE_EMOTES[field.name] then
+				-- Keep the emotes already in use, including a choice omitted as a default.
+			elseif not own and thanks and field.name == "battle.thank" then
+				-- An import can silence thanks in a battleground, never start them.
+				holder[field.key] = holder[field.key] == true and value == true
 			elseif not own and speaking and SHARE_SPEECH[field.name] then
 				-- Only what the string actually names counts as kept back.
 				if parsed.values[field.name] ~= nil

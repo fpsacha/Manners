@@ -988,6 +988,28 @@ do
 end
 
 -- Speaking stays the player's while they have it on: the switch, and also
+-- the pace and the public emotes, even when the string omits the defaults.
+do
+	local scenario = "ease: imports cannot make a speaker louder"
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		local db = ns.db.profile
+		local p = db.prompt
+		p.thankEmoteToken, p.thankOdd, p.thankEmoteMore = "BOW", true, { CHEER = true }
+		local text = ns.ExportSettings()
+		p.thankEmoteToken, p.thankOdd, p.thankEmoteMore = "THANK", false, {}
+		db.speech.enabled, db.speech.lineEvery = true, 5
+		p.thankEmote, db.battle.thank = true, false
+		if not ns.ImportSettings(text) then fail(scenario, "import refused") end
+		if db.speech.lineEvery ~= 5 or db.battle.thank then fail(scenario, "import increased speech or thanks") end
+		if p.thankEmoteToken ~= "THANK" or p.thankOdd or next(p.thankEmoteMore) then fail(scenario, "import changed the emote") end
+	end
+	Mock.reset()
+end
+
+-- Speaking stays the player's while they have it on: the switch, and also
 -- what is said and where. With it off those change nothing anybody hears, so
 -- they arrive as the string has them.
 do

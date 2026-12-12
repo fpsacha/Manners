@@ -391,6 +391,16 @@ end
 
 -- ----------------------------------------------- the only possible caster
 do
+	local scenario = "favour-caster: a hostile player cannot be the only friendly caster"
+	with(scenario, {}, function(ns)
+		Mock.enemies = { nameplate1 = true }
+		land(ns, nil)
+		Mock.runTimers(2)
+		if next(ns.owed) then fail(scenario, "a hostile player was owed a return") end
+	end)
+end
+
+do
 	local scenario = "favour-caster: one player in sight able to cast the rank is named"
 	with(scenario, {}, function(ns)
 		land(ns, nil)
@@ -526,6 +536,19 @@ local function targetedThenGone(ns, names, who)
 	names.target = nil
 	ns.addon:PLAYER_TARGET_CHANGED()
 	ns.pressAt = nil
+end
+
+do
+	local scenario = "favour-caster: changing zones forgets previous candidates"
+	local names = {}
+	with(scenario, { names = names, unitClass = "PALADIN" }, function(ns)
+		targetedThenGone(ns, names, { "Pala", "Din" })
+		ns.addon:PLAYER_ENTERING_WORLD(nil, false, false)
+		Mock.runTimers(5)
+		land(ns, nil, MIGHT)
+		Mock.runTimers(2)
+		if next(ns.owed) then fail(scenario, "a previous zone supplied a caster") end
+	end)
 end
 
 do

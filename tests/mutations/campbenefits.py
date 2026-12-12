@@ -6,7 +6,7 @@
 S = "runscenarios.py"
 
 mutate("Core.lua",
-       "\t\t\t\tcamp = ns.CampBenefitsAura(unit, feature)\n",
+       "\t\t\t\tcamp = ns.CampBenefitsAura(unit, feature, auraReads)\n",
        "\t\t\t\tcamp = nil\n",
        "campbenefits: Camp Benefits never read for a camping buff",
        expect="campbenefits: Camp Benefits naming the Incense Candle holds your own Arcane Intellect off with the switch on",
@@ -45,3 +45,9 @@ mutate("Core.lua",
        "\t\t\tif false and feature and ns.CampBenefitsAura(unit, feature) then return true end\n",
        "campbenefits: the Greater Blessing's check blind to the campsite",
        expect=LODE, script=S)
+
+mutate("Core.lua",
+       "aura = safecall(read, unit, CAMP_BENEFITS)",
+       "aura = read(unit, CAMP_BENEFITS)",
+       "audit December: a restricted campsite read aborts the group check",
+       expect="campbenefits: a refused camp read", script="runscenarios.py")

@@ -65,3 +65,9 @@ mutate("Core.lua",
        "\t\t\tpeekOnChange = true,\n",
        "window: the fade on by default",
        expect="a new profile's fade switch is", script="runscenarios.py")
+
+mutate("Options/Window/Bind.lua",
+       "if text == false then return false end\n\tif not text then",
+       "\n\tif not text then",
+       "audit December: a failed confirmation runs the action",
+       expect="window: a failed confirmation", script="runscenarios.py")

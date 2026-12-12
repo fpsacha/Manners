@@ -198,7 +198,9 @@ local function Arm(row)
 end
 
 local function PreClick(row, mouse)
-	if mouse ~= "LeftButton" then return end
+	-- Both bindings survive losing a spell or turning off the buttons.
+	if mouse ~= "LeftButton" or not Wards.Known(row)
+		or slots[row.key].button:GetAttribute("type1") ~= "macro" then return end
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you cast a ward instead"]) end
 	Hush()

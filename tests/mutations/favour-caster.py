@@ -613,3 +613,15 @@ mutate("Favours.lua",
        "\t\t\t\tif false then\n",
        "favour-caster: a caster only remembered lets the thank to nobody go",
        expect=N + "a thank to nobody still goes for a caster only remembered", script=S)
+
+mutate("Favours.lua",
+       "\t\t\t\tif type(UnitIsEnemy) == \"function\" and plain(UnitIsEnemy(\"player\", unit)) == true then return end\n",
+       "",
+       "audit December: a hostile player is credited for a buff",
+       expect="favour-caster: a hostile player", script="runscenarios.py")
+
+mutate("Favours.lua",
+       "wipe(cw.recent)",
+       "",
+       "audit December: a previous zone supplies a caster",
+       expect="favour-caster: changing zones", script="runscenarios.py")

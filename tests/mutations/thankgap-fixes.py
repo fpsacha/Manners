@@ -13,3 +13,9 @@ mutate("Favours.lua",
        "if why == L[\"thanked somebody a moment ago\"] and lastAt\n",
        "thankgap-fix: a thank held by the gap is asked again every time",
        expect="thankgap-fix: a thank held by the gap is asked again once, not over and over", script=S)
+
+mutate("Favours.lua",
+       "\t\t\t\t\tif not (ns.db and ns.db.profile and ns.db.profile.enabled) then return end\n",
+       "",
+       "audit December: a retry sends while disabled",
+       expect="thankgap-fix: turning Manners off", script="runscenarios.py")

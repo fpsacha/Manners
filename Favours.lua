@@ -452,6 +452,7 @@ do
 		-- who it was is on (ThankByName).
 		if seen.byName and db.prompt.thankUnseen ~= true then return end
 		if not (emote or whisper) then return end
+		if db.prompt.thankAsk == true and ns.ThankPark then return ThankFavour(seen, emote, whisper) end
 		local now = GetTime()
 		local why, unit = Blocked(seen, now)
 		if why then return Skip(seen.name, now, why) end
@@ -507,6 +508,7 @@ do
 				seen.gapRetry = true
 				retry.After(lastAt + GAP - now + 0.5, function()
 					-- The switches as they are now, not as they were.
+					if not (ns.db and ns.db.profile and ns.db.profile.enabled) then return end
 					local live = ns.db and ns.db.profile and ns.db.profile.prompt
 					local again, say = emote and live and live.thankEmote == true, whisper and live and live.thankWhisper == true
 					if again or say then ns.Guard("thank after the gap", ThankFavour, seen, again == true, say == true) end
@@ -604,8 +606,11 @@ do
 		end
 		-- It was queued as a thank to nobody (ThankUnseen); only one that goes keeps
 		-- the mark that stops a named caster being thanked as well.
-		if not UnseenLive(db) then seen.thankedNobody = nil end
-		if not UnseenLive(db) then return end
+		if not UnseenLive(db) then seen.thankedNobody = nil return end
+		if db.prompt.thankAsk == true and ns.ThankPark then
+			seen.thankedNobody = nil
+			return ThankUnseen(seen)
+		end
 		local now = GetTime()
 		local why = UnseenBlocked(seen, now)
 		if why then
@@ -767,6 +772,7 @@ do
 	-- the ring is not known to hold every cast, so nothing before it is vouched for) and
 	-- `epoch` (a zone change moves it on, which ends the waiting timers' work).
 	local cw = { casts = {}, waiting = {}, floor = 0, epoch = 0 }
+	cw.recent, cw.claims = {}, {}
 
 	-- A baseline settles on two readings that agree, and the second is asked for
 	-- on a timer rather than waited for: on a character standing still the next
@@ -828,6 +834,8 @@ do
 		-- The casts seen and the sightings waiting on them mean nothing after a zone
 		-- change either; a timer set before it does nothing (epoch).
 		wipe(cw.casts) wipe(cw.waiting) cw.floor = GetTime() cw.epoch = cw.epoch + 1
+		wipe(cw.recent)
+		wipe(cw.claims)
 		haveLastScan = false
 		auraScanPrimed = false
 		settleTries = 0
@@ -1514,7 +1522,7 @@ do
 		                            -- window and a tick it stays inside CAST_KEEP
 		local COPIED = { "name", "guid", "class", "level", "sameParty", "inGroup",
 			"tank", "hasMana", "pvp", "unit" }
-		local claims = {}
+		local claims = cw.claims
 		local Forget
 
 		-- Why a landing was left with nobody named, for the trail.
@@ -1596,7 +1604,7 @@ do
 		-- keyed by GUID, else by full name. Kept RECENT_KEEP seconds, at most
 		-- RECENT_MAX of them; one counts as in sight for RECENT_COUNTS seconds.
 		local RECENT_KEEP, RECENT_COUNTS, RECENT_MAX = 20, 15, 40
-		local recent = {}
+		local recent = cw.recent
 
 		local function PruneRecent(now)
 			local count, oldest, oldestAt = 0, nil, nil
@@ -1624,6 +1632,7 @@ do
 		function ns.NoteSeenPlayer(unit)
 			if type(unit) ~= "string" then return end
 			if plain(UnitExists(unit)) ~= true then return end
+			if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return end
 			if plain(UnitIsUnit(unit, "player")) == true then return end
 			local isPlayer = plain(UnitIsPlayer(unit))
 			if isPlayer == false then return end
@@ -1665,6 +1674,7 @@ do
 				-- Whoever a token reaches is judged on what it says now, never on memory.
 				local seenGuid = plain(UnitGUID(unit))
 				if type(seenGuid) == "string" then walked[seenGuid] = true end
+				if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return end
 				local class = plain(select(2, UnitClass(unit)))
 				-- Withheld class: this player might be one who gives the buff.
 				if type(class) ~= "string" then

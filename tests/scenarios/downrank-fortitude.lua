@@ -129,6 +129,21 @@ check("downrank-fort: forever: a rank never learned is skipped",
 check("downrank-fort: era: a rank never learned is skipped",
 	{ flavour = "vanilla", known = all({ 10938, 10937, 1245, 1244, 1243 }), level = 30 }, FORT .. "(Rank 3)")
 
+-- The macro and the aura comparison must agree about the highest rank actually learned.
+do
+	local scenario = "downrank-fort: a skipped rank does not cause a repeat offer"
+	priest(scenario, { known = all({ 10938, 10937, 1245, 1244, 1243 }), level = 30 }, function(ns)
+		if castLine(ns) ~= FORT .. "(Rank 3)" then fail(scenario, "no initial rank 3 offer") end
+		Mock.held = { [1245] = true }
+		ns.ForgetAuraCache()
+		local buff = ns.FindBuff("PRIEST", "fortitude")
+		if not ns.UnitHasBuff("party1", buff) then fail(scenario, "their best trained rank did not count") end
+		for _, entry in ipairs(ns.BuildQueue()) do
+			if entry.unit == "party1" and entry.buff == buff then fail(scenario, "offered the rank they already wear") end
+		end
+	end)
+end
+
 -- The client's words come only once it has loaded the spell's data. The probe
 -- at login asks for every rank known, not only the one a macro needs now.
 do

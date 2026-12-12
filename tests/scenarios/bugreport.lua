@@ -100,6 +100,27 @@ local function decode(s)
 end
 
 do
+	local scenario = "bugreport: public reports omit private settings and unqueued names"
+	with(scenario, function(ns)
+		Mock.groupSize = 2
+		Mock.unitNames.party1 = { "Petra", "Stonewell" }
+		ns.db.profile.sources.group = false
+		ns.db.profile.speech.mixedLines = "PrivateGreeting"
+		ns.db.profile.prompt.reasonPalette = "colourblind"
+		ns.db.profile.prompt.reasonTarget = "PrivateTarget"
+		ns.db.profile.filters.skipGuilds = "PrivateGuild"
+		if not ns.ExportSettings(true):find("prompt.reasonPalette", 1, true) then fail(scenario, "lost the colour setting") end
+		if not ns.ExportSettings():find("PrivateGreeting", 1, true) then fail(scenario, "normal export lost the custom line") end
+		local window = make(ns, 2, "Anna and Petra are missing")
+		for _, box in ipairs({ window.boxA, window.boxB }) do
+			for _, raw in ipairs({ "Anna", "Petra", "PrivateGreeting", "PrivateTarget", "PrivateGuild" }) do
+				if box:GetText():find(raw, 1, true) then fail(scenario, "public report included " .. raw) end
+			end
+		end
+	end)
+end
+
+do
 	local scenario = "bugreport: the link is percent-encoded and names nobody"
 	with(scenario, function(ns)
 		H.owe(ns, "Anna Aim")
@@ -143,11 +164,13 @@ do
 		local window = open(ns)
 		choose(window, 1)
 		window.words:SetText("Petra Stonewell never got Fortitude")
+		ns.ShortReport = function() return "Error on Petra Stonewell" end
 		Mock.inCombat = true
 		window.make:Click()
 		window.shortBtn:Click()
 		local url = window.boxA:GetText()
 		local text = window.boxB:GetText()
+		if text:find("Error on Petra", 1, true) then fail(scenario, "short report named a party member") end
 		if url:find("Petra", 1, true) or url:find("Stonewell", 1, true) then
 			fail(scenario, "a group member's name is in the link: " .. url)
 		end

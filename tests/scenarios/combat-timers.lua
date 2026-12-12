@@ -124,12 +124,18 @@ do
 		ns.db.profile.beast.fightMend = true
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.MendPet:Refresh()
+		if ns.MendPet:Wanted() then fail(scenario, "a settled Mend Pet still wanted a refresh") end
 		Mock.timers = {}
 		Mock.secureActions = true
 		pull(ns)
 		Mock.timers = {}
 		ns.MendPet:Button():Show()
-		ns.MendPet.Changed()
+		-- Deliver directly to Combat so the optional Pets module cannot mask a missing listener.
+		local frame = ns.MendPet.frame
+		if not (frame.unitEvents and frame.unitEvents.UNIT_HEALTH and frame.unitEvents.UNIT_HEALTH[1] == "pet") then
+			fail(scenario, "Combat missed pet health events")
+		end
+		frame:GetScript("OnEvent")(frame, "UNIT_HEALTH", "pet")
 		local repaint = #Mock.timers
 		Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
 		if repaint ~= 1 or #Mock.timers < 2 then

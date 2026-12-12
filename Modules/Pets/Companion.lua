@@ -361,7 +361,9 @@ local function SendParked()
 	local m = moment
 	Release()
 	if not (m and m.parked) then return end
+	if not Wanted() or not MomentOn(m.kind) then moment = nil return end
 	local now = GetTime()
+	if ns.SnoozeLeft and ns.SnoozeLeft(now) then return end
 	if Held(now) then return end
 	if Lapsed(now) or Out() ~= m.name then moment = nil return end
 	if not Auto() then m.parked = nil return end
@@ -398,7 +400,7 @@ local function OfferNow(queue, verdicts, now)
 	if InCombatLockdown() then return queue, verdicts end
 	local prompt = ns.Prompt
 	if prompt and prompt.armedForFight == true then return queue, verdicts end
-	if Lapsed(now) then moment = nil end
+	if Lapsed(now) or (moment and not MomentOn(moment.kind)) then moment = nil Release() end
 	Called(now)
 	Road(now)
 	Idle(now)
@@ -654,7 +656,7 @@ end
 -- events and the queue
 ---------------------------------------------------------------------------
 
-local frame
+local frame, listening
 local function OnEvent(_, event, first, second)
 	local now = GetTime()
 	if event == "PLAYER_REGEN_DISABLED" then
@@ -707,6 +709,7 @@ end
 local function Listen(on)
 	if not on then
 		if frame then frame:UnregisterAllEvents() end
+		listening = false
 		return
 	end
 	if not Wanted() then return end
@@ -723,6 +726,7 @@ local function Listen(on)
 		"PLAYER_UNGHOST", "PLAYER_ALIVE" }) do
 		frame:RegisterEvent(event)
 	end
+	listening = true
 end
 After(1, function() ns.Guard("companion start", Listen, true) end)
 
@@ -739,7 +743,8 @@ do
 	function ns.BuildQueue(watch)
 		local queue, verdicts = Build(watch)
 		if not Wanted() then return queue, verdicts end
-		if not frame then Listen(true) end
+		-- An import or profile switch can turn it back on without a click.
+		if not listening then Listen(true) end
 		return Offer(queue, verdicts, GetTime())
 	end
 end

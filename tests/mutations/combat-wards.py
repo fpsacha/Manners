@@ -54,3 +54,9 @@ mutate("Modules/Combat/Wards.lua",
        "",
        "combat-wards: the ward bindings have no name",
        expect=KEYS, script=S)
+
+mutate("Modules/Combat/Wards.lua",
+       "or not Wards.Known(row)\n\t\tor slots[row.key].button:GetAttribute(\"type1\") ~= \"macro\"",
+       "",
+       "audit December: a disarmed ward key acts on a pending press",
+       expect="an unlearned ward key disturbed", script="runscenarios.py")

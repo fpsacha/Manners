@@ -260,3 +260,9 @@ mutate(FK,
        "",
        "fightkey: Shift's own click is left unarmed",
        expect="fightkey: Shift and Ctrl with the key cast their picks however the client reports the modifier", script=S)
+
+mutate("Clicks.lua",
+       "local index = ns.BarMacroIndex(true)",
+       "local index = ns.BarMacroIndex()",
+       "audit December: the fight overrides a hand-edited macro",
+       expect="a hand-edited macro keeps its own key", script="runscenarios.py")

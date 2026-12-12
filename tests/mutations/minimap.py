@@ -125,7 +125,7 @@ mutate("Options/Launcher.lua",
        expect="the icon is not dimmed while off", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\t\tif ok and type(ends) == \"number\" and ends > now then n = n + 1 end\n",
+       "\t\t\tif expiry(debt) > now then n = n + 1 end\n",
        "",
        "minimap: a launcher that counts no favours",
        expect="the launcher does not count the favours waiting", script=S)

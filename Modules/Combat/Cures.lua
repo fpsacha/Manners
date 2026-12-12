@@ -730,7 +730,7 @@ do
 	-- the debuffs you can remove, where the client withholds auras and gives it
 	-- (else nil). Called directly where the client never withholds;
 	-- Prompt/CureFight.lua protects it where it may.
-	function ns.CureFightRead(unit, now, allowed)
+	function ns.CureFightRead(unit, now, allowed, armedRanks)
 		if not CombatActive() then return nil end
 		local auras = C_UnitAuras
 		local read = type(auras) == "table" and auras.GetAuraDataByIndex or nil
@@ -783,7 +783,9 @@ do
 				candidate = true
 				local chosen
 				for _, cure in ipairs(state.all) do
-					local kinds, spares = lifts[cure.ranks], true
+					-- Two learned spells can remove the same kind. Only consider
+					-- the ranks a button can actually cast this fight.
+					local kinds, spares = lifts[cure.ranks], not armedRanks or armedRanks[cure.ranks]
 					for denied in pairs(deniedKind) do
 						if kinds and kinds[denied] then spares = false break end
 					end

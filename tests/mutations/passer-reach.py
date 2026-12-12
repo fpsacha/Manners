@@ -63,3 +63,9 @@ mutate("Prompt/Macro.lua",
        "\thelpReads = true\n",
        "passer-reach: HelpReads always true",
        expect="a client that does not read [help] was handed it", script=S)
+
+mutate("Prompt/Macro.lua",
+       "tostring(entry.inGroup), speaker.name, tostring(speaker.reason),",
+       "speaker.name, tostring(speaker.reason),",
+       "audit December: leaving the group keeps the unguarded cast",
+       expect="passer-reach: leaving the party", script="runscenarios.py")

@@ -35,3 +35,15 @@ mutate(BF,
        "",
        "combat-timers: break free rechecks after suspension",
        expect=T + "break-free rechecks stop after suspension", script=S)
+
+mutate("Modules/Combat/MendPet.lua",
+       "frame:RegisterUnitEvent(\"UNIT_HEALTH\", \"pet\")",
+       "",
+       "audit December: Combat relies on Pets to follow pet health",
+       expect="Combat missed pet health events", script="runscenarios.py")
+
+mutate("Modules/Combat/MendPet.lua",
+       "(bf and bf.Applies() and bf:Button() or nil) ~= nil",
+       "(bf and bf.Applies() and bf:Button()) ~= nil",
+       "audit December: Mend Pet always needs a refresh",
+       expect="a settled Mend Pet", script="runscenarios.py")

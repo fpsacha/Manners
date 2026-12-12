@@ -303,6 +303,15 @@ with("barclick: with What I say off the bar macro carries no line", function(ns,
 	end
 end)
 
+with("barclick: brackets in speech cannot strand the bar macro", function(ns, scenario)
+	ns.db.profile.speech.enabled = true
+	ns.PickPhrase = function() return "/say Thanks [friend]" end
+	armed(ns)
+	if not onBar(ns, 2) then fail(scenario, "no macro on the bar") return end
+	if not (armedText(ns) or ""):find("[friend]", 1, true) then fail(scenario, "prompt lost its line") end
+	if bodyNow() ~= BAR_LINE .. "\n" .. quiet(ns) then fail(scenario, "bar did not keep just the cast") end
+end)
+
 -- A line that fits the prompt's macro and not the bar's, beside the bar line, is
 -- left out of the bar's copy: the cast goes out, whole, under 255 characters.
 with("barclick: a line too long for the bar macro leaves the bar the cast alone", function(ns, scenario)

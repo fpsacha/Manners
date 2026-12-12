@@ -106,6 +106,35 @@ local function lastCast()
 	return nil
 end
 
+for _, case in ipairs({
+	{ label = "alternate poison", plain = REMOVE_CURSE, shift = ABOLISH_POISON, kind = "Poison", slot = 2 },
+	{ label = "Ctrl only kind", plain = CURE_POISON, shift = ABOLISH_POISON, ctrl = REMOVE_CURSE, kind = "Curse", slot = 1 },
+	{ label = "modifier only", shift = ABOLISH_POISON, kind = "Poison", slot = 1 },
+}) do
+	local s = "curefight-mods: only armed cures light for " .. case.label
+	with(s, { flavour = "vanilla", each = true }, function(ns, world)
+		pick(ns, "cureFightPlain", case.plain)
+		pick(ns, "cureFightShift", case.shift)
+		pick(ns, "cureFightCtrl", case.ctrl)
+		local b = Mock.namedFrames.MannersCureWho1_2
+		if not case.plain and (b:GetAttribute("type1") ~= "none" or b:GetAttribute("spell")) then
+			fail(s, "a plain party click still casts a modifier-only cure")
+		end
+		if not case.ctrl and b:GetAttribute("ctrl-type1") ~= "none" then fail(s, "Ctrl falls through to a spell") end
+		if b:GetAttribute("shift-spell1") ~= NAMES[case.shift] then fail(s, "the selected Shift cure is not armed") end
+		world.debuffs.party1 = { { kind = case.kind } }
+		ns.addon:PLAYER_REGEN_DISABLED()
+		Mock.inCombat = true
+		Mock.frameEvent("PLAYER_REGEN_DISABLED")
+		for _ = 1, 4 do Mock.runTimers(0.11) end
+		local button = Mock.namedFrames["MannersCureWho" .. case.slot .. "_2"]
+		if button:GetAlpha() ~= 1 then fail(s, "the selected cure stayed dark") end
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+		Mock.frameEvent("PLAYER_REGEN_ENABLED")
+	end)
+end
+
 do
 	local s = "curefight-mods: a druid's three cures go plain, Shift and Ctrl"
 	with(s, {}, function(ns)

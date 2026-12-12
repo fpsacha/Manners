@@ -80,3 +80,9 @@ mutate("Modules/Combat/Options.lua",
        "",
        "combat-ownbuff: the card has no section of its own",
        expect=PLACED, script=S)
+
+mutate("Modules/Combat/MomentsSense.lua",
+       "own.endsAt = type(ends) == \"number\" and ends > 0 and ends or nil",
+       "",
+       "audit December: a replacement keeps its predecessor's expiry",
+       expect="combat-ownbuff: a replacement", script="runscenarios.py")

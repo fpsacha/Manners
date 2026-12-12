@@ -330,6 +330,16 @@ do
 end
 
 do
+	local scenario = "thank-unseen: a pending emote must respect asking first"
+	with(scenario, { unseen = true, delay = true }, function(ns)
+		land(ns, nil)
+		ns.db.profile.prompt.thankAsk = true
+		Mock.runTimers(3.5)
+		if #emotes ~= 0 then fail(scenario, "an unseen thank ignored the new setting") end
+	end)
+end
+
+do
 	local scenario = "thank-unseen: Manners off, nothing is thanked"
 	with(scenario, { unseen = true, delay = true }, function(ns)
 		land(ns, nil)

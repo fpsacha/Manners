@@ -131,6 +131,14 @@ do
 		pull()
 		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FROST)
 		if shown(ns, "frost") then fail(scenario, "an unlearned Frost Ward was revealed") end
+		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		local pending = {}
+		ns.pendingClick = pending
+		local ok = pcall(frost:GetScript("PreClick"), frost, "LeftButton")
+		if not ok or not shown(ns, "fire") or ns.pendingClick ~= pending then
+			fail(scenario, "an unlearned ward key disturbed the active ward or pending press")
+		end
+		ns.pendingClick = nil
 	end
 	rawset(_G, "C_UnitAuras", original)
 	rawset(_G, "C_Spell", rawSpells)

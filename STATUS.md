@@ -8,10 +8,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*10 December 2026. Releasing 1.15.26: battleground group versions, campsite buffs, guild wildcards, the thank
+*12 December 2026. Last release 1.15.26 covered battleground group versions, campsite buffs, guild wildcards, the thank
 fixes, ward key bindings, the raid-thank and login-line switches, the ghost box left by the move mode.*
 
-- **In flight:** nothing. Worktrees: `Manners` (master) and the owner's `Manners-wt-handdrawn` (never touch).
+- **In flight** on `codex/manners-audit` for review. Fixes for group buffs, combat buttons, the bar macro,
+  delayed thanks and pet moments, profile changes, page resets and personal text in bug reports.
+  Defaults unchanged. The owner's `Manners-wt-handdrawn` stays untouched.
 - **Waiting on players:** 126 (cards the game decides are clickable while unseen; *Let my clicks through the
   combat prompt* answers it), 125 (a chicken emote, not reproduced), 114, 113, 103, 94.
 - **Open ask:** a key for the class action cards (122): secure code cannot tell which card is lit.

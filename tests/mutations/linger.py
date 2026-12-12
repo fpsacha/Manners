@@ -139,33 +139,33 @@ mutate("Queue.lua",
 
 # ------------------------------------------------ passers-by turned down as a kind
 mutate("Queue.lua",
-       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
-       "\t\tgroupOnly or savingMana or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tgroupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
        "linger: passers-by off keeps the remembered",
        expect="a remembered passer-by was offered with passers-by switched off", script=S)
 
 mutate("Queue.lua",
-       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
-       "\t\tnot db.sources.strangers or groupOnly or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or groupOnly or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
        "linger: saving mana keeps the remembered",
        expect="a remembered passer-by was offered with saving mana", script=S)
 
 mutate("Queue.lua",
-       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
-       "\t\tnot db.sources.strangers or groupOnly or savingMana, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or groupOnly or savingMana, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
        "linger: out of the city keeps the remembered",
        expect="a remembered passer-by was offered with out of the city", script=S)
 
 mutate("Queue.lua",
-       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
-       "\t\tnot db.sources.strangers or savingMana or notResting, ignoring, manaHoldsAsked,\n"
+       "\t\tnot db.sources.strangers or savingMana or notResting, ignoring, manaHoldsAsked or inTown,\n"
        "\t\tshoutCombatAllowed)\n",
        "linger: a shout offered to the remembered",
        expect="a warrior's shout was offered to a passer-by remembered", script=S)
@@ -510,3 +510,15 @@ mutate("Queue.lua",
        "",
        "linger: the no-mana reading is not kept",
        expect="linger: a remembered stranger is let go when only buffs they can use is switched on", script=S)
+
+mutate("Queue.lua",
+       "ignoring, manaHoldsAsked or inTown,",
+       "ignoring, manaHoldsAsked,",
+       "audit December: a remembered request escapes quiet times",
+       expect="entering a quiet inn", script="runscenarios.py")
+
+mutate("Queue.lua",
+       "if memo.reason == \"asked\" and (memo.buff.groupOnly or memo.buff.partyOnly or memo.buff.oneTarget) then return false end",
+       "",
+       "audit December: a remembered request for a group spell survives",
+       expect="the buff becomes group only", script="runscenarios.py")

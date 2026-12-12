@@ -93,6 +93,18 @@ local function found(ns, scenario, names)
 	return true
 end
 
+with("passer-reach: leaving the party restores the help guard", function(ns, scenario, names)
+	if not found(ns, scenario, names) then return end
+	local entry = offered(ns, ANNA)
+	if not entry then fail(scenario, "no entry to arm") return end
+	for _, grouped in ipairs({ true, false }) do
+		entry.inGroup = grouped
+		ns.Prompt:ApplyTarget(entry)
+		local text = ns.Prompt:GetButton():GetAttribute("macrotext1") or ""
+		if (text:find("/cast [help]", 1, true) ~= nil) == grouped then fail(scenario, "stale group status in " .. text) end
+	end
+end)
+
 -- ------------------------------------------------------------------ 1
 with("passer-reach: a passer-by walked out of the spell's reach is let go at once", function(ns, scenario, names)
 	if not found(ns, scenario, names) then return end

@@ -2639,6 +2639,7 @@ local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed)
 	-- Manners keeps to the group, Detect Invisibility): nobody remembered here
 	-- is of the group, asking or not, as Castable answers a token on them.
 	if memo.buff.membersOnly and not ns.PassersToo(memo.buff) then return false end
+	if memo.reason == "asked" and (memo.buff.groupOnly or memo.buff.partyOnly or memo.buff.oneTarget) then return false end
 	-- Might, once "Don't offer Might to mages, warlocks and priests" is on.
 	if memo.buff.meleeOnly and memo.reason ~= "asked" and db and db.buff.skipCasters == true
 		and ns.CASTER_CLASSES[memo.class] then
@@ -4413,9 +4414,9 @@ function ns.BuildQueue(watch)
 	-- after one last did. Everything that turns passers-by down as a kind
 	-- turns the remembered ones down for good: the switch off, a shout, saving
 	-- mana, a city-only rule out in the world. And the askers while the floor
-	-- holds requests back too.
+	-- holds requests back too. A remembered asker is never a live target.
 	OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, neverVerdict,
-		not db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked,
+		not db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,
 		shoutCombatAllowed)
 	-- And the passers-by remembered for a cure (Cures.lua), by its own switch.
 	if opts.cures and ns.CuresRemembered then

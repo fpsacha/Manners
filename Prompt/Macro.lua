@@ -590,6 +590,7 @@ local function Arm(R, S, entry, silent)
 		tostring(entry.groupCast and entry.groupCast.spell),
 		tostring(entry.reason), tostring(ns.tryMacro), tostring(Prompt.armedForFight), tostring(NoTarget()),
 		tostring(StillTargeted(entry)), tostring(speak),
+		tostring(entry.inGroup), speaker.name, tostring(speaker.reason),
 		tostring(turn),
 		-- The slot a worn trinket of your own is used from (STRATEGIES.scroll).
 		tostring(entry.buff.custom and ns.OwnItemHow and ns.OwnItemHow(entry.buff.item)) }, "\1")
@@ -644,6 +645,7 @@ local function Arm(R, S, entry, silent)
 	-- The group spell too, as in the macro's key: the line names the spell, and
 	-- one kept from a single cast would name the wrong one under a group cast.
 	local phraseIdentity = table.concat({ entry.name, entry.buff.key, tostring(entry.reason),
+		tostring(speaker.reason),
 		tostring(entry.groupCast and entry.groupCast.spell), tostring(ns.tryMacro), speaker.name }, "\1")
 	local budget = ns.PhraseBudget(entry)
 	-- Rolled only for an arming that can say it, and kept through an arming
@@ -686,6 +688,9 @@ local function Arm(R, S, entry, silent)
 			return table.concat(out, "\n")
 		end
 		local barText, spoke = nil, false
+		-- Shaped leaves a macro containing a conditional in its speech alone.
+		-- Keep bracketed custom lines on the prompt only.
+		if phrase and phrase:find("[", 1, true) then phrase = nil end
 		if phrase then
 			local withLine = BarLines(phrase)
 			if #ns.BAR_LINE + 1 + #withLine <= ns.MACRO_LIMIT then barText, spoke = withLine, true end
@@ -695,7 +700,8 @@ local function Arm(R, S, entry, silent)
 			if #ns.BAR_LINE + 1 + #barText > ns.MACRO_LIMIT then barText = nil end
 		end
 		-- A held turn (How often I say a line): the bar copy holds no line, and says it would have spoken, so a bar press moves the count too.
-		local barHeld = S.phraseHeld == true and #ns.BAR_LINE + 1 + #BarLines(S.phraseText) <= ns.MACRO_LIMIT or nil
+		local barHeld = S.phraseHeld == true and S.phraseText and not S.phraseText:find("[", 1, true)
+			and #ns.BAR_LINE + 1 + #BarLines(S.phraseText) <= ns.MACRO_LIMIT or nil
 		S.barText, S.barSpoke, S.barSource, S.barHeld = barText, spoke, spoke and S.phraseSource or nil, barHeld
 		-- A courtesy's trade is no shape the bar macro may hold (Clicks.lua, Shaped): the prompt alone opens one.
 		if entry.courtesy and entry.courtesy.stage == "trade" then S.barText = nil end

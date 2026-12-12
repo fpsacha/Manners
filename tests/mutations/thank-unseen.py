@@ -198,11 +198,8 @@ mutate("Favours.lua",
        expect="thank-unseen: classic: the whisper by name refused after its pause leaves the emote to the scan", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not UnseenLive(db) then return end\n"
-       "\t\tlocal now = GetTime()\n"
-       "\t\tlocal why = UnseenBlocked(seen, now)\n",
-       "\t\tlocal now = GetTime()\n"
-       "\t\tlocal why = UnseenBlocked(seen, now)\n",
+       "\t\tif not UnseenLive(db) then seen.thankedNobody = nil return end\n",
+       "",
        "thank-unseen: the switches not asked again after the pause",
        expect="thank-unseen: switched off during the pause, nothing goes", script=S)
 
@@ -313,3 +310,9 @@ mutate("Favours.lua",
        "",
        "thank-unseen: classic: the emote leaves the whisper by name free",
        expect="thank-unseen: classic: the scan's emote and the log's late line of one landing are one thank", script=S)
+
+mutate("Favours.lua",
+       "if db.prompt.thankAsk == true and ns.ThankPark then\n\t\t\tseen.thankedNobody = nil",
+       "if false then\n\t\t\tseen.thankedNobody = nil",
+       "audit December: an unseen thank ignores asking first",
+       expect="thank-unseen: a pending emote", script="runscenarios.py")

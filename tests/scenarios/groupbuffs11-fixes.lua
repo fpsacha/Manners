@@ -99,7 +99,7 @@ local PARTY = {
 	party3 = { "Cora", "Vell" }, party4 = { "Dain", "Moor" },
 }
 
-local function camp(scenario, class, key, known, bags, feature, featureName, line, spare)
+local function camp(scenario, class, key, known, bags, feature, featureName, line, spare, skipped)
 	Mock.reset()
 	Mock.setFlavour("camelot")
 	Mock.class = class
@@ -142,6 +142,8 @@ local function camp(scenario, class, key, known, bags, feature, featureName, lin
 		if not ns then return end
 		H.freshPrompt(ns, scenario)
 		ns.db.profile.buff.spareCamp = spare
+		if skipped then ns.NeverOffer("Gwen Hale") end
+		ns.ForgetAuraCache()
 		ns.db.profile.groupBuffs.use = true
 		ns.db.profile.sources.group = true
 		ns.Prompt:ApplyTarget(nil)
@@ -179,3 +181,5 @@ local MAGE_KNOWN = { 10157, 10156, 1461, 1460, 1459, 23028 }
 local CANDLE_LINE = "Incense Candle: Intellect increased by 25."
 camp("groupbuffs11-fix: Arcane Brilliance is held back over an Incense Candle",
 	"MAGE", "intellect", MAGE_KNOWN, { [17020] = 20 }, 1307251, "Incense Candle", CANDLE_LINE, true)
+camp("groupbuffs11-fix: a skipped member is protected from Arcane Brilliance",
+	"MAGE", "intellect", MAGE_KNOWN, { [17020] = 20 }, 1307251, "Incense Candle", CANDLE_LINE, true, true)

@@ -897,6 +897,16 @@ each("fightkey: bar key: the macro on no slot leaves every key alone", function(
 	release(ns)
 end, { picks = { plain = "shield" }, key = false, edit = function() Mock.bindings = { ["3"] = "ACTIONBUTTON3" } end })
 
+each("fightkey: bar key: a hand-edited macro keeps its own key", function(ns, scenario)
+	if not onSlot(ns, scenario, 3) then return end
+	Mock.bindings["3"] = "ACTIONBUTTON3"
+	Mock.macroList[GetMacroIndexByName("Manners")].body = "/say hello"
+	if #ns.PromptKeys() ~= 0 then fail(scenario, "a hand-edited macro lent its key") end
+	pull(ns)
+	if overridden() > 0 then fail(scenario, "the fight took the edited macro's key") end
+	release(ns)
+end, { picks = { plain = "shield" }, key = false })
+
 each("fightkey: bar key: a key bound both ways is counted once", function(ns, scenario)
 	if not onSlot(ns, scenario, 25) then return end
 	Mock.actionPage = 3

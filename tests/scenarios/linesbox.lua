@@ -47,6 +47,19 @@ end
 
 local MINE = "Thank you, {name}.\nMuch obliged."
 
+run("linesbox: the first lines in an empty setting survive closing", function(scenario)
+	local ns, ctx = session(scenario)
+	if not ns then return end
+	local sp = ns.db.profile.speech
+	sp.enabled, sp.presetChoice, sp.mixedLines = true, "mixed", ""
+	local row = build(scenario, ns, ctx, "multiline", "click.mixedLines")
+	if row then
+		Mock.type(row.box, MINE)
+		row.box:ClearFocus()
+		if sp.mixedLines ~= MINE then fail(scenario, "the first lines were discarded") end
+	end
+end)
+
 run("linesbox: leaving the box keeps the lines typed", function(scenario)
 	local ns, ctx = session(scenario)
 	local row = ns and build(scenario, ns, ctx, "multiline", "click.phrases")

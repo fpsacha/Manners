@@ -158,7 +158,7 @@ Page.RESET = {
 		"prompt.thankAsk",
 		-- Asking for a buff (What I say): every class can ask, so these are
 		-- put back for all of them, a rogue's page included.
-		"sources.ask", "ask.channel", "ask.line", "ask.blessingOrder", "ask.inTowns", "ask.own",
+		"sources.ask", "ask.channel", "ask.line", "ask.blessingOrder", "ask.inTowns",
 		"ask.rest", "ask.targetNow", "ask.minLevel",
 		keep = function(path)
 			if path == "sources.ask" or path:find("^ask%.") then return false end
@@ -241,13 +241,19 @@ Page.RESET.self = {
 -- My pet (HunterPet.lua): care and the moments, all on again. Mend Pet in a
 -- fight is also on In a fight (the same field, drawn twice on purpose).
 Page.RESET.pet = {
+	"beast.companion", "beast.companionPace", "beast.companionMode", "beast.companionAnswer", "beast.companionWords",
+	"beast.companionHello", "beast.companionPraise", "beast.companionRoad", "beast.companionPlay",
+	"beast.companionLevel", "beast.companionHome", "beast.companionBack", "beast.companionQuest",
 	"beast.call", "beast.revive", "beast.feed", "beast.mend", "beast.bond", "beast.fightMend",
 	"beast.all", "beast.leaveFood", "beast.growl", "beast.training", "beast.pace", "beast.answer", "beast.words", "beast.memory", "beast.praise", "beast.comfort", "beast.welcome", "beast.sorry", "beast.hello", "beast.morning", "beast.road", "beast.play", "beast.share", "beast.family", "beast.missed", "beast.saved", "beast.grown", "beast.anniversary",
 	keep = function(path)
 		return not ModuleActive("pets") or ModuleKeeps(path)
+			or (ns.PlayerClass() ~= "HUNTER" and not path:find("^beast%.companion"))
 	end,
 	after = function()
 		if not ModuleActive("pets") then return end
+		local companion = ns.Beast and ns.Beast.Companion
+		if companion then ns.Guard("companion reset", companion.Suspend) end
 		restyleAndMacro()
 		if ModuleActive("combat") and ns.MendPet then
 			ns.Guard("mend pet", ns.MendPet.Refresh, ns.MendPet)

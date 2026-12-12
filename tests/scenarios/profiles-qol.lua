@@ -357,6 +357,8 @@ do
 		c.autoEnabled.set(nil, true)
 		c.auto_dungeon.set(nil, "Raid")
 		local alt = { autoProfile = { enabled = true, rules = { raid = "Raid" } } }
+		alt.autoProfile.chose = { profile = "Raid", at = "raid" }
+		c.newCharacters.set(nil, "Raid")
 		ns.db.sv.char = { ["Ann - Mockrealm"] = alt }
 		local saved = Mock.sv.profiles.Raid
 		act(ns, "Raid", "delete")
@@ -366,6 +368,9 @@ do
 				:format(tostring(keys["Ann - Mockrealm"]), tostring(keys["Bo - Mockrealm"])))
 		end
 		if c.auto_dungeon.get() ~= "" then fail(scenario, "the rule naming it was kept") end
+		if alt.autoProfile.rules.raid or alt.autoProfile.chose or ns.db.global.newCharacters then
+			fail(scenario, "a deleted name still selects a profile for another character")
+		end
 		if line(ns) ~= "Deleted " .. GOLD .. "Raid|r." then fail(scenario, "the line does not say what was deleted: " .. line(ns)) end
 		if not undoShown(ns) then fail(scenario, "no Undo beside the line") end
 		c.undo.func()
@@ -375,6 +380,9 @@ do
 		end
 		if c.auto_dungeon.get() ~= "Raid" then fail(scenario, "Undo did not put this character's rule back") end
 		if alt.autoProfile.rules.raid ~= "Raid" then fail(scenario, "Undo changed another character's rule") end
+		if not alt.autoProfile.chose or alt.autoProfile.chose.profile ~= "Raid" or ns.db.global.newCharacters ~= "Raid" then
+			fail(scenario, "Undo lost the automatic choice or the new character profile")
+		end
 		if undoShown(ns) then fail(scenario, "Undo is still offered after it was taken") end
 		if not line(ns):find("Put back", 1, true) then fail(scenario, "nothing says it was put back: " .. line(ns)) end
 		ns.db:SetProfile("Raid")

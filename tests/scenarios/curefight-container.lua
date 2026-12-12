@@ -215,6 +215,17 @@ do
 end
 
 do
+	local s = "curefight-container: a second poison cure on Ctrl does not light the curse button"
+	with(s, { known = { MOTW, CURE_POISON, REMOVE_CURSE, 2893 } }, function(ns, world)
+		world.debuffs.party1 = { { kind = "Poison" } }
+		pull(ns)
+		drain()
+		if showingOn(ns, 1) ~= "" or showingOn(ns, 2) ~= "party1" then fail(s, "poison did not light just its own cure") end
+		release(ns)
+	end)
+end
+
+do
 	local s = "curefight-container: forever: one button shows every kind its cures take off"
 	with(s, { single = true }, function(ns, world)
 		world.debuffs.party1 = { { kind = "Poison" } }

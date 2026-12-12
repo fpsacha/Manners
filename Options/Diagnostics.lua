@@ -199,7 +199,7 @@ end
 -- The full check-up (Diagnostics, Run a full check-up): everything a bug report
 -- is asked for, in one block. The bug report above, the self-test (Selftest.lua),
 -- what /manners debug and /manners errors say, your own buffs' reasons and the
--- settings as /manners export writes them, each under a heading. The command
+-- settings in export format without personal text, each under a heading. The command
 -- answers are caught as they print (addon:Print), not sent to chat. No colour
 -- codes: it is written to be pasted into a comment or an issue.
 local function Plain(text)
@@ -377,7 +377,7 @@ function ns.FullReport(opts)
 		lines[#lines + 1] = #names > 0 and table.concat(names, ", ") or "(none)"
 	end)
 	Section("Settings", function()
-		lines[#lines + 1] = Plain(ns.ExportSettings and ns.ExportSettings() or "(none)")
+		lines[#lines + 1] = Plain(ns.ExportSettings and ns.ExportSettings(true) or "(none)")
 		fixed[#lines] = true
 	end)
 
@@ -410,6 +410,8 @@ function ns.FullReport(opts)
 	if thanks.thanked then Alias(thanks.thanked.name) end
 	if thanks.skipped then Alias(thanks.skipped.name) end
 	if thanks.whispered then Alias(thanks.whispered.name) end
+	-- Include short names and people who never appeared on the queue.
+	if ns.BugReport and ns.BugReport.AddUnitAliases then ns.BugReport.AddUnitAliases(alias, Alias) end
 	local names = {}
 	for name in pairs(alias) do names[#names + 1] = name end
 	-- The longest first, so "Anna Aim" goes before "Anna".

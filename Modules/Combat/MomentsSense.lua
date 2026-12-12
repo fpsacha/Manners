@@ -799,9 +799,15 @@ function Sense.OwnAura(slot, info, now)
 						local aura = plain(added[j])
 						if type(aura) == "table" then
 							local spell = plain(aura.spellId)
-							if spell ~= nil and Listed(slot.ownIds, spell) then
+							local src = plain(aura.sourceUnit)
+							if spell ~= nil and Listed(slot.ownIds, spell) and (not slot.row.mine
+								or (type(src) == "string" and plain(_G.UnitIsUnit(src, "player")) == true)) then
 								swapped = true
 								own.instance = plain(aura.auraInstanceID)
+								local ends, length = plain(aura.expirationTime), plain(aura.duration)
+								own.endsAt = type(ends) == "number" and ends > 0 and ends or nil
+								own.duration = type(length) == "number" and length > 0 and length or nil
+								own.worn, own.gone, own.adoptUntil = spell, false, nil
 							end
 						end
 					end

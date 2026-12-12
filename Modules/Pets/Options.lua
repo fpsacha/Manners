@@ -180,7 +180,7 @@ local function AddCompanionControls(args)
 		set = function(_, value)
 			ns.db.profile.beast.companion = value == true
 			local companion = ns.Beast and ns.Beast.Companion
-			if companion then ns.Guard("companion resume", companion.Resume) end
+			if companion then ns.Guard("companion switch", value and companion.Resume or companion.Suspend) end
 			ns.Guard("companion repaint", ns.Prompt.Refresh, ns.Prompt)
 		end }
 end

@@ -206,3 +206,21 @@ mutate("Modules/Pets/Companion.lua",
        "",
        "companion: the echo of a press never listened for",
        expect="after an emote that went at nobody the press is", script="runscenarios.py")
+
+mutate("Modules/Pets/Companion.lua",
+       "if not Wanted() or not MomentOn(m.kind) then moment = nil return end",
+       "",
+       "audit December: a parked companion moment ignores the switch",
+       expect="companion: a parked moment checks", script="runscenarios.py")
+
+mutate("Options/Advanced.lua",
+       "\"beast.companion\", \"beast.companionPace\", \"beast.companionMode\",",
+       "\"beast.companionPace\",",
+       "audit December: page reset leaves automatic moments on",
+       expect="companion: page reset stops", script="runscenarios.py")
+
+mutate("Modules/Pets/Companion.lua",
+       "if not listening then Listen(true) end",
+       "if not frame then Listen(true) end",
+       "audit December: an enabled profile leaves moments asleep",
+       expect="companion: a profile can turn moments", script="runscenarios.py")

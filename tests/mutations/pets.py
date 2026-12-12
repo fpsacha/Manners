@@ -30,7 +30,7 @@ mutate("Core.lua",
 # --- whether one is out ---
 
 mutate("Core.lua",
-       "\t\tif family.pet then\n\t\t\treturn ns.ReadPet and ns.ReadPet(family) or false\n\t\tend\n",
+       "\t\tif family.pet then\n\t\t\tif ns.ReadPet then return ns.ReadPet(family) end\n\t\t\treturn false\n\t\tend\n",
        "",
        "pets: read as an aura",
        expect="pets: its use puts it out", script=S)
@@ -160,8 +160,8 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect="pets: on Forever a bag pet used last is offered before the journal", script=S)
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\t\tif JournalOut() then\n\t\t\tsession.failures = 0\n",
-       "\t\tif false then\n\t\t\tsession.failures = 0\n",
+       "\t\tlocal out = JournalOut()\n\t\tif out then\n\t\t\tsession.failures = 0\n",
+       "\t\tlocal out = false\n\t\tif out then\n\t\t\tsession.failures = 0\n",
        "pets: a summon that worked counted as refused",
        expect="pets: summons that work never add up to a refusal", script=S)
 
@@ -260,3 +260,15 @@ mutate("Modules/MyBuffs/Options.lua",
        "\t\t\t\t\t\treturn choice\n\t\t\t\t\tend\n\t\t\t\t\treturn choice\n",
        "pets: a pet no longer in the journal left as the page's blank choice",
        expect="a pet no longer in the journal reads", script=S)
+
+mutate("Core.lua",
+       "if ns.ReadPet then return ns.ReadPet(family) end",
+       "if ns.ReadPet then return ns.ReadPet(family) or false end",
+       "audit December: a withheld journal means no pet",
+       expect="pets: hidden journal answers", script="runscenarios.py")
+
+mutate("Modules/MyBuffs/Companion.lua",
+       "elseif out == false then\n\t\t\tsession.failures",
+       "else\n\t\t\tsession.failures",
+       "audit December: a withheld journal counts as a failed summon",
+       expect="pets: hidden journal answers", script="runscenarios.py")

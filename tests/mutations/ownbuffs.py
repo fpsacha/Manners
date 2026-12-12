@@ -293,7 +293,7 @@ mutate("Core.lua",
        expect="a family nobody has was kept", script=S)
 
 mutate("Core.lua",
-       "\t\tif own.pick[key] == nil then own.pick[key] = \"auto\" end\n",
+       "\t\tif own.pick[key] == nil then own.pick[key] = default end\n",
        "",
        "own: a missing pick left missing",
        expect="a family missing its pick", script=S)
@@ -819,3 +819,9 @@ mutate("Core.lua",
        "\t\t\tlocal inside, kind = _G.IsInInstance()\n",
        "own: the top-up's dungeon check unguarded",
        expect="thank: not in an instance (IsInInstance throws)", script=S)
+
+mutate("Core.lua",
+       "own.pick[key] = ns.defaults.profile.ownBuffs.pick[key] or \"auto\"",
+       "own.pick[key] = \"auto\"",
+       "audit December: invalid picks enable optional buffs",
+       expect="repair enabled an optional food reminder", script="runscenarios.py")

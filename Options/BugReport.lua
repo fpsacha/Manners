@@ -605,11 +605,13 @@ end
 -- fight): the group's, the passers-by's with a nameplate, and the ones the
 -- ledger and the thanks remember, each "Person N". Read straight from the
 -- unit tokens, no queue scan.
-local function FightAliases()
-	local alias, count = {}, 0
+local function FightAliases(alias, allocate)
+	alias = alias or {}
+	local count = 0
 	local function Add(name, to)
 		if type(name) ~= "string" or name == "" then return nil end
 		if alias[name] then return alias[name] end
+		if not to and allocate then to = allocate(name) end
 		if not to then count = count + 1; to = "Person " .. count end
 		alias[name] = to
 		return to
@@ -617,7 +619,7 @@ local function FightAliases()
 	local function AddUnit(unit)
 		local name, surname = Plain1(_G.UnitName, unit)
 		if type(name) == "string" and name ~= "" then
-			local to = Add(name)
+			local to = Add(name, alias[ns.UnitFullName(unit)])
 			Add(ns.UnitFullName(unit), to)
 			if type(surname) == "string" and surname ~= "" then
 				Add(surname, to)
@@ -635,6 +637,8 @@ local function FightAliases()
 		for token in pairs(ns.nameplateUnits or {}) do AddUnit(token) end
 		AddUnit("target")
 	end
+	-- The full report has already allocated the ledger and thanks.
+	if allocate then return alias end
 	for name in pairs(ns.owed or {}) do Add(name) end
 	if ns.lastFavour then Add(ns.lastFavour.name) end
 	local thanks = ns.thankLog or {}
@@ -643,6 +647,7 @@ local function FightAliases()
 	end
 	return alias
 end
+BR.AddUnitAliases = FightAliases
 
 -- In a fight: the short summary in the report box, and the link as usual.
 function BR.ShowShort()
@@ -651,7 +656,7 @@ function BR.ShowShort()
 	local words = window.words:GetText() or ""
 	local aliases = FightAliases()
 	local scrubbed = BR.Scrub(words, aliases)
-	local text = "What went wrong: " .. c.en .. "\nIn their words: " .. (scrubbed ~= "" and scrubbed or "(none)") .. "\n" .. ns.ShortReport()
+	local text = "What went wrong: " .. c.en .. "\nIn their words: " .. (scrubbed ~= "" and scrubbed or "(none)") .. "\n" .. BR.Scrub(ns.ShortReport(), aliases)
 	Fill(window.boxA, BR.URL(window.chosen, words, aliases))
 	Fill(window.boxB, text)
 	window.boxA.hint:Hide()

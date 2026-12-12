@@ -182,6 +182,9 @@ local SHAPES = {
 	{ BAR_LINE .. "\n/target Bob Bright\n/cast Arcane Intellect\n/say [mod:shift] Thanks.", said = WARNED },
 	{ BAR_LINE .. "\n/target Bob Bright\n/cast Arcane Intellect\n/targetlasttarget\n/say Thanks.", said = WARNED },
 	{ BAR_LINE .. "\n/target Bob Bright\n/cast Arcane Intellect\n/run print(1)", said = WARNED },
+	{ BAR_LINE .. "\n/use [@player] item:211527", ours = true },
+	{ BAR_LINE .. "\n/use [@player] item:5760", said = NO_CAST },
+	{ BAR_LINE .. "\n/use [@player] item:211527\n/use 13", said = NO_CAST },
 }
 for i, case in ipairs(SHAPES) do
 	local scenario = ("barpress: only a shape Manners writes is Manners' (%d)"):format(i)

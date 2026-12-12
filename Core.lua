@@ -2427,9 +2427,10 @@ do
 	-- unit: it is read as "player".
 	local FISH_BOWL = 1230098
 	local CAMP_BENEFITS = 1229741
+	ns.CAMP_BENEFITS = CAMP_BENEFITS
 	local FISH_BOWL_FEATURE = 1307245
 	local function Plain(value)
-		return value ~= nil and not (issecretvalue and issecretvalue(value))
+		return plain(value) ~= nil
 	end
 	local function CampBenefitsName(unit, aura, feature)
 		local tip = C_TooltipInfo and C_TooltipInfo.GetUnitBuffByAuraInstanceID
@@ -2463,12 +2464,13 @@ do
 	-- Camp Benefits (the aura table) when its tooltip names the feature, else
 	-- nil: how a hidden camping aura is found (UnitHasBuff, Buffs.lua's
 	-- CAMP_FEATURE). A secret read, or one the client will not give, is nil.
-	function ns.CampBenefitsAura(unit, feature)
+	function ns.CampBenefitsAura(unit, feature, batch)
 		local read = C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
 		if type(read) ~= "function" or type(unit) ~= "string" then return nil end
-		-- Asked of every unit on every scan: called directly (the policy at
-		-- the top of the secret-safe section); only the tooltip is guarded.
-		local aura = read(unit, CAMP_BENEFITS)
+		-- The walk already made this restricted read under its one protected
+		-- call. A Greater Blessing may ask independently of the walk.
+		local aura
+		if batch then aura = batch.camp else aura = safecall(read, unit, CAMP_BENEFITS) end
 		if not (Plain(aura) and type(aura) == "table") then return nil end
 		local fine, holds = pcall(CampBenefitsName, unit, aura, feature)
 		if fine and holds == true then return aura end
@@ -4850,7 +4852,8 @@ do
 		if family.rest then return ReadRested(family, GetTime()) end
 		-- A companion pet: no aura, the journal's word or Manners' count (Companion.lua).
 		if family.pet then
-			return ns.ReadPet and ns.ReadPet(family) or false
+			if ns.ReadPet then return ns.ReadPet(family) end
+			return false
 		end
 		if family.consumable then local up, spell, left = ReadConsumable(family, GetTime()) if up == nil and ns.GoneWithDeath("own:" .. family.key, family.throughDeath) then return false end return up, spell, left end
 		if family.makes then return ReadMakes(family) end
@@ -5473,6 +5476,7 @@ end
 -- loop stops at its own, and what comes after is read in UnitHasBuff.
 local auraReads, auraTaken = {}, 0
 local function PrefetchAuras(unit, ids, secrecy)
+	auraReads.camp = nil
 	auraTaken = 0
 	local read = C_UnitAuras.GetUnitAuraBySpellID
 	for index, id in ipairs(ids) do
@@ -5481,6 +5485,7 @@ local function PrefetchAuras(unit, ids, secrecy)
 			auraReads[index] = aura
 			auraTaken = index
 			if not (issecretvalue and issecretvalue(aura)) and type(aura) == "table" then return end
+			if ns.CAMP_FEATURE[id] then auraReads.camp = plain(read(unit, ns.CAMP_BENEFITS)) end
 		end
 	end
 end
@@ -5548,13 +5553,6 @@ end
 -- long that aura lasts in all, the aura's own `duration` where the client says
 -- it, else the table's for the id found (Buffs.lua), nil when neither does:
 -- what a top-up's lead is worked out from.
--- [guid] = when a campsite's Boosted buff last held a buff off them under
--- "Leave a campsite's Boosted buffs alone" (UnitHasBuff's source "camp"):
--- GroupBuffs.lua's CampSafe walks the group only while it holds anybody, and
--- drops the old ones. Wiped whole at 200.
-local campHeldAt, campHeldCount = {}, 0
-ns.campHeldAt = campHeldAt
-
 local function UnitHasBuff(unit, buff, guid)
 	local info = ns.BuffInfo(buff)
 	-- A buff nothing can read gives no answer. One a probe made in a fight took
@@ -5664,7 +5662,7 @@ local function UnitHasBuff(unit, buff, guid)
 					local isRank = false
 					for _, rank in ipairs(buff.ranks) do
 						if rank == id then isRank = true end
-						local at = ns.RankLevel(rank)
+						local at = (not info.ranksKnown or info.ranksKnown[rank]) and ns.RankLevel(rank)
 						if at and at <= reach and (not landing or at > landing) then landing = at end
 					end
 					if isRank and landing and worn < landing then has, expires, mine = false, nil, nil end
@@ -5739,7 +5737,7 @@ local function UnitHasBuff(unit, buff, guid)
 			local camp = nil
 			local feature = not seen and info.secrecy[id] ~= true and ns.CAMP_FEATURE[id]
 			if feature then
-				camp = ns.CampBenefitsAura(unit, feature)
+				camp = ns.CampBenefitsAura(unit, feature, auraReads)
 				if camp then seen = true end
 			end
 			-- One with no worth to weigh (Buffs.lua, CAMP_HELD: the Lodestone's,
@@ -5765,7 +5763,7 @@ local function UnitHasBuff(unit, buff, guid)
 					landing = landed and ns.STAT_VALUE[landed] or nil
 				end
 				-- (Camp Benefits' own points are not the feature's: by level.)
-				local worth = ns.CampWorth(tiers, ns.STAT_VALUE[id], not camp and aura or nil, level)
+				local worth = ns.CampWorth(tiers, ns.STAT_VALUE[id], not camp and plain(aura) or nil, level)
 				-- "Don't cast over a campsite's Boosted buffs" (buff.spareCamp):
 				-- worn at all, it holds yours off, whatever it is worth.
 				local spare = addon.db and addon.db.profile.buff.spareCamp == true
@@ -5816,16 +5814,7 @@ local function UnitHasBuff(unit, buff, guid)
 	-- a reading with a timer, read on a refusal of that same id while that timer
 	-- runs, in a fight or just after it. `src` says so to the walk.
 	local src = withheld and has == nil and "withheld" or nil
-	if camped then
-		src = "camp"
-		if guid then
-			if not campHeldAt[guid] then
-				if campHeldCount >= 200 then wipe(campHeldAt); campHeldCount = 0 end
-				campHeldCount = campHeldCount + 1
-			end
-			campHeldAt[guid] = now
-		end
-	end
+	if camped then src = "camp" end
 	if guid then
 		if has and expires then
 			if not wornBy then
@@ -5893,11 +5882,12 @@ ns.UnitHasBuff = UnitHasBuff
 -- "kept" when what was last read worn stood in for a refusal (lastWorn),
 -- "withheld" when the client refused a reading it may give a moment on, nil for
 -- anything else, a reading or a refusal that will not change.
-function ns.ReadingSource(guid, key)
+-- The second answer distinguishes a current plain reading from no reading.
+function ns.ReadingSource(guid, key, now)
 	local perUnit = guid and auraCache[guid]
 	local entry = perUnit and perUnit[key]
-	if not entry or GetTime() >= entry.trustedTo then return nil end
-	return entry.src
+	if not entry or (now or GetTime()) >= entry.trustedTo then return nil end
+	return entry.src, true
 end
 
 -- Classes that have a mana bar, for when the client will not tell us a unit's
@@ -6740,11 +6730,11 @@ function ns.ClampSettings()
 		if not family then
 			own.pick[key] = nil
 		elseif value ~= "auto" and value ~= "off" and not (spell and spell.family == family) then
-			own.pick[key] = "auto"
+			own.pick[key] = ns.defaults.profile.ownBuffs.pick[key] or "auto"
 		end
 	end
-	for key in pairs(ns.defaults.profile.ownBuffs.pick) do
-		if own.pick[key] == nil then own.pick[key] = "auto" end
+	for key, default in pairs(ns.defaults.profile.ownBuffs.pick) do
+		if own.pick[key] == nil then own.pick[key] = default end
 	end
 	-- The spells left out: true or false, for a spell this client has. A
 	-- spell it has no data for, or a value that is neither, is dropped or put

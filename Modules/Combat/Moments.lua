@@ -2576,7 +2576,10 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 			local now = GetTime()
 			for n = 1, MAX do
 				local slot = slots[n]
-				if slot and slot.armed and (slot.needs.owngone or slot.needs.packup) then Sense.OwnAura(slot, a, now) end
+				if slot and slot.armed and (slot.needs.owngone or slot.needs.packup) then
+					Sense.OwnAura(slot, a, now)
+					WakeOwn(slot, now)
+				end
 			end
 		end
 		return Schedule()
@@ -2607,6 +2610,7 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		return Schedule()
 	end
 	if event == "PLAYER_TARGET_CHANGED" then
+		Sense.try = nil
 		for n = 1, MAX do
 			local slot = slots[n]
 			if slot and slot.armed then slot.castOn, slot.flip = nil, nil end
@@ -2646,6 +2650,7 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 	-- plain signal; the payload is never read.
 	if unit ~= "target" then return end
 	if CAST_START[event] then
+		Sense.try = nil
 		for n = 1, MAX do
 			local slot = slots[n]
 			if slot and slot.armed then slot.castOn, slot.flip = nil, nil end
@@ -2655,6 +2660,7 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		return Schedule()
 	elseif CAST_STOP[event] then
 		if event == "UNIT_SPELLCAST_INTERRUPTED" then Sense.InterruptLanded(GetTime()) end
+		Sense.try = nil
 		for n = 1, MAX do
 			local slot = slots[n]
 			if slot and slot.armed and slot.needs.casting then slot.castOn, slot.flip, slot.reread = false, nil, true end

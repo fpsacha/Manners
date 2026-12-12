@@ -419,6 +419,9 @@ local EXPECTED = {
 	},
 	-- A hunter's pet (HunterPet.lua).
 	pet = {
+		"beast.companion", "beast.companionPace", "beast.companionMode", "beast.companionAnswer", "beast.companionWords",
+		"beast.companionHello", "beast.companionPraise", "beast.companionRoad", "beast.companionPlay",
+		"beast.companionLevel", "beast.companionHome", "beast.companionBack", "beast.companionQuest",
 		"beast.call", "beast.revive", "beast.feed", "beast.mend", "beast.bond", "beast.fightMend",
 		"beast.all", "beast.leaveFood", "beast.growl", "beast.training", "beast.pace", "beast.answer", "beast.words", "beast.memory", "beast.praise", "beast.comfort", "beast.welcome", "beast.sorry", "beast.hello", "beast.morning", "beast.road", "beast.play", "beast.share", "beast.family", "beast.missed", "beast.saved", "beast.grown", "beast.anniversary",
 	},
@@ -452,7 +455,7 @@ local EXPECTED = {
 		"speech.onlyWhenReturning", "speech.firstNameOnly", "speech.mixedShare", "speech.lineEvery", "prompt.thankWhisper", "prompt.thankDelay",
 			"prompt.thankUnseen", "prompt.thankAsk",
 		-- Asking for a buff moved here from Who to buff: every class asks.
-		"sources.ask", "ask.channel", "ask.line", "ask.blessingOrder", "ask.inTowns", "ask.own", "ask.rest", "ask.targetNow", "ask.minLevel" },
+		"sources.ask", "ask.channel", "ask.line", "ask.blessingOrder", "ask.inTowns", "ask.rest", "ask.targetNow", "ask.minLevel" },
 	appearance = {
 		"prompt.scale", "prompt.alpha", "prompt.width", "prompt.height", "prompt.style",
 		"prompt.bgColor", "prompt.accentByReason", "prompt.reasonPalette", "prompt.accentColor",
@@ -496,7 +499,7 @@ local KEPT = {
 	pet = { { "enabled", false } },
 	services = { { "enabled", false } },
 	quiet = { { "prompt.scale", 1.25 } },
-	click = { { "speech.phrases", "my very own line" }, { "speech.presetChoice", "polite" } },
+	click = { { "speech.phrases", "my very own line" }, { "speech.presetChoice", "polite" }, { "ask.own", "My own request" } },
 	appearance = { { "prompt.x", 41 }, { "prompt.y", 123 }, { "prompt.point", "TOP" },
 		{ "prompt.relPoint", "TOP" }, { "prompt.locked", false } },
 	combat = { { "prompt.x", 41 }, { "prompt.locked", false } },
@@ -526,7 +529,7 @@ end
 
 for _, pageId in ipairs({ "who", "people", "when", "self", "pet", "services", "quiet", "click", "combat", "appearance", "advanced" }) do
 	local scenario = "model: the reset puts " .. pageId .. " back"
-	with(scenario, nil, nil, function(ns)
+	with(scenario, pageId == "pet" and "HUNTER" or nil, nil, function(ns)
 		local Page = ns.OptionsPage
 		local list = Page.RESET and Page.RESET[pageId]
 		if type(list) ~= "table" or #list == 0 then
@@ -600,6 +603,7 @@ for _, pageId in ipairs({ "who", "people", "when", "self", "pet", "services", "q
 				fail(scenario, pageId .. " reset: " .. path .. " is a new table, not the one wiped")
 			end
 		end
+		-- Also checks personal text, for instance "click reset: put back ask.own".
 		for _, keep in ipairs(KEPT[pageId]) do
 			local into, name = field(profile, keep[1])
 			if not same(into[name], keep[2]) then

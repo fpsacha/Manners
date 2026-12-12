@@ -8,3 +8,27 @@ mutate("Modules/Combat/CureFight.lua",
        "",
        "curefight-mods: Ctrl is left out of a cure macro",
        expect=N + "a druid's three cures go plain, Shift and Ctrl", script=S)
+
+mutate("Modules/Combat/Cures.lua",
+       "not armedRanks or armedRanks[cure.ranks]",
+       "true",
+       "audit December: a learned but unarmed cure hides its alternative",
+       expect="alternate poison", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       "first.list[2], modOf[ctrlOn] = ctrlOn, \"ctrl\"",
+       "",
+       "audit December: an independent Ctrl cure goes dark",
+       expect="Ctrl only kind", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       "spell and \"spell\" or \"none\"",
+       "\"spell\"",
+       "audit December: a modifier-only person button has a plain action",
+       expect="modifier only", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       "or none and none.ctrl and \"none\" or nil",
+       "or nil",
+       "audit December: a disabled modifier inherits the plain cure",
+       expect="Ctrl falls through to a spell", script="runscenarios.py")

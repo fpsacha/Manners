@@ -62,6 +62,7 @@ local function session(scenario, env, body)
 	rawset(_G, "C_UnitAuras", setmetatable({
 		GetUnitAuraBySpellID = function(unit, spellId)
 			if (unit == "player" or unit == "party1") and spellId == CAMP_BENEFITS then
+				if env.refused then error("camp read refused") end
 				return { spellId = spellId, auraInstanceID = 77, expirationTime = Mock.now + 3000, duration = 3600 }
 			end
 			if unit == "player" or unit == "party1" then return nil end
@@ -107,6 +108,14 @@ end
 local function read(ns, buff, unit)
 	ns.ForgetUnitAuras(ns.plain(UnitGUID(unit)))
 	return ns.UnitHasBuff(unit, buff, ns.plain(UnitGUID(unit)))
+end
+
+do
+	local scenario = "campbenefits: a refused camp read cannot abort a scan"
+	session(scenario, { class = "MAGE", key = "intellect", spare = true, refused = true }, function(ns, buff)
+		read(ns, buff, "party1")
+		if ns.CampHolds("party1", buff) then fail(scenario, "an unreadable tooltip counted as a campsite") end
+	end)
 end
 
 -- What the queue offers: your own reminder (reason "self"), and Anna's.

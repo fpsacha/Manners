@@ -370,6 +370,10 @@ function MendPet:Refresh()
 	if not db then return end
 	local name = MendPet.MendName()
 	if not (MendPet.Applies(db) and name) then
+		if MendPet.frame then
+			MendPet.frame:UnregisterEvent("UNIT_HEALTH")
+			MendPet.frame:UnregisterEvent("UNIT_MAXHEALTH")
+		end
 		if button then
 			Disarm()
 			if header and header:GetAttribute("manners-on") then header:SetAttribute("manners-on", false) end
@@ -384,6 +388,8 @@ function MendPet:Refresh()
 	if frame then
 		frame:RegisterEvent("SPELLS_CHANGED")
 		frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+		frame:RegisterUnitEvent("UNIT_HEALTH", "pet")
+		frame:RegisterUnitEvent("UNIT_MAXHEALTH", "pet")
 		frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 		frame:RegisterEvent("UNIT_PET")
 	end
@@ -418,7 +424,7 @@ function MendPet:Wanted()
 	local p = db.prompt
 	if p.iconSize ~= placedIcon or p.scale ~= placedScale then return true end
 	local bf = ns.BreakFree
-	return ((bf and bf.Applies() and bf:Button()) ~= nil) ~= placedBeside
+	return ((bf and bf.Applies() and bf:Button() or nil) ~= nil) ~= placedBeside
 end
 
 -- PLAYER_REGEN_ENABLED, out of lockdown: the button taken down and armed again.
@@ -485,6 +491,10 @@ do
 	MendPet.frame = frame
 	-- Every unit's casts and pet events arrive: only the player's are read.
 	frame:SetScript("OnEvent", function(_, event, unit, _, spellId)
+		if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
+			if plain(unit) == "pet" then MendPet.Changed() end
+			return
+		end
 		if (event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_PET") and unit ~= "player" then return end
 		ns.Guard("mend pet", OnEvent, event, spellId)
 	end)

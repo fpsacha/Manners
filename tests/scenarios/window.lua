@@ -129,6 +129,21 @@ do
 end
 
 -- ------------------------------------------------------------------ binding
+do
+	local scenario = "window: a failed confirmation cannot run the action"
+	with(scenario, { allowErrors = true }, function(ns)
+		local ran = false
+		ns.optionsTable.args.zz = { type = "group", args = {
+			remove = { type = "execute", name = "Remove", confirm = function() error("no question") end,
+				func = function() ran = true end },
+		} }
+		local B = ns.WindowBind
+		if B.Run(B.Item("zz.remove", nil, ns.WindowUI.ctx)) ~= false or ran then
+			fail(scenario, "a failed confirmation was treated as consent")
+		end
+	end)
+end
+
 -- A tab made up for the purpose, with every AceConfig rule the window keeps:
 -- handler method strings on the group, get = false, validate's three
 -- answers, a confirm function, values with and without sorting, a

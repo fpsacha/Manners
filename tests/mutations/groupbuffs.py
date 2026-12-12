@@ -451,3 +451,15 @@ mutate("Prompt/Press.lua",
        "",
        "groupbuffs: the press forgets that everybody asked",
        expect="everybody it covered asked, and the group cast was filed as given unprompted", script=S)
+
+mutate("GroupBuffs.lua",
+       "if buff.key ~= key and not buff.oneTarget then",
+       "if buff.key ~= key then",
+       "audit December: an independent Oath vetoes Greater Might",
+       expect="groupbuffs: an independent Oath", script="runscenarios.py")
+
+mutate("Prompt/Macro.lua",
+       "tostring(entry.inGroup), speaker.name, tostring(speaker.reason),",
+       "tostring(entry.inGroup),",
+       "audit December: a group macro keeps its previous recipient",
+       expect="groupbuffs: the same group cast", script="runscenarios.py")

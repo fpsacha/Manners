@@ -330,3 +330,15 @@ mutate("Options/Window/WidgetsEntry.lua", "local LIVE = { [\"profiles.name\"] = 
        "local LIVE = {}\n",
        "profiles-qol: a name typed without Enter never reaches the buttons",
        expect=WINDOW, script=S)
+
+mutate("AutoProfile.lua",
+       "Carry(char.autoProfile, name, nil)",
+       "Carry(nil, name, nil)",
+       "audit December: another character keeps a rule naming a deleted profile",
+       expect="a deleted name still selects", script="runscenarios.py")
+
+mutate("AutoProfile.lua",
+       "if r.start and global and global.newCharacters == nil",
+       "if false",
+       "audit December: Undo forgets the profile for new characters",
+       expect="Undo lost the automatic choice", script="runscenarios.py")

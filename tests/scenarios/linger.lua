@@ -1244,6 +1244,13 @@ Mock.reset()
 for _, case in ipairs({
 	{ label = "the request answered", keep = false,
 		apply = function(ns) ns.ServeRequest(ANNA, "intellect") end },
+	{ label = "entering a quiet inn", keep = false, apply = function(ns)
+		ns.db.profile.filters.quietInTowns = true
+		rawset(_G, "IsResting", function() return true end)
+	end },
+	{ label = "the buff becomes group only", keep = false, apply = function(ns)
+		ns.passersBy[ANNA].buff.groupOnly = true
+	end },
 	{ label = "requests switched off", keep = false,
 		apply = function(ns) ns.db.profile.sources.asked = false end },
 	{ label = "the request ran out", keep = false, askedAgo = 55,

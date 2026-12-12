@@ -11,8 +11,8 @@ mutate(CF,
        expect="cure-people: the five buttons are armed out of a fight with their own unit", script=S)
 
 mutate(CF,
-       "\t\t\tbutton:SetAttribute(\"type1\", \"spell\")\n\t\t\tbutton:SetAttribute(\"spell\", spell.name)\n",
-       "\t\t\tbutton:SetAttribute(\"type1\", \"macro\")\n\t\t\tbutton:SetAttribute(\"spell\", spell.name)\n",
+       'button:SetAttribute("type1", spell and "spell" or "none")',
+       'button:SetAttribute("type1", spell and "macro" or "none")',
        "cure-people: a person's button is not a spell button",
        expect="cure-people: the five buttons are armed out of a fight with their own unit", script=S)
 
@@ -65,8 +65,8 @@ mutate(CF,
        expect="cure-people: a second cure button has a row of its own for its own cure", script=S)
 
 mutate(CF,
-       "\tArmPeople(first, people and macro and first.list",
-       "\tArmPeople(first, macro and first.list",
+       "local armedPeople = people and macro and first.list",
+       "local armedPeople = macro and first.list",
        "cure-people: person buttons armed with the setting off",
        expect="cure-people: with the setting off no button is armed or lit", script=S)
 

@@ -36,3 +36,9 @@ mutate("Queue.lua",
        "",
        "downrank-fort: a remembered passer-by has no level",
        expect="downrank-fort: a passer-by remembered keeps the rank for their level", script=S)
+
+mutate("Core.lua",
+       "(not info.ranksKnown or info.ranksKnown[rank]) and ns.RankLevel(rank)",
+       "ns.RankLevel(rank)",
+       "audit December: a skipped rank counts as an upgrade",
+       expect="downrank-fort: a skipped rank", script="runscenarios.py")

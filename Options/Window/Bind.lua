@@ -239,7 +239,7 @@ local function ConfirmText(item, ...)
 		local ok, said = pcall(Ask, item, confirm, "confirm", ...)
 		if not ok then
 			ns.Guard("options confirm " .. item.path, error, said, 0)
-			return nil
+			return false
 		end
 		if type(said) == "string" then return said end
 		confirm = said
@@ -273,6 +273,7 @@ function B.Commit(item, ...)
 	if not ok then return false, said end
 	local n, args = select("#", ...), { ... }
 	local text = ConfirmText(item, ...)
+	if text == false then return false end
 	if not text then
 		Apply(item, n, ...)
 		return true

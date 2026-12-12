@@ -579,6 +579,21 @@ for _, case in ipairs({
 end
 
 -- A warrior whose auras nobody can read may carry another blessing of ours,
+-- but an independent Oath can stay alongside Greater Might.
+do
+	local scenario = "groupbuffs: an independent Oath does not block Greater Might"
+	local env = paladinRaid()
+	env.classes.raid8 = "WARRIOR"
+	env.held.raid8 = { [25291] = "player", [1328548] = "player" }
+	local ns, restore = session(scenario, env)
+	if ns then
+		if not groupCast(ns) then fail(scenario, "an independent Oath held the class back") end
+		guarded(scenario, ns)
+		restore()
+	end
+end
+
+-- A warrior whose auras nobody can read may carry another blessing of ours,
 -- which a Greater Blessing would replace: no group cast while one is unread.
 do
 	local scenario = "groupbuffs: a Greater Blessing waits while a warrior is unread"
@@ -1817,6 +1832,24 @@ do
 		sp.onlyWhenReturning = true
 		sp.channel = "SAY"
 		sp.phrases = "Thanks, {name}."
+	end
+	do
+		local scenario = "groupbuffs: the same group cast follows a new person owed"
+		local ns, restore = session(scenario, mage({ setup = speechOn }))
+		if ns then
+			local group = groupCast(ns)
+			if not group then fail(scenario, "no group version to arm") else
+				group.reason, group.ranged = "group", true
+				for _, who in ipairs({ "Gwen Hale", "Cora Vell" }) do
+					group.groupCast.owed = { { name = who, targetName = who } }
+					ns.Prompt:ApplyTarget(group)
+					if not (macro(ns) or ""):find("Thanks, " .. who, 1, true) then
+						fail(scenario, "wrong person in " .. flat(macro(ns)))
+					end
+				end
+			end
+			restore()
+		end
 	end
 	for _, case in ipairs({
 		{ label = "everybody missing it", held = {} },

@@ -200,3 +200,9 @@ mutate("Selftest.lua",
        "\" -- the key binding and the /click macro name MannersPrompt\")",
        "barpress: the self-test's button line names a /click macro",
        expect=BUTTON, script=S)
+
+mutate("Clicks.lua",
+       "arg == \"[@player] item:211527\"",
+       "false",
+       "audit December: the sleeping bag macro becomes foreign",
+       expect="a shape Manners writes, is foreign", script="runscenarios.py")

@@ -1685,8 +1685,8 @@ do
 		if InCombatLockdown() or type(_G.GetActionInfo) ~= "function" or type(_G.GetMacroIndexByName) ~= "function" then
 			return keys
 		end
-		local index = safecall(_G.GetMacroIndexByName, MACRO_NAME)
-		if type(index) ~= "number" or index <= 0 then return keys end
+		local index = ns.BarMacroIndex(true)
+		if index <= 0 then return keys end
 		local main = MainPage()
 		if main then Page(keys, seen, main, "ACTIONBUTTON", index) end
 		for _, page in ipairs(BAR_PAGES) do Page(keys, seen, page, BAR_COMMANDS[page], index) end
@@ -1760,9 +1760,8 @@ do
 	-- Prompt/Macro.lua allyscroll, in the account-wide macro) one /use
 	-- item:<id> alone, or one /use 13 or 14 alone (a worn trinket of your own);
 	-- then, after a /target, at most one hand-back.
-	-- None at all is the bar line alone. Nothing Manners writes has a
-	-- conditional in it but the cast's "[help] " and the fight's hand-back,
-	-- "/targetlasttarget [help]".
+	-- None at all is the bar line alone. The sleeping bag at your feet is
+	-- the only item that has a conditional.
 	-- A line of any other kind, or these in any other order or number (a
 	-- trinket's /use 13 added under the cast), is not.
 	local function Shaped(rest)
@@ -1785,6 +1784,8 @@ do
 			-- conditional (the phrases hold no bracket).
 			command, arg = Command(rest[i])
 			if command and SPOKEN[command] and arg ~= "" and not arg:find("[", 1, true) then i = i + 1 end
+		elseif command == "use" and not targeted and arg == "[@player] item:211527" then
+			i = i + 1
 		elseif command == "use" and not targeted and arg:match("^item:%d+$") then
 			i = i + 1
 			command, arg = Command(rest[i])
@@ -2149,8 +2150,12 @@ do
 
 	-- Where the macro named Manners is, 0 for nowhere: a press is filed only
 	-- when it is the macro running (Press.lua, OnBarClick).
-	function ns.BarMacroIndex()
+	function ns.BarMacroIndex(oursOnly)
 		local index = safecall(_G.GetMacroIndexByName, MACRO_NAME)
+		if oursOnly and type(index) == "number" and index > 0 then
+			local text = safecall(_G.GetMacroBody, index)
+			if type(text) ~= "string" or Classify(Trimmed(text)) ~= "ours" then return 0 end
+		end
 		return type(index) == "number" and index or 0
 	end
 

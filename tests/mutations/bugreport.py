@@ -194,3 +194,21 @@ mutate("Options/BugReport.lua",
        "bugreport: a fight's link keeps a group member's realm",
        expect="bugreport: in a fight a group member's name leaves the link and the summary",
        script=S)
+
+mutate("Options/Diagnostics.lua",
+       "if ns.BugReport and ns.BugReport.AddUnitAliases then ns.BugReport.AddUnitAliases(alias, Alias) end",
+       "",
+       "audit December: an unqueued person is named in a public report",
+       expect="bugreport: public reports omit", script="runscenarios.py")
+
+mutate("Options/BugReport.lua",
+       "BR.Scrub(ns.ShortReport(), aliases)",
+       "ns.ShortReport()",
+       "audit December: a short report names the party",
+       expect="short report named a party member", script="runscenarios.py")
+
+mutate("Options/Diagnostics.lua",
+       "ns.ExportSettings(true)",
+       "ns.ExportSettings()",
+       "audit December: the public report includes personal lines",
+       expect="bugreport: public reports omit", script="runscenarios.py")

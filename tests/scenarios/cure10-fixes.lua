@@ -206,6 +206,13 @@ do
 		local cx, cy = cp[4] or 0, cp[5] or 0
 		local C = { cx - cw / 2, cy - chh / 2, cx + cw / 2, cy + chh / 2 }
 		if C[4] > P[2] then fail(s, "premise: the cure button is not under the prompt") return end
+		for _, each in ipairs({ true, false }) do
+			ns.db.profile.prompt.cureFightEach = each
+			ns.CureFight:Refresh()
+			local b = person(1, 1)
+			local anchor = b.points[#b.points][2]
+			if anchor ~= ns.CureFight:Button(each and 2 or 1) then fail(s, "the row did not follow the last active cure") end
+		end
 		local function rectOf(b)
 			local pt = b.points[#b.points]
 			if not (pt and pt[2] == cure) then return nil end

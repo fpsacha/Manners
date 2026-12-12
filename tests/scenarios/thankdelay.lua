@@ -146,6 +146,16 @@ do
 end
 
 do
+	local scenario = "thankdelay: asking first takes effect during the pause"
+	with(scenario, {}, function(ns)
+		favour(ns, "nameplate1")
+		ns.db.profile.prompt.thankAsk = true
+		Mock.runTimers(3.5)
+		if #emotes ~= 0 then fail(scenario, "the paused thank went automatically") end
+	end)
+end
+
+do
 	local scenario = "thankdelay: somebody gone by the end of the pause is not thanked"
 	with(scenario, {}, function(ns)
 		local anna = ns.UnitFullName("nameplate1")

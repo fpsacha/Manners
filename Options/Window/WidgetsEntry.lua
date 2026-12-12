@@ -512,14 +512,17 @@ KIND.number = {
 ---------------------------------------------------------------------------
 -- input: one line. Enter commits; Escape puts it back and lets go of the
 -- focus; leaving the box commits too, except for a box that is only for
--- typing into (its get is "" or nothing: Add a name, a new profile), which
--- commits on Enter alone. A box whose get is "" is empty again after. A
+-- typing a command into (Add a name, a new profile), which commits on
+-- Enter alone. An empty saved setting still commits when focus leaves. A
 -- refused value says why in red under the box and keeps what was typed.
 ---------------------------------------------------------------------------
 
+local COMMANDS = {
+	["profiles.sharePaste"] = true, ["profiles.new"] = true,
+	["who.neverAdd"] = true, ["who.neverPaste"] = true, ["who.ownSpellAdd"] = true,
+}
 local function TypingOnly(row)
-	local v = Bind().Value(row.item)
-	return v == nil or v == ""
+	return COMMANDS[row.item.path] == true
 end
 
 -- Answers whether the box can let go: true once committed or with nothing

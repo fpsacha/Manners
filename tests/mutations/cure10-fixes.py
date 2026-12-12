@@ -30,3 +30,9 @@ mutate(CF,
        "\t\tlocal under = false\n",
        "cure10-fix: the row stands over the prompt when attached under",
        expect="cure10-fix: attached under the prompt, the person buttons do not stand over it", script=S)
+
+mutate("Modules/Combat/CureFight.lua",
+       "local peopleKey = size .. tostring(under) .. tostring(below ~= nil)",
+       "local peopleKey = size .. tostring(under)",
+       "audit December: a second cure overlaps party buttons",
+       expect="the row did not follow", script="runscenarios.py")

@@ -375,3 +375,21 @@ mutate("Commands.lua",
        "no did-you-mean for a developer tool",
        expect="did not suggest /manners clicks",
        script="runscenarios.py")
+
+mutate("Commands.lua",
+       "[\"speech.lineEvery\"] = true,",
+       "",
+       "audit December: a pasted string resets the speaking interval",
+       expect="ease: imports cannot make", script="runscenarios.py")
+
+mutate("Commands.lua",
+       "not own and thanks and field.name == \"battle.thank\"",
+       "false",
+       "audit December: a pasted string enables battleground thanks",
+       expect="ease: imports cannot make", script="runscenarios.py")
+
+mutate("Commands.lua",
+       "not own and emotes and SHARE_EMOTES[field.name]",
+       "false",
+       "audit December: a pasted string changes active emotes",
+       expect="ease: imports cannot make", script="runscenarios.py")

@@ -143,6 +143,22 @@ do
 end
 
 do
+	local scenario = "combat-ownbuff: a replacement has its own expiry"
+	run(scenario, "camelot", "withheld", function(ns, ctx)
+		ctx.worn[FIRE] = fire(7, Mock.now + 3)
+		ns.Moments:Refresh()
+		pull(ns)
+		ctx.hidden = true
+		ctx.unit({ removedAuraInstanceIDs = { 7 }, addedAuras = { fire(8, Mock.now + 30) } })
+		Mock.runTimers(4)
+		if ctx.state() ~= "dark" then fail(scenario, "the replaced buff's expiry lit the card") end
+		Mock.runTimers(27)
+		if ctx.state() ~= "lit" then fail(scenario, "the new expiry never woke the card") end
+		release(ns)
+	end)
+end
+
+do
 	local scenario = "combat-ownbuff: the clock reaching the buff's end lights the card"
 	run(scenario, "camelot", "withheld", function(ns, ctx)
 		ctx.worn[FIRE] = fire(7, Mock.now + 30)

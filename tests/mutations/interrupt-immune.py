@@ -81,3 +81,9 @@ mutate("Modules/Combat/Moments.lua",
        "",
        "interrupt-immune: the interrupted event is not heard",
        expect=LAND, script=S)
+
+mutate("Modules/Combat/Moments.lua",
+       "if CAST_START[event] then\n\t\tSense.try = nil",
+       "if CAST_START[event] then",
+       "audit December: new casts keep a past interrupt attempt",
+       expect="interrupt-immune: the next cast", script="runscenarios.py")

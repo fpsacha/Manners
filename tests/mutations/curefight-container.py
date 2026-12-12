@@ -8,3 +8,9 @@ mutate("Modules/Combat/CureFight.lua",
        "",
        "curefight-container: Forever never gets the game's aura display",
        expect=N + "forever: the game shows the debuff", script=S)
+
+mutate("Modules/Combat/CureFight.lua",
+       "if not plainSpell.kinds[kind] and not shiftSpell.kinds[kind] then",
+       "if true then",
+       "audit December: Ctrl duplicates a poison hint on a curse button",
+       expect="curefight-container: a second poison cure", script=S)

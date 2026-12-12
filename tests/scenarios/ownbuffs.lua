@@ -859,11 +859,16 @@ do
 		if own.pick.nonsense ~= nil then fail(scenario, "a family nobody has was kept") end
 		if own.inCities ~= false then fail(scenario, "a nonsense Also in cities and inns was kept: " .. tostring(own.inCities)) end
 		own.pick.innerfire = nil
+		own.pick.food = "obsolete"
 		ns.ClampSettings()
+		if ns.defaults.profile.ownBuffs.pick.food == "off" and own.pick.food ~= "off" then
+			fail(scenario, "repair enabled an optional food reminder")
+		end
 		if own.pick.innerfire ~= "auto" then fail(scenario, "a family missing its pick was not given Automatic") end
 		ns.db.profile.ownBuffs = 7
 		ns.ClampSettings()
 		own = ns.db.profile.ownBuffs
+		if own.pick.pet ~= ns.defaults.profile.ownBuffs.pick.pet then fail(scenario, "repair enabled the companion") end
 		if type(own) ~= "table" or own.pick.armor ~= "auto" or own.inCities ~= false then
 			fail(scenario, "a broken section was not put back")
 			return

@@ -98,7 +98,7 @@ local function JournalOut()
 	local ok, guid = pcall(journal.GetSummonedPetGUID)
 	if not ok then return nil end
 	local value = plain(guid)
-	if guid ~= nil and value == nil then return nil end
+	if issecretvalue and issecretvalue(guid) then return nil end
 	if type(value) == "string" and value ~= "" then return true, value end
 	return false
 end
@@ -352,9 +352,10 @@ function Pet:Tick(now)
 	JudgeAsked(now)
 	if session.judging and now - session.judging >= CHECK_AFTER then
 		session.judging = nil
-		if JournalOut() then
+		local out = JournalOut()
+		if out then
 			session.failures = 0
-		else
+		elseif out == false then
 			session.failures = session.failures + 1
 			if session.failures >= GIVE_UP and not session.refused then
 				session.refused = true

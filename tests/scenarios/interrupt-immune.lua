@@ -125,6 +125,18 @@ do
 end
 
 do
+	local scenario = "interrupt-immune: the next cast is not a miss on the previous one"
+	run(scenario, function(ns, ctx)
+		ctx.cast()
+		ctx.press()
+		-- Even if the previous stop never reached us.
+		ctx.cast()
+		ctx.judge()
+		if ctx.count() ~= 0 then fail(scenario, "a different cast counted as a failed interrupt") end
+	end)
+end
+
+do
 	local scenario = "interrupt-immune: one interrupt that did nothing is not enough"
 	run(scenario, function(ns, ctx)
 		ctx.cast()
