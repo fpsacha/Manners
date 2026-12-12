@@ -265,6 +265,43 @@ do
 	end
 end
 
+for _, change in ipairs({ "range", "target" }) do
+	local scenario = "lineevery: In character on the bar follows a change of " .. change
+	local ns, restore = session(scenario, 2)
+	if ns then
+		Mock.secureActions = true
+		Mock.eventSink = ns.addon
+		local speech = ns.db.profile.speech
+		speech.presetChoice, speech.phrases = "incharacter", ns.PhraseSetText("incharacter")
+		-- Let the setup press finish before writing the bar's copy.
+		Mock.runTimers(0)
+		ns.NoteLineTurn()
+		ns.Prompt:InvalidateMacro()
+		Mock.inRange = change ~= "range"
+		ns.addon:Tick()
+		ns.CreateClickMacro()
+		if not Mock.dropOnBar(2) then fail(scenario, "no macro on the bar") end
+		if change == "range" then
+			Mock.advance(1)
+			Mock.inRange = true
+			ns.addon:Tick()
+		else
+			ns.addon:PLAYER_TARGET_CHANGED()
+		end
+		if speaks(ns.BarBodyNow()) then fail(scenario, "the silent turn spoke") end
+		if not ns.Prompt.state.barHeld then fail(scenario, "the prompt missed the eligible turn") end
+		Mock.pressBar(2)
+		if not ns.LineTurn() then fail(scenario, "the bar skipped the count after a change of " .. change) end
+		Mock.advance(1)
+		H.clearClicks(ns)
+		H.owe(ns, MUNIN)
+		ns.addon:Tick()
+		if not speaks(ns.BarBodyNow()) then fail(scenario, "no line after a change of " .. change) end
+		guarded(scenario, ns)
+		restore()
+	end
+end
+
 -- ------------------------------------------------------------------- 8
 do
 	local scenario = "lineevery: the whispered thank-you and an ask are never held back"

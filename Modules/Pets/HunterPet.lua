@@ -1170,7 +1170,8 @@ end
 -- The bond's macro, its spoken line and that line as written: the emote at
 -- the pet, the gesture and the answer, the line when it may go and fits.
 local BACK = "/targetlasttarget"
-local function BondMacro(entry)
+local function BondMacro(entry, limit)
+	limit = limit or ns.MACRO_LIMIT
 	local m = entry.moment
 	local name = entry.petName
 	if not (m and type(name) == "string") then return nil end
@@ -1193,15 +1194,15 @@ local function BondMacro(entry)
 	local n = #lines
 	-- Room kept for the line that puts your own target back.
 	local used = #table.concat(lines, "\n") + 1 + #BACK + 1
-	if used + #full <= ns.MACRO_LIMIT then
+	if used + #full <= limit then
 		lines[n + 1] = full
-	elseif used + #emote + #gesture <= ns.MACRO_LIMIT then
+	elseif used + #emote + #gesture <= limit then
 		lines[n + 1] = emote .. gesture
 	end
 	local said, source
 	if lines[n + 1] and SayOpen() then
 		local say = "/" .. ns.CHANNEL_COMMANDS.SAY .. " "
-		local room = ns.MACRO_LIMIT - (used + #lines[n + 1] + 1) - #say
+		local room = limit - (used + #lines[n + 1] + 1) - #say
 		if m.line == nil then
 			m.line, m.source = Beast.Words(K.WORDS[m.kind] or "pet", name, room)
 			if m.line == nil then m.line = false end
@@ -1261,6 +1262,13 @@ function ns.BeastArm(R, S, entry)
 	end
 	S.beastMacro, S.beastSaid, S.beastSource = macro, said, source
 	if not S.isRow then
+		-- Keep Feed Pet with its food and always leave room to restore the
+		-- target under the bar's tracking line.
+		local room = ns.MACRO_LIMIT - #ns.BAR_LINE - 1
+		local bar, words, original = macro, said, source
+		if bar and #bar > room and entry.bond then bar, words, original = BondMacro(entry, room) end
+		S.barText = bar and #bar <= room and bar or nil
+		S.barBeastSaid, S.barBeastSource = words, original
 		local m = entry.bond and entry.moment
 		if m and m == moment and not m.shownAt and macro then
 			local now = GetTime()

@@ -498,8 +498,8 @@ mutate("Core.lua",
 
 # /manners debug telling a warlock nothing he casts goes on himself.
 mutate("Commands.lua",
-       "\t\telseif #ns.KnownOwnFamilies() == 0 then\n",
-       "\t\telse\n",
+       "\t\t\telseif #ns.KnownOwnFamilies() == 0 then\n",
+       "\t\t\telse\n",
        "own: debug says nothing goes on a warlock",
        expect="/manners debug does not say Demon Skin is the one", script=S)
 

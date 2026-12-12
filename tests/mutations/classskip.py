@@ -4,6 +4,30 @@
 S = "runscenarios.py"
 
 mutate("Queue.lua",
+       "if limit and level and level > limit then",
+       "if limit and level and level >= limit then",
+       "passer level: an equal level is held back",
+       expect="an equal level passer-by was skipped", script=S)
+
+mutate("Queue.lua",
+       "\t\t\tor (nearby and passerLevel and memo.level and memo.level > passerLevel)\n",
+       "",
+       "passer level: a nameplate lost brings them back",
+       expect="a higher passer-by returned from memory", script=S)
+
+mutate("Core.lua",
+       "skipHigherPassers = false,",
+       "skipHigherPassers = true,",
+       "passer level: a new profile starts with the filter",
+       expect="the level switch starts on", script=S)
+
+mutate("Queue.lua",
+       "if f.skipHigherPassers == true then",
+       "if false then",
+       "passer level: nobody is skipped",
+       expect="a higher passer-by was offered", script=S)
+
+mutate("Queue.lua",
        "\t\tif skipClasses and reason == \"nearby\" and not pointed\n",
        "\t\tif false and skipClasses and reason == \"nearby\" and not pointed\n",
        "classskip: the walk never leaves a class out",

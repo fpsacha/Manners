@@ -2679,7 +2679,7 @@ end
 -- StillCastable's; `ignoring` that the /ignore list has anybody on it, whom
 -- no memory offers either: a member of the group stays offered, and so is
 -- remembered, and the group may be gone by the time the memory is read.
-local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, verdict, drop, ignoring,
+local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, verdict, passerLevel, drop, ignoring,
 	dropAsked, shoutCombatAllowed)
 	local skipClasses = SkippedClasses(db.filters)
 	local mute = Mute.Source(db)
@@ -2699,6 +2699,7 @@ local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnl
 		-- or switched off is no reason left to offer them.
 		if (nearby and (drop or memo.within ~= db.filters.proximity))
 			or (nearby and skipClasses and memo.class and skipClasses[memo.class])
+			or (nearby and passerLevel and memo.level and memo.level > passerLevel)
 			or (nearby and memo.guild and ns.GuildLeftOut(db, memo.guild))
 			or (not nearby and not ns.StillAsked(name, memo.buff.key, now))
 			or (not nearby and dropAsked)
@@ -3007,10 +3008,11 @@ end
 function ns.SupplyEntry(db, now)
 	local held, full = ns.MyselfHeldBack(db, now)
 	if held then return nil end
+	local fishing = ns.HiddenWhileFishing()
 	local ctx = { name = full, now = now, whenBuffed = ns.SelfWhenBuffed(db.filters),
 		refreshUnder = db.filters.refreshUnder }
 	for _, family in ipairs(ns.KnownOwnFamilies()) do
-		if ns.ItemFamily(family) then
+		if (not fishing or family.kind == "lure") and ns.ItemFamily(family) then
 			local spell, has, remaining = ns.OwnVerdict(family, ctx)
 			if spell and spell.item then
 				local entry = { name = full, short = ShortName(full), display = L["You"],
@@ -3614,6 +3616,10 @@ function ns.BuildQueue(watch)
 	local opts = {
 		unpaid = UNPAID, tanksOutside = tanksOutside,
 	}
+	if f.skipHigherPassers == true then
+		local mine = plain(UnitLevel("player"))
+		if type(mine) == "number" and mine > 0 then opts.passerLevel = mine end
+	end
 	if db.buff.shoutMelee == true then opts.shoutMelee = true end
 	if db.buff.shoutCombatInstances == true then
 		opts.shoutCombatInstances, opts.shoutCombatAllowed = true, shoutCombatAllowed
@@ -3956,9 +3962,15 @@ function ns.BuildQueue(watch)
 		-- and its macro must name a rank that lands on them (Prompt/Macro.lua,
 		-- ns.CastName). A level the client will not say, or a skull, is none.
 		local level
-		if levelDecides or (isOwed and ns.LEVEL_GATED) then
+		-- Keep cures, requests and favours independent of the passer-by filter.
+		local limit = reason == "nearby" and not pointed and not stray and opts.passerLevel
+		if levelDecides or limit or (isOwed and ns.LEVEL_GATED) then
 			level = plain(UnitLevel(unit))
 			if type(level) ~= "number" or level < 1 then level = nil end
+			if limit and level and level > limit then
+				rejected[full] = true
+				return
+			end
 			if level and isOwed then owed[full].level = level end
 		end
 		opts.targetLevel = level
@@ -4415,7 +4427,7 @@ function ns.BuildQueue(watch)
 	-- turns the remembered ones down for good: the switch off, a shout, saving
 	-- mana, a city-only rule out in the world. And the askers while the floor
 	-- holds requests back too. A remembered asker is never a live target.
-	OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, neverVerdict,
+	OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, neverVerdict, opts.passerLevel,
 		not db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,
 		shoutCombatAllowed)
 	-- And the passers-by remembered for a cure (Cures.lua), by its own switch.

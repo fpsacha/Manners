@@ -20,6 +20,7 @@ local function with(scenario, body, units)
 	Mock.class = "MAGE"
 	Mock.groupSize = 2
 	local savedClass, savedParty = rawget(_G, "UnitClass"), rawget(_G, "UnitInParty")
+	local savedLevel = UnitLevel
 	local restore = strangers(units or { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bran", "Bell" },
 		party1 = { "Gwen", "Hale" }, target = { "Tess", "Target" } })
 	local ok, err = pcall(function()
@@ -41,6 +42,7 @@ local function with(scenario, body, units)
 	restore()
 	rawset(_G, "UnitClass", savedClass)
 	rawset(_G, "UnitInParty", savedParty)
+	rawset(_G, "UnitLevel", savedLevel)
 	Mock.reset()
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
@@ -57,6 +59,48 @@ local function queue(ns)
 	local out = {}
 	for _, entry in ipairs(ns.BuildQueue()) do out[entry.name] = entry end
 	return out
+end
+
+do
+	local scenario = "classskip: only higher level passers-by are skipped"
+	with(scenario, function(ns)
+		local option = H.findOption(ns.optionsTable, "skipHigherPassers")
+		if not option then fail(scenario, "the level switch is missing") return end
+		local path = { "skipHigherPassers" }
+		if option.get(path) ~= false then fail(scenario, "the level switch starts on") end
+		local level = 14
+		UnitLevel = function(unit)
+			if unit == "player" then return 14 end
+			if unit == "nameplate2" then return level end
+			return 60
+		end
+		if not queue(ns)[ANNA] then fail(scenario, "higher players skipped by default") end
+		option.set(path, true)
+		local list = queue(ns)
+		if list[ANNA] then fail(scenario, "a higher passer-by was offered") end
+		if not list[BRAN] then fail(scenario, "an equal level passer-by was skipped") end
+		if not list[GWEN] or not list[TESS] then fail(scenario, "a group member or target was skipped") end
+		level = nil
+		H.owe(ns, ANNA)
+		list = queue(ns)
+		if not list[ANNA] then fail(scenario, "a higher player's favour was dropped") end
+		if not list[BRAN] then fail(scenario, "an unknown level was skipped") end
+		ns.db.profile.sources.strangers = false
+		if not option.disabled() then fail(scenario, "the level switch is active without passers-by") end
+	end)
+end
+
+do
+	local scenario = "classskip: a higher level remembered is let go"
+	with(scenario, function(ns)
+		if not queue(ns)[ANNA] then fail(scenario, "no passer-by to remember") return end
+		Mock.unitNames.nameplate1, ns.nameplateUnits.nameplate1 = nil, nil
+		ns.db.profile.filters.skipHigherPassers = true
+		Mock.advance(0.5)
+		for _, entry in ipairs(ns.BuildQueue()) do
+			if entry.name == ANNA then fail(scenario, "a higher passer-by returned from memory") end
+		end
+	end)
 end
 
 do

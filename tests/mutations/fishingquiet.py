@@ -40,3 +40,15 @@ mutate("Options/Advanced.lua",
        "\"filters.hideMounted\", ",
        "fishingquiet: Quiet times reset leaves the switch on",
        expect="fishingquiet: Quiet times reset turns it off", script=S)
+
+mutate("Core.lua",
+       'if type(class) ~= "number" or type(subclass) ~= "number" then return false end',
+       "",
+       "player reports: a late fishing pole stays unrecognized",
+       expect="fishingquiet: a pole whose item data", script=S)
+
+mutate("Queue.lua",
+       'if (not fishing or family.kind == "lure") and ns.ItemFamily(family) then',
+       "if ns.ItemFamily(family) then",
+       "player reports: other consumables hide the lure",
+       expect="fishingquiet: only a lure reaches", script=S)

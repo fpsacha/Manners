@@ -30,8 +30,8 @@ local owed, LiveExpiry = ns.owed, ns.DebtExpiry
 -- everything on yourself back, if anything; your group buff when it is the one
 -- on the prompt (Queue.lua, SelfEntry); then a line per family of your class's
 -- own buffs, from the queue's own answers (Core.lua, OwnVerdict), so the two
--- cannot disagree. Nothing when "Myself" is off, and only the one line when
--- your own name is on the never-offer list. Whole sentences per case.
+-- cannot disagree. Name the module or switch when disabled, and stop at
+-- the one line when your own name is on the never-offer list.
 do
 	local HELD = {
 		fight = L["your own buffs: held back -- you are in a fight."],
@@ -163,7 +163,21 @@ do
 	function ns.MyselfLines(now)
 		local db = addon.db and addon.db.profile
 		local out = {}
-		if not db or db.sources.self ~= true then return out end
+		if not db then return out end
+		if not (ns.ModuleActive and ns.ModuleActive("mybuffs")) then
+			local api = _G.MannersAPI
+			if api and api.ModuleState and api:ModuleState("mybuffs") == "enabling" then
+				out[1] = L["Manners: My Buffs"] .. " -- " .. L["Reload pending: this module turns on at the next Reload UI."]
+			else
+				out[1] = L["your own buff: not offered -- %s is switched off."]:format(L["Manners: My Buffs"])
+			end
+			return out
+		end
+		if not db.sources.self then
+			out[1] = L["your own buff: not offered -- %s is switched off."]
+				:format("|cffffd100" .. L["Remind me when my own buff is missing"] .. "|r")
+			return out
+		end
 		local families = ns.KnownOwnFamilies()
 		-- Every scroll switched off at once (Who to buff, Scrolls), said last.
 		local scrollsOff = db.ownBuffs.scrolls == false and ns.HasScrollFamilies()
@@ -2315,11 +2329,6 @@ function addon:HandleSlash(rawInput)
 		self:Print("class: |cffffffff" .. tostring(caps.class) .. "|r")
 		if not caps.hasClassBuffs then
 			self:Print(ns.NO_CLASS_BUFFS)
-			-- A hunter or a shaman still has a prompt, for his own buffs.
-			if (caps.anyOwnKnown or ns.OwnItemsHeld()) and not db.sources.self then
-				self:Print("  " .. L["your own buff: not offered -- %s is switched off."]
-					:format("|cffffd100" .. L["Remind me when my own buff is missing"] .. "|r"))
-			end
 			for _, line in ipairs(ns.MyselfLines(GetTime())) do self:Print("  " .. line) end
 			for _, line in ipairs(ns.ResurrectLines and ns.ResurrectLines(true) or {}) do self:Print("  " .. line) end
 			-- Asking for buffs (Ask.lua): on or off, and what holds it back.
@@ -2406,15 +2415,12 @@ function addon:HandleSlash(rawInput)
 		for _, line in ipairs(ns.AskLines and ns.AskLines(now) or {}) do self:Print("  " .. line) end
 		-- And yourself, so a prompt that reads "You" is explained by a switch
 		-- rather than taken for the addon mistaking you for somebody else.
-		if not db.sources.self then
-			-- The switch by its own key, so a translation names the label
-			-- the window shows.
-			self:Print("  " .. L["your own buff: not offered -- %s is switched off."]
-				:format("|cffffd100" .. L["Remind me when my own buff is missing"] .. "|r"))
-		elseif #ns.SelfBuffs() > 0 then
-			self:Print("  " .. L["your own buff: offered to you when you are missing it."])
-		elseif #ns.KnownOwnFamilies() == 0 then
-			self:Print("  " .. L["your own buff: nothing you cast goes on yourself alone."])
+		if db.sources.self and ns.ModuleActive and ns.ModuleActive("mybuffs") then
+			if #ns.SelfBuffs() > 0 then
+				self:Print("  " .. L["your own buff: offered to you when you are missing it."])
+			elseif #ns.KnownOwnFamilies() == 0 then
+				self:Print("  " .. L["your own buff: nothing you cast goes on yourself alone."])
+			end
 		end
 		-- (Your class's own buffs alone -- a warlock's armor -- are said by
 		-- their own lines below.)

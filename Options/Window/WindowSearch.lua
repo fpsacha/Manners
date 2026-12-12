@@ -510,8 +510,17 @@ function UI.FocusSearch()
 	return true
 end
 
+-- Changing keyboard propagation is protected during a fight. Leave the
+-- shortcut asleep until the window is both visible and out of lockdown.
+function UI.EnableFindKey(f)
+	if InCombatLockdown() or not f:IsShown() then return end
+	if f.SetPropagateKeyboardInput then f:SetPropagateKeyboardInput(true) end
+	f:EnableKeyboard(true)
+end
+
 function UI.BuildFindKey(f)
 	local function Keys(self, key)
+		if InCombatLockdown() then return end
 		local take = key == "F" and type(IsControlKeyDown) == "function" and IsControlKeyDown()
 			and not (type(IsShiftKeyDown) == "function" and IsShiftKeyDown())
 			and not (type(IsAltKeyDown) == "function" and IsAltKeyDown())
@@ -521,8 +530,5 @@ function UI.BuildFindKey(f)
 	f:SetScript("OnKeyDown", function(self, key) ns.Guard("options find key", Keys, self, key) end)
 	-- After the script: some clients take a key script as asking for keys.
 	f:EnableKeyboard(false)
-	f:SetScript("OnShow", function(self)
-		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(true) end
-		self:EnableKeyboard(true)
-	end)
+	f:SetScript("OnShow", UI.EnableFindKey)
 end

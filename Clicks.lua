@@ -1767,6 +1767,10 @@ do
 	local function Shaped(rest)
 		local i = 2
 		if rest[i] == nil then return true end
+		-- A feed or gesture can contain several commands. Accept only the
+		-- exact lines last written for a pet, even after changing characters.
+		local global = addon.db and addon.db.global
+		if global and global.petBarText and table.concat(rest, "\n", 2) == global.petBarText then return true end
 		local command, arg = Command(rest[i])
 		local targeted = false
 		if command == "target" then
@@ -1852,6 +1856,10 @@ do
 			B.current, B.armed, B.macro, B.pickedFrom = nil, nil, nil, nil
 		else
 			B.current, B.armed, B.macro, B.pickedFrom = S.current, S.armed, S.barText, S.pickedFrom
+		end
+		B.beastMacro, B.beastSaid, B.beastSource = nil, nil, nil
+		if B.current and (B.current.care or B.current.bond) then
+			B.beastMacro, B.beastSaid, B.beastSource = B.macro, S.barBeastSaid, S.barBeastSource
 		end
 		-- Whether the lines written carry the spoken line (Prompt/Macro.lua,
 		-- barSpoke), so a press that runs them counts it as said.
@@ -1984,6 +1992,7 @@ do
 		local P = ns.Prompt
 		local entry = P and P.state.current
 		if not entry or InCombatLockdown() then return false end
+		if entry.bond and not entry.item then return false end
 		local ready, left = ns.CastReady(ns.PressSpell and ns.PressSpell(entry) or nil)
 		if ready then
 			body.recheckAt = nil
@@ -2013,6 +2022,8 @@ do
 		if not ok then return false end
 		body.state, body.written, body.mine, body.stale = "ours", want, want, false
 		Snapshot(want)
+		local global = addon.db and addon.db.global
+		if global then global.petBarText = ns.Prompt.bar.beastMacro end
 		ns.ReassertMacroSlot()
 		if body.legacy then
 			body.legacy = false
@@ -2036,8 +2047,9 @@ do
 			-- The same lines for the same person: what a press is filed against
 			-- follows the latest arming (its reading, its queue), for nothing.
 			if fresh and want ~= body.waitBody and not body.pressingAt and ns.Prompt then
-				local B, S = ns.Prompt.bar, ns.Prompt.state
-				B.current, B.armed, B.pickedFrom = S.current, S.armed, S.pickedFrom
+				-- An out-of-range cast and a silent turn have identical lines
+				-- but only the latter moves the speaking interval.
+				Snapshot(want)
 			end
 			return
 		end
@@ -2118,7 +2130,9 @@ do
 		body.pressingAt = GetTime()
 		C_Timer.After(0, function()
 			body.pressingAt = nil
-			ns.Guard("bar macro", ns.SyncMacroBody)
+			-- The prompt may have re-armed during the press, even when the
+			-- words did not change. Keep the pull's copy frozen in a fight.
+			ns.Guard("bar macro", ns.SyncMacroBody, not InCombatLockdown())
 		end)
 	end
 

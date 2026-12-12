@@ -93,6 +93,25 @@ local function diagnostics(ns)
 	return node.name()
 end
 
+do
+	local scenario = "hunt24-debug: disabled self reminders name the switch or module"
+	run(scenario, "camelot", function(ns)
+		ns.db.profile.sources.self = false
+		local why = diagnostics(ns)
+		if not why or not why:find("Remind me when my own buff is missing", 1, true) or #naming(ns) > 0 then
+			fail(scenario, "the disabled reminder was not explained")
+		end
+		ns.db.profile.sources.self = true
+		local active = ns.ModuleActive
+		ns.ModuleActive = function(id) if id == "mybuffs" then return false end return active(id) end
+		why = diagnostics(ns)
+		if not why or not why:find("Manners: My Buffs", 1, true) or #naming(ns) > 0 then
+			fail(scenario, "the disabled module was not explained")
+		end
+		ns.ModuleActive = active
+	end)
+end
+
 -- ------------------------------------------------------ yourself, never-offered
 -- With your own name listed the prompt offers you nothing, so no line may
 -- name a buff to cast, and one says why. Somebody else listed changes nothing;

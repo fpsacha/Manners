@@ -987,21 +987,22 @@ local function BarWaiting(now)
 	-- bar macro carries a cast and its line, never a line alone.
 	if S.current and S.current.ask then
 		if db and db.verbose then
-			ns.addon:Print(L["the prompt is on somebody to ask for a buff -- press the prompt itself, or its key; the action bar macro only casts."])
+			ns.addon:Print(L["the prompt is on somebody to ask for a buff -- press the prompt itself, or its key."])
 		end
 		return
 	end
 	-- A thank-you (ThankPress.lua) is sent by a press of the prompt alone.
 	if S.current and S.current.thank then
 		if db and db.verbose then
-			ns.addon:Print(L["the prompt is on a thank-you -- press the prompt itself, or its key; the action bar macro only casts."])
+			ns.addon:Print(L["the prompt is on a thank-you -- press the prompt itself, or its key."])
 		end
 		return
 	end
-	-- Care for a hunter's pet, or a moment with it (HunterPet.lua): the prompt's own.
-	if S.current and (S.current.care or S.current.bond) then
+	-- A companion's gesture stays on the prompt. Hunter pet actions are
+	-- copied to the bar and can be waiting on the normal cooldown.
+	if S.current and S.current.companion then
 		if db and db.verbose then
-			ns.addon:Print(L["the prompt is on your pet -- press the prompt itself, or its key; the action bar macro only casts buffs."])
+			ns.addon:Print(L["the prompt is on your pet -- press the prompt itself, or its key."])
 		end
 		return
 	end
@@ -1009,7 +1010,7 @@ local function BarWaiting(now)
 	-- off the bar macro, which may hold no /trade).
 	if S.current and S.current.courtesy and S.current.courtesy.stage == "trade" then
 		if db and db.verbose then
-			ns.addon:Print(L["the prompt is on a trade somebody asked for -- press the prompt itself, or its key; the action bar macro only casts."])
+			ns.addon:Print(L["the prompt is on a trade somebody asked for -- press the prompt itself, or its key."])
 		end
 		return
 	end
@@ -1078,6 +1079,7 @@ local function OnBarClick(self)
 	-- client and counts; otherwise nothing is filed (the lines still go out,
 	-- and the game refuses the cast).
 	local ready, left = ns.CastReady()
+	if B.current.bond and not B.current.item then ready = true end
 	if InCombatLockdown() and not ready and left <= ns.SpellQueueWindow() then ready = true end
 	if not ready then
 		-- The game's refusal of the /cast that still goes out arrives in this

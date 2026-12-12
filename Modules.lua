@@ -187,7 +187,7 @@ local PET_KEYS = {
 	IsTankUnit = true, Resting = true, InCity = true, InBattleground = true,
 	HiddenWhileMounted = true, HiddenWhileFishing = true, HiddenWhileCrafting = true, SnoozeLeft = true, GroupQuiet = true,
 	IsBlocked = true, MarkAttempted = true, TimeText = true,
-	CHANNEL_COMMANDS = true, MACRO_LIMIT = true, SyncMacroSlot = true,
+	CHANNEL_COMMANDS = true, MACRO_LIMIT = true, BAR_LINE = true, SyncMacroSlot = true,
 	lastMacro = true, CanCastAnything = true, LOCALE = true,
 	Battle = true, Beast = true, WindowLayout = true,
 	ModuleActive = true, BeastArm = true, BeastLines = true,

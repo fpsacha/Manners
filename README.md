@@ -124,7 +124,8 @@ shift-right-click to never offer them again.
 
 **Keys, bars and controllers.** The action bar macro's first line is
 `/click MannersBar`; under it Manners writes what a press would cast, so the
-slot shows its icon, cooldown and range.
+slot shows its icon, cooldown and range. With **Manners: Pets**, the same
+macro also handles your hunter pet's care and gestures outside a fight.
 
 **In a fight** the game freezes secure buttons, so the prompt keeps what it
 held at the pull and casts nothing new. The fight's own buttons (cures, Will
@@ -220,6 +221,8 @@ on anybody in it and never while it cools down; a member of your group who asks 
 ### People
 Who gets your buffs: favours, your group, passers-by, yourself, who comes first,
 the people left alone, the never-offer list, and how long a right-click skips.
+*Skip passers-by above my level* (off) follows your level as you gain it.
+It leaves your group, favours, requests, target and focus alone.
 
 ### Favours and top-ups
 Favours, top-ups, timing and targeting.

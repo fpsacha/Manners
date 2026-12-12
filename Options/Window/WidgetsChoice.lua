@@ -640,6 +640,7 @@ end
 -- hidden text field takes the focus (Grabber): the client hands keys to the
 -- focused box ahead of any frame.
 local function StartCapture(row)
+	if InCombatLockdown() then return end
 	if capturing and capturing ~= row then StopCapture(capturing) end
 	capturing = row
 	row.button:EnableKeyboard(true)

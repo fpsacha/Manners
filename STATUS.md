@@ -11,8 +11,11 @@ stands now. Keep it short: what ships goes to the history file or away.
 *12 December 2026. Last release 1.15.26 covered battleground group versions, campsite buffs, guild wildcards, the thank
 fixes, ward key bindings, the raid-thank and login-line switches, the ghost box left by the move mode.*
 
-- **In flight** on `codex/manners-audit` for review. Fixes for group buffs, combat buttons, the bar macro,
+- **In flight** on `codex/manners-reports`, including `codex/manners-audit`. Fixes for group buffs, combat buttons, the bar macro,
   delayed thanks and pet moments, profile changes, page resets and personal text in bug reports.
+  Covers opening the window in combat, hunter care and gestures on the bar, fishing reminders
+  and the speech interval after a change of target or range.
+  People has an optional switch to skip passers-by above your level.
   Defaults unchanged. The owner's `Manners-wt-handdrawn` stays untouched.
 - **Waiting on players:** 126 (cards the game decides are clickable while unseen; *Let my clicks through the
   combat prompt* answers it), 125 (a chicken emote, not reproduced), 114, 113, 103, 94.

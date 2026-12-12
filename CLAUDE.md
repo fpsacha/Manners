@@ -100,7 +100,9 @@ function, switch and test named. Change both together.
   prompt (the client refuses a macro that clicks a button which runs a macro);
   the bar macro is `/click MannersBar` and the prompt's macro, written out of
   combat only, only into the macro named Manners while its body is Manners'
-  own (Clicks.lua `Shaped`). `tests/validate.py` fails a `"/click
+  own (Clicks.lua `Shaped`). Hunter care and gestures also use the bar out
+  of combat. Their special command sequences must exactly match the last
+  pet macro Manners wrote. `tests/validate.py` fails a `"/click
   MannersPrompt` literal anywhere but Clicks.lua's `LEGACY_BODIES`.
 - **Auras.** `C_UnitAuras` on every client; never `UnitBuff`/`UnitAura`.
 - **Public text** (README's player sections, CHANGELOG, listings, toc Notes):

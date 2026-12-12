@@ -178,7 +178,7 @@ mutate("Favours.lua",
 
 # A change of target re-arms nothing before the next scan.
 mutate("Core.lua",
-       "\t\tns.Guard(\"hand-back\", P.ApplyTarget, P, P.state.current, P.state.phraseArmed ~= true)\n",
+       "\t\tns.Guard(\"hand-back\", P.ApplyTarget, P, P.state.current, silent)\n",
        "",
        "barclick: a change of target waits for the scan",
        expect=TARGET, script=S)

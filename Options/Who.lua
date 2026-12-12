@@ -1857,6 +1857,16 @@ function Page.BuildWhoTab()
 				get = fGet,
 				set = fSet,
 			},
+			skipHigherPassers = {
+				type = "toggle",
+				name = L["Skip passers-by above my level"],
+				desc = L["Your group, people who buff you or ask, and your target and focus are still offered. Players whose level is unknown are still offered too."],
+				order = 43.68,
+				width = "full",
+				disabled = function() return not S().strangers end,
+				get = fGet,
+				set = fSet,
+			},
 			-- Asked for on CurseForge: some classes left out as passers-by.
 			-- Stored as the classes switched off, so a new profile offers all
 			-- of them and the boxes show them ticked.

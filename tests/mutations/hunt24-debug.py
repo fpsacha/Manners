@@ -4,6 +4,19 @@
 # the fix has to keep.
 
 S = "runscenarios.py"
+
+mutate("Commands.lua",
+       "\t\tif not (ns.ModuleActive and ns.ModuleActive(\"mybuffs\")) then\n",
+       "\t\tif false then\n",
+       "self reminders: recommend a spell with the module off",
+       expect="the disabled module was not explained", script=S)
+
+mutate("Commands.lua",
+       "\t\tif not db.sources.self then\n",
+       "\t\tif false then\n",
+       "self reminders: diagnose a switch turned off as a missing spell",
+       expect="the disabled reminder was not explained", script=S)
+
 WHAT = "your own name on the never-offer list is what /manners debug says"
 
 # The family lines go on after the line about the list, each naming a spell the

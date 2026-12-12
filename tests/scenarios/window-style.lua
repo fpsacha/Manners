@@ -223,6 +223,38 @@ do
 	end)
 end
 
+do
+	local scenario = "window-style: opening options in a fight never changes keyboard propagation"
+	with(scenario, {}, function(ns, UI)
+		local f = UI.frame
+		local down, old, blocked = f:GetScript("OnKeyDown"), f.SetPropagateKeyboardInput, 0
+		f.SetPropagateKeyboardInput = function(self, value)
+			if InCombatLockdown() then blocked = blocked + 1 return end
+			return old(self, value)
+		end
+		Mock.modifiers.ctrl = true
+		down(f, "F")
+		Mock.frameEvent("PLAYER_REGEN_DISABLED")
+		Mock.inCombat = true
+		if f._keyboard or UI.search.box:HasFocus() then fail(scenario, "the shortcut kept the keyboard at the pull") end
+		f:Hide()
+		ns.addon:HandleSlash("")
+		if not f:IsShown() then fail(scenario, "the options did not open") end
+		down(f, "F")
+		down(f, "G")
+		if blocked > 0 or f._keyboard or UI.search.box:HasFocus() then fail(scenario, "a protected key change in a fight") end
+		Mock.inCombat = false
+		Mock.frameEvent("PLAYER_REGEN_ENABLED")
+		if not f._keyboard or not f._propagate then fail(scenario, "the window failed to resume after the fight") end
+		down(f, "F")
+		if not UI.search.box:HasFocus() then fail(scenario, "search never came back") end
+		f:Hide()
+		Mock.frameEvent("PLAYER_REGEN_ENABLED")
+		if f._keyboard then fail(scenario, "a closed window started listening") end
+		Mock.modifiers.ctrl = false
+	end)
+end
+
 -- ------------------------------------------------------------ what a reset names
 do
 	local scenario = "window-style: a page's reset names what it puts back"

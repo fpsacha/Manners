@@ -236,6 +236,48 @@ local function memory(ns)
 	return table.concat(ns.Beast.MemoryLines(), "\n")
 end
 
+for _, action in ipairs({ "revive", "feed", "praise" }) do
+	local scenario = "hunterpet: the action bar handles " .. action
+	with(scenario, { flavour = "vanilla" }, function(ns)
+		Mock.secureActions = true
+		Mock.eventSink = ns.addon
+		if action == "revive" then P.dead = true
+		elseif action == "feed" then P.happy, P.bags = 2, { 4599 }
+		else fight(50) end
+		local macro = armed(ns)
+		local want = ({ revive = "/cast Revive Pet", feed = "/cast Feed Pet\n/use item:4599", praise = "/target pet\n/praise" })[action]
+		if not macro or not macro:find(want, 1, true) then fail(scenario, "the prompt did not offer " .. action) return end
+		ns.CreateClickMacro()
+		if not Mock.dropOnBar(2) then fail(scenario, "no macro on the bar") return end
+		local text = ns.BarBodyNow()
+		if text ~= ns.BAR_LINE .. "\n" .. macro or #text > ns.MACRO_LIMIT then fail(scenario, "missing pet action on the bar") return end
+		ns.RepairOldMacro()
+		if ns.BarMacroState() ~= "ours" then fail(scenario, "Manners rejected its own pet macro") return end
+		if action == "praise" then Mock.spellCooldowns = { [61304] = { startTime = Mock.now - 0.3, duration = 1.5 } } end
+		-- The mock understands the targeting commands, but has no handler
+		-- for the chat emote. Record it where the client would execute it.
+		local exec, praised = Mock.execLine, false
+		Mock.execLine = function(line)
+			if line == "/praise" then praised = true return end
+			return exec(line)
+		end
+		local ok, casts = pcall(Mock.pressBar, 2, { via = "key" })
+		Mock.execLine = exec
+		if not ok then fail(scenario, tostring(casts)) return end
+		if action == "praise" then
+			if not praised then fail(scenario, "the bar never praised the pet") end
+			if pets(ns).bond or not memory(ns):find("1 pats", 1, true) then fail(scenario, "the bar did not file the gesture") end
+		elseif not casts or not casts[1] or pets(ns)[action] then
+			fail(scenario, "the bar did not cast and file " .. action)
+		end
+		Mock.advance(1)
+		local index = ns.BarMacroIndex()
+		Mock.macroList[index].body = text .. "\n/use 13"
+		ns.RepairOldMacro()
+		if ns.BarMacroState() ~= "foreign" then fail(scenario, "a hand edit to a pet macro was accepted") end
+	end)
+end
+
 -- ------------------------------------------------------------------ call
 do
 	local scenario = "hunterpet: call when no pet is out, after one was seen"

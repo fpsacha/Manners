@@ -110,6 +110,38 @@ end
 local ANNA = { nameplate1 = { "Anna", "Aim" } }
 
 do
+	local scenario = "fishingquiet: a pole whose item data arrives late still gets its lure"
+	with(scenario, { class = "WARRIOR", hand = POLE, on = true, bags = { [SHINY_BAUBLE] = 2 } }, function(ns)
+		local info = C_Item.GetItemInfoInstant
+		C_Item.GetItemInfoInstant = function() return nil end
+		if ns.HandWeapon(16) then fail(scenario, "guessed the weapon subclass") end
+		C_Item.GetItemInfoInstant = info
+		if not ns.HiddenWhileFishing() or key(mine(ns)) ~= "w6529m" then fail(scenario, "the late pole was never seen") end
+	end)
+end
+
+do
+	local scenario = "fishingquiet: only a lure reaches the separate consumables button"
+	with(scenario, { class = "WARRIOR", hand = POLE, on = true, bags = { [SHINY_BAUBLE] = 2 } }, function(ns)
+		local profile = ns.db.profile
+		profile.ownBuffs.apart = true
+		local earlier = { kind = "food", spells = { { item = 117 } } }
+		local families, verdict = ns.KnownOwnFamilies, ns.OwnVerdict
+		local list = { earlier }
+		for _, family in ipairs(families()) do list[#list + 1] = family end
+		ns.KnownOwnFamilies = function() return list end
+		ns.OwnVerdict = function(family, ctx)
+			if family == earlier then return earlier.spells[1], false end
+			return verdict(family, ctx)
+		end
+		if key(ns.SupplyEntry(profile, GetTime())) ~= "w6529m" then fail(scenario, "another item took the lure's place") end
+		profile.filters.hideFishing = false
+		local first = ns.SupplyEntry(profile, GetTime())
+		if not first or first.buff.item ~= 117 then fail(scenario, "the earlier item never came back") end
+	end)
+end
+
+do
 	local scenario = "fishingquiet: off by default, a pole changes nothing"
 	with(scenario, { hand = POLE, names = ANNA }, function(ns)
 		if ns.db.profile.filters.hideFishing ~= false then

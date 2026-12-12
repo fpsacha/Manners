@@ -72,3 +72,15 @@ mutate("Options/Advanced.lua",
        "\"speech.mixedShare\",\n",
        "lineevery: the choice is not in the reset list",
        expect="speech.lineEvery", script=S)
+
+mutate("Clicks.lua",
+       "\t\t\t\tSnapshot(want)\n",
+       "",
+       "player reports: the silent bar copy never advances the count",
+       expect="no line after a change of range", script=S)
+
+mutate("Core.lua",
+       "P.state.phraseArmed ~= true and P.state.phraseHeld ~= true",
+       "P.state.phraseArmed ~= true",
+       "player reports: targeting loses a silent turn",
+       expect="no line after a change of target", script=S)

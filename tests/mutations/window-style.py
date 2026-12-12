@@ -204,3 +204,15 @@ mutate("Options/Window/Window.lua",
        "\tif false then\n",
        "window-style: the wheel never glides",
        expect="window-style: the wheel takes the page there at once and what is drawn glides after it", script=S)
+
+mutate("Options/Window/WindowSearch.lua",
+       "if InCombatLockdown() or not f:IsShown() then return end",
+       "if not f:IsShown() then return end",
+       "player reports: opening the options writes protected keyboard propagation",
+       expect="window-style: opening options in a fight", script=S)
+
+mutate("Options/Window/WindowSearch.lua",
+       "local function Keys(self, key)\n\t\tif InCombatLockdown() then return end",
+       "local function Keys(self, key)",
+       "player reports: Ctrl F writes protected keyboard propagation",
+       expect="window-style: opening options in a fight", script=S)

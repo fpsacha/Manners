@@ -46,6 +46,18 @@ mutate("Buffs.lua",
        "lurefish: Camper's Lure is missing",
        expect="lurefish: Camper's Lure is complete and waits for Fishing 50", script=S)
 
+mutate("Core.lua",
+       "if skill ~= nil then return skill end",
+       "",
+       "player reports: Fishing is left out with a primary profession",
+       expect="lurefish: an omitted profession", script=S)
+
+mutate("Core.lua",
+       "if issecretvalue and issecretvalue(fishing) then return nil end",
+       "",
+       "player reports: a secret profession index means untrained",
+       expect="a withheld index meant untrained", script=S)
+
 mutate("Buffs.lua",
        "\t\t[4264] = 15, [8773] = 60 }",
        "\t\t[4264] = 15, [8773] = 59 }",

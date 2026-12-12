@@ -326,8 +326,8 @@ mutate("Options/Diagnostics.lua",
        expect="the bug report leaves the switch out", script=S)
 
 mutate("Commands.lua",
-       "\t\tif not db.sources.self then\n",
-       "\t\tif true then\n",
+       "\t\tif db.sources.self and ns.ModuleActive and ns.ModuleActive(\"mybuffs\") then\n",
+       "\t\tif false then\n",
        "self: debug says the switch is off",
        expect="/manners debug does not say your own buff is offered", script=S)
 

@@ -681,6 +681,8 @@ local function FightStarting()
 	local W = ns.WindowWidgets
 	if W and W.StopCapture then W.StopCapture() end
 	if not UI.Shown() then return end
+	UI.frame:EnableKeyboard(false)
+	if UI.search.box and UI.search.box:HasFocus() then UI.search.box:ClearFocus() end
 	fightToken = fightToken + 1
 	local token = fightToken
 	C_Timer.After(0, function()
@@ -770,11 +772,13 @@ function UI.Build()
 	f:SetScript("OnHide", UI.Guarded(Hidden))
 	f:SetScript("OnUpdate", function(_, elapsed) Fade(elapsed or 0) end)
 	f:RegisterEvent("PLAYER_REGEN_DISABLED")
+	f:RegisterEvent("PLAYER_REGEN_ENABLED")
 	-- Where a client has no such event the registration is refused and the
 	-- hint stays until the next repaint, which is all it costs.
 	pcall(f.RegisterEvent, f, "CURSOR_CHANGED")
 	f:SetScript("OnEvent", UI.Guarded(function(_, event)
 		if event == "CURSOR_CHANGED" then return CursorChanged() end
+		if event == "PLAYER_REGEN_ENABLED" then return UI.EnableFindKey(f) end
 		return FightStarting()
 	end))
 	-- Last: anything that throws above leaves no half-built window behind for

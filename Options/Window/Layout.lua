@@ -553,6 +553,7 @@ ns.WindowLayout = {
 					"who.skipGuilds",
 					"who.skipMuted",
 					{ "who.skipNearbyClasses", columns = 3 },
+					"who.skipHigherPassers",
 					"who.requireInRange",
 					"who.minLevel",
 					"who.minLevelNote",

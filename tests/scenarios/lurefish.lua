@@ -220,6 +220,25 @@ local function unfished()
 end
 
 do
+	local scenario = "lurefish: an omitted profession uses the skill list and a hidden index stays unknown"
+	with(scenario, { class = "WARRIOR", level = 30, bags = { [BRIGHT_BAUBLES] = 2 }, hands = { [16] = POLE } }, function(ns)
+		local count, line = rawget(_G, "GetNumSkillLines"), rawget(_G, "GetSkillLineInfo")
+		fishing(nil)
+		rawset(_G, "GetProfessions", function() return 1, nil, nil, Mock.SECRET end)
+		local hidden = ns.FishingSkill()
+		rawset(_G, "GetProfessions", function() return 1, nil, nil, nil end)
+		rawset(_G, "GetNumSkillLines", function() return 1 end)
+		rawset(_G, "GetSkillLineInfo", function() return ns.SpellNameFor(7620), false, nil, 175 end)
+		local skill = ns.FishingSkill()
+		rawset(_G, "GetNumSkillLines", count)
+		rawset(_G, "GetSkillLineInfo", line)
+		unfished()
+		if hidden ~= nil then fail(scenario, "a withheld index meant untrained") end
+		if skill ~= 175 then fail(scenario, "the known rank was ignored") end
+	end)
+end
+
+do
 	local scenario = "lurefish: Bright Baubles is not offered with Fishing below 100"
 	with(scenario, { class = "WARRIOR", level = 30, bags = { [BRIGHT_BAUBLES] = 2 }, hands = { [16] = POLE } }, function(ns)
 		fishing(75)

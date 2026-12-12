@@ -776,6 +776,7 @@ local defaults = {
 			-- (absent = offered): asked for on CurseForge. Your group, a favour,
 			-- a request and your target or focus are not held to it.
 			skipNearbyClasses = {},
+			skipHigherPassers = false,
 			reachableOnly = true, -- hide people we cannot actually reach
 			restoreTarget = true, -- hand your target back after buffing
 			whenBuffed = "skip", -- skip | refresh | always
@@ -3201,6 +3202,8 @@ do
 			if type(id) == "number" and type(instant) == "function" then
 				local _, _, _, _, _, class, subclass = instant(id)
 				class, subclass = plain(class), plain(subclass)
+				-- The item id can arrive before its class, with no later equip event.
+				if type(class) ~= "number" or type(subclass) ~= "number" then return false end
 				if class == 2 and type(subclass) == "number" then held = subclass end
 			end
 			-- An empty read is not kept: at login the game lists the hands a
@@ -3225,6 +3228,7 @@ do
 			local instant = C_Item and C_Item.GetItemInfoInstant
 			if type(id) == "number" and type(instant) == "function" then
 				local _, _, _, _, _, class, subclass = instant(id)
+				if type(plain(class)) ~= "number" or type(plain(subclass)) ~= "number" then return false end
 				held = plain(class) == 4 and plain(subclass) == 6
 			end
 			if type(id) == "number" then hands[-slot] = held end
@@ -3270,12 +3274,14 @@ do
 		if type(professions) ~= "function" or type(info) ~= "function" then return SkillLineFishing() end
 		local ok, first, _, _, fishing = pcall(professions)
 		if not ok then return SkillLineFishing() end
+		if issecretvalue and issecretvalue(fishing) then return nil end
 		fishing = plain(fishing)
 		if fishing == nil then
-			-- Nothing at all on a Classic client: its own list says better.
-			if plain(first) == nil and ns.Flavour and ns.Flavour.family == "classic" then
-				return SkillLineFishing()
-			end
+			-- The profession list can omit Fishing even when it lists another
+			-- profession. Prefer a rank the skill list can still give us.
+			local skill = SkillLineFishing()
+			if skill ~= nil then return skill end
+			if plain(first) == nil and ns.Flavour and ns.Flavour.family == "classic" then return nil end
 			return 0
 		end
 		local okInfo, _, _, rank = pcall(info, fishing)
@@ -7536,7 +7542,8 @@ function addon:PLAYER_TARGET_CHANGED()
 	-- the next scan, for the bar macro that carries it (Clicks.lua).
 	local P = ns.Prompt
 	if P and P.state.current and not InCombatLockdown() then
-		ns.Guard("hand-back", P.ApplyTarget, P, P.state.current, P.state.phraseArmed ~= true)
+		local silent = P.state.phraseArmed ~= true and P.state.phraseHeld ~= true
+		ns.Guard("hand-back", P.ApplyTarget, P, P.state.current, silent)
 	end
 end
 

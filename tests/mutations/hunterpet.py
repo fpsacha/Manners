@@ -530,3 +530,21 @@ mutate("Modules/Pets/HunterPet.lua",
        "",
        "hunterpet: a moment leaves the pet targeted",
        expect="hunterpet: a press on a moment does the emote and is remembered", script=S)
+
+mutate("Modules/Pets/HunterPet.lua",
+       "S.barText = bar and #bar <= room and bar or nil",
+       "S.barText = nil",
+       "player reports: the action bar never feeds a pet",
+       expect="hunterpet: the action bar handles feed", script=S)
+
+mutate("Clicks.lua",
+       "if global then global.petBarText = ns.Prompt.bar.beastMacro end",
+       "",
+       "player reports: the generated feed macro looks edited after a reload",
+       expect="Manners rejected its own pet macro", script=S)
+
+mutate("Prompt/Press.lua",
+       "if B.current.bond and not B.current.item then ready = true end",
+       "",
+       "player reports: a pet gesture from the bar is forgotten",
+       expect="the bar did not file the gesture", script=S)

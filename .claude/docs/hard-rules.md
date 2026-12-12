@@ -212,7 +212,10 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   worn trinket of your own), and
   after a `/target` at most one hand-back, bare or the fight's `[help]`, in
   that order; `#` lines kept on
-  top; Clicks.lua `Shaped`).
+  top; Clicks.lua `Shaped`). Hunter care and gestures also reach the bar out
+  of combat. Their extra commands are accepted only as an exact match for
+  the last pet body Manners wrote (`global.petBarText`). Make room for the
+  bar line by cutting optional words, preserving the food and hand-back.
   The press is filed by Press.lua's OnBarClick against `Prompt.bar`, and only
   when the macro running (`GetRunningMacro`) is the Manners one; a body a
   session before left, found in a fight, is read (`Look` runs in combat,
