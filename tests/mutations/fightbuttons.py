@@ -122,3 +122,15 @@ mutate("Options/Advanced.lua",
        "\"prompt.cureFightMods\", \"prompt.reactiveWards\",\n",
        "fightbuttons: the In a fight page's reset leaves the setting",
        expect=FB + "the In a fight page's reset puts the setting back", script=S)
+
+mutate(MP,
+       'frame:RegisterEvent("UPDATE_BINDINGS")',
+       "",
+       "audit December: binding changes leave Mend Pet unclickable",
+       expect="unbinding the key left mend pet unclickable", script=S)
+
+mutate(BF,
+       'frame:RegisterEvent("UPDATE_BINDINGS")',
+       "",
+       "audit December: binding changes leave break free unclickable",
+       expect="unbinding the key left break free unclickable", script=S)

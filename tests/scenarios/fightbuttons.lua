@@ -356,6 +356,7 @@ local function hunterReady(ns)
 	Mock.eventSink = ns.addon
 	Mock.bindings = Mock.bindings or {}
 	Mock.bindings.F = MEND_COMMAND
+	Mock.frameEvent("UPDATE_BINDINGS")
 	ns.BuildQueue()
 	ns.addon:Tick()
 	Mock.runTimers(0)
@@ -696,6 +697,8 @@ withBF("fightbuttons: out of sight it takes no click (will of the forsaken)", fu
 	local p = ns.db.profile.prompt
 	Mock.bindings = Mock.bindings or {}
 	Mock.bindings.F = WOTF_COMMAND
+	Mock.frameEvent("UPDATE_BINDINGS")
+	if button._mouse ~= false then fail(scenario, "binding a key left break free clickable") end
 	ns.BreakFree:Refresh()
 	if button._mouse ~= false then fail(scenario, "it takes a click out of a fight with its key bound") end
 	pull(ns)
@@ -716,6 +719,8 @@ withBF("fightbuttons: out of sight it takes no click (will of the forsaken)", fu
 	ns.BreakFree:Refresh()
 	if button._mouse ~= false then fail(scenario, "going back to only when needed leaves the click on") end
 	Mock.bindings.F = nil
+	Mock.frameEvent("UPDATE_BINDINGS")
+	if button._mouse ~= true then fail(scenario, "unbinding the key left break free unclickable") end
 	ns.BreakFree:Refresh()
 	if button._mouse ~= true then fail(scenario, "with no key bound the click is its only way and it takes none") end
 end, { nobody = true, people = {}, key = false })
@@ -743,6 +748,8 @@ do
 		ns.MendPet:Refresh()
 		if button._mouse ~= false then fail(scenario, "going back to only when needed leaves the click on") end
 		Mock.bindings.F = nil
+		Mock.frameEvent("UPDATE_BINDINGS")
+		if button._mouse ~= true then fail(scenario, "unbinding the key left mend pet unclickable") end
 		ns.MendPet:Refresh()
 		if button._mouse ~= true then fail(scenario, "with no key bound the click is its only way and it takes none") end
 	end)

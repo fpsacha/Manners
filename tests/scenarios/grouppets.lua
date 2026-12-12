@@ -362,6 +362,9 @@ do
 	for _, id in ipairs(MAGE_SINGLE) do known[#known + 1] = id end
 	known[#known + 1] = BRILLIANCE
 	with(scenario, { known = known, bags = { [ARCANE_POWDER] = 20 } }, function(ns)
+		-- The caster is already buffed, without the campsite bonus that
+		-- would veto Brilliance even with personal reminders off.
+		Mock.playerHeld = { [MAGE_SINGLE[1]] = true }
 		local group = ns.db.profile.groupBuffs
 		group.use, group.atLeast = true, 2
 		local byName, list = queue(ns)

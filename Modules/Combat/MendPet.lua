@@ -371,6 +371,7 @@ function MendPet:Refresh()
 	local name = MendPet.MendName()
 	if not (MendPet.Applies(db) and name) then
 		if MendPet.frame then
+			MendPet.frame:UnregisterEvent("UPDATE_BINDINGS")
 			MendPet.frame:UnregisterEvent("UNIT_HEALTH")
 			MendPet.frame:UnregisterEvent("UNIT_MAXHEALTH")
 		end
@@ -387,6 +388,7 @@ function MendPet:Refresh()
 	local frame = MendPet.frame
 	if frame then
 		frame:RegisterEvent("SPELLS_CHANGED")
+		frame:RegisterEvent("UPDATE_BINDINGS")
 		frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 		frame:RegisterUnitEvent("UNIT_HEALTH", "pet")
 		frame:RegisterUnitEvent("UNIT_MAXHEALTH", "pet")
@@ -448,7 +450,9 @@ function MendPet.Changed()
 end
 
 local function OnEvent(event, spellId)
-	if event == "PLAYER_REGEN_DISABLED" then
+	if event == "UPDATE_BINDINGS" then
+		if not InCombatLockdown() then ReadKey() SetMouse() end
+	elseif event == "PLAYER_REGEN_DISABLED" then
 		ReadKey()
 		SetMouse()
 		paintedKey = nil

@@ -596,6 +596,7 @@ function BreakFree:Refresh()
 	if not db then return end
 	local info = Known()
 	if not BreakFree.Applies(db) then
+		if BreakFree.frame then BreakFree.frame:UnregisterEvent("UPDATE_BINDINGS") end
 		if button then
 			Disarm()
 			if header and header:GetAttribute("manners-on") then header:SetAttribute("manners-on", false) end
@@ -608,6 +609,7 @@ function BreakFree:Refresh()
 	if not button then return end
 	local frame = BreakFree.frame
 	if frame then
+		frame:RegisterEvent("UPDATE_BINDINGS")
 		frame:RegisterEvent("PLAYER_CONTROL_LOST")
 		frame:RegisterEvent("PLAYER_CONTROL_GAINED")
 		frame:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -771,6 +773,10 @@ local function OnEvent(event, unit, _, spellId)
 		return
 	end
 	if not Known() then return end
+	if event == "UPDATE_BINDINGS" then
+		if not InCombatLockdown() then ReadKey() SetMouse() end
+		return
+	end
 	-- The pull, before the lockdown: the key as it stands for the fight.
 	if event == "PLAYER_REGEN_DISABLED" then
 		ReadKey()

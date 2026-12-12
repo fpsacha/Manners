@@ -213,7 +213,7 @@ do
 		if db.sources.ask ~= d.sources.ask then fail(scenario, "asking is still on after the reset") end
 		if db.ask.channel ~= d.ask.channel then fail(scenario, "ask.channel was not put back") end
 		if db.ask.line ~= d.ask.line then fail(scenario, "ask.line was not put back") end
-		if (db.ask.own or "") ~= (d.ask.own or "") then fail(scenario, "ask.own was not put back") end
+		if db.ask.own ~= "hello there {name}" then fail(scenario, "the reset erased my own words") end
 		if db.ask.inTowns ~= d.ask.inTowns then fail(scenario, "ask.inTowns was not put back") end
 	end)
 end
