@@ -185,6 +185,9 @@ do
 		end
 		env.wears.party1 = { [KINGS] = { source = "player" } }
 		ns.ServeRequest(filed("party1"), "kings")
+		if ns.StillAsked(filed("party1"), "beacon", GetTime()) then
+			fail(scenario, "Beacon was left on a generic request after Kings landed")
+		end
 		local after = offers(ns)
 		if after.party1 == "beacon" then
 			fail(scenario, "after Kings landed for party1's buff pls, party1 is offered Beacon of Light, which takes"

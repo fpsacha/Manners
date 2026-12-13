@@ -626,6 +626,9 @@ do
 		for _ = 1, 4 do
 			Mock.advance(13)
 			ns.addon:Tick()
+			if ns.StillAsked(ANNA, entry.buff.key, GetTime()) then
+				fail(scenario, "the request still includes the buff that landed")
+			end
 			if entryFor(ns, ANNA) then offers = offers + 1 end
 		end
 		if offers > 0 then

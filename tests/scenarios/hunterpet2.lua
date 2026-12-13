@@ -388,6 +388,13 @@ do
 		ns.db.profile.beast.praise = false
 		ns.db.profile.beast.mend = false
 		fight(50)
+		-- The queue also drops disabled gestures. Check the trigger before
+		-- that second check can hide a moment filed while disabled.
+		for _, row in ipairs(ns.db.char.trail or {}) do
+			if row.kind == "pet" and row.text == "a moment with the pet: praise" then
+				fail(scenario, "a disabled gesture was recorded")
+			end
+		end
 		if pets(ns).bond then fail(scenario, "a praise with its switch off: " .. dump(ns)) end
 		fight(10, function() P.health = 20 end)
 		local bond = pets(ns).bond

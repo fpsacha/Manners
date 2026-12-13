@@ -202,6 +202,11 @@ for _, case in ipairs(TANKED) do
 	scenario = "others-buffs: " .. label .. " is no answer to buff pls"
 	session(scenario, { client = case.client, class = case.class, known = { case.id } }, function(ns)
 		ask(ns, "party1", "buffs pls")
+		-- Inspect the candidates before the separate tank filter runs.
+		local asked = ns.AskedFor("party1", filed("party1"), GetTime(), ns.CastableBuffs())
+		for _, buff in ipairs(asked or {}) do
+			if buff.key == case.key then fail(scenario, "a generic request includes " .. case.key) end
+		end
 		local out = offers(ns)
 		if out.party1 then fail(scenario, "party1 asked for any buff and was offered " .. tostring(out.party1)) end
 	end)
