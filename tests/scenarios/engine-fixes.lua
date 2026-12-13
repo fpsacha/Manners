@@ -285,6 +285,18 @@ do
 			fail(scenario, "load fuzz_world.lua: " .. tostring(err))
 		else
 			local world = chunk(dir)
+			-- The sequence of random operations changes as the fuzzer grows.
+			-- Check its name lookup directly as well as replaying the seed.
+			local W = world.X.setup({ dir = dir, flavour = "camelot", seed = 1065, keepRandom = true })
+			local person = W.people[1]
+			local name = world.X.filedName(W, person)
+			person.ignored = true
+			local ignored = C_FriendList.IsIgnored(name)
+			person.ignored = false
+			local cleared = C_FriendList.IsIgnored(name)
+			W.restoreFns()
+			Mock.reset()
+			if not ignored or cleared then fail(scenario, "the name did not follow the ignore list") end
 			local steps = world.generate("camelot", 1065, 200)
 			local first = {}
 			for i = 1, 90 do first[i] = steps[i] end
