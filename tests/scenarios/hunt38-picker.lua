@@ -57,13 +57,19 @@ local function ser(v, depth)
 	return "{" .. table.concat(out, ",") .. "}"
 end
 
-local function dumpRegion(r)
-	local f, keys = {}, {}
-	for k in pairs(r) do
-		if type(k) == "string" and k:sub(1, 1) == "_" and not VOLATILE[k] then keys[#keys + 1] = k end
+local function dumpRegion(r, identityOnly)
+	local sc, fns = {}, {}
+	local f = { raw = { scripts = sc, fns = fns } }
+	for k, fn in pairs(r.scripts or {}) do sc[k] = fn end
+	for k, v in pairs(r) do
+		if type(k) == "string" then
+			if type(v) == "function" then fns[k] = v end
+			if not identityOnly and k:sub(1, 1) == "_" and not VOLATILE[k] then f[k] = ser(v, 0) end
+		end
 	end
-	table.sort(keys)
-	for _, k in ipairs(keys) do f[k] = ser(r[k], 0) end
+	-- The pre-switch snapshot is only used to check that no method or
+	-- script was replaced. Its appearance is never compared.
+	if identityOnly then return f end
 	-- Unset and the default are the same thing to the eye.
 	if f._alpha == nil then f._alpha = "1.0000" end
 	if f._shown == nil then f._shown = "true" end
@@ -82,23 +88,6 @@ local function dumpRegion(r)
 		end
 		if left and right then f._width = nil end
 	end
-	local sc = {}
-	for k, fn in pairs(r.scripts or {}) do sc[k] = fn end
-	f.scripts = sc
-	local scNames = {}
-	for k in pairs(sc) do scNames[#scNames + 1] = k end
-	table.sort(scNames)
-	local fns = {}
-	for k, v in pairs(r) do
-		if type(v) == "function" and type(k) == "string" then fns[k] = v end
-	end
-	f.fns = fns
-	local fnNames = {}
-	for k in pairs(fns) do fnNames[#fnNames + 1] = k end
-	table.sort(fnNames)
-	f.raw = { scripts = sc, fns = fns }
-	f.scriptNames, f.fnNames = table.concat(scNames, ","), table.concat(fnNames, ",")
-	f.scripts, f.fns = nil, nil
 	f.visible = FT.visible(r)
 	local g = {}
 	for i, grp in ipairs(r._groups or {}) do
@@ -134,14 +123,15 @@ local function dumpKit(ns)
 	return out
 end
 
-local function dumpAll(root, ns)
+local function dumpAll(root, ns, identityOnly)
 	local out = {}
 	if ns then out.kit = dumpKit(ns) end
 	local function walk(r)
-		out[r._serial] = { r = r, d = dumpRegion(r) }
+		out[r._serial] = { r = r, d = dumpRegion(r, identityOnly) }
 		for _, c in ipairs(r._children or {}) do walk(c) end
 	end
 	walk(root)
+	if identityOnly then return out end
 	-- Regions hung under a frame as children of the tree only; textures are in
 	-- _children too in this tree.
 	-- A scroll (Looks/Flow.lua) rests where it stands and goes on from there:
@@ -170,6 +160,7 @@ local function describe(r)
 	return ("#%d %s %s %s%s"):format(r._serial, k, r._name or "", file, txt)
 end
 
+local METHODS = { "scripts", "fns" }
 local function diff(a, b, into, ignoreHidden, identity)
 	if a.kit and b.kit then
 		for k, v in pairs(a.kit) do
@@ -183,11 +174,19 @@ local function diff(a, b, into, ignoreHidden, identity)
 			-- A line with nothing in it draws nothing, wherever it is anchored.
 			if ea.r._kind == "FontString" and ea.r._text == "" and eb.r._text == "" then hidden = true end
 			if not (ignoreHidden and hidden) then
-				if identity then
-					for _, which in ipairs({ "scripts", "fns" }) do
-						for k, fn in pairs(ea.d.raw[which]) do
-							if eb.d.raw[which][k] ~= fn then
-								into[#into + 1] = ("%s: %s.%s is another function"):format(describe(ea.r), which, k)
+				-- Across independent loads compare the sets of names both
+				-- ways. Within the same frame compare the functions themselves.
+				for _, which in ipairs(METHODS) do
+					local before, after = ea.d.raw[which], eb.d.raw[which]
+					for k, fn in pairs(before) do
+						if after[k] == nil or (identity and after[k] ~= fn) then
+							into[#into + 1] = ("%s: %s.%s was removed or replaced"):format(describe(ea.r), which, k)
+						end
+					end
+					if not identity then
+						for k in pairs(after) do
+							if before[k] == nil then
+								into[#into + 1] = ("%s: %s.%s appeared"):format(describe(ea.r), which, k)
 							end
 						end
 					end
@@ -289,7 +288,7 @@ local function play(ns, scenario, variant, moment, a, b)
 	setStyle(ns, a)
 	Mock.advance(10)
 	setStyle(ns, a)
-	local mine = dumpAll(UIParent, ns)
+	local mine = b and dumpAll(UIParent, ns, true)
 	if moment.into then moment.into(ns) FT.settle() end
 	if moment.combat then
 		Mock.inCombat = true
@@ -358,23 +357,20 @@ local PAIR_RUNS = {
 	{ variant = VARIANTS[1], moment = MOMENTS[2], label = "outcome, fight, pick" },
 }
 
-local BASES = {}
-local function baseOf(a, run, scenario)
-	local key = a .. "/" .. run.label
-	if BASES[key] then return BASES[key] end
-	withTree(scenario, CROWD, function(ns)
-		BASES[key] = play(ns, scenario, run.variant, run.moment, a, nil)
-	end)
-	return BASES[key]
-end
-
 for _, run in ipairs(PAIR_RUNS) do
 	for _, a in ipairs(STYLES) do
+		-- Keep a single reference tree for this row. A narrowed run
+		-- may decline the first few names before one loads the baseline.
+		local base
 		for _, b in ipairs(STYLES) do
 			if a ~= b then
 				local scenario = ("hunt38-picker: switching %s -> %s -> %s (%s) leaves nothing behind")
 					:format(a, b, a, run.label)
-				local base = baseOf(a, run, scenario)
+				if not base then
+					withTree(scenario, CROWD, function(ns)
+						base = play(ns, scenario, run.variant, run.moment, a, nil)
+					end)
+				end
 				if base then
 					withTree(scenario, CROWD, function(ns)
 						local after, mine = play(ns, scenario, run.variant, run.moment, a, b)

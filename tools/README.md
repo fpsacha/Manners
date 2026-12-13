@@ -108,12 +108,11 @@ without running it again.
 is `jobs.py`'s: the cores less two, which stay free, fewer when memory is
 short, and `MANNERS_JOBS` at most. It is passed on as `--jobs`, so
 `MANNERS_SCENARIO_JOBS` (which `runscenarios.py` reads when it gets no
-`--jobs`) does not change it. `validate` and `harness` go first, then
-`scenarios` on all N, then the rest N at a time. Pass `--jobs 3` when other
-work is running on the machine. With `--flavours
---anchors --jobs 3`, while three other suites ran on the same 16 cores, the
-whole thing took a little over seven minutes, six of them the `scenarios`
-step; the 28 flavour steps take 1 to 26 seconds each, and `--anchors` under one.
+`--jobs`) does not change it. The standard `--flavours` run schedules client
+files alongside `validate` and `harness` so free workers can take the next
+file. Each client file keeps its own process, log and verdict. The full
+`scenarios` step runs on all N workers by itself. Release and baseline
+checks retain their separate phases.
 
 Two things it is not. It is not the full mutation run: `python
 tests/selftest.py` is still what a change is finished against and what is run

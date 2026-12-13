@@ -69,8 +69,9 @@ on top of the rest.
 --jobs N is how many processes run at once, all steps together (default: the
 cores less two, which stay free, fewer when memory is short, and never more
 than MANNERS_JOBS -- tools/jobs.py; it is passed on as --jobs, so
-MANNERS_SCENARIO_JOBS does not change it). validate and harness run first,
-then the scenarios on all N, then the rest N at a time.
+MANNERS_SCENARIO_JOBS does not change it). In a regular --flavours run,
+the client files share the first pool with validate and harness. The
+scenarios step takes all N workers on its own.
 
 Prints one line per step as it finishes -- PASS or FAIL, seconds, and the
 step's own verdict line -- then, for each step that failed, the lines of its
@@ -391,6 +392,12 @@ def main(argv=None):
             say("")
             say("check: lint FAILED in %.0fs; nothing else was run" % (time.time() - start))
             return 1
+    # The ordinary client files are independent of validation and use one
+    # job each. Let idle workers take them while validation is still running.
+    # Keep the separate release, baseline and quick phases in their order.
+    if args.flavours and not args.baselines and not args.quick:
+        first.extend(sorted(rest, key=cost, reverse=True))
+        rest = []
     with ThreadPoolExecutor(max_workers=min(jobs, len(first))) as pool:
         list(pool.map(Step.run, first))
     if whole:

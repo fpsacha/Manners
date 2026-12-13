@@ -9,12 +9,39 @@ import sys
 import unittest
 from unittest.mock import patch
 
+from lupa import lua51
+
 TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TESTS.parent / "tools"))
 from prove import suggest_scenarios
 
 
 class RunnerChecks(unittest.TestCase):
+    def test_widget_isolation(self):
+        lua = lua51.LuaRuntime()
+        lua.execute(r"""
+            dofile(...)
+            Mock.reset()
+            local a, b = Mock.newFrame(), CreateFrame("Frame")
+            a:SetScript("OnShow", function() end)
+            a:SetAttribute("x", 42)
+            a:SetPoint("CENTER")
+            a.GetText = nil
+            assert(a.GetText == nil and type(rawget(b, "GetText")) == "function")
+            assert(b:GetScript("OnShow") == nil and b:GetAttribute("x") == nil)
+            assert(#a.points == 1 and #b.points == 0)
+            local t, s = a:CreateTexture(), b:CreateFontString()
+            assert(t:GetParent() == a and s:GetParent() == b)
+            assert(a._kids[1] == t and b._kids[1] == s)
+            assert(t._frameType == "Texture" and s._frameType == "FontString")
+            Mock.protect(t)
+            Mock.inCombat, Mock.protectedCalls = true, {}
+            t:SetAttribute("x", 1)
+            s:SetAttribute("x", 2)
+            assert(t:GetAttribute("x") == 1 and s:GetAttribute("x") == 2)
+            assert(#Mock.protectedCalls == 1 and Mock.protectedCalls[1] == "SetAttribute")
+        """, str(TESTS / "mockapi.lua"))
+
     def test_schedule(self):
         script = str(TESTS / "runscenarios.py")
         expected = [p.name for p in (TESTS / "scenarios").glob("*.lua")]

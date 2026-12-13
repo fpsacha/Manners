@@ -27,33 +27,37 @@ mutate("Looks/Looks.lua",
 
 # --- switching -------------------------------------------------------------
 
+# This one round trip exposes all four failures. The old common prefix
+# selected every pair, as well as the unrelated profile switch.
+SWITCH = "hunt38-picker: switching glass -> luxe -> glass (at rest) leaves nothing behind"
+
 # The look going away asked to put back what it borrowed.
 mutate("Prompt/Panel.lua",
        "\tif S.activeLook and S.activeLook ~= look then S.activeLook:Hide() end\n",
        "",
        "hunt38-picker: the look put away is never told to hide",
-       expect="hunt38-picker: switching", script=S)
+       expect=SWITCH, script=S)
 
 # Luxe's hand-back of textLayer's frame level.
 mutate("Looks/Luxe.lua",
        "\tkit.textLayer:SetFrameLevel(kit.art:GetFrameLevel() + kit.TEXT_LEVEL)\n\tkit.textLayer:SetAlpha(1)\n",
        "\tkit.textLayer:SetAlpha(1)\n",
        "hunt38-picker: Luxe keeps its frame level on the text layer",
-       expect="hunt38-picker: switching", script=S)
+       expect=SWITCH, script=S)
 
 # The built-in looks' frames of light left hidden after a look from Looks/.
 mutate("Prompt/Panel.lua",
        "\tR.glowFrame:Show()\n\tR.rimFrame:Show()\n",
        "\tR.rimFrame:Show()\n",
        "hunt38-picker: the glass's glow frame stays hidden after another look",
-       expect="hunt38-picker: switching", script=S)
+       expect=SWITCH, script=S)
 
 # Luxe's room for the reason line, which it keeps in Prompt's own table.
 mutate("Looks/Luxe.lua",
        "\tkit.fit.room[kit.sub] = nil\n\tself.combat, self.hovered,",
        "\tself.combat, self.hovered,",
        "hunt38-picker: Luxe leaves its room for the reason line in Prompt's table",
-       expect="hunt38-picker: switching", script=S)
+       expect=SWITCH, script=S)
 
 # --- a fight ---------------------------------------------------------------
 

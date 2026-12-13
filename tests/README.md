@@ -190,6 +190,10 @@ Each worker can take another bundle as soon as it finishes one. Fixed client
 baselines retain their existing pieces. Within each Lua runtime the loader
 reuses the compiled addon chunks and module manifests. Each call runs them
 again with fresh locals, a fresh namespace and fresh module tables.
+Mock widgets share the implementation of their methods. Each widget keeps
+its own fields, scripts and method slots. The appearance comparisons keep
+one reference frame tree per starting look and situation. Every transition
+still gets its own client and compares the result to that reference.
 
 Scenarios can also live in `tests/scenarios/<topic>.lua`, one file per topic,
 so that two pieces of work do not both append to the end of `scenarios.lua`.

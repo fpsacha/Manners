@@ -395,15 +395,19 @@ local function addScroll(f)
 	f.UpdateScrollChildRect = function(self) self._childRectUpdated = (self._childRectUpdated or 0) + 1 end
 end
 
-widen = function(f, frameType, parent)
-	if f._widened then return f end
-	f._widened = true
+local function attach(f, frameType, parent)
 	f._frameType = f._frameType or frameType
 	f._parentFrame = f._parentFrame or parent
 	if parent and parent ~= f then
 		parent._kids = parent._kids or {}
 		parent._kids[#parent._kids + 1] = f
 	end
+end
+
+widen = function(f, frameType, parent)
+	if f._widened then return f end
+	f._widened = true
+	attach(f, frameType, parent)
 	addGeometry(f)
 	addVisibility(f)
 	addText(f)
@@ -435,9 +439,26 @@ widen = function(f, frameType, parent)
 end
 Mock.widen = widen
 
+-- Each method on a plain widget works on its receiver. Build those
+-- functions once, including the protected-call wrappers. Every widget
+-- still owns its method slots (tests replace, remove and enumerate them)
+-- and all its mutable data. Custom frames still go through widen above.
+local methods = {}
+for key, value in pairs(widen(base())) do
+	if type(value) == "function" then methods[key] = value end
+end
+local function widget(frameType, parent)
+	local f = { scripts = {}, attributes = {}, points = {}, _widened = true }
+	for key, method in pairs(methods) do f[key] = method end
+	attach(f, frameType, parent)
+	return f
+end
+methods.CreateTexture = function(self) return widget("Texture", self) end
+methods.CreateFontString = function(self) return widget("FontString", self) end
+
 -- tests/frametree.lua takes its frames from here when it is installed, so
 -- the recording frames carry all of the above as well.
-Mock.newFrame = function() return widen(base()) end
+Mock.newFrame = function() return widget() end
 
 local makeHeader
 
@@ -550,7 +571,7 @@ function CreateFrame(frameType, name, parent, template)
 	if frameType == "AuraContainer" and not Mock.auraContainer then
 		error("CreateFrame: Unknown frame type 'AuraContainer'", 2)
 	end
-	local f = widen(base(), frameType or "Frame", parent)
+	local f = widget(frameType or "Frame", parent)
 	if frameType == "AuraContainer" then makeAuraContainer(f) end
 	f._name, f._template = name, template
 	-- What the client's secure handler and /click need: whether the frame is

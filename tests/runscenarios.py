@@ -384,7 +384,7 @@ if os.environ.get("MANNERS_MOCK_FLAVOUR"):
 
 # The manifest loader in scenarios.lua keeps compiled addon chunks. A test
 # that calls loadfile directly still gets a fresh function each time. Keep
-# bytecode here for those loads, with source names and line numbers intact.
+# the first chunk and only serialize it on a second request for that file.
 #
 # Nothing in the suites writes a file it then loads, and a mutation is a run
 # of its own; were a file to change during a run anyway, the bytecode kept
@@ -395,10 +395,16 @@ compiled = L.eval(r"""function()
 	local compile, dump, undump = loadfile, string.dump, loadstring
 	local kept = {}
 	loadfile = function(path)
-		local bytes = path and kept[path]
-		if bytes then return undump(bytes, "@" .. path) end
+		local saved = path and kept[path]
+		if saved then
+			if type(saved) == "function" then
+				saved = dump(saved)
+				kept[path] = saved
+			end
+			return undump(saved, "@" .. path)
+		end
 		local chunk, err = compile(path)
-		if chunk and path then kept[path] = dump(chunk) end
+		if chunk and path then kept[path] = chunk end
 		return chunk, err
 	end
 	return kept
