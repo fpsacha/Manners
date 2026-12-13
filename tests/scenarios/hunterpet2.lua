@@ -372,6 +372,17 @@ do
 end
 
 do
+	local scenario = "hunterpet2: switching off praise withdraws a waiting gesture"
+	with(scenario, {}, function(ns)
+		fight(50)
+		local bond = pets(ns).bond
+		if not bond or bond.bond ~= "praise" then fail(scenario, "missing praise") end
+		ns.db.profile.beast.praise = false
+		if pets(ns).bond then fail(scenario, "still offering praise") end
+	end)
+end
+
+do
 	local scenario = "hunterpet2: a moment's own switch drops only that moment"
 	with(scenario, {}, function(ns)
 		ns.db.profile.beast.praise = false
@@ -454,6 +465,48 @@ do
 end
 
 -- ------------------------------------------------------------------ share
+do
+	local scenario = "hunterpet2: a replacement pet never gets a share chosen for its predecessor"
+	with(scenario, { flavour = "camelot", world = function(p) p.happy, p.bags = 2, { 117 } end }, function(ns)
+		ns.BuildQueue()
+		event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 433)
+		P.name = "Fang"
+		event("UNIT_PET", "player")
+		event("UNIT_AURA", "player")
+		Mock.advance(5)
+		local bond = pets(ns).bond
+		if bond and bond.bond == "share" then fail(scenario, "meal survived the pet change") end
+	end)
+end
+
+do
+	local scenario = "hunterpet2: a feeding aura cancels a pending share"
+	with(scenario, { flavour = "camelot", world = function(p) p.happy, p.bags = 2, { 117 } end }, function(ns)
+		ns.BuildQueue()
+		event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 433)
+		P.auras = { 1539 }
+		event("UNIT_AURA", "pet")
+		event("UNIT_AURA", "player")
+		local list = pets(ns)
+		if list.feed or list.bond then fail(scenario, "already feeding: " .. dump(ns)) end
+	end)
+end
+
+do
+	local scenario = "hunterpet2: a pet fed during the meal needs no share"
+	with(scenario, { flavour = "camelot", world = function(p) p.happy, p.bags = 2, { 117 } end }, function(ns)
+		ns.BuildQueue()
+		event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 433)
+		P.playerAuras.Food = true
+		pets(ns)
+		P.happy, P.playerAuras = 3, {}
+		event("UNIT_HAPPINESS", "pet")
+		event("UNIT_AURA", "player")
+		local list = pets(ns)
+		if list.feed or list.bond then fail(scenario, "a second helping: " .. dump(ns)) end
+	end)
+end
+
 do
 	local scenario = "hunterpet2: share waits for the meal"
 	with(scenario, { flavour = "camelot", world = function(p) p.happy, p.bags = 2, { 117 } end }, function(ns)

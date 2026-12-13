@@ -11,7 +11,7 @@ mutate(CF,
        " and header and tonumber(unit:sub(6)) + 1 <= (header:GetAttribute(\"manners-party\") or 0) then\n\t\tlocal line",
        " then\n\t\tlocal line",
        "cure10-fix: the line sends the player to a button not shown",
-       expect="cure10-fix: somebody who joined mid-fight has no button shown, so the line says point at them", script=S)
+       expect="cure10-fix: somebody who joined mid-fight has no button shown, so the line says target them", script=S)
 
 mutate(CF,
        "\t\treturn ctrl and L[\"Ctrl-%s\"]:format(line) or shift and L[\"Shift-%s\"]:format(line) or line\n",

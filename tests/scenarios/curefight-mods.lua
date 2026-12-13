@@ -204,6 +204,24 @@ do
 end
 
 do
+	local s = "curefight-mods: a blocked sole modifier leaves no empty click targets"
+	with(s, { key = "SHIFT-F" }, function(ns)
+		pick(ns, "cureFightPlain", nil)
+		pick(ns, "cureFightCtrl", nil)
+		pick(ns, "cureFightShift", CURE_POISON)
+		ns.addon:PLAYER_REGEN_DISABLED()
+		Mock.inCombat = true
+		Mock.frameEvent("PLAYER_REGEN_DISABLED")
+		Mock.runTimers(0.2)
+		if ns.CureFight:Button():IsShown() or Mock.namedFrames.MannersCureWho1_2:IsShown() then
+			fail(s, "a button is on screen with no usable spell")
+		end
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+	end)
+end
+
+do
 	local s = "curefight-mods: a key bound with Ctrl casts no Ctrl clause"
 	with(s, { key = "CTRL-F" }, function(ns)
 		if macro(ns):find("mod:ctrl", 1, true) then fail(s, "the macro keeps Ctrl with a Ctrl key: " .. macro(ns)) end

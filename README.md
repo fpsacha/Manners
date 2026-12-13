@@ -136,6 +136,10 @@ With the cure button on, each person in your party who needs your cure gets a
 small button of their own with their name above the cure button (below the
 second cure's), and a click on it cures that person; *A button for each person
 in my party* turns that off. In a raid, and on your own, there are none.
+For a single cure button, also turn off *A button for each cure* under
+*In a fight* > *Fight buttons*. Target the person before clicking that button.
+By default, hold Shift for your second cure. A bound key can use mouseover
+where the game supports it.
 With *In a fight where the prompt holds nothing, its key casts my cure* on (off
 by default), the prompt's own key casts your cure in a fight that starts with
 nobody to buff.

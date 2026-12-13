@@ -366,6 +366,29 @@ local function signed(body)
 end
 
 do
+	local scenario = "hunt13-fix3: a paste keeps quiet chat and pet speech choices"
+	with(scenario, nil, nil, function(ns)
+		local p = ns.db.profile
+		p.silentChat, p.loginLine = true, false
+		p.beast.companion, p.beast.companionMode = false, "auto"
+		p.beast.companionPraise = false
+		p.beast.words, p.beast.companionWords = false, false
+		for _, body in ipairs({ "prompt.width=295",
+			"prompt.width=300;silentChat=0;loginLine=1;beast.companion=1;beast.words=1;beast.companionWords=1" }) do
+			local ok, msg = ns.ImportSettings(signed(body))
+			if not ok or tostring(msg):find("newer version", 1, true) then fail(scenario, tostring(msg)) end
+			if not p.silentChat or p.loginLine then fail(scenario, "chat enabled by a paste") end
+			if p.beast.companion or p.beast.words or p.beast.companionWords then fail(scenario, "pet speech enabled by a paste") end
+			if p.beast.companionPraise then fail(scenario, "automatic praise enabled by a paste") end
+		end
+		if p.prompt.width ~= 300 then fail(scenario, "unrelated settings did not arrive") end
+		p.beast.companionMode = nil
+		local ok = ns.ImportSettings(signed("beast.companion=1;beast.companionWords=1"))
+		if not ok or p.beast.companion or p.beast.companionWords then fail(scenario, "a paste enabled manual companion moments or speech") end
+	end)
+end
+
+do
 	local scenario = "hunt13-fix3: a paste keeps Tell me in chat"
 	with(scenario, nil, nil, function(ns)
 		local p = ns.db.profile

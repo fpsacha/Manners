@@ -702,7 +702,7 @@ local function Situation()
 	if type(ask) ~= "function" then return nil end
 	local inside, kind = ns.safecall(ask)
 	inside, kind = plain(inside), plain(kind)
-	if inside == nil and kind == nil then return nil end
+	if inside == nil or ((inside == true or inside == 1) and (kind == nil or kind == "")) then return nil end
 	if inside == true or inside == 1 then
 		if kind == "raid" then return "raid" end
 		if kind == "pvp" or kind == "arena" then return "battle" end
@@ -750,12 +750,18 @@ function Step()
 		return
 	end
 	if auto.look then
+		local manual = auto.look == "manual"
 		auto.look = false
 		auto.notBefore = nil
 		local at = Situation()
-			if at and at ~= st.at then
+		-- A later loading screen invalidates a switch held for the last one.
+		-- Let a subsequent readable arrival try that rule again.
+		if not at and auto.pending then
+			auto.pending, st.at = nil, nil
+		end
+		if at and at ~= st.at then
 			st.at = at
-			auto.pending = at
+			if not manual then auto.pending = at end
 		end
 	end
 	local at = auto.pending
@@ -827,7 +833,7 @@ watcher:SetScript("OnEvent", function(_, event)
 		if auto.pending or auto.look then Later(0.3) end
 		return
 	end
-	auto.look = true
+	if not auto.look then auto.look = true end
 	auto.notBefore = GetTime() + SETTLE
 	Later(SETTLE)
 end)
@@ -1120,6 +1126,9 @@ do
 		if event == "OnProfileChanged" and not auto.switching then
 			local st = Store()
 			if st then st.chose = nil end
+			-- Still record this arrival once the zone settles, so another
+			-- event for the same visit cannot undo a manual choice.
+			if auto.look then auto.look = "manual" end
 			auto.pending = nil
 			page.last = nil
 		end

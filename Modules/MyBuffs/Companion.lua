@@ -469,7 +469,8 @@ function Pet:OnEvent(event, ...)
 		if Yes(_G.UnitOnTaxi, "player") then self:Gone(false) end
 	elseif event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
 		local who, what = ...
-		if who == "Manners" and type(what) == "string" and what:find("Pet", 1, true) then
+		if (who == "Manners" or who == "Manners_MyBuffs") and type(what) == "string"
+			and (what:find("SummonRandomPet", 1, true) or what:find("SummonPetByGUID", 1, true)) then
 			session.refused = true
 			ns.Trail("pet", "the game refused " .. what .. ": the journal is left to the player")
 		end

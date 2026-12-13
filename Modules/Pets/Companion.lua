@@ -279,7 +279,7 @@ end
 -- A companion called out after login: hello. The first one seen is login's.
 local function Called(now)
 	local guid = OutGuid()
-	if guid == clock.guid then return end
+	if clock.seen and guid == clock.guid then return end
 	local was = clock.guid
 	clock.guid = guid
 	if guid and clock.seen and was == nil then Trigger("hello", now) end

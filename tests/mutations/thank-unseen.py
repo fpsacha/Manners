@@ -316,3 +316,9 @@ mutate("Favours.lua",
        "if false then\n\t\t\tseen.thankedNobody = nil",
        "audit December: an unseen thank ignores asking first",
        expect="thank-unseen: a pending emote", script="runscenarios.py")
+
+mutate("Favours.lua",
+       "if seen.byName and not (live and live.thankUnseen == true) then return end",
+       "",
+       "follow-up: retry ignores the unseen setting",
+       expect="thank-unseen: a whisper waiting for the gap", script="runscenarios.py")

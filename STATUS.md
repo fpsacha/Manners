@@ -16,6 +16,9 @@ fixes, ward key bindings, the raid-thank and login-line switches, the ghost box 
   Covers opening the window in combat, hunter care and gestures on the bar, fishing reminders
   and the speech interval after a change of target or range.
   People has an optional switch to skip passers-by above your level.
+  A follow-up covers combat cure hints, refreshed debuffs, roster changes,
+  generic buff requests, short buffs in towns, profile changes, chat opt-outs
+  and pet moments. Includes the companion echo fix from dd742378 (issue 133).
   Defaults unchanged. The owner's `Manners-wt-handdrawn` stays untouched.
 - **Waiting on players:** 126 (cards the game decides are clickable while unseen; *Let my clicks through the
   combat prompt* answers it), 125 (a chicken emote, not reproduced), 114, 113, 103, 94.

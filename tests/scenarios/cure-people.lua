@@ -267,7 +267,7 @@ do
 			fail(s, "the debug line: " .. table.concat(ns.CureFightLines(), " / "))
 		end
 		local line = ns.CureFight:Look(1).key:GetText() or ""
-		if line:find("button", 1, true) or not line:find("point at", 1, true) then fail(s, "the line with the setting off: " .. line) end
+		if line ~= "target Hugo and click" then fail(s, "the line with the setting off: " .. line) end
 	end)
 end
 

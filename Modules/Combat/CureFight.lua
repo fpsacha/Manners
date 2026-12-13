@@ -178,7 +178,8 @@ local OPEN_SECONDS = 1.5
 local OPEN_GAP = 0.3
 local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
-local FIGHT_EVENTS = { "UNIT_AURA", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED" }
+local FIGHT_EVENTS = { "UNIT_AURA", "UNIT_CONNECTION", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+	"GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED" }
 
 local RAID, PARTY = {}, {}
 for i = 1, 40 do RAID[i] = "raid" .. i end
@@ -678,7 +679,7 @@ local function Recheck()
 		recheckDue = false
 		if Active() then
 			slots[1].paintedKey, slots[2].paintedKey = nil, nil
-			ns.Guard("cure in a fight", Paint)
+			ns.Guard("cure in a fight", Paint, true)
 		end
 	end)
 end
@@ -754,6 +755,7 @@ local function ReadOne(unit, now)
 		rec.kind, rec.debuff, rec.spell, rec.ends = nil, nil, nil, now + UNKNOWN_SECONDS
 	end
 	rec.guid = plain(UnitGUID(unit))
+	rec.away = nil
 	rec.class = type(_G.UnitClass) == "function" and plain((select(2, _G.UnitClass(unit)))) or nil
 	rec.name = ns.UnitFullName(unit) or plain(UnitName(unit))
 end
@@ -790,6 +792,7 @@ local function Pick(now, slot)
 			if rec.spell ~= nil or not watched[unit] then needy[unit] = nil end
 		end
 		if needy[unit] == rec and (rec.spell == nil or slot.spells[rec.spell]) and not seenGuid[key]
+			and not rec.away
 			and (unit == "player" or ns.InRange(unit, rec.spell and rec.spell.cure or slot.list[1].cure) ~= false) then
 			seenGuid[key] = true
 			count = count + 1
@@ -841,10 +844,9 @@ local function KeyLine(slot, unit, spell)
 		local line = L["click %s's button"]:format(who)
 		return ctrl and L["Ctrl-%s"]:format(line) or shift and L["Shift-%s"]:format(line) or line
 	end
-	if caps.conditionalTargeting then
-		if key then return L["point at %s and press %s"]:format(who, key) end
-		return (ctrl and L["point at %s and ctrl-click"] or shift and L["point at %s and shift-click"] or L["point at %s and click"]):format(who)
-	end
+	-- A key can keep the mouse over the recipient. A click moves it to
+	-- this button, so without a person button they must target them first.
+	if caps.conditionalTargeting and key then return L["point at %s and press %s"]:format(who, key) end
 	if key then return L["target %s and press %s"]:format(who, key) end
 	return (ctrl and L["target %s and ctrl-click"] or shift and L["target %s and shift-click"] or L["target %s and click"]):format(who)
 end
@@ -867,6 +869,7 @@ local function PaintSlot(slot, fighting, now)
 	local ready = left <= 0 and not mana
 	local key = unit .. ":" .. tostring(rec.kind) .. ":" .. tostring(ready) .. ":" .. count .. ":" .. tostring(slot.keyLabel)
 		.. ":" .. tostring(slot.routedKey) .. ":" .. tostring(plain(UnitGUID("target")))
+		.. ":" .. tostring(rec.name)
 	if key ~= slot.paintedKey then
 		slot.paintedKey = key
 		slot.icon:SetTexture(spell.cure.info and spell.cure.info.icon or FALLBACK_ICON)
@@ -899,6 +902,7 @@ local function PaintPeople(slot, fighting)
 	for _, person in ipairs(slot.people) do
 		local unit = person.unit
 		local rec = fighting and slot.peopleOn and needy[unit] or nil
+		if rec and rec.away then rec = nil end
 		if rec and not ((rec.spell == nil or slot.spells[rec.spell])
 			and (unit == "player" or ns.InRange(unit, rec.spell and rec.spell.cure or slot.list[1].cure) ~= false)) then
 			rec = nil
@@ -931,11 +935,23 @@ local function PaintPeople(slot, fighting)
 end
 
 -- Both buttons' regions and alphas. Answers whether somebody needs a cure.
-Paint = function()
+Paint = function(recheck)
 	if not slots[1].button then return false end
 	if not CureFight.Applies(Profile()) then return false end
 	local fighting = InCombatLockdown()
 	local now = GetTime()
+	-- Disconnecting need not remove any auras. Check once per timer for
+	-- both slots. On returning, read afresh before lighting either one.
+	if recheck and fighting then
+		for unit, rec in pairs(needy) do
+			if not Eligible(unit) then
+				rec.away = true
+			elseif rec.away then
+				dirty[unit] = true
+				Schedule()
+			end
+		end
+	end
 	local any = false
 	for index = 1, 2 do
 		local slot = slots[index]
@@ -1417,7 +1433,8 @@ function CureFight:Refresh()
 	if header then
 		if header:GetAttribute("manners-people") ~= people then header:SetAttribute("manners-people", people) end
 		SyncParty()
-		if header:GetAttribute("manners-on") ~= true then header:SetAttribute("manners-on", true) end
+		local armed = first.armedMacro ~= nil
+		if header:GetAttribute("manners-on") ~= armed then header:SetAttribute("manners-on", armed) end
 		if header:GetAttribute("manners-two") ~= each then header:SetAttribute("manners-two", each) end
 		if header:GetAttribute("state-" .. STATE) ~= "peace" then header:SetAttribute("state-" .. STATE, "peace") end
 	end
@@ -1465,7 +1482,7 @@ end
 
 -- The pull, before the lockdown: who is read, and the fight's events.
 local function Pull()
-	if not (settledOn and slots[1].button) then return end
+	if not (settledOn and slots[1].button and slots[1].armedMacro) then return end
 	SyncParty()
 	for index = 1, 2 do
 		local slot = slots[index]
@@ -1590,6 +1607,9 @@ local function OnEvent(event, unit)
 		Pull()
 	elseif event == "UPDATE_BINDINGS" then
 		if not InCombatLockdown() then dirtyRefresh = true end
+	elseif event == "UNIT_CONNECTION" then
+		-- Someone already offline at the pull has no aura record to recheck.
+		if watched[unit] then dirty[unit] = true Schedule() end
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		dirty.target = true
 		slots[1].paintedKey, slots[2].paintedKey = nil, nil

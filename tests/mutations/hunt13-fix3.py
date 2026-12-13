@@ -145,3 +145,27 @@ mutate("Options/Register.lua",
        # Caught by the check that every fitted label is held whole; the labels
        # are short now, so the 170-pixel check no longer fires for it.
        expect="every fitted slider and key binding holds its label", script=S)
+
+mutate("Commands.lua",
+       "SHARE_SKIP.silentChat, SHARE_SKIP.loginLine = true, true",
+       "",
+       "follow-up: a paste changes personal chat settings",
+       expect="hunt13-fix3: a paste keeps quiet chat", script="runscenarios.py")
+
+mutate("Commands.lua",
+       "[\"beast.companion\"] = true,",
+       "",
+       "follow-up: a paste opts into companion emotes",
+       expect="hunt13-fix3: a paste keeps quiet chat", script="runscenarios.py")
+
+mutate("Commands.lua",
+       "elseif not own and automatic and field.name:find(\"^beast%.companion\") then",
+       "elseif false then",
+       "follow-up: a paste restores a disabled automatic gesture",
+       expect="hunt13-fix3: a paste keeps quiet chat", script="runscenarios.py")
+
+mutate("Commands.lua",
+       "[\"beast.words\"] = true,",
+       "",
+       "follow-up: a paste opts into speaking to a hunter pet",
+       expect="hunt13-fix3: a paste keeps quiet chat", script="runscenarios.py")

@@ -586,6 +586,21 @@ local function listed()
 end
 
 do
+	local scenario = "thank-unseen: a whisper waiting for the gap respects a change of mind"
+	for _, keep in ipairs({ true, false }) do
+		classic(scenario, { unseen = true, whisper = true, thank = true, owed = false }, function(ns)
+			land(ns, nil, 1126)
+			Mock.advance(1)
+			fromTheLog(ns)
+			if #emotes ~= 1 or #whispers ~= 0 then fail(scenario, "the first thank did not hold the whisper") end
+			ns.db.profile.prompt.thankUnseen = keep
+			Mock.runTimers(15)
+			if #whispers ~= (keep and 1 or 0) then fail(scenario, "kept " .. tostring(keep) .. " received " .. listed()) end
+		end)
+	end
+end
+
+do
 	local scenario = "thank-unseen: classic: a stranger the log names and no token holds is whispered by name"
 	classic(scenario, { unseen = true, whisper = true, thank = false, owed = false }, function(ns)
 		fromTheLog(ns)

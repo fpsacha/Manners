@@ -418,7 +418,7 @@ mutate("Queue.lua",
        expect="somebody who asked was not offered once the cursor left her", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tor (not nearby and not ns.StillAsked(name, memo.buff.key, now))\n",
+       "\t\t\tor (not nearby and not standing)\n",
        "",
        "linger: a request answered keeps the asker",
        expect="linger: a remembered asker after the request answered", script=S)
@@ -448,7 +448,7 @@ mutate("Requests.lua",
        expect="linger: a remembered asker after the request ran out", script=S)
 
 mutate("Queue.lua",
-       "\t\t\treturn not (f.relevantOnly and memo.reason ~= \"asked\"\n",
+       "\t\t\treturn not (f.relevantOnly and not named\n",
        "\t\t\treturn not (f.relevantOnly\n",
        "linger: relevance judged for a remembered asker",
        expect="somebody who asked was not offered once the cursor left her", script=S)
@@ -502,7 +502,7 @@ mutate("Queue.lua",
        expect="linger: a remembered stranger is let go when the spell is switched off", script=S)
 
 mutate("Queue.lua",
-       "\t\t\treturn not (f.relevantOnly and memo.reason ~= \"asked\"\n\t\t\t\tand buff.manaOnly and memo.hasMana == false)\n",
+       "\t\t\treturn not (f.relevantOnly and not named\n\t\t\t\tand buff.manaOnly and memo.hasMana == false)\n",
        "\t\t\treturn true\n",
        "linger: Only buffs they can use is ignored",
        expect="linger: a remembered stranger is let go when only buffs they can use is switched on", script=S)

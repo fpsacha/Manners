@@ -110,7 +110,7 @@ local function person(slot, n) return Mock.namedFrames["MannersCureWho" .. slot 
 -- header shows only the buttons of the party there was at the pull: their
 -- button is not on the screen, so the line must not send the player to it.
 do
-	local s = "cure10-fix: somebody who joined mid-fight has no button shown, so the line says point at them"
+	local s = "cure10-fix: somebody who joined mid-fight has no button shown, so the line says target them"
 	with(s, { party = { party1 = { "Gwen", "Hale" } }, size = 2 }, function(ns, world)
 		pull(ns)
 		drain()
@@ -132,7 +132,7 @@ do
 		end
 		if person(1, 3):IsShown() then fail(s, "premise: Hugo's button is on the screen") end
 		local line = look.key:GetText() or ""
-		if line ~= "point at Hugo and click" then
+		if line ~= "target Hugo and click" then
 			fail(s, "the line sends the player to a button that is not on the screen: '" .. line .. "'")
 		end
 	end)

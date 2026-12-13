@@ -220,6 +220,17 @@ do
 		Mock.frameEvent("PLAYER_ENTERING_WORLD")
 		Mock.runTimers(2)
 		uses(scenario, ns, "Raid", "the game saying nothing of where this is")
+		arrive(true, nil)
+		uses(scenario, ns, "Raid", "missing instance type")
+		arrive(true, Mock.SECRET)
+		uses(scenario, ns, "Raid", "hidden instance type")
+		arrive(nil, "raid")
+		uses(scenario, ns, "Raid", "no answer about being inside")
+		arrive(false, nil)
+		uses(scenario, ns, "World", "explicitly outside")
+		arrive(nil, "raid")
+		uses(scenario, ns, "World", "no answer with an old instance type")
+		arrive(true, "raid")
 		rawset(_G, "IsInInstance", function() error("no") end)
 		Mock.frameEvent("PLAYER_ENTERING_WORLD")
 		Mock.runTimers(2)
@@ -229,6 +240,43 @@ do
 end
 
 -- ------------------------------------------------------------------ settle
+do
+	local scenario = "autoprofile: a manual choice during arrival wins for this visit"
+	with(scenario, function(ns)
+		make(ns, "Raid", "Mine")
+		switchOn(ns)
+		rule(ns, "raid", "Raid")
+		place(true, "raid")
+		Mock.frameEvent("PLAYER_ENTERING_WORLD")
+		act(ns, "Mine", "use")
+		Mock.runTimers(2)
+		uses(scenario, ns, "Mine", "after the settle")
+		arrive(true, "raid", "ZONE_CHANGED_NEW_AREA")
+		uses(scenario, ns, "Mine", "still in the same raid")
+		arrive(false, "none")
+		arrive(true, "raid")
+		uses(scenario, ns, "Raid", "the next visit")
+	end)
+end
+
+do
+	local scenario = "autoprofile: an unreadable new zone cannot apply the last zone's pending rule"
+	with(scenario, function(ns)
+		make(ns, "Raid")
+		switchOn(ns)
+		rule(ns, "raid", "Raid")
+		Mock.inCombat = true
+		arrive(true, "raid")
+		arrive(nil, nil)
+		Mock.inCombat = false
+		Mock.frameEvent("PLAYER_REGEN_ENABLED")
+		Mock.runTimers(2)
+		uses(scenario, ns, "Default", "after arriving somewhere unknown in combat")
+		arrive(true, "raid")
+		uses(scenario, ns, "Raid", "after a readable arrival")
+	end)
+end
+
 do
 	local scenario = "autoprofile: a loading screen's events are one arrival, read once they have settled"
 	with(scenario, function(ns)

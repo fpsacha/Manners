@@ -341,6 +341,28 @@ do
 end
 
 -- ------------------------------------------------------------------------ 3b
+do
+	local scenario = "audit-right-buff: keeping Breath for favours also clears a remembered offer"
+	local env = { class = "WARLOCK", knows = { "breath" }, units = {
+		mouseover = { name = { "Pat", "Passer" }, class = "PRIEST" },
+	} }
+	session(scenario, env, function(ns, db)
+		db.sources.strangers = true
+		local _, byName = queued(ns)
+		if not byName["Pat Passer"] then fail(scenario, "not offered in sight") end
+		env.names.mouseover = nil
+		local function remembered()
+			for _, e in ipairs(ns.BuildQueue()) do
+				if e.name == "Pat Passer" then return e end
+			end
+		end
+		local entry = remembered()
+		if not entry or entry.unit then fail(scenario, "not remembered after mouseover") end
+		db.buff.keptBack.breath = true
+		if remembered() then fail(scenario, "still offered after reserving Breath") end
+	end)
+end
+
 -- The choice itself: *Offer Unending Breath to everybody near me* under the
 -- buff's switch on Who to buff, on by default; off keeps it for favours and
 -- requests (buff.keptBack, a sparse set of what is kept).
@@ -437,6 +459,35 @@ do
 end
 
 -- ------------------------------------------------------------------------ 3d
+do
+	local scenario = "audit-right-buff: the town rule holds short buffs for both kinds of remembered person"
+	local env = { class = "DRUID", knows = { "thorns" }, units = {
+		mouseover = { name = { "Pat", "Passer" }, class = "WARRIOR" },
+	} }
+	session(scenario, env, function(ns, db)
+		local resting, was = false, rawget(_G, "IsResting")
+		rawset(_G, "IsResting", function() return resting end)
+		db.sources.strangers, db.filters.quietShortInTowns = true, true
+		H.owe(ns, "Anna Aim")
+		local _, byName = queued(ns)
+		if not byName["Anna Aim"] or not byName["Pat Passer"] then fail(scenario, "missing outside offers") end
+		env.names.mouseover = nil
+		Mock.advance(0.3)
+		local function offered()
+			local found = {}
+			for _, e in ipairs(ns.BuildQueue()) do found[e.name] = e end
+			return found
+		end
+		byName = offered()
+		if not byName["Pat Passer"] or byName["Pat Passer"].unit then fail(scenario, "no remembered passer-by") end
+		resting = true
+		byName = offered()
+		if byName["Pat Passer"] then fail(scenario, "remembered passer-by still offered Thorns") end
+		if byName["Anna Aim"] then fail(scenario, "favour by name still offered Thorns") end
+		rawset(_G, "IsResting", was)
+	end)
+end
+
 -- The same switch holds the short buffs you would cast on yourself: a druid
 -- who let her own buffs through in cities (ownBuffs.inCities) was still told
 -- to cast Thorns, ten minutes, with the hold at fifteen (CurseForge).
@@ -795,11 +846,8 @@ do
 end
 
 -- ----------------------------------------------------------------------- 10
--- People who ask in chat (off until switched on). A request by name is
--- answered relevant or not ("a warrior may want Intellect", Queue.lua). A plain
--- "buff pls" names nothing, and is answered the same way: a warrior wearing
--- Fortitude and Shadow Protection is offered Divine Spirit, which "Only buffs
--- they can use" keeps from every warrior who did not ask.
+-- A named request can lift relevance checks. A generic request still
+-- respects "Only buffs they can use", even after the first buff lands.
 do
 	local scenario = "audit-right-buff: 'buff pls' from a warrior is answered with Divine Spirit"
 	local env = { class = "PRIEST", knows = { "fortitude", "spirit", "shadow" }, units = {
@@ -824,6 +872,32 @@ do
 end
 
 -- ----------------------------------------------------------------------- 11
+do
+	local scenario = "audit-right-buff: a partial buff request stays generic until explicitly named"
+	local env = { class = "PRIEST", knows = { "fortitude", "spirit" }, units = {
+		nameplate1 = { name = { "Anna", "Aim" }, class = "WARRIOR" },
+	} }
+	session(scenario, env, function(ns, db)
+		db.sources.asked, db.sources.strangers = true, false
+		local guid = ns.plain(UnitGUID("nameplate1"))
+		ns.NoteRequest("SAY", "buff pls", "Anna Aim", guid)
+		local _, byName = queued(ns)
+		local first = byName["Anna Aim"]
+		if not first or first.buff.key ~= "fortitude" then fail(scenario, "missing initial Fortitude") return end
+		ns.ServeRequest("Anna Aim", "fortitude")
+		_, byName = queued(ns)
+		if byName["Anna Aim"] then fail(scenario, "Spirit offered for a generic request after Fortitude") end
+		ns.NoteRequest("SAY", "spirit pls", "Anna Aim", guid)
+		_, byName = queued(ns)
+		if not byName["Anna Aim"] or byName["Anna Aim"].buff.key ~= "spirit" then fail(scenario, "named request refused") end
+		env.names.nameplate1, Mock.nameplates = nil, {}
+		ns.NoteRequest("SAY", "buff pls", "Anna Aim", guid)
+		for _, e in ipairs(ns.BuildQueue()) do
+			if e.name == "Anna Aim" then fail(scenario, "a replacement request kept a remembered exception") end
+		end
+	end)
+end
+
 -- A rank below the one your cast would land covers nothing (Core.lua,
 -- UnitHasBuff: "a level-60 wearing a low player's +10 Stamina for an hour,
 -- never offered the +70"). That test is made of single ranks alone, so the

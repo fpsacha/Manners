@@ -148,8 +148,8 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect="pets: a journal that brings nothing out three times", script=S)
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\t\tif who == \"Manners\" and type(what) == \"string\" and what:find(\"Pet\", 1, true) then\n",
-       "\t\tif type(what) == \"string\" and what:find(\"Pet\", 1, true) then\n",
+       "\t\tif (who == \"Manners\" or who == \"Manners_MyBuffs\") and type(what) == \"string\"\n",
+       "\t\tif type(what) == \"string\"\n",
        "pets: another addon's refusal taken for Manners'",
        expect="pets: the game naming Manners for a pet call stops the journal", script=S)
 
@@ -272,3 +272,15 @@ mutate("Modules/MyBuffs/Companion.lua",
        "else\n\t\t\tsession.failures",
        "audit December: a withheld journal counts as a failed summon",
        expect="pets: hidden journal answers", script="runscenarios.py")
+
+mutate("Modules/MyBuffs/Companion.lua",
+       "(who == \"Manners\" or who == \"Manners_MyBuffs\")",
+       "who == \"Manners\"",
+       "follow-up: a refused journal call is retried by the module",
+       expect="pets: a blocked My Buffs summon", script="runscenarios.py")
+
+mutate("Modules/MyBuffs/Companion.lua",
+       "(what:find(\"SummonRandomPet\", 1, true) or what:find(\"SummonPetByGUID\", 1, true))",
+       "what:find(\"Pet\", 1, true)",
+       "follow-up: an unrelated action stops journal calls",
+       expect="pets: a blocked My Buffs summon", script="runscenarios.py")

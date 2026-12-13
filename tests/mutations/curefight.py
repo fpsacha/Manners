@@ -361,3 +361,45 @@ mutate(CF,
        "\t\tlocal harmful = false\n",
        "curefight: a withheld payload of a landing debuff is passed over",
        expect="curefight: forever: a withheld payload of a debuff landing", script=S)
+
+mutate("Modules/Combat/CureFight.lua",
+       "if caps.conditionalTargeting and key then return L[\"point at %s and press %s\"]:format(who, key) end",
+       "if caps.conditionalTargeting and not key then return \"point at \" .. who .. \" and click\" end\n\tif caps.conditionalTargeting and key then return L[\"point at %s and press %s\"]:format(who, key) end",
+       "follow-up: a click expects the mouse over another frame",
+       expect="curefight: the key line names Shift for the second cure", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       ".. \":\" .. tostring(rec.name)\n\tif key ~= slot.paintedKey then",
+       "\n\tif key ~= slot.paintedKey then",
+       "follow-up: the wrong name stays on a reused slot",
+       expect="curefight: the person in a reused party slot", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       "if recheck and fighting then",
+       "if false then",
+       "follow-up: the periodic check forgets disconnections",
+       expect="curefight: a disconnected member stops lighting both buttons", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       "elseif rec.away then",
+       "elseif false then",
+       "follow-up: a reconnect never requests a new aura read",
+       expect="curefight: a disconnected member stops lighting both buttons", script="runscenarios.py")
+
+mutate("Modules/Combat/Cures.lua",
+       "and expires > now and expires - now <= FIGHT_SECONDS then",
+       "and false then",
+       "follow-up: a short aura is forgotten before a refresh",
+       expect="curefight: a short curse refreshed in place", script="runscenarios.py")
+
+mutate(CF,
+       'elseif event == "UNIT_CONNECTION" then',
+       'elseif false then',
+       "follow-up: a returning party member is skipped",
+       expect="curefight: returning to the group after an offline pull", script=S)
+
+mutate(CU,
+       "and (not allowed or allowed[kind]) and plain(aura.canActivePlayerDispel) ~= false",
+       "",
+       "follow-up: an unremovable short curse triggers repeated scans",
+       expect="curefight: a short curse refreshed in place", script=S)

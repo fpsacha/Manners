@@ -510,6 +510,7 @@ do
 					-- The switches as they are now, not as they were.
 					if not (ns.db and ns.db.profile and ns.db.profile.enabled) then return end
 					local live = ns.db and ns.db.profile and ns.db.profile.prompt
+					if seen.byName and not (live and live.thankUnseen == true) then return end
 					local again, say = emote and live and live.thankEmote == true, whisper and live and live.thankWhisper == true
 					if again or say then ns.Guard("thank after the gap", ThankFavour, seen, again == true, say == true) end
 				end)

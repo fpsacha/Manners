@@ -2619,19 +2619,24 @@ end
 -- not: without a token nothing says what else they lack, and the reading kept
 -- is about this buff alone. `askOnly` is the scan's neverAuto spells a request
 -- may name (ns.AskOnlyBuffs), still castable for somebody who asked for one.
-local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed)
+local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed, named, townShort)
 	local key = memo.buff.key
 	local pinned = ns.PinnedBuff()
 	if pinned and pinned.key ~= key then return false end
+	if townShort and not named then
+		local seconds = ns.BuffSeconds(memo.buff)
+		if seconds and seconds > 0 and seconds <= townShort then return false end
+	end
 	-- Held to you alone since they were remembered (Offer to: Only me): theirs
 	-- no longer, unless they asked for it by name.
 	local db = addon.db and addon.db.profile
+	if memo.buff.returnOnly and not named and db and db.buff.keptBack and db.buff.keptBack[key] then return false end
 	local meOnly = db and db.buff.meOnly
-	if memo.buff.tankChoice and meOnly and meOnly[key] and memo.reason ~= "asked" then return false end
+	if memo.buff.tankChoice and meOnly and meOnly[key] and not named then return false end
 	-- Held to the tanks of your group since (Offer to: Tanks only), which holds
 	-- it from everybody outside the group, as anybody remembered here is.
 	local tanksOnly = db and db.buff.tanksOnly
-	if memo.buff.tankChoice and tanksOnly and tanksOnly[key] and memo.reason ~= "asked"
+	if memo.buff.tankChoice and tanksOnly and tanksOnly[key] and not named
 		and not (db.buff.tanksOutside and db.buff.tanksOutside[key]) then
 		return false
 	end
@@ -2641,7 +2646,7 @@ local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed)
 	if memo.buff.membersOnly and not ns.PassersToo(memo.buff) then return false end
 	if memo.reason == "asked" and (memo.buff.groupOnly or memo.buff.partyOnly or memo.buff.oneTarget) then return false end
 	-- Might, once "Don't offer Might to mages, warlocks and priests" is on.
-	if memo.buff.meleeOnly and memo.reason ~= "asked" and db and db.buff.skipCasters == true
+	if memo.buff.meleeOnly and not named and db and db.buff.skipCasters == true
 		and ns.CASTER_CLASSES[memo.class] then
 		return false
 	end
@@ -2651,11 +2656,11 @@ local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed)
 	end
 	for _, buff in ipairs(candidates) do
 		if buff.key == key then
-			return not (f.relevantOnly and memo.reason ~= "asked"
+			return not (f.relevantOnly and not named
 				and buff.manaOnly and memo.hasMana == false)
 		end
 	end
-	if askOnly and memo.reason == "asked" then
+	if askOnly and named then
 		for _, buff in ipairs(askOnly) do
 			if buff.key == key then return true end
 		end
@@ -2679,13 +2684,16 @@ end
 -- StillCastable's; `ignoring` that the /ignore list has anybody on it, whom
 -- no memory offers either: a member of the group stays offered, and so is
 -- remembered, and the group may be gone by the time the memory is read.
-local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, verdict, passerLevel, drop, ignoring,
+local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, verdict, passerLevel, townShort, drop, ignoring,
 	dropAsked, shoutCombatAllowed)
 	local skipClasses = SkippedClasses(db.filters)
 	local mute = Mute.Source(db)
 	for name, memo in pairs(passing) do
 		local debt = db.sources.owed and owed[name]
 		local nearby = memo.reason == "nearby"
+		-- Asking again can replace a named request while the unit is gone.
+		local standing, named
+		if not nearby then standing, named = ns.StillAsked(name, memo.buff.key, now) end
 		-- Remembered while you were flagged yourself, and flagged when last
 		-- read: held back like anybody a token finds flagged, and so let go,
 		-- a verdict. A token reaching them again reads the flag afresh.
@@ -2701,12 +2709,12 @@ local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnl
 			or (nearby and skipClasses and memo.class and skipClasses[memo.class])
 			or (nearby and passerLevel and memo.level and memo.level > passerLevel)
 			or (nearby and memo.guild and ns.GuildLeftOut(db, memo.guild))
-			or (not nearby and not ns.StillAsked(name, memo.buff.key, now))
+			or (not nearby and not standing)
 			or (not nearby and dropAsked)
 			or (ns.zonedAt and memo.seen < ns.zonedAt)
 			or rejected[name] == true
 			or flagged
-			or not StillCastable(memo, candidates, db.filters, askOnly, shoutCombatAllowed)
+			or not StillCastable(memo, candidates, db.filters, askOnly, shoutCombatAllowed, named, townShort)
 			or ns.IsBlocked(name, memo.buff.key, now)
 			or (db.filters.verifiedOnly and nearby and memo.checked and memo.known == nil)
 			or ListedAs(name, verdict) ~= nil
@@ -4326,6 +4334,7 @@ function ns.BuildQueue(watch)
 			-- A favour, which is what a buff kept for one is for (Buffs.lua,
 			-- returnOnly).
 			owed = true,
+			shortHeld = townShort,
 			-- No token, so no telling whether they are in the group; a
 			-- party-only buff would be a button that fails.
 			inGroup = false,
@@ -4427,7 +4436,7 @@ function ns.BuildQueue(watch)
 	-- turns the remembered ones down for good: the switch off, a shout, saving
 	-- mana, a city-only rule out in the world. And the askers while the floor
 	-- holds requests back too. A remembered asker is never a live target.
-	OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, neverVerdict, opts.passerLevel,
+	OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnly, neverVerdict, opts.passerLevel, townShort,
 		not db.sources.strangers or groupOnly or savingMana or notResting, ignoring, manaHoldsAsked or inTown,
 		shoutCombatAllowed)
 	-- And the passers-by remembered for a cure (Cures.lua), by its own switch.

@@ -230,3 +230,9 @@ mutate("Modules.lua",
        "ModuleActive = true, BeastArm = true, BeastLines = true,",
        "companion: the pets module is not handed your full name",
        expect="reading the echo errored", script="runscenarios.py")
+
+mutate("Modules/Pets/Companion.lua",
+       "if clock.seen and guid == clock.guid then return end",
+       "if guid == clock.guid then return end",
+       "follow-up: an initially empty journal loses the first greeting",
+       expect="companion: first summon after logging in alone", script="runscenarios.py")

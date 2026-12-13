@@ -869,7 +869,7 @@ local function MealStart(now, kind)
 	Pet(now)
 	if not (st.out and (st.happy or 3) < 3 and KnownAny(K.FEED)) then return end
 	local item = Beast.Food(now)
-	if item then Trigger("share", now, { item = item }) end
+	if item then Trigger("share", now, { item = item, name = st.name }) end
 end
 local function Anniversary(rec, now)
 	local first = tonumber(rec.first)
@@ -1006,7 +1006,13 @@ local function Offer(queue, verdicts, now)
 	Pet(now)
 	st.dead = (st.exists and not st.out) or (not st.exists and char.beastDead ~= nil)
 	last.care, last.held = nil, nil
-	-- Food fixed when the meal began may be gone from the bags since.
+	-- A waiting share suppresses Feed Pet, so withdraw stale gestures
+	-- before considering care, including after a change of profile.
+	if moment and (beast.bond ~= true or beast[moment.kind] == false or Lapsed(now)) then moment = nil end
+	-- Food fixed when the meal began may be gone, or the pet may have
+	-- changed or been fed in the meantime.
+	if moment and moment.kind == "share" and (not st.out or (st.happy or 3) >= 3
+		or st.fighting or (moment.name and moment.name ~= st.name)) then moment = nil end
 	if moment and moment.kind == "share" then
 		local count = _G.C_Item and _G.C_Item.GetItemCount or _G.GetItemCount
 		if type(count) == "function" and plain(count(moment.item)) == 0 then moment = nil end
@@ -1014,6 +1020,7 @@ local function Offer(queue, verdicts, now)
 	-- The holds first: what the pet wears and the bags are read only when
 	-- care could be offered at all.
 	local held = CareHeld(db, now)
+	if moment and moment.kind == "share" and not BondHeld(now) and Wears("fedOn", FED_SET) then moment = nil end
 	last.held = held
 	local kind, item
 	if not held then kind, item = CareWanted(beast, char, now) end
@@ -1027,7 +1034,6 @@ local function Offer(queue, verdicts, now)
 		end
 	end
 	local added = last.care ~= nil
-	if Lapsed(now) then moment = nil end
 	if beast.bond == true then
 		Road(now)
 		if moment and not BondHeld(now) then

@@ -57,6 +57,21 @@ local function with(scenario, fn)
 end
 
 do
+	local scenario = "companion: first summon after logging in alone says hello"
+	with(scenario, function(ns)
+		out = false
+		findOption(ns.optionsTable, "beastCompanion").set(nil, true)
+		Mock.frameEvent("PLAYER_ENTERING_WORLD", true)
+		companionEntry(ns)
+		Mock.runTimers(12)
+		if companionEntry(ns) then fail(scenario, "a greeting with no pet") end
+		out = true
+		local entry = companionEntry(ns)
+		if not entry or entry.bond ~= "hello" then fail(scenario, "no greeting for the first summon") end
+	end)
+end
+
+do
 	local scenario = "companion: off by default, a long fight offers nothing"
 	with(scenario, function(ns)
 		if ns.db.profile.beast.companion ~= false then fail(scenario, "the switch is not off by default") end

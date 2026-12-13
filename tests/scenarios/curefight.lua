@@ -65,7 +65,7 @@ end
 --   env.owe         a person on a nameplate the prompt owes a buff
 --   env.raid        { size, names } a raid of that many, in place of the party
 --   env.single      "A button for each cure" off: one button, Shift for the second
---   env.noPeople    "A button for each person in my party" off: the line says point at
+--   env.noPeople    No party buttons. Clicks need a target, keys can use mouseover.
 --   env.dispelList  the stub C_UnitAuras has the game's own list of the debuffs
 --                   you can remove (GetUnitAuraInstanceIDs, "HARMFUL|RAID"):
 --                   world.listSecret withholds it, world.listReads counts it
@@ -426,7 +426,56 @@ with("curefight: it fades when the debuff runs out with no event", {}, function(
 	release(ns)
 end)
 
--- ------------------------------------------------------------------ 7
+with("curefight: a short curse refreshed in place becomes curable", {}, function(ns, world)
+	local scenario = "curefight: a short curse refreshed in place becomes curable"
+	world.debuffs.party1 = { debuff("Curse", 1) }
+	world.debuffs.party2 = { debuff("Curse", 1, 90001, false) }
+	pull(ns)
+	settle()
+	if shows(ns) ~= 0 then fail(scenario, "shown with only a second left") end
+	world.resetReads()
+	Mock.frameEvent("UNIT_AURA", "party2", { addedAuras = { { isHarmful = false } } })
+	world.debuffs.party1 = { debuff("Curse", 30) }
+	Mock.frameEvent("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 9001 } })
+	settle()
+	if shows(ns) ~= 1 then fail(scenario, "the same aura refreshed to thirty seconds was ignored") end
+	if world.reads.party2 then fail(scenario, "watching an explicitly unremovable curse") end
+	release(ns)
+end)
+
+with("curefight: the person in a reused party slot replaces the old name immediately", { key = false }, function(ns, world)
+	local scenario = "curefight: the person in a reused party slot replaces the old name immediately"
+	world.debuffs.party1 = { debuff("Curse", 45) }
+	pull(ns)
+	settle()
+	local _, _, first = shows(ns)
+	if not first:find("Gwen", 1, true) then fail(scenario, "no first recipient") end
+	world.names.party1 = { "Anna", "Aim" }
+	Mock.frameEvent("GROUP_ROSTER_UPDATE")
+	settle()
+	local _, _, name, line = shows(ns)
+	if not name:find("Anna", 1, true) or line ~= "click Anna's button" then fail(scenario, name .. " " .. line) end
+	release(ns)
+end)
+
+with("curefight: a disconnected member stops lighting both buttons without an aura event", {}, function(ns, world)
+	local scenario = "curefight: a disconnected member stops lighting both buttons without an aura event"
+	world.debuffs.party1 = { debuff("Curse", 45) }
+	pull(ns)
+	drain(4)
+	local b = Mock.namedFrames.MannersCureWho1_2
+	if shows(ns) ~= 1 or b:GetAlpha() ~= 1 then fail(scenario, "the first curse never showed") end
+	world.offline.party1 = true
+	Mock.runTimers(0.6)
+	if shows(ns) ~= 0 or b:GetAlpha() ~= 0 then fail(scenario, "still lit while offline") end
+	world.offline.party1 = false
+	Mock.runTimers(0.6)
+	if shows(ns) ~= 0 then fail(scenario, "lit before checking the returning member") end
+	settle()
+	if shows(ns) ~= 1 or b:GetAlpha() ~= 1 then fail(scenario, "dark after a fresh read") end
+	release(ns)
+end)
+
 with("curefight: your target is named first", {}, function(ns, world)
 	local scenario = "curefight: your target is named first"
 	world.setTarget("party2")
@@ -545,6 +594,20 @@ with("curefight: a dead or offline member is not shown", {}, function(ns, world)
 end)
 
 -- ------------------------------------------------------------------ 12
+with("curefight: returning to the group after an offline pull gets a fresh read", {}, function(ns, world)
+	local scenario = "curefight: returning to the group after an offline pull gets a fresh read"
+	world.offline.party1 = true
+	world.debuffs.party1 = { debuff("Curse", 30) }
+	pull(ns)
+	settle()
+	if shows(ns) ~= 0 then fail(scenario, "shown on an offline member") end
+	world.offline.party1 = false
+	Mock.frameEvent("UNIT_CONNECTION", "party1", true)
+	settle()
+	if shows(ns) ~= 1 then fail(scenario, "no cure on reconnect") end
+	release(ns)
+end)
+
 with("curefight: a druid's second cure is on Shift", { single = true }, function(ns)
 	local scenario = "curefight: a druid's second cure is on Shift"
 	local macro = ns.CureFight:Button():GetAttribute("macrotext1")
@@ -578,11 +641,11 @@ with("curefight: the key line names Shift for the second cure", { single = true,
 	pull(ns)
 	settle()
 	local _, _, _, poison = shows(ns)
-	if poison ~= "point at Gwen and shift-click" then fail(scenario, "with no key, for a poison it reads " .. poison) end
+	if poison ~= "target Gwen and shift-click" then fail(scenario, "with no key, for a poison it reads " .. poison) end
 	world.debuffs.party1 = { debuff("Curse", 30) }
 	landed("party1")
 	local _, _, _, curse = shows(ns)
-	if curse ~= "point at Gwen and click" then fail(scenario, "with no key, for a curse it reads " .. curse) end
+	if curse ~= "target Gwen and click" then fail(scenario, "with no key, for a curse it reads " .. curse) end
 	release(ns)
 end)
 
@@ -763,7 +826,7 @@ with("curefight: out of a fight it listens to nothing", {}, function(ns, world)
 	Mock.frameEvent("PLAYER_TARGET_CHANGED")
 	if #Mock.timers ~= timers then fail(scenario, "an event after the fight queued a timer") end
 	local heard = ns.CureFight.frame._events or {}
-	for _, event in ipairs({ "UNIT_AURA", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED" }) do
+	for _, event in ipairs({ "UNIT_AURA", "UNIT_CONNECTION", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED" }) do
 		if heard[event] then fail(scenario, "still registered for " .. event .. " after the fight") end
 	end
 	settle()

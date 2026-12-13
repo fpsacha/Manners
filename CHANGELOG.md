@@ -4,6 +4,11 @@
 
 ### Fixes
 - **Moments with your companion:** no more error message after a press on your pet.
+- **Fight buttons** tell you when to target someone before clicking. Cures follow refreshed debuffs and party changes.
+- **Buff requests** keep your recipient rules after the first buff. Short buffs stay on hold in town even after the person leaves your sight.
+- **Profiles** respect a manual choice during a loading screen. Pasting settings keeps your chat and automatic companion choices.
+- **Thanks** cancel a waiting whisper if you turn off thanking unseen players.
+- **Pets** greet your first summon and drop outdated gestures and meals. A blocked journal summon stops retries.
 
 ## 1.15.26
 

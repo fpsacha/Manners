@@ -965,11 +965,18 @@ do
 	-- chat, like the others.
 	-- And the chat window the lines go to (chat.frame): a tab on this screen.
 	local SHARE_SKIP = { keyReminder = true, enabled = true, debugClicks = true, never = true, minimap = true, verbose = true, chat = true }
+	SHARE_SKIP.silentChat, SHARE_SKIP.loginLine = true, true
 
 	-- The same further down. The lock is a state, and a string copied while the
 	-- prompt was unlocked would unlock everybody's, and an unlocked prompt never
 	-- casts. Where the prompt sits is about the screen.
 	local SHARE_SKIP_NAMES = {
+		-- A companion can already be set to act by itself. A paste must
+		-- never turn that back on or give either pet permission to speak.
+		["beast.companion"] = true,
+		["beast.companionMode"] = true,
+		["beast.companionWords"] = true,
+		["beast.words"] = true,
 		["prompt.locked"] = true,
 		["prompt.point"] = true,
 		["prompt.relPoint"] = true,
@@ -1566,6 +1573,7 @@ do
 		local emotes = profile.prompt and profile.prompt.thankEmote == true
 		local thanks = emotes or (profile.prompt and profile.prompt.thankWhisper == true)
 		local asking = type(profile.sources) == "table" and profile.sources.ask == true
+		local automatic = profile.beast and profile.beast.companionMode == "auto"
 		local kept = { switch = false, thank = false, words = false }
 		for _, field in ipairs(ShareFields()) do
 			local holder = Holder(profile, field.path, true)
@@ -1573,6 +1581,8 @@ do
 			if value == nil then value = CopyValue(field.default) end
 			if not own and SHARE_KEEP_MINE[field.name] then
 				if value == true and holder[field.key] ~= true then kept[SHARE_KEEP_MINE[field.name]] = true end
+			elseif not own and automatic and field.name:find("^beast%.companion") then
+				-- Preserve the selected gestures and their frequency too.
 			elseif not own and SHARE_QUIET[field.name] then
 				-- Kept on where the player has it on; said with the words when
 				-- the string had it off for somebody who speaks.

@@ -260,3 +260,33 @@ mutate("Modules/MyBuffs/Companion.lua",
        "if false then return \"petbusy\" end",
        "audit-right-buff: a journal pet comes out over a Familiar scroll's pet",
        expect="audit-right-buff: no journal pet is brought out over a Familiar scroll's pet", script="runscenarios.py")
+
+mutate("Requests.lua",
+       "request.generic = true",
+       "",
+       "follow-up: a partial request becomes named",
+       expect="audit-right-buff: a partial buff request stays generic", script="runscenarios.py")
+
+mutate("Requests.lua",
+       "return true, request.keys ~= ASK.ANY and not request.generic",
+       "return true, true",
+       "follow-up: the old specific request survives a generic replacement",
+       expect="audit-right-buff: a partial buff request stays generic", script="runscenarios.py")
+
+mutate("Queue.lua",
+       "shortHeld = townShort,",
+       "",
+       "follow-up: no short buff rule for a favour by name",
+       expect="audit-right-buff: the town rule holds short buffs", script="runscenarios.py")
+
+mutate("Queue.lua",
+       "if memo.buff.returnOnly and not named and db and db.buff.keptBack and db.buff.keptBack[key] then return false end",
+       "",
+       "follow-up: a remembered passer-by gets reserved Breath",
+       expect="audit-right-buff: keeping Breath for favours also clears", script="runscenarios.py")
+
+mutate("Queue.lua",
+       "if townShort and not named then",
+       "if false then",
+       "follow-up: no short buff rule for a remembered passer-by",
+       expect="audit-right-buff: the town rule holds short buffs", script="runscenarios.py")

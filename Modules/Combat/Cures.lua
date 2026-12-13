@@ -752,7 +752,7 @@ do
 		wipe(untilOf)
 		wipe(nameOf)
 		wipe(deniedKind)
-		local secret, blind
+		local secret, blind, candidate
 		for index = 1, 40 do
 			local aura = read(unit, index, "HARMFUL")
 			if issecretvalue and issecretvalue(aura) then
@@ -772,11 +772,17 @@ do
 					local name = plain(aura.name)
 					untilOf[kind] = expires
 					nameOf[kind] = (type(name) == "string" and name ~= "") and name or KIND_LABEL[kind]
+				elseif type(kind) == "string" and byKind[kind] and type(expires) == "number"
+					and (not allowed or allowed[kind]) and plain(aura.canActivePlayerDispel) ~= false
+					and expires > now and expires - now <= FIGHT_SECONDS then
+					-- The same instance can be extended with an update alone.
+					-- Keep listening for it without showing a nearly ended aura.
+					candidate = true
 				end
 			end
 		end
 		if blind then return nil, nil, nil, secret, true, listed end
-		local bestKind, bestCure, candidate
+		local bestKind, bestCure
 		for _, kind in ipairs(KINDS) do
 			local expires = untilOf[kind]
 			if expires and (allowed == nil or allowed[kind]) then

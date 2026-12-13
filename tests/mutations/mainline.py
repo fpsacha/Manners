@@ -127,7 +127,7 @@ mutate("Requests.lua",
 
 # ...and the asker let go the moment their nameplate does.
 mutate("Queue.lua",
-       "\tif askOnly and memo.reason == \"asked\" then\n",
+       "\tif askOnly and named then\n",
        "\tif false then\n",
        "mainline: an asker for Source of Magic not remembered",
        expect="mainline: an evoker offers Source of Magic to whoever asks for it by name",

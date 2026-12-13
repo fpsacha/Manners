@@ -536,6 +536,18 @@ do
 end
 
 do
+	local scenario = "pets: a blocked My Buffs summon stops the journal"
+	with(scenario, { flavour = "camelot", on = true, journal = { owned = 2, works = false } }, function(ns)
+		ns.Pet:OnEvent("ADDON_ACTION_BLOCKED", "Manners", "PetAttack()")
+		tick(ns)
+		if #world.journal.calls ~= 1 then fail(scenario, "an unrelated action stopped the journal") end
+		ns.Pet:OnEvent("ADDON_ACTION_BLOCKED", "Manners_MyBuffs", "C_PetJournal.SummonRandomPet()")
+		for _ = 1, 3 do tick(ns, ns.Pet.TRY_EVERY + 1) end
+		if #world.journal.calls ~= 1 then fail(scenario, "retried a blocked summon") end
+	end)
+end
+
+do
 	local scenario = "pets: the game naming Manners for a pet call stops the journal"
 	with(scenario, { flavour = "camelot", on = true, journal = { owned = 2, works = false } }, function(ns)
 		ns.Pet:OnEvent("ADDON_ACTION_FORBIDDEN", "SomeoneElse", "C_PetJournal.SummonRandomPet()")

@@ -581,7 +581,7 @@ do
 				end
 				if #pool == 0 then return nil end
 				request.full = full
-				return pool, request.keys ~= ASK.ANY
+				return pool, request.keys ~= ASK.ANY and not request.generic
 			end
 		end
 		return nil
@@ -609,7 +609,7 @@ do
 		for _, request in ipairs(requests) do
 			if Live(request, now) and (request.full == full or (request.full == nil and SameName(request.short, short)))
 				and (request.keys == ASK.ANY or request.keys[buffKey]) then
-				return true
+				return true, request.keys ~= ASK.ANY and not request.generic
 			end
 		end
 		return false
@@ -639,6 +639,8 @@ do
 				-- would be a request by name, which takes yours off the tank
 				-- or off whoever wears it.
 				if buffKey and request.keys == ASK.ANY then
+					-- The remaining keys record progress. None was asked for by name.
+					request.generic = true
 					request.keys = {}
 					for _, buff in ipairs(ns.CastableBuffs()) do
 						if not buff.oneTarget then request.keys[buff.key] = true end

@@ -122,7 +122,7 @@ mutate("Options/Advanced.lua",
 
 # --- the two paths the fuzzer found (1.11.9) ---
 mutate("Queue.lua",
-       "\tif memo.buff.tankChoice and meOnly and meOnly[key] and memo.reason ~= \"asked\" then return false end\n",
+       "\tif memo.buff.tankChoice and meOnly and meOnly[key] and not named then return false end\n",
        "",
        "tankonly: a remembered passer-by keeps a buff held to you",
        expect="tankonly: Only me holds a passer-by remembered before it was set", script=S)
@@ -181,8 +181,8 @@ mutate("Queue.lua",
        expect="tankonly: Tanks only holds a favour owed to somebody out of sight", script=S)
 
 mutate("Queue.lua",
-       "\tif memo.buff.tankChoice and tanksOnly and tanksOnly[key] and memo.reason ~= \"asked\"\n",
-       "\tif false and memo.buff.tankChoice and tanksOnly and tanksOnly[key] and memo.reason ~= \"asked\"\n",
+       "\tif memo.buff.tankChoice and tanksOnly and tanksOnly[key] and not named\n",
+       "\tif false and memo.buff.tankChoice and tanksOnly and tanksOnly[key] and not named\n",
        "tankonly: a remembered passer-by keeps a buff held to tanks",
        expect="tankonly: Tanks only holds a passer-by remembered before it was set", script=S)
 

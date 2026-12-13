@@ -32,3 +32,9 @@ mutate("Modules/Combat/CureFight.lua",
        "or nil",
        "audit December: a disabled modifier inherits the plain cure",
        expect="Ctrl falls through to a spell", script="runscenarios.py")
+
+mutate("Modules/Combat/CureFight.lua",
+       "local armed = first.armedMacro ~= nil",
+       "local armed = true",
+       "follow-up: an unarmed cure row still takes clicks",
+       expect="curefight-mods: a blocked sole modifier", script="runscenarios.py")

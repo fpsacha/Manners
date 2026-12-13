@@ -84,7 +84,7 @@ mutate(A,
 
 # A place the game will not name read as the open world.
 mutate(A,
-       "\tif inside == nil and kind == nil then return nil end\n",
+       "\tif inside == nil or ((inside == true or inside == 1) and (kind == nil or kind == \"\")) then return nil end\n",
        "",
        "autoprofile: no answer is the open world",
        expect=UNNAMED, script=S)
@@ -304,3 +304,15 @@ mutate("Options/Window/Layout.lua",
        "",
        "autoprofile: search has no words for the switch",
        expect=WINDOW, script=S)
+
+mutate("AutoProfile.lua",
+       "if auto.look then auto.look = \"manual\" end",
+       "",
+       "follow-up: a zone timer overrides a manual switch",
+       expect="autoprofile: a manual choice during arrival", script="runscenarios.py")
+
+mutate("AutoProfile.lua",
+       "if not at and auto.pending then",
+       "if false then",
+       "follow-up: a lost zone retains a switch",
+       expect="autoprofile: an unreadable new zone", script="runscenarios.py")

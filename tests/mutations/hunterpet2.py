@@ -340,3 +340,27 @@ mutate("Modules/Pets/Options.lua",
        "\t\t\tns.db.profile.beast.mend = value == true\n",
        "hunterpet2: the switch under Your pet leaves the fight's button on",
        expect=H2 + "the fight's Mend Pet switch is under Your pet too", script=S)
+
+mutate("Modules/Pets/HunterPet.lua",
+       "beast.bond ~= true or beast[moment.kind] == false or Lapsed(now)",
+       "beast.bond ~= true or Lapsed(now)",
+       "follow-up: a pending gesture ignores its own switch",
+       expect="hunterpet2: switching off praise", script="runscenarios.py")
+
+mutate("Modules/Pets/HunterPet.lua",
+       "not st.out or (st.happy or 3) >= 3",
+       "not st.out",
+       "follow-up: a happy pet gets fed again",
+       expect="hunterpet2: a pet fed during the meal", script="runscenarios.py")
+
+mutate("Modules/Pets/HunterPet.lua",
+       "if moment and moment.kind == \"share\" and not BondHeld(now) and Wears(\"fedOn\", FED_SET) then moment = nil end",
+       "",
+       "follow-up: a feeding pet gets a second meal",
+       expect="hunterpet2: a feeding aura", script="runscenarios.py")
+
+mutate("Modules/Pets/HunterPet.lua",
+       "Trigger(\"share\", now, { item = item, name = st.name })",
+       "Trigger(\"share\", now, { item = item })",
+       "follow-up: a meal follows a different pet",
+       expect="hunterpet2: a replacement pet", script="runscenarios.py")
