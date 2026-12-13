@@ -76,7 +76,7 @@ Each step is the existing script, run as it is:
 | `harness` | `tests/runharness.py` |
 | `scenarios` | `tests/runscenarios.py --jobs N`: every scenario, as WoW Forever (camelot), the default client |
 | `--flavours` | `tests/runscenarios.py --flavour X --file F`, one step per pair: `era.lua` as vanilla, `tbc.lua` as tbc, `mists.lua` as mists, `mainline.lua` as mainline, every `tests/scenarios/*-fixes.lua` as each of those four (the `scenarios` step has run them as camelot), and the files in `ALSO` (top of `check.py`) as mainline: `unverified.lua`, `hunt23-queue.lua`, `hunt23-favours.lua`. Retail hides other players' auras in a fight as Forever does, so the fight logic of 1.7.7 and what 1.7.8 fixed in the queue and the aura scan are run as both; these files follow the client the suite runs as, and take their stranger's name from it |
-| `--anchors` | `tests/selftest.py --anchors --jobs N` |
+| `--anchors` | `tests/runner-checks.py` checks worker scheduling and scenario selection, then `tests/selftest.py --anchors --jobs N` checks mutation anchors |
 | `--release` | `--lint`, `--flavours` and `--anchors`, and: `locales` (`tools/locale_keys.py`), `previews` (`tools/make_look_previews.py --check`), `bughunt` (`tests/bughunt.py`: it lists fault shapes with known false positives and never fails; its line carries the counts), `fuzz` (`tools/fuzz.py --quick --jobs N`, 24 seeds on each of the five clients) and `contrast` (`tools/audit_look_contrast.py --check`) |
 
 `--release` is the one command before a release, in an order that shows a red
@@ -146,10 +146,12 @@ topic (`tests/mutations/<topic>.py` -> `tests/scenarios/<topic>.lua`;
 scenario file whose text holds its `expect` (a plain search, any case; more
 than eight such files name no place, and the topic's alone is run). Each of
 those files is run once on the tree as it is, in a process of its own, and has
-to be green; then the mutation is applied in a throwaway copy of the tree (one
-per worker under `%TEMP%`, pictures hard-linked where the disk allows; the
-checkout is never edited), the files run there one by one, the topic's first,
-until one catches it, and the file is put back. A mutation judged by
+to be green. The clean run records scenario names and load sites. When these
+point to a small selection, the runner first checks that selection alone on
+clean code, then in a throwaway copy with the mutation applied. Only a named
+failure counts. An inconclusive selection falls back to the full files,
+starting with the topic's own. The worker restores its copy before moving on.
+A mutation judged by
 `validate.py` or `runharness.py` runs that script instead.
 
 | Verdict | Means |

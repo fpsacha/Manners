@@ -58,6 +58,10 @@ no piece catches has the whole suite's verdict.
                  which pieces of the suite go first -- and stop
   --jobs N       how many runs at once (default: cores but two, fewer when
                  memory is short, MANNERS_JOBS at most: tools/jobs.py)
+  --minutes N    stop after N minutes, save completed catches and exit 2 if
+                 unfinished. Repeat the command to resume on unchanged inputs.
+  --checkpoint DIR  store results outside the checkout. With --minutes this
+                 defaults to the user's local cache.
   --fresh-trace  trace the scenarios again even if a trace of these same tests
                  is kept in %TEMP%/manners-selftest-trace (it is kept across
                  changes to the addon: see TRACE_CACHE)
@@ -86,8 +90,44 @@ looked at.
 """
 import atexit, subprocess, shutil, sys, os, json, tempfile, threading, time, bisect, re
 import heapq, queue
-import hashlib
-from concurrent.futures import ThreadPoolExecutor
+import functools, hashlib, math
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+_deadline = None
+if "--minutes" in sys.argv[1:]:
+    try:
+        _minutes = float(sys.argv[sys.argv.index("--minutes") + 1])
+        if not math.isfinite(_minutes) or _minutes <= 0:
+            raise ValueError
+    except (ValueError, IndexError):
+        sys.exit("--minutes needs a positive number")
+    _deadline = time.monotonic() + _minutes * 60
+
+
+def remaining():
+    if _deadline is None:
+        return math.inf
+    seconds = _deadline - time.monotonic()
+    if seconds <= 0:
+        _expired.set()
+        # SystemExit travels through both Future.result() and Judge's
+        # worker exception queue. attempt() restores the copy in finally.
+        raise SystemExit(2)
+    return seconds
+
+
+_expired = threading.Event()
+
+
+@atexit.register
+def report_limit():
+    if _expired.is_set():
+        print("INCOMPLETE - time limit reached.", file=sys.stderr)
+        if checkpoint:
+            selected = [m for m in plan if isinstance(m, Mutation)]
+            count = sum(bool(checkpoint.hit(m)) for m in selected)
+            print("Saved %d of %d confirmed catches. Repeat this command to resume." %
+                  (count, len(selected)), file=sys.stderr)
 
 # A check's text can hold Korean or Chinese, which a Windows console or a file
 # redirected from one cannot encode: the print threw after a 30-minute run and
@@ -227,6 +267,23 @@ class Cancelled(Exception):
     """A run stopped because nothing needs its answer any more."""
 
 
+def stop_run(p, has_workers):
+    """Stop only this test process and the workers it may have launched."""
+    if has_workers and p.poll() is None:
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            else:
+                import signal
+                os.killpg(p.pid, signal.SIGKILL)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    if p.poll() is None:
+        p.kill()
+    p.communicate()
+
+
 def run(script, args=(), root=DIR, timeout=None, fanout=1, cancel=None):
     """The suite's output and exit status; status None when it timed out.
 
@@ -240,25 +297,21 @@ def run(script, args=(), root=DIR, timeout=None, fanout=1, cancel=None):
     # baseline's whole scenario run is the exception (see where it starts).
     env = dict(os.environ, PYTHONIOENCODING="utf-8", MANNERS_SCENARIO_JOBS=str(fanout))
     command = [sys.executable, os.path.join(root, "tests", script)] + list(args)
-    if cancel is None:
-        try:
-            r = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", env=env, timeout=timeout)
-            return r.stdout, r.returncode
-        except subprocess.TimeoutExpired:
-            return "  (%s timed out after %d s)\n" % (script, timeout), None
+    deadline = time.monotonic() + min(remaining(), timeout)
+    has_workers = fanout > 1 or script == "validate.py"
     p = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                         encoding="utf-8", errors="replace", env=env)
-    deadline = time.time() + timeout
+                         encoding="utf-8", errors="replace", env=env,
+                         start_new_session=has_workers and os.name == "posix")
     while True:
         try:
-            out, _ = p.communicate(timeout=0.5)
+            left = max(0, deadline - time.monotonic())
+            out, _ = p.communicate(timeout=min(0.5, left) if cancel else left)
             return out, p.returncode
         except subprocess.TimeoutExpired:
-            stop = cancel()
-            if stop or time.time() > deadline:
-                p.kill()
-                p.communicate()
+            stop = cancel and cancel()
+            if stop or time.monotonic() >= deadline:
+                stop_run(p, has_workers)
+                remaining()
                 if stop:
                     raise Cancelled()
                 return "  (%s timed out after %d s)\n" % (script, timeout), None
@@ -732,6 +785,7 @@ _clean_seconds = {}
 
 def own_tree():
     """This worker's copy of the tree, made the first time it is needed."""
+    remaining()
     root = getattr(_copies, "root", None)
     if root is None:
         with _copies_lock:
@@ -739,6 +793,7 @@ def own_tree():
             _all_copies.append(root)
         def _ignore(folder, names, _usual=shutil.ignore_patterns(
                 ".git", "__pycache__", "*.selftest-backup", "selftest.out")):
+            remaining()
             skip = set(_usual(folder, names))
             if os.path.basename(folder) == ".claude":
                 skip.add("worktrees")       # other checkouts: see tree_key
@@ -763,6 +818,7 @@ class Result:
 
 def attempt(m, root, args, cancel=None):
     """The run with the mutation in place; None when it was cancelled."""
+    remaining()
     started = time.time()
     path = os.path.join(root, m.filename)
     original = open(path, "rb").read()
@@ -1017,25 +1073,35 @@ class Checkpoint:
         atexit.register(self.log.close)
         self.log.write("\n")
         self.log.flush()
-        print("selftest: checkpoint " + self.path)
+        print("selftest: checkpoint " + self.path, flush=True)
+
+    def hit(self, m):
+        hit = self.caught.get(checkpoint_key(m))
+        return hit if hit and m.expect.lower() in hit.lower() else None
+
+    def resume(self, m):
+        hit = self.hit(m)
+        if not hit:
+            return False
+        m.judged = "resumed"
+        m.lines = ["%-44s CAUGHT  (checkpoint)" % m.label, "      " + hit.strip()[:96]]
+        return True
 
     def record(self, m, status, hit="", complaints=()):
         row = dict(key=checkpoint_key(m), status=status, label=m.label, file=m.source,
                    target=m.filename, expect=m.expect, hit=hit, complaints=complaints[:3])
         self.log.write(json.dumps(row) + "\n")
         self.log.flush()
+        if status == "caught":
+            self.caught[row["key"]] = hit
 
 
 checkpoint = None
 
 
 def judging(m):
-    if checkpoint is not None:
-        old = checkpoint.caught.get(checkpoint_key(m))
-        if old and m.expect.lower() in old.lower():
-            m.judged = "resumed"
-            m.lines = ["%-44s CAUGHT  (checkpoint)" % m.label, "      " + old.strip()[:96]]
-            return
+    if checkpoint and checkpoint.resume(m):
+        return
     if WHOLE or m.script != "runscenarios.py":
         m.judged = "whole" if m.script == "runscenarios.py" else "suite"
         result = (yield ("try", [whole_suite_args(m)], m.judged))[0]
@@ -1233,6 +1299,7 @@ class Judge:
     def advance(self, m, gen, value):
         """Hand `value` to a mutation's judging and set off what it asks next."""
         while True:
+            remaining()
             try:
                 ask = gen.send(value)
             except StopIteration:
@@ -4759,6 +4826,9 @@ if "--checkpoint" in sys.argv[1:] and not PLAN and not ANCHORS_ONLY:
     if not _folder or _folder[0].startswith("--"):
         sys.exit("--checkpoint needs a directory outside the checkout")
     checkpoint = Checkpoint(_folder[0])
+elif _deadline is not None and not PLAN and not ANCHORS_ONLY:
+    _cache = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    checkpoint = Checkpoint(os.path.join(_cache, "Manners", "mutations"))
 
 # A narrowed run that kept nothing (--changed with no file a mutation sits on,
 # --only with a text no label holds) has nothing to judge: it used to run the
@@ -4790,14 +4860,16 @@ if not WHOLE:
 # is left for the trace and the whole suite, as before, and only those pay.
 _narrow_run = bool(_only) or "--changed" in sys.argv[1:]
 _fast_tried = False
-_scenarios_needed = True
-if _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached is None:
+_catalog_run = _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached is None
+_scenarios_needed = any(m.script == "runscenarios.py" for m in mutations)
+# For a large change, collect load sites during the baseline once. Trying
+# hundreds of topics first and then running the same files again on a miss
+# used to cost almost two complete baselines.
+if _catalog_run and len(mutations) <= 128:
     import prove as _prove
     _texts = _prove.scenario_texts(DIR)
     _fast = []
     for m in mutations:
-        if checkpoint and checkpoint_key(m) in checkpoint.caught:
-            continue
         if (m.script != "runscenarios.py" or m.topic not in _texts
                 or m.filename.replace("\\", "/").startswith("Locales/")):
             continue
@@ -4813,14 +4885,41 @@ if _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached 
         sys.stderr.flush()
 
         def _fast_clean(f):
-            return f, verdict(*run("runscenarios.py", ["--file", f], DIR))[1]
+            path = os.path.join(scratch(), f + ".json")
+            ok = verdict(*run("runscenarios.py", ["--file", f, "--catalog", path], DIR))[1]
+            calls = {}
+            if ok:
+                with open(path, encoding="utf-8") as data:
+                    calls = json.load(data).get(f, {})
+            return f, ok, calls
+
+        @functools.lru_cache(maxsize=None)
+        def _fast_probe(args):
+            return verdict(*run("runscenarios.py", args, own_tree()))[1]
 
         def _fast_try(m):
+            remaining()
             if not all(_fast_green[f] for f in m.fast_files):
                 return m, None
             _total = 0.0
+            # A hint never decides the verdict. Require a clean run of
+            # exactly the same names, then the specific failure we expect.
+            for f in m.fast_files:
+                names = _prove.suggest_scenarios(m.expect, f, _texts, _catalog)
+                if not names or len(names) * 2 >= len(_catalog[f]):
+                    continue
+                args = tuple(_prove.run_args(m.script, [f], names))
+                if _fast_probe(args):
+                    r = attempt(m, own_tree(), args)
+                    m.runs += 1
+                    if r.hits:
+                        m.fast_files = [f]
+                        return m, r
+                    _total += r.seconds
+                break
             for f in m.fast_files:
                 r = attempt(m, own_tree(), ["--file", f])
+                m.runs += 1
                 _total += r.seconds
                 if r.hits:
                     m.fast_files = [f]
@@ -4828,23 +4927,31 @@ if _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached 
             r.seconds = _total
             return m, r
 
+        _fast_green, _catalog = {}, {}
+        scratch()  # Initialise on the coordinator before starting the workers.
         with ThreadPoolExecutor(max_workers=JOBS) as _pool:
-            _fast_green = dict(_pool.map(_fast_clean, sorted({f for m in _fast for f in m.fast_files})))
-            for m, _r in _pool.map(_fast_try, _fast):
+            for _f, _ok, _calls in _pool.map(_fast_clean, sorted({f for m in _fast for f in m.fast_files})):
+                _fast_green[_f], _catalog[_f] = _ok, _calls
+            _futures = []
+            for m in _fast:
+                if checkpoint and all(_fast_green[f] for f in m.fast_files) and checkpoint.resume(m):
+                    continue
+                _futures.append(_pool.submit(_fast_try, m))
+            for _future in as_completed(_futures):
+                m, _r = _future.result()
                 if _r is not None:
                     m.seconds += _r.seconds
-                    m.runs += 1
                 if _r is not None and _r.hits:
                     m.judged = "fast"
                     finish(m, _r)
                 else:
                     m.fast_left = ("its own files (%s) are red on the clean tree" % ", ".join(m.fast_files)
                                    if _r is None else "its own files (%s) did not catch it" % ", ".join(m.fast_files))
-        _left = [m for m in mutations if m.judged != "fast"]
+        _left = [m for m in mutations if m.judged not in ("fast", "resumed")]
         _scenarios_needed = any(m.script == "runscenarios.py" for m in _left)
         _waiting = [m for m in _left if m.script == "runscenarios.py"]
         if _waiting:
-            sys.stderr.write("selftest: %d mutation(s) left for the trace and the whole suite (minutes; python"
+            sys.stderr.write("selftest: %d mutation(s) left for the whole suite (minutes; python"
                              " tools/prove.py \"<label>\" shows one in seconds):\n" % len(_waiting))
             for m in _waiting:
                 sys.stderr.write("  %s: %s\n" % (m.label, getattr(m, "fast_left", "no scenario file of its topic")))
@@ -4860,10 +4967,27 @@ if _traced:
     PIECES = [p for p in PIECES if p is not LOCALES_PIECE]
 
 
-def _baseline_piece(args):
+def _baseline_piece(args, catalog=None):
     started = time.time()
+    if catalog:
+        args = args + ["--catalog", catalog]
     line, ok = verdict(*run("runscenarios.py", args, DIR))
     return ok, line, time.time() - started
+
+
+def merge_catalog(paths, merged):
+    """Reuse the load sites from the clean pieces as hints for ScenarioMap.
+
+    No instruction hooks and no second pass over the suite. Like the full
+    trace, this only chooses which selection to try first.
+    """
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
+            for filename, calls in json.load(f).items():
+                for name, lines in calls.items():
+                    merged["names"].setdefault(name, set()).add(filename)
+                    for line in lines:
+                        merged["lines"].setdefault("%s:%d" % (filename, line), set()).add(name)
 
 
 # The baseline's scenario run is the whole suite in the pieces a mutation is
@@ -4872,7 +4996,7 @@ def _baseline_piece(args):
 # CI runs it, spread over every worker. The trace shards are the longest runs,
 # so they start first.
 with ThreadPoolExecutor(max_workers=JOBS) as _pool:
-    if _traced and _trace_cached is None:
+    if _traced and _trace_cached is None and not _catalog_run:
         # Split by scenario name, one shard per worker. Each shard runs every
         # scenario file but loads only its own scenarios; the rest are skipped
         # in a fraction of a second, so the shards cost what their scenarios
@@ -4888,7 +5012,19 @@ with ThreadPoolExecutor(max_workers=JOBS) as _pool:
     if WHOLE:
         _base["runscenarios.py"] = _pool.submit(tally, "runscenarios.py", JOBS)
     elif _traced:
-        _piece_runs = [(_p, _pool.submit(_baseline_piece, _p)) for _p in PIECES + [LOCALES_PIECE]]
+        _catalog_paths, _piece_runs = [], []
+        for _i, _p in enumerate(PIECES + [LOCALES_PIECE]):
+            _path = None
+            if _catalog_run:
+                _path = os.path.join(scratch(), "calls-%d.json" % _i)
+                _catalog_paths.append(_path)
+            _piece_runs.append((_p, _pool.submit(_baseline_piece, _p, _path)))
+        if _catalog_run:
+            print("selftest: collecting load sites during the %d clean runs" % len(_piece_runs), flush=True)
+            for _i, _future in enumerate(as_completed(f for _, f in _piece_runs), 1):
+                _future.result()
+                if _i % 50 == 0:
+                    print("selftest: %d of %d baseline pieces finished" % (_i, len(_piece_runs)), flush=True)
     for _, _f in _shards:
         _f.result()
 _baseline_seconds = time.time() - _started
@@ -4947,9 +5083,11 @@ print()
 scenario_map = None
 if _traced:
     _merged = {"lines": {}, "names": {}}
-    _tree = tree_key(False)
+    _tree = None if _catalog_run else tree_key(False)
     try:
         _made_on = _tree
+        if _catalog_run:
+            merge_catalog(_catalog_paths, _merged)
         for _p in [_trace_cached] if _trace_cached else [p for p, _ in _shards]:
             _t = json.load(open(_p, encoding="utf-8"))
             _made_on = _t.get("tree", _made_on)
@@ -4957,9 +5095,11 @@ if _traced:
                 for _k, _v in _t[_key].items():
                     _merged[_key].setdefault(_k, set()).update(_v)
         scenario_map = ScenarioMap(_merged)
-        print("selftest: line trace covers %d of %d scenario files" %
-              (len(scenario_map.lines), len(scenario_map.paths)))
-        if _trace_cached and _made_on == _tree:
+        print("selftest: %s covers %d of %d scenario files" %
+              ("load catalog" if _catalog_run else "line trace", len(scenario_map.lines), len(scenario_map.paths)))
+        if _catalog_run:
+            pass  # Never cache these hints as a full instruction trace.
+        elif _trace_cached and _made_on == _tree:
             print("(the scenario trace is the one kept from a run on this same tree)")
         elif _trace_cached:
             print("(the scenario trace is the one kept from a run on these same tests; the addon"
@@ -4990,6 +5130,7 @@ if _traced:
 if scenario_map is not None:
     _locales = {n for n, fs in scenario_map.names.items() if "locales.lua" in fs}
     for m in mutations:
+        remaining()
         if m.script != "runscenarios.py":
             continue
         where = scenario_map.locate(m.expect)
@@ -5064,6 +5205,8 @@ def _progress(done):
 _judging_started = time.time()
 _judge = Judge(JOBS, _progress)
 _judge.run(sorted(mutations, key=lambda m: m.script == "runscenarios.py" and m.select is not None))
+if checkpoint:
+    checkpoint.log.close()
 save_catches()
 mutations = [m for m in plan if isinstance(m, Mutation)]
 
@@ -5101,7 +5244,7 @@ print("%d mutations in %d s on %d workers (%d s of it the baseline%s): %d caught
       " of the suite their text points at, %d on the"
       " whole suite, %d by validate.py or runharness.py%s"
       % (len(mutations), time.time() - _started, JOBS, _baseline_seconds,
-         "" if not _traced or _trace_cached else " and the trace",
+         "" if not _traced or _trace_cached or _catalog_run else " and the trace",
          len(_by["narrowed"]), len(_by["remembered"]), len(_by["likely"]), len(_by["whole"]), len(_by["suite"]),
          ", %d by the fast proof (their own scenario files, no trace)" % len(_by["fast"]) if _fast_tried else ""))
 for _kind in RUN_KINDS:

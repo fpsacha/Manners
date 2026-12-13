@@ -16,7 +16,7 @@ the index, read first.
 | `python tools/check.py --baselines` | also the WHOLE suite as each of vanilla, tbc, mists and mainline, in 8 pieces a client (`runscenarios.py --flavour X --baseline --part I/8 --jobs 1`), red on any failure not written down in that piece's section of `tests/baselines/<X>.txt` | about 95 min of two cores, some 32 min at `--jobs 6` |
 | `python tools/check.py --release` | **everything before a release, one command**: `--baselines` too; lint, then validate, harness, anchors, `tools/locale_keys.py`, `tools/make_look_previews.py --check` and `tests/bughunt.py` (counted, never red) side by side, the scenarios on Forever, `tools/fuzz.py --quick` on five clients, then each other client's files with `tools/audit_look_contrast.py --check`; one line per step, each red step followed by the command that shows it alone, and the wall time | 10 min 39 s at `--jobs 6` (105 steps) |
 | `python tools/prove.py "<label text>"` or `--file tests/mutations/<topic>.py` | **the proof of a new mutation while building**: its topic's scenario file and every scenario file holding its `expect`, green on the clean tree, then with the mutation in a throwaway copy. CAUGHT, MISSED, WRONG CHECK, ANCHOR GONE, RED BEFORE, NO FILE. No trace, no whole suite | 2 to 25 s a scenario file; `thank.py`'s 56 mutations in 41 s at `--jobs 6` |
-| `python tests/selftest.py --changed [REF]` | the mutations of every file that differs from REF, committed or not (default master): code, tests, docs and workflows alike. With no trace kept of these tests it tries each on its own scenario files first (prove.py's rule) and traces only for the ones that leaves; `judged by:` under each says which rule | seconds to a few minutes when the fast proof catches them all; the trace (tens of minutes) only for what is left |
+| `python tests/selftest.py --changed master --jobs 4 --minutes 55` | Select mutations affected by the changes from master. Collect load sites during clean checks when there is no saved trace. Reuse confirmed catches on the same inputs. | Stops at the time limit plus cleanup. Exit 2 means incomplete. |
 | `python tests/selftest.py --only "<label>"` | the same for the mutations whose label or file holds the text | as above: 3 mutations in 17 s where it used to trace the suite first |
 | `python tests/selftest.py` | every mutation (about 6,000), each judged by the check it names; `--part I/N` one share of them | hours locally; on GitHub `selftest.yml` runs it in 48 parts |
 
@@ -26,8 +26,9 @@ memory is short (0.75 GB a job), and never more than `MANNERS_JOBS` when that
 is set (`python tools/jobs.py` prints it and why). Set `MANNERS_JOBS=6` once
 while other agents share the machine rather than `--jobs` on every command.
 While building, prove each new mutation with `tools/prove.py`; before handing
-work back, `check.py --lint --flavours --anchors` and `selftest.py --changed`;
-the full selftest runs on GitHub (`selftest.yml`) and the release tool reads
+work back, `check.py --lint --flavours --anchors` and `selftest.py --changed master --jobs 4 --minutes 55`.
+Timed checks save progress outside the checkout. Report an incomplete run.
+The full selftest runs on GitHub (`selftest.yml`) and the release tool reads
 it. Before a release, `check.py --release`; `RELEASE-CHECK.md` (five
 minutes in the game) is optional.
 

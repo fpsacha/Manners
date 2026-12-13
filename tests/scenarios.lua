@@ -36,14 +36,29 @@ dofile(dir .. "/tests/mockapi.lua")
 local addonFiles = dofile(dir .. "/tests/addonfiles.lua")
 ADDON_FILES = addonFiles(dir)
 
+-- The files in the manifests are fixed for this process. Run the compiled
+-- top-level function each time with a fresh namespace and stack. Lua 5.1
+-- creates fresh locals and nested closures at every call. Keep this separate
+-- from loadfile() for tests that need a chunk of their own.
+run.chunks, run.modules = {}, {}
+function run.chunk(file)
+	local chunk = run.chunks[file]
+	if chunk and getfenv(chunk) == _G then return chunk end
+	local loaded, err = loadfile(dir .. "/" .. file)
+	run.chunks[file] = loaded
+	return loaded, err
+end
+
 -- Defaults as the addon ships them, where load() changes them for the
 -- scenarios (below).
 local SHIPPED = {}
 
 local function loadModule(scenario, tocPath)
 	local module = {}
-	for _, file in ipairs(addonFiles(dir, tocPath)) do
-		local chunk, err = loadfile(dir .. "/" .. file)
+	local files = run.modules[tocPath] or addonFiles(dir, tocPath)
+	run.modules[tocPath] = files
+	for _, file in ipairs(files) do
+		local chunk, err = run.chunk(file)
 		if not chunk then
 			fail(scenario, "load module " .. file .. ": " .. tostring(err))
 			return nil
@@ -57,7 +72,7 @@ local function loadModule(scenario, tocPath)
 	return module
 end
 
-local function load(scenario, coreOnly)
+function run.enter(scenario)
 	if run.loaded then run.loaded(scenario, run.file) end
 	-- A scenario left out gets nil back, which every scenario already reads as
 	-- "skip": the same answer as an addon file that would not load.
@@ -66,9 +81,14 @@ local function load(scenario, coreOnly)
 		return nil
 	end
 	run.ran[scenario] = true
+	return true
+end
+
+local function load(scenario, coreOnly)
+	if not run.enter(scenario) then return nil end
 	local ns = {}
 	for _, file in ipairs(ADDON_FILES) do
-		local chunk, err = loadfile(dir .. "/" .. file)
+		local chunk, err = run.chunk(file)
 		if not chunk then
 			fail(scenario, "load " .. file .. ": " .. tostring(err))
 			return nil
@@ -8660,7 +8680,7 @@ Mock.reset()
 -- comes first in the real toc, and Core.lua reads it while it loads, so a list
 -- without it is testing a second missing file rather than the first.
 Mock.reset()
-do
+if run.enter("a toc that lost Flavour.lua from its file list") then
 	local scenario = "a toc that lost Flavour.lua from its file list"
 	local short = {}
 	local loaded = true

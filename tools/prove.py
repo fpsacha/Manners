@@ -22,9 +22,10 @@ For each mutation chosen:
      its own. They have to be green: a file red before any mutation is applied
      proves nothing, and is reported as RED BEFORE with its failing lines.
   3. the mutation is applied in a throwaway copy of the tree (one copy per
-     worker, under %TEMP%; the checkout itself is never edited), the same files
-     run there one by one, its topic's first, until one catches it, and the
-     file put back.
+     worker, under %TEMP%; the checkout itself is never edited). When the
+     check points to a few scenarios that are green on their own, try those
+     first. Anything they miss goes on to the full files, topic's first,
+     until one catches it. Put the file back after every mutation.
 
 The verdicts, as selftest.py words them:
 
@@ -46,6 +47,9 @@ the first time and once after (the clean run is shared by every mutation on
 the same files).
 """
 import argparse
+import bisect
+import functools
+import json
 import os
 import shutil
 import subprocess
@@ -114,10 +118,39 @@ def proof_files(expect, topic, texts):
     return sorted(files)
 
 
-def run_args(script, files):
+def suggest_scenarios(expect, topic, texts, catalog):
+    """Pick likely checks from one file's clean load sites, preserving case.
+
+    A failure usually follows its load, or the call to a helper that loads
+    the scenario. Several names may share that call in a loop. Suggestions
+    only order attempts. A miss still has to try the file in full.
+    """
+    needle = (expect or "").lower()
+    names = catalog.get(topic, {})
+    if not needle or not names:
+        return []
+    found = {n for n in names if needle in n.lower() or needle.startswith(n.lower() + ": ")}
+    text = texts.get(topic, "")
+    if not found and needle in text:
+        sites = {}
+        for name, calls in names.items():
+            for line in calls:
+                sites.setdefault(line, set()).add(name)
+        lines = sorted(sites)
+        for line, source in enumerate(text.splitlines(), 1):
+            if needle in source:
+                i = bisect.bisect_right(lines, line)
+                if i:
+                    found.update(sites[lines[i - 1]])
+    return sorted(found) if len(found) <= 8 else []
+
+
+def run_args(script, files, names=()):
     args = []
     for f in files:
         args += ["--file", f]
+    for name in names:
+        args += ["--scenario", name]
     return args
 
 
@@ -173,6 +206,7 @@ class Proof:
     def __init__(self, m, script, files):
         self.m, self.script, self.files = m, script, files
         self.verdict, self.lines, self.seconds = None, [], 0.0
+        self.narrowed = 0
 
     @property
     def keys(self):
@@ -184,6 +218,8 @@ class Proof:
 
     @property
     def where(self):
+        if self.narrowed:
+            return "%s (%d selected)" % (self.files[0], self.narrowed)
         return ", ".join(self.files) if self.script == SCENARIOS else self.script
 
 
@@ -213,7 +249,7 @@ def plan(mutations, texts=None):
     return proofs
 
 
-def prove(proofs, jobs, say=None):
+def prove(proofs, jobs, say=None, *, texts=None):
     """Run the proofs still without a verdict; fills each one in. `say` is
     called with each finished Proof."""
     say = say or (lambda p: None)
@@ -226,18 +262,36 @@ def prove(proofs, jobs, say=None):
     jobs = max(1, min(jobs, len(todo)))
 
     # The clean runs, on the checkout itself: nothing is edited there.
-    clean = {}
+    clean, catalog = {}, {}
+    if texts is None and any(p.script == SCENARIOS for p in todo):
+        texts = scenario_texts()
 
     def check(key):
-        out, status = run(key[0], run_args(key[0], key[1]), ROOT)
-        return key, is_clean(out, status), findings(out)
+        script, files = key
+        args = run_args(script, files)
+        calls = {}
+        if script == SCENARIOS:
+            path = os.path.join(folder, files[0] + ".json")
+            args += ["--catalog", path]
+        out, status = run(script, args, ROOT)
+        if script == SCENARIOS and is_clean(out, status):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    calls = json.load(f)
+            except (OSError, ValueError):
+                pass  # No suggestions. The full files still run.
+        return key, is_clean(out, status), findings(out), calls
 
     # One run per scenario file, never the same file twice at once: a few
     # scenarios write to a folder in %TEMP% named for the tree and the second.
     keys = sorted({k for p in todo for k in p.keys})
-    with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(keys)))) as pool:
-        for key, ok, lines in pool.map(check, keys):
-            clean[key] = (ok, lines)
+    with tempfile.TemporaryDirectory(prefix="manners-catalog-") as folder:
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(keys)))) as pool:
+            for key, ok, lines, calls in pool.map(check, keys):
+                clean[key] = (ok, lines)
+                if key[1]:
+                    file = key[1][0]
+                    catalog[file] = calls.get(file, {})
 
     scratch = tempfile.mkdtemp(prefix="manners-prove-")
     local = threading.local()
@@ -252,6 +306,12 @@ def prove(proofs, jobs, say=None):
             local.root = copy_tree(dest)
         return local.root
 
+    @functools.lru_cache(maxsize=None)
+    def clean_selection(file, names):
+        # Workers may probe different selections in the same file at once.
+        # Each owns a restored copy and checks it before applying the edit.
+        return is_clean(*run(SCENARIOS, run_args(SCENARIOS, (file,), names), tree()))
+
     def one(p):
         red = [k for k in p.keys if not clean[k][0]]
         if red:
@@ -262,6 +322,17 @@ def prove(proofs, jobs, say=None):
             return p
         started = time.time()
         root = tree()
+        ordered = sorted(p.keys, key=lambda k: k[1] != (topic_of(p.m),))
+        probes = []
+        for _, files in ordered:
+            if not files:
+                continue
+            file = files[0]
+            names = tuple(suggest_scenarios(p.m.expect, file, texts, catalog))
+            if names and len(names) * 2 < len(catalog[file]) and clean_selection(file, names):
+                probes.append((files, names))
+                break
+        probes.extend((files, ()) for _, files in ordered)
         path = os.path.join(root, p.m.file)
         original = open(path, "rb").read()
         try:
@@ -274,14 +345,18 @@ def prove(proofs, jobs, say=None):
             # process of its own as on the clean tree; the first that catches
             # it ends it.
             complaints, hits, all_clean, tried = [], [], True, []
-            for key in sorted(p.keys, key=lambda k: k[1] != (topic_of(p.m),)):
-                out, status = run(key[0], run_args(key[0], key[1]), root)
+            for files, names in probes:
+                out, status = run(p.script, run_args(p.script, files, names), root)
                 found = findings(out)
+                matches = [c for c in found if p.m.expect.lower() in c.lower()]
+                if names and (status != 1 or not matches):
+                    continue  # An inconclusive probe cannot affect the file verdict.
                 complaints += found
                 all_clean = all_clean and is_clean(out, status)
-                tried += key[1]
-                hits = [c for c in found if p.m.expect.lower() in c.lower()]
+                tried += files
+                hits = matches
                 if hits:
+                    p.narrowed = len(names)
                     break
         finally:
             if os.path.exists(path):
@@ -351,7 +426,8 @@ def main(argv=None):
     if not chosen:
         print("prove: no mutation matches (of %d)" % len(mutations))
         return 2
-    proofs = plan(chosen)
+    texts = scenario_texts()
+    proofs = plan(chosen, texts)
     if args.list:
         for p in proofs:
             print("%-52s %s" % (p.m.label[:52], p.verdict or p.where))
@@ -369,7 +445,7 @@ def main(argv=None):
             sys.stdout.flush()
 
     print("prove: %d mutation(s), %d at once, each on its own scenario file(s); no trace" % (len(proofs), jobs))
-    prove(proofs, jobs, say)
+    prove(proofs, jobs, say, texts=texts)
     tally = {}
     for p in proofs:
         tally[p.verdict] = tally.get(p.verdict, 0) + 1

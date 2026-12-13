@@ -356,6 +356,7 @@ def main(argv=None):
     if args.baselines:
         rest.extend(baseline_steps())
     if args.anchors:
+        first.append(Step("runner checks", ["tests/runner-checks.py"]))
         rest.append(Step("anchors", ["tests/selftest.py", "--anchors", "--jobs", str(jobs)],
                          why=r"^ANCHOR GONE: |Traceback|Error"))
     lint = Step("lint", ["tools/lint.py"])

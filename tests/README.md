@@ -64,40 +64,42 @@ python tests/selftest.py --jobs 4   # fewer at once (default: tools/jobs.py -- t
                                     # fewer when memory is short, MANNERS_JOBS at most)
 python tests/selftest.py --fresh-trace  # trace the scenarios again, kept trace or not
 python tests/selftest.py --changed  # only the mutations of files that differ from master
-python tests/selftest.py --changed master --checkpoint ../checks  # keep results outside the checkout
+python tests/selftest.py --changed master --jobs 4 --minutes 55  # bounded local pass with checkpoints
+python tests/selftest.py --only "groupbuffs:" --minutes 5 --checkpoint ../checks
 python tests/selftest.py --changed v1.5.4  # ... or from any commit or tag
 python tests/selftest.py --only "window:"  # only mutations whose label or file holds the text
 python tests/selftest.py --part 3/48  # every 48th mutation from the 3rd: one CI runner's share (selftest.yml)
 ```
 
-For a long local run, point `--checkpoint` at a private scratch directory outside
-the checkout. Repeat the command after an interruption. The clean checks run
-again. The runner reuses only confirmed catches on the same tree for the same
-mutations and tries the most relevant tests for every mutation before wider
-searches. A `searching` row records a pending search. Wait for the final result.
+Use `--minutes N` to bound a local mutation run. The clock includes setup,
+the clean runs and judging. At the limit the runner stops the running tests,
+restores the copies, and reports `INCOMPLETE` with exit code 2. Allow time
+for cleanup. Never count this as a pass. The nightly job stays unbounded
+by this flag.
+
+Timed runs save results under `%LOCALAPPDATA%/Manners/mutations` on Windows
+and the user's cache directory elsewhere. Use `--checkpoint DIR` to choose
+a private directory outside the checkout, also available without a time limit.
+Repeat the same command to resume. Clean checks run again. Only confirmed
+catches on the same inputs are reused. A `searching` row records a pending
+search. A partial row, a miss or a wrong check is retried.
 
 `python tools/anchors_for.py FILE:LINE` lists the mutations anchored on a line
 before it is changed, and `--check-after` the ones that lost their text after:
 `--anchors` with only the gone ones printed.
 
-**`--only` and `--changed` with no trace kept.** The trace below is keyed on
-the tests, so it is stale the moment a scenario is written, and a narrowed run
-then used to trace the whole suite and run every piece of it on the clean tree
-before judging three mutations: 30 to 80 minutes at `--jobs 2`. Now such a run
-first tries each mutation judged by `runscenarios.py` by the rule of
-`tools/prove.py`: the scenario file of its topic (`tests/mutations/<topic>.py`
--> `tests/scenarios/<topic>.lua`; `scenarios.lua` for the mutations written in
-`selftest.py`) and every scenario file whose text holds its `expect`, each run
-green on the clean tree first, then with the mutation in a copy. A narrowed
-run can hide the check that catches a mutation and never invent one, so CAUGHT
-there is CAUGHT; one it does not catch is left for the trace and the whole
-suite, as before, and the run says which ones before it starts tracing. When
-none is left, neither the trace nor the whole-suite baseline runs: three
-mutations in 17 s. Under every mutation of a narrowed run a line says which
-rule judged it (`judged by: the fast proof: its own scenario files, no trace
-(thank.lua)`, `... the scenarios its check is traced to`, `... its own suite
-(validate.py)`). `--fresh-trace` asks for the trace regardless. A narrowed run
-that keeps no mutation ends at once (`RESULT: no mutation to judge`).
+**`--only` and `--changed` without a saved trace.** During the clean run,
+`--catalog` records each scenario name and the lines that called the loader.
+This avoids running the suite a second time under a line hook. The catalog
+only suggests which tests to try first. Each selection must pass on clean
+code and produce the expected failure on the mutation.
+
+For up to 128 mutations the runner tries the relevant files first, as
+`tools/prove.py` does. A miss widens the search. Larger runs collect the
+catalog alongside the clean baseline of every piece. The runner still
+searches every remaining piece before reporting a miss or a wrong check.
+`--fresh-trace` explicitly requests a full line trace. CI's full mutation
+job keeps its normal trace and partitioning.
 
 The other checkouts kept under `.claude/worktrees` (2 GB here) are not part of
 the tree: they are neither hashed into its key nor copied once per worker.
@@ -182,6 +184,12 @@ python tests/runscenarios.py --jobs 1  # in one process, as it used to run
 ```
 
 A run ends with `failures: N`.
+
+The regular parallel run shares bundles of topic files across workers.
+Each worker can take another bundle as soon as it finishes one. Fixed client
+baselines retain their existing pieces. Within each Lua runtime the loader
+reuses the compiled addon chunks and module manifests. Each call runs them
+again with fresh locals, a fresh namespace and fresh module tables.
 
 Scenarios can also live in `tests/scenarios/<topic>.lua`, one file per topic,
 so that two pieces of work do not both append to the end of `scenarios.lua`.

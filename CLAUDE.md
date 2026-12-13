@@ -220,7 +220,9 @@ around; it changes nothing.
   `--flavours` (each client's own files), `--anchors`, `--release` (all of it).
 - `python tests/selftest.py --changed [REF]`: the mutations of every file that
   differs from REF (default master). Before handing work back:
-  `check.py --lint --flavours --anchors` and `selftest.py --changed`.
+  `check.py --lint --flavours --anchors` and `selftest.py --changed master --jobs 4 --minutes 55`.
+  Timed runs save progress. Exit 2 at the limit means incomplete. Report
+  the remaining work and respect any cancellation.
 
 ## Start of a session
 

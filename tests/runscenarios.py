@@ -12,6 +12,8 @@ mutation by the scenarios its check lives in rather than by the whole suite:
   --shard I/K       only names that hash to I of K (tracing in parallel)
   --trace PATH      write which scenario was running on each line of the
                     scenario files, and which file each name is loaded in
+  --catalog PATH    record the call sites and names of admitted loads in a
+                    --file run, without tracing every Lua instruction
   --jobs N          how many processes the whole suite is spread over (1: one
                     process, as it used to run)
   --flavour NAME    make NAME the client Mock.reset() starts from instead of
@@ -57,7 +59,7 @@ ADDON_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENARIOS = os.path.join(ADDON_DIR, "tests", "scenarios.lua")
 BASELINES = os.path.join(ADDON_DIR, "tests", "baselines")
 
-names = files = shard = trace_path = baseline = part = None
+names = files = shard = trace_path = catalog_path = baseline = part = None
 args = sys.argv[1:]
 while args:
     flag = args.pop(0)
@@ -82,6 +84,8 @@ while args:
         shard = (int(i), int(k))
     elif flag == "--trace":
         trace_path = value
+    elif flag == "--catalog":
+        catalog_path = value
     elif flag == "--part":
         i, k = value.split("/")
         part = (int(i), int(k))
@@ -95,6 +99,8 @@ while args:
         sys.exit("runscenarios.py: unknown argument %s" % flag)
 
 FLAVOUR = os.environ.get("MANNERS_MOCK_FLAVOUR") or "camelot"
+if catalog_path and (not files or trace_path or baseline):
+    sys.exit("runscenarios.py: --catalog requires --file and cannot be combined with --trace or a baseline")
 if baseline and (names is not None or files is not None or shard is not None or trace_path):
     # A narrowed run would read every baseline entry it did not run as fixed.
     sys.exit("runscenarios.py: --%s compares the whole suite, so it takes no"
@@ -112,8 +118,8 @@ if part and not baseline:
 # numbers inside an error (an edit above the line moves them), no timings,
 # and not the addon's own version, which the bug report and /manners debug
 # print and every release changes.
-_VERSION = re.search(r"^## Version:\s*(\S+)", open(os.path.join(ADDON_DIR, "Manners.toc"),
-                                                     encoding="utf-8").read(), re.M)
+with open(os.path.join(ADDON_DIR, "Manners.toc"), encoding="utf-8") as toc:
+    _VERSION = re.search(r"^## Version:\s*(\S+)", toc.read(), re.M)
 # Digits and dots on neither side; a colour code ("|cffffffff1.7.3|r") is fine.
 if _VERSION:
     # Right after a colour code ("|cffffd100" ends in a digit) counts as a start.
@@ -241,9 +247,9 @@ def compare_with_baseline(per_task, whole):
     return 1 if new else 0
 
 
-# The whole suite, un-narrowed, runs in worker processes: scenarios.lua (most
-# of the time) split by scenario name with --shard, the topic files spread
-# over the rest by size, each worker this same script narrowed to its share.
+# The whole suite runs in worker processes. Give each worker several bundles
+# to pull from a common queue. A worker that finishes the main file early
+# can then take a share of the hundreds of topic files too.
 # The output and the exit status are the same shape as one process's, since
 # CI and selftest.py read them. selftest.py runs many suites at once and sets
 # MANNERS_SCENARIO_JOBS=1 for them, so it never fans out twice. Two cores are
@@ -304,9 +310,15 @@ if (JOBS > 1 or baseline) and names is None and files is None and shard is None 
         keys = [key for key, _ in pieces]
         tasks = [a for _, a in pieces]
     else:
-        shards = max(1, JOBS // 2)
+        shards = max(1, JOBS // 6)
         tasks = [["--file", "scenarios.lua", "--shard", "%d/%d" % (i, shards)] for i in range(shards)]
-        bins = [[] for _ in range(max(1, JOBS - shards))]
+        # This small file generates over a thousand cases in nested loops.
+        # Start it early, by itself, so it never holds up another bundle.
+        picker = os.path.join(ADDON_DIR, "tests", "scenarios", "hunt38-picker.lua")
+        if picker in extras:
+            extras.remove(picker)
+            tasks.append(["--file", os.path.basename(picker)])
+        bins = [[] for _ in range(min(len(extras), JOBS * 4))]
         sizes = [0] * len(bins)
         for path in sorted(extras, key=os.path.getsize, reverse=True):
             k = sizes.index(min(sizes))
@@ -370,14 +382,9 @@ L.globals().print = lambda *a: out.append(" ".join(str(x) for x in a))
 if os.environ.get("MANNERS_MOCK_FLAVOUR"):
     L.globals().MOCK_DEFAULT_FLAVOUR = os.environ["MANNERS_MOCK_FLAVOUR"]
 
-# Compiled once. Every scenario's load() runs loadfile on each of the addon's
-# files, the nine locales among them, and the compiling was most of what a
-# scenario cost: 0.16 s of every load, against 0.005 s for running what it
-# compiled. So the first loadfile of a path keeps the chunk's bytecode
-# (string.dump), and every later one loads that instead -- a new function each
-# time, exactly as loadfile gives, with the same source name and line
-# numbers, so an error message, a trace and a stack read as they did. A file
-# that does not compile is not kept, and fails each time as before.
+# The manifest loader in scenarios.lua keeps compiled addon chunks. A test
+# that calls loadfile directly still gets a fresh function each time. Keep
+# bytecode here for those loads, with source names and line numbers intact.
 #
 # Nothing in the suites writes a file it then loads, and a mutation is a run
 # of its own; were a file to change during a run anyway, the bytecode kept
@@ -426,6 +433,32 @@ if narrowed:
 	end""")(L.table_from({n: True for n in names}) if names is not None else None,
             L.table_from({f: True for f in files}) if files is not None else None,
             shard[0] if shard else None, shard[1] if shard else None, admitted)
+
+# Capture the lines of the helpers and their callers only at load time.
+# The suggestions these produce are verified separately on an unmodified
+# tree before the mutation is tried. The regular trace stays independent.
+catalog = None
+if catalog_path:
+    catalog = L.eval(r"""function(run)
+        local sites, admit = {}, run.admit
+        run.admit = function(name, file)
+            if not admit(name, file) then return false end
+            sites[file] = sites[file] or {}
+            local lines = sites[file][name] or {}
+            sites[file][name] = lines
+            local depth = 2
+            while true do
+                local frame = debug.getinfo(depth, "Sl")
+                if not frame then break end
+                if frame.currentline > 0 and frame.source:match("[/\\]([^/\\]+)$") == file then
+                    lines[frame.currentline] = true
+                end
+                depth = depth + 1
+            end
+            return true
+        end
+        return sites
+    end""")(L.globals().SCENARIO_RUN)
 
 # The trace: notes, for every line of a scenario file that runs, which
 # scenario was the last one loaded. selftest.py reads it to find the scenarios
@@ -526,6 +559,11 @@ EXTRAS = sorted(glob.glob(os.path.join(ADDON_DIR, "tests", "scenarios", "*.lua")
 if files is not None:
     EXTRAS = [p for p in EXTRAS if os.path.basename(p) in files]
 err = run(SCENARIOS, ADDON_DIR, L.table_from(EXTRAS))
+
+if catalog is not None:
+    with open(catalog_path, "w", encoding="utf-8") as output:
+        json.dump({f: {name: sorted(lines.keys()) for name, lines in items.items()}
+                   for f, items in catalog.items()}, output)
 
 if trace is not None:
     L.execute("debug.sethook()")
