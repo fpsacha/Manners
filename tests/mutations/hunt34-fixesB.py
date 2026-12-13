@@ -194,7 +194,9 @@ mutate("Commands.lua",
        expect="hunt34-order: a damaged order is refused whole and an unknown buff is dropped",
        script="runscenarios.py")
 mutate("Commands.lua",
+       "local class, list = part:match(\"^(%u+)=([%w_:]+)$\")\n"
        "\t\t\t\tif not class or out[class] ~= nil then return nil end\n",
+       "local class, list = part:match(\"^(%u+)=([%w_:]+)$\")\n"
        "\t\t\t\tif not class then return nil end\n",
        "settings string: a class twice in a buff order",
        expect="hunt34-order: a damaged order is refused whole and an unknown buff is dropped",

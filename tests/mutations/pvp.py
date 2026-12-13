@@ -423,8 +423,8 @@ mutate("Options/Who.lua",
 # ------------------------------------------------ saying so
 
 mutate("Commands.lua",
-       "\t\tfor _, line in ipairs(ns.PvPLines()) do self:Print(\"  \" .. line) end\n",
-       "",
+       "\n\t\tfor _, line in ipairs(ns.PvPLines()) do self:Print(\"  \" .. line) end\n",
+       "\n",
        "pvp: /manners debug silent",
        expect="/manners debug does not say who is held back for PvP", script=S)
 

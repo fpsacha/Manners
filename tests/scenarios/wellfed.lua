@@ -267,9 +267,14 @@ do
 		if a.own_food then fail(scenario2, "retail has a Well Fed switch") end
 		-- Hidden, all three, from a class with nothing under them: the one place
 		-- left where that is so (the checks on Forever are about the opposite).
+		local message = {
+			myselfHeader = "myselfHeader is shown to a warrior on retail",
+			self = "self is shown to a warrior on retail",
+			ownCities = "ownCities is shown to a warrior on retail",
+		}
 		for _, k in ipairs({ "myselfHeader", "self", "ownCities" }) do
 			local hidden = a[k] and type(a[k].hidden) == "function" and a[k].hidden() == true
-			if not hidden then fail(scenario2, k .. " is shown to a warrior on retail, with nothing under it") end
+			if not hidden then fail(scenario2, message[k] .. ", with nothing under it") end
 		end
 	end)
 end

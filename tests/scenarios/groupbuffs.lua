@@ -1237,10 +1237,15 @@ do
 		Mock.advance(20)
 		ns.Prompt:InvalidateMacro()
 		ns.addon:Tick()
+		local previous = #ns.Ledger.Entries("given")
 		local again = pressAndCast(ns, Mock.SECRET, "Cast-G11")
 		if again and again:find("Arcane Brilliance", 1, true) then
+			-- This success has no bound spell id. It cannot prove a new
+			-- ledger row, and the previous row already says Brilliance.
+			if #ns.Ledger.Entries("given") ~= previous then fail(scenario, "an unbound cast was filed") end
+			ns.Ledger.Settled("Cora Vell", nil, { group = { spell = BRILLIANCE }, buffKey = "intellect" }, nil)
 			local given = ns.Ledger.Entries("given")[1]
-			if not (given and given.spell == BRILLIANCE) then
+			if #ns.Ledger.Entries("given") ~= previous + 1 or not (given and given.spell == BRILLIANCE) then
 				fail(scenario, "with the id withheld the row names " .. tostring(given and given.spell)
 					.. ", not the group spell")
 			end

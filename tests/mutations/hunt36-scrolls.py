@@ -47,8 +47,8 @@ mutate("Core.lua",
 # Weighed against the best rank you know rather than the one that lands on
 # them: a level-12 target, who gets rank 2, is offered over a scroll worth more.
 mutate("Core.lua",
-       "\t\t\t\t\tlanding = landed and ns.STAT_VALUE[landed] or nil\n",
-       "\t\t\t\t\tlanding = landed and ns.STAT_VALUE[info.topRank] or nil\n",
+       "\t\t\t\t\tlanding = landed and ns.STAT_VALUE[landed] or nil\n\t\t\t\tend\n\t\t\t\tlocal value = ns.STAT_VALUE[id]",
+       "\t\t\t\t\tlanding = landed and ns.STAT_VALUE[info.topRank] or nil\n\t\t\t\tend\n\t\t\t\tlocal value = ns.STAT_VALUE[id]",
        "hunt36-scrolls: weighed against the top rank, not the one that lands",
        expect="hunt36-scrolls: vanilla: the rank that lands counts: a level-12 target wearing a Scroll of Intellect III is covered",
        script=S)
@@ -75,7 +75,9 @@ mutate("Core.lua",
 # Covered, but not "over": the buff reads as worn and a favour is repaid with
 # the cast the game refuses.
 mutate("Core.lua",
+       "if not (issecretvalue and issecretvalue(aura)) and type(aura) == \"table\" then\n"
        "\t\t\t\t\thas, over, mine = true, true, false\n",
+       "if not (issecretvalue and issecretvalue(aura)) and type(aura) == \"table\" then\n"
        "\t\t\t\t\thas, over, mine = true, false, false\n",
        "hunt36-scrolls: covered by a scroll but not over it",
        expect="hunt36-scrolls: vanilla: a favour is not repaid with a cast a scroll holds off",

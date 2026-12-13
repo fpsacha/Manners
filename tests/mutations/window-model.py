@@ -116,7 +116,7 @@ mutate("Options/Advanced.lua",
        "\t\t\"filters.skipPvP\", \"filters.skipFighting\", \"filters.skipSameClass\", \"filters.requireInRange\", \"filters.minLevel\",\n",
        "\t\t\"filters.skipPvP\", \"filters.skipFighting\", \"filters.skipSameClass\", \"filters.requireInRange\",\n",
        "model: Who to skip's reset forgets the level",
-       expect="skip reset: the list leaves out filters.minLevel", script=S)
+       expect="people reset: the list leaves out filters.minLevel", script=S)
 
 # The never-offer list swept up with Who to skip.
 mutate("Options/Advanced.lua",
@@ -124,7 +124,7 @@ mutate("Options/Advanced.lua",
        "\t\t\"filters.skipPvP\", \"filters.skipFighting\", \"filters.skipSameClass\", \"filters.requireInRange\", \"filters.minLevel\",\n"
        "\t\t\"never.list\",\n",
        "model: Who to skip's reset reaches the never list",
-       expect="skip reset: the list reaches never.list", script=S)
+       expect="people reset: the list reaches never.list", script=S)
 
 # A set replaced by a new table rather than wiped in place.
 mutate("Options/Advanced.lua",

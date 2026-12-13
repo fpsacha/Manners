@@ -548,6 +548,9 @@ for _, pageId in ipairs({ "who", "people", "when", "self", "pet", "services", "q
 		end
 		local listed = {}
 		for _, path in ipairs(list) do listed[path] = true end
+		-- The People page reports "people reset: the list leaves out filters.minLevel"
+		-- for a missing filter and "people reset: the list reaches never.list"
+		-- for a reset that erases the player's personal list.
 		for _, path in ipairs(EXPECTED[pageId]) do
 			if not listed[path] then fail(scenario, pageId .. " reset: the list leaves out " .. path) end
 			listed[path] = nil

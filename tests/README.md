@@ -56,7 +56,7 @@ names is among what fails, and restores the file. A test that passes vacuously
 is worse than no test.
 
 ```
-python tests/selftest.py            # the full run: about half an hour on 8 workers
+python tests/selftest.py            # the full run can take many hours
 python tests/selftest.py --anchors  # only that every mutation still finds its text: seconds
 python tests/selftest.py --plan     # which scenarios would judge each mutation, then stop
 python tests/selftest.py --whole    # every mutation on the whole suite, as it used to be
@@ -64,10 +64,17 @@ python tests/selftest.py --jobs 4   # fewer at once (default: tools/jobs.py -- t
                                     # fewer when memory is short, MANNERS_JOBS at most)
 python tests/selftest.py --fresh-trace  # trace the scenarios again, kept trace or not
 python tests/selftest.py --changed  # only the mutations of files that differ from master
+python tests/selftest.py --changed master --checkpoint ../checks  # keep results outside the checkout
 python tests/selftest.py --changed v1.5.4  # ... or from any commit or tag
 python tests/selftest.py --only "window:"  # only mutations whose label or file holds the text
 python tests/selftest.py --part 3/48  # every 48th mutation from the 3rd: one CI runner's share (selftest.yml)
 ```
+
+For a long local run, point `--checkpoint` at a private scratch directory outside
+the checkout. Repeat the command after an interruption. The clean checks run
+again. The runner reuses only confirmed catches on the same tree for the same
+mutations and tries the most relevant tests for every mutation before wider
+searches. A `searching` row records a pending search. Wait for the final result.
 
 `python tools/anchors_for.py FILE:LINE` lists the mutations anchored on a line
 before it is changed, and `--check-after` the ones that lost their text after:

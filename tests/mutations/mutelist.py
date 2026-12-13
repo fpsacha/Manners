@@ -141,8 +141,8 @@ mutate("Modules/Combat/Cures.lua",
        expect="mutelist: a cure is not offered from memory to somebody muted", script=S)
 
 mutate("Queue.lua",
-       "\t\tif type(guild) ~= \"string\" or guild == \"\" then return false end\n",
-       "\t\tif guild == \"\" then return false end\n",
+       "\t\tif type(guild) ~= \"string\" or guild == \"\" then return false end\n\t\tlocal g = guild:lower()\n",
+       "\t\tif guild == \"\" then return false end\n\t\tlocal g = guild:lower()\n",
        "mutelist: a guild that is not a string is used",
        expect="mutelist: a guild withheld as a secret is no error", script=S)
 

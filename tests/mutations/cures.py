@@ -297,8 +297,8 @@ mutate("Favours.lua",
 
 # ------------------------------------------------------------ said
 mutate("Commands.lua",
-       "\t\tfor _, line in ipairs(ns.CureLines and ns.CureLines() or {}) do self:Print(\"  \" .. line) end\n",
-       "",
+       "\n\t\tfor _, line in ipairs(ns.CureLines and ns.CureLines() or {}) do self:Print(\"  \" .. line) end\n",
+       "\n",
        "cures: /manners debug silent",
        expect="cures: /manners debug says what you cure, or that it is switched off", script=S)
 

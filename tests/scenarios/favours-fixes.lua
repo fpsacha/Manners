@@ -144,7 +144,6 @@ end
 -- reached him, so his own Blessing of Might is still gone with the death and
 -- must still be offered to him.
 if Mock.flavour ~= "mainline" then
-do
 	local scenario = "favours-fix: a Greater Blessing on a team-mate of another class leaves your own reading as it was"
 	local MIGHT, GREATER_MIGHT = 19740, 25916
 	Mock.reset()
@@ -165,7 +164,6 @@ do
 	local function mine(ns)
 		for _, entry in ipairs(ns.BuildQueue()) do
 			if entry.reason == "self" then return entry end
-		end
 		end
 		return nil
 	end

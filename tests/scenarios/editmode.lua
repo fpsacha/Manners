@@ -104,6 +104,29 @@ do
 	end)
 end
 
+do
+	local scenario = "editmode: a drag held into a fight is saved at the pull"
+	with(scenario, function(ns, registry)
+		local p = ns.db.profile.prompt
+		registry:TriggerEvent("EditMode.Enter")
+		ns.Prompt:Refresh()
+		local button = Mock.protect(ns.Prompt:GetButton())
+		button.scripts.OnDragStart(button)
+		p.x = 999
+		ns.addon:PLAYER_REGEN_DISABLED()
+		if p.x == 999 then fail(scenario, "the Edit Mode drag never had its position saved") end
+		Mock.inCombat = true
+		Mock.protectedCalls = {}
+		button.scripts.OnDragStop(button)
+		for _, call in ipairs(Mock.protectedCalls) do
+			if call == "StopMovingOrSizing" then fail(scenario, "the release changed the button during combat") end
+		end
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+		registry:TriggerEvent("EditMode.Exit")
+	end)
+end
+
 -- ------------------------------------------------------------------ the drag
 do
 	local scenario = "editmode: a drag in Edit Mode saves the place and leaves the prompt unlocked until Edit Mode closes"

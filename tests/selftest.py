@@ -86,6 +86,7 @@ looked at.
 """
 import atexit, subprocess, shutil, sys, os, json, tempfile, threading, time, bisect, re
 import heapq, queue
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 
 # A check's text can hold Korean or Chinese, which a Windows console or a file
@@ -972,7 +973,62 @@ def save_catches():
 # and the last minutes are short runs of the last mutations rather than one
 # long one.
 
+def checkpoint_key(m):
+    signature = [m.filename, m.old, m.new, m.label, m.expect, m.script]
+    return hashlib.sha256(json.dumps(signature).encode()).hexdigest()
+
+
+class Checkpoint:
+    """An opt-in log outside the checkout. The clean baseline still runs.
+
+    Only the main thread appends, after a worker has restored its mutation.
+    Bind the results to all the inputs, including the runner itself, which
+    tree_key deliberately ignores for tracing. Recheck misses on every run.
+    """
+    def __init__(self, folder):
+        folder = os.path.realpath(folder)
+        if os.path.normcase(folder + os.sep).startswith(os.path.normcase(os.path.realpath(DIR) + os.sep)):
+            sys.exit("--checkpoint needs a directory outside the checkout")
+        os.makedirs(folder, exist_ok=True)
+        with open(__file__, "rb") as f:
+            key = hashlib.sha256(f.read())
+        key.update(tree_key(False).encode())
+        key.update(json.dumps([sys.platform, sys.version, os.environ.get("MANNERS_MOCK_FLAVOUR"), WHOLE]).encode())
+        self.path = os.path.join(folder, key.hexdigest() + ".jsonl")
+        self.caught = {}
+        if os.path.isfile(self.path):
+            with open(self.path, "rb") as f:
+                for line in f:
+                    try:
+                        row = json.loads(line)
+                    except (ValueError, UnicodeError):
+                        continue  # An interrupted write never counts as a catch.
+                    if (isinstance(row, dict) and row.get("status") == "caught"
+                            and isinstance(row.get("hit"), str) and isinstance(row.get("key"), str)):
+                        self.caught[row["key"]] = row["hit"]
+        self.log = open(self.path, "a", encoding="utf-8", newline="\n")
+        atexit.register(self.log.close)
+        self.log.write("\n")
+        self.log.flush()
+        print("selftest: checkpoint " + self.path)
+
+    def record(self, m, status, hit="", complaints=()):
+        row = dict(key=checkpoint_key(m), status=status, label=m.label, file=m.source,
+                   target=m.filename, expect=m.expect, hit=hit, complaints=complaints[:3])
+        self.log.write(json.dumps(row) + "\n")
+        self.log.flush()
+
+
+checkpoint = None
+
+
 def judging(m):
+    if checkpoint is not None:
+        old = checkpoint.caught.get(checkpoint_key(m))
+        if old and m.expect.lower() in old.lower():
+            m.judged = "resumed"
+            m.lines = ["%-44s CAUGHT  (checkpoint)" % m.label, "      " + old.strip()[:96]]
+            return
     if WHOLE or m.script != "runscenarios.py":
         m.judged = "whole" if m.script == "runscenarios.py" else "suite"
         result = (yield ("try", [whole_suite_args(m)], m.judged))[0]
@@ -1018,6 +1074,11 @@ def judging(m):
         todo = [p for p in batch if tuple(p) not in done]
         if not todo:
             continue
+        if checkpoint and stage == "whole" and not getattr(m, "searching", False):
+            # Record a slow search while it is still in progress. A later
+            # piece may yet prove it. Never resume an unfinished search.
+            m.searching = True
+            checkpoint.record(m, "searching", complaints=[c for r in done.values() for c in r.complaints])
         results = yield ("try", todo, "piece")
         for p, r in zip(todo, results):
             if r is not None:
@@ -1049,6 +1110,9 @@ def finish(m, result):
     else:
         m.lines.append("%-44s CAUGHT  (%d)" % (label, len(result.complaints)))
         m.lines.append("      " + result.hits[0].strip()[:96])
+    if checkpoint and not not_restored:
+        status = "missed" if result.clean else "caught" if result.hits else "wrong check"
+        checkpoint.record(m, status, result.hits[0] if result.hits else "", result.complaints)
 
 
 # A run expected to take this long or more is a long one (see Judge.take).
@@ -1182,6 +1246,10 @@ class Judge:
             _, argses, kind = ask
             batch = _Batch(m, gen, len(argses), kind)
             rank = 1 if m in self.started else 2
+            # Try every mutation's own checks before exhausting unrelated
+            # files for a handful of misses. The same pieces still run.
+            if checkpoint and getattr(m, "searching", False):
+                rank = 3
             self.started.add(m)
             for i, args in enumerate(argses):
                 self.submit(rank, _clean_seconds.get((m.script, tuple(args)), expected_seconds(args)),
@@ -4677,6 +4745,11 @@ if _only or PART is not None or "--changed" in sys.argv[1:]:
 _tree_before = tree_snapshot()
 
 mutations = [m for m in plan if isinstance(m, Mutation)]
+if "--checkpoint" in sys.argv[1:] and not PLAN and not ANCHORS_ONLY:
+    _folder = sys.argv[sys.argv.index("--checkpoint") + 1:]
+    if not _folder or _folder[0].startswith("--"):
+        sys.exit("--checkpoint needs a directory outside the checkout")
+    checkpoint = Checkpoint(_folder[0])
 
 # A narrowed run that kept nothing (--changed with no file a mutation sits on,
 # --only with a text no label holds) has nothing to judge: it used to run the
@@ -4714,6 +4787,8 @@ if _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached 
     _texts = _prove.scenario_texts(DIR)
     _fast = []
     for m in mutations:
+        if checkpoint and checkpoint_key(m) in checkpoint.caught:
+            continue
         if (m.script != "runscenarios.py" or m.topic not in _texts
                 or m.filename.replace("\\", "/").startswith("Locales/")):
             continue
@@ -4770,6 +4845,10 @@ if _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached 
 # The baseline and the trace, side by side: neither edits anything, so both
 # run on the tree itself.
 _traced = not WHOLE and _scenarios_needed
+if checkpoint and not FRESH_TRACE and not any(
+        m.script == "runscenarios.py" and m.expect.lower() not in checkpoint.caught.get(checkpoint_key(m), "").lower()
+        for m in mutations):
+    _traced = False
 if _traced:
     PIECES = make_pieces()
     LOCALES_PIECE = _file_pieces.get("locales.lua")
@@ -4983,7 +5062,7 @@ mutations = [m for m in plan if isinstance(m, Mutation)]
 
 # Which rule judged each one, said under --only and --changed (a full run's
 # log stays as it was: its summary counts them).
-RULES = {"fast": "the fast proof: its own scenario files, no trace",
+RULES = {"resumed": "recorded catch on the same tree", "fast": "the fast proof: its own scenario files, no trace",
          "narrowed": "the scenarios its check is traced to",
          "remembered": "the piece of the suite that caught it last time",
          "likely": "the pieces of the suite its text points at",
@@ -5006,6 +5085,8 @@ for item in plan:
         print(item)
 
 print()
+if checkpoint:
+    print("selftest: %d catches resumed on the same tree" % sum(m.judged == "resumed" for m in mutations))
 _by = {k: [m for m in mutations if m.judged == k]
        for k in ("narrowed", "remembered", "likely", "whole", "suite", "fast")}
 print("%d mutations in %d s on %d workers (%d s of it the baseline%s): %d caught by the scenarios"

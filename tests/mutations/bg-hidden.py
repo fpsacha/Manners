@@ -10,8 +10,9 @@ S = "runscenarios.py"
 # --- your own, after a death ---
 
 mutate("Core.lua",
+       "\t\tif refused or nameRefused then\n"
        "\t\t\tif ns.GoneWithDeath(\"own:\" .. family.key, family.throughDeath) then return false end\n",
-       "",
+       "\t\tif refused or nameRefused then\n",
        "bg-hidden: a family a death took is not read as missing",
        expect="bg-hidden: a class's own family a death took is offered again", script=S)
 
