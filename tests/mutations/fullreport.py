@@ -48,7 +48,7 @@ mutate("Core.lua",
 
 mutate("Favours.lua",
        "\t\tns.Trail(\"favour\", (\"buffed you (spell %s, %s, %s)\"):format(tostring(seen.key),\n",
-       "\t\tlocal _ = ((\"buffed you (spell %s, %s, %s)\"):format(tostring(seen.key),\n",
+       "\t\t(function() end)(\"favour\", (\"buffed you (spell %s, %s, %s)\"):format(tostring(seen.key),\n",
        "fullreport: a favour is not on the trail",
        expect="fullreport: the trail says what happened", script=S)
 

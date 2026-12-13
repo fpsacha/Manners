@@ -97,10 +97,10 @@ mutate("Modules/Combat/Cures.lua",
        "cures: Mother's Milk is not on the deny list",
        expect="cures: Mother's Milk is left for its quest", script=S)
 
-# A spell not learned is offered all the same.
+# Bypass the probe so both the spell list and the castable set trust it.
 mutate("Modules/Combat/Cures.lua",
-       "\t\tif info.known and not state.byKind[cure.cure] and",
-       "\t\tif not state.byKind[cure.cure] and",
+       "\t\t\tif ns.SpellKnown(id) then\n",
+       "\t\t\tif true then\n",
        "cures: a cure not learned is offered",
        expect="cures: only a kind you have a spell for, and know", script=S)
 
@@ -120,8 +120,8 @@ mutate("Modules/Combat/Cures.lua",
 
 # A passive a kind waits on is not asked for.
 mutate("Modules/Combat/Cures.lua",
-       " and (not cure.needs or ns.SpellKnown(cure.needs)) then\n",
-       " then\n",
+       "needs = type(needs) == \"number\" and needs or nil,",
+       "needs = nil,",
        "cures: a kind offered without its passive",
        expect="cures: mists: Cleanse lifts magic only with Sacred Cleansing", script=S)
 

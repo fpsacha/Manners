@@ -52,7 +52,7 @@ mutate("Queue.lua",
 # The other way round: one spell you cannot pay for takes every other with it.
 mutate("Queue.lua",
        "\t\telseif pinned and pinned.key == buff.key then\n",
-       "\t\telse\n",
+       "\t\telseif true then\n",
        "fix1: one spell you cannot pay for empties the list",
        expect="hunt13-fix1: a spell you can pay for is still offered beside one you cannot", script=S)
 

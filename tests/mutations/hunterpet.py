@@ -25,9 +25,10 @@ mutate("Modules/Pets/Options.lua",
        "hunterpet: Feed Pet's switch shown where pets do not eat",
        expect="hunterpet: the switches are under Myself, for a hunter alone", script=S)
 
+# The page decides whether a class gets these controls before hidden runs.
 mutate("Modules/Pets/Options.lua",
-       "\tlocal function NotHunter() return not (ns.Beast and ns.Beast.IsHunter()) end\n",
-       "\tlocal function NotHunter() return false end\n",
+       "\tif ns.Beast and ns.Beast.IsHunter() then\n",
+       "\tif ns.Beast then\n",
        "hunterpet: the switches shown to every class",
        expect="hunterpet: the switches are under Myself, for a hunter alone", script=S)
 

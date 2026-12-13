@@ -65,9 +65,10 @@ mutate(CU,
        "curefight: a cure that would lift a debuff never removed is offered",
        expect="curefight: what the cure cannot take off", script=S)
 
+# The button restricts both the kinds and the ranks available in this fight.
 mutate(CU,
-       "\t\t\tif expires and (allowed == nil or allowed[kind]) then\n",
-       "\t\t\tif expires then\n",
+       "\tfunction ns.CureFightRead(unit, now, allowed, armedRanks)\n",
+       "\tfunction ns.CureFightRead(unit, now, allowed, armedRanks)\n\t\tallowed, armedRanks = nil, nil\n",
        "curefight: a kind the macro cannot cast hides one it can",
        expect="curefight: only what the armed macro can cast is chosen", script=S)
 
@@ -299,7 +300,7 @@ mutate("Options/Window/Layout.lua",
        "curefight: the switch has no place in the window",
        expect="every control has one place in the options window", script=S)
 
-mutate("Options/Advanced.lua",
+mutate("Modules/Combat/Options.lua",
        "\"beast.fightMend\", \"prompt.cureFight\",",
        "\"beast.fightMend\",",
        "curefight: the reset leaves the switch on",

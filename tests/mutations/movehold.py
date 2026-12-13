@@ -27,9 +27,10 @@ mutate("Modules/MyBuffs/Options.lua",
        "movehold: the switch cannot be turned off",
        expect=OFF, script=S)
 
-mutate("Options/Who.lua",
-       " or key == \"ownHoldMoving\"",
-       "",
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\torder = 15.9506,\n\t\t\t\twidth = \"full\",\n\t\t\t\thidden = NothingForSelf,\n",
+       "\t\t\t\torder = 15.9506,\n\t\t\t\twidth = \"full\",\n"
+       "\t\t\t\thidden = function() return not Page.HasClassBuffs() or NothingForSelf() end,\n",
        "movehold: a hunter never sees the switch",
        expect=SITS, script=S)
 

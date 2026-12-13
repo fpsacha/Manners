@@ -39,8 +39,8 @@ mutate("Modules/MyBuffs/Layout.lua",
        "imbuefirst: the switch not placed",
        expect="ownImbueFirst", script=S)
 
-mutate("Options/Who.lua",
-       "key == \"ownShout\" or key == \"ownImbueFirst\" or",
-       "key == \"ownShout\" or",
+mutate("Modules/MyBuffs/Options.lua",
+       "if family.imbue then return false end",
+       "if family.imbue then return not Page.HasClassBuffs() end",
        "imbuefirst: hidden with a shaman's nothing-for-others rule",
        expect="hidden from a shaman who knows an imbue", script=S)

@@ -129,8 +129,8 @@ mutate(P,
        "move-mode: the fight buttons wait for a combat card",
        expect=NOCARD, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\t\tPromptMove.Finish()\n\t\t\treturn false\n\t\tend\n",
-       "\t\t\tPromptMove.Finish()\n\t\t\treturn false\n\t\tend\n\t\tEndPreview()\n\t\treturn false\n",
+       "\t\tEndPreview()\n\tend\n",
+       "\t\tEndPreview()\n\t\treturn false\n\tend\n",
        "move-mode: Move over a setting's preview only ends the preview",
        expect=AFTER, script=S)
 mutate(M,

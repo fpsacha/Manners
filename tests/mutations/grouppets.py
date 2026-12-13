@@ -77,7 +77,7 @@ mutate("Options/Diagnostics.lua",
 # A pet turned away for not being a player, as everybody's was before.
 mutate("Context.lua",
        "\tif pet then\n\t\tif player == true then\n",
-       "\tif player ~= true then\n",
+       "\tif pet then\n\t\tif player ~= true then\n",
        "grouppets: a pet is turned away as no player",
        expect="grouppets: a party pet missing your buff is offered, targeted by its name", script=S)
 

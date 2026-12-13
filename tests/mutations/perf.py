@@ -107,24 +107,13 @@ mutate("Queue.lua",
        expect="perf-budget: a scan stays inside its pcall budget on every client",
        script="runscenarios.py")
 
-# A hundred and forty-five more file-level locals in Core.lua, which still loads
-# but leaves 5 free against validate's floor of 10. Core.lua has 150 free as
-# this is written (it was 157 before the weapon enhancements put seven more
-# locals into the own-buffs block, whose peak is what the compiler counts, and
-# 165 before the scroll and what-if work); if
-# later work frees more, this has to add more to stay caught, and it cannot add
-# more than are free, or Core.lua fails to compile and the headroom check has
-# nothing to count. Five, not fewer, so a branch that adds a few locals of its
-# own does not tip it over the compiler's limit. The per-function limits
-# section objects to the same change in its own words, so the expect is this
-# section's wording alone.
-# The main chunk keeps 64 locals of its own now (validate: 136 free), so 131 more
-# leave it five free.
-_fill = ["m%d" % i for i in range(1, 132)]
+# Peak at 195 active locals in a block before the first declaration.
+# Its locals go out of scope before the rest of Core.lua, so growth
+# elsewhere cannot turn the headroom check into a syntax error.
+_start = "local ns = select(2, ...)\n"
 mutate("Core.lua",
-       "local L = ns.L\n",
-       "local L = ns.L\n"
-       + "".join("local %s\n" % ", ".join(_fill[i:i + 10]) for i in range(0, len(_fill), 10)),
+       _start,
+       "do local " + ", ".join(["_"] * 195) + " end\n" + _start,
        "Core.lua's main chunk filled to five free",
        expect="free, want 10 -- put helpers",
        script="validate.py")

@@ -144,7 +144,7 @@ mutate("Core.lua",
        "\t\t\t\treturn type(media) == \"string\" and media ~= \"\" and media or \"Friz Quadrata TT\"\n",
        "\t\t\t\treturn \"Friz Quadrata TT\"\n",
        "font default: Friz Quadrata TT on every client",
-       expect="hunt33-settings: koKR: a fresh profile's font is not 'not loaded'",
+       expect="defaults to the library's own font, and a font picked elsewhere is kept",
        script="runscenarios.py")
 mutate("Core.lua",
        "\t\t\t\treturn type(media) == \"string\" and media ~= \"\" and media or \"Friz Quadrata TT\"\n",

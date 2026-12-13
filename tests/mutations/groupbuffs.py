@@ -142,9 +142,13 @@ mutate("Prompt/Button.lua",
        "",
        "groupbuffs: the tooltip names only the anchor's favour",
        expect="the tooltip does not name the favours the group cast returns", script=S)
+# Roll and MixedIn both look up the spell. This check uses the phrases pool.
 mutate("Speech.lua",
-       "\t\tlocal spell = entry.groupCast and entry.groupCast.spellName\n",
-       "\t\tlocal spell = nil\n",
+       "\t\tlocal spell = entry.groupCast and entry.groupCast.spellName\n"
+       "\t\tspell = spell or (entry.buff and ns.BuffName(entry.buff))\n"
+       "\t\tlocal fits = {}\n\t\tfor _, raw in ipairs(pool) do\n",
+       "\t\tlocal spell = entry.buff and ns.BuffName(entry.buff)\n"
+       "\t\tlocal fits = {}\n\t\tfor _, raw in ipairs(pool) do\n",
        "groupbuffs: the spoken line names the single spell",
        expect="the spoken line does not name the group spell", script=S)
 

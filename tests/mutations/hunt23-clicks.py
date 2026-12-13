@@ -42,8 +42,8 @@ mutate("Clicks.lua",
 
 # The search ending at the first buff, though it is cooling down on its own.
 mutate("Clicks.lua",
-       "\t\t\tif start and duration <= 3 then return start, duration end\n",
-       "\t\t\tif start and duration <= 3 then return start, duration end\n\t\t\treturn nil\n",
+       "\t\t\tif not start then break end\n",
+       "\t\t\tbreak\n",
        "hunt23-clicks: the search ends at the first buff",
        expect="hunt23-clicks: gcd-reference (the next buff, vanilla)", script=S)
 

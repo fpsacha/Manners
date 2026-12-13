@@ -285,7 +285,7 @@ mutate("Options/Advanced.lua",
        "hunterpet2: the reset leaves the anniversary switch",
        expect="reset: the list leaves out", script=S)
 
-mutate("Options/Advanced.lua",
+mutate("Modules/Combat/Options.lua",
        "\"prompt.breakFree\", \"beast.fightMend\",",
        "\"prompt.breakFree\",",
        "hunterpet2: In a fight's reset leaves Mend Pet's switch",

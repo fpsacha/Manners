@@ -45,8 +45,8 @@ mutate(
 
 mutate(
     "Modules/Pets/Companion.lua",
-    "if not Wanted() or not MomentOn(kind) or GapLeft() > 0 then return end",
-    "if not Wanted() or GapLeft() > 0 then return end",
+    "return beast ~= nil and beast[MOMENT_SWITCH[kind]] ~= false",
+    "return beast ~= nil",
     "companion: a moment's own switch is ignored",
     expect="well done was offered with its switch off",
     script="runscenarios.py",

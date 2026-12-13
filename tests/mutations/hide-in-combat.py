@@ -206,10 +206,10 @@ mutate("Core.lua",
        expect="ClampSettings let the saved switch go",
        script=S)
 
-# Left out of In a fight's reset.
-mutate("Options/Advanced.lua",
-       "\t\"prompt.hideInFight\", \"prompt.fightRota\",",
-       "\t\"prompt.fightRota\",",
+# Exercise the reset button with the module's list in place.
+mutate("Modules/Combat/Options.lua",
+       "\"prompt.hideInFight\", \"prompt.fightRota\",",
+       "\"prompt.fightRota\",",
        "hide-in-combat: In a fight's reset leaves it",
        expect="advanced: put these back to default on In a fight",
        script=S)

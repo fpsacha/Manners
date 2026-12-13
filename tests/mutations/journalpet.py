@@ -128,8 +128,9 @@ mutate("Modules/MyBuffs/Options.lua",
        "journalpet: the switch described with Forever's bag pets",
        expect="journalpet: off by default, and the switch is shown for a pet in the journal", script=S)
 
-mutate("Options/Who.lua",
-       " or key == \"ownPetChoice\"\n",
-       "\n",
+# The module adds this control after Who has applied its visibility rules.
+mutate("Modules/MyBuffs/Options.lua",
+       "return not (family and family.journal and ns.OwnPick(family) ~= \"off\")",
+       "return not Page.HasClassBuffs() or not (family and family.journal and ns.OwnPick(family) ~= \"off\")",
        "journalpet: Which pet hidden from a class with nothing for others",
        expect="journalpet: off by default, and the switch is shown for a pet in the journal", script=S)

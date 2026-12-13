@@ -228,20 +228,20 @@ mutate("Core.lua",
        "\t\t\tbreakFree = false,\n",
        "\t\t\tbreakFree = true,\n",
        "breakfree: on out of the box",
-       expect="breakfree: the switch is on In a fight and off by default", script=S)
+       expect="breakfree: the switch is on the Combat page and off by default", script=S)
 
 mutate("Options/Window/Layout.lua",
        "\t\t[\"appearance.breakFreeKey\"] = \"appearance.breakFree\",\n",
        "",
        "breakfree: search does not know the key's switch",
-       expect="breakfree: the switch is on In a fight and on by default", script=S)
+       expect="breakfree: the switch is on the Combat page and off by default", script=S)
 
 mutate("Options/Look.lua",
        "\t\t\t\t\treturn not ns.BreakFree or ns.caps.breakFree == nil\n"
        "\t\t\t\t\t\tor P().breakFree == false or not ns.Setup.CanBind()\n",
        "\t\t\t\t\treturn not ns.BreakFree or ns.caps.breakFree == nil or not ns.Setup.CanBind()\n",
        "breakfree: its key shown with the switch off",
-       expect="breakfree: the switch is on In a fight and on by default", script=S)
+       expect="breakfree: the switch is on the Combat page and off by default", script=S)
 
 mutate("Options/Start.lua",
        "\t\t\t\tlocal line = said and said(key, name)\n",
@@ -255,11 +255,10 @@ mutate("Options/Start.lua",
        "breakfree: its old key kept",
        expect="breakfree: its key control binds it and says what the key now does", script=S)
 
-mutate("Options/Advanced.lua",
-       "\t\"prompt.breakFree\", \"beast.fightMend\", \"prompt.cureFight\", \"prompt.cureFightEach\",\n"
-       "\t\"prompt.cureFightMods\", \"prompt.reactiveWards\", \"prompt.fightButtons\",\n",
-       "\t\"beast.fightMend\", \"prompt.cureFight\", \"prompt.cureFightEach\",\n"
-       "\t\"prompt.cureFightMods\", \"prompt.reactiveWards\", \"prompt.fightButtons\",\n",
+# Combat replaces the core list when its page loads.
+mutate("Modules/Combat/Options.lua",
+       "\"prompt.fightRota\", \"prompt.breakFree\",",
+       "\"prompt.fightRota\",",
        "breakfree: In a fight's reset leaves the switch",
        expect="advanced: put these back to default on In a fight", script=S)
 
