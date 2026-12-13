@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Moments with your companion:** no more error message after a press on your pet.
+
 ## 1.15.26
 
 *10 December 2026*

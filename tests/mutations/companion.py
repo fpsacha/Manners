@@ -224,3 +224,9 @@ mutate("Modules/Pets/Companion.lua",
        "if not frame then Listen(true) end",
        "audit December: an enabled profile leaves moments asleep",
        expect="companion: a profile can turn moments", script="runscenarios.py")
+
+mutate("Modules.lua",
+       "ModuleActive = true, BeastArm = true, BeastLines = true, UnitFullName = true,",
+       "ModuleActive = true, BeastArm = true, BeastLines = true,",
+       "companion: the pets module is not handed your full name",
+       expect="reading the echo errored", script="runscenarios.py")

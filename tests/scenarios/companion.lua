@@ -117,6 +117,11 @@ do
 		pressButton(ns)
 		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Somebody Else waves at Panda Cub.", "Somebody Else")
 		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "You praise.", me)
+		-- GitHub issue 133: an echo from anybody else asks your full name, which
+		-- the Pets module was not handed.
+		for _, e in ipairs(ns.errors or {}) do
+			if e.where == "companion echo" then fail(scenario, "reading the echo errored: " .. tostring(e.err)) break end
+		end
 		local trail = table.concat(ns.TrailLines and ns.TrailLines() or {}, "\n")
 		ns.addon.db.char.companionBondAt = nil
 		ns.Beast.Companion.Suspend()
