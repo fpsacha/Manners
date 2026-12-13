@@ -81,10 +81,13 @@ do
 		H.pressButton(ns)
 		local text = ns.FullReport()
 		for _, want in ipairs({ "== What happened lately ==", "== The queue now ==", "== Where you are ==",
-			"== The bar macro ==", "== Other addons loaded ==", "buffed you", "on the prompt:" }) do
+			"== The bar macro ==", "== Other addons loaded ==", "on the prompt:" }) do
 			if not text:find(want, 1, true) then fail(scenario, "the check-up has no " .. want) end
 		end
-		if not text:find("[Person 1]", 1, true) then fail(scenario, "the people in the trail are not named by alias") end
+		-- The debug counters also say "buffed you" even with an empty trail.
+		if not text:find("favour [Person 1] buffed you (spell 10938,", 1, true) then
+			fail(scenario, "the trail is missing the favour for spell 10938 under the caster's alias")
+		end
 		if text:find("Anna Aim", 1, true) or text:find("Anna", 1, true) then
 			fail(scenario, "a player's name is left in the check-up")
 		end
