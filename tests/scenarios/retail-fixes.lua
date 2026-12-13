@@ -67,6 +67,7 @@ local function escape(name) return (name:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%
 local function strictly(fn, ...)
 	local seen = {}
 	local getinfo, getlocal = debug.getinfo, debug.getlocal
+	local priorHook, priorMask, priorCount = debug.gethook()
 	debug.sethook(function(_, line)
 		local info = getinfo(2, "S")
 		local text = info and lineOf(info.source, line)
@@ -89,7 +90,7 @@ local function strictly(fn, ...)
 		end
 	end, "l")
 	local ok, err = pcall(fn, ...)
-	debug.sethook()
+	debug.sethook(priorHook, priorMask, priorCount)
 	return seen, ok, err
 end
 

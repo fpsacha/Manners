@@ -143,9 +143,9 @@ WHOLE_TIMEOUT = 3600
 # a great deal of arithmetic in the scenario file itself (the readable-* files
 # read texels): under the old per-line hook a shard went past 600 s and every
 # mutation fell back to the whole suite, which took the full run past hours.
-# The slowest shard now takes about six minutes on eight workers; the limit is
-# left generous for a slower machine.
-TRACE_TIMEOUT = 3600
+# Tracing now stays on after curefight.lua, including the texture scans.
+# Allow for a slower machine tracing the full suite on four workers.
+TRACE_TIMEOUT = 7200
 
 
 # The trace is kept between runs, keyed on the tests -- the scenario files, the
@@ -923,6 +923,13 @@ def likely_pieces(m, pieces):
     first = holding(m.located[0]) if scenario_map is not None else set()
     if m.topic and m.topic != "scenarios.lua" and m.topic in _file_pieces:
         first.add(tuple(_file_pieces[m.topic]))
+    # A scenario can install its own hook. If it loses the trace, still
+    # try the file holding the message before searching the whole suite.
+    if scenario_map is not None and m.expect:
+        needle = m.expect.lower()
+        for f, piece in _file_pieces.items():
+            if f not in scenario_map.lines and needle in scenario_map.source(f).joined:
+                first.add(tuple(piece))
     then = holding(scenario_map.evidence(m.expect)) - first if scenario_map is not None else set()
     return [[p for p in pieces if tuple(p) in first], [p for p in pieces if tuple(p) in then]]
 
@@ -4687,7 +4694,9 @@ _started = time.time()
 if "--changed" in sys.argv[1:]:
     _i = sys.argv.index("--changed")
     _ref = sys.argv[_i + 1] if _i + 1 < len(sys.argv) and not sys.argv[_i + 1].startswith("--") else "master"
-    _out = subprocess.run(["git", "-C", DIR, "diff", "--name-only", _ref], capture_output=True, text=True)
+    _out = subprocess.run(["git", "-C", DIR, "diff", "--name-only", _ref, "--"], capture_output=True, text=True)
+    if _out.returncode:
+        sys.exit("Cannot compare the checkout with %s: %s" % (_ref, _out.stderr.strip()))
     _changed = {p.strip().replace("\\", "/") for p in _out.stdout.splitlines() if p.strip()}
     _chosen = dict((id(m), why) for m, why in changed_selection(
         [m for m in plan if isinstance(m, Mutation)], _changed, lambda source: mutations_at(_ref, source)))
@@ -4845,10 +4854,6 @@ if _narrow_run and not WHOLE and not PLAN and not FRESH_TRACE and _trace_cached 
 # The baseline and the trace, side by side: neither edits anything, so both
 # run on the tree itself.
 _traced = not WHOLE and _scenarios_needed
-if checkpoint and not FRESH_TRACE and not any(
-        m.script == "runscenarios.py" and m.expect.lower() not in checkpoint.caught.get(checkpoint_key(m), "").lower()
-        for m in mutations):
-    _traced = False
 if _traced:
     PIECES = make_pieces()
     LOCALES_PIECE = _file_pieces.get("locales.lua")
@@ -4952,6 +4957,8 @@ if _traced:
                 for _k, _v in _t[_key].items():
                     _merged[_key].setdefault(_k, set()).update(_v)
         scenario_map = ScenarioMap(_merged)
+        print("selftest: line trace covers %d of %d scenario files" %
+              (len(scenario_map.lines), len(scenario_map.paths)))
         if _trace_cached and _made_on == _tree:
             print("(the scenario trace is the one kept from a run on this same tree)")
         elif _trace_cached:

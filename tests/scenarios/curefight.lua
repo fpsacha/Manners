@@ -108,6 +108,9 @@ local function with(scenario, env, body)
 		for key in pairs(world.reads) do world.reads[key] = nil end
 		world.reads.n = 0
 	end
+	-- The mutation runner traces this file and every file after it. Give
+	-- the hook back even when load declines this scenario or a probe throws.
+	local priorHook, priorMask, priorCount = debug.gethook()
 	local ok, err = pcall(function()
 		rawset(_G, "IsSpellKnown", function(id) return world.known[id] == true end)
 		rawset(_G, "IsPlayerSpell", function(id) return world.known[id] == true end)
@@ -172,15 +175,15 @@ local function with(scenario, env, body)
 		if env.watchLoad then
 			debug.sethook(function()
 				local callee, caller = debug.getinfo(2, "nS"), debug.getinfo(3, "nS")
-				if callee and caller and tostring(callee.source):find("tests[/\]mock")
-					and tostring(caller.source):find("Prompt[/\]CureFight")
+				if callee and caller and tostring(callee.source):find("tests[/\\]mock")
+					and tostring(caller.source):find("Modules[/\\]Combat[/\\]CureFight")
 					and (caller.name == "Wanted" or caller.name == "Refresh") and callee.name ~= "issecretvalue" then
 					world.loadAsked[#world.loadAsked + 1] = tostring(callee.name)
 				end
 			end, "c")
 		end
 		local ns = load(scenario)
-		if not ns then debug.sethook() return end
+		if not ns then return end
 		-- A profile that switched it off from the start: the default the load
 		-- reads is false, so nothing is made at login.
 		if env.off then ns.defaults.profile.prompt.cureFight = false end
@@ -203,13 +206,14 @@ local function with(scenario, env, body)
 		if env.owe then owe(ns, "Anna Aim") end
 		ns.addon:Tick()
 		Mock.runTimers(0)
-		debug.sethook()
+		if env.watchLoad then debug.sethook(priorHook, priorMask, priorCount) end
 		world.resetReads()
 		body(ns, world)
 		for _, e in ipairs(ns.errors or {}) do
 			fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
 		end
 	end)
+	debug.sethook(priorHook, priorMask, priorCount)
 	Mock.inCombat = false
 	Mock.modifiers = {}
 	Mock.mouseover = nil
@@ -768,6 +772,7 @@ with("curefight: out of a fight it listens to nothing", {}, function(ns, world)
 	-- and the lockdown is asked only when something did.
 	ns.addon:Tick()
 	local asked = {}
+	local hook, mask, count = debug.gethook()
 	debug.sethook(function()
 		local info = debug.getinfo(2, "nS")
 		if info and tostring(info.source):find("tests[/\\]mock") and info.name ~= "issecretvalue" then
@@ -775,7 +780,7 @@ with("curefight: out of a fight it listens to nothing", {}, function(ns, world)
 		end
 	end, "c")
 	local wanted = ns.CureFight:Wanted()
-	debug.sethook()
+	debug.sethook(hook, mask, count)
 	if #asked > 0 then fail(scenario, "a settled scan asked the client " .. table.concat(asked, ", ")) end
 	if wanted then fail(scenario, "a settled scan wants work") end
 end)
@@ -785,6 +790,7 @@ with("curefight: switched off, a scan pays nothing for it", { keep = true, off =
 	local scenario = "curefight: switched off, a scan pays nothing for it"
 	if #world.loadAsked > 0 then fail(scenario, "the login scans asked the client " .. table.concat(world.loadAsked, ", ") .. " with the switch off") end
 	local asked = {}
+	local hook, mask, count = debug.gethook()
 	debug.sethook(function()
 		local info = debug.getinfo(2, "nS")
 		if info and tostring(info.source):find("tests[/\\]mock") and info.name ~= "issecretvalue" then
@@ -792,7 +798,7 @@ with("curefight: switched off, a scan pays nothing for it", { keep = true, off =
 		end
 	end, "c")
 	local wanted = ns.CureFight:Wanted()
-	debug.sethook()
+	debug.sethook(hook, mask, count)
 	if wanted then fail(scenario, "wants work with the switch off") end
 	if #asked > 0 then fail(scenario, "asked the client " .. table.concat(asked, ", ") .. " with the switch off") end
 	ns.addon:Tick()
@@ -814,14 +820,15 @@ for _, row in ipairs({
 		-- What the class can cure is worked out once per probe and kept.
 		ns.CureFightSpells()
 		local asked = {}
+		local hook, mask, count = debug.gethook()
 		debug.sethook(function()
 			local info = debug.getinfo(2, "nS")
-			if info and tostring(info.source):find("tests[/\]mock") and info.name ~= "issecretvalue" then
+			if info and tostring(info.source):find("tests[/\\]mock") and info.name ~= "issecretvalue" then
 				asked[#asked + 1] = tostring(info.name)
 			end
 		end, "c")
 		local wanted = ns.CureFight:Wanted()
-		debug.sethook()
+		debug.sethook(hook, mask, count)
 		if wanted then fail(scenario, "wants work with no cure to offer") end
 		if #asked > 0 then fail(scenario, "asked the client " .. table.concat(asked, ", ")) end
 		ns.addon:Tick()
