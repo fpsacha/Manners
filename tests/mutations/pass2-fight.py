@@ -9,7 +9,7 @@ HOLD = 'button:SetAttribute("pressAndHoldAction", true)'
 
 # --- a key press is a down click ---------------------------------------------
 
-mutate("Modules/Combat/CureFight.lua", HOLD, "-- " + HOLD,
+mutate("Modules/Combat/CureFight.lua", HOLD + "\n\tbutton:SetAlpha(0)", "button:SetAlpha(0)",
        "pass2-fight: the cure button without pressAndHoldAction",
        expect=P + "the cure button casts on its key with ActionButtonUseKeyDown off", script=S)
 

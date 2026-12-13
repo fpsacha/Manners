@@ -28,6 +28,11 @@ do
 	local ok, err = pcall(function()
 		local ns = load(scenario)
 		if not ns then return end
+		-- Settings repair can supply a missing table at login. The profile
+		-- exporter also needs it in the defaults to carry the player's ticks.
+		if type(ns.defaults.profile.prompt.thankEmoteMore) ~= "table" then
+			fail(scenario, "the emote choices have no default table")
+		end
 		H.freshPrompt(ns, scenario)
 		local prompt = ns.db.profile.prompt
 		if type(prompt.thankEmoteMore) ~= "table" or next(prompt.thankEmoteMore) ~= nil then
@@ -104,6 +109,21 @@ do
 		end
 	end)
 	if not ok then fail(scenario, err) end
+end
+
+do
+	local scenario = "thankmore: a rogue can choose additional emotes without a class buff"
+	Mock.reset()
+	Mock.class = "ROGUE"
+	local ns = load(scenario)
+	if ns then
+		H.freshPrompt(ns, scenario)
+		ns.db.profile.prompt.thankEmote = true
+		local control = H.findOption(ns.optionsTable, "thankEmoteMore")
+		if not control or control.hidden == true or (type(control.hidden) == "function" and control.hidden()) then
+			fail(scenario, "the extra emote choices are hidden from a rogue")
+		end
+	end
 end
 
 do

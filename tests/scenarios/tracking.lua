@@ -96,6 +96,13 @@ do
 	Mock.reset()
 	local list = { { spellID = 2383, active = false }, { spellID = 2580, active = true } }
 	minimap(list)
+	-- Death can suppress a stale "active" even if the cache never expired.
+	-- Confirm a fresh read on each event as well as the resulting offer.
+	local reads, info = 0, C_Minimap.GetTrackingInfo
+	C_Minimap.GetTrackingInfo = function(index)
+		reads = reads + 1
+		return info(index)
+	end
 	learn()
 	local ns = load(scenario)
 	if ns then
@@ -110,8 +117,10 @@ do
 			local _, up = ns.OwnVerdict(family, ctx)
 			if up ~= true then fail(scenario, "Find Minerals did not begin as active") end
 			list[2].active = false
+			reads = 0
 			ns.addon:PLAYER_DEAD()
 			local spell, off = ns.OwnVerdict(family, ctx)
+			if reads == 0 then fail(scenario, "death reused the cached minimap list") end
 			if off ~= false or not spell or spell.key ~= "findminerals" then
 				fail(scenario, "death kept the old Find Minerals-on reading")
 			end
@@ -120,8 +129,10 @@ do
 			ns.ForgetTrackingList()
 			ns.OwnVerdict(family, ctx)
 			list[2].active = false
+			reads = 0
 			ns.addon:PLAYER_ALIVE()
 			local aliveSpell, aliveOff = ns.OwnVerdict(family, ctx)
+			if reads == 0 then fail(scenario, "reviving reused the cached minimap list") end
 			if aliveOff ~= false or not aliveSpell or aliveSpell.key ~= "findminerals" then
 				fail(scenario, "reviving kept the old Find Minerals-on reading")
 			end
@@ -130,8 +141,10 @@ do
 			ns.ForgetTrackingList()
 			ns.OwnVerdict(family, ctx)
 			list[2].active = false
+			reads = 0
 			ns.addon:PLAYER_UNGHOST()
 			local ghostSpell, ghostOff = ns.OwnVerdict(family, ctx)
+			if reads == 0 then fail(scenario, "unghosting reused the cached minimap list") end
 			if ghostOff ~= false or not ghostSpell or ghostSpell.key ~= "findminerals" then
 				fail(scenario, "unghosting kept the old Find Minerals-on reading")
 			end

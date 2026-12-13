@@ -15,7 +15,7 @@ mutate("Prompt/Press.lua",
        "\t\tLightFuse(now)\n\t\tpressStale = true\n",
        "\t\tLightFuse(now)\n",
        "fused press not marked stale",
-       expect="prompt5: a shout pressed after she walked out of earshot keeps the debt (fused)",
+       expect="prompt5: a shout pressed after she walked out of earshot keeps the debt (fused, token lost)",
        script="runscenarios.py")
 
 # A held entry picked against a queue that no longer holds it is not marked.

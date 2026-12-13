@@ -37,7 +37,11 @@ end
 -- earshot. The hold (with somebody else in the queue) and the fuse (with nobody)
 -- both keep the entry the previous scan built, and its range reading with it;
 -- a press there used to count the shout as reaching her and clear the debt.
-for _, case in ipairs({ { label = "held", withBert = true }, { label = "fused", withBert = false } }) do
+for _, case in ipairs({
+	{ label = "held", withBert = true },
+	{ label = "fused", withBert = false },
+	{ label = "fused, token lost", lost = true },
+}) do
 	Mock.reset()
 	Mock.class = "WARRIOR"
 	Mock.groupSize = case.withBert and 3 or 2
@@ -84,10 +88,13 @@ for _, case in ipairs({ { label = "held", withBert = true }, { label = "fused", 
 			fail(scenario, "SKIPPED -- the panel let Anna go at once: " .. tostring(ns.Prompt:PanelName()))
 			return
 		end
+		-- A vanished token gives the press no verdict. Only then can the
+		-- fuse keep the entry after the range check turned it down.
+		if case.lost then seen.party1 = nil end
 		Mock.advance(0.2)
 		Mock.printed = {}
 		pressButton(ns)
-		if not case.withBert then
+		if not case.withBert and not case.lost then
 			-- With nobody else in the queue the press's own scan has just
 			-- turned her down: it casts nothing and files nothing (issue 84),
 			-- and the debt stays.

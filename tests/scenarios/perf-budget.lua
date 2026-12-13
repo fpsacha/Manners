@@ -460,12 +460,17 @@ do
 	local scenario = "perf-budget: a city scan in any look makes at most 9 pcalls"
 	local KEY, COMMAND = "F", "CLICK MannersPrompt:LeftButton"
 	for _, style in ipairs({ "glass", "luxe", "toast", "arcane", "ribbon", "letter", "leather", "forge", "archmage", "lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }) do
-		for _, keyed in ipairs({ false, true }) do
-			local label = style .. (keyed and ", a key bound" or "")
+		-- Only the classic Arcane keycap yields its space to a long name.
+		local modes = { "unbound", "bound" }
+		if style == "arcane" then modes[#modes + 1] = "classic" end
+		for _, mode in ipairs(modes) do
+			local keyed = mode ~= "unbound"
+			local label = style .. (keyed and ", a key bound" or "") .. (mode == "classic" and ", classic art" or "")
 			local applied = true
 			local result = measure(scenario, "city", nil, function(ns)
 				Mock.bindings = keyed and { [KEY] = COMMAND } or {}
 				ns.db.profile.prompt.style = style
+				if mode == "classic" then ns.db.profile.prompt.classicArt = true end
 				ns.Prompt:ApplyStyle()
 				local look = ns.Prompt:Regions().look
 				local want = ns.Looks.Get(style)
@@ -641,6 +646,10 @@ local function ScrollsCost(scenario, plainSituation, situation, ceiling, wantGro
 		if wantGroupCast and casts == 0 then
 			fail(scenario, "SKIPPED -- no group cast formed, so none was counted")
 		end
+	end, function(ns)
+		-- Both reminders start off. Enable them before the warm-up so the
+		-- measured scans read the two buffs the fixture puts on the mage.
+		H.extrasOn(ns, { "familiar", "imbue" })
 	end)
 	judge(scenario, result, ceiling)
 	if base and result and result.perScan - base.perScan > 2.05 then

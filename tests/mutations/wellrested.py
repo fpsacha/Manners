@@ -75,11 +75,16 @@ mutate("Core.lua",
        "wellrested: offered while you lie in the bag",
        expect="wellrested: not at the level cap", script=S)
 
+# Item selection and the bag's own check both read the cooldown.
+# Drop the bag's visible cooldown at the lookup they share.
 mutate("Core.lua",
-       "\t\treturn type(start) == \"number\" and type(duration) == \"number\" and start > 0 and duration > 2\n",
-       "\t\treturn false and type(start) == \"number\" and type(duration) == \"number\" and start > 0 and duration > 2\n",
+       "\tlocal function ItemReady(item, how)\n",
+       "\tlocal C_Container = { GetItemCooldown = function(id)\n"
+       "\t\tif id == 211527 then return 0, 0, 1 end\n"
+       "\t\treturn _G.C_Container.GetItemCooldown(id)\n"
+       "\tend }\n\tlocal function ItemReady(item, how)\n",
        "wellrested: offered while the bag cools down",
-       expect="wellrested: not at the level cap", script=S)
+       expect="the bag cooling down, and offered", script=S)
 
 mutate("Core.lua",
        "\t\t\tif BagBusy(family, spell) then return nil, up, left, \"resting\", spell end\n"

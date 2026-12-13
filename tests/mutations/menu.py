@@ -201,17 +201,17 @@ mutate(LAYOUT,
        "menu: Look's Width and Height out of their fold",
        expect="Width and Height are not in Exact position's fold", script=S)
 mutate(PAGE,
-       "for _, key in ipairs({ \"width\", \"height\" }) do\n",
-       "for _, key in ipairs({ \"height\" }) do\n",
+       "function UI.Differs(path, item)\n",
+       "function UI.Differs(path, item)\n\tif path == \"appearance.width\" then return false end\n",
        "menu: Exact position's fold never says the width was changed",
        expect="Exact position's dot stays dark", script=S)
 
-# The fold shut over a colour somebody changed, with nothing to say so.
+# Both the field list and the binding can identify a colour change.
 mutate(PAGE,
-       "for _, key in ipairs({ \"bgColor\", \"accentByReason\", \"accentMode\", \"accentColor\" }) do\n",
-       "for _, key in ipairs({ \"accentByReason\", \"accentMode\", \"accentColor\" }) do\n",
-       "menu: Style's fold never says a colour was changed",
-       expect="Style's dot stays dark", script=S)
+       "function UI.Differs(path, item)\n",
+       "function UI.Differs(path, item)\n\tif path == \"appearance.bgColor\" then return false end\n",
+       "menu: a changed background colour goes undetected",
+       expect="the changed background colour is not detected", script=S)
 
 mutate(PAGE,
        "\t\"tooltip\", \"tooltipPosition\", \"peekOnChange\" }) do\n",

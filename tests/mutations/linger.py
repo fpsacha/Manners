@@ -400,14 +400,14 @@ mutate("Queue.lua",
        expect="somebody who asked was not offered once the cursor left her", script=S)
 
 mutate("Queue.lua",
-       "\t\t\t\treason = memo.reason,\n",
-       "\t\t\t\treason = \"nearby\",\n",
+       "PRIORITY[memo.reason], memo.reason, true, math.max(0, now - memo.seen))",
+       "PRIORITY[memo.reason], \"nearby\", true, math.max(0, now - memo.seen))",
        "linger: a remembered asker is offered as a passer-by",
        expect="a remembered asker was offered as", script=S)
 
 mutate("Queue.lua",
-       "\t\t\t\tpriority = PRIORITY[memo.reason],\n",
-       "\t\t\t\tpriority = PRIORITY.nearby,\n",
+       "PRIORITY[memo.reason], memo.reason, true, math.max(0, now - memo.seen))",
+       "PRIORITY.nearby, memo.reason, true, math.max(0, now - memo.seen))",
        "linger: a remembered asker waits behind the group",
        expect="a remembered asker was offered at priority", script=S)
 

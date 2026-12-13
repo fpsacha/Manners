@@ -104,11 +104,11 @@ mutate("Options/Window/WindowPage.lua",
        expect="options-fix: Food still offered outside dungeons and raids, changed, is marked and listed",
        script=S)
 
-# The consumables button, its key, Which food and own items last hidden from
-# a class with nothing for others.
-mutate("Options/Who.lua",
-       "\t\t\tor key == \"ownApart\" or key == \"ownApartKey\" or key == \"ownFoodChoice\" or key == \"ownItemsLast\"\n",
-       "",
+# The module adds the consumables button after the core's visibility pass.
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\torder = 15.955,\n\t\t\t\twidth = \"full\",\n\t\t\t\thidden = NothingForSelf,\n",
+       "\t\t\t\torder = 15.955,\n\t\t\t\twidth = \"full\",\n"
+       "\t\t\t\thidden = function() return not Page.HasClassBuffs() or NothingForSelf() end,\n",
        "options-fixes: own consumable controls hidden with nothing for others",
        expect="options-fix: a class with nothing for others still sees the consumables button",
        script=S)

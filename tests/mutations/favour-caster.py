@@ -16,14 +16,14 @@ mutate("Clicks.lua",
        expect=N + "a successful cast without a cast guid stays safe", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and false\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed and not seen.claimIgnored\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and false and not seen.claimIgnored\n",
        "favour-caster: the cast watch never asked",
        expect=N + "a cast aimed at you names them once the moment has passed", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n",
-       "\t\tif type(aura.sourceUnit) == \"nil\" and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed and not seen.claimIgnored\n",
+       "\t\tif type(aura.sourceUnit) == \"nil\" and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed and not seen.claimIgnored\n",
        "favour-caster: a withheld source is not asked about",
        expect=N + "a withheld caster is named from their cast", script=S)
 

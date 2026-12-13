@@ -59,14 +59,15 @@ mutate("Queue.lua",
        expect="refused: a target refused twice with no reason has that buff held off, said once", script=S)
 
 mutate("Queue.lua",
-       "\t\tif why ~= nil and not OneOf(why, AGAIN) then\n",
-       "\t\tif false then\n",
+       "\t\t\tStoodAway(name, r, why, now, hold)\n\t\t\treturn\n",
+       "\t\t\tStoodAway(name, r, why, now, hold)\n"
+       "\t\t\tif buffKey and not members then RefusedAgain(name, buffKey, nil, now) end\n\t\t\treturn\n",
        "refused: a refusal out of range or sight counts towards the hold",
        expect="refused: out of range holds nothing (before)", script=S)
 
 mutate("Queue.lua",
-       "\t\tif not OneOf(message, AGAIN) then\n\t\t\tfirstRefusal[name] = nil\n",
-       "\t\tif false then\n\t\t\tfirstRefusal[name] = nil\n",
+       "\t\t\t\tif late and not OneOf(message, AGAIN) then\n",
+       "\t\t\t\tif false then\n",
        "refused: a late range or sight reason leaves the refusal counted",
        expect="refused: out of sight holds nothing (after)", script=S)
 

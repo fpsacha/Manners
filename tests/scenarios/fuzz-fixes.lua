@@ -84,12 +84,9 @@ canary("fuzz-canary: a flagged player offered under Skip PvP", "tbc", 56, {
 })
 
 -- A group member in reach, plainly lacking the buff, missing from the queue.
--- (Seed 75: a priest in a party. Seed 6, where it was found, is a warlock
--- whose one buff for others, Unending Breath, has since gone only to a favour
--- or a request by name, so nobody there is plainly worth it and the oracle
--- had nothing to judge.)
-canary("fuzz-canary: a group member left off the queue", "tbc", 75, {
-	"setting,0.266806,0.210344,0.258705,48259,0.509",
+-- Check the raid on joining it, before anyone asks for a buff.
+canary("fuzz-canary: a group member left off the queue", "tbc", 2, {
+	"join_raid,0.049863,0.052676,0.327781,21682,0.670",
 })
 
 -- Somebody close by on the player's /ignore list, offered as a passer-by.

@@ -253,6 +253,7 @@ do
 		-- client already calls you in combat, before the lockdown starts.
 		local function pull()
 			rawset(_G, "UnitAffectingCombat", function(unit) return unit == "player" end)
+			if mine(ns) then fail(scenario, "offered before lockdown while already in combat") end
 			ns.addon:PLAYER_REGEN_DISABLED()
 			Mock.inCombat = true
 		end

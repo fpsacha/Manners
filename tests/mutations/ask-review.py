@@ -36,8 +36,8 @@ mutate(P,
 # The fuse keeps an ask under a press whose own scan dropped it: somebody
 # gone away is whispered.
 mutate(P,
+       "\tif not top and S.current and S.current.ask then\n\t\tPrompt:ApplyTarget(nil)\n",
        "\tif not top and S.current and S.current.ask then\n",
-       "\tif false then\n",
        "ask-review: an ask the scan dropped said off the fuse",
        expect=FUSE, script=S)
 

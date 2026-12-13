@@ -12,8 +12,8 @@ S = "runscenarios.py"
 # by the realm scenarios; a namesake on another realm is never you.)
 
 mutate("Clicks.lua",
-       " or ns.IsPlayerName(to)",
-       "",
+       "\treturn to == first or ns.IsPlayerName(to) or to == joined\n",
+       "\treturn to == first or to == joined\n",
        "bg-selfname: your name with the surname is not yours",
        expect="bg-selfname: a cast on yourself named with your surname lets the hidden reading stand", script=S)
 

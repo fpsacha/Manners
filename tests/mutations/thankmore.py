@@ -76,7 +76,7 @@ mutate("Options/Say.lua",
        "THANKS_ONLY.thankEmoteMore = true\n",
        "",
        "thankmore: hidden from a class with nothing to give",
-       expect="a rogue", script=S)
+       expect="the extra emote choices are hidden from a rogue", script=S)
 
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\t{ \"click.thankEmoteMore\", indent = 2, columns = 4 },\n",

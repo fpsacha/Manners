@@ -517,6 +517,12 @@ do
 		end
 		c.newCharacters.set(nil, "Default")
 		if ns.db.global.newCharacters ~= nil then fail(scenario, "Default is saved as a name") end
+		-- A saved choice can point at a profile missing on this login,
+		-- without the normal delete action having cleared the choice.
+		ns.db.global.newCharacters = "Gone"
+		if c.newCharacters.get() ~= "Default" then
+			fail(scenario, "a missing saved profile did not fall back to Default")
+		end
 		c.newCharacters.set(nil, "Healer")
 		act(ns, "Healer", "delete")
 		if c.newCharacters.get() ~= "Default" then fail(scenario, "a deleted profile is still where new characters start") end

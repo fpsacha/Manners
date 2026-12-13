@@ -418,14 +418,20 @@ do
 		-- the whisper's too, and stays while the whisper is on.
 		ns.OpenOptions("click")
 		db.prompt.thankEmote, db.prompt.thankWhisper = false, true
+		db.prompt.thankAsk = false
 		ns.RefreshOptionsDisplay()
 		if UI.RowShown("click.thankEmoteToken") then fail(scenario, "Emote to use is drawn under a /thank that is off") end
-		if not UI.RowShown("click.thankDelay") then
+		-- Check the shared pause in its current position and as a child of
+		-- the emote switch. The whisper still uses it in either position.
+		local nested = setmetatable({ parent = UI.Where("click.thankEmote").e },
+			{ __index = UI.Where("click.thankDelay").e })
+		if not UI.RowShown("click.thankDelay") or not UI.EntryShown(nested) then
 			fail(scenario, "the pause is gone with the /thank off, though the whispered thank-you still waits it out")
 		end
 		-- Not indented under either, so with both off it stays drawn, greyed.
 		db.prompt.thankWhisper = false
 		ns.RefreshOptionsDisplay()
+		if UI.EntryShown(nested) then fail(scenario, "the disabled nested pause stayed under the off switch") end
 		local pause = UI.Where("click.thankDelay")
 		if not (pause and UI.RowShown("click.thankDelay")) then
 			fail(scenario, "the pause is not drawn, greyed, with neither the /thank nor the whisper on")
@@ -533,6 +539,13 @@ do
 		if not byKey["appearance.lookOwn"] or byKey["appearance.lookOwn"].fold then
 			fail(scenario, "the chosen look's own settings are folded away")
 		end
+		local prompt = ns.db.profile.prompt
+		local bg = prompt.bgColor
+		prompt.bgColor = { 0.9, 0.1, 0.2, 1 }
+		if not UI.Differs("appearance.bgColor", UI.Where("appearance.bgColor").e.item) then
+			fail(scenario, "the changed background colour is not detected")
+		end
+		prompt.bgColor = bg
 		if not byKey["appearance.queue"] or byKey["appearance.queue"].fold then fail(scenario, "the waiting list is folded away") end
 		local hover = byKey["appearance.hover"]
 		if hover then
@@ -746,6 +759,9 @@ do
 				end
 			end
 			if not (UI.visiblePages or {}).who then fail(scenario, class .. ": Who to buff is not in the sidebar") end
+			if class == "PRIEST" and not UI.RowShown("who.offer_spirit") then
+				fail(scenario, "a priest's Divine Spirit is off the short list")
+			end
 			-- What it keeps.
 			for page, paths in pairs({ general = { "general.bindKey" }, people = { "who.owed", "who.group", "who.strangers", "who.neverAdd" },
 				self = { "who.self" }, quiet = { "who.quietInTowns", "who.quietInInstances" },

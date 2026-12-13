@@ -294,9 +294,17 @@ do
 		db.sources.asked, db.sources.strangers, db.sources.group = true, true, false
 		db.buff.skip.bronze = true
 		Mock.advance(10)
+		-- An empty walk can leave no rejection either. Count the request
+		-- lookups, including a positive control while Anna has a request.
+		local askedFor, visits = ns.AskedFor, 0
+		ns.AskedFor = function(unit, ...)
+			if unit == "nameplate1" then visits = visits + 1 end
+			return askedFor(unit, ...)
+		end
 		-- Nothing castable and nobody asking: nothing to walk for, as before
 		-- (every person it reached would be turned down), so nobody is judged.
 		local queue, rejected = ns.BuildQueue()
+		if visits ~= 0 then fail(scenario, "Anna was visited before any request") end
 		if #queue ~= 0 then
 			fail(scenario, "SKIPPED -- the queue holds " .. #queue .. " entries before anybody asks")
 			return
@@ -306,15 +314,20 @@ do
 		end
 		-- Asking starts the walk ...
 		ask(ns, "source of magic pls", "Anna", "Player-1-nameplate1")
+		visits = 0
 		if not entryFor(ns, "Anna") then
 			fail(scenario, "SKIPPED -- Anna is not offered Source of Magic when she asks")
 			return
 		end
+		if visits == 0 then fail(scenario, "a standing request never reached the request lookup") end
 		-- ... and the request running out ends it: a lapsed request still in the
 		-- list stands for nobody.
 		Mock.advance(61)
 		wipe(ns.passersBy)
+		visits = 0
 		queue, rejected = ns.BuildQueue()
+		ns.AskedFor = askedFor
+		if visits ~= 0 then fail(scenario, "Anna was visited after her request ran out") end
 		if #queue ~= 0 then
 			fail(scenario, "SKIPPED -- Anna is still offered something after her request ran out")
 			return

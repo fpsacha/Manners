@@ -341,7 +341,7 @@ mutate("Prompt/Hold.lua",
        "\tif ns.HeldForPvP(entry) then return true end\n",
        "",
        "pvp: retired ignores the flag",
-       expect="the press cast at somebody flagged for PvP since the paint", script=S)
+       expect="the painted recipient stayed eligible after becoming flagged for PvP", script=S)
 
 # The panel's short hold keeps somebody flagged, and the press follows it.
 mutate("Prompt/Hold.lua",
@@ -362,13 +362,13 @@ mutate("Queue.lua",
        "\tif entry.groupCast then return ns.GroupCastFlagged(entry) ~= nil end\n",
        "",
        "pvp: a held group cast not asked again",
-       expect="the press cast the group spell over a party member flagged for PvP", script=S)
+       expect="the painted group spell ignored the new PvP flag", script=S)
 
 mutate("GroupBuffs.lua",
        "\t\twhere = bucket.where,\n",
        "",
        "pvp: a group cast forgets whom it lands on",
-       expect="the press cast the group spell over a party member flagged for PvP", script=S)
+       expect="the painted group spell ignored the new PvP flag", script=S)
 
 # A Greater Blessing on the panel asked again as though it were for a raid
 # subgroup, which no class name is: nobody is ever found.
@@ -376,7 +376,7 @@ mutate("GroupBuffs.lua",
        "\treturn FlaggedAmong(group.where, group.class ~= nil, plain(IsInRaid and IsInRaid()) == true)\n",
        "\treturn FlaggedAmong(group.where, false, plain(IsInRaid and IsInRaid()) == true)\n",
        "pvp: a held Greater Blessing asked by subgroup",
-       expect="the press cast a Greater Blessing over a warrior flagged for PvP", script=S)
+       expect="the painted Greater Blessing ignored the new PvP flag", script=S)
 
 # The prompt holding a group cast back for a flagged member while the rule
 # stands aside: the setting off, or you flagged yourself.
@@ -384,14 +384,14 @@ mutate("Queue.lua",
        "\tif not (entry and entry.name and pvpScan.stands) then return false end\n",
        "\tif not (entry and entry.name) then return false end\n",
        "pvp: the prompt holds back while the rule stands aside",
-       expect="the press held the group spell back for a flagged member", script=S)
+       expect="the painted group spell was held with", script=S)
 
 # A shout on the panel not asked again of the party it lands on.
 mutate("Queue.lua",
        "\tif LandsOnParty(entry) then return ns.ShoutFlagged() ~= nil end\n",
        "",
        "pvp: a held shout not asked again",
-       expect="the press shouted over a party member flagged for PvP", script=S)
+       expect="the painted shout ignored the new PvP flag", script=S)
 
 # ------------------------------------------------ the setting
 

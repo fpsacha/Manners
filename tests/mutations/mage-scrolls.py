@@ -448,8 +448,8 @@ mutate("Prompt/Macro.lua",
        expect="the familiar's macro reads", script=S)
 
 mutate("Prompt/Macro.lua",
-       "\"/use item:\" .. tostring(entry.buff.item)",
-       "\"/use \" .. tostring(entry.buff.item)",
+       "\"/use \" .. at .. \"item:\" .. tostring(entry.buff.item)",
+       "\"/use \" .. at .. tostring(entry.buff.item)",
        "scrolls: used by a bare number",
        expect="the familiar's macro reads", script=S)
 

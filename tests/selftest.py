@@ -1790,14 +1790,10 @@ mutate("Options/Look.lua",
        expect="ticking play a sound makes a sound",
        script="runscenarios.py")
 
-# 34. the unit dropped back out of a slider's name. Four of the five are seconds
-#     and the fifth is minutes, and an AceConfig range has nowhere else to put
-#     it: "Remember a buff for: 120" and "Top up when under: 5" read as the same
-#     kind of number. Anchored on the slider's own name line: When to offer
-#     names it too, in the pointer to it, and that comes first in the file.
+# 34. The slider's tooltip is where the fallback dialog explains the unit.
 mutate("Options/Advanced.lua",
-       "\t\t\t\tname = L[\"How long a favour stays on offer\"],\n",
-       "\t\t\t\tname = L[\"Offer a buff back for\"],\n",
+       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"How long someone who buffed you stays on offer.\"],\n",
+       "\t\t\t\tdesc = L[\"How long someone who buffed you stays on offer.\"],\n",
        "a time slider showing a bare number",
        expect="the time sliders say what they are counting",
        script="runscenarios.py")
@@ -3386,8 +3382,8 @@ mutate("Prompt/Panel.lua",
 # And the room reserved beside it, which was the other fixed number: a chip that
 # grows under a name that was never told to move over.
 mutate("Prompt/Panel.lua",
-       "\tlocal chipRoom = p.showCount and (chipWidth + 8) or EDGE_ROOM",
-       "\tlocal chipRoom = p.showCount and 28 or EDGE_ROOM",
+       "\tif p.showCount then chipRoom = math.max(edge, math.ceil(W - (chipRight - chipWidth)) + 3) end",
+       "\tif p.showCount then chipRoom = 28 end",
        "a name that runs under the count chip",
        expect="so the two overlap",
        script="runscenarios.py")

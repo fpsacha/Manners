@@ -20,8 +20,9 @@ mutate("Favours.lua",
        expect="thankpress: on, nothing goes by itself and the prompt offers the thank", script=S)
 
 mutate("Favours.lua",
-       "\t\tif db.prompt.thankAsk == true and ns.ThankPark then\n",
-       "\t\tif false then\n",
+       "\t\tif db.prompt.thankAsk == true and ns.ThankPark then\n"
+       "\t\t\tlocal why = UnseenBlocked(seen, now, true, true)\n",
+       "\t\tif false then\n\t\t\tlocal why = UnseenBlocked(seen, now, true, true)\n",
        "thankpress: a landing nobody named is thanked by itself",
        expect="thankpress: unseen, parked with a target held, and a press asks to clear it", script=S)
 
@@ -105,8 +106,8 @@ mutate("Favours.lua",
        expect="thankpress: two givers, two presses, two thanks", script=S)
 
 mutate("Favours.lua",
-       "\t\t\t\tprobe.unit = ns.UnitFor(seen.name, seen.unit)\n",
-       "",
+       "\t\t\treturn Send(probe, emote, whisper, unit, now)\n",
+       "\t\t\treturn Send(probe, emote, whisper, seen.unit, now)\n",
        "thankpress: the landing's token trusted at the press",
        expect="thankpress: the giver's token is looked for again at the press", script=S)
 

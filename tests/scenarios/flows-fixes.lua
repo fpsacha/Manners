@@ -574,7 +574,13 @@ for _, flavour in ipairs({ "mists", "mainline" }) do
 		people.party2 = { "Bert", "" }
 		Mock.pvp = { party2 = true }
 		Mock.advance(0.5)
+		local painted = ns.Prompt:Showing()
 		local ran = tostring(pressButton(ns) or "")
+		-- The scan can also reject the whole queue. Check the press guard on
+		-- the original entry with the readings made by the press itself.
+		if not ns.HeldForPvP(painted) then
+			fail(scenario, "the press no longer holds the party buff when Bert is flagged")
+		end
 		if ran:find("/target Anna", 1, true) then
 			fail(scenario, "the press casts at Anna, and lands on Bert, flagged since the paint: " .. flat(ran))
 		end

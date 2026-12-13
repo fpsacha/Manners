@@ -474,8 +474,9 @@ mutate("Options/Diagnostics.lua",
        expect="the check-up does not count the share", script=S)
 
 mutate("Options/Diagnostics.lua",
-       "\tpcall(function() Heard(ns.ShareReport()) end)\n",
-       "",
+       "\t\tfor _, line in ipairs(ns.ShareReport()) do lines[#lines + 1] = Plain(line) end\n",
+       "\t\tfor _, line in ipairs(ns.ShareReport()) do\n"
+       "\t\t\tlines[#lines + 1] = Plain(line)\n\t\t\tfixed[#lines] = true\n\t\tend\n",
        "raidsplit: the check-up names who you share with",
        expect="the check-up names", script=S)
 

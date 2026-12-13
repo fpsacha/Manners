@@ -129,6 +129,27 @@ end
 
 -- ------------------------------------------------------------------ the drag
 do
+	local scenario = "editmode: a drag at double scale keeps its position at normal scale"
+	with(scenario, function(ns, registry)
+		Mock.geometry = { width = 1366, height = 768 }
+		local p = ns.db.profile.prompt
+		p.scale = 2
+		registry:TriggerEvent("EditMode.Enter")
+		local button = ns.Prompt:GetButton()
+		button.scripts.OnDragStart(button)
+		button.points = { { "BOTTOM", UIParent, "BOTTOM", 12, 150 } }
+		button.scripts.OnDragStop(button)
+		registry:TriggerEvent("EditMode.Exit")
+		p.scale = 1
+		ns.Prompt:ApplyStyle()
+		local _, bottom = Mock.rectUI(button)
+		if p.x ~= 24 or p.y ~= 300 or bottom ~= 300 then
+			fail(scenario, "a prompt dragged at Scale 2 moved when the scale went back to 1")
+		end
+	end)
+end
+
+do
 	local scenario = "editmode: a drag in Edit Mode saves the place and leaves the prompt unlocked until Edit Mode closes"
 	with(scenario, function(ns, registry)
 		local p = ns.db.profile.prompt

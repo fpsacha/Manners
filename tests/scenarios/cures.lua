@@ -1073,5 +1073,15 @@ do
 		end
 		local line = text:match("[^\n]*Gwen[^\n]*Slow Venom[^\n]*")
 		if line then fail(scenario, "the check-up, pasted in public, names Gwen in clear: " .. tostring(line)) end
+		-- A recent cure can outlive its unit token. The names in the cure
+		-- lines must also be masked when the current roster no longer helps.
+		local cureLines, saved = ns.CureLines, ns.CureLines()
+		world.names.party1 = nil
+		ns.CureLines = function() return saved end
+		local departed = ns.FullReport()
+		ns.CureLines = cureLines
+		if departed:find("Gwen", 1, true) or not departed:find("Person %d+: Slow Venom") then
+			fail(scenario, "the check-up failed to mask the cure after the player left")
+		end
 	end)
 end

@@ -372,6 +372,15 @@ do
 		if line then
 			fail(scenario, "the check-up, pasted in public, names Bobby in clear: " .. tostring(line))
 		end
+		-- The cached reason can still be printed after the nameplate goes.
+		-- It must be safe even without aliases collected from live units.
+		local addUnits = ns.BugReport.AddUnitAliases
+		ns.BugReport.AddUnitAliases = nil
+		local cached = ns.FullReport()
+		ns.BugReport.AddUnitAliases = addUnits
+		if cached:match("Bobby[^\n]*flagged for PvP") or not cached:match("Person %d+: flagged for PvP") then
+			fail(scenario, "the PvP line depends on a live nameplate to mask its name")
+		end
 	end)
 end
 

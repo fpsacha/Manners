@@ -660,6 +660,7 @@ end
 do
 	local scenario = "modules: core page resets keep settings owned by disabled modules"
 	Mock.reset()
+	Mock.class = "HUNTER"
 	local ns = load(scenario)
 	if not ns then return end
 	drive(scenario, ns)
@@ -686,11 +687,15 @@ do
 	profile.sources.curesSelf = true
 	profile.filters.cureSeconds = 55
 	profile.beast.fightMend = true
+	profile.beast.feed = not ns.defaults.profile.beast.feed
 	profile.supplies.size = 73
 	profile.buff.optIn.fireshield = true
 	ns.OptionsPage.ResetPage("who")
 	ns.OptionsPage.ResetPage("appearance")
 	ns.OptionsPage.ResetPage("pet")
+	if profile.beast.feed ~= ns.defaults.profile.beast.feed then
+		fail(scenario, "the active pet page did not reset Feed Pet")
+	end
 	ns.OptionsPage.ResetPage("fight")
 	local kept = profile.prompt.breakFree == true and profile.prompt.cureFight == true
 		and profile.prompt.cureFightEach == false and profile.prompt.fightButtons == "always"

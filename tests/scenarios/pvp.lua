@@ -649,6 +649,11 @@ do
 		for token in pairs(PARTY) do ns.ForgetUnitAuras(ns.plain(UnitGUID(token))) end
 		Mock.pvp = { party4 = true }
 		Mock.advance(0.5)
+		-- A fresh queue can cancel the cast independently. Check the group
+		-- spell already painted on the prompt as well as the actual press.
+		if not ns.HeldForPvP(ns.Prompt:Showing()) then
+			fail(scenario, "the painted group spell ignored the new PvP flag")
+		end
 		local ran = tostring(pressButton(ns) or "")
 		if ran:find("Arcane Brilliance", 1, true) then
 			fail(scenario, "the press cast the group spell over a party member flagged for PvP: " .. flat(ran))
@@ -677,7 +682,11 @@ for _, case in ipairs({
 		Mock.pvp = { party4 = true }
 		case.set(ns)
 		Mock.advance(0.5)
+		local painted = ns.Prompt:Showing()
 		local ran = tostring(pressButton(ns) or "")
+		if ns.HeldForPvP(painted) then
+			fail(scenario, "the painted group spell was held with " .. case.label)
+		end
 		if not ran:find("Arcane Brilliance", 1, true) then
 			fail(scenario, "the press held the group spell back for a flagged member with " .. case.label .. ": "
 				.. flat(ran))
@@ -715,6 +724,9 @@ do
 		end
 		Mock.pvp = { raid7 = true }
 		Mock.advance(0.5)
+		if not ns.HeldForPvP(ns.Prompt:Showing()) then
+			fail(scenario, "the painted Greater Blessing ignored the new PvP flag")
+		end
 		local ran = tostring(pressButton(ns) or "")
 		if ran:find("Greater Blessing", 1, true) then
 			fail(scenario, "the press cast a Greater Blessing over a warrior flagged for PvP: " .. flat(ran))
@@ -808,7 +820,11 @@ for _, case in ipairs({ { label = "alone" }, { label = "with somebody waiting", 
 		end
 		Mock.pvp = { nameplate1 = true }
 		Mock.advance(0.5)
+		local painted = ns.Prompt:Showing()
 		local ran = tostring(pressButton(ns) or "")
+		if not ns.Prompt.lib.Retired(painted, GetTime()) then
+			fail(scenario, "the painted recipient stayed eligible after becoming flagged for PvP")
+		end
 		if ran:find(ANNA, 1, true) then
 			fail(scenario, "the press cast at somebody flagged for PvP since the paint: " .. flat(ran))
 		end
@@ -958,6 +974,9 @@ do
 		people.party2 = { "Bert", "Beside" }
 		Mock.pvp = { party2 = true }
 		Mock.advance(0.5)
+		if not ns.HeldForPvP(ns.Prompt:Showing()) then
+			fail(scenario, "the painted shout ignored the new PvP flag")
+		end
 		local ran = tostring(pressButton(ns) or "")
 		if ran:find("Battle Shout", 1, true) then
 			fail(scenario, "the press shouted over a party member flagged for PvP: " .. flat(ran))

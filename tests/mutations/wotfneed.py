@@ -89,8 +89,8 @@ mutate(BF,
 # --- 6. a plain read stays the authority
 
 mutate(BF,
-       GUESS,
-       "\tif not hit and lostAt then\n",
+       '\t\t\tfirst, how = first or kind, how or "plain"\n',
+       '\t\t\tfirst, how = first or kind, how or "secret"\n',
        "wotfneed: a plain read guesses too",
        expect=P + "a plain stun with control lost is no reason", script=S)
 

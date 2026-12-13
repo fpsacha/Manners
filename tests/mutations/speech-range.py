@@ -43,7 +43,7 @@ mutate("Prompt/Press.lua",
        "\t\tPrompt:ApplyTarget(S.current, HoldLine(S.current, verdicts))\n",
        "\t\tPrompt:ApplyTarget(S.current)\n",
        "press keeps the line for somebody who walked off",
-       expect="speech-range: the press drops the line for somebody who walked off",
+       expect="the press spoke to somebody no token holds",
        script="runscenarios.py")
 
 # The last-moment range reading never asked. Somebody who walked off from the
@@ -283,21 +283,22 @@ mutate("Prompt/Press.lua",
        "\tif verdicts == true or (type(verdicts) == \"table\" and verdicts[entry.name] == true) then return true end\n",
        "",
        "press blind to its own scan's verdicts",
-       expect="speech-range: no line when the press's own scan turns him down (covered since the paint)",
+       expect="the press spoke to a held entry its own scan turned down",
        script="runscenarios.py")
 
-# ...to the whole queue refused for your own state.
+# Drop each verdict before both the fuse decision and the speech check.
+_fuse = "\tif not top and S.current and not Retired(S.current, now) and named == S.current.name\n"
 mutate("Prompt/Press.lua",
-       "\tif verdicts == true or (type(verdicts) == \"table\" and verdicts[entry.name] == true) then return true end\n",
-       "\tif type(verdicts) == \"table\" and verdicts[entry.name] == true then return true end\n",
+       _fuse,
+       "\tif not top and verdicts == true then verdicts = nil end\n" + _fuse,
        "press blind to a queue refused for your own state",
        expect="speech-range: no line when the press's own scan turns him down (you died since the paint)",
        script="runscenarios.py")
 
 # The fuse's press not handed the verdicts.
 mutate("Prompt/Press.lua",
-       "\t\tPrompt:ApplyTarget(S.current, HoldLine(S.current, verdicts))\n",
-       "\t\tPrompt:ApplyTarget(S.current, HoldLine(S.current))\n",
+       _fuse,
+       "\tif not top and type(verdicts) == \"table\" then verdicts = nil end\n" + _fuse,
        "fused press judged without the verdicts",
        expect="speech-range: no line when the press's own scan turns him down (covered since the paint)",
        script="runscenarios.py")
