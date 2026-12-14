@@ -5,6 +5,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 ![Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and a key under it; one press, and the same prompt reads buffed Mort Defrette, the game confirmed it](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-prompt.png)
 
 - **One press, never a hunt:** whoever buffed you, your target, people who ask in chat, you, your group and passers-by missing your buff, each in its own colour (with a set for colour blindness).
+- **Skip passers-by above my level** is an optional filter under People. Your group, requests and returned favours still get through.
 - **More than buffs:** your resurrection for the group's dead, a cure for a poison, curse or disease if you tick it, and courtesies on request: a mage's water, food and portals, a warlock's healthstones and summons, and a polite ask for a buff you lack.
 - **Your own buffs:** armor, aura, aspect and shield come up as "You", and the poison or oil for each weapon, food, flasks and scrolls if you switch them on. Never in a fight, and up to ten spells, toys or items of your own.
 - **For your tank:** Earth Shield, Beacon of Light, Fear Ward and the other one-person buffs go to your group's tank.

@@ -8,30 +8,21 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*12 December 2026. Last release 1.15.26 covered battleground group versions, campsite buffs, guild wildcards, the thank
-fixes, ward key bindings, the raid-thank and login-line switches, the ghost box left by the move mode.*
+*14 December 2026. Releasing 1.15.27 with both audits. Hunter bar actions, fishing lures,
+opening the options in combat, In character timing, companion emotes, combat cures,
+group buffs, requests, delayed thanks, profiles and report privacy. The new level filter
+under People is off by default. No defaults changed.*
 
-- **In flight** on `codex/manners-reports`, including `codex/manners-audit`. Fixes for group buffs, combat buttons, the bar macro,
-  delayed thanks and pet moments, profile changes, page resets and personal text in bug reports.
-  Covers opening the window in combat, hunter care and gestures on the bar, fishing reminders
-  and the speech interval after a change of target or range.
-  People has an optional switch to skip passers-by above your level.
-  A follow-up covers combat cure hints, refreshed debuffs, roster changes,
-  generic buff requests, short buffs in towns, profile changes, chat opt-outs
-  and pet moments. Includes the companion echo fix from dd742378 (issue 133).
-  Defaults unchanged. The owner's `Manners-wt-handdrawn` stays untouched.
-- **Waiting on players:** 126 (cards the game decides are clickable while unseen; *Let my clicks through the
-  combat prompt* answers it), 125 (a chicken emote, not reproduced), 114, 113, 103, 94.
+- **Covered in 1.15.27** are issues 133 through 138. Issue 133 includes the companion echo fix from dd742378.
+- **Waiting on players** for 132, 128, 125 (a chicken emote, not reproduced), 114 and 113.
 - **Open ask:** a key for the class action cards (122): secure code cannot tell which card is lit.
 - **The menu, as shipped in 1.15.19:** Phases 1 to 12 of `Manners-menu-spec/HANDOFF.md`. Adapted from the mockup:
   tooltips not on keyboard focus and the look map click-only; sub-menus only on Pets; no "changed" dots on Look's
   tabs; the Diagnostics lamp square; the move editor's Undo/Redo/Hide as words; a spell not learned reads only
   "(not learned)" in Buff order.
 - **Waiting on the owner:** whether the `Manners-menu-spec` folder can go (not in git: ask before deleting).
-- **Waiting on players:** 112 (a priest's /thank seen twice for one Blessing of Wisdom; the check-up shows one
-  favour and one emote: 1.15.21 counts the game's echoes after each thank into the trail; asked for a new check-up
-  and what the two lines were), 103 (companion emote: retry by /target since 1.15.20; ask for `/manners debug`
-  after a moment if it still misses), 94 (Demon Skin: own buffs wait in cities and inns; no reply since 2 December).
+- **Also waiting on players** for 103 (companion targeting, separate from the emote error)
+  and 94 (Demon Skin, own buffs wait in cities and inns).
 - **Issue 99 settled from Forever 1.60.1.71309's data:** Read Leyline and Skysight are 2-minute racial cooldowns of
   15 and 30 s (no reminder); Attuned and Charged come from a leyline spot (SpellCastingRequirements focus 2246 and
   2271), with no spell to cast; a campsite buff that blocks a class buff is the game's refusal, already kept

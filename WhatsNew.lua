@@ -5,6 +5,31 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.15.27", date = "14 December 2026", sections = {
+		{ title = "Highlights", accent = "ffd100", entries = {
+			"|cffffd100Hunter pets|r can be fed, revived and praised from the Manners action bar macro, including with a controller.",
+			"|cffffd100In character|r lines follow your chosen interval again when you switch targets or move in and out of range.",
+			"|cffffd100Fishing lure|r reminders work again when the game is slow to identify your pole or leaves Fishing out of the profession list.",
+			"|cffffd100Opening /manners in a fight|r no longer triggers a blocked keyboard action.",
+		} },
+		{ title = "People", accent = "7cc4ff", entries = {
+			"|cff7cc4ffSkip passers-by above my level|r is off by default.",
+		} },
+		{ title = "In a fight", accent = "7cc4ff", entries = {
+			"|cff7cc4ffFight buttons|r tell you when to target someone before clicking.",
+			"|cff7cc4ffCure buttons|r only light for a spell you can use with the keys you chose.",
+		} },
+		{ title = "Fixes", accent = "ff9a52", entries = {
+			"|cffff9a52Moments with your companion|r no longer trigger an error after you interact with your pet.",
+			"|cffff9a52Group buffs|r keep track of who you owe when the same spell comes up for a different person.",
+			"|cffff9a52Buff requests|r keep your recipient rules after the first buff.",
+			"|cffff9a52My Buffs|r diagnostics now tell you which switch is off or when a reload is needed to start reminders.",
+			"|cffff9a52Profiles|r respect a manual choice during a loading screen.",
+			"|cffff9a52Thanks|r now respect changes you make while a message is waiting, including turning off whispers to unseen players.",
+			"|cffff9a52Manners: Pets|r greets your first summon after login and drops outdated gestures and meals when you change pets.",
+			"|cffff9a52Bug reports|r hide more player names and leave personal text out of the settings in a full check-up.",
+		} },
+	} },
 	{ version = "1.15.26", date = "10 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100Moving the fight buttons|r no longer leaves an invisible box behind that swallows your clicks.",
@@ -55,11 +80,6 @@ ns.WhatsNew = {
 			"|cffffd100Cure in a fight:|r the line and the tooltip say Shift-click or Ctrl-click when the cure somebody needs is the Shift or Ctrl one; somebody who joins mid-fight gets \"point at them and click\", not a button that is not there; attached under...",
 			"|cffffd100Options window:|r a switch's row lights under the pointer; no stray line under a panel's last switch after a click; a long On or Off word no longer runs over the switch's label.",
 			"|cffffd100Companion emote:|r your own thank to somebody, or a stranger's emote, is no longer taken for the companion emote missing its mark.",
-		} },
-	} },
-	{ version = "1.15.23", date = "7 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
-			"|cffffd100Cure in a fight:|r each person in your party who needs your cure now gets a small button of their own with their name above the cure button, and a click on it cures that person.",
 		} },
 	} },
 }

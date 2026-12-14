@@ -1,14 +1,31 @@
 # Changelog
 
-## Unreleased
+## 1.15.27
+
+*14 December 2026*
+
+### Highlights
+- **Hunter pets** can be fed, revived and praised from the Manners action bar macro, including with a controller.
+- **In character** lines follow your chosen interval again when you switch targets or move in and out of range.
+- **Fishing lure** reminders work again when the game is slow to identify your pole or leaves Fishing out of the profession list.
+- **Opening /manners in a fight** no longer triggers a blocked keyboard action.
+
+### People
+- **Skip passers-by above my level** is off by default. Turn it on under People to skip higher-level strangers while still helping your group, people who buff you or ask, your target and your focus.
+
+### In a fight
+- **Fight buttons** tell you when to target someone before clicking. Cures follow refreshed debuffs and party changes, including disconnects and rejoins.
+- **Cure buttons** only light for a spell you can use with the keys you chose. Changing a binding updates which buttons accept clicks.
 
 ### Fixes
-- **Moments with your companion:** no more error message after a press on your pet.
-- **Fight buttons** tell you when to target someone before clicking. Cures follow refreshed debuffs and party changes.
+- **Moments with your companion** no longer trigger an error after you interact with your pet.
+- **Group buffs** keep track of who you owe when the same spell comes up for a different person. A campsite check the game blocks no longer stops the rest of the scan.
 - **Buff requests** keep your recipient rules after the first buff. Short buffs stay on hold in town even after the person leaves your sight.
+- **My Buffs** diagnostics now tell you which switch is off or when a reload is needed to start reminders.
 - **Profiles** respect a manual choice during a loading screen. Pasting settings keeps your chat and automatic companion choices.
-- **Thanks** cancel a waiting whisper if you turn off thanking unseen players.
-- **Pets** greet your first summon and drop outdated gestures and meals. A blocked journal summon stops retries.
+- **Thanks** now respect changes you make while a message is waiting, including turning off whispers to unseen players.
+- **Manners: Pets** greets your first summon after login and drops outdated gestures and meals when you change pets. A blocked journal summon stops retries.
+- **Bug reports** hide more player names and leave personal text out of the settings in a full check-up.
 
 ## 1.15.26
 
