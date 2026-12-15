@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Thanks
+- **My own thank-you lines:** under *Whisper a thank-you to people I can't buff back*, write your own lines, one per
+  line, with `{name}` and `{buff}`. The whispered thank-you says one of them instead of an In character line.
+  Left empty, nothing changes.
+
 ### My own buffs
 - **Which food** has a third way, *The one I have fewest of*: a small stack is eaten up first, which frees a bag slot. The best one you can eat stays the default.
 

@@ -1109,6 +1109,10 @@ local defaults = {
 			-- How often I say a line (Speech.lua, ns.LineTurn): 1 says a line with every buff, 2, 3 or 5 one buff in that many; the others are cast without a word. Asked for on Discord (issue 109).
 			lineEvery = 1,
 			leftOut = {},
+			-- My own thank-you lines (Speech.lua, ns.ThankWhisper; asked for on
+			-- GitHub, issue 129): one per line, whispered in place of an In
+			-- character line when the whispered thank-you goes. Empty: In character.
+			thankOwn = "",
 		},
 
 		-- owedOnly, to match the flash, which only pulses for a favour owed.
@@ -6634,6 +6638,7 @@ function ns.ClampSettings()
 		end
 		speech.leftOut = clean
 	end
+	if type(speech.thankOwn) ~= "string" then speech.thankOwn = "" end
 	if ns.InCharacter then ns.InCharacter.Repair(speech) end
 
 	-- Everything with a fixed set of values, checked against that set: an

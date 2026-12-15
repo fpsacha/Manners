@@ -704,6 +704,7 @@ ns.WindowLayout = {
 					{ "click.thankEmoteMore", indent = 2, columns = 4 },
 					{ "click.thankOdd", indent = true },
 					"click.thankWhisper",
+					{ "click.thankOwn", indent = true },
 					-- The pause, the press and the nobody-could-name rule hold for
 					-- the /thank and the whisper alike: live while either is on, so
 					-- none sits under one switch.
@@ -1385,6 +1386,7 @@ ns.WindowLayout = {
 		["click.thankDelay"] = L["delay wait pause seconds later"],
 		["click.phrases"] = L["custom own reply replies message messages phrase phrases rp roleplay text words"],
 		["click.mixedLines"] = L["custom own reply replies message messages phrase phrases rp roleplay text words"],
+		["click.thankOwn"] = L["custom own thanks thank whisper message words text roleplay rp"],
 		["who.askOwn"] = L["custom own reply message words text"],
 		["who.askNow"] = L["ask request buff missing now city button"],
 		["advanced.format"] = L["custom own words text message wording"],
@@ -1415,6 +1417,7 @@ ns.WindowLayout = {
 		["click.lineEvery"] = "click.enabled",
 		["click.leaveOutLast"] = "click.enabled",
 		["click.leftOut"] = "click.enabled",
+		["click.thankOwn"] = "click.thankWhisper",
 		["click.roll"] = "click.enabled",
 		-- My group's pets too, shown only while My party and raid is on.
 		["who.pets"] = "who.group",

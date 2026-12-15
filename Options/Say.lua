@@ -24,6 +24,8 @@ THANKS_ONLY.thankNotInGroup = true
 THANKS_ONLY.thankNotInRaid = true
 -- And First name only, which the whispered thank-you says too.
 THANKS_ONLY.firstNameOnly = true
+-- And My own thank-you lines, which that whisper says.
+THANKS_ONLY.thankOwn = true
 
 -- How often my own lines are said (speech.mixedShare; Speech.lua, OwnTurn).
 local MIXED_SHARES = { "third", "half", "twothirds", "always" }
@@ -212,6 +214,19 @@ function Page.BuildSpeechTab()
 				width = "full",
 				get = function() return P().thankWhisper end,
 				set = function(_, v) P().thankWhisper = v end,
+			},
+			-- Asked for on GitHub (issue 129): the words of the whispered thank-you,
+			-- one line each, instead of an In character line (Speech.lua, OwnThankLine).
+			thankOwn = {
+				type = "input",
+				name = L["My own thank-you lines"],
+				desc = L["One per line. When the whispered thank-you goes, it says one of these instead of an In character line. {name} is their name and {buff} is the spell; a line with {buff} is left unsaid when the spell is not known. Leave it empty to keep the In character lines."],
+				order = 11.71,
+				multiline = 5,
+				width = "full",
+				disabled = function() return P().thankWhisper ~= true end,
+				get = function() return SP().thankOwn or "" end,
+				set = function(_, v) SP().thankOwn = type(v) == "string" and v or "" end,
 			},
 			-- Asked for on CurseForge by a player who keeps the game's friendly
 			-- nameplates off: a buff from somebody the game names to nobody is

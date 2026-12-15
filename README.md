@@ -251,6 +251,7 @@ Might on a caster, or Arcane Intellect on a warrior or rogue, with a puzzled emo
 *How often I say a line* (with every buff by default) can say a line with only one buff in two, three or five; the others are cast without a word, and a thank-you whisper or an ask is never held back.
 *Don't thank anybody while I'm in a raid* (off) keeps the thanks for parties and passers-by, and
 *Say a line in chat when I log in* can be unticked.
+*My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}` and `{buff}`.
 
 ### In a fight
 What the prompt does when a fight starts. *Hide the prompt in a fight* (off)

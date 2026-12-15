@@ -636,7 +636,47 @@ do
 	-- ThankByName): then the name goes as WhisperName lets a tokenless one go,
 	-- a bare name only once the client says by their GUID that it is somebody
 	-- of your own realm. True when it went.
+	-- The player's own thank-you lines (speech.thankOwn), one per line: one
+	-- other than the last, with {name} their first name and {buff} what they
+	-- gave. A line that needs the buff's name goes unsaid where it is not known.
+	local lastOwnThank
+	function ns.OwnThankLine(seen)
+		local speech = addon.db and addon.db.profile and addon.db.profile.speech
+		local raw = speech and speech.thankOwn
+		if type(raw) ~= "string" or raw:match("^%s*$") then return nil end
+		local spell = type(seen.key) == "number" and ns.SpellNameFor(seen.key) or nil
+		local first = ns.ShortName(seen.name)
+		local choices = {}
+		for row in raw:gmatch("[^\r\n]+") do
+			row = row:gsub("|", ""):match("^%s*(.-)%s*$")
+			if row ~= "" and not (row:find("{buff}", 1, true) and not spell) then
+				row = row:gsub("{name}", function() return first end):gsub("{buff}", function() return spell end)
+				if #row > 250 then row = row:sub(1, 250) end
+				choices[#choices + 1] = row
+			end
+		end
+		if #choices == 0 then return nil end
+		local pick = choices[math.random(#choices)]
+		if #choices > 1 and pick == lastOwnThank then
+			for _, text in ipairs(choices) do
+				if text ~= lastOwnThank then pick = text break end
+			end
+		end
+		lastOwnThank = pick
+		return pick
+	end
+
 	function ns.ThankWhisper(seen, unit)
+		local own = ns.OwnThankLine(seen)
+		if own then
+			local to = WhisperName({ name = seen.name, unit = unit,
+				targetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })
+			if not to then return false end
+			local chat = _G.C_ChatInfo
+			local send = chat and type(chat.SendChatMessage) == "function" and chat.SendChatMessage or _G.SendChatMessage
+			if type(send) ~= "function" then return false end
+			return pcall(send, own, "WHISPER", nil, to) == true
+		end
 		local rp = ns.InCharacter
 		if not (rp and rp.Pick) then return false end
 		local to = WhisperName({ name = seen.name, unit = unit,

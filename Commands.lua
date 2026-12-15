@@ -1060,6 +1060,8 @@ do
 		["ask.blessing"] = true,
 		-- My own words: free text, so kept as the player has it too.
 		["ask.own"] = true,
+		-- My own thank-you lines: free text, kept as the player has it.
+		["speech.thankOwn"] = true,
 		["ask.inTowns"] = true,
 		["ask.rest"] = true,
 		["ask.targetNow"] = true,
@@ -1404,7 +1406,7 @@ do
 
 	-- The public check-up needs the switches but no custom prose or guild list.
 	local PRIVATE_FIELDS = {
-		["speech.phrases"] = true, ["speech.mixedLines"] = true, ["ask.own"] = true,
+		["speech.phrases"] = true, ["speech.mixedLines"] = true, ["ask.own"] = true, ["speech.thankOwn"] = true,
 		["filters.skipGuilds"] = true, ["prompt.format"] = true,
 	}
 	function ns.ExportSettings(report)
