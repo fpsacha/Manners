@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.15.28
 
 *15 December 2026*
 

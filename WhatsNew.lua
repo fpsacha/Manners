@@ -5,6 +5,22 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.15.28", date = "15 December 2026", sections = {
+		{ title = "Highlights", accent = "ffd100", entries = {
+			"|cffffd100My own thank-you lines:|r write what the whispered thank-you says, in your own words.",
+			"|cffffd100Shadow Protection|r can be kept for yourself with |cffffffffOffer Shadow Protection to: Only me|r.",
+			"|cffffd100Which food|r can pick the one you have fewest of.",
+		} },
+		{ title = "Thanks", accent = "7cc4ff", entries = {
+			"|cff7cc4ffMy own thank-you lines:|r under |cffffffffWhisper a thank-you to people I can't buff back|r, write your own lines, one per line, with {name} and {buff}.",
+		} },
+		{ title = "Who to buff", accent = "7cc4ff", entries = {
+			"|cff7cc4ffOffer Shadow Protection to: Only me:|r a priest can keep Shadow Protection for themselves; nobody else is offered it.",
+		} },
+		{ title = "My own buffs", accent = "7cc4ff", entries = {
+			"|cff7cc4ffWhich food|r has a third way, |cffffffffThe one I have fewest of|r: a small stack is eaten up first, which frees a bag slot.",
+		} },
+	} },
 	{ version = "1.15.27", date = "14 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100Hunter pets|r can be fed, revived and praised from the Manners action bar macro, including with a controller.",
@@ -73,13 +89,6 @@ ns.WhatsNew = {
 	{ version = "1.15.25", date = "7 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100Battlegrounds on WoW Forever:|r the game hides your team's buffs for the whole match, so with |cffffffffDon't offer when the game hides their buffs|r ticked nobody on your team is offered; /manners debug now says so inside the match.",
-		} },
-	} },
-	{ version = "1.15.24", date = "7 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
-			"|cffffd100Cure in a fight:|r the line and the tooltip say Shift-click or Ctrl-click when the cure somebody needs is the Shift or Ctrl one; somebody who joins mid-fight gets \"point at them and click\", not a button that is not there; attached under...",
-			"|cffffd100Options window:|r a switch's row lights under the pointer; no stray line under a panel's last switch after a click; a long On or Off word no longer runs over the switch's label.",
-			"|cffffd100Companion emote:|r your own thank to somebody, or a stranger's emote, is no longer taken for the companion emote missing its mark.",
 		} },
 	} },
 }
