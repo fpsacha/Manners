@@ -448,6 +448,8 @@ day-fixes-review2: the resting line waits while Manners is switched off or snooz
 detectgroup: another warlock's Detect Invisibility on you is a favour, thanked as such: Anna's Detect Invisibility was taken for nobody's favour: no 'buffed you', no debt
 ## downrank-fortitude.lua
 downrank-fort: a passer-by remembered keeps the rank for their level: SKIPPED -- Anna under the cursor was not offered
+downrank-fort: a skipped rank does not cause a repeat offer: no initial rank 3 offer
+downrank-fort: a skipped rank does not cause a repeat offer: their best trained rank did not count
 downrank-fort: forever: a rank never learned is skipped: SKIPPED -- Anna was not on the prompt
 downrank-fort: forever: level 20 gets rank 3: SKIPPED -- Anna was not on the prompt
 downrank-fort: the rank's words are asked for at login: the login asked the client for no words of rank 10938, 10937, 2791, 1245, 1244, 1243
@@ -473,6 +475,8 @@ forever-tracking: a memory or a pick of it on Tracking moves across: SKIPPED -- 
 forever-tracking: a tick or Tracking off keeps it off: SKIPPED -- Find Treasure is not a family of its own here
 forever-tracking: never had Find Treasure up, never asked for it: SKIPPED -- Find Treasure is not a family of its own here
 forever-tracking: the page has a switch for it: Who to buff has no Find Treasure control
+## fullreport.lua
+fullreport: the trail says what happened, by alias, and is kept short: the trail is missing the favour for spell 10938 under the caster's alias
 ## groupbuffs.lua
 groupbuffs: a Greater Blessing counts one class: no Greater Blessing for four warriors missing Might
 groupbuffs: a Greater Blessing never replaces another of ours (another paladin's Kings): no Greater Blessing though the Kings on the fifth warrior is not ours
@@ -494,6 +498,7 @@ groupbuffs: a refused press gives everybody it covered back: SKIPPED -- the pres
 groupbuffs: after it lands nobody it covered is offered again: SKIPPED -- the press did not cast the group spell: /target Bram / /cast Arcane Intellect / /targetlasttarget
 groupbuffs: an in-character line names the group spell (Arcane Brilliance): SKIPPED -- no preset control or no group cast
 groupbuffs: an in-character line names the group spell (Gift of the Wild): SKIPPED -- no preset control or no group cast
+groupbuffs: an independent Oath does not block Greater Might: an independent Oath held the class back
 groupbuffs: entering a town says how many reagents are left: a second event while resting said more:
 groupbuffs: entering a town says how many reagents are left: arriving again did not say it again:
 groupbuffs: entering a town says how many reagents are left: arriving with 4 said:
@@ -515,6 +520,7 @@ groupbuffs: the notes wait for the chat lines to be on: the out-of-reagent note 
 groupbuffs: the panel shows the group spell's icon: SKIPPED -- no group cast or no icon
 groupbuffs: the rank known decides the reagent (first rank, berries): no Gift of the Wild with the right reagent in the bags
 groupbuffs: the rank known decides the reagent (second rank, thornroot): no Gift of the Wild with the right reagent in the bags
+groupbuffs: the same group cast follows a new person owed: no group version to arm
 groupbuffs: the settings: the controls are hidden from a mage
 groupbuffs: the settings: the threshold does not say it counts your party or raid: How many in one party must be missing it first.
 groupbuffs: the settings: the toggle does not name the mage's own group spell: Cast your class's group version, once learned, when enough of one party need it and you carry the reagent.
@@ -701,6 +707,7 @@ prompt5: a press after your target changed hands it back (still targeted): SKIPP
 prompt5: a pull inside the fuse does not freeze the dropped person's macro: SKIPPED -- Anna was not armed: /target Anna / /cast [help] Arcane Intellect
 prompt5: a pull inside the hold arms whoever the queue holds: SKIPPED -- the panel named Anna to start with
 prompt5: a shout pressed after she walked out of earshot keeps the debt (fused): SKIPPED -- Anna was not on the prompt measured inside the shout's reach: Anna, ranged true
+prompt5: a shout pressed after she walked out of earshot keeps the debt (fused, token lost): SKIPPED -- Anna was not on the prompt measured inside the shout's reach: Anna, ranged true
 prompt5: a shout pressed after she walked out of earshot keeps the debt (held): SKIPPED -- Anna was not on the prompt measured inside the shout's reach: Bert, ranged true
 ## ids-online.lua
 ids-online: Reagent Economy offers the group spell with no reagent (druid): a druid with Reagent Economy and no Wild Thornroot was not offered Gift of the Wild, which the game lets them cast without it
@@ -754,6 +761,12 @@ a refused cast puts the ledger back: SKIPPED -- no favour was filed, so there is
 buffs given unprompted are filed under group or strangers: SKIPPED -- nobody was offered
 buffs given unprompted are filed under group or strangers: SKIPPED -- the group member was not offered as one
 ## lineevery.lua
+lineevery: In character on the bar follows a change of range: no line after a change of range
+lineevery: In character on the bar follows a change of range: the bar skipped the count after a change of range
+lineevery: In character on the bar follows a change of range: the prompt missed the eligible turn
+lineevery: In character on the bar follows a change of target: no line after a change of target
+lineevery: In character on the bar follows a change of target: the bar skipped the count after a change of target
+lineevery: In character on the bar follows a change of target: the prompt missed the eligible turn
 lineevery: a new profile says a line with every buff: press 1 left the line out: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 lineevery: a new profile says a line with every buff: press 2 left the line out: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 lineevery: a new profile says a line with every buff: press 3 left the line out: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
@@ -775,7 +788,9 @@ linger: a press on a remembered stranger targets them by name (Camelot): SKIPPED
 linger: a pull under the cursor arms whoever the queue holds (with Bert waiting): SKIPPED -- Anna was not held under the cursor
 linger: a pull under the cursor arms whoever the queue holds (with nobody): SKIPPED -- Anna was not held under the cursor
 linger: a remembered asker after asking again: SKIPPED -- Anna was not remembered as asking once the cursor left her
+linger: a remembered asker after entering a quiet inn: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker after requests switched off: SKIPPED -- Anna was not remembered as asking once the cursor left her
+linger: a remembered asker after the buff becomes group only: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker after the request answered: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker after the request ran out: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker who asks for something else is let go: threw: linger.lua:N: attempt to index a nil value
@@ -964,6 +979,7 @@ menu-icons: a switch naming your spell wears its icon, one naming none wears not
 ## menu.lua
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a paladin's switches are not placed
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a priest's switches are not placed
+menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: a priest's Divine Spirit is off the short list
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: SKIPPED -- who fits the window on this client
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
 ## menupass-search.lua

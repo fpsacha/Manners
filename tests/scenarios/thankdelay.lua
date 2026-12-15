@@ -295,7 +295,9 @@ do
 				if path == "click.thankDelay" then
 					-- Right after the whisper, drawn at the section's own level: the
 					-- pause is live while either thank is on, so no one switch owns it.
+					-- (the whisper's own lines box, indented under it, may sit between)
 					local before = section.items[i - 1]
+					if type(before) == "table" and before[1] == "click.thankOwn" then before = section.items[i - 2] end
 					found = section.key == "click.speech" and type(item) == "string" and before == "click.thankWhisper"
 				end
 			end

@@ -517,6 +517,8 @@ forever-tracking: a memory or a pick of it on Tracking moves across: SKIPPED -- 
 forever-tracking: a tick or Tracking off keeps it off: SKIPPED -- Find Treasure is not a family of its own here
 forever-tracking: never had Find Treasure up, never asked for it: SKIPPED -- Find Treasure is not a family of its own here
 forever-tracking: the page has a switch for it: Who to buff has no Find Treasure control
+## fullreport.lua
+fullreport: the trail says what happened, by alias, and is kept short: the trail is missing the favour for spell 10938 under the caster's alias
 ## groupbuffs.lua
 groupbuffs: a Greater Blessing counts one class: no Greater Blessing for four warriors missing Might
 groupbuffs: a Greater Blessing never replaces another of ours (another paladin's Kings): no Greater Blessing though the Kings on the fifth warrior is not ours
@@ -756,6 +758,7 @@ prompt5: a press after your target changed hands it back (still targeted): SKIPP
 prompt5: a pull inside the fuse does not freeze the dropped person's macro: SKIPPED -- Anna was not armed: /target Anna / /cast [help] Arcane Intellect
 prompt5: a pull inside the hold arms whoever the queue holds: SKIPPED -- the panel named Anna to start with
 prompt5: a shout pressed after she walked out of earshot keeps the debt (fused): SKIPPED -- Anna was not on the prompt measured inside the shout's reach: Anna, ranged true
+prompt5: a shout pressed after she walked out of earshot keeps the debt (fused, token lost): SKIPPED -- Anna was not on the prompt measured inside the shout's reach: Anna, ranged true
 prompt5: a shout pressed after she walked out of earshot keeps the debt (held): SKIPPED -- Anna was not on the prompt measured inside the shout's reach: Bert, ranged true
 ## ids-online.lua
 ids-online: Reagent Economy offers the group spell with no reagent (druid): a druid with Reagent Economy and no Wild Thornroot was not offered Gift of the Wild, which the game lets them cast without it
@@ -819,6 +822,12 @@ a refused cast puts the ledger back: SKIPPED -- no favour was filed, so there is
 buffs given unprompted are filed under group or strangers: SKIPPED -- nobody was offered
 buffs given unprompted are filed under group or strangers: SKIPPED -- the group member was not offered as one
 ## lineevery.lua
+lineevery: In character on the bar follows a change of range: no line after a change of range
+lineevery: In character on the bar follows a change of range: the bar skipped the count after a change of range
+lineevery: In character on the bar follows a change of range: the prompt missed the eligible turn
+lineevery: In character on the bar follows a change of target: no line after a change of target
+lineevery: In character on the bar follows a change of target: the bar skipped the count after a change of target
+lineevery: In character on the bar follows a change of target: the prompt missed the eligible turn
 lineevery: a new profile says a line with every buff: press 1 left the line out: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 lineevery: a new profile says a line with every buff: press 2 left the line out: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 lineevery: a new profile says a line with every buff: press 3 left the line out: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
@@ -840,7 +849,9 @@ linger: a press on a remembered stranger targets them by name (Camelot): SKIPPED
 linger: a pull under the cursor arms whoever the queue holds (with Bert waiting): SKIPPED -- Anna was not held under the cursor
 linger: a pull under the cursor arms whoever the queue holds (with nobody): SKIPPED -- Anna was not held under the cursor
 linger: a remembered asker after asking again: SKIPPED -- Anna was not remembered as asking once the cursor left her
+linger: a remembered asker after entering a quiet inn: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker after requests switched off: SKIPPED -- Anna was not remembered as asking once the cursor left her
+linger: a remembered asker after the buff becomes group only: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker after the request answered: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker after the request ran out: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker who asks for something else is let go: threw: linger.lua:N: attempt to index a nil value
@@ -1038,6 +1049,7 @@ menu: each buff has a row of its own, with that buff's own switch under it: SKIP
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a priest's switches are not placed
 menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: PRIEST: Who to buff is not in the sidebar
 menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: who.self is off the simple view
+menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: a priest's Divine Spirit is off the short list
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: SKIPPED -- who fits the window on this client
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
 ## menupass-say.lua
