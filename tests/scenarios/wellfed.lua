@@ -477,6 +477,55 @@ do
 	end)
 end
 
+-- The one I have fewest of (a CurseForge request, 14 December 2026): a small
+-- stack is eaten up first, so its bag slot comes free; a tie goes to the weaker
+-- food, and one ticked under Never remind me about is never picked.
+do
+	local scenario = "wellfed: Which food picks the one you hold fewest of"
+	with(scenario, { on = true, level = 60 }, function(ns, data)
+		local best, worst = data[1], data[#data]
+		if best[2] <= worst[2] then
+			fail(scenario, "SKIPPED -- the table's best and worst are the same level")
+			return
+		end
+		local own = ns.db.profile.ownBuffs
+		own.foodOrder = "fewest"
+		stock(ns, { [best[1]] = 2, [worst[1]] = 9 })
+		Mock.advance(1)
+		if key(mine(ns)) ~= "food" .. best[1] then
+			fail(scenario, "two of the best and nine of the worst offered " .. key(mine(ns)))
+		end
+		stock(ns, { [best[1]] = 9, [worst[1]] = 2 })
+		Mock.advance(1)
+		if key(mine(ns)) ~= "food" .. worst[1] then
+			fail(scenario, "nine of the best and two of the worst offered " .. key(mine(ns)))
+		end
+		-- As many of each: the weaker one.
+		stock(ns, { [best[1]] = 3, [worst[1]] = 3 })
+		Mock.advance(1)
+		if key(mine(ns)) ~= "food" .. worst[1] then
+			fail(scenario, "as many of each offered " .. key(mine(ns)) .. ", not the weaker")
+		end
+		-- The smaller stack ticked to be left out: the other.
+		stock(ns, { [best[1]] = 9, [worst[1]] = 2 })
+		own.leave["food" .. worst[1]] = true
+		Mock.advance(1)
+		if key(mine(ns)) ~= "food" .. best[1] then
+			fail(scenario, "the smaller stack ticked under Never remind me about, offered " .. key(mine(ns)))
+		end
+		own.leave["food" .. worst[1]] = false
+		-- The page lists it third, reads it back, and the repair keeps it.
+		local control = findOption(ns.optionsTable, "ownFoodChoice")
+		if not control then fail(scenario, "Who to buff has no Which food") return end
+		if not control.values().fewest or control.sorting()[3] ~= "fewest" then
+			fail(scenario, "Which food does not list the fewest third")
+		end
+		if control.get() ~= "fewest" then fail(scenario, "the fewest picked reads " .. tostring(control.get())) end
+		ns.ClampSettings()
+		if own.foodOrder ~= "fewest" then fail(scenario, "the repair turned the fewest into " .. tostring(own.foodOrder)) end
+	end)
+end
+
 do
 	local scenario = "wellfed: the Which food choice lists the foods, reads and writes, and is repaired"
 	with(scenario, { on = true, level = 60 }, function(ns, data)

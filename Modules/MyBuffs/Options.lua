@@ -635,11 +635,11 @@ local function AddSelfControls(args)
 			ownFoodChoice = {
 				type = "select",
 				name = L["Which food"],
-				desc = L["Which food Manners reminds you to eat when you have several in your bags. The best one you can eat is what it did before. The weakest first uses up your cheaper food. Or pick one of the foods in your bags by name. A food you tick under Never remind me about is never picked."],
+				desc = L["Which food Manners reminds you to eat when you have several in your bags. The best one you can eat is what it did before. The weakest first uses up your cheaper food. The one I have fewest of eats up a small stack first, which frees a bag slot. Or pick one of the foods in your bags by name. A food you tick under Never remind me about is never picked."],
 				order = 15.795,
 				width = "full",
 				values = function()
-					local values = { best = L["The best one I can eat"], weakest = L["The weakest first"] }
+					local values = { best = L["The best one I can eat"], weakest = L["The weakest first"], fewest = L["The one I have fewest of"] }
 					for _, family in ipairs(ns.KnownOwnFamilies()) do
 						if family.food then
 							for _, spell in ipairs(family.spells) do
@@ -659,7 +659,7 @@ local function AddSelfControls(args)
 						end
 					end
 					table.sort(foods, function(a, b) return a[2] < b[2] end)
-					local out = { "best", "weakest" }
+					local out = { "best", "weakest", "fewest" }
 					for _, food in ipairs(foods) do out[#out + 1] = food[1] end
 					return out
 				end,
@@ -675,7 +675,7 @@ local function AddSelfControls(args)
 				-- then does, until it is back.
 				get = function()
 					local order = ns.db.profile.ownBuffs.foodOrder
-					if order == "best" or order == "weakest" then return order end
+					if order == "best" or order == "weakest" or order == "fewest" then return order end
 					for _, family in ipairs(ns.KnownOwnFamilies()) do
 						if family.food then
 							for _, spell in ipairs(family.spells) do

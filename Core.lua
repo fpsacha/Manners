@@ -685,8 +685,10 @@ local defaults = {
 			petChoice = "last",
 			-- Which food Well Fed reminds you to eat with several in the bags
 			-- (Core.lua, FoodByChoice): "best" (the first you can eat in the
-			-- table's order, as it always was), "weakest" (the lowest level first)
-			-- or a food's own key ("food" and its item id).
+			-- table's order, as it always was), "weakest" (the lowest level first),
+			-- "fewest" (the one with the fewest left in the bags, asked for on
+			-- CurseForge to free a bag slot) or a food's own key ("food" and its
+			-- item id).
 			foodOrder = "best",
 			-- Per family, by its key: "auto" (Automatic, or ticked for a family of one),
 			-- a spell's key (always that one), or "off" (Don't remind me). Filled below.
@@ -4093,6 +4095,20 @@ do
 			end
 			return nil
 		end
+		-- The one you hold fewest of, so a small stack is eaten up and its bag
+		-- slot comes free; a tie goes to the weaker one.
+		if order == "fewest" then
+			local spells = family.spells
+			local least, held
+			for n = #spells, 1, -1 do
+				local spell = spells[n]
+				if not LeftOut(spell) and ScrollReady(spell) then
+					local count = ScrollCount(spell)
+					if not held or count < held then least, held = spell, count end
+				end
+			end
+			return least
+		end
 		local named = ns.FindOwnSpell(order)
 		if named and named.family == family and not LeftOut(named) and ScrollReady(named) then return named end
 		return nil
@@ -6676,7 +6692,7 @@ function ns.ClampSettings()
 	do
 		local order = profile.ownBuffs.foodOrder
 		if not (type(order) == "string" and order:match("^food%d+$")) then
-			oneOf(profile.ownBuffs, "foodOrder", { best = true, weakest = true }, "best")
+			oneOf(profile.ownBuffs, "foodOrder", { best = true, weakest = true, fewest = true }, "best")
 		end
 	end
 	-- Built from the tier list, so a new distance is never rejected here.

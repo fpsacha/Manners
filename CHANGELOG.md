@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### My own buffs
+- **Which food** has a third way, *The one I have fewest of*: a small stack is eaten up first, which frees a bag slot. The best one you can eat stays the default.
+
 ## 1.15.27
 
 *14 December 2026*

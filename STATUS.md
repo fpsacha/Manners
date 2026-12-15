@@ -14,7 +14,9 @@ group buffs, requests, delayed thanks, profiles and report privacy. The new leve
 under People is off by default. No defaults changed.*
 
 - **Covered in 1.15.27** are issues 133 through 138. Issue 133 includes the companion echo fix from dd742378.
-- **Waiting on players** for 132, 128, 125 (a chicken emote, not reproduced), 114 and 113.
+- **Unreleased (issue 139, branch `feedback-20261214`):** Which food's third way, *The one I have fewest of*
+  (`ownBuffs.foodOrder = "fewest"`, Core.lua `FoodByChoice`; the default stays `best`). `tests/scenarios/wellfed.lua`.
+- **Waiting on players** for 141 (no cleanse offered in a 20-player Hyjal raid), 132, 128, 125 (a chicken emote, not reproduced), 114 and 113.
 - **Open ask:** a key for the class action cards (122): secure code cannot tell which card is lit.
 - **The menu, as shipped in 1.15.19:** Phases 1 to 12 of `Manners-menu-spec/HANDOFF.md`. Adapted from the mockup:
   tooltips not on keyboard focus and the look map click-only; sub-menus only on Pets; no "changed" dots on Look's

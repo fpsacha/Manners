@@ -42,7 +42,7 @@ mutate("Core.lua",
        expect="by default the order is", script=S)
 
 mutate("Core.lua",
-       "\t\t\toneOf(profile.ownBuffs, \"foodOrder\", { best = true, weakest = true }, \"best\")\n",
+       "\t\t\toneOf(profile.ownBuffs, \"foodOrder\", { best = true, weakest = true, fewest = true }, \"best\")\n",
        "\t\t\tlocal _ = 0\n",
        "whichfood: a damaged order kept",
        expect="a damaged order was left", script=S)
@@ -64,3 +64,40 @@ mutate("Modules/MyBuffs/Layout.lua",
        "",
        "whichfood: the choice not placed on the page",
        expect="ownFoodChoice", script=S)
+
+# The one I have fewest of ("wellfed: Which food picks the one you hold fewest of").
+mutate("Core.lua",
+       "\t\t\t\t\tif not held or count < held then least, held = spell, count end\n",
+       "\t\t\t\t\tif not held or count > held then least, held = spell, count end\n",
+       "whichfood: the fewest picks the biggest stack",
+       expect="two of the best and nine of the worst offered", script=S)
+
+mutate("Core.lua",
+       "\t\t\t\t\tif not held or count < held then least, held = spell, count end\n",
+       "\t\t\t\t\tif not held or count <= held then least, held = spell, count end\n",
+       "whichfood: as many of each goes to the better food",
+       expect="as many of each offered", script=S)
+
+mutate("Core.lua",
+       "\t\t\t\tif not LeftOut(spell) and ScrollReady(spell) then\n\t\t\t\t\tlocal count = ScrollCount(spell)\n",
+       "\t\t\t\tif ScrollReady(spell) then\n\t\t\t\t\tlocal count = ScrollCount(spell)\n",
+       "whichfood: the fewest ignores what is ticked to leave out",
+       expect="the smaller stack ticked under Never remind me about", script=S)
+
+mutate("Core.lua",
+       "{ best = true, weakest = true, fewest = true }, \"best\")",
+       "{ best = true, weakest = true }, \"best\")",
+       "whichfood: the repair throws the fewest away",
+       expect="the repair turned the fewest into", script=S)
+
+mutate("Modules/MyBuffs/Options.lua",
+       "if order == \"best\" or order == \"weakest\" or order == \"fewest\" then return order end",
+       "if order == \"best\" or order == \"weakest\" then return order end",
+       "whichfood: the fewest reads back as the best",
+       expect="the fewest picked reads", script=S)
+
+mutate("Modules/MyBuffs/Options.lua",
+       "local out = { \"best\", \"weakest\", \"fewest\" }",
+       "local out = { \"best\", \"weakest\" }",
+       "whichfood: the fewest not in the list's order",
+       expect="does not list the fewest third", script=S)
