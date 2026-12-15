@@ -7,7 +7,7 @@
 -- The warlock's marks are talents that favour fire or shadow. Read by
 -- Core.lua's Best, which counts the talents taken (Automatic: the school of a
 -- mage's scroll or a warlock's stone, the role an oil serves). Build:
---   camelot  1.60.1.71346
+--   camelot  1.60.1.71427
 
 local _, ns = ...
 
