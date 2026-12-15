@@ -79,7 +79,7 @@ mutate("Options/Advanced.lua",
 
 # --- Offer to: Only me (1.11.7) ---
 mutate("Core.lua",
-       "\t\tif opts.meOnly and buff.tankChoice and opts.meOnly[buff.key] and not freed then return false end\n",
+       "\t\tif opts.meOnly and (buff.tankChoice or buff.meChoice) and opts.meOnly[buff.key] and not freed then return false end\n",
        "",
        "tankonly: Only me holds nothing back",
        expect="tankonly: Only me offers nobody else the buff and still reminds you", script=S)
@@ -122,7 +122,7 @@ mutate("Options/Advanced.lua",
 
 # --- the two paths the fuzzer found (1.11.9) ---
 mutate("Queue.lua",
-       "\tif memo.buff.tankChoice and meOnly and meOnly[key] and not named then return false end\n",
+       "\tif (memo.buff.tankChoice or memo.buff.meChoice) and meOnly and meOnly[key] and not named then return false end\n",
        "",
        "tankonly: a remembered passer-by keeps a buff held to you",
        expect="tankonly: Only me holds a passer-by remembered before it was set", script=S)

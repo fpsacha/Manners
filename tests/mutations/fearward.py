@@ -8,7 +8,7 @@ S = "runscenarios.py"
 # The Classic Era entry (the first of three, which Forever copies), told apart
 # by the lines before it.
 BEFORE = ("\t\t\t-- every ten minutes. Forever's copy and Burning Crusade's are the same.\n"
-          "\t\t\toptIn = true,\n\t\t},\n"
+          "\t\t\toptIn = true,\n\t\t\tmeChoice = true,\n\t\t},\n"
           "\t\t-- Issue 99, the owner's request: off until ticked; one tank of your group at\n"
           "\t\t-- a time; never while it cools down; its favour is thanked with the lines\n"
           "\t\t-- written for it (gift).\n")

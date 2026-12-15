@@ -312,7 +312,7 @@ local function AddBuffToggles(args)
 				disabled = function() return not ns.IsBuffKnown(buff) or B().skip[buff.key] == true end,
 				get = function() return B().meOnly[buff.key] and "me" or "all" end,
 				set = function(_, value)
-					B().meOnly[buff.key] = (value == "me") or nil
+					B().meOnly[buff.key] = value == "me" and true or nil
 					restyleAndMacro()
 				end,
 			}
