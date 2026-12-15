@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+*15 December 2026*
+
+### Highlights
+- **My own thank-you lines:** write what the whispered thank-you says, in your own words.
+- **Shadow Protection** can be kept for yourself with *Offer Shadow Protection to: Only me*.
+- **Which food** can pick the one you have fewest of.
+
 ### Thanks
 - **My own thank-you lines:** under *Whisper a thank-you to people I can't buff back*, write your own lines, one per
   line, with `{name}` and `{buff}`. The whispered thank-you says one of them instead of an In character line.
