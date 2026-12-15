@@ -294,6 +294,29 @@ local function AddBuffToggles(args)
 				end,
 			}
 		end
+		-- A buff the player may hold to themselves (Buffs.lua, meChoice: Shadow
+		-- Protection; asked for on Discord): Everyone or Only me. Everybody is the
+		-- absence of a key, as the switches are.
+		if buff.meChoice then
+			args["me_" .. buff.key] = {
+				type = "select",
+				name = function() return L["Offer %s to"]:format(ns.BuffName(buff) or buff.key) end,
+				desc = L["Who is offered it."] .. "\n\n"
+					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. "\n\n"
+					.. L["Somebody who asks you for it in chat always gets it."],
+				order = 4 + index / 10 + 0.05,
+				width = "full",
+				values = function() return { all = L["Everyone"], me = L["Only me"] } end,
+				sorting = { "all", "me" },
+				hidden = function() return ns.PinnedBuff() ~= nil and ns.PinnedBuff().key ~= buff.key end,
+				disabled = function() return not ns.IsBuffKnown(buff) or B().skip[buff.key] == true end,
+				get = function() return B().meOnly[buff.key] and "me" or "all" end,
+				set = function(_, value)
+					B().meOnly[buff.key] = (value == "me") or nil
+					restyleAndMacro()
+				end,
+			}
+		end
 		-- A buff the player may hold to the tanks of their group (Buffs.lua,
 		-- tankChoice: Thorns), under its own switch. Everybody is the absence of
 		-- a key, as the switches are.

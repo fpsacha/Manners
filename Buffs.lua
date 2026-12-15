@@ -227,6 +227,7 @@ local VANILLA = {
 			-- the priest, every party member and every passer-by, and came back
 			-- every ten minutes. Forever's copy and Burning Crusade's are the same.
 			optIn = true,
+			meChoice = true,
 		},
 		-- Issue 99, the owner's request: off until ticked; one tank of your group at
 		-- a time; never while it cools down; its favour is thanked with the lines
@@ -1345,6 +1346,8 @@ end
 --             warrior's Battle Shout).
 --   tankChoice  a buff for others that the player may hold to the tanks of
 --             their group (Who to buff, Offer to: Tanks only; Thorns).
+--   meChoice  a buff for others that the player may hold to themselves (Who to
+--             buff, Offer to: Only me; Shadow Protection, asked for on Discord).
 --   shared    a party aura somebody else of your class can put on you too
 --             (a paladin's auras, a hunter's aspects and Trueshot), where two
 --             of the same do not stack: Automatic passes over one that already
@@ -1908,6 +1911,7 @@ local TBC = {
 			groupCast = { Rank(39374, SACRED_CANDLE), Rank(27683, SACRED_CANDLE) },
 			-- Off until it is switched on, as on vanilla.
 			optIn = true,
+			meChoice = true,
 		},
 		-- Issue 99, the owner's request: off until ticked; one tank of your group at
 		-- a time; never while it cools down; its favour is thanked with the lines

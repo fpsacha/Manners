@@ -2632,7 +2632,7 @@ local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed, n
 	local db = addon.db and addon.db.profile
 	if memo.buff.returnOnly and not named and db and db.buff.keptBack and db.buff.keptBack[key] then return false end
 	local meOnly = db and db.buff.meOnly
-	if memo.buff.tankChoice and meOnly and meOnly[key] and not named then return false end
+	if (memo.buff.tankChoice or memo.buff.meChoice) and meOnly and meOnly[key] and not named then return false end
 	-- Held to the tanks of your group since (Offer to: Tanks only), which holds
 	-- it from everybody outside the group, as anybody remembered here is.
 	local tanksOnly = db and db.buff.tanksOnly

@@ -2578,7 +2578,7 @@ do
 		end
 		-- Held to yourself (Offer to: Only me): nobody else is offered it. Your own
 		-- is asked with no such field, so it is still reminded of.
-		if opts.meOnly and buff.tankChoice and opts.meOnly[buff.key] and not freed then return false end
+		if opts.meOnly and (buff.tankChoice or buff.meChoice) and opts.meOnly[buff.key] and not freed then return false end
 		-- A hunter or a warlock of your group with the pet out (buff.notPetOut): the
 		-- pet takes the hits. Your target, under Also offer to my target, is still
 		-- offered; Queue.lua sets this for nobody who asked by name.

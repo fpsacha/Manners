@@ -7,6 +7,9 @@
   line, with `{name}` and `{buff}`. The whispered thank-you says one of them instead of an In character line.
   Left empty, nothing changes.
 
+### Who to buff
+- **Offer Shadow Protection to: Only me:** a priest can keep Shadow Protection for themselves; nobody else is offered it. Everyone stays the default.
+
 ### My own buffs
 - **Which food** has a third way, *The one I have fewest of*: a small stack is eaten up first, which frees a bag slot. The best one you can eat stays the default.
 
