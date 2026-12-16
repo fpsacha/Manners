@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### My own buffs
+- **Righteous Fury only when I'm in a group** (off): Automatic no longer reminds a paladin who is alone, whatever their talents.
+
 ### Favour ledger
 - **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
 

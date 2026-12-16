@@ -114,15 +114,14 @@ mutate("Core.lua",
        expect="a damage-dealing paladin was offered", script=S)
 
 mutate("Core.lua",
-       "\t\tif (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0 then return ns.TalentsSayTank() end\n"
-       "\t\treturn safecall(_G.UnitGroupRolesAssigned",
-       "\t\treturn safecall(_G.UnitGroupRolesAssigned",
+       "\t\tif (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0 then\n",
+       "\t\tif false then\n",
        "own: a tank alone",
        expect="a paladin alone was offered", script=S)
 
 mutate("Core.lua",
-       "<= 0 then return ns.TalentsSayTank() end\n",
-       "<= 0 then return false end\n",
+       "return addon.db.profile.ownBuffs.furyGroup ~= true and ns.TalentsSayTank()\n",
+       "return false\n",
        "own: the talents not read alone",
        expect="a Protection paladin alone was not offered", script=S)
 
@@ -825,3 +824,9 @@ mutate("Core.lua",
        "own.pick[key] = \"auto\"",
        "audit December: invalid picks enable optional buffs",
        expect="repair enabled an optional food reminder", script="runscenarios.py")
+
+mutate("Core.lua",
+       "return addon.db.profile.ownBuffs.furyGroup ~= true and ns.TalentsSayTank()\n",
+       "return ns.TalentsSayTank()\n",
+       "own: Righteous Fury's group switch holds nothing back",
+       expect="own: Righteous Fury kept for groups", script=S)

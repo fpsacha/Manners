@@ -6842,6 +6842,8 @@ L["Reminds you while you are swimming and it is not on you, whoever cast it. Nev
 L["Reminds you when you are not in it, and never while you are in another form."] = "当你不在该形态时提醒你，处于其他形态时从不提醒。"
 L["Reminds you when it is not up and a demon is out. With Demonic Pact it stands beside Demonic Sacrifice, which is reminded of first: the sacrifice takes the demon Soul Link needs."] = "它不在身上且有恶魔在场时提醒你。有恶魔契约时，它与恶魔牺牲并存，恶魔牺牲先提醒：牺牲会献出灵魂链接所需的恶魔。"
 L["Reminds you when it is not up."] = "它不在身上时提醒你。"
+L["Righteous Fury only when I'm in a group"] = "仅在队伍中时使用正义之怒"
+L["On: Automatic no longer reminds you while you are in no party or raid, whatever your talents. In a group it reminds you while your role is tank."] = "开启后：当你不在任何小队或团队中时，无论天赋如何，自动模式都不再提醒你。在队伍中，当你的职责是坦克时仍会提醒。"
 L["Ticked spells are left out of Automatic and never offered, even one you picked above. The others of their kind still are."] = "勾选的法术不会被“自动”选中，也不会被提醒，即使是你在上面指定的法术。同类的其他法术仍会提醒。"
 L["Elixirs to keep up"] = "要同时保持的药剂"
 L["Tick the elixirs you want on you at once: Manners reminds you of each ticked one that is in your bags and not on you, one at a time. With none ticked, any one elixir on you will do, the best you can use first."] = "勾选你想同时保持的药剂：Manners会逐个提醒你每个已勾选、在背包里但不在你身上的药剂。一个都不勾选时，身上有任意一种药剂即可，优先使用你能用的最好的。"

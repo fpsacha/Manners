@@ -320,6 +320,26 @@ local function AddOwnControls(args)
 				control.set = function(info, value) write(info, value and "auto" or "off") end
 			end
 			args["own_" .. family.key] = control
+			-- Righteous Fury's own switch, right under it: no reminder alone.
+			if family.tank then
+				args.ownFuryGroup = {
+					type = "toggle",
+					name = L["Righteous Fury only when I'm in a group"],
+					desc = L["On: Automatic no longer reminds you while you are in no party or raid, whatever your talents. In a group it reminds you while your role is tank."],
+					order = order + 0.0005,
+					width = "full",
+					hidden = function()
+						local spell = ns.FindOwnSpell("righteousfury")
+						return not (spell and ns.OwnSpellKnown(spell))
+					end,
+					disabled = function() return pick() ~= "auto" end,
+					get = function() return ns.db.profile.ownBuffs.furyGroup == true end,
+					set = function(_, value)
+						ns.db.profile.ownBuffs.furyGroup = value == true
+						ns.Guard("own buff repaint", ns.Prompt.Refresh, ns.Prompt)
+					end,
+				}
+			end
 		end
 	end
 

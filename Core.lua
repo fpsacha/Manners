@@ -646,6 +646,9 @@ local defaults = {
 			dampenAlone = true,
 			-- The same for Amplify Magic (Buffs.lua, `solo`), a switch of its own.
 			amplifyAlone = true,
+			-- On: Automatic reminds you of Righteous Fury in a group only, never
+			-- alone, whatever your talents (Core.lua, Tanking).
+			furyGroup = false,
 			-- On: Dampen Magic is offered only with an enemy near: your target
 			-- one you can attack, or a hostile nameplate shown (ns.EnemyNear).
 			-- Asked for by the owner. Each spell has its own (Buffs.lua, `foe`);
@@ -3597,7 +3600,11 @@ do
 	-- (ns.TalentsSayTank, Best below), so a Protection paladin questing alone
 	-- is reminded of Righteous Fury and a Retribution one is not.
 	local function Tanking()
-		if (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0 then return ns.TalentsSayTank() end
+		if (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0 then
+			-- Unless the player keeps Righteous Fury for groups (asked for on
+			-- Discord): alone, your talents then say nothing.
+			return addon.db.profile.ownBuffs.furyGroup ~= true and ns.TalentsSayTank()
+		end
 		return safecall(_G.UnitGroupRolesAssigned, "player") == "TANK"
 	end
 

@@ -528,6 +528,37 @@ do
 	end)
 end
 
+-- ----------------------------------------------------------------- own 6c
+-- "Righteous Fury only when I'm in a group" (off by default): alone, no talents
+-- bring the reminder back; in a group the tank role still does; a paladin who
+-- picked Always is not held.
+Mock.reset()
+do
+	local scenario = "own: Righteous Fury kept for groups"
+	with(scenario, { flavour = "camelot", class = "PALADIN", known = { 19740, DEVOTION, RIGHTEOUS_FURY },
+		wearing = { { id = DEVOTION } } }, function(ns)
+		UnitGroupRolesAssigned = function(unit) return unit == "player" and "TANK" or "NONE" end
+		know({ 19740, DEVOTION, RIGHTEOUS_FURY, 20127, 20143 })
+		ns.ForgetLean()
+		if ns.db.profile.ownBuffs.furyGroup ~= false then
+			fail(scenario, "a new profile's switch is " .. tostring(ns.db.profile.ownBuffs.furyGroup))
+		end
+		if key(mine(ns)) ~= "righteousfury" then fail(scenario, "the switch off, not offered alone") return end
+		local control = findOption(ns.optionsTable, "ownFuryGroup")
+		if not control then fail(scenario, "My own buffs has no switch for it") return end
+		if control.hidden() or control.disabled() then fail(scenario, "hidden or greyed for a paladin on Automatic") end
+		control.set({ "ownFuryGroup" }, true)
+		if ns.db.profile.ownBuffs.furyGroup ~= true then fail(scenario, "turning it on wrote nothing") end
+		if mine(ns) then fail(scenario, "offered alone with the switch on: " .. key(mine(ns))) end
+		Mock.groupSize = 5
+		if key(mine(ns)) ~= "righteousfury" then fail(scenario, "a tank in a group was not offered it") end
+		Mock.groupSize = 0
+		findOption(ns.optionsTable, "own_righteousfury").set({ "own_righteousfury" }, "righteousfury")
+		if key(mine(ns)) ~= "righteousfury" then fail(scenario, "Always was held back by the switch") end
+		if not control.disabled() then fail(scenario, "the switch is not greyed beside Always") end
+	end)
+end
+
 -- ------------------------------------------------------------------ own 7
 -- A hunter has nothing to give anybody else, and still a prompt for his own
 -- aspect. Aspect of the Cheetah up is a choice: nothing is offered, and it is
