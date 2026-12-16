@@ -40,6 +40,7 @@ local layout = {
 					{ "who.own_makemanagem", indent = true },
 					{ "who.own_aura", indent = true },
 					{ "who.own_righteousfury", indent = true },
+					{ "who.ownFuryGroup", indent = 2 },
 					{ "who.own_innerfire", indent = true },
 					{ "who.own_touchofweakness", indent = true },
 					{ "who.own_shadowguard", indent = true },
