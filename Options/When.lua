@@ -222,6 +222,8 @@ function Page.BuildWhenTab()
 				end,
 				order = 14.5,
 				width = "full",
+				-- The reminders are My Buffs' own, and so is the switch this one widens.
+				hidden = function() return not (ns.ModuleActive and ns.ModuleActive("mybuffs")) end,
 				disabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,
 				get = function() return ns.db.profile.battle.items == true end,
 				set = function(_, value)

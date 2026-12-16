@@ -67,6 +67,12 @@ local function ModuleActive(id)
 	return api and api:ModuleActive(id) == true
 end
 
+-- Nothing of your own is ever on the prompt without My Buffs (your own buffs)
+-- or Combat (a cure for yourself): Queue.lua, SelfEntry.
+local function NoOwnEntry()
+	return not (ModuleActive("mybuffs") or ModuleActive("combat"))
+end
+
 local function ModuleKeeps(path)
 	local id = RESET_MODULE_PATH[path]
 	return id ~= nil and not ModuleActive(id)
@@ -86,7 +92,7 @@ Page.RESET = {
 		"filters.proximity", "filters.restingOnly", "groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote", "filters.skipRaidGroups",
 		"buff.leaveBlessed",
 		"buff.detectPassers",
-		"buff.skipCasters", "buff.shoutOffFight",
+		"buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances",
 		"buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget",
 		"buff.optIn",
 		"priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
@@ -163,6 +169,8 @@ Page.RESET = {
 		"ask.rest", "ask.targetNow", "ask.minLevel",
 		keep = function(path)
 			if path == "sources.ask" or path:find("^ask%.") then return false end
+			-- First name only is drawn for every class: the whispered thank-you says it.
+			if path == "speech.firstNameOnly" then return false end
 			return path ~= "prompt.thankEmote" and path ~= "prompt.thankEmoteToken" and not HasClassBuffs()
 			and path ~= "prompt.thankWhisper" and path ~= "prompt.thankDelay" and path ~= "prompt.thankEmoteMore"
 			and path ~= "prompt.thankUnseen" and path ~= "prompt.thankAsk" and path ~= "prompt.thankOdd"
@@ -189,6 +197,8 @@ Page.RESET = {
 		"prompt.tooltip", "prompt.tooltipPosition",
 		"prompt.clickRows", "sound.enabled", "sound.file", "sound.owedOnly",
 		"supplies.size",
+		-- Move it in Edit Mode: a switch, not where the prompt sits.
+		"prompt.moveInEditMode",
 		-- Use my class's look on each character, and each class's pick.
 		"prompt.classLook", "prompt.classStyles",
 		keep = ModuleKeeps,
@@ -291,6 +301,8 @@ Page.RESET.quiet = {
 Page.RESET.services = {
 	"sources.courtesyRefresh", "sources.courtesyPortals", "sources.courtesyHealthstones", "sources.courtesySummons",
 	"sources.courtesyTarget", "sources.courtesyAmount",
+	-- People who ask me in chat, the switch that leads the page.
+	"sources.asked",
 	keep = function() return not ModuleActive("services") end,
 	after = function()
 		if not ModuleActive("services") then return end
@@ -599,6 +611,7 @@ function Page.BuildAdvancedTab()
 				desc = L["In minutes: how long right-clicking one of your own buffs, on the prompt or the consumables button, or Skip for now in the menu, leaves it alone. Skipping a food skips every food in your bags, since any of them gives Well Fed. At 0 it follows A right-click skips someone for."],
 				order = 21.6,
 				width = "double",
+				hidden = NoOwnEntry,
 				min = 0,
 				max = 240,
 				step = 1,
@@ -612,6 +625,7 @@ function Page.BuildAdvancedTab()
 				desc = L["Four small buttons come up under the prompt for a few seconds after you right-click one of your own buffs: press one to leave that buff alone that long instead, while fishing or crafting for example. Off until you turn it on."],
 				order = 21.61,
 				width = "full",
+				hidden = NoOwnEntry,
 				get = tGet,
 				set = tSet,
 			},
@@ -709,6 +723,7 @@ function Page.BuildAdvancedTab()
 				name = L["For my own buff"],
 				desc = L["Shown when the prompt offers you your own buff."],
 				order = 55.5,
+				hidden = NoOwnEntry,
 				get = pGet,
 				set = pSet,
 			},

@@ -1886,6 +1886,7 @@ function Page.BuildWhoTab()
 				desc = L["Your group, people who buff you or ask, and your target and focus are still offered. Players whose level is unknown are still offered too."],
 				order = 43.68,
 				width = "full",
+				hidden = OnlyReachesGroup,
 				disabled = function() return not S().strangers end,
 				get = fGet,
 				set = fSet,
@@ -1898,6 +1899,7 @@ function Page.BuildWhoTab()
 				width = "full",
 				-- Retail and Mists have one spell to a buff: no rank to pick.
 				hidden = function()
+					if OnlyReachesGroup() then return true end
 					for _, buff in ipairs(ns.GetClassBuffs() or {}) do
 						if buff.ranks and #buff.ranks > 1 and not buff.item then return false end
 					end
@@ -1917,6 +1919,7 @@ function Page.BuildWhoTab()
 				order = 43.7,
 				values = ClassChoices,
 				disabled = function() return not S().strangers end,
+				hidden = OnlyReachesGroup,
 				get = function(_, class) return F().skipNearbyClasses[class] ~= true end,
 				set = function(_, class, on)
 					F().skipNearbyClasses[class] = (not on) or nil

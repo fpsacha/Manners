@@ -396,3 +396,338 @@ do
 		end
 	end)
 end
+
+-- ====================================================================
+-- Hunt 1216, the settings: what a page's reset leaves behind, and rows
+-- drawn for a module that is not there. Red on the unfixed tree.
+-- ====================================================================
+
+local MODULE_TOC = {
+	combat = "Modules/Combat/Manners_Combat.toc",
+	achievements = "Modules/Achievements/Manners_Achievements.toc",
+	pets = "Modules/Pets/Manners_Pets.toc",
+	mybuffs = "Modules/MyBuffs/Manners_MyBuffs.toc",
+	services = "Modules/Services/Manners_Services.toc",
+}
+
+-- One driven session as `class` on `flavour`; `modules` nil loads every
+-- optional module, a list loads the core and only those. `known`, a set of
+-- spell ids, is all the character knows when given.
+local function hunt(scenario, flavour, class, modules, body, known)
+	Mock.reset()
+	Mock.sv = {}
+	if flavour then Mock.setFlavour(flavour) end
+	if class then Mock.class = class end
+	local wasKnown, wasPlayer = rawget(_G, "IsSpellKnown"), rawget(_G, "IsPlayerSpell")
+	if known then
+		rawset(_G, "IsSpellKnown", function(id) return known[id] == true end)
+		rawset(_G, "IsPlayerSpell", function(id) return known[id] == true end)
+	end
+	local ok, err = pcall(function()
+		local ns = load(scenario, modules ~= nil)
+		if not ns then return end
+		for _, id in ipairs(modules or {}) do
+			if not H.loadModule(scenario, MODULE_TOC[id]) then return end
+		end
+		drive(scenario, ns)
+		ns.Guard("probe", ns.ProbeCapabilities)
+		ns.Prompt:ExitTest()
+		body(ns, ns.WindowUI)
+		if ns.CloseOptions then ns.CloseOptions() end
+		for _, e in ipairs(ns.errors or {}) do
+			fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
+		end
+	end)
+	rawset(_G, "IsSpellKnown", wasKnown)
+	rawset(_G, "IsPlayerSpell", wasPlayer)
+	Mock.inCombat = false
+	Mock.reset()
+	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end
+
+-- Whether the window draws `path` on the page it is placed on, opened now.
+local function drawn(ns, UI, path)
+	local page = H.placedOn(ns, path)
+	if not page then return false, "unplaced" end
+	ns.OpenOptions(page)
+	ns.RefreshOptionsDisplay()
+	local w = UI.Where(path)
+	if not (w and w.e and w.e.row and w.e.visible and w.sec.visible) then return false, page end
+	return true, page, w.e.row
+end
+
+local function active(id) return MannersAPI and MannersAPI:ModuleActive(id) == true end
+
+local ALL = { "camelot", "vanilla", "tbc", "mists", "mainline" }
+
+-- 1. Buffs I give's reset and the two Battle Shout switches beside the third.
+for _, flavour in ipairs(ALL) do
+	local scenario = "settings-fix: " .. flavour .. ": Buffs I give's reset puts the Battle Shout switches back"
+	hunt(scenario, flavour, "WARRIOR", nil, function(ns, UI)
+		local b = ns.db.profile.buff
+		local shout = ns.FindBuff("WARRIOR", "battleshout")
+		if not (shout and shout.recipientMelee) then return end
+		for _, key in ipairs({ "shoutMelee", "shoutCombatInstances" }) do
+			if H.placedOn(ns, "who." .. key) ~= "who" then
+				fail(scenario, "SKIPPED -- who." .. key .. " is not on Buffs I give")
+				return
+			end
+			if ns.defaults.profile.buff[key] ~= false then
+				fail(scenario, "SKIPPED -- buff." .. key .. " does not default to false")
+				return
+			end
+		end
+		b.shoutMelee, b.shoutCombatInstances, b.shoutOffFight = true, true, not ns.defaults.profile.buff.shoutOffFight
+		if ns.OptionsPage.ResetPage("who") ~= true then fail(scenario, "SKIPPED -- the reset did not run") return end
+		if b.shoutOffFight ~= ns.defaults.profile.buff.shoutOffFight then
+			fail(scenario, "SKIPPED -- the reset did not put buff.shoutOffFight back either")
+		end
+		for _, key in ipairs({ "shoutMelee", "shoutCombatInstances" }) do
+			if b[key] ~= false then fail(scenario, "Reset this page left buff." .. key .. " at " .. tostring(b[key])) end
+		end
+	end)
+end
+
+-- 2. A rogue's Words and emotes: First name only is drawn, so it resets.
+for _, flavour in ipairs(ALL) do
+	local scenario = "settings-fix: " .. flavour .. ": a rogue's reset puts First name only back"
+	hunt(scenario, flavour, "ROGUE", nil, function(ns, UI)
+		local p = ns.db.profile
+		p.prompt.thankWhisper = true
+		local is, page = drawn(ns, UI, "click.firstNameOnly")
+		if not is then
+			fail(scenario, "SKIPPED -- First name only is not drawn for a rogue (" .. tostring(page) .. ")")
+			return
+		end
+		if ns.defaults.profile.speech.firstNameOnly ~= false then
+			fail(scenario, "SKIPPED -- speech.firstNameOnly does not default to false")
+			return
+		end
+		p.speech.firstNameOnly = true
+		if ns.OptionsPage.ResetPage(page) ~= true then fail(scenario, "SKIPPED -- the reset did not run") return end
+		if p.prompt.thankWhisper ~= ns.defaults.profile.prompt.thankWhisper then
+			fail(scenario, "SKIPPED -- the reset did not put the whispered thank-you back")
+		end
+		if p.speech.firstNameOnly ~= false then
+			fail(scenario, "the page drew First name only for a rogue and its reset left it ticked")
+		end
+	end)
+end
+
+-- 3. Services' reset and the switch that leads the page.
+do
+	local scenario = "settings-fix: Services' reset puts People who ask me in chat back"
+	hunt(scenario, nil, "MAGE", nil, function(ns, UI)
+		if not active("services") then fail(scenario, "SKIPPED -- Services is not active") return end
+		local s = ns.db.profile.sources
+		if ns.defaults.profile.sources.asked ~= false then
+			fail(scenario, "SKIPPED -- sources.asked does not default to false")
+			return
+		end
+		local is, page = drawn(ns, UI, "who.servicesAsked")
+		if not is or page ~= "services" then
+			fail(scenario, "SKIPPED -- who.servicesAsked is not drawn on Services (" .. tostring(page) .. ")")
+			return
+		end
+		s.asked = true
+		s.courtesyTarget = not ns.defaults.profile.sources.courtesyTarget
+		if ns.OptionsPage.ResetPage("services") ~= true then fail(scenario, "SKIPPED -- the reset did not run") return end
+		if s.courtesyTarget ~= ns.defaults.profile.sources.courtesyTarget then
+			fail(scenario, "SKIPPED -- the reset did not put sources.courtesyTarget back")
+		end
+		if s.asked ~= false then
+			fail(scenario, "Services' reset left its lead switch, People who ask me in chat, on")
+		end
+	end)
+end
+
+-- 4. Prompt look's reset and Move it in Edit Mode.
+do
+	local scenario = "settings-fix: Prompt look's reset puts Move it in Edit Mode back"
+	hunt(scenario, nil, "MAGE", nil, function(ns, UI)
+		local p = ns.db.profile.prompt
+		if ns.defaults.profile.prompt.moveInEditMode ~= true then
+			fail(scenario, "SKIPPED -- prompt.moveInEditMode does not default to true")
+			return
+		end
+		local page = H.placedOn(ns, "appearance.moveInEditMode")
+		if page ~= "appearance" then fail(scenario, "SKIPPED -- the switch is on " .. tostring(page)) return end
+		p.moveInEditMode = false
+		p.scale = 1.4
+		if ns.OptionsPage.ResetPage("appearance") ~= true then fail(scenario, "SKIPPED -- the reset did not run") return end
+		if p.scale ~= ns.defaults.profile.prompt.scale then fail(scenario, "SKIPPED -- the scale was not put back") end
+		if p.moveInEditMode ~= true then
+			fail(scenario, "Prompt look's reset left Move it in Edit Mode off")
+		end
+	end)
+end
+
+-- 5. Consumables there too, with no My Buffs module.
+do
+	local scenario = "settings-fix: Consumables there too is not drawn without My Buffs"
+	hunt(scenario, nil, "MAGE", {}, function(ns, UI)
+		if active("mybuffs") then fail(scenario, "SKIPPED -- My Buffs is active") return end
+		local is, page, row = drawn(ns, UI, "when.battleItems")
+		if is then
+			local note = row and ns.WindowWidgets.OffNote(row) or ""
+			fail(scenario, ("drawn on %s with My Buffs off, greyed=%s, reason %q"):format(tostring(page), tostring(row and row.off), note))
+		end
+	end)
+end
+
+-- 6. The three own-buff knobs, with no My Buffs and no Combat module.
+do
+	local scenario = "settings-fix: the own-buff skip and wording are not drawn without My Buffs"
+	hunt(scenario, nil, "MAGE", {}, function(ns, UI)
+		if active("mybuffs") or active("combat") then fail(scenario, "SKIPPED -- a module is active") return end
+		for _, path in ipairs({ "advanced.ownSkipMinutes", "advanced.ownSkipChoices", "advanced.reasonSelf" }) do
+			local is, page, row = drawn(ns, UI, path)
+			if is then
+				fail(scenario, ("%s is drawn on %s (greyed=%s) with no module that offers an own buff"):format(path, tostring(page), tostring(row and row.off)))
+			end
+		end
+	end)
+end
+
+-- 6b. With Combat alone a cure for yourself is still offered, skipped by a
+-- right-click and worded by For my own buff: the three stay.
+do
+	local scenario = "settings-fix: the own-buff skip and wording stay with Combat alone"
+	hunt(scenario, nil, "MAGE", { "combat" }, function(ns, UI)
+		if active("mybuffs") or not active("combat") then fail(scenario, "SKIPPED -- the modules are not Combat alone") return end
+		for _, path in ipairs({ "advanced.ownSkipMinutes", "advanced.ownSkipChoices", "advanced.reasonSelf" }) do
+			local is, page = drawn(ns, UI, path)
+			if not is then
+				fail(scenario, ("%s is not drawn (%s) with Combat on, which offers a cure for yourself"):format(path, tostring(page)))
+			end
+		end
+	end)
+end
+
+-- 7. A warrior's People page: nothing for passers-by, so no passer-by filters.
+for _, flavour in ipairs(ALL) do
+	local scenario = "settings-fix: " .. flavour .. ": a warrior is not drawn the passer-by filters"
+	hunt(scenario, flavour, "WARRIOR", nil, function(ns, UI)
+		if not ns.OnlyReachesGroup() then
+			fail(scenario, "SKIPPED -- this warrior reaches more than the group")
+			return
+		end
+		if drawn(ns, UI, "who.strangers") then
+			fail(scenario, "SKIPPED -- the Passers-by switch is drawn")
+			return
+		end
+		for _, path in ipairs({ "who.skipHigherPassers", "who.lowRankPassers", "who.skipNearbyClasses" }) do
+			local is, page, row = drawn(ns, UI, path)
+			if is then
+				fail(scenario, ("%s is drawn on %s (greyed=%s) for a class with nothing for passers-by"):format(path, tostring(page), tostring(row and row.off)))
+			end
+		end
+	end, { [6673] = true })
+end
+
+-- 8. Mend Pet in a fight, greyed by a master the Pets module owns.
+do
+	local scenario = "settings-fix: Mend Pet in a fight is not held by a Pets master with Pets off"
+	hunt(scenario, nil, "HUNTER", { "combat" }, function(ns, UI)
+		if active("pets") or not active("combat") then fail(scenario, "SKIPPED -- the modules are not Combat alone") return end
+		if not (ns.MendPet and ns.MendPet.KnowsMend()) then fail(scenario, "SKIPPED -- no Mend Pet known") return end
+		ns.db.profile.beast.all = false
+		local is, page, row = drawn(ns, UI, "appearance.mendInFight")
+		if not is then fail(scenario, "SKIPPED -- the switch is not drawn (" .. tostring(page) .. ")") return end
+		local note = ns.WindowWidgets.OffNote(row)
+		if row.off and not note then
+			fail(scenario, "greyed with no reason under it, by a master (beast.all) no page draws with Pets off")
+		end
+		ns.OptionsPage.ResetPage(page)
+		if ns.db.profile.beast.all == false and ns.WindowUI.Disabled(ns.WindowUI.Item("appearance.mendInFight")) then
+			fail(scenario, "the page's reset cannot bring the Mend Pet switch back either")
+		end
+		-- The switch and the button agree: ticked and live, the button is armed
+		-- for a hunter who has had a pet, and /manners debug says the same.
+		local beast = ns.db.profile.beast
+		beast.all, beast.fightMend = false, true
+		ns.db.char.beastLast = "Humar"
+		if not ns.WindowUI.Disabled(ns.WindowUI.Item("appearance.mendInFight")) then
+			local line = (ns.MendPetLines() or {})[1] or ""
+			if ns.MendPet.Applies() ~= true then
+				fail(scenario, "the switch is live and ticked, and the button still counts the master: " .. line)
+			elseif not line:find("switch on", 1, true) then
+				fail(scenario, "the debug line reads the master the button no longer does: " .. line)
+			end
+		end
+	end, { [883] = true, [982] = true, [136] = true })
+end
+
+-- 9. Places: the reasons under the consumables rows with the reminders off.
+do
+	local scenario = "settings-fix: Places says which switch greys the consumables rows"
+	hunt(scenario, nil, "MAGE", nil, function(ns, UI)
+		if not active("mybuffs") then fail(scenario, "SKIPPED -- My Buffs is not active") return end
+		local p = ns.db.profile
+		p.ownBuffs.itemsInDungeons = true
+		p.sources.self = false
+		local B, W = ns.WindowBind, ns.WindowWidgets
+		local selfName = B.Text(B.Item("who.self"), "name")
+		local dungeons = B.Text(B.Item("who.ownDungeons"), "name")
+		for _, path in ipairs({ "who.ownDungeons", "who.ownFoodOutside", "who.ownCities" }) do
+			local is, page, row = drawn(ns, UI, path)
+			if not is then
+				fail(scenario, "SKIPPED -- " .. path .. " is not drawn (" .. tostring(page) .. ")")
+			elseif not row.off then
+				fail(scenario, "SKIPPED -- " .. path .. " is not greyed")
+			else
+				local note = W.OffNote(row) or ""
+				if not note:find(selfName, 1, true) then
+					fail(scenario, ("%s is greyed by %q being off and says %q"):format(path, selfName, note))
+				end
+				if path == "who.ownFoodOutside" and note:find(dungeons, 1, true) then
+					fail(scenario, "the reason tells the player to tick the switch above, which is ticked: " .. note)
+				end
+			end
+		end
+	end)
+end
+
+-- 10. The consumables button's size, with no My Buffs module.
+do
+	local scenario = "settings-fix: the consumables button's size is not drawn without My Buffs"
+	hunt(scenario, nil, "MAGE", {}, function(ns, UI)
+		if active("mybuffs") then fail(scenario, "SKIPPED -- My Buffs is active") return end
+		ns.db.profile.ownBuffs.apart = true
+		local is, page = drawn(ns, UI, "appearance.suppliesSize")
+		if is then
+			fail(scenario, ("drawn on %s with ns.Supplies %s: a slider for a button that cannot appear"):format(tostring(page), tostring(ns.Supplies)))
+		end
+	end)
+end
+
+-- 11. Search and the consumables button's own settings behind their switch.
+do
+	local scenario = "settings-fix: search finds the consumables button's settings behind its switch"
+	hunt(scenario, nil, "MAGE", nil, function(ns, UI)
+		if not active("mybuffs") then fail(scenario, "SKIPPED -- My Buffs is not active") return end
+		ns.db.profile.ownBuffs.apart = false
+		ns.OpenOptions("self")
+		local paths = { "who.ownApartName", "who.ownApartMove", "who.ownApartKey", "appearance.suppliesSize" }
+		local function listed()
+			local seen = {}
+			for _, entry in ipairs(UI.SearchEntries()) do
+				local ref = entry.ref or {}
+				if ref.via then seen[ref.via] = ref.path end
+				if ref.path then seen[ref.path] = seen[ref.path] or true end
+			end
+			return seen
+		end
+		local off = listed()
+		ns.db.profile.ownBuffs.apart = true
+		ns.RefreshOptionsDisplay()
+		local on = listed()
+		for _, path in ipairs(paths) do
+			if not on[path] then
+				fail(scenario, "SKIPPED -- " .. path .. " is not listed even with the switch on")
+			elseif not off[path] then
+				fail(scenario, path .. " is not found by search while Put consumables on a button of their own is off")
+			end
+		end
+	end)
+end

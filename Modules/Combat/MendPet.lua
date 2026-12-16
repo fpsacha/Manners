@@ -141,7 +141,9 @@ function MendPet.Applies(db)
 	db = db or Profile()
 	if not (ns.ModuleActive and ns.ModuleActive("combat")) then return false end
 	if not (db ~= nil and db.enabled == true and type(db.beast) == "table") then return false end
-	if db.beast.all == false or db.beast.fightMend == false then return false end
+	-- The master is the Pets module's switch: left off from a time Pets was
+	-- on, it holds nothing once no page draws it.
+	if db.beast.fightMend == false or (db.beast.all == false and ns.ModuleActive("pets")) then return false end
 	return IsHunter() and MendPet.KnowsMend() and not loneWolf and HadPet()
 end
 
@@ -513,7 +515,7 @@ function ns.MendPetLines()
 	local armed = button and button:GetAttribute("macrotext1")
 	local left = readyAt and math.max(0, math.floor(readyAt - GetTime())) or 0
 	out[1] = ("mend pet button: switch %s; %s; key %s; driver %s; shown %s; busy %s"):format(
-		(db and db.beast and db.beast.fightMend ~= false and db.beast.all ~= false) and "on" or "off",
+		(db and db.beast and db.beast.fightMend ~= false and not (db.beast.all == false and ns.ModuleActive("pets"))) and "on" or "off",
 		armed and ("armed (" .. tostring(armed) .. ")") or (button and "made, not armed" or "not made"),
 		tostring(keyLabel or (type(GetBindingKey) == "function" and GetBindingKey(MendPet.COMMAND)) or "none"),
 		tostring(header and header:GetAttribute("state-" .. STATE) or "none"),
