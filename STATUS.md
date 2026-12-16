@@ -8,16 +8,16 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*14 December 2026. Releasing 1.15.27 with both audits. Hunter bar actions, fishing lures,
-opening the options in combat, In character timing, companion emotes, combat cures,
-group buffs, requests, delayed thanks, profiles and report privacy. The new level filter
-under People is off by default. No defaults changed.*
+*16 December 2026. 1.15.28 is out. Master holds the next batch, unreleased.*
 
-- **Covered in 1.15.27** are issues 133 through 138. Issue 133 includes the companion echo fix from dd742378.
-- **Unreleased (issue 143, branch `feedback-20261215`):** the ledger's *Copy names* button (`LedgerCopy.lua`; gameusurper, Discord
-  #help): the tab's names, once each with the class, in a box to copy. `tests/scenarios/ledgercopy.lua`.
-- **Waiting on players** for 142 (a mage reminded of a mana gem, which gems were in the bags), 141 (no cleanse offered in a 20-player Hyjal raid), 132, 128, 125 (a chicken emote, not reproduced), 114 and 113.
-- **Open ask:** a key for the class action cards (122): secure code cannot tell which card is lit.
+- **DO NOT RELEASE.** The owner said "wait, batch it" (16 December). This holds for the nightly pass too:
+  commit and answer as usual, but make no release until the owner asks for one. Remove this line then.
+- **Unreleased:** *Give passers-by the lowest rank* (144), *Righteous Fury only when I'm in a group* (146),
+  the ledger's *Copy names* (143), names in Cyrillic (PR 127). See `## Unreleased` in `CHANGELOG.md`.
+  Those three issues are closed already; their comments say "next update".
+- **Issues:** 122 and 140 are open (not built). 125, 128, 132, 141 and 142 were closed as unreproduced at
+  the owner's word; a player who comments reopens theirs.
+- **Waiting on the owner:** whether the `Manners-menu-spec` folder can go (not in git: ask before deleting).
 - **The menu, as shipped in 1.15.19:** Phases 1 to 12 of `Manners-menu-spec/HANDOFF.md`. Adapted from the mockup:
   tooltips not on keyboard focus and the look map click-only; sub-menus only on Pets; no "changed" dots on Look's
   tabs; the Diagnostics lamp square; the move editor's Undo/Redo/Hide as words; a spell not learned reads only

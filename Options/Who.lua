@@ -1896,6 +1896,13 @@ function Page.BuildWhoTab()
 				desc = L["On: somebody who is only passing by gets your first rank, to save mana. Your group, people who buff you or ask, and your target still get your best."],
 				order = 43.69,
 				width = "full",
+				-- Retail and Mists have one spell to a buff: no rank to pick.
+				hidden = function()
+					for _, buff in ipairs(ns.GetClassBuffs() or {}) do
+						if buff.ranks and #buff.ranks > 1 and not buff.item then return false end
+					end
+					return true
+				end,
 				disabled = function() return not S().strangers end,
 				get = fGet,
 				set = fSet,

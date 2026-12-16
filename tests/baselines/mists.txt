@@ -452,6 +452,8 @@ downrank-fort: a skipped rank does not cause a repeat offer: no initial rank 3 o
 downrank-fort: a skipped rank does not cause a repeat offer: their best trained rank did not count
 downrank-fort: forever: a rank never learned is skipped: SKIPPED -- Anna was not on the prompt
 downrank-fort: forever: level 20 gets rank 3: SKIPPED -- Anna was not on the prompt
+downrank-fort: passers-by on the lowest rank when the switch is on: SKIPPED -- the passer-by was not offered the best rank: nil
+downrank-fort: the lowest rank is for passers-by alone: SKIPPED -- Anna was not on the prompt
 downrank-fort: the rank's words are asked for at login: the login asked the client for no words of rank 10938, 10937, 2791, 1245, 1244, 1243
 downrank-fort: words not loaded are asked for again by the macro: SKIPPED -- Anna was not on the prompt
 ## downrank.lua

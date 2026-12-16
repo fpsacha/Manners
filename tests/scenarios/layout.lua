@@ -52,7 +52,9 @@ local ELSEWHERE = { ["who.own_omen"] = true, ["who.own_lethal"] = true, ["who.ow
 	-- GitHub issue 18: Forever's Soul Link of its own and its stone to make.
 	["who.own_soullink"] = true, ["who.own_makestone"] = true,
 	-- A mage's Mana Shield and wards (Classic Era, Forever, Burning Crusade).
-	["who.own_manashield"] = true, ["who.own_icebarrier"] = true, ["who.own_ward"] = true }
+	["who.own_manashield"] = true, ["who.own_icebarrier"] = true, ["who.own_ward"] = true,
+	-- Made for a tanking paladin only, which retail has none of.
+	["who.ownFuryGroup"] = true }
 
 local ACEDB = {
 	["profiles.current"] = true, ["profiles.choosedesc"] = true, ["profiles.new"] = true,
