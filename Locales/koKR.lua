@@ -5407,6 +5407,8 @@ L["A * stands for any letters: *Gankers* leaves out every guild with Gankers in 
 L["Players OlympusMute mutes, by name or by a word in their guild's name, are not offered anything: in your group, as passers-by or when they ask, and are never asked for a buff. Somebody who buffed you is still offered the favour back, and your target and focus are still offered. Its lists are read as they stand and never changed; while its muting is switched off, nobody is skipped."] = "OlympusMute가 이름이나 길드 이름 속 단어로 음소거한 플레이어에게는 아무것도 제안하지 않습니다. 내 파티에서도, 지나가는 사람으로도, 요청했을 때도 마찬가지이며 버프를 부탁하지도 않습니다. 나에게 버프를 준 사람에게는 그래도 답례를 제안하고, 내 대상과 주시 대상도 계속 제안합니다. 그 목록은 있는 그대로 읽기만 하고 절대 바꾸지 않으며, 음소거가 꺼져 있으면 아무도 건너뛰지 않습니다."
 L["Skip passers-by above my level"] = "나보다 레벨이 높은 행인 건너뛰기"
 L["Your group, people who buff you or ask, and your target and focus are still offered. Players whose level is unknown are still offered too."] = "내 파티원과 공격대원, 내게 강화 효과를 주거나 요청한 사람, 대상과 주시 대상은 계속 제안합니다. 레벨을 알 수 없는 플레이어도 계속 제안합니다."
+L["Give passers-by the lowest rank"] = "지나가는 사람에게 가장 낮은 레벨 주문 걸기"
+L["On: somebody who is only passing by gets your first rank, to save mana. Your group, people who buff you or ask, and your target still get your best."] = "켜면 그저 지나가는 사람에게는 마나를 아끼기 위해 1레벨 주문을 겁니다. 파티원, 나에게 버프를 주거나 부탁한 사람, 대상에게는 여전히 가장 좋은 주문을 겁니다."
 L["Classes I buff as passers-by"] = "행인으로 버프를 줄 직업"
 L["Passers-by of a class you untick are not offered your buff. Your group, people who buff you or ask, and your target and focus are offered anyway."] = "체크를 해제한 직업의 행인에게는 버프를 띄우지 않습니다. 파티, 나에게 버프를 주거나 요청한 사람, 대상과 주시 대상은 그래도 띄웁니다."
 L["Nobody is on the list. Shift-right-click the prompt to add the person it shows, or type a name below."] = "목록이 비어 있습니다. 알림창을 Shift+오른쪽 클릭해 표시된 사람을 추가하거나, 아래에 이름을 입력하세요."

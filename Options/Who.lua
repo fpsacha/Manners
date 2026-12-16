@@ -1890,6 +1890,16 @@ function Page.BuildWhoTab()
 				get = fGet,
 				set = fSet,
 			},
+			lowRankPassers = {
+				type = "toggle",
+				name = L["Give passers-by the lowest rank"],
+				desc = L["On: somebody who is only passing by gets your first rank, to save mana. Your group, people who buff you or ask, and your target still get your best."],
+				order = 43.69,
+				width = "full",
+				disabled = function() return not S().strangers end,
+				get = fGet,
+				set = fSet,
+			},
 			-- Asked for on CurseForge: some classes left out as passers-by.
 			-- Stored as the classes switched off, so a new profile offers all
 			-- of them and the boxes show them ticked.

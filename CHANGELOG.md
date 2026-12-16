@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Passers-by
+- **Give passers-by the lowest rank** (off), under Who to buff: somebody only passing by gets your first rank, to save mana.
+
 ### My own buffs
 - **Righteous Fury only when I'm in a group** (off): Automatic no longer reminds a paladin who is alone, whatever their talents.
 

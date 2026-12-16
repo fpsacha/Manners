@@ -240,3 +240,36 @@ do
 		end
 	end)
 end
+
+-- "Give passers-by the lowest rank" (off by default): a stranger under the
+-- cursor gets rank 1, at any level; somebody in your party is not touched.
+do
+	local scenario = "downrank-fort: passers-by on the lowest rank when the switch is on"
+	priest(scenario, { known = all(VANILLA), level = 60, found = "cursor" }, function(ns, names)
+		names.mouseover = { "Anna", "Aim" }
+		ns.addon:Tick()
+		local function line()
+			Mock.advance(5)
+			ns.Prompt:Refresh()
+			local text = ns.Prompt:GetButton():GetAttribute("macrotext1") or ""
+			local cast = text:match("/cast ([^\n]*)")
+			return cast and (cast:gsub("^%[help%] ", ""))
+		end
+		if ns.db.profile.filters.lowRankPassers ~= false then fail(scenario, "the switch is not off on a new profile") end
+		local plainLine = line()
+		if plainLine ~= FORT then fail(scenario, "SKIPPED -- the passer-by was not offered the best rank: " .. tostring(plainLine)) return end
+		ns.db.profile.filters.lowRankPassers = true
+		local low = line()
+		if low ~= FORT .. "(Rank 1)" then fail(scenario, "the passer-by's macro casts " .. tostring(low)) end
+	end)
+end
+
+do
+	local scenario = "downrank-fort: the lowest rank is for passers-by alone"
+	priest(scenario, { known = all(VANILLA), level = 60 }, function(ns)
+		ns.db.profile.filters.lowRankPassers = true
+		local line = castLine(ns)
+		if line == nil then fail(scenario, "SKIPPED -- Anna was not on the prompt")
+		elseif line ~= FORT then fail(scenario, "somebody in the party got " .. line) end
+	end)
+end

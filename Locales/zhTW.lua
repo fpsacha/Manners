@@ -5407,6 +5407,8 @@ L["A * stands for any letters: *Gankers* leaves out every guild with Gankers in 
 L["Players OlympusMute mutes, by name or by a word in their guild's name, are not offered anything: in your group, as passers-by or when they ask, and are never asked for a buff. Somebody who buffed you is still offered the favour back, and your target and focus are still offered. Its lists are read as they stand and never changed; while its muting is switched off, nobody is skipped."] = "OlympusMute 依名字或公會名稱中的字詞封鎖的玩家，不會被提供任何東西：隊伍中、路人或他們開口請求時都一樣，也不會向他們要求增益。幫你上過增益的人仍會得到回禮，你的目標和專注目標也仍會被提供。它的名單只讀取、絕不修改；它的封鎖功能關閉時，不會略過任何人。"
 L["Skip passers-by above my level"] = "略過等級比我高的路人"
 L["Your group, people who buff you or ask, and your target and focus are still offered. Players whose level is unknown are still offered too."] = "仍會提示你為隊友、給你施放或向你要求增益的玩家、目標和專注目標施放增益。等級未知的玩家也會照常提示。"
+L["Give passers-by the lowest rank"] = "給路人使用最低等級"
+L["On: somebody who is only passing by gets your first rank, to save mana. Your group, people who buff you or ask, and your target still get your best."] = "開啟後：只是路過的人獲得你的 1 級法術，以節省法力。你的隊伍、為你施加增益或向你請求的人以及你的目標仍獲得最高等級。"
 L["Classes I buff as passers-by"] = "作為路人時我加增益的職業"
 L["Passers-by of a class you untick are not offered your buff. Your group, people who buff you or ask, and your target and focus are offered anyway."] = "取消勾選的職業的路人不會被提供你的增益。你的隊伍、為你加增益或向你請求的人，以及你的目標和專注目標仍會被提供。"
 L["Nobody is on the list. Shift-right-click the prompt to add the person it shows, or type a name below."] = "名單上沒有人。Shift+右鍵點擊提示框可加入目前顯示的人，或在下方輸入名字。"

@@ -297,6 +297,14 @@ do
 		local ranks = buff and buff.ranks
 		if not ranks or #ranks < 2 or buff.item or entry.groupCast then return name end
 		if StrategyFor(entry) ~= "target" then return name end
+		-- A passer-by on the lowest rank, if that switch is on: any level takes
+		-- rank 1. Without its words the rank that lands goes out, below.
+		if entry.reason == "nearby" and ns.db.profile.filters.lowRankPassers == true then
+			local known = ns.BuffInfo(buff)
+			local low = known and known.topRank and ns.LowestRank(buff, known)
+			local words = low and low ~= known.topRank and RankText(low)
+			if words then return name .. "(" .. words .. ")" end
+		end
 		local unit = entry.unit
 		local levels = ns.RANK_LEVEL
 		-- A token that names somebody else by now is no token of theirs: the

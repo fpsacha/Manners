@@ -120,7 +120,7 @@ Page.RESET = {
 		"filters.skipGuilds",
 		"filters.skipMuted",
 		"filters.skipNearbyClasses",
-		"filters.skipHigherPassers",
+		"filters.skipHigherPassers", "filters.lowRankPassers",
 		-- How long a right-click skips (People > After a right-click).
 		"timing.skipSeconds", "timing.ownSkipMinutes", "timing.ownSkipChoices",
 		after = function() rescan() end,

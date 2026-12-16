@@ -782,6 +782,9 @@ local defaults = {
 			-- a request and your target or focus are not held to it.
 			skipNearbyClasses = {},
 			skipHigherPassers = false,
+			-- On: somebody who is only passing by gets the lowest rank you know,
+			-- to save mana (Prompt/Macro.lua, CastName; asked for on Discord).
+			lowRankPassers = false,
 			reachableOnly = true, -- hide people we cannot actually reach
 			restoreTarget = true, -- hand your target back after buffing
 			whenBuffed = "skip", -- skip | refresh | always
@@ -5557,6 +5560,14 @@ local function LandingRank(buff, info, level)
 	return landed
 end
 ns.LandingRank = LandingRank
+
+--- The lowest rank of `buff` you know (ranks run high to low), or nil.
+function ns.LowestRank(buff, info)
+	local known = info.ranksKnown
+	for i = #buff.ranks, 1, -1 do
+		if not known or known[buff.ranks[i]] then return buff.ranks[i] end
+	end
+end
 
 -- What a camping buff is worth on somebody of `level` (Buffs.lua, statTiers:
 -- `tiers` is { { below this level, worth }, ... }, `top` what it gives from the
