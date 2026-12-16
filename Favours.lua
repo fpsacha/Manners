@@ -2722,7 +2722,9 @@ do
 		-- calls, and nothing after it throws), so those lines cost no protected
 		-- call; a line of the one kind this source reads goes on, guarded.
 		local _, subevent, _, sourceGUID, _, _, _, destGUID, _, _, _, spellId, _, _, auraType = CombatLogEvent()
-		if plain(subevent) ~= "SPELL_AURA_APPLIED" then return end
+		-- A buff cast again over one still worn is a REFRESH line, not an APPLIED.
+		subevent = plain(subevent)
+		if subevent ~= "SPELL_AURA_APPLIED" and subevent ~= "SPELL_AURA_REFRESH" then return end
 		if plain(auraType) ~= "BUFF" then return end
 		-- Guarded: an unguarded handler that throws simply stops being a source.
 		ns.Guard("combat log", ReadCombatLogFavour, sourceGUID, destGUID, spellId)

@@ -2925,7 +2925,7 @@ mutate("Favours.lua",
 # The four filters, each dropped on its own. The log carries every event within
 # fifty yards, so each of these is the difference between a favour and noise.
 mutate("Favours.lua",
-       '\tif plain(subevent) ~= "SPELL_AURA_APPLIED" then return end',
+       '\tif subevent ~= "SPELL_AURA_APPLIED" and subevent ~= "SPELL_AURA_REFRESH" then return end',
        "\tif false then return end",
        "every subevent treated as an aura landing",
        expect="the log ignores a subevent that is not an aura landing",
