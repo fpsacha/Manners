@@ -2846,6 +2846,8 @@ local function ReadAura(buff, opts)
 	local has, remaining, mine, over, seconds = UnitHasBuff(opts.unit, buff, opts.guid)
 	-- The game hides their buffs and our cast landed: it stands, no timer.
 	if has == nil and ns.CoveredByCast(opts.name, buff, opts.now, opts.guid) then return true, nil, true end
+	-- "Give passers-by the lowest rank": a passer-by wearing any rank of it is covered, and the lowest is refused under a stronger one.
+	if has == false and opts.lowRank and ns.ReadingSource(opts.guid, buff.key, opts.now) == "below" then return true, nil, nil, true end
 	return has, remaining, mine, over, seconds
 end
 
@@ -3985,6 +3987,7 @@ function ns.BuildQueue(watch)
 
 		-- Every field written for every person; PickBuffFor keeps nothing.
 		opts.unit, opts.guid, opts.checked = unit, guid, checked
+		opts.lowRank = reason == "nearby" and f.lowRankPassers == true
 		-- Somebody who asked gets only what they asked for, relevant to them or
 		-- not (a warrior may want Intellect), but never when already covered.
 		opts.hasMana = hasMana

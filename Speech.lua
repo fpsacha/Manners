@@ -645,13 +645,19 @@ do
 		local raw = speech and speech.thankOwn
 		if type(raw) ~= "string" or raw:match("^%s*$") then return nil end
 		local spell = type(seen.key) == "number" and ns.SpellNameFor(seen.key) or nil
-		local first = ns.ShortName(seen.name)
+		-- "First name only" (ns.SaidName) holds for these lines as for the fixed ones.
+		local first = ns.SaidName(ns.ShortName(seen.name))
 		local choices = {}
 		for row in raw:gmatch("[^\r\n]+") do
 			row = row:gsub("|", ""):match("^%s*(.-)%s*$")
 			if row ~= "" and not (row:find("{buff}", 1, true) and not spell) then
 				row = row:gsub("{name}", function() return first end):gsub("{buff}", function() return spell end)
-				if #row > 250 then row = row:sub(1, 250) end
+				if #row > 250 then
+					-- Cut between characters: never before a UTF-8 continuation byte (128-191).
+					local cut = 250
+					while cut > 0 and row:byte(cut + 1) >= 128 and row:byte(cut + 1) <= 191 do cut = cut - 1 end
+					row = row:sub(1, cut)
+				end
 				choices[#choices + 1] = row
 			end
 		end

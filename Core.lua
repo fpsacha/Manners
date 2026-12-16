@@ -5859,6 +5859,8 @@ local function UnitHasBuff(unit, buff, guid)
 	-- runs, in a fight or just after it. `src` says so to the walk.
 	local src = withheld and has == nil and "withheld" or nil
 	if camped then src = "camp" end
+	-- A rank worn below the one that would land, set aside above: "below" (Queue.lua, ReadAura).
+	if has == false and found then src = "below" end
 	if guid then
 		if has and expires then
 			if not wornBy then
@@ -5924,7 +5926,8 @@ ns.UnitHasBuff = UnitHasBuff
 
 -- What the last answer about somebody's buff rests on, for the walk (Queue.lua):
 -- "kept" when what was last read worn stood in for a refusal (lastWorn),
--- "withheld" when the client refused a reading it may give a moment on, nil for
+-- "withheld" when the client refused a reading it may give a moment on, "below"
+-- for a worn rank under the one your cast lands, which covers nothing, nil for
 -- anything else, a reading or a refusal that will not change.
 -- The second answer distinguishes a current plain reading from no reading.
 function ns.ReadingSource(guid, key, now)
