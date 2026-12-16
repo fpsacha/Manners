@@ -399,7 +399,7 @@ local EXPECTED = {
 		"filters.restingOnly", "groupBuffs.use",
 		"groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote", "filters.skipRaidGroups", "priority.target", "priority.friends",
 		"priority.readyCheck", "priority.revived", "priority.self",
-		"buff.leaveBlessed", "buff.skipCasters", "buff.shoutOffFight", "buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget", "buff.optIn",
+		"buff.leaveBlessed", "buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances", "buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget", "buff.optIn",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
 		-- Detect Invisibility for passers-by too, under its own tick
 		-- (tests/scenarios/detect-passers.lua).
@@ -427,7 +427,7 @@ local EXPECTED = {
 	},
 	services = {
 		"sources.courtesyRefresh", "sources.courtesyPortals", "sources.courtesyHealthstones", "sources.courtesySummons",
-		"sources.courtesyTarget", "sources.courtesyAmount",
+		"sources.courtesyTarget", "sources.courtesyAmount", "sources.asked",
 	},
 	people = { "sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
 		"filters.proximity", "filters.skipRaidGroups", "priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
@@ -469,6 +469,7 @@ local EXPECTED = {
 		"prompt.iconFrame", "prompt.gryphons", "prompt.classicArt", "prompt.keycap", "prompt.textShadow",
 		"prompt.showCooldown", "prompt.showCount", "prompt.showQueue", "prompt.queueRows",
 		"prompt.clickRows", "prompt.tooltip", "prompt.tooltipPosition", "sound.enabled", "sound.file", "sound.owedOnly", "supplies.size",
+		"prompt.moveInEditMode",
 		"prompt.classLook", "prompt.classStyles",
 	},
 	-- In a fight: what the prompt does when a fight starts, and the buttons made for one.

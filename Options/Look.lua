@@ -580,7 +580,9 @@ function Page.BuildLookTab()
 				hidden = function()
 					return not ns.MendPet or not ns.MendPet.KnowsMend()
 				end,
-				disabled = function() return ns.db.profile.beast.all == false end,
+				-- The master is the Pets module's: without it no page draws it,
+				-- so a master left off holds nothing (MendPet.lua, Applies).
+				disabled = function() return ns.db.profile.beast.all == false and ns.ModuleActive("pets") end,
 				get = function() return ns.db.profile.beast.fightMend ~= false end,
 				set = function(_, value)
 					ns.db.profile.beast.fightMend = value == true
@@ -632,7 +634,8 @@ function Page.BuildLookTab()
 				disabled = function()
 					local bf = ns.caps.breakFree ~= nil and P().breakFree ~= false
 					local mp = ns.MendPet and ns.MendPet.KnowsMend()
-						and ns.db.profile.beast.all ~= false and ns.db.profile.beast.fightMend ~= false
+						and not (ns.db.profile.beast.all == false and ns.ModuleActive("pets"))
+						and ns.db.profile.beast.fightMend ~= false
 					return not (bf or mp)
 				end,
 				get = pGet,
@@ -1029,7 +1032,10 @@ function Page.BuildLookTab()
 				min = 24,
 				max = 80,
 				step = 2,
-				hidden = function() return not (ns.db.profile.ownBuffs and ns.db.profile.ownBuffs.apart == true) end,
+				hidden = function()
+					if not (ns.ModuleActive and ns.ModuleActive("mybuffs")) then return true end
+					return not (ns.db.profile.ownBuffs and ns.db.profile.ownBuffs.apart == true)
+				end,
 				get = function() return ns.db.profile.supplies.size end,
 				set = function(_, value)
 					ns.db.profile.supplies.size = value

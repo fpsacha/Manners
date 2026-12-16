@@ -224,6 +224,16 @@ local function TabOf(path)
 	return ns.OptionsPage.TabOf(path) or ""
 end
 
+-- Places' own-buff rows are greyed by the reminders' switch, on another page:
+-- the note names it and where it is; nil while that switch is on.
+local function OwnOffNote()
+	local db = ns.db and ns.db.profile
+	if db and not db.sources.self then
+		return L["Needs %s ticked, on %s."]:format(NameOf("who.self"), TabOf("who.self"))
+	end
+	return nil
+end
+
 -- What to cast: the buff dropdown, each buff's switch with its own under it,
 -- then what is about all of them.
 local function CastItems()
@@ -1278,7 +1288,9 @@ ns.WindowLayout = {
 			return L["Needs %s ticked."]:format(NameOf("who.strangers"))
 		end,
 		["when.battleItems"] = function() return L["Needs %s ticked."]:format(NameOf("who.ownDungeons")) end,
-		["who.ownFoodOutside"] = function() return L["Needs %s ticked."]:format(NameOf("who.ownDungeons")) end,
+		["who.ownFoodOutside"] = function() return OwnOffNote() or L["Needs %s ticked."]:format(NameOf("who.ownDungeons")) end,
+		["who.ownDungeons"] = OwnOffNote,
+		["who.ownCities"] = OwnOffNote,
 		-- The pause before a thank, greyed while the thanks wait for a press.
 		-- The group rules sit on Quiet times, away from the switch they need.
 		["click.quietInParty"] = function() return L["Needs %s ticked, on %s."]:format(NameOf("click.enabled"), TabOf("click.enabled")) end,
@@ -1469,6 +1481,13 @@ ns.WindowLayout = {
 		["appearance.cureFightPlain"] = "appearance.cureFight",
 		["appearance.cureFightShift"] = "appearance.cureFight",
 		["appearance.cureFightCtrl"] = "appearance.cureFight",
+		-- The consumables button's own settings (My Buffs), shown only while
+		-- Put consumables on a button of their own is on; its size is on
+		-- Prompt look, and the result opens the switch on My own buffs.
+		["who.ownApartName"] = "who.ownApart",
+		["who.ownApartMove"] = "who.ownApart",
+		["who.ownApartKey"] = "who.ownApart",
+		["appearance.suppliesSize"] = "who.ownApart",
 	},
 
 	-- What else a control of `parents` needs before its switch would show it:

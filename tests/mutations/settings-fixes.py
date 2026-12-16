@@ -96,3 +96,140 @@ mutate("Core.lua",
        "",
        "settings-fix: a fractional list length kept",
        expect="settings-fix: a fractional list length is a whole number of rows", script=S)
+
+# ------------------------------------------------ hunt 1216: the resets
+
+# Buffs I give's reset knows one Battle Shout switch of the three again.
+mutate("Options/Advanced.lua",
+       "\"buff.skipCasters\", \"buff.shoutOffFight\", \"buff.shoutMelee\", \"buff.shoutCombatInstances\",\n",
+       "\"buff.skipCasters\", \"buff.shoutOffFight\",\n",
+       "settings-fix: the reset leaves two Battle Shout switches",
+       expect="settings-fix: camelot: Buffs I give's reset puts the Battle Shout switches back", script=S)
+
+# First name only held back with the spoken line for a class with nothing to give.
+mutate("Options/Advanced.lua",
+       "\t\t\tif path == \"speech.firstNameOnly\" then return false end\n",
+       "",
+       "settings-fix: a rogue's reset keeps First name only",
+       expect="settings-fix: camelot: a rogue's reset puts First name only back", script=S)
+
+# Services' reset without the switch that leads its page.
+mutate("Options/Advanced.lua",
+       "\t\"sources.asked\",\n\tkeep = function() return not ModuleActive(\"services\") end,\n",
+       "\tkeep = function() return not ModuleActive(\"services\") end,\n",
+       "settings-fix: Services' reset leaves People who ask me in chat",
+       expect="settings-fix: Services' reset puts People who ask me in chat back", script=S)
+
+# Move it in Edit Mode kept as if it were the prompt's place.
+mutate("Options/Advanced.lua",
+       "\t\t\"prompt.moveInEditMode\",\n",
+       "",
+       "settings-fix: Prompt look's reset leaves Move it in Edit Mode",
+       expect="settings-fix: Prompt look's reset puts Move it in Edit Mode back", script=S)
+
+# ------------------------------------------------ hunt 1216: rows for a module that is not there
+
+# Consumables there too drawn, greyed, with nothing loaded that could un-grey it.
+mutate("Options/When.lua",
+       "\t\t\t\thidden = function() return not (ns.ModuleActive and ns.ModuleActive(\"mybuffs\")) end,\n\t\t\t\tdisabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "\t\t\t\tdisabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "settings-fix: Consumables there too drawn without My Buffs",
+       expect="settings-fix: Consumables there too is not drawn without My Buffs", script=S)
+
+# The own-buff skip's length, its four choices and its wording, each drawn
+# whatever is loaded.
+mutate("Options/Advanced.lua",
+       "\t\t\t\torder = 21.6,\n\t\t\t\twidth = \"double\",\n\t\t\t\thidden = NoOwnEntry,\n",
+       "\t\t\t\torder = 21.6,\n\t\t\t\twidth = \"double\",\n",
+       "settings-fix: the own-buff skip's length drawn with no module",
+       expect="settings-fix: the own-buff skip and wording are not drawn without My Buffs", script=S)
+mutate("Options/Advanced.lua",
+       "\t\t\t\torder = 21.61,\n\t\t\t\twidth = \"full\",\n\t\t\t\thidden = NoOwnEntry,\n",
+       "\t\t\t\torder = 21.61,\n\t\t\t\twidth = \"full\",\n",
+       "settings-fix: the own-buff skip's choices drawn with no module",
+       expect="settings-fix: the own-buff skip and wording are not drawn without My Buffs", script=S)
+mutate("Options/Advanced.lua",
+       "\t\t\t\torder = 55.5,\n\t\t\t\thidden = NoOwnEntry,\n",
+       "\t\t\t\torder = 55.5,\n",
+       "settings-fix: For my own buff drawn with no module",
+       expect="settings-fix: the own-buff skip and wording are not drawn without My Buffs", script=S)
+# ...and not hidden from somebody with Combat alone, whose cure for themselves
+# a right-click skips and that line words.
+mutate("Options/Advanced.lua",
+       "\treturn not (ModuleActive(\"mybuffs\") or ModuleActive(\"combat\"))\n",
+       "\treturn not ModuleActive(\"mybuffs\")\n",
+       "settings-fix: the own-buff rows hidden with Combat alone",
+       expect="settings-fix: the own-buff skip and wording stay with Combat alone", script=S)
+
+# The consumables button's size drawn from a switch left on in the profile.
+mutate("Options/Look.lua",
+       "\t\t\t\t\tif not (ns.ModuleActive and ns.ModuleActive(\"mybuffs\")) then return true end\n\t\t\t\t\treturn not (ns.db.profile.ownBuffs and ns.db.profile.ownBuffs.apart == true)\n",
+       "\t\t\t\t\treturn not (ns.db.profile.ownBuffs and ns.db.profile.ownBuffs.apart == true)\n",
+       "settings-fix: the consumables button's size drawn without My Buffs",
+       expect="settings-fix: the consumables button's size is not drawn without My Buffs", script=S)
+
+# ------------------------------------------------ hunt 1216: passer-by filters for a class with none
+
+mutate("Options/Who.lua",
+       "\t\t\t\torder = 43.68,\n\t\t\t\twidth = \"full\",\n\t\t\t\thidden = OnlyReachesGroup,\n",
+       "\t\t\t\torder = 43.68,\n\t\t\t\twidth = \"full\",\n",
+       "settings-fix: a warrior is drawn Skip passers-by above my level",
+       expect="settings-fix: camelot: a warrior is not drawn the passer-by filters", script=S)
+mutate("Options/Who.lua",
+       "\t\t\t\t\tif OnlyReachesGroup() then return true end\n",
+       "",
+       "settings-fix: a warrior is drawn the lowest rank for passers-by",
+       expect="settings-fix: camelot: a warrior is not drawn the passer-by filters", script=S)
+mutate("Options/Who.lua",
+       "\t\t\t\tdisabled = function() return not S().strangers end,\n\t\t\t\thidden = OnlyReachesGroup,\n",
+       "\t\t\t\tdisabled = function() return not S().strangers end,\n",
+       "settings-fix: a warrior is drawn the classes for passers-by",
+       expect="settings-fix: camelot: a warrior is not drawn the passer-by filters", script=S)
+
+# ------------------------------------------------ hunt 1216: Mend Pet and the Pets master
+
+# The switch greyed by a master no page draws.
+mutate("Options/Look.lua",
+       "\t\t\t\tdisabled = function() return ns.db.profile.beast.all == false and ns.ModuleActive(\"pets\") end,\n",
+       "\t\t\t\tdisabled = function() return ns.db.profile.beast.all == false end,\n",
+       "settings-fix: Mend Pet's switch greyed by the master with Pets off",
+       expect="settings-fix: Mend Pet in a fight is not held by a Pets master with Pets off", script=S)
+# The switch live and the button still held by it.
+mutate("Modules/Combat/MendPet.lua",
+       "\tif db.beast.fightMend == false or (db.beast.all == false and ns.ModuleActive(\"pets\")) then return false end\n",
+       "\tif db.beast.fightMend == false or db.beast.all == false then return false end\n",
+       "settings-fix: the Mend Pet button held by the master with Pets off",
+       expect="settings-fix: Mend Pet in a fight is not held by a Pets master with Pets off", script=S)
+# The debug line on the old rule, saying off for a button that is armed.
+mutate("Modules/Combat/MendPet.lua",
+       "db.beast.fightMend ~= false and not (db.beast.all == false and ns.ModuleActive(\"pets\"))) and \"on\" or \"off\",",
+       "db.beast.fightMend ~= false and db.beast.all ~= false) and \"on\" or \"off\",",
+       "settings-fix: the Mend Pet debug line reads the master with Pets off",
+       expect="settings-fix: Mend Pet in a fight is not held by a Pets master with Pets off", script=S)
+
+# ------------------------------------------------ hunt 1216: Places' reasons, and search
+
+# Food outside names the switch above although the reminders' switch greys it.
+mutate("Options/Window/Layout.lua",
+       "return OwnOffNote() or L[\"Needs %s ticked.\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
+       "return L[\"Needs %s ticked.\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
+       "settings-fix: Food outside names a switch that is ticked",
+       expect="settings-fix: Places says which switch greys the consumables rows", script=S)
+# The two rows beside it greyed without a word.
+mutate("Options/Window/Layout.lua",
+       "\t\t[\"who.ownDungeons\"] = OwnOffNote,\n\t\t[\"who.ownCities\"] = OwnOffNote,\n",
+       "",
+       "settings-fix: Places' own-buff rows greyed with no reason",
+       expect="settings-fix: Places says which switch greys the consumables rows", script=S)
+
+# The consumables button's settings lost to search while its switch is off.
+mutate("Options/Window/Layout.lua",
+       "\t\t[\"who.ownApartName\"] = \"who.ownApart\",\n\t\t[\"who.ownApartMove\"] = \"who.ownApart\",\n\t\t[\"who.ownApartKey\"] = \"who.ownApart\",\n",
+       "",
+       "settings-fix: search loses the consumables button's settings",
+       expect="settings-fix: search finds the consumables button's settings behind its switch", script=S)
+mutate("Options/Window/Layout.lua",
+       "\t\t[\"appearance.suppliesSize\"] = \"who.ownApart\",\n",
+       "",
+       "settings-fix: search loses the consumables button's size",
+       expect="settings-fix: search finds the consumables button's settings behind its switch", script=S)
