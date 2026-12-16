@@ -342,7 +342,7 @@ function Battle.Lines(now)
 	-- Forever hides the team's buffs for the whole match (clients.md): with this
 	-- switch on, nobody of the team is offered, and the player is told why.
 	local f = db.filters
-	if Battle.On("team") and ns.caps and ns.caps.hasSecrets and type(f) == "table"
+	if Battle.On("team") and ns.caps and ns.caps.secretRestrictions == true and type(f) == "table"
 		and f.verifiedOnly == true and f.whenBuffed ~= "always" then
 		out[#out + 1] = L["|cffffd100battleground|r -- the game hides your team's buffs here, and %s is on: nobody of your team is offered"]
 			:format(name(L["Don't offer when the game hides their buffs"]))

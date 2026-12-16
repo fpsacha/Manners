@@ -610,6 +610,10 @@ do
 	end
 	ns.HasEditMode = HasEditMode
 
+	-- The profile's prompt table Edit Mode unlocked: the profile may be switched
+	-- while Edit Mode is open, and that one is locked on closing all the same.
+	local unlockedPrompt
+
 	local function Entered()
 		local db = ns.db and ns.db.profile
 		if not db or not db.enabled or not db.prompt.moveInEditMode then return end
@@ -619,6 +623,7 @@ do
 		editUnlocked = true
 		ns.db.char.editUnlocked = true
 		db.prompt.locked = false
+		unlockedPrompt = db.prompt
 		Prompt:ApplyStyle()
 		ns.RepaintOptions()
 		ns.addon:Print(L["unlocked for Edit Mode -- drag the prompt where you want it. It locks again when Edit Mode closes."])
@@ -629,6 +634,9 @@ do
 		editUnlocked = nil
 		ns.db.char.editUnlocked = nil
 		local p = ns.db.profile.prompt
+		local was = unlockedPrompt
+		unlockedPrompt = nil
+		if was and was ~= p then was.locked = true end
 		if p.locked then return end
 		p.locked = true
 		Prompt:ApplyStyle()

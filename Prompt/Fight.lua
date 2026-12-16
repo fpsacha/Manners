@@ -304,6 +304,9 @@ function Prompt:ArmFightRota()
 	local top, queue = S.current, S.fightQueue
 	local armed = R.button:GetAttribute("macrotext1")
 	if not (top and top.buff and type(armed) == "string" and armed ~= "" and type(queue) == "table") then return end
+	-- A shout is no rota: it drops after two minutes and the fight goes on, so
+	-- the button stays on it and every press of the fight casts it (issue 97).
+	if top.buff.selfCast then return end
 	-- The one on the button first, as armed, then the rest of the queue in its
 	-- own order, less whoever a cast already in the rota reaches: the members
 	-- of a group cast (Arcane Brilliance for the party is one press, not one

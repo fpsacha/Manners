@@ -160,7 +160,7 @@ mutate("Favours.lua",
 # proc of a fight pays for a protected call again (and is turned away, or not,
 # by what comes after).
 mutate("Favours.lua",
-       "\t\tif plain(subevent) ~= \"SPELL_AURA_APPLIED\" then return end\n"
+       "\t\tif subevent ~= \"SPELL_AURA_APPLIED\" and subevent ~= \"SPELL_AURA_REFRESH\" then return end\n"
        "\t\tif plain(auraType) ~= \"BUFF\" then return end\n"
        "\t\t-- Guarded: an unguarded handler that throws simply stops being a source.\n",
        "\t\t-- Guarded: an unguarded handler that throws simply stops being a source.\n",
