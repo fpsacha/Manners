@@ -171,7 +171,9 @@ whose use gives a buff, under *Add a spell or an item*.
 Who buffed you, what you gave back, and who you buffed first: the last
 10,000 buffs you gave, and every favour. Drag the purple scroll bar, click
 beside it to jump there, or use the arrow buttons at the foot of the window to
-go to the top or the bottom of a long list.
+go to the top or the bottom of a long list. *Copy names*, at the foot, opens the
+names on the tab you are reading in a box, one per line with the class: press
+Ctrl+C and paste them where you like.
 
 For the count without the window, turn on *Show a small box with my buffs
 given* (General, under Favour ledger, or the minimap button's menu): a small

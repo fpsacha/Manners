@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Favour ledger
+- **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
+
 ## 1.15.28
 
 *15 December 2026*

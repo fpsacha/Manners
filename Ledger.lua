@@ -85,6 +85,9 @@ local TEXT = {
 	CLEAR = L["Clear"],
 	CLEAR_ARMED = L["Click again to clear"],
 	CLEAR_TIP = L["Empties the list, and today's count with it. Favours you still owe stay, and the all-time totals are kept."],
+	-- The names on the tab being read, in a box to copy (LedgerCopy.lua).
+	COPY = L["Copy names"],
+	COPY_TIP = L["Opens the names on this tab in a box you can copy, one per line with the class."],
 
 	-- The two buttons by the scroll bar. Their faces are arrows, not words, so
 	-- only the tooltips are text.
@@ -1647,6 +1650,7 @@ function Render(light)
 		window.empty:Hide()
 		window.emptyIcon:Hide()
 		window.clear:Hide()
+		window.copy:Hide()
 		window.track:Hide()
 		window.thumb:Hide()
 		window.showing:Hide()
@@ -1665,6 +1669,8 @@ function Render(light)
 	local maxOffset = math.max(0, #list - ROWS)
 	offset = math.min(math.max(0, offset or 0), maxOffset)
 	window.showing:SetShown(#list > 0)
+	-- Copy names only while the tab holds a name to copy.
+	window.copy:SetShown(#list > 0)
 	window.showing:SetText(TEXT.SHOWING:format(offset + 1, math.min(#list, offset + ROWS), #list))
 	for i = 1, ROWS do
 		local e = list[offset + i]
@@ -2015,9 +2021,17 @@ local function BuildFooter()
 	clear:SetScript("OnClick", ClearClicked)
 	window.clear = clear
 
+	-- Copy names, left of Clear: the tab's names in a box to copy (LedgerCopy.lua).
+	local copy = FlatButton(window, TEXT.COPY, 100, 20)
+	copy:SetWidth(FitWidth(copy.label, { TEXT.COPY }, 90, 150))
+	copy:SetPoint("BOTTOMRIGHT", clear, "BOTTOMLEFT", -8, 0)
+	copy.tip = TEXT.COPY_TIP
+	copy:SetScript("OnClick", function() ns.Guard("ledger copy", ns.LedgerCopy.Show, filter) end)
+	window.copy = copy
+
 	window.showing = Text(window, 10, INK_FAINT)
 	window.showing:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", PAD, 13)
-	window.showing:SetPoint("BOTTOMRIGHT", clear, "BOTTOMLEFT", -8, 5)
+	window.showing:SetPoint("BOTTOMRIGHT", copy, "BOTTOMLEFT", -8, 5)
 end
 
 local function Build()
