@@ -544,6 +544,7 @@ groupbuffs: a refused press gives everybody it covered back: SKIPPED -- the pres
 groupbuffs: after it lands nobody it covered is offered again: SKIPPED -- the press did not cast the group spell: /target Bram / /cast Arcane Intellect / /targetlasttarget
 groupbuffs: an in-character line names the group spell (Arcane Brilliance): SKIPPED -- no preset control or no group cast
 groupbuffs: an in-character line names the group spell (Gift of the Wild): SKIPPED -- no preset control or no group cast
+groupbuffs: an independent Oath does not block Greater Might: an independent Oath held the class back
 groupbuffs: entering a town says how many reagents are left: a second event while resting said more:
 groupbuffs: entering a town says how many reagents are left: arriving again did not say it again:
 groupbuffs: entering a town says how many reagents are left: arriving with 4 said:
@@ -565,6 +566,7 @@ groupbuffs: the notes wait for the chat lines to be on: the out-of-reagent note 
 groupbuffs: the panel shows the group spell's icon: SKIPPED -- no group cast or no icon
 groupbuffs: the rank known decides the reagent (first rank, berries): no Gift of the Wild with the right reagent in the bags
 groupbuffs: the rank known decides the reagent (second rank, thornroot): no Gift of the Wild with the right reagent in the bags
+groupbuffs: the same group cast follows a new person owed: no group version to arm
 groupbuffs: the settings: the controls are hidden from a mage
 groupbuffs: the settings: the threshold does not say it counts your party or raid: How many in one party must be missing it first.
 groupbuffs: the settings: the toggle does not name the mage's own group spell: Cast your class's group version, once learned, when enough of one party need it and you carry the reagent.

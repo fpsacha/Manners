@@ -17,6 +17,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   Those three issues are closed already; their comments say "next update".
 - **Issues:** 122 and 140 are open (not built). 125, 128, 132, 141 and 142 were closed as unreproduced at
   the owner's word; a player who comments reopens theirs.
+- **Bug hunt, 16 December** (branches `hunt1216/*`, merged): 19 fixes, in `recent-fixes`, `settings-fixes` and
+  `edges-fixes` (scenarios and mutations). Left open: in a fight, a press for somebody the client can no longer
+  target casts at a friend you have targeted and hands your target back wrongly (Prompt/Macro.lua,
+  `STRATEGIES.target`); no macro conditional tells the two apart.
 - **Waiting on the owner:** whether the `Manners-menu-spec` folder can go (not in git: ask before deleting).
 - **The menu, as shipped in 1.15.19:** Phases 1 to 12 of `Manners-menu-spec/HANDOFF.md`. Adapted from the mockup:
   tooltips not on keyboard focus and the look map click-only; sub-menus only on Pets; no "changed" dots on Look's

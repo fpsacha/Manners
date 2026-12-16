@@ -12,6 +12,17 @@
 - **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
 
 ### Fixes
+- **Give passers-by the lowest rank:** somebody who already wears your buff, at any rank, is not offered rank 1
+  again. The switch is hidden where spells have no ranks.
+- **My own thank-you lines** follow *First name only*, and a very long one is no longer cut inside a letter.
+- **A warrior's shout** on the prompt when a fight starts casts on every press of that fight, not only the first.
+- **Reset this page** now also puts back the two Battle Shout switches, *First name only*, *People who ask me in
+  chat* and *Move it in Edit Mode*.
+- **Settings that could do nothing are hidden:** the consumables and own-buff rows without Manners: My Buffs, and
+  the passer-by filters for a class that only buffs its own group. Search finds the consumables button's rows.
+- **Mend Pet in a fight** is no longer greyed by the Pets switch while Manners: Pets is off.
+- **Edit Mode:** closing it locks the prompt on the profile it was unlocked on.
+- **Classic Era, TBC and Mists:** a buff cast again over one you still wear counts as a favour.
 - **Names in Cyrillic:** on a client in a Latin-letter language, a name written in Cyrillic no longer shows as empty
   boxes on the prompt and in the list under it.
 
