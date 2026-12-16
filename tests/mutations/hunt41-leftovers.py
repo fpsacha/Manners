@@ -73,7 +73,7 @@ mutate("Prompt/Text.lua", KEY2, "\t\tand memo.path == path then\n",
 
 # A remembered fit leaves the font where it was, whatever size it was at.
 mutate("Prompt/Text.lua",
-       "\t\tif fit.size[fs] ~= memo.size then\n",
+       "\t\tif fit.size[fs] ~= memo.size or fit.face[fs] ~= path then\n",
        "\t\tif false then\n",
        "hunt41-leftovers: a remembered fit leaves the font where it was", expect=FREE, script=S)
 
