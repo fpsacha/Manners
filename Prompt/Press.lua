@@ -206,7 +206,7 @@ local function ExplainEmpty(now)
 			-- left alone, ahead of the nameplates below, which then matter to
 			-- nobody it would offer.
 			ns.addon:Print(L["nobody to buff right now -- out in the world passers-by are left alone: %s (%s)."]
-				:format("|cffffd100" .. L["Only in cities and inns"] .. "|r", ns.TabName("who.restingOnly")))
+				:format("|cffffd100" .. L["Passers-by only in cities and inns"] .. "|r", ns.TabName("who.restingOnly")))
 		elseif db and db.sources and db.sources.strangers == true and ns.caps.hasClassBuffs == true
 			and #ns.CastableBuffs() > 0
 			and not ns.OnlyReachesGroup() and not (db.filters.restingOnly == true and ns.Resting() == false)

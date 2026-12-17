@@ -572,7 +572,7 @@ function Page.DiagState()
 		-- Nobody on the prompt: nobody needs one, which is not a fault.
 		local now = ns.OptionsPage.PromptNow()
 		S.idle = now.kind == "empty"
-		if S.idle then S.line = S.line .. " " .. L["Nobody currently meets your offer rules."] end
+		if S.idle then S.line = S.line .. " " .. L["Nobody near you needs a buff from you right now."] end
 	end
 	S.words = {
 		L["Locked and awake"], L["Ready to cast"], L["No rule holds it back"], L["Group and passers-by"],

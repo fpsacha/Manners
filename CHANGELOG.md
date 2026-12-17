@@ -5,6 +5,10 @@
 ### Buffs I give
 - **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. *My group* keeps a buff to your party or raid and you; passers-by are not offered it. Everyone stays the default.
 
+### Options window
+- **Simple view** now shows *Show friendly nameplates* on Home, the chat-line switches, the key reminder's switch, *Hide the prompt in a fight*, who Thorns goes to, and a character's own profile.
+- **Clearer words:** *Passers-by only in cities and inns* (was *Only in cities and inns*); *Save mana below*, *Say nothing in a party*, *Offer to* and the fight's rota each say their scope. *Give passers-by the lowest rank* sits under *Passers-by*.
+
 ### Passers-by
 - **Give passers-by the lowest rank** (off), under Who to buff: somebody only passing by gets your first rank, to save mana.
 

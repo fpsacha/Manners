@@ -1130,7 +1130,7 @@ function D.kinds(scrolled)
 	rows:toggle("People who buff me", true)
 	rows:toggle("Passers-by: players near me who are not in my group", true)
 	rows:labelled("Passers-by within", function(f) return D.select(f, "Nearby (about 10 yards)") end, 16)
-	rows:toggle("Only in cities and inns", false, 16, true)
+	rows:toggle("Passers-by only in cities and inns", false, 16, true)
 	-- A row hidden where the first row is: neither drawn nor checked.
 	local hidden = D.toggle(rows.child, "A hidden row", true)
 	hidden:SetPoint("TOPLEFT", rows.child, "TOPLEFT", 16, -14)

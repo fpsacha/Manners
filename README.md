@@ -25,17 +25,12 @@ of Pandaria Classic** and **retail**, in nine languages.
   included, comes up on the prompt with the buff you owe them, remembered
   through a reload.
 - **Your group and passers-by.** Group members missing your buff first, then
-  players near you; one group cast when you carry the reagent (*Warn when this
-  many reagents are left* sets the heads-up, and *Also remind me in a town or an
-  inn* repeats it when you arrive), and top-ups timed to each buff.
+  players near you, with one group cast when you carry the reagent and top-ups
+  timed to each buff.
 - **Resurrection and cures** on the same button, and **courtesies** on request
   (water, portals, summons) with **Manners: Services**.
-- **Asking.** A press whispers one polite line to somebody who could give you
-  a buff you lack. *Wait between asks* (two minutes by default, 0 for none),
-  *Someone I target can be asked at once* and *Lowest level to ask* set the
-  pace for a trip round town. *Ask for my missing buffs now* (People, and
-  the minimap menu) puts an ask first for a minute, in a city too, one person a
-  press, even with asking switched off.
+- **Asking.** If you tick it, a press whispers one polite line to somebody who
+  could give you a buff you lack.
 - **A blessing for each class.** A paladin picks the blessing each class is
   offered first.
 - **Profiles that switch by themselves** for the world, dungeons, raids and
@@ -52,30 +47,13 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
 
 <img src=".github/media/manners-reasons.png" alt="Five prompts, each a different colour: your target, somebody who buffed you, somebody who asked in chat, a group member and a passer-by" width="640">
 
-## New in 1.13
+## New lately
 
-- **Combat prompt**: interrupts, defensives, dispels, heals and Blessing of
-  Freedom on a slowed friend, Blessing of Sacrifice and Divine Intervention on a friend low on
-  health, each lit only when needed; one click casts. A healing or defensive action you turned on can
-  light at a health line of its own (*When an action is needed*), or follow *Health below*. Cards
-  sit in a row (right, left, up or down; a card you drag keeps its own place, the rest stay in the row) or on one spot (one action only: Blizzard blocks a card on top in a fight, so two or more sit in a row from it); *Cards per line* makes a grid, and a row too long for the screen wraps.
-  *Neon* is a look of its own in the combat prompt's gallery (Combat, Look and alerts, on the *Alarm* shelf): each card a square, the spell's icon in a glowing red neon frame that pulses while it is lit, with *Show the name beside the icon* to add the words while Neon is the look. *Halo*, beside it on the *Alarm* shelf, is the quiet one: a thin gold frame that breathes softly while a card is lit (a calm breath at the usual alert, a quicker one at a strong alert, steady with the alert off), scaled to any card size, with the same words switch.
-  The Combat page is a few short tabs (the prompt and *Move*, the actions to offer, Look and alerts, *In a fight*, *Fight buttons*), with no all-in-one page.
-  *Move* is the one move mode (every *Move* button opens the same): the cards sit on a light grid with a bar of tools, each moved alone: a card
-  snaps to the others, the buff prompt and the middle of the screen as you
-  drag it (Alt places it freely), the arrow keys nudge it (Shift: ten), and a
-  right-click types its exact place; Escape or *Done* finishes and brings the
-  options window back on the page you came from, and a fight's
-  start ends the move with every place kept. No card can sit on another or
-  on the buff prompt. A look or a setting shown on the preview only shows:
-  nothing in it is dragged, and it goes when the options window is shut or its
-  page is left.
+- **Combat prompt** (with **Manners: Combat**): interrupts, defensives, dispels and heals, each lit only when needed; one click casts.
 - **Spells and items of my own**: add any buff spell, or an item, a toy or a worn trinket
   whose use gives a buff, and Manners reminds you of it.
 - **Achievements** that say what to do, with a goal count.
-- **Companion moments**, longer right-click skips (15 to 60 minutes), a bigger
-  consumables button (its name under it, or the icon alone), the Well-Rested bag before food, food and elixirs after your other buffs, and Battle Shout kept to
-  melee and tanks if you like.
+- **Offer to, under each buff**: *Everyone*, *My group* or *Only me*.
 
 ## Installing
 
@@ -90,13 +68,7 @@ The optional modules come in the same zip and are switched on in the sidebar, un
 ## The first minute
 
 1. **See the prompt.** `/manners` opens the options on **Home**; *Show the
-   prompt* previews it and *Move* opens one move for everything
-   you can place: the prompt, each combat card, the break-free and cure buttons
-   (also with no combat action on) and the consumables button, each with an outline and a name on a
-   light grid with a bar of tools. Drag one (the others stay put), nudge with the arrow keys, right-click
-   to type a place; *Done* or Escape locks everything and brings you back to the
-   page you started from. Break free and the cure show their spell's icon in your
-   combat card look, the name under it, while you move them. A fight's start ends the move.
+   prompt* previews it and *Move* lets you drag it where you want.
 2. **Put it on a key.** Set a key on Home (**Options > Keybindings >
    Manners**), or press *Put Manners on an action bar* (`/manners macro`).
    A controller button works too.
@@ -176,7 +148,7 @@ names on the tab you are reading in a box, one per line with the class: press
 Ctrl+C and paste them where you like.
 
 For the count without the window, turn on *Show a small box with my buffs
-given* (General, under Favour ledger, or the minimap button's menu): a small
+given* (Home, under Favour ledger, or the minimap button's menu): a small
 box, always on screen, with today's buffs given and the count in all. Drag it
 where you like; a click opens the ledger.
 
@@ -208,9 +180,16 @@ Two questions for a new profile, a key for the prompt, the bar macro, the
 favour ledger, the minimap button and chat lines, and the game's friendly
 nameplates. A module's switch, its *Reload pending* state, *Cancel change* and
 *Reload now* are on the module's own page: nothing reloads by itself.
+*Move* opens one move for everything you can place: the prompt, each combat card,
+the break-free and cure buttons and the consumables button, each with an outline
+and a name on a light grid. Drag one, nudge with the arrow keys (Shift: ten),
+right-click to type a place; *Done* or Escape locks everything and brings you
+back to the page you started from. A fight's start ends the move.
 
 ### Buffs I give
-What to cast: the buff, its order, group buffs, a blessing
+What to cast: the buff, its order, group buffs (*Warn when this many reagents are
+left* sets the heads-up, and *Also remind me in a town or an inn* repeats it when
+you arrive), a blessing
 for each class, Battle Shout for melee and tanks only. Each buff has its own tick box under
 *What to cast* (a warrior's Battle Shout and a warlock's Unending Breath too): untick one and it is
 never offered. Under a ticked buff, *Offer to* picks who gets it: *Everyone*, *My group* (your party
@@ -230,12 +209,16 @@ Who gets your buffs: favours, your group, passers-by, yourself, who comes first,
 the people left alone, the never-offer list, and how long a right-click skips.
 *Skip passers-by above my level* (off) follows your level as you gain it.
 It leaves your group, favours, requests, target and focus alone.
+Asking for a buff you lack: *Wait between asks* (two minutes by default, 0 for
+none), *Someone I target can be asked at once* and *Lowest level to ask* set the
+pace; *Ask for my missing buffs now* (here, and the minimap menu) puts an ask
+first for a minute, in a city too, one person a press, even with asking off.
 
 ### Favours and top-ups
 Favours, top-ups, timing and targeting.
 
 ### Places
-Cities and inns, dungeons, battlegrounds, the mana floor, snooze. *Hide the prompt
+Cities and inns, dungeons, battlegrounds, the mana floor (snooze is at the top of the window). *Hide the prompt
 while I'm fishing* (off) keeps every offer away while a fishing pole is in your main
 hand, so a press never ends a cast; a lure for the pole still comes up.
 *Hide the prompt while I'm crafting* (off) does the same while a profession window is
@@ -270,9 +253,8 @@ that fight.
 For a hunter, *Warn me in a fight while my Aspect of the Pack is on* (Combat page, Actions to offer, Warnings) flashes a card whenever your own Pack is up in a fight; one click switches you to Aspect of the Hawk, or the aspect you picked in My own buffs. Off until you turn it on.
 
 ### Prompt look
-Four short tabs: *Panel style* (the look, its own settings, the icon), *Position*
-(move the prompt, size, the exact position), *Getting my attention* (flash,
-sound, the waiting list) and *Text* (font, wording, the hover tooltip). Every
+Eight short tabs: *Look*, *Colour*, *Text and words*, *Icon and key*, *Size and
+place*, *Alerts* (flash, sound), *Waiting list* and *Tooltip*. Every
 on/off setting in the window is a small switch. *Font* lists every font your
 game has, and on English, German, French, Spanish, Italian and Portuguese
 clients four that come with Manners: Cinzel, Alegreya, MedievalSharp and

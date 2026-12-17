@@ -286,7 +286,8 @@ function Page.BuildSpeechTab()
 			quietInParty = {
 				type = "toggle",
 				name = L["Say nothing in a party"],
-				desc = L["While you are in a party, no line goes out when you buff, to anybody. The buff is still offered and cast."],
+				desc = L["While you are in a party, no line goes out when you buff, to anybody. The buff is still offered and cast."]
+					.. " " .. L["A raid has its own switch, below."],
 				order = 14.1,
 				width = "full",
 				disabled = speechOff,

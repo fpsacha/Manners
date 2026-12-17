@@ -202,7 +202,7 @@ do
 			fail(scenario, "Only in cities and inns out in the world reads as " .. tostring(kind) .. ": " .. tostring(line))
 			return
 		end
-		if not (line:find("Only in cities and inns", 1, true) and line:find("Places", 1, true)) then
+		if not (line:find("only in cities and inns", 1, true) and line:find("Places", 1, true)) then
 			fail(scenario, "the line names no switch: " .. line)
 		end
 		if not (g > r) then fail(scenario, "a choice the player made is not green") end
@@ -331,7 +331,7 @@ do
 		Mock.printed = {}
 		H.pressButton(ns)
 		local line = said("passers-by are left alone")
-		if not (line and line:find("Only in cities and inns", 1, true)) then
+		if not (line and line:find("only in cities and inns", 1, true)) then
 			fail(scenario, "the press says " .. tostring((Mock.printed or {})[1]))
 		end
 	end)

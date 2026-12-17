@@ -200,7 +200,7 @@ function ns.KeyNudge(login)
 	end
 	if Setup.ReminderHeld() then return false end
 	char.keyReminders = (tonumber(char.keyReminders) or 0) + 1
-	ns.addon:Print(L["Manners has no key yet: with one, a key press buffs whoever the prompt shows. |cffffd100/manners|r opens %s, where step 2 sets it (reminder %d of %d)."]
+	ns.addon:Print(L["Tip: a click on the prompt is all Manners needs. To press a key instead, |cffffd100/manners|r opens %s, where Key and action bar sets one (tip %d of %d)."]
 		:format(TAB.general, char.keyReminders, Setup.REMINDERS))
 	-- The line says /manners opens Start here: so it does, once.
 	reminder.lead = true

@@ -132,6 +132,9 @@ local START_PAGE = {
 	"general.noBuffs", "general.howItWorks",
 	-- Asking for buffs, for a class with nothing to give (tests/scenarios/ask.lua).
 	"general.startAsk",
+	-- Passers-by on and the friendly nameplates off, where the chat line says
+	-- they are (tests/scenarios/plates-cta.lua).
+	"general.startPlatesNote", "general.startShowPlates",
 	"general.firstWho", "general.firstVoice", "general.firstDone", "general.firstSkip",
 	-- Step 2: where the key stands first, then the box that sets it, and the
 	-- switch of the reminder that says how (tests/scenarios/menu.lua).
@@ -140,8 +143,6 @@ local START_PAGE = {
 	"general.minimap", "general.verbose", "general.loginLine", "general.silentChat",
 	-- Which chat window the lines go to (tests/scenarios/chatframe.lua).
 	"general.chatFrame",
-	-- Passers-by on and the friendly nameplates off (tests/scenarios/plates-cta.lua).
-	"general.startPlatesNote", "general.startShowPlates",
 	-- Release notes and support: the welcome again, the modules' one-time welcome and reload,
 	-- the way to the bug report.
 	"general.welcomeAgain", "general.modulesWelcome", "general.modulesWelcomeDone", "general.modulesReload",

@@ -467,7 +467,7 @@ function Page.PromptNow()
 	if InCombatLockdown() and (kind == nil or watching) then
 		reason = L["Nobody new comes on the prompt until this fight ends."]
 	elseif reason == "" or watching then
-		reason = L["Nobody currently meets your offer rules."]
+		reason = L["Nobody near you needs a buff from you right now."]
 	end
 	local action, hint = "why", L["Check what is holding offers back, or look at whom you buff."]
 	if kind == "off" then

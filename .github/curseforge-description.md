@@ -7,7 +7,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 **Help, ideas and every new version: [join the Manners Discord](https://discord.gg/JHc8YSDvur).**
 
 - **One press, never a hunt.** Whoever buffed you, your target, your group, somebody who asks in chat and passers-by missing your buff, each in its own colour and in a sensible order. Your own target comes back after every cast.
-- **Skip passers-by above my level** is off by default. Turn it on under People to skip higher-level strangers while still helping your group and people who ask for a buff or give you one.
+- **Quiet until you choose otherwise.** No emote, no spoken line, no whisper and no sound until you tick them, and the optional modules ship switched off.
 - **More than buffs.** Your resurrection for the group's dead, a cure for a poison, curse or disease, and courtesies on request: a mage's water, food and portals, a warlock's healthstones and summons. A polite ask for a buff you lack, if you tick it.
 - **Your own buffs too.** Your armor, aura, aspect or shield comes up as "You" when it lapses, and poisons, oils, food, flasks and scrolls once you switch them on.
 - **Good manners, kept.** A favour ledger of who buffed you, what you gave back and who you buffed first. If your character should speak: over three thousand In character lines for your race and class, about a hundred of them the Forsaken's own.
@@ -45,7 +45,7 @@ Mage intellect and portals, priest Fortitude and cures, druid Mark and Thorns, p
 
 ### Set up in one minute
 
-Type `/manners`: it opens on **Home**. Answer its two questions, then *Put it on a key* or *Put Manners on an action bar*. A controller button works too. The *Simple view* shows just the essentials.
+Type `/manners`: it opens on **Home**. Answer its two questions and press *Use these*; then, if you like, set a key under *Key and action bar* or press *Put Manners on an action bar*. A controller button works too. The *Simple view* shows just the essentials.
 
 > *"Most kind, Mort. You've lifted me from 'deceased' to 'mildly deceased'."* -- a Forsaken, returning a favour
 

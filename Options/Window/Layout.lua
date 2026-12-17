@@ -363,6 +363,10 @@ ns.WindowLayout = {
 					"general.howItWorks",
 					-- Asking for buffs, for a class with nothing to give (Ask.lua).
 					"general.startAsk",
+					-- Passers-by on and the friendly nameplates off: the one thing a
+					-- fresh install needs, where the chat line says it is.
+					"general.startPlatesNote",
+					"general.startShowPlates",
 				} },
 				-- A new profile's two questions (Start.lua, Quick.Asking); the
 				-- section goes with them once answered or skipped. The two
@@ -407,9 +411,6 @@ ns.WindowLayout = {
 					"general.silentChat",
 					-- And which chat window they go to (chat.frame).
 					"general.chatFrame",
-					-- Passers-by on and the friendly nameplates off.
-					"general.startPlatesNote",
-					"general.startShowPlates",
 				} },
 				-- What /manners welcome says, again, for somebody who skipped it;
 				-- the modules' one-time welcome and the reload they ask for; the
@@ -525,6 +526,8 @@ ns.WindowLayout = {
 					{ "who.proximity", indent = true },
 					-- Their pets, under the switch it widens (issue 98)
 					{ "who.strangerPets", indent = true },
+					-- What they cost in mana, under the switch that spends it.
+					{ "who.lowRankPassers", indent = true },
 					"who.asked",
 					-- What a class hands out to whoever asks (Courtesy.lua: a mage's
 					-- water and portals, a warlock's healthstones and summons), under
@@ -566,7 +569,6 @@ ns.WindowLayout = {
 					"who.skipMuted",
 					{ "who.skipNearbyClasses", columns = 3 },
 					"who.skipHigherPassers",
-					"who.lowRankPassers",
 					"who.requireInRange",
 					"who.minLevel",
 					"who.minLevelNote",
@@ -1159,6 +1161,14 @@ ns.WindowLayout = {
 			["general.firstDone"] = true, ["general.firstSkip"] = true,
 			["general.bindStatus"] = true, ["general.bindKey"] = true,
 			["general.makeMacro"] = true, ["general.openBindings"] = true,
+			-- The plates a fresh install needs, the reminder's own switch, and the
+			-- chat lines people look for when they annoy them.
+			["general.startPlatesNote"] = true, ["general.startShowPlates"] = true,
+			["general.keyReminder"] = true,
+			["general.minimap"] = true, ["general.loginLine"] = true, ["general.silentChat"] = true,
+			-- A character of its own settings, and the prompt out of a fight's way.
+			["profiles.profilesIntro"] = true, ["profiles.current"] = true, ["general.ownProfile"] = true,
+			["appearance.hideInFight"] = true,
 			-- People and Buffs I give: who gets it and which buff.
 			["who.emptyWarning"] = true, ["general.quickWho"] = true, ["general.quickWhoSummary"] = true,
 			["who.owed"] = true, ["who.group"] = true, ["who.strangers"] = true,
@@ -1352,6 +1362,7 @@ ns.WindowLayout = {
 	-- translated as a whole.
 	keywords = {
 		["general.silentChat"] = L["quiet mute spam"],
+		["advanced.scanInterval"] = L["cpu performance fps lag scan speed"],
 		["who.skipMuted"] = L["mute muted ignore olympus"],
 		["who.groupBuffsLowStock"] = L["reagent candle powder stock low restock vendor"],
 		["who.groupBuffsRestNote"] = L["reagent candle powder stock low restock vendor"],
@@ -1628,6 +1639,11 @@ do
 			for _, item in ipairs(section.items) do
 				local path = type(item) == "table" and item[1] or item
 				if type(path) == "string" and path:find("^who%.offer_") then
+					keep[path] = true
+				end
+				-- And who Thorns goes to, under its switch: the one choice a druid
+				-- looks for before ticking it off altogether.
+				if type(path) == "string" and path:find("^who%.tank_") then
 					keep[path] = true
 				end
 				-- "Keep thorns to myself": only me is already one of the choices.

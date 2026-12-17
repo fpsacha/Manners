@@ -273,14 +273,17 @@ function Page.BuildWhenTab()
 				desc = function()
 					local kept = ns.ManaFloorKept()
 					local says = L["In percent of your mana."] .. " "
+					-- A reading the client withholds offers as before (Queue.lua,
+					-- ns.SavingMana): said, so a floor that cannot hold is no surprise.
+					local hidden = " " .. L["When the game does not show Manners your mana, buffs are offered as if this were off."]
 					if kept == "askedself" then
-						return says .. L["Below this, only your own buff and people who buffed you or asked are offered."]
+						return says .. L["Below this, only your own buff and people who buffed you or asked are offered."] .. hidden
 					elseif kept == "asked" then
-						return says .. L["Below this, only people who buffed you or asked are offered."]
+						return says .. L["Below this, only people who buffed you or asked are offered."] .. hidden
 					elseif kept == "self" then
-						return says .. L["Below this, only your own buff is offered."]
+						return says .. L["Below this, only your own buff is offered."] .. hidden
 					end
-					return says .. L["Below this, nothing is offered."]
+					return says .. L["Below this, nothing is offered."] .. hidden
 				end,
 				order = 13,
 				min = 0,

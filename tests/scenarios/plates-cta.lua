@@ -124,8 +124,8 @@ for _, case in ipairs(CASES) do
 		-- Drawn under step 1, in its section.
 		local page, section = H.placedOn(ns, "general.startPlatesNote")
 		local _, buttonSection = H.placedOn(ns, "general.startShowPlates")
-		if page ~= "general" or not section or section.key ~= "general.minimap" or buttonSection ~= section then
-			fail(scenario, "the note and the button are not drawn in Chat and minimap on Home")
+		if page ~= "general" or not section or section.key ~= "general.lead" or buttonSection ~= section then
+			fail(scenario, "the note and the button are not drawn in Home's opening section")
 		end
 		-- While Quick setup asks too, when a new player first opens the page,
 		-- for a pick that offers to passers-by (tests/scenarios/par.lua).

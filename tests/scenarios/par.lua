@@ -200,13 +200,10 @@ do
 			return
 		end
 		-- Start here and Who to buff carry the note and the button themselves.
-		-- Home keeps them in Chat and minimap's fold: shut, the strip carries the
-		-- button; open, the fold does.
+		-- Home draws them in its opening section, in no fold, so the strip never
+		-- says it there too, whatever Chat and minimap's fold is doing.
 		ns.OpenOptions("general")
 		ns.WindowUI.State().open["general.minimap"] = nil
-		ns.RefreshOptionsDisplay()
-		if not (strip.kind == "plates" and button:IsShown()) then fail(scenario, "Start here, with the fold shut, has no button") end
-		ns.WindowUI.State().open["general.minimap"] = true
 		ns.RefreshOptionsDisplay()
 		if strip.kind == "plates" or button:IsShown() then fail(scenario, "Start here says it twice") end
 		ns.OpenOptions("when")

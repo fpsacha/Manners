@@ -515,7 +515,7 @@ function Page.BuildLookTab()
 			fightRota = {
 				type = "toggle",
 				name = L["In a fight, each press buffs the next person in line"],
-				desc = L["A fight locks the prompt, so Manners hands it everybody who still needed a buff as the fight began, and each press of the prompt or its key casts at the next of them in turn. Off, every press in a fight casts at the one person the prompt was on. The Manners macro on an action bar keeps to that one person either way."],
+				desc = L["Works with or without Manners: Combat."] .. " " .. L["A fight locks the prompt, so Manners hands it everybody who still needed a buff as the fight began, and each press of the prompt or its key casts at the next of them in turn. Off, every press in a fight casts at the one person the prompt was on. The Manners macro on an action bar keeps to that one person either way."],
 				order = 32.45,
 				width = "full",
 				disabled = function() return P().hideInFight == true end,

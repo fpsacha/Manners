@@ -450,7 +450,7 @@ do
 		if not desc:find("only its tanks; nobody outside it", 1, true) then
 			fail(scenario, "the description does not say Tanks only leaves out everybody outside the group: " .. desc)
 		end
-		if not desc:find("asks you for it in chat always gets it", 1, true) then
+		if not desc:find("asks you for it by name in chat still gets it", 1, true) then
 			fail(scenario, "the description does not say a request is still answered: " .. desc)
 		end
 		local B = ns.db.profile.buff

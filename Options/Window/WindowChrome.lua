@@ -333,7 +333,7 @@ local function StateLine()
 	if HomeSaysIt() then return nil end
 	local _, line, r, g, b, _, heldOnly, kind = ns.LauncherState()
 	if type(line) ~= "string" or not (STRIP_KINDS[kind] or heldOnly) then return nil end
-	-- Home keeps the button in a fold: said there only while that is open.
+	-- Home draws the button in its opening section: said there while it is drawn.
 	if kind == "plates" and PLATES_SAID_ON[UI.page]
 		and (UI.page ~= "general" or UI.RowShown(PLATES_BUTTON)) then return nil end
 	return line, r or 1, g or 0.82, b or 0, kind

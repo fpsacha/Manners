@@ -339,7 +339,7 @@ for _, case in ipairs(CASES) do
 			-- passers-by back is that switch, and the press names it
 			-- (par-clarity.lua); everywhere else the plain line.
 			if set.restingOnly then
-				if not text:find("Only in cities and inns", 1, true) then
+				if not text:find("only in cities and inns", 1, true) then
 					fail(scenario, "the press does not name Only in cities and inns: " .. text)
 				end
 			elseif not text:find("nobody to buff right now.", 1, true) then

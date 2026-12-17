@@ -848,7 +848,7 @@ end
 -- the nudge to put Manners on a key
 ---------------------------------------------------------------------------
 
-local NO_KEY = "Manners has no key yet"
+local NO_KEY = "a click on the prompt is all Manners needs"
 
 local function saidOf(needle)
 	local n = 0

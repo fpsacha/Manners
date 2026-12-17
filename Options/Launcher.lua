@@ -406,7 +406,7 @@ local function LauncherState()
 		-- Passers-by are left alone out here by choice: green, the group watched,
 		-- and before the nameplates, which matter to nobody it would offer.
 		return true, L["Watching your group -- out in the world passers-by are left alone: %s (%s)."]
-			:format(Gold(L["Only in cities and inns"]), Page.TabOf("who.restingOnly") or ""), 0.4, 0.9, 0.4, true, nil, "passersheld"
+			:format(Gold(L["Passers-by only in cities and inns"]), Page.TabOf("who.restingOnly") or ""), 0.4, 0.9, 0.4, true, nil, "passersheld"
 	elseif Page.PlatesWanted and Page.PlatesWanted() then
 		-- Passers-by on and the game's friendly nameplates off, as a fresh
 		-- install has them: the group is watched, but a stranger has no token

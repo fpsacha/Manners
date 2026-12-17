@@ -302,9 +302,10 @@ local function AddBuffToggles(args)
 				type = "select",
 				name = function() return L["Offer %s to"]:format(ns.BuffName(buff) or buff.key) end,
 				desc = L["Who is offered it."] .. "\n\n"
-					.. L["My group: the people of your party or raid, and you; nobody outside it."] .. "\n"
-					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. "\n\n"
-					.. L["Somebody who asks you for it in chat always gets it."],
+					.. L["My group: your party or raid, and you. Nobody outside it, not even somebody who buffed you."] .. "\n"
+					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. " "
+					.. L["Myself is on the My own buffs page; without it, a buff held to you is offered to nobody."] .. "\n\n"
+					.. L["Somebody who asks you for it by name in chat still gets it, while People who ask me in chat is on."],
 				order = 4 + index / 10 + 0.05,
 				width = "full",
 				values = function() return { all = L["Everyone"], group = L["My group"], me = L["Only me"] } end,
@@ -338,8 +339,9 @@ local function AddBuffToggles(args)
 					.. L["Tanks only: in your group, only its tanks; nobody outside it. In a group you are reminded of yours only while you tank."] .. "\n"
 					.. L["Tanks, and anyone outside my group: your group's tanks, and passers-by and people who buffed you as usual."] .. "\n"
 					.. L["Tanks and me: the tanks, and you whatever your role (Myself must be on)."] .. "\n"
-					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. "\n\n"
-					.. L["Somebody who asks you for it in chat always gets it."],
+					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. " "
+					.. L["Myself is on the My own buffs page; without it, a buff held to you is offered to nobody."] .. "\n\n"
+					.. L["Somebody who asks you for it by name in chat still gets it, while People who ask me in chat is on."],
 				order = 4 + index / 10 + 0.05,
 				width = "full",
 				-- "tanks" is Tanks only as it reads: nobody outside the group
@@ -1507,7 +1509,7 @@ function Page.BuildWhoTab()
 			},
 			restingOnly = {
 				type = "toggle",
-				name = L["Only in cities and inns"],
+				name = L["Passers-by only in cities and inns"],
 				desc = L["Out in the world, passers-by are left alone; your group and people who buff you are offered anywhere."],
 				order = 13.3,
 				width = "full",
