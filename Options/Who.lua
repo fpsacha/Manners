@@ -294,25 +294,35 @@ local function AddBuffToggles(args)
 				end,
 			}
 		end
-		-- A buff the player may hold to themselves (Buffs.lua, meChoice: Shadow
-		-- Protection; asked for on Discord): Everyone or Only me. Everybody is the
+		-- A buff the player may hold to their group or to themselves (Buffs.lua,
+		-- meChoice; asked for on Discord): Everyone, My group or Only me. Everybody is the
 		-- absence of a key, as the switches are.
 		if buff.meChoice then
 			args["me_" .. buff.key] = {
 				type = "select",
 				name = function() return L["Offer %s to"]:format(ns.BuffName(buff) or buff.key) end,
 				desc = L["Who is offered it."] .. "\n\n"
+					.. L["My group: the people of your party or raid, and you; nobody outside it."] .. "\n"
 					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. "\n\n"
 					.. L["Somebody who asks you for it in chat always gets it."],
 				order = 4 + index / 10 + 0.05,
 				width = "full",
-				values = function() return { all = L["Everyone"], me = L["Only me"] } end,
-				sorting = { "all", "me" },
-				hidden = function() return ns.PinnedBuff() ~= nil and ns.PinnedBuff().key ~= buff.key end,
-				disabled = function() return not ns.IsBuffKnown(buff) or B().skip[buff.key] == true end,
-				get = function() return B().meOnly[buff.key] and "me" or "all" end,
+				values = function() return { all = L["Everyone"], group = L["My group"], me = L["Only me"] } end,
+				sorting = { "all", "group", "me" },
+				-- Under every buff since issue 148, so it is drawn only for one that
+				-- is learned and ticked: a page of dropdowns over nothing otherwise.
+				hidden = function()
+					if ns.PinnedBuff() ~= nil then return ns.PinnedBuff().key ~= buff.key end
+					return not ns.IsBuffKnown(buff) or ns.BuffOff(buff, B())
+				end,
+				get = function()
+					if B().meOnly[buff.key] then return "me" end
+					return B().groupHeld[buff.key] and "group" or "all"
+				end,
 				set = function(_, value)
+					-- One of the three: nil rather than false, as the switches are.
 					B().meOnly[buff.key] = value == "me" and true or nil
+					B().groupHeld[buff.key] = value == "group" and true or nil
 					restyleAndMacro()
 				end,
 			}

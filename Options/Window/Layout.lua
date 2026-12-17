@@ -180,7 +180,7 @@ local function OfferItems(placed)
 				items[#items + 1] = path
 				-- Thorns, held to the tanks (Buffs.lua, tankChoice), under its switch.
 				if buff.tankChoice then items[#items + 1] = { "who.tank_" .. tostring(buff.key), indent = true } end
-				-- Shadow Protection, held to yourself (Buffs.lua, meChoice).
+				-- Held to your group or to yourself (Buffs.lua, meChoice).
 				if buff.meChoice then items[#items + 1] = { "who.me_" .. tostring(buff.key), indent = true } end
 				-- And its second switch: not on you in a dungeon or a raid (notMeInside).
 				if buff.tankChoice then items[#items + 1] = { "who.notMeInside_" .. tostring(buff.key), indent = true } end

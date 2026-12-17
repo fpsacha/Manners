@@ -401,6 +401,7 @@ local EXPECTED = {
 		"priority.readyCheck", "priority.revived", "priority.self",
 		"buff.leaveBlessed", "buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances", "buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget", "buff.optIn",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
+		"buff.groupHeld",
 		-- Detect Invisibility for passers-by too, under its own tick
 		-- (tests/scenarios/detect-passers.lua).
 		"buff.detectPassers",

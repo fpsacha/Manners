@@ -430,6 +430,10 @@ local defaults = {
 			-- The buffs offered to nobody but you (Buffs.lua, tankChoice: a
 			-- druid's Thorns on herself): the same sparse set.
 			meOnly = {},
+			-- The buffs held to your party or raid, and you (Buffs.lua, meChoice;
+			-- Offer to: My group): the same sparse set. Nobody outside the group
+			-- is offered one, a favour's giver included.
+			groupHeld = {},
 			-- Of the buffs a player may hold to tanks (Buffs.lua, tankChoice: a
 			-- druid's Thorns), the ones never reminded of on you inside a
 			-- dungeon or a raid, whatever Offer to says (asked for on CurseForge
@@ -2585,6 +2589,9 @@ do
 		-- Held to yourself (Offer to: Only me): nobody else is offered it. Your own
 		-- is asked with no such field, so it is still reminded of.
 		if opts.meOnly and (buff.tankChoice or buff.meChoice) and opts.meOnly[buff.key] and not freed then return false end
+		-- Held to your group (Offer to: My group): nobody outside your party or
+		-- raid is offered it. Queue.lua hands the set for nobody who asked by name.
+		if opts.groupHeld and buff.meChoice and opts.groupHeld[buff.key] and not (opts.inGroup or opts.inParty) then return false end
 		-- A hunter or a warlock of your group with the pet out (buff.notPetOut): the
 		-- pet takes the hits. Your target, under Also offer to my target, is still
 		-- offered; Queue.lua sets this for nobody who asked by name.
@@ -6838,6 +6845,7 @@ function ns.ClampSettings()
 	if type(profile.buff.tanksOnly) ~= "table" then profile.buff.tanksOnly = {} end
 	if type(profile.buff.tanksOutside) ~= "table" then profile.buff.tanksOutside = {} end
 	if type(profile.buff.meOnly) ~= "table" then profile.buff.meOnly = {} end
+	if type(profile.buff.groupHeld) ~= "table" then profile.buff.groupHeld = {} end
 	if type(profile.buff.tanksMe) ~= "table" then profile.buff.tanksMe = {} end
 	if type(profile.buff.notMeInside) ~= "table" then profile.buff.notMeInside = {} end
 	if type(profile.buff.notPetOut) ~= "table" then profile.buff.notPetOut = {} end

@@ -1346,8 +1346,11 @@ end
 --             warrior's Battle Shout).
 --   tankChoice  a buff for others that the player may hold to the tanks of
 --             their group (Who to buff, Offer to: Tanks only; Thorns).
---   meChoice  a buff for others that the player may hold to themselves (Who to
---             buff, Offer to: Only me; Shadow Protection, asked for on Discord).
+--   meChoice  a buff for others that the player may hold to their group or to
+--             themselves (Who to buff, Offer to: My group, Only me; asked for on
+--             Discord). Written on Shadow Protection, and set by
+--             ns.BuildBuffLookups on every buff with no rule of its own for who
+--             it goes to.
 --   shared    a party aura somebody else of your class can put on you too
 --             (a paladin's auras, a hunter's aspects and Trueshot), where two
 --             of the same do not stack: Automatic passes over one that already
@@ -4188,6 +4191,14 @@ function ns.BuildBuffLookups()
 		for index, buff in ipairs(list) do
 			buff.class = class
 			buff.order = index
+			-- Offer to, under every buff that goes to anybody (issue 148): Everyone,
+			-- My group or Only me. One already held to somebody by a rule of its own
+			-- keeps that rule alone.
+			if not (buff.tankChoice or buff.returnOnly or buff.membersOnly or buff.partyOnly
+				or buff.groupOnly or buff.oneTarget or buff.forTank or buff.pet
+				or buff.selfCast or buff.neverAuto) then
+				buff.meChoice = true
+			end
 
 			buff.auraIds = {}
 			for _, id in ipairs(buff.ranks) do

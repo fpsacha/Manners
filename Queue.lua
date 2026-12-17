@@ -2633,6 +2633,8 @@ local function StillCastable(memo, candidates, f, askOnly, shoutCombatAllowed, n
 	if memo.buff.returnOnly and not named and db and db.buff.keptBack and db.buff.keptBack[key] then return false end
 	local meOnly = db and db.buff.meOnly
 	if (memo.buff.tankChoice or memo.buff.meChoice) and meOnly and meOnly[key] and not named then return false end
+	-- Held to your group since (Offer to: My group): nobody remembered here is of it.
+	if memo.buff.meChoice and db and db.buff.groupHeld and db.buff.groupHeld[key] and not named then return false end
 	-- Held to the tanks of your group since (Offer to: Tanks only), which holds
 	-- it from everybody outside the group, as anybody remembered here is.
 	local tanksOnly = db and db.buff.tanksOnly
@@ -4038,6 +4040,8 @@ function ns.BuildQueue(watch)
 		-- Held to you alone, for everybody who is not you, and not for somebody
 		-- who asked for it by name.
 		opts.meOnly = not asked and meHeld or nil
+		-- Held to your group (Offer to: My group), the same way.
+		opts.groupHeld = not asked and db.buff.groupHeld or nil
 		-- Somebody who asked and named no buff ("buff pls") has said nothing
 		-- about any one of them: what suits them, and what is held to your
 		-- tanks or to you, is judged as for anybody who did not ask. A warrior
@@ -4049,6 +4053,7 @@ function ns.BuildQueue(watch)
 				opts.isTank = (tanksHeld or opts.forTank) and inGroup and ns.IsTankUnit(unit) or nil
 			end
 			opts.meOnly = meHeld
+			opts.groupHeld = db.buff.groupHeld
 		end
 		-- Your target, for a buff ticked "Also offer it to my target"
 		-- (buff.toTarget): Offer to does not hold it back from them.
@@ -4349,6 +4354,8 @@ function ns.BuildQueue(watch)
 			rotate = false,
 			-- A buff held to you alone is nobody else's, a favour's included.
 			meOnly = meHeld,
+			-- Nor is one held to your group (My group) anybody's outside it.
+			groupHeld = db.buff.groupHeld,
 			-- Nor is one held to the tanks of your group anybody's outside it
 			-- (Tanks only), which is where somebody with no token is taken to be.
 			tanksOnly = tanksHeld,

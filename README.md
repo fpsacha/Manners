@@ -213,7 +213,8 @@ nameplates. A module's switch, its *Reload pending* state, *Cancel change* and
 What to cast: the buff, its order, group buffs, a blessing
 for each class, Battle Shout for melee and tanks only. Each buff has its own tick box under
 *What to cast* (a warrior's Battle Shout and a warlock's Unending Breath too): untick one and it is
-never offered. *Take my shout off the prompt when a fight starts* (off) leaves nothing of your shout
+never offered. Under a ticked buff, *Offer to* picks who gets it: *Everyone*, *My group* (your party
+or raid and you, no passers-by) or *Only me*; somebody who asks for it by name still gets it. *Take my shout off the prompt when a fight starts* (off) leaves nothing of your shout
 on screen in a fight; its card under *In a fight* lights if it drops. *My group's pets too* (off)
 adds the pets of your party and raid; *Passers-by's pets too* (off, under
 *Passers-by*) adds a hunter's beast or a warlock's demon outside your group, when you

@@ -1094,6 +1094,7 @@ do
 						if type(value[1]) == "number" then
 							kind = "colour"
 						elseif name == "buff.skip" or name == "buff.tanksOnly" or name == "buff.meOnly"
+							or name == "buff.groupHeld"
 							or name == "buff.tanksOutside" or name == "buff.tanksMe"
 							or name == "buff.notMeInside"
 							or name == "buff.notPetOut"

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Buffs I give
+- **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. *My group* keeps a buff to your party or raid and you; passers-by are not offered it. Everyone stays the default.
+
 ### Passers-by
 - **Give passers-by the lowest rank** (off), under Who to buff: somebody only passing by gets your first rank, to save mana.
 

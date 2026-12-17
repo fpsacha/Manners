@@ -507,6 +507,9 @@ function UI.Differs(path, item)
 	if skip then return (p.buff.skip or {})[skip] == true or (p.buff.optIn or {})[skip] == true end
 	local tanks = path:match("^who%.tank_(.+)$")
 	if tanks then return (p.buff.tanksOnly or {})[tanks] == true or (p.buff.meOnly or {})[tanks] == true end
+	-- Offer to under a buff (Buffs.lua, meChoice): My group or Only me differs.
+	local held = path:match("^who%.me_(.+)$")
+	if held then return (p.buff.groupHeld or {})[held] == true or (p.buff.meOnly or {})[held] == true end
 	local inside = path:match("^who%.notMeInside_(.+)$")
 	if inside then return (p.buff.notMeInside or {})[inside] == true end
 	local petOut = path:match("^who%.notPetOut_(.+)$")
