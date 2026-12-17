@@ -304,11 +304,11 @@ do
 	end)
 end
 
--- Foods whose buff has a name of its own (issue 99): Dragonbreath Chili, Blessed
--- Sunfruit and the like carry the aura's id as a fourth field, read by id.
+-- Foods whose buff has a name of its own (issue 99): Blessed Sunfruit and the
+-- like carry the aura's id as a fourth field, read by id.
 do
-	local scenario = "wellfed: Dragonbreath Chili, Blessed Sunfruit and the like carry their own buff"
-	local want = { [12217] = 15852, [13810] = 18125, [13813] = 18141, [11950] = 18191, [21023] = 25661 }
+	local scenario = "wellfed: Blessed Sunfruit and the like carry their own buff"
+	local want = { [13810] = 18125, [13813] = 18141, [11950] = 18191, [21023] = 25661 }
 	local more = { [13931] = 18194 }
 	for _, client in ipairs({ "camelot", "vanilla" }) do
 		with(scenario, { flavour = client }, function(ns, data)
@@ -335,6 +335,30 @@ do
 				for _, id in ipairs(food and food.fedAuras or {}) do if id == 25661 then has = true end end
 				if not has then fail(scenario, "the food family's fedAuras lack 25661") end
 			end
+		end)
+	end
+end
+
+-- Dragonbreath Chili (issue 147) is no meal: its use is the buff itself (15852,
+-- a proc, nothing eaten) and it sits beside Well Fed. Not in the table, and
+-- its buff on you holds no food back.
+do
+	local scenario = "wellfed: Dragonbreath Chili is no food and its buff holds no meal back"
+	for _, client in ipairs({ "camelot", "vanilla" }) do
+		with(scenario, { on = true, flavour = client }, function(ns, data)
+			for _, row in ipairs(data) do
+				if row[1] == 12217 then fail(scenario, client .. ": Dragonbreath Chili is in the food table") end
+			end
+			stock(ns, { [data[1][1]] = 1 })
+			if not mine(ns) then
+				fail(scenario, client .. ": food in the bags was not offered to begin with")
+				return
+			end
+			world.ids[15852] = GetTime() + 600
+			ns.ForgetUnitAuras(ns.plain(UnitGUID("player")))
+			Mock.advance(1)
+			if not mine(ns) then fail(scenario, client .. ": the chili's buff up, and the food is no longer offered") end
+			world.ids[15852] = nil
 		end)
 	end
 end

@@ -941,7 +941,7 @@ end
 -- (the highest level, then the lowest item id, which is the table's order). No
 -- timer to top up (toggle): eating again over a Well Fed only replaces it.
 -- `food` reads the aura by its localised name, `fed` a spell id of it;
--- `fedAuras`: the buffs some foods give under another name (Dragonbreath Chili,
+-- `fedAuras`: the buffs some foods give under another name (Blessed Sunfruit,
 -- Increased Stamina), read by id; the
 -- family's spells are items, named by the item (Core.lua, ProbeScroll), and
 -- used with /use item:<id> (Prompt/Macro.lua) like a scroll.

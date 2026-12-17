@@ -20,6 +20,8 @@
   chat* and *Move it in Edit Mode*.
 - **Settings that could do nothing are hidden:** the consumables and own-buff rows without Manners: My Buffs, and
   the passer-by filters for a class that only buffs its own group. Search finds the consumables button's rows.
+- **Well Fed:** Dragonbreath Chili no longer counts as a meal: its buff sits beside Well Fed, so your food is still
+  offered with it on. To be reminded of the chili too, add it under *Spells and items of my own*.
 - **Mend Pet in a fight** is no longer greyed by the Pets switch while Manners: Pets is off.
 - **Edit Mode:** closing it locks the prompt on the profile it was unlocked on.
 - **Classic Era, TBC and Mists:** a buff cast again over one you still wear counts as a favour.

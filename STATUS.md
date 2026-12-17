@@ -13,7 +13,8 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **DO NOT RELEASE.** The owner said "wait, batch it" (16 December). This holds for the nightly pass too:
   commit and answer as usual, but make no release until the owner asks for one. Remove this line then.
 - **Unreleased:** *Give passers-by the lowest rank* (144), *Righteous Fury only when I'm in a group* (146),
-  the ledger's *Copy names* (143), names in Cyrillic (PR 127). See `## Unreleased` in `CHANGELOG.md`.
+  the ledger's *Copy names* (143), names in Cyrillic (PR 127), Dragonbreath Chili out of the Well Fed foods (147:
+  comment "Fixed in vX.Y.Z" and close it at the release). See `## Unreleased` in `CHANGELOG.md`.
   Those three issues are closed already; their comments say "next update".
 - **Issues:** 122 and 140 are open (not built). 125, 128, 132, 141 and 142 were closed as unreproduced at
   the owner's word; a player who comments reopens theirs.

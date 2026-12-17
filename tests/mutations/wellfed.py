@@ -246,10 +246,18 @@ mutate("Buffs.lua",
        "fedAuras = fedAuras[1] and fedAuras or nil",
        "fedAuras = nil",
        "wellfed: the foods' own buffs not gathered",
-       expect="wellfed: Dragonbreath Chili, Blessed Sunfruit", script=S)
+       expect="wellfed: Blessed Sunfruit and the like", script=S)
 
 mutate("Foods.lua",
        "\t\t{ 21023, 45, 25660, 25661 },\n",
        "\t\t{ 21023, 45, 25660 },\n",
        "wellfed: Chimaerok Chops lose their buff",
-       expect="wellfed: Dragonbreath Chili, Blessed Sunfruit", script=S)
+       expect="wellfed: Blessed Sunfruit and the like", script=S)
+
+# --- Dragonbreath Chili is no food (issue 147) ---
+
+mutate("Foods.lua",
+       "\t\t{ 12216, 25, 1248392 },\n",
+       "\t\t{ 12216, 25, 1248392 },\n\t\t{ 12217, 25, 15852, 15852 },\n",
+       "wellfed: Dragonbreath Chili back among the foods",
+       expect="wellfed: Dragonbreath Chili is no food", script=S)

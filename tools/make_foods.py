@@ -11,6 +11,8 @@ The tables are the ones tools/audit_ids.py downloads (default
 deep, to a spell named "Well Fed" (how most food does it), or when a meal (a
 spell with an eating or drinking aura) leads to one of OTHER_FED, the buffs
 some foods give under a name of their own: that row carries the buff's aura id.
+An item whose use is the buff itself, with nothing eaten (Dragonbreath Chili),
+is no food: its buff stands beside Well Fed.
 Each client lists the item, the level it asks of the player and the spell the
 use casts (the one the press settles on), best first: the highest level, then
 the lowest item id, so the order is the same on every run.
@@ -44,7 +46,7 @@ PREFERRED_WELL_FED = 19705
 # The English names of buffs some foods give in place of Well Fed. Read only here,
 # to find those foods: the addon reads the aura by its id, never by this name.
 OTHER_FED = {
-    "Dragonbreath Chili", "Blessed Sunfruit", "Blessed Sunfruit Juice", "Increased Stamina",
+    "Blessed Sunfruit", "Blessed Sunfruit Juice", "Increased Stamina",
     "Increased Agility", "Increased Spirit", "Increased Intellect", "Mana Regeneration",
     "Health Regeneration", "Increased Spell Damage", "Increased Healing Power", "Enlightened",
 }
@@ -111,7 +113,6 @@ def foods(cache, client):
             item_spells[r["ParentItemID"]].append(r["SpellID"])
     sparse = rows(cache, client, "ItemSparse")[0]
     levels = {r["ID"]: int(r["RequiredLevel"] or 0) for r in sparse}
-    called = {r["ID"]: r.get("Display_lang", "") for r in sparse}
 
     def other_buff(use, item):
         """The aura id of the own-named buff a meal leaves, or None."""
@@ -124,9 +125,9 @@ def foods(cache, client):
         buff = next(s for d, s in cands if d == depth)
         eats = any(r["EffectAura"] in EATING_AURAS
                    for d, s in chain if d <= 1 and s != buff for r in by_spell.get(s, ()))
-        if eats or (names.get(use) and names.get(use) == called.get(item)):
-            return int(buff)
-        return None
+        # A meal only: Dragonbreath Chili's use is the buff itself, with no eating
+        # aura (a proc, SpellEffect aura 42), and it sits beside Well Fed (issue 147).
+        return int(buff) if eats else None
 
     out = []
     for item, spells in item_spells.items():

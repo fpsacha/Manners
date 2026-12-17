@@ -1744,7 +1744,7 @@ python tools/make_uninterruptible.py --check    # exit 1 when the shipped file i
 Writes `Foods.lua`, the food that gives *Well Fed*, per client: every item
 whose use leads (up to two triggers deep) to a spell named "Well Fed", or whose
 meal (a spell with an eating or drinking aura) leads to one of `OTHER_FED`, the
-buffs some foods give under a name of their own (Dragonbreath Chili, Increased
+buffs some foods give under a name of their own (Blessed Sunfruit, Increased
 Stamina, ...); that row carries the buff's aura id as an optional fourth field,
 which the addon reads by id (`fedAuras`). Each row has the level it asks of
 the player and the spell its use casts, best first (the highest level, then
