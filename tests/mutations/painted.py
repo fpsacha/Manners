@@ -292,8 +292,10 @@ mutate("Looks/Fel.lua",
        "painted: the dropdown's label not the card's name",
        expect="dropdown label is", script=S)
 
+# The heading goes by card.shelf since the dense gallery: For my class first, on
+# Prompt look always (every look at once), on All in the combat prompt's.
 mutate("Options/Window/WidgetsTheme.lua",
-       "\t\t\tif heads and (i == 1 or list[i - 1].category ~= cat) then y = PlaceHead(row, cat, y, width) end\n",
+       "\t\t\tif heads and (i == 1 or list[i - 1].shelf ~= cat) then y = PlaceHead(row, cat, y, width) end\n",
        "",
        "painted: the gallery's categories with no heading",
        expect="no heading for", script=S)

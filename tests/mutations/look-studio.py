@@ -64,11 +64,26 @@ mutate(STAGE, "\t\tif mode == \"stripe\" or mode == \"both\" then\n",
        "look-studio: the stripe is drawn for a ring",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
-# --- stepping and trying on
-mutate(STAGE, "\tlocal to = list[(at - 1 + delta) % #list + 1]\n",
-       "\tlocal to = list[(at - 1 + 1) % #list + 1]\n",
-       "look-studio: the left arrow steps forward",
-       expect=P + "the arrows step through the looks, round the end", script=S)
+# --- the name's line, choosing and trying on
+# Was "the left arrow steps forward": the arrows are gone, and Wearing, the
+# name and the shelf share one line.
+mutate(STAGE, "\ts.name:SetPoint(\"BOTTOMLEFT\", s.eyebrow, \"BOTTOMRIGHT\", 6, 0)\n",
+       "\ts.name:SetPoint(\"TOPLEFT\", s.eyebrow, \"BOTTOMLEFT\", 0, -2)\n",
+       "look-studio: the name goes back under Wearing",
+       expect=P + "the sample wears the look and says what the prompt says", script=S)
+
+mutate(STAGE, "local SAMPLE_W, SAMPLE_MIN = 300, 120\n",
+       "local SAMPLE_W, SAMPLE_MIN = 260, 120\n",
+       "look-studio: the sample is drawn at the old width",
+       expect=P + "the sample wears the look and says what the prompt says", script=S)
+
+mutate("Options/Window/WidgetsTheme.lua", "\tW.Apply(row, card.key)\nend\n", "end\n",
+       "look-studio: a click in the gallery wears nothing",
+       expect=P + "no arrows on the stage; a gallery click commits", script=S)
+
+mutate(CHROME, "\t\t\t\tsplit:Show()\n", "",
+       "look-studio: no hairline after the first tab",
+       expect=P + "the stage is pinned over the tabs, on Prompt look alone", script=S)
 
 mutate(STAGE, "\treturn t ~= nil and t.p == p and t.key == (p and p.style) and not t.own\n",
        "\treturn false\n",

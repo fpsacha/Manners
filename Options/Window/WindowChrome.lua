@@ -444,6 +444,10 @@ UI.subbar = subbar
 -- margins: its first tab in line with the page's own left edge, the tabs
 -- standing on the bar's bottom rule.
 local CHIP_H, CHIP_PAD, CHIP_GAP, ROW_GAP, BAR_PAD, BAR_LEFT = 30, 12, 4, 4, 6, 28 - 12
+-- The hairline after Prompt look's first tab: its height, and the room either side.
+local SPLIT_H, SPLIT_GAP = 18, 12
+-- The page whose first tab stands apart from the others.
+local SPLIT_PAGE = "appearance"
 local WHITE = { 1, 1, 1 }
 -- A tab at rest is its words alone, in the rail's grey, with a faint wash
 -- under the pointer. The one in view is in gold over a gold line that lies on
@@ -464,6 +468,11 @@ function UI.BuildSubBar(f)
 	-- The wheel over the bar scrolls the page under it, as over the page.
 	bar:EnableMouseWheel(true)
 	bar:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) UI.WheelBy(-(delta or 0) * 48) end))
+	-- On Prompt look, a hairline between the first tab (the looks) and the rest
+	-- (what to adjust): a rule like a section's, no tab and no words.
+	subbar.split = UI.Solid(bar, "ARTWORK", C.faint)
+	subbar.split:SetSize(1, SPLIT_H)
+	subbar.split:Hide()
 	bar:Hide()
 	subbar.frame = bar
 	subbar.height = 0
@@ -583,6 +592,8 @@ function UI.PaintSubBar(top)
 	local subs = id and UI.SubsShown(id) or {}
 	subbar.sig = Signature(id)
 	local used, height = 0, 0
+	local split = subbar.split
+	split:Hide()
 	-- Prompt look keeps its stage over the tabs (WidgetsStage.lua): the bar
 	-- begins with it, and the tabs stand under.
 	local stage = ns.WindowStage
@@ -611,8 +622,16 @@ function UI.PaintSubBar(top)
 			x = x + w + CHIP_GAP
 		end
 		if not UI.NoAll(id) then Add(nil, L["All"], current == nil, false) end
-		for _, sub in ipairs(subs) do
+		for i, sub in ipairs(subs) do
 			Add(sub.key, UI.Plain(UI.SubLabel(sub)), current == sub, warned[sub] == true)
+			-- The hairline after the first tab: between it and the second.
+			if i == 1 and id == SPLIT_PAGE and #subs > 1 and used == 1 then
+				local sx = x - CHIP_GAP + SPLIT_GAP
+				split:ClearAllPoints()
+				split:SetPoint("TOPLEFT", bar, "TOPLEFT", sx, -(y + (CHIP_H - SPLIT_H) / 2))
+				split:Show()
+				x = sx + 1 + SPLIT_GAP
+			end
 		end
 		height = y + CHIP_H + 1
 	else

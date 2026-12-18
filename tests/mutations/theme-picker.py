@@ -134,8 +134,8 @@ mutate(T, "\t\t\t\tx = x + s.w + GAP\n", "\t\t\t\tx = x + s.w\n",
        "theme-picker: no gap between two cards",
        expect="theme-picker: the cards fit the page", script=S)
 
-mutate("Options/Window/Layout.lua", '\t\t\t\t\t{ "appearance.style", widget = "themes" },\n',
-       '\t\t\t\t\t{ "appearance.style" },\n',
+mutate("Options/Window/Layout.lua", '\t\t\t\t\t{ "appearance.style", widget = "themes", dense = true },\n',
+       '\t\t\t\t\t{ "appearance.style", dense = true },\n',
        "theme-picker: Look draws the dropdown, not the gallery",
        expect="theme-picker: the Look page leads with the gallery", script=S)
 

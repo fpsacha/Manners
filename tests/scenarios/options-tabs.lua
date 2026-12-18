@@ -53,7 +53,7 @@ local function keyOfView(UI, id)
 	return sub and sub.key
 end
 
-local PAGES = { appearance = "appearance.lookOwn", combat = "combat.start" }
+local PAGES = { appearance = "appearance.themes", combat = "combat.start" }
 
 -- ------------------------------------------------------------------ no All
 do
@@ -148,7 +148,7 @@ do
 	local scenario = "options-tabs: search opens the tab that holds a control"
 	with(scenario, function(ns, UI)
 		for _, case in ipairs({ { "appearance.fontSize", "appearance.text" }, { "appearance.showQueue", "appearance.queue" },
-			{ "appearance.scale", "appearance.where" }, { "appearance.style", "appearance.lookOwn" },
+			{ "appearance.scale", "appearance.where" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
 			{ "appearance.combatActionSize", "combat.look" } }) do
 			local path, want = case[1], case[2]
 			ns.OpenOptions("who")

@@ -36,7 +36,8 @@ local function noErrors(scenario, ns)
 end
 
 -- One session with the options window open on Look, everything put back.
--- `spec.locale`: the client's language. `body(ns, UI, row)`.
+-- `spec.locale`: the client's language. `spec.undense`: the gallery without
+-- `dense` (the combat prompt's size of card, three to a row). `body(ns, UI, row)`.
 local function session(scenario, spec, body)
 	Mock.reset()
 	if spec.locale then Mock.locale = spec.locale end
@@ -46,6 +47,13 @@ local function session(scenario, spec, body)
 		if not ns then return end
 		drive(scenario, ns)
 		ns.Prompt:ExitTest()
+		if spec.undense then
+			for _, section in ipairs(ns.WindowLayout.pages.appearance.sections) do
+				for _, item in ipairs(section.items) do
+					if type(item) == "table" and item[1] == "appearance.style" then item.dense = nil end
+				end
+			end
+		end
 		ns.OpenOptions("appearance", true)
 		ns.Prompt:ExitTest()
 		local UI = ns.WindowUI
@@ -118,7 +126,7 @@ end
 -- ------------------------------------------------------------------ the rectangles
 do
 	local scenario = "hunt40-cards: every card has its two text overlays at the rectangles recorded for its look, at any width"
-	session(scenario, {}, function(ns, UI, row)
+	session(scenario, { undense = true }, function(ns, UI, row)
 		local Looks = ns.Looks
 		local sizes = {}
 		for _, width in ipairs({ 612, 1000, 480, 330 }) do
@@ -315,7 +323,8 @@ end
 do
 	for _, locale in ipairs({ "enUS", "deDE", "koKR", "zhCN" }) do
 		local scenario = "hunt40-cards: each line is in the face its look writes it in on the prompt (" .. locale .. ")"
-		session(scenario, { locale = locale }, function(ns, UI, row)
+		-- The cards of a gallery without `dense`, large enough for the serif.
+		session(scenario, { locale = locale, undense = true }, function(ns, UI, row)
 			local latin = locale == "enUS" or locale == "deDE"
 			local faces = 0
 			for _, key in ipairs(registry(ns)) do
@@ -361,7 +370,7 @@ do
 
 	-- A font the player chose is theirs on the cards as on the prompt.
 	local scenario = "hunt40-cards: a font the player chose replaces the look's own face on the cards"
-	session(scenario, {}, function(ns, UI, row)
+	session(scenario, { undense = true }, function(ns, UI, row)
 		local LSM = LibStub("LibSharedMedia-3.0")
 		LSM:Register("font", "Hunt40 Face", "Interface\\AddOns\\Hunt40\\Face.ttf")
 		ns.db.profile.prompt.font = "Hunt40 Face"
@@ -391,7 +400,7 @@ do
 	scenario = "hunt40-cards: a face the client cannot load gives way to its own font"
 	Mock.reset()
 	Mock.badFonts = { ["Fonts\\MORPHEUS.TTF"] = true }
-	session(scenario, {}, function(ns, UI, row)
+	session(scenario, { undense = true }, function(ns, UI, row)
 		Mock.badFonts = { ["Fonts\\MORPHEUS.TTF"] = true }
 		ns.RefreshOptionsDisplay()
 		for _, key in ipairs({ "ribbon", "letter", "leather" }) do

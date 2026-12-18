@@ -56,15 +56,27 @@ local function leave(card)
 	if fn then fn(card) end
 end
 
+-- Panel style's entry in the layout.
+local function styleEntry(ns)
+	for _, section in ipairs(ns.WindowLayout.pages.appearance.sections) do
+		for _, item in ipairs(section.items) do
+			if type(item) == "table" and item[1] == "appearance.style" then return item end
+		end
+	end
+end
+
 -- One mage's session with the options window open on Look, everything put
--- back. `body(ns, UI, row)`: the gallery's row.
-local function with(scenario, body)
+-- back. `body(ns, UI, row)`: the gallery's row. `undense`: the gallery laid out
+-- without `dense` (as the combat prompt's is: tabs, three to a row, each card
+-- with its line), for what the cards promise at that size.
+local function with(scenario, body, undense)
 	Mock.reset()
 	local ok, err = pcall(function()
 		local ns = load(scenario)
 		if not ns then return end
 		drive(scenario, ns)
 		ns.Prompt:ExitTest()
+		if undense then styleEntry(ns).dense = nil end
 		ns.OpenOptions("appearance", true)
 		ns.Prompt:ExitTest()
 		local UI = ns.WindowUI
@@ -117,17 +129,12 @@ do
 		local where = UI.Where("appearance.style")
 		if where.e.kind ~= "themes" then fail(scenario, "Panel style is drawn as " .. tostring(where.e.kind)) end
 		if row.field then fail(scenario, "the dropdown is drawn as well as the cards") end
-		-- Under the look's own settings, which lead the Look tab.
-		local first = UI.Model("appearance").sections[2]
-		if where.sec ~= first then fail(scenario, "the gallery is not the section after the look's own settings") end
-		local entry
-		for _, section in ipairs(ns.WindowLayout.pages.appearance.sections) do
-			for _, item in ipairs(section.items) do
-				if type(item) == "table" and item[1] == "appearance.style" then entry = item end
-			end
-		end
-		if not (entry and entry.widget == "themes") then
-			fail(scenario, "the layout does not place Panel style as widget = \"themes\"")
+		-- The Look tab's first section, over the look's own settings.
+		local first = UI.Model("appearance").sections[1]
+		if where.sec ~= first then fail(scenario, "the gallery is not the page's first section") end
+		local entry = styleEntry(ns)
+		if not (entry and entry.widget == "themes" and entry.dense == true) then
+			fail(scenario, "the layout does not place Panel style as widget = \"themes\", dense = true")
 		end
 	end)
 end
@@ -187,7 +194,7 @@ do
 		if #shown(row) ~= #keys or cardFor(row, "fake") then
 			fail(scenario, "a look left the registry and its card stayed")
 		end
-	end)
+	end, true)
 end
 
 do
@@ -513,10 +520,16 @@ end
 -- ------------------------------------------------------------------ layout
 do
 	local scenario = "theme-picker: the cards fit the page, two or three to a row, and never overlap, whatever their number"
-	with(scenario, function(ns, UI, row)
+	-- Without `dense` (the combat prompt's gallery); dense (Prompt look's), four
+	-- at most, 150 wide at the least: three in 612, every look at once.
+	local function fits(dense) return function(ns, UI, row)
 		local base = #registry(ns)
 		-- Cards 200 wide at the least: two in the usual window's 612.
 		local function columns(width) return math.max(1, math.min(3, math.floor((width + 10) / 210))) end
+		if dense then
+			columns = function(width) return math.max(1, math.min(4, math.floor((width + 10) / 160))) end
+		end
+		local most = dense and 4 or 3
 		for _, count in ipairs({ base, base + 1, base + 3, base + 4, base + 9 }) do
 			for i = 1, count - base do
 				register(ns, "fake" .. i, { name = "Fake " .. i .. " -- a made-up look", order = 60 + i })
@@ -548,14 +561,16 @@ do
 					end
 				end
 				for y, n in pairs(rowsSeen) do
-					if n > 3 then fail(scenario, where .. (": %d cards in the row at %d"):format(n, y)) end
+					if n > most then fail(scenario, where .. (": %d cards in the row at %d"):format(n, y)) end
 					if n > want then fail(scenario, where .. (": %d cards in a row, %d fit"):format(n, want)) end
 				end
 				if width >= 410 and want < 2 then fail(scenario, where .. ": fewer than two to a row") end
 				-- The first row is under the first shelf's heading.
 				local firstY = math.huge
 				for _, c in ipairs(cards) do firstY = math.min(firstY, c.y) end
-				if width == 612 and rowsSeen[firstY] ~= math.min(2, #cards) then
+				-- Dense, the first shelf is For my class: the mage's three looks.
+				local firstRow = dense and math.min(3, #ns.Looks.ForClass("MAGE")) or math.min(2, #cards)
+				if width == 612 and rowsSeen[firstY] ~= firstRow then
 					fail(scenario, where .. (": %d in the first row"):format(rowsSeen[firstY] or 0))
 				end
 				if height ~= top then fail(scenario, where .. (": the row says %d high, the cards reach %d"):format(height, top)) end
@@ -566,9 +581,10 @@ do
 					end
 					if c.y == firstY and c.x + c.w > width then fail(scenario, where .. ": a card runs past the width") end
 				end
+				-- The first row of cards, under the line and the first heading over them.
 				local first = {}
 				for _, c in ipairs(cards) do
-					if c.y == 0 then first[#first + 1] = c end
+					if c.y == firstY then first[#first + 1] = c end
 				end
 				table.sort(first, function(a, b) return a.x < b.x end)
 				if #cards >= want and #first == want and first[#first].x + first[#first].w ~= width then
@@ -588,7 +604,9 @@ do
 			if c.x + c.w > row.width then fail(scenario, "on the page a card runs past the row") end
 		end
 		if e.h and e.h < 60 then fail(scenario, "the gallery is only " .. tostring(e.h) .. " high on the page") end
-	end)
+	end end
+	with(scenario, fits(false), true)
+	with(scenario, fits(true))
 end
 
 -- ------------------------------------------------------------------ search
@@ -1344,7 +1362,10 @@ do
 		ns.db.profile.prompt.font = ns.defaults.profile.prompt.font
 		LSM.media.font["Picker Face"] = nil
 		ns.RefreshOptionsDisplay()
-	end)
+		-- The cards measured here are the combat prompt's size (no `dense`):
+		-- Prompt look's four to a row are smaller, and write in the prompt's
+		-- own font by the same rule.
+	end, true)
 end
 
 -- ------------------------------------------------------------------ the room

@@ -53,17 +53,35 @@ local function leave(card)
 	if fn then fn(card) end
 end
 
--- One session of `class` with the options window open on Look, the chosen look
--- `style`. `before(ns)` runs before the window opens. `body(ns, UI, row)`.
+-- Panel style's entry in the layout: { "appearance.style", widget = "themes", dense = true }.
+local function styleEntry(ns)
+	for _, section in ipairs(ns.WindowLayout.pages.appearance.sections) do
+		for _, item in ipairs(section.items or {}) do
+			if type(item) == "table" and item[1] == "appearance.style" then return item end
+		end
+	end
+end
+
+-- One session of `class` (in `locale`, if given) with the options window open
+-- on Look, the chosen look `style`. `before(ns)` runs before the window opens.
+-- `body(ns, UI, row)`.
+-- `undense`: the gallery laid out as the combat prompt's is, with its tabs (a
+-- row built without `dense`, WidgetsTheme.lua), for what the tabs promise.
 local function with(scenario, spec, body)
 	Mock.reset()
 	if spec.class then Mock.class = spec.class end
+	if spec.locale then Mock.locale = spec.locale end
 	local ok, err = pcall(function()
 		local ns = load(scenario)
 		if not ns then return end
 		drive(scenario, ns)
 		ns.Prompt:ExitTest()
 		if spec.style then ns.db.profile.prompt.style = spec.style end
+		if spec.undense then
+			local entry = styleEntry(ns)
+			if not (entry and entry.dense) then fail(scenario, "Panel style is not laid out dense") end
+			if entry then entry.dense = nil end
+		end
 		if spec.before then spec.before(ns) end
 		ns.OpenOptions("appearance", true)
 		local UI = ns.WindowUI
@@ -150,21 +168,21 @@ end
 
 do
 	local scenario = "lookpage: a mage's tabs, For my class first and open, holding the three mage looks"
-	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+	with(scenario, { class = "MAGE", undense = true }, function(ns, UI, row)
 		checkTabs(scenario, ns, row, "MAGE", { "frost", "archmage", "firemage" })
 	end)
 end
 
 do
 	local scenario = "lookpage: a warrior's For my class holds Warrior"
-	with(scenario, { class = "WARRIOR" }, function(ns, UI, row)
+	with(scenario, { class = "WARRIOR", undense = true }, function(ns, UI, row)
 		checkTabs(scenario, ns, row, "WARRIOR", { "forge" })
 	end)
 end
 
 do
 	local scenario = "lookpage: a class with no look of its own has no For my class and opens on All"
-	with(scenario, { class = "MAGE", before = function(ns)
+	with(scenario, { class = "MAGE", undense = true, before = function(ns)
 		for key, class in pairs(ns.Looks.FOR_CLASS) do
 			if class == "MAGE" then ns.Looks.FOR_CLASS[key] = nil end
 		end
@@ -178,7 +196,7 @@ end
 
 do
 	local scenario = "lookpage: the tab chosen is kept while the session lasts"
-	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+	with(scenario, { class = "MAGE", undense = true }, function(ns, UI, row)
 		choose(ns, row, "classic")
 		ns.CloseOptions()
 		ns.OpenOptions("general", true)
@@ -194,7 +212,7 @@ end
 
 do
 	local scenario = "lookpage: every look is on exactly one shelf, on All, and a class look on Class"
-	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+	with(scenario, { class = "MAGE", undense = true }, function(ns, UI, row)
 		local Looks = ns.Looks
 		local seen = {}
 		for _, cat in ipairs(PROMPT_SHELVES(Looks)) do
@@ -271,7 +289,7 @@ end
 
 do
 	local scenario = "lookpage: a card put away, or a fight starting, puts the chosen look back"
-	with(scenario, { class = "MAGE", style = "glass" }, function(ns, UI, row)
+	with(scenario, { class = "MAGE", style = "glass", undense = true }, function(ns, UI, row)
 		local p = ns.db.profile.prompt
 		-- Another tab chosen with the pointer on a card: the card goes.
 		enter(cardFor(row, "frost"))
@@ -387,21 +405,28 @@ do
 	with(scenario, { class = "MAGE", style = "frost" }, function(ns, UI, row)
 		local L = ns.L
 		local m = UI.Model("appearance")
-		-- Since the look studio the look's own settings lead the Look tab, the
-		-- gallery under them; the colours, the key and the round icon are on
-		-- the tabs of their own.
+		-- Since the gallery came first the look's own settings follow it on the
+		-- Look tab (Use my class's look on each character over the cards); the
+		-- colours, the key and the round icon are on the tabs of their own.
 		local own = UI.Where("appearance.classicArt")
 		local round = UI.Where("appearance.roundIcon")
-		if not (own and own.sec == m.sections[1] and m.sections[2].key == "appearance.themes") then
-			fail(scenario, "the look's settings are not the section over the gallery")
+		if not (own and own.sec == m.sections[2] and m.sections[1].key == "appearance.themes") then
+			fail(scenario, "the look's settings are not the section under the gallery")
 		end
 		if own and own.sec.fold then fail(scenario, "the look's settings are folded away") end
 		local function title() return UI.SectionText(own.sec) end
 		if not title():find(L["Frost Mage"], 1, true) then fail(scenario, "the section is headed " .. title()) end
-		for _, path in ipairs({ "appearance.classicArt", "appearance.classicArtNote", "appearance.gryphons",
-			"appearance.peekOnChange", "appearance.classLook" }) do
+		local want = { "appearance.classicArt", "appearance.classicArtNote", "appearance.gryphons", "appearance.peekOnChange" }
+		for i, path in ipairs(want) do
 			local w = UI.Where(path)
 			if not (w and w.sec == own.sec) then fail(scenario, path .. " is not with the look's settings") end
+			local e = own and own.sec.entries[i]
+			if not (e and e.path == path) then fail(scenario, ("the look's settings' row %d is %s, not %s"):format(i, tostring(e and e.path), path)) end
+		end
+		local gallery = m.sections[1]
+		local items = gallery.entries
+		if not (items[1] and items[1].path == "appearance.classLook" and items[2] and items[2].path == "appearance.style") then
+			fail(scenario, "the gallery's section is not Use my class's look, then the cards")
 		end
 		for _, path in ipairs({ "appearance.keycap", "appearance.accentByReason", "appearance.accentMode",
 			"appearance.bgColor", "appearance.roundIcon" }) do
@@ -419,7 +444,7 @@ do
 		end
 		UI.ShowSub("appearance", "appearance.icon")
 		if not UI.RowShown("appearance.keycap") then fail(scenario, "Show my key is not shown for a look that draws one") end
-		UI.ShowSub("appearance", "appearance.lookOwn")
+		UI.ShowSub("appearance", "appearance.themes")
 		local item = ns.WindowBind.Item("appearance.keycap")
 		local values = ns.WindowBind.Values(item)
 		if not (values[1] and values[1][2] == L["As the look has it (shown)"]) then
@@ -440,7 +465,7 @@ do
 			fail(scenario, "Show my key is offered on Glass as it draws no key, or not as it does")
 		end
 		if round.e.row.off then fail(scenario, "Round the icon off is greyed on Glass, which reads it") end
-		UI.ShowSub("appearance", "appearance.lookOwn")
+		UI.ShowSub("appearance", "appearance.themes")
 		if not UI.RowShown("appearance.gryphons") then fail(scenario, "Glass's gryphons are not with its settings") end
 		-- A look with no earlier art (one painted only, whichever there is) is
 		-- offered no Earlier art; under Earlier art, a look then drawing no key
@@ -471,5 +496,378 @@ do
 			if UI.RowShown("appearance.keycap") then fail(scenario, "Show my key is offered on " .. keyless .. ", which draws no key") end
 		end
 		p.classicArt = nil
+	end)
+end
+
+-- ==================================================================== the gallery first
+-- Prompt look opens on every look at once: Use my class's look on each
+-- character, then the cards shelf by shelf, For my class first, four to a row
+-- with no line under the name (WidgetsTheme.lua, DENSE); the stage over the tabs
+-- names the look under the pointer, Wearing, the name and the shelf on one line,
+-- the sample alone in the middle of its well (WidgetsStage.lua); a hairline
+-- after the first tab (WindowChrome.lua); and no title or line over the page.
+
+-- The shown cards, top to bottom and left to right.
+local function inOrder(row)
+	local out = {}
+	for _, card in ipairs(row.cards) do
+		if card:IsShown() then out[#out + 1] = card end
+	end
+	table.sort(out, function(a, b)
+		if a.y ~= b.y then return a.y < b.y end
+		return a.x < b.x
+	end)
+	return out
+end
+
+do
+	local scenario = "lookpage: gallery first"
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		local m = UI.Model("appearance")
+		local look = UI.SubsShown("appearance")[1]
+		local keys = {}
+		for i, sec in ipairs(look and look.secs or {}) do keys[i] = sec.key end
+		if table.concat(keys, ", ") ~= "appearance.themes, appearance.lookOwn" then
+			fail(scenario, "the Look tab holds " .. table.concat(keys, ", "))
+		end
+		local themes = m.sections[1]
+		if themes.key ~= "appearance.themes" then fail(scenario, "the page's first section is " .. tostring(themes.key)) return end
+		if themes.def.title or themes.def.header or themes.fold or themes.title then
+			fail(scenario, "the gallery's section has a heading")
+		end
+		if themes.card and themes.card:IsShown() then fail(scenario, "the gallery's section is drawn in a panel") end
+		local e1, e2 = themes.entries[1], themes.entries[2]
+		if not (e1 and e1.path == "appearance.classLook") then fail(scenario, "the gallery's first row is " .. tostring(e1 and e1.path)) end
+		if not (e2 and e2.path == "appearance.style" and e2.layout.widget == "themes" and e2.layout.dense == true) then
+			fail(scenario, "the gallery's second row is not Panel style's cards, dense")
+		end
+		-- The stage is the page's head: no kicker, title or line drawn over it,
+		-- though the page keeps them for the sidebar and the search.
+		if m.kicker:IsShown() or m.title:IsShown() or m.blurb:IsShown() then fail(scenario, "Prompt look draws a title over its sections") end
+		local page = ns.WindowLayout.pages.appearance
+		if page.noHead ~= true or not page.title or not page.blurb then fail(scenario, "the page lost its title or its line") end
+		local classLook = UI.Where("appearance.classLook").e
+		if not (classLook.y and classLook.y < 40) then fail(scenario, "Use my class's look starts " .. tostring(classLook.y) .. " down the page") end
+		-- The short list still says more is in the full view.
+		ns.SetMenuView("simple")
+		ns.OpenOptions("appearance", true)
+		local more = UI.MenuRow("more")
+		if not (more and more.frame:IsShown()) then fail(scenario, "the simple view no longer says more is in the full view") end
+		ns.SetMenuView("full")
+		-- Another page keeps its head.
+		ns.OpenOptions("general", true)
+		local home = UI.Model("general")
+		if not (home.title:IsShown() and home.blurb:IsShown()) then fail(scenario, "Home lost its title or its line") end
+	end)
+end
+
+do
+	local scenario = "lookpage: every look at once"
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		local Looks = ns.Looks
+		for tab, b in pairs(row.tabs) do
+			if b:IsShown() then fail(scenario, "the " .. tab .. " tab is shown over the cards") end
+		end
+		if row.tab ~= "all" then fail(scenario, "the gallery is on " .. tostring(row.tab) .. ", not every look") end
+		local _, keys = Looks.Choices(false)
+		local count = {}
+		for _, card in ipairs(row.cards) do
+			if card:IsShown() then count[card.key] = (count[card.key] or 0) + 1 end
+		end
+		for _, key in ipairs(keys) do
+			if count[key] ~= 1 then fail(scenario, ("%s has %d cards"):format(key, count[key] or 0)) end
+		end
+		-- For my class first, holding the mage's looks in order, and those on no other shelf.
+		local mine = Looks.ForClass("MAGE")
+		local cards = inOrder(row)
+		for i, key in ipairs(mine) do
+			local card = cards[i]
+			if not (card and card.key == key and card.shelf == "mine") then
+				fail(scenario, ("card %d is %s, not %s on For my class"):format(i, tostring(card and card.key), key))
+			end
+		end
+		local head = row.heads.mine
+		if not (head and head:IsShown()) then
+			fail(scenario, "no For my class heading")
+		else
+			if not (head.text:GetText() or ""):find(ns.L["For my class"], 1, true) then fail(scenario, "the heading reads " .. tostring(head.text:GetText())) end
+			for cat, h in pairs(row.heads) do
+				if cat ~= "mine" and h:IsShown() and h.y <= head.y then fail(scenario, cat .. "'s heading is over For my class") end
+			end
+		end
+		local isMine = {}
+		for _, key in ipairs(mine) do isMine[key] = true end
+		for _, card in ipairs(cards) do
+			if card.shelf ~= "mine" and isMine[card.key] then fail(scenario, card.key .. " is under " .. card.shelf .. " as well") end
+			if card.shelf == "mine" and not isMine[card.key] then fail(scenario, card.key .. " is under For my class") end
+		end
+		for _, cat in ipairs(PROMPT_SHELVES(Looks)) do
+			local h = row.heads[cat]
+			if not (h and h:IsShown()) then fail(scenario, "no heading for " .. cat) end
+		end
+	end)
+	-- A class with no look of its own: no For my class.
+	with(scenario, { class = "MAGE", before = function(ns)
+		for key, class in pairs(ns.Looks.FOR_CLASS) do
+			if class == "MAGE" then ns.Looks.FOR_CLASS[key] = nil end
+		end
+	end }, function(ns, UI, row)
+		if row.heads.mine and row.heads.mine:IsShown() then fail(scenario, "a For my class heading with nothing under it") end
+		local _, keys = ns.Looks.Choices(false)
+		if #inOrder(row) ~= #keys then fail(scenario, ("%d cards for %d looks"):format(#inOrder(row), #keys)) end
+	end)
+end
+
+do
+	local scenario = "lookpage: four across"
+	local function check(row, width, want)
+		row:Layout(width)
+		if row.cols ~= want then fail(scenario, ("%d columns at %d wide, not %d"):format(row.cols, width, want)) end
+		local rows = {}
+		for _, c in ipairs(inOrder(row)) do
+			rows[c.y] = rows[c.y] or {}
+			table.insert(rows[c.y], c)
+		end
+		local full = 0
+		for _, line in pairs(rows) do
+			if #line > want then fail(scenario, ("%d cards in a row at %d wide"):format(#line, width)) end
+			for k = 2, #line do
+				if line[k].x - (line[k - 1].x + line[k - 1].w) ~= 10 then fail(scenario, ("the gap is not 10 at %d wide"):format(width)) end
+			end
+			if #line == want then
+				full = full + 1
+				local last = line[#line]
+				if line[1].x ~= 0 or last.x + last.w ~= width then fail(scenario, ("a full row does not run the width at %d"):format(width)) end
+			end
+		end
+		if full == 0 then fail(scenario, ("no full row at %d wide"):format(width)) end
+	end
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		check(row, 815, 4)
+		check(row, 612, 3)
+	end)
+	-- Without `dense` (the combat prompt's gallery): three, under the tabs.
+	with(scenario, { class = "MAGE", undense = true }, function(ns, UI, row)
+		row:Layout(815)
+		if row.cols ~= 3 then fail(scenario, "a gallery without dense has " .. row.cols .. " columns at 815") end
+		if not (row.tabs.all and row.tabs.all:IsShown()) then fail(scenario, "a gallery without dense has no tabs") end
+	end)
+end
+
+do
+	local scenario = "lookpage: card without its line"
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		local W = ns.WindowWidgets
+		local tallest = {}
+		for _, c in ipairs(inOrder(row)) do
+			if c.desc:IsShown() or (c.desc:GetText() or "") ~= "" then fail(scenario, c.key .. "'s card writes its line") end
+			-- A picture, the name (or the tick, taller), and the padding: nothing more.
+			local h = 8 + c.picH + 7 + math.max(math.ceil(W.TextHeight(c.title)), 15) + 8
+			tallest[c.y] = math.max(tallest[c.y] or 0, h)
+		end
+		for _, c in ipairs(inOrder(row)) do
+			if c.h ~= tallest[c.y] then fail(scenario, ("%s's card is %s high, not %s"):format(c.key, tostring(c.h), tostring(tallest[c.y]))) end
+		end
+	end)
+	with(scenario, { class = "MAGE", undense = true }, function(ns, UI, row)
+		local written
+		for _, c in ipairs(inOrder(row)) do
+			if c.desc:IsShown() and (c.desc:GetText() or "") ~= "" then written = true end
+		end
+		if not written then fail(scenario, "a gallery without dense writes no line on its cards") end
+	end)
+end
+
+do
+	local scenario = "lookpage: the stage names the look under the pointer"
+	with(scenario, { class = "MAGE", style = "glass" }, function(ns, UI, row)
+		local W, L = ns.WindowWidgets, ns.L
+		local stage = ns.WindowStage.Frame()
+		local function said(fs) return fs:GetText() or "" end
+		local frost = cardFor(row, "frost")
+		enter(frost)
+		local _, line = ns.Looks.Card("frost")
+		if said(stage.name) ~= said(frost.title) then fail(scenario, "under the pointer the stage names " .. said(stage.name)) end
+		if said(stage.eyebrow) ~= L["Trying on"] then fail(scenario, "under the pointer the stage reads " .. said(stage.eyebrow)) end
+		if said(stage.desc) ~= W.Trim(line) then fail(scenario, "under the pointer the stage's line is " .. said(stage.desc)) end
+		leave(frost)
+		local title, own = ns.Looks.Card("glass")
+		if said(stage.name) ~= W.Trim(title) then fail(scenario, "back, the stage names " .. said(stage.name)) end
+		if said(stage.eyebrow) ~= L["Wearing"] then fail(scenario, "back, the stage reads " .. said(stage.eyebrow)) end
+		if said(stage.desc) ~= W.Trim(own) then fail(scenario, "back, the stage's line is " .. said(stage.desc)) end
+		-- In a fight nothing is tried, and the stage stays on the look worn.
+		Mock.inCombat = true
+		ns.RefreshOptionsDisplay()
+		enter(frost)
+		if said(stage.name) ~= W.Trim(title) or said(stage.eyebrow) ~= L["Wearing"] then
+			fail(scenario, "in a fight the stage names " .. said(stage.name))
+		end
+		leave(frost)
+		Mock.inCombat = false
+	end)
+end
+
+do
+	local scenario = "lookpage: no arrows"
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		local stage = ns.WindowStage.Frame()
+		if stage.prev or stage.next then fail(scenario, "the stage has its arrows") end
+		local at = stage.pic.points and stage.pic.points[1]
+		if not (at and at[1] == "TOP" and at[2] == stage.well and at[3] == "TOP" and at[4] == 0) then
+			fail(scenario, "the sample is not in the middle of the well")
+		end
+		local room = stage.well:GetWidth()
+		if stage.maxSample ~= math.max(120, room - 16 - 150) then
+			fail(scenario, ("the sample may grow to %s in a well %s wide"):format(tostring(stage.maxSample), tostring(room)))
+		end
+	end)
+end
+
+do
+	local scenario = "lookpage: one name line"
+	with(scenario, { class = "MAGE", style = "frost" }, function(ns, UI, row)
+		local stage = ns.WindowStage.Frame()
+		local function point(fs) return fs.points and fs.points[1] or {} end
+		local function check(what)
+			local e, n, s = point(stage.eyebrow), point(stage.name), point(stage.shelf)
+			if e[1] ~= "BOTTOMLEFT" or not (n[2] == stage.eyebrow and n[1] == "BOTTOMLEFT" and n[3] == "BOTTOMRIGHT" and n[4] == 6 and n[5] == 0)
+				or not (s[2] == stage.name and s[1] == "BOTTOMLEFT" and s[3] == "BOTTOMRIGHT" and s[4] == 10 and s[5] == 0) then
+				fail(scenario, what .. ": Wearing, the name and the shelf are not on one line, left to right")
+			end
+			local used = stage.eyebrow:GetWidth() + 6 + stage.name:GetWidth() + (stage.shelf:IsShown() and 10 + stage.shelf:GetWidth() or 0)
+			if used > stage.textW + 0.5 then fail(scenario, ("%s: the line takes %s of %s"):format(what, tostring(used), tostring(stage.textW))) end
+		end
+		check("Frost Mage")
+		if not stage.shelf:IsShown() then fail(scenario, "Frost Mage's shelf is not shown") end
+		-- A name too long for the line (a long German one): the shelf goes first.
+		local Card = ns.Looks.Card
+		ns.Looks.Card = function(key)
+			local title, line = Card(key)
+			if key == "frost" then title = string.rep("Frostmagierschleier ", 12) end
+			return title, line
+		end
+		ns.RefreshOptionsDisplay()
+		check("a long name")
+		if stage.shelf:IsShown() and stage.shelf:GetWidth() > 40 then fail(scenario, "the shelf keeps its room beside a long name") end
+		if stage.name:GetWidth() < stage.textW - stage.eyebrow:GetWidth() - 6 - 40 then
+			fail(scenario, "the name gave way before the shelf")
+		end
+		ns.Looks.Card = Card
+		-- A look named after its shelf says the name once: Minimal, not Minimal Minimal.
+		ns.db.profile.prompt.style = "minimal"
+		ns.RefreshOptionsDisplay()
+		if stage.name:GetText() == stage.shelf:GetText() and stage.shelf:IsShown() then
+			fail(scenario, "the stage reads " .. tostring(stage.name:GetText()) .. " twice")
+		end
+		ns.db.profile.prompt.style = "frost"
+		ns.RefreshOptionsDisplay()
+		if not stage.shelf:IsShown() then fail(scenario, "Frost Mage's shelf is put away after Minimal") end
+	end)
+end
+
+do
+	-- The note over the sample (Trying on, drawn smaller) stays beside it,
+	-- wrapped in the room left of it, or goes under it where that room is narrow:
+	-- never under the picture (WidgetsStage.lua, PlaceNote).
+	local scenario = "lookpage: the note beside the sample"
+	local function check(stage, what)
+		local note, pic, well = stage.note, stage.pic, stage.well
+		if not note:IsShown() or (note:GetText() or "") == "" then fail(scenario, what .. ": no note") return end
+		local at = note.points and note.points[1] or {}
+		if at[1] == "TOP" then
+			if not ((at[2] == pic or at[2] == stage.list) and at[3] == "BOTTOM") then
+				fail(scenario, what .. ": the note hangs off " .. tostring(at[3]) .. " of something other than the sample")
+			end
+			local list = (stage.list.count or 0) * 17
+			if well:GetHeight() < 8 + pic:GetHeight() + (list > 0 and list + 6 or 0) + 2 + 12 then
+				fail(scenario, ("%s: a well %s high has no line under the sample for the note"):format(what, tostring(well:GetHeight())))
+			end
+			return
+		end
+		local picLeft = (well:GetWidth() - pic:GetWidth()) / 2
+		if not (at[1] == "TOPLEFT" and at[2] == well) then fail(scenario, what .. ": the note is not at the well's top-left") return end
+		if at[4] + note:GetWidth() > picLeft then
+			fail(scenario, ("%s: the note runs to %s, under the sample at %s"):format(what, tostring(at[4] + note:GetWidth()), tostring(picLeft)))
+		end
+		if -at[5] + note:GetStringHeight() > well:GetHeight() then fail(scenario, what .. ": the note runs out of the well") end
+	end
+	with(scenario, { class = "MAGE", style = "glass", locale = "deDE" }, function(ns, UI, row)
+		local stage = ns.WindowStage.Frame()
+		local fel = cardFor(row, "fel") or cardFor(row, "frost")
+		enter(fel)
+		if stage.note:GetText() ~= ns.L["Trying on. Click the look to wear it."] then
+			fail(scenario, "trying on, the note reads " .. tostring(stage.note:GetText()))
+		end
+		check(stage, "trying on in German")
+		leave(fel)
+		-- Drawn big: too little room beside the sample, so the note goes under it.
+		ns.db.profile.prompt.scale = 2.5
+		ns.RefreshOptionsDisplay()
+		check(stage, "drawn smaller to fit")
+		enter(fel)
+		check(stage, "trying on at scale 2.5")
+		leave(fel)
+	end)
+end
+
+do
+	local scenario = "lookpage: the split"
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		local bar = UI.subbar
+		local split = bar.split
+		local shown = 0
+		for _, c in ipairs(bar.chips) do
+			if c:IsShown() then shown = shown + 1 end
+			if c == split then fail(scenario, "the hairline is one of the tabs") end
+		end
+		if shown ~= #UI.SubsShown("appearance") then fail(scenario, ("%d chips for %d tabs"):format(shown, #UI.SubsShown("appearance"))) end
+		local a, b = bar.chips[1], bar.chips[2]
+		local sp, ap, bp = split.points and split.points[1], a.points and a.points[1], b.points and b.points[1]
+		if not (split:IsShown() and sp and ap and bp and sp[4] > ap[4] + a:GetWidth() and sp[4] + split:GetWidth() < bp[4]) then
+			fail(scenario, "no hairline between the first tab and the second")
+		end
+		-- One tab only: none.
+		local real = UI.SubsShown
+		UI.SubsShown = function(id)
+			local out = real(id)
+			if id == "appearance" then return { out[1] } end
+			return out
+		end
+		ns.RefreshOptionsDisplay()
+		UI.SubsShown = real
+		if split:IsShown() then fail(scenario, "a hairline after the only tab") end
+		ns.RefreshOptionsDisplay()
+		-- Any other page with tabs: none.
+		for id, page in pairs(ns.WindowLayout.pages) do
+			if id ~= "appearance" and page.subpages then
+				ns.OpenOptions(id, true)
+				if UI.page == id and #UI.SubsShown(id) > 1 and split:IsShown() then fail(scenario, "a hairline on " .. id) end
+			end
+		end
+	end)
+end
+
+do
+	local scenario = "lookpage: search lands"
+	with(scenario, { class = "MAGE" }, function(ns, UI, row)
+		local Search = ns.WindowSearch
+		for _, case in ipairs({ { "Use my class's look", "appearance.classLook" }, { "Panel style", "appearance.style" } }) do
+			ns.OpenOptions("general", true)
+			local ref
+			for _, entry in ipairs(Search.Find(case[1], UI.SearchEntries(), 8)) do
+				if entry.ref and entry.ref.path == case[2] then ref = entry.ref end
+			end
+			if not ref then
+				fail(scenario, ("%q does not find %s"):format(case[1], case[2]))
+			else
+				local e = UI.Choose(ref)
+				local sub = UI.SubInView("appearance")
+				if UI.page ~= "appearance" or not (sub and sub.key == "appearance.themes") then
+					fail(scenario, ("%q opened %s, %s"):format(case[1], tostring(UI.page), tostring(sub and sub.key)))
+				end
+				local top = e and e.y and e.y - (UI.view.scrollY or 0)
+				if not (top and top >= 0 and top < 200) then fail(scenario, ("%q lands with its row %s down the view"):format(case[1], tostring(top))) end
+			end
+		end
 	end)
 end

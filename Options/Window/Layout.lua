@@ -24,7 +24,8 @@
 -- are hidden), lead, columns, widget, big (a button that leads its page: taller,
 -- in the large font), buttons (buttons that follow one another are one run, laid
 -- left to right at their own widths), match (dropdowns sharing the same match
--- draw their fields at one width) }. tests/scenarios/layout.lua holds every
+-- draw their fields at one width), dense (the look gallery: every look at
+-- once, by shelf, no filter chips) }. tests/scenarios/layout.lua holds every
 -- control to being placed exactly once.
 --
 -- A window dragged wide flows a page's sections into two columns, and three
@@ -69,7 +70,10 @@
 -- entry names (the line a page opens with) is drawn with every one. A page
 -- marked `noAll = true` (Look, Combat) has no All: it opens on its first tab,
 -- and every one of its sections must sit in exactly one tab. Nothing
--- moves between pages: they are only a way to look at one.
+-- moves between pages: they are only a way to look at one. A page marked
+-- `noHead = true` (Prompt look, whose stage is its head) draws no kicker, title
+-- or line over its sections; its title and blurb still name it in the sidebar
+-- and the search.
 --
 -- `units` names the sliders whose box shows a unit (WidgetsEntry.lua,
 -- RangeText and RangeParse): path -> { kind = "seconds" | "minutes" |
@@ -868,24 +872,29 @@ ns.WindowLayout = {
 			title = L["Prompt look"],
 			blurb = L["Pick a look, then adjust it. The preview shows every change."],
 			icon = ICONS.appearance,
+			-- No kicker, title or line over the page: the stage pinned over the
+			-- tabs is its head, and the gallery starts under them. The title and
+			-- the line stay here for the sidebar, the search and its words.
+			noHead = true,
 			sections = {
 				-- The studio: a sample of the prompt stays pinned over the tabs
 				-- (WidgetsStage.lua), and eight tabs follow, each section in one.
-				-- Look: Use my class's look on each character leads the tab, the
-				-- settings that go with the look next, headed by the chosen look's
-				-- name (Earlier art and its line only for a look that has one, the
-				-- gryphons only on Glass), then the gallery of cards
-				-- (WidgetsTheme.lua) across the page's whole width (spans): a look
-				-- tried on the prompt under the pointer.
-				{ key = "appearance.lookOwn", header = "appearance.lookHeader", items = {
+				-- Look: the gallery first, with no heading of its own, across the
+				-- page's whole width (spans): Use my class's look on each
+				-- character over it, then every look at once, shelf by shelf
+				-- (WidgetsTheme.lua, `dense`), a look tried on the prompt and named
+				-- on the stage under the pointer. Under it, the settings that go
+				-- with the look, headed by the chosen look's name (Earlier art and
+				-- its line only for a look that has one, the gryphons only on Glass).
+				{ key = "appearance.themes", items = {
 					"appearance.classLook",
+					{ "appearance.style", widget = "themes", dense = true },
+				} },
+				{ key = "appearance.lookOwn", header = "appearance.lookHeader", items = {
 					"appearance.classicArt",
 					"appearance.classicArtNote",
 					"appearance.gryphons",
 					"appearance.peekOnChange",
-				} },
-				{ key = "appearance.themes", title = L["Panel style"], items = {
-					{ "appearance.style", widget = "themes" },
 				} },
 				-- Colour: the marker's colours by reason, then the panel's, and the
 				-- colours as they are now.
@@ -1006,7 +1015,7 @@ ns.WindowLayout = {
 			-- (fold = true) draw open, with no caption, inside a tab.
 			noAll = true,
 			subpages = {
-				{ "appearance.lookOwn", "appearance.themes", title = L["Look"] },
+				{ "appearance.themes", "appearance.lookOwn", title = L["Look"] },
 				{ "appearance.colour", "appearance.panel", "appearance.legendSec", title = L["Colour"] },
 				{ "appearance.text", "appearance.wording", title = L["Text and words"] },
 				{ "appearance.icon", "appearance.keycapSec", "appearance.supplies", title = L["Icon and key"] },

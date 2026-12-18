@@ -95,6 +95,15 @@
 -- picture, the look's name with a small New for a look new in this release
 -- and the tick on the chosen one, and its line. The dropdown, which the
 -- fallback dialog keeps, is the same list flat.
+--
+-- DENSE. A gallery the layout marks `dense = true` (Prompt look's) shows every
+-- look at once: no tabs, row.tab always All, the shelves one under another,
+-- For my class first where the class has looks of its own (those looks there
+-- and on no other shelf: card.shelf), then Minimal, Classic, Themed and Class.
+-- Four cards to a row on the page's usual width, three on a narrow one, each a
+-- picture and the name, which wraps rather than being cut; no line, which the
+-- stage over the tabs writes for the look under the pointer. Trying, clicking
+-- and the tick are the same. The combat prompt's gallery is not dense.
 
 local _, ns = ...
 local W = ns.WindowWidgets
@@ -107,9 +116,12 @@ local function Bind() return ns.WindowBind end
 local GAP, PAD, TEXT_GAP = 10, 8, 7
 -- A shelf's heading on All: its height, and the room under it before its cards.
 local HEAD_H, HEAD_GAP = 16, 4
--- The narrowest a card is drawn, and the most to a row: two in the usual
--- window, whose page is 612 wide.
+-- The narrowest a card is drawn, and the most to a row: three on the usual
+-- 815-wide page.
 local MIN_WIDTH, MAX_COLUMNS = 200, 3
+-- The same for a gallery laid out `dense` (Prompt look's): four from 150 a
+-- card; fewer only if the page is narrower than 630.
+local DENSE_MIN, DENSE_COLUMNS = 150, 4
 -- The tabs: their height, the room either side of a tab's words and between
 -- two tabs, and under the row of them and under the line that follows.
 local TAB_H, TAB_PAD, TAB_GAP, TABS_GAP, HINT_GAP = 22, 9, 6, 7, 10
@@ -733,6 +745,25 @@ local function TabTitle(tab)
 	return ns.Looks.CATEGORY_TITLE[tab] or tab
 end
 
+-- Whether the layout asks for every look at once (see the header, DENSE).
+local function Dense(row)
+	local layout = row.item and row.item.layout
+	return type(layout) == "table" and layout.dense == true
+end
+
+-- The cards in view with For my class's first (card.shelf "mine"), each group
+-- in the order it came in.
+local function MineFirst(list)
+	local out = {}
+	for _, card in ipairs(list) do
+		if card.shelf == "mine" then out[#out + 1] = card end
+	end
+	for _, card in ipairs(list) do
+		if card.shelf ~= "mine" then out[#out + 1] = card end
+	end
+	return out
+end
+
 -- Whether a look is under a tab: All holds every one, For my class the class's
 -- own (`mine`, a set of keys), a shelf's tab that shelf's.
 local function Under(tab, key, mine)
@@ -866,6 +897,8 @@ local function PaintTabs(row)
 		local n = row.counts[tab] or 0
 		local b = row.tabs[tab] or BuildTab(row, tab)
 		b.shown = n > 0
+		-- Every look at once: no tab.
+		if row.dense then b.shown = false end
 		b:SetShown(b.shown)
 		b.label:SetText(("%s  |cffb3aa99%d|r"):format(TabTitle(tab), n))
 		b.hover = b.hover and b:IsMouseOver() or false
@@ -875,8 +908,23 @@ local function PaintTabs(row)
 	Why(row)
 end
 
+-- The line saying which look is in use, at y, while it shows. Answers the y
+-- under it.
+local function PlaceWhy(row, y, width)
+	if row.whyShown then
+		row.why:ClearAllPoints()
+		row.why:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
+		row.why:SetWidth(width)
+		row.why.y = y
+		y = y + math.ceil(W.TextHeight(row.why)) + HINT_GAP
+	end
+	return y
+end
+
 -- The tabs left to right, onto another line where they run past the width, and
--- the line under them. Answers where the cards start.
+-- the line under them. Answers where the cards start. Dense, no tabs: the
+-- line saying which look is in use first, under the switch over the gallery,
+-- then the hint.
 local function PlaceTabs(row, width)
 	local x, y = 0, 0
 	for _, tab in ipairs(TABS) do
@@ -891,20 +939,18 @@ local function PlaceTabs(row, width)
 			x = x + w + TAB_GAP
 		end
 	end
-	y = y + TAB_H + TABS_GAP
+	if row.dense then
+		y = PlaceWhy(row, y, width)
+	else
+		y = y + TAB_H + TABS_GAP
+	end
 	row.hint:ClearAllPoints()
 	row.hint:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	row.hint:SetWidth(width)
 	row.hint.y = y
 	y = y + math.ceil(W.TextHeight(row.hint)) + HINT_GAP
 	-- The line saying which look is in use, under the hint, while it shows.
-	if row.whyShown then
-		row.why:ClearAllPoints()
-		row.why:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
-		row.why:SetWidth(width)
-		row.why.y = y
-		y = y + math.ceil(W.TextHeight(row.why)) + HINT_GAP
-	end
+	if not row.dense then y = PlaceWhy(row, y, width) end
 	return y
 end
 
@@ -924,7 +970,8 @@ local function PlaceHead(row, cat, y, width)
 		head.rule:SetHeight(1)
 		row.heads[cat] = head
 	end
-	head.text:SetText(("%s  |cffb3aa99%d|r"):format(ns.Looks.CATEGORY_TITLE[cat] or cat, row.counts[cat] or 0))
+	-- A shelf's own name, For my class's on a dense gallery; how many cards it holds.
+	head.text:SetText(("%s  |cffb3aa99%d|r"):format(TabTitle(cat), (row.shelfCounts or row.counts)[cat] or 0))
 	head:ClearAllPoints()
 	head:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	head:SetSize(width, HEAD_H)
@@ -943,6 +990,7 @@ KIND.themes = {
 		row.count = 0
 		row.cols = 1
 		row.counts = {}
+		row.dense = Dense(row)
 		row.hint = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
 		-- Which look is in use and why, with Use my class's look on each
 		-- character on (Why); hidden with it off.
@@ -972,6 +1020,13 @@ KIND.themes = {
 		local mine = {}
 		for _, key in ipairs(ns.Looks.ForClass(PlayerClass())) do mine[key] = true end
 		row.counts = Counts(values, mine)
+		-- Dense: every look at once, under All's shelves; how many each holds.
+		row.dense = Dense(row)
+		row.shelfCounts = nil
+		if row.dense then
+			row.tab = "all"
+			row.shelfCounts = {}
+		end
 		-- The first time, For my class where the class has looks of its own,
 		-- else All; after that the tab chosen last, while it holds a look.
 		if not (row.tab and (row.counts[row.tab] or 0) > 0) then
@@ -987,9 +1042,17 @@ KIND.themes = {
 			-- The pointer may have left while the page was away.
 			card.hover = card.hover and card:IsMouseOver() or false
 			card.category = ns.Looks.Category(key)
+			-- The shelf it stands on: dense, a look made for the class on For
+			-- my class and on no other.
+			card.shelf = row.dense and mine[key] and "mine" or card.category
+			if row.shelfCounts then row.shelfCounts[card.shelf] = (row.shelfCounts[card.shelf] or 0) + 1 end
 			local title, line = ns.Looks.Card(key)
 			card.title:SetText(W.Trim(title))
-			card.desc:SetText(W.Trim(line))
+			-- Dense: the name wraps rather than being cut, and no line (the
+			-- stage writes the line of the look under the pointer).
+			if row.dense then W.Wrapping(card.title) end
+			card.desc:SetText(row.dense and "" or W.Trim(line))
+			card.desc:SetShown(not row.dense)
 			card.isNew = ns.Looks.IsNew(key)
 			card.newTag:SetShown(card.isNew)
 			-- The picture of the art the prompt draws now: the earlier art's
@@ -1033,9 +1096,12 @@ KIND.themes = {
 			local card = row.cards[i]
 			if card.inTab then list[#list + 1] = card end
 		end
+		-- Dense: For my class's shelf first, the others in the registry's order.
+		if row.dense then list = MineFirst(list) end
 		local count = #list
 		if count == 0 then return y end
 		local cols = math.max(1, math.min(MAX_COLUMNS, math.floor((width + GAP) / (MIN_WIDTH + GAP))))
+		if row.dense then cols = math.max(1, math.min(DENSE_COLUMNS, math.floor((width + GAP) / (DENSE_MIN + GAP)))) end
 		row.cols = cols
 		local base = math.floor((width - (cols - 1) * GAP) / cols)
 		local extra = (width - (cols - 1) * GAP) - base * cols
@@ -1045,10 +1111,10 @@ KIND.themes = {
 		local heads = row.tab == "all"
 		local i = 1
 		while i <= count do
-			local cat = list[i].category
-			if heads and (i == 1 or list[i - 1].category ~= cat) then y = PlaceHead(row, cat, y, width) end
+			local cat = list[i].shelf
+			if heads and (i == 1 or list[i - 1].shelf ~= cat) then y = PlaceHead(row, cat, y, width) end
 			local last = math.min(count, i + cols - 1)
-			while heads and last > i and list[last].category ~= cat do last = last - 1 end
+			while heads and last > i and list[last].shelf ~= cat do last = last - 1 end
 			local x, tallest = 0, 0
 			-- Every card of the row, the first few a unit wider where the
 			-- width does not divide, so the row runs the whole width.

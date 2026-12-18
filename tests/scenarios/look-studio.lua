@@ -68,7 +68,7 @@ local function lead(template) return tostring(template):match("^(%S+)") or "" en
 -- The tab each control of the mock-up's studio is on (its LOOK_TAB_KEYS), by
 -- the tab's key: the key of its first section.
 local TABS = {
-	{ "appearance.lookOwn", "Look", { "appearance.classLook", "appearance.classicArt", "appearance.gryphons",
+	{ "appearance.themes", "Look", { "appearance.classLook", "appearance.classicArt", "appearance.gryphons",
 		"appearance.peekOnChange", "appearance.classicArtNote", "appearance.style" } },
 	{ "appearance.colour", "Colour", { "appearance.accentByReason", "appearance.reasonPalette", "appearance.accentMode",
 		"appearance.accentColor", "appearance.accentDead", "appearance.bgColor", "appearance.legend" } },
@@ -125,10 +125,25 @@ do
 		local at = first and first.points and first.points[1]
 		if not (at and -at[5] >= stage:GetHeight()) then fail(scenario, "the first tab is not under the stage") end
 		if UI.subbar.height <= stage:GetHeight() then fail(scenario, "the bar does not hold the stage and the tabs") end
+		-- A hairline between the first tab and the second, which is no tab.
+		local second = UI.subbar.chips[2]
+		local split = UI.subbar.split
+		local sp = split and split.points and split.points[1]
+		local bt = second and second.points and second.points[1]
+		if not (split and split:IsShown() and sp and at and bt) then
+			fail(scenario, "no hairline after the first tab")
+		elseif not (sp[4] > at[4] + first:GetWidth() and sp[4] + split:GetWidth() < bt[4]) then
+			fail(scenario, ("the hairline (%s) is not between the first tab (%s, %s wide) and the second (%s)"):format(
+				tostring(sp[4]), tostring(at[4]), tostring(first:GetWidth()), tostring(bt[4])))
+		end
+		for _, c in ipairs(UI.subbar.chips) do
+			if c == split then fail(scenario, "the hairline is one of the tabs") end
+		end
 		-- Pinned: the page scrolls inside the room under the bar.
 		if UI.view.top < UI.HEADER + UI.subbar.height then fail(scenario, "the page starts over the stage") end
 		ns.OpenOptions("who", true)
 		if stage:IsShown() then fail(scenario, "the stage stays over Buffs I give") end
+		if split and split:IsShown() then fail(scenario, "the hairline stays over Buffs I give") end
 		ns.OpenOptions("appearance", true)
 		if not stage:IsShown() then fail(scenario, "the stage does not come back with Look") end
 	end)
@@ -144,6 +159,19 @@ do
 		if text(pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "the reason line reads " .. text(pic.lines.reason)) end
 		if text(stage.name) ~= (ns.Looks.Card("frost")) then fail(scenario, "the name reads " .. text(stage.name)) end
 		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "the label reads " .. text(stage.eyebrow)) end
+		-- The big preview: 300 wide at scale 1, a quarter as high.
+		if pic:GetWidth() ~= 300 or pic:GetHeight() ~= 75 then
+			fail(scenario, ("the sample is %sx%s, not 300x75"):format(tostring(pic:GetWidth()), tostring(pic:GetHeight())))
+		end
+		-- Wearing on the name's line: the name after it, the shelf after the name.
+		local np = stage.name.points and stage.name.points[1]
+		local sp = stage.shelf.points and stage.shelf.points[1]
+		if not (np and np[2] == stage.eyebrow and np[1] == "BOTTOMLEFT" and np[3] == "BOTTOMRIGHT") then
+			fail(scenario, "the name is not on Wearing's line")
+		end
+		if not (sp and sp[2] == stage.name and sp[1] == "BOTTOMLEFT" and sp[3] == "BOTTOMRIGHT") then
+			fail(scenario, "the shelf is not on the name's line")
+		end
 		if not stage.pic:IsShown() or secure(stage) or secure(stage.pic) then
 			fail(scenario, "the sample is secure or hidden")
 		end
@@ -179,23 +207,24 @@ do
 end
 
 do
-	local scenario = P .. "the arrows step through the looks, round the end"
+	-- Was "the arrows step through the looks": the stage has no arrows since the
+	-- gallery shows every look at once, and a click there is the one way to wear one.
+	local scenario = P .. "no arrows on the stage; a gallery click commits"
 	with(scenario, "MAGE", function(ns, UI, stage)
 		local p = ns.db.profile.prompt
-		local _, keys = ns.Looks.Choices(false)
+		if stage.prev or stage.next then fail(scenario, "the stage still has its arrows") end
+		local row = UI.RowFor("appearance.style")
 		local was = p.style
-		local at
-		for i, key in ipairs(keys) do
-			if key == was then at = i end
+		local card
+		for _, c in ipairs(row and row.cards or {}) do
+			if c:IsShown() and c.key ~= was then card = c break end
 		end
-		click(stage.next)
-		local want = keys[(at % #keys) + 1]
-		if p.style ~= want then fail(scenario, ("next went to %s, not %s"):format(tostring(p.style), want)) end
-		click(stage.prev)
-		click(stage.prev)
-		local back = keys[(at - 2) % #keys + 1]
-		if p.style ~= back then fail(scenario, ("previous went to %s, not %s"):format(tostring(p.style), back)) end
-		if text(stage.name) ~= (ns.Looks.Card(p.style)) then fail(scenario, "the stage still names the old look") end
+		if not card then fail(scenario, "SKIPPED -- no other card") return end
+		click(card)
+		ns.RefreshOptionsDisplay()
+		if p.style ~= card.key then fail(scenario, ("a click on %s left the style %s"):format(card.key, tostring(p.style))) end
+		if text(stage.name) ~= (ns.Looks.Card(card.key)) then fail(scenario, "the stage still names the old look: " .. text(stage.name)) end
+		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "after the click the label reads " .. text(stage.eyebrow)) end
 	end)
 end
 
@@ -247,9 +276,17 @@ do
 			if r:IsShown() then n = n + 1 end
 		end
 		if n ~= 4 then fail(scenario, ("the list has %d rows, not the 4 asked for"):format(n)) end
+		-- The well holds the sample and the list under it, and nothing else.
+		local pic = stage.pic:GetHeight()
+		if stage.well:GetHeight() ~= pic + 4 * 17 + 6 + 16 then
+			fail(scenario, ("with the list the well is %s high"):format(tostring(stage.well:GetHeight())))
+		end
 		p.showQueue = false
 		ns.RefreshOptionsDisplay()
 		if stage.list:IsShown() then fail(scenario, "the list is drawn with List the next few below off") end
+		if stage.well:GetHeight() ~= pic + 16 then
+			fail(scenario, ("without the list the well is %s high, not %s"):format(tostring(stage.well:GetHeight()), tostring(pic + 16)))
+		end
 		click(chosen.owed)
 		if text(stage.pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "Buffed you says " .. text(stage.pic.lines.reason)) end
 	end)
@@ -265,6 +302,14 @@ do
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
 		if text(stage.show.label) ~= ns.L["Show it on my screen"] then fail(scenario, "the button reads " .. text(stage.show.label)) end
+		-- Both at the right, under the well: Move it ends where the well does.
+		local _, wellRight = FT.span(stage.well, "x")
+		local showLeft, showRight = FT.span(stage.show, "x")
+		local moveLeft, moveRight = FT.span(stage.move, "x")
+		if not (wellRight and moveRight and math.abs(moveRight - wellRight) < 1) then
+			fail(scenario, ("Move it ends at %s, the well at %s"):format(tostring(moveRight), tostring(wellRight)))
+		end
+		if not (showRight and moveLeft and showRight < moveLeft and showLeft) then fail(scenario, "Show it on my screen is not left of Move it") end
 		click(stage.show)
 		if not ns.Prompt:InTest() then fail(scenario, "Show it on my screen did not show the prompt") end
 		if text(stage.show.label) ~= ns.L["Hide it on my screen"] then fail(scenario, "the button then reads " .. text(stage.show.label)) end
@@ -293,9 +338,16 @@ do
 			for _, kid in ipairs({ f:GetChildren() }) do walk(kid, depth + 1) end
 		end
 		walk(stage, 0)
-		click(stage.next)
-		click(stage.prev)
-		if button and button:GetAttribute("macrotext") ~= before then fail(scenario, "stepping the looks wrote the secure button's macro") end
+		-- A look tried under the pointer and put back, as the stage follows it.
+		local row = UI.RowFor("appearance.style")
+		for _, c in ipairs(row and row.cards or {}) do
+			if c:IsShown() and c.key ~= ns.db.profile.prompt.style then
+				c:GetScript("OnEnter")(c)
+				c:GetScript("OnLeave")(c)
+				break
+			end
+		end
+		if button and button:GetAttribute("macrotext") ~= before then fail(scenario, "trying a look on the stage wrote the secure button's macro") end
 		-- Hovering the sample shows a tooltip, which is the game's plain one.
 		local enter = stage.pic:GetScript("OnEnter")
 		if enter then enter(stage.pic) end

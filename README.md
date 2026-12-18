@@ -253,8 +253,14 @@ that fight.
 For a hunter, *Warn me in a fight while my Aspect of the Pack is on* (Combat page, Actions to offer, Warnings) flashes a card whenever your own Pack is up in a fight; one click switches you to Aspect of the Hawk, or the aspect you picked in My own buffs. Off until you turn it on.
 
 ### Prompt look
-Eight short tabs: *Look*, *Colour*, *Text and words*, *Icon and key*, *Size and
-place*, *Alerts* (flash, sound), *Waiting list* and *Tooltip*. Every
+A preview of the prompt stays at the top, with the moments it can show (*Buffed
+you*, *Your group*, *A passer-by*, *Others waiting*), *Show it on my screen* and
+*Move it*. Under it, eight short tabs: *Look*, *Colour*, *Text and words*, *Icon
+and key*, *Size and place*, *Alerts* (flash, sound), *Waiting list* and
+*Tooltip*. *Look* shows every look at once, *For my class* first, then each
+shelf: point at a card to try it on the prompt and see its name and description
+on the preview, click to keep it. *Use my class's look on each character* sits
+over the cards, the chosen look's own settings under them. Every
 on/off setting in the window is a small switch. *Font* lists every font your
 game has, and on English, German, French, Spanish, Italian and Portuguese
 clients four that come with Manners: Cinzel, Alegreya, MedievalSharp and

@@ -8,12 +8,14 @@
 -- never the prompt's secure button: the picture, the icon and the two lines are
 -- the look cards' own (WidgetsTheme.lua, W.LookCard), the words come from the
 -- prompt's own renderer for a made-up person (Prompt:RenderPrimary and
--- ReasonText), and nothing on it casts, speaks or moves the real one. Left and
--- right of it step through the looks; under it, whether it is Wearing the look
--- or Trying it on (a card under the pointer), the look's name, shelf and
--- description, the four moments the sample shows (Buffed you, Your group, A
--- passer-by, Others waiting), and two buttons: Show it on my screen (Home's own
--- Show the prompt) and Move it (the one move mode).
+-- ReasonText), and nothing on it casts, speaks or moves the real one. It stands
+-- alone in the middle of its well: looks are chosen on the gallery under the
+-- tabs. Under it, on one line, whether it is Wearing the look or Trying it on
+-- (a card under the pointer), the look's name and its shelf, the look's
+-- description under them (the one place the page writes it), the four moments
+-- the sample shows (Buffed you, Your group, A passer-by, Others waiting), and
+-- two buttons: Show it on my screen (Home's own Show the prompt) and Move it
+-- (the one move mode).
 --
 -- Nothing here runs per frame but the alert's own flash, which sets its
 -- OnUpdate for a second or two and takes it away again.
@@ -37,12 +39,18 @@ local function P() return ns.db and ns.db.profile and ns.db.profile.prompt end
 
 -- The page's margin either side, the stage's padding, and the sample's room.
 local MARGIN, PAD = 28, 8
-local ARROW = 30
 local CHIP_H = 26
 -- The sample's width at scale 1, and the least and most it is drawn at.
-local SAMPLE_W, SAMPLE_MIN = 260, 120
+local SAMPLE_W, SAMPLE_MIN = 300, 120
 local ROW_H = 17
-local INFO_H = 62
+-- The words under the well: the name's line, then two of description.
+local INFO_H = 48
+local LINE_H = 18
+-- The least the look's name keeps beside Wearing before the shelf, which goes first.
+local NAME_ROOM = 40
+-- The note beside the sample: the least room left of it that the note is
+-- written in (else it goes under the sample), and the line kept for it there.
+local NOTE_MIN, NOTE_H = 120, 14
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local WASH_ON = { T.gold[1], T.gold[2], T.gold[3], 0.13 }
@@ -440,29 +448,6 @@ local function Trying()
 	return t ~= nil and t.p == p and t.key == (p and p.style) and not t.own
 end
 
--- The looks in the order of the dropdown, for the arrows.
-local function Looks()
-	local _, values = ns.Looks.Choices(false)
-	return values or {}
-end
-
-local function Step(delta)
-	local item = UI().Item("appearance.style")
-	local p = P()
-	if not (item and p) then return end
-	local t = Card.Trial()
-	local now = t and t.p == p and t.was or p.style
-	local list = Looks()
-	if #list == 0 then return end
-	local at = 1
-	for i, key in ipairs(list) do
-		if key == now then at = i end
-	end
-	local to = list[(at - 1 + delta) % #list + 1]
-	if t then Card.EndTrial(false) end
-	Bind().Commit(item, to)
-end
-
 local function SituationClicked(b)
 	if state.situation == b.id then return end
 	state.situation = b.id
@@ -480,28 +465,24 @@ local function Make(bar)
 	s.well = CreateFrame("Frame", nil, s)
 	W.Solid(s.well, "BACKGROUND", -1, T.well):SetAllPoints(s.well)
 	W.Border(s.well, T.rule)
-	s.note = W.Text(s.well, T.fonts.normalSmall, T.hint)
-	s.note:SetWordWrap(false)
+	s.note = W.Wrapping(W.Text(s.well, T.fonts.normalSmall, T.hint))
 	s.pic = MakePicture(s.well)
 	s.list = CreateFrame("Frame", nil, s.well)
 	s.list.rows = {}
-	s.prev = Chip(s.well, function() Step(-1) end)
-	s.next = Chip(s.well, function() Step(1) end)
-	s.prev.label:SetText("<")
-	s.next.label:SetText(">")
 	-- The tooltip on the sample, drawn beside it on the Tooltip tab.
 	s.tip = CreateFrame("Frame", nil, s.well)
 	W.Solid(s.tip, "BACKGROUND", -1, { 0.04, 0.04, 0.06, 0.92 }):SetAllPoints(s.tip)
 	W.Border(s.tip, T.fieldEdge)
 	s.tip.lines = {}
 	s.tip:Hide()
-	-- The words under the sample.
+	-- The words under the sample: Wearing, the name and the shelf on one line.
 	s.eyebrow = W.Text(s, T.fonts.normalSmall, T.hint)
 	s.eyebrow:SetWordWrap(false)
 	s.name = W.Text(s, T.fonts.normal, T.gold)
 	s.name:SetWordWrap(false)
 	s.shelf = W.Text(s, T.fonts.small, T.hint)
 	s.shelf:SetWordWrap(false)
+	s.shelf:SetJustifyH("LEFT")
 	s.desc = W.Wrapping(W.Text(s, T.fonts.small, T.inkSoft))
 	if s.desc.SetMaxLines then s.desc:SetMaxLines(2) end
 	s.moments = {}
@@ -604,6 +585,49 @@ local function Fill(s)
 	s.note:SetText(note or "")
 end
 
+-- The name's line sized to the words Fill wrote, in the width Paint gave it:
+-- Wearing whole, the name as wide as it needs while 40 is left past it, the
+-- shelf in what remains, put away where under 20 does.
+local function PlaceWords(s)
+	local textW = s.textW or SAMPLE_W
+	local eyeW = math.ceil(W.Measure(s.eyebrow)) + 2
+	s.eyebrow:SetWidth(eyeW)
+	local nameW = math.max(20, math.min(math.ceil(W.Measure(s.name)) + 4, textW - eyeW - 6 - NAME_ROOM))
+	s.name:SetWidth(nameW)
+	local rest = textW - eyeW - 6 - nameW - 10
+	s.shelf:SetWidth(math.max(1, rest))
+	-- A look named after its shelf (Minimal on Minimal) says it once.
+	local shelf = s.shelf:GetText() or ""
+	s.shelf:SetShown(rest >= 20 and shelf ~= "" and shelf ~= s.name:GetText())
+end
+
+-- The room left of a sample `pw` wide in the middle of a well `room` wide,
+-- past the note's inset and a gap before the sample.
+local function Gutter(room, pw) return math.floor((room - pw) / 2) - (PAD + 8) - 8 end
+
+-- The note (Trying on, drawn smaller) at the well's top-left, wrapped in the
+-- room left of the sample, or under the sample (or its waiting list) where that
+-- room is too narrow, on the line Paint keeps for it there.
+local function PlaceNote(s)
+	local room = s.room or 300
+	local gutter = Gutter(room, s.drawn or SAMPLE_W)
+	s.noteUnder = gutter < NOTE_MIN
+	s.note:ClearAllPoints()
+	if s.noteUnder then
+		local under = (s.list.count or 0) > 0 and s.list or s.pic
+		s.note:SetPoint("TOP", under, "BOTTOM", 0, -2)
+		s.note:SetWidth(math.max(60, room - 2 * (PAD + 8)))
+		s.note:SetJustifyH("CENTER")
+		if s.note.SetMaxLines then s.note:SetMaxLines(1) end
+	else
+		s.note:SetPoint("TOPLEFT", s.well, "TOPLEFT", PAD + 8, -6)
+		s.note:SetWidth(gutter)
+		s.note:SetJustifyH("LEFT")
+		if s.note.SetMaxLines then s.note:SetMaxLines(3) end
+	end
+	s.note:SetShown(s.note:GetText() ~= "")
+end
+
 -- Everything of the stage placed in `width`, from the top of the bar. Answers
 -- its height. The sample and the words are Fill's.
 function Stage.Paint(bar, width)
@@ -626,15 +650,19 @@ function Stage.Paint(bar, width)
 	local right = math.max(moments, actions)
 	local sideBySide = room - right - 16 >= 220
 
-	-- The well: the sample centred, the arrows at its ends.
-	s.maxSample = math.max(SAMPLE_MIN, room - 2 * ARROW - 2 * PAD - 150)
+	-- The well: the sample alone in its middle.
+	s.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - 150)
 	local p = P()
 	Fill(s)
 	local pw = s.drawn or SAMPLE_W
 	local ph = math.floor(pw / 4 + 0.5)
 	FillList(s.list, pw)
 	local listH = s.list.count * ROW_H
-	local wellH = math.max(ph + (listH > 0 and listH + 6 or 0) + 2 * PAD, ARROW + 2 * PAD)
+	local wellH = math.max(ph + (listH > 0 and listH + 6 or 0) + 2 * PAD, SAMPLE_MIN / 4 + 2 * PAD)
+	-- Too little room beside a big sample: a line under it for the note, kept
+	-- whether or not one is written, so a look tried under the pointer fits.
+	s.room = room
+	if Gutter(room, pw) < NOTE_MIN then wellH = wellH + NOTE_H end
 	s.well:ClearAllPoints()
 	s.well:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN, -PAD)
 	s.well:SetSize(room, wellH)
@@ -642,35 +670,27 @@ function Stage.Paint(bar, width)
 	s.pic:SetPoint("TOP", s.well, "TOP", 0, -PAD)
 	s.list:ClearAllPoints()
 	s.list:SetPoint("TOPLEFT", s.pic, "BOTTOMLEFT", 0, -6)
-	for _, b in ipairs({ s.prev, s.next }) do b:SetSize(ARROW, ARROW) end
-	s.prev:ClearAllPoints()
-	s.prev:SetPoint("LEFT", s.well, "LEFT", PAD, 0)
-	s.next:ClearAllPoints()
-	s.next:SetPoint("RIGHT", s.well, "RIGHT", -PAD, 0)
-	s.note:ClearAllPoints()
-	s.note:SetPoint("TOPLEFT", s.well, "TOPLEFT", PAD + ARROW + 8, -6)
-	s.note:SetWidth(math.max(60, (room - 2 * (PAD + ARROW + 8))))
-	s.note:SetShown(s.note:GetText() ~= "")
+	PlaceNote(s)
 	-- The tooltip beside the sample on its own tab.
 	local pos = p.tooltipPosition == "game" and "corner" or "beside"
 	local tipX = (room + pw) / 2 + 10
-	if pos == "corner" then tipX = room - PAD - ARROW - 10 - 150 end
-	PaintTip(s, tipX, PAD, math.max(80, room - tipX - PAD - ARROW - 4))
+	if pos == "corner" then tipX = room - PAD - 10 - 150 end
+	PaintTip(s, tipX, PAD, math.max(80, room - tipX - PAD - 4))
 
 	-- The words and the buttons under it.
 	local y = PAD + wellH + 6
 	local textW = sideBySide and (room - right - 16) or room
+	s.textW = textW
+	-- Wearing, the name and the shelf on one baseline, then the description.
 	s.eyebrow:ClearAllPoints()
-	s.eyebrow:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN + 2, -y)
-	s.eyebrow:SetWidth(textW)
+	s.eyebrow:SetPoint("BOTTOMLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H))
 	s.name:ClearAllPoints()
-	s.name:SetPoint("TOPLEFT", s.eyebrow, "BOTTOMLEFT", 0, -2)
-	s.name:SetWidth(math.min(textW, math.ceil(W.Measure(s.name)) + 4))
+	s.name:SetPoint("BOTTOMLEFT", s.eyebrow, "BOTTOMRIGHT", 6, 0)
 	s.shelf:ClearAllPoints()
-	s.shelf:SetPoint("LEFT", s.name, "RIGHT", 10, 0)
-	s.shelf:SetWidth(math.max(20, textW - s.name:GetWidth() - 10))
+	s.shelf:SetPoint("BOTTOMLEFT", s.name, "BOTTOMRIGHT", 10, 0)
+	PlaceWords(s)
 	s.desc:ClearAllPoints()
-	s.desc:SetPoint("TOPLEFT", s.name, "BOTTOMLEFT", 0, -2)
+	s.desc:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H + 2))
 	s.desc:SetWidth(textW)
 	-- The moments touching, right-aligned beside the words (the actions under
 	-- them), or under the words with the actions on their row where they fit.
@@ -701,8 +721,6 @@ function Stage.Paint(bar, width)
 	s.move:SetEnabled(moveItem ~= nil and not UI().Disabled(moveItem))
 	ChipLook(s.show)
 	ChipLook(s.move)
-	ChipLook(s.prev)
-	ChipLook(s.next)
 	local bottom = math.max(y + INFO_H, ay + CHIP_H)
 	s:Show()
 	local height = bottom + PAD
@@ -730,10 +748,8 @@ function Stage.Touch()
 	local pw = s.drawn or SAMPLE_W
 	s.pic:ClearAllPoints()
 	s.pic:SetPoint("TOP", s.well, "TOP", 0, -PAD)
-	s.eyebrow:SetWidth(s.eyebrow:GetWidth())
-	s.name:SetWidth(math.min(s.eyebrow:GetWidth(), math.ceil(W.Measure(s.name)) + 4))
-	s.shelf:SetWidth(math.max(20, s.eyebrow:GetWidth() - s.name:GetWidth() - 10))
-	s.note:SetShown(s.note:GetText() ~= "")
+	PlaceWords(s)
+	PlaceNote(s)
 	return pw
 end
 

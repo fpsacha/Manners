@@ -1415,19 +1415,9 @@ local function PaintBlurb(m, y)
 	return y
 end
 
--- mode: nil reads every row again and lays the page out; "layout" places the
--- rows again without reading them (a row changed height by itself); "reflow"
--- also keeps which rows show as the last paint judged it, so nothing of the
--- model is asked: the window being dragged wider or narrower, every frame.
-function UI.PaintPage(mode)
-	if mode == true then mode = "layout" end
-	CONTENT_W = ContentWidth()
-	local m = UI.Model(UI.page)
-	if mode == "reflow" and not m.judged then mode = "layout" end
-	BuildFrames(m)
-	stamp = stamp + 1
-	COLUMN_W = CONTENT_W
-	local y = PAD_TOP
+-- Over the sections: the group the page is in, its title, and its line.
+-- Answers the y under them.
+local function PaintHead(m, y)
 	-- The group the page is in, small and grey over its title.
 	local kicker = m.page.kicker or UI.GroupLabelOf(m.id)
 	m.kicker:SetText(kicker or "")
@@ -1442,7 +1432,31 @@ function UI.PaintPage(mode)
 	m.title:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
 	m.title:Show()
 	y = y + UI.TextHeight(m.title, 24) + 8
-	y = PaintBlurb(m, y)
+	return PaintBlurb(m, y)
+end
+
+-- mode: nil reads every row again and lays the page out; "layout" places the
+-- rows again without reading them (a row changed height by itself); "reflow"
+-- also keeps which rows show as the last paint judged it, so nothing of the
+-- model is asked: the window being dragged wider or narrower, every frame.
+function UI.PaintPage(mode)
+	if mode == true then mode = "layout" end
+	CONTENT_W = ContentWidth()
+	local m = UI.Model(UI.page)
+	if mode == "reflow" and not m.judged then mode = "layout" end
+	BuildFrames(m)
+	stamp = stamp + 1
+	COLUMN_W = CONTENT_W
+	local y = PAD_TOP
+	if m.page.noHead then
+		-- A page whose head is pinned over it (Prompt look's stage): its
+		-- sections start at the top (Layout.lua, `noHead`).
+		m.kicker:Hide()
+		m.title:Hide()
+		m.blurb:Hide()
+	else
+		y = PaintHead(m, y)
+	end
 	local chrome = MenuSections()
 	-- Over the page, in the simple view: more is in the full view.
 	y = PaintChrome(chrome.more, y, mode)

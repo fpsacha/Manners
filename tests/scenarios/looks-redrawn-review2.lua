@@ -486,7 +486,9 @@ end)
 
 -- ------------------------------------------------------------------ 6
 -- Every card's description is whole at the window's smallest size, in every
--- language: the row is as tall as its tallest card.
+-- language: the row is as tall as its tallest card. The cards with a line are
+-- a gallery's without `dense` (the combat prompt's); Prompt look's, dense,
+-- write no line, and their names wrap rather than being cut.
 for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ptBR", "itIT", "koKR", "zhCN", "zhTW" }) do
 	local scenario = "looks-redrawn-review2: every card's description is whole at the window's smallest (" .. locale .. ")"
 	Mock.reset()
@@ -497,6 +499,13 @@ for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ptBR", "itIT", "koKR"
 		if not ns then return end
 		drive(scenario, ns)
 		ns.Prompt:ExitTest()
+		local entry
+		for _, section in ipairs(ns.WindowLayout.pages.appearance.sections) do
+			for _, item in ipairs(section.items) do
+				if type(item) == "table" and item[1] == "appearance.style" then entry = item end
+			end
+		end
+		if entry then entry.dense = nil end
 		ns.OpenOptions("appearance", true)
 		ns.Prompt:ExitTest()
 		local UI = ns.WindowUI
@@ -530,6 +539,21 @@ for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ptBR", "itIT", "koKR"
 			end
 		end
 		if seen < 10 then fail(scenario, "SKIPPED -- only " .. seen .. " cards are on the page") end
+		-- Dense, four to a row: every name whole, inside its card.
+		if entry then entry.dense = true end
+		ns.RefreshOptionsDisplay()
+		for i = 1, #row.cards do
+			local card = row.cards[i]
+			if card:IsShown() then
+				local lines, cut = FT.textLines(card.title)
+				if cut then fail(scenario, ("the %s card's name is cut off: %s"):format(tostring(card.key), tostring(card.title:GetText()))) end
+				local _, top = FT.span(card.title, "y")
+				local bottom = FT.span(card, "y")
+				if top and bottom and top - FT.textHeight(card.title) < bottom - 0.5 then
+					fail(scenario, ("the %s card's name runs out of the card's foot (%d lines)"):format(tostring(card.key), #lines))
+				end
+			end
+		end
 		for _, e in ipairs(ns.errors or {}) do
 			fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
 		end

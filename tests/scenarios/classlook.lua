@@ -216,8 +216,9 @@ do
 		if not has(row.hint:GetText(), L["Point at a look to try it on the prompt. Click one of your class's looks to wear it; click any other to make it this profile's own look."]) then
 			fail(scenario, "the on hint reads " .. tostring(row.hint:GetText()))
 		end
-		if not (type(row.why.y) == "number" and type(row.hint.y) == "number" and row.why.y > row.hint.y) then
-			fail(scenario, "the line is not under the hint")
+		-- Straight under the switch, over the hint (WidgetsTheme.lua, DENSE).
+		if not (type(row.why.y) == "number" and type(row.hint.y) == "number" and row.why.y < row.hint.y) then
+			fail(scenario, "the line is not over the hint")
 		end
 		for _, c in ipairs(row.cards) do
 			if c:IsShown() and type(c.y) == "number" and c.y < row.why.y then
@@ -344,17 +345,17 @@ do
 	session(scenario, { class = "MAGE" }, function(ns, UI, row, p)
 		if not UI.RowShown("appearance.classLook") then fail(scenario, "the switch is not shown") end
 		local a, b = UI.Where("appearance.classLook"), UI.Where("appearance.style")
-		-- Leading the Look tab, in the section straight over the cards.
-		if not (a and b and a.sec.key == "appearance.lookOwn" and b.sec.key == "appearance.themes") then
+		-- Leading the Look tab, in the gallery's own section, straight over the cards.
+		if not (a and b and a.sec.key == "appearance.themes" and b.sec.key == "appearance.themes") then
 			fail(scenario, "the switch is not in the section over the cards")
 		end
 		local sections = ns.WindowLayout.pages.appearance.sections
 		local found
 		for _, sec in ipairs(sections) do
-			if sec.key == "appearance.lookOwn" then found = sec end
+			if sec.key == "appearance.themes" then found = sec end
 		end
 		if not (found and found.items[1] == "appearance.classLook" and sections[1] == found
-			and sections[2].items[1][1] == "appearance.style") then
+			and sections[1].items[2][1] == "appearance.style") then
 			fail(scenario, "the section's items do not lead with the switch")
 		end
 		local name = ns.WindowBind.Text(UI.Item("appearance.classLook"), "name")

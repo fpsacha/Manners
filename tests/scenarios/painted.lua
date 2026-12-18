@@ -774,27 +774,30 @@ do
 		local UI = ns.WindowUI
 		local row = UI.RowFor("appearance.style")
 		if not (row and row.cards and row.heads and row.tabs) then fail(scenario, "SKIPPED -- no gallery") return end
-		-- The All tab lays every shelf out, each under its heading
-		-- (tests/scenarios/lookpage.lua holds the other tabs).
+		-- Every look at once (Prompt look's gallery is dense), each shelf
+		-- under its heading, For my class first with the mage's own looks
+		-- (tests/scenarios/lookpage.lua holds the tabs of a gallery without dense).
 		row.tabs.all:GetScript("OnClick")(row.tabs.all, "LeftButton", false)
 		ns.RefreshOptionsDisplay()
 		local heads = {}
-		for i, c in ipairs({ "minimal", "classic", "themed", "class" }) do
+		local shelves = { "mine", "minimal", "classic", "themed", "class" }
+		for i, c in ipairs(shelves) do
 			local h = row.heads[c]
 			if not (h and h:IsShown()) then
 				fail(scenario, "no heading for " .. c)
 			else
 				heads[i] = h
 				local said = h.text and h.text:GetText()
-				if not (type(said) == "string" and said:find(ns.Looks.CATEGORY_TITLE[c], 1, true)) then fail(scenario, c .. "'s heading reads " .. tostring(said)) end
+				local title = c == "mine" and ns.L["For my class"] or ns.Looks.CATEGORY_TITLE[c]
+				if not (type(said) == "string" and said:find(title, 1, true)) then fail(scenario, c .. "'s heading reads " .. tostring(said)) end
 				if i > 1 and heads[i - 1] and not (h.y > heads[i - 1].y) then fail(scenario, c .. "'s heading is not under the one before") end
 			end
 		end
 		local index = {}
-		for i, c in ipairs({ "minimal", "classic", "themed", "class" }) do index[c] = i end
+		for i, c in ipairs(shelves) do index[c] = i end
 		for _, card in ipairs(row.cards) do
 			if card:IsShown() then
-				local i = index[card.category]
+				local i = index[card.shelf]
 				local h, nexth = i and heads[i], i and heads[i + 1]
 				if not (h and card.y >= h.y) then fail(scenario, tostring(card.key) .. "'s card is above its heading") end
 				if nexth and card.y >= nexth.y then fail(scenario, tostring(card.key) .. "'s card is under the next category's heading") end

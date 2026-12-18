@@ -66,6 +66,15 @@ end
 -- The blurb of the open page: shown, under the title, over the first section.
 local function check(scenario, ns, UI, what)
 	local m = UI.Model(UI.page)
+	-- Prompt look's head is its stage, pinned over the tabs (Layout.lua,
+	-- `noHead`): no title or line drawn on the page, which keeps its blurb
+	-- for the sidebar and the search.
+	if m.page.noHead then
+		if m.title:IsShown() or m.blurb:IsShown() or m.kicker:IsShown() then
+			fail(scenario, what .. ": a title or line drawn over a page whose head is pinned over it")
+		end
+		return
+	end
 	local text = m.blurb and m.blurb:GetText()
 	if not (m.blurb and m.blurb:IsShown() and text and text ~= "") then
 		fail(scenario, what .. ": no line under the title")

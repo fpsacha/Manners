@@ -134,3 +134,81 @@ mutate(LOOK, "\t\t\t\thidden = function() return not ns.Looks.DrawsKey(P().style
 mutate(LOOK, "\t\t\t\thidden = function() return P().style ~= \"glass\" end,\n", "",
        "lookpage: Glass's gryphons offered on every look",
        expect="Glass's gryphons are offered on Frost Mage", script=S)
+
+# --- the gallery first (lookpage: scenarios) ---------------------------------
+
+STAGE = "Options/Window/WidgetsStage.lua"
+PAGE = "Options/Window/WindowPage.lua"
+CHROME = "Options/Window/WindowChrome.lua"
+
+mutate(LAYOUT, "\t\t\tnoHead = true,\n", "",
+       "lookpage: Prompt look draws its title over the gallery",
+       expect="lookpage: gallery first", script=S)
+
+mutate(PAGE, "\tif m.page.noHead then\n", "\tif false then\n",
+       "lookpage: noHead is not read",
+       expect="lookpage: gallery first", script=S)
+
+mutate(T, "\t\tif row.dense then b.shown = false end\n", "",
+       "lookpage: the dense gallery keeps its tabs",
+       expect="lookpage: every look at once", script=S)
+
+mutate(T, "\t\t\tcard.shelf = row.dense and mine[key] and \"mine\" or card.category\n",
+       "\t\t\tcard.shelf = card.category\n",
+       "lookpage: no For my class shelf on the dense gallery",
+       expect="lookpage: every look at once", script=S)
+
+mutate(T, "local DENSE_MIN, DENSE_COLUMNS = 150, 4\n", "local DENSE_MIN, DENSE_COLUMNS = 150, 3\n",
+       "lookpage: three to a row on the dense gallery",
+       expect="lookpage: four across", script=S)
+
+mutate(T, "\t\t\tcard.desc:SetText(row.dense and \"\" or W.Trim(line))\n",
+       "\t\t\tcard.desc:SetText(W.Trim(line))\n",
+       "lookpage: a dense card writes its line",
+       expect="lookpage: card without its line", script=S)
+
+mutate(STAGE, "\ts.desc:SetText(W.Trim(line))\n", "\ts.desc:SetText(\"\")\n",
+       "lookpage: the stage writes no line for the look",
+       expect="lookpage: the stage names the look under the pointer", script=S)
+
+mutate(STAGE, "\ts.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - 150)\n",
+       "\ts.maxSample = math.max(SAMPLE_MIN, room - 2 * 30 - 2 * PAD - 150)\n",
+       "lookpage: the sample still leaves room for the arrows",
+       expect="lookpage: no arrows", script=S)
+
+mutate(STAGE, "\ts.pic:ClearAllPoints()\n\ts.pic:SetPoint(\"TOP\", s.well, \"TOP\", 0, -PAD)\n\ts.list:ClearAllPoints()\n",
+       "\ts.pic:ClearAllPoints()\n\ts.pic:SetPoint(\"TOPLEFT\", s.well, \"TOPLEFT\", PAD + 38, -PAD)\n\ts.list:ClearAllPoints()\n",
+       "lookpage: the sample is not in the middle of the well",
+       expect="lookpage: no arrows", script=S)
+
+mutate(STAGE, "textW - eyeW - 6 - NAME_ROOM))\n", "textW))\n",
+       "lookpage: a long name pushes the line past its room",
+       expect="lookpage: one name line", script=S)
+
+mutate(CHROME, "\t\t\tif i == 1 and id == SPLIT_PAGE and #subs > 1 and used == 1 then\n",
+       "\t\t\tif i == 1 and #subs > 1 and used == 1 then\n",
+       "lookpage: the hairline on every page with tabs",
+       expect="lookpage: the split", script=S)
+
+mutate(LAYOUT, "\t\t\t\t{ \"appearance.themes\", \"appearance.lookOwn\", title = L[\"Look\"] },\n",
+       "\t\t\t\t{ \"appearance.lookOwn\", title = L[\"Look\"] },\n",
+       "lookpage: the gallery on no tab",
+       expect="lookpage: search lands", script=S)
+
+mutate(STAGE, "\t\ts.note:SetWidth(gutter)\n",
+       "\t\ts.note:SetWidth(math.max(60, room - 2 * (PAD + 8)))\n",
+       "lookpage: the note runs under the sample",
+       expect="lookpage: the note beside the sample", script=S)
+
+mutate(STAGE, "\tif Gutter(room, pw) < NOTE_MIN then wellH = wellH + NOTE_H end\n", "",
+       "lookpage: no line under a big sample for the note",
+       expect="lookpage: the note beside the sample", script=S)
+
+mutate(STAGE, "\tPlaceWords(s)\n\tPlaceNote(s)\n\treturn pw\n", "\tPlaceWords(s)\n\treturn pw\n",
+       "lookpage: a look tried on leaves the note where it was",
+       expect="lookpage: the note beside the sample", script=S)
+
+mutate(STAGE, "rest >= 20 and shelf ~= \"\" and shelf ~= s.name:GetText())\n",
+       "rest >= 20 and shelf ~= \"\")\n",
+       "lookpage: a look named after its shelf says it twice",
+       expect="lookpage: one name line", script=S)
