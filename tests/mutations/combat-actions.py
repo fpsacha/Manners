@@ -69,9 +69,10 @@ mutate("Modules/Combat/Moments.lua",
        "combat actions: the routed combat action is not exposed to one prompt",
        expect=N + "simultaneous needs each show in their own place, with no secure frame raised in a fight", script=S)
 
+# In Moments:Resume, not where the frame is made.
 mutate("Modules/Combat/Moments.lua",
-       'ev:RegisterEvent("PLAYER_REGEN_DISABLED")',
-       'ev:UnregisterEvent("PLAYER_REGEN_DISABLED")',
+       'function Moments:Resume()\n\tdirtyRefresh = true\n\tif ev then\n\t\tev:RegisterEvent("PLAYER_REGEN_DISABLED")\n',
+       'function Moments:Resume()\n\tdirtyRefresh = true\n\tif ev then\n',
        "combat actions: restoring Combat leaves the pull listener off",
        expect=N + "suspending and restoring Combat restores the pull listener", script=S)
 

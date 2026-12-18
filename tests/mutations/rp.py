@@ -520,10 +520,12 @@ mutate("Phrases.lua",
 
 # A class helped whose lines are filed under a token no class has.
 mutate("Phrases.lua",
-       "\tEVOKER = {\n",
-       "\tEVOKR = {\n",
+       "\tEVOKER = {\n"
+       "\t\tL[\"For you, {name}. Please don't breathe on it.\"],\n",
+       "\tEVOKR = {\n"
+       "\t\tL[\"For you, {name}. Please don't breathe on it.\"],\n",
        "rp target lines misfiled",
-       expect="rp: every moment the set knows has lines",
+       expect="rp: every moment the set knows has lines: target lines filed under EVOKR",
        script="runscenarios.py")
 
 # ------------------------------------------- the gift, the hour, the memory

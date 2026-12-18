@@ -245,6 +245,31 @@ do
 end
 Mock.reset()
 
+-- A portal, which is cast for the group as a Soulwell is, by a path of its own.
+Mock.reset()
+do
+	local scenario = "hunt3-clients: a portal still cooling down is not offered"
+	local restoreUnits = strangers({ party1 = { "Anna" } })
+	local w = world({ known = { 1459, 11417 }, bags = { [17032] = 2 }, party = true })
+	Mock.groupSize = 2
+	with(scenario, w.globals, function()
+		local ns = load(scenario)
+		if not ns then return end
+		ready(ns, scenario, { "courtesyPortals" })
+		hear(ns, "CHAT_MSG_PARTY", "portal to org pls", "Anna", "Player-1-party1")
+		local anna = entryFor(ns, "Anna")
+		if not (anna and anna.courtesy and anna.courtesy.stage == "cast" and anna.courtesy.spell == 11417) then
+			fail(scenario, "SKIPPED -- the portal is not offered when ready: " .. said(ns))
+			return
+		end
+		Mock.spellCooldowns = { [11417] = 60 }
+		if entryFor(ns, "Anna") then fail(scenario, "a portal is offered while it cools down") end
+		noErrors(scenario, ns)
+	end)
+	restoreUnits()
+end
+Mock.reset()
+
 -- A conjure with a cooldown of its own (retail's refreshment has one).
 Mock.reset()
 do

@@ -255,10 +255,11 @@ mutate("Options/Diagnostics.lua", "\t\t\t\tfunc = function() ns.addon:HandleSlas
        "ux-redesign: the launch check button runs the short self-test",
        expect="ux-redesign: the slash-only commands have buttons", script=S)
 
-mutate("Options/Diagnostics.lua", "\t\t\t\thidden = function() return #ns.errors == 0 end,\n",
-       "\t\t\t\thidden = function() return true end,\n",
+mutate("Options/Diagnostics.lua",
+       "\t\t\t\torder = 21.2,\n\t\t\t\thidden = function() return #ns.errors == 0 end,\n",
+       "\t\t\t\torder = 21.2,\n\t\t\t\thidden = function() return true end,\n",
        "ux-redesign: every error only by command",
-       expect="ux-redesign: the slash-only commands have buttons", script=S)
+       expect="six errors and no Show every error", script=S)
 
 mutate(LAYOUT, "\t\t\t\t\t\"general.welcomeAgain\",\n",
        "",

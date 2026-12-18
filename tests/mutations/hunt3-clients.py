@@ -33,6 +33,7 @@ mutate("Modules/Services/Courtesy.lua",
 
 # A courtesy's own cooldown.
 COOL = "hunt3-clients: mists: a summon or a Soulwell still cooling down is not offered"
+PORTAL = "hunt3-clients: a portal still cooling down is not offered"
 CONJURE = "hunt3-clients: a conjure still cooling down is not offered"
 mutate("Modules/Services/Courtesy.lua",
        "\t\tif Cooling(spell) then return nil, \"cooldown\" end\n"
@@ -42,14 +43,26 @@ mutate("Modules/Services/Courtesy.lua",
        "\t\tif kind.targeted and InRange(spell, unit) ~= true then return nil, \"range\" end\n",
        "hunt3-clients: a summon offered while the ritual cools down",
        expect=COOL, script=S)
+# Plan (Courtesy.lua) asks this once for each way of answering: each is aimed by
+# the line or two above it.
 mutate("Modules/Services/Courtesy.lua",
+       "\t\tif Lacks(kind.castReagent, spell) then return nil, \"reagent\", kind.castReagent end\n"
        "\t\tif Cooling(spell) then return nil, \"cooldown\" end\n",
-       "",
-       "hunt3-clients: a Soulwell or a portal offered while it cools down",
+       "\t\tif Lacks(kind.castReagent, spell) then return nil, \"reagent\", kind.castReagent end\n",
+       "hunt3-clients: a Soulwell offered while it cools down",
        expect=COOL, script=S)
 mutate("Modules/Services/Courtesy.lua",
+       "\t\tif not Courtesy.Destination(spell) then return nil, \"destination\" end\n\t\tif not inGroup then return nil, \"group\" end\n\t\tif not sighted then return nil, \"sight\" end\n"
+       "\t\tif Lacks(kind.reagent, spell) then return nil, \"reagent\", kind.reagent end\n"
+       "\t\tif Cooling(spell) then return nil, \"cooldown\" end\n",
+       "\t\tif not Courtesy.Destination(spell) then return nil, \"destination\" end\n\t\tif not inGroup then return nil, \"group\" end\n\t\tif not sighted then return nil, \"sight\" end\n"
+       "\t\tif Lacks(kind.reagent, spell) then return nil, \"reagent\", kind.reagent end\n",
+       "hunt3-clients: a portal offered while it cools down",
+       expect=PORTAL, script=S)
+mutate("Modules/Services/Courtesy.lua",
+       "\tif not conjure then return nil, \"off\" end\n\tif Lacks(kind.reagent, conjure.spell) then return nil, \"reagent\", kind.reagent end\n"
        "\tif Cooling(conjure.spell) then return nil, \"cooldown\" end\n",
-       "",
+       "\tif not conjure then return nil, \"off\" end\n\tif Lacks(kind.reagent, conjure.spell) then return nil, \"reagent\", kind.reagent end\n",
        "hunt3-clients: a conjure offered while it cools down",
        expect=CONJURE, script=S)
 mutate("Modules/Services/Courtesy.lua",

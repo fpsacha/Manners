@@ -522,12 +522,26 @@ do
 		ns.Guard("probe combat actions", ns.ProbeCapabilities)
 		ns.db.profile.moments["combat-interrupt-pummel"] = true
 		ns.Moments:Refresh()
+		local function listens()
+			local events = ns.Moments:Frame() and ns.Moments:Frame().events
+			return events ~= nil and events.PLAYER_REGEN_DISABLED ~= nil
+		end
+		-- The game's own switches for an addon: without them the module cannot
+		-- be switched off at all, and nothing below would have been restored.
+		local states, realC = {}, rawget(_G, "C_AddOns")
+		rawset(_G, "C_AddOns", {
+			GetAddOnEnableState = function(folder) return states[folder] or 2 end,
+			EnableAddOn = function(folder) states[folder] = 2 end,
+			DisableAddOn = function(folder) states[folder] = 0 end,
+		})
+		if not listens() then fail(scenario, "the combat action frame never had PLAYER_REGEN_DISABLED") end
 		MannersAPI:SetModuleEnabled("combat", false)
+		if listens() then fail(scenario, "switched off, the combat action frame still listens for the pull") end
 		MannersAPI:SetModuleEnabled("combat", true)
-		local events = ns.Moments:Frame() and ns.Moments:Frame().events
-		if not (events and events.PLAYER_REGEN_DISABLED) then
+		if not listens() then
 			fail(scenario, "the combat action frame did not regain PLAYER_REGEN_DISABLED")
 		end
+		rawset(_G, "C_AddOns", realC)
 	end
 	Mock.reset()
 end
