@@ -243,6 +243,8 @@ end
 local mockDate = date
 date = function(format, ...)
 	if format == "%H:%M" then return "12:00" end
+	-- The days the Achievements page writes, which the mock answers noon for too.
+	if format == "%Y-%m-%d" then return os.date("!%Y-%m-%d", math.floor((...) or time())) end
 	return mockDate(format, ...)
 end
 
@@ -343,6 +345,131 @@ end
 -- Earlier art on: the cards of the looks that have one wear its picture.
 function BEFORE.earlier(ns)
 	ns.db.profile.prompt.classicArt = true
+end
+
+-- The Achievements record of somebody who has played a while: `record SHARE`, 0
+-- to 1, is about how much of everything there is they have done. The counts are
+-- set, the goals they reach found in them, and the days dealt out over the last
+-- weeks.
+function BEFORE.record(ns, _, arg)
+	local A = assert(ns.Achievements, "this tree has no achievements")
+	local share = math.max(0, math.min(1, tonumber(arg) or 0.4))
+	local st, now, DAY = A.State(), time(), 86400
+	-- The client's months, which the mock has not.
+	for _, name in ipairs({ "January", "February", "March", "April", "May", "June", "July", "August", "September",
+		"October", "November", "December" }) do
+		rawset(_G, "FULLDATE_MONTH_" .. name:upper(), name)
+	end
+	A.Arrange()
+	local reached = {}
+	for i, def in ipairs(A.DEFS) do
+		if def.applies and def.metric ~= "medals" then
+			-- Uneven, as a record is: some far along, some not begun.
+			local own = share * (0.35 + 1.3 * ((i * 37) % 100) / 100)
+			local top = def.goals[#def.goals]
+			local value = def.hidden and (own > 0.62 and top or 0) or math.floor(top * own * own + own * 1.6)
+			st.metrics[def.metric] = math.max(st.metrics[def.metric] or 0, value)
+		end
+	end
+	for _, def in ipairs(A.DEFS) do
+		local tier = 0
+		for i, goal in ipairs(def.goals) do
+			if def.applies and (st.metrics[def.metric] or 0) >= goal then tier = i end
+		end
+		if tier > 0 then
+			st.earned[def.id], st.whenTier[def.id] = tier, {}
+			for i = 1, tier do reached[#reached + 1] = { def = def, tier = i } end
+		end
+	end
+	table.sort(reached, function(a, b)
+		if a.tier ~= b.tier then return a.tier < b.tier end
+		return (a.def.order * 29) % 53 < (b.def.order * 29) % 53
+	end)
+	local rank = 1
+	for i, one in ipairs(reached) do
+		local at = now - math.floor((#reached - i) * 1.7) * DAY - 3600
+		st.whenTier[one.def.id][one.tier], st.when[one.def.id] = at, at
+		st.log[#st.log + 1] = { at = at, id = one.def.id, tier = one.tier }
+		local step = math.floor(A.Standing(st).rank * i / #reached)
+		if step > rank then
+			rank = step
+			st.log[#st.log + 1] = { at = at, rank = rank }
+		end
+	end
+	-- The last week's counts, the best days, and people returned to.
+	for i, stat in ipairs(A.STATS) do
+		local all = st.metrics[stat[1]] or 0
+		if all > 0 and not ({ classes = 1, people = 1, givers = 1, widest = 1, serviceKinds = 1, activeDays = 1,
+			bestStreak = 1, bestWeeks = 1, zones = 1, differentDaily = 1 })[stat[1]] then
+			local day = A.Day(now - (i % 5) * DAY)
+			st.week[day] = st.week[day] or {}
+			st.week[day][stat[1]] = math.ceil(all / 14)
+			st.best[stat[1]] = { n = math.ceil(all / 9), day = day }
+		end
+	end
+	for i, name in ipairs({ "Bellamy Ashdown", "Tamsin Oakheart", "Orrin Vale", "Maribel Frostwhisper", "Edda Stone", "Corwin Hale" }) do
+		if share > i / 12 then
+			st.personDays[name] = { n = math.max(2, math.floor(26 * share / i)), last = A.Day(now - i * DAY) }
+		end
+	end
+	local thisWeek = math.floor((now / DAY + 3) / 7)
+	st.weeks, st.seen = { last = thisWeek, run = math.floor(9 * share) }, now - 5 * DAY
+	-- Weeks kept: most of last season's, some of this one's; this week's three, uneven.
+	for i = 1, math.floor(26 * share) do
+		if i % 4 ~= 0 then st.weeksKept[thisWeek - i] = true end
+	end
+	A.Week(st)
+	for i, id in ipairs(st.thisWeek.ids or {}) do
+		st.thisWeek.seen[id] = {}
+		for n = 1, i == 1 and 12 or i do st.thisWeek.seen[id]["Friend " .. n] = 1 end
+	end
+	-- Two more characters of the account, for All characters.
+	local function copy(class, who, part, rank, points)
+		local other = A.Fresh()
+		other.class, other.who, other.bestRank, other.points = class, who, rank, points
+		other.lastDay = A.Day(now - rank * 3 * DAY)
+		for id, tier in pairs(st.earned) do
+			if #id % part == 0 then other.earned[id] = tier + 1 end
+		end
+		for i = 1, points do other.people["Friend " .. i] = true end
+		A.Database().characters[who .. ":" .. class] = other
+	end
+	copy("PRIEST", "Tamsin Oakheart-Mockrealm", 2, 9, 1480)
+	copy("WARRIOR", "Orrin Vale-Mockrealm", 5, 4, 265)
+end
+
+-- The notice's banner over the window, a second in: `banner small`, `large`, or
+-- `rank` for a new rank's.
+function AFTER.banner(ns, _, size)
+	local A = ns.Achievements
+	A.Database().notification, A.Database().banner.size = "banner", size
+	if size == "rank" then A.AnnounceRank(9) else A.Announce(A.BY_ID.returns, 2) end
+	Mock.runTimers(0)
+	local frame = A.BannerPlace.frame()
+	for _ = 1, 12 do frame:GetScript("OnUpdate")(frame, 0.1) end
+end
+
+-- The pinned goals on screen, over the window's middle.
+function AFTER.strip(ns)
+	local A = ns.Achievements
+	for _, id in ipairs({ "returns", "raid", "echo" }) do A.TogglePin(A.BY_ID[id]) end
+	local at = A.Database().strip
+	at.point, at.relPoint, at.x, at.y = "CENTER", "CENTER", 0, 0
+	A.ShowStrip(true)
+	A.StripPlace.frame():SetFrameStrata("TOOLTIP")
+end
+
+-- What the Achievements board shows: `pick FIELD=VALUE`, as its chips, its
+-- boxes and its stars set it; `pin=ID` is the star on that card.
+function BEFORE.pick(ns, _, arg)
+	local field, value = tostring(arg):match("^(%l+)=(.*)$")
+	assert(field, "pick needs FIELD=VALUE")
+	local A = ns.Achievements
+	if field == "pin" then
+		A.TogglePin(assert(A.BY_ID[value], "no achievement " .. value))
+	else
+		A.SetView(field, (field == "others" or field == "account") or value)
+	end
 end
 
 -- One of the look picker's tabs chosen, as a click on it: `tab KEY` (mine,
@@ -627,7 +754,8 @@ function R.page(page, spec)
 		assert(win, "ns.OptionsWindow is not built: this tree does not have the new options window")
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
-			if fn then fn(ns, win, (s.name == "search" or s.name == "sub" or s.name == "tab") and s.arg or page, notes) end
+			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "banner"
+			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end
 		-- Past the window's fades, every timer run and every one-shot settled
 		-- (a state that wants a fade caught part way says how long to wait).

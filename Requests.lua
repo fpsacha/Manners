@@ -609,10 +609,19 @@ do
 		for _, request in ipairs(requests) do
 			if Live(request, now) and (request.full == full or (request.full == nil and SameName(request.short, short)))
 				and (request.keys == ASK.ANY or request.keys[buffKey]) then
-				return true, request.keys ~= ASK.ANY and not request.generic
+				return true, request.keys ~= ASK.ANY and not request.generic, request.at
 			end
 		end
 		return false
+	end
+
+	-- When somebody asked for what a press is about to give them, for the press's
+	-- own record (Prompt/Press.lua): the settle answers the request before anybody
+	-- is told of it. Only while a module listens for the settle.
+	function ns.AskedSince(full, buffKey)
+		if not ns.ModulesListen("Favour.Settled") then return nil end
+		local _, _, at = ns.StillAsked(full, buffKey, GetTime())
+		return at
 	end
 
 	-- A buff landed on them. Called from the settle, beside the favour being

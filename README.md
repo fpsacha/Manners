@@ -293,7 +293,20 @@ Your companion pet, and moments with it: on the prompt, or by themselves as
 an /emote; for a hunter also Feed Pet, Mend Pet and pet care (Manners: Pets).
 
 ### Achievements
-Quiet achievements for good manners (Manners: Achievements).
+Quiet achievements for good manners (Manners: Achievements, off until you turn it on): your rank
+and what comes next, a card for each achievement with a star to pin it, a journal of what you
+reached, and your statistics.
+- **Telling you:** nothing by default. Under *When you reach a goal* pick a painted banner or one
+  line in chat, and a sound if you want one. They wait until a fight ends. *Move* puts the banner
+  where you like it.
+- **Pinned goals on screen** (off): a small list of up to three goals with how far each is. The
+  spyglass on a card pins it and turns the list on. It is gone in a fight.
+- **This week:** three small goals, new every Monday. All three done keeps the week, and eight weeks
+  of a season earn its seal. A week missed costs nothing; *Weekly goals* hides them.
+- **All characters:** with more than one, the switch at the top shows each one's rank and points, and
+  the cards say who got further.
+- **Hidden moments** have a hint that gets clearer after two weeks of play. *Keep hidden moments
+  secret* leaves them as they are.
 
 ## Commands
 

@@ -996,8 +996,14 @@ function Ledger.RecentForModules(limit)
 			kind = source.kind, name = source.name, class = source.class,
 			at = source.at, doneAt = source.doneAt, spell = source.spell,
 			state = source.state, why = source.why, to = source.to,
-			asked = source.asked == true or nil,
+			asked = source.asked == true or nil, gave = source.gave,
 		}
+		-- A resurrection, told by its spell: the list keeps no flag of its own.
+		local res = ns.Resurrect
+		if res and res.IsSpell(source.spell) then row.res = true end
+		-- The buff of yours it was, by its key: what you gave, or gave back.
+		local buff = ns.BUFF_BY_ID[source.kind == "given" and source.spell or source.gave]
+		row.key = buff and buff.key
 		row.spells = {}
 		for j, spell in ipairs(source.spells or {}) do row.spells[j] = spell end
 		row.times = source.times

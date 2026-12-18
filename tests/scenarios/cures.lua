@@ -1085,3 +1085,40 @@ do
 		end
 	end)
 end
+
+-- ------------------------------------------------- cures: the achievements
+-- A cure files nothing in the ledger, so the modules hear of it by its own
+-- name; the server refusing it a moment later takes the count back.
+do
+	local scenario = "cures: a cure that went out is counted, and a refused one is taken back"
+	MannersAchievementsDB = nil
+	with(scenario, {}, function(ns, world)
+		local heard = {}
+		MannersAPI:RegisterCallback("Cure.Given", function(_, name, inGroup) heard[#heard + 1] = { name, inGroup } end)
+		MannersAchievementsDB.characters = {}
+		world.debuffs.party1 = { debuff("Poison", 60) }
+		local entry = queue(ns)[filed(GWEN)]
+		if not (entry and entry.cure) then
+			fail(scenario, "SKIPPED -- the poisoned member is not offered a cure")
+			return
+		end
+		local button = ns.Prompt:GetButton()
+		Mock.advance(1)
+		macroFor(ns, entry)
+		button.scripts.PostClick(button, "LeftButton", true)
+		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, "Cast-C1", CURE_POISON)
+		if #heard ~= 1 or heard[1][1] ~= filed(GWEN) or heard[1][2] ~= true then
+			fail(scenario, "the cure was told " .. #heard .. " times, of " .. tostring(heard[1] and heard[1][1]))
+		end
+		local st = ns.Achievements.State()
+		if st.metrics.cures ~= 1 then
+			fail(scenario, "one cure reads " .. tostring(st.metrics.cures))
+		end
+		if (st.metrics.given or 0) ~= 0 then fail(scenario, "a cure was counted as a buff given") end
+		if st.metrics.cureDays ~= 1 then fail(scenario, "the day Gwen was cured is not kept for Healer's Round") end
+		ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-C1", CURE_POISON)
+		if st.metrics.cures ~= 0 then fail(scenario, "the refused cure is still counted: " .. tostring(st.metrics.cures)) end
+		Mock.runTimers(3)
+		if st.earned.cure then fail(scenario, "the refused cure is a goal reached") end
+	end)
+end

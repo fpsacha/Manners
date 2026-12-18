@@ -1358,6 +1358,7 @@ function PromptMove.Sync()
 		if handle then handle:Hide() end
 		return
 	end
+	local opening = not Mover.IsOpen(HOST)
 	Mover.Open(HOST)
 	local h = Handle()
 	h:EnableMouse(true)
@@ -1372,6 +1373,9 @@ function PromptMove.Sync()
 			joining = false
 		end
 	end
+	-- The bar was painted before any of them had its frame up.
+	if Mover.PaintBar then Mover.PaintBar() end
+	if opening and Mover.PlaceBar then Mover.PlaceBar() end
 end
 
 -- The one way in: the options window put away, the prompt unlocked, every mover up.

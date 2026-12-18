@@ -102,17 +102,36 @@ local function SetModuleActive(id, active)
 	api:RefreshPrompt()
 end
 
+-- The arguments are counted before they are packed: several fires leave one
+-- empty in the middle (a buff nobody was owed is settled with no debt, then
+-- the press), and an unpack that stops at the gap lost everything after it.
 function api:Fire(event, ...)
 	if event == "CoreReady" then coreReady = true end
 	local list = callbacks[event]
 	if type(list) ~= "table" then return end
+	local args, n = { ... }, select("#", ...)
 	for i = 1, #list do
 		local one = list[i]
-		local args = { ... }
 		ns.Guard("module callback " .. event, function()
-			one.callback(one.owner, unpack(args))
+			one.callback(one.owner, unpack(args, 1, n))
 		end)
 	end
+end
+
+-- Whether any loaded module listens for `event`: what a caller asks before it
+-- works anything out for the fire alone, so a module that is off costs nothing.
+function api:Listening(event)
+	local list = callbacks[event]
+	return type(list) == "table" and #list > 0
+end
+
+-- The core's own two ways to the same, for the files that load after this one.
+function ns.ModulesListen(event)
+	return api:Listening(event)
+end
+
+function ns.TellModules(event, ...)
+	if api:Listening(event) then api:Fire(event, ...) end
 end
 
 local COMBAT_KEYS = {
@@ -246,11 +265,19 @@ local SERVICE_KEYS = {
 }
 local SERVICE_WRITES = { Courtesy = true }
 
--- The page draws its rows framed (WindowLayout's notes), repaints the window
--- when a count moves, and names the spells given for Varied Gifts.
+-- The page draws its rows framed (WindowLayout's notes) and repaints the window
+-- when a count moves.
 local ACHIEVEMENT_KEYS = { L = true, addon = true, WindowLayout = true,
-	RefreshOptionsDisplay = true, SpellNameFor = true, Achievements = true, WindowWidgets = true,
-	WindowBind = true }
+	RefreshOptionsDisplay = true, Achievements = true, WindowWidgets = true,
+	WindowBind = true,
+	-- From a goal in the page's header to its card: the board's tab, scrolled to
+	-- it. The search box compares words as the window's own does.
+	WindowUI = true, WindowSearch = true,
+	-- From the notice or the pinned goals on screen to the page, and the one move
+	-- mode those two frames join (Prompt/Move.lua).
+	OpenOptions = true, Mover = true, PromptMove = true,
+	-- Whether a name a cast covered is your own.
+	IsPlayerName = true }
 -- Its own reading of the list, for the tests and /manners debug.
 local ACHIEVEMENT_WRITES = { Achievements = true }
 
@@ -434,6 +461,55 @@ function api:RecentLedgerEntries(limit)
 	local ledger = ns.Ledger
 	if not (ledger and type(ledger.RecentForModules) == "function") then return {} end
 	return ledger.RecentForModules(limit)
+end
+
+-- The buff families this character's class has for other people on this
+-- client (Buffs.lua), by key and in its order, which of them this character
+-- has learned, as a set, and what each is: `reach` ("anyone", your "group", or
+-- "one" of it at a time), `group` where one cast can land on several (the
+-- "party", the "raid", or the "class" a blessing goes to), `shout`, `talent`,
+-- and `pets` where a group member's pet can have it. Copies: nothing here can
+-- change the tables.
+function api:GiftFamilies()
+	local keys, learned, about = {}, {}, {}
+	local class = ns.PlayerClass()
+	for _, buff in ipairs(ns.GetClassBuffs(class) or {}) do
+		-- Not one a pet of yours casts (Manners: Services' Fire Shield).
+		if not buff.pet then
+			keys[#keys + 1] = buff.key
+			if ns.IsBuffKnown(buff) then learned[buff.key] = true end
+			local group
+			if buff.selfCast then group = ns.PARTY_IS_SUBGROUP and "party" or "raid"
+			elseif buff.groupCast then
+				group = ns.GROUP_BY_CLASS[class] == true and "class" or ns.GROUP_IS_RAID and "raid" or "party"
+			elseif ns.WIDE_CASTS and not buff.alone then group = "raid" end
+			about[buff.key] = {
+				reach = buff.oneTarget and "one"
+					or (buff.partyOnly or buff.groupOnly or buff.membersOnly) and "group" or "anyone",
+				group = group, shout = buff.selfCast == true, talent = buff.talent == true,
+				pets = not (buff.selfCast or buff.oneTarget or buff.notPets),
+			}
+		end
+	end
+	return keys, learned, about
+end
+
+-- Whether this class has a resurrection on this client (Resurrect.lua), and a
+-- cure while Manners: Combat, which holds every cure, is on: learned or not.
+function api:CanRevive()
+	return ns.Resurrect ~= nil and ns.Resurrect.Has() == true
+end
+
+function api:CanCure()
+	return type(ns.ClassHasCures) == "function" and ns.ClassHasCures() == true
+end
+
+-- The kinds of service this class can give on this client, by the names
+-- Service.Given uses, or nil while Manners: Services is not loaded.
+function api:ServiceKinds()
+	local services = loaded.services and ns.Courtesy
+	if type(services) ~= "table" or type(services.Kinds) ~= "function" then return nil end
+	return services.Kinds()
 end
 
 -- Register one optional class-service buff. Only Services may use this
@@ -782,10 +858,11 @@ function api:DismissModuleWelcome()
 	return true
 end
 
--- 1.12.5 is the one release that explains the new default-on folders. Once
--- per profile, after login, open the chooser. The marker is written only when
--- the window was actually presented, and a delayed callback belongs to the
--- profile that scheduled it even if the player switches profiles meanwhile.
+-- The module chooser, since 1.12.5: which folders start on (all but
+-- Achievements) and what each is for. Once per profile, after login, open the
+-- chooser. The marker is written only when the window was actually presented,
+-- and a delayed callback belongs to the profile that scheduled it even if the
+-- player switches profiles meanwhile.
 do
 	local frame = CreateFrame("Frame")
 	local serial = 0

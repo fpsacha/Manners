@@ -364,6 +364,7 @@ do
 		speech.phrases = "Here you are, {name}."
 		ns.db.char.ledger = nil
 		ns.Ledger.Load()
+		MannersAchievementsDB.characters = {}
 		local store = ns.db.char.ledger
 		local byName = queue(ns)
 		local pet, hugo = byName.Biter, byName[Mock.surnames and "Hugo Holt" or "Hugo"]
@@ -402,6 +403,10 @@ do
 		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, nil, 1459)
 		if pending.pet ~= true then fail(scenario, "the press does not say it was a pet's") end
 		if #store.entries ~= 0 then fail(scenario, "a buff on a pet was filed in the ledger") end
+		-- Who's a Good Boy? is for a group member's pet.
+		Mock.runTimers(3)
+		local st = ns.Achievements.State()
+		if (st.metrics.goodboy or 0) ~= 0 or st.earned.goodboy then fail(scenario, "a passer-by's pet is a group member's to the achievements") end
 	end)
 end
 

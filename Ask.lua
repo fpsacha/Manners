@@ -968,6 +968,8 @@ function ns.AskPressed(S, ran)
 	local now = GetTime()
 	local wanted = entry.buff.wanted
 	NoteAsked(entry.name, wanted and wanted.key or entry.buff.key, now)
+	-- The line went out with the press: told to the modules that listen.
+	ns.TellModules("Ask.Sent", entry.name)
 	-- Off the prompt now, and kept off by the hold and the fuse (Hold.lua,
 	-- Retired), which ask the same block.
 	ns.MarkAttempted(entry.name, entry.buff.key, Ask.PERSON_SECONDS)

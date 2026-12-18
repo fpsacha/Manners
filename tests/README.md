@@ -335,6 +335,10 @@ sub-second subset for the middle of an edit.
   group does to the frame that owns it, a Scale about the origin it names),
   dofile'd after `frametree.lua` by `scenarios/hunt37-effects.lua` and
   `scenarios/entrance-light.lua`.
+- `achievements_clock.lua`: one session of Manners: Achievements on a clock of
+  its own (`clocked`: a date to start at, the clocks changing, a ledger or an
+  older save to begin with) and the dates to set it to, dofile'd by
+  `scenarios/achievements-*.lua`.
 - `materials_check.lua`: the reader for the shipped textures (`readTGA`,
   `capOK`, `underText`, `isGrey`, `pow2`), dofile'd by each look's own scenario
   file; see `tools/README.md` under `materials.py`.

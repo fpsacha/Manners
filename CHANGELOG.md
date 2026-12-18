@@ -33,6 +33,25 @@
 ### My own buffs
 - **Righteous Fury only when I'm in a group** (off): Automatic no longer reminds a paladin who is alone, whatever their talents.
 
+### Achievements
+- **Manners: Achievements starts off** on a new install. If yours is off after the update, its switch is in the sidebar, and everything you earned is still there.
+- **Fifty-three achievements** (were thirty-one), and two for your own class under *Your Calling*. Fourteen are hidden, each with a hint. Only what your class and modules can earn is listed.
+- **Twelve ranks**, set by what your own character can earn. Nothing you earned is lost: goals, counts, dates and rank come along.
+- **More counts:** cures, everybody a group cast or a mass resurrection reached, and requests answered inside a group cast.
+- **A new page:** painted crests for the ranks, a shield for each achievement in bronze, silver or gold as its goals are reached, and an emblem for each kind.
+- **Next up:** the goals closest to done lead the page, one click from their card. The star on a card pins it there, three at most.
+- **Search, and more to sort by:** find an achievement by its words, or a hidden one by its hint; *Find a setting* knows them too. *Pinned* and *Most points left* are new.
+- **Journal:** every goal and rank you reached, newest first. **Statistics** now tell the last seven days, your best day and the people you return buffs to most.
+- **Fairer counts:** a refused cast, a pet and a trade nobody accepted no longer count, and being buffed is no day of good manners.
+- **A Clean Ledger** (was *A Clean Slate*): three favours returned in a day and none left to run out. **No Hard Feelings** is now for buffing somebody again who never buffed you back. What you earned stays earned.
+
+### Achievements: told, tracked and by the week
+- **Achievement notification** (*None*, as before): a painted banner, small or large, or one line in chat. Both wait until a fight ends. *Sound* is now a short list, and *Move* and *Reset position* place the banner, and the move's bar makes way for it.
+- **Show pinned goals on screen** (off): up to three pinned goals with their count and a bar, gone in a fight. The spyglass on a card pins it and turns them on.
+- **Weekly goals:** three small ones each week that your character can do. Eight weeks of a season with all three done earn its seal. A week missed costs nothing, and the switch hides them.
+- **All characters:** each character's rank, points and last day, the people helped together, and who got further on each card.
+- **Hidden moments:** the hint gets clearer after fourteen days of play, and the shield warms as you come closer. *Keep hidden moments secret* (off) stops both.
+
 ### Favour ledger
 - **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
 

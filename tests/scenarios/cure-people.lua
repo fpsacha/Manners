@@ -414,3 +414,51 @@ do
 		release(ns)
 	end)
 end
+
+-- The achievements hear of a cure in a fight once its cast has gone out: the
+-- person whose button it was, or your target for the cure button itself; never
+-- yourself, and never for another spell.
+do
+	local s = "cure-people: a cure in a fight is counted once it has gone out, for whoever it reached"
+	MannersAchievementsDB = nil
+	with(s, {}, function(ns, world)
+		local heard = {}
+		MannersAPI:RegisterCallback("Cure.Given", function(_, name, inGroup)
+			heard[#heard + 1] = tostring(name) .. "/" .. tostring(inGroup)
+		end)
+		local function said() return table.concat(heard, ", ") end
+		local function went(id) Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", id) end
+		pull(ns)
+		drain()
+		world.debuffs.party2 = { { kind = "Curse", left = 30 } }
+		landed("party2")
+		Mock.clickAt(person(1, 3))
+		if said() ~= "" then fail(s, "counted before the cast went out: " .. said()) end
+		went(REMOVE_CURSE)
+		if said() ~= "Hugo/true" then fail(s, "Hugo's cure reads: " .. said()) end
+		-- Another spell of yours going out after the click is no cure.
+		Mock.advance(3)
+		Mock.clickAt(person(1, 3))
+		went(MOTW)
+		went(REMOVE_CURSE)
+		if #heard ~= 1 then fail(s, "another spell was counted as the cure: " .. said()) end
+		-- Your own button.
+		world.debuffs.player = { { kind = "Curse", left = 30 } }
+		landed("player")
+		Mock.advance(3)
+		Mock.clickAt(person(1, 1))
+		went(REMOVE_CURSE)
+		if #heard ~= 1 then fail(s, "a cure on yourself was counted: " .. said()) end
+		-- The cure button itself, at your target.
+		Mock.unitNames.target = { "Zoe", "Zest" }
+		world.debuffs.target = { { kind = "Curse", left = 30 } }
+		Mock.frameEvent("PLAYER_TARGET_CHANGED")
+		drain()
+		Mock.advance(3)
+		local button = Mock.namedFrames.MannersCureFight
+		button.scripts.PreClick(button, "LeftButton", true)
+		went(REMOVE_CURSE)
+		if heard[2] ~= "Zoe/false" then fail(s, "the cure at your target reads: " .. said()) end
+		release(ns)
+	end)
+end

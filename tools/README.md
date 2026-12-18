@@ -903,6 +903,7 @@ python tools/render_options.py --class PRIEST --locale deDE --pages who,when
 python tools/render_options.py --class DRUID --flavour mists       # another client's buffs (KNOWS covers SHAMAN too)
 python tools/render_options.py --state combat --state search whisper --pages who
 python tools/render_options.py --pages appearance --state look frost --state earlier --state tab all
+python tools/render_options.py --pages achievements --state record 0.5 pick pin=raid   # somebody half way; a choice of the board's
                                                                  # Look with a look chosen, Earlier art on, a picker tab
 python tools/render_options.py --check                           # exit 1 on any fault
 python tools/render_options.py --demo                            # prove the drawing and the checks
@@ -940,6 +941,10 @@ and can be given more than once:
 | `folds-open` | every folded section in the layout written open in `ns.db.global.window.open`, the window shut and opened again |
 | `scrolled` | the page scrolled to its end (`ns.WindowUI.ScrollTo`), for what a long page holds below the first screen |
 | `modal` | the footer's "Put these back to default" pressed; on a page without one, `ns.WindowWidgets.Modal` opened with its words |
+| `record SHARE` | the Achievements record of somebody who has done about that share of it (0 to 1), with dates, a journal, a week's counts and goals, weeks kept, regulars and two more characters |
+| `pick FIELD=VALUE` | a choice of the Achievements board (`theme`, `filter`, `sort`, `search`, `others=1`, `account=1`), or `pin=ID`, the star on that card |
+| `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
+| `strip` | three pinned achievements on screen, over the window's middle |
 | `search WORDS` | the words typed into the sidebar's search box (`window.search`, else the topmost edit box in the sidebar), with the 0.15 s wait let run |
 | `sub KEY` | the page's sub-division KEY (its first section's key, `who.myself`) chosen as a click on its chip in the bar over the page chooses it |
 
@@ -2075,6 +2080,11 @@ find which function a line of a scenario file sits in.
 - `release_notes.py`: prints one release's section of CHANGELOG.md for the packager to upload.
 - `make_arcane_textures.py`, `make_luxe_textures.py`, `make_toast_textures.py`: the art the Arcane, Luxe
   and Toast looks draw the prompt with.
+- `make_achievement_textures.py`: what the Achievements page draws with, `Modules/Achievements/Textures/`
+  (the crests of the twelve ranks, the four frames and the mask of an achievement's shield, the covered
+  one, the kinds' emblems, the notice's banner, the pin), from the paintings in `art/achievements/`.
+  `--check` says whether the textures are current, `--sheet FILE` writes a contact sheet. Needs scipy.
+  Its `SHIPS` names every file, which `tests/validate.py` holds the folder to.
 - `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
   sources in `art/menu-icons/`.
 - `housekeeping.py`: what is left lying around (worktrees merged or holding uncommitted work,

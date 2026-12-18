@@ -1227,3 +1227,35 @@ do
 		end
 	end
 end
+
+-- ------------------------------------------------------ raidsplit: the modules
+-- Another Manners user, of any class, is told to the modules once a session: by
+-- their hello to the group, or by their word of a buff they cast on you. Never
+-- you, and never on a hello that was refused.
+do
+	local scenario = "raidsplit: another Manners user is told to the modules once, by a hello or a buff's word"
+	local chars = party()
+	with(scenario, { chars = chars }, function(ns)
+		local heard = {}
+		MannersAPI:RegisterCallback("Share.Heard", function(_, name) heard[#heard + 1] = tostring(name) end)
+		local cora = chars[3]
+		hello(ns, chars[1])
+		hello(ns, cora, { keys = { fortitude = "single" }, text = "H1;1.0;PRIEST;g;nonsense;" .. cora.guid .. ";fortitude" })
+		if #heard ~= 0 then fail(scenario, "yourself or a refused hello was told: " .. table.concat(heard, ", ")) end
+		hello(ns, cora, { keys = { fortitude = "single" } })
+		hello(ns, cora, { keys = { fortitude = "single" } })
+		hello(ns, chars[2])
+		if table.concat(heard, ", ") ~= filed(cora) .. ", " .. filed(chars[2]) then
+			fail(scenario, "the hellos told: " .. table.concat(heard, ", "))
+		end
+		local function word(sender)
+			ns.addon:CHAT_MSG_ADDON("CHAT_MSG_ADDON", "Manners", "B1:10157", "WHISPER", sender, "", 0, 0, "", 0)
+		end
+		word("Zed Zoom")
+		word("Zed Zoom")
+		word(filed(cora))
+		if #heard ~= 3 or heard[3] ~= "Zed Zoom" then
+			fail(scenario, "a passer-by's word told: " .. table.concat(heard, ", "))
+		end
+	end)
+end

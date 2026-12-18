@@ -144,3 +144,38 @@ do
 		end
 	end)
 end
+
+-- --------------------------------------------- somebody thanks you back
+do
+	-- You thank Anna; a passer-by thanks you, Anna waves, and then Anna thanks
+	-- you back. Only the last is a word back, counted once, and an answer two
+	-- minutes late is none.
+	local scenario = "thank11-fix: a thank-you answered with a thank is told to the modules once"
+	with(scenario, function(ns)
+		local heard = {}
+		MannersAPI:RegisterCallback("Thanked.Echo", function(_, name) heard[#heard + 1] = tostring(name) end)
+		favour(ns, "nameplate1")
+		if thanked("nameplate1") ~= 1 then
+			fail(scenario, "SKIPPED -- Anna was not thanked")
+			return
+		end
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Cy thanks you.", "Cy Cole")
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna waves at you.", "Anna Aim")
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks Cy.", "Anna Aim")
+		if #heard ~= 0 then fail(scenario, "told without a word back: " .. table.concat(heard, ", ")) end
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna dankt Euch.", "Anna")
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", "Anna Aim")
+		if table.concat(heard, ", ") ~= "Anna Aim" then
+			fail(scenario, "Anna's thank back was told as: " .. table.concat(heard, ", "))
+		end
+		Mock.advance(400)
+		favour(ns, "nameplate2")
+		if thanked("nameplate2") ~= 1 then
+			fail(scenario, "SKIPPED -- Bo was not thanked")
+			return
+		end
+		Mock.advance(121)
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Bo thanks you.", "Bo Brisk")
+		if #heard ~= 1 then fail(scenario, "an answer two minutes late was told") end
+	end)
+end

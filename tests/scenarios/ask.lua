@@ -983,3 +983,25 @@ do
 		restoreUnits()
 	end)
 end
+
+-- ------------------------------------------------------- ask: the modules
+-- A polite ask that went out is told to the modules, with who was asked; a
+-- press that ran something else is not.
+do
+	local scenario = "ask: the modules hear whom a press asked"
+	with(scenario, {}, function()
+		local ns, restoreUnits = ready(scenario)
+		if not ns then return end
+		local heard = {}
+		MannersAPI:RegisterCallback("Ask.Sent", function(_, name) heard[#heard + 1] = tostring(name) end)
+		ns.Prompt:Refresh()
+		ns.AskPressed(ns.Prompt.state, "/say something else")
+		if #heard ~= 0 then fail(scenario, "a press that asked nothing was told: " .. table.concat(heard, ", ")) end
+		pressButton(ns)
+		if table.concat(heard, ", ") ~= "Anna Aim" then
+			fail(scenario, "the modules heard: " .. table.concat(heard, ", "))
+		end
+		noErrors(scenario, ns)
+		restoreUnits()
+	end)
+end

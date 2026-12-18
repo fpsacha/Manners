@@ -732,6 +732,11 @@ local function OnPostClick(self, mouseButton, down)
 		class = S.current.class,
 		inGroup = S.current.inGroup,
 		reason = S.current.reason,
+		-- What put them first ("readycheck" or "revived", Queue.lua), and when
+		-- somebody who asked did: for the modules alone.
+		sweep = S.current.sweep,
+		askedAt = S.current.reason == "asked" and S.current.buff
+			and ns.AskedSince(S.current.name, S.current.buff.key) or nil,
 		-- A group member's pet (Queue.lua): the ledger files nothing for one.
 		pet = S.current.pet,
 		-- A cure (Cures.lua): settled with no favour returned and nothing filed.
@@ -747,6 +752,8 @@ local function OnPostClick(self, mouseButton, down)
 			-- the ledger files a group cast as asked only then, whatever
 			-- `reason` the anchor carries.
 			asked = S.current.groupCast.asked,
+			-- How many it is for, you among them (GroupBuffs.lua): for the modules.
+			size = ns.GroupCastSize(S.current.groupCast),
 		} or nil }
 	-- A shout lands on everybody in the party close enough to hear it, not
 	-- only the one it was aimed at: whoever else the scan measured inside its

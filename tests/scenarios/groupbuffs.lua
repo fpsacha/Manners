@@ -1943,3 +1943,85 @@ do
 		end
 	end
 end
+
+-- ------------------------------------------------ groupbuffs: the achievements
+-- What the modules are told of a group cast: when the one who asked did, and how
+-- many it was for. One of the four asked: that counts as one request answered,
+-- and all four as members buffed. A refusal a moment later takes every count
+-- back, but no goal already reached.
+do
+	local scenario = "groupbuffs: the achievements count everybody a group cast reached, and a refusal takes it back"
+	MannersAchievementsDB = nil
+	local ns, restore = session(scenario, mage({ setup = function(ns) ns.db.profile.sources.asked = true end }))
+	if ns then
+		local told
+		MannersAPI:RegisterCallback("Favour.Settled", function(_, _, _, pending) told = pending end)
+		MannersAchievementsDB.characters = {}
+		local asked = GetTime()
+		ns.addon:CHAT_MSG_PARTY("CHAT_MSG_PARTY", "int pls", "Cora Vell", "Common", "", "", "", 0, 0, "", 0, 1,
+			"Player-1-party3")
+		Mock.advance(2)
+		ns.Prompt:InvalidateMacro()
+		ns.addon:Tick()
+		local ran = pressAndCast(ns, BRILLIANCE, "Cast-A1")
+		if not (ran and ran:find("/target Cora Vell", 1, true) and ran:find("Arcane Brilliance", 1, true)) then
+			fail(scenario, "SKIPPED -- the group cast was not aimed at the one who asked: " .. flat(ran))
+		else
+			local m = ns.Achievements.State().metrics
+			if m.asked ~= 1 then fail(scenario, "one of them asked, and " .. tostring(m.asked) .. " requests are counted") end
+			if m.groups ~= 4 or m.given ~= 4 or m.people ~= 4 then
+				fail(scenario, ("four were buffed, and %s members, %s buffs and %s people are counted")
+					:format(tostring(m.groups), tostring(m.given), tostring(m.people)))
+			end
+			if m.promptly ~= 1 or m.widest ~= 4 or m.fullHouses ~= 1 or m.callingHidden ~= 1 then
+				fail(scenario, ("a party of five's one cast, two seconds after it was asked for, reads %s, %s, %s and %s")
+					:format(tostring(m.promptly), tostring(m.widest), tostring(m.fullHouses), tostring(m.callingHidden)))
+			end
+			if type(told) ~= "table" or told.askedAt ~= asked then
+				fail(scenario, "the modules are not told when they asked: " .. tostring(told and told.askedAt))
+			end
+			if not (told and told.group and told.group.size == 5) then
+				fail(scenario, "the party of five is " .. tostring(told and told.group and told.group.size) .. " to the modules")
+			end
+			ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-A1", BRILLIANCE)
+			local st = ns.Achievements.State()
+			m = st.metrics
+			if m.asked ~= 0 or m.groups ~= 0 or m.given ~= 0 or m.people ~= 0 or (m.activeDays or 0) ~= 0 then
+				fail(scenario, ("the refused cast left %s asked, %s members, %s given, %s people, %s days")
+					:format(tostring(m.asked), tostring(m.groups), tostring(m.given), tostring(m.people), tostring(m.activeDays)))
+			end
+			Mock.runTimers(3)
+			if next(st.earned) then fail(scenario, "the refused cast earned " .. tostring((next(st.earned)))) end
+		end
+		guarded(scenario, ns)
+		restore()
+	end
+end
+
+-- In a raid the group version reaches a raid group: that is how many it is for.
+-- And that a ready check put them first.
+do
+	local names = {}
+	for i = 1, 10 do names["raid" .. i] = { "Raider" .. i, "Stone" } end
+	local scenario = "groupbuffs: the modules are told the size of the raid group it is for, and of the ready check"
+	MannersAchievementsDB = nil
+	local ns, restore = session(scenario, mage({ flavour = ERA, raid = { size = 10, player = 1 }, names = names,
+		held = { raid2 = { [10157] = true }, raid3 = { [10157] = true }, raid4 = { [10157] = true },
+			raid5 = { [10157] = true } } }))
+	if ns then
+		local told
+		MannersAPI:RegisterCallback("Favour.Settled", function(_, _, _, pending) told = pending end)
+		ns.addon:READY_CHECK("READY_CHECK", raider(6), 35)
+		ns.addon:Tick()
+		local ran = pressAndCast(ns, BRILLIANCE, "Cast-A2")
+		if not (ran and ran:find("Arcane Brilliance", 1, true)) then
+			fail(scenario, "SKIPPED -- the press did not cast the group spell: " .. flat(ran))
+		elseif not (told and told.group and told.group.size == 5) then
+			fail(scenario, "a raid group of five is " .. tostring(told and told.group and told.group.size))
+		elseif told.sweep ~= "readycheck" or ns.Achievements.State().metrics.readyDays ~= 1 then
+			fail(scenario, "the modules are not told a ready check put them first: " .. tostring(told.sweep))
+		end
+		guarded(scenario, ns)
+		restore()
+	end
+end

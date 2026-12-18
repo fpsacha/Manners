@@ -30,6 +30,17 @@ stands now. Keep it short: what ships goes to the history file or away.
   wait to be looked up in the game's own file list before use, each with another in its place: INV_Misc_Key_03 (the
   key), INV_BannerPVP_02 (dungeons and battlegrounds), Ability_Mount_RidingHorse (while I'm busy)
   (`ICONS_CHECKED`, tests/validate.py).
+- **Achievements overhauled** (branch `feedback-achievements`; ships disabled for new installs, the owner's word of
+  18 December): fifty-three achievements and a pair per class, twelve ranks, data version 3 with nothing earned lost,
+  the heraldry page (`art/achievements/`), the notice's banner, pinned goals on screen, this week's three with the
+  seasons' seals, All characters, and hints that warm. How it is built: `.claude/docs/file-map.md`,
+  `.claude/docs/plan-modules.md`. Not yet through the whole suite, and the strings are not translated: the new and
+  retired keys wait for the menu's merge.
+  **Ideas, not built** (the owner chooses; none is promised to players): *Familiar faces* (a list of the people you
+  exchange buffs with, and an optional tooltip line); *Records and Your year* (dated personal bests, and a look back at
+  twelve months); *looks for the banner and the shields* earned by rank; *Travel book* (a stamp for each zone you were
+  kind in). Also wanted: a painting of a broken seal for a hidden moment that was found, which now is a gold shield
+  like any other.
 - **Issues:** 122 and 140 are open (not built). 125, 128, 132, 141 and 142 were closed as unreproduced at
   the owner's word; a player who comments reopens theirs.
 - **Bug hunt, 16 December** (branches `hunt1216/*`, merged): 19 fixes, in `recent-fixes`, `settings-fixes` and

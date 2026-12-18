@@ -716,6 +716,26 @@ function ns.GroupCasts(queue, db, candidates, inRaid)
 	return out
 end
 
+-- How many people a group cast is for, you among them: the party, the raid
+-- group, the raid or the class it lands on. For the press's own record
+-- (Prompt/Press.lua), asked at the press and only while a module listens for
+-- the settle, never by a scan. nil where the roster does not say.
+function ns.GroupCastSize(cast)
+	if type(cast) ~= "table" or not ns.ModulesListen("Favour.Settled") then return nil end
+	local n = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
+	if n <= 0 then return nil end
+	local inRaid = plain(IsInRaid and IsInRaid()) == true
+	if not cast.class and (not inRaid or cast.where == "raid" or type(cast.where) ~= "number") then return n end
+	local size = 0
+	for i = 1, n do
+		local unit = inRaid and "raid" .. i or (i < n and "party" .. i or "player")
+		local where
+		if cast.class then where = plain(select(2, UnitClass(unit))) else where = CoreRaidSubgroup(unit) end
+		if where == (cast.class or cast.where) then size = size + 1 end
+	end
+	return size > 0 and size or nil
+end
+
 -- Which of `candidates` have a group version learned, as { [buff key] = true },
 -- or nil for none or with group buffs switched off: asked by the walk
 -- (Queue.lua, visit) before the fold. Where a group version reaches the whole

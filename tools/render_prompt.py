@@ -62,10 +62,12 @@ def addon_file(path, extensions=("",)):
     """The file in the tree being drawn that an addon path names
     (Interface\\AddOns\\Manners\\Textures\\Glow, with or without an extension),
     or None when the path is not the addon's or the tree has no such file."""
-    if not isinstance(path, str) or not re.search(r"(?i)addons[\\/]+manners[\\/]+", path):
+    m = re.search(r"(?i)addons/+manners(?:_(\w+))?/+(.*)$", path.replace("\\", "/")) if isinstance(path, str) else None
+    if m is None:
         return None
-    rel = re.split(r"(?i)addons[\/]+manners[\/]+", path.replace("\\", "/"))[-1]
-    base = os.path.join(ADDON, *rel.split("/"))
+    # An optional module is an addon of its own in the game, a folder here
+    # (.pkgmeta's move-folders): Manners_Achievements is Modules/Achievements.
+    base = os.path.join(ADDON, *(["Modules", m.group(1)] if m.group(1) else []), *m.group(2).split("/"))
     for ext in extensions:
         if os.path.isfile(base + ext):
             return base + ext
@@ -836,6 +838,40 @@ def turned(ix0, iy0, rgb, a, turn):
     return ox0, oy0, nrgb.astype(np.float32), na.astype(np.float32)
 
 
+def mask_cover(tree, r, ix0, iy0, w, h, to_px, place):
+    """What the texture's mask leaves of it: a share for each of the w x h pixels
+    from (ix0, iy0), or None when it has no mask, or one that does not show."""
+    m = tree.regions.get(r.get("mask")) if r.get("mask") is not None else None
+    if m is None or not all(c.get("shown", True) for c in tree.chain(m)):
+        return None
+    mrect = tree.rect(r["mask"])
+    if not mrect:
+        return None
+    mL, mB, mR, mT = place(m, mrect)
+    mx0, my0 = to_px(mL, mT)
+    mx1, my1 = to_px(mR, mB)
+    # A mask shipped with the addon is drawn from its own alpha; the client's
+    # portrait mask is the circle it is.
+    mw, mh = int(round(mx1 - mx0)), int(round(my1 - my0))
+    shape = art_alpha(m.get("file"), mw, mh)
+    if shape is None:
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        xx += ix0 + 0.5
+        yy += iy0 + 0.5
+        ccx, ccy = (mx0 + mx1) / 2, (my0 + my1) / 2
+        rx, ry = max(1e-3, (mx1 - mx0) / 2), max(1e-3, (my1 - my0) / 2)
+        d = np.sqrt(((xx - ccx) / rx) ** 2 + ((yy - ccy) / ry) ** 2)
+        return np.clip((1 - d) * rx, 0, 1)
+    full = np.zeros((h, w), np.float32)
+    ox, oy = int(round(mx0)) - ix0, int(round(my0)) - iy0
+    sx0, sy0 = max(0, -ox), max(0, -oy)
+    dx0, dy0 = max(0, ox), max(0, oy)
+    dx1, dy1 = min(w, ox + mw), min(h, oy + mh)
+    if dx0 < dx1 and dy0 < dy1:
+        full[dy0:dy1, dx0:dx1] = shape[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
+    return full
+
+
 def draw_texture(canvas, tree, r, box, alpha, px, to_px, place, clip=None, turn=None):
     x0f, y0f, x1f, y1f = box
     ix0, iy0, cov = coverage(x0f, y0f, x1f, y1f)
@@ -928,36 +964,9 @@ def draw_texture(canvas, tree, r, box, alpha, px, to_px, place, clip=None, turn=
         tint = np.maximum(texture_colour(r, rgba.shape[1], rgba.shape[0])[..., :3], 1e-6)
         grey = (rgba[..., :3] / tint) @ np.array([0.299, 0.587, 0.114], np.float32)
         rgba[..., :3] = grey[..., None] * tint
-    mask_id = r.get("mask")
-    if mask_id is not None:
-        m = tree.regions.get(mask_id)
-        if m is not None and all(c.get("shown", True) for c in tree.chain(m)):
-            mrect = tree.rect(mask_id)
-            if mrect:
-                mL, mB, mR, mT = place(m, mrect)
-                mx0, my0 = to_px(mL, mT)
-                mx1, my1 = to_px(mR, mB)
-                yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-                xx += ix0 + 0.5
-                yy += iy0 + 0.5
-                ccx, ccy = (mx0 + mx1) / 2, (my0 + my1) / 2
-                rx, ry = max(1e-3, (mx1 - mx0) / 2), max(1e-3, (my1 - my0) / 2)
-                # A mask shipped with the addon is drawn from its own alpha;
-                # the client's portrait mask is the circle it is.
-                mw, mh = int(round(mx1 - mx0)), int(round(my1 - my0))
-                shape = art_alpha(m.get("file"), mw, mh)
-                if shape is not None:
-                    full = np.zeros((h, w), np.float32)
-                    ox, oy = int(round(mx0)) - ix0, int(round(my0)) - iy0
-                    sx0, sy0 = max(0, -ox), max(0, -oy)
-                    dx0, dy0 = max(0, ox), max(0, oy)
-                    dx1, dy1 = min(w, ox + mw), min(h, oy + mh)
-                    if dx0 < dx1 and dy0 < dy1:
-                        full[dy0:dy1, dx0:dx1] = shape[sy0:sy0 + dy1 - dy0, sx0:sx0 + dx1 - dx0]
-                    rgba[..., 3] *= full
-                else:
-                    d = np.sqrt(((xx - ccx) / rx) ** 2 + ((yy - ccy) / ry) ** 2)
-                    rgba[..., 3] *= np.clip((1 - d) * rx, 0, 1)
+    cover = mask_cover(tree, r, ix0, iy0, w, h, to_px, place)
+    if cover is not None:
+        rgba[..., 3] *= cover
     if turn:
         ix0, iy0, rgb, a = turned(ix0, iy0, rgba[..., :3], rgba[..., 3] * cov * alpha, turn)
         canvas.composite(ix0, iy0, rgb, a, r.get("blend"))

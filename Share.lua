@@ -581,6 +581,20 @@ local function Read(text, channel, sender)
 	return nil
 end
 
+-- Somebody else's Manners was heard, by its hello to the group or by its word
+-- of a buff it just cast on you (Favours.lua, BuffClaimHeard): told to the
+-- modules once a session for each name, as it is filed everywhere else, and
+-- not kept at all while none listens.
+local met = {}
+function ns.ModulesMeet(sender)
+	if not ns.ModulesListen("Share.Heard") or type(sender) ~= "string" then return end
+	local unit = UnitOf(sender)
+	local name = unit and ns.UnitFullName(unit) or sender
+	if met[name] or ns.IsPlayerName(name) then return end
+	met[name] = true
+	ns.TellModules("Share.Heard", name)
+end
+
 -- An addon message with Manners' prefix (Clicks.lua, ns.HeardAddonMessage):
 -- true when it was a hello, taken or not, so nothing else reads it.
 function ns.ShareHeard(text, channel, sender)
@@ -588,6 +602,7 @@ function ns.ShareHeard(text, channel, sender)
 	if type(text) ~= "string" or text:sub(1, #TAG + 1) ~= TAG .. ";" then return false end
 	stats.heard = stats.heard + 1
 	local why = Read(text, plain(channel), plain(sender))
+	if not why then ns.ModulesMeet(plain(sender)) end
 	if why then
 		stats.refused = stats.refused + 1
 		stats.why = why

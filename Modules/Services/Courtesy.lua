@@ -493,6 +493,19 @@ function Courtesy.Has(setting)
 	return false
 end
 
+-- The kinds of service this class has on this client, learned or not, in the
+-- order they are told in and by the names Service.Given uses (Modules.lua,
+-- ServiceKinds). Food and water that are one item are one kind, water.
+function Courtesy.Kinds()
+	local out, set = {}, MySet()
+	if not set then return out end
+	for _, name in ipairs(ORDER) do
+		local same = name == "food" and set.water ~= nil and set.food ~= nil and set.water.rows == set.food.rows
+		if set[name] and not same then out[#out + 1] = name end
+	end
+	return out
+end
+
 -- A healthstone made at a Soulwell rather than traded (Mists, retail), for
 -- the option's words.
 function Courtesy.FromSoulwell()
@@ -1619,7 +1632,7 @@ function Courtesy.Pressed(entry, S, now)
 		waiting.conjure = { request = request, spell = plan.spell, at = now }
 	else
 		ns.MarkAttempted(entry.name, plan.buffKey, 12)
-		waiting.cast = { request = request, key = plan.key, spell = plan.spell, at = now }
+		waiting.cast = { request = request, key = plan.key, spell = plan.spell, at = now, name = entry.name }
 	end
 	if not S.isRow and ns.Prompt then ns.Prompt:StopAttention() end
 end
@@ -1641,6 +1654,95 @@ local function SlotOf(item)
 		end
 	end
 	return nil
+end
+
+-- The frame the module's events come to (Listen, below).
+local eventFrame
+
+-- The service given once a trade Manners put something in goes through: not
+-- when the items are laid in it, which either side can still call off. `given`
+-- is that trade: who it is with and the kinds in it. The game says a trade is
+-- done with one line, "Trade complete.", whose name is ERR_TRADE_COMPLETE
+-- (GlobalStrings, 1.60.1.71427) in UI_INFO_MESSAGE; its three events are in the
+-- event list of every client and registered only while there is such a trade,
+-- and only while a module listens for it.
+local given
+local TRADE_EVENTS = { "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE" }
+local function WatchTrade(on)
+	if not eventFrame then return end
+	for _, event in ipairs(TRADE_EVENTS) do
+		ns.Guard("trade watch", on and eventFrame.RegisterEvent or eventFrame.UnregisterEvent, eventFrame, event)
+	end
+end
+
+local function ForgetTrade()
+	if not given then return end
+	given = nil
+	WatchTrade(false)
+end
+
+-- The kind an item is, from this class's own rows, or nil for anything else.
+local function KindOf(item)
+	for _, name in ipairs({ "water", "food", "healthstone" }) do
+		for _, row in ipairs(((MySet() or {})[name] or {}).rows or {}) do
+			for _, each in ipairs(row.items) do
+				if each == item then return name end
+			end
+		end
+	end
+	return nil
+end
+
+local function NoteTrade(kinds, name)
+	if not api:Listening("Service.Given") then return end
+	if not given then
+		given = { kinds = {} }
+		WatchTrade(true)
+	end
+	given.name = ns.UnitFullName("NPC") or name
+	for kind in pairs(kinds) do given.kinds[kind] = true end
+end
+
+-- What is still in it as one side accepts: the player may have taken an item
+-- out again, or put another in. A slot whose link cannot be read changes
+-- nothing.
+local function Recount()
+	local link = _G.GetTradePlayerItemLink
+	if type(link) ~= "function" then return end
+	local kinds, full = {}, false
+	for i = 1, _G.MAX_TRADABLE_ITEMS or 6 do
+		local text = plain(link(i))
+		if type(text) == "string" then
+			full = true
+			local item = tonumber(text:match("item:(%d+)"))
+			if not item then return end
+			local kind = KindOf(item)
+			if kind then kinds[kind] = true end
+		end
+	end
+	given.kinds = full and kinds or {}
+end
+
+function Courtesy.TradeEvent(event, first, second)
+	if not given then return end
+	if event == "TRADE_ACCEPT_UPDATE" then
+		if plain(first) == 1 or plain(second) == 1 then Recount() end
+	elseif event == "TRADE_CLOSED" then
+		-- The game's line about it may come after: a moment for it.
+		local mine = given
+		_G.C_Timer.After(1, function()
+			if given == mine then ForgetTrade() end
+		end)
+	elseif event == "UI_INFO_MESSAGE" then
+		local id, text, name = plain(first), plain(second), _G.GetGameMessageInfo
+		name = type(id) == "number" and type(name) == "function" and plain((name(id))) or nil
+		if name ~= "ERR_TRADE_COMPLETE" and (type(text) ~= "string" or text ~= _G.ERR_TRADE_COMPLETE) then return end
+		local done = given
+		ForgetTrade()
+		for _, kind in ipairs(ORDER) do
+			if done.kinds[kind] then api:Fire("Service.Given", kind, done.name) end
+		end
+	end
 end
 
 -- Puts the item into the first free slot of the trade window, as a drag from
@@ -1770,12 +1872,16 @@ end
 -- healthstone is one item.
 function Hand(request, key, item, name)
 	local count, first = 0, item
+	local kinds = {}
 	if key == "courtesy:water" or key == "courtesy:food" then
 		local level = plain(UnitLevel("NPC"))
 		if type(level) ~= "number" or level < 1 then level = type(request) == "table" and request.level or nil end
 		local served, one
 		count, served, one = Fill(request, level, Filling(key) and 6 or 1)
-		for each in pairs(served) do Serve(request, each) end
+		for each in pairs(served) do
+			Serve(request, each)
+			kinds[Both(MySet()) and "water" or each:match("^courtesy:(%a+)")] = true
+		end
 		first = one or item
 		-- Chat's request is answered as it always was; a target offered
 		-- unasked stays on offer after a trade with nothing in it.
@@ -1786,6 +1892,7 @@ function Hand(request, key, item, name)
 			Serve(request, key)
 		end
 	end
+	if count > 0 and next(kinds) == nil then kinds[KindOf(item) or key:match("^courtesy:(%a+)")] = true end
 	-- A trade with something in it: they are left alone for a while, a chat
 	-- request's person as well.
 	local who = type(request) == "table" and (request.who or request.guid) or nil
@@ -1793,10 +1900,9 @@ function Hand(request, key, item, name)
 		Rest(who or plain(UnitGUID("NPC")) or (type(request) == "table" and request.name) or name, GetTime())
 	end
 	if count > 0 and type(request) == "table" and aimed.request == request then aimed.request = nil end
-	-- In the window, which is as far as Manners goes: a milestone's worth
-	-- (Milestones.lua). A trade that opened with nothing put in it is none.
-	if count > 0 and ns.Milestones then ns.Milestones.Note("courtesy") end
-	if count > 0 then api:Fire("Service.Given", "trade", name) end
+	-- In the window, which is as far as Manners goes: given once the trade goes
+	-- through (TradeEvent). One that opened with nothing put in it is none.
+	if count > 0 then NoteTrade(kinds, name) end
 	local db = addon.db and addon.db.profile
 	if count > 0 and db and db.verbose then
 		if count == 1 then
@@ -1883,19 +1989,20 @@ function Courtesy.CastWentOut(spellId)
 	if plain(spellId) ~= press.spell then return end
 	waiting.cast = nil
 	Serve(press.request, press.key)
-	-- The portal, the Soulwell or the summon went out (Milestones.lua).
-	if ns.Milestones then ns.Milestones.Note("courtesy") end
-	api:Fire("Service.Given", press.key and press.key:match("^courtesy:(%w+)") or "service",
-		press.request and press.request.name)
+	-- The portal, the Soulwell or the summon went out.
+	api:Fire("Service.Given", press.key and press.key:match("^courtesy:(%a+)") or "service",
+		press.name or press.request and press.request.name)
 end
 
 -- The two events are registered only while at least one courtesy is on.
 -- Unloaded or switched-off Services creates neither an event nor a frame.
-local eventFrame
 local listening = false
-local function OnEvent(_, event, unit, _, spellId)
+local function OnEvent(_, event, unit, second, spellId)
 	if event == "TRADE_SHOW" then
+		ForgetTrade()
 		ns.Guard("courtesy trade", Courtesy.TradeOpened)
+	elseif event == "TRADE_ACCEPT_UPDATE" or event == "TRADE_CLOSED" or event == "UI_INFO_MESSAGE" then
+		ns.Guard("courtesy trade", Courtesy.TradeEvent, event, unit, second)
 	elseif (waiting.cast or waiting.conjure) and unit == "player" then
 		ns.Guard("courtesy cast", Courtesy.CastWentOut, spellId)
 	end
@@ -1921,6 +2028,7 @@ local function Listen(on)
 		end
 		listening = true
 	elseif not on and listening then
+		ForgetTrade()
 		if type(frame.UnregisterEvent) == "function" then
 			frame:UnregisterEvent("TRADE_SHOW")
 			frame:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED")

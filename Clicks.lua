@@ -832,6 +832,9 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	if not unheard then cleared = ns.SettleFavour(pending.name, wasOwed) end
 	if not unheard then ns.ServeRequest(pending.name, pending.buffKey) end
 	if not unheard then TellLedger("Settled", pending.name, wasOwed, pending, spellId) end
+	-- A cure files nothing (above), so the modules hear of it by its own name; a
+	-- refusal a moment later takes it back with the rest (TellLedger's Refused).
+	if pending.cure then ns.TellModules("Cure.Given", pending.name, pending.inGroup == true) end
 	if not unheard then ns.NoteBuffedAuthor(pending.name) end
 	-- A group cast settles everybody else it covered with the same evidence.
 	-- A shout is never one, so `unheard` cannot be true here.

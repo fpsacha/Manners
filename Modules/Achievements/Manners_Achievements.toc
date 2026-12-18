@@ -4,10 +4,19 @@
 ## Author: Sacha
 ## Version: 1.15.28
 ## Dependencies: Manners
-## DefaultState: enabled
+## DefaultState: disabled
 ## SavedVariables: MannersAchievementsDB
 ## X-License: MIT
 
+Defs.lua
+Rules.lua
+Weekly.lua
 Achievements.lua
+Art.lua
+Place.lua
+Banner.lua
+Strip.lua
+Standing.lua
 Board.lua
+Records.lua
 Init.lua

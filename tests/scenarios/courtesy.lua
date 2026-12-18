@@ -909,3 +909,105 @@ do
 	restoreUnits()
 end
 Mock.reset()
+
+-- ------------------------------------------------- courtesy: the modules
+-- A trade is a service given once it goes through, with the kind of each item
+-- that was still in it, and to whoever it was with. Laid in the window alone,
+-- called off, or taken out again before it was accepted, it is none.
+for _, case in ipairs({
+	{ label = "accepted", want = "water/Anna Aim" },
+	{ label = "called off", cancel = true, want = "" },
+	{ label = "emptied before it was accepted", empty = true, want = "" },
+	{ label = "swapped for something else", swap = true, want = "" },
+	{ label = "closed first, its line a moment after", closeFirst = true, want = "water/Anna Aim" },
+}) do
+	Mock.reset()
+	local scenario = "courtesy: a trade is a service given when it goes through (" .. case.label .. ")"
+	local names = { nameplate1 = { "Anna", "Aim" } }
+	local restoreUnits = strangers(names)
+	local w = world({ known = MAGE, bags = { [8079] = 20 } })
+	w.globals.GetTradePlayerItemLink = function(index)
+		return w.trade[index] and ("|cffffffff|Hitem:%d::::::::60|h[Thing]|h|r"):format(w.trade[index]) or nil
+	end
+	local messages = { [11674] = "ERR_TRADE_COMPLETE", [10903] = "ERR_TRADE_CANCELLED" }
+	local realInfo = rawget(_G, "GetGameMessageInfo")
+	rawset(_G, "GetGameMessageInfo", function(id) return messages[id] end)
+	with(scenario, w.globals, function()
+		MannersAchievementsDB = nil
+		local ns = load(scenario)
+		if not ns then return end
+		ready(ns, scenario, { "courtesyRefresh" })
+		MannersAchievementsDB.characters = {}
+		local heard = {}
+		MannersAPI:RegisterCallback("Service.Given", function(_, kind, name)
+			heard[#heard + 1] = tostring(kind) .. "/" .. tostring(name)
+		end)
+		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		ns.Prompt:Refresh()
+		pressButton(ns)
+		names.NPC = { "Anna", "Aim" }
+		local frame = ns.Courtesy.frame
+		Mock.frameEvent("TRADE_SHOW")
+		if w.trade[1] ~= 8079 then
+			fail(scenario, "SKIPPED -- the water did not go into the trade")
+			return
+		end
+		if #heard ~= 0 then fail(scenario, "counted as the window opened: " .. table.concat(heard, ", ")) end
+		if not (frame.events and frame.events.UI_INFO_MESSAGE) then
+			fail(scenario, "nothing listens for the trade going through")
+		end
+		if case.empty then w.trade[1] = nil end
+		if case.swap then w.trade[1] = 4306 end
+		Mock.frameEvent("TRADE_ACCEPT_UPDATE", 1, 0)
+		if case.cancel then
+			Mock.frameEvent("UI_INFO_MESSAGE", 10903, "Trade canceled.")
+			Mock.frameEvent("TRADE_CLOSED")
+		elseif case.closeFirst then
+			Mock.frameEvent("TRADE_CLOSED")
+			Mock.frameEvent("UI_INFO_MESSAGE", 11674, "Trade complete.")
+		else
+			Mock.frameEvent("UI_INFO_MESSAGE", 11674, "Trade complete.")
+			Mock.frameEvent("TRADE_CLOSED")
+		end
+		Mock.runTimers(2)
+		if table.concat(heard, ", ") ~= case.want then
+			fail(scenario, "the modules heard '" .. table.concat(heard, ", ") .. "'")
+		end
+		Mock.frameEvent("UI_INFO_MESSAGE", 11674, "Trade complete.")
+		if #heard > 1 then fail(scenario, "a later trade was counted too") end
+		if frame.events and frame.events.UI_INFO_MESSAGE then
+			fail(scenario, "it still listens once the trade is over")
+		end
+		local m = ns.Achievements.State().metrics
+		if (m.services or 0) ~= #heard or (m.people or 0) ~= #heard then
+			fail(scenario, ("%s services and %s people are counted"):format(tostring(m.services), tostring(m.people)))
+		end
+		noErrors(scenario, ns)
+	end)
+	rawset(_G, "GetGameMessageInfo", realInfo)
+	restoreUnits()
+end
+
+-- The kinds of service a class has on this client, for the modules: water and
+-- food are one where they are one item, and there are none without Services.
+for _, case in ipairs({
+	{ class = "MAGE", want = "water food slowfall portal" },
+	{ class = "MAGE", flavour = "mists", want = "water slowfall portal" },
+	{ class = "WARLOCK", want = "healthstone soulstone summon" },
+	{ class = "ROGUE", want = "" },
+	{ class = "MAGE", without = true, want = "nil" },
+}) do
+	Mock.reset()
+	local scenario = ("courtesy: the modules are told the kinds of service a class has (%s, %s%s)")
+		:format(case.class, case.flavour or "camelot", case.without and ", no Services" or "")
+	if case.flavour then Mock.setFlavour(case.flavour) end
+	Mock.class = case.class
+	local ns = load(scenario, case.without)
+	if ns then
+		freshPrompt(ns, scenario)
+		local kinds = MannersAPI:ServiceKinds()
+		local said = kinds and table.concat(kinds, " ") or "nil"
+		if said ~= case.want then fail(scenario, "told '" .. said .. "'") end
+	end
+end
+Mock.reset()

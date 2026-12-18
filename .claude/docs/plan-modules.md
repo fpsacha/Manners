@@ -50,8 +50,11 @@ branch for focused verification; any release remains the owner's call.
 
 ## Achievements plan (implemented)
 
-Goals: off by default (the module ships disabled), zero cost and zero risk
-when off, rewards good manners rather than grinding, never noisy.
+Goals: off by default (the module ships disabled; 1.12.5 had every module start
+on, and the owner put this one back to disabled on 18 December 2026: a saved
+choice stands, and tools/maketocs.py writes it from Manners_Achievements.toc),
+zero cost and zero risk when off, rewards good manners rather than grinding,
+never noisy.
 
 - Read-only: built from the favour ledger's records and a few events the core
   publishes ("you buffed X", "X buffed you", "you thanked X"). It never
@@ -59,19 +62,30 @@ when off, rewards good manners rather than grinding, never noisy.
   error guard.
 - Themes: Gratitude (favours returned, thanks), Generosity (strangers buffed,
   first buffs of the day), Fellowship (groups kept buffed, resurrections),
-  Courtesy (asking politely, water given), one set per class. Bronze, silver
-  and gold tiers per achievement (10 / 100 / 1000) instead of 13 one-offs; a
-  few hidden playful ones (buffing back within 10 seconds, the same stranger
-  on three days).
+  Courtesy (asking politely, water given), Devotion (day after day) and Your
+  Calling (two for your own class). Since 18 December 2026 fifty-three for
+  everybody, each with its own one to three goals worth points by how hard it
+  is, fourteen of them hidden with a hint; one your class or modules cannot earn
+  is left out of the list, the points and the ranks. Twelve ranks, at shares of
+  what this character can earn; a goal or a rank reached is never lost.
 - No grind: only real exchanges with other players count; daily caps per
-  person; nothing rewards spamming buffs at nameplates.
+  person; nothing rewards spamming buffs at nameplates. A cast the server
+  refuses is taken back before a goal is looked for (two and a half seconds after
+  the last cast), a pet counts for nothing, and
+  being buffed is no day of good manners of yours.
 - Quiet: since 27 November everything is on the module's own options page
   (the owner: "the achievement tab should have everything, no external
-  ledger"): rank, points, earned lately, every achievement with filters and
-  sorting, statistics; no ledger tab. Toasts OFF by default (choice: none, a
-  small toast, or one chat line; no sound unless picked); nothing on the
+  ledger"): rank, points, what comes next, earned lately, every achievement with
+  filters, a search and sorting, a journal, statistics; no ledger tab. Nothing is told by default (choice: none, a
+  painted banner, or one chat line, held until a fight ends; no sound unless picked); nothing on the
   minimap or in the ledger itself. Goals are per achievement (one goal, or
   bronze, silver and gold of its own), not 10 / 100 / 1000 for all.
+- Added 18 December, each with its own control: pinned goals on screen (off), this
+  week's three with the seasons' seals (*Weekly goals*, on the page only: a week
+  missed costs nothing, there is no daily goal), All characters (each keeps its own
+  progress; there is no rank for the account), and hidden ones whose hint clears and
+  whose shield warms (*Keep hidden moments secret*, off). No other player is ever
+  ranked, listed or compared with. Ideas not built are in `STATUS.md`.
 - Decided 25 November: (1) reuse the old 13 milestones' names and ideas
   where they fit, but the owner wants MORE and BETTER ones; (2) NO share card and no hall
   of fame (owner: no reason to have one); (3) credit the ledger's last
@@ -213,9 +227,12 @@ when off, rewards good manners rather than grinding, never noisy.
   registration, a module-aware toc generator and core-without-module tests.
 - **Manners: Combat is built:** disabled, with five generated tocs and the
   secure fight buttons.
-- **Manners: Achievements is built:** disabled, with its own saved data, four
-  themes, 10/100/1000 tiers, hidden moments, daily per-person caps and a
-  first-enable seed from the ledger's last 200 rows.
+- **Manners: Achievements is built:** disabled, with its own saved data, five
+  themes and a pair for each class, goals and points of their own, twelve ranks,
+  hidden moments with hints, daily per-person caps and a first-enable seed from
+  the ledger's last 200 rows. Its page is painted heraldry (the module's own
+  `Textures/`): where you stand with Next up and Earned lately over four tabs,
+  the board, the journal, the statistics and the settings.
 - **Manners: Pets is built:** enabled by default; another class gets no pet
   frame, event or page, and a warlock is deliberately inert.
 - **Manners: My Buffs is built:** disabled; own-buff behaviour, custom spells,

@@ -965,11 +965,54 @@ Paint = function(recheck)
 	return any
 end
 
+-- Whom a press just cast at, told to the modules once the cast has gone out
+-- (Cure.Given). `unit` is a person's button's own; without one it is whom the
+-- macro reaches: the friend under the mouse or your target, as Build writes
+-- it. Nobody for yourself, for a name the client withholds, and for somebody
+-- no read found needing it, but where only the game knows who does (gameOn).
+-- Nothing is read while no module listens.
+local cured
+local function FriendAt(token)
+	return plain(UnitExists(token)) == true and plain(UnitIsPlayer(token)) == true
+		and plain(UnitCanAssist("player", token)) == true
+		and not (caps.conditionalTargeting and plain(UnitIsDeadOrGhost(token)) == true)
+end
+local function NoteCured(slot, unit)
+	cured = nil
+	if not MannersAPI:Listening("Cure.Given") then return end
+	if not unit then
+		unit = caps.conditionalTargeting and FriendAt("mouseover") and "mouseover" or FriendAt("target") and "target" or nil
+	end
+	if not unit or unit == "player" or plain(UnitIsUnit(unit, "player")) == true then return end
+	local found, guid = needy[unit] ~= nil or slot ~= nil and slot.gameOn == true, plain(UnitGUID(unit))
+	for _, rec in pairs(needy) do
+		if guid ~= nil and rec.guid == guid then found = true end
+	end
+	local name = found and ns.UnitFullName(unit) or nil
+	if not name then return end
+	cured = { name = name, inGroup = unit:find("^party") ~= nil
+		or plain(UnitInParty and UnitInParty(unit)) == true or (plain(UnitInRaid and UnitInRaid(unit)) or nil) ~= nil }
+end
+-- The spell that went out: one of the armed cures, or one the client will not
+-- name, which is taken for the press's own (as Resurrect.lua takes it).
+local function TellCured(spellId)
+	local who = cured
+	cured = nil
+	if not who then return end
+	spellId = plain(spellId)
+	local mine = spellId == nil
+	for ranks in pairs(armedRanks) do
+		for _, id in ipairs(ranks) do mine = mine or id == spellId end
+	end
+	if mine then MannersAPI:Fire("Cure.Given", who.name, who.inGroup) end
+end
+
 -- A press, by its key or a left click: in a fight too. The press the prompt
 -- filed is not this one's, so it is let go with its own reason.
 local function PreClick(slot, mouse)
 	if mouse ~= "LeftButton" then return end
 	waitUntil = GetTime() + SUCCEED_SECONDS
+	NoteCured(slot)
 	-- A click that reached the button while the cover stood over it, with no key
 	-- bound (so no key can have pressed it): the cover let it through.
 	if slot.keyLabel == nil and slot.routedKey == nil and slot.cover and slot.cover:IsShown() then
@@ -1018,9 +1061,10 @@ end
 
 -- A press on a person's button: the prompt's waiting press is let go, as the
 -- cure button's own is.
-local function PersonPreClick(_, mouse)
+local function PersonPreClick(unit, mouse)
 	if mouse ~= "LeftButton" then return end
 	waitUntil = GetTime() + SUCCEED_SECONDS
+	NoteCured(nil, unit)
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you cured somebody instead"]) end
 	ns.Trail("press", "pressed: cure in a fight (a person's button)")
@@ -1162,7 +1206,7 @@ local function MakePeople(slot)
 		cover:Hide()
 		local person = { unit = unit, button = button, cover = cover, icon = icon, nameText = nameText, modText = modText,
 			lit = false, armed = false }
-		button:SetScript("PreClick", PersonPreClick)
+		button:SetScript("PreClick", function(_, mouse) PersonPreClick(unit, mouse) end)
 		button:SetScript("OnEnter", function(self) PersonEnter(person, self) end)
 		button:SetScript("OnLeave", OnLeave)
 		button:Hide()
@@ -1602,7 +1646,7 @@ local function OnAura(unit, info)
 	Schedule()
 end
 
-local function OnEvent(event, unit)
+local function OnEvent(event, unit, spellId)
 	if event == "PLAYER_REGEN_DISABLED" then
 		Pull()
 	elseif event == "UPDATE_BINDINGS" then
@@ -1636,6 +1680,7 @@ local function OnEvent(event, unit)
 	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 		if not (waitUntil and GetTime() <= waitUntil) then return end
 		waitUntil = nil
+		TellCured(spellId)
 		slots[1].paintedKey, slots[2].paintedKey = nil, nil
 		Paint()
 		ns.Trail("fight", "cure in a fight went out")
@@ -1645,11 +1690,11 @@ end
 do
 	local frame = CreateFrame("Frame")
 	CureFight.frame = frame
-	frame:SetScript("OnEvent", function(_, event, unit, info)
+	frame:SetScript("OnEvent", function(_, event, unit, info, spellId)
 		-- The busiest event of a raid's fight: a table lookup, outside the Guard.
 		if event == "UNIT_AURA" then return OnAura(unit, info) end
 		if event == "UNIT_SPELLCAST_SUCCEEDED" and unit ~= "player" then return end
-		ns.Guard("cure in a fight", OnEvent, event, unit)
+		ns.Guard("cure in a fight", OnEvent, event, unit, spellId)
 	end)
 end
 

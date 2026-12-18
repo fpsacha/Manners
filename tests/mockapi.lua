@@ -590,6 +590,9 @@ for _, e in ipairs({
 	-- A profession window opening and closing: in the event list of all five
 	-- clients (Ketho's BlizzardInterfaceResources).
 	"TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE",
+	-- A trade window and how it ends (Modules/Services/Courtesy.lua): each in
+	-- the event list of all five clients (Ketho's BlizzardInterfaceResources).
+	"TRADE_SHOW", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE",
 	-- A temporary enchant going on a weapon or coming off, and the game asking
 	-- whether to replace one (the event Blizzard's own popup of that name is
 	-- shown on): each in the event list of all five clients (Ketho's
@@ -1319,7 +1322,13 @@ function Mock.advance(seconds)
 	Mock.epoch = Mock.epoch + seconds
 end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
-function date() return "12:00:00" end
+-- Noon of every day, whatever the format; the day itself only where it is all
+-- that is asked for, by the mock's clock and in UTC (the achievements keep their
+-- counts by it).
+function date(format, at)
+	if format == "%Y%m%d" then return os.date("!%Y%m%d", math.floor(at or time())) end
+	return "12:00:00"
+end
 
 -- Who has a second return at all, which is the whole of the difference between
 -- the clients here.

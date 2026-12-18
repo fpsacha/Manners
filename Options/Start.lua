@@ -1658,7 +1658,7 @@ function Page.BuildStartTab()
 			},
 			modulesWelcome = {
 				type = "description",
-				name = L["Optional modules are on. Choose which to keep."] .. "\n"
+				name = L["Optional modules are on, all but Achievements. Choose which to use."] .. "\n"
 					.. L["Each has its own page in the list on the left, with its switch beside the name. A change takes effect after Reload UI."],
 				order = 68.01,
 				hidden = function()

@@ -867,3 +867,38 @@ do
 		end
 	end)
 end
+
+-- ---------------------------------------------------- res: the achievements
+-- The cast for the whole group is one row of the ledger and one call to the
+-- modules, with everybody it reached: each of them is counted as brought back,
+-- and nobody as buffed. The row a module is handed says what it was.
+do
+	local scenario = "res: the cast for the group counts everybody it brought back"
+	MannersAchievementsDB = nil
+	with(scenario, { flavour = "mists", known = function(ns)
+		local ids = { 2006, 83968 }
+		for _, id in ipairs(ns.FindBuff("PRIEST", "fortitude").ranks) do ids[#ids + 1] = id end
+		return ids
+	end }, function(ns, world)
+		MannersAchievementsDB.characters = {}
+		world.dead.party1, world.dead.party2 = true, true
+		queue(ns)
+		ns.addon:Tick()
+		pressButton(ns)
+		if not (ns.Resurrect.pending and ns.Resurrect.pending.mass) then
+			fail(scenario, "SKIPPED -- the press on the group's cast was not filed")
+			return
+		end
+		Mock.advance(0.5)
+		cast(ns, "UNIT_SPELLCAST_SENT", "", "cast-1", 83968)
+		Mock.advance(10)
+		cast(ns, "UNIT_SPELLCAST_SUCCEEDED", "cast-1", 83968)
+		local st = ns.Achievements.State()
+		if st.metrics.res ~= 2 then fail(scenario, "two brought back read " .. tostring(st.metrics.res)) end
+		if (st.metrics.given or 0) ~= 0 or (st.metrics.groups or 0) ~= 0 then
+			fail(scenario, "a resurrection was counted as a buff")
+		end
+		local row = MannersAPI:RecentLedgerEntries(1)[1]
+		if not (row and row.res == true) then fail(scenario, "the ledger's row does not say it was a resurrection") end
+	end)
+end

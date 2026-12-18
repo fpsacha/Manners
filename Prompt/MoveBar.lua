@@ -1,7 +1,8 @@
 -- Manners -- the move editor's bar, its list of frames, the key legend, the place panel
 -- and the "Keep the new places?" question (ns.Mover's face; the tools are Move.lua's).
 --
--- The bar at the top of the screen: Moving Manners and what is picked with its place;
+-- The bar at the top of the screen, or at its foot where a frame to be moved would
+-- lie under it: Moving Manners and what is picked with its place;
 -- Grid (dim, bright, off), the Snap switch, Undo and Redo, ? for the keys, Hide (H),
 -- Close (Close without saving once something moved) and Save and close; under it one
 -- chip for every frame that moves, a frame that is off saying why; under that the keys.
@@ -282,7 +283,11 @@ function Mover.Bar(onlyMade)
 	bar:EnableMouse(true)
 	bar:RegisterForDrag("LeftButton")
 	-- Out of the way of a mover: the bar can be dragged too (not kept).
-	bar:SetScript("OnDragStart", function(self) if not InCombatLockdown() then self:StartMoving() end end)
+	bar:SetScript("OnDragStart", function(self)
+		if InCombatLockdown() then return end
+		self.dragged = true
+		self:StartMoving()
+	end)
 	bar:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 	Plate(bar, true)
 	Grip(bar)
@@ -331,9 +336,10 @@ function Mover.Bar(onlyMade)
 	return bar
 end
 
--- The host's own buttons (Reset all): at the right end of the chips' row.
+-- The host's own buttons (Reset all): at the right end of the chips' first row.
+-- Answers the width they take there.
 local function LayoutExtras(top)
-	local host = Host()
+	local host, taken = Host(), 0
 	for _, b in pairs(bar.extras) do b:Hide() end
 	local right = bar
 	local first = true
@@ -353,9 +359,11 @@ local function LayoutExtras(top)
 				b:SetPoint("RIGHT", right, "LEFT", -6, 0)
 			end
 			first, right = false, b
+			taken = taken + b:GetWidth() + 6
 			b:Show()
 		end
 	end
+	return taken
 end
 
 -- One chip for every frame: a dot, its name; a frame that is off says why.
@@ -376,7 +384,7 @@ local function Pill(i)
 	return p
 end
 
-local function PaintPills(top)
+local function PaintPills(top, taken)
 	local entries = ns.PromptMove and ns.PromptMove.Frames and ns.PromptMove.Frames() or {}
 	local selected = Mover.Selected()
 	local width = bar:GetWidth() - 24
@@ -402,7 +410,7 @@ local function PaintPills(top)
 			p.why:SetTextColor(HINT[1], HINT[2], HINT[3])
 		end
 		p:SetWidth(w)
-		if x + w > width and x > 12 then x, y = 12, y - rowH end
+		if x + w > width - (y == top and taken or 0) and x > 12 then x, y = 12, y - rowH end
 		p:ClearAllPoints()
 		p:SetPoint("TOPLEFT", bar, "TOPLEFT", x, y)
 		p:Show()
@@ -468,8 +476,7 @@ function Mover.PaintBar()
 	bar:SetWidth(math.min(1000, (type(screen) == "number" and screen or 1000) - 30))
 	bar.show:Hide()
 	for _, b in ipairs({ bar.grid, bar.snap, bar.undo, bar.redo, bar.help, bar.hide, bar.discard, bar.done }) do b:Show() end
-	local bottom = PaintPills(-56)
-	LayoutExtras(-56)
+	local bottom = PaintPills(-56, LayoutExtras(-56))
 	if help then
 		bar.legend:ClearAllPoints()
 		bar.legend:SetPoint("TOPLEFT", bar, "TOPLEFT", 12, bottom - 4)
@@ -483,6 +490,41 @@ function Mover.PaintBar()
 	bar:SetHeight(-bottom + 12)
 end
 Mover.Repaint = Mover.PaintBar
+
+-- How many of the frames being moved lie under the bar with its foot at `bottom`, in
+-- UIParent's units.
+local function Covered(bottom)
+	local us, w, h = UIParent:GetEffectiveScale(), bar:GetWidth(), bar:GetHeight()
+	local left, n = (UIParent:GetWidth() - w) / 2, 0
+	for _, e in ipairs(ns.PromptMove and ns.PromptMove.Frames() or {}) do
+		local f = e.on and e.frame and e.frame()
+		local x1, x2, y1, y2
+		if f then x1, x2, y1, y2 = f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop() end
+		if type(x1) == "number" and type(x2) == "number" and type(y1) == "number" and type(y2) == "number" then
+			local k = f:GetEffectiveScale() / us
+			if x1 * k < left + w and x2 * k > left and y1 * k < bottom + h and y2 * k > bottom then n = n + 1 end
+		end
+	end
+	return n
+end
+
+-- Where the bar stands as a move opens, once every frame of it is up: at the top of
+-- the screen, or at its foot when fewer of them are under it there. One the player
+-- dragged somewhere stays.
+local INSET = 14
+function Mover.PlaceBar()
+	if not bar or bar.dragged then return end
+	local top = Covered(UIParent:GetHeight() - INSET - bar:GetHeight())
+	local foot = top > 0 and Covered(INSET) < top
+	bar:ClearAllPoints()
+	bar:SetPoint(foot and "BOTTOM" or "TOP", UIParent, foot and "BOTTOM" or "TOP", 0, foot and INSET or -INSET)
+	bar.toast:ClearAllPoints()
+	if foot then
+		bar.toast:SetPoint("BOTTOM", bar, "TOP", 0, 8)
+	else
+		bar.toast:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 36)
+	end
+end
 
 -- The move opened or closed: the question put away, the whole bar back, nothing said.
 function Mover.Quiet()

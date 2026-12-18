@@ -77,7 +77,7 @@ MIN_RATIO = 4.5
 TOL = 0.5
 STATES = ("combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
-          "platesoff", "learned", "firstrun", "look", "earlier", "tab", "submenus")
+          "platesoff", "learned", "firstrun", "look", "earlier", "tab", "submenus", "record", "pick", "banner", "strip")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
 # the list for those languages; the Latin faces after them, for what is left.
@@ -924,6 +924,9 @@ def texture_art(canvas, geo, r, box, alpha, px, to_px, place):
             if r.get("desaturated"):
                 grey = art[..., :3] @ np.array([0.299, 0.587, 0.114], np.float32)
                 art = np.concatenate([np.repeat(grey[..., None], 3, axis=2), art[..., 3:]], axis=2)
+            cover = rp.mask_cover(geo, r, ix0, iy0, w, h, to_px, place)
+            if cover is not None:
+                cov = cov * cover
             canvas.composite(ix0, iy0, art[..., :3] * col[..., :3], art[..., 3] * col[..., 3] * cov * alpha,
                              r.get("blend"))
             return
@@ -1314,7 +1317,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab"):
+        if name in ("search", "sub", "look", "tab", "record", "pick", "banner"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the sub-division's key, e.g. who.myself"))
@@ -1452,6 +1455,10 @@ def main():
                          "firstrun (a new profile, Quick setup's two questions still asking), "
                          "sub KEY (the page's sub-division KEY chosen from the bar over it, e.g. who.myself), "
                          "look KEY (that look chosen, e.g. frost), earlier (Earlier art on), "
+                         "record SHARE (the Achievements record of somebody with about that share of it, 0 to 1), "
+                         "pick FIELD=VALUE (the Achievements board's choice: theme, filter, sort, search, others, account, or pin=ID), "
+                         "banner SIZE (the achievements' notice over the window, small, large, or rank), "
+                         "strip (three pinned goals on screen, over the window), "
                          "tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
                          "or search WORDS; repeatable")
     ap.add_argument("--check", action="store_true", help="list faults and exit 1 if there are any")

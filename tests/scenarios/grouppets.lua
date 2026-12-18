@@ -462,6 +462,13 @@ do
 			fail(scenario, ("a buff on a pet was filed in the ledger, as given to %s")
 				:format(tostring(store.entries[#store.entries].name)))
 		end
+		-- It finds its own achievement, and counts for nothing else.
+		Mock.runTimers(3)
+		local st = ns.Achievements.State()
+		if st.earned.goodboy ~= 1 or (st.metrics.given or 0) ~= 0 then
+			fail(scenario, ("Who's a Good Boy? reads %s, with %s buffs given")
+				:format(tostring(st.earned.goodboy), tostring(st.metrics.given)))
+		end
 		-- The same press on its owner is filed, so the ledger was listening.
 		if not press(gwen) then
 			fail(scenario, "SKIPPED -- the press on the member parked nothing")

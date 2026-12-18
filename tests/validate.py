@@ -328,7 +328,7 @@ toc = tocs.get(maketocs.SOURCE, "")
 print("\n== optional modules are their own addons ==")
 _states = {
     "Manners_Combat": "enabled",
-    "Manners_Achievements": "enabled",
+    "Manners_Achievements": "disabled",
     "Manners_Pets": "enabled",
     "Manners_MyBuffs": "enabled",
     "Manners_Services": "enabled",
@@ -355,6 +355,56 @@ if "## SavedVariables: MannersAchievementsDB" not in tocs.get(
     fail += 1
 if fail == 0:
     print("  ok  %d modules, dependencies/default states and package moves" % len(maketocs.MODULES))
+
+print("\n== the achievements' textures ==")
+# Manners: Achievements keeps its painted textures in its own folder, so they
+# ship with it alone, and draws them by name: a name with no file is a green
+# square in the game and nothing in a test. tools/make_achievement_textures.py
+# names every one it makes (SHIPS); whether the pixels are current is its own
+# --check, which needs scipy and is not asked for here.
+_before = fail
+_ART_DIR = os.path.join(ROOT, "Modules", "Achievements", "Textures")
+_maker = open(os.path.join(ROOT, "tools", "make_achievement_textures.py"), encoding="utf-8").read()
+_ships = set(re.findall(r'"(\w+)"', re.search(r"^SHIPS = \((.*?)\)", _maker, re.M | re.S).group(1)))
+for _file in sorted(os.listdir(_ART_DIR)):
+    if _file.removesuffix(".tga") not in _ships:
+        print("  Modules/Achievements/Textures holds %s, which tools/make_achievement_textures.py does not make" % _file)
+        fail += 1
+for _name in sorted(_ships):
+    _path = os.path.join(_ART_DIR, _name + ".tga")
+    if not os.path.exists(_path):
+        print("  Modules/Achievements/Textures has no %s.tga" % _name)
+        fail += 1
+        continue
+    _head = open(_path, "rb").read(18)
+    _w, _h = _head[12] + _head[13] * 256, _head[14] + _head[15] * 256
+    # What every client loads: uncompressed, 32 bits, powers of two.
+    if _head[2] != 2 or _head[16] != 32 or _w & (_w - 1) or _h & (_h - 1) or not _w or not _h:
+        print("  %s.tga is %d x %d at %d bits, type %d" % (_name, _w, _h, _head[16], _head[2]))
+        fail += 1
+_drawn = set()
+for _file in sorted(os.listdir(os.path.dirname(_ART_DIR))):
+    if _file.endswith(".lua"):
+        _text = open(os.path.join(os.path.dirname(_ART_DIR), _file), encoding="utf-8").read()
+        for _how in (r'PATH \.\. "(\w+)"', r'"((?:Shield|Veiled)\w*)"', r'\bemblem = "(\w+)"'):
+            for _name in re.findall(_how, _text):
+                _drawn.add(_name)
+                if _name not in _ships:
+                    print("  Modules/Achievements/%s names %s, and no such texture ships" % (_file, _name))
+                    fail += 1
+_defs = open(os.path.join(os.path.dirname(_ART_DIR), "Defs.lua"), encoding="utf-8").read()
+_ranks = len(re.findall(r"^\t\{ share = ", _defs, re.M))
+if {"Rank%02d" % i for i in range(1, _ranks + 1)} != {n for n in _ships if n.startswith("Rank")}:
+    print("  %d ranks, and crests for %d" % (_ranks, len([n for n in _ships if n.startswith("Rank")])))
+    fail += 1
+if len(_drawn) < 10:
+    print("  only %d textures are drawn by name: this check reads Art.lua the wrong way" % len(_drawn))
+    fail += 1
+if not re.search(r"^  - art$", _pkg, re.M):
+    print("  .pkgmeta ships art/, where the paintings are")
+    fail += 1
+if fail == _before:
+    print("  ok  %d textures, %d drawn by name, a crest for each of %d ranks" % (len(_ships), len(_drawn), _ranks))
 
 print("\n== file references ==")
 # A file list with a typo in it is the other way to ship an addon that is

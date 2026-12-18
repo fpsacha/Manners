@@ -3605,7 +3605,7 @@ mutate("Favours.lua",
 
 # A favour announced by a character with every spell switched off.
 mutate("Favours.lua",
-       "\tif #ns.CastableBuffs() == 0 then return end\n",
+       '\tif #ns.CastableBuffs() == 0 then return ns.TellModules("Favour.Received", seen, true) end\n',
        "",
        "a favour noted with every spell off",
        expect="(every spell switched off): a favour was announced with nothing to offer",
@@ -3614,7 +3614,7 @@ mutate("Favours.lua",
 # A favour announced by a character whose pinned spell is not learned.
 mutate("Favours.lua",
        "\t\tlocal pinned = ns.PinnedBuff()\n"
-       "\t\tif pinned and not ns.IsBuffKnown(pinned) then return end\n",
+       '\t\tif pinned and not ns.IsBuffKnown(pinned) then return ns.TellModules("Favour.Received", seen, true) end\n',
        "",
        "a favour noted under an unlearned pin",
        expect="(the pinned spell not learned): a favour was announced with nothing",

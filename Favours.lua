@@ -79,9 +79,45 @@ do
 			from = s + 1
 		end
 	end
+	-- Somebody you thanked thanking you back: their emote at you, in the words
+	-- each client writes it in ("Anna thanks you."), what follows the name. From
+	-- EmotesTextData (THANK, EmotesText 97, the row whose target is you:
+	-- RelationshipFlags 1), wago.tools, Forever 1.60.1.71427, Classic Era
+	-- 1.15.9.71313 and retail 12.1.7.71423 in every language, the same on the
+	-- three but for Italian, which only retail has. Watched for two minutes
+	-- after a thank of Manners', and only while a module listens.
+	local THANKS_YOU = { " thanks you.", " dankt Euch.", " te da las gracias.", " vous remercie.",
+		" ti ringrazia.", " 당신에게 감사해 합니다.", " lhe agradece.", " благодарит вас.",
+		"对你表示感谢。", "對你表示感謝。" }
+	local ANSWER_SECONDS = 120
+	local expected = {} -- [filed name] = GetTime() of your thank
+	function ns.ExpectThanks(name, now)
+		if not ns.ModulesListen("Thanked.Echo") then return end
+		for who, at in pairs(expected) do
+			if now - at > ANSWER_SECONDS then expected[who] = nil end
+		end
+		expected[name] = now
+	end
+	local function Answered(text, sender)
+		if next(expected) == nil then return end
+		local short, now = ns.ShortName(sender), GetTime()
+		for name, at in pairs(expected) do
+			if now - at <= ANSWER_SECONDS and (name == sender or ns.ShortName(name) == short
+				or ns.FirstName(name) == short) then
+				for i = 1, #THANKS_YOU do
+					if text:sub(-#THANKS_YOU[i]) == THANKS_YOU[i] then
+						expected[name] = nil
+						return ns.TellModules("Thanked.Echo", name)
+					end
+				end
+				return
+			end
+		end
+	end
 	local function Echo(_, _, text, sender)
 		text, sender = plain(text), plain(sender)
 		if type(text) ~= "string" or type(sender) ~= "string" then return end
+		Answered(text, sender)
 		local me = plain(UnitName("player"))
 		if type(me) ~= "string" or not (sender == me or sender == ns.UnitFullName("player") or sender:sub(1, #me + 1) == me .. "-") then return end
 		-- An echo belongs to the thank whose name it holds, else to the newest.
@@ -406,6 +442,7 @@ do
 			local modules = _G.MannersAPI
 			if modules and type(modules.Fire) == "function" then
 				ns.Guard("module thank", modules.Fire, modules, "Thanked", name, now)
+				ns.ExpectThanks(name, now)
 			end
 		end
 		if not ok then
@@ -1151,9 +1188,10 @@ do
 		-- Nothing written here could ever reach a prompt with nothing castable for
 		-- anybody (a rogue, a buff not learned, every spell switched off, a pin on
 		-- one not learned): asked as the queue asks it.
-		if #ns.CastableBuffs() == 0 then return end
+		-- The modules hear of the buff all the same: a thank-you is an answer too.
+		if #ns.CastableBuffs() == 0 then return ns.TellModules("Favour.Received", seen, true) end
 		local pinned = ns.PinnedBuff()
-		if pinned and not ns.IsBuffKnown(pinned) then return end
+		if pinned and not ns.IsBuffKnown(pinned) then return ns.TellModules("Favour.Received", seen, true) end
 
 		-- Then the same question about this person, from what Sight read off the
 		-- token (the combat log, which never had one, has the class and the name).
@@ -1844,6 +1882,7 @@ do
 			local spell = tonumber(text:sub(#CLAIM_TAG + 1))
 			if not spell or text ~= CLAIM_TAG .. tostring(spell) or not ns.ALL_BUFF_IDS[spell]
 				or spell ~= math.floor(spell) then return true end
+			ns.ModulesMeet(sender)
 			local now = GetTime()
 			local claim = { spell = spell, sender = sender, at = now }
 			claims[#claims + 1] = claim
