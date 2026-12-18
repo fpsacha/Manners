@@ -1281,3 +1281,36 @@ do
 	end)
 	rawset(_G, "GetNormalizedRealmName", had)
 end
+
+-- A buff held to yourself (Offer to: Only me) is no share you take: said in the
+-- hello, the other mage would leave your half of the group without it.
+do
+	local scenario = "raidsplit: a buff held to me alone is handed back to the others of my class"
+	local chars = party()
+	with(scenario, { chars = chars }, function(ns, ctx)
+		local function tick(seconds)
+			Mock.advance(seconds or 1)
+			ns.addon:Tick()
+		end
+		Mock.frameEvent("PLAYER_ENTERING_WORLD")
+		tick(6)
+		tick(6)
+		-- The other mage, with whom the group is split.
+		hello(ns, chars[2])
+		tick(6)
+		local first = ctx.sent[#ctx.sent] and tostring(ctx.sent[#ctx.sent][2]) or ""
+		if not first:find(";intellect", 1, true) then
+			fail(scenario, "SKIPPED -- the first hello names no Intellect: " .. first)
+			return
+		end
+		local before = #ctx.sent
+		ns.db.profile.buff.meOnly.intellect = true
+		for _ = 1, 8 do tick(3) end
+		local last = tostring(ctx.sent[#ctx.sent][2])
+		if #ctx.sent == before then
+			fail(scenario, "the others are not told it is theirs now")
+		elseif last:find("intellect", 1, true) then
+			fail(scenario, "the hello still takes a share of it: " .. last)
+		end
+	end)
+end

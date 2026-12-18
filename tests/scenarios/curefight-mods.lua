@@ -285,8 +285,16 @@ do
 	with(s, {}, function(ns)
 		local who = option(ns, "curesFight")
 		if not who then fail(s, "no row on Who to buff") return end
-		if who.type ~= "description" then fail(s, "Who to buff draws a second switch: " .. tostring(who.type)) end
-		local text = type(who.name) == "function" and who.name() or tostring(who.name)
+		if who.type ~= "execute" then fail(s, "Who to buff draws a second switch: " .. tostring(who.type)) end
+		-- A button that says how the switch stands, and whose tooltip names it.
+		local p = ns.db.profile.prompt
+		local was = p.cureFight
+		p.cureFight = false
+		if who.name() ~= "Cure in a fight too: Off" then fail(s, "off, the button says " .. tostring(who.name())) end
+		p.cureFight = true
+		if who.name() ~= "Cure in a fight too: On" then fail(s, "on, the button says " .. tostring(who.name())) end
+		p.cureFight = was
+		local text = type(who.desc) == "function" and who.desc() or tostring(who.desc)
 		if not tostring(text):find("Show my cure on a button in a fight, only while somebody needs it", 1, true) then
 			fail(s, "the pointer does not name the switch: " .. tostring(text))
 		end

@@ -998,7 +998,8 @@ do
 			{ use = "yes", atLeast = 9, want = { true, 5 } },
 			{ use = false, atLeast = "x", want = { false, 3 } },
 			{ use = true, atLeast = 2.6, want = { true, 2 } },
-			{ use = true, atLeast = 1, want = { true, 2 } },
+			{ use = true, atLeast = 0, want = { true, 1 } },
+			{ use = true, atLeast = 1, want = { true, 1 } },
 		}) do
 			g.use, g.atLeast = case.use, case.atLeast
 			ns.ClampSettings()
@@ -2024,6 +2025,38 @@ do
 			fail(scenario, "a raid group of five is " .. tostring(told and told.group and told.group.size))
 		elseif told.sweep ~= "readycheck" or ns.Achievements.State().metrics.readyDays ~= 1 then
 			fail(scenario, "the modules are not told a ready check put them first: " .. tostring(told.sweep))
+		end
+		guarded(scenario, ns)
+		restore()
+	end
+end
+
+-- A threshold of one (GitHub issue 150: with the reagent waived the group
+-- version costs no more and lasts longer): one person missing it is enough.
+do
+	local scenario = "groupbuffs: at one, a single person missing it gets the group version"
+	local held = {}
+	for _, unit in ipairs({ "party1", "party2", "party3" }) do held[unit] = { [10157] = true } end
+	local ns, restore = session(scenario, mage({ held = held }))
+	if ns then
+		local all, singles = offers(ns, "intellect")
+		if singles ~= 1 or not all["Dain Moor"] or groupCast(ns) then
+			fail(scenario, "SKIPPED -- one missing it is not one single cast at three: " .. tostring(singles))
+		else
+			local slider = H.findOption(ns.optionsTable, "groupBuffsAtLeast")
+			if not slider or slider.min ~= 1 then fail(scenario, "the slider does not go down to one") end
+			ns.db.profile.groupBuffs.atLeast = 1
+			local group = groupCast(ns)
+			if not group then
+				fail(scenario, "at one, the single cast is still offered")
+			elseif group.name ~= "Dain Moor" then
+				fail(scenario, "the group cast is aimed at " .. tostring(group.name))
+			end
+			-- Held to yourself, no group version is ready for anybody, and nobody
+			-- is told you can cast one.
+			ns.db.profile.buff.meOnly.intellect = true
+			if ns.GroupReady(ns.db.profile, ns.CastableBuffs()) ~= nil then fail(scenario, "Only me leaves the group version ready") end
+			if groupCast(ns) then fail(scenario, "Only me, and the group cast is offered") end
 		end
 		guarded(scenario, ns)
 		restore()

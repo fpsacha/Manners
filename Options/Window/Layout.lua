@@ -645,6 +645,7 @@ ns.WindowLayout = {
 					{ "who.lowRankPassers", indent = true },
 					{ "who.skipNearbyClasses", indent = true, columns = 3 },
 					{ "who.skipHigherPassers", indent = true },
+					{ "who.higherPassersBy", indent = 2 },
 					-- Out in the world none of them.
 					{ "who.restingOnly", indent = true },
 				} },

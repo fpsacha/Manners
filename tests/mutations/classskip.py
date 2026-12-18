@@ -110,3 +110,15 @@ mutate("Options/Who.lua",
        "\t\t\t\tvalues = ClassChoices,\n",
        "classskip: the grid is never greyed",
        expect="classskip: the grid lists the client's classes, ticked, and unticking stores it", script=S)
+
+mutate("Queue.lua",
+       "opts.passerLevel = mine + (tonumber(f.higherPassersBy) or 0) end\n",
+       "opts.passerLevel = mine end\n",
+       "passer level: the levels above yours are not added",
+       expect="classskip: a passer-by a few levels above is offered as far as the slider goes", script=S)
+
+mutate("Options/Who.lua",
+       "\t\t\t\tdisabled = function() return not (S().strangers and F().skipHigherPassers) end,\n",
+       "\t\t\t\tdisabled = function() return not S().strangers end,\n",
+       "passer level: the slider is live with its switch off",
+       expect="classskip: a passer-by a few levels above is offered as far as the slider goes", script=S)

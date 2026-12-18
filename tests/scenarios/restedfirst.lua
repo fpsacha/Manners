@@ -1,4 +1,4 @@
--- Sleeping bag before food and elixirs (ownBuffs.restedFirst), asked for on
+-- Sleeping bag before my consumables (ownBuffs.restedFirst), asked for on
 -- CurseForge: a player ate and drank their elixirs, then was reminded to lie
 -- in the Cozy Sleeping Bag for Well-Rested, and spent the elixirs' minutes
 -- lying down. With the switch on, food, flasks, elixirs and scrolls wait while
@@ -13,6 +13,7 @@ local fail, load = H.fail, H.load
 local strangers, freshPrompt, findOption = H.strangers, H.freshPrompt, H.findOption
 
 local BAG, RESTED, IN_BAG = 211527, 429959, 429960
+local SWORD, POLE = 2000001, 2000002
 local FED_NAME, MEAL_NAME = "Well Fed", "Nutritious Food"
 
 local function key(entry) return tostring(entry and entry.buff and entry.buff.key) end
@@ -26,7 +27,7 @@ end
 
 local world
 local TOUCHED = { "C_Item", "C_Spell", "C_UnitAuras", "C_Container", "UnitLevel", "GetMaxPlayerLevel", "IsMounted",
-	"IsSpellKnown", "IsPlayerSpell", "IsResting" }
+	"IsSpellKnown", "IsPlayerSpell", "IsResting", "GetInventoryItemID" }
 
 local function install()
 	rawset(_G, "C_Spell", nil)
@@ -45,6 +46,9 @@ local function install()
 		GetItemIconByID = function(id) return 7100000 + id end,
 		GetItemInfoInstant = function(id)
 			if id == BAG then return id, "Miscellaneous", "", "", 7100000 + id, 15, 0 end
+			-- A one-handed sword, in each hand where a scenario asks for them.
+			if id == SWORD then return id, "Weapon", "", "", 7100000 + id, 2, 7 end
+			if id == POLE then return id, "Weapon", "", "", 7100000 + id, 2, 20 end
 			return id, "Consumable", "", "", 7100000 + id, 0, 5
 		end,
 	})
@@ -203,5 +207,53 @@ do
 		if ns.db.profile.ownBuffs.restedFirst ~= true then fail(scenario, "turning it on wrote nothing") end
 		control.set({ "ownRestedFirst" }, false)
 		if ns.db.profile.ownBuffs.restedFirst ~= false then fail(scenario, "turning it off wrote nothing") end
+	end)
+end
+
+-- What goes on a weapon for a while waits as well (asked for on CurseForge: a
+-- warrior's stones came up ahead of the bag); a fishing lure does not.
+do
+	local scenario = "restedfirst: on, a weapon's stone waits for the bag too, a lure does not"
+	with(scenario, { first = true }, function(ns)
+		local stones, lures = 0, 0
+		local held = SWORD
+		rawset(_G, "GetInventoryItemID", function(unit, slot)
+			return unit == "player" and (slot == 16 or slot == 17) and held or nil
+		end)
+		ns.addon:PLAYER_EQUIPMENT_CHANGED()
+		local function verdicts(want)
+			for _, family in ipairs(ns.OWN_BUFFS.WARRIOR) do
+				if family.enhance then
+					ns.db.profile.ownBuffs.pick[family.key] = "auto"
+					for _, spell in ipairs(family.spells) do world.bags[spell.item] = 1 end
+				end
+			end
+			ns.ForgetScrolls()
+			ns.addon:BAG_UPDATE_DELAYED()
+			Mock.advance(1)
+			for _, family in ipairs(ns.OWN_BUFFS.WARRIOR) do
+				if family.enhance then
+					local _, _, _, why = ns.OwnVerdict(family, { now = GetTime(), name = ns.UnitFullName("player"), whenBuffed = "skip", refreshUnder = 0 })
+					if family.kind == "lure" then
+						-- On the pole, the only thing a lure goes on.
+						held = POLE
+						ns.addon:PLAYER_EQUIPMENT_CHANGED()
+						local spell
+						spell, _, _, why = ns.OwnVerdict(family, { now = GetTime(), name = ns.UnitFullName("player"), whenBuffed = "skip", refreshUnder = 0 })
+						held = SWORD
+						ns.addon:PLAYER_EQUIPMENT_CHANGED()
+						if spell then lures = lures + 1 else fail(scenario, "a lure waits: " .. tostring(why)) end
+					elseif want == (why == "rested") then
+						stones = stones + 1
+					else
+						fail(scenario, ("%s: %s, with the switch %s"):format(family.key, tostring(why), want and "on" or "off"))
+					end
+				end
+			end
+		end
+		verdicts(true)
+		ns.db.profile.ownBuffs.restedFirst = false
+		verdicts(false)
+		if stones == 0 or lures == 0 then fail(scenario, ("SKIPPED -- %d stones and %d lures judged"):format(stones, lures)) end
 	end)
 end

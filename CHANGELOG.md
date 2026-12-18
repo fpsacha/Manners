@@ -17,6 +17,8 @@
 - **Minimap menu:** *Move* under *Prompt*, and *Hide the minimap button*.
 
 ### Buffs I give
+- **Group buffs: *When this many need it* goes down to 1,** for a group version that costs you no reagent.
+- **Cure in a fight too:** a button right under *Cure my party and raid* shows whether the fight's own cure button is on, and opens its switch.
 - **A blessing for each class** stands open over *Buff order*, which it overrides.
 - **Reset this page** puts back only what is on the page.
 - **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. *My group* keeps a buff to your party or raid and you; passers-by are not offered it. Everyone stays the default.
@@ -28,9 +30,11 @@
 - **Prompt look** opens on every look at once, shelf by shelf with *For my class* first, four to a row: point at one to see it on the big preview with its name and description, click to keep it. The preview's arrows are gone.
 
 ### Passers-by
+- **Levels above mine that are still fine** (0), under *Skip passers-by above my level*: buff people a few levels above you and skip the rest.
 - **Give passers-by the lowest rank** (off), on People: somebody only passing by gets your first rank, to save mana.
 
 ### My own buffs
+- **Sleeping bag before my consumables** (was *before food and elixirs*) now holds back weapon stones, oils and poisons too.
 - **Righteous Fury only when I'm in a group** (off): Automatic no longer reminds a paladin who is alone, whatever their talents.
 
 ### Achievements

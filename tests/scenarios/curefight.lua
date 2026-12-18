@@ -1094,7 +1094,7 @@ with("curefight: the switch and its key sit under In a fight, after Mend Pet", {
 	if layout.parents["appearance.cureFightKey"] ~= "appearance.cureFight" then fail(scenario, "its key has no parent switch") end
 	local whoItems, wat = holder(layout, "who.curesFight")
 	if not whoItems then fail(scenario, "who.curesFight is not placed") return end
-	if pathOf(whoItems[wat - 1]) ~= "who.cureSeconds" then fail(scenario, "Who's row does not follow the seconds") end
+	if pathOf(whoItems[wat - 1]) ~= "who.cures" then fail(scenario, "Who's button is not right under Cure my party and raid") end
 	-- A key chosen on Look lands on the binding.
 	local key = option(ns, "cureFightKey")
 	if not key then fail(scenario, "no key control") return end

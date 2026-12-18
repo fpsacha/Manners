@@ -338,8 +338,8 @@ mutate("Modules/Combat/Options.lua",
 
 mutate("Modules/Combat/Options.lua",
        "api:InsertLayoutItems(\"who\", \"who.resStrangers\", {\n"
-       "\t\"who.curesNote\", \"who.cures\", \"who.curesStrangers\", \"who.curesSelf\",\n"
-       "\t{ \"who.cureSeconds\", indent = true }, \"who.curesFight\",\n"
+       "\t\"who.curesNote\", \"who.cures\", { \"who.curesFight\", indent = true }, \"who.curesStrangers\", \"who.curesSelf\",\n"
+       "\t{ \"who.cureSeconds\", indent = true },\n"
        "})\n",
        "api:InsertLayoutItems(\"who\", \"who.missing\", {})\n",
        "cures: the window places no control",

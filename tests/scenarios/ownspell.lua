@@ -712,9 +712,11 @@ end
 
 -- An Elemental Attractor: an item whose use casts Magical Awareness.
 local ATTRACTOR, AWARE, ROCK = 50001, 60001, 50002
-local function items(ns, bags)
+-- `more`: other items, as { [id] = { name, the spell its use casts } }.
+local function items(ns, bags, more)
 	local saved = rawget(_G, "C_Item")
 	local names = { [ATTRACTOR] = "Elemental Attractor", [ROCK] = "Plain Rock" }
+	for id, row in pairs(more or {}) do names[id] = row[1] end
 	rawset(_G, "C_Item", setmetatable({
 		GetItemCount = function(id) return bags[id] or 0 end,
 		GetItemNameByID = function(id) return names[id] end,
@@ -723,12 +725,33 @@ local function items(ns, bags)
 			for id, name in pairs(names) do if t == name or t == id then return id end end
 			return nil
 		end,
-		GetItemSpell = function(id) if id == ATTRACTOR then return "Magical Awareness", AWARE end end,
+		GetItemSpell = function(id)
+			if id == ATTRACTOR then return "Magical Awareness", AWARE end
+			if more and more[id] then return more[id][1], more[id][2] end
+		end,
 		IsUsableItem = function(id) return (bags[id] or 0) > 0 end,
 		RequestLoadItemDataByID = function() end,
 	}, { __index = saved or {} }))
 	if ns.ForgetScrolls then ns.ForgetScrolls() end
 	return function() rawset(_G, "C_Item", saved) end
+end
+
+-- Dragonbreath Chili (GitHub issue 147): no meal, so it can be put on the list.
+do
+	local scenario = "ownspell: items: Dragonbreath Chili is added by hand, not sent to Well Fed"
+	local CHILI, FLAMES = 12217, 15852
+	with(scenario, { names = { [FLAMES] = "Dragonbreath Chili" } }, function(ns)
+		local undo = items(ns, { [CHILI] = 3 }, { [CHILI] = { "Dragonbreath Chili", FLAMES } })
+		local line = add(ns, "Dragonbreath Chili")
+		if not (#list(ns) == 1 and list(ns)[1].item == CHILI) then
+			fail(scenario, "the chili was not taken onto the list: " .. tostring(line))
+		else
+			Mock.advance(5)
+			local entry = mine(ns)
+			if not (entry and entry.buff and entry.buff.item == CHILI) then fail(scenario, "the chili is not offered while its buff is off you") end
+		end
+		undo()
+	end)
 end
 
 do

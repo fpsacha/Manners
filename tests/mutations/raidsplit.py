@@ -485,3 +485,9 @@ mutate("Options/Diagnostics.lua",
        "",
        "raidsplit: the bug report leaves the hellos out",
        expect="the bug report does not count the users heard", script=S)
+
+mutate("Share.lua",
+       "\t\t\tif not buff.oneTarget and not (db.buff.meOnly and db.buff.meOnly[buff.key]) then\n",
+       "\t\t\tif not buff.oneTarget then\n",
+       "raidsplit: a buff held to me alone is still a share I take",
+       expect="raidsplit: a buff held to me alone is handed back to the others of my class", script=S)

@@ -16,6 +16,8 @@ stands now. Keep it short: what ships goes to the history file or away.
   the ledger's *Copy names* (143), names in Cyrillic (PR 127), Dragonbreath Chili out of the Well Fed foods (147:
   comment "Fixed in vX.Y.Z" and close it at the release), *Offer to* under each buff with *My group* (148: the same). Also clearer chat lines, Quick setup's /thank waits a moment, and three tooltips. See `## Unreleased` in `CHANGELOG.md`.
   Those three issues are closed already; their comments say "next update".
+  Also 149 (a few levels above yours), 150 (group buffs at 1), and two CurseForge asks of 18 December: the sleeping
+  bag before weapon stones (xh43k), and the way to the fight's cure from Buffs I give (xevas001).
 - **Prompt look rebuilt, gallery first** (on master, unreleased; the owner's word that the page's UX was
   disliked): no title over the page; the stage's arrows gone, its sample 300 wide, Wearing, the name and the shelf
   on one line over the look's description; a hairline after the Look tab; Look leads with *Use my class's look*

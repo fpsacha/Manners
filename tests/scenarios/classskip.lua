@@ -90,6 +90,33 @@ do
 	end)
 end
 
+-- How far above you is still fine (GitHub issue 149): none to begin with.
+do
+	local scenario = "classskip: a passer-by a few levels above is offered as far as the slider goes"
+	with(scenario, function(ns)
+		local slider = H.findOption(ns.optionsTable, "higherPassersBy")
+		if not slider then fail(scenario, "there is no slider") return end
+		local path = { "higherPassersBy" }
+		local level = 17
+		UnitLevel = function(unit)
+			if unit == "player" then return 14 end
+			if unit == "nameplate1" then return level end
+			return 14
+		end
+		if not slider.disabled() then fail(scenario, "the slider is live with the switch off") end
+		ns.db.profile.filters.skipHigherPassers = true
+		if slider.disabled() then fail(scenario, "the slider is greyed with the switch on") end
+		if slider.get(path) ~= 0 then fail(scenario, "the slider starts at " .. tostring(slider.get(path))) end
+		if queue(ns)[ANNA] then fail(scenario, "at 0, somebody three levels above is offered") end
+		slider.set(path, 2)
+		if queue(ns)[ANNA] then fail(scenario, "at 2, somebody three levels above is offered") end
+		slider.set(path, 3)
+		if not queue(ns)[ANNA] then fail(scenario, "at 3, somebody three levels above is not offered") end
+		level = 18
+		if queue(ns)[ANNA] then fail(scenario, "at 3, somebody four levels above is offered") end
+	end)
+end
+
 do
 	local scenario = "classskip: a higher level remembered is let go"
 	with(scenario, function(ns)

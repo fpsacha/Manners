@@ -206,7 +206,7 @@ mutate("Core.lua",
        "groupbuffs: a garbage switch is kept",
        expect="was repaired to", script=S)
 mutate("Core.lua",
-       "\t{ \"groupBuffs\", \"atLeast\", 2, 5 },\n",
+       "\t{ \"groupBuffs\", \"atLeast\", 1, 5 },\n",
        "",
        "groupbuffs: a garbage threshold is kept",
        expect="was repaired to", script=S)
@@ -467,3 +467,15 @@ mutate("Prompt/Macro.lua",
        "tostring(entry.inGroup),",
        "audit December: a group macro keeps its previous recipient",
        expect="groupbuffs: the same group cast", script="runscenarios.py")
+
+mutate("Options/Who.lua",
+       "\t\t\t\torder = 22,\n\t\t\t\tmin = 1,\n",
+       "\t\t\t\torder = 22,\n\t\t\t\tmin = 2,\n",
+       "groupbuffs: the slider stops at two",
+       expect="groupbuffs: at one, a single person missing it gets the group version", script=S)
+
+mutate("GroupBuffs.lua",
+       "\tif db.buff.meOnly and db.buff.meOnly[buff.key] then return nil end\n\treturn ns.BuffInfo(buff)\n",
+       "\treturn ns.BuffInfo(buff)\n",
+       "groupbuffs: Only me leaves the group version ready",
+       expect="groupbuffs: at one, a single person missing it gets the group version", script=S)

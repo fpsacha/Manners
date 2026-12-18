@@ -65,22 +65,31 @@ api:RegisterOptionsExtension("who", function(_, args)
 		hidden = NoCures, disabled = CuresOff,
 		get = Page.fGet, set = Page.fSet,
 	}
+	-- The cure button for a fight has its own switch, on In a fight, off: how it
+	-- stands and the way there, right under the switch for out of one (a
+	-- CurseForge report: the switch here was on, and nothing came in a fight).
 	args.curesFight = {
-		type = "description",
+		type = "execute",
 		name = function()
+			return L["Cure in a fight too: %s"]:format(Page.P().cureFight == true and L["On"] or L["Off"])
+		end,
+		desc = function()
 			return L["The cure button for a fight is set on its own page: %s, with its key and which cure Shift and Ctrl cast."]
 				:format(Page.RefTo(
 					L["Show my cure on a button in a fight, only while somebody needs it"],
 					"appearance.cureFight"))
 		end,
-		order = 14.95, width = "full",
+		order = 14.925,
 		hidden = function() return NoCures() or not ns.CureFight or not ns.CureLearned() end,
+		func = function()
+			if ns.OptionsWindow and ns.OptionsWindow:IsShown() then ns.WindowUI.Choose({ path = "appearance.cureFight" }) end
+		end,
 	}
 end)
 
 api:InsertLayoutItems("who", "who.resStrangers", {
-	"who.curesNote", "who.cures", "who.curesStrangers", "who.curesSelf",
-	{ "who.cureSeconds", indent = true }, "who.curesFight",
+	"who.curesNote", "who.cures", { "who.curesFight", indent = true }, "who.curesStrangers", "who.curesSelf",
+	{ "who.cureSeconds", indent = true },
 })
 
 local GROUPS = {

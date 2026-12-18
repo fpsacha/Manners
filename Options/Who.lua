@@ -1772,9 +1772,11 @@ function Page.BuildWhoTab()
 			groupBuffsAtLeast = {
 				type = "range",
 				name = L["When this many need it"],
-				desc = function() return select(2, ns.GroupBuffDescriptions()) end,
+				desc = function()
+					return select(2, ns.GroupBuffDescriptions()) .. " " .. L["At 1, even one person gets the group version."]
+				end,
 				order = 22,
-				min = 2,
+				min = 1,
 				max = 5,
 				step = 1,
 				hidden = NoGroupBuffs,
@@ -2038,6 +2040,19 @@ function Page.BuildWhoTab()
 				width = "full",
 				hidden = OnlyReachesGroup,
 				disabled = function() return not S().strangers end,
+				get = fGet,
+				set = fSet,
+			},
+			higherPassersBy = {
+				type = "range",
+				name = L["Levels above mine that are still fine"],
+				desc = L["At 0, only passers-by of your level or lower are offered. At 5, somebody up to five levels above you still is."],
+				order = 43.685,
+				min = 0,
+				max = 20,
+				step = 1,
+				hidden = OnlyReachesGroup,
+				disabled = function() return not (S().strangers and F().skipHigherPassers) end,
 				get = fGet,
 				set = fSet,
 			},

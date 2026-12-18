@@ -786,6 +786,9 @@ local defaults = {
 			-- a request and your target or focus are not held to it.
 			skipNearbyClasses = {},
 			skipHigherPassers = false,
+			-- With it on: how many levels above yours is still not too high
+			-- (GitHub issue 149). None, as the switch was before.
+			higherPassersBy = 0,
 			-- On: somebody who is only passing by gets the lowest rank you know,
 			-- to save mana (Prompt/Macro.lua, CastName; asked for on Discord).
 			lowRankPassers = false,
@@ -5018,7 +5021,7 @@ do
 	--   "nofoe"     Dampen, Amplify Magic or Ice Barrier, with no enemy near (its own switch, Buffs.lua `foe`)
 	--   "battle"    a gathering tracking, and you are in a battleground or an arena
 	--   "moving"    one cut short by moving (Buffs.lua, still), and you are moving or just stopped
-	--   "rested"    food, a flask, an elixir or a scroll, with the sleeping bag first (ns.RestedComesFirst)
+	--   "rested"    food, a flask, an elixir, a scroll or a weapon's stone, with the sleeping bag first (ns.RestedComesFirst)
 	-- Reminded only when none of the family is up; a timed buff (never a
 	-- toggle) also when it runs low with top-ups on, as for anybody, and a
 	-- charge shield (Buffs.lua, charges) down to its last few charges, which
@@ -5027,7 +5030,7 @@ do
 	-- (nil when nobody knows), the lead that made it due and its kind, as
 	-- the seventh to ninth returns (ns.LeadFor). `ctx` is the scan's: name,
 	-- now, whenBuffed, refreshUnder.
-	-- With "Sleeping bag before food and elixirs" on (ownBuffs.restedFirst):
+	-- With "Sleeping bag before my consumables" on (ownBuffs.restedFirst):
 	-- true while Well-Rested is switched on and the bag is due, held only by
 	-- your moving, or you are in it now (Unroll Bag
 	-- casting, or lying in the bag). Its cooldown alone holds nothing back.
@@ -5231,7 +5234,10 @@ do
 		-- Food, a flask, an elixir or a scroll while the sleeping bag comes
 		-- first (ownBuffs.restedFirst, asked for on CurseForge): it waits, so
 		-- its minutes are not spent lying in the bag.
-		if (family.consumable or family.food) and ns.RestedComesFirst(ctx) then
+		-- What goes on a weapon for a while (a stone, an oil, a poison) as well,
+		-- asked for on CurseForge; never a lure, which is for the line in the water.
+		if (family.consumable or family.food or family.enhance and family.kind ~= "lure")
+			and ns.RestedComesFirst(ctx) then
 			return nil, up, left, "rested", spell
 		end
 		-- A scroll is used, not cast: the bags, your level and your weapon
@@ -6363,6 +6369,7 @@ local LIMITS = {
 	{ "timing", "ownSkipMinutes", 0, 240 },
 	{ "timing", "graceSeconds", 10, 180 },
 	{ "filters", "minLevel", 1, ns.MaxPlayerLevel },
+	{ "filters", "higherPassersBy", 0, 20 },
 	{ "ask", "rest", 0, 600 },
 	{ "ask", "minLevel", 0, ns.MaxPlayerLevel },
 	{ "filters", "refreshUnder", 1, 60 },
@@ -6379,8 +6386,9 @@ local LIMITS = {
 	{ "prompt", "queueRows", 1, 5 },
 	{ "filters", "selfLead", 0, 10 },
 	{ "supplies", "size", 24, 80 },
-	-- Two is the least a group cast can beat, five a whole party.
-	{ "groupBuffs", "atLeast", 2, 5 },
+	-- One, for a group version that costs nothing and lasts longer (GitHub
+	-- issue 150: Forever's Reagent Economy); five is a whole party.
+	{ "groupBuffs", "atLeast", 1, 5 },
 	{ "groupBuffs", "lowStock", 1, 20 },
 }
 

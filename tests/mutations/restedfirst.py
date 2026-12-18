@@ -1,4 +1,4 @@
-# Mutations for Sleeping bag before food and elixirs (ownBuffs.restedFirst:
+# Mutations for Sleeping bag before my consumables (ownBuffs.restedFirst:
 # Core.lua ns.RestedComesFirst, InBag and OwnVerdict, Commands.lua, the My
 # Buffs options): off by default; on, food, flasks, elixirs and scrolls wait
 # while the bag is due or you lie in it, not for its cooldown alone. Each is
@@ -13,8 +13,8 @@ mutate("Core.lua",
        expect="a new profile's switch is", script=S)
 
 mutate("Core.lua",
-       "\t\tif (family.consumable or family.food) and ns.RestedComesFirst(ctx) then\n",
-       "\t\tif false and (family.consumable or family.food) and ns.RestedComesFirst(ctx) then\n",
+       "\t\t\tand ns.RestedComesFirst(ctx) then\n",
+       "\t\t\tand false then\n",
        "restedfirst: food never waits for the bag",
        expect="on, both missing", script=S)
 
@@ -53,3 +53,15 @@ mutate("Modules/MyBuffs/Layout.lua",
        "",
        "restedfirst: the switch not placed on the page",
        expect="who.ownRestedFirst", script=S)
+
+mutate("Core.lua",
+       "\t\tif (family.consumable or family.food or family.enhance and family.kind ~= \"lure\")\n",
+       "\t\tif (family.consumable or family.food)\n",
+       "restedfirst: a weapon's stone comes up ahead of the bag",
+       expect="restedfirst: on, a weapon's stone waits for the bag too, a lure does not", script=S)
+
+mutate("Core.lua",
+       "family.enhance and family.kind ~= \"lure\")\n",
+       "family.enhance)\n",
+       "restedfirst: a lure waits for the bag as well",
+       expect="restedfirst: on, a weapon's stone waits for the bag too, a lure does not", script=S)

@@ -608,6 +608,14 @@ local function Build(bucket, byClass, inRaid, ownSubgroup, pvp, memo)
 	return group
 end
 
+-- What the client knows of `buff`, or nil for one held to yourself (Offer to:
+-- Only me): its group version would reach everybody else, and with *When this
+-- many need it* at one you alone would bring it.
+local function GroupInfo(db, buff)
+	if db.buff.meOnly and db.buff.meOnly[buff.key] then return nil end
+	return ns.BuffInfo(buff)
+end
+
 -- The queue with the single casts a group cast replaces taken out and the
 -- group cast put in. `candidates` is CastableBuffs' answer for this scan.
 -- Nothing changes unless the setting is on, "My party and raid" is on (the
@@ -629,7 +637,7 @@ function ns.GroupCasts(queue, db, candidates, inRaid)
 
 	local ready
 	for _, buff in ipairs(candidates) do
-		local info = ns.BuffInfo(buff)
+		local info = GroupInfo(db, buff)
 		if info and info.groupRank and info.groupReagent then
 			local have = ReagentCount(info.groupReagent)
 			-- Waived, the bags have nothing to run out of, and the client has
@@ -749,7 +757,7 @@ function ns.GroupReady(db, candidates)
 	if not (settings and settings.use == true and db.sources.group) then return nil end
 	local ready
 	for _, buff in ipairs(candidates) do
-		local info = ns.BuffInfo(buff)
+		local info = GroupInfo(db, buff)
 		if info and info.groupRank and info.groupReagent then
 			ready = ready or {}
 			ready[buff.key] = true

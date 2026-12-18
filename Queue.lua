@@ -3630,7 +3630,7 @@ function ns.BuildQueue(watch)
 	}
 	if f.skipHigherPassers == true then
 		local mine = plain(UnitLevel("player"))
-		if type(mine) == "number" and mine > 0 then opts.passerLevel = mine end
+		if type(mine) == "number" and mine > 0 then opts.passerLevel = mine + (tonumber(f.higherPassersBy) or 0) end
 	end
 	if db.buff.shoutMelee == true then opts.shoutMelee = true end
 	if db.buff.shoutCombatInstances == true then

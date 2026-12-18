@@ -38,3 +38,9 @@ mutate("Modules/Combat/CureFight.lua",
        "local armed = true",
        "follow-up: an unarmed cure row still takes clicks",
        expect="curefight-mods: a blocked sole modifier", script="runscenarios.py")
+
+mutate("Modules/Combat/Options.lua",
+       "Page.P().cureFight == true and L[\"On\"] or L[\"Off\"])\n",
+       "L[\"Off\"])\n",
+       "curefight-mods: the button never says the fight's cure is on",
+       expect="curefight-mods: the switch is set in one place and Who to buff points at it", script=S)

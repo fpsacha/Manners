@@ -715,6 +715,8 @@ function Quick.GroupSummary()
 				local raidWide = ns.GROUP_IS_RAID and not ns.GROUP_BY_CLASS[ns.PlayerClass()]
 				if count == 0 then
 					parts[1] = L["%s: none in your bags, so group buffs are not offered."]:format(name)
+				elseif gb.atLeast == 1 then
+					parts[1] = L["Group buffs even for one person."]
 				elseif count then
 					parts[1] = (raidWide and L["Group buffs when %d of your party or raid need it (%s: %d in bags)."]
 						or L["Group buffs when %d of a party need it (%s: %d in bags)."])
