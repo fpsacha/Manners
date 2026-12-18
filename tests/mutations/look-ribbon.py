@@ -136,6 +136,13 @@ _m(RIBBON,
    "the options page told the icon is 30 whatever the height",
    expect="look-ribbon: the options page can state")
 
+# The same on the painted frame, which counts it from its socket.
+_m(RIBBON,
+   "\t\treturn math.floor(2 * g.socketR * Ribbon.paintedIconFill + 0.5)\n",
+   "\t\treturn 30\n",
+   "the options page told the painted frame's icon is 30 whatever the height",
+   expect="look-ribbon: the options page can state")
+
 _m(RIBBON,
    "\treturn (mode == \"icon\" or mode == \"both\") and p.showIcon and true or false,\n",
    "\treturn (mode == \"icon\" or mode == \"both\") and true or false,\n",

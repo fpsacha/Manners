@@ -19,16 +19,17 @@ mutate("Ledger.lua",
        expect="hunt3 ledger: a favour let go through the never-offer list says so", script=S)
 
 # Today's count of buffs given does not stop where the list's share does.
+PAST = "hunt3 ledger: today's gifts are counted past the list's end"
 mutate("Ledger.lua",
        "\t\tout.given = math.max(out.given, s.today.given)\n",
        "",
        "hunt3 ledger: today's gifts stop at 100",
-       expect="hunt3 ledger: today's gifts are counted past a hundred", script=S)
+       expect=PAST, script=S)
 mutate("Ledger.lua",
        "\ts.entries = kept\n\ts.today = nil\n",
        "\ts.entries = kept\n",
        "hunt3 ledger: Clear keeps today's count",
-       expect="hunt3 ledger: today's gifts are counted past a hundred", script=S)
+       expect=PAST, script=S)
 
 # Clear pressed between a return and its refusal.
 mutate("Ledger.lua",

@@ -352,6 +352,14 @@ do
 		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
 		if entryFor(ns, "Anna Aim") then fail(scenario, "water is offered with its switch off") end
 		if #ns.standingRequests ~= 0 then fail(scenario, "water pls was kept as a request with its switch off") end
+		-- Nor with another courtesy ticked: with none on, nothing listens for
+		-- any of them, whatever each one's own switch says.
+		db.sources.courtesyPortals = true
+		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		if #ns.standingRequests ~= 0 or entryFor(ns, "Anna Aim") then
+			fail(scenario, "with only portals ticked, water pls was taken as a request for water")
+		end
+		db.sources.courtesyPortals = false
 
 		local refresh = H.findOption(ns.optionsTable, "courtesyRefresh")
 		local portals = H.findOption(ns.optionsTable, "courtesyPortals")
@@ -375,8 +383,11 @@ do
 		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
 		local anna = entryFor(ns, "Anna Aim")
 		if not (anna and anna.courtesy) then fail(scenario, "water is not offered once its switch is ticked") end
-		-- Switched off again while she waits: the offer goes.
-		db.sources.courtesyRefresh = false
+		-- Switched off again while she waits, with portals on beside it and then
+		-- with nothing on: the offer goes.
+		db.sources.courtesyRefresh, db.sources.courtesyPortals = false, true
+		if entryFor(ns, "Anna Aim") then fail(scenario, "water is still offered after its switch was turned off, with portals on") end
+		db.sources.courtesyPortals = false
 		if entryFor(ns, "Anna Aim") then fail(scenario, "water is still offered after its switch was turned off") end
 		noErrors(scenario, ns)
 	end)

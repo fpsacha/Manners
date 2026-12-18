@@ -394,10 +394,11 @@ end
 Mock.reset()
 
 -- ------------------------------------------------------------------ busy
--- The list keeps two hundred rows, and today's favours were counted off it: on
--- a busy day this morning's fell off the end and the headline read "Returned
--- 135 of 135" after 150. The day's counts are kept apart from the list, like
--- the count of gifts already was.
+-- The list keeps only so many rows (two hundred once, a little over ten
+-- thousand now), and today's favours were counted off it: on a busy day this
+-- morning's fell off the end and the headline read "Returned 135 of 135" after
+-- 150. The day's counts are kept apart from the list, like the count of gifts
+-- already was.
 Mock.reset()
 do
 	local scenario = "hunt5 ledger: today's favours are counted past the list's end"
@@ -426,6 +427,27 @@ do
 				gifts = gifts + 1
 				Mock.advance(40)
 			end
+		end
+		-- Then an afternoon of gifts, put in as the ones above were left (one by
+		-- one, ten thousand are minutes here), and the last ten given the usual
+		-- way: the trim takes the oldest rows first, this morning's favours.
+		local AFTERNOON = 10000
+		for i = 1, AFTERNOON do
+			s.entries[#s.entries + 1] = { kind = "given", name = ("Passer %d"):format(i), at = time(),
+				spell = 1459, to = "stranger" }
+		end
+		s.totals.strangers, s.today.given = s.totals.strangers + AFTERNOON, s.today.given + AFTERNOON
+		for i = 1, 10 do
+			L.Settled(("Evening %d"):format(i), nil, { inGroup = false }, 1459)
+			Mock.advance(40)
+		end
+		gifts = gifts + AFTERNOON + 10
+		local listed = 0
+		for _, e in ipairs(s.entries) do
+			if e.kind == "received" then listed = listed + 1 end
+		end
+		if listed >= 150 then
+			fail(scenario, "SKIPPED -- the list still holds all 150 favours, so none is past its end")
 		end
 		local function check(summary, when)
 			if summary.received ~= 150 or summary.returned ~= 150 or summary.given ~= gifts then

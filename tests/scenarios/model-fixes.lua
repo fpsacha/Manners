@@ -36,20 +36,47 @@ local function canary(scenario, flavour, seed, steps)
 	math.randomseed(os.time() + math.floor(os.clock() * 1000))
 end
 
+-- The steps of a list played on a world left standing for `look`, which is put
+-- away after it; what `look` answers.
+local function after(flavour, seed, steps, look)
+	local W = world.X.replayTo({ dir = dir, flavour = flavour, seed = seed, steps = steps }, #steps + 1)
+	local ok, answer = pcall(look, W)
+	W.restoreFns()
+	Mock.reset()
+	if not ok then error(answer, 0) end
+	return answer
+end
+
 -- Never inside an instance (Who to buff) switched on from the options window
 -- while inside a party dungeon: the addon offers nobody, and the model must
--- not expect a passer-by to be offered. (The setting step's a picks the
--- control by its place in the layout: 0.5190 is who.quietInInstances on
--- Classic Era, the 164th of 315 since the rebuilt menu, the settings for
--- resurrection, cures, courtesies, asking and battlegrounds, and Start
--- here's three for milestones. A
--- layout that moves it again shows as this canary's mutation MISSED.)
-canary("model-fix: the model knows Never inside an instance", "vanilla", 97, {
-	"instance,0.250000,0.300000,0.300000,1,1.000",
-	"setting,0.519000,0.100000,0.100000,1,0.100",
-	"tick,0.100000,0.200000,0.300000,4,1.000",
-	"tick,0.100000,0.200000,0.300000,4,1.000",
-})
+-- not expect a passer-by to be offered. The setting step's a picks the control
+-- by its place among the window's, which every new setting moves: it is looked
+-- up, and the switch is seen to be on before the canary is believed.
+do
+	local scenario = "model-fix: the model knows Never inside an instance"
+	local flavour, seed, path = "vanilla", 97, "who.quietInInstances"
+	if load(scenario) and theWorld(scenario) then
+		local place = after(flavour, seed, {}, function(W)
+			local paths = world.X.controlPaths(W)
+			for i, p in ipairs(paths) do
+				if p == path then return (i - 0.5) / #paths end
+			end
+		end)
+		local steps = {
+			"instance,0.250000,0.300000,0.300000,1,1.000",
+			("setting,%.6f,0.100000,0.100000,1,0.100"):format(place or 0),
+		}
+		if not place then
+			fail(scenario, "SKIPPED -- the options window has no " .. path)
+		elseif not after(flavour, seed, steps, function(W) return W.ns.db.profile.filters.quietInInstances == true end) then
+			fail(scenario, "SKIPPED -- the setting step did not switch Never inside an instance on")
+		else
+			steps[3] = "tick,0.100000,0.200000,0.300000,4,1.000"
+			steps[4] = "tick,0.100000,0.200000,0.300000,4,1.000"
+			canary(scenario, flavour, seed, steps)
+		end
+	end
+end
 
 -- A shaman's Earth Shield cast from the bar on a group member lands with her
 -- as caster; when the top-up falls due the addon offers that member the

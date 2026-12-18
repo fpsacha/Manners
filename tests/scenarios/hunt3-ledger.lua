@@ -149,14 +149,15 @@ end
 Mock.reset()
 
 -- ------------------------------------------------------------------ today
--- The list keeps at most a hundred gifts, and today's "You gave N buffs
--- unprompted" was counted off the list -- so a mage in a city read "100" for the
--- rest of the day while the strangers tile kept climbing. The day's count is
--- kept apart from the list, survives a reload, comes down for a gift the game
--- refused, and goes back to nothing on Clear and at midnight.
+-- The list keeps only so many gifts (a hundred once, ten thousand now),
+-- and today's "You gave N buffs unprompted" was counted off the list -- so a
+-- mage in a city read the list's bound for the rest of the day while the
+-- strangers tile kept climbing. The day's count is kept apart from the list,
+-- survives a reload, comes down for a gift the game refused, and goes back to
+-- nothing on Clear and at midnight.
 Mock.reset()
 do
-	local scenario = "hunt3 ledger: today's gifts are counted past a hundred"
+	local scenario = "hunt3 ledger: today's gifts are counted past the list's end"
 	local realDate = date
 	local ns = load(scenario)
 	if ns then
@@ -174,19 +175,31 @@ do
 		end
 		local s = fresh(ns)
 		local L, T = ns.Ledger, ns.Ledger.TEXT
-		for i = 1, 150 do
+		-- The day so far, put in as the first gift left it (one by one, ten
+		-- thousand are minutes here); then 150 more given the usual way, which
+		-- carry the list past its end.
+		local EARLIER, ALL = 9900, 10050
+		L.Settled("Walker 0", nil, { inGroup = false }, 1459)
+		for i = 2, EARLIER do
+			s.entries[i] = { kind = "given", name = ("Early %d"):format(i), at = time(), spell = 1459, to = "stranger" }
+		end
+		s.totals.strangers, s.today.given = EARLIER, EARLIER
+		for i = 1, ALL - EARLIER do
 			L.Settled(("Walker %d"):format(i), nil, { inGroup = false }, 1459)
 			Mock.advance(3)
 		end
+		if #s.entries >= ALL then
+			fail(scenario, ("SKIPPED -- the list holds all %d gifts, so nothing here is past its end"):format(ALL))
+		end
 		local given = L.Summary().given
-		if given ~= 150 then
-			fail(scenario, ("150 buffs given unprompted today are counted as %d"):format(given))
+		if given ~= ALL then
+			fail(scenario, ("%d buffs given unprompted today are counted as %d"):format(ALL, given))
 		end
 		ns.addon:HandleSlash("ledger")
 		local window = L.Window()
 		local sub = window and window.subline:GetText() or ""
-		if not sub:find(T.GAVE_MANY:format(150), 1, true) then
-			fail(scenario, "after 150 gifts the line under the headline reads: " .. sub)
+		if not sub:find(T.GAVE_MANY:format(ALL), 1, true) then
+			fail(scenario, ("after %d gifts the line under the headline reads: %s"):format(ALL, sub))
 		end
 
 		-- A gift the game refused was never given.
@@ -194,16 +207,16 @@ do
 		L.Settled("Refused Walker", nil, { inGroup = false }, 1459)
 		L.Refused("Refused Walker", clock)
 		given = L.Summary().given
-		if given ~= 150 then
-			fail(scenario, ("a refused gift on top of 150 leaves today's count at %d"):format(given))
+		if given ~= ALL then
+			fail(scenario, ("a refused gift on top of %d leaves today's count at %d"):format(ALL, given))
 		end
 
 		-- A reload keeps the day's count; a damaged one is dropped, not trusted.
 		local second = load(scenario)
 		if second and pcall(function() second.addon:OnInitialize() end) then
 			given = second.Ledger.Summary().given
-			if given ~= 150 then
-				fail(scenario, ("after a reload today's 150 gifts read %d"):format(given))
+			if given ~= ALL then
+				fail(scenario, ("after a reload today's %d gifts read %d"):format(ALL, given))
 			end
 		end
 		ns.db.char.ledger.today = { day = "noon", given = -2 }

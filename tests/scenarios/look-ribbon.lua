@@ -2039,20 +2039,28 @@ withTree("look-ribbon: the options page can state what Ribbon does", ANNA, funct
 		-- two lines drawn over the rails).
 		if need > 24 and look.TwoLineHeight(size) ~= need then fail(scenario, "TwoLineHeight is not steady") end
 	end
-	-- The icon is sized by the height, and the page is told.
+	-- The icon is sized by the height, and the page is told: on the painted
+	-- frame and on Ribbon's own art (Earlier art), which count it each their way.
 	freshPrompt(ns, scenario)
 	local p = ns.db.profile.prompt
-	for _, height in ipairs({ 32, 44, 58, 72 }) do
-		p.height = height
-		p.style = "ribbon"
-		ns.Prompt:ApplyStyle()
-		local r = ns.Prompt:Regions()
-		local box = span(r.icon)
-		if not near(box[3] - box[1], look.IconSize(p), 0.5) then
-			fail(scenario, ("at %d tall the icon is %.1f and the page is told %d"):format(height, box[3] - box[1], look.IconSize(p)))
+	for _, classic in ipairs({ false, true }) do
+		local art = classic and "Earlier art" or "the painted frame"
+		for _, height in ipairs({ 32, 44, 58, 72 }) do
+			p.height = height
+			p.style, p.classicArt = "ribbon", classic
+			ns.Prompt:ApplyStyle()
+			local r = ns.Prompt:Regions()
+			local box = span(r.icon)
+			if not near(box[3] - box[1], look.IconSize(p), 0.5) then
+				fail(scenario, ("on %s at %d tall the icon is %.1f and the page is told %d"):format(art, height,
+					box[3] - box[1], look.IconSize(p)))
+			end
+		end
+		if look.IconSize({ width = 220, height = 72, classicArt = classic })
+			<= look.IconSize({ width = 220, height = 44, classicArt = classic }) then
+			fail(scenario, "on " .. art .. " a taller prompt has no bigger icon")
 		end
 	end
-	if look.IconSize({ width = 220, height = 72 }) <= look.IconSize({ width = 220, height = 44 }) then fail(scenario, "a taller prompt has no bigger icon") end
 	local ring, stripe = look.AccentCarriers({ accentMode = "icon", showIcon = true })
 	if not ring or stripe then fail(scenario, "the ring alone should carry the default marker") end
 end)

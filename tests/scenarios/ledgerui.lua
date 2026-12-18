@@ -394,15 +394,22 @@ end
 -- it has to; and the words a player needs whole -- the summary, the tabs, the
 -- tile labels, Clear in both its states, the badges -- fit, in German and
 -- Russian as well as English. Names and details may be cut: the tooltip tells
--- the whole of those.
-for _, locale in ipairs(LOCALES) do
+-- the whole of those. Run again with a fourth tab, which a module may add
+-- (Modules.lua, RegisterLedgerTab) and none of Manners' own does now: with the
+-- three alone there is room to spare in every language.
+for i = 1, 2 * #LOCALES do
+	local locale, fourth = LOCALES[(i - 1) % #LOCALES + 1], i > #LOCALES
 	local scenario = "ledgerui: long text fits or ellipsises (" .. locale .. ")"
 	withWindow(scenario, locale, function(ns)
 		busy(ns)
+		if fourth then MannersAPI:RegisterLedgerTab("fourth", ns.L["Achievements"], function() end) end
 		local window = open(ns, "all")
 		if not (window and window:IsShown()) then
 			fail(scenario, "SKIPPED -- /manners ledger did not open the window")
 			return
+		end
+		if #window.tabs ~= (fourth and 4 or 3) then
+			fail(scenario, ("SKIPPED -- the window has %d tabs"):format(#window.tabs))
 		end
 		local rect = newLayout()
 		local win = rect(window)
