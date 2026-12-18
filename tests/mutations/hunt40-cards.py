@@ -161,7 +161,7 @@ mutate("Looks/Previews.lua", "\tluxe = {\n\t\tname = {", "\tluxe_ = {\n\t\tname 
        "hunt40-cards: a look has no text recorded",
        expect=DATA, script=S)
 
-mutate("Looks/Previews.lua", "\t\treason = { l = 0.31653,", "\t\treason_ = { l = 0.31653,",
+mutate("Looks/Previews.lua", "\t\treason = { l = 0.31201, t = 0.58546,", "\t\treason_ = { l = 0.31201, t = 0.58546,",
        "hunt40-cards: a look records no reason line",
        expect=DATA, script=S)
 
