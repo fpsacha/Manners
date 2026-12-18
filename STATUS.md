@@ -34,8 +34,7 @@ stands now. Keep it short: what ships goes to the history file or away.
   18 December): fifty-three achievements and a pair per class, twelve ranks, data version 3 with nothing earned lost,
   the heraldry page (`art/achievements/`), the notice's banner, pinned goals on screen, this week's three with the
   seasons' seals, All characters, and hints that warm. How it is built: `.claude/docs/file-map.md`,
-  `.claude/docs/plan-modules.md`. Not yet through the whole suite, and the strings are not translated: the new and
-  retired keys wait for the menu's merge.
+  `.claude/docs/plan-modules.md`. Translated; spell names checked on wago.tools.
   **Ideas, not built** (the owner chooses; none is promised to players): *Familiar faces* (a list of the people you
   exchange buffs with, and an optional tooltip line); *Records and Your year* (dated personal bests, and a look back at
   twelve months); *looks for the banner and the shields* earned by rank; *Travel book* (a stamp for each zone you were

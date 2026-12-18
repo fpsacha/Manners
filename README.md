@@ -40,7 +40,7 @@ of Pandaria Classic** and **retail**, in nine languages.
 - **In character, if you like.** A line when you buff somebody, fitted to your
   race and class: the Forsaken alone have about a hundred.
 
-Optional modules, each off until you enable it: **Combat** (one prompt that
+Optional modules, each with its own switch (Achievements starts off): **Combat** (one prompt that
 lights up in a fight when an action you picked is needed), **My Buffs** (your
 own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
 **Pets** (pet care, and moments with your companion).
