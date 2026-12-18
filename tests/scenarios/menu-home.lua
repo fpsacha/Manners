@@ -110,7 +110,7 @@ do
 			ns.SetMenuView("full")
 			-- It says what is on and where each is switched, and names no version.
 			local text = ns.WindowBind.Text(ns.WindowBind.Item("general.modulesWelcome"), "name") or ""
-			if not text:find(ns.L["Optional modules are on. Choose which to keep."], 1, true) or text:find("%d%.%d") then
+			if not text:find(ns.L["Optional modules are on, all but Achievements. Choose which to use."], 1, true) or text:find("%d%.%d") then
 				fail(scenario, "the chooser says " .. text)
 			end
 		end)

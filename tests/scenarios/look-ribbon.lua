@@ -243,7 +243,8 @@ withTree("look-ribbon: Ribbon is registered, in the toc and translated; Whisper 
 			if not at or not line or #line < 4 then fail(scenario, code .. " has no translation of \"" .. english .. "\"") end
 			if at and line and line:find(english, 1, true) then fail(scenario, code .. " left \"" .. english .. "\" in English") end
 		end
-		if text:find("Whisper -- floating letters", 1, true) or text:find('L["Whisper"]', 1, true) then
+		-- L["Whisper"] itself is a sound's name since (Manners: Achievements).
+		if text:find("Whisper -- floating letters", 1, true) then
 			fail(scenario, code .. " still holds a translation of the Whisper look")
 		end
 	end

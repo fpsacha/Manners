@@ -6690,7 +6690,7 @@ L["Forget this character's achievements and counts. Other characters keep theirs
 L["Start this character over"] = "Diesen Charakter neu beginnen"
 L["Forget every achievement and count for this character? You can undo this until something new is counted."] = "Alle Erfolge und Zählungen dieses Charakters vergessen? Das lässt sich rückgängig machen, bis etwas Neues gezählt wird."
 L["This character starts over. Other characters keep theirs."] = "Dieser Charakter beginnt von vorn. Andere Charaktere behalten ihre Erfolge."
-L["When you reach a goal"] = "Wenn du ein Ziel erreichst"
+L["When you reach a goal"] = "Wenn Ihr ein Ziel erreicht"
 L["Pinned goals"] = "Angeheftete Ziele"
 L["On this page"] = "Auf dieser Seite"
 L["This character"] = "Dieser Charakter"

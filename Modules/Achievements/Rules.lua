@@ -1202,6 +1202,7 @@ end
 -- months of days, whose totals stay.
 local function Prune(st)
 	local today = DayNumber(Day())
+	if not today then return end
 	for field, kept in pairs({ capped = 2, week = WEEK_KEPT, days = DAYS_KEPT }) do
 		for day in pairs(st[field]) do
 			local n = DayNumber(day)

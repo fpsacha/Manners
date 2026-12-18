@@ -165,7 +165,9 @@ do
 		if #heard ~= 0 then fail(scenario, "told without a word back: " .. table.concat(heard, ", ")) end
 		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna dankt Euch.", "Anna")
 		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", "Anna Aim")
-		if table.concat(heard, ", ") ~= "Anna Aim" then
+		-- A client with no surnames files her under the first name alone.
+		local filed = (Mock.flavour == "vanilla" or Mock.flavour == "tbc") and "Anna" or "Anna Aim"
+		if table.concat(heard, ", ") ~= filed then
 			fail(scenario, "Anna's thank back was told as: " .. table.concat(heard, ", "))
 		end
 		Mock.advance(400)
