@@ -269,10 +269,24 @@ mutate("Favours.lua",
        "thank-unseen: classic: the log read only for People who buff me",
        expect="thank-unseen: classic: a stranger the log names and no token holds is whispered by name", script=S)
 
+# The whisper is addressed twice in Speech.lua (ns.ThankWhisper): for an In
+# character line, and for a line of the player's own. Each is undone by itself.
 mutate("Speech.lua",
+       "\t\tif not (rp and rp.Pick) then return false end\n"
+       "\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
        "\t\t\ttargetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })\n",
+       "\t\tif not (rp and rp.Pick) then return false end\n"
+       "\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
        "\t\t\ttargetName = not unit and seen.name or nil, guid = nil })\n",
        "thank-unseen: classic: the log's GUID not handed to the whisper",
+       expect="thank-unseen: classic: a stranger the log names and no token holds is whispered by name", script=S)
+
+mutate("Speech.lua",
+       "\t\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
+       "\t\t\t\ttargetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })\n",
+       "\t\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
+       "\t\t\t\ttargetName = not unit and seen.name or nil, guid = nil })\n",
+       "thank-unseen: classic: the log's GUID not handed to the whisper of your own line",
        expect="thank-unseen: classic: a stranger the log names and no token holds is whispered by name", script=S)
 
 mutate("Favours.lua",
@@ -288,9 +302,21 @@ mutate("Favours.lua",
        expect="thank-unseen: classic: somebody you will buff back is not whispered", script=S)
 
 mutate("Speech.lua",
+       "\t\tif not (rp and rp.Pick) then return false end\n"
+       "\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
        "\t\t\ttargetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })\n",
+       "\t\tif not (rp and rp.Pick) then return false end\n"
+       "\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
        "\t\t\ttargetName = nil, guid = not unit and seen.guid or nil })\n",
        "thank-unseen: classic: a bare name whispered unasked",
+       expect="thank-unseen: classic: a bare name the client will not place on your realm is not whispered", script=S)
+
+mutate("Speech.lua",
+       "\t\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
+       "\t\t\t\ttargetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })\n",
+       "\t\t\tlocal to = WhisperName({ name = seen.name, unit = unit,\n"
+       "\t\t\t\ttargetName = nil, guid = not unit and seen.guid or nil })\n",
+       "thank-unseen: classic: a bare name whispered unasked in your own line",
        expect="thank-unseen: classic: a bare name the client will not place on your realm is not whispered", script=S)
 
 mutate("Favours.lua",

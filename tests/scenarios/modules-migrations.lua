@@ -658,55 +658,72 @@ do
 end
 
 do
+	-- Twice: with the modules loaded and then switched off, where a module's own
+	-- reset list may have taken the core's place (Modules/Combat/Options.lua
+	-- puts its own over Page.RESET.combat), and with none of them loaded, as
+	-- somebody who keeps them off has them, where the core's lists and
+	-- RESET_MODULE_PATH (Options/Advanced.lua) alone keep the choices.
 	local scenario = "modules: core page resets keep settings owned by disabled modules"
-	Mock.reset()
-	Mock.class = "HUNTER"
-	local ns = load(scenario)
-	if not ns then return end
-	drive(scenario, ns)
-	local states = {
-		Manners_Combat = 2, Manners_MyBuffs = 2, Manners_Services = 2,
-	}
-	local realC = rawget(_G, "C_AddOns")
-	rawset(_G, "C_AddOns", {
-		GetAddOnEnableState = function(folder) return states[folder] or 2 end,
-		EnableAddOn = function(folder) states[folder] = 2 end,
-		DisableAddOn = function(folder) states[folder] = 0 end,
-	})
-	MannersAPI:SetModuleEnabled("combat", false)
-	MannersAPI:SetModuleEnabled("mybuffs", false)
-	MannersAPI:SetModuleEnabled("services", false)
-	local profile = ns.db.profile
-	profile.prompt.breakFree = true
-	profile.prompt.cureFight = true
-	profile.prompt.cureFightEach = false
-	profile.prompt.fightButtons = "always"
-	profile.prompt.cureFightMods.PRIEST = { plain = 17, shift = 18, ctrl = 0 }
-	profile.sources.cures = true
-	profile.sources.curesStrangers = true
-	profile.sources.curesSelf = true
-	profile.filters.cureSeconds = 55
-	profile.beast.fightMend = true
-	profile.beast.feed = not ns.defaults.profile.beast.feed
-	profile.supplies.size = 73
-	profile.buff.optIn.fireshield = true
-	ns.OptionsPage.ResetPage("who")
-	ns.OptionsPage.ResetPage("appearance")
-	ns.OptionsPage.ResetPage("pet")
-	if profile.beast.feed ~= ns.defaults.profile.beast.feed then
-		fail(scenario, "the active pet page did not reset Feed Pet")
+	for _, coreOnly in ipairs({ false, true }) do
+		local how = coreOnly and "never loaded" or "loaded, then switched off"
+		Mock.reset()
+		Mock.class = "HUNTER"
+		local ns = load(scenario, coreOnly)
+		if ns then
+			drive(scenario, ns)
+			local states = {
+				Manners_Combat = 2, Manners_MyBuffs = 2, Manners_Services = 2,
+			}
+			local realC = rawget(_G, "C_AddOns")
+			rawset(_G, "C_AddOns", {
+				GetAddOnEnableState = function(folder) return states[folder] or 2 end,
+				EnableAddOn = function(folder) states[folder] = 2 end,
+				DisableAddOn = function(folder) states[folder] = 0 end,
+			})
+			MannersAPI:SetModuleEnabled("combat", false)
+			MannersAPI:SetModuleEnabled("mybuffs", false)
+			MannersAPI:SetModuleEnabled("services", false)
+			local profile, defaults = ns.db.profile, ns.defaults.profile
+			-- Each away from its default, or a reset would leave it as it stands.
+			local chosen = {
+				{ "prompt", "breakFree", true }, { "prompt", "cureFight", true }, { "prompt", "cureFightEach", false },
+				{ "prompt", "fightButtons", "always" }, { "sources", "cures", true }, { "sources", "curesStrangers", true },
+				{ "sources", "curesSelf", true }, { "filters", "cureSeconds", 55 }, { "beast", "fightMend", true },
+				{ "supplies", "size", 73 },
+			}
+			for _, choice in ipairs(chosen) do
+				local section, key, value = choice[1], choice[2], choice[3]
+				if defaults[section][key] == value then
+					fail(scenario, ("SKIPPED -- %s.%s is %s by default, so a reset of it would not show")
+						:format(section, key, tostring(value)))
+				end
+				profile[section][key] = value
+			end
+			profile.prompt.cureFightMods.PRIEST = { plain = 17, shift = 18, ctrl = 0 }
+			profile.beast.feed = not defaults.beast.feed
+			profile.buff.optIn.fireshield = true
+			ns.OptionsPage.ResetPage("who")
+			ns.OptionsPage.ResetPage("appearance")
+			ns.OptionsPage.ResetPage("pet")
+			-- My pet's own page, reset while its module is on.
+			if not coreOnly and profile.beast.feed ~= defaults.beast.feed then
+				fail(scenario, "the active pet page did not reset Feed Pet")
+			end
+			ns.OptionsPage.ResetPage("fight")
+			local lost = {}
+			for _, choice in ipairs(chosen) do
+				if profile[choice[1]][choice[2]] ~= choice[3] then lost[#lost + 1] = choice[1] .. "." .. choice[2] end
+			end
+			local mods = profile.prompt.cureFightMods.PRIEST
+			if not (mods and mods.plain == 17) then lost[#lost + 1] = "prompt.cureFightMods" end
+			if profile.buff.optIn.fireshield ~= true then lost[#lost + 1] = "buff.optIn.fireshield" end
+			if #lost > 0 then
+				fail(scenario, ("a disabled module's saved choice was reset by a core page (the modules %s): %s")
+					:format(how, table.concat(lost, ", ")))
+			end
+			rawset(_G, "C_AddOns", realC)
+		end
 	end
-	ns.OptionsPage.ResetPage("fight")
-	local kept = profile.prompt.breakFree == true and profile.prompt.cureFight == true
-		and profile.prompt.cureFightEach == false and profile.prompt.fightButtons == "always"
-		and profile.prompt.cureFightMods.PRIEST
-		and profile.prompt.cureFightMods.PRIEST.plain == 17
-		and profile.sources.cures == true and profile.sources.curesStrangers == true
-		and profile.sources.curesSelf == true and profile.filters.cureSeconds == 55
-		and profile.beast.fightMend == true and profile.supplies.size == 73
-		and profile.buff.optIn.fireshield == true
-	if not kept then fail(scenario, "a disabled module's saved choice was reset by a core page") end
-	rawset(_G, "C_AddOns", realC)
 end
 
 do

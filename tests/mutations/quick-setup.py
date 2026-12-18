@@ -82,11 +82,14 @@ mutate("Options/Start.lua",
        expect="quick-setup: a class with nothing to give is not asked",
        script="runscenarios.py")
 
-# The note shown to somebody who says nothing.
+# The hint shown to somebody who says nothing: its button. The note's own
+# speechOff() is doubled by the window, which draws no note under a switch that
+# is off (WindowPage.lua, UnderOff; tests/mutations/menu.py undoes that); a
+# button that is not greyed stays, so this rule alone takes it away.
 mutate("Options/Say.lua",
-       "\t\t\t\thidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n\t\t\t\tname = \"|cff888888\"",
-       "\t\t\t\thidden = function() return not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n\t\t\t\tname = \"|cff888888\"",
-       "nameplate note while silent",
+       "\t\t\t\thidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n\t\t\t\t-- The client refuses the setting in a fight.\n",
+       "\t\t\t\thidden = function() return not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n\t\t\t\t-- The client refuses the setting in a fight.\n",
+       "nameplate note while silent: its button stays",
        expect="quick-setup: the nameplate note shows only while speaking with them off (silent, nameplates off)",
        script="runscenarios.py")
 

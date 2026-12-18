@@ -246,6 +246,8 @@ mutate("Options/Advanced.lua",
        expect="modules: core page resets keep settings owned by disabled modules",
        script=S)
 
+# Holds while Combat is not loaded: loaded, its own list is the Combat page's
+# (Modules/Combat/Options.lua), and keeps everything while the module is off.
 mutate("Options/Advanced.lua",
        "\t[\"prompt.cureFight\"] = \"combat\",\n",
        "",

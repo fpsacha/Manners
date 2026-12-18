@@ -176,9 +176,13 @@ local function measure(scenario, situation, check, prepare, client, what)
 	local world = World.new({ situation = situation, class = "MAGE", never = 50 })
 	local realPcall, realXpcall = pcall, xpcall
 	local count, sites, counting = 0, {}, false
+	-- ns.safecall and ns.safecallok, whose one pcall line says nothing of who
+	-- asked: a call through them is charged to the line that called them.
+	local wrappers = {}
 	local function counted()
 		count = count + 1
-		local where = site(3)
+		local caller = debug.getinfo(3, "f")
+		local where = site(caller and wrappers[caller.func] and 4 or 3)
 		sites[where] = (sites[where] or 0) + 1
 	end
 	local result
@@ -186,6 +190,7 @@ local function measure(scenario, situation, check, prepare, client, what)
 		world.install()
 		local ns = load(scenario)
 		if not ns then return end
+		wrappers[ns.safecall], wrappers[ns.safecallok] = true, true
 		if world.W.wantGroupCast and not world.canGroupCast(ns) then return end
 		world.start(ns)
 		if prepare then prepare(ns) end
@@ -407,6 +412,17 @@ do
 	local scenario = "perf-budget: a scan stays inside its pcall budget on every client"
 	eachPlace(scenario, { pcalls = true }, 1, function(result, ceiling, label)
 		judge(scenario, result, ceiling, label)
+		-- Battle.lua asks where you are every two seconds, protected only until
+		-- the game has answered once, and nothing else of it runs outside a
+		-- battleground or an arena, which none of these places is. Asked
+		-- protected every time it is one pcall in five scans, far inside the
+		-- room the ceilings leave, so it is looked for by its file.
+		for where, n in pairs(result and result.sites or {}) do
+			if where:find("^Battle%.lua:") then
+				fail(scenario, ("%s: %s made %d protected calls in %d scans, where the game had already answered")
+					:format(label, where, n, COUNTED))
+			end
+		end
 	end)
 end
 

@@ -1684,7 +1684,9 @@ prints what each measures. No addon file keeps a copy of `pcall` of its own, or
 the counter could not see it; the first scenario there checks that. A count
 under three per scan (the Guards alone make three) fails as a counter that is
 not counting, and a count over the ceiling fails with the measured figure and
-the five lines charged most.
+the five lines charged most, a call through `ns.safecall` charged to the line
+that made it. The same count fails on any pcall from `Battle.lua`: one every two
+seconds, outside a battleground, is too few for a ceiling to show.
 
 Measured at 1.7.4 (pcalls per scan, a mage): idle about 8, city about 10,
 dungeon about 9.5, raid 14 to 16, raid with group casts about 16. A raid scan

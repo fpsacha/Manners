@@ -71,8 +71,11 @@ mutate("Modules/MyBuffs/Options.lua",
        "dampenmagic: the switch writes nothing",
        expect="turning it off wrote nothing", script=S)
 
+# Named by its spell: Righteous Fury's and Amplify Magic's switches end alike.
 mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\t\tlocal spell = ns.FindOwnSpell(\"dampenmagic\")\n"
        "\t\t\t\t\treturn not (spell and ns.OwnSpellKnown(spell))\n",
+       "\t\t\t\t\tlocal spell = ns.FindOwnSpell(\"dampenmagic\")\n"
        "\t\t\t\t\treturn false\n",
        "dampenmagic: the switch shown to every mage",
        expect="shown to a mage without Dampen Magic", script=S)

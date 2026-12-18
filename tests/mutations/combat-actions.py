@@ -218,6 +218,8 @@ mutate("Modules/Combat/Moments.lua",
        "combat actions: a dark card has no cover, so a click casts anyway",
        expect=N + "one click casts where only the game knows; a dark card swallows it", script=S)
 
+# A learned spell's icon is found by its name as well (Widgets.lua,
+# W.SpellIcon); a mana gem, no spell, has only this.
 mutate("Modules/Combat/Options.lua",
        "\t\t\t\timage = function() return ns.Moments.IconOf(row.key) end,\n",
        "",

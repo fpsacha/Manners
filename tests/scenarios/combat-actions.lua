@@ -738,17 +738,32 @@ end
 
 do
 	-- A switch that names a spell wears its icon in the window, between the box
-	-- and the name, so the name moves right to make room.
+	-- and the name, so the name moves right to make room. The window finds a
+	-- spell of yours in a switch's words by itself (Widgets.lua, W.SpellIcon),
+	-- so Pummel has its icon twice over; a mana gem is an item, which only the
+	-- switch's own `image` knows the picture of. Every spell and item has a
+	-- picture of its own here (the mock gives them all one).
 	local scenario = "combat-actions: a combat action's switch wears its spell's icon"
-	Mock.reset()
-	Mock.class = "WARRIOR"
-	Mock.knownSpells = { [6552] = true, [2565] = true }
-	local ns = load(scenario)
-	if ns then
+	local function build(flavour, class, spells, bags, key)
+		Mock.reset()
+		if flavour then Mock.setFlavour(flavour) end
+		Mock.class = class
+		Mock.knownSpells = spells
+		local realSpell, realItem = C_Spell, C_Item
+		rawset(_G, "C_Spell", setmetatable({
+			GetSpellTexture = function(id) return 1000000 + id end,
+		}, { __index = realSpell }))
+		rawset(_G, "C_Item", setmetatable({
+			GetItemCount = function(id) return bags[id] and 1 or 0 end,
+			GetItemNameByID = function(id) return bags[id] end,
+			GetItemIconByID = function(id) return 7000000 + id end,
+		}, { __index = realItem }))
+		local ns = load(scenario)
+		if not ns then return nil end
 		drive(scenario, ns)
 		ns.Guard("probe combat actions", ns.ProbeCapabilities)
-		local entry = ns.caps.moments and ns.caps.moments.byKey["combat-interrupt-pummel"]
-		if not entry then fail(scenario, "Pummel was not learned") Mock.reset() return end
+		local entry = ns.caps.moments and ns.caps.moments.byKey[key]
+		if not entry then fail(scenario, key .. " was not learned") return nil end
 		local ctx = { changes = {}, holds = {}, pages = {}, relayouts = 0 }
 		ctx.Window = CreateFrame("Frame", "MannersOptionsIconTest", UIParent)
 		ctx.Window:SetSize(1100, 720)
@@ -758,13 +773,16 @@ do
 		ctx.Relayout = function(row) row:Layout(row.width) end
 		local suffix = entry.row.key:sub(1, 1):upper() .. entry.row.key:sub(2)
 		local item = ns.WindowBind.Item("appearance.moment" .. suffix:gsub("[^%w_]", "_"), {}, ctx)
-		if not item then fail(scenario, "the model has no switch for Pummel") Mock.reset() return end
+		if not item then fail(scenario, "the model has no switch for " .. key) return nil end
 		local row = ns.WindowWidgets.Build("toggle", ctx.Window, item)
 		row:Refresh()
 		row:Layout(560)
-		local want = ns.Moments.IconOf(entry.row.key)
-		if want == nil then fail(scenario, "Pummel has no icon to wear") end
-		if not row.icon:IsShown() or ns.WindowWidgets.Image(row) ~= want then
+		return ns, row
+	end
+	local spellTable, itemTable = rawget(_G, "C_Spell"), rawget(_G, "C_Item")
+	local ns, row = build(nil, "WARRIOR", { [6552] = true, [2565] = true }, {}, "combat-interrupt-pummel")
+	if row then
+		if not row.icon:IsShown() or ns.WindowWidgets.Image(row) ~= 1006552 then
 			fail(scenario, "the switch shows no Pummel icon: " .. tostring(ns.WindowWidgets.Image(row)))
 		end
 		local point = row.label.points and row.label.points[#row.label.points]
@@ -772,6 +790,13 @@ do
 		-- The icon is 24 wide at the row's left edge: the name starts clear of it.
 		if not (x and x >= 24) then fail(scenario, "the name sits over the icon (x=" .. tostring(x) .. ")") end
 	end
+	-- On Forever: not every client has this gem.
+	ns, row = build("camelot", "MAGE", { [10054] = true }, { [8008] = "Mana Ruby" }, "managem")
+	if row and (not row.icon:IsShown() or ns.WindowWidgets.Image(row) ~= 7008008) then
+		fail(scenario, "the mana gem's switch does not show the gem: " .. tostring(ns.WindowWidgets.Image(row)))
+	end
+	rawset(_G, "C_Spell", spellTable)
+	rawset(_G, "C_Item", itemTable)
 	Mock.reset()
 end
 

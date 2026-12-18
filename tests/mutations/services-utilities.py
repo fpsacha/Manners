@@ -65,11 +65,14 @@ mutate("Modules/Services/FireShield.lua",
        expect="services-module: target refreshments and Fire Shield attach",
        script=S)
 
-mutate("Modules/Services/Options.lua",
-       "end, layout, \"modules\")",
-       "end, layout, \"support\")",
+# The sidebar's own list places the page (Layout.lua, `groups`), loaded or not;
+# the group a module asks for as it registers (RegisterOptionsPage) is read only
+# for a page that list does not name.
+mutate("Options/Window/Layout.lua",
+       "\t\t{ \"self\", \"combat\", \"services\", \"pet\", \"achievements\" },\n",
+       "\t\t{ \"self\", \"combat\", \"pet\", \"achievements\" },\n",
        "services-utilities: the Services options page leaves its module group",
-       expect="services-module: target refreshments and Fire Shield attach",
+       expect="Services is outside the Optional modules group",
        script=S)
 
 mutate("Modules.lua",

@@ -35,7 +35,8 @@ mutate(B,
        expect="a client that will not say where you are", script=S)
 
 # The read protected every time it is made: one more pcall every two seconds
-# on every scan anywhere, with nobody in a battleground.
+# on every scan anywhere, with nobody in a battleground. A fifth of a pcall a
+# scan, which no ceiling shows: the scenario looks for it by its file.
 mutate(B,
        "\t\tif inside ~= nil or kind ~= nil then answered = ask end\n",
        "",

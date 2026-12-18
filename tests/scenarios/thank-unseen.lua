@@ -600,16 +600,27 @@ do
 	end
 end
 
+-- What the whisper says: an In character line, or one of your own thank-you
+-- lines. Each is sent by a path of its own (Speech.lua, ns.ThankWhisper), and
+-- each has to ask the client who the name is.
+local SAID = { { "an In character line", "" }, { "a line of your own", "Thank you, {name}!" } }
+
 do
 	local scenario = "thank-unseen: classic: a stranger the log names and no token holds is whispered by name"
-	classic(scenario, { unseen = true, whisper = true, thank = false, owed = false }, function(ns)
-		fromTheLog(ns)
-		if #whispers ~= 1 then fail(scenario, ("%d whispers went"):format(#whispers)) return end
-		if whispers[1].target ~= "Petra" or whispers[1].channel ~= "WHISPER" then
-			fail(scenario, "the whisper went: " .. listed())
-		end
-		if #emotes ~= 0 then fail(scenario, "an emote went with the /thank off") end
-	end)
+	for _, case in ipairs(SAID) do
+		classic(scenario, { unseen = true, whisper = true, thank = false, owed = false }, function(ns)
+			ns.db.profile.speech.thankOwn = case[2]
+			fromTheLog(ns)
+			if #whispers ~= 1 then fail(scenario, ("%s: %d whispers went"):format(case[1], #whispers)) return end
+			if whispers[1].target ~= "Petra" or whispers[1].channel ~= "WHISPER" then
+				fail(scenario, case[1] .. ": the whisper went: " .. listed())
+			end
+			if (whispers[1].text == "Thank you, Petra!") ~= (case[2] ~= "") then
+				fail(scenario, "SKIPPED -- not " .. case[1] .. ": " .. listed())
+			end
+			if #emotes ~= 0 then fail(scenario, "an emote went with the /thank off") end
+		end)
+	end
 end
 
 do
@@ -632,11 +643,14 @@ end
 
 do
 	local scenario = "thank-unseen: classic: a bare name the client will not place on your realm is not whispered"
-	classic(scenario, { unseen = true, whisper = true, thank = false, owed = false }, function(ns)
-		Mock.guids = { ["Player-1-PETRA"] = { class = "PRIEST", name = "Petra" } }
-		fromTheLog(ns)
-		if #whispers ~= 0 then fail(scenario, "whispered a name of no known realm: " .. listed()) end
-	end)
+	for _, case in ipairs(SAID) do
+		classic(scenario, { unseen = true, whisper = true, thank = false, owed = false }, function(ns)
+			ns.db.profile.speech.thankOwn = case[2]
+			Mock.guids = { ["Player-1-PETRA"] = { class = "PRIEST", name = "Petra" } }
+			fromTheLog(ns)
+			if #whispers ~= 0 then fail(scenario, case[1] .. ": whispered a name of no known realm: " .. listed()) end
+		end)
+	end
 end
 
 do
