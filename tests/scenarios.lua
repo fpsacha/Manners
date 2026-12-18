@@ -11106,7 +11106,7 @@ if ns then
 		local saidAgain = firstLogin(again)
 		if not saidAgain then
 			fail(scenario, "the second session would not start")
-		elseif saidAgain:find("not automatic", 1, true) then
+		elseif saidAgain:find("For a key instead", 1, true) then
 			fail(scenario, "greeted all over again after a reload: " .. saidAgain)
 		elseif again.Prompt:InTest() then
 			fail(scenario, "put a preview up again after a reload")
@@ -11213,7 +11213,7 @@ ns = load("the greeting waits for the fight to end")
 if ns then
 	local scenario = "the greeting waits for the fight to end"
 	local said = firstLogin(ns) or ""
-	if said:find("not automatic", 1, true) then
+	if said:find("For a key instead", 1, true) then
 		fail(scenario, "greeted in the middle of a fight, where the prompt cannot be"
 			.. " put on screen at all: " .. said)
 	end
@@ -11235,7 +11235,7 @@ if ns then
 	Mock.printed = {}
 	withEmptyPrompt(function() ns.addon:PLAYER_REGEN_ENABLED() end)
 	local after = table.concat(Mock.printed, "\n")
-	if not after:find("not automatic", 1, true) then
+	if not after:find("For a key instead", 1, true) then
 		fail(scenario, "never came back for it once the fight ended: " .. after)
 	end
 	if not ns.Prompt:InTest() then
@@ -11312,7 +11312,7 @@ if ns then
 	Mock.printed = {}
 	withEmptyPrompt(function() ns.addon:HandleSlash("welcome") end)
 	local said = table.concat(Mock.printed, "\n")
-	if not said:find("not automatic", 1, true) then
+	if not said:find("For a key instead", 1, true) then
 		fail(scenario, "would not play for somebody who has seen it before: " .. said)
 	end
 	if not ns.Prompt:InTest() then
@@ -11344,7 +11344,7 @@ ns = load("an alt on the same account is greeted too")
 if ns then
 	local scenario = "an alt on the same account is greeted too"
 	local first = firstLogin(ns) or ""
-	if not first:find("not automatic", 1, true) then
+	if not first:find("For a key instead", 1, true) then
 		fail(scenario, "SKIPPED -- the first character was not greeted, so nothing"
 			.. " below is about the second: " .. first)
 	else
@@ -11361,7 +11361,7 @@ if ns then
 			if alt.db.profile ~= ns.db.profile then
 				fail(scenario, "SKIPPED -- the alt was handed a profile of its own, so"
 					.. " nothing here says where the flag is kept")
-			elseif not said:find("not automatic", 1, true) then
+			elseif not said:find("For a key instead", 1, true) then
 				fail(scenario, "an alt sharing the account's one profile was never"
 					.. " greeted at all: " .. said)
 			end

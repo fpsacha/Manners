@@ -310,3 +310,24 @@ do
 		if said(UNNAMED) then fail(scenario, "said on a fourth session") end
 	end)
 end
+
+-- Quick setup's "Only /thank people who buff me" turns the short pause on with
+-- it (prompt.thankDelay), so the /thank does not land in the same instant as
+-- the buff; the switch stays the player's to turn off afterwards.
+do
+	local scenario = "par: the quick /thank choice thanks after a pause, and leaves the switch to the player"
+	session(scenario, "1", function(ns)
+		local Quick = ns.QuickSetup
+		if not (Quick and Quick.Apply and Quick.VoiceList) then fail(scenario, "SKIPPED -- no quick setup") return end
+		local p = ns.db.profile.prompt
+		if p.thankDelay ~= false then fail(scenario, "SKIPPED -- the pause is on by default") return end
+		Quick.Apply(Quick.VoiceList(), "thank")
+		if p.thankEmote ~= true then fail(scenario, "SKIPPED -- the choice did not turn the /thank on") return end
+		if p.thankDelay ~= true then fail(scenario, "the /thank fires the instant the buff lands") end
+		p.thankDelay = false
+		local entry = Quick.Find(Quick.VoiceList(), "thank")
+		if not Quick.Matches(Quick.VoiceList(), entry) then
+			fail(scenario, "the pause turned off by hand makes the choice read as another")
+		end
+	end)
+end

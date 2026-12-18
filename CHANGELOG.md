@@ -7,6 +7,7 @@
 
 ### Options window
 - **Simple view** now shows *Show friendly nameplates* on Home, the chat-line switches, the key reminder's switch, *Hide the prompt in a fight*, who Thorns goes to, and a character's own profile.
+- **Chat:** the login line says *version*, the first-login tip says a click on the prompt is enough, and Quick setup's *Only /thank people who buff me* waits a second or three before the /thank (*Wait a moment before thanking* stays yours to turn off).
 - **Clearer words:** *Passers-by only in cities and inns* (was *Only in cities and inns*); *Save mana below*, *Say nothing in a party*, *Offer to* and the fight's rota each say their scope. *Give passers-by the lowest rank* sits under *Passers-by*.
 
 ### Passers-by

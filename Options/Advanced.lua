@@ -633,7 +633,7 @@ function Page.BuildAdvancedTab()
 			scanInterval = {
 				type = "range",
 				name = L["Look for people every"],
-				desc = L["In seconds."] .. " " .. L["Lower reacts faster and uses a little more CPU."],
+				desc = L["In seconds."] .. " " .. L["0.4 by default."] .. " " .. L["Lower reacts faster and uses a little more CPU."],
 				order = 22,
 				width = "double",
 				min = 0.1,

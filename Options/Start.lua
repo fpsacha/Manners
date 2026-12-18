@@ -430,9 +430,11 @@ Quick.VOICE = {
 		-- The whispered thank-you sends chat too: silence means it as well.
 		["prompt.thankWhisper"] = false,
 	} },
+	-- The /thank a second or three after the buff, so it reads as a person's
+	-- (prompt.thankDelay): written with the pick and then the player's to tune.
 	{ key = "thank", name = L["Only /thank people who buff me"], set = {
-		["speech.enabled"] = false, ["prompt.thankEmote"] = true,
-	} },
+		["speech.enabled"] = false, ["prompt.thankEmote"] = true, ["prompt.thankDelay"] = true,
+	}, applyOnly = { ["prompt.thankDelay"] = true } },
 	{ key = "polite", name = L["A polite line"], lines = "polite", set = {
 		["speech.enabled"] = true, ["speech.channel"] = "SAY",
 		["speech.onlyWhenReturning"] = true, ["prompt.thankEmote"] = false,

@@ -141,3 +141,15 @@ mutate("Hints.lua",
        "",
        "par: the unnamed line's sessions not counted",
        expect="the session is not counted", script=S)
+
+mutate("Options/Start.lua",
+       "[\"speech.enabled\"] = false, [\"prompt.thankEmote\"] = true, [\"prompt.thankDelay\"] = true,\n",
+       "[\"speech.enabled\"] = false, [\"prompt.thankEmote\"] = true,\n",
+       "par: the quick /thank fires at once",
+       expect="par: the quick /thank choice thanks after a pause, and leaves the switch to the player", script=S)
+
+mutate("Options/Start.lua",
+       "\t}, applyOnly = { [\"prompt.thankDelay\"] = true } },\n",
+       "\t} },\n",
+       "par: the pause is part of what the quick /thank reads as",
+       expect="par: the quick /thank choice thanks after a pause, and leaves the switch to the player", script=S)

@@ -97,8 +97,8 @@ mutate("Options/Who.lua",
        expect="tankonly: the choice is one of three, and each leaves the others' key behind never", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\tif B().meOnly[buff.key] then return \"me\" end\n",
-       "",
+       "\t\t\t\t\tif B().meOnly[buff.key] then return \"me\" end\n\t\t\t\t\tif B().tanksOnly[buff.key] and B().tanksOutside[buff.key] then return \"outside\" end\n",
+       "\t\t\t\t\tif B().tanksOnly[buff.key] and B().tanksOutside[buff.key] then return \"outside\" end\n",
        "tankonly: Only me is never read back",
        expect="tankonly: the choice is one of three, and each leaves the others' key behind never", script=S)
 

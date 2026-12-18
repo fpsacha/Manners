@@ -10,13 +10,13 @@ mutate("Options/Start.lua",
        "\t\t[\"prompt.thankWhisper\"] = false,\n\t} },\n",
        "\t} },\n",
        "thanks-hunt: Stay silent leaves the whisper on",
-       expect="thanks-hunt: Stay silent whispers no thank-you", script=S)
+       expect="thanks-hunt: Stay silent turns the whisper off for a class with buffs too", script=S)
 
 mutate("Options/Start.lua",
        "\tif not sp.enabled and whisperLine then\n",
        "\tif false then\n",
        "thanks-hunt: the voice summary says Silent. with the whisper on",
-       expect="thanks-hunt: Stay silent whispers no thank-you", script=S)
+       expect="thanks-hunt: Stay silent turns the whisper off for a class with buffs too", script=S)
 
 mutate("Commands.lua",
        "\tSHARE_KEEP_MINE[\"prompt.thankWhisper\"] = \"whisper\"\n",

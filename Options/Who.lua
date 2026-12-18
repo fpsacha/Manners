@@ -1423,7 +1423,10 @@ function Page.BuildWhoTab()
 				name = L["Passers-by: players near me who are not in my group"],
 				-- IterateUnits asks target, mouseover and focus before it
 				-- touches a single nameplate.
-				desc = L["Seen through nameplates, your target, focus and mouseover."],
+				desc = table.concat({
+					L["Seen through nameplates, your target, focus and mouseover."],
+					L["They are offered wherever Places does not hold them back."],
+				}, " "),
 				order = 13,
 				width = "full",
 				-- Hidden, not disabled: nothing on this page could ever make a
@@ -1604,7 +1607,7 @@ function Page.BuildWhoTab()
 				-- And a battleground or an arena with its own switch off, which
 				-- is the same rule there (Queue.lua, inTown).
 				desc = function()
-					return L["On: the switches above hold back everybody, even somebody you target or focus. Off: somebody you target or focus is still offered."]
+					return L["On: the Places switches for cities, inns, dungeons and raids hold back everybody, even somebody you target or focus. Off: somebody you target or focus is still offered."]
 						.. " " .. L["In a battleground or an arena with %s off, %s holds back somebody you target or focus too."]
 							:format("|cffffd100" .. L["Buff my team there"] .. "|r",
 								"|cffffd100" .. L["Hold back my target and focus too"] .. "|r")

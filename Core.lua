@@ -7297,27 +7297,27 @@ function addon:OnEnable()
 		if not off and self.db.profile.loginLine == false then
 			-- Say a line at login, unticked: nothing.
 		elseif asking and not off then
-			self:Print(L["build |cffffd100%s|r -- this class has no buffs for other players, so Manners asks them for theirs."]
+			self:Print(L["version |cffffd100%s|r -- this class has no buffs for other players, so Manners asks them for theirs."]
 				:format(tostring(ns.BUILD)))
 		elseif not buff and nothingToGive and not ownLive and not asking then
-			self:Print(L["build |cffffd100%s|r -- this class has no buffs to cast on other players."]:format(tostring(ns.BUILD)))
+			self:Print(L["version |cffffd100%s|r -- this class has no buffs to cast on other players."]:format(tostring(ns.BUILD)))
 		elseif off then
-			self:Print(L["build |cffffd100%s|r -- |cffff8080switched off on this profile|r; |cffffd100/manners on|r to start."]
+			self:Print(L["version |cffffd100%s|r -- |cffff8080switched off on this profile|r; |cffffd100/manners on|r to start."]
 				:format(tostring(ns.BUILD)))
 		elseif buff then
-			self:Print(L["build |cffffd100%s|r watching for buffs. Ready to cast |cffffd100%s|r."]:format(
+			self:Print(L["version |cffffd100%s|r watching for buffs. Ready to cast |cffffd100%s|r."]:format(
 				tostring(ns.BUILD), ns.BuffName(buff)))
 		elseif ownLive and nothingToGive then
-			self:Print(L["build |cffffd100%s|r -- this class has no buffs for other players, so Manners reminds you of your own."]
+			self:Print(L["version |cffffd100%s|r -- this class has no buffs for other players, so Manners reminds you of your own."]
 				:format(tostring(ns.BUILD)))
 		elseif ownLive then
 			-- Translators: its own sentence, like the one below it.
-			self:Print(L["build |cffffd100%s|r watching your own buffs; nothing is offered to anybody else: %s."]
+			self:Print(L["version |cffffd100%s|r watching your own buffs; nothing is offered to anybody else: %s."]
 				:format(tostring(ns.BUILD), ns.NothingToCast()))
 		else
 			-- Translators: its own sentence, since the slot above takes a
 			-- spell's name and a reason does not fit there in every language.
-			self:Print(L["build |cffffd100%s|r watching for buffs. Ready to cast |cffffd100nothing -- %s|r."]:format(
+			self:Print(L["version |cffffd100%s|r watching for buffs. Ready to cast |cffffd100nothing -- %s|r."]:format(
 				tostring(ns.BUILD), ns.NothingToCast()))
 		end
 		ns.SayAnchorCarried()

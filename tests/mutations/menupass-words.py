@@ -19,8 +19,8 @@ mutate("Options/Window/Layout.lua",
        expect="menupass-words: every slider with a unit shows it", script=S)
 
 mutate("Options/Advanced.lua",
-       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"Lower reacts faster and uses a little more CPU.\"],\n",
-       "\t\t\t\tdesc = L[\"Lower reacts faster and uses a little more CPU.\"],\n",
+       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"0.4 by default.\"] .. \" \" .. L[\"Lower reacts faster and uses a little more CPU.\"],\n",
+       "\t\t\t\tdesc = L[\"0.4 by default.\"] .. \" \" .. L[\"Lower reacts faster and uses a little more CPU.\"],\n",
        "menupass-words: the scan tooltip loses its unit",
        expect="menupass-words: a label that lost its unit", script=S)
 

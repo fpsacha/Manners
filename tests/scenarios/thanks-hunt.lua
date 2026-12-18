@@ -62,6 +62,41 @@ do
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
+-- The same for a class with buffs to give, whose Quick setup voice is the
+-- longer list (Quick.VOICE, not Quick.THANKS): Stay silent switches the
+-- whispered thank-you off too, and the summary never says "Silent." while it
+-- is switched back on by hand.
+do
+	local scenario = "thanks-hunt: Stay silent turns the whisper off for a class with buffs too"
+	Mock.reset()
+	Mock.class = "MAGE"
+	local ok, err = pcall(function()
+		local ns = load(scenario)
+		if not ns then return end
+		freshPrompt(ns, scenario)
+		local db = ns.db.profile
+		local quick = ns.QuickSetup
+		if not (quick and quick.VoiceList() == quick.VOICE) then
+			fail(scenario, "SKIPPED -- a mage is not given the longer voice list")
+			return
+		end
+		db.prompt.thankWhisper = true
+		local voice = findOption(ns.optionsTable, "quickVoice")
+		if not voice then fail(scenario, "SKIPPED -- no quickVoice control") return end
+		voice.set({ "quickVoice" }, "silent")
+		if db.prompt.thankWhisper ~= false then
+			fail(scenario, "Stay silent left the whispered thank-you on")
+		end
+		db.prompt.thankWhisper = true
+		local summary = quick.VoiceSummary() or ""
+		if summary == "Silent." or not summary:find("thank-you", 1, true) then
+			fail(scenario, "with the whispered thank-you on, the voice summary reads: " .. summary)
+		end
+	end)
+	Mock.reset()
+	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end
+
 -- A pasted settings line never switches on the whispered thank-you: it sends
 -- chat to other players as the /thank does, which a paste may not switch on.
 do

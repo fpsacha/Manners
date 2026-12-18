@@ -517,7 +517,7 @@ function ns.Welcome(force, offSaid)
 				:format("|cffffd100" .. L["Show friendly nameplates"] .. "|r", ns.TabName("general.startShowPlates")))
 		end
 	end
-	addon:Print(L["The one thing that is not automatic: |cffffd100/manners macro|r or |cffffd100Put Manners on an action bar|r in the options puts a macro on your cursor for your bars, or bind a key under Options > Keybindings > Manners."])
+	addon:Print(L["A click on the prompt is all it takes. For a key instead: |cffffd100/manners macro|r or |cffffd100Put Manners on an action bar|r in the options puts a macro on your cursor for your bars, or bind a key under Options > Keybindings > Manners."])
 
 	-- Switched off (perhaps by another character, on the shared profile): name
 	-- the setting, unless the login line said so one line above.
