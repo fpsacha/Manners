@@ -15,7 +15,7 @@ mutate("Options/Window/Layout.lua",
 
 mutate("Options/Window/WindowPage.lua",
        "\t[\"who.spareFishBowl\"] = { { \"buff\", \"spareFishBowl\" } },\n",
-       "",
+       "\t[\"who.spareFishBowl\"] = { { \"buff\", \"neverFishBowl\" } },\n",
        "menupass-say: the Fish Bowl switch does not light the fold's dot",
        expect="menupass-say: Who to buff's fine print", script=S)
 

@@ -214,8 +214,8 @@ mutate(PAGE,
        expect="the changed background colour is not detected", script=S)
 
 mutate(PAGE,
-       "\t\"tooltip\", \"tooltipPosition\", \"peekOnChange\" }) do\n",
-       "\t\"peekOnChange\" }) do\n",
+       "\tFIELDS[\"appearance.\" .. key] = { { \"prompt\", key } }\nend\n-- Look's colours (Style)",
+       "\tFIELDS[\"appearance.\" .. key] = { { \"prompt\", \"x\" } }\nend\n-- Look's colours (Style)",
        "menu: Tooltip's fold never says it holds a change",
        expect="Tooltip's dot stays dark", script=S)
 

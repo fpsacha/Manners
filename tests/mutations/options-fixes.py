@@ -99,7 +99,7 @@ mutate("Options/Window/WidgetsEntry.lua",
 # Food still offered outside has no default to be marked against.
 mutate("Options/Window/WindowPage.lua",
        "\t[\"who.ownFoodOutside\"] = { { \"ownBuffs\", \"foodOutside\" } },\n",
-       "",
+       "\t[\"who.ownFoodOutside\"] = { { \"ownBuffs\", \"holdMoving\" } },\n",
        "options-fixes: Food still offered outside never marked as changed",
        expect="options-fix: Food still offered outside dungeons and raids, changed, is marked and listed",
        script=S)
