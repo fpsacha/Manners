@@ -94,6 +94,15 @@ for _, case in ipairs(OWN_GETTERS) do
 			fail(scenario, class .. ": " .. path .. " is not in the model")
 			return
 		end
+		-- The group versions and Kings beside another blessing are the vanilla
+		-- content's: a client whose spells have neither hides the control, and
+		-- What I changed lists nothing hidden.
+		if (path == "who.groupBuffsUse" or path == "who.kingsFirst") and ns.WindowBind.Hidden(item) then
+			if Mock.flavour == nil or Mock.flavour == "camelot" then
+				fail(scenario, class .. ": " .. path .. " is hidden, so nothing below means anything")
+			end
+			return
+		end
 		if UI.IsChanged(path, item) or UI.Differs(path, item) then
 			fail(scenario, class .. ": " .. path .. " reads as changed on a fresh profile")
 		end
@@ -150,7 +159,10 @@ with(scenario, "DRUID", function(ns)
 	local B = ns.WindowBind
 	local me, tank = B.Item("who.me_motw"), B.Item("who.tank_thorns")
 	if not (me and tank) then
-		fail(scenario, "SKIPPED -- no Offer to under Mark of the Wild and Thorns")
+		-- A client whose druid has no Thorns to give has no such choice.
+		local thorns
+		for _, buff in ipairs(ns.BUFFS.DRUID or {}) do thorns = thorns or buff.tankChoice == true end
+		if thorns then fail(scenario, "SKIPPED -- no Offer to under Mark of the Wild and Thorns") end
 		return
 	end
 	local on = keys(B.Values(me))

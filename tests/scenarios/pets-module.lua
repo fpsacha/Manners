@@ -30,12 +30,16 @@ do
 	local scenario = "pets-module: hunter care remains present"
 	Mock.reset()
 	Mock.class = "HUNTER"
+	-- Call Pet and the rest learned: with no spell at all there is no prompt.
+	Mock.knownSpells = setmetatable({}, { __index = function() return true end })
 	local ns = load(scenario)
-	if not ns then return end
+	if not ns then Mock.reset() return end
 	drive(scenario, ns)
+	ns.Guard("probe", ns.ProbeCapabilities)
 	if not ns.Beast or not ns.Beast.IsHunter() then fail(scenario, "hunter module did not attach") end
 	local option = H.findOption(ns.optionsTable, "beastCall")
 	if not option or option.hidden and option.hidden() then fail(scenario, "hunter pet control is missing") end
+	Mock.reset()
 end
 
 do

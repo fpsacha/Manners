@@ -619,7 +619,10 @@ end
 
 do
 	local scenario = "ownspell: a class with nothing for others sees the section"
-	with(scenario, { class = "HUNTER", known = {} }, function(ns)
+	-- Aspect of the Monkey learned: with no spell at all there is no prompt, and
+	-- nothing on the page.
+	with(scenario, { class = "HUNTER", known = { 13163 } }, function(ns)
+		ns.Guard("probe", ns.ProbeCapabilities)
 		local control = findOption(ns.optionsTable, "ownSpellAdd")
 		if not control then fail(scenario, "no box for a hunter") return end
 		if control.hidden and control.hidden() then fail(scenario, "the box is hidden from a hunter") end
