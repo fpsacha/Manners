@@ -1251,6 +1251,33 @@ do
 	end)
 end
 
+-- A name too wide for its rectangle is drawn smaller to fit, the serif never
+-- under the twelve units it reads at: what is left over is cut by the client.
+do
+	local SERIF, FLOOR = "Fonts\\MORPHEUS.TTF", 12
+	local scenario = "theme-picker: a serif name too wide for its rectangle is never fitted under twelve units"
+	with(scenario, function(ns, UI, row)
+		local spec = ns.Looks.previewText.ribbon.name
+		local right, tried = spec.r, 0
+		spec.r = spec.l + 0.02
+		for width = 330, 1400, 10 do
+			row:Layout(width)
+			local card = cardFor(row, "ribbon")
+			local scaled = math.floor(spec.size * card.picH + 0.5)
+			local path, size = card.lines.name:GetFont()
+			-- Where a fifth smaller would go under the floor.
+			if path == SERIF and scaled > FLOOR and math.floor(scaled * 0.8 + 0.5) < FLOOR then
+				tried = tried + 1
+				if size ~= FLOOR then
+					fail(scenario, ("at %d wide the serif is fitted to %s units, not stopped at %d"):format(width, tostring(size), FLOOR))
+				end
+			end
+		end
+		spec.r = right
+		if tried == 0 then fail(scenario, "SKIPPED -- no width tried puts the serif just over its floor") end
+	end, true)
+end
+
 -- ------------------------------------------------------------------ the serif
 -- Morpheus is thin and its letters are small for their size: at the ten units
 -- a card's picture scaled it to, the sample name on Ribbon's, Letter's and

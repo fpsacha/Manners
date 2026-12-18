@@ -42,8 +42,8 @@ mutate(LETTER,
        expect="looks-redrawn-review2: Letter's pen crosses the sheet when a list hangs with the arrival", script=S)
 
 mutate(LETTER,
-       "\t\t\tif self.wroteAt == GetTime() then self:Reach() end\n",
-       "",
+       "\t\t\tself:LayRods(1, self.H - 1)\n\t\t\tif self.wroteAt == GetTime() then self:Reach() end\n",
+       "\t\t\tself:LayRods(1, self.H - 1)\n",
        "looks-redrawn-review2: Letter's pen crosses the sheet for a list that has gone",
        expect="looks-redrawn-review2: Letter's pen stops at the lines when the list has gone", script=S)
 

@@ -344,7 +344,7 @@ mutate("Options/Window/WidgetsTheme.lua",
        "\t\tif base < SERIF_MIN then path = LineFace(PLAIN) else least = math.max(least, SERIF_MIN) end\n",
        "\t\tif base < SERIF_MIN then path = LineFace(PLAIN) end\n",
        "theme-picker: a serif line too wide for its rectangle is fitted under the size it reads at",
-       expect=SERIF, script=S)
+       expect="theme-picker: a serif name too wide for its rectangle is never fitted under twelve units", script=S)
 
 mutate("Options/Window/WidgetsTheme.lua",
        "local SERIF_MIN = 12\n",
