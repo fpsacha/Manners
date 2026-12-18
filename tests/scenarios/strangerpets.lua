@@ -356,6 +356,7 @@ end
 -- to it and the ledger files nothing for it.
 do
 	local scenario = "strangerpets: the prompt says A passer-by's pet, says no line and files nothing in the ledger"
+	MannersAchievementsDB = nil
 	with(scenario, {
 		names = { target = { "Biter" }, nameplate2 = { "Hugo", "Holt" } }, pets = { target = WOLF },
 	}, function(ns)

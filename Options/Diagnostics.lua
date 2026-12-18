@@ -562,7 +562,19 @@ local function FixOf(kind)
 	elseif kind == "broken" then
 		return Press("diagnostics.fullReport", L["Run a full check-up"])
 	elseif kind == "blocked" then
-		return Setting(BlockedBy())
+		local path = BlockedBy()
+		-- A class's only buff has no switch of its own (Who.lua, AddBuffToggles),
+		-- and a settings string can still have it off: the press puts it back.
+		local only = path:match("^who%.offer_(.+)$")
+		local buff = only and not (B and B.Item(path, {})) and ns.FindBuff(ns.caps.class, only)
+		if buff then
+			return L["Turn on %s"]:format(ns.BuffName(buff)), function()
+				ns.db.profile.buff.skip[only] = nil
+				Page.restyleAndMacro()
+				ns.RefreshOptionsDisplay()
+			end
+		end
+		return Setting(path)
 	elseif kind == "ownoff" then
 		-- The module itself off, waiting for its reload, or on with its
 		-- reminders, or every one of your own buffs, switched off.

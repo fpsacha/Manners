@@ -625,3 +625,10 @@ mutate("Favours.lua",
        "",
        "audit December: a previous zone supplies a caster",
        expect="favour-caster: changing zones", script="runscenarios.py")
+
+# A favour another player's Manners names, filed with your own realm on it.
+mutate("Favours.lua",
+       "\t\t\tsender = ns.FiledSender(sender)\n",
+       "",
+       "favour-caster: a message's sender is filed with your own realm on the name",
+       expect="favour-caster: a Manners message names its sender without your own realm (Anna-Mockrealm)", script=S)

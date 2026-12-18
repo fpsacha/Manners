@@ -2326,11 +2326,12 @@ function addon:HandleSlash(rawInput)
 		for _, line in ipairs(ns.FightKeyLines and ns.FightKeyLines() or {}) do self:Print("  " .. line) end
 		-- Manners: Achievements, when it is on: what this character has earned.
 		local achievements = ns.Achievements
-		if type(achievements) == "table" and type(achievements.Totals) == "function"
+		if type(achievements) == "table" and type(achievements.Standing) == "function"
 			and type(achievements.State) == "function" then
-			local points, medals, max, done = achievements.Totals(achievements.State())
-			self:Print(("  achievements: %s points, %s of %s medals, %s complete"):format(
-				tostring(points), tostring(medals), tostring(max), tostring(done)))
+			local stand = achievements.Standing(achievements.State())
+			self:Print(("  achievements: %s of %s points, rank %s, %s of %s goals, %s of %s complete"):format(
+				tostring(stand.points), tostring(stand.max), tostring(stand.rank), tostring(stand.goals),
+				tostring(stand.allGoals), tostring(stand.done), tostring(stand.listed)))
 		end
 		for _, line in ipairs(ns.MomentLines and ns.MomentLines() or {}) do self:Print("  " .. line) end
 

@@ -311,10 +311,14 @@ do
 			if sec.icon:GetTexture() ~= "icon of " .. first.key then
 				fail(scenario, "with nothing pinned it wears " .. tostring(sec.icon:GetTexture()))
 			end
-			ns.db.profile.buff.choice = "shadow"
+			-- Shadow Protection, or the priest's last buff where he has no such
+			-- spell for others: Fear Ward on Mists, and retail's only one.
+			local buffs = ns.GetClassBuffs("PRIEST")
+			local pin = (ns.FindBuff("PRIEST", "shadow") or buffs[#buffs]).key
+			ns.db.profile.buff.choice = pin
 			UI.Refresh()
-			if sec.icon:GetTexture() ~= "icon of shadow" then
-				fail(scenario, "with Shadow Protection pinned it wears " .. tostring(sec.icon:GetTexture()))
+			if sec.icon:GetTexture() ~= "icon of " .. pin then
+				fail(scenario, "with " .. pin .. " pinned it wears " .. tostring(sec.icon:GetTexture()))
 			end
 			ns.BuffInfo = function() return nil end
 			if section.icon() ~= ICON .. "Spell_Holy_WordFortitude" then

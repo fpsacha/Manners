@@ -134,9 +134,9 @@ mutate("Modules/Combat/Options.lua",
 # ------------------------------------------------------------------ the names
 mutate("Options/Window/Layout.lua",
        '\t["people.never"] = "Interface\\\\Icons\\\\Spell_Holy_DispelMagic",\n',
-       '\t["people.never"] = "Interface\\\\Icons\\\\INV_Misc_Book_09",\n',
+       '\t["people.never"] = "Interface\\\\Icons\\\\INV_Misc_Book_07",\n',
        "section-icons: a section names an icon nobody looked up",
-       expect="SECTION ICON NOT KNOWN  INV_Misc_Book_09", script="validate.py")
+       expect="SECTION ICON NOT KNOWN  INV_Misc_Book_07", script="validate.py")
 
 mutate("Options/Window/Layout.lua",
        '\t["people.never"] = "Interface\\\\Icons\\\\Spell_Holy_DispelMagic",\n',

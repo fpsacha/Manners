@@ -115,7 +115,11 @@ do
 		local _, order = section(ns, "who", "who.order")
 		if class.fold then fail(scenario, "A blessing for each class is shut in a fold") end
 		if at > order then fail(scenario, "Buff order is over the blessing that overrides it") end
-		if not UI.RowShown("who.classPick") then fail(scenario, "a paladin's classes are not drawn on the open page") end
+		-- Retail's paladin has no blessing to give, and nothing to choose.
+		local blessings = ns.EXCLUSIVE_BUFFS.PALADIN == true
+		if not blessings and UI.RowShown("who.classPick") then
+			fail(scenario, "a paladin with no blessing to choose is asked for one a class")
+		elseif blessings and not UI.RowShown("who.classPick") then fail(scenario, "a paladin's classes are not drawn on the open page") end
 	end)
 	with(scenario, "MAGE", "who", function(ns, UI)
 		if UI.RowShown("who.classPick") then fail(scenario, "a mage is asked for blessings") end
@@ -134,6 +138,13 @@ do
 		if UI.RowShown("who.groupBuffsFix") then fail(scenario, "the button shows with My party and raid on") end
 		s.group = false
 		ns.RefreshOptionsDisplay()
+		-- Mists and retail have no group version, and none of its controls.
+		if not ns.FindBuff("MAGE", "intellect").groupCast then
+			if UI.RowShown("who.groupBuffsFix") or UI.RowShown("who.groupBuffsUse") then
+				fail(scenario, "a mage with no group version is shown its controls")
+			end
+			return
+		end
 		if not UI.RowShown("who.groupBuffsFix") then fail(scenario, "no button with My party and raid off") return end
 		local item = ns.WindowBind.Item("who.groupBuffsFix")
 		if not nameOf(ns, "who.groupBuffsFix"):find(ns.L["My party and raid"], 1, true) then
@@ -193,6 +204,8 @@ end
 do
 	local scenario = "menu-give: every buff switched off, the fix opens the switch that did it"
 	with(scenario, "PRIEST", "general", function(ns, UI)
+		-- Retail's priest has one buff, with no switch of its own: the next one.
+		if #ns.GetClassBuffs("PRIEST") < 2 then return end
 		-- My own buffs apart, or the prompt would still watch those.
 		ns.db.profile.sources.self = false
 		for _, buff in ipairs(ns.GetClassBuffs("PRIEST")) do ns.db.profile.buff.skip[buff.key] = true end
@@ -221,6 +234,31 @@ do
 		for _, buff in ipairs(ns.GetClassBuffs("PRIEST")) do buff.neverAuto, buff.wasAuto = buff.wasAuto, nil end
 		UI.Choose = choose
 		if asked ~= "who.choice" then fail(scenario, "with a buff Automatic never offers the fix opens " .. tostring(asked)) end
+	end)
+end
+
+-- A class's only buff has no switch on Buffs I give, and a settings string can
+-- have it off: nothing there to open, so the press puts it back on.
+do
+	local scenario = "menu-give: a class's only buff switched off, which has no switch, the fix turns it on again"
+	with(scenario, "MAGE", "general", function(ns, UI)
+		local p = ns.db.profile
+		p.sources.self = false
+		p.buff.skip.intellect = true
+		if select(8, ns.LauncherState()) ~= "blocked" or ns.WindowBind.Item("who.offer_intellect", {}) then
+			fail(scenario, "SKIPPED -- the launcher says " .. tostring(select(8, ns.LauncherState())))
+			return
+		end
+		local _, hero = bothFixes(scenario, ns, UI,
+			ns.L["Turn on %s"]:format(ns.BuffName(ns.FindBuff("MAGE", "intellect"))))
+		press(hero.fix)
+		if p.buff.skip.intellect ~= nil or select(8, ns.LauncherState()) == "blocked" then
+			fail(scenario, "after the press the launcher says " .. tostring(select(2, ns.LauncherState())))
+		end
+		if text(hero.fix.label) == ns.L["Turn on %s"]:format(ns.BuffName(ns.FindBuff("MAGE", "intellect")))
+			and hero.fixBox:IsShown() then
+			fail(scenario, "the button stays once it is on")
+		end
 	end)
 end
 
@@ -298,6 +336,8 @@ end
 do
 	local scenario = "menu-give: the reminders on and every own buff off, the fix opens the first of them"
 	with(scenario, "HUNTER", "general", function(ns, UI)
+		-- Retail's hunter has no aspect to be reminded of.
+		if not ns.FindOwnFamily("aspect") then return end
 		local own = ns.db.profile.ownBuffs
 		for _, family in ipairs(ns.KnownOwnFamilies()) do own.pick[family.key] = "off" end
 		if ns.db.profile.sources.self ~= true or select(8, ns.LauncherState()) ~= "ownoff" then
@@ -355,7 +395,10 @@ do
 			for _, entry in ipairs(ns.WindowSearch.Find(case[1], UI.SearchEntries(), 60)) do
 				hit = hit or entry.ref.path == case[2]
 			end
-			if not hit then fail(scenario, ("%q does not find %s"):format(case[1], case[2])) end
+			-- Found where it is drawn: no group version, no control for it.
+			local there = case[2] ~= "who.groupBuffsUse" or ns.FindBuff("MAGE", "intellect").groupCast ~= nil
+			if hit and not there then fail(scenario, ("%q finds %s, which is not drawn"):format(case[1], case[2])) end
+			if there and not hit then fail(scenario, ("%q does not find %s"):format(case[1], case[2])) end
 		end
 	end)
 end

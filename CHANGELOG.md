@@ -56,6 +56,8 @@
 - **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
 
 ### Fixes
+- **Cures that remove several kinds** (Cleanse, Purify, Remove Corruption): a press that took off the second or third kind is no longer told as another spell.
+- **Your only buff switched off:** the fix on Home turns it back on.
 - **Gold marks and *What I changed*** no longer miss a switch: the whispered thank-you, group buffs, asking and
   the chat lines are in them.
 - ***Only me* and *Tanks and me*** are not offered while Manners: My Buffs is off, as they need it.

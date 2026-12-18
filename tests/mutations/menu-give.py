@@ -57,6 +57,11 @@ mutate(DIAG, "\t\t\t\tfirst = first or \"who.offer_\" .. tostring(buff.key)\n", 
 mutate(DIAG, "if not ns.BuffOff(buff, ns.db.profile.buff) then return \"who.choice\" end", "",
        "menu-give: a buff Automatic never offers sent to its switch, which is on", expect=BLOCKED, script=S)
 
+mutate(DIAG, "\t\tlocal buff = only and not (B and B.Item(path, {})) and ns.FindBuff(ns.caps.class, only)\n",
+       "\t\tlocal buff = nil\n",
+       "menu-give: a class's only buff off and the fix opens a page with no switch for it",
+       expect="menu-give: a class's only buff switched off, which has no switch, the fix turns it on again", script=S)
+
 mutate(SHARED, "\telseif kind == \"passersheld\" and not InCombatLockdown() then\n",
        "\telseif false then\n",
        "menu-give: Home's card does not say passers-by are left alone", expect=PASSERS, script=S)

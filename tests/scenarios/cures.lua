@@ -605,6 +605,41 @@ do
 	end)
 end
 
+-- One spell that takes off several kinds is the cure of each of them, whichever
+-- the press was for: a paladin's Cleanse, a druid's Remove Corruption on Mists
+-- and retail. Read as another spell going out, the press failed on the panel and
+-- nothing was told of the cure.
+for _, case in ipairs({
+	{ class = "PALADIN", spell = 4987, kinds = { "Magic", "Disease", "Poison" } },
+	{ class = "PALADIN", spell = 1152, kinds = { "Disease", "Poison" } },
+	{ flavour = "mists", class = "DRUID", spell = 2782, kinds = { "Curse", "Poison" } },
+	{ flavour = "mainline", class = "DRUID", spell = 2782, kinds = { "Curse", "Poison" } },
+}) do
+	for _, kind in ipairs(case.kinds) do
+		local scenario = ("cures: a spell for several kinds settles as each (%s, %d, %s)")
+			:format(case.flavour or "camelot", case.spell, kind)
+		with(scenario, { flavour = case.flavour or "camelot", class = case.class, known = { case.spell } }, function(ns, world)
+			local told = {}
+			MannersAPI:RegisterCallback("Cure.Given", function(_, name) told[#told + 1] = name end)
+			world.debuffs.party1 = { debuff(kind, 60) }
+			local entry = queue(ns)[filed(GWEN)]
+			if not (entry and entry.cure == kind) then
+				fail(scenario, "SKIPPED -- the member is not offered a cure")
+				return
+			end
+			local button = ns.Prompt:GetButton()
+			Mock.advance(1)
+			macroFor(ns, entry)
+			button.scripts.PostClick(button, "LeftButton", true)
+			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, nil, case.spell)
+			if ns.pendingClick then fail(scenario, "SKIPPED -- the cast did not settle the press") end
+			if #told ~= 1 or told[1] ~= filed(GWEN) then
+				fail(scenario, "its own cast was read as something else going out")
+			end
+		end)
+	end
+end
+
 -- --------------------------------------------------------------- cures 15
 -- Nothing is said over a cure: every line is about a buff given.
 do
@@ -1102,11 +1137,13 @@ do
 			fail(scenario, "SKIPPED -- the poisoned member is not offered a cure")
 			return
 		end
+		-- The spell it is cured with here: Remove Corruption on Mists and retail.
+		local spell = ns.BuffInfo(entry.buff).topRank
 		local button = ns.Prompt:GetButton()
 		Mock.advance(1)
 		macroFor(ns, entry)
 		button.scripts.PostClick(button, "LeftButton", true)
-		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, "Cast-C1", CURE_POISON)
+		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, "Cast-C1", spell)
 		if #heard ~= 1 or heard[1][1] ~= filed(GWEN) or heard[1][2] ~= true then
 			fail(scenario, "the cure was told " .. #heard .. " times, of " .. tostring(heard[1] and heard[1][1]))
 		end
@@ -1116,7 +1153,7 @@ do
 		end
 		if (st.metrics.given or 0) ~= 0 then fail(scenario, "a cure was counted as a buff given") end
 		if st.metrics.cureDays ~= 1 then fail(scenario, "the day Gwen was cured is not kept for Healer's Round") end
-		ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-C1", CURE_POISON)
+		ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-C1", spell)
 		if st.metrics.cures ~= 0 then fail(scenario, "the refused cure is still counted: " .. tostring(st.metrics.cures)) end
 		Mock.runTimers(3)
 		if st.earned.cure then fail(scenario, "the refused cure is a goal reached") end

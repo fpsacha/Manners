@@ -41,9 +41,11 @@ local function guarded(scenario, ns)
 end
 
 -- The addon up outdoors with the thank on, the baseline of your own buffs
--- settled, and body(ns, me) run. Everything put back whether it finished or threw.
-local function with(scenario, body)
+-- settled, and body(ns, me) run. `setup`, if given, changes the mock before it
+-- loads. Everything put back whether it finished or threw.
+local function with(scenario, body, setup)
 	Mock.reset()
+	if setup then setup() end
 	Mock.nameplates = { "nameplate1", "nameplate2", "nameplate3" }
 	emotes = {}
 	rawset(_G, "IsInInstance", outdoors)
@@ -68,10 +70,11 @@ local function with(scenario, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
+-- Power Word: Fortitude from `unit`, the best rank this client has.
 local nextId = 11000
 local function favour(ns, unit)
 	nextId = nextId + 1
-	return favourFrom(ns, unit, 10938, nextId)
+	return favourFrom(ns, unit, ns.FindBuff("PRIEST", "fortitude").ranks[1], nextId)
 end
 
 -- ------------------------------------------------ an outside thank in a watch
@@ -159,15 +162,15 @@ do
 			fail(scenario, "SKIPPED -- Anna was not thanked")
 			return
 		end
-		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Cy thanks you.", "Cy Cole")
-		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna waves at you.", "Anna Aim")
-		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks Cy.", "Anna Aim")
+		-- As this client names them: a surname on Forever alone.
+		local anna, bo, cy = ns.UnitFullName("nameplate1"), ns.UnitFullName("nameplate2"), ns.UnitFullName("nameplate3")
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Cy thanks you.", cy)
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna waves at you.", anna)
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks Cy.", anna)
 		if #heard ~= 0 then fail(scenario, "told without a word back: " .. table.concat(heard, ", ")) end
 		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna dankt Euch.", "Anna")
-		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", "Anna Aim")
-		-- A client with no surnames files her under the first name alone.
-		local filed = (Mock.flavour == "vanilla" or Mock.flavour == "tbc") and "Anna" or "Anna Aim"
-		if table.concat(heard, ", ") ~= filed then
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", anna)
+		if table.concat(heard, ", ") ~= anna then
 			fail(scenario, "Anna's thank back was told as: " .. table.concat(heard, ", "))
 		end
 		Mock.advance(400)
@@ -177,7 +180,32 @@ do
 			return
 		end
 		Mock.advance(121)
-		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Bo thanks you.", "Bo Brisk")
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Bo thanks you.", bo)
 		if #heard ~= 1 then fail(scenario, "an answer two minutes late was told") end
+	end)
+end
+
+-- Where a second name is a realm, somebody from another one is filed with it,
+-- and the emote may name her with it or without: hers either way, and nobody
+-- else's.
+for _, sender in ipairs({ "Anna-Aim", "Anna" }) do
+	local scenario = "thank11-fix: a thank back from another realm is theirs, sent as " .. sender
+	with(scenario, function(ns)
+		local heard = {}
+		MannersAPI:RegisterCallback("Thanked.Echo", function(_, name) heard[#heard + 1] = tostring(name) end)
+		favour(ns, "nameplate1")
+		if thanked("nameplate1") ~= 1 then
+			fail(scenario, "SKIPPED -- Anna was not thanked")
+			return
+		end
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Annabelle thanks you.", "Annabelle-Aim")
+		if #heard ~= 0 then fail(scenario, "Annabelle's was taken for hers") end
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", sender)
+		if table.concat(heard, ", ") ~= "Anna-Aim" then
+			fail(scenario, "told as: " .. table.concat(heard, ", "))
+		end
+	end, function()
+		Mock.setFlavour("vanilla")
+		Mock.crossRealm = true
 	end)
 end

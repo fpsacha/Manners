@@ -67,8 +67,11 @@ do
 			api:Fire("Service.Given", "levitate", "Will")
 			Mock.advance(1)
 		end
+		-- Divine Spirit is no priest's on Mists or retail, and retail's, with no
+		-- Fear Ward, has the guests' pair: the one person asked and thanked.
+		local _, _, about = api:GiftFamilies()
 		for metric, value in pairs({ returns = 1, quick = 1, twoway = 1, received = 1, liked = 1, answered = 1, strangers = 1,
-			given = 5, people = 6, groups = 2, gifts = 2, calling = 4, firstlight = 0, fullHouses = 1, readyDays = 1,
+			given = 5, people = 6, groups = 2, gifts = about.spirit and 2 or 1, calling = about.fearward and 4 or 1, firstlight = 0, fullHouses = 1, readyDays = 1,
 			asked = 1, promptly = 1, res = 1, cures = 1, cureDays = 1, services = 1, servicePeople = 1, thanks = 1,
 			thankDays = 1, echoes = 1, please = 1, activeDays = 1, bestWeeks = 1, months = 1, kindred = 1 }) do
 			want(metric, value)
@@ -580,7 +583,9 @@ do
 		api:Fire("Favour.Refused", "Walter", at)
 		over()
 		want("strangers", 1)
-		if st.earned.kind ~= 1 or st.earned.call_priest_h ~= 1 or st.earned.early ~= 1 then fail(scenario, "the cast that landed earned nothing") end
+		-- Fear Ward's own goal is a priest's where he has the spell (not retail's).
+		local _, _, about = api:GiftFamilies()
+		if st.earned.kind ~= 1 or st.earned.call_priest_h ~= (about.fearward and 1 or nil) or st.earned.early ~= 1 then fail(scenario, "the cast that landed earned nothing") end
 		if not st.when.kind or st.when.kind < began or st.when.kind > began + 2 then
 			fail(scenario, "dated " .. tostring(st.when.kind) .. ", not when it was cast, " .. began)
 		end

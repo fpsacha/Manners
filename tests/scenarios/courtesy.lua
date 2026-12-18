@@ -913,19 +913,24 @@ Mock.reset()
 -- ------------------------------------------------- courtesy: the modules
 -- A trade is a service given once it goes through, with the kind of each item
 -- that was still in it, and to whoever it was with. Laid in the window alone,
--- called off, or taken out again before it was accepted, it is none.
+-- called off, or taken out again before it was accepted, it is none. On each
+-- client with what its mage makes: Conjure Water, or the one refreshment of Mists
+-- and retail, which is water to the modules; and her name as the client gives it.
 for _, case in ipairs({
-	{ label = "accepted", want = "water/Anna Aim" },
-	{ label = "called off", cancel = true, want = "" },
-	{ label = "emptied before it was accepted", empty = true, want = "" },
-	{ label = "swapped for something else", swap = true, want = "" },
-	{ label = "closed first, its line a moment after", closeFirst = true, want = "water/Anna Aim" },
+	{ label = "accepted", want = true },
+	{ label = "called off", cancel = true },
+	{ label = "emptied before it was accepted", empty = true },
+	{ label = "swapped for something else", swap = true },
+	{ label = "closed first, its line a moment after", closeFirst = true, want = true },
 }) do
 	Mock.reset()
 	local scenario = "courtesy: a trade is a service given when it goes through (" .. case.label .. ")"
 	local names = { nameplate1 = { "Anna", "Aim" } }
 	local restoreUnits = strangers(names)
-	local w = world({ known = MAGE, bags = { [8079] = 20 } })
+	local refresh = ({ mists = 42955, mainline = 190336 })[Mock.flavour]
+	local item = refresh and 80610 or 8079
+	local w = world({ known = refresh and { 1459, refresh } or MAGE, bags = { [item] = 20 },
+		levels = refresh and { nameplate1 = 90, NPC = 90 } })
 	w.globals.GetTradePlayerItemLink = function(index)
 		return w.trade[index] and ("|cffffffff|Hitem:%d::::::::60|h[Thing]|h|r"):format(w.trade[index]) or nil
 	end
@@ -942,13 +947,15 @@ for _, case in ipairs({
 		MannersAPI:RegisterCallback("Service.Given", function(_, kind, name)
 			heard[#heard + 1] = tostring(kind) .. "/" .. tostring(name)
 		end)
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		local anna = ns.UnitFullName("nameplate1")
+		local want = case.want and "water/" .. anna or ""
+		hear(ns, "CHAT_MSG_SAY", "water pls", anna, "Player-1-nameplate1")
 		ns.Prompt:Refresh()
 		pressButton(ns)
 		names.NPC = { "Anna", "Aim" }
 		local frame = ns.Courtesy.frame
 		Mock.frameEvent("TRADE_SHOW")
-		if w.trade[1] ~= 8079 then
+		if w.trade[1] ~= item then
 			fail(scenario, "SKIPPED -- the water did not go into the trade")
 			return
 		end
@@ -970,7 +977,7 @@ for _, case in ipairs({
 			Mock.frameEvent("TRADE_CLOSED")
 		end
 		Mock.runTimers(2)
-		if table.concat(heard, ", ") ~= case.want then
+		if table.concat(heard, ", ") ~= want then
 			fail(scenario, "the modules heard '" .. table.concat(heard, ", ") .. "'")
 		end
 		Mock.frameEvent("UI_INFO_MESSAGE", 11674, "Trade complete.")
@@ -993,6 +1000,7 @@ end
 for _, case in ipairs({
 	{ class = "MAGE", want = "water food slowfall portal" },
 	{ class = "MAGE", flavour = "mists", want = "water slowfall portal" },
+	{ class = "MAGE", flavour = "mainline", want = "water slowfall portal" },
 	{ class = "WARLOCK", want = "healthstone soulstone summon" },
 	{ class = "ROGUE", want = "" },
 	{ class = "MAGE", without = true, want = "nil" },
@@ -1000,7 +1008,7 @@ for _, case in ipairs({
 	Mock.reset()
 	local scenario = ("courtesy: the modules are told the kinds of service a class has (%s, %s%s)")
 		:format(case.class, case.flavour or "camelot", case.without and ", no Services" or "")
-	if case.flavour then Mock.setFlavour(case.flavour) end
+	Mock.setFlavour(case.flavour or "camelot")
 	Mock.class = case.class
 	local ns = load(scenario, case.without)
 	if ns then

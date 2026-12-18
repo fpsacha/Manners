@@ -14,7 +14,9 @@
 local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
 
-local CLASSES = { "MAGE", "PRIEST", "PALADIN", "WARRIOR", "HUNTER", "ROGUE", "DRUID", "WARLOCK", "SHAMAN", "EVOKER" }
+-- Retail's evoker and Mists' monk have buffs for others of their own to place.
+local CLASSES = { "MAGE", "PRIEST", "PALADIN", "WARRIOR", "HUNTER", "ROGUE", "DRUID",
+	"WARLOCK", "SHAMAN", "EVOKER", "MONK" }
 
 -- Retired with the window (the information architecture, section 3): each
 -- was a duplicate of a kept control or a pointer the layout says better. No

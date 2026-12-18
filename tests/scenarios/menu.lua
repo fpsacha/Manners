@@ -109,9 +109,30 @@ do
 			if UI.Columns() ~= want then
 				fail(scenario, ("%d wide has room for %s columns, not %d"):format(case[1], tostring(UI.Columns()), want))
 			end
-			local colW = math.floor((width - (want - 1) * COLUMN_GAP) / want)
+			-- The sections flow in runs: the ones before the folds, then the folds. A
+			-- run of fewer sections than there is room for columns shares the width
+			-- among what it has, none wider than 760: retail's priest has one buff,
+			-- and two sections.
+			local runs, longest = {}, 0
+			do
+				local run, folds
+				for _, sec in ipairs(drawn(UI)) do
+					if sec.span then
+						run = nil
+					else
+						if not run or sec.fold ~= folds then run, folds = { n = 0 }, sec.fold end
+						run.n = run.n + 1
+						runs[sec], longest = run, math.max(longest, run.n)
+					end
+				end
+			end
+			if longest < want and #ns.GetClassBuffs("PRIEST") > 1 then
+				fail(scenario, ("%d wide: the page has %d sections in a row, too few for %d columns"):format(case[1], longest, want))
+			end
 			local used, lastColumn, lastTop, folds = {}, 0, -1, false
 			for _, sec in ipairs(drawn(UI)) do
+				local n = runs[sec] and math.min(want, runs[sec].n) or 1
+				local colW = math.min(760, math.floor((width - (n - 1) * COLUMN_GAP) / n))
 				if not sec.span then
 					local c = sec.column
 					-- The folds are a run of their own, under their caption: the
@@ -136,7 +157,7 @@ do
 					end
 				end
 			end
-			for c = 1, want do
+			for c = 1, math.min(want, longest) do
 				if not used[c] then fail(scenario, ("%d wide: nothing in column %d of %d"):format(case[1], c, want)) end
 			end
 		end

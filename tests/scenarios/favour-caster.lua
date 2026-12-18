@@ -275,6 +275,24 @@ do
 	end)
 end
 
+-- Retail puts a realm on the sender, your own too: the favour is filed under the
+-- name the queue knows them by, and somebody else's realm stays theirs.
+for sender, filed in pairs({ ["Anna-Mockrealm"] = "Anna", ["Anna-Elsewhere"] = "Anna-Elsewhere" }) do
+	local scenario = "favour-caster: a Manners message names its sender without your own realm (" .. sender .. ")"
+	local had = rawget(_G, "GetNormalizedRealmName")
+	with(scenario, { names = {}, flavour = "mainline" }, function(ns)
+		rawset(_G, "GetNormalizedRealmName", function() return "Mockrealm" end)
+		local spell = ns.FindBuff("PRIEST", "fortitude").ranks[1]
+		ns.addon:CHAT_MSG_ADDON(nil, "Manners", "B1:" .. tostring(spell), "WHISPER", sender)
+		land(ns, nil, spell)
+		Mock.runTimers(2)
+		if not owedBy(ns, filed) then
+			fail(scenario, ("filed under %s, not %s"):format(tostring(next(ns.owed)), filed))
+		end
+	end)
+	rawset(_G, "GetNormalizedRealmName", had)
+end
+
 do
 	local scenario = "favour-caster: a Manners message is not taken from another channel"
 	local names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bea", "Bold" } }

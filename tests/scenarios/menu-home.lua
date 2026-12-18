@@ -243,12 +243,16 @@ do
 				"who.skipHigherPassers", "who.restingOnly" },
 			["who.group"] = { "who.pets", "who.skipRaidGroups", "who.share" },
 		}
+		-- Mists and retail have one spell to a buff: no lowest rank to give.
+		local ranked = #ns.FindBuff("PRIEST", "fortitude").ranks > 1
 		for switch, rows in pairs(under) do
 			local at = UI.Where(switch)
 			for _, path in ipairs(rows) do
 				local w = UI.Where(path)
 				if not (w and w.sec == at.sec and w.e.parent == at.e) then
 					fail(scenario, path .. " does not stand under " .. switch)
+				elseif path == "who.lowRankPassers" and not ranked then
+					if UI.RowShown(path) then fail(scenario, path .. " is drawn where a buff has no ranks") end
 				elseif not UI.RowShown(path) then
 					fail(scenario, path .. " is not drawn with " .. switch .. " on")
 				end

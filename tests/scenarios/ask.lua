@@ -998,7 +998,8 @@ do
 		ns.AskPressed(ns.Prompt.state, "/say something else")
 		if #heard ~= 0 then fail(scenario, "a press that asked nothing was told: " .. table.concat(heard, ", ")) end
 		pressButton(ns)
-		if table.concat(heard, ", ") ~= "Anna Aim" then
+		-- Her name as this client files it: a surname on Forever alone.
+		if table.concat(heard, ", ") ~= ns.UnitFullName("nameplate1") then
 			fail(scenario, "the modules heard: " .. table.concat(heard, ", "))
 		end
 		noErrors(scenario, ns)

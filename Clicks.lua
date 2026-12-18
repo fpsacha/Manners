@@ -91,12 +91,15 @@ local function SpellIsOurs(spellId, buffKey, boundToPress)
 		return ns.OWN_BY_ID[spellId] == own or SpellNameFor(spellId) == ns.BuffName(own)
 	end
 	-- A cure comes from the Combat module, not BUFF_BY_ID. Match the kind of
-	-- cure the press parked to every rank of the learned spell for that kind.
+	-- cure the press parked ("cure:poison") to every rank of a learned spell
+	-- that takes that kind off: one spell can take off several (Cleanse, Remove
+	-- Corruption), and its `cure` is the first of them alone.
 	if type(buffKey) == "string" and buffKey:sub(1, 5) == "cure:" and ns.CureFightKnown then
 		local list = ns.CureFightKnown()
+		local kind = buffKey:sub(6, 6):upper() .. buffKey:sub(7)
 		for _, known in ipairs(list or {}) do
 			local cure = known.cure
-			if cure and cure.key == buffKey then
+			if cure and known.kinds[kind] then
 				for _, rank in ipairs(cure.ranks or {}) do
 					if rank == spellId then return true end
 				end

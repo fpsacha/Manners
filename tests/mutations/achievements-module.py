@@ -249,6 +249,11 @@ _m("local PASSIVE = { received = true, twoway = true, echoes = true }", "local P
 _m('		Collect(st, "people", name, "people")\n		if kind', '		if kind',
    "somebody served is nobody", _COUNTS)
 
+_m('type(achievements) == "table" and type(achievements.Standing) == "function"',
+   'type(achievements) == "table" and type(achievements.Totals) == "function"',
+   "/manners debug asks for what the module no longer has",
+   _P + "/manners debug says where this character stands", "Commands.lua")
+
 _m("## DefaultState: disabled", "## DefaultState: enabled", "it ships switched on",
    _P + "it ships switched off", "Modules/Achievements/Manners_Achievements.toc")
 _m("if ns.IsBuffKnown(buff) then learned[buff.key] = true end", "learned[buff.key] = true",
@@ -296,6 +301,9 @@ _m("	if not why then ns.ModulesMeet(plain(sender)) end\n", "	ns.ModulesMeet(plai
 _m("if met[name] or ns.IsPlayerName(name) then return end", "if ns.IsPlayerName(name) then return end",
    "every hello is told", _H, "Share.lua")
 _m("			ns.ModulesMeet(sender)\n", "", "a buff's word is never told", _H, "Favours.lua")
+_m("local name = unit and ns.UnitFullName(unit) or Filed(sender)", "local name = unit and ns.UnitFullName(unit) or sender",
+   "a passer-by's word keeps your own realm on their name",
+   "raidsplit: a passer-by's word is told without your own realm on their name", "Share.lua")
 
 _T = "thank11-fix: a thank-you answered with a thank is told to the modules once"
 _m("		Answered(text, sender)\n", "", "a thank back is never told", _T, "Favours.lua")
@@ -303,6 +311,9 @@ _m("if text:sub(-#THANKS_YOU[i]) == THANKS_YOU[i] then", "if true then",
    "any emote of theirs is a thank back", _T, "Favours.lua")
 _m("if now - at <= ANSWER_SECONDS and (name == sender", "if (name == sender",
    "a thank back counts however late", _T, "Favours.lua")
+_m("(name == sender or ns.ShortName(name) == short\n				or ns.FirstName(name) == short)", "name == sender",
+   "a thank back from another realm, sent without it, is nobody's",
+   "thank11-fix: a thank back from another realm is theirs", "Favours.lua")
 
 _S = "courtesy: a trade is a service given when it goes through"
 _m('if name ~= "ERR_TRADE_COMPLETE" and', "if false and", "any line of the game ends the trade well", _S,

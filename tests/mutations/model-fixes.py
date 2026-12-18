@@ -23,8 +23,8 @@ mutate("tests/fuzz_check.lua",
 
 # The layout scenario's classes lose the shaman and the evoker.
 mutate("tests/scenarios/layout.lua",
-       "\"WARLOCK\", \"SHAMAN\", \"EVOKER\" }",
-       "\"WARLOCK\" }",
+       "\"WARLOCK\", \"SHAMAN\", \"EVOKER\", \"MONK\" }",
+       "\"WARLOCK\", \"MONK\" }",
        "model-fix: layout classes without shaman and evoker",
        expect="model-fix: the layout scenario's classes include a shaman and an evoker",
        script=S)

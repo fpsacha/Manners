@@ -11,6 +11,18 @@ mutate("Options/Advanced.lua",
        "menupass-self: Who to buff's reset wipes the own-buff picks again",
        expect="menupass-self: Who to buff's reset leaves", script=S)
 
+mutate("Options/Window/Layout.lua",
+       "fold = ManyBuffs(), items = {",
+       "items = {",
+       "menupass-self: a Classic Era paladin's Buffs I give is as long as it was",
+       expect="menupass-self: six blessings shut Resurrection and cures", script=S)
+
+mutate("Options/Window/Layout.lua",
+       "return type(buffs) == \"table\" and #buffs > 5 or nil",
+       "return type(buffs) == \"table\" and #buffs > 3 or nil",
+       "menupass-self: Forever's paladin has his resurrection behind a fold",
+       expect="menupass-self: six blessings shut Resurrection and cures", script=S)
+
 mutate("Modules/MyBuffs/Layout.lua",
        "\t\t\t\t\t{ \"who.ownApartKey\", indent = true },\n",
        "",

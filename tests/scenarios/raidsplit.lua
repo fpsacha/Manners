@@ -1248,8 +1248,10 @@ do
 		if table.concat(heard, ", ") ~= filed(cora) .. ", " .. filed(chars[2]) then
 			fail(scenario, "the hellos told: " .. table.concat(heard, ", "))
 		end
+		-- A buff this client has: Mists and retail know none of the old ranks.
+		local spell = ns.FindBuff("MAGE", "intellect").ranks[1]
 		local function word(sender)
-			ns.addon:CHAT_MSG_ADDON("CHAT_MSG_ADDON", "Manners", "B1:10157", "WHISPER", sender, "", 0, 0, "", 0)
+			ns.addon:CHAT_MSG_ADDON("CHAT_MSG_ADDON", "Manners", "B1:" .. spell, "WHISPER", sender, "", 0, 0, "", 0)
 		end
 		word("Zed Zoom")
 		word("Zed Zoom")
@@ -1258,4 +1260,24 @@ do
 			fail(scenario, "a passer-by's word told: " .. table.concat(heard, ", "))
 		end
 	end)
+end
+
+-- A passer-by is told by the name they are filed under, or nothing else known of
+-- them is found again: your own realm, when the client puts it on the sender,
+-- comes off; somebody else's is theirs.
+do
+	local scenario = "raidsplit: a passer-by's word is told without your own realm on their name"
+	local had = rawget(_G, "GetNormalizedRealmName")
+	with(scenario, { flavour = "vanilla", chars = { party()[1] } }, function(ns)
+		rawset(_G, "GetNormalizedRealmName", function() return "Mockrealm" end)
+		local heard = {}
+		MannersAPI:RegisterCallback("Share.Heard", function(_, name) heard[#heard + 1] = tostring(name) end)
+		for _, sender in ipairs({ "Zed-Mockrealm", "Zed", "Zed-Elsewhere" }) do
+			ns.addon:CHAT_MSG_ADDON("CHAT_MSG_ADDON", "Manners", "B1:10157", "WHISPER", sender, "", 0, 0, "", 0)
+		end
+		if table.concat(heard, ", ") ~= "Zed, Zed-Elsewhere" then
+			fail(scenario, "told: " .. table.concat(heard, ", "))
+		end
+	end)
+	rawset(_G, "GetNormalizedRealmName", had)
 end

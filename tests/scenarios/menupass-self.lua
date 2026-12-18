@@ -25,13 +25,14 @@ local function noErrors(scenario, ns)
 	end
 end
 
--- opts.class (default PRIEST), opts.all (every spell known), opts.fortitude
+-- opts.flavour (the client), opts.class (default PRIEST), opts.all (every spell known), opts.fortitude
 -- (a priest knowing only his Fortitude), opts.known (these spell ids only), opts.frames (the
 -- frame tree, for measuring), opts.before(ns) (after the load, before the
 -- window opens).
 local function with(scenario, opts, body)
 	opts = opts or {}
 	Mock.reset()
+	if opts.flavour then Mock.setFlavour(opts.flavour) end
 	if opts.frames then FT.install() end
 	Mock.class = opts.class or "PRIEST"
 	local savedKnown, savedPlayer = rawget(_G, "IsSpellKnown"), rawget(_G, "IsPlayerSpell")
@@ -252,6 +253,17 @@ do
 end
 
 -- ------------------------------------------------------------------ three screens
+-- How many windows tall the open page is, its folds shut.
+local function Screens(UI)
+	return (UI.view.range + UI.view.height) / (UI.view.height + (UI.subbar.height or 0))
+end
+
+-- The most it may be: three, and a little over. Classic Era's paladin, counting
+-- the season's Beacon of Light, has seven buffs to list, and a little more.
+local function Limit(ns, class)
+	return #(ns.GetClassBuffs(class) or {}) > 6 and 3.2 or 3.1
+end
+
 do
 	local scenario = "menupass-self: every page stays within three screens for a levelled character"
 	for _, class in ipairs({ "PRIEST", "DRUID", "HUNTER", "MAGE", "WARLOCK", "PALADIN" }) do
@@ -263,16 +275,37 @@ do
 				for _, id in ipairs(group) do
 					ns.OpenOptions(id)
 					if UI.page == id then
-						local room = UI.view.height + (UI.subbar.height or 0)
-						local screens = (UI.view.range + UI.view.height) / room
+						local screens = Screens(UI)
 						-- The Achievements board is a catalogue of thirty-one cards, filtered
 						-- by kind and by what to show; its length is the list's.
-						if screens > 3.1 and id ~= "achievements" then
+						if screens > Limit(ns, class) and id ~= "achievements" then
 							fail(scenario, ("%s: %s is %.2f screens of the usual window with its folds shut"):format(class, id, screens))
 						end
 					end
 				end
 			end
+		end)
+	end
+end
+
+-- Classic Era's and Burning Crusade's paladin has six blessings to Forever's three:
+-- Resurrection and cures, the last of the page and a tab of it, is shut under
+-- them. Open on its tab, and for nobody else shut.
+do
+	local scenario = "menupass-self: six blessings shut Resurrection and cures on Buffs I give, and no fewer do"
+	for _, case in ipairs({ { "vanilla", "PALADIN", true }, { "tbc", "PALADIN", true }, { "tbc", "PRIEST" },
+		{ "camelot", "PALADIN" }, { "camelot", "PRIEST" } }) do
+		local label = case[1] .. " " .. case[2]
+		with(scenario, { flavour = case[1], class = case[2], all = true, frames = true }, function(ns, UI)
+			ns.db.profile.menuView = "full"
+			UI.State().open = {}
+			ns.OpenOptions("who")
+			if Screens(UI) > Limit(ns, case[2]) then fail(scenario, ("%s: %.2f screens"):format(label, Screens(UI))) end
+			if UI.RowShown("who.res") ~= (case[3] == nil) then
+				fail(scenario, label .. ": the section is " .. (case[3] and "open" or "shut") .. " on the whole page")
+			end
+			UI.ShowSub("who", UI.Where("who.res").sec.sub.key)
+			if not UI.RowShown("who.res") then fail(scenario, label .. ": its tab does not show it") end
 		end)
 	end
 end

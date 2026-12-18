@@ -433,9 +433,11 @@ end
 -- press says it was a pet's.
 do
 	local scenario = "grouppets: a buff on a pet is not filed in the ledger"
+	MannersAchievementsDB = nil
 	with(scenario, {}, function(ns)
 		ns.db.char.ledger = nil
 		ns.Ledger.Load()
+		MannersAchievementsDB.characters = {}
 		local store = ns.db.char.ledger
 		local byName = queue(ns)
 		local gwen, pet = byName[filed(PARTY.party1)], byName.Zip

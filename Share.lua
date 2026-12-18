@@ -586,10 +586,18 @@ end
 -- modules once a session for each name, as it is filed everywhere else, and
 -- not kept at all while none listens.
 local met = {}
+-- A sender no token names, as somebody is filed (Core.lua, JoinName): your own
+-- realm, which the client may put on anybody's name, is no part of it.
+local function Filed(sender)
+	local own = _G.GetNormalizedRealmName
+	own = type(own) == "function" and plain(own()) or nil
+	return own ~= nil and Realm(sender) == own and ns.ShortName(sender) or sender
+end
+ns.FiledSender = Filed
 function ns.ModulesMeet(sender)
 	if not ns.ModulesListen("Share.Heard") or type(sender) ~= "string" then return end
 	local unit = UnitOf(sender)
-	local name = unit and ns.UnitFullName(unit) or sender
+	local name = unit and ns.UnitFullName(unit) or Filed(sender)
 	if met[name] or ns.IsPlayerName(name) then return end
 	met[name] = true
 	ns.TellModules("Share.Heard", name)

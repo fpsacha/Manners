@@ -283,6 +283,16 @@ local function OfferItems(placed)
 	return items
 end
 
+-- Whether your class has more than five buffs to give: a paladin's on Classic
+-- Era and Burning Crusade (six blessings; Forever's has three). Each is a
+-- row or two of What to cast and of Buff order, and what has a tab of its own
+-- under them is shut then, so that the page stays within three screens.
+local function ManyBuffs()
+	local own = OwnClass()
+	local buffs = own and type(ns.BUFFS) == "table" and ns.BUFFS[own]
+	return type(buffs) == "table" and #buffs > 5 or nil
+end
+
 -- Another control's label as it reads now, in gold, for a sentence that
 -- points at it (offNotes). Asked at paint time, when the model is built.
 local function NameOf(path)
@@ -563,8 +573,9 @@ ns.WindowLayout = {
 				-- HOME: what a class does for people beyond its buffs:
 				-- resurrection and cures. Their switches go here, a row each
 				-- with its own sub-options indented under it. (The courtesies
-				-- on request are under People who ask me in chat, above.)
-				{ key = "who.beyond", title = L["Resurrection and cures"], home = true, items = {
+				-- on request are under People who ask me in chat, above.) Shut
+				-- under a long list of buffs.
+				{ key = "who.beyond", title = L["Resurrection and cures"], home = true, fold = ManyBuffs(), items = {
 					-- Your resurrection for the group's dead (Resurrect.lua), and
 					-- for a dead passer-by under it.
 					"who.res",

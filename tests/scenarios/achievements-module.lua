@@ -624,6 +624,29 @@ do
 	Mock.reset()
 end
 
+-- What a player sends with a bug report says where they stand.
+do
+	local scenario = "achievements-module: /manners debug says where this character stands"
+	Mock.reset()
+	MannersAchievementsDB = nil
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		local A = ns.Achievements
+		local st = A.State()
+		st.earned.first = 1
+		local stand = A.Standing(st)
+		Mock.printed = {}
+		ns.addon:HandleSlash("debug")
+		local want = ("achievements: %d of %d points, rank %d, 1 of %d goals, 1 of %d complete")
+			:format(stand.points, stand.max, stand.rank, stand.allGoals, stand.listed)
+		if stand.points < 1 or not table.concat(Mock.printed, "\n"):find(want, 1, true) then
+			fail(scenario, "it does not say: " .. want)
+		end
+	end
+	Mock.reset()
+end
+
 do
 	local scenario = "achievements-module: it ships switched off"
 	Mock.reset()
@@ -640,13 +663,19 @@ end
 -- told them: Buffs.lua's own keys, and which are learned.
 for _, case in ipairs({
 	{ class = "PRIEST", want = "fortitude spirit shadow fearward" },
+	{ class = "PRIEST", flavour = "mists", want = "fortitude fearward" },
+	{ class = "PRIEST", flavour = "mainline", want = "fortitude" },
 	{ class = "MAGE", want = "intellect" },
 	{ class = "ROGUE", want = "" },
 	-- Fire Shield, which Manners: Services has the imp cast, is not his own.
 	{ class = "WARLOCK", want = "breath detectgroup", shield = true },
+	-- And a warlock there has nothing for others at all.
+	{ class = "WARLOCK", flavour = "mainline", want = "" },
 }) do
-	local scenario = "achievements-module: the modules are told a class's buff families (" .. case.class .. ")"
+	local scenario = ("achievements-module: the modules are told a class's buff families (%s%s)")
+		:format(case.class, case.flavour and ", " .. case.flavour or "")
 	Mock.reset()
+	Mock.setFlavour(case.flavour or "camelot")
 	Mock.class = case.class
 	local ns = load(scenario, true)
 	if ns then

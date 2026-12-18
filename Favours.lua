@@ -1883,6 +1883,8 @@ do
 			if not spell or text ~= CLAIM_TAG .. tostring(spell) or not ns.ALL_BUFF_IDS[spell]
 				or spell ~= math.floor(spell) then return true end
 			ns.ModulesMeet(sender)
+			-- As everybody is filed: your own realm is no part of a name.
+			sender = ns.FiledSender(sender)
 			local now = GetTime()
 			local claim = { spell = spell, sender = sender, at = now }
 			claims[#claims + 1] = claim

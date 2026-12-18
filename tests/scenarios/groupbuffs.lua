@@ -1948,7 +1948,8 @@ end
 -- What the modules are told of a group cast: when the one who asked did, and how
 -- many it was for. One of the four asked: that counts as one request answered,
 -- and all four as members buffed. A refusal a moment later takes every count
--- back, but no goal already reached.
+-- back, but no goal already reached. On Mists and retail, which have no group
+-- version, the plain Intellect lands on all of them and counts the same.
 do
 	local scenario = "groupbuffs: the achievements count everybody a group cast reached, and a refusal takes it back"
 	MannersAchievementsDB = nil
@@ -1958,13 +1959,16 @@ do
 		MannersAPI:RegisterCallback("Favour.Settled", function(_, _, _, pending) told = pending end)
 		MannersAchievementsDB.characters = {}
 		local asked = GetTime()
-		ns.addon:CHAT_MSG_PARTY("CHAT_MSG_PARTY", "int pls", "Cora Vell", "Common", "", "", "", 0, 0, "", 0, 1,
+		local cora, wide = ns.UnitFullName("party3"), ns.WIDE_CASTS == true
+		local spell = wide and ns.FindBuff("MAGE", "intellect").ranks[1] or BRILLIANCE
+		ns.addon:CHAT_MSG_PARTY("CHAT_MSG_PARTY", "int pls", cora, "Common", "", "", "", 0, 0, "", 0, 1,
 			"Player-1-party3")
 		Mock.advance(2)
 		ns.Prompt:InvalidateMacro()
 		ns.addon:Tick()
-		local ran = pressAndCast(ns, BRILLIANCE, "Cast-A1")
-		if not (ran and ran:find("/target Cora Vell", 1, true) and ran:find("Arcane Brilliance", 1, true)) then
+		local ran = pressAndCast(ns, spell, "Cast-A1")
+		if not (ran and ran:find("/target " .. cora .. "\n", 1, true)
+			and ran:find(wide and "Arcane Intellect" or "Arcane Brilliance", 1, true)) then
 			fail(scenario, "SKIPPED -- the group cast was not aimed at the one who asked: " .. flat(ran))
 		else
 			local m = ns.Achievements.State().metrics
@@ -1980,10 +1984,10 @@ do
 			if type(told) ~= "table" or told.askedAt ~= asked then
 				fail(scenario, "the modules are not told when they asked: " .. tostring(told and told.askedAt))
 			end
-			if not (told and told.group and told.group.size == 5) then
+			if not wide and not (told and told.group and told.group.size == 5) then
 				fail(scenario, "the party of five is " .. tostring(told and told.group and told.group.size) .. " to the modules")
 			end
-			ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-A1", BRILLIANCE)
+			ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-A1", spell)
 			local st = ns.Achievements.State()
 			m = st.metrics
 			if m.asked ~= 0 or m.groups ~= 0 or m.given ~= 0 or m.people ~= 0 or (m.activeDays or 0) ~= 0 then

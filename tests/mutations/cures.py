@@ -351,6 +351,13 @@ mutate("Options/Advanced.lua",
        "cures: the page's reset leaves the settings",
        expect="cures: the switches are on Who to buff, for a class with a cure", script=S)
 
+# A spell that takes off several kinds settles as the first of them alone.
+mutate("Clicks.lua",
+       "\t\t\tif cure and known.kinds[kind] then\n",
+       "\t\t\tif cure and cure.key == buffKey then\n",
+       "cures: Cleanse on a poison is read as something else going out",
+       expect="cures: a spell for several kinds settles as each", script=S)
+
 # The seconds unbounded: a hand-edited 999 stands.
 mutate("Core.lua",
        "\t{ \"filters\", \"cureSeconds\", 0, 120 },\n",

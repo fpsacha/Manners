@@ -58,6 +58,12 @@ local function with(scenario, class, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
+-- Anna's Fortitude as this client has it: its best rank, one spell on Mists and
+-- retail.
+local function Fortitude(ns)
+	return ns.FindBuff("PRIEST", "fortitude").ranks[1]
+end
+
 local function wants(scenario, st, counts)
 	for metric, value in pairs(counts) do
 		if (st.metrics[metric] or 0) ~= value then
@@ -78,11 +84,12 @@ do
 		wants(scenario, st, { strangers = 1, given = 1, people = 1, firstlight = 1, gifts = 1, calling = 1, zones = 1,
 			activeDays = 1, widest = 1, groups = 0, returns = 0 })
 		Mock.advance(20)
-		favourFrom(ns, "nameplate1", 10938, 7201)
+		favourFrom(ns, "nameplate1", Fortitude(ns), 7201)
 		wants(scenario, st, { received = 1, twoway = 1, liked = 1, answered = 1, thanks = 1, thankDays = 1, returns = 0 })
-		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", "Anna Aim")
+		-- Under the name this client gives her: no surname but on Forever.
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "Anna thanks you.", anna)
 		wants(scenario, st, { echoes = 1, kindred = 0 })
-		ns.addon:CHAT_MSG_ADDON("CHAT_MSG_ADDON", "Manners", "B1:10938", "WHISPER", anna, "", 0, 0, "", 0)
+		ns.addon:CHAT_MSG_ADDON("CHAT_MSG_ADDON", "Manners", "B1:" .. Fortitude(ns), "WHISPER", anna, "", 0, 0, "", 0)
 		wants(scenario, st, { kindred = 1 })
 		if st.earned.kindred ~= 1 or st.earned.kind ~= 1 or st.earned.twoway ~= 1 then
 			fail(scenario, "the goals they reach are not reached")
@@ -136,7 +143,7 @@ do
 		H.pressButton(ns)
 		Mock.advance(20)
 		wants(scenario, st, { please = 0, received = 0 })
-		favourFrom(ns, "nameplate1", 10938, 7301)
+		favourFrom(ns, "nameplate1", Fortitude(ns), 7301)
 		wants(scenario, st, { received = 1, givers = 1, thanks = 1, liked = 1, answered = 1, please = 1, calling = 1,
 			activeDays = 1, given = 0 })
 		if st.earned.please ~= 1 then fail(scenario, "Please and Thank You is not reached") end
