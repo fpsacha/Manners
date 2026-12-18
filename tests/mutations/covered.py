@@ -270,8 +270,8 @@ mutate("Ledger.lua",
 
 # ------------------------------------------------------------- the options
 mutate("Options/Advanced.lua",
-       "\t\t\"filters.restoreTarget\",\n\t\t\"filters.repayCovered\",\n",
-       "\t\t\"filters.restoreTarget\",\n",
+       "\"timing.scanInterval\",\n\t\t\"filters.repayCovered\",\n",
+       "\"timing.scanInterval\",\n",
        "covered: When to offer's reset leaves the switch",
        expect="model: the reset puts when back", script=S)
 

@@ -220,10 +220,10 @@ mutate(PAGE,
        expect="Tooltip's dot stays dark", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"quiet.battle\", title = L[\"Battlegrounds and arenas\"], home = true, items = {\n",
-       "\t\t\t\t{ key = \"quiet.battle\", title = L[\"Battlegrounds and arenas\"], items = {\n",
+       "\t\t\t\t{ key = \"quiet.instances\", title = L[\"Dungeons, raids and battlegrounds\"], home = true, items = {\n",
+       "\t\t\t\t{ key = \"quiet.instances\", title = L[\"Dungeons, raids and battlegrounds\"], items = {\n",
        "menu: the home for battlegrounds not marked as one",
-       expect="quiet.battle is not marked as a home", script=S)
+       expect="quiet.instances is not marked as a home", script=S)
 
 mutate(LAYOUT,
        "\t\t\t\t\t-- HOME: sharing a group with other Manners users (who buffs\n",

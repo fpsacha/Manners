@@ -242,7 +242,7 @@ local SERVICE_KEYS = {
 	SpellKnown = true, SpellNameFor = true, TargetName = true,
 	UnitFullName = true, standingRequests = true, WindowLayout = true,
 	IsPlayerName = true, SavingMana = true, UnitHasMana = true, Courtesy = true,
-	ContextDecision = true, ContextTarget = true,
+	ContextDecision = true, ContextTarget = true, caps = true,
 }
 local SERVICE_WRITES = { Courtesy = true }
 
@@ -353,6 +353,9 @@ function api:RegisterOptionsPage(id, build, layout, sidebarGroup)
 		end
 	end
 	if ns.RefreshModuleOptions then ns.RefreshModuleOptions() end
+	-- The page's controls are placed now: a pointer made before (Page.TabOf)
+	-- must find them on it, not keep the map made without them.
+	if ns.OptionsPage and ns.OptionsPage.ForgetPageMap then ns.OptionsPage.ForgetPageMap() end
 	return true
 end
 
@@ -406,6 +409,7 @@ function api:AddLayoutSection(page, section)
 		end
 	end
 	target.sections[#target.sections + 1] = section
+	if ns.OptionsPage and ns.OptionsPage.ForgetPageMap then ns.OptionsPage.ForgetPageMap() end
 	return true
 end
 

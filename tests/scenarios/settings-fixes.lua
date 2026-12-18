@@ -572,6 +572,10 @@ do
 			local note = row and ns.WindowWidgets.OffNote(row) or ""
 			fail(scenario, ("drawn on %s with My Buffs off, greyed=%s, reason %q"):format(tostring(page), tostring(row and row.off), note))
 		end
+		-- No page places it then; the fallback dialog would still draw it.
+		if not ns.WindowBind.Hidden(ns.WindowBind.Item("when.battleItems")) then
+			fail(scenario, "shown by its own rule, with nothing loaded that it could widen")
+		end
 	end)
 end
 
@@ -658,7 +662,8 @@ do
 	end, { [883] = true, [982] = true, [136] = true })
 end
 
--- 9. Places: the reasons under the consumables rows with the reminders off.
+-- 9. My own buffs: the reasons under the place rows with the reminders off.
+-- Food outside is under Consumables only, greyed itself: not drawn then.
 do
 	local scenario = "settings-fix: Places says which switch greys the consumables rows"
 	hunt(scenario, nil, "MAGE", nil, function(ns, UI)
@@ -668,8 +673,16 @@ do
 		p.sources.self = false
 		local B, W = ns.WindowBind, ns.WindowWidgets
 		local selfName = B.Text(B.Item("who.self"), "name")
-		local dungeons = B.Text(B.Item("who.ownDungeons"), "name")
-		for _, path in ipairs({ "who.ownDungeons", "who.ownFoodOutside", "who.ownCities" }) do
+		for _, path in ipairs({ "who.ownFoodOutside", "when.battleItems" }) do
+			if drawn(ns, UI, path) and not UI.Disabled(UI.Item("who.ownDungeons")) then
+				fail(scenario, path .. " is drawn under a switch that is greyed")
+			end
+		end
+		-- And neither is live: both widen reminders that are off.
+		for _, path in ipairs({ "who.ownFoodOutside", "when.battleItems" }) do
+			if not UI.Disabled(UI.Item(path)) then fail(scenario, path .. " is live with the reminders off") end
+		end
+		for _, path in ipairs({ "who.ownDungeons", "who.ownCities" }) do
 			local is, page, row = drawn(ns, UI, path)
 			if not is then
 				fail(scenario, "SKIPPED -- " .. path .. " is not drawn (" .. tostring(page) .. ")")
@@ -679,9 +692,6 @@ do
 				local note = W.OffNote(row) or ""
 				if not note:find(selfName, 1, true) then
 					fail(scenario, ("%s is greyed by %q being off and says %q"):format(path, selfName, note))
-				end
-				if path == "who.ownFoodOutside" and note:find(dungeons, 1, true) then
-					fail(scenario, "the reason tells the player to tick the switch above, which is ticked: " .. note)
 				end
 			end
 		end

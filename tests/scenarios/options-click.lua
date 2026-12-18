@@ -148,6 +148,8 @@ do
 					or key == "thankNotInGroup"
 				-- The same for a raid alone.
 				or key == "thankNotInRaid"
+				-- The two as one choice, the window's, and the thanks in a battleground.
+				or key == "battleThank"
 				-- My own thank-you lines, which the whispered thank-you says.
 				or key == "thankOwn"
 					-- First name only, which the whispered thank-you says too.

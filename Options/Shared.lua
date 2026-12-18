@@ -248,9 +248,9 @@ local TAB = {
 	people = L["People"],
 	self = L["My own buffs"],
 	pet = L["Pets"],
-	when = L["Favours and top-ups"],
+	when = L["Top-ups and favours"],
 	click = L["Words and emotes"],
-	quiet = L["Places"],
+	quiet = L["When I hold back"],
 	combat = L["In a fight"],
 	appearance = L["Prompt look"],
 	diagnostics = L["Diagnostics"],
@@ -272,9 +272,9 @@ local TITLE = {
 	people = function() return L["People"] end,
 	self = function() return L["My own buffs"] end,
 	pet = function() return L["Pets"] end,
-	when = function() return L["Favours and top-ups"] end,
+	when = function() return L["Top-ups and favours"] end,
 	click = function() return L["Words and emotes"] end,
-	quiet = function() return L["Places"] end,
+	quiet = function() return L["When I hold back"] end,
 	combat = function() return L["In a fight"] end,
 	appearance = function() return L["Prompt look"] end,
 	profiles = function() return L["Profiles"] end,
@@ -321,7 +321,13 @@ function Page.TabOf(path)
 	return page and page.title or nil
 end
 
-function Page.ForgetPageMap() pageOfPath = nil end
+-- A page registered or rebuilt: the window's defaults asked of its controls'
+-- own getters go with the map (WindowPage.lua, UI.ForgetDefaults).
+function Page.ForgetPageMap()
+	pageOfPath = nil
+	local UI = ns.WindowUI
+	if UI and UI.ForgetDefaults then UI.ForgetDefaults() end
+end
 
 -- A control's name in gold and the page it is on, for text beside it.
 function Page.RefTo(label, path)
@@ -355,11 +361,12 @@ end
 ---------------------------------------------------------------------------
 -- who the settings come to right now
 --
--- A grey line at the top of Who to buff, Who to skip and When to offer: who
--- the prompt is on and how many wait behind them, so a change to a switch
--- can be seen to do something. Read off what the last scan left (the
--- prompt's own entry and the queue it was picked from): never a queue built
--- for a paint. Nil while a preview stands in for the real prompt.
+-- A grey line at the top of every page under Buffing: who the prompt
+-- is on and how many wait behind them, so a change to a switch can be seen to
+-- do something. Read off what the last scan left (the prompt's own entry and
+-- the queue it was picked from): never a queue built for a paint. Nil while a
+-- preview stands in for the real prompt. Its second answer is true when the
+-- line is the launcher's, for something that holds everybody back.
 ---------------------------------------------------------------------------
 
 local RIGHT_NOW = {
@@ -377,14 +384,14 @@ function Page.RightNow()
 	if not prompt or (prompt.InTest and prompt:InTest()) then return nil end
 	local showing = prompt.Showing and prompt:Showing()
 	if not showing then
-		-- Nobody because the prompt holds everybody back -- switched off,
-		-- unlocked, snoozed, mounted -- said as the launcher and the status
-		-- strip say it, not as an empty crowd. In a fight nobody new can come
-		-- on until it ends. Options/Launcher.lua loads after this file.
-		local watching, line = false, nil
-		if ns.LauncherState then watching, line = ns.LauncherState() end
-		if watching == false and type(line) == "string" and line ~= "" then
-			return "|cff888888" .. L["Right now: %s"]:format(line) .. "|r"
+		-- Nobody because something holds everybody back -- switched off,
+		-- unlocked, snoozed, mounted, a place rule, the mana floor -- said as
+		-- Home's card says it, not as an empty crowd. In a fight nobody new can
+		-- come on until it ends. What the reason names is in gold, and the
+		-- grey taken up again after it.
+		local card = Page.PromptNow()
+		if card.held then
+			return "|cff888888" .. L["Right now: %s"]:format((card.reason:gsub("|r", "|r|cff888888"))) .. "|r", true
 		end
 		if InCombatLockdown() then
 			return "|cff888888" .. L["Right now: nobody, and nobody new comes on the prompt until this fight ends."] .. "|r"
@@ -415,7 +422,11 @@ end
 --   who, spell, icon, eyebrow, head   the card's words, for the first two
 --   reason, hint, action              for "empty": the launcher's line, the
 --                                     line under it, and the one button
---                                     ("on", "resume", "lock" or "why")
+--                                     ("on", "resume", "lock", "fix" or "why")
+--   stop                              the launcher's state a "fix" is for
+--                                     (Options/Diagnostics.lua, Page.FixOf)
+--   held                              true while that reason is something
+--                                     holding offers back, not an empty crowd
 local EYEBROW = {
 	owed = L["Return buff"], group = L["Group buff"], target = L["Your target"],
 	nearby = L["Passer-by"], asked = L["Asked for"], self = L["Own buff"], ask = L["Ask for a buff"],
@@ -437,6 +448,10 @@ local function IconOf(entry)
 	if lib and type(lib.EntryIcon) == "function" then return lib.EntryIcon(entry) end
 	return 135932
 end
+
+-- The launcher still watches under these two, for a target and your own buffs,
+-- but they are why nobody else is on the prompt.
+local HOLDS = { placeheld = true, mana = true }
 
 function Page.PromptNow()
 	local prompt = ns.Prompt
@@ -464,10 +479,11 @@ function Page.PromptNow()
 	local watching, line, _, _, _, _, _, kind
 	if ns.LauncherState then watching, line, _, _, _, _, _, kind = ns.LauncherState() end
 	local reason = type(line) == "string" and line or ""
+	local held = true
 	if InCombatLockdown() and (kind == nil or watching) then
-		reason = L["Nobody new comes on the prompt until this fight ends."]
-	elseif reason == "" or watching then
-		reason = L["Nobody near you needs a buff from you right now."]
+		reason, held = L["Nobody new comes on the prompt until this fight ends."], false
+	elseif reason == "" or (watching and not HOLDS[kind]) then
+		reason, held = L["Nobody near you needs a buff from you right now."], false
 	end
 	local action, hint = "why", L["Check what is holding offers back, or look at whom you buff."]
 	if kind == "off" then
@@ -476,8 +492,16 @@ function Page.PromptNow()
 		action, hint = "resume", L["Your settings are kept."]
 	elseif kind == "unlocked" then
 		action, hint = "lock", nil
+	elseif kind == "blocked" then
+		action, hint = "fix", nil
+	elseif kind == "ownoff" then
+		action, hint = "fix", Page.FixLine(kind, L["Your settings are kept."])
+	elseif kind == "passersheld" and not InCombatLockdown() then
+		-- The group is watched and nobody in it needs anything; passers-by are
+		-- left alone by choice, which the launcher's line says.
+		action, hint = "fix", line
 	end
-	return { kind = "empty", reason = reason, hint = hint, action = action }
+	return { kind = "empty", reason = reason, held = held, hint = hint, action = action, stop = kind }
 end
 
 -- The queue behind the prompt, in the order it will come: runs of one kind
@@ -535,20 +559,27 @@ end
 function Page.PromptNowKey()
 	local s = Page.PromptNow()
 	return table.concat({ s.kind, tostring(s.who), tostring(s.spell), tostring(s.head), tostring(s.reason),
-		tostring(s.action), tostring(Page.NextLine()) }, "|")
+		tostring(s.action), tostring(s.hint), tostring(Page.NextLine()),
+		-- Home's Offer held-back buffs again comes and goes with what is held.
+		tostring(ns.AnyHeldOff ~= nil and ns.AnyHeldOff()) }, "|")
 end
 
 -- The line as a description, one for each page it leads (a placed control is
 -- placed once). `windowOnly`: drawn only by the options window, so the old
--- dialog, which puts Who to buff and Who to skip on one tab, says it once.
+-- dialog, which puts Who to buff and Who to skip on one tab, says it once. In
+-- the window the strip over the page says what holds offers back, so the line
+-- goes while it does: the same sentence is never there twice.
 function Page.RightNowNote(order, windowOnly)
 	return {
 		type = "description",
 		order = order,
 		fontSize = "medium",
 		hidden = function()
-			if not HasPrompt() or Page.RightNow() == nil then return true end
-			return windowOnly and not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) or false
+			if not HasPrompt() then return true end
+			local line, held = Page.RightNow()
+			if line == nil then return true end
+			if not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) then return windowOnly == true end
+			return held == true and ns.WindowUI.StripSays()
 		end,
 		name = function() return Page.RightNow() or "" end,
 	}

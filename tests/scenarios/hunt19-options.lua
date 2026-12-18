@@ -355,7 +355,7 @@ do
 		if ns.db.profile.prompt.thankEmote ~= false then
 			fail(scenario, "a rogue's reset left /thank people who buff me on")
 		end
-		for _, id in ipairs({ "general", "profiles", "diagnostics" }) do
+		for _, id in ipairs({ "profiles", "diagnostics" }) do
 			ns.OpenOptions(id)
 			if UI.page == id and UI.footer.reset:IsShown() then
 				fail(scenario, "a rogue has a reset button on " .. id .. ", which has nothing to put back")

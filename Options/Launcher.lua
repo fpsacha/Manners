@@ -217,8 +217,8 @@ local PLACE_WORDS = {
 
 -- The rule holding everybody back here, said with its switch and the tab it
 -- is on, so a prompt that stays empty in a city does not read as broken.
--- Somebody you target or focus is still offered, unless Hold back my target
--- and focus too says otherwise. nil while no such rule holds; the passers-by
+-- Somebody you target or focus is still offered, unless These rules hold back
+-- my target and focus too says otherwise. nil while no such rule holds; the passers-by
 -- rule out in the world is PassersHeldLine's.
 local function PlaceHeldLine(now)
 	local key = ns.PlaceHold and ns.PlaceHold(now)
@@ -229,15 +229,15 @@ local function PlaceHeldLine(now)
 		tab = Page.TabOf("when.battleTeam") or ""
 		if always then
 			return L["Nothing is offered in a battleground or an arena, not even to your target or focus: %s is off and %s is on (%s)."]
-				:format(Gold(L["Buff my team there"]), Gold(L["Hold back my target and focus too"]), tab)
+				:format(Gold(L["Buff my team in battlegrounds and arenas"]), Gold(L["These rules hold back my target and focus too"]), tab)
 		end
 		return L["Nothing is offered in a battleground or an arena but to your target or focus: %s is off (%s)."]
-			:format(Gold(L["Buff my team there"]), tab)
+			:format(Gold(L["Buff my team in battlegrounds and arenas"]), tab)
 	end
 	local switch = key == "instances" and Page.InstancesLabel() or L["Offer nothing in cities and inns"]
 	if always then
 		return L["Nothing is offered %s, not even to your target or focus: %s and %s (%s)."]
-			:format(PLACE_WORDS[key], Gold(switch), Gold(L["Hold back my target and focus too"]), tab)
+			:format(PLACE_WORDS[key], Gold(switch), Gold(L["These rules hold back my target and focus too"]), tab)
 	end
 	return L["Nothing is offered %s but to your target or focus: %s (%s)."]
 		:format(PLACE_WORDS[key], Gold(switch), tab)
@@ -337,10 +337,11 @@ local function LauncherState()
 		return false, L["Snoozed %s, %s from now -- no prompt until then."]
 			:format(ns.SnoozeEndsAt(), ns.MinutesText(math.ceil(snoozeLeft / 60))), 1, 0.82, 0, true, nil, "snoozed"
 	elseif ownOnly and not ns.OffersSelf() then
-		-- A hunter with "Myself" or every one of his own buffs switched off:
-		-- the prompt has nothing left to be for.
+		-- A hunter with his own buffs' switch, every one of them, or the
+		-- module itself off: the prompt has nothing left to be for. Named by
+		-- the page, as the minimap tooltip has no room for the switch.
 		return false, L["Nothing to do: your own buffs are switched off under %s."]
-			:format(L["Myself"]), 1, 0.82, 0, nil, nil, "ownoff"
+			:format(L["My own buffs"]), 1, 0.82, 0, nil, nil, "ownoff"
 	elseif ownOnly or (ns.OwnBuffsLive() and not ns.ResolveBuff(true)) then
 		-- Nothing for anybody else, but a prompt for your own buffs: a hunter,
 		-- a warlock before Unending Breath, a mage with her Intellect switched
@@ -406,7 +407,7 @@ local function LauncherState()
 		-- Passers-by are left alone out here by choice: green, the group watched,
 		-- and before the nameplates, which matter to nobody it would offer.
 		return true, L["Watching your group -- out in the world passers-by are left alone: %s (%s)."]
-			:format(Gold(L["Passers-by only in cities and inns"]), Page.TabOf("who.restingOnly") or ""), 0.4, 0.9, 0.4, true, nil, "passersheld"
+			:format(Gold(L["Only in cities and inns"]), Page.TabOf("who.restingOnly") or ""), 0.4, 0.9, 0.4, true, nil, "passersheld"
 	elseif Page.PlatesWanted and Page.PlatesWanted() then
 		-- Passers-by on and the game's friendly nameplates off, as a fresh
 		-- install has them: the group is watched, but a stranger has no token
@@ -794,6 +795,9 @@ local function FillPromptMenu(parent, fight)
 		ActOutOfCombat(function()
 			ns.addon:HandleSlash(ns.db.profile.prompt.locked and "unlock" or "lock")
 		end))
+	-- The options window's Move: every piece with its outline, the grid and Done.
+	local moving = Page.MoveControl(1)
+	local move = parent:CreateButton(FightLabel(moving.name, fight), ActOutOfCombat(moving.func))
 	local reset = parent:CreateButton(FightLabel(L["Reset position"], fight), ActOutOfCombat(function()
 		-- The same four values the options page's Reset position puts back.
 		local d, now = ns.defaults.profile.prompt, ns.db.profile.prompt
@@ -804,6 +808,7 @@ local function FillPromptMenu(parent, fight)
 	end))
 	if fight then
 		HeldForFight(lock)
+		HeldForFight(move)
 		HeldForFight(reset)
 	end
 	Divider(parent)
@@ -940,6 +945,18 @@ local function FillLauncherMenu(root)
 	root:CreateButton(L["Report a bug"], Act(function() ns.BugReport.Show() end))
 	root:CreateButton(L["Mark this moment"], Act(function() ns.MarkMoment() end))
 	root:CreateButton(L["Options"], Act(function() ns.OpenOptions() end))
+	-- Named, not "this button": a broker bar and the compartment open this menu
+	-- too. Where to bring it back is said in chat whatever the chat settings
+	-- are, as the button is gone.
+	if HasMinimapButton() and not ns.db.profile.minimap.hide then
+		root:CreateButton(L["Hide the minimap button"], Act(function()
+			ns.db.profile.minimap.hide = true
+			ns.RefreshMinimapButton()
+			ns.addon:Reply(L["the minimap button is hidden. Show it again on %s > %s."]
+				:format(Page.TabOf("general.minimap") or L["Home"], L["Chat and minimap"]))
+			ns.RepaintOptions()
+		end))
+	end
 end
 
 -- Opens the menu and answers whether there was one to open. A menu that

@@ -41,7 +41,7 @@ mutate("Modules/MyBuffs/Options.lua",
        "itemsdungeon: the switch writes nothing",
        expect="itemsdungeon: Who to buff has the switch, off by default, and it is kept", script=S)
 
-mutate("Options/Window/Layout.lua",
+mutate("Modules/MyBuffs/Layout.lua",
        "\t\t\t\t\t\"who.ownDungeons\",\n",
        "",
        "itemsdungeon: the switch is not placed on the page",

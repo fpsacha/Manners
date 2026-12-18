@@ -5,6 +5,14 @@ local ns = assert(api:ModuleContext('pets'), 'Manners module API is missing')
 local L = ns.L
 local function S() return api:GetProfile().sources end
 
+-- Each section's icon, as the core's (Options/Window/Layout.lua, SECTION_ICONS);
+-- the companion's is the page's own.
+local SECTION_ICONS = {
+	["pet.care"] = "Interface\\Icons\\Ability_Hunter_MendPet",
+	["pet.moments"] = "Interface\\Icons\\Spell_Nature_Regeneration",
+	["pet.companion"] = "Interface\\AddOns\\Manners\\Textures\\Menu\\Pet",
+}
+
 local function AddBeastControls(args)
 	local function NotHunter() return not (ns.Beast and ns.Beast.IsHunter()) end
 	local function SelfOff() return S().self ~= true end
@@ -80,7 +88,7 @@ local function AddBeastControls(args)
 	Toggle("beastBond", "bond", L["Bond with my pet"],
 		L["Now and then, after a hard fight, a revive, at login or on a quiet road, offers a moment with your pet: an emote for it, and a line from your people when In character is on and lines go in /say. Never in a fight; letting it pass costs nothing."],
 		15.985)
-	args.beastPace = { type = "select", name = L["How often moments come"],
+	args.beastPace = { type = "select", name = L["How often moments come with my pet"],
 		desc = L["The least time between two moments with your pet: an hour, twenty minutes or ten. Before one on a quiet road: half an hour, a quarter of an hour or ten minutes."],
 		order = 15.9851, hidden = NotHunter, disabled = BondOff,
 		values = { rarely = L["Rarely"], sometimes = L["Sometimes"], often = L["Often"] },
@@ -141,7 +149,7 @@ local function AddCompanionControls(args)
 				ns.Guard("companion repaint", ns.Prompt.Refresh, ns.Prompt)
 			end }
 	end
-	args.beastCompanionPace = { type = "select", name = L["How often moments come"],
+	args.beastCompanionPace = { type = "select", name = L["How often moments come with my companion"],
 		desc = L["The least time between two moments with your companion: an hour, twenty minutes or ten. Before one on a quiet road: half an hour, a quarter of an hour or ten minutes."],
 		order = 15.98981, hidden = NoJournal, disabled = Off,
 		values = { rarely = L["Rarely"], sometimes = L["Sometimes"], often = L["Often"] },
@@ -200,7 +208,7 @@ local function CompanionSection()
 	end
 	items[#items + 1] = { "who.beastCompanionAnswer", indent = true, waiting = true }
 	items[#items + 1] = { "who.beastCompanionWords", indent = true, waiting = true }
-	return { key = "pet.companion", title = L["My companion"], items = items }
+	return { key = "pet.companion", title = L["My companion"], icon = SECTION_ICONS["pet.companion"], items = items }
 end
 local COMPANION_SECTION = CompanionSection()
 -- The pieces under the switch, folded into it in the window (Layout.lua, parents).
@@ -327,8 +335,8 @@ end
 			blurb = L["Looking after your pet, and the moments you share with it."],
 			icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Pet",
 			sections = {
-				{ key = "pet.care", title = L["Looking after my pet"], items = CareItems() },
-				{ key = "pet.moments", title = L["Each moment with my pet"], fold = true, items = MomentItems() },
+				{ key = "pet.care", title = L["Looking after my pet"], icon = SECTION_ICONS["pet.care"], items = CareItems() },
+				{ key = "pet.moments", title = L["Each moment with my pet"], icon = SECTION_ICONS["pet.moments"], fold = true, items = MomentItems() },
 				COMPANION_SECTION,
 			},
 		}

@@ -115,7 +115,8 @@ do
 			end
 			local subs = page.subpages
 			-- Home is a card over folds, which are its own way of putting fine print away.
-			if titled > 3 and type(subs) ~= "table" and not page.noCaption then
+			-- When I hold back is four short cards, read in one go.
+			if titled > 3 and type(subs) ~= "table" and not page.noCaption and id ~= "quiet" then
 				fail(scenario, id .. " has " .. titled .. " sections with a title and no sub-divisions")
 			end
 			if subs ~= nil then
@@ -278,7 +279,7 @@ do
 		local first = UI.Where("who.target").sec
 		if first.button and first.button:IsShown() then fail(scenario, "Who comes first is drawn as a shut fold's button") end
 		if not (first.title and first.title:IsShown()) then fail(scenario, "Who comes first has no title over it") end
-		if UI.Model("who").caption.text:IsShown() then fail(scenario, "the fine print's caption is drawn over one sub-division") end
+		if UI.Model("people").caption.text:IsShown() then fail(scenario, "the fine print's caption is drawn over one sub-division") end
 		if UI.State().open["people.first"] then fail(scenario, "choosing Who comes first opened its fold for the whole page") end
 	end)
 end
@@ -345,7 +346,7 @@ do
 		ns.OpenOptions("self")
 		choose(UI, "self.myself")
 		ns.OpenOptions("people")
-		choose(UI, "people.raid")
+		choose(UI, "people.never")
 		-- On another sub-division of the same page.
 		local e = UI.Choose({ path = "who.owed", page = "people" })
 		if not (e and UI.RowShown("who.owed")) then fail(scenario, "searched for People who buff me from Myself, it is not drawn") end
@@ -446,14 +447,19 @@ end
 
 do
 	local scenario = "subpages: the combat line follows the sub-division in view"
-	with(scenario, { class = "PALADIN", page = "when" }, function(ns, UI)
+	-- The one line held to a control is Home's, about handing the target back.
+	-- Home has no sub-divisions, so it is given two here.
+	local function two(ns)
+		ns.WindowLayout.pages.general.subpages = { { "general.key" }, { "general.ledger" } }
+	end
+	with(scenario, { class = "PALADIN", page = "general", before = two }, function(ns, UI)
 		UI.State().open = {}
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		if UI.strip.combat then fail(scenario, "SKIPPED -- a combat line with the Targeting fold shut") return end
-		if not choose(UI, "when.timing") then fail(scenario, "no Timing chip on When to offer") return end
-		if not UI.strip.combat then fail(scenario, "Targeting drawn open in its sub-division, the strip says nothing in a fight") end
-		choose(UI, "when.buffed")
+		if UI.strip.combat then fail(scenario, "SKIPPED -- a combat line with the Key fold shut") return end
+		if not choose(UI, "general.key") then fail(scenario, "SKIPPED -- no Key chip on Home") return end
+		if not UI.strip.combat then fail(scenario, "Key drawn open in its sub-division, the strip says nothing in a fight") end
+		choose(UI, "general.ledger")
 		if UI.strip.combat then fail(scenario, "the strip speaks of targeting, which the sub-division in view does not draw") end
 		Mock.inCombat = false
 	end)

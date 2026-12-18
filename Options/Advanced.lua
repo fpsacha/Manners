@@ -56,10 +56,6 @@ local RESET_MODULE_PATH = {
 	["prompt.reactiveWards"] = "combat",
 	["prompt.fightButtons"] = "combat",
 	["supplies.size"] = "mybuffs",
-	-- Where reminders come up: on Places, whose reset puts them back too.
-	["ownBuffs.inCities"] = "mybuffs",
-	["ownBuffs.itemsInDungeons"] = "mybuffs",
-	["ownBuffs.foodOutside"] = "mybuffs",
 }
 
 local function ModuleActive(id)
@@ -78,66 +74,70 @@ local function ModuleKeeps(path)
 	return id ~= nil and not ModuleActive(id)
 end
 
--- By page id, each field as "section.field" in the profile, and `after`, the
--- hooks. Pages without a list (Start here, Profiles, Diagnostics) have no
--- reset button.
+-- What a reset of Home's fields runs: the button and the box of buffs given
+-- follow theirs, and the bar macro whether it hands your target back.
+local function HomeAfter()
+	if ns.RefreshMinimapButton then ns.Guard("minimap button", ns.RefreshMinimapButton) end
+	if ns.LedgerBox then ns.Guard("given box", ns.LedgerBox.Refresh) end
+	restyleAndMacro()
+end
+
+-- By page id, each field as "section.field" in the profile ("field" for one
+-- that stands alone), and `after`, the hooks. Pages without a list (Profiles,
+-- Diagnostics) have no reset button.
 Page.RESET = {
+	-- Home: handing the target back, the box of buffs given, and the chat
+	-- lines and the minimap button (their fold has a Reset of its own too,
+	-- Page.ResetFields). Never the key, the snooze or the modules.
+	general = {
+		"filters.restoreTarget", "givenBox",
+		"silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame",
+		after = HomeAfter,
+	},
+	-- Buffs I give: what is cast, in what order, the group's casts, the dead and
+	-- the cures. Whom it goes to is People's, the cure button for a fight In a
+	-- fight's.
 	who = {
 		"buff.choice", "buff.skip", "buff.tanksOnly", "buff.meOnly", "buff.kingsFirst", "buff.order", "filters.relevantOnly",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
 		"buff.groupHeld",
-		"sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
 		"sources.res", "sources.resStrangers",
-		"sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds", "prompt.cureFight", "prompt.cureFightEach",
-		"prompt.cureFightPromptKey", "prompt.cureFightPeople",
-		"filters.proximity", "filters.restingOnly", "groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote", "filters.skipRaidGroups",
+		"sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds",
+		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
 		"buff.leaveBlessed",
 		"buff.detectPassers",
 		"buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances",
 		"buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget",
 		"buff.optIn",
-		"priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
 		keep = ModuleKeeps,
 		after = function()
 			restyleAndMacro()
-			-- The fight buttons the page draws, as their own switches refresh them.
-			if ModuleActive("combat") and ns.CureFight then
-				ns.Guard("cure in a fight", ns.CureFight.Refresh, ns.CureFight)
-			end
-			if ModuleActive("combat") and ns.MendPet then
-				ns.Guard("mend pet", ns.MendPet.Refresh, ns.MendPet)
-			end
-			-- The bags counted again for what is switched on now (Scrolls, the picks).
-			if ModuleActive("mybuffs") and ns.ForgetScrolls then ns.ForgetScrolls() end
-			-- An own buff's pick shows at once, as its own control does it.
+			-- What is offered, and the favour count, follow at once (People's
+			-- reset runs these too: it has People who buff me).
 			ns.Prompt:Refresh()
-			-- The favour count follows People who buff me.
 			RefreshBroker()
 		end,
 	},
 	-- People: who the prompt is on, who comes first and who is left alone. The
-	-- fields are the old Who to buff's and Who to skip's lists, which this page
-	-- drew (Who to buff's reset still puts the first back, as it did). The
 	-- never-offer list is kept: every name on it was put there by hand.
 	people = {
 		"sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
-		"filters.proximity", "filters.skipRaidGroups",
+		"filters.proximity", "filters.skipRaidGroups", "filters.restingOnly",
 		"priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
+		"filters.verifiedOnly",
 		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.requireInRange", "filters.minLevel",
 		"filters.skipGuilds",
 		"filters.skipMuted",
 		"filters.skipNearbyClasses",
 		"filters.skipHigherPassers", "filters.lowRankPassers",
 		-- How long a right-click skips (People > After a right-click).
-		"timing.skipSeconds", "timing.ownSkipMinutes", "timing.ownSkipChoices",
+		"timing.skipSeconds",
 		after = function() rescan() end,
 	},
 	when = {
 		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",
-		"filters.verifiedOnly",
 		"timing.reciprocateWindow", "sources.owedClassBuffsOnly", "filters.reachableOnly",
 		"timing.graceSeconds", "timing.keepDebts", "timing.retryCooldown", "timing.scanInterval",
-		"filters.restoreTarget",
 		"filters.repayCovered",
 		after = function()
 			-- keepDebts can only go from off to on here, which deletes
@@ -164,6 +164,10 @@ Page.RESET = {
 		"prompt.thankDelay",
 		"prompt.thankUnseen",
 		"prompt.thankAsk",
+		-- Where the thanks and the line are said or not: grouped, and in a
+		-- battleground or an arena.
+		"prompt.thankNotInGroup", "prompt.thankNotInRaid", "battle.thank",
+		"speech.quietInParty", "speech.quietInRaid", "battle.speak",
 		-- Asking for a buff (What I say): every class can ask, so these are
 		-- put back for all of them, a rogue's page included.
 		"sources.ask", "ask.channel", "ask.line", "ask.blessingOrder", "ask.inTowns",
@@ -175,6 +179,7 @@ Page.RESET = {
 			return path ~= "prompt.thankEmote" and path ~= "prompt.thankEmoteToken" and not HasClassBuffs()
 			and path ~= "prompt.thankWhisper" and path ~= "prompt.thankDelay" and path ~= "prompt.thankEmoteMore"
 			and path ~= "prompt.thankUnseen" and path ~= "prompt.thankAsk" and path ~= "prompt.thankOdd"
+			and path ~= "prompt.thankNotInGroup" and path ~= "prompt.thankNotInRaid" and path ~= "battle.thank"
 		end,
 		after = function()
 			ns.Prompt:InvalidateMacro()
@@ -214,8 +219,7 @@ Page.RESET = {
 	},
 }
 
--- People's reset does what Buffs I give's does for the fields it shares, and
--- rescans for the skips.
+-- People's reset refreshes what Buffs I give's does, and rescans for the skips.
 do
 	local people, who = Page.RESET.people, Page.RESET.who
 	people.after = function()
@@ -232,6 +236,10 @@ Page.RESET.self = {
 	"ownBuffs.shoutAlone", "ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast",
 	"ownBuffs.restedEarly", "ownBuffs.scrolls", "ownBuffs.elixirKeep", "ownBuffs.apart", "ownBuffs.apartName", "ownBuffs.holdMoving",
 	"filters.selfTopUp", "filters.selfLead",
+	-- Consumables in a battleground too, under the dungeon switch.
+	"battle.items",
+	-- How long a right-click leaves one of them alone.
+	"timing.ownSkipMinutes", "timing.ownSkipChoices",
 	"ownBuffs.restedFirst",
 	-- Which pet, drawn on this page (Layout.lua).
 	"ownBuffs.petChoice",
@@ -274,23 +282,13 @@ Page.RESET.pet = {
 	end,
 }
 
--- Quiet times: where and when Manners holds back or says nothing. The rules
--- for a party or a raid are a class's: the spoken line is one a class with
--- nothing to give never says, and on a shared profile it is an alt's, so that
--- stays; Don't thank anybody in a party or a raid is the /thank's and resets.
+-- When I hold back: where and when Manners offers nothing. What says nothing or
+-- thanks nobody in a place is Words and emotes' (RESET.click), and your own
+-- buffs' places are My own buffs' (RESET.self).
 Page.RESET.quiet = {
 	"filters.quietInTowns", "filters.quietInInstances", "filters.quietTargets", "filters.quietInTownsWhere",
 	"filters.quietShortInTowns", "filters.quietShortMinutes", "filters.hideMounted", "filters.hideFishing", "filters.hideCrafting", "filters.manaFloor", "filters.manaFloorKeeps",
-	"battle.team", "battle.speak", "battle.thank", "battle.items",
-	"speech.quietInParty", "speech.quietInRaid", "prompt.thankNotInGroup", "prompt.thankNotInRaid",
-	-- What Places also holds from other pages: passers-by only while resting,
-	-- asking in a city, and the reminders and consumables of My own buffs.
-	"filters.restingOnly", "ask.inTowns",
-	"ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside",
-	keep = function(path)
-		if ModuleKeeps(path) then return true end
-		return (path == "speech.quietInParty" or path == "speech.quietInRaid") and not HasClassBuffs()
-	end,
+	"battle.team",
 	after = function()
 		rescan()
 		restyleAndMacro()
@@ -383,8 +381,11 @@ end
 -- defaults' own table for a picker to write into.
 local function ResetField(path)
 	local section, name = path:match("^([^.]+)%.(.+)$")
-	local default = ns.defaults.profile[section][name]
-	local into = ns.db.profile[section]
+	-- One that stands in the profile itself (silentChat), in no section.
+	if not section then name = path end
+	local default, into = ns.defaults.profile, ns.db.profile
+	if section then default, into = default[section], into[section] end
+	default = default[name]
 	local current = into[name]
 	local serviceFireShield = path == "buff.optIn" and type(current) == "table"
 		and current.fireshield == true or nil
@@ -397,12 +398,25 @@ local function ResetField(path)
 	if serviceFireShield and type(into[name]) == "table" then into[name].fireshield = true end
 end
 
--- What a page's reset puts back, in the words of the sidebar: its own title,
--- and for Buffs I give People's too. Nil for a page the window does not name.
+-- Without My Buffs, whose page has them, People draws how long a right-click
+-- skips your own buffs (Modules/MyBuffs/Layout.lua), and its reset has them.
+do
+	local people = Page.RESET.people
+	local after = people.after
+	people.after = function()
+		if not ModuleActive("mybuffs") then
+			ResetField("timing.ownSkipMinutes")
+			ResetField("timing.ownSkipChoices")
+		end
+		after()
+	end
+end
+
+-- What a page's reset puts back, in the words of the sidebar: its own title.
+-- Nil for a page the window does not name.
 function Page.ResetScope(pageId)
 	local alias = ns.WindowLayout and ns.WindowLayout.pageAliases
 	pageId = alias and alias[pageId] or pageId
-	if pageId == "who" then return L["Buffs I give and People"] end
 	local page = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages[pageId]
 	return page and page.title or nil
 end
@@ -421,6 +435,18 @@ function Page.ResetPage(pageId)
 			if not (list.keep and list.keep(path)) then ResetField(path) end
 		end
 		if list.after then list.after() end
+		ns.RefreshOptionsDisplay()
+	end)
+end
+
+-- A fold's own Reset (Layout.lua, a section's `reset`): those fields alone, as
+-- the page's reset would put them back. Nothing is asked: it is there only
+-- while one of them is changed, and they are a handful of switches.
+function Page.ResetFields(pageId, fields)
+	local list = Page.RESET[pageId]
+	return ns.Guard("reset section", function()
+		for _, path in ipairs(fields) do ResetField(path) end
+		if list and list.after then list.after() end
 		ns.RefreshOptionsDisplay()
 	end)
 end
@@ -467,8 +493,7 @@ function Page.BuildAdvancedTab()
 				order = 0.7,
 				hidden = function() return Page.RESET[ns.OptionsTab()] == nil end,
 				-- Asked as it is pressed, which is when the page is noted. The
-				-- question names what goes back: Buffs I give's reset also puts
-				-- People's fields back, which its own page no longer shows.
+				-- question names the page, whose settings alone go back.
 				confirm = function()
 					askedFor = ns.OptionsTab()
 					local scope = Page.ResetScope(askedFor)
@@ -609,7 +634,12 @@ function Page.BuildAdvancedTab()
 			ownSkipMinutes = {
 				type = "range",
 				name = L["A right-click skips my own buffs for"],
-				desc = L["In minutes: how long right-clicking one of your own buffs, on the prompt or the consumables button, or Skip for now in the menu, leaves it alone. Skipping a food skips every food in your bags, since any of them gives Well Fed. At 0 it follows A right-click skips someone for."],
+				-- The other length's page is named, read when the tooltip is: with
+				-- Manners: My Buffs on, this slider is on My own buffs.
+				desc = function()
+					return L["In minutes: how long right-clicking one of your own buffs, on the prompt or the consumables button, or Skip for now in the menu, leaves it alone. Skipping a food skips every food in your bags, since any of them gives Well Fed. At 0 it follows %s."]
+						:format(Page.RefTo(L["A right-click skips someone for"], "advanced.skipSeconds"))
+				end,
 				order = 21.6,
 				width = "double",
 				hidden = NoOwnEntry,

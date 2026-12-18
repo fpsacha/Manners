@@ -713,7 +713,7 @@ do
 		return next(heldOff) ~= nil
 	end
 
-	-- Who to buff, Never offer, Offer held-back buffs again: every buff held off
+	-- Home, Offer held-back buffs again: every buff held off
 	-- anybody (the game's "a more powerful spell", too low a level, or refused
 	-- twice running) offered again now, and the refusals behind them forgotten.
 	function ns.OfferHeldAgain()
@@ -1673,7 +1673,7 @@ do
 		if not db then return {} end
 		local on = db.filters.skipMuted == true
 		local m = rawget(_G, "OlympusMuteDB")
-		local switch = "|cffffd100" .. L["Skip the players and guilds OlympusMute mutes"] .. "|r"
+		local switch = "|cffffd100" .. L["Skip the players and guilds I have muted"] .. "|r"
 		if type(m) ~= "table" then
 			if not on then return {} end
 			return { L["|cffffd100mute list|r -- %s is on, but OlympusMute's list is not loaded: nobody is skipped for it"]:format(switch) }
@@ -2362,8 +2362,8 @@ end
 -- Which place rule is holding back offers right now, as BuildQueue reads them
 -- (its "Passers-by left alone out in the world" block): "both", "cities" or
 -- "inns" (Offer nothing in cities and inns, by its Where), "instances" (the
--- dungeon switch), "battle" (Buff my team there off, in a battleground or an
--- arena), "world" (Only in cities and inns: passers-by alone, out in the
+-- dungeon switch), "battle" (Buff my team in battlegrounds and arenas off, in
+-- one of them), "world" (Only in cities and inns: passers-by alone, out in the
 -- world), or nil. For the lines that name the rule where a player looks
 -- (Options/Launcher.lua); tests/scenarios/par-clarity.lua holds the answer to
 -- what the queue then offers, rule by rule.
@@ -2942,7 +2942,7 @@ ns.OneTargetHolders = OneTargetHolders
 --   "switch"   "Myself" is switched off
 --   "fight"    in a fight: the pull's own repaint arms the macro every press
 --              of the fight runs, and it must not be a buff on yourself
---   "resting"  in a city or an inn, with "Also in cities and inns" off
+--   "resting"  in a city or an inn, with "Remind me of my own buffs in cities and inns" off
 --   "skipped"  a right-press skip, the press just made, or the game refusing
 --              you; asked once here rather than per buff, which the walk
 --              would answer the same way, so a skipped you costs no aura read
@@ -3524,8 +3524,8 @@ function ns.BuildQueue(watch)
 	-- the target and focus still exempt.
 	if f.quietInInstances == true and Inside() then inTown = true end
 	-- A battleground or an arena has a switch of its own, which decides there
-	-- whatever the one above says (Battle.lua, Buff my team there): off, the
-	-- same rule, the target and focus still exempt.
+	-- whatever the one above says (Battle.lua, Buff my team in battlegrounds
+	-- and arenas): off, the same rule, the target and focus still exempt.
 	if battle then inTown = not ns.Battle.On("team") end
 	if inTown then notResting = true end
 	-- A resurrection waits by the same rule (Resurrect.lua): the dead are handed

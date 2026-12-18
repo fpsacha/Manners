@@ -228,7 +228,7 @@ end
 
 do
 	local scenario = "menu-review2: the combat line keeps quiet about a control the simple view leaves out"
-	with(scenario, { page = "when" }, function(ns, UI)
+	with(scenario, { page = "general" }, function(ns, UI)
 		local w = UI.Where("advanced.restoreTarget")
 		if not (w and w.sec.fold) then fail(scenario, "SKIPPED -- Hand my target back is not in a fold") return end
 		-- The fold left open earlier, account-wide.

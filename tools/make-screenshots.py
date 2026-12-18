@@ -1736,7 +1736,7 @@ EMBLEMS = {
     133743: "book",      # A Week Without a Debt
     "INV_Misc_Map_01": "map",                # Home
     "Ability_Vanish": "mask",                # People
-    "INV_Misc_PocketWatch_01": "clock",      # Favours and top-ups
+    "INV_Misc_PocketWatch_01": "clock",      # Top-ups and favours
     "INV_Misc_Note_01": "note",              # Words and emotes
     "Spell_Holy_MindVision": "eye",          # Look
     "INV_Misc_Head_Human_01": "head",        # Profiles
@@ -2500,7 +2500,7 @@ def build_options(addon_dir, snaps):
     key = "options"
     scene, lua = options_scene(addon_dir, key, "MAGE", "general",
                                ["icons", "keybound", "returning", "simple"],
-                               ["Home", "Quick setup", "Key and action bar"], move=True)
+                               ["Home", "Quick setup", "Key and what a press does"], move=True)
     if scene:
         switch = find_text(scene, "Simple view")
         if switch is None:

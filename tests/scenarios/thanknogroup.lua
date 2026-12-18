@@ -255,10 +255,10 @@ do
 end
 
 do
-	local scenario = "thanknogroup: shown on Quiet times, greyed with both thank switches off"
+	local scenario = "thanknogroup: shown on Words and emotes, greyed with both thank switches off"
 	with(scenario, { thank = false, whisper = false }, function(ns)
 		local control = findOption(ns.optionsTable, "thankNotInGroup")
-		if not control then fail(scenario, "Quiet times has no switch for it") return end
+		if not control then fail(scenario, "the fallback dialog has no switch for it") return end
 		if control.type ~= "toggle" then fail(scenario, "the switch is a " .. tostring(control.type)) end
 		if control.get() ~= false then fail(scenario, "the switch is on in a new profile") end
 		local hidden = control.hidden
@@ -277,18 +277,17 @@ do
 			fail(scenario, "turning it on was not kept")
 		end
 		local found
-		for _, section in ipairs(ns.WindowLayout.pages.quiet.sections) do
-			for i, item in ipairs(section.items) do
-				local path = type(item) == "table" and item[1] or item
-				if path == "click.thankNotInGroup" then
-					local before = section.items[i - 1]
-					found = section.key == "quiet.group" and type(item) == "string" and before == "click.quietInRaid"
-				end
+		-- In the window it is one choice with the raid's, under Thank-yous.
+		for _, section in ipairs(ns.WindowLayout.pages.click.sections) do
+			for _, item in ipairs(section.items) do
+				if item == "click.thankGrouped" then found = section.key end
 			end
 		end
-		if not found then fail(scenario, "the switch is not in In a party or a raid, right after Say nothing in a raid") end
-		-- Quiet times' reset puts it back off.
-		local reset, answer = pcall(ns.OptionsPage.ResetPage, "quiet")
+		if found ~= "click.speech" then fail(scenario, "Thank people while grouped is in " .. tostring(found) .. ", not under Thank-yous") end
+		local choice = findOption(ns.optionsTable, "thankGrouped")
+		if not (choice and choice.get() == "group") then fail(scenario, "the choice does not read the switch") end
+		-- Words and emotes' reset puts it back off.
+		local reset, answer = pcall(ns.OptionsPage.ResetPage, "click")
 		if reset and answer == true and ns.db.profile.prompt.thankNotInGroup ~= false then
 			fail(scenario, "the page's reset left it " .. tostring(ns.db.profile.prompt.thankNotInGroup))
 		end

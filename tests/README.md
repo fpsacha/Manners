@@ -365,6 +365,15 @@ and `move-editor.lua` (the move bar, Attach and the place panel). Home,
 Diagnostics and Achievements are held by `menu-overhaul.lua`, `options-diagnostics.lua`
 and `achievements*.lua`.
 
+The menu put in order (after 1.15.28) has five more, each with its mutation file:
+`menu-review-fixes.lua` (the gold marks on controls with a getter of their own, Only
+me without My Buffs, the page map), `section-icons.lua` (a titled section's icon:
+where it sits, its crop, greyed with its rows), `menu-home.lua` (Home, People and
+Top-ups and favours), `menu-holdback.lua` (When I hold back, Words and emotes, where
+your own reminders appear) and `menu-give.lua` (Buffs I give, the fix buttons of
+Home's card and Diagnostics, the search words). The minimap menu's Move and Hide are
+in `minimap.lua`, their mutations in `menu-give.py`.
+
 The features of 1.11.25 each have a file of their own too: `res.lua`,
 `cures.lua`, `courtesy.lua`, `services-utilities.lua`, `ask.lua`, `ask-now.lua`, `raidsplit.lua`, `battleground.lua`,
 `battle-tracking.lua`, `bg-hidden.lua`, `grouppets.lua`, `journalpet.lua` and

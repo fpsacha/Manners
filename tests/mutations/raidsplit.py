@@ -37,13 +37,13 @@ mutate("Options/Who.lua",
        "raidsplit: the switch is shown with the group switch off",
        expect="raidsplit: the switch sits under My party and raid, and is reset and repaired", script=S)
 
-# Drawn a step in under the raid groups, which are not its switch: it sits in
-# the group's own section of the menu, level with the rows there.
+# Drawn level with My party and raid, which is its switch: gone with it, it
+# would read as a source of its own.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"who.share\",\n",
        "\t\t\t\t\t{ \"who.share\", indent = true },\n",
-       "raidsplit: the switch is a step in under a row that is not its switch",
-       expect="the switch is a step in under a row that is not its switch", script=S)
+       "\t\t\t\t\t\"who.share\",\n",
+       "raidsplit: the switch is not a step in under its own switch",
+       expect="the switch is not a step in under My party and raid", script=S)
 
 # Search finds the hidden switch and cannot say what to turn on first.
 mutate("Options/Window/Layout.lua",

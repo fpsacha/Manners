@@ -84,7 +84,7 @@ The optional modules come in the same zip and are switched on in the sidebar, un
 **Who comes first.** Your target, somebody who buffed you, somebody who asked
 in chat, your group, then passers-by, each in its own colour; a buff you are
 missing yourself comes after those who buffed you or asked, or right after your
-target with *Myself first* (People, off). Click a name in
+target with *Myself first in line* (People, off). Click a name in
 the prompt's list to buff that person, right-click to skip them,
 shift-right-click to never offer them again.
 
@@ -168,17 +168,17 @@ own animation, picked from a gallery of cards.
 ## The options window
 
 The sidebar reads, top to bottom: *Home*; *Buffing* (Buffs I give, People,
-Favours and top-ups, Places); *The prompt* (Words and emotes, Prompt look);
+Top-ups and favours, When I hold back); *The prompt* (Words and emotes, Prompt look);
 *Optional modules* (My own buffs, In a fight, Services, Pets, Achievements),
 each with its own switch at the right of its row; and Profiles and Diagnostics
 at the foot. The old page names (Start here, Who to buff, Who to skip, When to
-offer, Quiet times, What I say, Look, Combat, Choose modules) still find their
+offer, Favours and top-ups, Quiet times, Places, What I say, Look, Combat, Choose modules) still find their
 new page in the search box.
 
 ### Home
-Two questions for a new profile, a key for the prompt, the bar macro, the
+Two questions for a new profile, a key for the prompt and what a press does to your target, the bar macro, the
 favour ledger, the minimap button and chat lines, and the game's friendly
-nameplates. A module's switch, its *Reload pending* state, *Cancel change* and
+nameplates. *Offer held-back buffs again* is there while the game has refused a buff on somebody. A module's switch, its *Reload pending* state, *Cancel change* and
 *Reload now* are on the module's own page: nothing reloads by itself.
 *Move* opens one move for everything you can place: the prompt, each combat card,
 the break-free and cure buttons and the consumables button, each with an outline
@@ -187,18 +187,14 @@ right-click to type a place; *Done* or Escape locks everything and brings you
 back to the page you started from. A fight's start ends the move.
 
 ### Buffs I give
-What to cast: the buff, its order, group buffs (*Warn when this many reagents are
-left* sets the heads-up, and *Also remind me in a town or an inn* repeats it when
-you arrive), a blessing
-for each class, Battle Shout for melee and tanks only. Each buff has its own tick box under
+What to cast: the buff, a paladin's blessing for each class, the order they are tried in, group buffs
+(*Warn when this many reagents are left* sets the heads-up, and *Also remind me in a town or an inn* repeats it
+when you arrive), resurrections and cures, and Battle Shout for melee and tanks only. The page opens with who is
+on the prompt right now, and says what is done about somebody who already has the buff. Each buff has its own tick box under
 *What to cast* (a warrior's Battle Shout and a warlock's Unending Breath too): untick one and it is
 never offered. Under a ticked buff, *Offer to* picks who gets it: *Everyone*, *My group* (your party
 or raid and you, no passers-by) or *Only me*; somebody who asks for it by name still gets it. *Take my shout off the prompt when a fight starts* (off) leaves nothing of your shout
-on screen in a fight; its card under *In a fight* lights if it drops. *My group's pets too* (off)
-adds the pets of your party and raid; *Passers-by's pets too* (off, under
-*Passers-by*) adds a hunter's beast or a warlock's demon outside your group, when you
-target or focus it or its nameplate shows. A pet is reached by its name, so one that
-shares its name with anything near you is left out. Under Thorns' *Offer to*, *Not to hunters
+on screen in a fight; its card under *In a fight* lights if it drops. Under Thorns' *Offer to*, *Not to hunters
 and warlocks with their pet out* (off) leaves a group's hunters and warlocks alone while their
 pet takes the hits; a request by name, or your target under *Also offer to my target*, still gets it.
 *Fear Ward* (off until you tick it) goes to one tank of your group at a time, only while none of yours is
@@ -209,16 +205,20 @@ Who gets your buffs: favours, your group, passers-by, yourself, who comes first,
 the people left alone, the never-offer list, and how long a right-click skips.
 *Skip passers-by above my level* (off) follows your level as you gain it.
 It leaves your group, favours, requests, target and focus alone.
-Asking for a buff you lack: *Wait between asks* (two minutes by default, 0 for
-none), *Someone I target can be asked at once* and *Lowest level to ask* set the
-pace; *Ask for my missing buffs now* (here, and the minimap menu) puts an ask
-first for a minute, in a city too, one person a press, even with asking off.
+*My group's pets too* (off) adds the pets of your party and raid; *Passers-by's pets too* (off, under
+*Passers-by*) adds a hunter's beast or a warlock's demon outside your group, when you
+target or focus it or its nameplate shows. A pet is reached by its name, so one that
+shares its name with anything near you is left out.
 
-### Favours and top-ups
-Favours, top-ups, timing and targeting.
+### Top-ups and favours
+When somebody who already has your buff is offered it again, how favours are
+returned, and how long Manners waits before it tries again.
 
-### Places
-Cities and inns, dungeons, battlegrounds, the mana floor (snooze is at the top of the window). *Hide the prompt
+### When I hold back
+Where and when nothing is offered: cities and inns; dungeons, raids and battlegrounds; while you are busy;
+and low on mana (snooze is at the top of the window). *Offer nothing in dungeons and raids* and *Buff my team in
+battlegrounds and arenas* are two switches of their own. Somebody you target or focus is still offered, until
+*These rules hold back my target and focus too* is ticked. *Hide the prompt
 while I'm fishing* (off) keeps every offer away while a fishing pole is in your main
 hand, so a press never ends a cast; a lure for the pole still comes up.
 *Hide the prompt while I'm crafting* (off) does the same while a profession window is
@@ -235,9 +235,14 @@ character, whispers, and asking for a buff (with the order of the blessings
 to ask a paladin for). *Look puzzled at a buff that does nothing for me* (off) answers Blessing of
 Might on a caster, or Arcane Intellect on a warrior or rogue, with a puzzled emote instead of thanks.
 *How often I say a line* (with every buff by default) can say a line with only one buff in two, three or five; the others are cast without a word, and a thank-you whisper or an ask is never held back.
-*Don't thank anybody while I'm in a raid* (off) keeps the thanks for parties and passers-by, and
-*Say a line in chat when I log in* can be unticked.
+*Thank people while grouped* keeps the thanks out of a raid, or out of a party too; *Thank people in battlegrounds
+and arenas* (on) decides there. Under *Say a line when I buff someone*, *Say nothing in a party*, *Say nothing in a raid*
+and *Say my line in battlegrounds and arenas* (off) say where it goes. *Say a line in chat when I log in* can be unticked.
 *My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}` and `{buff}`.
+Asking for a buff you lack: *Wait between asks* (two minutes by default, 0 for
+none), *Someone I target can be asked at once* and *Lowest level to ask* set the
+pace; *Ask for my missing buffs now* (here, and the minimap menu) puts an ask
+first for a minute, in a city too, one person a press, even with asking off.
 
 ### In a fight
 What the prompt does when a fight starts. *Hide the prompt in a fight* (off)
@@ -270,11 +275,13 @@ IM Fell English.
 Profiles that switch by themselves, and the profile manager with *Undo*.
 
 ### Diagnostics
-Why the prompt is empty, the check-up and *Report a bug*. The small links
+Why the prompt is empty, with a button that mends it where there is one (Home has the same), the check-up,
+*Mark this moment* and *Report a bug*. The small links
 button at the foot of the window has Discord, CurseForge and GitHub to copy.
 
 ### My own buffs
-Each of your own buffs, consumables and spells or items of your own
+Each of your own buffs, consumables and spells or items of your own, when the
+reminders appear and where: cities and inns, dungeons, battlegrounds
 (Manners: My Buffs).
 
 ### Services

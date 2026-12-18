@@ -86,6 +86,14 @@ do
 		if hit then
 			fail(scenario, "a priest is told to turn on " .. tostring(hit.first) .. " for a mage's portals")
 		end
+		-- With the switch on it is the control's own rule that keeps it away.
+		ns.db.profile.sources.asked = true
+		ns.RefreshOptionsDisplay()
+		UI.search.box:SetText(ns.L["Portals, when my group asks"])
+		UI.RunSearch()
+		for _, f in ipairs(UI.search.found) do
+			if f.ref.path == "who.courtesyPortals" then fail(scenario, "a priest finds a mage's portals") end
+		end
 	end)
 end
 

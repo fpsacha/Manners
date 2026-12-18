@@ -444,7 +444,10 @@ do
 		if values.outside ~= "Tanks, and anyone outside my group" then
 			fail(scenario, "the looser choice reads " .. tostring(values.outside))
 		end
-		local order = table.concat(control.sorting or {}, " ")
+		-- A function since the choices follow Manners: My Buffs (loaded here).
+		local sorting = control.sorting
+		if type(sorting) == "function" then sorting = sorting() end
+		local order = table.concat(sorting or {}, " ")
 		if order ~= "all tanks tanksme outside me" then fail(scenario, "the choices are listed " .. order) end
 		local desc = H.optionText(control.desc)
 		if not desc:find("only its tanks; nobody outside it", 1, true) then

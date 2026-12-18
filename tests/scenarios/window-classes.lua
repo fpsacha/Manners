@@ -95,10 +95,10 @@ local TABLE = {
 		if UI.Where("who.offer_fortitude") then fail(scenario, "a mage has per-spell switches") end
 		if not UI.RowShown("who.relevantOnly") then fail(scenario, "a mage has no Skip players it does nothing for") end
 		if not UI.RowShown("who.autoNote") then fail(scenario, "a mage is not told what she offers") end
-		ns.OpenOptions("when")
-		for _, path in ipairs({ "advanced.retryCooldown", "advanced.restoreTarget" }) do
+		for page, path in pairs({ when = "advanced.retryCooldown", general = "advanced.restoreTarget" }) do
+			ns.OpenOptions(page)
 			unfold(ns, path)
-			if not UI.RowShown(path) then fail(scenario, path .. " is not on When to offer for a mage") end
+			if not UI.RowShown(path) then fail(scenario, path .. " is not on " .. page .. " for a mage") end
 		end
 	end },
 	{ "PRIEST", ALL, function(scenario, ns, UI)
@@ -129,11 +129,11 @@ local TABLE = {
 		if UI.RowShown("who.strangers") or not UI.RowShown("who.strangersNote") then
 			fail(scenario, "a warrior has the passer-by rows instead of the note")
 		end
-		-- The switch xor the note, in the Targeting fold.
-		ns.OpenOptions("when")
+		-- The switch xor the note, in Home's Key fold.
+		ns.OpenOptions("general")
 		unfold(ns, "advanced.noTargetNote")
 		if UI.RowShown("advanced.restoreTarget") or not UI.RowShown("advanced.noTargetNote") then
-			fail(scenario, "a warrior's Targeting fold does not hold the note in place of the switch")
+			fail(scenario, "a warrior's Key fold does not hold the note in place of the switch")
 		end
 	end },
 	-- A hunter and a rogue have What I say for the /thank alone (Options/Say.lua,
@@ -146,7 +146,7 @@ local TABLE = {
 		ns.OpenOptions("when")
 		if UI.RowShown("advanced.reciprocateWindow") then fail(scenario, "a hunter has Favours") end
 		local targeting = UI.Where("advanced.restoreTarget")
-		if targeting and targeting.sec.visible then fail(scenario, "a hunter has a Targeting fold") end
+		if targeting and UI.EntryShown(targeting.e) then fail(scenario, "a hunter has Hand my target back") end
 		unfold(ns, "advanced.retryCooldown")
 		if not UI.RowShown("advanced.retryCooldown") then fail(scenario, "a hunter has no Timing") end
 		ns.OpenOptions("general")
@@ -154,28 +154,28 @@ local TABLE = {
 			fail(scenario, "a hunter lacks Home's preview or the header's Snooze")
 		end
 	end },
-	{ "ROGUE", "general quiet click self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
+	{ "ROGUE", "general click self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
 		ns.OpenOptions("general")
 		if not UI.RowShown("general.noBuffs") then fail(scenario, "a rogue's Start here does not lead with noBuffs") end
 		if UI.RowShown("general.previewStart") or shown(UI.header.snooze) then fail(scenario, "a rogue has a preview or Snooze") end
 		if not shown(UI.header.enabled and UI.header.enabled.frame) then fail(scenario, "a rogue has no master switch") end
 		if (UI.strip.height or 0) > 0 then fail(scenario, "a rogue carries a strip: " .. tostring(UI.strip.line)) end
-		for _, id in ipairs({ "general", "profiles", "diagnostics" }) do
+		-- (Home's chat lines and minimap button are hers to put back too.)
+		for _, id in ipairs({ "profiles", "diagnostics" }) do
 			ns.OpenOptions(id)
 			if shown(UI.footer.reset) then fail(scenario, "a rogue has a reset button on " .. id) end
 		end
 		ns.OpenOptions("diagnostics")
 		if not UI.RowShown("diagnostics.noDiag") then fail(scenario, "a rogue's Diagnostics does not show noDiag") end
-		-- Don't thank anybody in a party or a raid is the /thank's, so a rogue
-		-- has Quiet times for it alone.
-		ns.OpenOptions("quiet")
-		for _, sec in ipairs(UI.Model("quiet").sections) do
-			if sec.visible and sec.key ~= "quiet.group" then
-				fail(scenario, "a rogue's Quiet times is kept by " .. tostring(sec.key))
-			end
+		-- The thanks while grouped and in a battleground are the /thank's, so a
+		-- rogue has them with it, and asking, which every class can do.
+		ns.OpenOptions("click")
+		for _, path in ipairs({ "click.thankGrouped", "click.battleThank", "who.ask", "who.askNow" }) do
+			if not UI.RowShown(path) then fail(scenario, "a rogue's Words and emotes lacks " .. path) end
 		end
-		if not UI.RowShown("click.thankNotInGroup") then fail(scenario, "a rogue's Quiet times lacks the thank switch") end
-		if UI.RowShown("click.quietInParty") then fail(scenario, "a rogue has Say nothing in a party") end
+		for _, path in ipairs({ "click.quietInParty", "when.battleSpeak", "who.askChannel" }) do
+			if UI.RowShown(path) then fail(scenario, "a rogue is shown " .. path) end
+		end
 	end },
 }
 

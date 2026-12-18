@@ -638,7 +638,7 @@ local function Options()
 		end,
 	}
 	args.achievementSound = {
-		type = "toggle", name = L["Sound"], order = 102, width = "full",
+		type = "toggle", name = L["Sound for an achievement"], order = 102, width = "full",
 		desc = L["Play a sound with an achievement notification."],
 		disabled = function() return Database().notification == "none" end,
 		get = function() return Database().sound == true end,
@@ -689,6 +689,12 @@ local function Options()
 	return args
 end
 
+-- The titled sections' icons, as the core's (Options/Window/Layout.lua, SECTION_ICONS).
+local SECTION_ICONS = {
+	["achievements.notifications"] = "Interface\\Icons\\INV_Letter_15",
+	["achievements.character"] = "Interface\\Icons\\Spell_Holy_Restoration",
+}
+
 api:RegisterOptionsPage("achievements", function()
 	local args = Options()
 	for _, item in pairs(args) do
@@ -715,11 +721,13 @@ end, {
 		{ key = "achievements.stats", items = {
 			{ "achievements.achievementStats", widget = "achievementStats" },
 		} },
-		{ key = "achievements.notifications", title = L["When you reach a goal"], items = {
+		{ key = "achievements.notifications", title = L["When you reach a goal"],
+			icon = SECTION_ICONS["achievements.notifications"], items = {
 			"achievements.achievementNotification", "achievements.achievementSound",
 			{ "achievements.achievementTest", buttons = true },
 		} },
-		{ key = "achievements.character", title = L["This character"], items = {
+		{ key = "achievements.character", title = L["This character"],
+			icon = SECTION_ICONS["achievements.character"], items = {
 			"achievements.achievementResetHelp",
 			{ "achievements.achievementReset", buttons = true },
 			{ "achievements.achievementUndoNote", buttons = true },

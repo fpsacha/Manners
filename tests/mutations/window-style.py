@@ -144,9 +144,10 @@ mutate("Options/Advanced.lua",
        expect=RESET, script=S)
 
 mutate("Options/Advanced.lua",
-       "\tif pageId == \"who\" then return L[\"Buffs I give and People\"] end\n",
-       "",
-       "window-style: Buffs I give's reset does not name People",
+       "\treturn page and page.title or nil\n",
+       "\tif pageId == \"who\" then return L[\"Buffs I give\"] .. \", \" .. L[\"People\"] end\n"
+       "\treturn page and page.title or nil\n",
+       "window-style: Buffs I give's reset says it puts People back",
        expect=RESET, script=S)
 
 mutate("Options/Window/WindowSearch.lua",

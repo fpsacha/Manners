@@ -14,10 +14,10 @@
 --   * nothing is said there, and thanks go to your own team alone;
 --   * consumables held to dungeons and raids stay held, until ticked.
 --
--- Buff my team there decides inside a battleground or an arena whatever Offer
--- nothing in dungeons, raids and battlegrounds says; ticking that one unticks
--- it, and a profile that had it ticked is carried over once. Nothing changes
--- anywhere else.
+-- Buff my team in battlegrounds and arenas decides inside one whatever Offer
+-- nothing in dungeons and raids says: two switches, neither touching the other.
+-- An old profile that had the second ticked is carried over once. Nothing
+-- changes anywhere else.
 --
 -- Every scenario name starts with "battleground:" so the mutations in
 -- tests/mutations/battleground.py can name the one that has to catch them.
@@ -605,11 +605,11 @@ do
 end
 
 -- ----------------------------------------------------------- battleground 12
--- So that the instance switch's name still holds, ticking it unticks Buff my
--- team there; and a profile that had it ticked before the section existed is
--- carried over, once.
+-- The instance switch and Buff my team in battlegrounds and arenas never move
+-- each other (bug 7 of the menu review); a profile that had the first ticked
+-- before the second existed is carried over, once.
 do
-	local scenario = "battleground: ticking the instance switch unticks Buff my team there, and an old profile is carried over once"
+	local scenario = "battleground: ticking the instance switch leaves Buff my team there alone, and an old profile is carried over once"
 	with(scenario, {}, function(ns)
 		local db = ns.db.profile
 		local control = findOption(ns.optionsTable, "quietInInstances")
@@ -620,12 +620,13 @@ do
 		local info = { "who", "quietInInstances" }
 		control.set(info, true)
 		if db.filters.quietInInstances ~= true then fail(scenario, "the instance switch was not kept") end
-		if db.battle.team ~= false then fail(scenario, "ticking the instance switch left Buff my team there on") end
-		-- Unticking it says nothing about a battleground.
+		if db.battle.team ~= true then fail(scenario, "ticking the instance switch unticked Buff my team there") end
+		-- Unticking it says nothing about a battleground either.
+		db.battle.team = false
 		control.set(info, false)
 		if db.battle.team ~= false then fail(scenario, "unticking the instance switch ticked Buff my team there") end
 		local desc = type(control.desc) == "function" and control.desc() or tostring(control.desc)
-		if not desc:find(ns.L["Buff my team there"], 1, true) then
+		if not desc:find(ns.L["Buff my team in battlegrounds and arenas"], 1, true) then
 			fail(scenario, "the instance switch's description does not name the battleground's own switch: " .. desc)
 		end
 
@@ -792,10 +793,10 @@ do
 end
 
 -- ----------------------------------------------------------- battleground 16
--- The section: four switches on Quiet times, with their defaults, each kept,
--- placed on the page and put back by its reset.
+-- The four switches, with their defaults, each kept, each with the switch it
+-- goes with, and put back by that page's reset.
 do
-	local scenario = "battleground: Quiet times has the section, its switches are kept and its reset puts them back"
+	local scenario = "battleground: the four switches are placed with what they go with, kept, and put back by their page"
 	with(scenario, {}, function(ns)
 		local db = ns.db.profile
 		local defaults = ns.defaults.profile.battle
@@ -805,12 +806,16 @@ do
 			end
 		end
 		db.ownBuffs.itemsInDungeons = true
+		local HOME = {
+			battleTeam = { "when", "quiet", "quiet.instances" }, battleSpeak = { "when", "click", "click.said" },
+			battleThank = { "click", "click", "click.speech" }, battleItems = { "when", "self", "self.where" },
+		}
 		for control, field in pairs({ battleTeam = "team", battleSpeak = "speak", battleThank = "thank", battleItems = "items" }) do
 			local option = findOption(ns.optionsTable, control)
 			if not option then
-				fail(scenario, "Quiet times has no " .. control)
+				fail(scenario, "there is no " .. control)
 			else
-				local info = { "when", control }
+				local info = { HOME[control][1], control }
 				if option.type ~= "toggle" then fail(scenario, control .. " is a " .. tostring(option.type)) end
 				if option.get(info) ~= defaults[field] then fail(scenario, control .. " does not show its default") end
 				option.set(info, not defaults[field])
@@ -818,11 +823,12 @@ do
 					fail(scenario, control .. " was not kept")
 				end
 				if H.layoutInToc() then
-					local page, section = H.placedOn(ns, "when." .. control)
-					if page ~= "quiet" then
-						fail(scenario, ("%s is drawn on %s, not on Quiet times"):format(control, tostring(page)))
-					elseif type(section) ~= "table" or section.key ~= "quiet.battle" then
-						fail(scenario, control .. " is not in the section In battlegrounds and arenas")
+					local home = HOME[control]
+					local page, section = H.placedOn(ns, home[1] .. "." .. control)
+					if page ~= home[2] then
+						fail(scenario, ("%s is drawn on %s, not on %s"):format(control, tostring(page), home[2]))
+					elseif type(section) ~= "table" or section.key ~= home[3] then
+						fail(scenario, control .. " is not in the section " .. home[3])
 					end
 				end
 			end
@@ -836,13 +842,14 @@ do
 				fail(scenario, "Consumables there too is not greyed while consumables are held nowhere")
 			end
 		end
-		-- The page's reset.
-		local list = ns.OptionsPage.RESET.quiet or {}
-		local listed = {}
-		for _, path in ipairs(list) do listed[path] = true end
-		for field in pairs(defaults) do
-			if not listed["battle." .. field] then
-				fail(scenario, "Quiet times' reset leaves battle." .. field .. " as it is")
+		-- Each one's own page puts it back, and no other.
+		for field, owner in pairs({ team = "quiet", speak = "click", thank = "click", items = "self" }) do
+			for id, list in pairs(ns.OptionsPage.RESET) do
+				local listed = false
+				for _, path in ipairs(list) do listed = listed or path == "battle." .. field end
+				if listed ~= (id == owner) then
+					fail(scenario, ("%s's reset %s battle.%s"):format(id, listed and "reaches" or "leaves", field))
+				end
 			end
 		end
 	end)

@@ -7,7 +7,7 @@
 V = "validate.py"
 
 mutate("README.md",
-       "\n### Places\n",
+       "\n### When I hold back\n",
        "\n### Quiet\n",
        "menupass-docs: the README loses a page's part",
        expect="README.md has no '### <page>' part for", script=V)

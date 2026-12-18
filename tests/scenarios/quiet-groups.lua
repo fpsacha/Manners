@@ -293,19 +293,19 @@ do
 		if type(layout) == "table" and H.layoutInToc() then
 			for _, path in ipairs({ "click.quietInParty", "click.quietInRaid" }) do
 				local page, section, index = H.placedOn(ns, path)
-				if page ~= "quiet" then
-					fail(scenario, path .. " is not on Quiet times")
+				if page ~= "click" then
+					fail(scenario, path .. " is not on Words and emotes")
 				else
 					local item = section.items[index]
-					if type(item) ~= "string" then
-						fail(scenario, path .. " is indented under a switch that does not hide it")
+					if type(item) ~= "table" or item.indent ~= true then
+						fail(scenario, path .. " is not indented under Say a line when I buff someone")
 					end
-					if section.key ~= "quiet.group" then
-						fail(scenario, path .. " is in " .. tostring(section.key) .. ", not In a party or a raid")
+					if section.key ~= "click.said" then
+						fail(scenario, path .. " is in " .. tostring(section.key) .. ", not A line when I buff")
 					end
 				end
 				if layout.parents and layout.parents[path] ~= nil then
-					fail(scenario, path .. " is named to search as hidden by a switch, and nothing hides it")
+					fail(scenario, path .. " is named to search as hidden by a switch, which the indent already says")
 				end
 			end
 		end

@@ -21,9 +21,9 @@ local STRIP_KINDS = { off = true, broken = true, unlocked = true, snoozed = true
 local PLATES_BUTTON = "general.startShowPlates"
 local PLATES_SAID_ON = { general = true, people = true }
 
--- When to offer's combat line is about Hand my target back afterwards, so it
--- shows only while that is on screen, the Targeting fold open.
-local COMBAT_NEEDS = { when = "advanced.restoreTarget" }
+-- Home's combat line is about Hand my target back afterwards, so it shows
+-- only while that is on screen, the key's fold open.
+local COMBAT_NEEDS = { general = "advanced.restoreTarget" }
 
 -- Snooze's chevron, saying it opens a menu: the dropdowns' own arrow, with 6
 -- between it and the words.
@@ -337,6 +337,14 @@ local function StateLine()
 	if kind == "plates" and PLATES_SAID_ON[UI.page]
 		and (UI.page ~= "general" or UI.RowShown(PLATES_BUTTON)) then return nil end
 	return line, r or 1, g or 0.82, b or 0, kind
+end
+
+-- Whether the strip over the open page says what holds offers back, so a
+-- page's Right now line (Page.RightNowNote) leaves that sentence to it. Not
+-- the nameplates' line, which holds nobody back.
+function UI.StripSays()
+	local line, _, _, _, kind = StateLine()
+	return line ~= nil and kind ~= "plates"
 end
 
 -- Whether the control a combat line is about is on screen: shown by its own

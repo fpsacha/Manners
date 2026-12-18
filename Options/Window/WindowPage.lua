@@ -38,6 +38,19 @@ local models = {}
 -- drawn open under their titles, with no caption over them.
 local flat = false
 local NONE = {}
+
+-- A fold with a switch or two left of it in the simple view, drawn open there
+-- too (Layout.lua, simpleOpen): a service's own switch behind a click would
+-- be hidden for nothing.
+local function OpenInSimple(sec)
+	return sec.def.simpleOpen == true and ns.MenuView() == "simple"
+end
+
+-- Whether a section is drawn as a fold: its button, shut until it is pressed.
+local function AsFold(sec)
+	return sec.fold and not flat and not OpenInSimple(sec)
+end
+
 -- page id -> the key of the sub-division last chosen on it, for the session
 -- (a /reload forgets it); nil is All, the whole page.
 UI.subOf = UI.subOf or {}
@@ -303,6 +316,32 @@ function UI.PageListed(id)
 	return false
 end
 
+-- A titled section's icon (Layout.lua, SECTION_ICONS): a texture path or a
+-- file id, or a function giving one (a live spell's icon, with its fallback).
+-- Nil for none, or for a function that throws or answers nothing.
+local function SectionIcon(def)
+	local icon = def.icon
+	if type(icon) == "function" then
+		local ok, got = pcall(icon)
+		icon = ok and ns.plain(got) or nil
+	end
+	if type(icon) == "number" or (type(icon) == "string" and icon ~= "") then return icon end
+	return nil
+end
+
+-- Whether every control the section shows is greyed out: its icon is dimmed
+-- then, as a row's own icon is (Widgets.lua, the switch's Refresh).
+local function SectionOff(sec)
+	local any = false
+	for _, e in ipairs(sec.entries) do
+		if e.isControl and e.visible then
+			if not UI.Disabled(e.item) then return false end
+			any = true
+		end
+	end
+	return any
+end
+
 -- The note rule: a section shows while a control in it does. A
 -- note keeps it only when it stands in for a hidden control, or when the
 -- section holds no controls at all; any other note is attached and never
@@ -322,6 +361,9 @@ local function Judge(sec)
 		end
 	end
 	sec.visible = control or standIn or (note and not sec.hasControls)
+	-- Its icon, read with the rows, so a reflow asks nothing again.
+	sec.iconTex = sec.visible and sec.def.icon ~= nil and SectionIcon(sec.def) or nil
+	sec.iconDim = sec.iconTex ~= nil and SectionOff(sec)
 	return sec.visible
 end
 
@@ -460,11 +502,95 @@ end
 -- The kinds of control that have a default to go back to.
 local MARKED = { toggle = true, range = true, select = true, input = true, color = true }
 
+-- A control with a getter of its own (a thank switch, battle.*, ask.*, the
+-- group buffs, silentChat...) is compared with what that getter says of the
+-- defaults: asked once per path, with the defaults put in the profile's
+-- place for that one call, and kept (ownGet.defaults) until the profile changes
+-- or a page is registered or rebuilt (UI.ForgetDefaults). A repaint then
+-- only reads the control's value. Getters only read, so the swap is safe;
+-- the stand-in reads from a copy, so a getter that writes anyway leaves the
+-- real defaults alone, and the profile is put back even if one throws (the
+-- pcall is the one-off ask's, never a repaint's).
+--
+-- A getter that never reads the profile in that call (a module's switch, the
+-- class picked to set a blessing for, the profile pages' own choices) has no
+-- profile default: asked once, it would only keep the value it had then.
+-- Only switches, choices, sliders and colours: a text box's getter may build
+-- its text from the whole profile (the share box, the bug report), and a
+-- first-run picker reads which preset the profile matches; neither is a
+-- value to go back to.
+local ownGet = {
+	KINDS = { toggle = true, select = true, range = true, color = true },
+	SKIP = { ["general.firstWho"] = true, ["general.firstVoice"] = true },
+	NONE = {},
+	-- path -> { default } once asked, or NONE when its getter gave none.
+	defaults = {},
+	-- The copy of the defaults the stand-in reads, and whether it was read.
+	copy = nil, read = false,
+}
+
+local function Copy(t)
+	local out = {}
+	for k, v in pairs(t) do out[k] = type(v) == "table" and Copy(v) or v end
+	return out
+end
+
+-- The profile's stand-in: every read and write goes to the copy, and is noted.
+ownGet.standIn = setmetatable({}, {
+	__index = function(_, k) ownGet.read = true return ownGet.copy[k] end,
+	__newindex = function(_, k, v) ownGet.read = true ownGet.copy[k] = v end,
+})
+
+function UI.ForgetDefaults()
+	ownGet.defaults, ownGet.copy = {}, nil
+end
+
+-- A profile switched to, copied or reset may run other modules, and so other
+-- getters (Core.lua, RefreshConfig).
+do
+	local api = _G.MannersAPI
+	if api and api.RegisterCallback then api:RegisterCallback("ProfileChanged", function() UI.ForgetDefaults() end) end
+end
+
+-- A colour comes back as four numbers: kept as one table, as a default is.
+local function Packed(def, a, b, c, d)
+	if def.type ~= "color" then return a end
+	if type(a) ~= "number" then return nil end
+	return { a, b, c, d == nil and 1 or d }
+end
+
+local function OwnDefault(path, item)
+	local known = ownGet.defaults[path]
+	if known == nil then
+		local Value, db = ns.WindowBind.Value, ns.db
+		local real = db.profile
+		ownGet.copy = ownGet.copy or Copy(ns.defaults.profile)
+		ownGet.read = false
+		db.profile = ownGet.standIn
+		local ok, a, b, c, d = pcall(Value, item)
+		db.profile = real
+		-- A switch's default is often false: compared with nil, not tested.
+		local want
+		if ok and ownGet.read then want = Packed(item.def, a, b, c, d) end
+		if want == nil then known = ownGet.NONE else known = { want } end
+		ownGet.defaults[path] = known
+	end
+	if known == ownGet.NONE then return nil end
+	return known[1]
+end
+
+local function OwnGetter(path, item)
+	if ownGet.SKIP[path] or not ownGet.KINDS[item.def.type] then return nil end
+	local want = OwnDefault(path, item)
+	if want == nil then return nil end
+	return want, Packed(item.def, ns.WindowBind.Value(item))
+end
+
 -- The profile default of a control, and the value it holds now; nil, nil when
 -- it has none to go back to. A path with exactly one FIELDS entry, or a
 -- control whose get is a shared getter (Options/Shared.lua, BOUND) and so
--- reads the profile table under the option's own key. A table default counts
--- for a colour only.
+-- reads the profile table under the option's own key, or one with a getter
+-- of its own (OwnGetter). A table default counts for a colour only.
 local function Locate(path, item)
 	local def = item and item.def
 	if type(def) ~= "table" or not MARKED[def.type] then return nil end
@@ -476,8 +602,13 @@ local function Locate(path, item)
 	else
 		local bound = ns.OptionsPage.BOUND
 		section = bound[def.get] or bound[def.getColor]
+		-- One judged by its definition (DIFFERS) has no value to go back to.
+		if not section then
+			if DIFFERS[path] then return nil end
+			return OwnGetter(path, item)
+		end
 		key = path:match("%.([^.]+)$")
-		if not section or not key then return nil end
+		if not key then return nil end
 	end
 	local want = (defaults[section] or {})[key]
 	if want == nil or (type(want) == "table" and def.type ~= "color") then return nil end
@@ -582,6 +713,50 @@ end
 local FOLD_H = 38
 -- The room between one fold's panel and the next.
 local CARD_GAP = 10
+-- A section's icon: 16 on a fold's head, the title 18 further right for it;
+-- 20 beside an open title, the title 26 to its right.
+local FOLD_ICON, FOLD_ICON_SHIFT, TITLE_ICON, TITLE_ICON_SHIFT = 16, 18, 20, 26
+
+-- The icon's picture as the last judge read it (Judge), dimmed while every
+-- control of the section is greyed out. A game icon, by path or by file id (a
+-- live spell's), has a border of its own baked in and is cropped as a row's is
+-- (Widgets.lua); the addon's own art fills its square, as in the sidebar
+-- (WindowChrome.lua, PaintPageButton).
+local function PaintIcon(tex, sec)
+	local icon = sec.iconTex
+	tex:SetTexture(icon)
+	if type(icon) == "string" and icon:find("^Interface\\AddOns\\") then
+		tex:SetTexCoord(0, 1, 0, 1)
+	else
+		tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	end
+	tex:SetDesaturated(sec.iconDim and true or false)
+	tex:SetAlpha(sec.iconDim and 0.55 or 1)
+end
+
+-- A small Reset on a fold's head, after its gold dot, for a section that
+-- names what it puts back (Layout.lua, `reset`): there only while the dot is
+-- (PlaceFold). A press on it does not open or shut the fold.
+local function FoldReset(sec, b)
+	local link = CreateFrame("Button", nil, b)
+	link.text = UI.Text(link, GameFontDisableSmall, C.gold)
+	link.text:SetPoint("CENTER", link, "CENTER", 0, 0)
+	link.text:SetWordWrap(false)
+	link.text:SetText(L["Reset"])
+	link:SetSize(math.ceil(UI.TextWidth(link.text, 13)) + 12, 20)
+	link:SetScript("OnClick", UI.Guarded(function() ns.OptionsPage.ResetFields(sec.page, sec.def.reset) end))
+	-- The head stays lit under it: it is part of it.
+	link:SetScript("OnEnter", function(self)
+		b.hover:Show()
+		self.text:SetTextColor(C.ink[1], C.ink[2], C.ink[3], 1)
+	end)
+	link:SetScript("OnLeave", function(self)
+		b.hover:Hide()
+		self.text:SetTextColor(C.gold[1], C.gold[2], C.gold[3], 1)
+	end)
+	link:Hide()
+	return link
+end
 
 local function FoldButton(sec, child)
 	local b = CreateFrame("Button", nil, child)
@@ -598,6 +773,12 @@ local function FoldButton(sec, child)
 	b.chevron:SetSize(12, 12)
 	b.chevron:SetVertexColor(C.nav[1], C.nav[2], C.nav[3], 1)
 	b.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)
+	-- The section's icon between the caret and the title; PlaceFold shows it
+	-- and moves the title over for it.
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetSize(FOLD_ICON, FOLD_ICON)
+	b.icon:SetPoint("LEFT", b, "LEFT", 24, 0)
+	b.icon:Hide()
 	b.label = UI.Text(b, GameFontNormal, C.ink)
 	b.label:SetPoint("LEFT", b, "LEFT", 28, 0)
 	b.label:SetWordWrap(false)
@@ -606,6 +787,7 @@ local function FoldButton(sec, child)
 	b.summary:SetPoint("RIGHT", b, "RIGHT", -8, 0)
 	b.summary:SetWordWrap(false)
 	b.dot = UI.Dot(b, C.gold)
+	if sec.def.reset then b.reset = FoldReset(sec, b) end
 	b:SetScript("OnClick", UI.Guarded(function() ToggleFold(sec) end))
 	b:SetScript("OnEnter", function(self) self.hover:Show() end)
 	b:SetScript("OnLeave", function(self) self.hover:Hide() end)
@@ -652,6 +834,12 @@ local function SectionTitle(sec, child)
 	sec.rule = UI.Solid(child, "ARTWORK", C.faint)
 	sec.rule:SetHeight(1)
 	sec.rule:Hide()
+	-- Only for a section the layout gives an icon (Layout.lua, SECTION_ICONS).
+	if sec.def.icon ~= nil then
+		sec.icon = child:CreateTexture(nil, "ARTWORK")
+		sec.icon:SetSize(TITLE_ICON, TITLE_ICON)
+		sec.icon:Hide()
+	end
 	if not sec.card then sec.card = FoldCard(child) end
 end
 
@@ -704,6 +892,7 @@ local function HideTitle(sec)
 	if sec.title then
 		sec.title:Hide()
 		sec.rule:Hide()
+		if sec.icon then sec.icon:Hide() end
 		if sec.card and not sec.fold then sec.card:Hide() end
 	end
 end
@@ -996,11 +1185,24 @@ local function PlaceFold(sec, y)
 	b:SetWidth(COLUMN_W + 4)
 	b.label:SetText(SectionText(sec))
 	b.summary:SetText(FoldSummary(sec))
-	-- The title keeps what the summary leaves.
-	b.label:SetWidth(math.max(40, COLUMN_W - 40 - math.ceil(UI.TextWidth(b.summary, 13)) - 12))
+	-- The section's icon after the caret, the title moved over for it.
+	local shift = sec.iconTex and FOLD_ICON_SHIFT or 0
+	b.icon:SetShown(sec.iconTex ~= nil)
+	if sec.iconTex then PaintIcon(b.icon, sec) end
+	b.label:ClearAllPoints()
+	b.label:SetPoint("LEFT", b, "LEFT", 28 + shift, 0)
+	-- The title keeps what the summary, and Reset while it is there, leave.
+	local changed = UI.FoldChanged(sec)
+	local reset = changed and b.reset and b.reset:GetWidth() + 14 or 0
+	b.label:SetWidth(math.max(40, COLUMN_W - 40 - shift - math.ceil(UI.TextWidth(b.summary, 13)) - 12 - reset))
 	b.dot:ClearAllPoints()
 	b.dot:SetPoint("LEFT", b.label, "LEFT", math.min(math.ceil(UI.TextWidth(b.label, 16)), b.label:GetWidth()) + 8, 0)
-	b.dot:SetShown(UI.FoldChanged(sec))
+	b.dot:SetShown(changed)
+	if b.reset then
+		b.reset:ClearAllPoints()
+		b.reset:SetPoint("LEFT", b.dot, "RIGHT", 4, 0)
+		b.reset:SetShown(changed)
+	end
 	-- Pointing right when shut, down when open.
 	if UI.State().open[sec.key] then
 		b.chevron:SetTexCoord(0, 1, 1, 1, 0, 0, 1, 0)
@@ -1016,7 +1218,8 @@ end
 -- AnchorSection puts both in the column.
 local function PlaceTitle(sec, y)
 	sec.title:SetText(SectionText(sec))
-	sec.title:SetWidth(COLUMN_W)
+	-- Beside its icon, when it has one (AnchorSection).
+	sec.title:SetWidth(COLUMN_W - ((sec.icon and sec.iconTex) and TITLE_ICON_SHIFT or 0))
 	local h = math.ceil(UI.TextHeight(sec.title, 18))
 	-- The title sits in the head of the section's panel, as a fold's does,
 	-- and the hairline is the head's foot, across the panel.
@@ -1035,7 +1238,7 @@ end
 -- laid out or read again.
 local function AnchorSection(sec, ox, oy, column, height)
 	local child = UI.view.child
-	if sec.fold and not flat then
+	if AsFold(sec) then
 		HideTitle(sec)
 		local b = sec.button
 		b:ClearAllPoints()
@@ -1051,8 +1254,17 @@ local function AnchorSection(sec, ox, oy, column, height)
 		card:Show()
 	elseif sec.title then
 		if sec.button then sec.button:Hide() end
+		-- The icon at the column's edge, a pixel over the title's top, and
+		-- the title to its right.
+		local shift = (sec.icon and sec.iconTex) and TITLE_ICON_SHIFT or 0
+		if sec.icon then
+			sec.icon:ClearAllPoints()
+			sec.icon:SetPoint("TOPLEFT", child, "TOPLEFT", ox + PAD_LEFT, -(oy + sec.y) + 1)
+			if shift > 0 then PaintIcon(sec.icon, sec) end
+			sec.icon:SetShown(shift > 0)
+		end
 		sec.title:ClearAllPoints()
-		sec.title:SetPoint("TOPLEFT", child, "TOPLEFT", ox + PAD_LEFT, -(oy + sec.y))
+		sec.title:SetPoint("TOPLEFT", child, "TOPLEFT", ox + PAD_LEFT + shift, -(oy + sec.y))
 		sec.title:Show()
 		local middle = -(oy + sec.ruleMiddle)
 		sec.rule:ClearAllPoints()
@@ -1095,7 +1307,7 @@ local function AnchorSection(sec, ox, oy, column, height)
 		last.row.lastInPanel = not (note and note:IsShown())
 		if last.row.lastInPanel then last.row.rule:Hide() end
 	end
-	if (sec.fold and not flat) or sec.title then sec.y = sec.y + oy end
+	if AsFold(sec) or sec.title then sec.y = sec.y + oy end
 	-- Where the section stands: its column (1 the leftmost), that column's
 	-- left edge and width, and its own top.
 	sec.column, sec.left, sec.width, sec.top = column, ox, COLUMN_W, oy
@@ -1129,7 +1341,7 @@ end
 -- it included.
 local function LayoutSection(sec)
 	local y = 0
-	if sec.fold and not flat then
+	if AsFold(sec) then
 		y = PlaceFold(sec, y)
 		if not UI.State().open[sec.key] then
 			for _, e in ipairs(sec.entries) do
@@ -1282,13 +1494,13 @@ function UI.ShowSub(id, key)
 end
 
 -- Whether a section's rows are on screen as far as the page goes: in the
--- sub-division in view, and open (a fold is open in a sub-division). Read
--- from the choice as it stands, not from the last paint, so the strip
+-- sub-division in view, and open (a fold is open in a sub-division, and one
+-- marked simpleOpen in the simple view). Read from the choice as it stands, not from the last paint, so the strip
 -- painted before the page agrees with it.
 function UI.SectionOpen(sec)
 	local sub = UI.SubInView(sec.page)
 	if sub and sec.sub and sec.sub ~= sub then return false end
-	return sub ~= nil or not sec.fold or UI.State().open[sec.key] == true
+	return sub ~= nil or not sec.fold or OpenInSimple(sec) or UI.State().open[sec.key] == true
 end
 
 -- How many columns a page of this width flows into: one until there is room
@@ -1499,14 +1711,14 @@ function UI.PaintPage(mode)
 		sec.away = sub ~= nil and sec.sub ~= nil and sec.sub ~= sub
 		if mode == nil and sec.visible and not sec.away then
 			-- A shut fold's rows are not drawn, so not read either.
-			if flat or not (sec.fold and not open[sec.key]) then RefreshRows(sec) end
+			if not AsFold(sec) or open[sec.key] then RefreshRows(sec) end
 		end
 		if not sec.visible or sec.away then
 			HideSection(sec)
 		else
 			-- Over the first fold of fine print: a `plain` fold (What's new
 			-- on Start here) holds no setting and takes no caption.
-			if sec.fold and not sec.def.plain and not m.page.noCaption and not captioned then
+			if AsFold(sec) and not sec.def.plain and not m.page.noCaption and not captioned then
 				Flush()
 				y = PlaceCaption(m, y)
 				captioned = true

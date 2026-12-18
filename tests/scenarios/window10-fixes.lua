@@ -46,12 +46,15 @@ end
 
 local function shown(r) return r ~= nil and r:IsShown() == true end
 
+-- The target and focus switch is there while a place holds back.
+local function held(ns) ns.db.profile.filters.quietInTowns = true end
+
 -- ------------------------------------------------------------------ W1
 -- The last switch of a panel has the panel's edge under it, not a hairline:
 -- the page's paint hides it, and a click on the switch must not bring it back.
 do
 	local scenario = "window10-fix: the last switch of a panel keeps no hairline after a click"
-	local path = "who.quietTargets"
+	local path = "when.battleTeam"
 	session(scenario, path, function(ns, UI)
 		local row = UI.RowFor(path)
 		local at = UI.Where(path)
@@ -65,7 +68,7 @@ do
 		end
 		row.hit:Click()
 		if shown(row.rule) then
-			fail(scenario, "after a click the last switch of Target and focus draws its hairline over the panel's edge")
+			fail(scenario, "after a click the last switch of the dungeons card draws its hairline over the panel's edge")
 		end
 		row.hit:Click()
 		if shown(row.rule) then
@@ -79,9 +82,11 @@ end
 -- panel's last row like any other: no hairline over the panel's edge.
 do
 	local scenario = "window10-fix: a last switch once greyed keeps no hairline when its note is gone"
-	local path = "click.thankNotInRaid"
+	-- The last row of Where reminders appear: what widens it is drawn under it
+	-- only while it is on.
+	local path = "who.ownDungeons"
 	session(scenario, path, function(ns, UI)
-		local P = ns.db.profile.prompt
+		local sources = ns.db.profile.sources
 		local row = UI.RowFor(path)
 		local at = UI.Where(path)
 		if not (row and row.rule and row.kind == "toggle" and at.sec.card and at.sec.card:IsShown()) then
@@ -89,30 +94,30 @@ do
 			return
 		end
 		if row.off or shown(row.rule) then
-			fail(scenario, "SKIPPED -- never greyed, the last switch of In a party or a raid is "
+			fail(scenario, "SKIPPED -- never greyed, the last switch of Where reminders appear is "
 				.. (row.off and "greyed" or "drawn with its hairline"))
 			return
 		end
-		-- Both thanks off: the row is greyed, its note made and shown.
-		P.thankEmote, P.thankWhisper = false, false
+		-- The reminders off: the row is greyed, its note made and shown.
+		sources.self = false
 		ns.RefreshOptionsDisplay()
 		if not (row.off and row.offNote and shown(row.offNote)) then
-			fail(scenario, "SKIPPED -- with both thanks off the row shows no note")
+			fail(scenario, "SKIPPED -- with the reminders off the row shows no note")
 			return
 		end
-		-- A thank on again: no note, the same row as before it was greyed.
-		P.thankEmote = true
+		-- On again: no note, the same row as before it was greyed.
+		sources.self = true
 		ns.RefreshOptionsDisplay()
 		if row.off or shown(row.offNote) then
-			fail(scenario, "SKIPPED -- the row is still greyed with a thank on")
+			fail(scenario, "SKIPPED -- the row is still greyed with the reminders on")
 			return
 		end
 		if shown(row.rule) then
 			fail(scenario, "with no note under it the panel's last switch now draws its hairline over the panel's edge")
 		end
 	end, function(ns)
-		-- A thank on from the start: the row is never greyed before the first paint.
-		ns.db.profile.prompt.thankEmote, ns.db.profile.prompt.thankWhisper = true, false
+		-- On from the start: the row is never greyed before the first paint.
+		ns.db.profile.sources.self, ns.db.profile.ownBuffs.itemsInDungeons = true, false
 	end)
 end
 
@@ -159,7 +164,7 @@ do
 		end)
 		rawset(L, "Off", saved)
 		if not okBody then error(err, 0) end
-	end)
+	end, held)
 end
 
 -- ------------------------------------------------------------------ W4
@@ -168,7 +173,7 @@ end
 -- pointer rests on it lets go of the wash.
 do
 	local scenario = "window10-fix: a switch's row lights under the pointer, and not when greyed"
-	local path = "click.thankNotInGroup"
+	local path = "click.battleThank"
 	session(scenario, path, function(ns, UI)
 		local P = ns.db.profile.prompt
 		local row = UI.RowFor(path)

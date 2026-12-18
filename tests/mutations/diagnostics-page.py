@@ -100,7 +100,7 @@ mutate(DIAG, "\t\tS.idle = now.kind == \"empty\"\n",
        "diagnostics-page: nobody waiting reads as someone waiting",
        expect=OK, script=S)
 
-mutate("Options/Window/Window.lua", "local RIGHT_NOW_PAGES = { general = true, diagnostics = true }",
+mutate("Options/Window/Window.lua", "local RIGHT_NOW_PAGES = { general = true, who = true, people = true, when = true, quiet = true, diagnostics = true }",
        "local RIGHT_NOW_PAGES = { general = true }",
        "diagnostics-page: the hero is painted once and left",
        expect=AGAIN, script=S)

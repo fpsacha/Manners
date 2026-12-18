@@ -756,14 +756,14 @@ do
 		ns.db.profile.filters.hideMounted = true
 		owe(ns, "Anna Aim")
 		ns.L["Hide the prompt while I'm mounted"] = "TRANSLATED-MOUNT-LABEL"
-		ns.L["Places"] = "TRANSLATED-WHEN-TAB"
+		ns.L["When I hold back"] = "TRANSLATED-WHEN-TAB"
 		ns.addon:Tick()
 		local tip = tooltipLines()
 		if not (tip:find("TRANSLATED-MOUNT-LABEL", 1, true) and tip:find("TRANSLATED-WHEN-TAB", 1, true)) then
 			fail(scenario, "the mount line does not take the option and tab names from their own keys: " .. tip)
 		end
 		ns.L["Hide the prompt while I'm mounted"] = nil
-		ns.L["Places"] = nil
+		ns.L["When I hold back"] = nil
 		guarded(scenario, ns)
 	end
 	IsMounted = realMounted

@@ -346,7 +346,7 @@ mutate("Modules/Combat/Options.lua",
        expect="cures: the switches are on Who to buff, for a class with a cure", script=S)
 
 mutate("Options/Advanced.lua",
-       "\t\t\"sources.cures\", \"sources.curesStrangers\", \"sources.curesSelf\", \"filters.cureSeconds\", \"prompt.cureFight\", \"prompt.cureFightEach\",\n",
+       "\t\t\"sources.cures\", \"sources.curesStrangers\", \"sources.curesSelf\", \"filters.cureSeconds\",\n",
        "",
        "cures: the page's reset leaves the settings",
        expect="cures: the switches are on Who to buff, for a class with a cure", script=S)

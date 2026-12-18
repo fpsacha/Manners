@@ -150,7 +150,7 @@ do
 			local page, sec = placed(UI, path)
 			local want = path == "who.quietInTowns" and "quiet.towns" or "quiet.instances"
 			if page ~= "quiet" or sec ~= want then
-				fail(scenario, ("%s is on %s, %s, not under %s on Places"):format(path, tostring(page), tostring(sec), want))
+				fail(scenario, ("%s is on %s, %s, not under %s on When I hold back"):format(path, tostring(page), tostring(sec), want))
 			elseif not UI.RowShown(path) then
 				fail(scenario, path .. " is not drawn on Quiet times")
 			end
@@ -177,10 +177,14 @@ end
 do
 	local scenario = "ux-redesign: the Myself place switches come before Never remind me about"
 	session(scenario, { page = "self" }, function(ns, UI)
-		-- Where the reminders come up is on Places now (Cities and inns, Consumables).
+		-- Where the reminders come up has a section of its own, after when.
 		for _, path in ipairs({ "who.ownCities", "who.ownDungeons" }) do
-			local page = placed(UI, path)
-			if page ~= "quiet" then fail(scenario, path .. " is on " .. tostring(page) .. ", not on Places") end
+			local page, sec = placed(UI, path)
+			if page ~= "self" or sec ~= "self.where" then
+				fail(scenario, path .. " is on " .. tostring(page) .. ", " .. tostring(sec) .. ", not under Where reminders appear")
+			elseif not UI.RowShown(path) then
+				fail(scenario, path .. " is not drawn on My own buffs")
+			end
 		end
 		before(UI, scenario, "who.own_leave", "diagnostics.ownDiag")
 	end)
@@ -310,26 +314,33 @@ end
 -- in its tooltip, and only while it is greyed.
 do
 	local scenario = "ux-redesign: a greyed control says which switch greys it"
-	session(scenario, { page = "who" }, function(ns, UI)
-		local s = ns.db.profile.sources
-		if not UI.RowShown("who.groupBuffsUse") then
-			fail(scenario, "SKIPPED -- no group buffs row for this character")
+	session(scenario, { page = "people" }, function(ns, UI)
+		local s, f = ns.db.profile.sources, ns.db.profile.filters
+		-- A switch greyed by one on another page: Only in cities and inns,
+		-- under passers-by, by Offer nothing in cities and inns.
+		local PATH = "who.restingOnly"
+		s.strangers = true
+		ns.RefreshOptionsDisplay()
+		if not UI.RowShown(PATH) then
+			fail(scenario, "SKIPPED -- Only in cities and inns is not drawn for this character")
 			return
 		end
-		local open = offNote(UI, "who.groupBuffsUse")
-		if open then fail(scenario, "with My party and raid on, Use group buffs still says: " .. open) end
-		local row = UI.RowFor("who.groupBuffsUse")
+		local open = offNote(UI, PATH)
+		if open then fail(scenario, "with nothing in its way, Only in cities and inns still says: " .. open) end
+		local row = UI.RowFor(PATH)
 		local tall = row.height
+		f.quietInTowns = true
+		ns.RefreshOptionsDisplay()
+		local label = ns.L["Offer nothing in cities and inns"]
+		local note = offNote(UI, PATH)
+		if not (note and note:find(label, 1, true)) then
+			fail(scenario, "Only in cities and inns greyed by Offer nothing in cities and inns says " .. tostring(note))
+		end
+		-- The raid groups stand under My party and raid, and go with it.
 		s.group = false
 		ns.RefreshOptionsDisplay()
-		local label = ns.L["My party and raid"]
-		for _, path in ipairs({ "who.groupBuffsUse", "who.skipRaidGroups" }) do
-			UI.ShowPage(path == "who.skipRaidGroups" and "people" or "who")
-			local note = offNote(UI, path)
-			if not (note and note:find(label, 1, true)) then
-				fail(scenario, path .. " greyed by My party and raid says " .. tostring(note))
-			end
-		end
+		if UI.RowShown("who.skipRaidGroups") then fail(scenario, "the raid groups stay with My party and raid off") end
+		if not UI.RowShown("who.group") then fail(scenario, "My party and raid is not on People") end
 		if not (row.height > tall) then fail(scenario, "the note is drawn over the next row, not under its own") end
 		-- The row says it under itself; its tooltip, a second into the hover,
 		-- still opens on a greyed switch and adds what the label leaves out.
@@ -338,8 +349,7 @@ do
 		local add, show, owner = tip.AddLine, tip.Show, tip.SetOwner
 		tip.AddLine = function(_, text) lines[#lines + 1] = tostring(text) end
 		tip.Show, tip.SetOwner = function() end, function() end
-		ns.WindowLayout.tips["who.groupBuffsUse"] = "A tip for the greyed switch."
-		UI.ShowPage("who")
+		ns.WindowLayout.tips[PATH] = "A tip for the greyed switch."
 		local enter = row.hit and row.hit:GetScript("OnEnter")
 		if enter then enter(row.hit) end
 		Mock.runTimers(2)
@@ -348,9 +358,14 @@ do
 			fail(scenario, "a greyed switch gets no tooltip")
 		end
 		s.group = true
+		f.quietInTowns = false
 		ns.RefreshOptionsDisplay()
-		UI.ShowPage("who")
-		if offNote(UI, "who.groupBuffsUse") then fail(scenario, "the note stayed once the switch was back on") end
+		if offNote(UI, PATH) then fail(scenario, "the note stayed once the other switch was off") end
+		-- And one whose words never change: there only while its row is grey.
+		ns.db.profile.prompt.thankEmote, ns.db.profile.prompt.thankAsk = true, false
+		UI.ShowPage("click")
+		if not UI.RowShown("click.thankDelay") then fail(scenario, "SKIPPED -- the pause before a thank is not drawn") return end
+		if offNote(UI, "click.thankDelay") then fail(scenario, "a live row says what greys it") end
 	end)
 end
 
@@ -380,7 +395,7 @@ end
 -- offered in cities and inns, and says so.
 do
 	local scenario = "ux-redesign: Only in cities and inns greys under Offer nothing in cities and inns"
-	session(scenario, { page = "quiet" }, function(ns, UI)
+	session(scenario, { page = "people" }, function(ns, UI)
 		local f = ns.db.profile.filters
 		local item = ns.WindowBind.Item("who.restingOnly")
 		f.quietInTowns = false
@@ -390,7 +405,7 @@ do
 		if not ns.WindowBind.Disabled(item) then fail(scenario, "the two contradicting switches can both be on") end
 		local quiet = ns.WindowBind.Text(ns.WindowBind.Item("who.quietInTowns"), "name")
 		local note = offNote(UI, "who.restingOnly")
-		if not (note and note:find(quiet, 1, true) and note:find(ns.L["Places"], 1, true)) then
+		if not (note and note:find(quiet, 1, true) and note:find(ns.L["When I hold back"], 1, true)) then
 			fail(scenario, "the greyed switch does not say which switch, on which page: " .. tostring(note))
 		end
 	end)
@@ -427,7 +442,7 @@ do
 			return
 		end
 		local sections = ns.WindowLayout.pages.general.sections
-		if not (sections[3].key == "general.lead" and sections[4].key == "general.firstRun") then
+		if not (sections[4].key == "general.lead" and sections[5].key == "general.firstRun") then
 			fail(scenario, "the paragraph about the prompt does not come before the questions")
 		end
 		UI.ShowPage("people")
@@ -491,7 +506,7 @@ do
 		expectName(ns, scenario, "appearance.reasonPalette", L["Colour set"])
 		expectName(ns, scenario, "advanced.favoursHeader", L["Buffing back"])
 		expectName(ns, scenario, "who.quietInTowns", L["Offer nothing in cities and inns"])
-		expectName(ns, scenario, "who.quietInInstances", L["Offer nothing in dungeons, raids and battlegrounds"])
+		expectName(ns, scenario, "who.quietInInstances", L["Offer nothing in dungeons and raids"])
 		expectName(ns, scenario, "when.refreshUnder", L["Top up at most this early"])
 		expectName(ns, scenario, "when.selfLead", L["Remind me this long before mine run out"])
 		expectName(ns, scenario, "diagnostics.copyReport", L["Show a short summary"])
@@ -678,7 +693,6 @@ do
 	local scenario = "ux-redesign: a class with nothing for others has Consumables only in dungeons and raids"
 	session(scenario, { class = "HUNTER", known = { 13165, 13163 }, page = "self" }, function(ns, UI)
 		local hasMyself = UI.RowShown("who.self")
-		UI.ShowPage("quiet")
 		if not hasMyself then
 			fail(scenario, "SKIPPED -- the hunter has no Myself")
 		elseif not UI.RowShown("who.ownDungeons") then

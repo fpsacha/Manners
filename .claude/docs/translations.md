@@ -41,8 +41,9 @@ hidden control found by search, with the switch to turn on first: only while
 that switch is off, and only where `parentsIf`, path -> function, does not
 say the switch would show nothing, as for a courtesy another class has). A
 fold marked `plain = true` holds no setting and gets no fine-print caption
-over it (What's new). A page of more than three titled sections
-names its sub-divisions in `subpages` (lists of its section keys, seven at
+over it (What's new). One marked `simpleOpen = true` is drawn open under its title
+in the simple view (Services: one switch each there). A page of more than three titled sections
+(but `quiet`, four short cards read in one go) names its sub-divisions in `subpages` (lists of its section keys, seven at
 most, an optional `title`; `tests/scenarios/subpages.lua` holds the shape):
 a section named in none (the line a page opens with) is drawn with each. A page
 marked `noAll = true` (Look, and Combat as it registers itself) has no All chip:
@@ -52,8 +53,8 @@ in the layout, not the AceConfig definition, which rejects unknown keys.
 
 The pages, in the sidebar's order (page ids; titles in brackets): `general`
 (Home); Buffing: `who` (Buffs I give), `people` (People: who gets your buffs, who
-comes first, who is skipped, the never-offer list), `when` (Favours and top-ups),
-`quiet` (Places); The prompt: `click` (Words and emotes), `appearance` (Prompt
+comes first, who is skipped, the never-offer list), `when` (Top-ups and favours),
+`quiet` (When I hold back); The prompt: `click` (Words and emotes), `appearance` (Prompt
 look); Optional modules, each with its own switch at the right of its row: `self`
 (My own buffs), `combat` (In a fight), `services`, `pet` (Pets), `achievements`;
 and fixed at the foot `profiles`, `diagnostics`. Every module page exists
@@ -61,8 +62,8 @@ whether the module is loaded or not and leads with the module's own controls
 (`ModuleLead`: its switch, state, Cancel change and Reload now, never reloading by
 itself); a loaded module's own layout replaces the page's body
 (`api:RegisterOptionsPage`). The old ids `skip`, `modules` and `fight` are
-`pageAliases`; the old titles (Who to buff, Who to skip, When to offer, Quiet
-times, What I say, Look, Combat, Start here, Choose modules, My pet) are
+`pageAliases`; the old titles (Who to buff, Who to skip, When to offer, Favours and top-ups, Quiet
+times, Places, What I say, Look, Combat, Start here, Choose modules, My pet) are
 `pageNames`, search words for the page that has the controls now. A section key
 always starts with its page id and changes when the section moves (`layout.lua`
 checks it); a setting key never does, so a move needs no migration.

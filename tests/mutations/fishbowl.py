@@ -36,8 +36,8 @@ mutate("Core.lua",
        expect="fishbowl: on, Kings once nothing else is missing for them", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\tif not (ns.Flavour and ns.Flavour.flavour == \"camelot\") then return true end\n",
-       "",
+       "\t\t\t\t-- (Buffs.lua, campFeature), never by the client's name.\n\t\t\t\thidden = function()\n\t\t\t\t\tif not next(ns.CAMP_FEATURE or {}) then return true end\n",
+       "\t\t\t\t-- (Buffs.lua, campFeature), never by the client's name.\n\t\t\t\thidden = function()\n",
        "fishbowl: the switch shows on every client",
        expect="fishbowl: the switch is on Who to buff for a Forever paladin, and only there", script=S)
 

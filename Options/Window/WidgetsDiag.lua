@@ -1,15 +1,15 @@
 -- Manners -- options window: the Diagnostics page's own pieces.
 --
 -- THE HERO (`diaghero`, a composite of what holds the prompt back, Run a full
--- check-up, the key for Mark this moment and Report a bug) is drawn over every
+-- check-up, Mark this moment with its key and Report a bug) is drawn over every
 -- tab. Left: Right now, a lamp (green working, amber held, red broken), the
 -- headline and the line (Page.DiagState, which reads the launcher's state), the
 -- five things a prompt needs in order with the one that stops it lit and the
 -- later ones not reached, and a box with the one fix. Right: Something went
--- wrong? in three numbered steps: the key to mark the moment, the full
--- check-up, Report a bug. Everything on it is a plain frame of the window; a
--- press runs the same control the old page had (nothing here casts, speaks or
--- changes the prompt).
+-- wrong? in three numbered steps: the key to mark the moment, and under it a
+-- button that marks it now; the full check-up; Report a bug. Everything on it is
+-- a plain frame of the window; a press runs the same control the old page had
+-- (nothing here casts, speaks or changes the prompt).
 --
 -- THE TABS' PIECES: `diagfacts` (the client in one line), `diagbuffs` (a table
 -- of every buff, from ns.LeadRows and the capability probe), `diagruler` (how
@@ -167,6 +167,11 @@ KIND.diaghero = {
 			if click then click(b, "LeftButton") end
 		end))
 		row.setKey.height = 28
+		-- Without a key, for what has just happened.
+		row.markNow = W.Button(f, parts.markNow and Bind().Text(parts.markNow, "name") or "", Pressed(function()
+			if parts.markNow then Bind().Run(parts.markNow) end
+		end))
+		row.markNow.height = 28
 		row.check = W.Button(f, L["Run a full check-up"], Pressed(function()
 			if parts.fullReport then Bind().Run(parts.fullReport) end
 		end))
@@ -230,6 +235,7 @@ KIND.diaghero = {
 		row.markStep.badge:SetShown(keyed)
 		row.markStep.title:SetShown(keyed)
 		row.markStep.text:SetShown(keyed)
+		row.markNow:SetShown(keyed and row.parts.markNow ~= nil)
 		local n = 0
 		for _, s in ipairs({ row.markStep, row.checkStep, row.bugStep }) do
 			if s ~= row.markStep or keyed then
@@ -309,6 +315,12 @@ KIND.diaghero = {
 					row.setKey:ClearAllPoints()
 					row.setKey:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34 + kw + 8, -(hy + 2 + h))
 					control = 28
+					-- Under the key: the column is too narrow for three in a row.
+					if row.markNow:IsShown() then
+						row.markNow:ClearAllPoints()
+						row.markNow:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h + control + 6))
+						control = control + 6 + 28
+					end
 				elseif s == row.checkStep then
 					row.check:ClearAllPoints()
 					row.check:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h))

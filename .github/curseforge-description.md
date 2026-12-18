@@ -45,7 +45,7 @@ Mage intellect and portals, priest Fortitude and cures, druid Mark and Thorns, p
 
 ### Set up in one minute
 
-Type `/manners`: it opens on **Home**. Answer its two questions and press *Use these*; then, if you like, set a key under *Key and action bar* or press *Put Manners on an action bar*. A controller button works too. The *Simple view* shows just the essentials.
+Type `/manners`: it opens on **Home**. Answer its two questions and press *Use these*; then, if you like, set a key under *Key and what a press does* or press *Put Manners on an action bar*. A controller button works too. The *Simple view* shows just the essentials.
 
 > *"Most kind, Mort. You've lifted me from 'deceased' to 'mildly deceased'."* -- a Forsaken, returning a favour
 

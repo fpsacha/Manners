@@ -11,6 +11,71 @@ local function TabOf(path) return Page.TabOf(path) or "" end
 -- A resurrection this class has on this client (Resurrect.lua), on or off.
 local function ResLearned() return ns.Resurrect ~= nil and ns.Resurrect.Has() and true or false end
 
+-- Whether Manners: My Buffs runs. Without it nobody is reminded of their own
+-- buffs, so a buff held to you alone (Only me, Tanks and me) would reach
+-- nobody: those choices are not offered then. One already saved stays listed,
+-- so the box still reads what the setting does and can be turned from it.
+local function OwnModuleOn() return ns.ModuleActive ~= nil and ns.ModuleActive("mybuffs") == true end
+
+-- The keys of `order` that `values` holds, in that order.
+local function Present(order, values)
+	local out = {}
+	for _, key in ipairs(order) do
+		if values[key] ~= nil then out[#out + 1] = key end
+	end
+	return out
+end
+
+-- The module's switch in gold, and the page it is on.
+local function ModuleRef() return Page.RefTo(L["Manners: My Buffs"], "general.modulesMyBuffs") end
+
+-- What Only me says, and where the switch it needs is, while the module that
+-- gives it runs. With it off, one line for an Only me still saved: what it
+-- does now, so the box does not read a choice the tooltip has dropped.
+local function OnlyMeLines(key)
+	if not OwnModuleOn() then
+		if not B().meOnly[key] then return "" end
+		return L["Only me: offered to nobody until %s is on."]:format(ModuleRef()) .. "\n"
+	end
+	return L["Only me: nobody else; you are still reminded when yours is down."] .. " "
+		.. L["Without %s, a buff held to you is offered to nobody."]
+			:format(Page.RefTo(L["Remind me when my own buff is missing"], "who.self")) .. "\n"
+end
+
+-- Tanks and me as saved: Tanks only with the player added (buff.tanksMe).
+local function TanksMeSaved(key)
+	local b = B()
+	return b.tanksOnly[key] and b.tanksMe[key] and not b.tanksOutside[key] and not b.meOnly[key] and true or false
+end
+
+-- What Tanks and me says: as Only me, a line of what it does now while the
+-- module is off and it is saved.
+local function TanksMeLine(key)
+	if OwnModuleOn() then return L["Tanks and me: the tanks, and you whatever your role."] .. "\n" end
+	if not TanksMeSaved(key) then return "" end
+	return L["Tanks and me: offered to the tanks alone until %s is on."]:format(ModuleRef()) .. "\n"
+end
+
+-- Offer to under a buff (Buffs.lua, meChoice): Everyone, My group, Only me.
+local MeOrder = { "all", "group", "me" }
+local function MeValues(buff)
+	local values = { all = L["Everyone"], group = L["My group"] }
+	if OwnModuleOn() or B().meOnly[buff.key] then values.me = L["Only me"] end
+	return values
+end
+
+-- Offer to under a buff held to tanks (Buffs.lua, tankChoice).
+local TankOrder = { "all", "tanks", "tanksme", "outside", "me" }
+local function TankValues(buff)
+	local values = { all = L["Everyone"], tanks = L["Tanks only"],
+		outside = L["Tanks, and anyone outside my group"] }
+	local own, b = OwnModuleOn(), B()
+	local key = buff.key
+	if own or TanksMeSaved(key) then values.tanksme = L["Tanks and me"] end
+	if own or b.meOnly[key] then values.me = L["Only me"] end
+	return values
+end
+
 local function BuffChoices()
 	local values = { auto = L["Automatic (whatever they are missing)"] }
 	for _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do
@@ -301,15 +366,17 @@ local function AddBuffToggles(args)
 			args["me_" .. buff.key] = {
 				type = "select",
 				name = function() return L["Offer %s to"]:format(ns.BuffName(buff) or buff.key) end,
-				desc = L["Who is offered it."] .. "\n\n"
-					.. L["My group: your party or raid, and you. Nobody outside it, not even somebody who buffed you."] .. "\n"
-					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. " "
-					.. L["Myself is on the My own buffs page; without it, a buff held to you is offered to nobody."] .. "\n\n"
-					.. L["Somebody who asks you for it by name in chat still gets it, while People who ask me in chat is on."],
+				desc = function()
+					return L["Who is offered it."] .. "\n\n"
+						.. L["My group: your party or raid, and you. Nobody outside it, not even somebody who buffed you."] .. "\n"
+						.. OnlyMeLines(buff.key) .. "\n"
+						.. L["Somebody who asks you for it by name in chat still gets it, while People who ask me in chat is on."]
+				end,
 				order = 4 + index / 10 + 0.05,
 				width = "full",
-				values = function() return { all = L["Everyone"], group = L["My group"], me = L["Only me"] } end,
-				sorting = { "all", "group", "me" },
+				-- Only me while My Buffs runs, or while it is the saved choice.
+				values = function() return MeValues(buff) end,
+				sorting = function() return Present(MeOrder, MeValues(buff)) end,
 				-- Under every buff since issue 148, so it is drawn only for one that
 				-- is learned and ticked: a page of dropdowns over nothing otherwise.
 				hidden = function()
@@ -335,24 +402,22 @@ local function AddBuffToggles(args)
 			args["tank_" .. buff.key] = {
 				type = "select",
 				name = function() return L["Offer %s to"]:format(ns.BuffName(buff) or buff.key) end,
-				desc = L["Who is offered it."] .. "\n\n"
-					.. L["Tanks only: in your group, only its tanks; nobody outside it. In a group you are reminded of yours only while you tank."] .. "\n"
-					.. L["Tanks, and anyone outside my group: your group's tanks, and passers-by and people who buffed you as usual."] .. "\n"
-					.. L["Tanks and me: the tanks, and you whatever your role (Myself must be on)."] .. "\n"
-					.. L["Only me: nobody else; you are still reminded when yours is down (Myself must be on)."] .. " "
-					.. L["Myself is on the My own buffs page; without it, a buff held to you is offered to nobody."] .. "\n\n"
-					.. L["Somebody who asks you for it by name in chat still gets it, while People who ask me in chat is on."],
+				desc = function()
+					return L["Who is offered it."] .. "\n\n"
+						.. L["Tanks only: in your group, only its tanks; nobody outside it. In a group you are reminded of yours only while you tank."] .. "\n"
+						.. L["Tanks, and anyone outside my group: your group's tanks, and passers-by and people who buffed you as usual."] .. "\n"
+						.. TanksMeLine(buff.key) .. OnlyMeLines(buff.key) .. "\n"
+						.. L["Somebody who asks you for it by name in chat still gets it, while People who ask me in chat is on."]
+				end,
 				order = 4 + index / 10 + 0.05,
 				width = "full",
 				-- "tanks" is Tanks only as it reads: nobody outside the group
 				-- either (a player's report). "outside" is what it did before it
 				-- was made to mean it, kept as a choice of its own: both keep the
 				-- buff's key in buff.tanksOnly, "outside" in buff.tanksOutside too.
-				values = function()
-					return { all = L["Everyone"], tanks = L["Tanks only"], tanksme = L["Tanks and me"],
-						outside = L["Tanks, and anyone outside my group"], me = L["Only me"] }
-				end,
-				sorting = { "all", "tanks", "tanksme", "outside", "me" },
+				-- Tanks and me and Only me while My Buffs runs, or while saved.
+				values = function() return TankValues(buff) end,
+				sorting = function() return Present(TankOrder, TankValues(buff)) end,
 				hidden = function() return ns.PinnedBuff() ~= nil and ns.PinnedBuff().key ~= buff.key end,
 				disabled = function() return not ns.IsBuffKnown(buff) or B().skip[buff.key] == true end,
 				get = function()
@@ -453,6 +518,22 @@ local function ForOthersOnly(args)
 			local was = arg.hidden
 			arg.hidden = function(...)
 				if not HasClassBuffs() then return true end
+				if type(was) == "function" then return was(...) end
+				return was
+			end
+		end
+	end
+end
+
+-- For a class with no prompt (a rogue), only asking is left of this tab: every
+-- other control, the modules' too, is hidden by `noPrompt`, its own rule under
+-- it. Over the whole tab once it stands, so a control added later is in it.
+local function AskAlone(args, noPrompt)
+	for key, arg in pairs(args) do
+		if not key:find("^ask") or key == "asked" then
+			local was = arg.hidden
+			arg.hidden = function(...)
+				if noPrompt() then return true end
 				if type(was) == "function" then return was(...) end
 				return was
 			end
@@ -801,16 +882,11 @@ function Page.PlatesWanted()
 	return not PlatesHidden()
 end
 
--- The dungeon switch's name, true to what it holds back. Ticking it unticks
--- Buff my team there, so it holds a battleground too; ticked with that switch
--- ticked again since, a battleground is that one's (Battle.lua) and the name
--- leaves it out. Read wherever the switch is named, so they agree.
+-- The dungeon switch's name: a battleground or an arena is never its own, but
+-- Buff my team in battlegrounds and arenas' (Battle.lua). Read wherever the
+-- switch is named, so they agree.
 function Page.InstancesLabel()
-	local db = ns.db and ns.db.profile
-	if db and db.filters.quietInInstances == true and type(db.battle) == "table" and db.battle.team == true then
-		return L["Offer nothing in dungeons and raids"]
-	end
-	return L["Offer nothing in dungeons, raids and battlegrounds"]
+	return L["Offer nothing in dungeons and raids"]
 end
 
 -- The buff order (Core.lua, ns.WalkBuffs): a list of the class's buffs in the
@@ -896,6 +972,21 @@ local function MoveOrder(step)
 	end
 end
 
+-- In a fight: who is on the prompt is who the fight found there.
+local function CombatNotice(order, windowOnly)
+	return {
+		type = "description",
+		order = order,
+		hidden = function()
+			if not InCombatLockdown() then return true end
+			return windowOnly and not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) or false
+		end,
+		name = "|cffffd100"
+			.. L["In a fight: who is on the prompt stays until the fight ends; what you change here counts after it."]
+			.. "|r\n",
+	}
+end
+
 -- Four questions, top to bottom: what to cast, who it goes to (with the group
 -- and raid settings under their own heading), who comes first, and who is
 -- skipped or never offered.
@@ -975,20 +1066,31 @@ function Page.BuildWhoTab()
 		return table.concat(lines, "\n")
 	end
 
+	-- A hunter has "Myself" here and nothing else (ForOthersOnly); so
+	-- does a class whose only prompt waits on a switch here (a retail
+	-- death knight's flask), or that switch could never be reached. A
+	-- resurrection learned keeps it too: its switch (and the cures') is
+	-- here, and a retail monk with it off would have no way back. The rule of
+	-- every control here but asking (AskAlone, below).
+	local function noPrompt()
+		return not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned()
+	end
+
 	local who = {
 		type = "group",
 		name = TAB.who,
 		order = 2,
-		-- A hunter has "Myself" here and nothing else (ForOthersOnly); so
-		-- does a class whose only prompt waits on a switch here (a retail
-		-- death knight's flask), or that switch could never be reached. A
-		-- resurrection learned keeps it too: its switch (and the cures') is
-		-- here, and a retail monk with it off would have no way back.
-		hidden = function() return not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned() end,
+		-- The tab itself is there for every class: asking is, and a rogue has
+		-- nothing else on it.
 		args = {
-			-- Who the prompt is on right now, over this page and Who to skip.
+			-- Who the prompt is on right now, over this page and People.
 			rightNow = Page.RightNowNote(0.5),
 			rightNowSkip = Page.RightNowNote(39.5, true),
+			-- What a fight does to a change here: the window's strip says it, on
+			-- each of the two pages (a control has one place). The old dialog,
+			-- which puts both on this tab, says it once.
+			combatNotice = CombatNotice(0.6),
+			combatNoticePeople = CombatNotice(39.6, true),
 
 			-------------------------------------------------- what to cast
 			buffsHeader = { type = "header", name = L["What to cast"], order = 1 },
@@ -1022,6 +1124,19 @@ function Page.BuildWhoTab()
 							.. OneTargetNote(castable)
 					end
 					return AutoExplanation() .. OneTargetNote(castable)
+				end,
+			},
+			-- Asked for here and set on another page: what is done about somebody
+			-- who already has the buff.
+			topUpHint = {
+				type = "description",
+				order = 5.9,
+				hidden = function() return not HasClassBuffs() end,
+				name = function()
+					local choice = F().whenBuffed
+					return "|cff888888" .. L["Someone who already has it: %s. Change it on %s."]
+						:format("|cffffffff" .. tostring(Page.WhenBuffedChoices()[choice] or choice) .. "|r|cff888888",
+							TabOf("when.whenBuffed")) .. "|r"
 				end,
 			},
 			-- After the per-spell switches (4.1, 4.2, ...) and ahead of the mana
@@ -1153,8 +1268,10 @@ function Page.BuildWhoTab()
 				desc = L["Sitting by a Fish Bowl gives Boosted Stats, 8% to all stats, and Blessing of Kings replaces it. On: somebody wearing it is offered your other blessings first, and Kings only when nothing else of yours is missing for them."],
 				order = 4.87,
 				width = "full",
+				-- The Fish Bowl is a campsite's: only on a set that has campsites
+				-- (Buffs.lua, campFeature), never by the client's name.
 				hidden = function()
-					if not (ns.Flavour and ns.Flavour.flavour == "camelot") then return true end
+					if not next(ns.CAMP_FEATURE or {}) then return true end
 					for _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do
 						if buff.strongest then return false end
 					end
@@ -1173,7 +1290,7 @@ function Page.BuildWhoTab()
 				order = 4.871,
 				width = "full",
 				hidden = function()
-					if not (ns.Flavour and ns.Flavour.flavour == "camelot") then return true end
+					if not next(ns.CAMP_FEATURE or {}) then return true end
 					for _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do
 						if buff.strongest then return false end
 					end
@@ -1423,10 +1540,10 @@ function Page.BuildWhoTab()
 				name = L["Passers-by: players near me who are not in my group"],
 				-- IterateUnits asks target, mouseover and focus before it
 				-- touches a single nameplate.
-				desc = table.concat({
-					L["Seen through nameplates, your target, focus and mouseover."],
-					L["They are offered wherever Places does not hold them back."],
-				}, " "),
+				desc = function()
+					return L["Seen through nameplates, your target, focus and mouseover."] .. " "
+						.. L["They are offered unless a switch on %s holds them back."]:format(TabOf("who.quietInTowns"))
+				end,
 				order = 13,
 				width = "full",
 				-- Hidden, not disabled: nothing on this page could ever make a
@@ -1512,13 +1629,13 @@ function Page.BuildWhoTab()
 			},
 			restingOnly = {
 				type = "toggle",
-				name = L["Passers-by only in cities and inns"],
+				name = L["Only in cities and inns"],
 				desc = L["Out in the world, passers-by are left alone; your group and people who buff you are offered anywhere."],
 				order = 13.3,
 				width = "full",
 				hidden = OnlyReachesGroup,
-				-- And while nothing at all is offered in cities and inns (When
-				-- to offer), which leaves this switch nothing to narrow.
+				-- And while nothing at all is offered in cities and inns
+				-- (When I hold back), which leaves this switch nothing to narrow.
 				disabled = function() return not S().strangers or F().quietInTowns == true end,
 				get = fGet,
 				set = fSet,
@@ -1526,9 +1643,14 @@ function Page.BuildWhoTab()
 			quietInTowns = {
 				type = "toggle",
 				name = L["Offer nothing in cities and inns"],
-				-- Drawn on When to offer, so the other switch's page is named.
-				desc = L["On: nothing is offered to anybody while you are in a city or an inn: not passers-by, not your group, not a favour you owe. Somebody you target or focus is still offered. Your own buffs have a switch of their own: %s."]
-					:format(Page.Ref(L["Also in cities and inns"], TabOf("who.ownCities"))),
+				-- The other switch's page is named, read when the tooltip is: that
+				-- switch comes with Manners: My Buffs, so only while it runs.
+				desc = function()
+					local text = L["On: nothing is offered to anybody while you are in a city or an inn: not passers-by, not your group, not a favour you owe. Somebody you target or focus is still offered."]
+					if not OwnModuleOn() then return text end
+					return text .. " " .. L["Your own buffs have a switch of their own: %s."]
+						:format(Page.Ref(L["Remind me of my own buffs in cities and inns"], TabOf("who.ownCities")))
+				end,
 				order = 13.35,
 				width = "full",
 				get = fGet,
@@ -1557,23 +1679,18 @@ function Page.BuildWhoTab()
 			-- no offers in a dungeon, where the group sorts out its own buffs.
 			quietInInstances = {
 				type = "toggle",
-				-- Says what it holds back now: ticked with Buff my team there
-				-- ticked again afterwards, a battleground is that switch's.
 				name = function() return Page.InstancesLabel() end,
-				-- How it meets In battlegrounds and arenas (When.lua, Battle.lua):
-				-- there that section's own switch decides, and ticking this one
-				-- unticks it, so the name still holds.
+				-- A battleground or an arena has its own switch beside it
+				-- (When.lua, Battle.lua), which decides there alone: neither
+				-- moves the other.
 				desc = function()
-					return L["On: inside a dungeon or a raid, nothing is offered to anybody: not your group, not a favour you owe. Somebody you target or focus is still offered, and your own buffs are not held back. A battleground or an arena goes by its own switch, %s, which ticking this one unticks."]
-						:format("|cffffd100" .. L["Buff my team there"] .. "|r")
+					return L["On: inside a dungeon or a raid, nothing is offered to anybody: not your group, not a favour you owe. Somebody you target or focus is still offered, and your own buffs are not held back. A battleground or an arena goes by its own switch, %s."]
+						:format("|cffffd100" .. L["Buff my team in battlegrounds and arenas"] .. "|r")
 				end,
 				order = 13.36,
 				width = "full",
 				get = fGet,
-				set = function(info, value)
-					fSet(info, value)
-					if value == true then ns.db.profile.battle.team = false end
-				end,
+				set = fSet,
 			},
 			-- Short buffs alone held back while resting (asked for on CurseForge: a
 			-- druid wants Mark of the Wild shared everywhere and Thorns not).
@@ -1603,17 +1720,22 @@ function Page.BuildWhoTab()
 			-- city).
 			quietTargets = {
 				type = "toggle",
-				name = L["Hold back my target and focus too"],
+				name = L["These rules hold back my target and focus too"],
 				-- And a battleground or an arena with its own switch off, which
 				-- is the same rule there (Queue.lua, inTown).
 				desc = function()
-					return L["On: the Places switches for cities, inns, dungeons and raids hold back everybody, even somebody you target or focus. Off: somebody you target or focus is still offered."]
+					return L["On: the switches above for cities, inns, dungeons and raids hold back everybody, even somebody you target or focus. Off: somebody you target or focus is still offered. A short buff held back in cities and inns is always still offered to them."]
 						.. " " .. L["In a battleground or an arena with %s off, %s holds back somebody you target or focus too."]
-							:format("|cffffd100" .. L["Buff my team there"] .. "|r",
-								"|cffffd100" .. L["Hold back my target and focus too"] .. "|r")
+							:format("|cffffd100" .. L["Buff my team in battlegrounds and arenas"] .. "|r",
+								"|cffffd100" .. L["These rules hold back my target and focus too"] .. "|r")
 				end,
 				order = 13.37,
 				width = "full",
+				-- Nothing for it to widen while no rule it goes for is on.
+				hidden = function()
+					return F().quietInTowns ~= true and F().quietInInstances ~= true
+						and ns.db.profile.battle.team ~= false
+				end,
 				get = fGet,
 				set = fSet,
 			},
@@ -1683,6 +1805,19 @@ function Page.BuildWhoTab()
 				disabled = function() return not (S().group and ns.db.profile.groupBuffs.use) end,
 				get = function() return ns.db.profile.groupBuffs.restNote end,
 				set = function(_, v) ns.db.profile.groupBuffs.restNote = v end,
+			},
+			-- The switch they follow is on People: turned on from here in one
+			-- press, so nobody is sent away to look for it.
+			groupBuffsFix = {
+				type = "execute",
+				name = function() return L["Turn on %s"]:format(L["My party and raid"]) end,
+				desc = function()
+					return L["Group buffs go to your party and raid, and %s is off."]
+						:format(Page.RefTo(L["My party and raid"], "who.group"))
+				end,
+				order = 22.4,
+				hidden = function() return NoGroupBuffs() or S().group == true end,
+				func = function() sSet({ "group" }, true) end,
 			},
 			reagentNote = {
 				type = "description",
@@ -1793,7 +1928,7 @@ function Page.BuildWhoTab()
 			-- Asked for on CurseForge: your own buff before anybody else's.
 			selfFirst = {
 				type = "toggle",
-				name = L["Myself first"],
+				name = L["Myself first in line"],
 				desc = L["Off: a buff you are missing waits behind your target, the people who buffed you and the people who asked. On: only your target comes ahead of it."],
 				order = 35,
 				width = "full",
@@ -1887,8 +2022,8 @@ function Page.BuildWhoTab()
 			-- while the mute list's saved table is there.
 			skipMuted = {
 				type = "toggle",
-				name = L["Skip the players and guilds OlympusMute mutes"],
-				desc = L["Players OlympusMute mutes, by name or by a word in their guild's name, are not offered anything: in your group, as passers-by or when they ask, and are never asked for a buff. Somebody who buffed you is still offered the favour back, and your target and focus are still offered. Its lists are read as they stand and never changed; while its muting is switched off, nobody is skipped."],
+				name = L["Skip the players and guilds I have muted"],
+				desc = L["Players on the list of your mute addon, by name or by a word in their guild's name, are not offered anything: in your group, as passers-by or when they ask, and are never asked for a buff. Somebody who buffed you is still offered the favour back, and your target and focus are still offered. Its lists are read as they stand and never changed; while its muting is switched off, nobody is skipped."],
 				order = 43.65,
 				width = "full",
 				hidden = function() return type(rawget(_G, "OlympusMuteDB")) ~= "table" end,
@@ -2023,14 +2158,15 @@ function Page.BuildWhoTab()
 					neverPicked = nil
 				end,
 			},
-			-- Beside the list: the buffs the game refused on somebody, held off
-			-- them for ten minutes (Queue.lua), offered again on purpose.
+			-- On Home, under the card: the buffs the game refused on somebody,
+			-- held off them for ten minutes (Queue.lua), offered again on
+			-- purpose. There only while one is held.
 			heldRetry = {
 				type = "execute",
 				name = L["Offer held-back buffs again"],
 				desc = L["A buff the game refused on somebody (A more powerful spell is already active, too low a level, or refused twice running with nothing changed) is not offered to them for ten minutes. This offers every such buff again now."],
 				order = 56,
-				disabled = function() return not ns.AnyHeldOff() end,
+				hidden = function() return not ns.AnyHeldOff() end,
 				func = function() ns.OfferHeldAgain() end,
 			},
 		},
@@ -2050,6 +2186,7 @@ function Page.BuildWhoTab()
 			ns.Guard("module options extension who", build, modules, who.args)
 		end
 	end
+	AskAlone(who.args, noPrompt)
 	return who
 end
 

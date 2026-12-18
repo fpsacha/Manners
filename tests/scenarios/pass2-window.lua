@@ -91,7 +91,7 @@ end
 
 -- ------------------------------------------------------------------ 5
 do
-	local scenario = "pass2-window: Who to buff's and My pet's resets put back the fight switches they draw"
+	local scenario = "pass2-window: In a fight's and Pets' resets put back the fight switches they draw"
 	Mock.reset()
 	Mock.class = "HUNTER"
 	local ns = load(scenario)
@@ -108,11 +108,18 @@ do
 			-- Both off by default since 1.12: ticked, a reset puts them back off.
 			p.prompt.cureFight = true
 			p.beast.fightMend = true
+			-- Buffs I give only says where the cure's button is set: its own
+			-- reset leaves it, and In a fight's puts it back.
 			Page.ResetPage("who")
+			if p.prompt.cureFight ~= true then
+				fail(scenario, "Buffs I give's reset put back the cure in a fight, a switch of another page")
+			end
+			Page.ResetPage("combat")
 			if p.prompt.cureFight ~= false then
 				fail(scenario, "Offer my cure in a fight stays " .. tostring(p.prompt.cureFight) .. " after the page's reset")
 			end
 			-- Mend Pet's is a hunter's pet's: My pet's reset puts it back.
+			p.beast.fightMend = true
 			Page.ResetPage("pet")
 			if p.beast.fightMend ~= false then
 				fail(scenario, "Offer Mend Pet in a fight stays on after My pet's reset")
@@ -204,8 +211,9 @@ do
 					Mock.mouseDown(bar)
 					cur.y = cur.y - 40
 					bar.scripts.OnUpdate(bar, 0.016)
-					-- Three lines more on the page, the cursor where it was.
-					UI.SetContentHeight(view.range + view.height + 42)
+					-- The page half as long again, the cursor where it was (a few
+					-- lines on a long page move the thumb less than a pixel).
+					UI.SetContentHeight(math.floor((view.range + view.height) * 1.5))
 					bar.scripts.OnUpdate(bar, 0.016)
 					local offset = offsetNow()
 					if math.abs(offset - (start + 40)) > 1 then

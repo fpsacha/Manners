@@ -839,7 +839,7 @@ do
 	with(scenario, { class = "HUNTER", known = { HAWK, MONKEY } }, function(ns)
 		local root = ns.optionsTable
 		local who = root.args.who
-		if who.hidden() then
+		if who.args.self.hidden() then
 			fail(scenario, "Who to buff is hidden from a hunter with his aspects learned")
 			return
 		end
@@ -1300,7 +1300,7 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again))
-		if not login:find("Nothing to do: your own buffs are switched off under Myself.", 1, true)
+		if not login:find("Nothing to do: your own buffs are switched off under My own buffs.", 1, true)
 			or login:find("small prompt", 1, true) or again.Prompt:InTest() then
 			fail(scenario, "the greeting tells a hunter with Myself switched off " .. flat(login))
 		end

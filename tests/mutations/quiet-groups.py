@@ -68,16 +68,16 @@ mutate("Core.lua",
        expect="quiet-groups: the switches sit under Say a line, off by default", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"click.quietInParty\",\n\t\t\t\t\t\"click.quietInRaid\",\n",
-       "\t\t\t\t\t\"click.quietInRaid\",\n",
+       "\t\t\t\t\t{ \"click.quietInParty\", indent = true },\n",
+       "",
        "quiet-groups: Say nothing in a party sits outside the section",
        expect="quiet-groups: the switches sit under Say a line, off by default", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t[\"click.quietInRaid\"] = function() return L[\"Needs %s ticked, on %s.\"]:format(NameOf(\"click.enabled\"), TabOf(\"click.enabled\")) end,\n",
-       "",
-       "quiet-groups: the greyed Say nothing in a raid says nothing of what to tick",
-       expect="menupass-quiet: greyed group switches", script=S)
+       "\t\t\t\t\t{ \"click.quietInRaid\", indent = true },\n",
+       "\t\t\t\t\t\"click.quietInRaid\",\n",
+       "quiet-groups: Say nothing in a raid stands beside Say a line, not under it",
+       expect="menupass-quiet: what is said in a group sits under the switch it goes with", script=S)
 
 mutate("Commands.lua",
        "\t\tif quiet == \"party\" then\n",

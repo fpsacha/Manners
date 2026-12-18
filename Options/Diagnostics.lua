@@ -495,12 +495,55 @@ local function StopOf(kind)
 	return table[kind]
 end
 
--- The press that mends it: its label and what it does, or nil.
+-- The control that stops every buff at once (kind "blocked"; Core.lua,
+-- NothingToCast, says the same in words): the dropdown for a pin not learned or
+-- for a spell Automatic never reaches for, else the switch of the first spell
+-- learned, all of them being off.
+local function BlockedBy()
+	local first
+	if not ns.PinnedBuff() then
+		for _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do
+			if ns.IsBuffKnown(buff) then
+				if not ns.BuffOff(buff, ns.db.profile.buff) then return "who.choice" end
+				first = first or "who.offer_" .. tostring(buff.key)
+			end
+		end
+	end
+	return first or "who.choice"
+end
+
+-- The control that brings your own buffs back (kind "ownoff") while Manners: My
+-- Buffs runs: its reminders' switch, or with that on already, the first own
+-- buff My own buffs shows -- its switch, or the spells to leave out when it is
+-- on and every one of them is ticked there.
+local function OwnOffBy()
+	if ns.db.profile.sources.self ~= true then return "who.self" end
+	local B, page = ns.WindowBind, ns.WindowLayout.pages.self
+	for _, section in ipairs(page and page.sections or {}) do
+		for _, raw in ipairs(section.items) do
+			local path = type(raw) == "table" and raw[1] or raw
+			local family = ns.FindOwnFamily(path:match("^who%.own_(.+)$"))
+			local item = family and B and B.Item(path, {})
+			if item and not B.Hidden(item) then
+				return ns.OwnPick(family) == "off" and path or "who.own_leave"
+			end
+		end
+	end
+	return "who.self"
+end
+
+-- The press that mends it: its label and what it does, or nil. Home's card
+-- asks it too (Options/Window/WidgetsHome.lua), so the two never send the
+-- player different ways.
 local function FixOf(kind)
 	local B = ns.WindowBind
-	local function Setting(path)
-		return L["Open the setting"], function()
-			if ns.WindowUI and ns.WindowUI.Reveal then ns.WindowUI.Reveal(path) end
+	-- The page, the tab and the row, which flashes.
+	local function Setting(path, label)
+		return label or L["Open the setting"], function()
+			local UI = ns.WindowUI
+			if not (UI and UI.Choose) then return end
+			-- Not drawn for this character: the page that would have it.
+			if not UI.Choose({ path = path }) and kind == "blocked" then UI.ShowPage("who") end
 		end
 	end
 	local function Press(path, label)
@@ -519,9 +562,23 @@ local function FixOf(kind)
 	elseif kind == "broken" then
 		return Press("diagnostics.fullReport", L["Run a full check-up"])
 	elseif kind == "blocked" then
-		local page = ns.WindowLayout and ns.WindowLayout.pages.who
-		if not page then return nil end
-		return L["Open %s"]:format(page.title), function() ns.WindowUI.ShowPage("who") end
+		return Setting(BlockedBy())
+	elseif kind == "ownoff" then
+		-- The module itself off, waiting for its reload, or on with its
+		-- reminders, or every one of your own buffs, switched off.
+		local api = _G.MannersAPI
+		if not api or api:ModuleActive("mybuffs") then return Setting(OwnOffBy()) end
+		if api:ModuleState("mybuffs") == "enabling" then
+			return Press("general.modulesMyBuffsReload", L["Reload now"])
+		end
+		-- Turned off this session, it comes back on only out of a fight
+		-- (Modules.lua, CanToggleModule): no button that would do nothing.
+		if not api:CanToggleModule("mybuffs") then return nil end
+		return L["Turn on %s"]:format(L["Manners: My Buffs"]), function()
+			api:SetModuleEnabled("mybuffs", true)
+		end
+	elseif kind == "passersheld" then
+		return Setting("who.restingOnly", L["Show Passers-by"])
 	elseif kind == "mounted" then
 		return Setting("when.hideMounted")
 	elseif kind == "fishing" then
@@ -541,6 +598,18 @@ local function FixOf(kind)
 	end
 	return nil
 end
+Page.FixOf = FixOf
+
+-- The module turned on from the fix button: it runs after a reload, which is
+-- what the line says until then.
+local function FixLine(kind, line)
+	local api = _G.MannersAPI
+	if kind == "ownoff" and api and api:ModuleState("mybuffs") == "enabling" then
+		return L["Reload pending: this module turns on at the next Reload UI."]
+	end
+	return line
+end
+Page.FixLine = FixLine
 
 -- The red lines of Manners being wrong about a buff, for the table's foot.
 function Page.BuffProblems()
@@ -561,7 +630,7 @@ function Page.DiagState()
 	local stop = StopOf(kind)
 	if stop then
 		S.stop, S.tone, S.head, S.short = stop[1], stop[2], stop[3], stop[4]
-		S.line = ns.PlainText(line)
+		S.line = ns.PlainText(FixLine(kind, line))
 		S.label, S.run = FixOf(kind)
 	elseif InCombatLockdown() then
 		S.stop, S.tone, S.head, S.short = 3, "warn", L["Held for this fight"], L["In a fight"]
@@ -921,6 +990,14 @@ function Page.BuildDiagnosticsTab()
 						return L["%s was bound to %s; it now marks this moment."]:format(key, was)
 					end)
 				end,
+			},
+			-- The same without a key, for what has just happened: beside it in
+			-- the hero, and in the minimap menu.
+			markNow = {
+				type = "execute",
+				name = L["Mark this moment"],
+				order = 32.85,
+				func = function() ns.MarkMoment() end,
 			},
 			launchCheck = {
 				type = "execute",

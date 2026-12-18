@@ -148,7 +148,7 @@ local function AddOwnControls(args)
 			if family.custom then break end
 			-- A family of several classes (tracking, a stone) is made once for each,
 			-- and the last stands; a thousandth apiece keeps every one of them
-			-- inside 15.2x, ahead of Also in cities and inns at 15.9.
+			-- inside 15.2x, ahead of ownCities at 15.9.
 			order = order + 0.001
 			local pick = function() return (ns.OwnPick(family)) end
 			local write = function(_, value)
@@ -345,7 +345,7 @@ local function AddOwnControls(args)
 
 	-- The spells of a family of several that can be left out one by one, for
 	-- those you know: ticked, never offered. Under the families and above
-	-- Also in cities and inns (15.9). Hidden while there is nothing to tick.
+	-- ownCities (15.9). Hidden while there is nothing to tick.
 	-- Food has a list of its own, right under Well Fed (own_leave_food): the
 	-- same ticks (ownBuffs.leave), shown where they belong.
 	local function LeaveChoices(food)
@@ -460,7 +460,8 @@ local function AddOwnSpellControls(args)
 		type = "description",
 		fontSize = "medium",
 		order = 15.85,
-		name = L["A buff of yours Manners does not know: type a spell as your spellbook shows it, or an item from your bags, a toy or a worn trinket whose use gives a buff (an attractor, an elixir Manners does not list), or its id, and press Enter. Manners then reminds you of it as it does your other buffs, outside a fight, and in cities and inns only with Also in cities and inns. Up to ten, kept for this character."],
+		name = L["A buff of yours Manners does not know: type a spell as your spellbook shows it, or an item from your bags, a toy or a worn trinket whose use gives a buff (an attractor, an elixir Manners does not list), or its id, and press Enter. Manners then reminds you of it as it does your other buffs, outside a fight, and in cities and inns only while %s is on. Up to ten, kept for this character."]
+			:format("|cffffd100" .. L["Remind me of my own buffs in cities and inns"] .. "|r"),
 	}
 	args.ownSpellAdd = {
 		type = "input",
@@ -529,7 +530,7 @@ local function AddSelfControls(args)
 			-- The families sit at 15.2x (AddOwnControls), and this under them.
 			ownCities = {
 				type = "toggle",
-				name = L["Also in cities and inns"],
+				name = L["Remind me of my own buffs in cities and inns"],
 				desc = L["Off: your own buffs are not offered while you are in a city or an inn."],
 				order = 15.9,
 				width = "full",

@@ -55,11 +55,11 @@ if ns then
 		end
 		if Page.TabOf("nothing.here") ~= nil then fail(scenario, "an unplaced path got a page name") end
 		-- A translation, or a test's override, is followed at the moment it is asked.
-		ns.L["Places"] = "X"
+		ns.L["When I hold back"] = "X"
 		local named = Page.TabOf("when.hideMounted")
-		ns.L["Places"] = nil
+		ns.L["When I hold back"] = nil
 		if named ~= "X" then fail(scenario, "TabOf kept an old name for the page: " .. tostring(named)) end
-		if Page.TabOf("when.hideMounted") ~= "Places" then fail(scenario, "TabOf did not give the name back") end
+		if Page.TabOf("when.hideMounted") ~= "When I hold back" then fail(scenario, "TabOf did not give the name back") end
 	end
 end
 rawset(_G, "IsSpellKnown", known)

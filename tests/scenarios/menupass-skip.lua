@@ -1,7 +1,7 @@
--- How long a right-click skips is on Who to skip, under After a right-click,
--- and its two boxes read seconds and minutes ("12 s", "5 min", "1 h 30 min")
--- and take a typed unit ("5m", "1h"). Who to skip's reset puts them back
--- and rescans; When to offer's leaves them.
+-- How long a right-click skips is on People, under After a right-click, and for
+-- your own buffs on My own buffs, with the reminders; the two boxes read seconds and minutes ("12 s", "5 min", "1 h 30 min")
+-- and take a typed unit ("5m", "1h"). Each page's reset puts its own back,
+-- People's with a rescan; Top-ups and favours' leaves them.
 --
 -- Called by scenarios.lua with the addon directory and its helpers.
 
@@ -57,7 +57,7 @@ for _, class in ipairs({ "MAGE", "HUNTER" }) do
 			end
 			spot[sec.key] = { index = i, sec = sec }
 		end
-		for _, path in ipairs({ "advanced.skipSeconds", "advanced.ownSkipMinutes" }) do
+		for _, path in ipairs({ "advanced.skipSeconds" }) do
 			local at = spot[path]
 			if not at then
 				fail(scenario, class .. ": " .. path .. " is not on Who to skip")
@@ -72,15 +72,26 @@ for _, class in ipairs({ "MAGE", "HUNTER" }) do
 			if UI.PageOf(path) ~= "people" then fail(scenario, class .. ": " .. path .. " is on the page " .. tostring(UI.PageOf(path))) end
 			if not UI.RowShown(path) then fail(scenario, class .. ": " .. path .. " is not drawn on Who to skip") end
 		end
+		-- My own buffs' own length, and the choices after it, are with the
+		-- reminders they quiet.
+		ns.OpenOptions("self")
+		for _, path in ipairs({ "advanced.ownSkipMinutes", "advanced.ownSkipChoices" }) do
+			local at = UI.Where(path)
+			if not (at and at.page == "self" and at.sec.key == "self.when") then
+				fail(scenario, class .. ": " .. path .. " is not under When reminders appear")
+			elseif not UI.RowShown(path) then
+				fail(scenario, class .. ": " .. path .. " is not drawn on My own buffs")
+			end
+		end
 	end)
 end
 
 -- ------------------------------------------------------------------ 2
 scenario = "menupass-skip: the box reads seconds and minutes"
 with(scenario, "MAGE", "people", function(ns, UI)
-	local secs, mins = UI.RowFor("advanced.skipSeconds"), UI.RowFor("advanced.ownSkipMinutes")
-	if not (secs and secs.box and mins and mins.box) then
-		fail(scenario, "no slider rows for the two lengths")
+	local secs, mins = UI.RowFor("advanced.skipSeconds"), nil
+	if not (secs and secs.box) then
+		fail(scenario, "no slider row for a right-click's length")
 		return
 	end
 	local timing = ns.db.profile.timing
@@ -98,7 +109,11 @@ with(scenario, "MAGE", "people", function(ns, UI)
 	if secs.low:GetText() ~= "3 s" or secs.high:GetText() ~= "30 min" then
 		fail(scenario, ("the ends read %q and %q"):format(tostring(secs.low:GetText()), tostring(secs.high:GetText())))
 	end
-	reads(mins, "ownSkipMinutes", 0, "Same as above")
+	-- Your own buffs' is on My own buffs.
+	ns.OpenOptions("self")
+	mins = UI.RowFor("advanced.ownSkipMinutes")
+	if not (mins and mins.box) then fail(scenario, "no slider row for your own buffs' length") return end
+	reads(mins, "ownSkipMinutes", 0, "Same as for others")
 	reads(mins, "ownSkipMinutes", 90, "1 h 30 min")
 	reads(mins, "ownSkipMinutes", 15, "15 min")
 	reads(mins, "ownSkipMinutes", 120, "2 h")
@@ -107,9 +122,9 @@ end)
 -- ------------------------------------------------------------------ 3
 scenario = "menupass-skip: a length typed with a unit is kept in the setting's own"
 with(scenario, "MAGE", "people", function(ns, UI)
-	local secs, mins = UI.RowFor("advanced.skipSeconds"), UI.RowFor("advanced.ownSkipMinutes")
-	if not (secs and secs.box and mins and mins.box) then
-		fail(scenario, "no slider rows for the two lengths")
+	local secs, mins = UI.RowFor("advanced.skipSeconds"), nil
+	if not (secs and secs.box) then
+		fail(scenario, "no slider row for a right-click's length")
 		return
 	end
 	local timing = ns.db.profile.timing
@@ -126,6 +141,9 @@ with(scenario, "MAGE", "people", function(ns, UI)
 	typed(secs, "skipSeconds", "1h", 1800)
 	typed(secs, "skipSeconds", "2 Min.", 120)
 	typed(secs, "skipSeconds", "1m30", 90)
+	ns.OpenOptions("self")
+	mins = UI.RowFor("advanced.ownSkipMinutes")
+	if not (mins and mins.box) then fail(scenario, "no slider row for your own buffs' length") return end
 	typed(mins, "ownSkipMinutes", "2h", 120)
 	typed(mins, "ownSkipMinutes", "1h30", 90)
 	typed(mins, "ownSkipMinutes", "20", 20)
@@ -169,7 +187,9 @@ with(scenario, "MAGE", "people", function(ns, UI)
 	end
 	press("people")
 	ns.addon.StartScanner = real
+	if timing.ownSkipMinutes ~= 45 then fail(scenario, "People's reset put back the length for your own buffs, which is on My own buffs") end
+	press("self")
 	if timing.skipSeconds ~= defaults.skipSeconds then fail(scenario, "Who to skip's reset left skipSeconds at " .. tostring(timing.skipSeconds)) end
-	if timing.ownSkipMinutes ~= defaults.ownSkipMinutes then fail(scenario, "Who to skip's reset left ownSkipMinutes at " .. tostring(timing.ownSkipMinutes)) end
+	if timing.ownSkipMinutes ~= defaults.ownSkipMinutes then fail(scenario, "My own buffs' reset left ownSkipMinutes at " .. tostring(timing.ownSkipMinutes)) end
 	if scans == 0 then fail(scenario, "Who to skip's reset did not rescan") end
 end)

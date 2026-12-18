@@ -33,8 +33,8 @@ mutate("Options/Advanced.lua",
 
 # A setting from another page swept up with this one.
 mutate("Options/Advanced.lua",
-       "\t\t\"filters.restoreTarget\",\n",
-       "\t\t\"filters.restoreTarget\", \"prompt.scale\",\n",
+       "\t\t\"filters.whenBuffed\", \"filters.refreshUnder\", \"filters.refreshRaid\",\n",
+       "\t\t\"filters.whenBuffed\", \"filters.refreshUnder\", \"filters.refreshRaid\", \"prompt.scale\",\n",
        "advanced: the reset reaches another tab",
        expect="when reset: put back a setting from another page", script=S)
 

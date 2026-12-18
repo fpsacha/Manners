@@ -19,9 +19,12 @@ THANKS_ONLY.thankDelay = true
 THANKS_ONLY.thankUnseen = true
 -- And Ask me before thanking, which holds every thank for a press.
 THANKS_ONLY.thankAsk = true
--- And Don't thank anybody while I'm in a party or a raid.
+-- And Don't thank anybody while I'm in a party or a raid, which the window
+-- draws as one choice, and the thanks in a battleground.
 THANKS_ONLY.thankNotInGroup = true
 THANKS_ONLY.thankNotInRaid = true
+THANKS_ONLY.thankGrouped = true
+THANKS_ONLY.battleThank = true
 -- And First name only, which the whispered thank-you says too.
 THANKS_ONLY.firstNameOnly = true
 -- And My own thank-you lines, which that whisper says.
@@ -51,6 +54,16 @@ function Page.BuildSpeechTab()
 			ns.PHRASE_SETS[value] and ns.PHRASE_SETS[value].label or value))
 	end
 	local function speechOff() return not SP().enabled end
+	-- Nobody is thanked at all: neither the emote nor the whisper.
+	local function thanksOff() return P().thankEmote ~= true and P().thankWhisper ~= true end
+	-- How the thanks in a group give way in a battleground or an arena.
+	local function battleDecides()
+		return L["In a battleground or an arena, %s decides instead."]
+			:format("|cffffd100" .. L["Thank people in battlegrounds and arenas"] .. "|r")
+	end
+	-- A choice for the options window alone, and the switches it stands for,
+	-- which are the old dialog's.
+	local function windowShown() return ns.OptionsWindow ~= nil and ns.OptionsWindow:IsShown() end
 	local function inCharacter() return ns.InCharacter and ns.InCharacter.Active(SP()) end
 	-- Shown to every class: a hunter or a rogue has the /thank alone on it
 	-- (THANKS_ONLY, below).
@@ -132,7 +145,11 @@ function Page.BuildSpeechTab()
 			thankOdd = {
 				type = "toggle",
 				name = L["Look puzzled at a buff that does nothing for me"],
-				desc = L["A buff for fighters on a mage, priest or warlock, or a buff for mana on a class without mana (Blessing of Might on a mage, Arcane Intellect on a warrior): instead of your thank-you, a puzzled look at whoever gave it, one of /confused, /puzzled, /shrug, /blink, /doubt, /peer, /eye, /ponder, /think and /facepalm. A Scroll of Strength, Intellect or Spirit counts too while Only class buffs count as favours (Advanced) is off."],
+				-- The other switch's page by the window's map, read when asked.
+				desc = function()
+					return L["A buff for fighters on a mage, priest or warlock, or a buff for mana on a class without mana (Blessing of Might on a mage, Arcane Intellect on a warrior): instead of your thank-you, a puzzled look at whoever gave it, one of /confused, /puzzled, /shrug, /blink, /doubt, /peer, /eye, /ponder, /think and /facepalm. A Scroll of Strength, Intellect or Spirit counts too while %s is off."]
+						:format(Page.RefTo(L["Only class buffs count as favours"], "advanced.owedClassBuffsOnly"))
+				end,
 				order = 11.56,
 				width = "full",
 				-- Only for a class something can be given that does nothing for it.
@@ -178,7 +195,10 @@ function Page.BuildSpeechTab()
 			thankNotInGroup = {
 				type = "toggle",
 				name = L["Don't thank anybody while I'm in a party or a raid"],
-				desc = L["While you are in a party or a raid, no /thank and no whispered thank-you go out, to group members or anybody else. In a battleground or an arena, Thank people there decides instead."],
+				desc = function()
+					return L["While you are in a party or a raid, no /thank and no whispered thank-you go out, to group members or anybody else."]
+						.. " " .. battleDecides()
+				end,
 				order = 11.66,
 				width = "full",
 				disabled = function() return P().thankEmote ~= true and P().thankWhisper ~= true end,
@@ -193,7 +213,10 @@ function Page.BuildSpeechTab()
 			thankNotInRaid = {
 				type = "toggle",
 				name = L["Don't thank anybody while I'm in a raid"],
-				desc = L["While you are in a raid group, no /thank and no whispered thank-you go out. In a party they go as usual. In a battleground or an arena, Thank people there decides instead."],
+				desc = function()
+					return L["While you are in a raid group, no /thank and no whispered thank-you go out. In a party they go as usual."]
+						.. " " .. battleDecides()
+				end,
 				order = 11.665,
 				width = "full",
 				disabled = function() return P().thankEmote ~= true and P().thankWhisper ~= true end,
@@ -203,13 +226,60 @@ function Page.BuildSpeechTab()
 					ns.Guard("thank raid repaint", ns.Prompt.Refresh, ns.Prompt)
 				end,
 			},
+			-- The two above as one choice, as the window draws them: the same two
+			-- fields, so a profile or a shared string reads as it always did.
+			thankGrouped = {
+				type = "select",
+				name = L["Thank people while grouped"],
+				desc = function()
+					return L["Whether the /thank and the whispered thank-you go out while you are in a group, to group members or anybody else."]
+						.. " " .. battleDecides()
+				end,
+				order = 11.667,
+				values = {
+					always = L["Always"],
+					raid = L["Not in a raid"],
+					group = L["Not in a party or a raid"],
+				},
+				sorting = { "always", "raid", "group" },
+				hidden = function() return not windowShown() end,
+				disabled = thanksOff,
+				get = function()
+					if P().thankNotInGroup == true then return "group" end
+					return P().thankNotInRaid == true and "raid" or "always"
+				end,
+				set = function(_, v)
+					P().thankNotInGroup = v == "group"
+					-- Not in a party or a raid covers a raid already.
+					if v ~= "group" then P().thankNotInRaid = v == "raid" end
+					ns.Guard("thank group repaint", ns.Prompt.Refresh, ns.Prompt)
+				end,
+			},
+			-- A battleground or an arena has its own (Battle.lua; db.battle.thank),
+			-- for every class: a rogue's thanks go there too.
+			battleThank = {
+				type = "toggle",
+				name = L["Thank people in battlegrounds and arenas"],
+				desc = L["On: the /thank and the whispered thank-you, where you have them switched on, also go to somebody of your own team who buffs you in a battleground or an arena, never in a fight. Off: nobody is thanked there."],
+				order = 11.668,
+				width = "full",
+				disabled = thanksOff,
+				get = function() return ns.db.profile.battle.thank == true end,
+				set = function(_, value) ns.db.profile.battle.thank = value == true end,
+			},
 			-- Asked for on CurseForge by a warrior: a word of thanks to whoever
 			-- buffs him, with nothing to give back. A whisper, since /say needs
 			-- a key press outside an instance. Its own get and set, as above.
 			thankWhisper = {
 				type = "toggle",
 				name = L["Whisper a thank-you to people I can't buff back"],
-				desc = L["A line from the In character set, fitting your race and class, whispered to somebody who buffs you when nothing of yours goes back to them. Never in combat, a dungeon or a raid, in a battleground or an arena only to your own team, and at most once per person every five minutes."],
+				-- And the chat switch it is not: that one hides only Manners'
+				-- own lines in your window (general.silentChat names this one).
+				desc = function()
+					return L["A line from the In character set, fitting your race and class, whispered to somebody who buffs you when nothing of yours goes back to them. Never in combat, a dungeon or a raid, in a battleground or an arena only to your own team, and at most once per person every five minutes."]
+						.. "\n\n" .. L["%s hides only Manners' lines in your own chat window: it does not stop this whisper."]
+							:format(Page.RefTo(L["Hide all Manners messages in my chat window"], "general.silentChat"))
+				end,
 				order = 11.7,
 				width = "full",
 				get = function() return P().thankWhisper end,
@@ -311,7 +381,8 @@ function Page.BuildSpeechTab()
 			firstNameOnly = {
 				type = "toggle",
 				name = L["First name only"],
-				desc = L["{name} says only the first word of a name: Petra Stonewell is called Petra. A one-word name is said whole, and a whisper still goes to the whole name."],
+				desc = L["For the line said with a buff and the whispered thank-you alike."] .. " "
+					.. L["{name} says only the first word of a name: Petra Stonewell is called Petra. A one-word name is said whole, and a whisper still goes to the whole name."],
 				order = 14.3,
 				width = "full",
 				disabled = function() return speechOff() and not P().thankWhisper end,

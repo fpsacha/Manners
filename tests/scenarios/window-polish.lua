@@ -309,9 +309,9 @@ end
 
 -- ------------------------------------------------------------------ combat line
 do
-	local scenario = "window: When to offer's combat line waits for the Targeting fold to be open"
+	local scenario = "window: Home's combat line waits for the Key fold to be open"
 	with(scenario, {}, function(ns, UI)
-		ns.OpenOptions("when")
+		ns.OpenOptions("general")
 		local w = UI.Where("advanced.restoreTarget")
 		if not (w and w.sec.fold and w.sec.button) then
 			fail(scenario, "SKIPPED -- Hand my target back is not in a fold")
@@ -320,9 +320,9 @@ do
 		UI.State().open[w.sec.key] = nil
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		if UI.strip.combat then fail(scenario, "the strip speaks of targeting with the Targeting fold shut") end
+		if UI.strip.combat then fail(scenario, "the strip speaks of targeting with the Key fold shut") end
 		press(w.sec.button)
-		if not UI.strip.combat then fail(scenario, "the Targeting fold open in a fight, and no combat line") end
+		if not UI.strip.combat then fail(scenario, "the Key fold open in a fight, and no combat line") end
 		press(w.sec.button)
 		if UI.strip.combat then fail(scenario, "the fold shut again and the combat line stayed") end
 		Mock.inCombat = false

@@ -45,8 +45,8 @@ and Move or Lock. When empty, replace them with the reason and the useful next
 action. Do not show an empty explanation on a ready prompt. Keep first-run
 presets staged, with Use these and Not now. Put infrequent tools below.
 
-- Rail: Find a setting, Home; Buffing (Buffs I give, People, Favours and
-  top-ups, Places); The prompt (Words and emotes, Prompt look); Optional
+- Rail: Find a setting, Home; Buffing (Buffs I give, People, Top-ups
+  and favours, When I hold back); The prompt (Words and emotes, Prompt look); Optional
   modules (My own buffs, In a fight, Services, Pets, Achievements). Profiles
   and Diagnostics keep a fixed place. Pets includes hunter pet care,
   not only companions. Combat is a search alias for In a fight, not a second
@@ -91,7 +91,7 @@ wrap, let the content scroll. Keep navigation, status and Close accessible.
   value and restores the last non-off choice. Never add a second stored setting.
   Use the exact game icon alongside a named spell, item or class, including
   picker choices, selected values and search results. For ordered items supply explicit Move up and Move down.
-- Places is an editor for real rules, not every theoretical intersection of
+- When I hold back is an editor for real rules, not every theoretical intersection of
   place and behaviour. Show a coupled effect before changing it. A comparison
   matrix is safe only if every editable cell has a distinct backing value;
   otherwise use labelled rules, with exceptions and inherited outcomes in text.

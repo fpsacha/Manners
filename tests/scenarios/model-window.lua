@@ -391,14 +391,11 @@ end
 -- dropped from Page.RESET is noticed rather than simply no longer checked.
 local EXPECTED = {
 	who = {
-		"buff.choice", "buff.skip", "buff.tanksOnly", "buff.meOnly", "buff.kingsFirst", "buff.order", "filters.relevantOnly", "sources.owed", "sources.group",
-		"sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked", "filters.proximity",
-		-- Resurrection and cures stay on Who; request services have their own page.
-		"sources.res", "sources.resStrangers", "sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds", "prompt.cureFight", "prompt.cureFightEach",
-		"prompt.cureFightPromptKey", "prompt.cureFightPeople",
-		"filters.restingOnly", "groupBuffs.use",
-		"groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote", "filters.skipRaidGroups", "priority.target", "priority.friends",
-		"priority.readyCheck", "priority.revived", "priority.self",
+		"buff.choice", "buff.skip", "buff.tanksOnly", "buff.meOnly", "buff.kingsFirst", "buff.order", "filters.relevantOnly",
+		-- Resurrection and cures stay here; the cure button for a fight is In a
+		-- fight's, whom you buff People's.
+		"sources.res", "sources.resStrangers", "sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds",
+		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
 		"buff.leaveBlessed", "buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances", "buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget", "buff.optIn",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
 		"buff.groupHeld",
@@ -417,6 +414,10 @@ local EXPECTED = {
 		"ownBuffs.restedFirst",
 		-- Which pet, under the companion pet's switch (Layout.lua self.items).
 		"ownBuffs.petChoice",
+		-- How long a right-click leaves one of them alone.
+		"timing.ownSkipMinutes", "timing.ownSkipChoices",
+		-- Consumables in a battleground too, under the dungeon switch.
+		"battle.items",
 	},
 	-- A hunter's pet (HunterPet.lua).
 	pet = {
@@ -430,32 +431,31 @@ local EXPECTED = {
 		"sources.courtesyRefresh", "sources.courtesyPortals", "sources.courtesyHealthstones", "sources.courtesySummons",
 		"sources.courtesyTarget", "sources.courtesyAmount", "sources.asked",
 	},
+	-- Home: the chat lines, the two boxes on screen, and the target handed back.
+	general = { "filters.restoreTarget", "givenBox", "silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame" },
 	people = { "sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
 		"filters.proximity", "filters.skipRaidGroups", "priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
 		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.skipGuilds", "filters.skipMuted", "filters.skipNearbyClasses", "filters.requireInRange", "filters.minLevel",
-		"filters.skipHigherPassers", "filters.lowRankPassers",
-		"timing.skipSeconds", "timing.ownSkipMinutes", "timing.ownSkipChoices" },
+		"filters.skipHigherPassers", "filters.lowRankPassers", "filters.restingOnly", "filters.verifiedOnly",
+		"timing.skipSeconds" },
 	when = {
 		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",
-		"filters.verifiedOnly",
 		"timing.reciprocateWindow", "sources.owedClassBuffsOnly", "filters.reachableOnly",
 		"timing.graceSeconds", "timing.keepDebts", "timing.retryCooldown", "timing.scanInterval",
-		"filters.restoreTarget", "filters.repayCovered",
+		"filters.repayCovered",
 	},
-	-- Quiet times: where and when Manners holds back or says nothing.
+	-- When I hold back: where and when Manners offers nothing.
 	quiet = {
 		"filters.quietInTowns", "filters.quietInInstances", "filters.quietTargets", "filters.quietInTownsWhere", "filters.quietShortInTowns", "filters.quietShortMinutes",
 		"filters.hideMounted", "filters.hideFishing", "filters.hideCrafting", "filters.manaFloor", "filters.manaFloorKeeps",
-		-- In battlegrounds and arenas.
-		"battle.team", "battle.speak", "battle.thank", "battle.items",
-		"speech.quietInParty", "speech.quietInRaid", "prompt.thankNotInGroup", "prompt.thankNotInRaid",
-		-- Places also holds passers-by only while resting, asking in a city and the
-		-- own-buff reminders' places (their switches moved here from other pages).
-		"filters.restingOnly", "ask.inTowns", "ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside",
+		"battle.team",
 	},
 	click = { "prompt.thankEmote", "prompt.thankEmoteToken", "prompt.thankEmoteMore", "prompt.thankOdd", "speech.enabled", "speech.channel",
 		"speech.onlyWhenReturning", "speech.firstNameOnly", "speech.mixedShare", "speech.lineEvery", "prompt.thankWhisper", "prompt.thankDelay",
 			"prompt.thankUnseen", "prompt.thankAsk",
+		-- Where the thanks go and the line is said: grouped, and in battlegrounds and arenas.
+		"prompt.thankNotInGroup", "prompt.thankNotInRaid", "battle.thank",
+		"speech.quietInParty", "speech.quietInRaid", "battle.speak",
 		-- Asking for a buff moved here from Who to buff: every class asks.
 		"sources.ask", "ask.channel", "ask.line", "ask.blessingOrder", "ask.inTowns", "ask.rest", "ask.targetNow", "ask.minLevel" },
 	appearance = {
@@ -495,7 +495,9 @@ local EXPECTED = {
 
 -- What each page's reset must leave alone, set to something of its own.
 local KEPT = {
-	who = { { "enabled", false } },
+	general = { { "enabled", false }, { "minimap.minimapPos", 10 } },
+	who = { { "enabled", false }, { "sources.strangers", "mine" }, { "priority.target", "mine" }, { "filters.restingOnly", "mine" },
+		{ "prompt.cureFight", "mine" } },
 	people = { { "never", { ["Petra Stonewell"] = true } } },
 	when = { { "prompt.scale", 1.25 } },
 	self = { { "enabled", false } },
@@ -511,6 +513,7 @@ local KEPT = {
 }
 -- The hooks each page's fields' own setters run, which its reset must run too.
 local HOOKS = {
+	general = { "style", "macro" },
 	who = { "style", "macro", "refresh", "broker" },
 	people = { "scan", "style", "macro", "refresh", "broker" },
 	when = { "save", "scan", "style", "macro" },
@@ -530,7 +533,7 @@ local function field(profile, path)
 	return profile, path
 end
 
-for _, pageId in ipairs({ "who", "people", "when", "self", "pet", "services", "quiet", "click", "combat", "appearance", "advanced" }) do
+for _, pageId in ipairs({ "general", "who", "people", "when", "self", "pet", "services", "quiet", "click", "combat", "appearance", "advanced" }) do
 	local scenario = "model: the reset puts " .. pageId .. " back"
 	with(scenario, pageId == "pet" and "HUNTER" or nil, nil, function(ns)
 		local Page = ns.OptionsPage
@@ -551,7 +554,9 @@ for _, pageId in ipairs({ "who", "people", "when", "self", "pet", "services", "q
 		local listed = {}
 		for _, path in ipairs(list) do listed[path] = true end
 		-- The People page reports "people reset: the list leaves out filters.minLevel"
-		-- for a missing filter and "people reset: the list reaches never.list"
+		-- (or "people reset: the list leaves out filters.verifiedOnly") for a
+		-- missing filter, "model: the reset puts when back" being the scenario of
+		-- Top-ups and favours, and "people reset: the list reaches never.list"
 		-- for a reset that erases the player's personal list.
 		for _, path in ipairs(EXPECTED[pageId]) do
 			if not listed[path] then fail(scenario, pageId .. " reset: the list leaves out " .. path) end
@@ -634,7 +639,7 @@ do
 		local Page = ns.OptionsPage
 		ns.db.profile.verbose = false
 		ns.db.profile.minimap.hide = true
-		for _, pageId in ipairs({ "general", "profiles", "diagnostics" }) do
+		for _, pageId in ipairs({ "profiles", "diagnostics" }) do
 			if Page.RESET[pageId] ~= nil then
 				fail(scenario, pageId .. " has a reset list")
 			elseif Page.ResetPage(pageId) ~= false then

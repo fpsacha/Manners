@@ -133,10 +133,11 @@ do
 		-- The first section of the page after the paragraph that says what
 		-- the prompt is (round 37), and step 1 away while they ask it.
 		local w = UI.Where("general.firstWho")
-		-- (After the card and the line under it, Home's two sections.)
-		local first = ns.WindowLayout.pages.general.sections[4]
+		-- (After the card, the line under it and the modules' chooser, which is
+		-- there only while it waits.)
+		local first = ns.WindowLayout.pages.general.sections[5]
 		if not (w and w.sec and w.sec.def == first and first.title == ns.L["Quick setup"]
-			and ns.WindowLayout.pages.general.sections[3].key == "general.lead") then
+			and ns.WindowLayout.pages.general.sections[4].key == "general.lead") then
 			fail(scenario, "the questions are not the first section of Start here, under Quick setup")
 		end
 		if UI.RowShown("general.quickWho") then

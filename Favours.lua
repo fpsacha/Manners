@@ -197,7 +197,7 @@ do
 		end
 		if inside ~= false then return L["in an instance"] end
 		-- Don't thank anybody while I'm in a party or a raid (prompt.thankNotInGroup).
-		-- Not in a battleground or an arena: Thank people there (Battle.lua)
+		-- Not in a battleground or an arena: the thank of its own (Battle.lua)
 		-- decides there, and inside was cleared above only for that.
 		local p = addon.db and addon.db.profile and addon.db.profile.prompt
 		if p and p.thankNotInGroup == true and not ns.InBattleground()

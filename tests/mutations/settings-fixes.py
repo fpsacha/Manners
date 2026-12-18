@@ -131,8 +131,8 @@ mutate("Options/Advanced.lua",
 
 # Consumables there too drawn, greyed, with nothing loaded that could un-grey it.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = function() return not (ns.ModuleActive and ns.ModuleActive(\"mybuffs\")) end,\n\t\t\t\tdisabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
-       "\t\t\t\tdisabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "\t\t\t\thidden = function() return not (ns.ModuleActive and ns.ModuleActive(\"mybuffs\")) end,\n\t\t\t\tdisabled = function() return ns.db.profile.sources.self ~= true or ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "\t\t\t\tdisabled = function() return ns.db.profile.sources.self ~= true or ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
        "settings-fix: Consumables there too drawn without My Buffs",
        expect="settings-fix: Consumables there too is not drawn without My Buffs", script=S)
 
@@ -207,17 +207,18 @@ mutate("Modules/Combat/MendPet.lua",
        "settings-fix: the Mend Pet debug line reads the master with Pets off",
        expect="settings-fix: Mend Pet in a fight is not held by a Pets master with Pets off", script=S)
 
-# ------------------------------------------------ hunt 1216: Places' reasons, and search
+# ------------------------------------------------ hunt 1216: the place rows' reasons, and search
 
-# Food outside names the switch above although the reminders' switch greys it.
+# Consumables only names itself although the reminders' switch greys it.
 mutate("Options/Window/Layout.lua",
-       "return OwnOffNote() or L[\"Needs %s ticked.\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
-       "return L[\"Needs %s ticked.\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
+       "\t\t[\"who.ownDungeons\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.self\")) end,\n",
+       "\t\t[\"who.ownDungeons\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
        "settings-fix: Food outside names a switch that is ticked",
        expect="settings-fix: Places says which switch greys the consumables rows", script=S)
 # The two rows beside it greyed without a word.
 mutate("Options/Window/Layout.lua",
-       "\t\t[\"who.ownDungeons\"] = OwnOffNote,\n\t\t[\"who.ownCities\"] = OwnOffNote,\n",
+       "\t\t[\"who.ownCities\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.self\")) end,\n"
+       "\t\t[\"who.ownDungeons\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.self\")) end,\n",
        "",
        "settings-fix: Places' own-buff rows greyed with no reason",
        expect="settings-fix: Places says which switch greys the consumables rows", script=S)
@@ -233,3 +234,9 @@ mutate("Options/Window/Layout.lua",
        "",
        "settings-fix: search loses the consumables button's size",
        expect="settings-fix: search finds the consumables button's settings behind its switch", script=S)
+
+mutate("Options/When.lua",
+       "disabled = function() return ns.db.profile.sources.self ~= true or ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "disabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "settings-fix: the battleground's consumables live with the reminders off",
+       expect="settings-fix: Places says which switch greys the consumables rows", script=S)

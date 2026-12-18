@@ -362,7 +362,7 @@ do
 		end
 		if not text:find(EVEN, 1, true) then
 			fail(scenario, "/manners debug does not say your target and focus are held back in a battleground too: " .. text)
-		elseif not text:find(ns.L["Hold back my target and focus too"], 1, true) then
+		elseif not text:find(ns.L["These rules hold back my target and focus too"], 1, true) then
 			fail(scenario, "/manners debug does not name the switch that holds your target back: " .. text)
 		end
 		-- With the team offered, that switch says nothing here.
@@ -379,8 +379,8 @@ do
 				fail(scenario, "SKIPPED -- no control " .. key)
 			else
 				local desc = type(control.desc) == "function" and control.desc() or tostring(control.desc)
-				if not (desc:find(ns.L["Hold back my target and focus too"], 1, true)
-					and desc:find(ns.L["Buff my team there"], 1, true)
+				if not (desc:find(ns.L["These rules hold back my target and focus too"], 1, true)
+					and desc:find(ns.L["Buff my team in battlegrounds and arenas"], 1, true)
 					and desc:find("In a battleground or an arena with", 1, true)) then
 					fail(scenario, key .. "'s text does not say that Hold back my target and focus too holds your target back"
 						.. " in a battleground with Buff my team there off: " .. desc)

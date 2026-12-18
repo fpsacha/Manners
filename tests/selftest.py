@@ -2405,8 +2405,8 @@ mutate("Options/Advanced.lua",
 
 # 85. the source list that named three of the four unit tokens the scan walks.
 mutate("Options/Who.lua",
-       'L["Seen through nameplates, your target, focus and mouseover."],',
-       'L["Seen through nameplates, your target and mouseover."],',
+       'L["Seen through nameplates, your target, focus and mouseover."] .. " "',
+       'L["Seen through nameplates, your target and mouseover."] .. " "',
        "a way of reaching somebody left off the page",
        expect="does not mention it",
        script="runscenarios.py")

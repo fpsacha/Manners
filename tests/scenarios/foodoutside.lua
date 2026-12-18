@@ -278,10 +278,10 @@ do
 		if ns.db.profile.ownBuffs.foodOutside ~= true or not control.get() then fail(scenario, "the switch was not kept") end
 		local layout = ns.WindowLayout
 		local section = nil
-		for _, sec in ipairs(layout and layout.pages and layout.pages.quiet and layout.pages.quiet.sections or {}) do
-			if sec.key == "quiet.consumables" then section = sec end
+		for _, sec in ipairs(layout and layout.pages and layout.pages.self and layout.pages.self.sections or {}) do
+			if sec.key == "self.where" then section = sec end
 		end
-		if not section then fail(scenario, "the quiet.consumables section (Places, Consumables) is missing") else
+		if not section then fail(scenario, "the self.where section (My own buffs, Where reminders appear) is missing") else
 			local at, indent
 			for i, item in ipairs(section.items) do
 				local name = type(item) == "table" and item[1] or item
@@ -289,7 +289,7 @@ do
 			end
 			local before = at and section.items[at - 1]
 			before = type(before) == "table" and before[1] or before
-			if not at then fail(scenario, "who.ownFoodOutside is not placed in quiet.consumables")
+			if not at then fail(scenario, "who.ownFoodOutside is not placed in self.where")
 			else
 				if before ~= "who.ownDungeons" then fail(scenario, "it comes after " .. tostring(before) .. ", not who.ownDungeons") end
 				if indent ~= true then fail(scenario, "it is not indented under the main switch") end

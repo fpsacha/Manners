@@ -99,6 +99,24 @@ local GROUPS = {
 	other = { order = 6, title = L["Other combat actions"], key = "combat.other" },
 }
 
+-- Each section's icon (Options/Window/Layout.lua, SECTION_ICONS): a kind of
+-- action wears its first learned one's, and these while none is learned.
+-- combat.rota and combat.buttons bring the ones the core gave them.
+local SECTION_ICONS = {
+	["combat.start"] = "Interface\\AddOns\\Manners\\Textures\\Menu\\Fight",
+	["combat.choose"] = "Interface\\Icons\\Spell_Holy_HolySmite",
+	["combat.thresholds"] = "Interface\\Icons\\Spell_Holy_GreaterHeal",
+	["combat.look"] = "Interface\\AddOns\\Manners\\Textures\\Menu\\Look",
+	["combat.warn"] = "Interface\\Icons\\Spell_Holy_Excorcism",
+	["combat.interrupt"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
+	["combat.defense"] = "Interface\\Icons\\Spell_Holy_PowerWordShield",
+	["combat.control"] = "Interface\\Icons\\Spell_Nature_Sleep",
+	["combat.heal"] = "Interface\\Icons\\Spell_Holy_Heal",
+	["combat.resource"] = "Interface\\Icons\\INV_Drink_07",
+	["combat.ownbuff"] = "Interface\\Icons\\Spell_Holy_MagicalSentry",
+	["combat.other"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+}
+
 local function ActionGroup(row)
 	if row.key == "coldsnap" then return "self_defense" end
 	if row.category and GROUPS[row.category] then return row.category end
@@ -112,6 +130,19 @@ local function ActionGroup(row)
 	if row.school then return "self_defense" end
 	if needs.stuck or needs.falling or needs.schoolhit then return "control" end
 	return "other"
+end
+
+-- A kind of action's icon, asked as the page is painted: what this character
+-- has learned changes as it levels.
+local function KindIcon(key)
+	return function()
+		for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
+			if not row.calm and (GROUPS[ActionGroup(row)] or GROUPS.other).key == key and ns.Moments.Has(row.key) then
+				return ns.plain(ns.Moments.IconOf(row.key)) or SECTION_ICONS[key]
+			end
+		end
+		return SECTION_ICONS[key]
+	end
 end
 
 local function ActionDescription(row)
@@ -615,14 +646,14 @@ end)
 -- its saved setting and a search for it are unchanged.
 do
 	local sections = {
-		{ key = "combat.start", title = L["Combat prompt"], items = {
+		{ key = "combat.start", title = L["Combat prompt"], icon = SECTION_ICONS["combat.start"], items = {
 			"appearance.combatActionStatus",
 			{ "appearance.combatActionMove", big = true },
 			"appearance.combatActionLayout",
 			{ "appearance.combatActionGrow", indent = true },
 			{ "appearance.combatActionPerLine", indent = true },
 		} },
-		{ key = "combat.choose", title = L["Actions to offer"], items = {
+		{ key = "combat.choose", title = L["Actions to offer"], icon = SECTION_ICONS["combat.choose"], items = {
 			{ "appearance.combatActionAllOn", buttons = true },
 			{ "appearance.combatActionAllOff", buttons = true },
 		} },
@@ -637,7 +668,8 @@ do
 	table.sort(order, function(a, b) return a.order < b.order end)
 	for _, definition in ipairs(order) do
 		-- HOME: this kind of action's switches, filled as the options are built.
-		sections[#sections + 1] = { key = definition.key, title = definition.title, items = {}, home = true }
+		sections[#sections + 1] = { key = definition.key, title = definition.title,
+			icon = KindIcon(definition.key), items = {}, home = true }
 		actions[#actions + 1] = definition.key
 	end
 	actions[#actions + 1] = "combat.thresholds"
@@ -650,24 +682,25 @@ do
 		local moved = {}
 		for _, section in ipairs(fight and fight.sections or {}) do
 			if section.key == "combat.rota" or section.key == "combat.buttons" then
-				moved[section.key] = section.items
+				moved[section.key] = section
 			end
 		end
 		if moved["combat.rota"] then
 			sections[#sections + 1] = { key = "combat.rota", title = L["The prompt in a fight"],
-				items = moved["combat.rota"] }
+				icon = moved["combat.rota"].icon, items = moved["combat.rota"].items }
 		end
 		if moved["combat.buttons"] then
 			sections[#sections + 1] = { key = "combat.buttons", title = L["Fight buttons beside the prompt"],
-				items = moved["combat.buttons"] }
+				icon = moved["combat.buttons"].icon, items = moved["combat.buttons"].items }
 		end
 	end
-	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], items = {
+	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
 		"appearance.combatActionLookSame",
 		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText", "appearance.combatActionSize",
 		{ "appearance.combatActionAlert", match = "combatPrompt" }, "appearance.combatActionSound", "appearance.combatActionClickThrough",
 	} }
-	sections[#sections + 1] = { key = "combat.thresholds", title = L["When an action is needed"], items = {
+	sections[#sections + 1] = { key = "combat.thresholds", title = L["When an action is needed"],
+		icon = SECTION_ICONS["combat.thresholds"], items = {
 		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
 	} }
 	api:RegisterOptionsPage("combat", function()
@@ -681,7 +714,7 @@ do
 			{ "combat.start" },
 			actions,
 			{ "combat.look" },
-			{ "combat.rota", title = L["In a fight"] },
+			{ "combat.rota", title = L["The prompt in a fight"] },
 			{ "combat.buttons", title = L["Fight buttons"] },
 		},
 		-- Short tabs, no All: every section sits in exactly one.

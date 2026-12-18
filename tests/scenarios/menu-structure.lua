@@ -1,5 +1,5 @@
 -- The options menu's structure (1.15.19, phase 1): Home; Buffing (Buffs I give,
--- People, Favours and top-ups, Places); The prompt (Words and emotes, Prompt
+-- People, Top-ups and favours, Places); The prompt (Words and emotes, Prompt
 -- look); Optional modules, each with its own switch at the right of its row;
 -- Profiles and Diagnostics fixed at the foot. The page ids of pages that went
 -- (skip, modules, fight) open the page that has their controls now, and the
@@ -68,7 +68,7 @@ do
 		for _, id in ipairs({ "general", "who", "people", "when", "quiet", "click", "appearance", "self", "combat", "services", "pet", "achievements" }) do
 			titles[#titles + 1] = layout.pages[id].title
 		end
-		local expected = "Home, Buffs I give, People, Favours and top-ups, Places, Words and emotes, Prompt look, My own buffs, In a fight, Services, Pets, Achievements"
+		local expected = "Home, Buffs I give, People, Top-ups and favours, When I hold back, Words and emotes, Prompt look, My own buffs, In a fight, Services, Pets, Achievements"
 		if table.concat(titles, ", ") ~= expected then fail(scenario, "the titles read " .. table.concat(titles, ", ")) end
 		local labels = layout.groupLabels
 		if not (labels[2] == "Buffing" and labels[3] == "The prompt" and labels[4] == "Optional modules") then
@@ -95,7 +95,8 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("people")
 		local entries = UI.SearchEntries()
-		for query, page in pairs({ ["who to skip"] = "people", ["quiet times"] = "quiet", ["what i say"] = "click", ["when to offer"] = "when" }) do
+		for query, page in pairs({ ["who to skip"] = "people", ["quiet times"] = "quiet", ["places"] = "quiet", ["what i say"] = "click", ["when to offer"] = "when",
+			["favours and top-ups"] = "when" }) do
 			local found = ns.WindowSearch.Find(query, entries, 50)
 			local any = false
 			for _, hit in ipairs(found) do

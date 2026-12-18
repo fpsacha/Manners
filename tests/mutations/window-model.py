@@ -82,8 +82,8 @@ mutate("Options/Launcher.lua",
        expect="snoozed reads as", script=S)
 
 mutate("Options/Launcher.lua",
-       ":format(L[\"Myself\"]), 1, 0.82, 0, nil, nil, \"ownoff\"\n",
-       ":format(L[\"Myself\"]), 1, 0.82, 0, nil, nil, \"ownwatch\"\n",
+       ":format(L[\"My own buffs\"]), 1, 0.82, 0, nil, nil, \"ownoff\"\n",
+       ":format(L[\"My own buffs\"]), 1, 0.82, 0, nil, nil, \"ownwatch\"\n",
        "model: own buffs off read as watching them",
        expect="a hunter with Myself off reads as", script=S)
 
@@ -133,17 +133,17 @@ mutate("Options/Advanced.lua",
        "model: the reset swaps a set for a new table",
        expect="is a new table, not the one wiped", script=S)
 
-# Your own buffs' picks put back without the prompt following.
+# What is cast put back without the prompt following.
 mutate("Options/Advanced.lua",
-       "\t\t\tns.Prompt:Refresh()\n\t\t\t-- The favour count follows People who buff me.\n",
-       "\t\t\t-- The favour count follows People who buff me.\n",
+       "\t\t\t-- reset runs these too: it has People who buff me).\n\t\t\tns.Prompt:Refresh()\n",
+       "\t\t\t-- reset runs these too: it has People who buff me).\n",
        "model: Who to buff's reset skips the refresh",
        expect="who reset: the refresh hook did not run", script=S)
 
 # The launcher's favour count left on the old People who buff me.
 mutate("Options/Advanced.lua",
-       "\t\t\t-- The favour count follows People who buff me.\n\t\t\tRefreshBroker()\n",
-       "\t\t\t-- The favour count follows People who buff me.\n",
+       "\t\t\t-- reset runs these too: it has People who buff me).\n\t\t\tns.Prompt:Refresh()\n\t\t\tRefreshBroker()\n",
+       "\t\t\t-- reset runs these too: it has People who buff me).\n\t\t\tns.Prompt:Refresh()\n",
        "model: Who to buff's reset skips the launcher",
        expect="who reset: the broker hook did not run", script=S)
 

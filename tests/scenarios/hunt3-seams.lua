@@ -427,7 +427,7 @@ do
 		profile.ownBuffs.inCities = false
 		local function said()
 			for _, line in ipairs(Mock.printed) do
-				if type(line) == "string" and line:find("Also in cities and inns", 1, true) then return true end
+				if type(line) == "string" and line:find("Remind me of my own buffs in cities and inns", 1, true) then return true end
 			end
 			return false
 		end

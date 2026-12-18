@@ -316,7 +316,9 @@ do
 		if not text:find(ns.L["Your class has no buffs it can cast on another player."], 1, true) then
 			fail(scenario, "Start here no longer says the class has nothing for others: " .. text)
 		end
-		if not text:find(ns.L["Myself"], 1, true) then
+		-- The switch named, with its page (Page.RefTo).
+		local page = ns.OptionsPage.TabOf("who.self")
+		if not (text:find(ns.L["Remind me when my own buff is missing"], 1, true) and page and text:find(page, 1, true)) then
 			fail(scenario, "Start here does not say where the switch is: " .. text)
 		end
 		if not UI.PageVisible("self") then
@@ -373,8 +375,11 @@ end
 do
 	local scenario = "window-fixes38: Offer nothing in cities and inns names the page Myself is on"
 	session(scenario, {}, function(ns)
-		local desc = tostring((H.findOption(ns.optionsTable, "quietInTowns") or {}).desc)
-		if not (desc:find(ns.L["Also in cities and inns"], 1, true) and desc:find(ns.L["Places"], 1, true)) then
+		local desc = (H.findOption(ns.optionsTable, "quietInTowns") or {}).desc
+		-- Read when the tooltip is (it names the switch only while My Buffs runs).
+		if type(desc) == "function" then desc = desc() end
+		desc = tostring(desc)
+		if not (desc:find(ns.L["Remind me of my own buffs in cities and inns"], 1, true) and desc:find(ns.L["My own buffs"], 1, true)) then
 			fail(scenario, "the tooltip, drawn on When to offer, says: " .. desc)
 		end
 	end)

@@ -245,7 +245,7 @@ do
 end
 
 -- ------------------------------------------------------------------ refused-5
--- The button beside the never-offer list offers every held buff again.
+-- Home's button, there only while a buff is held, offers every one again.
 do
 	local scenario = "refused: Offer held-back buffs again brings the buff back"
 	local ns, restore = session(scenario)
@@ -255,16 +255,20 @@ do
 		if not button then
 			fail(scenario, "Who to buff has no button to offer held-back buffs again")
 		else
-			if not button.disabled() then fail(scenario, "the button is live with nothing held") end
+			if not button.hidden() then fail(scenario, "the button is there with nothing held") end
 			refusedPress(ns)
 			refusedPress(ns)
 			if not held(ns) then
 				fail(scenario, "SKIPPED -- two refusals held nothing")
 			else
-				if button.disabled() then fail(scenario, "the button is greyed with a buff held off Ejp") end
+				if button.hidden() then fail(scenario, "the button is not there with a buff held off Ejp") end
+				local page, section = H.placedOn(ns, "who.heldRetry")
+				if ns.WindowLayout and not (page == "general" and section.key == "general.press") then
+					fail(scenario, "the button is not under Home's card")
+				end
 				button.func()
 				if held(ns) then fail(scenario, "the button left Arcane Intellect held off Ejp") end
-				if not button.disabled() then fail(scenario, "the button stays live with nothing held") end
+				if not button.hidden() then fail(scenario, "the button stays with nothing held") end
 			end
 		end
 		guarded(scenario, ns)

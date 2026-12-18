@@ -270,7 +270,7 @@ do
 				end
 				shape = table.concat(shape, " / ")
 				local want = "Manners / Enable / Snooze / | / Who's next / Ask for my missing buffs now / Open the ledger / Show a small box with my buffs given / | / "
-					.. "Preview the prompt / Prompt / Show what Manners is doing in my chat window / Hide all Manners messages in my chat window / Profiles / | / Report a bug / Mark this moment / Options"
+					.. "Preview the prompt / Prompt / Show what Manners is doing in my chat window / Hide all Manners messages in my chat window / Profiles / | / Report a bug / Mark this moment / Options / Hide the minimap button"
 				if shape ~= want then
 					fail(scenario, "the menu is not grouped as it should be: " .. shape)
 				end
@@ -1003,5 +1003,58 @@ for _, case in ipairs({
 	local ns = load(scenario)
 	if ns then drive(scenario, ns) end
 	AddonCompartmentFrame = nil
+	Mock.reset()
+end
+
+-- ------------------------------------------------------------------ move and hide
+-- Move opens the same move as the options window's button, and is held back in a
+-- fight; Hide the minimap button writes the same switch as Home's, says where it
+-- is, and leaves the menu once it is hidden.
+do
+	Mock.reset()
+	local scenario = "minimap: the menu moves the prompt and hides the minimap button"
+	local ns = load(scenario)
+	if ns then
+		freshPrompt(ns, scenario)
+		local ok, err = pcall(withMenu, function(rightClick)
+			local begin, began = ns.PromptMove.Begin, 0
+			ns.PromptMove.Begin = function() began = began + 1 return true end
+			local move = child(child(rightClick(), "^Prompt$"), "^Move$")
+			if not move then
+				fail(scenario, "the Prompt submenu has no Move")
+			else
+				move.fn()
+				if began ~= 1 then fail(scenario, "Move began " .. began .. " moves") end
+				Mock.inCombat = true
+				Mock.printed = {}
+				move.fn()
+				if not said():find("after the fight", 1, true) then fail(scenario, "in a fight Move says nothing") end
+				local held = child(child(rightClick(), "^Prompt$"), "^Move ")
+				Mock.inCombat = false
+				if began ~= 1 then fail(scenario, "Move began a move in a fight") end
+				if not held or held.enabled ~= false then fail(scenario, "in a fight Move is not greyed out") end
+			end
+			ns.PromptMove.Begin = begin
+
+			local hide = child(rightClick(), "^Hide the minimap button$")
+			if not hide then fail(scenario, "the menu cannot hide the minimap button") return end
+			-- Said with every other line silenced too: the button is gone.
+			ns.db.profile.silentChat = true
+			Mock.printed = {}
+			hide.fn()
+			if ns.db.profile.minimap.hide ~= true then fail(scenario, "the press did not hide the button") end
+			if not said():find(ns.L["Chat and minimap"], 1, true) then
+				fail(scenario, "nothing says where to show it again: " .. said())
+			end
+			if child(rightClick(), "^Hide the minimap button$") then
+				fail(scenario, "with the button hidden the menu still offers to hide it")
+			end
+		end)
+		Mock.inCombat = false
+		if not ok then fail(scenario, tostring(err)) end
+		for _, e in ipairs(ns.errors or {}) do
+			fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
+		end
+	end
 	Mock.reset()
 end

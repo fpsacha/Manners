@@ -200,8 +200,8 @@ function ns.KeyNudge(login)
 	end
 	if Setup.ReminderHeld() then return false end
 	char.keyReminders = (tonumber(char.keyReminders) or 0) + 1
-	ns.addon:Print(L["Tip: a click on the prompt is all Manners needs. To press a key instead, |cffffd100/manners|r opens %s, where Key and action bar sets one (tip %d of %d)."]
-		:format(TAB.general, char.keyReminders, Setup.REMINDERS))
+	ns.addon:Print(L["Tip: a click on the prompt is all Manners needs. To press a key instead, |cffffd100/manners|r opens %s: set one there under %s (tip %d of %d)."]
+		:format(TAB.general, "|cffffd100" .. L["Key and what a press does"] .. "|r", char.keyReminders, Setup.REMINDERS))
 	-- The line says /manners opens Start here: so it does, once.
 	reminder.lead = true
 	return true
@@ -572,7 +572,12 @@ function Quick.Apply(list, key)
 			elseif list == Quick.VOICE then
 				SP().quickChoice = nil
 			end
-			for path, value in pairs(entry.set) do Quick.Set(path, value) end
+			-- "Myself" belongs to Manners: My Buffs: while it is off the
+			-- switch is out of reach, so a pick leaves it as it stands.
+			local ownOff = not (ns.ModuleActive and ns.ModuleActive("mybuffs"))
+			for path, value in pairs(entry.set) do
+				if not (ownOff and path == "sources.self") then Quick.Set(path, value) end
+			end
 			if entry.lines then
 				local sp = SP()
 				sp.presetChoice = entry.lines
@@ -595,7 +600,7 @@ function Quick.Confirm(list, key)
 	if not entry then return false end
 	if list == Quick.WHO then
 		if Quick.Match(list) == "custom" then
-			return L["This replaces your own choices on People and Favours and top-ups. Continue?"]
+			return L["This replaces your own choices on %s and %s. Continue?"]:format(TAB.people, TAB.when)
 		end
 		return false
 	end
@@ -1025,7 +1030,7 @@ local function ModuleControls(args)
 		}
 		args["modules" .. module.name .. "Reload"] = {
 			type = "execute", name = L["Reload now"], order = module.order + 0.02,
-			desc = L["Load or unload the optional modules after they are changed above."],
+			desc = L["Load or unload the optional modules you changed."],
 			hidden = function() return not pending() end,
 			disabled = function() return InCombatLockdown() end,
 			func = function()
@@ -1140,9 +1145,10 @@ function Page.BuildStartTab()
 						local bags = ""
 						if Page.OwnSwitchWaiting() then
 							bags = "\n\n" .. L["It can also remind you to use what is in your bags on yourself: %s."]
-								:format(RefTo(L["Myself"], "who.self"))
+								:format(RefTo(L["Remind me when my own buff is missing"], "who.self"))
 						end
-						return "\n|cffff8080"
+						-- Grey: it is how the class is, not something wrong.
+						return "\n|cff888888"
 							.. L["Your class has no buffs it can cast on another player."]
 							.. "|r\n\n"
 							.. L["Manners can still answer a buff with a /thank: %s. And it is worth keeping installed on an alt that has buffs."]
@@ -1168,7 +1174,7 @@ function Page.BuildStartTab()
 				type = "toggle",
 				name = L["Ask people for a buff I'm missing"],
 				desc = L["Your class has nothing to cast on other players, so this is what the prompt can do with them: ask for theirs, one short polite line at a press. How it is said, and where, is on %s."]
-					:format(TabOf("who.askChannel")),
+					:format(TabOf("who.askChannel") .. " > " .. L["Asking for a buff"]),
 				order = 2.5,
 				width = "full",
 				hidden = HasClassBuffs,
@@ -1402,6 +1408,9 @@ function Page.BuildStartTab()
 				order = 24.5,
 				width = "full",
 				hidden = function() return not HasPrompt() or not Setup.CanBind() end,
+				-- A line in chat too: not said while they are all hidden
+				-- (Setup.ReminderHeld).
+				disabled = function() return ns.db.profile.silentChat == true end,
 				get = function() return ns.db.profile.keyReminder ~= false end,
 				set = function(_, v) ns.db.profile.keyReminder = v and true or false end,
 			},
@@ -1630,7 +1639,12 @@ function Page.BuildStartTab()
 				desc = L["Today's count and the count in all, always on screen. Drag it to move it; a click opens the ledger."],
 				order = 63,
 				width = "full",
-				hidden = function() return not ns.LedgerBox end,
+				-- A class with nothing to give counts nothing; but on a shared
+				-- profile another character's box is up for it too, and then the
+				-- switch that puts it away is here.
+				hidden = function()
+					return not ns.LedgerBox or not (HasClassBuffs() or ns.db.profile.givenBox == true)
+				end,
 				get = function() return ns.db.profile.givenBox == true end,
 				set = function(_, v) ns.LedgerBox.Set(v) end,
 			},
@@ -1644,7 +1658,8 @@ function Page.BuildStartTab()
 			},
 			modulesWelcome = {
 				type = "description",
-				name = L["All optional modules start on in 1.12.5. Choose what you want to keep: Combat adds fight buttons, My Buffs reminds you of your own buffs and consumables, Services answers requests, Pets cares for pets, and Achievements adds optional ledger goals. Changes take effect after Reload UI."],
+				name = L["Optional modules are on. Choose which to keep."] .. "\n"
+					.. L["Each has its own page in the list on the left, with its switch beside the name. A change takes effect after Reload UI."],
 				order = 68.01,
 				hidden = function()
 					local api = _G.MannersAPI
@@ -1718,7 +1733,7 @@ function Page.BuildStartTab()
 			},
 			modulesReload = {
 				type = "execute", name = L["Reload now"], order = 68.7, width = "full",
-				desc = L["Load or unload the optional modules after they are changed above."],
+				desc = L["Load or unload the optional modules you changed."],
 				hidden = function() local api = _G.MannersAPI return not (api and api:ModuleReloadPending()) end,
 				disabled = function() return InCombatLockdown() end,
 				func = function()
@@ -1791,7 +1806,14 @@ function Page.BuildStartTab()
 			silentChat = {
 				type = "toggle",
 				name = L["Hide all Manners messages in my chat window"],
-				desc = L["Not even the few lines Manners keeps when the switch above is off: the game refusing somebody, a skip in a fight, something it could not write. What you type after /manners is still answered."],
+				-- Both switches named, so a move of either is followed; and the
+				-- whispered thank-you, which this does not stop (it names this).
+				desc = function()
+					return L["Not even the few lines Manners keeps when %s is off: the game refusing somebody, a skip in a fight, something it could not write. What you type after /manners is still answered."]
+							:format(RefTo(L["Show what Manners is doing in my chat window"], "general.verbose"))
+						.. "\n\n" .. L["What Manners says or whispers to other players is not hidden: %s is its own switch."]
+							:format(RefTo(L["Whisper a thank-you to people I can't buff back"], "click.thankWhisper"))
+				end,
 				order = 72,
 				width = "full",
 				get = function() return ns.db.profile.silentChat == true end,

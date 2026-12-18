@@ -930,7 +930,7 @@ and can be given more than once:
 | State | How |
 |---|---|
 | `unlocked` | the prompt unlocked before the window opens |
-| `topups` | "Offer a top-up when it runs low" chosen before the window opens, so Favours and top-ups shows the ceiling and the raid multiplier under it |
+| `topups` | "Offer a top-up when it runs low" chosen before the window opens, so Top-ups and favours shows the ceiling and the raid multiplier under it |
 | `snoozed` | `ns.StartSnooze(15)` before it opens |
 | `platesoff` | `GetCVar` answers "0" for the game's friendly nameplates (either client's name for them) before it opens, as a fresh install has them: the red notes, the red dot and the strip's line and button |
 | `firstrun` | the profile's `firstRun` set to `pending` before it opens, so Quick setup's two questions are asking on Home |

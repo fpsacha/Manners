@@ -519,9 +519,9 @@ do
 		ns.ClampSettings()
 		if sources.strangerPets ~= true then fail(scenario, "the repair switched off a switch that was on") end
 		local listed = false
-		for _, path in ipairs(ns.OptionsPage.RESET.who or {}) do
+		for _, path in ipairs(ns.OptionsPage.RESET.people or {}) do
 			if path == "sources.strangerPets" then listed = true end
 		end
-		if not listed then fail(scenario, "Who to buff's reset does not reach the switch") end
+		if not listed then fail(scenario, "People's reset does not reach the switch") end
 	end)
 end

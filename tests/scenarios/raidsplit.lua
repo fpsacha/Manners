@@ -1038,15 +1038,18 @@ do
 			local groupPage, groupSection, groupIndex = H.placedOn(ns, "who.group")
 			if not page then
 				fail(scenario, "the switch is on no page of the window")
-			elseif page ~= groupPage or section.key ~= "people.raid" then
-				-- The menu's home for it: the group's own section on Who to buff,
-				-- with the group casts and the raid groups, not the list of sources.
-				fail(scenario, "the switch is not in the raid groups' own section on People")
+			elseif page ~= groupPage or section ~= groupSection or index < groupIndex then
+				-- The menu's home for it: under My party and raid, after the
+				-- raid groups.
+				fail(scenario, "the switch is not under My party and raid on People")
 			else
-				-- Level with the rows there: none of them is its switch.
-				local item = section.items[index]
-				if type(item) == "table" and item.indent then
-					fail(scenario, "the switch is a step in under a row that is not its switch")
+				-- A step in, as everything that switch governs.
+				for i = groupIndex + 1, index do
+					local item = section.items[i]
+					if not (type(item) == "table" and item.indent) then
+						fail(scenario, "the switch is not a step in under My party and raid")
+						break
+					end
 				end
 			end
 			if ns.WindowLayout.parents["who.share"] ~= "who.group" then
@@ -1054,7 +1057,7 @@ do
 			end
 		end
 		local listed
-		for _, field in ipairs(ns.OptionsPage.RESET.who) do
+		for _, field in ipairs(ns.OptionsPage.RESET.people) do
 			if field == "sources.share" then listed = true end
 		end
 		if not listed then fail(scenario, "the page's reset leaves the switch") end

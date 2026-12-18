@@ -34,7 +34,7 @@ mutate(PAGE,
 
 # A fold of the sub-division in view drawn shut.
 mutate(PAGE,
-       "\tif sec.fold and not flat then\n\t\ty = PlaceFold(sec, y)\n",
+       "\tif AsFold(sec) then\n\t\ty = PlaceFold(sec, y)\n",
        "\tif sec.fold then\n\t\ty = PlaceFold(sec, y)\n",
        "subpages: a fold in a sub-division drawn shut",
        expect=P + "a sub-division chosen draws only its sections", script=S)

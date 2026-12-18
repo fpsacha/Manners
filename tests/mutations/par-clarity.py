@@ -172,13 +172,14 @@ mutate("Options/Who.lua",
 # ------------------------------------------------------- the dungeon switch (Options/Who.lua)
 
 mutate("Options/Who.lua",
-       "\tif db and db.filters.quietInInstances == true and type(db.battle) == \"table\" and db.battle.team == true then\n",
-       "\tif false then\n",
+       "function Page.InstancesLabel()\n\treturn L[\"Offer nothing in dungeons and raids\"]\n",
+       "function Page.InstancesLabel()\n\tif not ns.Battle.On(\"team\") then return L[\"Dungeons, raids and battlegrounds\"] end\n"
+       "\treturn L[\"Offer nothing in dungeons and raids\"]\n",
        "par-clarity: the dungeon switch still claims battlegrounds",
-       expect="Buff my team there ticked again, and it still reads", script=S)
+       expect="with the team's false, the switch reads", script=S)
 
 mutate("Options/When.lua",
        ":format(\"|cffffd100\" .. Page.InstancesLabel() .. \"|r\")",
-       ":format(\"|cffffd100\" .. L[\"Offer nothing in dungeons, raids and battlegrounds\"] .. \"|r\")",
+       ":format(\"|cffffd100\" .. L[\"Offer nothing in cities and inns\"] .. \"|r\")",
        "par-clarity: Buff my team there names the dungeon switch by its old name",
        expect="names the other switch by another name", script=S)

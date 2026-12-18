@@ -861,8 +861,9 @@ function UI.NowKey()
 	return P.PromptNowKey()
 end
 
--- The pages led by the Right now line (Page.RightNowNote), and Diagnostics'.
-local RIGHT_NOW_PAGES = { general = true, diagnostics = true }
+-- The pages that say who the prompt is on (Page.RightNowNote, Home's card), and
+-- Diagnostics' verdict.
+local RIGHT_NOW_PAGES = { general = true, who = true, people = true, when = true, quiet = true, diagnostics = true }
 
 -- Everything on screen from the values as they stand. Re-entered from a
 -- repaint a model function asks for while this one runs: that one is
@@ -944,7 +945,7 @@ do
 	end
 end
 
--- The Right now line of Home follows
+-- The Right now line of a page follows
 -- the prompt: every scan ends in the prompt's repaint, and after it the open
 -- page is painted again when its line would now read otherwise (somebody
 -- else picked, the count behind them, a snooze, the lock). Nothing is asked

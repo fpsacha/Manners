@@ -3,13 +3,23 @@
 local _, ns = ...
 local L = ns.L
 local Page = ns.OptionsPage
-local F, fGet, fSet = Page.F, Page.fGet, Page.fSet
+local F, P, fGet, fSet = Page.F, Page.P, Page.fGet, Page.fSet
 local HasClassBuffs, HasPrompt, OffersSelf, TAB = Page.HasClassBuffs, Page.HasPrompt, Page.OffersSelf, Page.TAB
-local RefTo, TabOf = Page.RefTo, function(path) return Page.TabOf(path) or "" end
+local RefTo = Page.RefTo
 
 -- When to offer, and when the prompt holds back. The favour, timing and
 -- targeting controls are defined in Advanced.lua; the options window draws
 -- them on this page, under these sections (Options/Window/Layout.lua).
+-- What When they already have my buff can say, for its own box and for the line
+-- on Buffs I give that names the choice (Who.lua, topUpHint).
+function Page.WhenBuffedChoices()
+	return {
+		skip = L["Skip them (default)"],
+		refresh = L["Offer a top-up when it runs low"],
+		always = L["Always offer (costs a lot of mana)"],
+	}
+end
+
 function Page.BuildWhenTab()
 	-- A class with no mana bar has nothing to keep: the floor and the line
 	-- under it go together. An unknown class (before the probe) shows both.
@@ -59,11 +69,7 @@ function Page.BuildWhenTab()
 				end,
 				order = 2,
 				width = "full",
-				values = {
-					skip = L["Skip them (default)"],
-					refresh = L["Offer a top-up when it runs low"],
-					always = L["Always offer (costs a lot of mana)"],
-				},
+				values = Page.WhenBuffedChoices(),
 				-- Least to most mana, rather than the alphabet's order.
 				sorting = { "skip", "refresh", "always" },
 				get = fGet,
@@ -161,19 +167,24 @@ function Page.BuildWhenTab()
 				set = fSet,
 			},
 
+			-- The same over When I hold back, in the window alone.
+			rightNowPlaces = Page.RightNowNote(12.9, true),
+
 			-- A battleground or an arena, a situation of its own (Battle.lua):
 			-- four switches on db.battle, which decide there whatever the
-			-- place rules under Hold back say.
+			-- place rules say: the team here, the line and the consumables
+			-- with the switch each goes under (Window/Layout.lua), and the
+			-- thanks with the thanks (Say.lua, battleThank).
 			battleHeader = { type = "header", name = L["In battlegrounds and arenas"], order = 14.1 },
 			battleTeam = {
 				type = "toggle",
-				name = L["Buff my team there"],
+				name = L["Buff my team in battlegrounds and arenas"],
 				desc = function()
 					return L["On: in a battleground or an arena your team is offered your buffs: freely while the gates are still shut, group casts first, and after that only while you are out of combat and only somebody within reach. Off: nobody else is offered anything there but somebody you target or focus. This switch decides there, whatever %s says. Your own buffs are not held back either way: what you fight with comes first after a death, food and the like after."]
 						:format("|cffffd100" .. Page.InstancesLabel() .. "|r")
 						.. " " .. L["In a battleground or an arena with %s off, %s holds back somebody you target or focus too."]
-							:format("|cffffd100" .. L["Buff my team there"] .. "|r",
-								"|cffffd100" .. L["Hold back my target and focus too"] .. "|r")
+							:format("|cffffd100" .. L["Buff my team in battlegrounds and arenas"] .. "|r",
+								"|cffffd100" .. L["These rules hold back my target and focus too"] .. "|r")
 				end,
 				order = 14.2,
 				width = "full",
@@ -187,14 +198,16 @@ function Page.BuildWhenTab()
 			},
 			battleSpeak = {
 				type = "toggle",
-				name = L["Say my line there"],
+				name = L["Say my line in battlegrounds and arenas"],
 				desc = function()
 					return L["Off: nothing is said when you buff somebody in a battleground or an arena, whatever %s is set to. On: your line is said there as it is anywhere else."]
-						:format(TabOf("click.enabled"))
+						:format("|cffffd100" .. L["Say a line when I buff someone"] .. "|r")
 				end,
 				order = 14.3,
 				width = "full",
 				hidden = function() return not HasClassBuffs() end,
+				-- No line at all, none there either.
+				disabled = function() return Page.SP().enabled ~= true end,
 				get = function() return ns.db.profile.battle.speak == true end,
 				-- The line is part of the armed macro, so it is built again.
 				set = function(_, value)
@@ -202,20 +215,11 @@ function Page.BuildWhenTab()
 					ns.Prompt:InvalidateMacro()
 				end,
 			},
-			battleThank = {
-				type = "toggle",
-				name = L["Thank people there"],
-				desc = L["On: the /thank and the whispered thank-you, where you have them switched on, also go to somebody of your own team who buffs you in a battleground or an arena, never in a fight. Off: nobody is thanked there."],
-				order = 14.4,
-				width = "full",
-				get = function() return ns.db.profile.battle.thank == true end,
-				set = function(_, value) ns.db.profile.battle.thank = value == true end,
-			},
-			-- It widens Consumables only in dungeons and raids (Who to buff), and
-			-- is greyed while that is off, when nothing is held back anywhere.
+			-- It widens Consumables only in dungeons and raids (My own buffs), and
+			-- is greyed while that or the reminders themselves are off.
 			battleItems = {
 				type = "toggle",
-				name = L["Consumables there too"],
+				name = L["Consumables in battlegrounds and arenas too"],
 				desc = function()
 					return L["On: in a battleground or an arena the reminders that %s holds back come up as they do in a dungeon. Off: they wait there, as they do out in the world. With that switch off this one changes nothing: they come up everywhere."]
 						:format("|cffffd100" .. L["Consumables only in dungeons and raids"] .. "|r")
@@ -224,7 +228,7 @@ function Page.BuildWhenTab()
 				width = "full",
 				-- The reminders are My Buffs' own, and so is the switch this one widens.
 				hidden = function() return not (ns.ModuleActive and ns.ModuleActive("mybuffs")) end,
-				disabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,
+				disabled = function() return ns.db.profile.sources.self ~= true or ns.db.profile.ownBuffs.itemsInDungeons ~= true end,
 				get = function() return ns.db.profile.battle.items == true end,
 				set = function(_, value)
 					ns.db.profile.battle.items = value == true
@@ -262,6 +266,19 @@ function Page.BuildWhenTab()
 				width = "full",
 				get = fGet,
 				set = fSet,
+			},
+			-- The fight has a switch of its own, on In a fight: whether it is on,
+			-- and the way there. The window's alone; the old dialog has no page
+			-- to open on.
+			fightLink = {
+				type = "execute",
+				name = function()
+					return L["Hide the prompt in a fight: %s"]:format(P().hideInFight == true and L["On"] or L["Off"])
+				end,
+				desc = function() return L["Opens the switch, on %s."]:format(Page.TabOf("appearance.hideInFight") or "") end,
+				order = 12.6,
+				hidden = function() return not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) end,
+				func = function() ns.WindowUI.Choose({ path = "appearance.hideInFight" }) end,
 			},
 			manaFloor = {
 				type = "range",

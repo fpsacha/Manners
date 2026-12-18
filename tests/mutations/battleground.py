@@ -238,15 +238,20 @@ mutate("Core.lua",
        "battleground: the team is not offered by default",
        expect="Buff my team there is not on in a new profile", script=S)
 
+# The instance switch and the team's never move each other.
 mutate("Options/Who.lua",
-       "\t\t\t\t\tif value == true then ns.db.profile.battle.team = false end\n",
-       "",
-       "battleground: the instance switch leaves the team's on",
-       expect="ticking the instance switch left Buff my team there on", script=S)
+       "\t\t\t\torder = 13.36,\n\t\t\t\twidth = \"full\",\n\t\t\t\tget = fGet,\n\t\t\t\tset = fSet,\n",
+       "\t\t\t\torder = 13.36,\n\t\t\t\twidth = \"full\",\n\t\t\t\tget = fGet,\n"
+       "\t\t\t\tset = function(info, value)\n\t\t\t\t\tfSet(info, value)\n"
+       "\t\t\t\t\tif value == true then ns.db.profile.battle.team = false end\n\t\t\t\tend,\n",
+       "battleground: the instance switch unticks the team's",
+       expect="ticking the instance switch unticked Buff my team there", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\tif value == true then ns.db.profile.battle.team = false end\n",
-       "\t\t\t\t\tns.db.profile.battle.team = not value\n",
+       "\t\t\t\torder = 13.36,\n\t\t\t\twidth = \"full\",\n\t\t\t\tget = fGet,\n\t\t\t\tset = fSet,\n",
+       "\t\t\t\torder = 13.36,\n\t\t\t\twidth = \"full\",\n\t\t\t\tget = fGet,\n"
+       "\t\t\t\tset = function(info, value)\n\t\t\t\t\tfSet(info, value)\n"
+       "\t\t\t\t\tns.db.profile.battle.team = not value\n\t\t\t\tend,\n",
        "battleground: unticking the instance switch ticks the team's",
        expect="unticking the instance switch ticked Buff my team there", script=S)
 
@@ -345,10 +350,10 @@ mutate("Core.lua",
 # --- the section, the reset, the explanation, a pasted string ---
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"when.battleTeam\",\n\t\t\t\t\t\"when.battleSpeak\",\n\t\t\t\t\t\"when.battleThank\",\n\t\t\t\t\t\"when.battleItems\",\n",
+       "\t\t\t\t\t\"when.battleTeam\",\n",
        "",
        "battleground: the section is not on the page",
-       expect="battleground: Quiet times has the section, its switches are kept and its reset puts them back", script=S)
+       expect="battleground: the four switches are placed with what they go with, kept, and put back by their page", script=S)
 
 mutate("Options/When.lua",
        "\t\t\t\t\tns.db.profile.battle.team = value == true\n",
@@ -356,23 +361,23 @@ mutate("Options/When.lua",
        "battleground: Buff my team there writes nothing",
        expect="battleTeam was not kept", script=S)
 
-mutate("Options/When.lua",
+mutate("Options/Say.lua",
        "\t\t\t\tset = function(_, value) ns.db.profile.battle.thank = value == true end,\n",
        "\t\t\t\tset = function() end,\n",
        "battleground: Thank people there writes nothing",
        expect="battleThank was not kept", script=S)
 
 mutate("Options/When.lua",
-       "\t\t\t\tdisabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
+       "\t\t\t\tdisabled = function() return ns.db.profile.sources.self ~= true or ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
        "",
        "battleground: Consumables there too is never greyed",
        expect="Consumables there too is not greyed while consumables are held nowhere", script=S)
 
 mutate("Options/Advanced.lua",
-       "\t\"battle.team\", \"battle.speak\", \"battle.thank\", \"battle.items\",\n",
+       "\t\"battle.team\",\n",
        "",
        "battleground: the page's reset leaves the section",
-       expect="Quiet times' reset leaves battle.", script=S)
+       expect="quiet's reset leaves battle.team", script=S)
 
 mutate("Commands.lua",
        "\t\tfor _, line in ipairs(ns.Battle.Lines(now)) do self:Print(line) end\n",

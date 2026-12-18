@@ -387,6 +387,47 @@ print("  %d references checked across %d tocs and embeds.xml, %d missing%s"
       % (len(refs), len(tocs), len(missing),
          "" if os.path.isdir(libs) else " outside Libs/"))
 
+print("\n== the options window's section icons are real ones ==")
+# A section's icon (SECTION_ICONS in Options/Window/Layout.lua and in each
+# module) is a file of the game's, and one the client lacks draws as a green
+# square, which no render here can show: the renderer draws a tile for any name.
+# So a name is taken only when the shipped Lua already uses it somewhere else,
+# or once it was looked up in the client's own file list (wago.tools, the wowf
+# ManifestInterfaceData) and written below with the date.
+ICONS_CHECKED = {}
+_icon_table = re.compile(r"local SECTION_ICONS = \{.*?\n\}", re.S)
+# A name after Interface\Icons\ is read whatever it begins with; one written
+# bare only with a beginning that is an icon's.
+_icon_name = re.compile(r'"(?:Interface[\\/]+Icons[\\/]+([\w-]+)|((?:INV|Spell|Ability|Achievement)_\w+))"', re.I)
+
+
+def _icon_names(text):
+    return [full or bare for full, bare in _icon_name.findall(text)]
+
+
+_icon_files, _icons_named, _icons_used = 0, {}, set()
+for f in OURS:
+    p = os.path.join(ROOT, f)
+    if not os.path.exists(p):
+        continue
+    src = re.sub(r"--[^\n]*", "", open(p, encoding="utf-8-sig").read())
+    tables = _icon_table.findall(src)
+    _icon_files += len(tables)
+    for table in tables:
+        for name in _icon_names(table):
+            _icons_named.setdefault(name.lower(), (name, f))
+    _icons_used.update(n.lower() for n in _icon_names(_icon_table.sub("", src)))
+_icons_checked = {n.lower() for n in ICONS_CHECKED}
+for key, (name, f) in sorted(_icons_named.items()):
+    if key not in _icons_used and key not in _icons_checked:
+        print("  SECTION ICON NOT KNOWN  %s in %s -- no other shipped Lua names it: look it up"
+              " in the client's file list first" % (name, f))
+        fail += 1
+if not _icons_named:
+    print("  NO SECTION ICONS  no SECTION_ICONS table was found, so nothing was checked")
+    fail += 1
+print("  %d icon names in %d tables read" % (len(_icons_named), _icon_files))
+
 print("\n== libraries: declared, fetched and loaded ==")
 # .pkgmeta says what the packager fetches; embeds.xml says what the game loads.
 # Nothing has ever compared the two, and they fail in opposite directions: a

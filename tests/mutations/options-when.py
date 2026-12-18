@@ -84,13 +84,13 @@ mutate("Core.lua",
        "when tab: verified-only switch left out of the repair",
        expect="a nonsense value for Only offer people whose buffs can be read survived", script=S)
 
-# Left out of the page's Put these back to default. Caught by the When to
-# offer reset in tests/scenarios/options-advanced.lua.
+# Left out of its page's reset, which is People's since the switch stands with
+# the players to skip (tests/scenarios/model-window.lua).
 mutate("Options/Advanced.lua",
-       "\"filters.refreshRaid\",\n\t\t\"filters.verifiedOnly\",\n",
-       "\"filters.refreshRaid\",\n",
+       "\t\t\"filters.verifiedOnly\",\n",
+       "",
        "when tab: verified-only switch not reset",
-       expect="when reset: filters.verifiedOnly was not put back", script=S)
+       expect="people reset: the list leaves out filters.verifiedOnly", script=S)
 
 # --- the combat switch ---
 

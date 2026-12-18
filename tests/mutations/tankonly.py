@@ -211,8 +211,8 @@ mutate("Options/Who.lua",
        expect="tankonly: the looser tank choice is kept in both sets, and the others clear it", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\tsorting = { \"all\", \"tanks\", \"tanksme\", \"outside\", \"me\" },\n",
-       "\t\t\t\tsorting = { \"all\", \"outside\", \"tanks\", \"tanksme\", \"me\" },\n",
+       "local TankOrder = { \"all\", \"tanks\", \"tanksme\", \"outside\", \"me\" }\n",
+       "local TankOrder = { \"all\", \"outside\", \"tanks\", \"tanksme\", \"me\" }\n",
        "tankonly: the looser choice listed ahead of Tanks only",
        expect="tankonly: the looser tank choice is kept in both sets, and the others clear it", script=S)
 

@@ -66,8 +66,8 @@ mutate(B,
 # The team's switch does not say what holds the target back there.
 mutate("Options/When.lua",
        "\t\t\t\t\t\t.. \" \" .. L[\"In a battleground or an arena with %s off, %s holds back somebody you target or focus too.\"]\n"
-       "\t\t\t\t\t\t\t:format(\"|cffffd100\" .. L[\"Buff my team there\"] .. \"|r\",\n"
-       "\t\t\t\t\t\t\t\t\"|cffffd100\" .. L[\"Hold back my target and focus too\"] .. \"|r\")\n",
+       "\t\t\t\t\t\t\t:format(\"|cffffd100\" .. L[\"Buff my team in battlegrounds and arenas\"] .. \"|r\",\n"
+       "\t\t\t\t\t\t\t\t\"|cffffd100\" .. L[\"These rules hold back my target and focus too\"] .. \"|r\")\n",
        "",
        "battle-review: Buff my team there does not say the target can be held back",
        expect="battleTeam's text does not say", script=S)
@@ -75,8 +75,8 @@ mutate("Options/When.lua",
 # Nor does the switch that holds it back say it reaches a battleground.
 mutate("Options/Who.lua",
        "\t\t\t\t\t\t.. \" \" .. L[\"In a battleground or an arena with %s off, %s holds back somebody you target or focus too.\"]\n"
-       "\t\t\t\t\t\t\t:format(\"|cffffd100\" .. L[\"Buff my team there\"] .. \"|r\",\n"
-       "\t\t\t\t\t\t\t\t\"|cffffd100\" .. L[\"Hold back my target and focus too\"] .. \"|r\")\n",
+       "\t\t\t\t\t\t\t:format(\"|cffffd100\" .. L[\"Buff my team in battlegrounds and arenas\"] .. \"|r\",\n"
+       "\t\t\t\t\t\t\t\t\"|cffffd100\" .. L[\"These rules hold back my target and focus too\"] .. \"|r\")\n",
        "",
        "battle-review: Hold back my target and focus too does not say it reaches a battleground",
        expect="quietTargets's text does not say", script=S)

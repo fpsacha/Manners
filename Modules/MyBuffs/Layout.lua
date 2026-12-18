@@ -4,6 +4,17 @@ local api = assert(MannersAPI, 'Manners is required')
 local ns = assert(api:ModuleContext('mybuffs'), 'Manners module API is missing')
 local L = ns.L
 
+-- Each section's icon, as the core's (Options/Window/Layout.lua, SECTION_ICONS).
+local SECTION_ICONS = {
+	["self.myself"] = "Interface\\Icons\\Spell_Holy_ArcaneIntellect",
+	["self.when"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+	["self.where"] = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
+	["self.topUp"] = "Interface\\Icons\\Spell_Holy_Renew",
+	["self.weapons"] = "Interface\\Icons\\Spell_Fire_SealOfFire",
+	["self.items"] = "Interface\\Icons\\INV_Drink_04",
+	["self.custom"] = "Interface\\Icons\\INV_Misc_Bag_08",
+}
+
 local layout = {
 			title = L["My own buffs"],
 			blurb = L["Reminders for your own buffs, weapon oils, food, flasks and scrolls."],
@@ -69,8 +80,6 @@ local layout = {
 					{ "who.own_findtreasure", indent = true },
 				} },
 				{ key = "self.when", title = L["When reminders appear"], items = {
-					-- Where they come up is on Places (the cities, and the dungeons
-					-- and raids that consumables are kept to).
 					"who.ownItemsLast",
 					"who.ownHoldMoving",
 					-- The consumables on a button of their own (Prompt/Supplies.lua).
@@ -85,8 +94,20 @@ local layout = {
 					"who.ownShout",
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
+					-- How long a right-click leaves one alone (Options/Advanced.lua),
+					-- and the choices under the prompt after it.
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
 					-- Why a buff of your own is not being offered, under the switches.
 					"diagnostics.ownDiag",
+				} },
+				-- The places of your own reminders: cities, and the dungeons and raids
+				-- that consumables are kept to, with what widens that under it.
+				{ key = "self.where", title = L["Where reminders appear"], items = {
+					"who.ownCities",
+					"who.ownDungeons",
+					{ "who.ownFoodOutside", indent = true },
+					{ "when.battleItems", indent = true },
 				} },
 				{ key = "self.topUp", title = L["Top-ups"], items = {
 					"when.selfTopUp",
@@ -177,13 +198,25 @@ local layout = {
 				} },
 			},
 			subpages = {
-				{ "self.myself", "self.when", "self.topUp" },
+				{ "self.myself", "self.when", "self.where", "self.topUp" },
 				{ "self.weapons" },
 				{ "self.items" },
 				{ "self.custom" },
 			},
 		}
+for _, section in ipairs(layout.sections) do section.icon = SECTION_ICONS[section.key] end
 
+-- The right-click's two for your own buffs stand with the reminders (self.when):
+-- off People, which keeps them for a character without this module.
+do
+	local mine = { ["advanced.ownSkipMinutes"] = true, ["advanced.ownSkipChoices"] = true }
+	local people = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages.people
+	for _, section in ipairs(people and people.sections or {}) do
+		for i = #section.items, 1, -1 do
+			if mine[section.items[i]] then table.remove(section.items, i) end
+		end
+	end
+end
 
 -- The headers the sections above are titled in place of (the fallback dialog
 -- keeps them).

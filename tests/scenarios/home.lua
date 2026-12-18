@@ -57,11 +57,14 @@ do
 		if page.subpages then fail(scenario, "Home still has tabs over it") end
 		local keys = {}
 		for _, sec in ipairs(page.sections) do keys[#keys + 1] = sec.key end
-		if table.concat(keys, " ") ~= "general.now general.press general.lead general.firstRun general.key general.ledger general.minimap general.support" then
+		if table.concat(keys, " ") ~= "general.now general.press general.moduleChooser general.lead general.firstRun general.key general.ledger general.minimap general.support" then
 			fail(scenario, "Home's sections are " .. table.concat(keys, " "))
 		end
 		for _, sec in ipairs(page.sections) do
-			if sec.key ~= "general.now" and sec.key ~= "general.press" and sec.key ~= "general.lead" then
+			-- The modules' chooser stands open: it is there only while it waits.
+			if sec.key == "general.moduleChooser" then
+				if sec.fold then fail(scenario, "the modules' chooser is shut in a fold") end
+			elseif sec.key ~= "general.now" and sec.key ~= "general.press" and sec.key ~= "general.lead" then
 				if not sec.fold or type(sec.summary) ~= "function" then
 					fail(scenario, sec.key .. " is not a fold with a summary at its right")
 				end

@@ -2,17 +2,33 @@
 
 ## Unreleased
 
+### The menu, put in order
+- **When I hold back** (was *Places*) is four short cards: cities and inns, dungeons, raids and battlegrounds, while I'm busy, low on mana.
+- **Each rule sits with its switch:** *Thank people while grouped* and *Say nothing in a party* are on Words and emotes, *Remind me of my own buffs in cities and inns* on My own buffs, *Only in cities and inns* under *Passers-by*.
+- **Icons** beside every section title. The old page names still find their page in the search box.
+- **Offer nothing in dungeons and raids** no longer turns off *Buff my team in battlegrounds and arenas*: they are two switches.
+- **Asking for a buff** shows for every class, rogues included.
+- **Top-ups and favours** (was *Favours and top-ups*) is in the Simple view too.
+
+### A button that helps
+- **Home and Diagnostics** now offer the fix for an empty prompt: the switch that stops your buffs, *Show Passers-by*, or turning on Manners: My Buffs.
+- **Group buffs:** *Turn on My party and raid*, right there, while it is off.
+- **Diagnostics:** *Mark this moment* is a button too.
+- **Minimap menu:** *Move* under *Prompt*, and *Hide the minimap button*.
+
 ### Buffs I give
+- **A blessing for each class** stands open over *Buff order*, which it overrides.
+- **Reset this page** puts back only what is on the page.
 - **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. *My group* keeps a buff to your party or raid and you; passers-by are not offered it. Everyone stays the default.
 
 ### Options window
 - **Simple view** now shows *Show friendly nameplates* on Home, the chat-line switches, the key reminder's switch, *Hide the prompt in a fight*, who Thorns goes to, and a character's own profile.
 - **Chat:** the login line says *version*, the first-login tip says a click on the prompt is enough, and Quick setup's *Only /thank people who buff me* waits a second or three before the /thank (*Wait a moment before thanking* stays yours to turn off).
-- **Clearer words:** *Passers-by only in cities and inns* (was *Only in cities and inns*); *Save mana below*, *Say nothing in a party*, *Offer to* and the fight's rota each say their scope. *Give passers-by the lowest rank* sits under *Passers-by*.
+- **Clearer words:** *Save mana below*, *Say nothing in a party*, *Offer to* and the fight's rota each say their scope. *Give passers-by the lowest rank* sits under *Passers-by*.
 - **Prompt look** opens on every look at once, shelf by shelf with *For my class* first, four to a row: point at one to see it on the big preview with its name and description, click to keep it. The preview's arrows are gone.
 
 ### Passers-by
-- **Give passers-by the lowest rank** (off), under Who to buff: somebody only passing by gets your first rank, to save mana.
+- **Give passers-by the lowest rank** (off), on People: somebody only passing by gets your first rank, to save mana.
 
 ### My own buffs
 - **Righteous Fury only when I'm in a group** (off): Automatic no longer reminds a paladin who is alone, whatever their talents.
@@ -21,6 +37,10 @@
 - **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
 
 ### Fixes
+- **Gold marks and *What I changed*** no longer miss a switch: the whispered thank-you, group buffs, asking and
+  the chat lines are in them.
+- ***Only me* and *Tanks and me*** are not offered while Manners: My Buffs is off, as they need it.
+- **Quick setup** no longer turns off your own-buff reminders while Manners: My Buffs is off.
 - **Give passers-by the lowest rank:** somebody who already wears your buff, at any rank, is not offered rank 1
   again. The switch is hidden where spells have no ranks.
 - **My own thank-you lines** follow *First name only*, and a very long one is no longer cut inside a letter.

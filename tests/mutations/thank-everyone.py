@@ -146,7 +146,8 @@ mutate("Favours.lua",
 
 # ------------------------------------------------ the options
 mutate("Options/Advanced.lua",
-       "\t\t\treturn path ~= \"prompt.thankEmote\" and path ~= \"prompt.thankEmoteToken\" and not HasClassBuffs()\n\t\t\tand path ~= \"prompt.thankWhisper\" and path ~= \"prompt.thankDelay\" and path ~= \"prompt.thankEmoteMore\"\n\t\t\tand path ~= \"prompt.thankUnseen\" and path ~= \"prompt.thankAsk\" and path ~= \"prompt.thankOdd\"\n\t\tend,\n",
+       "\t\t\treturn path ~= \"prompt.thankEmote\" and path ~= \"prompt.thankEmoteToken\" and not HasClassBuffs()\n\t\t\tand path ~= \"prompt.thankWhisper\" and path ~= \"prompt.thankDelay\" and path ~= \"prompt.thankEmoteMore\"\n\t\t\tand path ~= \"prompt.thankUnseen\" and path ~= \"prompt.thankAsk\" and path ~= \"prompt.thankOdd\"\n"
+       "\t\t\tand path ~= \"prompt.thankNotInGroup\" and path ~= \"prompt.thankNotInRaid\" and path ~= \"battle.thank\"\n\t\tend,\n",
        "\t\t\treturn false\n\t\tend,\n",
        "thank-everyone: a hunter's reset reaches the speech",
        expect="a hunter's What I say reset put back speech he cannot see", script=S)

@@ -54,15 +54,16 @@ mutate("Ask.lua", "\t\t\tif #text - i + 1 < need then text = text:sub(1, i - 1) 
 
 # --- Who to buff's reset -----------------------------------------------------
 
-mutate(ADV, '"filters.cureSeconds", "prompt.cureFight",',
-       '"filters.cureSeconds",',
-       "pass2-window: Who's reset leaves the cure in a fight",
-       expect=P + "Who to buff's and My pet's resets put back the fight switches they draw", script=S)
+# The cure's button is In a fight's alone now: Buffs I give only points at it.
+mutate(ADV, '"filters.cureSeconds",\n',
+       '"filters.cureSeconds", "prompt.cureFight",\n',
+       "pass2-window: Buffs I give's reset takes the cure in a fight",
+       expect=P + "In a fight's and Pets' resets put back the fight switches they draw", script=S)
 
 mutate(ADV, '"beast.bond", "beast.fightMend",\n',
        '"beast.bond",\n',
        "pass2-window: Who's reset leaves Mend Pet in a fight",
-       expect=P + "Who to buff's and My pet's resets put back the fight switches they draw", script=S)
+       expect=P + "In a fight's and Pets' resets put back the fight switches they draw", script=S)
 
 # --- the cure in a fight needs a cure -------------------------------------------
 

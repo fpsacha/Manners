@@ -29,7 +29,7 @@ mutate("Options/Window/Window.lua",
        expect="window-fixes38: the Right now line follows the prompt", script=S)
 
 mutate("Options/Shared.lua",
-       "\t\tif watching == false and type(line) == \"string\" and line ~= \"\" then\n",
+       "\t\tif card.held then\n",
        "\t\tif false then\n",
        "window-fixes38: an unlocked prompt read as nobody about",
        expect="window-fixes38: the Right now line follows the prompt", script=S)
@@ -88,8 +88,8 @@ mutate("Options/Diagnostics.lua",
 # --- B2: the flask switch -----------------------------------------------------
 
 mutate("Options/Who.lua",
-       "\t\thidden = function() return not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned() end,\n",
-       "\t\thidden = function() return not HasPrompt() and not ResLearned() end,\n",
+       "\t\treturn not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned()\n",
+       "\t\treturn not HasPrompt() and not ResLearned()\n",
        "window-fixes38: Who to buff hidden from a death knight with a flask",
        expect="window-fixes38: a retail death knight reaches the flask switch", script=S)
 
@@ -114,8 +114,8 @@ mutate("Commands.lua",
        expect="window-fixes38: the quiet help names the switch as it reads", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\t:format(Page.Ref(L[\"Also in cities and inns\"], TabOf(\"who.ownCities\"))),\n",
-       "\t\t\t\t\t:format(Page.Ref(L[\"Also in cities and inns\"], L[\"Also in cities and inns\"])),\n",
+       "\t\t\t\t\t\t:format(Page.Ref(L[\"Remind me of my own buffs in cities and inns\"], TabOf(\"who.ownCities\")))\n",
+       "\t\t\t\t\t\t:format(Page.Ref(L[\"Remind me of my own buffs in cities and inns\"], L[\"Remind me of my own buffs in cities and inns\"]))\n",
        "window-fixes38: Offer nothing in cities and inns says under Myself alone",
        expect="window-fixes38: Offer nothing in cities and inns names the page Myself is on", script=S)
 

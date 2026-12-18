@@ -129,6 +129,10 @@ local START_PAGE = {
 	-- Home: the card for who is on the prompt, what waits behind it, and Show the
 	-- prompt and Move; the quick choice about who is on People.
 	"general.promptNow", "general.nextNote", "general.previewStart", "general.moveToggle",
+	-- The buffs the game refused, offered again: there while one is held.
+	"who.heldRetry",
+	-- The modules' one-time welcome and reload, open while one waits.
+	"general.modulesWelcome", "general.modulesWelcomeDone", "general.modulesReload",
 	"general.noBuffs", "general.howItWorks",
 	-- Asking for buffs, for a class with nothing to give (tests/scenarios/ask.lua).
 	"general.startAsk",
@@ -136,17 +140,17 @@ local START_PAGE = {
 	-- they are (tests/scenarios/plates-cta.lua).
 	"general.startPlatesNote", "general.startShowPlates",
 	"general.firstWho", "general.firstVoice", "general.firstDone", "general.firstSkip",
-	-- Step 2: where the key stands first, then the box that sets it, and the
-	-- switch of the reminder that says how (tests/scenarios/menu.lua).
-	"general.bindStatus", "general.bindKey", "general.makeMacro", "general.openBindings", "general.keyReminder",
+	-- Where the key stands first, then the box that sets it
+	-- (tests/scenarios/menu.lua), and what a press does to your target.
+	"general.bindStatus", "general.bindKey", "general.makeMacro", "general.openBindings",
+	"advanced.restoreTarget", "advanced.noTargetNote",
 	"general.ledgerSummary", "general.ledgerOpen", "general.givenBox",
-	"general.minimap", "general.verbose", "general.loginLine", "general.silentChat",
+	-- Every chat line off first, and the ones it hides under it.
+	"general.silentChat", "general.verbose", "general.loginLine", "general.keyReminder", "general.minimap",
 	-- Which chat window the lines go to (tests/scenarios/chatframe.lua).
 	"general.chatFrame",
-	-- Release notes and support: the welcome again, the modules' one-time welcome and reload,
-	-- the way to the bug report.
-	"general.welcomeAgain", "general.modulesWelcome", "general.modulesWelcomeDone", "general.modulesReload",
-	"general.reportJump",
+	-- Release notes and support: the welcome again, the way to the bug report.
+	"general.welcomeAgain", "general.reportJump",
 	-- What's new, in the same fold (tests/scenarios/whatsnew.lua).
 	"general.newsHead1", "general.newsNote1", "general.newsHead2", "general.newsNote2", "general.newsHead3", "general.newsNote3", "general.newsHead4", "general.newsNote4", "general.newsHead5", "general.newsNote5", "general.newsHead6", "general.newsNote6", "general.newsHead7", "general.newsNote7", "general.newsHead8", "general.newsNote8", "general.newsHead9", "general.newsNote9", "general.newsHead10", "general.newsNote10", "general.newsHead11", "general.newsNote11", "general.newsHead12", "general.newsNote12", "general.newsHead13", "general.newsNote13", "general.newsHead14", "general.newsNote14", "general.newsHead15", "general.newsNote15", "general.newsHead16", "general.newsNote16",
 }

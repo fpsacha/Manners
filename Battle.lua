@@ -7,9 +7,9 @@
 -- offer's "In battlegrounds and arenas" (db.battle):
 --
 --   team   (on)   your team is offered your buffs there. Off, nobody else is,
---                 as with Offer nothing in dungeons, raids and battlegrounds:
---                 somebody you target or focus still is (until Hold back my
---                 target and focus too is ticked), your own buffs too.
+--                 as with Offer nothing in dungeons and raids:
+--                 somebody you target or focus still is (until These rules
+--                 hold back my target and focus too is ticked), your own buffs too.
 --   speak  (off)  the line said with a cast is said there too.
 --   thank  (on)   the /thank and the whispered thank-you go there too, to
 --                 somebody of your own team and nobody else.
@@ -34,11 +34,11 @@
 -- people it raised beside you were all "back from the dead" and stood ahead of
 -- your own armor.
 --
--- How it meets Offer nothing in dungeons, raids and battlegrounds
--- (filters.quietInInstances): inside a battleground or an arena `team` alone
--- decides. Ticking that switch unticks `team` (Options/Who.lua), and a profile
--- that had it ticked before this section existed has `team` unticked once
--- (Battle.Carry), so nobody who asked for silence there loses it.
+-- How it meets Offer nothing in dungeons and raids (filters.quietInInstances):
+-- inside a battleground or an arena `team` alone decides, and neither switch
+-- moves the other. A profile that had that one ticked before this section
+-- existed has `team` unticked once (Battle.Carry), so nobody who asked for
+-- silence there loses it.
 --
 -- Nothing here is read outside a battleground or an arena.
 
@@ -253,7 +253,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Whether the line said with a cast is kept back: in a battleground or an
--- arena, with Say my line there off (Speech.lua, ns.ChannelOpen).
+-- arena, with Say my line in battlegrounds and arenas off (Speech.lua, ns.ChannelOpen).
 function Battle.Quiet()
 	return Where(GetTime()) and not Battle.On("speak")
 end
@@ -284,7 +284,7 @@ end
 -- settings carried over, and /manners debug
 ---------------------------------------------------------------------------
 
--- Offer nothing in dungeons, raids and battlegrounds held a battleground too
+-- Offer nothing in dungeons and raids held a battleground too
 -- until this section decided there: a profile that has it ticked keeps its
 -- silence, `team` unticked once. `carried` is no setting: it is in no
 -- default, so it is never shared, reset or shown.
@@ -326,12 +326,12 @@ function Battle.Lines(now)
 	if not db then return out end
 	local function name(text) return "|cffffd100" .. text .. "|r" end
 	if not Battle.On("team") and type(db.filters) == "table" and db.filters.quietTargets == true then
-		-- Hold back my target and focus too reaches here (Queue.lua, inTown).
+		-- These rules hold back my target and focus too reaches here (Queue.lua, inTown).
 		out[#out + 1] = L["|cffffd100battleground|r -- %s is off: nobody else is offered here, not even your target or focus (%s)"]
-			:format(name(L["Buff my team there"]), name(L["Hold back my target and focus too"]))
+			:format(name(L["Buff my team in battlegrounds and arenas"]), name(L["These rules hold back my target and focus too"]))
 	elseif not Battle.On("team") then
 		out[#out + 1] = L["|cffffd100battleground|r -- %s is off: nobody but your target or focus is offered here"]
-			:format(name(L["Buff my team there"]))
+			:format(name(L["Buff my team in battlegrounds and arenas"]))
 	elseif state == "prep" then
 		out[#out + 1] = L["|cffffd100battleground|r -- the gates are shut: your team is offered freely, group casts first"]
 	elseif state == "fight" then
@@ -348,13 +348,13 @@ function Battle.Lines(now)
 			:format(name(L["Don't offer when the game hides their buffs"]))
 	end
 	if db.speech and db.speech.enabled == true and not Battle.On("speak") then
-		out[#out + 1] = L["|cffffd100battleground|r -- nothing is said here: %s is off"]:format(name(L["Say my line there"]))
+		out[#out + 1] = L["|cffffd100battleground|r -- nothing is said here: %s is off"]:format(name(L["Say my line in battlegrounds and arenas"]))
 	end
 	if db.prompt and (db.prompt.thankEmote == true or db.prompt.thankWhisper == true) and not Battle.On("thank") then
-		out[#out + 1] = L["|cffffd100battleground|r -- nobody is thanked here: %s is off"]:format(name(L["Thank people there"]))
+		out[#out + 1] = L["|cffffd100battleground|r -- nobody is thanked here: %s is off"]:format(name(L["Thank people in battlegrounds and arenas"]))
 	end
 	if db.ownBuffs and db.ownBuffs.itemsInDungeons == true and not Battle.On("items") then
-		out[#out + 1] = L["|cffffd100battleground|r -- consumables wait here: %s is off"]:format(name(L["Consumables there too"]))
+		out[#out + 1] = L["|cffffd100battleground|r -- consumables wait here: %s is off"]:format(name(L["Consumables in battlegrounds and arenas too"]))
 	end
 	return out
 end

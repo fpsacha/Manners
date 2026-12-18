@@ -94,7 +94,8 @@ do
 	with(scenario, { page = "people" }, function(ns, UI)
 		local m = UI.Model(UI.page)
 		if fontSize(m.title) ~= 24 then fail(scenario, "the page title is " .. tostring(fontSize(m.title))) end
-		local sec = m.sections[1]
+		-- The first is the untitled Right now line.
+		local sec = m.sections[2]
 		if not (sec and sec.title and fontSize(sec.title) == 18) then
 			fail(scenario, "a section title is " .. tostring(sec and sec.title and fontSize(sec.title)))
 		end
@@ -265,8 +266,13 @@ do
 		UI.footer.reset:Click()
 		W.Modal = real
 		if not asked then fail(scenario, "the reset did not ask") return end
-		if not asked:find(ns.L["Buffs I give and People"], 1, true) then
-			fail(scenario, "Buffs I give's reset does not name People: " .. asked)
+		local pages = ns.WindowLayout.pages
+		if not asked:find(pages.who.title, 1, true) then
+			fail(scenario, "Buffs I give's reset does not name its page: " .. asked)
+		end
+		-- People's settings stay as they are, so the question must not name it.
+		if asked:find(pages.people.title, 1, true) then
+			fail(scenario, "Buffs I give's reset says it puts People back: " .. asked)
 		end
 		ns.OpenOptions("quiet")
 		W.Modal = function(_, text) asked = text end
@@ -274,7 +280,7 @@ do
 		UI.footer.reset:Click()
 		W.Modal = real
 		if not (asked and asked:find(ns.WindowLayout.pages.quiet.title, 1, true)) then
-			fail(scenario, "Places' reset does not name Places: " .. tostring(asked))
+			fail(scenario, "When I hold back's reset does not name it: " .. tostring(asked))
 		end
 	end)
 end

@@ -32,8 +32,8 @@ mutate("Modules/Services/Options.lua",
 
 # 2: the caption over any fold again.
 mutate("Options/Window/WindowPage.lua",
-       "\t\t\tif sec.fold and not sec.def.plain and not m.page.noCaption and not captioned then\n",
-       "\t\t\tif sec.fold and not sec.def.plain and not captioned then\n",
+       "\t\t\tif AsFold(sec) and not sec.def.plain and not m.page.noCaption and not captioned then\n",
+       "\t\t\tif AsFold(sec) and not sec.def.plain and not captioned then\n",
        "hunt3-menu-milestones: the fine-print caption over What's new",
        expect=P + "no fine-print caption over What's new on Start here", script=S)
 

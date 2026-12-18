@@ -770,7 +770,7 @@ local defaults = {
 			quietShortMinutes = 15,
 			-- The same inside a dungeon or a raid (Queue.lua, Inside): nothing
 			-- for anybody but a target or focus. A battleground or an arena goes
-			-- by battle.team below, which ticking this one unticks.
+			-- by battle.team below, whatever this one says.
 			quietInInstances = false,
 			-- On: the two rules above hold back the target and focus too, which
 			-- they leave alone otherwise (asked for on GitHub, issue 8).
@@ -6827,7 +6827,7 @@ function ns.ClampSettings()
 	for class, flag in pairs(skipClasses) do
 		if type(class) ~= "string" or not class:find("^%u+$") or flag ~= true then skipClasses[class] = nil end
 	end
-	-- Offer nothing in dungeons, raids and battlegrounds, ticked before a
+	-- Offer nothing in dungeons and raids, ticked before a
 	-- battleground had a section of its own: carried into it, once (Battle.lua).
 	if ns.Battle then ns.Battle.Carry(profile) end
 

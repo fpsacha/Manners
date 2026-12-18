@@ -44,8 +44,8 @@ mutate("Core.lua",
        expect="quietinstances: off by default, and then a dungeon changes nothing", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\tfSet(info, value)\n\t\t\t\t\tif value == true then ns.db.profile.battle.team = false end\n",
-       "\t\t\t\t\tif value == true then ns.db.profile.battle.team = false end\n",
+       "\t\t\t\torder = 13.36,\n\t\t\t\twidth = \"full\",\n\t\t\t\tget = fGet,\n\t\t\t\tset = fSet,\n",
+       "\t\t\t\torder = 13.36,\n\t\t\t\twidth = \"full\",\n\t\t\t\tget = fGet,\n\t\t\t\tset = function() end,\n",
        "quietinstances: the switch writes nothing",
        expect="quietinstances: Who to buff has the switch, and it is kept", script=S)
 

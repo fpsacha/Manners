@@ -242,19 +242,19 @@ do
 			end
 		end
 		-- The folds are flowed the same way, and the page ends under the taller
-		-- of them: Timing open in the first column, Targeting shut in the second.
-		ns.OpenOptions("when")
-		UI.State().open = { ["when.timing"] = true }
+		-- of them: Home's Key open in the first column, the last fold shut in the second.
+		ns.OpenOptions("general")
+		UI.State().open = { ["general.key"] = true }
 		ns.RefreshOptionsDisplay()
-		local timing, targeting = UI.Where("advanced.retryCooldown"), UI.Where("advanced.restoreTarget")
+		local timing, targeting = UI.Where("general.bindKey"), UI.Where("general.welcomeAgain")
 		if not (timing and targeting and timing.sec.column == 1 and targeting.sec.column == 2) then
-			fail(scenario, "When to offer's two folds are not side by side in a window 1320 wide")
+			fail(scenario, "Home's folds are not side by side in a window 1320 wide")
 			return
 		end
 		local last = 0
 		for _, e in ipairs(rows(UI, timing.sec)) do last = math.max(last, e.y + e.h) end
 		if not (last > targeting.sec.y + 26 + 30) then
-			fail(scenario, "Timing, open, is no taller than Targeting, shut: the scenario proves nothing")
+			fail(scenario, "Key, open, is no taller than Release notes, shut: the scenario proves nothing")
 		end
 		local total = UI.view.range + UI.view.height
 		if total < last + PAD_BOTTOM then
@@ -477,11 +477,11 @@ end
 do
 	local scenario = "menu: Who to buff asks who before what, and every section has a heading"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		-- People says who first (the sources, the raid's groups, who comes first,
+		-- People says who first (the sources, passers-by, who comes first,
 		-- who is skipped); Buffs I give says what: the buff, its order, the group's casts.
 		for _, pair in ipairs({
-			{ "people", { "people.sources", "people.raid", "people.first", "people.rightClick", "people.skip", "people.never" } },
-			{ "who", { "who.cast", "who.order", "who.group", "who.beyond" } },
+			{ "people", { "people.now", "people.sources", "people.passers", "people.first", "people.rightClick", "people.skip", "people.never" } },
+			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.groupBuffs", "who.beyond", "who.castFine" } },
 		}) do
 			local at = {}
 			for i, sec in ipairs(UI.Model(pair[1]).sections) do at[sec.key] = i end
@@ -499,7 +499,7 @@ do
 		-- what is carried, weapons first.
 		local own = {}
 		for i, sec in ipairs(UI.Model("self").sections) do own[sec.key] = i end
-		local want = { "self.myself", "self.when", "self.topUp", "self.weapons", "self.items", "self.custom" }
+		local want = { "self.myself", "self.when", "self.where", "self.topUp", "self.weapons", "self.items", "self.custom" }
 		for i = 1, #want do
 			if not own[want[i]] then fail(scenario, "My own buffs has no section " .. want[i])
 			elseif i > 1 and own[want[i - 1]] and own[want[i - 1]] > own[want[i]] then
@@ -516,7 +516,9 @@ do
 			end
 			for i, section in ipairs(page.sections) do
 				if i > 1 and section.title == nil and section.header == nil and not tabbed[section.key]
-					and section.key ~= "general.lead" and section.key ~= "services.module" and section.key ~= "general.press" then
+					and section.key ~= "general.lead" and section.key ~= "services.module" and section.key ~= "general.press"
+					-- One row under the cards it goes for, with nothing to head.
+					and section.key ~= "quiet.after" then
 					fail(scenario, ("%s, section %d (%s) has no heading"):format(id, i, tostring(section.key)))
 				end
 			end
@@ -597,7 +599,7 @@ end
 do
 	local scenario = "menu: the homes for what is coming are in the layout, titled, and not drawn while empty"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		local homes = { ["who.beyond"] = "who", ["click.asking"] = "click", ["quiet.battle"] = "quiet" }
+		local homes = { ["who.beyond"] = "who", ["click.asking"] = "click", ["quiet.instances"] = "quiet" }
 		for key, pageId in pairs(homes) do
 			local def
 			for _, section in ipairs(ns.WindowLayout.pages[pageId].sections) do
@@ -746,14 +748,14 @@ do
 					fail(scenario, class .. ": " .. id .. " does not say more is in the full view")
 				end
 			end
-			-- About a quarter of every control the full view has, its folds open: the short list plus the always-visible module
-			-- toggles, with the detailed option pages still in the full view.
-			if shown > 45 or shown * 4 > total then
+			-- Under a third of every control the full view has, its folds open: the short list (each page's
+			-- own switches) plus the always-visible module toggles, with the detail still in the full view.
+			if shown > 45 or shown * 3 > total then
 				fail(scenario, ("%s: the simple view draws %d of %d controls"):format(class, shown, total))
 			end
 			-- The sidebar as drawn: the pages left with nothing are not on it.
 			ns.OpenOptions("who")
-			for _, gone in ipairs({ "when", "profiles" }) do
+			for _, gone in ipairs({ "profiles" }) do
 				if UI.PageListed(gone) or (UI.visiblePages or {})[gone] then
 					fail(scenario, class .. ": " .. gone .. " is in the sidebar of the simple view")
 				end
@@ -764,8 +766,9 @@ do
 			end
 			-- What it keeps.
 			for page, paths in pairs({ general = { "general.bindKey" }, people = { "who.owed", "who.group", "who.strangers", "who.neverAdd" },
-				self = { "who.self" }, quiet = { "who.quietInTowns", "who.quietInInstances" },
-				click = { "click.thankEmote", "general.quickVoice" }, appearance = { "appearance.style", "appearance.scale" },
+				when = { "when.whenBuffed" },
+				self = { "who.self" }, quiet = { "who.quietInTowns", "who.quietInInstances", "when.battleTeam", "when.hideMounted" },
+				click = { "click.thankEmote", "click.thankWhisper", "click.enabled", "who.ask", "who.askNow", "general.quickVoice" }, appearance = { "appearance.style", "appearance.scale" },
 				diagnostics = { "diagnostics.reportBug" } }) do
 				ns.OpenOptions(page)
 				for _, path in ipairs(paths) do
@@ -774,11 +777,17 @@ do
 				end
 			end
 			ns.OpenOptions("general")
-			if UI.RowShown("general.verbose") or UI.RowShown("general.ledgerOpen") then
-				fail(scenario, class .. ": Start here keeps more than its essentials")
+			if UI.RowShown("general.howItWorks") or UI.RowShown("general.givenBox") then
+				fail(scenario, class .. ": Home keeps more than its essentials")
+			end
+			-- The ledger and the chat lines, in their folds.
+			for _, path in ipairs({ "general.ledgerOpen", "general.silentChat", "general.verbose" }) do
+				if UI.HiddenBySimple(path) or not UI.Where(path).sec.visible then
+					fail(scenario, class .. ": " .. path .. " is off the simple view")
+				end
 			end
 			ns.OpenOptions("quiet")
-			if UI.RowShown("when.hideMounted") then fail(scenario, class .. ": Hide the prompt while mounted is on the simple view") end
+			if UI.RowShown("when.hideFishing") then fail(scenario, class .. ": Hide the prompt while I'm fishing is on the simple view") end
 			-- Hiding only: not a setting changed.
 			for k, v in pairs(settings) do
 				if k ~= "menuView" and Mock.sv.profile[k] ~= v then fail(scenario, class .. ": the simple view changed " .. k) end
@@ -959,15 +968,18 @@ do
 end
 
 do
-	local scenario = "menu: Start here's second step says No key yet first, then the key, and has the reminder's switch"
+	local scenario = "menu: Home's Key section says No key yet first, then the key; the reminder's switch is with the chat lines"
 	with(scenario, { page = "general" }, function(ns, UI)
 		local status, key, switch = UI.Where("general.bindStatus"), UI.Where("general.bindKey"), UI.Where("general.keyReminder")
 		if not (status and key and switch) then fail(scenario, "SKIPPED -- the key step is not placed") return end
+		UI.State().open["general.minimap"] = true
+		ns.RefreshOptionsDisplay()
 		for _, path in ipairs({ "general.bindStatus", "general.bindKey", "general.keyReminder" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Start here") end
 		end
 		if not (status.e.y < key.e.y) then fail(scenario, "where the key stands is not said before the box that sets it") end
-		if status.sec.key ~= "general.key" or switch.sec.key ~= "general.key" then fail(scenario, "the state or the switch is outside step 2") end
+		if status.sec.key ~= "general.key" then fail(scenario, "the state is outside the Key section") end
+		if switch.sec.key ~= "general.minimap" then fail(scenario, "the reminder's switch is outside Chat and minimap") end
 		local text = status.e.row.text:GetText() or ""
 		if not text:find("No key yet.", 1, true) then fail(scenario, "with no key, step 2 says: " .. text) end
 		if not status.e.row.well then fail(scenario, "the state is not in a block of its own") end

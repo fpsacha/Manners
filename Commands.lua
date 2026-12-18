@@ -185,7 +185,7 @@ do
 		local held = ns.MyselfHeldBack(db, now)
 		if held == "resting" then
 			out[#out + 1] = L["your own buffs: held back -- you are in a city or an inn, and %s is off."]
-				:format("|cffffd100" .. L["Also in cities and inns"] .. "|r")
+				:format("|cffffd100" .. L["Remind me of my own buffs in cities and inns"] .. "|r")
 		elseif held then
 			out[#out + 1] = HELD[held]
 		end
@@ -474,11 +474,12 @@ function ns.Welcome(force, offSaid)
 		return true
 	end
 
-	-- A hunter or shaman with Myself (or every one of his own buffs) switched
+	-- A hunter or shaman with his own buffs' switch (or every one of them)
 	-- off, perhaps by another character on the shared profile: no prompt will
-	-- ever come, so no tour and no preview of one. The launcher says the same.
+	-- ever come, so no tour and no preview of one. The launcher says the same,
+	-- naming the page.
 	if ownOnly and not ownLive then
-		addon:Print(L["Nothing to do: your own buffs are switched off under %s."]:format(L["Myself"]))
+		addon:Print(L["Nothing to do: your own buffs are switched off under %s."]:format(L["My own buffs"]))
 		addon:Print(L["|cffffd100/manners welcome|r brings the rest of this back once that changes."])
 		return true
 	end
@@ -1422,7 +1423,7 @@ do
 			-- look, which a Manners without the switch wears.
 			if field.name == "prompt.style" and holder and holder.classLook == true and type(holder.profileStyle) == "string" then value = holder.profileStyle end
 			local text = holder and EncodeValue(field, value, profile)
-			-- Buff my team there, on beside the instance switch, is named although
+			-- Buff my team in battlegrounds and arenas, on beside the instance switch, is named although
 			-- it is the default: a string without it is read as one from before
 			-- a battleground had a section (Battle.lua, CarryPasted).
 			if not text and field.name == "battle.team" and ns.Battle.Shared(profile) then text = "1" end
@@ -1614,7 +1615,7 @@ do
 			end
 		end
 		-- A string from before a battleground had a section of its own, with
-		-- Offer nothing in dungeons, raids and battlegrounds ticked: carried as
+		-- Offer nothing in dungeons and raids ticked: carried as
 		-- a saved profile of that release is at login (Battle.lua).
 		if not own then ns.Battle.CarryPasted(profile, parsed.values) end
 		-- What a profile switch runs, since every setting changed at once. Safe in

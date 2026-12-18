@@ -29,7 +29,7 @@ mutate("Options/Window/WindowChrome.lua",
        "\t\tfooter.changed:SetPoint(\"LEFT\", footer.foot, \"LEFT\", 10, 0)\n",
        "\t\tfooter.changed:SetPoint(\"LEFT\", footer.reset, \"RIGHT\", FOOT_GAP, 0)\n",
        "window: the square buttons keep the hidden reset's gap",
-       expect="window: the reset button is hidden on Start here, Profiles and Diagnostics", script=S)
+       expect="window: the reset button is hidden on Profiles and Diagnostics", script=S)
 
 FREE = "combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro"
 mutate("Modules/Combat/Moments.lua",
@@ -74,7 +74,7 @@ mutate("Modules/Combat/Options.lua",
        "combat-actions: the placement choice away from Move the cards",
        expect=FREE, script=S)
 
-RESET = "window: the reset button is hidden on Start here, Profiles and Diagnostics"
+RESET = "window: the reset button is hidden on Profiles and Diagnostics"
 mutate("Options/Window/WindowChrome.lua",
        "\tfooter.links = W.Button(foot, \"\", UI.Guarded(function() ns.Links.Show() end))\n",
        "\tfooter.links = W.Button(foot, \"\", UI.Guarded(function() end))\n",

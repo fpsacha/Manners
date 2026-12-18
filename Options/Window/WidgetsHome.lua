@@ -1,9 +1,9 @@
 -- Manners -- options window: Home's card, "On your prompt". The layout puts
--- it on who.rightNow with widget = "promptnow". It shows who the prompt is on
+-- it on general.promptNow with widget = "promptnow". It shows who the prompt is on
 -- right now with the spell's own icon, the key that presses it and why (Return
 -- buff, Buffed you), or, with nobody on it, the reason the launcher gives and
--- the one button that helps (Turn Manners on, Resume, Lock it, Why is it
--- empty?). Everything it says is read off Page.PromptNow (Options/Shared.lua),
+-- the one button that helps (Turn Manners on, Resume, Lock it, the setting or
+-- the module that holds offers back, Why is it empty?). Everything it says is read off Page.PromptNow (Options/Shared.lua),
 -- which asks what the last scan left. It is a plain sample drawn in the
 -- window's own frames: never the prompt's secure button, and a press on it
 -- does nothing. The buttons under it (Show the prompt, Move) are the layout's
@@ -29,8 +29,12 @@ local function KeyText()
 end
 
 -- The one button an empty card carries: what it says and what it does.
-local function ActionOf(row, name)
+local function ActionOf(row, name, stop)
 	local ctx = row.ctx
+	if name == "fix" then
+		local label, run = ns.OptionsPage.FixOf(stop)
+		if label and run then return label, run end
+	end
 	if name == "on" then
 		local item = Bind().Item("general.enabled", {}, ctx)
 		return L["Turn Manners on"], function()
@@ -111,7 +115,7 @@ KIND.promptnow = {
 		else
 			row.reason:SetText(s.reason or "")
 			row.hint:SetText(s.hint or "")
-			local label, run = ActionOf(row, s.action)
+			local label, run = ActionOf(row, s.action, s.stop)
 			row.doAction = run
 			W.ButtonLabel(row.action, label)
 			W.ButtonLook(row.action)

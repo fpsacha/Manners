@@ -70,8 +70,8 @@ local MODEL = {
 	{ "reasonUnknown", 59, "When the game hides their buffs" },
 }
 
--- Where the window draws them, top to bottom: When to offer's Favours, then
--- its Timing and Targeting folds; Look's Exact position and Prompt wording
+-- Where the window draws them, top to bottom: Top-ups and favours' Favours,
+-- then its Timing fold; Home's Key fold; Look's Exact position and Prompt wording
 -- folds. Folded or not, by section.
 local PLACED = {
 	when = {
@@ -80,11 +80,18 @@ local PLACED = {
 		{ "advanced.reachableOnly" }, { "advanced.graceSeconds" }, { "advanced.keepDebts" },
 		{ "advanced.retryCooldown", folded = true },
 		{ "advanced.scanInterval", folded = true },
+	},
+	-- Home, with the key: what a press does to your target.
+	general = {
 		{ "advanced.restoreTarget", folded = true }, { "advanced.noTargetNote", folded = true },
 	},
-	-- Who to skip: how long a right-click skips, open under its own heading.
+	-- People: how long a right-click skips, open under its own heading.
 	people = {
-		{ "advanced.skipSeconds" }, { "advanced.ownSkipMinutes" }, { "advanced.ownSkipChoices" },
+		{ "advanced.skipSeconds" },
+	},
+	-- ...and your own buffs' with the reminders.
+	self = {
+		{ "advanced.ownSkipMinutes" }, { "advanced.ownSkipChoices" },
 	},
 	appearance = {
 		{ "advanced.formatHelp", folded = true }, { "advanced.format", folded = true },
@@ -124,14 +131,14 @@ local FIELDS = {
 }
 
 -- When to offer's reset (the place rules, mounted and mana went to Quiet
--- times, tests/scenarios/model-window.lua): its own five, the old Advanced reset's eight favour,
--- timing and targeting fields, which now sit on this page.
+-- times, the target handed back to Home and the hidden buffs to People,
+-- tests/scenarios/model-window.lua): its own, and the old Advanced reset's favour and
+-- timing fields, which now sit on this page.
 local WHEN_RESET = {
 	{ "filters", "whenBuffed" }, { "filters", "refreshUnder" }, { "filters", "refreshRaid" },
-	{ "filters", "verifiedOnly" },
 	{ "timing", "reciprocateWindow" }, { "sources", "owedClassBuffsOnly" },
 	{ "filters", "reachableOnly" }, { "timing", "graceSeconds" }, { "timing", "keepDebts" },
-	{ "timing", "retryCooldown" }, { "timing", "scanInterval" }, { "filters", "restoreTarget" },
+	{ "timing", "retryCooldown" }, { "timing", "scanInterval" },
 	{ "filters", "repayCovered" },
 }
 
@@ -304,8 +311,8 @@ do
 		if layout.foldCaption ~= "advanced.advIntro" then
 			fail(scenario, "the intro does not caption the folds")
 		end
-		if not (layout.strip and layout.strip.combat and layout.strip.combat.when == "advanced.advCombatNotice") then
-			fail(scenario, "the targeting combat notice is not When to offer's strip line")
+		if not (layout.strip and layout.strip.combat and layout.strip.combat.general == "advanced.advCombatNotice") then
+			fail(scenario, "the targeting combat notice is not Home's strip line")
 		end
 		noErrors(scenario, ns)
 	end
@@ -623,10 +630,10 @@ do
 			ns.OptionsTab = realTab
 			return hidden and true or false
 		end
-		for _, pageId in ipairs({ "who", "people", "when", "click", "appearance" }) do
+		for _, pageId in ipairs({ "general", "who", "people", "when", "click", "appearance" }) do
 			if hiddenOn(pageId) then fail(scenario, "the reset is hidden on " .. pageId) end
 		end
-		for _, pageId in ipairs({ "general", "profiles", "diagnostics" }) do
+		for _, pageId in ipairs({ "profiles", "diagnostics" }) do
 			if not hiddenOn(pageId) then
 				fail(scenario, "the reset is offered on " .. pageId .. ", which has nothing to put back")
 			end
@@ -664,6 +671,7 @@ do
 		Mock.inCombat = true
 		Mock.protectedCalls = {}
 		local calls = { scan = 0, save = 0, style = 0, macro = 0, redraw = 0, clamp = 0 }
+		pressReset(ns, "general", calls)
 		pressReset(ns, "when", calls)
 		pressReset(ns, "appearance", calls)
 		if #Mock.protectedCalls > 0 then

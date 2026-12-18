@@ -50,7 +50,7 @@ local function resting(yes) rawset(_G, "IsResting", function() return yes end) e
 
 local function said()
 	for _, line in ipairs(Mock.printed) do
-		if type(line) == "string" and line:find("Also in cities and inns", 1, true) then return line end
+		if type(line) == "string" and line:find("Remind me of my own buffs in cities and inns", 1, true) then return line end
 	end
 	return nil
 end

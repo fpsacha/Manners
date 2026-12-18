@@ -1,0 +1,262 @@
+-- When I hold back, Words and emotes and My own buffs as their place rules were
+-- shared out: four short cards with no row of sub-divisions, the target and
+-- focus switch under them only while it has something to widen, the way to a
+-- fight's own switch, the thanks while grouped as one choice over the two old
+-- settings, asking open to every class, and the reminders' places with the
+-- reminders.
+--
+-- Called by scenarios.lua with the addon directory and its helpers. Every
+-- scenario name starts with "menu-holdback:" so a mutation can name one.
+
+local dir, H = ...
+local fail, load, drive = H.fail, H.load, H.drive
+
+local function noErrors(scenario, ns)
+	for _, e in ipairs(ns.errors or {}) do
+		fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
+	end
+end
+
+-- One session as `class`, every spell known (but a rogue's none), `page` open in
+-- the full view, everything put back.
+local function with(scenario, class, page, body)
+	Mock.reset()
+	Mock.class = class or "MAGE"
+	if Mock.class ~= "ROGUE" then
+		Mock.knownSpells = setmetatable({}, { __index = function() return true end })
+	end
+	local resting = rawget(_G, "IsResting")
+	local ok, err = pcall(function()
+		local ns = load(scenario)
+		if not ns then return end
+		drive(scenario, ns)
+		ns.Guard("probe", ns.ProbeCapabilities)
+		ns.Prompt:ExitTest()
+		ns.db.profile.menuView = "full"
+		ns.OpenOptions(page)
+		ns.Prompt:ExitTest()
+		ns.RefreshOptionsDisplay()
+		body(ns, ns.WindowUI)
+		Mock.inCombat = false
+		ns.Prompt:ExitTest()
+		noErrors(scenario, ns)
+		ns.CloseOptions()
+		ns.Prompt:ExitTest()
+	end)
+	rawset(_G, "IsResting", resting)
+	Mock.inCombat = false
+	Mock.reset()
+	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end
+
+local function nameOf(ns, path)
+	return ns.WindowBind.Text(ns.WindowBind.Item(path), "name") or ""
+end
+
+-- ------------------------------------------------------------------ 1
+do
+	local scenario = "menu-holdback: When I hold back is four cards read in one go, the battleground switch beside the dungeon one"
+	with(scenario, "MAGE", "quiet", function(ns, UI)
+		local order = {}
+		for _, sec in ipairs(UI.Model("quiet").sections) do order[#order + 1] = sec.key end
+		local want = "quiet.now quiet.towns quiet.instances quiet.busy quiet.mana quiet.after"
+		if table.concat(order, " ") ~= want then fail(scenario, "the sections are " .. table.concat(order, " ")) end
+		if UI.subbar.frame:IsShown() then fail(scenario, "the page has a row of sub-divisions") end
+		for _, path in ipairs({ "when.rightNowPlaces", "who.quietInTowns", "who.quietInInstances", "when.battleTeam",
+			"when.hideMounted", "when.fightLink", "when.manaFloor" }) do
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn") end
+		end
+		-- It decides in a battleground alone: never under the dungeon switch, which
+		-- is off here and would take it away.
+		local team, dungeon = UI.Where("when.battleTeam"), UI.Where("who.quietInInstances")
+		if team.sec ~= dungeon.sec or team.e.x ~= dungeon.e.x then
+			fail(scenario, "the battleground switch does not stand level with the dungeon one")
+		end
+		-- What holds everybody back is the strip's to say, once.
+		rawset(_G, "IsResting", function() return true end)
+		ns.db.profile.filters.quietInTowns = true
+		ns.RefreshOptionsDisplay()
+		if ns.WindowUI.StripSays() and UI.RowShown("when.rightNowPlaces") then
+			fail(scenario, "the page says again what the strip over it says")
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ 2
+do
+	local scenario = "menu-holdback: the target and focus switch is there while a rule it widens holds back"
+	with(scenario, "MAGE", "quiet", function(ns, UI)
+		local path = "who.quietTargets"
+		local f, battle = ns.db.profile.filters, ns.db.profile.battle
+		local function check(what, want)
+			ns.RefreshOptionsDisplay()
+			if UI.RowShown(path) ~= want then
+				fail(scenario, ("with %s it is %s"):format(what, want and "not drawn" or "drawn"))
+			end
+		end
+		check("nothing held back", false)
+		f.quietInTowns = true
+		check("cities and inns held back", true)
+		f.quietInTowns, f.quietInInstances = false, true
+		check("dungeons held back", true)
+		f.quietInInstances, battle.team = false, false
+		check("the team not offered in a battleground", true)
+		-- The short buffs' rule never holds back a target or a focus (Queue.lua).
+		battle.team, f.quietShortInTowns = true, true
+		check("the short buffs alone held back", false)
+		-- Searched all the same, by the switch to turn on first.
+		local hit
+		for _, entry in ipairs(UI.SearchEntries()) do
+			if entry.ref.via == path then hit = entry end
+		end
+		if not hit then
+			fail(scenario, "search does not find it while it is away")
+		elseif hit.ref.path ~= "who.quietInTowns" then
+			fail(scenario, "search opens " .. tostring(hit.ref.path) .. " for it")
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ 3
+do
+	local scenario = "menu-holdback: the fight's link says whether the prompt is hidden there and opens its switch"
+	with(scenario, "MAGE", "quiet", function(ns, UI)
+		local p, L = ns.db.profile.prompt, ns.L
+		local target = "appearance.hideInFight"
+		for _, on in ipairs({ true, false }) do
+			p.hideInFight = on
+			ns.RefreshOptionsDisplay()
+			local want = L["Hide the prompt in a fight: %s"]:format(on and L["On"] or L["Off"])
+			if nameOf(ns, "when.fightLink") ~= want then
+				fail(scenario, ("with the switch %s it reads %q"):format(on and "on" or "off", nameOf(ns, "when.fightLink")))
+			end
+		end
+		ns.WindowBind.Run(ns.WindowBind.Item("when.fightLink"))
+		if UI.page ~= "combat" then fail(scenario, "it opened " .. tostring(UI.page) .. ", not In a fight") end
+		if not UI.RowShown(target) then fail(scenario, "the switch is not drawn where it opened") return end
+		local row = UI.RowFor(target)
+		if not (row.flash and row.flash:IsShown()) then fail(scenario, "the switch is not flashed") end
+		if p.hideInFight ~= false then fail(scenario, "the link changed the switch") end
+	end)
+end
+
+-- ------------------------------------------------------------------ 4
+do
+	local scenario = "menu-holdback: Thank people while grouped reads and writes the two old switches"
+	with(scenario, "MAGE", "click", function(ns, UI)
+		local p = ns.db.profile.prompt
+		p.thankEmote = true
+		ns.RefreshOptionsDisplay()
+		local item = ns.WindowBind.Item("click.thankGrouped")
+		-- What a saved profile, or a pasted string, can hold.
+		for _, case in ipairs({ { false, false, "always" }, { false, true, "raid" }, { true, false, "group" }, { true, true, "group" } }) do
+			p.thankNotInGroup, p.thankNotInRaid = case[1], case[2]
+			local reads = ns.WindowBind.Value(item)
+			if reads ~= case[3] then
+				fail(scenario, ("group %s and raid %s read %s"):format(tostring(case[1]), tostring(case[2]), tostring(reads)))
+			end
+		end
+		for _, case in ipairs({ { "raid", false, true }, { "group", true, nil }, { "always", false, false } }) do
+			ns.WindowBind.Commit(item, case[1])
+			if p.thankNotInGroup ~= case[2] or (case[3] ~= nil and p.thankNotInRaid ~= case[3]) then
+				fail(scenario, ("%s wrote group %s and raid %s"):format(case[1], tostring(p.thankNotInGroup), tostring(p.thankNotInRaid)))
+			end
+		end
+		-- A change of it is marked, and the two old switches are not drawn beside it.
+		ns.WindowBind.Commit(item, "raid")
+		if not UI.IsChanged("click.thankGrouped", UI.Item("click.thankGrouped")) then
+			fail(scenario, "a raid left out is not marked as a change")
+		end
+		for _, path in ipairs({ "click.thankNotInGroup", "click.thankNotInRaid" }) do
+			if UI.PageOf(path) ~= nil then fail(scenario, path .. " is drawn too, on " .. tostring(UI.PageOf(path))) end
+		end
+		-- The old switch's words still find it.
+		local hits = ns.WindowSearch.Find("don't thank anybody", UI.SearchEntries(), 8)
+		if not (hits[1] and hits[1].ref.path == "click.thankGrouped") then
+			fail(scenario, "a search for Don't thank anybody finds " .. tostring(hits[1] and hits[1].label))
+		end
+		-- With no thanks at all it greys, and says what to tick.
+		p.thankEmote, p.thankWhisper = false, false
+		ns.RefreshOptionsDisplay()
+		local row = UI.RowFor("click.battleThank")
+		if not (row and row.off) then
+			fail(scenario, "the battleground's thanks stay live with both thanks off")
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ 5
+do
+	local scenario = "menu-holdback: a rogue has asking and the thanks, and nothing of Buffs I give or People"
+	with(scenario, "ROGUE", "click", function(ns, UI)
+		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- this rogue has a prompt") return end
+		for _, path in ipairs({ "who.ask", "who.askNow", "click.battleThank", "click.thankGrouped" }) do
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn") end
+		end
+		for _, id in ipairs({ "who", "people", "when", "quiet" }) do
+			if UI.PageVisible(id) then fail(scenario, id .. " is in a rogue's sidebar") end
+		end
+		-- Every control of the tab but asking is away, a module's own included.
+		local B = ns.WindowBind
+		for key, def in pairs(ns.optionsTable.args.who.args) do
+			local asks = key:find("^ask") and key ~= "asked"
+			if not asks and def.type ~= "header" and not B.Hidden(B.Item("who." .. key)) then
+				fail(scenario, "who." .. key .. " is shown to a rogue")
+			end
+		end
+		-- The one-minute ask works with the switch off: a button of its own.
+		if UI.Where("who.askNow").e.x ~= UI.Where("who.ask").e.x then
+			fail(scenario, "Ask for my missing buffs now is indented under a switch it does not need")
+		end
+		-- Asking on: how it is asked opens under it, the city with it.
+		B.Commit(B.Item("who.ask"), true)
+		ns.RefreshOptionsDisplay()
+		for _, path in ipairs({ "who.askChannel", "who.askInTowns" }) do
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn with asking on") end
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ 6
+do
+	local scenario = "menu-holdback: where my own reminders appear is on My own buffs, what widens consumables under their switch"
+	with(scenario, "MAGE", "self", function(ns, UI)
+		local own = ns.db.profile.ownBuffs
+		for _, path in ipairs({ "who.ownCities", "who.ownDungeons" }) do
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn") end
+		end
+		for _, on in ipairs({ false, true }) do
+			own.itemsInDungeons = on
+			ns.RefreshOptionsDisplay()
+			for _, path in ipairs({ "who.ownFoodOutside", "when.battleItems" }) do
+				if UI.RowShown(path) ~= on then
+					fail(scenario, ("%s is %s with Consumables only %s"):format(path, on and "away" or "drawn", on and "on" or "off"))
+				end
+			end
+		end
+		local at = UI.Where("when.battleItems")
+		if at.sec.key ~= "self.where" then fail(scenario, "the battleground's consumables are in " .. tostring(at.sec.key)) end
+		-- The note over Add a spell of my own calls the cities' switch what it is called.
+		local cities = ns.WindowBind.Text(ns.WindowBind.Item("who.ownCities"), "name")
+		local note = ns.WindowBind.Text(ns.WindowBind.Item("who.ownSpellNote"), "name")
+		if not note:find(cities, 1, true) then
+			fail(scenario, "the note on adding a spell does not name " .. cities .. ": " .. note)
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ 7
+do
+	local scenario = "menu-holdback: search finds the battleground switches by a player's own words"
+	with(scenario, "MAGE", "quiet", function(ns, UI)
+		ns.db.profile.speech.enabled = true
+		ns.RefreshOptionsDisplay()
+		for _, case in ipairs({ { "pvp", "when.battleTeam" }, { "pvp", "who.quietInInstances" }, { "yell", "when.battleSpeak" } }) do
+			local hit = false
+			for _, entry in ipairs(ns.WindowSearch.Find(case[1], UI.SearchEntries(), 50)) do
+				hit = hit or entry.ref.path == case[2]
+			end
+			if not hit then fail(scenario, ("%q does not find %s"):format(case[1], case[2])) end
+		end
+	end)
+end

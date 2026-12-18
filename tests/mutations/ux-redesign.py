@@ -20,14 +20,12 @@ mutate(THEME, "\tHidePill(card, #pill.layers + 1)\n\t-- Slices made here, at lay
 
 LAYOUT = "Options/Window/Layout.lua"
 
-mutate(LAYOUT, "\t\t\t\t{ key = \"quiet.instances\", title = L[\"Dungeons and raids\"], items = {\n"
-       "\t\t\t\t\t\"who.quietInInstances\",\n"
-       "\t\t\t\t} },\n",
+mutate(LAYOUT, "\t\t\t\t\t\"who.quietInTowns\",\n",
        "",
        "ux-redesign: the place rules are not under Hold back",
        expect="ux-redesign: the place rules lead Hold back on Quiet times", script=S)
 
-mutate(LAYOUT, "\t\t\t\t\t\"who.ownCities\",\n",
+mutate("Modules/MyBuffs/Layout.lua", "\t\t\t\t\t\"who.ownCities\",\n",
        "",
        "ux-redesign: the place switches read as items of Never remind me about",
        expect="ux-redesign: the Myself place switches come before Never remind me about", script=S)
@@ -86,13 +84,14 @@ mutate(WIDGETS, "\tif not (row.off and item and item.def and item.path) then ret
        "ux-redesign: the reason shows on a control that is not greyed",
        expect="ux-redesign: a greyed control says which switch greys it", script=S)
 
-mutate(LAYOUT, "\t\t[\"who.groupBuffsUse\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.group\")) end,\n",
-       "",
-       "ux-redesign: Use group buffs greyed with no word of why",
+mutate(LAYOUT, "\t\t\tif db and db.filters.quietInTowns == true then\n",
+       "\t\t\tif false then\n",
+       "ux-redesign: Only in cities and inns greyed with no word of why",
        expect="ux-redesign: a greyed control says which switch greys it", script=S)
 
-mutate("Options/Start.lua", "\t\t\t\tdisabled = function() return ns.db.profile.silentChat == true end,\n",
-       "",
+mutate("Options/Start.lua",
+       "\t\t\t\t-- say while that one is on.\n\t\t\t\tdisabled = function() return ns.db.profile.silentChat == true end,\n",
+       "\t\t\t\t-- say while that one is on.\n",
        "ux-redesign: both chat switches can be on",
        expect="ux-redesign: the chat switch greys while all Manners lines are hidden", script=S)
 
@@ -206,7 +205,7 @@ mutate("Options/Who.lua", "\t\tif #blessings > 0 then list = table.concat(blessi
        "ux-redesign: Beacon of Light listed among the blessings",
        expect="ux-redesign: Beacon of Light is not one of the blessings", script=S)
 
-mutate("Options/Window/Layout.lua", "\t\t\t\t\t\"who.ownDungeons\",\n",
+mutate("Modules/MyBuffs/Layout.lua", "\t\t\t\t\t\"who.ownDungeons\",\n",
        "",
        "ux-redesign: a hunter cannot hold his consumables to dungeons",
        expect="ux-redesign: a class with nothing for others has Consumables only", script=S)
@@ -231,7 +230,7 @@ mutate(SEARCH, "\tif entry.keywords and AtWordStart(entry.keywords, query) then 
        "ux-redesign: a control's other words not searched",
        expect="ux-redesign: search reads tooltips by whole words", script=S)
 
-mutate(LAYOUT, "\t\t[\"general.silentChat\"] = L[\"quiet mute spam\"],\n",
+mutate(LAYOUT, "\t\t[\"general.silentChat\"] = L[\"chat spam messages print quiet mute silent\"],\n",
        "",
        "ux-redesign: quiet finds nothing",
        expect="ux-redesign: the search box finds quiet", script=S)

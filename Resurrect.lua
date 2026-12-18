@@ -337,7 +337,7 @@ local function Consider(unit, db, now, strangers, single)
 	-- below: released, out of reach, on the never-offer list.
 	local flagged = db.filters.skipPvP == true and ns.PvPHoldsBack(ns.PvPFlag(unit))
 	if flagged and inGroup then flaggedDead = true end
-	-- Offer nothing in cities and inns, or in dungeons, raids and battlegrounds
+	-- Offer nothing in cities and inns, or in dungeons and raids
 	-- (Queue.lua, inTown): nobody, the dead included, but your target or focus.
 	if scan.quiet and (db.filters.quietTargets == true
 		or not (plain(UnitIsUnit(unit, "target")) or plain(UnitIsUnit(unit, "focus")))) then

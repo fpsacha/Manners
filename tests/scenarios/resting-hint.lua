@@ -36,7 +36,7 @@ end
 
 local function said()
 	for _, line in ipairs(Mock.printed) do
-		if type(line) == "string" and line:find("Also in cities and inns", 1, true) then return line end
+		if type(line) == "string" and line:find("Remind me of my own buffs in cities and inns", 1, true) then return line end
 	end
 	return nil
 end
@@ -93,7 +93,7 @@ do
 			local line = said()
 			if not (was and line) then
 				fail(scenario, "resting with tracking off, the line was not said")
-			elseif not line:find("Places", 1, true) then
+			elseif not line:find(ns.L["My own buffs"], 1, true) then
 				fail(scenario, "the line does not say which page the switch is on: " .. line)
 			end
 			-- And never again for this character.

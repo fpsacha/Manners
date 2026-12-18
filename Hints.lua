@@ -2,7 +2,7 @@
 --
 -- The first of them: your own buffs wait while the game calls you resting, in
 -- a city or an inn (Queue.lua, HeldBackExceptList: "resting"; Who to buff,
--- Also in cities and inns, off). Most players log in at an inn, and a warlock
+-- Remind me of my own buffs in cities and inns, off). Most players log in at an inn, and a warlock
 -- wrote on CurseForge that with no Demon Armor at login "the addon dont pop up
 -- to buff". The rule stands (nobody needs Inner Fire at the auction house);
 -- what was missing is anybody saying so. Said once a character, a little
@@ -52,7 +52,7 @@ function ns.RestingHint(now)
 	end
 	hints.resting = true
 	ns.addon:Print(L["Your own buffs wait while you rest in a city or an inn, and come up when you leave. To be reminded in town too, tick %s on %s."]:format(
-		"|cffffd100" .. L["Also in cities and inns"] .. "|r", "|cffffd100" .. ns.TabName("who.ownCities") .. "|r"))
+		"|cffffd100" .. L["Remind me of my own buffs in cities and inns"] .. "|r", "|cffffd100" .. ns.TabName("who.ownCities") .. "|r"))
 	return true
 end
 

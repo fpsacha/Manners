@@ -8,7 +8,7 @@ mutate("Options/Window/Widgets.lua",
        "\t\trow.rule:SetShown(not row.compact and not row.lastInPanel)\n",
        "\t\trow.rule:SetShown(not row.compact)\n",
        "window10: a click brings the last switch's hairline back",
-       expect="after a click the last switch of Target and focus draws its hairline", script=S)
+       expect="after a click the last switch of the dungeons card draws its hairline", script=S)
 
 mutate("Options/Window/WindowPage.lua",
        "\t\tlocal note = last.row.offNote\n\t\tlast.row.lastInPanel = not (note and note:IsShown())\n",

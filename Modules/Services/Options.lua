@@ -256,6 +256,63 @@ local function Items(service, prefix, words)
 	return out
 end
 
+-- Each section's icon is its own spell's, as the client gives it, so no file
+-- name is guessed; these while it gives none (Options/Window/Layout.lua,
+-- SECTION_ICONS).
+local SECTION_ICONS = {
+	["services.water"] = "Interface\\Icons\\INV_Drink_18",
+	["services.food"] = "Interface\\Icons\\INV_Drink_04",
+	["services.target"] = "Interface\\Icons\\INV_Drink_07",
+	["services.portals"] = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
+	["services.fireshield"] = "Interface\\Icons\\Spell_Fire_SealOfFire",
+	["services.healthstone"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["services.summon"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["services.soulstone"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["services.slowfall"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["services.levitate"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["services.waterwalking"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+}
+-- The service a section is named for, where its key is not the service's own.
+-- My target has no spell of its own: it offers water and food.
+local SERVICE_OF = { ["services.portals"] = "portal", ["services.target"] = "" }
+
+-- The spell a section's icon is: of a service's ranks or portals the first one
+-- learned, else the last listed (the first rank); else the one spell it casts.
+local function FindSpell(row)
+	local spells = row.ranks or row.spells or {}
+	if #spells == 0 then
+		spells = {}
+		for i, rank in ipairs(row.rows or {}) do spells[i] = rank.spell end
+	end
+	for _, spell in ipairs(spells) do
+		if ns.SpellKnown and ns.SpellKnown(spell) == true then return spell end
+	end
+	return spells[#spells] or row.spell or row.cast
+end
+
+-- The page asks at every repaint, so the spellbook is read once for every
+-- service and kept until the next probe, which empties caps (Core.lua,
+-- ProbeCapabilities). Before the first one nothing is kept.
+local function IconSpell(service)
+	local found = ns.caps.serviceIcons
+	if not found then
+		found = {}
+		for name, row in pairs(Courtesy.AuditData().services) do found[name] = FindSpell(row) end
+		if ns.caps.class then ns.caps.serviceIcons = found end
+	end
+	return found[service]
+end
+
+local function ServiceIcon(key)
+	local service = SERVICE_OF[key] or key:match("%.(%w+)$")
+	return function()
+		local spell = IconSpell(service)
+		local icon = spell and ns.plain(ns.safecall(_G.C_Spell and _G.C_Spell.GetSpellTexture, spell)
+			or ns.safecall(_G.GetSpellTexture, spell))
+		return icon or SECTION_ICONS[key]
+	end
+end
+
 local layout = {
 	title = L["Services"],
 	blurb = L["Optional class services for clear requests, with no action taken until you press the prompt."],
@@ -307,11 +364,19 @@ if type(Courtesy.SetFireShield) == "function" then
 	}
 	layout.subpages[#layout.subpages + 1] = { "services.fireshield" }
 end
+for _, section in ipairs(layout.sections) do
+	if SECTION_ICONS[section.key] then section.icon = ServiceIcon(section.key) end
+	-- One switch each in the simple view, so no fold to open for it.
+	section.simpleOpen = section.fold
+end
 api:RegisterOptionsPage("services", function()
 	return { type = "group", name = L["Services"], args = {} }
 end, layout, "modules")
-if ns.WindowLayout and ns.WindowLayout.simple and ns.WindowLayout.simple.pages then
-	ns.WindowLayout.simple.pages.services = true
+-- The simple view keeps the switch that leads the page and a mage's two.
+if ns.WindowLayout and ns.WindowLayout.simple and ns.WindowLayout.simple.items then
+	for _, path in ipairs({ "who.servicesAsked", "who.courtesyWater", "who.courtesyFood" }) do
+		ns.WindowLayout.simple.items[path] = true
+	end
 end
 if ns.WindowLayout and ns.WindowLayout.unplaced then
 	for _, key in ipairs({ "servicesModule", "servicesModuleHelp", "servicesReload" }) do

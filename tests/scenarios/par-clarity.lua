@@ -20,7 +20,7 @@
 --      your party" (its shout reaches the raid there) and offered eight raid
 --      groups to tick with no word of what they do for a shout (Options/Who.lua).
 --   5. "Offer nothing in dungeons, raids and battlegrounds" kept its name once
---      "Buff my team there" was ticked again, which then decides a
+--      Buff my team in battlegrounds and arenas is ticked, which decides a
 --      battleground (Options/Who.lua, Page.InstancesLabel).
 --
 -- Called by scenarios.lua with the addon directory and its helpers. Every
@@ -131,13 +131,13 @@ do
 		end
 		if watching ~= true then fail(scenario, "your target is still offered, and the launcher says nothing can come up") end
 		if not (r == 1 and g > 0.7 and b == 0) then fail(scenario, "the line is not amber") end
-		if not (line:find("Offer nothing in cities and inns", 1, true) and line:find("Places", 1, true)
+		if not (line:find("Offer nothing in cities and inns", 1, true) and line:find("When I hold back", 1, true)
 			and line:find("in cities and inns", 1, true) and line:find("but to your target or focus", 1, true)) then
 			fail(scenario, "the line does not name the rule, its tab and who is still offered: " .. line)
 		end
 		filters.quietTargets = true
 		line = select(2, ns.LauncherState())
-		if not (line:find("not even to your target or focus", 1, true) and line:find("Hold back my target and focus too", 1, true)) then
+		if not (line:find("not even to your target or focus", 1, true) and line:find("These rules hold back my target and focus too", 1, true)) then
 			fail(scenario, "with the target held too, the line says " .. line)
 		end
 		state.resting = false
@@ -178,12 +178,12 @@ do
 		go(state, "party")
 		local _, line, _, _, _, _, _, kind = ns.LauncherState()
 		if kind ~= "placeheld" or not (line:find("in dungeons and raids", 1, true)
-			and line:find("Offer nothing in dungeons, raids and battlegrounds", 1, true)) then
+			and line:find("Offer nothing in dungeons and raids", 1, true)) then
 			fail(scenario, "in a dungeon the launcher says " .. tostring(kind) .. ": " .. tostring(line))
 		end
 		go(state, "pvp")
 		_, line, _, _, _, _, _, kind = ns.LauncherState()
-		if kind ~= "placeheld" or not (line:find("battleground or an arena", 1, true) and line:find("Buff my team there", 1, true)) then
+		if kind ~= "placeheld" or not (line:find("battleground or an arena", 1, true) and line:find("Buff my team in battlegrounds and arenas", 1, true)) then
 			fail(scenario, "in a battleground with the team off the launcher says " .. tostring(kind) .. ": " .. tostring(line))
 		end
 		ns.db.profile.battle.team = true
@@ -202,7 +202,7 @@ do
 			fail(scenario, "Only in cities and inns out in the world reads as " .. tostring(kind) .. ": " .. tostring(line))
 			return
 		end
-		if not (line:find("only in cities and inns", 1, true) and line:find("Places", 1, true)) then
+		if not (line:find("Only in cities and inns", 1, true) and line:find("(People)", 1, true)) then
 			fail(scenario, "the line names no switch: " .. line)
 		end
 		if not (g > r) then fail(scenario, "a choice the player made is not green") end
@@ -331,7 +331,7 @@ do
 		Mock.printed = {}
 		H.pressButton(ns)
 		local line = said("passers-by are left alone")
-		if not (line and line:find("only in cities and inns", 1, true)) then
+		if not (line and line:find("Only in cities and inns", 1, true)) then
 			fail(scenario, "the press says " .. tostring((Mock.printed or {})[1]))
 		end
 	end)
@@ -565,15 +565,23 @@ do
 	with(scenario, {}, function(ns)
 		local switch, team = findOption(ns.optionsTable, "quietInInstances"), findOption(ns.optionsTable, "battleTeam")
 		local function label() return type(switch.name) == "function" and switch.name() or switch.name end
-		local ALL, SOME = "Offer nothing in dungeons, raids and battlegrounds", "Offer nothing in dungeons and raids"
-		if label() ~= ALL then fail(scenario, "off, the switch reads " .. tostring(label())) end
-		switch.set({ "quietInInstances" }, true)
-		if ns.db.profile.battle.team ~= false then fail(scenario, "SKIPPED -- ticking it left the team's switch on") end
-		if label() ~= ALL then fail(scenario, "ticked, and the battleground held too, it reads " .. tostring(label())) end
-		team.set({}, true)
-		if label() ~= SOME then fail(scenario, "Buff my team there ticked again, and it still reads " .. tostring(label())) end
-		-- The team's own text names the switch as it reads.
+		-- A battleground is never its own, whatever the team's switch says.
+		local NAME = "Offer nothing in dungeons and raids"
+		for _, on in ipairs({ false, true }) do
+			for _, offered in ipairs({ false, true }) do
+				switch.set({ "quietInInstances" }, on)
+				team.set({}, offered)
+				if label() ~= NAME then
+					fail(scenario, ("ticked %s with the team's %s, the switch reads %s"):format(tostring(on), tostring(offered), tostring(label())))
+				end
+			end
+		end
+		-- The team's own text names the switch as it reads, and the other way round.
 		local desc = type(team.desc) == "function" and team.desc() or team.desc
-		if not desc:find(SOME, 1, true) then fail(scenario, "Buff my team there names the other switch by another name") end
+		if not desc:find(NAME, 1, true) then fail(scenario, "Buff my team there names the other switch by another name") end
+		desc = type(switch.desc) == "function" and switch.desc() or switch.desc
+		if not desc:find("Buff my team in battlegrounds and arenas", 1, true) then
+			fail(scenario, "the dungeon switch does not say what decides in a battleground")
+		end
 	end)
 end

@@ -95,20 +95,16 @@ mutate("Options/Who.lua",
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\t{ \"who.strangersPlatesNote\", indent = true },\n"
        "\t\t\t\t\t{ \"who.strangersShowPlates\", indent = true },\n"
-       "\t\t\t\t\t{ \"who.strangersNote\", standIn = true },\n"
+       "\t\t\t\t\t{ \"who.proximity\", indent = true },\n"
+       "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
+       "\t\t\t\t\t{ \"who.strangerPets\", indent = true },\n"
+       "\t\t\t\t\t-- What they cost in mana, under the switch that spends it.\n"
+       "\t\t\t\t\t{ \"who.lowRankPassers\", indent = true },\n",
        "\t\t\t\t\t{ \"who.proximity\", indent = true },\n"
        "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
        "\t\t\t\t\t{ \"who.strangerPets\", indent = true },\n"
        "\t\t\t\t\t-- What they cost in mana, under the switch that spends it.\n"
        "\t\t\t\t\t{ \"who.lowRankPassers\", indent = true },\n"
-       "\t\t\t\t\t\"who.asked\",\n",
-       "\t\t\t\t\t{ \"who.strangersNote\", standIn = true },\n"
-       "\t\t\t\t\t{ \"who.proximity\", indent = true },\n"
-       "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
-       "\t\t\t\t\t{ \"who.strangerPets\", indent = true },\n"
-       "\t\t\t\t\t-- What they cost in mana, under the switch that spends it.\n"
-       "\t\t\t\t\t{ \"who.lowRankPassers\", indent = true },\n"
-       "\t\t\t\t\t\"who.asked\",\n"
        "\t\t\t\t\t{ \"who.strangersPlatesNote\", indent = true },\n"
        "\t\t\t\t\t{ \"who.strangersShowPlates\", indent = true },\n",
        "plates note and button placed away from the switch",
@@ -175,7 +171,7 @@ mutate("Prompt/Press.lua",
        "\t\t\t-- left alone, ahead of the nameplates below, which then matter to\n"
        "\t\t\t-- nobody it would offer.\n"
        "\t\t\tns.addon:Print(L[\"nobody to buff right now -- out in the world passers-by are left alone: %s (%s).\"]\n"
-       "\t\t\t\t:format(\"|cffffd100\" .. L[\"Passers-by only in cities and inns\"] .. \"|r\", ns.TabName(\"who.restingOnly\")))\n"
+       "\t\t\t\t:format(\"|cffffd100\" .. L[\"Only in cities and inns\"] .. \"|r\", ns.TabName(\"who.restingOnly\")))\n"
        "\t\telseif db and db.sources and db.sources.strangers == true and ns.caps.hasClassBuffs == true\n"
        "\t\t\tand #ns.CastableBuffs() > 0\n"
        "\t\t\tand not ns.OnlyReachesGroup() and not (db.filters.restingOnly == true and ns.Resting() == false)\n",

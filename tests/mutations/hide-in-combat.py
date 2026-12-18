@@ -192,7 +192,7 @@ mutate("Options/Window/Layout.lua",
 
 # The word a player looked for gone.
 mutate("Options/Window/Layout.lua",
-       "\t\t[\"appearance.hideInFight\"] = L[\"window frame invisible fight\"],\n",
+       "\t\t[\"appearance.hideInFight\"] = L[\"window frame invisible fight\"] .. \" \" .. L[\"combat fight rota hide\"],\n",
        "",
        "hide-in-combat: the search word gone",
        expect="a search for the window does not find it",

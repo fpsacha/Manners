@@ -1,8 +1,8 @@
--- Everything about where and when Manners holds back or says nothing is on one
--- page, Quiet times: the place rules, the group rules for the spoken line and
--- the thanks (side by side, not under the one switch that governs only the
--- line), battlegrounds, being mounted and low on mana. Its reset puts them back
--- and keeps what a class with nothing to give never says.
+-- Where and when Manners offers nothing is on one page, When I hold back: the
+-- place rules with a battleground's beside them, what you are busy with and low
+-- on mana. Where the line is not said and the thanks do not go is on Words and
+-- emotes, with the switches they belong to. Each page's reset puts its own
+-- back, and keeps what a class with nothing to give never says.
 --
 -- Every scenario name starts with "menupass-quiet:".
 --
@@ -11,13 +11,16 @@
 local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
 
--- The eighteen controls, by path.
+-- The page's controls, by path.
 local QUIET = {
 	"who.quietInTowns", "who.quietInTownsWhere", "who.quietShortInTowns", "who.quietShortMinutes",
-	"who.quietInInstances", "who.quietTargets",
+	"who.quietInInstances", "when.battleTeam", "who.quietTargets",
 	"when.hideMounted", "when.hideFishing", "when.hideCrafting", "when.manaFloor", "when.manaFloorKeeps",
-	"when.battleTeam", "when.battleSpeak", "when.battleThank", "when.battleItems",
-	"click.quietInParty", "click.quietInRaid", "click.thankNotInGroup",
+}
+-- And the rules for what is said, on Words and emotes: path -> its section.
+local SAID = {
+	["click.quietInParty"] = "click.said", ["click.quietInRaid"] = "click.said", ["when.battleSpeak"] = "click.said",
+	["click.thankGrouped"] = "click.speech", ["click.battleThank"] = "click.speech",
 }
 
 local function noErrors(scenario, ns)
@@ -46,37 +49,26 @@ local function with(scenario, opts, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
-local function section(ns, key)
-	for _, sec in ipairs(ns.WindowLayout.pages.quiet.sections) do
-		if sec.key == key then return sec end
-	end
-end
-
 -- ------------------------------------------------------------------ the page
 do
-	local scenario = "menupass-quiet: every place and group rule is on Quiet times"
+	local scenario = "menupass-quiet: every place rule is on When I hold back, every rule for what is said on Words and emotes"
 	with(scenario, nil, function(ns, UI)
 		for _, path in ipairs(QUIET) do
 			if UI.PageOf(path) ~= "quiet" then
-				fail(scenario, path .. " is on " .. tostring(UI.PageOf(path)) .. ", not Quiet times")
+				fail(scenario, path .. " is on " .. tostring(UI.PageOf(path)) .. ", not When I hold back")
 			end
 		end
-		if #QUIET ~= 18 then fail(scenario, "the scenario lists " .. #QUIET .. " controls, not 18") end
-		if ns.OptionsPage.TAB.quiet ~= ns.L["Places"] then
+		for path, key in pairs(SAID) do
+			local at = UI.Where(path)
+			if not at or at.sec.key ~= key then
+				fail(scenario, path .. " is in " .. tostring(at and at.sec.key) .. ", not " .. key)
+			end
+		end
+		if ns.OptionsPage.TAB.quiet ~= ns.L["When I hold back"] or ns.WindowLayout.pages.quiet.title ~= ns.L["When I hold back"] then
 			fail(scenario, "the page's name is " .. tostring(ns.OptionsPage.TAB.quiet))
 		end
 		ns.OpenOptions("quiet")
 		if ns.OptionsTab() ~= "quiet" then fail(scenario, "OpenOptions(\"quiet\") opened " .. tostring(ns.OptionsTab())) end
-		for _, id in ipairs({ "when", "click" }) do
-			for _, sec in ipairs(ns.WindowLayout.pages[id].sections) do
-				for _, raw in ipairs(sec.items) do
-					local path = type(raw) == "table" and raw[1] or raw
-					for _, quiet in ipairs(QUIET) do
-						if path == quiet then fail(scenario, id .. " still holds " .. path) end
-					end
-				end
-			end
-		end
 		local sidebar = {}
 		for _, group in ipairs(ns.WindowLayout.groups) do
 			for _, id in ipairs(group) do sidebar[#sidebar + 1] = id end
@@ -87,30 +79,29 @@ do
 	end)
 end
 
--- ------------------------------------------------------------------ side by side
+-- ------------------------------------------------------------------ with their switches
 do
-	local scenario = "menupass-quiet: speech and thanks in a group sit together"
+	local scenario = "menupass-quiet: what is said in a group sits under the switch it goes with"
 	with(scenario, nil, function(ns, UI)
-		local sec = section(ns, "quiet.group")
-		if not sec then fail(scenario, "no section quiet.group") return end
-		local want = { "click.quietInParty", "click.quietInRaid", "click.thankNotInGroup", "click.thankNotInRaid" }
-		if #sec.items ~= #want then fail(scenario, "In a party or a raid holds " .. #sec.items .. " items") end
-		for i, path in ipairs(want) do
-			local item = sec.items[i]
-			if item ~= path then
-				fail(scenario, ("item %d is %s, not %s (an indent would hide it under a switch)"):format(i,
-					type(item) == "table" and tostring(item[1]) .. " (indented)" or tostring(item), path))
-			end
+		local db = ns.db.profile
+		db.speech.enabled, db.prompt.thankEmote = true, true
+		ns.OpenOptions("click")
+		ns.RefreshOptionsDisplay()
+		for path in pairs(SAID) do
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Words and emotes") end
 		end
-		ns.OpenOptions("quiet")
-		for _, path in ipairs(want) do
-			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Quiet times") end
+		local enabled = UI.Where("click.enabled")
+		for _, path in ipairs({ "click.quietInParty", "click.quietInRaid", "when.battleSpeak" }) do
+			local at = UI.Where(path)
+			if at and enabled and at.e.x <= enabled.e.x then fail(scenario, path .. " is not indented under Say a line") end
 		end
-		local at = UI.Where("click.quietInParty")
-		local raid = UI.Where("click.quietInRaid")
-		if at and raid and at.e.x ~= raid.e.x then fail(scenario, "the party and raid switches are not at one indent") end
-		local text = UI.Where("click.thankNotInGroup")
-		if at and text and at.e.x ~= text.e.x then fail(scenario, "the thank switch is not at the speech switches' indent") end
+		-- The line off takes its rules away; the thanks' stay.
+		db.speech.enabled = false
+		ns.RefreshOptionsDisplay()
+		for _, path in ipairs({ "click.quietInParty", "click.quietInRaid", "when.battleSpeak" }) do
+			if UI.RowShown(path) then fail(scenario, path .. " is drawn with Say a line off") end
+		end
+		if not UI.RowShown("click.thankGrouped") then fail(scenario, "the thanks' choice went with the line") end
 	end)
 end
 
@@ -123,7 +114,7 @@ do
 		db.prompt.thankAsk, db.prompt.thankDelay = false, false
 		ns.OpenOptions("click")
 		ns.RefreshOptionsDisplay()
-		for _, path in ipairs({ "click.thankDelay", "click.thankAsk", "click.thankUnseen" }) do
+		for _, path in ipairs({ "click.thankDelay", "click.thankAsk", "click.thankUnseen", "click.thankGrouped", "click.battleThank" }) do
 			if not UI.RowShown(path) then
 				fail(scenario, path .. " is not drawn with the whisper on")
 			else
@@ -132,7 +123,6 @@ do
 				if UI.PageOf(path) ~= "click" then fail(scenario, path .. " is on " .. tostring(UI.PageOf(path))) end
 			end
 		end
-		local sec = section(ns, "quiet.group")
 		for _, raw in ipairs(ns.WindowLayout.pages.click.sections) do
 			if raw.key == "click.speech" then
 				for _, item in ipairs(raw.items) do
@@ -144,116 +134,98 @@ do
 				end
 			end
 		end
-		if not sec then fail(scenario, "no quiet.group") end
 	end)
 end
 
 -- ------------------------------------------------------------------ the greyed notes
 do
-	local scenario = "menupass-quiet: greyed group switches say what to tick and where"
+	local scenario = "menupass-quiet: greyed thank switches say what to tick"
 	with(scenario, nil, function(ns, UI)
 		local W, B = ns.WindowWidgets, ns.WindowBind
 		local db = ns.db.profile
 		db.speech.enabled = false
 		db.prompt.thankEmote, db.prompt.thankWhisper = false, false
-		ns.OpenOptions("quiet")
-		ns.RefreshOptionsDisplay()
-		local say = B.Text(B.Item("click.enabled"), "name")
-		for _, path in ipairs({ "click.quietInParty", "click.quietInRaid" }) do
-			local row = UI.RowFor(path)
-			if not (UI.RowShown(path) and row) then
-				fail(scenario, path .. " is not drawn, greyed, with Say a line off")
-			else
-				if not row.off then fail(scenario, path .. " is live with Say a line off") end
-				local note = W.OffNote(row) or ""
-				if not note:find(say, 1, true) then fail(scenario, path .. "'s note names no switch: " .. note) end
-				if not note:find(ns.L["Words and emotes"], 1, true) then fail(scenario, path .. "'s note names no page: " .. note) end
-			end
-		end
-		local row = UI.RowFor("click.thankNotInGroup")
-		if not (UI.RowShown("click.thankNotInGroup") and row and row.off) then
-			fail(scenario, "the thank switch is not drawn greyed with both thanks off")
-		else
-			local note = W.OffNote(row) or ""
-			local emote = B.Text(B.Item("click.thankEmote"), "name")
-			local whisper = B.Text(B.Item("click.thankWhisper"), "name")
-			if not (note:find(emote, 1, true) and note:find(whisper, 1, true) and note:find(ns.L["Words and emotes"], 1, true)) then
-				fail(scenario, "the thank switch's note is " .. note)
-			end
-		end
-		-- The pause, the press and the thank for nobody named all say what to tick.
+		-- The pause, the press, the thank for nobody named and where they go.
 		ns.OpenOptions("click")
 		ns.RefreshOptionsDisplay()
-		for _, path in ipairs({ "click.thankDelay", "click.thankAsk", "click.thankUnseen" }) do
+		for _, path in ipairs({ "click.thankDelay", "click.thankAsk", "click.thankUnseen", "click.thankGrouped", "click.battleThank" }) do
 			local r = UI.RowFor(path)
 			if not (UI.RowShown(path) and r and r.off) then
 				fail(scenario, path .. " is not drawn greyed with both thanks off")
 			else
-				local note = W.OffNote(r) or ""
-				if not note:find(B.Text(B.Item("click.thankWhisper"), "name"), 1, true) then
-					fail(scenario, path .. "'s note names no switch: " .. note)
+				-- Said once, under the first of them, not five times over.
+				local note = W.OffNote(r)
+				if path ~= "click.thankDelay" then
+					if note then fail(scenario, path .. " repeats the note over it: " .. note) end
+				elseif not (note or ""):find(B.Text(B.Item("click.thankWhisper"), "name"), 1, true) then
+					fail(scenario, path .. "'s note names no switch: " .. tostring(note))
 				end
 			end
 		end
-		-- A search for the switch finds it itself, with no turn-on-first.
+		-- With Ask me before thanking left ticked too, what to tick comes first:
+		-- turning that one off would change nothing.
+		db.prompt.thankAsk = true
+		ns.RefreshOptionsDisplay()
+		local delay = W.OffNote(UI.RowFor("click.thankDelay")) or ""
+		if not delay:find(B.Text(B.Item("click.thankWhisper"), "name"), 1, true) then
+			fail(scenario, "with Ask me ticked too the pause's note names no switch to tick: " .. delay)
+		end
+		db.prompt.thankAsk = false
+		-- A search for a rule of the line finds it, and opens the line's switch.
 		local found = ns.WindowSearch.Find("say nothing in a party", UI.SearchEntries(), 8)
 		local hit
 		for _, entry in ipairs(found) do
 			local ref = entry.ref or {}
-			if ref.path == "click.quietInParty" then hit = entry end
+			if ref.via == "click.quietInParty" then hit = entry end
 		end
 		if not hit then
 			fail(scenario, "a search for Say nothing in a party does not find it")
-		elseif (hit.ref or {}).via or hit.first then
-			fail(scenario, "the search sends the player to another switch first")
+		elseif hit.ref.path ~= "click.enabled" then
+			fail(scenario, "the search opens " .. tostring(hit.ref.path) .. ", not Say a line when I buff someone")
 		end
 	end)
 end
 
 -- ------------------------------------------------------------------ the reset
 do
-	local scenario = "menupass-quiet: Quiet times' reset puts them back and keeps a rogue's speech"
+	local scenario = "menupass-quiet: each page's reset puts its own back and keeps a rogue's speech"
 	for _, class in ipairs({ "WARRIOR", "ROGUE" }) do
 		with(scenario, { class = class }, function(ns, UI)
 			local db, d = ns.db.profile, ns.defaults.profile
-			local function unsettle()
-				db.filters.quietInTowns, db.filters.hideMounted = true, true
-				db.battle.speak = not d.battle.speak
-				db.speech.quietInParty, db.speech.quietInRaid = true, true
-				db.prompt.thankNotInGroup = true
-			end
-			unsettle()
+			db.filters.quietInTowns, db.filters.hideMounted = true, true
+			db.battle.team, db.battle.speak, db.battle.thank, db.battle.items = false, true, false, true
+			db.speech.quietInParty, db.speech.quietInRaid = true, true
+			db.prompt.thankNotInGroup, db.prompt.thankNotInRaid = true, true
+			db.ask.inTowns = not d.ask.inTowns
 			if ns.OptionsPage.ResetPage("quiet") ~= true then fail(scenario, class .. ": the reset did not run") return end
-			if db.filters.quietInTowns ~= d.filters.quietInTowns or db.filters.hideMounted ~= d.filters.hideMounted then
+			if db.filters.quietInTowns ~= d.filters.quietInTowns or db.filters.hideMounted ~= d.filters.hideMounted
+				or db.battle.team ~= d.battle.team then
 				fail(scenario, class .. ": a place rule was not put back")
 			end
-			if db.battle.speak ~= d.battle.speak then fail(scenario, class .. ": a battleground switch was not put back") end
-			if db.prompt.thankNotInGroup ~= d.prompt.thankNotInGroup then
-				fail(scenario, class .. ": the thank switch was not put back")
+			-- What is said, thanked or reminded there is another page's.
+			if db.battle.speak ~= true or db.battle.thank ~= false or db.battle.items ~= true
+				or db.speech.quietInParty ~= true or db.prompt.thankNotInGroup ~= true or db.ask.inTowns == d.ask.inTowns then
+				fail(scenario, class .. ": When I hold back's reset reached another page's settings")
+			end
+			if ns.OptionsPage.ResetPage("click") ~= true then fail(scenario, class .. ": Words and emotes' reset did not run") return end
+			if db.prompt.thankNotInGroup ~= d.prompt.thankNotInGroup or db.prompt.thankNotInRaid ~= d.prompt.thankNotInRaid
+				or db.battle.thank ~= d.battle.thank or db.ask.inTowns ~= d.ask.inTowns then
+				fail(scenario, class .. ": a rule for the thanks or the ask was not put back")
 			end
 			if class == "WARRIOR" then
 				-- A warrior has class buffs, so what he says in a group is his to reset.
-				if db.speech.quietInParty ~= d.speech.quietInParty or db.speech.quietInRaid ~= d.speech.quietInRaid then
+				if db.speech.quietInParty ~= d.speech.quietInParty or db.speech.quietInRaid ~= d.speech.quietInRaid
+					or db.battle.speak ~= d.battle.speak then
 					fail(scenario, "a warrior's speech switches were not put back")
 				end
 			else
 				-- A rogue has nothing to give: the spoken line is an alt's on a shared profile.
-				if db.speech.quietInParty ~= true or db.speech.quietInRaid ~= true then
+				if db.speech.quietInParty ~= true or db.speech.quietInRaid ~= true or db.battle.speak ~= true then
 					fail(scenario, "a rogue's reset put back speech he cannot see")
 				end
 			end
-			local list = ns.OptionsPage.RESET.quiet
-			for _, path in ipairs({ "filters.quietInTowns", "battle.items", "speech.quietInRaid", "prompt.thankNotInGroup" }) do
-				local listed
-				for _, p in ipairs(list or {}) do if p == path then listed = true end end
-				if not listed then fail(scenario, "the list leaves out " .. path) end
-			end
-			for _, owner in ipairs({ "when", "click" }) do
-				for _, p in ipairs(ns.OptionsPage.RESET[owner]) do
-					if p == "speech.quietInParty" or p == "prompt.thankNotInGroup" or p == "filters.hideMounted" or p == "filters.hideFishing" or p == "filters.hideCrafting" then
-						fail(scenario, owner .. "'s list still holds " .. p)
-					end
-				end
+			if ns.OptionsPage.ResetPage("self") and db.battle.items ~= d.battle.items then
+				fail(scenario, class .. ": My own buffs' reset left the consumables in a battleground on")
 			end
 		end)
 	end

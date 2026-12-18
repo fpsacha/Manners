@@ -382,14 +382,20 @@ do
 		if strip() ~= note("appearance.combatNotice") then fail(scenario, "Look's strip in a fight reads " .. tostring(strip())) end
 		ns.OpenOptions("click")
 		if strip() ~= note("click.combatNotice") then fail(scenario, "What I say's strip in a fight reads " .. tostring(strip())) end
-		-- With the Targeting fold open: its line is about Hand my target back
+		-- With Home's Key fold open: its line is about Hand my target back
 		-- (window-polish.lua holds it to the fold).
 		local targeting = UI.Where("advanced.restoreTarget")
 		if targeting and targeting.sec.fold then UI.State().open[targeting.sec.key] = true end
 		ns.OpenOptions("when")
-		if strip() ~= note("advanced.advCombatNotice") then fail(scenario, "When to offer's strip in a fight reads " .. tostring(strip())) end
+		if strip() then fail(scenario, "Top-ups and favours has a combat line: " .. strip()) end
+		-- Who gets a buff, and which: a change counts after the fight.
+		for _, pageId in ipairs({ "who", "people" }) do
+			ns.OpenOptions(pageId)
+			local line = strip()
+			if line ~= note("who.combatNotice") then fail(scenario, pageId .. "'s strip in a fight reads " .. tostring(line)) end
+		end
 		ns.OpenOptions("general")
-		if strip() then fail(scenario, "Start here has a combat line: " .. strip()) end
+		if strip() ~= note("advanced.advCombatNotice") then fail(scenario, "Home's strip in a fight reads " .. tostring(strip())) end
 
 		-- A preview already running can still be stopped.
 		Mock.inCombat = false
@@ -611,9 +617,9 @@ end
 
 -- ------------------------------------------------------------------ reset
 do
-	local scenario = "window: the reset button is hidden on Start here, Profiles and Diagnostics"
+	local scenario = "window: the reset button is hidden on Profiles and Diagnostics"
 	with(scenario, {}, function(ns, UI)
-		local want = { general = false, who = true, people = true, when = true, click = true, quiet = true, appearance = true,
+		local want = { general = true, who = true, people = true, when = true, click = true, quiet = true, appearance = true,
 			combat = true, achievements = false, self = true, pet = true, services = true,
 			profiles = false, diagnostics = false }
 		for _, group in ipairs(ns.WindowLayout.groups) do
