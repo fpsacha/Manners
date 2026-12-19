@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.0
 
 ### Pick your look at a glance
 - **Prompt look** shows every look at once under one big preview, your class's first. Point at one to try it, click to wear it.

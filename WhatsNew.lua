@@ -5,6 +5,58 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.16.0", date = nil, sections = {
+		{ title = "Pick your look at a glance", accent = "7cc4ff", entries = {
+			"|cff7cc4ffPrompt look|r shows every look at once under one big preview, your class's first.",
+		} },
+		{ title = "The menu, put in order", accent = "7cc4ff", entries = {
+			"|cff7cc4ffWhen I hold back|r (was |cffffffffPlaces|r) is four short cards: cities and inns, dungeons and battlegrounds, while I'm busy, low on mana.",
+			"|cff7cc4ffEvery setting sits with the switch it belongs to,|r and every section has an icon.",
+			"|cff7cc4ffThank people while grouped|r is one choice on Words and emotes, in place of two switches.",
+			"|cff7cc4ffOffer nothing in dungeons and raids|r no longer turns off |cffffffffBuff my team in battlegrounds and arenas|r.",
+			"|cff7cc4ffHome and Diagnostics|r have a button that fixes an empty prompt, and |cffffffffReset this page|r resets only that page.",
+			"|cff7cc4ffSimple view|r holds a few more settings, |cffffffffTop-ups and favours|r among them.",
+		} },
+		{ title = "Achievements, made over", accent = "7cc4ff", entries = {
+			"|cff7cc4ffA painted page:|r your rank's crest, a shield for each achievement in bronze, silver or gold, what is closest to done, a journal and statistics.",
+			"|cff7cc4ffFifty-three achievements|r (were thirty-one) and two for your own class.",
+			"|cff7cc4ffTwelve ranks,|r set by what your own character can earn.",
+			"|cff7cc4ffWeekly goals:|r three small ones, with a seal for each season.",
+			"|cff7cc4ffOff until you pick them:|r a painted banner when you reach a goal, and your pinned goals on screen.",
+			"|cff7cc4ffIt starts off|r on a new install.",
+		} },
+		{ title = "Buffs I give", accent = "7cc4ff", entries = {
+			"|cff7cc4ffOffer to, under each buff:|r |cffffffffEveryone|r, |cffffffffMy group|r or |cffffffffOnly me|r.",
+			"|cff7cc4ffGroup buffs: When this many need it goes down to 1,|r for a group version that costs you no reagent.",
+			"|cff7cc4ffCure in a fight too:|r a button under |cffffffffCure my party and raid|r that opens the fight's own cure button.",
+		} },
+		{ title = "People", accent = "7cc4ff", entries = {
+			"|cff7cc4ffLevels above mine that are still fine|r (0), under |cffffffffSkip passers-by above my level|r.",
+			"|cff7cc4ffGive passers-by the lowest rank|r (off): somebody only passing by gets your first rank, to save mana.",
+		} },
+		{ title = "My own buffs", accent = "7cc4ff", entries = {
+			"|cff7cc4ffSleeping bag before my consumables|r (was |cffffffffbefore food and elixirs|r) holds back weapon stones, oils and poisons too.",
+			"|cff7cc4ffRighteous Fury only when I'm in a group|r (off).",
+		} },
+		{ title = "Also new", accent = "7cc4ff", entries = {
+			"|cff7cc4ffFavour ledger:|r |cffffffffCopy names|r opens the names on the tab you are reading, ready for Ctrl+C.",
+			"|cff7cc4ffQuick setup:|r |cffffffffOnly /thank people who buff me|r waits a moment before the /thank.",
+			"|cff7cc4ffMinimap menu:|r |cffffffffMove|r under |cffffffffPrompt|r, and |cffffffffHide the minimap button|r.",
+		} },
+		{ title = "Fixes", accent = "ff9a52", entries = {
+			"|cffff9a52Cleanse, Purify and Remove Corruption:|r taking off a poison or a disease is no longer told as another spell.",
+			"|cffff9a52Dragonbreath Chili|r no longer counts as a meal: your food is offered with it on.",
+			"|cffff9a52A warrior's shout|r on the prompt when a fight starts casts on every press of that fight, not only the first.",
+			"|cffff9a52Only me and Tanks and me|r * are not offered while Manners: My Buffs is off, as they need it.",
+			"|cffff9a52Gold marks and What I changed|r * no longer miss a switch, and settings that could do nothing are hidden.",
+			"|cffff9a52Quick setup|r no longer turns off your own-buff reminders while Manners: My Buffs is off.",
+			"|cffff9a52My own thank-you lines|r follow |cffffffffFirst name only|r, and a very long one is no longer cut inside a letter.",
+			"|cffff9a52Mend Pet in a fight|r is no longer greyed while Manners: Pets is off.",
+			"|cffff9a52Edit Mode:|r closing it locks the prompt on the profile it was unlocked on.",
+			"|cffff9a52Classic Era, TBC and Mists:|r a buff cast again over one you still wear counts as a favour.",
+			"|cffff9a52Names in Cyrillic|r no longer show as empty boxes on a client in a Latin-letter language.",
+		} },
+	} },
 	{ version = "1.15.28", date = "15 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100My own thank-you lines:|r write what the whispered thank-you says, in your own words.",
@@ -84,11 +136,6 @@ ns.WhatsNew = {
 		} },
 		{ title = "Controllers and keys", accent = "7cc4ff", entries = {
 			"|cff7cc4ffFire Ward and Frost Ward|r in a fight take a key or a controller button of their own, in Options > Keybindings > Manners: Combat, beside break free, Mend Pet and the cures.",
-		} },
-	} },
-	{ version = "1.15.25", date = "7 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
-			"|cffffd100Battlegrounds on WoW Forever:|r the game hides your team's buffs for the whole match, so with |cffffffffDon't offer when the game hides their buffs|r ticked nobody on your team is offered; /manners debug now says so inside the match.",
 		} },
 	} },
 }
