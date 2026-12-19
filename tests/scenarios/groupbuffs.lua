@@ -2038,9 +2038,15 @@ do
 	local held = {}
 	for _, unit in ipairs({ "party1", "party2", "party3" }) do held[unit] = { [10157] = true } end
 	local ns, restore = session(scenario, mage({ held = held }))
-	if ns then
+	-- Mists and retail have one Intellect, which reaches everybody as it is.
+	local info = ns and ns.BuffInfo(ns.FindBuff("MAGE", "intellect"))
+	if ns and not (info and info.groupRank and info.groupReagent) then
+		restore()
+	elseif ns then
+		-- As this client files him: no surname but on Forever.
+		local dain = ns.UnitFullName("party4")
 		local all, singles = offers(ns, "intellect")
-		if singles ~= 1 or not all["Dain Moor"] or groupCast(ns) then
+		if singles ~= 1 or not all[dain] or groupCast(ns) then
 			fail(scenario, "SKIPPED -- one missing it is not one single cast at three: " .. tostring(singles))
 		else
 			local slider = H.findOption(ns.optionsTable, "groupBuffsAtLeast")
@@ -2049,7 +2055,7 @@ do
 			local group = groupCast(ns)
 			if not group then
 				fail(scenario, "at one, the single cast is still offered")
-			elseif group.name ~= "Dain Moor" then
+			elseif group.name ~= dain then
 				fail(scenario, "the group cast is aimed at " .. tostring(group.name))
 			end
 			-- Held to yourself, no group version is ready for anybody, and nobody

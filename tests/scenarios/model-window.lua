@@ -436,7 +436,7 @@ local EXPECTED = {
 	people = { "sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
 		"filters.proximity", "filters.skipRaidGroups", "priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
 		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.skipGuilds", "filters.skipMuted", "filters.skipNearbyClasses", "filters.requireInRange", "filters.minLevel",
-		"filters.skipHigherPassers", "filters.lowRankPassers", "filters.restingOnly", "filters.verifiedOnly",
+		"filters.skipHigherPassers", "filters.higherPassersBy", "filters.lowRankPassers", "filters.restingOnly", "filters.verifiedOnly",
 		"timing.skipSeconds" },
 	when = {
 		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",

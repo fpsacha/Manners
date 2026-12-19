@@ -568,7 +568,7 @@ groupbuffs: the rank known decides the reagent (first rank, berries): no Gift of
 groupbuffs: the rank known decides the reagent (second rank, thornroot): no Gift of the Wild with the right reagent in the bags
 groupbuffs: the same group cast follows a new person owed: no group version to arm
 groupbuffs: the settings: the controls are hidden from a mage
-groupbuffs: the settings: the threshold does not say it counts your party or raid: How many in one party must be missing it first.
+groupbuffs: the settings: the threshold does not say it counts your party or raid: How many in one party must be missing it first. At 1, even one person gets the group version.
 groupbuffs: the settings: the toggle does not name the mage's own group spell: Cast your class's group version, once learned, when enough of one party need it and you carry the reagent.
 groupbuffs: the spoken line follows the spell between group and single: SKIPPED -- the group cast is not armed with its line: /target Bram / /cast Arcane Intellect / /say Here is Arcane Intellect, Bram. / /targetlasttarget
 groupbuffs: the tooltip counts the reagent: SKIPPED -- the tooltip is not about the group cast: Manners / Bram	Arcane Intellect / In your group and missing it. /   / Targets |cffffffffBram|r, casts |cffffffffArcane Intellect|r. / Hands your own target back afterwards. /   / Click to cast. |cffffd100/manners|r for options. / Right-click to skip this one. / Shift-right-click to put them on your never-offer list.
