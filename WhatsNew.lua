@@ -5,9 +5,14 @@
 local _, ns = ...
 
 ns.WhatsNew = {
-	{ version = "1.16.0", date = nil, sections = {
-		{ title = "Pick your look at a glance", accent = "7cc4ff", entries = {
-			"|cff7cc4ffPrompt look|r shows every look at once under one big preview, your class's first.",
+	{ version = "1.16.0", date = "18 December 2026", sections = {
+		{ title = "Highlights", accent = "ffd100", entries = {
+			"|cffffd100Prompt look|r shows every look at once: point at one to try it, click to wear it.",
+			"|cffffd100The menu, put in order:|r every setting beside the switch it belongs to, an icon on every section.",
+			"|cffffd100Achievements, made over:|r painted shields, twelve ranks and weekly goals, with nothing you earned lost.",
+		} },
+		{ title = "Prompt look", accent = "7cc4ff", entries = {
+			"|cff7cc4ffOne big preview,|r and under it all thirty looks, your class's first.",
 		} },
 		{ title = "The menu, put in order", accent = "7cc4ff", entries = {
 			"|cff7cc4ffWhen I hold back|r (was |cffffffffPlaces|r) is four short cards: cities and inns, dungeons and battlegrounds, while I'm busy, low on mana.",
@@ -27,7 +32,7 @@ ns.WhatsNew = {
 		} },
 		{ title = "Buffs I give", accent = "7cc4ff", entries = {
 			"|cff7cc4ffOffer to, under each buff:|r |cffffffffEveryone|r, |cffffffffMy group|r or |cffffffffOnly me|r.",
-			"|cff7cc4ffGroup buffs: When this many need it goes down to 1,|r for a group version that costs you no reagent.",
+			"|cff7cc4ffGroup buffs:|r |cffffffffWhen this many need it|r goes down to 1, for a group version that costs you no reagent.",
 			"|cff7cc4ffCure in a fight too:|r a button under |cffffffffCure my party and raid|r that opens the fight's own cure button.",
 		} },
 		{ title = "People", accent = "7cc4ff", entries = {
@@ -47,8 +52,8 @@ ns.WhatsNew = {
 			"|cffff9a52Cleanse, Purify and Remove Corruption:|r taking off a poison or a disease is no longer told as another spell.",
 			"|cffff9a52Dragonbreath Chili|r no longer counts as a meal: your food is offered with it on.",
 			"|cffff9a52A warrior's shout|r on the prompt when a fight starts casts on every press of that fight, not only the first.",
-			"|cffff9a52Only me and Tanks and me|r * are not offered while Manners: My Buffs is off, as they need it.",
-			"|cffff9a52Gold marks and What I changed|r * no longer miss a switch, and settings that could do nothing are hidden.",
+			"|cffff9a52Only me and Tanks and me|r are not offered while Manners: My Buffs is off, as they need it.",
+			"|cffff9a52Gold marks and What I changed|r no longer miss a switch, and settings that could do nothing are hidden.",
 			"|cffff9a52Quick setup|r no longer turns off your own-buff reminders while Manners: My Buffs is off.",
 			"|cffff9a52My own thank-you lines|r follow |cffffffffFirst name only|r, and a very long one is no longer cut inside a letter.",
 			"|cffff9a52Mend Pet in a fight|r is no longer greyed while Manners: Pets is off.",

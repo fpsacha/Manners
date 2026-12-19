@@ -2,8 +2,15 @@
 
 ## 1.16.0
 
-### Pick your look at a glance
-- **Prompt look** shows every look at once under one big preview, your class's first. Point at one to try it, click to wear it.
+*18 December 2026*
+
+### Highlights
+- **Prompt look** shows every look at once: point at one to try it, click to wear it.
+- **The menu, put in order:** every setting beside the switch it belongs to, an icon on every section.
+- **Achievements, made over:** painted shields, twelve ranks and weekly goals, with nothing you earned lost.
+
+### Prompt look
+- **One big preview,** and under it all thirty looks, your class's first. Point at one to try it on the preview, click to wear it.
 
 ### The menu, put in order
 - **When I hold back** (was *Places*) is four short cards: cities and inns, dungeons and battlegrounds, while I'm busy, low on mana.
@@ -23,7 +30,7 @@
 
 ### Buffs I give
 - **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. Everyone stays the default.
-- **Group buffs: *When this many need it* goes down to 1,** for a group version that costs you no reagent.
+- **Group buffs:** *When this many need it* goes down to 1, for a group version that costs you no reagent.
 - **Cure in a fight too:** a button under *Cure my party and raid* that opens the fight's own cure button.
 
 ### People
@@ -43,8 +50,8 @@
 - **Cleanse, Purify and Remove Corruption:** taking off a poison or a disease is no longer told as another spell.
 - **Dragonbreath Chili** no longer counts as a meal: your food is offered with it on. To be reminded of the chili too, add it under *Add a spell of my own*.
 - **A warrior's shout** on the prompt when a fight starts casts on every press of that fight, not only the first.
-- ***Only me* and *Tanks and me*** are not offered while Manners: My Buffs is off, as they need it.
-- **Gold marks and *What I changed*** no longer miss a switch, and settings that could do nothing are hidden.
+- **Only me and Tanks and me** are not offered while Manners: My Buffs is off, as they need it.
+- **Gold marks and What I changed** no longer miss a switch, and settings that could do nothing are hidden.
 - **Quick setup** no longer turns off your own-buff reminders while Manners: My Buffs is off.
 - **My own thank-you lines** follow *First name only*, and a very long one is no longer cut inside a letter.
 - **Mend Pet in a fight** is no longer greyed while Manners: Pets is off.
