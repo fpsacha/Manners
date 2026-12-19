@@ -8,8 +8,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*18 December 2026. 1.16.0 is out: the menu put in order, Prompt look rebuilt, achievements overhauled, and the asks of
-issues 143, 144 and 146 to 152.*
+*19 December 2026. 1.16.1 is out: a shared key and controller binding for the combat prompt. 1.16.0
+put the menu in order, rebuilt Prompt look, overhauled achievements, and answered issues 143, 144 and 146 to 152.*
+
+- **Combat prompt key** (1.16.1; issue 122): one `MannersMoment` binding, exposed on *In a fight* and
+  in the game's Manners: Combat key bindings, securely presses the most urgent card Manners plainly read as lit.
+  A card drawn only from a hidden client value stays click-only, so the key cannot cast an invisible action.
 
 - **Prompt look rebuilt, gallery first** (1.16.0; the owner's word that the page's UX was
   disliked): no title over the page; the stage's arrows gone, its sample 300 wide, Wearing, the name and the shelf
@@ -35,7 +39,7 @@ issues 143, 144 and 146 to 152.*
   twelve months); *looks for the banner and the shields* earned by rank; *Travel book* (a stamp for each zone you were
   kind in). Also wanted: a painting of a broken seal for a hidden moment that was found, which now is a gold shield
   like any other.
-- **Issues:** 122 and 140 are open (not built). 125, 128, 132, 141 and 142 were closed as unreproduced at
+- **Issues:** 140 is open (not built). 125, 128, 132, 141 and 142 were closed as unreproduced at
   the owner's word; a player who comments reopens theirs.
 - **Bug hunt, 16 December** (branches `hunt1216/*`, merged): 19 fixes, in `recent-fixes`, `settings-fixes` and
   `edges-fixes` (scenarios and mutations). Left open: in a fight, a press for somebody the client can no longer

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+*19 December 2026*
+
+### Highlights
+- **A key for the combat prompt:** bind one key or controller button on *In a fight* or in the game's Manners: Combat key bindings. It presses the most urgent action Manners has plainly read as needed; a card only the game can see stays click-only.
+
 ## 1.16.0
 
 *18 December 2026*

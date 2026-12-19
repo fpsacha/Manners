@@ -121,6 +121,104 @@ end
 Mock.reset()
 
 do
+	scenario = "combat-actions: the controller key casts the most urgent plainly lit card, never a game-painted one"
+	Mock.reset()
+	Mock.setFlavour("camelot")
+	Mock.class = "WARRIOR"
+	Mock.knownSpells = { [6552] = true, [72] = true }
+	Mock.secureActions = true
+	ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		local ok, err = pcall(function()
+			ns.Guard("probe combat actions", ns.ProbeCapabilities)
+			local pummel = ns.caps.moments and ns.caps.moments.byKey["combat-interrupt-pummel"]
+			local bash = ns.caps.moments and ns.caps.moments.byKey["combat-interrupt-shield-bash"]
+			if not (pummel and bash) then fail(scenario, "both warrior interrupts were not learned") return end
+			local command = ns.Moments.COMMAND
+			if command ~= "CLICK MannersMoment:LeftButton" or ns.Moments.Command(pummel.row.key) ~= command then
+				fail(scenario, "the combat prompt has no one shared binding command")
+			end
+			Mock.bindings = { PAD3 = command }
+			ns.db.profile.moments[pummel.row.key] = true
+			ns.db.profile.moments[bash.row.key] = true
+			ns.Moments:Refresh()
+			local key = H.findOption(ns.optionsTable, "combatActionKey")
+			local start
+			for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
+				if section.key == "combat.start" then start = section end
+			end
+			local placed = false
+			for _, item in ipairs(start and start.items or {}) do
+				local path = type(item) == "table" and item[1] or item
+				if path == "appearance.combatActionKey" then placed = true end
+			end
+			if not (key and placed and key.get() == "PAD3") then
+				fail(scenario, "the Combat page does not expose the shared key binding")
+			end
+			local router = Mock.namedFrames and Mock.namedFrames.MannersMoment
+			local first, second = ns.Moments:Button(pummel.row.slot), ns.Moments:Button(bash.row.slot)
+			local firstSlot, secondSlot = ns.Moments:Slot(pummel.row.slot), ns.Moments:Slot(bash.row.slot)
+			if not (router and first and second and firstSlot.routeGate and secondSlot.routeGate) then
+				fail(scenario, "the shared secure router or its visible gates were not made")
+				return
+			end
+			first:SetAttribute("macrotext1", "/cast " .. pummel.name)
+			first:SetAttribute("macrotext", "/cast " .. pummel.name)
+			second:SetAttribute("macrotext1", "/cast " .. bash.name)
+			second:SetAttribute("macrotext", "/cast " .. bash.name)
+			Mock.protect(first)
+			Mock.protect(second)
+			Mock.protect(router)
+			first:Show()
+			second:Show()
+			Mock.protectedCalls = {}
+			ns.Sense.fighting = true
+			Mock.inCombat = true
+			firstSlot.state, secondSlot.state = "lit", "lit"
+			ns.Moments.Route()
+			if ns.Moments.keyed ~= firstSlot or firstSlot.keyText:GetText() ~= "PAD3"
+				or secondSlot.keyText:GetText() ~= "" then
+				fail(scenario, "the key did not choose and label the most urgent plainly lit card")
+			end
+			Mock.castLog = {}
+			if not Mock.pressKey("PAD3") then fail(scenario, "the controller key did not reach the combat router") end
+			if #Mock.castLog ~= 1 or Mock.castLog[1].spell ~= pummel.name then
+				fail(scenario, "the controller key cast " .. tostring(#Mock.castLog) .. " actions, first "
+					.. tostring(Mock.castLog[1] and Mock.castLog[1].spell))
+			end
+			firstSlot.state, secondSlot.state = "game", "lit"
+			ns.Moments.Route()
+			if ns.Moments.keyed ~= secondSlot or firstSlot.keyText:GetText() ~= ""
+				or secondSlot.keyText:GetText() ~= "PAD3" then
+				fail(scenario, "the key chose a game-painted card instead of the plainly lit visible card")
+			end
+			Mock.castLog = {}
+			Mock.pressKey("PAD3")
+			if #Mock.castLog ~= 1 or Mock.castLog[1].spell ~= bash.name then
+				fail(scenario, "the fallback plain action did not cast from the shared key")
+			end
+			firstSlot.state, secondSlot.state = "dark", "dark"
+			ns.Moments.Route()
+			Mock.castLog = {}
+			Mock.pressKey("PAD3")
+			if #Mock.castLog ~= 0 or ns.Moments.keyed ~= nil then
+				fail(scenario, "the shared key cast a stale or dark action")
+			end
+			if #Mock.protectedCalls > 0 then
+				fail(scenario, "the controller route changed protected frames in combat: "
+					.. table.concat(Mock.protectedCalls, ", "))
+			end
+		end)
+		Mock.inCombat = false
+		ns.Sense.fighting = false
+		Mock.reset()
+		if not ok then fail(scenario, "threw: " .. tostring(err)) end
+	end
+	Mock.reset()
+end
+
+do
 	scenario = "combat-actions: enabling a learned action exposes its option and one secure button"
 	Mock.reset()
 	Mock.setFlavour("camelot")
@@ -1045,9 +1143,9 @@ do
 end
 
 do
-	-- The layout text must not promise a key the cards never had, and must say
-	-- that only the top card takes a click.
-	local scenario = "combat-actions: one spot promises no key"
+	-- The layout text names no per-action key, and says only the top card takes
+	-- a click. The combat prompt's one shared key is tested above.
+	local scenario = "combat-actions: one spot promises no key for an action slot"
 	Mock.reset()
 	local ns = load(scenario)
 	if ns then

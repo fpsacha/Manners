@@ -4,6 +4,8 @@
 	<Binding name="CLICK MannersMendPet:LeftButton" category="Manners: Combat"/>
 	<Binding name="CLICK MannersCureFight:LeftButton" category="Manners: Combat"/>
 	<Binding name="CLICK MannersCureFight2:LeftButton" category="Manners: Combat"/>
+	<!-- The shared, secure route to the most urgent plainly lit action card. -->
+	<Binding name="CLICK MannersMoment:LeftButton" category="Manners: Combat"/>
 	<!-- The reactive wards (Wards.lua), armed before the pull: a key or a gamepad
 	     button casts the ward whether or not its card shows (asked for on CurseForge). -->
 	<Binding name="CLICK MannersFireWard:LeftButton" category="Manners: Combat"/>

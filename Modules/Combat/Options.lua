@@ -292,6 +292,17 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				:format(on, learned)
 		end,
 	}
+	args.combatActionKey = {
+		type = "keybinding", name = L["Combat prompt"], order = 32.49955, width = "full",
+		desc = L["Saved with your game key bindings, so it works on every profile."],
+		hidden = function() return Off() or #Learned() == 0 or not ns.Setup.CanBind() end,
+		disabled = function() return InCombatLockdown() end,
+		get = function() return ns.Setup.Key(ns.Moments.COMMAND) or "" end,
+		set = function(_, value)
+			ns.Setup.SetKey(value, ns.Moments.COMMAND, function() return "" end)
+			ns.Guard("combat prompt key", ns.Moments.Refresh, ns.Moments)
+		end,
+	}
 	args.combatActionMove = {
 		type = "execute", order = 32.4996,
 		name = function()
@@ -657,6 +668,7 @@ do
 	local sections = {
 		{ key = "combat.start", title = L["Combat prompt"], icon = SECTION_ICONS["combat.start"], items = {
 			"appearance.combatActionStatus",
+			"appearance.combatActionKey",
 			{ "appearance.combatActionMove", big = true },
 			"appearance.combatActionLayout",
 			{ "appearance.combatActionGrow", indent = true },
@@ -742,7 +754,7 @@ do
 		-- The simple view keeps what sets the page up: how many are on, the
 		-- switches for all of them, and moving the prompt.
 		if layout.simple and type(layout.simple.items) == "table" then
-			for _, path in ipairs({ "appearance.combatActionStatus", "appearance.combatActionMove",
+			for _, path in ipairs({ "appearance.combatActionStatus", "appearance.combatActionKey", "appearance.combatActionMove",
 				"appearance.combatActionAllOn", "appearance.combatActionAllOff" }) do
 				layout.simple.items[path] = true
 			end

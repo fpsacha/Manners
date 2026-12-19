@@ -49,7 +49,7 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
 
 ## New lately
 
-- **Combat prompt** (with **Manners: Combat**): interrupts, defensives, dispels and heals, each lit only when needed; one click casts.
+- **Combat prompt** (with **Manners: Combat**): interrupts, defensives, dispels and heals, each lit only when needed; one click or its shared key casts the most urgent one Manners has read plainly.
 - **Spells and items of my own**: add any buff spell, or an item, a toy or a worn trinket
   whose use gives a buff, and Manners reminds you of it.
 - **Achievements** that say what to do, with a goal count.
@@ -102,8 +102,12 @@ macro also handles your hunter pet's care and gestures outside a fight.
 **In a fight** the game freezes secure buttons, so the prompt keeps what it
 held at the pull and casts nothing new. The fight's own buttons (cures, Will
 of the Forsaken, Mend Pet, the combat prompt) come with **Manners: Combat**.
-Break free, Mend Pet, both cures and the mage's Fire Ward and Frost Ward each take a key
-or a controller button in **Options > Keybindings > Manners: Combat**.
+Break free, Mend Pet, both cures, the combat prompt, and the mage's Fire Ward and Frost
+Ward each take a key or a controller button in **Options > Keybindings >
+Manners: Combat**. The combat prompt also has a key box on *In a fight*. Its key
+presses only the most urgent card Manners has plainly read as needed; a card
+painted by the game from a hidden value stays click-only, so the key cannot cast
+one you cannot see.
 With the cure button on, each person in your party who needs your cure gets a
 small button of their own with their name above the cure button (below the
 second cure's), and a click on it cures that person; *A button for each person
@@ -253,7 +257,7 @@ armor, Demon Skin or Armor and Shadowguard: switched on, its card lights in a fi
 only once that buff is found gone, and one click casts it again; a warrior's Battle Shout has one too.
 Off until you turn it on. *Let my clicks through the combat prompt* (Combat page, off) makes the
 cards take no click in a fight, so whatever is under them stays clickable; a card then only shows
-what to press. An interrupt card stays dark for a creature your interrupt did nothing to twice in
+what to press; the combat prompt's key still presses the most urgent plainly lit card. An interrupt card stays dark for a creature your interrupt did nothing to twice in
 that fight.
 For a hunter, *Warn me in a fight while my Aspect of the Pack is on* (Combat page, Actions to offer, Warnings) flashes a card whenever your own Pack is up in a fight; one click switches you to Aspect of the Hawk, or the aspect you picked in My own buffs. Off until you turn it on.
 

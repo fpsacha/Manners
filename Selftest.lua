@@ -1350,6 +1350,13 @@ Check("fight.keys", "fight", L["keys"], function(add)
 		Row("cure", ns.CureFight.COMMAND)
 		if CureEach(db) then Row("second cure", ns.CureFight.COMMAND2) end
 	end
+	if ns.Moments and ns.Moments.COMMAND and ns.ModuleActive and ns.ModuleActive("combat") == true then
+		local on = false
+		for _, key in ipairs(ns.MOMENT_KEYS or {}) do
+			if db.moments and db.moments[key] == true then on = true break end
+		end
+		if on then Row("combat prompt", ns.Moments.COMMAND) end
+	end
 	Row("mark", ns.BugReport and ns.BugReport.MARK_COMMAND or "CLICK MannersMark:LeftButton")
 
 	local byKey, names = {}, {}

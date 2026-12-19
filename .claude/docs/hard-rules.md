@@ -144,7 +144,15 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   sees one prompt: the most urgent detected spell replaces its icon, name and
   reason. The player may choose any look, size, quiet/pulse/strong-pulse alert
   and optional sound in *In a fight*; the whole panel is the click target. Its
-  secure slots all share that place and no per-action binding is exposed.
+  secure slots have one shared binding, `CLICK MannersMoment:LeftButton`, on the
+  Combat page and in the game's Manners: Combat key bindings. At a press, a
+  restricted wrapper copies the `type1` and `macrotext1` from the most urgent
+  slot with a plain `lit` verdict into the named `MannersMoment` router. The
+  marker the wrapper can see is a protected child of an unprotected gate: Lua
+  shows that gate only for the current lit slot, and a secure `IsVisible` reads
+  it. A `game` verdict painted from a hidden value never gets the gate, so the
+  key cannot cast a card only the client can see. No per-action binding is
+  exposed.
   Macros, points, size and mouse state are armed before combat; during lockdown
   only the selected slot's visual z-order and the unprotected art change. A
   target-cast event is the safe positive for an interrupt, so a secret
