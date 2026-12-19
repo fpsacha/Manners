@@ -25,10 +25,12 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 
 ### New lately
 
-- **A combat prompt** (Manners: Combat, off until you turn it on): interrupts that know what can be interrupted, defensives, dispels, heals and *Blessing of Freedom* on a slowed friend, each lit only when needed, one click to cast. Each defensive can wait for a health line of its own: Lay on Hands at 20%, Blessing of Protection at 25%.
+- **Every look at a glance:** *Prompt look* shows all thirty at once under one big preview. Point at one to try it, click to wear it.
+- **Achievements for good manners** (Manners: Achievements, off until you turn it on): painted shields in bronze, silver and gold, twelve ranks set by what your own class can earn, three small goals a week, and a journal.
+- **Offer to, for each buff:** everyone, only your group, or only you.
+- **A combat prompt** (Manners: Combat, each action off until you tick it): interrupts that know what can be interrupted, defensives, dispels, heals and *Blessing of Freedom* on a slowed friend, each lit only when needed, one click to cast. Each defensive can wait for a health line of its own: Lay on Hands at 20%, Blessing of Protection at 25%.
 - **One move for everything:** *Move* shows the prompt, the combat cards, the fight buttons and the consumables button on one screen, with a grid, snapping and arrow-key nudges.
 - **Quiet when you are busy:** keep the prompt away while you are mounted, fishing or crafting, or hide it in a fight.
-- **Four new fonts** for the prompt (Cinzel, Alegreya, MedievalSharp and IM Fell English) and about two hundred new In character lines.
 - **Toys and worn trinkets** as spells of your own, reminders to make a mana gem or a Soulstone, and *Fear Ward* for your tank.
 
 ### Who it offers

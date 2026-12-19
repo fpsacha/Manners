@@ -2,85 +2,55 @@
 
 ## Unreleased
 
-### The menu, put in order
-- **When I hold back** (was *Places*) is four short cards: cities and inns, dungeons, raids and battlegrounds, while I'm busy, low on mana.
-- **Each rule sits with its switch:** *Thank people while grouped* and *Say nothing in a party* are on Words and emotes, *Remind me of my own buffs in cities and inns* on My own buffs, *Only in cities and inns* under *Passers-by*.
-- **Icons** beside every section title. The old page names still find their page in the search box.
-- **Offer nothing in dungeons and raids** no longer turns off *Buff my team in battlegrounds and arenas*: they are two switches.
-- **Asking for a buff** shows for every class, rogues included.
-- **Top-ups and favours** (was *Favours and top-ups*) is in the Simple view too.
+### Pick your look at a glance
+- **Prompt look** shows every look at once under one big preview, your class's first. Point at one to try it, click to wear it.
 
-### A button that helps
-- **Home and Diagnostics** now offer the fix for an empty prompt: the switch that stops your buffs, *Show Passers-by*, or turning on Manners: My Buffs.
-- **Group buffs:** *Turn on My party and raid*, right there, while it is off.
-- **Diagnostics:** *Mark this moment* is a button too.
-- **Minimap menu:** *Move* under *Prompt*, and *Hide the minimap button*.
+### The menu, put in order
+- **When I hold back** (was *Places*) is four short cards: cities and inns, dungeons and battlegrounds, while I'm busy, low on mana.
+- **Every setting sits with the switch it belongs to,** and every section has an icon. The old page names still work in the search box.
+- **Thank people while grouped** is one choice on Words and emotes, in place of two switches.
+- **Offer nothing in dungeons and raids** no longer turns off *Buff my team in battlegrounds and arenas*.
+- **Home and Diagnostics** have a button that fixes an empty prompt, and *Reset this page* resets only that page.
+- **Simple view** holds a few more settings, *Top-ups and favours* among them. Asking for a buff shows for every class.
+
+### Achievements, made over
+- **A painted page:** your rank's crest, a shield for each achievement in bronze, silver or gold, what is closest to done, a journal and statistics.
+- **Fifty-three achievements** (were thirty-one) and two for your own class. Fourteen are hidden, each with a hint. Cures and mass resurrections count now; a refused cast no longer does.
+- **Twelve ranks,** set by what your own character can earn. Nothing you earned is lost.
+- **Weekly goals:** three small ones, with a seal for each season. A week missed costs nothing.
+- **Off until you pick them:** a painted banner when you reach a goal, and your pinned goals on screen. Both stay out of fights.
+- **It starts off** on a new install. If yours is off after the update, its switch is in the sidebar and your progress is still there.
 
 ### Buffs I give
+- **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. Everyone stays the default.
 - **Group buffs: *When this many need it* goes down to 1,** for a group version that costs you no reagent.
-- **Cure in a fight too:** a button right under *Cure my party and raid* shows whether the fight's own cure button is on, and opens its switch.
-- **A blessing for each class** stands open over *Buff order*, which it overrides.
-- **Reset this page** puts back only what is on the page.
-- **Offer to, under each buff:** *Everyone*, *My group* or *Only me*. *My group* keeps a buff to your party or raid and you; passers-by are not offered it. Everyone stays the default.
+- **Cure in a fight too:** a button under *Cure my party and raid* that opens the fight's own cure button.
 
-### Options window
-- **Simple view** now shows *Show friendly nameplates* on Home, the chat-line switches, the key reminder's switch, *Hide the prompt in a fight*, who Thorns goes to, and a character's own profile.
-- **Chat:** the login line says *version*, the first-login tip says a click on the prompt is enough, and Quick setup's *Only /thank people who buff me* waits a second or three before the /thank (*Wait a moment before thanking* stays yours to turn off).
-- **Clearer words:** *Save mana below*, *Say nothing in a party*, *Offer to* and the fight's rota each say their scope. *Give passers-by the lowest rank* sits under *Passers-by*.
-- **Prompt look** opens on every look at once, shelf by shelf with *For my class* first, four to a row: point at one to see it on the big preview with its name and description, click to keep it. The preview's arrows are gone.
-
-### Passers-by
-- **Levels above mine that are still fine** (0), under *Skip passers-by above my level*: buff people a few levels above you and skip the rest.
-- **Give passers-by the lowest rank** (off), on People: somebody only passing by gets your first rank, to save mana.
+### People
+- **Levels above mine that are still fine** (0), under *Skip passers-by above my level*.
+- **Give passers-by the lowest rank** (off): somebody only passing by gets your first rank, to save mana.
 
 ### My own buffs
-- **Sleeping bag before my consumables** (was *before food and elixirs*) now holds back weapon stones, oils and poisons too.
-- **Righteous Fury only when I'm in a group** (off): Automatic no longer reminds a paladin who is alone, whatever their talents.
+- **Sleeping bag before my consumables** (was *before food and elixirs*) holds back weapon stones, oils and poisons too.
+- **Righteous Fury only when I'm in a group** (off).
 
-### Achievements
-- **Manners: Achievements starts off** on a new install. If yours is off after the update, its switch is in the sidebar, and everything you earned is still there.
-- **Fifty-three achievements** (were thirty-one), and two for your own class under *Your Calling*. Fourteen are hidden, each with a hint. Only what your class and modules can earn is listed.
-- **Twelve ranks**, set by what your own character can earn. Nothing you earned is lost: goals, counts, dates and rank come along.
-- **More counts:** cures, everybody a group cast or a mass resurrection reached, and requests answered inside a group cast.
-- **A new page:** painted crests for the ranks, a shield for each achievement in bronze, silver or gold as its goals are reached, and an emblem for each kind.
-- **Next up:** the goals closest to done lead the page, one click from their card. The star on a card pins it there, three at most.
-- **Search, and more to sort by:** find an achievement by its words, or a hidden one by its hint; *Find a setting* knows them too. *Pinned* and *Most points left* are new.
-- **Journal:** every goal and rank you reached, newest first. **Statistics** now tell the last seven days, your best day and the people you return buffs to most.
-- **Fairer counts:** a refused cast, a pet and a trade nobody accepted no longer count, and being buffed is no day of good manners.
-- **A Clean Ledger** (was *A Clean Slate*): three favours returned in a day and none left to run out. **No Hard Feelings** is now for buffing somebody again who never buffed you back. What you earned stays earned.
-
-### Achievements: told, tracked and by the week
-- **Achievement notification** (*None*, as before): a painted banner, small or large, or one line in chat. Both wait until a fight ends. *Sound* is now a short list, and *Move* and *Reset position* place the banner, and the move's bar makes way for it.
-- **Show pinned goals on screen** (off): up to three pinned goals with their count and a bar, gone in a fight. The spyglass on a card pins it and turns them on.
-- **Weekly goals:** three small ones each week that your character can do. Eight weeks of a season with all three done earn its seal. A week missed costs nothing, and the switch hides them.
-- **All characters:** each character's rank, points and last day, the people helped together, and who got further on each card.
-- **Hidden moments:** the hint gets clearer after fourteen days of play, and the shield warms as you come closer. *Keep hidden moments secret* (off) stops both.
-
-### Favour ledger
-- **Copy names:** a button at the foot of the ledger opens the names on the tab you are reading, one per line with the class, ready for Ctrl+C.
+### Also new
+- **Favour ledger:** *Copy names* opens the names on the tab you are reading, ready for Ctrl+C.
+- **Quick setup:** *Only /thank people who buff me* waits a moment before the /thank.
+- **Minimap menu:** *Move* under *Prompt*, and *Hide the minimap button*.
 
 ### Fixes
-- **Cures that remove several kinds** (Cleanse, Purify, Remove Corruption): a press that took off the second or third kind is no longer told as another spell.
-- **Your only buff switched off:** the fix on Home turns it back on.
-- **Gold marks and *What I changed*** no longer miss a switch: the whispered thank-you, group buffs, asking and
-  the chat lines are in them.
-- ***Only me* and *Tanks and me*** are not offered while Manners: My Buffs is off, as they need it.
-- **Quick setup** no longer turns off your own-buff reminders while Manners: My Buffs is off.
-- **Give passers-by the lowest rank:** somebody who already wears your buff, at any rank, is not offered rank 1
-  again. The switch is hidden where spells have no ranks.
-- **My own thank-you lines** follow *First name only*, and a very long one is no longer cut inside a letter.
+- **Cleanse, Purify and Remove Corruption:** taking off a poison or a disease is no longer told as another spell.
+- **Dragonbreath Chili** no longer counts as a meal: your food is offered with it on. To be reminded of the chili too, add it under *Add a spell of my own*.
 - **A warrior's shout** on the prompt when a fight starts casts on every press of that fight, not only the first.
-- **Reset this page** now also puts back the two Battle Shout switches, *First name only*, *People who ask me in
-  chat* and *Move it in Edit Mode*.
-- **Settings that could do nothing are hidden:** the consumables and own-buff rows without Manners: My Buffs, and
-  the passer-by filters for a class that only buffs its own group. Search finds the consumables button's rows.
-- **Well Fed:** Dragonbreath Chili no longer counts as a meal: its buff sits beside Well Fed, so your food is still
-  offered with it on. To be reminded of the chili too, add it on My own buffs, under *Add a spell of my own*.
-- **Mend Pet in a fight** is no longer greyed by the Pets switch while Manners: Pets is off.
+- ***Only me* and *Tanks and me*** are not offered while Manners: My Buffs is off, as they need it.
+- **Gold marks and *What I changed*** no longer miss a switch, and settings that could do nothing are hidden.
+- **Quick setup** no longer turns off your own-buff reminders while Manners: My Buffs is off.
+- **My own thank-you lines** follow *First name only*, and a very long one is no longer cut inside a letter.
+- **Mend Pet in a fight** is no longer greyed while Manners: Pets is off.
 - **Edit Mode:** closing it locks the prompt on the profile it was unlocked on.
 - **Classic Era, TBC and Mists:** a buff cast again over one you still wear counts as a favour.
-- **Names in Cyrillic:** on a client in a Latin-letter language, a name written in Cyrillic no longer shows as empty
-  boxes on the prompt and in the list under it.
+- **Names in Cyrillic** no longer show as empty boxes on a client in a Latin-letter language.
 
 ## 1.15.28
 

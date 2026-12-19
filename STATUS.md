@@ -8,23 +8,16 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*16 December 2026. 1.15.28 is out. Master holds the next batch, unreleased.*
+*18 December 2026. 1.16.0 is out: the menu put in order, Prompt look rebuilt, achievements overhauled, and the asks of
+issues 143, 144 and 146 to 152.*
 
-- **DO NOT RELEASE.** The owner said "wait, batch it" (16 December). This holds for the nightly pass too:
-  commit and answer as usual, but make no release until the owner asks for one. Remove this line then.
-- **Unreleased:** *Give passers-by the lowest rank* (144), *Righteous Fury only when I'm in a group* (146),
-  the ledger's *Copy names* (143), names in Cyrillic (PR 127), Dragonbreath Chili out of the Well Fed foods (147:
-  comment "Fixed in vX.Y.Z" and close it at the release), *Offer to* under each buff with *My group* (148: the same). Also clearer chat lines, Quick setup's /thank waits a moment, and three tooltips. See `## Unreleased` in `CHANGELOG.md`.
-  Those three issues are closed already; their comments say "next update".
-  Also 149 (a few levels above yours), 150 (group buffs at 1), and two CurseForge asks of 18 December: the sleeping
-  bag before weapon stones (xh43k), and the way to the fight's cure from Buffs I give (xevas001).
-- **Prompt look rebuilt, gallery first** (on master, unreleased; the owner's word that the page's UX was
+- **Prompt look rebuilt, gallery first** (1.16.0; the owner's word that the page's UX was
   disliked): no title over the page; the stage's arrows gone, its sample 300 wide, Wearing, the name and the shelf
   on one line over the look's description; a hairline after the Look tab; Look leads with *Use my class's look*
   and every look at once (Panel style's gallery `dense`: no tabs, For my class first, four to a row, no line on a
   card), the look's own settings under it. The combat prompt's gallery keeps its tabs. Scenarios `lookpage:` in
   `tests/scenarios/lookpage.lua`.
-- **The menu, put in order** (branch `feedback-menu`, unreleased): Places is *When I hold back*, four cards with no tabs;
+- **The menu, put in order** (1.16.0): Places is *When I hold back*, four cards with no tabs;
   each rule sits with the switch it depends on (the thanks and the line's on Words and emotes, your own reminders' on
   My own buffs); every titled section has an icon (`SECTION_ICONS`, names the shipped Lua already uses only); each
   page's reset is that page's alone; Home's card and Diagnostics share one fix button per state (`Page.FixOf`).
@@ -32,7 +25,7 @@ stands now. Keep it short: what ships goes to the history file or away.
   wait to be looked up in the game's own file list before use, each with another in its place: INV_Misc_Key_03 (the
   key), INV_BannerPVP_02 (dungeons and battlegrounds), Ability_Mount_RidingHorse (while I'm busy)
   (`ICONS_CHECKED`, tests/validate.py).
-- **Achievements overhauled** (branch `feedback-achievements`; ships disabled for new installs, the owner's word of
+- **Achievements overhauled** (1.16.0; ships disabled for new installs, the owner's word of
   18 December): fifty-three achievements and a pair per class, twelve ranks, data version 3 with nothing earned lost,
   the heraldry page (`art/achievements/`), the notice's banner, pinned goals on screen, this week's three with the
   seasons' seals, All characters, and hints that warm. How it is built: `.claude/docs/file-map.md`,
@@ -53,7 +46,6 @@ stands now. Keep it short: what ships goes to the history file or away.
   tooltips not on keyboard focus and the look map click-only; sub-menus only on Pets; no "changed" dots on Look's
   tabs; the Diagnostics lamp square; the move editor's Undo/Redo/Hide as words; a spell not learned reads only
   "(not learned)" in Buff order.
-- **Waiting on the owner:** whether the `Manners-menu-spec` folder can go (not in git: ask before deleting).
 - **Also waiting on players** for 103 (companion targeting, separate from the emote error)
   and 94 (Demon Skin, own buffs wait in cities and inns).
 - **Issue 99 settled from Forever 1.60.1.71309's data:** Read Leyline and Skysight are 2-minute racial cooldowns of
