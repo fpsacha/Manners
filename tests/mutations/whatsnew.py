@@ -74,10 +74,10 @@ mutate("WhatsNew.lua",
        expect="and the changelog says Highlights", script=S)
 
 mutate("CHANGELOG.md",
-       "\n## 1.16.0\n\n*18 December 2026*\n\n### Highlights\n",
-       "\n## 1.16.0\n\n*18 December 2026*\n\n### In short\n",
+       "\n### Highlights\n",
+       "\n### In short\n",
        "whatsnew: a newest release that does not lead with its highlights",
-       expect="does not start with its Highlights", script=S)
+       expect="does not start with its Highlights", script="validate.py")
 
 mutate("Options/Window/Layout.lua",
        "{ \"general.newsHead3\", lead = 3 }, \"general.newsNote3\",",

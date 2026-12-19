@@ -707,7 +707,14 @@ print("\n== the changelog's sections are whole ==")
 # token, which is how 1.5.0 said nothing about how to get a new line.
 _log = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
 _log_bad = 0
-for _part in re.split(r"^(?=## )", _log, flags=re.M):
+_log_parts = [part for part in re.split(r"^(?=## )", _log, flags=re.M) if part.startswith("## ")]
+_newest = _log_parts[0] if _log_parts else ""
+_newest_head = _newest.split("\n", 1)[0]
+_newest_subs = re.findall(r"^### (.+?)\s*$", _newest, re.M)
+if not _newest_subs or _newest_subs[0] != "Highlights":
+    print("  %s in CHANGELOG.md does not start with its Highlights" % _newest_head)
+    _log_bad += 1
+for _part in _log_parts:
     _head = _part.split("\n", 1)[0]
     _subs = re.findall(r"^### (.+?)\s*$", _part, re.M)
     for _sub in sorted(set(s for s in _subs if _subs.count(s) > 1)):
