@@ -5,6 +5,11 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.16.1", date = "19 December 2026", sections = {
+		{ title = "Highlights", accent = "ffd100", entries = {
+			"|cffffd100A key for the combat prompt:|r bind one key or controller button on |cffffffffIn a fight|r or in the game's Manners: Combat key bindings.",
+		} },
+	} },
 	{ version = "1.16.0", date = "18 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100Prompt look|r shows every look at once: point at one to try it, click to wear it.",
@@ -101,46 +106,6 @@ ns.WhatsNew = {
 			"|cffff9a52Thanks|r now respect changes you make while a message is waiting, including turning off whispers to unseen players.",
 			"|cffff9a52Manners: Pets|r greets your first summon after login and drops outdated gestures and meals when you change pets.",
 			"|cffff9a52Bug reports|r hide more player names and leave personal text out of the settings in a full check-up.",
-		} },
-	} },
-	{ version = "1.15.26", date = "10 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
-			"|cffffd100Moving the fight buttons|r no longer leaves an invisible box behind that swallows your clicks.",
-			"|cffffd100Two buffers in a row|r are both thanked, and |cffffffffDon't thank anybody while I'm in a raid|r is a new switch (off).",
-			"|cffffd100Battlegrounds:|r group buffs like Gift of the Wild are offered for a team the game hides.",
-			"|cffffd100Campsite buffs|r from a Lodestone, Mana Well or Enchanted Lute are left alone.",
-		} },
-		{ title = "Battlegrounds", accent = "7cc4ff", entries = {
-			"|cff7cc4ffGift of the Wild over Mark of the Wild:|r once the game says a stronger one is on a team-mate, Mark of the Wild (and any single buff with a group version) is no longer offered to the rest of the team for ten minutes.",
-			"|cff7cc4ffThe group version in a match:|r with no reagent to spend, Gift of the Wild, Arcane Brilliance and the like are offered for a team the game hides, instead of one single buff at a time.",
-		} },
-		{ title = "Warlock", accent = "7cc4ff", entries = {
-			"|cff7cc4ffMake a Firestone or Spellstone:|r no longer says \"there is no weapon in your main hand\" with a weapon held after logging in, until you changed your gear.",
-		} },
-		{ title = "Campsites", accent = "7cc4ff", entries = {
-			"|cff7cc4ffLeave a campsite's Boosted buffs alone|r (on) now also keeps Blessing of Might off someone by a Lodestone, Blessing of Wisdom off someone by a Mana Well, and Mark of the Wild off someone by an Enchanted Lute.",
-		} },
-		{ title = "Thanks", accent = "7cc4ff", entries = {
-			"|cff7cc4ff/thank people who buff me:|r someone you thanked yourself in the last minute is not thanked again, and a second thank for one buff from something besides Manners is pointed out once.",
-			"|cff7cc4ffTwo buffers in a row:|r a second person who buffs you within ten seconds of the first is thanked once those ten seconds are over, not skipped.",
-			"|cff7cc4ffDon't thank anybody while I'm in a raid|r (off): thanks still go in a party.",
-		} },
-		{ title = "Chat", accent = "7cc4ff", entries = {
-			"|cff7cc4ffSay a line in chat when I log in:|r untick it to lose the line at login and keep Manners' other messages.",
-		} },
-		{ title = "Guilds", accent = "7cc4ff", entries = {
-			"|cff7cc4ffSkip these guilds|r takes a |cffffffff for any letters: |rGankers|cffffffff leaves out every guild with Gankers in its name, Olympus|r every guild whose name starts with Olympus.",
-		} },
-		{ title = "Fixes", accent = "ff9a52", entries = {
-			"|cffff9a52Moving the fight buttons:|r after Done, an invisible box could stay over Break free or the cure button and swallow your clicks until you reloaded.",
-			"|cffff9a52Battlegrounds:|r a Blessing the game turns down on one team-mate no longer takes the other classes off the prompt.",
-			"|cffff9a52Leave a campsite's Boosted buffs alone|r also holds back Gift of the Wild, Arcane Brilliance and the Prayers while someone they would reach sits by a campsite feature.",
-			"|cffff9a52Skip these guilds|r also leaves those guilds out of resurrection offers and drops a remembered passer-by of theirs; names with accented or non-English capitals match in any case.",
-			"|cffff9a52Add a spell of my own:|r an item you add is offered at once, without waiting for your bags to change.",
-			"|cffff9a52/thank people who buff me:|r names are read as whole words, so thanking Annabelle is no thanks to Anna.",
-		} },
-		{ title = "Controllers and keys", accent = "7cc4ff", entries = {
-			"|cff7cc4ffFire Ward and Frost Ward|r in a fight take a key or a controller button of their own, in Options > Keybindings > Manners: Combat, beside break free, Mend Pet and the cures.",
 		} },
 	} },
 }
