@@ -5,6 +5,26 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.16.2", date = "19 December 2026", sections = {
+		{ title = "Highlights", accent = "ffd100", entries = {
+			"|cffffd100/thank people who buff me:|r on WoW Forever, Manners now addresses the emote to the full name of the person who buffed you.",
+		} },
+		{ title = "Fixes", accent = "ff9a52", entries = {
+			"|cffff9a52Clicks:|r a name under the cursor keeps its place as the queue grows, a changed action moves aside instead of sending the old click, and queue rows leave the screen before combat locks them.",
+			"|cffff9a52Requests and group buffs:|r people covered by a group cast are not asked as well, qualified names are kept separate, and pinned buffs are the only ones shared or advertised.",
+			"|cffff9a52Buff selection:|r an active blessing of your own is not replaced when |cffffffffOffer to|r narrows who can receive it.",
+			"|cffff9a52Combat actions:|r cure modifiers survive when the fight key owns the prompt, the resource threshold is honoured, reactive wards do not cover the cure button, and Flash Heal keeps each learned variant.",
+			"|cffff9a52Thank-yous:|r a thank waiting for a press, a pause or the gap between thanks no longer goes to someone you have since ignored.",
+			"|cffff9a52Thank-yous:|r when the game shows a surname or realm, thanking someone else with the same first name no longer counts against the giver.",
+			"|cffff9a52Modules:|r Services no longer consumes unrelated requests or refreshment settings, consumables disarm immediately, first companion summons greet correctly, and achievement resets clear their session history.",
+			"|cffff9a52Options and diagnostics:|r custom thanks survive pasted settings, painted looks honour |cffffffffIcon size|r, Move's |cffffffffReset all|r is undoable, and the always-on ledger count follows the local day.",
+			"|cffff9a52Only /thank people who buff me:|r choosing it switches off whispered thanks too.",
+			"|cffff9a52Only class buffs count as favours:|r you can change this filter even if you only whisper thanks.",
+			"|cffff9a52Quick setup:|r a buff set to |cffffffffOnly me|r no longer counts towards the group buffs in the summary.",
+			"|cffff9a52Report a bug:|r the trail says which emote Manners tried and how many the game echoed, even when none came back.",
+			"|cffff9a52Release tools:|r release tags name the commit CI checked, mutation baselines include the release gates, and incomplete client data cannot replace the combat catalog.",
+		} },
+	} },
 	{ version = "1.16.1", date = "19 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100A key for the combat prompt:|r bind one key or controller button on |cffffffffIn a fight|r or in the game's Manners: Combat key bindings.",
@@ -81,31 +101,6 @@ ns.WhatsNew = {
 		} },
 		{ title = "My own buffs", accent = "7cc4ff", entries = {
 			"|cff7cc4ffWhich food|r has a third way, |cffffffffThe one I have fewest of|r: a small stack is eaten up first, which frees a bag slot.",
-		} },
-	} },
-	{ version = "1.15.27", date = "14 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
-			"|cffffd100Hunter pets|r can be fed, revived and praised from the Manners action bar macro, including with a controller.",
-			"|cffffd100In character|r lines follow your chosen interval again when you switch targets or move in and out of range.",
-			"|cffffd100Fishing lure|r reminders work again when the game is slow to identify your pole or leaves Fishing out of the profession list.",
-			"|cffffd100Opening /manners in a fight|r no longer triggers a blocked keyboard action.",
-		} },
-		{ title = "People", accent = "7cc4ff", entries = {
-			"|cff7cc4ffSkip passers-by above my level|r is off by default.",
-		} },
-		{ title = "In a fight", accent = "7cc4ff", entries = {
-			"|cff7cc4ffFight buttons|r tell you when to target someone before clicking.",
-			"|cff7cc4ffCure buttons|r only light for a spell you can use with the keys you chose.",
-		} },
-		{ title = "Fixes", accent = "ff9a52", entries = {
-			"|cffff9a52Moments with your companion|r no longer trigger an error after you interact with your pet.",
-			"|cffff9a52Group buffs|r keep track of who you owe when the same spell comes up for a different person.",
-			"|cffff9a52Buff requests|r keep your recipient rules after the first buff.",
-			"|cffff9a52My Buffs|r diagnostics now tell you which switch is off or when a reload is needed to start reminders.",
-			"|cffff9a52Profiles|r respect a manual choice during a loading screen.",
-			"|cffff9a52Thanks|r now respect changes you make while a message is waiting, including turning off whispers to unseen players.",
-			"|cffff9a52Manners: Pets|r greets your first summon after login and drops outdated gestures and meals when you change pets.",
-			"|cffff9a52Bug reports|r hide more player names and leave personal text out of the settings in a full check-up.",
 		} },
 	} },
 }
