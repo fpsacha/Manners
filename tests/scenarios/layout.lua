@@ -56,7 +56,9 @@ local ELSEWHERE = { ["who.own_omen"] = true, ["who.own_lethal"] = true, ["who.ow
 	-- A mage's Mana Shield and wards (Classic Era, Forever, Burning Crusade).
 	["who.own_manashield"] = true, ["who.own_icebarrier"] = true, ["who.own_ward"] = true,
 	-- Made for a tanking paladin only, which retail has none of.
-	["who.ownFuryGroup"] = true }
+	["who.ownFuryGroup"] = true,
+	-- Under a paladin's auras, which Mists and retail have none of.
+	["who.ownAuraSwap"] = true }
 
 local ACEDB = {
 	["profiles.current"] = true, ["profiles.choosedesc"] = true, ["profiles.new"] = true,

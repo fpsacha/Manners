@@ -1961,6 +1961,9 @@ do
 	with(scenario, { class = "PALADIN", known = { 19740, DEVOTION, RETRIBUTION, CONCENTRATION },
 		wearing = { { id = DEVOTION } } }, function(ns)
 		if ns.defaults.profile.ownBuffs.auraSwap ~= false then fail(scenario, "the switch is on by default") end
+		-- Mists and retail have no paladin auras to change (Buffs.lua).
+		local family = ns.FindOwnFamily("aura")
+		if not (family and family.swapDoubled) then return end
 		if mine(ns) or ns.db.char.ownLast.aura ~= "devotionaura" then
 			fail(scenario, "SKIPPED -- your own Devotion Aura was not read up and remembered")
 			return
