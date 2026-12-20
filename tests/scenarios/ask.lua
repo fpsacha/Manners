@@ -620,12 +620,16 @@ do
 		ns.Ask.ARRIVE_SECONDS = 0
 		ns.Prompt:Refresh()
 		local shown = ns.Prompt:Showing()
-		if not (shown and not shown.ask and shown.name == "Anna Aim") then
+		-- Her name as this client spells it: "Anna Aim" with a surname, "Anna" on her realm.
+		local anna = ns.UnitFullName("nameplate1")
+		if not (shown and not shown.ask and shown.name == anna) then
 			fail(scenario, "SKIPPED -- no buff was displayed for Anna")
 			restoreUnits()
 			return
 		end
-		Mock.held = { [10157] = true }
+		-- She now wears your Intellect, whichever rank this client's mage casts.
+		Mock.held = {}
+		for _, id in ipairs(ns.FindBuff("MAGE", "intellect").ranks) do Mock.held[id] = true end
 		ns.ForgetAuraCache()
 		ns.Ask.ForgetWorn()
 		local ran = pressButton(ns)
@@ -645,7 +649,7 @@ do
 		ns.Ask.Now()
 		ns.Prompt:Refresh()
 		local shown = ns.Prompt:Showing()
-		if not (shown and shown.ask and shown.name == "Anna Aim") then
+		if not (shown and shown.ask and shown.name == ns.UnitFullName("nameplate1")) then
 			fail(scenario, "SKIPPED -- Anna was not the displayed ask")
 			restoreUnits()
 			return
@@ -670,9 +674,10 @@ do
 		if not ns then return end
 		ns.Ask.Now()
 		local buff = ns.FindBuff("MAGE", "intellect") or { key = "group", ranks = { 1459 } }
+		-- The names as this client spells them, as the queue files them.
 		local queue = { {
-			name = "Anna Aim", buff = buff,
-			groupCast = { members = { "Bert Bold" } },
+			name = ns.UnitFullName("nameplate1"), buff = buff,
+			groupCast = { members = { ns.UnitFullName("nameplate2") } },
 		} }
 		local entry = ns.Ask.Find(queue, ns.db.profile, GetTime())
 		if entry then fail(scenario, "the group-cast member " .. tostring(entry.name) .. " was also asked") end

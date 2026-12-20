@@ -267,7 +267,9 @@ end
 
 do
 	local scenario = "move-mode: Reset all is one undoable step and Discard restores every place"
-	local ns = ready(scenario, { forsaken = true })
+	-- No card armed: Reset all and its undo belong to the fight buttons' mover, and
+	-- Mists and retail have no Shield Bash for a second warrior card.
+	local ns = ready(scenario, { forsaken = true, noCards = true })
 	if ns then
 		local PM, Mover = ns.PromptMove, ns.Mover
 		local m = ns.db.profile.moments
