@@ -31,8 +31,8 @@ mutate("Modules/Services/Courtesy.lua",
        script=S)
 
 mutate("Modules/Services/Courtesy.lua",
-       "\tif not targetRefresh and not ChatAllowed(name, st) then return nil, \"scope\" end\n",
-       "\tif false and not targetRefresh and not ChatAllowed(name, st) then return nil, \"scope\" end\n",
+       "\tlocal refused = Policy(name, set, st)\n\tif refused then return nil, refused end\n",
+       "\tlocal refused = nil\n\tif refused then return nil, refused end\n",
        "services-utilities: a request source switched off is accepted",
        expect="services-utilities: request scope, combat, instance and matching are independent per service",
        script=S)
@@ -90,7 +90,10 @@ mutate("Modules/Services/Courtesy.lua",
        script=S)
 
 mutate("Modules/Services/Courtesy.lua",
-       "\t\t\t\tif type(key) == \"string\" and key:sub(1, 9) == \"courtesy:\" then keys[key] = nil end\n",
+       "\t\t\t\tif type(key) == \"string\" and key:sub(1, 9) == \"courtesy:\" then\n"
+       "\t\t\t\t\tkeys[key] = nil\n"
+       "\t\t\t\t\tremoved = true\n"
+       "\t\t\t\tend\n",
        "\t\t\t\tif false then keys[key] = nil end\n",
        "services-utilities: suspended Services keeps its standing request alive",
        expect="modules: disabling loaded Services stops its runtime immediately and still asks for Reload UI",

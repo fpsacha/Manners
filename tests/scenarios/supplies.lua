@@ -207,6 +207,38 @@ do
 	end)
 end
 
+for _, mode in ipairs({ "off", "snooze" }) do
+	do
+		local scenario = "supplies: " .. mode .. " disarms the separate button before the next scan"
+		fed(scenario, true, function(ns)
+			local b = button(ns)
+			if not b or not b:GetAttribute("macrotext1") then
+				fail(scenario, "SKIPPED -- the food button was not armed")
+				return
+			end
+			local direct = mode == "off"
+			if direct then
+				ns.addon:HandleSlash("off")
+				if b:IsShown() then fail(scenario, "off did not hide the button immediately") end
+				ns.addon:HandleSlash("on")
+				tick(ns)
+				b = button(ns)
+				ns.db.profile.enabled = false
+			else
+				ns.StartSnooze(5)
+			end
+			if not b then fail(scenario, "SKIPPED -- no button to press") return end
+			b.scripts.PreClick(b, "LeftButton", true)
+			if b:GetAttribute("macrotext1") ~= nil then
+				fail(scenario, "the consumable stayed armed after Manners was " .. mode)
+			end
+			if not direct and b:IsShown() then
+				fail(scenario, "the consumable button stayed visible after Manners was " .. mode)
+			end
+		end)
+	end
+end
+
 do
 	local scenario = "supplies: a right-click skips it for the skip time"
 	fed(scenario, true, function(ns)

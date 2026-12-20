@@ -246,6 +246,8 @@ Under `.claude/docs/`, each standing alone. Open the one your task touches.
 - `hard-rules.md`: the hard rules in full. Before touching `Prompt/`, a macro,
   a fight button or the listings.
 - `checks.md`: every check and flag, `--jobs`, CI, dev tools, audits. To pick a check.
+- `audits.md`: the full source-audit method: inventory, state lenses, concrete
+  findings, refutation, scenarios and mutations. Before a broad bug hunt or review.
 - `tests.md`: scenarios and mutations, names, anchors, timers. Before writing a test.
 - `release.md`: the release steps and versions. Before a release.
 - `translations.md`: locales, the addon's own words, the options layout's keys.

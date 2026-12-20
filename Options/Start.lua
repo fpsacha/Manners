@@ -434,6 +434,7 @@ Quick.VOICE = {
 	-- (prompt.thankDelay): written with the pick and then the player's to tune.
 	{ key = "thank", name = L["Only /thank people who buff me"], set = {
 		["speech.enabled"] = false, ["prompt.thankEmote"] = true, ["prompt.thankDelay"] = true,
+		["prompt.thankWhisper"] = false,
 	}, applyOnly = { ["prompt.thankDelay"] = true } },
 	{ key = "polite", name = L["A polite line"], lines = "polite", set = {
 		["speech.enabled"] = true, ["speech.channel"] = "SAY",
@@ -701,8 +702,10 @@ function Quick.GroupSummary()
 	local parts = {}
 	local gb = ns.db.profile.groupBuffs
 	if gb.use and ns.ClassHasGroupBuffs and ns.ClassHasGroupBuffs() then
+		local pinned = ns.PinnedBuff and ns.PinnedBuff()
 		for _, buff in ipairs(ns.CastableBuffs()) do
-			local info = ns.BuffInfo(buff)
+			local info = (not pinned or pinned.key == buff.key)
+				and ns.GroupBuffInfo(ns.db.profile, buff) or nil
 			-- GroupBuffs.lua casts one only with both a group rank and its reagent.
 			if info and info.groupRank and info.groupReagent and #parts == 0 then
 				local name = (ns.ReagentName and ns.ReagentName(info.groupReagent)) or tostring(info.groupReagent)

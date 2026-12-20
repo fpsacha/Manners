@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+*19 December 2026*
+
+### Highlights
+- **/thank people who buff me:** on WoW Forever, Manners now addresses the emote to the full name of the person who buffed you.
+
+### Fixes
+- **Clicks:** a name under the cursor keeps its place as the queue grows, a changed action moves aside instead of sending the old click, and queue rows leave the screen before combat locks them.
+- **Requests and group buffs:** people covered by a group cast are not asked as well, qualified names are kept separate, and pinned buffs are the only ones shared or advertised.
+- **Buff selection:** an active blessing of your own is not replaced when *Offer to* narrows who can receive it.
+- **Combat actions:** cure modifiers survive when the fight key owns the prompt, the resource threshold is honoured, reactive wards do not cover the cure button, and Flash Heal keeps each learned variant.
+- **Thank-yous:** a thank waiting for a press, a pause or the gap between thanks no longer goes to someone you have since ignored.
+- **Thank-yous:** when the game shows a surname or realm, thanking someone else with the same first name no longer counts against the giver.
+- **Modules:** Services no longer consumes unrelated requests or refreshment settings, consumables disarm immediately, first companion summons greet correctly, and achievement resets clear their session history.
+- **Options and diagnostics:** custom thanks survive pasted settings, painted looks honour *Icon size*, Move's *Reset all* is undoable, and the always-on ledger count follows the local day.
+- **Only /thank people who buff me:** choosing it switches off whispered thanks too.
+- **Only class buffs count as favours:** you can change this filter even if you only whisper thanks.
+- **Quick setup:** a buff set to *Only me* no longer counts towards the group buffs in the summary.
+- **Report a bug:** the trail says which emote Manners tried and how many the game echoed, even when none came back.
+- **Release tools:** release tags name the commit CI checked, mutation baselines include the release gates, and incomplete client data cannot replace the combat catalog.
+
 ## 1.16.1
 
 *19 December 2026*

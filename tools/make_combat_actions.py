@@ -188,6 +188,7 @@ def category_row(key, name, ranks, category, effects, cooldown):
 
 def action_rows(flavour, cache):
     client = Client(flavour, cache, False)
+    names = client.names
     misc = index_rows(client, "SpellMisc")
     cooldowns = index_rows(client, "SpellCooldowns")
     powers = index_rows(client, "SpellPower")
@@ -199,9 +200,9 @@ def action_rows(flavour, cache):
         "self_defense": 4, "self_heal": 5, "enemy_self_heal": 6, "self_resource": 7,
     }
     for spell, classes in spell_owners.items():
-        if spell not in client.names or passive(misc, spell):
+        if spell not in names or passive(misc, spell):
             continue
-        if internal_name(client.names[spell]) or client.names[spell] in PET_ONLY:
+        if internal_name(names[spell]) or names[spell] in PET_ONLY:
             continue
         casting = False
         for row in misc.get(spell, ()):
@@ -216,14 +217,14 @@ def action_rows(flavour, cache):
         if not (casting or has_cost or has_cooldown):
             continue
         category = classify(client.effects.get(spell, ()))
-        if not category and silences(client.names[spell], classes, client.effects.get(spell, ())):
+        if not category and silences(names[spell], classes, client.effects.get(spell, ())):
             category = "interrupt"
         if not category:
             continue
         for class_name in CLASSES[flavour]:
             if class_name not in classes:
                 continue
-            name = client.names[spell]
+            name = names[spell]
             group = grouped.setdefault((class_name, name, category), {
                 "key": "", "name": name,
                 "category": category, "ranks": [], "effects": [], "cooldown": 0,
@@ -254,6 +255,9 @@ def action_rows(flavour, cache):
         rows.sort(key=lambda row: (order[row["category"]], row["name"]))
     if any(len(rows) + 11 > 64 for rows in by_class.values()):
         raise ValueError("%s has a class with more than 64 combat action slots" % flavour)
+    if client.missing:
+        raise RuntimeError("%s: combat action tables missing: %s"
+                           % (flavour, ", ".join(client.missing)))
     return by_class
 
 
@@ -322,6 +326,14 @@ def render(data):
         "-- first, in this order, and a spell already there by id or by name (an",
         "-- ally's Barkskin beside your own) is not added twice.",
         "local function Named(key) return key and key:match(\"^combat%-[%w_]+%-(.+)$\") end",
+        "local function Split(old, category) return (old == \"self_heal\" and category == \"target_heal\")",
+        "\tor (old == \"target_heal\" and category == \"self_heal\") end",
+        "local function Seen(categories, category)",
+        "\tif not categories then return false end",
+        "\tif categories[category] then return true end",
+        "\tfor old in pairs(categories) do if not Split(old, category) then return true end end",
+        "\treturn false",
+        "end",
         "for _, catalogue in ipairs({ \"camelot\", \"vanilla\", \"tbc\", \"mists\", \"mainline\" }) do",
         "\tfor class, rows in pairs(GENERATED[catalogue] or {}) do",
         "\t\tlocal existing = ns.MOMENT_SETS[catalogue][class] or {}",
@@ -330,10 +342,12 @@ def render(data):
         "\t\tfor _, row in ipairs(existing) do",
         "\t\t\tlast = math.max(last, row.slot or 0)",
         "\t\t\tfor _, id in ipairs(row.ranks or {}) do used[id] = true end",
-        "\t\t\tif Named(row.key) then named[Named(row.key)] = true end",
+        "\t\t\tlocal name = Named(row.key)",
+        "\t\t\tif name then named[name] = named[name] or {}; named[name][row.category] = true end",
         "\t\tend",
         "\t\tfor _, row in ipairs(rows) do",
-        "\t\t\tlocal new = not named[Named(row.key)]",
+        "\t\t\tlocal name = Named(row.key)",
+        "\t\t\tlocal new = not Seen(named[name], row.category)",
         "\t\t\tfor _, id in ipairs(row.ranks) do if used[id] then new = false break end end",
         "\t\t\tif new then",
         "\t\t\t\tlast = last + 1",
@@ -342,7 +356,7 @@ def render(data):
         "\t\t\t\tns.MOMENT_DEFAULTS[row.key] = false",
         "\t\t\t\tns.MOMENT_KEYS[#ns.MOMENT_KEYS + 1] = row.key",
         "\t\t\t\tfor _, id in ipairs(row.ranks) do used[id] = true end",
-        "\t\t\t\tnamed[Named(row.key)] = true",
+        "\t\t\t\tnamed[name] = named[name] or {}; named[name][row.category] = true",
         "\t\t\tend",
         "\t\tend",
         "\tend",

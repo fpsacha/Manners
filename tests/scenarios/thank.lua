@@ -1,5 +1,5 @@
 -- "Thank them with an emote": a favour answered with
--- C_ChatInfo.PerformEmote("THANK", <their token>) -- DoEmote where the client
+-- C_ChatInfo.PerformEmote at the giver -- DoEmote where the client
 -- has only that -- whether or not the prompt could return it, and every reason
 -- it is not: off, a fight, an instance, chat held back, a token that no longer
 -- holds them, the two throttles, an emote call that is missing or throws, and
@@ -495,6 +495,11 @@ for _, case in ipairs({
 	end)
 end
 
+local function emoteTarget(unit)
+	if Mock.surnames then return table.concat(PEOPLE[unit], " ") end
+	return unit
+end
+
 -- C_ChatInfo.PerformEmote is the live call and is taken over DoEmote whenever
 -- the client has it: alone (the shim not loaded), or with DoEmote beside it.
 for _, case in ipairs({
@@ -509,11 +514,47 @@ for _, case in ipairs({
 	} }, function(ns)
 		if not noticed(scenario, ns, "nameplate1", favour(ns, "nameplate1")) then return end
 		if #shim > 0 then fail(scenario, "DoEmote was called with PerformEmote there") end
-		if #emotes ~= 1 or emotes[1][1] ~= "THANK" or emotes[1][2] ~= "nameplate1" then
-			fail(scenario, ("PerformEmote made %d emotes, not THANK at the token"):format(#emotes))
+		if #emotes ~= 1 or emotes[1][1] ~= "THANK" or emotes[1][2] ~= emoteTarget("nameplate1") then
+			fail(scenario, ("PerformEmote made %d emotes, not THANK at the giver"):format(#emotes))
 		end
 		if not (ns.thankLog.thanked and ns.thankLog.thanked.name == ns.UnitFullName("nameplate1")) then
 			fail(scenario, "the thank through PerformEmote was not written down")
+		end
+	end)
+end
+
+-- Issue 153: two priest buffs a second apart, no echo from the game.
+do
+	local scenario = "thank: a Forever nameplate gets one addressed emote even without an echo"
+	with(scenario, { class = "DRUID", before = function() Mock.knownSpells = { [9885] = true } end,
+		globals = { C_ChatInfo = { PerformEmote = function(token, target)
+		record(token, target)
+		return false
+	end } } }, function(ns)
+		if not Mock.surnames then return end
+		ns.db.profile.prompt.thankEmoteToken = "CURTSEY"
+		if not noticed(scenario, ns, "nameplate1", favour(ns, "nameplate1")) then return end
+		Mock.advance(1)
+		favour(ns, "nameplate1", 27841)
+		Mock.runTimers(4)
+		if #emotes ~= 1 or emotes[1][1] ~= "CURTSEY" or emotes[1][2] ~= "Anna Aim" then
+			fail(scenario, "expected one curtsey to the full name, got " .. tostring(emotes[1] and emotes[1][2]))
+		end
+		for _, t in ipairs(ns.addon.db.char.trail or {}) do
+			if t.text:find("tried /curtsey; the game echoed 0", 1, true) then return end
+		end
+		fail(scenario, "the trail did not identify the emote tried without an echo")
+	end)
+end
+
+do
+	local scenario = "thank: a withheld surname never sends a bare or untargeted emote"
+	with(scenario, { people = { nameplate1 = { "Anna", Mock.SECRET } },
+		globals = { C_ChatInfo = { PerformEmote = record } } }, function(ns)
+		if not Mock.surnames then return end
+		if not noticed(scenario, ns, "nameplate1", favour(ns, "nameplate1")) then return end
+		if #emotes ~= 0 or not ns.thankLog.skipped then
+			fail(scenario, "a secret surname did not hold back the emote")
 		end
 	end)
 end
@@ -548,13 +589,13 @@ do
 		end
 		Mock.advance(3)
 		favour(ns, "nameplate2")
-		if thanked("nameplate2") ~= 0 then
+		if thanked(emoteTarget("nameplate2")) ~= 0 then
 			fail(scenario, "a restricted answer did not hold the gap, which read backwards emotes at every favour")
 		end
 		answer = false
 		Mock.advance(11)
 		favour(ns, "nameplate3")
-		if thanked("nameplate3") ~= 1 then
+		if thanked(emoteTarget("nameplate3")) ~= 1 then
 			fail(scenario, "SKIPPED -- the favour after the gap was not tried")
 			return
 		end

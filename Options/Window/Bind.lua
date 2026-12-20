@@ -175,6 +175,9 @@ function B.Hidden(item)
 	if fixed == nil then fixed = def.guiHidden end
 	if fixed ~= nil then return fixed and true or false end
 	if def.hidden ~= nil and Ask(item, def.hidden, "hidden") then return true end
+	-- The filter also governs thanks on characters with no buff prompt
+	-- and therefore no Advanced tab.
+	if item.path == "advanced.owedClassBuffsOnly" then return false end
 	return GroupSays(item, "hidden")
 end
 

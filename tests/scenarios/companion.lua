@@ -72,6 +72,22 @@ do
 end
 
 do
+	local scenario = "companion: first summon greets without an earlier queue read"
+	with(scenario, function(ns)
+		out = false
+		findOption(ns.optionsTable, "beastCompanion").set(nil, true)
+		Mock.frameEvent("PLAYER_ENTERING_WORLD", true)
+		Mock.advance(15)
+		for _ = 1, 4 do ns.addon:Tick() end
+		out = true
+		for _ = 1, 2 do ns.addon:Tick() end
+		if ns.Beast.Companion.State().moment ~= "hello" then
+			fail(scenario, "the first summon was not observed without BuildQueue")
+		end
+	end)
+end
+
+do
 	local scenario = "companion: off by default, a long fight offers nothing"
 	with(scenario, function(ns)
 		if ns.db.profile.beast.companion ~= false then fail(scenario, "the switch is not off by default") end

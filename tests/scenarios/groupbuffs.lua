@@ -222,6 +222,27 @@ local function groupCast(ns)
 	return found, count
 end
 
+do
+	local scenario = "groupbuffs: a pin with no group version is not advertised in quick setup"
+	local ns, restore = session(scenario, {
+		class = "DRUID", known = { 9885, 21850, 9910 }, bags = { [WILD_THORNROOT] = 20 },
+		setup = function(addon)
+			local db = addon.db.profile
+			db.sources.group, db.buff.choice = true, "thorns"
+			db.groupBuffs.use, db.groupBuffs.atLeast = true, 1
+		end,
+	})
+	if ns then
+		local summary = ns.QuickSetup.GroupSummary()
+		if summary:find("Group buffs", 1, true) then
+			fail(scenario, "the pinned Thorns still advertised a group buff")
+		end
+		guarded(scenario, ns)
+	end
+	if restore then restore() end
+	Mock.reset()
+end
+
 local function covered(entry)
 	local out = { entry.name }
 	for _, name in ipairs(entry.groupCast.members) do out[#out + 1] = name end
@@ -752,9 +773,11 @@ do
 			fail(scenario, "SKIPPED -- the press did not cast the group spell: " .. flat(ran))
 		else
 			local after = ns.Ledger.Summary()
-			if after.given - before.given ~= 1 or after.totals.group - before.totals.group ~= 1 then
-				fail(scenario, ("one group cast counted as %d given today, %d to the group")
-					:format(after.given - before.given, after.totals.group - before.totals.group))
+			if after.given - before.given ~= 1 or after.casts - before.casts ~= 1
+				or after.totals.group - before.totals.group ~= 1 then
+				fail(scenario, ("one group cast counted as %d given today, %d casts, %d to the group")
+					:format(after.given - before.given, after.casts - before.casts,
+						after.totals.group - before.totals.group))
 			end
 			local given = ns.Ledger.Entries("given")[1]
 			if not (given and given.covered == 4 and given.spell == BRILLIANCE) then
@@ -1186,9 +1209,11 @@ do
 			fail(scenario, "SKIPPED -- the press was not the group cast at Cora: " .. flat(ran))
 		else
 			local after = ns.Ledger.Summary()
-			if after.given - before.given ~= 1 or after.totals.group - before.totals.group ~= 1 then
-				fail(scenario, ("a group cast aimed at a favour counted as %d given today, %d to the group")
-					:format(after.given - before.given, after.totals.group - before.totals.group))
+			if after.given - before.given ~= 1 or after.casts - before.casts ~= 1
+				or after.totals.group - before.totals.group ~= 1 then
+				fail(scenario, ("a group cast aimed at a favour counted as %d given today, %d casts, %d to the group")
+					:format(after.given - before.given, after.casts - before.casts,
+						after.totals.group - before.totals.group))
 			end
 			local given = ns.Ledger.Entries("given")[1]
 			if #ns.Ledger.Entries("given") ~= rows + 1 or not (given and given.covered == 4
@@ -1197,7 +1222,8 @@ do
 			end
 			ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-G7", BRILLIANCE)
 			local undone = ns.Ledger.Summary()
-			if #ns.Ledger.Entries("given") ~= rows or undone.given ~= before.given then
+			if #ns.Ledger.Entries("given") ~= rows or undone.given ~= before.given
+				or undone.casts ~= before.casts then
 				fail(scenario, "a late refusal left the group cast counted as given")
 			end
 			if not ns.owed["Cora Vell"] then
@@ -2063,6 +2089,9 @@ do
 			ns.db.profile.buff.meOnly.intellect = true
 			if ns.GroupReady(ns.db.profile, ns.CastableBuffs()) ~= nil then fail(scenario, "Only me leaves the group version ready") end
 			if groupCast(ns) then fail(scenario, "Only me, and the group cast is offered") end
+			if ns.QuickSetup.WhoSummary():find("Group buffs", 1, true) then
+				fail(scenario, "Only me still promises group buffs in quick setup")
+			end
 		end
 		guarded(scenario, ns)
 		restore()

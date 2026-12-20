@@ -820,6 +820,10 @@ function Ask.Find(queue, db, now)
 	local taken = {}
 	for _, entry in ipairs(queue) do
 		if entry.name then taken[entry.name] = true end
+		local group = entry.groupCast
+		if group and type(group.members) == "table" then
+			for _, name in ipairs(group.members) do taken[name] = true end
+		end
 	end
 	wipe(nearNow)
 

@@ -321,8 +321,7 @@ do
 		if thanked() > 0 then
 			fail(scenario, "a rogue thanked a buff that is not a class buff")
 		end
-		-- Ignore shields, heals and trinket procs is hidden from a rogue, and
-		-- read all the same.
+		-- Turning the filter off lets a heal count too.
 		ns.db.profile.sources.owedClassBuffsOnly = false
 		Mock.advance(20)
 		favour(ns, "nameplate2", REJUVENATION)
@@ -729,6 +728,18 @@ for _, case in ipairs({
 		elseif speech ~= "speech true/WHISPER/true" then
 			fail(scenario, "a hunter's What I say reset put back speech he cannot see: " .. speech)
 		end
+	end)
+end
+
+for _, class in ipairs({ "MAGE", "ROGUE" }) do
+	local scenario = "thank-everyone: a whisper alone lets me change the class buff filter as " .. class
+	window(scenario, { class = class }, function(ns, UI)
+		local db = ns.db.profile
+		db.sources.owed, db.prompt.thankEmote, db.prompt.thankWhisper = false, false, true
+		ns.OpenOptions("when")
+		local path = "advanced.owedClassBuffsOnly"
+		UI.Reveal(path)
+		if not UI.RowShown(path) or not live(UI, path) then fail(scenario, "the whisper filter is unavailable") end
 	end)
 end
 

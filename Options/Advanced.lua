@@ -518,10 +518,8 @@ function Page.BuildAdvancedTab()
 					.. " " .. L["The same goes for /thank people who buff me."],
 				order = 11,
 				width = "full",
-				hidden = NoOthers,
-				-- Live while either switch it filters is: the favour scan reads
-				-- the casters it lets through for both (Favours.lua, watching).
-				disabled = function() return not (S().owed or P().thankEmote) end,
+				hidden = function() return NoOthers() and not (P().thankEmote or P().thankWhisper) end,
+				disabled = function() return not (S().owed or P().thankEmote or P().thankWhisper) end,
 				get = sGet,
 				set = sSet,
 			},

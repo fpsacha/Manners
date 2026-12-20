@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import install_package
 import release
+import make_combat_actions
+from lupa.lua51 import LuaRuntime
 
 LAYOUT = ("Manners", {"Manners/Modules/X": "Manners_X"}, ["Libs/Test"], [])
 FIXTURES = ROOT / "tests" / "fixtures" / "release-gates"
@@ -77,6 +79,80 @@ def release_without_package_step():
     return status, output.getvalue()
 
 
+def tag_targets_checked_commit():
+    sha = "a" * 40
+    calls = []
+    old_run, old_find, old_watch = release.run, release.find_run, release.watch
+
+    def run(args, **kwargs):
+        calls.append(args)
+        stdout = sha if args[:3] == ["git", "rev-parse", "v9.9.9^{commit}"] else ""
+        return SimpleNamespace(stdout=stdout, stderr="", returncode=0)
+
+    release.run = run
+    release.find_run = lambda *args: (None, "not needed")
+    release.watch = lambda *args: True
+    try:
+        release.tag_and_release("9.9.9", "v9.9.9", "Manners 9.9.9", sha, 8, lambda number: None)
+    finally:
+        release.run, release.find_run, release.watch = old_run, old_find, old_watch
+    tags = [args for args in calls if args[:3] == ["git", "tag", "-a"]]
+    return len(tags) == 1 and tags[0][-1] == sha and ["git", "rev-parse", "v9.9.9^{commit}"] in calls
+
+
+def missing_combat_tables_are_refused():
+    old_client, old_index, old_owners = (
+        make_combat_actions.Client, make_combat_actions.index_rows, make_combat_actions.owners)
+    fake = SimpleNamespace(names={}, missing=["SpellName"])
+    make_combat_actions.Client = lambda *args: fake
+    make_combat_actions.index_rows = lambda *args: {}
+    make_combat_actions.owners = lambda *args: {}
+    try:
+        try:
+            make_combat_actions.action_rows("vanilla", "/unused")
+        except RuntimeError:
+            return True
+        return False
+    finally:
+        make_combat_actions.Client, make_combat_actions.index_rows, make_combat_actions.owners = (
+            old_client, old_index, old_owners)
+
+
+def generated_rows_keep_distinct_heal_variants():
+    row = lambda key, category, rank: {
+        "key": key, "category": category, "ranks": [rank], "needs": {},
+    }
+    data = {flavour: {} for flavour in make_combat_actions.FLAVOURS}
+    data["tbc"]["PRIEST"] = [
+        row("combat-self_heal-flash-heal", "self_heal", 43431),
+        row("combat-target_heal-flash-heal", "target_heal", 2061),
+        row("combat-self_defense-barkskin", "self_defense", 22812),
+        row("combat-target_heal-barkskin", "target_heal", 428713),
+    ]
+    lua = LuaRuntime()
+    lua.globals().GENERATED_SOURCE = make_combat_actions.render(data)
+    try:
+        lua.execute(r"""
+local context = {
+	MOMENT_SETS = { camelot = {}, vanilla = {}, tbc = {}, mists = {}, mainline = {} },
+	MOMENT_DEFAULTS = {}, MOMENT_KEYS = {},
+}
+MannersAPI = { ModuleContext = function() return context end }
+assert(loadstring(GENERATED_SOURCE))()
+local rows = context.MOMENT_SETS.tbc.PRIEST or {}
+local flash, barkskin = 0, 0
+for _, row in ipairs(rows) do
+	if row.key:find("flash%-heal") then flash = flash + 1 end
+	if row.key:find("barkskin") then barkskin = barkskin + 1 end
+end
+assert(flash == 2, "Flash Heal variants were collapsed: " .. flash)
+assert(barkskin == 1, "Barkskin was duplicated: " .. barkskin)
+""")
+        return True
+    except Exception:
+        return False
+
+
 failures = []
 
 status, output = scenario_parent("", -9)
@@ -100,10 +176,18 @@ if not rejected("dead-library", "Libs\\Test\\Missing.lua"):
 status, output = release_without_package_step()
 if status == 0 or "Released " in output:
     failures.append("release success was claimed without Package and publish")
+if not tag_targets_checked_commit():
+    failures.append("the release tag did not target and verify the checked commit")
+if "release-gates.py" not in (ROOT / "tests" / "selftest.py").read_text(encoding="utf-8"):
+    failures.append("selftest has no clean baseline for release-gates.py")
+if not missing_combat_tables_are_refused():
+    failures.append("missing combat tables generated a partial action catalog")
+if not generated_rows_keep_distinct_heal_variants():
+    failures.append("generated combat rows collapsed distinct heal or duplicate defense variants")
 
 if failures:
     for failure in failures:
         print("  release-gates: " + failure)
     raise SystemExit(1)
-print("release-gates: all 7 focused checks passed")
+print("release-gates: all 11 focused checks passed")
 print("RESULT: all checks passed")

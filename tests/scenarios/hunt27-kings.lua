@@ -161,6 +161,39 @@ local function macro(ns)
 	return ns.Prompt:GetButton():GetAttribute("macrotext1")
 end
 
+for _, client in ipairs(CLIENTS) do
+	local scenario = "hunt27-kings: " .. client .. ": a blessing held by Offer to is still coverage"
+	session(scenario, {
+		client = client,
+		classes = { party1 = "WARRIOR" },
+		setup = function(ns)
+			rawset(_G, "UnitInParty", function() return false end)
+			ns.db.profile.sources.strangers = true
+			ns.db.profile.buff.meOnly.might = true
+		end,
+	}, function(ns)
+		local buff = ns.FindBuff("PALADIN", "might")
+		local id = buff and buff.ranks[1]
+		-- The aura reader closes over the session's table, so put the active
+		-- blessing on before asking the queue.
+		local base = C_UnitAuras.GetUnitAuraBySpellID
+		rawset(_G, "C_UnitAuras", setmetatable({
+			GetUnitAuraBySpellID = function(unit, spellId)
+				if unit == "party1" and spellId == id then
+					return { spellId = id, expirationTime = Mock.now + 3600,
+						duration = 3600, sourceUnit = "player" }
+				end
+				return base(unit, spellId)
+			end,
+		}, { __index = C_UnitAuras }))
+		ns.ForgetAuraCache()
+		local byName = offers(ns, { classes = { party1 = "WARRIOR" } })
+		if byName.party1 then
+			fail(scenario, "an active owned Might was replaced by " .. tostring(byName.party1))
+		end
+	end)
+end
+
 local function flat(text)
 	return (tostring(text):gsub("\n", " / "))
 end

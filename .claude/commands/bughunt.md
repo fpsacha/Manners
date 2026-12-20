@@ -8,6 +8,10 @@ one git worktree and branch per area, merged afterwards by you. Areas: `$ARGUMEN
 and Favours.lua are shared by everything, so keep changes there to single lines).
 Write it as one Workflow script (`workflow-authoring` has the API).
 
+For the full source-level method, including the subsystem lenses, finding
+contract, concrete refutation probes and repeatable commands, read
+`.claude/docs/audits.md`. A smoke check is only the baseline for that work.
+
 **Setup (you, before the script).** `N` = the round number (`git branch` shows the
 last `rN/...`). Per area: `git worktree add <scratchpad>/wtN-<area> -b rN/<area> master`.
 Cores: `--jobs 2` for every agent, five areas at once (cores less two, shared).

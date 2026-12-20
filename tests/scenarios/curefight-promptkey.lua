@@ -271,6 +271,21 @@ do
 end
 
 do
+	local s = "curefight-promptkey: a fight-key owner leaves the cure's Shift clause alone"
+	with(s, { key = false }, function(ns)
+		Mock.bindings["SHIFT-E"] = PROMPT
+		ns.FightKey.Applies = function() return true end
+		Mock.frameEvent("UPDATE_BINDINGS")
+		ns.addon:Tick()
+		Mock.runTimers(0)
+		local macro = ns.CureFight:Button():GetAttribute("macrotext1")
+		if type(macro) ~= "string" or not macro:find("mod:shift", 1, true) then
+			fail(s, "the fight-key route took the cure's Shift clause: " .. tostring(macro))
+		end
+	end)
+end
+
+do
 	local s = "curefight-promptkey: nothing is shown in a fight with nobody needing a cure"
 	with(s, {}, function(ns)
 		pull(ns)

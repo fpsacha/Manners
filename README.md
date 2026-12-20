@@ -4,7 +4,7 @@
 in one press.**
 
 [![CI](https://github.com/fpsacha/Manners/actions/workflows/ci.yml/badge.svg)](https://github.com/fpsacha/Manners/actions/workflows/ci.yml)
-[![CurseForge](https://img.shields.io/badge/CurseForge-Manners-f16436)](https://wow.curseforge.com/projects/1705364)
+[![CurseForge](https://img.shields.io/badge/CurseForge-Manners-f16436)](https://www.curseforge.com/wow/addons/manners)
 [![Wago](https://img.shields.io/badge/Wago-Manners-c1272d)](https://addons.wago.io/addons/rNkgzlNa)
 [![Discord](https://img.shields.io/badge/Discord-Manners-5865f2)](https://discord.gg/JHc8YSDvur)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
@@ -14,7 +14,7 @@ in one press.**
 A priest buffs you in passing. By the time you find them among a dozen
 nameplates, they are gone. Manners saw who it was and put them on one button,
 *the prompt*. Press your key: they have your buff, and your own target comes
-straight back.
+straight back. Nothing casts without your press.
 
 Runs on **WoW Forever**, **Classic Era**, **Burning Crusade Classic**, **Mists
 of Pandaria Classic** and **retail**, in nine languages.
@@ -25,7 +25,7 @@ of Pandaria Classic** and **retail**, in nine languages.
   included, comes up on the prompt with the buff you owe them, remembered
   through a reload.
 - **Your group and passers-by.** Group members missing your buff first, then
-  players near you, with one group cast when you carry the reagent and top-ups
+  passers-by within reach, with one group cast when you carry the reagent and top-ups
   timed to each buff.
 - **Resurrection and cures** on the same button, and **courtesies** on request
   (water, portals, summons) with **Manners: Services**.
@@ -58,7 +58,7 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
 ## Installing
 
 Install from **[Wago](https://addons.wago.io/addons/rNkgzlNa)** (and WowUp),
-**[CurseForge](https://wow.curseforge.com/projects/1705364)**, or unzip a
+**[CurseForge](https://www.curseforge.com/wow/addons/manners)**, or unzip a
 [release](https://github.com/fpsacha/Manners/releases) into `Interface/AddOns`.
 The optional modules come in the same zip and are switched on in the sidebar, under *Optional modules*.
 
@@ -86,7 +86,9 @@ in chat, your group, then passers-by, each in its own colour; a buff you are
 missing yourself comes after those who buffed you or asked, or right after your
 target with *Myself first in line* (People, off). Click a name in
 the prompt's list to buff that person, right-click to skip them,
-shift-right-click to never offer them again.
+shift-right-click to never offer them again. The name under your cursor keeps
+its screen position while the queue changes, and a press is stopped if the
+action on screen no longer matches what is ready to run.
 
 <img src=".github/media/manners-list.png" alt="Click any name in the list: left-click buffs that person, right-click skips them, shift-right-click never offers them again" width="640">
 
@@ -236,13 +238,18 @@ buff is left off everybody that group version reaches for ten minutes.
 ### Words and emotes
 A quick choice that sets the rest, thanks, the line said when you buff, In
 character, whispers, and asking for a buff (with the order of the blessings
-to ask a paladin for). *Look puzzled at a buff that does nothing for me* (off) answers Blessing of
+to ask a paladin for). On WoW Forever, */thank people who buff me* uses the giver's full name
+while Manners can still see who it belongs to. Choosing *Only /thank people who buff me*
+turns off whispered thanks. *Only class buffs count as favours* under *Top-ups and favours*
+applies to both emotes and whispered thanks. A pending thank is skipped if you ignore the giver.
+*Look puzzled at a buff that does nothing for me* (off) answers Blessing of
 Might on a caster, or Arcane Intellect on a warrior or rogue, with a puzzled emote instead of thanks.
 *How often I say a line* (with every buff by default) can say a line with only one buff in two, three or five; the others are cast without a word, and a thank-you whisper or an ask is never held back.
 *Thank people while grouped* keeps the thanks out of a raid, or out of a party too; *Thank people in battlegrounds
 and arenas* (on) decides there. Under *Say a line when I buff someone*, *Say nothing in a party*, *Say nothing in a raid*
 and *Say my line in battlegrounds and arenas* (off) say where it goes. *Say a line in chat when I log in* can be unticked.
 *My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}` and `{buff}`.
+Pasting a settings string keeps those words when whispered thanks are already on.
 Asking for a buff you lack: *Wait between asks* (two minutes by default, 0 for
 none), *Someone I target can be asked at once* and *Lowest level to ask* set the
 pace; *Ask for my missing buffs now* (here, and the minimap menu) puts an ask

@@ -117,6 +117,23 @@ local function queue(ns, seconds)
 	return ns.BuildQueue()
 end
 
+do
+	local scenario = "res: a dead nameplate is never treated as a pointed passer-by"
+	with(scenario, {
+		names = { nameplate1 = { "Anna", "Aim" } },
+		known = { 2006, 2010, 10938, 10937, 2791, 1245, 1244, 1243 },
+	}, function(ns, world)
+		ns.db.profile.sources.res = true
+		ns.db.profile.sources.resStrangers = true
+		world.dead.nameplate1 = true
+		for _, entry in ipairs(queue(ns)) do
+			if entry.res and entry.name == "Anna Aim" then
+				fail(scenario, "a dead nameplate was offered as a dead passer-by")
+			end
+		end
+	end)
+end
+
 -- The resurrection offered to `name` alone, or nil; and the one for the group.
 local function resFor(list, name)
 	for _, entry in ipairs(list) do

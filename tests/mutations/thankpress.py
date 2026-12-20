@@ -6,6 +6,18 @@
 
 S = "runscenarios.py"
 
+mutate("Favours.lua",
+       "\t\tif ns.Ignored(unit or name, seen.guid) then return L[\"let go: they are on your ignore list\"] end\n",
+       "",
+       "thankpress: a queued thank ignores a new ignore",
+       expect="a thank went to the newly ignored giver", script=S)
+
+mutate("Options/Start.lua",
+       "\t\t[\"prompt.thankWhisper\"] = false,\n\t}, applyOnly = { [\"prompt.thankDelay\"] = true } },\n",
+       "\t}, applyOnly = { [\"prompt.thankDelay\"] = true } },\n",
+       "thankpress: Only thank keeps whispers",
+       expect="Only /thank clears an earlier whisper choice", script=S)
+
 # ------------------------------------------------ the setting
 mutate("Core.lua",
        "\t\t\tthankAsk = false,\n",
@@ -126,7 +138,11 @@ mutate("Prompt/Press.lua",
        expect="thankpress: unseen, no line left out is said at the press", script=S)
 
 mutate("Prompt/Press.lua",
-       "\tif S.current and top and top.name == S.current.name and (top.thank ~= nil) ~= (S.current.thank ~= nil) then\n",
+       "\tif S.current and top and top.name == S.current.name\n"
+       "\t\tand ((top.thank ~= nil) ~= (S.current.thank ~= nil)\n"
+       "\t\t\tor (top.ask ~= nil) ~= (S.current.ask ~= nil)\n"
+       "\t\t\tor (top.ask and S.current.ask and top.buff and S.current.buff\n"
+       "\t\t\t\tand top.buff.key ~= S.current.buff.key)) then\n",
        "\tif false then\n",
        "thankpress: a press on a thank casts a buff shown since",
        expect="thankpress: a press follows the panel's kind, a thank is never a cast", script=S)

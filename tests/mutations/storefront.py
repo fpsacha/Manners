@@ -109,15 +109,17 @@ mutate("README.md",
        expect="README.md's opening does not mention a blessing for each class", script=V)
 
 mutate(".github/curseforge-summary.txt",
-       "Your group, passers-by, resurrections and cures too.",
-       "Your group, passers-by missing yours, the dead of your group, and your own armors, auras, "
-       "aspects, poisons, food and more too.",
+       "One secure press buffs them back, helps your group and passers-by, resurrects and cures, and "
+       "keeps your own buffs up.",
+       "One secure press buffs them back, helps every member of your group and every passer-by, "
+       "resurrects the dead, cures them, and keeps every one of your own armors, auras, aspects, "
+       "poisons, flasks and foods up.",
        "storefront: the summary grows past one short line",
        expect="curseforge-summary.txt is", script=V)
 
 mutate(".github/curseforge-summary.txt",
-       "one press buffs them back and your target",
-       "one press settles it and your target",
+       "buffs them back",
+       "returns the courtesy",
        "storefront: the summary no longer says what the addon is for",
        expect="curseforge-summary.txt does not say what the addon is for", script=V)
 
@@ -130,8 +132,8 @@ mutate("README.md",
        expect="README.md describes manners-options.png", script=V)
 
 mutate(".github/curseforge-summary.txt",
-       "Your group, passers-by, resurrections",
-       "Your group, nearby players, resurrections",
+       "your group and passers-by",
+       "your group and nearby players",
        "storefront: the summary says nearby, not passer-by",
        expect="curseforge-summary.txt says", script=V)
 

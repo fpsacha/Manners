@@ -99,7 +99,7 @@ mutate("Prompt/List.lua",
 
 # A line whose person left handed the next name.
 mutate("Prompt/Rows.lua",
-       "\t\t\tif not out[i] then out[i] = Blank(name) end\n",
+       "\t\t\tif not out[place] then out[place] = Blank(name) end\n",
        "",
        "par-core1: a line whose person left takes the next name",
        expect="par-core1: the line under the cursor goes blank", script=S)
@@ -113,7 +113,7 @@ mutate("Prompt/Rows.lua",
 
 # The hold outliving the cursor.
 mutate("Prompt/Rows.lua",
-       "\t\tif not row.hovered then\n\t\t\trow.held = nil\n",
+       "\t\tif not row.hovered then\n\t\t\trow.held, row.heldListed = nil, nil\n",
        "\t\tif not row.hovered then\n",
        "par-core1: the line stays held once the cursor leaves",
        expect="with the cursor gone", script=S)

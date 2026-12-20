@@ -626,10 +626,15 @@ def tag_and_release(version, tag, title, sha, total, head):
     """Steps 5 to 8: tag, push the tag, wait for release.yml, report."""
     # 4. tag
     head(5)
-    r = run(["git", "tag", "-a", tag, "-m", title])
+    r = run(["git", "tag", "-a", tag, "-m", title, sha])
     if r.returncode != 0:
         say((r.stdout + r.stderr).strip())
         say("Stopped: could not tag. Master is pushed and green; tag by hand (RELEASING.md).")
+        return 1
+    peeled = git("rev-parse", tag + "^{commit}")
+    if peeled != sha:
+        say("Stopped: %s points at %s, not the checked commit %s. The tag was not pushed."
+            % (tag, peeled[:10] or "nothing", sha[:10]))
         return 1
     say("    %s on %s" % (tag, sha[:10]))
     head(6)

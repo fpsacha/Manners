@@ -37,13 +37,10 @@ ns.castWatch = { armed = false, seen = 0, named = 0, late = 0, several = 0, none
 -- thanking them with an emote
 --
 -- "/thank people who buff me" (off by default): every favour the aura scan
--- hands NoteFavour is answered with C_ChatInfo.PerformEmote("THANK", <their
--- token>), so the game says "You thank Anna." to you and everybody near. It
+-- hands NoteFavour can be answered with a directed emote. It
 -- answers being buffed, not the debt: whether you could return it, and People
--- who buff me, play no part, so a rogue thanks too. This is UNTESTED IN GAME:
--- the API documents a target name, not a unit token, and whether it is held
--- back like SendChatMessage is an assumption. Every doubt therefore ends in no
--- emote rather than a guess, and a throw is swallowed.
+-- who buff me, play no part, so a rogue thanks too. A named thank always
+-- needs a live unit that still holds the giver.
 ---------------------------------------------------------------------------
 
 -- What the game made of a thank (GitHub issue 112, "double thanked"): for
@@ -63,19 +60,37 @@ do
 	local heard = {} -- { text, at } of your own emotes no watch claimed, newest last
 	local HEARD_KEEP, HEARD_SECONDS = 8, 60
 	local warned = false
-	-- Whether `text` names `short` as a whole word: "Anna" is not named by
-	-- "You wave at Annabelle." A letter is A-Z, a-z or any byte of a UTF-8
+	-- The game may omit the surname or realm. A bare "Anna" still counts,
+	-- but not "Annabelle", "Anna Bell" for "Anna Aim", or another realm.
+	-- A letter is A-Z, a-z or any byte of a UTF-8
 	-- character (an accented name).
 	local function Letter(b)
 		return b ~= nil and (b >= 128 or (b >= 65 and b <= 90) or (b >= 97 and b <= 122))
 	end
-	local function Names(text, short)
+	local function Names(text, name)
+		local short = ns.FirstName(name) or name
 		if short == "" then return false end
+		local function capitalBefore(at)
+			local last = at - 1
+			while last > 0 and text:sub(last, last):match("%s") do last = last - 1 end
+			local first = last
+			while first > 0 and not text:sub(first, first):match("%s") do first = first - 1 end
+			local b = text:byte(first + 1)
+			return first > 0 and b ~= nil and (b >= 128 or (b >= 65 and b <= 90))
+		end
 		local from = 1
 		while true do
 			local s, e = text:find(short, from, true)
 			if not s then return false end
-			if not Letter(text:byte(s - 1)) and not Letter(text:byte(e + 1)) then return true end
+			if not Letter(text:byte(s - 1)) and not Letter(text:byte(e + 1)) then
+				-- A dash introduces a realm; on Forever a capitalised word can
+				-- be a surname. Keep ordinary prose such as "Anna warmly".
+				local qualified = text:sub(e + 1, e + 1) == "-"
+					or (ns.caps.unitNameIsSurname and text:find("^ [A-Z\128-\255]", e + 1))
+				if not qualified and not capitalBefore(s) then return true end
+				if name ~= short and text:sub(s, s + #name - 1) == name
+					and not Letter(text:byte(s + #name)) then return true end
+			end
 			from = s + 1
 		end
 	end
@@ -114,18 +129,31 @@ do
 			end
 		end
 	end
-	local function Echo(_, _, text, sender)
+	local function Echo(_, _, text, sender, ...)
 		text, sender = plain(text), plain(sender)
 		if type(text) ~= "string" or type(sender) ~= "string" then return end
 		Answered(text, sender)
 		local me = plain(UnitName("player"))
-		if type(me) ~= "string" or not (sender == me or sender == ns.UnitFullName("player") or sender:sub(1, #me + 1) == me .. "-") then return end
+		local guid = plain(select(10, ...))
+		local ownGuid = plain(UnitGUID("player"))
+		local mine = type(guid) == "string" and type(ownGuid) == "string" and guid == ownGuid
+		if type(guid) == "string" and type(ownGuid) == "string" and not mine then return end
+		if not mine then
+			mine = sender == me or sender == ns.UnitFullName("player")
+			if not mine and type(me) == "string" and sender:sub(1, #me + 1) == me .. "-" then
+				local realm = sender:sub(#me + 2)
+				local normalized = plain(_G.GetNormalizedRealmName and _G.GetNormalizedRealmName())
+				local own = normalized or plain(_G.GetRealmName and _G.GetRealmName())
+				mine = type(own) == "string" and ns.SameName(realm, own)
+			end
+		end
+		if type(me) ~= "string" or not mine then return end
 		-- An echo belongs to the thank whose name it holds, else to the newest.
 		-- One naming no open thank is also kept for ns.ThankedOutside: inside a
 		-- watch's three seconds, something else may have thanked somebody else.
 		local mine
 		for i = 1, #open do
-			if Names(text, open[i].short) then mine = open[i] break end
+			if Names(text, open[i].name) then mine = open[i] break end
 		end
 		if not mine then
 			heard[#heard + 1] = { text = text, at = GetTime() }
@@ -141,8 +169,8 @@ do
 		for i = 1, #open do
 			if open[i] == mine then
 				table.remove(open, i)
-				ns.Trail("thank", ("thanked with an emote; the game echoed %d emote(s) of yours in 3 s, %d naming them")
-					:format(mine.echoes, mine.named), mine.name)
+				ns.Trail("thank", ("tried /%s; the game echoed %d emote(s) of yours in 3 s, %d naming them")
+					:format(mine.token:lower(), mine.echoes, mine.named), mine.name)
 				if mine.named >= 2 and not warned then
 					warned = true
 					addon:Print(L["|cffffd100%s was thanked twice|r -- something besides Manners also thanks people who buff you. Switch one of them off (Manners: What I say, \"/thank people who buff me\")."]
@@ -152,21 +180,20 @@ do
 			end
 		end
 	end
-	function ns.WatchThankEcho(name)
+	function ns.WatchThankEcho(name, token)
 		if type(name) ~= "string" then return end
 		local timer = _G.C_Timer
 		if not (type(timer) == "table" and type(timer.After) == "function") then return end
-		local mine = { name = name, short = name:match("^[^%- ]+") or name, echoes = 0, named = 0 }
+		local mine = { name = name, token = token or "THANK", echoes = 0, named = 0 }
 		open[#open + 1] = mine
 		timer.After(3, function() ns.Guard("thank echo", Done, mine) end)
 	end
 	-- Whether an emote of yours named them in the last minute, outside Manners.
 	function ns.ThankedOutside(name, now)
 		if type(name) ~= "string" or #heard == 0 then return false end
-		local short = name:match("^[^%- ]+") or name
 		for i = #heard, 1, -1 do
 			local one = heard[i]
-			if now - one.at < HEARD_SECONDS and Names(one.text, short) then return true end
+			if now - one.at < HEARD_SECONDS and Names(one.text, name) then return true end
 		end
 		return false
 	end
@@ -287,12 +314,13 @@ do
 		return nil
 	end
 
-	-- C_ChatInfo.PerformEmote, which Blizzard's own chat box calls. The global
+	-- Forever's chat box passes a targetName to PerformEmote, not a nameplate
+	-- token (issue 153). Keep unit targeting elsewhere and for the legacy shim.
 	-- DoEmote is a deprecation shim, loaded only with the CVar
 	-- loadDeprecationFallbacks on and due to go at the next expansion.
 	local function EmoteCall()
 		local chat = _G.C_ChatInfo
-		if chat and type(chat.PerformEmote) == "function" then return chat.PerformEmote end
+		if chat and type(chat.PerformEmote) == "function" then return chat.PerformEmote, ns.caps.unitNameIsSurname end
 		return _G.DoEmote
 	end
 
@@ -325,6 +353,7 @@ do
 		if why then return why end
 		local unit = Holding(seen)
 		if not unit and not seen.byName then return L["no unit for them"] end
+		if ns.Ignored(unit or name, seen.guid) then return L["let go: they are on your ignore list"] end
 		if seen.byName then
 			local at = unseenAt[seen.key]
 			if at and now - at < SAME_LANDING then return L["thanked for that buff a moment ago"] end
@@ -414,16 +443,23 @@ do
 		-- reading thanks nobody after this (ThankUnseen, unseenAt).
 		if whispered and seen.byName then unseenAt[seen.key] = now end
 		local ok, answer = false, nil
+		local token
 		if emote then
 			-- pcall covers both an emote call that throws and one that is not there.
 			-- The emote the player chose, or the thanks it always was.
 			local prompt = ns.db and ns.db.profile and ns.db.profile.prompt
-			local token = ns.ThankEmoteToken(prompt)
+			token = ns.ThankEmoteToken(prompt)
 			-- A buff that does nothing for you: a puzzled look (prompt.thankOdd, off).
 			if odd then
 				token = ns.ODD_EMOTES[math.random(#ns.ODD_EMOTES)]
 			end
-			ok, answer = pcall(EmoteCall(), token, unit)
+			local call, useName = EmoteCall()
+			local target = unit
+			if useName then
+				-- A hidden surname must not turn into a first-name or untargeted emote.
+				target = unit and ns.WhisperName({ name = name, unit = unit })
+			end
+			if target then ok, answer = pcall(call, token, target) end
 		end
 		if not ok and not whispered then
 			Skip(name, now, L["the game would not do it"])
@@ -460,7 +496,7 @@ do
 			return L["the game said it was restricted"]
 		end
 		ns.thankLog.thanked = { name = name, at = now, answer = tostring(answer) }
-		ns.WatchThankEcho(name)
+		ns.WatchThankEcho(name, token)
 		CountThank()
 	end
 

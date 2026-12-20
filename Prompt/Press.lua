@@ -337,6 +337,24 @@ local function OnPreClick(self, mouseButton, down)
 	local top = Prompt:PickTop(queue, queue[1])
 	S.pickedFrom = queue
 	local named = Prompt:PanelName()
+	-- The ordinary hold may keep an ask after the scan has dropped it while
+	-- another person is still offered. A fresh ask for exactly the displayed
+	-- person and buff must exist before its whisper can run.
+	if S.current and S.current.ask and named == S.current.name then
+		local fresh
+		for _, candidate in ipairs(queue) do
+			if candidate.ask and candidate.name == S.current.name
+				and candidate.buff and S.current.buff
+				and candidate.buff.key == S.current.buff.key then
+				fresh = candidate
+				break
+			end
+		end
+		if not fresh then
+			Prompt:ApplyTarget(nil)
+			return
+		end
+	end
 	-- An empty queue under a panel still naming somebody: the press agrees with
 	-- the screen (at worst the game refuses the cast, in red) rather than
 	-- silently doing nothing. Not for somebody retired, and not under a flash
@@ -399,7 +417,11 @@ local function OnPreClick(self, mouseButton, down)
 	-- The press follows the panel's kind as well as its name: a thank-you
 	-- shown (ThankPress.lua) is never a cast at them, nor a buff shown an
 	-- emote at them in front of everybody.
-	if S.current and top and top.name == S.current.name and (top.thank ~= nil) ~= (S.current.thank ~= nil) then
+	if S.current and top and top.name == S.current.name
+		and ((top.thank ~= nil) ~= (S.current.thank ~= nil)
+			or (top.ask ~= nil) ~= (S.current.ask ~= nil)
+			or (top.ask and S.current.ask and top.buff and S.current.buff
+				and top.buff.key ~= S.current.buff.key)) then
 		Prompt:MovedOn(top)
 		return
 	end

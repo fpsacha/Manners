@@ -119,6 +119,10 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
     players who have (`db.global.authorBuffedBy`, by name) (`ns.NoteBuffedAuthor`,
     `ns.HeardAddonMessage`, Clicks.lua; deliberately not in the listings or the
     changelog).
+  - Forever (issue 153): for a named thank, Favours.lua still verifies the live
+    unit and any recorded GUID, then passes the full name to `C_ChatInfo.PerformEmote`
+    (`targetName`, checked by `ns.WhisperName`). Other clients and `DoEmote` keep
+    the unit token. No retry on a missing echo: the trail records the emote tried.
   - classic family (vanilla, tbc, mists): the combat log is read in addition
     to the aura scan (`ns.combatLogArmed`); never registered on modern clients
     (registration is refused there).

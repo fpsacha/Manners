@@ -215,6 +215,17 @@ withTree("painted-glass: the pieces follow the prompt's size and leave no gap wh
 	end
 end)
 
+withTree("painted-glass: Icon size changes the live painting without leaving its socket", function(ns, scenario)
+	local r, _, dress = up(ns, scenario, function(p)
+		p.width, p.height, p.iconSize = 220, 44, 15
+	end)
+	local art = painting(scenario, dress)
+	local icon = art and box(r.icon)
+	if not icon or not near(icon.w, 15, 0.5) then
+		fail(scenario, "a 15-point icon was drawn " .. tostring(icon and icon.w))
+	end
+end)
+
 -- ------------------------------------------------------------------ 4
 withTree("painted-glass: the icon sits in the socket and the words start in the well at three sizes", function(ns, scenario)
 	for _, size in ipairs({ { 220, 44 }, { 320, 58 }, { 400, 72 } }) do

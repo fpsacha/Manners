@@ -501,7 +501,9 @@ PromptMove.RegisterProvider({
 	end,
 	extras = {
 		{ key = "reset", text = L["Reset all"], width = 90, func = function()
+			local before = Mover.Snapshot()
 			if Moments:ResetPosition() then
+				Mover.Push(before)
 				ReplaceFight()
 				Moments.Preview(true, true)
 			end

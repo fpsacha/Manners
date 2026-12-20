@@ -146,13 +146,15 @@ local function Payload()
 	me.on = Sharing()
 	if me.on then
 		local castable = ns.CastableBuffs()
+		local pinned = ns.PinnedBuff and ns.PinnedBuff()
 		-- Able to cast it now, the reagent in the bags (GroupBuffs.lua): a `+`
 		-- names you the group's caster on every side.
 		local ready = ns.GroupStocked and ns.GroupStocked(db, castable)
 		for _, buff in ipairs(castable) do
 			-- Nor one held to yourself (Offer to: Only me): said here, the others
 			-- of your class would leave you a share that never gets it.
-			if not buff.oneTarget and not (db.buff.meOnly and db.buff.meOnly[buff.key]) then
+			if (not pinned or pinned.key == buff.key) and not buff.oneTarget
+				and not (db.buff.meOnly and db.buff.meOnly[buff.key]) then
 				me.keys[buff.key] = (ready and ready[buff.key]) and "group" or "single"
 			end
 		end

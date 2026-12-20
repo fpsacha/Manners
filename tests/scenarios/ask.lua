@@ -565,6 +565,7 @@ do
 			restoreUnits()
 			return
 		end
+
 		freshPrompt(ns, scenario)
 		ns.db.profile.sources.ask = true
 		ns.Ask.ARRIVE_SECONDS = 0
@@ -595,6 +596,86 @@ do
 			local top = ns.Prompt:Showing()
 			if top and top.ask then fail(scenario, "the ask is on the prompt ahead of your own buff") end
 		end
+		noErrors(scenario, ns)
+		restoreUnits()
+	end)
+end
+
+do
+	local scenario = "ask: a displayed buff cannot turn into a whisper on the press"
+	with(scenario, {}, function()
+		Mock.reset()
+		Mock.class = "MAGE"
+		Mock.unitClass = "PRIEST"
+		Mock.playerHeld = {}
+		local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
+		local ns = load(scenario)
+		if not ns then
+			restoreUnits()
+			return
+		end
+		freshPrompt(ns, scenario)
+		local db = ns.db.profile
+		db.sources.strangers, db.sources.self, db.sources.ask = true, false, true
+		ns.Ask.ARRIVE_SECONDS = 0
+		ns.Prompt:Refresh()
+		local shown = ns.Prompt:Showing()
+		if not (shown and not shown.ask and shown.name == "Anna Aim") then
+			fail(scenario, "SKIPPED -- no buff was displayed for Anna")
+			restoreUnits()
+			return
+		end
+		Mock.held = { [10157] = true }
+		ns.ForgetAuraCache()
+		ns.Ask.ForgetWorn()
+		local ran = pressButton(ns)
+		if ran then fail(scenario, "the displayed buff became a whisper: " .. ran:gsub("\n", " / ")) end
+		noErrors(scenario, ns)
+		restoreUnits()
+	end)
+end
+
+do
+	local scenario = "ask: a held ask cannot whisper to the other priest still on screen"
+	with(scenario, {}, function()
+		local ns, restoreUnits = ready(scenario, function()
+			return { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bert", "Bold" } }
+		end)
+		if not ns then return end
+		ns.Ask.Now()
+		ns.Prompt:Refresh()
+		local shown = ns.Prompt:Showing()
+		if not (shown and shown.ask and shown.name == "Anna Aim") then
+			fail(scenario, "SKIPPED -- Anna was not the displayed ask")
+			restoreUnits()
+			return
+		end
+		rawset(_G, "UnitAffectingCombat", function(unit)
+			return unit == "nameplate1"
+		end)
+		Mock.advance(0.1)
+		local ran = pressButton(ns)
+		if ran then fail(scenario, "the stale held ask ran: " .. ran:gsub("\n", " / ")) end
+		noErrors(scenario, ns)
+		restoreUnits()
+	end)
+end
+
+do
+	local scenario = "ask: members covered by a group cast are not asked as well"
+	with(scenario, {}, function()
+		local ns, restoreUnits = ready(scenario, function()
+			return { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bert", "Bold" } }
+		end)
+		if not ns then return end
+		ns.Ask.Now()
+		local buff = ns.FindBuff("MAGE", "intellect") or { key = "group", ranks = { 1459 } }
+		local queue = { {
+			name = "Anna Aim", buff = buff,
+			groupCast = { members = { "Bert Bold" } },
+		} }
+		local entry = ns.Ask.Find(queue, ns.db.profile, GetTime())
+		if entry then fail(scenario, "the group-cast member " .. tostring(entry.name) .. " was also asked") end
 		noErrors(scenario, ns)
 		restoreUnits()
 	end)

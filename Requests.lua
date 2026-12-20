@@ -476,13 +476,27 @@ do
 		end
 	end
 
+	-- An explicit realm or surname is part of a request's identity. A bare
+	-- sender may still match its first word, but two qualified names with the
+	-- same first word never match each other.
+	local function Qualified(name)
+		return type(name) == "string"
+			and (name:find("%-", 1, false) or (ns.caps.unitNameIsSurname and name:find("%s")))
+	end
+	local function RequestName(request, name, short, first)
+		if request.full then return SameName(request.full, name) end
+		if Qualified(request.name) and Qualified(name) then return SameName(request.name, name) end
+		if Qualified(request.name) and not Qualified(name) then
+			return SameName(FirstName(request.name), short)
+		end
+		return SameName(request.short, short)
+			or first ~= nil and SameName(request.short, first)
+	end
 	-- Whether a request was made by the person behind this unit: the GUID
-	-- where both sides have one, else the name or its first word, since a chat
-	-- sender on the client with surnames may be either.
-	local function Made(request, guid, short, first)
+	-- where both sides have one, else the qualified name or its first word.
+	local function Made(request, guid, name, short, first)
 		if request.guid and guid then return request.guid == guid end
-		if SameName(request.short, short) then return true end
-		return first ~= nil and SameName(request.short, first)
+		return RequestName(request, name, short, first)
 	end
 
 	-- A chat message from `channel` -- SAY, WHISPER and so on -- in the shape
@@ -511,7 +525,7 @@ do
 		-- A recognized newer message replaces the person's pending intent,
 		-- including when the combat policy below accepts none of it.
 		for i = #requests, 1, -1 do
-			if Made(requests[i], guid, short, nil) then table.remove(requests, i) end
+			if Made(requests[i], guid, sender, short, nil) then table.remove(requests, i) end
 		end
 		-- A buff in a fight is held only from a whisper. A service can instead
 		-- choose to hold the request or let the fighting message go.
@@ -560,7 +574,7 @@ do
 		if type(guid) ~= "string" then guid = nil end
 		local short, first = ShortName(full), FirstName(full)
 		for _, request in ipairs(requests) do
-			if Live(request, now) and Made(request, guid, short, first) then
+			if Live(request, now) and Made(request, guid, full, short, first) then
 				local pinned = ns.PinnedBuff()
 				local pool = {}
 				for _, buff in ipairs(candidates) do
@@ -607,7 +621,7 @@ do
 		if not (db and db.sources.asked) or type(full) ~= "string" then return false end
 		local short = ShortName(full)
 		for _, request in ipairs(requests) do
-			if Live(request, now) and (request.full == full or (request.full == nil and SameName(request.short, short)))
+			if Live(request, now) and RequestName(request, full, short, FirstName(full))
 				and (request.keys == ASK.ANY or request.keys[buffKey]) then
 				return true, request.keys ~= ASK.ANY and not request.generic, request.at
 			end
@@ -637,7 +651,7 @@ do
 			local request = requests[i]
 			-- A request a token has matched answers to the name it wrote on it,
 			-- and only that: another realm's Anna is a person of her own.
-			if request.full == name or (request.full == nil and SameName(request.short, short)) then
+			if RequestName(request, name, short, FirstName(name)) then
 				-- "buff pls" becomes the rest of what you can cast, each to be
 				-- given once: whether they carry a buff often cannot be read,
 				-- and then only this list stops the same one being offered

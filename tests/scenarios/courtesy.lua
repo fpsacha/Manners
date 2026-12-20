@@ -233,6 +233,26 @@ do
 end
 Mock.reset()
 
+do
+local scenario = "courtesy: suspending Services keeps a plain buff request"
+Mock.reset()
+Mock.class = "MAGE"
+local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
+local w = world({ known = MAGE })
+with(scenario, w.globals, function()
+	local ns = load(scenario)
+	if not ns then return end
+	ready(ns, scenario, { "courtesyRefresh" })
+	hear(ns, "CHAT_MSG_WHISPER", "buff pls", "Anna Aim", "Player-1-nameplate1")
+	ns.Courtesy.Suspend()
+	if not ns.RequestStanding(GetTime()) then
+		fail(scenario, "suspending Services removed the ordinary buff request")
+	end
+end)
+restoreUnits()
+Mock.reset()
+end
+
 -- ---------------------------------------------------------------- courtesy 2
 -- The words that ask for each, in the reader's own shapes, and the ones that
 -- ask for nothing.

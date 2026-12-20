@@ -766,6 +766,14 @@ local GENERATED = {
 -- first, in this order, and a spell already there by id or by name (an
 -- ally's Barkskin beside your own) is not added twice.
 local function Named(key) return key and key:match("^combat%-[%w_]+%-(.+)$") end
+local function Split(old, category) return (old == "self_heal" and category == "target_heal")
+	or (old == "target_heal" and category == "self_heal") end
+local function Seen(categories, category)
+	if not categories then return false end
+	if categories[category] then return true end
+	for old in pairs(categories) do if not Split(old, category) then return true end end
+	return false
+end
 for _, catalogue in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
 	for class, rows in pairs(GENERATED[catalogue] or {}) do
 		local existing = ns.MOMENT_SETS[catalogue][class] or {}
@@ -774,10 +782,12 @@ for _, catalogue in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" })
 		for _, row in ipairs(existing) do
 			last = math.max(last, row.slot or 0)
 			for _, id in ipairs(row.ranks or {}) do used[id] = true end
-			if Named(row.key) then named[Named(row.key)] = true end
+			local name = Named(row.key)
+			if name then named[name] = named[name] or {}; named[name][row.category] = true end
 		end
 		for _, row in ipairs(rows) do
-			local new = not named[Named(row.key)]
+			local name = Named(row.key)
+			local new = not Seen(named[name], row.category)
 			for _, id in ipairs(row.ranks) do if used[id] then new = false break end end
 			if new then
 				last = last + 1
@@ -786,7 +796,7 @@ for _, catalogue in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" })
 				ns.MOMENT_DEFAULTS[row.key] = false
 				ns.MOMENT_KEYS[#ns.MOMENT_KEYS + 1] = row.key
 				for _, id in ipairs(row.ranks) do used[id] = true end
-				named[Named(row.key)] = true
+				named[name] = named[name] or {}; named[name][row.category] = true
 			end
 		end
 	end

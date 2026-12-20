@@ -34,8 +34,8 @@ mutate(F,
        expect="curefight-promptkey: the button says press E when only the prompt's key casts it", script=S)
 
 mutate(F,
-       "\tif slot.index == 1 and PromptKeyOn(Profile()) and type(GetBindingKey)",
-       "\tif false and PromptKeyOn(Profile()) and type(GetBindingKey)",
+       "\tif slot.index == 1 and PromptKeyForCure(Profile()) and type(GetBindingKey)",
+       "\tif false and PromptKeyForCure(Profile()) and type(GetBindingKey)",
        "curefight-promptkey: Shift clause kept under a Shift prompt key",
        expect="curefight-promptkey: a prompt key with Shift drops the Shift clause from the cure's macro", script=S)
 

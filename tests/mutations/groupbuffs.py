@@ -5,6 +5,13 @@
 
 S = "runscenarios.py"
 
+mutate("Options/Start.lua",
+       "\t\t\tlocal info = (not pinned or pinned.key == buff.key)\n"
+       "\t\t\t\tand ns.GroupBuffInfo(ns.db.profile, buff) or nil\n",
+       "\t\t\tlocal info = ns.BuffInfo(buff)\n",
+       "groupbuffs: quick setup counts a self-only buff",
+       expect="Only me still promises group buffs in quick setup", script=S)
+
 # ------------------------------------------------ the data and the probe
 mutate("Core.lua",
        "\t\t\t\tinfo.groupIcon = safecall(C_Spell and C_Spell.GetSpellTexture, rank.id)\n\t\t\t\tbreak\n",

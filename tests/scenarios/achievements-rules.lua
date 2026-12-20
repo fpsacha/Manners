@@ -270,10 +270,48 @@ do
 			settled(api, name, nil, { res = true, inGroup = true })
 			Mock.advance(160)
 		end
+
 		want("wipes", 0, "the three took longer than five minutes")
 		Mock.advance(601)
 		api:Fire("Favour.Received", { name = "Anna" })
 		want("secondwind", 0, "more than ten minutes after")
+	end)
+end
+
+do
+	local scenario = P .. "starting over clears the session's wipe history"
+	clocked(scenario, START, as("PRIEST"), function(ns, api)
+		local function raise(name) settled(api, name, nil, { res = true, inGroup = true }) end
+		raise("Anna")
+		Mock.advance(10)
+		raise("Bo")
+		local reset = H.findOption(ns.optionsTable, "achievementReset")
+		reset.func()
+		Mock.advance(10)
+		raise("Cy")
+		local wipes = ns.Achievements.State().metrics.wipes or 0
+		if wipes ~= 0 then fail(scenario, "the reset record still inherited " .. wipes .. " wipes") end
+	end)
+end
+
+do
+	local scenario = P .. "starting over twice still undoes the first reset"
+	clocked(scenario, START, as("PRIEST"), function(ns, api)
+		local function raise(name) settled(api, name, nil, { res = true, inGroup = true }) end
+		raise("Anna")
+		Mock.advance(10)
+		raise("Bo")
+		local reset = H.findOption(ns.optionsTable, "achievementReset")
+		local undo = H.findOption(ns.optionsTable, "achievementUndo")
+		reset.func()
+		reset.func()
+		undo.func()
+		Mock.advance(10)
+		raise("Cy")
+		local wipes = ns.Achievements.State().metrics.wipes or 0
+		if wipes ~= 1 then
+			fail(scenario, "Undo after two resets restored " .. wipes .. " wipes, not 1")
+		end
 	end)
 end
 

@@ -55,6 +55,30 @@ do
 	end
 end
 
+do
+	local scenario = "combat-actions: a priest with base Flash Heal keeps the target-heal action"
+	for _, flavour in ipairs({ "tbc", "mists", "mainline" }) do
+		Mock.reset()
+		Mock.setFlavour(flavour)
+		Mock.class = "PRIEST"
+		Mock.knownSpells = { [2061] = true }
+		local ns = load(scenario)
+		if ns then
+			drive(scenario, ns)
+			ns.Guard("probe combat actions", ns.ProbeCapabilities)
+			local found = false
+			for _, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do
+				local row = entry.row
+				if row and row.category == "target_heal" and row.key:find("flash%-heal") then
+					found = true
+				end
+			end
+			if not found then fail(scenario, flavour .. " lost the target-heal row for spell 2061") end
+		end
+		Mock.reset()
+	end
+end
+
 local scenario = "combat-actions: every client and class has an off-by-default detected action"
 Mock.reset()
 local ns = load(scenario)
@@ -495,7 +519,8 @@ do
 			rawset(_G, "UnitIsDeadOrGhost", function() return false end)
 			rawset(_G, "UnitHealth", function(unit) return unit == "party1" and 5 or 100 end)
 			rawset(_G, "UnitHealthMax", function() return 100 end)
-			rawset(_G, "UnitPower", function() return 10 end)
+			local power = 10
+			rawset(_G, "UnitPower", function() return power end)
 			rawset(_G, "UnitPowerMax", function() return 100 end)
 			rawset(_G, "UnitPowerType", function() return 0 end)
 			rawset(_G, "UnitPowerPercent", nil)
@@ -509,6 +534,11 @@ do
 			if ns.Sense.friendlowhealth(slot) ~= "no" then fail(scenario, "a healthy friendly target was called low") end
 			if ns.Sense.partylowhealth(slot) ~= "yes" then fail(scenario, "a low-health group member was missed") end
 			if ns.Sense.lowpower(slot) ~= "yes" then fail(scenario, "low primary resource was missed") end
+			power = 30
+			ns.db.profile.moments.mana = 40
+			if ns.Sense.lowpower(slot) ~= "yes" then
+				fail(scenario, "the Resource below setting was ignored for primary resource")
+			end
 			if ns.Sense.missingown(slot) ~= "yes" then fail(scenario, "a missing own protection was missed") end
 			aura = { spellId = 17 }
 			if ns.Sense.missingown(slot) ~= "no" then fail(scenario, "an active own protection was called missing") end

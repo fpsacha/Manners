@@ -2853,6 +2853,10 @@ do
 				-- read too: ours still on them covers them, and the walk would
 				-- otherwise offer a blessing that replaces it.
 				local castable = Castable(opts, buff)
+				if not castable and not pinned then
+					local held, _, mine = has(buff, opts)
+					if held == true and mine ~= false then return nil, true end
+				end
 				if castable or buff.groupOnly then
 					-- One they could give themselves is still read: ours on them
 					-- covers them like any other, but it is never what they get.
@@ -7384,6 +7388,8 @@ function addon:TickBody()
 	-- Before the repaint, which then puts the prompt back.
 	ns.EndSnoozeIfDue(now)
 	ns.Prompt:Refresh()
+	local ledgerBox = ns.LedgerBox
+	if ledgerBox and ledgerBox.Tick then ledgerBox.Tick() end
 	-- The consumables button, when it is switched on (Prompt/Supplies.lua):
 	-- with it off and never made, a scan pays nothing for it, not even a pcall.
 	local supplies = ns.Supplies

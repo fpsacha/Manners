@@ -92,3 +92,18 @@ do
 		end
 	end)
 end
+
+do
+	local scenario = "thankown-fix: a settings paste cannot replace active custom thanks"
+	with(scenario, function(ns)
+		local db = ns.db.profile
+		db.prompt.thankWhisper = true
+		db.speech.thankOwn = "Their line"
+		local pasted = ns.ExportSettings()
+		db.speech.thankOwn = "My line"
+		local ok = ns.ImportSettings(pasted)
+		if not ok or db.speech.thankOwn ~= "My line" then
+			fail(scenario, "the pasted line replaced the active custom thanks with " .. tostring(db.speech.thankOwn))
+		end
+	end)
+end

@@ -99,10 +99,10 @@ mutate(P,
        "move-mode: the cure is read after break free was put again",
        expect=STAND, script=S)
 mutate(P,
+       "\t\t\tlocal before = Mover.Snapshot()\n\t\t\tif Moments:ResetPosition() then\n\t\t\t\tMover.Push(before)\n\t\t\t\tReplaceFight()\n",
        "\t\t\tif Moments:ResetPosition() then\n\t\t\t\tReplaceFight()\n",
-       "\t\t\tif Moments:ResetPosition() then\n",
        "move-mode: Reset all forgets the places but leaves the buttons where they were dragged",
-       expect=STAND, script=S)
+       expect="move-mode: Reset all is one undoable step and Discard restores every place", script=S)
 mutate(M,
        "\tlocal dx, dy = Round(x - (from[1] - sw / 2)), Round(y - (from[2] - sh / 2))\n",
        "\tlocal dx, dy = x - (from[1] - sw / 2), y - (from[2] - sh / 2)\n",

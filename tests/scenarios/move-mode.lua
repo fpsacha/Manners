@@ -266,6 +266,31 @@ do
 end
 
 do
+	local scenario = "move-mode: Reset all is one undoable step and Discard restores every place"
+	local ns = ready(scenario, { forsaken = true })
+	if ns then
+		local PM, Mover = ns.PromptMove, ns.Mover
+		local m = ns.db.profile.moments
+		m.promptX, m.promptY = 120, 80
+		m.places = { ["@breakfree"] = { x = 40, y = 60 } }
+		m.attach = { ["@breakfree"] = "right" }
+		PM.Begin()
+		local reset = Mover.Bar(true).extras.reset
+		reset:GetScript("OnClick")(reset)
+		if not Mover.CanUndo() or not Mover.Dirty() then
+			fail(scenario, "Reset all did not become one undoable step")
+		end
+		PM.Discard()
+		if m.promptX ~= 120 or m.promptY ~= 80
+			or not (m.places and m.places["@breakfree"] and m.places["@breakfree"].x == 40)
+			or not (m.attach and m.attach["@breakfree"] == "right") then
+			fail(scenario, "closing without saving did not restore the pre-reset places")
+		end
+	end
+	done()
+end
+
+do
 	local scenario = "move-mode: a prompt drop leaves both fight buttons where they stand, as their frames say"
 	local ns, button, p = forsaken(scenario, { frac = 0.4 })
 	if ns then

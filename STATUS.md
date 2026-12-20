@@ -14,7 +14,13 @@ stands now. Keep it short: what ships goes to the history file or away.
   plainly detected action; a game-painted-only card stays click-only. Issue 122 is closed "Fixed in v1.16.1".
 - **Checks:** the 229-step release gate passed; the controller's focused scenarios and both new mutations passed,
   as did validate, anchors, locales, looks, fuzz and all five clients' release suites.
-- **In flight:** no feedback worktree or workflow. `Manners-wt-german` holds `german-address` (German address
+- **In flight:** issue 153 (unreleased): Forever's directed emote now uses the verified full name, not a unit
+  token. The report showed both buffs, one attempt and zero echoes; the next report can identify the emote
+  tried. Delivery in game remains unconfirmed. The same worktree fixes ignored givers, namesakes,
+  the emote-only preset, the whisper-only filter and the *Only me* group summary. A 30-finding
+  source audit is now in the branch with click, queue, combat, optional-module, ledger and
+  release-tool fixes plus the repeatable audit method in `.claude/docs/audits.md`.
+- `Manners-wt-german` holds `german-address` (German address
   wording, not merged as a branch; leave for the owner). `Manners-wt-handdrawn` is the owner's own look; never touch it.
 - **Waiting on the owner:** whether `Manners-menu-spec/` can go, and the three menu icons still using fallbacks.
 - **Waiting on players:** none. Issue 140 stays open only as a scope decision; its French player reply is posted.

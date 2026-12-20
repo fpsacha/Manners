@@ -360,6 +360,7 @@ do
 				.. tostring(rowName(r, 2)))
 			return
 		end
+
 		local button = r.rowButtons[1]
 		button.scripts.OnEnter(button)
 		-- Bert walks off: still remembered, and now sorted after the two in reach.
@@ -384,6 +385,32 @@ do
 		scan(ns)
 		if rowName(r, 1) == BERT then
 			fail(scenario, "with the cursor gone, the first line still holds Bert out of the queue's order")
+		end
+	end)
+end
+
+do
+	local scenario = "par-core1: an above-list click keeps its physical row as names are added"
+	session(scenario, {
+		nameplate1 = PEOPLE.nameplate1, nameplate2 = PEOPLE.nameplate2, nameplate3 = PEOPLE.nameplate3,
+	}, function(ns, p)
+		p.point, p.relPoint, p.x, p.y = "BOTTOM", "BOTTOM", 0, 80
+		p.showQueue, p.queueRows, p.clickRows = true, 3, true
+		ns.Prompt:GetButton().GetCenter = function() return 100, 100 end
+	end, function(ns, names, r)
+		if not ns.Prompt.state.queueAbove then
+			fail(scenario, "SKIPPED -- the queue is not above the prompt")
+			return
+		end
+		local first = r.rowButtons[1]
+		first.scripts.OnEnter(first)
+		names.nameplate4 = PEOPLE.nameplate4
+		ns.nameplateUnits.nameplate4 = true
+		scan(ns)
+		local physical = r.rowButtons[2]
+		local ran = clickRow(physical)
+		if not (ran and ran:find("Bert", 1, true)) then
+			fail(scenario, "the old physical row cast " .. tostring(ran and ran:gsub("\n", " / ")))
 		end
 	end)
 end

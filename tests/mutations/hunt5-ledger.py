@@ -130,8 +130,8 @@ mutate("Ledger.lua",
        "hunt5 ledger: a folded favour is counted twice today",
        expect=UNDO, script=S)
 mutate("Ledger.lua",
-       "\t\t\ts.today[key] = Whole(today[key]) and today[key] or 0\n",
-       "\t\t\ts.today[key] = today[key]\n",
+       "\t\t\tif key ~= \"casts\" then s.today[key] = Whole(today[key]) and today[key] or 0 end\n",
+       "\t\t\tif key ~= \"casts\" then s.today[key] = today[key] end\n",
        "hunt5 ledger: a damaged count of today's favours trusted",
        expect=BUSY, script=S)
 mutate("Ledger.lua",

@@ -35,6 +35,12 @@ local function Active()
 	return api:ModuleActive("achievements") == true
 end
 
+function A.SwapRaised(next)
+	local old = raised
+	raised = type(next) == "table" and next or {}
+	return old
+end
+
 ---------------------------------------------------------------------------
 -- days, as "20261218", on the calendar: a day is an hour short or long when
 -- the clocks change, so none is ever found by counting seconds back

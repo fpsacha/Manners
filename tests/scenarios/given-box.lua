@@ -57,3 +57,49 @@ do
 	end
 	Mock.reset()
 end
+
+do
+	local scenario = "given-box: a requested buff counts today and the day rolls forward"
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		ns.LedgerBox.Set(true)
+		ns.db.profile.givenBox = true
+		ns.Ledger.Settled("Anna Aim", nil, {
+			buffKey = "intellect", reason = "asked", inGroup = false,
+		}, 10157)
+		local box = ns.LedgerBox.Frame()
+		local text = box and box.text:GetText() or ""
+		if not text:find("1 today", 1, true) then
+			fail(scenario, "a requested cast did not count today: " .. text)
+		end
+		Mock.advance(86460)
+		ns.addon:Tick()
+		text = box and box.text:GetText() or ""
+		if not text:find("0 today", 1, true) then
+			fail(scenario, "the visible box kept yesterday's count: " .. text)
+		end
+	end
+	Mock.reset()
+end
+
+do
+	local scenario = "given-box: an old same-day ledger keeps its previous cast count"
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		ns.db.char.ledger = {
+			entries = {},
+			totals = { received = 0, returned = 2, letGo = 0, group = 3, strangers = 1 },
+			today = { day = time() - 86400, given = 3, received = 2, returned = 2, useless = 0 },
+		}
+		ns.Ledger.Load()
+		local today, total = ns.LedgerBox.Counts()
+		if today ~= 5 or total ~= 6 then
+			fail(scenario, ("the old same-day counts became %d today and %d in all"):format(today, total))
+		end
+	end
+	Mock.reset()
+end

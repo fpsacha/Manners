@@ -248,7 +248,7 @@ WHY.covered = true
 local FILTERS = { all = true, favours = true, given = true }
 local TOTALS = { "received", "returned", "letGo", "group", "strangers" }
 -- Today's counts of favours, kept beside today's count of gifts.
-local TODAY = { "received", "returned", "useless" }
+local TODAY = { "received", "returned", "useless", "casts" }
 local POINTS = {
 	CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,
 	TOPLEFT = true, TOPRIGHT = true, BOTTOMLEFT = true, BOTTOMRIGHT = true,
@@ -552,9 +552,11 @@ local function Repair(char)
 	-- that is not a whole number reads as none.
 	local today = s.today
 	if type(today) == "table" and CleanTime(today.day) and Whole(today.given) then
-		s.today = { day = today.day, given = today.given }
+		local oldCasts = Whole(today.casts) and today.casts
+			or (today.given + math.max(0, Whole(today.returned) and today.returned or 0))
+		s.today = { day = today.day, given = today.given, casts = oldCasts }
 		for _, key in ipairs(TODAY) do
-			s.today[key] = Whole(today[key]) and today[key] or 0
+			if key ~= "casts" then s.today[key] = Whole(today[key]) and today[key] or 0 end
 		end
 	else
 		s.today = nil
@@ -590,7 +592,7 @@ end
 local function Today(s, now)
 	local day = StartOfToday(now)
 	if not (s.today and s.today.day == day) then
-		s.today = { day = day, given = 0, received = 0, returned = 0, useless = 0 }
+		s.today = { day = day, given = 0, received = 0, returned = 0, useless = 0, casts = 0 }
 	end
 	return s.today
 end
@@ -803,7 +805,8 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 	end
 
 	local gave = GaveSpell(pending, spellId)
-	local undo = { name = name, clock = clock }
+	local countCast = type(pending) ~= "table" or pending.secondary ~= true
+	local undo = { name = name, clock = clock, castAt = countCast and now or nil }
 	local today = Today(s, now)
 	if wasOwed then
 		local e = FindOpen(s, name)
@@ -823,6 +826,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		end
 		e.state, e.doneAt, e.gave = "returned", now, gave
 		Bump(s, "returned")
+		if countCast then today.casts = today.casts + 1 end
 		-- Today's headline scores the favours received today, so a return
 		-- counts for today only when the favour does.
 		if StartOfToday(e.at) == today.day then today.returned = today.returned + 1 end
@@ -846,6 +850,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		Append(s, e)
 		Bump(s, to == "group" and "group" or "strangers")
 		if not asked then today.given = today.given + 1 end
+		if countCast then today.casts = today.casts + 1 end
 		undo.entry, undo.to = e, to
 	end
 	recent[#recent + 1] = undo
@@ -871,6 +876,7 @@ function Ledger.Refused(name, clock)
 	-- the same, and a favour Core has just put back gets its owed row back, or
 	-- the next return would make a row and count the favour twice.
 	local e = undo.entry
+	if undo.castAt then Untoday(s, "casts", undo.castAt) end
 	if undo.to then
 		Remove(s, e)
 		Bump(s, undo.to == "group" and "group" or "strangers", -1)
@@ -1037,7 +1043,7 @@ end
 -- scores you against. A buff somebody asked for is not in `given`.
 function Ledger.Summary()
 	local s, now = Store(), Wall()
-	local out = { received = 0, returned = 0, useless = 0, given = 0, owed = 0,
+	local out = { received = 0, returned = 0, useless = 0, given = 0, casts = 0, owed = 0,
 		totals = { received = 0, returned = 0, letGo = 0, group = 0, strangers = 0 } }
 	if not s or not now then return out end
 	local today = StartOfToday(now)

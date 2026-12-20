@@ -219,6 +219,10 @@ local keyOwner
 local function PromptKeyOn(db)
 	return db ~= nil and db.prompt ~= nil and db.prompt.cureFightPromptKey == true
 end
+local function PromptKeyForCure(db)
+	return PromptKeyOn(db) and not (ns.FightKey and ns.FightKey.Applies
+		and ns.FightKey.Applies(db))
+end
 -- Out of a fight only: a binding is never set or cleared under the lockdown.
 local function ClearPromptKey()
 	if InCombatLockdown() then return end
@@ -1338,7 +1342,7 @@ local function ReadKey(slot)
 	-- The prompt's own keys may carry the cure for a fight (ArmPromptKey): one
 	-- with Shift or Ctrl in it would hold that modifier on every press.
 	-- (With the keys of a bar button holding the Manners macro besides.)
-	if slot.index == 1 and PromptKeyOn(Profile()) and type(GetBindingKey) == "function" then
+	if slot.index == 1 and PromptKeyForCure(Profile()) and type(GetBindingKey) == "function" then
 		local pkeys = ns.PromptKeys()
 		for i = 1, #pkeys do
 			if pkeys[i]:upper():find("SHIFT%-") then slot.shiftKey = true end
@@ -1438,7 +1442,7 @@ function CureFight:Refresh()
 	if second.button then SetMouse(second, each) end
 	armedList, armedTwo, placedEach = list, two, each
 	armedShift, armedCtrl, placedChoice = shiftOn, ctrlOn, ChoiceKey(db)
-	placedPromptKey = PromptKeyOn(db)
+	placedPromptKey = PromptKeyForCure(db)
 	-- The kinds a press can cast: Shift's and Ctrl's only while they are free,
 	-- or while Shift's cure has a button of its own.
 	armedKinds = {}
@@ -1510,8 +1514,8 @@ function CureFight:Wanted()
 		elseif on then
 			local p = db.prompt
 			if ns.CureFightSpells() ~= armedList or p.iconSize ~= placedIcon or p.scale ~= placedScale
-				or EachCure(db) ~= placedEach or ChoiceKey(db) ~= placedChoice
-					or PromptKeyOn(db) ~= placedPromptKey or PeopleOn(db) ~= placedPeople then
+					or EachCure(db) ~= placedEach or ChoiceKey(db) ~= placedChoice
+					or PromptKeyForCure(db) ~= placedPromptKey or PeopleOn(db) ~= placedPeople then
 				changed = true
 			else
 				-- `or nil`: Applies answers false, which is not nil.

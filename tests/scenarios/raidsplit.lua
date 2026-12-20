@@ -235,6 +235,24 @@ local function line(map)
 	return table.concat(out, ", ")
 end
 
+do
+	local scenario = "raidsplit: a pinned spell is the only one announced to peers"
+	local chars = party()
+	chars[1].class = "DRUID"
+	with(scenario, {
+		chars = chars, known = { 9885, 21850, 9910 }, bags = { [17026] = 20 },
+	}, function(ns)
+		local db = ns.db.profile
+		db.sources.share, db.groupBuffs.use, db.buff.choice = true, true, "thorns"
+		ns.Guard("probe", ns.ProbeCapabilities)
+		ns.Share.Compute()
+		local text = ns.Share.Text(ns.Share.me, false)
+		if text:find("motw", 1, true) then
+			fail(scenario, "the hello still advertised Mark while Thorns was pinned")
+		end
+	end)
+end
+
 -- A copy of everything in `t`, to hold a table to what it was.
 local function snapshot(t, seen)
 	if type(t) ~= "table" then return t end

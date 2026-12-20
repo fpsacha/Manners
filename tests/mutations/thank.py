@@ -57,18 +57,28 @@ mutate("Favours.lua",
        "thank: the token is not the one the buff came from",
        expect="thank: a favour is thanked at the token it came from", script=S)
 mutate("Favours.lua",
-       "\t\t\tok, answer = pcall(EmoteCall(), token, unit)\n",
-       "\t\t\tok, answer = pcall(EmoteCall(), token, name)\n",
-       "thank: the emote goes to a name",
+       "\t\t\tlocal target = unit\n",
+       "\t\t\tlocal target = name\n",
+       "thank: the legacy emote goes to a name",
        expect="the token the buff came from", script=S)
 mutate("Favours.lua",
-       "\t\t\tok, answer = pcall(EmoteCall(), token, unit)\n",
-       "\t\t\tok, answer = pcall(EmoteCall(), \"CHEER\", unit)\n",
+       "\t\t\t\ttarget = unit and ns.WhisperName({ name = name, unit = unit })\n",
+       "\t\t\t\ttarget = unit\n",
+       "thank: Forever passes the nameplate instead of the full name",
+       expect="expected one curtsey to the full name", script=S)
+mutate("Favours.lua",
+       "\t\t\t\ttarget = unit and ns.WhisperName({ name = name, unit = unit })\n",
+       "\t\t\t\ttarget = name\n",
+       "thank: Forever drops a withheld surname",
+       expect="a secret surname did not hold back the emote", script=S)
+mutate("Favours.lua",
+       "\t\t\tif target then ok, answer = pcall(call, token, target) end\n",
+       "\t\t\tif target then ok, answer = pcall(call, \"CHEER\", target) end\n",
        "thank: the wrong emote",
        expect="the emote made was", script=S)
 mutate("Favours.lua",
-       "\t\t\tok, answer = pcall(EmoteCall(), token, unit)\n",
-       "\t\t\tok, answer = true, EmoteCall()(token, unit)\n",
+       "\t\t\tif target then ok, answer = pcall(call, token, target) end\n",
+       "\t\t\tif target then ok, answer = true, call(token, target) end\n",
        "thank: an emote call that throws is not caught",
        expect="thank: DoEmote throws is skipped silently", script=S)
 mutate("Favours.lua",
@@ -79,13 +89,13 @@ mutate("Favours.lua",
 
 # ------------------------------------------------ which call, and its answer
 mutate("Favours.lua",
-       "\t\tif chat and type(chat.PerformEmote) == \"function\" then return chat.PerformEmote end\n",
+       "\t\tif chat and type(chat.PerformEmote) == \"function\" then return chat.PerformEmote, ns.caps.unitNameIsSurname end\n",
        "",
        "thank: PerformEmote is never called",
        expect="thank: PerformEmote is the call made (without DoEmote)", script=S)
 mutate("Favours.lua",
-       "\t\tif chat and type(chat.PerformEmote) == \"function\" then return chat.PerformEmote end\n",
-       "\t\tif chat and type(chat.PerformEmote) == \"function\" and not _G.DoEmote then return chat.PerformEmote end\n",
+       "\t\tif chat and type(chat.PerformEmote) == \"function\" then return chat.PerformEmote, ns.caps.unitNameIsSurname end\n",
+       "\t\tif chat and type(chat.PerformEmote) == \"function\" and not _G.DoEmote then return chat.PerformEmote, ns.caps.unitNameIsSurname end\n",
        "thank: the DoEmote shim is taken over PerformEmote",
        expect="DoEmote was called with PerformEmote there", script=S)
 mutate("Favours.lua",
@@ -242,10 +252,10 @@ mutate("Favours.lua",
        "thank: the gap is a minute",
        expect="a favour eleven seconds after the last thank was not thanked", script=S)
 mutate("Favours.lua",
-       "\t\t\tok, answer = pcall(EmoteCall(), token, unit)\n",
+       "\t\t\tif target then ok, answer = pcall(call, token, target) end\n",
        "\t\t\tlastAt = now\n"
        "\t\t\tthankedAt[name] = now\n"
-       "\t\t\tok, answer = pcall(EmoteCall(), token, unit)\n",
+       "\t\t\tif target then ok, answer = pcall(call, token, target) end\n",
        "thank: an emote that never went holds the next back",
        expect="an emote that never went held the next one back", script=S)
 
@@ -268,8 +278,8 @@ mutate("Commands.lua",
 
 # --- the emote the player chose (1.11.3) ---
 mutate("Favours.lua",
-       "\t\t\tok, answer = pcall(EmoteCall(), token, unit)\n",
-       "\t\t\tok, answer = pcall(EmoteCall(), \"THANK\", unit)\n",
+       "\t\t\tif target then ok, answer = pcall(call, token, target) end\n",
+       "\t\t\tif target then ok, answer = pcall(call, \"THANK\", target) end\n",
        "thank: the chosen emote never used",
        expect="thank: the emote is the one the player chose", script=S)
 mutate("Favours.lua",
@@ -317,13 +327,18 @@ mutate("Favours.lua",
 
 # ------------------------------------------------ the echo (GitHub issue 112)
 mutate("Favours.lua",
-       "\t\tns.WatchThankEcho(name)\n",
+       "\t\tns.WatchThankEcho(name, token)\n",
        "",
        "thank: the echo of a thank is not watched",
        expect="two echoes of your own, one stranger's", script=S)
 mutate("Favours.lua",
-       "\t\tif type(me) ~= \"string\" or not (sender == me or sender == ns.UnitFullName(\"player\") or sender:sub(1, #me + 1) == me .. \"-\") then return end\n",
-       "",
+       "\t\tns.WatchThankEcho(name, token)\n",
+       "\t\tns.WatchThankEcho(name, \"THANK\")\n",
+       "thank: the trail forgets the chosen emote",
+       expect="the trail did not identify the emote tried", script=S)
+mutate("Favours.lua",
+       "\t\tif type(me) ~= \"string\" or not mine then return end\n",
+       "\t\tif false then return end\n",
        "thank: a stranger's emote is counted as an echo of yours",
        expect="two echoes of your own, one stranger's", script=S)
 mutate("Favours.lua",
@@ -340,8 +355,8 @@ mutate("Favours.lua",
        expect="thank: somebody you thanked yourself a moment ago is not thanked again", script=S)
 
 mutate("Favours.lua",
-       "\t\t\tif now - one.at < HEARD_SECONDS and Names(one.text, short) then return true end\n",
-       "\t\t\tif Names(one.text, short) then return true end\n",
+       "\t\t\tif now - one.at < HEARD_SECONDS and Names(one.text, name) then return true end\n",
+       "\t\t\tif Names(one.text, name) then return true end\n",
        "thank: your own emote counts for ever",
        expect="thank: somebody you thanked yourself a moment ago is not thanked again", script=S)
 

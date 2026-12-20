@@ -162,10 +162,25 @@ mutate("Options/Advanced.lua",
        "thank-everyone: a hunter's reset keeps the /thank",
        expect="a hunter's What I say reset did not put the /thank back", script=S)
 mutate("Options/Advanced.lua",
-       "\t\t\t\tdisabled = function() return not (S().owed or P().thankEmote) end,\n",
-       "\t\t\t\tdisabled = function() return not S().owed end,\n",
+       "\t\t\t\tdisabled = function() return not (S().owed or P().thankEmote or P().thankWhisper) end,\n",
+       "\t\t\t\tdisabled = function() return not (S().owed or P().thankWhisper) end,\n",
        "thank-everyone: Ignore shields greyed out for the /thank",
        expect="Ignore shields, heals and trinket procs is greyed out with the /thank on", script=S)
+mutate("Options/Advanced.lua",
+       "\t\t\t\tdisabled = function() return not (S().owed or P().thankEmote or P().thankWhisper) end,\n",
+       "\t\t\t\tdisabled = function() return not (S().owed or P().thankEmote) end,\n",
+       "thank-everyone: whispers alone cannot change the filter",
+       expect="a whisper alone lets me change the class buff filter as MAGE", script=S)
+mutate("Options/Advanced.lua",
+       "\t\t\t\thidden = function() return NoOthers() and not (P().thankEmote or P().thankWhisper) end,\n",
+       "\t\t\t\thidden = NoOthers,\n",
+       "thank-everyone: the whisper filter is hidden from a rogue",
+       expect="a whisper alone lets me change the class buff filter as ROGUE", script=S)
+mutate("Options/Window/Bind.lua",
+       "\tif item.path == \"advanced.owedClassBuffsOnly\" then return false end\n",
+       "",
+       "thank-everyone: the old Advanced tab hides the whisper filter",
+       expect="a whisper alone lets me change the class buff filter as ROGUE", script=S)
 mutate("Options/Advanced.lua",
        "\t\t\t\t\t.. \" \" .. L[\"The same goes for /thank people who buff me.\"],\n",
        ",\n",

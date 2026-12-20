@@ -35,7 +35,7 @@ mutate("Core.lua",
 
 # A dead passer-by offered whatever the second switch says.
 mutate("Resurrect.lua",
-       "\tif not inGroup and not strangers then return nil end\n",
+       "\tif not inGroup and not (strangers and pointed) then return nil end\n",
        "",
        "res: a dead passer-by with the switch off",
        expect=SWITCHES, script=S)

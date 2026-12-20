@@ -1,6 +1,6 @@
 **A buff given is a favour owed. Manners repays it in one press.**
 
-A priest buffs you in passing. By the time you find them among a dozen nameplates, they are gone. Manners saw who it was and put them on one button, the prompt. Press your key: they have your buff back, your own target comes straight back, and the favour goes in your ledger.
+A priest buffs you in passing. By the time you find them among a dozen nameplates, they are gone. Manners saw who it was and put them on one button, the prompt. Press your key: they have your buff back, your own target comes straight back, and the favour goes in your ledger. Nothing casts without your press.
 
 ![Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and a key under it; one press, and the same prompt reads buffed Mort Defrette, the game confirmed it](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-prompt.png)
 
@@ -28,7 +28,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 - **Every look at a glance:** *Prompt look* shows all thirty at once under one big preview. Point at one to try it, click to wear it.
 - **Achievements for good manners** (Manners: Achievements, off until you turn it on): painted shields in bronze, silver and gold, twelve ranks set by what your own class can earn, three small goals a week, and a journal.
 - **Offer to, for each buff:** everyone, only your group, or only you.
-- **A combat prompt** (Manners: Combat, each action off until you tick it): interrupts that know what can be interrupted, defensives, dispels, heals and *Blessing of Freedom* on a slowed friend, each lit only when needed, one click or a shared controller key to cast. Each defensive can wait for a health line of its own: Lay on Hands at 20%, Blessing of Protection at 25%.
+- **A combat prompt and shared key** (Manners: Combat, each action off until you tick it): interrupts that know what can be interrupted, defensives, dispels, heals and *Blessing of Freedom* on a slowed friend, each lit only when needed, one click or a shared key or controller button to cast. Each defensive can wait for a health line of its own: Lay on Hands at 20%, Blessing of Protection at 25%.
 - **One move for everything:** *Move* shows the prompt, the combat cards, the fight buttons and the consumables button on one screen, with a grid, snapping and arrow-key nudges.
 - **Quiet when you are busy:** keep the prompt away while you are mounted, fishing or crafting, or hide it in a fight.
 - **Toys and worn trinkets** as spells of your own, reminders to make a mana gem or a Soulstone, and *Fear Ward* for your tank.

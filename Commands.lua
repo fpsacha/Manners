@@ -883,6 +883,7 @@ function ns.StartSnooze(minutes)
 	if minutes == ns.SNOOZE_SESSION then
 		snoozeUntil = math.huge
 		ns.Guard("snooze", ns.Prompt.Refresh, ns.Prompt)
+		if ns.Supplies then ns.Guard("consumables snooze", ns.Supplies.Refresh, ns.Supplies) end
 		SaySnoozeStarted(minutes)
 		ns.RepaintOptions()
 		return minutes
@@ -893,6 +894,7 @@ function ns.StartSnooze(minutes)
 	-- Refresh decides for itself what it may do in a fight, and in one it
 	-- leaves the panel exactly as the fight found it.
 	ns.Guard("snooze", ns.Prompt.Refresh, ns.Prompt)
+	if ns.Supplies then ns.Guard("consumables snooze", ns.Supplies.Refresh, ns.Supplies) end
 	SaySnoozeStarted(minutes)
 	ns.RepaintOptions()
 	return minutes
@@ -903,6 +905,7 @@ function ns.StopSnooze(quiet)
 	snoozeUntil = nil
 	if was then
 		ns.Guard("snooze", ns.Prompt.Refresh, ns.Prompt)
+		if ns.Supplies then ns.Guard("consumables snooze", ns.Supplies.Refresh, ns.Supplies) end
 		ns.RepaintOptions()
 	end
 	if not quiet then
@@ -1061,13 +1064,13 @@ do
 		["ask.blessing"] = true,
 		-- My own words: free text, so kept as the player has it too.
 		["ask.own"] = true,
-		-- My own thank-you lines: free text, kept as the player has it.
-		["speech.thankOwn"] = true,
 		["ask.inTowns"] = true,
 		["ask.rest"] = true,
 		["ask.targetNow"] = true,
 		["ask.minLevel"] = true,
 	}
+	-- My own thank-you lines are active independently of asking for a buff.
+	local SHARE_THANK = { ["speech.thankOwn"] = true }
 
 	-- Defaults that are not a constant: the phrase box is filled from the chosen
 	-- set at load.
@@ -1575,7 +1578,8 @@ do
 	local function ApplySettings(profile, parsed, own)
 		local speaking = profile.speech and profile.speech.enabled == true
 		local emotes = profile.prompt and profile.prompt.thankEmote == true
-		local thanks = emotes or (profile.prompt and profile.prompt.thankWhisper == true)
+		local whispering = profile.prompt and profile.prompt.thankWhisper == true
+		local thanks = emotes or whispering
 		local asking = type(profile.sources) == "table" and profile.sources.ask == true
 		local automatic = profile.beast and profile.beast.companionMode == "auto"
 		local kept = { switch = false, thank = false, words = false }
@@ -1606,6 +1610,10 @@ do
 					and not SameValue(parsed.values[field.name], holder[field.key]) then
 					kept.words = true
 				end
+			elseif not own and whispering and SHARE_THANK[field.name] then
+				-- A line that is sent automatically is kept as the player wrote it,
+				-- regardless of whether asking for buffs is on.
+				if not SameValue(value, holder[field.key]) then kept.words = true end
 			elseif not own and asking and SHARE_ASK[field.name] then
 				-- Kept whatever the string holds, one made before asking existed
 				-- too; said only when that differs from the player's.
@@ -2161,6 +2169,7 @@ function addon:HandleSlash(rawInput)
 	elseif input == "off" then
 		db.enabled = false
 		ns.Prompt:Refresh()
+		if ns.Supplies then ns.Guard("consumables off", ns.Supplies.Refresh, ns.Supplies) end
 		-- In a fight the macro on the button cannot be cleared, so a press
 		-- still casts at whoever the fight froze on it until the fight ends:
 		-- the same line the launcher's tooltip says.

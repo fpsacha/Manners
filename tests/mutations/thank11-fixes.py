@@ -15,14 +15,20 @@ mutate("Favours.lua",
 
 # ThankedOutside matching the name anywhere in the text.
 mutate("Favours.lua",
-       "\t\t\tif now - one.at < HEARD_SECONDS and Names(one.text, short) then return true end\n",
-       "\t\t\tif now - one.at < HEARD_SECONDS and one.text:find(short, 1, true) then return true end\n",
+       "\t\t\tif now - one.at < HEARD_SECONDS and Names(one.text, name) then return true end\n",
+       "\t\t\tif now - one.at < HEARD_SECONDS and one.text:find(ns.FirstName(name) or name, 1, true) then return true end\n",
        "thank11-fix: an emote at Annabelle read as one at Anna",
        expect="thank11-fix: an emote at a longer name is no thank to the shorter one", script=S)
 
 # The echo watch matching the name anywhere in the text.
 mutate("Favours.lua",
-       "\t\t\tif Names(text, open[i].short) then mine = open[i] break end\n",
-       "\t\t\tif text:find(open[i].short, 1, true) then mine = open[i] break end\n",
+       "\t\t\tif Names(text, open[i].name) then mine = open[i] break end\n",
+       "\t\t\tif text:find(ns.FirstName(open[i].name) or open[i].name, 1, true) then mine = open[i] break end\n",
        "thank11-fix: Annabelle's echo counted on Anna's thank",
        expect="thank11-fix: an echo for Annabelle is not counted on Anna's thank", script=S)
+
+mutate("Favours.lua",
+       "\t\t\t\tif not qualified and not capitalBefore(s) then return true end\n",
+       "\t\t\t\tif short then return true end\n",
+       "thank11-fix: other surnames and realms count as the giver",
+       expect="an explicit namesake does not suppress", script=S)

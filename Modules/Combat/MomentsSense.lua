@@ -527,7 +527,8 @@ end
 local function LowAt(slot, unit, which)
 	local db = Profile()
 	local moments = db and db.moments
-	local threshold = moments and moments[which] or 20
+	local resource = which == "power" and "mana" or which
+	local threshold = moments and moments[resource] or 20
 	-- An action's own health line, where the Combat page set one for it
 	-- (moments.healthBy, by the row's key); absent, the line above.
 	if which == "health" then

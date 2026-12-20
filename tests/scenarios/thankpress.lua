@@ -15,7 +15,7 @@ local strangers, freshPrompt, primeAuras, favourFrom, findOption, pressButton =
 
 local TOUCHED = { "IsInInstance", "DoEmote", "SendChatMessage", "C_ChatInfo", "GetCVar", "IsStealthed",
 	"MenuUtil", "UnitAffectingCombat", "IsResting", "UnitGUID", "UnitInParty", "IsSpellKnown", "IsPlayerSpell",
-	"GetItemCount", "GetItemInfo", "IsShiftKeyDown" }
+	"GetItemCount", "GetItemInfo", "IsShiftKeyDown", "C_FriendList" }
 local original = {}
 for _, name in ipairs(TOUCHED) do original[name] = rawget(_G, name) end
 
@@ -134,6 +134,47 @@ local function press(ns, button)
 end
 
 local function nameOf(ns, unit) return ns.UnitFullName(unit) end
+
+for _, mode in ipairs({ "press", "pause", "gap" }) do
+	local scenario = "thankpress: ignoring a giver before the " .. mode .. " stops both thanks"
+	with(scenario, { ask = mode == "press", delay = mode == "pause", whisper = true }, function(ns)
+		if mode == "gap" then
+			favour(ns, "nameplate2")
+			if #emotes ~= 1 or #whispers ~= 1 then fail(scenario, "no first thank to start the gap") return end
+			Mock.advance(1)
+		end
+		local before = #emotes
+		favour(ns, "nameplate1")
+		ns.Prompt:Refresh()
+		if mode == "press" and not (state(ns).current and state(ns).current.thank) then
+			fail(scenario, "no thank waiting for a press")
+			return
+		end
+		local guid = UnitGUID("nameplate1")
+		rawset(_G, "C_FriendList", {
+			GetNumIgnores = function() return 1 end,
+			IsIgnored = function(unit) return mode ~= "gap" and unit == "nameplate1" end,
+			IsIgnoredByGuid = function(id) return mode == "gap" and id == guid end,
+		})
+		if mode == "press" then pressButton(ns) end
+		Mock.runTimers(15)
+		if #emotes ~= before or #whispers ~= before then fail(scenario, "a thank went to the newly ignored giver") end
+	end)
+end
+
+do
+	local scenario = "thankpress: Only /thank clears an earlier whisper choice"
+	with(scenario, { class = "MAGE", ask = false, whisper = true }, function(ns)
+		ns.db.profile.sources.owed = false
+		local voice = findOption(ns.optionsTable, "quickVoice")
+		voice.set({ "quickVoice" }, "thank")
+		favour(ns, "nameplate1")
+		Mock.runTimers(4)
+		if #emotes ~= 1 or #whispers ~= 0 then fail(scenario, "expected just the emote") end
+		ns.db.profile.prompt.thankWhisper = true
+		if voice.get({ "quickVoice" }) == "thank" then fail(scenario, "both channels still read as Only /thank") end
+	end)
+end
 
 -- The queue as a line, for a failure to show.
 local function dump(ns)

@@ -2,6 +2,36 @@ local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
 
 do
+	local scenario = "modules migration: a module enabled and loaded is not left pending"
+	Mock.reset()
+	Mock.class = "DRUID"
+	Mock.sv.profile = { sources = { self = true } }
+	local realDB, realC = rawget(_G, "MannersDB"), rawget(_G, "C_AddOns")
+	rawset(_G, "MannersDB", { profiles = { Default = Mock.sv.profile } })
+	local state = 2
+	rawset(_G, "C_AddOns", {
+		GetAddOnEnableState = function(folder) return folder == "Manners_MyBuffs" and state or 0 end,
+		EnableAddOn = function(folder) if folder == "Manners_MyBuffs" then state = 2 end end,
+		DisableAddOn = function(folder) if folder == "Manners_MyBuffs" then state = 0 end end,
+	})
+	local ns = load(scenario, true)
+	if ns then
+		drive(scenario, ns)
+		H.loadModule(scenario, "Modules/MyBuffs/Manners_MyBuffs.toc")
+		if MannersAPI:ModulePending("mybuffs") or MannersAPI:ModuleReloadPending() then
+			fail(scenario, "a loaded and enabled migrated module still says Reload")
+		end
+		MannersAPI:SetModuleEnabled("combat", false)
+		if MannersAPI:ModulePending("combat") then
+			fail(scenario, "an already-disabled module says it needs Reload")
+		end
+	end
+	rawset(_G, "MannersDB", realDB)
+	rawset(_G, "C_AddOns", realC)
+	Mock.reset()
+end
+
+do
 	local scenario = "modules migration #64: old active own buffs load My Buffs and restore self learning"
 	Mock.reset()
 	Mock.class = "DRUID"

@@ -530,6 +530,7 @@ end
 local function ToggleEnabled(mouseButton)
 	ns.db.profile.enabled = not ns.db.profile.enabled
 	ns.Prompt:Refresh()
+	if ns.Supplies then ns.Guard("consumables toggle", ns.Supplies.Refresh, ns.Supplies) end
 	if ns.db.profile.enabled then
 		ns.addon:Print(L["enabled."])
 	elseif mouseButton == "RightButton" then

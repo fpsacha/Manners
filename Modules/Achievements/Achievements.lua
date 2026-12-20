@@ -497,13 +497,15 @@ local function Options()
 		func = function()
 			local db = Database()
 			local key = CharacterKey()
-			local old = CanUndo() and resetUndo.old or db.characters[key]
+			local undoable = CanUndo()
+			local old = undoable and resetUndo.old or db.characters[key]
+			local raised = undoable and resetUndo.raised or A.SwapRaised({})
 			local fresh = A.Fresh()
 			fresh.seeded = true
 			-- What there is to earn is the character's, not the record's.
 			if old and type(old.most) == "table" then fresh.most = A.Copy(old.most) end
 			db.characters[key] = fresh
-			resetUndo = { old = old, fresh = fresh }
+			resetUndo = { old = old, fresh = fresh, raised = raised }
 			Bump()
 		end,
 	}
@@ -519,6 +521,7 @@ local function Options()
 		func = function()
 			if not CanUndo() then return end
 			Database().characters[CharacterKey()] = resetUndo.old
+			A.SwapRaised(resetUndo.raised)
 			resetUndo = nil
 			Bump()
 		end,

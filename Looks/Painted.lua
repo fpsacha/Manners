@@ -258,8 +258,13 @@ end
 
 -- The live spell icon in the socket; its shape (a mask) is the look's own, by
 -- its own rule about "Round the icon off".
-local function PlaceIcon(look, kit, g)
+local function PlaceIcon(look, kit, g, p)
 	local size = 2 * g.socketR * (look.paintedIconFill or ICON_FILL)
+	local asked = tonumber(p and p.iconSize)
+	if asked and asked > 0 then
+		local scale = math.max(0.5, math.min(1.25, asked / 30))
+		size = math.min(2 * g.socketR, size * scale)
+	end
 	g.iconSize = size
 	local icon = kit.icon
 	icon:ClearAllPoints()
@@ -370,7 +375,7 @@ function Painted.Wrap(look, d)
 		-- before the look places what it keeps (it may ask KeyShown).
 		art.keyFits = KeyFits(g, g.textX, p.fontSize)
 		ShowKeycap(self)
-		PlaceIcon(self, self.kit, g)
+		PlaceIcon(self, self.kit, g, p)
 		if self.PaintedPlace then
 			local x, room = self:PaintedPlace(g, p, above)
 			return x or g.textX, room or chipRoom

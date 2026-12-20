@@ -164,7 +164,7 @@ if "--jobs" in sys.argv[1:]:
 # so it has to be green before they run and green again after the restore --
 # left out, a tree already red there reported every one of those as CAUGHT on
 # the strength of the failure that was already there.
-SUITES = ("validate.py", "runharness.py", "runscenarios.py")
+SUITES = ("validate.py", "runharness.py", "release-gates.py", "runscenarios.py")
 
 # A mutation can turn a loop endless. Without a limit that is a selftest that
 # never finishes, which on CI reads as a hung runner rather than a failure.

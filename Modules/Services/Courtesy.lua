@@ -991,6 +991,18 @@ local function InstanceAllowed(name)
 	return inside == false
 end
 
+-- The source, instance and switch policy is checked for every key in a mixed
+-- refreshment request, not only the key that put the trade on the prompt.
+local function Policy(name, set, st)
+	local kind = name and set and set[name]
+	local db = addon.db and addon.db.profile
+	local targetRefresh = st.targeted and (name == "water" or name == "food")
+		and db ~= nil and db.sources.courtesyTarget == true
+	if not kind or not (targetRefresh or Switched(name)) then return "off" end
+	if not targetRefresh and not ChatAllowed(name, st) then return "scope" end
+	return not InstanceAllowed(name) and "instance" or nil
+end
+
 local function ItemReady(item, withCooldown)
 	local usable = C_Item and C_Item.IsUsableItem
 	if type(usable) ~= "function" then usable = _G.IsUsableItem end
@@ -1127,14 +1139,8 @@ end
 local function Plan(key, set, unit, inGroup, st)
 	local name, id = key:match("^courtesy:(%a+):?(%d*)$")
 	local kind = name and set[name]
-	local db = addon.db and addon.db.profile
-	local targetRefresh = st.targeted and (name == "water" or name == "food")
-		and db ~= nil and db.sources.courtesyTarget == true
-	if not kind or not (targetRefresh or Switched(name)) then
-		return nil, "off"
-	end
-	if not targetRefresh and not ChatAllowed(name, st) then return nil, "scope" end
-	if not InstanceAllowed(name) then return nil, "instance" end
+	local refused = Policy(name, set, st)
+	if refused then return nil, refused end
 	local sighted = plain(UnitIsVisible and UnitIsVisible(unit)) ~= false
 
 	if kind.spells then
@@ -1837,7 +1843,8 @@ local function Fill(request, level, perKind)
 	for _, name in ipairs({ "water", "food" }) do
 		local key = "courtesy:" .. name
 		local kind = set[name]
-		if kind and request.keys[key] and not (Both(set) and #lists > 0) then
+		if kind and request.keys[key] and not Policy(name, set, State(request))
+			and not (Both(set) and #lists > 0) then
 			local slots = {}
 			for _, row in ipairs(kind.rows or {}) do
 				if not (level and row.level and row.level > level) then
@@ -2056,10 +2063,14 @@ function Courtesy.Suspend()
 		local request = list[i]
 		local keys = type(request) == "table" and request.keys
 		if type(keys) == "table" then
+			local removed = false
 			for key in pairs(keys) do
-				if type(key) == "string" and key:sub(1, 9) == "courtesy:" then keys[key] = nil end
+				if type(key) == "string" and key:sub(1, 9) == "courtesy:" then
+					keys[key] = nil
+					removed = true
+				end
 			end
-			if next(keys) == nil then table.remove(list, i) end
+			if removed and next(keys) == nil then table.remove(list, i) end
 		end
 	end
 end

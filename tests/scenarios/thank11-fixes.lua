@@ -77,6 +77,51 @@ local function favour(ns, unit)
 	return favourFrom(ns, unit, ns.FindBuff("PRIEST", "fortitude").ranks[1], nextId)
 end
 
+for _, case in ipairs({
+	{ "camelot", "Anna Aim", "Anna Bell" },
+	{ "camelot", "Anna Aim", "Beth Anna" },
+	{ "vanilla", "Anna-Aim", "Anna-Bell" },
+}) do
+	local scenario = "thank11-fix: an explicit namesake does not suppress " .. case[2]
+	with(scenario, function(ns, me)
+		local giver, other = case[2], case[3]
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "You thank " .. other .. ".", me)
+		favour(ns, "nameplate1")
+		if thanked("nameplate1") ~= 1 then fail(scenario, "the other player's thank suppressed the giver") end
+		ns.WatchThankEcho(other)
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "You thank " .. other .. ".", me)
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "You thank " .. giver .. ".", me)
+		Mock.runTimers(3.5)
+		local named = 0
+		for _, t in ipairs(ns.addon.db.char.trail or {}) do
+			if t.kind == "thank" and (t.who == giver or t.who == other)
+				and t.text:find("echoed 1 emote(s) of yours in 3 s, 1 naming them", 1, true) then named = named + 1 end
+		end
+
+		do
+			local scenario = "thank11-fix: another player on a different realm is not your emote"
+			with(scenario, function(ns)
+				Mock.setFlavour("vanilla")
+				Mock.crossRealm = true
+				local name = "Anna-Aim"
+				Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", "You thank " .. name .. ".", "Mort-Away", "Common",
+					"", "", "", "", 0, 0, 0, "Player-1-other")
+				if ns.ThankedOutside(name, GetTime()) then
+					fail(scenario, "Mort-Away was counted as Mort-Home's emote")
+				end
+			end, function()
+				Mock.setFlavour("vanilla")
+				Mock.crossRealm = true
+				Mock.playerName = { "Mort", "Home" }
+			end)
+		end
+		if named ~= 2 then fail(scenario, "the two full names did not get one echo each") end
+	end, function()
+		Mock.setFlavour(case[1])
+		Mock.crossRealm = true
+	end)
+end
+
 -- ------------------------------------------------ an outside thank in a watch
 do
 	-- Manners thanks Anna (her watch open three seconds); Bo buffs a second

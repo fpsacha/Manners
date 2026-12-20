@@ -388,7 +388,8 @@ Then, stopping at the first thing that fails:
    whole line, or just the name and address);
 3. `git push origin master`;
 4. waits for `ci.yml`'s run of that commit (`gh run watch --exit-status`);
-5. `git tag -a vX.Y.Z -m "Manners X.Y.Z"`;
+5. `git tag -a vX.Y.Z -m "Manners X.Y.Z" <tested SHA>`, then verifies the
+   peeled tag still names that commit;
 6. `git push origin vX.Y.Z`;
 7. waits for `release.yml`'s run of the tag;
 8. prints, from that run's log (`gh run view --log`, where the secrets are
@@ -1909,9 +1910,12 @@ same tables to write `Modules/Combat/ActionsData.lua`: only active learned
 spells with a concrete runtime signal are included. Passives, internal test
 spells, proc/rotation-only rows and context-only effects do not reach the
 options menu. Rank chains are kept separate when the same display name has
-different triggers, and the runtime learns at most one localized name so the
-one combat prompt never gets duplicate rows. The generated file is shipped;
-the audit cache and full JSON reports remain outside the repository.
+different triggers. The self-heal and target-heal variants of one spell remain
+separate when their learned ranks differ, while equivalent defensive rows
+deduplicate by name. The generator refuses to write if any required client
+table is missing, rather than replacing a complete catalog with a partial one.
+The generated file is shipped; the audit cache and full JSON reports remain
+outside the repository.
 
 ## audit_services.py
 

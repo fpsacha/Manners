@@ -463,6 +463,9 @@ do
 		again.scripts.PreClick(again, "LeftButton", true)
 		if not armed(again) then return skipped(scenario, "PreClick armed nothing the second time") end
 		ns.addon:PLAYER_REGEN_DISABLED()
+		for _, b in ipairs(r.rowButtons) do
+			if b:IsShown() then fail(scenario, "a queue row stayed visible at the pull") end
+		end
 		if armed(again) then
 			fail(scenario, "a row was still armed when the fight began: " .. armed(again))
 		end
@@ -478,6 +481,9 @@ do
 		if not second then return skipped(scenario, "no second name") end
 		for _, b in ipairs(r.rowButtons) do Mock.protect(b) end
 		ns.addon:PLAYER_REGEN_DISABLED()
+		for _, b in ipairs(r.rowButtons) do
+			if b:IsShown() then fail(scenario, "a queue row stayed visible at the pull") end
+		end
 		-- What the pull armed (its hand-back is the fight's own: Macro.lua).
 		local frozen = ns.Prompt:GetButton():GetAttribute("macrotext1")
 		Mock.inCombat = true

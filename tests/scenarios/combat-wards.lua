@@ -254,3 +254,29 @@ do
 	end
 	Mock.reset()
 end
+
+do
+	local scenario = "combat-wards: the ward sits after the armed cure, never over it"
+	Mock.reset()
+	Mock.setFlavour("vanilla")
+	Mock.class = "MAGE"
+	Mock.playerRace = "Scourge"
+	Mock.knownSpells = { [7744] = true, [10225] = true, [28609] = true, [475] = true }
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		local p = ns.db.profile.prompt
+		p.breakFree, p.cureFight, p.reactiveWards = true, true, true
+		ns.Guard("probe", ns.ProbeCapabilities)
+		ns.BreakFree:Refresh()
+		ns.CureFight:Refresh()
+		ns.ReactiveWards:Refresh()
+		local cure = ns.CureFight:Button()
+		local ward = ns.ReactiveWards:Button("fire")
+		local at = ward and ward.points[#ward.points] or nil
+		if not (at and at[2] == cure) then
+			fail(scenario, "Fire Ward is anchored over the cure's button")
+		end
+	end
+	Mock.reset()
+end

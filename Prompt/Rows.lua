@@ -214,25 +214,35 @@ function Prompt:HoldRows(rows)
 	local any = false
 	for _, row in ipairs(slots) do
 		if not row.hovered then
-			row.held = nil
+			row.held, row.heldListed = nil, nil
 		elseif row.held == nil then
 			row.held = row.name
+			row.heldListed = listed
 		end
 		if row.held then any = true end
 	end
 	if not (any and rows) then return rows end
 	local out, used, last = {}, {}, #rows
+	for _, row in ipairs(slots) do
+		if row.held and S.queueAbove and type(row.heldListed) == "number" then
+			last = math.max(last, row.heldListed)
+		end
+	end
 	for i, row in ipairs(slots) do
 		local name = row.held
 		if name then
+			local place = i
+			if S.queueAbove and type(row.heldListed) == "number" then
+				place = i + last - row.heldListed
+			end
 			for j, data in ipairs(rows) do
 				if not used[j] and data.entry and data.entry.name == name then
-					out[i], used[j] = data, true
+					out[place], used[j] = data, true
 					break
 				end
 			end
-			if not out[i] then out[i] = Blank(name) end
-			if i > last then last = i end
+			if not out[place] then out[place] = Blank(name) end
+			if place > last then last = place end
 		end
 	end
 	local j = 1
@@ -270,12 +280,21 @@ function Prompt:PaintRows(rows)
 	local p = ns.db and ns.db.profile and ns.db.profile.prompt
 	local clickable = p and p.clickRows ~= false and not S.testMode
 	local combat = InCombatLockdown()
+	local pulling = not combat and Prompt.armedForFight == true
 	local now = GetTime()
 	local any = false
 	for i, row in ipairs(slots) do
 		local data = rows and rows[i]
-		local entry = clickable and data and data.entry or nil
-		if entry and entry.buff and entry.name then
+		local entry = not pulling and clickable and data and data.entry or nil
+		if pulling then
+			row.entry, row.name, row.buffKey = nil, nil, nil
+			row.hovered = nil
+			row.wash:Hide()
+			if row.shown then
+				row.button:Hide()
+				row.shown = false
+			end
+		elseif entry and entry.buff and entry.name then
 			local key = entry.buff.key
 			local changed = row.name ~= entry.name or row.buffKey ~= key
 			row.entry, row.name, row.buffKey = entry, entry.name, key

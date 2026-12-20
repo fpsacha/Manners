@@ -33,8 +33,8 @@ mutate("Favours.lua",
        expect="thankmore: with nothing ticked", script=S)
 
 mutate("Favours.lua",
-       "\t\t\tlocal token = ns.ThankEmoteToken(prompt)\n",
-       "\t\t\tlocal token = prompt and ns.THANK_EMOTE_SET[prompt.thankEmoteToken] and prompt.thankEmoteToken or \"THANK\"\n",
+       "\t\t\ttoken = ns.ThankEmoteToken(prompt)\n",
+       "\t\t\ttoken = prompt and ns.THANK_EMOTE_SET[prompt.thankEmoteToken] and prompt.thankEmoteToken or \"THANK\"\n",
        "thankmore: the thank-you made ignores the draw",
        expect="thank: a thank-you makes the emote drawn", script=S)
 

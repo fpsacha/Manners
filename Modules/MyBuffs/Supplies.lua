@@ -176,8 +176,18 @@ end
 -- A left press: what a press on the prompt writes for one of your own.
 local function PreClick(_, mouse)
 	if InCombatLockdown() or mouse ~= "LeftButton" or not current then return end
+	local db = Profile()
+	local now = _G.GetTime()
+	local fresh = db and db.enabled == true and ns.ModuleActive("mybuffs")
+		and db.prompt and db.prompt.locked == true and db.ownBuffs and db.ownBuffs.apart == true
+		and not ns.SnoozeLeft(now) and ns.SupplyEntry(db, now) or nil
+	if not fresh or not fresh.buff or not current.buff
+		or fresh.name ~= current.name or fresh.buff.key ~= current.buff.key then
+		Disarm()
+		return
+	end
 	-- Moving since the scan armed it (Core.lua, ns.StillCut): nothing is used.
-	if ns.StillCut(current, _G.GetTime()) then
+	if ns.StillCut(current, now) then
 		Disarm()
 		return
 	end

@@ -84,6 +84,52 @@ local CHANNELS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_PARTY", "CHAT_MSG_
 -- Every channel a request can arrive in puts the asker on the prompt, and the
 -- request runs out after a minute.
 Mock.reset()
+
+do
+	local scenario = "asked: serving a qualified request leaves another unpaired realm standing"
+	Mock.reset()
+	Mock.setFlavour("mainline")
+	Mock.crossRealm = true
+	local restoreUnits = strangers({
+		nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Anna", "Bane" },
+	})
+	with(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		ready(ns, scenario)
+		hear(ns, "CHAT_MSG_WHISPER", "int pls", "Anna-Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_WHISPER", "int pls", "Anna-Bane", "Player-1-nameplate2")
+		ns.ServeRequest("Anna-Aim", "intellect")
+		if not ns.StillAsked("Anna-Bane", "intellect", GetTime()) then
+			fail(scenario, "serving Anna-Aim also closed Anna-Bane")
+		end
+		noErrors(scenario, ns)
+	end)
+	restoreUnits()
+	Mock.reset()
+end
+
+do
+	local scenario = "asked: a surname client can replace a request with a bare sender name"
+	Mock.reset()
+	Mock.setFlavour("camelot")
+	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
+	with(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		ready(ns, scenario)
+		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "spirit pls", "Anna", "Player-1-nameplate1")
+		local standing = 0
+		for _, line in ipairs(ns.RequestLines()) do
+			if line:find("Anna", 1, true) then standing = standing + 1 end
+		end
+		if standing ~= 1 then fail(scenario, "a bare name left " .. standing .. " requests standing") end
+		noErrors(scenario, ns)
+	end)
+	restoreUnits()
+	Mock.reset()
+end
 do
 	local scenario = "a request in any channel is offered, for a minute"
 	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })

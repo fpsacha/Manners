@@ -644,7 +644,7 @@ do
 	-- A class with nothing else to press still builds its queue for a moment.
 	function Beast.Live()
 		if live() then return true end
-		return Wanted() and OutGuid() ~= nil
+		return Wanted()
 	end
 	function ns.BeastArm(R, S, made)
 		if Mine(made) then return Arm(R, S, made) end
@@ -680,7 +680,7 @@ local function OnEvent(_, event, first, second)
 		clock.quietSince, clock.stillSince = now, nil
 		clock.resting = Ask("IsResting") == true
 		if not clock.resting and not clock.leftRest then clock.leftRest = now end
-		if first == true then
+		if first == true and OutGuid() then
 			After(C.HELLO_AFTER, function() ns.Guard("companion hello", Trigger, "hello", GetTime()) end)
 		end
 	elseif event == "PLAYER_LEVEL_UP" then

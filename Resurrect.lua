@@ -326,7 +326,10 @@ local function Consider(unit, db, now, strangers, single)
 	taken[name] = true
 
 	local inGroup = (plain(UnitInParty and UnitInParty(unit)) or plain(UnitInRaid and UnitInRaid(unit))) and true or false
-	if not inGroup and not strangers then return nil end
+	local pointed = plain(UnitIsUnit(unit, "target")) == true
+		or plain(UnitIsUnit(unit, "focus")) == true
+		or plain(UnitIsUnit(unit, "mouseover")) == true
+	if not inGroup and not (strangers and pointed) then return nil end
 	-- A hunter lying in Feign Death reads as dead (Queue.lua, WatchGroupDeaths).
 	local feign = Client("UnitIsFeignDeath")
 	if feign and plain(feign(unit)) == true then return nil end

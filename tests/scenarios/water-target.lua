@@ -654,6 +654,29 @@ scene("water-target: an asked courtesy fills the window with what was asked for"
 	if #ns.standingRequests ~= 0 then fail(scenario, "the request still stands after both were answered") end
 end)
 
+scene("water-target: a mixed request fills only a service whose source is on",
+	{ switches = { "courtesyRefresh" }, names = { nameplate1 = { "Anna", "Aim" } },
+		bags = { { WATER_TOP, 20 }, { FOOD_TOP, 20 } } }, function(ns, w, names)
+	local scenario = "water-target: a mixed request fills only a service whose source is on"
+	for _, scope in ipairs({ "group", "whisper", "target" }) do
+		ns.Courtesy.SetScope("food", scope, false)
+	end
+	names.target = nil
+	w.partner = "nameplate1"
+	hear(ns, "CHAT_MSG_WHISPER", "water and food pls", "Anna Aim", "Player-1-nameplate1")
+	local entry = entryFor(ns, "Anna Aim")
+	if not (entry and entry.courtesy and entry.courtesy.stage == "trade") then
+		fail(scenario, "SKIPPED -- the water request did not reach the trade")
+		return
+	end
+	ns.Prompt:Refresh()
+	pressButton(ns)
+	openTrade(ns, w, names, { "Anna", "Aim" })
+	if w.trade[1] ~= WATER_TOP or w.trade[2] ~= nil then
+		fail(scenario, "food from a disabled source entered the trade: " .. tradeText(w))
+	end
+end)
+
 -- --------------------------------------------------------- water-target 18
 scene("water-target: the switch shows for a mage alone, How much to trade beside it, and both reset", {},
 	function(ns)

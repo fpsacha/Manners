@@ -84,7 +84,22 @@ mutate("Prompt/Hold.lua",
        expect=HOLD, script=S)
 
 mutate("Modules/MyBuffs/Supplies.lua",
-       "\tif ns.StillCut(current, _G.GetTime()) then\n",
+       "\tlocal fresh = db and db.enabled == true and ns.ModuleActive(\"mybuffs\")\n"
+       "\t\tand db.prompt and db.prompt.locked == true and db.ownBuffs and db.ownBuffs.apart == true\n"
+       "\t\tand not ns.SnoozeLeft(now) and ns.SupplyEntry(db, now) or nil\n"
+       "\tif not fresh or not fresh.buff or not current.buff\n"
+       "\t\tor fresh.name ~= current.name or fresh.buff.key ~= current.buff.key then\n"
+       "\t\tDisarm()\n"
+       "\t\treturn\n"
+       "\tend\n"
+       "\t-- Moving since the scan armed it (Core.lua, ns.StillCut): nothing is used.\n"
+       "\tif ns.StillCut(current, now) then\n",
+       "\tlocal fresh = current\n"
+       "\tif false then\n"
+       "\t\tDisarm()\n"
+       "\t\treturn\n"
+       "\tend\n"
+       "\t-- Moving since the scan armed it (Core.lua, ns.StillCut): nothing is used.\n"
        "\tif false then\n",
        "standstill: the consumables button presses on the move",
        expect=BUTTON, script=S)

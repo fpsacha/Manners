@@ -80,14 +80,13 @@ function Layout.PlaceBelow(button, relative, profile)
 end
 
 function Layout.RightOf(...)
-	local last
 	for index = 1, select("#", ...) do
 		local component = select(index, ...)
 		if component and type(component.Button) == "function" then
 			local button = component:Button()
 			local macro = button and button:GetAttribute("macrotext1")
-			if type(macro) == "string" and macro ~= "" then last = button end
+			if type(macro) == "string" and macro ~= "" then return button end
 		end
 	end
-	return last or ns.Prompt.regions.button
+	return ns.Prompt.regions.button
 end

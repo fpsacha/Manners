@@ -615,6 +615,7 @@ local function GroupInfo(db, buff)
 	if db.buff.meOnly and db.buff.meOnly[buff.key] then return nil end
 	return ns.BuffInfo(buff)
 end
+ns.GroupBuffInfo = GroupInfo
 
 -- The queue with the single casts a group cast replaces taken out and the
 -- group cast put in. `candidates` is CastableBuffs' answer for this scan.

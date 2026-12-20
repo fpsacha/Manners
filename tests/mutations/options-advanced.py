@@ -119,7 +119,7 @@ mutate("Options/Advanced.lua",
 # --- what greys out and hides ---
 
 mutate("Options/Advanced.lua",
-       "\t\t\t\tdisabled = function() return not (S().owed or P().thankEmote) end,\n\t\t\t\tget = sGet,\n",
+       "\t\t\t\tdisabled = function() return not (S().owed or P().thankEmote or P().thankWhisper) end,\n\t\t\t\tget = sGet,\n",
        "\t\t\t\tget = sGet,\n",
        "advanced: class buffs only live with favours off",
        expect="Ignore shields, heals and trinket procs is live with People who buffed me off", script=S)

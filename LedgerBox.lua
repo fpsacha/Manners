@@ -20,7 +20,14 @@ local TEXT = {
 	TIP = L["Drag to move it. Click to open the ledger."],
 }
 
-local box
+local box, paintedDay, nextDayCheck = nil, nil, 0
+
+local function Day()
+	local wall = _G.time and _G.time() or nil
+	if type(wall) ~= "number" or type(_G.date) ~= "function" then return nil end
+	local day = _G.date("%Y%m%d", wall)
+	return type(day) == "string" and day or nil
+end
 
 -- Today's and the lifetime count of buffs given: returned favours and buffs
 -- given first, to your group and to strangers.
@@ -28,7 +35,7 @@ function Box.Counts()
 	local sum = ns.Ledger and ns.Ledger.Summary()
 	if type(sum) ~= "table" then return 0, 0 end
 	local t = sum.totals or {}
-	local today = (sum.returned or 0) + (sum.given or 0)
+	local today = sum.casts or 0
 	local total = (t.returned or 0) + (t.group or 0) + (t.strangers or 0)
 	return today, total
 end
@@ -123,7 +130,18 @@ function Box.Refresh()
 	end
 	local today, total = Box.Counts()
 	box.text:SetText(TEXT.LINE:format(today, total))
+	paintedDay = Day()
+	nextDayCheck = GetTime() + 60
 	box:Show()
+end
+
+function Box.Tick()
+	if not (box and box:IsShown() and Wanted()) then return end
+	local now = GetTime()
+	if now < nextDayCheck then return end
+	nextDayCheck = now + 60
+	local day = Day()
+	if day ~= paintedDay then Box.Refresh() end
 end
 
 function Box.Set(on)

@@ -579,6 +579,7 @@ function api:RegisterModule(id, title)
 	if type(id) ~= "string" or id == "" then return false end
 	if loaded[id] then return true end
 	loaded[id] = title
+	if pendingReload[id] == true then pendingReload[id] = nil end
 	if coreReady and not attached[id] then
 		attached[id] = true
 		-- Modules load after Manners' own dependency. Re-run the capability
@@ -764,7 +765,11 @@ function api:SetModuleEnabled(id, enabled)
 	local wasActive = api:ModuleActive(id)
 	enabled = enabled == true
 	if AddOnEnableState(folder, id) == enabled then
-		pendingReload[id] = enabled == (loaded[id] ~= nil) and nil or enabled
+		if enabled == (loaded[id] ~= nil) then
+			pendingReload[id] = nil
+		else
+			pendingReload[id] = enabled
+		end
 		local active = api:ModuleActive(id)
 		if active ~= wasActive then
 			SetModuleActive(id, active)
