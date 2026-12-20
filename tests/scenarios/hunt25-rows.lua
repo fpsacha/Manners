@@ -473,16 +473,21 @@ do
 end
 
 -- ------------------------------------------------------------------ 8
--- Inert in a fight: no cast, and no write to any of them.
-do
+-- Inert in a fight: no cast, and no write to any of them. Twice: in a fight
+-- whose pull Manners heard, which takes the names off before the lockdown, and
+-- in one whose pull it did not (its repaint at the pull threw, say), where the
+-- lockdown begins with the names still up and each has to hold still by itself.
+for _, heard in ipairs({ true, false }) do
 	local scenario = "hunt25-rows: a click on a name in a fight does nothing at all"
 	session(scenario, nil, function(ns, r)
 		local second = named(r, 2)
 		if not second then return skipped(scenario, "no second name") end
 		for _, b in ipairs(r.rowButtons) do Mock.protect(b) end
-		ns.addon:PLAYER_REGEN_DISABLED()
-		for _, b in ipairs(r.rowButtons) do
-			if b:IsShown() then fail(scenario, "a queue row stayed visible at the pull") end
+		if heard then
+			ns.addon:PLAYER_REGEN_DISABLED()
+			for _, b in ipairs(r.rowButtons) do
+				if b:IsShown() then fail(scenario, "a queue row stayed visible at the pull") end
+			end
 		end
 		-- What the pull armed (its hand-back is the fight's own: Macro.lua).
 		local frozen = ns.Prompt:GetButton():GetAttribute("macrotext1")
@@ -491,9 +496,13 @@ do
 		ns.pendingClick = nil
 
 		-- Every way a press can reach a name, in the two moments of a fight: the
-		-- lockdown has begun and nothing has repainted yet (the names still hold
-		-- what was painted), and the list has been blanked.
+		-- lockdown has begun and nothing has repainted yet (with the pull unheard,
+		-- the names still hold what was painted), and the list has been blanked.
+		if not heard and not (named(r, 2) and r.rowButtons[2]:IsShown()) then
+			return skipped(scenario, "the names went without the pull being heard")
+		end
 		local function clicks(moment)
+			if not heard then moment = moment .. ", the pull unheard" end
 			for _, which in ipairs({ "LeftButton", "RightButton" }) do
 				for i, b in ipairs(r.rowButtons) do
 					local ran = click(b, which)

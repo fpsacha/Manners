@@ -138,9 +138,12 @@ mutate(TOAST,
        expect="the text does not dim in a fight",
        script="runscenarios.py")
 
+# Its own figure set under full. Taken out it changes nothing since 1.12 took
+# "Dim the prompt in combat" away: every look's art then rests at full in a
+# fight (Prompt/Effects.lua, CombatRestAlpha).
 mutate(TOAST,
        "\tcombatArtAlpha = 1,\n",
-       "",
+       "\tcombatArtAlpha = 0.55,\n",
        "the toast dimmed whole in a fight",
        expect="art dimmed whole in a fight",
        script="runscenarios.py")

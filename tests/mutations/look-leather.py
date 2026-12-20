@@ -274,15 +274,22 @@ _m(LEATHER,
    "the verdict's colour not on the thread",
    expect=S_OUTCOME)
 
+# The hide is said to be the ground twice over: by the ink the look writes as it
+# is styled, and by inkOnDark, which counts only where a look has written none.
+# Both of these undo the two together, at the look and in the shared setter.
 _m(LEATHER,
-   "\tinkOnDark = true,\n",
-   "\tinkOnDark = false,\n",
+   "\tink.light = true\n\tink.lo, ink.hi = HIDE_LUM, HIDE_LUM\n",
+   "\tself.inkOnDark = false\n",
    "the name's colour codes taken dark for a light panel",
    expect=S_TEXT)
 
 _m("Prompt/Text.lua",
-   "if not ink.light and look and (look.inkOnDark or (fs == R.subText and look.subOnDark)) then",
-   "if not ink.light and look and (fs == R.subText and look.subOnDark) then",
+   "\tif not ink.light and look and (look.inkOnDark or (fs == R.subText and look.subOnDark)) then\n",
+   "\tif look and look.inkOnDark then\n"
+   "\t\tink.lo = Luminance(unpackColor(ns.db.profile.prompt.bgColor, { 0.04, 0.04, 0.06, 1 }))\n"
+   "\t\tink.hi, ink.light, ink.codes = ink.lo, ink.lo < 0.18, {}\n"
+   "\tend\n"
+   "\tif not ink.light and look and (fs == R.subText and look.subOnDark) then\n",
    "the shared line setter ignores a look's own dark ground for the name",
    expect=S_TEXT)
 

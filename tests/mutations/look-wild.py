@@ -390,12 +390,14 @@ mutate("Looks/Wild.lua",
        expect="and its end takes", script=S)
 
 # --- a name measured once ---
+# (Held by its own scenario, as Frost's is: the budget's city, perf-budget.lua,
+# which this once named, draws no name long enough in this look.)
 
 mutate("Looks/Wild.lua",
        "\t\tif secret or text ~= self.measuredText or size ~= self.measuredSize then\n",
        "\t\tif true then\n",
        "look-wild: a name at its smallest measured at every scan",
-       expect="wild, a key bound", script=S)
+       expect="look-wild: a name at its smallest is measured once, not at every scan", script=S)
 
 # --- the generator ---
 

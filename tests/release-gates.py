@@ -62,15 +62,18 @@ def release_without_package_step():
     old_find_run = release.find_run
     old_watch = release.watch
     output = io.StringIO()
-    release.run = lambda *args, **kwargs: SimpleNamespace(
-        stdout="", stderr="", returncode=0)
+    # The tag reads back as the checked commit, or the release stops there; the
+    # log of the release's run is empty, so no step of it is named.
+    sha = "a" * 40
+    release.run = lambda args, **kwargs: SimpleNamespace(
+        stdout=sha if args[:2] == ["git", "rev-parse"] else "", stderr="", returncode=0)
     release.find_run = lambda *args: (123, "https://example.invalid/run/123")
     release.watch = lambda *args: True
     old_say = release.say
     release.say = lambda text="": output.write(text + "\n")
     try:
         status = release.tag_and_release(
-            "9.9.9", "v9.9.9", "Manners 9.9.9", "a" * 40, 8, lambda number: None)
+            "9.9.9", "v9.9.9", "Manners 9.9.9", sha, 8, lambda number: None)
     finally:
         release.run = old_run
         release.find_run = old_find_run
@@ -176,6 +179,8 @@ if not rejected("dead-library", "Libs\\Test\\Missing.lua"):
 status, output = release_without_package_step()
 if status == 0 or "Released " in output:
     failures.append("release success was claimed without Package and publish")
+elif "without the '%s' step" % release.PACKAGE_STEP not in output:
+    failures.append("the release stopped before its missing step was looked for: " + output)
 if not tag_targets_checked_commit():
     failures.append("the release tag did not target and verify the checked commit")
 if "release-gates.py" not in (ROOT / "tests" / "selftest.py").read_text(encoding="utf-8"):

@@ -16,6 +16,8 @@
 --   * on a dark ground both lines carry a dark shadow or an outline;
 --   * a short name beside the key's tag and the count is drawn at the size the
 --     player set: the tags give way before the name is drawn smaller.
+--
+-- Each look twice, in its painting and in its earlier art.
 
 local dir, H = ...
 local fail, load = H.fail, H.load
@@ -116,8 +118,10 @@ local function held(scenario, ink, fs, what, when)
 	end
 end
 
-for _, style in ipairs(STYLES) do
-	local scenario = "looks-read: " .. style .. ": the words read on the look's own ground"
+-- One look, in its painting or in its earlier art (prompt.classicArt), which
+-- stand their words on different grounds and lay the tags out differently.
+local function readOn(style, classic)
+	local scenario = "looks-read: " .. style .. ": the words read on the look's own ground" .. (classic and ", earlier art" or "")
 	Mock.reset()
 	Mock.bindings = { F = COMMAND }
 	local classes = RAID_CLASS_COLORS
@@ -132,6 +136,7 @@ for _, style in ipairs(STYLES) do
 			freshPrompt(ns, scenario)
 			local p = ns.db.profile.prompt
 			p.style, p.effects, p.showIcon, p.showQueue = style, "full", true, false
+			p.classicArt = classic
 			P:ApplyStyle()
 			owe(ns, "Anna Aim")
 			ns.addon:Tick()
@@ -239,4 +244,9 @@ for _, style in ipairs(STYLES) do
 	Mock.bindings = nil
 	Mock.reset()
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end
+
+for _, style in ipairs(STYLES) do
+	readOn(style, false)
+	readOn(style, true)
 end

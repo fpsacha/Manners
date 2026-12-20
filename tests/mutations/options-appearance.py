@@ -118,7 +118,7 @@ mutate("Options/Look.lua",
        "\t\t\t\tsorting = { \"icon\", \"stripe\", \"both\", \"off\" },\n",
        "",
        "look: Colour marker unsorted",
-       expect="Where the colour shows lists", script=S)
+       expect="Put the colour on lists", script=S)
 
 # The flash sorted alphabetically: Flash once, None, Pulse.
 mutate("Options/Look.lua",

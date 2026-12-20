@@ -92,8 +92,8 @@ end
 --
 -- Owed, the debt policy offers the blessing they hold from you, which would
 -- refresh it: not a Salvation the game refuses on them. And with Salvation
--- pinned, an owed passer-by is offered nothing whatever they wear: not
--- another paladin's Salvation, for want of anything else, nor one they lack.
+-- pinned, an owed passer-by is offered nothing whatever they wear: not yours
+-- run low, nor another paladin's, for want of anything else, nor one they lack.
 local SALVATION, GREATER_SALVATION, MIGHT, WISDOM = 1038, 25895, 19740, 19742
 for _, case in ipairs({
 	{ "your Blessing of Salvation", SALVATION, "player" },
@@ -104,6 +104,7 @@ for _, case in ipairs({
 	-- Salvation with time to run is paid up since 1.11.2, whoever it was cast on).
 	{ "your Salvation, and owed", SALVATION, "player", nil, { owed = true, left = 20 } },
 	{ "your Salvation with half an hour left, and owed", SALVATION, "player", nil, { owed = true } },
+	{ "your Salvation, owed, Salvation pinned", SALVATION, "player", nil, { owed = true, pin = true, left = 20 } },
 	{ "another paladin's Salvation, owed, Salvation pinned", SALVATION, "nameplate2", nil,
 		{ owed = true, pin = true } },
 	{ "nothing, owed, Salvation pinned", nil, nil, nil, { owed = true, pin = true } },

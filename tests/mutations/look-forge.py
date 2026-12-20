@@ -345,10 +345,11 @@ _m(FORGE,
    expect="which the generator does not write")
 
 # ...and the same slip seen from the package's side: a file the look asks for
-# that nothing ships.
+# that nothing ships. Where the slot's core is drawn from now: Apply names its
+# file again (a painted frame swaps it for the seam's), over the one Build gave.
 _m(FORGE,
-   "\tself.core = tex(art, \"BORDER\", 4, \"SlotCore\")\n",
-   "\tself.core = tex(art, \"BORDER\", 4, \"SlotCor\")\n",
+   "\tself.core:SetTexture(ART .. \"SlotCore\")\n",
+   "\tself.core:SetTexture(ART .. \"SlotCor\")\n",
    "a Forge texture the package does not ship",
    expect="which the package does not ship")
 

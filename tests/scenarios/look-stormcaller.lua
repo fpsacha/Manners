@@ -481,6 +481,10 @@ withTree("look-stormcaller: owed, the totem is charged and the lights breathe th
 	local look = atRest(ns, scenario)
 	if skipped(scenario, look) then return end
 	local rest = look.runScroll[1][1].du
+	-- The pace of the channel itself, apart from its element's: an owed favour
+	-- wakes fire, whose channel runs at a pace of its own (RUNS) before the
+	-- favour speeds it at all.
+	local pace = math.abs(rest) / (look.speed or 1)
 	owe(ns, "Anna Aim")
 	ns.addon:Tick()
 	Mock.advance(0.2)
@@ -503,8 +507,10 @@ withTree("look-stormcaller: owed, the totem is charged and the lights breathe th
 	local alo, ahi = FT.span(look.arc, "x")
 	local tlo, thi = FT.span(look.totem, "x")
 	if not (alo <= tlo + (thi - tlo) * 0.06 and ahi >= thi - (thi - tlo) * 0.06) then fail(scenario, "the arc does not span the totem's wings") end
-	if not (math.abs(look.runScroll[1][1].du) > math.abs(rest) * 1.4) then
-		fail(scenario, ("owed, the channel runs at %.3f, no faster than its %.3f at rest"):format(look.runScroll[1][1].du, rest))
+	local own = pace * (look.speed or 1)
+	if not (math.abs(look.runScroll[1][1].du) > own * 1.4) then
+		fail(scenario, ("owed, the channel runs at %.3f, no faster than its %.3f at its element's own pace"):format(
+			look.runScroll[1][1].du, own))
 	end
 	-- Held as the third breath ends, not a scan later.
 	Mock.runTimers(BREATHS * BREATH * 2 + 0.5)

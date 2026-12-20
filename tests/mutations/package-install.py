@@ -27,12 +27,15 @@ mutate("tools/install_package.py",
        expect="package-install: archive traversal was accepted",
        script=S)
 
+# Let through as it is: with the two refusals only taken out, the embeds that
+# name the missing files refuse it further on, under another message.
 mutate("tools/install_package.py",
        "    if require_package_libs and missing:\n"
        "        raise InstallError(\"package is missing libraries: %s\" % \", \".join(missing))\n"
        "    if missing:\n"
        "        raise InstallError(\"installation would remove libraries: %s\" % \", \".join(missing))\n",
-       "",
+       "    if missing:\n"
+       "        return roots\n",
        "package-install: an incomplete release zip is accepted",
        expect="package-install: a package without libraries was accepted",
        script=S)

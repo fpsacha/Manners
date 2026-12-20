@@ -93,12 +93,17 @@ _m("Prompt/Paint.lua",
    "the shared class colour code ignoring a look's contrast",
    expect="the ink reads on the paper at 4.5:1", script=S)
 
+# The shared figure (Prompt/Text.lua, CODE_CONTRAST) is 5 as well since the
+# words were measured: the Letter's own taken out changes nothing, and is no
+# fault. Its own figure set under it is.
 _m(LETTER,
    "\tcodeContrast = 5,\n",
-   "",
+   "\tcodeContrast = 3,\n",
    "colour codes held to 3:1 only, on parchment",
    expect="a colour code the player wrote", script=S)
 
+# Every look asks the shared figure today: the scenario raises the Letter's own
+# to see that it is asked.
 _m("Prompt/Text.lua",
    "\tlocal least = S.activeLook and S.activeLook.codeContrast or CODE_CONTRAST\n",
    "\tlocal least = CODE_CONTRAST\n",

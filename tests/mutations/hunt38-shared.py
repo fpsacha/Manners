@@ -12,9 +12,12 @@ def _m(file, old, new, label, **kw):
 
 # --- a look on a ground of its own says so ----------------------------------
 
+# Twice over: the ground it writes for the shared text code as it is styled, and
+# inkOnDark, which counts only where a look has not written one. Undone together,
+# on the earlier art (the painting writes its own ground after it).
 _m("Looks/Ribbon.lua",
-   "\tsubOnDark = true,\n\tinkOnDark = true,\n",
-   "\tsubOnDark = true,\n",
+   "\tkit.ink.light = true\n\tkit.ink.lo, kit.ink.hi = CLOTH_LUM, CLOTH_LUM\n",
+   "\tself.inkOnDark = nil\n",
    "Ribbon leaves its name and its list to a pale panel colour's legibility",
    expect="hunt38-shared: ribbon writes the same ink")
 
@@ -50,10 +53,16 @@ _m("Prompt/Text.lua",
    "the room check reads the last count's room before the look has worked out this one's",
    expect="hunt38-shared: a one-digit count has its chip after a three-digit one")
 
-# The shared line setter honours the flag for the name and the list (Leather's
-# own mutation holds the name; this holds the list, and Ribbon's, as well).
+# The shared line setter holds a line to the ground the look wrote (ink) and not
+# to the panel's colour, for the name and the list (Leather's own mutation holds
+# the name; this holds the list, and Ribbon's, as well). The flag it asks first
+# doubles that, so both go: every line judged by the panel's colour again.
 _m("Prompt/Text.lua",
-   "if not ink.light and look and (look.inkOnDark or (fs == R.subText and look.subOnDark)) then",
-   "if not ink.light and look and (fs == R.subText and look.subOnDark) then",
+   "\tif not ink.light and look and (look.inkOnDark or (fs == R.subText and look.subOnDark)) then\n",
+   "\tif look and look.inkOnDark then\n"
+   "\t\tink.lo = Luminance(unpackColor(ns.db.profile.prompt.bgColor, { 0.04, 0.04, 0.06, 1 }))\n"
+   "\t\tink.hi, ink.light, ink.codes = ink.lo, ink.lo < 0.18, {}\n"
+   "\tend\n"
+   "\tif not ink.light and look and (fs == R.subText and look.subOnDark) then\n",
    "the line setter ignores a look's own dark ground for the name and the list",
    expect="hunt38-shared: leather writes the same ink")

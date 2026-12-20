@@ -109,9 +109,10 @@ local LIMIT = tonumber(os.getenv and os.getenv("H40_LIMIT") or "") or 6
 
 -- Every look at every size, font and count, with and without a key bound:
 -- how many draws, and what was wrong with them.
-local function sweepOne(ns, scenario, style)
+local function sweepOne(ns, scenario, style, classic)
 	freshPrompt(ns, scenario)
 	local p = ns.db.profile.prompt
+	p.classicArt = classic == true
 	local seen, bad = 0, {}
 	for _, key in ipairs({ false, true }) do
 		SetBinding("F", key and "CLICK MannersPrompt:LeftButton" or nil)
@@ -174,13 +175,14 @@ end
 -- Two measures of a letter: the mock's own (half the font a character) and a
 -- wider one (six tenths, what the looks size a digit by, and about what the
 -- game's digits come to).
-local function sweepStyle(style, wide)
+local function sweepStyle(style, wide, classic)
 	local scenario = "hunt40-layout: the name never overlaps the count or the key chip, " .. style
+	if classic then scenario = scenario .. ", earlier art" end
 	if wide then scenario = scenario .. ", wide letters" end
 	withTree(scenario, ANNA, function(ns)
 		local was = FT.measure
 		if wide then FT.measure = function(text, size) return #text * size * 0.6 end end
-		local ok, seen, bad = pcall(sweepOne, ns, scenario, style)
+		local ok, seen, bad = pcall(sweepOne, ns, scenario, style, classic)
 		FT.measure = was
 		if not ok then error(seen, 0) end
 		if seen == 0 then fail(scenario, "nothing was drawn") end
@@ -193,6 +195,14 @@ end
 for _, style in ipairs(STYLES) do
 	sweepStyle(style)
 	sweepStyle(style, true)
+end
+-- And in their earlier art (prompt.classicArt), the three whose painting ends at
+-- another place than that art did: there the room kept beside a long count, and
+-- where the count goes as the keycap steps aside, are the look's own to find. Not
+-- every look twice, at a second and more a sweep.
+for _, style in ipairs({ "luxe", "toast", "arcane" }) do
+	sweepStyle(style, false, true)
+	sweepStyle(style, true, true)
 end
 
 -- ------------------------------------------------------------------ 2

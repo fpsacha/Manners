@@ -732,6 +732,11 @@ for _, case in ipairs({ { "enUS", { "Elowen", "Thistledown" } }, { "deDE", { "Fr
 				return
 			end
 			if not look.countMode then fail(scenario, "the count has no slip: it stepped aside for the name") end
+			-- On the seal, where it takes the room of neither line: one on the lines
+			-- leaves this name whole only while the reason is short.
+			if look.countMode and look.countMode ~= "seal" then
+				fail(scenario, "the count's slip stands on the lines (" .. tostring(look.countMode) .. "), not pinned on the seal")
+			end
 			if not tostring(r.count:GetText()):find("^%+2") then fail(scenario, "the count does not say +2: " .. tostring(r.count:GetText())) end
 			if not look.keyUp then fail(scenario, "the key has no slip: it stepped aside for the name") end
 			local room = rectOf(r.name)
@@ -1924,6 +1929,20 @@ withTree("look-letter: the ink reads on the paper at 4.5:1, class colours too, t
 				end
 			end
 		end
+		-- The figure is the look's own (codeContrast, Looks/Looks.lua), and the shared
+		-- code holds a colour code to it, whatever the default: the Letter asks what
+		-- the default is today, so it is raised here to see that it is asked.
+		p.bgColor, p.width, p.height, p.fontSize = { 0.04, 0.04, 0.06, 0.88 }, 220, 44, 13
+		local asked = look.codeContrast
+		look.codeContrast = 7
+		ns.Prompt:ApplyStyle()
+		p.format = "|cff66401c{name}|r"
+		ns.addon:Tick()
+		for _, c in ipairs(codes(r.name:GetText())) do
+			check("a colour code the player wrote, with the look asking 7:1", c, paperStats(look.tint, DIM_PAPER).low, 7)
+		end
+		look.codeContrast = asked
+		p.format = ns.defaults.profile.prompt.format
 		-- The reason line leans towards the reason's colour with the stroke of ink on
 		-- ("stripe", "both"), and reads on the paper however it leans.
 		p.bgColor, p.width, p.height, p.fontSize = { 0.04, 0.04, 0.06, 0.88 }, 220, 44, 13

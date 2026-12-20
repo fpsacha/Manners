@@ -15,19 +15,25 @@ S = "runscenarios.py"
 
 # ------------------------------------------------------------ Salvation
 # Salvation read only where it can be cast: yours on a passer-by goes unseen
-# and the walk offers Wisdom over it.
+# and the walk offers Wisdom over it. Read twice over: a blessing that cannot
+# be cast is asked after first, whatever it is, and Salvation again for a pin.
 mutate("Core.lua",
+       "\t\t\t\tif not castable and not pinned then\n"
+       "\t\t\t\t\tlocal held, _, mine = has(buff, opts)\n"
+       "\t\t\t\t\tif held == true and mine ~= false then return nil, true end\n"
+       "\t\t\t\tend\n"
        "\t\t\t\tif castable or buff.groupOnly then\n",
        "\t\t\t\tif castable then\n",
        "hunt22-core: Salvation unread outside the group",
        expect="core22: a passer-by wearing your Blessing of Salvation is offered nothing", script=S)
 
-# Yours on them, owed: the debt repaid with a Salvation the game refuses.
+# Yours on them, owed: the debt repaid with a Salvation the game refuses. Under
+# a pin: without one the read ahead of this has already found them covered.
 mutate("Core.lua",
        "\t\t\t\t\t\tif skipped or not castable or Blocked(opts, buff) then return nil, true end\n",
        "\t\t\t\t\t\tif skipped or Blocked(opts, buff) then return nil, true end\n",
        "hunt22-core: a debt repaid with Salvation outside the group",
-       expect="core22: a passer-by wearing your Salvation, and owed is offered nothing", script=S)
+       expect="core22: a passer-by wearing your Salvation, owed, Salvation pinned is offered nothing", script=S)
 
 # Another paladin's Salvation kept as the debt's fallback, on a stranger.
 mutate("Core.lua",

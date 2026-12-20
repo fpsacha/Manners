@@ -79,7 +79,11 @@ for _, list in ipairs({ "Knights", "Kni*" }) do
 end
 
 -- Capitals outside A to Z: the game's spelling, typed in small letters, as an
--- exact name, a * pattern and the game's <Name>.
+-- exact name, a * pattern and the game's <Name>. On both kinds of C library the
+-- game may stand on: string.lower folds A to Z alone on one, and every Latin-1
+-- capital byte as well on the other, where a UTF-8 lead byte (0xC3) turns into
+-- another (0xE3). Both are given here, or which one is tried would be the
+-- machine's the tests run on (Windows the second, Linux the first).
 local CASES = {
 	{ guild = "Élite", lists = { "élite", "élite*", "<élite>" } },
 	{ guild = "Орден Света", lists = { "орден света", "*орден*", "<орден света>" } },
@@ -87,15 +91,30 @@ local CASES = {
 	{ guild = "Żelazna Łapa", lists = { "żelazna łapa", "*łapa" } },
 	{ guild = "Śnieżna Ćma", lists = { "śnieżna ćma", "*ćma" } },
 }
-for _, case in ipairs(CASES) do
-	for _, list in ipairs(case.lists) do
-		local scenario = "guilds11-fix: a guild typed in small letters is left out, whatever its script"
-		with(scenario, { nameplate1 = case.guild, party1 = case.guild }, function(ns)
-			ns.db.profile.filters.skipGuilds = list
-			local out = queue(ns)
-			if out[ANNA] then fail(scenario, list .. ": Anna of " .. case.guild .. " was offered as a passer-by") end
-			if out[GWEN] then fail(scenario, list .. ": Gwen of " .. case.guild .. " was offered in the group") end
-		end)
+local LOWER = {
+	{ "A to Z alone", "[A-Z]" },
+	{ "Latin-1's as well", "[A-Z\192-\214\216-\222]" },
+}
+local realLower = string.lower
+local function smaller(c) return string.char(c:byte() + 32) end
+for _, kind in ipairs(LOWER) do
+	local how, capitals = kind[1], kind[2]
+	for _, case in ipairs(CASES) do
+		for _, list in ipairs(case.lists) do
+			local scenario = "guilds11-fix: a guild typed in small letters is left out, whatever its script"
+			rawset(string, "lower", function(s) return (tostring(s):gsub(capitals, smaller)) end)
+			with(scenario, { nameplate1 = case.guild, party1 = case.guild }, function(ns)
+				ns.db.profile.filters.skipGuilds = list
+				local out = queue(ns)
+				if out[ANNA] then
+					fail(scenario, ("%s: Anna of %s was offered as a passer-by (the game's lower folds %s)"):format(list, case.guild, how))
+				end
+				if out[GWEN] then
+					fail(scenario, ("%s: Gwen of %s was offered in the group (the game's lower folds %s)"):format(list, case.guild, how))
+				end
+			end)
+			rawset(string, "lower", realLower)
+		end
 	end
 end
 

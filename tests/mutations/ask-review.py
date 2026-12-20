@@ -34,10 +34,12 @@ mutate(P,
        expect=ROW_LANDED, script=S)
 
 # The fuse keeps an ask under a press whose own scan dropped it: somebody
-# gone away is whispered.
+# gone away is whispered. On the check for a fresh ask, which comes first; the
+# one below it ("if not top and S.current and S.current.ask") is reached only
+# under a flash about somebody else, where the press is disarmed all the same.
 mutate(P,
-       "\tif not top and S.current and S.current.ask then\n\t\tPrompt:ApplyTarget(nil)\n",
-       "\tif not top and S.current and S.current.ask then\n",
+       "\t\tif not fresh then\n\t\t\tPrompt:ApplyTarget(nil)\n",
+       "\t\tif not fresh then\n",
        "ask-review: an ask the scan dropped said off the fuse",
        expect=FUSE, script=S)
 

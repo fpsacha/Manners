@@ -21,12 +21,13 @@ mutate(TOAST,
        expect="on its ground over a world",
        script="runscenarios.py")
 
-# The cursor's light laid across the whole banner, under the lines.
+# The cursor's light laid across the whole banner, under the lines. On today's
+# banner the words still clear 4.5:1 over it, so it is held where it lies.
 mutate(TOAST,
        "\tDisc(self.ringHover, art, cx, cy, rRing)\n",
        "\tBox(self.ringHover, art, left, top, W, bottom)\n",
        "the cursor's light under the text",
-       expect="on its ground over a world",
+       expect="the cursor's light lies under",
        script="runscenarios.py")
 
 # The owed glow spread far past the medallion, under the name.

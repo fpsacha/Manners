@@ -1120,11 +1120,12 @@ withTree("look-ebon: a colour leaves every light as faint as it was", ANNA, func
 		end
 	end
 	if #list < 40 then fail(scenario, "only " .. #list .. " textures of the look were found to hold to it") end
-	local function held(what, act)
+	local function held(what, act, only)
+		local watched = only or list
 		local before = {}
-		for i, t in ipairs(list) do before[i] = t:GetAlpha() or 1 end
+		for i, t in ipairs(watched) do before[i] = t:GetAlpha() or 1 end
 		act()
-		for i, t in ipairs(list) do
+		for i, t in ipairs(watched) do
 			if not near(t:GetAlpha() or 1, before[i], 0.001) then
 				fail(scenario, ("%s took %s from alpha %s to %s"):format(what, tostring(t._file):match("[^\\]+$") or ("texture " .. i),
 					tostring(before[i]), tostring(t:GetAlpha())))
@@ -1147,9 +1148,15 @@ withTree("look-ebon: a colour leaves every light as faint as it was", ANNA, func
 		held("a reason's colour with the marker " .. mode, function() look:PaintReason(0.2, 0.8, 0.3, "owed", mode) end)
 	end
 	held("the steel dressed again", function() look:Dress() end)
-	-- A fight dulls the steel by its colour: nothing parked dark comes up.
-	fight(ns, true)
-	tick(ns)
+	-- A fight dulls the steel by its colour: nothing parked dark comes up. The
+	-- fight's start dims the lights by their alpha, on purpose; the steel it
+	-- dulls by its colour alone (Dress) keeps the alpha it had.
+	local steel = { look.guard }
+	for _, t in ipairs(look.baked or {}) do steel[#steel + 1] = t end
+	held("a fight's start", function()
+		fight(ns, true)
+		tick(ns)
+	end, steel)
 	held("a fight's dulling", function() look:Dress() end)
 	held("a reason's colour in a fight", function() look:PaintReason(0.9, 0.3, 0.3, "owed", "both") end)
 	for name, t in pairs(dark) do

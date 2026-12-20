@@ -50,6 +50,7 @@ end
 
 -- The world a scenario stands in: bags (item -> count), the player's auras by
 -- name, his level, his speed (a number, or Mock.SECRET), whether he falls,
+-- the spells he knows, which he wears as well (so none is offered to him),
 -- and the cast time the client gives every spell (nil: the mock's own).
 local world
 local TOUCHED = { "C_Item", "C_Spell", "C_UnitAuras", "UnitLevel", "IsMounted", "IsSpellKnown", "IsPlayerSpell",
@@ -105,19 +106,23 @@ local function install(ns)
 			if expires == nil then return nil end
 			return { name = name, expirationTime = expires, sourceUnit = "player" }
 		end,
-		GetUnitAuraBySpellID = function() return nil end,
+		GetUnitAuraBySpellID = function(unit, id)
+			if unit ~= "player" or not world.knows[id] then return nil end
+			return { spellId = id, expirationTime = GetTime() + 1800, duration = 1800, sourceUnit = "player" }
+		end,
 	}, { __index = base }))
 end
 
 -- One session as `opts.class` (a warrior) on `opts.flavour` (Forever), standing
--- still, with opts.bags and opts.on (food switched on). The moving state of
--- another scenario is let go of, and so is every cast time this one caches.
+-- still, with opts.bags, opts.on (food switched on) and opts.knows (the ids of
+-- the spells he knows; none). The moving state of another scenario is
+-- let go of, and so is every cast time this one caches.
 local function with(scenario, opts, body)
 	Mock.reset()
 	Mock.setFlavour(opts.flavour or "camelot")
 	Mock.class = opts.class or "WARRIOR"
 	world = { bags = opts.bags or {}, level = 60, auras = {}, meals = {}, fed = nil, speed = 0, falling = false,
-		castTime = nil }
+		castTime = nil, knows = opts.knows or {} }
 	local saved = {}
 	for _, name in ipairs(TOUCHED) do saved[name] = rawget(_G, name) end
 	local undo = strangers({})
@@ -131,8 +136,8 @@ local function with(scenario, opts, body)
 			for _, row in ipairs(data) do world.meals[row[3]] = true end
 		end
 		install(ns)
-		rawset(_G, "IsSpellKnown", function() return false end)
-		rawset(_G, "IsPlayerSpell", function() return false end)
+		rawset(_G, "IsSpellKnown", function(id) return world.knows[id] == true end)
+		rawset(_G, "IsPlayerSpell", function(id) return world.knows[id] == true end)
 		Mock.playerHeld = {}
 		freshPrompt(ns, scenario)
 		H.extrasOn(ns)
@@ -163,8 +168,8 @@ local function stock(ns, bags)
 end
 
 -- Food in the bags, standing, painted on the prompt.
-local function fed(scenario, body)
-	with(scenario, {}, function(ns, data)
+local function fed(scenario, body, opts)
+	with(scenario, opts or {}, function(ns, data)
 		stock(ns, { [data[1][1]] = 3 })
 		ns.addon:Tick()
 		local shown = ns.Prompt:Showing()
@@ -268,16 +273,27 @@ end
 
 -- ------------------------------------------------------------------ the press
 
-do
+-- As a warrior with nothing to give, whose scan refuses the whole queue, and as
+-- a priest with a Fortitude nobody needs, whose scan only comes back empty: the
+-- prompt's fuse (Hold.lua, Retired) would keep his food armed for the press.
+for _, who in ipairs({
+	{ class = "WARRIOR" },
+	{ class = "PRIEST", knows = { [1243] = true, [10938] = true } },
+}) do
 	local scenario = "standstill: a press made on the move eats nothing"
 	fed(scenario, function(ns, data)
+		local candidates = ns.CastableBuffs()
+		if (#candidates > 0) ~= (who.knows ~= nil) then
+			fail(scenario, ("SKIPPED -- the %s has %d buffs to give"):format(who.class, #candidates))
+			return
+		end
 		world.speed = 7
 		Mock.advance(0.05)
 		local ran = H.pressButton(ns)
 		if ran and tostring(ran):find("/use item:", 1, true) then
-			fail(scenario, "pressed on the move, and the button ran " .. tostring(ran))
+			fail(scenario, ("a %s pressed on the move, and the button ran %s"):format(who.class, tostring(ran)))
 		end
-	end)
+	end, who)
 end
 
 do
