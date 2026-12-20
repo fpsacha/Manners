@@ -658,6 +658,12 @@ scene("water-target: a mixed request fills only a service whose source is on",
 	{ switches = { "courtesyRefresh" }, names = { nameplate1 = { "Anna", "Aim" } },
 		bags = { { WATER_TOP, 20 }, { FOOD_TOP, 20 } } }, function(ns, w, names)
 	local scenario = "water-target: a mixed request fills only a service whose source is on"
+	-- Where water and food are one conjured item (Mists and retail's Conjure
+	-- Refreshment, one kind in Courtesy.Kinds), a request for both is answered
+	-- with that one item, so no second item can come from a disabled source.
+	local food = false
+	for _, kind in ipairs(ns.Courtesy.Kinds()) do food = food or kind == "food" end
+	if not food then return end
 	for _, scope in ipairs({ "group", "whisper", "target" }) do
 		ns.Courtesy.SetScope("food", scope, false)
 	end

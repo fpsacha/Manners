@@ -1566,12 +1566,13 @@ moment combat-self_resource-recklessness: not learned
 moment combat-self_resource-symbols-of-death: not learned
 moment combat-self_resource-thistle-tea: not learned
 moment combat-self_resource-vanish: not learned
+moment combat-target_heal-exhilaration: not learned
 moment combat-target_heal-roar-of-sacrifice: not learned
 moment combat-target_heal-spirit-mend: not learned
 moment own_battleshout: not learned
 moment tranq: not learned
 moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it)
-moments: class HUNTER, 35 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
+moments: class HUNTER, 36 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
 moments: class ROGUE, 12 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
 moments: class WARRIOR, 23 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
 moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet
