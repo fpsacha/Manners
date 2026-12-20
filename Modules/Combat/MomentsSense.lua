@@ -1691,28 +1691,77 @@ end
 
 -- A debuff on the friendly target that slows or roots it (#71): its spell id in
 -- ImpairData.lua's list. A record the game withholds leaves it blind; a read
--- the game refuses outright too (GuardedWalk).
-local function ImpairWalk()
+-- the game refuses outright too (GuardedWalk). `unit` is the target, or you
+-- for Escape Artist (selfimpaired); `what` names whose debuffs were hidden.
+local function ImpairWalk(unit, what)
 	local auras = _G.C_UnitAuras
 	local byIndex = type(auras) == "table" and auras.GetAuraDataByIndex or nil
-	if type(byIndex) ~= "function" then return "blind", "your target's debuffs" end
+	if type(byIndex) ~= "function" then return "blind", what end
 	local list = ns.IMPAIRING or {}
 	for i = 1, 40 do
-		local rec = byIndex("target", i, "HARMFUL")
+		local rec = byIndex(unit, i, "HARMFUL")
 		if type(rec) ~= "table" then
-			if Secret(rec) then return "blind", "your target's debuffs" end
+			if Secret(rec) then return "blind", what end
 			break
 		end
-		if Secret(rec) or Secret(rec.spellId) then return "blind", "your target's debuffs" end
+		if Secret(rec) or Secret(rec.spellId) then return "blind", what end
 		local id = plain(rec.spellId)
 		if id and list[id] then return "yes" end
 	end
+	if unit == "player" then return "no", "you are not slowed or rooted" end
 	return "no", "your target is not slowed or rooted"
 end
 
 function Sense.impaired()
-	local ok, verdict, why = pcall(ImpairWalk)
+	local ok, verdict, why = pcall(ImpairWalk, "target", "your target's debuffs")
 	if not ok then return Refused(verdict, "your target's debuffs") end
+	return verdict, why
+end
+
+-- Escape Artist: a debuff on you that slows or roots you, the same list read on
+-- your own debuffs. Withheld or refused (Forever and retail in a fight): blind,
+-- so the card stays dark rather than guess.
+function Sense.selfimpaired()
+	local ok, verdict, why = pcall(ImpairWalk, "player", "your debuffs")
+	if not ok then return Refused(verdict, "your debuffs") end
+	return verdict, why
+end
+
+-- Stoneform: a debuff on you of a kind the row's spell takes off (row.kinds, the
+-- aura's dispelName: Poison, Disease, and Bleed where the client names it a
+-- kind), with more than two seconds left, the cure button's rule (Cures.lua,
+-- FIGHT_SECONDS). A plain match anywhere lights it; otherwise a record or field
+-- the game withholds leaves it blind, never a guess. One protected walk, as the
+-- other aura reads here (a refused read is Refused's).
+local CLEANSE_SECONDS = 2
+local function CleanseWalk(kinds, now)
+	local auras = _G.C_UnitAuras
+	local byIndex = type(auras) == "table" and auras.GetAuraDataByIndex or nil
+	if type(byIndex) ~= "function" then return "blind", "your debuffs" end
+	local withheld = false
+	for i = 1, 40 do
+		local rec = byIndex("player", i, "HARMFUL")
+		if type(rec) ~= "table" then
+			if Secret(rec) then withheld = true end
+			break
+		end
+		if Secret(rec) or Secret(rec.dispelName) or Secret(rec.expirationTime) then
+			withheld = true
+		else
+			local kind, expires = plain(rec.dispelName), plain(rec.expirationTime)
+			if type(kind) == "string" and kinds[kind] and type(expires) == "number"
+				and expires - now > CLEANSE_SECONDS then
+				return "yes"
+			end
+		end
+	end
+	if withheld then return "blind", "your debuffs" end
+	return "no", "no poison, disease or bleed on you"
+end
+
+function Sense.selfcleanse(slot, now)
+	local ok, verdict, why = pcall(CleanseWalk, slot.row.kinds or {}, now)
+	if not ok then return Refused(verdict, "your debuffs") end
 	return verdict, why
 end
 
@@ -1751,6 +1800,7 @@ Sense.WORDS = {
 	schoolhit = "your target casts that kind, or that kind of damage just hit you", calm = "out of a fight", drinkheld = "a drink in your bags",
 	still = "standing still", notdrinking = "not drinking already", owngone = "your own buff is gone",
 	packup = "your Aspect of the Pack is on",
+	selfcleanse = "a poison, disease or bleed is on you", selfimpaired = "you are slowed or rooted",
 }
 
 -- "lit", "game" or "dark" and, for dark, why; the third answer names what was

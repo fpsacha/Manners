@@ -282,6 +282,10 @@ function Moments.Learn()
 		return
 	end
 	local out = { list = {}, byKey = {}, byName = {}, n = 0 }
+	-- A racial row (Racials.lua) is for its own race alone: the race's file name,
+	-- as the break-free button reads it (BreakFree.lua, PlayerRace).
+	local unitRace = _G.UnitRace
+	local race = type(unitRace) == "function" and plain(select(2, unitRace("player"))) or nil
 	for _, row in ipairs(set) do
 		if BUILT[row.key] and row.items and not out.byKey[row.key] then
 			local entry = LearnItem(row)
@@ -303,6 +307,7 @@ function Moments.Learn()
 				out.n = out.n + 1
 			end
 		elseif BUILT[row.key] and row.ranks and not out.byKey[row.key]
+			and (row.race == nil or row.race == race)
 			and (not row.watch or WatchKnown(row)) then
 			local casts = row.ranks
 			if row.packWarn then casts = SwitchRanks(row) elseif row.own then casts = OwnCastRanks(row) end
@@ -1220,9 +1225,9 @@ Priority = function(slot)
 	local category = row and row.category
 	if category == "self_warning" then return 0 end
 	if category == "interrupt" or needs.casting or needs.interruptible then return 1 end
-	if needs.stuck or needs.impaired or row and row.key == "blink" then return 2 end
+	if needs.stuck or needs.impaired or needs.selfimpaired or row and row.key == "blink" then return 2 end
 	if category == "self_heal" or category == "party_heal" or category == "target_heal" then return 3 end
-	if category == "enemy_self_heal" or category == "self_defense" or needs.lowhealth then return 4 end
+	if category == "enemy_self_heal" or category == "self_defense" or needs.lowhealth or needs.selfcleanse then return 4 end
 	if category == "enemy_dispel" or needs.removable or needs.stealable then return 5 end
 	if category == "self_resource" or needs.lowmana or needs.lowpower or needs.itemready then return 6 end
 	if category == "self_buff" then return 7 end
@@ -2338,7 +2343,9 @@ local function RegisterFight()
 				Register("UNIT_POWER_UPDATE", "player")
 				Register("UNIT_MAXPOWER", "player")
 			end
-			if needs.missingown or needs.owngone or needs.packup then auraPlayer = true end
+			if needs.missingown or needs.owngone or needs.packup or needs.selfcleanse or needs.selfimpaired then
+				auraPlayer = true
+			end
 			if needs.stuck and type(_G.C_LossOfControl) == "table" then
 				Register("LOSS_OF_CONTROL_ADDED")
 				Register("LOSS_OF_CONTROL_UPDATE")

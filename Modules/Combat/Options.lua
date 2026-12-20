@@ -114,6 +114,8 @@ local GROUPS = {
 	self_resource = { order = 5, title = L["Resource and recovery"], key = "combat.resource" },
 	self_warning = { order = 0.5, title = L["Warnings"], key = "combat.warn" },
 	self_buff = { order = 5.5, title = L["My own buffs"], key = "combat.ownbuff" },
+	-- Racials.lua's rows, whatever their need: a race's own section.
+	racial = { order = 5.7, title = L["Racial abilities"], key = "combat.racial" },
 	other = { order = 6, title = L["Other combat actions"], key = "combat.other" },
 }
 
@@ -132,10 +134,12 @@ local SECTION_ICONS = {
 	["combat.heal"] = "Interface\\Icons\\Spell_Holy_Heal",
 	["combat.resource"] = "Interface\\Icons\\INV_Drink_07",
 	["combat.ownbuff"] = "Interface\\Icons\\Spell_Holy_MagicalSentry",
+	["combat.racial"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
 	["combat.other"] = "Interface\\Icons\\INV_Misc_QuestionMark",
 }
 
 local function ActionGroup(row)
+	if row.race then return "racial" end
 	if row.key == "coldsnap" then return "self_defense" end
 	if row.category and GROUPS[row.category] then return row.category end
 	local needs = {}
@@ -177,6 +181,16 @@ local function ActionDescription(row)
 	end
 	if category == "self_buff" then
 		return L["Detected when: your own buff is gone in a fight and can be cast again. The game's own aura read decides where it allows one; where it does not, Manners keeps its own record of the buff and stays dark when it cannot tell."]
+	end
+	-- The racials (MomentsData.lua, `says`); Gift of the Naaru is a self-heal below.
+	if row.says == "cleanse" then
+		return L["Detected when: a poison, disease or bleed the game names plainly is on you, and this action is ready. Where the game hides your debuffs in a fight, it stays dark."]
+	end
+	if row.says == "slowed" then
+		return L["Detected when: a debuff that slows or roots you is on you, read plainly, and this action is ready. Where the game hides your debuffs in a fight, it stays dark."]
+	end
+	if row.says == "stunned" or row.says == "control" then
+		return L["Detected when: the client reports a loss of control this action breaks, or, where it withholds the kind, you have lost control and the game leaves this spell free to cast."]
 	end
 	if category == "target_heal" then
 		return L["Detected when: your current friendly target is alive, in range and below the health threshold."]

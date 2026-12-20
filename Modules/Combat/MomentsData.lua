@@ -234,6 +234,80 @@ for set, spec in pairs({ [OLD] = { { 20729, 6940 }, 0 }, [TBC] = { { 27148, 2714
 	table.insert(set.PALADIN, 3, Intervention())
 end
 
+-- Racial abilities (CurseForge, a warrior's ask: "can racial powers be added to
+-- the list for reminder only in combat?"): each off until ticked, offered only to
+-- a character of its race (`race`, ChrRaces.ClientFileString) who knows the
+-- spell, lit only on a need read in the fight. Racials.lua puts them at the end
+-- of every class's list. Read off wago.tools at the builds data-sources.md cites
+-- (SpellName, Spell, SpellEffect, SpellMisc, SpellCooldowns, SkillLineAbility,
+-- SkillRaceClassInfo, ChrRaces, SpellDispelType, SpellMechanic). A cooldown is
+-- Manners' own clock, counted only where the client hides the spell's own figure
+-- in a fight: the Forever one where Forever and Classic Era share a set.
+--
+-- Stoneform 20594, Dwarf (ChrRaces 3; skill line 101, race mask 4), on all five.
+--   Forever 1.60.1.71542: SpellEffect 38 (dispel) Poison 4 and Disease 3, 108
+--   (dispel mechanic) 15 bleeding; SpellCooldowns RecoveryTime 180000. Classic
+--   Era 1.15.9.71313 and Burning Crusade 2.5.6.71321: aura 41 (dispel immunity)
+--   Poison, "grants immunity to Bleed, Poison, and Disease effects", and
+--   SpellMisc Attributes_1 0x8000, as Will of the Forsaken 7744 has, which takes
+--   off what is on you already; 180000. Mists 5.5.4.71317: "Removes all poison,
+--   disease and bleed effects", 120000. Retail 12.1.7.71586: 38 (dispel) Poison,
+--   Disease, Curse, Magic and Bleed (SpellDispelType 11), 120000. The card reads
+--   the kind an aura says (dispelName, `kinds`): Poison and Disease, and Bleed
+--   where the client names it a kind (retail). Retail's Curse and Magic are left
+--   to the cure: the ask was a poison, disease or bleed.
+-- Escape Artist 20589, Gnome (ChrRaces 7; 753, 64), on all five. Forever: aura
+--   77 (mechanic immunity) 7 rooted and 11 ensnared, Attributes_1 0x8000, 120000;
+--   Classic Era: 108 (dispel mechanic) 7 and 11, 60000; Burning Crusade the same,
+--   105000; Mists and retail: 77 (script) "Escape the effects of any
+--   immobilization or movement speed reduction effect", 90000 and 60000. Lit by
+--   a debuff on you ImpairData.lua names (aura 26 or 33), as Freedom's target.
+-- Will to Survive, Human (ChrRaces 1; 754, 1). Forever 1259718: 108 (dispel
+--   mechanic) 12 stunned, "Instantly removes all Stun effects", 180000. Mists
+--   59752: "Removes all movement impairing effects and all effects which cause
+--   loss of control of your character", CategoryRecovery 120000. Retail 59752:
+--   aura 77 12 stunned, "Removes all stun effects", 180000. Classic Era and
+--   Burning Crusade have Perception (20600) alone. `breaks` are the
+--   loss-of-control types it ends (Blizzard's LOSS_OF_CONTROL_DISPLAY_* names),
+--   read as Blink's are (MomentsSense.lua, Sense.stuck); on Mists the slows
+--   (SNARE, DAZE) are left out, so a two-minute cooldown is not lit by any slow.
+-- Gift of the Naaru, Draenei (ChrRaces 11; 760, 1024): a heal over time on a
+--   friendly target (aura 8, target 21). Burning Crusade 28880, 180000; Mists one
+--   id a class (28880 warrior, 59542 paladin, 59543 hunter, 59544 priest, 59545
+--   death knight, 59547 shaman, 59548 mage, 121093 monk), 180000; retail those
+--   and 370626 rogue and 416250 warlock, 120000. Forever and Classic Era have no
+--   Draenei racial. Cast on yourself at your health line, as a self-heal is.
+local STUNS = { STUN = true, STUN_MECHANIC = true }
+local function Stoneform(cooldown, kinds)
+	return Row { key = "racial_stoneform", race = "Dwarf", says = "cleanse", ranks = { 20594 }, kinds = kinds,
+		stop = true, fast = true, cooldown = cooldown, needs = { "fight", "ready", "usable", "selfcleanse" } }
+end
+local function EscapeArtist(cooldown)
+	return Row { key = "racial_escapeartist", race = "Gnome", says = "slowed", ranks = { 20589 },
+		stop = true, fast = true, cooldown = cooldown, needs = { "fight", "ready", "usable", "selfimpaired" } }
+end
+local function WillToSurvive(id, cooldown, breaks, says)
+	return Row { key = "racial_willtosurvive", race = "Human", says = says, ranks = { id }, breaks = breaks,
+		stop = true, fast = true, cooldown = cooldown, needs = { "fight", "stuck", "ready", "usable" } }
+end
+local function Naaru(ranks, cooldown)
+	return Row { key = "racial_naaru", race = "Draenei", category = "self_heal", ranks = ranks, self = true,
+		stop = true, fast = true, guard = "twice", cooldown = cooldown, needs = { "fight", "ready", "usable", "lowhealth" } }
+end
+local POISON_DISEASE = { Poison = true, Disease = true }
+local NAARU_MISTS = { 28880, 59542, 59543, 59544, 59545, 59547, 59548, 121093 }
+local NAARU_RETAIL = { 28880, 59542, 59543, 370626, 59544, 59545, 59547, 59548, 416250, 121093 }
+local RACIALS = {
+	[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, STUNS, "stunned") },
+	[TBC] = { Stoneform(180, POISON_DISEASE), EscapeArtist(105), Naaru({ 28880 }, 180) },
+	[MISTS] = { Stoneform(120, POISON_DISEASE), EscapeArtist(90), Naaru(NAARU_MISTS, 180),
+		WillToSurvive(59752, 120, { STUN = true, STUN_MECHANIC = true, FEAR = true, FEAR_MECHANIC = true, CHARM = true,
+			SLEEP = true, CONFUSE = true, DISORIENT = true, INCAPACITATE = true, POLYMORPH = true, SAP = true,
+			HORROR = true, FREEZE = true, ROOT = true }, "control") },
+	[MAINLINE] = { Stoneform(120, { Poison = true, Disease = true, Bleed = true }), EscapeArtist(60),
+		Naaru(NAARU_RETAIL, 120), WillToSurvive(59752, 180, STUNS, "stunned") },
+}
+
 local SETS = { camelot = OLD, vanilla = OLD, tbc = TBC, mists = MISTS, mainline = MAINLINE }
 
 -- The profile's defaults for every key any set may name (Core.lua repeats
@@ -255,6 +329,8 @@ end
 
 local flavour = ns.Flavour and ns.Flavour.flavour
 ns.MOMENTS = SETS[flavour] or {}
+-- This client's racial rows, for Racials.lua to put on every class's list.
+ns.MOMENT_RACIALS = RACIALS[SETS[flavour] or false] or {}
 -- The spells of this client with a cast bar that burn (4) or freeze (16), or
 -- both (20): CastSchools.lua, generated from the client's own spell data. The
 -- wards read it (Prompt/MomentsSense.lua); the other clients' tables are let go.

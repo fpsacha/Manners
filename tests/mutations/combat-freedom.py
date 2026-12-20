@@ -14,7 +14,7 @@ mutate("Modules/Combat/MomentsSense.lua",
        "combat-freedom: a slowing debuff is never seen",
        expect=SENSE, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\t\tif Secret(rec) or Secret(rec.spellId) then return \"blind\", \"your target's debuffs\" end\n",
+       "\t\tif Secret(rec) or Secret(rec.spellId) then return \"blind\", what end\n",
        "",
        "combat-freedom: a withheld debuff counts as none",
        expect=SENSE, script=S)
@@ -27,10 +27,10 @@ mutate("Modules/Combat/MomentsSense.lua",
        "combat-freedom: a refused read of the target's buffs throws (issue 85)",
        expect=REFUSED, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tlocal ok, verdict, why = pcall(ImpairWalk)\n"
+       "\tlocal ok, verdict, why = pcall(ImpairWalk, \"target\", \"your target's debuffs\")\n"
        "\tif not ok then return Refused(verdict, \"your target's debuffs\") end\n"
        "\treturn verdict, why\n",
-       "\treturn ImpairWalk()\n",
+       "\treturn ImpairWalk(\"target\", \"your target's debuffs\")\n",
        "combat-freedom: a refused read of the target's debuffs throws (issue 85)",
        expect=REFUSED, script=S)
 mutate("Modules/Combat/ImpairData.lua",

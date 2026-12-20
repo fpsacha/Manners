@@ -113,6 +113,12 @@ local function Pair(lit, game) return { lit = lit, game = game or lit } end
 -- fits the line at Dress), and Reason picks the one that is true now.
 local function Words(slot)
 	local category = slot.row.category
+	-- A racial's own need (MomentsData.lua, `says`).
+	local says = slot.row.says
+	if says == "cleanse" then return Pair(L["a poison, disease or bleed is on you"]) end
+	if says == "slowed" then return Pair(L["you are slowed or rooted"]) end
+	if says == "stunned" then return Pair(L["you are stunned"]) end
+	if says == "control" then return Pair(L["you have lost control"]) end
 	if category == "interrupt" or slot.row.key == "counterspell" then return Pair(L["your target is casting"]) end
 	if category == "enemy_dispel" or category == "strip" then return Pair(L["your target has a removable buff"]) end
 	if category == "target_heal" then return Pair(L["your friendly target is low on health"]) end

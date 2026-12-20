@@ -22,6 +22,7 @@ ImpairData.lua
 UninterruptibleData.lua
 ActionsData.lua
 OwnBuffs.lua
+Racials.lua
 MomentsSense.lua
 MomentCardArt.lua
 MomentsCard.lua

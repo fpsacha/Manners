@@ -12,6 +12,9 @@
 - **Change my aura when another paladin has the same one** (off), under *Aura*: with Automatic, Manners offers the next aura nobody gives you.
 - **Only with the rage for it** (off), under *Remind me of my shout when I'm alone*: the reminder waits until you can cast the shout.
 
+### In a fight
+- **Racial abilities** (each off), on *In a fight*: **Stoneform** when a poison or disease is on you, **Escape Artist** when you are slowed or rooted, **Will to Survive** when you are stunned (on Mists, any loss of control), **Gift of the Naaru** when your health is low. Each shows only to its own race, where the client has it.
+
 ## 1.16.2
 
 *19 December 2026*

@@ -270,6 +270,7 @@ cards take no click in a fight, so whatever is under them stays clickable; a car
 what to press; the combat prompt's key still presses the most urgent plainly lit card. An interrupt card stays dark for a creature your interrupt did nothing to twice in
 that fight.
 For a hunter, *Warn me in a fight while my Aspect of the Pack is on* (Combat page, Actions to offer, Warnings) flashes a card whenever your own Pack is up in a fight; one click switches you to Aspect of the Hawk, or the aspect you picked in My own buffs. Off until you turn it on.
+*Racial abilities* (Combat page, Actions to offer) has a switch for your race's own, where your client has it: Stoneform lights when a poison or disease is on you, Escape Artist when you are slowed or rooted, Will to Survive when you are stunned (on Mists, any loss of control), Gift of the Naaru when your health is low; each off until you turn it on, and dark wherever the game hides what it would need to read.
 
 ### Prompt look
 A preview of the prompt stays at the top, with the moments it can show (*Buffed
