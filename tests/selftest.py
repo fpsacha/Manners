@@ -93,6 +93,11 @@ import heapq, queue
 import functools, hashlib, math
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+# Before anything runs: asking for help once started the whole run.
+if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]:
+    print(__doc__)
+    sys.exit(0)
+
 _deadline = None
 if "--minutes" in sys.argv[1:]:
     try:
