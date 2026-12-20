@@ -12,6 +12,9 @@
 - **Change my aura when another paladin has the same one** (off), under *Aura*: with Automatic, Manners offers the next aura nobody gives you.
 - **Only with the rage for it** (off), under *Remind me of my shout when I'm alone*: the reminder waits until you can cast the shout.
 
+### Options window
+- *Key and what a press does* wears a key, *Dungeons, raids and battlegrounds* a banner and *While I'm busy* a horse.
+
 ## 1.16.2
 
 *19 December 2026*
