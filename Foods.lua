@@ -6,7 +6,7 @@
 -- called Well Fed] }, best first. `fed` is a spell of the "Well Fed" aura on
 -- that client, whose localised name is how the aura is read; a fourth field is
 -- read by its id. Builds:
---   camelot  1.60.1.71427, 129 foods
+--   camelot  1.60.1.71542, 129 foods
 --   vanilla  1.15.9.71313, 71 foods
 --   tbc      2.5.6.71321, 117 foods
 --   mists    5.5.4.71317, 265 foods
