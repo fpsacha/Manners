@@ -8,18 +8,14 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*19 December 2026. Latest release: v1.16.1; GitHub, CurseForge and Wago succeeded, CI and the release workflow are green, and the game folder holds the release.*
+*19 December 2026. Latest release: v1.16.2; GitHub, CurseForge and Wago succeeded, CI and the release workflow are green, and the game folder holds the release.*
 
-- **Shipped:** issue 122's shared *Combat prompt* key/controller binding. It securely presses the most urgent
-  plainly detected action; a game-painted-only card stays click-only. Issue 122 is closed "Fixed in v1.16.1".
-- **Checks:** the 229-step release gate passed; the controller's focused scenarios and both new mutations passed,
-  as did validate, anchors, locales, looks, fuzz and all five clients' release suites.
-- **In flight:** issue 153 (unreleased): Forever's directed emote now uses the verified full name, not a unit
-  token. The report showed both buffs, one attempt and zero echoes; the next report can identify the emote
-  tried. Delivery in game remains unconfirmed. The same worktree fixes ignored givers, namesakes,
-  the emote-only preset, the whisper-only filter and the *Only me* group summary. A 30-finding
-  source audit is now in the branch with click, queue, combat, optional-module, ledger and
-  release-tool fixes plus the repeatable audit method in `.claude/docs/audits.md`.
+- **Shipped:** issue 153's verified full-name emote on WoW Forever, plus the ignored-giver, namesake, preset,
+  filter and *Only me* fixes. The 30-finding source audit and both review edge cases shipped with focused
+  scenarios and mutations. Issue 153 is closed "Fixed in v1.16.2".
+- **Checks:** the 191-step all-client release gate and the full scenario suite passed with `failures: 0`;
+  all 33 audit/review mutations were caught, all 9,753 anchors were live, and release CI passed.
+- **In flight:** no feedback worktree or workflow.
 - `Manners-wt-german` holds `german-address` (German address
   wording, not merged as a branch; leave for the owner). `Manners-wt-handdrawn` is the owner's own look; never touch it.
 - **Waiting on the owner:** whether `Manners-menu-spec/` can go, and the three menu icons still using fallbacks.
@@ -31,8 +27,8 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## State
 
-- **Released:** 1.16.1 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
-- **Verified:** the local game install was refreshed after the tag from the exact 1.16.1 source, preserving its libraries.
+- **Released:** 1.16.2 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
+- **Verified:** the local game install was refreshed after the tag from the exact 1.16.2 package, preserving its libraries.
 - **The owner does not test in the game** (21 November). The code is taken as
   working once the suites pass; players' reports find the rest, with
   `/manners debug`, `/manners errors` and the full check-up as their evidence.
