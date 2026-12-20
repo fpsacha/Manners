@@ -27,12 +27,13 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **Open question:** racials in a fight (vanima81): the defensive ones would fit the need rule; the owner's call.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.
-- **Waiting on the owner:** whether `Manners-menu-spec/` can go (the 5 December hand-off kit for the menu that
-  shipped in 1.15.19; not in git). The three section icons that waited are in (20 December): the key, the PvP banner
-  and the riding horse, looked up in all five clients' file lists (`ICONS_CHECKED`).
+- **Done on the owner's word, 20 December:** `Manners-menu-spec/` deleted (the hand-off kit for the 1.15.19 menu). The
+  three section icons that waited are in: the key, the PvP banner and the riding horse, looked up in all five
+  clients' file lists (`ICONS_CHECKED`).
+- **In flight:** `Manners-wt-racials` (branch `feedback-racials`): racials as combat actions, each off, for vanima81.
 - **Waiting on players:** none. Issue 140 stays open only as a scope decision; its French player reply is posted.
 - **Next:** 1. read the nightly selftest result if one arrives; 2. handle genuinely new player reports;
-  3. take the owner's decision on the menu spec folder.
+  3. merge the racials once checked, and tell vanima81 when the update is out.
 - **Watch out:** do not build the dead-player map marker; it is outside Manners' buffing core. Do not post a CurseForge
   or Discord reply twice; the 1.16.1 release and issue 122 close are already recorded.
 
