@@ -381,6 +381,38 @@ withTree("the effects never touch the secure button in a fight",
 	Mock.spellCooldowns = nil
 end)
 
+-- And the sweep over the icon is read again at a fight's two edges
+-- (SetCombatHold), for a global cooldown the client told nothing of: no cast
+-- of yours sent here, and no word that the cooldowns changed.
+withTree("the sweep is read again at a fight's edges",
+	{ nameplate1 = { "Anna", "Aim" } }, function(ns)
+	local scenario = "the sweep is read again at a fight's edges"
+	freshPrompt(ns, scenario)
+	ns.db.profile.prompt.showCooldown = true
+	owe(ns, "Anna Aim")
+	ns.addon:Tick()
+	local cd = ns.Prompt:Regions().cooldown
+	if not (cd and ns.Prompt:GetButton():IsShown()) then
+		fail(scenario, "SKIPPED -- the panel or its sweep is not there")
+		return
+	end
+	for _, edge in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+		Mock.spellCooldowns = nil
+		ns.Prompt:SyncCooldown()
+		Mock.spellCooldowns = { [61304] = { startTime = Mock.now, duration = 1.5 } }
+		Mock.advance(0.1)
+		if cd:IsShown() then fail(scenario, "SKIPPED -- the sweep runs before " .. edge) end
+		Mock.inCombat = edge == "PLAYER_REGEN_DISABLED"
+		ns.addon[edge](ns.addon)
+		ns.addon:Tick()
+		if not cd:IsShown() then
+			fail(scenario, edge .. " came part-way through a global cooldown and the sweep did not come back")
+		end
+	end
+	Mock.inCombat = false
+	Mock.spellCooldowns = nil
+end)
+
 -- ------------------------------------------------------------------ look 7
 -- Nothing new runs while nothing is happening.
 --

@@ -1094,9 +1094,9 @@ withTree("look-leather: the text reads on the leather", ANNA, function(ns, scena
 	local r, p, look = upIn(ns, scenario, function(pp) pp.bgColor = { 0.86, 0.84, 0.78, 0.92 } end)
 	r.name:SetText("x")
 	ns.Prompt.lib.SetLine(r.name, "|cffffffffWhite|r")
-	if tostring(r.name:GetText()):lower():find("|cff[0-4]", 1) then
-		fail(scenario, "a light code in the name was taken dark on a light panel: " .. tostring(r.name:GetText()))
-	end
+	local cr, cg, cb = tostring(r.name:GetText()):match("|cff(%x%x)(%x%x)(%x%x)")
+	check("a light code in the name, on a light panel (" .. tostring(r.name:GetText()):gsub("|", "!") .. ")",
+		cr and { tonumber(cr, 16) / 255, tonumber(cg, 16) / 255, tonumber(cb, 16) / 255 }, look, 4.5)
 end)
 
 -- ------------------------------------------------------------------ 8
@@ -2120,17 +2120,21 @@ withTree("look-leather: the brand stands left of the eyelet and of the patches, 
 	if not sameBox(rectOf(look.ember), brand) then fail(scenario, "with room for it the embers are not the whole mark") end
 	local coord = look.ember._texCoord
 	if coord and math.abs(coord[1]) > 0.001 then fail(scenario, "with room for it the embers are cut") end
-	-- A key bound and a count: the brand moves left of both, whole.
-	p.showCount = true
-	ns.Prompt:ApplyStyle()
+	-- A key bound and a count: the brand moves left of both, whole; and of the
+	-- key's patch alone, with no count (the count's room holds the key's too).
 	SetBinding("SHIFT-F", COMMAND)
-	tick(ns)
-	if not (look.keyUp and look.countMode) then fail(scenario, "SKIPPED -- the patches are not up") return end
-	for _, item in ipairs({ { "key", look.keyBox }, { "count", look.chipBox } }) do
-		local box = rectOf(item[2])
-		brand = rectOf(look.brand)
-		if FT.visible(look.brand) and box and brand and brand[3] > box[1] + 0.01 then
-			fail(scenario, ("the brand (to %.1f) is under the %s's patch (from %.1f)"):format(brand[3], item[1], box[1]))
+	for _, counted in ipairs({ true, false }) do
+		p.showCount = counted
+		ns.Prompt:ApplyStyle()
+		tick(ns)
+		if not (look.keyUp and (look.countMode ~= nil) == counted) then fail(scenario, "SKIPPED -- the patches are not up") return end
+		for _, item in ipairs({ { "key", look.keyBox }, { "count", counted and look.chipBox or nil } }) do
+			local box = item[2] and rectOf(item[2])
+			brand = rectOf(look.brand)
+			if FT.visible(look.brand) and box and brand and brand[3] > box[1] + 0.01 then
+				fail(scenario, ("the brand (to %.1f) is under the %s's patch (from %.1f)%s"):format(brand[3], item[1], box[1],
+					counted and "" or ", with no count"))
+			end
 		end
 	end
 	SetBinding("SHIFT-F")

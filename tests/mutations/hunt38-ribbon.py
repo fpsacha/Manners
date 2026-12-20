@@ -17,8 +17,10 @@ mutate("Prompt/Paint.lua",
        expect="hunt38-ribbon: a class colour stays Blizzard's colour however often the line is refitted",
        script="runscenarios.py")
 
-_m("\tinkOnDark = true,\n",
-   "",
+# Said twice over: the ground the look writes for the shared text code (below),
+# and inkOnDark, which counts only where a look has not written one.
+_m("\tkit.ink.light = true\n\tkit.ink.lo, kit.ink.hi = CLOTH_LUM, CLOTH_LUM\n",
+   "\tself.inkOnDark = nil\n",
    "a light panel colour darkens the codes on the cloth",
    "a light panel colour does not darken")
 

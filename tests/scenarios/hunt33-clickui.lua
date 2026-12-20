@@ -273,9 +273,14 @@ local CASES = {
 	{ style = "toast", width = 140, height = 120, font = 13 },
 	{ style = "letter", width = 80, height = 36, font = 24 },
 	{ style = "forge", width = 80, height = 36, font = 24 },
+	-- Toast's medallion is its earlier art's: the painting has a socket of its own.
+	-- tests/mutations/hunt34-fixesA.py names this one in full:
+	-- "hunt33-layout: the name has room at 140x120, 13 pt, in toast".
+	{ style = "toast", width = 140, height = 120, font = 13, classic = true },
 }
 for _, case in ipairs(CASES) do
-	local scenario = ("hunt33-layout: the name has room at %dx%d, %d pt, in %s"):format(case.width, case.height, case.font, case.style)
+	local scenario = ("hunt33-layout: the name has room at %dx%d, %d pt, in %s%s"):format(
+		case.width, case.height, case.font, case.style, case.classic and ", earlier art" or "")
 	Mock.reset()
 	FT.install()
 	local restore = strangers({ nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bert", "Beside" } })
@@ -287,6 +292,7 @@ for _, case in ipairs(CASES) do
 			p.style, p.width, p.height, p.fontSize = case.style, case.width, case.height, case.font
 			p.showIcon, p.showCount, p.showQueue = true, true, false
 			p.iconSize = math.max(12, math.min(30, ns.IconCeiling(p)))
+			p.classicArt = case.classic == true
 			ns.Prompt:ApplyStyle()
 			owe(ns, "Anna Aim")
 			owe(ns, "Bert Beside")

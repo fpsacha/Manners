@@ -163,7 +163,9 @@ mutate("Prompt/Effects.lua",
        expect="entrance-light: a favour's glint runs the rules",
        script="runscenarios.py")
 
-# The sweep not brought back when the fight ends.
+# The sweep not read again as a fight starts and ends. The client's own word
+# that the cooldowns changed reads it too (Clicks.lua, SPELL_UPDATE_COOLDOWN):
+# the scenario has a cooldown it says nothing of.
 mutate("Prompt/Effects.lua",
        "\t-- The sweep answers to the fight as well: see SyncCooldown.\n\tself:SyncCooldown()\n",
        "",

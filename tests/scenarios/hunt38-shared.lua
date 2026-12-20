@@ -45,9 +45,12 @@ end
 
 -- ------------------------------------------------------------------ 1
 -- The text a look writes does not depend on the panel colour when the look
--- does not draw the panel colour as its ground.
-for _, style in ipairs({ "ribbon", "leather", "forge", "archmage", "lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }) do
+-- does not draw the panel colour as its ground. In its painting, whose well
+-- sets the ink (Looks/Painted.lua), and in its earlier art, where the look's
+-- own Styled does (prompt.classicArt).
+local function sameInk(style, classic)
 	local scenario = "hunt38-shared: " .. style .. " writes the same ink on a pale panel colour as on a dark one"
+		.. (classic and ", earlier art" or "")
 	withTree(scenario, { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" } }, function(ns)
 		local saved = RAID_CLASS_COLORS
 		local colours = {}
@@ -57,6 +60,7 @@ for _, style in ipairs({ "ribbon", "leather", "forge", "archmage", "lightbringer
 			freshPrompt(ns, scenario)
 			local p = ns.db.profile.prompt
 			p.style, p.showSub, p.showIcon, p.classColor, p.showQueue, p.queueRows = style, true, true, true, true, 2
+			p.classicArt = classic
 			local r
 			local function written(bg, class)
 				p.bgColor = { bg[1], bg[2], bg[3], bg[4] }
@@ -104,6 +108,11 @@ for _, style in ipairs({ "ribbon", "leather", "forge", "archmage", "lightbringer
 		RAID_CLASS_COLORS = saved
 		if not ok then error(err, 0) end
 	end)
+end
+
+for _, style in ipairs({ "ribbon", "leather", "forge", "archmage", "lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }) do
+	sameInk(style, false)
+	sameInk(style, true)
 end
 
 -- ------------------------------------------------------------------ 2

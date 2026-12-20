@@ -154,10 +154,13 @@ mutate("ThankPress.lua",
        "thankpress: never lapses on the prompt",
        expect="thankpress: twenty seconds on the prompt and it lapses, nothing sent", script=S)
 
+# Every thank a queue holds taken for the one on the prompt. A clock started in
+# the pass itself is no fault any more: the pass takes it off again a few lines
+# on, from any thank the prompt is not on.
 mutate("ThankPress.lua",
-       "\t\tlocal _, _, any = ItemChannels(item, p)\n",
-       "\t\tlocal _, _, any = ItemChannels(item, p)\n"
-       "\t\titem.shownAt = item.shownAt or now\n",
+       "\treturn S ~= nil and S.current ~= nil and S.current.thank == item.id\n",
+       "\titem.shownAt = item.shownAt or GetTime()\n"
+       "\treturn S ~= nil\n",
        "thankpress: the clock starts on a thank nobody saw",
        expect="thankpress: twenty seconds on the prompt and it lapses, nothing sent", script=S)
 

@@ -325,6 +325,16 @@ withTree("look-gearworks: the dial, the needle and the tube carry the reason as 
 			fail(scenario, ("with the marker %s the needle stands at %s (drawn at %s), not %d"):format(mode,
 				tostring(look.needleAt), tostring(shownMark(look)), mark))
 		end
+		-- And by the reason's colour alone, with no paint of a person after it,
+		-- as the held panel of a fight repaints it (Prompt/Refresh.lua): the
+		-- paint reads the mark again, and would put right a needle the colour
+		-- set wrong.
+		look:PaintReason(0.9, 0.3, 0.2, "asked", mode)
+		local asked = carries[1] and MARK.asked or MARK.nearby
+		if look.needleAt ~= asked then
+			fail(scenario, ("with the marker %s and the reason's colour alone the needle stands at %s, not %d"):format(mode,
+				tostring(look.needleAt), asked))
+		end
 		-- The dial's second tone is warm whatever the reason.
 		local warm = look.dialWarm._color
 		if not (warm and warm[1] > warm[3]) then fail(scenario, "with the marker " .. mode .. " the dial's second tone is not warm") end
@@ -500,11 +510,22 @@ withTree("look-gearworks: a refusal sparks, shorts the dial and jams the cogs", 
 	if not sameColour(look.dial._color, SPENT[1], SPENT[2], SPENT[3]) then fail(scenario, "a refusal did not leave the dial grey") end
 	if not r.icon._desaturated then fail(scenario, "a refusal did not grey the icon") end
 	if look.needleAt ~= MARK.nearby then fail(scenario, "a refusal did not drop the needle: " .. tostring(look.needleAt)) end
-	-- Jammed for as long as the refusal stands, scan after scan.
+	-- Jammed for as long as the refusal stands, scan after scan, and across a
+	-- restyle, which lays the look out afresh with the refusal still up: its
+	-- flourish, which jammed the works first, has long played, and only the
+	-- outcome's own paint jams them again.
 	pass(ns, 0.4)
 	tick(ns)
 	for i, g in ipairs(look.turns) do
 		if g._playing then fail(scenario, "a refusal left cog " .. i .. " turning") end
+	end
+	ns.Prompt:ApplyStyle()
+	tick(ns)
+	-- The scan's own let-go of the breath (Prompt:StopAttention, nearly every
+	-- scan's) asks the works what runs at rest.
+	ns.Prompt:StopAttention()
+	for i, g in ipairs(look.turns) do
+		if g._playing then fail(scenario, "a restyle under a refusal left cog " .. i .. " turning") end
 	end
 	if look.sparkSheet:IsPlaying() or (look.spark._alpha or 0) > 0.001 then fail(scenario, "the spark is still there 0.4 s on") end
 	-- The outcome over, the next paint frees the works.

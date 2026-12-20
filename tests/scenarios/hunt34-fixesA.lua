@@ -154,34 +154,39 @@ local function widthOf(ns)
 	return FT.boundWidth(ns.Prompt:Regions().name)
 end
 
+-- On the painted frames, whose socket holds a big icon to its own size, and on
+-- the earlier art (prompt.classicArt), where the icon is as big as was asked.
 for _, style in ipairs({ "glass", "framed", "minimal" }) do
-	local scenario = "hunt34-layout: a big icon on a narrow panel leaves the name room in " .. style
-	Mock.reset()
-	FT.install()
-	local restore = strangers({ nameplate1 = { "Anna", "Aim" } })
-	local ns = load(scenario)
-	if ns then
-		local ok, err = pcall(function()
-			freshPrompt(ns, scenario)
-			local p = ns.db.profile.prompt
-			p.style, p.width, p.height, p.fontSize = style, 80, 58, 13
-			p.showIcon, p.showCount, p.showQueue = true, false, false
-			p.iconSize = 44
-			ns.Prompt:ApplyStyle()
-			owe(ns, "Anna Aim")
-			ns.addon:Tick()
-			local room = widthOf(ns)
-			if type(room) ~= "number" then
-				fail(scenario, "SKIPPED -- the name line has no two points")
-			elseif room < 20 then
-				fail(scenario, ("the name line is %s units wide between its points"):format(tostring(room)))
-			end
-		end)
-		if not ok then fail(scenario, "threw: " .. tostring(err)) end
+	for _, classic in ipairs({ false, true }) do
+		local scenario = "hunt34-layout: a big icon on a narrow panel leaves the name room in " .. style
+			.. (classic and ", earlier art" or "")
+		Mock.reset()
+		FT.install()
+		local restore = strangers({ nameplate1 = { "Anna", "Aim" } })
+		local ns = load(scenario)
+		if ns then
+			local ok, err = pcall(function()
+				freshPrompt(ns, scenario)
+				local p = ns.db.profile.prompt
+				p.style, p.width, p.height, p.fontSize = style, 80, 58, 13
+				p.showIcon, p.showCount, p.showQueue = true, false, false
+				p.iconSize, p.classicArt = 44, classic
+				ns.Prompt:ApplyStyle()
+				owe(ns, "Anna Aim")
+				ns.addon:Tick()
+				local room = widthOf(ns)
+				if type(room) ~= "number" then
+					fail(scenario, "SKIPPED -- the name line has no two points")
+				elseif room < 20 then
+					fail(scenario, ("the name line is %s units wide between its points"):format(tostring(room)))
+				end
+			end)
+			if not ok then fail(scenario, "threw: " .. tostring(err)) end
+		end
+		restore()
+		FT.uninstall()
+		Mock.reset()
 	end
-	restore()
-	FT.uninstall()
-	Mock.reset()
 end
 
 for _, style in ipairs({ "arcane", "toast", "luxe", "ribbon", "letter", "leather", "forge" }) do

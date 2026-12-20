@@ -149,8 +149,16 @@ do
 		local fs = r.name
 		local calls = { font = 0, width = 0 }
 		local setFont, unbounded = fs.SetFont, fs.GetUnboundedStringWidth
+		-- A face of its own measure: Morpheus a quarter wider than the mock's
+		-- letters, so a line fitted in one face is not fitted in the other.
+		local MORPHEUS = "Fonts\\MORPHEUS.TTF"
 		fs.SetFont = function(self, ...) calls.font = calls.font + 1 return setFont(self, ...) end
-		fs.GetUnboundedStringWidth = function(self, ...) calls.width = calls.width + 1 return unbounded(self, ...) end
+		fs.GetUnboundedStringWidth = function(self, ...)
+			calls.width = calls.width + 1
+			local w = unbounded(self, ...)
+			if type(w) == "number" and self._font and self._font.path == MORPHEUS then w = w * 1.25 end
+			return w
+		end
 		local function size() return fs._font and fs._font.size end
 		local function room() return fit.width - (fit.left or fit.textX) - (fit.right or lib.EDGE_ROOM) end
 		local long = "A name far too long to fit the room it has been given on this tag"
@@ -225,10 +233,12 @@ do
 			if size() > fit.base[fs] then fail(scenario, "a new base size left the line at " .. tostring(size())) end
 			fit.base[fs] = p.fontSize
 			lib.SetLine(fs, medium)
-			fit.paths[fs] = "Fonts\MORPHEUS.TTF"
+			fit.paths[fs] = MORPHEUS
 			lib.SetLine(fs, medium)
-			if not (fs._font and fs._font.path == "Fonts\MORPHEUS.TTF") then
+			if not (fs._font and fs._font.path == MORPHEUS) then
 				fail(scenario, "a new face was not put on the line: " .. tostring(fs._font and fs._font.path))
+			elseif size() >= partial then
+				fail(scenario, ("in a wider face the line is at %s, the size it was fitted to in the other"):format(tostring(size())))
 			end
 			fit.paths[fs] = nil
 			lib.SetLine(fs, medium)

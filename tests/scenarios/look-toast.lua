@@ -388,9 +388,11 @@ withTree("Toast in a fight turns to iron and keeps the reason", ANNA, function(n
 		fail(scenario, "the icon is not dimmed in a fight")
 	end
 	-- And an opaque well under it, over the banner's end and the gold, and
-	-- still under the icon (ARTWORK 0).
+	-- still under the icon (ARTWORK 0). Opaque by its alpha as well as its
+	-- colour's: a look's colour carries none (Looks.Colour sets the alpha).
 	local well = look.well
 	if not (well and well._shown ~= false and (well._color and well._color[4] or 1) > 0.99
+		and (well._alpha or 1) > 0.99
 		and well._layer == "ARTWORK" and (well._sublevel or 0) < 0
 		and (well._sublevel or -99) > (look.ring._sublevel or 0)
 		and (well._width or 0) >= (r.icon._width or 99)) then

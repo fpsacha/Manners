@@ -730,6 +730,10 @@ for _, v in ipairs({
 	local scenario = "favour-caster: an ignored caster's buff is not thanked to nobody: " .. v[1]
 	with(scenario, { names = AIMED_NAMES, aimed = AIMED, ignored = { nameplate1 = true },
 		thank = true, unseen = true, fromPlayer = true, delay = v[2], ask = v[3] }, function(ns)
+		-- The shortest pause: a longer draw outlasts the window the cast is
+		-- judged over whatever the code says of it.
+		local realRandom = math.random
+		math.random = function(n) return n and 1 or 0 end
 		if v[4] then
 			land(ns, nil)
 			Mock.advance(0.3)
@@ -738,6 +742,7 @@ for _, v in ipairs({
 			cast("nameplate1")
 			land(ns, nil)
 		end
+		math.random = realRandom
 		-- In steps, so the timers fall due in the order the game would run them.
 		for _ = 1, 140 do Mock.runTimers(0.05) end
 		if ns.ThankPending and ns.ThankPending() then

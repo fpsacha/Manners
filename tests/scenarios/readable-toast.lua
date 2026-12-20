@@ -782,6 +782,21 @@ withTree("Toast's text stands on a dark ground", ANNA, function(ns, scenario)
 		Mock.advance(0.3)
 		FT.settle()
 		checkText(ns, scenario, what .. " under the cursor", nameColours(ns, look), true)
+		-- The light is the medallion's ring, and lies under neither line: laid
+		-- under them it took the dark from their ground (it clears 4.5:1 there
+		-- today, on this banner, which is no leave for it to be there).
+		local hx0, hx1 = FT.span(look.ringHover, "x")
+		local hy0, hy1 = FT.span(look.ringHover, "y")
+		for _, line in ipairs({ { r.name, "the name" }, { r.sub, "the reason line" } }) do
+			local fs = line[1]
+			if fs:IsShown() and tostring(fs:GetText() or "") ~= "" and hx0 and hy0 then
+				local x0, x1 = FT.span(fs, "x")
+				local y0, y1 = FT.span(fs, "y")
+				if x0 and y0 and hx0 < x1 - 0.5 and x0 < hx1 - 0.5 and hy0 < y1 - 0.5 and y0 < hy1 - 0.5 then
+					fail(scenario, ("%s under the cursor: the cursor's light lies under %s"):format(what, line[2]))
+				end
+			end
+		end
 		if button.scripts.OnLeave then button.scripts.OnLeave(button) else look:Hover(false) end
 		Mock.advance(0.3)
 		FT.settle()

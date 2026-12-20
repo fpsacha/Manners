@@ -830,11 +830,22 @@ for _, row in ipairs({ { "UPDATE_MACROS", "CHECK", "action bar slot" }, { "UI_SC
 end
 
 -- /cleartarget
+-- With nothing targeted, where everything else this check reads is in order (the
+-- PASS below): the missing commands alone make it a CHECK.
 variation("slash commands the client does not have read CHECK",
-	function() local a, b = SLASH_CLEARTARGET1, SLASH_TARGET_LAST_TARGET1 SLASH_CLEARTARGET1, SLASH_TARGET_LAST_TARGET1 = nil, nil
-		return function() SLASH_CLEARTARGET1, SLASH_TARGET_LAST_TARGET1 = a, b end end,
+	function()
+		local a, b, exists, guid = SLASH_CLEARTARGET1, SLASH_TARGET_LAST_TARGET1, UnitExists, UnitGUID
+		SLASH_CLEARTARGET1, SLASH_TARGET_LAST_TARGET1 = nil, nil
+		UnitExists = function() return false end
+		UnitGUID = function(unit) if unit == "target" then return nil end return "Player-1-" .. tostring(unit) end
+		return function() SLASH_CLEARTARGET1, SLASH_TARGET_LAST_TARGET1, UnitExists, UnitGUID = a, b, exists, guid end
+	end,
 	function(results, _, scenario)
 		expect(scenario, results, "launch.handback", "CHECK", "/cleartarget is not a registered slash command")
+		for _, command in ipairs({ "/cleartarget", "/targetlasttarget" }) do
+			expect(scenario, results, "launch.handback", "CHECK",
+				command .. " is not a slash command here, so the macro's line would do nothing")
+		end
 	end)
 
 variation("a client with nothing targeted that still answers a GUID reads CHECK",

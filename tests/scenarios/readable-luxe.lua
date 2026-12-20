@@ -506,8 +506,11 @@ local function readable(ns, scenario, label, extraNameColours, tagOnly)
 					:format(label, q, MIN_RATIO, why))
 			end
 		end
-		local c = look.pillFill[2]._color
-		if not (c and (c[4] or 1) >= 0.85) then
+		-- Its alpha where the look sets it (Looks.Colour: never the colour's own
+		-- fourth number), and the colour's.
+		local t = look.pillFill[2]
+		local c = t._color
+		if not (c and math.min(c[4] or 1, t._alpha or 1) >= 0.85) then
 			fail(scenario, label .. ": the tag's fill is not solid enough to stay dark however the game weighs it")
 		end
 	end
@@ -525,8 +528,9 @@ local function readable(ns, scenario, label, extraNameColours, tagOnly)
 					:format(label, q, MIN_RATIO, why))
 			end
 		end
-		local c = look.chipFill[2]._color
-		if not (c and (c[4] or 1) >= 0.85) then
+		local t = look.chipFill[2]
+		local c = t._color
+		if not (c and math.min(c[4] or 1, t._alpha or 1) >= 0.85) then
 			fail(scenario, label .. ": the count chip's fill is not solid enough to stay dark")
 		end
 	end

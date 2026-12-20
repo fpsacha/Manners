@@ -31,13 +31,15 @@ local function withTree(scenario, names, body)
 end
 
 -- ------------------------------------------------------------------ 1
--- The glass's shadow does not darken a see-through panel.
-for _, style in ipairs({ "glass", "framed" }) do
-	local scenario = "hunt39-looks: " .. style .. " has no dark box under a see-through panel"
+-- The glass's shadow does not darken a see-through panel: in its painting, which
+-- puts these pieces away, and on the earlier art (prompt.classicArt), which
+-- draws every one of them.
+local function noDarkBox(style, classic)
+	local scenario = "hunt39-looks: " .. style .. " has no dark box under a see-through panel" .. (classic and ", earlier art" or "")
 	withTree(scenario, { nameplate1 = { "Anna", "Aim" } }, function(ns)
 		freshPrompt(ns, scenario)
 		local p = ns.db.profile.prompt
-		p.style = style
+		p.style, p.classicArt = style, classic
 		for _, alpha in ipairs({ 0, 0.05, 0.3 }) do
 			p.bgColor = { 0.04, 0.04, 0.06, alpha }
 			ns.Prompt:ApplyStyle()
@@ -79,4 +81,9 @@ for _, style in ipairs({ "glass", "framed" }) do
 			fail(scenario, "the shadow's rim changed at the default opacity: " .. tostring(first and first[4]))
 		end
 	end)
+end
+
+for _, style in ipairs({ "glass", "framed" }) do
+	noDarkBox(style, false)
+	noDarkBox(style, true)
 end
