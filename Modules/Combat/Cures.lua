@@ -23,8 +23,8 @@
 --     macro: the client withholds every aura there anyway. The fight's own
 --     button (Prompt/CureFight.lua) reads debuffs there, through
 --     ns.CureFightRead;
---   - never to somebody you owe a favour, whose buff back comes first, nor to
---     a group member's pet.
+--   - never to somebody you owe a favour, whose buff back comes first (unless
+--     *Cures before everything else* is on), nor to a group member's pet.
 --
 -- A cure takes the person's one place in the queue, so it comes before a buff
 -- for them, and ranks below a favour owed and above everything else unasked
@@ -263,6 +263,10 @@ end
 -- A cure's place in the queue: below a favour owed (1), above somebody who
 -- asked (1.5), yourself, your group and passers-by (Queue.lua, PRIORITY).
 local PRIORITY = 1.25
+-- With *Cures before everything else* (priority.cures, off; asked for on
+-- CurseForge): ahead of your target too, behind only somebody to resurrect
+-- (Resurrect.lua, -1).
+local FIRST = -0.5
 
 -- The kinds in words: a list of what you can cure, and the prompt's reason
 -- line for somebody under one.
@@ -453,6 +457,9 @@ function ns.CureScan(db, now)
 	left.seconds = scan.seconds
 	scan.requireInRange = db.filters.requireInRange == true
 	scan.owed = sources.owed == true
+	-- Somebody owed a favour is read for a cure too then (Queue.lua, visit).
+	scan.first = db.priority.cures == true
+	scan.place = scan.first and FIRST or PRIORITY
 	scan.now = now
 	scan.byKind = state.byKind
 	scan.state = state
@@ -893,7 +900,7 @@ function ns.CureFor(unit, full, guid, inGroup, pointed, flag)
 						-- for a buff.
 						reason = inGroup and "group" or "nearby",
 						inGroup = not not inGroup,
-						priority = PRIORITY,
+						priority = scan.place,
 						ranged = ranged,
 						-- Read on them, and so nothing "unverified".
 						known = false,
@@ -906,7 +913,7 @@ function ns.CureFor(unit, full, guid, inGroup, pointed, flag)
 						debuffUntil = debuff.expires,
 					}
 					local decision = ns.ContextDecision("cure", "cure", full,
-						PRIORITY, inGroup and "group" or "nearby", true, nil)
+						scan.place, inGroup and "group" or "nearby", true, nil)
 					entry.priority, entry.reason = decision.priority, decision.reason
 					if not inGroup and not pointed then Remember(entry, guid, now) end
 					return entry
@@ -933,7 +940,7 @@ function ns.CureSelf(full)
 	local entry = ns.CureFor("player", full, plain(UnitGUID("player")), true, true, nil)
 	if not entry then return nil end
 	entry.display = L["You"]
-	local decision = ns.ContextDecision("cure", "cure", full, PRIORITY, "self", true, nil)
+	local decision = ns.ContextDecision("cure", "cure", full, scan.place, "self", true, nil)
 	entry.priority, entry.reason = decision.priority, decision.reason
 	-- In a party or raid a group cast counts you among them, as for any of your own.
 	entry.inGroup = (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) > 0
@@ -967,7 +974,7 @@ function ns.CuresRemembered(queue, seen, rejected, now, drop)
 			or not ns.SafeForMacro(name) then
 			Forget(name)
 		elseif not seen[name] and Ready(cure) == true then
-			local debt = scan.owed and ns.owed[name]
+			local debt = scan.owed and not scan.first and ns.owed[name]
 			-- A favour owed comes first, and its own path offers it.
 			if not (debt and ns.DebtExpiry(debt) > now) then
 				local entry = {
@@ -978,7 +985,7 @@ function ns.CuresRemembered(queue, seen, rejected, now, drop)
 					buff = cure,
 					reason = "nearby",
 					inGroup = false,
-					priority = PRIORITY,
+					priority = scan.place,
 					-- ranged is left unwritten: nothing measured them this scan.
 					known = false,
 					checked = true,

@@ -136,6 +136,27 @@ do
 	end)
 end
 
+-- Only with the rage for it (ownBuffs.shoutRage, off; asked for on CurseForge).
+do
+	local scenario = "shoutalone: only with the rage for it, the reminder waits for the rage"
+	warrior(scenario, false, true, function(ns)
+		if ns.defaults.profile.ownBuffs.shoutRage ~= false then fail(scenario, "the switch is on by default") end
+		local control = findOption(ns.optionsTable, "ownShoutRage")
+		if not control then
+			fail(scenario, "My own buffs has no switch for it")
+			return
+		end
+		if control.hidden() or control.disabled() then fail(scenario, "the switch is not there to tick under the shout's") end
+		control.set({ "ownShoutRage" }, true)
+		noRage(ns, function()
+			if offersShout(ns) then fail(scenario, "with no rage the shout is still offered") end
+		end)
+		if not offersShout(ns) then fail(scenario, "with the rage for it the shout is not offered") end
+		ns.db.profile.ownBuffs.shoutAlone = false
+		if not control.disabled() then fail(scenario, "the switch is live with the shout's own off") end
+	end)
+end
+
 do
 	local scenario = "shoutalone: with no rage, in a group the shout is not offered to him through Myself"
 	warrior(scenario, true, true, function(ns)

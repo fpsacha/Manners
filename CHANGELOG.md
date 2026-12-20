@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Cures
+- **Cures before everything else** (off), on Buffs I give: a cure comes ahead of your target and of anybody you owe a buff.
+- **Only when it has at least this long left** goes second by second. At 0, a debuff about to run out is offered too.
+
+### My own buffs
+- **Only with the rage for it** (off), under *Remind me of my shout when I'm alone*: the reminder waits until you can cast the shout.
+
 ## 1.16.2
 
 *19 December 2026*

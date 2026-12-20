@@ -92,6 +92,7 @@ local layout = {
 					{ "who.ownApartKey", indent = true },
 					-- A warrior's shout for himself, alone (shown to a warrior only).
 					"who.ownShout",
+					{ "who.ownShoutRage", indent = true },
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
 					-- How long a right-click leaves one alone (Options/Advanced.lua),

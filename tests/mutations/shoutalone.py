@@ -41,3 +41,9 @@ mutate("Queue.lua",
        "\tif true then return mine end\n",
        "shoutalone: a shout you have no rage for is never put back",
        expect="shoutalone: on, a warrior alone with no rage is still reminded of his shout", script=S)
+
+mutate("Queue.lua",
+       "\tif db.ownBuffs.shoutRage == true then return mine end\n",
+       "",
+       "shoutalone: the rage it costs is never waited for",
+       expect="shoutalone: only with the rage for it, the reminder waits for the rage", script=S)

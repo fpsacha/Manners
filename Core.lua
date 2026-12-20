@@ -644,6 +644,9 @@ local defaults = {
 			-- when it goes on your party). On: with nobody in your group, a missing
 			-- or running-out shout is offered to you too (CastsOnSelf).
 			shoutAlone = false,
+			-- That reminder only once you have the rage to cast it (Queue.lua,
+			-- RageShout; asked for on CurseForge). Off, as it was.
+			shoutRage = false,
 			-- On: Dampen Magic (Buffs.lua, `solo`) is offered only while you are
 			-- in no group: in one it cuts the healing you get (asked for on
 			-- GitHub). Off: offered in a group too.
@@ -725,6 +728,9 @@ local defaults = {
 			-- Off: your own missing buff waits behind your target, favours and
 			-- asks. On: only your target comes ahead of it (CurseForge request).
 			self = false,
+			-- Off: a cure waits behind your target and a favour owed. On: it
+			-- comes first, for them too (CurseForge request; Cures.lua).
+			cures = false,
 		},
 
 		-- One cast for a whole party (GroupBuffs.lua). On: only somebody who has

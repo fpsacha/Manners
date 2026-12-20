@@ -57,11 +57,20 @@ api:RegisterOptionsExtension("who", function(_, args)
 		order = 14.935, width = "full", hidden = NoCures,
 		get = Page.sGet, set = Page.sSet,
 	}
+	args.curesFirst = {
+		type = "toggle",
+		name = L["Cures before everything else"],
+		desc = L["Off: a cure waits behind your target and anybody you owe a buff. On: it comes first, for them too. Only somebody to resurrect goes ahead of it."],
+		order = 14.937, width = "full", hidden = NoCures, disabled = CuresOff,
+		get = function() return ns.db.profile.priority.cures == true end,
+		set = function(_, value) ns.db.profile.priority.cures = value == true end,
+	}
 	args.cureSeconds = {
 		type = "range",
 		name = L["Only when it has at least this long left"],
-		desc = L["In seconds."] .. " " .. L["A poison, disease, curse or spell about to run out on its own is left alone. One with no timer is never offered."],
-		order = 14.94, min = 0, max = 120, step = 5,
+		desc = L["In seconds."] .. " " .. L["A poison, disease, curse or spell about to run out on its own is left alone. One with no timer is never offered."]
+			.. " " .. L["10 by default. At 0, one about to run out is offered too."],
+		order = 14.94, min = 0, max = 120, step = 1,
 		hidden = NoCures, disabled = CuresOff,
 		get = Page.fGet, set = Page.fSet,
 	}
@@ -89,7 +98,7 @@ end)
 
 api:InsertLayoutItems("who", "who.resStrangers", {
 	"who.curesNote", "who.cures", { "who.curesFight", indent = true }, "who.curesStrangers", "who.curesSelf",
-	{ "who.cureSeconds", indent = true },
+	"who.curesFirst", { "who.cureSeconds", indent = true },
 })
 
 local GROUPS = {

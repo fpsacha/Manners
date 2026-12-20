@@ -50,7 +50,7 @@ mutate("Queue.lua",
 
 mutate("Modules/Combat/Cures.lua",
        "\t\t\t\t\tlocal decision = ns.ContextDecision(\"cure\", \"cure\", full,\n"
-       "\t\t\t\t\t\tPRIORITY, inGroup and \"group\" or \"nearby\", true, nil)\n"
+       "\t\t\t\t\t\tscan.place, inGroup and \"group\" or \"nearby\", true, nil)\n"
        "\t\t\t\t\tentry.priority, entry.reason = decision.priority, decision.reason\n",
        "\t\t\t\t\tlocal decision = ns.ContextDecision(\"cure\", \"cure\", full,\n"
        "\t\t\t\t\t\t9, \"group\", true, nil)\n"

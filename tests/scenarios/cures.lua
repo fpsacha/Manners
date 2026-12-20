@@ -280,6 +280,40 @@ do
 	end)
 end
 
+-- Cures before everything else (priority.cures, off; asked for on CurseForge):
+-- the one owed a favour is cured first and their buff back follows, and the
+-- cure comes ahead of anybody's favour.
+do
+	local scenario = "cures: before everything else, somebody owed a favour is cured first"
+	with(scenario, { bare = true }, function(ns, world)
+		if ns.defaults.profile.priority.cures ~= false then fail(scenario, "the switch is on by default") end
+		local control = H.findOption(ns.optionsTable, "curesFirst")
+		if not control then
+			fail(scenario, "Buffs I give has no switch for it")
+			return
+		end
+		control.set({ "curesFirst" }, true)
+		world.debuffs.party1 = { debuff("Curse", 60) }
+		H.owe(ns, filed(GWEN))
+		H.owe(ns, filed(HUGO))
+		local byName, list = queue(ns)
+		local gwen, hugo = byName[filed(GWEN)], byName[filed(HUGO)]
+		if not (gwen and gwen.cure and list[1] == gwen) then
+			fail(scenario, "owed and cursed, she is not cured first: " .. tostring(list[1] and list[1].name) .. " is, for "
+				.. tostring(gwen and gwen.reason))
+		end
+		if not (hugo and hugo.reason == "owed") then fail(scenario, "the favour owed to the other is gone") end
+		-- Cured: the buff she is owed is next, the debt still hers.
+		world.debuffs.party1 = {}
+		ns.ForgetCureRead("party1")
+		Mock.advance(4)
+		gwen = queue(ns)[filed(GWEN)]
+		if not gwen or gwen.cure or gwen.reason ~= "owed" then
+			fail(scenario, "cured, she is no longer owed her buff: " .. tostring(gwen and gwen.reason))
+		end
+	end)
+end
+
 -- ---------------------------------------------------------------- cures 5
 -- Only a debuff with more than the seconds set left: the press has to be worth
 -- it. Ten by default; the slider moves it.
@@ -1157,5 +1191,25 @@ do
 		if st.metrics.cures ~= 0 then fail(scenario, "the refused cure is still counted: " .. tostring(st.metrics.cures)) end
 		Mock.runTimers(3)
 		if st.earned.cure then fail(scenario, "the refused cure is a goal reached") end
+	end)
+end
+
+-- The slider goes second by second (asked for on CurseForge), and at 0 a debuff
+-- about to run out is offered as any other.
+do
+	local scenario = "cures: the seconds left can be any whole number, down to none"
+	with(scenario, {}, function(ns, world)
+		local slider = H.findOption(ns.optionsTable, "cureSeconds")
+		if not slider or slider.step ~= 1 or slider.min ~= 0 then
+			fail(scenario, "the slider goes by " .. tostring(slider and slider.step))
+			return
+		end
+		world.debuffs.party1 = { debuff("Poison", 6) }
+		slider.set({ "cureSeconds" }, 7)
+		if queue(ns)[filed(GWEN)] then fail(scenario, "at 7, six seconds left was offered") end
+		slider.set({ "cureSeconds" }, 0)
+		world.debuffs.party1 = { debuff("Poison", 3) }
+		ns.ForgetCureRead("party1")
+		if not (queue(ns)[filed(GWEN)] or {}).cure then fail(scenario, "at 0, three seconds left was not offered") end
 	end)
 end

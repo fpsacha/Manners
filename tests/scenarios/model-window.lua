@@ -394,7 +394,7 @@ local EXPECTED = {
 		"buff.choice", "buff.skip", "buff.tanksOnly", "buff.meOnly", "buff.kingsFirst", "buff.order", "filters.relevantOnly",
 		-- Resurrection and cures stay here; the cure button for a fight is In a
 		-- fight's, whom you buff People's.
-		"sources.res", "sources.resStrangers", "sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds",
+		"sources.res", "sources.resStrangers", "sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds", "priority.cures",
 		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
 		"buff.leaveBlessed", "buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances", "buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget", "buff.optIn",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
@@ -407,7 +407,7 @@ local EXPECTED = {
 	-- they come up, the consumables button and the top-up (the elixirs to keep
 	-- up are tests/scenarios/elixir-pair.lua's).
 	self = {
-		"sources.self", "ownBuffs.pick", "ownBuffs.leave", "ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside", "ownBuffs.itemsLast", "ownBuffs.shoutAlone",
+		"sources.self", "ownBuffs.pick", "ownBuffs.leave", "ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside", "ownBuffs.itemsLast", "ownBuffs.shoutRage", "ownBuffs.shoutAlone",
 		"ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast", "ownBuffs.restedEarly",
 		"ownBuffs.scrolls", "ownBuffs.elixirKeep", "ownBuffs.apart", "ownBuffs.apartName", "ownBuffs.holdMoving", "filters.selfTopUp", "filters.selfLead",
 		-- The sleeping bag before food and elixirs (tests/scenarios/restedfirst.lua).

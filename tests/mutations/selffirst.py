@@ -17,8 +17,8 @@ mutate("Queue.lua",
        expect="selffirst: off by default, your missing buff waits behind favours", script=S)
 
 mutate("Core.lua",
-       "\t\t\tself = false,\n\t\t},",
-       "\t\t\tself = true,\n\t\t},",
+       "\t\t\tself = false,\n\t\t\t-- Off: a cure waits",
+       "\t\t\tself = true,\n\t\t\t-- Off: a cure waits",
        "selffirst: on by default",
        expect="selffirst: off by default, your missing buff waits behind favours", script=S)
 

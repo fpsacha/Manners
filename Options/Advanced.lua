@@ -45,6 +45,7 @@ local RESET_MODULE_PATH = {
 	["sources.curesStrangers"] = "combat",
 	["sources.curesSelf"] = "combat",
 	["filters.cureSeconds"] = "combat",
+	["priority.cures"] = "combat",
 	["prompt.breakFree"] = "combat",
 	["prompt.cureFight"] = "combat",
 	["prompt.cureFightEach"] = "combat",
@@ -103,6 +104,7 @@ Page.RESET = {
 		"buff.groupHeld",
 		"sources.res", "sources.resStrangers",
 		"sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds",
+		"priority.cures",
 		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
 		"buff.leaveBlessed",
 		"buff.detectPassers",
@@ -234,6 +236,7 @@ end
 -- no longer reaches them. Your own spells (db.char) are kept.
 Page.RESET.self = {
 	"sources.self", "ownBuffs.pick", "ownBuffs.leave", "ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside", "ownBuffs.itemsLast",
+	"ownBuffs.shoutRage",
 	"ownBuffs.shoutAlone", "ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast",
 	"ownBuffs.restedEarly", "ownBuffs.scrolls", "ownBuffs.elixirKeep", "ownBuffs.apart", "ownBuffs.apartName", "ownBuffs.holdMoving",
 	"filters.selfTopUp", "filters.selfLead",

@@ -3196,6 +3196,8 @@ end
 -- own rule stands. `mine` is ns.SelfBuffs' own table, added to in place.
 local function RageShout(db, mine)
 	if #UNPAID == 0 or db.ownBuffs.shoutAlone ~= true then return mine end
+	-- "Only with the rage for it": left out as Affordable has it.
+	if db.ownBuffs.shoutRage == true then return mine end
 	if (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) ~= 0 then return mine end
 	local added = false
 	for i = 1, #UNPAID do
@@ -3792,8 +3794,9 @@ function ns.BuildQueue(watch)
 		-- Whether a cure may be offered them (Cures.lua): its own two switches,
 		-- apart from the buff switches below, which do not turn away somebody a
 		-- cure switch reaches until they have been read for one. Never somebody
-		-- owed a favour, whose buff back comes first, nor a pet.
-		local curing = opts.cures and not isOwed and not owner
+		-- owed a favour, whose buff back comes first, unless cures come before
+		-- everything (priority.cures), nor a pet.
+		local curing = opts.cures and (not isOwed or opts.cures.first) and not owner
 			and not stray
 			and (inGroup and opts.cures.group or not inGroup and opts.cures.strangers) or nil
 		-- The group switch off turns a member away for good, so it is a verdict:

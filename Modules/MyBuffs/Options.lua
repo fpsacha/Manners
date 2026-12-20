@@ -797,6 +797,23 @@ local function AddSelfControls(args)
 				end,
 			},
 
+			-- Not before there is rage to cast it, asked for on CurseForge: the
+			-- reminder above shows without, for the first blow to pay for.
+			ownShoutRage = {
+				type = "toggle",
+				name = L["Only with the rage for it"],
+				desc = L["Off: the reminder shows whenever the shout is missing, even with too little rage. On: it waits until you have the rage to cast it."],
+				order = 15.961,
+				width = "full",
+				hidden = function() return not ns.HasShout() end,
+				disabled = function() return not (S().self and ns.db.profile.ownBuffs.shoutAlone == true) end,
+				get = function() return ns.db.profile.ownBuffs.shoutRage == true end,
+				set = function(_, value)
+					ns.db.profile.ownBuffs.shoutRage = value == true
+					ns.Guard("own buff repaint", ns.Prompt.Refresh, ns.Prompt)
+				end,
+			},
+
 			-- Dampen Magic in a group cuts the healing you get: held to when you
 			-- are alone unless this is off (Buffs.lua, `solo`; Core.lua,
 			-- OwnVerdict). Asked for on GitHub. Shown to a mage who knows it.

@@ -18,8 +18,8 @@ mutate("Modules/Combat/Cures.lua",
        expect="cures-self: it asks no walk of anybody else", script=S)
 
 mutate("Modules/Combat/Cures.lua",
-       "ns.ContextDecision(\"cure\", \"cure\", full, PRIORITY, \"self\", true, nil)",
-       "ns.ContextDecision(\"cure\", \"cure\", full, PRIORITY, \"nearby\", true, nil)",
+       "ns.ContextDecision(\"cure\", \"cure\", full, scan.place, \"self\", true, nil)",
+       "ns.ContextDecision(\"cure\", \"cure\", full, scan.place, \"nearby\", true, nil)",
        "cures-self: the entry is a group member's",
        expect="cures-self: a poison on you is offered the cure", script=S)
 

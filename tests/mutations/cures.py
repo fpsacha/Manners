@@ -56,7 +56,7 @@ mutate("Modules/Combat/Cures.lua",
 
 # Somebody owed a favour is cured first, and their buff back waits.
 mutate("Queue.lua",
-       "\t\tlocal curing = opts.cures and not isOwed and not owner\n",
+       "\t\tlocal curing = opts.cures and (not isOwed or opts.cures.first) and not owner\n",
        "\t\tlocal curing = opts.cures and not owner\n",
        "cures: a cure before the favour owed them",
        expect="cures: a favour owed comes before a cure", script=S)
@@ -339,7 +339,7 @@ mutate("Modules/Combat/Options.lua",
 mutate("Modules/Combat/Options.lua",
        "api:InsertLayoutItems(\"who\", \"who.resStrangers\", {\n"
        "\t\"who.curesNote\", \"who.cures\", { \"who.curesFight\", indent = true }, \"who.curesStrangers\", \"who.curesSelf\",\n"
-       "\t{ \"who.cureSeconds\", indent = true },\n"
+       "\t\"who.curesFirst\", { \"who.cureSeconds\", indent = true },\n"
        "})\n",
        "api:InsertLayoutItems(\"who\", \"who.missing\", {})\n",
        "cures: the window places no control",
@@ -364,3 +364,21 @@ mutate("Core.lua",
        "",
        "cures: the seconds are not clamped",
        expect="cures: the switches are on Who to buff, for a class with a cure", script=S)
+
+mutate("Modules/Combat/Cures.lua",
+       "\tscan.place = scan.first and FIRST or PRIORITY\n",
+       "\tscan.place = PRIORITY\n",
+       "cures: before everything else keeps the cure behind a favour",
+       expect="cures: before everything else, somebody owed a favour is cured first", script=S)
+
+mutate("Queue.lua",
+       "\t\tlocal curing = opts.cures and (not isOwed or opts.cures.first) and not owner\n",
+       "\t\tlocal curing = opts.cures and not isOwed and not owner\n",
+       "cures: before everything else skips whoever is owed a favour",
+       expect="cures: before everything else, somebody owed a favour is cured first", script=S)
+
+mutate("Modules/Combat/Options.lua",
+       "order = 14.94, min = 0, max = 120, step = 1,\n",
+       "order = 14.94, min = 0, max = 120, step = 5,\n",
+       "cures: the seconds go by fives again",
+       expect="cures: the seconds left can be any whole number, down to none", script=S)
