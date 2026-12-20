@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-### Cures
+### Highlights
 - **Cures before everything else** (off), on Buffs I give: a cure comes ahead of your target and of anybody you owe a buff.
+
+### Cures
 - **Only when it has at least this long left** goes second by second. At 0, a debuff about to run out is offered too.
 
 ### My own buffs

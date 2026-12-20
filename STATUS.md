@@ -15,7 +15,13 @@ stands now. Keep it short: what ships goes to the history file or away.
   scenarios and mutations. Issue 153 is closed "Fixed in v1.16.2".
 - **Checks:** the 191-step all-client release gate and the full scenario suite passed with `failures: 0`;
   all 33 audit/review mutations were caught, all 9,753 anchors were live, and release CI passed.
-- **In flight:** no feedback worktree or workflow.
+- **In flight (20 December):** `Manners-wt-feedback20` (branch `feedback-20261220`): antarek's and vanima81's
+  CurseForge asks. *Cures before everything else* (`priority.cures`), the cure's seconds one by one, *Only with the
+  rage for it* (`ownBuffs.shoutRage`), all off or unchanged by default; and the game tables read at Forever
+  1.60.1.71542 and retail 12.1.7.71586 (nothing but the builds' names changed), which is what turned the nightly run
+  red. `Manners-wt-gaps3` (branch `feedback-gaps3`): the 52 mutations Selftest run 50607475345 named, tests only.
+- **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
+- **Open question:** racials in a fight (vanima81): the defensive ones would fit the need rule; the owner's call.
 - `Manners-wt-german` holds `german-address` (German address
   wording, not merged as a branch; leave for the owner). `Manners-wt-handdrawn` is the owner's own look; never touch it.
 - **Waiting on the owner:** whether `Manners-menu-spec/` can go, and the three menu icons still using fallbacks.

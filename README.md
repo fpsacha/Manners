@@ -195,7 +195,8 @@ back to the page you started from. A fight's start ends the move.
 ### Buffs I give
 What to cast: the buff, a paladin's blessing for each class, the order they are tried in, group buffs
 (*Warn when this many reagents are left* sets the heads-up, and *Also remind me in a town or an inn* repeats it
-when you arrive), resurrections and cures, and Battle Shout for melee and tanks only. The page opens with who is
+when you arrive), resurrections and cures (*Cures before everything else*, off, puts a cure ahead of your target and
+of anybody you owe a buff; *Only when it has at least this long left* goes second by second), and Battle Shout for melee and tanks only. The page opens with who is
 on the prompt right now, and says what is done about somebody who already has the buff. Each buff has its own tick box under
 *What to cast* (a warrior's Battle Shout and a warlock's Unending Breath too): untick one and it is
 never offered. Under a ticked buff, *Offer to* picks who gets it: *Everyone*, *My group* (your party
