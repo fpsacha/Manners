@@ -656,6 +656,10 @@ local defaults = {
 			-- On: Automatic reminds you of Righteous Fury in a group only, never
 			-- alone, whatever your talents (Core.lua, Tanking).
 			furyGroup = false,
+			-- A paladin's aura up while another paladin's copy of it is on you
+			-- too: Automatic offers the next aura nobody gives you (Core.lua,
+			-- OwnVerdict; asked for on CurseForge). Off, as it was.
+			auraSwap = false,
 			-- On: Dampen Magic is offered only with an enemy near: your target
 			-- one you can attack, or a hostile nameplate shown (ns.EnemyNear).
 			-- Asked for by the owner. Each spell has its own (Buffs.lua, `foe`);
@@ -4289,6 +4293,25 @@ do
 		return issecretvalue ~= nil and issecretvalue(value) == true
 	end
 
+	-- Whether another paladin's copy of the aura you have up is on you too.
+	-- The read by id hands back one copy, which may be yours, so your buffs
+	-- are walked as well. Only a plain read counts: a refusal, or a copy
+	-- naming nobody, says nothing (FromYou). Asked only with ownBuffs.auraSwap on.
+	local function Doubled(spell)
+		if OthersOnYou(spell) then return true end
+		local walk = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+		if type(walk) ~= "function" then return false end
+		local ids = {}
+		for _, id in ipairs(spell.auraIds) do ids[id] = true end
+		for i = 1, 40 do
+			local ok, aura = pcall(walk, "player", i, "HELPFUL")
+			if not ok or Withheld(aura) or type(aura) ~= "table" then return false end
+			local id = plain(aura.spellId)
+			if id and ids[id] and FromYou(aura) == false then return true end
+		end
+		return false
+	end
+
 	-- Whether somebody else's copy of a spell is on you (FromYou false): a
 	-- party aura from another of your class. Read by id directly, since a
 	-- spell id never throws; a refusal is no answer, so not theirs.
@@ -5097,6 +5120,19 @@ do
 		-- A form not up while the shapeshift bar names another (Buffs.lua, `form`):
 		-- a druid in Cat or Travel Form took it on purpose.
 		if family.form and not up and ActiveForm() ~= nil then return nil, up, nil, "form" end
+		-- *Change my aura when another paladin has the same one* (ownBuffs.auraSwap,
+		-- off; asked for on CurseForge): under Automatic, yours up and theirs on
+		-- you too, the next aura you know that nobody gives you is offered.
+		if up and not spell and family.swapDoubled and upSpell
+			and addon.db.profile.ownBuffs.auraSwap == true and Doubled(upSpell) then
+			for _, other in ipairs(family.spells) do
+				if other ~= upSpell and Known(other) and not other.neverAuto and not LeftOut(other)
+					and not OthersOnYou(other) then
+					spell, up = other, false
+					break
+				end
+			end
+		end
 		local seconds, lead, kind
 		-- Scrolls Automatic found in the bags and none usable: why not, and which.
 		local held, heldWhy

@@ -320,6 +320,24 @@ local function AddOwnControls(args)
 				control.set = function(info, value) write(info, value and "auto" or "off") end
 			end
 			args["own_" .. family.key] = control
+			-- A paladin's aura beside another paladin's copy of it, right under it.
+			if family.swapDoubled then
+				args.ownAuraSwap = {
+					type = "toggle",
+					name = L["Change my aura when another paladin has the same one"],
+					desc = L["Off: your aura is left alone while it is up. On: when another paladin's copy of your aura is on you too, Manners offers the next aura you know that nobody gives you. Only with Automatic."],
+					order = order + 0.0005,
+					width = "full",
+					-- With the aura's own control: a paladin's, while an aura is known.
+					hidden = function(info) return control.hidden(info) end,
+					disabled = function() return not S().self or pick() ~= "auto" end,
+					get = function() return ns.db.profile.ownBuffs.auraSwap == true end,
+					set = function(_, value)
+						ns.db.profile.ownBuffs.auraSwap = value == true
+						ns.Guard("own buff repaint", ns.Prompt.Refresh, ns.Prompt)
+					end,
+				}
+			end
 			-- Righteous Fury's own switch, right under it: no reminder alone.
 			if family.tank then
 				args.ownFuryGroup = {

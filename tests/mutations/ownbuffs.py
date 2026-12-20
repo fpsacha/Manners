@@ -830,3 +830,35 @@ mutate("Core.lua",
        "return ns.TalentsSayTank()\n",
        "own: Righteous Fury's group switch holds nothing back",
        expect="own: Righteous Fury kept for groups", script=S)
+
+mutate("Core.lua",
+       "\t\tif up and not spell and family.swapDoubled and upSpell\n",
+       "\t\tif false and up and not spell and family.swapDoubled and upSpell\n",
+       "own: an aura doubled by another paladin is never changed",
+       expect="own: an aura doubled by another paladin is changed, with its switch", script=S)
+
+mutate("Core.lua",
+       "\t\t\tif id and ids[id] and FromYou(aura) == false then return true end\n",
+       "",
+       "own: the walk of your buffs never finds another paladin's copy",
+       expect="own: an aura doubled by another paladin is changed, with its switch", script=S)
+
+mutate("Core.lua",
+       "\t\tif up and not spell and family.swapDoubled and upSpell\n"
+       "\t\t\tand addon.db.profile.ownBuffs.auraSwap == true and Doubled(upSpell) then\n",
+       "\t\tif up and not spell and family.swapDoubled and upSpell\n"
+       "\t\t\tand Doubled(upSpell) then\n",
+       "own: an aura doubled is changed with the switch off",
+       expect="own: an aura doubled by another paladin is changed, with its switch", script=S)
+
+mutate("Core.lua",
+       "\t\t\tauraSwap = false,\n",
+       "\t\t\tauraSwap = true,\n",
+       "own: change my aura on by default",
+       expect="own: an aura doubled by another paladin is changed, with its switch", script=S)
+
+mutate("Modules/MyBuffs/Layout.lua",
+       "\t\t\t\t\t{ \"who.ownAuraSwap\", indent = 2 },\n",
+       "",
+       "own: the aura's switch placed nowhere",
+       expect="who.ownAuraSwap", script=S)

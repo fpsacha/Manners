@@ -7152,6 +7152,8 @@ L["Reminds you while you are swimming and it is not on you, whoever cast it. Nev
 L["Reminds you when you are not in it, and never while you are in another form."] = "그 상태가 아니면 알려 주며, 다른 변신 상태일 때는 알리지 않습니다."
 L["Reminds you when it is not up and a demon is out. With Demonic Pact it stands beside Demonic Sacrifice, which is reminded of first: the sacrifice takes the demon Soul Link needs."] = "버프가 없고 악마가 소환되어 있으면 알립니다. 악마의 서약이 있으면 악의 제물과 함께 유지되며, 악의 제물을 먼저 알립니다. 제물이 영혼의 고리에 필요한 악마를 바치기 때문입니다."
 L["Reminds you when it is not up."] = "버프가 없으면 알립니다."
+L["Change my aura when another paladin has the same one"] = "다른 성기사와 같은 오라면 내 오라 바꾸기"
+L["Off: your aura is left alone while it is up. On: when another paladin's copy of your aura is on you too, Manners offers the next aura you know that nobody gives you. Only with Automatic."] = "끄기: 오라가 켜져 있는 동안은 그대로 둡니다. 켜기: 다른 성기사의 같은 오라도 내게 걸려 있으면, 아무도 주지 않는 내가 아는 다음 오라를 제안합니다. 자동일 때만."
 L["Righteous Fury only when I'm in a group"] = "파티일 때만 정의의 격노"
 L["On: Automatic no longer reminds you while you are in no party or raid, whatever your talents. In a group it reminds you while your role is tank."] = "켜면 파티나 공격대에 속해 있지 않을 때는 특성에 상관없이 자동 모드가 더 이상 알려 주지 않습니다. 파티에서는 역할이 방어 전담일 때 알려 줍니다."
 L["Ticked spells are left out of Automatic and never offered, even one you picked above. The others of their kind still are."] = "선택한 주문은 자동 선택에서 빠지며, 위에서 직접 고른 주문이라도 알리지 않습니다. 같은 종류의 다른 주문은 계속 알립니다."

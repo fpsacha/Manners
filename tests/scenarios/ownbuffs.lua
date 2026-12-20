@@ -1952,6 +1952,62 @@ do
 end
 Mock.reset()
 
+-- Change my aura when another paladin has the same one (ownBuffs.auraSwap, off;
+-- asked for on CurseForge): yours up and another paladin's copy of it on you
+-- too, Automatic offers the next aura nobody gives you. The read by id finds
+-- your own copy, so only the walk of your buffs sees theirs.
+do
+	local scenario = "own: an aura doubled by another paladin is changed, with its switch"
+	with(scenario, { class = "PALADIN", known = { 19740, DEVOTION, RETRIBUTION, CONCENTRATION },
+		wearing = { { id = DEVOTION } } }, function(ns)
+		if ns.defaults.profile.ownBuffs.auraSwap ~= false then fail(scenario, "the switch is on by default") end
+		if mine(ns) or ns.db.char.ownLast.aura ~= "devotionaura" then
+			fail(scenario, "SKIPPED -- your own Devotion Aura was not read up and remembered")
+			return
+		end
+		local api = C_UnitAuras
+		local walked = { { spellId = DEVOTION, sourceUnit = "player" }, { spellId = DEVOTION, sourceUnit = "party1" } }
+		rawset(_G, "C_UnitAuras", setmetatable({
+			GetAuraDataByIndex = function(unit, i, filter)
+				if unit == "player" then return walked[i] end
+				return api.GetAuraDataByIndex(unit, i, filter)
+			end,
+		}, { __index = api }))
+		local function again()
+			ns.ForgetUnitAuras(ns.plain(UnitGUID("player")))
+			return mine(ns)
+		end
+		if again() then fail(scenario, "with the switch off, offered " .. key(mine(ns))) end
+		local control = H.findOption(ns.optionsTable, "ownAuraSwap")
+		if not control then
+			fail(scenario, "My own buffs has no switch for it")
+			return
+		end
+		if control.hidden({}) or control.disabled() then fail(scenario, "the switch is not there to tick under Aura") end
+		-- On My own buffs, in the window.
+		local onPage = false
+		for _, sec in ipairs(ns.WindowLayout.pages.self.sections) do
+			for _, raw in ipairs(sec.items) do
+				if (type(raw) == "table" and raw[1] or raw) == "who.ownAuraSwap" then onPage = true end
+			end
+		end
+		if not onPage then fail(scenario, "who.ownAuraSwap is not placed on My own buffs") end
+		control.set({ "ownAuraSwap" }, true)
+		if key(again()) ~= "retributionaura" then
+			fail(scenario, "both copies on you, offered " .. key(mine(ns)) .. ", not Retribution Aura")
+		end
+		-- Theirs gone: yours alone is left alone.
+		walked[2] = nil
+		if again() then fail(scenario, "yours alone up, offered " .. key(mine(ns))) end
+		-- Picked by name, not Automatic: left alone, and the switch greyed.
+		walked[2] = { spellId = DEVOTION, sourceUnit = "party1" }
+		ns.db.profile.ownBuffs.pick.aura = "devotionaura"
+		if again() then fail(scenario, "Devotion Aura picked by name, offered " .. key(mine(ns))) end
+		if not control.disabled() then fail(scenario, "the switch is live with an aura picked by name") end
+	end)
+end
+Mock.reset()
+
 do
 	local scenario = "own: a shared aura ticked under Never remind me about is not offered in place of one covered"
 	with(scenario, { class = "PALADIN", known = { 19740, DEVOTION, RETRIBUTION, CONCENTRATION },

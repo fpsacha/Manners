@@ -7152,6 +7152,8 @@ L["Reminds you while you are swimming and it is not on you, whoever cast it. Nev
 L["Reminds you when you are not in it, and never while you are in another form."] = "你不在該形態時提醒你，處於其他形態時從不提醒。"
 L["Reminds you when it is not up and a demon is out. With Demonic Pact it stands beside Demonic Sacrifice, which is reminded of first: the sacrifice takes the demon Soul Link needs."] = "沒有生效且有惡魔在場時提醒你。有惡魔契印時，它與惡魔犧牲並存，惡魔犧牲先提醒：犧牲會獻出靈魂鏈結所需的惡魔。"
 L["Reminds you when it is not up."] = "沒有生效時提醒你。"
+L["Change my aura when another paladin has the same one"] = "其他聖騎士有相同光環時更換我的光環"
+L["Off: your aura is left alone while it is up. On: when another paladin's copy of your aura is on you too, Manners offers the next aura you know that nobody gives you. Only with Automatic."] = "關閉：光環開啟時保持不變。開啟：如果另一名聖騎士的相同光環也在你身上，Manners會提示你所知道、且無人提供的下一個光環。僅限自動。"
 L["Righteous Fury only when I'm in a group"] = "僅在隊伍中時使用正義之怒"
 L["On: Automatic no longer reminds you while you are in no party or raid, whatever your talents. In a group it reminds you while your role is tank."] = "開啟後：當你不在任何隊伍或團隊中時，無論天賦為何，自動模式都不再提醒你。在隊伍中，當你的職責是坦克時仍會提醒。"
 L["Ticked spells are left out of Automatic and never offered, even one you picked above. The others of their kind still are."] = "勾選的法術不會被「自動」選中，也不會被提醒，即使是你在上方指定的法術。同類的其他法術仍會提醒。"

@@ -1356,6 +1356,10 @@ end
 --             of the same do not stack: Automatic passes over one that already
 --             reaches you from them for the next you know, and offers nothing
 --             when every one does. A pick is offered all the same.
+--   swapDoubled on a shared family (a paladin's auras): with *Change my aura
+--             when another paladin has the same one* on (ownBuffs.auraSwap, off),
+--             yours up while another's copy of it is on you too is passed
+--             over like one gone, under Automatic (Core.lua, OwnVerdict).
 --   charges   on a spell: how many charges a cast gives (a shaman's
 --             Lightning Shield, Shadowguard, Inner Fire). With top-ups on,
 --             one down to its last few is topped up like one running out.
@@ -1577,6 +1581,10 @@ local VANILLA_OWN = {
 			-- "Players may only have one Aura on them per Paladin", and two
 			-- of the same from two paladins do not stack.
 			shared = true,
+			-- Yours up beside another paladin's copy of it: Automatic moves on
+			-- with *Change my aura when another paladin has the same one*
+			-- (ownBuffs.auraSwap, off; Core.lua, OwnVerdict).
+			swapDoubled = true,
 		},
 		{
 			key = "righteousfury",
@@ -2142,6 +2150,7 @@ local TBC_OWN = {
 			},
 			toggle = true,
 			shared = true,
+			swapDoubled = true,
 		},
 		{
 			key = "righteousfury",

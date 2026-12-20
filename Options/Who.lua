@@ -509,7 +509,7 @@ local function ForOthersOnly(args)
 			or key == "ownFoodOutside"
 			-- Which pet stands under the companion pet's switch, which is every
 			-- class's own (a retail death knight has nothing else on this page).
-			or key == "ownScrolls" or key == "ownShout" or key == "ownShoutRage" or key == "ownImbueFirst" or key == "ownFoodLast" or key == "ownPetChoice"
+			or key == "ownScrolls" or key == "ownShout" or key == "ownShoutRage" or key == "ownAuraSwap" or key == "ownImbueFirst" or key == "ownFoodLast" or key == "ownPetChoice"
 			or key == "ownRestedEarly" or key == "ownHoldMoving"
 			-- The consumables button and its key, Which food and own items last
 			-- are your own buffs too: a rogue's poisons and food.
