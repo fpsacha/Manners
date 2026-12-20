@@ -9,6 +9,7 @@
 - **Only when it has at least this long left** goes second by second. At 0, a debuff about to run out is offered too.
 
 ### My own buffs
+- **Change my aura when another paladin has the same one** (off), under *Aura*: with Automatic, Manners offers the next aura nobody gives you.
 - **Only with the rage for it** (off), under *Remind me of my shout when I'm alone*: the reminder waits until you can cast the shout.
 
 ## 1.16.2

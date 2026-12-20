@@ -21,6 +21,9 @@ stands now. Keep it short: what ships goes to the history file or away.
   1.60.1.71542 and retail 12.1.7.71586 (nothing but the builds' names changed), which is what turned the nightly run
   red. `Manners-wt-gaps3` (branch `feedback-gaps3`): the 52 mutations Selftest run 50607475345 named, tests only.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
+- **Also in flight:** `Manners-wt-aura` (branch `feedback-aura`, on top of feedback-20261220): *Change my aura when
+  another paladin has the same one* (`ownBuffs.auraSwap`, off), chimpoforevah's follow-up on CurseForge. It sees the
+  other paladin's copy only where the game shows it on you.
 - **Open question:** racials in a fight (vanima81): the defensive ones would fit the need rule; the owner's call.
 - `Manners-wt-german` holds `german-address` (German address
   wording, not merged as a branch; leave for the owner). `Manners-wt-handdrawn` is the owner's own look; never touch it.
