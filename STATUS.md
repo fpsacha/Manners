@@ -25,8 +25,8 @@ stands now. Keep it short: what ships goes to the history file or away.
   (201) and told "the next update".
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - **Open question:** racials in a fight (vanima81): the defensive ones would fit the need rule; the owner's call.
-- `Manners-wt-german` holds `german-address` (German address
-  wording, not merged as a branch; leave for the owner). `Manners-wt-handdrawn` is the owner's own look; never touch it.
+- Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
+  folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.
 - **Waiting on the owner:** whether `Manners-menu-spec/` can go, and the three menu icons still using fallbacks.
 - **Waiting on players:** none. Issue 140 stays open only as a scope decision; its French player reply is posted.
 - **Next:** 1. read the nightly selftest result if one arrives; 2. handle genuinely new player reports;
