@@ -444,7 +444,12 @@ print("\n== the options window's section icons are real ones ==")
 # So a name is taken only when the shipped Lua already uses it somewhere else,
 # or once it was looked up in the client's own file list (wago.tools, the wowf
 # ManifestInterfaceData) and written below with the date.
-ICONS_CHECKED = {}
+ICONS_CHECKED = {
+    # 20 December 2026: in ManifestInterfaceData (Interface/Icons) on all five
+    # clients, Forever 1.60.1.71542, Classic Era 1.15.9.71313, TBC 2.5.6.71321,
+    # Mists 5.5.4.71317 and retail 12.1.7.71586 (wago.tools).
+    "INV_Misc_Key_03", "INV_BannerPVP_02", "Ability_Mount_RidingHorse",
+}
 _icon_table = re.compile(r"local SECTION_ICONS = \{.*?\n\}", re.S)
 # A name after Interface\Icons\ is read whatever it begins with; one written
 # bare only with a beginning that is an icon's.

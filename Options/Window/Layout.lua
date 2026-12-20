@@ -120,14 +120,15 @@ local ICONS = {
 -- every page: a watch is timing, a coin favours and the ledger, a letter chat,
 -- a question mark asking, Surge of Light first and order, a portal places,
 -- Sleep holding back, a note a list to pick from, another written words,
--- the macro's note the key. Only icons the addon already names elsewhere
--- (tests/validate.py holds the list): one this client lacks would draw as a
--- green square. Given to each section at the end of this file; a section with
+-- a key the key, a banner dungeons and battlegrounds, a horse being busy. Only
+-- icons the addon already names elsewhere, or looked up in every client's own
+-- file list (tests/validate.py, ICONS_CHECKED): one this client lacks would draw
+-- as a green square. Given to each section at the end of this file; a section with
 -- none, or an untitled one, lays out as it always has.
 local SECTION_ICONS = {
 	["general.moduleChooser"] = "Interface\\Icons\\INV_Misc_Bag_10",
 	["general.firstRun"] = "Interface\\Icons\\INV_Misc_Note_01",
-	["general.key"] = "Interface\\Icons\\INV_MISC_NOTE_03",
+	["general.key"] = "Interface\\Icons\\INV_Misc_Key_03",
 	["general.ledger"] = "Interface\\Icons\\INV_Misc_Coin_01",
 	["general.minimap"] = "Interface\\Icons\\INV_Letter_15",
 	["general.support"] = "Interface\\Icons\\INV_Misc_Note_02",
@@ -148,16 +149,16 @@ local SECTION_ICONS = {
 	["when.favours"] = "Interface\\Icons\\INV_Misc_Coin_01",
 	["when.timing"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
 	["quiet.towns"] = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
-	["quiet.instances"] = "Interface\\Icons\\Spell_Holy_PowerWordShield",
-	["quiet.busy"] = "Interface\\Icons\\Spell_Nature_Sleep",
+	["quiet.instances"] = "Interface\\Icons\\INV_BannerPVP_02",
+	["quiet.busy"] = "Interface\\Icons\\Ability_Mount_RidingHorse",
 	["quiet.mana"] = "Interface\\Icons\\INV_Drink_07",
 	["click.speech"] = "Interface\\Icons\\Spell_Holy_SealOfSalvation",
 	["click.said"] = "Interface\\Icons\\INV_Misc_Note_02",
 	["click.lines"] = "Interface\\Icons\\INV_Misc_Note_01",
 	["click.asking"] = "Interface\\Icons\\INV_Misc_QuestionMark",
-	-- The key's note: the fight's prompt is the key's (Manners: Combat takes
-	-- both sections over with their icons).
-	["combat.rota"] = "Interface\\Icons\\INV_MISC_NOTE_03",
+	-- The key: the fight's prompt is the key's (Manners: Combat takes both
+	-- sections over with their icons).
+	["combat.rota"] = "Interface\\Icons\\INV_Misc_Key_03",
 	-- Will of the Forsaken (Prompt/BreakFree.lua), the first of the buttons.
 	["combat.buttons"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
 	["profiles.pick"] = "Interface\\Icons\\INV_Misc_Note_01",

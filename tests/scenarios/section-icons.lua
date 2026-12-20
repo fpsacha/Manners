@@ -22,7 +22,8 @@ local WANT = {
 	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
 	["click.asking"] = "INV_Misc_QuestionMark",
 	["who.order"] = "Spell_Holy_SurgeOfLight", ["people.first"] = "Spell_Holy_SurgeOfLight",
-	["general.key"] = "INV_MISC_NOTE_03", ["combat.rota"] = "INV_MISC_NOTE_03",
+	["general.key"] = "INV_Misc_Key_03", ["combat.rota"] = "INV_Misc_Key_03",
+	["quiet.instances"] = "INV_BannerPVP_02", ["quiet.busy"] = "Ability_Mount_RidingHorse",
 	["combat.buttons"] = "Spell_Shadow_RaiseDead",
 	["people.skip"] = "Spell_Nature_Sleep",
 }

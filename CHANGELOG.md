@@ -15,6 +15,9 @@
 ### In a fight
 - **Racial abilities** (each off), on *In a fight*: **Stoneform** when a poison or disease is on you, **Escape Artist** when you are slowed or rooted, **Will to Survive** when you are stunned (on Mists, any loss of control), **Gift of the Naaru** when your health is low. Each shows only to its own race, where the client has it.
 
+### Options window
+- *Key and what a press does* wears a key, *Dungeons, raids and battlegrounds* a banner and *While I'm busy* a horse.
+
 ## 1.16.2
 
 *19 December 2026*
