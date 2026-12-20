@@ -170,6 +170,20 @@ function X.filedName(W, p)
 	return p.first
 end
 
+-- The one person filed under `name`, you included; nil for nobody, and for a
+-- name two people answer to, which the game could take for either.
+function X.byFiledName(W, name)
+	if W.me and X.filedName(W, W.me) == name then return W.me end
+	local found
+	for _, p in ipairs(W.people) do
+		if X.filedName(W, p) == name then
+			if found then return nil end
+			found = p
+		end
+	end
+	return found
+end
+
 -- ------------------------------------------------------------------ world
 
 function X.newWorld(cfg)
@@ -673,6 +687,9 @@ function X.install(W)
 		PerformEmote = function(emote, token)
 			W.emotes[#W.emotes + 1] = { emote = emote, token = token, step = W.stepNo }
 			local p = resolve(token)
+			-- Forever's chat box takes the person's full name, not a token
+			-- (Favours.lua, EmoteCall; issue 153): whoever answers to it.
+			if p == nil and W.surnames and type(token) == "string" then p = X.byFiledName(W, token) end
 			local why
 			if Mock.inCombat then why = "in a fight"
 			elseif W.stealthed then why = "while stealthed"
