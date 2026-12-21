@@ -133,7 +133,7 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   a plain nil read is a real missing. Scenarios `fight-edge.lua`.
   Reactive ward buttons (`Modules/Combat/Wards.lua`, Manners: Combat) pre-arm
   a known Fire Ward and Frost Ward out of combat. They reveal one macro only
-  after `UNIT_COMBAT` supplies a plain player `DAMAGE` amount and an
+  after `UNIT_COMBAT` supplies a plain player `WOUND` amount and an
   unambiguous numeric fire or frost school mask, and the ward is still known,
   usable with enough mana and ready off cooldown. They never infer a school
   from secrets, names or the combat log. On clients with secret combat values

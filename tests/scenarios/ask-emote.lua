@@ -174,3 +174,72 @@ do
 		if asking(ns) then fail(scenario, "asked again right after the press") end
 	end)
 end
+
+-- ------------------------------------------------------------------ 6
+-- Said aloud and naming nobody, it was heard by every priest there: the next one
+-- is not asked the same thing by the same words two minutes later.
+do
+	local scenario = "ask-emote: an ask of the whole class is not made again of the next one of it"
+	local function two(ask, set, want)
+		with(scenario, function(ns)
+			local undo = strangers({ nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bess", "Bow" } })
+			for key, value in pairs(set) do ns.db.profile.ask[key] = value end
+			ns.nameplateUnits.nameplate2 = true
+			ns.Prompt:Refresh()
+			local first = asking(ns)
+			if not first then fail(scenario, "SKIPPED -- nobody to ask") undo() return end
+			pressButton(ns)
+			Mock.advance(ns.db.profile.ask.rest + 5)
+			ns.Prompt:Refresh()
+			local second = asking(ns)
+			if (second ~= nil) ~= want then
+				fail(scenario, ask .. ": the next priest is " .. (second and "" or "not ") .. "asked")
+			end
+			-- After the ten minutes each ask holds, anybody may be asked again.
+			Mock.advance(ns.Ask.PERSON_SECONDS)
+			ns.Prompt:Refresh()
+			if not asking(ns) then fail(scenario, ask .. ": nobody is asked again once the ten minutes are up") end
+			undo()
+		end)
+	end
+	two("the line to any of the class, in /say", { line = "any", channel = "SAY" }, false)
+	two("the line to any of the class, by emote", { line = "any", channel = "EMOTE" }, false)
+	two("my own words with no name, in /say", { line = "own", own = "Any {class} about with {buff}?", channel = "SAY" }, false)
+	two("a line with her name, in /say", { line = "moment", channel = "SAY" }, true)
+	two("a whisper", { line = "any", channel = "WHISPER" }, true)
+end
+
+do
+	local scenario = "ask-emote: somebody you target is asked at once after an ask of their whole class"
+	with(scenario, function(ns, ask)
+		local undo = strangers({ nameplate1 = { "Anna", "Aim" } })
+		ask.line, ask.channel, ask.targetNow = "any", "SAY", true
+		ns.Prompt:Refresh()
+		pressButton(ns)
+		undo()
+		undo = strangers({ target = { "Bess", "Bow" } })
+		Mock.advance(5)
+		ns.Prompt:Refresh()
+		if not asking(ns) then fail(scenario, "the person you target is not asked") end
+		undo()
+	end)
+end
+
+do
+	local scenario = "ask-emote: /manners debug names the wait you set, not two minutes"
+	with(scenario, function(ns, ask)
+		ask.rest = 600
+		ns.Prompt:Refresh()
+		pressButton(ns)
+		Mock.advance(60)
+		local text = table.concat(ns.AskLines(GetTime()), "\n")
+		if text:find("two minutes", 1, true) or not text:find("nobody else is asked for another " .. ns.TimeText(540), 1, true) then
+			fail(scenario, "with a wait of ten minutes it says |" .. text .. "|")
+		end
+		local switch = findOption(ns.optionsTable, "ask")
+		local desc = switch and (type(switch.desc) == "function" and switch.desc() or switch.desc)
+		if type(desc) ~= "string" or desc:find("two minutes", 1, true) then
+			fail(scenario, "the switch still promises two minutes: |" .. tostring(desc) .. "|")
+		end
+	end)
+end

@@ -1138,13 +1138,14 @@ do
 		ns2.Guard("probe combat actions", ns2.ProbeCapabilities)
 		local picked
 		for _, entry in ipairs(ns2.caps.moments.list or {}) do
-			if entry.row.self and not entry.row.calm and not entry.row.items then picked = entry break end
+			if entry.row.self and entry.row.stop and not entry.row.calm and not entry.row.items then picked = entry break end
 		end
-		if not picked then fail(scenario, "SKIPPED -- no self row for a mage") Mock.reset() return end
+		if not picked then fail(scenario, "SKIPPED -- no self row for a mage that stops a cast") Mock.reset() return end
 		ns2.db.profile.moments[picked.row.key] = true
 		ns2.Moments:Refresh()
 		local macro = ns2.Moments:Button(picked.row.slot):GetAttribute("macrotext1") or ""
-		if not (macro:find("^/target") and macro:find("/cast ", 1, true) and macro:find("/targetlasttarget", 1, true)) then
+		if not (macro:find("^/stopcasting\n/target") and macro:find("/cast ", 1, true)
+			and macro:find("/targetlasttarget", 1, true)) then
 			fail(scenario, "a self row on Forever has no macro: |" .. macro .. "|")
 		end
 	end

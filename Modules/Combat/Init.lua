@@ -17,6 +17,7 @@ local function Suspend()
 			frame:UnregisterAllEvents()
 		end
 	end
+	if ns.MendPet then ns.MendPet.deaf = true end
 end
 
 local function Refresh()
@@ -58,6 +59,7 @@ local function Refresh()
 		end
 	end
 	if ns.BreakFree and ns.BreakFree:Wanted(db) then api:Guard("combat break free", ns.BreakFree.Refresh, ns.BreakFree) end
+	if ns.MendPet and ns.MendPet.deaf then api:Guard("combat mend pet resume", ns.MendPet.Resume, ns.MendPet) end
 	if ns.MendPet and ns.MendPet:Wanted(db) then api:Guard("combat mend pet", ns.MendPet.Refresh, ns.MendPet) end
 	if ns.CureFight and ns.CureFight:Wanted(db) then api:Guard("combat cure", ns.CureFight.Refresh, ns.CureFight) end
 	if ns.FightKey and ns.FightKey:Wanted() then api:Guard("combat fight key", ns.FightKey.Refresh, ns.FightKey) end

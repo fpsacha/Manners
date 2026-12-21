@@ -51,8 +51,8 @@ mutate("Favours.lua",
 # A favour returned noted as a gift: a buff from them right after is taken
 # for a buff back, and the ledger's refusal fixture loses its second favour.
 mutate("Clicks.lua",
-       "\tif not unheard then ns.NoteGave(pending.name, pending.buffKey, not wasOwed) end\n",
-       "\tif not unheard then ns.NoteGave(pending.name, pending.buffKey, true) end\n",
+       "\tif not unheard then gaveWas = ns.NoteGave(pending.name, pending.buffKey, not wasOwed) end\n",
+       "\tif not unheard then gaveWas = ns.NoteGave(pending.name, pending.buffKey, true) end\n",
        "buffback: a favour returned noted as a gift",
        expect="hunt3 ledger: a refusal after a second buff leaves one owed row", script=S)
 
@@ -99,3 +99,15 @@ mutate("Favours.lua",
        "\t\t\t\tlocal _ = (L[\"|cff80ff80%s buffed you back|r",
        "buffback: nothing said of the buff back",
        expect="nothing said the buff was a buff back", script=S)
+
+REFUSEDGIFT = "buffback: a buff the game refused is no gift, and hers is owed"
+mutate("Clicks.lua",
+       "\tns.DropGave(settled.name, settled.buffKey, settled.gaveWas)\n",
+       "",
+       "buffback: a refused buff still counts as given",
+       expect=REFUSEDGIFT, script=S)
+mutate("Queue.lua",
+       "\t\tif gifts then gifts[buffKey] = was.gift end\n",
+       "\t\tif gifts then gifts[buffKey] = nil end\n",
+       "buffback: a refused top-up forgets the gift before it",
+       expect="buffback: a refused top-up leaves the gift before it standing", script=S)

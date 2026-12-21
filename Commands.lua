@@ -1121,6 +1121,16 @@ do
 						elseif name == "buff.forClass" then
 							-- A class to one buff key (A blessing for each class).
 							kind = "byclass"
+						elseif name == "moments.healthBy" or name == "moments.manaBy" then
+							-- An action's own health or mana line (In a fight, When an
+							-- action is needed), by its key.
+							kind = "lines"
+						elseif name == "prompt.cureFightMods" then
+							-- The cures of the plain press, Shift and Ctrl, by class: ids.
+							kind = "slotids"
+						elseif name == "prompt.fightKeyPicks" or name == "prompt.fightKeyWho" then
+							-- In a fight, my key casts, and who it lands on, by class.
+							kind = "slots"
 						elseif name == "buff.order" then
 							-- The buffs of each class in an order of the player's
 							-- own, kept per class. Its default is empty, so the
@@ -1241,6 +1251,11 @@ do
 		return field.default
 	end
 
+	-- The three presses a choice is kept for, by class (Modules/Combat, FightKey.lua
+	-- and CureFight.lua): the key alone, with Shift, with Ctrl.
+	local SLOTS = { "plain", "shift", "ctrl" }
+	local SLOT = { plain = true, shift = true, ctrl = true }
+
 	-- A field's value as text, or nil when it is the default and need not travel.
 	local function EncodeValue(field, value, profile)
 		local kind = field.kind
@@ -1299,6 +1314,39 @@ do
 					local list = {}
 					for _, key in ipairs(keys) do
 						if type(key) == "string" and key:match("^[%w_]+$") then list[#list + 1] = key end
+					end
+					if #list > 0 then classes[#classes + 1] = class .. "=" .. table.concat(list, ":") end
+				end
+			end
+			if #classes == 0 then return nil end
+			table.sort(classes)
+			return table.concat(classes, ",")
+		elseif kind == "lines" then
+			-- key=30, joined by commas: racial_naaru=35,combat-self_defense-shield-wall=20.
+			if type(value) ~= "table" then return nil end
+			local lines = {}
+			for key, n in pairs(value) do
+				if type(key) == "string" and key:match("^[%w_%-]+$") and Finite(n) and n > 0 and n < 100 then
+					lines[#lines + 1] = key .. "=" .. NumberText(n)
+				end
+			end
+			if #lines == 0 then return nil end
+			table.sort(lines)
+			return table.concat(lines, ",")
+		elseif kind == "slots" or kind == "slotids" then
+			-- CLASS=slot:choice:slot:choice, the classes joined by commas.
+			if type(value) ~= "table" then return nil end
+			local classes = {}
+			for class, slots in pairs(value) do
+				if type(class) == "string" and class:match("^%u+$") and type(slots) == "table" then
+					local list = {}
+					for _, slot in ipairs(SLOTS) do
+						local pick = slots[slot]
+						if kind == "slotids" and Finite(pick) then
+							list[#list + 1] = slot .. ":" .. NumberText(pick)
+						elseif kind == "slots" and type(pick) == "string" and pick ~= "" then
+							list[#list + 1] = slot .. ":" .. EncodeText(pick)
+						end
 					end
 					if #list > 0 then classes[#classes + 1] = class .. "=" .. table.concat(list, ":") end
 				end
@@ -1385,6 +1433,41 @@ do
 			end
 			for class, keys in pairs(out) do
 				if not keys then out[class] = nil end
+			end
+			return out
+		elseif kind == "lines" then
+			local out, count = {}, 0
+			for part in (raw .. ","):gmatch("([^,]*),") do
+				local key, number = part:match("^([%w_%-]+)=(.+)$")
+				local n = key and ReadNumber(number)
+				if not n or n <= 0 or n >= 100 or out[key] ~= nil then return nil end
+				count = count + 1
+				if count > 200 then return nil end
+				out[key] = n
+			end
+			return out
+		elseif kind == "slots" or kind == "slotids" then
+			-- Each class once, each slot once; the clamp lets go of a choice that is none.
+			local out, count = {}, 0
+			for part in (raw .. ","):gmatch("([^,]*),") do
+				local class, list = part:match("^(%u+)=(.+)$")
+				if not class or out[class] ~= nil then return nil end
+				count = count + 1
+				if count > 32 then return nil end
+				local slots, slot = {}, nil
+				for word in (list .. ":"):gmatch("([^:]*):") do
+					if not slot then
+						if not SLOT[word] or slots[word] ~= nil then return nil end
+						slot = word
+					else
+						local pick
+						if kind == "slotids" then pick = ReadNumber(word) else pick = DecodeText(word) end
+						if pick == nil or pick == "" then return nil end
+						slots[slot], slot = pick, nil
+					end
+				end
+				if slot then return nil end
+				out[class] = slots
 			end
 			return out
 		elseif kind == "list" then

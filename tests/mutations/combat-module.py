@@ -46,3 +46,13 @@ mutate("Modules/Combat/MendPet.lua",
        "combat-module: Mend Pet depends on the Pets module",
        expect=N + "Mend Pet works without Manners: Pets", script=S)
 
+mutate("Modules/Combat/MendPet.lua",
+       "\tMendPet.frame:RegisterEvent(\"SPELLS_CHANGED\")\n\tMendPet.Learn()\n",
+       "\tMendPet.Learn()\n",
+       "combat-module: Mend Pet deaf after Combat went off and on",
+       expect="Mend Pet is learned and the button never hears of it", script="runscenarios.py")
+mutate("Modules/Combat/MendPet.lua",
+       "\tMendPet.frame:RegisterEvent(\"SPELLS_CHANGED\")\n\tMendPet.Learn()\n",
+       "\tMendPet.frame:RegisterEvent(\"SPELLS_CHANGED\")\n",
+       "combat-module: Mend Pet learned while Combat was off is not found",
+       expect="learned while Combat was off, Mend Pet is not found", script="runscenarios.py")

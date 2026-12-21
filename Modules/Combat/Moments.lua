@@ -1032,10 +1032,11 @@ local function MacroFor(slot)
 		-- A cast under way refuses an item's use: the press stops it first, as a spell's does.
 		return (row.stop and "/stopcasting\n" or "") .. table.concat(lines, "\n")
 	end
+	local stop = row.stop and "/stopcasting\n" or ""
 	if row.self then
 		if caps.conditionalTargeting then
 			slot.shape = "[@player]"
-			return "/cast [@player] " .. slot.name
+			return stop .. "/cast [@player] " .. slot.name
 		end
 		local line = Prompt.SelfTargetLine and Prompt.SelfTargetLine()
 		if not line then
@@ -1043,9 +1044,9 @@ local function MacroFor(slot)
 			return nil
 		end
 		slot.shape = "target yourself by name, cast, hand the target back"
-		return line .. "\n/cast " .. slot.name .. "\n/targetlasttarget"
+		return stop .. line .. "\n/cast " .. slot.name .. "\n/targetlasttarget"
 	end
-	return (row.stop and "/stopcasting\n" or "") .. "/cast " .. slot.name
+	return stop .. "/cast " .. slot.name
 end
 
 local function Disarm(slot)

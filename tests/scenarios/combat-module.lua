@@ -81,3 +81,38 @@ do
 	end
 end
 Mock.reset()
+
+do
+	scenario = "combat-module: Mend Pet learned after Combat was switched off and on again is heard"
+	Mock.class = "HUNTER"
+	Mock.knownSpells = {}
+	Mock.sv.char = { beastLast = "Humar" }
+	local core = load(scenario, true)
+	if not core then return end
+	drive(scenario, core)
+	if not loadModule(scenario, "Modules/Combat/Manners_Combat.toc") then return end
+	core.db.profile.beast.fightMend = true
+	if core.MendPet.Applies(core.db.profile) then fail(scenario, "SKIPPED -- Mend Pet applies before it is learned") end
+	local real, states = rawget(_G, "C_AddOns"), { Manners_Combat = 2 }
+	rawset(_G, "C_AddOns", {
+		GetAddOnEnableState = function(folder) return states[folder] or 0 end,
+		DisableAddOn = function(folder) states[folder] = 0 end,
+		EnableAddOn = function(folder) states[folder] = 2 end,
+	})
+	MannersAPI:SetModuleEnabled("combat", false)
+	if MannersAPI:ModuleActive("combat") then fail(scenario, "SKIPPED -- Combat did not switch off") end
+	MannersAPI:SetModuleEnabled("combat", true)
+	Mock.knownSpells[136] = true
+	Mock.frameEvent("SPELLS_CHANGED")
+	if not core.MendPet.Applies(core.db.profile) then fail(scenario, "Mend Pet is learned and the button never hears of it") end
+	-- And one learned while Combat was off.
+	Mock.knownSpells[136] = nil
+	Mock.frameEvent("SPELLS_CHANGED")
+	MannersAPI:SetModuleEnabled("combat", false)
+	Mock.knownSpells[136] = true
+	Mock.frameEvent("SPELLS_CHANGED")
+	MannersAPI:SetModuleEnabled("combat", true)
+	if not core.MendPet.Applies(core.db.profile) then fail(scenario, "learned while Combat was off, Mend Pet is not found") end
+	rawset(_G, "C_AddOns", real)
+end
+Mock.reset()

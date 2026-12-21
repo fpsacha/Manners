@@ -83,3 +83,30 @@ mutate("Options/Who.lua",
        "\t\tsorting = { \"WHISPER\", \"SAY\" },\n",
        "ask-emote: the emote not offered",
        expect=PRESS, script=S)
+
+WHOLE = "ask-emote: an ask of the whole class is not made again of the next one of it"
+mutate("Ask.lua",
+       "\t\taskedAll[entry.class .. \"\\0\" .. wanted.key] = now\n",
+       "",
+       "ask-emote: an ask of the whole class counts for one of them",
+       expect=WHOLE, script=S)
+mutate("Ask.lua",
+       "\t\tand not (type(who) == \"string\" and S.askSaid:find(who, 1, true)) then\n",
+       "\t\tthen\n",
+       "ask-emote: an ask that names her counts for the whole class",
+       expect=WHOLE + ": a line with her name", script=S)
+mutate("Ask.lua",
+       "\tif wanted and entry.class and db and db.ask.channel ~= \"WHISPER\" and type(S.askSaid)",
+       "\tif wanted and entry.class and db and type(S.askSaid)",
+       "ask-emote: a whisper counts for the whole class",
+       expect=WHOLE + ": a whisper", script=S)
+mutate("Ask.lua",
+       "\tlocal all = not bypass and askedAll",
+       "\tlocal all = askedAll",
+       "ask-emote: your target waits for an ask of the whole class",
+       expect="ask-emote: somebody you target is asked at once after an ask of their whole class", script=S)
+mutate("Ask.lua",
+       "ns.TimeText(Ask.Rest(db) - (now - Ask.lastAt))",
+       "ns.TimeText(Ask.REST_SECONDS)",
+       "ask-emote: the debug line names a wait the player did not set",
+       expect="ask-emote: /manners debug names the wait you set, not two minutes", script=S)

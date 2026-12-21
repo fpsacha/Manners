@@ -461,6 +461,42 @@ for _, flavour in ipairs({ "mists", "mainline" }) do
 		end)
 end
 
+-- And a press on yourself lands on them all the same: Bert, who buffed you, has
+-- your Intellect with it.
+for _, flavour in ipairs({ "mists", "mainline" }) do
+	local scenario = "flows-fix: " .. flavour .. ": a cast on yourself returns the party's favours too"
+	run(scenario, flavour, "MAGE", { party1 = { "Bert", "" }, nameplate1 = { "Zora", "" } },
+		function(ns)
+			Mock.runTimers(0)
+			ns.Prompt:ExitTest()
+			ns.db.profile.sources.self = true
+			ns.db.profile.priority.self = true
+			Mock.playerHeld = {}
+			owe(ns, "Bert")
+			owe(ns, "Zora")
+			-- Past the aura cache's three seconds.
+			Mock.advance(4)
+			ns.addon:Tick()
+			ns.Prompt:Refresh()
+			local ran = tostring(pressButton(ns) or "")
+			local pending = ns.pendingClick
+			if not (pending and pending.onSelf) then
+				fail(scenario, "SKIPPED -- the press was not on yourself: " .. flat(ran))
+				return
+			end
+			ns.addon:UNIT_SPELLCAST_SENT("UNIT_SPELLCAST_SENT", "player", pending.name, "Cast-guid-self", 1459)
+			if ns.owed.Bert then fail(scenario, "Bert has your Intellect with yours, and is still owed one") end
+			if not ns.owed.Zora then fail(scenario, "Zora, outside your party, was settled") end
+			-- Refused after all: Bert is owed again.
+			ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-guid-self", 1459)
+			if not ns.owed.Bert then fail(scenario, "the cast was refused, and Bert stays repaid") end
+		end,
+		function()
+			Mock.groupSize = 2
+			rawset(_G, "UnitInParty", function(unit) return unit == "party1" end)
+		end)
+end
+
 -- Unending Breath on Mists lands on its target alone (`alone`), in a group or
 -- out: pinned, the press on one party member returns nobody else's favour.
 do

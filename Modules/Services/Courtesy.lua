@@ -1160,10 +1160,16 @@ local function Plan(key, set, unit, inGroup, st)
 		if not Known(spell) then return nil, "off" end
 		if not inGroup then return nil, "group" end
 		if not sighted then return nil, "sight" end
-		if Lacks(kind.castReagent, spell) then return nil, "reagent", kind.castReagent end
-		if Cooling(spell) then return nil, "cooldown" end
-		if not Usable(spell) then return nil, "unusable" end
-		return { stage = "cast", spell = spell, text = CastText(spell) }
+		local lacks = Lacks(kind.castReagent, spell)
+		if not lacks and not Cooling(spell) and Usable(spell) then
+			return { stage = "cast", spell = spell, text = CastText(spell) }
+		end
+		-- With stones of your own to hand out (Burning Crusade), a Soulwell that
+		-- cannot be cast just now gives way to one of them, below.
+		if not kind.rows then
+			if lacks then return nil, "reagent", kind.castReagent end
+			return nil, Cooling(spell) and "cooldown" or "unusable"
+		end
 	end
 
 	if kind.spell and not kind.rows then
@@ -1176,7 +1182,9 @@ local function Plan(key, set, unit, inGroup, st)
 		elseif not inGroup then
 			return nil, "group"
 		end
-		if not sighted then return nil, "sight" end
+		-- A summon is for somebody who is not here: neither sight nor range is
+		-- asked of them, only that they are in your group.
+		if kind.targeted and not sighted then return nil, "sight" end
 		if Lacks(kind.reagent, spell) then return nil, "reagent", kind.reagent end
 		if Cooling(spell) then return nil, "cooldown" end
 		if not Usable(spell) then return nil, "unusable" end
@@ -1212,19 +1220,6 @@ local function Plan(key, set, unit, inGroup, st)
 		if not Usable(conjure.spell) then return nil, "unusable" end
 		return { stage = "conjure", spell = conjure.spell, item = PlanItem(conjure),
 			text = CastText(conjure.spell, kind.rows) }
-	end
-
-	if kind.spell then
-		local spell = kind.spell
-		if not Known(spell) then return nil, "off" end
-		if not inGroup then return nil, "group" end
-		if Lacks(kind.reagent, spell) then return nil, "reagent", kind.reagent end
-		if Cooling(spell) then return nil, "cooldown" end
-		if not Usable(spell) then return nil, "unusable" end
-		local spellRange = InRange(spell, unit)
-		local groupRange = type(UnitInRange) == "function" and plain(UnitInRange(unit)) or nil
-		if spellRange ~= true and groupRange ~= true then return nil, "range" end
-		return { stage = "summon", spell = spell, text = CastText(spell) }
 	end
 
 	if not sighted then return nil, "sight" end

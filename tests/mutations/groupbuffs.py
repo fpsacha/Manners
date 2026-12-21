@@ -191,7 +191,7 @@ mutate("Clicks.lua",
        "groupbuffs: a late refusal leaves the ledger returned",
        expect="the ledger still shows", script=S)
 mutate("Clicks.lua",
-       "\t\tfor _, name in ipairs(pending.group.members) do\n\t\t\tns.MarkAttempted(name, pending.buffKey, 2)\n",
+       "\t\tfor _, name in ipairs(pending.group.members) do\n\t\t\tns.CutRetry(name, pending.buffKey, 2)\n",
        "\t\tfor _, name in ipairs(pending.group.members) do\n",
        "groupbuffs: a refused press keeps the party blocked",
        expect="three seconds after a refused press the party is not offered again", script=S)

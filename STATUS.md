@@ -57,6 +57,13 @@ stands now. Keep it short: what ships goes to the history file or away.
   ValanAsair (CurseForge, 21 December) asked for one key for the prompt and the combat prompt: answered (201) with
   *In a fight, my key casts*. The client's secure code reads no frame's alpha (RestrictedFrames.lua, Forever
   1.60.1.71542: `SetAlpha`, no getter), so a key cannot follow the lit card.
+- **Bug hunt, 21 December** (branch `hunt1221`, on top of the two message fixes): 19 faults, each with a scenario and a
+  mutation. The worst: a refused cast stayed noted as a gift (`ns.DropGave`), so the person's next favour was thrown
+  away; a summon was refused to anybody out of sight (`Courtesy.lua`, Plan); the reactive ward buttons waited for
+  UNIT_COMBAT's "DAMAGE", and the client says "WOUND" (Blizzard_FrameXML, CombatFeedback.lua). The mock's frames went on
+  hearing events after `UnregisterAllEvents`, which hid Mend Pet's: `mockwidgets.lua` forgets them now.
+  Not proven, left alone: whether the Chinese and Korean emote lines put a letter straight against a name
+  (`Favours.lua`, `Names`), which would keep the double-thank guard from seeing it.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.

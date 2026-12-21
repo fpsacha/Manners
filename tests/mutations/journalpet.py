@@ -115,7 +115,7 @@ mutate("Modules/MyBuffs/Companion.lua",
 # --- the player's putting away ---
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\tif journalOnly and not self:Wanted() then return end\n",
+       "\tif not self:Wanted() then return end\n",
        "",
        "journalpet: a pet put away with the switch off kept against the player",
        expect="journalpet: a pet put away before the switch was on", script=S)
@@ -134,3 +134,9 @@ mutate("Modules/MyBuffs/Options.lua",
        "return not Page.HasClassBuffs() or not (family and family.journal and ns.OwnPick(family) ~= \"off\")",
        "journalpet: Which pet hidden from a class with nothing for others",
        expect="journalpet: off by default, and the switch is shown for a pet in the journal", script=S)
+
+mutate("Modules/MyBuffs/Companion.lua",
+       "\tif not self:Wanted() then return end\n",
+       "\tif journalOnly and not self:Wanted() then return end\n",
+       "journalpet: Forever keeps a pet put away before the switch was on",
+       expect="does not keep the journal shut: camelot", script=S)

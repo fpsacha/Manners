@@ -425,10 +425,10 @@ end
 function Pet:PutAway(guid)
 	if not ns.ModuleActive("mybuffs") then return end
 	if session.ours then return end
-	-- Mists and retail: nothing is noted with the switch off (no scan judges
-	-- it then), so a pet put away before the switch was turned on does not
-	-- keep the journal shut once it is.
-	if journalOnly and not self:Wanted() then return end
+	-- Nothing is noted with the switch off (no scan judges it then), so a pet
+	-- put away before the switch was turned on does not keep the journal shut
+	-- once it is.
+	if not self:Wanted() then return end
 	session.asked = { guid = plain(guid), at = GetTime() }
 end
 

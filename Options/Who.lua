@@ -581,7 +581,7 @@ function Page.AddAskControls(args)
 	args.ask = {
 		type = "toggle",
 		name = L["Ask people for a buff I'm missing"],
-		desc = L["When somebody in your group, or right beside you, could cast a buff you would want and do not have, the prompt can offer to ask them. A press says one short polite line to them and casts nothing. It comes last of everything on the prompt; never in a fight, a battleground or an arena; one ask a person for each buff in ten minutes, and one ask in all in two minutes. Nobody on your never-offer list or your ignore list is asked."],
+		desc = L["When somebody in your group, or right beside you, could cast a buff you would want and do not have, the prompt can offer to ask them. A press says one short polite line to them and casts nothing. It comes last of everything on the prompt; never in a fight, a battleground or an arena; one ask a person for each buff in ten minutes, and a wait between asks that you set below. Nobody on your never-offer list or your ignore list is asked."],
 		order = 14.5,
 		width = "full",
 		get = function() return S().ask == true end,

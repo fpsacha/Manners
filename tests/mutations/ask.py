@@ -66,7 +66,7 @@ mutate("Ask.lua",
        expect=RESTS, script=S)
 
 mutate("Ask.lua",
-       "\tif Ask.lastAt and now - Ask.lastAt < rest then return \"rest\" end\n",
+       "\tif Ask.lastAt and now - Ask.lastAt < Ask.Rest(db) then return \"rest\" end\n",
        "",
        "ask: no rest between two asks",
        expect=RESTS, script=S)

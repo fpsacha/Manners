@@ -1038,14 +1038,14 @@ do
 		-- (Hints.lua, which says it only when the nameplates are the reason). Not for a
 		-- landing waiting on its window: the cast watch says it from Unmatched, so it is
 		-- said only when nobody was named.
-		if not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored and not seen.awaitCast then
+		if not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then
 			Unnamed(key, seen.unseen)
 		end
 		-- For /manners debug: a landing nobody could be named for (one waiting on its
 		-- window files its own fate, Unmatched; an NPC's is no favour; and where the
 		-- combat log is the source of record nothing is known to be unnamed here).
 		if not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed
-			and not seen.claimIgnored and not seen.awaitCast
+			and not seen.name and not seen.claimIgnored and not seen.awaitCast
 			and plain(aura.isFromPlayerOrPlayerPet) ~= false then
 			Remember(seen, "unnamed", "none")
 			ns.lastFavour.platesOff = ns.FriendlyPlatesOff() or nil
@@ -1892,7 +1892,12 @@ do
 				end
 				seen.noThank = seen.thankedNobody
 				seen.filed = true
+				-- Replayed as it was the moment it landed, as Decide does: a favour
+				-- of the fight just over is neither thanked nor announced.
+				local was = walkAfterFight
+				walkAfterFight = seen.afterFight or was
 				ns.Guard("favour", NoteFavour, seen, ClaimFavour(seen.name, seen.key))
+				walkAfterFight = was
 			end
 			return true
 		end

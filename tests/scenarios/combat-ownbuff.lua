@@ -296,3 +296,50 @@ do
 	end
 	Mock.reset()
 end
+
+-- Cast again while it is up, the buff keeps its instance: the game says so with
+-- an update, before or after the cast. Its loss later is seen all the same.
+do
+	local scenario = "combat-ownbuff: a refresh in the fight keeps the instance, so its loss still lights the card"
+	for _, order in ipairs({ "cast first", "update first" }) do
+		run(scenario, "camelot", "withheld", function(ns, ctx)
+			ctx.worn[FIRE] = fire(7, Mock.now + 600)
+			ns.Moments:Refresh()
+			pull(ns)
+			ctx.hidden = true
+			local function cast() Mock.deliver(ns.Moments:Frame(), "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", FIRE) end
+			local function update() ctx.unit({ updatedAuraInstanceIDs = { 3, 7 } }) end
+			if order == "cast first" then cast() update() else update() cast() end
+			settle()
+			if ctx.state() ~= "dark" then fail(scenario, order .. ": lit with the buff just refreshed") end
+			Mock.advance(20)
+			ctx.unit({ removedAuraInstanceIDs = { 7 } })
+			settle()
+			if ctx.state() ~= "lit" then fail(scenario, order .. ": dark after it was taken off: " .. tostring(ctx.slot.why)) end
+			release(ns)
+		end)
+	end
+end
+
+-- A recast that replaces the aura: the old instance leaves and a new one comes,
+-- its spell withheld. That is no loss, whichever event comes first.
+do
+	local scenario = "combat-ownbuff: a recast that replaces the aura is no loss"
+	run(scenario, "camelot", "withheld", function(ns, ctx)
+		ctx.worn[FIRE] = fire(7, Mock.now + 600)
+		ns.Moments:Refresh()
+		pull(ns)
+		ctx.hidden = true
+		-- A charge spent the moment before, which the game reports as an update too.
+		ctx.unit({ updatedAuraInstanceIDs = { 7 } })
+		Mock.deliver(ns.Moments:Frame(), "UNIT_SPELLCAST_SUCCEEDED", "player", "cast", FIRE)
+		ctx.unit({ removedAuraInstanceIDs = { 7 }, addedAuras = { { spellId = Mock.SECRET, auraInstanceID = 9 } } })
+		settle()
+		if ctx.state() ~= "dark" then fail(scenario, "lit with the buff just cast again: " .. tostring(ctx.slot.why)) end
+		Mock.advance(20)
+		ctx.unit({ removedAuraInstanceIDs = { 9 } })
+		settle()
+		if ctx.state() ~= "lit" then fail(scenario, "dark after the new one was taken off: " .. tostring(ctx.slot.why)) end
+		release(ns)
+	end)
+end

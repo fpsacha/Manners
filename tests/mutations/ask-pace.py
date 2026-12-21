@@ -15,8 +15,8 @@ LEVEL = "ask-pace: the lowest level holds back a lower one, lets a higher one an
 REPAIR = "ask-pace: the three settings are put right when damaged"
 
 mutate("Ask.lua",
-       "\tlocal rest = ask and type(ask.rest) == \"number\" and ask.rest or Ask.REST_SECONDS\n",
-       "\tlocal rest = Ask.REST_SECONDS\n",
+       "\treturn ask and type(ask.rest) == \"number\" and ask.rest or Ask.REST_SECONDS\n",
+       "\treturn Ask.REST_SECONDS\n",
        "ask-pace: the wait slider is ignored",
        expect=SLIDER, script=S)
 

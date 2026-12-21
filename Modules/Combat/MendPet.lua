@@ -431,6 +431,16 @@ function MendPet:Wanted()
 	return ((bf and bf.Applies() and bf:Button() or nil) ~= nil) ~= placedBeside
 end
 
+-- Combat switched on again after it was off (Init.lua, `deaf`): the spellbook
+-- heard again, and read, for what was learned meanwhile.
+function MendPet:Resume()
+	MendPet.deaf = nil
+	if not MendPet.frame then return end
+	MendPet.frame:RegisterEvent("SPELLS_CHANGED")
+	MendPet.Learn()
+	paintedKey, dirty = nil, true
+end
+
 -- PLAYER_REGEN_ENABLED, out of lockdown: the button taken down and armed again.
 function MendPet:Release()
 	paintedKey = nil

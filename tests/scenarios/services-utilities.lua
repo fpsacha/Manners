@@ -352,3 +352,40 @@ do
 			end)
 	end
 end
+
+-- A summon is for somebody who is not here: out of sight is why they ask.
+do
+	local scenario = "services-utilities: a summon is offered to a group member who is far away"
+	for _, client in ipairs(CLIENTS) do
+		scene(scenario, { flavour = client, class = "WARLOCK", known = { 698 }, bags = { [6265] = 1 } }, function(ns, world)
+			enable(ns, "summon")
+			world.visible, world.range = false, false
+			hear(ns, "PARTY", "summon pls", "Anna Aim", "party1")
+			local offer = entry(ns, "Anna Aim")
+			if not (offer and offer.courtesy and offer.courtesy.stage == "summon") then
+				fail(scenario, client .. ": nothing is offered: " .. table.concat(ns.RequestLines(), " / "))
+			end
+		end)
+	end
+end
+
+-- The Soulwell comes first for a group, but it never keeps back a stone already
+-- in the bags (Burning Crusade, the one client with both).
+do
+	local scenario = "services-utilities: a healthstone in the bags is traded while the Soulwell cannot be cast"
+	for _, case in ipairs({ { "cooling down", { [29886] = 200 } }, { "ready", nil } }) do
+		scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29886, 11730 }, bags = { [9421] = 1 } },
+			function(ns, world)
+				enable(ns, "healthstone")
+				world.cooldowns = case[2]
+				hear(ns, "PARTY", "healthstone pls", "Anna Aim", "party1")
+				local offer = entry(ns, "Anna Aim")
+				local stage = offer and offer.courtesy and offer.courtesy.stage
+				local want = case[2] and "trade" or "cast"
+				if stage ~= want then
+					fail(scenario, "with the Soulwell " .. case[1] .. " the offer is " .. tostring(stage) .. ", not "
+						.. want .. ": " .. table.concat(ns.RequestLines(), " / "))
+				end
+			end)
+	end
+end

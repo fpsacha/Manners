@@ -240,3 +240,32 @@ mutate("Options/When.lua",
        "disabled = function() return ns.db.profile.ownBuffs.itemsInDungeons ~= true end,\n",
        "settings-fix: the battleground's consumables live with the reminders off",
        expect="settings-fix: Places says which switch greys the consumables rows", script=S)
+
+# ------------------------------------------------ the fight's own choices
+CARRIED = "settings-fix: a settings string carries the fight's own choices"
+REFUSED = "settings-fix: a damaged fight choice in a string is refused, and changes nothing"
+mutate("Commands.lua",
+       "\t\t\t\t\t\t\tkind = \"lines\"\n",
+       "\t\t\t\t\t\t\tkind = nil\n",
+       "settings-fix: an action's own health line is lost on the way",
+       expect=CARRIED + ": healthBy", script=S)
+mutate("Commands.lua",
+       "\t\t\t\t\t\t\tkind = \"slotids\"\n",
+       "\t\t\t\t\t\t\tkind = nil\n",
+       "settings-fix: the cures of Shift and Ctrl are lost on the way",
+       expect=CARRIED + ": cureFightMods", script=S)
+mutate("Commands.lua",
+       "\t\t\t\t\t\t\tkind = \"slots\"\n",
+       "\t\t\t\t\t\t\tkind = nil\n",
+       "settings-fix: the fight key's spells are lost on the way",
+       expect=CARRIED + ": fightKey", script=S)
+mutate("Commands.lua",
+       "\t\t\t\tif not n or n <= 0 or n >= 100 or out[key] ~= nil then return nil end\n",
+       "\t\t\t\tif not n then return nil end\n",
+       "settings-fix: a share past the bar is taken from a string",
+       expect=REFUSED, script=S)
+mutate("Commands.lua",
+       "\t\t\t\t\t\tif not SLOT[word] or slots[word] ~= nil then return nil end\n",
+       "",
+       "settings-fix: a press that does not exist is taken from a string",
+       expect=REFUSED, script=S)

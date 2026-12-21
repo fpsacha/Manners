@@ -16,6 +16,19 @@
 - **"Manners could not tell who buffed you"** now says why. With friendly nameplates off, it names the button that turns them on.
 - **Nameplates that only show in a fight:** Manners now tells you when the game's *Always Show Nameplates* is off, which hid passers-by even with friendly nameplates on. The same button turns both on.
 - **A character that knows no buff yet** is told so when somebody buffs it, with the switch that thanks them instead.
+- **Buffing back:** a buff the game refused no longer counts as given, so that person's next buff on you is a favour again.
+- **Group summons, when they ask:** offered to a group member who is far away, which is who it is for.
+- **Burning Crusade warlocks:** a healthstone in your bags is traded while the Soulwell cools down.
+- **Show a matching ward button** (Classic Era, Burning Crusade): the Fire Ward and Frost Ward buttons light up when you are hit. They never did.
+- **Combat prompt:** an ability cast on yourself stops the cast under way first, and a buff of yours that you refresh in a fight is still noticed when it is lost.
+- **Mists and retail:** a cast on yourself that lands on your whole party returns their favours too.
+- **Running out of mana** no longer makes Manners back off from the person you were buffing.
+- **A right-click skip** made while a scroll or an oil is being used stays when you move and the cast stops.
+- **Companion pet** (WoW Forever): a pet you put away before switching this on no longer keeps every pet away.
+- **Share as text** carries the health and mana lines of single actions, the cures of Shift and Ctrl, and the fight key's spells.
+- **Buffs I give:** the *Cure in a fight too* button opens its switch.
+- **Asking aloud:** a line that names nobody is not said again to the next one of that class for ten minutes.
+- **Mend Pet in a fight** notices the spell when you learn it after turning Manners: Combat off and on.
 
 ## 1.16.3
 

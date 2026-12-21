@@ -133,3 +133,16 @@ mutate("Modules/Services/Courtesy.lua",
        "services-utilities: unknown instance state is trusted as outdoors",
        expect="services-utilities: outside-only services fail closed when the instance is unknown",
        script=S)
+
+FAR = "services-utilities: a summon is offered to a group member who is far away"
+mutate("Modules/Services/Courtesy.lua",
+       "\t\tif kind.targeted and not sighted then return nil, \"sight\" end\n",
+       "\t\tif not sighted then return nil, \"sight\" end\n",
+       "services-utilities: a summon is refused to somebody out of sight",
+       expect=FAR, script=S)
+WELL = "services-utilities: a healthstone in the bags is traded while the Soulwell cannot be cast"
+mutate("Modules/Services/Courtesy.lua",
+       "\t\tif not kind.rows then\n\t\t\tif lacks then",
+       "\t\tif true then\n\t\t\tif lacks then",
+       "services-utilities: a cooling Soulwell keeps back the stone in the bags",
+       expect=WELL, script=S)

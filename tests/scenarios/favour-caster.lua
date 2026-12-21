@@ -1709,3 +1709,75 @@ do
 		if not text:find("the game would not say who", 1, true) then fail(scenario, "not said: " .. text) end
 	end)
 end
+
+-- A pet or an NPC has no Manners to tell, and its name may be some player's.
+do
+	local scenario = "favour-caster: a buff on a pet whispers nobody"
+	for _, unit in ipairs({ "target", "mouseover", "partypet1" }) do
+		with(scenario, { names = { [unit] = { "Zip", nil } }, npc = { [unit] = true } }, function(ns)
+			Mock.groupSize = unit == "partypet1" and 2 or 0
+			local sent = {}
+			rawset(_G, "C_ChatInfo", {
+				SendAddonMessage = function(...) sent[#sent + 1] = { ... } end,
+				InChatMessagingLockdown = function() return false end,
+			})
+			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "Zip", "Cast-pet", FORTITUDE)
+			ns.addon:UNIT_SPELLCAST_SUCCEEDED(nil, "player", "Cast-pet", FORTITUDE)
+			-- Somebody no token holds may be a player, and is told as ever.
+			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "Anna Aim", "Cast-anna", FORTITUDE)
+			ns.addon:UNIT_SPELLCAST_SUCCEEDED(nil, "player", "Cast-anna", FORTITUDE)
+			rawset(_G, "C_ChatInfo", nil)
+			Mock.groupSize = 0
+			local names = {}
+			for _, message in ipairs(sent) do names[#names + 1] = tostring(message[4]) end
+			local text = table.concat(names, ", ")
+			if text ~= "Anna Aim" then fail(scenario, unit .. ": told " .. (text == "" and "nobody" or text)) end
+		end)
+	end
+end
+
+-- The caster's own Manners named them: nothing says the game would not.
+do
+	local scenario = "favour-caster: a caster a Manners message named is not also called unnamed"
+	with(scenario, { plates = "0", names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bea", "Bold" } } }, function(ns)
+		ns.addon:CHAT_MSG_ADDON(nil, "Manners", "B1:" .. tostring(FORTITUDE), "WHISPER", "Anna Aim")
+		local text = land(ns, nil)
+		text = tostring(text) .. "\n" .. said()
+		Mock.runTimers(2)
+		text = text .. "\n" .. said()
+		if not owedBy(ns, "Anna Aim") then fail(scenario, "SKIPPED -- the message did not name Anna: " .. text) return end
+		if text:find("the game would not say who", 1, true) then fail(scenario, "the nameplates are blamed: " .. text) end
+		if trailHas(ns, "the caster unnamed") > 0 then fail(scenario, "the trail calls her unnamed") end
+	end)
+end
+
+-- A favour of the fight just over is neither thanked nor announced, whoever
+-- says who it was: the window's own decision keeps to that, and so does a claim.
+do
+	local scenario = "favour-caster: a claim for a favour of the fight just over thanks nobody"
+	for _, fight in ipairs({ true, false }) do
+		with(scenario, { names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bea", "Bold" } }, thank = true, delay = false }, function(ns)
+			if fight then
+				Mock.inCombat = true
+				ns.addon:PLAYER_REGEN_DISABLED()
+				Mock.advance(5)
+			end
+			nextId = nextId + 1
+			Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = nextId, FORTITUDE, nil
+			if fight then
+				ns.addon:UNIT_AURA(nil, "player")
+				Mock.inCombat = false
+				ns.addon:PLAYER_REGEN_ENABLED()
+			else
+				ns.addon:UNIT_AURA(nil, "player")
+			end
+			ns.addon:Tick()
+			Mock.advance(0.3)
+			ns.addon:CHAT_MSG_ADDON(nil, "Manners", "B1:" .. tostring(FORTITUDE), "WHISPER", "Anna Aim")
+			Mock.runTimers(2)
+			if not owedBy(ns, "Anna Aim") then fail(scenario, "SKIPPED -- " .. (fight and "after a fight" or "outside one") .. " the claim named nobody") return end
+			if fight and #emotes > 0 then fail(scenario, "a favour of the fight was thanked") end
+			if not fight and #emotes == 0 then fail(scenario, "SKIPPED -- outside a fight nobody is thanked either") end
+		end)
+	end
+end

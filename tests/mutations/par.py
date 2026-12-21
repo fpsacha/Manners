@@ -100,7 +100,7 @@ mutate("Favours.lua",
        expect="a Fortitude from nobody the game would name", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored and not seen.awaitCast then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
        "\t\tif ns.ALL_BUFF_IDS[key] and not seen.claimIgnored then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
@@ -132,8 +132,8 @@ mutate("Hints.lua",
        expect="said in a fight", script=S)
 
 mutate("Hints.lua",
-       "\tif told >= UNNAMED_SESSIONS then return false end\n",
-       "",
+       "\tunnamedSaid = true\n\tif told >= UNNAMED_SESSIONS then return false end\n",
+       "\tunnamedSaid = true\n",
        "par: the unnamed line every session for ever",
        expect="said on a fourth session", script=S)
 

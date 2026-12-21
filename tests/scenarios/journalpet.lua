@@ -469,8 +469,10 @@ end
 
 do
 	local scenario = "journalpet: a pet put away before the switch was on does not keep the journal shut"
-	for _, c in ipairs(CLIENTS) do
+	-- WoW Forever too, which has the journal beside pets out of the bags.
+	for _, c in ipairs({ CLIENTS[1], CLIENTS[2], { "camelot", "WARRIOR" } }) do
 		with(scenario, c[1], c[2], { journal = { owned = 2, out = GUID_A } }, function(ns)
+			if c[1] == "camelot" then Mock.playerHeld = {} end
 			Mock.frameEvent("COMPANION_UPDATE", "CRITTER")
 			byHand(C_PetJournal.SummonPetByGUID, GUID_A)
 			Mock.advance(600)

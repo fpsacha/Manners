@@ -137,3 +137,20 @@ mutate("Queue.lua",
        "quiet note shortens the hold",
        expect="refusal-backoff: a quiet note never shortens the hold",
        script="runscenarios.py")
+
+# Your own state, said after the refusal.
+mutate("Queue.lua",
+       "\t\t\tand OneOf(message, OWN_STATE) then\n",
+       "\t\t\tand false then\n",
+       "refusal-backoff: out of mana after the refusal backs them off",
+       expect="refusal-backoff: out of mana said after the refusal backs nobody off", script="runscenarios.py")
+mutate("Queue.lua",
+       "\t\t\tand OneOf(message, OWN_STATE) then\n",
+       "\t\t\tand OneOf(message, CASTER_SIDE) then\n",
+       "refusal-backoff: a mashed key undoes the back-off",
+       expect="refusal-backoff: a cooldown error after the refusal takes nothing back", script="runscenarios.py")
+mutate("Queue.lua",
+       "\t\t\t-- Nor the line that the game keeps refusing them, still to be said.\n\t\t\tif r.count < TELL_AT then r.said = nil end\n",
+       "",
+       "refusal-backoff: a stronger buff said late still tells of a person refused",
+       expect="refusal-backoff: a stronger buff said after the third refusal is no person refused", script="runscenarios.py")

@@ -69,7 +69,7 @@ function, switch and test named. Change both together.
   when the pull left the bar macro holding no cast).     The break-free, Mend Pet, cure, reactive ward and detected combat-action buttons have
   their own state drivers and sit at alpha 0; in a fight Lua paints only their
   regions and alpha. Reactive wards use only a plain `UNIT_COMBAT` player
-  `DAMAGE` read with a single fire or frost school mask, then reveal a ward
+  `WOUND` read with a single fire or frost school mask, then reveal a ward
   still known, usable with enough mana and ready off cooldown;   clients that
   make combat values secret offer no ward button. Detected class actions are
   individually off and armed before the pull, but only one combat prompt is

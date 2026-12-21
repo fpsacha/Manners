@@ -488,3 +488,63 @@ do
 		restore()
 	end
 end
+
+-- The game's reason can come after the refusal it explains (WoW Forever): your
+-- own empty mana is no more a reason to back them off then.
+do
+	local scenario = "refusal-backoff: out of mana said after the refusal backs nobody off"
+	local ns, restore = session(scenario)
+	if ns then
+		local saved = rawget(_G, "ERR_OUT_OF_MANA")
+		rawset(_G, "ERR_OUT_OF_MANA", "Not enough mana")
+		for i = 1, 3 do
+			if not refusedPress(ns, nil, "Not enough mana.", "after") then fail(scenario, "SKIPPED -- press " .. i .. " parked nothing") end
+			if blockedIn(ns, 2.5) then fail(scenario, "press " .. i .. " backed Ejp off for your own empty mana") break end
+			Mock.advance(3)
+		end
+		if #told() > 0 then fail(scenario, "it says the game keeps refusing: " .. told()[1]) end
+		rawset(_G, "ERR_OUT_OF_MANA", saved)
+		guarded(scenario, ns)
+		restore()
+	end
+	Mock.reset()
+end
+
+-- A second press inside the moment raises "not ready yet", which says nothing of
+-- why the first was refused: the back-off stands.
+do
+	local scenario = "refusal-backoff: a cooldown error after the refusal takes nothing back"
+	local ns, restore = session(scenario)
+	if ns then
+		local saved = rawget(_G, "ERR_SPELL_COOLDOWN")
+		rawset(_G, "ERR_SPELL_COOLDOWN", "Spell is not ready yet.")
+		refusedPress(ns, nil, "Spell is not ready yet.", "after")
+		Mock.advance(3)
+		refusedPress(ns, nil, "Spell is not ready yet.", "after")
+		if not blockedIn(ns, 20) then fail(scenario, "mashing the key undid the back-off") end
+		rawset(_G, "ERR_SPELL_COOLDOWN", saved)
+		guarded(scenario, ns)
+		restore()
+	end
+	Mock.reset()
+end
+
+-- A stronger buff on them, said after the third refusal: that one buff is held
+-- off them, and no line says the game keeps refusing them.
+do
+	local scenario = "refusal-backoff: a stronger buff said after the third refusal is no person refused"
+	local ns, restore = session(scenario)
+	if ns then
+		local saved = rawget(_G, "SPELL_FAILED_AURA_BOUNCED")
+		rawset(_G, "SPELL_FAILED_AURA_BOUNCED", "A more powerful spell is already active")
+		for i = 1, 3 do
+			refusedPress(ns, nil, i == 3 and "A more powerful spell is already active" or nil, "after")
+			Mock.advance(i == 1 and 3 or 31)
+		end
+		if #told() > 0 then fail(scenario, "it says the game keeps refusing: " .. told()[1]) end
+		rawset(_G, "SPELL_FAILED_AURA_BOUNCED", saved)
+		guarded(scenario, ns)
+		restore()
+	end
+	Mock.reset()
+end

@@ -531,3 +531,9 @@ mutate("Modules/MyBuffs/Layout.lua",
        "",
        "scrolls: no Familiar row in the window",
        expect="who.own_familiar is not placed under Myself", script=S)
+
+mutate("Queue.lua",
+       "\t\tif standing and standing > GetTime() + retry then return end\n",
+       "",
+       "mage-scrolls: a cast cut short cancels the skip made since",
+       expect="mage-scrolls: a skip made while the scroll is used outlives the cast cut short", script=S)

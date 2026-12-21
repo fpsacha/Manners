@@ -153,6 +153,7 @@ local function addGeometry(f)
 	after(f, "UnregisterEvent", function(self, event)
 		if self._events then self._events[event] = nil end
 	end)
+	after(f, "UnregisterAllEvents", function(self) self._events = {} end)
 	after(f, "EnableMouse", function(self, on) self._mouse = on ~= false end)
 	after(f, "EnableMouseWheel", function(self, on) self._wheel = on ~= false end)
 	-- The size it was given; UIParent keeps the screen the mock describes.

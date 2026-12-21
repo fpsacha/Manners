@@ -1496,3 +1496,19 @@ do
 			end
 		end)
 end
+
+-- A right-click on it while it is being used is a skip, and moving cuts only the
+-- cast short: the skip stands for as long as the player set.
+do
+	local scenario = "mage-scrolls: a skip made while the scroll is used outlives the cast cut short"
+	with(scenario, { bags = { [RAT] = 2 } }, function(ns)
+		ns.db.profile.timing.ownSkipMinutes = 60
+		if not press(ns, scenario, "ratfamiliar", "Cast-rat-skip", RAT_AURA) then return end
+		local me = ns.UnitFullName("player")
+		ns.SkipOwn(me, "ratfamiliar", ns.OwnSkipSeconds())
+		Mock.advance(1)
+		ns.addon:UNIT_SPELLCAST_INTERRUPTED(nil, "player", "Cast-rat-skip", RAT_AURA)
+		Mock.advance(60)
+		if not ns.IsBlocked(me, "ratfamiliar") then fail(scenario, "a minute after a skip of an hour it is back") end
+	end)
+end

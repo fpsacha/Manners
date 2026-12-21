@@ -46,9 +46,8 @@ mutate("Modules/Services/Courtesy.lua",
 # Plan (Courtesy.lua) asks this once for each way of answering: each is aimed by
 # the line or two above it.
 mutate("Modules/Services/Courtesy.lua",
-       "\t\tif Lacks(kind.castReagent, spell) then return nil, \"reagent\", kind.castReagent end\n"
-       "\t\tif Cooling(spell) then return nil, \"cooldown\" end\n",
-       "\t\tif Lacks(kind.castReagent, spell) then return nil, \"reagent\", kind.castReagent end\n",
+       "\t\tif not lacks and not Cooling(spell) and Usable(spell) then\n",
+       "\t\tif not lacks and Usable(spell) then\n",
        "hunt3-clients: a Soulwell offered while it cools down",
        expect=COOL, script=S)
 mutate("Modules/Services/Courtesy.lua",

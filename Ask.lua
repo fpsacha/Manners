@@ -354,6 +354,11 @@ end
 -- Kept for the session: a /reload forgets them.
 local asked, askedCount = {}, 0
 Ask.asked = asked
+-- [class .. "\0" .. buff key] = when a line that names nobody was said aloud
+-- (/say or an emote): everybody of the class near heard it, so none of them is
+-- asked the same again by name. Session only, as `asked` is.
+local askedAll = {}
+Ask.askedAll = askedAll
 Ask.lastAt = nil
 -- Who the last scan found, kept on them while they still can be asked: the
 -- nameplates are walked in no order, and the prompt must not flit between two
@@ -365,8 +370,12 @@ local function AskedAt(name, key)
 end
 
 -- A class whose buffs replace one another (a paladin's blessings) is asked
--- for one of them: an ask for any of them counts for them all.
-local function AskedLately(name, class, buff, now)
+-- for one of them: an ask for any of them counts for them all. An ask of the
+-- whole class counts for each of them, but for somebody you target yourself with
+-- "Someone I target can be asked at once" on (`bypass`).
+local function AskedLately(name, class, buff, now, bypass)
+	local all = not bypass and askedAll[class .. "\0" .. buff.key]
+	if all and now - all < Ask.PERSON_SECONDS then return true end
 	local list = ns.EXCLUSIVE_BUFFS[class] and ns.BUFFS[class] or nil
 	if not list then
 		local at = AskedAt(name, buff.key)
@@ -410,6 +419,12 @@ end
 -- "town" or "rest". The scan, the arming and /manners debug ask it alike.
 -- `pointed`: the entry is somebody you targeted yourself, who is offered
 -- through the rest wait when "Someone I target can be asked at once" is on.
+-- The wait after any ask, in seconds: the slider's (ask.rest).
+function Ask.Rest(db)
+	local ask = db and type(db.ask) == "table" and db.ask or nil
+	return ask and type(ask.rest) == "number" and ask.rest or Ask.REST_SECONDS
+end
+
 function Ask.HeldBack(db, now, pointed)
 	local open = Ask.NowOpen(now)
 	if not open and not (db and type(db.sources) == "table" and db.sources.ask == true) then return "off" end
@@ -424,9 +439,8 @@ function Ask.HeldBack(db, now, pointed)
 	-- taken for a city, as every other spoken line takes a silence for a no.
 	if not (type(db.ask) == "table" and db.ask.inTowns == true) and ns.Resting() ~= false then return "town" end
 	local ask = type(db.ask) == "table" and db.ask or nil
-	local rest = ask and type(ask.rest) == "number" and ask.rest or Ask.REST_SECONDS
 	if pointed == true and ask and ask.targetNow == true then return nil end
-	if Ask.lastAt and now - Ask.lastAt < rest then return "rest" end
+	if Ask.lastAt and now - Ask.lastAt < Ask.Rest(db) then return "rest" end
 	return nil
 end
 
@@ -591,7 +605,7 @@ local function Want(name, class, unit, grouped, level, me, now)
 				local buff = ns.FindBuff(class, key)
 				if buff and Suits(buff, me, unit, grouped, level, own and i == 1)
 					and Wearing(buff, now) == false and (me.bypass or not AskedByOtherPaladin(name, key, now))
-					and not AskedLately(name, class, buff, now) then
+					and not AskedLately(name, class, buff, now, me.bypass) then
 					return buff
 				end
 			end
@@ -602,13 +616,13 @@ local function Want(name, class, unit, grouped, level, me, now)
 		local first = preferred and ns.FindBuff(class, preferred)
 		if first and Suits(first, me, unit, grouped, level) and Wearing(first, now) == false
 			and (me.bypass or not AskedByOtherPaladin(name, first.key, now))
-			and not AskedLately(name, class, first, now) then
+			and not AskedLately(name, class, first, now, me.bypass) then
 			return first
 		end
 	end
 	for _, buff in ipairs(buffs) do
 		if Suits(buff, me, unit, grouped, level) and Wearing(buff, now) == false
-			and not AskedLately(name, class, buff, now) then
+			and not AskedLately(name, class, buff, now, me.bypass) then
 			return buff
 		end
 	end
@@ -947,7 +961,8 @@ function ns.AskArm(R, S, entry)
 	local name, key = entry.name, entry.buff.key
 	local wanted = entry.buff.wanted
 	if db and not Ask.HeldBack(db, now, entry.pointed) and not ns.IsBlocked(name, key, now)
-		and not (wanted and entry.class and AskedLately(name, entry.class, wanted, now))
+		and not (wanted and entry.class and AskedLately(name, entry.class, wanted, now,
+			entry.pointed == true and db.ask.targetNow == true))
 		-- Landed on you since the scan that found them: nothing left to ask for.
 		and not (wanted and Wearing(wanted, now) ~= false) then
 		macro, line, source = Ask.MacroFor(entry, S)
@@ -989,6 +1004,13 @@ function ns.AskPressed(S, ran)
 	local now = GetTime()
 	local wanted = entry.buff.wanted
 	NoteAsked(entry.name, wanted and wanted.key or entry.buff.key, now)
+	-- Said aloud and naming nobody: asked of the whole class (AskedLately).
+	local db = Profile()
+	local who = ns.SaidName(entry.short or entry.name)
+	if wanted and entry.class and db and db.ask.channel ~= "WHISPER" and type(S.askSaid) == "string"
+		and not (type(who) == "string" and S.askSaid:find(who, 1, true)) then
+		askedAll[entry.class .. "\0" .. wanted.key] = now
+	end
 	-- The line went out with the press: told to the modules that listen.
 	ns.TellModules("Ask.Sent", entry.name)
 	-- Off the prompt now, and kept off by the hold and the fuse (Hold.lua,
@@ -1062,8 +1084,8 @@ function ns.AskLines(now)
 		out[#out + 1] = L["asking for buffs: held back in a city or an inn -- tick %s to ask there too."]
 			:format("|cffffd100" .. L["Ask in cities and inns too"] .. "|r")
 	elseif held == "rest" then
-		out[#out + 1] = L["asking for buffs: held back -- you asked somebody %s ago, and one ask in two minutes is the most."]
-			:format(ns.TimeText(now - Ask.lastAt))
+		out[#out + 1] = L["asking for buffs: held back -- you asked somebody %s ago, so nobody else is asked for another %s."]
+			:format(ns.TimeText(now - Ask.lastAt), ns.TimeText(Ask.Rest(db) - (now - Ask.lastAt)))
 	else
 		local found
 		ns.Guard("ask lines", function()

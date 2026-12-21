@@ -797,11 +797,12 @@ local function OnPostClick(self, mouseButton, down)
 	-- On Mists and retail a buff cast on somebody in your party or raid lands
 	-- on every one of them (Buffs.lua, wideCasts), so whoever else in the
 	-- group the scan offered the same buff, and did not measure out of reach,
-	-- is settled with them as a shout's hearers are. Not a buff that lands on
-	-- its target alone, not yourself, nobody on an overruled reading.
+	-- is settled with them as a shout's hearers are: a press on yourself lands on
+	-- them too. Not a buff that lands on its target alone (yours alone included),
+	-- nobody on an overruled reading.
 	local cast = S.current.buff
 	if ns.WIDE_CASTS and S.current.inGroup and not stale and cast and not cast.selfCast and not cast.alone
-		and not ns.pendingClick.onSelf and not S.current.groupCast then
+		and not cast.own and not S.current.cure and not S.current.groupCast then
 		local names
 		for _, entry in ipairs(S.pickedFrom or {}) do
 			if entry.name ~= S.current.name and entry.inGroup and entry.ranged ~= false

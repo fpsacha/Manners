@@ -741,3 +741,77 @@ do
 		end
 	end)
 end
+
+-- ------------------------------------------ choices kept in a table of their own
+-- An action's own health or mana line, the cures of Shift and Ctrl and the fight
+-- key's spells start empty, so the walk over the defaults found nothing in them:
+-- they were lost on the way, and a paste left the player's own standing.
+do
+	local scenario = "settings-fix: a settings string carries the fight's own choices"
+	local WANT = {
+		healthBy = { racial_naaru = 35, ["combat-self_defense-shield-wall"] = 20 },
+		manaBy = { racial_leyline = 70 },
+		cureFightMods = { DRUID = { plain = 2782, ctrl = 0 }, PRIEST = { shift = 552 } },
+		fightKeyPicks = { PRIEST = { plain = "shield", shift = "name:Flash Heal: a, b=c+d" } },
+		fightKeyWho = { PRIEST = { plain = "target" } },
+	}
+	local function holder(ns, key)
+		return (key == "healthBy" or key == "manaBy") and ns.db.profile.moments or ns.db.profile.prompt
+	end
+	local function flat(value)
+		if type(value) ~= "table" then return tostring(value) end
+		local out = {}
+		for k, v in pairs(value) do out[#out + 1] = tostring(k) .. "=" .. flat(v) end
+		table.sort(out)
+		return "{" .. table.concat(out, ",") .. "}"
+	end
+	local text, plainText
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		plainText = ns.ExportSettings()
+		for key, value in pairs(WANT) do holder(ns, key)[key] = value end
+		text = ns.ExportSettings()
+	end
+	Mock.reset()
+	if text then
+		local other = load(scenario)
+		if other then
+			drive(scenario, other)
+			-- The player's own, which a paste replaces and the undo gives back.
+			other.db.profile.moments.healthBy = { racial_naaru = 60 }
+			local ok, message = other.ImportSettings(text)
+			if not ok then fail(scenario, "the string was refused: " .. tostring(message)) end
+			if tostring(message):find("newer version", 1, true) then fail(scenario, "called a newer version's: " .. tostring(message)) end
+			for key, value in pairs(WANT) do
+				local got = flat(holder(other, key)[key])
+				if got ~= flat(value) then fail(scenario, key .. " came over as " .. got .. ", not " .. flat(value)) end
+			end
+			other.UndoImport()
+			if flat(other.db.profile.moments.healthBy) ~= "{racial_naaru=60}" then
+				fail(scenario, "the undo gave back " .. flat(other.db.profile.moments.healthBy))
+			end
+			other.ImportSettings(plainText)
+			if next(other.db.profile.moments.healthBy) ~= nil then fail(scenario, "a string without them left the player's own") end
+		end
+		Mock.reset()
+	end
+end
+
+do
+	local scenario = "settings-fix: a damaged fight choice in a string is refused, and changes nothing"
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		for _, pair in ipairs({ "moments.healthBy=racial_naaru=200", "moments.manaBy=racial_leyline=x",
+			"moments.healthBy=a=20,a=30", "prompt.cureFightMods=DRUID=plain:abc", "prompt.cureFightMods=DRUID=up:1",
+			"prompt.fightKeyPicks=PRIEST=plain", "prompt.fightKeyPicks=PRIEST=plain:a:plain:b", "prompt.fightKeyWho=priest=plain:me" }) do
+			local ok = ns.ImportSettings(signed("prompt.width=250;" .. pair))
+			if ok then fail(scenario, pair .. " was taken") end
+			if ns.db.profile.prompt.width == 250 then fail(scenario, pair .. " changed the profile") end
+		end
+	end
+	Mock.reset()
+end

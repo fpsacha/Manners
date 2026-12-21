@@ -291,3 +291,49 @@ do
 		if not ns.owed[anna] then fail(scenario, "a favour from somebody wearing another's Intellect was not filed") end
 	end)
 end
+
+-- The server refused the buff you gave (line of sight, a moment after it was
+-- sent): she never got it, so her buff is a favour, not yours answered.
+do
+	local scenario = "buffback: a buff the game refused is no gift, and hers is owed"
+	for _, flavour in ipairs({ "camelot", "vanilla" }) do
+		with(scenario, flavour, function(ns, anna, intellect)
+			local function refused(guid)
+				local entry = H.inQueue(ns)[anna]
+				if not entry then fail(scenario, "SKIPPED -- Anna is not offered") return false end
+				local info = ns.BuffInfo(intellect)
+				local id = (info and info.topRank) or intellect.ranks[1]
+				local button = ns.Prompt:GetButton()
+				Mock.advance(1)
+				ns.pendingClick = nil
+				ns.Prompt:InvalidateMacro()
+				ns.Prompt:ApplyTarget(entry)
+				pcall(button.scripts.PostClick, button, "LeftButton", true)
+				ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, guid, id)
+				Mock.advance(0.2)
+				ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", guid, id)
+				return true
+			end
+			if not refused("Cast-refused-1") then return end
+			Mock.advance(60)
+			annaBuffsYou(ns, intellect)
+			if not ns.owed[anna] then
+				fail(scenario, flavour .. ": her buff is taken for yours answered: " .. flat(said()))
+			end
+		end)
+	end
+end
+
+-- And one that had landed before the refused one still stands: a second press
+-- that came to nothing takes back no more than itself.
+do
+	local scenario = "buffback: a refused top-up leaves the gift before it standing"
+	with(scenario, "camelot", function(ns, anna, intellect)
+		if not buffAnna(ns, anna, intellect) then fail(scenario, "SKIPPED -- Anna was not buffed") return end
+		Mock.advance(3)
+		local was = ns.NoteGave(anna, "intellect", true)
+		ns.DropGave(anna, "intellect", was)
+		annaBuffsYou(ns, intellect)
+		if ns.owed[anna] then fail(scenario, "the buff that did land is forgotten: " .. flat(said())) end
+	end)
+end

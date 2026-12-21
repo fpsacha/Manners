@@ -61,8 +61,8 @@ mutate("Modules/Combat/MomentsSense.lua",
        "combat-ownbuff: the removed list is never read",
        expect=REMOVED, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\town.gone, own.instance = false, nil\n",
-       "\town.instance = nil\n",
+       "\town.gone, own.kept = false, nil\n",
+       "\town.kept = nil\n",
        "combat-ownbuff: a recast leaves the card lit",
        expect=RECAST, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
@@ -86,3 +86,21 @@ mutate("Modules/Combat/MomentsSense.lua",
        "",
        "audit December: a replacement keeps its predecessor's expiry",
        expect="combat-ownbuff: a replacement", script="runscenarios.py")
+
+REFRESH = "combat-ownbuff: a refresh in the fight keeps the instance, so its loss still lights the card"
+SENSE = "Modules/Combat/MomentsSense.lua"
+mutate(SENSE,
+       "\t\t\t\town.instance, own.recast, own.adoptUntil = id, nil, nil\n",
+       "",
+       "combat-ownbuff: an update after the recast leaves the instance unknown",
+       expect=REFRESH + ": cast first", script=S)
+mutate(SENSE,
+       "\tif own.instance and own.freshAt and now - own.freshAt <= RECAST_WINDOW then\n",
+       "\tif false then\n",
+       "combat-ownbuff: an update before the recast leaves the instance unknown",
+       expect=REFRESH + ": update first", script=S)
+mutate(SENSE,
+       "\t\t\t\tif not swapped and own.kept and now - own.kept <= RECAST_WINDOW then\n",
+       "\t\t\t\tif false then\n",
+       "combat-ownbuff: a recast that replaces the aura reads as a loss",
+       expect="combat-ownbuff: a recast that replaces the aura is no loss", script=S)

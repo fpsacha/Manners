@@ -968,13 +968,13 @@ do
 		rawset(_G, "UnitAffectingCombat", function() return false end)
 		ns.Prompt:Refresh()
 		pressButton(ns)
-		has(L["asking for buffs: held back -- you asked somebody %s ago, and one ask in two minutes is the most."], "just after an ask")
+		has(L["asking for buffs: held back -- you asked somebody %s ago, so nobody else is asked for another %s."], "just after an ask")
 		has(L["asked |cffffffff%s|r %s ago -- not again for the same buff for ten minutes."], "just after an ask")
 		-- And /manners debug prints them.
 		Mock.printed = {}
 		ns.addon:HandleSlash("debug")
 		local said = table.concat(Mock.printed, "\n")
-		if not said:find((L["asking for buffs: held back -- you asked somebody %s ago, and one ask in two minutes is the most."]:match("^(.-)%%s")), 1, true) then
+		if not said:find((L["asking for buffs: held back -- you asked somebody %s ago, so nobody else is asked for another %s."]:match("^(.-)%%s")), 1, true) then
 			fail(scenario, "/manners debug does not say why nobody is asked")
 		end
 		noErrors(scenario, ns)

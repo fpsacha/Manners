@@ -61,38 +61,38 @@ do
 		end
 		pull()
 		Mock.frameEvent("UNIT_COMBAT", "player", "HEAL", "", 100, FIRE)
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, 1)
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE + FROST)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, 1)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE + FROST)
 		if shown(ns, "fire") or shown(ns, "frost") then
 			fail(scenario, "a non-concrete or ambiguous event revealed a ward")
 		end
 		profile.prompt.reactiveWards = false
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if shown(ns, "fire") or shown(ns, "frost") then
 			fail(scenario, "a disabled ward option revealed a button in combat")
 		end
 		profile.prompt.reactiveWards = true
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "CRITICAL", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "CRITICAL", 100, FIRE)
 		if not shown(ns, "fire") or shown(ns, "frost") then
 			fail(scenario, "fire damage did not reveal Fire Ward alone")
 		end
 		Mock.spellUsable[10225] = { usable = Mock.SECRET, noMana = false }
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if shown(ns, "fire") then fail(scenario, "a secret usability answer revealed Fire Ward") end
 		Mock.spellUsable[10225] = { usable = false, noMana = true }
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if shown(ns, "fire") then fail(scenario, "insufficient mana revealed Fire Ward") end
 		Mock.spellUsable[10225] = { usable = false, noMana = false }
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if shown(ns, "fire") then fail(scenario, "an unusable Fire Ward was revealed") end
 		Mock.spellUsable[10225] = { usable = true, noMana = false }
 		Mock.spellCooldowns = { [10225] = { startTime = GetTime(), duration = 30 } }
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if shown(ns, "fire") then fail(scenario, "Fire Ward's cooldown revealed its button") end
 		Mock.spellCooldowns = nil
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if not shown(ns, "fire") then fail(scenario, "a ready Fire Ward did not reappear") end
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 75, FROST)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 75, FROST)
 		if shown(ns, "fire") or not shown(ns, "frost") then
 			fail(scenario, "frost damage did not replace Fire Ward with Frost Ward")
 		end
@@ -105,12 +105,12 @@ do
 			fail(scenario, "an active ward stayed visible")
 		end
 		aura = nil
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 50, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 50, FIRE)
 		Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-guid", 10225)
 		if shown(ns, "fire") or shown(ns, "frost") then
 			fail(scenario, "a successful ward cast did not clear the button")
 		end
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 50, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 50, FIRE)
 		profile.prompt.reactiveWards = false
 		ns.ReactiveWards:Release()
 		if shown(ns, "fire") or not ns.ReactiveWards:Look("fire").cover:IsShown() then
@@ -129,9 +129,9 @@ do
 			fail(scenario, "an unlearned Frost Ward stayed armed")
 		end
 		pull()
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FROST)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FROST)
 		if shown(ns, "frost") then fail(scenario, "an unlearned Frost Ward was revealed") end
-		Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		local pending = {}
 		ns.pendingClick = pending
 		local ok = pcall(frost:GetScript("PreClick"), frost, "LeftButton")
@@ -193,7 +193,7 @@ do
 			ns.db.profile.prompt.reactiveWards = true
 			ns.ReactiveWards:Refresh()
 			pull()
-			Mock.frameEvent("UNIT_COMBAT", "player", "DAMAGE", "", 100, FIRE)
+			Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 			if not shown(ns, "fire") then fail(scenario, "TBC did not reveal Fire Ward") end
 			Mock.inCombat = false
 			local realAddOns = rawget(_G, "C_AddOns")
@@ -276,6 +276,32 @@ do
 		local at = ward and ward.points[#ward.points] or nil
 		if not (at and at[2] == cure) then
 			fail(scenario, "Fire Ward is anchored over the cure's button")
+		end
+	end
+	Mock.reset()
+end
+
+-- The game's word for a hit on you is "WOUND" (Blizzard_FrameXML's
+-- CombatFeedback.lua on Classic Era and Burning Crusade), never "DAMAGE".
+do
+	local scenario = "combat-wards: a ward learned after the options were opened is armed as the switch goes on"
+	Mock.reset()
+	Mock.setFlavour("vanilla")
+	Mock.class = "MAGE"
+	Mock.knownSpells = { [10225] = true }
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		ns.db.profile.prompt.reactiveWards = false
+		if not ns.ReactiveWards.Knows() then fail(scenario, "SKIPPED -- Fire Ward is not known") end
+		Mock.knownSpells[28609] = true
+		Mock.frameEvent("SPELLS_CHANGED")
+		ns.db.profile.prompt.reactiveWards = true
+		ns.ReactiveWards:Refresh()
+		for key, want in pairs({ fire = "/cast Fire Ward", frost = "/cast Frost Ward" }) do
+			local button = ns.ReactiveWards:Button(key)
+			local macro = button and button:GetAttribute("macrotext1")
+			if macro ~= want then fail(scenario, key .. " holds " .. tostring(macro) .. ", not " .. want) end
 		end
 	end
 	Mock.reset()

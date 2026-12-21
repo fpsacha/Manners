@@ -170,6 +170,8 @@ local COMBAT_KEYS = {
 	-- opened again on its page after; repainted as the preview starts and ends.
 	RefreshOptionsDisplay = true, OpenOptions = true, CloseOptions = true,
 	OptionsOpen = true, OptionsTab = true,
+	-- The window itself, for a button that goes to another page (read only).
+	OptionsWindow = true, WindowUI = true,
 	ContextDecision = true, ContextTarget = true,
 	ModuleActive = true, PromptKeys = true,
 	-- Your own self-buff families, for the cards that light when one is gone (read only).

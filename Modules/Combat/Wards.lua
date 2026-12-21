@@ -118,8 +118,12 @@ local function SchoolHas(mask, school)
 	return mask >= school and mask % (school * 2) >= school
 end
 
+-- The game's word for a hit is "WOUND" (Blizzard_FrameXML's CombatFeedback.lua,
+-- Classic Era and Burning Crusade, read 21 December 2026), as the ward cards
+-- read it (MomentsSense.lua, Sense.Hit). Up to 1.16.3 this waited for "DAMAGE",
+-- which no client sends, and the button never lit.
 local function DamageSchool(unit, action, amount, school)
-	if plain(unit) ~= "player" or plain(action) ~= "DAMAGE" then return nil end
+	if plain(unit) ~= "player" or plain(action) ~= "WOUND" then return nil end
 	local hit, mask = plain(amount), plain(school)
 	if type(hit) ~= "number" or hit <= 0 or type(mask) ~= "number" or mask <= 0 then return nil end
 	local fire, frost = SchoolHas(mask, FIRE), SchoolHas(mask, FROST)
@@ -349,6 +353,8 @@ function Wards:Refresh()
 	local db = Profile()
 	if not db then return end
 	local wanted = Enabled(db)
+	-- Switched on: the spellbook was not listened to while it was off.
+	if wanted and Supported() and settledOn ~= true then Wards.Learn() end
 	local eventFrame = wanted and Supported() and EventFrame() or frame
 	if eventFrame then
 		eventFrame:RegisterEvent("SPELLS_CHANGED")

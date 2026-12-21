@@ -692,10 +692,14 @@ end
 --          list (never a secret one) names the kept instance, or when the clock
 --          reaches the end time. With no record it is blind.
 --   recast your own cast of a rank, or a press the game saw go out (Went), starts
---          the clock again and clears "gone" (Sense.OwnRecast).
+--          the clock again and clears "gone" (Sense.OwnRecast). The game says what
+--          became of the instance, just before the cast or just after: an update
+--          keeps it, a removal with a new one replaces it.
 ---------------------------------------------------------------------------
 
 local FOUND = {}
+-- How far apart your own cast and the game's word on its aura may come, seconds.
+local RECAST_WINDOW = 1
 
 local function Withholds()
 	local flavour = ns.Flavour
@@ -803,6 +807,18 @@ function Sense.OwnAura(slot, info, now)
 	if type(info) ~= "table" then return end
 	local added = plain(info.addedAuras)
 	local removed = plain(info.removedAuraInstanceIDs)
+	local updated = plain(info.updatedAuraInstanceIDs)
+	if type(updated) == "table" and (own.instance or own.recast) then
+		for i = 1, #updated do
+			local id = plain(updated[i])
+			if id ~= nil and id == own.instance then
+				own.freshAt, own.kept = now, nil
+			elseif id ~= nil and id == own.recast and own.adoptUntil and now <= own.adoptUntil then
+				-- Cast again while it was up: the same instance, refreshed.
+				own.instance, own.recast, own.adoptUntil = id, nil, nil
+			end
+		end
+	end
 	if own.instance and type(removed) == "table" then
 		for i = 1, #removed do
 			if plain(removed[i]) == own.instance then
@@ -822,11 +838,17 @@ function Sense.OwnAura(slot, info, now)
 								own.endsAt = type(ends) == "number" and ends > 0 and ends or nil
 								own.duration = type(length) == "number" and length > 0 and length or nil
 								own.worn, own.gone, own.adoptUntil = spell, false, nil
+								own.freshAt = now
 							end
 						end
 					end
 				end
-				if not swapped then own.instance, own.endsAt, own.gone = nil, nil, true end
+				if not swapped and own.kept and now - own.kept <= RECAST_WINDOW then
+					-- Just cast again: replaced, and the new one is still to be named.
+					own.instance, own.adoptUntil, own.kept = nil, own.kept + RECAST_WINDOW, nil
+				elseif not swapped then
+					own.instance, own.endsAt, own.gone = nil, nil, true
+				end
 				break
 			end
 		end
@@ -852,9 +874,17 @@ end
 function Sense.OwnRecast(slot, now)
 	local own = slot.own
 	if not own then return end
-	own.gone, own.instance = false, nil
+	own.gone, own.kept = false, nil
 	own.endsAt = own.duration and (now + own.duration) or nil
-	own.adoptUntil = now + 1
+	-- The game spoke of it just before the cast: the instance on record is taken
+	-- for the one this cast left (`kept`: since when), until a removal says it
+	-- was replaced.
+	if own.instance and own.freshAt and now - own.freshAt <= RECAST_WINDOW then
+		own.kept = now
+		return
+	end
+	own.recast, own.instance = own.instance, nil
+	own.adoptUntil = now + RECAST_WINDOW
 end
 
 function Sense.owngone(slot, now)
@@ -880,6 +910,7 @@ function Sense.OwnDropped(slot)
 	local own = slot.own
 	if not own then return end
 	own.gone, own.instance, own.endsAt, own.adoptUntil = true, nil, nil, nil
+	own.recast, own.kept, own.freshAt = nil, nil, nil
 end
 
 -- The Pack warning: lit while the player's OWN Aspect of the Pack is on.

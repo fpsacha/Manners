@@ -321,3 +321,18 @@ do
 		if not macro(ns):find("[mod:ctrl] Abolish Poison", 1, true) then fail(s, "the macro is not put back: " .. macro(ns)) end
 	end)
 end
+
+do
+	local s = "curefight-mods: the button on Buffs I give opens the switch on In a fight"
+	with(s, {}, function(ns)
+		local who = option(ns, "curesFight")
+		if not who then fail(s, "SKIPPED -- no row on Buffs I give") return end
+		ns.OpenOptions("who")
+		local UI = ns.WindowUI
+		if UI.page ~= "who" then fail(s, "SKIPPED -- the window opened on " .. tostring(UI.page)) return end
+		who.func()
+		if UI.page ~= "combat" then fail(s, "a click leaves the window on " .. tostring(UI.page)) end
+		if not UI.RowShown("appearance.cureFight") then fail(s, "the switch it points at is not on screen") end
+		ns.CloseOptions()
+	end)
+end

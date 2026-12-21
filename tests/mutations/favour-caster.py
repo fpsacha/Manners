@@ -8,10 +8,8 @@ S = "runscenarios.py"
 N = "favour-caster: "
 
 mutate("Clicks.lua",
-       "\t\tlocal to = guid and sentTarget[guid] or nil\n"
-       "\t\tif guid then sentTarget[guid] = nil end\n",
-       "\t\tlocal to = sentTarget[guid]\n"
-       "\t\tsentTarget[guid] = nil\n",
+       "\t\tif guid then sentTarget[guid], sentAtNoPlayer[guid] = nil, nil end\n",
+       "\t\tsentTarget[guid], sentAtNoPlayer[guid] = nil, nil\n",
        "favour-caster: a missing cast guid indexes the target table",
        expect=N + "a successful cast without a cast guid stays safe", script=S)
 
@@ -87,17 +85,17 @@ mutate("Favours.lua",
 # Fixes 7 and 8: what the check-up and the hint say, and when.
 mutate("Favours.lua",
        "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n"
-       "\t\t\tand not seen.claimIgnored and not seen.awaitCast\n",
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast\n",
        "\t\tif not source and ns.ALL_BUFF_IDS[key]\n"
-       "\t\t\tand not seen.claimIgnored and not seen.awaitCast\n",
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast\n",
        "favour-caster: the cast watch files unnamed landings where the combat log does",
        expect=N + "classic: a landing is not called unnamed where the combat log names the caster", script=S)
 
 mutate("Favours.lua",
        "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n"
-       "\t\t\tand not seen.claimIgnored and not seen.awaitCast\n",
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast\n",
        "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n"
-       "\t\t\tand not seen.claimIgnored\n",
+       "\t\t\tand not seen.name and not seen.claimIgnored\n",
        "favour-caster: a landing waiting for its window is called unnamed",
        expect=N + "a landing waiting for its window is not yet called unnamed", script=S)
 
@@ -108,9 +106,9 @@ mutate("Favours.lua",
        expect=N + "a landing that is plainly an NPC's is not called unnamed", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored and not seen.awaitCast then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
        "favour-caster: the nameplates line is said while the landing waits",
        expect=N + "plates off: the nameplates line waits for the decision and is not said for a named caster", script=S)
@@ -338,7 +336,7 @@ mutate("Favours.lua",
 
 mutate("Favours.lua",
        "\t\tif not source and ns.ALL_BUFF_IDS[key] and ns.castWatch.armed\n"
-       "\t\t\tand not seen.claimIgnored and not seen.awaitCast\n",
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast\n",
        "\t\tif false\n",
        "favour-caster: a landing given up on at once is left out of the check-up",
        expect=N + "a buff that landed too long ago to match a cast is in /manners debug", script=S)
@@ -368,7 +366,7 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect=N + "a cast by somebody else costs the pet's listener no protected call", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored and not seen.awaitCast then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
        "",
        "favour-caster: a landing too old to match a cast never says the nameplates line",
@@ -428,7 +426,7 @@ mutate("Favours.lua",
        expect=N + "a Manners message names the caster before the aura", script=S)
 
 mutate("Clicks.lua",
-       "\t\tif buff then SendBuffClaim(to, id) end\n",
+       "\t\tif buff and not noPlayer then SendBuffClaim(to, id) end\n",
        "",
        "favour-caster: a successful caster never sends its certain message",
        expect=N + "a successful cast whispers one certain message", script=S)
@@ -733,3 +731,29 @@ mutate("Hints.lua",
        "\thints.nothing = told + 1\n",
        "favour-caster: nothing to give back said for ever",
        expect=HELD, script=S)
+
+PETS = N + "a buff on a pet whispers nobody"
+mutate("Clicks.lua",
+       "\t\tif buff and not noPlayer then SendBuffClaim(to, id) end\n",
+       "\t\tif buff then SendBuffClaim(to, id) end\n",
+       "favour-caster: a pet is whispered to",
+       expect=PETS, script=S)
+mutate("Clicks.lua",
+       "\tfor i = 1, math.min(n, 40) do ask(prefix .. i) end\n",
+       "",
+       "favour-caster: a party member's pet is whispered to",
+       expect=PETS + ": partypet1", script=S)
+TOLD = N + "a caster a Manners message named is not also called unnamed"
+mutate("Favours.lua",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored and not seen.awaitCast then\n",
+       "favour-caster: a caster named by a message is called unnamed too",
+       expect=TOLD, script=S)
+mutate("Favours.lua",
+       "\t\t\t\twalkAfterFight = seen.afterFight or was\n"
+       "\t\t\t\tns.Guard(\"favour\", NoteFavour, seen, ClaimFavour(seen.name, seen.key))\n"
+       "\t\t\t\twalkAfterFight = was\n\t\t\tend\n\t\t\treturn true\n",
+       "\t\t\t\tns.Guard(\"favour\", NoteFavour, seen, ClaimFavour(seen.name, seen.key))\n"
+       "\t\t\tend\n\t\t\treturn true\n",
+       "favour-caster: a claim thanks for a favour of the fight just over",
+       expect=N + "a claim for a favour of the fight just over thanks nobody", script=S)

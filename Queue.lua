@@ -50,8 +50,10 @@ do
 	-- time answers (ns.GaveLately). A return written later takes its place.
 	local gaveAt, giftAt, gaveCount = {}, {}, 0
 
+	-- Answers with what it wrote over ({ at, gave, gift }), for a refusal that
+	-- comes after it to put back (ns.DropGave).
 	function ns.NoteGave(name, buffKey, gift)
-		if not name or not buffKey then return end
+		if not name or not buffKey then return nil end
 		local entry = gaveAt[name]
 		if not entry then
 			if gaveCount >= 300 then
@@ -64,8 +66,9 @@ do
 			gaveAt[name] = entry
 		end
 		local now = GetTime()
-		entry[buffKey] = now
 		local gifts = giftAt[name]
+		local was = { at = now, gave = entry[buffKey], gift = gifts and gifts[buffKey] or nil }
+		entry[buffKey] = now
 		if gift then
 			if not gifts then
 				gifts = {}
@@ -75,6 +78,21 @@ do
 		elseif gifts then
 			gifts[buffKey] = nil
 		end
+		return was
+	end
+
+	-- The server refused that cast after all: what stood before it stands again.
+	-- Nothing where a later cast has been noted since.
+	function ns.DropGave(name, buffKey, was)
+		local entry = name and gaveAt[name]
+		if not (entry and buffKey and was and entry[buffKey] == was.at) then return end
+		entry[buffKey] = was.gave
+		local gifts = giftAt[name]
+		if was.gift and not gifts then
+			gifts = {}
+			giftAt[name] = gifts
+		end
+		if gifts then gifts[buffKey] = was.gift end
 	end
 
 	-- Whether what they wear of `buffKey`, with `remaining` seconds on a buff
@@ -297,6 +315,17 @@ do
 		if standing and standing <= GetTime() + retry then tried[key] = 0 end
 	end
 
+	-- Cuts the retry block a press wrote back to `seconds`, the same way: a skip
+	-- made since, standing longer than any press's block, stays.
+	function ns.CutRetry(name, buffKey, seconds)
+		if not name or not buffKey then return end
+		local standing = tried[name .. "\0" .. buffKey]
+		local db = addon.db and addon.db.profile
+		local retry = (db and db.timing.retryCooldown) or 12
+		if standing and standing > GetTime() + retry then return end
+		ns.MarkAttempted(name, buffKey, seconds)
+	end
+
 	-- How long a right-click on the prompt, or Not now in its menu, leaves
 	-- somebody (or your own buff) alone: its own setting, apart from the retry
 	-- cooldown, which is for a cast that failed.
@@ -409,6 +438,14 @@ do
 		"ERR_SPELL_COOLDOWN", "ERR_ABILITY_COOLDOWN", "SPELL_FAILED_SPELL_IN_PROGRESS",
 		"SPELL_FAILED_SILENCED", "SPELL_FAILED_STUNNED", "SPELL_FAILED_CASTER_DEAD",
 		"SPELL_FAILED_INTERRUPTED", "SPELL_FAILED_NOT_MOUNTED" }
+
+	-- Those of them that are your own state and nothing else. One arriving after
+	-- the refusal takes that refusal's step back (NoteGameError); the rest (a
+	-- cooldown, a cast in progress) a second press inside the moment raises too,
+	-- and says nothing of why the first was refused.
+	local OWN_STATE = { "ERR_OUT_OF_MANA", "SPELL_FAILED_MOVING", "SPELL_FAILED_SILENCED",
+		"SPELL_FAILED_STUNNED", "SPELL_FAILED_CASTER_DEAD", "SPELL_FAILED_INTERRUPTED",
+		"SPELL_FAILED_NOT_MOUNTED" }
 
 	-- Refusals the press asks about again before it lets a line go
 	-- (Prompt/Press.lua, HoldLine): the range, the mana, a cooldown or a cast
@@ -671,6 +708,8 @@ do
 		if late.key and OneOf(message, THIS_BUFF) then
 			-- No count towards backing them off, as THIS_BUFF in NoteRefusal.
 			r.count, r.blockUntil = late.count, late.block
+			-- Nor the line that the game keeps refusing them, still to be said.
+			if r.count < TELL_AT then r.said = nil end
 			local what = late.members and (late.key .. ns.GROUP_HOLD) or late.key
 			ns.MarkAttempted(name, what, THIS_BUFF_SECONDS, true)
 			if not late.members then HoldOff(name, late.key, now + THIS_BUFF_SECONDS) end
@@ -800,6 +839,14 @@ do
 				return
 			end
 			r.why = message
+		elseif r and r.why == nil and now - r.last <= ERROR_SECONDS and r.undo and r.undo.at == r.last
+			and OneOf(message, OWN_STATE) then
+			-- Your own state after all: no step of theirs, as when the reason
+			-- comes first (NoteRefusal, AboutTheCaster). The line stays held.
+			r.count = r.count - 1
+			r.blockUntil, r.quietUntil = r.undo.blockUntil, r.undo.quietUntil
+			if r.count < TELL_AT then r.said = nil end
+			r.undo = nil
 		end
 		-- And acted on as the refusal would have, had it come first.
 		local late = r and r.late

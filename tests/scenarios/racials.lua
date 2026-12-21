@@ -567,3 +567,18 @@ do
 		end)
 	end
 end
+
+-- `stop` (MomentsData.lua): the press fires at once, a cast under way or not,
+-- for an ability cast on yourself as for any other.
+do
+	local scenario = "racials: Gift of the Naaru stops a cast under way before it goes out"
+	for _, flavour in ipairs({ "tbc", "mists", "mainline" }) do
+		run(scenario, "Draenei", { [28880] = true }, function(ns, ctx)
+			if not ctx.entry(NAARU) then fail(scenario, "SKIPPED -- " .. flavour .. " offers no Gift of the Naaru") return end
+			ns.db.profile.moments[NAARU] = true
+			ns.Moments:Refresh()
+			local macro = ns.Moments:Button(ctx.entry(NAARU).row.slot):GetAttribute("macrotext1") or ""
+			if macro:sub(1, 13) ~= "/stopcasting\n" then fail(scenario, flavour .. ": the macro is |" .. macro .. "|") end
+		end, flavour)
+	end
+end

@@ -64,6 +64,11 @@ For UI work, compare physical screen position, visible state and secure
 attributes. For secure frames, simulate the pre-lockdown repaint separately
 from the locked combat repaint.
 
+Two habits that found faults on 21 December: compare every event word, id and field a
+module waits for with the other place that reads the same event, since the suite only
+proves what its author typed; and list what a settled press wrote, then check the late
+refusal takes back every line of that list.
+
 ## Fix only what the case proves
 
 Before each edit:

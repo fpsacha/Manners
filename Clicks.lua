@@ -125,15 +125,16 @@ end
 local function RewindClick(pending)
 	-- Extends only, so a right-press skip written moments earlier outlives it.
 	ns.BlockPerson(pending.name, 2, true)
-	-- Not extend-only: cutting back what this click wrote is the point.
-	ns.MarkAttempted(pending.name, pending.buffKey, 2)
+	-- Not extend-only: cutting back what this click wrote is the point. A skip
+	-- the player made since stands longer, and stays (ns.CutRetry).
+	ns.CutRetry(pending.name, pending.buffKey, 2)
 	-- The rotation pointer as the click found it (nil for a first one), behind
 	-- the gate the click went through.
 	if ns.RotatesBuffs() then ns.lastGave[pending.name] = pending.gave end
 	-- A group cast blocked everybody it covered; none of them got it either.
 	if pending.group then
 		for _, name in ipairs(pending.group.members) do
-			ns.MarkAttempted(name, pending.buffKey, 2)
+			ns.CutRetry(name, pending.buffKey, 2)
 		end
 	end
 end
@@ -450,7 +451,7 @@ local function UnsettleGroup(settled)
 		ns.DropCover(member.name, settled.buffKey, settled.at)
 		-- A shout's members were put on the retry cooldown by its settle, not
 		-- by the press, so RewindClick (which knows a group cast's) misses them.
-		if not settled.group then ns.MarkAttempted(member.name, settled.buffKey, 2) end
+		if not settled.group then ns.CutRetry(member.name, settled.buffKey, 2) end
 		if member.owed then
 			TellLedger("Refused", member.name, settled.at)
 			if member.cleared and not member.listedAtSettle and ListedAs(member.name) then
@@ -488,6 +489,9 @@ local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	-- Not for a cure on yourself (Cures.lua): no buff of the walk's, whose key
 	-- would lose the place the rotation had reached.
 	if ns.RotatesBuffs() and pending.buffKey and not pending.cure then ns.lastGave[pending.name] = pending.buffKey end
+	-- Where a buff on anybody lands on the whole party (Mists, retail), yours
+	-- reached everybody the press's scan offered it (Prompt/Press.lua).
+	local members = pending.wideMembers and SettleShout(pending, spellId, pending.wideMembers) or nil
 	-- An error inside the window told chat you were not buffed
 	-- (FailPendingClick); the cast went out after it, so that is taken back,
 	-- as it is for anybody, or chat and the panel disagree. Only with
@@ -500,7 +504,7 @@ local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	end
 	local record = { name = pending.name, buffKey = pending.buffKey,
 		gave = pending.gave, at = GetTime(), castGUID = castGUID,
-		landed = true, onSelf = true }
+		landed = true, onSelf = true, members = members }
 	RememberSettled(record)
 	-- A scroll: its cast has only begun (castingScroll), and which one it is
 	-- tells two scrolls making the same imbue apart (Core.lua, ImbueScroll).
@@ -828,7 +832,8 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	end
 	-- A gift, not a favour returned, is the ledger's "Gave": a buff from them
 	-- in its time is their buff back (Favours.lua, BuffedBack).
-	if not unheard then ns.NoteGave(pending.name, pending.buffKey, not wasOwed) end
+	local gaveWas
+	if not unheard then gaveWas = ns.NoteGave(pending.name, pending.buffKey, not wasOwed) end
 	if not unheard and not pending.cure then ns.NoteCover(pending.name, pending.buffKey, GetTime()) end
 
 	local cleared = false
@@ -859,7 +864,7 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 		listedAtSettle = ListedAs(pending.name) ~= nil, spoke = pending.spoke,
 		passer = pending.reason == "nearby",
 		-- A shout nothing measured them inside of is not a cast on them.
-		landed = not unheard,
+		landed = not unheard, gaveWas = gaveWas,
 		group = pending.group, members = members, givenAs = givenAs })
 	ns.pendingClick = nil
 end
@@ -888,6 +893,8 @@ local function UnsettleLateRefusal(castGUID)
 	-- scroll's cast is over with it, and so is the press it noted.
 	local settled = table.remove(settledRecent, index)
 	ns.DropCover(settled.name, settled.buffKey, settled.at)
+	-- Nor a gift: their next buff is a favour, not one of yours answered.
+	ns.DropGave(settled.name, settled.buffKey, settled.gaveWas)
 	if castingScroll and castingScroll.record == settled then
 		ns.UndoScrollPress(castingScroll.spell, castingScroll.before)
 		castingScroll = nil
@@ -1149,6 +1156,28 @@ end
 -- Who each class-buff cast was sent at, by cast, for UNIT_SPELLCAST_SUCCEEDED:
 -- a cast on a team-mate says nothing of your own aura. Wiped past 30 entries.
 local sentTarget, sentCount = {}, 0
+-- [castGUID] = true: a cast sent at somebody who is no player (a pet, an NPC),
+-- told while a token still holds them. A whisper to that name would go to a
+-- stranger who shares it, or to nobody.
+local sentAtNoPlayer = {}
+local AIMED_AT = { "target", "mouseover", "focus", "pet" }
+local function NoPlayer(name)
+	if type(name) ~= "string" or name == "" then return false end
+	local no = false
+	local function ask(unit)
+		if plain(UnitName(unit)) ~= name then return false end
+		local isPlayer = plain(UnitIsPlayer(unit))
+		if isPlayer == false then no = true end
+		return isPlayer == true
+	end
+	for _, unit in ipairs(AIMED_AT) do
+		if ask(unit) then return false end
+	end
+	local n = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
+	local prefix = plain(IsInRaid and IsInRaid()) == true and "raidpet" or "partypet"
+	for i = 1, math.min(n, 40) do ask(prefix .. i) end
+	return no
+end
 local buffClaimSecond, buffClaimCount = nil, 0
 local BUFF_CLAIM_LIMIT = 8
 
@@ -1190,8 +1219,9 @@ function addon:UNIT_SPELLCAST_SENT(_, unit, target, castGUID, spellId)
 	if unit ~= "player" then return end
 	local sid, guid = plain(spellId), plain(castGUID)
 	if sid and guid and ns.BUFF_BY_ID[sid] then
-		if sentCount >= 30 then sentTarget, sentCount = {}, 0 end
+		if sentCount >= 30 then sentTarget, sentAtNoPlayer, sentCount = {}, {}, 0 end
 		sentTarget[guid] = plain(target) or ""
+		sentAtNoPlayer[guid] = NoPlayer(plain(target)) or nil
 		sentCount = sentCount + 1
 	end
 	NoteCastWentOut(plain(spellId))
@@ -1266,8 +1296,9 @@ function addon:UNIT_SPELLCAST_SUCCEEDED(_, unit, castGUID, spellId)
 		-- Only a cast that reached you: one on somebody else leaves your own reading as it was.
 		local guid = plain(castGUID)
 		local to = guid and sentTarget[guid] or nil
-		if guid then sentTarget[guid] = nil end
-		if buff then SendBuffClaim(to, id) end
+		local noPlayer = guid and sentAtNoPlayer[guid]
+		if guid then sentTarget[guid], sentAtNoPlayer[guid] = nil, nil end
+		if buff and not noPlayer then SendBuffClaim(to, id) end
 		-- A group form reaches you, but one that goes by class only on your own class.
 		local group = buff and IsGroupId(buff, id)
 		if group and ns.GROUP_BY_CLASS[ns.PlayerClass()] == true then group = ClassReachesYou(to) end

@@ -182,3 +182,15 @@ mutate("Modules/Combat/Options.lua",
        "\"moments.mana\",",
        "racials: Reset this page on Combat keeps the share of mana picked",
        expect=LEYLINE, script=S)
+
+STOPS = "racials: Gift of the Naaru stops a cast under way before it goes out"
+mutate("Modules/Combat/Moments.lua",
+       "\t\t\treturn stop .. \"/cast [@player] \" .. slot.name\n",
+       "\t\t\treturn \"/cast [@player] \" .. slot.name\n",
+       "racials: a cast on yourself waits for the one under way",
+       expect=STOPS, script=S)
+mutate("Modules/Combat/Moments.lua",
+       "\t\treturn stop .. line .. \"\\n/cast \" .. slot.name .. \"\\n/targetlasttarget\"\n",
+       "\t\treturn line .. \"\\n/cast \" .. slot.name .. \"\\n/targetlasttarget\"\n",
+       "combat-actions: Forever's cast on yourself waits for the one under way",
+       expect="a self row on Forever has no macro", script=S)

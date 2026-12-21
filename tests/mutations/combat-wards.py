@@ -4,7 +4,7 @@ S = "runscenarios.py"
 N = "combat-wards: "
 
 mutate("Modules/Combat/Wards.lua",
-       'if plain(unit) ~= "player" or plain(action) ~= "DAMAGE" then return nil end\n',
+       'if plain(unit) ~= "player" or plain(action) ~= "WOUND" then return nil end\n',
        "if plain(unit) ~= \"player\" then return nil end\n",
        "combat-wards: healing reveals a reactive ward",
        expect=N + "classic damage reveals only a known matching ward", script=S)
@@ -60,3 +60,14 @@ mutate("Modules/Combat/Wards.lua",
        "",
        "audit December: a disarmed ward key acts on a pending press",
        expect="an unlearned ward key disturbed", script="runscenarios.py")
+
+mutate("Modules/Combat/Wards.lua",
+       "plain(action) ~= \"WOUND\" then return nil end\n",
+       "plain(action) ~= \"DAMAGE\" then return nil end\n",
+       "combat-wards: the button waits for a word no client sends",
+       expect=N + "classic damage reveals only a known matching ward", script=S)
+mutate("Modules/Combat/Wards.lua",
+       "\tif wanted and Supported() and settledOn ~= true then Wards.Learn() end\n",
+       "",
+       "combat-wards: a ward learned with the switch off is never armed",
+       expect=N + "a ward learned after the options were opened is armed as the switch goes on", script=S)

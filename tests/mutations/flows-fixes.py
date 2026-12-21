@@ -224,3 +224,15 @@ mutate("Queue.lua",
        "flows-fix: debug's armor line waiting behind a held group buff",
        expect="flows-fix: mists: your armor is offered while your own Brilliance is held back for a flagged party member",
        script=S)
+
+SELFWIDE = "a cast on yourself returns the party's favours too"
+mutate("Prompt/Press.lua",
+       "\t\tand not cast.own and not S.current.cure and not S.current.groupCast then\n",
+       "\t\tand not ns.pendingClick.onSelf and not S.current.groupCast then\n",
+       "flows-fix: a cast on yourself repays nobody it lands on",
+       expect=SELFWIDE, script="runscenarios.py")
+mutate("Clicks.lua",
+       "\t\tlanded = true, onSelf = true, members = members }\n",
+       "\t\tlanded = true, onSelf = true }\n",
+       "flows-fix: a refused cast on yourself leaves the party repaid",
+       expect="the cast was refused, and Bert stays repaid", script="runscenarios.py")
