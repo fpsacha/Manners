@@ -8,13 +8,15 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*19 December 2026. Latest release: v1.16.2; GitHub, CurseForge and Wago succeeded, CI and the release workflow are green, and the game folder holds the release.*
+*21 December 2026. Latest release: v1.16.3; GitHub, CurseForge and Wago succeeded, CI and the release workflow are green, and the game folder holds the release.*
 
-- **Shipped:** issue 153's verified full-name emote on WoW Forever, plus the ignored-giver, namesake, preset,
+- **Shipped in 1.16.2:** issue 153's verified full-name emote on WoW Forever, plus the ignored-giver, namesake, preset,
   filter and *Only me* fixes. The 30-finding source audit and both review edge cases shipped with focused
   scenarios and mutations. Issue 153 is closed "Fixed in v1.16.2".
-- **Checks:** the 191-step all-client release gate and the full scenario suite passed with `failures: 0`;
-  all 33 audit/review mutations were caught, all 9,753 anchors were live, and release CI passed.
+- **Checks for 1.16.3:** `check.py --release` (229 steps), the Nightly and the full Selftest (48 parts) passed on the
+  code before the version commit. That commit's CI was red once: the *What's new* cutter split a bold name in the
+  racials line. `tools/make_whatsnew.py` no longer splits one and its `--selftest` reads the Unreleased notes too; CI
+  passed on the tagged commit.
 - **In 1.16.3 (the owner's word, 20 December: release when green):** antarek's, vanima81's and chimpoforevah's
   CurseForge asks, all off or unchanged by default: *Cures before everything else* (`priority.cures`), the cure's
   seconds one by one, *Only with the rage for it* (`ownBuffs.shoutRage`), *Change my aura when another paladin has
@@ -33,7 +35,7 @@ stands now. Keep it short: what ships goes to the history file or away.
   frame marked, the 216 scenario files with a fight in them and `scenarios.lua` made no other such call, but for the
   prompt built at login, which is before the lockdown.
 - **Replies:** antarek, vanima81 and chimpoforevah were told "the next update"; Putzaroo has no reply yet. Four
-  drafts wait for the owner's yes, to post once 1.16.3 is out.
+  drafts wait for the owner's yes, now that 1.16.3 is out.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.
@@ -46,8 +48,8 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## State
 
-- **Released:** 1.16.2 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
-- **Verified:** the local game install was refreshed after the tag from the exact 1.16.2 package, preserving its libraries.
+- **Released:** 1.16.3 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
+- **Verified:** the local game install was refreshed after the tag from the exact 1.16.3 package, preserving its libraries.
 - **The owner does not test in the game** (21 November). The code is taken as
   working once the suites pass; players' reports find the rest, with
   `/manners debug`, `/manners errors` and the full check-up as their evidence.
