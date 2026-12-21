@@ -2,7 +2,8 @@
 -- Modules/Combat/Racials.lua; CurseForge, a warrior's ask): Stoneform for a
 -- dwarf carrying a poison or a disease (Sense.selfcleanse), Escape Artist for a
 -- gnome slowed or rooted (Sense.selfimpaired), Will to Survive for a human
--- stunned (Sense.stuck, as Blink), Gift of the Naaru for a draenei low on health.
+-- stunned (Sense.stuck, as Blink), Gift of the Naaru for a draenei low on health,
+-- Read Leyline for a skyborne under its own share of mana (Sense.lowmana).
 -- Each off until switched on, offered only to a character of its race who knows
 -- the spell, lit only on a need read in the fight.
 --
@@ -17,14 +18,15 @@ local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
 
 local STONE, ESCAPE, WILL, NAARU = "racial_stoneform", "racial_escapeartist", "racial_willtosurvive", "racial_naaru"
+local LEY = "racial_leyline"
 
 -- Each client's racial rows as its own tables give them (wago.tools at the builds
 -- .claude/docs/data-sources.md cites): the spell id, and Manners' own clock.
 -- Forever and Classic Era share one set: Will to Survive is Forever's spell, which
--- no Classic Era human knows.
+-- no Classic Era human knows, and Read Leyline, whose race Classic Era has not.
 local EXPECT = {
-	camelot = { [STONE] = { 20594, 180 }, [ESCAPE] = { 20589, 120 }, [WILL] = { 1259718, 180 } },
-	vanilla = { [STONE] = { 20594, 180 }, [ESCAPE] = { 20589, 120 }, [WILL] = { 1259718, 180 } },
+	camelot = { [STONE] = { 20594, 180 }, [ESCAPE] = { 20589, 120 }, [WILL] = { 1259718, 180 }, [LEY] = { 1259705, 120 } },
+	vanilla = { [STONE] = { 20594, 180 }, [ESCAPE] = { 20589, 120 }, [WILL] = { 1259718, 180 }, [LEY] = { 1259705, 120 } },
 	tbc = { [STONE] = { 20594, 180 }, [ESCAPE] = { 20589, 105 }, [NAARU] = { 28880, 180 } },
 	mists = { [STONE] = { 20594, 120 }, [ESCAPE] = { 20589, 90 }, [NAARU] = { 28880, 180 }, [WILL] = { 59752, 120 } },
 	mainline = { [STONE] = { 20594, 120 }, [ESCAPE] = { 20589, 60 }, [NAARU] = { 28880, 120 }, [WILL] = { 59752, 180 } },
@@ -34,15 +36,19 @@ local FLAVOURS = { "camelot", "vanilla", "tbc", "mists", "mainline" }
 -- Crusade's has Perception alone).
 local HUMAN_BREAKS = { camelot = true, mists = true, mainline = true }
 
-local GLOBALS = { "C_UnitAuras", "UnitHealth", "UnitHealthMax", "HasFullControl" }
+-- The classes with no mana bar, whose list has no Read Leyline.
+local NO_MANA = { WARRIOR = true, ROGUE = true, DEATHKNIGHT = true, DEMONHUNTER = true }
 
--- A warrior of `race` knowing `known` (a set of ids), on the client --flavour
+local GLOBALS = { "C_UnitAuras", "UnitHealth", "UnitHealthMax", "HasFullControl",
+	"UnitPower", "UnitPowerMax", "UnitPowerPercent", "C_CurveUtil", "Enum" }
+
+-- A warrior (or `class`) of `race` knowing `known` (a set of ids), on the client --flavour
 -- names or `flavour`. ctx.debuffs is the player's harmful auras, ctx.hp the
--- player's health of 100. body(ns, ctx).
-local function run(scenario, race, known, body, flavour)
+-- player's health of 100, ctx.mp their mana of 100. body(ns, ctx).
+local function run(scenario, race, known, body, flavour, class)
 	Mock.reset()
 	if flavour then Mock.setFlavour(flavour) end
-	Mock.class = "WARRIOR"
+	Mock.class = class or "WARRIOR"
 	Mock.playerRace = race
 	Mock.knownSpells = known
 	Mock.secureActions = true
@@ -51,7 +57,7 @@ local function run(scenario, race, known, body, flavour)
 	drive(scenario, ns)
 	local saved = {}
 	for _, name in ipairs(GLOBALS) do saved[name] = rawget(_G, name) end
-	local ctx = { debuffs = {}, hp = 100, flavour = Mock.flavour }
+	local ctx = { debuffs = {}, hp = 100, mp = 100, flavour = Mock.flavour }
 	local ok, err = pcall(function()
 		local real = _G.C_UnitAuras
 		rawset(_G, "C_UnitAuras", setmetatable({
@@ -65,6 +71,10 @@ local function run(scenario, race, known, body, flavour)
 		}, { __index = real }))
 		rawset(_G, "UnitHealth", function(unit) return unit == "player" and ctx.hp or 100 end)
 		rawset(_G, "UnitHealthMax", function() return 100 end)
+		if class then
+			rawset(_G, "UnitPower", function(unit) return unit == "player" and ctx.mp or 100 end)
+			rawset(_G, "UnitPowerMax", function() return 100 end)
+		end
 		ns.Guard("probe combat actions", ns.ProbeCapabilities)
 		ctx.entry = function(key) return ns.caps.moments and ns.caps.moments.byKey[key] end
 		ctx.slot = function(key) local e = ctx.entry(key) return e and ns.Moments:Slot(e.row.slot) end
@@ -142,8 +152,10 @@ do
 					end
 				end
 				for key in pairs(want) do
-					if count[key] ~= 1 then
-						fail(scenario, ("%s %s holds %s %d times"):format(flavour, class, key, count[key] or 0))
+					-- Read Leyline gives mana back: a class with no mana bar has no use for it.
+					local once = (key == LEY and NO_MANA[class]) and 0 or 1
+					if (count[key] or 0) ~= once then
+						fail(scenario, ("%s %s holds %s %d times, not %d"):format(flavour, class, key, count[key] or 0, once))
 					end
 				end
 			end
@@ -434,4 +446,124 @@ do
 		if count ~= 1 then fail(scenario, "the switch is placed " .. count .. " times") end
 		if ns.WindowUI.PageOf(path) ~= "combat" then fail(scenario, "the switch is not on the In a fight page") end
 	end)
+end
+
+-- ------------------------------------------------------------ Read Leyline
+-- A skyborne's own (CurseForge: "Could the skyborne leyline ability popup appear
+-- when you're at half mana or thereabouts"), on its own share of mana.
+local function Skyborne(scenario, class, body)
+	run(scenario, "Skyborne", { [1259705] = true }, function(ns, ctx)
+		if not Expected(ctx)[LEY] then return end
+		body(ns, ctx)
+	end, nil, class)
+end
+
+do
+	local scenario = "racials: a skyborne mage sees Read Leyline under half mana, not over it"
+	Skyborne(scenario, "MAGE", function(ns, ctx)
+		if not ctx.entry(LEY) then fail(scenario, "a skyborne who knows Read Leyline is not offered it") return end
+		-- Resource below stays at its own 20: it is not what decides here.
+		if ns.db.profile.moments.mana ~= 20 then fail(scenario, "SKIPPED -- Resource below is not 20") return end
+		ctx.mp = 45
+		ctx.pull()
+		if ns.Moments:Button(ctx.entry(LEY).row.slot) then fail(scenario, "a card was made while it is off") end
+		ctx.release()
+		ctx.on(LEY)
+		ctx.pull()
+		local slot = ctx.slot(LEY)
+		if not slot then fail(scenario, "no card for Read Leyline") return end
+		if slot.state ~= "lit" then fail(scenario, "at 45% mana it is " .. tostring(slot.state) .. ": " .. tostring(slot.why)) end
+		local macro = ns.Moments:Button(slot.row.slot):GetAttribute("macrotext1") or ""
+		if not macro:find("/cast Read Leyline", 1, true) then fail(scenario, "the card does not cast it: |" .. macro .. "|") end
+		if macro:find("/stopcasting", 1, true) then fail(scenario, "the card throws away the cast under way: |" .. macro .. "|") end
+		ctx.release()
+		ctx.mp = 55
+		ctx.pull()
+		if slot.state ~= "dark" then fail(scenario, "at 55% mana it is " .. tostring(slot.state)) end
+		ctx.release()
+	end)
+end
+
+do
+	local scenario = "racials: Read Leyline's share of mana is the one picked on the Combat page"
+	Skyborne(scenario, "DRUID", function(ns, ctx)
+		local path = "appearance.momentRacial_leylineMana"
+		local option = H.findOption(ns.optionsTable, "momentRacial_leylineMana")
+		if not option then fail(scenario, "Read Leyline has no mana line on the page") return end
+		if not option.hidden() then fail(scenario, "the choice shows while Read Leyline is off") end
+		ctx.on(LEY)
+		if option.hidden() then fail(scenario, "the choice is hidden while Read Leyline is on") end
+		if option.get() ~= "50" then fail(scenario, "a new profile's choice is " .. tostring(option.get())) end
+		if not (option.values["50"] and option.values["75"]) then fail(scenario, "half or three quarters is not among the choices") end
+		if not tostring(option.name()):find("Read Leyline", 1, true) then fail(scenario, "the choice does not name the action: " .. tostring(option.name())) end
+		option.set(nil, "75")
+		if option.get() ~= "75" then fail(scenario, "after 75% the choice reads " .. tostring(option.get())) end
+		if ns.db.profile.moments.manaBy[LEY] ~= 75 then fail(scenario, "75% was kept as " .. tostring(ns.db.profile.moments.manaBy[LEY])) end
+		ctx.mp = 70
+		ctx.pull()
+		local slot = ctx.slot(LEY)
+		if not slot then fail(scenario, "no card for Read Leyline") return end
+		if slot.state ~= "lit" then fail(scenario, "at 70% mana, on a line of 75, it is " .. tostring(slot.state) .. ": " .. tostring(slot.why)) end
+		ctx.release()
+		-- The shared line is for actions that read it: this druid has none.
+		local shared = H.findOption(ns.optionsTable, "combatActionResource")
+		if ns.Moments.Has("evocation") then
+			fail(scenario, "SKIPPED -- a druid with Evocation")
+		elseif shared and not shared.hidden() then
+			fail(scenario, "Resource below shows with nothing to read it")
+		end
+		local placed = false
+		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
+			if section.key == "combat.thresholds" then
+				for _, item in ipairs(section.items) do
+					if (type(item) == "table" and item[1] or item) == path then placed = true end
+				end
+			end
+		end
+		if not placed then fail(scenario, "the choice is not under When an action is needed") end
+		local listed = false
+		for _, key in ipairs(ns.OptionsPage.RESET.combat or {}) do if key == "moments.manaBy" then listed = true end end
+		if not listed then fail(scenario, "Reset this page on Combat keeps the mana line") end
+	end)
+end
+
+do
+	local scenario = "racials: with your mana hidden, Read Leyline's share goes to the game's own read"
+	Skyborne(scenario, "MAGE", function(ns, ctx)
+		local asked
+		rawset(_G, "UnitPower", function() return Mock.SECRET end)
+		rawset(_G, "UnitPowerMax", function() return Mock.SECRET end)
+		rawset(_G, "C_CurveUtil", { CreateCurve = function()
+			local curve = { points = {} }
+			function curve:SetType() end
+			function curve:AddPoint(x, y) self.points[#self.points + 1] = { x, y } end
+			return curve
+		end })
+		rawset(_G, "UnitPowerPercent", function(unit, power, _, curve)
+			asked = { unit = unit, power = power, curve = curve }
+			return Mock.SECRET
+		end)
+		rawset(_G, "Enum", setmetatable({ LuaCurveType = { Linear = 0 } }, { __index = rawget(_G, "Enum") }))
+		ns.Sense.Probe(CreateFrame("Frame"))
+		ctx.on(LEY)
+		local slot = { row = ctx.entry(LEY).row }
+		local answer = ns.Sense.lowmana(slot)
+		if answer ~= "game" then fail(scenario, "a hidden mana answered " .. tostring(answer)) return end
+		if not (asked and asked.unit == "player" and asked.power == 0) then fail(scenario, "it did not ask for your mana") return end
+		local edge = asked.curve.points[3]
+		if not (edge and math.abs(edge[1] / ns.Sense.scale - 0.5) < 0.0001 and edge[2] == 0) then
+			fail(scenario, "the curve's edge is at " .. tostring(edge and edge[1]) .. ", not half")
+		end
+	end)
+end
+
+do
+	local scenario = "racials: a skyborne warrior or rogue, with no mana, has no switch for Read Leyline"
+	for _, class in ipairs({ "WARRIOR", "ROGUE" }) do
+		Skyborne(scenario, class, function(ns, ctx)
+			if ctx.entry(LEY) then fail(scenario, class .. " is offered Read Leyline") end
+			local option = H.findOption(ns.optionsTable, "momentRacial_leyline")
+			if option and not option.hidden() then fail(scenario, class .. " sees a switch for Read Leyline") end
+		end)
+	end
 end

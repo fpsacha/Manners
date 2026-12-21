@@ -58,8 +58,8 @@ mutate("Modules/Combat/MomentsData.lua",
        "racials: retail's Stoneform never reads a bleed",
        expect=BLEED, script=S)
 mutate("Modules/Combat/MomentsData.lua",
-       "\t[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, STUNS, \"stunned\") },",
-       "\t[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, { STUN = true, FEAR = true }, \"stunned\") },",
+       "\t[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, STUNS, \"stunned\"),",
+       "\t[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, { STUN = true, FEAR = true }, \"stunned\"),",
        "racials: Forever's Will to Survive lit by a fear",
        expect=WILL, script=S)
 mutate("Modules/Combat/MomentsData.lua",
@@ -129,3 +129,56 @@ mutate("Modules/Combat/MomentsCard.lua",
        "",
        "racials: Stoneform's card says nothing of the poison",
        expect="racials: each card says what it saw", script=S)
+
+# Read Leyline, the Skyborne's (MomentsData.lua, Leyline; `mana` in Racials.lua,
+# `manaLine` in MomentsSense.lua and Options.lua).
+LEY = "racials: a skyborne mage sees Read Leyline under half mana, not over it"
+LEYLINE = "racials: Read Leyline's share of mana is the one picked on the Combat page"
+LEYHID = "racials: with your mana hidden, Read Leyline's share goes to the game's own read"
+LEYNONE = "racials: a skyborne warrior or rogue, with no mana, has no switch for Read Leyline"
+
+mutate("Modules/Combat/MomentsData.lua",
+       "\t\tLeyline(120) },\n",
+       "\t\tLeyline(60) },\n",
+       "racials: Read Leyline counts one minute",
+       expect=ROWS, script=S)
+mutate("Modules/Combat/MomentsData.lua",
+       "\t\tmana = true, manaLine = 50, guard = \"twice\",",
+       "\t\tmana = true, manaLine = 60, guard = \"twice\",",
+       "racials: Read Leyline starts over half mana",
+       expect=LEY, script=S)
+mutate("Modules/Combat/MomentsData.lua",
+       "\t\tmana = true, manaLine = 50, guard = \"twice\",",
+       "\t\tmana = true, manaLine = 50, stop = true, guard = \"twice\",",
+       "racials: Read Leyline throws away the cast under way",
+       expect=LEY, script=S)
+mutate("Modules/Combat/MomentsSense.lua",
+       "\telseif which == \"mana\" and slot and slot.row and slot.row.manaLine then\n",
+       "\telseif false then\n",
+       "racials: Read Leyline waits for Resource below",
+       expect=LEYHID, script=S)
+mutate("Modules/Combat/MomentsSense.lua",
+       "\tif own and own > 0 and own < 100 then return own end\n\treturn row.manaLine\n",
+       "\treturn row.manaLine\n",
+       "racials: the share of mana picked for Read Leyline is never read",
+       expect=LEYLINE, script=S)
+mutate("Modules/Combat/Racials.lua",
+       "\t\t\tif last < LAST_SLOT and not (racial.mana and not ns.MANA_CLASSES[class]) then\n",
+       "\t\t\tif last < LAST_SLOT then\n",
+       "racials: a class with no mana gets Read Leyline",
+       expect=LEYNONE, script=S)
+mutate("Modules/Combat/Options.lua",
+       "if wanted[need] and not (need == \"lowmana\" and row.manaLine) then return true end",
+       "if wanted[need] then return true end",
+       "racials: Resource below shows for Read Leyline, which does not read it",
+       expect=LEYLINE, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\t\t\tfor _, path in ipairs(OwnMana.paths) do section.items[#section.items + 1] = path end\n",
+       "",
+       "racials: Read Leyline's share of mana is on no page",
+       expect=LEYLINE, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\"moments.mana\", \"moments.manaBy\",",
+       "\"moments.mana\",",
+       "racials: Reset this page on Combat keeps the share of mana picked",
+       expect=LEYLINE, script=S)

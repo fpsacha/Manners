@@ -9,6 +9,12 @@
 - **`{class}`** works in every line you write: with a buff, in your own thank-yous and in *My own words* for an ask. It is their class.
 - **Ask in** has an emote beside the whisper and `/say`. A whisper stays the default.
 
+### In a fight
+- **Read Leyline** (off), under *Racial abilities*: a Skyborne with mana sees it below half mana. *Read Leyline: mana below* sets the share.
+
+### Fixes
+- **"Manners could not tell who buffed you"** now says why. With friendly nameplates off, it names the button that turns them on.
+
 ## 1.16.3
 
 *21 December 2026*

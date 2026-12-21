@@ -511,7 +511,7 @@ entrance-light: a favour's glint runs the rules: glint 1 kept running after the 
 entrance-light: a favour's glint runs the rules: glint 2 kept running after the favour left the panel
 entrance-light: a favour's glint runs the rules: the glints' flag stayed up after the favour left
 ## favour-caster.lua
-favour-caster: a Manners message names a waiting aura by the spell family: the rank's family did not name Anna: Manners could not tell who buffed you, so there is nobody to return it to.
+favour-caster: a Manners message names a waiting aura by the spell family: the rank's family did not name Anna: Manners could not tell who buffed you this time: they were out of sight, or more than one person could have cast it. There is nothing you need to switch on.
 favour-caster: a Manners message names a waiting aura by the spell family: the waiting landing was filed as unnamed
 favour-caster: a paladin seen a few seconds before the landing is named: SKIPPED -- no Blessing of Might here
 favour-caster: a player on your ignore list seen a moment before the landing is not named: SKIPPED -- no Blessing of Might here

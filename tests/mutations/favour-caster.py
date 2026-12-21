@@ -632,3 +632,21 @@ mutate("Favours.lua",
        "",
        "favour-caster: a message's sender is filed with your own realm on the name",
        expect="favour-caster: a Manners message names its sender without your own realm (Anna-Mockrealm)", script=S)
+
+# The short line with the nameplates off (CurseForge: "What am I doing wrong?").
+OFFSHORT = N + "plates off: once the long line has had its three sessions, the short one says what to do"
+mutate("Hints.lua",
+       "\tif ns.FriendlyPlatesOff() then\n\t\tif platesSaid then return false end\n",
+       "\tif false then\n\t\tif platesSaid then return false end\n",
+       "favour-caster: nameplates that are off are not said to be why",
+       expect=OFFSHORT, script=S)
+mutate("Hints.lua",
+       "\t\tif platesSaid then return false end\n",
+       "",
+       "favour-caster: both nameplates lines are said in one session",
+       expect=N + "plates off: the new line stays quiet", script=S)
+mutate("Hints.lua",
+       "\tif ns.FriendlyPlatesOff() then\n\t\tif platesSaid then return false end\n",
+       "\tif true then\n\t\tif platesSaid then return false end\n",
+       "favour-caster: nameplates that are on are blamed",
+       expect=N + "plates on: the unnamed line says there is nothing to switch on", script=S)

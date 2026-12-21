@@ -67,6 +67,8 @@ end
 -- client saying plainly that they are off.
 local UNNAMED_SESSIONS = 3
 local unnamedSaid = false
+-- Whether its line went out this session: the short one below then stays quiet.
+local platesSaid = false
 
 -- The line names what can be done: the nameplates, and, for a player who
 -- thanks with an emote, Thank them even when I can't see who it was. With
@@ -88,6 +90,7 @@ function ns.UnnamedBuffHint(unseen)
 		db.char.hints = hints
 	end
 	hints.unnamed = told + 1
+	platesSaid = true
 	local plates = "|cffffd100" .. L["Show friendly nameplates"] .. "|r"
 	local start = "|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"
 	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
@@ -111,7 +114,10 @@ end
 
 -- The third: the game and every certain Manners signal left a buff's caster
 -- unnamed. Said once a session, only while chat commentary is on, in words that
--- describe the limit without presenting it as an error.
+-- describe the limit without presenting it as an error, and that say what to do
+-- about it (CurseForge: "It keeps telling me ... What am I doing wrong?"). With
+-- the nameplates off that is the button that turns them on, unless the longer
+-- line above went out this session; with them on it is nothing.
 local unmatchedSaid = false
 
 local function CandidateAlreadyOffered(seen)
@@ -132,7 +138,14 @@ function ns.UnmatchedBuffHint(_, seen)
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.enabled == false
 		or db.profile.verbose ~= true or CandidateAlreadyOffered(seen) then return false end
 	unmatchedSaid = true
-	ns.addon:Print(L["Manners could not tell who buffed you, so there is nobody to return it to."])
+	if ns.FriendlyPlatesOff() then
+		if platesSaid then return false end
+		ns.addon:Print(L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]:format(
+			"|cffffd100" .. L["Show friendly nameplates"] .. "|r",
+			"|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"))
+		return true
+	end
+	ns.addon:Print(L["Manners could not tell who buffed you this time: they were out of sight, or more than one person could have cast it. There is nothing you need to switch on."])
 	return true
 end
 

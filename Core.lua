@@ -1159,6 +1159,8 @@ local defaults = {
 			-- An action's own health line, by its key (the Combat page, When an
 			-- action is needed); an action not in it lights at `health`.
 			healthBy = {},
+			-- And its own mana line, for an action that has one (Read Leyline).
+			manaBy = {},
 			-- Move the cards: the grid drawn and the snap, only while the cards are moved.
 			moveGrid = true, moveSnap = true },
 	},

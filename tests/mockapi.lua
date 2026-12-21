@@ -2273,11 +2273,13 @@ for name, ids in pairs({
 end
 -- The racials on the combat prompt (Modules/Combat/MomentsData.lua, RACIALS), as
 -- the clients name them (SpellName): Will to Survive is Forever's 1259718 and
--- the 59752 of Mists and retail; Gift of the Naaru one id a class.
+-- the 59752 of Mists and retail; Gift of the Naaru one id a class; Read Leyline
+-- Forever's alone.
 for name, ids in pairs({
 	["Stoneform"] = { 20594 },
 	["Escape Artist"] = { 20589 },
 	["Will to Survive"] = { 1259718, 59752 },
+	["Read Leyline"] = { 1259705 },
 	["Gift of the Naaru"] = { 28880, 59542, 59543, 59544, 59545, 59547, 59548, 121093, 370626, 416250 },
 }) do
 	for _, id in ipairs(ids) do SPELL_NAMES[id] = name end

@@ -247,6 +247,13 @@ function OwnHealth.Shown(row)
 	return api:ModuleActive("combat") == true and ns.Moments.Has(row.key) and ns.db.profile.moments[row.key] == true
 end
 
+-- The mana line of an action that has one of its own (MomentsData.lua, `manaLine`).
+local OwnMana = { sorting = {}, values = {}, paths = {} }
+for n = 10, 90, 5 do
+	OwnMana.sorting[#OwnMana.sorting + 1] = tostring(n)
+	OwnMana.values[tostring(n)] = ("%d%%"):format(n)
+end
+
 api:RegisterOptionsExtension("appearance", function(_, args)
 	args.reactiveWards = {
 		type = "toggle",
@@ -290,7 +297,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		for i = 1, select("#", ...) do wanted[select(i, ...)] = true end
 		for _, row in ipairs(Learned()) do
 			for _, need in ipairs(row.needs or {}) do
-				if wanted[need] then return true end
+				-- A row with a mana line of its own does not read Resource below.
+				if wanted[need] and not (need == "lowmana" and row.manaLine) then return true end
 			end
 		end
 		return false
@@ -591,6 +599,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 
 	wipe(OwnHealth.paths)
+	wipe(OwnMana.paths)
 	local rows = ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}
 	local grouped = {}
 	for _, row in ipairs(rows) do
@@ -648,6 +657,25 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 					end,
 				}
 			end
+			if row.manaLine then
+				OwnMana.paths[#OwnMana.paths + 1] = path .. "Mana"
+				args[toggle .. "Mana"] = {
+					type = "select",
+					name = function() return L["%s: mana below"]:format(ns.Moments.NameOf(row.key) or row.key) end,
+					desc = L["The action lights in a fight once your mana is below this share."],
+					values = OwnMana.values, sorting = OwnMana.sorting,
+					order = 32.503 + (row.slot or 0) * .00001,
+					width = "full",
+					hidden = function() return not OwnHealth.Shown(row) end,
+					get = function() return tostring(ns.Sense.ManaLine(row)) end,
+					set = function(_, value)
+						local m = ns.db.profile.moments
+						if type(m.manaBy) ~= "table" then m.manaBy = {} end
+						m.manaBy[row.key] = tonumber(value)
+						ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
+					end,
+				}
+			end
 		end
 	end
 
@@ -666,6 +694,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			section.items[2] = "appearance.combatActionHealthEach"
 			for _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, indent = true } end
 			section.items[#section.items + 1] = "appearance.combatActionResource"
+			for _, path in ipairs(OwnMana.paths) do section.items[#section.items + 1] = path end
 		end
 	end
 	if Page.ForgetPageMap then Page.ForgetPageMap() end
@@ -792,7 +821,7 @@ do
 	local reset = Page.RESET
 	if type(reset) == "table" then
 		local list = {
-			"moments.health", "moments.healthBy", "moments.mana", "moments.cardSize", "moments.look", "moments.neonText",
+			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.cardSize", "moments.look", "moments.neonText",
 			"moments.alert", "moments.alertSound", "moments.clickThrough", "moments.layout", "moments.grow", "moments.perLine",
 			"moments.moveGrid", "moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and

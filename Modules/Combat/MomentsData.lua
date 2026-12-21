@@ -37,6 +37,9 @@
 --   guard      "twice": only the game knows whether it is lit (a hidden health,
 --              mana, interrupt flag, stealable flag or the school of a cast);
 --              the self-check names it, and one click casts as on any row
+--   mana       a racial row for a class with a mana bar alone (Racials.lua)
+--   manaLine   the share of mana `lowmana` lights at until the player picks one
+--              for this action (moments.manaBy), in place of moments.mana
 --   cooldown   seconds, for Manners' own clock; shares, resets, partner,
 --              school, breaks, lockout, reagent, seconds: see Sense
 --   kinds      the aura kinds (dispelName) the spell strips from a hostile target,
@@ -277,6 +280,16 @@ end
 --   death knight, 59547 shaman, 59548 mage, 121093 monk), 180000; retail those
 --   and 370626 rogue and 416250 warlock, 120000. Forever and Classic Era have no
 --   Draenei racial. Cast on yourself at your health line, as a self-heal is.
+-- Read Leyline 1259705, Skyborne (ChrRaces 95 and 96, one file name; skill line
+--   2980), Forever alone (CurseForge: "Could the skyborne leyline ability popup
+--   appear when you're at half mana"). Forever 1.60.1.71542: SpellEffect 64
+--   (trigger) 1270842, Energized: auras 110 (power regen) and 88 (health regen)
+--   50% for 15 s (SpellDuration 8), more beside a leyline; RecoveryTime 120000,
+--   a cast of 0.5 s (SpellCastTimes 3), so no "/stopcasting": it is never worth
+--   the heal under way. `manaLine`: its own share of mana to light at, half
+--   until picked (moments.manaBy; MomentsSense.lua, LowAt), not Resource below.
+--   `mana`: only on the list of a class with a mana bar (CharBaseInfo gives the
+--   Skyborne warriors and rogues too).
 local STUNS = { STUN = true, STUN_MECHANIC = true }
 local function Stoneform(cooldown, kinds)
 	return Row { key = "racial_stoneform", race = "Dwarf", says = "cleanse", ranks = { 20594 }, kinds = kinds,
@@ -294,11 +307,16 @@ local function Naaru(ranks, cooldown)
 	return Row { key = "racial_naaru", race = "Draenei", category = "self_heal", ranks = ranks, self = true,
 		stop = true, fast = true, guard = "twice", cooldown = cooldown, needs = { "fight", "ready", "usable", "lowhealth" } }
 end
+local function Leyline(cooldown)
+	return Row { key = "racial_leyline", race = "Skyborne", category = "self_resource", ranks = { 1259705 },
+		mana = true, manaLine = 50, guard = "twice", cooldown = cooldown, needs = { "fight", "ready", "usable", "lowmana" } }
+end
 local POISON_DISEASE = { Poison = true, Disease = true }
 local NAARU_MISTS = { 28880, 59542, 59543, 59544, 59545, 59547, 59548, 121093 }
 local NAARU_RETAIL = { 28880, 59542, 59543, 370626, 59544, 59545, 59547, 59548, 416250, 121093 }
 local RACIALS = {
-	[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, STUNS, "stunned") },
+	[OLD] = { Stoneform(180, POISON_DISEASE), EscapeArtist(120), WillToSurvive(1259718, 180, STUNS, "stunned"),
+		Leyline(120) },
 	[TBC] = { Stoneform(180, POISON_DISEASE), EscapeArtist(105), Naaru({ 28880 }, 180) },
 	[MISTS] = { Stoneform(120, POISON_DISEASE), EscapeArtist(90), Naaru(NAARU_MISTS, 180),
 		WillToSurvive(59752, 120, { STUN = true, STUN_MECHANIC = true, FEAR = true, FEAR_MECHANIC = true, CHARM = true,

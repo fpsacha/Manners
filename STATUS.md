@@ -44,6 +44,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   In character, own thank-yous, own asking words; unsaid where the class is not known), a ready line to any of their class that names nobody (`ask.line` = `any`, said even with
   In character on), and *Ask in* > an emote (`ask.channel` = `EMOTE`; the addon's lines are quoted, the player's go as
   typed). A whisper stays the default.
+  Two CurseForge comments of 21 December: *Read Leyline* for a Skyborne with a mana bar, off (`MomentsData.lua`,
+  `Leyline`; its own share of mana, half until picked, `moments.manaBy`), and the chat line "could not tell who
+  buffed you" (`Hints.lua`, `UnmatchedBuffHint`), which repeated every session without saying that the nameplates
+  were off. Both players are still to be answered.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.

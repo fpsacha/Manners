@@ -1127,8 +1127,45 @@ do
 		land(ns, nil)
 		Mock.runTimers(2)
 		local text = said()
-		if text:find("Somebody just put a buff on you", 1, true) then fail(scenario, "the new line was said with the nameplates off: " .. text) end
+		if text:find("Manners could not tell who buffed you", 1, true) then fail(scenario, "both lines were said with the nameplates off: " .. text) end
 		if not text:find("the game would not say who", 1, true) then fail(scenario, "the old line was not said: " .. text) end
+	end)
+end
+
+-- CurseForge: "It keeps telling me "Manners could not tell who buffed you." ...
+-- What am I doing wrong?" The longer line stops after three sessions; the short
+-- one names the button that turns the nameplates on, every session.
+do
+	local scenario = "favour-caster: plates off: once the long line has had its three sessions, the short one says what to do"
+	with(scenario, { plates = "0", unitClass = "WARRIOR" }, function(ns)
+		ns.db.char.hints = { unnamed = 3 }
+		land(ns, nil)
+		Mock.runTimers(2)
+		local text = said()
+		if text:find("the game would not say who", 1, true) then fail(scenario, "the long line was said a fourth session: " .. text) end
+		if not text:find("Manners could not tell who buffed you: friendly nameplates are off", 1, true) then
+			fail(scenario, "nothing says the nameplates are why: " .. text)
+			return
+		end
+		if not (text:find("Show friendly nameplates", 1, true) and text:find(ns.TabName("general.startShowPlates"), 1, true)) then
+			fail(scenario, "the line does not name the button and its page: " .. text)
+		end
+		if text:find("nothing you need to switch on", 1, true) then fail(scenario, "it says there is nothing to switch on: " .. text) end
+		Mock.printed = {}
+		land(ns, nil)
+		Mock.runTimers(2)
+		if said():find("Manners could not tell who buffed you", 1, true) then fail(scenario, "the line was said a second time") end
+	end)
+end
+
+do
+	local scenario = "favour-caster: plates on: the unnamed line says there is nothing to switch on"
+	with(scenario, { unitClass = "WARRIOR" }, function(ns)
+		land(ns, nil)
+		Mock.runTimers(2)
+		local text = said()
+		if not text:find("nothing you need to switch on", 1, true) then fail(scenario, "it does not say so: " .. text) end
+		if text:find("friendly nameplates are off", 1, true) then fail(scenario, "it blames nameplates that are on: " .. text) end
 	end)
 end
 

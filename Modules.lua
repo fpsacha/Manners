@@ -174,6 +174,8 @@ local COMBAT_KEYS = {
 	ModuleActive = true, PromptKeys = true,
 	-- Your own self-buff families, for the cards that light when one is gone (read only).
 	OWN_BUFFS = true, OWN_BY_ID = true, OwnPick = true,
+	-- Which classes have a mana bar, for a racial that gives mana back (read only).
+	MANA_CLASSES = true,
 	-- Your class's group buffs, for the shout cards (read only).
 	BUFFS = true,
 }

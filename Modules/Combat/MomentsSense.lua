@@ -521,6 +521,16 @@ function Sense.inrange(slot)
 	return "yes"
 end
 
+-- The share of mana a row with a line of its own lights at: what the Combat page
+-- set for it (moments.manaBy, by the row's key), else the row's own start.
+function Sense.ManaLine(row)
+	local db = Profile()
+	local by = db and db.moments and db.moments.manaBy
+	local own = type(by) == "table" and tonumber(by[row.key]) or nil
+	if own and own > 0 and own < 100 then return own end
+	return row.manaLine
+end
+
 -- Your health or mana under the share the settings say. Plain numbers decide;
 -- where the game hides them, the game's own percent call evaluated through a
 -- curve paints the art ("num": the value is already 1 when the moment is on).
@@ -535,6 +545,9 @@ local function LowAt(slot, unit, which)
 		local own = moments and type(moments.healthBy) == "table" and slot and slot.row
 			and tonumber(moments.healthBy[slot.row.key])
 		if own and own > 0 and own < 100 then threshold = own end
+	elseif which == "mana" and slot and slot.row and slot.row.manaLine then
+		-- A row with a mana line of its own (Read Leyline: half until picked).
+		threshold = Sense.ManaLine(slot.row)
 	end
 	local power = 0
 	if which == "power" and type(UnitPowerType) == "function" then
