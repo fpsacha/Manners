@@ -481,7 +481,10 @@ function X.checkComplete(W, queue, standing)
 	if sec.all or sec.identity then return end
 	-- With the auras of others withheld nobody can be told to lack a buff; a
 	-- request still stands (below).
+	-- Nor for the three seconds a reading is kept after the client stopped
+	-- withholding them.
 	local auraOpen = not (sec.auras or sec.aura ~= "open" or next(sec.ids))
+		and Mock.now - (W.secretAt or -100) > 3.6
 	if W.readThrows and next(W.readThrows) then return end
 	if W.mana0 or W.me.mana <= 0.02 or W.me.dead or W.me.ghost then return end
 	if W.charmed or W.inVehicle or W.onTaxi or (W.mounted and f.hideMounted) then return end
@@ -558,6 +561,8 @@ function X.checkComplete(W, queue, standing)
 							and not buff.own and flaggedLander(W) then
 							fine = false
 						end
+						-- One Manners holds to your group by choice (Detect Invisibility).
+						if fine and buff.membersOnly and not p.grouped and not ns.PassersToo(buff) then fine = false end
 						if fine and f.relevantOnly and buff.manaOnly and not MANA[p.class] then fine = false end
 						-- Nobody is worth a buff none of whose ranks lands on their level
 						-- (Buffs.lua, lowLevel), nor a caster a melee blessing while
@@ -880,8 +885,12 @@ function X.checkQueue(W, queue)
 		-- The resurrection for the whole group goes by the first of its dead,
 		-- who may have one of their own behind it (Resurrect.lua, Find).
 		if not (e.res and e.resNames) then
-			if names[e.name] then return fail(W, "queue", e.name .. " is queued twice") end
-			names[e.name] = true
+			-- Nor on a client that now and then answers nothing: dead by their raid
+			-- token and alive by their nameplate's silence, they are both.
+			if names[e.name] and not (W.flaky and (e.res or names[e.name] == "res")) then
+				return fail(W, "queue", e.name .. " is queued twice")
+			end
+			names[e.name] = e.res and "res" or true
 		end
 		if type(e.priority) ~= "number" or e.priority ~= e.priority then
 			return fail(W, "queue", e.name .. " has priority " .. tostring(e.priority))

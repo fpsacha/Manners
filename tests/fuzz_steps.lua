@@ -1012,7 +1012,7 @@ end)
 -- What the client withholds, by the roll r: nothing, everything, the
 -- identity of strangers, the auras in one of several shapes. A fight turns
 -- it on and the fight's end off on the clients that do (W.secretCombat).
-local function applySecrets(W, r, b)
+local function setSecrets(W, r, b)
 	local sec = W.secret
 	W.secretAt = Mock.now
 	sec.all, sec.identity, sec.auras, sec.aura, sec.fields = false, false, false, "open", false
@@ -1035,6 +1035,11 @@ local function applySecrets(W, r, b)
 			if id then sec.ids[id] = true end
 		end
 	end
+end
+-- And the client says so, as it does when a restriction begins or ends.
+local function applySecrets(W, r, b)
+	setSecrets(W, r, b)
+	fire(W, "ADDON_RESTRICTION_STATE_CHANGED")
 end
 
 -- Combat: the event arrives before the lockdown, as in the client.
@@ -1167,6 +1172,9 @@ local function sayAsk(W, p, channel, text, s, clean)
 		local known = false
 		for _, id in ipairs(buff and buff.ranks or {}) do if W.known[id] then known = true end end
 		local pin = W.ns.PinnedBuff()
+		-- And one the addon has read the spellbook for: two changes of it in a
+		-- row are read five seconds apart at least (Core.lua, SPELLS_CHANGED).
+		known = known and buff ~= nil and W.ns.IsBuffKnown(buff)
 		if buff and known and db.enabled and db.sources.asked and not db.buff.skip[buff.key]
 			and (not pin or pin.key == buff.key) then
 			W.stats.reqRecorded = (W.stats.reqRecorded or 0) + 1
