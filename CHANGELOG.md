@@ -18,6 +18,9 @@
 ### Options window
 - *Key and what a press does* wears a key, *Dungeons, raids and battlegrounds* a banner and *While I'm busy* a horse.
 
+### Fixes
+- **Combat prompt:** no more *tried to call the protected function* errors in a fight. Its shared key from 1.16.1 is gone, as it could not follow the card in a fight: click the card, or pick a spell in *In a fight, my key casts*.
+
 ## 1.16.2
 
 *19 December 2026*

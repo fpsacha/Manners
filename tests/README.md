@@ -262,6 +262,18 @@ one-shot animations the clock has reached, and `FrameTree.uninstall()` puts the
 mock's own `CreateFrame` back. `tests/scenarios/look.lua` uses it, and so does
 `tools/render_prompt.py`.
 
+### Protected frames in a fight
+
+`tests/mockapi.lua` writes down, in `Mock.protectedCalls`, every protected
+method (Show, Hide, SetShown, SetAttribute, SetPoint and the rest) the addon
+calls in a fight on a frame `Mock.isProtected` names: one a scenario marked
+with `Mock.protect`, one made from a secure template while
+`Mock.protectSecure` is on, or, as in the client, the parent of one or a frame
+one is anchored to, all the way up. A scenario about what a fight may touch
+turns `Mock.protectSecure` on and asks that the list stays empty
+(`combat-actions.lua`: 1.16.1's combat-prompt key showed and hid a plain
+frame holding a secure marker on every repaint).
+
 ## `validate.py` — structure
 
 Lua syntax for every file including bundled libraries, XML well-formedness,

@@ -23,6 +23,14 @@ stands now. Keep it short: what ships goes to the history file or away.
   missed, re-aimed; the fuzzer reads Forever's emote by full name; 1.16.2's new scenarios fit the other four
   clients. `check.py --release` passed all 229 steps on 5399bb6d. All three players were answered on CurseForge
   (201) and told "the next update".
+- **Merged, 20 December evening, not released:** Putzaroo's CurseForge error (ADDON_ACTION_BLOCKED,
+  `Frame:SetShown()` from Moments.lua's Route, every repaint of a fight since 1.16.1). The shared combat-prompt
+  key (`CLICK MannersMoment:LeftButton`) showed and hid a plain gate holding a secure marker; the client counts
+  such a frame as protected, so it never worked in a fight. Removed: the combat prompt is click-only again, as
+  in 1.16.0, and *In a fight, my key casts* is the key route. The mock now counts parents and anchor targets of
+  a protected frame as protected (`Mock.isProtected`, `Mock.protectSecure`); a new combat-actions scenario
+  fails on 1.16.2's code. An audit of every fight scenario file with all secure frames marked found nothing
+  else. Putzaroo's reply waits for the owner's yes.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - **Open question:** racials in a fight (vanima81): the defensive ones would fit the need rule; the owner's call.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its

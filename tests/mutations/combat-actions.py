@@ -69,17 +69,13 @@ mutate("Modules/Combat/Moments.lua",
        "combat actions: the routed combat action is not exposed to one prompt",
        expect=N + "simultaneous needs each show in their own place, with no secure frame raised in a fight", script=S)
 
+# A secure frame hung under a piece of the card Lua paints in a fight (1.16.1's
+# route gate did this): the client counts the piece as protected and refuses it.
 mutate("Modules/Combat/Moments.lua",
-       "slot.routeGate:SetShown(slot == keyBest)",
-       "slot.routeGate:SetShown(slot == best)",
-       "combat actions: the shared controller key can press a game-painted hidden card",
-       expect=N + "the controller key casts the most urgent plainly lit card, never a game-painted one", script=S)
-
-mutate("Modules/Combat/Moments.lua",
-       "function Moments.Command(key)\n\treturn COMMAND\nend",
-       "function Moments.Command(key)\n\treturn nil\nend",
-       "combat actions: the shared controller key has no binding command",
-       expect=N + "the controller key casts the most urgent plainly lit card, never a game-painted one", script=S)
+       'local hint = CreateFrame("Frame", nil, face)',
+       'local hint = CreateFrame("Button", nil, face, "SecureActionButtonTemplate")',
+       "combat actions: a piece of the card Lua paints in a fight holds a secure frame",
+       expect=N + "a fight's repaints touch no frame the client counts as protected", script=S)
 
 # In Moments:Resume, not where the frame is made.
 mutate("Modules/Combat/Moments.lua",

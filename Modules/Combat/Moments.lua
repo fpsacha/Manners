@@ -50,10 +50,8 @@
 -- (Forever hides it even out of a fight) one click casts, and a dim icon from
 -- Lua shows that a button sits there.
 --
--- The normal prompt binding retains its normal buffing job. The combat prompt has
--- one shared binding of its own, MannersMoment: secure code copies the macro from
--- the most urgent card Manners plainly read as lit. A card the game alone paints
--- is click-only, so the binding can never cast one that is not visible.
+-- The normal prompt binding retains its normal buffing job. The combat prompt is
+-- deliberately clicked, and no learned action adds a binding to Key Bindings.
 --
 -- WHAT LUA MAY DO IN A FIGHT: paint regions and the alpha of the unprotected
 -- children, show and hide the cover. Never Show, Hide, SetPoint, SetSize,
@@ -75,9 +73,6 @@ local GetTime = _G.GetTime
 
 local Moments = {}
 ns.Moments = Moments
-local COMMAND = "CLICK MannersMoment:LeftButton"
-Moments.COMMAND = COMMAND
-_G["BINDING_NAME_CLICK MannersMoment:LeftButton"] = L["Combat prompt"]
 -- Every client's rows, for what holds them to the rules.
 Moments.Sets = ns.MOMENT_SETS
 
@@ -120,7 +115,6 @@ for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 -- Made slots by number, the ones armed now, and what the last Refresh settled.
 local slots, byId = {}, {}
 local header, ev, fader, anchor
-local keyRoute = { command = COMMAND }
 local Priority, SELECTED_LEVEL = nil, 500
 -- The layer the preview is drawn on: over the options window it is opened from
 -- (the drag frame is on TOOLTIP, over this).
@@ -387,10 +381,9 @@ function Moments.ReagentName(key)
 	return nil
 end
 
--- Internal slots share one public binding. The key routes to the most urgent
--- action Manners plainly read as needed, not to a particular spell's slot.
+-- Internal slots have no public binding. The one prompt is selected by context.
 function Moments.Command(key)
-	return COMMAND
+	return nil
 end
 
 function Moments.Rows()
@@ -580,19 +573,9 @@ Moments.GivesWay = GivesWay
 -- other: art and unprotected frames, allowed in a fight. `selected` is the most
 -- urgent card shown, for the alert and the check-up.
 local function Route()
-	if previewing then
-		Moments.keyed = nil
-		for n = 1, MAX do
-			local slot = slots[n]
-			if slot and slot.routeGate then
-				slot.routeGate:Hide()
-				slot.keyText:SetText("")
-			end
-		end
-		return
-	end
+	if previewing then return end
 	local before = Moments.selected
-	local best, keyBest
+	local best
 	local busy = Prompt ~= nil and type(Prompt.Showing) == "function" and Prompt:Showing() ~= nil
 	local yielded = false
 	local show = {}
@@ -607,11 +590,6 @@ local function Route()
 				if not best or Priority(slot) < Priority(best)
 					or (Priority(slot) == Priority(best) and slot.n < best.n) then
 					best = slot
-				end
-				if slot.state == "lit" and Sense.fighting
-					and (not keyBest or Priority(slot) < Priority(keyBest)
-						or (Priority(slot) == Priority(keyBest) and slot.n < keyBest.n)) then
-					keyBest = slot
 				end
 			end
 		end
@@ -633,15 +611,9 @@ local function Route()
 				GlowOn(slot, false)
 				slot.ring:Hide()
 			end
-			-- A protected marker under this unprotected gate gives the secure
-			-- router a visible yes/no. Only a plain "lit" verdict gets one:
-			-- an alpha painted from a hidden value cannot be read by secure code.
-			if slot.routeGate then slot.routeGate:SetShown(slot == keyBest) end
-			slot.keyText:SetText(slot == keyBest and slot.keyLabel or "")
 		end
 	end
 	Moments.selected, Moments.yielded = best, yielded
-	Moments.keyed = keyBest
 	local m = Profile() and Profile().moments
 	if best and best ~= before and Sense.fighting and type(_G.PlaySound) == "function" and type(m) == "table"
 		and (m.alertSound == true or best.row.alert == "strong") then
@@ -815,9 +787,10 @@ end
 -- the button
 ---------------------------------------------------------------------------
 
--- A press, by the shared key or a left click. The press the prompt filed is not
--- this one's, so it is let go. A click that reached the button while the cover
--- stood over it is a leak: counted, told, never hidden.
+-- A press, by its key or a left click. The press the prompt filed is not this
+-- one's, so it is let go. A click that reached the button while the cover stood
+-- over it (and no key can have pressed it) is a leak: counted, told, never
+-- hidden.
 local function PreClick(slot, mouse)
 	if mouse ~= "LeftButton" then return end
 	local now = GetTime()
@@ -828,7 +801,7 @@ local function PreClick(slot, mouse)
 	slot.waitUntil = now + PRESS_WINDOW
 	slot.went = false
 	local tally, state = slot.tally, slot.state
-	if slot.cover:IsShown() then
+	if slot.keyLabel == nil and slot.cover:IsShown() then
 		tally.leak = tally.leak + 1
 		-- Counted for this session: a leak long ago is not this session's fault.
 		slot.leakTotal = (slot.leakTotal or 0) + 1
@@ -928,54 +901,6 @@ local SNIPPET = [=[
 	end
 ]=]
 
-local ROUTER_SNIPPET = [=[
-	local target
-	for i = 1, 64 do
-		local gate = control:GetFrameRef("r" .. i)
-		if gate and gate:IsVisible() then
-			target = control:GetFrameRef("m" .. i)
-			break
-		end
-	end
-	local action = target and target:GetAttribute("type1")
-	local macro = target and target:GetAttribute("macrotext1")
-	if action ~= "macro" or type(macro) ~= "string" or macro == "" then
-		self:SetAttribute("type1", nil)
-		self:SetAttribute("macrotext1", nil)
-		self:SetAttribute("type", nil)
-		self:SetAttribute("macrotext", nil)
-		return false
-	end
-	self:SetAttribute("type1", action)
-	self:SetAttribute("macrotext1", macro)
-	self:SetAttribute("type", action)
-	self:SetAttribute("macrotext", macro)
-]=]
-
-local function RouterPreClick(_, mouse, down)
-	if mouse ~= "LeftButton" or down ~= true then return end
-	local slot = Moments.keyed
-	if not (slot and slot.armed and slot.state == "lit" and Sense.fighting
-		and slot.routeGate and slot.routeGate:IsShown()) then return end
-	PreClick(slot, mouse)
-end
-
-local function MakeKeyRoute()
-	if keyRoute.frame or InCombatLockdown() then return end
-	local button = CreateFrame("Button", "MannersMoment", UIParent, "SecureActionButtonTemplate")
-	button:RegisterForClicks("AnyDown")
-	button:SetAttribute("pressAndHoldAction", true)
-	button:EnableMouse(false)
-	for i = 2, 31 do
-		if i <= 5 then button:SetAttribute("type" .. i, "none") end
-		button:SetAttribute("*type" .. i, "none")
-	end
-	button:SetScript("PreClick", RouterPreClick)
-	button:Hide()
-	keyRoute.frame = button
-	_G.SecureHandlerWrapScript(button, "OnClick", header, ROUTER_SNIPPET)
-end
-
 local function Create(n)
 	if slots[n] or InCombatLockdown() then return slots[n] end
 	local slot = { n = n, state = "dark", tally = NewTally(), needs = {} }
@@ -1001,14 +926,6 @@ local function Create(n)
 	face:SetAllPoints(button)
 	face:SetFrameLevel(level + 1)
 	face:SetAlpha(0)
-	local routeGate = CreateFrame("Frame", nil, face)
-	routeGate:SetAllPoints(face)
-	routeGate:EnableMouse(false)
-	routeGate:Hide()
-	local routeSignal = CreateFrame("Button", nil, routeGate, "SecureActionButtonTemplate")
-	routeSignal:SetAllPoints(routeGate)
-	routeSignal:EnableMouse(false)
-	routeSignal:Show()
 	-- Under inner: the dim card Lua shows where the game has painted inner away.
 	local hint = CreateFrame("Frame", nil, face)
 	hint:SetAllPoints(face)
@@ -1040,7 +957,6 @@ local function Create(n)
 	button:SetScript("OnLeave", function() OnLeave(slot) end)
 	button:Hide()
 	slot.button, slot.face, slot.hint, slot.inner, slot.mark, slot.cover = button, face, hint, inner, mark, cover
-	slot.routeGate, slot.routeSignal = routeGate, routeSignal
 	-- The buff prompt coming and going out of a fight decides whether a card gives
 	-- way to it (Route); a hook on its scripts, so the prompt's code is untouched.
 	if not Moments.promptHooked and R.button and type(R.button.HookScript) == "function" then
@@ -1067,7 +983,6 @@ local function Create(n)
 			header = made
 		end
 	end
-	if header and type(_G.SecureHandlerWrapScript) == "function" then MakeKeyRoute() end
 	if not ev then
 		ev = CreateFrame("Frame")
 		Moments.frame = ev
@@ -1167,19 +1082,13 @@ local function Arm(slot)
 	slot.armedMacro = macro
 end
 
-local function ReadKeyBinding()
-	keyRoute.key = nil
-	if type(GetBindingKey) ~= "function" then return end
-	local key = GetBindingKey(keyRoute.command)
-	keyRoute.key = type(key) == "string" and key ~= "" and key or nil
-end
-
 local function ReadKey(slot)
-	slot.keyLabel = keyRoute.key
+	slot.keyLabel = nil
 	slot.keyText:SetText("")
 end
 
--- A shared key does not take mouse clicks away from the visible card. The
+-- A button takes a click only when no key is bound (then a click is the only way
+-- to cast it): with a key, clicks reach the world and no cover is used. The
 -- client refuses EnableMouse on a protected frame under the lockdown.
 local function SetMouse(slot, fight)
 	if InCombatLockdown() then return end
@@ -1188,7 +1097,7 @@ local function SetMouse(slot, fight)
 	-- client allows no change to that in a fight: a card cannot take clicks
 	-- while lit and none while dark.
 	local m = Profile() and Profile().moments
-	local on = not (fight and type(m) == "table" and m.clickThrough == true)
+	local on = slot.keyLabel == nil and not (fight and type(m) == "table" and m.clickThrough == true)
 	slot.button:EnableMouse(on)
 	slot.mouseOn = on
 end
@@ -1961,7 +1870,6 @@ function Moments:Refresh(keepLit)
 		for _, entry in ipairs(mine.list) do settledOn[entry.row.key] = switches[entry.row.key] == true end
 	end
 	local now = GetTime()
-	ReadKeyBinding()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot then
@@ -1986,7 +1894,6 @@ function Moments:Refresh(keepLit)
 				Seed(slot, now)
 				if header then
 					header:SetFrameRef("m" .. n, slot.button)
-					header:SetFrameRef("r" .. n, slot.routeSignal)
 					header:SetAttribute("manners-on-" .. n, true)
 					header:SetAttribute("manners-keep-" .. n, entry.row.peace == true)
 					header:SetAttribute("manners-calm-" .. n, entry.row.calm == true)
@@ -2054,7 +1961,6 @@ function Moments:Refresh(keepLit)
 				slot.face:SetAlpha(0)
 				slot.fading, slot.fadeTo, slot.openUntil = false, 0, nil
 				slot.cover:Hide()
-				slot.routeGate:Hide()
 				slot.ring:Hide()
 				Card.Hint(slot, nil)
 				Card.Tag(slot, false)
@@ -2388,7 +2294,6 @@ function Moments:Take()
 		if moving then Say(L["A fight began, so moving the cards stopped. Every place you set is kept."]) end
 		Moments:Refresh()
 	end
-	ReadKeyBinding()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then
@@ -2413,7 +2318,6 @@ end
 local function Pull()
 	local now = GetTime()
 	local any = false
-	ReadKeyBinding()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then
@@ -2424,7 +2328,6 @@ local function Pull()
 			slot.trailAt, slot.trailCount, slot.heldCount = nil, 0, 0
 			slot.onGCD, slot.flip, slot.castOn, slot.castInfo = nil, nil, nil, nil
 			slot.state, slot.why, slot.openUntil, slot.heldWhy = "dark", nil, nil, nil
-			slot.routeGate:Hide()
 			slot.ring:Hide()
 			Card.Hint(slot, nil)
 			Seed(slot, now)
@@ -2900,7 +2803,7 @@ function ns.MomentLines()
 				row.key, what, ident, tostring(entry.name),
 				m[row.key] == true and "on" or "off",
 				armed and ("armed (" .. tostring(armed):gsub("\n", " | ") .. ")" .. shape) or (slot and slot.tooLong and "macro too long, not armed" or "not armed"),
-				tostring(slot and slot.keyLabel or "none"),
+				tostring(slot and slot.keyLabel or (type(GetBindingKey) == "function" and (GetBindingKey("CLICK MannersMoment" .. row.slot .. ":LeftButton")) or "none")),
 				row.slot, (slot and slot.state ~= "dark" and Moments.selected ~= slot and Moments.yielded)
 					and "one click, under the buff prompt while it offers a buff" or "one click",
 				slot and (slot.state == "dark" and ("dark: " .. tostring(slot.why or "no need")) or slot.state) or "dark",

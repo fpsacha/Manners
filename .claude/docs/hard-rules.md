@@ -144,15 +144,7 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   sees one prompt: the most urgent detected spell replaces its icon, name and
   reason. The player may choose any look, size, quiet/pulse/strong-pulse alert
   and optional sound in *In a fight*; the whole panel is the click target. Its
-  secure slots have one shared binding, `CLICK MannersMoment:LeftButton`, on the
-  Combat page and in the game's Manners: Combat key bindings. At a press, a
-  restricted wrapper copies the `type1` and `macrotext1` from the most urgent
-  slot with a plain `lit` verdict into the named `MannersMoment` router. The
-  marker the wrapper can see is a protected child of an unprotected gate: Lua
-  shows that gate only for the current lit slot, and a secure `IsVisible` reads
-  it. A `game` verdict painted from a hidden value never gets the gate, so the
-  key cannot cast a card only the client can see. No per-action binding is
-  exposed.
+  secure slots all share that place and no per-action binding is exposed.
   Macros, points, size and mouse state are armed before combat; during lockdown
   only the selected slot's visual z-order and the unprotected art change. A
   target-cast event is the safe positive for an interrupt, so a secret
@@ -180,6 +172,17 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   ApplyStyle at every login. Anchor secure buttons to frames (the prompt's
   art, its button); `tests/mockwidgets.lua` refuses the region anchor as the
   client does.
+- **A frame holding or anchoring a secure frame is protected too.** The client
+  counts the parent of a protected frame, and any frame one is anchored to, as
+  protected, all the way up (Warcraft Wiki, API InCombatLockdown and
+  ScriptRegion:IsProtected, read 20 December 2026). In a fight Lua never shows,
+  hides, moves or resizes such a frame, so no plain frame can carry a verdict to
+  secure code in a fight. 1.16.1's shared combat-prompt key showed and hid one
+  on every repaint, and the client refused each with ADDON_ACTION_BLOCKED; it was
+  removed. `tests/mockapi.lua`'s `Mock.isProtected` follows the rule, and
+  `Mock.protectSecure` counts every secure template as marked
+  (`combat-actions.lua`). Loading in a fight is not under the lockdown: on a
+  /reload in combat, `PLAYER_REGEN_DISABLED` follows `PLAYER_ENTERING_WORLD`.
 - **Macro.** 255 characters (`ns.MACRO_LIMIT`); the spoken line gets what the
   cast lines leave (`ns.PhraseBudget`). A press on anybody, yourself included,
   is `/target <name>`, `/cast <spell>` (`/cast [help] <spell>` for somebody

@@ -438,9 +438,13 @@ function Mock.reset()
 	-- deduplication are invisible to every other kind of assertion.
 	Mock.counts = { range = 0, auraRead = 0, unitBuff = 0, interact = 0, proximity = 0 }
 	-- Every protected method the addon called on a frame a scenario marked
-	-- secure while the fight was on. In the game each of these is a refusal
-	-- nothing reports; here they are a list.
+	-- secure while the fight was on, or on a frame holding or anchoring one
+	-- (Mock.isProtected). In the game each is refused and reported as
+	-- ADDON_ACTION_BLOCKED; here they are a list.
 	Mock.protectedCalls = {}
+	-- On, every frame made from a secure template counts as marked, as the
+	-- client counts it: a scenario about what a fight may touch turns it on.
+	Mock.protectSecure = false
 	-- Spell ids this client has never heard of, e.g. { [462854] = true }. A
 	-- name that will not resolve is the only evidence an addon has that its own
 	-- data is wrong for the client it is running on, and four of the five
@@ -674,6 +678,38 @@ function Mock.protect(frame)
 	return frame
 end
 
+-- The client's rule (Warcraft Wiki, ScriptRegion:IsProtected and Secure
+-- Execution and Tainting, read 20 December 2026): a frame that is the parent
+-- of a protected frame, or that a protected frame is anchored to, is itself
+-- protected, and so on up. 1.16.1 showed and hid a plain frame holding a
+-- secure marker on every repaint of a fight; the client refused each one
+-- with ADDON_ACTION_BLOCKED, and this mock, which only knew the marked frame,
+-- let it pass.
+local function protectedNow(frame, seen)
+	if frame._protected then return true end
+	if Mock.protectSecure and (frame._secureTemplate or frame._secureHeader) then return true end
+	if seen[frame] then return false end
+	seen[frame] = true
+	for _, kid in ipairs(frame._kids or {}) do
+		if kid._parentFrame == frame and protectedNow(kid, seen) then return true end
+	end
+	for other in pairs(frame._anchoredBy or {}) do
+		if other._anchorTo and other._anchorTo[frame] and protectedNow(other, seen) then return true end
+	end
+	return false
+end
+function Mock.isProtected(frame)
+	return type(frame) == "table" and protectedNow(frame, {})
+end
+
+local function anchorTo(frame, rel)
+	if type(rel) ~= "table" or rel == frame then return end
+	frame._anchorTo = frame._anchorTo or {}
+	frame._anchorTo[rel] = true
+	rel._anchoredBy = rel._anchoredBy or setmetatable({}, { __mode = "k" })
+	rel._anchoredBy[frame] = true
+end
+
 -- Where on the screen a frame anchored to UIParent sits, in UIParent's units:
 -- left, bottom, right, top. Only answered with Mock.geometry set. The client's
 -- rules, as far as the prompt needs them: the anchor's offsets are in the
@@ -761,8 +797,15 @@ local function newFrame()
 	-- Kept as the raw argument list: SetPoint is called with three arguments in
 	-- some places and five in others, and which anchor a queue row hangs from
 	-- is the whole of what the flip test reads.
-	f.SetPoint = function(self, ...) self.points[#self.points + 1] = { ... } return self end
-	f.ClearAllPoints = function(self) self.points = {} return self end
+	f.SetPoint = function(self, ...)
+		self.points[#self.points + 1] = { ... }
+		anchorTo(self, (select(2, ...)))
+		return self
+	end
+	f.ClearAllPoints = function(self) self.points, self._anchorTo = {}, nil return self end
+	-- Not a point of its own (the geometry reads points[1]), but an anchor all
+	-- the same, for Mock.isProtected.
+	f.SetAllPoints = function(self, rel) anchorTo(self, rel) return self end
 	-- The scale too, because the client reads a frame's SetPoint offsets in the
 	-- frame's own scaled units. A no-op here made every scale the same scale,
 	-- and a prompt placed at twice the distance it was asked for looked right.
@@ -880,7 +923,7 @@ local function newFrame()
 	for _, name in ipairs(PROTECTED_METHODS) do
 		local inner = f[name]
 		f[name] = function(self, ...)
-			if Mock.inCombat and self._protected and not Mock.secureCode then
+			if Mock.inCombat and not Mock.secureCode and Mock.isProtected(self) then
 				Mock.protectedCalls[#Mock.protectedCalls + 1] = name
 			end
 			return inner(self, ...)

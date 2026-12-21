@@ -74,9 +74,7 @@ function, switch and test named. Change both together.
   make combat values secret offer no ward button. Detected class actions are
   individually off and armed before the pull, but only one combat prompt is
   visible: its own look, size and alert can be picked in In a fight, and the
-  whole panel clicks. Their shared combat-prompt binding copies the macro only
-  from the most urgent card Manners has plainly read as lit; a game-only card
-  stays click-only, so a key can never cast one that is not visible. Interrupts take one click on a detected cast; an explicit uninterruptible cast is still dark, and on Forever so is one the client's spell data (`UninterruptibleData.lua`) says no interrupt stops, read by its plain spell id or English name; never a reveal click; other
+  whole panel clicks. Interrupts take one click on a detected cast; an explicit uninterruptible cast is still dark, and on Forever so is one the client's spell data (`UninterruptibleData.lua`) says no interrupt stops, read by its plain spell id or English name; never a reveal click; other
   secret-only needs keep their guarded path, and an own-buff card (off) lights only
   on a plain read or a kept record of the buff gone, and the Pack warning only on one of your own Pack. Nothing Manners chooses may keep break-free from showing
   and being pressed when needed; the cure button is the other way round,
@@ -91,6 +89,10 @@ function, switch and test named. Change both together.
   frame's `SetPoint` onto a font string or texture ("Cannot anchor protected
   frames to regions"; 1.8.0 threw at every login). Anchor secure buttons to
   frames; `tests/mockwidgets.lua` refuses the region anchor as the client does.
+- **A frame holding or anchoring a secure frame is protected too.** In a fight
+  Lua never shows, hides, moves or resizes the parent of a secure frame or a
+  frame one is anchored to (ADDON_ACTION_BLOCKED; 1.16.1's combat-prompt key).
+  No plain frame carries a verdict to secure code in a fight. `Mock.isProtected`.
 - **Macro.** 255 characters (`ns.MACRO_LIMIT`); the spoken line gets what the
   cast lines leave (`ns.PhraseBudget`). A press is `/target <name>`,
   `/cast <spell>` (`/cast [help] <spell>` for somebody outside your group, so a
