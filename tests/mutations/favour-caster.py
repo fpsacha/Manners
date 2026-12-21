@@ -650,3 +650,19 @@ mutate("Hints.lua",
        "\tif true then\n\t\tif platesSaid then return false end\n",
        "favour-caster: nameplates that are on are blamed",
        expect=N + "plates on: the unnamed line says there is nothing to switch on", script=S)
+BUTTON = N + "plates off: the button either line names is on Start, passers-by off too"
+mutate("Hints.lua",
+       "\t-- Start's button is there once a line has named it (Options/Start.lua, platesHidden).\n\tns.platesPointed = true\n",
+       "",
+       "favour-caster: the long nameplates line names a button that is not there",
+       expect=BUTTON, script=S)
+mutate("Hints.lua",
+       "\t\tif platesSaid then return false end\n\t\tns.platesPointed = true\n",
+       "\t\tif platesSaid then return false end\n",
+       "favour-caster: the short nameplates line names a button that is not there",
+       expect=BUTTON, script=S)
+mutate("Options/Start.lua",
+       "\t\tif ns.platesPointed and ns.FriendlyPlatesOff() then return false end\n",
+       "",
+       "favour-caster: Start hides the button a chat line named",
+       expect=BUTTON, script=S)

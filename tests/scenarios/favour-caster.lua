@@ -1159,6 +1159,24 @@ do
 end
 
 do
+	local scenario = "favour-caster: plates off: the button either line names is on Start, passers-by off too"
+	for _, told in ipairs({ 0, 3 }) do
+		with(scenario, { plates = "0", unitClass = "WARRIOR" }, function(ns)
+			ns.db.profile.firstRun = "answered"
+			ns.db.profile.sources.strangers = false
+			ns.db.char.hints = { unnamed = told }
+			local button = H.findOption(ns.optionsTable, "startShowPlates")
+			if not button then fail(scenario, "no button on Start") return end
+			if not button.hidden() then fail(scenario, "SKIPPED -- the button shows before any line named it") return end
+			land(ns, nil)
+			Mock.runTimers(2)
+			if not said():find("Show friendly nameplates", 1, true) then fail(scenario, "no line named the button: " .. said()) return end
+			if button.hidden() then fail(scenario, "after " .. told .. " sessions the line names a button that is not there") end
+		end)
+	end
+end
+
+do
 	local scenario = "favour-caster: plates on: the unnamed line says there is nothing to switch on"
 	with(scenario, { unitClass = "WARRIOR" }, function(ns)
 		land(ns, nil)

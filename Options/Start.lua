@@ -1057,8 +1057,12 @@ function Page.BuildStartTab()
 	local function notAsking() return not Quick.Asking() end
 	-- Start here's call for the friendly nameplates (startPlatesNote and
 	-- startShowPlates): Who to buff's answer, and while Quick setup asks, only
-	-- for a pick in its dropdown that offers to passers-by.
+	-- for a pick in its dropdown that offers to passers-by. A chat line that
+	-- named the button (Hints.lua, ns.platesPointed) keeps it here for the
+	-- session while the nameplates are off, with passers-by off too or for a
+	-- class that reaches its group alone: never sent to a button that is not there.
 	local function platesHidden()
+		if ns.platesPointed and ns.FriendlyPlatesOff() then return false end
 		if noPrompt() or not (Page.PlatesWanted and Page.PlatesWanted()) then return true end
 		return Quick.Asking() and not Quick.FirstPassersBy()
 	end

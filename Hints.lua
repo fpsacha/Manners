@@ -91,6 +91,8 @@ function ns.UnnamedBuffHint(unseen)
 	end
 	hints.unnamed = told + 1
 	platesSaid = true
+	-- Start's button is there once a line has named it (Options/Start.lua, platesHidden).
+	ns.platesPointed = true
 	local plates = "|cffffd100" .. L["Show friendly nameplates"] .. "|r"
 	local start = "|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"
 	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
@@ -140,6 +142,7 @@ function ns.UnmatchedBuffHint(_, seen)
 	unmatchedSaid = true
 	if ns.FriendlyPlatesOff() then
 		if platesSaid then return false end
+		ns.platesPointed = true
 		ns.addon:Print(L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]:format(
 			"|cffffd100" .. L["Show friendly nameplates"] .. "|r",
 			"|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"))
