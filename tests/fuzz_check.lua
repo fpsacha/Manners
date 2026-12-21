@@ -201,6 +201,14 @@ local function lineAllowed(W, entry)
 	return true
 end
 
+-- Whether "Ask for my missing buffs now" is at work: for a minute somebody is asked with the
+-- switch off too, ahead of everybody (Ask.lua, NowOpen). `spare` seconds past its end for a
+-- macro no scan has taken down yet.
+local function askNow(ns, spare)
+	local untilThen = ns.Ask and ns.Ask.nowUntil
+	return untilThen ~= nil and Mock.now < untilThen + (spare or 0)
+end
+
 -- The macro of an ask, armed or pressed.
 function X.checkAskMacro(W, macro, entry, label)
 	local ns = W.ns
@@ -211,7 +219,7 @@ function X.checkAskMacro(W, macro, entry, label)
 		return fail(W, "macro", label .. ": an ask is not one spoken line: " .. flat, nil,
 			label .. ": an ask is not one spoken line")
 	end
-	if db.sources.ask ~= true then
+	if db.sources.ask ~= true and not askNow(ns, 5) then
 		return fail(W, "speech", label .. ": an ask with asking off: " .. flat, nil, label .. ": an ask with asking off")
 	end
 	local channel = type(db.ask) == "table" and db.ask.channel
@@ -775,13 +783,15 @@ local function checkAsk(W, e, i, queue)
 	local ns = W.ns
 	local db = ns.db.profile
 	W.stats.asks = (W.stats.asks or 0) + 1
-	if db.sources.ask ~= true then return fail(W, "forbidden", e.name .. " is asked for a buff with asking off") end
+	if db.sources.ask ~= true and not askNow(ns) then
+		return fail(W, "forbidden", e.name .. " is asked for a buff with asking off")
+	end
 	if e.reason ~= "ask" then return fail(W, "queue", e.name .. "'s ask has the reason " .. tostring(e.reason)) end
 	if Mock.inCombat then return fail(W, "forbidden", e.name .. " is asked for a buff in a fight") end
 	if (W.inInstance == "pvp" or W.inInstance == "arena") and (Mock.now - (W.instanceAt or -100)) > 2 then
 		return fail(W, "forbidden", e.name .. " is asked for a buff in a battleground or an arena")
 	end
-	if i ~= #queue then
+	if i ~= #queue and not askNow(ns) then
 		return fail(W, "queue", ("%s's ask is queued ahead of %s"):format(e.name, queue[i + 1].name))
 	end
 	if e.class == W.me.class then return fail(W, "forbidden", e.name .. ", of the player's own class, is asked for a buff") end
