@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Words and emotes
+- **What the ask says** has a new line that names nobody: "Could any Priest here spare me Power Word: Fortitude?" In your own words, `{class}` is the class you are asking.
+- **Ask in** has an emote beside the whisper and `/say`. A whisper stays the default.
+
 ## 1.16.3
 
 *21 December 2026*

@@ -264,7 +264,7 @@ mutate("Prompt/Paint.lua",
 # ------------------------------------------------------------- the words
 
 mutate("Ask.lua",
-       "\tif db.ask.channel ~= \"SAY\" then\n",
+       "\tif channel == \"WHISPER\" then\n",
        "\tif true then\n",
        "ask: /say whispered",
        expect=LINES, script=S)

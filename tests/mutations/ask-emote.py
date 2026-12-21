@@ -1,0 +1,85 @@
+# Asking a class rather than a person, and asking by emote (Ask.lua):
+# tests/scenarios/ask-emote.lua.
+
+S = "runscenarios.py"
+ANY = "ask-emote: the line to any of a class names the class and nobody"
+CLASS = "ask-emote: {class} in my own words is their class"
+QUOTED = "ask-emote: an emote quotes the addon's lines"
+ROOM = "ask-emote: the quotes count against the macro's room"
+PRESS = "ask-emote: the press runs the emote"
+
+mutate("Ask.lua",
+       "\tlocal rp = db.ask.line ~= \"any\" and ns.InCharacter\n",
+       "\tlocal rp = ns.InCharacter\n",
+       "ask-emote: In character talks over the line to a class",
+       expect=ANY, script=S)
+
+mutate("Ask.lua",
+       "Ask.CHOICE_ORDER = { \"moment\", \"may\", \"mind\", \"any\", \"own\" }\n",
+       "Ask.CHOICE_ORDER = { \"moment\", \"may\", \"mind\", \"own\" }\n",
+       "ask-emote: the line to a class not offered",
+       expect=ANY, script=S)
+
+mutate("Ask.lua",
+       "\t\ttext = ns.Swap(text, \"{class}\", ns.ClassName(entry.class))\n",
+       "",
+       "ask-emote: {class} said as written",
+       expect=CLASS, script=S)
+
+mutate("Ask.lua",
+       "\t\ttext = ns.Swap(text, \"{class}\", ns.ClassName(entry.class))\n",
+       "\t\ttext = ns.Swap(text, \"{class}\", \"Priest\")\n",
+       "ask-emote: the class not named as the client names it",
+       expect=CLASS, script=S)
+
+mutate("Ask.lua",
+       "\t{ \"[%{%[%(<] *[cC][lL][aA][sS][sS] *[%}%]%)>]\", \"{class}\" },\n",
+       "",
+       "ask-emote: a loose class token said as written",
+       expect=CLASS, script=S)
+
+mutate("Ask.lua",
+       "Ask.CHANNELS = { WHISPER = true, SAY = true, EMOTE = true }\n",
+       "Ask.CHANNELS = { WHISPER = true, SAY = true }\n",
+       "ask-emote: the repair takes the emote for damage",
+       expect=QUOTED, script=S)
+
+mutate("Ask.lua",
+       "\t\tif text and quote and not asTyped then text = quote:format(text) end\n",
+       "",
+       "ask-emote: the addon's own lines not quoted",
+       expect=QUOTED, script=S)
+
+mutate("Ask.lua",
+       "\t\tif text and quote and not asTyped then text = quote:format(text) end\n",
+       "\t\tif text and quote then text = quote:format(text) end\n",
+       "ask-emote: my own words quoted",
+       expect=QUOTED, script=S)
+
+mutate("Core.lua",
+       "\t\task = {\n\t\t\tchannel = \"WHISPER\",\n",
+       "\t\task = {\n\t\t\tchannel = \"EMOTE\",\n",
+       "ask-emote: asks by emote out of the box",
+       expect=QUOTED, script=S)
+
+# The quotes put on after the line was measured.
+mutate("Ask.lua",
+       "\tlocal text = Fill(Ask.LINES[db.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]])\n"
+       "\tif text and #text <= room then return text end\n",
+       "\tlocal text = Fill(Ask.LINES[db.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]], true)\n"
+       "\tif text and #text <= room then return quote and quote:format(text) or text end\n",
+       "ask-emote: the quotes not counted",
+       expect=ROOM, script=S)
+
+mutate("Ask.lua",
+       "\telseif db.ask.channel == \"EMOTE\" then\n"
+       "\t\tout[#out + 1] = L[\"Emote: |cffffffff%s|r\"]:format(line)\n",
+       "",
+       "ask-emote: the tooltip says it whispers",
+       expect=PRESS, script=S)
+
+mutate("Options/Who.lua",
+       "\t\tsorting = { \"WHISPER\", \"SAY\", \"EMOTE\" },\n",
+       "\t\tsorting = { \"WHISPER\", \"SAY\" },\n",
+       "ask-emote: the emote not offered",
+       expect=PRESS, script=S)

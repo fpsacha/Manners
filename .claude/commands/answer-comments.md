@@ -13,7 +13,7 @@ the session).
    - STATUS.md's first section, *Where I left off*.
 2. **Read the comments.** Claude in Chrome on
    https://www.curseforge.com/wow/addons/manners/comments (signed in as
-   fpsacha; the built-in browser can read but not post). Expand *Read more*.
+   fpsacha; the built-in browser posts too while *My profile* there is fpsacha). Expand *Read more*.
    A top-level comment with no reply by fpsacha is new; so is a reply to one of
    ours that asks something. Then the Discord #help forum,
    https://discord.com/channels/1575227984262988058/1575233510829203619: a

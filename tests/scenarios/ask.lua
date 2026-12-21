@@ -694,9 +694,14 @@ do
 		if not ns then return end
 		local db = ns.db.profile
 		local _, spell = fortitude(ns)
-		if #ns.Ask.LINE_ORDER ~= 3 then fail(scenario, #ns.Ask.LINE_ORDER .. " plain lines to choose from, not three") end
-		local seen = {}
+		-- The three that name them; the line to any of a class is ask-emote.lua's.
+		local named = {}
 		for _, key in ipairs(ns.Ask.LINE_ORDER) do
+			if key ~= "any" then named[#named + 1] = key end
+		end
+		if #named ~= 3 then fail(scenario, #named .. " plain lines to choose from, not three") end
+		local seen = {}
+		for _, key in ipairs(named) do
 			local template = ns.Ask.LINES[key]
 			if type(template) ~= "string" or seen[template] then
 				fail(scenario, "the line " .. tostring(key) .. " is missing or written twice")

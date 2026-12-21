@@ -572,8 +572,8 @@ local defaults = {
 			ask = false,
 		},
 
-		-- How an ask is said (Ask.lua): a whisper or /say, which of the three
-		-- plain lines, and whether anybody is asked in a city or an inn.
+		-- How an ask is said (Ask.lua): a whisper, /say or an emote, which of
+		-- the plain lines, and whether anybody is asked in a city or an inn.
 		ask = {
 			channel = "WHISPER",
 			line = "moment",

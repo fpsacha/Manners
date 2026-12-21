@@ -12,12 +12,14 @@ mutate("Ask.lua",
        "\t-- My own words, ahead of the In character set: the player wrote them.\n"
        "\tif db.ask.line == \"own\" then\n"
        "\t\t-- Empty, Fill gives nil and the plain line below is said.\n"
-       "\t\tlocal text = Fill(Ask.CleanOwn(db.ask.own))\n"
+       "\t\tlocal text = Fill(Ask.CleanOwn(db.ask.own), true)\n"
        "\t\tif text and #text <= room then return text end\n"
        "\tend\n"
-       "\tlocal rp = ns.InCharacter\n"
+       "\t-- The line to any of their class names nobody, and every line in character\n"
+       "\t-- does: chosen, it is said as it is.\n"
+       "\tlocal rp = db.ask.line ~= \"any\" and ns.InCharacter\n"
        "\tif rp and rp.Active and rp.Active(db.speech) then\n",
-       "\tlocal rp = ns.InCharacter\n"
+       "\tlocal rp = db.ask.line ~= \"any\" and ns.InCharacter\n"
        "\tif rp and rp.Active and rp.Active(db.speech) then\n"
        "\t\tlocal own = db.ask.line == \"own\" and Fill(Ask.CleanOwn(db.ask.own)) or nil\n"
        "\t\tif false and own then return own end\n"
@@ -69,7 +71,8 @@ mutate("Options/Who.lua",
        expect="the box saved", script=S)
 
 mutate("Ask.lua",
-       "\treturn { moment = Ask.LINES.moment, may = Ask.LINES.may, mind = Ask.LINES.mind, own = L[\"My own words\"] }\n",
+       "\treturn { moment = Ask.LINES.moment, may = Ask.LINES.may, mind = Ask.LINES.mind, any = Ask.LINES.any,\n"
+       "\t\town = L[\"My own words\"] }\n",
        "\treturn Ask.LINES\n",
        "askown: no choice for my own words",
        expect="What the ask says has no My own words", script=S)

@@ -5,7 +5,7 @@
 -- turns that round on the player: when somebody of a class with such a buff is
 -- in your group or right beside you, an "ask" entry can come up on the prompt,
 -- last of everything on it. The press casts nothing and changes no target: its
--- macro is one spoken line, a whisper to them (or /say, as a choice).
+-- macro is one spoken line, a whisper to them (or /say or an emote, as a choice).
 --
 -- The rules, each held by tests/scenarios/ask.lua:
 --   * off until ticked (sources.ask);
@@ -62,22 +62,26 @@ Ask.nowUntil = nil
 -- the words
 ---------------------------------------------------------------------------
 
--- The three plain lines, chosen on Who to buff (ask.line).
-Ask.LINE_ORDER = { "moment", "may", "mind" }
+-- The plain lines, chosen on Words and emotes (ask.line). "any" names nobody,
+-- for /say and an emote: {class} is the class of the person on the prompt
+-- (Meta1337 on CurseForge, 21 December).
+Ask.LINE_ORDER = { "moment", "may", "mind", "any" }
 Ask.LINES = {
 	moment = L["Could I have {buff} when you have a moment, {name}? Thank you."],
 	may = L["{name}, may I ask you for {buff}, please?"],
 	mind = L["Hello {name}, would you mind casting {buff} on me? Thanks!"],
+	any = L["Could any {class} here spare me {buff}? Thank you."],
 }
 
 -- And the player's own words (ask.line "own", the text in ask.own; asked
--- for on CurseForge): {name} and {buff} as in the lines above, either left
+-- for on CurseForge): {name}, {class} and {buff} as in the lines above, any left
 -- out as the player likes. Said even with the In character set on, since
 -- the player wrote it; empty, or too long for the macro, the first line.
 Ask.OWN_MAX = 200
-Ask.CHOICE_ORDER = { "moment", "may", "mind", "own" }
+Ask.CHOICE_ORDER = { "moment", "may", "mind", "any", "own" }
 function Ask.Choices()
-	return { moment = Ask.LINES.moment, may = Ask.LINES.may, mind = Ask.LINES.mind, own = L["My own words"] }
+	return { moment = Ask.LINES.moment, may = Ask.LINES.may, mind = Ask.LINES.mind, any = Ask.LINES.any,
+		own = L["My own words"] }
 end
 
 -- A token written loosely ([buff], {buff], (Buff), < name >) is read as the
@@ -86,10 +90,11 @@ end
 local LOOSE_TOKENS = {
 	{ "[%{%[%(<] *[bB][uU][fF][fF] *[%}%]%)>]", "{buff}" },
 	{ "[%{%[%(<] *[nN][aA][mM][eE] *[%}%]%)>]", "{name}" },
+	{ "[%{%[%(<] *[cC][lL][aA][sS][sS] *[%}%]%)>]", "{class}" },
 }
 
 -- The own words as they may go into a macro: one line, no |, trimmed, and a
--- loosely written token read as {buff} or {name}. Only
+-- loosely written token read as {buff}, {name} or {class}. Only
 -- ASCII blanks count as space: a character whose last byte is 0xA0 (the
 -- Chinese for you, say) is no space, whatever a machine's locale says of
 -- that byte.
@@ -176,12 +181,15 @@ function ns.AskWanted()
 	return ns.AskLive() or Ask.NowOpen()
 end
 
+-- The channels an ask can go out in (ask.channel).
+Ask.CHANNELS = { WHISPER = true, SAY = true, EMOTE = true }
+
 -- ns.ClampSettings' repair for the two choices (the switches are repaired by
 -- type with every other leaf).
 function ns.AskClamp(profile)
 	local ask = profile.ask
 	if type(ask) ~= "table" then return end
-	if ask.channel ~= "WHISPER" and ask.channel ~= "SAY" then ask.channel = "WHISPER" end
+	if not Ask.CHANNELS[ask.channel] then ask.channel = "WHISPER" end
 	if Ask.LINES[ask.line] == nil and ask.line ~= "own" then ask.line = Ask.LINE_ORDER[1] end
 	ask.own = Ask.CleanOwn(ask.own)
 	Ask.ClampBlessings(ask)
@@ -616,18 +624,26 @@ end
 -- running.
 local function Compose(db, entry, room, avoid)
 	local spell = ns.BuffName(entry.buff)
-	local function Fill(template)
+	-- In an emote the client writes your name first, so a line of the addon's
+	-- own is quoted: Mortimer asks, "Could I have ...?" (as Speech.lua's are).
+	local quote = db.ask.channel == "EMOTE" and L['asks, "%s"'] or nil
+	local function Fill(template, asTyped)
 		-- First name only (Speech.lua, ns.SaidName): the words, never the whisper's address.
 		local text = ns.Swap(template, "{name}", ns.SaidName(entry.short or entry.name))
-		return Sanitize(ns.Swap(text, "{buff}", spell))
+		text = ns.Swap(text, "{class}", ns.ClassName(entry.class))
+		text = Sanitize(ns.Swap(text, "{buff}", spell))
+		if text and quote and not asTyped then text = quote:format(text) end
+		return text
 	end
 	-- My own words, ahead of the In character set: the player wrote them.
 	if db.ask.line == "own" then
 		-- Empty, Fill gives nil and the plain line below is said.
-		local text = Fill(Ask.CleanOwn(db.ask.own))
+		local text = Fill(Ask.CleanOwn(db.ask.own), true)
 		if text and #text <= room then return text end
 	end
-	local rp = ns.InCharacter
+	-- The line to any of their class names nobody, and every line in character
+	-- does: chosen, it is said as it is.
+	local rp = db.ask.line ~= "any" and ns.InCharacter
 	if rp and rp.Active and rp.Active(db.speech) then
 		local fits, others = {}, {}
 		for _, template in ipairs(Ask.POOL) do
@@ -648,8 +664,8 @@ local function Compose(db, entry, room, avoid)
 	return nil
 end
 
--- The macro for an ask: one line, `/w <name> <line>` or `/say <line>`, with
--- no target change and no cast. nil when no line can go: a name the chat box
+-- The macro for an ask: one line, `/w <name> <line>`, `/say <line>` or
+-- `/emote <line>`, with no target change and no cast. nil when no line can go: a name the chat box
 -- would read as somebody else's (Speech.lua: on WoW Forever a name is two
 -- words, and "/w Petra Could I..." is a whisper to Petra Could), or one that
 -- is not safe in a macro. `state` is the prompt's (or a list row's), where
@@ -658,9 +674,10 @@ end
 function Ask.MacroFor(entry, state)
 	local db = Profile()
 	if not (db and type(db.ask) == "table" and entry and entry.ask and entry.buff) then return nil end
-	local command = ns.CHANNEL_COMMANDS[db.ask.channel == "SAY" and "SAY" or "WHISPER"]
+	local channel = Ask.CHANNELS[db.ask.channel] and db.ask.channel or "WHISPER"
+	local command = ns.CHANNEL_COMMANDS[channel]
 	local to
-	if db.ask.channel ~= "SAY" then
+	if channel == "WHISPER" then
 		to = ns.WhisperName(entry)
 		if not to then return nil end
 		command = command .. " " .. to
@@ -1014,6 +1031,8 @@ function Ask.Summary(entry, slot)
 	local who = entry.short or entry.name or "?"
 	if db.ask.channel == "SAY" then
 		out[#out + 1] = L["Says: |cffffffff%s|r"]:format(line)
+	elseif db.ask.channel == "EMOTE" then
+		out[#out + 1] = L["Emote: |cffffffff%s|r"]:format(line)
 	else
 		out[#out + 1] = L["Whispers |cffffffff%s|r: |cffffffff%s|r"]:format(who, line)
 	end

@@ -30,7 +30,7 @@ of Pandaria Classic** and **retail**, in nine languages.
 - **Resurrection and cures** on the same button, and **courtesies** on request
   (water, portals, summons) with **Manners: Services**.
 - **Asking.** If you tick it, a press whispers one polite line to somebody who
-  could give you a buff you lack.
+  could give you a buff you lack, or asks aloud or by emote.
 - **A blessing for each class.** A paladin picks the blessing each class is
   offered first.
 - **Profiles that switch by themselves** for the world, dungeons, raids and
@@ -249,7 +249,8 @@ and arenas* (on) decides there. Under *Say a line when I buff someone*, *Say not
 and *Say my line in battlegrounds and arenas* (off) say where it goes. *Say a line in chat when I log in* can be unticked.
 *My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}` and `{buff}`.
 Pasting a settings string keeps those words when whispered thanks are already on.
-Asking for a buff you lack: *Wait between asks* (two minutes by default, 0 for
+Asking for a buff you lack: *Ask in* picks a whisper (the default), `/say` or an emote. *What the ask says* has a line to
+any of their class that names nobody, and your own words take `{class}` beside `{name}` and `{buff}`. *Wait between asks* (two minutes by default, 0 for
 none), *Someone I target can be asked at once* and *Lowest level to ask* set the
 pace; *Ask for my missing buffs now* (here, and the minimap menu) puts an ask
 first for a minute, in a city too, one person a press, even with asking off.

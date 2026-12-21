@@ -214,13 +214,14 @@ function X.checkAskMacro(W, macro, entry, label)
 	if db.sources.ask ~= true then
 		return fail(W, "speech", label .. ": an ask with asking off: " .. flat, nil, label .. ": an ask with asking off")
 	end
-	local say = type(db.ask) == "table" and db.ask.channel == "SAY"
+	local channel = type(db.ask) == "table" and db.ask.channel
+	local want = channel == "SAY" and "say" or channel == "EMOTE" and "emote" or "w"
 	local cmd = all[1]:match("^/(%S+)")
-	if cmd ~= (say and "say" or "w") then
+	if cmd ~= want then
 		return fail(W, "speech", ("%s: an ask speaks on /%s and its setting says /%s"):format(
-			label, tostring(cmd), say and "say" or "w"))
+			label, tostring(cmd), want))
 	end
-	if not say then
+	if want == "w" then
 		local who = ns.WhisperName(entry)
 		if type(who) ~= "string" or all[1]:sub(1, 4 + #who) ~= "/w " .. who .. " " then
 			return fail(W, "speech", ("%s: an ask of %s reads: %s"):format(label, tostring(who), all[1]), nil,

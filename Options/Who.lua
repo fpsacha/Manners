@@ -605,10 +605,10 @@ function Page.AddAskControls(args)
 	args.askChannel = {
 		type = "select",
 		name = L["Ask in"],
-		desc = L["A whisper reaches only the person you ask. /say is heard by everybody near you."],
+		desc = L["A whisper reaches only the person you ask. /say and an emote are seen by everybody near you, and an emote starts with your name."],
 		order = 14.6,
-		values = { WHISPER = L["A whisper to them"], SAY = L["/say, aloud"] },
-		sorting = { "WHISPER", "SAY" },
+		values = { WHISPER = L["A whisper to them"], SAY = L["/say, aloud"], EMOTE = L["/e, an emote"] },
+		sorting = { "WHISPER", "SAY", "EMOTE" },
 		hidden = off,
 		get = function() return ns.db.profile.ask.channel end,
 		set = function(_, v)
@@ -619,7 +619,7 @@ function Page.AddAskControls(args)
 	args.askLine = {
 		type = "select",
 		name = L["What the ask says"],
-		desc = L["{name} is their name and {buff} the spell. With the In character set chosen on %s, a line in character is said instead."]
+		desc = L["{name} is their name, {class} their class and {buff} the spell. The line to any {class} names nobody, for /say or an emote. With the In character set chosen on %s, a line in character is said instead of the first three."]
 			:format(TabOf("click.preset")),
 		order = 14.7,
 		width = "full",
@@ -636,7 +636,7 @@ function Page.AddAskControls(args)
 	args.askOwn = {
 		type = "input",
 		name = L["My own words"],
-		desc = L["What the ask says, in your own words, even with the In character set on. {name} is their name and {buff} the spell; leave {name} out and no name is said. One line. Left empty, the first line above is said."],
+		desc = L["What the ask says, in your own words, even with the In character set on. {name} is their name, {class} their class and {buff} the spell; leave {name} out and no name is said. One line. An emote starts with your name, so write what follows it: looks for a {class} with {buff}. Left empty, the first line above is said."],
 		order = 14.75,
 		width = "full",
 		hidden = function() return off() or ns.db.profile.ask.line ~= "own" end,

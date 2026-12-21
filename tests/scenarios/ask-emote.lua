@@ -1,0 +1,176 @@
+-- Asking a class rather than a person, and asking by emote (Ask.lua; Meta1337
+-- on CurseForge, 21 December: a {class} token, "to not target someone
+-- specifically when asking for buffs in /say", and /e for asks).
+--
+-- Every scenario name starts with "ask-emote:" so the mutations in
+-- tests/mutations/ask-emote.py can name the one that has to catch them.
+
+local dir, H = ...
+local fail, load = H.fail, H.load
+local strangers, freshPrompt, findOption, pressButton = H.strangers, H.freshPrompt, H.findOption, H.pressButton
+
+local TOUCHED = { "IsResting", "UnitAffectingCombat", "LOCALIZED_CLASS_NAMES_MALE" }
+
+-- As the queue files her: two names on Forever, one off it.
+local function anna() return Mock.surnames and "Anna Aim" or "Anna" end
+
+local function with(scenario, body)
+	local saved = {}
+	for _, name in ipairs(TOUCHED) do saved[name] = rawget(_G, name) end
+	rawset(_G, "IsResting", function() return false end)
+	rawset(_G, "UnitAffectingCombat", function() return false end)
+	Mock.reset()
+	Mock.class = "WARRIOR"
+	Mock.unitClass = "PRIEST"
+	Mock.playerHeld = {}
+	local undo = strangers({ nameplate1 = { "Anna", "Aim" } })
+	local ok, err = pcall(function()
+		local ns = load(scenario)
+		if not ns then return end
+		freshPrompt(ns, scenario)
+		ns.db.profile.sources.ask = true
+		ns.Ask.ARRIVE_SECONDS = 0
+		body(ns, ns.db.profile.ask, ns.SpellNameFor(ns.FindBuff("PRIEST", "fortitude").ranks[1]))
+		for _, e in ipairs(ns.errors or {}) do
+			fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
+		end
+	end)
+	undo()
+	for _, name in ipairs(TOUCHED) do rawset(_G, name, saved[name]) end
+	Mock.reset()
+	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end
+
+local function asking(ns)
+	for _, entry in ipairs(ns.BuildQueue()) do
+		if entry.ask then return entry end
+	end
+	return nil
+end
+
+local function macroFor(ns)
+	local entry = asking(ns)
+	return entry and (ns.Ask.MacroFor(entry, {})) or nil
+end
+
+local function same(scenario, what, got, want)
+	if got ~= want then fail(scenario, what .. " is |" .. tostring(got) .. "|, not |" .. tostring(want) .. "|") end
+end
+
+local function inCharacter(ns)
+	ns.db.profile.speech.presetChoice = "incharacter"
+	ns.db.profile.speech.phrases = ns.PhraseSetText("incharacter")
+	return ns.InCharacter.Active(ns.db.profile.speech)
+end
+
+-- ------------------------------------------------------------------ 1
+do
+	local scenario = "ask-emote: the line to any of a class names the class and nobody"
+	with(scenario, function(ns, ask, spell)
+		ask.line, ask.channel = "any", "SAY"
+		ns.AskClamp(ns.db.profile)
+		same(scenario, "the choice after the repair", ask.line, "any")
+		local want = "/say Could any Priest here spare me " .. spell .. "? Thank you."
+		same(scenario, "the ask", macroFor(ns), want)
+		-- Every line in character names the person: the one that does not stands.
+		if not inCharacter(ns) then fail(scenario, "SKIPPED -- the In character set is not what speaks") end
+		same(scenario, "the ask with In character on", macroFor(ns), want)
+		local line = findOption(ns.optionsTable, "askLine")
+		local values = line and line.values()
+		if not (values and values.any == ns.Ask.LINES.any) then fail(scenario, "What the ask says does not offer it") end
+		local listed = false
+		for _, key in ipairs(line and line.sorting() or {}) do listed = listed or key == "any" end
+		if not listed then fail(scenario, "What the ask says leaves it out of its order") end
+	end)
+end
+
+-- ------------------------------------------------------------------ 2
+do
+	local scenario = "ask-emote: {class} in my own words is their class, as the client names it"
+	with(scenario, function(ns, ask, spell)
+		ask.line, ask.channel = "own", "SAY"
+		ask.own = "Any {class} about with {buff}?"
+		same(scenario, "the ask", macroFor(ns), "/say Any Priest about with " .. spell .. "?")
+		rawset(_G, "LOCALIZED_CLASS_NAMES_MALE", { PRIEST = "Priester" })
+		same(scenario, "the ask on a German client", macroFor(ns), "/say Any Priester about with " .. spell .. "?")
+		for _, text in ipairs({ "[class]", "(Class)", "{ CLASS }", "<class>", "{class]" }) do
+			same(scenario, text .. " cleaned", ns.Ask.CleanOwn(text), "{class}")
+		end
+		same(scenario, "a bare word cleaned", ns.Ask.CleanOwn("a class act"), "a class act")
+	end)
+end
+
+-- ------------------------------------------------------------------ 3
+do
+	local scenario = "ask-emote: an emote quotes the addon's lines and says my own words as typed"
+	with(scenario, function(ns, ask, spell)
+		if ns.defaults.profile.ask.channel ~= "WHISPER" then
+			fail(scenario, "asks go out in " .. tostring(ns.defaults.profile.ask.channel) .. " out of the box")
+		end
+		ask.channel = "EMOTE"
+		ns.AskClamp(ns.db.profile)
+		same(scenario, "the channel after the repair", ask.channel, "EMOTE")
+		for _, key in ipairs(ns.Ask.LINE_ORDER) do
+			ask.line = key
+			local text = ns.Ask.LINES[key]:gsub("{name}", anna()):gsub("{class}", "Priest"):gsub("{buff}", spell)
+			same(scenario, "the line " .. key, macroFor(ns), '/emote asks, "' .. text .. '"')
+		end
+		ask.line, ask.own = "own", "looks around for a {class} with {buff}."
+		same(scenario, "my own words", macroFor(ns), "/emote looks around for a Priest with " .. spell .. ".")
+		-- None written: the first line, quoted.
+		ask.own = ""
+		local first = ns.Ask.LINES.moment:gsub("{name}", anna()):gsub("{buff}", spell)
+		same(scenario, "no words of my own", macroFor(ns), '/emote asks, "' .. first .. '"')
+		-- And the In character lines, which are speech too.
+		ask.line = "moment"
+		if not inCharacter(ns) then fail(scenario, "SKIPPED -- the In character set is not what speaks") end
+		local spoken = {}
+		for _, text in ipairs(ns.Ask.POOL) do
+			spoken['/emote asks, "' .. text:gsub("{name}", anna()):gsub("{buff}", spell) .. '"'] = true
+		end
+		local got = macroFor(ns)
+		if not spoken[got] then fail(scenario, "in character the emote is |" .. tostring(got) .. "|") end
+	end)
+end
+
+-- ------------------------------------------------------------------ 4
+do
+	local scenario = "ask-emote: the quotes count against the macro's room"
+	with(scenario, function(ns, ask)
+		ask.channel = "EMOTE"
+		local whole = macroFor(ns)
+		if type(whole) ~= "string" then fail(scenario, "no ask by emote at all") return end
+		local limit = ns.MACRO_LIMIT
+		ns.MACRO_LIMIT = #whole
+		local fits = macroFor(ns)
+		ns.MACRO_LIMIT = #whole - 1
+		local over = macroFor(ns)
+		ns.MACRO_LIMIT = limit
+		same(scenario, "the ask with just enough room", fits, whole)
+		if over ~= nil then fail(scenario, "a line one letter too long is armed: |" .. tostring(over) .. "|") end
+	end)
+end
+
+-- ------------------------------------------------------------------ 5
+do
+	local scenario = "ask-emote: the press runs the emote, and the tooltip says so"
+	with(scenario, function(ns, ask, spell)
+		local where = findOption(ns.optionsTable, "askChannel")
+		if not (where and where.values.EMOTE) then fail(scenario, "Ask in has no emote") return end
+		local listed = false
+		for _, key in ipairs(where.sorting) do listed = listed or key == "EMOTE" end
+		if not listed then fail(scenario, "Ask in leaves the emote out of its order") end
+		where.set(nil, "EMOTE")
+		ns.Prompt:Refresh()
+		local text = ns.Ask.LINES.moment:gsub("{name}", anna()):gsub("{buff}", spell)
+		local want = '/emote asks, "' .. text .. '"'
+		local entry = asking(ns)
+		if not entry then fail(scenario, "nobody to ask") return end
+		local summary = table.concat(ns.Ask.Summary(entry, {}), "\n")
+		if not summary:find('Emote: |cffffffffasks, "' .. text .. '"|r', 1, true) then
+			fail(scenario, "the tooltip says |" .. summary .. "|")
+		end
+		same(scenario, "the press", pressButton(ns), want)
+		if asking(ns) then fail(scenario, "asked again right after the press") end
+	end)
+end
