@@ -84,7 +84,7 @@ mutate(WIDGETS, "\tif not (row.off and item and item.def and item.path) then ret
        "ux-redesign: the reason shows on a control that is not greyed",
        expect="ux-redesign: a greyed control says which switch greys it", script=S)
 
-mutate(LAYOUT, "\t\t\tif db and db.filters.quietInTowns == true then\n",
+mutate(LAYOUT, "\t\t\tif ns.OptionsPage.TownsQuiet() then\n",
        "\t\t\tif false then\n",
        "ux-redesign: Only in cities and inns greyed with no word of why",
        expect="ux-redesign: a greyed control says which switch greys it", script=S)
@@ -95,12 +95,12 @@ mutate("Options/Start.lua",
        "ux-redesign: both chat switches can be on",
        expect="ux-redesign: the chat switch greys while all Manners lines are hidden", script=S)
 
-mutate("Options/Who.lua", "disabled = function() return not S().strangers or F().quietInTowns == true end,",
+mutate("Options/Who.lua", "disabled = function() return not S().strangers or Page.TownsQuiet() end,",
        "disabled = function() return not S().strangers end,",
        "ux-redesign: Only in cities and inns live under Offer nothing in cities and inns",
        expect="ux-redesign: Only in cities and inns greys under Offer nothing", script=S)
 
-mutate(LAYOUT, "\t\t\tif db and db.filters.quietInTowns == true then\n",
+mutate(LAYOUT, "\t\t\tif ns.OptionsPage.TownsQuiet() then\n",
        "\t\t\tif false then\n",
        "ux-redesign: Only in cities and inns greyed says the wrong switch",
        expect="ux-redesign: Only in cities and inns greys under Offer nothing", script=S)

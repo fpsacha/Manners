@@ -83,7 +83,8 @@ local function NothingToGive(db)
 		and prompt.thankEmote ~= true and prompt.thankWhisper ~= true
 end
 
-function ns.NothingToGiveHint()
+-- `unnamed`: the game did not say who it was, so /thank alone would thank nobody.
+function ns.NothingToGiveHint(unnamed)
 	if nothingSaid then return false end
 	local db = ns.db
 	if not (db and db.profile and db.char) then return false end
@@ -98,6 +99,13 @@ function ns.NothingToGiveHint()
 	local told = type(hints.nothing) == "number" and hints.nothing or 0
 	if told >= UNNAMED_SESSIONS then return false end
 	hints.nothing = told + 1
+	if unnamed and db.profile.prompt.thankUnseen ~= true then
+		ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. %s and %s, both on %s (|cffffd100/manners|r), thank them instead."]:format(
+			"|cffffd100" .. L["/thank people who buff me"] .. "|r",
+			"|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
+			"|cffffd100" .. ns.TabName("click.thankEmote") .. "|r"))
+		return true
+	end
 	ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. %s on %s (|cffffd100/manners|r) thanks them instead."]:format(
 		"|cffffd100" .. L["/thank people who buff me"] .. "|r",
 		"|cffffd100" .. ns.TabName("click.thankEmote") .. "|r"))
@@ -122,7 +130,7 @@ function ns.UnnamedBuffHint(unseen)
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.verbose ~= true then return false end
 	local off = ns.FriendlyPlatesOff()
 	if not off then return false end
-	if NothingToGive(db) then return ns.NothingToGiveHint() end
+	if NothingToGive(db) then return ns.NothingToGiveHint(true) end
 	local hints = db.char.hints
 	local told = type(hints) == "table" and type(hints.unnamed) == "number" and hints.unnamed or 0
 	unnamedSaid = true
@@ -185,7 +193,7 @@ function ns.UnmatchedBuffHint(_, seen)
 	if not (db and db.profile and db.char) then return false end
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.enabled == false
 		or db.profile.verbose ~= true or CandidateAlreadyOffered(seen) then return false end
-	if NothingToGive(db) then return ns.NothingToGiveHint() end
+	if NothingToGive(db) then return ns.NothingToGiveHint(true) end
 	unmatchedSaid = true
 	local off = ns.FriendlyPlatesOff()
 	if off then

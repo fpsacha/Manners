@@ -69,6 +69,20 @@ module waits for with the other place that reads the same event, since the suite
 proves what its author typed; and list what a settled press wrote, then check the late
 refusal takes back every line of that list.
 
+Three more from the second pass of the same day:
+
+- **Give your own fixes to somebody who did not write them.** A reviewer handed only
+  `git diff <before>..<after>` found six faults in nineteen fixes, one of them new; the
+  same on the next forty-three found nine, and on those nine, seven, all small. Do it
+  again until a round finds nothing that matters.
+- **Read Blizzard's own documentation, not the mock.** `Blizzard_APIDocumentationGenerated`
+  says of every event and call what comes in which place and what is hidden
+  (`SecretReturns`, `SecretWhenAurasRestricted`, `RequiresNonSecretAura`: a hidden aura is
+  answered with nothing, not with a secret). Six of the mock's or a scenario's own stubs
+  were wrong in the same way as the code they tested.
+- **Read a tooltip against the code it describes**, number by number, and a greyed control
+  against the code that obeys its setting: greyed is a promise that it changes nothing.
+
 ## Fix only what the case proves
 
 Before each edit:

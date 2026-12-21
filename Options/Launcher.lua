@@ -271,17 +271,32 @@ end
 -- and still worth a Skip, and nobody after them is going to be offered.
 --
 -- An eighth, `kind`, names the branch the line came from -- off, unlocked,
--- snoozed, ownoff, mounted, fishing, crafting, ownwatch, askwatch, noclass, nothing, blocked,
+-- snoozed, otherwatch, ownoff, mounted, fishing, crafting, ownwatch, askwatch, noclass, nothing, blocked,
 -- unlearned, placeheld, mana, passersheld, plates, watching -- so the options
 -- window's status strip can show only the states
 -- that keep the prompt from doing what the player expects. The tooltip and
 -- the menu ignore it.
+
+-- What still comes up on the prompt with no buff to give anybody: the group's dead, a
+-- cure, a service asked for (Core.lua, ns.CanCastAnything, asks the same).
+local function OtherWork()
+	return (ns.caps.res and ns.Resurrect ~= nil and ns.Resurrect.Wanted())
+		or (ns.CuresWanted ~= nil and ns.CuresWanted())
+		or (ns.Courtesy ~= nil and ns.Courtesy.Active ~= nil and ns.Courtesy.Active())
+end
+
 local function LauncherState()
 	local class = ns.caps and ns.caps.class
 	local snoozeLeft = ns.SnoozeLeft and ns.SnoozeLeft()
 	local held = HeldInFight()
 	-- A hunter or a shaman with one of their own buffs learned.
 	local ownOnly = ns.OwnBuffsOnly()
+	-- Nobody to buff with anything learned, and none of its own, but the prompt comes up all
+	-- the same (a retail monk, or a shaman of Classic Era, who can raise the dead): held back
+	-- by the mount and by the place like any other, and "Nothing to do" is not said over it.
+	-- Not where the player switched every buff off, or his own: that line comes with the
+	-- button that puts it right.
+	local other = not ownOnly and ns.caps.anyKnown ~= true and not ns.OwnBuffsLive() and OtherWork()
 	if not Enabled() then
 		-- Switched off in a fight leaves the panel the fight froze on screen,
 		-- and a press on it still casts. "No prompt will appear" is false for
@@ -363,19 +378,19 @@ local function LauncherState()
 		if ownOnly then return true, L["Watching your own buffs."], 0.4, 0.9, 0.4, nil, nil, "ownwatch" end
 		return true, L["Watching your own buffs; nothing is offered to anybody else: %s."]
 			:format(ns.NothingToCast()), 0.4, 0.9, 0.4, true, nil, "ownwatch"
-	elseif not HasClassBuffs() and ns.AskLive and ns.AskLive() then
+	elseif not other and not HasClassBuffs() and ns.AskLive and ns.AskLive() then
 		-- Nothing to give and nothing of its own, with asking on (Ask.lua):
 		-- the prompt is for whoever could give this character a buff.
 		return true, L["Watching for somebody to ask for a buff."], 0.4, 0.9, 0.4, nil, nil, "askwatch"
 	elseif not HasClassBuffs() and ns.Beast and ns.Beast.Live() then
 		-- A hunter with no aspect learned yet and his pet to care for (HunterPet.lua).
 		return true, L["Watching your own buffs."], 0.4, 0.9, 0.4, nil, nil, "ownwatch"
-	elseif class and ns.CLASSES_WITHOUT_BUFFS and ns.CLASSES_WITHOUT_BUFFS[class] then
+	elseif not other and class and ns.CLASSES_WITHOUT_BUFFS and ns.CLASSES_WITHOUT_BUFFS[class] then
 		return false, L["Nothing to do: %s"]:format(ns.NO_CLASS_BUFFS), 1, 0.82, 0, nil, nil, "noclass"
-	elseif not HasClassBuffs() then
+	elseif not other and not HasClassBuffs() then
 		return false, L["Nothing to cast on this character -- %s on %s says why."]:format(L["What Manners can see"], ns.TabName("diagnostics.diag")), 1, 0.82, 0,
 			nil, nil, "nothing"
-	elseif not ns.ResolveBuff(true) then
+	elseif not other and not ns.ResolveBuff(true) then
 		if ns.caps.anyKnown then
 			return false, L["Nothing will be offered: %s."]:format(ns.NothingToCast()), 1, 0.5, 0.5, true,
 				nil, "blocked"
@@ -403,6 +418,10 @@ local function LauncherState()
 	if place then return true, place, 1, 0.82, 0, true, nil, "placeheld" end
 	local mana = SavingManaLine()
 	if mana then return true, mana, 1, 0.82, 0, true, nil, "mana" end
+	if other then
+		return true, L["No buff of yours to offer, but the prompt still comes up for what else you do here: a resurrection, a cure or a service."],
+			0.4, 0.9, 0.4, true, nil, "otherwatch"
+	end
 	if PassersHeld() then
 		-- Passers-by are left alone out here by choice: green, the group watched,
 		-- and before the nameplates, which matter to nobody it would offer.
@@ -427,7 +446,7 @@ ns.LauncherState = LauncherState
 -- launcher's own line first, then each rule it stopped short of (a city rule
 -- and the mana floor at once), so the page answers "why is nothing offered?"
 -- whole. Empty when nothing holds it back.
-local WATCHING = { watching = true, ownwatch = true, askwatch = true }
+local WATCHING = { watching = true, ownwatch = true, askwatch = true, otherwatch = true }
 function Page.HoldLines()
 	local out = {}
 	local _, line, _, _, _, _, _, kind = LauncherState()

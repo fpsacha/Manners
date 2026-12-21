@@ -1032,7 +1032,9 @@ local function MacroFor(slot)
 		-- A cast under way refuses an item's use: the press stops it first, as a spell's does.
 		return (row.stop and "/stopcasting\n" or "") .. table.concat(lines, "\n")
 	end
-	local stop = row.stop and "/stopcasting\n" or ""
+	-- Never before a spell with a cast time of its own (a heal): a second press while
+	-- the card is still lit would cut short the very cast the first began.
+	local stop = row.stop and (slot.id == nil or ns.CastMs(slot.id) == 0) and "/stopcasting\n" or ""
 	if row.self then
 		if caps.conditionalTargeting then
 			slot.shape = "[@player]"
@@ -1121,10 +1123,11 @@ end
 
 -- Where the combat prompt sits by default: just above the buff prompt, so the
 -- two never share a spot (each takes its own clicks).
+-- By the prompt's height as drawn (Around: a scale of its own counts), or the row's
+-- own place would be one that Fit refuses for sitting on the prompt.
 local function DefaultY(h)
-	local ph = R.button and R.button:GetHeight()
-	if type(ph) ~= "number" or ph <= 0 then ph = 44 end
-	return math.floor(ph / 2 + h / 2 + ROW_GAP + 0.5)
+	local _, half = Moments.Around()
+	return math.floor((half or 22) + h / 2 + ROW_GAP + 0.5)
 end
 
 Priority = function(slot)
@@ -1613,7 +1616,7 @@ Place = function(p)
 	-- The bar and a mover on each card only while the cards are being moved; a look
 	-- tried or a setting shown has the grid alone (Modules/Combat/Placement.lua).
 	if Moments.Move then Moments.Move.Show(previewing == true and moving == true, stacked) end
-	Moments.placed = { side = stack and "stack" or (grow or "right"), w = W, h = H,
+	Moments.placed = { side = stack and "stack" or (grow or "right"), w = W, h = H, look = CombatStyle(p),
 		cols = stack and 1 or perLine, perCol = stack and 1 or lines, n = placedN, rightwards = grow ~= "left" }
 	return "prompt"
 end
@@ -1986,6 +1989,13 @@ function Moments:Refresh(keepLit)
 	end
 end
 
+-- Whether the cards still have the size and the look they were placed with.
+local function SameShape(p)
+	local at = Moments.placed
+	local W, H = Moments.CardSize(p)
+	return type(at) == "table" and at.w == W and at.h == H and at.look == CombatStyle(p)
+end
+
 -- Whether a scan has anything to do here. With nothing learned and nothing ever
 -- made: one field read and no question to the client. Once made, plain fields
 -- are compared and the lockdown is asked only when one changed.
@@ -2002,9 +2012,19 @@ function Moments:Wanted()
 			local m = db.moments
 			-- The prompt's shape (a drag, a look, the font, the scale, the list: all end
 			-- in ApplyStyle, which moves the serial) and the card size.
-			if (Prompt.state and Prompt.state.styleSerial) ~= placedSerial
-				or (type(m) == "table" and m.cardSize or nil) ~= placedSize then
+			local serial = Prompt.state and Prompt.state.styleSerial
+			if (type(m) == "table" and m.cardSize or nil) ~= placedSize then
 				changed = true
+			elseif serial ~= placedSerial then
+				-- A refresh ends a preview and a move, so under one the cards are shown
+				-- again as they were (Restyle), and only when something of them changed:
+				-- every nudge of the prompt in the move mode moves the serial too.
+				if not previewing then
+					changed = true
+				elseif not InCombatLockdown() then
+					placedSerial = serial
+					if not SameShape(db.prompt) then ns.Guard("combat prompt look", Moments.Restyle) end
+				end
 			elseif mine and type(m) == "table" then
 				for _, entry in ipairs(mine.list) do
 					if (m[entry.row.key] == true) ~= (settledOn[entry.row.key] == true) then
@@ -2618,6 +2638,7 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		return Schedule()
 	end
 	if event == "PLAYER_TARGET_CHANGED" then
+		Sense.targets = Sense.targets + 1
 		Sense.try = nil
 		for n = 1, MAX do
 			local slot = slots[n]

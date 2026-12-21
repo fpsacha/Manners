@@ -79,14 +79,65 @@ function Layout.PlaceBelow(button, relative, profile)
 	button:SetSize(size, size)
 end
 
-function Layout.RightOf(...)
-	for index = 1, select("#", ...) do
-		local component = select(index, ...)
-		if component and type(component.Button) == "function" then
-			local button = component:Button()
-			local macro = button and button:GetAttribute("macrotext1")
-			if type(macro) == "string" and macro ~= "" then return button end
-		end
+-- Whether the place at the right of a button centred at x, y (from the buff prompt's
+-- centre) is clear of the prompt, for a column of `rows` buttons there: a cover on the
+-- prompt would take every click of it for the whole fight.
+local function RightClear(profile, x, y, rows)
+	local hw, hh = ns.Moments.Around()
+	if not hw then return true end
+	local size = Layout.Size(profile)
+	local step = size + GAP
+	for n = 0, rows - 1 do
+		if math.abs(x + step) < hw + size / 2 and math.abs(y - n * step) < hh + size / 2 then return false end
 	end
-	return ns.Prompt.regions.button
+	return true
+end
+
+-- The break-free button, for a fight button that hangs at its right, or nil: nobody has
+-- it, or it was put at the prompt's left, where its right is the prompt itself. The
+-- place is read only for one that has been moved: by default it is the prompt's right.
+function Layout.BesideBreakFree(profile, rows)
+	local bf = ns.BreakFree
+	local button = bf and bf.Applies() and bf:Button() or nil
+	if not button then return nil end
+	local x, y = Layout.Spot("@breakfree")
+	if x and not RightClear(profile, x, y, rows or 1) then return nil end
+	return button
+end
+
+-- What the reactive wards (two, one under the other) hang at the right of: the cure's
+-- button or break free, the first of them armed with that place clear of the prompt and
+-- of the other one; else the prompt. With neither ever moved it is simply the first of
+-- them, as each hangs at the right of the one before.
+local function Armed(component)
+	local button = component and type(component.Button) == "function" and component:Button()
+	local macro = button and button:GetAttribute("macrotext1")
+	return type(macro) == "string" and macro ~= "" and button or nil
+end
+
+function Layout.WardsBeside(profile)
+	local cure, bf = Armed(ns.CureFight), Armed(ns.BreakFree)
+	local cx, cy = Layout.Spot("@cure")
+	local bx, by = Layout.Spot("@breakfree")
+	local prompt = ns.Prompt.regions.button
+	if not cx and not bx then return cure or bf or prompt end
+	local hw = ns.Moments.Around()
+	if not hw then return cure or bf or prompt end
+	local size = Layout.Size(profile)
+	local step = size + GAP
+	local rows = cure and ns.CureFight:Button(2) and 2 or 1
+	-- Where each is, from the prompt's centre: its own place, or at the prompt's right;
+	-- a cure never moved is at break free's right while that is clear (BesideBreakFree).
+	if bf and not bx then bx, by = hw + GAP + size / 2, 0 end
+	if cure and not cx then
+		if bf and RightClear(profile, bx, by, rows) then cx, cy = bx + step, by else cx, cy = hw + GAP + size / 2, 0 end
+	end
+	-- Two wards at x, y against `n` buttons of one column at ox, oy.
+	local function Over(x, y, ox, oy, n)
+		if math.abs(x - ox) >= size then return false end
+		return y + size / 2 > oy - (n - 1) * step - size / 2 and y - step - size / 2 < oy + size / 2
+	end
+	if cure and RightClear(profile, cx, cy, 2) and not (bf and Over(cx + step, cy, bx, by, 1)) then return cure end
+	if bf and RightClear(profile, bx, by, 2) and not (cure and Over(bx + step, by, cx, cy, rows)) then return bf end
+	return prompt
 end

@@ -580,8 +580,7 @@ do
 	})
 	ns.db.profile.sources.self = true
 	ns.db.profile.ownBuffs.apart = true
-	ns.db.profile.prompt.locked = false
-	ns.Supplies:Refresh()
+	ns.addon:HandleSlash("unlock")
 	local supplies = ns.Supplies:Button()
 	if not (supplies and supplies:IsShown()) then
 		fail(scenario, "the My Buffs supplies frame was not visible before suspension")
@@ -635,6 +634,8 @@ do
 	if journalFrame and not (journalFrame.events and next(journalFrame.events)) then
 		fail(scenario, "My Buffs did not resume its companion event registrations")
 	end
+	-- In the move again, as the next of its scans has it.
+	ns.PromptMove.Sync()
 	if ns.Supplies:Button() ~= supplies or not supplies:IsShown() then
 		fail(scenario, "My Buffs did not resume its existing supplies button")
 	end
@@ -934,4 +935,56 @@ do
 	if ns.Setup.OwnProfileExists() then
 		fail(scenario, "migration-only profile state made the character profile count as real")
 	end
+end
+
+do
+	local scenario = "modules: the chooser never takes a player off the page they are on"
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		Mock.runTimers(2)
+		ns.db.profile.moduleWelcome1125 = true
+		ns.OpenOptions("profiles")
+		if not ns.OptionsOpen() then fail(scenario, "SKIPPED -- the window did not open") end
+		-- Reset this profile, or a new one: the mark is gone with the rest.
+		ns.db.profile.moduleWelcome1125 = nil
+		ns.addon:RefreshConfig("OnProfileReset")
+		Mock.runTimers(2)
+		if ns.WindowUI.page ~= "profiles" then fail(scenario, "a reset threw the window onto " .. tostring(ns.WindowUI.page)) end
+		if ns.db.profile.moduleWelcome1125 ~= true then fail(scenario, "it would do so at the next login") end
+	end
+	Mock.reset()
+end
+
+do
+	local scenario = "modules migration: a profile AceDB has only just made is no profile from before the modules"
+	for _, case in ipairs({ { "new", false }, { "saved", true } }) do
+		Mock.reset()
+		Mock.sv.profile = {}
+		local realDB = rawget(_G, "MannersDB")
+		-- AceDB files the table of a new profile as `db.profile` is first read, under any
+		-- name but the one asked for here: only the name says it was there before.
+		local profiles = { ["made as it was read"] = Mock.sv.profile }
+		if case[2] then profiles.Default = Mock.sv.profile end
+		rawset(_G, "MannersDB", { profiles = profiles })
+		local AceDB = LibStub("AceDB-3.0")
+		local realNew = AceDB.New
+		AceDB.New = function(...)
+			local db = realNew(...)
+			db.GetCurrentProfile = function() return "Default" end
+			return db
+		end
+		local ns = load(scenario)
+		if ns then
+			drive(scenario, ns)
+			AceDB.New = realNew
+			if ns.addon.legacyModuleDatabase ~= case[2] then
+				fail(scenario, ("a %s profile reads as %s"):format(case[1], tostring(ns.addon.legacyModuleDatabase)))
+			end
+		end
+		AceDB.New = realNew
+		rawset(_G, "MannersDB", realDB)
+	end
+	Mock.reset()
 end

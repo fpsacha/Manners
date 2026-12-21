@@ -43,7 +43,7 @@ mutate("Modules/Combat/MendPet.lua",
        expect="Combat missed pet health events", script="runscenarios.py")
 
 mutate("Modules/Combat/MendPet.lua",
-       "(bf and bf.Applies() and bf:Button() or nil) ~= nil",
-       "(bf and bf.Applies() and bf:Button()) ~= nil",
+       "\treturn (Layout.BesideBreakFree(p) ~= nil) ~= placedBeside\n",
+       "\treturn (Layout.BesideBreakFree(p) ~= false) ~= placedBeside\n",
        "audit December: Mend Pet always needs a refresh",
        expect="a settled Mend Pet", script="runscenarios.py")

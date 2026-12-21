@@ -81,7 +81,7 @@ function Page.BuildWhenTab()
 				-- How the moment is worked out, then the favour exception:
 				-- a timer that cannot be read holds back a top-up, never a
 				-- buff owed.
-				desc = L["In minutes."] .. " " .. L["Manners tops a buff up shortly before it ends: about a tenth of its length, so a minute before for a ten-minute buff and five minutes for an hour. This is the most it will ever take."]
+				desc = L["In minutes."] .. " " .. L["Manners tops a buff up shortly before it ends: about a tenth of its length, so a minute before for a ten-minute buff and five minutes for an hour, and never earlier than this. Only your own buffs come half as early again, and in a raid or dungeon all of them as much earlier as you set below."]
 					.. " " .. L["Someone whose time left cannot be read is not offered a top-up, unless they buffed you."],
 				order = 3,
 				min = 1,

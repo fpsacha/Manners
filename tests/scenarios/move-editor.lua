@@ -546,3 +546,149 @@ do
 	end
 	done()
 end
+
+-- [second pass]
+-- An undead with break free, the cure and the wards: what hangs at break free's right.
+local function undead(scenario)
+	Mock.reset()
+	Mock.setFlavour("vanilla")
+	Mock.class = "MAGE"
+	Mock.playerRace = "Scourge"
+	Mock.knownSpells = { [7744] = true, [10225] = true, [28609] = true, [475] = true }
+	Mock.screenWidth, Mock.screenHeight = 2000, 800
+	local ns = load(scenario)
+	if not ns then return nil end
+	drive(scenario, ns)
+	local p = ns.db.profile.prompt
+	p.breakFree, p.cureFight, p.reactiveWards = true, true, true
+	local prompt = ns.Prompt:GetButton()
+	prompt:SetSize(220, 44)
+	prompt.GetCenter = function() return 600, 100 end
+	ns.Guard("probe", ns.ProbeCapabilities)
+	ns.BreakFree:Refresh()
+	ns.CureFight:Refresh()
+	ns.ReactiveWards:Refresh()
+	local bf, cure, ward = ns.BreakFree:Button(), ns.CureFight:Button(), ns.ReactiveWards:Button("fire")
+	if not (bf and cure and ward) then fail(scenario, "SKIPPED -- not every button was made") return nil end
+	return ns, bf, cure, ward, prompt
+end
+
+local function hangsOn(button) return button.points[#button.points][2] end
+
+do
+	local scenario = "move-editor: break free attached at the prompt's left leaves the other fight buttons clear of the prompt"
+	local ns, bf, cure, ward, prompt = undead(scenario)
+	if ns then
+		local m = ns.db.profile.moments
+		if hangsOn(cure) ~= bf then fail(scenario, "SKIPPED -- the cure does not hang on break free to begin with") end
+		-- A profile that already has it there, the cure never moved.
+		m.attach = { ["@breakfree"] = "left" }
+		ns.BreakFree.Replace()
+		ns.addon:Tick()
+		if hangsOn(cure) == bf then fail(scenario, "the cure's button lies on the prompt, at break free's right") end
+		local right = hangsOn(ward)
+		if right == bf then fail(scenario, "Fire Ward's button lies on the prompt, at break free's right") end
+		if right ~= cure then fail(scenario, "Fire Ward does not keep its place after the cure") end
+		-- The cure itself at the left: the ward is not put after it either.
+		m.attach = { ["@cure"] = "left" }
+		ns.BreakFree.Replace()
+		ns.CureFight.Replace()
+		ns.addon:Tick()
+		if hangsOn(ward) == cure then fail(scenario, "Fire Ward's button lies on the prompt, at the cure's right") end
+		if hangsOn(ward) ~= bf then fail(scenario, "Fire Ward does not go after break free instead") end
+		-- Break free just left of a cure at the prompt's left: its right is the cure's place.
+		m.attach, m.places = { ["@cure"] = "left" }, { ["@breakfree"] = { x = -171, y = 0 } }
+		ns.BreakFree.Replace()
+		ns.CureFight.Replace()
+		ns.addon:Tick()
+		if hangsOn(ward) == bf then fail(scenario, "Fire Ward's button lies on the cure's, at break free's right") end
+		-- And the cure never moved, at break free's right out there: the same.
+		m.attach, m.places = nil, { ["@breakfree"] = { x = -211, y = 0 } }
+		ns.BreakFree.Replace()
+		ns.CureFight.Replace()
+		ns.addon:Tick()
+		if hangsOn(cure) == bf and hangsOn(ward) == bf then fail(scenario, "the cure and Fire Ward are both at break free's right") end
+		m.places = nil
+		-- Above the prompt there is room at its right.
+		m.attach = { ["@breakfree"] = "above" }
+		ns.BreakFree.Replace()
+		ns.CureFight.Replace()
+		ns.addon:Tick()
+		if hangsOn(cure) ~= bf then fail(scenario, "above the prompt the cure no longer hangs on break free") end
+		if ns.CureFight:Wanted() or ns.ReactiveWards:Wanted() then fail(scenario, "an idle scan has them placed again") end
+	end
+	done()
+end
+
+do
+	local scenario = "move-editor: attaching break free leaves the cure where it stands"
+	local ns, bf, cure = undead(scenario)
+	if ns then
+		local m = ns.db.profile.moments
+		ns.PromptMove.Begin()
+		local handle = ns.Moments.Move.FightHandle("@breakfree")
+		local spec = handle.mover
+		-- The place panel's side, a drop in the slot beside the prompt and a drop anywhere:
+		-- in a drag the cure, hung on break free, goes along until it is let go.
+		for _, how in ipairs({ "panel", "slot", "drop" }) do
+			spec.back()
+			m.places = nil
+			ns.CureFight.Replace()
+			local x = 775
+			cure.GetCenter = function() return x, 100 end
+			if how ~= "panel" then
+				spec.follow(handle)
+				x = 509
+			end
+			if how == "drop" then spec.save(-131, 0) else spec.attachSet("left") end
+			local at = m.places and m.places["@cure"]
+			if not (at and at.x == 175 and at.y == 0) then
+				fail(scenario, ("%s: the cure is kept at %s, not where it stood"):format(how, tostring(at and at.x)))
+			end
+		end
+		-- A drag given up leaves nothing kept.
+		spec.back()
+		m.places = nil
+		spec.follow(handle)
+		spec.restore()
+		if m.places then fail(scenario, "a drag given up gave the cure a place") end
+		-- Nor does a click, a drag that went nowhere: what stood then is not used later.
+		local was = 775
+		cure.GetCenter = function() return was, 100 end
+		m.moveSnap = false
+		bf.GetCenter = function() return 731, 100 end
+		handle.GetCenter = function() return 731, 100 end
+		handle:GetScript("OnDragStart")(handle)
+		handle:GetScript("OnDragStop")(handle)
+		if m.places then fail(scenario, "a click gave a place") end
+		was = 700
+		spec.save(300, 0)
+		local kept = m.places and m.places["@cure"]
+		if not (kept and kept.x == 100) then fail(scenario, "after a click the cure is kept at " .. tostring(kept and kept.x)) end
+		ns.addon:HandleSlash("lock")
+	end
+	done()
+end
+
+do
+	local scenario = "move-editor: an attached fight button keeps to the prompt's side when the prompt is made wider"
+	local ns, bf = undead(scenario)
+	if ns then
+		local p = ns.db.profile.prompt
+		ns.PromptMove.Begin()
+		ns.Moments.Move.FightHandle("@breakfree").mover.attachSet("right")
+		ns.addon:HandleSlash("lock")
+		local at = bf.points[#bf.points]
+		if not (at[1] == "CENTER" and at[4] - bf:GetWidth() / 2 >= p.width / 2) then
+			fail(scenario, "SKIPPED -- it is not at the prompt's right to begin with: " .. tostring(at[4]))
+		end
+		local before = at[4]
+		p.width = p.width + 100
+		ns.Prompt:ApplyStyle()
+		at = bf.points[#bf.points]
+		if at[4] ~= before + 50 then
+			fail(scenario, ("the prompt 50 wider on each side, break free went from %s to %s"):format(tostring(before), tostring(at[4])))
+		end
+	end
+	done()
+end

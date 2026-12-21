@@ -107,3 +107,21 @@ do
 		end
 	end)
 end
+
+-- [second pass, 2]
+do
+	local scenario = "thankown-fix: a paste that keeps the thank-you lines says that, not that speaking is on"
+	with(scenario, function(ns)
+		local db = ns.db.profile
+		db.prompt.thankWhisper = true
+		db.speech.enabled = false
+		db.speech.thankOwn = "Their line"
+		local pasted = ns.ExportSettings()
+		db.speech.thankOwn = "My line"
+		local ok, message = ns.ImportSettings(pasted)
+		message = tostring(message)
+		if not ok then fail(scenario, "refused: " .. message) end
+		if message:find("speaking switched on", 1, true) then fail(scenario, "with speaking off it says " .. message) end
+		if not message:find("thank-you lines you wrote are kept", 1, true) then fail(scenario, "it does not say what was kept: " .. message) end
+	end)
+end

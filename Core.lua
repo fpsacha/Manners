@@ -4036,6 +4036,8 @@ do
 		castMs[id] = known
 		return known
 	end
+	-- Milliseconds, 0 for an instant spell and for one the client says nothing of.
+	ns.CastMs = CastMs
 	local function NeedsStill(family, spell)
 		if family.still then return true end
 		local id = spell and spell.ranks and spell.ranks[1]
@@ -4166,21 +4168,28 @@ do
 		local me = ns.UnitFullName("player")
 		local held = me and ns.heldOff[me]
 		local now = GetTime()
-		local wait, waitWhy
+		local wait, waitWhy, passed
 		for _, spell in ipairs(ticks) do
 			local lifts = held and held[spell.key]
 			if not LeftOut(spell) and not (type(lifts) == "number" and lifts > now) then
 				local ready, why = ScrollReady(spell)
 				if ready then
-					-- A read the client refuses is no reason to offer it.
+					-- A read the client refuses is no reason to offer it, but after a
+					-- death with none drunk since: that took it, as it took the family's.
 					local ok, on = true, false
 					if type(byId) == "function" then ok, on = pcall(ns.KeptOn, byId, spell, now) end
-					if ok and on == false then return spell, "best" end
+					if ok and on == nil and ns.GoneWithDeath("own:" .. spell.family.key, spell.family.throughDeath) then on = false end
+					if ok and on == false then
+						-- One you skipped yourself is passed over, for the next you want.
+						if not ns.IsSkipped(me, spell.key, now) then return spell, "best" end
+						passed = passed or spell
+					end
 				elseif why ~= "bags" and not wait then
 					wait, waitWhy = spell, why
 				end
 			end
 		end
+		if passed then return passed, "best" end
 		if wait then return nil, waitWhy, wait end
 		return nil, nil
 	end
@@ -7132,7 +7141,9 @@ local function SavedProfileExisted(db, saved)
 	if type(profiles) ~= "table" then return false end
 	if db and type(db.GetCurrentProfile) == "function" then
 		local name = ns.safecall(db.GetCurrentProfile, db)
-		if type(name) == "string" and type(profiles[name]) == "table" then return true end
+		-- Named and not in the file: new. Never by `db.profile` below then, which makes
+		-- AceDB put its table in the file as it is read.
+		if type(name) == "string" then return type(profiles[name]) == "table" end
 	end
 	local profile = db and db.profile
 	for _, stored in pairs(profiles) do

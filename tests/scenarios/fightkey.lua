@@ -991,3 +991,32 @@ each("fightkey: Shift with the key casts Shift's pick over the player's own bind
 	if Mock.bindings["SHIFT-F"] ~= "TOGGLEWORLDMAP" then fail(scenario, "the player's own SHIFT-F binding was changed") end
 end, { picks = { plain = "shield", shift = "renew" }, owed = false, book = true,
 	edit = function() Mock.bindings = { ["SHIFT-F"] = "TOGGLEWORLDMAP" } end })
+
+-- [second pass, 2]
+-- The clients without the modern spellbook lists (Classic Era, Burning Crusade, Mists):
+-- GetSpellTabInfo, whose count is its fourth answer.
+do
+	local scenario = "fightkey: the older clients' spellbook is listed too"
+	for _, flavour in ipairs({ "vanilla", "tbc", "mists" }) do
+		with(scenario, flavour, function(ns, name)
+			local saved = {}
+			for _, key in ipairs({ "C_SpellBook", "GetNumSpellTabs", "GetSpellTabInfo", "GetSpellBookItemInfo" }) do
+				saved[key] = rawget(_G, key)
+			end
+			rawset(_G, "C_SpellBook", nil)
+			rawset(_G, "GetNumSpellTabs", function() return #BOOK.lines end)
+			rawset(_G, "GetSpellTabInfo", function(i)
+				local line = BOOK.lines[i]
+				return line.name, 1, line.itemIndexOffset, line.numSpellBookItems, line.isGuild == true, line.offSpecID or 0
+			end)
+			rawset(_G, "GetSpellBookItemInfo", function(index) return "SPELL", BOOK.items[index] end)
+			ns.Guard("probe", ns.ProbeCapabilities)
+			local out = {}
+			for _, entry in ipairs(ns.FightKey.Choices()) do out[#out + 1] = entry.key end
+			local list = table.concat(out, ",")
+			if list ~= "none,shield,flash,name:Fade,name:Inner Fire,name:Smite" then fail(name, "the list is " .. list) end
+			for key, value in pairs(saved) do rawset(_G, key, value) end
+			rawset(_G, "C_SpellBook", saved.C_SpellBook)
+		end, { known = { [17] = true, [2061] = true }, owed = false })
+	end
+end

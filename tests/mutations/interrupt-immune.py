@@ -57,8 +57,8 @@ mutate("Modules/Combat/MomentsSense.lua",
        "interrupt-immune: keyed by name only",
        expect=KEYED, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tlocal name = plain(UnitName(\"target\"))\n\tif type(name) ~= \"string\" or name == \"\" then return nil end\n\treturn name",
-       "\treturn nil",
+       "\tif type(name) == \"string\" and name ~= \"\" then return name end\n",
+       "",
        "interrupt-immune: no name fallback",
        expect=KEYED, script=S)
 mutate("Modules/Combat/MomentsSense.lua",

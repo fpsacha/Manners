@@ -142,7 +142,7 @@ mutate("Modules/Services/Courtesy.lua",
        expect=FAR, script=S)
 WELL = "services-utilities: a healthstone in the bags is traded while the Soulwell cannot be cast"
 mutate("Modules/Services/Courtesy.lua",
-       "\t\tif not kind.rows then\n\t\t\tif lacks then",
-       "\t\tif true then\n\t\t\tif lacks then",
+       "\t\tif not kind.rows then return nil, held, heldItem end\n",
+       "\t\tif true then return nil, held, heldItem end\n",
        "services-utilities: a cooling Soulwell keeps back the stone in the bags",
        expect=WELL, script=S)

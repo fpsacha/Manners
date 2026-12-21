@@ -39,8 +39,9 @@ local function session(scenario, class, edit, body)
 		freshPrompt(ns, scenario)
 		local p = ns.db.profile
 		p.ownBuffs.apart = true
-		p.prompt.locked = false
 		if edit then edit(ns, p) end
+		-- In the move, as the bag that stands for it is.
+		ns.addon:HandleSlash("unlock")
 		local function refresh()
 			ns.Supplies:Refresh()
 			FT.settle()

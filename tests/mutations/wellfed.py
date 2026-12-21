@@ -179,8 +179,8 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="a food is in the general list too", script=S)
 
 mutate("Modules/MyBuffs/Options.lua",
-       "\t\t\treturn not family or ns.OwnPick(family) == \"off\" or next(LeaveChoices(true)) == nil\n",
-       "\t\t\treturn not family or next(LeaveChoices(true)) == nil\n",
+       "\t\t\treturn not S().self or not family or ns.OwnPick(family) == \"off\" or next(LeaveChoices(true)) == nil\n",
+       "\t\t\treturn not S().self or not family or next(LeaveChoices(true)) == nil\n",
        "wellfed: the foods to leave out shown with Well Fed off",
        expect="with Well Fed off the list of foods is still shown", script=S)
 

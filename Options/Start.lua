@@ -1669,8 +1669,17 @@ function Page.BuildStartTab()
 			},
 			modulesWelcome = {
 				type = "description",
-				name = L["Optional modules are on, all but Achievements. Choose which to use."] .. "\n"
-					.. L["Each has its own page in the list on the left, with its switch beside the name. A change takes effect after Reload UI."],
+				-- The first sentence only while it is so: the modules are the character's,
+				-- this is the profile's, and a new profile may meet any of them off.
+				name = function()
+					local api = _G.MannersAPI
+					local text = L["Each has its own page in the list on the left, with its switch beside the name. A change takes effect after Reload UI."]
+					if not api or api:IsModuleEnabled("achievements") then return text end
+					for _, id in ipairs({ "combat", "pets", "mybuffs", "services" }) do
+						if not api:IsModuleEnabled(id) then return text end
+					end
+					return L["Optional modules are on, all but Achievements. Choose which to use."] .. "\n" .. text
+				end,
 				order = 68.01,
 				hidden = function()
 					local api = _G.MannersAPI

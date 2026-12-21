@@ -100,9 +100,11 @@ mutate("Options/Who.lua",
        "\t\t\t\torder = 13.3,\n"
        "\t\t\t\twidth = \"full\",\n"
        "\t\t\t\thidden = OnlyReachesGroup,\n"
-       "\t\t\t\t-- And while nothing at all is offered in cities and inns\n"
-       "\t\t\t\t-- (When I hold back), which leaves this switch nothing to narrow.\n"
-       "\t\t\t\tdisabled = function() return not S().strangers or F().quietInTowns == true end,\n",
+       "\t\t\t\t-- And while nothing at all is offered in cities and inns (When I hold\n"
+       "\t\t\t\t-- back), which leaves it nobody to narrow to. Not while it is ticked: it\n"
+       "\t\t\t\t-- still leaves passers-by alone out in the world, and must come off. Nor\n"
+       "\t\t\t\t-- with that rule for cities or for inns alone, the other half being left.\n"
+       "\t\t\t\tdisabled = function() return not S().strangers or Page.TownsQuiet() end,\n",
        "\t\t\t\torder = 13.3,\n"
        "\t\t\t\twidth = \"full\",\n"
        "\t\t\t\thidden = OnlyReachesGroup,\n",

@@ -1218,7 +1218,7 @@ end
 function addon:UNIT_SPELLCAST_SENT(_, unit, target, castGUID, spellId)
 	if unit ~= "player" then return end
 	local sid, guid = plain(spellId), plain(castGUID)
-	if sid and guid and ns.BUFF_BY_ID[sid] then
+	if sid and guid and (ns.BUFF_BY_ID[sid] or ns.OWN_BY_ID[sid]) then
 		if sentCount >= 30 then sentTarget, sentAtNoPlayer, sentCount = {}, {}, 0 end
 		sentTarget[guid] = plain(target) or ""
 		sentAtNoPlayer[guid] = NoPlayer(plain(target)) or nil
@@ -1291,13 +1291,13 @@ function addon:UNIT_SPELLCAST_SUCCEEDED(_, unit, castGUID, spellId)
 	local id = plain(spellId)
 	if id then
 		local own = ns.OWN_BY_ID[id]
-		if own and own.family then ns.NoteCastSinceDeath("own:" .. own.family.key) end
 		local buff = ns.BUFF_BY_ID[id]
 		-- Only a cast that reached you: one on somebody else leaves your own reading as it was.
 		local guid = plain(castGUID)
 		local to = guid and sentTarget[guid] or nil
 		local noPlayer = guid and sentAtNoPlayer[guid]
 		if guid then sentTarget[guid], sentAtNoPlayer[guid] = nil, nil end
+		if own and own.family and NamesYou(to) then ns.NoteCastSinceDeath("own:" .. own.family.key) end
 		if buff and not noPlayer then SendBuffClaim(to, id) end
 		-- A group form reaches you, but one that goes by class only on your own class.
 		local group = buff and IsGroupId(buff, id)
@@ -1707,11 +1707,25 @@ do
 		end
 	end
 
+	-- Whether a slot of the bars holds the macro at `index` of the list. While the macro
+	-- shows a spell or an item (SetMacroSpell, on it whenever somebody is on the prompt)
+	-- the client answers that one's id and its kind in place of the index, as
+	-- Blizzard_ActionBar's ActionButton.lua reads it on every client's branch: the slot
+	-- is then told by the macro's name, which the bar button draws.
+	local function Holds(slot, index)
+		local kind, id, shows = _G.GetActionInfo(slot)
+		if plain(kind) ~= "macro" then return false end
+		shows = plain(shows)
+		if shows ~= "spell" and shows ~= "item" then return plain(id) == index end
+		local bar = _G.C_ActionBar
+		local text = type(bar) == "table" and bar.GetActionText or _G.GetActionText
+		return type(text) == "function" and plain(text(slot)) == MACRO_NAME
+	end
+
 	-- Every button of one page holding the macro: its keys added.
 	local function Page(keys, seen, page, prefix, index)
 		for n = 1, BUTTONS do
-			local kind, id = _G.GetActionInfo((page - 1) * BUTTONS + n)
-			if plain(kind) == "macro" and plain(id) == index then Add(keys, seen, prefix .. n) end
+			if Holds((page - 1) * BUTTONS + n, index) then Add(keys, seen, prefix .. n) end
 		end
 	end
 

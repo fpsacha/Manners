@@ -24,8 +24,8 @@ mutate("Modules/Combat/Wards.lua",
        expect=N + "classic damage reveals only a known matching ward", script=S)
 
 mutate("Modules/Combat/Wards.lua",
-       "if Wards.Applies() and Usable(row) and not WardAura() then\n",
-       "if Usable(row) and not WardAura() then\n",
+       "\tif not fightOn or not Wards.Applies() or WardAura() then return Hush() end\n",
+       "\tif not fightOn or WardAura() then return Hush() end\n",
        "combat-wards: the option no longer gates damage",
        expect=N + "classic damage reveals only a known matching ward", script=S)
 
@@ -36,7 +36,7 @@ mutate("Modules/Combat/Wards.lua",
        expect=N + "classic damage reveals only a known matching ward", script=S)
 
 mutate("Modules/Combat/Wards.lua",
-       "local ready = ns.CastReady and ns.CastReady(row.id)\n\treturn ready == true\n",
+       "local ready, left = ns.CastReady(row.id)\n\treturn ready == true, left\n",
        "return true\n",
        "combat-wards: a cooling ward is revealed",
        expect=N + "classic damage reveals only a known matching ward", script=S)

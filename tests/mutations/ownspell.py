@@ -184,7 +184,7 @@ mutate("Modules/MyBuffs/OwnSpells.lua",
        expect="ownspell: not in a fight", script=S)
 
 mutate("Commands.lua",
-       "\telseif input == \"spell\" then\n\t\tif ns.OwnSpells then ns.OwnSpells.Slash(rest) end\n",
+       "\t\t\tns.OwnSpells.Slash(rest)\n",
        "",
        "ownspell: /manners spell does nothing",
        expect="ownspell: /manners spell adds, lists and removes", script=S)

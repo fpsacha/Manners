@@ -95,7 +95,7 @@ end
 local function lose(kind)
 	Mock.lossOfControl = { { locType = kind or "FEAR", spellID = 5782 } }
 	Mock.frameEvent("PLAYER_CONTROL_LOST")
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 end
 local function regain()
 	Mock.lossOfControl = {}
@@ -356,7 +356,7 @@ end, { nobody = true, people = {} })
 with("breakfree: a secret loss of control throws nothing and is said as secret", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	Mock.lossOfControlCount = Mock.SECRET
 	Mock.frameEvent("LOSS_OF_CONTROL_UPDATE")
 	Mock.charmed = Mock.SECRET
@@ -371,7 +371,7 @@ end, { nobody = true, people = {} })
 with("breakfree: a secret loss-of-control record is said as secret", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { Mock.SECRET }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	local lines = table.concat(ns.BreakFreeLines(), " / ")
 	if not lines:find("last loss of control: ? (secret)", 1, true) then
 		fail(scenario, "/manners debug does not say the record came secret: " .. lines)

@@ -24,7 +24,7 @@ mutate("Queue.lua",
 
 # The favour asked as if nobody tanked.
 mutate("Favours.lua",
-       "\t\tif not ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class) then\n",
+       "\t\tif not ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class)\n\t\t\tand not ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) then\n",
        "\t\tif not ns.CouldOffer(hasMana, true) then\n",
        "engine-fix: a favour judged with no tank",
        expect=P + "a favour to one whose only buff is for one target is not let go", script=S)

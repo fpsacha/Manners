@@ -132,10 +132,14 @@ function Page.BuildLookTab()
 		-- character that has one. The Will of the Forsaken and Mend Pet
 		-- switches and their keys are the exception, kept below: a Forsaken
 		-- rogue, or a hunter who knows Mend Pet, gets those buttons with no
-		-- prompt, so their switches must be reachable.
+		-- prompt, so their switches must be reachable. So are the actions for a fight
+		-- (Manners: Combat, which adds its controls to this tab): they have a prompt of
+		-- their own, and a rogue's Kick is on it.
 		hidden = function()
+			local learned = ns.ModuleActive and ns.ModuleActive("combat") and ns.caps.moments
 			return not HasPrompt() and ns.caps.breakFree == nil
 				and not (ns.MendPet and ns.MendPet.KnowsMend())
+				and not (type(learned) == "table" and (learned.n or 0) > 0)
 		end,
 		args = {
 			-- Everything on this tab is a secure attribute or a texture

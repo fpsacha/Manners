@@ -543,6 +543,8 @@ local function DragStop(self)
 	if InCombatLockdown() then return end
 	-- A press that never moved the frame is a click, not a change.
 	if d.x == d.x0 and d.y == d.y0 and not d.attach then
+		-- What was hung on the handle for the drag goes back where it was.
+		if d.spec.follow and d.spec.restore then d.spec.restore() end
 		Paint(self)
 		return
 	end
@@ -1376,6 +1378,17 @@ function PromptMove.Sync()
 	-- The bar was painted before any of them had its frame up.
 	if Mover.PaintBar then Mover.PaintBar() end
 	if opening and Mover.PlaceBar then Mover.PlaceBar() end
+end
+
+-- Manners switched off, by any road, while things are being moved: the whole move ends
+-- and what it put up goes with the prompt, as at a fight's start. What was moved is kept.
+function PromptMove.Off()
+	if not Mover.IsOpen(HOST) then return end
+	returnPage = nil
+	Mover.Close()
+	StopAll()
+	local p = ns.db.profile.prompt
+	if not (Prompt.EditUnlocked and Prompt:EditUnlocked()) then p.locked = true end
 end
 
 -- The one way in: the options window put away, the prompt unlocked, every mover up.

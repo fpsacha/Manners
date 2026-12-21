@@ -146,8 +146,8 @@ mutate("Prompt/Paint.lua",
 # ------------------------------------------------ quiet
 
 mutate("Favours.lua",
-       "\t\t\tTellLedger(\"Received\", seen, true)\n\t\t\tif speak then\n",
-       "\t\t\tTellLedger(\"Received\", seen, true)\n\t\t\tif db.verbose then\n",
+       "\t\t\telseif speak then\n\t\t\t\t-- Translators: the option's name comes in",
+       "\t\t\telseif db.verbose then\n\t\t\t\t-- Translators: the option's name comes in",
        "fix2: useless favour said in a raid",
        expect="a favour nothing can return was announced where every other is quiet", script=S)
 

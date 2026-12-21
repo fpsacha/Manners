@@ -139,7 +139,7 @@ local COMBAT_KEYS = {
 	plain = true, safecall = true, safecallok = true, Guard = true, Trail = true, db = true,
 	addon = true, pendingClick = true, ExpirePendingClick = true,
 	ProbeCapabilities = true, SpellKnown = true, SpellNameFor = true,
-	CastReady = true,
+	CastReady = true, CastMs = true,
 	AddSettingsLine = true, MACRO_LIMIT = true, InRange = true,
 	IsTankUnit = true, ShortName = true, UnitFullName = true,
 	BuffInfo = true, CanCastAnything = true, DebtExpiry = true,
@@ -897,6 +897,12 @@ do
 			return false
 		end
 		if InCombatLockdown() then return false end
+		-- The window is up already: a profile reset or made on Profiles, its answer and its
+		-- undo on that page. The player is not taken off it, and has the list of modules there.
+		if type(ns.OptionsOpen) == "function" and ns.OptionsOpen() then
+			token.presented, token.profile.moduleWelcome1125 = true, true
+			return true
+		end
 		local opened = type(ns.OpenOptions) == "function"
 		moduleWelcomeOpen = true
 		opened = opened and ns.Guard("module chooser", ns.OpenOptions, "general", true)

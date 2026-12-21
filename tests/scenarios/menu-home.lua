@@ -108,11 +108,21 @@ do
 				if sec and sec.visible then fail(scenario, "the chooser stays once it is answered (" .. view .. " view)") end
 			end
 			ns.SetMenuView("full")
-			-- It says what is on and where each is switched, and names no version.
-			local text = ns.WindowBind.Text(ns.WindowBind.Item("general.modulesWelcome"), "name") or ""
-			if not text:find(ns.L["Optional modules are on, all but Achievements. Choose which to use."], 1, true) or text:find("%d%.%d") then
-				fail(scenario, "the chooser says " .. text)
+			-- It says what is on, while that is so, and where each is switched, and names no version.
+			local states, realState = { combat = true, pets = true, mybuffs = true, services = true }, api.IsModuleEnabled
+			api.IsModuleEnabled = function(_, id) return states[id] == true end
+			local function says() return ns.WindowBind.Text(ns.WindowBind.Item("general.modulesWelcome"), "name") or "" end
+			local ON = ns.L["Optional modules are on, all but Achievements. Choose which to use."]
+			local text = says()
+			if not text:find(ON, 1, true) or text:find("%d%.%d") then fail(scenario, "the chooser says " .. text) end
+			for _, change in ipairs({ { "pets", false }, { "achievements", true } }) do
+				local was = states[change[1]]
+				states[change[1]] = change[2]
+				if says():find(ON, 1, true) then fail(scenario, "with " .. change[1] .. " " .. tostring(change[2]) .. " it still says all are on but one") end
+				if says() == "" then fail(scenario, "it says nothing") end
+				states[change[1]] = was
 			end
+			api.IsModuleEnabled = realState
 		end)
 		api.ModuleWelcomeOpen = real
 		if not ok then error(err, 0) end

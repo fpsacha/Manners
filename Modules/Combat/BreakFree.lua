@@ -384,6 +384,8 @@ local function Paint()
 	SetTo(to)
 	if info then icon:SetTexture(info.icon) end
 	if to == 0 then
+		-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
+		if _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end
 		if pulse then pulse:Stop() end
 		glow:Hide()
 		nameText:SetText("")
@@ -749,7 +751,7 @@ Recheck = function()
 	end)
 end
 
-local function OnEvent(event, unit, _, spellId)
+local function OnEvent(event, unit, spare, spellId)
 	if event == "UNIT_SPELLCAST_SUCCEEDED" then
 		if unit ~= "player" then return end
 		local now = GetTime()
@@ -797,8 +799,14 @@ local function OnEvent(event, unit, _, spellId)
 		lostAt, lossEventIndex, retrying = nil, nil, false
 	end
 	local was = afflicted
-	local index = event == "LOSS_OF_CONTROL_ADDED" and plain(unit) or nil
-	if type(index) == "number" then lossEventIndex = index end
+	-- The payload is whose control and the record's place (LossOfControlDocumentation.lua, all
+	-- five clients). A creature's or another player's loss is not yours.
+	if event == "LOSS_OF_CONTROL_ADDED" or event == "LOSS_OF_CONTROL_UPDATE" then
+		local who = plain(unit)
+		if who ~= nil and who ~= "player" then return end
+		local index = plain(spare)
+		if event == "LOSS_OF_CONTROL_ADDED" and type(index) == "number" then lossEventIndex = index end
+	end
 	local kind, how = Read(lossEventIndex)
 	-- A fresh report the game would not name starts the guess again, also while
 	-- one is running: a second fear inside the first guess. An empty report is

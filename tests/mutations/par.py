@@ -115,7 +115,7 @@ mutate("Hints.lua",
 
 mutate("Hints.lua",
        "\tif not off then return false end\n"
-       "\tif NothingToGive(db) then return ns.NothingToGiveHint() end\n"
+       "\tif NothingToGive(db) then return ns.NothingToGiveHint(true) end\n"
        "\tlocal hints = db.char.hints\n"
        "\tlocal told",
        "\tlocal hints = db.char.hints\n"

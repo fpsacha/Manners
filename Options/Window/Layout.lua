@@ -1399,8 +1399,7 @@ ns.WindowLayout = {
 		["general.verbose"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		["who.restingOnly"] = function()
 			-- Passers-by off takes the row away with its switch.
-			local db = ns.db and ns.db.profile
-			if db and db.filters.quietInTowns == true then
+			if ns.OptionsPage.TownsQuiet() then
 				return L["Off while %s is on (%s)."]:format(NameOf("who.quietInTowns"), ns.OptionsPage.TabOf("who.quietInTowns") or "")
 			end
 			return nil

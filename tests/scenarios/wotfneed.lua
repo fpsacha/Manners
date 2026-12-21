@@ -96,7 +96,7 @@ end
 local function lose(kind)
 	Mock.lossOfControl = { { locType = kind or "FEAR", spellID = 5782 } }
 	Mock.frameEvent("PLAYER_CONTROL_LOST")
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 end
 local function regain()
 	Mock.lossOfControl = {}
@@ -143,7 +143,7 @@ with("wotfneed: a secret loss of control lights it while you have lost control",
 	pull(ns)
 	if not ns.Prompt:GetButton():IsShown() then fail(scenario, "SKIPPED -- the prompt was not up") return end
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if not lit(ns) then fail(scenario, "not lit for a secret loss of control") end
 	local name = promptName(ns)
 	if not name:find("Break free", 1, true) then fail(scenario, "the prompt reads " .. name) end
@@ -183,7 +183,7 @@ end
 with("wotfneed: a secret report while you plainly have control is no reason", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if not away(ns) then fail(scenario, "lit while HasFullControl plainly says you have control") end
 	release(ns)
 end, { nobody = true, people = {}, control = true })
@@ -193,7 +193,7 @@ end, { nobody = true, people = {}, control = true })
 with("wotfneed: a withheld read with nothing to say it ended gives up after ten seconds", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if not lit(ns) then fail(scenario, "SKIPPED -- not lit") return end
 	Mock.advance(5)
 	Mock.runTimers(1)
@@ -227,7 +227,7 @@ end, { nobody = true, people = {}, control = false })
 with("wotfneed: the guess ends with the fight", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if not lit(ns) then fail(scenario, "SKIPPED -- not lit") return end
 	release(ns)
 	pull(ns)
@@ -249,7 +249,7 @@ end)
 with("wotfneed: debug says it came up on a loss of control the game would not name", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if not lit(ns) then fail(scenario, "SKIPPED -- not lit") return end
 	local lines = table.concat(ns.BreakFreeLines(), " / ")
 	if not lines:find("a loss of control the game would not name", 1, true) then
@@ -283,7 +283,7 @@ with("wotfneed: an empty first report rechecks until sleep is readable", functio
 	pull(ns)
 	Mock.lossOfControl = {}
 	Mock.frameEvent("PLAYER_CONTROL_LOST")
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if lit(ns) then fail(scenario, "lit before anything named a breakable loss") end
 	Mock.lossOfControl = { { locType = "SLEEP", spellID = 700 } }
 	Mock.runTimers(1)
@@ -293,14 +293,20 @@ with("wotfneed: an empty first report rechecks until sleep is readable", functio
 end, { nobody = true, people = {}, control = true })
 
 -- ------------------------------------------------------------------ 14
--- LOSS_OF_CONTROL_ADDED's argument is an event index, not a unit. Forever can
--- make that record readable while the active count remains withheld.
+-- LOSS_OF_CONTROL_ADDED says whose control and the record's index (Blizzard's
+-- LossOfControlDocumentation.lua, all five clients). Forever can make that record
+-- readable while the active count remains withheld.
 with("wotfneed: the added event index exposes sleep before the active count", function(ns, scenario)
 	pull(ns)
 	Mock.lossOfControl = { [7] = { locType = "SLEEP", spellID = 700 } }
 	Mock.lossOfControlCount = Mock.SECRET
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 7)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 7)
 	if not lit(ns) then fail(scenario, "did not read the SLEEP record at the event index") end
+	regain()
+	-- A creature's loss of control is not yours, whatever record of yours the index names.
+	Mock.lossOfControl = { [7] = { locType = "SLEEP", spellID = 700 } }
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "target", 7)
+	if lit(ns) then fail(scenario, "a creature put to sleep lit the button") end
 	Mock.lossOfControlCount = nil
 	regain()
 	release(ns)

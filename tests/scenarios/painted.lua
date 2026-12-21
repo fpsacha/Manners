@@ -830,3 +830,29 @@ withTree("painted: a shadowed look's middle covers the band cut from each end, a
 		end
 	end
 end)
+
+-- [second pass]
+withTree("painted: the keycap goes with its letter where a press does nothing", function(ns, scenario)
+	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
+	for _, style in ipairs({ "frost", "arcane", "luxe" }) do
+		local _, p, look = upIn(ns, scenario, style, function(p) p.keycap = "show" end)
+		local art = look and look.paintedArt
+		if not (art and art.keycap and look.keyText) then
+			fail(scenario, style .. ": no painted keycap to look at")
+		else
+			if not (FT.visible(art.keycap) and FT.visible(look.keyText)) then
+				fail(scenario, style .. ": SKIPPED -- armed, the key does not show")
+			end
+			p.locked = false
+			tick(ns)
+			if FT.visible(look.keyText) then fail(scenario, style .. ": unlocked, the letter shows") end
+			if FT.visible(art.keycap) then fail(scenario, style .. ": unlocked, a blank keycap is drawn") end
+			p.locked = true
+			tick(ns)
+			if not (FT.visible(art.keycap) and FT.visible(look.keyText)) then
+				fail(scenario, style .. ": locked again, the key did not come back")
+			end
+		end
+	end
+	Mock.bindings = nil
+end)

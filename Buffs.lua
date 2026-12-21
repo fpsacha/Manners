@@ -2055,6 +2055,8 @@ for id, level in pairs({
 	-- And Burning Crusade's ranks of the group versions (see vanilla's).
 	[27127] = 70, [25392] = 70, [32999] = 70, [39374] = 70, [26991] = 70,
 	[27143] = 65, [27141] = 70, [27145] = 69, [27169] = 70,
+	-- Earth Shield's, for a tank too low for the best one.
+	[974] = 50, [32593] = 60, [32594] = 70,
 }) do
 	ns.RANK_LEVEL[id] = level
 end
@@ -2862,7 +2864,7 @@ local MISTS = {
 		-- Issue 99, the owner's request: off until ticked; one tank of your group at
 		-- a time; never while it cools down; its favour is thanked with the lines
 		-- written for it (gift).
-		{ key = "fearward", ranks = { 6346 }, optIn = true, oneTarget = true, neverSelf = true, cooldown = true, gift = "fearward" },
+		{ key = "fearward", ranks = { 6346 }, optIn = true, oneTarget = true, alone = true, neverSelf = true, cooldown = true, gift = "fearward" },
 	},
 
 	DRUID = {

@@ -167,7 +167,7 @@ do
 		pull(ns)
 		Mock.lossOfControl = { { locType = "FEAR", spellID = 5782 } }
 		Mock.frameEvent("PLAYER_CONTROL_LOST")
-		Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+		Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 		if #Mock.timers == 0 then
 			fail(scenario, "break free did not schedule a recheck")
 		else

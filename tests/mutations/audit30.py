@@ -114,8 +114,8 @@ mutate("Modules/Combat/Placement.lua",
        "audit30: Reset all is not undoable",
        expect="Reset all is one undoable step and Discard restores every place", script=S)
 mutate("Modules/Combat/Layout.lua",
-       "\t\t\tif type(macro) == \"string\" and macro ~= \"\" then return button end\n",
-       "\t\t\tif type(macro) == \"string\" and macro ~= \"\" then end\n",
+       "\tif not cx and not bx then return cure or bf or prompt end\n",
+       "\tif not cx and not bx then return bf or prompt end\n",
        "audit30: wards anchor beside a nearer button they cover",
        expect="combat-wards: the ward sits after the armed cure, never over it", script=S)
 mutate("Modules/Combat/CureFight.lua",

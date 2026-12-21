@@ -422,6 +422,18 @@ function Looks.BoundKey()
 	return key
 end
 
+-- Whether a press of that key does something now, so a look draws it: the button
+-- armed (a fight's frozen macro too), a thank-you waiting for the press, which
+-- arms nothing (ThankPress.lua), or the preview, styled with its key on.
+function Looks.KeyActs(kit)
+	if kit.button:GetAttribute("type1") then return true end
+	local prompt = ns.Prompt
+	if not prompt then return false end
+	local current = prompt.state and prompt.state.current
+	if type(current) == "table" and current.thank ~= nil then return true end
+	return prompt:InTest() and true or false
+end
+
 -- The words on a look's key chip for a key bound to the prompt, in the
 -- client's own short form (what its action bars print: "s-F", a gamepad
 -- button as its glyph, an inline atlas the chip measures as it draws it), or

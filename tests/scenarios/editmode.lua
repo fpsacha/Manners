@@ -278,3 +278,18 @@ do
 		if ns.HasEditMode() then fail(scenario, "a client with no Edit Mode is read as having one") end
 	end, { none = true })
 end
+
+-- [second pass]
+do
+	local scenario = "editmode: the consumables button promises no drag in the game's Edit Mode"
+	with(scenario, function(ns, registry)
+		ns.db.profile.ownBuffs.apart = true
+		ns.addon:Tick()
+		registry:TriggerEvent("EditMode.Enter")
+		ns.addon:Tick()
+		if ns.db.profile.prompt.locked ~= false then fail(scenario, "SKIPPED -- Edit Mode did not unlock the prompt") end
+		local b = ns.Supplies:Button()
+		if b and b:IsShown() then fail(scenario, "its bag is up in Edit Mode, where nothing drags it") end
+		registry:TriggerEvent("EditMode.Exit")
+	end)
+end

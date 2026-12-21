@@ -316,7 +316,7 @@ mutate("Prompt/Press.lua",
        "groupbuffs: not now skips only the anchor",
        expect="offers of Arcane Intellect came straight back after skipping the party", script=S)
 mutate("GroupBuffs.lua",
-       "\t\tns.MarkAttempted(name, entry.buff.key, ns.SkipSeconds(), true)\n",
+       "\t\tns.MarkSkipped(name, entry.buff.key, ns.SkipSeconds(), true)\n",
        "",
        "groupbuffs: skipping a group cast blocks nobody",
        expect="offers of Arcane Intellect came straight back after skipping the party", script=S)

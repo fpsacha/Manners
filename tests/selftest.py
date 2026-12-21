@@ -3602,7 +3602,7 @@ mutate("Clicks.lua",
 
 # A favour recorded and promised when nothing we cast is any use to them.
 mutate("Favours.lua",
-       "\tif not ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class) then\n",
+       "\tif not ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class)\n\t\t\tand not ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) then\n",
        "\tif false then\n",
        "a useless favour recorded",
        expect="a favour nothing can repay was recorded",
@@ -4455,7 +4455,7 @@ mutate("Options/Diagnostics.lua",
 
 # The minimap tooltip saying "Watching" for a character with nothing learned...
 mutate("Options/Launcher.lua",
-       "\telseif not ns.ResolveBuff(true) then\n",
+       "\telseif not other and not ns.ResolveBuff(true) then\n",
        "\telseif false then\n",
        "tooltip watching with nothing learned",
        expect="(a mage who has learned nothing): a mage who has learned nothing will never see",
@@ -4463,7 +4463,7 @@ mutate("Options/Launcher.lua",
 
 # ...and for a class with nothing to give.
 mutate("Options/Launcher.lua",
-       "\telseif class and ns.CLASSES_WITHOUT_BUFFS and ns.CLASSES_WITHOUT_BUFFS[class] then\n",
+       "\telseif not other and class and ns.CLASSES_WITHOUT_BUFFS and ns.CLASSES_WITHOUT_BUFFS[class] then\n",
        "\telseif false then\n",
        "tooltip silent about a class with no buffs",
        expect="the tooltip does not say why a rogue sees no prompt",

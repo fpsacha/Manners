@@ -183,7 +183,7 @@ mutate("Requests.lua",
 
 # ------------------------------------------------------------ Toast's keycap
 mutate("Looks/Toast.lua",
-       "\tif not (self.kit.button:GetAttribute(\"type1\") or (ns.Prompt and ns.Prompt:InTest())) then return nil end\n",
+       "\tif not ns.Looks.KeyActs(self.kit) then return nil end\n",
        "\tif not (ns.db and ns.db.profile.prompt.locked) then return nil end\n",
        "hunt22-core: Toast's keycap follows the lock",
        expect="core22: Toast shows its keycap only where a press casts", script=S)

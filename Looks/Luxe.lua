@@ -1096,7 +1096,7 @@ end
 -- my key on the prompt through Looks.KeyWanted). The earlier art has no key.
 function Luxe:KeyLabel()
 	local Painted = ns.Looks.Painted
-	if not (Painted and Painted.KeyShown(self)) then return nil end
+	if not (Painted and Painted.KeyShown(self) and ns.Looks.KeyActs(self.kit)) then return nil end
 	if not ns.Looks.KeyWanted(self) then return nil end
 	local key = ns.Looks.BoundKey()
 	if not key then return nil end

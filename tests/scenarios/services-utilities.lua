@@ -225,11 +225,11 @@ do
 				.. table.concat(ns.RequestLines(), " / "))
 		end
 	end)
-	scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29886 } }, function(ns)
+	scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29893 }, bags = { [6265] = 1 } }, function(ns)
 		enable(ns, "healthstone")
 		hear(ns, "PARTY", "healthstone pls", "Anna Aim", "party1")
 		local well = entry(ns, "Anna Aim")
-		if not (well and well.courtesy and well.courtesy.stage == "cast" and well.courtesy.spell == 29886) then
+		if not (well and well.courtesy and well.courtesy.stage == "cast" and well.courtesy.spell == 29893) then
 			fail(scenario, "the learned TBC Soulwell was not preferred for a group request: "
 				.. table.concat(ns.RequestLines(), " / "))
 		end
@@ -373,8 +373,8 @@ end
 -- in the bags (Burning Crusade, the one client with both).
 do
 	local scenario = "services-utilities: a healthstone in the bags is traded while the Soulwell cannot be cast"
-	for _, case in ipairs({ { "cooling down", { [29886] = 200 } }, { "ready", nil } }) do
-		scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29886, 11730 }, bags = { [9421] = 1 } },
+	for _, case in ipairs({ { "cooling down", { [29893] = 200 } }, { "ready", nil } }) do
+		scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29893, 11730 }, bags = { [9421] = 1, [6265] = 1 } },
 			function(ns, world)
 				enable(ns, "healthstone")
 				world.cooldowns = case[2]
@@ -387,5 +387,45 @@ do
 						.. want .. ": " .. table.concat(ns.RequestLines(), " / "))
 				end
 			end)
+	end
+end
+
+-- [second pass, 2]
+-- Ritual of Souls, the spell a warlock knows (29893: level 68, a shard, five minutes); the
+-- well it makes is another id (29886), in nobody's spellbook.
+do
+	local scenario = "services-utilities: with the Soulwell cooling down no shard goes on a stone each"
+	scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29893, 11730 }, bags = { [6265] = 1 } }, function(ns, world)
+		enable(ns, "healthstone")
+		hear(ns, "PARTY", "healthstone pls", "Anna Aim", "party1")
+		local offer = entry(ns, "Anna Aim")
+		if not (offer and offer.courtesy and offer.courtesy.spell == 29893) then
+			fail(scenario, "Ritual of Souls is not offered: " .. table.concat(ns.RequestLines(), " / "))
+		end
+		world.cooldowns = { [29893] = 200 }
+		offer = entry(ns, "Anna Aim")
+		if offer and offer.courtesy then fail(scenario, "with the well up it offers to " .. tostring(offer.courtesy.stage)) end
+	end)
+end
+
+-- The ritual takes the warlock and two more, and its stones are for level 60: a party of
+-- two, and somebody lower, get one conjured for them.
+do
+	local scenario = "services-utilities: no Soulwell where two cannot call it, nor for somebody too low for its stone"
+	for _, case in ipairs({ { "a party of two", 2, 70 }, { "a member of 40", 3, 40 }, { "a full enough party", 3, 70 } }) do
+		scene(scenario, { flavour = "tbc", class = "WARLOCK", known = { 29893, 11730 }, bags = { [6265] = 1 } }, function(ns)
+			enable(ns, "healthstone")
+			Mock.groupSize = case[2]
+			local realLevel = rawget(_G, "UnitLevel")
+			rawset(_G, "UnitLevel", function(unit) if unit == "party1" then return case[3] end return 70 end)
+			hear(ns, "PARTY", "healthstone pls", "Anna Aim", "party1")
+			local offer = entry(ns, "Anna Aim")
+			local stage = offer and offer.courtesy and offer.courtesy.stage
+			local want = case[1] == "a full enough party" and "cast" or "conjure"
+			if stage ~= want then
+				fail(scenario, case[1] .. ": the offer is " .. tostring(stage) .. ", not " .. want .. ": " .. table.concat(ns.RequestLines(), " / "))
+			end
+			rawset(_G, "UnitLevel", realLevel)
+		end)
 	end
 end

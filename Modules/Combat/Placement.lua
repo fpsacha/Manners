@@ -233,15 +233,23 @@ local function FightSpec(def, handle)
 		local b = Button()
 		return EdgeHit(b:GetWidth(), b:GetHeight())
 	end
-	-- Each moves alone: the cure hanging beside break free keeps its own place first.
+	-- Each moves alone: the cure hanging beside break free keeps its own place first, the
+	-- one it had before a drag: hung on break free, it goes along with it.
+	local stood
+	local function CureStands()
+		if def.key ~= "@breakfree" or Layout.Spot("@cure") ~= nil then return nil end
+		local cure = ns.CureFight and ns.CureFight.Applies() and ns.CureFight:Button()
+		if not cure then return nil end
+		local cx, cy = OffsetNow(cure)
+		return cx and { cx, cy } or nil
+	end
+	local function KeepCure()
+		local at = stood or CureStands()
+		stood = nil
+		if at and Layout.Spot("@cure") == nil then SetSpot("@cure", at[1], at[2]) end
+	end
 	function spec.save(x, y)
-		if def.key == "@breakfree" and Layout.Spot("@cure") == nil then
-			local cure = ns.CureFight and ns.CureFight.Applies() and ns.CureFight:Button()
-			if cure then
-				local cx, cy = OffsetNow(cure)
-				if cx then SetSpot("@cure", cx, cy) end
-			end
-		end
+		KeepCure()
 		if not SetSpot(def.key, x, y) then
 			spec.restore()
 			return false
@@ -261,11 +269,13 @@ local function FightSpec(def, handle)
 	spec.backLabel = L["Reset position"]
 	-- The button follows its handle while it is dragged.
 	function spec.follow(h)
+		stood = CureStands()
 		local b = Button()
 		b:ClearAllPoints()
 		b:SetPoint("CENTER", h, "CENTER", 0, 0)
 	end
 	function spec.restore()
+		stood = nil
 		def.module().Replace()
 		if ns.CureFight and ns.CureFight.Replace then ns.CureFight.Replace() end
 		Cover(handle, Button())
@@ -284,6 +294,7 @@ local function FightSpec(def, handle)
 			Layout.AttachSet(def.key, nil)
 			if x then SetSpot(def.key, Round(x), Round(y)) end
 		else
+			KeepCure()
 			Layout.AttachSet(def.key, side)
 			SetSpot(def.key, nil)
 		end
@@ -388,6 +399,12 @@ local function ReplaceFight()
 	if ns.CureFight and ns.CureFight.Replace then ns.CureFight.Replace() end
 	if joined then ShowFight() end
 end
+
+-- The buff prompt grew or shrank: a button attached to a side of it goes to where that
+-- side is now, as the consumables button does.
+PromptMove.OnAnchored(function()
+	if Layout.AttachGet("@breakfree") or Layout.AttachGet("@cure") then ReplaceFight() end
+end)
 
 -- The buff prompt moved by dx, dy: a fight button with a place of its own gave that much
 -- back already (Moments.Pin walks every place kept, the cards' and these); one that was

@@ -49,6 +49,12 @@ end
 
 local slots, header = {}, nil
 local fightOn, active, frame, settledOn = false, nil, nil, nil
+-- The ward the last hit asked for while your own cast or the global cooldown still
+-- held a press back, when that hit was, and whether a look at it again is on its way.
+local due, dueAt, looking = nil, 0, false
+-- How long such a hit is worth: about the longest cast, never a cooldown, and never a
+-- chain of casts one after another.
+local DUE_SECONDS = 6
 local placedIcon, placedScale, placedRight = nil, nil, nil
 local dirty = true
 
@@ -100,14 +106,16 @@ function Wards.Knows()
 	return Wards.Known(ROWS.fire) or Wards.Known(ROWS.frost)
 end
 
+-- Whether a press would cast it now, and, where only time is in the way, how long.
 local function Usable(row)
 	if not Wards.Known(row) then return false end
 	local check = C_Spell and C_Spell.IsSpellUsable
 	if type(check) ~= "function" then check = _G.IsUsableSpell end
 	local usable, noMana = ns.safecall(check, row.id)
 	if usable ~= true or noMana == true then return false end
-	local ready = ns.CastReady and ns.CastReady(row.id)
-	return ready == true
+	if not ns.CastReady then return false end
+	local ready, left = ns.CastReady(row.id)
+	return ready == true, left
 end
 
 function Wards.Applies(db)
@@ -159,8 +167,35 @@ local function Show(row, on)
 end
 
 local function Hush()
-	active = nil
+	active, due = nil, nil
 	for _, row in ipairs(ORDER) do Show(row, false) end
+end
+
+-- A hit of this ward's school: the button up, at once where a press would cast it, or
+-- as soon as your own cast and the global cooldown are over (a mage is nearly always
+-- in one of the two). One already up for it stays up meanwhile.
+local function Judge(key, at)
+	local row = ROWS[key]
+	local worth = DUE_SECONDS - (GetTime() - at)
+	if not fightOn or not Wards.Applies() or WardAura() then return Hush() end
+	local ready, left = Usable(row)
+	if ready then
+		if active ~= key then Hush() end
+		active, due = key, nil
+		return Show(row, true)
+	end
+	-- One already up goes down for a cooldown, not for being an old hit's.
+	if active ~= key or type(left) ~= "number" or left > DUE_SECONDS then Hush() end
+	due = nil
+	if type(left) ~= "number" or left > worth then return end
+	due, dueAt = key, at
+	local timer = _G.C_Timer
+	if looking or type(timer) ~= "table" or type(timer.After) ~= "function" then return end
+	looking = true
+	timer.After(left + 0.05, function()
+		looking = false
+		if due then ns.Guard("reactive wards", Judge, due, dueAt) end
+	end)
 end
 
 local function Disarm()
@@ -223,7 +258,7 @@ local function OnEnter(slot, self)
 end
 
 local function Place(profile)
-	local right = Layout.RightOf(ns.CureFight, ns.MendPet, ns.BreakFree)
+	local right = Layout.WardsBeside(profile)
 	local key = tostring(right)
 	if slots.fire and (placedIcon ~= profile.iconSize or placedScale ~= profile.scale or placedRight ~= key) then
 		Layout.PlaceRight(slots.fire.button, right, profile)
@@ -304,14 +339,7 @@ local function EventFrame()
 				if WardAura() then Hush() end
 			elseif event == "UNIT_COMBAT" then
 				local key = DamageSchool(unit, action, amount, school)
-				local row = key and ROWS[key] or nil
-				if row and fightOn then
-					Hush()
-					if Wards.Applies() and Usable(row) and not WardAura() then
-						active = key
-						Show(row, true)
-					end
-				end
+				if key and fightOn then Judge(key, GetTime()) end
 			elseif event == "UNIT_AURA" then
 				if WardAura() then Hush() end
 			elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
@@ -401,7 +429,7 @@ function Wards:Wanted()
 	if dirty or on ~= settledOn then return true end
 	if not on then return false end
 	local p = db.prompt
-	local right = tostring(Layout.RightOf(ns.CureFight, ns.MendPet, ns.BreakFree))
+	local right = tostring(Layout.WardsBeside(p))
 	return p.iconSize ~= placedIcon or p.scale ~= placedScale or right ~= placedRight
 end
 

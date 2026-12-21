@@ -242,3 +242,22 @@ do
 		end
 	end)
 end
+
+-- The same for what is yours alone (Core.lua, the own families): cast on a team-mate it
+-- says nothing of yours.
+do
+	local scenario = "bg-selfname: an own spell cast on somebody else is no recast of yours"
+	with(scenario, {}, function(ns)
+		local id, key
+		for each, spell in pairs(ns.OWN_BY_ID) do
+			if not ns.BUFF_BY_ID[each] and spell.family and (not id or each < id) then id, key = each, "own:" .. spell.family.key end
+		end
+		if not id then fail(scenario, "SKIPPED -- no spell of your own alone") return end
+		die(ns)
+		if not ns.GoneWithDeath(key) then fail(scenario, "SKIPPED -- the death was not noted") return end
+		castOn(ns, ANNA, "Cast-own-1", id)
+		if not ns.GoneWithDeath(key) then fail(scenario, "cast on Anna, yours counts as back up") end
+		castOn(ns, "", "Cast-own-2", id)
+		if ns.GoneWithDeath(key) then fail(scenario, "cast on yourself, yours is still taken for gone") end
+	end)
+end

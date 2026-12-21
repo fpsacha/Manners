@@ -108,7 +108,7 @@ mutate("Commands.lua",
 
 # Today's headline scores only favours something you cast could return.
 mutate("Ledger.lua",
-       "\t\t\tif e.kind == \"received\" and e.why == \"useless\" then\n",
+       "\t\t\tif e.kind == \"received\" and (e.why == \"useless\" or e.why == \"held\") then\n",
        "\t\t\tif false then\n",
        "ledger: a useless favour scored as unreturned",
        expect="only favours you could return are scored", script=S)

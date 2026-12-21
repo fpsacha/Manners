@@ -290,7 +290,7 @@ mutate(A, "\t-- nothing, so the keycap goes.\n\tself:ShowKey()\n", "\t-- nothing
        "Arcane's keycap stays when the button is disarmed",
        expect="unlocked, where a press casts nothing", script=S)
 
-mutate(A, "\treturn ns.Prompt ~= nil and ns.Prompt:InTest()\n", "\treturn false\n",
+mutate(A, "\treturn ns.Looks.KeyActs(self.kit)\n", "\treturn self.kit.button:GetAttribute(\"type1\") ~= nil\n",
        "Arcane's preview without a keycap",
        expect="the preview has no keycap", script=S)
 

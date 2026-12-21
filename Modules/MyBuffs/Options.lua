@@ -121,7 +121,7 @@ local function OwnFoeSwitch(spellKey, familyKey, key, name, order)
 		end,
 		disabled = function()
 			local family = ns.FindOwnFamily(familyKey)
-			return not family or ns.OwnPick(family) == "off"
+			return not S().self or not family or ns.OwnPick(family) == "off"
 		end,
 		get = function() return ns.db.profile.ownBuffs[key] ~= false end,
 		set = function(_, value)
@@ -298,10 +298,10 @@ local function AddOwnControls(args)
 					-- A Soulstone to make (Buffs.lua, soulstone): making it only, off until ticked.
 					or family.soulstone
 					and L["Reminds you to make a Soulstone when none is in your bags and a Soul Shard is. It only makes the stone; putting it on someone is up to you. Outside a fight only. Off until you turn it on."]
-					-- A healthstone to make (Buffs.lua, holds): on until it is unticked.
+					-- A healthstone to make (Buffs.lua, holds): off until ticked, since 1.12.
 					or family.holds and (family.reagent
-						and L["Reminds you to make a healthstone when none is in your bags and a Soul Shard is. Outside a fight only. Uncheck it if you would rather not be reminded."]
-						or L["Reminds you to make a healthstone when none is in your bags. Outside a fight only. Uncheck it if you would rather not be reminded."])
+						and L["Reminds you to make a healthstone when none is in your bags and a Soul Shard is. Outside a fight only. Off until you turn it on."]
+						or L["Reminds you to make a healthstone when none is in your bags. Outside a fight only. Off until you turn it on."])
 					or family.optIn
 					and L["Reminds you when it is not on you, whoever cast it. Off until you turn it on."]
 					-- Forever's Find Treasure (Buffs.lua, onceUp): nothing until it has been up.
@@ -350,7 +350,7 @@ local function AddOwnControls(args)
 						local spell = ns.FindOwnSpell("righteousfury")
 						return not (spell and ns.OwnSpellKnown(spell))
 					end,
-					disabled = function() return pick() ~= "auto" end,
+					disabled = function() return not S().self or pick() ~= "auto" end,
 					get = function() return ns.db.profile.ownBuffs.furyGroup == true end,
 					set = function(_, value)
 						ns.db.profile.ownBuffs.furyGroup = value == true
@@ -405,7 +405,7 @@ local function AddOwnControls(args)
 			for _, f in ipairs(ns.KnownOwnFamilies()) do
 				if f.food then family = f end
 			end
-			return not family or ns.OwnPick(family) == "off" or next(LeaveChoices(true)) == nil
+			return not S().self or not family or ns.OwnPick(family) == "off" or next(LeaveChoices(true)) == nil
 		end,
 		disabled = function() return not S().self end,
 		values = function() return LeaveChoices(true) end,
@@ -707,7 +707,7 @@ local function AddSelfControls(args)
 					for _, f in ipairs(ns.KnownOwnFamilies()) do
 						if f.food then family = f end
 					end
-					return not family or ns.OwnPick(family) == "off"
+					return not S().self or not family or ns.OwnPick(family) == "off"
 				end,
 				disabled = function() return not S().self end,
 				-- A food that is not in the bags now reads as the best: what Manners
@@ -847,7 +847,7 @@ local function AddSelfControls(args)
 				end,
 				disabled = function()
 					local family = ns.FindOwnFamily("magicmod")
-					return not family or ns.OwnPick(family) == "off"
+					return not S().self or not family or ns.OwnPick(family) == "off"
 				end,
 				get = function() return ns.db.profile.ownBuffs.dampenAlone ~= false end,
 				set = function(_, value)
@@ -869,7 +869,7 @@ local function AddSelfControls(args)
 				end,
 				disabled = function()
 					local family = ns.FindOwnFamily("magicmod")
-					return not family or ns.OwnPick(family) == "off"
+					return not S().self or not family or ns.OwnPick(family) == "off"
 				end,
 				get = function() return ns.db.profile.ownBuffs.amplifyAlone ~= false end,
 				set = function(_, value)

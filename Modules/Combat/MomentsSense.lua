@@ -417,9 +417,13 @@ function Sense.TargetKey()
 	local guid = plain(UnitGUID("target"))
 	if type(guid) == "string" and guid ~= "" then return guid end
 	local name = plain(UnitName("target"))
-	if type(name) ~= "string" or name == "" then return nil end
-	return name
+	if type(name) == "string" and name ~= "" then return name end
+	-- Both withheld (WoW Forever and retail, for whatever is no player nor yours): this
+	-- target, for as long as it stays your target.
+	return "this target " .. Sense.targets
 end
+-- How many targets you have had: Moments.lua counts each PLAYER_TARGET_CHANGED.
+Sense.targets = 0
 
 -- UNIT_SPELLCAST_SUCCEEDED of one of your interrupts, in a fight, at a target
 -- that was casting: looked at again in a moment.
@@ -673,8 +677,16 @@ function Sense.missingown(slot)
 		if Secret(aura) then return "blind", "your auras" end
 		if type(aura) == "table" then return "no", "the protection is already on you" end
 	end
+	-- An aura the client hides is answered with nothing, not with a secret
+	-- (SecretPredicatesDocumentation.lua, RequiresNonSecretAura): right after your own cast
+	-- it is taken to be on you, or a card with no cooldown to go dark by (Mana Shield)
+	-- stayed lit and every press paid for the same shield again.
+	if slot.castAt and GetTime() - slot.castAt < Sense.HELD_SECONDS and Sense.MaybeHidden(slot.id) then
+		return "no", "you cast it a moment ago"
+	end
 	return "yes"
 end
+Sense.HELD_SECONDS = 30
 
 ---------------------------------------------------------------------------
 -- your own buff, gone (the "My own buffs" cards)
@@ -713,6 +725,7 @@ local function MaybeHidden(id)
 	if type(ask) ~= "function" then return Withholds() end
 	return plain(ask(id)) ~= false
 end
+Sense.MaybeHidden = MaybeHidden
 
 -- Under one pcall: "up" (FOUND holds the aura's facts), "gone" or "blind".
 -- `first` is the rank last seen worn, read ahead of the rest.

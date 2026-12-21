@@ -19,7 +19,8 @@
 --   needs      the signals that must all be true, cheapest and plainest first
 --              (Prompt/MomentsSense.lua names them)
 --   stop       "/stopcasting" before the cast or the use of an item, so the press
---              fires at once (a cast under way refuses a channel and an item)
+--              fires at once (a cast under way refuses a channel and an item);
+--              left out by Moments.lua for a spell the client gives a cast time
 --   self       the cast must land on you
 --   fast       appears at once, with no fade (every row lights under the global
 --              cooldown alone: a spell whose only wait is the global cooldown counts as ready)

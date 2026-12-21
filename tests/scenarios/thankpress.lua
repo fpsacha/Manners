@@ -1026,3 +1026,22 @@ do
 		if #thanks(ns) ~= 0 then fail(scenario, "the first spell of the two is offered again after it lapsed") end
 	end)
 end
+
+-- [second pass]
+do
+	local scenario = "thankpress: the look draws the key over a thank, which the press sends"
+	with(scenario, {}, function(ns)
+		Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
+		local kit = { button = ns.Prompt:GetButton() }
+		if ns.Looks.KeyActs(kit) then fail(scenario, "with nobody on it a press does something") end
+		favour(ns, "nameplate1")
+		ns.Prompt:Refresh()
+		if not (state(ns).current and state(ns).current.thank) then fail(scenario, "SKIPPED -- no thank waiting") return end
+		if kit.button:GetAttribute("type1") then fail(scenario, "SKIPPED -- the thank armed the button") end
+		if not ns.Looks.KeyActs(kit) then fail(scenario, "the key is left off a prompt that thanks at its press") end
+		press(ns)
+		ns.Prompt:Refresh()
+		if #emotes ~= 1 then fail(scenario, "the press sent no thank") end
+		Mock.bindings = nil
+	end)
+end

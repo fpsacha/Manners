@@ -168,10 +168,14 @@ local function BookSpells()
 	elseif type(_G.GetNumSpellTabs) == "function" and type(_G.GetSpellTabInfo) == "function"
 		and type(_G.GetSpellBookItemInfo) == "function" then
 		for tab = 1, safecall(_G.GetNumSpellTabs) or 0 do
-			local _, _, offset, count = safecall(_G.GetSpellTabInfo, tab)
-			for i = 1, type(count) == "number" and count or 0 do
-				local kind, id = safecall(_G.GetSpellBookItemInfo, (offset or 0) + i, "spell")
-				if kind == "SPELL" then add(id) end
+			-- Not through safecall, which hands back three answers: the count is the fourth
+			-- (Blizzard's SpellBookFrame.lua: name, icon, offset, count, guild, other spec).
+			local ok, _, _, offset, count, guild, other = pcall(_G.GetSpellTabInfo, tab)
+			if ok and not guild and (type(other) ~= "number" or other == 0) then
+				for i = 1, type(count) == "number" and count or 0 do
+					local kind, id = safecall(_G.GetSpellBookItemInfo, (offset or 0) + i, "spell")
+					if kind == "SPELL" then add(id) end
+				end
 			end
 		end
 	end

@@ -289,8 +289,17 @@ do
 		end
 		local expiry = GetTime() + seconds
 		local standing = tried[key]
-		if keepLonger and standing and standing > expiry then return end
+		if keepLonger and standing and standing > expiry then return nil end
 		tried[key] = expiry
+		return expiry
+	end
+
+	-- [key] = the expiry a skip wrote: the player's own choice, which a press or a
+	-- cast that comes to nothing may not cut short, however brief the skip is.
+	local skipped = {}
+	local function Skipped(key)
+		local at = skipped[key]
+		return at ~= nil and at == tried[key]
 	end
 
 	function ns.MarkAttempted(name, buffKey, seconds, keepLonger)
@@ -298,28 +307,47 @@ do
 		Block(name .. "\0" .. buffKey, seconds, keepLonger)
 	end
 
+	function ns.IsSkipped(name, buffKey, now)
+		if not name or not buffKey then return false end
+		local key = name .. "\0" .. buffKey
+		return Skipped(key) and tried[key] > (now or GetTime())
+	end
+
+	-- A right-click's skip, or Not now in the menu.
+	function ns.MarkSkipped(name, buffKey, seconds, keepLonger)
+		if not name or not buffKey then return end
+		local key, now = name .. "\0" .. buffKey, GetTime()
+		for old, at in pairs(skipped) do
+			if at <= now then skipped[old] = nil end
+		end
+		local expiry = Block(key, seconds, keepLonger)
+		if expiry then skipped[key] = expiry end
+	end
+
 	function ns.BlockPerson(name, seconds, keepLonger)
 		if not name then return end
 		Block(name .. "\0*", seconds, keepLonger)
 	end
 
-	-- Lets go of the retry block a press wrote, and only that: a block that
-	-- stands longer (a right-click's skip of an hour) is somebody's choice and
-	-- stays.
+	-- Lets go of the retry block a press wrote, and only that: a skip, and a block
+	-- that stands longer than any press's, is somebody's choice and stays.
 	function ns.ReleaseRetry(name, buffKey)
 		if not name or not buffKey then return end
 		local key = name .. "\0" .. buffKey
 		local standing = tried[key]
+		if Skipped(key) then return end
 		local db = addon.db and addon.db.profile
 		local retry = (db and db.timing.retryCooldown) or 12
 		if standing and standing <= GetTime() + retry then tried[key] = 0 end
 	end
 
 	-- Cuts the retry block a press wrote back to `seconds`, the same way: a skip
-	-- made since, standing longer than any press's block, stays.
+	-- made since stays.
 	function ns.CutRetry(name, buffKey, seconds)
 		if not name or not buffKey then return end
-		local standing = tried[name .. "\0" .. buffKey]
+		local key = name .. "\0" .. buffKey
+		local standing = tried[key]
+		if Skipped(key) then return end
 		local db = addon.db and addon.db.profile
 		local retry = (db and db.timing.retryCooldown) or 12
 		if standing and standing > GetTime() + retry then return end
@@ -348,9 +376,9 @@ do
 		local spell = ns.FindOwnSpell(key)
 		local family = spell and spell.family
 		if family and family.food and family.spells then
-			for _, each in ipairs(family.spells) do ns.MarkAttempted(name, each.key, seconds) end
+			for _, each in ipairs(family.spells) do ns.MarkSkipped(name, each.key, seconds) end
 		else
-			ns.MarkAttempted(name, key, seconds)
+			ns.MarkSkipped(name, key, seconds)
 		end
 	end
 
@@ -2026,7 +2054,9 @@ do
 		local n = names[full]
 		if not n then return false end
 		if n >= 2 then return true end
-		return plain(UnitIsUnit(unit, first[full])) ~= true
+		-- The same token is the same unit, asked or not: WoW Forever and retail answer
+		-- nothing for two tokens that are neither you nor your target.
+		return unit ~= first[full] and plain(UnitIsUnit(unit, first[full])) ~= true
 	end
 end
 

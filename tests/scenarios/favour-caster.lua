@@ -1205,6 +1205,10 @@ do
 			if text:find("nameplates", 1, true) or text:find("could not tell who buffed you", 1, true) then
 				fail(scenario, "it still blames the nameplates: " .. text)
 			end
+			-- /thank alone thanks nobody the game does not name: the second switch is said too,
+			-- and only then.
+			local both = text:find("Thank them even when I can't see who it was", 1, true) ~= nil
+			if both ~= (c[3] == nil) then fail(scenario, "the switch for somebody unseen: " .. text) end
 			Mock.printed = {}
 			land(ns, c[3])
 			Mock.runTimers(2)

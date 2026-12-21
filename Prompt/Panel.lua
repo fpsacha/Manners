@@ -489,6 +489,10 @@ end
 -- (Prompt/Move.lua: an unlocked prompt is moved with them).
 function Prompt:ApplyStyle()
 	self:ApplyStyleNow()
+	-- What takes its shape from the prompt's (the combat cards: the look, the size, the
+	-- font) compares this number in place of a dozen fields. A fight holds the style back
+	-- and the cards with it; its end comes through here again.
+	S.styleSerial = (S.styleSerial or 0) + 1
 	if ns.PromptMove then ns.PromptMove.Sync() end
 end
 

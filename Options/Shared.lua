@@ -137,6 +137,14 @@ local function NoSources()
 		or OffersSelf())
 end
 
+-- Whether Only in cities and inns could change nothing: not ticked, and Offer nothing in
+-- cities and inns on for both. Its row greys by this and says so (Window/Layout.lua).
+function Page.TownsQuiet()
+	local f = ns.db.profile.filters
+	return f.restingOnly ~= true and f.quietInTowns == true
+		and f.quietInTownsWhere ~= "cities" and f.quietInTownsWhere ~= "inns"
+end
+
 Page.HasClassBuffs, Page.OnlyReachesGroup = HasClassBuffs, OnlyReachesGroup
 Page.HasPrompt, Page.OffersSelf, Page.NoSources = HasPrompt, OffersSelf, NoSources
 

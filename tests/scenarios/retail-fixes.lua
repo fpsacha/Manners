@@ -223,3 +223,22 @@ do
 		ns.addon:PLAYER_REGEN_ENABLED()
 	end)
 end
+
+-- [second pass, 2]
+-- The modules hear UNIT_AURA too: the same rule, and what they were waiting for is read
+-- again, since it may have been theirs.
+do
+	local scenario = "retail-fix: the cure button and the pet never compare a secret aura event's token"
+	retail(scenario, nil, function(ns)
+		for name, frame in pairs({ cure = ns.CureFight and ns.CureFight.frame, pet = ns.Beast and ns.Beast.frame }) do
+			local handler = frame and frame:GetScript("OnEvent")
+			if handler then
+				Mock.inCombat = true
+				local seen, ran, thrown = strictly(handler, frame, "UNIT_AURA", hostile, hostile)
+				Mock.inCombat = false
+				if #seen > 0 then fail(scenario, name .. ": a Lua error on every aura event in a fight -- " .. seen[1]) end
+				if not ran then fail(scenario, name .. ": threw on a secret token: " .. tostring(thrown)) end
+			end
+		end
+	end)
+end

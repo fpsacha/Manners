@@ -426,7 +426,7 @@ function Plain:Fitted() end
 -- the prompt asks.
 function Plain:KeyLabel()
 	if self.outcomeOn or type(GetBindingKey) ~= "function" then return nil end
-	if not (self.kit.button:GetAttribute("type1") or (ns.Prompt and ns.Prompt:InTest())) then return nil end
+	if not ns.Looks.KeyActs(self.kit) then return nil end
 	if not Looks.KeyWanted(self) then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end

@@ -105,7 +105,7 @@ end
 local function lose(kind)
 	Mock.lossOfControl = { { locType = kind or "FEAR", spellID = 5782 } }
 	Mock.frameEvent("PLAYER_CONTROL_LOST")
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 end
 local function regain()
 	Mock.lossOfControl = {}
@@ -762,3 +762,49 @@ withBF("fightbuttons: the In a fight page's reset puts the setting back", functi
 	ns.OptionsPage.ResetPage("fight")
 	if p.fightButtons ~= "needed" then fail(scenario, "the reset left it at " .. tostring(p.fightButtons)) end
 end, { nobody = true, people = {} })
+
+-- [second pass]
+-- The tooltip that knows which frame it stands on (the mock's never does): the button's,
+-- and still up?
+local function tooltipLeft(button, body)
+	local owner
+	local realSetOwner, realIsOwned, realHide = GameTooltip.SetOwner, GameTooltip.IsOwned, GameTooltip.Hide
+	GameTooltip.SetOwner = function(self, frame, anchor) realSetOwner(self, frame, anchor) owner = frame end
+	GameTooltip.IsOwned = function(_, frame) return owner ~= nil and owner == frame end
+	GameTooltip.Hide = function(self) owner = nil return realHide(self) end
+	button.scripts.OnEnter(button)
+	local up = owner == button
+	local ok, err = pcall(body)
+	local left = owner == button
+	GameTooltip.SetOwner, GameTooltip.IsOwned, GameTooltip.Hide = realSetOwner, realIsOwned, realHide
+	if not ok then error(err, 0) end
+	return up, left
+end
+
+do
+	local scenario = "fightbuttons: mend pet's tooltip goes as the button fades under a mouse at rest"
+	with(scenario, { flavour = "vanilla" }, function(ns)
+		local button = hunterReady(ns)
+		if not button then fail(scenario, "no button made for a hunter with a pet") return end
+		pull(ns)
+		health(40)
+		local up, left = tooltipLeft(button, function() event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136) end)
+		if not up then fail(scenario, "SKIPPED -- no tooltip while it is lit") end
+		if (mend(ns)) ~= 0 then fail(scenario, "SKIPPED -- it did not fade") end
+		if left then fail(scenario, "its tooltip hangs over nothing") end
+		release(ns)
+	end)
+end
+
+withBF("fightbuttons: will of the forsaken's tooltip goes as the button fades under a mouse at rest", function(ns, scenario)
+	local button = ns.BreakFree:Button()
+	if not button then fail(scenario, "no button") return end
+	pull(ns)
+	lose("FEAR")
+	local up, left = tooltipLeft(button, regain)
+	Mock.runTimers(0.1)
+	if not up then fail(scenario, "SKIPPED -- no tooltip while it is lit") end
+	if (wotf(ns)) ~= 0 then fail(scenario, "SKIPPED -- it did not fade: " .. tostring((wotf(ns)))) end
+	if left then fail(scenario, "its tooltip hangs over nothing") end
+	release(ns)
+end)

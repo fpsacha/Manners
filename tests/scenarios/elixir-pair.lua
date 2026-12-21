@@ -586,3 +586,55 @@ do
 		if own.elixirKeep[A] ~= true then fail(scenario, "importing the string did not bring the tick back") end
 	end)
 end
+
+for _, client in ipairs({ "camelot", "vanilla" }) do
+	local scenario = "elixir-pair: " .. client .. ": one you skip makes way for the next you ticked"
+	with(scenario, { flavour = client, on = { "elixir" } }, function(ns, data)
+		local a, b = data.elixir[1], data.elixir[2]
+		if not (a and b) then fail(scenario, "SKIPPED -- no two elixirs on " .. client) return end
+		local A, B = "elixir" .. a[1], "elixir" .. b[1]
+		ns.db.profile.ownBuffs.elixirKeep[A] = true
+		ns.db.profile.ownBuffs.elixirKeep[B] = true
+		stock(ns, { [a[1]] = 1, [b[1]] = 1 })
+		wearing(ns, {})
+		if offers(ns, "elixir") ~= A then fail(scenario, "SKIPPED -- the first is not offered: " .. offers(ns, "elixir")) return end
+		local me = ns.UnitFullName("player")
+		-- A press's own block is no skip: the second is not pushed on you while the first
+		-- is being drunk, since the two may not stack.
+		ns.MarkAttempted(me, A)
+		if offers(ns, "elixir") == B then fail(scenario, "a press of the first brought up the second at once") end
+		Mock.advance(20)
+		ns.SkipOwn(me, A, 3600)
+		if offers(ns, "elixir") ~= B then fail(scenario, "the first skipped, it offers " .. offers(ns, "elixir")) end
+		ns.SkipOwn(me, B, 3600)
+		if offers(ns, "elixir") ~= "none" then fail(scenario, "both skipped, it offers " .. offers(ns, "elixir")) end
+	end)
+end
+
+do
+	local scenario = "elixir-pair: after a death where the game hides your auras, a ticked elixir is offered again"
+	with(scenario, { flavour = "camelot", on = { "elixir" } }, function(ns, data)
+		local a, b = data.elixir[1], data.elixir[2]
+		if not (a and b) then fail(scenario, "SKIPPED -- no two elixirs") return end
+		local A, B = "elixir" .. a[1], "elixir" .. b[1]
+		ns.db.profile.ownBuffs.elixirKeep[A] = true
+		ns.db.profile.ownBuffs.elixirKeep[B] = true
+		stock(ns, { [a[1]] = 1, [b[1]] = 1 })
+		wearing(ns, {})
+		Mock.secretAuraIds = {}
+		for _, id in ipairs(ns.ConsumableAuras(ns.FindOwnFamily("elixir"))) do Mock.secretAuraIds[id] = true end
+		Mock.advance(4)
+		if offers(ns, "elixir") ~= "none" then fail(scenario, "hidden and no death, it offers " .. offers(ns, "elixir")) end
+		local realDead = rawget(_G, "UnitIsDeadOrGhost")
+		rawset(_G, "UnitIsDeadOrGhost", function(unit) return unit == "player" and Mock.dead == true end)
+		Mock.dead = true
+		ns.addon:PLAYER_DEAD()
+		Mock.advance(1)
+		Mock.dead = false
+		ns.addon:PLAYER_ALIVE()
+		Mock.advance(4)
+		if offers(ns, "elixir") ~= A then fail(scenario, "after a death it offers " .. offers(ns, "elixir")) end
+		rawset(_G, "UnitIsDeadOrGhost", realDead)
+		Mock.secretAuraIds = nil
+	end)
+end

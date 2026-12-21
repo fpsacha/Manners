@@ -470,3 +470,41 @@ do
 		restoreUnits()
 	end)
 end
+
+-- [second pass, 2]
+do
+	local scenario = "ask-now: somebody asked a moment ago is not nobody"
+	with(scenario, {}, function()
+		local ns, restoreUnits = ready(scenario)
+		if not ns then return end
+		local entry = asking(ns)
+		if not entry then fail(scenario, "SKIPPED -- nobody to ask") restoreUnits() return end
+		ns.Prompt:Refresh()
+		local button = ns.Prompt:GetButton()
+		local S = ns.Prompt.state
+		ns.AskPressed(S, S.askMacro)
+		if asking(ns) then fail(scenario, "SKIPPED -- the press did not count as an ask") end
+		Mock.advance(60)
+		Mock.printed = {}
+		ns.Ask.Now()
+		if said():find("Nobody in your group or beside you", 1, true) then
+			fail(scenario, "it says nobody here could give it: |" .. said() .. "|")
+		end
+		if not said():find("asked in the last ten minutes", 1, true) then fail(scenario, "it does not say why: |" .. said() .. "|") end
+		-- Snoozed, no scan runs: nothing of the last one is said.
+		ns.StartSnooze(5)
+		Mock.printed = {}
+		ns.Ask.nowUntil = nil
+		ns.Ask.Now()
+		if said():find("asked in the last ten minutes", 1, true) then fail(scenario, "snoozed, it speaks of a scan long over: |" .. said() .. "|") end
+		ns.StopSnooze(true)
+		-- With nobody near at all it says so.
+		Mock.unitNames.nameplate1 = nil
+		Mock.printed = {}
+		ns.Ask.nowUntil = nil
+		ns.Ask.Now()
+		if not said():find("Nobody in your group or beside you", 1, true) then fail(scenario, "with nobody near: |" .. said() .. "|") end
+		noErrors(scenario, ns)
+		restoreUnits()
+	end)
+end

@@ -456,8 +456,7 @@ end
 local function Place(p)
 	placedIcon, placedScale = p.iconSize, p.scale
 	local size = Layout.Size(p)
-	local bf = ns.BreakFree
-	local beside = bf and bf.Applies() and bf:Button() or nil
+	local beside = Layout.BesideBreakFree(p, slots[2].button and 2 or 1)
 	placedBeside = beside ~= nil
 	local first, second = slots[1], slots[2]
 	local sx, sy = Layout.Spot(KEY)
@@ -1518,10 +1517,7 @@ function CureFight:Wanted()
 					or PromptKeyForCure(db) ~= placedPromptKey or PeopleOn(db) ~= placedPeople then
 				changed = true
 			else
-				-- `or nil`: Applies answers false, which is not nil.
-				local bf = ns.BreakFree
-				local beside = bf and bf.Applies() and bf:Button() or nil
-				changed = (beside ~= nil) ~= placedBeside
+				changed = (Layout.BesideBreakFree(p, slots[2].button and 2 or 1) ~= nil) ~= placedBeside
 			end
 		end
 	end
@@ -1629,6 +1625,14 @@ end
 -- for somebody not shown (and not held back by a debuff never removed) only an
 -- added harmful aura (or a full update, or no payload) asks for a read.
 local function OnAura(unit, info)
+	-- WoW Forever and retail withhold the token in a fight, and an addon may neither compare
+	-- it nor look it up: whose auras changed cannot be told, so everybody watched is read
+	-- again, on the one flush that is due.
+	unit = plain(unit)
+	if unit == nil then
+		for token in pairs(watched) do dirty[token] = true end
+		return Schedule()
+	end
 	if not watched[unit] then return end
 	if not needy[unit] and not held[unit] and type(info) == "table" and not Secret(info) and plain(info.isFullUpdate) ~= true then
 		local added = info.addedAuras

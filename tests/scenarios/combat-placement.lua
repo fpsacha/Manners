@@ -412,3 +412,55 @@ do
 	end
 	done()
 end
+
+-- [second pass]
+-- The combat cards take their look, size and font from the buff prompt ("Same as
+-- Manners"), so a change of it reaches them at the next scan, not at a fight's end.
+do
+	local scenario = "combat-placement: the cards follow the buff prompt's look, size and scale at the next scan"
+	local ns, a, b, prompt = ready(scenario)
+	if ns then
+		local p = ns.db.profile.prompt
+		ns.addon:Tick()
+		if ns.Moments:Wanted() then fail(scenario, "an idle scan has the cards placed again") end
+		p.style, p.height = "frost", 100
+		ns.Prompt:ApplyStyle()
+		ns.addon:Tick()
+		if a.cardLook ~= "frost" then fail(scenario, "the card still wears " .. tostring(a.cardLook)) end
+		if a.placedSize[2] ~= 150 then fail(scenario, "the card is still " .. tostring(a.placedSize[2]) .. " high beside a prompt of 100") end
+		for _, slot in ipairs({ a, b }) do
+			if slot.placedAt[2] - slot.placedSize[2] / 2 < 50 then
+				fail(scenario, "a card lies over the prompt grown to 100 high: " .. tostring(slot.placedAt[2]))
+			end
+		end
+		-- In a fight the style waits for its end, and so do the cards.
+		Mock.inCombat = true
+		p.height = 44
+		ns.Prompt:ApplyStyle()
+		if ns.Moments:Wanted() then fail(scenario, "a style held back by a fight asks the cards to move in it") end
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+		ns.addon:Tick()
+		if a.placedSize[2] ~= 66 then fail(scenario, "after the fight the card is " .. tostring(a.placedSize[2]) .. " high") end
+	end
+	done()
+end
+
+do
+	local scenario = "combat-placement: beside a scaled buff prompt the row still starts just above it"
+	local ns, a, b, prompt = ready(scenario)
+	if ns then
+		local p = ns.db.profile.prompt
+		p.scale = 1.5
+		prompt.GetCenter = function() return 1000 / 1.5, 300 / 1.5 end
+		ns.Prompt:ApplyStyle()
+		ns.addon:Tick()
+		-- The prompt is 66 high on the screen, a card 99: 33 and 49.5, the gap of 6 between.
+		local first = a.placedAt[1] == 0 and a or b
+		if not (first.placedAt[1] == 0 and first.placedAt[2] == 89) then
+			fail(scenario, ("the first card is at %s, %s"):format(tostring(a.placedAt[1]), tostring(a.placedAt[2])))
+		end
+		if a.movedOff or b.movedOff then fail(scenario, "a card was moved off " .. tostring(a.movedOff or b.movedOff)) end
+	end
+	done()
+end

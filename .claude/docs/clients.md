@@ -87,6 +87,13 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
   `ns.OnlyReachesGroup` and the buff's label); a `returnOnly` buff (Unending Breath there) goes only to a favour's
   giver (`opts.owed`) and to a request by name (`opts.asked`, which a plain
   "buff pls" is not); `buff.skipCasters` is on.
+- **Never readable on Forever and retail** (Blizzard's API documentation,
+  `SecretReturns`; read 21 December 2026): `UnitInRange` (Ask.lua measures a group
+  member as it does a passer-by), `UnitHealth` of anybody, you and your pet included.
+  `UNIT_AURA`'s token is hidden while auras are: `plain(unit)` first, and nil means
+  "may be yours". `UnitIsUnit` answers nothing for two tokens with neither you nor your
+  target among them, one token with itself too: compare the strings first. A hidden
+  aura asked for by spell id is answered with nothing, not with a secret.
 - **A refused reading in a battleground match** (Forever and retail keep auras
   secret there, even out of a fight; GitHub issue 29): a refusal says nothing,
   so the walk offers nothing on it. Two things stand in for the reading, both

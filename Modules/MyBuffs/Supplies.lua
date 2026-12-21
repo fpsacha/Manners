@@ -41,7 +41,7 @@ Supplies.COMMAND = "CLICK MannersSupplies:LeftButton"
 
 local STATE = "mannerssupplies"
 local DRIVER = "[combat] fight; peace"
--- Shown while the prompt is unlocked, for dragging: a bag.
+-- Shown while it is moved (the move mode), for dragging: a bag.
 local PLACEHOLDER = "Interface\\Icons\\INV_Misc_Bag_08"
 -- The icon's round mask, the one the painted looks use.
 local ROUND_MASK = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask"
@@ -211,12 +211,9 @@ local function OnEnter(self)
 		tip:AddLine(L["Manners: consumables"], 1, 0.82, 0)
 		tip:AddLine(ns.BuffName(current.buff) or "", 1, 1, 1)
 		tip:AddLine(L["Left-click to use it, right-click to skip it for now."], 0.75, 0.75, 0.75, true)
-	elseif joined then
-		tip:AddLine(L["Manners: consumables"], 1, 1, 1)
-		tip:AddLine(L["Drag it to move it."], 0.75, 0.75, 0.75, true)
 	else
 		tip:AddLine(L["Manners: consumables"], 1, 1, 1)
-		tip:AddLine(L["Drag to move it. Lock the prompt to use it."], 0.75, 0.75, 0.75, true)
+		tip:AddLine(L["Drag it to move it."], 0.75, 0.75, 0.75, true)
 	end
 	ns.AddSettingsLine(tip, "who.ownApart")
 	tip:Show()
@@ -307,9 +304,14 @@ function Supplies:Refresh(now)
 	Place(db)
 	-- Before the unlocked branch: the drag placeholder wears the look too.
 	Wear(db)
-	-- Unlocked (the move mode is up): shown, holding nothing, to be dragged where it goes.
+	-- Unlocked: with the move mode up, shown, holding nothing, to be dragged where it
+	-- goes. Unlocked for the game's Edit Mode, or with Manners off, nothing drags it.
 	if not db.prompt.locked then
 		Disarm()
+		if not joined then
+			button:Hide()
+			return
+		end
 		icon:SetTexture(PLACEHOLDER)
 		caption:SetText(L["Manners: consumables"])
 		caption:Show()
@@ -323,11 +325,15 @@ function Supplies:Refresh(now)
 		button:Hide()
 		return
 	end
+	local before = current and current.buff and current.buff.key
 	Arm(entry)
 	icon:SetTexture(lib.EntryIcon(entry))
 	caption:SetText(ns.BuffName(entry.buff) or "")
 	caption:SetShown(db.ownBuffs.apartName ~= false)
 	button:Show()
+	-- Another item under a mouse at rest (a skip, a scan): the tooltip is about that one.
+	local tip = _G.GameTooltip
+	if before ~= entry.buff.key and tip and tip:IsOwned(button) then OnEnter(button) end
 end
 
 -- Whether a scan has anything to do here: the switch on, or a button made
@@ -458,6 +464,7 @@ function Supplies.Start()
 	if not (db and ns.ItemsApart(db)) then return end
 	if not button then Supplies:Create() end
 	if not button then return end
+	joined = true
 	Supplies:Refresh()
 	if not handle then
 		handle = CreateFrame("Frame", "MannersSuppliesMover", UIParent)
@@ -472,7 +479,6 @@ function Supplies.Start()
 	handle.moverArt:Show()
 	handle.moverArt.name:SetText(SPEC.name())
 	Mover.Paint(handle)
-	joined = true
 end
 
 function Supplies.Stop()

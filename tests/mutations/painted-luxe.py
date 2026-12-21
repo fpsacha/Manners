@@ -41,7 +41,7 @@ mutate("Looks/Luxe.lua",
        expect="in a fight the painting is not greyed", script=S)
 
 mutate("Looks/Luxe.lua",
-       "\tif not (Painted and Painted.KeyShown(self)) then return nil end\n",
+       "\tif not (Painted and Painted.KeyShown(self) and ns.Looks.KeyActs(self.kit)) then return nil end\n",
        "\tif not Painted then return nil end\n",
        "painted-luxe: the key's letter under the earlier art",
        expect="Luxe draws a key it never had", script=S)

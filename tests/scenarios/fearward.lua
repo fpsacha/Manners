@@ -359,3 +359,22 @@ do
 		end
 	end
 end
+
+-- Mists' spells for others land on the whole party and raid, but not this one: it is the
+-- target's alone, so nobody else's PvP flag holds it, and no press of it pays a second debt.
+do
+	local scenario = "fearward: on Mists it is the tank's alone"
+	session(scenario, { flavour = "mists", on = true }, function(ns)
+		local buff = ns.FindBuff("PRIEST", "fearward")
+		if not buff then fail(scenario, "SKIPPED -- Mists has no Fear Ward") return end
+		if buff.alone ~= true then fail(scenario, "it is taken for one that lands on the whole group") end
+		ns.db.profile.filters.skipPvP = true
+		local real = rawget(_G, "UnitIsPVP")
+		rawset(_G, "UnitIsPVP", function(unit) return unit == "party2" end)
+		local out = offers(ns)
+		rawset(_G, "UnitIsPVP", real)
+		if out[filed(PARTY.party1)] ~= "fearward" then
+			fail(scenario, "another member's PvP flag keeps it from the tank: " .. tostring(out[filed(PARTY.party1)]))
+		end
+	end)
+end

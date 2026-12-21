@@ -47,7 +47,7 @@ local TEXT = {
 	-- "Recorded" rather than "nobody buffed you": the ledger hears nothing while
 	-- the addon is off or has nothing to cast, or after Clear.
 	TODAY_NONE = L["No favours recorded today."],
-	TODAY_ONLY_USELESS = L["Nothing you cast could return today's favours."],
+	TODAY_ONLY_USELESS = L["None of today's favours needed returning."],
 	TODAY_ONE = L["Returned %d of 1 favour today."],
 	TODAY_MANY = L["Returned %d of %d favours today."],
 	OWED_ONE = L["1 favour still owed."],
@@ -114,6 +114,7 @@ local TEXT = {
 	-- After "Let go": why it was let go.
 	LETGO_EXPIRED = L["the time to return it ran out"],
 	LETGO_USELESS = L["nothing you cast is any use to them"],
+	LETGO_HELD = L["\"Offer to\" keeps your buffs from them"],
 	LETGO_NOTKEPT = L["forgotten at a logout or reload"],
 	-- A favour the player let go on purpose, by putting its giver on the
 	-- never-offer list.
@@ -145,6 +146,8 @@ local TEXT = {
 	TIP_RETURNED_WITH = L["You returned it %s later, with %s."],
 	TIP_LETGO_EXPIRED = L["Let go: the time to return it ran out before you did."],
 	TIP_LETGO_USELESS = L["Let go: nothing you can cast is any use to them."],
+	-- Favours.lua: what you cast would suit them, and Offer to on Buffs I give says no.
+	TIP_LETGO_HELD = L["Let go: \"Offer to\" keeps your buffs from them."],
 	-- The setting's own name and place, through the options page's keys, so a
 	-- translation names what the player will find there; a scenario holds it to.
 	-- Keep favours through a /reload is on When to offer, under Favours. Built
@@ -241,7 +244,7 @@ local UNDO_SECONDS = 30
 local STATES = { owed = true, returned = true, letgo = true, back = true }
 -- Why a favour was let go: its time ran out, nothing you cast is any use to
 -- them, it was forgotten at a reload, or you put them on the never-offer list.
-local WHY = { expired = true, useless = true, notkept = true, never = true }
+local WHY = { expired = true, useless = true, held = true, notkept = true, never = true }
 -- And: they already wore everything you could give them, so nothing was left
 -- to return (Queue.lua, LetGoCovered; Favours.lua, CoveredAlready).
 WHY.covered = true
@@ -735,7 +738,7 @@ function Ledger.Received(seen, useless, partyOnly, back)
 	local into
 	if useless then
 		local last = s.entries[#s.entries]
-		if last and last.kind == "received" and last.name == name and last.why == "useless"
+		if last and last.kind == "received" and last.name == name and (last.why == "useless" or last.why == "held")
 			and now - last.at <= FOLD_SECONDS then
 			into = last
 		end
@@ -755,7 +758,7 @@ function Ledger.Received(seen, useless, partyOnly, back)
 			spells = {}, at = now, times = 1, state = "owed", partyOnly = partyOnly }
 		AddSpell(e, spell)
 		if useless then
-			e.state, e.why, e.doneAt = "letgo", "useless", now
+			e.state, e.why, e.doneAt = "letgo", useless == "held" and "held" or "useless", now
 			Bump(s, "letGo")
 		end
 		Append(s, e)
@@ -1050,7 +1053,7 @@ function Ledger.Summary()
 	for _, e in ipairs(s.entries) do
 		if e.kind == "received" and e.state == "owed" then out.owed = out.owed + 1 end
 		if e.at >= today then
-			if e.kind == "received" and e.why == "useless" then
+			if e.kind == "received" and (e.why == "useless" or e.why == "held") then
 				out.useless = out.useless + 1
 			elseif e.kind == "received" and e.why == "covered" then
 				-- Nothing was left to return (LetGo): not scored either.
@@ -1364,6 +1367,7 @@ local function Detail(e)
 		return TEXT.STATE_RETURNED, gave and TEXT.RETURNED_WITH:format(gave) or "", COLOUR.returned
 	end
 	local why = e.why == "useless" and TEXT.LETGO_USELESS
+		or e.why == "held" and TEXT.LETGO_HELD
 		or e.why == "notkept" and TEXT.LETGO_NOTKEPT
 		or e.why == "never" and TEXT.LETGO_NEVER
 		or e.why == "covered" and TEXT.LETGO_COVERED or TEXT.LETGO_EXPIRED
@@ -1376,7 +1380,10 @@ end
 -- GROUP for Salvation, which reaches the whole raid, else PARTY.
 local function OnlyGroup()
 	if ns.GroupMeansSubgroup() then return "SUBGROUP" end
+	local held = ns.db and ns.db.profile and ns.db.profile.buff.groupHeld
 	for _, buff in ipairs(ns.CastableBuffs()) do
+		-- Offer to: My group, your own choice: the raid is in it too.
+		if buff.meChoice and type(held) == "table" and held[buff.key] then return "GROUP" end
 		if buff.groupOnly and not buff.partyOnly then return "GROUP" end
 	end
 	return "PARTY"
@@ -1461,6 +1468,7 @@ local function RowTooltip(row)
 				or TEXT.TIP_RETURNED:format(took), c[1], c[2], c[3], true)
 		else
 			GameTooltip:AddLine(e.why == "useless" and TEXT.TIP_LETGO_USELESS
+				or e.why == "held" and TEXT.TIP_LETGO_HELD
 				or e.why == "notkept" and TEXT.TIP_LETGO_NOTKEPT()
 				or e.why == "never" and TEXT.TIP_LETGO_NEVER
 				or e.why == "covered" and TEXT.TIP_LETGO_COVERED() or TEXT.TIP_LETGO_EXPIRED,
@@ -1561,6 +1569,9 @@ local function Paint(row, e, now)
 	row.icon:SetTexture(SpellIcon(id))
 	row.name:SetText(Coloured(e.name, e.class))
 	row.when:SetText(Ledger.Ago(now - e.at))
+	-- Scrolled, or pushed down by a new entry, under a mouse at rest: the tooltip is
+	-- about whoever the row is now.
+	if GameTooltip:IsOwned(row) then RowTooltip(row) end
 	local badge, detail, colour = Detail(e)
 	row.badge:SetText(badge)
 	row.badge:SetTextColor(colour[1], colour[2], colour[3])

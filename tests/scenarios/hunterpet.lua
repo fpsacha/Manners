@@ -1082,3 +1082,43 @@ do
 		if P.auraReads > 0 then fail(scenario, "the pet's auras were read with care held") end
 	end)
 end
+
+-- [second pass, 2]
+do
+	local scenario = "hunterpet: an aura event whose token is hidden has the pet read again, and is never compared"
+	with(scenario, { flavour = "camelot" }, function(ns)
+		local frame = ns.Beast.frame
+		local handler = frame and frame:GetScript("OnEvent")
+		if not handler then fail(scenario, "SKIPPED -- the pet page hears nothing") return end
+		pets(ns)
+		local reads = 0
+		local real = UnitHealth
+		rawset(_G, "UnitHealth", function(unit, ...)
+			if unit == "pet" then reads = reads + 1 end
+			return real(unit, ...)
+		end)
+		pets(ns)
+		local idle = reads
+		handler(frame, "UNIT_AURA", Mock.SECRET, Mock.SECRET)
+		pets(ns)
+		if reads <= idle then fail(scenario, ("the pet was not read again (%d reads, %d before)"):format(reads, idle)) end
+		rawset(_G, "UnitHealth", real)
+	end)
+end
+
+do
+	local scenario = "hunterpet: what goes by health says so where the game hides it"
+	with(scenario, { flavour = "camelot" }, function(ns)
+		local real = UnitHealth
+		for _, hidden in ipairs({ false, true }) do
+			rawset(_G, "UnitHealth", function(unit, ...) if hidden then return Mock.SECRET end return real(unit, ...) end)
+			for _, key in ipairs({ "beastMend", "beastComfort", "beastSaved" }) do
+				local option = findOption(ns.optionsTable, key)
+				local text = option and (type(option.desc) == "function" and option.desc() or option.desc) or ""
+				local says = tostring(text):find("from addons", 1, true) ~= nil
+				if says ~= hidden then fail(scenario, ("%s, health %s: |%s|"):format(key, hidden and "hidden" or "plain", tostring(text))) end
+			end
+		end
+		rawset(_G, "UnitHealth", real)
+	end)
+end

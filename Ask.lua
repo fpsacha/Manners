@@ -375,15 +375,23 @@ end
 -- "Someone I target can be asked at once" on (`bypass`).
 local function AskedLately(name, class, buff, now, bypass)
 	local all = not bypass and askedAll[class .. "\0" .. buff.key]
-	if all and now - all < Ask.PERSON_SECONDS then return true end
+	if all and now - all < Ask.PERSON_SECONDS then
+		Ask.heldAsked = true
+		return true
+	end
 	local list = ns.EXCLUSIVE_BUFFS[class] and ns.BUFFS[class] or nil
 	if not list then
 		local at = AskedAt(name, buff.key)
-		return at ~= nil and now - at < Ask.PERSON_SECONDS
+		local lately = at ~= nil and now - at < Ask.PERSON_SECONDS
+		if lately then Ask.heldAsked = true end
+		return lately
 	end
 	for _, other in ipairs(list) do
 		local at = AskedAt(name, other.key)
-		if at ~= nil and now - at < Ask.PERSON_SECONDS then return true end
+		if at ~= nil and now - at < Ask.PERSON_SECONDS then
+			Ask.heldAsked = true
+			return true
+		end
 	end
 	return false
 end
@@ -735,6 +743,18 @@ Ask.probe = {}
 -- scan after scan; whoever a scan does not find there starts again.
 local nearSince, nearNow = {}, {}
 
+-- Nearness as a passer-by's is measured (Range.lua). With Anywhere I can cast nothing is
+-- (NearEnough says nil for everybody): somebody in sight, on a nameplate or your target,
+-- is within reach of a line, as of a buff.
+local function Near(unit)
+	local near = ns.NearEnough(unit, true)
+	if near == nil and not ns.ProximityMeasured() then
+		local visible = _G.UnitIsVisible
+		near = type(visible) == "function" and plain(visible(unit)) == true
+	end
+	return near == true
+end
+
 local function Consider(unit, grouped, pointed, taken, db, now)
 	if plain(UnitExists(unit)) ~= true then return nil end
 	if plain(UnitIsUnit(unit, "player")) ~= false then return nil end
@@ -775,17 +795,16 @@ local function Consider(unit, grouped, pointed, taken, db, now)
 		local reach = _G.UnitInRange
 		if type(reach) ~= "function" then return nil end
 		local near, checked = reach(unit)
-		if plain(checked) ~= true or plain(near) ~= true then return nil end
-	else
-		-- Nearness measured, it must say near. With Anywhere I can cast nothing
-		-- is measured (NearEnough says nil for everybody): somebody in sight,
-		-- on a nameplate or your target, is within reach of a line, as of a buff.
-		local near = ns.NearEnough(unit, true)
-		if near == nil and not ns.ProximityMeasured() then
-			local visible = _G.UnitIsVisible
-			near = type(visible) == "function" and plain(visible(unit)) == true
+		near, checked = plain(near), plain(checked)
+		-- WoW Forever and retail never let an addon read the answer (UnitDocumentation.lua,
+		-- SecretReturns): a member is then measured as anybody else is.
+		if near == nil or checked == nil then
+			if not Near(unit) then return nil end
+		elseif checked ~= true or near ~= true then
+			return nil
 		end
-		if near ~= true then return nil end
+	elseif not Near(unit) then
+		return nil
 	end
 
 	-- Arrived, and stayed: within reach for Ask.ARRIVE_SECONDS first. Somebody
@@ -927,6 +946,9 @@ function Ask.Now()
 	end
 	Ask.nowUntil = GetTime() + Ask.NOW_SECONDS
 	Ask.lastName = nil
+	-- Set by a scan that passes somebody near over for having been asked already
+	-- (AskedLately): by the one this asks for, not by one before a snooze.
+	Ask.heldAsked = false
 	ns.Guard("ask now", ns.Prompt.Refresh, ns.Prompt)
 	local held = Ask.HeldBack(Profile(), GetTime())
 	if held == "battle" then
@@ -938,6 +960,8 @@ function Ask.Now()
 	local found = type(showing) == "table" and showing.ask and showing or nil
 	if found then
 		addon:Print(L["Your next press of the prompt asks %s for %s."]:format(found.short or found.name, ns.BuffName(found.buff)))
+	elseif Ask.heldAsked then
+		addon:Print(L["Everybody here who could give you a buff you are missing was asked in the last ten minutes. Manners keeps looking for a minute."])
 	else
 		addon:Print(L["Nobody in your group or beside you can give you a buff you are missing right now. Manners keeps looking for a minute."])
 	end

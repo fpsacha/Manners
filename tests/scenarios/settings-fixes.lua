@@ -815,3 +815,59 @@ do
 	end
 	Mock.reset()
 end
+
+-- [second pass, 2]
+-- An action in a fight is filed under a key with hyphens in it (Combat's generated
+-- ActionsData.lua): the string that carries one is read back, by its own maker too.
+do
+	local scenario = "settings-fix: a settings string carries the actions switched on in a fight"
+	local KICK = "combat-interrupt-pummel"
+	local text
+	Mock.reset()
+	Mock.class = "WARRIOR"
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		-- Combat's folder loads after the profile is there (its Init.lua, Refresh).
+		ns.addon:RefreshConfig()
+		ns.db.profile.moments[KICK] = true
+		ns.db.profile.moments.cardSize = 100
+		ns.db.profile.moments.combatPromptSizeSet = true
+		text = ns.ExportSettings()
+		if not tostring(text):find("moments." .. KICK .. "=1", 1, true) then
+			fail(scenario, "SKIPPED -- the export does not carry it: " .. tostring(text):sub(1, 300))
+			text = nil
+		else
+			local ok, message = ns.ImportSettings(text)
+			if not ok then fail(scenario, "its own maker cannot read it: " .. tostring(message)) end
+		end
+	end
+	Mock.reset()
+	if text then
+		Mock.class = "WARRIOR"
+		local other = load(scenario)
+		if other then
+			drive(scenario, other)
+			other.addon:RefreshConfig()
+			local ok, message = other.ImportSettings(text)
+			if not ok then fail(scenario, "refused: " .. tostring(message)) end
+			if other.db.profile.moments[KICK] ~= true then fail(scenario, "Pummel did not come over") end
+			if tostring(message):find("newer version", 1, true) then fail(scenario, "called a newer version's: " .. message) end
+			-- The combat prompt's size as it was sent, 100 included.
+			if other.db.profile.moments.cardSize ~= 100 then
+				fail(scenario, "the combat prompt's size of 100 came over as " .. tostring(other.db.profile.moments.cardSize))
+			end
+		end
+		-- With Manners: Combat off its switches do not exist: nothing newer is to blame.
+		Mock.reset()
+		Mock.class = "WARRIOR"
+		local core = load(scenario, true)
+		if core then
+			drive(scenario, core)
+			local ok, message = core.ImportSettings(text)
+			if not ok then fail(scenario, "refused without Combat: " .. tostring(message)) end
+			if tostring(message):find("newer version", 1, true) then fail(scenario, "without Combat it is called a newer version's: " .. message) end
+		end
+	end
+	Mock.reset()
+end

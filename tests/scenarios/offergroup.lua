@@ -214,3 +214,63 @@ do
 		if not UI.Differs("who.me_motw") then fail(scenario, "Only me does not light it") end
 	end)
 end
+
+-- A favour is promised only where the queue could return it: Offer to holds that too.
+do
+	local function said() return table.concat(Mock.printed, "\n") end
+	local id = 7700
+	for _, case in ipairs({
+		{ "My group", function(b) b.groupHeld.motw = true end, false },
+		{ "Only me", function(b) b.meOnly.motw = true end, nil },
+		{ "Everyone", function() end, true },
+	}) do
+		local scenario = "offergroup: a passer-by's favour with the buff offered to " .. case[1]
+		session(scenario, function(ns)
+			local db = ns.db.profile
+			db.verbose = true
+			db.sources.strangers, db.sources.owed = false, true
+			case[2](db.buff)
+		end, function(ns)
+			H.primeAuras(ns)
+			id = id + 1
+			H.favourFrom(ns, "nameplate1", 1459, id)
+			local anna = filed(STRANGER)
+			local text, on = said(), offers(ns)[anna]
+			local promised = text:find("is on the prompt", 1, true) ~= nil
+			if not text:find(STRANGER[1], 1, true) then fail(scenario, "SKIPPED -- no line about it: " .. text) return end
+			if promised ~= (on ~= nil) then
+				fail(scenario, ("the line says |%s|, the prompt offers %s"):format(text, tostring(on)))
+			end
+			if case[3] == true and not on then fail(scenario, "SKIPPED -- nothing goes back with no hold at all") end
+			-- Kept for if they join, or never owed at all.
+			if case[3] == false and ns.owed[anna] == nil then fail(scenario, "a favour they could have back in your group is not kept") end
+			if case[3] == nil then
+				if ns.owed[anna] ~= nil then fail(scenario, "a favour nothing may return is kept as owed") end
+				if not text:find("Offer to", 1, true) then fail(scenario, "it does not say what holds the buff: " .. text) end
+				local rows = ns.db.char.ledger and ns.db.char.ledger.entries or {}
+				local row = rows[#rows]
+				if not (row and row.why == "held") then fail(scenario, "the ledger says it was " .. tostring(row and row.why)) end
+			end
+		end)
+	end
+	-- "Also offer it to my target" frees the buff from Offer to for your target: the
+	-- favour they did you is returned as before.
+	local scenario = "offergroup: your target's favour, with the buff also offered to your target"
+	for _, targeted in ipairs({ true, false }) do
+		session(scenario, function(ns)
+			local db, motw = ns.db.profile, ns.FindBuff("DRUID", "motw")
+			motw.tankChoice = true
+			db.buff.tanksOnly.motw, db.buff.toTarget.motw = true, true
+			db.verbose, db.sources.strangers, db.sources.owed = true, false, true
+		end, function(ns)
+			if targeted then Mock.unitNames.target = STRANGER end
+			H.primeAuras(ns)
+			id = id + 1
+			H.favourFrom(ns, "nameplate1", 1459, id)
+			local owed = ns.owed[filed(STRANGER)] ~= nil
+			if owed ~= targeted then
+				fail(scenario, (targeted and "your target's favour is let go: " or "somebody you do not target is owed: ") .. said())
+			end
+		end)
+	end
+end

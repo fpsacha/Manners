@@ -531,3 +531,19 @@ do
 		if not listed then fail(scenario, "People's reset does not reach the switch") end
 	end)
 end
+
+do
+	local scenario = "strangerpets: a pet on a nameplate is offered where the game compares no two nameplates"
+	with(scenario, { names = { nameplate1 = { "Fang" } }, pets = { nameplate1 = WOLF } }, function(ns)
+		-- WoW Forever and retail answer nothing for two tokens with neither you nor your
+		-- target among them (Blizzard's UnitDocumentation.lua, RequiresComparableUnitTokens).
+		local realUnit = UnitIsUnit
+		rawset(_G, "UnitIsUnit", function(a, b)
+			if a ~= "player" and b ~= "player" and a ~= "target" and b ~= "target" then return nil end
+			return realUnit(a, b)
+		end)
+		local _, list = queue(ns)
+		if #pets(list) ~= 1 then fail(scenario, #pets(list) .. " pets offered, wanted the one") end
+		rawset(_G, "UnitIsUnit", realUnit)
+	end)
+end

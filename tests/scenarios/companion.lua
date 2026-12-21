@@ -485,3 +485,20 @@ do
 		if #r.sent ~= sent then fail(scenario, "a send was tried again after the block") end
 	end)
 end
+
+do
+	local scenario = "companion: a class with no prompt reaches its switch on the Pets page"
+	with(scenario, function(ns)
+		if ns.OptionsPage.HasPrompt() or ns.OptionsPage.OwnSwitchWaiting() then
+			-- A rogue's poisons wait on a switch of their own: off, he has nothing at all.
+			for _, family in ipairs(ns.GetOwnFamilies() or {}) do ns.db.profile.ownBuffs.pick[family.key] = "off" end
+		end
+		ns.OptionsPage.OwnSwitchWaiting = function() return false end
+		ns.SetMenuView("full")
+		ns.OpenOptions("pet")
+		local item = ns.WindowBind.Item("who.beastCompanion")
+		if not item then fail(scenario, "SKIPPED -- there is no such switch") return end
+		if ns.WindowBind.Hidden(item) then fail(scenario, "the switch is hidden") end
+		if not ns.WindowUI.RowShown("who.beastCompanion") then fail(scenario, "the switch is not on the page") end
+	end)
+end

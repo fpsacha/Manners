@@ -570,3 +570,59 @@ do
 	end
 	done()
 end
+
+-- [second pass]
+-- The prompt restyled under the move (a nudge, its scale in the place panel): the cards
+-- stay in the move, and take the new size.
+do
+	local scenario = "move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move"
+	local ns, a, _, p = ready(scenario)
+	if ns then
+		local PM, Mover = ns.PromptMove, ns.Mover
+		PM.Begin()
+		if not (a.handle and a.handle:IsShown()) then fail(scenario, "SKIPPED -- the card is not in the move") done() return end
+		local before = a.placedSize[2]
+		Mover.Nudge(PM.Handle(), 10, 0)
+		ns.addon:Tick()
+		if not (ns.Moments.Moving() and a.handle:IsShown()) then fail(scenario, "a nudge of the prompt took the cards out of the move") end
+		PM.SetScale(2)
+		ns.addon:Tick()
+		if not (ns.Moments.Moving() and a.handle:IsShown() and PM.Active()) then
+			fail(scenario, "a new scale took the cards out of the move")
+		end
+		if a.placedSize[2] ~= before * 2 then
+			fail(scenario, ("the prompt at scale 2, the card is still %s high"):format(tostring(a.placedSize[2])))
+		end
+		PM.Finish()
+	end
+	done()
+end
+
+for _, road in ipairs({ "/manners off", "the launcher", "Manners is on" }) do
+	local scenario = "move-mode: switched off by " .. road .. ", the whole move goes with the prompt"
+	local ns, a, _, p = ready(scenario, { forsaken = true })
+	if ns then
+		ns.BreakFree:Refresh()
+		local PM, Mover = ns.PromptMove, ns.Mover
+		PM.Begin()
+		local fight = ns.Moments.Move.FightHandle("@breakfree")
+		if not (PM.Active() and fight and fight:IsShown()) then fail(scenario, "SKIPPED -- no move to end") done() return end
+		if road == "/manners off" then
+			ns.addon:HandleSlash("off")
+		elseif road == "the launcher" then
+			Mock.broker.OnClick({}, "MiddleButton")
+		else
+			H.findOption(ns.optionsTable, "enabled").set({ "enabled" }, false)
+		end
+		if ns.db.profile.enabled then fail(scenario, "SKIPPED -- it was not switched off") end
+		ns.addon:Tick()
+		if PM.Active() then fail(scenario, "the move is still up") end
+		if Mover.Bar(true):IsShown() then fail(scenario, "its bar is still up") end
+		if Mover.Keys():IsShown() then fail(scenario, "it still takes the keys") end
+		if PM.Handle():IsShown() then fail(scenario, "the prompt's outline is still up") end
+		if fight:IsShown() then fail(scenario, "break free's box is still up") end
+		if a.handle and a.handle:IsShown() then fail(scenario, "a card's box is still up") end
+		if p.locked ~= true then fail(scenario, "the prompt was left unlocked, to be dragged at the next switch on") end
+	end
+	done()
+end

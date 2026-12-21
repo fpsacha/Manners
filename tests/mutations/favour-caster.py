@@ -691,12 +691,12 @@ mutate("Favours.lua",
 # Nothing learned to give back: the player is told that, not sent to the nameplates.
 NOTHING = N + "nothing learned to give back is said instead "
 mutate("Hints.lua",
-       "\tif not off then return false end\n\tif NothingToGive(db) then return ns.NothingToGiveHint() end\n",
+       "\tif not off then return false end\n\tif NothingToGive(db) then return ns.NothingToGiveHint(true) end\n",
        "\tif not off then return false end\n",
        "favour-caster: a character with no buff is sent to the nameplates",
        expect=NOTHING + "(nameplates off)", script=S)
 mutate("Hints.lua",
-       "\tif NothingToGive(db) then return ns.NothingToGiveHint() end\n\tunmatchedSaid = true\n",
+       "\tif NothingToGive(db) then return ns.NothingToGiveHint(true) end\n\tunmatchedSaid = true\n",
        "\tunmatchedSaid = true\n",
        "favour-caster: a character with no buff hears nobody could be told",
        expect=NOTHING + "(nameplates on)", script=S)

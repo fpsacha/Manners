@@ -927,7 +927,7 @@ end
 -- only at the next repaint (Painted.KeyShown asks outcomeOn).
 function Arcane:PaintedKey()
 	local art = self.paintedArt
-	if art and art.on then art.keycap:SetShown(ns.Looks.Painted.KeyShown(self)) end
+	if art and art.on then art.keycap:SetShown(ns.Looks.Painted.KeyShown(self) and self:Armed()) end
 end
 
 -- The key's letter is light on the painted keycap's dark glass, and no larger
@@ -1021,8 +1021,7 @@ end
 -- nothing armed. Read, never set. The preview arms nothing and shows the key
 -- anyway, to be styled.
 function Arcane:Armed()
-	if self.kit.button:GetAttribute("type1") then return true end
-	return ns.Prompt ~= nil and ns.Prompt:InTest()
+	return ns.Looks.KeyActs(self.kit)
 end
 
 -- The keycap, only where pressing it casts something: a key bound, no outcome

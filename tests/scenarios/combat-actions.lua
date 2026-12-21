@@ -444,6 +444,20 @@ do
 			if ns.Sense.missingown(slot) ~= "yes" then fail(scenario, "a missing own protection was missed") end
 			aura = { spellId = 17 }
 			if ns.Sense.missingown(slot) ~= "no" then fail(scenario, "an active own protection was called missing") end
+			-- Hidden, an aura is answered with nothing (Blizzard's SecretPredicatesDocumentation:
+			-- RequiresNonSecretAura): just cast, it is taken to be on you, for half a minute.
+			aura = nil
+			local secrets, hides = rawget(_G, "C_Secrets"), true
+			rawset(_G, "C_Secrets", { ShouldSpellAuraBeSecret = function() return hides end })
+			slot.id, slot.castAt = 17, GetTime()
+			if ns.Sense.missingown(slot) ~= "no" then fail(scenario, "a shield just cast is asked for again where the game hides it") end
+			hides = false
+			if ns.Sense.missingown(slot) ~= "yes" then fail(scenario, "one the game plainly says is off is taken to be on") end
+			hides = true
+			Mock.advance(31)
+			if ns.Sense.missingown(slot) ~= "yes" then fail(scenario, "half a minute on it is never asked for again") end
+			rawset(_G, "C_Secrets", secrets)
+			slot.id, slot.castAt = nil, nil
 			rawset(_G, "C_UnitAuras", {
 				GetUnitAuraBySpellID = function() error("aura read refused") end,
 			})

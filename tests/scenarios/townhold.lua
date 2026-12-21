@@ -309,3 +309,27 @@ do
 		end
 	end)
 end
+
+-- [second pass, 2]
+-- Only in cities and inns, beside it: greyed only while it could change nothing.
+do
+	local scenario = "townhold: Only in cities and inns stays live while it holds anybody back"
+	with(scenario, {}, function(ns)
+		local f, B = ns.db.profile.filters, ns.WindowBind
+		ns.db.profile.sources.strangers = true
+		ns.OpenOptions("people")
+		local item = B.Item("who.restingOnly")
+		local function greyed() return B.Disabled(item) == true end
+		f.quietInTowns, f.quietInTownsWhere, f.restingOnly = true, "both", false
+		if not greyed() then fail(scenario, "live with nobody left for it") end
+		-- Ticked before the other: it still leaves passers-by alone out in the world.
+		f.restingOnly = true
+		if greyed() then fail(scenario, "ticked and in force, it cannot be taken off") end
+		-- Cities alone: ticking it leaves passers-by at inns, which is a real choice.
+		f.restingOnly = false
+		for _, where in ipairs({ "cities", "inns" }) do
+			f.quietInTownsWhere = where
+			if greyed() then fail(scenario, "greyed with offers held in " .. where .. " alone") end
+		end
+	end)
+end

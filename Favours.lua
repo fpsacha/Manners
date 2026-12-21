@@ -1070,7 +1070,14 @@ do
 	-- queue reads it (Queue.lua, OneTargetHolders): while yours is on somebody
 	-- else, nobody but them is offered it. Without, as if nobody wore one.
 	local FAVOUR_HELD = {}
-	function ns.CouldOffer(hasMana, inParty, inGroup, isTank, class, name)
+	-- `anyway`: Offer to left out, for the line that says it is what holds the buff. And it
+	-- holds nothing back from your target where "Also offer ... to my target" is ticked:
+	-- `judging` is whose favour is being judged (OweFavour, GoesBack).
+	local judging
+	local function FreedForTarget(db)
+		return judging ~= nil and ns.UnitFullName("target") == judging and db.buff.toTarget or nil
+	end
+	function ns.CouldOffer(hasMana, inParty, inGroup, isTank, class, name, anyway)
 		local db = addon.db and addon.db.profile
 		if not db then return nil end
 		local candidates = ns.CastableBuffs()
@@ -1088,6 +1095,14 @@ do
 			-- nothing else to give owes a priest nothing, rather than a favour
 			-- that sits as Still owed with nothing on the prompt.
 			casterOnly = db.buff.skipCasters == true and ns.CASTER_CLASSES[class] or nil,
+			-- Offer to, under the buff: My group, Only me, and the tanks'. The queue
+			-- holds a favour's return to them too, and a buff it never offers is
+			-- no favour to promise.
+			toTarget = FreedForTarget(db),
+			tanksOnly = not anyway and db.buff.tanksOnly or nil,
+			tanksOutside = db.buff.tanksOutside,
+			meOnly = not anyway and db.buff.meOnly or nil,
+			groupHeld = db.buff.groupHeld,
 			whenBuffed = "always",
 			offerAnyway = true,
 			-- A favour: a buff kept for one (Buffs.lua, returnOnly) returns it.
@@ -1199,6 +1214,8 @@ do
 			tanksOnly = db.buff.tanksOnly,
 			tanksOutside = db.buff.tanksOutside,
 			meOnly = db.buff.meOnly,
+			groupHeld = db.buff.groupHeld,
+			toTarget = FreedForTarget(db),
 			whenBuffed = whenBuffed,
 			refreshUnder = f.refreshUnder,
 			offerAnyway = true,
@@ -1218,6 +1235,7 @@ do
 	-- me is on (NoteFavour asks). `seen` comes from Sight and nothing is
 	-- re-derived from the aura here: by now the token may mean somebody else.
 	local function OweFavour(db, seen)
+		judging = seen.name
 		-- The default, for the returns just below: a favour with nothing to cast for
 		-- anybody. Each later way out says its own (ns.lastFavour, /manners debug).
 		Remember(seen, "nothing")
@@ -1268,12 +1286,19 @@ do
 			end
 		end
 
-		-- Nothing we cast is any use to them, so no debt the queue could never fill.
-		if not ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class) then
-			-- A favour all the same, and let go in the moment it arrived.
-			Remember(seen, "useless")
-			TellLedger("Received", seen, true)
-			if speak then
+		-- Nothing we cast is any use to them, in your group or where they stand, so no debt
+		-- the queue could never fill.
+		if not ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class)
+			and not ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) then
+			-- A favour all the same, and let go in the moment it arrived: no use to them,
+			-- or held back from them by your own Offer to.
+			local heldBack = ns.CouldOffer(hasMana, true, nil, seen.tank, seen.class, nil, true) ~= nil
+			Remember(seen, heldBack and "held" or "useless")
+			TellLedger("Received", seen, heldBack and "held" or true)
+			if speak and heldBack then
+				addon:Print(L["|cff80ff80%s buffed you|r -- \"Offer to\" on %s keeps your buff from them, so nothing is owed"]
+					:format(seen.name, ns.TabName("who.choice")))
+			elseif speak then
 				-- Translators: the option's name comes in through its own key, so a
 				-- translated line quotes the checkbox the player can find.
 				addon:Print(L["|cff80ff80%s buffed you|r -- nothing you cast is any use to them (\"%s\" is on)"]:format(seen.name, ns.RelevantOnlyLabel and ns.RelevantOnlyLabel() or ""))
@@ -1391,6 +1416,7 @@ do
 	-- by a buff for one target that is on somebody else, or by a PvP flag.
 	local function GoesBack(seen)
 		if owed[seen.name] == nil then return false end
+		judging = seen.name
 		local hasMana = seen.hasMana
 		if hasMana == nil and seen.class then hasMana = MANA_CLASSES[seen.class] == true end
 		local inParty = seen.sameParty

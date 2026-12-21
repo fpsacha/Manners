@@ -18,7 +18,17 @@ local function AddBeastControls(args)
 	local function SelfOff() return S().self ~= true end
 	local function AllOff() return ns.db.profile.beast.all == false end
 	local function BondOff() return AllOff() or ns.db.profile.beast.bond ~= true end
+	-- What goes by your pet's health, or yours, where the game keeps both from addons.
+	local BY_HEALTH = { beastMend = true, beastComfort = true, beastSaved = true }
 	local function Toggle(key, field, name, desc, order, hidden, disabled)
+		if BY_HEALTH[key] then
+			local text = desc
+			desc = function()
+				if not ns.Beast.HealthHidden() then return text end
+				local why = L["This game client keeps your pet's health, and yours, from addons, so Manners cannot tell when to and this stays quiet here."]
+				return text and (text .. " " .. why) or why
+			end
+		end
 		args[key] = {
 			type = "toggle",
 			name = name,

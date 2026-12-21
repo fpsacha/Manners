@@ -144,3 +144,27 @@ do
 		if #text > ns.MACRO_LIMIT then fail(scenario, "the macro is " .. #text .. " characters") end
 	end)
 end
+
+-- Burning Crusade's Earth Shield for the tank: three ranks, at 50, 60 and 70.
+do
+	local scenario = "downrank: Earth Shield goes out at a rank the tank can take"
+	Mock.reset()
+	Mock.setFlavour("tbc")
+	Mock.class = "SHAMAN"
+	local ns = load(scenario)
+	if ns then
+		local buff = ns.FindBuff("SHAMAN", "earthshieldtank")
+		if not buff then
+			fail(scenario, "SKIPPED -- no Earth Shield for the tank")
+		else
+			local info = { topRank = 32594, ranksKnown = { [974] = true, [32593] = true, [32594] = true } }
+			for level, want in pairs({ [70] = 32594, [60] = 32594, [55] = 32593, [50] = 32593, [45] = 974, [40] = 974 }) do
+				local rank = ns.LandingRank(buff, info, level)
+				if rank ~= want then fail(scenario, ("on a tank of %d it is %s, not %d"):format(level, tostring(rank), want)) end
+			end
+			if ns.LandingRank(buff, info, 39) ~= nil then fail(scenario, "a rank is found for a tank of 39, whom none lands on") end
+			if not buff.lowLevel then fail(scenario, "nothing says how low a level it can go to") end
+		end
+	end
+	Mock.reset()
+end

@@ -1572,7 +1572,9 @@ do
 		local values, unknown, count = {}, 0, 0
 		if body ~= "" then
 			for pair in (body .. ";"):gmatch("([^;]*);") do
-				local name, raw = pair:match("^([%w_%.]+)=(.*)$")
+				-- A hyphen too: an action in a fight is filed under a key such as
+				-- moments.combat-interrupt-pummel (Combat's ActionsData.lua).
+				local name, raw = pair:match("^([%w_%.%-]+)=(.*)$")
 				if not name then return nil, ns.SHARE_ERRORS.malformed end
 				local field = byName[name]
 				if field then
@@ -1593,6 +1595,9 @@ do
 					-- Another game client's own buff (an Omen of Clarity pick
 					-- read on Forever): the same version made it, so nothing
 					-- newer exists to send the player looking for.
+				elseif name:find("^moments%.[%w_%-]+$") then
+					-- An action in a fight: its switch exists only with Manners:
+					-- Combat loaded, and each client has its own list of them.
 				else
 					-- A setting a later version added: skipped, not refused.
 					unknown = unknown + 1
@@ -1699,7 +1704,7 @@ do
 			elseif not own and whispering and SHARE_THANK[field.name] then
 				-- A line that is sent automatically is kept as the player wrote it,
 				-- regardless of whether asking for buffs is on.
-				if not SameValue(value, holder[field.key]) then kept.words = true end
+				if not SameValue(value, holder[field.key]) then kept.thanks = true end
 			elseif not own and asking and SHARE_ASK[field.name] then
 				-- Kept whatever the string holds, one made before asking existed
 				-- too; said only when that differs from the player's.
@@ -1707,6 +1712,11 @@ do
 			else
 				holder[field.key] = value
 			end
+		end
+		-- A size of 100 sent on purpose: a profile that never moved the slider is
+		-- otherwise given the combat prompt's own start (Combat's Init.lua).
+		if not own and parsed.values["moments.cardSize"] ~= nil and type(profile.moments) == "table" then
+			profile.moments.combatPromptSizeSet = true
 		end
 		-- A string from before a battleground had a section of its own, with
 		-- Offer nothing in dungeons and raids ticked: carried as
@@ -1770,6 +1780,9 @@ do
 		end
 		if kept.words then
 			lines[#lines + 1] = L["What you say when you buff, and where, is kept as you had it, because you have speaking switched on."]
+		end
+		if kept.thanks then
+			lines[#lines + 1] = L["The thank-you lines you wrote are kept as you had them, because you have whispering a thank-you switched on."]
 		end
 		if kept.asking then
 			lines[#lines + 1] = L["How you ask for a buff, and where, is kept as you had it, because you have asking switched on."]
@@ -1995,6 +2008,7 @@ local function LastFavourLine(now)
 	elseif fate == "buffedFirst" then text = L["let go: you had buffed them first, so nothing was owed"]
 	elseif fate == "covered" then text = L["let go: they already had your buff, so there was nothing to return"]
 	elseif fate == "useless" then text = L["let go: nothing you cast is any use to them"]
+	elseif fate == "held" then text = L["Let go: \"Offer to\" keeps your buffs from them."]
 	elseif fate == "nothing" then text = L["let go: you have nothing to cast for anybody"]
 	elseif fate == "expired" then
 		text = L["let go: it was not returned in time (%s is %d seconds)"]:format(
@@ -2294,7 +2308,12 @@ function addon:HandleSlash(rawInput)
 			end
 		end
 	elseif input == "spell" then
-		if ns.OwnSpells then ns.OwnSpells.Slash(rest) end
+		if ns.OwnSpells and ns.ModuleActive("mybuffs") then
+			ns.OwnSpells.Slash(rest)
+		else
+			-- The list is Manners: My Buffs', and nothing on it is offered without it.
+			self:Print(L["Needs the %s module."]:format(L["My own buffs"]))
+		end
 	elseif input == "snooze" then
 		local arg = rest:lower()
 		if arg == "off" or arg == "stop" or arg == "end" then

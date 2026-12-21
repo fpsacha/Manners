@@ -258,7 +258,7 @@ end
 do
 	local scenario = "supplies: unlocked it shows, arms nothing, and a drag keeps its place"
 	fed(scenario, true, function(ns)
-		ns.db.profile.prompt.locked = false
+		ns.addon:HandleSlash("unlock")
 		tick(ns)
 		local b = button(ns)
 		if not shown(ns) then fail(scenario, "unlocked, the button is not shown to be dragged") return end
@@ -273,8 +273,6 @@ do
 		end
 		-- Unlocked is the one move mode: the button wears an outline and a name there, and
 		-- its own handle takes the drag (the button itself no longer does).
-		ns.db.profile.prompt.locked = true
-		ns.addon:HandleSlash("unlock")
 		local h = ns.Supplies:Handle()
 		if not (h and h:IsShown() and h.moverArt:IsShown()) then fail(scenario, "the button wears no outline in the move") return end
 		if b.scripts.OnDragStart then fail(scenario, "the button itself still takes a drag") end
@@ -410,13 +408,9 @@ do
 		if not b:IsShown() or not (b:GetAttribute("macrotext1") or ""):find("/use", 1, true) then
 			fail(scenario, "hiding the name took the button's use away")
 		end
-		ns.db.profile.prompt.locked = false
-		tick(ns)
-		if not b.caption:IsShown() or b.caption:GetText() ~= "Manners: consumables" then
-			fail(scenario, "the unlocked placeholder lost its name")
-		end
-		ns.db.profile.prompt.locked = true
 		ns.PromptMove.Begin()
+		tick(ns)
+		if b.caption:GetText() ~= "Manners: consumables" then fail(scenario, "the unlocked placeholder lost its name") end
 		if not b.caption:IsShown() then fail(scenario, "the button being moved lost its name") end
 		ns.addon:HandleSlash("lock")
 		tick(ns)
@@ -471,5 +465,46 @@ do
 		spec.attachSet("above")
 		ns.PromptMove.Discard()
 		if s.attach ~= nil or ns.db.profile.prompt.locked ~= true then fail(scenario, "Close without saving kept the attachment") end
+	end)
+end
+
+-- [second pass]
+-- The tooltip that knows which frame it stands on (the mock's never does).
+local function tracked(body)
+	local owner
+	local realSetOwner, realIsOwned, realHide = GameTooltip.SetOwner, GameTooltip.IsOwned, GameTooltip.Hide
+	GameTooltip.SetOwner = function(self, frame, anchor) realSetOwner(self, frame, anchor) owner = frame end
+	GameTooltip.IsOwned = function(_, frame) return owner ~= nil and owner == frame end
+	GameTooltip.Hide = function(self) owner = nil return realHide(self) end
+	local ok, err = pcall(body)
+	GameTooltip.SetOwner, GameTooltip.IsOwned, GameTooltip.Hide = realSetOwner, realIsOwned, realHide
+	if not ok then error(err, 0) end
+end
+
+do
+	local scenario = "supplies: the tooltip under a mouse at rest follows the item"
+	with(scenario, { class = "WARRIOR", on = true }, function(ns, data)
+		stock(ns, { [data[1][1]] = 3 })
+		ns.db.profile.ownBuffs.apart = true
+		tick(ns)
+		local b = button(ns)
+		if not (b and shown(ns)) then fail(scenario, "SKIPPED -- no button") return end
+		tracked(function()
+			b.scripts.OnEnter(b)
+			-- Another item comes up on it, the mouse where it was.
+			local real = ns.SupplyEntry
+			local other = { name = ns.Supplies:Current().name, reason = "self", buff = { key = "other", item = 4242 } }
+			local realName, realMacro = ns.BuffName, ns.ItemMacro
+			ns.SupplyEntry = function() return other end
+			ns.BuffName = function(buff) return buff == other.buff and "Another Flask" or realName(buff) end
+			ns.ItemMacro = function(e) return e == other and "/use item:4242" or realMacro(e) end
+			Mock.advance(1)
+			ns.Supplies:Refresh()
+			ns.SupplyEntry, ns.BuffName, ns.ItemMacro = real, realName, realMacro
+			if macro(ns) ~= "/use item:4242" then fail(scenario, "SKIPPED -- the other item did not come up: " .. tostring(macro(ns))) end
+			if not table.concat(Mock.tooltip, "\n"):find("Another Flask", 1, true) then
+				fail(scenario, "the tooltip still tells of the last item: " .. table.concat(Mock.tooltip, " | "))
+			end
+		end)
 	end)
 end

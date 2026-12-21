@@ -568,17 +568,28 @@ do
 	end
 end
 
--- `stop` (MomentsData.lua): the press fires at once, a cast under way or not,
--- for an ability cast on yourself as for any other.
+-- `stop` (MomentsData.lua): the press fires at once, a cast under way or not, for an
+-- ability cast on yourself as for any other -- but never for one with a cast time of its
+-- own (Burning Crusade's Gift of the Naaru: SpellCastTimes 1500), whose second press
+-- would stop the first.
 do
-	local scenario = "racials: Gift of the Naaru stops a cast under way before it goes out"
-	for _, flavour in ipairs({ "tbc", "mists", "mainline" }) do
+	local scenario = "racials: Gift of the Naaru stops a cast under way before it goes out, never its own"
+	for _, case in ipairs({ { "mists", 0 }, { "mainline", 0 }, { "tbc", 1500 } }) do
+		local flavour, ms = case[1], case[2]
 		run(scenario, "Draenei", { [28880] = true }, function(ns, ctx)
 			if not ctx.entry(NAARU) then fail(scenario, "SKIPPED -- " .. flavour .. " offers no Gift of the Naaru") return end
+			local real = C_Spell
+			rawset(_G, "C_Spell", setmetatable({
+				GetSpellInfo = function(id) return { name = "x", spellID = id, castTime = id == 28880 and ms or 0 } end,
+			}, { __index = real }))
+			ns.ForgetCastTimes()
 			ns.db.profile.moments[NAARU] = true
 			ns.Moments:Refresh()
 			local macro = ns.Moments:Button(ctx.entry(NAARU).row.slot):GetAttribute("macrotext1") or ""
-			if macro:sub(1, 13) ~= "/stopcasting\n" then fail(scenario, flavour .. ": the macro is |" .. macro .. "|") end
+			local stops = macro:find("/stopcasting", 1, true) ~= nil
+			if stops ~= (ms == 0) then fail(scenario, flavour .. ": the macro is |" .. macro .. "|") end
+			if not macro:find("/cast", 1, true) then fail(scenario, flavour .. ": it casts nothing: |" .. macro .. "|") end
+			rawset(_G, "C_Spell", real)
 		end, flavour)
 	end
 end

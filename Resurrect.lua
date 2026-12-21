@@ -326,7 +326,11 @@ local function Consider(unit, db, now, strangers, single)
 	taken[name] = true
 
 	local inGroup = (plain(UnitInParty and UnitInParty(unit)) or plain(UnitInRaid and UnitInRaid(unit))) and true or false
-	local pointed = plain(UnitIsUnit(unit, "target")) == true
+	-- The token itself first: WoW Forever and retail answer nothing for a pair with
+	-- neither you nor your target in it (UnitDocumentation.lua, RequiresComparableUnitTokens),
+	-- "mouseover" with "mouseover" too.
+	local pointed = unit == "target" or unit == "focus" or unit == "mouseover"
+		or plain(UnitIsUnit(unit, "target")) == true
 		or plain(UnitIsUnit(unit, "focus")) == true
 		or plain(UnitIsUnit(unit, "mouseover")) == true
 	if not inGroup and not (strangers and pointed) then return nil end

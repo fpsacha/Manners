@@ -85,7 +85,7 @@ withForsaken("fight-fix: a second secret fear inside the guess keeps break free 
 	pull(ns)
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
 	Mock.frameEvent("PLAYER_CONTROL_LOST")
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	if not lit(ns) then fail(scenario, "SKIPPED -- not lit for the first fear") release(ns) return end
 	for t = 1, 8 do
 		Mock.runTimers(1)
@@ -93,7 +93,7 @@ withForsaken("fight-fix: a second secret fear inside the guess keeps break free 
 	end
 	-- The second fear: a fresh secret report, no control gained in between.
 	Mock.lossOfControl = { { locType = Mock.SECRET } }
-	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", 1)
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
 	for t = 9, 16 do
 		Mock.runTimers(1)
 		if not lit(ns) then

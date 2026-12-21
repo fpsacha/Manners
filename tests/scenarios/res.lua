@@ -919,3 +919,70 @@ do
 		if not (row and row.res == true) then fail(scenario, "the ledger's row does not say it was a resurrection") end
 	end)
 end
+
+-- And the launcher, which said "Nothing to do" over that prompt.
+do
+	local scenario = "res: the launcher watches for a class with nothing but its resurrection"
+	with(scenario, { flavour = "mainline", class = "MONK", known = { 115178 } }, function(ns, world)
+		if ns.caps.anyKnown or ns.caps.anyOwnKnown then fail(scenario, "SKIPPED -- the monk has something else to cast") return end
+		local watching, line, _, _, _, _, _, kind = ns.LauncherState()
+		if watching ~= true or kind ~= "otherwatch" then
+			fail(scenario, ("it says %s (%s)"):format(tostring(line), tostring(kind)))
+		end
+		if #ns.OptionsPage.HoldLines() ~= 0 then
+			fail(scenario, "Diagnostics counts it as holding the prompt back: " .. table.concat(ns.OptionsPage.HoldLines(), " / "))
+		end
+		-- The place holds a resurrection back as it does a buff, and says so.
+		local realRest = rawget(_G, "IsResting")
+		rawset(_G, "IsResting", function() return true end)
+		ns.db.profile.filters.quietInTowns = true
+		if select(8, ns.LauncherState()) ~= "placeheld" then fail(scenario, "held back in a city, it says " .. tostring(select(2, ns.LauncherState()))) end
+		ns.db.profile.filters.quietInTowns = false
+		rawset(_G, "IsResting", realRest)
+		ns.db.profile.sources.res = false
+		watching, line, _, _, _, _, _, kind = ns.LauncherState()
+		if watching or kind ~= "noclass" then fail(scenario, "with the dead off too it says " .. tostring(line)) end
+	end)
+	-- A shaman of Classic Era: the class has a buff to give, a talent's, and he has learned
+	-- none (Buffs.lua). Mounted, with asking on too, the mount is what holds it.
+	with(scenario, { flavour = "vanilla", class = "SHAMAN", known = { 2008 } }, function(ns)
+		if not (ns.caps.res and ns.caps.hasClassBuffs) or ns.caps.anyKnown then fail(scenario, "SKIPPED -- not that shaman") return end
+		local watching, line, _, _, _, _, _, kind = ns.LauncherState()
+		if kind ~= "otherwatch" then fail(scenario, "the shaman hears " .. tostring(line)) end
+	end)
+	with(scenario, { flavour = "mainline", class = "MONK", known = { 115178 } }, function(ns)
+		ns.db.profile.sources.ask = true
+		ns.db.profile.filters.hideMounted = true
+		local realMounted = rawget(_G, "IsMounted")
+		rawset(_G, "IsMounted", function() return true end)
+		local kind = select(8, ns.LauncherState())
+		if kind ~= "mounted" then fail(scenario, "mounted, with asking on, it reads as " .. tostring(kind)) end
+		rawset(_G, "IsMounted", realMounted)
+	end)
+	-- A class with buffs to give and every one switched off hears that, with the button
+	-- that puts it right, whatever else it could do.
+	with(scenario, { class = "PRIEST" }, function(ns)
+		ns.db.profile.sources.self = false
+		for _, buff in ipairs(ns.GetClassBuffs("PRIEST")) do ns.db.profile.buff.skip[buff.key] = true end
+		if not (ns.caps.res and ns.Resurrect.Wanted()) then fail(scenario, "SKIPPED -- the priest cannot raise the dead") return end
+		local kind = select(8, ns.LauncherState())
+		if kind ~= "blocked" then fail(scenario, "every buff switched off reads as " .. tostring(kind)) end
+	end)
+end
+
+do
+	local scenario = "res: a dead passer-by under the cursor is offered where the game compares no such pair"
+	with(scenario, { names = { mouseover = { "Dora", "Deep" } } }, function(ns, world)
+		-- WoW Forever and retail answer nothing for two tokens with neither you nor your
+		-- target among them (Blizzard's UnitDocumentation.lua, RequiresComparableUnitTokens).
+		local realUnit = UnitIsUnit
+		rawset(_G, "UnitIsUnit", function(a, b)
+			if a ~= "player" and b ~= "player" and a ~= "target" and b ~= "target" then return nil end
+			return realUnit(a, b)
+		end)
+		ns.db.profile.sources.res, ns.db.profile.sources.resStrangers = true, true
+		world.dead.mouseover = true
+		if not resFor(queue(ns), filed({ "Dora", "Deep" })) then fail(scenario, "she is not offered") end
+		rawset(_G, "UnitIsUnit", realUnit)
+	end)
+end

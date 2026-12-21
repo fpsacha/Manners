@@ -244,8 +244,8 @@ mutate(CK,
        expect="fightkey: bar key: a key bound both ways is counted once", script=S)
 
 mutate(CK,
-       "\t\tif plain(kind) == \"macro\" and plain(id) == index then",
-       "\t\tif plain(kind) == \"macro\" then",
+       "\t\tif shows ~= \"spell\" and shows ~= \"item\" then return plain(id) == index end\n",
+       "\t\tif shows ~= \"spell\" and shows ~= \"item\" then return true end\n",
        "fightkey: any macro on a bar button counts, not only Manners'",
        expect="fightkey: bar key: the macro on no slot leaves every key alone", script=S)
 

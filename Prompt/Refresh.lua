@@ -141,6 +141,10 @@ function Prompt:RefreshPanel()
 	-- lockdown is.
 	if not InCombatLockdown() then self:SetCombatHold(false) end
 
+	-- Switched off by any road while things are being moved: the move goes too, for a
+	-- class with no prompt of its own as well (its fight buttons are in the move).
+	if not db.enabled and ns.PromptMove then ns.PromptMove.Off() end
+
 	-- Nothing to cast on anybody, yourself included: a hunter with an aspect
 	-- learned has a prompt, for his own.
 	if not ns.CanCastAnything() and not S.testMode then

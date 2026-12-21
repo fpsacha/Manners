@@ -190,7 +190,12 @@ SETS.tbc = {
 	},
 	WARLOCK = {
 		healthstone = { rows = Over({ { spell = 27230, level = 60, items = { 22103, 22104, 22105 } } },
-			VANILLA_STONES), cast = 29886, reagent = SOUL_SHARD },
+			-- Ritual of Souls, the spell a warlock learns (level 68, a shard, five
+			-- minutes); 29886 is what it does in the end. "Requires the caster and 2
+			-- additional party members", and the well holds Master Healthstones
+			-- (Spell.Description_lang, 2.5.6.71321), the stone of level 60 above: anybody
+			-- else gets one made for them.
+			VANILLA_STONES), cast = 29893, castReagent = SOUL_SHARD, reagent = SOUL_SHARD, helpers = 2, castLevel = 60 },
 		summon = { spell = 698, reagent = SOUL_SHARD },
 		soulstone = { rows = Over({ { spell = 27238, item = 22116, aura = 27239 } }, VANILLA_SOULSTONES),
 			reagent = SOUL_SHARD, targeted = true },
@@ -568,7 +573,7 @@ function Courtesy.AuditData()
 			end
 			out.services[name] = {
 				setting = setting, spell = kind.spell, cast = kind.cast, aura = kind.aura,
-				spells = kind.spells, reagent = kind.reagent, castReagent = kind.castReagent,
+				spells = kind.spells, reagent = kind.reagent, castReagent = kind.castReagent, helpers = kind.helpers, castLevel = kind.castLevel,
 				targeted = kind.targeted, rows = rows,
 			}
 		end
@@ -1155,7 +1160,14 @@ local function Plan(key, set, unit, inGroup, st)
 		return { stage = "cast", spell = spell, text = CastText(spell) }
 	end
 
-	if kind.cast and (not kind.rows or (inGroup and Known(kind.cast))) then
+	local held, heldItem
+	local casts = kind.cast and (not kind.rows or (inGroup and Known(kind.cast)))
+	if casts and kind.helpers and (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= kind.helpers then casts = false end
+	if casts and kind.castLevel then
+		local theirs = plain(UnitLevel(unit))
+		if type(theirs) == "number" and theirs > 0 and theirs < kind.castLevel then casts = false end
+	end
+	if casts then
 		local spell = kind.cast
 		if not Known(spell) then return nil, "off" end
 		if not inGroup then return nil, "group" end
@@ -1164,12 +1176,12 @@ local function Plan(key, set, unit, inGroup, st)
 		if not lacks and not Cooling(spell) and Usable(spell) then
 			return { stage = "cast", spell = spell, text = CastText(spell) }
 		end
+		held = lacks and "reagent" or Cooling(spell) and "cooldown" or "unusable"
+		heldItem = lacks and kind.castReagent or nil
 		-- With stones of your own to hand out (Burning Crusade), a Soulwell that
-		-- cannot be cast just now gives way to one of them, below.
-		if not kind.rows then
-			if lacks then return nil, "reagent", kind.castReagent end
-			return nil, Cooling(spell) and "cooldown" or "unusable"
-		end
+		-- cannot be cast just now gives way to one in the bags, below, and to no
+		-- more than that: no shard goes on a stone each while the well stands.
+		if not kind.rows then return nil, held, heldItem end
 	end
 
 	if kind.spell and not kind.rows then
@@ -1270,6 +1282,7 @@ local function Plan(key, set, unit, inGroup, st)
 			if count > 0 then return { stage = "trade", spell = row.spell, item = item, level = level } end
 		end
 	end
+	if held then return nil, held, heldItem end
 	local conjure, lowest
 	for _, row in ipairs(kind.rows) do
 		if Known(row.spell) then

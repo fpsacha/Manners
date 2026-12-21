@@ -1683,7 +1683,7 @@ end
 -- too), never over a held panel with nothing armed, nor over an outcome.
 function Storm:KeyLabel()
 	if self.outcomeOn or type(GetBindingKey) ~= "function" then return nil end
-	if not (self.kit.button:GetAttribute("type1") or (ns.Prompt and ns.Prompt:InTest())) then return nil end
+	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
 	local key = GetBindingKey(COMMAND)

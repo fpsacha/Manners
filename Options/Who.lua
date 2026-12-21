@@ -340,7 +340,10 @@ local function AddBuffToggles(args)
 			args["passers_" .. buff.key] = {
 				type = "toggle",
 				name = function() return L["Offer %s to passers-by too"]:format(ns.BuffName(buff) or buff.key) end,
-				desc = L["Off: it is offered to the members of your party or raid only. On: passers-by missing it are offered it as well, and so is a passer-by who asks you for it in chat. Passers-by must be ticked above for it to reach them unasked."],
+				desc = function()
+					return L["Off: it is offered to the members of your party or raid only. On: passers-by missing it are offered it as well, and so is a passer-by who asks you for it in chat. For it to reach them unasked, %s must be ticked."]
+						:format(Page.RefTo(L["Passers-by: players near me who are not in my group"], "who.strangers"))
+				end,
 				order = 4 + index / 10 + 0.05,
 				width = "full",
 				hidden = function()
@@ -527,10 +530,12 @@ end
 
 -- For a class with no prompt (a rogue), only asking is left of this tab: every
 -- other control, the modules' too, is hidden by `noPrompt`, its own rule under
--- it. Over the whole tab once it stands, so a control added later is in it.
+-- it. Over the whole tab once it stands, so a control added later is in it. But for
+-- two of the modules' that are for every class: the moments with a companion pet, and
+-- Add a spell of my own, which is how such a class gets a prompt.
 local function AskAlone(args, noPrompt)
 	for key, arg in pairs(args) do
-		if not key:find("^ask") or key == "asked" then
+		if (not key:find("^ask") or key == "asked") and not key:find("^beastCompanion") and not key:find("^ownSpell") then
 			local was = arg.hidden
 			arg.hidden = function(...)
 				if noPrompt() then return true end
@@ -859,7 +864,7 @@ local function ClassNote()
 		if buff then chosen[#chosen + 1] = tostring(values[class]) .. ": " .. (ns.BuffName(buff) or buff.key) end
 	end
 	local text = "|cffffd100" .. L["A blessing for each class"] .. "|r\n"
-		.. L["Pick a class, then the blessing its players are offered first. Somebody who already wears it from another paladin, or who cannot be given it, gets what the order above would have chosen; anybody wearing one of yours is left alone."]
+		.. L["Pick a class, then the blessing its players are offered first. Somebody who already wears it from another paladin, or who cannot be given it, gets what your buff order would have chosen; anybody wearing one of yours is left alone."]
 	if #chosen == 0 then
 		return text .. "\n\n" .. L["No class has a blessing of its own yet."]
 	end
@@ -1429,7 +1434,7 @@ function Page.BuildWhoTab()
 			classBlessing = {
 				type = "select",
 				name = L["Blessing for that class"],
-				desc = L["Automatic leaves this class to the order above."],
+				desc = L["Automatic leaves this class to your buff order."],
 				order = 6.8,
 				values = function()
 					local values = { auto = L["Automatic"] }
@@ -1636,9 +1641,11 @@ function Page.BuildWhoTab()
 				order = 13.3,
 				width = "full",
 				hidden = OnlyReachesGroup,
-				-- And while nothing at all is offered in cities and inns
-				-- (When I hold back), which leaves this switch nothing to narrow.
-				disabled = function() return not S().strangers or F().quietInTowns == true end,
+				-- And while nothing at all is offered in cities and inns (When I hold
+				-- back), which leaves it nobody to narrow to. Not while it is ticked: it
+				-- still leaves passers-by alone out in the world, and must come off. Nor
+				-- with that rule for cities or for inns alone, the other half being left.
+				disabled = function() return not S().strangers or Page.TownsQuiet() end,
 				get = fGet,
 				set = fSet,
 			},

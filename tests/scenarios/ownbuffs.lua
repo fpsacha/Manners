@@ -2035,3 +2035,29 @@ do
 	end)
 end
 Mock.reset()
+
+do
+	local scenario = "own: a reminder's own choices are greyed with all the reminders off"
+	for _, case in ipairs({
+		{ class = "PALADIN", known = { 19740, 25780 }, family = "fury", keys = { "ownFuryGroup" } },
+		{ class = "MAGE", known = { 1459, 604, 1008 }, family = "magicmod",
+			keys = { "ownDampenAlone", "ownAmplifyAlone", "ownDampenFoe", "ownAmplifyFoe" } },
+	}) do
+		with(scenario, { class = case.class, known = case.known }, function(ns)
+			for _, family in ipairs(ns.GetOwnFamilies() or {}) do ns.db.profile.ownBuffs.pick[family.key] = "auto" end
+			local seen = 0
+			for _, key in ipairs(case.keys) do
+				local control = H.findOption(ns.optionsTable, key)
+				if control and control.disabled then
+					seen = seen + 1
+					ns.db.profile.sources.self = true
+					if control.disabled() then fail(scenario, "SKIPPED -- " .. key .. " is greyed with its reminder on") end
+					ns.db.profile.sources.self = false
+					if not control.disabled() then fail(scenario, key .. " is live with every reminder off") end
+				end
+			end
+			if seen == 0 then fail(scenario, "SKIPPED -- none of " .. case.class .. "'s choices is there") end
+		end)
+	end
+end
+Mock.reset()

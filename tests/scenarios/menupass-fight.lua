@@ -37,6 +37,7 @@ end
 local function with(scenario, opts, body)
 	opts = opts or {}
 	Mock.reset()
+	if opts.flavour then Mock.setFlavour(opts.flavour) end
 	Mock.class = opts.class or "PRIEST"
 	Mock.playerRace = opts.race or "Scourge"
 	Mock.locale = opts.locale
@@ -317,5 +318,32 @@ do
 		if fits(scenario, ns, UI, "room again") ~= normalCompact then
 			fail(scenario, "the sidebar did not restore the usual page list")
 		end
+	end)
+end
+
+-- [second pass, 2]
+-- The combat prompt is every class's, a prompt for buffs or not: its actions, its look and
+-- its status are on In a fight for a human rogue who knows Kick, and Look still is not.
+do
+	local scenario = "menupass-fight: a rogue with no prompt can turn on Kick and set the combat prompt"
+	with(scenario, { class = "ROGUE", race = "Human", known = { [1766] = true } }, function(ns, UI)
+		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the rogue has a prompt") end
+		ns.OpenOptions("combat")
+		for _, path in ipairs({ "appearance.momentCombat_interrupt_kick", "appearance.combatActionStatus",
+			"appearance.combatActionAlert" }) do
+			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
+		end
+		for _, path in ipairs({ "appearance.hideInFight", "appearance.fightButtons", "appearance.fightRota", "appearance.fightKeySpell" }) do
+			if Shown(UI, path) then fail(scenario, path .. " is shown with no prompt") end
+		end
+		if (UI.visiblePages or {}).appearance then fail(scenario, "Look is in the sidebar for a character with no prompt") end
+		ns.OpenOptions("self")
+		if not Shown(UI, "who.ownSpellAdd") then fail(scenario, "Add a spell of my own is not reachable") end
+	end)
+	-- With nothing learned the page is as it was.
+	scenario = "menupass-fight: a rogue who knows no action keeps a fight page with nothing on it"
+	with(scenario, { class = "ROGUE", race = "Human", known = {} }, function(ns, UI)
+		ns.OpenOptions("combat")
+		if Shown(UI, "appearance.combatActionAlert") then fail(scenario, "the look of a prompt that can offer nothing is shown") end
 	end)
 end

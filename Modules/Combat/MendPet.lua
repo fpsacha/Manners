@@ -187,6 +187,8 @@ local function Paint()
 	if key == paintedKey then return lit end
 	paintedKey = key
 	SetTo(lit and 1 or (always and (known and 0.35 or 0.6) or 0))
+	-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
+	if fadeTo == 0 and _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end
 	if lit then
 		glow:Show()
 		if pulse and not pulse:IsPlaying() then pulse:Play() end
@@ -230,8 +232,7 @@ end
 local function Place(p)
 	placedIcon, placedScale = p.iconSize, p.scale
 	local size = Layout.Size(p)
-	local bf = ns.BreakFree
-	local beside = bf and bf.Applies() and bf:Button() or nil
+	local beside = Layout.BesideBreakFree(p)
 	placedBeside = beside ~= nil
 	local key = size .. ":" .. tostring(placedBeside)
 	if key == placedKey then return end
@@ -427,8 +428,7 @@ function MendPet:Wanted()
 	if not on then return false end
 	local p = db.prompt
 	if p.iconSize ~= placedIcon or p.scale ~= placedScale then return true end
-	local bf = ns.BreakFree
-	return ((bf and bf.Applies() and bf:Button() or nil) ~= nil) ~= placedBeside
+	return (Layout.BesideBreakFree(p) ~= nil) ~= placedBeside
 end
 
 -- Combat switched on again after it was off (Init.lua, `deaf`): the spellbook

@@ -1512,3 +1512,26 @@ do
 		if not ns.IsBlocked(me, "ratfamiliar") then fail(scenario, "a minute after a skip of an hour it is back") end
 	end)
 end
+
+-- [second pass, 2]
+-- The same at the settings a new profile has: the skip is as short as a press's own block.
+do
+	local scenario = "mage-scrolls: a short skip made while the scroll is used outlives the cast cut short"
+	with(scenario, { bags = { [RAT] = 2 } }, function(ns)
+		if not press(ns, scenario, "ratfamiliar", "Cast-rat-short", RAT_AURA) then return end
+		local me = ns.UnitFullName("player")
+		Mock.advance(1)
+		ns.SkipOwn(me, "ratfamiliar", ns.OwnSkipSeconds())
+		Mock.advance(1)
+		ns.addon:UNIT_SPELLCAST_INTERRUPTED(nil, "player", "Cast-rat-short", RAT_AURA)
+		Mock.advance(ns.OwnSkipSeconds() - 3)
+		if not ns.IsBlocked(me, "ratfamiliar") then fail(scenario, "the skip was cut short with the cast") end
+		Mock.advance(5)
+		if ns.IsBlocked(me, "ratfamiliar") then fail(scenario, "the skip never ended") end
+		-- A press after it is a press again, cut back when it comes to nothing.
+		ns.MarkAttempted(me, "ratfamiliar")
+		ns.CutRetry(me, "ratfamiliar", 2)
+		Mock.advance(3)
+		if ns.IsBlocked(me, "ratfamiliar") then fail(scenario, "a press after the skip is no longer cut back") end
+	end)
+end

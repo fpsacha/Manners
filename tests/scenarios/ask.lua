@@ -1015,6 +1015,14 @@ do
 		if asking(ns) then fail(scenario, "a party member out of range is asked") end
 		rawset(_G, "UnitInRange", function() return true, false end)
 		if asking(ns) then fail(scenario, "a party member with an unchecked range is asked") end
+		-- WoW Forever and retail keep both answers from every addon (UnitDocumentation.lua,
+		-- SecretReturns): measured as a passer-by is, near or not.
+		rawset(_G, "UnitInRange", function() return Mock.SECRET, Mock.SECRET end)
+		if not asking(ns) then fail(scenario, "a party member whose range the game hides is never asked") end
+		local realNear = ns.NearEnough
+		ns.NearEnough = function() return false end
+		if asking(ns) then fail(scenario, "one measured far is asked with the range hidden") end
+		ns.NearEnough = realNear
 		rawset(_G, "UnitInRange", QUIET.UnitInRange)
 		ns.Prompt:Refresh()
 		local macro = ns.Prompt:GetButton():GetAttribute("macrotext1")

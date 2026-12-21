@@ -792,3 +792,18 @@ do
 		undo()
 	end)
 end
+
+do
+	local scenario = "ownspell: /manners spell names the module while Manners: My Buffs is off"
+	with(scenario, { names = PRIEST_NAMES, known = { FEAR } }, function(ns)
+		local real = ns.ModuleActive
+		ns.ModuleActive = function(id) return id ~= "mybuffs" and real(id) end
+		for _, text in ipairs({ "spell", "spell add Fear Ward" }) do
+			Mock.printed = {}
+			ns.addon:HandleSlash(text)
+			if not has(said(), "My own buffs") then fail(scenario, "/manners " .. text .. " says |" .. said() .. "|") end
+			if has(said(), "Added") then fail(scenario, "it promises a reminder that cannot come: " .. said()) end
+		end
+		ns.ModuleActive = real
+	end)
+end

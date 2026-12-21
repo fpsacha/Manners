@@ -355,8 +355,8 @@ mutate("Commands.lua",
 # -------------------------------------------------------------- the group
 
 mutate("Ask.lua",
-       "\t\tif plain(checked) ~= true or plain(near) ~= true then return nil end\n",
-       "",
+       "\t\telseif checked ~= true or near ~= true then\n\t\t\treturn nil\n\t\tend\n",
+       "\t\tend\n",
        "ask: a party member out of range asked",
        expect=GROUP, script=S)
 

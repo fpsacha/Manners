@@ -51,7 +51,8 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   it takes the alpha) and faded in by Lua (a plain OnUpdate, as the cure's)
   only while you are afflicted; in a fight Lua paints only its regions and
   alpha. Afflicted is a plain read of the loss of control (FEAR, FEAR_MECHANIC,
-  CHARM, SLEEP) or of UnitIsCharmed; an added event's numeric eventIndex is
+  CHARM, SLEEP) or of UnitIsCharmed; an added event's eventIndex (its second
+  argument: the first is whose control, and only yours counts) is
   read first because a record can be present before the active count catches
   up. An empty first read is rechecked for ten seconds but is not guessed from
   by itself. Where the game withholds the read (secret) or has no API, losing
@@ -135,7 +136,8 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   a known Fire Ward and Frost Ward out of combat. They reveal one macro only
   after `UNIT_COMBAT` supplies a plain player `WOUND` amount and an
   unambiguous numeric fire or frost school mask, and the ward is still known,
-  usable with enough mana and ready off cooldown. They never infer a school
+  usable with enough mana and ready off cooldown; a hit during your own cast or
+  the global cooldown is judged again as that ends (six seconds at most). They never infer a school
   from secrets, names or the combat log. On clients with secret combat values
   the feature makes no runtime frame and no options control.
   The detected combat prompt (`Modules/Combat/Moments*.lua`, Manners: Combat)

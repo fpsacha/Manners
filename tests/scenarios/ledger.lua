@@ -1017,3 +1017,34 @@ do
 	end
 end
 Mock.reset()
+
+-- [second pass]
+do
+	local scenario = "ledger: the tooltip under a mouse at rest follows the row as the list scrolls"
+	Mock.reset()
+	local ns = load(scenario)
+	if ns then
+		H.drive(scenario, ns)
+		ns.db.char.ledger = nil
+		local L = ns.Ledger
+		L.Load()
+		for i = 1, 20 do L.Settled(("Walker %d"):format(i), nil, { inGroup = false }, 1459) end
+		L.Show()
+		local window = L.Window()
+		local row = window.rows[2]
+		local owner
+		local realSetOwner, realIsOwned = GameTooltip.SetOwner, GameTooltip.IsOwned
+		GameTooltip.SetOwner = function(self, frame, anchor) realSetOwner(self, frame, anchor) owner = frame end
+		GameTooltip.IsOwned = function(_, frame) return owner ~= nil and owner == frame end
+		row.scripts.OnEnter(row)
+		local before = row.entry.name
+		row.scripts.OnMouseWheel(row, -1)
+		local now = row.entry.name
+		if now == before then fail(scenario, "SKIPPED -- the wheel did not scroll the list") end
+		if not tostring(Mock.tooltip[1]):find(now, 1, true) then
+			fail(scenario, ("the row is %s, its tooltip %s"):format(now, tostring(Mock.tooltip[1])))
+		end
+		GameTooltip.SetOwner, GameTooltip.IsOwned = realSetOwner, realIsOwned
+	end
+	Mock.reset()
+end

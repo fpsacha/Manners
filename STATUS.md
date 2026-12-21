@@ -53,17 +53,26 @@ stands now. Keep it short: what ships goes to the history file or away.
   (`Speech.lua`, `tests/scenarios/plates-cta.lua`); one click turns on both. It was not this player's
   cause: they wrote a third time that the character they tested with had learned no buff yet, and that they took the
   spoken line for a thank-you. So `ns.NothingToGiveHint` (`Hints.lua`) says that instead of blaming the nameplates.
-  Their answer waits for the owner's yes.
+  Answered on 21 December (201).
   ValanAsair (CurseForge, 21 December) asked for one key for the prompt and the combat prompt: answered (201) with
   *In a fight, my key casts*. The client's secure code reads no frame's alpha (RestrictedFrames.lua, Forever
   1.60.1.71542: `SetAlpha`, no getter), so a key cannot follow the lit card.
-- **Bug hunt, 21 December** (branch `hunt1221`, on top of the two message fixes): 19 faults, each with a scenario and a
-  mutation. The worst: a refused cast stayed noted as a gift (`ns.DropGave`), so the person's next favour was thrown
+- **Bug hunt, 21 December, two passes.** The first: 19 faults, each with a scenario and a mutation. The worst: a refused cast stayed noted as a gift (`ns.DropGave`), so the person's next favour was thrown
   away; a summon was refused to anybody out of sight (`Courtesy.lua`, Plan); the reactive ward buttons waited for
   UNIT_COMBAT's "DAMAGE", and the client says "WOUND" (Blizzard_FrameXML, CombatFeedback.lua). The mock's frames went on
   hearing events after `UnregisterAllEvents`, which hid Mend Pet's: `mockwidgets.lua` forgets them now.
   Not proven, left alone: whether the Chinese and Korean emote lines put a letter straight against a name
   (`Favours.lua`, `Names`), which would keep the double-thank guard from seeing it.
+  The second, over the parts the first did not reach and over the first's own fixes: 43 more (`tests/mutations/second-pass.py`
+  holds a mutation for each). The worst: a settings string holding a fight action could not be read back; a class with no
+  prompt had none of the fight's switches; no group member was ever asked for a buff on Forever or retail (`UnitInRange`
+  is always hidden there); the bar button's key was lost whenever the Manners macro showed a spell (`GetActionInfo` answers
+  the spell's id then); and six faults of the first pass, one of them new (a second press cut your own heal). A reviewer who had written none of
+  it then read the second pass alone: nine more, two of which would have put a ward button or the cure's on something
+  else's place; and a second reader of those nine, seven small ones. All fixed the same way.
+  Not proven, left alone: retail's housing instance types ("neighborhood", "interior"), which count as a dungeon for
+  the thanks; whether `UNIT_AURA`'s removed list is hidden in a Forever fight, which would leave the own-buff cards to
+  their clock (their tooltip says so).
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.

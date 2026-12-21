@@ -184,11 +184,23 @@ function Mock.dropOnBar(slot)
 end
 
 -- GetActionInfo(slot) as the client answers it for a macro: "macro" and its
--- place in the list (nil for an empty slot). The page the main bar shows is
+-- place in the list (nil for an empty slot), but the id of the spell or item it
+-- shows, and which kind, while it was given one: Blizzard's own ActionButton.lua
+-- compares that id with a spell's when the third answer is "spell"
+-- (MatchesActiveButtonSpellID, on every client's branch). GetActionText is the name
+-- drawn on the button. The page the main bar shows is
 -- Mock.actionPage (1 unless a scenario says), and no bonus bar is up.
 function GetActionInfo(slot)
 	local index = Mock.bar[slot]
-	if index and macroAt(index) then return "macro", index end
+	local macro = index and macroAt(index)
+	if not macro then return nil end
+	if macro.spell then return "macro", GetMacroSpell(index), "spell" end
+	if macro.item then return "macro", 0, "item" end
+	return "macro", index
+end
+function GetActionText(slot)
+	local macro = Mock.bar[slot] and macroAt(Mock.bar[slot])
+	return macro and macro.name or nil
 end
 function GetActionBarPage() return Mock.actionPage or 1 end
 function HasBonusActionBar() return false end

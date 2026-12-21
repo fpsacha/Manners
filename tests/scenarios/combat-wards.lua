@@ -306,3 +306,78 @@ do
 	end
 	Mock.reset()
 end
+
+-- [second pass, 2]
+-- A mage is nearly always casting or in the global cooldown when a hit lands: the ward
+-- comes up as soon as a press could go out, and not for a cooldown.
+do
+	local scenario = "combat-wards: a hit during your own cast brings the ward up as the cast ends"
+	Mock.reset()
+	Mock.setFlavour("vanilla")
+	Mock.class = "MAGE"
+	Mock.knownSpells = { [10225] = true, [28609] = true }
+	local realCast, realSpells, spells = rawget(_G, "UnitCastingInfo"), rawget(_G, "C_Spell"), _G.C_Spell
+	rawset(_G, "C_Spell", setmetatable({ IsSpellUsable = function() return true, false end }, { __index = spells }))
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		ns.db.profile.prompt.reactiveWards = true
+		ns.ReactiveWards:Refresh()
+		Mock.timers = {}
+		pull()
+		local ends = GetTime() + 2
+		rawset(_G, "UnitCastingInfo", function(unit)
+			if unit ~= "player" or GetTime() >= ends then return nil end
+			return "Frostbolt", "Frostbolt", 1, (ends - 2.5) * 1000, ends * 1000, false, "Cast-1", false, 116
+		end)
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
+		if shown(ns, "fire") then fail(scenario, "it is up while a press could not go out") end
+		Mock.runTimers(1)
+		if shown(ns, "fire") then fail(scenario, "it came up in the middle of the cast") end
+		Mock.runTimers(1.2)
+		if not shown(ns, "fire") then fail(scenario, "the cast over, the hit is forgotten") end
+		-- Up already, another hit of the same school in the next cast leaves it up.
+		ends = GetTime() + 2
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
+		if not shown(ns, "fire") then fail(scenario, "a second hit in a cast took it down") end
+		-- Nor cast after cast: the ward is as ready as it was.
+		for _ = 1, 4 do
+			Mock.advance(2)
+			ends = GetTime() + 3
+			Mock.runTimers(0.1)
+		end
+		if not shown(ns, "fire") then fail(scenario, "cast after cast took a ready ward down") end
+		-- The ward itself cooling down is no wait of this kind.
+		Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-guid", 10225)
+		Mock.runTimers(3)
+		ends = 0
+		Mock.spellCooldowns = { [10225] = { startTime = GetTime(), duration = 30 } }
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
+		Mock.runTimers(31)
+		if shown(ns, "fire") then fail(scenario, "a hit half a minute old brought it up after the cooldown") end
+		Mock.spellCooldowns = nil
+		-- One hit, then cast after cast: it is not remembered past its six seconds.
+		ends = GetTime() + 2.5
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
+		for _ = 1, 4 do
+			Mock.advance(2.5)
+			ends = GetTime() + 2.5
+			Mock.runTimers(0.1)
+		end
+		ends = 0
+		Mock.runTimers(3)
+		if shown(ns, "fire") then fail(scenario, "a hit from many casts ago brought it up") end
+		-- The fight over meanwhile: nothing comes up.
+		ends = GetTime() + 2
+		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
+		Mock.inCombat = false
+		ns.ReactiveWards:Release()
+		Mock.runTimers(3)
+		if shown(ns, "fire") then fail(scenario, "it came up after the fight") end
+		for _, e in ipairs(ns.errors or {}) do fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err)) end
+	end
+	rawset(_G, "UnitCastingInfo", realCast)
+	rawset(_G, "C_Spell", realSpells)
+	Mock.inCombat = false
+	Mock.reset()
+end

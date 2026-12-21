@@ -15,20 +15,34 @@
 ### Fixes
 - **"Manners could not tell who buffed you"** now says why. With friendly nameplates off, it names the button that turns them on.
 - **Nameplates that only show in a fight:** Manners now tells you when the game's *Always Show Nameplates* is off, which hid passers-by even with friendly nameplates on. The same button turns both on.
-- **A character that knows no buff yet** is told so when somebody buffs it, with the switch that thanks them instead.
+- **A character that knows no buff yet** is told so when somebody buffs it, with what thanks them instead.
 - **Buffing back:** a buff the game refused no longer counts as given, so that person's next buff on you is a favour again.
+- **Offer to:** a favour is no longer promised on the prompt when *My group* or *Only me* keeps your buff from that person.
+- **Ask people for a buff I'm missing** (WoW Forever, retail) asks the people in your group too. Until now it only asked passers-by.
+- **Asking aloud:** a line that names nobody is not said again to the next one of that class for ten minutes, and *Ask for my missing buffs now* says so.
 - **Group summons, when they ask:** offered to a group member who is far away, which is who it is for.
-- **Burning Crusade warlocks:** a healthstone in your bags is traded while the Soulwell cools down.
-- **Show a matching ward button** (Classic Era, Burning Crusade): the Fire Ward and Frost Ward buttons light up when you are hit. They never did.
-- **Combat prompt:** an ability cast on yourself stops the cast under way first, and a buff of yours that you refresh in a fight is still noticed when it is lost.
-- **Mists and retail:** a cast on yourself that lands on your whole party returns their favours too.
+- **Burning Crusade:** a warlock in a party of three or more is offered the Soulwell, and trades a healthstone from the bags while it cools down. *Earth Shield* goes out at a rank a lower-level tank can take.
+- **Mists and retail:** a cast on yourself that lands on your whole party returns their favours too. On Mists, *Fear Ward* no longer counts as a buff for the whole group.
 - **Running out of mana** no longer makes Manners back off from the person you were buffing.
-- **A right-click skip** made while a scroll or an oil is being used stays when you move and the cast stops.
+- **A right-click skip** made while a scroll or an oil is being used stays when you move and the cast stops. Skipping one ticked elixir brings up the next.
 - **Companion pet** (WoW Forever): a pet you put away before switching this on no longer keeps every pet away.
-- **Share as text** carries the health and mana lines of single actions, the cures of Shift and Ctrl, and the fight key's spells.
-- **Buffs I give:** the *Cure in a fight too* button opens its switch.
-- **Asking aloud:** a line that names nobody is not said again to the next one of that class for ten minutes.
+
+### Fixes in a fight
+- **In a fight, my key casts** works with the key of a bar button that holds the Manners macro, and on Classic Era, Burning Crusade and Mists it lists your whole spellbook.
+- **A class with no buffs to give**, such as a rogue, finds its actions on *In a fight*.
+- **Combat prompt:** it follows a new look, size or scale of the prompt at once. A second press of a heal no longer cuts that heal short, and an instant ability cast on yourself stops the cast under way first.
+- **Combat prompt:** a buff of yours that you refresh in a fight is still noticed when it is lost, and an enemy your interrupt does nothing to is remembered on WoW Forever and retail too.
+- **Show a matching ward button** (Classic Era, Burning Crusade): the Fire Ward and Frost Ward buttons light up when fire or frost hits you. They never did.
+- **Fight buttons:** with *Break free* at the left of the prompt, the cure and ward buttons no longer lie over it. A button attached to the prompt follows its size.
 - **Mend Pet in a fight** notices the spell when you learn it after turning Manners: Combat off and on.
+
+### Fixes in the options
+- **Share as text** can be read back with fight actions switched on. It also carries the health and mana lines of single actions, the cures of Shift and Ctrl, and the fight key's spells.
+- **Only in cities and inns** can be unticked while *Offer nothing in cities and inns* is on.
+- **The minimap button** no longer says there is nothing to do for a class with no buff to give that can still offer a resurrection, a cure or a service.
+- **Switching Manners off** while you move things puts the move away too.
+- **Buffs I give:** the *Cure in a fight too* button opens its switch.
+- **Tooltips** follow what is under the mouse on the consumables button and in the ledger, and several now say exactly what their setting does.
 
 ## 1.16.3
 

@@ -1094,6 +1094,15 @@ Beast.SWITCHES = { "call", "revive", "feed", "mend", "bond", "all", "leaveFood",
 
 function Beast.Feeds() return FEEDS[FLAVOUR] == true end
 
+-- Whether the game keeps health from addons on this client, your own and your pet's
+-- (UnitDocumentation.lua, SecretReturns: WoW Forever and retail). Mend Pet after a fight,
+-- comforting a hurt pet and thanking it for saving you all go by health, and their
+-- tooltips say so (Options.lua).
+function Beast.HealthHidden()
+	local secret, health = _G.issecretvalue, _G.UnitHealth
+	return type(secret) == "function" and type(health) == "function" and secret(health("player")) == true
+end
+
 -- A hunter who has learned Call or Revive Pet, whatever the switches say: the
 -- options keep the pet's pages for him, so "Everything for my pet" can be put
 -- back on (Beast.Live goes false with it off).
@@ -1769,6 +1778,13 @@ local function Listen()
 		-- Every unit's health and auras arrive here: only the pet's and your
 		-- own are read, for a comparison and nothing more.
 		if PET_UNIT[event] then
+			-- WoW Forever and retail withhold an aura event's token in a fight, and a
+			-- comparison of it is a Lua error: whose it was cannot be told, so it may be the pet's.
+			unit = plain(unit)
+			if unit == nil then
+				st.dirty, st.auraDirty = true, true
+				return
+			end
 			if unit ~= "pet" then
 				-- Your own auras, only while a meal is on: has it ended?
 				if event == "UNIT_AURA" and unit == "player" and clock.mealUntil then ns.Guard("pet meal", MealCheck) end

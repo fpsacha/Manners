@@ -281,3 +281,24 @@ do
 		if ctx.count() ~= 1 then fail(scenario, "a spell that is no interrupt counted") end
 	end)
 end
+
+-- WoW Forever and retail withhold a creature's GUID and its name both: the memory is of
+-- this target then, for as long as it stays your target.
+do
+	local scenario = "interrupt-immune: with the creature's name hidden too, the memory is of this target"
+	run(scenario, function(ns, ctx)
+		ctx.guid, ctx.name = "secret", Mock.SECRET
+		ctx.cast()
+		ctx.press() ctx.judge()
+		if ctx.state() ~= "lit" then fail(scenario, "one miss darkened the card") end
+		ctx.press() ctx.judge()
+		ctx.stop() ctx.cast()
+		if ctx.state() ~= "dark" then fail(scenario, "two misses left the card " .. tostring(ctx.state())) end
+		-- Another target: nothing is held against it.
+		ctx.stop()
+		Mock.deliver(ns.Moments:Frame(), "PLAYER_TARGET_CHANGED")
+		ctx.settle()
+		ctx.cast()
+		if ctx.state() ~= "lit" then fail(scenario, "the next target pays for the last one: " .. tostring(ctx.slot.why)) end
+	end)
+end

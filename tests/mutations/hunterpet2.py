@@ -216,7 +216,7 @@ mutate("Modules/Combat/MendPet.lua",
        expect=H2 + "mend button half lit with a secret health", script=S)
 
 mutate("Modules/Combat/MendPet.lua",
-       "local beside = bf and bf.Applies() and bf:Button() or nil",
+       "local beside = Layout.BesideBreakFree(p)",
        "local beside = nil",
        "hunterpet2: the button placed over break free's",
        expect=H2 + "mend button beside break free", script=S)

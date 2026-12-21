@@ -13,8 +13,8 @@ mutate("Ledger.lua",
        "hunt3 ledger: let go on purpose reads expired",
        expect="hunt3 ledger: a favour let go through the never-offer list says so", script=S)
 mutate("Ledger.lua",
-       "local WHY = { expired = true, useless = true, notkept = true, never = true }\n",
-       "local WHY = { expired = true, useless = true, notkept = true }\n",
+       "local WHY = { expired = true, useless = true, held = true, notkept = true, never = true }\n",
+       "local WHY = { expired = true, useless = true, held = true, notkept = true }\n",
        "hunt3 ledger: never reason lost at a reload",
        expect="hunt3 ledger: a favour let go through the never-offer list says so", script=S)
 

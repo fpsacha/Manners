@@ -250,7 +250,9 @@ Painted.KeyFits = KeyFits
 local function ShowKeycap(look)
 	local art = look.paintedArt
 	if not art then return end
-	local up = Painted.KeyShown(look)
+	-- Never over a prompt a press does nothing on (unlocked, nobody armed): the
+	-- letter leaves it there, and the keycap was drawn blank.
+	local up = Painted.KeyShown(look) and Looks.KeyActs(look.kit)
 	art.keycap:SetShown(up)
 	-- The look's own letter goes with the keycap it is written on.
 	if not up and art.on and look.keyText then look.keyText:Hide() end
