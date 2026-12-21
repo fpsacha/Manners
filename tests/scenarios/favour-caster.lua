@@ -45,7 +45,8 @@ local aimed = {}
 -- One session. opts: class (PRIEST), names (unit -> name; the units that exist
 -- besides you, nameplate1 by default), aimed (unit -> the unit it targets, as
 -- { nameplate1target = "player" }), plates (the friendly-nameplates CVar, "1"),
--- always (the game's Always Show Nameplates CVar, unanswered),
+-- always (the game's Always Show Nameplates CVar, unanswered), unlearned (no
+-- buff for others learned yet),
 -- ignored (set of tokens on your ignore list), npc (set of tokens that are no
 -- player), fromPlayer (the aura says it is a player's), thank (the emote on),
 -- unseen (Thank them even when I can't see who it was), ask (Ask me before
@@ -68,6 +69,7 @@ local function with(scenario, opts, body)
 		Mock.knownSpells = { [10938] = true, [10937] = true, [2791] = true, [1245] = true,
 			[1244] = true, [1243] = true, [21564] = true, [21562] = true }
 	end
+	if opts.unlearned then Mock.knownSpells = {} end
 	Mock.extraAuraFromPlayer = opts.fromPlayer
 	emotes, npc, aimed = {}, opts.npc or {}, opts.aimed or {}
 	rawset(_G, "IsInInstance", function() return false, "none" end)
@@ -1174,6 +1176,58 @@ do
 			Mock.runTimers(2)
 			if not said():find("Show friendly nameplates", 1, true) then fail(scenario, "no line named the button: " .. said()) return end
 			if button.hidden() then fail(scenario, "after " .. told .. " sessions the line names a button that is not there") end
+		end)
+	end
+end
+
+-- Nothing learned to give back: who buffed you changes nothing, so no line sends
+-- the player to the nameplates; one says why nothing comes up, named or not.
+do
+	local NOTHING = "this character knows no buff to give back"
+	for _, c in ipairs({
+		{ "nameplates off", { plates = "0" } },
+		{ "nameplates on", {} },
+		{ "the game names them", {}, "nameplate1" },
+		{ "a class with none", { class = "ROGUE" }, "nameplate1" },
+	}) do
+		local scenario = "favour-caster: nothing learned to give back is said instead (" .. c[1] .. ")"
+		local opts = { unlearned = true, unitClass = "WARRIOR" }
+		for k, v in pairs(c[2]) do opts[k] = v end
+		with(scenario, opts, function(ns)
+			if ns.caps.anyKnown then fail(scenario, "SKIPPED -- a buff is learned") return end
+			land(ns, c[3])
+			Mock.runTimers(2)
+			local text = said()
+			if not text:find(NOTHING, 1, true) then fail(scenario, "nothing says why: " .. text) return end
+			if not (text:find("/thank people who buff me", 1, true) and text:find(ns.TabName("click.thankEmote"), 1, true)) then
+				fail(scenario, "it does not name the switch and its page: " .. text)
+			end
+			if text:find("nameplates", 1, true) or text:find("could not tell who buffed you", 1, true) then
+				fail(scenario, "it still blames the nameplates: " .. text)
+			end
+			Mock.printed = {}
+			land(ns, c[3])
+			Mock.runTimers(2)
+			if said():find(NOTHING, 1, true) then fail(scenario, "said twice in a session") end
+		end)
+	end
+	local scenario = "favour-caster: nothing learned to give back is not said when it does not hold"
+	for _, c in ipairs({
+		{ "a buff learned", {} },
+		{ "the thank-you on", { unlearned = true, thank = true } },
+		{ "chat commentary off", { unlearned = true }, function(ns) ns.db.profile.verbose = false end },
+		{ "switched off", { unlearned = true, enabled = false } },
+		{ "a fourth session", { unlearned = true }, function(ns) ns.db.char.hints = { nothing = 3 } end },
+	}) do
+		c[2].plates, c[2].unitClass = "0", "WARRIOR"
+		with(scenario, c[2], function(ns)
+			if c[3] then c[3](ns) end
+			-- Each landing clears what was printed (H.favourFrom).
+			for _, giver in ipairs({ false, "nameplate1" }) do
+				land(ns, giver or nil)
+				Mock.runTimers(2)
+				if said():find(NOTHING, 1, true) then fail(scenario, c[1] .. ": " .. said()) end
+			end
 		end)
 	end
 end

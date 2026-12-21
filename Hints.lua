@@ -70,6 +70,40 @@ local unnamedSaid = false
 -- Whether its line went out this session: the short one below then stays quiet.
 local platesSaid = false
 
+-- Nothing learned to give back (below the first buff, or a class with none) and
+-- no thank-you on: who buffed you changes nothing, so neither line below is said
+-- and this one is, also when the game did name them (CurseForge, 21 December:
+-- a character with no buff yet, sent to the nameplates by the line below). Once
+-- a session, three sessions a character at most, with the switch that helps.
+local nothingSaid = false
+
+local function NothingToGive(db)
+	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
+	return ns.caps.class ~= nil and ns.caps.anyKnown ~= true
+		and prompt.thankEmote ~= true and prompt.thankWhisper ~= true
+end
+
+function ns.NothingToGiveHint()
+	if nothingSaid then return false end
+	local db = ns.db
+	if not (db and db.profile and db.char) then return false end
+	if InCombatLockdown() or db.profile.silentChat == true or db.profile.enabled == false
+		or db.profile.verbose ~= true or not NothingToGive(db) then return false end
+	nothingSaid = true
+	local hints = db.char.hints
+	if type(hints) ~= "table" then
+		hints = {}
+		db.char.hints = hints
+	end
+	local told = type(hints.nothing) == "number" and hints.nothing or 0
+	if told >= UNNAMED_SESSIONS then return false end
+	hints.nothing = told + 1
+	ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. %s on %s (|cffffd100/manners|r) thanks them instead."]:format(
+		"|cffffd100" .. L["/thank people who buff me"] .. "|r",
+		"|cffffd100" .. ns.TabName("click.thankEmote") .. "|r"))
+	return true
+end
+
 -- Friendly nameplates on, but shown only in a fight: both lines below say that
 -- one instead, which names the same button (Speech.lua, ns.PlatesButton).
 local function FightsLine()
@@ -88,6 +122,7 @@ function ns.UnnamedBuffHint(unseen)
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.verbose ~= true then return false end
 	local off = ns.FriendlyPlatesOff()
 	if not off then return false end
+	if NothingToGive(db) then return ns.NothingToGiveHint() end
 	local hints = db.char.hints
 	local told = type(hints) == "table" and type(hints.unnamed) == "number" and hints.unnamed or 0
 	unnamedSaid = true
@@ -150,6 +185,7 @@ function ns.UnmatchedBuffHint(_, seen)
 	if not (db and db.profile and db.char) then return false end
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.enabled == false
 		or db.profile.verbose ~= true or CandidateAlreadyOffered(seen) then return false end
+	if NothingToGive(db) then return ns.NothingToGiveHint() end
 	unmatchedSaid = true
 	local off = ns.FriendlyPlatesOff()
 	if off then

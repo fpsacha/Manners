@@ -689,3 +689,47 @@ mutate("Favours.lua",
        "\t\t\t\tif ns.FriendlyPlatesOff() == true then\n\t\t\t\t\thit, why = nil, \"unseen\"\n",
        "favour-caster: a cast at nobody names its caster with nameplates only in fights",
        expect=N + "plates only in a fight: a cast aimed at nobody names nobody", script=S)
+
+# Nothing learned to give back: the player is told that, not sent to the nameplates.
+NOTHING = N + "nothing learned to give back is said instead "
+mutate("Hints.lua",
+       "\tif not off then return false end\n\tif NothingToGive(db) then return ns.NothingToGiveHint() end\n",
+       "\tif not off then return false end\n",
+       "favour-caster: a character with no buff is sent to the nameplates",
+       expect=NOTHING + "(nameplates off)", script=S)
+mutate("Hints.lua",
+       "\tif NothingToGive(db) then return ns.NothingToGiveHint() end\n\tunmatchedSaid = true\n",
+       "\tunmatchedSaid = true\n",
+       "favour-caster: a character with no buff hears nobody could be told",
+       expect=NOTHING + "(nameplates on)", script=S)
+mutate("Favours.lua",
+       "\t\tif #ns.CastableBuffs() == 0 and ns.NothingToGiveHint then ns.NothingToGiveHint() end\n",
+       "",
+       "favour-caster: a named buff to a character with none says nothing",
+       expect=NOTHING + "(the game names them)", script=S)
+mutate("Hints.lua",
+       "\tnothingSaid = true\n",
+       "",
+       "favour-caster: nothing to give back is said at every buff",
+       expect=NOTHING + "(nameplates on)", script=S)
+HELD = N + "nothing learned to give back is not said when it does not hold"
+mutate("Hints.lua",
+       "\treturn ns.caps.class ~= nil and ns.caps.anyKnown ~= true\n",
+       "\treturn ns.caps.class ~= nil\n",
+       "favour-caster: a character with a buff told it has none",
+       expect=HELD, script=S)
+mutate("Hints.lua",
+       "\t\tand prompt.thankEmote ~= true and prompt.thankWhisper ~= true\n",
+       "",
+       "favour-caster: nothing to give back said with the thank-you on",
+       expect=HELD, script=S)
+mutate("Hints.lua",
+       "\t\tor db.profile.verbose ~= true or not NothingToGive(db) then return false end\n",
+       "\t\tor not NothingToGive(db) then return false end\n",
+       "favour-caster: nothing to give back said with commentary off",
+       expect=HELD, script=S)
+mutate("Hints.lua",
+       "\tif told >= UNNAMED_SESSIONS then return false end\n\thints.nothing = told + 1\n",
+       "\thints.nothing = told + 1\n",
+       "favour-caster: nothing to give back said for ever",
+       expect=HELD, script=S)

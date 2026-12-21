@@ -50,9 +50,13 @@ stands now. Keep it short: what ships goes to the history file or away.
   were off. The Skyborne was answered on 21 December (201). The other wrote again that nameplates on changed nothing:
   the game's second setting, *Always Show Nameplates* (`nameplateShowAll`, off from the start on retail), leaves them
   to fights. `ns.FriendlyPlatesOff()` now answers "fights" for it and every line and button says so
-  (`Speech.lua`, `tests/scenarios/plates-cta.lua`); one click turns on both. Not proven to be this player's cause:
-  their `/manners debug` would tell.
-  ValanAsair (CurseForge, 21 December) asks why the prompt's key and the combat prompt's key cannot be one.
+  (`Speech.lua`, `tests/scenarios/plates-cta.lua`); one click turns on both. It was not this player's
+  cause: they wrote a third time that the character they tested with had learned no buff yet, and that they took the
+  spoken line for a thank-you. So `ns.NothingToGiveHint` (`Hints.lua`) says that instead of blaming the nameplates.
+  Their answer waits for the owner's yes.
+  ValanAsair (CurseForge, 21 December) asked for one key for the prompt and the combat prompt: answered (201) with
+  *In a fight, my key casts*. The client's secure code reads no frame's alpha (RestrictedFrames.lua, Forever
+  1.60.1.71542: `SetAlpha`, no getter), so a key cannot follow the lit card.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.

@@ -1225,6 +1225,8 @@ do
 		-- anybody (a rogue, a buff not learned, every spell switched off, a pin on
 		-- one not learned): asked as the queue asks it.
 		-- The modules hear of the buff all the same: a thank-you is an answer too.
+		-- And the player hears why nothing comes up (Hints.lua): nothing learned yet.
+		if #ns.CastableBuffs() == 0 and ns.NothingToGiveHint then ns.NothingToGiveHint() end
 		if #ns.CastableBuffs() == 0 then return ns.TellModules("Favour.Received", seen, true) end
 		local pinned = ns.PinnedBuff()
 		if pinned and not ns.IsBuffKnown(pinned) then return ns.TellModules("Favour.Received", seen, true) end
