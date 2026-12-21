@@ -181,8 +181,10 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   on every repaint, and the client refused each with ADDON_ACTION_BLOCKED; it was
   removed. `tests/mockapi.lua`'s `Mock.isProtected` follows the rule, and
   `Mock.protectSecure` counts every secure template as marked
-  (`combat-actions.lua`). Loading in a fight is not under the lockdown: on a
-  /reload in combat, `PLAYER_REGEN_DISABLED` follows `PLAYER_ENTERING_WORLD`.
+  (`combat-actions.lua`). Building the prompt at login is before the
+  lockdown even in combat, by the wiki's order of events: the lockdown begins
+  after `PLAYER_REGEN_DISABLED`, which on a /reload in combat follows
+  `PLAYER_ENTERING_WORLD` (AddOn loading process, read 20 December 2026).
 - **Macro.** 255 characters (`ns.MACRO_LIMIT`); the spoken line gets what the
   cast lines leave (`ns.PhraseBudget`). A press on anybody, yourself included,
   is `/target <name>`, `/cast <spell>` (`/cast [help] <spell>` for somebody

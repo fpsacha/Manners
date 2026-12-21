@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+*21 December 2026*
+
 ### Highlights
 - **Cures before everything else** (off), on Buffs I give: a cure comes ahead of your target and of anybody you owe a buff.
 

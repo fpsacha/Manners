@@ -11,8 +11,8 @@ release with new features; the owner wants small numbers (28 November 2026).
 1. Documentation first, in the same change as the code: notes under
    `## Unreleased` at the top of `CHANGELOG.md`, for players, with the date in
    italics on a line of its own under the heading, `### Highlights` first
-   (the few things that matter most, a line or two each) and `### Fixes` last,
-   then `python tools/make_whatsnew.py`; the README's
+   (the few things that matter most, a line or two each) and `### Fixes` last
+   (`tests/setversion.py` writes WhatsNew.lua from them at the release); the README's
    player sections for every new or changed setting; `STATUS.md` (version,
    open items, what only the live game can say); the three listing files in
    `.github/` where a feature is new; `CLAUDE.md`, `.claude/docs/`, `tools/README.md` and

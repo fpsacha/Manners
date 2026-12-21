@@ -8,9 +8,9 @@ The fold at the foot of Start here shows the newest release's notes in short
 -- each `###` section's title in the changelog's own order (Highlights first),
 and under it each entry's bold lead with its first sentence -- and under them
 the RELEASES - 1 releases before it, a few lines each. The newest release is
-the first `## ` section of CHANGELOG.md that holds an entry, whatever its
-heading reads ("Unreleased" before tests/setversion.py has named it, and the
-fold then names it by ns.BUILD), so setting the version changes nothing here.
+the first `## ` section of CHANGELOG.md that holds an entry and has a version:
+"Unreleased" is passed over, and tests/setversion.py runs this tool once it has
+given that heading its version.
 
 A release's date is the line in italics right under its heading where there is
 one (`*14 November 2026*`, written with the notes), else the date of its tag

@@ -15,35 +15,32 @@ stands now. Keep it short: what ships goes to the history file or away.
   scenarios and mutations. Issue 153 is closed "Fixed in v1.16.2".
 - **Checks:** the 191-step all-client release gate and the full scenario suite passed with `failures: 0`;
   all 33 audit/review mutations were caught, all 9,753 anchors were live, and release CI passed.
-- **Merged to master, 20 December, not pushed or released:** antarek's, vanima81's and chimpoforevah's CurseForge
-  asks, all off or unchanged by default: *Cures before everything else* (`priority.cures`), the cure's seconds one by
-  one, *Only with the rage for it* (`ownBuffs.shoutRage`), *Change my aura when another paladin has the same one*
-  (`ownBuffs.auraSwap`; it sees the other paladin's copy only where the game shows it on you). The game tables read
-  at Forever 1.60.1.71542 and retail 12.1.7.71586 (the red Nightly run); the 52 mutations Selftest run 50607475345
-  missed, re-aimed; the fuzzer reads Forever's emote by full name; 1.16.2's new scenarios fit the other four
-  clients. `check.py --release` passed all 229 steps on 5399bb6d. All three players were answered on CurseForge
-  (201) and told "the next update".
-- **Merged, 20 December evening, not released:** Putzaroo's CurseForge error (ADDON_ACTION_BLOCKED,
-  `Frame:SetShown()` from Moments.lua's Route, every repaint of a fight since 1.16.1). The shared combat-prompt
-  key (`CLICK MannersMoment:LeftButton`) showed and hid a plain gate holding a secure marker; the client counts
-  such a frame as protected, so it never worked in a fight. Removed: the combat prompt is click-only again, as
-  in 1.16.0, and *In a fight, my key casts* is the key route. The mock now counts parents and anchor targets of
-  a protected frame as protected (`Mock.isProtected`, `Mock.protectSecure`); a new combat-actions scenario
-  fails on 1.16.2's code. An audit of every fight scenario file with all secure frames marked found nothing
-  else. Putzaroo's reply waits for the owner's yes.
+- **In 1.16.3 (the owner's word, 20 December: release when green):** antarek's, vanima81's and chimpoforevah's
+  CurseForge asks, all off or unchanged by default: *Cures before everything else* (`priority.cures`), the cure's
+  seconds one by one, *Only with the rage for it* (`ownBuffs.shoutRage`), *Change my aura when another paladin has
+  the same one* (`ownBuffs.auraSwap`; it sees the other paladin's copy only where the game shows it on you), and
+  racials on the combat prompt, each off: Stoneform, Escape Artist, Will to Survive and Gift of the Naaru, where each
+  client has them (`Modules/Combat/Racials.lua`, `MomentsData.lua`). The game tables read at Forever 1.60.1.71542 and
+  retail 12.1.7.71586; the 52 mutations Selftest run 50607475345 missed, re-aimed; the fuzzer reads Forever's emote
+  by full name; 1.16.2's scenarios and the baselines fit the other four clients; three section icons (the key, the
+  PvP banner, the riding horse).
+- **Fixed in 1.16.3:** Putzaroo's CurseForge error (ADDON_ACTION_BLOCKED, `Frame:SetShown()` from Moments.lua's
+  Route, every repaint of a fight since 1.16.1). The shared combat-prompt key (`CLICK MannersMoment:LeftButton`)
+  showed and hid a plain gate holding a secure marker; the client counts such a frame as protected, so the key never
+  followed the card in a fight. Removed: the combat prompt is click-only again, as in 1.16.0, and *In a fight, my key
+  casts* is the key route. The mock now counts parents and anchor targets of a protected frame as protected
+  (`Mock.isProtected`, `Mock.protectSecure`); a new combat-actions scenario fails on 1.16.2's code. With every secure
+  frame marked, the 216 scenario files with a fight in them and `scenarios.lua` made no other such call, but for the
+  prompt built at login, which is before the lockdown.
+- **Replies:** antarek, vanima81 and chimpoforevah were told "the next update"; Putzaroo has no reply yet. Four
+  drafts wait for the owner's yes, to post once 1.16.3 is out.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
-- **Open question:** racials in a fight (vanima81): the defensive ones would fit the need rule; the owner's call.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.
-- **Done on the owner's word, 20 December:** `Manners-menu-spec/` deleted (the hand-off kit for the 1.15.19 menu). The
-  three section icons that waited are in: the key, the PvP banner and the riding horse, looked up in all five
-  clients' file lists (`ICONS_CHECKED`).
-- **Merged and pushed, 20 December, not released:** racials on the combat prompt, each off (vanima81's ask):
-  Stoneform, Escape Artist, Will to Survive and Gift of the Naaru, where each client has them (`Modules/Combat/Racials.lua`,
-  `MomentsData.lua`). The other four clients' baselines took the debug dump's new rows (66 lines, no new failure).
+- **Done on the owner's word, 20 December:** `Manners-menu-spec/` deleted (the hand-off kit for the 1.15.19 menu).
 - **Waiting on players:** none. Issue 140 stays open only as a scope decision; its French player reply is posted.
 - **Next:** 1. read the nightly selftest result if one arrives; 2. handle genuinely new player reports;
-  3. tell antarek, vanima81 and chimpoforevah when the next update is out.
+  3. the four replies above.
 - **Watch out:** do not build the dead-player map marker; it is outside Manners' buffing core. Do not post a CurseForge
   or Discord reply twice; the 1.16.1 release and issue 122 close are already recorded.
 
