@@ -247,7 +247,8 @@ Might on a caster, or Arcane Intellect on a warrior or rogue, with a puzzled emo
 *Thank people while grouped* keeps the thanks out of a raid, or out of a party too; *Thank people in battlegrounds
 and arenas* (on) decides there. Under *Say a line when I buff someone*, *Say nothing in a party*, *Say nothing in a raid*
 and *Say my line in battlegrounds and arenas* (off) say where it goes. *Say a line in chat when I log in* can be unticked.
-*My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}` and `{buff}`.
+*My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}`, `{class}` and `{buff}`.
+The lines you say with a buff take `{class}` too; a line is left out while their class is not known.
 Pasting a settings string keeps those words when whispered thanks are already on.
 Asking for a buff you lack: *Ask in* picks a whisper (the default), `/say` or an emote. *What the ask says* has a line to
 any of their class that names nobody, and your own words take `{class}` beside `{name}` and `{buff}`. *Wait between asks* (two minutes by default, 0 for

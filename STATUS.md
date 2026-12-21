@@ -39,8 +39,9 @@ stands now. Keep it short: what ships goes to the history file or away.
   (201, seen on the page), with the fight key for one key and how to get a single icon. Open, not answered:
   Meta1337 (built, below; tell them when it is out) and vanima81, who is happy with the shout switch and meant the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking).
   `Modules/Combat/Racials.lua` leaves those out: a fight shows them no need to read. Scope is the owner's call.
-- **On master for the next release:** Meta1337's asks (`Ask.lua`, `tests/scenarios/ask-emote.lua`): `{class}` in the
-  player's own asking words, a ready line to any of their class that names nobody (`ask.line` = `any`, said even with
+- **On master for the next release:** Meta1337's asks (`Ask.lua`, `tests/scenarios/ask-emote.lua`; `Speech.lua`,
+  `WithClass`, `tests/scenarios/class-lines.lua`): `{class}` in every line the player writes (with a buff, mixed in with
+  In character, own thank-yous, own asking words; unsaid where the class is not known), a ready line to any of their class that names nobody (`ask.line` = `any`, said even with
   In character on), and *Ask in* > an emote (`ask.channel` = `EMOTE`; the addon's lines are quoted, the player's go as
   typed). A whisper stays the default.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.

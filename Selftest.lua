@@ -1071,7 +1071,8 @@ Check("speech.line", "speech", L["line"], function(add)
 	local buff = ns.ResolveBuff(true)
 	local sample = "nothing to roll: no buff"
 	if buff then
-		local entry = { name = "Somebody", short = "Somebody", reason = "owed", buff = buff }
+		local entry = { name = "Somebody", short = "Somebody", reason = "owed", buff = buff,
+			sampleClass = ns.caps and ns.caps.class }
 		local line = ns.PickPhrase(entry, ns.PhraseBudget(entry))
 		sample = "a thank-you rolled now: " .. (line and Show(line) or "none (speech off, or no usable lines)")
 	end

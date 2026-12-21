@@ -290,7 +290,7 @@ function Page.BuildSpeechTab()
 			thankOwn = {
 				type = "input",
 				name = L["My own thank-you lines"],
-				desc = L["One per line. When the whispered thank-you goes, it says one of these instead of an In character line. {name} is their name and {buff} is the spell; a line with {buff} is left unsaid when the spell is not known. Leave it empty to keep the In character lines."],
+				desc = L["One per line. When the whispered thank-you goes, it says one of these instead of an In character line. {name} is their name, {class} their class and {buff} the spell; a line with {class} or {buff} is left unsaid when that is not known. Leave it empty to keep the In character lines."],
 				order = 11.71,
 				multiline = 5,
 				width = "full",
@@ -460,7 +460,7 @@ function Page.BuildSpeechTab()
 				type = "description",
 				order = 22,
 				hidden = speechOff,
-				name = L["One line is picked at random. Placeholders: {name} their name, {buff} the spell."]
+				name = L["One line is picked at random. Placeholders: {name} their name, {class} their class, {buff} the spell."]
 					.. "\n|cff888888"
 					.. L["A line too long for a macro is skipped; Try a few shows what would go out."]
 					.. "|r",
@@ -598,7 +598,7 @@ function Page.BuildSpeechTab()
 			mixedLines = {
 				type = "input",
 				name = L["My own lines, mixed in with In character"],
-				desc = L["One per line."] .. " " .. L["With In character as the set, some presses say one of these instead of an In character line: How often my own lines are said, below, says how many. {name} is their name and {buff} is the spell. Leave it empty to hear In character alone."],
+				desc = L["One per line."] .. " " .. L["With In character as the set, some presses say one of these instead of an In character line: How often my own lines are said, below, says how many. {name} is their name, {class} their class and {buff} the spell. Leave it empty to hear In character alone."],
 				order = 23.2,
 				multiline = 6,
 				width = "full",
@@ -681,6 +681,8 @@ function Page.BuildSpeechTab()
 						name = somebody,
 						reason = "owed",
 						buff = ns.ResolveBuff(true),
+						-- Your own class, for a line with {class} in it.
+						sampleClass = ns.caps and ns.caps.class,
 					}
 					for _ = 1, 3 do
 						-- The same budget the cast path measures, for a

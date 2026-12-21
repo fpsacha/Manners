@@ -510,6 +510,17 @@ do
 		if share == "twothirds" then return math.random(3) ~= 1 end
 		return math.random(MIXED_ONE_IN) == 1
 	end
+	-- {class} in a line of the player's own is their class, as the client names
+	-- it (Meta1337 on CurseForge, 21 December). A line that needs a class not
+	-- known is left unsaid. A stand-in (Try a few lines, the check-up) brings
+	-- `sampleClass`, which only this reads: `class` would change what In
+	-- character picks for it.
+	local function WithClass(text, who)
+		if not (text and text:find("{class}", 1, true)) then return text end
+		local class = ns.ClassName(who.class or who.sampleClass)
+		return class and ns.Swap(text, "{class}", class) or nil
+	end
+
 	local function MixedIn(db, entry, command, budget)
 		local text = db.speech.mixedLines
 		if type(text) ~= "string" or text == "" then return nil end
@@ -517,7 +528,7 @@ do
 		spell = spell or (entry.buff and ns.BuffName(entry.buff))
 		local fits = {}
 		for raw in text:gmatch("[^\r\n]+") do
-			local clean = SanitizePhrase(raw)
+			local clean = WithClass(SanitizePhrase(raw), entry)
 			if clean then
 				local phrase = ns.Swap(clean, "{name}", ns.SaidName(entry.short or entry.name))
 				phrase = SanitizePhrase(ns.Swap(phrase, "{buff}", spell))
@@ -549,7 +560,7 @@ do
 		local returning = Returning(entry)
 		local pool = {}
 		for line in tostring(db.speech.phrases or ""):gmatch("[^\r\n]+") do
-			local clean = SanitizePhrase(line)
+			local clean = WithClass(SanitizePhrase(line), entry)
 			if clean and (returning or not RETURN_ONLY[clean]) then pool[#pool + 1] = clean end
 		end
 		if #pool == 0 then return nil end
@@ -637,8 +648,9 @@ do
 	-- a bare name only once the client says by their GUID that it is somebody
 	-- of your own realm. True when it went.
 	-- The player's own thank-you lines (speech.thankOwn), one per line: one
-	-- other than the last, with {name} their first name and {buff} what they
-	-- gave. A line that needs the buff's name goes unsaid where it is not known.
+	-- other than the last, with {name} their first name, {class} their class and
+	-- {buff} what they gave. A line that needs the buff's name or their class
+	-- goes unsaid where it is not known.
 	local lastOwnThank
 	function ns.OwnThankLine(seen)
 		local speech = addon.db and addon.db.profile and addon.db.profile.speech
@@ -649,7 +661,7 @@ do
 		local first = ns.SaidName(ns.ShortName(seen.name))
 		local choices = {}
 		for row in raw:gmatch("[^\r\n]+") do
-			row = row:gsub("|", ""):match("^%s*(.-)%s*$")
+			row = WithClass(row:gsub("|", ""):match("^%s*(.-)%s*$"), seen) or ""
 			if row ~= "" and not (row:find("{buff}", 1, true) and not spell) then
 				row = row:gsub("{name}", function() return first end):gsub("{buff}", function() return spell end)
 				if #row > 250 then

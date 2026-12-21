@@ -7281,6 +7281,7 @@ do
 		rows[#rows + 1] = only and AGAIN_OWED or AGAIN
 		for _, row in ipairs(rows) do
 			local fake = { short = somebody, name = somebody, reason = row.reason, buff = buff,
+				sampleClass = ns.caps and ns.caps.class,
 				lean = row.lean, met = row.met, gift = row.lean == "trade" and gift or nil,
 				giftKey = row.lean == "trade" and giftKey or nil }
 			local line = ns.PickPhrase(fake, ns.PhraseBudget(fake))

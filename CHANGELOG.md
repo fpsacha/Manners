@@ -6,7 +6,7 @@
 - **Ask a whole class, not one person**: *What the ask says*, on Words and emotes, has a new line that names nobody: "Could any Priest here spare me Power Word: Fortitude?"
 
 ### Words and emotes
-- **My own words** for an ask take `{class}`, the class you are asking.
+- **`{class}`** works in every line you write: with a buff, in your own thank-yous and in *My own words* for an ask. It is their class.
 - **Ask in** has an emote beside the whisper and `/say`. A whisper stays the default.
 
 ## 1.16.3
