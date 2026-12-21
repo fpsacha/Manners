@@ -685,6 +685,14 @@ end
 -- secure marker on every repaint of a fight; the client refused each one
 -- with ADDON_ACTION_BLOCKED, and this mock, which only knew the marked frame,
 -- let it pass.
+--
+-- Who is anchored to whom is kept beside the frames, not on them: a scenario
+-- that compares a frame before and after (hunt38-picker.lua) sees only the
+-- frame's own state.
+local WEAK = { __mode = "k" }
+local anchorsOf = setmetatable({}, WEAK)
+local anchoredBy = setmetatable({}, WEAK)
+
 local function protectedNow(frame, seen)
 	if frame._protected then return true end
 	if Mock.protectSecure and (frame._secureTemplate or frame._secureHeader) then return true end
@@ -693,8 +701,8 @@ local function protectedNow(frame, seen)
 	for _, kid in ipairs(frame._kids or {}) do
 		if kid._parentFrame == frame and protectedNow(kid, seen) then return true end
 	end
-	for other in pairs(frame._anchoredBy or {}) do
-		if other._anchorTo and other._anchorTo[frame] and protectedNow(other, seen) then return true end
+	for other in pairs(anchoredBy[frame] or {}) do
+		if anchorsOf[other] and anchorsOf[other][frame] and protectedNow(other, seen) then return true end
 	end
 	return false
 end
@@ -704,10 +712,10 @@ end
 
 local function anchorTo(frame, rel)
 	if type(rel) ~= "table" or rel == frame then return end
-	frame._anchorTo = frame._anchorTo or {}
-	frame._anchorTo[rel] = true
-	rel._anchoredBy = rel._anchoredBy or setmetatable({}, { __mode = "k" })
-	rel._anchoredBy[frame] = true
+	anchorsOf[frame] = anchorsOf[frame] or setmetatable({}, WEAK)
+	anchorsOf[frame][rel] = true
+	anchoredBy[rel] = anchoredBy[rel] or setmetatable({}, WEAK)
+	anchoredBy[rel][frame] = true
 end
 
 -- Where on the screen a frame anchored to UIParent sits, in UIParent's units:
@@ -802,7 +810,7 @@ local function newFrame()
 		anchorTo(self, (select(2, ...)))
 		return self
 	end
-	f.ClearAllPoints = function(self) self.points, self._anchorTo = {}, nil return self end
+	f.ClearAllPoints = function(self) self.points = {} anchorsOf[self] = nil return self end
 	-- Not a point of its own (the geometry reads points[1]), but an anchor all
 	-- the same, for Mock.isProtected.
 	f.SetAllPoints = function(self, rel) anchorTo(self, rel) return self end
