@@ -30,10 +30,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **Done on the owner's word, 20 December:** `Manners-menu-spec/` deleted (the hand-off kit for the 1.15.19 menu). The
   three section icons that waited are in: the key, the PvP banner and the riding horse, looked up in all five
   clients' file lists (`ICONS_CHECKED`).
-- **In flight:** `Manners-wt-racials` (branch `feedback-racials`): racials as combat actions, each off, for vanima81.
+- **Merged and pushed, 20 December, not released:** racials on the combat prompt, each off (vanima81's ask):
+  Stoneform, Escape Artist, Will to Survive and Gift of the Naaru, where each client has them (`Modules/Combat/Racials.lua`,
+  `MomentsData.lua`). The other four clients' baselines took the debug dump's new rows (66 lines, no new failure).
 - **Waiting on players:** none. Issue 140 stays open only as a scope decision; its French player reply is posted.
 - **Next:** 1. read the nightly selftest result if one arrives; 2. handle genuinely new player reports;
-  3. merge the racials once checked, and tell vanima81 when the update is out.
+  3. tell antarek, vanima81 and chimpoforevah when the next update is out.
 - **Watch out:** do not build the dead-player map marker; it is outside Manners' buffing core. Do not post a CurseForge
   or Discord reply twice; the 1.16.1 release and issue 122 close are already recorded.
 
