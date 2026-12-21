@@ -636,7 +636,7 @@ mutate("Favours.lua",
 # The short line with the nameplates off (CurseForge: "What am I doing wrong?").
 OFFSHORT = N + "plates off: once the long line has had its three sessions, the short one says what to do"
 mutate("Hints.lua",
-       "\tif ns.FriendlyPlatesOff() then\n\t\tif platesSaid then return false end\n",
+       "\tif off then\n\t\tif platesSaid then return false end\n",
        "\tif false then\n\t\tif platesSaid then return false end\n",
        "favour-caster: nameplates that are off are not said to be why",
        expect=OFFSHORT, script=S)
@@ -646,7 +646,7 @@ mutate("Hints.lua",
        "favour-caster: both nameplates lines are said in one session",
        expect=N + "plates off: the new line stays quiet", script=S)
 mutate("Hints.lua",
-       "\tif ns.FriendlyPlatesOff() then\n\t\tif platesSaid then return false end\n",
+       "\tif off then\n\t\tif platesSaid then return false end\n",
        "\tif true then\n\t\tif platesSaid then return false end\n",
        "favour-caster: nameplates that are on are blamed",
        expect=N + "plates on: the unnamed line says there is nothing to switch on", script=S)
@@ -666,3 +666,26 @@ mutate("Options/Start.lua",
        "",
        "favour-caster: Start hides the button a chat line named",
        expect=BUTTON, script=S)
+
+# Friendly nameplates on, but shown only in a fight (nameplateShowAll off).
+FIGHTS = N + "plates only in a fight: the line says so and names the button"
+mutate("Hints.lua",
+       "\tif off == \"fights\" then\n\t\tns.addon:Print(FightsLine()",
+       "\tif false then\n\t\tns.addon:Print(FightsLine()",
+       "favour-caster: the long line calls nameplates off that show in fights",
+       expect=FIGHTS, script=S)
+mutate("Hints.lua",
+       "\t\tlocal line = off == \"fights\" and FightsLine()\n",
+       "\t\tlocal line = false\n",
+       "favour-caster: the short line calls nameplates off that show in fights",
+       expect=FIGHTS, script=S)
+mutate("Commands.lua",
+       "\t\telseif last.platesOff == \"fights\" then\n",
+       "\t\telseif false then\n",
+       "favour-caster: the last favour calls nameplates off that show in fights",
+       expect=FIGHTS, script=S)
+mutate("Favours.lua",
+       "\t\t\t\tif ns.FriendlyPlatesOff() then\n\t\t\t\t\thit, why = nil, \"unseen\"\n",
+       "\t\t\t\tif ns.FriendlyPlatesOff() == true then\n\t\t\t\t\thit, why = nil, \"unseen\"\n",
+       "favour-caster: a cast at nobody names its caster with nameplates only in fights",
+       expect=N + "plates only in a fight: a cast aimed at nobody names nobody", script=S)

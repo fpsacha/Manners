@@ -158,3 +158,138 @@ do
 		end
 	end)
 end
+
+-- ------------------------------------------- Always Show Nameplates off
+-- The game's second setting, nameplateShowAll, off from the start on retail:
+-- the friendly nameplates are on, and show only in a fight, so out of one a
+-- stranger still has no token (CurseForge, 21 December: "even after I turn
+-- them on, it still doesn't work"). Every line says that instead of "off", and
+-- the one button turns it on.
+local ALWAYS = "nameplateShowAll"
+
+local function sets(box)
+	local out = {}
+	for _, s in ipairs(box.sets) do out[#out + 1] = s[1] .. "=" .. tostring(s[2]) end
+	table.sort(out)
+	return table.concat(out, " ")
+end
+
+local function called(value)
+	if type(value) == "function" then value = value({}) end
+	return tostring(value)
+end
+
+for _, case in ipairs(CASES) do
+	local scenario = "plates-cta: nameplates only in a fight: Start here says so (" .. case.label .. ")"
+	session(scenario, case, "1", function(ns, box)
+		local note = control(ns, "general", "startPlatesNote")
+		local button = control(ns, "general", "startShowPlates")
+		if shown(note) ~= false then fail(scenario, "SKIPPED -- the note shows before the setting is off") return end
+		box.values[ALWAYS] = "0"
+		if shown(note) ~= true or shown(button) ~= true or warn(ns) ~= true then
+			fail(scenario, "nothing asks for them")
+			return
+		end
+		for _, c in ipairs({ { "general", "startPlatesNote" }, { "who", "strangersPlatesNote" }, { "click", "platesNote" } }) do
+			if not text(control(ns, c[1], c[2])):find("Your nameplates only show in a fight", 1, true) then
+				fail(scenario, c[2] .. " says " .. text(control(ns, c[1], c[2])))
+			end
+		end
+		for _, c in ipairs({ { "general", "startShowPlates" }, { "who", "strangersShowPlates" }, { "click", "showPlates" } }) do
+			if text(control(ns, c[1], c[2])) ~= "Always show nameplates" then
+				fail(scenario, c[2] .. " reads " .. text(control(ns, c[1], c[2])))
+			end
+		end
+		-- In a fight they show, so there is nothing to ask for.
+		Mock.inCombat = true
+		if shown(note) ~= false then fail(scenario, "asked for in a fight, where they show") end
+		button.func({})
+		if #box.sets > 0 then fail(scenario, "changed in a fight: " .. sets(box)) end
+		Mock.inCombat = false
+		button.func({})
+		if sets(box) ~= ALWAYS .. "=1" then fail(scenario, "the click set " .. sets(box)) end
+		if shown(note) ~= false or shown(button) ~= false or warn(ns) ~= false then fail(scenario, "still asking after the click") end
+	end)
+end
+
+for _, case in ipairs(CASES) do
+	local scenario = "plates-cta: nameplates only in a fight: one click turns on both (" .. case.label .. ")"
+	session(scenario, case, "0", function(ns, box)
+		local button = control(ns, "general", "startShowPlates")
+		if called(button.desc):find("enemy nameplates", 1, true) then fail(scenario, "the tooltip speaks of enemies with one setting off") end
+		box.values[ALWAYS] = "0"
+		if text(button) ~= "Show friendly nameplates" then fail(scenario, "the button reads " .. text(button)) end
+		if not called(button.desc):find("enemy nameplates", 1, true) then
+			fail(scenario, "the tooltip leaves out the enemy nameplates: " .. called(button.desc))
+		end
+		button.func({})
+		if sets(box) ~= ALWAYS .. "=1 " .. case.cvar .. "=1" then fail(scenario, "the click set " .. sets(box)) end
+		if ns.FriendlyPlatesOff() then fail(scenario, "still read as off after the click") end
+	end)
+end
+
+do
+	local scenario = "plates-cta: nameplates only in a fight: every line says so"
+	local WORDS, BUTTON = "nameplates only show in a fight", "Always show nameplates"
+	local function check(what, line)
+		line = tostring(line)
+		if not line:find(WORDS, 1, true) then fail(scenario, what .. " says " .. line) return end
+		if not line:find(BUTTON, 1, true) then fail(scenario, what .. " does not name the button: " .. line) end
+		if line:find("nameplates are off", 1, true) then fail(scenario, what .. " calls them off: " .. line) end
+	end
+	local function printed(needle)
+		for _, line in ipairs(Mock.printed or {}) do
+			if tostring(line):find(needle, 1, true) then return line end
+		end
+	end
+	local restoreUnits = H.strangers({})
+	session(scenario, CASES[1], "1", function(ns, box)
+		box.values[ALWAYS] = "0"
+		ns.db.profile.verbose = true
+		local _, line = ns.LauncherState()
+		check("the launcher", line)
+		if ns.OptionsPage.FixOf("plates") ~= BUTTON then
+			fail(scenario, "the fix button reads " .. tostring((ns.OptionsPage.FixOf("plates"))))
+		end
+		local facts = ns.OptionsPage.ClientFacts()
+		local found
+		for _, fact in ipairs(facts) do if fact[1] == "Friendly nameplates" then found = fact[2] end end
+		if found ~= "on, but only in a fight" then fail(scenario, "the client facts say " .. tostring(found)) end
+		-- A press on an empty prompt.
+		ns.Prompt:ExitTest()
+		H.clearClicks(ns)
+		if ns.Prompt:GetButton():IsShown() then fail(scenario, "SKIPPED -- the prompt is up with nobody to offer") return end
+		Mock.printed = {}
+		H.pressButton(ns)
+		check("an empty press", printed("nobody to buff right now"))
+		-- A line held back from a stranger no token reaches.
+		ns.db.profile.speech.enabled = true
+		ns.db.profile.speech.onlyWhenReturning = false
+		ns.db.profile.speech.channel = "SAY"
+		Mock.printed = {}
+		ns.NoteTokenlessHold({ name = "Munin Hugins", reason = "owed" })
+		check("a held line", printed("a line was left out"))
+		-- The greeting.
+		Mock.printed = {}
+		ns.addon:HandleSlash("welcome")
+		check("the greeting", printed("cannot tell who a stranger is"))
+	end)
+	restoreUnits()
+end
+
+do
+	local scenario = "plates-cta: nameplates only in a fight: the strip's button changes its name"
+	session(scenario, CASES[1], "0", function(ns, box)
+		ns.OpenOptions("when")
+		local button = ns.WindowUI.strip.plates
+		if not (button and button:IsShown()) then fail(scenario, "SKIPPED -- no button on the strip") return end
+		if button.label:GetText() ~= "Show friendly nameplates" then fail(scenario, "it first reads " .. tostring(button.label:GetText())) end
+		box.values[CASES[1].cvar], box.values[ALWAYS] = "1", "0"
+		ns.RefreshOptionsDisplay()
+		if not button:IsShown() then fail(scenario, "the button went with nameplates only in a fight") return end
+		if button.label:GetText() ~= "Always show nameplates" then fail(scenario, "it reads " .. tostring(button.label:GetText())) end
+		button:GetScript("OnClick")(button, "LeftButton")
+		if sets(box) ~= ALWAYS .. "=1" then fail(scenario, "the click set " .. sets(box)) end
+	end)
+end
+Mock.reset()

@@ -1558,14 +1558,16 @@ function Page.BuildWhoTab()
 				hidden = PlatesHidden,
 				-- Red, under the page's red dot: passers-by are switched on and
 				-- Manners can hardly find any.
-				name = "|cffff8080"
-					.. L["Turn on friendly nameplates so Manners can see passers-by: without them it sees almost nobody outside your group."]
-					.. "|r",
+				name = function()
+					return "|cffff8080"
+						.. ns.PlatesNote(L["Turn on friendly nameplates so Manners can see passers-by: without them it sees almost nobody outside your group."])
+						.. "|r"
+				end,
 			},
 			strangersShowPlates = {
 				type = "execute",
-				name = L["Show friendly nameplates"],
-				desc = L["The game's own setting, under Nameplates in its options, where you can turn it off again."],
+				name = function() return ns.PlatesButton() end,
+				desc = function() return ns.PlatesButtonDesc() end,
 				order = 13.06,
 				hidden = PlatesHidden,
 				-- The client refuses the setting in a fight.

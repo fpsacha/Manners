@@ -619,6 +619,9 @@ Check("api.nameplateCVar", "api", "friendly nameplates setting", function(add)
 	local name, value = ns.FriendlyPlatesCVar()
 	if not name then
 		add(WARN, "GetCVar answered for none of " .. table.concat(ns.FRIENDLY_PLATES_CVARS, ", "))
+	elseif tostring(value) == "1" and ns.PlatesOnlyInFights() then
+		add(WARN, name .. " = 1, " .. ns.PLATES_ALWAYS_CVAR .. " = 0 -- friendly nameplates show only in a fight, so out of"
+			.. " one a passer-by's range is read only while targeted or under the cursor")
 	elseif tostring(value) == "1" then
 		add(PASS, name .. " = 1 -- friendly nameplates are on")
 	else

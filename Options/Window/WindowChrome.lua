@@ -313,6 +313,7 @@ function UI.BuildStrip(f)
 	strip.plates = W.Button(s, platesName, UI.Guarded(function()
 		if strip.platesItem and not UI.Disabled(strip.platesItem) then ns.WindowBind.Run(strip.platesItem) end
 	end))
+	strip.platesName = platesName
 	strip.platesWidth = math.ceil(UI.Measure(platesName, GameFontHighlight)) + 28
 	strip.height = 0
 end
@@ -391,6 +392,11 @@ function UI.PaintStrip()
 		and not UI.Hidden(strip.platesItem)
 	s.plates:SetShown(platesShown)
 	if platesShown and s.plates.SetEnabled then s.plates:SetEnabled(not UI.Disabled(strip.platesItem)) end
+	-- Its name follows what is off now (Speech.lua, ns.PlatesButton).
+	local platesName = platesShown and ns.WindowBind.Text(strip.platesItem, "name") or strip.platesName
+	if platesName ~= strip.platesName then
+		strip.platesName, strip.platesWidth = platesName, ns.WindowWidgets.ButtonLabel(s.plates, platesName)
+	end
 	-- The one button the row holds, on its right.
 	local side = lockShown and s.lock or platesShown and s.plates or nil
 	local sideWidth = lockShown and strip.lockWidth or platesShown and strip.platesWidth or 0

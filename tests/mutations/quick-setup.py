@@ -95,8 +95,8 @@ mutate("Options/Say.lua",
 
 # A client that will not say read as nameplates off.
 mutate("Speech.lua",
-       "\t\treturn value == \"0\" or value == 0 or value == false\n",
-       "\t\treturn value ~= \"1\"\n",
+       "\t\tif IsOff(value) then return true end\n",
+       "\t\tif value ~= \"1\" then return true end\n",
        "unknown nameplates read as off",
        expect="quick-setup: the nameplate note shows only while speaking with them off (speaking, the client will not say)",
        script="runscenarios.py")
@@ -111,8 +111,8 @@ mutate("Options/Say.lua",
 
 # The setting written in a fight.
 mutate("Speech.lua",
-       "\t\tif InCombatLockdown() or not ns.FriendlyPlatesOff() then return false end\n",
-       "\t\tif not ns.FriendlyPlatesOff() then return false end\n",
+       "\t\tif InCombatLockdown() or not off then return false end\n",
+       "\t\tif not off then return false end\n",
        "nameplates set in combat",
        expect="quick-setup: Show friendly nameplates sets the setting only out of combat",
        script="runscenarios.py")
@@ -135,7 +135,7 @@ mutate("Prompt/Press.lua",
 
 # Said with the nameplates on, where they are not why.
 mutate("Speech.lua",
-       "\t\tif not ns.FriendlyPlatesOff() then return end\n\t\tsaid = true\n",
+       "\t\tif not off then return end\n\t\tsaid = true\n",
        "\t\tsaid = true\n",
        "nameplate line with them on",
        expect="quick-setup: a line held back for want of nameplates is said once a session (nameplates on)",

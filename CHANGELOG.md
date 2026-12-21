@@ -14,6 +14,7 @@
 
 ### Fixes
 - **"Manners could not tell who buffed you"** now says why. With friendly nameplates off, it names the button that turns them on.
+- **Nameplates that only show in a fight:** Manners now tells you when the game's *Always Show Nameplates* is off, which hid passers-by even with friendly nameplates on. The same button turns both on.
 
 ## 1.16.3
 

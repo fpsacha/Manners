@@ -200,8 +200,8 @@ mutate("Prompt/Press.lua",
 
 # The line not naming the button.
 mutate("Prompt/Press.lua",
-       "\t\t\t\t:format(\"|cffffd100\" .. L[\"Show friendly nameplates\"] .. \"|r\", ns.TabName(\"who.strangersShowPlates\")))\n",
-       "\t\t\t\t:format(\"|cffffd100\" .. L[\"Who to buff\"] .. \"|r\", ns.TabName(\"who.strangersShowPlates\")))\n",
+       "plates:format(\"|cffffd100\" .. ns.PlatesButton() .. \"|r\", ns.TabName(\"who.strangersShowPlates\")))\n",
+       "plates:format(\"|cffffd100\" .. L[\"Who to buff\"] .. \"|r\", ns.TabName(\"who.strangersShowPlates\")))\n",
        "plates line does not name the button",
        expect=NAMED,
        script="runscenarios.py")

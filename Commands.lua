@@ -513,9 +513,12 @@ function ns.Welcome(force, offSaid)
 		-- install: without one a stranger has no token, and a buff from them
 		-- or a passer-by missing yours never reaches the prompt (Favours.lua,
 		-- Sight). Said right under it, with the button that turns them on.
-		if ns.FriendlyPlatesOff() then
-			addon:Print(L["|cffff8080Friendly nameplates are off|r, so Manners cannot tell who a stranger is: a passer-by who buffs you, or who is missing your buff, never comes up on the prompt. %s on %s (|cffffd100/manners|r) turns them on."]
-				:format("|cffffd100" .. L["Show friendly nameplates"] .. "|r", ns.TabName("general.startShowPlates")))
+		local plates = ns.FriendlyPlatesOff()
+		if plates then
+			local line = plates == "fights"
+				and L["|cffff8080Your nameplates only show in a fight|r, so out of one Manners cannot tell who a stranger is: a passer-by who buffs you, or who is missing your buff, never comes up on the prompt. %s on %s (|cffffd100/manners|r) shows them all the time."]
+				or L["|cffff8080Friendly nameplates are off|r, so Manners cannot tell who a stranger is: a passer-by who buffs you, or who is missing your buff, never comes up on the prompt. %s on %s (|cffffd100/manners|r) turns them on."]
+			addon:Print(line:format("|cffffd100" .. ns.PlatesButton() .. "|r", ns.TabName("general.startShowPlates")))
 		end
 	end
 	addon:Print(L["A click on the prompt is all it takes. For a key instead: |cffffd100/manners macro|r or |cffffd100Put Manners on an action bar|r in the options puts a macro on your cursor for your bars, or bind a key under Options > Keybindings > Manners."])
@@ -1918,6 +1921,8 @@ local function LastFavourLine(now)
 	elseif fate == "unnamed" then
 		if last.why == "several" or last.why == "severalPossible" then
 			text = L["nobody to buff back: the game did not say who cast it, and more than one player in sight could have cast it at that moment"]
+		elseif last.platesOff == "fights" then
+			text = L["nobody to buff back: the game did not say who cast it, and your nameplates only show in a fight"]
 		elseif last.platesOff then
 			text = L["nobody to buff back: the game did not say who cast it, with friendly nameplates off"]
 		elseif last.why ~= nil and last.why ~= "none" and last.why ~= "else" then

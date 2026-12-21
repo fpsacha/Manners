@@ -606,7 +606,7 @@ local function FixOf(kind)
 	elseif kind == "plates" then
 		local item = B and B.Item("general.startShowPlates", {})
 		if not item then return nil end
-		return L["Show friendly nameplates"], function() B.Run(item) end
+		return ns.PlatesButton(), function() B.Run(item) end
 	end
 	return nil
 end
@@ -674,12 +674,13 @@ end
 -- client are, and the two things that change what Manners can see.
 function Page.ClientFacts()
 	local ok, version, build, _, toc = pcall(GetBuildInfo)
+	local plates = ns.FriendlyPlatesOff and ns.FriendlyPlatesOff()
 	return {
 		{ L["Manners"], tostring(ns.BUILD) },
 		{ L["Client"], ok and version and ("%s (%s)"):format(tostring(version), tostring(build)) or "?" },
 		{ L["Interface"], ok and tostring(toc) or "?" },
 		{ L["Hidden values"], ns.caps.hasSecrets and L["yes, read with care"] or L["no"] },
-		{ L["Friendly nameplates"], (ns.FriendlyPlatesOff and ns.FriendlyPlatesOff()) and L["off"] or L["on"] },
+		{ L["Friendly nameplates"], plates == "fights" and L["on, but only in a fight"] or plates and L["off"] or L["on"] },
 	}
 end
 

@@ -1305,14 +1305,16 @@ function Page.BuildStartTab()
 				type = "description",
 				order = 12.5,
 				hidden = platesHidden,
-				name = "|cffff8080"
-					.. L["Turn on friendly nameplates so Manners can see passers-by: without them it sees almost nobody outside your group."]
-					.. "|r",
+				name = function()
+					return "|cffff8080"
+						.. ns.PlatesNote(L["Turn on friendly nameplates so Manners can see passers-by: without them it sees almost nobody outside your group."])
+						.. "|r"
+				end,
 			},
 			startShowPlates = {
 				type = "execute",
-				name = L["Show friendly nameplates"],
-				desc = L["The game's own setting, under Nameplates in its options, where you can turn it off again."],
+				name = function() return ns.PlatesButton() end,
+				desc = function() return ns.PlatesButtonDesc() end,
 				order = 12.6,
 				hidden = platesHidden,
 				-- The client refuses the setting in a fight.

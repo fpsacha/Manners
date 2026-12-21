@@ -749,18 +749,60 @@ do
 		end
 	end
 
-	-- Off only when the client says so plainly; no answer is not "off".
-	function ns.FriendlyPlatesOff()
-		local _, value = ns.FriendlyPlatesCVar()
-		return value == "0" or value == 0 or value == false
+	local function IsOff(value) return value == "0" or value == 0 or value == false end
+
+	-- The game's second setting, Always Show Nameplates: with it off, as retail
+	-- has it from the start, nameplates show only in a fight (the client's own
+	-- words for nameplateShowAll, on all five), so friendly ones switched on
+	-- still tell nobody apart out of one (CurseForge, 21 December: "even after I
+	-- turn them on, it still doesn't work").
+	ns.PLATES_ALWAYS_CVAR = "nameplateShowAll"
+
+	function ns.PlatesOnlyInFights()
+		local get = _G.GetCVar or (C_CVar and C_CVar.GetCVar)
+		if type(get) ~= "function" then return false end
+		local ok, value = pcall(get, ns.PLATES_ALWAYS_CVAR)
+		return ok and IsOff(ns.plain(value))
 	end
 
-	-- The button's work. Refused in a fight, as the client refuses it there.
+	-- Off only when the client says so plainly; no answer is not "off". true:
+	-- the friendly ones are off. "fights": they are on, but show only in a fight
+	-- and you are out of one.
+	function ns.FriendlyPlatesOff()
+		local _, value = ns.FriendlyPlatesCVar()
+		if IsOff(value) then return true end
+		if value ~= nil and not InCombatLockdown() and ns.PlatesOnlyInFights() then return "fights" end
+		return false
+	end
+
+	-- The button's work: both settings, so that one click is enough. Refused in a
+	-- fight, as the client refuses it there.
 	function ns.ShowFriendlyPlates()
-		if InCombatLockdown() or not ns.FriendlyPlatesOff() then return false end
+		local off = ns.FriendlyPlatesOff()
+		if InCombatLockdown() or not off then return false end
 		local set = _G.SetCVar or (C_CVar and C_CVar.SetCVar)
 		if type(set) ~= "function" then return false end
-		return (pcall(set, (ns.FriendlyPlatesCVar()), "1"))
+		local ok = true
+		if off == true then ok = pcall(set, (ns.FriendlyPlatesCVar()), "1") end
+		if ns.PlatesOnlyInFights() then ok = pcall(set, ns.PLATES_ALWAYS_CVAR, "1") and ok end
+		return ok
+	end
+
+	-- The button's name, its tooltip and the note above it, wherever they stand
+	-- (Start, Who to buff, What I say, the window's strip): what is off now.
+	function ns.PlatesButton()
+		return ns.FriendlyPlatesOff() == "fights" and L["Always show nameplates"] or L["Show friendly nameplates"]
+	end
+
+	function ns.PlatesButtonDesc()
+		return ns.PlatesOnlyInFights()
+			and L["This turns on the game's own Always Show Nameplates, so enemy nameplates show out of a fight as well. You can turn it off again under Nameplates in the game's options."]
+			or L["The game's own setting, under Nameplates in its options, where you can turn it off again."]
+	end
+
+	function ns.PlatesNote(off)
+		return ns.FriendlyPlatesOff() == "fights"
+			and L["Your nameplates only show in a fight. Show them all the time, so Manners can see passers-by."] or off
 	end
 
 	-- A press whose line HoldLine held back for want of a token. Said once a
@@ -778,9 +820,12 @@ do
 		if entry.res or entry.courtesy then return end
 		if speech.onlyWhenReturning and entry.reason ~= "owed" then return end
 		if not ns.ChannelOpen(entry) then return end
-		if not ns.FriendlyPlatesOff() then return end
+		local off = ns.FriendlyPlatesOff()
+		if not off then return end
 		said = true
-		addon:Print(L["a line was left out: with friendly nameplates off, Manners cannot tell whether a stranger is in range to hear you. %s (%s) turns them on."]
-			:format("|cffffd100" .. L["Show friendly nameplates"] .. "|r", ns.TabName("click.showPlates")))
+		local line = off == "fights"
+			and L["a line was left out: your nameplates only show in a fight, so Manners cannot tell whether a stranger is in range to hear you. %s (%s) shows them all the time."]
+			or L["a line was left out: with friendly nameplates off, Manners cannot tell whether a stranger is in range to hear you. %s (%s) turns them on."]
+		addon:Print(line:format("|cffffd100" .. ns.PlatesButton() .. "|r", ns.TabName("click.showPlates")))
 	end
 end

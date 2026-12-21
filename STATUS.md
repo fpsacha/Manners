@@ -47,7 +47,12 @@ stands now. Keep it short: what ships goes to the history file or away.
   Two CurseForge comments of 21 December: *Read Leyline* for a Skyborne with a mana bar, off (`MomentsData.lua`,
   `Leyline`; its own share of mana, half until picked, `moments.manaBy`), and the chat line "could not tell who
   buffed you" (`Hints.lua`, `UnmatchedBuffHint`), which repeated every session without saying that the nameplates
-  were off. Both players are still to be answered.
+  were off. The Skyborne was answered on 21 December (201). The other wrote again that nameplates on changed nothing:
+  the game's second setting, *Always Show Nameplates* (`nameplateShowAll`, off from the start on retail), leaves them
+  to fights. `ns.FriendlyPlatesOff()` now answers "fights" for it and every line and button says so
+  (`Speech.lua`, `tests/scenarios/plates-cta.lua`); one click turns on both. Not proven to be this player's cause:
+  their `/manners debug` would tell.
+  ValanAsair (CurseForge, 21 December) asks why the prompt's key and the combat prompt's key cannot be one.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.

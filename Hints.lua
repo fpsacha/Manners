@@ -70,6 +70,12 @@ local unnamedSaid = false
 -- Whether its line went out this session: the short one below then stays quiet.
 local platesSaid = false
 
+-- Friendly nameplates on, but shown only in a fight: both lines below say that
+-- one instead, which names the same button (Speech.lua, ns.PlatesButton).
+local function FightsLine()
+	return L["Manners could not tell who buffed you: your nameplates only show in a fight. %s on %s (|cffffd100/manners|r) shows them all the time."]
+end
+
 -- The line names what can be done: the nameplates, and, for a player who
 -- thanks with an emote, Thank them even when I can't see who it was. With
 -- that on, and the caster plainly nobody (`unseen`, Favours.lua's Sight: not
@@ -80,7 +86,8 @@ function ns.UnnamedBuffHint(unseen)
 	local db = ns.db
 	if not (db and db.profile and db.char) then return false end
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.verbose ~= true then return false end
-	if not ns.FriendlyPlatesOff() then return false end
+	local off = ns.FriendlyPlatesOff()
+	if not off then return false end
 	local hints = db.char.hints
 	local told = type(hints) == "table" and type(hints.unnamed) == "number" and hints.unnamed or 0
 	unnamedSaid = true
@@ -93,8 +100,12 @@ function ns.UnnamedBuffHint(unseen)
 	platesSaid = true
 	-- Start's button is there once a line has named it (Options/Start.lua, platesHidden).
 	ns.platesPointed = true
-	local plates = "|cffffd100" .. L["Show friendly nameplates"] .. "|r"
+	local plates = "|cffffd100" .. ns.PlatesButton() .. "|r"
 	local start = "|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"
+	if off == "fights" then
+		ns.addon:Print(FightsLine():format(plates, start))
+		return true
+	end
 	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
 	-- With Ask me before thanking on (ThankPress.lua) the emote waits for a press.
 	if prompt.thankEmote == true and prompt.thankUnseen == true and unseen == true and prompt.thankAsk == true then
@@ -140,11 +151,14 @@ function ns.UnmatchedBuffHint(_, seen)
 	if InCombatLockdown() or db.profile.silentChat == true or db.profile.enabled == false
 		or db.profile.verbose ~= true or CandidateAlreadyOffered(seen) then return false end
 	unmatchedSaid = true
-	if ns.FriendlyPlatesOff() then
+	local off = ns.FriendlyPlatesOff()
+	if off then
 		if platesSaid then return false end
 		ns.platesPointed = true
-		ns.addon:Print(L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]:format(
-			"|cffffd100" .. L["Show friendly nameplates"] .. "|r",
+		local line = off == "fights" and FightsLine()
+			or L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]
+		ns.addon:Print(line:format(
+			"|cffffd100" .. ns.PlatesButton() .. "|r",
 			"|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"))
 		return true
 	end

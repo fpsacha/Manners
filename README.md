@@ -371,7 +371,9 @@ One download holds all five, and each offers what its own game gives.
   game does not say who received the spell, the favour is counted as repaid
   on the strength of the `/target` line alone.
 - **It cannot see line of sight**, and sees passers-by mostly through the
-  game's friendly nameplates. On WoW Forever turn those on to thank strangers.
+  game's friendly nameplates. On WoW Forever turn those on to thank strangers. If the
+  game's *Always Show Nameplates* is off, they show only in a fight: the *Always show
+  nameplates* button on *Home* turns it on.
 
 ## Troubleshooting
 

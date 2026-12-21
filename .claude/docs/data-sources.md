@@ -38,4 +38,8 @@ for word; `CLAUDE.md` is the index, read first.
 - Never guess a client string (race file, CVar, class token): the Haranir's
   race file is `Harronir` (ChrRaces 86 and 91), and friendly nameplates are
   `nameplateShowFriendlyPlayers` on Forever and retail but
-  `nameplateShowFriends` on Classic (`ns.FRIENDLY_PLATES_CVARS`).
+  `nameplateShowFriends` on Classic (`ns.FRIENDLY_PLATES_CVARS`). A second
+  setting, `nameplateShowAll` (*Always Show Nameplates*), shows them out of a
+  fight too: on from the start on Forever and the Classic clients, off on retail
+  (BlizzardInterfaceResources, `CVars.lua` per branch, read 21 December 2026).
+  `ns.FriendlyPlatesOff()` answers "fights" for friendly ones on and it off.

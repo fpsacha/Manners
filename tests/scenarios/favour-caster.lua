@@ -45,6 +45,7 @@ local aimed = {}
 -- One session. opts: class (PRIEST), names (unit -> name; the units that exist
 -- besides you, nameplate1 by default), aimed (unit -> the unit it targets, as
 -- { nameplate1target = "player" }), plates (the friendly-nameplates CVar, "1"),
+-- always (the game's Always Show Nameplates CVar, unanswered),
 -- ignored (set of tokens on your ignore list), npc (set of tokens that are no
 -- player), fromPlayer (the aura says it is a player's), thank (the emote on),
 -- unseen (Thank them even when I can't see who it was), ask (Ask me before
@@ -75,6 +76,7 @@ local function with(scenario, opts, body)
 	local plateValue = opts.plates or "1"
 	rawset(_G, "GetCVar", function(name)
 		if name == "nameplateShowFriendlyPlayers" or name == "nameplateShowFriends" then return plateValue end
+		if name == "nameplateShowAll" and opts.always then return opts.always end
 		return original.GetCVar and original.GetCVar(name) or nil
 	end)
 	rawset(_G, "UnitIsPlayer", function(unit)
@@ -1172,6 +1174,50 @@ do
 			Mock.runTimers(2)
 			if not said():find("Show friendly nameplates", 1, true) then fail(scenario, "no line named the button: " .. said()) return end
 			if button.hidden() then fail(scenario, "after " .. told .. " sessions the line names a button that is not there") end
+		end)
+	end
+end
+
+-- Friendly nameplates on, Always Show Nameplates off (retail's own start): they
+-- show only in a fight, so out of one nobody is named, and the line says that.
+do
+	local scenario = "favour-caster: plates only in a fight: the line says so and names the button"
+	for _, told in ipairs({ 0, 3 }) do
+		with(scenario, { always = "0", unitClass = "WARRIOR" }, function(ns)
+			ns.db.profile.firstRun = "answered"
+			ns.db.char.hints = { unnamed = told }
+			land(ns, nil)
+			Mock.runTimers(2)
+			local text = said()
+			if not text:find("your nameplates only show in a fight", 1, true) then
+				fail(scenario, "after " .. told .. " sessions it says " .. text)
+				return
+			end
+			if not text:find("Always show nameplates", 1, true) then fail(scenario, "it does not name the button: " .. text) end
+			if text:find("nameplates are off", 1, true) or text:find("nameplates off", 1, true)
+				or text:find("nothing you need to switch on", 1, true) then
+				fail(scenario, "a second line says otherwise: " .. text)
+			end
+			local button = H.findOption(ns.optionsTable, "startShowPlates")
+			if button.hidden() then fail(scenario, "the button it names is not there") end
+			local debugged = debugText(ns)
+			if not debugged:find("and your nameplates only show in a fight", 1, true) then
+				fail(scenario, "/manners debug does not say why: " .. debugged:sub(1, 600))
+			end
+		end)
+	end
+end
+
+do
+	local scenario = "favour-caster: plates only in a fight: a cast aimed at nobody names nobody"
+	for _, always in ipairs({ "1", "0" }) do
+		with(scenario, { always = always, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+			local anna = ns.UnitFullName("nameplate1")
+			cast("nameplate1")
+			land(ns, nil)
+			Mock.runTimers(2)
+			if always == "1" and not owedBy(ns, anna) then fail(scenario, "SKIPPED -- with nameplates always shown she is not named either") end
+			if always == "0" and owedBy(ns, anna) then fail(scenario, "a bystander was named") end
 		end)
 	end
 end

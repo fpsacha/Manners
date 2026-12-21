@@ -400,12 +400,16 @@ function Page.BuildSpeechTab()
 				type = "description",
 				order = 14.5,
 				hidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,
-				name = "|cff888888" .. L["Turn on friendly nameplates so Manners can tell when strangers are in range to hear you."] .. "|r",
+				name = function()
+					return "|cff888888"
+						.. ns.PlatesNote(L["Turn on friendly nameplates so Manners can tell when strangers are in range to hear you."])
+						.. "|r"
+				end,
 			},
 			showPlates = {
 				type = "execute",
-				name = L["Show friendly nameplates"],
-				desc = L["The game's own setting, under Nameplates in its options, where you can turn it off again."],
+				name = function() return ns.PlatesButton() end,
+				desc = function() return ns.PlatesButtonDesc() end,
 				order = 14.6,
 				hidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,
 				-- The client refuses the setting in a fight.

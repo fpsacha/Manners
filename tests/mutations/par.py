@@ -10,18 +10,18 @@ S = "runscenarios.py"
 # ------------------------------------------------------------------ greeting
 
 mutate("Commands.lua",
-       "\t\tif ns.FriendlyPlatesOff() then\n"
-       "\t\t\taddon:Print(L[\"|cffff8080Friendly nameplates are off|r",
+       "\t\tif plates then\n"
+       "\t\t\tlocal line = plates == \"fights\"\n",
        "\t\tif false then\n"
-       "\t\t\taddon:Print(L[\"|cffff8080Friendly nameplates are off|r",
+       "\t\t\tlocal line = plates == \"fights\"\n",
        "par: the greeting silent on the nameplates",
        expect="the greeting promises strangers and says nothing of the nameplates", script=S)
 
 mutate("Commands.lua",
-       "\t\tif ns.FriendlyPlatesOff() then\n"
-       "\t\t\taddon:Print(L[\"|cffff8080Friendly nameplates are off|r",
+       "\t\tif plates then\n"
+       "\t\t\tlocal line = plates == \"fights\"\n",
        "\t\tif true then\n"
-       "\t\t\taddon:Print(L[\"|cffff8080Friendly nameplates are off|r",
+       "\t\t\tlocal line = plates == \"fights\"\n",
        "par: the greeting blames nameplates that are on",
        expect="the nameplates are on and the greeting says off", script=S)
 
@@ -60,8 +60,8 @@ mutate("Options/Launcher.lua",
        expect="the line is not amber", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\treturn true, L[\"Watching your group -- friendly nameplates are off",
-       "\t\treturn false, L[\"Watching your group -- friendly nameplates are off",
+       "\t\treturn true, line:format(\"|cffffd100\" .. ns.PlatesButton()",
+       "\t\treturn false, line:format(\"|cffffd100\" .. ns.PlatesButton()",
        "par: the launcher stops watching the group",
        expect="the group is still watched", script=S)
 
@@ -114,7 +114,7 @@ mutate("Hints.lua",
        expect="said twice in a session", script=S)
 
 mutate("Hints.lua",
-       "\tif not ns.FriendlyPlatesOff() then return false end\n"
+       "\tif not off then return false end\n"
        "\tlocal hints = db.char.hints\n"
        "\tlocal told",
        "\tlocal hints = db.char.hints\n"
@@ -124,9 +124,9 @@ mutate("Hints.lua",
 
 mutate("Hints.lua",
        "\tif InCombatLockdown() or db.profile.silentChat == true or db.profile.verbose ~= true then return false end\n"
-       "\tif not ns.FriendlyPlatesOff()",
+       "\tlocal off = ns.FriendlyPlatesOff()\n\tif not off then return false end\n",
        "\tif db.profile.silentChat == true then return false end\n"
-       "\tif not ns.FriendlyPlatesOff()",
+       "\tlocal off = ns.FriendlyPlatesOff()\n\tif not off then return false end\n",
        "par: the unnamed line in a fight",
        expect="said in a fight", script=S)
 

@@ -413,8 +413,10 @@ local function LauncherState()
 		-- install has them: the group is watched, but a stranger has no token
 		-- to be seen or named by (Who.lua, Page.PlatesWanted; Favours.lua,
 		-- Sight). Amber, not green, so "watching" does not promise strangers.
-		return true, L["Watching your group -- friendly nameplates are off, so Manners sees almost no passers-by. %s on %s turns them on."]
-			:format("|cffffd100" .. L["Show friendly nameplates"] .. "|r", Page.TabOf("general.startShowPlates") or ""), 1, 0.82, 0, true, nil, "plates"
+		local line = ns.FriendlyPlatesOff() == "fights"
+			and L["Watching your group -- your nameplates only show in a fight, so Manners sees almost no passers-by out of one. %s on %s shows them all the time."]
+			or L["Watching your group -- friendly nameplates are off, so Manners sees almost no passers-by. %s on %s turns them on."]
+		return true, line:format("|cffffd100" .. ns.PlatesButton() .. "|r", Page.TabOf("general.startShowPlates") or ""), 1, 0.82, 0, true, nil, "plates"
 	end
 	return true, L["Watching for people to buff."], 0.4, 0.9, 0.4, nil, nil, "watching"
 end
