@@ -35,16 +35,18 @@ stands now. Keep it short: what ships goes to the history file or away.
   frame marked, the 216 scenario files with a fight in them and `scenarios.lua` made no other such call, but for the
   prompt built at login, which is before the lockdown.
 - **Replies:** Putzaroo, vanima81 and chimpoforevah were told on CurseForge that 1.16.3 is out (21 December, each a
-  201). antarek had already updated and asked how the cure and fight settings fit together: a new answer is drafted
-  and waits for the owner's yes. Meta1337 asks for `{class}` in the asking lines and for asks as an emote: not
-  answered, nothing built.
+  201). antarek had already updated and asked how the cure and fight settings fit together: answered the same day
+  (201, seen on the page), with the fight key for one key and how to get a single icon. Open, not answered, nothing
+  built: Meta1337 asks for `{class}` in the asking lines and for asks as an emote; vanima81, happy with the shout
+  switch, meant the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking).
+  `Modules/Combat/Racials.lua` leaves those out: a fight shows them no need to read. Scope is the owner's call.
 - **Coming:** Forever's test realm 1.60.2 is interface 16002: a toc update when it goes live.
 - Branch `german-address` (German address wording, not merged as a branch; leave for the owner); its
   folder was removed on 20 December. `Manners-wt-handdrawn` is the owner's own look; never touch it.
 - **Done on the owner's word, 20 December:** `Manners-menu-spec/` deleted (the hand-off kit for the 1.15.19 menu).
 - **Waiting on players:** none. Issue 140 stays open only as a scope decision; its French player reply is posted.
 - **Next:** 1. read the nightly selftest result if one arrives; 2. handle genuinely new player reports;
-  3. antarek's and Meta1337's comments above.
+  3. Meta1337's and vanima81's comments above.
 - **Watch out:** do not build the dead-player map marker; it is outside Manners' buffing core. Do not post a CurseForge
   or Discord reply twice; the 1.16.1 release and issue 122 close are already recorded.
 
