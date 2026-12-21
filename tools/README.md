@@ -77,7 +77,7 @@ Each step is the existing script, run as it is:
 | `scenarios` | `tests/runscenarios.py --jobs N`: every scenario, as WoW Forever (camelot), the default client |
 | `--flavours` | `tests/runscenarios.py --flavour X --file F`, one step per pair: `era.lua` as vanilla, `tbc.lua` as tbc, `mists.lua` as mists, `mainline.lua` as mainline, every `tests/scenarios/*-fixes.lua` as each of those four (the `scenarios` step has run them as camelot), and the files in `ALSO` (top of `check.py`) as mainline: `unverified.lua`, `hunt23-queue.lua`, `hunt23-favours.lua`. Retail hides other players' auras in a fight as Forever does, so the fight logic of 1.7.7 and what 1.7.8 fixed in the queue and the aura scan are run as both; these files follow the client the suite runs as, and take their stranger's name from it |
 | `--anchors` | `tests/runner-checks.py` checks worker scheduling and scenario selection, then `tests/selftest.py --anchors --jobs N` checks mutation anchors |
-| `--release` | `--lint`, `--flavours` and `--anchors`, and: `locales` (`tools/locale_keys.py`), `previews` (`tools/make_look_previews.py --check`), `bughunt` (`tests/bughunt.py`: it lists fault shapes with known false positives and never fails; its line carries the counts), `fuzz` (`tools/fuzz.py --quick --jobs N`, 24 seeds on each of the five clients) and `contrast` (`tools/audit_look_contrast.py --check`) |
+| `--release` | `--lint`, `--flavours` and `--anchors`, and: `locales` (`tools/locale_keys.py`), `previews` (`tools/make_look_previews.py --check`), `bughunt` (`tests/bughunt.py`: it lists fault shapes with known false positives and never fails; its line carries the counts), `make_whatsnew` (`tools/make_whatsnew.py --selftest`), `fuzz` (`tools/fuzz.py --quick --jobs N`, 24 seeds on each of the five clients) and `contrast` (`tools/audit_look_contrast.py --check`) |
 
 `--release` is the one command before a release, in an order that shows a red
 early: `lint` alone, then `validate`, `harness`, `anchors`, `locales`,
@@ -617,9 +617,13 @@ is the line in italics under its heading (`*14 November 2026*`), else the date
 of its tag, so run it in a clone that has the tags. `--check` exits 1 when the
 file is not current. Run it after any change to the top of the changelog
 (`tests/scenarios/whatsnew.lua` goes red otherwise, and also when the newest
-release has no date line or does not start with `### Highlights`); setting the
-version changes nothing in it: a release the changelog still calls Unreleased
-is named by `ns.BUILD` when the fold is drawn. Standard library only.
+release has no date line or does not start with `### Highlights`). A section
+still called Unreleased is passed over; `tests/setversion.py` runs this tool
+once it has given it its version. An entry longer than 220 characters is cut at
+a word, before a bold or italic name it cannot finish. `--selftest` proves the
+cut and shortens the top section's entries, Unreleased or not, so a line that
+would show its asterisks to a player is red before the release, not during it.
+Standard library only.
 
 ## maketocs.py
 

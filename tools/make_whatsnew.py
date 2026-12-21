@@ -3,6 +3,7 @@
 
     python tools/make_whatsnew.py           # rewrite WhatsNew.lua
     python tools/make_whatsnew.py --check   # exit 1 when it is not current
+    python tools/make_whatsnew.py --selftest  # the cutting, and the top notes' entries
 
 The fold at the foot of Start here shows the newest release's notes in short
 -- each `###` section's title in the changelog's own order (Highlights first),
@@ -19,7 +20,9 @@ earlier releases without their dates: run it where the tags are.
 
 The text is the changelog's own English: release notes are not among the
 translated strings. Run it after any change to the top of CHANGELOG.md;
-tests/scenarios/whatsnew.lua holds WhatsNew.lua to the changelog.
+tests/scenarios/whatsnew.lua holds WhatsNew.lua to the changelog. --selftest
+also shortens the entries still under "Unreleased", which no other check draws
+before the release that names them.
 Standard library only.
 """
 import io
@@ -96,6 +99,20 @@ def releases(text, limit=RELEASES):
     return out
 
 
+def clip(body):
+    """`body`, or its first LONGEST characters up to a whole word. A name in
+    `**bold**` or `*italics*` the cut would split is left out whole: half a
+    pair of asterisks reaches the player as asterisks."""
+    if len(body) <= LONGEST:
+        return body
+    cut = body[:LONGEST].rsplit(" ", 1)[0]
+    for mark in (r"\*\*", r"(?<!\*)\*(?!\*)"):
+        found = [m.start() for m in re.finditer(mark, cut)]
+        if len(found) % 2:
+            cut = cut[:found[-1]]
+    return cut.rstrip(" ,;:(") + "..."
+
+
 def short(entry, tint):
     """An entry's bold lead, in its section's accent `tint`, and its first
     sentence, in the game's colour codes."""
@@ -105,10 +122,7 @@ def short(entry, tint):
     if m:
         lead, rest = m.group(1), m.group(2)
     first = re.match(r"(.+?[.!?])(\s|$)", rest)
-    body = first.group(1) if first else rest
-    if len(body) > LONGEST:
-        body = body[:LONGEST].rsplit(" ", 1)[0].rstrip(",;:") + "..."
-    body = body.replace("`", "")
+    body = clip(first.group(1) if first else rest).replace("`", "")
     body = re.sub(r"\*\*(.+?)\*\*", lambda x: WHITE + x.group(1) + END, body)
     body = re.sub(r"\*(.+?)\*", lambda x: WHITE + x.group(1) + END, body)
     lead = lead.replace("*", "").replace("`", "")
@@ -144,7 +158,41 @@ def build():
     return "\n".join(out)
 
 
+def selftest():
+    """The cut beside, inside and after a name, and every entry of the
+    changelog's top section, "Unreleased" or not, with no Markdown left."""
+    pad = "word " * 42  # 210 characters: the cut falls in what follows
+    end = "word..."
+    cases = [
+        ("a short line", "**A** and *b*.", "**A** and *b*."),
+        ("inside a bold name", pad + "**Gift of the Naaru** at last.", end),
+        ("inside a name in italics", pad + "*In a fight, my key* casts.", end),
+        ("after a whole name", "**Stoneform** and *In a fight* " + pad, None),
+    ]
+    missed = [what for what, body, want in cases
+              if want is not None and not clip(body).endswith(want)]
+    for what, body, _ in cases:
+        drawn = short(body, ACCENT)
+        if "*" in drawn or drawn.count("|c") != drawn.count(END):
+            missed.append(what + ": " + drawn[-60:])
+    text = io.open(CHANGELOG, encoding="utf-8").read()
+    text = re.sub(r"(?mi)^## unreleased[ \t]*$", "## 0.0.0", text, count=1)
+    for release in releases(text, 1):
+        for title, entries in release["sections"]:
+            for entry in entries:
+                drawn = short(entry, accent(title))
+                if "*" in drawn or "`" in drawn:
+                    missed.append("%s: an entry still holds Markdown: %s" % (title, drawn))
+    if missed:
+        print("make_whatsnew selftest: MISSED " + "; ".join(missed))
+        return 1
+    print("make_whatsnew selftest: ok")
+    return 0
+
+
 def main(argv):
+    if "--selftest" in argv:
+        return selftest()
     want = build()
     if "--check" in argv:
         have = io.open(OUT, encoding="utf-8", newline="").read() if os.path.exists(OUT) else ""

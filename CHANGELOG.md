@@ -15,7 +15,7 @@
 - **Only with the rage for it** (off), under *Remind me of my shout when I'm alone*: the reminder waits until you can cast the shout.
 
 ### In a fight
-- **Racial abilities** (each off), on *In a fight*: **Stoneform** when a poison or disease is on you, **Escape Artist** when you are slowed or rooted, **Will to Survive** when you are stunned (on Mists, any loss of control), **Gift of the Naaru** when your health is low. Each shows only to its own race, where the client has it.
+- **Racial abilities** (each off), on *In a fight*: **Stoneform** for a poison or disease on you, **Escape Artist** for a slow or root, **Will to Survive** for a stun (on Mists, any loss of control), **Gift of the Naaru** at low health. Each shows only to its own race, where the client has it.
 
 ### Options window
 - *Key and what a press does* wears a key, *Dungeons, raids and battlegrounds* a banner and *While I'm busy* a horse.

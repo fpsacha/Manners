@@ -47,6 +47,8 @@ The steps, each the existing script run as it is:
   contrast   tools/audit_look_contrast.py --check: every look's words at 4.5:1
   bughunt    tests/bughunt.py: the known fault shapes, counted (it lists, with
              known false positives, and never fails: read the counts)
+  make_whatsnew tools/make_whatsnew.py --selftest: the top notes, Unreleased
+             too, shorten with no Markdown left in them
   fuzz       tools/fuzz.py --quick: 24 seeded games on each of the five clients
 
 in an order that shows a red early: lint alone (under a second, and nothing
@@ -302,6 +304,7 @@ def release_steps(jobs):
         Step("previews", ["tools/make_look_previews.py", "--check"]),
         Step("bughunt", ["tests/bughunt.py"], verdict=bughunt_counts),
         Step("read_report", ["tools/read_report.py", "--selftest"]),
+        Step("make_whatsnew", ["tools/make_whatsnew.py", "--selftest"]),
     ]
     fuzz = Step("fuzz (quick, five clients)", ["tools/fuzz.py", "--quick", "--jobs", str(jobs)],
                 why=r"^FAILURE|^  replay: |Traceback")

@@ -17,7 +17,7 @@ ns.WhatsNew = {
 			"|cff7cc4ffOnly with the rage for it|r (off), under |cffffffffRemind me of my shout when I'm alone|r: the reminder waits until you can cast the shout.",
 		} },
 		{ title = "In a fight", accent = "7cc4ff", entries = {
-			"|cff7cc4ffRacial abilities|r (each off), on |cffffffffIn a fight|r: |cffffffffStoneform|r when a poison or disease is on you, |cffffffffEscape Artist|r when you are slowed or rooted, |cffffffffWill to Survive|r when you are stunned (on Mists, any loss of control), **Gift of the...",
+			"|cff7cc4ffRacial abilities|r (each off), on |cffffffffIn a fight|r: |cffffffffStoneform|r for a poison or disease on you, |cffffffffEscape Artist|r for a slow or root, |cffffffffWill to Survive|r for a stun (on Mists, any loss of control), |cffffffffGift of the Naaru|r at low health.",
 		} },
 		{ title = "Options window", accent = "7cc4ff", entries = {
 			"|cffffffffKey and what a press does|r wears a key, |cffffffffDungeons, raids and battlegrounds|r a banner and |cffffffffWhile I'm busy|r a horse.",
