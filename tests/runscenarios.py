@@ -283,18 +283,11 @@ def task_order(key):
 
 # The default is tools/jobs.py's: the cores less two, no more than the free
 # memory allows, no more than MANNERS_JOBS.
-def _default_jobs():
-    sys.path.insert(0, os.path.join(ADDON_DIR, "tools"))
-    try:
-        import jobs
-        return jobs.default_jobs()
-    except ImportError:
-        return max(1, (os.cpu_count() or 4) - 2)
-    finally:
-        sys.path.pop(0)
+sys.path.insert(0, os.path.join(ADDON_DIR, "tools"))
+import jobs
+sys.path.pop(0)
 
-
-JOBS = int(os.environ.get("MANNERS_SCENARIO_JOBS") or 0) or _default_jobs()
+JOBS = int(os.environ.get("MANNERS_SCENARIO_JOBS") or 0) or jobs.default_jobs()
 if (JOBS > 1 or baseline) and names is None and files is None and shard is None and trace_path is None:
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
@@ -369,6 +362,16 @@ if (JOBS > 1 or baseline) and names is None and files is None and shard is None 
         print("all scenarios clean")
     print("failures: %d" % failures)
     sys.exit(1 if failures or broken else 0)
+
+# The scenarios that run a generator make a folder each in the temporary folder
+# and can only empty it (os.remove takes no folder on Windows): 7,000 of them lay
+# there in December 2026. This process gets a folder of its own, so they all go
+# with it; the ones a killed run left are swept by the next.
+import atexit, shutil, tempfile
+jobs.sweep("manners-run-")
+_scratch = tempfile.mkdtemp(prefix="manners-run-")
+atexit.register(shutil.rmtree, _scratch, ignore_errors=True)
+os.environ["TEMP"] = os.environ["TMP"] = os.environ["TMPDIR"] = _scratch
 
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 # This process's own name for scratch folders: a scenario that runs a generator

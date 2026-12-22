@@ -791,7 +791,7 @@ for _wf in ("ci.yml", "release.yml", "selftest.yml"):
     _text = open(os.path.join(ROOT, ".github", "workflows", _wf),
                  encoding="utf-8").read()
     _steps = [s for s in re.split(r"^\s*- (?=name:|uses:|run:)", _text, flags=re.M)
-              if "tests/selftest.py" in s]
+              if "tests/selftest.py" in s and "--plan" not in s]   # --plan judges no mutation
     if not _steps:
         print("  %s has no step running tests/selftest.py -- the gate is gone" % _wf)
         _gate_bad += 1
@@ -1319,6 +1319,16 @@ if _unused.returncode:
     fail += 1
 else:
     print("  " + _unused.stdout.strip())
+
+print("\n== the project's own rules (tests/project_rules.py) ==")
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import project_rules
+_broken = project_rules.problems(ROOT)
+for _line in _broken:
+    print("  PROJECT RULE  " + _line)
+    fail += 1
+if not _broken:
+    print("  clean")
 
 print("\n== stale names ==")
 allsrc = "\n".join(open(os.path.join(ROOT, f), encoding="utf-8").read() for f in OURS) + toc

@@ -13,8 +13,12 @@ machine; an explicit --jobs N on a command is taken as it is. check.py,
 prove.py, fuzz.py, tests/runscenarios.py and tests/selftest.py all ask here,
 so one variable caps them all.
 """
+import glob
 import os
+import shutil
 import sys
+import tempfile
+import time
 
 # What one scenario process is allowed for: each loads the whole addon afresh
 # per scenario and peaks at a few hundred MB; this leaves room for the copies
@@ -77,6 +81,23 @@ def explain():
 
 def default_jobs():
     return explain()[0]
+
+
+def sweep(*prefixes, hours=24):
+    """Remove the scratch folders of our own that a killed run left in the
+    temporary folder: named for one of `prefixes`, and untouched for `hours`.
+    A run tidies up after itself; one that was killed never gets there, and four
+    of them were 1.5 GB."""
+    for prefix in prefixes:
+        for path in glob.glob(os.path.join(glob.escape(tempfile.gettempdir()), prefix + "*")):
+            # The trace selftest.py keeps from one run to the next.
+            if os.path.basename(path) == "manners-selftest-trace":
+                continue
+            try:
+                if os.path.isdir(path) and time.time() - os.path.getmtime(path) > hours * 3600:
+                    shutil.rmtree(path, ignore_errors=True)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

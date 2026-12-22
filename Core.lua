@@ -5281,7 +5281,9 @@ do
 			local hold = ns.PetHold(ctx.now)
 			if hold then return nil, up, nil, hold, spell end
 			local journal, refused
-			if ns.PetFromJournal then journal, refused = ns.PetFromJournal(family) end
+			if ns.PetFromJournal then
+				journal, refused = ns.PetFromJournal(family)
+			end
 			if journal then return nil, up, nil, "journal" end
 			if refused and not spell then return nil, up, nil, refused end
 		end

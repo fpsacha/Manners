@@ -29,7 +29,60 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
+  # What every part needs first and is the same for all of them: the suite green
+  # on the clean tree, and the trace that says which scenarios a check sits in.
+  # It was done by each of the 48 parts, 9 to 32 minutes apiece, and a red tree
+  # was found red 48 times. A part takes the green pieces only when its own tree
+  # hashes the same (tests/clean_pieces.py), and any mutation is still judged by
+  # pieces seen green in this run.
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements-selftest.txt
+
+      - name: Install the Lua runtime and the art tools the tests need
+        run: pip install -r .github/requirements-selftest.txt
+
+      # The last run's: its trace still stands when no test has changed since.
+      - name: The trace of the last run
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/manners-selftest-trace
+          key: selftest-trace-${{ github.run_id }}
+          restore-keys: selftest-trace-
+
+      # --jobs 2, as the parts: scenarios.lua is cut in one piece a worker, and
+      # the pieces have to be the same ones.
+      - name: The clean suite and its trace
+        shell: bash
+        timeout-minutes: 170
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: python tests/selftest.py --plan --jobs 2 | tee selftest.out
+
+      - name: Keep them for the parts
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ runner.temp }}/manners-selftest-trace
+          key: selftest-trace-${{ github.run_id }}
+
+      - name: What the tree fails on
+        if: failure()
+        shell: bash
+        run: |
+          if grep -q "the tree is already failing" selftest.out 2>/dev/null; then
+            python tests/runscenarios.py --jobs 2 | grep -v "^===" | tail -n 60 || true
+          fi
+
   part:
+    needs: trace
     runs-on: ubuntu-24.04
     # 350, ten short of a hosted runner's six hours, which leaves the step's
     # own limit below room to keep the trace: a part with no trace kept traces
@@ -80,6 +133,13 @@ jobs:
           key: selftest-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: selftest-${{ matrix.part }}-
 
+      # Over it, this run's own trace and green pieces.
+      - name: The trace and the clean suite of this run
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ runner.temp }}/manners-selftest-trace
+          key: selftest-trace-${{ github.run_id }}
+
       # `shell: bash` for -eo pipefail: without it the pipe's status is tee's.
       # --jobs 2 on the runner's four cores: four, then three, left too little
       # memory and CPU for the runner itself, and parts died with "The hosted
@@ -93,7 +153,7 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
         run: |
-          python tests/selftest.py --part ${{ matrix.part }}/48 --jobs 2 | tee selftest.out
+          python tests/selftest.py --part ${{ matrix.part }}/48 --jobs 2 --clean-kept | tee selftest.out
           if grep -q "^\(MISSED\|ANCHOR GONE\|WRONG CHECK\|NOT RESTORED\): " selftest.out; then
             echo "::error::a check no longer detects the fault it exists for"
             exit 1

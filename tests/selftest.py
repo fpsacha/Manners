@@ -75,6 +75,10 @@ no piece catches has the whole suite's verdict.
                  checked against
   --only TEXT    only the mutations whose label or file holds TEXT (any case;
                  repeatable), judged exactly as in the full run
+  --clean-kept   take the pieces of the suite another run found green on this
+                 very tree (a --plan run writes them beside the trace) and do
+                 not run them again; on any other tree they are run as always
+                 (selftest.yml's parts, after its first job)
   --part I/N     only every Nth mutation from the Ith: one machine's share of
                  the full run (.github/workflows/selftest.yml runs N of them)
 
@@ -154,6 +158,7 @@ TESTS = os.path.join(DIR, "tests")
 sys.path.insert(0, os.path.join(DIR, "tools"))
 import lua51_limits
 import jobs as _jobs
+import clean_pieces
 
 # Two cores left free by default, so the machine stays usable during a run,
 # fewer when memory is short, and never more than MANNERS_JOBS (tools/jobs.py).
@@ -216,6 +221,9 @@ FRESH_TRACE = "--fresh-trace" in sys.argv[1:]
 # orders the runs: a remembered piece that no longer catches is a miss like any
 # other, judged on the rest of the suite, never a different verdict.
 CATCHES_FILE = os.path.join(TRACE_CACHE, "catches.json")
+# The pieces of the suite a --plan run found green, and on which tree.
+CLEAN_FILE = os.path.join(TRACE_CACHE, "clean.json")
+CLEAN_KEPT = "--clean-kept" in sys.argv[1:]
 try:
     CATCHES = json.load(open(CATCHES_FILE, encoding="utf-8"))
     if not isinstance(CATCHES, dict):
@@ -858,6 +866,7 @@ _selections = {}
 def scratch():
     global SCRATCH
     if SCRATCH is None:
+        _jobs.sweep("manners-selftest-")
         SCRATCH = tempfile.mkdtemp(prefix="manners-selftest-")
         # Removed on every way out, not only the normal end: --plan, a dirty
         # baseline, an exception and Ctrl-C all exit early, and each left about
@@ -4967,6 +4976,15 @@ if _traced:
     PIECES = [p for p in PIECES if p is not LOCALES_PIECE]
 
 
+def piece_name(args):
+    """A piece as another run calls it: the files, and which shard of them."""
+    return " ".join(sorted(_selected[args[1]][1]) + args[2:])
+
+
+# Asked only by a part of selftest.yml, whose first job ran them on this tree.
+_kept_clean = clean_pieces.kept(CLEAN_FILE, tree_key(False)) if CLEAN_KEPT and _traced else {}
+
+
 def _baseline_piece(args, catalog=None):
     started = time.time()
     if catalog:
@@ -5015,13 +5033,16 @@ with ThreadPoolExecutor(max_workers=JOBS) as _pool:
         _catalog_paths, _piece_runs = [], []
         for _i, _p in enumerate(PIECES + [LOCALES_PIECE]):
             _path = None
+            if piece_name(_p) in _kept_clean:
+                _piece_runs.append((_p, None))
+                continue
             if _catalog_run:
                 _path = os.path.join(scratch(), "calls-%d.json" % _i)
                 _catalog_paths.append(_path)
             _piece_runs.append((_p, _pool.submit(_baseline_piece, _p, _path)))
         if _catalog_run:
             print("selftest: collecting load sites during the %d clean runs" % len(_piece_runs), flush=True)
-            for _i, _future in enumerate(as_completed(f for _, f in _piece_runs), 1):
+            for _i, _future in enumerate(as_completed(f for _, f in _piece_runs if f), 1):
                 _future.result()
                 if _i % 50 == 0:
                     print("selftest: %d of %d baseline pieces finished" % (_i, len(_piece_runs)), flush=True)
@@ -5043,13 +5064,21 @@ for script in SUITES:
     if script == "runscenarios.py" and not WHOLE:
         _red = []
         for _p, _f in _piece_runs:
-            _ok, _line, _piece_seconds[tuple(_p)] = _f.result()
+            if _f is None:
+                _ok, _line, _piece_seconds[tuple(_p)] = True, "", _kept_clean[piece_name(_p)]
+            else:
+                _ok, _line, _piece_seconds[tuple(_p)] = _f.result()
             _clean[("runscenarios.py", tuple(_p))] = _ok
             if not _ok:
                 _red.append(_line)
         if not _red:
-            print("  %-20s failures: 0 (in the %d pieces a mutation is judged in, %d s of runs)"
-                  % (script, len(_piece_runs), sum(_piece_seconds.values())))
+            print("  %-20s failures: 0 (in the %d pieces a mutation is judged in, %d s of runs%s)"
+                  % (script, len(_piece_runs), sum(_piece_seconds.values()),
+                     "; %d of them seen green on this very tree by the first job" % len(_kept_clean)
+                     if _kept_clean else ""))
+            if PLAN:
+                clean_pieces.keep(CLEAN_FILE, tree_key(False),
+                                  {piece_name(_p): _piece_seconds[tuple(_p)] for _p, _ in _piece_runs})
             # Heaviest first, so a mutation's pieces finish together.
             PIECES.sort(key=lambda p: -_piece_seconds[tuple(p)])
             continue
@@ -5119,7 +5148,8 @@ if _traced:
                 os.replace(_tmp, os.path.join(TRACE_CACHE, _trace_key + ".json"))
                 # The newest few are enough: a key that is not the tree's any
                 # more is only ever wanted again after a revert.
-                _kept = sorted(_glob.glob(os.path.join(TRACE_CACHE, "*.json")), key=os.path.getmtime)
+                _kept = sorted((p for p in _glob.glob(os.path.join(TRACE_CACHE, "*.json"))
+                                if p not in (CATCHES_FILE, CLEAN_FILE)), key=os.path.getmtime)
                 for _old in _kept[:-4]:
                     os.remove(_old)
             except OSError as _e:

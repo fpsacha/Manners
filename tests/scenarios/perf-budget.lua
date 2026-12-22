@@ -475,7 +475,7 @@ end
 do
 	local scenario = "perf-budget: a city scan in any look makes at most 9 pcalls"
 	local KEY, COMMAND = "F", "CLICK MannersPrompt:LeftButton"
-	for _, style in ipairs({ "glass", "luxe", "toast", "arcane", "ribbon", "letter", "leather", "forge", "archmage", "lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }) do
+	for _, style in ipairs(H.looks()) do
 		-- Only the classic Arcane keycap yields its space to a long name.
 		local modes = { "unbound", "bound" }
 		if style == "arcane" then modes[#modes + 1] = "classic" end

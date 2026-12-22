@@ -2,18 +2,27 @@
 import contextlib
 import glob
 import io
+import datetime
 import os
 from pathlib import Path
 import runpy
 import subprocess
 import sys
+import tempfile
+import time
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
+import clean_pieces
+import housekeeping
 import install_package
+import jobs
+import project_rules
 import release
 import make_combat_actions
+import unused_lua
 from lupa.lua51 import LuaRuntime
 
 LAYOUT = ("Manners", {"Manners/Modules/X": "Manners_X"}, ["Libs/Test"], [])
@@ -156,7 +165,146 @@ assert(barkskin == 1, "Barkskin was duplicated: " .. barkskin)
         return False
 
 
+def rule_breaks():
+    """What project_rules.py says of a small tree that breaks each of its rules once."""
+    with tempfile.TemporaryDirectory(prefix="manners-rules-") as folder:
+        def write(path, text):
+            full = os.path.join(folder, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(text)
+        looks = ", ".join('"%s"' % key for key in ("warchief", "gearworks", "a", "b", "c", "d", "e", "f"))
+        write(".github/workflows/a.yml", "      - uses: a/pinned@v7.0.1\n        uses: b/commit@%s # v2\n"
+              "      - uses: c/branch@master\n" % ("0" * 40))
+        write("tests/scenarios.lua", "")
+        write("tests/scenarios/a.lua", "local LISTED = { %s }\n-- some looks: these wear a sheet.\nlocal SAID = { %s }\n"
+              % (looks, looks))
+        write("Core.lua", "-- See Prompt/Gone.lua and Prompt/Here.lua.\n")
+        write("Prompt/Here.lua", "")
+        for flavour, most in project_rules.CEILING.items():
+            write("tests/baselines/%s.txt" % flavour,
+                  "# a header\n" + "a failure\n" * (most + (flavour == "tbc")))
+        return project_rules.problems(folder)
+
+
+def night(*runs):
+    """What housekeeping says of a workflow whose runs were these, the newest first,
+    one a day and the newest an hour old."""
+    now = datetime.datetime(2026, 12, 20, 12, tzinfo=datetime.timezone.utc)
+    made = [{"databaseId": 100 + i, "status": "completed" if how != "running" else "in_progress",
+             "conclusion": "" if how == "running" else how,
+             "createdAt": (now - datetime.timedelta(days=i, hours=1)).isoformat().replace("+00:00", "Z")}
+            for i, how in enumerate(runs) if how]
+    return housekeeping.night_words("nightly.yml", made, now) or ""
+
+
+def off_every_branch():
+    """What housekeeping says of a worktree on no branch: with a commit of its own, and
+    with none."""
+    with tempfile.TemporaryDirectory(prefix="manners-worktree-") as folder:
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@example.invalid", *args],
+                           cwd=folder, capture_output=True, check=True)
+        git("init", "-q")
+        git("commit", "-q", "--allow-empty", "-m", "one")
+        git("checkout", "-q", "--detach")
+        bare = housekeeping.detached(folder)
+        git("commit", "-q", "--allow-empty", "-m", "two")
+        return housekeeping.detached(folder), bare
+
+
+def swept():
+    """The folders left of five in a temporary folder, after a sweep of one name."""
+    old_temp = tempfile.tempdir
+    with tempfile.TemporaryDirectory(prefix="manners-sweep-") as folder:
+        tempfile.tempdir = folder
+        try:
+            for name, days in (("manners-selftest-old", 2), ("manners-selftest-new", 0), ("manners-selftest-trace", 9),
+                               ("manners-other-old", 9)):
+                path = os.path.join(folder, name)
+                os.mkdir(path)
+                os.utime(path, (time.time() - days * 86400,) * 2)
+            jobs.sweep("manners-selftest-")
+            return sorted(os.listdir(folder))
+        finally:
+            tempfile.tempdir = old_temp
+
+
+def scratch_of_a_run():
+    """What a scenario run leaves in the temporary folder it was given."""
+    with tempfile.TemporaryDirectory(prefix="manners-leaves-") as folder:
+        env = dict(os.environ, TEMP=folder, TMP=folder, TMPDIR=folder, MANNERS_SCENARIO_JOBS="1")
+        done = subprocess.run([sys.executable, str(ROOT / "tests" / "runscenarios.py"), "--file", "glow-light.lua"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+        return done.returncode, os.listdir(folder)
+
+
+def kept_pieces():
+    with tempfile.TemporaryDirectory(prefix="manners-clean-") as folder:
+        path = os.path.join(folder, "trace", "clean.json")
+        none = clean_pieces.kept(path, "a tree")
+        clean_pieces.keep(path, "a tree", {"thank.lua": 2.5})
+        return none, clean_pieces.kept(path, "a tree"), clean_pieces.kept(path, "another tree")
+
+
+def stale_unused_name():
+    """unused_lua.py's status and words with a name on its list that no file has."""
+    known, argv, output = unused_lua.known_unused, sys.argv, io.StringIO()
+    names = known() | {"Core.lua:local:neverThere"}
+    unused_lua.known_unused = lambda: names
+    sys.argv = ["unused_lua.py"]
+    try:
+        with contextlib.redirect_stdout(output):
+            return unused_lua.main(), output.getvalue()
+    finally:
+        unused_lua.known_unused, sys.argv = known, argv
+
+
 failures = []
+
+broken = rule_breaks()
+for said, fault in (("a.yml:3: c/branch@master is not pinned", "an action that follows a branch was accepted"),
+                    ("a.lua:1: a list of looks by hand", "a list of looks that leaves some out was accepted"),
+                    ("Core.lua:1: names Prompt/Gone.lua", "a comment naming a file that is not there was accepted"),
+                    ("tbc.txt: 1040 failures", "a baseline that grew was accepted")):
+    if not any(said in line for line in broken):
+        failures.append(fault)
+if len(broken) > 4:
+    failures.append("the project rules object to what keeps them: " + " | ".join(broken))
+for line in project_rules.problems():
+    failures.append("a project rule is broken: " + line)
+
+if "red since 2026-12-18 (3 runs): gh run view 100 --log-failed" not in night("failure", "failure", "timed_out", "success"):
+    failures.append("a workflow red for three nights was not told: " + night("failure", "failure", "timed_out", "success"))
+if "red since 2026-12-19 (1 run)" not in night("cancelled", "failure", "success"):
+    failures.append("a cancelled run hid the red one before it: " + night("cancelled", "failure", "success"))
+if "last green on 2026-12-17" not in night("running", None, "cancelled", "success"):
+    failures.append("a workflow with nothing green for days was not told")
+if night("success", "failure") or night("running", "success", "failure"):
+    failures.append("a workflow green last night was called red")
+
+own, bare = off_every_branch()
+if "holds 1 commit(s) nothing else has" not in own or "holds nothing of its own" not in bare:
+    failures.append("a worktree on no branch with commits of its own was passed over: %s | %s" % (own, bare))
+
+nightly = (ROOT / ".github" / "workflows" / "nightly.yml").read_text(encoding="utf-8")
+client, _, check = nightly.partition("\n  client-data:\n")[2].partition("\n  release-check:\n")
+if "clients_watch.py" not in client or "check.py --release" not in check or "clients_watch.py" in check \
+        or "\n    needs:" in client + check:
+    failures.append("a new game build stops the nightly check of the addon")
+
+if swept() != ["manners-other-old", "manners-selftest-new", "manners-selftest-trace"]:
+    failures.append("the sweep left a killed run's folder, or took one that is not its own: %s" % swept())
+status, left = scratch_of_a_run()
+if status or left:
+    failures.append("a scenario run left its folders behind: exit %s, %s" % (status, left))
+
+if kept_pieces() != ({}, {"thank.lua": 2.5}, {}):
+    failures.append("the green pieces of one tree were taken for another's: %s" % (kept_pieces(),))
+
+status, output = stale_unused_name()
+if status == 0 or "Core.lua:local:neverThere" not in output:
+    failures.append("unused_lua.py kept a known name that is gone")
 
 status, output = scenario_parent("", -9)
 if status == 0 or "ended with signal 9" not in output:
@@ -194,5 +342,5 @@ if failures:
     for failure in failures:
         print("  release-gates: " + failure)
     raise SystemExit(1)
-print("release-gates: all 11 focused checks passed")
+print("release-gates: every focused check passed")
 print("RESULT: all checks passed")
