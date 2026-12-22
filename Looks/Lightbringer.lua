@@ -292,6 +292,11 @@ local function PlaceBody(s, rel, x0, y0, x1, y1)
 	s[2]:SetTexCoord(0, Tiles(x1 - x0 - 2 * cap, DESIGN_H * su), 0, 1)
 end
 
+-- How wide a plate's rim, silver and gold line, is drawn on one `h` tall: the
+-- texels of the file before its enamel starts.
+local PLATE_RIM = 14
+local function ListRim(h) return math.ceil(PLATE_RIM / DESIGN_H * h) end
+
 -- A horizontal three-slice from one file: caps TAG_CAPS of the height, the
 -- middle stretched (the tags).
 local function ThreeSlice(parent, layer, sublevel, file, keep)
@@ -1256,12 +1261,14 @@ function Lightbringer:PaintedPlace(g, p, above)
 	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list from the socket to the keycap's far side, clear of the rays.
 	self.rowX, self.listX0 = math.max(g.textX, 24), math.max(2, sx)
+	self.listGap = math.max(0, (above and -g.y0 or (g.y1 - H)) * 0.85)
 	if above and showIcon then
 		self.listX0 = discRight + 1
-		self.rowX = math.max(self.rowX, self.listX0 + 17)
+		-- The gems clear of the plate's rim, as wide as it gets on a full list.
+		local full = (p.queueRows or 3) * self.pitch + 6 + self.listGap
+		self.rowX = math.max(self.rowX, self.listX0 + 9 + (self.sub + 3) / 2 + ListRim(full))
 	end
 	self.listX1 = math.max(self.rowX + 30, keyR + 3)
-	self.listGap = math.max(0, (above and -g.y0 or (g.y1 - H)) * 0.85)
 	local rowWidth = math.max(20, self.listX1 - self.rowX - 9)
 	for _, row in ipairs(kit.rows) do
 		row:SetWidth(rowWidth)
@@ -1853,6 +1860,9 @@ function Lightbringer:PaintQueue(rows, shown, above)
 	-- past the bar (its sun's rays): the plate runs on under them.
 	local gap = self.listGap or 0
 	local depth = shown * pitch + 6 + gap
+	-- The plate is one drawing as tall as the list, its rim grown with it: the row
+	-- at its outer edge keeps clear of that too.
+	if ns.Looks.Painted.On(self) then depth = depth + math.max(0, ListRim(depth) - 3) end
 	local H = self.H
 	local x0, x1 = self.listX0 or self.plateX, self.listX1 or self.W
 	local y0, y1

@@ -204,6 +204,8 @@ local BED_ALPHA = 0.20
 -- rest, owed, after a refusal and in a fight.
 local FLOW_TILE, FLOW_DU, FLOW_DV, FLOW_OWED = 44, 0.013, 0.026, 2.6
 local FLOW_REST, FLOW_LIT, FLOW_SPENT, FLOW_COMBAT = 0.30, 0.50, 0.20, 0.13
+-- The list's cracks, against the slab's own.
+local LIST_FLOW = 0.3
 -- The embers: how many, how far they rise as a part of the button's height,
 -- their peak. No two share a measure.
 local EMBERS, EMBER_RISE, EMBER_PEAK = 5, 0.95, 0.95
@@ -1276,7 +1278,12 @@ function Fel:Styled(p)
 	self.keyText:SetTextColor(tr, tg, tb, 1)
 	self.keyText:SetShadowOffset(0, 0)
 	local r, g, b = kit.Legible(0.88, 0.93, 0.82, 4.5)
-	for _, fs in ipairs(kit.rows) do fs:SetTextColor(r, g, b, 1) end
+	-- A full dark shadow under the rows: fire runs behind them.
+	for _, fs in ipairs(kit.rows) do
+		fs:SetTextColor(r, g, b, 1)
+		fs:SetShadowColor(0, 0.03, 0, 1)
+		fs:SetShadowOffset(1, -1)
+	end
 	ink.rowReason = "|cffa3b396"
 end
 
@@ -1703,7 +1710,9 @@ function Fel:Kindle()
 	Colour(self.flowTex, flow, flow, flow)
 	self.flowTex:SetDesaturated(self.combat and true or false)
 	if self.listFlow then
-		Colour(self.listFlow, flow * 0.7, flow * 0.7, flow * 0.7)
+		-- A dull ember: the names of who is next stand on the cracks.
+		local dull = flow * LIST_FLOW
+		Colour(self.listFlow, dull, dull, dull)
 		self.listFlow:SetDesaturated(self.combat and true or false)
 	end
 end

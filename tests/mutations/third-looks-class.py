@@ -99,3 +99,17 @@ _m("Archmage", "\tif not self.refusal[1]:IsPlaying() then\n", "\tif true then\n"
    "archmage's refusal blinks in the next person's colour", "archmage flashes red for a refusal")
 _m("Archmage", "\tif f then\n\t\tfor _, t in ipairs(self.sparks)", "\tif false then\n\t\tfor _, t in ipairs(self.sparks)",
    "archmage lands in the red of the refusal before it", "archmage flashes red for a refusal")
+
+# ------------------------------------------------ the lists, and Gearworks' window
+_m("Ebon", "\tself.rowX = math.max(g.textX, self.listX0 + self.bead + 9)\n", "\tself.rowX = math.max(g.textX, self.listX0 + self.bead + 5)\n",
+   "ebon's lozenges on the plate's edge", "ebon keeps its list's marks off the frame")
+_m("Frost", "self.listX0 + 9 + (self.sub + 2) / 2 + 6)\n", "self.listX0 + 17)\n",
+   "frost's crystals on the sheet's icy rim", "frost keeps its list's marks off the frame")
+_m("Lightbringer", "self.listX0 + 9 + (self.sub + 3) / 2 + ListRim(full))\n", "self.listX0 + 17)\n",
+   "lightbringer's gems on the silver rim", "lightbringer keeps its list's marks off the frame (over")
+_m("Lightbringer", "\tif ns.Looks.Painted.On(self) then depth = depth + math.max(0, ListRim(depth) - 3) end\n", "",
+   "lightbringer's last gem on the gold line", "lightbringer keeps its list's marks off the frame (under")
+_m("Fel", "local LIST_FLOW = 0.3\n", "local LIST_FLOW = 0.7\n",
+   "fel's fire runs bright through the list's names", "fel keeps its fire low")
+_m("Gearworks", "\tself.nameY = self.block / 2 - p.fontSize / 2 + dy\n", "\tself.nameY = self.nameY + dy\n",
+   "gearworks writes the name on the brass", "gearworks writes in its window")

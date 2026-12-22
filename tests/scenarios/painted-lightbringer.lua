@@ -275,7 +275,8 @@ withTree("painted-lightbringer: the count's tag and the list keep their meaning 
 		end
 	end
 	if shownRows == 0 then fail(scenario, "no row of the list is drawn") end
-	local lb = box(look.listBody[2])
+	-- (Its far end, not the middle piece, which the ends cut shorter as it grows.)
+	local lb = box(look.listBody[3])
 	if lb and lb.x1 - a.x0 > g.keyX + g.keyW / 2 + 3 + 1 then
 		fail(scenario, "the list's plate runs past the keycap's far side, under the libram")
 	end

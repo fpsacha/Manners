@@ -558,3 +558,74 @@ for style, field in pairs({ archmage = "sparks", gearworks = "dialHot", lightbri
 		if red() then fail(scenario, "the buff that lands next flashes in the refusal's red") end
 	end)
 end
+
+-- ------------------------------------------------------------------ 8
+-- The list's marks stand on its plate, clear of the rim the plate is drawn
+-- with: units from its edge to its ground.
+for style, rim in pairs({ ebon = 4, frost = 5, lightbringer = function(h) return 14 / 128 * h end }) do
+	for _, side in ipairs({ "under", "over" }) do
+		local scenario = ("third-looks-class: %s keeps its list's marks off the frame (%s the prompt)"):format(style, side)
+		withTree(scenario, PAIR, function(ns)
+			Mock.promptCentreY = side == "over" and 120 or nil
+			local look = dress(ns, scenario, style, function(p) p.showQueue, p.queueRows = true, 3 end)
+			if not look then return end
+			if not bothOwed(ns, scenario) then return end
+			local rows = { { reason = "owed" }, { reason = "group" }, { reason = "nearby" } }
+			look:PaintQueue(rows, 3, side == "over")
+			local x0, y0, x1, y1
+			for _, t in ipairs(look.listBody) do
+				local a, b = FT.span(t, "x")
+				local c, d = FT.span(t, "y")
+				if a and c then
+					c, d = math.min(c, d), math.max(c, d)
+					x0, x1 = math.min(x0 or a, a), math.max(x1 or b, b)
+					y0, y1 = math.min(y0 or c, c), math.max(y1 or d, d)
+				end
+			end
+			if not x0 then fail(scenario, "SKIPPED -- the list has no plate") return end
+			local edge = type(rim) == "function" and rim(y1 - y0) or rim
+			for i = 1, 3 do
+				local a = FT.span(look.beads[i], "x")
+				local c, d = FT.span(look.beads[i], "y")
+				c, d = math.min(c, d), math.max(c, d)
+				if a < x0 + edge - 0.5 then
+					fail(scenario, ("mark %d starts %.1f units in from the plate's edge, its rim is %.1f wide"):format(i, a - x0, edge))
+				end
+				if type(rim) == "function" and (d > y1 - edge + 1.5 or c < y0 + edge - 1.5) then
+					fail(scenario, ("mark %d runs onto the plate's rim"):format(i))
+				end
+			end
+		end)
+	end
+end
+
+do
+	local scenario = "third-looks-class: fel keeps its fire low behind the list's names"
+	withTree(scenario, PAIR, function(ns)
+		local look, _ = dress(ns, scenario, "fel", function(p) p.showQueue, p.queueRows = true, 3 end)
+		if not look then return end
+		if not bothOwed(ns, scenario) then return end
+		local list, slab = look.listFlow._color or {}, look.flowTex._color or {}
+		if not (slab[1] and slab[1] > 0) then fail(scenario, "SKIPPED -- no fire in the slab") return end
+		if (list[1] or 1) > slab[1] * 0.45 then
+			fail(scenario, ("the list's fire is drawn at %.2f, the slab's at %.2f"):format(list[1] or 1, slab[1]))
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ 9
+-- Gearworks' two lines inside the painted window, at every height.
+for _, height in ipairs({ 44, 58 }) do
+	local scenario = ("third-looks-class: gearworks writes in its window, not on the brass (%d high)"):format(height)
+	withTree(scenario, ANNA, function(ns)
+		local look, p = dress(ns, scenario, "gearworks", function(p) p.width, p.height, p.fontSize = 220, height, 13 end)
+		if not look then return end
+		local g, mid = look.paintedArt.g, look.H / 2
+		local top, foot = mid - look.nameY - p.fontSize / 2, mid - look.subY + look.sub / 2
+		if top < g.wellTop - 0.1 then fail(scenario, ("the name starts at %.1f, the window at %.1f"):format(top, g.wellTop)) end
+		if foot > g.wellBottom + 0.1 then fail(scenario, ("the reason ends at %.1f, the window at %.1f"):format(foot, g.wellBottom)) end
+		if math.abs((top + foot) / 2 - g.textY) > 0.3 then
+			fail(scenario, ("the two lines stand round %.1f, the window's middle is %.1f"):format((top + foot) / 2, g.textY))
+		end
+	end)
+end

@@ -1593,7 +1593,8 @@ function Frost:PaintedPlace(g, p, above)
 	self.rowX, self.listX0 = math.max(g.textX, 24), math.max(2, g.socketX)
 	if above and showIcon then
 		self.listX0 = self.discRight + 1
-		self.rowX = math.max(self.rowX, self.listX0 + 17)
+		-- The crystals clear of the sheet's icy rim.
+		self.rowX = math.max(self.rowX, self.listX0 + 9 + (self.sub + 2) / 2 + 6)
 	end
 	self.listX1 = math.max(self.rowX + 30, keyR + 3)
 	self.listGap = math.max(0, (above and -g.y0 or (g.y1 - self.H)) * 0.85)

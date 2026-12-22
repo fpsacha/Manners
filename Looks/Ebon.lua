@@ -1632,7 +1632,8 @@ function Ebon:PaintedPlace(g, p, above)
 	-- The list from right of the socket's ring to the keycap's far side, its
 	-- plate tucked under the painted bar.
 	self.listX0 = showIcon and (self.discRight - 1) or 2
-	self.rowX = math.max(g.textX, self.listX0 + self.bead + 5)
+	-- (The lozenges inside the plate's edge, not on it.)
+	self.rowX = math.max(g.textX, self.listX0 + self.bead + 9)
 	self.listX1 = math.max(self.rowX + 30, keyR + 3)
 	local rowWidth = math.max(20, self.listX1 - self.rowX - 9)
 	for _, row in ipairs(kit.rows) do

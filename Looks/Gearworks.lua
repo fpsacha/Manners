@@ -1359,8 +1359,12 @@ function Gearworks:PaintedPlace(g, p, above)
 	self.sheenAnim.move:SetOffset(math.max(0, glintRun), 0)
 	Box(self.hoverFrame, art, glintX0 - glintW / 2, g.top, works, g.wellTop)
 	-- The two lines centred on the well, the verdict's glyph with them.
+	-- (Worked out afresh: Apply's lift is the earlier enamel's, which lay above the
+	-- middle, and the painted window only just holds the two lines.)
 	local dy = H / 2 - g.textY
-	self.nameY, self.subY, self.lift = self.nameY + dy, self.subY + dy, self.lift + dy
+	self.nameY = self.block / 2 - p.fontSize / 2 + dy
+	self.subY = -(self.block / 2 - self.sub / 2) + dy
+	self.lift = dy
 	self.glyph:ClearAllPoints()
 	self.glyph:SetPoint("LEFT", kit.textLayer, "LEFT", g.textX - 1, self.subY)
 	-- The key's letter on the painted keycap; the lines and the count's tag
