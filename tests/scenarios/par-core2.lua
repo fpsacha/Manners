@@ -488,7 +488,7 @@ owedThree("par-core2: the bar macro casts at the one person the fight began with
 	local control = H.findOption(ns.optionsTable, "makeMacro")
 	local desc = control and control.desc
 	if type(desc) == "function" then desc = desc() end
-	if not (type(desc) == "string" and desc:find("In a fight it casts at the one person the fight began with", 1, true)) then
+	if not (type(desc) == "string" and desc:find("In a fight it stays with the person the fight began with", 1, true)) then
 		fail(scenario, "Put Manners on an action bar does not say what the macro does in a fight: " .. tostring(desc))
 	end
 	-- With the rota switched off the prompt keeps to one person too, and the
