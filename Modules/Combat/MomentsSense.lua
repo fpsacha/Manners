@@ -299,19 +299,21 @@ end
 -- (a cast of ours, or a cooldown seen running at the pull) says a real cooldown
 -- runs; else the global cooldown must be running and the spell's own wait, where
 -- its figures are plain, must end with it. Where the figures are hidden the
--- global cooldown running is the answer.
+-- global cooldown running is the answer. Where the game says nothing of the global
+-- cooldown (Classic Era and Burning Crusade have no spell 61304; Clicks.lua reads
+-- round it too), the spell's own plain wait is asked: no longer than one is one.
 local function OnlyGcd(slot, now)
 	if slot.readyAt and now < slot.readyAt then return false end
 	-- slot.onGCD is not asked: a wand's shot reads false under the global cooldown
 	-- alone. A real cooldown of yours is on Manners' clock above (your cast, or the pull).
 	local running, gcdEnd = GcdRunning(now)
-	if running ~= true then return false end
+	if running == false then return false end
 	local _, start, duration = Cool(slot.id)
 	if type(start) == "number" and type(duration) == "number" then
 		if gcdEnd then return start + duration <= gcdEnd + 0.05 end
 		return duration <= GCD_MAX
 	end
-	return true
+	return running == true
 end
 Sense.OnlyGcd = OnlyGcd
 
@@ -357,6 +359,23 @@ function Sense.enemy()
 	return "yes"
 end
 
+-- A spell that does the row's work only with a glyph (row.glyph: Mists' Shield
+-- Slam), by the client's own list of the ones you wear: each socket's fourth
+-- answer is its glyph's spell (Blizzard_GlyphUI.lua, classic branch). Asked at
+-- each look, since a glyph is changed without a word from the spell book. A
+-- client that has no such list says nothing against it.
+function Sense.glyphed(slot)
+	local count, socket = _G.GetNumGlyphSockets, _G.GetGlyphSocketInfo
+	if type(count) ~= "function" or type(socket) ~= "function" then return "yes" end
+	local n = plain(count())
+	if type(n) ~= "number" or n < 1 then return "yes" end
+	for i = 1, n do
+		local _, _, _, spell = socket(i)
+		if plain(spell) == slot.row.glyph then return "yes" end
+	end
+	return "no", "its glyph is not on"
+end
+
 -- Your target is somebody else: a spell that cannot be cast on yourself.
 function Sense.notself()
 	if type(UnitIsUnit) == "function" then
@@ -369,9 +388,18 @@ function Sense.notself()
 	return "yes"
 end
 
--- Your target is in your party or raid: Divine Intervention takes no other.
-function Sense.ingroup()
+-- Your target is in your party or raid: Divine Intervention takes no other, nor do
+-- Power Word: Shield and Blessing of Protection on the older clients. A spell that
+-- may go on yourself does so alone too (notself stands before this for one that may
+-- not), and a member's pet is of the group, except for Intervention (row.players),
+-- which costs your life.
+function Sense.ingroup(slot)
+	if type(UnitIsUnit) == "function" and plain(UnitIsUnit("target", "player")) == true then return "yes" end
 	if plain(UnitInParty("target")) == true or plain(UnitInRaid("target")) ~= nil then return "yes" end
+	if slot and slot.row.players then return "no", "your target is not in your group" end
+	local inParty, inRaid = _G.UnitPlayerOrPetInParty, _G.UnitPlayerOrPetInRaid
+	if type(inParty) == "function" and plain(inParty("target")) == true
+		or type(inRaid) == "function" and plain(inRaid("target")) == true then return "yes" end
 	return "no", "your target is not in your group"
 end
 
@@ -680,8 +708,9 @@ function Sense.missingown(slot)
 	-- An aura the client hides is answered with nothing, not with a secret
 	-- (SecretPredicatesDocumentation.lua, RequiresNonSecretAura): right after your own cast
 	-- it is taken to be on you, or a card with no cooldown to go dark by (Mana Shield)
-	-- stayed lit and every press paid for the same shield again.
-	if slot.castAt and GetTime() - slot.castAt < Sense.HELD_SECONDS and Sense.MaybeHidden(slot.id) then
+	-- stayed lit and every press paid for the same shield again. For as long as it
+	-- lasts, where that is shorter (row.lasts: Shield Block's seven seconds).
+	if slot.castAt and GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then
 		return "no", "you cast it a moment ago"
 	end
 	return "yes"
@@ -1031,17 +1060,143 @@ function Sense.stuck(slot, now)
 	return "blind", "a loss of control the game would not name"
 end
 
--- Hypothermia, where the client has it: a plain aura where readable, else the
--- row's own lockout from your own cast. A nil in a fight is never read as absent
--- on its own.
+-- An aura that forbids a spell for a while after it, or after another of its family
+-- (row.lockout): Hypothermia and Forbearance on you, Forbearance and Weakened Soul
+-- on your target (lock.on). Read plainly where the client gives it; where it may
+-- hide it, a nil is never read as absent on its own: kept from the last plain read
+-- and from your own casts (LockCast, from Moments.lua's OwnCast), by the person.
+local LOCK_NAMES = { [25771] = "Forbearance", [6788] = "Weakened Soul", [41425] = "Hypothermia" }
+-- Aura -> { mine = until when it is on you, on = { [GUID] = until when on somebody
+-- else }, cast = when a cast of yours last brought it }.
+Sense.locks = {}
+-- The aura lands a moment after the cast that brings it.
+local LOCK_LANDS = 1
+-- Spell id -> what a cast of it does to one, for every rank of the class's rows,
+-- switched on or not (Divine Shield forbids Blessing of Protection): { lock }, or
+-- { lock, ease } for a heal that takes seconds off it (lock.eased).
+local lockCasts = {}
+-- Who the game says such a cast was sent at, by cast. Wiped past 30 entries.
+local sentTo, sentCount = {}, 0
+
+function Sense.LearnLocks(rows)
+	wipe(lockCasts)
+	for _, row in ipairs(rows) do
+		local lock = row.lockout
+		if lock then
+			for _, id in ipairs(row.ranks or {}) do lockCasts[id] = { lock = lock } end
+			for _, ease in ipairs(lock.eased or {}) do
+				for _, id in ipairs(ease.ranks) do lockCasts[id] = { lock = lock, ease = ease } end
+			end
+		end
+	end
+end
+
+-- UNIT_SPELLCAST_SENT, whose name is plain for your own casts on every client (only
+-- those of units neither you nor your pet are hidden: SecretPredicatesDocumentation.lua,
+-- SecretWhenUnitSpellCastRestricted).
+function Sense.LockSent(name, cast, id)
+	if id == nil or cast == nil or not lockCasts[id] then return end
+	if sentCount >= 30 then sentTo, sentCount = {}, 0 end
+	sentTo[cast], sentCount = name, sentCount + 1
+end
+
+-- Whether a helpful spell cast now lands on you: you are the target, or nobody
+-- it could go to is.
+local function OnYou()
+	if type(UnitCanAssist) ~= "function" or plain(UnitCanAssist("player", "target")) ~= true then return true end
+	return type(UnitIsUnit) == "function" and plain(UnitIsUnit("target", "player")) == true
+end
+
+-- Who a cast went to, by the name it was sent with (a first name alone, or the whole
+-- one: Clicks.lua takes either): true for you, else the GUID of your target or of one
+-- of your group. Never your target for its own sake: a macro or a raid frame casts at
+-- others. Where the game named nobody, a press of the card (`pressed`) says so.
+local function CastWentTo(name, pressed)
+	if name == nil or name == "" then
+		return pressed and (OnYou() or plain(UnitGUID("target"))) or nil
+	end
+	for i = 0, #GROUP_UNITS do
+		local unit = GROUP_UNITS[i] or "target"
+		if plain(UnitName(unit)) == name or ns.UnitFullName(unit) == name then
+			local guid = plain(UnitGUID(unit))
+			return guid ~= nil and (guid == plain(UnitGUID("player")) or guid)
+		end
+	end
+end
+
+local function KeepLock(aura, whom, ends, now)
+	local at = Sense.locks[aura] or { on = {} }
+	Sense.locks[aura] = at
+	if whom == true then
+		at.mine = ends
+		return
+	end
+	for guid, over in pairs(at.on) do
+		if over <= now then at.on[guid] = nil end
+	end
+	at.on[whom] = ends
+end
+
+-- Your own cast of a spell that brings a lockout, or takes time off one.
+function Sense.LockCast(id, cast, now, pressed)
+	local does = lockCasts[id]
+	if not does then return end
+	local lock, ease, whom = does.lock, does.ease, true
+	if lock.on == "target" then whom = CastWentTo(cast and sentTo[cast], pressed) end
+	if not whom then return end
+	local at = Sense.locks[lock.aura]
+	if ease then
+		local ends = at and (whom == true and at.mine or at.on[whom])
+		if ends and (ease.known == nil or ns.SpellKnown(ease.known)) then
+			KeepLock(lock.aura, whom, ends - ease.seconds, now)
+		end
+		return
+	end
+	local ends = now + lock.seconds
+	for talent, seconds in pairs(lock.shorter or {}) do
+		if ns.SpellKnown(talent) then ends = ends - seconds end
+	end
+	KeepLock(lock.aura, whom, ends, now)
+	Sense.locks[lock.aura].cast = now
+end
+
+-- The pull: whether a talent lets the spell through is asked, and what forbids it
+-- read, while both may be.
+function Sense.TakeLock(slot, now)
+	local lock = slot.row.lockout
+	if not lock then return end
+	slot.unbound = lock.free ~= nil and ns.SpellKnown(lock.free)
+	Sense.nolockout(slot, now)
+end
+
 function Sense.nolockout(slot, now)
 	local lock = slot.row.lockout
-	if not lock then return "yes" end
+	if not lock or slot.unbound then return "yes" end
 	local auras = _G.C_UnitAuras
-	if type(auras) == "table" and type(auras.GetPlayerAuraBySpellID) == "function" then
-		if type(plain(auras.GetPlayerAuraBySpellID(lock.aura))) == "table" then return "no", "Hypothermia" end
+	local mine = type(auras) == "table" and auras.GetPlayerAuraBySpellID or nil
+	if type(mine) ~= "function" then mine = nil end
+	-- An aura on you that lets the next one through (Mists' Divine Insight).
+	if lock.buff and mine and type(plain(mine(lock.buff))) == "table" then return "yes" end
+	local why = LOCK_NAMES[lock.aura] or "a lockout"
+	local whom = lock.on ~= "target" or OnYou() or plain(UnitGUID("target"))
+	local aura
+	if whom == true then
+		if mine then aura = plain(mine(lock.aura)) end
+	elseif type(auras) == "table" and type(auras.GetUnitAuraBySpellID) == "function" then
+		local ok, found = ns.safecallok(auras.GetUnitAuraBySpellID, "target", lock.aura)
+		if ok then aura = plain(found) end
 	end
-	if slot.castAt and now - slot.castAt < lock.seconds then return "no", "Hypothermia" end
+	if type(aura) == "table" then
+		local ends = plain(aura.expirationTime)
+		if whom and type(ends) == "number" and ends > now then KeepLock(lock.aura, whom, ends, now) end
+		return "no", why
+	end
+	local at = Sense.locks[lock.aura]
+	local ends = at and whom and (whom == true and at.mine or at.on[whom])
+	-- A client that hides nothing says when it is gone: you died, or it never landed.
+	if ends and now < ends and (Sense.MaybeHidden(lock.aura) or now - (at.cast or 0) < LOCK_LANDS) then
+		return "no", why
+	end
 	return "yes"
 end
 
@@ -1845,13 +2000,13 @@ end
 
 -- The words for what a lit button saw, for the trail and the tooltip.
 Sense.WORDS = {
-	fight = "in a fight", ready = "ready", usable = "castable", enemy = "a hostile target",
+	fight = "in a fight", ready = "ready", glyphed = "its glyph is on", usable = "castable", enemy = "a hostile target",
 	friendly = "a friendly target",
 	casting = "your target is casting", interruptible = "it can be interrupted", inrange = "in range",
 	lowhealth = "your health is low", lowmana = "your mana is low", stuck = "you are stunned or rooted",
 	lowpower = "your resource is low", friendlowhealth = "your friendly target is low on health", notself = "your target is somebody else", ingroup = "your target is in your group",
 	partylowhealth = "someone in your group is low on health", missingown = "the protection is not on you",
-	nolockout = "no Hypothermia", itemready = "a gem in your bags, ready", falling = "you have been falling for a second",
+	nolockout = "nothing on it that forbids the spell", itemready = "a gem in your bags, ready", falling = "you have been falling for a second",
 	partnercooling = "the spell it brings back is cooling down", stealable = "a buff you can steal",
 	removable = "a buff you can remove", impaired = "your friendly target is slowed or rooted",
 	schoolhit = "your target casts that kind, or that kind of damage just hit you", calm = "out of a fight", drinkheld = "a drink in your bags",

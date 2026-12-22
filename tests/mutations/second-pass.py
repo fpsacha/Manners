@@ -344,7 +344,7 @@ mutate("Modules/Combat/BreakFree.lua",
        expect=LOSS, script=S)
 SENSE = "combat-actions:"
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tif slot.castAt and GetTime() - slot.castAt < Sense.HELD_SECONDS and Sense.MaybeHidden(slot.id) then\n",
+       "\tif slot.castAt and GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then\n",
        "\tif false then\n",
        "second-pass: a hidden shield just cast is asked for again",
        expect="a shield just cast is asked for again where the game hides it", script=S)

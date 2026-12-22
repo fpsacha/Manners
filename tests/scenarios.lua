@@ -98,6 +98,10 @@ local function load(scenario, coreOnly)
 			fail(scenario, "run " .. file .. ": " .. tostring(runErr))
 			return nil
 		end
+		-- The game lets the other clients' lists go; several scenarios hold every
+		-- client's rows to the rules from one load, so here they stay, unless a
+		-- scenario is about the letting go (third-moments.lua).
+		if file == "Flavour.lua" and not Mock.ownClientOnly then ns.KeepOwnClient = function() end end
 	end
 	-- Every scenario written before the looks in Looks/ describes the glass
 	-- look, which was the default then; they go on describing it. The looks

@@ -162,6 +162,16 @@ end
 
 ns.Flavour = decided
 
+-- Some lists ship every client's rows in one file (the foods, the pets, the
+-- fight's spells), and the game that is running reads its own alone. The others
+-- are let go once the file that builds from them has run.
+function ns.KeepOwnClient(byClient)
+	if type(byClient) ~= "table" then return end
+	for _, client in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
+		if client ~= decided.flavour then byClient[client] = nil end
+	end
+end
+
 -- How each way of deciding reads in the summary below. `source` stays English
 -- because it is compared as a value; only what is printed is translated. Each
 -- note is one whole key, brackets included, since "by" reads differently

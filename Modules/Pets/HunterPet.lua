@@ -1841,3 +1841,5 @@ do
 		return Offer(queue, verdicts, GetTime())
 	end
 end
+
+ns.KeepOwnClient(ns.BEAST_FOODS)

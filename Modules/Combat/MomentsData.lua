@@ -5,9 +5,10 @@
 -- nothing else here branches on a client. A client with no set gets none.
 --
 -- ns.MOMENTS is the chosen set: CLASS -> rows in stable priority order.
--- The mage's rows are in the sets; every class with mana also gets the drink
--- row (AddDrinks below). Another class adds its own rows to each set (Kick,
--- Pummel, Earth Shock ...) and the same code builds them.
+-- The mage's rows and a few of other classes are written here; ActionsData.lua adds
+-- what each client's own spell tables show (Kick, Pummel, Earth Shock ...), then
+-- OwnBuffs.lua and Racials.lua theirs, and the same code builds them all. No set
+-- has a drink row (`drink`, `calm`) since the prompt became one for the fight.
 --
 -- One row:
 --   key        the profile field moments.<key> and the options key's suffix
@@ -47,6 +48,15 @@
 --              for `removable`: "Magic", and "" and "Enrage" for an enrage
 --   purge      the spell removes magic: the game's isStealable flag (stolen or
 --              purged by you) counts too, and carries the hidden route
+--   glyph      the glyph the spell does it with, for `glyphed`
+--   lockout    { aura, seconds, on }: what forbids the spell for a while, on you or
+--              (on = "target") on your target, for `nolockout`; `free` a talent and
+--              `buff` an aura of yours that let the spell through it, `shorter` the
+--              seconds a talent takes off it, `eased` the heals that take some off:
+--              { ranks, seconds, known = the talent it takes }
+--   with       { [spell id] = seconds }: the spells whose cast starts its wait too
+--   lasts      seconds, for `missingown` where the aura is hidden: under HELD_SECONDS
+--   players    `ingroup` takes no pet
 --
 -- The ids are the ones each client's spell book names (data-sources.md).
 
@@ -68,8 +78,10 @@ local function Strip(key, ranks, kinds, extra)
 	return row
 end
 -- A warrior's Shield Slam: no "/stopcasting" (it would cancel a Slam under way).
-local function Slam(ranks)
-	return Strip("shieldslam", ranks, MAGIC, { stop = false, cooldown = 6 })
+local function Slam(ranks, extra)
+	local row = Strip("shieldslam", ranks, MAGIC, { stop = false, cooldown = 6 })
+	for field, value in pairs(extra or {}) do row[field] = value end
+	return row
 end
 local function AddStrips(set, rows)
 	for class, row in pairs(rows) do
@@ -165,15 +177,19 @@ local MISTS = {
 
 local MAINLINE = {
 	MAGE = {
-		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 24,
+		-- 12.1.7.71586: Counterspell waits 25 s (SpellCooldowns, CategoryRecoveryTime);
+		-- Blink 20, one charge (SpellCategory 1446, ChargeRecoveryTime), less with
+		-- talents: the game's own word that a spell is ready ends Manners' clock early.
+		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 25,
 			needs = { "fight", "ready", "enemy", "casting", "interruptible", "inrange", "usable" } },
 		-- Blink 1953 only: 212653 (Shimmer) does not free you from a stun, and a
 		-- mage who took it does not know 1953 and gets no Blink button.
-		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 15,
+		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 20,
 			breaks = { STUN = true, STUN_MECHANIC = true, ROOT = true },
 			needs = { "fight", "stuck", "ready", "usable" } },
 		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 240,
-			lockout = { aura = 41425, seconds = 30 },
+			-- 12.1.7.71586: Frost Conditioning takes 10 s off Hypothermia (SpellEffect).
+			lockout = { aura = 41425, seconds = 30, shorter = { [1250315] = 10 } },
 			needs = { "fight", "ready", "usable", "lowhealth", "nolockout" } },
 		Row { key = "slowfall", slot = 6, ranks = { 130 }, peace = true, self = true, seconds = 30,
 			needs = { "falling", "usable" } },
@@ -188,7 +204,9 @@ local MAINLINE = {
 -- The other classes' strips, slot 8 like Spellsteal: Purge 8012/370, Dispel Magic
 -- 988/527 (528 on Mists and retail, where 527 is Purify), Tranquilizing Shot 19801
 -- (an enrage on Forever, Classic Era and Burning Crusade; an enrage or magic on
--- Mists and retail), Shield Slam 23922.. (magic; retail's no longer dispels).
+-- Mists and retail), Shield Slam 23922.. (magic; retail's no longer dispels, and
+-- Mists' does only with its glyph, 58375: "$?s58375[ and dispelling 1 magical
+-- effect]", Spell at 5.5.4.71317).
 local SLAM_OLD = { 23925, 23924, 23923, 23922 }
 AddStrips(OLD, { SHAMAN = Strip("purge", { 8012, 370 }, MAGIC), PRIEST = Strip("dispel", { 988, 527 }, MAGIC),
 	HUNTER = Strip("tranq", { 19801 }, ENRAGE, { cooldown = 20 }), WARRIOR = Slam(SLAM_OLD) })
@@ -196,7 +214,8 @@ AddStrips(TBC, { SHAMAN = Strip("purge", { 8012, 370 }, MAGIC), PRIEST = Strip("
 	HUNTER = Strip("tranq", { 19801 }, ENRAGE, { cooldown = 20 }),
 	WARRIOR = Slam({ 30356, 25258, 23925, 23924, 23923, 23922 }) })
 AddStrips(MISTS, { SHAMAN = Strip("purge", { 370 }, MAGIC), PRIEST = Strip("dispel", { 528 }, MAGIC),
-	HUNTER = Strip("tranq", { 19801 }, ENRAGE_MAGIC), WARRIOR = Slam({ 23922 }) })
+	HUNTER = Strip("tranq", { 19801 }, ENRAGE_MAGIC), WARRIOR = Slam({ 23922 }, { glyph = 58375,
+		needs = { "fight", "ready", "usable", "enemy", "inrange", "glyphed", "removable" } }) })
 AddStrips(MAINLINE, { SHAMAN = Strip("purge", { 370 }, MAGIC), PRIEST = Strip("dispel", { 528 }, MAGIC),
 	HUNTER = Strip("tranq", { 19801 }, ENRAGE_MAGIC, { cooldown = 10 }) })
 
@@ -220,7 +239,8 @@ end
 -- CategoryRecoveryTime 30000); Intervention 19752, an hour
 -- (RecoveryTime 3600000), which takes the paladin's life to save the target.
 -- Burning Crusade adds Sacrifice's ranks 27147 and 27148.
-local FRIEND_LOW = { "fight", "ready", "usable", "friendly", "notself", "friendlowhealth", "inrange" }
+-- Both are for a member of your party or raid alone (SpellEffect, target 57).
+local FRIEND_LOW = { "fight", "ready", "usable", "friendly", "notself", "ingroup", "friendlowhealth", "inrange" }
 local function Sacrifice(ranks, cooldown)
 	-- After the heals (Moments.lua, Priority: 3): it shares the damage, it heals nothing.
 	return Row { key = "sacrifice", slot = 12, category = "target_heal", order = 3.4, ranks = ranks, stop = true,
@@ -229,8 +249,7 @@ end
 local function Intervention()
 	-- Last of all the heals and Sacrifice: it costs the paladin's life.
 	return Row { key = "intervention", slot = 13, category = "target_heal", order = 3.6, ranks = { 19752 }, stop = true,
-		fast = true, guard = "twice", cooldown = 3600,
-		needs = { "fight", "ready", "usable", "friendly", "notself", "ingroup", "friendlowhealth", "inrange" } }
+		fast = true, guard = "twice", cooldown = 3600, players = true, needs = FRIEND_LOW }
 end
 for set, spec in pairs({ [OLD] = { { 20729, 6940 }, 0 }, [TBC] = { { 27148, 27147, 20729, 6940 }, 30 } }) do
 	set.PALADIN = set.PALADIN or {}
@@ -327,7 +346,21 @@ local RACIALS = {
 		Naaru(NAARU_RETAIL, 120), WillToSurvive(59752, 180, STUNS, "stunned") },
 }
 
-local SETS = { camelot = OLD, vanilla = OLD, tbc = TBC, mists = MISTS, mainline = MAINLINE }
+-- Classic Era's rows are Forever's, in a set of its own: ActionsData.lua adds each
+-- client's own, and the two differ (Prayer of Healing goes round you on Classic Era,
+-- round your target on Forever).
+local ERA = {}
+for class, rows in pairs(OLD) do
+	ERA[class] = {}
+	for i, row in ipairs(rows) do
+		local copy = {}
+		for field, value in pairs(row) do copy[field] = value end
+		ERA[class][i] = copy
+	end
+end
+RACIALS[ERA] = RACIALS[OLD]
+
+local SETS = { camelot = OLD, vanilla = ERA, tbc = TBC, mists = MISTS, mainline = MAINLINE }
 
 -- The profile's defaults for every key any set may name (Core.lua repeats
 -- them in defaults.profile.moments; a scenario holds the two together).
@@ -355,5 +388,6 @@ ns.MOMENT_RACIALS = RACIALS[SETS[flavour] or false] or {}
 -- wards read it (Prompt/MomentsSense.lua); the other clients' tables are let go.
 ns.CAST_SCHOOLS = (ns.CAST_SCHOOLS_BY_CLIENT or {})[flavour] or {}
 ns.CAST_SCHOOLS_BY_CLIENT = nil
--- The sets, for a scenario that holds each client's rows to the rules.
+-- The sets, for ActionsData.lua to add each client's generated rows to; it lets
+-- the other clients' go.
 ns.MOMENT_SETS = SETS
