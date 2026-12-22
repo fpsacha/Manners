@@ -40,6 +40,12 @@ mutate(CHOICE, "owner:GetWidth() * owner:GetEffectiveScale() / UIParent:GetEffec
 mutate(CHOICE, "\t\tand type(AnchorUtil) == \"table\" and AnchorUtil.CreateAnchor) then\n", "\t\t) then\n",
        P + "a client without the pieces has no menu", expect=MENU, script=S)
 
+# ------------------------------------------------ the grip
+mutate(WINDOW, "\t\tif UI.Shown() then\n\t\t\tsizedAt = now\n\t\t\tUI.Refresh()\n\t\tend\n",
+       "\t\tsizedAt = now\n\t\tif UI.Shown() then UI.Refresh() end\n",
+       P + "the size taken while hidden uses up the first paint of a drag",
+       expect=P + "the first pull at the grip after opening paints the window in full", script=S)
+
 # ------------------------------------------------ one line
 LINE = P + "every control ends at the right edge of its row"
 mutate(ENTRY, "\t\tlocal line = W.PlaceLine(row, width, fw, row.box)\n", "\t\tlocal line = nil\n",
@@ -54,6 +60,12 @@ mutate(CHOICE, "\t\tswatch:SetPoint(\"RIGHT\", hit, \"RIGHT\", 0, 0)\n", "\t\tsw
        P + "a colour's swatch is at the left", expect=LINE, script=S)
 mutate(WIDGETS, "\tlocal base = math.max(width, row.column or 0)\n", "\tlocal base = width\n",
        P + "an indented field starts a step to the right", expect=LINE, script=S)
+COLUMN = P + "in a narrow column a slider and a dropdown start at one place"
+mutate(PAGE, "math.max(widest[tag] or 0, e.row.fieldNeed or 0)", "math.max(widest[tag] or 0, e.kind ~= \"range\" and e.row.fieldNeed or 0)",
+       P + "the dropdowns are not told what a slider needs", expect=COLUMN, script=S)
+mutate("Modules/Combat/Options.lua", "\"appearance.combatActionAlert\", \"appearance.combatActionSound\"",
+       "{ \"appearance.combatActionAlert\", match = \"combatPrompt\" }, \"appearance.combatActionSound\"",
+       P + "How a lit card glows keeps a width of its own", expect=COLUMN, script=S)
 mutate(ENTRY, "\t\trow.low:SetShown(line == nil)\n", "\t\trow.low:SetShown(true)\n",
        P + "the rail's ends are written over the row under it",
        expect=P + "words too long for one line stand over their control", script=S)

@@ -806,7 +806,7 @@ do
 	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
 		"appearance.combatActionLookSame",
 		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText", "appearance.combatActionSize",
-		{ "appearance.combatActionAlert", match = "combatPrompt" }, "appearance.combatActionSound", "appearance.combatActionClickThrough",
+		"appearance.combatActionAlert", "appearance.combatActionSound", "appearance.combatActionClickThrough",
 	} }
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the

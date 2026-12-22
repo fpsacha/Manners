@@ -395,6 +395,11 @@ KIND.range = {
 		if not row.box:HasFocus() then row.box:SetText(RangeText(row, row.held and row.shown or v)) end
 		row.low:SetText(RangeText(row, lo, true))
 		row.high:SetText(RangeText(row, hi, true))
+		-- What the box and the least rail need, so that the dropdowns of the
+		-- section start where this does (WindowPage.lua, MatchFields).
+		local unit = UnitOf(row)
+		row.boxWidth = unit and math.max(72, math.ceil(WidestText(row, unit)) + 18) or 58
+		row.fieldNeed = RAIL_MIN + 10 + row.boxWidth
 		row.slider:SetEnabled(not row.off)
 		row.box:EnableMouse(not row.off)
 		TextColour(row.box, row.off and T.dim or T.ink)
@@ -402,12 +407,10 @@ KIND.range = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		local boxWidth = 58
-		local unit = UnitOf(row)
-		if unit then boxWidth = math.max(72, math.ceil(WidestText(row, unit)) + 18) end
+		local boxWidth = row.boxWidth
 		-- On one line, as a dropdown is, its rail starting where a dropdown would; the
 		-- words for the two ends of the rail only where it is under its label.
-		local fw = W.FieldWidth(row, width, RAIL_MIN + 10 + boxWidth)
+		local fw = W.FieldWidth(row, width, row.fieldNeed)
 		local line = W.PlaceLine(row, width, fw, row.box)
 		row.low:SetShown(line == nil)
 		row.high:SetShown(line == nil)

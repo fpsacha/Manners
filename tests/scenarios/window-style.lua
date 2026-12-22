@@ -392,19 +392,21 @@ do
 			for _, sec in ipairs(m.sections) do
 				-- A page of tabs with no All draws one tab at a time.
 				if sec.sub and UI.Layout().pages[page].noAll then UI.ShowSub(page, sec.sub.key) end
-				-- Every dropdown of the section is given the widest one's need.
+				-- Every dropdown of the section is given the widest one's need, its
+				-- sliders and one-line boxes counted.
 				local need, rows = 0, {}
 				for _, e in ipairs(sec.entries) do
-					if e.kind == "select" and e.visible and e.row and sec.visible and e.row.frame:IsShown() and not e.layout.match then
+					local field = e.kind == "select" or e.kind == "range" or e.kind == "input"
+					if field and e.visible and e.row and sec.visible and e.row.frame:IsShown() and not e.layout.match then
 						need = math.max(need, e.row.fieldNeed or 0)
-						rows[#rows + 1] = e
+						if e.kind == "select" then rows[#rows + 1] = e end
 					end
 				end
 				if #rows > 1 then
 					pairsSeen = pairsSeen + 1
 					for _, e in ipairs(rows) do
 						if e.row.matchField ~= need then
-							fail(scenario, ("%s is laid out for %s, not the %s its section's widest dropdown needs")
+							fail(scenario, ("%s is laid out for %s, not the %s its section's widest field needs")
 								:format(e.path, tostring(e.row.matchField), tostring(need)))
 						end
 					end

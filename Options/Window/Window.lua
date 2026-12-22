@@ -620,8 +620,11 @@ function UI.Resized(final)
 	UI.view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 13)
 	local now = GetTime()
 	if final or now - sizedAt >= 0.1 then
-		sizedAt = now
-		if UI.Shown() then UI.Refresh() end
+		-- Only a paint counts: sized while it is hidden, as it opens, nothing was drawn.
+		if UI.Shown() then
+			sizedAt = now
+			UI.Refresh()
+		end
 	elseif UI.Shown() then
 		UI.Reflow()
 	end

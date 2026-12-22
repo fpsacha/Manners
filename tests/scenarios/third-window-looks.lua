@@ -136,6 +136,26 @@ do
 	end)
 end
 
+do
+	local scenario = P .. "the first pull at the grip after opening paints the window in full"
+	with(scenario, { page = "when" }, function(_, UI)
+		local full, was = 0, UI.Refresh
+		UI.Refresh = function(...)
+			full = full + 1
+			return was(...)
+		end
+		-- The mock's clock stands still: all of it falls in one tenth of a second.
+		UI.frame:SetSize(900, 600)
+		UI.Resized(false)
+		local first = full
+		UI.frame:SetSize(900, 640)
+		UI.Resized(false)
+		UI.Refresh = was
+		if first ~= 1 then fail(scenario, "the size it took while hidden counted as a paint") end
+		if full ~= first then fail(scenario, "a second paint in full came at once") end
+	end)
+end
+
 -- ------------------------------------------------------------------ the menu
 do
 	local scenario = P .. "a dropdown's list and Snooze's open under their button and as wide as it"
@@ -252,6 +272,29 @@ do
 	for _, kind in ipairs({ "select", "range", "input", "toggle", "color", "keybinding", "number" }) do
 		if not seen[kind] then fail(scenario, "SKIPPED -- no " .. kind .. " was drawn") end
 	end
+end
+
+do
+	local scenario = P .. "in a narrow column a slider and a dropdown start at one place"
+	with(scenario, { page = "combat", class = "HUNTER", screen = { 2100, 1180 } }, function(_, UI)
+		UI.SetWindowSize(1320, 800)
+		UI.ShowSub("combat", "combat.start")
+		local first, kinds, compared = {}, {}, 0
+		rows(UI, function(e, sec)
+			if not (e.kind == "select" or e.kind == "range") or not e.row.lined or e.layout.pair then return end
+			local l, r = FT.span(e.row.frame, "x")
+			if r - l > 600 then fail(scenario, "SKIPPED -- the page has one column") end
+			local x = FT.span(e.kind == "range" and e.row.slider or e.row.field, "x")
+			local was = first[sec]
+			first[sec] = was or { x = x, path = e.path }
+			kinds[sec] = kinds[sec] or e.kind
+			if was and not near(x, was.x) then
+				fail(scenario, ("%s starts at %d, %s at %d"):format(e.path, x, was.path, was.x))
+			end
+			if kinds[sec] ~= e.kind then compared = compared + 1 end
+		end)
+		if compared < 2 then fail(scenario, "SKIPPED -- " .. compared .. " sections with a slider beside a dropdown") end
+	end)
 end
 
 do
