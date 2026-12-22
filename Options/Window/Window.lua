@@ -664,7 +664,10 @@ function UI.Refit()
 		Place(f)
 	end
 	Bounds(f)
-	f:SetSize(UI.SavedSize())
+	-- The size it was left at, the usual one at first.
+	UI.WIDTH, UI.HEIGHT = UI.SavedSize()
+	f:SetSize(UI.WIDTH, UI.HEIGHT)
+	UI.Resized(true)
 end
 
 local function BuildGrip(f)
@@ -781,10 +784,7 @@ function UI.Build()
 	local f = CreateFrame("Frame", "MannersOptions", UIParent)
 	UI.frame = f
 	f:Hide()
-	UI.scale = UI.FitScale(UI.MIN_W, UI.MIN_H)
-	f:SetScale(UI.scale)
-	-- The size it was left at (UI.SavedSize), the usual one at first.
-	UI.WIDTH, UI.HEIGHT = UI.SavedSize()
+	-- Its own size and scale are given as it opens (UI.Refit).
 	f:SetSize(UI.WIDTH, UI.HEIGHT)
 	f:SetFrameStrata("HIGH")
 	-- Comes to the front of its strata when clicked; the ledger does the
