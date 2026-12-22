@@ -359,17 +359,9 @@ def fetch(directory):
 # ------------------------------------------------------------------- the toc
 
 def addon_files():
-    files = []
-    for raw in open(os.path.join(ROOT, "Manners.toc"), encoding="utf-8-sig"):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        p = line.replace("\\", "/")
-        if p.lower() == "embeds.xml" or p.lower().startswith("locales/"):
-            continue
-        if p.endswith(".lua"):
-            files.append(p)
-    return files
+    """The files of Manners.toc and of the modules' own tocs, without the translations."""
+    import lint
+    return [p for p in lint.toc_files()[0] if not p.lower().startswith("locales/")]
 
 
 def source_line(path, n):

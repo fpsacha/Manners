@@ -1,10 +1,11 @@
-import re, os
+import re, os, sys
 
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Every .lua Manners.toc names directly, in its order (the translations come in
-# through Locales.xml and are not code).
-FILES = [l.strip().replace("\\", "/") for l in open(os.path.join(D, "Manners.toc"), encoding="utf-8")
-         if not l.startswith("#") and l.strip().lower().endswith(".lua")]
+# Every .lua Manners.toc and the modules' own tocs load, in their order (the
+# translations are not code).
+sys.path.insert(0, os.path.join(D, "tools"))
+import lint
+FILES = [f for f in lint.toc_files()[0] if not f.startswith("Locales/")]
 src = {f: open(os.path.join(D, f), encoding="utf-8").read() for f in FILES}
 
 findings = []

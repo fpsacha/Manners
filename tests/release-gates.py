@@ -287,6 +287,16 @@ own, bare = off_every_branch()
 if "holds 1 commit(s) nothing else has" not in own or "holds nothing of its own" not in bare:
     failures.append("a worktree on no branch with commits of its own was passed over: %s | %s" % (own, bare))
 
+import audit_api
+import audit_apis
+for tool in (audit_api, audit_apis):
+    if "Modules/Combat/CureFight.lua" not in tool.addon_files():
+        failures.append("%s.py does not read the modules" % tool.__name__)
+with contextlib.redirect_stdout(io.StringIO()):
+    hunted = runpy.run_path(str(ROOT / "tests" / "bughunt.py"))["FILES"]
+if "Modules/Combat/CureFight.lua" not in hunted:
+    failures.append("bughunt.py does not read the modules")
+
 nightly = (ROOT / ".github" / "workflows" / "nightly.yml").read_text(encoding="utf-8")
 client, _, check = nightly.partition("\n  client-data:\n")[2].partition("\n  release-check:\n")
 if "clients_watch.py" not in client or "check.py --release" not in check or "clients_watch.py" in check \

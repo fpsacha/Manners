@@ -100,3 +100,10 @@ mutate(".github/workflows/nightly.yml",
        "  release-check:\n    needs: client-data\n    runs-on",
        "third-suite: the nightly check waits for the client tables",
        expect="release-gates: a new game build stops the nightly check of the addon", script=G)
+
+# ------------------------------------------------ the audits read the modules
+mutate("tools/lint.py",
+       "    sources = [maketocs.SOURCE] + [source for source, _ in maketocs.MODULES]\n",
+       "    sources = [maketocs.SOURCE]\n",
+       "third-suite: the audits read the core alone",
+       expect="release-gates: audit_api.py does not read the modules", script=G)
