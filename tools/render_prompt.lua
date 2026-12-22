@@ -606,8 +606,10 @@ function R.keys()
 end
 
 -- One state, drawn: the tree under UIParent, the button's id so the picture
--- can be framed on it, and the clock the animations are to be read at.
-function R.run(key, atOverride)
+-- can be framed on it, and the clock the animations are to be read at. `dress`:
+-- Lua that gives a function(ns), run on the prompt before the tree is read
+-- (make_card_cutouts.py).
+function R.run(key, atOverride, dress)
 	local state = R.find(key)
 	if not state then return nil end
 	local ns = load()
@@ -624,6 +626,7 @@ function R.run(key, atOverride)
 	if type(atOverride) ~= "number" or atOverride < 0 then atOverride = nil end
 	Mock.advance(atOverride or state.at or 0)
 	FrameTree.settle()
+	if dress then assert(loadstring(dress))()(ns) end
 	return R.snap(ns, state)
 end
 
