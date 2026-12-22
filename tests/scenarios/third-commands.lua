@@ -106,7 +106,7 @@ do
 		sv.profiles.Default = sv.profiles.Default or {}
 		sv.profileKeys["Cy - Mockrealm"] = "Default"
 		local ask = ns.Profiles.DeleteQuestion("Default")
-		if ask:find("go to the Default", 1, true) or not (ask:find("every setting at its default", 1, true) and ask:find("Cy", 1, true)) then
+		if ask:find("go to the Default", 1, true) or not (ask:find("start again with default settings", 1, true) and ask:find("Cy", 1, true)) then
 			fail(scenario, "the question reads: " .. ask)
 		end
 		sv.profileKeys["Bob - Mockrealm"] = "Raid"

@@ -704,7 +704,7 @@ do
 	local scenario = "tooltip: every language has the tooltip's words"
 	local KEYS = { "Tooltip", "Tooltip on the prompt", "Short (hold Shift for more)", "Only while holding Shift",
 		"Off", "Tooltip position", "Beside the prompt", "Where the game shows tooltips", HINT,
-		"What the prompt and the names in its list show when the cursor is on them. Short is the name, why they are offered and a hint; hold Shift for everything. The note about dragging that shows while the prompt is unlocked stays whatever you pick, since it explains the drag.",
+		"What you see when you point at the prompt or a name in its list. Short: their name, why they are offered and a hint; hold Shift for the rest.",
 		"Beside the prompt puts it above or below, on the side with more room on your screen, clear of the prompt and its list. Where the game shows tooltips uses your usual tooltip corner." }
 	for _, code in ipairs({ "deDE", "esES", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW" }) do
 		local f = io.open(dir .. "/Locales/" .. code .. ".lua", "rb")

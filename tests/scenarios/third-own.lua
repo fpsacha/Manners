@@ -431,7 +431,7 @@ for _, case in ipairs({ { "camelot", true }, { "vanilla", false } }) do
 			local control = H.findOption(ns.optionsTable, name)
 			local text = control and (type(control.desc) == "function" and control.desc() or control.desc) or ""
 			local family = ns.FindOwnFamily("awareness")
-			local named = family and tostring(text):find(ns.OwnFamilyLabel(family) .. " waits with your consumables.", 1, true) or nil
+			local named = family and tostring(text):find(ns.OwnFamilyLabel(family) .. " is held back with your consumables too.", 1, true) or nil
 			if (family ~= nil) ~= case[2] or (named ~= nil) ~= case[2] then
 				fail(scenario, name .. " says: " .. tostring(text))
 			end
