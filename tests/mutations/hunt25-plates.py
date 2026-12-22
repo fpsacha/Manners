@@ -19,7 +19,7 @@ PLATES_LINE = (
 
 # The note and the button with passers-by switched off.
 mutate("Options/Who.lua",
-       "\treturn not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
        "\treturn OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
        "plates note with passers-by off",
        expect=SHOWN + " (passers-by off)",
@@ -27,7 +27,7 @@ mutate("Options/Who.lua",
 
 # ... to a class whose buffs reach only its group, which has no passers-by.
 mutate("Options/Who.lua",
-       "\treturn not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
        "\treturn not S().strangers or not ns.FriendlyPlatesOff()\n",
        "plates note to a class with no passers-by",
        expect=SHOWN + " (everything reaches only the group)",
@@ -35,23 +35,23 @@ mutate("Options/Who.lua",
 
 # ... with the nameplates on already.
 mutate("Options/Who.lua",
-       "\treturn not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
-       "\treturn not S().strangers or OnlyReachesGroup()\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup()\n",
        "plates note with the nameplates on",
        expect=SHOWN + " (the nameplates on)",
        script="runscenarios.py")
 
 # ... when the client will not say (no answer read as off).
 mutate("Options/Who.lua",
-       "\treturn not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
-       "\treturn not S().strangers or OnlyReachesGroup() or select(2, ns.FriendlyPlatesCVar()) == \"1\"\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup() or select(2, ns.FriendlyPlatesCVar()) == \"1\"\n",
        "plates note when the client will not say",
        expect=SHOWN + " (the client will not say)",
        script="runscenarios.py")
 
 # Never shown at all.
 mutate("Options/Who.lua",
-       "\treturn not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
+       "\treturn not S().strangers or F().passersPicked == true or OnlyReachesGroup() or not ns.FriendlyPlatesOff()\n",
        "\treturn true\n",
        "plates note never shown",
        expect=SHOWN + " (passers-by on, nameplates off)",
@@ -95,11 +95,13 @@ mutate("Options/Who.lua",
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\t{ \"who.strangersPlatesNote\", indent = true },\n"
        "\t\t\t\t\t{ \"who.strangersShowPlates\", indent = true },\n"
+       "\t\t\t\t\t{ \"who.passersPicked\", indent = true },\n"
        "\t\t\t\t\t{ \"who.proximity\", indent = true },\n"
        "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
        "\t\t\t\t\t{ \"who.strangerPets\", indent = true },\n"
        "\t\t\t\t\t-- What they cost in mana, under the switch that spends it.\n"
        "\t\t\t\t\t{ \"who.lowRankPassers\", indent = true },\n",
+       "\t\t\t\t\t{ \"who.passersPicked\", indent = true },\n"
        "\t\t\t\t\t{ \"who.proximity\", indent = true },\n"
        "\t\t\t\t\t-- Their pets, under the switch it widens (issue 98)\n"
        "\t\t\t\t\t{ \"who.strangerPets\", indent = true },\n"

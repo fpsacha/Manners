@@ -11,6 +11,9 @@
 - **Home** asks a new character two questions first, and says why the prompt is empty.
 - **The battleground switch** on When I hold back is turned round: it reads *Offer nothing in battlegrounds and arenas*, like the switches beside it. Your setting has not changed.
 
+### Who gets a buff
+- **Only passers-by I target** (off), on People, under *Passers-by*: nobody is offered just for being near, only your target or focus.
+
 ### Words and emotes
 - **Ask a whole class:** *What the ask says* has a line that names nobody: "Could any Priest here spare me Power Word: Fortitude?" *Ask in* has an emote too.
 - **People who ask me in chat** understands far more of what people type, in every language Manners speaks.

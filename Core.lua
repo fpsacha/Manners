@@ -829,6 +829,9 @@ local defaults = {
 			-- (absent = offered): asked for on CurseForge. Your group, a favour,
 			-- a request and your target or focus are not held to it.
 			skipNearbyClasses = {},
+			-- On: of the passers-by, only your target or focus (asked for on
+			-- CurseForge, by somebody who wants nobody chosen for being near).
+			passersPicked = false,
 			skipHigherPassers = false,
 			-- With it on: how many levels above yours is still not too high
 			-- (GitHub issue 149). None, as the switch was before.

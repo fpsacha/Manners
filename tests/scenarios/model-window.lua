@@ -435,7 +435,7 @@ local EXPECTED = {
 	general = { "filters.restoreTarget", "givenBox", "silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame" },
 	people = { "sources.owed", "sources.group", "sources.pets", "sources.share", "sources.strangers", "sources.strangerPets", "sources.asked",
 		"filters.proximity", "filters.skipRaidGroups", "priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
-		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.skipGuilds", "filters.skipMuted", "filters.skipNearbyClasses", "filters.requireInRange", "filters.minLevel",
+		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.skipGuilds", "filters.skipMuted", "filters.skipNearbyClasses", "filters.passersPicked", "filters.requireInRange", "filters.minLevel",
 		"filters.skipHigherPassers", "filters.higherPassersBy", "filters.lowRankPassers", "filters.restingOnly", "filters.verifiedOnly",
 		"timing.skipSeconds" },
 	when = {

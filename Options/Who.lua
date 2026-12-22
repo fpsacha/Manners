@@ -938,7 +938,7 @@ end
 local function PlatesHidden()
 	-- With nothing to cast on them there is still asking them for theirs.
 	if ns.caps.anyKnown ~= true and not (ns.AskLive and ns.AskLive()) then return true end
-	return not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()
+	return not S().strangers or F().passersPicked == true or OnlyReachesGroup() or not ns.FriendlyPlatesOff()
 end
 
 -- The same answer for the pages that call the player to it: Who to buff's red
@@ -1719,6 +1719,17 @@ function Page.BuildWhoTab()
 				width = "full",
 				values = ProximityChoices,
 				sorting = ProximityOrder,
+				hidden = OnlyReachesGroup,
+				disabled = function() return not S().strangers end,
+				get = fGet,
+				set = fSet,
+			},
+			passersPicked = {
+				type = "toggle",
+				name = L["Only passers-by I target"],
+				desc = L["Of the passers-by, only your target or focus is offered your buff. Your group, and people who buff you or ask, are offered as before."],
+				order = 13.15,
+				width = "full",
 				hidden = OnlyReachesGroup,
 				disabled = function() return not S().strangers end,
 				get = fGet,

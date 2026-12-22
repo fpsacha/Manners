@@ -122,3 +122,15 @@ mutate("Options/Who.lua",
        "\t\t\t\tdisabled = function() return not S().strangers end,\n",
        "passer level: the slider is live with its switch off",
        expect="classskip: a passer-by a few levels above is offered as far as the slider goes", script=S)
+
+PICKED = "classskip: with Only passers-by I target, nobody is offered for being near"
+mutate("Queue.lua",
+       "\t\tif reason == \"nearby\" and f.passersPicked == true and not pointed and not curing then\n",
+       "\t\tif false then\n",
+       "classskip: Only passers-by I target offers whoever is near",
+       expect=PICKED, script="runscenarios.py")
+mutate("Queue.lua",
+       "\t\tif reason == \"nearby\" and f.passersPicked == true and not pointed and not curing then\n",
+       "\t\tif reason == \"nearby\" and f.passersPicked == true and not curing then\n",
+       "classskip: Only passers-by I target leaves the target out",
+       expect=PICKED, script="runscenarios.py")

@@ -693,6 +693,7 @@ ns.WindowLayout = {
 					-- While passers-by are on and the game's nameplates are off.
 					{ "who.strangersPlatesNote", indent = true },
 					{ "who.strangersShowPlates", indent = true },
+					{ "who.passersPicked", indent = true },
 					{ "who.proximity", indent = true },
 					-- Their pets, under the switch it widens (issue 98)
 					{ "who.strangerPets", indent = true },
@@ -1555,6 +1556,7 @@ ns.WindowLayout = {
 		["general.bindKey"] = L["hotkey keybind bind button"] .. " " .. L["gamepad controller"],
 		["general.ledgerOpen"] = L["ledger history log favours debt"],
 		["who.proximity"] = L["distance range yards metres"],
+		["who.passersPicked"] = L["priority first target order"],
 		["who.share"] = L["split duplicate share"],
 		["who.skipRaidGroups"] = L["raid group subgroup assign"],
 		["advanced.scanInterval"] = L["cpu performance fps lag scan speed"],

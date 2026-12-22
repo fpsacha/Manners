@@ -130,7 +130,7 @@ Page.RESET = {
 		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.requireInRange", "filters.minLevel",
 		"filters.skipGuilds",
 		"filters.skipMuted",
-		"filters.skipNearbyClasses",
+		"filters.skipNearbyClasses", "filters.passersPicked",
 		"filters.skipHigherPassers", "filters.lowRankPassers",
 		"filters.higherPassersBy",
 		-- How long a right-click skips (People > After a right-click).

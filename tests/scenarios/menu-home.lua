@@ -249,7 +249,7 @@ do
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
 		local under = {
-			["who.strangers"] = { "who.proximity", "who.strangerPets", "who.lowRankPassers", "who.skipNearbyClasses",
+			["who.strangers"] = { "who.passersPicked", "who.proximity", "who.strangerPets", "who.lowRankPassers", "who.skipNearbyClasses",
 				"who.skipHigherPassers", "who.restingOnly" },
 			["who.group"] = { "who.pets", "who.skipRaidGroups", "who.share" },
 		}

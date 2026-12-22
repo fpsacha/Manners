@@ -37,9 +37,9 @@ mutate("Modules/Combat/Cures.lua",
 # No verdict for a passer-by read with nothing to cure: the memory offers the
 # cure again, and the prompt's hold keeps them.
 mutate("Queue.lua",
-       "\t\t\tif reason == \"nearby\" and (not db.sources.strangers or groupOnly) then\n"
+       "\t\t\tif reason == \"nearby\" and (not db.sources.strangers or groupOnly or f.passersPicked == true and not pointed) then\n"
        "\t\t\t\trejected[full] = true\n",
-       "\t\t\tif reason == \"nearby\" and (not db.sources.strangers or groupOnly) then\n",
+       "\t\t\tif reason == \"nearby\" and (not db.sources.strangers or groupOnly or f.passersPicked == true and not pointed) then\n",
        "cures-review: no verdict for a passer-by with nothing to cure",
        expect=CLEAN, script=S)
 

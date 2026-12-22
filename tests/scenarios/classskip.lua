@@ -131,6 +131,31 @@ do
 end
 
 do
+	local scenario = "classskip: with Only passers-by I target, nobody is offered for being near"
+	with(scenario, function(ns)
+		local option = H.findOption(ns.optionsTable, "passersPicked")
+		if not option then fail(scenario, "there is no switch") return end
+		local list = queue(ns)
+		if option.get({ "passersPicked" }) ~= false or not (list[ANNA] and list[TESS]) then
+			fail(scenario, "a new profile leaves passers-by out")
+			return
+		end
+		option.set({ "passersPicked" }, true)
+		list = queue(ns)
+		if list[ANNA] or list[BRAN] then fail(scenario, "somebody near is offered") end
+		if not list[TESS] then fail(scenario, "the target is not offered") end
+		if not list[GWEN] then fail(scenario, "the party is not offered") end
+		-- Somebody who buffed you still is, near or not.
+		H.owe(ns, ANNA)
+		if not queue(ns)[ANNA] then fail(scenario, "somebody owed a favour is not offered") end
+		-- Let go as a target, gone from the prompt, remembered or not.
+		Mock.unitNames.target = nil
+		Mock.advance(0.5)
+		if queue(ns)[TESS] then fail(scenario, "a target let go is still offered") end
+	end)
+end
+
+do
 	local scenario = "classskip: every class is offered in a new profile"
 	with(scenario, function(ns)
 		if next(ns.db.profile.filters.skipNearbyClasses) ~= nil then

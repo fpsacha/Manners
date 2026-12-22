@@ -4065,6 +4065,12 @@ function ns.BuildQueue(watch)
 		end
 		if reason == "nearby" and not db.sources.strangers and not curing then return end
 		if reason == "nearby" and groupOnly and not curing then return end
+		-- "Only passers-by I target": a verdict, so that nobody remembered from
+		-- before it was switched on stays.
+		if reason == "nearby" and f.passersPicked == true and not pointed and not curing then
+			rejected[full] = true
+			return
+		end
 		-- Nor with no buff in hand (a class walking for its cure alone) and no
 		-- cure for a passer-by: nothing could be offered them, so nobody is
 		-- measured for it.
@@ -4221,7 +4227,7 @@ function ns.BuildQueue(watch)
 			end
 			-- A verdict, as for a buff: read and with nothing to cure, so the
 			-- prompt's hold lets go of a cure offered them a moment ago.
-			if reason == "nearby" and (not db.sources.strangers or groupOnly) then
+			if reason == "nearby" and (not db.sources.strangers or groupOnly or f.passersPicked == true and not pointed) then
 				rejected[full] = true
 				return
 			end
