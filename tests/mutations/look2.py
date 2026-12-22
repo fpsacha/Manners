@@ -121,7 +121,7 @@ mutate("Prompt/Text.lua",
 
 # A line shrunk once and never put back to its size.
 mutate("Prompt/Text.lua",
-       "\tif fit.size[fs] ~= base or fit.face[fs] ~= path then\n\t\tSafeFont(fs, path, base, fit.flags)\n\t\tfit.size[fs], fit.face[fs] = base, path\n\tend\n",
+       "\tif fit.size[fs] ~= base or fit.face[fs] ~= path then\n\t\tSafeFont(fs, path, base, flags)\n\t\tfit.size[fs], fit.face[fs] = base, path\n\tend\n",
        "\tfit.face[fs] = path\n",
        "a shrunk line never regrows",
        expect="stayed shrunk",

@@ -39,7 +39,8 @@ local function ClassColored(entry, text)
 		return ("%s%s|r"):format(code, text)
 	end
 	-- Dark prompt grounds keep Blizzard's class colour exactly. Readability is
-	-- carried by the look's ground and outline, not by changing the class code.
+	-- carried by the look's ground and outline, not by changing the class code
+	-- (Text.lua, LineFlags: a thin outline where it is under 3 to 1).
 	return string.format("|c%s%s|r", c.colorStr, text)
 end
 
@@ -342,17 +343,25 @@ function Prompt:PaintOutcome()
 	-- lightest for an unconfirmed cast. On Full it rises and fades (PlayWash)
 	-- once per outcome: a repaint of the same outcome touches neither its
 	-- alpha nor its colour. On Calm it is set and left, a fade's worth lighter.
+	local fades = S.dress and S.dress.washFades
+	local function Wash(alpha)
+		if fades then
+			Gradient(R.resultFill, "HORIZONTAL", r, g, b, alpha, r, g, b, 0)
+		else
+			R.resultFill:SetVertexColor(r, g, b, alpha)
+		end
+	end
 	if FullEffects() then
 		if S.washStamp ~= S.outcomeAt or not R.resultFill:IsShown() then
 			S.washStamp = S.outcomeAt
-			R.resultFill:SetVertexColor(r, g, b, 1)
+			Wash(1)
 			R.resultFill:Show()
 			self:PlayWash(S.outcomeKind)
 		end
 	else
 		local wash = (S.outcomeKind == "failed" and 0.15) or (S.outcomeKind == "sent" and 0.14) or 0.20
 		R.washFrame:SetAlpha(1)
-		R.resultFill:SetVertexColor(r, g, b, wash)
+		Wash(wash)
 		R.resultFill:Show()
 	end
 	-- The bezel says it too, where it carries a colour at all: its metal goes

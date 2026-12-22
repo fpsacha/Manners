@@ -215,3 +215,60 @@ mutate("Prompt/List.lua",
        "\tlocal said = S.current and self:ReasonText(S.current) or nil\n",
        "third-prompt: with the second line off nothing says why",
        expect=ONCE, script=S)
+
+# ------------------------------------------------ beside the words
+mutate("Prompt/Panel.lua",
+       "\t\t\t-- they stop short of it (fit.edgeRoom, as on the framed look).\n\t\t\tfit.edgeRoom = keyUp and",
+       "\t\t\tfit.edgeRoom = false and",
+       "third-prompt: Minimal's words run under the key",
+       expect="third-prompt: a long second line stops before the key (minimal)", script=S)
+mutate("Prompt/Panel.lua",
+       "\t\t\t-- from the prompt's edge).\n\t\t\tfit.edgeRoom = keyUp and",
+       "\t\t\tfit.edgeRoom = false and",
+       "third-prompt: the framed look's words run under the key",
+       expect="third-prompt: a long second line stops before the key (framed)", script=S)
+mutate("Prompt/Panel.lua",
+       "\tself:PlaceHits(look)\n",
+       "",
+       "third-prompt: the hanging ends of a look take no click",
+       expect="third-prompt: the ends of a painted bar take the click", script=S)
+mutate("Prompt/Panel.lua",
+       "\tself:PlaceHits(dress)\n",
+       "",
+       "third-prompt: the glass keeps the last look's click area",
+       expect="third-prompt: the ends of a painted bar take the click", script=S)
+mutate("Prompt/Panel.lua",
+       "\t\t\tBox(R.resultFill, g.textX - 6, g.top + 2, x1, g.wellBottom - 2)\n",
+       "\t\t\tBox(R.resultFill, g.socketX - g.socketR, g.top, x1, g.wellBottom)\n",
+       "third-prompt: Minimal's verdict veils the icon",
+       expect="third-prompt: a verdict on Minimal leaves the icon alone", script=S)
+mutate("Prompt/Panel.lua",
+       "{ earlier = line, washFades = true }",
+       "{ earlier = line }",
+       "third-prompt: Minimal's verdict is a box",
+       expect="third-prompt: a verdict on Minimal leaves the icon alone", script=S)
+mutate("Prompt/Paint.lua",
+       "\tR.countText:SetText(showCount and \"+\" .. extra or \"\")\n",
+       "\tR.countText:SetText(showCount and tostring(extra) or \"\")\n",
+       "third-prompt: the count is a bare number",
+       expect="third-prompt: a long second line stops before the key and the count (framed)", script=S)
+mutate("Prompt/Text.lua",
+       "\treturn thin[code] and \"OUTLINE\" or fit.flags\n",
+       "\treturn fit.flags\n",
+       "third-prompt: a death knight's name sinks into the cloth",
+       expect="third-prompt: a class colour too near its ground is outlined (DEATHKNIGHT, ribbon)", script=S)
+mutate("Prompt/Text.lua",
+       "tonumber(b, 16) / 255) < 3\n",
+       "tonumber(b, 16) / 255) < 30\n",
+       "third-prompt: every class name is outlined",
+       expect="third-prompt: a class colour too near its ground is outlined (MAGE, glass)", script=S)
+mutate("Prompt/Text.lua",
+       "or fit.flat or fit.flags",
+       "or fit.flags",
+       "third-prompt: a flat name is outlined all the same",
+       expect="third-prompt: a class colour too near its ground is outlined (SHAMAN, ribbon)", script=S)
+mutate("Locales/deDE.lua",
+       "\"|cffff8080Nicht gestärkt:|r |cffffffff%s|r\"",
+       "\"|cffffffff%s|r |cffff8080nicht gestärkt|r\"",
+       "third-prompt: German says no after the name",
+       expect="third-prompt: in every language the verdict stands before the name", script=S)

@@ -136,7 +136,7 @@ end
 -- `face` is the file each line was last set in by FitLine (nil: not known, so
 -- the next fit sets it).
 local fit = { path = nil, flags = "", base = {}, size = {}, room = {}, drawn = {}, width = 0, textX = 0,
-	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {} }
+	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {}, flagged = {} }
 
 -- Cyrillic on a client that writes in Latin letters. A name from a player
 -- whose client writes in Russian is in Cyrillic, and the faces a western
@@ -208,6 +208,24 @@ local function SafeFont(fs, path, size, flags)
 	end
 end
 
+-- The outline the name is drawn with: the look's own, or a thin one where a class
+-- colour, kept exactly on a dark ground, is too near it to be read (a death
+-- knight's red on red cloth). By the text, so a verdict over the name has none.
+-- Judged once per colour on a ground; a painting sets its ground after the words.
+local thin, thinOn = {}, nil
+local function LineFlags(fs, text)
+	if fs ~= R.nameText or fit.flat or fit.flags ~= "" or not ink.light or type(text) ~= "string" then return fit.flags end
+	if thinOn ~= ink.lo then thin, thinOn = {}, ink.lo end
+	local a, r, g, b = text:match("|c(%x%x)(%x%x)(%x%x)(%x%x)")
+	if not a then return fit.flags end
+	local code = a .. r .. g .. b
+	if thin[code] == nil then
+		thin[code] = StandardClassCode(a, r, g, b)
+			and Contrast(tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255) < 3
+	end
+	return thin[code] and "OUTLINE" or fit.flags
+end
+
 -- A line too long for its room is drawn up to a fifth smaller before the
 -- client cuts it: German runs a third longer than English, and a list row
 -- with a long name and a long spell name is longer still. A list row has a
@@ -224,12 +242,16 @@ local function FitLine(fs, text)
 	-- In the line's Cyrillic cut when it holds Cyrillic (CYRILLIC_FACE), read
 	-- from the font string when the caller did not say what it holds.
 	local path = FaceFor(fit.paths[fs] or fit.path, ReadableText(fs, text))
+	local flags = LineFlags(fs, ReadableText(fs, text))
+	-- Another outline is another font: its size forgotten, it is set again below.
+	if (fit.flagged[fs] or fit.flags) ~= flags then fit.size[fs] = nil end
+	fit.flagged[fs] = flags
 	local room = fit.room[fs] or math.max(MIN_ROOM, fit.width - (fit.left or fit.textX) - (fit.right or EDGE_ROOM))
 	local memo = text ~= nil and fit.memo[fs] or nil
 	if memo and memo.text == text and memo.room == room and memo.base == base
-		and memo.path == path and memo.flags == fit.flags then
+		and memo.path == path and memo.flags == flags then
 		if fit.size[fs] ~= memo.size or fit.face[fs] ~= path then
-			SafeFont(fs, path, memo.size, fit.flags)
+			SafeFont(fs, path, memo.size, flags)
 			fit.size[fs], fit.face[fs] = memo.size, path
 		end
 		fit.drawn[fs] = memo.width
@@ -237,7 +259,7 @@ local function FitLine(fs, text)
 		return
 	end
 	if fit.size[fs] ~= base or fit.face[fs] ~= path then
-		SafeFont(fs, path, base, fit.flags)
+		SafeFont(fs, path, base, flags)
 		fit.size[fs], fit.face[fs] = base, path
 	end
 	local least = math.max(7, math.floor(base * 0.8 + 0.5))
@@ -250,7 +272,7 @@ local function FitLine(fs, text)
 		measured = true
 		if w <= room + 0.5 then break end
 		size = size - 1
-		SafeFont(fs, path, size, fit.flags)
+		SafeFont(fs, path, size, flags)
 		w = nil
 	end
 	fit.size[fs] = size
@@ -263,7 +285,7 @@ local function FitLine(fs, text)
 			memo = {}
 			fit.memo[fs] = memo
 		end
-		memo.text, memo.room, memo.base, memo.path, memo.flags = text, room, base, path, fit.flags
+		memo.text, memo.room, memo.base, memo.path, memo.flags = text, room, base, path, flags
 		memo.size, memo.width, memo.own = size, w, size
 	else
 		fit.memo[fs] = nil
@@ -453,6 +475,7 @@ local function StyleText(p, style, fontPath, textX, chipRoom, twoLine, countSize
 	fit.width, fit.textX, fit.chipRoom, fit.twoLine = p.width, textX, chipRoom, twoLine
 	fit.base[R.nameText], fit.base[R.subText] = p.fontSize, subSize
 	fit.size, fit.memo, fit.face = {}, {}, {}
+	fit.flagged, fit.flat = {}, flat
 	SafeFont(R.nameText, fontPath, p.fontSize, outline)
 	SafeFont(R.subText, fontPath, subSize, outline)
 	fit.size[R.nameText], fit.size[R.subText] = p.fontSize, subSize

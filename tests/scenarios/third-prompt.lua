@@ -560,6 +560,103 @@ with("third-prompt: the names in the list are written at one size", function(ns,
 end, { tree = true, owed = { ANNA }, setup = listOn, people = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bo", "Ash" },
 	nameplate3 = { "Zebuloniaseraphina", "Winterbottomleigh" }, nameplate4 = { "Cai", "Oak" } } })
 
+-- The key and the number of people waiting stand beside the words, not on them: the
+-- lines were fitted to their room and hung to the prompt's own edge.
+for _, style in ipairs({ "framed", "minimal" }) do
+	for _, counted in ipairs({ false, true }) do
+		with(("third-prompt: a long second line stops before the key%s (%s)"):format(counted and " and the count" or "", style), function(ns, scenario, p)
+			p.reasonOwed = "in your group  <Keepers of the Silver Dawn and of the Golden Dusk>"
+			p.keycap, p.showCount = "show", counted
+			ns.Prompt:ApplyStyle()
+			ns.addon:Tick()
+			local r = ns.Prompt:Regions()
+			local keycap = r.dress and r.dress.paintedArt and r.dress.paintedArt.keycap
+			if not (keycap and keycap._shown ~= false) then fail(scenario, "SKIPPED -- no keycap is up") return end
+			local sub, stop = box(r.sub), box(counted and r.chip or keycap)
+			if counted and r.count:GetText() ~= "+2" then fail(scenario, "two are waiting and the count reads " .. tostring(r.count:GetText())) end
+			if sub.x1 > stop.x0 + 0.5 then
+				fail(scenario, ("the line may be drawn to %.1f, and the %s starts at %.1f"):format(sub.x1, counted and "count" or "key", stop.x0))
+			end
+		end, { tree = true, before = function() Mock.bindings = { F = BINDING } end, setup = function(_, p) p.style = style end })
+	end
+end
+
+-- What hangs past the prompt's edges is part of the button.
+with("third-prompt: the ends of a painted bar take the click", function(ns, scenario, p)
+	local got
+	ns.Prompt:GetButton().SetHitRectInsets = function(_, left, right, top, bottom) got = { left, right, top, bottom } end
+	for _, case in ipairs({ { "stormcaller", true }, { "ribbon", true }, { "slate", false }, { "glass" }, { "stormcaller", false, true } }) do
+		got = nil
+		p.style, p.classicArt = case[1], case[3] == true
+		ns.Prompt:ApplyStyle()
+		local r = ns.Prompt:Regions()
+		local art = (r.look or r.dress or {}).paintedArt
+		local g = art and art.on and art.g or { hangL = 0, hangR = 0 }
+		if not got then
+			fail(scenario, case[1] .. ": the button's click area is never set")
+		elseif math.abs(got[1] + g.hangL) > 0.01 or math.abs(got[2] + g.hangR) > 0.01 or got[3] ~= 0 or got[4] ~= 0 then
+			fail(scenario, ("%s: the art hangs %.1f and %.1f past the button, and its click area is let out %.1f and %.1f")
+				:format(case[1], g.hangL, g.hangR, -got[1], -got[2]))
+		elseif case[2] ~= nil and (got[2] < -1) ~= case[2] then
+			fail(scenario, ("%s: the right end's insets are %.1f"):format(case[1], got[2]))
+		end
+	end
+end)
+
+-- Minimal has no box, and every press drew one over its brush stroke and its icon.
+for _, effects in ipairs({ "full", "calm" }) do
+	with("third-prompt: a verdict on Minimal leaves the icon alone and has no hard end (" .. effects .. ")", function(ns, scenario)
+		local r, ends = ns.Prompt:Regions(), nil
+		r.fill.SetGradient = function(_, _, from, to) ends = { from, to } end
+		ns.Prompt:ShowOutcome("cast", ANNA, "favour returned")
+		if box(r.fill).x0 < box(r.icon).x1 then fail(scenario, "the colour lies over the icon") end
+		if not ends or ends[2].a ~= 0 or not (ends[1].a > 0) then fail(scenario, "the colour does not run out at its far end") end
+	end, { tree = true, setup = function(_, p) p.style, p.effects = "minimal", effects end })
+end
+
+-- A class colour is kept exactly on a dark ground: too near it, it gets an outline.
+for _, case in ipairs({ { "ribbon", "DEATHKNIGHT", "c41e3a", "OUTLINE" }, { "ribbon", "SHAMAN", "0070dd", "OUTLINE" },
+	{ "glass", "DEATHKNIGHT", "c41e3a", "OUTLINE" }, { "glass", "MAGE", "3fc7eb", "" } }) do
+	with(("third-prompt: a class colour too near its ground is outlined (%s, %s)"):format(case[2], case[1]), function(ns, scenario, p)
+		_G.RAID_CLASS_COLORS = { [case[2]] = { colorStr = "ff" .. case[3] } }
+		p.classColor = true
+		ns.Prompt:ApplyStyle()
+		ns.Prompt.state.current.class = case[2]
+		ns.Prompt:Paint(ns.Prompt.state.current, 0)
+		local fs = ns.Prompt.regions.nameText
+		if not tostring(fs:GetText()):find("|cff" .. case[3], 1, true) then fail(scenario, "the name is written " .. tostring(fs:GetText())) end
+		local flags = fs._font and fs._font.flags or ""
+		if flags ~= case[4] then fail(scenario, ("the name's outline is %q, not %q"):format(flags, case[4])) end
+		-- The verdict over it is no class's, and stands as it always did.
+		ns.Prompt:ShowOutcome("cast", ANNA, "favour returned")
+		if (fs._font and fs._font.flags or "") ~= "" then fail(scenario, "the verdict is outlined too") end
+		-- Shadow and outline on the text off means off.
+		Mock.advance(3)
+		p.textShadow = false
+		ns.Prompt:ApplyStyle()
+		ns.Prompt.state.current.class = case[2]
+		ns.Prompt:Paint(ns.Prompt.state.current, 0)
+		if (fs._font and fs._font.flags or "") ~= "" then fail(scenario, "outlined with Shadow and outline on the text off") end
+	end, { tree = true, people = ONE, globals = { "RAID_CLASS_COLORS" }, setup = function(_, p) p.style = case[1] end })
+end
+
+-- A long name is cut at its end, so the word that says yes or no comes before it.
+do
+	local scenario = "third-prompt: in every language the verdict stands before the name"
+	for _, code in ipairs({ "deDE", "esES", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW" }) do
+		local file = io.open(dir .. "/Locales/" .. code .. ".lua", "rb")
+		local text = file and file:read("*a") or ""
+		if file then file:close() end
+		for _, key in ipairs({ "|cffff8080could not buff|r |cffffffff%s|r", "|cff8ce88cbuffed|r |cffffffff%s|r",
+			"|cffff8080could not cure|r |cffffffff%s|r", "|cff8ce88ccured|r |cffffffff%s|r", "|cffe8e0a0sent to|r |cffffffff%s|r" }) do
+			local at = select(2, text:find("L[\"" .. key .. "\"] = \"", 1, true))
+			local value = at and text:match("^[^\n]*", at + 1) or ""
+			local verdict, name = value:find(key:sub(1, 10), 1, true), value:find("%s", 1, true)
+			if not (verdict and name and verdict < name) then fail(scenario, code .. " writes " .. value) end
+		end
+	end
+end
+
 -- The words the line above says already are left out: four lines read "in your group".
 with("third-prompt: the list says a reason once, not on every line", function(ns, scenario, p)
 	ns.db.profile.sources.strangers = true

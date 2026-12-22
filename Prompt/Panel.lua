@@ -975,7 +975,18 @@ function Prompt:ApplyStyleNow()
 		if paintedX then self:DressPainted(p, dress, paintedX, fontPath, twoLine, countSize, chipWidth) end
 		S.accentPainted = nil
 	end
+	self:PlaceHits(dress)
 	self:Refresh()
+end
+
+-- The ends of a painted bar that hang past the prompt take the click, the drag and
+-- the tooltip as its middle does; without a painting, the prompt's own edges. From
+-- ApplyStyle alone, so never in a fight.
+function Prompt:PlaceHits(look)
+	if not R.button.SetHitRectInsets then return end
+	local art = look and look.paintedArt
+	local g = art and art.on and art.g
+	R.button:SetHitRectInsets(g and -(g.hangL or 0) or 0, g and -(g.hangR or 0) or 0, 0, 0)
 end
 
 -- ApplyStyle for a look from Looks/: the regions only the three looks here
@@ -1020,6 +1031,7 @@ function Prompt:ApplyLook(p, look)
 	local above = QueueGoesAbove()
 	S.queueAbove = above
 	local textX, chipRoom = look:Apply(p, above)
+	self:PlaceHits(look)
 	-- The look lays the rows out itself (PaintQueue); each name's click area
 	-- hangs off the row's own text.
 	self:PlaceRows(p, look)
@@ -1151,14 +1163,16 @@ do
 			local keyL = g.keyX - g.keyW / 2
 			-- Never further right than the framed look always had it, seven in
 			-- from the prompt's edge (a small prompt's painting hangs past it).
-			local chipRight = math.min(keyUp and (keyL - 3) or (g.keyX + chipWidth / 2), p.width - 7)
+			local chipRight = math.min(keyUp and (keyL - 3) or (g.keyX + math.min(chipWidth, g.keyW) / 2), p.width - 7)
 			R.countChip:ClearAllPoints()
 			R.countChip:SetPoint("RIGHT", R.art, "TOPLEFT", chipRight, -g.keyY)
 			-- With the keycap down the words have the well to its end, EDGE_ROOM
-			-- in from the prompt's edge as ever; with it up they stop short of it.
-			local wide = keyUp and (keyL - 4 + EDGE_ROOM) or p.width
-			local room = p.showCount and (wide - (chipRight - chipWidth) + 1) or EDGE_ROOM
-			return setmetatable({ width = wide, bgColor = self.ground }, { __index = p }), g.textX, room
+			-- in from the prompt's edge as ever; with it up they stop short of it
+			-- (fit.edgeRoom, as DressPainted says it: PlaceLines hangs their ends
+			-- from the prompt's edge).
+			fit.edgeRoom = keyUp and math.ceil(p.width - (keyL - 4)) or nil
+			local room = p.showCount and math.ceil(p.width - (chipRight - chipWidth)) + 1 or fit.edgeRoom or EDGE_ROOM
+			return setmetatable({ bgColor = self.ground }, { __index = p }), g.textX, room
 		end
 
 		-- The keycap and its letter: up while a key is bound and Show my key on
@@ -1489,7 +1503,7 @@ do
 	local FIGHT_TONE = 0.86
 	-- The smallest the painting's core may be drawn against the prompt's height.
 	local SMALLEST = 0.9
-	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line }) or nil
+	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line, washFades = true }) or nil
 
 	local function Box(t, x0, y0, x1, y1)
 		t:ClearAllPoints()
@@ -1544,10 +1558,10 @@ do
 			R.countChip:ClearAllPoints()
 			R.countChip:SetPoint("RIGHT", R.art, "TOPLEFT", chipRight, -g.keyY)
 			-- With the keycap down the words have the pane to its end; with it up
-			-- they stop short of it.
-			local wide = keyUp and (keyL - 4 + EDGE_ROOM) or p.width
-			local room = p.showCount and (wide - (chipRight - chipWidth) + 1) or EDGE_ROOM
-			return setmetatable({ width = wide }, { __index = p }), g.textX, room
+			-- they stop short of it (fit.edgeRoom, as on the framed look).
+			fit.edgeRoom = keyUp and math.ceil(p.width - (keyL - 4)) or nil
+			local room = p.showCount and math.ceil(p.width - (chipRight - chipWidth)) + 1 or fit.edgeRoom or EDGE_ROOM
+			return p, g.textX, room
 		end
 
 		-- The keycap and its letter: up while a key is bound and Show my key on
@@ -1622,7 +1636,10 @@ do
 			R.crackFrame:ClearAllPoints()
 			R.crackFrame:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT", g.textX, -(foot - CRACK_INSET))
 			R.crackFrame:SetPoint("BOTTOMRIGHT", R.art, "TOPLEFT", g.textX + (x1 - g.textX) * (1 - CRACK_END), -(foot - CRACK_INSET))
-			Box(R.resultFill, g.socketX - g.socketR, g.top, x1, g.wellBottom)
+			-- From just before the words, clear of the icon, and running out to
+			-- nothing at its far end (washFades, read in PaintOutcome): a brush
+			-- stroke has no straight edge for it to stop at.
+			Box(R.resultFill, g.textX - 6, g.top + 2, x1, g.wellBottom - 2)
 		end
 
 		function Minimal:Apply(p, above)

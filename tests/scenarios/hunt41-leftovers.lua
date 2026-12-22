@@ -244,7 +244,10 @@ do
 			lib.SetLine(fs, medium)
 			local plainFlags = fit.flags
 			fit.flags = "OUTLINE"
+			calls.width = 0
 			lib.SetLine(fs, medium)
+			-- An outlined letter is wider: the size is worked out again, not remembered.
+			if calls.width == 0 then fail(scenario, "with a new outline the line was not measured again") end
 			if not (fs._font and fs._font.flags == "OUTLINE") then
 				fail(scenario, "a new outline was not put on the line: " .. tostring(fs._font and fs._font.flags))
 			end

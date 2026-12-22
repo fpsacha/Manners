@@ -199,7 +199,8 @@ def measure(rp, snap):
         lum = luminance(under[ring])
         out.append((line, float(np.percentile(c, 10)), float(c.min()), rp.plain_text(r.get("text")),
                     [round(float(v), 3) for v in mean],
-                    [round(float(np.percentile(lum, 10)), 4), round(float(np.percentile(lum, 90)), 4)]))
+                    [round(float(np.percentile(lum, 10)), 4), round(float(np.percentile(lum, 90)), 4)],
+                    "OUTLINE" in ((r.get("font") or {}).get("flags") or "")))
     return out, full_img
 
 
@@ -228,10 +229,10 @@ def audit(job):
             for world in worlds(look, state, reason):
                 snap["backdrop"] = world
                 lines, img = measure(rp, snap)
-                for line, p10, low, text, colour, ground in lines:
+                for line, p10, low, text, colour, ground, outlined in lines:
                     row = {"look": look, "size": size, "state": state, "reason": reason, "frame": i + 1,
                            "world": world or "dusk", "line": line, "p10": round(p10, 2), "low": round(low, 2),
-                           "text": text, "colour": colour, "ground": ground}
+                           "text": text, "colour": colour, "ground": ground, "outlined": outlined}
                     found.append(row)
                     if keep and (line not in worst or p10 < worst[line][0]):
                         worst[line] = (p10, img.copy())
@@ -258,10 +259,21 @@ def where(row):
     return ", ".join(bits)
 
 
+def exact_class(row):
+    """Whether a name is in a class colour as the game has it."""
+    return row["line"] == "name" and any(
+        all(abs(a - b) < 0.015 for a, b in zip(row["colour"], colour))
+        for colour in CLASS_COLOURS)
+
+
 def table(found, looks):
     """look -> line -> the worst measurement by its 10th percentile."""
     worst = {}
     for row in found:
+        # An exact class colour is held to 3 to 1, or to the thin outline the name
+        # takes under it (Prompt/Text.lua, LineFlags), which is not measured.
+        if row["outlined"] and exact_class(row):
+            continue
         cur = worst.setdefault(row["look"], {}).get(row["line"])
         if cur is None or row["p10"] < cur["p10"]:
             worst[row["look"]][row["line"]] = row
@@ -273,11 +285,9 @@ def table(found, looks):
             if not row:
                 continue
             flag = ""
-            exact_class = line == "name" and any(
-                all(abs(a - b) < 0.015 for a, b in zip(row["colour"], colour))
-                for colour in CLASS_COLOURS)
-            if not exact_class and row["p10"] < FLOORS[line]:
-                flag = "  UNDER %.1f" % FLOORS[line]
+            floor = 3.0 if exact_class(row) else FLOORS[line]
+            if row["p10"] < floor:
+                flag = "  UNDER %.1f" % floor
                 under.append((look, line, row))
             out.append("%-13s %-7s %6.2f %6.2f  %s%s" % (look, line, row["p10"], row["low"], where(row), flag))
     return "\n".join(out), under
