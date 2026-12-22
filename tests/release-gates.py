@@ -24,6 +24,7 @@ import install_package
 import jobs
 import make_whatsnew
 import project_rules
+import read_report
 import release
 import make_combat_actions
 import unused_lua
@@ -504,6 +505,10 @@ if not missing_combat_tables_are_refused():
     failures.append("missing combat tables generated a partial action catalog")
 if not generated_rows_keep_distinct_heal_variants():
     failures.append("generated combat rows collapsed distinct heal or duplicate defense variants")
+
+report = read_report.read(Path(read_report.SAMPLE).read_text(encoding="utf-8"))[0]
+if not any(" MARK held back: " in line for line in report["why"]):
+    failures.append("read_report.py leaves out what held the prompt back when a player marked the moment")
 
 if failures:
     for failure in failures:

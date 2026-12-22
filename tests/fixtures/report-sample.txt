@@ -90,7 +90,7 @@ body: #showtooltip / /click MannersBar
 21:07:01 outcome [Person 1] failed: Out of range.
 21:08:00 fight a fight started
 21:08:20 MARK marked: in a fight yes; none; map 1429, a capital false
-21:08:20 MARK prompt: empty, nothing holding it back
+21:08:20 MARK held back: your own buffs: held back -- you are in a city or an inn, and Remind me of my own buffs in cities and inns is off.
 21:08:40 fight the fight ended
 21:08:40 fight fight summary: 40s; prompt up; rota none; fight key 0 presses; cure shown 1 times, 12 reads, 2 withheld; break free lit 0 times
 21:09:00 prompt [Person 2] on the prompt: motw, owed

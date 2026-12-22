@@ -1,5 +1,5 @@
 # The third pass over the project's own guides and the tools a release goes through
-# (tools/release.py, tests/setversion.py, tools/housekeeping.py, tools/make_whatsnew.py):
+# (tools/release.py, tests/setversion.py, tools/housekeeping.py, tools/make_whatsnew.py, tools/read_report.py):
 # each fault put back has to be caught by the check that names it in tests/release-gates.py.
 #
 # Run by selftest.py with mutate() in scope.
@@ -46,3 +46,8 @@ mutate("tools/make_whatsnew.py",
        "    if True:\n",
        "third-docs-dev: release notes may be any length",
        expect="release-gates: release notes of more than twenty entries were let through", script=G)
+mutate("tools/read_report.py",
+       "    return out + marked + held[-3:], queue[:4]\n",
+       "    return out + held[-3:], queue[:4]\n",
+       "third-docs-dev: what held the prompt back at a mark is left out of the report's reasons",
+       expect="release-gates: read_report.py leaves out what held the prompt back when a player marked the moment", script=G)

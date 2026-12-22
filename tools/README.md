@@ -626,7 +626,8 @@ python tools/read_report.py --selftest    # on tests/fixtures/report-sample.txt
 
 It prints the version, the client line and the class, the category and the
 player's words, *why nothing was offered* (every line of the report that says a rule or a
-switch holds the prompt back, the last three reasons on the trail, the queue as it stood),
+switch holds the prompt back, what held it at each Mark this moment, the last three
+reasons on the trail, the queue as it stood),
 *presses that came to nothing* (a count and the last reason for each person, and what was
 held off them), the errors grouped by where they came from with a count, the
 self-test's FAIL and WARN lines, the settings that differ from the defaults (the

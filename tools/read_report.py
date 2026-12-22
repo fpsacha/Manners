@@ -110,8 +110,9 @@ def fight_summaries(lines, n=3):
 
 
 def why_nothing(found):
-    """Every line that says why nothing was offered, each once; the last three
-    states the prompt was held in; and the queue as it stands."""
+    """Every line that says why nothing was offered, each once; what held the
+    prompt back at each Mark this moment; the last three states it was held in;
+    and the queue as it stands."""
     out = []
     for name, lines in found.items():
         for line in lines:
@@ -119,9 +120,11 @@ def why_nothing(found):
             # The trail's own go below, where their time is of use.
             if WHY.search(line) and not TRAIL_LINE.match(line) and line not in out:
                 out.append(line)
-    held = [l for l in trail_lines(found) if (TRAIL_LINE.match(l) or [None] * 3)[2] == "hold"]
+    trail = [m for m in map(TRAIL_LINE.match, trail_lines(found)) if m]
+    marked = [m.group(0) for m in trail if m.group(2) == "MARK" and m.group(3).startswith("held back: ")]
+    held = [m.group(0) for m in trail if m.group(2) == "hold"]
     queue = [l.strip() for l in found.get("The queue now", []) if l.strip()]
-    return out + held[-3:], queue[:4]
+    return out + marked + held[-3:], queue[:4]
 
 
 def presses_lost(found):
@@ -278,6 +281,8 @@ def selftest():
     need("why nothing was offered", any(l.startswith("battleground -- the game hides") for l in out["why"])
          and sum(1 for l in out["why"] if "nobody of your team is offered" in l) == 1
          and out["why"][-1].startswith("21:05:00 hold snoozed") and "why nothing was offered:\n  battleground" in printed)
+    need("what held the prompt back at a mark", any(l.startswith("21:08:20 MARK held back: your own buffs")
+                                                    for l in out["why"]))
     need("the queue", out["queue"] == ["1 waiting", "1. Person 1 -- motw, owed, priority 1"])
     need("presses lost", out["lost"] == {"Person 1": [1, "Out of range."]} and len(out["held"]) == 1
          and "1x Person 1 -- last: Out of range." in printed)

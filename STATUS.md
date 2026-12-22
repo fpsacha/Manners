@@ -14,10 +14,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   yet. Its builders work on branches `b-<package>` in `Manners-wt-b-<package>`, merged into `everything` one at a
   time and removed then. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
 - **For the next release:** see `## Unreleased` in `CHANGELOG.md`. One release for the whole pass.
-- **Waiting on the owner:** vanima81's racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking):
+- **Waiting on the owner:** a CurseForge ask for the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking):
   `Modules/Combat/Racials.lua` leaves them out, since a fight shows no need for them to read.
-- **Owed a reply:** Meta1337 (`{class}`, the line that names nobody, the ask by emote), once this is out. Issue 155 is
-  open: another addon's error, no line of it from Manners. 140 and 156 are closed.
+- **Owed a reply:** the CurseForge comment that asked for `{class}`, the line that names nobody and the ask by emote,
+  once this is out. Issue 155 is open: another addon's error, no line of it from Manners. 140 and 156 are closed.
 - **Next:** merge what is left of the pass, `python tools/check.py --release`, the Selftest on GitHub, the release.
 - **Watch out:** never build the dead-player map marker (issue 140: outside Manners' core). Look for a reply before
   posting one.
