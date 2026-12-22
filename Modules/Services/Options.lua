@@ -232,7 +232,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 
 	args.courtesyTarget = {
 		type = "toggle", name = L["Offer water and food to my target"],
-		desc = L["Out of a fight, a friendly player you target is offered water and food for their level, or food alone if they have no mana. Nothing is offered while they are out of trade range."],
+		desc = L["Out of a fight, a friendly player you target is offered water and food for their level, or food alone if they have no mana. With none in your bags, you conjure it first; the trade waits until they are close enough."],
 		order = 71.00, width = "full",
 		hidden = function() return not Courtesy.Has("courtesyRefresh") end,
 		disabled = function() return InCombatLockdown() or api:ModuleActive("services") ~= true end,

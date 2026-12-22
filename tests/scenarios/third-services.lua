@@ -21,17 +21,19 @@ end
 
 -- ================================================================ the page
 
--- One session as `class` with a page of the window open, every spell known, and
--- everything put back.
+-- One session as `class` with a page of the window open, every spell known (or
+-- `opts.known`), Services the only module there with `opts.alone`, and everything
+-- put back.
 local function window(scenario, class, body, opts)
 	opts = opts or {}
 	Mock.reset()
 	Mock.setFlavour(opts.flavour or "camelot")
 	Mock.class = class
-	Mock.knownSpells = setmetatable({}, { __index = function() return true end })
+	Mock.knownSpells = opts.known or setmetatable({}, { __index = function() return true end })
 	local ok, err = pcall(function()
-		local ns = load(scenario)
+		local ns = load(scenario, opts.alone)
 		if not ns then return end
+		if opts.alone and not H.loadModule(scenario, "Modules/Services/Manners_Services.toc") then return end
 		drive(scenario, ns)
 		ns.Guard("probe", ns.ProbeCapabilities)
 		ns.Prompt:ExitTest()
@@ -277,6 +279,59 @@ do
 		end
 	end
 end
+
+-- With nothing to put on a prompt every control of the old tab is hidden, the
+-- modules' with it: a rogue found neither the note nor anything else, and a retail
+-- warlock without My Buffs none of the switches that would have given him a prompt.
+do
+	local scenario = P .. "a class with no prompt finds its services, or the word that it has none"
+	for _, view in ipairs({ "full", "simple" }) do
+		for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
+			window(scenario, "ROGUE", function(ns, UI)
+				local who = "ROGUE on " .. flavour .. ", " .. view .. " view"
+				if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- " .. who .. " has a prompt") return end
+				if not UI.RowShown("who.servicesNone") then fail(scenario, who .. ": nothing says why the page is empty") end
+				if UI.RowShown("who.servicesAsked") then fail(scenario, who .. ": a switch with nothing under it") end
+			end, { view = view, flavour = flavour, known = {} })
+		end
+		window(scenario, "WARLOCK", function(ns, UI)
+			if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the warlock has a prompt") return end
+			for _, key in ipairs({ "healthstone", "summon", "soulstone" }) do openFold(ns, UI, "services." .. key) end
+			for _, key in ipairs({ "servicesAsked", "courtesyHealthstones", "courtesySummons", "courtesySoulstone" }) do
+				if not UI.RowShown("who." .. key) then
+					fail(scenario, ("a warlock without My Buffs does not see %s in the %s view"):format(key, view))
+				end
+			end
+			if UI.RowShown("who.servicesNone") then fail(scenario, "a warlock is told there is nothing for the class") end
+			-- And they are what gives him one.
+			ns.db.profile.sources.asked = true
+			UI.RowFor("who.courtesySoulstone").item.def.set(nil, true)
+			if not ns.OptionsPage.HasPrompt() then fail(scenario, "with Soulstones on the warlock still has no prompt") end
+		end, { view = view, flavour = "mainline", alone = true })
+	end
+end
+
+-- People who ask me in chat stands on People alone for a class with no service:
+-- this page's reset turned it off there, unseen.
+do
+	local scenario = P .. "the page's reset leaves a switch that is not on it"
+	for _, case in ipairs({ { "DRUID", true }, { "PRIEST", true }, { "MAGE", false } }) do
+		window(scenario, case[1], function(ns, UI)
+			local sources = ns.db.profile.sources
+			sources.asked = true
+			ns.RefreshOptionsDisplay()
+			if UI.RowShown("who.servicesAsked") == case[2] then
+				fail(scenario, "SKIPPED -- the switch is " .. (case[2] and "" or "not ") .. "on a " .. case[1] .. "'s page")
+				return
+			end
+			if ns.OptionsPage.ResetPage("services") ~= true then fail(scenario, "SKIPPED -- the reset did not run") return end
+			if sources.asked ~= case[2] then
+				fail(scenario, case[1] .. (case[2] and " loses People who ask me in chat, which is not on the page"
+					or " keeps People who ask me in chat, which leads the page"))
+			end
+		end)
+	end
+end
 Mock.reset()
 
 -- ============================================================ the requests
@@ -456,7 +511,8 @@ do
 	for _, case in ipairs({
 		{ "WARLOCK", "healthstone", "party1", { 11730 }, { "healthstone pls", "major healthstone pls", "create healthstone (major) pls" },
 			{ "hs pls", "cookie pls" } },
-		{ "WARLOCK", "soulstone", "party1", { 20757 }, { "soulstone pls", "major soulstone pls", "soul stone pls" }, { "ss pls" } },
+		{ "WARLOCK", "soulstone", "party1", { 20757 }, { "soulstone pls", "major soulstone pls", "soul stone pls" },
+			{ "soulstone pls on me", "ss pls" } },
 		{ "WARLOCK", "summon", "party1", { 698 }, { "summon pls", "ritual of summoning pls" }, { "summ pls", "sum pls" } },
 		{ "MAGE", "water", "party1", { 10140 }, { "conjured water pls", "mage water pls", "conjured crystal water pls", "conjure water pls" },
 			{ "water pls" } },
@@ -482,7 +538,7 @@ do
 					end
 				end
 			end
-			if case[2] ~= "soulstone" and not heard(case[6][1]) then
+			if not heard(case[6][1]) then
 				fail(scenario, ("%q is not heard with short words on"):format(case[6][1]))
 			end
 		end)
@@ -679,6 +735,88 @@ do
 		if #ns.standingRequests ~= 1 or not ns.standingRequests[1].keys["courtesy:food"] then
 			fail(scenario, #ns.standingRequests .. " requests of one person stand")
 		end
+	end)
+end
+
+-- "Water pls", and "food pls" with the window open and the water in it: the first
+-- came back, was taken for something asked since, and the food was lost.
+do
+	local scenario = P .. "two requests answered in one trade both come back when it is called off"
+	scene(scenario, { class = "MAGE", known = { 10140, 28612 }, bags = { [8079] = 20, [22895] = 20 } }, function(ns, w, names)
+		ns.db.profile.sources.courtesyRefresh = true
+		local function press(words)
+			hear(ns, "PARTY", words, "party1")
+			local stage, entry = offered(ns, "party1")
+			if stage ~= "trade" then
+				fail(scenario, ("SKIPPED -- %q gets no trade (%s): %s"):format(words, tostring(stage), said(ns)))
+				return false
+			end
+			ns.Courtesy.Pressed(entry, { isBar = false }, GetTime())
+			return true
+		end
+		if not press("water pls") then return end
+		names.NPC, w.partner = names.party1, "party1"
+		Mock.frameEvent("TRADE_SHOW")
+		-- The window that is open is what a second press puts its item in.
+		local frame = rawget(_G, "TradeFrame")
+		rawset(_G, "TradeFrame", { IsShown = function() return true end })
+		local pressed = press("food pls")
+		rawset(_G, "TradeFrame", frame)
+		if not pressed then return end
+		if w.trade[1] ~= 8079 or w.trade[2] ~= 22895 then
+			fail(scenario, ("SKIPPED -- the window holds %s and %s"):format(tostring(w.trade[1]), tostring(w.trade[2])))
+			return
+		end
+		Mock.frameEvent("TRADE_CLOSED")
+		names.NPC, w.trade = nil, {}
+		Mock.runTimers(2)
+		local list = ns.standingRequests
+		local keys = list[1] and list[1].keys or {}
+		if #list ~= 1 or not keys["courtesy:water"] or not keys["courtesy:food"] then
+			fail(scenario, ("%d stand, with water %s and food %s"):format(#list,
+				tostring(keys["courtesy:water"]), tostring(keys["courtesy:food"])))
+		end
+	end)
+end
+
+-- Pulled with the window open: the request was in the trade as the fight began, so
+-- nothing held it, and its half minute ran out while nothing could be offered. Held
+-- once, as every request is, or chained pulls would keep it for the whole dungeon.
+do
+	local scenario = P .. "a trade called off in a fight is held through it, once, as every request is"
+	scene(scenario, { class = "MAGE", known = { 10140, 28612 }, bags = { [8079] = 20, [22895] = 20 } }, function(ns, w, names)
+		ns.db.profile.sources.courtesyRefresh = true
+		-- The trade is opened and filled, the pull comes, it closes, and the fight goes on.
+		local function round()
+			local _, entry = offered(ns, "party1")
+			if not entry then fail(scenario, "SKIPPED -- no trade is offered: " .. said(ns)) return false end
+			ns.Courtesy.Pressed(entry, { isBar = false }, GetTime())
+			names.NPC, w.partner = names.party1, "party1"
+			Mock.frameEvent("TRADE_SHOW")
+			if not w.trade[1] then fail(scenario, "SKIPPED -- nothing went into the trade") return false end
+			ns.HoldRequestsForFight()
+			Mock.inCombat = true
+			Mock.advance(3)
+			Mock.frameEvent("TRADE_CLOSED")
+			names.NPC, w.trade = nil, {}
+			Mock.runTimers(2)
+			Mock.advance(90)
+			Mock.inCombat = false
+			ns.RequestsAfterFight()
+			return true
+		end
+		hear(ns, "PARTY", "water pls", "party1")
+		hear(ns, "PARTY", "food pls", "party2")
+		if not round() then return end
+		if offered(ns, "party2") ~= "trade" then
+			fail(scenario, "SKIPPED -- the request beside it is not offered after the fight: " .. said(ns))
+			return
+		end
+		if offered(ns, "party1") ~= "trade" then
+			fail(scenario, "after the fight the one whose trade was called off is offered nothing: " .. said(ns))
+			return
+		end
+		if round() and offered(ns, "party1") then fail(scenario, "it stands through a second fight as well") end
 	end)
 end
 

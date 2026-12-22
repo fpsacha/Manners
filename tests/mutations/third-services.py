@@ -87,6 +87,28 @@ mutate(PAGE,
        "order = 13.984, hidden = function() return true end,\n",
        "third-services: a class with no service finds an empty page",
        expect=NONE, script=S)
+ALONE = P + "a class with no prompt finds its services, or the word that it has none"
+mutate("Options/Who.lua",
+       " and key ~= \"servicesNone\" then\n",
+       " then\n",
+       "third-services: a rogue finds an empty page",
+       expect=ALONE, script=S)
+mutate("Options/Who.lua",
+       "\t\t\tand not key:find(\"^courtesy\") and key ~= \"servicesAsked\" and",
+       "\t\t\tand",
+       "third-services: a retail warlock without My Buffs finds no service to turn on",
+       expect=ALONE, script=S)
+RESET = P + "the page's reset leaves a switch that is not on it"
+mutate("Options/Advanced.lua",
+       "\t\treturn path == \"sources.asked\" and #(_G.MannersAPI:ServiceKinds() or {}) == 0\n",
+       "",
+       "third-services: the reset turns off a switch that is not on the page",
+       expect=RESET, script=S)
+mutate("Options/Advanced.lua",
+       "\t\treturn path == \"sources.asked\" and #(_G.MannersAPI:ServiceKinds() or {}) == 0\n",
+       "\t\treturn path == \"sources.asked\"\n",
+       "third-services: the reset leaves the switch that leads the page",
+       expect=RESET, script=S)
 
 # ------------------------------------------------ what each client gives
 SELF = P + "Slow Fall and Levitate are given only where the game casts them at somebody else"
@@ -141,6 +163,11 @@ mutate(MODULE,
        "\t\t\t\tif true then\n",
        "third-services: nicknames read with full names only",
        expect=NAMES, script=S)
+mutate(MODULE,
+       "\tsoulstone = { \"soulstone pls\" },\n",
+       "",
+       "third-services: a soulstone asked for in a longer sentence is not heard",
+       expect=NAMES, script=S)
 WHO = P + "a choice about fights or places leaves who is answered as it was"
 mutate(MODULE,
        "\tif config == nil or (config.scopes == nil and config.enabled == nil) then return true end\n",
@@ -185,7 +212,7 @@ mutate(MODULE,
        "third-services: your target is left alone after a trade called off",
        expect=OFF, script=S)
 mutate(MODULE,
-       "\t\t\t\trequest.expires = math.max(request.expires or 0, now + 30)\n",
+       "\t\t\t\tback.expires = math.max(back.expires or 0, now + 30)\n",
        "",
        "third-services: a request put back has run out already",
        expect=OFF, script=S)
@@ -199,6 +226,22 @@ mutate(MODULE,
        "\t\t\tif true then\n",
        "third-services: a trade called off brings back an older request",
        expect=P + "a trade called off does not bring back what they have asked again", script=S)
+mutate(MODULE,
+       "\t\t\t\tif other == request or other == back then\n",
+       "\t\t\t\tif other == request then\n",
+       "third-services: of two requests in one trade called off one is lost",
+       expect=P + "two requests answered in one trade both come back when it is called off", script=S)
+HELD = P + "a trade called off in a fight is held through it, once, as every request is"
+mutate(MODULE,
+       "\t\t\t\tif InCombatLockdown() and not back.held then back.fight = true end\n",
+       "",
+       "third-services: a trade called off in a fight has run out by its end",
+       expect=HELD, script=S)
+mutate(MODULE,
+       "\t\t\t\tif InCombatLockdown() and not back.held then back.fight = true end\n",
+       "\t\t\t\tif InCombatLockdown() then back.fight = true end\n",
+       "third-services: a trade called off is held through one fight after another",
+       expect=HELD, script=S)
 mutate(MODULE,
        "\t\tCalledOff()\n\t\tns.Guard(\"courtesy trade\", Courtesy.TradeOpened)\n",
        "\t\tForgetTrade()\n\t\tns.Guard(\"courtesy trade\", Courtesy.TradeOpened)\n",

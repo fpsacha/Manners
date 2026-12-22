@@ -115,8 +115,8 @@ mutate("Options/Advanced.lua",
 
 # Services' reset without the switch that leads its page.
 mutate("Options/Advanced.lua",
-       "\t\"sources.asked\",\n\tkeep = function() return not ModuleActive(\"services\") end,\n",
-       "\tkeep = function() return not ModuleActive(\"services\") end,\n",
+       "\t\"sources.asked\",\n\tkeep = function(path)\n\t\tif not ModuleActive(\"services\") then return true end\n",
+       "\tkeep = function(path)\n\t\tif not ModuleActive(\"services\") then return true end\n",
        "settings-fix: Services' reset leaves People who ask me in chat",
        expect="settings-fix: Services' reset puts People who ask me in chat back", script=S)
 

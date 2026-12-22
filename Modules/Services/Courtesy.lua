@@ -417,6 +417,9 @@ local SHORT = {
 	food = { "food", "foods", "bread", "essen", "brot", "nourriture", "bouffe", "comida",
 		"pan", "cibo", "еда", "хлеб", "음식", "빵", "求面包", "求麵包", "求吃的", "来点面包", "來點麵包" },
 	healthstone = { "hs", "cookie", "cookies", "생석", "糖", "求糖", "来个糖", "來個糖" },
+	-- Two words together are read inside a longer sentence ("soulstone pls on me"),
+	-- where "soulstone" alone, beside words that are not small, is not (Named).
+	soulstone = { "soulstone pls" },
 	waterwalking = { "water walk", "walk on water" },
 	summon = { "summ", "sum", "beschwören", "invoc", "invocar", "призови", "求拉", "拉我", "拉一下" },
 }
@@ -1774,17 +1777,20 @@ end
 -- The trade was called off: the items are back in the bags, so what they were for
 -- is asked for again, half a minute at least, and your target may be offered
 -- them at once. Not over something they have asked for since (Requests.lua keeps
--- one request a person).
+-- one request a person). Two requests answered in the one window come back as one,
+-- the last they made (`back`), which is why it is read from the end.
 local function TakeBack(trade)
 	local list, now = ns.standingRequests, GetTime()
 	if trade.who ~= nil then rest[trade.who] = nil end
 	aimed.at = nil
-	for _, each in ipairs(trade.answered) do
+	local back
+	for i = #trade.answered, 1, -1 do
+		local each = trade.answered[i]
 		local request = each.request
 		if type(request) == "table" and not request.targeted and type(list) == "table" then
 			local stands, newer = false, false
 			for _, other in ipairs(list) do
-				if other == request then
+				if other == request or other == back then
 					stands = true
 				elseif other.guid and request.guid and other.guid == request.guid
 					or not (other.guid and request.guid) and SameName(other.short, request.short) then
@@ -1792,9 +1798,13 @@ local function TakeBack(trade)
 				end
 			end
 			if not newer then
-				for key in pairs(each.keys) do request.keys[key] = true end
-				request.expires = math.max(request.expires or 0, now + 30)
-				if not stands then list[#list + 1] = request end
+				back = back or request
+				for key in pairs(each.keys) do back.keys[key] = true end
+				back.expires = math.max(back.expires or 0, now + 30)
+				-- In a fight it is held as one that stood at the start is, once
+				-- (Requests.lua, HoldRequestsForFight): it was in the window then.
+				if InCombatLockdown() and not back.held then back.fight = true end
+				if not stands then list[#list + 1] = back end
 			end
 		end
 	end
