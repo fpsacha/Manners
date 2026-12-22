@@ -9,7 +9,7 @@ mutate("Favours.lua",
        expect="switches-fix: no thank in a raid with the raid switch on", script=S)
 
 mutate("Core.lua",
-       "if not off and self.db.profile.loginLine == false then\n",
-       "if false then\n",
+       "if not off and (greeted or self.db.profile.loginLine == false) then\n",
+       "if not off and greeted then\n",
        "switches-fix: the login line is said with its switch off",
        expect="switches-fix: unticked, no line is said at login", script=S)

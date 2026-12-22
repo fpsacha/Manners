@@ -66,3 +66,106 @@ do
 		end
 	end)
 end
+
+-- --------------------------------------------------------- the first login
+do
+	-- A new player's login in the client's order: the module chooser's window a
+	-- second in, the greeting at two.
+	local function login(scenario, setup)
+		Mock.reset()
+		Mock.sv = {}
+		Mock.class = "MAGE"
+		if setup then setup() end
+		local ns = load(scenario)
+		if not ns then return nil end
+		drive(scenario, ns)
+		ns.KeyNudge = nil
+		Mock.frameEvent("PLAYER_ENTERING_WORLD", true, false)
+		Mock.printed = {}
+		H.withEmptyPrompt(function() Mock.runTimers(1) Mock.runTimers(1) end)
+		return ns, table.concat(Mock.printed, "\n")
+	end
+
+	local function lines(text)
+		return select(2, text:gsub("\n", "\n")) + 1
+	end
+
+	local short = "third-own: the first login says two lines while the window it opened is over the prompt"
+	local ns, said = login(short)
+	if ns and not ns.OptionsOpen() then
+		fail(short, "SKIPPED -- the chooser's window did not open")
+	elseif ns then
+		if lines(said) ~= 2 or not said:find("one click buffs them back", 1, true)
+			or not said:find("Close the window to see where the prompt will be", 1, true) then
+			fail(short, "it said: " .. said)
+		end
+		-- And the second line is true: the sample waits behind the window, for as long
+		-- as it is open, and is there once it is shut.
+		Mock.advance(300)
+		H.withEmptyPrompt(function() ns.addon:Tick() end)
+		ns.CloseOptions()
+		Mock.advance(10)
+		H.withEmptyPrompt(function() ns.addon:Tick() end)
+		if not (ns.Prompt:InTest() and ns.Prompt:GetButton():IsShown()) then
+			fail(short, "nothing stands where the prompt will be once the window is shut")
+		end
+		-- It goes by itself, and nobody asked for it: not a word.
+		Mock.printed = {}
+		Mock.advance(20)
+		H.withEmptyPrompt(function() ns.addon:Tick() end)
+		if ns.Prompt:InTest() then fail(short, "the sample never went") end
+		if #Mock.printed > 0 then
+			fail(short, "the end of a sample nobody asked for was said: " .. table.concat(Mock.printed, " | "))
+		end
+	end
+
+	-- The whole of it is one command away, and the command's own preview says when
+	-- it starts and stops.
+	local full = "third-own: /manners welcome still tells the whole of it"
+	ns = login(full)
+	if ns then
+		Mock.printed = {}
+		H.withEmptyPrompt(function() ns.addon:HandleSlash("welcome") end)
+		said = table.concat(Mock.printed, "\n")
+		if not (said:find("/manners macro", 1, true) and said:find("pretend name", 1, true)) then
+			fail(full, "it said: " .. said)
+		end
+		ns.CloseOptions()
+		Mock.printed = {}
+		H.withEmptyPrompt(function() ns.addon:HandleSlash("test") end)
+		if not table.concat(Mock.printed, "\n"):find("preview off", 1, true) then
+			fail(full, "/manners test put the sample away without a word")
+		end
+		Mock.printed = {}
+		H.withEmptyPrompt(function() ns.addon:HandleSlash("test") end)
+		if not table.concat(Mock.printed, "\n"):find("preview on", 1, true) then
+			fail(full, "/manners test did not say what it put up")
+		end
+		ns.Prompt:ExitTest(nil, true)
+	end
+
+	-- The login after it: the one line it always was, and the greeting no more.
+	local later = "third-own: the login line is back on the login after the greeting"
+	ns = login(later, function() Mock.sv.char = { welcomed = true } end)
+	if ns then
+		said = table.concat(Mock.printed, "\n")
+		if not said:find("watching for buffs", 1, true) or said:find("one click buffs", 1, true) then
+			fail(later, "it said: " .. said)
+		end
+	end
+
+	-- A character with nothing learned: what is missing, as a sentence.
+	local none = "third-own: a character with nothing learned is told so in a sentence"
+	ns = login(none, function()
+		Mock.class = "PRIEST"
+		Mock.knownSpells = {}
+		Mock.sv.char = { welcomed = true }
+	end)
+	if ns then
+		said = table.concat(Mock.printed, "\n")
+		if not said:find("nothing to offer for now: you have not learned a buff yet.", 1, true) then
+			fail(none, "it said: " .. said)
+		end
+	end
+	Mock.reset()
+end

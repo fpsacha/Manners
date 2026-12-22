@@ -1819,7 +1819,7 @@ local VANILLA_SET = {
 	-- Classes with nothing to give, so the options screen can say so plainly.
 	-- Not the shaman since 1.11.11: Season of Discovery's Earth Shield (above)
 	-- is in the client for every realm, and a shaman who has not engraved it is
-	-- one who has learned nothing yet ("no buff learned"), as a warlock before
+	-- one who has learned nothing yet (ns.NothingToCast says so), as a warlock before
 	-- Unending Breath. Totems are placed, not cast on a person. Forever, whose
 	-- shaman cannot learn it, keeps him here (CAMELOT_SET).
 	without = {

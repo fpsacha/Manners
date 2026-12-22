@@ -372,7 +372,7 @@ local function StartPreview()
 	-- Not over an unlocked prompt: the mock-up would stand where "Drag to move"
 	-- is, and Move the prompt put that there. Show the prompt still asks.
 	if not ns.db.profile.prompt.locked then return end
-	ns.Prompt:ToggleTest()
+	ns.Prompt:ToggleTest(true)
 end
 
 -- Opening Look starts it, unless the player stopped it while the window was

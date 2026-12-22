@@ -11040,8 +11040,10 @@ end
 -- A login, up to and including the delay the greeting hangs off. Returns
 -- everything said from the moment the world was ready, or nil if the session
 -- would not start at all -- which is a different failure and says so.
-local function firstLogin(ns)
+-- `met`: a character greeted on an earlier login, who hears the login line instead.
+local function firstLogin(ns, met)
 	if not pcall(function() ns.addon:OnInitialize() end) then return nil end
+	if met then ns.db.char.welcomed = true end
 	if not pcall(function() ns.addon:OnEnable() end) then return nil end
 	Mock.printed = {}
 	-- Nothing has been said yet: the greeting is parked on the same two-second
@@ -13276,7 +13278,7 @@ Mock.reset()
 -- ------------------------------------------------------------------ 202
 -- The login line for a class with nothing to cast says so.
 --
--- "Ready to cast nothing -- no buff learned", on every login, to a rogue --
+-- "nothing to offer for now: you have not learned a buff yet", on every login, to a rogue --
 -- which suggests there is one to learn. The greeting and /manners debug both
 -- give this character the one honest sentence, and this line was a third,
 -- different one.
@@ -13286,8 +13288,8 @@ Mock.class = "ROGUE"
 ns = load("the login line for a class with nothing to cast")
 if ns then
 	local scenario = "the login line for a class with nothing to cast"
-	local said = firstLogin(ns) or ""
-	if said:find("no buff learned", 1, true) then
+	local said = firstLogin(ns, true) or ""
+	if said:find("not learned a buff yet", 1, true) then
 		fail(scenario, "a rogue is told there is a buff to learn: " .. said)
 	end
 end
@@ -14078,7 +14080,7 @@ Mock.reset()
 -- whether it had been switched off. The walk skipped it and offered Might; the
 -- login line said "Ready to cast Blessing of Wisdom", and so did the preview,
 -- Roll a few and {spell}. And a priest with all three spells learned and all
--- three switched off was told "no buff learned" -- and greeted with a promise
+-- three switched off was told that she had learned none -- and greeted with a promise
 -- of a prompt and a preview of one that would never appear.
 
 -- What the addon says it is about to cast everywhere but the queue: {spell} in
@@ -14131,7 +14133,7 @@ for _, case in ipairs({
 			profile.buff.kingsFirst = false
 		end)
 		ns = saved and load(scenario)
-		local said = ns and firstLogin(ns)
+		local said = ns and firstLogin(ns, true)
 		if not said then
 			fail(scenario, "SKIPPED -- the session would not start")
 		else
@@ -14181,8 +14183,9 @@ do
 		if not said then
 			fail(scenario, "SKIPPED -- the session would not start")
 		else
-			local line = said:match("build[^\n]*") or said
-			if line:find("no buff learned", 1, true) then
+			local later = load(scenario)
+			local line = later and firstLogin(later) or said
+			if line:find("not learned a buff yet", 1, true) then
 				fail(scenario, "three learned spells, all switched off, reported as none"
 					.. " learned: " .. line)
 			elseif not line:find("switched off", 1, true) then
@@ -14197,8 +14200,7 @@ do
 					.. " appear")
 				ns.Prompt:ExitTest()
 			end
-			local greeting = said:gsub("^[^\n]*\n?", "")
-			if not greeting:find("switched off", 1, true) then
+			if not said:find("switched off", 1, true) then
 				fail(scenario, "the greeting does not say why nothing will be offered: " .. said)
 			end
 		end
@@ -14243,7 +14245,10 @@ for _, case in ipairs({
 		elseif ns.db.profile.buff.choice ~= case.pin then
 			fail(scenario, "SKIPPED -- the pin did not survive the login")
 		else
-			local line = said:match("build[^\n]*") or said
+			-- What the greeting put up, before the login after it reads the file.
+			local shown = ns.Prompt:InTest()
+			ns = load(scenario)
+			local line = ns and firstLogin(ns) or said
 			local token, rolled = namedSpell(ns)
 			if case.want then
 				if not line:find(case.want, 1, true) then
@@ -14266,7 +14271,7 @@ for _, case in ipairs({
 						.. ns.BuffName(ns.ResolveBuff(true)) .. " under a pin on an unlearned"
 						.. " spell")
 				end
-				if ns.Prompt:InTest() then
+				if shown then
 					fail(scenario, "the greeting put up a preview of a prompt that will never"
 						.. " appear")
 				end

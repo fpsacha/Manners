@@ -5400,7 +5400,7 @@ function ns.NothingToCast()
 	if pinned and not ns.IsBuffKnown(pinned) then
 		return L["%s is pinned and not learned on this character"]:format(ns.BuffName(pinned))
 	end
-	if not caps.anyKnown then return L["no buff learned"] end
+	if not caps.anyKnown then return L["you have not learned a buff yet"] end
 	local db = addon.db and addon.db.profile
 	local skip = db and db.buff and db.buff.skip
 	for _, buff in ipairs(ns.GetClassBuffs(playerClass) or {}) do
@@ -7361,8 +7361,16 @@ function addon:OnEnable()
 		local ownLive = not buff and ns.OwnBuffsLive()
 		-- ...or with nothing at all of its own, and asking switched on (Ask.lua).
 		local asking = not buff and nothingToGive and not ownLive and ns.AskLive ~= nil and ns.AskLive()
-		if not off and self.db.profile.loginLine == false then
-			-- Say a line at login, unticked: nothing.
+		-- On this character's first login, what the thing is for, on the same delay
+		-- (nothing printed before the chat frame exists is seen); guarded, and told
+		-- whether the line under it says the profile is off. Said instead of that
+		-- line, which is for the logins after it.
+		local char = self.db.char
+		local met = char.welcomed or char.welcomeWaits
+		ns.Guard("Welcome", ns.Welcome, false, off)
+		local greeted = not met and (char.welcomed or char.welcomeWaits)
+		if not off and (greeted or self.db.profile.loginLine == false) then
+			-- Greeted, or Say a line at login switched off: nothing.
 		elseif asking and not off then
 			self:Print(L["version |cffffd100%s|r -- this class has no buffs for other players, so Manners asks them for theirs."]
 				:format(tostring(ns.BUILD)))
@@ -7384,16 +7392,12 @@ function addon:OnEnable()
 		else
 			-- Translators: its own sentence, since the slot above takes a
 			-- spell's name and a reason does not fit there in every language.
-			self:Print(L["version |cffffd100%s|r watching for buffs. Ready to cast |cffffd100nothing -- %s|r."]:format(
+			self:Print(L["version |cffffd100%s|r -- nothing to offer for now: %s."]:format(
 				tostring(ns.BUILD), ns.NothingToCast()))
 		end
 		ns.SayAnchorCarried()
 		-- The macro an older version made, while nothing else is going on.
 		ns.SettleOldMacro()
-		-- On this character's first login, what the thing is for, on the same delay
-		-- (nothing printed before the chat frame exists is seen); guarded, and told
-		-- whether the line above said the profile is off.
-		ns.Guard("Welcome", ns.Welcome, false, off)
 		-- Later, once the login's own lines have scrolled by: how to put Manners on a key, while it has none.
 		if ns.KeyNudge then C_Timer.After(ns.KEY_NUDGE_AFTER, function() ns.Guard("key reminder", ns.KeyNudge, true) end) end
 	end)

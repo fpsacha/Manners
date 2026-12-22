@@ -17,3 +17,31 @@ mutate("Core.lua",
        "event == \"OnProfileLost\" and not carried\n",
        "third-own: an old profile switched to is never carried over",
        expect="third-own: a profile from before the modules is still carried over when it is switched to", script=S)
+
+# ------------------------------------------------ the first login
+SHORT = "third-own: the first login says two lines while the window it opened is over the prompt"
+mutate("Commands.lua",
+       "\tlocal brief = not force and addon.db.profile.enabled and ns.OptionsOpen and ns.OptionsOpen()\n",
+       "\tlocal brief = false\n",
+       "third-own: the whole tour is said under the open window",
+       expect=SHORT, script=S)
+mutate("Core.lua",
+       "\t\tif not off and (greeted or self.db.profile.loginLine == false) then\n",
+       "\t\tif not off and self.db.profile.loginLine == false then\n",
+       "third-own: the login line is said on top of the greeting",
+       expect=SHORT, script=S)
+mutate("Core.lua",
+       "\t\tlocal greeted = not met and (char.welcomed or char.welcomeWaits)\n",
+       "\t\tlocal greeted = char.welcomed or char.welcomeWaits\n",
+       "third-own: the login line is never said again after the greeting",
+       expect="third-own: the login line is back on the login after the greeting", script=S)
+mutate("Prompt/Refresh.lua",
+       "\tquiet = quiet or S.testQuiet\n",
+       "",
+       "third-own: the end of the greeting's sample is said",
+       expect=SHORT, script=S)
+mutate("Prompt/Refresh.lua",
+       "\t\tS.testQuiet = quiet\n",
+       "",
+       "third-own: /manners test puts the sample away without a word",
+       expect="third-own: /manners welcome still tells the whole of it", script=S)

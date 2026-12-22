@@ -371,7 +371,7 @@ do
 			local text = table.concat(Mock.printed, "\n")
 			if text:find("no buffs", 1, true) or text:find("stranger nearby", 1, true) then
 				fail(scenario, "the greeting is not true for one who has learned none: " .. text)
-			elseif not text:find("no buff learned", 1, true) then
+			elseif not text:find("you have not learned a buff yet", 1, true) then
 				fail(scenario, "the greeting does not say nothing is learned: " .. text)
 			end
 		end)
