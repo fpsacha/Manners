@@ -291,7 +291,7 @@ do
 	local scenario = "third-phrases: a line left out stays out under its mended words"
 	with(scenario, {}, function(ns, speech)
 		local RP = ns.InCharacter
-		local lines = strings({ RP.RACE, RP.GENERAL, RP.SAME })
+		local lines = strings({ RP.RACE, RP.FACTION, RP.GENERAL, RP.CLASS, RP.SAME })
 		for old, now in pairs(RP.RESPELLED) do
 			if not lines[now] then fail(scenario, "no such line: " .. now) end
 			if lines[old] then fail(scenario, "still said as it was: " .. old) end
