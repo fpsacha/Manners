@@ -411,7 +411,7 @@ withBF("fightbuttons: feared while it cools it shows dim", function(ns, scenario
 	lose("FEAR")
 	if (wotf(ns)) ~= 1 then fail(scenario, "SKIPPED -- not lit") return end
 	Mock.pressBinding(WOTF_COMMAND)
-	Mock.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-wotf", 7744)
+	Mock.deliver(ns.BreakFree.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-wotf", 7744)
 	lose("FEAR")
 	local alpha = wotf(ns)
 	if alpha ~= 0.6 then fail(scenario, "feared while it cools reads " .. tostring(alpha)) end
@@ -496,7 +496,7 @@ do
 					"Mend Pet: its tooltip does not name " .. tostring(where) .. ": " .. table.concat(Mock.tooltip, " | "))
 			end
 		end
-		event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
+		Mock.deliver(ns.MendPet.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
 		if (mend(ns)) ~= 0 then fail(scenario, "still there straight after Mend Pet: " .. tostring((mend(ns)))) end
 		Mock.runTimers(5.1)
 		if (mend(ns)) ~= 1 then fail(scenario, "not lit again once the heal was over: " .. tostring((mend(ns)))) end
@@ -788,7 +788,7 @@ do
 		if not button then fail(scenario, "no button made for a hunter with a pet") return end
 		pull(ns)
 		health(40)
-		local up, left = tooltipLeft(button, function() event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136) end)
+		local up, left = tooltipLeft(button, function() Mock.deliver(ns.MendPet.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136) end)
 		if not up then fail(scenario, "SKIPPED -- no tooltip while it is lit") end
 		if (mend(ns)) ~= 0 then fail(scenario, "SKIPPED -- it did not fade") end
 		if left then fail(scenario, "its tooltip hangs over nothing") end

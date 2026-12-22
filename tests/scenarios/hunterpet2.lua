@@ -855,7 +855,7 @@ do
 		event("UNIT_HEALTH", "pet")
 		Mock.runTimers(0.2)
 		if mendShows(ns) ~= 1 then fail(scenario, "not lit at 40%") return end
-		event("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
+		Mock.deliver(ns.MendPet.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
 		if mendShows(ns) ~= 0 then fail(scenario, "lit again straight after Mend Pet, whose heal runs on") end
 		Mock.runTimers(15.1)
 		if mendShows(ns) ~= 1 then fail(scenario, "not lit again once the heal is over") end

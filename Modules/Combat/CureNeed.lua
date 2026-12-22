@@ -28,8 +28,9 @@
 --            shows the debuff's icon and a border of its kind's colour; the game
 --            shows and hides it, and Lua may not even ask it whether it is shown
 --            in a fight (DenyTaintedAccessWhenAurasAreSecret).
---   mark     a ring and the cure's icon, dim, on the holder: the first of two
---            clicks (Prompt/CureFight.lua), drawn by Lua.
+--   mark     a ring and the cure's icon, dim, on the holder, and "Click again to
+--            cure" beside them: the first of two clicks (Prompt/CureFight.lua),
+--            drawn by Lua.
 --
 -- THE PROBE. Once, at the first button made, protected (setup): a container is
 -- made and given a unit and a slot. If the client refuses any of it, or has no
@@ -43,6 +44,7 @@
 -- a fight, with the holder hidden, the boxes cost nothing.
 
 local ns = assert(MannersAPI:ModuleContext("combat"), "Manners module API is missing")
+local L = ns.L
 local caps = ns.caps
 local plain = ns.plain
 
@@ -161,6 +163,10 @@ function CureNeed.Attach(index, button)
 	ring:SetPoint("TOPLEFT", mark, "TOPLEFT", -8, 8)
 	ring:SetPoint("BOTTOMRIGHT", mark, "BOTTOMRIGHT", 8, -8)
 	ring:SetVertexColor(1, 0.82, 0.2)
+	-- Where the button's own first line stands, which is empty while only the game knows.
+	local again = mark:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	again:SetPoint("BOTTOMLEFT", mark, "RIGHT", 4, 1)
+	again:SetText(L["Click again to cure"])
 	mark:Hide()
 	need.mark, need.hint = mark, hint
 	needs[index] = need
@@ -170,6 +176,12 @@ end
 -- Whether a button has the game's display under it.
 function CureNeed.Has(index)
 	return needs[index] ~= nil and probed == true
+end
+
+-- Whether a click takes two here, for the settings: the game's display shows the need, or
+-- will once it has been asked for (Probe).
+function CureNeed.TwoClicks()
+	return caps.secretRestrictions == true and probed ~= false
 end
 
 -- The kinds a button's boxes show (a set of the client's words: "Curse",

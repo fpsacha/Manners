@@ -121,8 +121,8 @@ mutate(CF,
        expect="curefight: a raid's buffs in a fight read nobody's debuffs", script=S)
 
 mutate(CF,
-       "\tif flushDue then return end\n",
-       "",
+       "\tif flushDue or refused then return end\n",
+       "\tif refused then return end\n",
        "curefight: every event queues its own flush",
        expect="curefight: a burst of debuffs is read once a person", script=S)
 

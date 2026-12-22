@@ -14,8 +14,8 @@ mutate(BF,
        expect=ARMED, script=S)
 
 mutate(BF,
-       "\tif bright then\n\t\tglow:Show()\n",
-       "\tif bright then\n\t\tbutton:Show()\n\t\tglow:Show()\n",
+       "\tif bright then\n\t\tnameText:SetText(",
+       "\tif bright then\n\t\tbutton:Show()\n\t\tnameText:SetText(",
        "breakfree: the paint shows the button in a fight",
        expect=ARMED, script=S)
 
@@ -151,14 +151,14 @@ mutate(BF,
 mutate("Clicks.lua",
        "\tif not pending then return end\n\t-- No break-free test here:",
        "\tif not pending then return end\n\tlocal bf = ns.BreakFree and ns.BreakFree.frame\n"
-       "\tif bf and bf._events and bf._events.UNIT_SPELLCAST_SUCCEEDED then return end\n\t-- No break-free test here:",
+       "\tif bf and bf.unitEvents and bf.unitEvents.UNIT_SPELLCAST_SUCCEEDED then return end\n\t-- No break-free test here:",
        "breakfree: its cast settles the prompt's press",
        expect="breakfree: its key then a prompt press settles the favour (ready)", script=S)
 
 mutate("Clicks.lua",
        "\tif not pending then return end\n\t-- No break-free test here:",
        "\tif not pending then return end\n\tlocal bf = ns.BreakFree and ns.BreakFree.frame\n"
-       "\tif bf and bf._events and bf._events.UNIT_SPELLCAST_SUCCEEDED then return end\n\t-- No break-free test here:",
+       "\tif bf and bf.unitEvents and bf.unitEvents.UNIT_SPELLCAST_SUCCEEDED then return end\n\t-- No break-free test here:",
        "breakfree: a press of the disarmed button holds the prompt's settle",
        expect="breakfree: its key then a prompt press settles the favour (switched off)", script=S)
 

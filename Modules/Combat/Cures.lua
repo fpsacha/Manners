@@ -169,7 +169,8 @@ local SETS = { camelot = OLD, vanilla = OLD, tbc = OLD, mists = MISTS, mainline 
 -- debuffs never removed
 --
 -- By the debuff's spell id, per client: what must not be removed, or cannot
--- usefully be. Each id is that client's own (SpellName at the builds above).
+-- usefully be. Each id is that client's own (SpellName at the builds above), and
+-- tools/audit_ids.py finds an Unstable Affliction left out.
 ---------------------------------------------------------------------------
 
 local DENY = {
@@ -199,12 +200,26 @@ local DENY = {
 		-- Unstable Affliction, ranks 1 to 3: damage and a silence for whoever
 		-- dispels it.
 		[30108] = true, [30404] = true, [30405] = true,
+		-- The same, cast by the game's own creatures.
+		[34438] = true, [34439] = true, [35183] = true, [43522] = true,
+		-- Curse of Boundless Agony: "When removed this Curse jumps to a
+		-- nearby target", so the raid chooses that moment and place.
+		[45032] = true, [45034] = true,
 		[28169] = true, -- Mutating Injection, as above
 		[24306] = true, -- Delusions of Jin'do, as above
 		[16468] = true, -- Mother's Milk, as above
 	},
 	mists = {
 		[30108] = true, -- Unstable Affliction: damage and a silence for whoever dispels it
+		-- The same, cast by the game's own creatures.
+		[34438] = true, [34439] = true, [35183] = true, [43522] = true, [65812] = true,
+		[45032] = true, [45034] = true, -- Curse of Boundless Agony, as above
+		-- What each does the moment it goes, by the client's own words, so the raid chooses
+		-- when and where. Wrack: "bounces to two nearby allies".
+		[89421] = true, [89435] = true,
+		[133597] = true, -- Dark Parasite: "will morph into a Dark Plague"
+		[138609] = true, -- Matter Swap: "swaps places with its most distant ally", and hurts both
+		[139822] = true, -- Cinders: "a pool of flames is created at the target's location"
 		-- Vampiric Touch: with Sin and Punishment (131556) "the dispeller is
 		-- instantly feared in horror".
 		[34914] = true,
@@ -213,6 +228,11 @@ local DENY = {
 		-- Unstable Affliction, both of the casts retail has: "If dispelled,
 		-- deals ... damage to the dispeller and silences them for 4 sec."
 		[1259790] = true, [1219045] = true,
+		-- The same, of the older ones the client still holds: the game's own creatures',
+		-- then the class's from before.
+		[34438] = true, [34439] = true, [35183] = true, [43522] = true, [65812] = true, [156954] = true,
+		[211513] = true, [233490] = true, [233496] = true, [233497] = true, [233498] = true, [233499] = true,
+		[251502] = true, [285142] = true, [285143] = true, [285144] = true, [285145] = true, [285146] = true,
 		-- Vampiric Touch: "If Vampiric Touch is dispelled, the dispeller flees
 		-- in Horror for 3 sec."
 		[34914] = true,

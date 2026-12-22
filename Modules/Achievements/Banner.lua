@@ -10,7 +10,8 @@
 --     two events that say so are registered only while there is something to tell.
 --   * The banner slides in, holds three seconds and a half and fades. The mouse
 --     over it keeps it there; a click opens its card, a right-click puts it away.
---     It moves by one OnUpdate, there only while it is up.
+--     It moves by one OnUpdate, there only while it is up. With Animations on Calm
+--     it only fades: no slide, no light across its shield.
 
 local api = assert(MannersAPI, "Manners is required")
 local ns = assert(api:ModuleContext("achievements"), "Manners module API is missing")
@@ -201,13 +202,14 @@ end
 -- Where the banner is `at` seconds in: its slide, how much of it there is, and
 -- the light that crosses the shield once and is gone.
 local function Pose(b, at)
+	local calm = api:GetProfile().prompt.effects == "calm"
 	local into = math.max(0, math.min(1, at / IN))
-	local off = 1 - into
+	local off = calm and 0 or 1 - into
 	b.art:ClearAllPoints()
 	b.art:SetPoint("TOPLEFT", b, "TOPLEFT", 0, SLIDE * off * off)
 	b.art:SetAlpha(at <= IN + HOLD and into or math.max(0, 1 - (at - IN - HOLD) / OUT))
 	local light = (at - SHINE_AT) / SHINE
-	local lit = light > 0 and light < 1
+	local lit = not calm and light > 0 and light < 1
 	b.glint:SetShown(lit)
 	b.glow:SetShown(lit)
 	if lit then

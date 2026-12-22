@@ -83,7 +83,7 @@ mutate(CF,
        expect="cure-people: the line says click the person's button with no key, and keeps the key line with one", script=S)
 
 mutate(CF,
-       "\t\t\t\tperson.nameText:SetText(colour and (\"|c\" .. colour .. who .. \"|r\") or who)\n",
+       "\t\t\t\tperson.nameText:SetText(text)\n",
        "\t\t\t\tperson.nameText:SetText(\"\")\n",
        "cure-people: a person's button shows no name",
        expect="cure-people: in a fight the button of the one who needs the cure lights, the rest stay dark", script=S)

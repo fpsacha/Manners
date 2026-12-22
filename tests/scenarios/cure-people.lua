@@ -267,7 +267,7 @@ do
 			fail(s, "the debug line: " .. table.concat(ns.CureFightLines(), " / "))
 		end
 		local line = ns.CureFight:Look(1).key:GetText() or ""
-		if line ~= "target Hugo and click" then fail(s, "the line with the setting off: " .. line) end
+		if line ~= "Cursed -- target Hugo and click" then fail(s, "the line with the setting off: " .. line) end
 	end)
 end
 
@@ -279,7 +279,7 @@ do
 		world.debuffs.party2 = { { kind = "Curse", left = 30 } }
 		landed("party2")
 		local line = ns.CureFight:Look(1).key:GetText() or ""
-		if line ~= "click Hugo's button" then fail(s, "no key: " .. line) end
+		if line ~= "Cursed -- click Hugo's button" then fail(s, "no key: " .. line) end
 	end)
 	with(s, { key = "F" }, function(ns, world)
 		pull(ns)
@@ -287,7 +287,7 @@ do
 		world.debuffs.party2 = { { kind = "Curse", left = 30 } }
 		landed("party2")
 		local line = ns.CureFight:Look(1).key:GetText() or ""
-		if line ~= "point at Hugo and press F" then fail(s, "a key bound: " .. line) end
+		if line ~= "Cursed -- point at Hugo and press F" then fail(s, "a key bound: " .. line) end
 	end)
 end
 
@@ -427,7 +427,7 @@ do
 			heard[#heard + 1] = tostring(name) .. "/" .. tostring(inGroup)
 		end)
 		local function said() return table.concat(heard, ", ") end
-		local function went(id) Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", id) end
+		local function went(id) Mock.deliver(ns.CureFight.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", id) end
 		pull(ns)
 		drain()
 		world.debuffs.party2 = { { kind = "Curse", left = 30 } }

@@ -132,7 +132,7 @@ do
 		end
 		if person(1, 3):IsShown() then fail(s, "premise: Hugo's button is on the screen") end
 		local line = look.key:GetText() or ""
-		if line ~= "target Hugo and click" then
+		if line ~= "Cursed -- target Hugo and click" then
 			fail(s, "the line sends the player to a button that is not on the screen: '" .. line .. "'")
 		end
 	end)
@@ -158,7 +158,7 @@ do
 		Mock.castLog = {}
 		Mock.clickAt(b)
 		local cast = Mock.castLog[1]
-		if line == "click Gwen's button" and cast and cast.spell ~= "Cure Poison" then
+		if line == "Poisoned -- click Gwen's button" and cast and cast.spell ~= "Cure Poison" then
 			fail(s, "a plain click as the line says casts " .. tostring(cast.spell) .. " at a poison")
 		end
 		-- The tooltip says the same.

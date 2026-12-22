@@ -7,6 +7,7 @@ ns.CombatLayout = Layout
 
 local GAP = 10
 local USUAL = 30
+Layout.GAP = GAP
 
 function Layout.Size(profile)
 	profile = profile or {}
@@ -80,6 +81,19 @@ function Layout.PlaceRight(button, relative, profile, key)
 	Layout.Words(button, size)
 end
 
+-- The glow of a lit button: a pulse, or with Animations on Calm the same light standing
+-- still. Off, both are put away. Regions alone, so a fight may have it.
+function Layout.Glow(glow, pulse, on)
+	local loops = on and ns.Prompt.lib.FullEffects()
+	if loops then
+		if not pulse:IsPlaying() then pulse:Play() end
+	else
+		pulse:Stop()
+		glow:SetAlpha(on and 0.6 or 1)
+	end
+	glow:SetShown(on)
+end
+
 function Layout.PlaceBelow(button, relative, profile)
 	button:ClearAllPoints()
 	button:SetPoint("TOP", relative, "BOTTOM", 0, -GAP)
@@ -88,16 +102,36 @@ function Layout.PlaceBelow(button, relative, profile)
 	Layout.Words(button, size)
 end
 
+-- Whether a box w wide and h high, centred at x, y from the buff prompt's centre, is
+-- clear of the prompt.
+function Layout.Clear(x, y, w, h)
+	local hw, hh = ns.Moments.Around()
+	return not hw or math.abs(x) >= hw + w / 2 or math.abs(y) >= hh + h / 2
+end
+
+-- Whether that box is on the screen too (a button past the edge is pushed back, onto the
+-- one beside it) and clear of the break-free button: at its own place, else at the
+-- prompt's right.
+function Layout.Roomy(x, y, w, h)
+	local hw, _, screen = ns.Moments.Around()
+	if screen and (x - w / 2 < screen[1] or x + w / 2 > screen[2] or y - h / 2 < screen[3] or y + h / 2 > screen[4]) then
+		return false
+	end
+	if not (hw and ns.BreakFree and ns.BreakFree.Applies()) then return true end
+	local size = Layout.Size(ns.db.profile.prompt)
+	local bx, by = Layout.Spot("@breakfree")
+	if not bx then bx, by = hw + GAP + size / 2, 0 end
+	return math.abs(x - bx) >= (w + size) / 2 or math.abs(y - by) >= (h + size) / 2
+end
+
 -- Whether the place at the right of a button centred at x, y (from the buff prompt's
 -- centre) is clear of the prompt, for a column of `rows` buttons there: a cover on the
 -- prompt would take every click of it for the whole fight.
 local function RightClear(profile, x, y, rows)
-	local hw, hh = ns.Moments.Around()
-	if not hw then return true end
 	local size = Layout.Size(profile)
 	local step = size + GAP
 	for n = 0, rows - 1 do
-		if math.abs(x + step) < hw + size / 2 and math.abs(y - n * step) < hh + size / 2 then return false end
+		if not Layout.Clear(x + step, y - n * step, size, size) then return false end
 	end
 	return true
 end

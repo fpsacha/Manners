@@ -38,7 +38,8 @@
 -- button must not take one, so in the default setting its mouse is off (set
 -- out of a fight, in Refresh and at the pull: the client refuses it under the
 -- lockdown) and only the key casts; All fight, or no key bound, leaves the
--- click on. The prompt, when it is on the screen, says the same (PaintPrompt,
+-- click on, and then a cover over it takes the clicks while it is out of sight
+-- (Cover). The prompt, when it is on the screen, says the same (PaintPrompt,
 -- from Prompt/Refresh.lua's combat branch).
 --
 -- WHAT IT KNOWS
@@ -118,7 +119,12 @@ local UNSURE_SECONDS = 10
 local FALLBACK_ICON = "Interface\\Icons\\Spell_Shadow_RaiseDead"
 local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 
-local button, header, icon, glow, pulse, nameText, keyText, cooldown, fader
+local button, header, icon, glow, pulse, nameText, keyText, cooldown, fader, cover
+-- Between the pull and the release: the cover stands only then.
+local fightOn = false
+-- Whether the button takes a click, as SetMouse last left it: the client changes it in no
+-- fight, whatever is picked in the settings meanwhile.
+local mouseOn = false
 -- Where the move mode keeps this button (moments.places), with the cards' places.
 local KEY = "@breakfree"
 local armedMacro, placedKey, paintedKey
@@ -363,6 +369,12 @@ local function Fade(self)
 	end
 end
 
+-- The cover over a button that takes a click and cannot be seen. Never while a loss of
+-- control is still being read: that press may be the one that matters.
+local function Cover()
+	cover:SetShown(fightOn and fadeTo == 0 and mouseOn and not retrying)
+end
+
 -- Its own regions and its alpha, which the client lets an addon change in a
 -- fight. Out of sight unless afflicted (or All fight): bright while afflicted
 -- and ready; dim, with the sweep while it cools. Answers whether it is lit.
@@ -377,30 +389,29 @@ local function Paint()
 	local to = bright and 1 or (shown and (always and 0.35 or 0.6) or 0)
 	local key = tostring(bright) .. ":" .. tostring(cooling and readyAt) .. ":" .. tostring(keyLabel)
 		.. ":" .. tostring(info and info.name) .. ":" .. tostring(always) .. ":" .. tostring(to)
-	if key == paintedKey then return bright end
+	if key == paintedKey then
+		Cover()
+		return bright
+	end
 	paintedKey = key
 	if bright and not lit then litCount = litCount + 1 end
 	lit = bright
 	SetTo(to)
+	Cover()
+	Layout.Glow(glow, pulse, bright)
 	if info then icon:SetTexture(info.icon) end
 	if to == 0 then
 		-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
 		if _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end
-		if pulse then pulse:Stop() end
-		glow:Hide()
 		nameText:SetText("")
 		keyText:SetText("")
 		if type(cooldown.Clear) == "function" then cooldown:Clear() end
 		return bright
 	end
 	if bright then
-		glow:Show()
-		if pulse and not pulse:IsPlaying() then pulse:Play() end
 		nameText:SetText("|cffffd100" .. tostring(info.name) .. "|r")
 		keyText:SetText(keyLabel and L["press %s to break free"]:format(keyLabel) or L["click to break free"])
 	else
-		if pulse then pulse:Stop() end
-		glow:Hide()
 		nameText:SetText("")
 		keyText:SetText("")
 	end
@@ -463,7 +474,8 @@ local function PreClick(_, mouse)
 	waitUntil = GetTime() + SUCCEED_SECONDS
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you broke free instead"]) end
-	BreakFree.frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+	-- Your own casts alone: WoW Forever and retail hide whose anybody else's was.
+	BreakFree.frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 	local info = Known()
 	ns.Trail("press", "pressed: break free (" .. tostring(info and info.name) .. ")"
 		.. (afflicted and ", afflicted" or ", not afflicted"))
@@ -510,6 +522,9 @@ function BreakFree:Create()
 	button:SetFrameStrata("MEDIUM")
 	button:SetClampedToScreen(true)
 	button:RegisterForClicks("AnyDown")
+	-- Above the covers of the cure's buttons (their level + 10), which may stand on the same
+	-- place: a level cannot change in a fight, and the click of a feared player is this one's.
+	button:SetFrameLevel(button:GetFrameLevel() + 20)
 	-- A key press is a down click: without this the client takes it as neither
 	-- the action nor a release while ActionButtonUseKeyDown is off (Panel.lua).
 	button:SetAttribute("pressAndHoldAction", true)
@@ -552,6 +567,14 @@ function BreakFree:Create()
 		if index <= 5 then button:SetAttribute("type" .. index, "none") end
 		button:SetAttribute("*type" .. index, "none")
 	end
+	-- The cover (as the cure's, CureFight.lua): with no key bound the button must take a
+	-- click in a fight, so while it is out of sight this frame takes it instead, and the
+	-- click casts nothing. It is not protected, so a fight may put it up and down.
+	cover = CreateFrame("Frame", nil, button)
+	cover:SetAllPoints(button)
+	cover:SetFrameLevel(button:GetFrameLevel() + 10)
+	cover:EnableMouse(true)
+	cover:Hide()
 	button:SetScript("PreClick", PreClick)
 	button:SetScript("OnEnter", OnEnter)
 	button:SetScript("OnLeave", OnLeave)
@@ -587,7 +610,8 @@ end
 -- one: at Refresh and at the pull, before it.
 local function SetMouse()
 	if not button or InCombatLockdown() then return end
-	button:EnableMouse(Always() or keyLabel == nil)
+	mouseOn = Always() or keyLabel == nil
+	button:EnableMouse(mouseOn)
 end
 
 -- From a scan (Core.lua, TickBody) when Wanted says something changed, and as
@@ -665,6 +689,8 @@ end
 -- for the next fight.
 function BreakFree:Release()
 	promptPainted, iconBefore, litShown = false, nil, false
+	-- Told to stop in the middle of a fight (the module off), the cover stays up.
+	fightOn = fightOn and InCombatLockdown()
 	-- A guess ends with the fight.
 	lostAt, lossEventIndex, guessed, retrying = nil, nil, false, false
 	Read()
@@ -754,7 +780,6 @@ end
 
 local function OnEvent(event, unit, spare, spellId)
 	if event == "UNIT_SPELLCAST_SUCCEEDED" then
-		if unit ~= "player" then return end
 		local now = GetTime()
 		if not (waitUntil and now <= waitUntil) then
 			BreakFree.frame:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED")
@@ -785,7 +810,7 @@ local function OnEvent(event, unit, spare, spellId)
 		ReadKey()
 		SetMouse()
 		lit, litCount = false, 0
-		paintedKey = nil
+		paintedKey, fightOn = nil, true
 		Paint()
 		-- No button where the switch is off or Manners is: nothing to fade.
 		if button then

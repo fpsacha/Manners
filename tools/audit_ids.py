@@ -61,6 +61,8 @@ client's DB2 tables from wago.tools, for the build .claude/docs/data-sources.md 
                      SHOUT_YARDS)
   ChrRaces, ChrClasses   RP.FAMILY's race files, every class token, and ns.MANA_CLASSES
                      against each class's DisplayPower
+  Spell's text       Cures.lua's debuffs never removed: every id is the client's, and every Unstable
+                     Affliction whose text punishes the dispeller, whoever casts it, is among them
   (gaps)             friendly auras of 5 minutes or more that one class teaches and the addon
                      holds nowhere: printed as NOTEs, for a human to judge (Mists' Commanding
                      Shout was one until the set gave it to the warrior; Classic Era's
@@ -690,7 +692,18 @@ def addon_dump(flavour):
     src = open(os.path.join(HERE, "audit_ids.lua"), encoding="utf-8").read()
     fn = rt.eval("function(src, cfg) local f = assert(loadstring(src, '@audit_ids.lua')) return f(cfg) end")
     cfg = rt.table(addon=ROOT.replace("\\", "/"), flavour=flavour)
-    return json.loads(fn(src, cfg))
+    d = json.loads(fn(src, cfg))
+    d["neverRemoved"] = never_removed(flavour)
+    return d
+
+
+def never_removed(flavour):
+    """The ids of Cures.lua's DENY for that client, read off the source (the table is the file's
+    own); None when it is not where it was."""
+    src = open(os.path.join(ROOT, "Modules", "Combat", "Cures.lua"), encoding="utf-8").read()
+    deny = re.search(r"\nlocal DENY = \{\n(.*?)\n\}\n", src, re.S)
+    part = deny and re.search(r"^\t%s = \{\n(.*?)^\t\}," % flavour, deny.group(1), re.S | re.M)
+    return [int(i) for i in re.findall(r"\[(\d+)\] = true", part.group(1))] if part else None
 
 
 def as_map(v):
@@ -1758,6 +1771,29 @@ def check_misc(rep, c, d):
     # RANK_LEVEL entries naming ids that are not spells here are dead weight, never wrong; skip.
 
 
+def check_never_removed(rep, c, d):
+    held = d["neverRemoved"]
+    if held is None:
+        rep.finding("Cures.DENY", "this client's debuffs never removed were not found in Cures.lua")
+        return
+    for i in held:
+        if i not in c.names:
+            rep.finding("Cures.DENY", "id %d has no SpellName" % i)
+
+    # A rank or an older cast often points at another spell for its words.
+    def punishes(i, depth=0):
+        text = c.descriptions.get(i, "")
+        return "the dispeller" in text or (depth < 2 and any(
+            punishes(int(n), depth + 1) for n in re.findall(r"\$@spelldesc(\d+)", text)))
+
+    for i, name in sorted(c.names.items()):
+        if name != "Unstable Affliction" or i in held:
+            continue
+        # Periodic damage (aura 3) put on an enemy (target 6): the affliction itself, not its silence.
+        if any(e["effect"] == 6 and e["aura"] == 3 and e["t0"] == 6 for e in c.effects.get(i, ())) and punishes(i):
+            rep.finding("Cures.DENY", "%s %d hurts and silences whoever dispels it, and the cures offer it" % (name, i))
+
+
 def audit_dump(rep, c, d, flavour):
     check_buffs(rep, c, d, flavour)
     check_stats(rep, c, d, flavour)
@@ -1772,6 +1808,7 @@ def audit_dump(rep, c, d, flavour):
     check_mana(rep, c, d, flavour)
     check_gaps(rep, c, d, flavour)
     check_misc(rep, c, d)
+    check_never_removed(rep, c, d)
 
 
 def prefetch(flavours, cache, offline):
@@ -1799,7 +1836,7 @@ def audit(flavour, cache, offline, notes):
 
 
 def selftest(cache, offline):
-    """The audit goes red when a datum is wrong: Classic Era's dump is changed in twenty ways, one
+    """The audit goes red when a datum is wrong: Classic Era's dump is changed in many ways, one
     after another, and each must produce the FINDING it exists for."""
     import copy
     fl = "vanilla"
@@ -1897,6 +1934,9 @@ def selftest(cache, offline):
     def scroll_of_another_stat(d):
         consumable(d, "scrollagility")["spells"][0]["ranks"] = list(consumable(d, "scrollstrength")["spells"][0]["ranks"])
 
+    def affliction_offered(d):
+        d["neverRemoved"].remove(427717)
+
     cases = [
         ("a rank learned at another level than RANK_LEVEL says", change_level, "ns.RANK_LEVEL says 99"),
         ("a rank the client has that the addon dropped", drop_rank, "does not hold"),
@@ -1919,6 +1959,7 @@ def selftest(cache, offline):
         ("a flask asking another level than the addon says", flask_level, "the addon says 1"),
         ("an elixir's spell read as a flask's", elixir_as_flask, "does not stay on through death"),
         ("a scroll of another stat in a scroll's family", scroll_of_another_stat, "not the stat of scrollagility"),
+        ("an Unstable Affliction the cures would lift", affliction_offered, "silences whoever dispels it"),
     ]
     clean = Report(fl)
     FINDINGS.clear()

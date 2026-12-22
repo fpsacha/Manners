@@ -22,7 +22,8 @@
 -- fight, with its two lines shown where the health is secret. An invisible
 -- button takes no click: in the default setting its mouse is off (out of a
 -- fight only, in Refresh and at the pull) and only the key casts; All fight,
--- or no key bound, leaves the click on.
+-- or no key bound, leaves the click on, and then a cover over it takes the
+-- clicks while it is out of sight (Cover, as BreakFree.lua's).
 -- Lua paints only its own regions and alpha in a fight; the shown state, the
 -- macro and the place are written out of combat only.
 
@@ -113,7 +114,11 @@ local BUSY = { camelot = 5, vanilla = 5, tbc = 15, mists = 10, mainline = 10 }
 local FADE = 0.2
 local FLAVOUR = ns.Flavour and ns.Flavour.flavour
 
-local button, header, icon, glow, pulse, nameText, keyText, fader
+local button, header, icon, glow, pulse, nameText, keyText, fader, cover
+-- Between the pull and the release: the cover stands only then.
+local fightOn = false
+-- Whether the button takes a click, as SetMouse last left it (BreakFree.lua's rule).
+local mouseOn = false
 local armedMacro, placedKey, paintedKey, keyLabel
 -- The alpha it is walking to (0: out of sight), where from and since when.
 local fadeFrom, fadeTo, fadeAt = 0, 0, 0
@@ -177,25 +182,30 @@ local function Fade(self)
 	end
 end
 
+-- The cover over a button that takes a click and cannot be seen.
+local function Cover()
+	cover:SetShown(fightOn and fadeTo == 0 and mouseOn)
+end
+
 -- Its own regions and its alpha, which the client lets an addon change in a
--- fight. Out of sight unless lit (or All fight, which keeps it dim).
+-- fight. Out of sight unless lit (or All fight, which keeps it dim). By what was armed for
+-- this fight, not by the switch: a change made in a fight counts from the next one (its
+-- tooltip), and a lit button left alone would lie till the end.
 local function Paint()
-	if not button or not MendPet.Applies(Profile()) then return false end
+	if not Active() or armedMacro == nil then return false end
 	local lit, known = Lit(GetTime())
 	local always = Always()
 	local key = tostring(lit) .. ":" .. tostring(known) .. ":" .. tostring(keyLabel) .. ":" .. tostring(always)
-	if key == paintedKey then return lit end
+	if key == paintedKey then
+		Cover()
+		return lit
+	end
 	paintedKey = key
 	SetTo(lit and 1 or (always and (known and 0.35 or 0.6) or 0))
+	Cover()
+	Layout.Glow(glow, pulse, lit)
 	-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
 	if fadeTo == 0 and _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end
-	if lit then
-		glow:Show()
-		if pulse and not pulse:IsPlaying() then pulse:Play() end
-	else
-		if pulse then pulse:Stop() end
-		glow:Hide()
-	end
 	if lit or (always and not known) then
 		nameText:SetText("|cffffd100" .. tostring(MendPet.MendName()) .. "|r")
 		keyText:SetText(keyLabel and L["press %s to mend your pet"]:format(keyLabel) or L["click to mend your pet"])
@@ -328,6 +338,14 @@ function MendPet:Create()
 		if index <= 5 then button:SetAttribute("type" .. index, "none") end
 		button:SetAttribute("*type" .. index, "none")
 	end
+	-- The cover (as BreakFree.lua's): with no key bound the button must take a
+	-- click in a fight, so while it is out of sight this frame takes it instead, and the
+	-- click casts nothing. It is not protected, so a fight may put it up and down.
+	cover = CreateFrame("Frame", nil, button)
+	cover:SetAllPoints(button)
+	cover:SetFrameLevel(button:GetFrameLevel() + 10)
+	cover:EnableMouse(true)
+	cover:Hide()
 	button:SetScript("PreClick", PreClick)
 	button:SetScript("OnEnter", OnEnter)
 	button:SetScript("OnLeave", OnLeave)
@@ -348,7 +366,6 @@ function MendPet:Create()
 	end
 	local frame = MendPet.frame
 	frame:RegisterEvent("PLAYER_REGEN_DISABLED")
-	frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 	frame:RegisterEvent("UNIT_PET")
 end
 
@@ -363,7 +380,8 @@ end
 -- EnableMouse on a protected frame, so it is set out of one only.
 local function SetMouse()
 	if not button or InCombatLockdown() then return end
-	button:EnableMouse(Always() or keyLabel == nil)
+	mouseOn = Always() or keyLabel == nil
+	button:EnableMouse(mouseOn)
 end
 
 -- From a scan (Core.lua, TickBody) when Wanted says something changed, and as a
@@ -396,7 +414,8 @@ function MendPet:Refresh()
 		frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 		frame:RegisterUnitEvent("UNIT_HEALTH", "pet")
 		frame:RegisterUnitEvent("UNIT_MAXHEALTH", "pet")
-		frame:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+		-- Your own casts alone: WoW Forever and retail hide whose anybody else's was.
+		frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 		frame:RegisterEvent("UNIT_PET")
 	end
 	Place(db.prompt)
@@ -444,6 +463,8 @@ end
 
 -- PLAYER_REGEN_ENABLED, out of lockdown: the button taken down and armed again.
 function MendPet:Release()
+	-- Told to stop in the middle of a fight (the module off), the cover stays up.
+	fightOn = fightOn and InCombatLockdown()
 	paintedKey = nil
 	dirty = true
 	self:Refresh()
@@ -468,7 +489,7 @@ local function OnEvent(event, spellId)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		ReadKey()
 		SetMouse()
-		paintedKey = nil
+		paintedKey, fightOn = nil, true
 		Paint()
 		if button then
 			button:SetAlpha(fadeTo)
@@ -506,13 +527,13 @@ end
 do
 	local frame = CreateFrame("Frame")
 	MendPet.frame = frame
-	-- Every unit's casts and pet events arrive: only the player's are read.
+	-- Every unit's pet events arrive: only the player's are read.
 	frame:SetScript("OnEvent", function(_, event, unit, _, spellId)
 		if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
 			if plain(unit) == "pet" then MendPet.Changed() end
 			return
 		end
-		if (event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_PET") and unit ~= "player" then return end
+		if event == "UNIT_PET" and plain(unit) ~= "player" then return end
 		ns.Guard("mend pet", OnEvent, event, spellId)
 	end)
 	frame:RegisterEvent("SPELLS_CHANGED")

@@ -242,7 +242,7 @@ do
 		for _ = 1, 4 do Mock.runTimers(0.11) end
 		local look = ns.CureFight:Look()
 		local line = look and tostring(look.key:GetText() or "") or ""
-		if line ~= "point at Gwen and press Ctrl-F" then fail(s, "the key line reads '" .. line .. "'") end
+		if line ~= "Poisoned -- point at Gwen and press Ctrl-F" then fail(s, "the key line reads '" .. line .. "'") end
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
 		Mock.frameEvent("PLAYER_REGEN_ENABLED")
