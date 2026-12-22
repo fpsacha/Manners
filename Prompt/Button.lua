@@ -154,12 +154,12 @@ local function PersonTooltipLines(entry, brief)
 			:format(resume), 1, 0.82, 0, true)
 	end
 	if entry.checked and entry.known == nil and not entry.courtesy then
-		GameTooltip:AddLine(L["Buff state unreadable on this build -- they may already have it."],
-			1, 0.5, 0.5, true)
+		GameTooltip:AddLine(L["The game is hiding their buffs, so they may already have it."],
+			0.7, 0.7, 0.7, true)
 	elseif not entry.checked and not entry.res then
 		-- (A resurrection reads no buff, and no option made it so: Resurrect.lua.)
-		GameTooltip:AddLine(L["Not checking whether they have it -- set by your options."],
-			0.7, 0.7, 0.7, true)
+		GameTooltip:AddLine(L["Offered whether they have it or not, as you chose under %s."]
+			:format(L["When they already have my buff"]), 0.7, 0.7, 0.7, true)
 	end
 end
 

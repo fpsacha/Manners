@@ -1099,7 +1099,7 @@ local defaults = {
 			-- A top-up gets its own line rather than qualifying the player's
 			-- text. {time} is what their current aura has left.
 			reasonRefresh = L["expires in {time}"],
-			reasonUnknown = L["unverified"],
+			reasonUnknown = L["may already have it"],
 			classColor = true,
 		},
 

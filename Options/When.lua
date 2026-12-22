@@ -152,14 +152,14 @@ function Page.BuildWhenTab()
 				end,
 			},
 			-- Somebody whose buffs the client will not show is offered
-			-- "unverified" (Queue.lua, UNVERIFIED_SECONDS); this offers them
+			-- "may already have it" (Queue.lua, UNVERIFIED_SECONDS); this offers them
 			-- never. Always offer reads nothing, so nothing is refused there,
 			-- and a class with nothing for anybody else is only offered its
 			-- own buffs, which are always read.
 			verifiedOnly = {
 				type = "toggle",
 				name = L["Don't offer when the game hides their buffs"],
-				desc = L["In a fight, and sometimes just after, the game hides other players' buffs: Manners cannot tell then whether they already have yours, and offers it marked \"unverified\". Tick this to never offer it then. Someone who buffed you or asked for a buff is still offered."],
+				desc = L["In a fight, and sometimes just after, the game hides other players' buffs: Manners cannot tell then whether they already have yours, and offers it marked \"may already have it\". On, it is not offered then. Someone who buffed you or asked for a buff is still offered."],
 				order = 5,
 				width = "full",
 				hidden = function() return F().whenBuffed == "always" or not HasClassBuffs() end,
