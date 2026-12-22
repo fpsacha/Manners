@@ -466,18 +466,20 @@ do
 	local scenario = "third-phrases: a whisper never asks one person whether any of the class is here"
 	with(scenario, { class = "WARRIOR", race = "Orc" }, function(ns, speech)
 		local ask = ns.db.profile.ask
-		local entry = { ask = true, name = "Anna Aim", short = "Anna Aim", class = "MAGE", buff = ns.FindBuff("MAGE", "intellect") }
+		-- A name and surname on WoW Forever, one word everywhere else.
+		local who = ns.Flavour.flavour == "camelot" and "Anna Aim" or "Anna"
+		local entry = { ask = true, name = who, short = who, class = "MAGE", buff = ns.FindBuff("MAGE", "intellect") }
 		local spell = ns.BuffName(entry.buff)
 		ask.line, ask.channel = "any", "WHISPER"
 		setOf(ns, speech, "polite")
-		local want = "/w Anna Aim Could I have " .. spell .. " when you have a moment, Anna Aim? Thank you."
+		local want = ("/w %s Could I have %s when you have a moment, %s? Thank you."):format(who, spell, who)
 		local got = ns.Ask.MacroFor(entry, {})
 		if got ~= want then fail(scenario, "the whisper is |" .. tostring(got) .. "|") end
 		if ask.line ~= "any" then fail(scenario, "the choice was changed to " .. tostring(ask.line)) end
 		-- With In character, one of its own.
 		setOf(ns, speech, "incharacter")
 		got = tostring(ns.Ask.MacroFor(entry, {}))
-		if got:find(" any ", 1, true) or not got:find("Anna Aim.*Anna Aim") then
+		if got:find(" any ", 1, true) or not got:find(who .. ".*" .. who) then
 			fail(scenario, "with In character the whisper is |" .. got .. "|")
 		end
 		for channel, start in pairs({ SAY = "/say Could any ", EMOTE = '/emote asks, "Could any ' }) do
