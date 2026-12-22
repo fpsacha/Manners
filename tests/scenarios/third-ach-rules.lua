@@ -69,7 +69,8 @@ do
 		gave("Fallen One", on(2, 4), 2006), gave("Fallen One", on(2, 3), 2006),
 		gave("Walter Wade", on(2, 2), 1459), gave("Walter Wade", on(2, 1), 1459),
 	}
-	local saved = { version = 3, seeded = false, class = "MAGE", who = "Mort", bestRank = 1, log = {},
+	local saved = { version = 3, seeded = false, class = "MAGE", who = "Mort", bestRank = 1,
+		log = { { at = on(4), id = "thanks", tier = 1 }, { at = on(5), id = "notes", tier = 1 } },
 		metrics = { returns = 4, strangers = 1, strangerDays = 1, res = 1, rescues = 1, activeDays = 3, streak = 3,
 			bestStreak = 3, bestWeeks = 1, differentDaily = 4, months = 1 },
 		earned = {}, when = {}, firstDay = "20261205", lastDay = "20261207", daysLast = "20261207", daysTotal = 3,
@@ -91,6 +92,10 @@ do
 		if st.strangerDays["Walter Wade"].last ~= "20261207" then fail(scenario, "the last day with Walter went back") end
 		if st.earned.first ~= 1 or st.when.first then
 			fail(scenario, "a goal the two pasts reached together is dated " .. tostring(st.when.first))
+		end
+		-- The clean day found out is the oldest line, though it was written last.
+		if #st.log ~= 3 or st.log[1].id ~= "week" or st.log[2].id ~= "thanks" or st.log[3].id ~= "notes" then
+			fail(scenario, "the journal starts with " .. tostring(st.log[1] and st.log[1].id) .. ", of " .. #st.log)
 		end
 		if A.WeeksInARow(st) ~= 2 then fail(scenario, "the run of weeks reads " .. A.WeeksInARow(st)) end
 		-- The day under way is judged once, when it is over.

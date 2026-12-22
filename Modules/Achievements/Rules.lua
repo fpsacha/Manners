@@ -742,8 +742,9 @@ local function DayWith(st, field, name, day, metric)
 	if type(old) ~= "table" then old = nil end
 	if old and old.last == day then return old.n, day end
 	local n = (old and tonumber(old.n) or 0) + 1
-	-- What the ledger remembers may be older than the last day with them (Seed).
-	store[name] = { n = n, last = old and old.last and old.last > day and old.last or day }
+	-- Before the record is ready it is the ledger that is counted, whose rows may be
+	-- older than the last day with them (Seed).
+	store[name] = { n = n, last = not ready and old and old.last and old.last > day and old.last or day }
 	local before = st.metrics[metric]
 	local raised = n > (before or 0)
 	if raised then st.metrics[metric] = n end
@@ -1267,22 +1268,28 @@ local function Seed(st)
 	st.metrics.streak, st.weeks = math.max(streak, run), { last = WeekNumber(last), run = math.max(weeks, weekRun) }
 	st.metrics.bestStreak = math.max(st.metrics.bestStreak or 0, run)
 	st.metrics.bestWeeks = math.max(st.metrics.bestWeeks or 0, weekRun)
+	-- A clean day found out just now goes where it belongs: the journal is oldest first.
+	local log = st.log
+	for i = 2, #log do
+		for j = i, 2, -1 do
+			if log[j].at >= log[j - 1].at then break end
+			log[j], log[j - 1] = log[j - 1], log[j]
+		end
+	end
 end
 
--- On the first frame. The client puts MannersAchievementsDB back only once this
--- folder's files have run, over whatever they made of it: nothing read or counted
--- before that is kept. The other modules are loaded by then too: what this
--- character can earn is known, and how to tell it.
-local function Start()
+local function Past()
 	local st = State()
 	if not st.seeded then Seed(st) end
-	-- What was counted just before a reload is told with its own time (below).
+	-- What was counted just before a reload is told with its own time (Start).
 	if not st.unsettled then Recheck(st, false) end
 	Prune(st)
-	ready = true
-	A.Forget()
-	-- The last day played is scored, and what it brings is told as it would be at
-	-- the day's first count.
+end
+
+-- The last day played is scored, and what it brings is told as it would be at the
+-- day's first count.
+local function Start()
+	local st = State()
 	local at = tonumber(st.unsettled)
 	st.unsettled = nil
 	Recheck(st, at ~= nil, at)
@@ -1293,8 +1300,15 @@ local initialized = false
 local function Initialize()
 	if initialized then return end
 	initialized = true
+	-- On the first frame. The client puts MannersAchievementsDB back only once this
+	-- folder's files have run, over whatever they made of it: nothing read or counted
+	-- before that is kept. The other modules are loaded by then too: what this
+	-- character can earn is known, and how to tell it.
 	C_Timer.After(0, function()
 		if not Active() then return end
+		api:Guard("achievements past", Past)
+		ready = true
+		A.Forget()
 		api:Guard("achievements ready", Start)
 		Bump()
 	end)

@@ -17,8 +17,8 @@ def _t(file, old, new, label, expect):
 
 # ------------------------------------------------ starting up
 _ALT = T + "a second character's past counts, though the account has a file already"
-_t(RULES, "\tC_Timer.After(0, function()\n\t\tif not Active() then return end\n\t\tapi:Guard(\"achievements ready\", Start)\n\t\tBump()\n\tend)\n",
-   "\tapi:Guard(\"achievements ready\", Start)\n",
+_t(RULES, "\tC_Timer.After(0, function()\n\t\tif not Active() then return end\n\t\tapi:Guard(\"achievements past\", Past)\n",
+   "\tapi:Guard(\"achievements past\", Past)\n\tC_Timer.After(0, function()\n\t\tif not Active() then return end\n",
    "the record is read before the client has put the saved file back", _ALT)
 _PAST = T + "a character never given its past takes what its record lacks, and nothing twice"
 _t(RULES, "\tif last then st.score = nil end\n", "", "the day under way is judged in the middle of it", _PAST)
@@ -28,8 +28,10 @@ _t(RULES, "\tst.metrics.bestStreak = math.max(st.metrics.bestStreak or 0, run)\n
    "the days before the record are no part of its run", _PAST)
 _t(RULES, "\tst.metrics.bestWeeks = math.max(st.metrics.bestWeeks or 0, weekRun)\n", "",
    "the weeks before the record are no part of its run", _PAST)
-_t(RULES, "last = old and old.last and old.last > day and old.last or day }", "last = day }",
+_t(RULES, "last = not ready and old and old.last and old.last > day and old.last or day }", "last = day }",
    "the last day with somebody goes back", _PAST)
+_t(RULES, "\t\t\tif log[j].at >= log[j - 1].at then break end\n", "\t\t\tif true then break end\n",
+   "a day long past is the newest line of the journal", _PAST)
 _t(RULES, "\tif Credit(st, \"strangers\", name, 1, at) then\n", "\tCredit(st, \"strangers\", name, 1, at)\n\tif true then\n",
    "a passer-by buffed twice on an old day counts for two days", _PAST)
 _t(RULES, "\tif Credit(st, \"res\", name, 1, at) then DayWith(", "\tCredit(st, \"res\", name, 1, at)\n\tif true then DayWith(",
