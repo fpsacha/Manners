@@ -21,8 +21,8 @@ mutate(P,
        expect="painted-minimal: Earlier art brings Minimal's hairline and bezel back", script=S)
 
 mutate(P,
-       "\t\t\treturn Painted.Layout(d, p.width, p.height, p.fontSize).unit >= p.height * SMALLEST\n",
-       "\t\t\treturn true\n",
+       "\t\tfunction Minimal:Wanted(p) return not p.classicArt and self:Fits(p) end\n",
+       "\t\tfunction Minimal:Wanted(p) return not p.classicArt end\n",
        "painted-minimal: the painting drawn smaller than a narrow prompt",
        expect="painted-minimal: the pieces follow the prompt's size", script=S)
 

@@ -50,6 +50,11 @@ _m(LOOKS, "leather = true, forge = true, ribbon = \"list\" }", "leather = true, 
    "Toast is said to take the panel colour", TAKES)
 _m(LOOKS, "\tif tints == \"list\" then return p.showQueue == true end\n", "\tif tints == \"list\" then return true end\n",
    "Ribbon is said to take the panel colour with no list to wear it", TAKES)
+AWAY = "Framed takes the panel colour and draws no key where its painting does not fit"
+_m(LOOKS, "\tif Looks.EarlierShown(key) or Looks.PutAway(key) then return true end\n", "\tif Looks.EarlierShown(key) then return true end\n",
+   "Panel colour is greyed on a Framed prompt that draws it", AWAY)
+_m(LOOKS, "\t\tor not (Looks.EarlierShown(key) or Looks.PutAway(key))) then return true end\n", "\t\tor not Looks.EarlierShown(key)) then return true end\n",
+   "a key is offered where the painting that has its keycap is put away", AWAY)
 ONE = "a look with one place for the reason's colour is said to have one"
 _m(LOOKS, "local ONE_ACCENT = { toast = \"ring\", forge = \"line\" }\n", "local ONE_ACCENT = { forge = \"line\" }\n",
    "Toast is offered a stripe it never draws", ONE)
@@ -88,6 +93,16 @@ _m(STAGE, "\tbar.keycap:SetShown(text ~= nil)\n", "\tbar.keycap:SetShown(true)\n
    "the preview draws a keycap with no key bound", SIZE)
 _m(STAGE, "\tlocal any = math.min(math.max(wanted, SAMPLE_MIN / W), TALL / (H * REACH))\n", "\tlocal any = math.max(wanted, SAMPLE_MIN / W)\n",
    "a tall prompt's preview takes the page", SIZE)
+_m(STAGE, "\treturn k, any, k < scale - 0.01\n", "\treturn k, any, k < wanted - 0.01\n",
+   "a sample larger than the prompt is said to be drawn smaller", SIZE)
+FITS = "the preview shows the earlier art where the prompt puts the painting away"
+_m(STAGE, "\tif ns.Looks.EarlierShown(key) or ns.Looks.PutAway(key) then return nil end\n", "\tif ns.Looks.EarlierShown(key) then return nil end\n",
+   "the preview keeps a painting the prompt has put away", FITS)
+_m(STAGE, "\tif ns.Looks.PutAway(key) then file, at, spec = ns.Looks.PreviewEarlier(key) end\n", "",
+   "the preview wears the painting's own card where the prompt draws the earlier art", FITS)
+_m(STAGE, "\tlocal card = p.classicArt == true or ns.Looks.PutAway(\"framed\") or ns.Looks.PutAway(\"minimal\")\n",
+   "\tlocal card = p.classicArt == true\n",
+   "a small prompt's earlier picture hangs out of the room kept for it", FITS)
 for _locale in ("enUS", "deDE"):
     TIP = "the tooltip tab's sample stays in its box and its well (%s)" % _locale
     _m(STAGE, "\t\tfs:SetWidth(width - 12)\n", "\t\tfs:SetWidth(width + 40)\n",

@@ -8,7 +8,8 @@
 -- never the prompt's secure button. A painted look is laid from its own pieces
 -- by the prompt's own rule (Looks/Painted.lua, Layout and Place), so Width,
 -- Height, Icon size and the painted key are on it as they are on the prompt;
--- Earlier art, which each look's own code draws, is the look card's picture. The
+-- Earlier art, which each look's own code draws, is the look card's picture (so too
+-- where a painting does not fit the prompt and is put away: Looks.PutAway). The
 -- words, their face and their colours are the cards' (WidgetsTheme.lua,
 -- W.LookCard) and what they say comes from the prompt's own renderer for a
 -- made-up person (Prompt:RenderPrimary and ReasonText); nothing on it casts,
@@ -243,10 +244,10 @@ local function CopyLine(spec, scale, shadow)
 	return out
 end
 
--- The painting a look is laid from on the sample, or nil for Earlier art (and a look
--- with no painting), which wears its card's picture.
+-- The painting a look is laid from on the sample, or nil for Earlier art, a painting
+-- the prompt puts away and a look with none, which wear a card's picture.
 local function Painting(key)
-	if ns.Looks.EarlierShown(key) then return nil end
+	if ns.Looks.EarlierShown(key) or ns.Looks.PutAway(key) then return nil end
 	return ns.PaintedData and ns.PaintedData[key]
 end
 
@@ -257,17 +258,19 @@ end
 
 -- How much larger than the prompt the sample is drawn: the player's Scale, less where
 -- the well has no room for it. `any` is what every look may take; one that hangs its
--- ends past the prompt may be held to less by the well's width.
+-- ends past the prompt may be held to less by the well's width. Last, whether that is
+-- smaller than the prompt itself.
 local function Fit(p, d, room)
 	local W, H, size = Sizes(p)
-	local wanted = ZOOM * Clamp(tonumber(p.scale) or 1, 0.5, 3)
+	local scale = Clamp(tonumber(p.scale) or 1, 0.5, 3)
+	local wanted = ZOOM * scale
 	local any = math.min(math.max(wanted, SAMPLE_MIN / W), TALL / (H * REACH))
 	local k = any
 	if d then
 		local g = ns.Looks.Painted.Layout(d, W, H, size)
 		k = math.min(any, room / (g.right - g.left))
 	end
-	return k, any, k < wanted - 0.01
+	return k, any, k < scale - 0.01
 end
 
 -- Where a line of the look stands on a prompt of this size: its card's rectangle (at
@@ -389,6 +392,7 @@ local function Dress(pic, key, k, width)
 	local file = ns.Looks.PreviewFile(key)
 	local at = file and ns.Looks.PreviewIcon(key)
 	local spec = file and ns.Looks.PreviewText(key)
+	if ns.Looks.PutAway(key) then file, at, spec = ns.Looks.PreviewEarlier(key) end
 	local look = ns.Looks.Get(key) or ns.Looks.Dress(key)
 	local fill = look and look.paintedIconFill or 0.98
 	local w, h, g, keyUp
@@ -802,7 +806,9 @@ local function Fill(s)
 	local width = math.floor(Clamp(SAMPLE_W * scale, SAMPLE_MIN, most) + 0.5)
 	if not d then held = SAMPLE_W * scale > most end
 	local _, H = Sizes(p)
-	s.band = math.ceil(math.max(H * any * REACH, p.classicArt == true and width / 4 or 0, SAMPLE_MIN / 4))
+	-- Room for a card's picture wherever a look may wear one, not the look in view alone.
+	local card = p.classicArt == true or ns.Looks.PutAway("framed") or ns.Looks.PutAway("minimal")
+	s.band = math.ceil(math.max(H * any * REACH, card and width / 4 or 0, SAMPLE_MIN / 4))
 	s.pic:SetAlpha(Clamp(tonumber(p.alpha) or 1, 0.1, 1))
 	Dress(s.pic, key, k, width)
 	s.drawn = s.pic:GetWidth()

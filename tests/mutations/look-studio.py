@@ -54,7 +54,7 @@ mutate(STAGE, "\ts.pic:SetAlpha(Clamp(tonumber(p.alpha) or 1, 0.1, 1))\n",
        "look-studio: the sample ignores Opacity",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
-mutate(STAGE, "\tlocal wanted = ZOOM * Clamp(tonumber(p.scale) or 1, 0.5, 3)\n",
+mutate(STAGE, "\tlocal wanted = ZOOM * scale\n",
        "\tlocal wanted = ZOOM\n",
        "look-studio: the sample ignores Scale",
        expect=P + "the sample wears the look and says what the prompt says", script=S)

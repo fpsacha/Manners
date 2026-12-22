@@ -1093,6 +1093,14 @@ do
 
 		function Framed:Wanted(p) return not p.classicArt end
 
+		-- A prompt too narrow for the painting at its height would have it
+		-- drawn smaller than the prompt, and the words, which the framed look
+		-- lays from the prompt's own edges, off its well: the earlier art there.
+		-- The options ask the same (Looks.PutAway).
+		function Framed:Fits(p)
+			return Painted.Layout(d, p.width, p.height, p.fontSize).unit >= p.height * SMALLEST
+		end
+
 		function Framed:Build(kit)
 			self.kit = kit
 			local pieces = {}
@@ -1120,16 +1128,12 @@ do
 		end
 
 		-- Before the words are styled: where the painting lies at these
-		-- settings (nil under Earlier art), the chip on the keycap's place (left
+		-- settings (nil under Earlier art, or where it does not fit), the chip on the keycap's place (left
 		-- of the keycap while it is up), and the ground the words read against.
 		-- The lines' room is counted from a width that ends where the words must
 		-- stop, the chip's room taken off the same width.
 		function Framed:Ground(p, chipWidth, textX, chipRoom)
-			local g = (not p.classicArt) and Painted.Layout(d, p.width, p.height, p.fontSize) or nil
-			-- A prompt too narrow for the painting at its height would have it
-			-- drawn smaller than the prompt, and the words, which the framed look
-			-- lays from the prompt's own edges, off its well: the earlier art there.
-			if g and g.unit < p.height * SMALLEST then g = nil end
+			local g = (not p.classicArt and self:Fits(p)) and Painted.Layout(d, p.width, p.height, p.fontSize) or nil
 			self.g = g
 			if not g then return p, textX, chipRoom end
 			local choice = p.keycap
@@ -1486,8 +1490,9 @@ do
 		-- Not under Earlier art, nor on a prompt too narrow for the painting at
 		-- its height (it would be drawn smaller than the prompt and the lines,
 		-- laid from the prompt's own height, off its pane): the hairline there.
-		function Minimal:Wanted(p)
-			if p.classicArt then return false end
+		function Minimal:Wanted(p) return not p.classicArt and self:Fits(p) end
+
+		function Minimal:Fits(p)
 			return Painted.Layout(d, p.width, p.height, p.fontSize).unit >= p.height * SMALLEST
 		end
 

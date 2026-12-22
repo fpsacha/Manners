@@ -166,6 +166,33 @@ with("the looks said to take the panel colour are the ones that draw it", {}, fu
 	if takes < 20 then fail(scenario, "SKIPPED -- only " .. takes .. " looks take the panel colour") end
 end)
 
+-- The shapes Framed and Minimal put their painting away on: narrow for their height.
+local AWAY = { { 80, 60 }, { 80, 120 }, { 130, 100 }, { 220, 120 } }
+
+with("Framed takes the panel colour and draws no key where its painting does not fit", {}, function(ns, p, scenario)
+	local Looks = ns.Looks
+	local away = 0
+	for _, shape in ipairs({ { 220, 44 }, { 200, 100 }, { 80, 60 }, { 80, 120 }, { 130, 100 } }) do
+		local settings = { style = "framed", width = shape[1], height = shape[2], keycap = "show", bgColor = { 0.30, 0.10, 0.04, 0.9 } }
+		draw(ns, p, settings)
+		local up = Looks.Painted.On(Looks.Dress("framed")) == true
+		local one = drawn(ns, true)
+		p.bgColor = { 0.04, 0.10, 0.30, 0.9 }
+		ns.Prompt:ApplyStyle()
+		ns.addon:Tick()
+		local differs = drawn(ns, true) ~= one
+		local at = ("%d x %d"):format(shape[1], shape[2])
+		if not up then away = away + 1 end
+		if Looks.TakesPanelColour("framed", p) ~= differs then
+			fail(scenario, ("%s: the panel colour %s, the options say otherwise"):format(at, differs and "shows" or "shows nowhere"))
+		end
+		if Looks.DrawsKey("framed") ~= up then
+			fail(scenario, ("%s: the painting is %s, and a key is said to be %s"):format(at, up and "up" or "put away", up and "missing" or "drawn"))
+		end
+	end
+	if away ~= 3 then fail(scenario, "SKIPPED -- the painting is put away at " .. away .. " of the shapes, not 3") end
+end)
+
 with("a look with one place for the reason's colour is said to have one", {}, function(ns, p, scenario)
 	local Looks = ns.Looks
 	-- Calm, so that nothing on the prompt still moves when it is read.
@@ -341,6 +368,15 @@ page("the preview follows Width, Height, Icon size and the key, as the prompt do
 	if pic:GetWidth() > stage.maxSample or pic:GetHeight() > 131 or stage.well:GetHeight() > 170 then
 		fail(scenario, ("at its largest the preview is %.0f x %.0f in a well %.0f high"):format(pic:GetWidth(), pic:GetHeight(), stage.well:GetHeight()))
 	end
+	-- The note says drawn smaller only where the sample is smaller than the prompt.
+	for _, case in ipairs({ { 1, 44, false }, { 1, 80, false }, { 1, 100, true }, { 1.6, 44, false }, { 2, 80, true } }) do
+		size({ scale = case[1], height = case[2] })
+		local at = ("Scale %s at %d high"):format(tostring(case[1]), case[2])
+		if ((stage.note:GetText() or "") ~= "") ~= case[3] then
+			fail(scenario, ("%s, drawn %.2f times the prompt's size, the note reads '%s'"):format(at,
+				pic.ground:GetWidth() / 220, tostring(stage.note:GetText())))
+		end
+	end
 	-- The key, on the look's own keycap.
 	size({})
 	if pic.bar.keycap:IsShown() then fail(scenario, "a keycap with no key bound") end
@@ -353,6 +389,51 @@ page("the preview follows Width, Height, Icon size and the key, as the prompt do
 	ns.RefreshOptionsDisplay()
 	if pic.bar.keycap:IsShown() or pic.bar.letter:IsShown() then fail(scenario, "Never still draws the key") end
 	Mock.bindings = {}
+end)
+
+page("the preview shows the earlier art where the prompt puts the painting away", {}, function(ns, p, scenario, _, stage)
+	local Looks, pic = ns.Looks, stage.pic
+	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
+	local away, rooms = 0, {}
+	for _, style in ipairs({ "framed", "minimal", "glass" }) do
+		for _, shape in ipairs({ { 220, 44 }, { 80, 36, 1.5 }, unpack(AWAY) }) do
+			draw(ns, p, { style = style, width = shape[1], height = shape[2], scale = shape[3] or 1, keycap = "show" })
+			ns.RefreshOptionsDisplay()
+			local up = Looks.Painted.On(Looks.Dress(style)) == true
+			local at = ("%s at %d x %d"):format(style, shape[1], shape[2])
+			if pic.bar.pieces[1]:IsShown() ~= up then
+				fail(scenario, ("%s: the prompt's painting is %s, the preview's is not"):format(at, up and "up" or "put away"))
+			end
+			if not up then
+				away = away + 1
+				if not (pic.shot:IsShown() and type(pic.file) == "string" and pic.file:find("_earlier$")) then
+					fail(scenario, at .. ": the preview wears " .. tostring(pic.file))
+				end
+				-- The icon and the words where that picture has them.
+				local want = Looks.previewIconEarlier[style]
+				local lo, hi = FT.span(pic.icon, "x")
+				local left = FT.span(pic.ground, "x")
+				if math.abs(((lo + hi) / 2 - left) / pic.ground:GetWidth() - (want.l + want.r) / 2) > 0.002 then
+					fail(scenario, at .. ": the icon is not where the earlier picture has it")
+				end
+				if math.abs(pic.textAt.name.l - Looks.previewTextEarlier[style].name.l) > 0.001 then
+					fail(scenario, at .. ": the name is not where the earlier picture has it")
+				end
+				if pic.key:IsShown() then fail(scenario, at .. ": a key the prompt does not draw") end
+			end
+			if pic:GetHeight() > stage.band then
+				fail(scenario, ("%s: the sample is %.0f high in room for %.0f"):format(at, pic:GetHeight(), stage.band))
+			end
+			-- The same room whatever is worn: a card under the pointer moves nothing.
+			local shaped = shape[1] .. " x " .. shape[2]
+			rooms[shaped] = rooms[shaped] or stage.band
+			if rooms[shaped] ~= stage.band then
+				fail(scenario, ("%s: the room is %d high, on another look %d"):format(at, stage.band, rooms[shaped]))
+			end
+		end
+	end
+	Mock.bindings = {}
+	if away < 6 then fail(scenario, "SKIPPED -- the painting is put away in only " .. away .. " cases") end
 end)
 
 for _, locale in ipairs({ "enUS", "deDE" }) do
