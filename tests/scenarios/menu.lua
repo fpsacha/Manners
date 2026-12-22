@@ -538,6 +538,9 @@ do
 			for i, section in ipairs(page.sections) do
 				if i > 1 and section.title == nil and section.header == nil and not tabbed[section.key]
 					and section.key ~= "general.lead" and section.key ~= "services.module" and section.key ~= "general.press"
+					-- Home's card is what the page's own title names; Quick setup
+					-- stands over it only while it asks.
+					and section.key ~= "general.now"
 					-- One row under the cards it goes for, with nothing to head.
 					and section.key ~= "quiet.after" then
 					fail(scenario, ("%s, section %d (%s) has no heading"):format(id, i, tostring(section.key)))
@@ -681,16 +684,21 @@ do
 		if Mock.sv.profile.menuView ~= "simple" or ns.MenuView() ~= "simple" then
 			fail(scenario, "a new profile's view is " .. tostring(Mock.sv.profile.menuView) .. ", not the short list")
 		end
-		-- The line over the page, naming the switch.
+		-- The line under the page, naming the switch.
 		local row, note = UI.MenuRow("more")
 		local said = row and row.text and row.text:GetText() or ""
 		if not shownRow(row) then
 			fail(scenario, "the simple view does not say more is in the full view")
 		elseif not said:find("Simple view", 1, true) then
-			fail(scenario, "the line over the page does not name the switch: " .. said)
+			fail(scenario, "the line under the page does not name the switch: " .. said)
 		end
-		local first = UI.Where("who.owed")
-		if note and first and not (note.y < first.e.y) then fail(scenario, "the line is not over the page") end
+		for _, sec in ipairs(UI.Model("people").sections) do
+			for _, e in ipairs(sec.entries) do
+				if note and e.row and e.row.frame:IsShown() and e.y >= note.y then
+					fail(scenario, e.path .. " is drawn under the line that ends the page")
+				end
+			end
+		end
 		-- The same profile at a later login, from before the view existed, or
 		-- only ever offered it (1.11): the short list too.
 		for _, was in ipairs({ "nil", "offer" }) do
@@ -765,8 +773,16 @@ do
 				local now = listed and controlsDrawn(UI) or 0
 				shown = shown + now
 				if listed and now == 0 then fail(scenario, ("%s: %s stays in the sidebar with nothing on it"):format(class, id)) end
-				if listed and not shownRow(UI.MenuRow("more")) then
-					fail(scenario, class .. ": " .. id .. " does not say more is in the full view")
+				-- Said where something is left out, and nowhere else.
+				local less = false
+				for _, sec in ipairs(UI.Model(id).sections) do
+					for _, e in ipairs(sec.entries) do
+						if e.isControl and UI.HiddenBySimple(e.path) then less = true end
+					end
+				end
+				if listed and shownRow(UI.MenuRow("more")) ~= less then
+					fail(scenario, class .. ": " .. id .. (less and " does not say more is in the full view"
+						or " says it has more settings, and has none"))
 				end
 			end
 			-- Under a third of every control the full view has, its folds open: the short list (each page's
@@ -1023,23 +1039,16 @@ end
 
 
 do
-	local scenario = "menu: the simple view's line over the page is in ink on a lighter well with a light rule"
+	local scenario = "menu: the simple view's line under the page is a quiet note in no box"
 	with(scenario, { page = "who", newProfile = true }, function(ns, UI)
 		local row = UI.MenuRow("more")
 		if not shownRow(row) then fail(scenario, "the simple view's line is not shown") return end
 		local T = ns.WindowWidgets.Theme
 		local c = row.text and row.text._textColor
-		if not (c and math.abs(c[1] - T.ink[1]) < 0.01 and math.abs(c[2] - T.ink[2]) < 0.01 and math.abs(c[3] - T.ink[3]) < 0.01) then
-			fail(scenario, "the line's text is not the window's ink")
+		if not (c and math.abs(c[1] - T.hint[1]) < 0.01 and math.abs(c[2] - T.hint[2]) < 0.01 and math.abs(c[3] - T.hint[3]) < 0.01) then
+			fail(scenario, "the line is as loud as the settings over it")
 		end
-		local w = row.well and row.well._color
-		if not (w and (w[4] or 1) >= 0.05 and (w[4] or 1) > T.well[4]) then
-			fail(scenario, "the line's well is not lighter than a plain note's")
-		end
-		local r = row.wellRule and row.wellRule._color
-		if not (r and math.abs(r[1] - T.fieldEdge[1]) < 0.01 and math.abs(r[2] - T.fieldEdge[2]) < 0.01 and math.abs(r[3] - T.fieldEdge[3]) < 0.01) then
-			fail(scenario, "the line's rule is not the light edge")
-		end
+		if row.well or row.wellRule then fail(scenario, "the line stands in a box of its own") end
 		if row.frame:GetScript("OnClick") or row.frame:GetScript("OnMouseUp") then
 			fail(scenario, "the line became clickable; it stays a note")
 		end

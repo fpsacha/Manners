@@ -1333,8 +1333,7 @@ ns.WindowLayout = {
 	},
 
 	-- How a note is drawn when not in the label colour: grey (a colour code
-	-- in its text still wins), or grey in a block inset from the page; a
-	-- `notice` is soft gold on a gold-tinted block. Kept
+	-- in its text still wins), or grey in a block inset from the page. Kept
 	-- apart from the items, which say where a row goes rather than how it
 	-- looks.
 	notes = {

@@ -2419,7 +2419,7 @@ mutate("Options/Who.lua",
 # 86. and the chat switch described as one line when it prints seven kinds --
 #     the useful ones being a click that failed or left somebody owed.
 mutate("Options/Start.lua",
-       'desc = L["A line when somebody buffs you, when a favour is counted as repaid,'
+       'desc = L["A line when somebody buffs you, when you have returned a favour,'
        ' and when a click fails, is skipped, or leaves somebody owed."]',
        'desc = L["A line when somebody buffs you."]',
        "a chat switch narrower on the page than in the code",
@@ -4427,7 +4427,7 @@ mutate("Options/Who.lua",
 # The chat switch promising a line for every click, when a cast that worked
 # prints nothing unless it repaid a favour...
 mutate("Options/Start.lua",
-       'desc = L["A line when somebody buffs you, when a favour is counted as repaid,'
+       'desc = L["A line when somebody buffs you, when you have returned a favour,'
        ' and when a click fails, is skipped, or leaves somebody owed."]',
        'desc = L["A line when somebody buffs you, and a line for what each click turned'
        ' into -- cast, refused, skipped, or still owed."]',

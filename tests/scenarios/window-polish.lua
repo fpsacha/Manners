@@ -309,7 +309,7 @@ end
 
 -- ------------------------------------------------------------------ combat line
 do
-	local scenario = "window: Home's combat line waits for the Key fold to be open"
+	local scenario = "window: Home's combat line names the target's switch only with the Key fold open"
 	with(scenario, {}, function(ns, UI)
 		ns.OpenOptions("general")
 		local w = UI.Where("advanced.restoreTarget")
@@ -320,11 +320,13 @@ do
 		UI.State().open[w.sec.key] = nil
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		if UI.strip.combat then fail(scenario, "the strip speaks of targeting with the Key fold shut") end
+		local function named() return tostring(UI.strip.combat):find(ns.L["Hand my target back afterwards"], 1, true) ~= nil end
+		if not UI.strip.combat then fail(scenario, "half of Home is greyed in a fight, and the strip gives no reason") end
+		if named() then fail(scenario, "the strip speaks of targeting with the Key fold shut") end
 		press(w.sec.button)
-		if not UI.strip.combat then fail(scenario, "the Key fold open in a fight, and no combat line") end
+		if not named() then fail(scenario, "the Key fold open in a fight, and no word of its switch") end
 		press(w.sec.button)
-		if UI.strip.combat then fail(scenario, "the fold shut again and the combat line stayed") end
+		if named() then fail(scenario, "the fold shut again and its switch still named") end
 		Mock.inCombat = false
 		ns.RefreshOptionsDisplay()
 	end)

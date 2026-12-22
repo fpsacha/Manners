@@ -4,20 +4,20 @@
 S = "runscenarios.py"
 
 mutate("Hints.lua",
-       "\tif ns.MyselfHeldBack(db.profile, now) ~= \"resting\" then return false end\n",
-       "",
+       "return profile ~= nil and ns.MyselfHeldBack(profile, now) == \"resting\" and SomethingOfYours",
+       "return profile ~= nil and SomethingOfYours",
        "resting-hint: said wherever you are",
        expect="said out in the world, where nothing is held back", script=S)
 
 mutate("Hints.lua",
-       "\tif ns.MyselfHeldBack(db.profile, now) ~= \"resting\" then return false end\n",
-       "\tif ns.MyselfHeldBack(db.profile, now) == nil then return false end\n",
+       "return profile ~= nil and ns.MyselfHeldBack(profile, now) == \"resting\" and SomethingOfYours",
+       "return profile ~= nil and ns.MyselfHeldBack(profile, now) ~= nil and SomethingOfYours",
        "resting-hint: said for any hold, Myself off included",
        expect="said with Myself switched off", script=S)
 
 mutate("Hints.lua",
-       "\tif not SomethingOfYours(db.profile, now) then return false end\n",
-       "",
+       " == \"resting\" and SomethingOfYours(profile, now)\n",
+       " == \"resting\"\n",
        "resting-hint: said with nothing of yours missing",
        expect="said with nothing of yours missing", script=S)
 

@@ -124,6 +124,8 @@ do
 		end
 		local _, launcher = ns.LauncherState()
 		local card = UI.RowFor("general.promptNow")
+		-- (What it names in the window's ink, not the tooltip's yellow.)
+		launcher = launcher:gsub("|cffffd100", "|cfff3ede1")
 		if not (card and card.reason and card.reason:GetText() == launcher) then
 			fail(scenario, "unlocked, the card still reads " .. tostring(card and card.reason and card.reason:GetText()))
 		end
@@ -313,7 +315,7 @@ do
 			return
 		end
 		local text = rowText(UI, "general.noBuffs")
-		if not text:find(ns.L["Your class has no buffs it can cast on another player."], 1, true) then
+		if not text:find("Your class has no buff to give other players", 1, true) then
 			fail(scenario, "Start here no longer says the class has nothing for others: " .. text)
 		end
 		-- The switch named, with its page (Page.RefTo).

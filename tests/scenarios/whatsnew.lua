@@ -158,7 +158,7 @@ do
 			if News.Version({ version = "Unreleased" }) ~= tostring(ns.BUILD) then
 				fail(scenario, "a release the changelog calls Unreleased is not named by this build")
 			end
-			-- The second: the first section, its title as the head in its accent.
+			-- The second: the first section, its title as the head.
 			local second = blocks[2] or {}
 			local section = newest.sections[1]
 			if section then
@@ -169,32 +169,13 @@ do
 				if head:find(News.Version(newest), 1, true) then
 					fail(scenario, "a section's head repeats the release's version")
 				end
-				if type(section.accent) ~= "string" or not head:find("|cff" .. section.accent, 1, true) then
-					fail(scenario, "a section's title is not in its accent: " .. head)
-				end
 				if count(second.body) ~= #section.entries then
 					fail(scenario, ("the first section has %d lines under its head for %d entries")
 						:format(count(second.body), #section.entries))
 				end
-				if not tostring(second.body):find("^|cff" .. tostring(section.accent)) then
-					fail(scenario, "an entry does not start with a marker in its section's accent")
+				if not tostring(second.body):find("^|cffffd100\194\187|r ") then
+					fail(scenario, "an entry does not start with its marker")
 				end
-			end
-			-- And the one after it, in an accent of its own.
-			local third, next = blocks[3] or {}, newest.sections[2]
-			if next and not tostring(third.head):find("|cff" .. tostring(next.accent), 1, true) then
-				fail(scenario, "the second section's title is not in its own accent: " .. tostring(third.head))
-			end
-			-- Three kinds of section, three accents.
-			local accents = {}
-			for _, sec in ipairs(newest.sections) do accents[sec.title:lower()] = sec.accent end
-			local other
-			for title, accent in pairs(accents) do
-				if title ~= "highlights" and title ~= "fixes" then other = accent end
-			end
-			if accents.highlights and accents.fixes and other
-				and (accents.highlights == accents.fixes or accents.highlights == other or accents.fixes == other) then
-				fail(scenario, "the highlights, the fixes and the rest are not told apart by colour")
 			end
 			-- An earlier release: one note, headed by its version and date.
 			local earlier = releases[2]
@@ -296,11 +277,11 @@ do
 	end
 end
 
--- The section titles' colours, judged on notes of the test's own rather than
--- the changelog's: whichever release is newest, it may hold one section only,
--- and then nothing above saw the second title's colour.
+-- The colours, judged on notes of the test's own as well as the changelog's: one,
+-- the yellow the window draws as its own ink, with the names of settings in white
+-- and the dates in grey apart.
 do
-	local scenario = "whatsnew: each section's title in its own accent, whatever the newest release holds"
+	local scenario = "whatsnew: one colour for every title, marker and lead, whatever the newest release holds"
 	Mock.reset()
 	local ns = load(scenario)
 	local News = ns and ns.OptionsPage and ns.OptionsPage.News
@@ -310,19 +291,25 @@ do
 		local kept = ns.WhatsNew
 		ns.WhatsNew = {
 			{ version = "9.9.9", date = "1 January 2027", sections = {
-				{ title = "Highlights", accent = "ffd100", entries = { "One." } },
-				{ title = "Fixes", accent = "40c0ff", entries = { "Two." } },
-				{ title = "Look", accent = "c080ff", entries = { "Three." } },
+				{ title = "Highlights", entries = { "One." } },
+				{ title = "Fixes", entries = { "Two." } },
+				{ title = "Look", entries = { "Three." } },
 			} },
 		}
-		local blocks = News.Blocks()
-		for i, want in ipairs({ "ffd100", "40c0ff", "c080ff" }) do
-			local head = tostring((blocks[i + 1] or {}).head)
-			if not head:find("|cff" .. want, 1, true) then
-				fail(scenario, ("the section's title is not in its own accent (%s): %s"):format(want, head))
+		local function judge(blocks, whose)
+			for i, block in ipairs(blocks) do
+				for hue in (tostring(block.head) .. tostring(block.body)):gmatch("|cff(%x%x%x%x%x%x)") do
+					if hue ~= "ffd100" and hue ~= "ffffff" and hue ~= "9d9d9d" then
+						fail(scenario, ("note %d of %s has a hue of its own (%s): %s"):format(i, whose, hue, tostring(block.head)))
+					end
+				end
 			end
 		end
+		local blocks = News.Blocks()
+		if #blocks ~= 4 then fail(scenario, "SKIPPED -- the test's own notes make " .. #blocks .. " blocks") end
+		judge(blocks, "the test")
 		ns.WhatsNew = kept
+		judge(News.Blocks(), "the changelog")
 	end
 	Mock.reset()
 end

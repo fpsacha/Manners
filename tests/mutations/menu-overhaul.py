@@ -34,8 +34,8 @@ mutate("Options/Window/WindowChrome.lua",
        expect=N + "sidebar category labels paint above their groups", script=S)
 
 mutate("Options/Window/Layout.lua",
-       '\t\tbase,\n\t\tbase .. "State",\n',
-       '\t\tbase .. "State",\n',
+       '\tlocal items = { base }\n',
+       '\tlocal items = {}\n',
        "menu-overhaul: module switches move back to Home",
        expect=N + "module switches live on their own page", script=S)
 
@@ -46,9 +46,9 @@ mutate("Options/Start.lua",
        expect=N + "disabled modules keep their descriptions visible", script=S)
 
 mutate("Options/Window/Layout.lua",
-       '\t\tbase .. "State",\n\t\tbase .. "Help",\n',
-       '\t\tbase .. "Help",\n\t\tbase .. "State",\n',
-       "menu-overhaul: a module page's state comes after its description",
+       '\tif not SAID_BY_BLURB[page] then items[#items + 1] = base .. "Help" end\n\titems[#items + 1] = base .. "State"\n',
+       '\titems[#items + 1] = base .. "State"\n\tif not SAID_BY_BLURB[page] then items[#items + 1] = base .. "Help" end\n',
+       "menu-overhaul: what a module does comes after how it stands",
        expect=N + "a module's state, Cancel change and Reload now lead its own page", script=S)
 
 mutate(

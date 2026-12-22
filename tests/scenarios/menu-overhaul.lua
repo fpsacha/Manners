@@ -86,7 +86,7 @@ do
 		local combat = ns.WindowLayout.pages.combat.sections[1].items
 		local joined = {}
 		for _, item in ipairs(combat) do joined[#joined + 1] = type(item) == "table" and item[1] or item end
-		if table.concat(joined, " ") ~= "general.modulesCombat general.modulesCombatState general.modulesCombatHelp general.modulesCombatCancel general.modulesCombatReload" then
+		if table.concat(joined, " ") ~= "general.modulesCombat general.modulesCombatHelp general.modulesCombatState general.modulesCombatCancel general.modulesCombatReload" then
 			fail(scenario, "the Combat page leads with " .. table.concat(joined, " "))
 		end
 	end
@@ -149,8 +149,14 @@ do
 				for page, name in pairs(MODULE_PAGES) do
 					ns.OpenOptions(page)
 					local path = "general.modules" .. name .. "Help"
-					if not UI.RowShown(path) then
-						fail(scenario, path .. " disappears when its module is off")
+					-- My own buffs and Achievements say it under their titles, once.
+					local said = page == "self" or page == "achievements"
+					if UI.RowShown(path) == said then
+						fail(scenario, path .. (said and " says the page's own line again" or " disappears when its module is off"))
+					end
+					local blurb = UI.Model(page).blurb
+					if said and not (blurb and blurb:IsShown() and (blurb:GetText() or "") ~= "") then
+						fail(scenario, page .. " says nothing of what the module does")
 					end
 				end
 			end

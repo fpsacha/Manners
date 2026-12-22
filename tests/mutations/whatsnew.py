@@ -2,22 +2,22 @@
 S = "runscenarios.py"
 
 mutate("Options/Start.lua",
-       "\t\tlines[#lines + 1] = mark .. tostring(entry)\n",
+       "\t\tlines[#lines + 1] = \"|cffffd100\\194\\187|r \" .. tostring(entry)\n",
        "",
        "whatsnew: a note that is its head alone",
        expect="lines under its head for", script=S)
 
 mutate("Options/Start.lua",
-       "\tlocal mark = Accent(section) .. \"\\194\\187|r \"\n",
-       "\tlocal mark = \"- \"\n",
+       "\t\tlines[#lines + 1] = \"|cffffd100\\194\\187|r \" .. tostring(entry)\n",
+       "\t\tlines[#lines + 1] = \"- \" .. tostring(entry)\n",
        "whatsnew: an entry behind a plain dash",
-       expect="an entry does not start with a marker in its section's accent", script=S)
+       expect="an entry does not start with its marker", script=S)
 
 mutate("Options/Start.lua",
-       "\t\t\t\tlocal title = Accent(section) .. tostring(section.title):upper() .. \"|r\"\n",
        "\t\t\t\tlocal title = \"|cffffd100\" .. tostring(section.title):upper() .. \"|r\"\n",
-       "whatsnew: every section's title in the one gold",
-       expect="the section's title is not in its own accent (40c0ff)", script=S)
+       "\t\t\t\tlocal title = \"|cff7cc4ff\" .. tostring(section.title):upper() .. \"|r\"\n",
+       "whatsnew: the sections' titles in a hue of their own",
+       expect="whatsnew: one colour for every title, marker and lead, whatever the newest release holds", script=S)
 
 mutate("Options/Start.lua",
        "\t\t\t\thidden = function() return #News.Blocks() == 0 end,\n",
@@ -68,8 +68,8 @@ mutate("Options/Window/Layout.lua",
        expect="general.newsNote1 is not folded", script=S)
 
 mutate("WhatsNew.lua",
-       "\t\t{ title = \"Highlights\", accent",
-       "\t\t{ title = \"Highlights-\", accent",
+       "\t\t{ title = \"Highlights\", entries",
+       "\t\t{ title = \"Highlights-\", entries",
        "whatsnew: a section's title that is not the changelog's",
        expect="and the changelog says Highlights", script=S)
 

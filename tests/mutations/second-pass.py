@@ -268,8 +268,8 @@ mutate("Options/Launcher.lua",
        "second-pass: mounted, a monk is said to be watching",
        expect="res: the launcher watches for a class with nothing but its resurrection", script=S)
 mutate("Options/Launcher.lua",
-       "askwatch = true, otherwatch = true }",
-       "askwatch = true }",
+       "askwatch = true, otherwatch = true, shared = true }",
+       "askwatch = true, shared = true }",
        "second-pass: Diagnostics takes the monk's line for a hold",
        expect="res: the launcher watches for a class with nothing but its resurrection", script=S)
 mutate("Options/Launcher.lua",

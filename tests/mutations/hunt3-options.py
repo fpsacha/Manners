@@ -13,8 +13,8 @@ mutate("Options/Launcher.lua",
        expect="snoozed in a fight, the tooltip denies the prompt it holds", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\tif heldOnly then list = showing and { showing } or {} end\n",
-       "",
+       "FightList(heldOnly and 1 or TOOLTIP_QUEUE_ROWS + 1)\n",
+       "WhoIsWaiting(TOOLTIP_QUEUE_ROWS + 1)\n\t\t\tabout = L[\"Held in combat -- the prompt moves on once the fight ends.\"]\n",
        "hunt3-options: a snooze in a fight lists the whole queue",
        expect="snoozed in a fight, the tooltip lists people the snooze will not offer", script=S)
 

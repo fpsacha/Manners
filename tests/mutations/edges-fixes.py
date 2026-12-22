@@ -24,8 +24,8 @@ mutate("Prompt/Button.lua",
 
 # The battleground's lines decided from C_Secrets merely being there.
 mutate("Battle.lua",
-       "ns.caps and ns.caps.secretRestrictions == true and type(f) == \"table\"",
-       "ns.caps and ns.caps.hasSecrets and type(f) == \"table\"",
+       "ns.caps and ns.caps.secretRestrictions == true and Battle.State(now)",
+       "ns.caps and ns.caps.hasSecrets and Battle.State(now)",
        "edges-fix: the battleground's lines say the game hides buffs wherever C_Secrets exists",
        expect="edges-fix: a battleground's lines do not say the game hides the team's buffs where it hides nothing",
        script=S)

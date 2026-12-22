@@ -64,8 +64,8 @@ mutate("Options/Launcher.lua",
 # ----------------------------------------------------------------- strip
 
 mutate("Options/Window/WindowChrome.lua",
-       "\tplates = true, placeheld = true, mana = true }\n",
-       "\tplates = false, placeheld = true, mana = true }\n",
+       "\tplates = true, placeheld = true, teamhidden = true, mana = true }\n",
+       "\tplates = false, placeheld = true, teamhidden = true, mana = true }\n",
        "par: the strip says nothing of the nameplates",
        expect="When to offer's strip says", script=S)
 

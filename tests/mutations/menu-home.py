@@ -31,8 +31,8 @@ mutate(LAYOUT,
 
 # The card and the line say nobody is about under a place rule.
 mutate("Options/Shared.lua",
-       "local HOLDS = { placeheld = true, mana = true }\n",
-       "local HOLDS = { mana = true }\n",
+       "local HOLDS = { placeheld = true, teamhidden = true, mana = true }\n",
+       "local HOLDS = { teamhidden = true, mana = true }\n",
        "menu-home: a place rule said as an empty crowd",
        expect=HELD, script=S)
 
@@ -154,8 +154,8 @@ mutate("Options/Start.lua",
        expect=ROGUE, script=S)
 
 mutate("Options/Start.lua",
-       "\t\t\t\t\t\treturn \"\\n|cff888888\"\n",
-       "\t\t\t\t\t\treturn \"\\n|cffff8080\"\n",
+       "\t\t\t\t\t\treturn L[\"Your class has no buff to give other players,",
+       "\t\t\t\t\t\treturn \"|cffff8080\" .. L[\"Your class has no buff to give other players,",
        "menu-home: a rogue's class is shown as a fault",
        expect=ROGUE, script=S)
 

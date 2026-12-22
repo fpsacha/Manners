@@ -912,6 +912,58 @@ do
 	end)
 end
 
+-- With the whole of what is left another user's, the prompt is empty and people in
+-- front of you are not buffed: the window and the minimap button say whose they are,
+-- and a report never names him.
+do
+	local scenario = "raidsplit: an empty prompt says how many are left to whom"
+	local chars, subgroups = raid(10, 5, 2)
+	with(scenario, { chars = chars, raid = subgroups }, function(ns, ctx)
+		local L, bert = ns.L, filed(chars[6])
+		ns.db.profile.sources.share = true
+		-- Anna's own five wear it already.
+		for i = 1, 5 do ctx.held["raid" .. i] = { [10157] = true } end
+		hello(ns, chars[6])
+		local _, list = queue(ns)
+		if #list > 0 then fail(scenario, "SKIPPED -- Anna is still offered " .. table.concat(list, ", ")) return end
+		-- (The preview the set-up leaves, and whoever the hold still keeps.)
+		ns.Prompt:ExitTest()
+		ns.Prompt:ApplyTarget(nil)
+		ns.Prompt:GetButton():Hide()
+		if ns.Prompt:Showing() then fail(scenario, "SKIPPED -- somebody is on the prompt") return end
+		local count, who = ns.ShareLeft()
+		if count ~= 5 or who ~= bert then
+			fail(scenario, ("%s left to %s, not five to %s"):format(tostring(count), tostring(who), bert))
+			return
+		end
+		local _, line, _, _, _, _, _, kind = ns.LauncherState()
+		if kind ~= "shared" or not line:find(ns.ShortName(bert), 1, true) or not line:find("5", 1, true) then
+			fail(scenario, "the launcher says " .. tostring(kind) .. ": " .. tostring(line))
+		end
+		local card = ns.OptionsPage.PromptNow()
+		if card.reason ~= line or card.action ~= nil or card.hint ~= nil then
+			fail(scenario, "Home's card says " .. tostring(card.reason) .. " / " .. tostring(card.hint) .. " / " .. tostring(card.action))
+		end
+		if ns.OptionsPage.DiagState().line ~= ns.PlainText(line) then
+			fail(scenario, "Why is it empty? says " .. tostring(ns.OptionsPage.DiagState().line))
+		end
+		-- The trail of a report is about the state, never about him.
+		local trail = {}
+		local real = ns.Trail
+		ns.Trail = function(what, said, name) trail[#trail + 1] = tostring(said) .. " " .. tostring(name) end
+		ns.NoteHold()
+		ns.Trail = real
+		if #trail == 0 then fail(scenario, "SKIPPED -- the trail notes no change of state") end
+		if table.concat(trail, " | "):find(chars[6].name[1], 1, true) then fail(scenario, "a report names him: " .. table.concat(trail, " | ")) end
+		-- A fight leaves nobody to anybody, and neither does a scan long past.
+		Mock.inCombat = true
+		if ns.ShareLeft() ~= 0 then fail(scenario, "in a fight people are said to be left to him") end
+		Mock.inCombat = false
+		Mock.advance(30)
+		if ns.ShareLeft() ~= 0 then fail(scenario, "half a minute without a scan, and people are still said to be left to him") end
+	end)
+end
+
 -- ------------------------------------------------------------- raidsplit 10
 -- A raid group you do not buff (Who to buff, Raid groups I buff) is not dealt
 -- to you: the split goes by what each user says they take.

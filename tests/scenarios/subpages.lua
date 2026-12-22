@@ -456,11 +456,12 @@ do
 		UI.State().open = {}
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		if UI.strip.combat then fail(scenario, "SKIPPED -- a combat line with the Key fold shut") return end
+		local function named() return tostring(UI.strip.combat):find(ns.L["Hand my target back afterwards"], 1, true) ~= nil end
+		if named() then fail(scenario, "SKIPPED -- the target named with the Key fold shut") return end
 		if not choose(UI, "general.key") then fail(scenario, "SKIPPED -- no Key chip on Home") return end
-		if not UI.strip.combat then fail(scenario, "Key drawn open in its sub-division, the strip says nothing in a fight") end
+		if not named() then fail(scenario, "Key drawn open in its sub-division, the strip says nothing of its switch in a fight") end
 		choose(UI, "general.ledger")
-		if UI.strip.combat then fail(scenario, "the strip speaks of targeting, which the sub-division in view does not draw") end
+		if named() then fail(scenario, "the strip speaks of targeting, which the sub-division in view does not draw") end
 		Mock.inCombat = false
 	end)
 end

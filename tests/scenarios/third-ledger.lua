@@ -306,7 +306,7 @@ do
 				d[name] = function(_, t, a, b) return item(t, b or a) end
 			end
 			for _, name in ipairs({ "CreateTitle", "CreateDivider", "SetEnabled", "SetTooltip" }) do d[name] = function() end end
-			if text == ns.L["Show a small box with my buffs given"] then entry = fn end
+			if text == ns.L["Show a small box counting the buffs I give"] then entry = fn end
 			return d
 		end
 		MenuUtil = { CreateContextMenu = function(owner, generator) generator(owner, item()) end }

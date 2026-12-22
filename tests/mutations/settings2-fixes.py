@@ -9,7 +9,7 @@ S = "runscenarios.py"
 
 # ------------------------------------------------ /manners off in a fight
 
-HELD = ("\t\t\tself:Print(L[\"Switched off -- the prompt this fight froze stays up until it ends,"
+HELD = ("\t\t\tself:Print(L[\"Switched off -- the prompt stays as it is until this fight ends,"
         " and a press still casts it.\"])\n")
 
 # The old bare line: the macro the fight froze is never mentioned.

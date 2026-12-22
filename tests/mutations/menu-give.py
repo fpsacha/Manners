@@ -62,12 +62,12 @@ mutate(DIAG, "\t\tlocal buff = only and not (B and B.Item(path, {})) and ns.Find
        "menu-give: a class's only buff off and the fix opens a page with no switch for it",
        expect="menu-give: a class's only buff switched off, which has no switch, the fix turns it on again", script=S)
 
-mutate(SHARED, "\telseif kind == \"passersheld\" and not InCombatLockdown() then\n",
+mutate(SHARED, "\telseif kind == \"passersheld\" then\n",
        "\telseif false then\n",
        "menu-give: Home's card does not say passers-by are left alone", expect=PASSERS, script=S)
 
-mutate(SHARED, "\telseif kind == \"passersheld\" and not InCombatLockdown() then\n",
-       "\telseif kind == \"passersheld\" then\n",
+mutate(SHARED, "\tif InCombatLockdown() and (kind == nil or watching) then\n\t\treturn { kind = \"empty\"",
+       "\tif InCombatLockdown() and (kind == nil or watching) and kind ~= \"passersheld\" then\n\t\treturn { kind = \"empty\"",
        "menu-give: in a fight Home's card still sends to People", expect=PASSERS, script=S)
 
 mutate(DIAG, "\t\treturn Setting(\"who.restingOnly\", L[\"Show Passers-by\"])\n", "\t\treturn nil\n",
@@ -91,8 +91,8 @@ mutate(DIAG, "\t\t\t\treturn ns.OwnPick(family) == \"off\" and path or \"who.own
 mutate(DIAG, "\t\tif not api:CanToggleModule(\"mybuffs\") then return nil end\n", "",
        "menu-give: in a fight a Turn on that does nothing", expect=OWNOFF, script=S)
 
-mutate(SHARED, "\telseif kind == \"blocked\" then\n\t\taction, hint = \"fix\", nil\n",
-       "\telseif kind == \"blocked\" then\n\t\taction, hint = \"fix\", L[\"Your settings are kept.\"]\n",
+mutate(SHARED, "\telseif kind == \"blocked\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", nil\n",
+       "\telseif kind == \"blocked\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", L[\"Your settings are kept.\"]\n",
        "menu-give: every buff off and Home's card says the settings are kept", expect=BLOCKED, script=S)
 
 mutate("Modules/Services/Options.lua", "\tsection.simpleOpen = section.fold\n", "",

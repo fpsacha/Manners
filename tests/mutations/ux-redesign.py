@@ -120,7 +120,7 @@ mutate(START, "\t\t\t\thidden = function() return noClassBuffs() or Quick.Asking
        "ux-redesign: Offer my buff to asks again under Quick setup",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate(LAYOUT, "\t\t\t\t\t{ \"general.firstDone\", buttons = true },\n",
+mutate(LAYOUT, "\t\t\t\t\t{ \"general.firstDone\", buttons = true, primary = true },\n",
        "\t\t\t\t\t{ \"general.firstDone\", pair = true },\n",
        "ux-redesign: Done and Skip half a page apart",
        expect="ux-redesign: Quick setup asks once", script=S)
@@ -170,8 +170,8 @@ mutate("Options/Launcher.lua", "L[\"On the prompt: |cffffffff%s|r -- %s, a passe
        "ux-redesign: the launcher calls a passer-by nearby",
        expect="ux-redesign: the launcher calls a passer-by a passer-by", script=S)
 
-mutate(START, "\t\t\t\t\tlocal optional = \"|cffffd100\" .. L[\"Optional: pick a key or put Manners on a bar, or just click the prompt.\"] .. \"|r\"\n",
-       "\t\t\t\t\tlocal optional = \"|cffff8080\" .. L[\"Optional: pick a key or put Manners on a bar, or just click the prompt.\"] .. \"|r\"\n",
+mutate(START, "\t\t\t\t\t\treturn \"|cffffd100\" .. L[\"No key yet.\"] .. \"|r \"\n",
+       "\t\t\t\t\t\treturn \"|cffff8080\" .. L[\"No key yet.\"] .. \"|r \"\n",
        "ux-redesign: no key said in red",
        expect="ux-redesign: no key is said in the window's ink", script=S)
 
@@ -261,7 +261,7 @@ mutate("Options/Diagnostics.lua",
        "ux-redesign: every error only by command",
        expect="six errors and no Show every error", script=S)
 
-mutate(LAYOUT, "\t\t\t\t\t\"general.welcomeAgain\",\n",
+mutate(LAYOUT, "\t\t\t\t\t{ \"general.welcomeAgain\", buttons = true },\n",
        "",
        "ux-redesign: the welcome only by command",
        expect="every control has one place in the options window", script=S)

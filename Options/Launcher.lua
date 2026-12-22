@@ -288,10 +288,11 @@ end
 -- Diagnostics, never on the status strip: the first is how Manners ships.
 -- Answers the line and what mends it (Options/Diagnostics.lua, Page.FixOf).
 local function OwnPicked(profile)
-	local picks = profile.ownBuffs and profile.ownBuffs.pick
+	local picks, shipped = profile.ownBuffs and profile.ownBuffs.pick, ns.defaults.profile.ownBuffs.pick
 	for _, family in ipairs(type(picks) == "table" and ns.GetOwnFamilies(ns.PlayerClass()) or {}) do
+		-- Every family of a class ships on Automatic or off: his is what he changed.
 		local pick = picks[family.key]
-		if type(pick) == "string" and pick ~= "off" then return true end
+		if type(pick) == "string" and pick ~= "off" and pick ~= shipped[family.key] then return true end
 	end
 	return false
 end

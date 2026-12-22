@@ -126,35 +126,38 @@ end
 -- them all but the lead, a new profile's two questions
 -- (tests/scenarios/quick-setup.lua).
 local START_PAGE = {
-	-- Home: the card for who is on the prompt, what waits behind it, and Show the
+	-- Home: a new profile's two questions first, each with what its pick does.
+	"general.firstWho", "general.firstWhoNote", "general.firstVoice", "general.firstVoiceNote",
+	"general.firstDone", "general.firstSkip",
+	-- The card for who is on the prompt, what waits behind it, and Show the
 	-- prompt and Move; the quick choice about who is on People.
 	"general.promptNow", "general.nextNote", "general.previewStart", "general.moveToggle",
 	-- The buffs the game refused, offered again: there while one is held.
 	"who.heldRetry",
-	-- The modules' one-time welcome and reload, open while one waits.
-	"general.modulesWelcome", "general.modulesWelcomeDone", "general.modulesReload",
 	"general.noBuffs", "general.howItWorks",
 	-- Asking for buffs, for a class with nothing to give (tests/scenarios/ask.lua).
 	"general.startAsk",
 	-- Passers-by on and the friendly nameplates off, where the chat line says
 	-- they are (tests/scenarios/plates-cta.lua).
 	"general.startPlatesNote", "general.startShowPlates",
-	"general.firstWho", "general.firstVoice", "general.firstDone", "general.firstSkip",
+	-- The modules' one-time welcome and reload, open while one waits.
+	"general.modulesWelcome", "general.modulesWelcomeDone", "general.modulesPendingNote", "general.modulesReload",
 	-- Where the key stands first, then the box that sets it
 	-- (tests/scenarios/menu.lua), and what a press does to your target.
 	"general.bindStatus", "general.bindKey", "general.makeMacro", "general.openBindings",
 	"advanced.restoreTarget", "advanced.noTargetNote",
 	"general.ledgerSummary", "general.ledgerOpen", "general.givenBox",
 	-- Every chat line off first, and the ones it hides under it.
-	"general.silentChat", "general.verbose", "general.loginLine", "general.keyReminder", "general.minimap",
+	"general.silentChat", "general.verbose", "general.loginLine", "general.keyReminder",
 	-- Which chat window the lines go to (tests/scenarios/chatframe.lua).
-	"general.chatFrame",
+	"general.chatFrame", "general.minimap",
 	-- Release notes and support: the welcome again, the way to the bug report.
 	"general.welcomeAgain", "general.reportJump",
 	-- What's new, in the same fold (tests/scenarios/whatsnew.lua).
 	"general.newsHead1", "general.newsNote1", "general.newsHead2", "general.newsNote2", "general.newsHead3", "general.newsNote3", "general.newsHead4", "general.newsNote4", "general.newsHead5", "general.newsNote5", "general.newsHead6", "general.newsNote6", "general.newsHead7", "general.newsNote7", "general.newsHead8", "general.newsNote8", "general.newsHead9", "general.newsNote9", "general.newsHead10", "general.newsNote10", "general.newsHead11", "general.newsNote11", "general.newsHead12", "general.newsNote12", "general.newsHead13", "general.newsNote13", "general.newsHead14", "general.newsNote14", "general.newsHead15", "general.newsNote15", "general.newsHead16", "general.newsNote16",
+	"general.newsMore",
 }
-local START_FOLDED = { ["general.newsHead1"] = true, ["general.newsNote1"] = true, ["general.newsHead2"] = true, ["general.newsNote2"] = true, ["general.newsHead3"] = true, ["general.newsNote3"] = true, ["general.newsHead4"] = true, ["general.newsNote4"] = true, ["general.newsHead5"] = true, ["general.newsNote5"] = true, ["general.newsHead6"] = true, ["general.newsNote6"] = true, ["general.newsHead7"] = true, ["general.newsNote7"] = true, ["general.newsHead8"] = true, ["general.newsNote8"] = true, ["general.newsHead9"] = true, ["general.newsNote9"] = true, ["general.newsHead10"] = true, ["general.newsNote10"] = true, ["general.newsHead11"] = true, ["general.newsNote11"] = true, ["general.newsHead12"] = true, ["general.newsNote12"] = true, ["general.newsHead13"] = true, ["general.newsNote13"] = true, ["general.newsHead14"] = true, ["general.newsNote14"] = true, ["general.newsHead15"] = true, ["general.newsNote15"] = true, ["general.newsHead16"] = true, ["general.newsNote16"] = true }
+local START_FOLDED = { ["general.newsHead1"] = true, ["general.newsNote1"] = true, ["general.newsHead2"] = true, ["general.newsNote2"] = true, ["general.newsHead3"] = true, ["general.newsNote3"] = true, ["general.newsHead4"] = true, ["general.newsNote4"] = true, ["general.newsHead5"] = true, ["general.newsNote5"] = true, ["general.newsHead6"] = true, ["general.newsNote6"] = true, ["general.newsHead7"] = true, ["general.newsNote7"] = true, ["general.newsHead8"] = true, ["general.newsNote8"] = true, ["general.newsHead9"] = true, ["general.newsNote9"] = true, ["general.newsHead10"] = true, ["general.newsNote10"] = true, ["general.newsHead11"] = true, ["general.newsNote11"] = true, ["general.newsHead12"] = true, ["general.newsNote12"] = true, ["general.newsHead13"] = true, ["general.newsNote13"] = true, ["general.newsHead14"] = true, ["general.newsNote14"] = true, ["general.newsHead15"] = true, ["general.newsNote15"] = true, ["general.newsHead16"] = true, ["general.newsNote16"] = true, ["general.newsMore"] = true }
 do
 	local scenario = "start here: the page as the window draws it"
 	local ns = session(scenario)
@@ -208,7 +211,7 @@ do
 			if text(verbose.name) ~= "Show what Manners is doing in my chat window" then
 				fail(scenario, "the verbose switch reads " .. text(verbose.name))
 			end
-			if not text(verbose.desc):find("Only you see these", 1, true) then
+			if not text(verbose.desc):find("Only you see them", 1, true) then
 				fail(scenario, "the verbose switch does not say only you see it: " .. text(verbose.desc))
 			end
 			-- The same saved key as ever.
@@ -388,7 +391,7 @@ do
 		if key.type ~= "keybinding" then fail(scenario, "bindKey is a " .. tostring(key.type)) end
 		if not shown(key) then fail(scenario, "the key control is hidden on a client that can bind") end
 		local status = text(a.bindStatus.name)
-		if not status:find("Optional: pick a key", 1, true) then
+		if not status:find("Clicking the prompt is enough", 1, true) then
 			fail(scenario, "with no key and no macro, the status reads " .. status)
 		end
 		key.set({ "bindKey" }, "F7")
