@@ -1,4 +1,4 @@
--- The consumables button wears its look (Prompt/Supplies.lua, Wear; Looks/
+-- The consumables button wears its look (Modules/MyBuffs/Supplies.lua, Wear; Looks/
 -- Painted.lua, Painted.Socket). With "Put consumables on a button of their own"
 -- on (ownBuffs.apart) the button wears the socket of the look the prompt has: the
 -- painting's frame cut out round the icon's hole, the icon inset into it, rounded

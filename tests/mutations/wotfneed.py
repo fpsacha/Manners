@@ -1,4 +1,4 @@
-# Mutations for Will of the Forsaken's need (Prompt/BreakFree.lua, GitHub issue
+# Mutations for Will of the Forsaken's need (Modules/Combat/BreakFree.lua, GitHub issue
 # 33): losing control of your character in a fight is the need where the game
 # withholds the type or has no loss-of-control API. Caught by
 # tests/scenarios/wotfneed.lua; each undoes one rule.

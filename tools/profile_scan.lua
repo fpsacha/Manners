@@ -25,7 +25,7 @@
 -- not in the crowd -- a hundred by default, which is the stress case; a busy
 -- evening is nearer five.
 
-local dir, mode, class, friendsApi, owedCount, neverCount = ...
+local dir, mode, class, friendsApi, owedCount, neverCount, CORE = ...
 mode = mode or "time"
 class = class or "MAGE"
 friendsApi = friendsApi or "list"
@@ -201,6 +201,23 @@ for _, file in ipairs(dofile(dir .. "/tests/addonfiles.lua")(dir)) do
 	local chunk, err = loadfile(dir .. "/" .. file)
 	if not chunk then error("load " .. file .. ": " .. tostring(err)) end
 	chunk("Manners", ns)
+end
+-- And the modules, as tests/scenarios.lua loads them: a folder of its own each,
+-- after the core. Without them more than half of a quiet scan was left out.
+if not CORE then
+	for _, name in ipairs({ "Combat", "Achievements", "Pets", "MyBuffs", "Services" }) do
+		local path = "Modules/" .. name .. "/Manners_" .. name .. ".toc"
+		local toc = io.open(dir .. "/" .. path, "r") -- an older checkout has none
+		if toc then
+			toc:close()
+			local module = {}
+			for _, file in ipairs((dofile(dir .. "/tests/addonfiles.lua")(dir, path))) do
+				local chunk, err = loadfile(dir .. "/" .. file)
+				if not chunk then error("load " .. file .. ": " .. tostring(err)) end
+				chunk("Manners module", module)
+			end
+		end
+	end
 end
 ns.addon:OnInitialize()
 ns.addon:OnEnable()

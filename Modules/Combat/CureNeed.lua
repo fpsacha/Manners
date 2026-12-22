@@ -1,5 +1,5 @@
 -- Manners -- the cure button's "need" picture where the game alone knows: the
--- game's own aura display under each cure button (Prompt/CureFight.lua).
+-- game's own aura display under each cure button (Modules/Combat/CureFight.lua).
 --
 -- WHY. Where the client withholds auras from an addon in a fight (WoW Forever,
 -- retail: caps.secretRestrictions), every read of a debuff comes back secret,
@@ -29,7 +29,7 @@
 --            shows and hides it, and Lua may not even ask it whether it is shown
 --            in a fight (DenyTaintedAccessWhenAurasAreSecret).
 --   mark     a ring and the cure's icon, dim, on the holder, and "Click again to
---            cure" beside them: the first of two clicks (Prompt/CureFight.lua),
+--            cure" beside them: the first of two clicks (Modules/Combat/CureFight.lua),
 --            drawn by Lua.
 --
 -- THE PROBE. Once, at the first button made, protected (setup): a container is
@@ -55,7 +55,7 @@ local FILTER = "HARMFUL|RAID"
 local SLOT = "need"
 local RING = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 
--- Every unit a fight may watch (Prompt/CureFight.lua, Watch).
+-- Every unit a fight may watch (Modules/Combat/CureFight.lua, Watch).
 local UNITS = { "player", "target", "focus" }
 for i = 1, 4 do UNITS[#UNITS + 1] = "party" .. i end
 for i = 1, 40 do UNITS[#UNITS + 1] = "raid" .. i end
@@ -129,7 +129,7 @@ function CureNeed.Attach(index, button)
 	if needs[index] then return needs[index] end
 	if not Probe() then return nil end
 	local holder = CreateFrame("Frame", nil, UIParent)
-	-- The cure button's own strata (Prompt/CureFight.lua, Create).
+	-- The cure button's own strata (Modules/Combat/CureFight.lua, Create).
 	holder:SetFrameStrata("MEDIUM")
 	holder:SetFrameLevel(math.max(0, (button:GetFrameLevel() or 1) - 1))
 	holder:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)

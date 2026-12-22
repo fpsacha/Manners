@@ -10,7 +10,7 @@
     python tools/audit_api.py --selftest            # the scanner sees guarded and unguarded calls
     python tools/audit_api.py --secrets             # which used APIs the clients tag as secret
 
-What it does. Each Lua file Manners.toc loads is compiled and its Lua 5.1 bytecode read
+What it does. Each Lua file Manners.toc and the modules' tocs load is compiled and its Lua 5.1 bytecode read
 (the addon is never run): every GETGLOBAL, table field read and call is followed through
 the registers, so `local X = _G.X`, `local get = C_Spell and C_Spell.GetSpellInfo`,
 `_G.C_Minimap.GetTrackingInfo`, `ns.safecall(fn, ...)` and `pcall(fn)` are all seen for
@@ -48,7 +48,8 @@ A line is `client: KIND: symbol: file:line what`:
   GUARDED     missing, but tested or protected first (--notes)
   READ        missing, read as a value and not called there (--notes)
   METHOD / SCRIPT / CVAR   a widget method, script handler or CVar that another client has and this
-              one does not
+              one does not. A test of it on the line above (`type(tip.SetSpellByID) ==
+              "function"`) is not seen for a method or a template: read the code there
   TEMPLATE    a CreateFrame type or template this client does not define
   EVENT? CVAR?   a string constant that is an event or a CVar on another client and not on this
               one, found where the name is held in a table and so cannot be followed
@@ -846,23 +847,12 @@ class Resources:
 
 
 def addon_files():
-    toc = open(os.path.join(ROOT, "Manners.toc"), encoding="utf-8").read().splitlines()
-    files = []
-    for raw in toc:
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        path = line.replace("\\", "/")
-        if path.lower() == "embeds.xml":
-            continue
-        if path.lower().endswith(".xml"):
-            folder = path.rsplit("/", 1)[0] if "/" in path else ""
-            body = open(os.path.join(ROOT, path), encoding="utf-8").read()
-            for m in re.finditer(r'<Script\s+file\s*=\s*"([^"]+)"', body):
-                f = m.group(1).replace("\\", "/")
-                files.append((folder + "/" + f) if folder else f)
-        else:
-            files.append(path)
+    """What Manners.toc and the modules' own tocs load (lint.py reads them). It was
+    Manners.toc alone, so no call in a fight button was ever looked at."""
+    import lint
+    files, problems = lint.toc_files()
+    if problems:
+        raise SystemExit("audit_api: " + "; ".join(problems))
     return files
 
 

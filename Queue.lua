@@ -3234,7 +3234,7 @@ function ns.ItemFamily(family)
 end
 
 -- "Put consumables on a button of their own" (ownBuffs.apart), asked for on
--- CurseForge: the button is Prompt/Supplies.lua.
+-- CurseForge: the button is Modules/MyBuffs/Supplies.lua.
 function ns.ItemsApart(db)
 	return db ~= nil and db.ownBuffs ~= nil and db.ownBuffs.apart == true
 end
@@ -3265,7 +3265,7 @@ end
 -- due, by the same rules as "Myself" (the switch, a fight, a city, a skip,
 -- the never-offer list) and the prompt's own (your own state, "Hide the prompt
 -- while" mounted, crafting or fishing), or nil. Asked only with the button
--- switched on (Prompt/Supplies.lua, Refresh).
+-- switched on (Modules/MyBuffs/Supplies.lua, Refresh).
 function ns.SupplyEntry(db, now)
 	if ns.CannotAct() or OwnBuffsUnread(now) or ns.HiddenWhileMounted() or ns.HiddenWhileCrafting() then return nil end
 	local held, full = ns.MyselfHeldBack(db, now)

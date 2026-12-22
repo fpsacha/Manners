@@ -1,4 +1,4 @@
--- The words read, on every one of the nineteen looks.
+-- The words read, on every one of the looks.
 --
 -- tools/audit_look_contrast.py measures the pictures; this holds what a
 -- scenario can, so the floor does not slip between two runs of the tool. On
@@ -26,8 +26,7 @@ local strangers, freshPrompt, owe = H.strangers, H.freshPrompt, H.owe
 dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
-local STYLES = { "glass", "framed", "minimal", "luxe", "toast", "arcane", "ribbon", "letter", "leather", "forge", "archmage",
-	"lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }
+local STYLES = H.looks()
 local CROWD = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" }, nameplate3 = { "Corwin", "Ash" } }
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 local FLOOR = 4.5

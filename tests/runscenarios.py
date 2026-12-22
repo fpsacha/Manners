@@ -34,6 +34,7 @@ mutation by the scenarios its check lives in rather than by the whole suite:
                     The baseline is kept in sections, one per piece of work
                     (a shard of scenarios.lua, a topic file), so a part
                     compares and rewrites only its own sections.
+                    --file does the same for the files named.
 
 A scenario that is left out gets nil from load(), which every scenario reads as
 "skip". A narrowed run that admits nothing at all fails, so a selection that no
@@ -101,10 +102,10 @@ while args:
 FLAVOUR = os.environ.get("MANNERS_MOCK_FLAVOUR") or "camelot"
 if catalog_path and (not files or trace_path or baseline):
     sys.exit("runscenarios.py: --catalog requires --file and cannot be combined with --trace or a baseline")
-if baseline and (names is not None or files is not None or shard is not None or trace_path):
+if baseline and (names is not None or shard is not None or trace_path or (files is not None and part)):
     # A narrowed run would read every baseline entry it did not run as fixed.
-    sys.exit("runscenarios.py: --%s compares the whole suite, so it takes no"
-             " --scenario, --file, --select, --shard or --trace (--part splits it)" % baseline)
+    sys.exit("runscenarios.py: --%s compares whole pieces of the suite, so it takes no"
+             " --scenario, --shard or --trace (--part and --file each name pieces)" % baseline)
 if part and not baseline:
     sys.exit("runscenarios.py: --part goes with --baseline or --update-baseline")
 
@@ -199,7 +200,8 @@ def compare_with_baseline(per_task, whole):
     rel = os.path.relpath(path, ADDON_DIR).replace("\\", "/")
     now = {key: sorted({normalise(l) for l in failure_lines(lines)}) for key, lines in per_task.items()}
     exists, flat, sections = read_baseline(path)
-    which = "" if whole else " (part %d/%d: %d pieces)" % (part[0], part[1], len(per_task))
+    which = "" if whole else " (%s: %d pieces)" % ("part %d/%d" % part if part else ", ".join(sorted(files)),
+                                                   len(per_task))
     if baseline == "update-baseline":
         if not whole and flat:
             # A flat list cannot be split by piece: it is written whole once.
@@ -283,19 +285,13 @@ def task_order(key):
 
 # The default is tools/jobs.py's: the cores less two, no more than the free
 # memory allows, no more than MANNERS_JOBS.
-def _default_jobs():
-    sys.path.insert(0, os.path.join(ADDON_DIR, "tools"))
-    try:
-        import jobs
-        return jobs.default_jobs()
-    except ImportError:
-        return max(1, (os.cpu_count() or 4) - 2)
-    finally:
-        sys.path.pop(0)
+sys.path.insert(0, os.path.join(ADDON_DIR, "tools"))
+import jobs
+sys.path.pop(0)
 
-
-JOBS = int(os.environ.get("MANNERS_SCENARIO_JOBS") or 0) or _default_jobs()
-if (JOBS > 1 or baseline) and names is None and files is None and shard is None and trace_path is None:
+JOBS = int(os.environ.get("MANNERS_SCENARIO_JOBS") or 0) or jobs.default_jobs()
+if (JOBS > 1 or baseline) and names is None and (files is None or baseline) and shard is None \
+        and trace_path is None:
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
     here = os.path.abspath(__file__)
@@ -307,12 +303,16 @@ if (JOBS > 1 or baseline) and names is None and files is None and shard is None 
         # part gets a like share of the big files and of the small.
         if part:
             pieces = [t for n, t in enumerate(pieces) if n % part[1] == part[0]]
+        if files is not None:
+            pieces = [t for t in pieces if t[0].split(" ")[0] in files]
+            if not pieces:
+                sys.exit("runscenarios.py: no such scenario file: " + ", ".join(sorted(files)))
         keys = [key for key, _ in pieces]
         tasks = [a for _, a in pieces]
     else:
         shards = max(1, JOBS // 6)
         tasks = [["--file", "scenarios.lua", "--shard", "%d/%d" % (i, shards)] for i in range(shards)]
-        # This small file generates over a thousand cases in nested loops.
+        # This small file generates hundreds of cases in nested loops.
         # Start it early, by itself, so it never holds up another bundle.
         picker = os.path.join(ADDON_DIR, "tests", "scenarios", "hunt38-picker.lua")
         if picker in extras:
@@ -361,7 +361,7 @@ if (JOBS > 1 or baseline) and names is None and files is None and shard is None 
                 mine.append(line)
             broken = True
     if baseline:
-        sys.exit(compare_with_baseline(per_task, part is None))
+        sys.exit(compare_with_baseline(per_task, part is None and files is None))
     print("=== scenarios ===")
     for line in lines:
         print(line)
@@ -369,6 +369,16 @@ if (JOBS > 1 or baseline) and names is None and files is None and shard is None 
         print("all scenarios clean")
     print("failures: %d" % failures)
     sys.exit(1 if failures or broken else 0)
+
+# The scenarios that run a generator make a folder each in the temporary folder
+# and can only empty it (os.remove takes no folder on Windows): 7,000 of them lay
+# there in December 2026. This process gets a folder of its own, so they all go
+# with it; the ones a killed run left are swept by the next.
+import atexit, shutil, tempfile
+jobs.sweep("manners-run-")
+_scratch = tempfile.mkdtemp(prefix="manners-run-")
+atexit.register(shutil.rmtree, _scratch, ignore_errors=True)
+os.environ["TEMP"] = os.environ["TMP"] = os.environ["TMPDIR"] = _scratch
 
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 # This process's own name for scratch folders: a scenario that runs a generator

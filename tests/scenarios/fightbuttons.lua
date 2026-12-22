@@ -1,4 +1,4 @@
--- The fight buttons (Prompt/BreakFree.lua, Prompt/MendPet.lua): the Will of
+-- The fight buttons (Modules/Combat/BreakFree.lua, Modules/Combat/MendPet.lua): the Will of
 -- the Forsaken and Mend Pet buttons are shown by their own state drivers for
 -- every fight, but at alpha 0 (no tooltip, the highlight a region that takes
 -- the alpha, its lines empty) until Manners has seen the need, and faded in

@@ -151,8 +151,6 @@ local WARM_REST, WARM_PEAK, WARM_HELD = 0.04, 0.12, 0.07
 local BREATHS, BREATH = 3, 1.25
 -- The steam's frame, in units, and how far it rises.
 local STEAM, STEAM_RISE = 10, 4
--- The longest an additive flourish may stay lit, in seconds.
-local FLOURISH = 0.6
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 -- The forge at rest. The embers: where along the seam each starts (a part of
 -- its length), how far it drifts sideways as it rises, in units, the seconds
@@ -754,7 +752,7 @@ function Forge:Apply(p, above)
 	local strapH = slim and 3 or STRAP_H
 	-- The bottom strap's upper edge, above the plate's bottom: the sparks' lane.
 	local strapTop = strapH
-	self.slim, self.strapH, self.strapLine = slim, strapH, strapTop
+	self.slim, self.strapH = slim, strapH
 
 	-- The plate is the whole button; the straps run along its edges.
 	PlacePlate(self.plate, art, 0, 0, W, H)

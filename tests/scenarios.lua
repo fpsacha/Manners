@@ -17947,7 +17947,38 @@ local function extrasOn(ns, keys)
 	end
 end
 
+-- Every look there is, as the addon registers them: the three Prompt/Panel.lua
+-- draws, then the rest by name. The files that hold every look to something ask
+-- here; a list written out in each of them was nineteen long when there were
+-- thirty looks. Read once a process, from a load no scenario is about.
+function run.looks()
+	if not run.looksRead then
+		Mock.reset()
+		local ns, first, rest = {}, { "glass", "framed", "minimal" }, {}
+		for _, file in ipairs(ADDON_FILES) do assert(run.chunk(file))("Manners", ns) end
+		Mock.reset()
+		for key, look in pairs(ns.Looks.list) do
+			if not look.native then rest[#rest + 1] = key end
+		end
+		table.sort(rest)
+		for _, key in ipairs(rest) do first[#first + 1] = key end
+		run.looksRead = first
+	end
+	local out = {}
+	for i, key in ipairs(run.looksRead) do out[i] = key end
+	return out
+end
+
+-- A person's name as this client gives it: whole on WoW Forever, where people
+-- have two, and the first alone on the others. A scenario about anybody at all
+-- says full("Anna Aim"), and is a scenario on all five clients. Asked when the
+-- scenario runs, never at the top of a file: Mock.setFlavour decides it.
+function run.full(name)
+	return Mock.surnames and name or (name:match("^%S+"))
+end
+
 local H = {
+	looks = run.looks, full = run.full,
 	fail = fail, load = load, drive = drive, sameArt = sameArt, extrasOn = extrasOn,
 	optionKeys = optionKeys, walkOptions = walkOptions,
 	inQueue = inQueue, settle = settle, withEmptyPrompt = withEmptyPrompt,

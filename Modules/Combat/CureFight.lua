@@ -7,7 +7,7 @@
 -- cure takes off. Then it fades in naming who, why and what to press, and it
 -- fades out again the moment nobody needs it. Asked for on CurseForge ("Can I
 -- set up decurse in combat while keeping buffs out of combat?"). Modelled on
--- Prompt/BreakFree.lua and Prompt/MendPet.lua, whose headers say why a fight
+-- Modules/Combat/BreakFree.lua and Modules/Combat/MendPet.lua, whose headers say why a fight
 -- needs a button of its own: the prompt is locked by the lockdown and its key
 -- keeps to buffs.
 --
@@ -104,12 +104,12 @@
 --
 -- WHERE ONLY THE GAME KNOWS. On Forever 1.60.1 the game's list throws for an
 -- addon in a fight too, so every read is withheld. There each button gets the
--- game's own aura display under it (Prompt/CureNeed.lua): containers of the
+-- game's own aura display under it (Modules/Combat/CureNeed.lua): containers of the
 -- game's that show, on the button's place, the icon of a debuff you can remove
 -- on you, your target, focus or your group, of the button's kinds. Lua does not
 -- know whether one shows, so the button stays out of sight and its cover up, and
 -- a click casts only as the second of two (as the moment buttons do,
--- Prompt/Moments.lua, guard "twice"): the first opens it for a moment and a ring
+-- Modules/Combat/Moments.lua, guard "twice"): the first opens it for a moment and a ring
 -- and the cure's icon answer; the second, at least a third of a second later and
 -- within a second and a half, casts. One stray click, or a double click, never
 -- casts. A key casts always. Where a read does find somebody, the button shows
@@ -176,7 +176,7 @@ local UNKNOWN_SECONDS = 3
 -- How long after a press of this button its spell going out is waited for.
 local SUCCEED_SECONDS = 1
 -- Where only the game knows: how long the first of two clicks keeps the button
--- open, and the gap that swallows a double click (Prompt/Moments.lua's own).
+-- open, and the gap that swallows a double click (Modules/Combat/Moments.lua's own).
 local OPEN_SECONDS = 1.5
 local OPEN_GAP = 0.3
 local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
@@ -1523,7 +1523,7 @@ function CureFight:Refresh()
 				end
 			end
 			-- The game's own display under the button, where only it knows
-			-- (Prompt/CureNeed.lua): asked once, then told the button's kinds.
+			-- (Modules/Combat/CureNeed.lua): asked once, then told the button's kinds.
 			if slot.button and CureNeed and CureNeed.Attach(index, slot.button) then CureNeed.SetKinds(index, kinds) end
 		end
 	end

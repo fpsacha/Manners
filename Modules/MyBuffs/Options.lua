@@ -752,7 +752,7 @@ local function AddSelfControls(args)
 			},
 
 			-- Asked for on CurseForge: the consumables on a button of their own
-			-- (Prompt/Supplies.lua), so the prompt can stay in plain sight and
+			-- (Modules/MyBuffs/Supplies.lua), so the prompt can stay in plain sight and
 			-- they out of the way.
 			ownApart = {
 				type = "toggle",

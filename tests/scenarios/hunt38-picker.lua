@@ -12,7 +12,7 @@ local strangers, freshPrompt, owe = H.strangers, H.freshPrompt, H.owe
 dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
-local STYLES = { "glass", "framed", "minimal", "luxe", "toast", "arcane", "ribbon", "letter", "leather", "forge", "archmage", "lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }
+local STYLES = H.looks()
 local ANNA = { nameplate1 = { "Anna", "Aim" } }
 local CROWD = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" },
 	nameplate3 = { "Corwin", "Ash" }, nameplate4 = { "Dagna", "Moss" } }
@@ -350,6 +350,13 @@ end
 -- frame level, scripts, the methods it carries, its animations and whether
 -- they play), and Prompt's text layout and ink. The fresh start is worked out
 -- once per look, under the name of whichever scenario needs it first.
+--
+-- Not every pair, which was four minutes for nineteen looks and grew with their
+-- square: what a look leaves behind shows on whichever look comes next. Each
+-- look meets four others a run, at these steps in the list, moved on by one a
+-- run, so sixteen in all; and glass, which draws with Prompt's own regions,
+-- meets every one of them in every run.
+local STEPS = { [1] = true, [5] = true, [11] = true, [17] = true }
 local PAIR_RUNS = {
 	{ variant = VARIANTS[1], moment = MOMENTS[1], label = "at rest" },
 	{ variant = VARIANTS[2], moment = MOMENTS[1], label = "round icon, list, both marks" },
@@ -357,13 +364,13 @@ local PAIR_RUNS = {
 	{ variant = VARIANTS[1], moment = MOMENTS[2], label = "outcome, fight, pick" },
 }
 
-for _, run in ipairs(PAIR_RUNS) do
-	for _, a in ipairs(STYLES) do
+for r, run in ipairs(PAIR_RUNS) do
+	for i, a in ipairs(STYLES) do
 		-- Keep a single reference tree for this row. A narrowed run
 		-- may decline the first few names before one loads the baseline.
 		local base
-		for _, b in ipairs(STYLES) do
-			if a ~= b then
+		for j, b in ipairs(STYLES) do
+			if a ~= b and (a == "glass" or STEPS[(j - i) % #STYLES - (r - 1)]) then
 				local scenario = ("hunt38-picker: switching %s -> %s -> %s (%s) leaves nothing behind")
 					:format(a, b, a, run.label)
 				if not base then
@@ -389,8 +396,8 @@ for _, run in ipairs(PAIR_RUNS) do
 end
 
 -- ------------------------------------------------------------------ the cards
--- Every card of the gallery, clicked in every order, in one session with the
--- options window open: the style is the card's, the prompt draws that look and
+-- Every card of the gallery, and four others after it (STEPS above), clicked in
+-- one session with the options window open: the style is the card's, the prompt draws that look and
 -- no other, one card is marked, and nothing threw.
 do
 	local scenario = "hunt38-picker: clicking every card after every other draws that look and only that"
@@ -416,8 +423,9 @@ do
 			end
 		end
 		local p = ns.db.profile.prompt
-		for _, a in ipairs(STYLES) do
-			for _, b in ipairs(STYLES) do
+		for i, a in ipairs(STYLES) do
+			for step in pairs(STEPS) do
+				local b = STYLES[(i + step - 1) % #STYLES + 1]
 				for _, key in ipairs({ a, b }) do
 					if not click(key) then
 						fail(scenario, "no card for " .. key)

@@ -1,4 +1,4 @@
-# Mutations for the consumables button (Prompt/Supplies.lua; Queue.lua,
+# Mutations for the consumables button (Modules/MyBuffs/Supplies.lua; Queue.lua,
 # OwnPick, ns.SupplyEntry; Prompt/Macro.lua, ns.ItemMacro). Each is caught by
 # the scenario in tests/scenarios/supplies.lua that names it.
 

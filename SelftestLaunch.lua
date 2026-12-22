@@ -1402,7 +1402,7 @@ Launch("launch.fighthide", "hide in a fight", function(add)
 	add(status, table.concat(parts, "; ") .. (#notes > 0 and (" -- " .. table.concat(notes, "; ")) or ""))
 end)
 
--- Breaking free (Prompt/BreakFree.lua): for a character with the ability, the
+-- Breaking free (Modules/Combat/BreakFree.lua): for a character with the ability, the
 -- parts a fight leans on, asked out of one: the secure button made, protected
 -- and armed with the one spell; its driver reading peace; its key; the
 -- client's loss-of-control API and its shape; UnitIsCharmed answering plain.

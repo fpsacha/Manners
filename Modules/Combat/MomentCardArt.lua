@@ -1,6 +1,6 @@
 -- Manners -- a look's card dressed with live words and a live icon: the part of
 -- the look picker's card (Options/Window/WidgetsTheme.lua) that the buttons for
--- the moment (Prompt/MomentsCard.lua) wear too, so a moment button is the same
+-- the moment (Modules/Combat/MomentsCard.lua) wear too, so a moment button is the same
 -- picture of the player's look, with the spell's icon, its name and the reason
 -- written over it, and nothing is drawn in code.
 --

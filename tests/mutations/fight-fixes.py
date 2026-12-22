@@ -1,5 +1,5 @@
-# Mutations for the fixes in the fight's buttons (Prompt/BreakFree.lua,
-# Prompt/CureFight.lua). Caught by tests/scenarios/fight-fixes.lua; each undoes
+# Mutations for the fixes in the fight's buttons (Modules/Combat/BreakFree.lua,
+# Modules/Combat/CureFight.lua). Caught by tests/scenarios/fight-fixes.lua; each undoes
 # one fix.
 
 S = "runscenarios.py"

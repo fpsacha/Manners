@@ -14,6 +14,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 
 local TOUCHED = { "IsSpellKnown", "IsPlayerSpell", "UnitIsVisible", "UnitIsDeadOrGhost", "UnitIsFeignDeath",
 	"GetItemCount", "GetItemInfo", "IsUsableSpell", "C_UnitAuras", "C_Spell", "UnitLevel", "strcmputf8i" }
@@ -336,7 +337,7 @@ local function shown(text)
 end
 
 local function hear(ns, text)
-	ns.addon.CHAT_MSG_SAY(ns.addon, "CHAT_MSG_SAY", text, "Anna Aim", "Common", "", "", "", 0, 0, "", 0, 1,
+	ns.addon.CHAT_MSG_SAY(ns.addon, "CHAT_MSG_SAY", text, full("Anna Aim"), "Common", "", "", "", 0, 0, "", 0, 1,
 		"Player-1-nameplate1")
 end
 
@@ -351,7 +352,7 @@ for _, case in ipairs(ASK_CASES) do
 			return
 		end
 		local function asked()
-			local anna = H.inQueue(ns)["Anna Aim"]
+			local anna = H.inQueue(ns)[full("Anna Aim")]
 			return anna ~= nil and anna.reason == "asked"
 		end
 		for _, text in ipairs(case.heard or {}) do
@@ -428,7 +429,7 @@ do
 		-- Toast's own key chip, which Earlier art draws.
 		p.classicArt = true
 		ns.Prompt:ApplyStyle()
-		H.owe(ns, "Anna Aim")
+		H.owe(ns, full("Anna Aim"))
 		tick()
 		local look = ns.Prompt:Regions().look
 		local button = ns.Prompt:GetButton()
@@ -441,7 +442,7 @@ do
 		local db = ns.db.profile
 		for k in pairs(db.sources) do db.sources[k] = false end
 		wipe(ns.owed)
-		ns.Prompt:ShowOutcome("cast", "Anna Aim")
+		ns.Prompt:ShowOutcome("cast", full("Anna Aim"))
 		tick()
 		fight(true)
 		Mock.advance(6)
@@ -455,7 +456,7 @@ do
 		-- Armed at Anna, a fight, then the prompt unlocked: the frozen macro
 		-- still casts.
 		for k in pairs(db.sources) do db.sources[k] = ns.defaults.profile.sources[k] end
-		H.owe(ns, "Anna Aim")
+		H.owe(ns, full("Anna Aim"))
 		Mock.advance(6)
 		tick()
 		fight(true)
@@ -553,7 +554,7 @@ end
 -- another spell, refused nobody and said nothing. It held the line all the
 -- same, so the press that landed once he was back in sight went out without
 -- the thank-you, the tooltip quoting none.
-local WEIRBEARD = "Weirbeard Jenkins"
+local WEIRBEARD = full("Weirbeard Jenkins")
 
 local function speaks(text) return text ~= nil and text:find("\n/say ", 1, true) ~= nil end
 
@@ -655,12 +656,12 @@ for _, case in ipairs({
 		for _, id in ipairs(ns.FindBuff("WARRIOR", "battleshout").ranks) do rangeless[id] = true end
 		Mock.rangeless = rangeless
 		Mock.yards = { party1 = case.yards }
-		H.owe(ns, "Bob Stone")
+		H.owe(ns, full("Bob Stone"))
 		ns.Prompt:InvalidateMacro()
 		ns.addon:Tick()
-		local entry = H.inQueue(ns)["Bob Stone"]
+		local entry = H.inQueue(ns)[full("Bob Stone")]
 		local current = ns.Prompt.state.current
-		if not (entry and entry.ranged == true and current and current.name == "Bob Stone") then
+		if not (entry and entry.ranged == true and current and current.name == full("Bob Stone")) then
 			fail(scenario, "SKIPPED -- Bob is not offered Battle Shout in reach")
 			return
 		end

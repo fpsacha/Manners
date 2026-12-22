@@ -673,7 +673,6 @@ local function Norm(s)
 	s = s:gsub("[%c%p%s]+", " "):gsub("^ ", ""):gsub(" $", "")
 	return s:lower()
 end
-W.TipNorm = Norm
 
 local function Hex(c)
 	return ("|cff%02x%02x%02x"):format(math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5))

@@ -226,8 +226,6 @@ local PUFF_PEAK = 0.5
 -- The contrast the reason line and the verdict are held to on the felsteel:
 -- the small second line is the one players lose.
 local SUB_CONTRAST = 7
--- The longest an additive flourish may stay lit, in seconds.
-local FLOURISH = 0.6
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local function SubSize(fontSize) return math.max(7, fontSize - 3) end

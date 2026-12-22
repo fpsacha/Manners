@@ -266,6 +266,8 @@ function ns.MarkMoment()
 	end
 
 	ns.Trail("MARK", ButtonLine())
+	-- One line a combat button: lit or dark, and why.
+	for _, line in ipairs(ns.Moments and ns.Moments.MarkWords() or {}) do ns.Trail("MARK", line) end
 	if ns.addon and ns.addon.Print then
 		ns.addon:Print(L["Marked this moment. Report a bug will show what Manners saw then."])
 	end

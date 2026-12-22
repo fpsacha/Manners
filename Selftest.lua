@@ -1267,6 +1267,24 @@ Check("fight.cure", "fight", L["cure in a fight"], function(add)
 	add(PASS, "cure need: " .. (ns.CureNeed and ns.CureNeed.Words() or "from the auras"))
 end)
 
+Check("fight.moments", "fight", L["Combat prompt"], function(add)
+	if not (ns.Moments and ns.ModuleActive("combat")) then
+		add(PASS, "Manners: Combat is off")
+		return
+	end
+	-- A priest has twenty rows, nearly all of them not learned or switched off:
+	-- those are counted, not listed.
+	local idle = 0
+	for _, row in ipairs(ns.Moments.SelfRows()) do
+		if row.idle then
+			idle = idle + 1
+		else
+			add(row.warn and WARN or PASS, row.text)
+		end
+	end
+	add(PASS, idle .. " not learned or switched off")
+end)
+
 Check("fight.apis", "fight", L["what the game says in a fight"], function(add)
 	local auras = _G.C_UnitAuras
 	local lists = type(auras) == "table" and type(auras.GetUnitAuraInstanceIDs) == "function"

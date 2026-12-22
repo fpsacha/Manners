@@ -2,10 +2,10 @@
 
     python tools/release.py 1.7.4 --dry-run     # say every step, change nothing
     python tools/release.py 1.7.4
-    python tools/release.py 1.8.0-beta.1 --coauthor "Claude Opus 5.5 <noreply@anthropic.com>"
+    python tools/release.py 1.8.0-beta.1 --coauthor "<name> <address>"
 
 The full mutation selftest runs on GitHub, not here: selftest.yml judges it in
-sixteen parts every night, on every push to master and on demand for any
+48 parts every night and on demand for any
 branch (gh workflow run selftest.yml --ref <branch>). The preflight reads its
 newest green run of a commit this one holds -- master's, or a branch's proven
 before it was merged; on that very commit nothing more is needed, on a later
@@ -74,6 +74,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import housekeeping  # noqa: E402
 import release_notes  # noqa: E402
 
 VERSION = re.compile(r"^\d+\.\d+\.\d+(-(alpha|beta)\.\d+)?$")
@@ -235,8 +236,15 @@ def preflight(version, dry_run, skip_selftest=False, full=False):
                                            + " runs them all again"))
 
         if skip_selftest:
-            result(True, "the full selftest and the other clients' whole suites: the nightly runs"
-                         " (selftest.yml, nightly.yml), not waited for here; --full waits")
+            # Not waited for, and a red one does not stop a release; but it was
+            # called passed whatever it said, five weeks running.
+            did("gh", "run", "list", "--workflow", "nightly.yml", "--branch", "master")
+            red = housekeeping.nights()
+            for words in red:
+                say("  warn  " + words)
+            if not red:
+                result(True, "the full selftest and the other clients' whole suites were green in their last"
+                             " nightly runs (selftest.yml, nightly.yml); this commit is not waited for; --full waits")
         else:
             green = last_green_selftest()
             did("gh", "run", "list", "--workflow", "selftest.yml", "--status", "success", "--limit", "30")
@@ -506,7 +514,7 @@ def main(argv=None):
 
     say("Releasing %s%s." % (version, " (dry run: nothing will change)" if dry else ""))
     if args.full:
-        say("The full mutation selftest runs on GitHub (selftest.yml, in sixteen parts); below,"
+        say("The full mutation selftest runs on GitHub (selftest.yml, in 48 parts); below,"
             " its newest green run of a commit this one holds is read and only the mutations"
             " changed since are run.")
     else:

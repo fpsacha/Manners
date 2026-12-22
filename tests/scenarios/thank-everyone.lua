@@ -24,8 +24,12 @@ local strangers, freshPrompt, primeAuras, favourFrom =
 -- Aspect of the Hawk and of the Monkey: a hunter with these has a prompt of
 -- her own (Myself), and still nothing for anybody else.
 local HAWK, MONKEY = 13165, 13163
--- Power Word: Fortitude, a class buff; Rejuvenation, a heal that is not one.
-local FORTITUDE, REJUVENATION = 10938, 774
+-- Power Word: Fortitude, a class buff (one spell without ranks on Mists and
+-- retail, 21562); Rejuvenation, a heal that is not one.
+local function fortitude()
+	return (Mock.flavour == "mists" or Mock.flavour == "mainline") and 21562 or 10938
+end
+local REJUVENATION = 774
 
 local PEOPLE = {
 	nameplate1 = { "Anna", "Aim" },
@@ -110,7 +114,7 @@ end
 local nextId = 7000
 local function favour(ns, unit, spell)
 	nextId = nextId + 1
-	return favourFrom(ns, unit, spell or FORTITUDE, nextId)
+	return favourFrom(ns, unit, spell or fortitude(), nextId)
 end
 
 -- The unit APIs Sight, the debt and the thank ask about a caster.
@@ -299,7 +303,7 @@ for _, case in ipairs({
 		nextId = nextId + 1
 		local after = lookups("nameplate3", function()
 			Mock.inCombat = true
-			Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = nextId, FORTITUDE, "nameplate3"
+			Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = nextId, fortitude(), "nameplate3"
 			ns.addon:UNIT_AURA(nil, "player")
 			Mock.inCombat = false
 			ns.FlushOwnScan()
@@ -420,7 +424,7 @@ for _, case in ipairs({
 	local scenario = "thank-everyone: a favour filed after Manners was " .. case.label
 	with(scenario, { class = "ROGUE" }, function(ns)
 		Mock.auraHidden = { [1] = true }
-		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 6950, FORTITUDE, "nameplate1"
+		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 6950, fortitude(), "nameplate1"
 		ns.addon:UNIT_AURA(nil, "player")
 		if ns.auraScan.doubt == nil or #emotes > 0 then
 			fail(scenario, "SKIPPED -- the first reading was believed")

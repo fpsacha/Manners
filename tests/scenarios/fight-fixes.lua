@@ -1,4 +1,4 @@
--- Fixes found in the fight's buttons (Prompt/BreakFree.lua and its neighbours).
+-- Fixes found in the fight's buttons (Modules/Combat/BreakFree.lua and its neighbours).
 -- Forever unless a scenario names the client.
 --
 -- Every name starts with "fight-fix:".

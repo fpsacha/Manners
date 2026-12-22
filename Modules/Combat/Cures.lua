@@ -21,7 +21,7 @@
 --   - never a debuff on the deny list (DENY);
 --   - never in a fight, your own or the pull's repaint that arms a fight's
 --     macro: the client withholds every aura there anyway. The fight's own
---     button (Prompt/CureFight.lua) reads debuffs there, through
+--     button (Modules/Combat/CureFight.lua) reads debuffs there, through
 --     ns.CureFightRead;
 --   - never to somebody you owe a favour, whose buff back comes first (unless
 --     *Cures before everything else* is on), nor to a group member's pet.
@@ -666,7 +666,7 @@ function ns.ForgetCureRead(unit)
 end
 
 ---------------------------------------------------------------------------
--- in a fight (Prompt/CureFight.lua)
+-- in a fight (Modules/Combat/CureFight.lua)
 ---------------------------------------------------------------------------
 
 do
@@ -756,7 +756,7 @@ do
 	-- another read. `listed` (the sixth) is the length of the game's own list of
 	-- the debuffs you can remove, where the client withholds auras and gives it
 	-- (else nil). Called directly where the client never withholds;
-	-- Prompt/CureFight.lua protects it where it may.
+	-- Modules/Combat/CureFight.lua protects it where it may.
 	function ns.CureFightRead(unit, now, allowed, armedRanks)
 		if not CombatActive() then return nil end
 		local auras = C_UnitAuras

@@ -1,4 +1,4 @@
--- The cure button's modifiers and its wording (Prompt/CureFight.lua,
+-- The cure button's modifiers and its wording (Modules/Combat/CureFight.lua,
 -- Options/Look.lua, Options/Who.lua), GitHub issue 43: Shift and Ctrl on the
 -- cure key and click, each casting a cure the player picks (Plain press, With
 -- Shift, With Ctrl under the switch on In a fight; the class's first cure plain,

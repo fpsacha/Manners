@@ -66,7 +66,7 @@ end
 -- ------------------------------------------------------------------ 3
 -- The cure button is shown by its state driver for every fight at alpha 0.
 -- With its key bound, out of sight it must take no click (as the break-free
--- and mend-pet buttons take none: Prompt/BreakFree.lua, SetMouse), or a click
+-- and mend-pet buttons take none: Modules/Combat/BreakFree.lua, SetMouse), or a click
 -- beside the prompt casts the cure with nobody needing it.
 do
 	local scenario = "pass2-fight: out of sight with its key bound the cure button takes no click"

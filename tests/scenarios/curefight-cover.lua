@@ -1,4 +1,4 @@
--- The cure button's cover (Prompt/CureFight.lua): while the button is out of
+-- The cure button's cover (Modules/Combat/CureFight.lua): while the button is out of
 -- sight in a fight an unprotected frame over it swallows the click, so a click
 -- casts only while somebody needs a cure; it comes down when somebody does, dim
 -- or bright (visible means clickable). With a key bound the button takes no

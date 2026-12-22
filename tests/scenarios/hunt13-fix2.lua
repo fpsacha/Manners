@@ -25,10 +25,11 @@
 
 local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
+local full = H.full
 local strangers, freshPrompt, pressButton, owe, findOption =
 	H.strangers, H.freshPrompt, H.pressButton, H.owe, H.findOption
 
-local ANNA, BERT, DAIN, GWEN = "Anna Aim", "Bert Beside", "Dain Moor", "Gwen Glade"
+local ANNA, BERT, DAIN, GWEN = full("Anna Aim"), full("Bert Beside"), full("Dain Moor"), full("Gwen Glade")
 
 -- Globals a scenario may replace, put back after each: Mock.reset owns none.
 local TOUCHED = { "IsSpellKnown", "IsPlayerSpell", "IsInInstance", "UnitClass", "UnitPowerMax",
@@ -144,7 +145,7 @@ do
 		if ns.Prompt:PanelName() ~= BERT then
 			fail(scenario, "the prompt stayed on the old target after you targeted somebody else: "
 				.. tostring(ns.Prompt:PanelName()))
-		elseif not macro(ns):find("/target Bert Beside", 1, true) then
+		elseif not macro(ns):find("/target " .. full("Bert Beside"), 1, true) then
 			fail(scenario, "the panel names the new target and the macro does not: " .. flat(macro(ns)))
 		end
 	end)
@@ -326,16 +327,16 @@ do
 		ns.db.char.ledger = nil
 		ns.Ledger.Load()
 		owe(ns, ANNA)
-		owe(ns, "Bo Brisk")
-		owe(ns, "Cai Cole")
+		owe(ns, full("Bo Brisk"))
+		owe(ns, full("Cai Cole"))
 		ns.addon:Tick()
-		local anna, bo, cai = look(ns, ANNA), look(ns, "Bo Brisk"), look(ns, "Cai Cole")
+		local anna, bo, cai = look(ns, ANNA), look(ns, full("Bo Brisk")), look(ns, full("Cai Cole"))
 		-- Anna and Bo tie, and whichever the panel already held keeps it: the
 		-- shout is aimed at that one, and the other is the one it also reached.
 		local aimed = ns.Prompt:PanelName()
-		local other = aimed == ANNA and "Bo Brisk" or ANNA
+		local other = aimed == ANNA and full("Bo Brisk") or ANNA
 		if not (anna and bo and cai and anna.ranged == true and bo.ranged == true and cai.ranged == nil
-			and (aimed == ANNA or aimed == "Bo Brisk")) then
+			and (aimed == ANNA or aimed == full("Bo Brisk"))) then
 			fail(scenario, ("SKIPPED -- the three were not offered as measured (panel %s)")
 				:format(tostring(aimed)))
 			return
@@ -353,7 +354,7 @@ do
 		if look(ns, other) then
 			fail(scenario, "a party member the shout reached was offered a second shout")
 		end
-		if not ns.owed["Cai Cole"] then
+		if not ns.owed[full("Cai Cole")] then
 			fail(scenario, "a shout counted as repaying a party member nothing measured in its reach")
 		end
 		local headline = ns.Ledger.Headline()
@@ -522,7 +523,7 @@ do
 	local scenario = "fix2 skip: a right-press skip in a fight says the press still casts"
 	with(scenario, { people = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		ns.addon:Tick()
-		if not (ns.Prompt:PanelName() == ANNA and macro(ns):find("/target Anna Aim", 1, true)) then
+		if not (ns.Prompt:PanelName() == ANNA and macro(ns):find("/target " .. full("Anna Aim"), 1, true)) then
 			fail(scenario, "SKIPPED -- the prompt was not armed on Anna")
 			return
 		end

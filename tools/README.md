@@ -342,12 +342,12 @@ RELEASING.md's "Each release", run in order, waiting where it says to wait.
 ```
 python tools/release.py 1.7.4 --dry-run    # every check, then the exact list of commands; changes nothing
 python tools/release.py 1.7.4
-python tools/release.py 1.8.0-beta.1 --coauthor "Claude Opus 5.5 <noreply@anthropic.com>"
+python tools/release.py 1.8.0-beta.1 --coauthor "<name> <address>"
 ```
 
 Before it: write the notes under `## Unreleased` at the top of `CHANGELOG.md`.
-The full mutation selftest runs on GitHub (`selftest.yml`, sixteen parts, nightly,
-on every push to master, and on demand for a branch: `gh workflow run
+The full mutation selftest runs on GitHub (`selftest.yml`, 48 parts, nightly
+and on demand for a branch: `gh workflow run
 selftest.yml --ref <branch>`); the preflight reads its newest green run of a
 commit this one holds (master's, or a branch's proven before it was merged)
 and runs here only `tests/selftest.py --changed <that commit>`, or nothing
@@ -1580,8 +1580,8 @@ at it.
 
 ## profile_scan.py
 
-What the scan costs in a crowd. It loads the addon on the mock client from
-`tests/` (Lua 5.1, through lupa), stands the player in the worst place there is
+What the scan costs in a crowd. It loads the addon and its five modules
+(`--core`: the addon alone) on the mock client from `tests/` (Lua 5.1, through lupa), stands the player in the worst place there is
 — forty nameplates, a forty-player raid, forty buffs on the player, a hundred
 favours outstanding, a two-hundred-name never-offer list, a hundred friends —
 and reports, per call of `BuildQueue`, `Tick`, the prompt's repaint, the
@@ -1612,7 +1612,8 @@ paths, so that the answer is a count rather than an opinion either way.
 
 It loads the addon on the mock client the way the test runners do (Lua 5.1
 through lupa, `tests/mockapi.lua`, the files `tests/addonfiles.lua` reads from
-`Manners.toc`), with `pcall` and `xpcall` replaced by counting versions before
+`Manners.toc` and the five modules' tocs; `--core` leaves the modules out, and a
+figure taken before December 2026 is the core's), with `pcall` and `xpcall` replaced by counting versions before
 the first file loads, and stands the player in six places, each in a fresh
 Lua state:
 
@@ -2112,5 +2113,6 @@ find which function a line of a scenario file sits in.
 - `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
   sources in `art/menu-icons/`.
 - `housekeeping.py`: what is left lying around (worktrees merged or holding uncommitted work,
-  merged or stale branches, untracked files at the root; with `--github`, merged remote branches
-  and `waiting` issues silent for seven days). Report only; CLAUDE.md's *Housekeeping* says what to do.
+  merged or stale branches, commits on no branch, untracked files at the root, what killed test
+  runs left in the temporary folder; with `--github`, a nightly workflow that is red or has not been
+  green for two days, merged remote branches and `waiting` issues silent for seven days). Report only; CLAUDE.md's *Housekeeping* says what to do.

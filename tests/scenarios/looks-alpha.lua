@@ -1,4 +1,4 @@
--- A colour never changes a texture's transparency, on any of the nineteen looks.
+-- A colour never changes a texture's transparency, on any of the looks.
 --
 -- The game keeps ONE alpha for a texture: SetVertexColor(r, g, b, a) writes
 -- over what SetAlpha set, and an alpha left out is documented as 1. The mock
@@ -28,8 +28,7 @@ local strangers, freshPrompt, owe = H.strangers, H.freshPrompt, H.owe
 dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
-local STYLES = { "glass", "framed", "minimal", "luxe", "toast", "arcane", "ribbon", "letter", "leather", "forge", "archmage",
-	"lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }
+local STYLES = H.looks()
 local CROWD = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" },
 	nameplate3 = { "Corwin", "Ash" }, nameplate4 = { "Dagna", "Moss" } }
 local REASONS = { "target", "owed", "asked", "self", "group", "nearby" }

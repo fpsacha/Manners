@@ -32,8 +32,8 @@ the session).
 4. **Investigate and build** with the saved workflow:
    `git worktree add D:/Projects/WOW_Addons/Manners-wt-<name> -b <name> master`,
    then the Workflow tool with `name: "player-reports"` and `args: { worktree,
-   branch, coauthor, skip, reports: [{ id, text }] }`. It investigates with
-   Opus, builds the real ones with Sonnet, reviews with Opus and repairs.
+   branch, coauthor, skip, reports: [{ id, text }] }`. It investigates,
+   builds the real ones, reviews and repairs, each agent on this session's model.
 5. **Merge and release.** In the worktree: `python tests/runscenarios.py
    --jobs 4` to `failures: 0`, `git merge master`, `python tools/check.py
    --quick`. Then in the live tree, only when it is clean: `git merge

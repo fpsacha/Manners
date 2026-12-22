@@ -1,6 +1,6 @@
 -- Manners -- the one combat prompt's data: which actions a class offers and
--- what each waits for (Prompt/Moments.lua builds the internal secure slots,
--- Prompt/MomentsSense.lua reads the situation). One table per
+-- what each waits for (Modules/Combat/Moments.lua builds the internal secure slots,
+-- Modules/Combat/MomentsSense.lua reads the situation). One table per
 -- client data set, chosen by ns.Flavour.flavour as Cures.lua chooses its own;
 -- nothing else here branches on a client. A client with no set gets none.
 --
@@ -18,7 +18,7 @@
 --   ranks      spell ids, highest rank first; or items + makes (a mana gem and
 --              the spells that conjure one)
 --   needs      the signals that must all be true, cheapest and plainest first
---              (Prompt/MomentsSense.lua names them)
+--              (Modules/Combat/MomentsSense.lua names them)
 --   stop       "/stopcasting" before the cast or the use of an item, so the press
 --              fires at once (a cast under way refuses a channel and an item);
 --              left out by Moments.lua for a spell the client gives a cast time
@@ -385,7 +385,7 @@ ns.MOMENTS = SETS[flavour] or {}
 ns.MOMENT_RACIALS = RACIALS[SETS[flavour] or false] or {}
 -- The spells of this client with a cast bar that burn (4) or freeze (16), or
 -- both (20): CastSchools.lua, generated from the client's own spell data. The
--- wards read it (Prompt/MomentsSense.lua); the other clients' tables are let go.
+-- wards read it (Modules/Combat/MomentsSense.lua); the other clients' tables are let go.
 ns.CAST_SCHOOLS = (ns.CAST_SCHOOLS_BY_CLIENT or {})[flavour] or {}
 ns.CAST_SCHOOLS_BY_CLIENT = nil
 -- The sets, for ActionsData.lua to add each client's generated rows to; it lets

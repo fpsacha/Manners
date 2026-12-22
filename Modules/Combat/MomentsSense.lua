@@ -1,5 +1,5 @@
--- Manners -- the buttons for the moment, what they can tell (Prompt/Moments.lua
--- builds the buttons; Prompt/MomentsData.lua says what each waits for).
+-- Manners -- the buttons for the moment, what they can tell (Modules/Combat/Moments.lua
+-- builds the buttons; Modules/Combat/MomentsData.lua says what each waits for).
 --
 -- Every signal is Sense[name](slot, now) and answers one of
 --     "yes"            plainly true
@@ -57,7 +57,7 @@ Sense.locAt = nil
 -- not yet answer true) and cleared at the release.
 Sense.fighting = false
 -- Whether you are moving, kept by the two movement events while a row wants
--- them (Prompt/Moments.lua).
+-- them (Modules/Combat/Moments.lua).
 Sense.moving = false
 -- 1, or 100 where UnitHealthPercent answers in percent.
 Sense.scale = 1
@@ -1558,7 +1558,7 @@ local function BuildSchoolCurve(bit)
 	return curve
 end
 
--- Setup, out of a fight, once (Prompt/Moments.lua, with Sense.Probe): sizes the
+-- Setup, out of a fight, once (Modules/Combat/Moments.lua, with Sense.Probe): sizes the
 -- client's table and, where the client keeps values from addons and has curves,
 -- builds the two curves and tries them on a hidden number if one is at hand
 -- (your own mana, hidden on Forever even out of a fight): the curve evaluated

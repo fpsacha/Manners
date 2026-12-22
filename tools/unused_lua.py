@@ -22,63 +22,20 @@ IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 LOCAL_FUNCTION = re.compile(r"^\s*local\s+function\s+([A-Za-z_][A-Za-z0-9_]*)")
 LOCAL = re.compile(r"^\s*local\s+([A-Za-z_][A-Za-z0-9_,\s]*)?(?:=|$)")
 IGNORED = {"_"}
+# Not shipped, or not ours to tidy (Libs/ is fetched, and only on some checkouts).
+NOT_OURS = {".claude", ".github", "tests", "tools", "Libs"}
+
+
+# A comment, a long string or a quoted one, whichever starts first; an unclosed
+# one runs to the end of the file.
+NOT_CODE = re.compile(r"""--\[(=*)\[.*?(?:\]\1\]|\Z)|--[^\n]*|\[(=*)\[.*?(?:\]\2\]|\Z)"""
+                      r"""|"(?:\\.|[^"\\])*(?:"|\Z)|'(?:\\.|[^'\\])*(?:'|\Z)""", re.S)
+NOT_NEWLINE = re.compile(r"[^\n]")
 
 
 def tokens(source):
     """Code with strings and comments replaced by spaces, line count kept."""
-    out = list(source)
-    i, size = 0, len(source)
-    while i < size:
-        if source.startswith("--", i):
-            if source.startswith("--[[", i):
-                end = source.find("]]", i + 4)
-                end = size if end < 0 else end + 2
-            elif i + 2 < size and source[i + 2] == "[":
-                match = re.match(r"--\[(=*)\[", source[i:])
-                if match:
-                    close = "]" + match.group(1) + "]"
-                    stop = source.find(close, i + len(match.group(0)))
-                    end = size if stop < 0 else stop + len(close)
-                else:
-                    end = source.find("\n", i)
-                    end = size if end < 0 else end
-            else:
-                end = source.find("\n", i)
-                end = size if end < 0 else end
-            for j in range(i, end):
-                if out[j] != "\n":
-                    out[j] = " "
-            i = end
-            continue
-        if source[i] in "'\"":
-            quote = source[i]
-            j = i + 1
-            while j < size:
-                if source[j] == "\\":
-                    j += 2
-                    continue
-                if source[j] == quote:
-                    j += 1
-                    break
-                j += 1
-            for k in range(i, j):
-                if out[k] != "\n":
-                    out[k] = " "
-            i = j
-            continue
-        if source[i] == "[":
-            match = re.match(r"\[(=*)\[", source[i:])
-            if match:
-                close = "]" + match.group(1) + "]"
-                stop = source.find(close, i + len(match.group(0)))
-                j = size if stop < 0 else stop + len(close)
-                for k in range(i, j):
-                    if out[k] != "\n":
-                        out[k] = " "
-                i = j
-                continue
-        i += 1
-    return "".join(out)
+    return NOT_CODE.sub(lambda m: NOT_NEWLINE.sub(" ", m.group(0)), source)
 
 
 def audit(path):
@@ -113,7 +70,7 @@ def paths(args):
         return
     for path in sorted(ROOT.rglob("*.lua")):
         relative = path.relative_to(ROOT)
-        if relative.parts and relative.parts[0] not in {".claude", ".github", "tests", "tools"}:
+        if relative.parts and relative.parts[0] not in NOT_OURS:
             yield path
 
 
@@ -150,15 +107,24 @@ def main():
     if args.selftest:
         selftest()
         return 0
-    bad = []
+    bad, met = [], set()
     known = known_unused()
     for path in paths(args.paths):
         relative = path.resolve().relative_to(ROOT).as_posix()
         for name, line, kind in audit(path):
-            if "%s:%s:%s" % (relative, kind, name) not in known:
+            entry = "%s:%s:%s" % (relative, kind, name)
+            met.add(entry)
+            if entry not in known:
                 bad.append((path, line, name, kind))
     for path, line, name, kind in bad:
         print("%s:%d: unused local %s %s" % (path, line, kind, name))
+    # The list is only right while each name on it is still there and still unread.
+    gone = [] if args.paths else sorted(known - met)
+    for entry in gone:
+        print("tools/unused_lua_known.txt: unused local gone or read now: %s" % entry)
+    if gone and not bad:
+        print("unused-lua: %d known name(s) to take off the list" % len(gone))
+        return 1
     if bad:
         print("unused-lua: %d name(s) are never read" % len(bad))
         return 1

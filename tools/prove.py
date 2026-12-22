@@ -78,7 +78,7 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(errors="backslashreplace")
 
 
-from jobs import default_jobs
+from jobs import default_jobs, sweep
 
 
 def topic_of(m):
@@ -293,6 +293,7 @@ def prove(proofs, jobs, say=None, *, texts=None):
                     file = key[1][0]
                     catalog[file] = calls.get(file, {})
 
+    sweep("manners-prove-", "manners-catalog-")
     scratch = tempfile.mkdtemp(prefix="manners-prove-")
     local = threading.local()
     count = [0]

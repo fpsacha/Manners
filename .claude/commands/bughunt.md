@@ -45,7 +45,7 @@ lives in another file); before editing a line,
 `python tools/anchors_for.py --check-after` and re-aim what moved. Finish with
 `python tools/check.py --lint --flavours --anchors --jobs 2`, then
 `python tests/selftest.py --changed master --jobs 2`, then `git add` and commit
-ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. No push.
+ending with the session's own `Co-Authored-By:` line. No push.
 Its schema: `{commit, done[], skipped[], numbers, needs_strings[], docs_notes[], tests}`.
 
 **4. Merge (you).** Merge each `rN/<area>` into `rN/merge`; look for the same fix

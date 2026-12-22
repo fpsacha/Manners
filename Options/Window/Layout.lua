@@ -159,7 +159,7 @@ local SECTION_ICONS = {
 	-- The key: the fight's prompt is the key's (Manners: Combat takes both
 	-- sections over with their icons).
 	["combat.rota"] = "Interface\\Icons\\INV_Misc_Key_03",
-	-- Will of the Forsaken (Prompt/BreakFree.lua), the first of the buttons.
+	-- Will of the Forsaken (Modules/Combat/BreakFree.lua), the first of the buttons.
 	["combat.buttons"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
 	["profiles.pick"] = "Interface\\Icons\\INV_Misc_Note_01",
 	["profiles.start"] = "Interface\\Icons\\Spell_Holy_Restoration",
@@ -911,7 +911,7 @@ ns.WindowLayout = {
 					{ "appearance.fightKeyCtrlWho", indent = true },
 				} },
 				{ key = "combat.buttons", title = L["Fight buttons beside the prompt"], items = {
-					-- A Forsaken's Will of the Forsaken (Prompt/BreakFree.lua).
+					-- A Forsaken's Will of the Forsaken (Modules/Combat/BreakFree.lua).
 					"appearance.breakFree",
 					{ "appearance.breakFreeKey", indent = true },
 					"appearance.mendInFight",

@@ -59,6 +59,14 @@ mutate("Looks/Luxe.lua",
        "hunt38-picker: Luxe leaves its room for the reason line in Prompt's table",
        expect=SWITCH, script=S)
 
+# A look of Looks/Plain.lua taken down in a fight kept its art grey for good.
+mutate("Looks/Plain.lua",
+       "\tif self.heldCombat then self:Combat(true) else Looks.Painted.Tone(self, 1, 1, 1, false) end\n",
+       "\tif self.heldCombat then self:Combat(true) end\n",
+       "hunt38-picker: a plain look taken down in a fight comes back in the fight's grey",
+       expect="hunt38-picker: switching rogue -> minimal -> rogue (outcome, fight, pick) leaves nothing behind",
+       script=S)
+
 # --- a fight ---------------------------------------------------------------
 
 # A restyle in a fight forgotten instead of waiting for its end.

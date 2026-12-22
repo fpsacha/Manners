@@ -110,6 +110,7 @@ local function sameInk(style, classic)
 	end)
 end
 
+-- some looks: the ones that write on their own art, whatever the panel colour.
 for _, style in ipairs({ "ribbon", "leather", "forge", "archmage", "lightbringer", "fel", "wild", "frost", "stormcaller", "warchief", "gearworks", "ebon" }) do
 	sameInk(style, false)
 	sameInk(style, true)

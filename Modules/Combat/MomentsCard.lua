@@ -1,9 +1,9 @@
--- Manners -- the card a button for the moment is drawn as (Prompt/Moments.lua
+-- Manners -- the card a button for the moment is drawn as (Modules/Combat/Moments.lua
 -- makes the buttons and says what each waits for). A lit button is a small
 -- prompt in the player's own look: the look's picture (the one the Look page's
 -- picker shows, Textures/Previews/Preview_<key>.tga, made from the look's own art
 -- by tools/make_look_previews.py) with three things written live over it in the
--- look's recorded fonts and colours (Looks/CardArt.lua): the spell's icon, its
+-- look's recorded fonts and colours (Modules/Combat/MomentCardArt.lua): the spell's icon, its
 -- name and a short reason line ("you are stunned", "your target is casting").
 -- Nothing is drawn in code.
 --

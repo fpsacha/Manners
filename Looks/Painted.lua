@@ -38,7 +38,7 @@
 -- back its own Show).
 --
 -- Painted.Socket cuts a painting's icon socket out alone, for the small consumables
--- button (Prompt/Supplies.lua) to wear.
+-- button (Modules/MyBuffs/Supplies.lua) to wear.
 --
 -- The rules every look keeps hold here: the pieces are textures of `art` (never
 -- anchored to by a secure frame), coloured through Looks.Colour, laid out only in
@@ -216,7 +216,7 @@ local function Place(art, rel, g)
 end
 Painted.Place = Place
 
--- A painting's socket cut out on its own, for a small button in the look's own art (Prompt/Supplies.lua): the left piece's texcoords of a square round the icon's hole, as far as the rim reaches (SOCKET_RIM times the hole's radius) and never past the piece, the share of that square the icon fills, and whether the socket is round.
+-- A painting's socket cut out on its own, for a small button in the look's own art (Modules/MyBuffs/Supplies.lua): the left piece's texcoords of a square round the icon's hole, as far as the rim reaches (SOCKET_RIM times the hole's radius) and never past the piece, the share of that square the icon fills, and whether the socket is round.
 local SOCKET_RIM = 1.45
 function Painted.Socket(d)
 	local s, l = d.socket, d.left

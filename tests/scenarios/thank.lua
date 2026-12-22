@@ -11,8 +11,14 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, primeAuras, favourFrom =
 	H.strangers, H.freshPrompt, H.primeAuras, H.favourFrom
+
+-- Power Word: Fortitude: one spell without ranks on Mists and retail.
+local function fortitude()
+	return (Mock.flavour == "mists" or Mock.flavour == "mainline") and 21562 or 10938
+end
 
 -- Three strangers on nameplates, and nobody else.
 local PEOPLE = {
@@ -85,7 +91,7 @@ end
 local nextId = 6000
 local function favour(ns, unit, spell)
 	nextId = nextId + 1
-	return favourFrom(ns, unit, spell or 10938, nextId)
+	return favourFrom(ns, unit, spell or fortitude(), nextId)
 end
 
 -- The favour from `unit` was noticed at all, or the scenario proves nothing.
@@ -312,7 +318,7 @@ for _, case in ipairs({
 		local anna = ns.UnitFullName("nameplate1")
 		Mock.printed = {}
 		Mock.auraHidden = { [1] = true }
-		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 6900, 10938, "nameplate1"
+		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 6900, fortitude(), "nameplate1"
 		ns.addon:UNIT_AURA(nil, "player")
 		if ns.auraScan.doubt == nil or ns.owed[anna] then
 			fail(scenario, "SKIPPED -- the first reading was believed")
@@ -417,7 +423,7 @@ do
 	}, function(ns)
 		-- A Fortitude from a warrior with no mana: a shout would do, but a shout
 		-- is never thanked (below).
-		local text = favour(ns, "nameplate1", 10938)
+		local text = favour(ns, "nameplate1", fortitude())
 		if not text:find("nothing you cast is any use", 1, true) then
 			fail(scenario, "SKIPPED -- the favour was not the useless kind: " .. text)
 		elseif thanked("nameplate1") ~= 1 then
@@ -537,7 +543,7 @@ do
 		Mock.advance(1)
 		favour(ns, "nameplate1", 27841)
 		Mock.runTimers(4)
-		if #emotes ~= 1 or emotes[1][1] ~= "CURTSEY" or emotes[1][2] ~= "Anna Aim" then
+		if #emotes ~= 1 or emotes[1][1] ~= "CURTSEY" or emotes[1][2] ~= full("Anna Aim") then
 			fail(scenario, "expected one curtsey to the full name, got " .. tostring(emotes[1] and emotes[1][2]))
 		end
 		for _, t in ipairs(ns.addon.db.char.trail or {}) do

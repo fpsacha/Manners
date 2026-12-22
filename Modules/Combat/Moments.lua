@@ -1,13 +1,13 @@
 -- Manners -- one combat prompt. It uses the normal Manners prompt's place and
 -- changes to the most urgent action the fight has made relevant.
--- What each waits for is data (Prompt/MomentsData.lua); what is true of the
--- situation is read by Prompt/MomentsSense.lua; this file is the buttons.
+-- What each waits for is data (Modules/Combat/MomentsData.lua); what is true of the
+-- situation is read by Modules/Combat/MomentsSense.lua; this file is the buttons.
 --
 -- ONE PROMPT = MANY SECURE ACTION SLOTS, ONLY ONE ROUTED TO THE TOP
 --
 -- A lit action is the prompt in the player's own look: the look's picture,
 -- the spell's icon, its name and the reason ("you are stunned") written over it, in
--- the look's own fonts and colours (Prompt/MomentsCard.lua, Looks/CardArt.lua).
+-- the look's own fonts and colours (Modules/Combat/MomentsCard.lua, Modules/Combat/MomentCardArt.lua).
 -- A look keeps its regions on the one secure prompt, so the card is the look's
 -- picture, not a live second copy of it; its motion is a pulse of that picture.
 --
@@ -57,7 +57,7 @@
 -- children, show and hide the cover. Never Show, Hide, SetPoint, SetSize,
 -- EnableMouse or SetAttribute on a button under the lockdown (Refresh and the
 -- pull, before it, write those). Hidden values follow the raw naming rule at the
--- top of Prompt/MomentsSense.lua.
+-- top of Modules/Combat/MomentsSense.lua.
 
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L
@@ -2872,7 +2872,7 @@ end
 -- this client's set, and the counts the page's lines hang on. A fact about the
 -- client is a PASS; a switched-on button that was never made, a header that is
 -- not at peace, a macro that did not fit or a cover that let a click through is
--- a WARN.
+-- a WARN. `idle` marks a row there is nothing to say of: the self-test counts those.
 function Moments.SelfRows()
 	local out = {}
 	local rows = ns.MOMENTS[caps.class]
@@ -2883,13 +2883,13 @@ function Moments.SelfRows()
 	for _, row in ipairs(rows) do
 		local entry = mine and mine.byKey[row.key]
 		local slot = slots[row.slot]
-		local text, warn
+		local text, warn, idle
 		if not BUILT[row.key] then
-			text = "not built yet"
+			text, idle = "not built yet", true
 		elseif not entry then
-			text = "not learned"
+			text, idle = "not learned", true
 		elseif not (Active() and db and db.enabled == true and m[row.key] == true) then
-			text = "switched off"
+			text, idle = "switched off", true
 		elseif not (slot and slot.button) then
 			text, warn = "switched on, but the button was never made", true
 		elseif slot.tooLong then
@@ -2916,7 +2916,7 @@ function Moments.SelfRows()
 				warn = true
 			end
 		end
-		out[#out + 1] = { warn = warn, text = row.key .. ": " .. text, key = row.key, command = Moments.Command(row.key),
+		out[#out + 1] = { warn = warn, idle = idle, text = row.key .. ": " .. text, key = row.key, command = Moments.Command(row.key),
 			armed = slot and slot.armed and entry ~= nil and BUILT[row.key] }
 	end
 	return out

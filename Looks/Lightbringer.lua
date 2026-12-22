@@ -171,8 +171,6 @@ local WING_H, WING_MAX, WING_ROOT = 1.35, 64, 0.18
 local PILLAR_UP, PILLAR_W = 1.2, 0.8
 -- The motes that rise when a buff lands: how many, and how far.
 local MOTES, MOTE_RISE = 4, 10
--- The longest an additive flourish may stay lit, in seconds.
-local FLOURISH = 0.6
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local function SubSize(fontSize) return math.max(7, fontSize - 3) end

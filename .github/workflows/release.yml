@@ -105,7 +105,9 @@ jobs:
           cat RELEASE_NOTES.md
 
       - name: Package and publish
-        uses: BigWigsMods/packager@master
+        # A commit, not the branch: this step holds the keys to every store, so what
+        # it runs is what was read. Raised by hand.
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
           # Add these in the repository's secrets to publish beyond GitHub.

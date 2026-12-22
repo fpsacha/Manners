@@ -1,4 +1,4 @@
-# Mutations for the consumables button wearing its look (Prompt/Supplies.lua,
+# Mutations for the consumables button wearing its look (Modules/MyBuffs/Supplies.lua,
 # Wear; Looks/Painted.lua, Painted.Socket). Each is caught by the scenario in
 # tests/scenarios/suppliesLook.lua that names it.
 

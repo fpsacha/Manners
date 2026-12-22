@@ -21,7 +21,7 @@
 -- Lua writes the macro, the place and the size out of combat only, on the
 -- scan (Core.lua, TickBody) and as a fight ends (Release). Its visibility is a
 -- state driver's, "[combat] fight; peace", as the consumables button's is
--- (Prompt/Supplies.lua): the snippet shows it at the pull and hides it after,
+-- (Modules/MyBuffs/Supplies.lua): the snippet shows it at the pull and hides it after,
 -- in the restricted environment. Lua never shows, hides, moves or arms it
 -- under the lockdown, so nothing Manners itself chooses (Hide the prompt in a
 -- fight, a snooze, the prompt off the screen at the pull) keeps it from being
@@ -29,7 +29,7 @@
 -- In a fight Lua paints only its own regions and its alpha, which the client
 -- allows. The driver shows the button at the pull, but it is out of sight
 -- there: alpha 0, no tooltip, the highlight a region that takes the alpha. It
--- is faded in (a plain OnUpdate, as Prompt/CureFight.lua's is) when you are
+-- is faded in (a plain OnUpdate, as Modules/Combat/CureFight.lua's is) when you are
 -- feared, charmed or asleep, lit while the spell is ready and dim (0.6) while
 -- it cools down with the sweep, and out again after. With When the fight
 -- buttons show at All fight (`prompt.fightButtons`) it sits dim (0.35) for

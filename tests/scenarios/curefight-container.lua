@@ -1,5 +1,5 @@
--- The cure button where only the game knows who needs a cure (Prompt/CureNeed.lua,
--- Prompt/CureFight.lua), GitHub issue 43: on WoW Forever 1.60.1 every aura read
+-- The cure button where only the game knows who needs a cure (Modules/Combat/CureNeed.lua,
+-- Modules/Combat/CureFight.lua), GitHub issue 43: on WoW Forever 1.60.1 every aura read
 -- of an addon is withheld in a fight and the game's list of the debuffs you can
 -- remove throws ("Auras cannot be accessed when secret while tainted"), so the
 -- reads never find anybody. The game's own aura container

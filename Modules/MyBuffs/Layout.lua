@@ -83,7 +83,7 @@ local layout = {
 				{ key = "self.when", title = L["When reminders appear"], items = {
 					"who.ownItemsLast",
 					"who.ownHoldMoving",
-					-- The consumables on a button of their own (Prompt/Supplies.lua).
+					-- The consumables on a button of their own (Modules/MyBuffs/Supplies.lua).
 					"who.ownApart",
 					-- The item's name under it, or the icon alone (asked for on CurseForge).
 					{ "who.ownApartName", indent = true },

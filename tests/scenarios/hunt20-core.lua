@@ -13,6 +13,7 @@
 
 local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
+local full = H.full
 local strangers, freshPrompt, owe = H.strangers, H.freshPrompt, H.owe
 local pressButton, favourFrom, savedProfile = H.pressButton, H.favourFrom, H.savedProfile
 
@@ -57,7 +58,7 @@ end
 Mock.reset()
 do
 	local scenario = "core20: a prompt with nothing castable is disarmed"
-	local PETRA = "Petra Stonewell"
+	local PETRA = full("Petra Stonewell")
 	local restoreUnits = strangers({ nameplate1 = { "Petra", "Stonewell" } })
 	with(scenario, nil, function()
 		local ns = load(scenario)
@@ -357,13 +358,13 @@ do
 		feigning.party3 = nil
 		Mock.advance(0.4)
 		ns.addon:Tick()
-		for _, who in ipairs({ "Anna Aim", "Bert Beside", "Dora Deep" }) do
+		for _, who in ipairs({ full("Anna Aim"), full("Bert Beside"), full("Dora Deep") }) do
 			local entry = entryFor(ns, who)
 			if not (entry and entry.sweep == "revived") then
 				fail(scenario, who .. " stood up and was not offered as just revived")
 			end
 		end
-		local cara = entryFor(ns, "Cara Close")
+		local cara = entryFor(ns, full("Cara Close"))
 		if cara and cara.sweep == "revived" then
 			fail(scenario, "a hunter standing up from Feign Death was offered as just revived")
 		end
@@ -411,19 +412,19 @@ do
 		db.sources.strangers = false
 		db.sources.group = false
 		english = 0
-		ns.addon:CHAT_MSG_SAY("CHAT_MSG_SAY", "Продам кожу и железо недорого пишите", "Anna Aim",
+		ns.addon:CHAT_MSG_SAY("CHAT_MSG_SAY", "Продам кожу и железо недорого пишите", full("Anna Aim"),
 			"Common", "", "", "", 0, 0, "", 0, 1, "Player-1-nameplate1")
 		if english > 0 then
 			fail(scenario, ("a Russian line asking for nothing was compared with English words %d times")
 				:format(english))
 		end
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- a Russian line asking for nothing was heard as a request")
 		end
 		Mock.advance(61)
-		ns.addon:CHAT_MSG_SAY("CHAT_MSG_SAY", "Чародейский интеллект пж", "Anna Aim",
+		ns.addon:CHAT_MSG_SAY("CHAT_MSG_SAY", "Чародейский интеллект пж", full("Anna Aim"),
 			"Common", "", "", "", 0, 0, "", 0, 1, "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "asked") then
 			fail(scenario, "a Russian request with a capital at the start was not heard")
 		end
@@ -469,11 +470,11 @@ do
 		db.sources.asked = true
 		db.sources.strangers = false
 		db.sources.group = false
-		for i, who in ipairs({ "Anna Aim", "Bert Beside", "Cara Close" }) do
+		for i, who in ipairs({ full("Anna Aim"), full("Bert Beside"), full("Cara Close") }) do
 			ns.addon:CHAT_MSG_SAY("CHAT_MSG_SAY", "int pls", who, "Common", "", "", "", 0, 0, "", 0, 1,
 				"Player-1-nameplate" .. i)
 		end
-		if not entryFor(ns, "Bert Beside") then
+		if not entryFor(ns, full("Bert Beside")) then
 			fail(scenario, "SKIPPED -- the askers were not offered")
 			return
 		end
@@ -487,14 +488,14 @@ do
 		-- directly: it is still what the never-offer list and a request nobody
 		-- has matched go through on every pass.
 		for _ = 1, 5 do
-			ns.SameName("Anna Aim", "Bert Beside")
-			ns.SameName("Cara", "Cara Close")
+			ns.SameName(full("Anna Aim"), full("Bert Beside"))
+			ns.SameName("Cara", full("Cara Close"))
 		end
 		if plain > 0 then
 			fail(scenario, ("five scans with three askers made %d strcmputf8i calls on names in A to Z")
 				:format(plain))
 		end
-		if not ns.SameName("Bert Beside", "bert beside") then
+		if not ns.SameName(full("Bert Beside"), "bert beside") then
 			fail(scenario, "two spellings of one name in A to Z are no longer the same name")
 		end
 		folded = 0
@@ -531,7 +532,7 @@ do
 		freshPrompt(ns, scenario)
 		if not ns.caps.anyKnown or not ns.CanCastAnything() then
 			fail(scenario, "with the deprecated spellbook calls gone, the mage knows nothing to cast")
-		elseif not entryFor(ns, "Anna Aim") then
+		elseif not entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "with the deprecated spellbook calls gone, a stranger is not offered")
 		end
 		noErrors(scenario, ns)
@@ -661,7 +662,7 @@ Mock.reset()
 for _, mode in ipairs({ "returning", "always" }) do
 	Mock.reset()
 	local scenario = "core20: no spoken line in the macro armed for a fight (" .. mode .. ")"
-	local ANNA = "Anna Aim"
+	local ANNA = full("Anna Aim")
 	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
 	with(scenario, nil, function()
 		local ns = load(scenario)
@@ -716,7 +717,7 @@ for _, case in ipairs({
 }) do
 	Mock.reset()
 	local scenario = "core20: a press on somebody just dead says nothing (" .. case.label .. ")"
-	local ANNA = "Anna Aim"
+	local ANNA = full("Anna Aim")
 	local units = { nameplate1 = { "Anna", "Aim" } }
 	if case.bert then units.nameplate2 = { "Bert", "Beside" } end
 	local restoreUnits = strangers(units)
@@ -813,7 +814,7 @@ do
 		ns.addon:Tick()
 		local showing = ns.Prompt:Showing()
 		local name = type(showing) == "table" and showing.name or nil
-		if name ~= "Cora Cast" then
+		if name ~= full("Cora Cast") then
 			fail(scenario, "once her name loaded the panel showed " .. tostring(name) .. ", not Cora")
 		end
 		noErrors(scenario, ns)

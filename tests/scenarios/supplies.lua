@@ -2,7 +2,7 @@
 -- the buff prompt in plain sight and the consumables out of the way. With "Put
 -- consumables on a button of their own" (ownBuffs.apart, off by default) your
 -- items -- here a warrior's food -- leave the prompt (Queue.lua, OwnPick) and
--- come up on MannersSupplies (Prompt/Supplies.lua, ns.SupplyEntry): the
+-- come up on MannersSupplies (Modules/MyBuffs/Supplies.lua, ns.SupplyEntry): the
 -- prompt's own macro for the item, a press that writes the retry block, a
 -- right-click that skips it, a place of its own dragged while the prompt is
 -- unlocked, and nothing at all in a fight.

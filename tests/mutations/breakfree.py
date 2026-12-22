@@ -1,4 +1,4 @@
-# Mutations for breaking free in a fight (Prompt/BreakFree.lua and the places
+# Mutations for breaking free in a fight (Modules/Combat/BreakFree.lua and the places
 # that call it). Caught by tests/scenarios/breakfree.lua; each undoes one rule.
 
 S = "runscenarios.py"

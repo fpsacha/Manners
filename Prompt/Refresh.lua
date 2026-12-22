@@ -343,7 +343,7 @@ function Prompt:RefreshPanel()
 			end
 		end
 		-- Feared, charmed or asleep with Will of the Forsaken ready
-		-- (Prompt/BreakFree.lua): the panel, when it is up, names it and its
+		-- (Modules/Combat/BreakFree.lua): the panel, when it is up, names it and its
 		-- key over whatever either arm above painted, and the hold's dim comes
 		-- off. Art only; the button beside the prompt says the same anyway.
 		local breakFree = ns.BreakFree

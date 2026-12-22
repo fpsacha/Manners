@@ -12,7 +12,7 @@ first time CI ran them on a machine that was not this one.
 line per suite (`tools/README.md`); `python tools/check.py --release` adds the
 locales, the looks' previews and contrast, `bughunt.py` and the quick fuzzer:
 everything a release is checked against, about ten minutes. Before any of it,
-`python tools/lint.py` says in under a second whether every Lua and Python
+`python tools/lint.py` says in a few seconds whether every Lua and Python
 file compiles, and `python tools/anchors_for.py FILE:LINE` says which
 mutations sit on a line you are about to change.
 
@@ -221,6 +221,7 @@ python tests/runscenarios.py --flavour vanilla        # every scenario as Classi
 python tests/runscenarios.py --flavour vanilla --baseline         # only what is new red
 python tests/runscenarios.py --flavour vanilla --update-baseline  # write the reds down
 python tests/runscenarios.py --flavour vanilla --baseline --part 3/8  # one eighth of it, a few minutes
+python tests/runscenarios.py --flavour vanilla --update-baseline --file asked.lua  # one file's own section
 python tests/runscenarios.py --shard 2/8              # the names that hash to 2 of 8
 ```
 
@@ -310,6 +311,11 @@ sub-second subset for the middle of an edit.
 
 ## Other files here
 
+- `project_rules.py`: what the repository's own text is held to (actions pinned, no list of
+  looks written out by hand with some left out, comments that name files that exist, a
+  ceiling on the baselines). `validate.py` runs it, and `release-gates.py` for its mutations.
+- `clean_pieces.py`: which pieces of the suite `selftest.yml`'s first job found green, and
+  on which tree; its parts pass `--clean-kept` and run them again on any other.
 - `release-gates.py` (fixtures in `fixtures/release-gates/`): focused regression checks for the
   release tool's gates; `tests/mutations/release-gates.py` mutates them.
 - `baseline.py` / `baseline.lua`: a fingerprint of what Forever decides and
