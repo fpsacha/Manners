@@ -1194,6 +1194,7 @@ end
 -- ------------------------------------------------------------ groupbuffs-22
 -- A favour owed at the head of the party: the cast returns it, and the cast
 -- itself is still one buff given, reaching four -- whoever it was aimed at.
+-- Two in the box of buffs given then, today as in all: the favour and the gift.
 -- A late refusal takes that row back with the favour.
 do
 	local scenario = "groupbuffs: a group cast aimed at a favour still counts as one buff given"
@@ -1209,9 +1210,9 @@ do
 			fail(scenario, "SKIPPED -- the press was not the group cast at Cora: " .. flat(ran))
 		else
 			local after = ns.Ledger.Summary()
-			if after.given - before.given ~= 1 or after.casts - before.casts ~= 1
+			if after.given - before.given ~= 1 or after.casts - before.casts ~= 2
 				or after.totals.group - before.totals.group ~= 1 then
-				fail(scenario, ("a group cast aimed at a favour counted as %d given today, %d casts, %d to the group")
+				fail(scenario, ("a group cast aimed at a favour counted as %d given today, %d in today's box, %d to the group")
 					:format(after.given - before.given, after.casts - before.casts,
 						after.totals.group - before.totals.group))
 			end

@@ -378,6 +378,8 @@ local function Fill(box, text)
 	box.fixed = text
 	box:SetText(text)
 	box:SetCursorPosition(0)
+	-- The scroll of a longer report stays behind.
+	if box.scroll then box.scroll:SetVerticalScroll(0) end
 end
 
 local function ShowCopied(box)

@@ -409,8 +409,9 @@ end
 --       state = owed | returned | letgo | back, why, doneAt, gave, partyOnly }
 --     { kind = "given", name, class, spell, at, to = group | stranger, asked }
 --   ledger.totals   lifetime counts, never trimmed and kept by Clear
---   ledger.today    { day = local midnight, given, received, returned, useless }:
---                   today's counts, which the trim cannot touch and Clear resets
+--   ledger.today    { day = local midnight, given, received, returned, useless,
+--                   casts }: today's counts, which the trim cannot touch and Clear
+--                   resets; casts is everybody you buffed, counted as the totals are
 --   ledger.filter   the window's tab
 --   ledger.window   where the window was dragged to
 ---------------------------------------------------------------------------
@@ -787,6 +788,22 @@ local function GaveSpell(pending, spellId)
 	return CleanSpell(info and info.topRank) or CleanSpell(buff.ranks and buff.ranks[1])
 end
 
+-- The class of whoever a settle is filed under. A group cast filed under one of
+-- those it reached carries none (Clicks.lua, SettleGroup): the game knows it of
+-- anybody in sight, and an older row may of the rest.
+local function ClassOf(s, name, known)
+	local class = CleanClass(known)
+	if class then return class end
+	local unit = ns.UnitFor and ns.UnitFor(name)
+	class = unit and CleanClass(select(2, UnitClass(unit)))
+	for i = #s.entries, 1, -1 do
+		if class then break end
+		local e = s.entries[i]
+		class = e.name == name and e.class or nil
+	end
+	return class
+end
+
 -- Settles kept for a refusal to take back. Session only: a refusal arrives a
 -- moment after its settle or not at all.
 local recent = {}
@@ -808,8 +825,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 	end
 
 	local gave = GaveSpell(pending, spellId)
-	local countCast = type(pending) ~= "table" or pending.secondary ~= true
-	local undo = { name = name, clock = clock, castAt = countCast and now or nil }
+	local undo = { name = name, clock = clock, castAt = now }
 	local today = Today(s, now)
 	if wasOwed then
 		local e = FindOpen(s, name)
@@ -821,7 +837,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 				at = now - math.max(0, clock - wasOwed.at)
 			end
 			e = { kind = "received", name = name, spells = {}, at = at, times = 1, state = "owed",
-				class = CleanClass(type(wasOwed) == "table" and wasOwed.class or nil) }
+				class = ClassOf(s, name, type(wasOwed) == "table" and wasOwed.class or nil) }
 			Append(s, e)
 			Bump(s, "received")
 			if StartOfToday(at) == today.day then today.received = today.received + 1 end
@@ -829,7 +845,6 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		end
 		e.state, e.doneAt, e.gave = "returned", now, gave
 		Bump(s, "returned")
-		if countCast then today.casts = today.casts + 1 end
 		-- Today's headline scores the favours received today, so a return
 		-- counts for today only when the favour does.
 		if StartOfToday(e.at) == today.day then today.returned = today.returned + 1 end
@@ -844,7 +859,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		local asked = type(pending) == "table" and pending.reason == "asked"
 			and (not group or group.asked == true)
 		local e = { kind = "given", name = name, at = now, spell = gave, to = to, asked = asked or nil,
-			class = CleanClass(type(pending) == "table" and pending.class or nil) }
+			class = ClassOf(s, name, type(pending) == "table" and pending.class or nil) }
 		-- One cast that covered a party is one buff given, counted once like
 		-- any cast, and the row says how many it reached.
 		if group and type(group.members) == "table" and #group.members > 0 then
@@ -853,9 +868,11 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		Append(s, e)
 		Bump(s, to == "group" and "group" or "strangers")
 		if not asked then today.given = today.given + 1 end
-		if countCast then today.casts = today.casts + 1 end
 		undo.entry, undo.to = e, to
 	end
+	-- One for each person, as the all-time counts have it: a shout that repays
+	-- four is four given today, and four in all (LedgerBox.lua).
+	today.casts = today.casts + 1
 	recent[#recent + 1] = undo
 	Changed()
 end
@@ -879,7 +896,7 @@ function Ledger.Refused(name, clock)
 	-- the same, and a favour Core has just put back gets its owed row back, or
 	-- the next return would make a row and count the favour twice.
 	local e = undo.entry
-	if undo.castAt then Untoday(s, "casts", undo.castAt) end
+	Untoday(s, "casts", undo.castAt)
 	if undo.to then
 		Remove(s, e)
 		Bump(s, undo.to == "group" and "group" or "strangers", -1)
@@ -926,6 +943,22 @@ function Ledger.LetGo(name, why)
 	local e = FindOpen(s, name)
 	if not e then return end
 	why = WHY[why] and why or "expired"
+	-- A priest's three buffs in one landing are one favour here too: each comes
+	-- in and is let go before the next one lands (Favours.lua), so there is no
+	-- owed row for that one to join, and it joins the row just let go.
+	local n = #s.entries
+	local last = why == "covered" and s.entries[n] == e and s.entries[n - 1]
+	if last and last.kind == "received" and last.name == name and last.why == why
+		and e.at - last.at <= FOLD_SECONDS then
+		last.times = last.times + e.times
+		for _, id in ipairs(e.spells) do AddSpell(last, id) end
+		last.class = last.class or e.class
+		Remove(s, e)
+		Bump(s, "received", -1)
+		Untoday(s, "received", e.at)
+		Changed()
+		return
+	end
 	e.state, e.why, e.doneAt = "letgo", why, now
 	Bump(s, "letGo")
 	-- Covered: there was nothing to return, so today's count scores it as it
@@ -1219,11 +1252,26 @@ local function Font()
 end
 
 -- A font file the client cannot load leaves the string with no font, and the
--- first SetText on it throws; the game's own font always loads.
+-- first SetText on it throws; the game's own font always loads. Answers the
+-- one it is in.
 local function SafeFont(fs, path, size, flags)
 	if not fs:SetFont(path, size, flags) or (fs.GetFont and not fs:GetFont()) then
-		fs:SetFont(STANDARD_TEXT_FONT, size, flags)
+		path = STANDARD_TEXT_FONT
+		fs:SetFont(path, size, flags)
 	end
+	return path
+end
+
+-- A name in Cyrillic, in the cut of the font that has its letters (Prompt/
+-- Text.lua, FaceFor), and the next one in Latin letters back in the font itself.
+local function SetName(fs, name, text)
+	local lib = ns.Prompt and ns.Prompt.lib
+	local face = lib and lib.FaceFor and lib.FaceFor(fs.base, name) or fs.base
+	if fs.face ~= face then
+		SafeFont(fs, face, fs.size, "")
+		fs.face = face
+	end
+	fs:SetText(text)
 end
 
 local function Solid(parent, layer, sublevel)
@@ -1237,7 +1285,8 @@ end
 -- colour the client defaults to, and the window should not depend on that.
 local function Text(parent, size, colour, layer)
 	local fs = parent:CreateFontString(nil, layer or "OVERLAY")
-	SafeFont(fs, Font(), size, "")
+	fs.base = SafeFont(fs, Font(), size, "")
+	fs.face = fs.base
 	fs:SetJustifyH("LEFT")
 	fs:SetWordWrap(false)
 	fs:SetShadowColor(0, 0, 0, 0.9)
@@ -1567,7 +1616,7 @@ local function Paint(row, e, now)
 	local id
 	if e.kind == "given" then id = e.spell else id = e.spells[1] end
 	row.icon:SetTexture(SpellIcon(id))
-	row.name:SetText(Coloured(e.name, e.class))
+	SetName(row.name, e.name, Coloured(e.name, e.class))
 	row.when:SetText(Ledger.Ago(now - e.at))
 	-- Scrolled, or pushed down by a new entry, under a mouse at rest: the tooltip is
 	-- about whoever the row is now.
@@ -1689,8 +1738,19 @@ function Render(light)
 		window.modulePanel:Hide()
 	end
 
+	-- Somebody reading further down keeps the row they are on: a new one goes
+	-- on top, and the place in the list is counted from there.
+	if not light and (offset or 0) > 0 and window.firstShown then
+		for i, e in ipairs(list) do
+			if e == window.firstShown then
+				offset = i - 1
+				break
+			end
+		end
+	end
 	local maxOffset = math.max(0, #list - ROWS)
 	offset = math.min(math.max(0, offset or 0), maxOffset)
+	window.firstShown = list[offset + 1]
 	window.showing:SetShown(#list > 0)
 	-- Copy names only while the tab holds a name to copy.
 	window.copy:SetShown(#list > 0)

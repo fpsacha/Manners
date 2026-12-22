@@ -406,7 +406,7 @@ end
 -- anchor would decide whether a group cast counts. Returns what a late
 -- refusal needs to undo it: the members, and whom the given row is under.
 local function SettleGroup(pending, spellId, anchorOwed)
-	local covered = { buffKey = pending.buffKey, group = pending.group, inGroup = true, secondary = true }
+	local covered = { buffKey = pending.buffKey, group = pending.group, inGroup = true }
 	local records, repaid = SettleMembers(pending.group.members, pending, covered, spellId)
 	local givenAs
 	if anchorOwed then
@@ -434,7 +434,7 @@ end
 -- (pending.wideMembers), settled the same way.
 local function SettleShout(pending, spellId, names)
 	local records, repaid = SettleMembers(names or pending.shoutMembers, pending,
-		{ buffKey = pending.buffKey, inGroup = true, secondary = true }, spellId)
+		{ buffKey = pending.buffKey, inGroup = true }, spellId)
 	local buff = pending.buffKey and ns.FindBuff(caps.class, pending.buffKey)
 	SayAlsoRepaid((spellId and SpellNameFor(spellId)) or (buff and ns.BuffName(buff)) or L["the spell"],
 		repaid)

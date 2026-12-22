@@ -356,6 +356,20 @@ function ns.RepaintOptions()
 	end
 end
 
+-- Gives the keyboard back from a text box in any window of Manners' (they are all
+-- named so), keeping what was typed in it. For a fight that starts: a box with
+-- the cursor in it takes every key, and no spell goes out until Escape.
+function ns.LetGoOfKeyboard()
+	local box = type(_G.GetCurrentKeyBoardFocus) == "function" and _G.GetCurrentKeyBoardFocus() or nil
+	if type(box) ~= "table" or type(box.ClearFocus) ~= "function" or box.IsForbidden and box:IsForbidden() then return end
+	local frame = box
+	while frame do
+		local name = frame.GetName and frame:GetName()
+		if type(name) == "string" and name:find("^Manners") then return box:ClearFocus() end
+		frame = frame.GetParent and frame:GetParent()
+	end
+end
+
 -- The options page a control is on, by name as the window shows it, for text
 -- that tells a player where to find a switch (Options/Shared.lua, Page.TabOf).
 -- Files that load before Options/ call this only when a line is said, never
@@ -7733,6 +7747,8 @@ function addon:PLAYER_REGEN_DISABLED()
 	-- nothing unless a press was cut short; but the fight freezes whatever it
 	-- finds, and a row must never be left aimed at somebody.
 	if ns.Prompt then ns.Guard("rows at fight start", ns.Prompt.DisarmRows, ns.Prompt) end
+	-- The keys are the fight's now, whatever box of Manners' had them.
+	ns.Guard("keyboard at fight start", ns.LetGoOfKeyboard)
 	-- Somebody who asked for a buff is not let go while you cannot offer it.
 	ns.Guard("requests at fight start", ns.HoldRequestsForFight)
 	-- The pull ends the sweep a ready check started; before the repaint below.
