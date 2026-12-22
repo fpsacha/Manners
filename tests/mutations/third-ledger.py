@@ -90,10 +90,20 @@ mutate("Core.lua",
        "third-ledger: the keys of a fight go into a text box",
        expect="third-ledger: a fight that starts gives back the keyboard from Copy names", script=S)
 mutate("Core.lua",
-       "\t\tif type(name) == \"string\" and name:find(\"^Manners\") then return box:ClearFocus() end\n",
-       "\t\tif true then return box:ClearFocus() end\n",
+       "\t\tif type(name) == \"string\" and name:find(\"^Manners\") then return (box.PutBack or box.ClearFocus)(box) end\n",
+       "\t\tif true then return (box.PutBack or box.ClearFocus)(box) end\n",
        "third-ledger: a fight takes the keyboard from the chat box too",
        expect="third-ledger: a fight that starts leaves a box that is not Manners' alone", script=S)
+mutate("Options/Window/WidgetsEntry.lua",
+       "\tbox.PutBack = ValueEscape\n",
+       "",
+       "third-ledger: half of a number is saved when a fight starts",
+       expect="third-ledger: a fight that starts puts a half-typed number back under a slider", script=S)
+mutate("Core.lua",
+       "return (box.PutBack or box.ClearFocus)(box) end\n",
+       "return (box.PutBack or box:GetScript(\"OnEscapePressed\") or box.ClearFocus)(box) end\n",
+       "third-ledger: a fight throws away the words being typed",
+       expect="third-ledger: a fight that starts keeps the words typed in the options window", script=S)
 
 # ------------------------------------------------ how the windows are drawn
 PLACE = "third-ledger: the ledger opens where it was dragged to, whatever its scale"
@@ -144,6 +154,11 @@ mutate("Ledger.lua",
        "\t\twindow.copy:SetPoint(\"BOTTOMRIGHT\", window.clear, \"BOTTOMLEFT\", -8, 0)\n",
        "third-ledger: Copy names stands beside a Clear that is not there",
        expect=CORNER, script=S)
+mutate("Ledger.lua",
+       "\t\twindow.barHot, window.barGrab = nil, nil\n\t\tThumbLook()\n",
+       "\t\twindow.barHot, window.barGrab = nil, nil\n",
+       "third-ledger: the thumb stays wide after the window is closed under the mouse",
+       expect="third-ledger: closed with the mouse on the scroll bar, the ledger opens with the thumb at rest", script=S)
 COLOURS = "third-ledger: the ledger wears the colour set chosen for the prompt"
 mutate("Ledger.lua",
        "\t\tReadColours()\n",

@@ -357,15 +357,17 @@ function ns.RepaintOptions()
 end
 
 -- Gives the keyboard back from a text box in any window of Manners' (they are all
--- named so), keeping what was typed in it. For a fight that starts: a box with
--- the cursor in it takes every key, and no spell goes out until Escape.
+-- named so), keeping the words typed in it. For a fight that starts: a box with
+-- the cursor in it takes every key, and no spell goes out until Escape. A box with
+-- a number in it puts the old one back (PutBack, WidgetsEntry.lua): half of a
+-- number is a number too, and would be the setting.
 function ns.LetGoOfKeyboard()
 	local box = type(_G.GetCurrentKeyBoardFocus) == "function" and _G.GetCurrentKeyBoardFocus() or nil
 	if type(box) ~= "table" or type(box.ClearFocus) ~= "function" or box.IsForbidden and box:IsForbidden() then return end
 	local frame = box
 	while frame do
 		local name = frame.GetName and frame:GetName()
-		if type(name) == "string" and name:find("^Manners") then return box:ClearFocus() end
+		if type(name) == "string" and name:find("^Manners") then return (box.PutBack or box.ClearFocus)(box) end
 		frame = frame.GetParent and frame:GetParent()
 	end
 end

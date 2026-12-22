@@ -381,6 +381,39 @@ do
 	end, named)
 end
 
+-- Half a number is a number all the same. A box of the options window keeps what is
+-- in it when the cursor leaves, so the 1 of a 180 being typed when a fight began was
+-- the setting from then on, with nothing left for Escape to put back. Words are kept
+-- as they stand: thrown away they would have to be thought of again.
+for _, case in ipairs({
+	{ "advanced.reciprocateWindow", "1", "puts a half-typed number back under a slider" },
+	{ "advanced.x", "1", "puts a half-typed number back in a box with arrows" },
+	{ "advanced.format", "For {name}", "keeps the words typed in the options window", true },
+}) do
+	local path, typed, says, kept = unpack(case)
+	local scenario = "third-ledger: a fight that starts " .. says
+	with(scenario, function(ns)
+		GetCurrentKeyBoardFocus = function() return Mock.focus end
+		ns.OpenOptions("advanced")
+		ns.WindowUI.Reveal(path)
+		local row = ns.WindowUI.RowFor(path)
+		local box = row and row.box
+		if not box then fail(scenario, "SKIPPED -- the options window has no such box") return end
+		local function value() return ns.WindowBind.Value(row.item) end
+		local was, shown = value(), box:GetText()
+		if tostring(was) == typed then fail(scenario, "SKIPPED -- it is " .. typed .. " already") return end
+		box:SetFocus()
+		box:SetText(typed)
+		ns.addon:PLAYER_REGEN_DISABLED()
+		if box:HasFocus() then fail(scenario, "the box keeps every key of the fight") end
+		local want, reads = kept and typed or was, kept and typed or shown
+		if value() ~= want then
+			fail(scenario, ("%s typed over %s left the setting at %s"):format(typed, tostring(was), tostring(value())))
+		end
+		if box:GetText() ~= reads then fail(scenario, "the box reads " .. tostring(box:GetText()) .. " and not " .. reads) end
+	end, named)
+end
+
 -- ---------------------------------------------------------------- where the windows stand
 -- The ledger is drawn a quarter larger, and a scaled frame's offsets are in its own
 -- units: a place dragged to before is the same point on the screen, and so is one
@@ -434,6 +467,27 @@ do
 		if not (p and p[1] == "TOP" and p[4] == 10 and p[5] == -120) then
 			fail(scenario, "a box dragged somewhere else is not where it was put")
 		end
+	end)
+end
+
+-- ---------------------------------------------------------------- the scroll bar's look
+-- Closed with the mouse on its bar (Escape), the ledger may never hear the mouse
+-- leave, and the thumb came back in the wide, light look it has under the mouse.
+do
+	local scenario = "third-ledger: closed with the mouse on the scroll bar, the ledger opens with the thumb at rest"
+	with(scenario, function(ns)
+		for i = 1, 30 do ns.Ledger.Settled("Walker " .. i, nil, { inGroup = false }, 1459) end
+		local window = open(ns, "all")
+		local function look()
+			local c = window.thumb._color
+			return ("%g wide, %.2f %.2f %.2f"):format(window.thumb:GetWidth(), c[1], c[2], c[3])
+		end
+		local rest = look()
+		window.bar.scripts.OnEnter(window.bar)
+		if look() == rest then fail(scenario, "SKIPPED -- the thumb looks the same under the mouse") return end
+		ns.Ledger.Hide()
+		ns.Ledger.Show()
+		if look() ~= rest then fail(scenario, ("it is %s and not %s"):format(look(), rest)) end
 	end)
 end
 

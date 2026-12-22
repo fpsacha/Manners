@@ -2262,6 +2262,7 @@ local function Build()
 		GameTooltip:Hide()
 		listCache = nil
 		window.barHot, window.barGrab = nil, nil
+		ThumbLook()
 		window.bar:SetScript("OnUpdate", nil)
 	end)
 	-- Only while it is open: a shown frame is the only kind OnUpdate runs on.
