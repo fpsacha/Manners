@@ -680,6 +680,8 @@ end
 do
 	local scenario = "ux-redesign: Beacon of Light is not one of the blessings that replace one another"
 	session(scenario, { flavour = "mists", class = "PALADIN", buffs = { "kings", "might", "beacon" }, page = "who" }, function(ns, UI)
+		-- In the simple view, which has no Buff order card and so names them here.
+		ns.db.profile.menuView = "simple"
 		local item = ns.WindowBind.Item("who.autoNote")
 		local text = item and ns.WindowBind.Text(item, "name") or ""
 		local beacon = ns.FindBuff("PALADIN", "beacon")

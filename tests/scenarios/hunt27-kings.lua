@@ -491,7 +491,9 @@ for _, client in ipairs(CLIENTS) do
 				fail(scenario, "the login line and the preview name " .. tostring(named and named.key)
 					.. ", not Kings")
 			end
-			-- What the page says Automatic walks, in the order it walks.
+			-- What the page says Automatic walks, in the order it walks: in the simple
+			-- view, which has no Buff order card to say it.
+			ns.db.profile.menuView = "simple"
 			local note = H.findOption(ns.optionsTable, "autoNote")
 			local text = note and type(note.name) == "function" and note.name() or ""
 			local k, m = text:find("Blessing of Kings", 1, true), text:find("Blessing of Might", 1, true)

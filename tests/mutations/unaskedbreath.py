@@ -51,7 +51,7 @@ mutate("Options/Who.lua",
        expect="the choice reads off on a new profile", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\tif buff.returnOnly then items[#items + 1] = { \"who.everyone_\" .. tostring(buff.key), indent = true } end\n",
+       "\t\t\t\tif buff.returnOnly then items[#items + 1] = { \"who.everyone_\" .. tostring(buff.key), indent = true, short = L[\"Offer it to everybody near me\"] } end\n",
        "",
        "unaskedbreath: the switch not placed on the page",
-       expect="everyone_breath", script=S)
+       expect="every control has one place in the options window", script=S)

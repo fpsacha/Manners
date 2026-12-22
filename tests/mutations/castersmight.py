@@ -62,8 +62,8 @@ mutate("Core.lua",
        expect="audit-right-buff: Blessing of Might is offered to a mage on a fresh profile", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\tfor _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do\n\t\t\t\t\t\tif buff.meleeOnly then return false end\n\t\t\t\t\tend\n\t\t\t\t\treturn true\n",
-       "\t\t\t\t\treturn false\n",
+       "\t\t\t\thidden = function() return not RuleAtWork(\"meleeOnly\") end,\n",
+       "\t\t\t\thidden = function() return false end,\n",
        "castersmight: every class is shown the switch",
        expect="castersmight: Who to buff has the switch for a paladin and for nobody else", script=S)
 

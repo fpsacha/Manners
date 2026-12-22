@@ -115,7 +115,7 @@ local TEXT = {
 	-- After "Let go": why it was let go.
 	LETGO_EXPIRED = L["the time to return it ran out"],
 	LETGO_USELESS = L["nothing you cast is any use to them"],
-	LETGO_HELD = L["\"Offer to\" keeps your buffs from them"],
+	LETGO_HELD = L["\"Offer it to\" keeps your buffs from them"],
 	LETGO_NOTKEPT = L["forgotten at a logout or reload"],
 	-- A favour the player let go on purpose, by putting its giver on the
 	-- never-offer list.
@@ -148,7 +148,7 @@ local TEXT = {
 	TIP_LETGO_EXPIRED = L["Let go: the time to return it ran out before you did."],
 	TIP_LETGO_USELESS = L["Let go: nothing you can cast is any use to them."],
 	-- Favours.lua: what you cast would suit them, and Offer to on Buffs I give says no.
-	TIP_LETGO_HELD = L["Let go: \"Offer to\" keeps your buffs from them."],
+	TIP_LETGO_HELD = L["Let go: \"Offer it to\" keeps your buffs from them."],
 	-- The setting's own name and place, through the options page's keys, so a
 	-- translation names what the player will find there; a scenario holds it to.
 	-- Keep favours through a /reload is on When to offer, under Favours. Built

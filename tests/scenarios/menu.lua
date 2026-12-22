@@ -225,7 +225,8 @@ do
 		-- its place: the page must outrun the window for "the page scrolls
 		-- to its end" to mean anything. (Look and Combat are tabs now, with
 		-- no All and no folds under columns: What I say takes their place.)
-		for _, id in ipairs({ "who" }) do
+		-- People too: its first column is the taller, Buffs I give's the second.
+		for _, id in ipairs({ "who", "people" }) do
 			ns.OpenOptions(id)
 			local bottoms, foldTop, last = {}, nil, 0
 			for _, sec in ipairs(drawn(UI)) do
@@ -498,10 +499,10 @@ end
 do
 	local scenario = "menu: Who to buff asks who before what, and every section has a heading"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		-- People says who first (the sources, passers-by, who comes first,
-		-- who is skipped); Buffs I give says what: the buff, its order, the group's casts.
+		-- People says who (the sources, passers-by, who is skipped, who is never
+		-- offered, and, folded, who comes first); Buffs I give says what: the buff, its order, the group's casts.
 		for _, pair in ipairs({
-			{ "people", { "people.now", "people.sources", "people.passers", "people.first", "people.rightClick", "people.skip", "people.never" } },
+			{ "people", { "people.now", "people.sources", "people.passers", "people.rightClick", "people.skip", "people.never", "people.first" } },
 			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.groupBuffs", "who.beyond", "who.castFine" } },
 		}) do
 			local at = {}

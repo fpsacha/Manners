@@ -106,7 +106,8 @@ with(scenario, "MAGE", "people", function(ns, UI)
 	reads(secs, "skipSeconds", 90, "1 min 30 s")
 	reads(secs, "skipSeconds", 300, "5 min")
 	reads(secs, "skipSeconds", 1800, "30 min")
-	if secs.low:GetText() ~= "3 s" or secs.high:GetText() ~= "30 min" then
+	-- The slider ends where its thumb is of use; the box takes up to 30 minutes.
+	if secs.low:GetText() ~= "3 s" or secs.high:GetText() ~= "10 min" then
 		fail(scenario, ("the ends read %q and %q"):format(tostring(secs.low:GetText()), tostring(secs.high:GetText())))
 	end
 	-- Your own buffs' is on My own buffs.

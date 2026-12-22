@@ -133,8 +133,8 @@ mutate(LAYOUT,
        expect="Not to mages, warlocks and priests is not under a paladin's Blessing of Might", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t\titems[#items + 1] = { \"who.relevantOnly\", indent = manaAlone or nil }\n",
-       "\t\t\t\t\titems[#items + 1] = \"who.relevantOnly\"\n",
+       "\t\t\t\t\titems[#items + 1] = { \"who.relevantOnly\", indent = manaAlone or nil,\n",
+       "\t\t\t\t\titems[#items + 1] = { \"who.relevantOnly\",\n",
        "menu: Only to players with mana level with the buff it is about",
        expect="not a step in from Divine Spirit", script=S)
 

@@ -14,7 +14,7 @@ mutate("Options/Window/Layout.lua",
 # The same words under each of the five rows that grey together.
 mutate("Options/Window/Layout.lua",
        "\t\t[\"click.thankDelay\"] = function()\n",
-       "\t\t[\"click.battleThank\"] = function() return L[\"Needs %s or %s ticked.\"]:format(NameOf(\"click.thankEmote\"), NameOf(\"click.thankWhisper\")) end,\n"
+       "\t\t[\"click.battleThank\"] = function() return L[\"Turn on %s or %s first\"]:format(NameOf(\"click.thankEmote\"), NameOf(\"click.thankWhisper\")) end,\n"
        "\t\t[\"click.thankDelay\"] = function()\n",
        "menupass-quiet: the note repeated under a second greyed row",
        expect="menupass-quiet: greyed thank switches", script=S)

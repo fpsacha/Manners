@@ -1709,7 +1709,7 @@ do
 	-- The typed list as a set of lower-case names, parsed again only when the
 	-- text changes; nil for an empty list, so the walk asks nobody anything.
 	-- A name with a * in it is a pattern instead (asked for on Discord):
-	-- *Gankers* any guild with Gankers in its name, Olympus* any that starts
+	-- *Gankers* any guild with Gankers in its name, Gank* any that starts
 	-- so, in any case; `wild` holds them as Lua patterns, every other
 	-- character taken as itself.
 	local parsedText, parsed, wild = nil, {}, {}

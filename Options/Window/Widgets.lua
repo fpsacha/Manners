@@ -408,7 +408,16 @@ local function Bind() return ns.WindowBind end
 
 function W.Name(row)
 	if not row.item.def then return row.item.title or "" end
-	return Bind().Text(row.item, "name") or ""
+	-- Under the buff it is about, a row says neither its name nor, having no
+	-- spell in its words, its icon again (Layout.lua, `short`).
+	local short = row.item.layout and row.item.layout.short
+	return short or Bind().Text(row.item, "name") or ""
+end
+
+-- A greyed row's label in its one dim colour: a colour of its own in it, the
+-- brackets after a spell's name, stood out brighter than the name.
+function W.Dimmed(label)
+	return (label:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
 end
 
 -- Asked at the moment of a click as well as on a repaint, since the model
@@ -1491,7 +1500,8 @@ KIND.toggle = {
 		row.hit = hit
 	end,
 	Refresh = function(row)
-		row.label:SetText(W.Trim(W.Name(row)))
+		local name = W.Trim(W.Name(row))
+		row.label:SetText(row.off and W.Dimmed(name) or name)
 		TextColour(row.label, row.off and T.dim or T.ink)
 		local image = W.Image(row)
 		local x = image and ICON_SIZE + ICON_GAP or 0

@@ -211,14 +211,14 @@ mutate("Modules/Combat/MendPet.lua",
 
 # Consumables only names itself although the reminders' switch greys it.
 mutate("Options/Window/Layout.lua",
-       "\t\t[\"who.ownDungeons\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.self\")) end,\n",
-       "\t\t[\"who.ownDungeons\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
+       "\t\t[\"who.ownDungeons\"] = function() return L[\"Turn on %s first\"]:format(NameOf(\"who.self\")) end,\n",
+       "\t\t[\"who.ownDungeons\"] = function() return L[\"Turn on %s first\"]:format(NameOf(\"who.ownDungeons\")) end,\n",
        "settings-fix: Food outside names a switch that is ticked",
        expect="settings-fix: Places says which switch greys the consumables rows", script=S)
 # The two rows beside it greyed without a word.
 mutate("Options/Window/Layout.lua",
-       "\t\t[\"who.ownCities\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.self\")) end,\n"
-       "\t\t[\"who.ownDungeons\"] = function() return L[\"Needs %s ticked.\"]:format(NameOf(\"who.self\")) end,\n",
+       "\t\t[\"who.ownCities\"] = function() return L[\"Turn on %s first\"]:format(NameOf(\"who.self\")) end,\n"
+       "\t\t[\"who.ownDungeons\"] = function() return L[\"Turn on %s first\"]:format(NameOf(\"who.self\")) end,\n",
        "",
        "settings-fix: Places' own-buff rows greyed with no reason",
        expect="settings-fix: Places says which switch greys the consumables rows", script=S)

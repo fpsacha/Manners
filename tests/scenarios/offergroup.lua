@@ -246,7 +246,7 @@ do
 			if case[3] == false and ns.owed[anna] == nil then fail(scenario, "a favour they could have back in your group is not kept") end
 			if case[3] == nil then
 				if ns.owed[anna] ~= nil then fail(scenario, "a favour nothing may return is kept as owed") end
-				if not text:find("Offer to", 1, true) then fail(scenario, "it does not say what holds the buff: " .. text) end
+				if not text:find("\"Offer it to\"", 1, true) then fail(scenario, "it does not say what holds the buff: " .. text) end
 				local rows = ns.db.char.ledger and ns.db.char.ledger.entries or {}
 				local row = rows[#rows]
 				if not (row and row.why == "held") then fail(scenario, "the ledger says it was " .. tostring(row and row.why)) end

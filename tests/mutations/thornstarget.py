@@ -41,7 +41,7 @@ mutate("Options/Who.lua",
        expect=SWITCH, script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\tif buff.tankChoice then items[#items + 1] = { \"who.toTarget_\" .. tostring(buff.key), indent = true } end\n",
+       "\t\t\t\tif buff.tankChoice then items[#items + 1] = { \"who.toTarget_\" .. tostring(buff.key), indent = true, short = L[\"Also offer it to my target\"] } end\n",
        "",
        "thornstarget: the window never places the switch",
        expect=SWITCH, script=S)

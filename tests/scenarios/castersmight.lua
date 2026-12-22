@@ -231,6 +231,10 @@ do
 		Mock.reset()
 		Mock.setFlavour("vanilla")
 		Mock.class = class
+		-- Under a blessing he can give: with Might not learned the rule is not there
+		-- (third-page-give.lua).
+		local saved = rawget(_G, "IsSpellKnown")
+		if class == "PALADIN" then rawset(_G, "IsSpellKnown", function() return true end) end
 		local ns = load(scenario)
 		if ns then
 			H.freshPrompt(ns, scenario)
@@ -249,6 +253,7 @@ do
 				end
 			end
 		end
+		rawset(_G, "IsSpellKnown", saved)
 		Mock.reset()
 	end
 end

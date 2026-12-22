@@ -135,13 +135,13 @@ mutate("Options/Shared.lua",
 
 # Point 3: a saved Only me or Tanks and me, My Buffs off, left unexplained.
 mutate("Options/Who.lua",
-       "\t\treturn L[\"Only me: offered to nobody until %s is on.\"]:format(ModuleRef()) .. \"\\n\"\n",
+       "\t\treturn \"\\n\" .. L[\"Only me: offered to nobody until %s is on.\"]:format(ModuleRef())\n",
        "\t\treturn \"\"\n",
        "menu-review-fixes: a saved Only me unexplained with My Buffs off",
        expect=N + "no Only me or Tanks and me with My Buffs off", script=S)
 
 mutate("Options/Who.lua",
-       "\treturn L[\"Tanks and me: offered to the tanks alone until %s is on.\"]:format(ModuleRef()) .. \"\\n\"\n",
+       "\treturn \"\\n\" .. L[\"Tanks and me: offered to the tanks alone until %s is on.\"]:format(ModuleRef())\n",
        "\treturn \"\"\n",
        "menu-review-fixes: a saved Tanks and me unexplained with My Buffs off",
        expect=N + "no Only me or Tanks and me with My Buffs off", script=S)

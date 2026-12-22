@@ -200,8 +200,17 @@ with(scenario, "DRUID", function(ns)
 			fail(scenario, "a tooltip names My Buffs with no choice of it saved")
 		end
 	end)
-	-- With it on, the tooltip names the switch Only me needs, and never Myself.
+	-- With it on, the tooltip names the switch Only me needs while that one is off,
+	-- and never Myself.
+	local sources = ns.db.profile.sources
+	local was = sources.self
+	sources.self = true
+	if descOf(ns, "who.me_motw"):find(ns.L["Remind me when my own buff is missing"], 1, true) then
+		fail(scenario, "the tooltip of Offer to names a switch that is on already")
+	end
+	sources.self = false
 	local desc = descOf(ns, "who.me_motw")
+	sources.self = was
 	if not desc:find(ns.L["Remind me when my own buff is missing"], 1, true) or desc:find("Myself", 1, true) then
 		fail(scenario, "the tooltip of Offer to says: " .. desc)
 	end

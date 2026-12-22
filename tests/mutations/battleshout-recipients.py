@@ -51,8 +51,8 @@ mutate("Core.lua",
        expect=COMBAT, script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\titems[#items + 1] = \"who.shoutMelee\"\n"
-       "\titems[#items + 1] = \"who.shoutCombatInstances\"\n",
+       "\t\t\t\t\titems[#items + 1] = { \"who.shoutMelee\", indent = true }\n"
+       "\t\t\t\t\titems[#items + 1] = { \"who.shoutCombatInstances\", indent = true }\n",
        "",
        "battleshout-recipients: the controls are absent from the page",
        expect=CONTROLS, script=S)

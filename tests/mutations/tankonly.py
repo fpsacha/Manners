@@ -53,7 +53,7 @@ mutate("Options/Who.lua",
        expect="tankonly: Who to buff offers the choice for Thorns, and it is kept", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\tif buff.tankChoice then items[#items + 1] = { \"who.tank_\" .. tostring(buff.key), indent = true } end\n",
+       "\t\t\t\tif buff.tankChoice then items[#items + 1] = { \"who.tank_\" .. tostring(buff.key), indent = true, short = L[\"Offer it to\"] } end\n",
        "",
        "tankonly: the choice is not placed on the page",
        expect="tank_thorns", script=S)

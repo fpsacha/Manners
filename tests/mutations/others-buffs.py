@@ -190,14 +190,16 @@ mutate("Commands.lua",
 # ------------------------------------------------ Who to buff
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\treturn AutoExplanation() .. OneTargetNote(castable)\n",
-       "\t\t\t\t\treturn AutoExplanation()\n",
+       "\treturn ((AutoExplanation() .. OneTargetNote(ns.CastableBuffs())):gsub(\"^\\n\", \"\"))\n",
+       "\tlocal c = ns.CastableBuffs()\n"
+       "\treturn ((AutoExplanation() .. (#c == 1 and OneTargetNote(c) or \"\")):gsub(\"^\\n\", \"\"))\n",
        "others-buffs: Automatic's note silent on who it goes to",
        expect=P + "vanilla: Who to buff says who Beacon of Light goes to", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\t\t\t\t.. OneTargetNote(castable)\n",
-       "",
+       "\treturn ((AutoExplanation() .. OneTargetNote(ns.CastableBuffs())):gsub(\"^\\n\", \"\"))\n",
+       "\tlocal c = ns.CastableBuffs()\n"
+       "\treturn ((AutoExplanation() .. (#c > 1 and OneTargetNote(c) or \"\")):gsub(\"^\\n\", \"\"))\n",
        "others-buffs: one spell's note silent on who it goes to",
        expect=P + "tbc: Who to buff says who Earth Shield alone goes to", script=S)
 

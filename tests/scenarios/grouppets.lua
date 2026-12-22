@@ -524,7 +524,7 @@ do
 		if option.type ~= "toggle" or H.optionText(option.name) ~= "My group's pets too" then
 			fail(scenario, "the control is a " .. tostring(option.type) .. " called " .. H.optionText(option.name))
 		end
-		if not H.optionText(option.desc):find("targeted by its name", 1, true) then
+		if not H.optionText(option.desc):find("finds a pet by its name", 1, true) then
 			fail(scenario, "its description does not say a pet is reached by its name")
 		end
 		local sources = ns.db.profile.sources

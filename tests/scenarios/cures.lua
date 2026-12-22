@@ -956,6 +956,8 @@ do
 	with(scenario, { keep = true }, function(ns)
 		local sources, filters = ns.db.profile.sources, ns.db.profile.filters
 		local options = {}
+		-- The seconds are there while somebody is cured (third-page-give.lua).
+		sources.cures = true
 		for _, key in ipairs(KEYS) do
 			options[key] = H.findOption(ns.optionsTable, key)
 			if not options[key] then
@@ -1041,6 +1043,7 @@ do
 		if not (group and type(group.hidden) == "function" and group.hidden()) then
 			fail(scenario, "SKIPPED -- My party and raid is not hidden from a shaman with nothing for others")
 		end
+		ns.db.profile.sources.curesSelf = true
 		for _, key in ipairs(KEYS) do
 			local option = H.findOption(ns.optionsTable, key)
 			if not option or (type(option.hidden) == "function" and option.hidden()) then

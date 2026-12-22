@@ -133,8 +133,8 @@ local function NoteStock(info, count, db)
 	end
 end
 
--- Arriving somewhere you rest (a town or an inn), with "Also remind me in a
--- town or an inn" ticked: one line a reagent at or below the heads-up number,
+-- Arriving somewhere you rest (a city or an inn), with "Also remind me in a
+-- city or an inn" on: one line a reagent at or below the heads-up number,
 -- so there is a vendor to hand. Its own opt-in, so it does not need the chat
 -- line switch, and it leaves the drop note's state alone.
 function ns.NoteRestingStock(db)

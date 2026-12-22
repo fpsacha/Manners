@@ -433,7 +433,9 @@ for _, client in ipairs(CLIENTS) do
 				fail(scenario, "with Light pinned the spell named is " .. tostring(named and named.key))
 			end
 			ns.db.profile.buff.choice = "auto"
-			-- What the page says Automatic walks, in the order it walks.
+			-- What the page says Automatic walks, in the order it walks: in the simple
+			-- view, which has no Buff order card to say it.
+			ns.db.profile.menuView = "simple"
 			local note = control(ns, "autoNote")
 			local text = note and type(note.name) == "function" and note.name() or ""
 			local w, m = text:find("Blessing of Wisdom", 1, true), text:find("Blessing of Might", 1, true)
@@ -1278,6 +1280,8 @@ do
 	local scenario = "hunt29-order: window: a press repaints the list and the page at once"
 	local env = { client = "vanilla", classes = THREE }
 	session(scenario, env, function(ns)
+		-- Always offer, whose warning names the blessings in their order over the list.
+		ns.db.profile.filters.whenBuffed = "always"
 		local row, UI = windowOrder(ns)
 		if not row then
 			fail(scenario, "SKIPPED -- no order list on Who to buff")
