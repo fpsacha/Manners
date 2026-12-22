@@ -54,11 +54,11 @@ local ART = "Interface\\AddOns\\Manners\\Textures\\Lightbringer\\Lightbringer_"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local Lightbringer = ns.Looks.Register("lightbringer", {
-	name = L["Paladin -- silver and blue enamel, a sun of the Light"],
+	name = L["Paladin -- gold and blue, a blazing sun, a book of the Light"],
 	-- The class it is for (the picker's Class shelf); the key, and so a saved
 	-- choice, is the look's old name.
 	title = L["Paladin"],
-	description = L["silver and blue enamel, a sun of the Light"],
+	description = L["gold and blue, a blazing sun, a book of the Light"],
 	order = 9,
 	-- The plate holds in a fight; the look dims its own parts.
 	combatArtAlpha = 1,

@@ -241,8 +241,8 @@ withTree("look-wild: it is registered, in the toc, and translated in all eight l
 	end
 	for _, code in ipairs({ "deDE", "esES", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW" }) do
 		local text = slurp(dir .. "/Locales/" .. code .. ".lua") or ""
-		for _, key in ipairs({ "Druid -- a bough of living wood, antlers and a moonwell", "Druid",
-			"a bough of living wood, antlers and a moonwell" }) do
+		for _, key in ipairs({ "Druid -- a wreath of living wood, blossoms and a moonwell", "Druid",
+			"a wreath of living wood, blossoms and a moonwell" }) do
 			if not text:find('L["' .. key .. '"] = ', 1, true) then
 				fail(scenario, code .. " does not translate '" .. key .. "'")
 			end

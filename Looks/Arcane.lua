@@ -66,9 +66,9 @@ local ART = "Interface\\AddOns\\Manners\\Textures\\Arcane\\Arcane_"
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local Arcane = ns.Looks.Register("arcane", {
-	name = L["Arcane -- smoked glass, a rim lit by the reason"],
+	name = L["Arcane -- a violet frame, a crystal at its end"],
 	title = L["Arcane"],
-	description = L["smoked glass, a rim lit by the reason"],
+	description = L["a violet frame, a crystal at its end"],
 	order = 3,
 	-- The glass holds in a fight; the ink dims itself (Combat).
 	combatArtAlpha = 1,
