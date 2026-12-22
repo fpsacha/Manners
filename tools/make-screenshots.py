@@ -900,6 +900,8 @@ table.insert(R.states, { key = "shot-ledger", title = "shot-ledger", setup = fun
 	local t = ns.db.char.ledger.totals
 	t.received, t.returned, t.letGo, t.group, t.strangers = 164, 137, 21, 58, 212
 	ns.addon:HandleSlash("ledger")
+	-- At its own size: the picture enlarges it, and has the caption beside it.
+	ns.Ledger.Window():SetScale(1)
 end })
 """
 
@@ -2916,11 +2918,13 @@ def picture_ledger(snaps):
     x = WIDTH - w - 80
     board.place(layer, x, 40)
     # The words sit left of the window, on the side the sun is not.
+    lines = ["Who buffed you, whether you returned it,", "and who you buffed without being asked.",
+             "", "/manners ledger"]
+    if 72 + max(caption_face(line, 20).getlength(line) for line in lines) > x:
+        problem("manners-ledger.png: the caption lies across the window")
     board.shade(30, 60, x - 30, 330, 0.35)
     board.text((70, 110), "The favour ledger", 36, bold=True)
-    for i, line in enumerate(["Who buffed you, whether you returned it,",
-                              "and who you buffed without being asked.",
-                              "", "/manners ledger"]):
+    for i, line in enumerate(lines):
         board.text((72, 170 + i * 30), line, 20, fill=(214, 206, 214))
     return board
 
