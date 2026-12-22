@@ -126,6 +126,35 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- asking aloud
+---------------------------------------------------------------------------
+
+do
+	local scenario = P .. "asked aloud of a whole class, the first of it who answers is the one to thank"
+	clocked(scenario, epochOf(2026, 12, 18), { setup = function() Mock.class = "ROGUE" end }, function(_, api, st)
+		local function answered(name, class)
+			api:Fire("Favour.Received", { name = name, class = class })
+			api:Fire("Thanked", name)
+		end
+		api:Fire("Ask.Sent", "Anna", "MAGE")
+		answered("Bess", "PRIEST")
+		reads(scenario, st, { please = 0, calling = 0 }, "a priest nobody asked")
+		answered("Bo", "MAGE")
+		reads(scenario, st, { please = 1, calling = 1 }, "another mage than the one it was aimed at")
+		answered("Cy", "MAGE")
+		reads(scenario, st, { please = 1 }, "a mage who came by once it was answered")
+		-- A whisper is for one alone.
+		api:Fire("Ask.Sent", "Dee")
+		answered("Eve", "MAGE")
+		reads(scenario, st, { please = 1 }, "a whisper to somebody else")
+		api:Fire("Ask.Sent", "Fay", "MAGE")
+		Mock.advance(601)
+		answered("Gus", "MAGE")
+		reads(scenario, st, { please = 1 }, "ten minutes later")
+	end)
+end
+
+---------------------------------------------------------------------------
 -- a buff that lands on the whole party (Mists, retail)
 ---------------------------------------------------------------------------
 

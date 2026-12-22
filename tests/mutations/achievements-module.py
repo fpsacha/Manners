@@ -292,7 +292,7 @@ _m("local mine = spellId == nil", "local mine = true", "any spell after the clic
 _m('if not unit or unit == "player" or plain(UnitIsUnit(unit, "player")) == true then return end',
    "if not unit then return end", "a cure on yourself is counted", _C, "Modules/Combat/CureFight.lua")
 
-_m('	ns.TellModules("Ask.Sent", entry.name)\n', "", "a polite ask is never told",
+_m('	ns.TellModules("Ask.Sent", entry.name, ofClass)\n', "", "a polite ask is never told",
    "ask: the modules hear whom a press asked", "Ask.lua")
 
 _H = "raidsplit: another Manners user is told to the modules once, by a hello or a buff's word"

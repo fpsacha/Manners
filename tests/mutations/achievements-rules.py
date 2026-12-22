@@ -58,7 +58,7 @@ _m(RULES, 'if inGroup and pending.sweep == "readycheck" then', "if inGroup and p
 _m(RULES, 'if since and now - since <= PROMPT_SECONDS then', "if since then", "any answer is prompt",
    U + "a request answered within thirty seconds")
 _PLEASE = U + "asked politely, given within ten minutes and thanked"
-_m(RULES, "if Lately(asked, name, now) then granted[name], asked[name] = now, nil end", "granted[name] = now",
+_m(RULES, "if Lately(asked, name, now) or Lately(askedClass, class, now) then", "if true then",
    "a buff nobody asked for is one asked for politely", _PLEASE)
 _m(RULES, "return list[name] ~= nil and now - list[name] <= RECENT_SECONDS", "return list[name] ~= nil",
    "what was asked for an hour ago counts", _PLEASE)

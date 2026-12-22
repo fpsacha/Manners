@@ -1030,13 +1030,14 @@ function ns.AskPressed(S, ran)
 	NoteAsked(entry.name, wanted and wanted.key or entry.buff.key, now)
 	-- Said aloud and naming nobody: asked of the whole class (AskedLately).
 	local db = Profile()
-	local who = ns.SaidName(entry.short or entry.name)
+	local who, ofClass = ns.SaidName(entry.short or entry.name), nil
 	if wanted and entry.class and db and db.ask.channel ~= "WHISPER" and type(S.askSaid) == "string"
 		and not (type(who) == "string" and S.askSaid:find(who, 1, true)) then
 		askedAll[entry.class .. "\0" .. wanted.key] = now
+		ofClass = entry.class
 	end
 	-- The line went out with the press: told to the modules that listen.
-	ns.TellModules("Ask.Sent", entry.name)
+	ns.TellModules("Ask.Sent", entry.name, ofClass)
 	-- Off the prompt now, and kept off by the hold and the fuse (Hold.lua,
 	-- Retired), which ask the same block.
 	ns.MarkAttempted(entry.name, entry.buff.key, Ask.PERSON_SECONDS)

@@ -96,3 +96,10 @@ _t(RULES, "\tif Named(name) and beyond[name] then\n", "\tif false then\n",
    "a passer-by a shout never reached spoils a warrior's day", "a passer-by a shout never reaches spoils no clean day")
 _t("Favours.lua", "\t\t\tnil, ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) == nil)\n", "\t\t\tnil, true)\n",
    "nobody a warrior leaves unanswered spoils the day", "a passer-by a shout never reaches spoils no clean day")
+_ALOUD = T + "asked aloud of a whole class, the first of it who answers is the one to thank"
+_t(RULES, "if Lately(asked, name, now) or Lately(askedClass, class, now) then", "if Lately(asked, name, now) then",
+   "an ask said aloud counts for nobody but the one it was aimed at", _ALOUD)
+_t(RULES, "granted[name], asked[name], askedClass[class] = now, nil, nil", "granted[name], asked[name] = now, nil",
+   "one ask is answered by every mage who comes by", _ALOUD)
+_t("Ask.lua", "\t\tofClass = entry.class\n", "", "the modules are not told a whole class was asked",
+   "ask-emote: an ask of the whole class is not made again of the next one of it")

@@ -19,9 +19,9 @@ local DEFS, BY_ID, THEME, BLESSINGS = A.DEFS, A.BY_ID, A.THEME, A.BLESSINGS
 local RECENT_SECONDS, QUICK_SECONDS = 600, 10
 local PROMPT_SECONDS, FORWARD_SECONDS, WIPE_SECONDS = 30, 60, 300
 local WIPE_PEOPLE, FRIEND_DAYS, AWAY_DAYS, YEAR_DAYS = 3, 3, 14, 365
--- Who buffed you, { at, passer }; whom you resurrected; whom you asked; and who
--- gave you what you asked for.
-local recent, raised, asked, granted = {}, {}, {}, {}
+-- Who buffed you, { at, passer }; whom you resurrected; whom you asked, and which
+-- class where nobody was named; and who gave you what you asked for.
+local recent, raised, asked, askedClass, granted = {}, {}, {}, {}, {}
 -- Who is owed a buff that nothing of yours reached them with where they stood: a
 -- warrior's shout and a passer-by.
 local beyond = {}
@@ -983,7 +983,11 @@ local function OnReceived(_, seen, _, _, back, unreached)
 	Sweep(raised, now)
 	recent[name] = { at = now, passer = api:Plain(seen.inGroup) == false }
 	beyond[name] = unreached == true or nil
-	if Lately(asked, name, now) then granted[name], asked[name] = now, nil end
+	-- The one you asked, or the first of the class that heard you.
+	local class = api:Plain(seen.class) or ""
+	if Lately(asked, name, now) or Lately(askedClass, class, now) then
+		granted[name], asked[name], askedClass[class] = now, nil, nil
+	end
 	Counted(function(st)
 		Collect(st, "givers", name, "givers")
 		Credit(st, "received", name)
@@ -1145,13 +1149,15 @@ local function OnEcho(_, name)
 end
 
 -- A polite ask went out: it counts for nothing until the buff came and was
--- thanked for.
-local function OnAsked(_, name)
+-- thanked for. `class` is told where the line was said aloud and named nobody:
+-- everybody of it near heard it.
+local function OnAsked(_, name, class)
 	if not Active() or not Named(name) then return end
 	local now = GetTime()
 	Sweep(asked, now)
 	Sweep(granted, now)
 	asked[name] = now
+	if class then askedClass[class] = now end
 end
 
 local function OnHeard(_, name)
