@@ -72,6 +72,11 @@ mutate(FIGHT,
        "third-press: a spent prompt goes on taking the clicks",
        expect=SPENT, script=S)
 mutate(FIGHT,
+       "\t\t\tif leave then leave(R.button) end\n",
+       "",
+       "third-press: a spent prompt still holds for a cursor it cannot feel",
+       expect=SPENT, script=S)
+mutate(FIGHT,
        "\tR.button:EnableMouse(true)\n",
        "",
        "third-press: the mouse is not given back after the fight",

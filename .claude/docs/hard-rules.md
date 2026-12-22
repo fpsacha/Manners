@@ -226,7 +226,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   the prompt's macro, spoken line included when one is armed and fits beside
   the bar line (the arming's own judgement: a bar press has no PreClick to
   hold it at the last moment, so one said over a cast that then fails cannot be
-  taken back; a line too long for the bar's copy leaves it the cast alone),
+  taken back: while a copy carries a line it is held back to the bar line for the
+  whole of a cooldown or a cast of yours, not its last moments alone (`HoldNow`);
+  a line too long for the bar's copy leaves it the cast alone),
   written out of combat only, never during a bar press or with the macro
   window open, only into the macro named Manners while its body is Manners'
   own (the bar line first, then a shape Manners writes: at most one `/target
@@ -237,8 +239,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   after a `/target` at most one hand-back, bare or the fight's `[help]`, in
   that order; `#` lines kept on
   top; Clicks.lua `Shaped`). Hunter care and gestures also reach the bar out
-  of combat. Their extra commands are accepted only as an exact match for
-  the last pet body Manners wrote (`global.petBarText`). Make room for the
+  of combat. Their extra commands, and a Soulstone used on whoever asked for it,
+  are accepted only as an exact match for
+  the last such body Manners wrote (`global.petBarText`). Make room for the
   bar line by cutting optional words, preserving the food and hand-back.
   The press is filed by Press.lua's OnBarClick against `Prompt.bar`, and only
   when the macro running (`GetRunningMacro`) is the Manners one; a body a

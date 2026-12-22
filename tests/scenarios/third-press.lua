@@ -244,6 +244,8 @@ with("third-press: with the round over the prompt steps back and lets clicks thr
 	local button = ns.Prompt:GetButton()
 	local art = ns.Prompt:Regions().art
 	pull(ns)
+	-- The cursor resting on it all the while: no leave comes when the mouse goes.
+	button:GetScript("OnEnter")(button)
 	for i = 1, 3 do
 		if button._mouse == false then fail(scenario, "the prompt let the mouse go before press " .. i) end
 		Mock.advance(2)
@@ -251,6 +253,7 @@ with("third-press: with the round over the prompt steps back and lets clicks thr
 	end
 	if not ns.Prompt:FightRotaDone() then fail(scenario, "SKIPPED -- the round is not over") return end
 	if button._mouse ~= false then fail(scenario, "with nothing left to press the prompt still takes the mouse") end
+	if ns.Prompt.state.hovering then fail(scenario, "the prompt let the mouse go and still holds for the cursor") end
 	-- The last press's verdict is read at full strength first.
 	ns.Prompt:ShowOutcome("cast", "Cara Cole", "x")
 	if art:GetAlpha() < 0.9 then fail(scenario, "the last verdict is drawn at " .. tostring(art:GetAlpha())) end
