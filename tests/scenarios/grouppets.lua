@@ -237,6 +237,7 @@ local RAID = {
 	raid2 = { "Gwen", "Hale" },
 	raid6 = { "Hugo", "Holt" },
 	raidpet1 = { "Mine" },
+	pet = { "Mine" },
 	raidpet2 = { "Zip" },
 	raidpet6 = { "Fang" },
 }

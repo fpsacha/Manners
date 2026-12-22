@@ -60,7 +60,10 @@ local function with(scenario, env, body)
 		local pet = pets[token]
 		return pet and pet.family or nil
 	end)
-	rawset(_G, "UnitIsUnit", function(a, b) return realIsUnit(unit(a), unit(b)) end)
+	rawset(_G, "UnitIsUnit", function(a, b)
+		if not (a == "player" or a == "target" or b == "player" or b == "target") then return nil end
+		return realIsUnit(unit(a), unit(b))
+	end)
 	-- The client throws for a unit it cannot find: a vehicle test of nobody.
 	rawset(_G, "UnitHasVehicleUI", function(token)
 		if token == nil then error("Usage: UnitHasVehicleUI(unit)", 2) end
@@ -535,19 +538,11 @@ end
 do
 	local scenario = "strangerpets: a pet on a nameplate is offered where the game compares no two nameplates"
 	with(scenario, { names = { nameplate1 = { "Fang" } }, pets = { nameplate1 = WOLF } }, function(ns)
-		-- WoW Forever and retail answer nothing for two tokens with neither you nor your
-		-- target among them (Blizzard's UnitDocumentation.lua, RequiresComparableUnitTokens).
-		local realUnit = UnitIsUnit
-		rawset(_G, "UnitIsUnit", function(a, b)
-			if a ~= "player" and b ~= "player" and a ~= "target" and b ~= "target" then return nil end
-			return realUnit(a, b)
-		end)
-		-- And the pet's GUID withheld: one token is one unit, asked or not.
+		-- The pet's GUID withheld: one token is one unit, asked or not.
 		local realGuid = UnitGUID
 		rawset(_G, "UnitGUID", function(token) if token ~= "nameplate1" then return realGuid(token) end end)
 		local _, list = queue(ns)
 		if #pets(list) ~= 1 then fail(scenario, #pets(list) .. " pets offered, wanted the one") end
-		rawset(_G, "UnitIsUnit", realUnit)
 		rawset(_G, "UnitGUID", realGuid)
 	end)
 end

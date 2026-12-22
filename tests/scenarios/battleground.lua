@@ -370,7 +370,8 @@ end
 do
 	local scenario = "battleground: before the gates open the mana floor holds nobody back"
 	with(scenario, {}, function(ns, place)
-		-- The mock's mana stands at half.
+		-- The mock's mana stands at half. Shown, though this client hides it: what the floor does is the subject, not how it is told (third-mock.lua).
+		Mock.manaPlain = true
 		ns.db.profile.filters.manaFloor = 60
 		Mock.advance(1)
 		if entryFor(ns, ANNA) then

@@ -1,0 +1,59 @@
+# The mock held to the game (22 December 2026): the faults it showed in the addon, put
+# back, and the mock's own new rules taken away again. Each is caught by the scenario it
+# names, most of them in tests/scenarios/third-mock.lua.
+#
+# Run by selftest.py with mutate() in scope.
+
+S = "runscenarios.py"
+T = "third-mock: "
+
+# ------------------------------------------------ the mana floor on hidden mana
+FLOOR = T + "camelot: the mana floor holds back where the game hides your mana"
+mutate("Queue.lua",
+       "\t\tlocal under, at = sweep.UnderByCost(limit, most)\n",
+       "\t\tlocal under, at = nil, nil\n",
+       "third-mock: the mana floor holds nothing where your mana is hidden",
+       expect=FLOOR, script=S)
+mutate("Queue.lua",
+       "\t\t\tif one.cost * 100 <= limit * most then\n\t\t\t\tlocal usable",
+       "\t\t\tif true then\n\t\t\t\tlocal usable",
+       "third-mock: the floor judged by a buff dearer than itself",
+       expect=FLOOR, script=S)
+mutate("Queue.lua",
+       "\t\t\tif a.cost ~= b.cost then return a.cost > b.cost end\n",
+       "\t\t\tif a.cost ~= b.cost then return a.cost < b.cost end\n",
+       "third-mock: the floor judged by the cheapest buff",
+       expect=FLOOR, script=S)
+mutate("Queue.lua",
+       "\t\tif under ~= nil then sweep.saving, sweep.resume",
+       "\t\tif true then sweep.saving, sweep.resume",
+       "third-mock: a form lets the floor go",
+       expect=T + "the floor stays as it was while no spell can tell your mana", script=S)
+mutate("Queue.lua",
+       "\t\t\t\tif plain(usable) == true then return false, one.cost * 100 / most end\n",
+       "\t\t\t\tif plain(usable) == true then return false, one.cost * 100 / most end\n\t\t\t\treturn nil\n",
+       "third-mock: a spell with no reagent holds everybody back for good",
+       expect=T + "the floor stays as it was while no spell can tell your mana", script=S)
+SAYS = T + "the line under the slider says where the floor really stops"
+mutate("Options/When.lua",
+       "\t\t\t\t\tlocal at = floor > 0 and ns.ManaFloorByCost(floor) or nil\n",
+       "\t\t\t\t\tlocal at = nil\n",
+       "third-mock: the note promises a floor the game hides",
+       expect=SAYS, script=S)
+mutate("Options/When.lua",
+       "\t\t\t\t\treturn not (floor > 0) or ns.ManaFloorByCost(floor) == 0\n",
+       "\t\t\t\t\treturn not (floor > 0)\n",
+       "third-mock: who is still offered live under a floor that holds nothing",
+       expect=SAYS, script=S)
+
+# ------------------------------------------------ two units the game does not compare
+mutate("Resurrect.lua",
+       "\tlocal chosen = unit == \"target\" or unit == \"focus\"\n\t\tor plain",
+       "\tlocal chosen = plain",
+       "third-mock: your dead focus is asked whether it is your focus",
+       expect=T + "your dead focus is still offered a resurrection where nothing else is", script=S)
+mutate("Core.lua",
+       "buff.pet and source == \"pet\" then mine = true end\n",
+       "buff.pet and plain(UnitIsUnit(source, \"pet\")) == true then mine = true end\n",
+       "third-mock: your imp's Fire Shield is somebody else's",
+       expect="fireshield: the tank wearing it from your imp is covered", script=S)

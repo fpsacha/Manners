@@ -332,8 +332,8 @@ mutate("Queue.lua",
 
 # A class with no mana bar read as out of mana.
 mutate("Queue.lua",
-       "\tif type(most) ~= \"number\" or most <= 0 or type(mana) ~= \"number\" then\n",
-       "\tif type(most) == \"number\" and most <= 0 then return floor end\n\tif type(most) ~= \"number\" or type(mana) ~= \"number\" then\n",
+       "\tif type(most) ~= \"number\" or most <= 0 then\n\t\tsweep.saving = nil\n",
+       "\tif type(most) == \"number\" and most <= 0 then return floor end\n\tif type(most) ~= \"number\" then\n\t\tsweep.saving = nil\n",
        "no mana bar read as saving mana",
        expect="a character with no mana bar was taken to be saving mana",
        script="runscenarios.py")

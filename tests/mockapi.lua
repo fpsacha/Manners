@@ -492,6 +492,8 @@ function Mock.reset()
 	-- fallback exactly as before this existed.
 	Mock.spellCooldowns = nil
 	Mock.spellUsable = nil
+	-- Your own mana readable on WoW Forever and retail, which the game never allows (UnitPower).
+	Mock.manaPlain = nil
 	-- Whether the client loads Blizzard_Deprecated*'s shims, the
 	-- loadDeprecationFallbacks setting. With it off, CombatLogGetCurrentEventInfo
 	-- is gone from every client that has a combat log: all three Classic
@@ -1469,7 +1471,13 @@ local function canonicalUnit(u)
 	if Mock.raid and u == "raidpet" .. tostring(Mock.raid.player or 1) then return "pet" end
 	return u
 end
-function UnitIsUnit(a, b) return canonicalUnit(a) == canonicalUnit(b) end
+-- On every client nothing at all for a pair with neither you nor your target in it, one
+-- token with itself too (Blizzard's UnitDocumentation.lua, RequiresComparableUnitTokens).
+local COMPARED = { player = true, target = true }
+function UnitIsUnit(a, b)
+	if not (COMPARED[a] or COMPARED[b]) then return nil end
+	return canonicalUnit(a) == canonicalUnit(b)
+end
 function UnitIsDeadOrGhost(u)
 	if u == "player" then return Mock.dead end
 	return maybeSecret(false)
@@ -1532,9 +1540,13 @@ function UnitPowerMax(unit)
 	return maybeSecret(1000)
 end
 
-function UnitPower(unit)
+function UnitPower(unit, kind)
 	if unit == "player" and not MANA_CLASSES[Mock.class] then return 0 end
 	if petToken(unit) and not (Mock.petMana and Mock.petMana[unit]) then return 0 end
+	-- WoW Forever and retail hide yours for good (UnitDocumentation.lua, SecretWhenUnitPowerRestricted;
+	-- players' check-ups say so out of a fight too). Mock.manaPlain shows it, for a scenario about something else.
+	if unit == "player" and (kind == nil or kind == 0) and not Mock.manaPlain
+		and (Mock.flavour == "camelot" or Mock.flavour == "mainline") then return SECRET end
 	return maybeSecret(500)
 end
 -- Party membership drives the partyOnly buffs -- Battle Shout reaches your

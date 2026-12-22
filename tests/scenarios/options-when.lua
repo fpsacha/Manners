@@ -164,6 +164,8 @@ do
 			fail(scenario, "the mana note at zero does not say the floor is off: " .. text)
 		end
 
+		-- The words where your mana is shown; where it is hidden, third-mock.lua.
+		Mock.manaPlain = true
 		f.manaFloor = 30
 		text = optionText(note.name)
 		if not text:find("Below 30%", 1, true) then
@@ -171,6 +173,7 @@ do
 		elseif not text:find("35%", 1, true) then
 			fail(scenario, "the mana note at 30 does not say the rest comes back at 35%: " .. text)
 		end
+		Mock.manaPlain = nil
 		f.manaFloor = saved
 
 		local class = ns.caps.class

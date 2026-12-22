@@ -82,8 +82,8 @@ mutate("Options/Advanced.lua",
        expect="model: the reset puts quiet back", script=S)
 
 mutate("Options/When.lua",
-       "\t\t\t\tdisabled = function() return not ((tonumber(F().manaFloor) or 0) > 0) end,\n",
-       "\t\t\t\tdisabled = function() return false end,\n",
+       "\t\t\t\t\treturn not (floor > 0) or ns.ManaFloorByCost(floor) == 0\n",
+       "\t\t\t\t\treturn false\n",
        "manakeeps: the choice live with the floor off",
        expect="the choice is live with the floor at 0", script=S)
 

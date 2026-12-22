@@ -365,8 +365,8 @@ mutate("Modules/Combat/Moments.lua",
        "second-pass: the next hidden target pays for the last one",
        expect=SAME, script=S)
 mutate("Resurrect.lua",
-       "\tlocal pointed = unit == \"target\" or unit == \"focus\" or unit == \"mouseover\"\n\t\tor plain",
-       "\tlocal pointed = plain",
+       "\tlocal pointed = chosen or unit == \"mouseover\"\n\t\tor plain",
+       "\tlocal pointed = chosen or plain",
        "second-pass: a dead passer-by under the cursor is compared with the cursor",
        expect="res: a dead passer-by under the cursor is offered where the game compares no such pair", script=S)
 mutate("Queue.lua",
