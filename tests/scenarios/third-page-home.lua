@@ -102,6 +102,8 @@ do
 	with(scenario, { asking = true }, function(ns, UI)
 		local L, quick = ns.L, ns.QuickSetup
 		if not quick.Asking() then fail(scenario, "SKIPPED -- a new profile is not asked") return end
+		-- The view a new profile starts on.
+		ns.SetMenuView("simple")
 		local function note(path)
 			if not UI.RowShown(path) then return "nothing" end
 			return tostring(text(UI.RowFor(path).text))

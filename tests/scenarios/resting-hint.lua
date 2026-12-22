@@ -155,8 +155,16 @@ do
 			ns.OpenOptions("general", true)
 			ns.RefreshOptionsDisplay()
 			local _, run = Page.FixOf(Page.PromptNow().stop)
+			local choose, chosen = UI.Choose, nil
+			UI.Choose = function(result, ...)
+				chosen = result.path
+				return choose(result, ...)
+			end
 			if run then run() end
-			if not UI.RowShown("who.ownCities") then fail(scenario, "the card's button went to " .. tostring(UI.page)) end
+			UI.Choose = choose
+			if chosen ~= "who.ownCities" or not UI.RowShown("who.ownCities") then
+				fail(scenario, "the card's button went to " .. tostring(chosen) .. " on " .. tostring(UI.page))
+			end
 			-- Nothing missing, or out of the city: nothing to say.
 			list[1].active = true
 			ns.ForgetTrackingList()
