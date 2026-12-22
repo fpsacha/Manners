@@ -56,8 +56,8 @@ mutate("Options/Launcher.lua",
        expect="is not greyed out in a fight", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\tif InCombatLockdown() then\n\t\t\tns.addon:Print(L[\"that has to wait until after the fight",
-       "\t\tif false then\n\t\t\tns.addon:Print(L[\"that has to wait until after the fight",
+       "\t\tif InCombatLockdown() then\n\t\t\tns.addon:Print(L[\"that has to wait until the fight ends",
+       "\t\tif false then\n\t\t\tns.addon:Print(L[\"that has to wait until the fight ends",
        "minimap: a held entry clicked in a fight runs",
        expect="Reset position ran in a fight", script=S)
 

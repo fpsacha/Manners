@@ -98,8 +98,8 @@ mutate("Options/Look.lua",
 
 # The grey target sentence back on Colour marker by reason.
 mutate("Options/Look.lua",
-       "\t\t\t\t\treturn L[\"A colour that shows why this person is on the prompt.\"] .. \"\\n\\n\" .. colours\n",
-       "\t\t\t\t\treturn L[\"A colour that shows why this person is on the prompt.\"] .. \"\\n\\n\" .. colours"
+       "grey for passers-by -- the order they are offered in.\"]\n",
+       "grey for passers-by -- the order they are offered in.\"]"
        " .. \"\\n\\n|cff888888Whoever I have targeted comes first.|r\"\n",
        "look: grey target sentence kept",
        expect="still carries the grey target sentence", script=S)
@@ -115,8 +115,8 @@ mutate("Options/Look.lua",
 
 # Colour marker sorted alphabetically: Both, None, Ring, Stripe.
 mutate("Options/Look.lua",
-       "\t\t\t\tsorting = { \"icon\", \"stripe\", \"both\", \"off\" },\n",
-       "",
+       "\t\t\t\t\treturn { \"icon\", \"stripe\", \"both\", \"off\" }\n",
+       "\t\t\t\t\treturn { \"both\", \"off\", \"icon\", \"stripe\" }\n",
        "look: Colour marker unsorted",
        expect="Put the colour on lists", script=S)
 

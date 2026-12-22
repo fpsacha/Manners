@@ -51,9 +51,9 @@ mutate("Options/Window/Layout.lua",
        expect=P + "with Show spell icon off, its sub-options are not drawn", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"appearance.gryphons\",\n",
        "\t\t\t\t\t{ \"appearance.gryphons\", indent = true },\n",
-       "hunt3-menu-milestones: the gryphons indented under the icon's switch",
+       "\t\t\t\t\t\"appearance.gryphons\",\n",
+       "hunt3-menu-milestones: the gryphons stand apart from Earlier art, which alone draws them",
        expect=P + "with Show spell icon off, its sub-options are not drawn", script=S)
 
 # 8: a disabled button is told nothing.

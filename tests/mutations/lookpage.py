@@ -107,9 +107,9 @@ mutate(T, "\t\t\tcard.newTag:SetShown(card.isNew)\n", "\t\t\tcard.newTag:SetShow
 
 # --- the chosen look's own settings -------------------------------------------
 
-mutate(LOOK, "\t\t\t\t\treturn L[\"%s: its settings\"]:format((ns.Looks.Card(P().style or \"glass\")))\n",
-       "\t\t\t\t\treturn L[\"%s: its settings\"]:format((ns.Looks.Card(\"glass\")))\n",
-       "lookpage: the look's settings are headed Glass whatever the look",
+mutate(LAYOUT, "\t\t\t\t{ key = \"appearance.lookOwn\", title = L[\"For every look\"], items = {\n",
+       "\t\t\t\t{ key = \"appearance.lookOwn\", header = \"appearance.lookHeader\", items = {\n",
+       "lookpage: what goes for every look is headed as the chosen look's own",
        expect="the section is headed", script=S)
 
 mutate(LAYOUT, "\t\t\t\treturn L[\"%s always rounds its icon.\"]:format((ns.Looks.Card(p.style)))\n",
@@ -131,7 +131,7 @@ mutate(LOOK, "\t\t\t\thidden = function() return not ns.Looks.DrawsKey(P().style
        "lookpage: Show my key offered on a look that draws none",
        expect="Show my key is offered on", script=S)
 
-mutate(LOOK, "\t\t\t\thidden = function() return P().style ~= \"glass\" end,\n", "",
+mutate(LOOK, "\t\t\t\thidden = function() return P().style ~= \"glass\" or not ns.Looks.EarlierShown(\"glass\") end,\n", "",
        "lookpage: Glass's gryphons offered on every look",
        expect="Glass's gryphons are offered on Frost Mage", script=S)
 
@@ -171,17 +171,17 @@ mutate(STAGE, "\ts.desc:SetText(W.Trim(line))\n", "\ts.desc:SetText(\"\")\n",
        "lookpage: the stage writes no line for the look",
        expect="lookpage: the stage names the look under the pointer", script=S)
 
-mutate(STAGE, "\ts.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - 150)\n",
-       "\ts.maxSample = math.max(SAMPLE_MIN, room - 2 * 30 - 2 * PAD - 150)\n",
+mutate(STAGE, "(Stage.OnTooltipTab() and 2 * TIP_ROOM or 150))\n",
+       "(Stage.OnTooltipTab() and 2 * TIP_ROOM or 210))\n",
        "lookpage: the sample still leaves room for the arrows",
        expect="lookpage: no arrows", script=S)
 
-mutate(STAGE, "\ts.pic:ClearAllPoints()\n\ts.pic:SetPoint(\"TOP\", s.well, \"TOP\", 0, -PAD)\n\ts.list:ClearAllPoints()\n",
-       "\ts.pic:ClearAllPoints()\n\ts.pic:SetPoint(\"TOPLEFT\", s.well, \"TOPLEFT\", PAD + 38, -PAD)\n\ts.list:ClearAllPoints()\n",
+mutate(STAGE, "\ts.pic:SetPoint(\"TOP\", s.well, \"TOP\", 0, -(PAD +",
+       "\ts.pic:SetPoint(\"TOPLEFT\", s.well, \"TOPLEFT\", PAD + 38, -(PAD +",
        "lookpage: the sample is not in the middle of the well",
        expect="lookpage: no arrows", script=S)
 
-mutate(STAGE, "textW - eyeW - 6 - NAME_ROOM))\n", "textW))\n",
+mutate(STAGE, "(s.textW or SAMPLE_W) - eyeW - 6)))\n", "(s.textW or SAMPLE_W))))\n",
        "lookpage: a long name pushes the line past its room",
        expect="lookpage: one name line", script=S)
 
@@ -204,11 +204,12 @@ mutate(STAGE, "\tif Gutter(room, pw) < NOTE_MIN then wellH = wellH + NOTE_H end\
        "lookpage: no line under a big sample for the note",
        expect="lookpage: the note beside the sample", script=S)
 
-mutate(STAGE, "\tPlaceWords(s)\n\tPlaceNote(s)\n\treturn pw\n", "\tPlaceWords(s)\n\treturn pw\n",
+mutate(STAGE, "\tPlaceWords(s)\n\tPlaceNote(s)\n\treturn s.drawn\n", "\tPlaceWords(s)\n\treturn s.drawn\n",
        "lookpage: a look tried on leaves the note where it was",
        expect="lookpage: the note beside the sample", script=S)
 
-mutate(STAGE, "rest >= 20 and shelf ~= \"\" and shelf ~= s.name:GetText())\n",
-       "rest >= 20 and shelf ~= \"\")\n",
-       "lookpage: a look named after its shelf says it twice",
-       expect="lookpage: one name line", script=S)
+# Was "a look named after its shelf says it twice": the shelf is over the card, not here.
+mutate(STAGE, "\ts.name:SetText(W.Trim(title))\n",
+       "\ts.name:SetText(W.Trim(title) .. \" \" .. (ns.Looks.CATEGORY_TITLE[ns.Looks.Category(key)] or \"\"))\n",
+       "lookpage: the stage says the look's shelf beside its name",
+       expect="lookpage: the stage names the look under the pointer", script=S)

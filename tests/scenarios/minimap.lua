@@ -523,7 +523,7 @@ do
 					fail(scenario, "a profile was switched in a fight")
 					ns.db:SetProfile("Default")
 				end
-				if not said():find("after the fight", 1, true) then
+				if not said():find("until the fight ends", 1, true) then
 					fail(scenario, "a held entry clicked in a fight said nothing: " .. said())
 				end
 
@@ -724,14 +724,14 @@ do
 					fail(scenario, "the tooltip has no click hint \"" .. hint .. "\": " .. tip)
 				end
 			end
-			if tip:find("Held in combat", 1, true) then
+			if tip:find("Held for this fight", 1, true) then
 				fail(scenario, "the tooltip says the prompt is held out of a fight")
 			end
 
 			Mock.inCombat = true
 			tip = tooltipLines() or ""
 			Mock.inCombat = false
-			if not tip:find("Held in combat", 1, true) then
+			if not tip:find("Held for this fight", 1, true) then
 				fail(scenario, "the tooltip does not say the prompt is held in a fight: " .. tip)
 			end
 			-- And not with no prompt up, where it describes one nobody can see.
@@ -741,7 +741,7 @@ do
 			tip = tooltipLines() or ""
 			Mock.inCombat = false
 			ns.Prompt.Showing = realShowing
-			if tip:find("Held in combat", 1, true) then
+			if tip:find("Held for this fight", 1, true) then
 				fail(scenario, "the tooltip says a prompt is held in a fight with no prompt up: " .. tip)
 			end
 
@@ -1028,7 +1028,7 @@ do
 				Mock.inCombat = true
 				Mock.printed = {}
 				move.fn()
-				if not said():find("after the fight", 1, true) then fail(scenario, "in a fight Move says nothing") end
+				if not said():find("until the fight ends", 1, true) then fail(scenario, "in a fight Move says nothing") end
 				local held = child(child(rightClick(), "^Prompt$"), "^Move ")
 				Mock.inCombat = false
 				if began ~= 1 then fail(scenario, "Move began a move in a fight") end

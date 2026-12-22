@@ -401,11 +401,11 @@ end
 
 -- ------------------------------------------------------------------ the look's own settings
 do
-	local scenario = "lookpage: under the gallery, the chosen look's settings, named for it"
+	local scenario = "lookpage: under the gallery, what goes for every look, headed so"
 	with(scenario, { class = "MAGE", style = "frost" }, function(ns, UI, row)
 		local L = ns.L
 		local m = UI.Model("appearance")
-		-- Since the gallery came first the look's own settings follow it on the
+		-- Since the gallery came first what is no one look's follows it on the
 		-- Look tab (Use my class's look on each character over the cards); the
 		-- colours, the key and the round icon are on the tabs of their own.
 		local own = UI.Where("appearance.classicArt")
@@ -415,7 +415,7 @@ do
 		end
 		if own and own.sec.fold then fail(scenario, "the look's settings are folded away") end
 		local function title() return UI.SectionText(own.sec) end
-		if not title():find(L["Frost Mage"], 1, true) then fail(scenario, "the section is headed " .. title()) end
+		if title() ~= L["For every look"] then fail(scenario, "the section is headed " .. title()) end
 		local want = { "appearance.classicArt", "appearance.classicArtNote", "appearance.gryphons", "appearance.peekOnChange" }
 		for i, path in ipairs(want) do
 			local w = UI.Where(path)
@@ -456,7 +456,6 @@ do
 		local Looks = ns.Looks
 		ns.db.profile.prompt.style = "glass"
 		ns.RefreshOptionsDisplay()
-		if not title():find(L["Glass"], 1, true) then fail(scenario, "with Glass chosen the section is headed " .. title()) end
 		if UI.RowShown("appearance.classicArt") ~= Looks.HasEarlierArt("glass") then
 			fail(scenario, "Earlier art is offered on Glass as it does not have one, or not as it does")
 		end
@@ -466,7 +465,13 @@ do
 		end
 		if round.e.row.off then fail(scenario, "Round the icon off is greyed on Glass, which reads it") end
 		UI.ShowSub("appearance", "appearance.themes")
-		if not UI.RowShown("appearance.gryphons") then fail(scenario, "Glass's gryphons are not with its settings") end
+		-- The painted Glass has a gryphon's head at each end whatever the switch says:
+		-- it is there under Earlier art, which is what it draws on.
+		if UI.RowShown("appearance.gryphons") then fail(scenario, "the gryphons' switch is offered on the painted Glass, where it does nothing") end
+		ns.db.profile.prompt.classicArt = true
+		ns.RefreshOptionsDisplay()
+		if not UI.RowShown("appearance.gryphons") then fail(scenario, "Glass's gryphons are not under Earlier art") end
+		ns.db.profile.prompt.classicArt = false
 		-- A look with no earlier art (one painted only, whichever there is) is
 		-- offered no Earlier art; under Earlier art, a look then drawing no key
 		-- (a built-in look's earlier art, whichever there is) no key.
@@ -713,7 +718,7 @@ do
 		local stage = ns.WindowStage.Frame()
 		if stage.prev or stage.next then fail(scenario, "the stage has its arrows") end
 		local at = stage.pic.points and stage.pic.points[1]
-		if not (at and at[1] == "TOP" and at[2] == stage.well and at[3] == "TOP" and at[4] == 0) then
+		if not (at and at[1] == "TOP" and at[2] == stage.well and at[3] == "TOP" and at[4] == 0 and -at[5] >= 8) then
 			fail(scenario, "the sample is not in the middle of the well")
 		end
 		local room = stage.well:GetWidth()
@@ -729,17 +734,15 @@ do
 		local stage = ns.WindowStage.Frame()
 		local function point(fs) return fs.points and fs.points[1] or {} end
 		local function check(what)
-			local e, n, s = point(stage.eyebrow), point(stage.name), point(stage.shelf)
-			if e[1] ~= "BOTTOMLEFT" or not (n[2] == stage.eyebrow and n[1] == "BOTTOMLEFT" and n[3] == "BOTTOMRIGHT" and n[4] == 6 and n[5] == 0)
-				or not (s[2] == stage.name and s[1] == "BOTTOMLEFT" and s[3] == "BOTTOMRIGHT" and s[4] == 10 and s[5] == 0) then
-				fail(scenario, what .. ": Wearing, the name and the shelf are not on one line, left to right")
+			local e, n = point(stage.eyebrow), point(stage.name)
+			if e[1] ~= "BOTTOMLEFT" or not (n[2] == stage.eyebrow and n[1] == "BOTTOMLEFT" and n[3] == "BOTTOMRIGHT" and n[4] == 6 and n[5] == 0) then
+				fail(scenario, what .. ": Wearing and the name are not on one line, left to right")
 			end
-			local used = stage.eyebrow:GetWidth() + 6 + stage.name:GetWidth() + (stage.shelf:IsShown() and 10 + stage.shelf:GetWidth() or 0)
+			local used = stage.eyebrow:GetWidth() + 6 + stage.name:GetWidth()
 			if used > stage.textW + 0.5 then fail(scenario, ("%s: the line takes %s of %s"):format(what, tostring(used), tostring(stage.textW))) end
 		end
 		check("Frost Mage")
-		if not stage.shelf:IsShown() then fail(scenario, "Frost Mage's shelf is not shown") end
-		-- A name too long for the line (a long German one): the shelf goes first.
+		-- A name too long for the line (a long German one) takes all of it, and no more.
 		local Card = ns.Looks.Card
 		ns.Looks.Card = function(key)
 			local title, line = Card(key)
@@ -748,20 +751,10 @@ do
 		end
 		ns.RefreshOptionsDisplay()
 		check("a long name")
-		if stage.shelf:IsShown() and stage.shelf:GetWidth() > 40 then fail(scenario, "the shelf keeps its room beside a long name") end
-		if stage.name:GetWidth() < stage.textW - stage.eyebrow:GetWidth() - 6 - 40 then
-			fail(scenario, "the name gave way before the shelf")
+		if stage.name:GetWidth() < stage.textW - stage.eyebrow:GetWidth() - 6 - 1 then
+			fail(scenario, "a long name is not given the line")
 		end
 		ns.Looks.Card = Card
-		-- A look named after its shelf says the name once: Minimal, not Minimal Minimal.
-		ns.db.profile.prompt.style = "minimal"
-		ns.RefreshOptionsDisplay()
-		if stage.name:GetText() == stage.shelf:GetText() and stage.shelf:IsShown() then
-			fail(scenario, "the stage reads " .. tostring(stage.name:GetText()) .. " twice")
-		end
-		ns.db.profile.prompt.style = "frost"
-		ns.RefreshOptionsDisplay()
-		if not stage.shelf:IsShown() then fail(scenario, "Frost Mage's shelf is put away after Minimal") end
 	end)
 end
 
@@ -779,7 +772,7 @@ do
 				fail(scenario, what .. ": the note hangs off " .. tostring(at[3]) .. " of something other than the sample")
 			end
 			local list = (stage.list.count or 0) * 17
-			if well:GetHeight() < 8 + pic:GetHeight() + (list > 0 and list + 6 or 0) + 2 + 12 then
+			if well:GetHeight() < -pic.points[1][5] + pic:GetHeight() + (list > 0 and list + 6 or 0) + 2 + 12 then
 				fail(scenario, ("%s: a well %s high has no line under the sample for the note"):format(what, tostring(well:GetHeight())))
 			end
 			return

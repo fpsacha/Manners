@@ -632,8 +632,8 @@ do
 			or tip.values.off ~= "Off" or tip.values.full ~= "Full" then
 			fail(scenario, "the tooltip choices are labelled otherwise")
 		end
-		if not (tip.desc and tip.desc:find("unlocked", 1, true) and tip.desc:find("drag", 1, true)) then
-			fail(scenario, "the tooltip setting does not say the drag note stays: " .. tostring(tip.desc))
+		if not (tip.desc and tip.desc:find("hold Shift for the rest", 1, true)) then
+			fail(scenario, "the tooltip setting does not say what Shift does: " .. tostring(tip.desc))
 		end
 		local p = ns.db.profile.prompt
 		for _, key in ipairs(want) do

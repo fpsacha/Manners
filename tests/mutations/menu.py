@@ -184,27 +184,24 @@ mutate(LAYOUT,
 # colours stand open with the chosen look's own settings under the gallery,
 # and folding those away is the fault.
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"appearance.lookOwn\", header = \"appearance.lookHeader\", items = {\n",
-       "\t\t\t\t{ key = \"appearance.lookOwn\", header = \"appearance.lookHeader\", fold = true, items = {\n",
+       "\t\t\t\t{ key = \"appearance.lookOwn\", title = L[\"For every look\"], items = {\n",
+       "\t\t\t\t{ key = \"appearance.lookOwn\", title = L[\"For every look\"], fold = true, items = {\n",
        "menu: the chosen look's own settings folded away under the gallery",
        expect="the chosen look's own settings are folded away", script=S)
 
-# Width and Height back under Size, over a gallery whose cards take the lines
-# their descriptions need.
+# Width and Height in a card of their own again, below what else sizes the prompt.
 mutate(LAYOUT,
-       "\t\t\t\t\t{ \"appearance.width\", pair = true },\n\t\t\t\t\t\"appearance.height\",\n\t\t\t\t} },\n"
-       "\t\t\t\t{ key = \"appearance.mapSec\"",
-       "\t\t\t\t} },\n"
-       "\t\t\t\t{ key = \"appearance.size2\", header = \"appearance.posHeader\", items = {\n"
-       "\t\t\t\t\t{ \"appearance.width\", pair = true },\n\t\t\t\t\t\"appearance.height\",\n\t\t\t\t} },\n"
-       "\t\t\t\t{ key = \"appearance.mapSec\"",
-       "menu: Look's Width and Height out of their fold",
-       expect="Width and Height are not in Exact position's fold", script=S)
+       "\t\t\t\t\t\"appearance.alpha\",\n\t\t\t\t\t{ \"appearance.width\", pair = true },\n",
+       "\t\t\t\t\t\"appearance.alpha\",\n\t\t\t\t} },\n"
+       "\t\t\t\t{ key = \"appearance.panel2\", title = L[\"Panel\"], items = {\n"
+       "\t\t\t\t\t{ \"appearance.width\", pair = true },\n",
+       "menu: Look's Width and Height apart from its Scale",
+       expect="appearance.width is not in the Size card, open", script=S)
 mutate(PAGE,
        "function UI.Differs(path, item)\n",
        "function UI.Differs(path, item)\n\tif path == \"appearance.width\" then return false end\n",
-       "menu: Exact position's fold never says the width was changed",
-       expect="Exact position's dot stays dark", script=S)
+       "menu: a changed width is never told",
+       expect="a changed width is not told", script=S)
 
 # Both the field list and the binding can identify a colour change.
 mutate(PAGE,

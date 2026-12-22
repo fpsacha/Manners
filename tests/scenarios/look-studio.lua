@@ -80,7 +80,7 @@ local TABS = {
 	{ "appearance.icon", "Icon and key", { "appearance.showIcon", "appearance.iconSize", "appearance.iconSizeCapped",
 		"appearance.roundIcon", "appearance.iconFrame", "appearance.showCooldown", "appearance.keycap",
 		"appearance.suppliesSize" } },
-	{ "appearance.where", "Size and place", { "appearance.posPreset", "appearance.move", "appearance.moveInEditMode",
+	{ "appearance.where", "Size and place", { "appearance.posPreset", "appearance.moveInEditMode",
 		"appearance.scale", "appearance.alpha", "advanced.x", "advanced.y", "appearance.width",
 		"appearance.height", "appearance.screenMap" } },
 	{ "appearance.attention", "Alerts", { "appearance.flashStyle", "appearance.effects", "appearance.soundEnabled",
@@ -154,23 +154,22 @@ do
 	with(scenario, { class = "MAGE", before = function(ns) ns.db.profile.prompt.style = "frost" end }, function(ns, UI, stage)
 		local p = ns.db.profile.prompt
 		local pic = stage.pic
-		if pic.file ~= ns.Looks.PreviewFile("frost") then fail(scenario, "the picture is " .. tostring(pic.file)) end
+		-- The look's own pieces, laid as the prompt lays them; Earlier art, its card's picture.
+		local d = ns.PaintedData.frost
+		for i, part in ipairs({ "left", "middle", "right" }) do
+			if not pic.bar.pieces[i]:IsShown() or pic.bar.pieces[i]:GetTexture() ~= d[part].file then
+				fail(scenario, "the sample's " .. part .. " piece is " .. tostring(pic.bar.pieces[i]:GetTexture()))
+			end
+		end
+		if pic.shot:IsShown() then fail(scenario, "the card's picture is drawn under the painting") end
 		if not text(pic.lines.name):find("Anna Aim", 1, true) then fail(scenario, "the name line reads " .. text(pic.lines.name)) end
 		if text(pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "the reason line reads " .. text(pic.lines.reason)) end
 		if text(stage.name) ~= (ns.Looks.Card("frost")) then fail(scenario, "the name reads " .. text(stage.name)) end
 		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "the label reads " .. text(stage.eyebrow)) end
-		-- The big preview: 300 wide at scale 1, a quarter as high.
-		if pic:GetWidth() ~= 300 or pic:GetHeight() ~= 75 then
-			fail(scenario, ("the sample is %sx%s, not 300x75"):format(tostring(pic:GetWidth()), tostring(pic:GetHeight())))
-		end
-		-- Wearing on the name's line: the name after it, the shelf after the name.
+		-- Wearing on the name's line, the name after it.
 		local np = stage.name.points and stage.name.points[1]
-		local sp = stage.shelf.points and stage.shelf.points[1]
 		if not (np and np[2] == stage.eyebrow and np[1] == "BOTTOMLEFT" and np[3] == "BOTTOMRIGHT") then
 			fail(scenario, "the name is not on Wearing's line")
-		end
-		if not (sp and sp[2] == stage.name and sp[1] == "BOTTOMLEFT" and sp[3] == "BOTTOMRIGHT") then
-			fail(scenario, "the shelf is not on the name's line")
 		end
 		if not stage.pic:IsShown() or secure(stage) or secure(stage.pic) then
 			fail(scenario, "the sample is secure or hidden")
@@ -182,14 +181,23 @@ do
 		p.showSub = true
 		p.showIcon = false
 		ns.RefreshOptionsDisplay()
-		if pic.icon:IsShown() or not pic.cover:IsShown() then fail(scenario, "with the icon off, it is still drawn") end
-		p.showIcon = true
+		if pic.icon:IsShown() or pic.cover:IsShown() then fail(scenario, "with the icon off, it is still drawn") end
+		p.classicArt = true
+		ns.RefreshOptionsDisplay()
+		if pic.file ~= ns.Looks.PreviewFile("frost") or not pic.shot:IsShown() or pic.bar.pieces[1]:IsShown() then
+			fail(scenario, "under Earlier art the sample is not its card's picture: " .. tostring(pic.file))
+		end
+		if pic:GetWidth() ~= 300 or pic:GetHeight() ~= 75 then
+			fail(scenario, ("the picture is %sx%s, not 300x75"):format(tostring(pic:GetWidth()), tostring(pic:GetHeight())))
+		end
+		if pic.icon:IsShown() or not pic.cover:IsShown() then fail(scenario, "with the icon off, the picture's is not covered") end
+		p.showIcon, p.classicArt = true, false
 		p.accentMode = "stripe"
 		ns.RefreshOptionsDisplay()
-		if not pic.stripe:IsShown() or pic.ring:IsShown() then fail(scenario, "Put the colour on a stripe draws a ring") end
+		if not pic.stripe:IsShown() or pic.ring:IsShown() or pic.ringRound:IsShown() then fail(scenario, "Put the colour on a stripe draws a ring") end
 		p.accentMode = "icon"
 		ns.RefreshOptionsDisplay()
-		if pic.stripe:IsShown() or not pic.ring:IsShown() then fail(scenario, "Put the colour on the icon draws a stripe") end
+		if pic.stripe:IsShown() or not pic.ringRound:IsShown() then fail(scenario, "Put the colour on the icon draws a stripe") end
 		p.alpha = 0.5
 		ns.RefreshOptionsDisplay()
 		if math.abs(pic:GetAlpha() - 0.5) > 0.01 then fail(scenario, "Opacity is not on the sample: " .. tostring(pic:GetAlpha())) end
@@ -243,7 +251,7 @@ do
 		enter(card)
 		if text(stage.eyebrow):lower() ~= ns.L["Trying on"]:lower() then fail(scenario, "the label reads " .. text(stage.eyebrow)) end
 		if text(stage.name) ~= (ns.Looks.Card(card.key)) then fail(scenario, "the stage names " .. text(stage.name)) end
-		if stage.pic.file ~= ns.Looks.PreviewFile(card.key) then fail(scenario, "the sample does not wear the look tried") end
+		if stage.pic.bar.data ~= ns.PaintedData[card.key] then fail(scenario, "the sample does not wear the look tried") end
 		leave(card)
 		if p.style ~= own then fail(scenario, "the look tried stays on the prompt") end
 		if text(stage.eyebrow):lower() ~= ns.L["Wearing"]:lower() then fail(scenario, "back, the label reads " .. text(stage.eyebrow)) end
@@ -264,8 +272,8 @@ do
 			if not chosen[id] then fail(scenario, "no button for " .. id) return end
 		end
 		click(chosen.group)
-		if not text(stage.pic.lines.name):find("Gwen Hollow", 1, true) then fail(scenario, "Your group shows " .. text(stage.pic.lines.name)) end
-		if not text(stage.pic.lines.reason):find(lead(p.reasonGroup), 1, true) then fail(scenario, "Your group says " .. text(stage.pic.lines.reason)) end
+		if not text(stage.pic.lines.name):find("Gwen Hollow", 1, true) then fail(scenario, "My group shows " .. text(stage.pic.lines.name)) end
+		if not text(stage.pic.lines.reason):find(lead(p.reasonGroup), 1, true) then fail(scenario, "My group says " .. text(stage.pic.lines.reason)) end
 		if stage.list:IsShown() then fail(scenario, "the waiting list is drawn for one person") end
 		click(chosen.stranger)
 		if not text(stage.pic.lines.reason):find(lead(p.reasonNearby), 1, true) then fail(scenario, "A passer-by says " .. text(stage.pic.lines.reason)) end
@@ -276,9 +284,9 @@ do
 			if r:IsShown() then n = n + 1 end
 		end
 		if n ~= 4 then fail(scenario, ("the list has %d rows, not the 4 asked for"):format(n)) end
-		-- The well holds the sample and the list under it, and nothing else.
-		local pic = stage.pic:GetHeight()
-		if stage.well:GetHeight() ~= pic + 4 * 17 + 6 + 16 then
+		-- The well holds the room any look's sample may take, and the list under it.
+		local pic = stage.band
+		if not (pic >= stage.pic:GetHeight()) or stage.well:GetHeight() ~= pic + 4 * 17 + 6 + 16 then
 			fail(scenario, ("with the list the well is %s high"):format(tostring(stage.well:GetHeight())))
 		end
 		p.showQueue = false
@@ -288,12 +296,12 @@ do
 			fail(scenario, ("without the list the well is %s high, not %s"):format(tostring(stage.well:GetHeight()), tostring(pic + 16)))
 		end
 		click(chosen.owed)
-		if text(stage.pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "Buffed you says " .. text(stage.pic.lines.reason)) end
+		if text(stage.pic.lines.reason) ~= ns.L["buffed you"] then fail(scenario, "Buffed me says " .. text(stage.pic.lines.reason)) end
 	end)
 end
 
 do
-	local scenario = P .. "Show it on my screen and Move it are the window's own buttons"
+	local scenario = P .. "Show the prompt and Move are the window's own buttons, by Home's own names"
 	with(scenario, "MAGE", function(ns, UI, stage)
 		local began = 0
 		local move = ns.PromptMove
@@ -301,27 +309,27 @@ do
 		move.Begin = function() began = began + 1 end
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
-		if text(stage.show.label) ~= ns.L["Show it on my screen"] then fail(scenario, "the button reads " .. text(stage.show.label)) end
-		-- Both at the right, under the well: Move it ends where the well does.
+		if text(stage.show.label) ~= ns.L["Show the prompt"] or text(stage.move.label) ~= ns.L["Move"] then fail(scenario, "the button reads " .. text(stage.show.label)) end
+		-- Both at the right, under the well: Move ends where the well does.
 		local _, wellRight = FT.span(stage.well, "x")
 		local showLeft, showRight = FT.span(stage.show, "x")
 		local moveLeft, moveRight = FT.span(stage.move, "x")
 		if not (wellRight and moveRight and math.abs(moveRight - wellRight) < 1) then
-			fail(scenario, ("Move it ends at %s, the well at %s"):format(tostring(moveRight), tostring(wellRight)))
+			fail(scenario, ("Move ends at %s, the well at %s"):format(tostring(moveRight), tostring(wellRight)))
 		end
-		if not (showRight and moveLeft and showRight < moveLeft and showLeft) then fail(scenario, "Show it on my screen is not left of Move it") end
+		if not (showRight and moveLeft and showRight < moveLeft and showLeft) then fail(scenario, "Show the prompt is not left of Move") end
 		click(stage.show)
-		if not ns.Prompt:InTest() then fail(scenario, "Show it on my screen did not show the prompt") end
-		if text(stage.show.label) ~= ns.L["Hide it on my screen"] then fail(scenario, "the button then reads " .. text(stage.show.label)) end
+		if not ns.Prompt:InTest() then fail(scenario, "Show the prompt did not show the prompt") end
+		if text(stage.show.label) ~= ns.L["Hide preview"] then fail(scenario, "the button then reads " .. text(stage.show.label)) end
 		click(stage.show)
-		if ns.Prompt:InTest() then fail(scenario, "Hide it on my screen left the prompt up") end
+		if ns.Prompt:InTest() then fail(scenario, "Hide preview left the prompt up") end
 		click(stage.move)
-		if began ~= 1 then fail(scenario, "Move it began the move mode " .. began .. " times") end
+		if began ~= 1 then fail(scenario, "Move began the move mode " .. began .. " times") end
 		-- In a fight: nothing to show or move, and a click does nothing.
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
-		if stage.move:IsEnabled() then fail(scenario, "Move it is live in a fight") end
-		if stage.show:IsEnabled() then fail(scenario, "Show it on my screen is live in a fight") end
+		if stage.move:IsEnabled() then fail(scenario, "Move is live in a fight") end
+		if stage.show:IsEnabled() then fail(scenario, "Show the prompt is live in a fight") end
 		Mock.inCombat = false
 		move.Begin = was
 	end)
@@ -450,7 +458,8 @@ do
 			return
 		end
 		if #row.rows ~= 5 then fail(scenario, #row.rows .. " colours") end
-		local order = { "owed", "target", "group", "nearby", "asked" }
+		-- As they are offered: tests/scenarios/options-appearance.lua holds the switch's own words to it.
+		local order = { "target", "owed", "asked", "group", "nearby" }
 		for i, reason in ipairs(order) do
 			local r, g, b = ns.Prompt:AccentColor(reason)
 			local c = row.rows[i].swatch._color or {}
@@ -461,7 +470,7 @@ do
 		end
 		ns.db.profile.prompt.reasonPalette = "colourblind"
 		ns.RefreshOptionsDisplay()
-		local r = ns.Prompt:AccentColor("owed")
+		local r = ns.Prompt:AccentColor("target")
 		local sr = (row.rows[1].swatch._color or {})[1]
 		if not (sr and math.abs(sr - r) < 0.01) then fail(scenario, "the colour-blind set is not on the swatches") end
 	end)
