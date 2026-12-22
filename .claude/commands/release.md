@@ -25,7 +25,7 @@ at the first red:
 6. Ask the user to confirm the version. Only on a clear yes, run it with the
    Co-Authored-By line (`--coauthor` reads the same in bash and in PowerShell;
    an environment prefix does not):
-   `python tools/release.py $ARGUMENTS --coauthor "Claude Sonnet 5.5 <noreply@anthropic.com>"`
+   `python tools/release.py $ARGUMENTS --coauthor "<this session's name and address>"`
    It sets the version (`tests/setversion.py`), commits "Manners X.Y.Z", pushes
    master, waits for CI (not when only the version changed since a green CI run),
    tags `vX.Y.Z`, pushes the tag, waits for `release.yml`

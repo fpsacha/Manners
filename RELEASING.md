@@ -38,7 +38,7 @@ afterwards — pushing it again only says it already exists.
    one, about ten minutes. `RELEASE-CHECK.md` (optional; the owner does not test in
    the game) lists five minutes in the real client for whoever chooses to look.
 3. **The long tests run at night on GitHub**, and a release does not wait
-   for them: `selftest.yml` (the full mutation suite, in sixteen parts) and
+   for them: `selftest.yml` (the full mutation suite, in 48 parts) and
    `nightly.yml` (`python tools/check.py --release`: each other client's
    whole suite against its baseline, the fuzzer, the looks' contrast). A red
    night is fixed the next day. `gh workflow run selftest.yml` or

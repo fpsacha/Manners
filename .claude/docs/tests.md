@@ -14,6 +14,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   (`Mock.setFlavour("mists")`, `Mock.class = "PRIEST"`, ...),
   `local ns = load(scenario)`; `nil` means "skip" (a narrowed run left it out);
   report with `fail(scenario, text)`. Put back every global you replace.
+  Two of `H`'s are for every client and every look: `H.full("Anna Aim")` is a
+  person's name as the client under test writes it (`Anna` off Forever), and
+  `H.looks()` is every look the addon has, never a list written out by hand.
 - **Names** start with the file's topic (`"flows-fix: vanilla: ..."`,
   `"era: ..."`) so a mutation can name exactly one.
 - **Mutations** live in `tests/mutations/<topic>.py`, found by glob and run with

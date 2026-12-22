@@ -346,7 +346,7 @@ python tools/release.py 1.8.0-beta.1 --coauthor "Claude Opus 5.5 <noreply@anthro
 ```
 
 Before it: write the notes under `## Unreleased` at the top of `CHANGELOG.md`.
-The full mutation selftest runs on GitHub (`selftest.yml`, sixteen parts, nightly,
+The full mutation selftest runs on GitHub (`selftest.yml`, 48 parts, nightly,
 on every push to master, and on demand for a branch: `gh workflow run
 selftest.yml --ref <branch>`); the preflight reads its newest green run of a
 commit this one holds (master's, or a branch's proven before it was merged)
@@ -2113,5 +2113,6 @@ find which function a line of a scenario file sits in.
 - `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
   sources in `art/menu-icons/`.
 - `housekeeping.py`: what is left lying around (worktrees merged or holding uncommitted work,
-  merged or stale branches, untracked files at the root; with `--github`, merged remote branches
-  and `waiting` issues silent for seven days). Report only; CLAUDE.md's *Housekeeping* says what to do.
+  merged or stale branches, commits on no branch, untracked files at the root, what killed test
+  runs left in the temporary folder; with `--github`, a nightly workflow that is red or has not been
+  green for two days, merged remote branches and `waiting` issues silent for seven days). Report only; CLAUDE.md's *Housekeeping* says what to do.

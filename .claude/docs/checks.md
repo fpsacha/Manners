@@ -39,7 +39,8 @@ minutes in the game) is optional.
 --baseline` (prints only failures not in `tests/baselines/<X>.txt`, and
 baseline entries that now pass; `--update-baseline` rewrites the file;
 `--part I/K` with either does one K-th of the pieces, so a client's suite
-can be compared or written down in runs of a few minutes: the file holds a
+can be compared or written down in runs of a few minutes, and `--file X.lua`
+does the files named: the file holds a
 section per piece, `## scenarios.lua 3/8` or `## <topic file>`, and a red is
 known only in its own piece's section), `--trace PATH` and `--shard I/K`
 (used by selftest). A run ends with `failures: N`. Off Forever most reds are
@@ -74,7 +75,9 @@ runscenarios (`--jobs 4`), and the listing images drawn with `--strict`.
 selftest is `selftest.yml`: 48 runners, 17 at a time (three of the account's 20 left for CI and a release), one `--part I/48` each, nightly and
 on `gh workflow run selftest.yml`; `gh workflow run
 selftest.yml --ref <branch>` proves a branch before it is merged, and the
-release tool counts that run once the branch is in master. Each part runs
+release tool counts that run once the branch is in master. One job runs
+the clean suite and its trace first (`--plan`); each part takes the pieces it
+found green when its own tree hashes the same (`--clean-kept`). Each part runs
 `--jobs 2` (three or four starved the runner), its step under
 335 minutes in a job of 350; a run of master is never cancelled by a newer
 push (that one waits, only the newest waiting runs next), and the trace is

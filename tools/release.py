@@ -2,10 +2,10 @@
 
     python tools/release.py 1.7.4 --dry-run     # say every step, change nothing
     python tools/release.py 1.7.4
-    python tools/release.py 1.8.0-beta.1 --coauthor "Claude Opus 5.5 <noreply@anthropic.com>"
+    python tools/release.py 1.8.0-beta.1 --coauthor "<name> <address>"
 
 The full mutation selftest runs on GitHub, not here: selftest.yml judges it in
-sixteen parts every night, on every push to master and on demand for any
+48 parts every night and on demand for any
 branch (gh workflow run selftest.yml --ref <branch>). The preflight reads its
 newest green run of a commit this one holds -- master's, or a branch's proven
 before it was merged; on that very commit nothing more is needed, on a later
