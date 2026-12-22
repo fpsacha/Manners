@@ -7496,7 +7496,13 @@ function addon:RefreshConfig(event)
 	ns.Guard("ClampSettings", ns.ClampSettings)
 	local modules = _G.MannersAPI
 	if modules and type(modules.MigrateOptionalModules) == "function" then
-		modules:MigrateOptionalModules(event == "OnProfileChanged"
+		-- In the file is not from before the modules: a profile another character
+		-- was carried over on has its choices, and this character's modules are as
+		-- its player left them (an automatic switch at a raid's door turned one on
+		-- again).
+		local p = self.db.profile
+		local carried = p.optionalModulesMigrated == true or p.optionalCombatMigrated == true
+		modules:MigrateOptionalModules(event == "OnProfileChanged" and not carried
 			and SavedProfileExisted(self.db, rawget(_G, "MannersDB")))
 	end
 	if modules and type(modules.Fire) == "function" then
