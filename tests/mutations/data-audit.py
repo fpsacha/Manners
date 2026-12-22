@@ -149,7 +149,7 @@ mutate("Buffs.lua",
 
 # ------------------------------------------------ ub
 mutate("Requests.lua",
-       "\"water breathing\", \"ub\", \"~breath\" },\n",
-       "\"water breathing\", \"~breath\" },\n",
+       "\"water breathing\", \"ub\", \"!breath\" },\n",
+       "\"water breathing\", \"!breath\" },\n",
        "data-audit: ub not heard",
        expect="data-audit: ub asks a warlock for Unending Breath", script=S)

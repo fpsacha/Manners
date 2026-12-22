@@ -60,9 +60,8 @@ mutate("Requests.lua",
 
 # A buff's name found inside other words: "intro" read as "int".
 mutate("Requests.lua",
-       "\t\t\t\tif not (SameWord(words[at], name[j])\n"
-       "\t\t\t\t\tor (words.bare[at] and SameWord(words.bare[at], name[j]))) then\n",
-       "\t\t\t\tif not words[at]:find(name[j], 1, true) then\n",
+       "\t\t\t\tif not Stands(words, i + j - 1, name, j) then\n",
+       "\t\t\t\tif not words[i + j - 1]:find(name[j], 1, true) then\n",
        "names matched inside other words",
        expect="only whole words and real requests count",
        script="runscenarios.py")
@@ -85,7 +84,7 @@ mutate("Requests.lua",
 
 # A question about a buff taken for a question asking for it.
 mutate("Requests.lua",
-       "\t\tlocal questioned = marked and not Among(ASK.question, words[1])\n",
+       "\t\tlocal questioned = marked and not offers and not Among(ASK.question, words[first])\n",
        "\t\tlocal questioned = marked\n",
        "questions about a buff ask for it",
        expect="only whole words and real requests count",
@@ -109,8 +108,8 @@ mutate("Requests.lua",
 
 # "buff" counted whatever stands beside it: "rogues need a buff".
 mutate("Requests.lua",
-       "\t\tif not keys and generic and small and asking then keys = ASK.ANY end\n",
-       "\t\tif not keys and generic and asking then keys = ASK.ANY end\n",
+       "\t\tif not keys and generic and small and asking and (yours or not called) then keys = ASK.ANY end\n",
+       "\t\tif not keys and generic and asking and (yours or not called) then keys = ASK.ANY end\n",
        "buff beside any words asks",
        expect="tactical chat is not a request",
        script="runscenarios.py")

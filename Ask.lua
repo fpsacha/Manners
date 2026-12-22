@@ -149,6 +149,41 @@ do
 	Ask.POOL = pool
 end
 
+-- The lines above, read by the one they are said to (Requests.lua, Asks): the
+-- buff a chat line asks for in one of them, and whom it names, nil where the
+-- line names nobody. In this client's language and in English, as patterns
+-- built at the first chat line that is looked at.
+do
+	local heard
+	local function Build()
+		local lines = {}
+		for _, text in pairs(Ask.LINES) do lines[text] = true end
+		for _, text in ipairs(Ask.POOL) do lines[text] = true end
+		for english, text in pairs(ns.L) do
+			if lines[text] then lines[english] = true end
+		end
+		heard = {}
+		for text in pairs(lines) do
+			local name, buff = text:find("{name}", 1, true), text:find("{buff}", 1, true)
+			local pattern = text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("{class}", ".-")
+				:gsub("{name}", "(.-)"):gsub("{buff}", "(.-)")
+			heard[#heard + 1] = { "^" .. pattern .. "$", name ~= nil and name < buff }
+		end
+	end
+
+	function ns.AskLineBuff(text)
+		if not heard then Build() end
+		for _, line in ipairs(heard) do
+			local one, two = text:match(line[1])
+			if one then
+				if line[2] then return two, one end
+				return one, two
+			end
+		end
+		return nil
+	end
+end
+
 local function Sanitize(text)
 	if type(text) ~= "string" then return nil end
 	text = text:gsub("[\r\n]", " "):gsub("%s+", " "):match("^%s*(.-)%s*$")
@@ -755,7 +790,8 @@ local function Near(unit)
 	return near == true
 end
 
-local function Consider(unit, grouped, pointed, taken, db, now)
+-- `watch` only notes that they are near, for their half minute to run.
+local function Consider(unit, grouped, pointed, taken, db, now, watch)
 	if plain(UnitExists(unit)) ~= true then return nil end
 	if plain(UnitIsUnit(unit, "player")) ~= false then return nil end
 	if plain(UnitIsPlayer(unit)) ~= true then return nil end
@@ -811,6 +847,7 @@ local function Consider(unit, grouped, pointed, taken, db, now)
 	-- you targeted yourself is asked at once: the click is the choice.
 	local since = nearSince[full] or now
 	nearNow[full] = since
+	if watch then return nil end
 	if not pointed and not Ask.NowOpen(now) and now - since < Ask.ARRIVE_SECONDS then return nil end
 
 	local level = plain(UnitLevel(unit))
@@ -856,8 +893,18 @@ end
 function Ask.Find(queue, db, now)
 	-- The rest wait may be passed by the person you target (HeldBack): the
 	-- others are held to it below.
-	local resting = Ask.HeldBack(db, now) == "rest"
-	if Ask.HeldBack(db, now, true) then return nil end
+	local held = Ask.HeldBack(db, now, true)
+	local resting = held == "rest" or Ask.HeldBack(db, now) == "rest"
+	-- Over the last of the rest everybody near is noted, so that whoever stayed
+	-- is offered as it ends and not half a minute later.
+	local watching = resting and Ask.Rest(db) - (now - Ask.lastAt) <= Ask.ARRIVE_SECONDS + 1
+	if held and not watching then
+		-- Nobody is looked for, so nobody can be said to have stayed: an inn is
+		-- no reason to whisper somebody met again on the way out. Through a
+		-- fight your group is beside you, and keeps its time.
+		if held ~= "fight" then wipe(nearSince) end
+		return nil
+	end
 	local class = ns.caps and ns.caps.class
 	if type(class) ~= "string" then return nil end
 	me.class = class
@@ -877,40 +924,34 @@ function Ask.Find(queue, db, now)
 	end
 	wipe(nearNow)
 
-	local first
-	-- True once the walk can stop: the one asked last scan, or with none to
-	-- prefer, the first found.
+	-- Settled on the one asked last scan, or with none to prefer, the first
+	-- found. The walk goes on, to note who else is near.
+	local first, settled
 	local function Take(unit, grouped, pointed)
-		if resting and not pointed then return false end
+		if settled or held or (resting and not pointed) then
+			if watching or not resting then Consider(unit, grouped, pointed, taken, db, now, true) end
+			return
+		end
 		local entry = Consider(unit, grouped, pointed, taken, db, now)
-		if not entry then return false end
+		if not entry then return end
 		taken[entry.name] = true
 		if entry.name == Ask.lastName then
-			first = entry
-			return true
+			first, settled = entry, true
+		else
+			first, settled = first or entry, Ask.lastName == nil
 		end
-		first = first or entry
-		return Ask.lastName == nil
 	end
 
-	local done = false
 	local n = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
 	if n > 0 then
 		local inRaid = plain(IsInRaid and IsInRaid()) == true
 		local tokens = inRaid and TOKENS.raid or TOKENS.party
 		for i = 1, inRaid and n or (n - 1) do
-			if tokens[i] and Take(tokens[i], true) then
-				done = true
-				break
-			end
+			if tokens[i] then Take(tokens[i], true) end
 		end
 	end
-	if not done then done = Take("target", false, true) end
-	if not done then
-		for token in pairs(ns.nameplateUnits) do
-			if Take(token, false) then break end
-		end
-	end
+	Take("target", false, true)
+	for token in pairs(ns.nameplateUnits) do Take(token, false) end
 	Ask.lastName = first and first.name or nil
 	-- Whoever this scan found within reach keeps their time; the rest start again.
 	nearSince, nearNow = nearNow, nearSince
@@ -1098,14 +1139,14 @@ function ns.AskLines(now)
 	local switch = "|cffffd100" .. L["Ask people for a buff I'm missing"] .. "|r"
 	local held = Ask.HeldBack(db, now)
 	if held == "off" then
-		out[#out + 1] = L["asking for buffs: off -- %s is not ticked."]:format(switch)
+		out[#out + 1] = L["asking for buffs: off -- %s is switched off."]:format(switch)
 		return out
 	elseif held == "fight" then
 		out[#out + 1] = L["asking for buffs: held back -- nobody is asked in a fight."]
 	elseif held == "battle" then
 		out[#out + 1] = L["asking for buffs: held back -- nobody is asked in a battleground or an arena."]
 	elseif held == "town" then
-		out[#out + 1] = L["asking for buffs: held back in a city or an inn -- tick %s to ask there too."]
+		out[#out + 1] = L["asking for buffs: held back in a city or an inn -- switch on %s to ask there too."]
 			:format("|cffffd100" .. L["Ask in cities and inns too"] .. "|r")
 	elseif held == "rest" then
 		out[#out + 1] = L["asking for buffs: held back -- you asked somebody %s ago, so nobody else is asked for another %s."]
