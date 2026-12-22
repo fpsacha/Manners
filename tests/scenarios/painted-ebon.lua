@@ -213,7 +213,9 @@ withTree("painted-ebon: the icon sits in the socket, the words start in the well
 		-- The soulfire stands on the painted skull's crown, well over the glass,
 		-- not over the skull's face: its frames are open below that, from 0.61 down.
 		local fb = box(look.flame)
-		if not (fb and a.y1 - (fb.y1 - 0.61 * fb.h) < g.socketY - g.socketR - 0.2 * g.unit) then
+		-- (The painted crown is 0.60 of the core over the socket's middle; the fire just clears it.)
+		local dome = fb and (g.socketY - (a.y1 - (fb.y1 - 0.61 * fb.h))) / g.unit
+		if not (dome and dome > 0.60 and dome < 0.67) then
 			fail(scenario, at .. ": the soulfire does not stand on the skull's crown")
 		end
 		-- The vapour hugs the frame's two edges in a slim band: it does not
