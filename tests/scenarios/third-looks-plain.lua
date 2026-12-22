@@ -22,7 +22,7 @@ local ELOWEN = { nameplate1 = { "Elowen", "Thistledown" } }
 local LONG = {
 	MOUSEWHEELUP = "Mouse Wheel Up", MOUSEWHEELDOWN = "Mouse Wheel Down", BUTTON3 = "Middle Mouse",
 	BUTTON4 = "Mouse Button 4", BUTTON12 = "Mouse Button 12", SPACE = "Spacebar", NUMPAD1 = "Num Pad 1",
-	NUMPADPLUS = "Num Pad +", PAGEDOWN = "Page Down", SCROLLLOCK = "Scroll Lock",
+	NUMPADPLUS = "Num Pad +", PAGEDOWN = "Page Down", SCROLLLOCK = "Scroll Lock", HOME = "Home",
 }
 local MODS = { SHIFT = "s", CTRL = "c", ALT = "a" }
 local PADS = { PAD1 = "A", PAD4 = "Y", PADLTRIGGER = "LT", PADLSHOULDER = "LB" }
@@ -114,7 +114,7 @@ withTree("third-looks-plain: a key the client only has a long name for is writte
 		MOUSEWHEELUP = "MwU", ["SHIFT-MOUSEWHEELUP"] = "s-MwU", ["CTRL-ALT-BUTTON4"] = "c-a-M4", BUTTON12 = "M12",
 		SPACE = "Spc", NUMPAD1 = "N1", ["SHIFT-NUMPADPLUS"] = "s-N+", PAGEDOWN = "PgD",
 		-- Short already, and one with no shorter word: as the client says it.
-		["SHIFT-F"] = "s-F", F10 = "F10", ["ALT-SHIFT-F10"] = "a-s-F10", SCROLLLOCK = "Scroll Lock",
+		["SHIFT-F"] = "s-F", F10 = "F10", ["ALT-SHIFT-F10"] = "a-s-F10", SCROLLLOCK = "Scroll Lock", HOME = "Home",
 	}
 	for key, text in pairs(want) do
 		if short(key) ~= text then fail(scenario, key .. " reads " .. tostring(short(key)) .. ", not " .. text) end
@@ -170,6 +170,14 @@ withTree("third-looks-plain: a key wider than its keycap is written smaller, and
 		if look.keyText:GetText() ~= "F" or back ~= base then
 			fail(scenario, ("%s: F again is %s at %s, not at %s"):format(style, tostring(look.keyText:GetText()), tostring(back), tostring(base)))
 		end
+	end
+	-- Put on again with another key bound since: Luxe asks before its painting is
+	-- laid.
+	for _, key in ipairs({ "F", "G" }) do
+		Mock.bindings = { [key] = COMMAND }
+		wear(ns, "slate", { "Anna Aim" })
+		local _, look = wear(ns, "luxe", { "Anna Aim" })
+		if look.keyText:GetText() ~= key then fail(scenario, "Luxe put on again says " .. tostring(look.keyText:GetText())) end
 	end
 end, { keys = true })
 
@@ -228,6 +236,22 @@ for _, style in ipairs({ "slate", "monk", "toast", "ribbon", "letter" }) do
 		if ends() < far - 6 then fail(scenario, "the key unbound: the lines keep its place") end
 	end)
 end
+
+-- They draw the name larger than the player's size, and it shrinks as far as his
+-- own would before it is cut.
+withTree("third-looks-plain: Ribbon and Letter write a long name smaller before they cut it", ELOWEN, function(ns, scenario, p)
+	Mock.bindings = { F = COMMAND }
+	p.keycap, p.fontSize = "show", 13
+	for _, style in ipairs({ "ribbon", "letter" }) do
+		local r = wear(ns, style, { "Elowen Thistledown" })
+		ns.Prompt:Paint({ name = "Elowenmaria Thistledown-Northwatch", short = "Elowenmaria Thistledown-Northwatch", class = "PRIEST",
+			reason = "owed", buff = ns.ResolveBuff(true) }, 0)
+		local _, size = r.name:GetFont()
+		local _, room = reach(r.name)
+		if r.name:GetStringWidth() <= room then fail(scenario, "SKIPPED -- " .. style .. " has room for the whole name") end
+		if size ~= 10 then fail(scenario, style .. " cuts the name at " .. tostring(size) .. ", which could go to 10") end
+	end
+end)
 
 withTree("third-looks-plain: Demon Hunter's lines stop at the keycap's place and stand on a dark band", ELOWEN, function(ns, scenario, p)
 	Mock.bindings = {}
@@ -372,12 +396,17 @@ end)
 -- A shout with them in reach of it is the evidence their favour is settled on:
 -- the prompt shows it landed, on a look of its own and on the built-in ones.
 for _, style in ipairs({ "toast", "glass" }) do
-	withTree("third-looks-plain: a shout that reached them shows as landed, " .. style, { party1 = { "Anna", "Aim" } }, function(ns, scenario, p)
+	withTree("third-looks-plain: a shout that reached them shows as landed, " .. style, CROWD, function(ns, scenario, p)
 		local kind, detail
 		local show = ns.Prompt.ShowOutcome
 		ns.Prompt.ShowOutcome = function(self, k, name, d, ...) kind, detail = k, d return show(self, k, name, d, ...) end
 		p.style = style
 		ns.Prompt:ApplyStyle()
+		local realKnown, realPlayer = IsSpellKnown, IsPlayerSpell
+		H.knowShout(ns)
+		ns.Guard("probe", ns.ProbeCapabilities)
+		tick(ns)
+		IsSpellKnown, IsPlayerSpell = realKnown, realPlayer
 		local buff = ns.FindBuff("WARRIOR", "battleshout")
 		if not buff then fail(scenario, "SKIPPED -- no Battle Shout") return end
 		for _, case in ipairs({ { true, "cast" }, { false, "sent" } }) do
@@ -390,6 +419,9 @@ for _, style in ipairs({ "toast", "glass" }) do
 			end
 			if (ns.owed["Anna Aim"] == nil) ~= case[1] then fail(scenario, "SKIPPED -- the favour did not settle on what was measured") end
 			local r = ns.Prompt:Regions()
+			if not plain(r.name:GetText()):find("Anna", 1, true) then
+				fail(scenario, "SKIPPED -- the outcome is not on the prompt: " .. plain(r.name:GetText()))
+			end
 			if case[1] and plain(r.sub:GetText()):find("confirmed", 1, true) then
 				fail(scenario, "the game is said to have confirmed a shout: " .. plain(r.sub:GetText()))
 			end
@@ -449,8 +481,13 @@ withTree("third-looks-plain: Hairline's backing goes back to its words with the 
 	local r, look = wear(ns, "hairline", { "Anna Aim" })
 	local entry = { name = "Anna Aim", short = "Anna Aim", class = "PRIEST", reason = "owed", buff = ns.ResolveBuff(true) }
 	local function ends() local _, x1 = FT.span(look.backing[3], "x") return x1 end
+	-- Laid afresh with nobody else waiting.
+	p.showCount = false
+	ns.Prompt:ApplyStyle()
 	ns.Prompt:Paint(entry, 0)
 	local alone = ends()
+	p.showCount = true
+	ns.Prompt:ApplyStyle()
 	ns.Prompt:Paint(entry, 2)
 	if not FT.visible(r.count) then fail(scenario, "SKIPPED -- no count") return end
 	local _, count = FT.span(r.count, "x")
@@ -458,6 +495,15 @@ withTree("third-looks-plain: Hairline's backing goes back to its words with the 
 	ns.Prompt:Paint(entry, 0)
 	if math.abs(ends() - alone) > 0.01 then
 		fail(scenario, ("with the count gone the backing ends at %.1f, not %.1f"):format(ends(), alone))
+	end
+	-- A name written smaller for the count's room is full size without it.
+	ns.Prompt:Paint(entry, 2)
+	entry.name, entry.short = "Elowenmaria Thistledown", "Elowenmaria Thistledown"
+	ns.Prompt:Paint(entry, 2)
+	ns.Prompt:Paint(entry, 0)
+	-- Dark past the last letter, and then the fade.
+	if ends() < reach(r.name) + 8 then
+		fail(scenario, ("the name's last letters stand past its backing, which ends %.1f after them"):format(ends() - reach(r.name)))
 	end
 end)
 

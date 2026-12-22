@@ -204,7 +204,7 @@ function Plain:Apply(p, above)
 	kit.count:Hide()
 	local held = self.combat
 	self.combat, self.hovered, self.outcomeOn, self.refused = nil, nil, nil, nil
-	self.listShown, self.listAt, self.keyLabel, self.keyUp, self.countText = nil, nil, nil, false, nil
+	self.listShown, self.listAt, self.keyLabel, self.keyUp, self.countText, self.countUp = nil, nil, nil, false, nil, nil
 	self.pulseSpent, self.pulseGen = nil, (self.pulseGen or 0) + 1
 	kit.textLayer:SetFrameLevel(kit.art:GetFrameLevel() + kit.TEXT_LEVEL)
 	self.heldCombat = held
@@ -288,7 +288,7 @@ function Plain:PaintedPlace(g, p, above)
 	local data = self.paintedArt.data
 	local bare, band = data.bare, data.band
 	self.backed = (bare or band) ~= nil
-	self.backW, self.backWords, self.backName, self.backSub = nil, nil, nil, nil
+	self.backW, self.backWords, self.backLines = nil, nil, {}
 	if self.backed then
 		self.backHalf = block / 2 + 1 + math.max(2, fs * 0.45)
 		self.backX0 = bare and g.socketX + g.socketR - self.backHalf or g.textX - 4
@@ -438,8 +438,24 @@ function Plain:PlaceLines(right)
 	sub:SetPoint("RIGHT", -inset, self.subY or 0)
 end
 
--- Nothing hugs the words: the lines are placed once, by PlaceLines.
-function Plain:Fitted() end
+-- Nothing hugs the words but the backing, as long as the longer line: measured
+-- only when a line's words or their size change (kit.TextWidth is a pcall: none
+-- on every paint).
+function Plain:Fitted(fs)
+	if not self.backed then return end
+	local kit, lines = self.kit, self.backLines
+	local text, size = fs:GetText(), kit.fit.size[fs]
+	local secret = issecretvalue and issecretvalue(text)
+	local line = lines[fs] or {}
+	lines[fs] = line
+	if secret or text ~= line.text or size ~= line.size then
+		line.text, line.size = (not secret) and text or nil, size
+		line.w = kit.fit.drawn[fs] or kit.TextWidth(fs) or 0
+	end
+	local name, sub = lines[kit.name], lines[kit.sub]
+	self.backWords = self.textX + math.max(name and name.w or 0, sub and kit.sub:IsShown() and sub.w or 0)
+	if not self.countUp then self:PlaceBacking(self.backWords) end
+end
 
 -- The key bound to the prompt, as the game spells it short, or nil: only where
 -- a press casts something, never over an outcome, and only as Show my key on
@@ -458,32 +474,20 @@ end
 -- Every repaint: the key's letter on the keycap, the count as words beside it.
 function Plain:Chip(on)
 	local kit = self.kit
-	-- The backing as long as the longer line: measured only when the words
-	-- change (kit.TextWidth is a pcall: none on every paint).
-	if self.backed then
-		local name, sub = kit.name:GetText(), kit.sub:IsShown() and kit.sub:GetText() or ""
-		local secret = issecretvalue and (issecretvalue(name) or issecretvalue(sub))
-		if secret or name ~= self.backName or sub ~= self.backSub then
-			self.backName, self.backSub = (not secret) and name or nil, (not secret) and sub or nil
-			local w = math.max(kit.fit.drawn[kit.name] or kit.TextWidth(kit.name) or 0,
-				kit.sub:IsShown() and (kit.fit.drawn[kit.sub] or kit.TextWidth(kit.sub) or 0) or 0)
-			self.backWords = self.textX + w
-			self:PlaceBacking(self.backWords)
-		end
-	end
 	local key = self:KeyLabel()
 	if key ~= self.keyLabel then
 		self.keyLabel = key
 		self.keyText:SetText(key or "")
 	end
 	self.keyText:SetShown(key ~= nil)
+	-- The backing reaches the count too, and without one goes back to the words as
+	-- the lines are placed again (Fitted).
+	self.countUp = on
+	if self.backed and on then self:PlaceBacking(self.backMost) end
 	if not on then
 		kit.count:Hide()
-		if self.backed then self:PlaceBacking(self.backWords) end
 		return false
 	end
-	-- The backing reaches the count too.
-	if self.backed then self:PlaceBacking(self.backMost) end
 	local count = kit.count
 	local text = count:GetText()
 	if type(text) == "string" and text:match("^%d+$") then count:SetText("+" .. text) end

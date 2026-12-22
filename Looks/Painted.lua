@@ -295,7 +295,8 @@ end
 
 function Painted.FitKey(look)
 	local art, fs = look.paintedArt, look.keyText
-	local font = art and art.on and art.keyFont
+	-- No layout yet: a look put on again asks from its own Apply (Luxe).
+	local font = art and art.g and art.keyFont
 	if not (font and fs) or look.keyRuns then return end
 	local text = fs:GetText()
 	if type(text) ~= "string" or text == "" or (text == art.keyCut and not art.keyStale) then return end
@@ -518,7 +519,7 @@ function Painted.Wrap(look, d)
 	if chip then
 		function look:Chip(on)
 			local art = self.paintedArt
-			if art and art.on and self.PaintedEnd then
+			if art and art.g and self.PaintedEnd then
 				local x = Painted.LineEnd(self, art.g)
 				if x ~= art.lineEnd then
 					art.lineEnd = x

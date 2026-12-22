@@ -45,6 +45,11 @@ mutate(PAINTED,
        "third-looks-plain: the next key keeps the last one's small letters",
        expect="third-looks-plain: a key wider than its keycap is written smaller", script=S)
 mutate(PAINTED,
+       "\tlocal font = art and art.g and art.keyFont\n",
+       "\tlocal font = art and art.on and art.keyFont\n",
+       "third-looks-plain: Luxe put on again fits its key to a painting not laid yet",
+       expect="third-looks-plain: a key wider than its keycap is written smaller", script=S)
+mutate(PAINTED,
        "\tlocal grow = math.max(1, KEY_LEAST / d.keycap.w)\n",
        "\tlocal grow = 1\n",
        "third-looks-plain: Paladin's keycap as small as it is painted",
@@ -71,7 +76,7 @@ mutate("Prompt/Text.lua",
        "\tlocal least = fit.least[fs] or math.max(7, math.floor(base * 0.8 + 0.5))\n",
        "\tlocal least = math.max(7, math.floor(base * 0.8 + 0.5))\n",
        "third-looks-plain: Ribbon cuts a name it could write smaller",
-       expect="a key bound: Elowen Thistledown is cut", script=S)
+       expect="third-looks-plain: Ribbon and Letter write a long name smaller before they cut it", script=S)
 BAND = "third-looks-plain: Demon Hunter's lines stop at the keycap's place and stand on a dark band"
 mutate(PAINTED,
        "\tif art.data.band or (art",
@@ -202,10 +207,15 @@ mutate("Looks/Leather.lua",
 
 # ------------------------------------------------ the plain looks
 mutate(PLAIN,
-       "\t\tif self.backed then self:PlaceBacking(self.backWords) end\n\t\treturn false\n",
-       "\t\treturn false\n",
+       "\tself.countUp = on\n",
+       "\tself.countUp = self.countUp or on\n",
        "third-looks-plain: the count gone and Hairline's backing still under it",
        expect="third-looks-plain: Hairline's backing goes back to its words with the count", script=S)
+mutate(PLAIN,
+       "\tif secret or text ~= line.text or size ~= line.size then\n",
+       "\tif secret or text ~= line.text then\n",
+       "third-looks-plain: Hairline's backing kept at the size the count left the name",
+       expect="stand past its backing", script=S)
 BREATH = "third-looks-plain: a new favour flashes the socket first, and it breathes after"
 mutate(PLAIN,
        "\tif self.flash:IsPlaying() then\n\t\tself.breathNext = breath\n\t\treturn\n\tend\n",
