@@ -626,7 +626,7 @@ mutate("Favours.lua",
        expect="the favour from a dungeon fight was said in chat after it", script=S)
 
 mutate("Favours.lua",
-       "\twalkAfterFight = not InCombatLockdown()\n",
+       "\twalkAfterFight = not fighting\n",
        "",
        "own: the walk as a fight ends not the fight's",
        expect="the favour from the fight was thanked with an emote after it", script=S)

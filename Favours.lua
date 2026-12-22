@@ -26,6 +26,20 @@ local playerGUID
 -- as it would have been had the walk been made there.
 local walkAfterFight = false
 
+-- How many more walks of your own buffs may be made for a fight that hid them (the list
+-- refused, or a spell withheld: Forever and retail withhold both): what landed in it is
+-- looked for as it ends, and again each tick until one reading is believed
+-- (ns.FlushOwnScan). 0 with nothing missed.
+local MISSED_TRIES = 30
+local missedInFight = 0
+
+-- The client saying plainly that auras are withheld now: in a fight, and on retail
+-- between the fights of a keystone or a match too. A walk could only be refused.
+local function AurasHidden()
+	local ask = _G.C_Secrets and _G.C_Secrets.ShouldAurasBeSecret
+	return type(ask) == "function" and plain(ask()) == true
+end
+
 -- The cast watch's counters, for /manners debug and the full check-up (the code is
 -- below, after ClaimFavour): `armed` where it listens at all, `seen` casts kept,
 -- `named` landings named from a cast, `late` of them after the window, `several`
@@ -910,6 +924,7 @@ do
 		wipe(cw.casts) wipe(cw.waiting) cw.floor = GetTime() cw.epoch = cw.epoch + 1
 		wipe(cw.recent)
 		wipe(cw.claims)
+		cw.since = GetTime()
 		haveLastScan = false
 		auraScanPrimed = false
 		settleTries = 0
@@ -2490,6 +2505,17 @@ do
 		ns.Trail("favour", ("a new buff on you (spell %s) from another player is not a class buff, so it is no favour (Only class buffs count as favours is on)"):format(tostring(id)))
 	end
 
+	-- Whether a buff was on you before the last loading screen, login or /reload, by its
+	-- own timer: the end less the length is when it landed. The client can hand your
+	-- buffs over seconds late, after two empty readings have agreed, and everything in
+	-- that list then reads as new. One without a timer cannot be told. A second of slack:
+	-- the timer comes from the server.
+	local function Carried(aura, ends)
+		local length = plain(aura.duration)
+		return cw.since ~= nil and type(ends) == "number" and type(length) == "number"
+			and ends > 0 and length > 0 and ends - length < cw.since - 1
+	end
+
 	-- `asked` is UNIT_AURA out of a fight, where a change to your auras walks at
 	-- once; the walk a fight's changes left due (ns.FlushOwnScan) is theirs too.
 	-- A login's walk and the settle timer's ask for none.
@@ -2538,6 +2564,7 @@ do
 		local refused = false  -- a slot said outright that it would not answer
 		local silence = false  -- a slot handed back nothing, with the walk still going
 		local hole = false     -- ...and an aura was found behind it
+		local blind = false    -- an aura was read with its spell withheld
 		-- The instance ids the baseline has not filed, judged after the walk once
 		-- the scan is known to be believable. Fresh each time, unlike `present`,
 		-- because NoteFavour can re-enter the scan while this is walked; allocated
@@ -2568,6 +2595,7 @@ do
 				if instanceId then
 					-- The spell is half of the aura's identity, not only a filter.
 					local spellId = plain(aura.spellId)
+					if spellId == nil then blind = true end
 					-- A spell withheld keeps the identity the aura was filed
 					-- under: filed as `true` in a fight, the real id afterwards
 					-- read as a new aura, and the buff as a new favour. One first
@@ -2600,11 +2628,14 @@ do
 						-- in no family (retail's paladin auras, a druid's
 						-- Leader of the Pack) are NOT_FAVOUR_IDS. An Earth
 						-- Shield cast on you is no aura (Buffs.lua, IsOwnAura).
-						if watching and spellId and not ns.IsOwnAura(spellId)
+						-- And one you already had before the loading screen is
+						-- filed below with nobody behind it (Carried).
+						local judged = watching and spellId and not Carried(aura, expires)
+						if judged and not ns.IsOwnAura(spellId)
 							and not ns.NOT_FAVOUR_IDS[spellId]
 							and (not classOnly or ns.ALL_BUFF_IDS[spellId]) then
 							Sight(instanceId, key, aura)
-						elseif watching and spellId and classOnly then
+						elseif judged and classOnly then
 							NotClassBuff(spellId, aura)
 						end
 					end
@@ -2630,6 +2661,17 @@ do
 		-- Recorded either way, including the clear, for /manners debug.
 		scan.read, scan.held, scan.doubt = read, held, doubt
 		scan.primed = auraScanPrimed
+
+		-- A fight that hides what is on you hides a favour with it: marked, so the walk
+		-- is made again once it is over (ns.FlushOwnScan), not at the next change to your
+		-- own buffs, which may be minutes off. Settled by a reading out of the fight that
+		-- is believed, and by nothing left to read (you died in it).
+		if InCombatLockdown() then
+			if doubt or blind then missedInFight = MISSED_TRIES end
+		elseif primed and (not doubt or doubt == "empty") and not (blind and AurasHidden()) then
+			missedInFight = 0
+		end
+
 		if doubt then
 			-- A doubted reading settles nothing, so an unsettled baseline asks for
 			-- another reading rather than waiting on the client.
@@ -2848,14 +2890,21 @@ ns.ownScanDue = false
 
 -- The walk a fight's aura events left due, made now: on the tick (Core.lua,
 -- TickBody), ahead of what Automatic remembers and the repaint, and when the
--- fight ends, ahead of the repaint that takes the combat hold off.
+-- fight ends, ahead of the repaint that takes the combat hold off. And the walk for
+-- what a fight hid (missedInFight), once it is over and the client lets go of it.
 function ns.FlushOwnScan()
-	if not ns.ownScanDue then return end
+	-- Every tick comes here: an idle one asks the client nothing.
+	if not ns.ownScanDue and missedInFight == 0 then return end
+	local fighting = InCombatLockdown()
+	if not ns.ownScanDue then
+		if fighting or AurasHidden() then return end
+		missedInFight = missedInFight - 1
+	end
 	-- Only a fight marks the walk due, or the secret aura events a keystone or a
 	-- PvP match sends between its fights (UNIT_AURA, below), so out of lockdown
 	-- this is a fight's end or a lull in one of those, and what the walk finds
 	-- is kept as quiet as the fight's (walkAfterFight, above).
-	walkAfterFight = not InCombatLockdown()
+	walkAfterFight = not fighting
 	ns.Guard("ScanOwnBuffs", ns.ScanOwnBuffs)
 	walkAfterFight = false
 end
@@ -2884,6 +2933,10 @@ function addon:UNIT_AURA(_, unit, info)
 			-- interval, 0.4 s by default), so a burst costs one. A favour that lands in
 			-- the fight is said up to that much later, and filed all the same.
 			ns.ownScanDue = true
+		elseif missedInFight > 0 then
+			-- Your buffs not read since the fight: what this finds may have landed in it.
+			ns.ownScanDue = true
+			ns.FlushOwnScan()
 		else
 			-- Out of a fight at once: the events are few, and a favour's line
 			-- comes as the buff lands. Asked for by this change, so counted.

@@ -292,7 +292,7 @@ mutate("Hints.lua",
        expect=N + "the unnamed line is quiet when chat commentary is off", script=S)
 
 mutate("Favours.lua",
-       "elseif watching and spellId and classOnly then\n\t\t\t\t\t\t\tNotClassBuff(spellId, aura)",
+       "elseif judged and classOnly then\n\t\t\t\t\t\t\tNotClassBuff(spellId, aura)",
        "elseif false then\n\t\t\t\t\t\t\tNotClassBuff(spellId, aura)",
        "favour-caster: a dropped buff leaves no line",
        expect=N + "a new buff that is no class buff is on the trail", script=S)
