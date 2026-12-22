@@ -40,6 +40,9 @@ OUT = os.path.join(ROOT, "WhatsNew.lua")
 RELEASES = 4
 # The longest an entry may be drawn: its lead and first sentence, or this much.
 LONGEST = 220
+# The most the notes of one release may be: entries, and characters, where the Discord
+# post of them stops (.github/workflows/discord.yml).
+MOST_ENTRIES, MOST_CHARS = 20, 3900
 # An entry's lead in the game's yellow, which the options window draws as its own
 # ink (Options/Window/Bind.lua), as it does the sections' titles
 # (Options/Start.lua, News): one colour, as a title says what it holds.
@@ -158,9 +161,21 @@ def build():
     return "\n".join(out)
 
 
+def too_long(text):
+    """What is too much about the notes under "Unreleased", as a list of one or none."""
+    top = re.search(r"(?ims)^## unreleased[ \t]*$(.*?)(?=^## |\Z)", text)
+    body = top.group(1).strip() if top else ""
+    count = len(re.findall(r"(?m)^- ", body))
+    if count <= MOST_ENTRIES and len(body) <= MOST_CHARS:
+        return []
+    return ["Unreleased has %d entries and %d characters; %d and %d are the most"
+            % (count, len(body), MOST_ENTRIES, MOST_CHARS)]
+
+
 def selftest():
     """The cut beside, inside and after a name, and every entry of the
-    changelog's top section, "Unreleased" or not, with no Markdown left."""
+    changelog's top section, "Unreleased" or not, with no Markdown left and no
+    more of them than a player reads."""
     pad = "word " * 42  # 210 characters: the cut falls in what follows
     end = "word..."
     cases = [
@@ -183,6 +198,7 @@ def selftest():
         for title, entries in release["sections"]:
             missed += ["%s: an entry about our own tools: %s" % (release["version"], e)
                        for e in entries if OURS.search(e)]
+    missed += too_long(text)
     text = re.sub(r"(?mi)^## unreleased[ \t]*$", "## 0.0.0", text, count=1)
     for release in releases(text, 1):
         for title, entries in release["sections"]:

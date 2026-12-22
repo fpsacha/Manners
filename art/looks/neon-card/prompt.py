@@ -1,7 +1,9 @@
-import subprocess, sys
+import os, subprocess, sys
 
-SCRIPT = "D:/Projects/WOW_Addons/.manners-selftest-tmp/looks-gemini/gemini.py"
-OUT = "D:/Projects/WOW_Addons/.manners-selftest-tmp/looks-gemini/urgent"
+# python art/looks/neon-card/prompt.py DIR: the pictures go into DIR, which holds the earlier painting REF names.
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+SCRIPT = os.path.join(ROOT, "tools", "gemini.py")
+OUT = sys.argv[1]
 REF = OUT + "/r3-p-neon-01.jpg"
 
 PROMPT = (

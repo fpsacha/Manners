@@ -1,7 +1,9 @@
-import subprocess, sys
+import os, subprocess, sys
 
-SCRIPT = "D:/Projects/WOW_Addons/.manners-selftest-tmp/looks-gemini/gemini.py"
-OUT = "D:/Projects/WOW_Addons/.manners-selftest-tmp/looks-gemini/halo"
+# python art/looks/halo-card/prompt.py DIR: the pictures go into DIR.
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+SCRIPT = os.path.join(ROOT, "tools", "gemini.py")
+OUT = sys.argv[1]
 
 PROMPT = (
     "A clean final game asset: a square frame made only of soft warm golden light, for a spell icon in a"

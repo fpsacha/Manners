@@ -6,7 +6,8 @@
 
 The full mutation selftest runs on GitHub, not here: selftest.yml judges it in
 48 parts every night and on demand for any
-branch (gh workflow run selftest.yml --ref <branch>). The preflight reads its
+branch (gh workflow run selftest.yml --ref <branch>), and a release does not wait
+for it. With --full the preflight reads its
 newest green run of a commit this one holds -- master's, or a branch's proven
 before it was merged; on that very commit nothing more is needed, on a later
 one only the mutations the changes since are about are run here
@@ -25,22 +26,24 @@ Preflight, all read-only, and nothing changes unless every one passes:
 - CHANGELOG.md's top section is "## Unreleased" and has notes under it;
 - CI (ci.yml) passed on this commit, waited for if it is still running; only a
   commit CI has not passed (not pushed yet, or red) is checked here instead,
-  with python tools/check.py --release: the one command that runs everything
-  (lint, validate, harness, anchors, locales, the looks' previews and
-  contrast, bughunt, the scenarios, the quick fuzzer, each client's files).
+  with python tools/check.py --quick (lint, validate, harness, anchors, locales,
+  the looks' previews, bughunt), or with --full python tools/check.py --release,
+  which adds the scenarios, the quick fuzzer, the contrast and each client's
+  whole suite.
   CI is less than that command: validate, the harness, the anchors and the
   scenarios on Forever. On a commit CI passed, the other clients' files, the
   fuzzer, the locales, lint and the looks' previews and contrast rest on
   RELEASING.md's step 2, python tools/check.py --release by hand, and the
   preflight says so.
-- selftest.yml passed on a commit this one holds: this one, or an earlier one
+- with --full: selftest.yml passed on a commit this one holds: this one, or an earlier one
   and the mutations of the files changed since pass here.
 
 A check that fails is followed by the command that shows it alone.
 
 Then:
 
-1. python tests/setversion.py X.Y.Z, then python tests/validate.py;
+1. python tests/setversion.py X.Y.Z, then python tests/validate.py and
+   tests/scenarios/whatsnew.lua;
 2. git commit -a -m "Manners X.Y.Z", with a Co-Authored-By line when one is
    given by --coauthor or the MANNERS_COAUTHOR environment variable (the name
    and address, or the whole line);
@@ -308,13 +311,19 @@ def ci_state(sha):
     return ("success" if newest.get("conclusion") == "success" else "failure"), newest["databaseId"]
 
 
+DAY_LINE = re.compile(r"^\+\*\d{1,2} [A-Z][a-z]+ \d{4}\*$")
+
+
 def version_only(base, sha, old, new):
     """Whether commit sha changes nothing but the version since base: every
-    line it adds names the new version, and every line it takes out names the
-    old one or is CHANGELOG.md's '## Unreleased' (what setversion.py writes)."""
+    line it adds names the new version or is the day under its heading, and every
+    line it takes out names the old one or is CHANGELOG.md's '## Unreleased' (what
+    setversion.py writes). WhatsNew.lua is left out: it is the notes over again,
+    and main() runs its scenario before the commit."""
     if not old or not new or old == new:
         return False
-    r = run(["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", base, sha])
+    r = run(["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", base, sha,
+             "--", ".", ":(exclude)WhatsNew.lua"])
     if r.returncode != 0:
         return False
     changed = False
@@ -322,7 +331,7 @@ def version_only(base, sha, old, new):
         if line.startswith(("+++", "---", "diff ", "index ", "@@")):
             continue
         if line.startswith("+"):
-            if new not in line:
+            if new not in line and line[1:].strip() and not DAY_LINE.match(line):
                 return False
             changed = True
         elif line.startswith("-"):
@@ -532,7 +541,8 @@ def main(argv=None):
     commit = ["git", "commit", "-a", "-m", title] + (["-m", coauthor] if coauthor else [])
     steps = [
         ("Set the version", [[sys.executable, "tests/setversion.py", version],
-                             [sys.executable, "tests/validate.py"]]),
+                             [sys.executable, "tests/validate.py"],
+                             [sys.executable, "tests/runscenarios.py", "--file", "whatsnew.lua"]]),
         ("Commit", [commit]),
         ("Push master", [["git", "push", "origin", "master"]]),
         ("Wait for CI on that commit (skipped when only the version changed since a green CI run)",
@@ -581,6 +591,15 @@ def main(argv=None):
             say("    | " + line)
         say("Stopped: validate.py fails with the new version. Nothing is committed;"
             " git diff shows what setversion.py changed, python tests/validate.py the failure.")
+        return 1
+    # The one file whose new lines are not the version: CI may be skipped below.
+    r = run([sys.executable, "tests/runscenarios.py", "--file", "whatsnew.lua"])
+    say("    What's new: " + ("ok" if r.returncode == 0 else "red"))
+    if r.returncode != 0:
+        for line in (r.stdout + r.stderr).splitlines()[-20:]:
+            say("    | " + line)
+        say("Stopped: WhatsNew.lua is not what the notes say. Nothing is committed; see it with"
+            " python tests/runscenarios.py --file whatsnew.lua.")
         return 1
 
     # 2. commit
