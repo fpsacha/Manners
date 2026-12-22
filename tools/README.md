@@ -290,6 +290,19 @@ too. Re-aim a gone mutation at the new
 code so it applies the same fault; never delete it, and never leave it for the
 full selftest to find.
 
+## tga.py
+
+```
+python tools/tga.py                  # every shipped .tga
+python tools/tga.py Textures/Menu    # a folder, or single files
+```
+
+Every tool that writes a texture saves it through this (`tga.save`, `tga.data`). It
+rounds a colour to the nearest 4, and one under 64 to the nearest 2: a painting's
+colour wanders by a step or two from pixel to pixel, which nobody sees and no zip can
+compress, and it was a quarter of the download. Run by hand it does the same to files
+that came from elsewhere; on what is rounded already it changes nothing.
+
 ## libraries_watch.py
 
 ```

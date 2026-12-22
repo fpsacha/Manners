@@ -35,6 +35,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "art", "achievements")
 OUT = os.path.join(ROOT, "Modules", "Achievements", "Textures")
@@ -468,7 +470,7 @@ def stale(made):
         if not os.path.exists(path):
             out.append(name + " (missing)")
             continue
-        a, b = np.asarray(im).astype(int), np.asarray(Image.open(path).convert("RGBA")).astype(int)
+        a, b = tga.rounded(im).astype(int), np.asarray(Image.open(path).convert("RGBA")).astype(int)
         if a.shape != b.shape or np.abs(a - b).max() > TOLERANCE:
             out.append(name)
     for file in sorted(os.listdir(OUT)) if os.path.isdir(OUT) else []:
@@ -492,7 +494,7 @@ def main():
         return 1 if wrong else 0
     os.makedirs(OUT, exist_ok=True)
     for name, im in made.items():
-        im.save(os.path.join(OUT, name + ".tga"), "TGA", compression=None)
+        tga.save(im, os.path.join(OUT, name + ".tga"))
     with open(os.path.join(ART, "pieces.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(info, f, indent=1)
         f.write("\n")

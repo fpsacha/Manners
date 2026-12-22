@@ -66,6 +66,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, "art", "looks")
 OUT = os.path.join(ROOT, "Textures", "Painted")
@@ -849,13 +851,6 @@ def round_mask(n=MASK_PX):
     return out
 
 
-def tga_bytes(arr):
-    import io
-    buf = io.BytesIO()
-    Image.fromarray(arr, "RGBA").save(buf, "TGA", compression=None)
-    return buf.getvalue()
-
-
 def debug(key, textures, data, measured, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     rgba = measured["rgba"]
@@ -914,7 +909,7 @@ def main():
         folder = os.path.join(OUT, key[:1].upper() + key[1:])
         for name, arr in textures.items():
             path = os.path.join(folder, name + ".tga")
-            body = tga_bytes(arr)
+            body = tga.data(arr)
             if args.check:
                 try:
                     with open(path, "rb") as f:
@@ -932,7 +927,7 @@ def main():
     # The round socket's mask for the icon (a disc, the shape the paintings'
     # round sockets have), shared by every painted look that cuts its icon round.
     mask_path = os.path.join(OUT, "Mask.tga")
-    mask_body = tga_bytes(round_mask())
+    mask_body = tga.data(round_mask())
     if args.check:
         try:
             with open(mask_path, "rb") as f:

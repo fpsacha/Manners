@@ -79,6 +79,8 @@ import os
 import numpy as np
 from PIL import Image
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SS = 4
@@ -538,7 +540,7 @@ def save(path, rgb, alpha):
             raise ValueError("%s is %dx%d: sides must be powers of two up to 256" % (path, w, h))
     arr = finish(rgb, alpha, w, h)
     os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
-    Image.fromarray(arr, "RGBA").save(path, "TGA", compression=None)
+    tga.save(arr, path)
     name = os.path.basename(path)[:-4] if path.lower().endswith(".tga") else os.path.basename(path)
     minfeatures[os.path.abspath(path)] = min(_pending) if _pending else None
     del _pending[:]

@@ -1,5 +1,5 @@
 # What the package is made of, third pass (December 2026): the tocs, the archive a
-# release opens before it is uploaded, the pinned libraries, the textures' grain and
+# release opens before it is uploaded, the pinned libraries and
 # an install that lacks a folder. Every fault put back has to be caught by the
 # scenario in tests/scenarios/third-package.lua, or the check of
 # tests/release-gates.py, written for it.

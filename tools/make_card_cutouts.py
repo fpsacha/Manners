@@ -21,6 +21,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_look_previews as mlp  # noqa: E402
+import tga  # noqa: E402
 
 OUT = os.path.join(mlp.ROOT, "Textures", "Cards")
 
@@ -65,7 +66,7 @@ def main():
             snap = snaps[key]
             image = cutout(rp, snap, mlp.hidden(snap, lines.get(key)))
             name = "Card_%s%s.tga" % (key, mlp.EARLIER if late else "")
-            image.save(os.path.join(OUT, name), "TGA", compression=None)
+            tga.save(image, os.path.join(OUT, name))
             print("  Textures/Cards/" + name)
     wanted = set(names(keys, earlier))
     for name in sorted(os.listdir(OUT)):

@@ -91,6 +91,8 @@ import os
 import numpy as np
 from PIL import Image
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Textures", "Letter")
 SS = 4
@@ -294,7 +296,7 @@ def grey(l):
 def save(name, arr):
     """32-bit RGBA, uncompressed, which every client loads."""
     h, w = arr.shape[:2]
-    Image.fromarray(arr, "RGBA").save(os.path.join(OUT, name + ".tga"), "TGA", compression=None)
+    tga.save(arr, os.path.join(OUT, name + ".tga"))
     written.append((name, w, h))
     sheet_items.append((name, arr))
 

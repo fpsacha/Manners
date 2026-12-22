@@ -1033,6 +1033,8 @@ def draw(keys, out, entries, lines, earlier=False):
     drawn at all, the window writes them live, so what is recorded is checked
     against where they would have been laid out. `earlier`: the earlier art's
     pictures, Preview_<key>_earlier."""
+    import tga      # needs Pillow, as the drawing does
+
     rp = renderer()
     written = []
     for key in keys:
@@ -1041,7 +1043,7 @@ def draw(keys, out, entries, lines, earlier=False):
         snap["look"] = key
         view = bare_picture(rp, snap, lines.get(key))
         skip = hidden(snap, lines.get(key))
-        view.save(os.path.join(out, "Preview_%s%s.tga" % (key, EARLIER if earlier else "")), "TGA", compression=None)
+        tga.save(view, os.path.join(out, "Preview_%s%s.tga" % (key, EARLIER if earlier else "")))
         written.append(key)
         check_tile(rp, snap, key, entries.get(key))
         for name, which in LINES:

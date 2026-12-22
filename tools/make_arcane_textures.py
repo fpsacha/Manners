@@ -61,6 +61,8 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Textures", "Arcane")
 DENSITY = 4  # texels per UI unit
@@ -135,7 +137,7 @@ def save(name, rgb, alpha):
     rgb = np.where(a[..., None] > 0.002, rgb, fill)
     data = np.dstack([np.clip(rgb, 0, 1), a])
     img = Image.fromarray((data * 255 + 0.5).astype(np.uint8), "RGBA")
-    img.save(os.path.join(OUT, "Arcane_" + name + ".tga"), "TGA", compression=None)
+    tga.save(img, os.path.join(OUT, "Arcane_" + name + ".tga"))
     written.append((name, w, h))
 
 
