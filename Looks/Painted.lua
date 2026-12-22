@@ -20,6 +20,8 @@
 --                      them) its painted frame replaces: kept hidden while the
 --                      painting is up, whatever the look's own code shows.
 --   paintedIconFill    how much of the socket's width the icon fills (0.98).
+--   paintedWordsEnd    where the words end, in core heights from the bar's right, on
+--                      a look whose well stops short of its keycap (Painted.Layout).
 --   PaintedPlace(g, p, above) -> textX, chipRoom   optional. After the look's own
 --                      Apply and after this file has laid the pieces and put the
 --                      icon in the socket: move what the look keeps (its lights,
@@ -133,7 +135,9 @@ end
 -- past its edges, as far as is wanted and no further than the data allows (the
 -- left one never past the socket's hole, the right one never past the
 -- keycap), the left first; the prompt itself (the secure button) is the size the
--- player set. On a painting with slim ends nothing hangs.
+-- player set. On a painting with slim ends nothing hangs. `wordsEnd`: a look
+-- whose words stop short of its keycap (Leather, at its well's end) says where, in
+-- core heights from the bar's right.
 local ROOM_EMS = 9.5
 -- The least a keycap is drawn across, in core heights: painted smaller, its key
 -- could not be read beside the name. It grows from its right side, so what is
@@ -141,14 +145,14 @@ local ROOM_EMS = 9.5
 -- keycap on a line) from its foot.
 local KEY_LEAST = 0.40
 
-function Painted.Layout(d, W, H, fontSize)
+function Painted.Layout(d, W, H, fontSize, wordsEnd)
 	local unit = math.max(1, H)
 	local grow = math.max(1, KEY_LEAST / d.keycap.w)
 	local keyW = d.keycap.w * grow
 	local keyX = d.keycap.x + (keyW - d.keycap.w) / 2
 	local keyY = d.keycap.y - (d.bare and (grow - 1) * d.keycap.h / 2 or 0)
 	local keyRight = keyX + keyW / 2
-	local short = ROOM_EMS * (fontSize or 0) - (W - (d.textX + keyRight) * unit)
+	local short = ROOM_EMS * (fontSize or 0) - (W - (d.textX + math.max(wordsEnd or 0, keyRight)) * unit)
 	local hl, hr = 0, 0
 	if short > 0 then
 		hl = math.min(short, (d.hangLeft or 0) * unit)
@@ -248,11 +252,12 @@ local KEY_ROOM_EMS = 4
 
 -- Whether the painted keycap is up: the painting up, a key bound to the prompt,
 -- and Show my key on the prompt (Looks.KeyWanted) asking for it; and not over
--- an outcome, which the look's own letter leaves too.
+-- an outcome, which the look's own letter leaves too, nor where the look found no
+-- room for the key's label (keyAside, the Warrior's).
 function Painted.KeyShown(look)
 	local art = look and look.paintedArt
 	return art ~= nil and art.on == true and art.keyFits ~= false and Looks.KeyWanted(look)
-		and Looks.BoundKey() ~= nil and not look.outcomeOn
+		and Looks.BoundKey() ~= nil and not look.outcomeOn and not look.keyAside
 end
 
 -- Whether the words keep KEY_ROOM_EMS beside the keycap where they start at
@@ -462,7 +467,7 @@ function Painted.Wrap(look, d)
 		Each(self, Muffle)
 		art.on = true
 		local textX, chipRoom = apply(self, p, above)
-		local g = Painted.Layout(d, p.width, p.height, p.fontSize)
+		local g = Painted.Layout(d, p.width, p.height, p.fontSize, self.paintedWordsEnd)
 		g.round = Looks.roundAlways[self.key] == true or p.roundIcon == true
 		art.g = g
 		Place(art, self.kit.art, g)

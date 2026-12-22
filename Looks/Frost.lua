@@ -1025,6 +1025,8 @@ function Frost:Apply(p, above)
 	-- The tags: left of where the shards begin.
 	local chipH = sub + 7
 	self.chipH = chipH
+	-- (The painting's own, PaintedPlace: the earlier art keeps its one inset.)
+	self.lineFloor, self.chipRight, self.chipDy = nil, nil, nil
 	PlaceThree(self.keyChip, self.keyBox, chipH)
 	-- With the words (a painted frame moves it to its keycap's frame).
 	self.keyText:SetParent(kit.textLayer)
@@ -1426,6 +1428,9 @@ function Frost:Painted(entry)
 	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1574,18 +1579,22 @@ function Frost:PaintedPlace(g, p, above)
 	-- The key's letter on the painted keycap (its own tag is the painting's);
 	-- the lines and the count's tag keep left of it.
 	self.chipInset = math.ceil(self.W - keyL) + 3
+	-- With no keycap on it (no key bound, no room for one, a verdict) the place is
+	-- the words', and the count's tag stands there.
+	self.lineFloor, self.chipRight, self.chipDy = math.ceil(self.W - keyR) + 3, math.ceil(self.W - keyR), self.H / 2 - g.keyY
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	-- The letter is part of the keycap: a fight's dim of the words (textLayer's
 	-- alpha) would leave a dark letter grey on the light glass.
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list from the socket to the keycap's far side.
 	self.rowX, self.listX0 = math.max(g.textX, 24), math.max(2, g.socketX)
 	if above and showIcon then
 		self.listX0 = self.discRight + 1
-		self.rowX = math.max(self.rowX, self.listX0 + 17)
+		-- The crystals clear of the sheet's icy rim.
+		self.rowX = math.max(self.rowX, self.listX0 + 9 + (self.sub + 2) / 2 + 6)
 	end
 	self.listX1 = math.max(self.rowX + 30, keyR + 3)
 	self.listGap = math.max(0, (above and -g.y0 or (g.y1 - self.H)) * 0.85)
@@ -1621,7 +1630,7 @@ function Frost:PlaceLines(right)
 	local kit = self.kit
 	local name, sub, fit = kit.name, kit.sub, kit.fit
 	-- The shards stand at the far end.
-	local inset = math.max(right, self.chipInset or 18)
+	local inset = math.max(right, self.lineFloor or self.chipInset or 18)
 	if self.keyUp then inset = math.max(inset, self.keyRoom or 0) end
 	if self.countMode == "pair" then inset = math.max(inset, self:PairRoom()) end
 	-- The two points never cross: the name keeps 20 units, the room at the
@@ -1653,13 +1662,20 @@ end
 function Frost:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1680,7 +1696,10 @@ function Frost:NameFits(room)
 	-- At the size the player set, not at the name's smallest: a tag gives way
 	-- before the name is drawn smaller (held to its smallest, a short name
 	-- beside two tags was drawn at 11 pt of 13).
-	return width * base / size <= self.W - self.textX - math.max(room, self.chipInset or 18) + 0.5
+	-- On the painting only the count asks for room of the name's, and it gives way
+	-- to a name it would cut: most names with a surname lost the count.
+	if ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end
+	return width * base / size <= self.W - self.textX - math.max(room, self.lineFloor or self.chipInset or 18) + 0.5
 end
 
 -- The key bound to the prompt, as the game spells it short, or nil: only
@@ -1691,6 +1710,8 @@ function Frost:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1703,7 +1724,7 @@ end
 -- The room the lines leave at the right for the key's tag with the count's
 -- beside it.
 function Frost:PairRoom()
-	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipInset - 3
+	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or self.chipInset) - 3
 end
 
 -- Run on every repaint. The count's tag at the right, or, with the key's tag
@@ -1763,9 +1784,12 @@ function Frost:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.75, (kit.TextWidth(count) or self.sub) + 10)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.75, 10
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
-		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipInset + 7)
+		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + (self.chipRight or self.chipInset) + 7)
 	end
 	local mode
 	if on then
@@ -1784,7 +1808,7 @@ function Frost:Chip(on)
 			if mode == "pair" then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -4, 0)
 			else
-				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipInset, 0)
+				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -(self.chipRight or self.chipInset), self.chipDy or 0)
 			end
 			PlaceThree(self.chip, self.chipBox, h)
 			count:ClearAllPoints()
@@ -1973,6 +1997,9 @@ function Frost:Attention(isNew, arrived, flashStyle)
 	local was = self.owed
 	self.owed = true
 	if not was then self:Idle() end
+	-- Asked of Attention once, and it may be in a refusal's own repaint: the
+	-- breath is the new favour's when the light comes back.
+	if isNew then self.pulseSpent, self.calmLit = nil, nil end
 	-- A refusal cracked the slab: nothing creeps or breathes until the next
 	-- PaintReason mends it.
 	if self.refused then
@@ -1980,9 +2007,8 @@ function Frost:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	if isNew then
-		self.pulseSpent, self.calmLit = nil, nil
 		-- The frost spreads for a new favour, never a new face.
-		if full and self.rimeOK then
+		if full and self.rimeOK and not (self.outcomeOn or self.kit.OutcomeLive()) then
 			self:StopLights()
 			StopAll(self.calm)
 			self.grown, self.shedded = true, nil
@@ -2016,6 +2042,9 @@ function Frost:Attention(isNew, arrived, flashStyle)
 			StopAll(self.pulse)
 			self:Grown()
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -2185,9 +2214,10 @@ function Frost:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	if self.grown and not self.meltAnim:IsPlaying() then self.rimeFrame:SetAlpha(1) end
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
@@ -2198,7 +2228,7 @@ function Frost:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()
@@ -2207,7 +2237,16 @@ function Frost:PaintOutcome(kind, lead, sub, who, stamp)
 end
 
 function Frost:ClearOutcome()
+	local was = self.outcomeOn
 	self.outcomeOn = nil
+	-- The landing burst every snowflake, and somebody else owed came up under
+	-- the verdict, where no arrival plays: theirs grow as it goes.
+	if was and self.shedded and self.owed then
+		self.shedded = nil
+		for _, t in ipairs(self.flakes) do t:SetAlpha(0) end
+		PlayAll(self.seedIn)
+		for _, h in ipairs(self.flakeSheets) do h:Play() end
+	end
 end
 
 ---------------------------------------------------------------------------

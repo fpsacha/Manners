@@ -44,8 +44,8 @@ mutate("Looks/Lightbringer.lua",
        expect="the key's letter is at", script=S)
 
 mutate("Looks/Lightbringer.lua",
-       "\tself.chipInset = math.ceil(self.W - keyL) + 3\n\tself.keyBox:ClearAllPoints()\n",
-       "\tself.keyBox:ClearAllPoints()\n",
+       "\tself.chipInset = math.ceil(self.W - keyL) + 3\n",
+       "",
        "painted-lightbringer: the words and the count's tag over the keycap",
        expect="past the keycap at", script=S)
 

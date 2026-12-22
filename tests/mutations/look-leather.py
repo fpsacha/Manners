@@ -398,7 +398,7 @@ _m(LEATHER,
 # --- the motion ------------------------------------------------------------
 
 _m(LEATHER,
-   "\t\tif not self.outcomeOn then\n\t\t\tif full then\n",
+   "\t\tif not (self.outcomeOn or self.kit.OutcomeLive()) then\n\t\t\tif full then\n",
    "\t\tif true then\n\t\t\tif full then\n",
    "an arrival played over an outcome",
    expect=S_ARRIVE)

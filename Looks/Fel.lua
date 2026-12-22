@@ -204,6 +204,8 @@ local BED_ALPHA = 0.20
 -- rest, owed, after a refusal and in a fight.
 local FLOW_TILE, FLOW_DU, FLOW_DV, FLOW_OWED = 44, 0.013, 0.026, 2.6
 local FLOW_REST, FLOW_LIT, FLOW_SPENT, FLOW_COMBAT = 0.30, 0.50, 0.20, 0.13
+-- The list's cracks, against the slab's own.
+local LIST_FLOW = 0.3
 -- The embers: how many, how far they rise as a part of the button's height,
 -- their peak. No two share a measure.
 local EMBERS, EMBER_RISE, EMBER_PEAK = 5, 0.95, 0.95
@@ -1077,6 +1079,8 @@ function Fel:Apply(p, above)
 	-- The tags: left of the horns.
 	local chipH = sub + 7
 	self.chipH = chipH
+	-- (The painting's own, PaintedPlace: the earlier art keeps its one inset.)
+	self.lineFloor, self.chipRight, self.chipDy = nil, nil, nil
 	PlaceThree(self.keyChip, self.keyBox, chipH)
 	-- With the words (a painted frame moves it to its keycap's frame), and the
 	-- list from the slab's own ends (a painted frame gives it others).
@@ -1226,6 +1230,9 @@ function Fel:Painted(entry)
 	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1269,7 +1276,12 @@ function Fel:Styled(p)
 	self.keyText:SetTextColor(tr, tg, tb, 1)
 	self.keyText:SetShadowOffset(0, 0)
 	local r, g, b = kit.Legible(0.88, 0.93, 0.82, 4.5)
-	for _, fs in ipairs(kit.rows) do fs:SetTextColor(r, g, b, 1) end
+	-- A full dark shadow under the rows: fire runs behind them.
+	for _, fs in ipairs(kit.rows) do
+		fs:SetTextColor(r, g, b, 1)
+		fs:SetShadowColor(0, 0.03, 0, 1)
+		fs:SetShadowOffset(1, -1)
+	end
 	ink.rowReason = "|cffa3b396"
 end
 
@@ -1427,13 +1439,16 @@ function Fel:PaintedPlace(g, p, above)
 	-- The key's letter on the painted keycap (its own tag is the painting's);
 	-- the lines and the count's tag keep left of it.
 	self.chipInset = math.ceil(self.W - keyL) + 3
+	-- With no keycap on it (no key bound, no room for one, a verdict) the place is
+	-- the words', and the count's tag stands there.
+	self.lineFloor, self.chipRight, self.chipDy = math.ceil(self.W - keyR) + 3, math.ceil(self.W - keyR), self.H / 2 - g.keyY
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	-- The letter is part of the keycap: a fight's dim of the words (textLayer's
 	-- alpha) would leave it grey on the stone.
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 
 	-- The list from the socket to the keycap's far side, clear of what the
 	-- painting hangs under (or over) the bar.
@@ -1474,7 +1489,7 @@ function Fel:PlaceLines(right)
 	local kit = self.kit
 	local name, sub, fit = kit.name, kit.sub, kit.fit
 	-- The horns stand at the far end.
-	local inset = math.max(right, self.chipInset or 18)
+	local inset = math.max(right, self.lineFloor or self.chipInset or 18)
 	if self.keyUp then inset = math.max(inset, self.keyRoom or 0) end
 	if self.countMode == "pair" then inset = math.max(inset, self:PairRoom()) end
 	-- The two points never cross: the name keeps 20 units, the room at the
@@ -1506,13 +1521,20 @@ end
 function Fel:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1533,7 +1555,10 @@ function Fel:NameFits(room)
 	-- At the size the player set, not at the name's smallest: a tag gives way
 	-- before the name is drawn smaller (held to its smallest, a short name
 	-- beside two tags was drawn at 11 pt of 13).
-	return width * base / size <= self.W - self.textX - math.max(room, self.chipInset or 18) + 0.5
+	-- On the painting only the count asks for room of the name's, and it gives way
+	-- to a name it would cut: most names with a surname lost the count.
+	if ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end
+	return width * base / size <= self.W - self.textX - math.max(room, self.lineFloor or self.chipInset or 18) + 0.5
 end
 
 -- The key bound to the prompt, as the game spells it short, or nil: only
@@ -1544,6 +1569,8 @@ function Fel:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1556,7 +1583,7 @@ end
 -- The room the lines leave at the right for the key's tag with the count's
 -- beside it.
 function Fel:PairRoom()
-	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipInset - 3
+	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or self.chipInset) - 3
 end
 
 -- Run on every repaint. The count's tag at the right, or, with the key's tag
@@ -1604,9 +1631,12 @@ function Fel:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.75, (kit.TextWidth(count) or self.sub) + 10)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.75, 10
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
-		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipInset + 7)
+		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + (self.chipRight or self.chipInset) + 7)
 	end
 	local mode
 	if on then
@@ -1625,7 +1655,7 @@ function Fel:Chip(on)
 			if mode == "pair" then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -4, 0)
 			else
-				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipInset, 0)
+				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -(self.chipRight or self.chipInset), self.chipDy or 0)
 			end
 			PlaceThree(self.chip, self.chipBox, h)
 			count:ClearAllPoints()
@@ -1678,7 +1708,9 @@ function Fel:Kindle()
 	Colour(self.flowTex, flow, flow, flow)
 	self.flowTex:SetDesaturated(self.combat and true or false)
 	if self.listFlow then
-		Colour(self.listFlow, flow * 0.7, flow * 0.7, flow * 0.7)
+		-- A dull ember: the names of who is next stand on the cracks.
+		local dull = flow * LIST_FLOW
+		Colour(self.listFlow, dull, dull, dull)
 		self.listFlow:SetDesaturated(self.combat and true or false)
 	end
 end
@@ -1849,6 +1881,9 @@ function Fel:Attention(isNew, arrived, flashStyle)
 		self:Kindle()
 		self:Idle()
 	end
+	-- Asked of Attention once, and it may be in a refusal's own repaint: the
+	-- breath is the new favour's when the light comes back.
+	if isNew then self.pulseSpent, self.calmLit = nil, nil end
 	-- A refusal put the circle out: it neither turns nor breathes until the
 	-- next PaintReason lights it again.
 	if self.refused then
@@ -1857,7 +1892,6 @@ function Fel:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	if isNew then
-		self.pulseSpent, self.calmLit = nil, nil
 		-- The circle is lit for a new favour, never a new face.
 		if full and not self.refused and not (self.outcomeOn or self.kit.OutcomeLive()) then
 			self:StopLights()
@@ -1889,6 +1923,9 @@ function Fel:Attention(isNew, arrived, flashStyle)
 			self.calmLit = true
 			StopAll(self.pulse)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -2048,9 +2085,10 @@ function Fel:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
 	if self.refused then self:Spend() end
@@ -2060,7 +2098,7 @@ function Fel:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()

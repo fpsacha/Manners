@@ -434,8 +434,8 @@ mutate("Looks/Frost.lua",
 # --- Calm and the fight ---
 
 mutate("Looks/Frost.lua",
-       "\t\tif full and self.rimeOK then\n\t\t\tself:StopLights()\n",
-       "\t\tif self.rimeOK then\n\t\t\tself:StopLights()\n",
+       "\t\tif full and self.rimeOK and not (self.outcomeOn or self.kit.OutcomeLive()) then\n\t\t\tself:StopLights()\n",
+       "\t\tif self.rimeOK and not (self.outcomeOn or self.kit.OutcomeLive()) then\n\t\t\tself:StopLights()\n",
        "look-frost: the frost spreading before the eye on Calm",
        expect="on Calm the frost spread before the eye", script=S)
 

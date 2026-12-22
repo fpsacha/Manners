@@ -1138,6 +1138,7 @@ function Archmage:Apply(p, above)
 	self.pulseSpent, self.calmLit = nil, nil
 	self:Dull(false)
 	if held then self:Combat(true) end
+	self.idleState = nil
 	self:Idle()
 
 	-- The count's room: a two-digit tag and its inset. Chip widens it for a
@@ -1167,10 +1168,14 @@ function Archmage:Rest()
 end
 
 -- The crystal at rest: its lights run on Full effects out of a fight, on a
--- crystal long enough to carry them, and are stopped otherwise (stopped, not
--- paused: each parks dark).
+-- crystal long enough to carry them and with the prompt up, and are stopped
+-- otherwise (stopped, not paused: each parks dark). Asked at every scan, so an
+-- answer that has not changed does nothing.
 function Archmage:Idle()
-	local on = self.active and self.idleOK and not self.combat and self.kit.FullEffects()
+	local on = self.active and self.idleOK and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()
+	local state = (on and 1 or 0) + (self.spillOK and 2 or 0)
+	if state == self.idleState then return end
+	self.idleState = state
 	for i, g in ipairs(self.idle) do
 		-- The ember is the setting's: none without the icon.
 		local run = on and (i > 1 or self.spillOK)
@@ -1203,8 +1208,12 @@ end
 -- panel is greeted, once. A favour arriving has its own lights, so the
 -- greeting is for a new face only.
 function Archmage:Painted(entry)
+	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1288,7 +1297,7 @@ function Archmage:Hide()
 	kit.textLayer:SetAlpha(1)
 	self.combat, self.hovered, self.outcomeOn, self.refused = nil, nil, nil, nil
 	self.listShown, self.countMode, self.keyUp = nil, nil, false
-	self.pulseSpent, self.calmLit = nil, nil
+	self.pulseSpent, self.calmLit, self.idleState = nil, nil, nil
 end
 
 ---------------------------------------------------------------------------
@@ -1406,7 +1415,7 @@ function Archmage:PaintedPlace(g, p, above)
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.9) + self.chipRight + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list from under the painting's one point to under the other, clear
 	-- of the socket's points that hang under (or over) the bar.
 	local deepest = (p.queueRows or 3) * self.pitch + 6
@@ -1422,6 +1431,7 @@ function Archmage:PaintedPlace(g, p, above)
 	end
 	-- What runs at rest, started again where it now falls.
 	for _, a in ipairs(self.idle) do a:Stop() end
+	self.idleState = nil
 	self:Idle()
 	return g.textX, self.roomBase
 end
@@ -1478,13 +1488,20 @@ end
 function Archmage:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1514,6 +1531,8 @@ function Archmage:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1526,7 +1545,9 @@ end
 -- The room the lines leave at the right for the key's tag with the count's
 -- beside it.
 function Archmage:PairRoom()
-	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or 8) + 3
+	-- (The painted keycap's room has the words' margin in it already.)
+	local margin = ns.Looks.Painted.On(self) and -3 or 3
+	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or 8) + margin
 end
 
 -- Run on every repaint. The count's tag at the right, or, with the key's tag
@@ -1574,7 +1595,10 @@ function Archmage:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.9, (kit.TextWidth(count) or self.sub) + 14)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.9, 14
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
 		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + 7 + (self.chipRight or 8))
 	end
@@ -1635,7 +1659,13 @@ function Archmage:Tint(r, g, b, ring, stripe)
 		for _, t in ipairs(self.charges) do Colour(t, cr, cg, cb) end
 	end
 	local fr, fg, fb = kit.Tint(cr, cg, cb, FLASH_WHITE)
-	for _, t in ipairs(self.sparks) do Colour(t, fr, fg, fb) end
+	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
+	-- the reason's back before anything else lights.
+	self.flashTint = { fr, fg, fb }
+	-- (The first charge is the last to flicker out.)
+	if not self.refusal[1]:IsPlaying() then
+		for _, t in ipairs(self.sparks) do Colour(t, fr, fg, fb) end
+	end
 	for _, t in ipairs(self.arcs) do Colour(t, fr, fg, fb) end
 	Colour(self.halo, cr, cg, cb)
 	Colour(self.haloHot, fr, fg, fb)
@@ -1738,6 +1768,11 @@ function Archmage:StopLights()
 	StopAll(self.arrive)
 	StopAll(self.landing)
 	StopAll(self.refusal)
+	-- What a refusal reddened is the reason's again.
+	local f = self.flashTint
+	if f then
+		for _, t in ipairs(self.sparks) do Colour(t, f[1], f[2], f[3]) end
+	end
 end
 
 function Archmage:Attention(isNew, arrived, flashStyle)
@@ -1774,6 +1809,9 @@ function Archmage:Attention(isNew, arrived, flashStyle)
 			self.calmLit = true
 			StopAll(self.pulse)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -1820,6 +1858,8 @@ function Archmage:StopAttention()
 	self.halo:SetAlpha(0)
 	self.spill:SetAlpha(SPILL_REST)
 	self.calmLit = nil
+	-- The prompt taken down ends here: nothing of the crystal runs under it.
+	if self.active then self:Idle() end
 end
 
 function Archmage:Flourish(kind)
@@ -1911,9 +1951,10 @@ function Archmage:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
 	if self.refused then self:Spend() end
@@ -1923,7 +1964,7 @@ function Archmage:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()

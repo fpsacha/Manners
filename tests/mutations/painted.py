@@ -159,8 +159,8 @@ mutate("Looks/Looks.lua",
        expect="on a look whose keycap is hidden, the key is drawn", script=S)
 
 mutate("Looks/Painted.lua",
-       "\t\tand Looks.BoundKey() ~= nil and not look.outcomeOn\n",
-       "\t\tand not look.outcomeOn\n",
+       "\t\tand Looks.BoundKey() ~= nil and not look.outcomeOn and not look.keyAside\n",
+       "\t\tand not look.outcomeOn and not look.keyAside\n",
        "painted: a blank keycap with no key bound",
        expect="with no key bound", script=S)
 

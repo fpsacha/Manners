@@ -743,6 +743,7 @@ function Forge:Apply(p, above)
 	self.core:SetTexture(ART .. "SlotCore")
 	self.keyText:SetParent(kit.textLayer)
 	self.chipInset, self.lineFloor, self.listGap, self.listX0, self.listX1 = CHIP_INSET, 10, 0, 0, W
+	self.chipRight, self.chipDy, self.keyAside = CHIP_INSET, 0, nil
 	-- How far apart the list's rows are, which is also how tall each name's
 	-- click area is (Prompt/Rows.lua), and how far left of the text it starts.
 	self.pitch = sub + 7
@@ -991,6 +992,7 @@ function Forge:Apply(p, above)
 	self.pulseSpent, self.calmLit = nil, nil
 	self:Dull(false)
 	if held then self:Combat(true) end
+	self.idleState = nil
 	self:Idle()
 
 	-- The count's room: a two-digit tag and its inset. Chip widens it for a
@@ -1010,10 +1012,14 @@ function Forge:RestIdle()
 end
 
 -- The forge at rest: its embers, its flicker and its glint run on Full effects
--- out of a fight, and are stopped otherwise (stopped, not paused: each parks
--- dark). The glint only on a plate long enough to carry it.
+-- out of a fight with the prompt up, and are stopped otherwise (stopped, not
+-- paused: each parks dark). The glint only on a plate long enough to carry it.
+-- Asked at every scan, so an answer that has not changed does nothing.
 function Forge:Idle()
-	local on = self.active and not self.combat and self.kit.FullEffects()
+	local on = self.active and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()
+	local state = (on and 1 or 0) + (self.idleOK and 2 or 0)
+	if state == self.idleState then return end
+	self.idleState = state
 	self.seamGlow:SetAlpha(on and SEAM_GLOW or 0)
 	for _, g in ipairs(self.idle) do
 		local run = on and (g ~= self.glintLoop or self.idleOK)
@@ -1038,8 +1044,12 @@ end
 -- panel is greeted, once. A favour arriving has its own heat, so the greeting
 -- is for a new face only.
 function Forge:Painted(entry)
+	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1125,7 +1135,7 @@ function Forge:Hide()
 	kit.textLayer:SetAlpha(1)
 	self.combat, self.hovered, self.outcomeOn, self.refused = nil, nil, nil, nil
 	self.listShown, self.countMode, self.keyUp = nil, nil, false
-	self.pulseSpent, self.calmLit = nil, nil
+	self.pulseSpent, self.calmLit, self.idleState = nil, nil, nil
 end
 
 ---------------------------------------------------------------------------
@@ -1237,12 +1247,14 @@ function Forge:PaintedPlace(g, p, above)
 	-- the lines and the count's tag keep left of it. The letter is part of the
 	-- keycap: a fight's dim of the words would leave it grey on the steel.
 	self.chipInset = math.ceil(W - keyL) + 3
-	self.lineFloor = self.chipInset
+	-- With no keycap on it (no key bound, no room for one, a verdict) the place is
+	-- the words', and the count's tag stands there.
+	self.lineFloor, self.chipRight, self.chipDy = math.ceil(W - keyR) + 3, math.ceil(W - keyR), H / 2 - g.keyY
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list's plate from the socket's frame to the keycap's far side, hung
 	-- clear of what the painting hangs past the bar.
 	self.listX0 = math.max(0, g.socketX - frame)
@@ -1311,13 +1323,20 @@ end
 function Forge:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1347,6 +1366,8 @@ function Forge:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1361,7 +1382,7 @@ end
 function Forge:PairRoom()
 	-- On the painted keycap the count's tag stands just left of it: the room
 	-- of a tag at the right is the room of both.
-	if ns.Looks.Painted.On(self) then return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipInset end
+	if ns.Looks.Painted.On(self) then return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipRight - 3 end
 	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - 5
 end
 
@@ -1411,8 +1432,11 @@ function Forge:Chip(on)
 			-- lines again, beside it.
 			kit.fit.right = nil
 		end
-		keyUp = self:NameFits(self.keyRoom)
+		-- The painted keycap is there whatever the name: its letter with it. A label
+		-- too long for it needs room of its own, and with none the keycap goes too.
+		keyUp = (ns.Looks.Painted.On(self) and not self.keyWide) or self:NameFits(self.keyRoom)
 	end
+	self.keyAside = key ~= nil and not keyUp
 	if keyUp ~= self.keyUp then
 		self.keyUp = keyUp
 		kit.fit.right = nil
@@ -1430,9 +1454,12 @@ function Forge:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.75, (kit.TextWidth(count) or self.sub) + 10)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.75, 10
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
-		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipInset + 7)
+		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipRight + 7)
 	end
 	local mode
 	if on then
@@ -1451,7 +1478,7 @@ function Forge:Chip(on)
 			if mode == "pair" then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -4, 0)
 			else
-				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipInset, 0)
+				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipRight, self.chipDy)
 			end
 			PlaceThree(self.chip, self.chipBox, h)
 			count:ClearAllPoints()
@@ -1579,8 +1606,9 @@ function Forge:Attention(isNew, arrived, flashStyle)
 	end
 	if isNew then
 		self.pulseSpent, self.calmLit = nil, nil
-		-- Heat rises from the slot for a new favour, never for a new face.
-		if full then PlayAll(self.arrive) end
+		-- Heat rises from the slot for a new favour, never for a new face, nor
+		-- over a verdict.
+		if full and not (self.outcomeOn or self.kit.OutcomeLive()) then PlayAll(self.arrive) end
 	end
 	if flashStyle ~= "pulse" then
 		-- "Once": one rise and fall for the new favour, and still after.
@@ -1598,6 +1626,9 @@ function Forge:Attention(isNew, arrived, flashStyle)
 			self.calmLit = true
 			StopAll(self.pulse)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -1636,6 +1667,8 @@ function Forge:StopAttention()
 	self.core:SetAlpha(CORE_REST)
 	self.bezelWarm:SetAlpha(0)
 	self.calmLit = nil
+	-- The prompt taken down ends here: nothing of the forge runs under it.
+	if self.active then self:Idle() end
 end
 
 function Forge:Flourish(kind)
@@ -1721,9 +1754,10 @@ function Forge:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
 	if self.refused then
@@ -1735,7 +1769,7 @@ function Forge:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()

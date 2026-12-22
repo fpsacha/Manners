@@ -107,6 +107,9 @@ local Leather = ns.Looks.Register("leather", {
 	paintedHides = { "shadow", "body", "sheen", "threadParts", "glowParts", "eyelet", "enamel", "gloss",
 		"studs", "buckle", "feathers", "brand", "keyChip" },
 	paintedIconFill = 0.92,
+	-- The words end with the well (PAINT.wellEnd and its margin), short of the paw
+	-- print and the keycap.
+	paintedWordsEnd = 1.715,
 })
 
 -- The art is drawn 128 texels tall and shown at the prompt's height: one unit
@@ -1361,6 +1364,10 @@ function Leather:Styled(p)
 	if ok then
 		fit.paths[kit.name] = face
 		fit.base[kit.name], fit.size[kit.name] = nameSize, nameSize
+		-- Drawn larger than the size the player set, it may shrink as far as any
+		-- other look's name does: four fifths of that size, not of its own. (The
+		-- painted well is the shorter: the earlier art's line has the room.)
+		if ns.Looks.Painted.On(self) then fit.least[kit.name] = math.max(7, math.floor(p.fontSize * 0.8 + 0.5)) end
 	end
 	local sub = self.sub or SubSize(p.fontSize)
 	if not self.keyText:SetFont(fit.path or STANDARD_TEXT_FONT, sub, "") or not self.keyText:GetFont() then
@@ -1472,17 +1479,20 @@ end
 
 -- The embers, the strike's flash and the smoke on the painting's paw print:
 -- a warm glow over it while somebody is owed, the strike's light, the smoke
--- rising off it. Not where the right end was cut back over the print.
+-- rising off it. Not where the right end was cut back over the print, nor under
+-- the count, whose patch lies on it (Chip).
 function Leather:PaintedBrand()
 	local g = self.paintedArt and self.paintedArt.g
 	local up, cx = false, nil
 	if g then
 		local u = g.unit
 		cx = g.right - PAINT.pawX * u
-		up = cx - PAINT.pawW / 2 * u >= g.x2 - 0.5
+		up = self.pawRoom ~= nil and self.countMode ~= "paw"
 	end
 	if cx == self.brandRight and up == self.brandUp then return end
-	self.brandRight, self.brandUp, self.brandLit = cx, up, up
+	-- Lit all the same under the count: a verdict takes the count off the print
+	-- just after its landing has struck (Strike), and the smoke is there.
+	self.brandRight, self.brandUp, self.brandLit = cx, up, self.pawRoom ~= nil
 	self.ember:SetShown(up)
 	self.brandFlash:SetShown(up)
 	self.smoke:SetShown(up)
@@ -1520,7 +1530,15 @@ function Leather:PaintedPlace(g, p, above)
 	local wellRight = math.max(g.x2, g.right - PAINT.wellEnd * u)
 	local inset = math.ceil(W - wellRight + 0.12 * u)
 	self.ringInset, self.baseInset, self.chipRight = inset, inset, inset
-	-- The count's patch at the end of a line, inside the well.
+	-- The count's patch over the paw print, between the well and the keycap, as
+	-- wide as lies clear of both: in the well it lay on the ends of the words. Not
+	-- where the right end was cut back over the print: there it is at the end of a
+	-- line, inside the well.
+	self.pawX, self.pawY = g.right - PAINT.pawX * u, g.top + PAINT.pawY * u
+	self.pawRoom = nil
+	if self.pawX - PAINT.pawW / 2 * u >= g.x2 - 0.5 then
+		self.pawRoom = 2 * math.min(self.pawX - wellRight, g.keyX - g.keyW / 2 - self.pawX) - 2
+	end
 	self.chipTop = Clamp(self.nameC - self.chipH / 2, wellTop, math.max(wellTop, wellBottom - self.chipH))
 	self.subChipTop = self.twoLine and Clamp(subC - self.subChipH / 2, wellTop,
 		math.max(wellTop, wellBottom - self.subChipH)) or nil
@@ -1721,7 +1739,7 @@ function Leather:NameFits(room)
 	local name, fit = kit.name, kit.fit
 	local width, size, base = self.nameWidth, fit.size[name], fit.base[name]
 	if not (width and size and base and size > 0) then return true end
-	local least = math.max(7, math.floor(base * 0.8 + 0.5))
+	local least = fit.least[name] or math.max(7, math.floor(base * 0.8 + 0.5))
 	return width * least / size <= self.W - self.textX - math.max(room, self.baseInset) + 0.5
 end
 
@@ -1832,9 +1850,14 @@ function Leather:Chip(on)
 	-- for it is too, so the name never runs under a count of three digits.
 	if on then
 		local text = kit.count:GetText()
+		if type(text) == "string" and text:match("^%d+$") then
+			kit.count:SetText("+" .. text)
+			text = kit.count:GetText()
+		end
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipW2, (kit.TextWidth(kit.count) or self.sub) + 10)
+			self.countTextW = kit.TextWidth(kit.count) or self.sub
+			self.countW = math.max(self.chipW2, self.countTextW + 10)
 			local room = self:CountRoom()
 			if fit.chipRoom ~= room then
 				fit.chipRoom = room
@@ -1844,7 +1867,10 @@ function Leather:Chip(on)
 	end
 	local mode
 	if on then
-		if two then
+		if capped and self.pawRoom and self.countTextW + 4 <= self.pawRoom then
+			-- Its own place, off the lines.
+			mode = "paw"
+		elseif two then
 			self.subWidth = fit.drawn[kit.sub] or kit.TextWidth(kit.sub)
 			if self:SubFits(lane == "sub" and self:PairRoom() or self:CountRoom()) then
 				mode = "sub"
@@ -1863,9 +1889,12 @@ function Leather:Chip(on)
 		local count = kit.count
 		local h = mode == "sub" and self.subChipH or self.chipH
 		local w = math.floor(self.countW + 0.5)
+		if mode == "paw" then w = math.floor(math.min(w, self.pawRoom)) end
 		if mode ~= self.countMode or lane ~= self.countLane then
 			self.chipBox:ClearAllPoints()
-			if mode == "pair" or (mode == "sub" and lane == "sub") then
+			if mode == "paw" then
+				self.chipBox:SetPoint("CENTER", kit.art, "TOPLEFT", self.pawX, -self.pawY)
+			elseif mode == "pair" or (mode == "sub" and lane == "sub") then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -3, 0)
 			else
 				self.chipBox:SetPoint("TOPRIGHT", kit.art, "TOPRIGHT", -self.chipRight,
@@ -1936,6 +1965,17 @@ function Leather:Accent()
 		local mr, mg, mb = Bright(tint, a[1], a[2], a[3], 0.78)
 		sr, sg, sb = sr + (mr - sr) * 0.22, sg + (mg - sg) * 0.22, sb + (mb - sb) * 0.22
 	end
+	-- A verdict's in the outcome's own colour: in the reason's cream a refusal and
+	-- a buff that landed read the same. On the painting it stands in the well
+	-- alone: held to that ground, not to the paler hide of the patches (a red as
+	-- pale as that needs is no red).
+	if out then
+		local ink = kit.ink
+		local hide = ink.hi
+		if ns.Looks.Painted.On(self) then ink.hi = self.paintedArt.data.ink.hi end
+		sr, sg, sb = kit.Legible(a[1], a[2], a[3], 4.8)
+		ink.hi = hide
+	end
 	kit.sub:SetTextColor(sr, sg, sb, 1)
 	self.tint = { tr, tg, tb }
 end
@@ -1956,7 +1996,9 @@ function Leather:Combat(on)
 	if self.combat == on then return end
 	self.combat = on
 	local kit = self.kit
-	for _, fs in ipairs({ kit.name, kit.count, self.keyText }) do fs:SetAlpha(on and TEXT_COMBAT or 1) end
+	for _, fs in ipairs({ kit.name, kit.count }) do fs:SetAlpha(on and TEXT_COMBAT or 1) end
+	-- (The painted keycap's letter is part of the keycap: PaintedPlace.)
+	self.keyText:SetAlpha((on and not ns.Looks.Painted.On(self)) and TEXT_COMBAT or 1)
 	kit.icon:SetDesaturated(on or self.refused or false)
 	-- Dimmed by its colour, never its alpha: a see-through icon showed the
 	-- world through one half and the tag through the other.
@@ -2009,7 +2051,7 @@ function Leather:Attention(isNew, arrived, flashStyle)
 		self.glowSpent = nil
 		-- The arrival: once per new favour, never over an outcome and never on
 		-- Calm (fades only: a soft glow instead).
-		if not self.outcomeOn then
+		if not (self.outcomeOn or self.kit.OutcomeLive()) then
 			if full then
 				PlayAll(self.arrive, self:Held())
 			else

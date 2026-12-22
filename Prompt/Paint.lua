@@ -420,6 +420,9 @@ end
 
 function Prompt:Paint(entry, extra)
 	local p = ns.db.profile.prompt
+	-- A verdict that has run out is over before anything is laid out: a look
+	-- keeps its key away while one stands, and the count and the lines follow it.
+	self:OutcomeLive()
 
 	SetLine(R.nameText, self:RenderPrimary(entry, extra))
 	-- The name line is the entry's again, so a press follows the entry.

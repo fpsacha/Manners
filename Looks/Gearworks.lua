@@ -917,6 +917,8 @@ function Gearworks:Apply(p, above)
 	-- The tags: left of the gearbox.
 	local chipH = sub + 7
 	self.chipH = chipH
+	-- (The painting's own, PaintedPlace: the earlier art keeps its one inset.)
+	self.lineFloor, self.chipRight, self.chipDy = nil, nil, nil
 	self.chipInset = boxed and math.ceil(boxW) + 4 or math.ceil(PLATE_AT * su) + 3
 	PlaceThree(self.keyChip, self.keyBox, chipH)
 	self.keyBox:ClearAllPoints()
@@ -1193,6 +1195,9 @@ function Gearworks:Painted(entry)
 	end
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1352,19 +1357,26 @@ function Gearworks:PaintedPlace(g, p, above)
 	self.sheenAnim.move:SetOffset(math.max(0, glintRun), 0)
 	Box(self.hoverFrame, art, glintX0 - glintW / 2, g.top, works, g.wellTop)
 	-- The two lines centred on the well, the verdict's glyph with them.
+	-- (Worked out afresh: Apply's lift is the earlier enamel's, which lay above the
+	-- middle, and the painted window only just holds the two lines.)
 	local dy = H / 2 - g.textY
-	self.nameY, self.subY, self.lift = self.nameY + dy, self.subY + dy, self.lift + dy
+	self.nameY = self.block / 2 - p.fontSize / 2 + dy
+	self.subY = -(self.block / 2 - self.sub / 2) + dy
+	self.lift = dy
 	self.glyph:ClearAllPoints()
 	self.glyph:SetPoint("LEFT", kit.textLayer, "LEFT", g.textX - 1, self.subY)
 	-- The key's letter on the painted keycap; the lines and the count's tag
 	-- keep left of it.
 	self.chipInset = math.ceil(self.W - keyL) + 3
+	-- With no keycap on it (no key bound, no room for one, a verdict) the place is
+	-- the words', and the count's tag stands there.
+	self.lineFloor, self.chipRight, self.chipDy = math.ceil(self.W - keyR) + 3, math.ceil(self.W - keyR), self.H / 2 - g.keyY
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	-- The letter is part of the keycap: a fight's dim of the words is not.
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list from the words' start to the keycap's far side, its rows
 	-- clear of what the painting hangs past the bar.
 	self.rowX = math.max(g.textX, 24)
@@ -1403,7 +1415,7 @@ function Gearworks:PlaceLines(right)
 	local kit = self.kit
 	local name, sub, fit = kit.name, kit.sub, kit.fit
 	-- The gearbox stands at the far end.
-	local inset = math.max(right, self.chipInset or 18)
+	local inset = math.max(right, self.lineFloor or self.chipInset or 18)
 	if self.keyUp then inset = math.max(inset, self.keyRoom or 0) end
 	if self.countMode == "pair" then inset = math.max(inset, self:PairRoom()) end
 	-- The two points never cross: the name keeps 20 units, the room at the
@@ -1435,13 +1447,20 @@ end
 function Gearworks:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1461,7 +1480,10 @@ function Gearworks:NameFits(room)
 	if not (width and size and base and size > 0) then return true end
 	-- At the size the player set, not at the name's smallest: a tag gives way
 	-- before the name is drawn smaller.
-	return width * base / size <= self.W - self.textX - math.max(room, self.chipInset or 18) + 0.5
+	-- On the painting only the count asks for room of the name's, and it gives way
+	-- to a name it would cut: most names with a surname lost the count.
+	if ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end
+	return width * base / size <= self.W - self.textX - math.max(room, self.lineFloor or self.chipInset or 18) + 0.5
 end
 
 -- The key bound to the prompt, as the game spells it short, or nil: only
@@ -1472,6 +1494,8 @@ function Gearworks:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1484,7 +1508,7 @@ end
 -- The room the lines leave at the right for the key's tag with the count's
 -- beside it.
 function Gearworks:PairRoom()
-	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipInset - 3
+	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or self.chipInset) - 3
 end
 
 -- Run on every repaint. The count's tag at the right, or, with the key's tag
@@ -1544,9 +1568,12 @@ function Gearworks:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.75, (kit.TextWidth(count) or self.sub) + 10)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.75, 10
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
-		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipInset + 7)
+		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + (self.chipRight or self.chipInset) + 7)
 	end
 	local mode
 	if on then
@@ -1565,7 +1592,7 @@ function Gearworks:Chip(on)
 			if mode == "pair" then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -4, 0)
 			else
-				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipInset, self.lift)
+				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -(self.chipRight or self.chipInset), self.chipDy or self.lift)
 			end
 			PlaceThree(self.chip, self.chipBox, h)
 			count:ClearAllPoints()
@@ -1614,7 +1641,10 @@ function Gearworks:Tint(r, g, b, ring, stripe)
 	local wb = GASLIGHT[3] + (cb - GASLIGHT[3]) * WARM_REASON
 	Colour(self.dialWarm, wr, wg, wb)
 	local fr, fg, fb = kit.Tint(wr, wg, wb, FLASH_WHITE)
-	Colour(self.dialHot, fr, fg, fb)
+	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
+	-- the reason's back before anything else lights.
+	self.flashTint = { fr, fg, fb }
+	if not self.gutterAnim:IsPlaying() then Colour(self.dialHot, fr, fg, fb) end
 	Colour(self.tube, vr, vg, vb, TUBE_ALPHA)
 	local ir, ig, ib = kit.Tint(vr, vg, vb, 0.6)
 	Colour(self.bubbles, ir, ig, ib)
@@ -1724,6 +1754,9 @@ function Gearworks:StopLights()
 	StopAll(self.arrive)
 	StopAll(self.landing)
 	StopAll(self.refusal)
+	-- What a refusal reddened is the reason's again.
+	local f = self.flashTint
+	if f then Colour(self.dialHot, f[1], f[2], f[3]) end
 	self.steamSheet:Stop()
 	self.whistleSheet:Stop()
 	self.sparkSheet:Stop()
@@ -1773,6 +1806,9 @@ function Gearworks:Attention(isNew, arrived, flashStyle)
 			-- three lights.
 			self:HoldPulse()
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -1922,9 +1958,10 @@ function Gearworks:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.bubbles, o[1], o[2], o[3])
 	self.refused = kind == "failed"
 	if self.refused then
@@ -1940,7 +1977,7 @@ function Gearworks:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()
