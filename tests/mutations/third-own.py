@@ -138,7 +138,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="third-own: a switch over your consumables names Magical Awareness where there is one", script=S)
 
 mutate("Modules/MyBuffs/Options.lua",
-       "L[\"%s waits with your consumables.\"]",
+       "L[\"%s is held back with your consumables too.\"]",
        "L[\"%s waits with them.\"]",
        "third-own: Magical Awareness waits with the poisons that do not wait",
        expect="third-own: a switch over your consumables names Magical Awareness where there is one", script=S)

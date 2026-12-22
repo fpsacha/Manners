@@ -249,7 +249,7 @@ local function SweepPendingClick(now)
 	if pending.ground and type(_G.SpellIsTargeting) == "function" and plain(_G.SpellIsTargeting()) == true then
 		pending.at = now
 		if not pending.groundSaid and addon.db.profile.verbose then
-			addon:Print(L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."])
+			addon:Print(L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, click with its cursor."])
 		end
 		pending.groundSaid = true
 		return

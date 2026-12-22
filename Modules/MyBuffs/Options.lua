@@ -315,7 +315,7 @@ local function AddOwnControls(args)
 						local desc = L["Reminds you to lay down your Cozy Sleeping Bag when Well-Rested is not on you and the bag is in your bags. Not at the level cap, where there is no experience to gain."]
 						-- Where one press cannot lay it at your feet (Prompt/Macro.lua).
 						if ns.caps.conditionalTargeting then return desc end
-						return desc .. " " .. L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."]
+						return desc .. " " .. L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, click with its cursor."]
 					end
 					-- Mana Shield (Buffs.lua, brief): outside a fight only.
 					or family.brief
@@ -553,7 +553,7 @@ local function AwarenessToo(text)
 	return function()
 		local family = ns.FindOwnFamily("awareness")
 		if not family then return text end
-		return text .. " " .. L["%s waits with your consumables."]:format(ns.OwnFamilyLabel(family))
+		return text .. " " .. L["%s is held back with your consumables too."]:format(ns.OwnFamilyLabel(family))
 	end
 end
 

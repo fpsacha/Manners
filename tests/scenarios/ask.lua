@@ -955,7 +955,7 @@ do
 		end
 		has(L["asking for buffs: |cffffffff%s|r can be asked for %s."], "with somebody to ask")
 		ns.db.profile.sources.ask = false
-		has(L["asking for buffs: off -- %s is switched off."], "switched off")
+		has(L["asking for buffs: %s is switched off."], "switched off")
 		ns.db.profile.sources.ask = true
 		ns.Ask.ARRIVE_SECONDS = 0
 		rawset(_G, "IsResting", function() return true end)

@@ -272,7 +272,7 @@ local DEFS = {
 		desc = L["Be buffed back by people you buffed first."] },
 	{ id = "oldfriends", theme = "gratitude", metric = "oldfriends", gate = "gift", goals = { 3, 10, 25 }, worth = "hard",
 		icon = "INV_Misc_Book_09", name = L["Old Friends"],
-		desc = L["Return buffs to several people, on three days or more each."] },
+		desc = L["Return buffs to several people, each on at least three different days."] },
 	{ id = "tomorrow", theme = "gratitude", metric = "tomorrow", gate = "gift", goals = { 1 }, hidden = true,
 		icon = "INV_Misc_PocketWatch_02", name = L["Same Time Tomorrow"],
 		desc = L["Return buffs to the same person two days in a row."],

@@ -506,7 +506,7 @@ function P.DeleteQuestion(name)
 	local who = P.Users(name)
 	if #who == 0 then return L["Delete %s? No character is on it."]:format(tostring(name)) end
 	if name == DEFAULT then
-		return L["Delete %s? These characters start again with every setting at its default: %s."]
+		return L["Delete %s? These characters start again with default settings: %s."]
 			:format(name, table.concat(who, ", "))
 	end
 	return L["Delete %s? These characters go to the Default profile: %s."]:format(tostring(name), table.concat(who, ", "))

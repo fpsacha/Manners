@@ -1145,7 +1145,7 @@ function ns.AskLines(now)
 	local switch = "|cffffd100" .. L["Ask people for a buff I'm missing"] .. "|r"
 	local held = Ask.HeldBack(db, now)
 	if held == "off" then
-		out[#out + 1] = L["asking for buffs: off -- %s is switched off."]:format(switch)
+		out[#out + 1] = L["asking for buffs: %s is switched off."]:format(switch)
 		return out
 	elseif held == "fight" then
 		out[#out + 1] = L["asking for buffs: held back -- nobody is asked in a fight."]

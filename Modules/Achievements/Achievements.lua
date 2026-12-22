@@ -294,7 +294,7 @@ local STATS = {
 	{ "twoway", L["Buffed back by people you buffed first"], "gratitude", "twoway" },
 	{ "given", L["Buffs you gave to other players"], "generosity", "given" },
 	{ "people", L["Different people you gave something to"], "generosity", "people" },
-	{ "strangers", L["Passers-by you buffed without being asked"], "generosity", "strangers" },
+	{ "strangers", L["Passers-by you buffed unasked"], "generosity", "strangers" },
 	{ "groups", L["Party and raid members you buffed"], "fellowship", "raid" },
 	{ "widest", L["Most people reached by one cast"], "fellowship", "banner" },
 	{ "res", L["People you brought back to life"], "fellowship", "res" },

@@ -432,7 +432,7 @@ do
 		-- The sleeping bag where one press cannot lay it down (Macro.lua).
 		local family = S.current.buff.family
 		if family and family.rest and not ns.caps.conditionalTargeting then
-			GameTooltip:AddLine(L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."],
+			GameTooltip:AddLine(L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, click with its cursor."],
 				0.5, 0.5, 0.5, true)
 		end
 		-- A gesture nobody can discover is not a feature.

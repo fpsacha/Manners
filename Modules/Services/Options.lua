@@ -72,7 +72,7 @@ local function Policy(args, service, setting, prefix, order, words)
 	}
 	args[prefix .. "Combat"] = {
 		type = "select", name = L["If they ask in a fight"], order = order + .02,
-		desc = L["Services wait until you are out of a fight. Hold keeps what was asked until then; Ignore drops it."],
+		desc = L["Services wait until you are out of a fight. \"Hold until the fight ends\" keeps what was asked; \"Ignore the request\" drops it."],
 		hidden = function() return not Available() end, disabled = Disabled,
 		values = { hold = L["Hold until the fight ends"], ignore = L["Ignore the request"] },
 		sorting = { "hold", "ignore" },
@@ -180,7 +180,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 	Policy(args, "portal", "courtesyPortals", "courtesyPortal", 70.30, false)
 	args.courtesyPortalDestinations = {
 		type = "multiselect", name = L["Portal destinations"],
-		desc = L["Only the cities chosen here are answered. You also need to know the portal."],
+		desc = L["Only requests for the cities chosen here are answered. You also need to know the portal."],
 		order = 70.35, hidden = function() return not Courtesy.Has("courtesyPortals") end,
 		disabled = function()
 			local profile = Profile()

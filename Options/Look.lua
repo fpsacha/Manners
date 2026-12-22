@@ -678,7 +678,7 @@ function Page.BuildLookTab()
 				name = L["Show my cure on a button in a fight, only while somebody needs it"],
 				desc = function()
 					local twice = ns.CureNeed and ns.CureNeed.TwoClicks()
-						and " " .. L["Here the game hides the debuffs, so without a key it takes two clicks: the first wakes the button, a second one right after casts."] or ""
+						and " " .. L["This version of the game hides the debuffs, so without a key it takes two clicks: the first wakes the button, a second one right after casts."] or ""
 					if ns.caps.conditionalTargeting then
 						return L["A button right of the prompt, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures whoever is under your mouse, else your target, else you."] .. twice
 					end
