@@ -130,7 +130,7 @@ mutate(A, "\t\tsv.profiles[old] = nil\n",
        "profiles-qol: a rename of a profile not in use keeps the old one",
        expect=RENAME, script=S)
 
-mutate(A, "\tif global and global.newCharacters == old then global.newCharacters = name end\n",
+mutate(A, "\tif global and start then global.newCharacters = name ~= DEFAULT and name or nil end\n",
        "",
        "profiles-qol: New characters start on is left on the old name",
        expect=RENAME, script=S)

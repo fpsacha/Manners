@@ -220,13 +220,22 @@ local function Global()
 	return type(global) == "table" and global or nil
 end
 
--- How AceDB names a character in its record of who uses what.
+-- How AceDB names a character in its record of who uses what: "Name - Realm",
+-- or, where names are unique in a whole region (WoW Forever), "Name Surname".
+-- Asked with the library's own two questions, so the answer is the library's.
+-- Second, in the latter case, how every key of the first kind ends there: no
+-- character logs in under one, but StartOn wrote them until 1.16.3.
 local function LoginKey()
-	local unitName, realm = _G.UnitName, _G.GetRealmName
+	local unitName, realm = _G.UnitNameUnmodified or _G.UnitName, _G.GetRealmName
 	if type(unitName) ~= "function" or type(realm) ~= "function" then return nil end
-	local name, server = plain((unitName("player"))), plain((realm()))
-	if type(name) ~= "string" or type(server) ~= "string" or name == "" then return nil end
-	return name .. " - " .. server
+	local name, surname = unitName("player")
+	local server = plain((realm()))
+	name, surname = plain(name), plain(surname)
+	if type(name) ~= "string" or name == "" then return nil end
+	if plain((ns.safecall(_G.RegionalUniqueNamesEnabled))) == true then
+		return type(surname) == "string" and name .. " " .. surname or nil, " - " .. (server or "")
+	end
+	return type(server) == "string" and name .. " - " .. server or nil
 end
 
 -- This character's key in that record: the library's own, else made the
@@ -339,9 +348,11 @@ end
 -- saved table moved to the new name. Every character that was on the old
 -- name is put on the new one (the library's own record of who uses what),
 -- every rule that named it, this character's and the others', follows, and
--- so does the profile new characters start on.
+-- so does the profile new characters start on (Default too, which is kept as
+-- no name at all).
 local function RenameProfile(db, old, name)
 	local sv, st = Saved(), Store()
+	local start = P.StartProfile() == old
 	if old == P.Current() then
 		if type(db.CopyProfile) ~= "function" or type(db.DeleteProfile) ~= "function" then return false end
 		-- The switch below is the page's own doing, not the player picking
@@ -369,7 +380,7 @@ local function RenameProfile(db, old, name)
 		end
 	end
 	local global = Global()
-	if global and global.newCharacters == old then global.newCharacters = name end
+	if global and start then global.newCharacters = name ~= DEFAULT and name or nil end
 	if name == P.Current() then
 		db:DeleteProfile(old, true)
 	else
@@ -479,10 +490,15 @@ function P.Reset()
 	return true
 end
 
--- The question Delete asks, naming the profile and who would go to Default.
+-- The question Delete asks, naming the profile and who would go to Default;
+-- or, for Default itself, who would find it empty at the next login.
 function P.DeleteQuestion(name)
 	local who = P.Users(name)
 	if #who == 0 then return L["Delete %s? No character is on it."]:format(tostring(name)) end
+	if name == DEFAULT then
+		return L["Delete %s? These characters start again with every setting at its default: %s."]
+			:format(name, table.concat(who, ", "))
+	end
 	return L["Delete %s? These characters go to the Default profile: %s."]:format(tostring(name), table.concat(who, ", "))
 end
 
@@ -621,7 +637,8 @@ local function Short(key, realm)
 	return key
 end
 
--- Who is on a profile: "this character", "3 characters: A, B, C", "nobody".
+-- Who is on a profile: "this character", "1 character: A", "3 characters: A,
+-- B, C", "nobody".
 local function Who(name)
 	local me = CharKey()
 	local realm = me and me:match(" %- (.+)$")
@@ -632,6 +649,7 @@ local function Who(name)
 	local count = #others + (mine and 1 or 0)
 	if count == 0 then return L["nobody"] end
 	if count == 1 and mine then return L["this character"] end
+	if count == 1 then return L["1 character: %s"]:format(others[1]) end
 	if mine then table.insert(others, 1, L["this character"]) end
 	if #others > NAMED + 1 then
 		local more = #others - NAMED
@@ -1174,7 +1192,17 @@ end
 local function StartOn()
 	local sv = rawget(_G, "MannersDB")
 	if type(sv) ~= "table" then return end
-	local key = LoginKey()
+	local key, dead = LoginKey()
+	-- The characters that never were, taken off the Profiles page: a key no
+	-- login here has, with no settings of its own.
+	if dead and type(sv.profileKeys) == "table" then
+		for char in pairs(sv.profileKeys) do
+			if type(char) == "string" and char:sub(-#dead) == dead
+				and not (type(sv.char) == "table" and sv.char[char] ~= nil) then
+				sv.profileKeys[char] = nil
+			end
+		end
+	end
 	if not key or (type(sv.profileKeys) == "table" and sv.profileKeys[key] ~= nil) then return end
 	local global = sv.global
 	local name = type(global) == "table" and global.newCharacters or nil
