@@ -293,7 +293,9 @@ function Plain:PaintedPlace(g, p, above)
 		self:PlaceBacking(self.backMost - self.backX0)
 	end
 	for _, t in ipairs(self.backing) do t:SetShown(bare ~= nil) end
-	if self.heldCombat then self:Combat(true) end
+	-- The art is painted afresh here either way: a look taken down in a fight was
+	-- left in the fight's grey, and nothing tells it the fight is over.
+	if self.heldCombat then self:Combat(true) else Looks.Painted.Tone(self, 1, 1, 1, false) end
 	self.heldCombat = nil
 	return g.textX, self.roomBase
 end

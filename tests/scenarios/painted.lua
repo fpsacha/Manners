@@ -625,7 +625,7 @@ end)
 
 -- ------------------------------------------------------------------ 11
 -- The plain looks (Looks/Plain.lua): the whole interface, from data alone.
-local PLAIN = { "firemage", "priest", "rogue", "monk", "demonhunter", "evoker", "ghost", "hairline", "pill", "slate" }
+local PLAIN = { "firemage", "priest", "rogue", "monk", "demonhunter", "evoker", "ghost", "hairline", "pill", "slate", "outline" }
 local METHODS = { "Build", "Apply", "Hide", "PlaceLines", "Fitted", "PaintReason", "Chip", "Attention",
 	"StopAttention", "Flourish", "StopFlourishes", "PaintOutcome", "ClearOutcome", "Combat", "Hover", "PaintQueue" }
 
