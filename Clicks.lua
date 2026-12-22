@@ -1693,8 +1693,10 @@ end
 -- classic, classic_anniversary, forever): the bars by their page, and the main
 -- bar's ACTIONBUTTONn on the page it shows now (the bonus bar's page when it
 -- shows one on page 1). The vehicle, override and shapeshift pages are left.
--- The second answer is the page of each key that is the main bar's ([key] =
--- page): its button is another on every other page (ns.KeyLoan, below).
+-- The second answer is the pages of each key that is the main bar's ([key] =
+-- ",1,9,"): every page whose button there holds the macro, as somebody with a
+-- bar for each stance or form has it. On any other its button is another one
+-- (ns.KeyLoan, below).
 do
 	local PROMPT_COMMAND = "CLICK MannersPrompt:LeftButton"
 	local BAR_COMMANDS = {
@@ -1704,7 +1706,7 @@ do
 		[15] = "MULTIACTIONBAR7BUTTON",
 	}
 	local BAR_PAGES = { 3, 4, 5, 6, 13, 14, 15 }
-	local BUTTONS = 12
+	local BUTTONS, LAST_PAGE = 12, 15
 
 	-- The page the main bar shows now: a plain number or nil.
 	local function MainPage()
@@ -1747,10 +1749,24 @@ do
 		return type(text) == "function" and plain(text(slot)) == MACRO_NAME
 	end
 
-	-- Every button of one page holding the macro: its keys added.
-	local function Page(keys, seen, page, prefix, index)
+	-- The pages whose button `n` holds the macro, as ns.PromptKeys answers them.
+	local function Pages(n, index)
+		local pages = ","
+		for page = 1, LAST_PAGE do
+			if Holds((page - 1) * BUTTONS + n, index) then pages = pages .. page .. "," end
+		end
+		return pages
+	end
+
+	-- Every button of one page holding the macro: its keys added, and in `paged`
+	-- the pages each of them is the macro's on.
+	local function Page(keys, seen, page, prefix, index, paged)
 		for n = 1, BUTTONS do
-			if Holds((page - 1) * BUTTONS + n, index) then Add(keys, seen, prefix .. n) end
+			if Holds((page - 1) * BUTTONS + n, index) then
+				local had = #keys
+				Add(keys, seen, prefix .. n)
+				for i = had + 1, paged and #keys or had do paged[keys[i]] = Pages(n, index) end
+			end
 		end
 	end
 
@@ -1763,9 +1779,8 @@ do
 		end
 		local index = ns.BarMacroIndex(true)
 		if index <= 0 then return keys, paged end
-		local own, main = #keys, MainPage()
-		if main then Page(keys, seen, main, "ACTIONBUTTON", index) end
-		for i = own + 1, #keys do paged[keys[i]] = main end
+		local main = MainPage()
+		if main then Page(keys, seen, main, "ACTIONBUTTON", index, paged) end
 		for _, page in ipairs(BAR_PAGES) do Page(keys, seen, page, BAR_COMMANDS[page], index) end
 		return keys, paged
 	end
@@ -1779,25 +1794,25 @@ do
 	-- override held to the end of the fight kept that button from its key. So
 	-- those are bound on a secure header, whose snippet looks at the bar five
 	-- times a second (the driver writes a state it did not read, so one that
-	-- puts its own back runs again: Fight.lua, the round's clock), lets the
-	-- keys go while the bar shows another page than at the pull, and takes them
-	-- again when it is back. What the bar shows is asked as MainPage asks it;
-	-- the restricted environment has these six on every client
-	-- (RestrictedEnvironment.lua, read on all five).
+	-- puts its own back runs again: Fight.lua, the round's clock), lets a key
+	-- go while the bar shows a page whose button there is not the macro's, and
+	-- takes it again on one where it is. What the bar shows is asked as MainPage
+	-- asks it; the restricted environment has these six and strfind on every
+	-- client (RestrictedEnvironment.lua, read on all five).
 	local PAGE_SNIPPET = [=[
 		if newstate ~= 1 or (self:GetAttribute("manners-n") or 0) < 1 then return end
 		self:SetAttribute("state-mannerspage", 0)
 		local page = GetActionBarPage()
 		if page == 1 and HasBonusActionBar() then page = GetBonusBarIndex() end
 		if HasVehicleActionBar() or HasOverrideActionBar() or HasTempShapeshiftActionBar() then page = 0 end
-		local ours = page == self:GetAttribute("manners-page")
-		if ours == self:GetAttribute("manners-ours") then return end
-		self:SetAttribute("manners-ours", ours)
+		if page == self:GetAttribute("manners-page") then return end
+		self:SetAttribute("manners-page", page)
 		self:ClearBindings()
-		if not ours then return end
 		for i = 1, self:GetAttribute("manners-n") do
-			self:SetBindingClick(self:GetAttribute("manners-first"), self:GetAttribute("manners-key" .. i),
-				self:GetAttribute("manners-name" .. i), self:GetAttribute("manners-click" .. i))
+			if strfind(self:GetAttribute("manners-pages" .. i), "," .. page .. ",", 1, true) then
+				self:SetBindingClick(self:GetAttribute("manners-first"), self:GetAttribute("manners-key" .. i),
+					self:GetAttribute("manners-name" .. i), self:GetAttribute("manners-click" .. i))
+			end
 		end
 	]=]
 
@@ -1805,7 +1820,7 @@ do
 	-- fight, and Bind and Clear are called out of one. A client without the
 	-- secure handlers holds every key to the end of the fight.
 	function ns.KeyLoan(first)
-		local owner, header, n = CreateFrame("Frame"), nil, 0
+		local owner, header, n, lent = CreateFrame("Frame"), nil, 0, {}
 		if type(_G.RegisterStateDriver) == "function" then
 			local ok, made = pcall(CreateFrame, "Frame", nil, UIParent, "SecureHandlerStateTemplate")
 			if ok and type(made) == "table" then
@@ -1816,25 +1831,37 @@ do
 			end
 		end
 		local loan = {}
-		-- `page`: the main bar's page the key belongs to, nil for one that is
-		-- the same whatever the bar shows.
-		function loan:Bind(key, name, click, page)
-			if not (page and header) then
+		-- `pages`: those of the main bar the key belongs to (ns.PromptKeys), nil
+		-- for a key that is the same whatever the bar shows.
+		function loan:Bind(key, name, click, pages)
+			if not (pages and header) then
+				lent[key] = true
 				_G.SetOverrideBindingClick(owner, first, key, name, click)
 				return
 			end
+			lent[key] = pages
 			_G.SetOverrideBindingClick(header, first, key, name, click)
 			n = n + 1
 			header:SetAttribute("manners-key" .. n, key)
 			header:SetAttribute("manners-name" .. n, name)
 			header:SetAttribute("manners-click" .. n, click)
 			header:SetAttribute("manners-n", n)
-			header:SetAttribute("manners-page", page)
-			header:SetAttribute("manners-ours", true)
-			-- The driver's next look is a change, which starts the snippet's.
+			header:SetAttribute("manners-pages" .. n, pages)
+			-- No page read yet, and the driver's next look is a change, which
+			-- starts the snippet's.
+			header:SetAttribute("manners-page", nil)
 			header:SetAttribute("state-mannerspage", 0)
 		end
+		-- Whether the loan has the key now: Lua may read in a fight what the
+		-- snippet wrote.
+		function loan:Has(key)
+			local pages = lent[key]
+			if type(pages) ~= "string" then return pages == true end
+			local page = header:GetAttribute("manners-page")
+			return page == nil or pages:find("," .. page .. ",", 1, true) ~= nil
+		end
 		function loan:Clear()
+			lent = {}
 			if type(_G.ClearOverrideBindings) ~= "function" then return end
 			_G.ClearOverrideBindings(owner)
 			if n < 1 then return end

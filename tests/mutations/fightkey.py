@@ -226,14 +226,14 @@ mutate(CK,
        expect="fightkey: bar key: a macro on a MULTIACTIONBAR slot and on an extra bar", script=S)
 
 mutate(CK,
-       "\t\tif main then Page(keys, seen, main, \"ACTIONBUTTON\", index) end\n",
+       "\t\tif main then Page(keys, seen, main, \"ACTIONBUTTON\", index, paged) end\n",
        "",
        "fightkey: the main bar's buttons are never read",
        expect="fightkey: bar key: only the main bar's page on show counts for ACTIONBUTTON", script=S)
 
 mutate(CK,
-       "\t\tif main then Page(keys, seen, main, \"ACTIONBUTTON\", index) end\n",
-       "\t\tPage(keys, seen, 1, \"ACTIONBUTTON\", index)\n",
+       "\t\tif main then Page(keys, seen, main, \"ACTIONBUTTON\", index, paged) end\n",
+       "\t\tPage(keys, seen, 1, \"ACTIONBUTTON\", index, paged)\n",
        "fightkey: the main bar's page is taken to be the first",
        expect="fightkey: bar key: only the main bar's page on show counts for ACTIONBUTTON", script=S)
 

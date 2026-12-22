@@ -16,7 +16,7 @@
 -- buffs and steps the rota. The button is never shown: nothing of this is on
 -- the screen, ever. Lua sets and clears no override under the lockdown; the one
 -- key that moves in a fight is a main bar button's holding the Manners macro,
--- which a secure snippet lets go while the bar shows another page (Clicks.lua,
+-- which a secure snippet lets go while the bar shows another one (Clicks.lua,
 -- ns.KeyLoan). After a /reload inside a fight the client sends the pull again
 -- before its lockdown (.claude/docs/hard-rules.md), and the key is taken then,
 -- as at any pull.

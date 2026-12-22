@@ -928,6 +928,46 @@ end, { picks = { plain = "shield", shift = "renew" }, owed = false, book = true,
 	Mock.dropOnBar(30)
 end })
 
+-- A druid has a bar for each form and a warrior one for each stance, so the
+-- macro stands on the same button of several: the key is the fight key's there.
+each("fightkey: bar key: the key stays taken on a form's bar that holds the macro too", function(ns, scenario)
+	for _, slot in ipairs({ 3, 4, 99 }) do
+		Mock.cursor = nil
+		PickupMacro("Manners")
+		if not Mock.dropOnBar(slot) then fail(scenario, "SKIPPED -- the macro could not be put on slot " .. slot) return end
+	end
+	local function where(key) return Mock.overrides[key] and Mock.overrides[key].command or "the bar" end
+	local function look() Mock.advance(0.5) Mock.runTimers(0) end
+	local SHIFTED = "CLICK MannersFightKey:shift"
+	pull(ns)
+	look()
+	if where("3") ~= FIGHT_KEY or where("4") ~= FIGHT_KEY then fail(scenario, "SKIPPED -- the keys were not taken at the pull") release(ns) return end
+	Mock.bonusPage = 9
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "the form's button 3 holds the macro too and key 3 is " .. where("3")) end
+	if where("SHIFT-3") ~= SHIFTED then fail(scenario, "the form's button 3 holds the macro too and SHIFT-3 is " .. where("SHIFT-3")) end
+	if where("4") ~= "the bar" then fail(scenario, "the form's button 4 is its own and key 4 is still " .. where("4")) end
+	Mock.bonusPage = 7
+	look()
+	if where("3") ~= "the bar" then fail(scenario, "in a form without the macro key 3 is still " .. where("3")) end
+	Mock.bonusPage = 9
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "back in the form with the macro key 3 is " .. where("3")) end
+	-- The fight may end in the form and the next begin there.
+	release(ns)
+	if overridden() > 0 then fail(scenario, "a key was left taken after the fight") end
+	pull(ns)
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "a fight begun in the form leaves key 3 " .. where("3")) end
+	Mock.bonusPage = nil
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "out of the form the fight began in, key 3 is " .. where("3")) end
+	release(ns)
+end, { picks = { plain = "shield", shift = "renew" }, owed = false, book = true, key = false, edit = function(_, ns)
+	Mock.bindings = { ["3"] = "ACTIONBUTTON3", ["4"] = "ACTIONBUTTON4" }
+	ns.CreateClickMacro()
+end })
+
 each("fightkey: bar key: the prompt's own key stays taken whatever the bar shows", function(ns, scenario)
 	if not onSlot(ns, scenario, 3) then return end
 	pull(ns)

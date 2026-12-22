@@ -345,20 +345,27 @@ end
 
 do
 	local s = "curefight-promptkey: bar key: the key is the bar's while it shows another page"
-	with(s, { key = false }, function(ns)
+	with(s, { key = false }, function(ns, world)
 		Mock.bindings["3"] = "ACTIONBUTTON3"
 		if not onSlot(ns, s, 3) then return end
 		pull(ns)
 		drain()
 		if overrideOf("3") ~= CURE then fail(s, "SKIPPED -- key 3 is " .. tostring(overrideOf("3"))) return end
+		-- The button names the key only while the key is its own.
+		world.debuffs.player = { { kind = "Poison", left = 30 } }
+		landed("player")
+		local function line() return tostring(ns.CureFight:Look().key:GetText()) end
+		if not line():find("press %S*3") then fail(s, "SKIPPED -- the button says " .. line()) return end
 		Mock.bonusPage = 9
-		Mock.advance(0.5)
-		Mock.runTimers(0)
+		drain()
 		if overrideOf("3") ~= "ACTIONBUTTON3" then fail(s, "in a form with a bar of its own key 3 is " .. tostring(overrideOf("3"))) end
+		if not line():find("click", 1, true) or line():find("press", 1, true) then
+			fail(s, "the form's bar has key 3 and the button says " .. line())
+		end
 		Mock.bonusPage = nil
-		Mock.advance(0.5)
-		Mock.runTimers(0)
+		drain()
 		if overrideOf("3") ~= CURE then fail(s, "out of the form key 3 is " .. tostring(overrideOf("3"))) end
+		if not line():find("press %S*3") then fail(s, "out of the form the button says " .. line()) end
 		release(ns)
 		if next(Mock.overrides or {}) then fail(s, "an override outlived the fight") end
 	end)

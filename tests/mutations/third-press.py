@@ -286,10 +286,21 @@ mutate(C,
        "third-press: the bar is looked at once a fight",
        expect=PAGE, script=S)
 mutate(C,
-       "\t\tfor i = own + 1, #keys do paged[keys[i]] = main end\n",
-       "\t\tfor i = 1, #keys do paged[keys[i]] = main end\n",
+       "\t\t\t\tfor i = had + 1, paged and #keys or had do",
+       "\t\t\t\tfor i = 1, paged and #keys or had do",
        "third-press: the prompt's own key goes with the main bar's page",
        expect="fightkey: bar key: the prompt's own key stays taken whatever the bar shows", script=S)
+FORM = "fightkey: bar key: the key stays taken on a form's bar that holds the macro too"
+mutate(C,
+       "\t\tfor page = 1, LAST_PAGE do\n",
+       "\t\tfor page = MainPage(), MainPage() do\n",
+       "third-press: the fight key is given back in a form whose bar holds the macro too",
+       expect=FORM, script=S)
+mutate("Modules/Combat/CureFight.lua",
+       "\treturn key and keyOwner and keyOwner:Has(key) and key or nil\n",
+       "\treturn key\n",
+       "third-press: the cure's button names a key the form's bar has back",
+       expect="curefight-promptkey: bar key: the key is the bar's while it shows another page", script=S)
 mutate(C,
        "\t\t\theader:SetAttribute(\"manners-n\", 0)\n\t\t\t_G.ClearOverrideBindings(header)\n",
        "\t\t\theader:SetAttribute(\"manners-n\", 0)\n",

@@ -28,7 +28,7 @@ mutate(F,
        expect="curefight-promptkey: a press by the prompt's key is no cover leak", script=S)
 
 mutate(F,
-       "\tlocal keyLabel = slot.keyLabel or slot.routedKey\n",
+       "\tlocal keyLabel = slot.keyLabel or RoutedKey(slot)\n",
        "\tlocal keyLabel = slot.keyLabel\n",
        "curefight-promptkey: the button names no key",
        expect="curefight-promptkey: the button says press E when only the prompt's key casts it", script=S)
