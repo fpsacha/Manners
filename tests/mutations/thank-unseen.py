@@ -20,8 +20,8 @@ mutate("Favours.lua",
        expect="thank-unseen: on, the emote goes out with nobody targeted", script=S)
 
 mutate("Favours.lua",
-       "\t\tlocal ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt))\n",
-       "\t\tlocal ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt), \"target\")\n",
+       "\t\tlocal ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt, true))\n",
+       "\t\tlocal ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt, true), \"target\")\n",
        "thank-unseen: the emote goes at a target",
        expect="thank-unseen: on, the emote goes out with nobody targeted", script=S)
 
@@ -172,7 +172,7 @@ mutate("Favours.lua",
        expect="thank-unseen: one landing read again with a token is one thank", script=S)
 
 mutate("Favours.lua",
-       "\t\tif last and now - last < PER_PERSON then return L[\"thanked for that buff a moment ago\"] end\n",
+       "\t\tif last and now - last < PER_PERSON then return L[\"you gave thanks for that buff not long ago\"] end\n",
        "",
        "thank-unseen: no pause per buff",
        expect="thank-unseen: three buffs from one unseen druid are one thank", script=S)
@@ -332,7 +332,7 @@ mutate("Favours.lua",
        expect="thank-unseen: classic: the log's whisper and the scan's late reading of one landing are one thank", script=S)
 
 mutate("Favours.lua",
-       "\t\t\tif at and now - at < SAME_LANDING then return L[\"thanked for that buff a moment ago\"] end\n",
+       "\t\t\tif at and now - at < SAME_LANDING then return L[\"you gave thanks for that buff not long ago\"] end\n",
        "",
        "thank-unseen: classic: the emote leaves the whisper by name free",
        expect="thank-unseen: classic: the scan's emote and the log's late line of one landing are one thank", script=S)

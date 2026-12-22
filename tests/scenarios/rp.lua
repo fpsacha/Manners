@@ -1342,6 +1342,7 @@ end
 -- special, the second and third are "again", the fourth on "regular". A
 -- favour counts once however many buffs it arrives as, its return completes it
 -- rather than counting twice, a gift counts once and a refused one not at all.
+-- And all of it within two minutes is one visit, counted once.
 -- The count is heard through Core, from the aura scan onward.
 do
 	local scenario = "rp: meeting the same person again"
@@ -1356,23 +1357,39 @@ do
 				fail(scenario, ("%s: a %s reads %s, not %s"):format(step, kind, tostring(got), tostring(want)))
 			end
 		end
+		-- Long enough for the next to be another visit (RP.VISIT).
+		local function later() Mock.now = Mock.now + 121 end
 		is("offer", nil, "never met")
 		RP.Heard("Settled", A.name, nil)
-		is("offer", "again", "after one gift")
+		is("offer", nil, "a second gift in the same visit")
 		RP.Heard("Received", { name = A.name, key = 1459 })
-		is("thanks", "again", "their favour back")
+		is("thanks", nil, "a favour back a moment after the gift")
+		RP.Heard("Settled", A.name, { at = 1 })
+		later()
+		is("offer", "again", "after one visit")
+		RP.Heard("Received", { name = A.name, key = 1459 })
+		is("thanks", "again", "their favour on another visit")
+		later()
 		RP.Heard("Received", { name = A.name, key = 10938 })
 		is("thanks", "again", "a second buff in the same favour")
+		later()
 		RP.Heard("Settled", A.name, { at = 1 })
+		later()
 		is("offer", "again", "the favour returned")
+		local gave = GetTime()
 		RP.Heard("Settled", A.name, nil)
+		is("offer", "again", "a second gift in the third visit")
+		later()
 		is("offer", "regular", "a third exchange done")
-		RP.Heard("Refused", A.name, GetTime())
+		RP.Heard("Refused", A.name, gave)
 		is("offer", "again", "the third refused")
-		RP.Heard("Refused", A.name, GetTime())
+		RP.Heard("Refused", A.name, gave)
 		is("offer", "again", "a refusal nothing settled")
-		RP.Heard("Received", { name = A.name, key = 1459 }, true)
-		is("thanks", "regular", "a favour nothing returns")
+		RP.Heard("Settled", A.name, nil)
+		RP.Heard("Settled", A.name, nil)
+		RP.Heard("Refused", A.name, GetTime())
+		later()
+		is("offer", "regular", "a second gift refused, the first still counts")
 		RP.Heard("Received", { name = A.name, key = 1459 })
 		RP.Heard("LetGo", A.name, "expired")
 		is("thanks", "regular", "a favour let go")
@@ -1394,6 +1411,9 @@ do
 		else
 			local B = { name = name, short = "Petra", reason = "owed", buff = someBuff(ns) }
 			if RP.Familiar(B, "thanks") ~= nil then fail(scenario, "a first favour read as a second meeting") end
+			if RP.Familiar(B, "offer") ~= nil then fail(scenario, "a buff back at once read as a second meeting") end
+			later()
+			if RP.Familiar(B, "thanks") ~= nil then fail(scenario, "a first favour, thanked later, read as a second meeting") end
 			if RP.Familiar(B, "offer") ~= "again" then
 				fail(scenario, "the favour the aura scan filed was never counted")
 			end
@@ -1534,8 +1554,8 @@ end
 
 -- ------------------------------------------------------------------ rp-24
 -- The class of the person being helped: their own pool, or when it is ours
--- that class's own lines about meeting itself (a mage to a mage), and the
--- lines for any two of a kind when the class has none; read from the queue or
+-- that class's own lines about meeting itself (a mage to a mage) and next to
+-- them the lines for any two of a kind, alone when the class has none; read from the queue or
 -- else from a token still holding them, and nothing when it is unknown, a
 -- secret, or read off a token now holding somebody else.
 do
@@ -1548,7 +1568,7 @@ do
 		Mock.unitClass = "WARRIOR"
 		local cases = {
 			{ "a warrior on the entry", { class = "WARRIOR" }, "WARRIOR" },
-			{ "a mage helping a mage", { class = "MAGE" }, "same.MAGE" },
+			{ "a mage helping a mage", { class = "MAGE" }, "same.MAGE", also = "sameclass" },
 			{ "a mage helping a mage, with no mage lines for it", { class = "MAGE" }, "sameclass", "MAGE" },
 			-- Every class the client has is written for; a token of one it may
 			-- add later is not.
@@ -1580,10 +1600,10 @@ do
 			end
 			if without then RP.SAME[case[4]] = without end
 			for key in pairs(heard) do
-				if key ~= case[3] then fail(scenario, case[1] .. " said a line for " .. key) end
+				if key ~= case[3] and key ~= case.also then fail(scenario, case[1] .. " said a line for " .. key) end
 			end
-			if case[3] and not heard[case[3]] then
-				fail(scenario, case[1] .. " never said a line for " .. case[3])
+			for _, key in pairs({ case[3], case.also }) do
+				if not heard[key] then fail(scenario, case[1] .. " never said a line for " .. key) end
 			end
 		end
 		-- A secret straight off the token.

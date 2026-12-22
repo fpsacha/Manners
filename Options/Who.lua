@@ -624,7 +624,7 @@ function Page.AddAskControls(args)
 	args.askLine = {
 		type = "select",
 		name = L["What the ask says"],
-		desc = L["{name} is their name, {class} their class and {buff} the spell. The line to any {class} names nobody, for /say or an emote. With the In character set chosen on %s, a line in character is said instead of the first three."]
+		desc = L["{name} is their name, {class} their class and {buff} the spell. The line to any {class} names nobody and is for /say or an emote; a whisper says the first line instead. With the In character set chosen on %s, a line in character is said instead of the first three."]
 			:format(TabOf("click.preset")),
 		order = 14.7,
 		width = "full",

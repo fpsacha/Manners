@@ -359,7 +359,7 @@ do
 			fail(scenario, "the same person was thanked twice in a minute")
 		end
 		local log = ns.thankLog and ns.thankLog.skipped
-		if not (log and log.why == "thanked them a moment ago") then
+		if not (log and log.why == "you thanked them not long ago") then
 			fail(scenario, "the per-person skip was not written down")
 		end
 		Mock.advance(250)
@@ -584,7 +584,7 @@ do
 			fail(scenario, "an emote the game said was restricted was recorded as made")
 		end
 		local log = ns.thankLog.skipped
-		if not (log and log.why == "the game said it was restricted") then
+		if not (log and log.why == "the game did not allow it") then
 			fail(scenario, "the restricted answer was not written down for /manners debug")
 		end
 		Mock.advance(3)

@@ -50,7 +50,7 @@ mutate("Core.lua",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)
 
 mutate("Options/Say.lua",
-       "\t\t\t\tdisabled = function() return speechOff() and not P().thankWhisper end,\n",
+       "\t\t\t\tdisabled = function() return speechOff() and not P().thankWhisper and not ns.AskLive() end,\n",
        "\t\t\t\tdisabled = speechOff,\n",
        "names-own-lines: first name only greyed for the whispered thank-you",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)

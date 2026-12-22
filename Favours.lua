@@ -353,14 +353,14 @@ do
 		if why then return why end
 		local unit = Holding(seen)
 		if not unit and not seen.byName then return L["no unit for them"] end
-		if ns.Ignored(unit or name, seen.guid) then return L["let go: they are on your ignore list"] end
+		if ns.Ignored(unit or name, seen.guid) then return L["they are on your ignore list"] end
 		if seen.byName then
 			local at = unseenAt[seen.key]
-			if at and now - at < SAME_LANDING then return L["thanked for that buff a moment ago"] end
+			if at and now - at < SAME_LANDING then return L["you gave thanks for that buff not long ago"] end
 		end
 		local last = thankedAt[name]
 		if last and now - last < (seen.inGroup and PER_MEMBER or PER_PERSON) then
-			return L["thanked them a moment ago"]
+			return L["you thanked them not long ago"]
 		end
 		if ns.ThankedOutside(name, now) then return L["you sent them an emote yourself a moment ago"] end
 		if noGap then return nil, unit end
@@ -411,17 +411,20 @@ do
 	end
 
 	-- The emote a thank-you makes: the one picked, or, with others ticked to
-	-- pick from, one of them all at random.
+	-- pick from, one of them all at random. To somebody `unseen` nobody is
+	-- targeted, and those that need somebody (ns.THANK_EMOTE_AIMED) stand aside.
 	local pool = {}
-	function ns.ThankEmoteToken(prompt)
+	function ns.ThankEmoteToken(prompt, unseen)
 		local first = prompt and ns.THANK_EMOTE_SET[prompt.thankEmoteToken] and prompt.thankEmoteToken or "THANK"
+		local aimed = unseen and ns.THANK_EMOTE_AIMED
+		if aimed and aimed[first] then first = "THANK" end
 		local more = prompt and prompt.thankEmoteMore
 		if type(more) ~= "table" or next(more) == nil then return first end
 		for i = #pool, 1, -1 do pool[i] = nil end
 		pool[1] = first
 		-- In the list's own order, so the draw is the same for the same ticks.
 		for _, token in ipairs(ns.THANK_EMOTES) do
-			if more[token] == true and token ~= first then pool[#pool + 1] = token end
+			if more[token] == true and token ~= first and not (aimed and aimed[token]) then pool[#pool + 1] = token end
 		end
 		return pool[math.random(#pool)]
 	end
@@ -490,10 +493,10 @@ do
 		-- "success", so the raw answer goes to /manners debug to settle it.
 		answer = plain(answer)
 		if answer == true then
-			Skip(name, now, L["the game said it was restricted"])
+			Skip(name, now, L["the game did not allow it"])
 			-- The whisper went: something of the thanks reached them.
 			if whispered then CountThank(); return nil end
-			return L["the game said it was restricted"]
+			return L["the game did not allow it"]
 		end
 		ns.thankLog.thanked = { name = name, at = now, answer = tostring(answer) }
 		ns.WatchThankEcho(name, token)
@@ -566,7 +569,7 @@ do
 		if waiting and now - waiting.at < PAUSE_MAX + 2 then
 			-- Somebody else's, kept (the newest) for when the waiting thank never goes.
 			if waiting.name ~= name then waiting.behind = { seen = seen, emote = emote, whisper = whisper } end
-			return Skip(name, now, waiting.name == name and L["thanked them a moment ago"]
+			return Skip(name, now, waiting.name == name and L["you thanked them not long ago"]
 				or L["thanked somebody a moment ago"])
 		end
 		waiting = nil
@@ -641,7 +644,7 @@ do
 		if why then return why end
 		if not noTarget and Answer(UnitExists, "target") ~= false then return L["you have somebody targeted"] end
 		local last = unseenAt[seen.key]
-		if last and now - last < PER_PERSON then return L["thanked for that buff a moment ago"] end
+		if last and now - last < PER_PERSON then return L["you gave thanks for that buff not long ago"] end
 		if noGap then return nil end
 		if lastAt and now - lastAt < GAP then return L["thanked somebody a moment ago"] end
 		return nil
@@ -650,7 +653,7 @@ do
 	local function SendUnseen(seen, now)
 		local prompt = ns.db and ns.db.profile and ns.db.profile.prompt
 		-- No target: the one difference from Send's emote.
-		local ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt))
+		local ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt, true))
 		if not ok then
 			SkipUnseen(seen.key, now, L["the game would not do it"])
 			return L["the game would not do it"]
@@ -663,8 +666,8 @@ do
 		unseenAt[seen.key] = now
 		answer = plain(answer)
 		if answer == true then
-			SkipUnseen(seen.key, now, L["the game said it was restricted"])
-			return L["the game said it was restricted"]
+			SkipUnseen(seen.key, now, L["the game did not allow it"])
+			return L["the game did not allow it"]
 		end
 		ns.thankLog.unseen = { key = seen.key, at = now, answer = tostring(answer) }
 		ns.Trail("thank", ("thanked somebody unseen with an emote (spell %s)"):format(tostring(seen.key)))

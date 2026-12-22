@@ -392,7 +392,7 @@ do
 		Mock.advance(30)
 		land(ns, nil, spells[1])
 		if #emotes ~= 1 then fail(scenario, "the same buff thanked again half a minute later") end
-		if why(ns) ~= "thanked for that buff a moment ago" then fail(scenario, "the skip says " .. tostring(why(ns))) end
+		if why(ns) ~= "you gave thanks for that buff not long ago" then fail(scenario, "the skip says " .. tostring(why(ns))) end
 		Mock.advance(400)
 		land(ns, nil, spells[1])
 		if #emotes ~= 2 then fail(scenario, "the same buff was never thanked again") end

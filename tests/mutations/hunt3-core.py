@@ -235,16 +235,16 @@ mutate("Speech.lua",
 
 # core-12b: the Fantasy lines left in the box once the set is Azeroth.
 mutate("Speech.lua",
-       "\t\t\t\tor former and (Holds(text, former.english) or Holds(text, former.translated)) then\n",
-       "\t\t\t\tthen\n",
+       "\t\t\tif Holds(text, PHRASE_SETS_ENGLISH[key]) or HoldsFormer(text, key) then return key end\n",
+       "\t\t\tif Holds(text, PHRASE_SETS_ENGLISH[key]) then return key end\n",
        "Fantasy box kept after the set became Azeroth",
        expect="core: a box of the Fantasy lines takes the Azeroth set (enUS)",
        script="runscenarios.py")
 
 # ...and as translated, on a client in another language.
 mutate("Speech.lua",
-       "\t\t\t\tor former and (Holds(text, former.english) or Holds(text, former.translated)) then\n",
-       "\t\t\t\tor former and Holds(text, former.english) then\n",
+       "\t\t\tif Holds(text, former.english) or Holds(text, former.translated) then return true end\n",
+       "\t\t\tif Holds(text, former.english) then return true end\n",
        "translated Fantasy box kept after the set became Azeroth",
        expect="core: a box of the Fantasy lines takes the Azeroth set (deDE)",
        script="runscenarios.py")

@@ -1181,6 +1181,12 @@ ns.THANK_EMOTES = { "THANK", "CHEER", "BOW", "CLAP", "SALUTE", "WAVE", "NOD", "S
 	"MOO" }
 ns.THANK_EMOTE_SET = {}
 for _, token in ipairs(ns.THANK_EMOTES) do ns.THANK_EMOTE_SET[token] = true end
+-- Those that need somebody to aim at. Made with nobody targeted, the game says
+-- something else for them: "Mortimer needs a hug!", "is proud of himself", "puts
+-- up his hand for a high five", "flexes his muscles", "grins wickedly" (wago.tools
+-- EmotesTextData, WoW Forever 1.60.1.71139 and the other four clients, read 21
+-- and 22 December 2026). To somebody unseen a /thank goes in their place.
+ns.THANK_EMOTE_AIMED = { HUG = true, PROUD = true, HIGHFIVE = true, FLEX = true, GRIN = true }
 -- Every family of every class Automatic, so a profile shared by a mage and a
 -- priest holds both, and no family's default is missing for the repair, the
 -- reset or a settings string. Buffs.lua loads first.
@@ -6714,14 +6720,16 @@ function ns.ClampSettings()
 	-- is a text among the defaults: put right, and written down, by the repair
 	-- of texts at the end.)
 	-- Lines left out: a list of lines as written, each one line of text, no
-	-- line twice, ns.LEFT_OUT_MAX at most (the first kept). Always a new table,
-	-- so Phrases.lua's set of them is made again.
+	-- line twice, ns.LEFT_OUT_MAX at most (the first kept). A line whose words
+	-- were mended since stays out as it reads now. Always a new table, so
+	-- Phrases.lua's set of them is made again.
 	do
 		local list, clean, seen = speech.leftOut, {}, {}
 		if type(list) == "table" then
 			for _, text in ipairs(list) do
 				if type(text) == "string" then
 					text = text:gsub("[\r\n]", " "):match("^%s*(.-)%s*$")
+					if ns.InCharacter then text = ns.InCharacter.Now(text) end
 					if text ~= "" and #text <= 500 and not seen[text] and #clean < ns.LEFT_OUT_MAX then
 						seen[text] = true
 						clean[#clean + 1] = text

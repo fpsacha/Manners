@@ -15,8 +15,8 @@ mutate("Favours.lua",
        expect="thankmore: a thank-you draws from the one picked", script=S)
 
 mutate("Favours.lua",
-       "\t\t\tif more[token] == true and token ~= first then pool[#pool + 1] = token end\n",
-       "\t\t\tif more[token] == true then pool[#pool + 1] = token end\n",
+       "\t\t\tif more[token] == true and token ~= first and not (aimed and aimed[token]) then pool[#pool + 1] = token end\n",
+       "\t\t\tif more[token] == true and not (aimed and aimed[token]) then pool[#pool + 1] = token end\n",
        "thankmore: the main emote counted twice",
        expect="thankmore: a thank-you draws from the one picked", script=S)
 

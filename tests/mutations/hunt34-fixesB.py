@@ -114,7 +114,7 @@ mutate("Speech.lua",
        expect="hunt34-phrases: an unedited set from another language follows a enUS client",
        script="runscenarios.py")
 mutate("Speech.lua",
-       "\t\t\t\tif set and set.lines and Holds(now, set.lines) then return key end\n",
+       "\t\t\t\tif set and set.lines and (Holds(now, set.lines) or HoldsFormer(now, key)) then return key end\n",
        "\t\t\t\tif set and set.lines then return key end\n",
        "phrase set: any box with a known line is a set",
        expect="hunt34-phrases: a player's own box in another language's words is left alone",

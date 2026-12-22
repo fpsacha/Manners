@@ -7,7 +7,7 @@
 S = "runscenarios.py"
 
 mutate("Favours.lua",
-       "\t\tif ns.Ignored(unit or name, seen.guid) then return L[\"let go: they are on your ignore list\"] end\n",
+       "\t\tif ns.Ignored(unit or name, seen.guid) then return L[\"they are on your ignore list\"] end\n",
        "",
        "thankpress: a queued thank ignores a new ignore",
        expect="a thank went to the newly ignored giver", script=S)

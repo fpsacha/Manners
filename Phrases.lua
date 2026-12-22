@@ -93,6 +93,87 @@ RP.FAMILY = {
 	Harronir = "haranir",
 }
 
+-- Marks on lines that are true only of some moments, by the line: Back says
+-- that something is given back, which the whispered thank-you to somebody you
+-- can't buff back never does (Speech.lua, ns.ThankWhisper); Mana speaks of the
+-- speaker's own mana; Swing sends the one helped off to hit things. RP.Pick
+-- leaves a marked line out where it would be untrue. Marked where they stand,
+-- like RP.ABOUT's, since a pool's first lines are the box's examples.
+RP.BACK, RP.MANA, RP.SWING = {}, {}, {}
+local function Marks(set)
+	return function(text)
+		set[text] = true
+		return text
+	end
+end
+local Back, Mana, Swing = Marks(RP.BACK), Marks(RP.MANA), Marks(RP.SWING)
+
+-- Lines an allied race leaves out: it shares its parent people's voice
+-- (RP.FAMILY), not their life story. The Earthen have no mother, the Lightforged
+-- never fled the Legion, the Zandalari are not Darkspear. By UnitRace's file
+-- name and the English line; the box's examples stay as they are.
+RP.NOT_SAID_BY = {
+	ZandalariTroll = {
+		["Beat me to it, {name}! Darkspear hate bein' second. Now we're even."] = true,
+		["I'll tell all of Sen'jin 'bout ya, {name}. Makes a change from crabs."] = true,
+		["Old Sen'jin said a gift is a promise, {name}. I keep mine. Here."] = true,
+		["Back on da Echo Isles that earned a feast, {name}. Here's da short version."] = true,
+		["Nice, {name}. Darkspear pay back quick. We got places to be. Mostly da beach."] = true,
+		["No problem, {name}. Darkspear always got time for a friend. And a nap."] = true,
+		["Sure, {name}. Hold still, like a fisherman at Sen'jin waitin' on a bite."] = true,
+		["Take this, {name}. Darkspear never send a friend off empty-handed."] = true,
+		["Darkspear know what it is to need a friend far from home, {name}. Here."] = true,
+		["From Sen'jin Village, {name}. Smells a bit like fish. Works fine, though."] = true,
+		["Da Echo Isles are in our blood, {name}, yours and mine. Here's a bit of home."] = true,
+		["Sen'jin will hear of this one, {name}. With this, it gets a happy endin'."] = true,
+		["Darkspear fight together or not at all, {name}, and share da mojo. Here."] = true,
+	},
+	MagharOrc = {
+		["We once took strength from demons, {name}. Yours comes on far better terms."] = true,
+		["The camps taught us who our friends are, {name}. You're one. Here."] = true,
+		["We were slaves once, {name}. Now we choose whom we help. Today, it's you."] = true,
+	},
+	EarthenDwarf = {
+		["Come to Ironforge, {name}. Me mam'll feed ye till ye can't stand. Thank ye!"] = true,
+		["Keep yer powder dry and yer friends closer, me da said. Here, {name}."] = true,
+		["Take this, {name}. Me grandad fought three wars with a pickaxe and this."] = true,
+		["Ask a Bronzebeard, {name}, and ye get it with both hands. Here."] = true,
+		["Yer cousin's cousin wed mine, {name}, I'd wager. Family gets the good stuff."] = true,
+		["Me grandmother'd climb out of her tomb if I did any less fer kin, {name}."] = true,
+	},
+	DarkIronDwarf = {
+		["Me cousins down Blackrock way would've set it alight first, {name}. Fer luck."] = true,
+		["Ask a Bronzebeard, {name}, and ye get it with both hands. Here."] = true,
+	},
+	Mechagnome = {
+		["Oh, thank you, {name}! I haven't felt this good since before the troggs."] = true,
+		["Thanks, {name}! Ironforge has been good to us gnomes, and so have you."] = true,
+		["Ironforge took us gnomes in when we needed it, {name}. I'm passing it along."] = true,
+		["Here, {name}. One day we'll walk back into Gnomeregan together, lights on."] = true,
+	},
+	KulTiran = {
+		["Job's done, {name}! My grandad built half of Stormwind saying that. Thanks."] = true,
+		["Gladly, {name}. Elwynn folk never turn away a neighbour, armour and all."] = true,
+		["Of course, {name}. Stormwind raised me on the Light, porridge and saying yes."] = true,
+		["Right away, {name}. At Northshire we answered before the second bell."] = true,
+		["There, {name}. Stormwind taught me to march and to mind who marches with me."] = true,
+	},
+	LightforgedDraenei = {
+		["Thank you, {name}. I've fled demons across the stars, but never from a debt."] = true,
+		["Of course, {name}. I've outrun the Burning Legion; I can manage this."] = true,
+		["Millennia on the run, {name}. Sharing the Light with friends is nicer."] = true,
+		["Take this; stay close, {name}. We draenei are very good at leaving in a hurry."] = true,
+	},
+	HighmountainTauren = {
+		["In Mulgore we return a gift before the grass under it grows back, {name}."] = true,
+		["Bloodhoof Village will hear of this at supper, {name}. Thank you."] = true,
+		["Cairne taught us to honour every kindness, {name}, and so I do."] = true,
+		["In Thunder Bluff we'd beat a drum for that, {name}. Imagine it. Thank you."] = true,
+		["Thank you, {name}. If you pass through Mulgore, ask for me. The big one."] = true,
+		["From the high mesas of Thunder Bluff, {name}, where even the wind is friendly."] = true,
+	},
+}
+
 -- Each people's lines by what the moment is: "thanks" for returning a favour,
 -- "asked" for answering a request, "offer" for a buff nobody asked for, "group"
 -- for somebody in your own party -- no road, no stranger, no "well met" to a
@@ -121,27 +202,27 @@ RP.RACE = {
 			L["Much obliged, {name}. Ye've a friend in the mountain now."],
 			L["Thank ye, {name}! I'd have been fine without it, mind. But thank ye."],
 			L["Bless ye, {name}! I'd hug ye, but ye'd be needin' a healer after."],
-			L["Paid back already, {name}. Quicker than I've ever settled a bar tab."],
+			Back(L["Paid back already, {name}. Quicker than I've ever settled a bar tab."]),
 			L["I'll tell this at the Thunderbrew like ye saved me life, {name}. Thank ye!"],
-			L["Grand, {name}! I'd carve ye a statue, but this is quicker."],
+			Back(L["Grand, {name}! I'd carve ye a statue, but this is quicker."]),
 			L["The Titans made us of stone, {name}, but that still touched me. Thank ye."],
-			L["Thank ye, {name}. Back at ye, before me pride notices I needed it."],
-			L["Thank ye, {name}. Muradin said a debt left unpaid rusts. Here, before it does."],
+			Back(L["Thank ye, {name}. Back at ye, before me pride notices I needed it."]),
+			Back(L["Thank ye, {name}. Muradin said a debt left unpaid rusts. Here, before it does."]),
 			L["Thank ye, {name}. Even me ram looked impressed, and he hates everybody."],
 			L["The Explorers' League'll ask where ye dug up such manners, {name}. Thanks!"],
 			L["Thank ye, {name}. Warmed me right down to me boots, that did."],
-			L["Mined half o' Khaz Modan, {name}. Never struck a vein that rich. Yer cut."],
+			Back(L["Mined half o' Khaz Modan, {name}. Never struck a vein that rich. Yer cut."]),
 			L["Like a Kharanos hearth in a Dun Morogh blizzard, that, {name}. Thank ye."],
-			L["Came back to ye like a Wildhammer's stormhammer, {name}. Less painful, mind."],
+			Back(L["Came back to ye like a Wildhammer's stormhammer, {name}. Less painful, mind."]),
 			L["Come to Ironforge, {name}. Me mam'll feed ye till ye can't stand. Thank ye!"],
-			L["Checked it fer gunpowder out o' habit, {name}. Clean as a whistle. Here's yers!"],
+			Back(L["Checked it fer gunpowder out o' habit, {name}. Clean as a whistle. Here's yers!"]),
 			L["Thank ye, {name}. Ye'll be the talk o' the Great Forge tonight."],
 			L["Not even Magni could've done that kinder, {name}. Louder, aye. Thank ye."],
 			L["Thank ye, {name}. I'd offer me beard as surety, but I'm terrible fond of it."],
-			L["Back at ye, {name}, quick as a ram goin' downhill. Stoppin' is the hard part."],
+			Back(L["Back at ye, {name}, quick as a ram goin' downhill. Stoppin' is the hard part."]),
 			L["Thank ye, {name}. Ye'd make a fine honorary dwarf. We'll work on yer singin'."],
 			L["Thank ye, {name}. If ye ever need a tunnel dug, I'm yer dwarf."],
-			L["Keep yer powder dry and yer friends closer, me da said. Here, {name}."],
+			Back(L["Keep yer powder dry and yer friends closer, me da said. Here, {name}."]),
 		},
 		asked = {
 			L["Aye, {name}, ye only had to ask. Hold still now, like a good anvil."],
@@ -218,8 +299,8 @@ RP.RACE = {
 			L["Here, {name}. Anythin' o' stone, let me talk to it first. Might be a cousin."],
 			L["There, {name}, that'll take a knock. If the ceilin' creaks, I'll tell ye."],
 			L["There, {name}, some mountain fer ye. I'll hold the line. Mountains don't move."],
-			L["That'll stiffen yer ankles, {name}. Troggs go fer ankles. Mine, mostly."],
-			L["There, {name}, fer the low beams. Says the only one here who never needs it."],
+			L["That'll steady yer ankles, {name}. Troggs go fer ankles. Mine, mostly."],
+			L["There, {name}, fer yer poor head. Low beams. Never met one meself."],
 			L["A hammer, a grudge, a good breakfast, and this fer ye, {name}. We'll be fine."],
 			L["Ironforge's carvers never quit halfway, {name}. Nor does a dwarf's blessin'."],
 			L["Keep up, {name}! There's a spring in yer step now. Short legs; we never stop."],
@@ -257,30 +338,30 @@ RP.RACE = {
 	},
 	human = {
 		thanks = {
-			L["My thanks, {name}. Let me return the kindness before a bard gets it wrong."],
+			Back(L["My thanks, {name}. Let me return the kindness before a bard gets it wrong."]),
 			L["Kindly done, {name}. Let no one say we forget a friend."],
 			L["Thank you, {name}. I'd knight you, but apparently I 'need permission'."],
-			L["Repaid on the spot, {name}. In Stormwind that'd take three forms and a stamp."],
-			L["Thanks, {name}. Prompter than Stormwind ever paid its stonemasons."],
-			L["Much obliged, {name}. Mother said always return a kindness. And the dish."],
+			Back(L["Repaid on the spot, {name}. In Stormwind that'd take three forms and a stamp."]),
+			Back(L["Thanks, {name}. Prompter than Stormwind ever paid its stonemasons."]),
+			Back(L["Much obliged, {name}. Mother said always return a kindness. And the dish."]),
 			L["Thank you, {name}. In Elwynn, no kindness goes home unanswered."],
-			L["You shame me, {name}; I should have thought of it first. Allow me."],
+			Back(L["You shame me, {name}; I should have thought of it first. Allow me."]),
 			L["Heartier than Westfall Stew, {name}, and I've wept over that stew. Thank you."],
 			L["Thank you, {name}. I'll tell Marshal Dughan. He won't care, but I'll tell him."],
 			L["Job's done, {name}! My grandad built half of Stormwind saying that. Thanks."],
 			L["Lakeshire will finish its bridge before I forget this, {name}. So, never."],
-			L["Kul Tirans say a kindness goes back on the next tide, {name}. There it goes."],
+			Back(L["Kul Tirans say a kindness goes back on the next tide, {name}. There it goes."]),
 			L["Thank you, {name}. Northshire's brothers would call that the Light at work."],
 			L["Not since Mum packed my lunches, {name}, have I felt so looked after. Thanks."],
 			L["Into my memoirs, {name}. Chapter nine: 'Everyone Was Lovely'. Thank you."],
 			L["I'll toast you at the Pig and Whistle, {name}. Then the pig. Then the whistle."],
 			L["Thanks, {name}. My next horse gets your name. He'll be a very good horse."],
-			L["I owe you a pint at the Lion's Pride, {name}. This will tide you over."],
+			Back(L["I owe you a pint at the Lion's Pride, {name}. This will tide you over."]),
 			L["Much obliged, {name}. In Elwynn that's neighbourly. Out here, it's heroic."],
-			L["Thanks, {name}. We humans don't live long enough to leave a kindness waiting."],
+			Back(L["Thanks, {name}. We humans don't live long enough to leave a kindness waiting."]),
 			L["Thanks, {name}. If the Stockade held folk for kindness, you'd be in for life."],
 			L["By the Light, {name}, that was good of you. Uther would have liked you."],
-			L["Darkshire could use folk like you, {name}. Your kindness, returned."],
+			Back(L["Darkshire could use folk like you, {name}. Your kindness, returned."]),
 		},
 		asked = {
 			L["Of course, {name}. Hold still and look heroic; it helps the bards."],
@@ -297,7 +378,7 @@ RP.RACE = {
 			L["Stormwind rose from rubble, {name}. I can manage one {buff}."],
 			L["Of course, {name}. Last one I did was a Westfall scarecrow. Long story."],
 			L["Aye, {name}. Kul Tiran terms: a handshake, and I spare you the shanty."],
-			L["Right away, {name}. Bolvar says the realm runs on small kindnesses."],
+			L["Right away, {name}. Bolvar always said the realm runs on small kindnesses."],
 			L["Gladly, {name}. Elwynn folk never turn away a neighbour, armour and all."],
 			L["Of course, {name}. The Light provides. Today it's using me as the courier."],
 			L["Of course, {name}. Stormwind raised me on the Light, porridge and saying yes."],
@@ -325,7 +406,7 @@ RP.RACE = {
 			L["Westfall farmers share even in a bad year, {name}. So here's my share."],
 			L["Redridge, Duskwood, Westfall, {name}: worse roads every mile. Take this."],
 			L["Take this, {name}. The guards can't be everywhere. Out here, they're nowhere."],
-			L["Bound for Hillsbrad, {name}? Southshore's still ours. Barely. Take this."],
+			L["Bound for Hillsbrad, {name}? Take this. Nobody there agrees whose it is."],
 			L["Stromgarde still stands, {name}, mostly out of stubbornness. So will you. Here."],
 			L["A Stormwind welcome, {name}: a smile, a blessing and the way to the inn."],
 			L["The Argent Dawn says the Light is for all who'll carry it, {name}. Carry some."],
@@ -380,11 +461,11 @@ RP.RACE = {
 	},
 	nightelf = {
 		thanks = {
-			L["Ishnu-alah, {name}. Returned the same day, which for a kaldorei is rushing."],
+			Back(L["Ishnu-alah, {name}. Returned the same day, which for a kaldorei is rushing."]),
 			L["Thank you, {name}. Elune smiles on the generous."],
 			L["Thank you, {name}. Even the wisps glow brighter, and they're hard to impress."],
-			L["Elune saw that, {name}. She sees everything, so I had best return it."],
-			L["Thank you, {name}. Kindness planted, kindness grown. Here."],
+			Back(L["Elune saw that, {name}. She sees everything, so I had best return it."]),
+			Back(L["Thank you, {name}. Kindness planted, kindness grown. Here."]),
 			L["Thank you, {name}. The Ancients will hear of this. They're dreadful gossips."],
 			L["Thank you, {name}. I'll tell the Sentinels to stop aiming at you."],
 			L["My people never hurry, {name}. For you, an exception."],
@@ -393,12 +474,12 @@ RP.RACE = {
 			L["Thank you, {name}. My ears went a shade darker. Kaldorei blush there first."],
 			L["Azshara's court never gave a thing away, {name}. You've outdone a queen."],
 			L["The owls turned their heads for that, {name}. All the way round. High praise."],
-			L["I outlived the Sundering, {name}. I'll not outlive a debt to you. Here."],
+			Back(L["I outlived the Sundering, {name}. I'll not outlive a debt to you. Here."]),
 			L["All those centuries of memories, {name}, and this one goes near the front."],
 			L["I'll tell the moon about you tonight, {name}. She likes a good story."],
 			L["In Darnassus they'd sing of that, {name}. Quietly, for about a century."],
-			L["Thank you, {name}. A Sentinel settles a debt of honour by moonset. So do I."],
-			L["Shan'do Stormrage would approve, {name}. He'll tell you himself, when he wakes."],
+			Back(L["Thank you, {name}. A Sentinel settles a debt of honour by moonset. So do I."]),
+			L["Shan'do Stormrage would approve, {name}. Expect to hear so in a century or two."],
 			L["The Cenarion Circle preaches balance, {name}. You've just tipped it my way."],
 			L["Better than a moonwell, {name}. Don't tell the priestesses I said so."],
 			L["Even Fandral would smile at that, {name}, and his face has forgotten how."],
@@ -451,7 +532,7 @@ RP.RACE = {
 			L["Moonglade welcomes all who come in peace, {name}. So does this."],
 			L["Darkshore is beautiful, {name}, and full of things that bite. Take this."],
 			L["My people learned the hard way not to hoard magic, {name}. So, here."],
-			L["Felwood was a forest once, {name}. Take this; stay well where it didn't."],
+			L["Felwood was a forest once, {name}. Take this, and come back as you are."],
 			L["Bound for Stonetalon, {name}? Take this. Mind the goblins' saws; the trees do."],
 			L["Take this, {name}. If you meet an Ancient, bow. They notice, and never forget."],
 		},
@@ -463,8 +544,8 @@ RP.RACE = {
 			L["Two kaldorei, {name}, and no helmet fits either pair of ears. This does."],
 			L["Sentinel, druid or simply stubborn, {name}? This suits all three."],
 			L["Twenty thousand years of 'we tried that', {name}. This, though, always works."],
-			L["There, {name}. Now let's Shadowmeld together sometime and see who notices."],
-			L["Our shan'do sleeps in the Dream, {name}. I'll mind you for him until he wakes."],
+			L["There, {name}. Let's Shadowmeld together sometime and see who notices."],
+			L["The druids dream for years on end, {name}. I'll stay awake and mind you. Here."],
 			L["Our people are few, {name}, so each of us gets looked after. Here."],
 		},
 		group = {
@@ -477,7 +558,7 @@ RP.RACE = {
 			L["I fought beside Neltharion once, {name}. He never got this from me. You do."],
 			L["Take this and follow me, {name}. I know these paths. They were a forest, mind."],
 			L["Here, {name}. With this, we shan't fail. If we do, I'll remember you for ages."],
-			L["Heroes charge in blind for millennia, {name}. Take this; let's try eyes open."],
+			L["Heroes have charged in blind for ages, {name}. Take this; let's try eyes open."],
 			L["That'll keep you till dawn, {name}. I'll take first watch. And second."],
 			L["Here, quietly, {name}. Keep your voices low; the forest listens, and remembers."],
 			L["We held the Legion with fewer, {name}, and less help than this. We'll be fine."],
@@ -490,7 +571,7 @@ RP.RACE = {
 			L["The moon's up, {name}; here's her blessing. For a kaldorei, it's mid-morning."],
 			L["Everyone sensible is asleep, {name}, so Elune's light is all yours tonight."],
 			L["Elune's light is on you, {name}. Here's a second layer."],
-			L["Dark at last, {name}. Now I see perfectly, and you get this before I see more."],
+			L["Dark at last, {name}. Now I can see what I'm doing. Here."],
 			L["Same stars as ten thousand years ago, {name}. Same blessing. Both aged well."],
 			L["Moonrise, {name}. Every kaldorei just woke up a little. Here's my share of it."],
 		},
@@ -530,14 +611,14 @@ RP.RACE = {
 			L["My thanks, {name}. The ren'dorei do not forget a kindness."],
 			L["Thank you, {name}. The voices approve of you, which is frankly alarming."],
 			L["Thank you, {name}. Few give gifts to someone who glows this ominously."],
-			L["Kindness is rare in the Void, {name}. I'll return yours before it notices."],
-			L["Silvermoon threw us out, {name}. Kindness like yours deserves returning."],
-			L["Returned in full, {name}. It may be slightly purple. That's normal."],
-			L["The Void only takes, {name}. I, however, give back."],
+			Back(L["Kindness is rare in the Void, {name}. I'll return yours before it notices."]),
+			Back(L["Silvermoon threw us out, {name}. Kindness like yours deserves returning."]),
+			Back(L["Returned in full, {name}. It may be slightly purple. That's normal."]),
+			Back(L["The Void only takes, {name}. I, however, give back."]),
 			L["Thank you, {name}. The whispers went quiet. That's how I know it was sincere."],
 			L["Thank you, {name}. I'd smile, but people say it's unsettling. So: imagine one."],
-			L["Returned, {name}: cold hands, warm intentions. That's us in a sentence."],
-			L["Returned, {name}. You may hear it twice; my spells echo now."],
+			Back(L["Returned, {name}: cold hands, warm intentions. That's us in a sentence."]),
+			Back(L["Returned, {name}. You may hear it twice; my spells echo now."]),
 			L["The Void offered me forbidden knowledge, {name}. Yours was the nicer gift."],
 			L["Alleria says the Void can be mastered, {name}. Kindness, I find, is easier."],
 			L["Much obliged, {name}. Most people give us a wide berth. You gave me this."],
@@ -590,7 +671,7 @@ RP.RACE = {
 			L["Stay close, {name}, and take this. The whispers are much quieter in company."],
 			L["There, {name}. If the shadows start giving orders, ignore them. I usually do."],
 			L["Here, {name}. Keep an eye on my shadow. It wanders off when there's a fight."],
-			L["That glow is my gift to you, {name}. If I start glowing purple too, I'm keen."],
+			L["That glow is my gift to you, {name}. The purple one is me. Pay it no mind."],
 			L["Ren'dorei make fine companions, {name}. We bring our own dark, and gifts."],
 			L["Here, {name}. If I talk to nobody, I'm fine. If nobody talks back, worry."],
 			L["Yours, {name}. If it goes wrong I'll open a rift. Only for me, but I'll wave."],
@@ -626,26 +707,26 @@ RP.RACE = {
 	},
 	gnome = {
 		thanks = {
-			L["Thanks, {name}! Kindness received, catalogued and returned!"],
-			L["Reciprocity engaged! Much obliged, {name}."],
-			L["By my calculations, {name}, you're owed exactly one {buff}."],
+			Back(L["Thanks, {name}! Kindness received, catalogued and returned!"]),
+			Back(L["Reciprocity engaged! Much obliged, {name}."]),
+			Back(L["By my calculations, {name}, you're owed exactly one {buff}."]),
 			L["Thanks, {name}! I'd build you a thank-you machine, but it'd explode."],
 			L["Thank you, {name}! Gnomeregan's finest couldn't have timed that better."],
-			L["You're too kind, {name}! Returning the favour took only four schematics."],
+			Back(L["You're too kind, {name}! Returning the favour took only four schematics."]),
 			L["Drat, {name}! I was going to invent gratitude, but you beat me to it."],
 			L["Oh, {name}, how kind! My heart's doing that whirring thing again."],
 			L["Noted in my lab journal, {name}, page four hundred: 'people are lovely'."],
-			L["Splendid, {name}! Returning it at once, before I'm tempted to improve it."],
-			L["Thanks, {name}! Kindness is a reversible reaction. I checked. Here's yours."],
+			Back(L["Splendid, {name}! Returning it at once, before I'm tempted to improve it."]),
+			Back(L["Thanks, {name}! Kindness is a reversible reaction. I checked. Here's yours."]),
 			L["My mechanostrider would salute you, {name}, but it only knows falling over."],
-			L["My transporter would've sent this to Gadgetzan, {name}. Hand-delivered instead!"],
+			Back(L["My transporter would've sent this to Gadgetzan, {name}. Hand-delivered instead!"]),
 			L["Oh, thank you, {name}! I haven't felt this good since before the troggs."],
 			L["I'll name my next invention after you, {name}! It's a very small cannon."],
 			L["Thanks, {name}! Ironforge has been good to us gnomes, and so have you."],
 			L["Thanks, {name}! You're on my list of favourites. It's short. Mostly clockwork."],
 			L["Thanks, {name}! A gift with no gears in it. I didn't know they made those."],
 			L["Thank you, {name}! I'd pay you back with interest, but my abacus is in pieces."],
-			L["Paid back, {name}! In Gnomeregan, you'll get a window seat. We'll add windows."],
+			Back(L["Paid back, {name}! In Gnomeregan, you'll get a window seat. We'll add windows."]),
 			L["Exactly what I needed, {name}, and I didn't even have to build it. Thanks!"],
 			L["The tall folk rarely notice us gnomes, {name}. You did. Thank you!"],
 			L["Thanks, {name}! Tinker Town will hear all about it. Loudly, over the machinery."],
@@ -723,7 +804,7 @@ RP.RACE = {
 			L["Don't panic, {name}. That's my gadget for any mishap. Version two next week."],
 			L["Here, {name}. If I vanish, check under the nearest boot. Politely, please."],
 			L["Yours, {name}. When this is over, I want samples. Of everything. Big one first."],
-			L["On purpose, {name}. Like every explosion today. I'll decide which ones later."],
+			L["I meant to do that, {name}. The explosions, I'm still deciding about."],
 			L["Clipboard ready, {name}! First entry: gave you this. Then everyone's heroics."],
 			L["There, {name}. If we get separated, follow the smoke. It'll be me."],
 			L["Here, {name}. Everyone keep their fingers. I've counted. I'll recount after."],
@@ -732,7 +813,7 @@ RP.RACE = {
 			L["Here, {name}, before we go in. Anyone seen my wrench? It's mildly important."],
 			L["For Gnomeregan, {name}! And for you, here. And for everywhere else, too."],
 			L["Take this, {name}. If I'm carried off, retrieve my notes first. Then me."],
-			L["An experiment, {name}. Hypothesis: with this on you, we win. Let's test it."],
+			L["An experiment, {name}. Hypothesis: this keeps you upright. Let's test it."],
 		},
 		morning = {
 			L["Morning, {name}! Up since three. The toaster needed an engine; you needed this."],
@@ -760,21 +841,21 @@ RP.RACE = {
 	},
 	draenei = {
 		thanks = {
-			L["The Light rewards kindness, {name}. I'm simply its fastest courier."],
-			L["Archenon poros, {name}. Your gift is returned."],
+			Back(L["The Light rewards kindness, {name}. I'm simply its fastest courier."]),
+			Back(L["Archenon poros, {name}. Your gift is returned."]),
 			L["Thanks, {name}. I'd offer a lift in the Exodar, but you've seen how it lands."],
-			L["A gift freely given, {name}. The naaru hum a little louder. Returned."],
-			L["Kindly done, {name}. On Argus we'd have carved that in crystal. Here."],
+			Back(L["A gift freely given, {name}. The naaru hum a little louder. Returned."]),
+			Back(L["Kindly done, {name}. On Argus we'd have carved that in crystal. Here."]),
 			L["Across a dozen worlds, {name}, kindness is the one tongue I never had to learn."],
 			L["What a kindness, {name}. It almost makes up for the Legion. Almost."],
 			L["Thank you, {name}. I'd say it in Draenei, but that takes eleven minutes."],
-			L["Thank you, {name}. My people call that a debt of honour. Here."],
+			Back(L["Thank you, {name}. My people call that a debt of honour. Here."]),
 			L["Sargeras once offered my people gifts, {name}. We ran. Yours, I'll keep."],
-			L["Thank you, {name}. I've fled demons across the stars, but never from a debt."],
+			Back(L["Thank you, {name}. I've fled demons across the stars, but never from a debt."]),
 			L["Thank you, {name}. I'll add you to my prayers. The list goes back to Argus."],
 			L["The Legion took a world from us, {name}. Folk like you keep giving bits back."],
 			L["You gave first, {name}. A prophet would call it an omen. I call it manners."],
-			L["With the Light's compliments, {name}. It asked me to add 'nicely done'."],
+			Back(L["With the Light's compliments, {name}. It asked me to add 'nicely done'."]),
 		},
 		asked = {
 			L["Of course, {name}. The naaru guide your steps; this puts a spring in them."],
@@ -830,11 +911,11 @@ RP.RACE = {
 			L["Here, {name}. Now I go first; anything watching sees a very tall optimist."],
 			L["We draenei follow prophets, {name}. Today I'll follow you, blessed as you are."],
 			L["The Exodar carried thousands, {name}. I'd rather carry this little party. Here."],
-			L["Shoulder to shoulder, blessed, {name}. Mine's higher, but the principle holds."],
+			L["Shoulder to shoulder, {name}. Mine's higher, but the principle holds. Here."],
 			L["A short prayer for the party, {name}. The long one would take an age."],
 		},
 		pet = {
-			L["The Naaru smile on us, {name}. Rest a moment with me."],
+			L["The naaru smile on us, {name}. Rest a moment with me."],
 			L["You are a good friend, {name}. Argus never gave me better."],
 			L["Walk with me, {name}. The road is kinder with two."],
 		},
@@ -860,10 +941,10 @@ RP.RACE = {
 			L["We walled ourselves off for years, {name}. You make that look silly."],
 			L["Obliged, {name}. You've earned a spot by the fire. The good spot."],
 			L["Thank you, {name}. Gilneas had a word for folk like you: neighbour."],
-			L["Returned, {name}, with a stiff upper lip. The lower one shows teeth; ignore it."],
+			Back(L["Returned, {name}, with a stiff upper lip. The lower one shows teeth; ignore it."]),
 			L["Thank you, {name}. I'd tip my hat, but it doesn't fit over the ears these days."],
 			L["Thank you, {name}. Most folk just scratch my ears and hope for the best."],
-			L["Returned, {name}. A Gilnean pays debts; a worgen pays them at a sprint."],
+			Back(L["Returned, {name}. A Gilnean pays debts; a worgen pays them at a sprint."]),
 			L["My mother would have had you round for tea, {name}. Thank you."],
 		},
 		asked = {
@@ -906,7 +987,7 @@ RP.RACE = {
 			L["No need to explain the ears to you, {name}, nor to thank me for this."],
 			L["Fur, fog, rain, {name}. Only a Gilnean knows all three. This helps with them."],
 			L["Pack looks after pack, {name}. Always has."],
-			L["Shed this badly too, {name}? Take this; I'll knit a third worgen with the rest."],
+			L["Shed this badly too, {name}? Take this; I'll knit a third worgen from the fur."],
 			L["Two worgen, {name}, one blessing. Somewhere, a cat's having a very bad day."],
 			L["Here, {name}. Works in either form; I forget which one I left home in."],
 			L["Gilnean to Gilnean, {name}: the best-mannered wolves in Azeroth share. Here."],
@@ -918,10 +999,10 @@ RP.RACE = {
 			L["There, {name}. If I howl, it's a battle cry. Howl back if you like."],
 			L["That'll keep you up, {name}. Lead on. I'll trot. Undignified, but quick."],
 			L["Here, {name}. If I stare at a wall, something's behind it. Or it's a wall."],
-			L["Years on the Greymane Wall, {name}. A line held with you, blessed? A holiday."],
+			L["Years on the Greymane Wall, {name}. Next to that, this is a holiday. Here."],
 			L["Take this for the mauling, {name}. After, a proper cup of tea."],
 			L["Here, {name}, so you mend as quickly as I do. Worgen mend quickly."],
-			L["That sees you to the rest, {name}. I'll take first watch; I hear everything."],
+			L["That'll see you to the next rest, {name}. I'll take first watch; I hear it all."],
 			L["Take this, {name}, and stay together. Being a lone wolf is overrated."],
 		},
 		night = {
@@ -934,7 +1015,7 @@ RP.RACE = {
 		},
 		morning = {
 			L["Morning, {name}. The rug by the fire was warm, but I got up to give you this."],
-			L["Smells like rain this morning, {name}. Here's something to keep you dry inside."],
+			L["Smells like rain this morning, {name}. This won't keep you dry, but it'll help."],
 			L["Up already, {name}? I've prowled since first light, waiting to give you this."],
 			L["Morning, {name}. Tea, toast, a shave, and this. The shave takes longer now."],
 			L["Morning, {name}. The birds woke me, so I woke the birds. You just get this."],
@@ -958,30 +1039,30 @@ RP.RACE = {
 	},
 	orc = {
 		thanks = {
-			L["Throm-ka, {name}! Honour is repaid."],
-			L["You give freely, {name}. I return the favour."],
+			Back(L["Throm-ka, {name}! Honour is repaid."]),
+			Back(L["You give freely, {name}. I return the favour."]),
 			L["Orcs keep their thanks short, {name}. Thanks."],
-			L["Orcs return every blow twice, {name}. The kind ones too."],
-			L["You helped me, I help you, {name}. That is the old way."],
-			L["In the old days I'd have repaid you with a boar, {name}. This keeps better."],
-			L["Owing somebody itches worse than Durotar sand, {name}. There. Itch gone."],
-			L["Strong stuff, {name}. I could wrestle a kodo now. So can you."],
-			L["Ambushed by kindness, {name}. No orc trains for that. Returned in full."],
-			L["Honour is a debt, {name}, and orcs pay on the spot."],
+			Back(L["Orcs return every blow twice, {name}. The kind ones too."]),
+			Back(L["You helped me, I help you, {name}. That is the old way."]),
+			Back(L["In the old days I'd have repaid you with a boar, {name}. This keeps better."]),
+			Back(L["Owing somebody itches worse than Durotar sand, {name}. There. Itch gone."]),
+			Back(L["Strong stuff, {name}. I could wrestle a kodo now. So can you."]),
+			Back(L["Ambushed by kindness, {name}. No orc trains for that. Returned in full."]),
+			Back(L["Honour is a debt, {name}, and orcs pay on the spot."]),
 			L["An orc remembers a kindness like a scar, {name}: fondly, and for good."],
-			L["I'd give you my axe, {name}, but we're not that close yet. Take this."],
+			Back(L["I'd give you my axe, {name}, but we're not that close yet. Take this."]),
 			L["Thanks, {name}. My wolf growled at you. That's how he says it."],
 			L["I've had gifts from shamans and chieftains, {name}. None came so freely."],
 			L["We once took strength from demons, {name}. Yours comes on far better terms."],
 			L["The spirits saw that, {name}. They'll remember it, and so will I."],
 			L["I'll carve that on my axe handle, {name}. Next to the notches. Thank you."],
-			L["Kindness unasked is rare as rain in Durotar, {name}. Returned."],
-			L["In my clan, {name}, a gift is answered with a bigger one. Here."],
-			L["A Frostwolf never counts what a friend gives, {name}. Only what he gives back."],
-			L["The camps taught us who our friends are, {name}. You're one. Here."],
+			Back(L["Kindness unasked is rare as rain in Durotar, {name}. Returned."]),
+			Back(L["In my clan, {name}, a gift is answered with a bigger one. Here."]),
+			Back(L["A Frostwolf never counts what a friend gives, {name}. Only what he gives back."]),
+			Back(L["The camps taught us who our friends are, {name}. You're one. Here."]),
 			L["Thanks, {name}. Thrall says the Horde's strength is its friends. You count."],
-			L["Good. Strong. Kind. Three things I respect, {name}. Have this."],
-			L["Grom would have roared his thanks, {name}. I'll spare your ears and send this."],
+			Back(L["Good. Strong. Kind. Three things I respect, {name}. Have this."]),
+			Back(L["Grom would have roared his thanks, {name}. I'll spare your ears and send this."]),
 		},
 		asked = {
 			-- Dabu: the grunt's "I obey", not the peon's "zug zug".
@@ -1040,7 +1121,7 @@ RP.RACE = {
 			L["Frostwolf, Warsong, Blackrock, {name}: we argue like family, and share like it."],
 			L["Between orcs no words are needed, {name}. Good; I'm out of them. Take this."],
 			L["Grunt or shaman, {name}, the same stubborn blood. Here's more strength for it."],
-			L["Two orcs, {name}, and nobody's shouted yet. This the shamans will call an omen."],
+			L["Two orcs, {name}, and nobody's shouted yet. The shamans will call it an omen."],
 			L["Our clans probably feuded once, {name}. Everybody's did. Let this settle it."],
 			L["Between orcs, {name}, 'victory or death'. This should tilt it towards victory."],
 			L["Your tusks and mine have seen worse days, {name}. With this, today's better."],
@@ -1054,7 +1135,7 @@ RP.RACE = {
 			L["That's courage, {name}. Nobody runs now. Walking briskly away is allowed."],
 			L["Here, {name}. Now I go first. I have the thickest skull here, and I'm proud."],
 			L["When the drums start, {name}, charge with this in you. No drums? I'll hum."],
-			L["That's for your front, {name}. Watch my back; the front's what I hit."],
+			L["That's for your back, {name}. Watch mine. I'll be busy with their front."],
 			L["One clan today, {name}: Whoever Showed Up. Its members get one of these."],
 			L["Take this, {name}. Anything big through that door is mine. Bigger, ours."],
 			L["Scars are stories, {name}. With this, let's all come out with short ones."],
@@ -1073,9 +1154,9 @@ RP.RACE = {
 			L["Good beast, {name}. Durotar raised us both hard."],
 		},
 		petpraise = {
-			L["Lok'tar, {name}! You fought with honor!"],
+			L["Lok'tar, {name}! You fought with honour!"],
 			L["Well fought, {name}! You'd shame half the warriors in Orgrimmar."],
-			L["Strength and honor, {name}. That kill was yours."],
+			L["Strength and honour, {name}. That kill was yours."],
 			L["For the Horde, {name}! That one fell well."],
 			L["Ha! Blood and thunder, {name}! A worthy kill."],
 		},
@@ -1091,21 +1172,21 @@ RP.RACE = {
 		thanks = {
 			L["Thank you, {name}. It would warm my heart, if it still beat."],
 			-- Not "from the living": Forsaken buff each other all the time.
-			L["Such warmth, for one so cold? Returned in full, {name}."],
+			Back(L["Such warmth, for one so cold? Returned in full, {name}."]),
 			L["Thank you, {name}. I'd blush, but the blood stopped reaching my face."],
 			L["My undying gratitude, {name}. For once, the phrase is accurate."],
 			L["Most kind, {name}. You've lifted me from 'deceased' to 'mildly deceased'."],
 			L["The last gift I got was the plague, {name}. Yours is a big improvement."],
-			L["Sylvanas says we repay every debt, {name}. She rarely means the nice ones."],
-			L["Repaid at once, {name}. We Forsaken never carry debts. They rot."],
+			Back(L["Sylvanas says we repay every debt, {name}. She rarely means the nice ones."]),
+			Back(L["Repaid at once, {name}. We Forsaken never carry debts. They rot."]),
 			L["Thank you, {name}. I'll keep this somewhere safe. My ribcage has room."],
-			L["Kindness returned, {name}. Even the flies around me look impressed."],
+			Back(L["Kindness returned, {name}. Even the flies around me look impressed."]),
 			L["I'll drink to you tonight, {name}. It all leaks out, but it's the thought."],
 			L["Thank you, {name}. You've made my list of reasons to keep going. It's short."],
-			L["Thank you, {name}. No contract, no fine print. Varimathras should take notes."],
+			L["Thank you, {name}. No contract, no fine print. Varimathras never managed that."],
 			L["Grave dirt and gratitude, {name}: all I own. You'll prefer the gratitude."],
 			L["I'd have Lordaeron's bells rung for you, {name}, but they only do funerals now."],
-			L["Thank you, {name}. Next time I'm in Brill, I'll name a pumpkin after you."],
+			L["Thank you, {name}. Next time I'm in Brill, you get first pick of the pumpkins."],
 			L["Most of the living wouldn't have bothered, {name}. I'll resent them, not you."],
 			L["Better than anything I've pulled out of Undercity's sewers, {name}. Thanks."],
 			L["Thank you, {name}. One tip in return: never drink what an apothecary hands you."],
@@ -1115,13 +1196,13 @@ RP.RACE = {
 			L["Gratitude, {name}. Freshly exhumed, barely used."],
 			L["That tingled, {name}. Either that was you, or something's nesting in me again."],
 			L["Bless you too, {name}. Not literally, please; the Light stings. Thank you."],
-			L["Thank you, {name}. If anything of mine drops off, keep it. A little souvenir."],
+			L["Thank you, {name}. I'd drop dead of shock, but I've done that one already."],
 			L["Nicest spell cast on me since Arthas, {name}. Low bar, but you cleared it."],
 			L["I'll have the apothecaries name a plague after you, {name}. A small one."],
 			L["I'll rest easier now, {name}. Not in peace, mind. Just easier."],
 			L["Please don't tell the Dark Lady I was nice to somebody, {name}."],
-			L["Here's {buff}, {name}. Fresh, unlike everything else about me."],
-			L["Kindness, {name}? I checked it for poison out of habit. It's clean. So is this."],
+			Back(L["Here's {buff}, {name}. Fresh, unlike everything else about me."]),
+			Back(L["Kindness, {name}? I checked it for poison out of habit. It's clean. So is this."]),
 			L["You've put a spring in my step, {name}. Possibly literally. Something's loose."],
 			L["Death took my pulse, my looks and my sense of smell, {name}. Not my manners."],
 			L["Thanks, {name}. Somewhere in Brill, a ghoul is jealous of me right now."],
@@ -1139,19 +1220,18 @@ RP.RACE = {
 			L["You'd make a fine apothecary, {name}. That's the worst I'll ever say of you."],
 			L["Tell nobody in Brill about this, {name}. I've a reputation for being dreadful."],
 			L["Last one to look after me was a necromancer, {name}. You're much better at it."],
-			L["People rarely put anything into a Forsaken, {name}. Usually it's a sword."],
+			L["People rarely put anything nice into a Forsaken, {name}. Usually it's a sword."],
 			L["For that, {name}, I'll stop scowling a while. No promises; the face is set."],
-			L["I'd write you a note, {name}, but my writing hand's at the stitcher's."],
+			L["I'd write to thank you, {name}, but post from the dead is slow. And one-way."],
 			L["Deathknell gave me a shovel and a grudge, {name}. You gave me something better."],
-			L["A credit to the living, {name}, thanked by the dead. Not fierce competition."],
 			L["Into the ledger it goes, {name}. In ink this time, not the other stuff."],
 			L["The Dark Lady says nothing is free, {name}. She hasn't met you."],
 			L["I feel that in my bones, {name}. Mostly because they show."],
-			L["Mother said always repay a kindness, {name}. She's in Brill now. Under it."],
+			Back(L["Mother said always repay a kindness, {name}. She's in Brill now. Under it."]),
 			L["Shadow I shrug off, {name}. Kindness gets right through. Thank you."],
 			L["I can't feel much these days, {name}, so I'll take your word it was lovely."],
 			L["Nobody's wished me a long life in years, {name}. I've got one anyway. Thanks."],
-			L["Cannibalize is for enemies, {name}. Friends get {buff}."],
+			Back(L["Cannibalize is for enemies, {name}. Friends get {buff}."]),
 			L["The will of the Forsaken shrugs off every charm, {name}. Not yours, it seems."],
 			L["My jaw's wired on, {name}, so this thank-you smile is a feat of engineering."],
 			L["Thanks, {name}. Most of my old life went with the Plague. There's room for you."],
@@ -1187,7 +1267,7 @@ RP.RACE = {
 			L["Silverpine's worgen never ask this nicely, {name}. You're a pleasant change."],
 			L["Of course, {name}. I've nothing on until the end of the world."],
 			L["Done, {name}. Quicker than the bat to the Sepulcher, and you keep your lunch."],
-			L["You had me at please, {name}. Or at 'oi, corpse'. Either works."],
+			L["'Please' works on me, {name}. So does 'oi, corpse'. I'm not proud. Here."],
 			L["Why not, {name}? It's that or stand here decomposing."],
 			L["Right away, {name}. I've stood here so long the moss had started to hope."],
 			L["With pleasure, {name}. Well. With what passes for it now."],
@@ -1209,7 +1289,7 @@ RP.RACE = {
 			L["A gift from the grave, {name}. Don't worry, I washed it."],
 			L["I've seen where heroes end up, {name}. I live there. Take this."],
 			L["Take this, {name}. I learned the hard way you can't take it with you."],
-			L["Take this, {name}. It's the only thing I own that isn't slightly damp."],
+			L["The only thing I own that isn't slightly damp, {name}. It's yours."],
 			L["Hold on to yourself, {name}; this helps. The pieces are hard to find later."],
 			L["Take this, {name}. The Plaguelands are full of people who didn't."],
 			L["A small kindness, {name}. Tirisfal could use more of them."],
@@ -1222,14 +1302,13 @@ RP.RACE = {
 			L["Wind's off the Plaguelands, {name}. Take this, and breathe through your mouth."],
 			L["The crows have been watching you, {name}. Let's disappoint them."],
 			L["Here, {name}. Tirisfal grows nothing but pumpkins and grudges. This is neither."],
-			L["Take this, {name}. The only thing in Undercity that needn't be boiled first."],
+			L["The one thing from Undercity you needn't boil first, {name}."],
 			L["Eternity is long, {name}, and I've spent a fair bit of it practising this."],
 			L["For the road, {name}. Undercity-made, so do keep it away from open flame."],
-			L["Take this, {name}. It's odourless, which I'm told makes it my best feature."],
+			L["It's odourless, {name}, which I'm told makes it my best feature."],
 			L["Forsaken are famously patient, {name}. I just couldn't wait to give you this."],
 			L["No strings attached, {name}. I cut mine when the Lich King lost his grip."],
 			L["Fresh from Tirisfal, {name}. Well, fresh for Tirisfal."],
-			L["Take this, {name}. The Bulwark taught me to look out for the living."],
 			L["Passing Pyrewood, {name}? Take this. The village has a bad habit after dark."],
 			L["The Scarlets would call this unholy, {name}. From me, they'd say it of bread."],
 			L["Don't flinch, {name}. It's a spell, not a bite."],
@@ -1238,19 +1317,16 @@ RP.RACE = {
 			L["You looked a bit peaky, {name}. Then again, I'm a poor judge of colour."],
 			L["On the house, {name}. The house is a crypt, but it's paid off."],
 			L["Take this, {name}. Agamand Mills is full of folk who also had places to be."],
-			L["Bound for Tarren Mill, {name}? Take this. The Southshore lot throw things."],
-			L["Living's a fragile hobby, {name}. Let's keep you at it."],
-			L["Take this, {name}. I'd hate for us to end up neighbours."],
-			L["Every life I keep is one the Lich King doesn't get, {name}."],
-			L["Take this, {name}. It's what we do instead of sleeping."],
+			L["Bound for Tarren Mill, {name}? Take this. The neighbours throw things."],
+			L["Every life I keep is one the Scourge doesn't get, {name}."],
+			L["The living sleep, {name}. I go about doing this instead."],
 			L["Mind yourself, {name}, and take this. Not all Tirisfal's dead have my manners."],
-			L["Stay warm, {name}. One of us ought to, and this should help."],
-			L["Take this, {name}. The Deathguard can't watch every road."],
+			L["The Deathguard can't watch every road, {name}. This can."],
 			L["Don't mind me, {name}. Just a passing corpse doing a good turn."],
 			L["It's free, {name}. The embalming afterwards is not, so do be careful."],
 			L["A Forsaken's gift, {name}: cold, a little grim, and good for you."],
 			L["Off to the Scarlet Monastery, {name}? Take this. They'll take the rest."],
-			L["Take this, {name}. I'd give you advice, but mine is mostly about digging."],
+			L["I'd give you advice, {name}, but mine is mostly about digging. Have this."],
 			L["Don't mind the hand that gave you this, {name}. It's mine. Usually."],
 		},
 		kin = {
@@ -1258,12 +1334,12 @@ RP.RACE = {
 			L["Between us corpses, {name}, you're well preserved. This should keep you so."],
 			L["Lose a finger, {name}, and I've a spare. Forsaken share. Today, it's this."],
 			L["Is your jaw clicking too, {name}? Here; it won't help that, but it'll help."],
-			L["A small victory for Sylvanas, {name}: one of hers, blessed. It's ours."],
+			L["A small victory for Sylvanas, {name}: one of hers, better off than yesterday."],
 			L["Brill or Deathknell, {name}? We all woke up somewhere. Now wake up to this."],
 			L["When the Scourge calls, {name}, we won't be home. Or easy to take. Here."],
 			L["The Bulwark holds, {name}, and so do we: held together, and held up by this."],
 			L["Lordaeron raised us twice, {name}. Let me raise your spirits a third time."],
-			L["In Northrend, {name}, the Lich King is sulking about us. This won't help him."],
+			L["We walked out on the Lich King, {name}. He never found help this good. Here."],
 			L["The Dark Lady needs us whole, {name}. This gets you near enough."],
 			L["You smell of Tirisfal, {name}. From us, a compliment. So is this."],
 			L["We've forever, {name}. Take this; let's not spend it waiting for the lift."],
@@ -1299,7 +1375,7 @@ RP.RACE = {
 			L["Take this; stay together, {name}. Easier than putting somebody back together."],
 			L["Take this; don't wait for me, {name}. I shamble, but forever. I'll catch up."],
 			L["Here, {name}. Keep the torches clear of me. I'm old, dry and very flammable."],
-			L["That keeps yours going, {name}. Don't check me for a pulse. It worries people."],
+			L["That's yours, {name}. Don't check me for a pulse. It worries people."],
 			L["Take this, {name}; mind the green puddles. I've seen what they do. I'm it."],
 			L["Lordaeron fell with me in it, {name}. With this on you, today won't be worse."],
 			L["Take this and stick together, {name}. The apothecaries pay well for strays."],
@@ -1315,9 +1391,9 @@ RP.RACE = {
 			L["Take this, {name}, and mind the abominations. Distant cousins. We don't speak."],
 			L["That's for your legs, {name}. If I walk oddly, it's fine. It's a new leg."],
 			L["Here; shout if you need more, {name}. My ears are mostly where I left them."],
-			L["Take this so we don't wipe, {name}. If we do, I know the spirit healer."],
+			L["Take this so nobody falls, {name}. If somebody does, I know the spirit healer."],
 			L["Don't fret the odds, {name}. Lordaeron's army had better ones. You have this."],
-			L["Good party, {name}. Five of us, all blessed, and only one needs embalming."],
+			L["Here, {name}. Good party: all on our feet, and only one of us needs embalming."],
 			L["There, {name}. Now watch my back. Some of the stitching there is very old."],
 			L["Here, {name}. Should I fall, no hurry raising me. I could use the lie-down."],
 		},
@@ -1348,7 +1424,7 @@ RP.RACE = {
 			L["Dawn over Tirisfal, {name}: grey, then less grey. This adds a little colour."],
 			L["Morning, {name}. The Gallows' End porridge moved again. Have this instead."],
 			L["The roosters in Brill still crow, {name}. Nobody's told them. Here's a wake-up."],
-			L["Morning, {name}. The Deathguard just turn round to change shifts. I give this."],
+			L["Morning, {name}. The Deathguard get a change of shift. I don't. Have this."],
 			L["Morning, {name}. I don't wake up now; I stop lying down. Then I hand out this."],
 			L["Mornings were the worst of being alive, {name}. This should make yours better."],
 			L["The early bird gets the worm, {name}. The early Forsaken gets you this."],
@@ -1370,7 +1446,7 @@ RP.RACE = {
 			L["The throne room's upstairs, {name}. Nobody sits in it. Take this instead."],
 			L["The Apothecarium's that way, {name}. Take this; don't touch, sniff or sign."],
 			L["Rogues' Quarter's through there, {name}. Take this; count your fingers after."],
-			L["Varimathras stands by the Dark Lady, {name}. Take this; never turn your back."],
+			L["Never turn your back on a dreadlord, {name}. We learned that here. Take this."],
 			L["The War Quarter's that way, {name}. Here, so you arrive as cheerful as it is."],
 			L["Trade Quarter's round the ring, {name}. It's all second-hand. This isn't."],
 		},
@@ -1381,9 +1457,10 @@ RP.RACE = {
 			thanks = {
 				L["Most folk greet a Forsaken with holy water, {name}. You're a welcome change."],
 				L["Few stop for a Forsaken, {name}. You did, and I noticed. Thank you."],
-				L["Warm, generous and alive, {name}. I can only match you on one. Here it is."],
+				Back(L["Warm, generous and alive, {name}. I can only match you on one. Here it is."]),
 				L["You came near enough to cast, {name}. Most of the living won't. Thank you."],
 				L["Kind to a Forsaken, {name}? They'll talk about you in Orgrimmar."],
+				L["A credit to the living, {name}, thanked by the dead. Not fierce competition."],
 			},
 			asked = {
 				L["Contrary to rumour, {name}, not everything a Forsaken hands out is a plague."],
@@ -1397,6 +1474,10 @@ RP.RACE = {
 				L["Take this; stay alive, {name}. I've tried the alternative. Can't recommend it."],
 				L["I don't bite, {name}. I bless. Not the living, usually. You're an exception."],
 				L["Yes, {name}, I'm dead. No, it isn't catching. Here."],
+				L["Take this, {name}. The Bulwark taught me to look out for the living."],
+				L["Living's a fragile hobby, {name}. Let's keep you at it."],
+				L["Take this, {name}. I'd hate for us to end up neighbours."],
+				L["Stay warm, {name}. One of us ought to, and this should help."],
 			},
 		},
 		pet = {
@@ -1421,21 +1502,21 @@ RP.RACE = {
 			L["Thank you, {name}. May the winds guide you."],
 			L["Thank you, {name}. I'm deeply moved, and it takes a lot to move a tauren."],
 			L["It's a long way up to a tauren's heart, {name}. You found it."],
-			L["I felt that from horn to hoof, {name}. Returned, hoof to horn."],
-			L["A gift given is a seed planted, {name}. Here is the harvest."],
-			L["That deserves a feast, {name}. The feast can wait; {buff} can't."],
+			Back(L["I felt that from horn to hoof, {name}. Returned, hoof to horn."]),
+			Back(L["A gift given is a seed planted, {name}. Here is the harvest."]),
+			Back(L["That deserves a feast, {name}. The feast can wait; {buff} can't."]),
 			L["Thank you, {name}. Should you ever need a wall to hide behind, I'm free."],
 			L["Thank you, {name}. My grandmother said kindness comes back on the wind."],
-			L["Returned faster than a wind rider, {name}, and with much less screeching."],
-			L["Returned, {name}. The quilboar never learned to give back, and look at them."],
+			Back(L["Returned faster than a wind rider, {name}, and with much less screeching."]),
+			Back(L["Returned, {name}. The quilboar never learned to give back, and look at them."]),
 			L["Thank you, {name}. My ancestors are all nodding. It's a great deal of nodding."],
-			L["In Mulgore we return a gift before the grass under it grows back, {name}."],
+			Back(L["In Mulgore we return a gift before the grass under it grows back, {name}."]),
 			L["Thank you, {name}. I'll name my next kodo calf after you. They're lovely."],
-			L["Kindness is rarer than shade in the Barrens, {name}. Here's some back."],
+			Back(L["Kindness is rarer than shade in the Barrens, {name}. Here's some back."]),
 			L["I'll carve this on a totem, {name}. Tauren carve slowly; expect it by spring."],
 			L["Bloodhoof Village will hear of this at supper, {name}. Thank you."],
-			L["Cairne taught us to honour every kindness, {name}, and so I do."],
-			L["Thank you, {name}. Hamuul says the land repays those who tend it. So do I."],
+			Back(L["Cairne taught us to honour every kindness, {name}, and so I do."]),
+			Back(L["Thank you, {name}. Hamuul says the land repays those who tend it. So do I."]),
 			L["In Thunder Bluff we'd beat a drum for that, {name}. Imagine it. Thank you."],
 			L["The Earth Mother gives without counting, {name}. You've been listening to her."],
 			L["Thank you, {name}. My heart's as full as a kodo after the spring grass."],
@@ -1461,7 +1542,7 @@ RP.RACE = {
 			L["Of course, {name}. A shu'halo never refuses a traveller. Or a second helping."],
 			L["Of course, {name}. The plains taught me patience; the kodo taught me to share."],
 			L["Gladly, {name}. Ancestors, steady my hand. Not my hooves; they're fine."],
-			L["Always, {name}. Cairne never refuses a friend, and he's taller than me."],
+			L["Always, {name}. Cairne never once turned a friend away. I won't be the first."],
 			L["Ask anything, {name}. A tauren has strength to spare and time to listen."],
 		},
 		offer = {
@@ -1510,10 +1591,10 @@ RP.RACE = {
 			L["Take this, {name}. Need a wall to hide behind? I'm most of one. Come on."],
 			L["That'll steady you, {name}. When I war stomp, everybody sit down anyway."],
 			L["Everyone fed? Everyone blessed? Good, {name}. Tauren never lead a hungry herd."],
-			L["That'll keep you warm, {name}. Tauren wade. If it's deep, you're riding on me."],
+			L["That'll keep the chill off, {name}. If the water's deep, you're riding on me."],
 			L["Take this and stay close, {name}. My ancestors walk with us, more quietly."],
 			L["Here, {name}. If I fall, don't try to carry me. Drag me. Fondly."],
-			L["We move like a stampede, {name}, blessed together. Sorry about the flowers."],
+			L["With this we'll move like a stampede, {name}. Sorry about the flowers."],
 			L["Take this, {name}. Nobody walks alone at the rear; I'll be there, looming."],
 			L["There, {name}. Say when to charge. Tauren are slow to start, slower to stop."],
 			L["Take this; nobody wander, {name}. The last who did in the Barrens still is."],
@@ -1524,11 +1605,11 @@ RP.RACE = {
 		},
 		morning = {
 			L["An'she rises, {name}, and so do we, with this. Slower, in my case."],
-			L["The sun is An'she's eye, {name}. He's watching, so let's look generous."],
+			L["An'she is the Earth Mother's eye, {name}. He's watching; let's look generous."],
 			L["Morning, {name}. The kodo are up, the grass is wet, and this is yours."],
 			L["I've greeted the sun, the wind, two plainstriders, {name}. Now you, with this."],
-			L["Dew on the grass, dew on my fur, {name}. This will dry you out from inside."],
-			L["Early, {name}. That mist over Mulgore? Kodo breath. Here's a cleaner one."],
+			L["Dew on the grass, dew on my fur, {name}. This'll warm you through."],
+			L["Early, {name}. That mist over Mulgore? Kodo breath. This smells far better."],
 		},
 		night = {
 			L["Mu'sha keeps the night watch, {name}. I'll keep an eye on you too. Here."],
@@ -1547,7 +1628,7 @@ RP.RACE = {
 		},
 		petpraise = {
 			L["Well done, {name}! The Earth Mother watches you with pride."],
-			L["Mighty, {name}. Your strength honors the ancestors."],
+			L["Mighty, {name}. Your strength honours the ancestors."],
 			L["That was a great hunt, {name}. The plains will sing of it."],
 			L["Proud work, {name}. An'she smiles on your hunt."],
 			L["Mighty indeed, {name}! The herds will speak of you."],
@@ -1562,28 +1643,28 @@ RP.RACE = {
 	},
 	troll = {
 		thanks = {
-			L["Ya too kind, {name}! This one's from me."],
+			Back(L["Ya too kind, {name}! This one's from me."]),
 			L["Thanks, mon! Da spirits smile on ya, {name}."],
-			L["Ya gave me good mojo, {name}. Now ya get some back, extra spicy."],
+			Back(L["Ya gave me good mojo, {name}. Now ya get some back, extra spicy."]),
 			L["Death's gonna be real disappointed, {name}. Thanks, mon."],
 			L["Fine work, {name}. Almost as fine as me. Almost."],
-			L["A troll can grow back a hand, {name}. Can't grow back honour. Here."],
+			Back(L["A troll can grow back a hand, {name}. Can't grow back honour. Here."]),
 			L["Ya just made a troll smile, {name}, and we got a lot of teeth."],
-			L["Da loa keep a tally, {name}. You're on the good side of it."],
-			L["Beat me to it, {name}! Darkspear hate bein' second. Now we're even."],
-			L["I owe ya now, {name}, and trolls only like owin' da loa. Settled."],
+			L["Da loa keep a tally, {name}. You're on da good side of it."],
+			Back(L["Beat me to it, {name}! Darkspear hate bein' second. Now we're even."]),
+			Back(L["I owe ya now, {name}, and trolls only like owin' da loa. Settled."]),
 			L["I'll tell all of Sen'jin 'bout ya, {name}. Makes a change from crabs."],
 			L["My hair just stood up taller, {name}. Didn't know it could. Thanks, mon."],
-			L["The spirits say give it back, {name}. They nag, but they're right."],
-			L["Mojo for mojo, {name}: oldest trade in the jungle."],
-			L["Vol'jin said repay kindness quick, {name}. He said a lot. Dat one stuck."],
-			L["That deserves a dance, {name}. Lucky ya: {buff} instead."],
-			L["Jungle rule, {name}: what ya give comes back, often with teeth. Not this one."],
+			Back(L["Da spirits say give it back, {name}. They nag, but they're right."]),
+			Back(L["Mojo for mojo, {name}: oldest trade in da jungle."]),
+			Back(L["Vol'jin said repay kindness quick, {name}. He said a lot. Dat one stuck."]),
+			Back(L["That deserves a dance, {name}. Lucky ya: {buff} instead."]),
+			Back(L["Jungle rule, {name}: what ya give comes back, often with teeth. Not this one."]),
 			L["A gift for a troll, {name}? We never forget a kindness."],
-			L["Old Sen'jin said a gift is a promise, {name}. I keep mine. Here."],
-			L["Back on the Echo Isles that earned a feast, {name}. Here's the short version."],
-			L["That one's goin' in the stories by the fire, {name}. Ya get a good part."],
-			L["Nice, {name}. Darkspear pay back quick. We got places to be. Mostly the beach."],
+			Back(L["Old Sen'jin said a gift is a promise, {name}. I keep mine. Here."]),
+			Back(L["Back on da Echo Isles that earned a feast, {name}. Here's da short version."]),
+			L["That one's goin' in da stories by da fire, {name}. Ya get a good part."],
+			Back(L["Nice, {name}. Darkspear pay back quick. We got places to be. Mostly da beach."]),
 			L["Stranglethorn gives nothin' for free, {name}. Nice to see somebody does."],
 			L["Zalazane would've kept that for himself, {name}. Good thing ya ain't him."],
 		},
@@ -1593,20 +1674,20 @@ RP.RACE = {
 			L["Stay away from da voodoo, {name}. Except this one. This one's fine."],
 			L["Close ya eyes, {name}. Mojo gets shy when people watch."],
 			L["Ya don't gotta ask twice, {name}. Ya barely gotta ask once."],
-			L["Sure, {name}. A troll is mostly swagger. The rest is this."],
-			L["Ya asked polite, {name}. Polite gets the good stuff."],
-			L["Ya came to the right troll, {name}. The wrong one's over there, fishin'."],
-			L["Yes, {name}. The loa owe me a favour, and I'm spendin' it on you."],
-			L["Got a pouch full of mojo, {name}. Don't touch the other pouch."],
+			L["Sure, {name}. A troll is mostly swagger. Da rest is this."],
+			L["Ya asked polite, {name}. Polite gets da good stuff."],
+			L["Ya came to da right troll, {name}. Da wrong one's over there, fishin'."],
+			L["Yes, {name}. Da loa owe me a favour, and I'm spendin' it on you."],
+			L["Got a pouch full of mojo, {name}. Don't touch da other pouch."],
 			L["Anything for ya, {name}. Not my hair, though. Hair is sacred."],
 			L["Troll magic, {name}, served hot. Blow on it first."],
 			L["Right away, {name}. A Zandalari priest would make a week of this."],
 			L["Easy one, {name}. Hard one's gettin' a raptor to sit still."],
 			L["Troll rule, {name}: never make a friend beg or a raptor wait. Here."],
-			L["Don't wiggle, {name}. Last one who did got the spell and a new haircut."],
+			L["Don't wiggle, {name}. Last one who did got da spell and a new haircut."],
 			L["No problem, {name}. Darkspear always got time for a friend. And a nap."],
 			L["Sure, {name}. Hold still, like a fisherman at Sen'jin waitin' on a bite."],
-			L["Yes, {name}. Vol'jin says never turn away a friend, and he's usually right."],
+			L["Yes, {name}. Never turn a friend away, Vol'jin always said. He'd know."],
 			L["Sure thing, {name}. I'll hum a little. Witch doctors say it helps."],
 		},
 		offer = {
@@ -1618,32 +1699,32 @@ RP.RACE = {
 			L["A little somethin' for ya, {name}. Don't ask where da loa got it."],
 			L["Go on, {name}. Whatever tries to eat ya now gets indigestion."],
 			L["Ya look dangerous now, {name}. Almost as dangerous as a troll."],
-			L["No charge, {name}. Ya don't owe the loa a thing. Probably."],
+			L["No charge, {name}. Ya don't owe da loa a thing. Probably."],
 			L["Raptors got bigger teeth than me, {name}. Now they got a problem."],
 			L["Troll hospitality, {name}: ya get mojo, ya get a smile, ya don't get my fish."],
 			L["Walk with mojo, {name}. Everybody else is just walkin'."],
-			L["Free mojo, {name}! Quick, before the witch doctor finds out."],
-			L["The loa said give this to the next good soul, {name}. That's you."],
+			L["Free mojo, {name}! Quick, before da witch doctor finds out."],
+			L["Da loa said give this to da next good soul, {name}. That's you."],
 			L["Here, {name}. Hakkar never shared. Look what happened to him."],
 			L["Jungle's got two kinds of folk, {name}: ready, and lunch. You're ready."],
 			L["Easy, {name}. This one tickles. Don't laugh; it gets offended."],
 			L["Take this, {name}. Darkspear never send a friend off empty-handed."],
 			L["Darkspear know what it is to need a friend far from home, {name}. Here."],
-			L["Watch for the Bloodscalps, {name}. Same tusks as me, worse manners. Take this."],
+			L["Watch for da Bloodscalps, {name}. Same tusks as me, worse manners. Take this."],
 			L["Walk easy, {name}, with this. Life's long if ya don't rush it, short if ya do."],
 			L["My granny was a witch doctor, {name}. Share, she said, and look scary doin' it."],
 			L["From Sen'jin Village, {name}. Smells a bit like fish. Works fine, though."],
 			L["Stay loose, {name}. Tense folk trip on roots. Take this, and relax."],
-			L["The spirits whisper ya name, {name}. Somebody's. They said give ya this."],
+			L["Da spirits whisper ya name, {name}. Somebody's. They said give ya this."],
 		},
 		kin = {
 			L["We look after our own, {name}. Always, mon."],
 			L["Da rest of Azeroth stand straight, {name}. We got style. Now ya got mojo too."],
-			L["Ya tusks look sharp, {name}. Mine too. Now the rest of ya does."],
+			L["Ya tusks look sharp, {name}. Mine too. Now da rest of ya does."],
 			L["Every troll's family, {name}, and family gets this. Even ones owin' me gold."],
-			L["One day we take the Echo Isles back, {name}. Till then, take this."],
-			L["Two trolls, {name}. Da room just got taller, more relaxed, and blessed."],
-			L["The loa got their eyes on both of us, {name}. Let 'em see me share."],
+			L["Da Echo Isles are in our blood, {name}, yours and mine. Here's a bit of home."],
+			L["Two trolls, {name}. Da room just got taller and more relaxed. Here, for ya."],
+			L["Da loa got their eyes on both of us, {name}. Let 'em see me share."],
 			L["Troll to troll, {name}: only we know how hard it is to buy boots. Here."],
 			L["Our ancestors had empires, {name}. We got each other, and this. Fair trade."],
 		},
@@ -1651,28 +1732,28 @@ RP.RACE = {
 			L["Stay close, {name}. Trolls regenerate; da rest of ya get this instead."],
 			L["Crew's got style, {name}. Now it's got mojo too."],
 			L["We go in together, {name}, blessed, and come out together. That's the plan."],
-			L["Nobody fallin' today, {name}; ya got this. Death can wait for the next group."],
+			L["Nobody fallin' today, {name}; ya got this. Death can wait for da next group."],
 			L["Take this, {name}; keep ya head down. I keep mine up. Somebody gotta look good."],
-			L["Raptor formation, {name}: fast, loud, blessed, and nobody look back."],
+			L["Take this, {name}. Raptor formation: fast, loud, and nobody look back."],
 			L["Take this, {name}. If a big snake shows up, don't run. Stand behind me."],
-			L["Need more mojo, {name}? Just shout. Not too loud; the loa are nappin'."],
+			L["Need more mojo, {name}? Just shout. Not too loud; da loa are nappin'."],
 			L["Sen'jin will hear of this one, {name}. With this, it gets a happy endin'."],
 			L["My tusks can't be everywhere, {name}, but this can. Stay near."],
 			L["Nobody panic, {name}. Panic is bad mojo. This here is good mojo."],
 			L["Take this, {name}. See an idol with glowin' eyes? Don't touch it. Trust me."],
 			L["Stay loose, {name}, and take this. Fights go better when ya smilin'. Mostly."],
-			L["Darkspear fight together or not at all, {name}, and share the mojo. Here."],
+			L["Darkspear fight together or not at all, {name}, and share da mojo. Here."],
 			L["Ready, {name}? Take this. Any Gurubashi, let me talk first. Then ya hit 'em."],
-			L["Take this and watch for traps, {name}. Trolls built half the old temples."],
-			L["The loa are watchin' this group, {name}. Let's give 'em a show. Start here."],
+			L["Take this and watch for traps, {name}. Trolls built half da old temples."],
+			L["Da loa are watchin' this group, {name}. Let's give 'em a show. Start here."],
 			L["I got ya back, {name}. Trolls got long arms for a reason."],
 		},
 		night = {
 			L["Night's the best time for mojo, {name}. Nobody sees where it's from."],
-			L["The jungle wakes at night, {name}. So do I. This one's fresh."],
+			L["Da jungle wakes at night, {name}. So do I. This one's fresh."],
 			L["High moon, {name}, restless spirits. This keeps 'em off ya."],
-			L["Hir'eek the bat loa keeps late hours too, {name}. This is from us both."],
-			L["This late, {name}, only trolls and trouble are up. I'm the nice one. Here."],
+			L["Hir'eek da bat loa keeps late hours too, {name}. This is from us both."],
+			L["This late, {name}, only trolls and trouble are up. I'm da nice one. Here."],
 			L["Stars out, {name}. Each one a loa, Granny said. They all saw me give ya this."],
 		},
 		pet = {
@@ -1700,15 +1781,15 @@ RP.RACE = {
 	bloodelf = {
 		thanks = {
 			L["Such courtesy does you credit, {name}. Nearly as much as it does me."],
-			L["How gracious, {name}. Allow me to return the favour."],
+			Back(L["How gracious, {name}. Allow me to return the favour."]),
 			L["Thank you, {name}. I haven't felt this radiant since... well, this morning."],
 			L["Kind of you, {name}. We sin'dorei never turn down free magic. Ask anyone."],
 			L["Exquisite, {name}. I would know; I only accept the exquisite."],
 			L["Lovely, {name}. I'll be insufferable about this all day. More than usual."],
 			L["Thank you, {name}. It even goes with my gold trim. You have an eye."],
-			L["Returned in kind, {name}. A prettier kind, admittedly. I can't help it."],
+			Back(L["Returned in kind, {name}. A prettier kind, admittedly. I can't help it."]),
 			L["Thank you, {name}. Visit Silvermoon; I'll show you all of it but Murder Row."],
-			L["Returned, {name}. Unlike Kael'thas, I give things back."],
+			Back(L["Returned, {name}. Unlike Kael'thas, I give things back."]),
 			L["Thank you, {name}. I felt that to the tips of my ears, and that's a long way."],
 			L["Thank you, {name}. That was so kind my eyes nearly changed colour again."],
 			L["A gift, unasked? Farstriders would call that an ambush. A lovely one, {name}."],
@@ -1728,7 +1809,7 @@ RP.RACE = {
 			L["One moment, {name}. I never cast anything without checking my hair."],
 			L["At once, {name}. Keeping someone waiting is so terribly unfashionable."],
 			L["Certainly, {name}. Stand back a step; my sleeves are enchanted and very wide."],
-			L["Magisters would bill you, {name}. Blood Knights would lecture. I merely glow."],
+			L["Magisters would bill you for this, {name}. I only ask to be admired."],
 			L["At once, {name}. If it goes well, tell everyone. If not, blame the robe."],
 			L["At once, {name}. The dragonhawk can wait; it's used to waiting while I dress."],
 			L["Gladly, {name}. We once took the Light from a naaru. Asking is so much nicer."],
@@ -1758,7 +1839,7 @@ RP.RACE = {
 		},
 		kin = {
 			L["The Sunwell shines for us both, {name}. Let me share its light."],
-			L["Two sin'dorei, {name}. The day just got twice as elegant, and you blessed."],
+			L["Two sin'dorei, {name}: twice the elegance. Here's the finishing touch."],
 			L["You too, {name}? Two sin'dorei, one mirror. Take this; now you look better."],
 			L["Like the phoenix, {name}, we keep rising. This helps you look good doing it."],
 			L["Between sin'dorei, {name}: yes, the Horde is loud. This, at least, is quiet."],
@@ -1774,11 +1855,11 @@ RP.RACE = {
 			L["One for you, {name}, and one for the party's image, which I've taken on myself."],
 			L["Here, {name}. If I fall, arrange me nicely. The rest I leave to the priest."],
 			L["Take this; touch no enchanted relics, {name}. Well, I may. I've had training."],
-			L["Every expedition needs a ranger, {name}. I'm not one, but I bless well."],
-			L["We fight together, {name}, blessed, then tell it beautifully. I'll tell it."],
+			L["Every expedition needs somebody radiant, {name}. That's me. This is for you."],
+			L["We fight together, {name}, and I'll tell it beautifully. Here, for your part."],
 			L["Whoever mends us is to be thanked, {name}. Whoever blesses you, admired. Me."],
 			L["Take this, {name}. If it goes badly, we blame the Scourge. It's traditional."],
-			L["Mana potions are for emergencies, {name}. This is for you. I've had eleven."],
+			L["Mana potions are for emergencies, {name}. I've had eleven. This is for you."],
 			L["We walked out of the ashes once, {name}. With this, we'll walk out of anything."],
 		},
 		morning = {
@@ -1808,20 +1889,20 @@ RP.RACE = {
 	nightborne = {
 		thanks = {
 			L["Your generosity is noted, {name}. In triplicate. Suramar remembers its friends."],
-			L["Most gracious, {name}. Allow me to repay you in kind."],
+			Back(L["Most gracious, {name}. Allow me to repay you in kind."]),
 			L["Thank you, {name}. Ten thousand years under a dome; I'm still practising that."],
 			L["A gift with no favour owed? The court would faint. Thank you, {name}."],
-			L["Returned, {name}. We keep careful accounts of kindness. And of slights."],
+			Back(L["Returned, {name}. We keep careful accounts of kindness. And of slights."]),
 			L["I'll mention you to First Arcanist Thalyssra, {name}. Favourably, even."],
 			L["Most kind, {name}. In Suramar we'd hold a banquet. Consider it held."],
-			L["I'd send a formal letter of thanks, {name}, but this seemed quicker."],
+			Back(L["I'd send a formal letter of thanks, {name}, but this seemed quicker."]),
 			L["In Elisande's court a gift hid a knife, {name}. Yours hides none. Thank you."],
 			L["Thank you, {name}. My manasaber approves of you, and she approves of no one."],
 			L["Exquisite, {name}. Once I'd have said 'adequate'. The world has humbled me."],
 			L["You fed a mind that once went hungry, {name}. We never forget those who do."],
 			L["Centuries of court etiquette, {name}, and 'thank you' still says it best."],
 			L["Thank you, {name}. You're invited to the next masquerade. Masks mandatory."],
-			L["Thank you, {name}. Oculeth would open a portal to say so. I'll simply cast."],
+			Back(L["Thank you, {name}. Oculeth would open a portal to say so. I'll simply cast."]),
 		},
 		asked = {
 			L["Of course, {name}. A little arcane polish, just for you."],
@@ -1891,8 +1972,8 @@ RP.RACE = {
 			L["Daylight, {name}. Ten thousand years under a dome, and it startles me. Here."],
 			L["An early hour, {name}. The court never rose before noon. I'm reforming. Here."],
 			L["Morning, {name}. The sun here is so very... unenchanted. Take this instead."],
-			L["Morning, {name}. We warded Suramar against all but the sun. I've warded you."],
-			L["Dawn, {name}: when the court's gossip went to bed. Here's mine, and this."],
+			L["Morning, {name}. The dome never had one. I'm getting a taste for them. Here."],
+			L["Dawn, {name}: the hour the court finally stopped gossiping. Here, quietly."],
 		},
 		pet = {
 			L["You remind me there is more to life than arcwine, {name}."],
@@ -1912,20 +1993,20 @@ RP.RACE = {
 	},
 	goblin = {
 		thanks = {
-			L["A favour for a favour, {name}! Pleasure doing business."],
-			L["Thanks, {name}! Consider your account settled in full."],
+			Back(L["A favour for a favour, {name}! Pleasure doing business."]),
+			Back(L["Thanks, {name}! Consider your account settled in full."]),
 			L["Aw, {name}. I'd invoice you, but I'm feeling sentimental. It'll pass."],
 			L["Thanks, {name}! I checked it for fine print. There wasn't any. Weird!"],
-			L["Returned with interest, {name}. Minus the interest. Don't get used to it."],
+			Back(L["Returned with interest, {name}. Minus the interest. Don't get used to it."]),
 			L["Much obliged, {name}! You've just been upgraded to preferred customer."],
 			L["I'd name a rocket after you, {name}, but my rockets never last long. Thanks!"],
-			L["I'd have charged fifty gold for that, {name}. Let's call us even."],
+			Back(L["I'd have charged fifty gold for that, {name}. Let's call us even."]),
 			L["Thanks, {name}! Quick hands. You'd do well in Booty Bay."],
-			L["A deal where both sides profit, {name}! I'd heard of those. Never seen one."],
-			L["First free gift since Kezan blew up, {name}. Returning it before I price it."],
-			L["Thanks, {name}! I appraised it at priceless. Here's one appraised the same."],
-			L["Kindness in, kindness out, {name}. Best returns since the kaja'mite boom."],
-			L["Even trade, {name}? My accountant just fainted. He does that around fair deals."],
+			Back(L["A deal where both sides profit, {name}! I'd heard of those. Never seen one."]),
+			Back(L["First free gift since Kezan blew up, {name}. Returning it before I price it."]),
+			Back(L["Thanks, {name}! I appraised it at priceless. Here's one appraised the same."]),
+			Back(L["Kindness in, kindness out, {name}. Best returns since the kaja'mite boom."]),
+			Back(L["Even trade, {name}? My accountant just fainted. He does that around fair deals."]),
 			L["Thanks, {name}! I'd shake on it, but I count my fingers after. Habit, not you."],
 			L["Thanks, {name}! Gadgetzan could use a few more like you."],
 		},
@@ -2013,21 +2094,21 @@ RP.RACE = {
 	},
 	vulpera = {
 		thanks = {
-			L["Thank you, {name}! The caravan always repays a kindness. Usually in string."],
+			Back(L["Thank you, {name}! The caravan always repays a kindness. Usually in string."]),
 			L["How kind, {name}! You're on the caravan's good list now."],
-			L["Oh, I'll keep this, {name}! I keep everything. Here's one for you."],
-			L["Thanks, {name}! Here's yours back. Well, a new one. Hardly used."],
+			Back(L["Oh, I'll keep this, {name}! I keep everything. Here's one for you."]),
+			Back(L["Thanks, {name}! Here's yours back. Well, a new one. Hardly used."]),
 			L["My ears just went straight up, {name}. That means I'm very pleased."],
 			L["By tonight's campfire, {name}, this story will have a sandworm in it. Thanks!"],
-			L["I'd gift-wrap yours, {name}, but all my wrapping is somebody's old map."],
+			Back(L["I'd gift-wrap yours, {name}, but all my wrapping is somebody's old map."]),
 			L["The alpacas saw that, {name}. They'll tell everyone how nice you are. Thanks!"],
-			L["Thank you, {name}! I'd give you my best button, but this is better. Slightly."],
-			L["Ooh, a present, {name}! I'll trade you one of mine."],
+			Back(L["Thank you, {name}! I'd give you my best button, but this is better. Slightly."]),
+			Back(L["Ooh, a present, {name}! I'll trade you one of mine."]),
 			L["Thanks, {name}! That goes in the good pouch. Not the rock pouch. The good one."],
 			L["In Vol'dun that would've cost a whole waterskin, {name}. Thank you!"],
 			L["Thanks, {name}! Your name goes on the wagon. Between the alpaca and the dent."],
 			L["Kindness is the one thing the desert never buried, {name}. Thank you."],
-			L["Rakera says repay quick, {name}, before you forget which pocket it's in. Here!"],
+			Back(L["Kiro says repay quick, {name}, before you forget which pocket it's in. Here!"]),
 			L["Nobody's given me anything I didn't dig up first, {name}. Thank you!"],
 		},
 		asked = {
@@ -2110,7 +2191,7 @@ RP.RACE = {
 	},
 	pandaren = {
 		thanks = {
-			L["A kindness returned is a kindness doubled, {name}."],
+			Back(L["A kindness returned is a kindness doubled, {name}."]),
 			L["Thank you, {name}. You have restored my balance."],
 			L["Somewhere, a Sha just went hungry. Thank you, {name}."],
 			L["Thank you, {name}. Aysa would bow, Ji would cheer. I will do both, badly."],
@@ -2120,14 +2201,14 @@ RP.RACE = {
 			L["A hozen would have thrown something, {name}. I was raised better. Thank you."],
 			L["That was very pandaren of you, {name}. All that's missing is a dumpling."],
 			L["At Halfhill that earns a prize turnip, {name}. I left mine at home. Thank you."],
-			L["Grandmother kept a jar of kindnesses, {name}. Yours goes in; this comes out."],
+			Back(L["Grandmother kept a jar of kindnesses, {name}. Yours goes in; this comes out."]),
 			L["Thank you, {name}. In the Jade Forest my door is open, and my pantry more so."],
 			L["You move like the Shado-Pan, {name}. I never saw that coming. Thank you."],
 			L["Like rain on a rice paddy, {name}. The paddy never says thank you. I do."],
 			L["Thank you, {name}. Li Li would put this in her travel journal. With drawings."],
 			L["Thank you, {name}. The August Celestials are busy, so I thank you for all four."],
 			L["Stormstout ale knocks a pandaren flat, {name}. So did that. Thank you."],
-			L["Now we are even, {name}. A pandaren never lets a kindness go cold."],
+			Back(L["Now we are even, {name}. A pandaren never lets a kindness go cold."]),
 		},
 		asked = {
 			L["Of course, {name}. Patience, and it is done. Patience is the slow part."],
@@ -2152,7 +2233,7 @@ RP.RACE = {
 			L["The jinyu say the waters foretold this, {name}. They say that a lot."],
 			L["The Huojin say act first. The Tushui say think first. I say: here, {name}."],
 			L["A pandaren stood up to give you this, {name}. Treasure it."],
-			L["Fight like a monk, {name}: calm, quick, blessed, and then a long lunch."],
+			L["Fight like a monk, {name}: calm, quick, and done in time for lunch. Here."],
 			L["Go gently with this, {name}. The turtle got where it was going, unhurried."],
 			L["A hug would be forward, {name}. This is next best, and less furry."],
 			L["Take this, {name}. If a fight finds you, roll away. Rolling is very underrated."],
@@ -2186,7 +2267,7 @@ RP.RACE = {
 			L["Quickly, {name}, take this. I am in a hurry. It happens about once a decade."],
 			L["A party is like a brew, {name}: odd ingredients. I've just added one more."],
 			L["Here, {name}. If I fall, roll me somewhere safe. Carrying me is not an option."],
-			L["Pandaren fight like water, {name}. This flows into you: calm, then everywhere."],
+			L["Pandaren fight like water, {name}. Here, before we make a splash."],
 		},
 		morning = {
 			L["Up before the tea, {name}? Brave. Here, instead of the tea."],
@@ -2222,15 +2303,15 @@ RP.RACE = {
 	dracthyr = {
 		thanks = {
 			L["Your kindness is noted, {name}. Dragons do not forget."],
-			L["Thank you, {name}. Returned on swift wings."],
+			Back(L["Thank you, {name}. Returned on swift wings."]),
 			L["Wings, fire and scales, {name}, and still you thought I needed help. Touching."],
 			L["I would bow, {name}, but last time my wings cleared a table. Thank you."],
 			L["That goes straight into my hoard, {name}. Kind deeds are the only gold I keep."],
 			L["I was made to be a weapon, {name}. I much prefer this part. Thank you."],
 			L["Thank you, {name}. Wrathion would have made a speech of it. I will not."],
-			L["Returned with a little fire in it, {name}. Only a little. I am practising."],
+			Back(L["Returned with a little fire in it, {name}. Only a little. I am practising."]),
 			L["A mortal gift, {name}: small, brief and kind. I am learning to like all three."],
-			L["Thank you, {name}. Mortal customs are new to me. Do I pay you? No? Then this."],
+			Back(L["Thank you, {name}. Mortal customs are new to me. Do I pay you? No? Then this."]),
 			L["Thank you, {name}. I have scales where most have feelings. That got through."],
 			L["You're on my list of favourite mortals, {name}. It was empty until today."],
 			L["The red in me is grateful, {name}. The black in me is suspicious. The red wins."],
@@ -2267,7 +2348,7 @@ RP.RACE = {
 			L["Here, {name}. Every dragon should guard something. I have chosen you, for now."],
 			L["Take this, {name}. It's from five dragonflights, so it clashes with everything."],
 			L["I'd fly you there myself, {name}, but dracthyr carry no riders. Take this."],
-			L["Dragons gifted the world at its dawn, {name}. Mine is smaller, and later."],
+			L["The titans gave the Aspects their gifts, {name}. Mine is smaller, and later."],
 			L["A little essence for you, {name}. It is what I'm made of, so handle it gently."],
 			L["Take this, {name}. It will feel warm. Most things do, after I touch them."],
 		},
@@ -2290,7 +2371,7 @@ RP.RACE = {
 			L["Take this, {name}. If I say 'take cover', I mean behind my wings."],
 			L["That's for you, {name}. Stand beside me, never in front. I can't aim my breath."],
 			L["Take this, {name}; leave the big ones to me. Well, the ones smaller than me."],
-			L["Stay close, {name}, blessed. I can glide us all down. Up is your problem."],
+			L["Stay close, {name}, and take this. I can glide us all down. Up is your problem."],
 			L["Keep moving, {name}. A dragon in a hurry gives gifts. One waiting is just big."],
 			L["Here, {name}. Now tell me the plan slowly. I was made for battles, not plans."],
 			L["Mortals live so briefly, {name}. This should make today a little longer."],
@@ -2301,7 +2382,7 @@ RP.RACE = {
 			L["I slept for ten thousand years, {name}, and woke to find you."],
 		},
 		petpraise = {
-			L["Excellent, {name}. You fight like a true dragonflight."],
+			L["Excellent, {name}. You fight like a whole dragonflight."],
 			L["Impressive, {name}. Not even a black dragon could do better."],
 			L["Well done, {name}! The Dragon Isles have a new champion."],
 		},
@@ -2315,10 +2396,10 @@ RP.RACE = {
 		thanks = {
 			L["Thank you, {name}. Where I come from, a kindness is tended like a root."],
 			L["Thank you, {name}. Hagar sent me to see the goddess's work. You're her best."],
-			L["Kindness echoes, {name}, and I grew up in a cavern. Here it comes back to you."],
+			Back(L["Kindness echoes, {name}, and I grew up in a cavern. Here it comes back to you."]),
 			L["My Legacy Stone showed who I'd stand beside, {name}. It forgot you. Thank you."],
 			L["We read lives in a root's rings, {name}. Yours just grew a kind one."],
-			L["The Shul'ka gave up everything to guard us, {name}. I can give this much."],
+			Back(L["The Shul'ka gave up everything to guard us, {name}. I can give this much."]),
 			L["The world is more than Harandar, the Song said, {name}. Thanks for proving it."],
 			L["Thank you, {name}. Orweyna said outsiders had much to teach us. I'm learning."],
 			L["Our oaths forbid speaking to outsiders, {name}. I'll risk a thank you."],
@@ -2326,7 +2407,7 @@ RP.RACE = {
 			L["We're raised on dedication and humility, {name}, so I'll just say thank you."],
 			L["Back home I'd dance for that, {name}. Up here people stare, so: thank you."],
 			L["Thank you, {name}. You've left me glowing like a moth back in Harandar."],
-			L["Har'mara is the Village of Balance, {name}. I'd hate to go home lopsided."],
+			Back(L["Har'mara is the Village of Balance, {name}. I'd hate to go home lopsided."]),
 			L["If Aln'hara can hear anything where she is, {name}, I hope she heard that."],
 		},
 		asked = {
@@ -2423,19 +2504,19 @@ RP.FACTION = {
 	Alliance = {
 		thanks = {
 			L["Thank you, {name}. The Alliance looks after its own, and today that's me."],
-			L["Kindness answered, {name}. For the Alliance!"],
+			Back(L["Kindness answered, {name}. For the Alliance!"]),
 			L["Thank you, {name}. Stormwind has a statue for every hero. I'll put in a word."],
-			L["The Alliance way, {name}: you help me, I help you, a dwarf buys the drinks."],
-			L["Bolvar would bow, Magni would hug, {name}. I'll just return it."],
+			Back(L["The Alliance way, {name}: you help me, I help you, a dwarf buys the drinks."]),
+			Back(L["Bolvar would bow, Magni would hug, {name}. I'll just return it."]),
 			L["If the Alliance gave medals for manners, {name}, you'd need a second tabard."],
-			L["Returned in full, {name}. An ally who gives first is worth a whole garrison."],
+			Back(L["Returned in full, {name}. An ally who gives first is worth a whole garrison."]),
 			L["Thank you, {name}. I'll mention you in my letter home. Mother reads them aloud."],
 			L["Thank you, {name}. Even the Stormwind guards would smile at that."],
 			L["The Alliance at its finest, {name}: nobody asked, somebody helped. Thanks."],
 			L["I'll tell everyone on the Deeprun Tram, {name}. It's a long tram. Thank you."],
 			L["Most gallant, {name}. If I had a lion on my tabard, it would be purring."],
 			L["Our kings bicker, {name}, but their people get on splendidly. Thank you."],
-			L["The Alliance was forged by folk keeping their word, {name}. Here's mine."],
+			Back(L["The Alliance was forged by folk keeping their word, {name}. Here's mine."]),
 		},
 		asked = {
 			L["Of course, {name}. Allies help each other. It's practically in the name."],
@@ -2474,27 +2555,27 @@ RP.FACTION = {
 			L["Shields together, {name}, and take this. The Alliance never won in single file."],
 			L["If this goes in the history books, {name}, let it say I blessed you first."],
 			L["Take this, {name}. Whoever carries the banner gets painted looking noble."],
-			L["Dwarven nerve, elven patience, human stubbornness, {name}, and a gift. Recipe."],
+			L["Dwarven nerve, elven patience, human stubbornness, {name}. And this. All set."],
 			L["Keep the lion roaring, {name}, with this in you. Softly, mind. We're sneaking."],
 		},
 	},
 	Horde = {
 		thanks = {
-			L["Strength and honour, {name}. And kindness, it turns out. Repaid in full."],
+			Back(L["Strength and honour, {name}. And kindness, it turns out. Repaid in full."]),
 			L["The Horde takes care of its own, {name}."],
-			L["Strength given, strength returned, {name}. That's all of Horde diplomacy."],
+			Back(L["Strength given, strength returned, {name}. That's all of Horde diplomacy."]),
 			L["I'd carve your name on Orgrimmar's gates, {name}, but they're full. Thanks."],
-			L["A goblin would've sent you an invoice, {name}. I'm sending this instead."],
+			Back(L["Some would send you an invoice, {name}. The Horde sends you this instead."]),
 			L["You did not have to do that, {name}. That is why the Horde remembers it."],
 			L["In the Horde we do not say thank you twice, {name}. So: once, and meant."],
-			L["In the Horde a debt is carried like an axe, {name}: openly, and not for long."],
+			Back(L["In the Horde a debt is carried like an axe, {name}: openly, and not for long."]),
 			L["Thanks, {name}. The gate grunts will hear of it. They'll grunt. Means respect."],
 			L["The Horde keeps two lists, {name}: grudges and favours. Yours is the short one."],
-			L["Honour says repay you, {name}. Manners say smile. I'm working on the smile."],
+			Back(L["Honour says repay you, {name}. Manners say smile. I'm working on the smile."]),
 			L["That landed softer than any zeppelin I've ridden, {name}. Thank you."],
 			L["Thanks, {name}, in Orcish, Taur-ahe, Zandali and Gutterspeak. Pick one."],
 			L["Thrall taught the Horde honour, {name}. Nobody had to teach you. Thank you."],
-			L["You gave first, {name}. In the Horde that earns first cut of the roast. Here."],
+			Back(L["You gave first, {name}. In the Horde that earns first cut of the roast. Here."]),
 			L["The Warchief can't thank everyone himself, {name}. He's delegated it to me."],
 		},
 		asked = {
@@ -2529,21 +2610,21 @@ RP.FACTION = {
 			L["The Crossroads never turned a traveller away, {name}. Nor do I. This is free."],
 			L["The Horde raises you tough, {name}. This is for the days tough isn't enough."],
 			L["Take this, {name}. A Horde gift: no ribbon, no speech, no refunds."],
-			L["Stand tall, {name}, with this. Taller. The Horde has tauren to keep up with."],
+			L["Stand tall, {name}. Taller than that. There. Now you look like the Horde."],
 		},
 		group = {
 			L["Our strength is each other, {name}. Here's some of mine. For the Horde!"],
 			L["Forward, {name}, and take this. The Horde advances together. Retreats... never."],
 			L["Together we're a war band, {name}. Apart, we're just loud. Take this."],
-			L["Shoulder to shoulder, {name}, and blessed. Whoever charges first buys the grog."],
+			L["Shoulder to shoulder, {name}. Here. Whoever charges first buys the grog."],
 			L["Nobody gets left behind, {name}, or left out. I've counted us twice. Here."],
-			L["Rule of the warband, {name}: nobody eats until everybody's back, and blessed."],
+			L["Rule of the warband, {name}: nobody eats until everybody has one of these."],
 			L["Drums up, {name}, and take this. If we can't be quiet, we'll be terrifying."],
 			L["The Horde never won a thing alone, {name}. Take this; let's not start now."],
 			L["We fight like the Horde, {name}: all at once, nobody waits. So take this now."],
 			L["Right, {name}. Spoils shared, blame shared, this shared. Glory to the loudest."],
-			L["Look at us, {name}, all blessed. The Warchief would be proud. From a distance."],
-			L["Tusks, horns, long ears, bare bone, {name}, all blessed. Finest warband going."],
+			L["Take this and look at us, {name}. The Warchief would be proud. From a distance."],
+			L["Tusks, horns, long ears, bare bone, {name}, and now this. Finest warband going."],
 			L["The war stories get bigger after, {name}. With this, give them a head start."],
 		},
 	},
@@ -2555,8 +2636,8 @@ RP.FACTION = {
 			L["Thank you, {name}. Whichever side gets you is getting a bargain."],
 			L["Whoever claims me in the end, {name}, I'll remember you first. Thank you."],
 			L["Strictly neutral, {name}, but gratitude doesn't count. Thank you."],
-			L["Thank you, {name}. I carry no banner, so both hands are free to return this."],
-			L["The Steamwheedle stay neutral for gold, {name}. I return favours for free."],
+			Back(L["Thank you, {name}. I carry no banner, so both hands are free to return this."]),
+			Back(L["The Steamwheedle stay neutral for gold, {name}. I return favours for free."]),
 			L["Neither side has taught me their thanks yet, {name}, so here's the plain kind."],
 			L["Thank you, {name}. I stand between two great banners, and still you noticed me."],
 			L["Two sides at war, {name}, and us being lovely right in the middle. Thank you."],
@@ -2594,7 +2675,7 @@ RP.FACTION = {
 			L["Whatever side the rest of the world is on, {name}, I'm on yours. Here."],
 			L["Neutral in the war, {name}, but generous to this group. Take this."],
 			L["They call us a neutral party, {name}. Nobody said it couldn't give gifts."],
-			L["Take this, {name}. Whatever we fight today, it's nothing personal. Thorough."],
+			L["Whatever we fight today, {name}, it's nothing personal. Take this. Be thorough."],
 			L["One side in this party, {name}: ours. Smallest faction, best perks. Here."],
 			L["No orders from any capital, {name}. We choose our road, and our gifts. Here."],
 			L["No war to win today, {name}, just this one fight. And you've got this for it."],
@@ -2606,22 +2687,22 @@ RP.FACTION = {
 -- from repeating itself, and they are all an unknown race has.
 RP.GENERAL = {
 	thanks = {
-		L["One good turn deserves another, {name}."],
-		L["Have some {buff} in return, {name}."],
-		L["Kindness should go both ways, {name}. Thank you."],
-		L["You went first, {name}, so I'll go second and we'll call it friendship."],
-		L["I'd write you a song, {name}, but {buff} is less off-key."],
-		L["A gift for a gift, {name}. At this rate we'll be unstoppable by supper."],
-		L["All square, {name}. Unless you'd like to make it best of three."],
-		L["You started it, {name}. I'm only finishing it."],
-		L["That was kind, {name}. The day just got noticeably better. Here's my half."],
-		L["I was about to do that for you, {name}. Honestly. Here's proof."],
+		Back(L["One good turn deserves another, {name}."]),
+		Back(L["Have some {buff} in return, {name}."]),
+		Back(L["Kindness should go both ways, {name}. Thank you."]),
+		Back(L["You went first, {name}, so I'll go second and we'll call it friendship."]),
+		Back(L["I'd write you a song, {name}, but {buff} is less off-key."]),
+		Back(L["A gift for a gift, {name}. At this rate we'll be unstoppable by supper."]),
+		Back(L["All square, {name}. Unless you'd like to make it best of three."]),
+		Back(L["You started it, {name}. I'm only finishing it."]),
+		Back(L["That was kind, {name}. The day just got noticeably better. Here's my half."]),
+		Back(L["I was about to do that for you, {name}. Honestly. Here's proof."]),
 		L["Thank you, {name}. I'll sleep better tonight, and I sleep in a ditch."],
-		L["Two good things today, {name}: your kindness, and the chance to return it."],
-		L["You had me in your debt for all of three seconds, {name}. There."],
-		L["Gratitude is best served quickly, {name}. Here it is, still warm."],
+		Back(L["Two good things today, {name}: your kindness, and the chance to return it."]),
+		Back(L["You had me in your debt for all of three seconds, {name}. There."]),
+		Back(L["Gratitude is best served quickly, {name}. Here it is, still warm."]),
 		L["Well, {name}, now I have to be a better person all day. Thanks for that."],
-		L["Returned with a bow, {name}. A figurative one. My back isn't what it was."],
+		Back(L["Returned with a bow, {name}. A figurative one. My back isn't what it was."]),
 		L["Thank you, {name}. Somebody had to go first, and I'm glad it was you."],
 		L["Thank you, {name}. You've rescued a day I'd written off at breakfast."],
 	},
@@ -2648,7 +2729,7 @@ RP.GENERAL = {
 		L["Safe travels, {name}. {buff} packs lighter than a sword."],
 		L["A small blessing for the road, {name}."],
 		L["Go well, {name}, and take this. Come back in one piece."],
-		L["No reason, {name}. It just felt like a {buff} sort of day."],
+		L["No reason, {name}. It just felt like a day for {buff}."],
 		L["Don't mind me, {name}. Just passing, with a spare {buff}."],
 		L["Consider it a gift, {name}. I'd wrap it, but it glows through the paper."],
 		L["Here, {name}. Pass it on when you meet someone who needs it."],
@@ -2680,7 +2761,7 @@ RP.GENERAL = {
 		L["Good friends, sharp steel, {buff}. What else is there, {name}?"],
 		L["For you, {name}. Stay where I can see you. I can't help what I can't find."],
 		L["If this ends up a legend, {name}, I want a line in it: the one giving you this."],
-		L["Brace yourselves, {name}. This helps. And each other, if it comes to that."],
+		L["Hold on tight, {name}. This helps. And to each other, if it comes to that."],
 		L["Chin up, {name}, and take this. Whatever's ahead has never met this lot before."],
 		L["Here, {name}, to keep you in one piece. I'm only equipped for small repairs."],
 		L["Well, {name}, with this on you we look ready. Let's go before we learn more."],
@@ -2701,8 +2782,11 @@ RP.GENERAL = {
 -- spell's buff key: said only while that spell is the one going out (RP.Pick).
 -- The warlock's lines were written when Unending Breath was a warlock's only
 -- buff, and four are about water; on Mists a warlock hands out Dark Intent
--- (Buffs.lua: Automatic never casts Unending Breath there). Marked where they
--- stand rather than moved, since a pool's first lines are the box's examples.
+-- (Buffs.lua: Automatic never casts Unending Breath there). The shaman's storm
+-- lines were written for Skyfury, which is Retail's alone: everywhere else, and
+-- on a tank on Retail, a shaman hands out a shield of earth. The evoker's line
+-- about time is the bronze blessing's. Marked where they stand rather than
+-- moved, since a pool's first lines are the box's examples.
 RP.ABOUT = {}
 local function About(key, text)
 	RP.ABOUT[text] = key
@@ -2722,12 +2806,12 @@ RP.CLASS = {
 			L["Thank you, {name}. I nearly Counterspelled that on reflex. So glad I didn't."],
 			L["Even a frost mage would thaw at that, {name}. Thank you."],
 			L["Thank you, {name}. Noted in my spellbook, between Frost Nova and lunch."],
-			L["Repaid at once, {name}, before I pass a bookshop. I've lost weeks that way."],
-			L["Twenty years in the library, {name}, and no book said how to thank you. This."],
+			Back(L["Repaid at once, {name}, before I pass a bookshop. I've lost weeks that way."]),
+			L["Twenty years in the library, {name}, and no book on saying thanks. So: thanks."],
 			L["Arcane theory says nothing comes free, {name}. Theory was wrong. Thank you."],
 			L["Thank you, {name}. I'll name a minor cantrip after you. A very nice one."],
 			L["Most people want water from me, {name}. You gave first. Thank you."],
-			L["Thank you, {name}. The Kirin Tor would call this a fair exchange."],
+			Back(L["Thank you, {name}. The Kirin Tor would call this a fair exchange."]),
 		},
 		asked = {
 			L["Of course, {name}. And yes, I suppose you'll want water as well."],
@@ -2736,7 +2820,7 @@ RP.CLASS = {
 			L["Gladly, {name}. Knowledge should be shared. The Kirin Tor say so, reluctantly."],
 			L["Certainly, {name}. I'll cast it slowly. The hand movements are the best part."],
 			L["Of course, {name}. Think of it as homework, and I've done it for you."],
-			L["Of course, {name}. Antonidas taught me this. He also taught me to duck."],
+			L["Of course, {name}. An archmage taught me this. He also taught me to duck."],
 			L["At once, {name}. Arcane, not fire. I did check."],
 			L["Certainly, {name}. It's this or a lecture on ley lines, and you've been kind."],
 			L["You asked a mage, {name}. The spell is instant; the explanation is not."],
@@ -2758,7 +2842,7 @@ RP.CLASS = {
 			L["Take this, {name}. It wears off, unlike my last experiment."],
 			L["For you, {name}: everything I learned in Dalaran, minus the essays."],
 			L["Here, {name}. Arcane magic is best shared, before it gets ideas of its own."],
-			L["Evocation takes an age, {name}, so I spend my mana where it counts. Here."],
+			L["Mana takes an age to come back, {name}, so I spend mine where it counts. Here."],
 			L["Here, {name}. A mage who walks past without helping is just a very tall hat."],
 			L["Here, {name}. A gift from Dalaran, which is to say, from me."],
 			L["Here, {name}. Think of me as a portal to a cleverer you."],
@@ -2775,7 +2859,7 @@ RP.CLASS = {
 			L["Take this, {name}. Anything you'd rather not fight, point at. Wool by teatime."],
 			L["Here, {name}. I'll drop a Blizzard on them. Watch, but from outside it."],
 			L["Take this, {name}. Keep them off me, and I'll keep them on fire."],
-			L["That's for you, {name}. If I go quiet, it's Evocation, not sulking. Usually."],
+			L["That's for you, {name}. If I go quiet, I'm saving mana, not sulking. Usually."],
 			L["Take this, {name}. If it goes badly, I've a teleport home. I'd never use it."],
 			L["Here, {name}. Water in the bag, portals on request, sheep on sight."],
 			L["Take this, {name}. If I polymorph something, nobody hit the sheep."],
@@ -2784,7 +2868,7 @@ RP.CLASS = {
 	},
 	PRIEST = {
 		thanks = {
-			L["How thoughtful, {name}. The Light keeps accounts; I settle mine early."],
+			Back(L["How thoughtful, {name}. The Light keeps accounts; I settle mine early."]),
 			L["Thank you, {name}. I'll put in a good word with the Light. It owes me several."],
 			L["Thank you, {name}. A small miracle, and I didn't even have to pray for it."],
 			L["Thank you, {name}. My faith in people is restored. It was only resting."],
@@ -2839,7 +2923,7 @@ RP.CLASS = {
 			L["I prayed over this group, {name}. The Light said 'good luck'. I'll take it."],
 			L["Blessed, {name}. Stand where I can see you; I heal what I can see."],
 			L["Here, {name}. I'll keep you standing. You keep things off the healer."],
-			L["Take this, {name}. Pull with care; my mana is not a bottomless well."],
+			L["Take this, {name}. Pick fights with care; my mana is not a bottomless well."],
 		},
 	},
 	DRUID = {
@@ -2850,7 +2934,7 @@ RP.CLASS = {
 			L["Thank you, {name}. I'll plant a tree in your honour. Give it a century."],
 			L["Thank you, {name}. May your road stay green and your water sweet."],
 			L["Kindly done, {name}. I felt that right down to my roots."],
-			L["Nature returns everything eventually, {name}. I'm quicker. Thank you."],
+			Back(L["Nature returns everything eventually, {name}. I'm quicker. Thank you."]),
 			L["Barkskin keeps most things out, {name}. Kindness got straight through. Thanks."],
 			L["Thank you, {name}. As a bear this would be a hug. Be glad I'm in this shape."],
 			L["Thank you, {name}. Even the moss on my shoulders looks pleased."],
@@ -2893,7 +2977,7 @@ RP.CLASS = {
 			L["Here, {name}. I'll heal or I'll maul. Tell me which before it's urgent."],
 			L["This is free, {name}. My one Innervate goes to the most desperate. No acting."],
 			L["Take this, {name}. If I start glowing and hooting, that's moonkin. Serious."],
-			L["For you, {name}. If it gets crowded, I'll call a Hurricane. Hold your hats."],
+			L["For you, {name}. If it gets crowded, I'll bring the sky down. Hold your hats."],
 			L["We move like a herd, {name}, all blessed. Mixed herd. One is sometimes a bear."],
 			L["Rooted, ready and blessed, {name}. Let's go and upset the wildlife."],
 			L["Take this, {name}. I'll root what runs and soothe what bites."],
@@ -2903,17 +2987,17 @@ RP.CLASS = {
 	PALADIN = {
 		thanks = {
 			L["Kindness, {name}? My favourite virtue. Just ahead of polishing."],
-			L["For that, {name}, my best blessing. Not the second best. The best."],
-			L["Virtue rewarded on the spot, {name}! I do love it when that happens."],
-			L["Thank you, {name}. My oath says to repay kindness. I'd do it anyway."],
+			Back(L["For that, {name}, my best blessing. Not the second best. The best."]),
+			Back(L["Virtue rewarded on the spot, {name}! I do love it when that happens."]),
+			Back(L["Thank you, {name}. My oath says to repay kindness. I'd do it anyway."]),
 			L["I'll judge you favourably, {name}. I judge most things harshly. Thank you."],
 			L["Thank you, {name}. My aura just brightened. It does that when I'm touched."],
 			L["A kindness, {name}! I'll have it engraved on my shield, beside the dents."],
 			L["Much obliged, {name}. My warhorse sends thanks as well. He's more reserved."],
 			L["I swore to protect the good, {name}. You've just gone to the top of the list."],
-			L["Thank you, {name}. The Light shines back on you, polished."],
+			Back(L["Thank you, {name}. The Light shines back on you, polished."]),
 			L["A gift for a paladin, {name}? I'm blushing under the visor."],
-			L["Thank you, {name}. Consider your kindness repaid, and then some."],
+			Back(L["Thank you, {name}. Consider your kindness repaid, and then some."]),
 		},
 		asked = {
 			L["By the Light, {name}, of course! I've been hoping somebody would ask."],
@@ -2940,7 +3024,7 @@ RP.CLASS = {
 			L["Take this, {name}. My libram says to share. It says a lot; this bit I like."],
 			L["Chivalry isn't dead, {name}. It's in heavy armour, and it brought you this."],
 			L["Wear it with pride, {name}. Pride's a sin, but only in large amounts."],
-			L["For you, {name}. The Silver Hand blesses all who walk this road."],
+			L["For you, {name}. My order blesses everyone who walks this road."],
 			L["Here, {name}. My aura was already shining in your direction."],
 			L["Take this, {name}. A blessing is lighter to carry than plate."],
 		},
@@ -2955,9 +3039,9 @@ RP.CLASS = {
 			L["Take this blessing, {name}. I judge them, you sentence them. Efficient court."],
 			L["Blessed, {name}. If I shout 'for the Light', it means charge. Or pray. Or both."],
 			L["Armour polished, hammer blessed, {name}, and now you too. My horse is sulking."],
-			L["That's your blessing, {name}. Mine is Righteous Fury. Let them come to me."],
+			L["That's your blessing, {name}. Mine is a thick helmet. Let them come to me."],
 			L["Blessed, {name}. I'll keep my aura up; you keep your head down."],
-			L["Undead first, everything else after, {name}. The Light has priorities."],
+			L["Blessed, {name}. Now, undead first, the rest after. The Light has priorities."],
 			L["Take this, {name}. If I bubble, I'm not hiding. I'm reconsidering."],
 		},
 	},
@@ -2965,12 +3049,12 @@ RP.CLASS = {
 		thanks = {
 			L["How kind, {name}. My imp says thank you too. He's lying, but I'm not."],
 			L["Thank you, {name}. It's been ages since anyone gave me something uncursed."],
-			L["Thank you, {name}. I'll repay you with something I didn't find in a crypt."],
+			Back(L["Thank you, {name}. I'll repay you with something I didn't find in a crypt."]),
 			L["Most gracious, {name}. I've asked the voidwalker to stop looming at you."],
 			L["Thank you, {name}. Most folk cross the road when they see me."],
 			L["No blood, no bargain, no binding, {name}? What a strange way to trade. Thanks."],
 			L["Thank you, {name}. Should anything haunt you, send it my way."],
-			L["How thoughtful, {name}. Everything I'm given, I return. Except souls. Here."],
+			Back(L["How thoughtful, {name}. Everything I'm given, I return. Except souls. Here."]),
 			L["Thank you, {name}. A gift with no strings? I'll check for strings later."],
 			L["Thank you, {name}. My felhunter licked your boot. That means approval."],
 			L["How generous, {name}. In my circles this is practically scandalous."],
@@ -3010,7 +3094,7 @@ RP.CLASS = {
 			L["Everyone ready, {name}? Souls intact? Take this; let's keep it that way."],
 			L["Take this and stay close, {name}. The voidwalker takes hits; I take the credit."],
 			About("breath", L["Swim all you like, {name}. If anyone drifts off, I'll summon them back."]),
-			L["Do pet the felhunter, {name}. Just take your spells off first."],
+			L["Take this, {name}. Do pet the felhunter, but hide it first. He eats magic."],
 			L["For you, {name}. If I fear something, don't chase it. It comes back angrier."],
 			L["I trade blood for mana, {name}, and mana for this. It looks worse than it is."],
 			L["This now, {name}; healthstones after. For a crisis, mind, not as a snack."],
@@ -3049,7 +3133,7 @@ RP.CLASS = {
 			L["Of course, {name}. Most folk only ask me to stop. This is a nice change."],
 			L["Of course, {name}. Took me years to learn. Years of yelling at trees, mostly."],
 			L["Right you are, {name}! Ears covered? Good."],
-			L["Course, {name}. I've been holding that shout in all morning."],
+			L["Course, {name}. I've been holding that shout in all day."],
 			L["You want courage, {name}? I deliver it loudly."],
 		},
 		offer = {
@@ -3078,20 +3162,20 @@ RP.CLASS = {
 			L["Right, {name}: take this. I take hits, you take credit, we split the repairs."],
 			L["For you, {name}. If I go red and quiet, that's Berserker Rage. Loud is fine."],
 			L["Take this, {name}. My shield's seen worse than this. So has my face. Onward."],
-			L["Right, {name}: I hit first, you hit hardest. That'll help."],
+			L["Right, {name}: I hit first, you hit hardest. That shout will help."],
 			L["Take this, {name}. Stay off my left; that's where the shield swings."],
-			L["Shout's up, {name}! Nobody pulls before me. I mean it, rogues."],
+			L["That was my shout, {name}! Nobody runs in before me. I mean it, rogues."],
 		},
 	},
 	DEATHKNIGHT = {
 		thanks = {
-			L["The living rarely lend me much, {name}. I'll be prompt, in case it catches on."],
+			Back(L["The living rarely lend me much, {name}. I'll be prompt, in case it catches on."]),
 			L["Thank you, {name}. I owe you one fight at your side, on a day of your choosing."],
 			L["The skulls came with the armour, {name}. The gratitude is all my own."],
 			L["My one healing spell only mends the dead, {name}. Do stay healthy. Thank you."],
 			L["Your kindness is safe with me, {name}. Very little else is. Thank you."],
 			L["I've stood at the runeforge all night for less than that, {name}. Thank you."],
-			L["The Ebon Blade answers courtesy in kind, {name}, and insults with the blade."],
+			Back(L["The Ebon Blade answers courtesy in kind, {name}, and insults with the blade."]),
 			L["Tonight's watch will pass quicker for that, {name}, and I keep a great many."],
 			L["Thank you, {name}. Ride with me a while, if your horse will stand next to mine."],
 			L["Thank you, {name}. I'll have the dead salute you. Badly, but with feeling."],
@@ -3135,15 +3219,15 @@ RP.CLASS = {
 	},
 	MONK = {
 		thanks = {
-			L["Take a gift with both hands, my master said, {name}. And return it with both."],
+			Back(L["Take a gift with both hands, my master said, {name}. And return it with both."]),
 			L["Thank you, {name}. I feel light enough to run up a waterfall. I may try."],
 			L["I meditated on generosity for years, {name}. You skipped to the end. Thank you."],
 			L["I came out into the world to find good people, {name}. That's one. Thank you."],
 			L["The masters at the Peak of Serenity would bow to that, {name}. So do I."],
 			L["Kindly done, {name}. The next brigand who jumps me gets one kick fewer."],
 			L["A kindness is like a strike, {name}: it's all in the timing. Yours was perfect."],
-			L["Thank you, {name}. These hands were trained to strike. Today they get to give."],
-			L["Thank you, {name}. Answered the monk's way: no wasted motion, no wasted words."],
+			Back(L["Thank you, {name}. These hands were trained to strike. Today they get to give."]),
+			Back(L["Thank you, {name}. Answered the monk's way: no wasted motion, no wasted words."]),
 			L["Gratitude makes even a monk clumsy, {name}. Forgive the elbows. Thank you."],
 		},
 		asked = {
@@ -3190,10 +3274,10 @@ RP.CLASS = {
 			L["Dragons give big gifts slowly, {name}. Yours was small and quick. I prefer it."],
 			L["I'll dip a wing to you when I next fly over, {name}. Watch for it."],
 			L["I've known dragons with worse manners, {name}, and some of them were Aspects."],
-			L["Thank you, {name}. I answer in kind, with magic older than your kingdoms."],
+			Back(L["Thank you, {name}. I answer in kind, with magic older than your kingdoms."]),
 			L["Thank you, {name}. I'm delighted. You can tell by the faint smoke."],
 			L["Generous, {name}, and not a trace of showing off. I must learn that part."],
-			L["Thank you, {name}. Returned at once. My aim is perfect; my patience is not."],
+			Back(L["Thank you, {name}. Returned at once. My aim is perfect; my patience is not."]),
 			L["Thank you, {name}. I shall cite you, should I ever write a treatise on manners."],
 		},
 		asked = {
@@ -3229,7 +3313,7 @@ RP.CLASS = {
 			L["I've made you all a little more than you were, {name}. The rest is up to you."],
 			L["Here, {name}. If I take a long breath, do not startle me. It is still growing."],
 			L["Fight well with this, {name}. I am taking notes on how mortals do it. Loudly."],
-			L["Time is on our side, {name}. I have checked with it, and borrowed some for you."],
+			About("bronze", L["Time is on our side, {name}. I have checked with it, and borrowed some for you."]),
 			L["Take this, {name}, and try to keep up. Not showing off; flying is just quicker."],
 		},
 	},
@@ -3242,40 +3326,40 @@ RP.CLASS = {
 			L["Most days I speak for the elements, {name}. Today's thanks are my own."],
 			L["Thank you, {name}. The elements answer need, not rank. So, it seems, do you."],
 			L["The Earthen Ring mends the world a crack at a time, {name}. You've mended one."],
-			L["Water carves canyons by never giving up, {name}. I'll repay you the same way."],
+			Back(L["Water carves canyons by never giving up, {name}. I'll repay you the same way."]),
 			L["Lightning is quick, {name}, but never thoughtful. You were both. Thank you."],
 			L["Thank you, {name}. The ground felt steadier under me for that."],
 			L["Thank you, {name}. The spirits nodded. They rarely nod."],
 			L["Thank you, {name}. The earth was listening, and it approves."],
-			L["Gratitude flows like water, {name}. Here it comes back to you."],
+			Back(L["Gratitude flows like water, {name}. Here it comes back to you."]),
 		},
 		asked = {
-			L["Of course, {name}. I'll ask the sky. It rarely says no to me."],
+			About("skyfury", L["Of course, {name}. I'll ask the sky. It rarely says no to me."]),
 			L["Feet on the earth, eyes on the sky, {name}. What you asked for, they give."],
 			L["Gladly, {name}. Thunder takes a moment to arrive. I don't."],
-			L["Gladly, {name}. A shaman who won't share the storm has no business calling it."],
-			L["Of course, {name}. Lightning can be gentle. It just prefers not to be."],
-			L["Of course, {name}. Let me apologise to the wind for borrowing it. There."],
-			L["Gladly, {name}. Calling the wind is easy. Steering it is the trick."],
+			About("skyfury", L["Gladly, {name}. A shaman who won't share the storm has no business calling it."]),
+			About("skyfury", L["Of course, {name}. Lightning can be gentle. It just prefers not to be."]),
+			About("skyfury", L["Of course, {name}. Let me apologise to the wind for borrowing it. There."]),
+			About("skyfury", L["Gladly, {name}. Calling the wind is easy. Steering it is the trick."]),
 			L["We serve the elements and they serve the world, {name}. You're in it."],
-			L["Gladly, {name}. Mind your hair; the air gets lively."],
+			About("skyfury", L["Gladly, {name}. Mind your hair; the air gets lively."]),
 			L["Of course, {name}. You'll smell of rain for an hour. Everyone I help does."],
 			L["Gladly, {name}. Fire, earth, water, air, and today, you."],
 			L["Of course, {name}. The ancestors always answer a kind question."],
 		},
 		offer = {
-			L["The sky has a little fury to spare, {name}. Take some."],
-			L["Take this, {name}. The storm doesn't know you yet, but I've introduced you."],
-			L["A storm at your back for once, {name}, instead of in your face."],
-			L["Here, {name}. I don't hand storms to just anyone. You've the shoulders for it."],
-			L["Rain for the crops, storm for the fight, {name}. You look more like a fight."],
-			L["Here, {name}. If you hear thunder later, it isn't weather. It's encouragement."],
+			About("skyfury", L["The sky has a little fury to spare, {name}. Take some."]),
+			About("skyfury", L["Take this, {name}. The storm doesn't know you yet, but I've introduced you."]),
+			About("skyfury", L["A storm at your back for once, {name}, instead of in your face."]),
+			About("skyfury", L["Here, {name}. I don't hand storms to just anyone. You've the shoulders for it."]),
+			About("skyfury", L["Rain for the crops, storm for the fight, {name}. You look more like a fight."]),
+			About("skyfury", L["Here, {name}. If you hear thunder later, it isn't weather. It's encouragement."]),
 			L["From four elements and one shaman, {name}. The shaman did the walking."],
 			L["Walk well with this, {name}. The earth holds up everybody, but it likes you."],
-			L["I'd give you fair weather, {name}, but the sky only lends me the stormy kind."],
+			About("skyfury", L["I'd give you fair weather, {name}, but the sky only lends me the stormy kind."]),
 			L["Here, {name}. Thank the next clean stream you drink from. It's listening."],
 			L["Here, {name}. The elements are generous today; I'm only passing it on."],
-			L["For you, {name}. A little thunder in your pocket for later."],
+			About("skyfury", L["For you, {name}. A little thunder in your pocket for later."]),
 			L["Take this, {name}. The wind told me you could use it."],
 		},
 		group = {
@@ -3283,14 +3367,14 @@ RP.CLASS = {
 			L["Earth below, sky above, {name}, us between, and this on you. Keep that order."],
 			L["Take this, {name}. If I call up an elemental, be polite. They hold grudges."],
 			L["That's for you, {name}. Let them bunch together. Lightning loves a crowd."],
-			L["This is a taste, {name}. When I call the storm into your blood, you'll know it."],
+			About("skyfury", L["This is a taste, {name}. When I call the storm into your blood, you'll know it."]),
 			L["The wind picked our side today, {name}, and asked me to give you this."],
 			L["The elements favour the polite, {name}, and gave you this. Thank the rain."],
 			L["Take this, {name}. We're a small storm. Small storms still knock down fences."],
 			L["That's from me, {name}, not the totems. Don't kick them. The fire one sulks."],
 			L["Take this, {name}. A river in the way? Don't go round. I'll have us walk on it."],
 			L["Take this, {name}. Stand near the totems; they're not decoration."],
-			L["Here, {name}. If I drop a Windfury totem, hit things fast. Really fast."],
+			L["Here, {name}. If I drop a totem, hit things fast. Really fast."],
 			L["Take this, {name}. Earth to stand on, water to heal, fire to share."],
 		},
 	},
@@ -3355,7 +3439,7 @@ RP.SPELL = {
 		L["The shadows will have to knock first now, {name}."],
 		L["The dark still bites, {name}, but now it has to chew."],
 		L["A lining against the dark, {name}. Like a cloak, only on the inside."],
-		L["Curses slide right off you now, {name}. The cultists will take it personally."],
+		L["Dark spells slide off you now, {name}. The cultists will take it personally."],
 		L["Priests study the Shadow to guard against it, {name}. Mostly."],
 		L["For crypts, cults and Scholomance, {name}. The dark gets chatty in all three."],
 		L["It won't keep off gloom, {name}. For that you want company. Here I am."],
@@ -3416,18 +3500,18 @@ RP.SPELL = {
 	},
 	might = {
 		L["Might doesn't make right, {name}, but it does help the argument."],
-		L["A firmer swing for you, {name}. The Light loves a good follow-through."],
-		L["Stronger arms, {name}. Kindly point them at something that deserves it."],
+		Swing(L["A firmer swing for you, {name}. The Light loves a good follow-through."]),
+		Swing(L["Stronger arms, {name}. Kindly point them at something that deserves it."]),
 		L["Blessing of Might, {name}. It'll surprise you. It'll surprise them far more."],
-		L["Swing away, {name}. The Light will take the credit if it goes well."],
+		Swing(L["Swing away, {name}. The Light will take the credit if it goes well."]),
 		L["Hit harder, {name}. Them, I mean. Not me. Never the paladin."],
-		L["More weight behind every swing, {name}. The Light calls it conviction."],
+		Swing(L["More weight behind every swing, {name}. The Light calls it conviction."]),
 		L["Doors, crates and ogres will all give way easier now, {name}."],
-		L["Your weapon will feel lighter, {name}. It isn't. You're just holier."],
+		Swing(L["Your weapon will feel lighter, {name}. It isn't. You're just holier."]),
 		L["The Light's own elbow grease, {name}. Put it somewhere useful."],
-		L["Swing it like you mean it, {name}. The Light certainly does."],
+		Swing(L["Swing it like you mean it, {name}. The Light certainly does."]),
 		L["Stronger by a hand's breadth, {name}. Ogres tend to notice."],
-		L["Might for your arm, {name}. Point it at Blackrock, not the furniture."],
+		Swing(L["Might for your arm, {name}. Point it at Blackrock, not the furniture."]),
 		L["The Light hits harder through you now, {name}. Do aim it well."],
 		L["Strike for the weak, {name}, and strike hard. That's the whole sermon."],
 	},
@@ -3442,7 +3526,7 @@ RP.SPELL = {
 		L["Wisdom usually comes with age, {name}. This comes with a paladin. Quicker."],
 		L["May you know when to fight and when to sit down, {name}."],
 		L["A wise blessing for a wise choice, {name}: keeping a paladin around."],
-		L["Wisdom, {name}. It won't stop you pulling too many. It'll help after."],
+		L["Wisdom, {name}. It won't stop you waking the whole cave. It'll help after."],
 		L["A blessing for casters and other deep thinkers, {name}."],
 		L["The Light refills your cup a sip at a time, {name}. Don't spill it."],
 		L["Wisdom, {name}: the Light's quiet way of saying 'pace yourself'."],
@@ -3459,7 +3543,7 @@ RP.SPELL = {
 		L["Salvation, {name}: the ogre will remember the warrior and forget you."],
 		L["Do your worst, {name}. Whatever you hit will look straight past you."],
 		L["Out of sight, out of mind, {name}. Out of the ogre's, anyway."],
-		L["Let the tank be the interesting one, {name}. You be the effective one."],
+		L["Let the one with the shield be interesting, {name}. You be effective."],
 	},
 	light = {
 		L["The Light will find you easier now, {name}. Try not to squint."],
@@ -3493,12 +3577,12 @@ RP.SPELL = {
 		L["RAAAGH! That one was for you, {name}. Everyone else just overheard."],
 		L["Priests pray, mages study, {name}. I clear my throat, and you stand taller."],
 		L["Words matter, {name}. Mostly the loud ones. That one was for you."],
-		L["The shout lasts a few minutes, {name}. The ringing in your ears, rather longer."],
+		L["The shout wears off, {name}. The ringing in your ears takes rather longer."],
 		L["There were words in that shout once, {name}. They slowed it down."],
 		L["Shoulders back, blade up, {name}. That's what all the noise was saying."],
 		L["Your blood's up now, {name}. Spend it on something with teeth."],
 		L["I don't cast, {name}. I bellow. It works just as well."],
-		L["Every bird in the wood just took flight, {name}. You stayed. Good."],
+		L["Every bird for miles just took flight, {name}. You stayed. Good."],
 	},
 	breath = {
 		L["A little breath from the damned, {name}. They weren't using it."],
@@ -3530,7 +3614,7 @@ RP.SPELL = {
 		L["I can't runeforge your weapon, {name}, but the horn comes close."],
 		L["All Northrend's cold in a single note, {name}. Swing while it's still ringing."],
 		L["I'd play something cheerful, {name}, but this horn only knows the one note."],
-		L["Winter took me once, {name}. Now it comes when I call, and it comes for you."],
+		L["Winter took me once, {name}. Now it comes when I call, and it fights for you."],
 		L["The Ebon Blade charges when this sounds, {name}. Today you charge with us."],
 		L["Cold enough to wake the dead, {name}. I would know. It'll wake you up, too."],
 		L["No warm words from me, {name}. Cold ones carry further, and carry strength."],
@@ -3571,7 +3655,7 @@ RP.SPELL = {
 		L["The storm rides with you now, {name}. Do warn it before you go indoors."],
 		L["If your hair stands on end, {name}, that's the storm agreeing with me."],
 		L["I asked the sky to stand behind you, {name}. It's very tall and easily annoyed."],
-		L["Lightning never strikes twice, they say, {name}. Mine just struck you. Fury."],
+		L["Lightning never strikes twice, they say, {name}. With this on you, it might."],
 		L["I listen to the wind, {name}. Today it asked me to bless you. Done."],
 		L["Thunder in your arms, {name}. Let the next fool who blocks your way hear it."],
 	},
@@ -3638,7 +3722,7 @@ RP.SPELL = {
 	},
 	beaconoffaith = {
 		L["My second Beacon, {name}. Whatever I give the others, you share in it too."],
-		L["Two lights to steer by tonight, {name}, and you're one of them."],
+		L["Two lights to steer by now, {name}, and you're one of them."],
 		L["The Light has room for two, {name}. Keep shining over there."],
 		L["Faith marks you as well, {name}. My heals will find both of you."],
 	},
@@ -3659,7 +3743,7 @@ RP.SPELL = {
 	fearward = {
 		L["Stand firm, {name}. Let the next fright break against you."],
 		L["A ward against fear, {name}. Go on, be brave."],
-		L["Dread won't turn you tonight, {name}. Face it down."],
+		L["Should your feet want to run, {name}, they'll have to leave without you."],
 		L["Nothing will make you run now, {name}. Go on, face it."],
 		L["When Onyxia roars, {name}, you'll be the one who doesn't run."],
 		L["Courage, sealed in, {name}. The first fright bounces off you."],
@@ -3670,23 +3754,23 @@ RP.SPELL = {
 -- Thanks only, and only when the spell they gave you is known: {gift} is
 -- theirs, {buff} is yours. Left out when the two are the same spell.
 RP.TRADE = {
-	L["Folk will think we're duelling, {name}. Thanks for the {gift}."],
+	Back(L["Folk will think we're duelling, {name}. Thanks for the {gift}."]),
 	L["{gift} for {buff}. No auctioneer's cut, {name}."],
 	L["Beaten to it, {name}! Your {gift} was quicker than my manners."],
 	L["{gift} in, {buff} out. Finest economy in all Azeroth."],
-	L["{gift}, for me? All I have is this, {name}, but it's heartfelt."],
+	Back(L["{gift}, for me? All I have is this, {name}, but it's heartfelt."]),
 	L["Your {gift} fits perfectly, {name}. Did you measure me?"],
 	L["A treaty in spells, {name}: {gift} for {buff}."],
 	L["{gift}! I feel taller already. Have some {buff}."],
 	L["I was about to ask for {gift}, {name}. You read my mind."],
-	L["Your {gift} still fizzes, {name}. Here's some fizz back."],
+	Back(L["Your {gift} still fizzes, {name}. Here's some fizz back."]),
 	L["Such a kind {gift}, {name}. I'll tell the whole inn. Twice."],
 	L["You cast {gift} first, {name}? My mother would despair of me."],
 	L["I'll remember your {gift} fondly, {name}. Until it wears off."],
 	L["{gift} for {buff}, free. Somewhere, a goblin weeps."],
 	L["Your {gift}, my {buff}. We'll be unbearable now."],
 	L["Thanks for the {gift}, {name}. I'll earn it before it fades."],
-	L["For {gift} I'd hand you both moons, {name}. This'll have to do."],
+	Back(L["For {gift} I'd hand you both moons, {name}. This'll have to do."]),
 	L["You brought {gift}, I brought {buff}. Now it's a party."],
 	L["{gift} means 'good luck'. {buff} means 'you too'."],
 	L["Your {gift} came first; my {buff} tries twice as hard."],
@@ -3719,7 +3803,7 @@ RP.GIFT = {
 	intellect = {
 		L["{gift}! I just had three clever thoughts, {name}. This was one."],
 		L["With {gift}, {name}, I finally understand my own notes. Thanks."],
-		L["Cleverer already, {name}. Clever enough to know I owe you one. Here."],
+		Back(L["Cleverer already, {name}. Clever enough to know I owe you one. Here."]),
 		L["Your {gift} found me the word for this, {name}: 'thanks'."],
 		L["{gift}! I understood a goblin contract, {name}. I'm appalled."],
 		L["Thank you, {name}. My thoughts are lining up politely."],
@@ -3733,7 +3817,7 @@ RP.GIFT = {
 		L["Knees, elbows and pride, {name}: all fortified. Thank you."],
 		L["Hit me now, {name}. Actually, don't. But thank you; I'd survive it."],
 		L["Nigh unbreakable now, {name}. Let's never test the 'nigh'. Thank you."],
-		L["{gift}! My healer owes you a letter, {name}. I owe you this."],
+		Back(L["{gift}! My healer owes you a letter, {name}. I owe you this."]),
 		L["Every bruise I don't get today, {name}, I owe to your {gift}."],
 		L["I could lose an argument with an ogre now and live, {name}. Thank you."],
 		L["Thank you, {name}. I feel like a castle wall. A grateful one."],
@@ -3744,17 +3828,17 @@ RP.GIFT = {
 	spirit = {
 		L["{gift}! I feel ten years younger, {name}. Thank you."],
 		L["I feel twice as calm and half as grumpy, {name}. Thank you."],
-		L["Your {gift} nearly made me sing, {name}. Take this. It's kinder."],
+		Back(L["Your {gift} nearly made me sing, {name}. Take this. It's kinder."]),
 		L["{gift}, {name}? I've forgiven three people already. Thank you."],
 		L["I was on fumes, {name}. Your {gift} was a hot meal and a hearth."],
-		L["I've stopped counting mana between fights, {name}. Thank you."],
+		Mana(L["I've stopped counting mana between fights, {name}. Thank you."]),
 		L["My spirit's topped up, {name}, and the rest of me is grateful too."],
-		L["My mana came back before my breath did, {name}. Thank you."],
+		Mana(L["My mana came back before my breath did, {name}. Thank you."]),
 		L["Like a hot cup of tea by the fire, {name}. Thank you."],
 	},
 	shadow = {
 		L["Shadow-proof, thanks to you, {name}. The whispers are furious."],
-		L["Nothing dark gets in now, {name}. Here's something bright going the other way."],
+		Back(L["Nothing dark gets in now, {name}. Here's something bright going the other way."]),
 		L["{gift}! Shadowfang Keep can keep its shadows, {name}. Thank you."],
 		L["The next shadow bolt's in for a letdown, {name}. Thank you."],
 		L["On your {gift} I'll brave Duskwood tonight, {name}. Or tomorrow."],
@@ -3762,7 +3846,7 @@ RP.GIFT = {
 		L["The shadows keep a polite distance now, {name}. Thank you."],
 	},
 	motw = {
-		L["{gift}! A squirrel just nodded at me, {name}. Here's yours."],
+		Back(L["{gift}! A squirrel just nodded at me, {name}. Here's yours."]),
 		L["Tougher hide, sharper senses, {name}. I may have to fight the urge to forage."],
 		L["I feel all wild and leafy, {name}. Thank you. Sorry if I shed bark."],
 		L["Thicker skin from your {gift}, {name}. Arrows and insults both."],
@@ -3775,7 +3859,7 @@ RP.GIFT = {
 		L["Thank you, {name}. I feel like an ancient oak, minus the slowness."],
 	},
 	thorns = {
-		L["{gift}, {name}! Nobody's hugging me today. Have this instead."],
+		Back(L["{gift}, {name}! Nobody's hugging me today. Have this instead."]),
 		L["Prickly now, thanks to you, {name}. More than usual, I mean."],
 		L["Your {gift}, {name}! Let the next kobold try for my candle."],
 		L["{gift}! I'm a thicket with opinions now, {name}. Thank you."],
@@ -3790,7 +3874,7 @@ RP.GIFT = {
 		L["{gift} on a commoner, {name}? I'll try to look regal."],
 		L["With your {gift} I could rule a small kingdom, {name}. Westfall."],
 		L["Thank you, {name}. Every bit of me is grateful, and they rarely agree."],
-		L["Better than any crown, {name}. Thank you, and here's mine."],
+		Back(L["Better than any crown, {name}. Thank you, and here's mine."]),
 		L["Thank you, {name}. I'll try to be a little more regal about everything."],
 	},
 	might = {
@@ -3803,13 +3887,13 @@ RP.GIFT = {
 		L["Thank you, {name}. My weapon feels lighter, and so does my mood."],
 	},
 	wisdom = {
-		L["{gift} from you, {name}, and my first wise act is this."],
+		Back(L["{gift} from you, {name}, and my first wise act is this."]),
 		L["Wiser already, {name}. Wise enough to know a kindness when I see one."],
-		L["My mana thanks you for {gift}, {name}. It's the shy one of us."],
-		L["Your {gift} refills me faster than I spend, {name}. Nearly."],
-		L["Your {gift}, {name}: mana back, and an urge to give advice."],
-		L["My mana fills like a well after rain, {name}. Thank you."],
-		L["My mana will thank you all day, {name}. I'll do it now."],
+		Mana(L["My mana thanks you for {gift}, {name}. It's the shy one of us."]),
+		Mana(L["Your {gift} refills me faster than I spend, {name}. Nearly."]),
+		Mana(L["Your {gift}, {name}: mana back, and an urge to give advice."]),
+		Mana(L["My mana fills like a well after rain, {name}. Thank you."]),
+		Mana(L["My mana will thank you all day, {name}. I'll do it now."]),
 	},
 	salvation = {
 		L["{gift}! The monsters forgot me at once, {name}. I won't."],
@@ -3818,7 +3902,7 @@ RP.GIFT = {
 		L["{gift}! A mouse at a dragon's feast, {name}: unseen, well fed."],
 		L["Thanks to {gift} I'm just a rumour in a fight, {name}."],
 		L["Thank you, {name}. Monsters look right through me, as they should."],
-		L["The tank gets all the attention now, {name}. Lovely. Thank you."],
+		L["Whoever's at the front gets all the glares now, {name}. Lovely. Thank you."],
 	},
 	light = {
 		L["The Light finds me easier now, {name}. I'll try to deserve it."],
@@ -3839,11 +3923,11 @@ RP.GIFT = {
 		L["The Light stands guard over me now, {name}. Thank you."],
 	},
 	battleshout = {
-		L["You shouted at me, {name}, and I've never felt so encouraged. Here."],
+		Back(L["You shouted at me, {name}, and I've never felt so encouraged. Here."]),
 		L["My ears are ringing, {name}, and my arms feel twice as strong. Thank you!"],
 		L["{gift}, {name}! I felt that in my teeth. In a good way."],
 		L["I'll answer your {gift} quietly, {name}. Somebody should."],
-		L["Your {gift} nearly had me charging a wall, {name}. Here, calmly."],
+		Back(L["Your {gift} nearly had me charging a wall, {name}. Here, calmly."]),
 		L["All Azeroth heard your {gift}, {name}. Thank you for my share."],
 		L["That shout put iron in my spine, {name}. Thank you."],
 		L["I didn't catch the words, {name}, but my arms did. Thank you!"],
@@ -3893,7 +3977,7 @@ RP.GIFT = {
 		L["Thank you, {name}. Every lurker around just lost their only trick."],
 		L["Thank you, {name}. Now I can see what your imp gets up to."],
 		L["My eyes see more than my wits can handle, {name}. Thank you."],
-		L["Thank you, {name}. Nothing invisible will catch me napping tonight."],
+		L["Thank you, {name}. Nothing invisible will catch me napping now."],
 		L["Thank you, {name}. I see the stalkers now, and they can see me smile."],
 	},
 	commandingshout = {
@@ -3932,7 +4016,7 @@ RP.GIFT = {
 		L["{gift}! I feel sharper and slightly sinister, {name}. Thanks."],
 		L["Dark but generous, {name}, like a good stout. Thank you."],
 		L["Thank you, {name}. If I start cackling in a fight, you'll know why."],
-		L["Bound to a warlock for the hour, {name}. My family would faint. Thank you."],
+		L["A present from a warlock, {name}. My family would faint. Thank you."],
 		L["Like borrowing a sharp knife from a stranger in an alley, {name}. Thanks."],
 		L["More dangerous today and worse sleep tonight, {name}. A fair trade. Thanks."],
 	},
@@ -3956,7 +4040,7 @@ RP.GIFT = {
 		L["Thank you, {name}. Your magic and mine get on surprisingly well."],
 		L["Of everyone here, {name}, you chose me? I'm flattered and refreshed."],
 		L["{gift}! I'll be the last one here to run dry, {name}. Thank you."],
-		L["I could cast till sundown now, {name}. Please keep breathing fire."],
+		L["I could cast all day now, {name}. Please keep breathing fire."],
 		L["Thank you, {name}. Everyone I help today owes you a little too."],
 		L["Your leftovers beat my best, {name}. Most humbling. Thank you."],
 	},
@@ -4005,7 +4089,7 @@ RP.HISTORY = {
 		L["You again, {name}? Another one for you, then. People will say we're friends."],
 		L["Same face, same spell, {name}. I do love a tradition."],
 		L["Another round, {name}? I'm keeping score, and we're both winning."],
-		L["Ah, {name}! My favourite repeat customer."],
+		L["Ah, {name}! My favourite repeat customer. Another one, on the house."],
 		L["Our paths keep crossing, {name}, and I keep having one of these for you."],
 		L["Once more, {name}. Do stop me if you've heard this one."],
 		L["I kept some aside, {name}, in case you came back. Good instinct, mine."],
@@ -4078,7 +4162,7 @@ RP.PLACE = {
 		L["Wild country, {name}. Best not to meet it armed with good intentions alone."],
 		L["Map, canteen, {buff}. Now you can get lost properly, {name}."],
 		L["Camp's a long way off, {name}. Consider this a roof you can carry."],
-		L["Out past the last farm, {name}, you're on your own. Nearly."],
+		L["Out past the last farm, {name}, you're on your own. Nearly. Here."],
 		L["Nearest inn's a day's walk, {name}; the nearest teeth, closer. Take this."],
 		L["Two hills and a swamp to the next town, {name}. Here; the swamp has opinions."],
 		L["Take this; camp carefully, {name}. Every nice clearing has an owner with claws."],
@@ -4107,10 +4191,10 @@ RP.PLACE = {
 		L["Take this and stick together in here, {name}. Echoes carry, and so do grudges."],
 	},
 	battle = {
-		L["Flags, towers, graveyards, {name}. Whatever we're fighting over, take this."],
+		L["Glory, honour or a bet, {name}: whatever we're fighting over, take this."],
 		L["Win or lose, {name}, nobody will say you went in unprepared."],
-		L["The graveyard's just over there, {name}. Take this; let's both not visit it."],
-		L["Honour's on the line, {name}. So is the flag. Here's something for both."],
+		L["I'd rather not be carried out, {name}, and nor would you. Take this."],
+		L["Honour's on the line, {name}, and so are we. Here's something for both."],
 		L["Take this and stay with the group, {name}. Lone heroes make short songs."],
 		L["Our banner looks better with you under it, {name}, and blessed. Stand tall."],
 		L["Take this, {name}. Keep your head down and your colours up."],
@@ -4227,7 +4311,7 @@ RP.TARGET = {
 		L["For once, {name}, somebody's looking after the priest."],
 		L["Save your prayers for the rest of us, {name}. This one's already answered."],
 		L["Light or Shadow, {name}, I don't ask which. This suits both."],
-		L["Sit down after this fight, {name}. That's an order. Take this, from a patient."],
+		L["Sit down after the next fight, {name}. That's an order, from a patient. Here."],
 		L["You keep us all standing, {name}. Here's a little of it coming back."],
 		L["You've knelt beside all of us, {name}. Stand tall a minute, and take this."],
 		L["Something that needed no prayer, {name}. You've said plenty of those today."],
@@ -4294,19 +4378,19 @@ RP.TARGET = {
 	},
 	DEMONHUNTER = {
 		L["You were not prepared, {name}. Now you are."],
-		L["Years in a Warden's cell, {name}. You've earned a small kindness."],
+		L["You hunt what hunts the rest of us, {name}. You've earned a small kindness."],
 		L["You gave up so much to fight the Legion, {name}. Here's a little back."],
 		L["For the one who leaps first, {name}. Do land somewhere friendly."],
 		L["Fel and fury, {name}, and now a little kindness. It'll balance out."],
 		L["I'd ask if you saw this coming, {name}, but you see everything."],
 		L["You can see souls, {name}. Mine's the one being generous."],
-		L["Illidan never let anyone help him, {name}. You're wiser than your teacher."],
+		L["Illidan never let anyone help him, {name}. You're wiser than that."],
 		L["A demon inside and a Legion outside, {name}. Here's one thing on your side."],
 	},
 	EVOKER = {
 		L["For you, {name}. Please don't breathe on it."],
 		L["A little help for a dragon, {name}. I'll be telling my grandchildren."],
-		L["The Aspects sent you out into the world, {name}. I'm making it friendlier."],
+		L["You slept through whole ages, {name}. Here's something to catch you up."],
 		L["Take to the skies after this, {name}. I'll wave from down here."],
 		L["A dragon on our side, {name}. I've never felt safer being generous."],
 		L["A gift for a dragon, {name}. Normally folk bring gold and hope to leave again."],
@@ -4329,7 +4413,7 @@ RP.SAME = {
 		L["We'd never admit which spells we still read off the page, {name}. Not this one."],
 		L["One mage is a scholar, {name}. Two is an argument. Here's my opening point."],
 		L["We both know this spell by heart, {name}. Humour me."],
-		L["More mana for you, {name}. Try not to spend it all on one fireball."],
+		L["A little extra for you, {name}. Try not to spend it all on one fireball."],
 	},
 	PRIEST = {
 		L["Priest to priest, {name}: who blesses the blessers? Today, me."],
@@ -4340,7 +4424,7 @@ RP.SAME = {
 		L["Rest your prayers a while, {name}. Mine can keep watch."],
 		L["I'd preach to you, {name}, but you've heard it. You've probably given it. Here."],
 		L["Same vows and same sore knees, {name}. Here's something for yours."],
-		L["If I fall, {name}, you know the words. If you fall, so do I. Here, so neither."],
+		L["If one of us falls, {name}, the other knows the words. Take this; let's not."],
 	},
 	DRUID = {
 		L["Two druids, {name}. The Cenarion Circle would call this a quorum. Take this."],
@@ -4387,12 +4471,12 @@ RP.SAME = {
 		L["We both served the Scourge, {name}. I won't ask what you did. Just take this."],
 		L["Two death knights, {name}. We've died twice between us. Take this; stop there."],
 		L["Between us, {name}, we can drop the echoing voice. Just take this."],
-		L["Mograine would approve of this, {name}. Grimly; he approves of all grimly."],
+		L["Mograine would approve of this, {name}. Grimly. He does everything grimly."],
 		L["Two horns and one winter, {name}. Mine sounds today; yours can have tomorrow."],
 		L["The living keep their distance from us, {name}. I won't. Here."],
 		L["We both broke free at Light's Hope, {name}. Every gift since is our own choice."],
 		L["Do you still dream, {name}? I only ask our own kind. Take this either way."],
-		L["Walk with me after dark, {name}. With eyes like ours, and this, no lantern."],
+		L["Take this and walk with me after dark, {name}. Our eyes are lantern enough."],
 	},
 	MONK = {
 		L["Fellow monk, {name}? Take this; we'll spar later and both pretend we held back."],
@@ -4403,11 +4487,11 @@ RP.SAME = {
 		L["Two monks, {name}. Xuen sees a contest, Yu'lon a lesson. I see a friend. Here."],
 		L["Why is every monastery on a mountaintop, {name}? Take this for the climb."],
 		L["Take this, {name}; do the forms with me at dawn. Two monks in step is music."],
-		L["Strangers ask you for wisdom, {name}? I give them this. And say eat something."],
+		L["Strangers ask you for wisdom, {name}? I give them this, and tell them to eat."],
 	},
 	EVOKER = {
 		L["Some followed Sarkareth into the dark, {name}. We chose the sky, and this."],
-		L["Shall we speak Draconic, {name}? The mortals will think this is a quarrel."],
+		L["Shall I cast this in Draconic, {name}? The mortals will think we're arguing."],
 		L["Not even the Aspects knew what to make of us, {name}. I do. Here."],
 		L["Do you hold a spell a moment too long, {name}, to feel it gather? I just did."],
 		L["Our people are still choosing their customs, {name}. I'd like this one kept."],
@@ -4417,15 +4501,15 @@ RP.SAME = {
 		L["Whichever side you took, {name}, we were kin before there were sides. Here."],
 	},
 	SHAMAN = {
-		L["Heard the earth grumble just now, {name}? It was giving you this. Good."],
+		L["Heard the earth grumble just now, {name}? That was it handing you this."],
 		L["Race you to the next town as wolves, {name}? Take this first. No lightning."],
 		L["My ancestors and yours have met by now, {name}. They'd want you to have this."],
-		L["Two shamans, one sky, {name}. I asked first, so this storm is mine to give."],
+		About("skyfury", L["Two shamans, one sky, {name}. I asked first, so this storm is mine to give."]),
 		L["Folk stare when we talk to rocks, {name}. Let them. The rocks gave you this."],
 		L["Between two shamans, {name}, a storm is just a conversation. Here's my half."],
 		L["The elements could go quiet any day, {name}. Today they answered: this."],
 		L["Ever tried to stop listening, {name}? I did. Everything got louder. Here."],
-		L["People want storms stopped or started, {name}. I ask the sky; it gave you this."],
+		About("skyfury", L["People want storms stopped or started, {name}. I ask the sky; it gave you this."]),
 	},
 }
 
@@ -6427,7 +6511,7 @@ RP.MASCULINE = {
 		["Here, {name}. Keep the torches clear of me. I'm old, dry and very flammable."] = true,
 		["Night, {name}. Nobody can tell I'm pale. Or that I'm kind. Take this."] = true,
 		["Hold still, {name}. I've practised on kodo, and they're far less polite."] = true,
-		["This late, {name}, only trolls and trouble are up. I'm the nice one. Here."] = true,
+		["This late, {name}, only trolls and trouble are up. I'm da nice one. Here."] = true,
 		["I heard your horn and swung harder, {name}. Nobody had to tell me twice."] = true,
 		["I'm half thunderstorm now, {name}. Thank you, and sorry about the rain."] = true,
 		-- RP.GIFT's Oath of Light: "degno".
@@ -6470,6 +6554,59 @@ RP.MASCULINE = {
 -- different lines. By the line as written, so the same joke to another name
 -- still counts. Nothing is saved; a reload forgets.
 RP.RECENT = 12
+
+-- Lines reworded without saying anything else (a word mended, a "Take this" less),
+-- each English reading they had to the one they have: a line the player left out
+-- (speech.leftOut) stays out under its new words (RP.Now). Not the box's
+-- examples, which RP.LEGACY keeps. A translation that did not change needs none.
+RP.RESPELLED = {
+	["The Naaru smile on us, {name}. Rest a moment with me."] =
+		"The naaru smile on us, {name}. Rest a moment with me.",
+	["Lok'tar, {name}! You fought with honor!"] =
+		"Lok'tar, {name}! You fought with honour!",
+	["Strength and honor, {name}. That kill was yours."] =
+		"Strength and honour, {name}. That kill was yours.",
+	["Mighty, {name}. Your strength honors the ancestors."] =
+		"Mighty, {name}. Your strength honours the ancestors.",
+	["Take this, {name}. It's the only thing I own that isn't slightly damp."] =
+		"The only thing I own that isn't slightly damp, {name}. It's yours.",
+	["Take this, {name}. The only thing in Undercity that needn't be boiled first."] =
+		"The one thing from Undercity you needn't boil first, {name}.",
+	["Take this, {name}. It's odourless, which I'm told makes it my best feature."] =
+		"It's odourless, {name}, which I'm told makes it my best feature.",
+	["Take this, {name}. It's what we do instead of sleeping."] =
+		"The living sleep, {name}. I go about doing this instead.",
+	["Take this, {name}. The Deathguard can't watch every road."] =
+		"The Deathguard can't watch every road, {name}. This can.",
+	["Take this, {name}. I'd give you advice, but mine is mostly about digging."] =
+		"I'd give you advice, {name}, but mine is mostly about digging. Have this.",
+	["That'll stiffen yer ankles, {name}. Troggs go fer ankles. Mine, mostly."] =
+		"That'll steady yer ankles, {name}. Troggs go fer ankles. Mine, mostly.",
+	["Shed this badly too, {name}? Take this; I'll knit a third worgen with the rest."] =
+		"Shed this badly too, {name}? Take this; I'll knit a third worgen from the fur.",
+	["That sees you to the rest, {name}. I'll take first watch; I hear everything."] =
+		"That'll see you to the next rest, {name}. I'll take first watch; I hear it all.",
+	["Mana potions are for emergencies, {name}. This is for you. I've had eleven."] =
+		"Mana potions are for emergencies, {name}. I've had eleven. This is for you.",
+	["There, {name}. Now let's Shadowmeld together sometime and see who notices."] =
+		"There, {name}. Let's Shadowmeld together sometime and see who notices.",
+	["Heroes charge in blind for millennia, {name}. Take this; let's try eyes open."] =
+		"Heroes have charged in blind for ages, {name}. Take this; let's try eyes open.",
+	["Two orcs, {name}, and nobody's shouted yet. This the shamans will call an omen."] =
+		"Two orcs, {name}, and nobody's shouted yet. The shamans will call it an omen.",
+	["People rarely put anything into a Forsaken, {name}. Usually it's a sword."] =
+		"People rarely put anything nice into a Forsaken, {name}. Usually it's a sword.",
+	["Brace yourselves, {name}. This helps. And each other, if it comes to that."] =
+		"Hold on tight, {name}. This helps. And to each other, if it comes to that.",
+	["Heard the earth grumble just now, {name}? It was giving you this. Good."] =
+		"Heard the earth grumble just now, {name}? That was it handing you this.",
+	["No reason, {name}. It just felt like a {buff} sort of day."] =
+		"No reason, {name}. It just felt like a day for {buff}.",
+}
+
+-- How long after the last exchange with somebody the next still belongs to the
+-- same visit, in seconds (RP.Heard, RP.Familiar).
+RP.VISIT = 120
 
 do
 	-- The reason on a queue entry to the kind of line it wants. A group member
@@ -6521,6 +6658,12 @@ do
 
 	-- The English a line was read under, for the tests.
 	function RP.EnglishOf(text) return ENGLISH[text] end
+
+	-- No line at all, for a mark that says nothing now, and the pools that say
+	-- thanks: every other is said over something handed across, so a thank-you
+	-- with nothing given back keeps to these (both RP.Pick).
+	local NONE = {}
+	local THANKS = { race = true, faction = true, general = true, class = true, trade = true }
 
 	-- RP.GIFT's pools, for LeaveOut's floor.
 	local GIFT_POOL = {}
@@ -6586,7 +6729,7 @@ do
 	end
 
 	-- Which RP.TARGET pool the person being helped calls for: "sameclass" for
-	-- our own class (RP.Pick then asks RP.SAME first), their class token
+	-- our own class (RP.Pick then adds RP.SAME's lines), their class token
 	-- otherwise, nil when it is unknown. The queue read their class with their
 	-- name; a token still holding them is asked when it did not.
 	function RP.Target(entry, mine)
@@ -6726,8 +6869,12 @@ do
 	-- session, for RP.HISTORY: counted from what Core tells the ledger, in memory
 	-- only, since "again" is about today's session. A favour counts once when it
 	-- arrives and its return completes it; a buff given unasked or asked for
-	-- counts once.
+	-- counts once. And one visit counts once: a second blessing for somebody who
+	-- has not moved since the first, or one given back seconds later, is no
+	-- meeting again ("Back already?"), so what follows within RP.VISIT seconds
+	-- adds nothing.
 	local met = {}        -- [name] = exchanges this session
+	local seen = {}       -- [name] = when the last of them was
 	local waiting = {}    -- [name] = true while a counted favour is unreturned
 	local lastSettle = {} -- [name] = the last settle, for a refusal to take back
 	local people = 0      -- names in met, so a long session cannot grow it forever
@@ -6737,6 +6884,7 @@ do
 		if met[name] == nil then
 			if people >= MAX_PEOPLE then
 				wipe(met)
+				wipe(seen)
 				wipe(waiting)
 				wipe(lastSettle)
 				people = 0
@@ -6746,27 +6894,35 @@ do
 		met[name] = math.max(0, (met[name] or 0) + by)
 	end
 
+	local function SameVisit(name)
+		return seen[name] ~= nil and GetTime() - seen[name] < RP.VISIT
+	end
+
 	function RP.Heard(event, a, b)
 		if event == "Received" then
 			-- a = the favour (name, spell, class), b = nothing we cast helps them
 			local name = type(a) == "table" and a.name
 			if type(name) ~= "string" then return end
-			if not waiting[name] then Count(name, 1) end
+			if not waiting[name] and not SameVisit(name) then Count(name, 1) end
+			seen[name] = GetTime()
 			if not b then waiting[name] = true end
 		elseif event == "Settled" then
 			-- a = the name, b = the debt that stood, nil for a buff unasked
 			if type(a) ~= "string" then return end
 			local gift = not b
 			-- A debt kept from before a reload was never counted here.
-			if gift or not waiting[a] then Count(a, 1) end
+			local counted = (gift or not waiting[a]) and not SameVisit(a)
+			if counted then Count(a, 1) end
 			waiting[a] = nil
-			lastSettle[a] = { clock = GetTime(), gift = gift }
+			lastSettle[a] = { clock = GetTime(), gift = gift, counted = counted, before = seen[a] }
+			seen[a] = GetTime()
 		elseif event == "Refused" then
 			-- a = the name, b = the stamp on the settle the server refused
 			local undo = type(a) == "string" and lastSettle[a]
 			if not undo or undo.clock ~= b then return end
 			lastSettle[a] = nil
-			if undo.gift then Count(a, -1) else waiting[a] = true end
+			seen[a] = undo.before
+			if not undo.gift then waiting[a] = true elseif undo.counted then Count(a, -1) end
 		elseif event == "LetGo" then
 			if type(a) == "string" then waiting[a] = nil end
 		end
@@ -6774,8 +6930,9 @@ do
 
 	-- Which RP.HISTORY pool this exchange calls for: "again" for the second
 	-- or third this session, "regular" from the fourth, nil for the first. A
-	-- thank-you is for a favour already counted; anything else is one more.
-	-- Roll a few hands in its own count as entry.met.
+	-- thank-you is for a favour already counted; anything else is one more,
+	-- unless it belongs to the visit going on. Roll a few hands in its own count
+	-- as entry.met.
 	function RP.Familiar(entry, kind)
 		if type(entry) ~= "table" then return nil end
 		local n = entry.met
@@ -6783,7 +6940,7 @@ do
 			local name = entry.name
 			if type(name) ~= "string" then return nil end
 			n = met[name] or 0
-			if not (kind == "thanks" and waiting[name]) then n = n + 1 end
+			if not (kind == "thanks" and waiting[name]) and not SameVisit(name) then n = n + 1 end
 		end
 		if n >= 4 then return "regular" end
 		if n >= 2 then return "again" end
@@ -6848,6 +7005,16 @@ do
 		return outSet
 	end
 
+	-- A row of Lines left out as the line reads now, for the load-time repair
+	-- (Core's ClampSettings): RP.RESPELLED's, and the trolls', whose every "the"
+	-- became "da". Any other row as it is.
+	function RP.Now(text)
+		local now = RP.RESPELLED[text] or text:gsub("^The ", "Da "):gsub(" ([Tt])he ", function(t)
+			return t == "T" and " Da " or " da "
+		end)
+		return ENGLISH[now] == now and now or text
+	end
+
 	-- One line for this person, now, with the channel command in front, and
 	-- the line as written for RP.Remember; or nil when nothing fits. Every
 	-- pool the moment calls for is gathered, each at its share of the draw
@@ -6887,6 +7054,17 @@ do
 		if gift ~= nil and key and entry.buff.gift and RP.GiftKey(entry) == entry.buff.gift then gift = nil end
 		local weight, spread, about = RP.WEIGHT, RP.SPREAD, RP.ABOUT
 		local leaving = Leaving()
+		-- The marked lines (RP.BACK and the two next to it) that would be untrue
+		-- here: a return where nothing is returned, the mana of somebody with
+		-- none, a swing for somebody who casts. And what an allied race does not
+		-- say of itself (RP.NOT_SAID_BY).
+		local nothingBack = entry.nothingBack == true
+		local helped = RP.Target(entry, class)
+		local back = nothingBack and RP.BACK or NONE
+		local mana = class and not ns.MANA_CLASSES[class] and RP.MANA or NONE
+		local swing = ns.CASTER_CLASSES[helped == "sameclass" and class or helped] and RP.SWING or NONE
+		local _, people = Ask(_G.UnitRace, "player")
+		local never = RP.NOT_SAID_BY[people] or NONE
 		-- The lines the player left out (speech.leftOut). A pool all left out
 		-- adds nothing, as a pool with nothing that fits; with nothing left in
 		-- any pool the pick answers nil, as when no line fits the macro.
@@ -6894,6 +7072,7 @@ do
 
 		local lines, weights, tags, texts, total = {}, {}, {}, {}, 0
 		local function add(pool, share, tag)
+			if nothingBack and not THANKS[tag] then return end
 			if type(pool) == "string" then pool = { pool } end
 			if type(pool) ~= "table" or type(share) ~= "number" then return end
 			local left = leaving and LeaveOut(pool, leaving, GIFT_POOL[pool] and 0 or nil)
@@ -6908,13 +7087,15 @@ do
 					and not (notSaying and text:find(notSaying, 1, true))
 					-- Nor one about a spell of ours (RP.ABOUT) while another goes out.
 					and (about[text] == nil or about[text] == key)
+					and not (back[text] or mana[text] or swing[text])
+					and not never[ENGLISH[text]]
 					-- Nor a line this language gives a man's voice, for a woman.
 					and not (left and left[text])
 					-- Nor one the player left out.
 					and not (out and out[text])
 				if usable then
 					local said = ns.Swap(ns.Swap(ns.Swap(text, "{name}", name), "{buff}", buff), "{gift}", gift)
-					said = said:gsub("[\r\n]", " "):gsub("%s+", " "):match("^%s*(.-)%s*$")
+					said = said:gsub("[ \t\r\n]+", " "):match("^ *(.-) *$")
 					local line = "/" .. command .. " " .. said
 					if said ~= "" and #line <= budget then
 						lines[#lines + 1] = line
@@ -6985,9 +7166,11 @@ do
 		add(race and hour and race[hour], weight.hour, "hour")
 		-- Whoever is helped, and the spell on a class it does little for: a
 		-- spell Buffs.lua marks manaOnly on this client, since Mists' Arcane
-		-- Brilliance gives a warrior the same crit it gives a mage.
-		local helped = RP.Target(entry, class)
-		local them = helped == "sameclass" and RP.SAME[class] or RP.TARGET[helped]
+		-- Brilliance gives a warrior the same crit it gives a mage. Two of a class
+		-- hear what the class says to its own and what any two of a trade would,
+		-- as one pool.
+		local them = RP.TARGET[helped]
+		if helped == "sameclass" then them = Both(RP.SAME[class], them) end
 		local onto = key and entry.buff.manaOnly and RP.ONTO[key]
 		add(Both(them, onto and onto[helped]), weight.target * aside, "target")
 		if total <= 0 then return nil end

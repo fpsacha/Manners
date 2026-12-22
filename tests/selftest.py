@@ -1960,7 +1960,7 @@ mutate("Core.lua",
 #     anywhere in the addon, did not.
 mutate("Options/Say.lua",
        """				confirm = function(_, value)
-					return L["Replace everything in the box below with the %s lines?"]:format(
+					return L["Replace everything in the box below with this line set: %s?"]:format(
 						(ns.PHRASE_SETS[value] and ns.PHRASE_SETS[value].label)
 							or tostring(value))
 				end,
