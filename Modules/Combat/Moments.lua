@@ -114,6 +114,9 @@ for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 
 -- Made slots by number, the ones armed now, and what the last Refresh settled.
 local slots, byId = {}, {}
+-- Spell id -> the lockout it brings (MomentsData.lua, `lockout`), every rank of the
+-- class's rows, switched on or not: Divine Shield forbids Blessing of Protection.
+local lockedBy = {}
 local header, ev, fader, anchor
 local Priority, SELECTED_LEVEL = nil, 500
 -- The layer the preview is drawn on: over the options window it is opened from
@@ -662,9 +665,10 @@ end
 
 -- Whether a dark slot is waiting on something that changes with no event: a
 -- cooldown ending, a mob walking into range, a spell the game will call castable
--- in a moment.
+-- in a moment, an aura that forbids the spell or covers you running out unseen.
 local PENDING = { ["cooling down"] = true, ["out of range"] = true, ["not enough mana"] = true,
-	["the game says it cannot be cast now"] = true }
+	["the game says it cannot be cast now"] = true, ["you cast it a moment ago"] = true,
+	["Forbearance"] = true, ["Weakened Soul"] = true, ["Hypothermia"] = true }
 
 local function Judge(slot, now)
 	-- The preview shows every card lit with nothing armed: a verdict would take it down.
@@ -1879,6 +1883,12 @@ function Moments:Refresh(keepLit)
 		end
 	end
 	wipe(byId)
+	wipe(lockedBy)
+	if next(wanted) ~= nil then
+		for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
+			for _, id in ipairs(row.lockout and row.ranks or {}) do lockedBy[id] = row.lockout end
+		end
+	end
 	wipe(settledOn)
 	if mine then
 		for _, entry in ipairs(mine.list) do settledOn[entry.row.key] = switches[entry.row.key] == true end
@@ -2327,11 +2337,14 @@ function Moments:Take()
 		if moving then Say(L["A fight began, so moving the cards stopped. Every place you set is kept."]) end
 		Moments:Refresh()
 	end
+	Sense.ForgetLocks()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then
 			ReadKey(slot)
 			SetMouse(slot, true)
+			-- What forbids the spell for a while (Forbearance) is read while it may be.
+			if slot.row.lockout then Sense.nolockout(slot, GetTime()) end
 			if slot.row.items then
 				Sense.CountItems(slot)
 				Arm(slot)
@@ -2496,6 +2509,18 @@ local function OwnCast(spellId)
 	OwnRecast(type(id) == "number" and id or nil, now)
 	if type(id) ~= "number" then return end
 	local slot = byId[id]
+	if lockedBy[id] then
+		-- Where macros can aim at somebody who is not your target, only a press of the
+		-- card says where the spell went.
+		Sense.NoteLock(lockedBy[id], now, caps.conditionalTargeting ~= true
+			or slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil)
+	end
+	-- A spell sharing its wait with others (`with`: the shocks) starts theirs.
+	for n = 1, MAX do
+		local other = slots[n]
+		local wait = other and other.armed and other ~= slot and other.row.with and other.row.with[id]
+		if wait then other.readyAt = now + wait end
+	end
 	if slot then
 		local _, start, duration = Sense.Cool(id)
 		local left = (type(start) == "number" and type(duration) == "number" and duration > 1.5) and (start + duration - now) or nil

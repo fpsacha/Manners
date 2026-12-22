@@ -122,3 +122,142 @@ mutate(SENSE,
        "\tif type(count) ~= \"function\" or type(socket) ~= \"function\" then return \"no\", \"its glyph is not on\" end\n",
        "third-moments: a client with no list of glyphs takes Shield Slam's card away",
        expect=GLYPH, script=S)
+
+# ------------------------------------------------ what forbids a spell for a while
+FORBID = N + "after Divine Shield no spell Forbearance forbids lights for a minute"
+SOUL = N + "Power Word: Shield stays dark while Weakened Soul is on your target"
+ACTIONS = "Modules/Combat/ActionsData.lua"
+mutate(MOMENTS,
+       "\t\t\tfor _, id in ipairs(row.lockout and row.ranks or {}) do lockedBy[id] = row.lockout end\n",
+       "",
+       "third-moments: your own Divine Shield brings no Forbearance",
+       expect=FORBID, script=S)
+mutate(SENSE,
+       "\tif theirs then at.theirs, at.targets = ends, Sense.targets else at.mine = ends end\n",
+       "\tat.theirs, at.targets, at.mine = ends, Sense.targets, ends\n",
+       "third-moments: your own Forbearance is taken for everybody's",
+       expect=FORBID, script=S)
+mutate(SENSE,
+       "\tKeepLock(lock, lock.on == \"target\" and not OnYou(), now + lock.seconds)\n",
+       "\tKeepLock(lock, lock.on == \"target\" and not OnYou(), now + 3600)\n",
+       "third-moments: Forbearance never ends",
+       expect=FORBID, script=S)
+mutate(SENSE,
+       "\t\t\tif ok then aura = plain(found) end\n",
+       "",
+       "third-moments: Weakened Soul on the target is never read",
+       expect=SOUL, script=S)
+mutate(SENSE,
+       "ends = at.targets == Sense.targets and at.theirs or nil end\n",
+       "ends = at.theirs end\n",
+       "third-moments: one friend's Weakened Soul forbids the next friend's shield",
+       expect=SOUL, script=S)
+mutate(MOMENTS,
+       "\t[\"Forbearance\"] = true, [\"Weakened Soul\"] = true, [\"Hypothermia\"] = true }\n",
+       "}\n",
+       "third-moments: nobody looks again as Weakened Soul runs out",
+       expect=SOUL, script=S)
+mutate(MOMENTS,
+       "\t\t\tif slot.row.lockout then Sense.nolockout(slot, GetTime()) end\n",
+       "",
+       "third-moments: Weakened Soul is not read at the pull",
+       expect=N + "a Weakened Soul read at the pull is kept through the fight", script=S)
+mutate(MOMENTS,
+       "\t\tSense.NoteLock(lockedBy[id], now, caps.conditionalTargeting ~= true\n"
+       "\t\t\tor slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil)\n",
+       "\t\tSense.NoteLock(lockedBy[id], now, true)\n",
+       "third-moments: a cast aimed elsewhere by a macro forbids the target's",
+       expect=N + "a cast that may have gone elsewhere forbids nothing for your target", script=S)
+SHARED = N + "a spell that shares its wait with the one just cast stays dark"
+mutate(MOMENTS,
+       "\t\tif wait then other.readyAt = now + wait end\n",
+       "",
+       "third-moments: Earth Shock lights just after Flame Shock",
+       expect=SHARED, script=S)
+mutate(ACTIONS,
+       "\t\t\t\t\tused[id].with = used[id].with or row.with\n",
+       "",
+       "third-moments: a row written by hand knows nothing of a shared wait",
+       expect=SHARED, script=S)
+BLOCK = N + "Shield Block is asked for again once it has run out"
+mutate(SENSE,
+       "GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS)",
+       "GetTime() - slot.castAt < Sense.HELD_SECONDS",
+       "third-moments: Shield Block is held for half a minute",
+       expect=BLOCK, script=S)
+STRANGER = N + "a shield for the group alone is dark for a stranger"
+mutate(ACTIONS,
+       "\"friendly\", \"nolockout\", \"ingroup\", \"friendlowhealth\", \"inrange\"}, cooldown = 4,",
+       "\"friendly\", \"nolockout\", \"friendlowhealth\", \"inrange\"}, cooldown = 4,",
+       "third-moments: Power Word: Shield lights for a stranger",
+       expect=STRANGER, script=S)
+mutate(SENSE,
+       "\tif type(UnitIsUnit) == \"function\" and plain(UnitIsUnit(\"target\", \"player\")) == true then return \"yes\" end\n"
+       "\tif plain(UnitInParty",
+       "\tif plain(UnitInParty",
+       "third-moments: your own shield goes dark while you are alone",
+       expect=STRANGER, script=S)
+mutate(SENSE,
+       "\tif type(inParty) == \"function\" and plain(inParty(\"target\")) == true\n"
+       "\t\tor type(inRaid) == \"function\" and plain(inRaid(\"target\")) == true then return \"yes\" end\n",
+       "",
+       "third-moments: a party member's pet is nobody's",
+       expect=STRANGER, script=S)
+
+PLAIN = N + "a plain client is believed on Forbearance, a second after the cast"
+mutate(SENSE,
+       "(Sense.MaybeHidden(lock.aura) or now - (at.cast or 0) < LOCK_LANDS) then\n",
+       "Sense.MaybeHidden(lock.aura) then\n",
+       "third-moments: a refused blessing flashes before Forbearance lands",
+       expect=PLAIN, script=S)
+mutate(SENSE,
+       "(Sense.MaybeHidden(lock.aura) or now - (at.cast or 0) < LOCK_LANDS) then\n",
+       "true then\n",
+       "third-moments: Forbearance outlives you where the client says it is gone",
+       expect=PLAIN, script=S)
+
+# ------------------------------------------------ the generated list
+PRAYER = N + "Prayer of Healing follows its client, and its switch is kept"
+mutate(DATA,
+       "local SETS = { camelot = OLD, vanilla = ERA,",
+       "local SETS = { camelot = OLD, vanilla = OLD,",
+       "third-moments: Forever and Classic Era share one list, and one Prayer of Healing",
+       expect=PRAYER, script=S)
+mutate("Modules/Combat/Init.lua",
+       "\t\tCarryMoved(moments)\n",
+       "",
+       "third-moments: Forever's Prayer of Healing switch is lost",
+       expect=PRAYER, script=S)
+mutate("Modules/Combat/Init.lua",
+       "\t\tif here[new] and not here[old] then\n",
+       "\t\tif true then\n",
+       "third-moments: Classic Era's Prayer of Healing switch is carried off",
+       expect=PRAYER, script=S)
+mutate(ACTIONS,
+       "key = \"combat-self_defense-vanish\"",
+       "key = \"combat-self_resource-vanish\"",
+       "third-moments: Forever's Vanish is offered for low energy",
+       expect=N + "a rogue is offered Vanish on every client, for low health", script=S)
+TARGET = N + "a defence of your own takes no target away"
+mutate(ACTIONS,
+       "ranks = {871, 29061}, needs = {\"fight\", \"ready\", \"usable\", \"lowhealth\", \"missingown\"},",
+       "ranks = {871, 29061}, self = true, needs = {\"fight\", \"ready\", \"usable\", \"lowhealth\", \"missingown\"},",
+       "third-moments: Shield Wall takes your target away and hands it back",
+       expect=TARGET, script=S)
+mutate(ACTIONS,
+       "key = \"combat-target_heal-power-word-shield\", category = \"target_heal\", ranks = {25218,",
+       "key = \"combat-target_heal-power-word-shield\", category = \"target_heal\", ranks = {44291}, was = {25218,",
+       "third-moments: Burning Crusade's Power Word: Shield is a spell nobody learns",
+       expect=N + "a priest is offered Power Word: Shield on every client", script=S)
+LENT = N + "Forever and Classic Era each keep the cards the other's data shows"
+mutate(ACTIONS,
+       "key = \"combat-target_heal-riptide\", category = \"target_heal\", ranks = {408521}",
+       "key = \"combat-target_heal-riptide\", category = \"target_heal\", ranks = {1}",
+       "third-moments: Forever's shaman loses Riptide",
+       expect=LENT, script=S)
+BAR = N + "a low bar is answered by spells that fill it, and low health by defences"
+mutate(ACTIONS,
+       "key = \"combat-self_defense-feint\", category = \"self_defense\", ranks = {1966}, needs = {\"fight\", \"ready\", \"usable\", \"lowhealth\", \"missingown\"}, cooldown = 15,",
+       "key = \"combat-self_resource-feint\", category = \"self_resource\", ranks = {1966}, needs = {\"fight\", \"ready\", \"usable\", \"lowpower\"}, cooldown = 15,",
+       "third-moments: a rogue low on energy is told to spend it on Feint",
+       expect=BAR, script=S)

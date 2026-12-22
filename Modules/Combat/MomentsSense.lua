@@ -388,9 +388,18 @@ function Sense.notself()
 	return "yes"
 end
 
--- Your target is in your party or raid: Divine Intervention takes no other.
-function Sense.ingroup()
+-- Your target is in your party or raid: Divine Intervention takes no other, nor do
+-- Power Word: Shield and Blessing of Protection on the older clients. A spell that
+-- may go on yourself does so alone too (notself stands before this for one that may
+-- not), and a member's pet is of the group, except for Intervention (row.players),
+-- which costs your life.
+function Sense.ingroup(slot)
+	if type(UnitIsUnit) == "function" and plain(UnitIsUnit("target", "player")) == true then return "yes" end
 	if plain(UnitInParty("target")) == true or plain(UnitInRaid("target")) ~= nil then return "yes" end
+	if slot and slot.row.players then return "no", "your target is not in your group" end
+	local inParty, inRaid = _G.UnitPlayerOrPetInParty, _G.UnitPlayerOrPetInRaid
+	if type(inParty) == "function" and plain(inParty("target")) == true
+		or type(inRaid) == "function" and plain(inRaid("target")) == true then return "yes" end
 	return "no", "your target is not in your group"
 end
 
@@ -699,8 +708,9 @@ function Sense.missingown(slot)
 	-- An aura the client hides is answered with nothing, not with a secret
 	-- (SecretPredicatesDocumentation.lua, RequiresNonSecretAura): right after your own cast
 	-- it is taken to be on you, or a card with no cooldown to go dark by (Mana Shield)
-	-- stayed lit and every press paid for the same shield again.
-	if slot.castAt and GetTime() - slot.castAt < Sense.HELD_SECONDS and Sense.MaybeHidden(slot.id) then
+	-- stayed lit and every press paid for the same shield again. For as long as it
+	-- lasts, where that is shorter (row.lasts: Shield Block's seven seconds).
+	if slot.castAt and GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then
 		return "no", "you cast it a moment ago"
 	end
 	return "yes"
@@ -1050,17 +1060,71 @@ function Sense.stuck(slot, now)
 	return "blind", "a loss of control the game would not name"
 end
 
--- Hypothermia, where the client has it: a plain aura where readable, else the
--- row's own lockout from your own cast. A nil in a fight is never read as absent
--- on its own.
+-- An aura that forbids a spell for a while after it, or after another of its family
+-- (row.lockout): Hypothermia and Forbearance on you, Forbearance and Weakened Soul
+-- on your target (lock.on). Read plainly where the client gives it; where it may
+-- hide it, a nil is never read as absent on its own: kept from the last plain read
+-- and from your own casts (NoteLock, from Moments.lua's OwnCast).
+local LOCK_NAMES = { [25771] = "Forbearance", [6788] = "Weakened Soul", [41425] = "Hypothermia" }
+-- Aura -> { mine = until when it is on you, theirs = until when on your target,
+-- targets = which target that was, cast = when a cast of yours last brought it }.
+Sense.locks = {}
+-- The aura lands a moment after the cast that brings it.
+local LOCK_LANDS = 1
+
+-- Whether a helpful spell cast now lands on you: you are the target, or nobody
+-- it could go to is.
+local function OnYou()
+	if type(UnitCanAssist) ~= "function" or plain(UnitCanAssist("player", "target")) ~= true then return true end
+	return type(UnitIsUnit) == "function" and plain(UnitIsUnit("target", "player")) == true
+end
+
+local function KeepLock(lock, theirs, ends)
+	local at = Sense.locks[lock.aura] or {}
+	Sense.locks[lock.aura] = at
+	if theirs then at.theirs, at.targets = ends, Sense.targets else at.mine = ends end
+end
+
+-- Your own cast of a spell that brings one. `aimed`: it surely went to your target.
+function Sense.NoteLock(lock, now, aimed)
+	if lock.on == "target" and not aimed then return end
+	KeepLock(lock, lock.on == "target" and not OnYou(), now + lock.seconds)
+	Sense.locks[lock.aura].cast = now
+end
+
+-- The pull: the target may be another than the one your last shield went to
+-- (nobody counts targets out of a fight), and it is read again there.
+function Sense.ForgetLocks()
+	for _, at in pairs(Sense.locks) do at.theirs = nil end
+end
+
 function Sense.nolockout(slot, now)
 	local lock = slot.row.lockout
 	if not lock then return "yes" end
+	local why = LOCK_NAMES[lock.aura] or "a lockout"
+	local theirs = lock.on == "target" and not OnYou()
 	local auras = _G.C_UnitAuras
-	if type(auras) == "table" and type(auras.GetPlayerAuraBySpellID) == "function" then
-		if type(plain(auras.GetPlayerAuraBySpellID(lock.aura))) == "table" then return "no", "Hypothermia" end
+	local aura
+	if theirs then
+		if type(auras) == "table" and type(auras.GetUnitAuraBySpellID) == "function" then
+			local ok, found = ns.safecallok(auras.GetUnitAuraBySpellID, "target", lock.aura)
+			if ok then aura = plain(found) end
+		end
+	elseif type(auras) == "table" and type(auras.GetPlayerAuraBySpellID) == "function" then
+		aura = plain(auras.GetPlayerAuraBySpellID(lock.aura))
 	end
-	if slot.castAt and now - slot.castAt < lock.seconds then return "no", "Hypothermia" end
+	if type(aura) == "table" then
+		local ends = plain(aura.expirationTime)
+		if type(ends) == "number" and ends > now then KeepLock(lock, theirs, ends) end
+		return "no", why
+	end
+	local at = Sense.locks[lock.aura]
+	local ends = at and at.mine
+	if at and theirs then ends = at.targets == Sense.targets and at.theirs or nil end
+	-- A client that hides nothing says when it is gone: you died, or it never landed.
+	if ends and now < ends and (Sense.MaybeHidden(lock.aura) or now - (at.cast or 0) < LOCK_LANDS) then
+		return "no", why
+	end
 	return "yes"
 end
 
@@ -1870,7 +1934,7 @@ Sense.WORDS = {
 	lowhealth = "your health is low", lowmana = "your mana is low", stuck = "you are stunned or rooted",
 	lowpower = "your resource is low", friendlowhealth = "your friendly target is low on health", notself = "your target is somebody else", ingroup = "your target is in your group",
 	partylowhealth = "someone in your group is low on health", missingown = "the protection is not on you",
-	nolockout = "no Hypothermia", itemready = "a gem in your bags, ready", falling = "you have been falling for a second",
+	nolockout = "nothing on it that forbids the spell", itemready = "a gem in your bags, ready", falling = "you have been falling for a second",
 	partnercooling = "the spell it brings back is cooling down", stealable = "a buff you can steal",
 	removable = "a buff you can remove", impaired = "your friendly target is slowed or rooted",
 	schoolhit = "your target casts that kind, or that kind of damage just hit you", calm = "out of a fight", drinkheld = "a drink in your bags",

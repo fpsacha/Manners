@@ -1,6 +1,6 @@
 -- A paladin's Blessing of Sacrifice and Divine Intervention as combat cards
 -- (MomentsData.lua rows "sacrifice", slot 12, order 3.4, and "intervention",
--- slot 13, order 3.6, which needs the target in the group; Sense.notself,
+-- slot 13, order 3.6, both for a member of the group alone; Sense.notself,
 -- Sense.ingroup): off until ticked, learned where the spells exist, lit on a
 -- friendly member low on health, and ranked after Lay on Hands.
 --
@@ -97,7 +97,7 @@ for _, flavour in ipairs({ "camelot", "vanilla", "tbc" }) do
 		if not needs.ingroup or not needs.notself then fail(scenario, "Intervention does not need a member of the group") end
 		needs = {}
 		for _, name in ipairs(sac.row.needs) do needs[name] = true end
-		if needs.ingroup or not needs.notself then fail(scenario, "Sacrifice needs the wrong things") end
+		if not needs.ingroup or not needs.notself then fail(scenario, "Sacrifice needs the wrong things") end
 	end)
 end
 
@@ -148,6 +148,7 @@ do
 end
 
 do
+	-- Both spells take a member of the party or raid alone (SpellEffect target 57).
 	local scenario = "paladin-sacrifice: Intervention is dark for a friendly target outside the group"
 	run(scenario, "camelot", function(ns, ctx)
 		ns.db.profile.moments[SAC], ns.db.profile.moments[INT] = true, true
@@ -156,7 +157,7 @@ do
 		ctx.pull()
 		local sac, int = ctx.slot(SAC), ctx.slot(INT)
 		if int.state ~= "dark" then fail(scenario, "Intervention lit on a stranger") end
-		if sac.state ~= "lit" then fail(scenario, "Sacrifice went dark for a stranger: " .. tostring(sac.why)) end
+		if sac.state ~= "dark" then fail(scenario, "Sacrifice lit on a stranger, who cannot have it") end
 		if ns.Sense.ingroup() ~= "no" then fail(scenario, "ingroup said yes of a stranger") end
 		ctx.group = true
 		if ns.Sense.ingroup() ~= "yes" then fail(scenario, "ingroup said no of a party member") end

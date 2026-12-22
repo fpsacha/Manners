@@ -476,3 +476,352 @@ do
 		w.release()
 	end)
 end
+
+---------------------------------------------------------------------------
+-- what forbids a spell for a while: Forbearance, Weakened Soul, a shared wait
+---------------------------------------------------------------------------
+
+local SHIELD, WARD = "combat-self_defense-divine-shield", "combat-target_heal-power-word-shield"
+local BULWARK, BLESSING = "combat-self_defense-templar-s-bulwark", "combat-target_heal-blessing-of-protection"
+
+do
+	-- Forever 1.60.1.71542: Divine Shield, Divine Protection, Blessing of Protection and
+	-- Templar's Bulwark each bring Forbearance (60 s), which forbids all four. Its aura
+	-- hidden, your own cast says so.
+	local scenario = "third-moments: after Divine Shield no spell Forbearance forbids lights for a minute"
+	run(scenario, { class = "PALADIN", known = { 642, 1022, 1311015 } }, function(ns, w)
+		-- Divine Shield's own card off: its cast counts all the same.
+		w.on(BULWARK, BLESSING)
+		w.hideAuras, w.hp, w.target, w.targetHp = true, 10, "friend", 100
+		w.pull()
+		local bulwark, blessing = w.slot(BULWARK), w.slot(BLESSING)
+		if not (bulwark and blessing) then fail(scenario, "not learned") return end
+		if bulwark.state ~= "lit" then fail(scenario, "before it, Templar's Bulwark is " .. state(bulwark)) end
+		w.cast(642)
+		w.targetHp = 10
+		w.event("UNIT_HEALTH", "target")
+		w.look()
+		if blessing.state ~= "lit" then fail(scenario, "your own Forbearance forbids a friend's blessing: " .. state(blessing)) end
+		w.target = "me"
+		w.event("PLAYER_TARGET_CHANGED")
+		w.look()
+		if bulwark.state ~= "dark" then fail(scenario, "Templar's Bulwark, which the game refuses, is " .. state(bulwark)) end
+		if blessing.state ~= "dark" then fail(scenario, "Blessing of Protection on yourself is " .. state(blessing)) end
+		w.target, w.targetHp = "friend", 10
+		w.event("PLAYER_TARGET_CHANGED")
+		w.look()
+		if blessing.state ~= "lit" then fail(scenario, "a friend with no Forbearance is refused it: " .. state(blessing)) end
+		w.look(60)
+		if bulwark.state ~= "lit" then fail(scenario, "a minute on, Templar's Bulwark is " .. state(bulwark)) end
+		w.release()
+	end)
+end
+
+do
+	-- Where the aura is plain it lands a moment after the cast, and gone means gone.
+	local scenario = "third-moments: a plain client is believed on Forbearance, a second after the cast"
+	run(scenario, { flavour = "vanilla", class = "PALADIN", known = { 642, 1022 } }, function(ns, w)
+		w.on(BLESSING)
+		w.target, w.hp = "me", 10
+		w.pull()
+		local blessing = w.slot(BLESSING)
+		w.cast(642)
+		if blessing.state ~= "dark" then fail(scenario, "just after Divine Shield it is " .. state(blessing)) end
+		w.auras.player[25771] = true
+		w.look(20)
+		if blessing.state ~= "dark" then fail(scenario, "with Forbearance on you it is " .. state(blessing)) end
+		w.auras.player[25771] = nil
+		w.look(1)
+		if blessing.state ~= "lit" then fail(scenario, "with Forbearance plainly gone it is " .. state(blessing)) end
+		w.release()
+	end)
+end
+
+do
+	-- Weakened Soul 6788, 15 s, where the shield itself waits four.
+	local scenario = "third-moments: Power Word: Shield stays dark while Weakened Soul is on your target"
+	run(scenario, { flavour = "vanilla", class = "PRIEST", known = { 10901 } }, function(ns, w)
+		w.on(WARD)
+		w.target, w.targetHp = "friend", 10
+		w.pull()
+		local slot = w.slot(WARD)
+		if slot.state ~= "lit" then fail(scenario, "a dying friend's shield is " .. state(slot)) return end
+		w.cast(10901)
+		w.auras.target[6788] = true
+		w.look(5)
+		if slot.state ~= "dark" then fail(scenario, "with Weakened Soul read on the target it is " .. state(slot)) end
+		w.auras.target[6788] = nil
+		w.look(1)
+		if slot.state ~= "lit" then fail(scenario, "read gone, it is still " .. state(slot)) end
+		w.release()
+	end)
+	run(scenario, { class = "PRIEST", known = { 10901 } }, function(ns, w)
+		w.on(WARD)
+		w.hideAuras, w.target, w.targetHp = true, "friend", 10
+		w.pull()
+		local slot = w.slot(WARD)
+		w.cast(10901)
+		w.look(5)
+		if slot.state ~= "dark" then fail(scenario, "hidden, five seconds after your own shield it is " .. state(slot)) end
+		w.event("PLAYER_TARGET_CHANGED")
+		w.look()
+		if slot.state ~= "lit" then fail(scenario, "for another friend it is " .. state(slot)) end
+		w.release()
+	end)
+	run(scenario, { class = "PRIEST", known = { 10901 } }, function(ns, w)
+		w.on(WARD)
+		w.hideAuras, w.target, w.targetHp = true, "friend", 10
+		w.pull()
+		local slot = w.slot(WARD)
+		w.cast(10901)
+		w.look(15)
+		if slot.state ~= "lit" then fail(scenario, "Weakened Soul over, it is " .. state(slot)) end
+		w.release()
+	end)
+end
+
+do
+	-- Shielded on the way in: the aura is read at the pull, before the game hides it,
+	-- though the shield itself is still waiting and its card asks nothing yet.
+	local scenario = "third-moments: a Weakened Soul read at the pull is kept through the fight"
+	run(scenario, { class = "PRIEST", known = { 10901 } }, function(ns, w)
+		w.on(WARD)
+		w.target, w.targetHp = "friend", 10
+		w.auras.target[6788] = true
+		local read = _G.C_UnitAuras.GetUnitAuraBySpellID
+		_G.C_UnitAuras.GetUnitAuraBySpellID = function(...)
+			local aura = read(...)
+			if aura then aura.expirationTime = 1010 end
+			return aura
+		end
+		Mock.now = 1000
+		w.cd[10901] = { startTime = 999, duration = 4, isActive = true }
+		w.pull()
+		w.hideAuras, w.cd[10901] = true, nil
+		local slot = w.slot(WARD)
+		w.look(5)
+		if slot.state ~= "dark" then fail(scenario, "five seconds in, it is " .. state(slot)) end
+		w.look(6)
+		if slot.state ~= "lit" then fail(scenario, "Weakened Soul over, it is " .. state(slot)) end
+		w.release()
+	end)
+end
+
+do
+	-- Off Forever a macro may aim at somebody else than your target: a cast that no
+	-- press of the card made says nothing of the target you have.
+	local scenario = "third-moments: a cast that may have gone elsewhere forbids nothing for your target"
+	run(scenario, { flavour = "mainline", class = "PALADIN", known = { 633, 1022 } }, function(ns, w)
+		local hands = "combat-target_heal-lay-on-hands"
+		w.on(BLESSING, hands)
+		w.hideAuras, w.target, w.targetHp = true, "friend", 10
+		w.pull()
+		local blessing = w.slot(BLESSING)
+		w.cast(633)
+		if ns.Sense.nolockout(blessing, GetTime()) ~= "yes" then
+			fail(scenario, "Lay on Hands, on nobody knows whom, forbids Blessing of Protection for your target")
+		end
+		w.slot(hands).waitUntil = GetTime() + 1
+		w.cast(633)
+		if ns.Sense.nolockout(blessing, GetTime()) ~= "no" then
+			fail(scenario, "Lay on Hands pressed on the card leaves Blessing of Protection to be refused")
+		end
+		w.release()
+	end)
+end
+
+do
+	-- Forever: the shocks share one six-second wait (SpellCategories.Category 19), whose
+	-- figures a fight hides: a global cooldown running, Earth Shock read as ready.
+	local scenario = "third-moments: a spell that shares its wait with the one just cast stays dark"
+	run(scenario, { class = "SHAMAN", known = { 10414 } }, function(ns, w)
+		local key, secret = "combat-interrupt-earth-shock", Mock.SECRET
+		w.on(key)
+		w.target, w.casting = "enemy", true
+		w.pull()
+		local slot = w.slot(key)
+		if slot.state ~= "lit" then fail(scenario, "for a cast, Earth Shock is " .. state(slot)) return end
+		w.cd[10414] = { startTime = secret, duration = secret, isActive = true, isOnGCD = false }
+		w.cd[61304] = { startTime = secret, duration = secret, isActive = true, isOnGCD = true }
+		w.event("SPELL_UPDATE_COOLDOWN")
+		w.cast(10448)
+		if slot.state ~= "dark" then fail(scenario, "just after Flame Shock it is " .. state(slot)) end
+		w.cd[10414] = { isActive = false }
+		w.look()
+		if slot.state ~= "lit" then fail(scenario, "called ready by the game it is " .. state(slot)) end
+		w.release()
+	end)
+	-- A row written by hand learns its family from the generated twin.
+	run(scenario, { class = "WARRIOR", known = { 23922 } }, function(ns, w)
+		w.on("shieldslam")
+		local slot = w.slot("shieldslam")
+		if not (slot.row.with and slot.row.with[23881] == 6) then
+			fail(scenario, "Shield Slam knows nothing of Bloodthirst's shared wait")
+		end
+	end)
+end
+
+do
+	-- Shield Block lasts seven seconds on Forever and is ready again after five.
+	local scenario = "third-moments: Shield Block is asked for again once it has run out"
+	run(scenario, { class = "WARRIOR", known = { 2565 } }, function(ns, w)
+		local key = "combat-self_defense-shield-block"
+		w.on(key)
+		w.hideAuras, w.hp = true, 10
+		w.pull()
+		local slot = w.slot(key)
+		w.cast(2565)
+		if slot.state ~= "dark" then fail(scenario, "just cast, it is " .. state(slot)) end
+		w.look(5.5)
+		if slot.state ~= "dark" then fail(scenario, "still up, it is " .. state(slot)) end
+		w.look(2)
+		if slot.state ~= "lit" then fail(scenario, "run out and ready, it is " .. state(slot)) end
+		w.release()
+	end)
+end
+
+do
+	-- Power Word: Shield, Blessing of Protection and Sacrifice take your party or raid
+	-- alone (SpellEffect target 57).
+	local scenario = "third-moments: a shield for the group alone is dark for a stranger"
+	for _, spec in ipairs({ { "camelot", "PRIEST", 10901, WARD }, { "vanilla", "PALADIN", 1022, BLESSING },
+		{ "tbc", "PRIEST", 17, WARD } }) do
+		run(scenario, { flavour = spec[1], class = spec[2], known = { spec[3] } }, function(ns, w)
+			w.on(spec[4])
+			w.target, w.targetHp, w.group = "friend", 10, false
+			w.pull()
+			local slot = w.slot(spec[4])
+			local function say(what) fail(scenario, spec[1] .. " " .. spec[4] .. what .. state(slot)) end
+			if slot.state ~= "dark" then say(" for a stranger is ") end
+			w.group = true
+			w.event("PLAYER_TARGET_CHANGED")
+			w.look()
+			if slot.state ~= "lit" then say(" for a party member is ") end
+			w.group, w.target, w.hp = false, "me", 10
+			w.event("PLAYER_TARGET_CHANGED")
+			w.look()
+			if slot.state ~= "lit" then say(" on yourself, alone, is ") end
+			-- A member's pet is of the group.
+			local pet = rawget(_G, "UnitPlayerOrPetInParty")
+			rawset(_G, "UnitPlayerOrPetInParty", function() return true end)
+			w.target = "friend"
+			w.event("PLAYER_TARGET_CHANGED")
+			w.look()
+			rawset(_G, "UnitPlayerOrPetInParty", pet)
+			if slot.state ~= "lit" then say(" for a member's pet is ") end
+			w.release()
+		end)
+	end
+end
+
+---------------------------------------------------------------------------
+-- the generated list
+---------------------------------------------------------------------------
+
+do
+	-- Forever's Prayer of Healing heals your target and their party; Classic Era's the
+	-- party round you. On Forever everybody's health is hidden, and only the game can
+	-- show a card for your target's.
+	local scenario = "third-moments: Prayer of Healing follows its client, and its switch is kept"
+	local old, new = "combat-party_heal-prayer-of-healing", "combat-target_heal-prayer-of-healing"
+	run(scenario, { class = "PRIEST", known = { 596 } }, function(ns, w)
+		if not w.entry(new) or w.entry(old) then fail(scenario, "Forever does not offer it for your target") return end
+		w.hide()
+		w.on(new)
+		ns.Sense.Probe(w.slot(new).inner)
+		w.target = "friend"
+		w.pull()
+		if w.slot(new).state ~= "game" then fail(scenario, "on Forever it is " .. state(w.slot(new))) end
+		w.release()
+		local m = ns.db.profile.moments
+		m[new], m[old] = false, true
+		m.healthBy[old], m.places, m.placesMigrated = 45, { [old] = { x = 10, y = 200 } }, true
+		MannersAPI:Fire("ProfileChanged")
+		if m[new] ~= true or m[old] == true then fail(scenario, "the switch turned on before is lost") end
+		if m.healthBy[new] ~= 45 then fail(scenario, "its health line is lost") end
+		if not (m.places and m.places[new] and m.places[new].x == 10) then fail(scenario, "its card's place is lost") end
+		-- Turned off after that, it stays off.
+		m[new] = false
+		MannersAPI:Fire("ProfileChanged")
+		if m[new] ~= false then fail(scenario, "switched off, it came on again") end
+	end)
+	run(scenario, { flavour = "vanilla", class = "PRIEST", known = { 596 } }, function(ns, w)
+		if not w.entry(old) or w.entry(new) then fail(scenario, "Classic Era lost its party heal") end
+		ns.db.profile.moments[old] = true
+		MannersAPI:Fire("ProfileChanged")
+		if ns.db.profile.moments[old] ~= true then fail(scenario, "Classic Era's switch was carried off") end
+	end)
+end
+
+do
+	local scenario = "third-moments: a rogue is offered Vanish on every client, for low health"
+	for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
+		run(scenario, { flavour = flavour, class = "ROGUE", known = { 1856 } }, function(ns, w)
+			local entry = w.entry("combat-self_defense-vanish")
+			if not entry then fail(scenario, flavour .. " has no Vanish") return end
+			if entry.id ~= 1856 then fail(scenario, flavour .. " casts " .. tostring(entry.id)) end
+			for _, id in ipairs(entry.row.ranks) do
+				if id == 457437 then fail(scenario, flavour .. " counts a spell no rogue learns") end
+			end
+			if w.entry("combat-self_resource-vanish") then fail(scenario, flavour .. " offers it for low energy") end
+		end)
+	end
+end
+
+do
+	local scenario = "third-moments: a priest is offered Power Word: Shield on every client"
+	for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
+		run(scenario, { flavour = flavour, class = "PRIEST", known = { 17 } }, function(ns, w)
+			if not w.entry(WARD) then fail(scenario, flavour .. " has none") end
+		end)
+	end
+end
+
+do
+	-- Forever's and Classic Era's spell books are one; the effects of a few spells are
+	-- hidden in a script on one of the two.
+	local scenario = "third-moments: Forever and Classic Era each keep the cards the other's data shows"
+	for _, spec in ipairs({ { "vanilla", "PALADIN", 19943, "combat-target_heal-flash-of-light" },
+		{ "vanilla", "DRUID", 22812, "combat-self_defense-barkskin" },
+		{ "camelot", "SHAMAN", 408521, "combat-target_heal-riptide" },
+		{ "camelot", "SHAMAN", 408514, "combat-target_heal-earth-shield" },
+		{ "camelot", "PRIEST", 2651, "combat-self_defense-elune-s-grace" } }) do
+		run(scenario, { flavour = spec[1], class = spec[2], known = { spec[3] } }, function(ns, w)
+			if not w.entry(spec[4]) then fail(scenario, spec[1] .. " lost " .. spec[4]) end
+		end)
+	end
+end
+
+do
+	-- "Your resource is low" is your own bar: mana, rage, energy. A spell that gives chi,
+	-- holy power or combo points, or that spends the bar, does nothing for it.
+	local scenario = "third-moments: a low bar is answered by spells that fill it, and low health by defences"
+	for _, spec in ipairs({ { "mists", "MONK", 116694, "combat-self_resource-surging-mist", false },
+		{ "mainline", "ROGUE", 1966, "combat-self_resource-feint", false },
+		{ "mainline", "ROGUE", 1966, "combat-self_defense-feint", true },
+		{ "mainline", "PALADIN", 20473, "combat-self_resource-holy-shock", false },
+		{ "tbc", "PALADIN", 25780, "combat-self_defense-righteous-fury", false },
+		{ "mists", "DEATHKNIGHT", 47568, "combat-self_resource-empower-rune-weapon", true },
+		{ "camelot", "WARRIOR", 2687, "combat-self_resource-bloodrage", true } }) do
+		run(scenario, { flavour = spec[1], class = spec[2], known = { spec[3] } }, function(ns, w)
+			if (w.entry(spec[4]) ~= nil) ~= spec[5] then
+				fail(scenario, ("%s %s %s"):format(spec[1], spec[5] and "lost" or "offers", spec[4]))
+			end
+		end)
+	end
+end
+
+do
+	-- A spell that lands on nobody but you needs no target line: yours was dropped and
+	-- handed back at every press.
+	local scenario = "third-moments: a defence of your own takes no target away"
+	for _, flavour in ipairs({ "camelot", "tbc", "mists", "mainline" }) do
+		run(scenario, { flavour = flavour, class = "WARRIOR", known = { 871 } }, function(ns, w)
+			w.on("combat-self_defense-shield-wall")
+			local macro = w.slot("combat-self_defense-shield-wall").armedMacro
+			if macro ~= "/stopcasting\n/cast Spell 871" then
+				fail(scenario, flavour .. ": |" .. tostring(macro) .. "|")
+			end
+		end)
+	end
+end

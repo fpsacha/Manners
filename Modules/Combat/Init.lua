@@ -20,6 +20,35 @@ local function Suspend()
 	if ns.MendPet then ns.MendPet.deaf = true end
 end
 
+-- Actions the generated list (ActionsData.lua) files under another key than it once
+-- did: Prayer of Healing and Binding Heal light for your target where they heal it,
+-- Vanish and Feint for your health and not your energy. The switch goes along with
+-- the health line and the place the card had.
+local MOVED = {
+	["combat-party_heal-prayer-of-healing"] = "combat-target_heal-prayer-of-healing",
+	["combat-self_heal-binding-heal"] = "combat-target_heal-binding-heal",
+	["combat-self_resource-vanish"] = "combat-self_defense-vanish",
+	["combat-self_resource-feint"] = "combat-self_defense-feint",
+}
+local function CarryMoved(moments)
+	local here = {}
+	for _, rows in pairs(ns.MOMENTS or {}) do
+		for _, row in ipairs(rows) do here[row.key] = true end
+	end
+	for old, new in pairs(MOVED) do
+		if here[new] and not here[old] then
+			if moments[old] == true then moments[new], moments[old] = true, false end
+			for _, field in ipairs({ "healthBy", "places", "attach" }) do
+				local kept = moments[field]
+				if type(kept) == "table" and kept[old] ~= nil then
+					if kept[new] == nil then kept[new] = kept[old] end
+					kept[old] = nil
+				end
+			end
+		end
+	end
+end
+
 local function Refresh()
 	if not api:ModuleActive("combat") then return Suspend() end
 	local db = api:GetProfile()
@@ -48,6 +77,7 @@ local function Refresh()
 			moments.placesMigrated = true
 		end
 		if moments.layout == "free" then moments.layout = "row" end
+		CarryMoved(moments)
 		if moments.alert ~= "none" and moments.alert ~= "strong" then moments.alert = "pulse" end
 		if type(moments.alertSound) ~= "boolean" then moments.alertSound = false end
 		if type(moments.moveGrid) ~= "boolean" then moments.moveGrid = true end

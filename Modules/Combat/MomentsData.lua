@@ -48,6 +48,11 @@
 --   purge      the spell removes magic: the game's isStealable flag (stolen or
 --              purged by you) counts too, and carries the hidden route
 --   glyph      the glyph the spell does it with, for `glyphed`
+--   lockout    { aura, seconds, on }: what forbids the spell for a while, on you or
+--              (on = "target") on your target, for `nolockout`
+--   with       { [spell id] = seconds }: the spells whose cast starts its wait too
+--   lasts      seconds, for `missingown` where the aura is hidden: under HELD_SECONDS
+--   players    `ingroup` takes no pet
 --
 -- The ids are the ones each client's spell book names (data-sources.md).
 
@@ -229,7 +234,8 @@ end
 -- CategoryRecoveryTime 30000); Intervention 19752, an hour
 -- (RecoveryTime 3600000), which takes the paladin's life to save the target.
 -- Burning Crusade adds Sacrifice's ranks 27147 and 27148.
-local FRIEND_LOW = { "fight", "ready", "usable", "friendly", "notself", "friendlowhealth", "inrange" }
+-- Both are for a member of your party or raid alone (SpellEffect, target 57).
+local FRIEND_LOW = { "fight", "ready", "usable", "friendly", "notself", "ingroup", "friendlowhealth", "inrange" }
 local function Sacrifice(ranks, cooldown)
 	-- After the heals (Moments.lua, Priority: 3): it shares the damage, it heals nothing.
 	return Row { key = "sacrifice", slot = 12, category = "target_heal", order = 3.4, ranks = ranks, stop = true,
@@ -238,8 +244,7 @@ end
 local function Intervention()
 	-- Last of all the heals and Sacrifice: it costs the paladin's life.
 	return Row { key = "intervention", slot = 13, category = "target_heal", order = 3.6, ranks = { 19752 }, stop = true,
-		fast = true, guard = "twice", cooldown = 3600,
-		needs = { "fight", "ready", "usable", "friendly", "notself", "ingroup", "friendlowhealth", "inrange" } }
+		fast = true, guard = "twice", cooldown = 3600, players = true, needs = FRIEND_LOW }
 end
 for set, spec in pairs({ [OLD] = { { 20729, 6940 }, 0 }, [TBC] = { { 27148, 27147, 20729, 6940 }, 30 } }) do
 	set.PALADIN = set.PALADIN or {}
@@ -336,7 +341,21 @@ local RACIALS = {
 		Naaru(NAARU_RETAIL, 120), WillToSurvive(59752, 180, STUNS, "stunned") },
 }
 
-local SETS = { camelot = OLD, vanilla = OLD, tbc = TBC, mists = MISTS, mainline = MAINLINE }
+-- Classic Era's rows are Forever's, in a set of its own: ActionsData.lua adds each
+-- client's own, and the two differ (Prayer of Healing goes round you on Classic Era,
+-- round your target on Forever).
+local ERA = {}
+for class, rows in pairs(OLD) do
+	ERA[class] = {}
+	for i, row in ipairs(rows) do
+		local copy = {}
+		for field, value in pairs(row) do copy[field] = value end
+		ERA[class][i] = copy
+	end
+end
+RACIALS[ERA] = RACIALS[OLD]
+
+local SETS = { camelot = OLD, vanilla = ERA, tbc = TBC, mists = MISTS, mainline = MAINLINE }
 
 -- The profile's defaults for every key any set may name (Core.lua repeats
 -- them in defaults.profile.moments; a scenario holds the two together).
