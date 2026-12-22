@@ -60,14 +60,14 @@ mutate("Options/Start.lua",
 mutate("Options/Launcher.lua",
        "\t\t\tif ns.Prompt:InTest() then\n\t\t\t\tns.addon:HandleSlash(\"test\")\n",
        "\t\t\tif true then\n\t\t\t\tns.addon:HandleSlash(\"test\")\n",
-       "hunt3-options: End the preview toggles",
-       expect="End the preview, clicked after it had ended, started a new one", script=S)
+       "hunt3-options: Hide preview toggles",
+       expect="Hide preview, clicked after it had ended, started a new one", script=S)
 
 mutate("Options/Launcher.lua",
        "if not ns.Prompt:InTest() then ns.addon:HandleSlash(\"test\") end",
        "ns.addon:HandleSlash(\"test\")",
-       "hunt3-options: Preview the prompt toggles",
-       expect="Preview the prompt, clicked over a running preview, ended it", script=S)
+       "hunt3-options: Show the prompt toggles",
+       expect="Show the prompt, clicked over a running preview, ended it", script=S)
 
 # ------------------------------------------------------------------ options-6
 mutate("Options/Launcher.lua",

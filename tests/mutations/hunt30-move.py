@@ -9,7 +9,7 @@ HEADER = "hunt30-move: Home's Move the prompt button unlocks, and is replaced by
 SCREEN = "hunt30-move: unlocking leaves the prompt on screen to drag, a preview out of its way"
 FIGHT = "hunt30-move: Move the prompt is refused in a fight, and says why"
 WORDS = "hunt30-move: Move the prompt says what /manners unlock says"
-LOOK = "hunt30-move: Look leads with a big Move the prompt button, the places beside it"
+LOOK = "hunt30-move: Move stands over Look's tabs, once, and the places lead Size and place"
 MODEL = "hunt30-move: the model has the control as an ordinary button, for a class with a prompt"
 NOPROMPT = "hunt30-move: a class with no prompt has no Move the prompt button"
 SLASH = "hunt30-move: /manners move unlocks the prompt as /manners unlock does"
@@ -127,19 +127,19 @@ mutate("Options/Window/Widgets.lua",
        script=S)
 
 # ------------------------------------------------ Look
-# Lock position back on the page, ahead of the button.
+# The button drawn a second time, under the one always in view.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"appearance.posPreset\",\n\t\t\t\t\t{ \"appearance.move\", big = true },\n",
-       "\t\t\t\t\t{ \"appearance.move\", big = true },\n\t\t\t\t\t\"appearance.posPreset\",\n",
-       "hunt30-move: Look does not lead with the button",
+       "\t\t\t\t\t\"appearance.posPreset\",\n\t\t\t\t\t{ \"appearance.screenMap\", widget = \"placemap\" },\n",
+       "\t\t\t\t\t\"appearance.posPreset\",\n\t\t\t\t\t\"appearance.move\",\n\t\t\t\t\t{ \"appearance.screenMap\", widget = \"placemap\" },\n",
+       "hunt30-move: Size and place draws the button again",
        expect=LOOK,
        script=S)
 
-# A button as small as any other.
-mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"appearance.move\", big = true },\n",
-       "\t\t\t\t\t{ \"appearance.move\" },\n",
-       "hunt30-move: the button on Look is not big",
+# The one over the tabs opens nothing.
+mutate("Options/Window/WidgetsStage.lua",
+       "\ts.move = Chip(s, function() Press(\"appearance.move\") end)\n",
+       "\ts.move = Chip(s, function() end)\n",
+       "hunt30-move: the button over Look's tabs does nothing",
        expect=LOOK,
        script=S)
 

@@ -144,7 +144,7 @@ do
 		end
 		Mock.inCombat = true
 		local notice = text(args.combatNotice.name)
-		if args.combatNotice.hidden() or not notice:find("In combat: changes here show once the fight ends.", 1, true) then
+		if args.combatNotice.hidden() or not notice:find("In a fight: what you change here counts once it ends.", 1, true) then
 			fail(scenario, "in combat the notice reads: " .. notice)
 		end
 		Mock.inCombat = false
