@@ -421,6 +421,7 @@ for _, case in ipairs({
 }) do
 	local scenario = "third-commands: a new character with an armor of his own hears what he waits for, and the greeting comes with the spell (" .. case[1] .. ")"
 	swapped(scenario, BOOK, function()
+		Mock.setFlavour("camelot")
 		Mock.sv = {}
 		Mock.class = case[2]
 		local known = { [case[3]] = true }
