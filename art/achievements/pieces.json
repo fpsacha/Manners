@@ -205,8 +205,7 @@
      1,
      59,
      63
-    ],
-    "tint": false
+    ]
    },
    "Generosity": {
     "shield_px": [
@@ -214,8 +213,7 @@
      1,
      59,
      63
-    ],
-    "tint": false
+    ]
    },
    "Fellowship": {
     "shield_px": [
@@ -223,8 +221,7 @@
      1,
      59,
      63
-    ],
-    "tint": false
+    ]
    },
    "Courtesy": {
     "shield_px": [
@@ -232,8 +229,7 @@
      1,
      59,
      63
-    ],
-    "tint": false
+    ]
    },
    "Devotion": {
     "shield_px": [
@@ -241,8 +237,7 @@
      1,
      59,
      63
-    ],
-    "tint": false
+    ]
    },
    "Calling": {
     "shield_px": [
@@ -251,7 +246,7 @@
      59,
      63
     ],
-    "tint": true
+    "field": "CallingField"
    }
   }
  },

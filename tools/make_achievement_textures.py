@@ -13,7 +13,8 @@ The sources are paintings on a flat slate (art/achievements/README.md). What is 
   Silver, Gold          opening between them, the opening filled with the dark field
   ShieldMask            128 x 128, the opening alone, white: what an icon over a frame is clipped by
   Veiled                128 x 128, the covered shield of a hidden moment, the frames' outline
-  Gratitude .. Calling  64 x 64, the emblems of the six kinds; Calling is grey, for a class colour
+  Gratitude .. Calling  64 x 64, the emblems of the six kinds
+  CallingField          64 x 64, the field left out of Calling, in grey, for a class colour
   Banner, BannerMask    512 x 128 and 128 x 128, the notice's ribbon and the opening of its shield
   Pin                   32 x 32, the star of a pinned achievement
 
@@ -47,7 +48,7 @@ PAD = 200
 # Every texture this writes, which tests/validate.py reads here: the folder holds these and nothing else.
 SHIPS = ("Rank01", "Rank02", "Rank03", "Rank04", "Rank05", "Rank06", "Rank07", "Rank08", "Rank09", "Rank10",
          "Rank11", "Rank12", "ShieldNone", "ShieldBronze", "ShieldSilver", "ShieldGold", "ShieldMask", "Veiled",
-         "Gratitude", "Generosity", "Fellowship", "Courtesy", "Devotion", "Calling", "Banner", "BannerMask", "Pin")
+         "Gratitude", "Generosity", "Fellowship", "Courtesy", "Devotion", "Calling", "CallingField", "Banner", "BannerMask", "Pin")
 
 
 # ---------------------------------------------------------------- colour
@@ -369,6 +370,37 @@ CALM = {"Generosity": ([(410, 200), (600, 180)], 0.66, 0.72), "Fellowship": ([(7
         "Courtesy": ([(100, 650), (260, 780)], 0.74, 0.76), "Devotion": ([(420, 650), (600, 780)], 0.70, 0.95, -0.014)}
 
 
+# Your Calling's silver and its book's paper, from its greys: as the other shields have them.
+SILVER, PAPER = np.array([0.985, 1.0, 1.045]), np.array([1.0, 0.94, 0.80])
+
+
+def calling(info, size):
+    """Your Calling in two: the shield with its field left out, and that field alone in grey."""
+    rgb = load("calling")
+    one = ~outside(rgb)
+    lum = nd.gaussian_filter(rgb @ np.array([0.30, 0.59, 0.11]), 1.0)
+    grey = (lum > 72) & (lum < 170)
+    field = np.zeros(one.shape, bool)
+    for x, y in ((280, 300), (740, 300)):
+        seed = np.zeros(one.shape, bool)
+        seed[y - 4:y + 4, x - 4:x + 4] = True
+        field |= joined(grey, seed)
+    # The crease between the halves, and out to the middle of the black lines round it.
+    field = nd.binary_closing(field, iterations=8)
+    book = nd.binary_fill_holes(field) & ~field
+    book = nd.binary_opening(book, iterations=3)
+    under = nd.binary_dilation(field, iterations=4)
+    flat = np.repeat(lum[..., None], 3, 2)
+    s = tuple(v + PAD for v in frame_of(box(one), size, 1, 0))
+    paint = np.clip(flat * np.where(nd.binary_dilation(book, iterations=3)[..., None], PAPER, SILVER), 0, 255)
+    col, a = down(padded(bleed(paint, one & ~field, 1), PAD), padded(one & ~field, PAD, False), s, size)
+    whole = rect(np.clip(bring(padded(one, PAD, False).astype(float), s, size, Image.BOX), 0, 1))
+    info["emblems"]["textures"]["Calling"] = {"shield_px": whole, "field": "CallingField"}
+    yield "Calling", tile(crisp(col, 0.55), a)
+    col, a = down(padded(bleed(flat, field), PAD), padded(under, PAD, False), s, size)
+    yield "CallingField", tile(col, a)
+
+
 def emblems(info):
     sheet, size = load("emblems"), (64, 64)
     lab, n = nd.label(~outside(sheet))
@@ -383,16 +415,15 @@ def emblems(info):
     info["emblems"] = {"size": list(size), "textures": {}}
     for i, name in enumerate(THEMES):
         if name == "Calling":
-            rgb = load("calling")
-            one, inset, grey = ~outside(rgb), 3, 1
-        else:
-            # A little of the colour taken out, so no field outshouts the art round it.
-            rgb, one, inset, grey = sheet, lab == order[i] + 1, 1, 0.05
+            yield from calling(info, size)
+            continue
+        # A little of the colour taken out, so no field outshouts the art round it.
+        rgb, one, inset, grey = sheet, lab == order[i] + 1, 1, 0.05
         s = tuple(v + PAD for v in frame_of(box(one), size, 1, 0))
         col, a = down(padded(bleed(rgb, one, inset), PAD), padded(one, PAD, False), s, size)
         lum = (col @ np.array([0.30, 0.59, 0.11]))[..., None]
-        col = np.repeat(lum, 3, 2) if grey == 1 else col + (lum - col) * grey
-        info["emblems"]["textures"][name] = {"shield_px": rect(a), "tint": name == "Calling"}
+        col = col + (lum - col) * grey
+        info["emblems"]["textures"][name] = {"shield_px": rect(a)}
         yield name, tile(crisp(col, 0.55), a)
 
 
