@@ -92,14 +92,7 @@ local function Build()
 		self:StopMovingOrSizing()
 		self:SetUserPlaced(false)
 	end)
-	local body = W.Solid(window, "BACKGROUND", -6, { 0.04, 0.04, 0.06, 0.96 })
-	body:SetAllPoints()
-	W.Border(window, T.fieldEdge)
-
-	local title = W.Text(window, T.fonts.large, T.gold)
-	title:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -14)
-	title:SetText(L["Copy names"])
-	window.title = title
+	window.title = W.SmallWindow(window, L["Copy names"])
 
 	local height = HEIGHT - 48 - 52
 	local field = CreateFrame("Frame", nil, window)

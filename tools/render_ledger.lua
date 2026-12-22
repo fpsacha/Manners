@@ -225,6 +225,30 @@ R.states = {
 		ns.Ledger.Scroll(100)
 	end },
 	{ key = "few", title = "Two rows", setup = function(ns) few(ns) open(ns, "all") end },
+	-- The longest the count at the foot can be: the list full, and scrolled far down.
+	{ key = "long", title = "Ten thousand rows", setup = function(ns)
+		local entries = {}
+		for i = 1, 10100 do
+			entries[i] = { kind = i <= 100 and "received" or "given", name = "Walker", state = "returned", spells = {},
+				at = time() - (10101 - i), to = "group", spell = 1459 }
+		end
+		ns.db.char.ledger = { entries = entries }
+		open(ns, "all")
+		ns.Ledger.ScrollTo(10092)
+	end },
+	{ key = "useless", title = "Nothing to return today", setup = function(ns)
+		ns.Ledger.Received({ name = "Brannoc Vale", class = "WARRIOR", key = 6673 }, true)
+		Mock.advance(60)
+		open(ns, "all")
+	end },
+	{ key = "copy", title = "Copy names", setup = function(ns)
+		busy(ns)
+		ns.LedgerCopy.Show("all")
+	end, frame = function(ns) return ns.LedgerCopy.Window() end },
+	{ key = "box", title = "The box of buffs given", setup = function(ns)
+		busy(ns)
+		ns.LedgerBox.Set(true)
+	end, frame = function(ns) return ns.LedgerBox.Frame() end },
 	{ key = "empty", title = "Nothing yet", setup = function(ns) open(ns, "all") end },
 	{ key = "empty-given", title = "Nothing given yet", setup = function(ns)
 		few(ns)

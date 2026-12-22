@@ -94,3 +94,69 @@ mutate("Core.lua",
        "\t\tif true then return box:ClearFocus() end\n",
        "third-ledger: a fight takes the keyboard from the chat box too",
        expect="third-ledger: a fight that starts leaves a box that is not Manners' alone", script=S)
+
+# ------------------------------------------------ how the windows are drawn
+PLACE = "third-ledger: the ledger opens where it was dragged to, whatever its scale"
+mutate("Ledger.lua",
+       "w.relPoint, w.x / scale, w.y / scale)\n",
+       "w.relPoint, w.x, w.y)\n",
+       "third-ledger: a saved place drifts by the window's scale",
+       expect=PLACE, script=S)
+mutate("Ledger.lua",
+       "x = x * scale, y = y * scale }\n",
+       "x = x, y = y }\n",
+       "third-ledger: a dragged place is kept in the window's own units",
+       expect=PLACE, script=S)
+mutate("Ledger.lua",
+       "\tif window:GetScale() ~= Scale() then Place() end\n",
+       "",
+       "third-ledger: another screen leaves the window's scale",
+       expect=PLACE, script=S)
+mutate("Ledger.lua",
+       "\treturn math.max(1, math.min(LARGER, (screen / 2 - 110 - DEFAULT_X) / WIDTH))\n",
+       "\treturn LARGER\n",
+       "third-ledger: on a 4:3 screen the ledger opens over the prompt",
+       expect="the ledger opens clear of the prompt", script=S)
+mutate("Ledger.lua",
+       "local LARGER = 1.25\n",
+       "local LARGER = 1\n",
+       "third-ledger: the ledger written in ten point letters",
+       expect="ledgerui: no letter is smaller than the options window's smallest", script=S)
+WHOLE = "ledgerui: the place in the list and the headline are never cut"
+mutate("Ledger.lua",
+       "\tclear:SetWidth(clear.idle)\n\tclear.tip",
+       "\tclear.idle = clear.asking\n\tclear:SetWidth(clear.idle)\n\tclear.tip",
+       "third-ledger: Clear keeps the width of its question at rest",
+       expect=WHOLE, script=S)
+mutate("Ledger.lua",
+       "\tuntil size < least or TextWidth(fs) <= room\n",
+       "\tuntil true\n",
+       "third-ledger: the headline is cut in German",
+       expect=WHOLE, script=S)
+CORNER = "ledgerui: Clear and Copy names take the corner while the list does not scroll"
+mutate("Ledger.lua",
+       "\tlocal x = -PAD - (scrolls and 52 or 0)\n",
+       "\tlocal x = -PAD - 52\n",
+       "third-ledger: the footer's buttons float beside an empty corner",
+       expect=CORNER, script=S)
+mutate("Ledger.lua",
+       "\t\twindow.copy:SetPoint(\"BOTTOMRIGHT\", window, \"BOTTOMRIGHT\", x, 8)\n",
+       "\t\twindow.copy:SetPoint(\"BOTTOMRIGHT\", window.clear, \"BOTTOMLEFT\", -8, 0)\n",
+       "third-ledger: Copy names stands beside a Clear that is not there",
+       expect=CORNER, script=S)
+COLOURS = "third-ledger: the ledger wears the colour set chosen for the prompt"
+mutate("Ledger.lua",
+       "\t\tReadColours()\n",
+       "",
+       "third-ledger: the ledger keeps the standard colours",
+       expect=COLOURS, script=S)
+mutate("Ledger.lua",
+       "\tCOLOUR.returned = friendly and SETTLED_PALE or STANDARD.returned\n",
+       "",
+       "third-ledger: Returned stays green beside the colour-blind orange",
+       expect=COLOURS, script=S)
+mutate("LedgerBox.lua",
+       "\t\tbox:SetPoint(\"TOP\", UIParent, \"TOP\", 0, -88)\n",
+       "\t\tbox:SetPoint(\"TOP\", UIParent, \"TOP\", 0, -120)\n",
+       "third-ledger: the box of buffs given lies under the error lines",
+       expect="third-ledger: the box of buffs given starts clear of the game's error lines", script=S)

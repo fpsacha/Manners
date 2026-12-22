@@ -451,7 +451,17 @@ for i = 1, 2 * #LOCALES do
 		for _, tab in ipairs(window.tabs) do fits("the tab", tab.label) end
 		for _, stat in ipairs(window.stats) do fits("the tile label", stat.label) end
 		fits("Clear", window.clear.label, ns.Ledger.TEXT.CLEAR)
-		fits("Clear, armed,", window.clear.label, ns.Ledger.TEXT.CLEAR_ARMED)
+		-- Wide enough for its question while it asks it, and no longer.
+		window.clear.scripts.OnClick(window.clear)
+		rect = newLayout()
+		if window.clear.label:GetText() ~= ns.Ledger.TEXT.CLEAR_ARMED then
+			fail(scenario, "SKIPPED -- the first press of Clear did not arm it")
+		end
+		fits("Clear, armed,", window.clear.label)
+		local asked, copy = rect(window.clear), rect(window.copy)
+		if not inside(asked, win) or overlaps(asked, copy) then
+			fail(scenario, "Clear, armed, runs over Copy names or out of the window")
+		end
 		for _, row in ipairs(window.rows) do
 			if shown(row) then fits("the badge", row.badge) end
 		end
@@ -909,5 +919,79 @@ do
 		end
 		if window._moving then fail(scenario, "dragging the scroll bar started the window's move") end
 		if not t then fail(scenario, "SKIPPED -- the thumb has no place") end
+	end)
+end
+
+-- ------------------------------------------------------------------ ledgerui 10
+-- What the window says about itself is whole in every language: the place in the
+-- list beside Copy names and Clear, on a list of some hundreds, and the headline.
+-- Clear is only as wide as its question while it asks it: it kept that width at
+-- rest, and in Spanish "1-7 de 18" never fitted beside it.
+for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ptBR", "itIT", "koKR", "zhCN", "zhTW" }) do
+	local scenario = "ledgerui: the place in the list and the headline are never cut (" .. locale .. ")"
+	withWindow(scenario, locale, function(ns)
+		ns.Ledger.Received({ name = "Brannoc Vale", class = "WARRIOR", key = 6673 }, true)
+		longList(ns, 340)
+		local window = open(ns, "all")
+		if not (window and window:IsShown()) then
+			fail(scenario, "SKIPPED -- /manners ledger did not open the window")
+			return
+		end
+		ns.Ledger.ScrollTo(200)
+		local function whole(what, fs)
+			local box = newLayout()(fs)
+			if not box or measure(fs) > (box[3] - box[1]) + 0.5 then
+				fail(scenario, ("%s %s is cut: it needs %d and has %d"):format(what, say(fs), measure(fs),
+					box and box[3] - box[1] or 0))
+			end
+		end
+		whole("the place in the list", window.showing)
+		if ns.Ledger.Headline() ~= ns.Ledger.TEXT.TODAY_ONLY_USELESS then
+			fail(scenario, "SKIPPED -- the headline is not the long one")
+		end
+		whole("the headline", window.headline)
+	end)
+end
+
+-- ------------------------------------------------------------------ ledgerui 11
+-- The two buttons of the footer stand in its corner; on a list that scrolls they
+-- make way for the two that go to its ends.
+do
+	local scenario = "ledgerui: Clear and Copy names take the corner while the list does not scroll"
+	withWindow(scenario, "enUS", function(ns)
+		local window = open(ns, "all")
+		local function right(frame) return newLayout()(frame)[3] end
+		ns.Ledger.Received({ name = "Anna Aim", class = "PRIEST", key = 21562 })
+		if not window.copy:IsShown() or window.clear:IsShown() then
+			fail(scenario, "SKIPPED -- a favour still owed does not show Copy names alone")
+		end
+		local corner = right(window.rows[1]) + 8
+		if math.abs(right(window.copy) - corner) > 0.5 then fail(scenario, "Copy names alone does not stand in the corner") end
+		ns.Ledger.Settled("Walker", nil, { inGroup = false }, 1459)
+		if math.abs(right(window.clear) - corner) > 0.5 then fail(scenario, "on a short list Clear does not stand in the corner") end
+		if overlaps(newLayout()(window.clear), newLayout()(window.copy)) then fail(scenario, "Copy names lies over Clear") end
+		longList(ns, 20)
+		if not window.top:IsShown() then fail(scenario, "SKIPPED -- twenty rows do not scroll") end
+		if overlaps(newLayout()(window.clear), newLayout()(window.top)) then
+			fail(scenario, "on a list that scrolls Clear lies over the button to its top")
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ ledgerui 12
+-- No letter on the window is smaller than the options window's smallest (12): the
+-- labels were nine units tall, and nothing in the addon makes them larger.
+do
+	local scenario = "ledgerui: no letter is smaller than the options window's smallest"
+	withWindow(scenario, "enUS", function(ns)
+		busy(ns)
+		local window = open(ns, "all")
+		local scale = window:GetScale()
+		for _, r in ipairs(regionsOf(window)) do
+			local size = r._kind == "FontString" and r._font and r._font.size
+			if size and size * scale < 12 then
+				fail(scenario, ("%s is written %.1f units tall"):format(say(r), size * scale))
+			end
+		end
 	end)
 end

@@ -264,6 +264,24 @@ function W.BorderColour(edges, c)
 	for _, t in ipairs(edges) do Colour(t, c) end
 end
 
+-- The ground of a window of its own beside this one (the favour ledger, Copy
+-- names, Report a bug, Manners links): the same colours, an edge light enough to
+-- part the two where one lies over the other, and a title band `height` tall,
+-- which it answers.
+function W.Ground(f, height)
+	W.Solid(f, "BACKGROUND", -6, T.panel):SetAllPoints(f)
+	W.Border(f, T.fieldEdge)
+	local band = W.Solid(f, "BACKGROUND", -5, T.head1)
+	band:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	band:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+	band:SetHeight(height)
+	local rule = W.Solid(f, "BORDER", 0, T.rule)
+	rule:SetPoint("BOTTOMLEFT", band, "BOTTOMLEFT", 0, 0)
+	rule:SetPoint("BOTTOMRIGHT", band, "BOTTOMRIGHT", 0, 0)
+	rule:SetHeight(1)
+	return band
+end
+
 -- The dark well a dropdown, a box or a list sits in.
 function W.Field(frame)
 	local fill = W.Solid(frame, "BACKGROUND", -2, T.field)
@@ -589,6 +607,20 @@ function W.Button(parent, label, onClick)
 	W.ButtonLabel(b, label)
 	ButtonLook(b)
 	return b
+end
+
+-- One of those windows' ground with its title and an X in the band. Answers the title.
+function W.SmallWindow(f, words)
+	local band = W.Ground(f, 36)
+	local close = W.Button(f, "X", function() f:Hide() end)
+	close:SetSize(26, 26)
+	close:SetPoint("RIGHT", band, "RIGHT", -5, 0)
+	local title = W.Text(f, T.fonts.large, T.ink)
+	title:SetPoint("LEFT", band, "LEFT", 20, 0)
+	title:SetPoint("RIGHT", close, "LEFT", -8, 0)
+	title:SetWordWrap(false)
+	title:SetText(words)
+	return title
 end
 
 ---------------------------------------------------------------------------

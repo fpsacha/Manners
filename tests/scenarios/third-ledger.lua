@@ -380,3 +380,88 @@ do
 		chat:ClearFocus()
 	end, named)
 end
+
+-- ---------------------------------------------------------------- where the windows stand
+-- The ledger is drawn a quarter larger, and a scaled frame's offsets are in its own
+-- units: a place dragged to before is the same point on the screen, and so is one
+-- dragged to now, whatever the scale is by the next time it opens.
+do
+	local scenario = "third-ledger: the ledger opens where it was dragged to, whatever its scale"
+	with(scenario, function(ns)
+		local s = ns.db.char.ledger
+		s.window = { point = "TOPLEFT", relPoint = "TOPLEFT", x = 100, y = -90 }
+		ns.Ledger.Show()
+		local window = ns.Ledger.Window()
+		local function corner(what, x, y)
+			local left, _, _, top = Mock.rectUI(window)
+			if math.abs(left - x) > 0.01 or math.abs(Mock.geometry.height - top - y) > 0.01 then
+				fail(scenario, ("%s its corner is at %.1f, %.1f and not at %d, %d"):format(
+					what, left, Mock.geometry.height - top, x, y))
+			end
+		end
+		local large = window:GetScale()
+		if not (large > 1) then fail(scenario, "SKIPPED -- the window is drawn at its own size on a wide screen") end
+		corner("a place saved before:", 100, 90)
+		-- Dragged: the client answers in the window's own units.
+		window.points = { { "TOPLEFT", UIParent, "TOPLEFT", 240 / large, -50 / large } }
+		window.scripts.OnDragStop(window)
+		if math.abs(s.window.x - 240) > 0.01 or math.abs(s.window.y + 50) > 0.01 then
+			fail(scenario, ("dragged to 240, -50 it is kept as %.1f, %.1f"):format(s.window.x, s.window.y))
+		end
+		ns.Ledger.Hide()
+		Mock.geometry = { width = 1024, height = 768 }
+		ns.Ledger.Show()
+		if not (window:GetScale() < large) then fail(scenario, "a narrower screen left the window as large") end
+		corner("on a narrower screen", 240, 50)
+	end, function() Mock.geometry = { width = 1600, height = 900 } end)
+end
+
+-- The box of buffs given lay under the game's red error lines (UIErrorsFrame, 122
+-- under the top of the screen on every client).
+do
+	local scenario = "third-ledger: the box of buffs given starts clear of the game's error lines, and stays where it was dragged"
+	with(scenario, function(ns)
+		ns.LedgerBox.Set(true)
+		local _, bottom = Mock.rectUI(ns.LedgerBox.Frame())
+		if Mock.geometry.height - bottom > 122 then
+			fail(scenario, ("its foot is %d under the top"):format(Mock.geometry.height - bottom))
+		end
+	end, function() Mock.geometry = { width = 1600, height = 900 } end)
+	with(scenario, function(ns)
+		ns.db.char.givenBoxAt = { point = "TOP", relPoint = "TOP", x = 10, y = -120 }
+		ns.LedgerBox.Set(true)
+		local p = ns.LedgerBox.Frame().points[1]
+		if not (p and p[1] == "TOP" and p[4] == 10 and p[5] == -120) then
+			fail(scenario, "a box dragged somewhere else is not where it was put")
+		end
+	end)
+end
+
+-- ---------------------------------------------------------------- the colour-blind set
+-- Prompt look's Colour-blind friendly set was the prompt's alone: the ledger, whose
+-- colours are to mean the same, kept the ones the player had put away.
+do
+	local scenario = "third-ledger: the ledger wears the colour set chosen for the prompt"
+	with(scenario, function(ns)
+		local reason = ns.Prompt.lib.ReasonColor
+		local function same(what, got, want)
+			if not (got and got[1] == want[1] and got[2] == want[2] and got[3] == want[3]) then
+				fail(scenario, ("%s is in %s"):format(what, got and table.concat({ got[1], got[2], got[3] }, ", ") or "no colour"))
+			end
+		end
+		ns.Ledger.Received({ name = "Anna Aim", class = "PRIEST", key = 21562 })
+		ns.Ledger.Settled("Gwen Hollow", nil, { inGroup = true, class = "MAGE" }, 1459)
+		local window = open(ns, "all")
+		local green = window.stats[2].value._textColor
+		same("with the standard set, a favour owed", window.rows[2].badge._textColor, reason("owed"))
+		ns.db.profile.prompt.reasonPalette = "colourblind"
+		ns.Ledger.Settled("Walker", nil, { inGroup = false }, 1459)
+		same("a buff to a stranger", window.rows[1].stripe._color, reason("nearby"))
+		same("a buff to your group", window.rows[2].stripe._color, reason("group"))
+		same("a favour owed", window.rows[3].stripe._color, reason("owed"))
+		same("the count of favours received", window.stats[1].value._textColor, reason("owed"))
+		if window.stats[2].value._textColor[1] == green[1] then
+			fail(scenario, "Returned is still the green that lies close to the orange")
+		end
+	end)
+end

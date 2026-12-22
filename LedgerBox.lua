@@ -57,7 +57,9 @@ local function Place()
 	if type(at) == "table" and type(at.point) == "string" and type(at.x) == "number" and type(at.y) == "number" then
 		box:SetPoint(at.point, UIParent, type(at.relPoint) == "string" and at.relPoint or at.point, at.x, at.y)
 	else
-		box:SetPoint("TOP", UIParent, "TOP", 0, -120)
+		-- Its foot above the game's red error lines, which start 122 under the
+		-- top (UIErrorsFrame.xml, the same on every client) and are drawn over it.
+		box:SetPoint("TOP", UIParent, "TOP", 0, -88)
 	end
 end
 
@@ -82,17 +84,20 @@ local function Build()
 
 	local back = box:CreateTexture(nil, "BACKGROUND")
 	back:SetAllPoints()
-	back:SetColorTexture(0.04, 0.04, 0.06, 0.82)
+	-- The ledger's ground, a little of the game showing through, and its gold.
+	local T = ns.WindowWidgets.Theme
+	back:SetColorTexture(T.panel[1], T.panel[2], T.panel[3], 0.9)
 	local edge = box:CreateTexture(nil, "BORDER")
 	edge:SetPoint("TOPLEFT")
 	edge:SetPoint("BOTTOMLEFT")
 	edge:SetWidth(3)
-	box.edge = edge
+	edge:SetColorTexture(T.gold[1], T.gold[2], T.gold[3], 1)
 
 	local text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	text:SetPoint("LEFT", box, "LEFT", 10, 0)
 	text:SetPoint("RIGHT", box, "RIGHT", -8, 0)
 	text:SetJustifyH("LEFT")
+	text:SetTextColor(T.ink[1], T.ink[2], T.ink[3])
 	box.text = text
 
 	box:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -122,12 +127,6 @@ function Box.Refresh()
 		return
 	end
 	if not box then Build() end
-	local c = ns.db.profile.prompt and ns.db.profile.prompt.accentColor
-	if type(c) == "table" and type(c[1]) == "number" then
-		box.edge:SetColorTexture(c[1], c[2], c[3], 0.9)
-	else
-		box.edge:SetColorTexture(0.45, 0.4, 0.9, 0.9)
-	end
 	local today, total = Box.Counts()
 	box.text:SetText(TEXT.LINE:format(today, total))
 	paintedDay = Day()

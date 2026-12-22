@@ -322,7 +322,8 @@ def overflow_notes(snap):
         rect = tree.rect(r["id"])
         if not rect:
             continue
-        size = (r.get("font") or {}).get("size") or 12
+        # The window is drawn at a scale of its own: the text with it.
+        size = ((r.get("font") or {}).get("size") or 12) * tree.eff_scale(r)
         need = measure(r["text"], size)
         have = rect[2] - rect[0]
         if r.get("wordWrap") is not True and need > have + 0.5:
