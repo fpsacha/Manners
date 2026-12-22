@@ -30,7 +30,8 @@ local Prompt = ns.Prompt
 local S, R, lib = Prompt.state, Prompt.regions, Prompt.lib
 local InCombatLockdown = _G.InCombatLockdown
 local GetTime = _G.GetTime
-local OUTCOME_SECONDS, Gradient, Try, PaintHalo = lib.OUTCOME_SECONDS, lib.Gradient, lib.Try, lib.PaintHalo
+local OUTCOME_SECONDS, OUTRO_SECONDS = lib.OUTCOME_SECONDS, lib.OUTRO_SECONDS
+local Gradient, Try, PaintHalo = lib.Gradient, lib.Try, lib.PaintHalo
 local RING, RING_SQ, RING_AT, Tint, WARM_WHITE = lib.RING, lib.RING_SQ, lib.RING_AT, lib.Tint, lib.WARM_WHITE
 
 -- Whether the panel is dimmed for combat, so the alpha is written once per
@@ -631,12 +632,12 @@ function Prompt:BuildAnimations()
 	end
 	R.textLayer.shake = shake
 
-	-- Leaving after the last buff: the panel fades over the second half of the
+	-- Leaving after the last buff: the panel fades over the last of the
 	-- confirmation. The button is still hidden when the confirmation runs out;
 	-- art is parked invisible until then, and the next Refresh restores the
 	-- alpha.
 	local outro = R.art:CreateAnimationGroup()
-	Alpha(outro, 1, 0, OUTCOME_SECONDS * 0.5, 1, OUTCOME_SECONDS * 0.5, "IN")
+	outro.fade = Alpha(outro, 1, 0, OUTRO_SECONDS, 1, OUTCOME_SECONDS - OUTRO_SECONDS, "IN")
 	outro:SetScript("OnFinished", function()
 		R.art.faded = true
 		R.art:SetAlpha(0)
@@ -759,8 +760,7 @@ end
 local function OutroAlpha()
 	if R.art.faded then return 0 end
 	if not (R.art.outro and R.art.outro:IsPlaying() and R.art.outroAt) then return nil end
-	local wait = OUTCOME_SECONDS * 0.5
-	local t = (GetTime() - R.art.outroAt - wait) / (OUTCOME_SECONDS * 0.5)
+	local t = (GetTime() - R.art.outroAt - (R.art.outroWait or 0)) / OUTRO_SECONDS
 	if t <= 0 then return 1 end
 	if t >= 1 then return 0 end
 	return 1 - t * t
@@ -773,6 +773,10 @@ function Prompt:PlayOutro(stamp)
 	self:StopOutro()
 	if R.art.comeback and R.art.comeback:IsPlaying() then R.art.comeback:Stop() end
 	R.art.outroFor, R.art.outroAt = stamp, GetTime()
+	-- What is left of the outcome's time before the fade: more for a refusal
+	-- held to be read (Paint.lua, HoldRefusal).
+	R.art.outroWait = math.max(0, S.outcomeAt + (S.outcomeHold or OUTCOME_SECONDS) - OUTRO_SECONDS - GetTime())
+	if R.art.outro.fade.SetStartDelay then R.art.outro.fade:SetStartDelay(R.art.outroWait) end
 	R.art.outro:Play()
 end
 

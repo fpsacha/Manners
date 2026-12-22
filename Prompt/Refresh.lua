@@ -386,6 +386,7 @@ function Prompt:RefreshPanel()
 
 		-- Not on the pull's own pass: nothing could take the panel down again
 		-- until the fight ended, an empty box over it once the words were read.
+		self:HoldRefusal()
 		if self:OutcomeLive() and not ArmingForFight() then
 			-- The click is what empties the queue, so its confirmation nearly
 			-- always lands here. Disarmed: PostClick files nothing without a
@@ -398,8 +399,8 @@ function Prompt:RefreshPanel()
 			self:PaintOutcome()
 			lastTop = nil
 			ClearHold()
-			-- Nobody left: fade over the second half of the confirmation. The
-			-- hide is still the repaint the outcome's own timer asks for.
+			-- Nobody left: fade as its time runs out. The hide is still the
+			-- repaint the outcome's own timer asks for.
 			if FullEffects() then
 				self.outroWanted = true
 				self:PlayOutro(S.outcomeAt)
@@ -442,6 +443,8 @@ function Prompt:RefreshPanel()
 		return
 	end
 	S.emptyAt = nil
+	-- Somebody to offer: a refusal held for want of anybody has had its time.
+	S.outcomeHold = nil
 
 	-- Who else is waiting, which of them are listed, and whether the pick is in
 	-- the queue: counted, not read off queue order, because the pick is not

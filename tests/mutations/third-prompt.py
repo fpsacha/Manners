@@ -78,3 +78,31 @@ mutate("Clicks.lua",
        "how and how.sub or L[\"favour returned\"], pending.buffKey)",
        "third-prompt: a buff nobody was owed is called a favour returned",
        expect="third-prompt: a buff the game confirms says what it was, for a passer-by", script=S)
+
+# ------------------------------------------------ what went wrong, read
+HOLD = "third-prompt: a refusal with nobody left is up long enough to be read (full)"
+mutate(REFRESH,
+       "\t\tself:HoldRefusal()\n",
+       "",
+       "third-prompt: a refusal is gone in six tenths of a second",
+       expect=HOLD, script=S)
+mutate("Prompt/Effects.lua",
+       "S.outcomeAt + (S.outcomeHold or OUTCOME_SECONDS) - OUTRO_SECONDS - GetTime())",
+       "S.outcomeAt + OUTCOME_SECONDS - OUTRO_SECONDS - GetTime())",
+       "third-prompt: a refusal held to be read fades at once",
+       expect=HOLD, script=S)
+mutate("Prompt/Paint.lua",
+       "\t\tC_Timer.After(math.max(0, S.outcomeAt + REFUSAL_SECONDS - GetTime()) + 0.05, function()\n",
+       "\t\tC_Timer.After(math.max(0, S.outcomeAt + REFUSAL_SECONDS - GetTime()) + 9.05, function()\n",
+       "third-prompt: a refusal waits for a scan to take it down",
+       expect="third-prompt: a refusal with nobody left is up long enough to be read (calm)", script=S)
+mutate(REFRESH,
+       "\tS.outcomeHold = nil\n",
+       "",
+       "third-prompt: a held refusal stands over the next person",
+       expect="third-prompt: somebody turning up ends a refusal held to be read", script=S)
+mutate("Prompt/Paint.lua",
+       "\tif S.outcomeKind ~= \"failed\" or S.outcomeHold then return end\n",
+       "\tif not S.outcomeKind or S.outcomeHold then return end\n",
+       "third-prompt: a landing is held as long as a refusal",
+       expect="third-prompt: a buff that landed is off the screen as soon as ever", script=S)

@@ -278,3 +278,69 @@ for _, case in ipairs({ { "a favour", nil, "favour returned" }, { "a passer-by",
 		end
 	end, { people = ONE, owed = case[2] })
 end
+
+-- ------------------------------------------------------------ what went wrong
+-- A refusal says why in a sentence, and with nobody else waiting it was gone in
+-- six tenths of a second, half of them fading.
+local function after(ns, seconds)
+	local done = 0
+	while done < seconds - 0.001 do
+		local step = math.min(0.4, seconds - done)
+		Mock.advance(step)
+		Mock.runTimers(0)
+		ns.addon:Tick()
+		done = done + step
+	end
+end
+
+for _, effects in ipairs({ "full", "calm" }) do
+	with("third-prompt: a refusal with nobody left is up long enough to be read (" .. effects .. ")", function(ns, scenario)
+		emptied(ns)
+		local fade, wait = ns.Prompt:Regions().outro.fade, nil
+		fade.SetStartDelay = function(_, seconds) wait = seconds end
+		ns.Prompt:ShowOutcome("failed", ANNA, "A more powerful spell is already active")
+		after(ns, 1.5)
+		if not (shown(ns) and lines(ns):find("already active", 1, true)) then
+			fail(scenario, "a second and a half on, the refusal cannot be read: " .. (shown(ns) and lines(ns) or "no prompt"))
+		end
+		if aimed(ns) then fail(scenario, "the prompt held to be read is armed at " .. aimed(ns)) end
+		if effects == "full" and math.abs((wait or 0) - 1.7) > 0.01 then
+			fail(scenario, "it fades after " .. tostring(wait) .. " s, not over its last three tenths")
+		end
+		-- Its own clock takes it down, not the next scan.
+		Mock.runTimers(0.6)
+		if shown(ns) then fail(scenario, "2.1 seconds on, the prompt is still up: " .. lines(ns)) end
+	end, { people = ONE, setup = function(_, p) p.effects = effects end })
+end
+
+with("third-prompt: a refusal gives way to the next person as soon as ever", function(ns, scenario)
+	ns.BlockPerson(ANNA)
+	ns.owed[ANNA] = nil
+	ns.Prompt:ShowOutcome("failed", ANNA, "Out of range.")
+	Mock.runTimers(0.7)
+	if not lines(ns):find("Bob Bright", 1, true) then fail(scenario, "seven tenths of a second on, the prompt says " .. lines(ns)) end
+end, { people = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bob", "Bright" } } })
+
+do
+	local people = { nameplate1 = { "Anna", "Aim" } }
+	with("third-prompt: somebody turning up ends a refusal held to be read", function(ns, scenario)
+		emptied(ns)
+		ns.Prompt:ShowOutcome("failed", ANNA, "Out of range.")
+		after(ns, 1)
+		if not lines(ns):find("could not buff", 1, true) then fail(scenario, "SKIPPED -- the refusal is not up: " .. lines(ns)) return end
+		people.nameplate2 = { "Bob", "Bright" }
+		ns.nameplateUnits["nameplate2"] = true
+		owe(ns, "Bob Bright")
+		Mock.advance(0.4)
+		ns.addon:Tick()
+		if aimed(ns) ~= "Bob Bright" then fail(scenario, "SKIPPED -- the button is on " .. tostring(aimed(ns))) return end
+		if not lines(ns):find("Bob Bright", 1, true) then fail(scenario, "the button is on Bob Bright and the prompt says " .. lines(ns)) end
+	end, { people = people })
+end
+
+with("third-prompt: a buff that landed is off the screen as soon as ever", function(ns, scenario)
+	emptied(ns)
+	ns.Prompt:ShowOutcome("cast", ANNA, "favour returned")
+	Mock.runTimers(0.7)
+	if shown(ns) then fail(scenario, "seven tenths of a second on, the prompt says " .. lines(ns)) end
+end, { people = ONE })

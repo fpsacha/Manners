@@ -6,7 +6,8 @@ local L = ns.L
 local Prompt = ns.Prompt
 local S, R, lib = Prompt.state, Prompt.regions, Prompt.lib
 local GetTime = _G.GetTime
-local REASON_KEY, RemainingText, OUTCOME_SECONDS = lib.REASON_KEY, lib.RemainingText, lib.OUTCOME_SECONDS
+local REASON_KEY, RemainingText = lib.REASON_KEY, lib.RemainingText
+local OUTCOME_SECONDS, REFUSAL_SECONDS = lib.OUTCOME_SECONDS, lib.REFUSAL_SECONDS
 local Gradient, SetLine, ShowChip, FullEffects = lib.Gradient, lib.SetLine, lib.ShowChip, lib.FullEffects
 
 local function ClassColored(entry, text)
@@ -181,6 +182,7 @@ function Prompt:ShowOutcome(kind, name, detail, buffKey)
 	if not R.button then return end
 	S.outcomeKind, S.outcomeAt, S.outcomeName, S.outcomeDetail = kind, GetTime(), name, detail
 	S.outcomeBuff = buffKey
+	S.outcomeHold = nil
 	-- A new outcome gets its own wash, even one in the same instant as the last.
 	S.washStamp = nil
 	self:SwapText()
@@ -199,9 +201,24 @@ function Prompt:ShowOutcome(kind, name, detail, buffKey)
 	ns.Guard("prompt outcome paint", Prompt.Refresh, self)
 end
 
+-- A refusal with nobody left to offer (Refresh.lua) stays up long enough to be
+-- read: at OUTCOME_SECONDS, half of it fading, a sentence went by unread. Its own
+-- expiry, as ShowOutcome's; somebody turning up ends it at once (RefreshPanel).
+function Prompt:HoldRefusal()
+	if S.outcomeKind ~= "failed" or S.outcomeHold then return end
+	S.outcomeHold = REFUSAL_SECONDS
+	local gen = outcomeGen
+	if C_Timer and C_Timer.After then
+		C_Timer.After(math.max(0, S.outcomeAt + REFUSAL_SECONDS - GetTime()) + 0.05, function()
+			if gen ~= outcomeGen then return end
+			ns.Guard("prompt refusal expiry", Prompt.Refresh, Prompt)
+		end)
+	end
+end
+
 function Prompt:OutcomeLive()
 	if not S.outcomeKind then return false end
-	if GetTime() - S.outcomeAt <= OUTCOME_SECONDS then return true end
+	if GetTime() - S.outcomeAt <= (S.outcomeHold or OUTCOME_SECONDS) then return true end
 	S.outcomeKind, S.outcomeAt, S.outcomeName, S.outcomeDetail = nil, nil, nil, nil
 	if R.resultFill then R.resultFill:Hide() end
 	self:UngreyIcon()

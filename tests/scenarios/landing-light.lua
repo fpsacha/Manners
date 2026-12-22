@@ -545,7 +545,8 @@ withTree(T .. "a refusal greys the icon and gives it back", ANNA, function(ns, s
 	if not r.icon._desaturated then fail(scenario, "SKIPPED -- the second refusal did not grey the icon") return end
 	ns.BlockPerson("Anna Aim")
 	wipe(ns.owed)
-	Mock.advance(0.7)
+	-- With nobody left a refusal is held two seconds, to be read.
+	Mock.advance(2.1)
 	ns.addon:Tick()
 	if r.icon._desaturated or S.iconGreyed then
 		fail(scenario, "the icon stayed grey after a refusal over an empty queue ran out")
