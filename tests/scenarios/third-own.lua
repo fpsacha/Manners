@@ -293,3 +293,44 @@ do
 	rawset(_G, "GetCursorPosition", nil)
 	Mock.reset()
 end
+
+-- ---------------------------------------------- the key a removed control left
+do
+	local scenario = "third-own: a key still bound to the old combat prompt says so once"
+	local function login(bound, char, silent)
+		Mock.reset()
+		Mock.class = "PRIEST"
+		if char then Mock.sv.char = char end
+		local ns = load(scenario)
+		if not ns then return nil end
+		drive(scenario, ns)
+		ns.KeyNudge = nil
+		ns.db.profile.moduleWelcome1125 = true
+		ns.db.profile.silentChat = silent == true
+		if bound then Mock.bindings[bound] = "CLICK MannersMoment:LeftButton" end
+		Mock.printed = {}
+		Mock.frameEvent("PLAYER_ENTERING_WORLD", true, false)
+		Mock.runTimers(15)
+		local line
+		for _, text in ipairs(Mock.printed) do
+			if tostring(text):find("combat prompt's key", 1, true) then line = text end
+		end
+		return line, ns.db.char, bound and Mock.bindings[bound]
+	end
+	local line, char, still = login("BUTTON4")
+	if char then
+		if not line then
+			fail(scenario, "nothing was said about a key that does nothing")
+		elseif not (line:find("BUTTON4", 1, true) and line:find("In a fight, my key casts", 1, true)) then
+			fail(scenario, "it names neither the key nor the setting: " .. line)
+		end
+		if still ~= "CLICK MannersMoment:LeftButton" then fail(scenario, "the player's binding was changed") end
+		if login("BUTTON4", char) then fail(scenario, "said again on the next login") end
+		if login(nil) then fail(scenario, "said to somebody with no such key") end
+		local quiet, kept = login("BUTTON4", nil, true)
+		if quiet or (kept.hints and kept.hints.momentKey) then
+			fail(scenario, "with all messages hidden it was said, or counted as said")
+		end
+	end
+	Mock.reset()
+end

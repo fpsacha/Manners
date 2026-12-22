@@ -86,3 +86,16 @@ mutate("Modules/Achievements/Strip.lua",
        "",
        "third-own: a goal pinned in the move stands out of the outline",
        expect=OUTLINE, script=S)
+
+# ------------------------------------------------ the key a removed control left
+LOST = "third-own: a key still bound to the old combat prompt says so once"
+mutate("Hints.lua",
+       "\t\tns.Guard(\"lost key hint\", ns.LostKeyHint)\n",
+       "",
+       "third-own: nobody is told that their combat prompt key does nothing",
+       expect=LOST, script=S)
+mutate("Hints.lua",
+       "\thints.momentKey = true\n",
+       "",
+       "third-own: the lost key is told at every login",
+       expect=LOST, script=S)

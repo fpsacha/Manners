@@ -7,7 +7,8 @@
 -- to buff". The rule stands (nobody needs Inner Fire at the auction house);
 -- what was missing is anybody saying so. Said once a character, a little
 -- after the screen is up, and only when something of yours is in fact missing.
--- The second and third, ns.UnnamedBuffHint and ns.UnmatchedBuffHint, are below.
+-- The second and third, ns.UnnamedBuffHint and ns.UnmatchedBuffHint, are below, and the
+-- key a removed control left behind (ns.LostKeyHint).
 
 local addonName, ns = ...
 local L = ns.L
@@ -210,11 +211,37 @@ function ns.UnmatchedBuffHint(_, seen)
 	return true
 end
 
+-- The combat prompt had a key of its own in 1.16.1 and 1.16.2, gone since: it raised
+-- an error in a fight and could not follow the prompt. The game keeps a key bound to
+-- it, which then does nothing and has no row left in Key Bindings to say so. Said once
+-- a character, with what does put a spell on a key in a fight; the binding is the
+-- player's, and is left alone.
+function ns.LostKeyHint()
+	local db = ns.db
+	if not (db and db.profile and db.char) or db.profile.silentChat == true or InCombatLockdown() then return false end
+	local hints = db.char.hints
+	if type(hints) == "table" and hints.momentKey then return false end
+	local key = type(GetBindingKey) == "function" and ns.plain((GetBindingKey("CLICK MannersMoment:LeftButton"))) or nil
+	local page = ns.TabName("appearance.fightKeySpell")
+	if type(key) ~= "string" or key == "" or page == "" then return false end
+	if type(hints) ~= "table" then
+		hints = {}
+		db.char.hints = hints
+	end
+	hints.momentKey = true
+	local text = type(GetBindingText) == "function" and ns.plain(GetBindingText(key)) or nil
+	ns.addon:Print(L["%s was the combat prompt's key and does nothing now: the prompt is clicked. For a spell on a key in a fight, see %s on %s (|cffffd100/manners|r)."]:format(
+		"|cffffd100" .. (type(text) == "string" and text ~= "" and text or key) .. "|r",
+		"|cffffd100" .. L["In a fight, my key casts"] .. "|r", "|cffffd100" .. page .. "|r"))
+	return true
+end
+
 local watcher = CreateFrame("Frame")
 watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
 watcher:SetScript("OnEvent", function()
 	if not (C_Timer and C_Timer.After) then return end
 	C_Timer.After(AFTER, function()
 		ns.Guard("resting hint", function() ns.RestingHint(GetTime()) end)
+		ns.Guard("lost key hint", ns.LostKeyHint)
 	end)
 end)
