@@ -105,6 +105,8 @@ Quick helpers for working in a worktree (`tools/README.md` has the details):
   no longer find their text (`selftest.py --anchors`, gone ones only; exit 1
   too when a mutation file does not run). Re-aim them in the same change,
   never delete them.
+- `python tools/libraries_watch.py`: which library pinned in `.pkgmeta` has a newer
+  version upstream; read what changed before raising the pin.
 - `python tools/clients_watch.py`: each client's interface number and build in
   the repo against `Gethe/wow-ui-source` (`version.txt` per branch) and
   `Ketho/BlizzardInterfaceResources`, plus the PTR and beta branches. Exit 1 on

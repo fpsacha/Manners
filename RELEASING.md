@@ -1,8 +1,10 @@
 # Releasing
 
 `Libs/` is not in this repository. `.pkgmeta` declares all 14 libraries as
-build-time externals, so the packager fetches current upstream copies under
-their own licences.
+build-time externals, each at a tag or a commit, so the packager fetches the
+versions we chose under their own licences, and the same version built twice is the
+same. `python tools/libraries_watch.py` says which have moved upstream; take a newer
+one by reading what changed and writing it in `.pkgmeta`.
 
 **A zip built from a clone has no libraries and the addon will not load.**
 Build through the workflow.
@@ -102,8 +104,11 @@ Pushing the tag runs `.github/workflows/release.yml`, which:
 2. reports which upload destinations have tokens configured
 3. builds `RELEASE_NOTES.md` from this version's changelog section, and stops
    if that section is missing or empty
-4. packages with the libraries fetched as externals
-5. makes a GitHub release and uploads to CurseForge and Wago (and WoWInterface,
+4. packages with the libraries fetched as externals, uploads nothing yet, and opens
+   the zip (`tools/install_package.py --check-zip`): every file a toc or an xml
+   names, all 14 libraries, no stray picture, and no larger than `ZIP_BUDGET` in that
+   tool. Over it on purpose: raise the number in the commit that made it grow
+5. packages again and makes a GitHub release and uploads to CurseForge and Wago (and WoWInterface,
    if it is ever given a token and an id)
 
 Every ordinary push runs the same suites through `.github/workflows/ci.yml`,

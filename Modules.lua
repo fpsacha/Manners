@@ -5,6 +5,7 @@
 -- old choices, and keep everything else behind this explicit API.
 
 local ns = select(2, ...)
+local L = ns.L
 
 local api = {}
 local callbacks, options, loaded, optionExtensions, ledgerTabs = {}, {}, {}, {}, {}
@@ -771,10 +772,21 @@ function api:MigrateOptionalModules(legacyProfile)
 	return changed
 end
 
+-- A module whose folder is not among the game's addons: what its page says, naming
+-- the folder, or nil. A download holds six folders, and somebody who unpacks it by
+-- hand may copy the first alone: no reload turns on what is not there.
+function ns.ModuleMissing(id)
+	local folder, chat = MODULE_FOLDERS[id], _G.C_AddOns
+	if not folder or loaded[id] ~= nil then return nil end
+	if type(chat) ~= "table" or type(chat.DoesAddOnExist) ~= "function" then return nil end
+	if ns.plain(chat.DoesAddOnExist(folder)) ~= false then return nil end
+	return L["The folder %s is not in Interface\\AddOns. Install Manners again and copy all six folders of the download."]:format(folder)
+end
+
 function api:IsModuleEnabled(id)
 	if pendingReload[id] ~= nil then return pendingReload[id] end
 	local folder = MODULE_FOLDERS[id]
-	if not folder then return false end
+	if not folder or ns.ModuleMissing(id) then return false end
 	local state = AddOnEnableState(folder, id)
 	if state ~= nil then return state end
 	return loaded[id] ~= nil
@@ -784,7 +796,7 @@ end
 -- safe in combat. A loaded addon's immediate suspension can involve secure
 -- frames, which waits until combat ends.
 function api:CanToggleModule(id)
-	if type(id) ~= "string" or not MODULE_FOLDERS[id] then return false end
+	if type(id) ~= "string" or not MODULE_FOLDERS[id] or ns.ModuleMissing(id) then return false end
 	return not InCombatLockdown() or loaded[id] == nil
 end
 

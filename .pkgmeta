@@ -18,35 +18,56 @@ manual-changelog:
   filename: RELEASE_NOTES.md
   markup-type: markdown
 
+# Each library at a version somebody chose: AceDB holds every player's settings, and
+# without a tag or a commit the packager takes whatever its project holds that
+# minute, which no test here has seen (install_package.py refuses such an entry).
+# These are the copies 1.16.3 shipped. python tools/libraries_watch.py says what has
+# moved since; to take a newer one, read what changed and write it here.
+#
+# Ace3 comes from its own git mirror, folder by folder: AceDB, AceGUI and AceConfig
+# have changed since the last tag (Release-r1403), and only git can name a commit.
 externals:
   Libs/LibStub:
-    url: https://repos.curseforge.com/wow/ace3/trunk/LibStub
+    url: https://github.com/WoWUIDev/Ace3/LibStub
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/CallbackHandler-1.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/CallbackHandler-1.0
+    url: https://github.com/WoWUIDev/Ace3/CallbackHandler-1.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceAddon-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceAddon-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceAddon-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceEvent-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceEvent-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceEvent-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceTimer-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceTimer-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceTimer-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceConsole-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceConsole-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceConsole-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceDB-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceDB-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceDB-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceDBOptions-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceDBOptions-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceDBOptions-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceGUI-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceGUI-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceGUI-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/AceConfig-3.0:
-    url: https://repos.curseforge.com/wow/ace3/trunk/AceConfig-3.0
+    url: https://github.com/WoWUIDev/Ace3/AceConfig-3.0
+    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2
   Libs/LibSharedMedia-3.0:
     url: https://repos.curseforge.com/wow/libsharedmedia-3-0/trunk/LibSharedMedia-3.0
+    tag: v12.1.4
   # Not on CurseForge's SVN -- that path 404s. This is its canonical home, and
   # the library has been finished since 2015.
   Libs/LibDataBroker-1.1:
     url: https://github.com/tekkub/libdatabroker-1-1
+    tag: v1.1.4
   Libs/LibDBIcon-1.0:
     url: https://repos.curseforge.com/wow/libdbicon-1-0/trunk/LibDBIcon-1.0
+    tag: v12.1.2
   # The only thing on any of these clients that answers "how far away is this
   # player" in steps rather than yes or no, which is what a proximity setting
   # needs. Fetched with the rest, and optional at run time: Range.lua asks
@@ -57,6 +78,7 @@ externals:
   # known to load on this client came from the same library.
   Libs/LibRangeCheck-3.0:
     url: https://github.com/WeakAuras/LibRangeCheck-3.0
+    commit: 3f9e454971a011d08fc1b5c73c0a0ad4168c2f44
 
 ignore:
   - .github
@@ -79,5 +101,5 @@ ignore:
   - "*.png"
 
 # Libraries are pulled at build time rather than committed, so the published
-# package always ships their current upstream copies under their own licences.
+# package ships the versions named above under their own licences.
 # See THIRD-PARTY-NOTICES.md.

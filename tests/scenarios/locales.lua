@@ -8,19 +8,19 @@
 -- throws does so only in its own language, which nobody testing in English
 -- ever sees; here it fails by name.
 --
--- The list of languages is read from Locales/Locales.xml, so a language added
+-- The list of languages is read from Manners.toc, so a language added
 -- there is covered without touching this file.
 
 local dir, H = ...
 local fail, load, drive, walkOptions = H.fail, H.load, H.drive, H.walkOptions
 
 local function localeFiles()
-	local f = io.open(dir .. "/Locales/Locales.xml", "r")
+	local f = io.open(dir .. "/Manners.toc", "r")
 	if not f then return {} end
 	local body = f:read("*a")
 	f:close()
 	local codes = {}
-	for code in body:gmatch("<Script%s+file%s*=%s*\"(%a%a%a%a)%.lua\"") do
+	for code in body:gmatch("\nLocales\\(%a%a%a%a)%.lua") do
 		-- Init.lua is four letters too; it is the table, not a language.
 		if code ~= "Init" then codes[#codes + 1] = code end
 	end

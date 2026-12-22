@@ -270,7 +270,9 @@ end
 local function SharedLine()
 	if ns.Prompt and ns.Prompt.Showing and ns.Prompt:Showing() then return nil end
 	local count, who = 0, nil
-	if ns.ShareLeft then count, who = ns.ShareLeft() end
+	if ns.ShareLeft then
+		count, who = ns.ShareLeft()
+	end
 	if count == 0 then return nil end
 	return L["Left to %s, who shares your group with you: %d. Anybody still without the buff after %d seconds comes up here."]
 		:format("|cffffffff" .. (ns.ShortName(who) or who) .. "|r", count, ns.Share.GRACE)

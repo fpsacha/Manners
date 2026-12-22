@@ -186,6 +186,12 @@ local function CastIcon()
 	return SECTION_ICONS["who.cast"]
 end
 
+-- Why a module's switch is greyed: a fight, unless its folder is missing, which the
+-- state under the switch says already (Options/Start.lua, ModuleState).
+local function ModuleOffNote(id)
+	return function() return not ns.ModuleMissing(id) and L["Available after the fight."] or nil end
+end
+
 -- An optional module's page leads with the module's own controls (Start.lua,
 -- modulesCombat and its kin): its state, its switch, what it does, and while a
 -- change waits for Reload UI, Cancel change and Reload now. The page for a
@@ -1425,11 +1431,12 @@ ns.WindowLayout = {
 	offNotes = {
 		-- A loaded module is turned off or back on after the fight (Modules.lua,
 		-- CanToggleModule): its secure frames are not touched in one.
-		["general.modulesCombat"] = L["Available after the fight."],
-		["general.modulesMyBuffs"] = L["Available after the fight."],
-		["general.modulesServices"] = L["Available after the fight."],
-		["general.modulesPets"] = L["Available after the fight."],
-		["general.modulesAchievements"] = L["Available after the fight."],
+		-- One that is not installed says so in its state, under the switch.
+		["general.modulesCombat"] = ModuleOffNote("combat"),
+		["general.modulesMyBuffs"] = ModuleOffNote("mybuffs"),
+		["general.modulesServices"] = ModuleOffNote("services"),
+		["general.modulesPets"] = ModuleOffNote("pets"),
+		["general.modulesAchievements"] = ModuleOffNote("achievements"),
 		["general.modulesCombatCancel"] = L["Available after the fight."],
 		["general.modulesMyBuffsCancel"] = L["Available after the fight."],
 		["general.modulesServicesCancel"] = L["Available after the fight."],

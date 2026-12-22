@@ -1036,6 +1036,8 @@ local function ModuleState(id)
 		-- Switched off, it stops there and then (Modules.lua, SetModuleActive).
 		return L["It has stopped. A reload finishes turning it off."]
 	end
+	local missing = ns.ModuleMissing(id)
+	if missing then return missing end
 	return L["Turn it on, then reload to start it. Your choices are kept."]
 end
 

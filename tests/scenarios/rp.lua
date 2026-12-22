@@ -2268,12 +2268,12 @@ end
 -- that class).
 do
 	local function localeCodes()
-		local f = io.open(dir .. "/Locales/Locales.xml", "r")
+		local f = io.open(dir .. "/Manners.toc", "r")
 		if not f then return {} end
 		local body = f:read("*a")
 		f:close()
 		local codes = {}
-		for code in body:gmatch("<Script%s+file%s*=%s*\"(%a%a%a%a)%.lua\"") do
+		for code in body:gmatch("\nLocales\\(%a%a%a%a)%.lua") do
 			if code ~= "Init" then codes[#codes + 1] = code end
 		end
 		return codes

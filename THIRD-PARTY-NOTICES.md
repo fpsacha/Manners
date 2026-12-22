@@ -4,8 +4,8 @@ Manners bundles the libraries below. They are **not** covered by the addon's own
 MIT licence — each keeps its own terms, reproduced or linked here.
 
 The release workflow builds the package with the BigWigs packager, and
-`.pkgmeta` has it pull these from their upstream repositories at build time
-rather than redistributing copies from this project.
+`.pkgmeta` has it pull these from their upstream repositories at build time,
+each at the version named there, rather than redistributing copies from this project.
 
 | Library | Author(s) | Licence |
 |---|---|---|

@@ -54,6 +54,8 @@ import os
 import numpy as np
 from PIL import Image
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Textures", "Luxe")
 
@@ -114,7 +116,7 @@ def save(name, rgb, a):
         rgb = np.full((h, w), float(rgb))
     px = np.dstack([np.clip(rgb, 0, 1)] * 3 + [np.clip(a, 0, 1)])
     img = Image.fromarray((px * 255 + 0.5).astype(np.uint8), "RGBA")
-    img.save(os.path.join(OUT, name + ".tga"), "TGA", compression=None)
+    tga.save(img, os.path.join(OUT, name + ".tga"))
     written.append((name, w, h))
 
 

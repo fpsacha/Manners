@@ -2628,6 +2628,10 @@ function addon:HandleSlash(rawInput)
 			.. (ns.FlavourSummary and ns.FlavourSummary()
 				or "|cffff4040" .. L["Flavour.lua did not load -- check the toc's file list"] .. "|r")
 			.. "|r")
+		for _, id in ipairs({ "combat", "mybuffs", "services", "pets", "achievements" }) do
+			local missing = ns.ModuleMissing and ns.ModuleMissing(id)
+			if missing then self:Print("  |cffff4040" .. missing .. "|r") end
+		end
 		self:Print(("  targeting: conditional=%s @unit=%s /targetexact=%s [help] guard=%s"):format(
 			tostring(caps.conditionalTargeting), tostring(caps.unitConditionals),
 			tostring(caps.targetExact),

@@ -24,7 +24,7 @@ In order, stopping at the first problem with the files as they were:
 4. every line of the old file must still be in the new one, except the lines of
    the keys this changed. A translation the code no longer asks for, a comment
    written by hand or a line escaped differently would otherwise be dropped by
-   the rebuild: if any is, the old file (and Locales/Locales.xml) is put back
+   the rebuild: if any is, the old file (and Manners.toc) is put back
    and the lines are listed;
 5. the new file is read back and must hold exactly the merged translations.
 
@@ -40,6 +40,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_locale  # noqa: E402
+import maketocs  # noqa: E402
 import check_translation  # noqa: E402
 import locale_keys  # noqa: E402
 
@@ -129,9 +130,9 @@ def add(argv, tmpdir):
             return 2
 
     locale_path = os.path.join(ROOT, "Locales", code + ".lua")
-    xml_path = os.path.join(ROOT, "Locales", "Locales.xml")
+    toc_path = os.path.join(ROOT, maketocs.SOURCE)
     old_text = read(locale_path)
-    old_xml = read(xml_path)
+    old_toc = read(toc_path)
 
     # 1. what the file says now
     current = locale_keys.load_locale(code) if old_text is not None else {}
@@ -170,8 +171,9 @@ def add(argv, tmpdir):
                 os.remove(locale_path)
         else:
             write(locale_path, old_text)
-        if old_xml is not None:
-            write(xml_path, old_xml)
+        if read(toc_path) != old_toc:
+            write(toc_path, old_toc)
+            maketocs.main(False)
 
     try:
         build_locale.build(code, [merged_path])

@@ -9,11 +9,12 @@ takes off the thin edge line the painter drew a little inside the picture, and
 scaled to 64 x 64, the size the game's own icons are, as an uncompressed
 32-bit TGA. `--check` says whether the textures are what this would write.
 """
-import io
 import os
 import sys
 
 from PIL import Image
+
+import tga
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "menu-icons")
@@ -47,9 +48,7 @@ def render(source):
     w, h = im.size
     cut = int(round(min(w, h) * MARGIN))
     im = im.crop((cut, cut, w - cut, h - cut)).resize((SIZE, SIZE), Image.LANCZOS)
-    buf = io.BytesIO()
-    im.save(buf, format="TGA")
-    return buf.getvalue()
+    return tga.data(im)
 
 
 def main():

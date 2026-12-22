@@ -19,10 +19,16 @@ itself out of the zip. tools/ is in .pkgmeta's ignore list, and the packager
 never looks inside it. A tester copies the staged file next to Manners.toc in
 their own AddOns folder.
 
-Each generated toc differs from the source in exactly one line, which is why
+Each generated toc differs from its source in exactly one line, which is why
 they are generated: hand-maintained copies of the same file list drift, and
 the way a toc drift shows up is that a client silently loads four files
 instead of five and the addon is dead there with no message.
+
+The Interface line of Manners.toc and of every module's own toc is written here
+too, from FLAVOURS: the packager reads those files as well as the generated
+ones to tag an upload with its game versions, and the modules' said 120105 for
+two weeks after Manners.toc had moved to 120107, so every upload was marked for
+a client patch the addon was no longer built for.
 
 Manners.toc stays in the tree as the one file anybody edits, and as the fallback
 for a client that does not honour a suffixed name. tests/validate.py re-runs the
@@ -33,6 +39,7 @@ Named without a hyphen, unlike its neighbours, because tests/validate.py imports
 it -- a module with a hyphen in its name cannot be imported at all.
 """
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -87,6 +94,26 @@ def render(template, suffix, interface, source=SOURCE):
         BANNER % (source, suffix, source), interface, body(template))
 
 
+def toc_file(line):
+    """The file a line of a toc loads, with forward slashes: a condition behind
+    it ("[AllowLoadTextLocale deDE]", a translation's) is not part of the name."""
+    return re.sub(r"\s+\[.*$", "", line.strip()).replace("\\", "/")
+
+
+def interface_line():
+    """The line a source toc carries: every shipped client's number."""
+    return "## Interface: %s" % ", ".join(str(interface) for _, interface in FLAVOURS)
+
+
+def sources():
+    """{source toc: its text with the Interface line FLAVOURS says}."""
+    out = {}
+    for source in [SOURCE] + [path for path, _ in MODULES]:
+        text = open(os.path.join(ROOT, source), encoding="utf-8").read()
+        out[source] = re.sub(r"^## Interface:.*$", interface_line(), text, count=1, flags=re.M)
+    return out
+
+
 def expected():
     """{path from the addon folder: the exact bytes that file should hold}.
 
@@ -110,7 +137,7 @@ def expected():
 
 def main(check):
     stale = []
-    for name, want in expected().items():
+    for name, want in list(sources().items()) + list(expected().items()):
         path = os.path.join(ROOT, name)
         have = open(path, encoding="utf-8").read() if os.path.exists(path) else None
         if have == want:

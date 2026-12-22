@@ -32,8 +32,8 @@ implies, and whether that is newer than the toc of the client it belongs to
 Status per client: ok; "newer build (+N)" when upstream is a later build of the
 same version (the data in Buffs.lua was read from the older one; not a toc matter);
 DRIFT when the interface differs, which needs the number changed in
-tools/maketocs.py FLAVOURS and Manners.toc's Interface line, then
-`python tools/maketocs.py`. Exit 0 when no client has drifted, 1 when one has or
+tools/maketocs.py FLAVOURS, then `python tools/maketocs.py`, which writes that
+line in every toc. Exit 0 when no client has drifted, 1 when one has or
 when the repository disagrees with itself about a client's number (the "repo
 disagrees" note), 2 when upstream could not be read or `gh` is not installed.
 --strict-builds also exits 1 for a newer exact-data build even when the
@@ -252,8 +252,8 @@ def main(argv=None):
     if unread:
         print("clients_watch: could not read upstream for %s" % ", ".join(unread))
     if drifted:
-        print("clients_watch: DRIFT in %s -- change tools/maketocs.py FLAVOURS and Manners.toc's"
-              " Interface line, then python tools/maketocs.py" % ", ".join(drifted))
+        print("clients_watch: DRIFT in %s -- change tools/maketocs.py FLAVOURS, then"
+              " python tools/maketocs.py" % ", ".join(drifted))
     if disagreed:
         print("clients_watch: the repository does not agree with itself for %s (the repo"
               " disagrees notes above): tools/maketocs.py FLAVOURS, Manners.toc, the generated"

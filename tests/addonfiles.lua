@@ -5,7 +5,9 @@
 -- the toc was loaded by the game and by none of the tests until somebody
 -- remembered all three. embeds.xml is skipped: the libraries are stubbed by the
 -- mocks. Any other .xml the toc names is expanded through its <Script file>
--- lines, relative to the folder it sits in.
+-- lines, relative to the folder it sits in. A condition behind a file ("[Allow-
+-- LoadTextLocale deDE]", a translation's) is taken off and the file loaded all the
+-- same: each translation gives up on its own first line in any other language.
 --
 --   local files = dofile(dir .. "/tests/addonfiles.lua")(dir)
 --
@@ -22,7 +24,7 @@ return function(dir, tocPath)
 			saves[#saves + 1] = name
 		end
 		if line ~= "" and not line:find("^#") then
-			local own = line:gsub("\\", "/")
+			local own = line:gsub("%s+%[.*$", ""):gsub("\\", "/")
 			local path = base ~= "" and (base .. "/" .. own) or own
 			if own:lower() == "embeds.xml" then
 				-- The libraries: stubbed.

@@ -7,6 +7,7 @@
 ## Version: 1.16.3
 ## Dependencies: Manners
 ## DefaultState: disabled
+## IconTexture: Interface\AddOns\Manners\Textures\Manners64
 ## SavedVariables: MannersAchievementsDB
 ## X-License: MIT
 

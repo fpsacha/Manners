@@ -37,8 +37,14 @@ every optional module. `make_beastfoods.py` writes
 python tools/install_package.py --source . "D:\wow\World of Warcraft\_forever_\Interface\AddOns" --dry-run
 python tools/install_package.py --source . "D:\wow\World of Warcraft\_forever_\Interface\AddOns"
 python tools/install_package.py --zip Manners-X.Y.Z.zip "<Interface/AddOns>"
+python tools/install_package.py --check-zip Manners-X.Y.Z.zip
 python tools/install_package.py --selftest
 ```
+
+`--check-zip` installs nothing. The release workflow builds the zip once without
+uploading and opens it with this: every file a toc or an xml names is in it, all 14
+libraries are, nothing lies outside the six folders, no `.jpg` or `.png` slipped in,
+every library in `.pkgmeta` names a tag or a commit, and it is within `ZIP_BUDGET`.
 
 The destination must be the `Interface/AddOns` folder, not an addon folder.
 Zip mode verifies that all 14 declared libraries are present before replacing
@@ -214,7 +220,7 @@ if there is any.
 
 | Checks | What |
 |---|---|
-| Lua | every file `Manners.toc` loads (`Locales.xml` expanded, `embeds.xml` left out, as `tests/addonfiles.lua` reads it), `tests/*.lua`, `tests/scenarios/*.lua` and `tools/*.lua`, compiled with Lua 5.1 (`lupa.lua51`) and `loadstring`, the game's own compiler: a `goto`, a `//` or a bitwise `&` is an error here as it is there |
+| Lua | every file `Manners.toc` loads (a translation's language taken off its line, `embeds.xml` left out, as `tests/addonfiles.lua` reads it), `tests/*.lua`, `tests/scenarios/*.lua` and `tools/*.lua`, compiled with Lua 5.1 (`lupa.lua51`) and `loadstring`, the game's own compiler: a `goto`, a `//` or a bitwise `&` is an error here as it is there |
 | Python | every `.py` under `tools/` and `tests/` compiled with `compile()` (nothing written, no `__pycache__`), `SyntaxWarning`s included: an invalid escape sequence in a regular expression or a path is reported |
 | tocs | every file the toc names exists, and each generated `Manners_<Flavour>.toc` is what `tools/maketocs.py` would write (its own `expected()`, imported) |
 
@@ -284,6 +290,31 @@ too. Re-aim a gone mutation at the new
 code so it applies the same fault; never delete it, and never leave it for the
 full selftest to find.
 
+## tga.py
+
+```
+python tools/tga.py                  # every shipped .tga
+python tools/tga.py Textures/Menu    # a folder, or single files
+```
+
+Every tool that writes a texture saves it through this (`tga.save`, `tga.data`). It
+rounds a colour to the nearest 4, and one under 64 to the nearest 2: a painting's
+colour wanders by a step or two from pixel to pixel, which nobody sees and no zip can
+compress, and it was a quarter of the download. Run by hand it does the same to files
+that came from elsewhere; on what is rounded already it changes nothing.
+
+## libraries_watch.py
+
+```
+python tools/libraries_watch.py
+```
+
+Every library in `.pkgmeta` is pinned to a tag or a commit, so a release ships what
+somebody chose. This asks each project what it has now and prints one line a library,
+`ok` or `MOVED: now ...`; it changes nothing. To take a newer one, read what the
+project changed and write the new tag or commit in `.pkgmeta`. Exit 0 when none has
+moved, 1 when one has, 2 when a project could not be read.
+
 ## clients_watch.py
 
 Have the five clients moved on from the interface numbers in the tocs?
@@ -326,8 +357,8 @@ Classic Era      Vanilla     11509  1.15.9.70576   1.15.9.70576  classic_era    
 build of the same version: the spell data in `Buffs.lua` was read from the older
 one, which is not a toc matter. `--strict-builds` turns that into a failed
 check so the nightly audit cannot silently keep old data. `DRIFT` means the number differs: change
-`tools/maketocs.py` `FLAVOURS` and `Manners.toc`'s Interface line, run
-`python tools/maketocs.py`, and put the new number in `RELEASING.md`'s table, the
+`tools/maketocs.py` `FLAVOURS`, run `python tools/maketocs.py` (it writes the
+Interface line of every toc, the modules' too), and put the new number in `RELEASING.md`'s table, the
 mock and `CLAUDE.md`'s client table. Exit 0 when no client has drifted, 1 when one
 has or when the repository disagrees with itself about a client's number (the
 "repo disagrees" note on its row, repeated below the table), 2 when upstream
@@ -492,7 +523,7 @@ they were:
 4. every line of the old file has to be in the new one, except the lines of the
    keys it changed. A rebuild drops a translation the code no longer asks for,
    a comment written by hand and a line escaped some other way; if it would,
-   the old file and `Locales/Locales.xml` are put back and the lines are listed,
+   the old file and `Manners.toc` are put back and the lines are listed,
    to be dealt with by hand;
 5. the new file is read back and has to hold exactly what was merged.
 

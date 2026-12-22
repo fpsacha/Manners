@@ -719,7 +719,7 @@ local function ModuleTip(sw)
 		GameTooltip:AddLine(L["Turn on %s"]:format(name), 1, 1, 1, true)
 	end
 	if item and UI.Disabled(item) then
-		GameTooltip:AddLine(L["Available after the fight."], 0.8, 0.8, 0.8, true)
+		GameTooltip:AddLine(ns.ModuleMissing(sw.module) or L["Available after the fight."], 0.8, 0.8, 0.8, true)
 	end
 	GameTooltip:Show()
 end

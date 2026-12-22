@@ -27,13 +27,14 @@ the numbers with the ones the Lua holds. Deterministic on one machine (Pillow's
 JPEG decoder and its resampling). Needs Pillow and numpy.
 """
 import argparse
-import io
 import os
 import re
 import sys
 
 import numpy as np
 from PIL import Image
+
+import tga
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "looks", "neon-card", "final.jpg")
@@ -106,13 +107,12 @@ def build():
     small = Image.fromarray(np.clip(crop + 0.5, 0, 255).astype(np.uint8), "RGB").resize(
         (SIZE, SIZE), Image.LANCZOS)
     rgba = np.dstack([np.asarray(small), np.full((SIZE, SIZE), 255, np.uint8)])
-    buf = io.BytesIO()
-    Image.fromarray(rgba, "RGBA").save(buf, "TGA", compression=None)
+    data = tga.data(rgba)
     nums = {
         "inner": ((i0 - c0) / side, (i0 - c0) / side, (i1 + 1 - c0) / side, (i1 + 1 - c0) / side),
         "outer": ((o0 - c0) / side, (o0 - c0) / side, (o1 + 1 - c0) / side, (o1 + 1 - c0) / side),
     }
-    return buf.getvalue(), nums
+    return data, nums
 
 
 def fmt(box):

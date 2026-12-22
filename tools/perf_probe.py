@@ -123,7 +123,7 @@ def addon_files(addon):
             line = raw.strip()
             if not line or line.startswith("#"):
                 continue
-            path = line.replace("\\", "/")
+            path = re.sub(r"\s+\[.*$", "", line).replace("\\", "/")
             if path.lower() == "embeds.xml":
                 continue
             if path.lower().endswith(".xml"):

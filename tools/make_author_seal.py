@@ -12,11 +12,12 @@ it square round the seal and scales it.
     python tools/make_author_seal.py           write Textures/AuthorSeal.tga
     python tools/make_author_seal.py --check   say whether the file is current
 """
-import io
 import os
 import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+import tga
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "icon", "author-seal.jpg")
@@ -49,14 +50,8 @@ def build():
     return cut.resize((S, S), Image.LANCZOS)
 
 
-def encoded(img):
-    buf = io.BytesIO()
-    img.save(buf, format="TGA", compression=None)
-    return buf.getvalue()
-
-
 def main():
-    data = encoded(build())
+    data = tga.data(build())
     if "--check" in sys.argv:
         current = os.path.exists(OUT) and open(OUT, "rb").read() == data
         print("current" if current else "out of date: python tools/make_author_seal.py")

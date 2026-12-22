@@ -6,7 +6,11 @@
 #
 # The interface line lists every client's number, WoW Forever's 16001 first:
 # tools/maketocs.py's FLAVOURS is the list, and each generated toc carries its
-# own number alone.
+# own number alone, and that line here and in the modules' tocs is written by it.
+#
+# A translation is read by its own language alone, 1 MB each that nobody else
+# compiles at every login: the condition behind the file says which. The file's
+# own first line says it again, for a client that passes the condition over.
 ## Interface: 16001, 11509, 20506, 50504, 120107
 ## Title: Manners
 ## Notes: Somebody buffed you. One click buffs them back, and your target is handed straight back.
@@ -33,7 +37,15 @@
 
 embeds.xml
 
-Locales\Locales.xml
+Locales\Init.lua
+Locales\deDE.lua [AllowLoadTextLocale deDE]
+Locales\esES.lua [AllowLoadTextLocale esES, esMX]
+Locales\frFR.lua [AllowLoadTextLocale frFR]
+Locales\itIT.lua [AllowLoadTextLocale itIT]
+Locales\koKR.lua [AllowLoadTextLocale koKR]
+Locales\ptBR.lua [AllowLoadTextLocale ptBR]
+Locales\zhCN.lua [AllowLoadTextLocale zhCN]
+Locales\zhTW.lua [AllowLoadTextLocale zhTW]
 
 Flavour.lua
 Foods.lua

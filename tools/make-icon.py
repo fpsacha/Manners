@@ -17,6 +17,8 @@ import sys
 
 from PIL import Image
 
+import tga
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "icon", "manners-icon.jpg")
 OUT = os.path.join(ROOT, ".github", "media")
@@ -54,7 +56,7 @@ def main(argv):
     # (IconTexture in Manners.toc): an uncompressed 32-bit TGA at a power-of-two
     # size, origin bottom-left. Both name it without the extension.
     os.makedirs(TEX, exist_ok=True)
-    small.convert("RGBA").save(os.path.join(TEX, "Manners64.tga"), "TGA", compression=None)
+    tga.save(small, os.path.join(TEX, "Manners64.tga"))
     print("wrote Textures/Manners64.tga")
 
     # The two sizes side by side, so the small one is judged at the size it is seen.
