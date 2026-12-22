@@ -85,7 +85,7 @@ local TEXT = {
 
 	CLEAR = L["Clear"],
 	CLEAR_ARMED = L["Click again to clear"],
-	CLEAR_TIP = L["Empties the whole list, on every tab, and today's count with it. Favours you still owe stay, and the all-time totals are kept."],
+	CLEAR_TIP = L["Empties every tab of this list, and today's count with it. Favours you still owe stay, and the all-time totals are kept."],
 	-- The names on the tab being read, in a box to copy (LedgerCopy.lua).
 	COPY = L["Copy names"],
 	COPY_TIP = L["Opens the names on this tab in a box you can copy, one per line with the class."],

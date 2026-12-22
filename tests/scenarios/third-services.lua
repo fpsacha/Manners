@@ -511,8 +511,8 @@ do
 	for _, case in ipairs({
 		{ "WARLOCK", "healthstone", "party1", { 11730 }, { "healthstone pls", "major healthstone pls", "create healthstone (major) pls" },
 			{ "hs pls", "cookie pls" } },
-		{ "WARLOCK", "soulstone", "party1", { 20757 }, { "soulstone pls", "major soulstone pls", "soul stone pls" },
-			{ "soulstone pls on me", "ss pls" } },
+		{ "WARLOCK", "soulstone", "party1", { 20757 }, { "soulstone pls", "major soulstone pls", "soul stone pls", "soulstone pls on me" },
+			{ "soulstone pls for the tank", "ss pls" } },
 		{ "WARLOCK", "summon", "party1", { 698 }, { "summon pls", "ritual of summoning pls" }, { "summ pls", "sum pls" } },
 		{ "MAGE", "water", "party1", { 10140 }, { "conjured water pls", "mage water pls", "conjured crystal water pls", "conjure water pls" },
 			{ "water pls" } },

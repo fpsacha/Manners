@@ -594,15 +594,14 @@ do
 end
 
 do
-	-- Forever's turtle eggs share one summon: which was used is the one you have.
-	local scenario = "pets: an egg whose summon others share is remembered as the one in the bags"
-	local SHARED, SHARED_SPELL = 18156, 22567
-	with(scenario, { flavour = "camelot", on = true, bags = { [SHARED] = 1 }, journal = { owned = 2 } }, function(ns)
-		ns.Pet:OnEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", SHARED_SPELL)
+	-- Forever's turtle eggs are used from the bags, beside the journal's pets.
+	local scenario = "pets: an egg used last is offered again, and the journal summons nothing over it"
+	with(scenario, { flavour = "camelot", on = true, bags = { [EGG] = 1 }, journal = { owned = 2 } }, function(ns)
+		ns.Pet:OnEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", EGG_SPELL)
 		ns.Pet:OnEvent("PLAYER_DEAD")
 		tick(ns)
 		if #world.journal.calls > 0 then fail(scenario, "the journal summoned over the egg used last") end
-		if key(mine(ns)) ~= "pet" .. SHARED then fail(scenario, "the egg used last is not offered: " .. lines(ns)) end
+		if key(mine(ns)) ~= "pet" .. EGG then fail(scenario, "the egg used last is not offered: " .. lines(ns)) end
 	end)
 end
 

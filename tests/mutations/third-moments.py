@@ -377,7 +377,7 @@ mutate(ACTIONS,
        expect=OWN, script=S)
 mutate("Buffs.lua",
        "ns.CONSUMABLES or {} }) do ns.KeepOwnClient(byClient) end\n",
-       "ns.CONSUMABLES or {} }) do end\n",
+       "ns.CONSUMABLES or {} }) do local _ = byClient end\n",
        "third-moments: the foods and elixirs of four other clients stay in memory",
        expect=OWN, script=S)
 mutate("Modules/Pets/HunterPet.lua",

@@ -417,7 +417,7 @@ local SHORT = {
 	food = { "food", "foods", "bread", "essen", "brot", "nourriture", "bouffe", "comida",
 		"pan", "cibo", "еда", "хлеб", "음식", "빵", "求面包", "求麵包", "求吃的", "来点面包", "來點麵包" },
 	healthstone = { "hs", "cookie", "cookies", "생석", "糖", "求糖", "来个糖", "來個糖" },
-	-- Two words together are read inside a longer sentence ("soulstone pls on me"),
+	-- Two words together are read inside a longer sentence ("soulstone pls for the tank"),
 	-- where "soulstone" alone, beside words that are not small, is not (Named).
 	soulstone = { "soulstone pls" },
 	waterwalking = { "water walk", "walk on water" },

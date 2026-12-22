@@ -160,12 +160,12 @@ function ns.UnnamedBuffHint(unseen)
 	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
 	if NothingGoesBack(db) then
 		if prompt.thankEmote == true and prompt.thankUnseen ~= true then
-			ns.addon:Print(L["Manners could not tell who buffed you, so nobody was thanked: friendly nameplates are off. %s on %s (|cffffd100/manners|r) turns them on, or %s on %s thanks them with your emote all the same."]:format(
-				plates, start, "|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
+			ns.addon:Print(L["Manners could not tell who buffed you, so nobody was thanked: friendly nameplates are off."] .. how
+				.. " " .. L["To thank them all the same, switch on %s (%s)."]:format(
+				"|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
 				"|cffffd100" .. ns.TabName("click.thankUnseen") .. "|r"))
 		else
-			ns.addon:Print(L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]:format(
-				plates, start))
+			ns.addon:Print(L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say."] .. how)
 		end
 		return true
 	end

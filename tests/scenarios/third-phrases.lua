@@ -545,11 +545,12 @@ do
 	local function land(token, more, source, park)
 		local emotes, summary = {}, nil
 		Mock.reset()
-		Mock.nameplates = { "nameplate1" }
+		Mock.nameplates = { "nameplate1", "nameplate2" }
 		Mock.class = "ROGUE"
 		rawset(_G, "IsInInstance", function() return false, "none" end)
 		rawset(_G, "DoEmote", function(emote) emotes[#emotes + 1] = emote end)
-		local undo = strangers({ nameplate1 = { "Anna", "Aim" } })
+		-- Two in sight: with one the cast watch is waited for, to name them.
+		local undo = strangers({ nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bess", "Oak" } })
 		local ok, err = pcall(function()
 			local ns = load(scenario)
 			if not ns then return end

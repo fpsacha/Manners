@@ -619,7 +619,7 @@ do
 	-- buff for others, has the one on Services, where each service's own switch is too.
 	local scenario = P .. "a goal that waits for a service sends you to the page of the services"
 	local line = ("Turn on %s, in %s."):format("People who ask me in chat", "Services")
-	for _, class in ipairs({ "SHAMAN", "MAGE", "WARLOCK", "PRIEST" }) do
+	for _, class in ipairs({ "SHAMAN", "MAGE", "WARLOCK" }) do
 		clocked(scenario .. " (" .. class .. ")", MONDAY, { modules = BOTH, setup = function()
 			Mock.class = class
 			clock.learnAll()

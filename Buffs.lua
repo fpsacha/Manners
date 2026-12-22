@@ -4311,7 +4311,9 @@ ns.BuildBuffLookups()
 
 -- The families above hold what they need of these (HunterPet.lua and Companion.lua
 -- read their own client's rows).
-for _, byClient in ipairs({ ns.FOODS or {}, ns.PETS or {}, ns.CONSUMABLES or {} }) do ns.KeepOwnClient(byClient) end
+if ns.KeepOwnClient then
+	for _, byClient in ipairs({ ns.FOODS or {}, ns.PETS or {}, ns.CONSUMABLES or {} }) do ns.KeepOwnClient(byClient) end
+end
 
 function ns.GetClassBuffs(class)
 	return ns.BUFFS[class or select(2, UnitClass("player"))]

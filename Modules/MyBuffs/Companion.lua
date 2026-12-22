@@ -129,25 +129,16 @@ local function InBags(spell)
 	return type(n) == "number" and n > 0
 end
 
--- The summon spell of every bag pet, to its spell entries (Buffs.lua): Forever's
--- turtle eggs share one summon, and the one used is the one in the bags.
+-- The summon spell of every bag pet, to its spell entry (Buffs.lua): no two pets of
+-- one client share a summon.
 local bySpell
 local function BagPet(spellId)
 	if not bySpell then
 		bySpell = {}
 		local family = Family()
-		for _, spell in ipairs(family and family.spells or {}) do
-			local id = spell.ranks[1]
-			bySpell[id] = bySpell[id] or {}
-			table.insert(bySpell[id], spell)
-		end
+		for _, spell in ipairs(family and family.spells or {}) do bySpell[spell.ranks[1]] = spell end
 	end
-	local pets = bySpell[spellId]
-	if not pets then return nil end
-	for _, spell in ipairs(pets) do
-		if InBags(spell) then return spell end
-	end
-	return pets[1]
+	return bySpell[spellId]
 end
 
 -- Whether a pet is out: true with the bag pet's spell when it is one, false,

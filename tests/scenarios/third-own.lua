@@ -163,7 +163,7 @@ do
 	end)
 	if ns then
 		said = table.concat(Mock.printed, "\n")
-		if not said:find("nothing to offer for now: you have not learned a buff yet.", 1, true) then
+		if not said:find("waiting until you learn |cffffd100Power Word: Fortitude|r from your class trainer.", 1, true) then
 			fail(none, "it said: " .. said)
 		end
 	end

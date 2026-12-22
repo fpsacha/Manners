@@ -49,8 +49,8 @@ mutate("Prompt/Refresh.lua",
 # ------------------------------------------------ the words beside the buttons
 WORDS = "third-own: the words beside a fight button grow with it, and a name keeps to its own button"
 mutate("Modules/Combat/Layout.lua",
-       "\tbutton:SetSize(size, size)\n\tLayout.Words(button, size)\nend\n\nfunction Layout.PlaceBelow",
-       "\tbutton:SetSize(size, size)\nend\n\nfunction Layout.PlaceBelow",
+       "\tbutton:SetSize(size, size)\n\tLayout.Words(button, size)\nend\n\n-- The glow",
+       "\tbutton:SetSize(size, size)\nend\n\n-- The glow",
        "third-own: a fight button at twice its size keeps its small words",
        expect=WORDS, script=S)
 mutate("Modules/Combat/CureFight.lua",

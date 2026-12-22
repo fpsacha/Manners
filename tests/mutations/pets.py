@@ -292,7 +292,7 @@ mutate("Core.lua",
        "pets: the first of the list, not the one you had out",
        expect="pets: of several in the bags the one you had out is offered again", script=S)
 mutate("Modules/MyBuffs/Companion.lua",
-       "\t\tif InBags(spell) then return spell end\n",
-       "",
-       "pets: an egg remembered as another of the same summon",
-       expect="pets: an egg whose summon others share is remembered as the one in the bags", script=S)
+       "bySpell[spell.ranks[1]] = spell end\n",
+       "bySpell[spell.ranks[1]] = family.spells[1] end\n",
+       "pets: an egg used is remembered as the first of the list",
+       expect="pets: an egg used last is offered again, and the journal summons nothing over it", script=S)
