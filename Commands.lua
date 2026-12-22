@@ -371,19 +371,21 @@ ns.NO_CLASS_BUFFS = L["this class has no buffs to cast on other players."]
 local waitedThisSession = false
 
 -- The first buff for others the trainer has for a character that knows none
--- yet, by its name; nil once one is known, for a class with none, and for one
--- whose every buff is a talent and may never be learned. Not one ticked on by
--- choice, nor a talent, while there is another.
+-- yet, by its name: the one learned at the lowest level, not the first of the
+-- list (a paladin's Might comes at 4, Wisdom above it at 14). nil once one is
+-- known, for a class with none, and for one whose every buff is a talent and
+-- may never be learned. Not one ticked on by choice, nor a talent, while there
+-- is another.
 function ns.FirstBuffToLearn()
 	if not caps.hasClassBuffs or caps.anyKnown or ns.OnlyTalentBuffs() then return nil end
 	local buffs = ns.GetClassBuffs(caps.class) or {}
-	local first = buffs[1]
+	local first, at
 	for _, buff in ipairs(buffs) do
-		if not (buff.optIn or buff.talent) then
-			first = buff
-			break
-		end
+		-- Its lowest rank stands last.
+		local level = ns.RankLevel(buff.ranks[#buff.ranks]) or 1
+		if not (buff.optIn or buff.talent) and (not first or level < at) then first, at = buff, level end
 	end
+	first = first or buffs[1]
 	return first and ns.BuffName(first) or nil
 end
 
@@ -436,7 +438,10 @@ function ns.Welcome(force, offSaid)
 	if learn then
 		waitedThisSession = true
 		if not store.welcomeWaits then
-			store.welcomeWaits = true
+			-- true: the whole tour is owed. Asked now, because Quick setup is
+			-- long answered when the spell comes, and a new install's first
+			-- character would read as one more on settings already made.
+			store.welcomeWaits = addon.db.profile.firstRun == "pending" or "short"
 			addon:Print((ns.OwnBuffsLive()
 				and L["|cffffd100Manners|r reminds you of your own buffs for now, on a small prompt you click. It starts returning buffs once you learn |cffffd100%s|r from your class trainer, and says hello then."]
 				or L["|cffffd100Manners|r is installed. It starts once you learn |cffffd100%s|r from your class trainer, and says hello properly then."])
@@ -449,6 +454,7 @@ function ns.Welcome(force, offSaid)
 	-- short greeting once rather than on every login.
 	store.welcomed = true
 	-- The greeting waited for a spell: said that it is here, over the tour.
+	local owed = store.welcomeWaits == true
 	if store.welcomeWaits then
 		store.welcomeWaits = nil
 		local buff = ns.ResolveBuff(true)
@@ -491,7 +497,7 @@ function ns.Welcome(force, offSaid)
 	-- answered or skipped, or a profile from before it): what is news here is
 	-- said, and not the whole tour, nor its sample of the prompt.
 	local profile = addon.db.profile
-	local settled = not force and profile.firstRun ~= "pending"
+	local settled = not (force or owed) and profile.firstRun ~= "pending"
 
 	-- A class whose buffs reach only the party has no passer-by to offer to,
 	-- and one with nothing for anybody else has only itself.
@@ -1039,7 +1045,7 @@ do
 	-- word, since no newer version of Manners has them to offer.
 	local SHARE_RETIRED = {
 		["prompt.hideInCombat"] = true, ["prompt.dimInCombat"] = true,
-		["prompt.fightKeyOn"] = true, ["prompt.fightKeySpell"] = true,
+		["prompt.fightKeyOn"] = true, ["prompt.fightKeySpell"] = true, ["prompt.fightKeySpells"] = true,
 		["milestones.enabled"] = true, ["milestones.toast"] = true, ["milestones.sound"] = true,
 		["buff.swimOnly"] = true, ["ownBuffs.leave.food12217"] = true,
 	}
@@ -1769,8 +1775,7 @@ do
 		local automatic = profile.beast and profile.beast.companionMode == "auto"
 		local kept = { switch = false, thank = false, words = false }
 		for _, field in ipairs(ShareFields()) do
-			-- No table is made to hold nothing (a service never chosen).
-			local holder = Holder(profile, field.path, parsed.values[field.name] ~= nil or field.default ~= nil) or {}
+			local holder = Holder(profile, field.path, true)
 			local value = parsed.values[field.name]
 			if value == nil then value = CopyValue(field.default) end
 			if not own and SHARE_KEEP_MINE[field.name] then
@@ -1807,6 +1812,15 @@ do
 			else
 				holder[field.key] = value
 			end
+		end
+		-- A service with nothing chosen any more has no table, as one never
+		-- chosen has none: Services reads any table it finds as a choice.
+		local services = profile.services
+		if type(services) == "table" then
+			for _, service in ipairs(SERVICES) do
+				if type(services[service]) == "table" and next(services[service]) == nil then services[service] = nil end
+			end
+			if next(services) == nil then profile.services = nil end
 		end
 		-- A size of 100 sent on purpose: a profile that never moved the slider is
 		-- otherwise given the combat prompt's own start (Combat's Init.lua).
@@ -2177,11 +2191,13 @@ local function PrintFavourWatch(self, db, now)
 	if thanks.thanked then
 		-- What the game wrote in chat for it (Favours.lua, WatchThankEcho): the
 		-- call's own answer is the same for one that went and one that did not.
+		-- Only a line with their name in it is that thank: any other emote of
+		-- yours in those seconds, a /wave, says neither that it went nor not.
 		local echo = thanks.thanked.echo
 		local line = L["last thanked: |cffffffff%s|r, %ds ago (the game has not said whether it went out)"]
-		if echo and echo.echoes > 0 then
+		if echo and echo.named > 0 then
 			line = L["last thanked: |cffffffff%s|r, %ds ago (it showed in the game's chat)"]
-		elseif echo and echo.done and not echo.hidden then
+		elseif echo and echo.done and not echo.hidden and echo.echoes == 0 then
 			line = L["last thanked: |cffffffff%s|r, %ds ago (nothing showed in the game's chat, so it may not have gone out)"]
 		end
 		self:Print(("    " .. line):format(thanks.thanked.name, math.floor(now - thanks.thanked.at)))

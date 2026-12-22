@@ -132,8 +132,8 @@ mutate("Commands.lua",
        expect="the spell is learned and nothing is said", script=S)
 
 mutate("Commands.lua",
-       "\t\tif not store.welcomeWaits then\n\t\t\tstore.welcomeWaits = true\n",
-       "\t\tif true then\n\t\t\tstore.welcomeWaits = true\n",
+       "\t\tif not store.welcomeWaits then\n",
+       "\t\tif true then\n",
        "par-clarity: the trainer line said at every login",
        expect="the trainer line said at every login", script=S)
 

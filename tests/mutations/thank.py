@@ -120,7 +120,7 @@ mutate("Favours.lua",
        "thank: a restricted answer does not hold the limits",
        expect="a restricted answer did not hold the gap", script=S)
 mutate("Commands.lua",
-       "\t\tif echo and echo.echoes > 0 then\n",
+       "\t\tif echo and echo.named > 0 then\n",
        "\t\tif false then\n",
        "thank: debug does not show that the game wrote it in chat",
        expect="/manners debug does not show what the game wrote in chat", script=S)

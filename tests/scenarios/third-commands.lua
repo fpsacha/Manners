@@ -217,6 +217,44 @@ do
 	end)
 end
 
+-- One who has not logged in since the folders came still has hers to get.
+do
+	local scenario = "third-commands: a reset or a copy settles nothing for a character who was never carried over"
+	local on = {}
+	swapped(scenario, {
+		C_AddOns = {
+			GetAddOnEnableState = function(folder) return on[folder] and 2 or 0 end,
+			EnableAddOn = function(folder) on[folder] = true end,
+			DisableAddOn = function(folder) on[folder] = nil end,
+		},
+	}, function()
+		local ns = load(scenario, true)
+		if not ns then return end
+		local sv = account(ns, scenario)
+		local P = ns.Profiles
+		sv.profileKeys["Beth - Mockrealm"] = "Default"
+		local function beth(when)
+			on = {}
+			ns.db.profile.sources.self = true
+			ns.db.keys = { char = "Beth - Mockrealm" }
+			MannersAPI:MigrateOptionalModules(true)
+			if not on.Manners_MyBuffs then fail(scenario, when .. " Beth's first login since leaves My own buffs off") end
+			-- As if she had not been here.
+			for _, marks in ipairs({ "optionalModulesMigratedCharacters", "optionalCombatMigratedCharacters" }) do
+				ns.db.profile[marks]["Beth - Mockrealm"] = nil
+			end
+			ns.db.keys = { char = ME }
+		end
+		beth("SETUP: before anything")
+		if not P.Reset() then fail(scenario, "SETUP: the profile was not reset") end
+		beth("after a reset")
+		ns.db:SetProfile("Raid")
+		ns.db:SetProfile("Default")
+		if not P.CopyFrom("Raid") then fail(scenario, "SETUP: nothing was copied") end
+		beth("after a copy into the profile")
+	end)
+end
+
 ---------------------------------------------------------------------------
 -- the slash commands
 ---------------------------------------------------------------------------
@@ -271,14 +309,16 @@ do
 	local scenario = "third-commands: /manners debug says of the last thank what the game showed for it, not the call's own answer"
 	for _, case in ipairs({
 		{ "nothing in chat", nil, "nothing showed in the game's chat" },
-		{ "a line kept from addons", "secret", "the game has not said whether it went out" },
+		{ "a line kept from addons", { Mock.SECRET, Mock.SECRET }, "the game has not said whether it went out" },
+		{ "a /wave of yours at nobody", { "You wave.", Mock.character }, "the game has not said whether it went out" },
+		{ "the thank itself", { "You thank Bo.", Mock.character }, "it showed in the game's chat" },
 	}) do
 		swapped(scenario, {}, function()
 			local ns = load(scenario)
 			if not ns then return end
 			H.freshPrompt(ns, scenario)
 			ns.thankLog.thanked = { name = "Bo", at = GetTime(), echo = ns.WatchThankEcho("Bo", "THANK") }
-			if case[2] then Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", Mock.SECRET, Mock.SECRET) end
+			if case[2] then Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", case[2][1], case[2][2]) end
 			Mock.runTimers(3.5)
 			Mock.printed = {}
 			ns.addon:HandleSlash("debug")
@@ -367,6 +407,19 @@ do
 		p.services = nil
 		ns.ImportSettings(plain)
 		if p.services ~= nil then fail(scenario, "a string that names no service made a table for them") end
+		-- Nor does the undo of one that names a service leave its empty table: any
+		-- table there is a policy, and people who ask in /say go unanswered
+		-- (Modules/Services/Courtesy.lua, ChatAllowed).
+		ns.ImportSettings(text)
+		if type(p.services) ~= "table" then fail(scenario, "SETUP: the string named no service") end
+		ns.UndoImport()
+		if p.services ~= nil then fail(scenario, "the undo left a table for a service nobody chose") end
+		p.services = { water = { enabled = true }, food = {} }
+		ns.ImportSettings(signed("services.food.enabled=1"))
+		if p.services.water ~= nil or flat(p.services) ~= "food.enabled=true" then
+			fail(scenario, "a service the string does not name keeps a table: " .. flat(p.services))
+		end
+		p.services = nil
 		-- A word that is none of the choices is refused, as a wrong value is.
 		if ns.ParseSettings(signed("services.water.combat=sideways")) then fail(scenario, "a choice there is not was taken") end
 		if ns.ParseSettings(signed("services.portal.destinations=11417,x")) then fail(scenario, "a destination that is no number was taken") end
@@ -381,7 +434,7 @@ do
 		H.freshPrompt(ns, scenario)
 		for _, name in ipairs({ "prompt.hideInCombat", "prompt.dimInCombat", "prompt.fightKeyOn", "prompt.fightKeySpell",
 			"milestones.enabled", "milestones.toast", "milestones.sound", "buff.swimOnly", "ownBuffs.leave.food12217",
-			"ownBuffs.foeOnly" }) do
+			"prompt.fightKeySpells", "ownBuffs.foeOnly" }) do
 			local parsed = ns.ParseSettings(signed(name .. "=1"))
 			if not parsed or parsed.unknown ~= 0 or parsed.count ~= 0 then
 				fail(scenario, name .. (parsed and " reads as a newer version's setting" or " is refused"))
@@ -415,9 +468,10 @@ local BOOK = { IsSpellKnown = _G.IsSpellKnown, IsPlayerSpell = _G.IsPlayerSpell 
 
 for _, case in ipairs({
 	-- Frost Armor (168) and Demon Skin (687) come with the character; the
-	-- buffs for others are the trainer's.
-	{ "a mage", "MAGE", 168, 1459, "Arcane Intellect" },
-	{ "a warlock", "WARLOCK", 687, 5697, "Unending Breath" },
+	-- buffs for others are the trainer's. The window has opened itself by then,
+	-- and Quick setup is long answered, or skipped, when the lesson comes.
+	{ "a mage", "MAGE", 168, 1459, "Arcane Intellect", true },
+	{ "a warlock", "WARLOCK", 687, 5697, "Unending Breath", false },
 }) do
 	local scenario = "third-commands: a new character with an armor of his own hears what he waits for, and the greeting comes with the spell (" .. case[1] .. ")"
 	swapped(scenario, BOOK, function()
@@ -445,6 +499,8 @@ for _, case in ipairs({
 			fail(scenario, "the login line reads: " .. text)
 		end
 		-- The trainer.
+		ns.QuickSetup.FinishFirstRun(case[6])
+		if ns.db.profile.firstRun == "pending" then fail(scenario, "SETUP: Quick setup is still open") end
 		known[case[4]] = true
 		Mock.advance(10)
 		Mock.printed = {}
@@ -453,6 +509,48 @@ for _, case in ipairs({
 		if not (text:find("You have learned |cffffd100" .. case[5], 1, true) and text:find("shows a small prompt when somebody buffs you", 1, true)) then
 			fail(scenario, "the spell is learned, and it says: " .. text)
 		end
+		if not ns.Prompt:InTest() then fail(scenario, "the spell is learned, and no sample is shown") end
+	end)
+end
+
+do
+	local scenario = "third-commands: another character who waited for the trainer gets the one line, not the tour"
+	swapped(scenario, BOOK, function()
+		Mock.setFlavour("camelot")
+		Mock.sv = {}
+		if not H.savedProfile(scenario, function(profile) profile.firstRun = "answered" end) then return end
+		Mock.class = "MAGE"
+		local known = { [168] = true }
+		local ns = load(scenario)
+		if not ns then return end
+		login(ns, known)
+		if ns.caps.anyKnown or ns.db.char.welcomed then fail(scenario, "SETUP: he waits for nothing") return end
+		known[1459] = true
+		Mock.advance(10)
+		Mock.printed = {}
+		H.withEmptyPrompt(function() ns.addon:SPELLS_CHANGED() end)
+		if not said():find("is ready on this character, with the settings you chose", 1, true) or ns.Prompt:InTest() then
+			fail(scenario, "the spell is learned, and it says: " .. said())
+		end
+	end)
+end
+
+-- The buff named is the one the trainer has first, not the first of the list.
+for _, case in ipairs({
+	{ "a paladin on Forever", "camelot", "PALADIN", "Blessing of Might" },
+	{ "a paladin on Burning Crusade", "tbc", "PALADIN", "Blessing of Might" },
+	{ "a warlock on Mists", "mists", "WARLOCK", "Unending Breath" },
+}) do
+	local scenario = "third-commands: a new character is told of the buff he learns first (" .. case[1] .. ")"
+	swapped(scenario, BOOK, function()
+		Mock.setFlavour(case[2])
+		Mock.sv = {}
+		Mock.class = case[3]
+		local ns = load(scenario)
+		if not ns then return end
+		local text = login(ns, {})
+		if ns.caps.anyKnown then fail(scenario, "SETUP: he knows a buff for others") return end
+		if not text:find("once you learn |cffffd100" .. case[4], 1, true) then fail(scenario, "it says: " .. text) end
 	end)
 end
 

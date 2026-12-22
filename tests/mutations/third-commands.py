@@ -40,14 +40,18 @@ mutate(A, "\t\t\t\tand not (type(sv.char) == \"table\" and sv.char[char] ~= nil)
        expect=REGIONAL, script=S)
 
 # ----------------------------------------------------------- the module host
-mutate(A, "\t\tif event == \"OnProfileReset\" or event == \"OnProfileCopied\" then ns.KeepMigrated(",
-       "\t\tif event == \"OnProfileCopied\" then ns.KeepMigrated(",
+mutate(A, "\tdb:ResetProfile()\n\tns.KeepMigrated(before)\n",
+       "\tdb:ResetProfile()\n",
        "third-commands: a reset forgets whose modules were settled",
        expect="third-commands: a profile reset or copied into", script=S)
-mutate(A, "\t\tif event == \"OnProfileReset\" or event == \"OnProfileCopied\" then ns.KeepMigrated(",
-       "\t\tif event == \"OnProfileReset\" then ns.KeepMigrated(",
+mutate(A, "\tdb:CopyProfile(name, true)\n\tns.KeepMigrated(before)\n",
+       "\tdb:CopyProfile(name, true)\n",
        "third-commands: a copy into a profile forgets whose modules were settled",
        expect="third-commands: a profile reset or copied into", script=S)
+mutate("Modules.lua", "\t\tfor character, done in pairs(type(before[marker]) == \"table\" and before[marker] or {}) do\n",
+       "\t\tfor character, done in pairs({ [\"Beth - Mockrealm\"] = true }) do\n",
+       "third-commands: a reset settles the modules of one who was never carried over",
+       expect="third-commands: a reset or a copy settles nothing", script=S)
 
 # ------------------------------------------------------- the slash commands
 C = "Commands.lua"
@@ -69,9 +73,17 @@ mutate(C, "\t\t\tPrintHolds(self, db, GetTime())\n",
        "third-commands: a hunter's /manners debug says nothing of a snooze",
        expect="third-commands: /manners debug says what holds the prompt", script=S)
 ECHO = "third-commands: /manners debug says of the last thank what the game showed"
-mutate(C, "\t\telseif echo and echo.done and not echo.hidden then\n",
+mutate(C, "\t\telseif echo and echo.done and not echo.hidden and echo.echoes == 0 then\n",
        "\t\telseif false then\n",
        "third-commands: a thank the game showed nothing of reads as unknown",
+       expect=ECHO, script=S)
+mutate(C, "\t\tif echo and echo.named > 0 then\n",
+       "\t\tif echo and echo.echoes > 0 then\n",
+       "third-commands: a /wave of yours reads as the thank",
+       expect=ECHO, script=S)
+mutate(C, "\t\telseif echo and echo.done and not echo.hidden and echo.echoes == 0 then\n",
+       "\t\telseif echo and echo.done and not echo.hidden then\n",
+       "third-commands: a /wave of yours reads as nothing at all",
        expect=ECHO, script=S)
 mutate("Favours.lua", "\t\t\tfor i = 1, #open do open[i].hidden = true end\n",
        "",
@@ -104,11 +116,19 @@ mutate(C, "\t\t\tif field.choices and not field.choices[text or \"\"] then retur
        "",
        "third-commands: a service is given a choice there is not",
        expect=SERVICES, script=S)
-mutate(C, "\t\t\tlocal holder = Holder(profile, field.path, parsed.values[field.name] ~= nil or field.default ~= nil) or {}\n",
-       "\t\t\tlocal holder = Holder(profile, field.path, true)\n",
+mutate(C, "\t\t\t\tif type(services[service]) == \"table\" and next(services[service]) == nil then services[service] = nil end\n",
+       "",
        "third-commands: a paste makes a table for every service",
        expect=SERVICES, script=S)
+mutate(C, "\t\t\tif next(services) == nil then profile.services = nil end\n",
+       "",
+       "third-commands: the undo of a string leaves a table of no services",
+       expect=SERVICES, script=S)
 OLDER = "third-commands: a string from an older release"
+mutate(C, ", [\"prompt.fightKeySpells\"] = true,\n",
+       ",\n",
+       "third-commands: the fight key's spells of eight releases are a newer version's",
+       expect=OLDER, script=S)
 mutate(C, "\t\t\t\telseif SHARE_RETIRED[name] then\n",
        "\t\t\t\telseif false then\n",
        "third-commands: a retired setting is called a newer version's",
@@ -132,12 +152,24 @@ mutate("Core.lua", "\t\telseif ns.FirstBuffToLearn() then\n",
        "\t\telseif false then\n",
        "third-commands: every login says a new character has nothing",
        expect=NEW, script=S)
+mutate(C, "\tlocal owed = store.welcomeWaits == true\n",
+       "\tlocal owed = false\n",
+       "third-commands: a new install's first character is never told what the prompt is",
+       expect=NEW, script=S)
+mutate(C, "\t\t\tstore.welcomeWaits = addon.db.profile.firstRun == \"pending\" or \"short\"\n",
+       "\t\t\tstore.welcomeWaits = true\n",
+       "third-commands: another character who waited hears the whole tour",
+       expect="third-commands: another character who waited for the trainer", script=S)
+mutate(C, "(not first or level < at) then first, at = buff, level end\n",
+       "not first then first, at = buff, level end\n",
+       "third-commands: a new paladin is told to wait for the later blessing",
+       expect="third-commands: a new character is told of the buff he learns first", script=S)
 READY = "third-commands: another character on settings already made"
-mutate(C, "\tlocal settled = not force and profile.firstRun ~= \"pending\"\n",
+mutate(C, "\tlocal settled = not (force or owed) and profile.firstRun ~= \"pending\"\n",
        "\tlocal settled = false\n",
        "third-commands: every new character hears the whole tour",
        expect=READY, script=S)
-mutate(C, "\tlocal settled = not force and profile.firstRun ~= \"pending\"\n",
+mutate(C, "\tlocal settled = not (force or owed) and profile.firstRun ~= \"pending\"\n",
        "\tlocal settled = profile.firstRun ~= \"pending\"\n",
        "third-commands: /manners welcome explains nothing on settings already made",
        expect=READY, script=S)

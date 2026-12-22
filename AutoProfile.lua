@@ -424,6 +424,7 @@ function P.CopyFrom(name)
 	local into = P.Current()
 	local before = Copy(db.profile)
 	db:CopyProfile(name, true)
+	ns.KeepMigrated(before)
 	Remember({ kind = "copy", undo = true, profile = into, snapshot = before,
 		text = L["Copied %s into %s."]:format(Gold(name), Gold(into)) })
 	return true
@@ -485,6 +486,7 @@ function P.Reset()
 	local name = P.Current()
 	local before = Copy(db.profile)
 	db:ResetProfile()
+	ns.KeepMigrated(before)
 	Remember({ kind = "reset", undo = true, profile = name, snapshot = before,
 		text = L["Put every setting of %s back to its default."]:format(Gold(name)) })
 	return true
@@ -1135,9 +1137,8 @@ end
 -- AceDB calls these two by name (Core.lua, OnInitialize), so the wraps see
 -- every change: any switch puts the page's dropdown back on the profile in
 -- use; one the player made also ends what automatic switching chose,
--- anything it was waiting to do and the page's last line; a reset or a copy
--- into the profile in use keeps its characters' modules as they are; and a
--- deleted profile's rules go back to "Do not switch".
+-- anything it was waiting to do and the page's last line; and a deleted
+-- profile's rules go back to "Do not switch".
 do
 	local Refresh = addon.RefreshConfig
 	function addon:RefreshConfig(event, ...)
@@ -1151,7 +1152,6 @@ do
 			auto.pending = nil
 			page.last = nil
 		end
-		if event == "OnProfileReset" or event == "OnProfileCopied" then ns.KeepMigrated(P.Users(P.Current())) end
 		return Refresh(self, event, ...)
 	end
 

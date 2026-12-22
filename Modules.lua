@@ -697,14 +697,17 @@ local function MarkMigration(profile, marker, character)
 end
 
 -- A profile put back to its defaults, or filled with another's settings, has
--- lost the marks of every character on it. None of them is carried over
--- again: a folder switched off since would be back on at their next login.
-function ns.KeepMigrated(characters)
+-- lost the marks of every character on it. The ones it had (`before`, a copy
+-- of what it was) are made again: nobody is carried over twice, or a folder
+-- switched off since would be back on at their next login. One who had none has
+-- not logged in since the folders came, and gets what is hers when she does.
+function ns.KeepMigrated(before)
 	local profile = api:GetProfile()
 	if type(profile) ~= "table" then return end
-	for _, character in ipairs(characters) do
-		MarkMigration(profile, "optionalModulesMigratedCharacters", character)
-		MarkMigration(profile, "optionalCombatMigratedCharacters", character)
+	for _, marker in ipairs({ "optionalModulesMigratedCharacters", "optionalCombatMigratedCharacters" }) do
+		for character, done in pairs(type(before[marker]) == "table" and before[marker] or {}) do
+			if done == true then MarkMigration(profile, marker, character) end
+		end
 	end
 end
 
