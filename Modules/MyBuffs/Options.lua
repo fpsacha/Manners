@@ -543,7 +543,12 @@ local function AddSelfControls(args)
 				width = "full",
 				hidden = NothingForSelf,
 				get = sGet,
-				set = sSet,
+				-- On the trail too, as the prompt's own Never is (Queue.lua,
+				-- StopOfferingSelf): a report then says how the reminders went off.
+				set = function(info, value)
+					sSet(info, value)
+					ns.Trail("switch", ("Remind me when my own buff is missing switched %s on its page"):format(value and "on" or "off"))
+				end,
 			},
 			-- The families sit at 15.2x (AddOwnControls), and this under them.
 			ownCities = {

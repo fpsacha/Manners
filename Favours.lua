@@ -2915,6 +2915,9 @@ function addon:PLAYER_ENTERING_WORLD(_, isInitialLogin, isReloadingUi)
 	if plain(isInitialLogin) == false and plain(isReloadingUi) == false then
 		ns.zonedAt = GetTime()
 	end
+	-- And when your own buffs may not have been handed over yet (Queue.lua,
+	-- OwnBuffsUnread): a login too, but no /reload, which keeps the list.
+	ns.enteredAt = plain(isReloadingUi) ~= true and GetTime() or nil
 	ns.Guard("ProbeCapabilities", ns.ProbeCapabilities)
 	-- A fresh baseline of your own buffs now, the old one dropped: instance
 	-- ids are renumbered across a zone.

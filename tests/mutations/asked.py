@@ -309,8 +309,8 @@ mutate("Queue.lua",
 
 # A targeted asker read as "your target" rather than as having asked.
 mutate("Queue.lua",
-       "\t\t\tif not asked then reason = \"target\" end\n",
-       "\t\t\treason = \"target\"\n",
+       "\t\t\tif not asked and not isOwed then reason = \"target\" end\n",
+       "\t\t\tif not isOwed then reason = \"target\" end\n",
        "a targeted asker loses their reason",
        expect="a targeted asker comes first",
        script="runscenarios.py")

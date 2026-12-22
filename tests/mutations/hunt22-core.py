@@ -210,8 +210,8 @@ mutate("Queue.lua",
        expect="core22: a silent press where nothing answers it leaves the next press its line", script=S)
 
 mutate("Clicks.lua",
-       "\t-- here says the game refused them.\n\tns.NoteRefusal(pending.name, nil, true, pending.spoke)\n",
-       "\t-- here says the game refused them.\n\tns.NoteRefusal(pending.name, nil, true)\n",
+       "\tns.NoteRefusal(pending.name, nil, true, pending.spoke,\n",
+       "\tns.NoteRefusal(pending.name, nil, true, nil,\n",
        "hunt22-core: the expiry blind to a silent press",
        expect="core22: a silent press where nothing answers it leaves the next press its line", script=S)
 

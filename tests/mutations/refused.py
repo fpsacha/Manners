@@ -35,8 +35,8 @@ mutate("Clicks.lua",
 
 # 2. Twice running, with nothing changed.
 mutate("Queue.lua",
-       "\t\tif buffKey and not members and RefusedAgain(name, buffKey, why, now) and r.late then r.late.again = true end\n",
-       "",
+       "\t\t\tand RefusedAgain(name, buffKey, why, now) and r.late then r.late.again = true end\n",
+       "\t\t\tand false then r.late.again = true end\n",
        "refused: a second refusal on the target holds nothing",
        expect="refused: a target refused twice with no reason has that buff held off, said once", script=S)
 

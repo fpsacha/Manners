@@ -44,13 +44,13 @@ mutate("Core.lua",
        expect="downrank-fort: a skipped rank", script="runscenarios.py")
 
 mutate("Prompt/Macro.lua",
-       "if entry.reason == \"nearby\" and ns.db.profile.filters.lowRankPassers == true then\n",
+       "if entry.reason == \"nearby\" and ns.db.profile.filters.lowRankPassers == true and not StillTargeted(entry) then\n",
        "if false then\n",
        "downrank-fort: the lowest-rank switch does nothing",
        expect="downrank-fort: passers-by on the lowest rank when the switch is on", script="runscenarios.py")
 
 mutate("Prompt/Macro.lua",
-       "if entry.reason == \"nearby\" and ns.db.profile.filters.lowRankPassers == true then\n",
-       "if ns.db.profile.filters.lowRankPassers == true then\n",
+       "if entry.reason == \"nearby\" and ns.db.profile.filters.lowRankPassers == true and not StillTargeted(entry) then\n",
+       "if ns.db.profile.filters.lowRankPassers == true and not StillTargeted(entry) then\n",
        "downrank-fort: the lowest rank goes to everybody",
        expect="downrank-fort: the lowest rank is for passers-by alone", script="runscenarios.py")

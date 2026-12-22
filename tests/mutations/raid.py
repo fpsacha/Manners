@@ -40,7 +40,7 @@ mutate("Queue.lua",
 
 # The end of a check nobody called starts one.
 mutate("Queue.lua",
-       "\tif ns.ReadyCheckRunning(now) then\n\t\tsweep.readyUntil = now + READY_CHECK_AFTER\n",
+       "\tif ends and now - ends < READY_CHECK_LATE then\n\t\tsweep.readyUntil = now + READY_CHECK_AFTER\n",
        "\tif true then\n\t\tsweep.readyUntil = now + READY_CHECK_AFTER\n",
        "ready check end starts one",
        expect="the end of a ready check nobody called put the group first",
@@ -48,7 +48,7 @@ mutate("Queue.lua",
 
 # The pull does not end it.
 mutate("Queue.lua",
-       "function ns.EndReadyCheck()\n\tsweep.readyUntil = nil\nend\n",
+       "function ns.EndReadyCheck()\n\tsweep.readyUntil, sweep.checkEnds = nil, nil\nend\n",
        "function ns.EndReadyCheck()\nend\n",
        "pull does not end the ready check",
        expect="the group stayed first after the pull",

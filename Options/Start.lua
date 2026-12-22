@@ -579,6 +579,8 @@ function Quick.Apply(list, key)
 			for path, value in pairs(entry.set) do
 				if not (ownOff and path == "sources.self") then Quick.Set(path, value) end
 			end
+			-- It sets several switches at once: a report says which choice did.
+			ns.Trail("switch", "quick setup picked: " .. tostring(entry.key))
 			if entry.lines then
 				local sp = SP()
 				sp.presetChoice = entry.lines

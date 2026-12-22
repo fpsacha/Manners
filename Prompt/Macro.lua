@@ -298,8 +298,9 @@ do
 		if not ranks or #ranks < 2 or buff.item or entry.groupCast then return name end
 		if StrategyFor(entry) ~= "target" then return name end
 		-- A passer-by on the lowest rank, if that switch is on: any level takes
-		-- rank 1. Without its words the rank that lands goes out, below.
-		if entry.reason == "nearby" and ns.db.profile.filters.lowRankPassers == true then
+		-- rank 1. Without its words the rank that lands goes out, below. Not one
+		-- you have targeted, who gets your best.
+		if entry.reason == "nearby" and ns.db.profile.filters.lowRankPassers == true and not StillTargeted(entry) then
 			local known = ns.BuffInfo(buff)
 			local low = known and known.topRank and ns.LowestRank(buff, known)
 			local words = low and low ~= known.topRank and RankText(low)

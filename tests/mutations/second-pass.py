@@ -370,8 +370,8 @@ mutate("Resurrect.lua",
        "second-pass: a dead passer-by under the cursor is compared with the cursor",
        expect="res: a dead passer-by under the cursor is offered where the game compares no such pair", script=S)
 mutate("Queue.lua",
-       "\t\treturn unit ~= first[full] and plain(UnitIsUnit(unit, first[full])) ~= true\n",
-       "\t\treturn plain(UnitIsUnit(unit, first[full])) ~= true\n",
+       "\t\tif a == b or plain(UnitIsUnit(a, b)) == true then return true end\n",
+       "\t\tif plain(UnitIsUnit(a, b)) == true then return true end\n",
        "second-pass: a pet's nameplate is compared with itself",
        expect="strangerpets: a pet on a nameplate is offered where the game compares no two nameplates", script=S)
 mutate("Modules/Pets/Options.lua",

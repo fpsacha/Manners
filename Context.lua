@@ -90,11 +90,13 @@ function ns.ContextRejectionLines()
 	return out
 end
 
+-- The last answer says whether the verdict is about a person, and only those are
+-- kept for /manners debug: the nameplates of a town's NPCs, and your own raid
+-- token, filled its twenty lines on every scan.
 local function RejectTarget(kind, unit, reason)
-	if reason ~= "unseen" and reason ~= "read" then
-		ns.ContextReject(kind, "target", unit, nil, reason, nil)
-	end
-	return false, reason, reason ~= "npc" and reason ~= "self" and reason ~= "unseen" and reason ~= "read"
+	local person = reason ~= "npc" and reason ~= "self" and reason ~= "unseen" and reason ~= "read"
+	if person then ns.ContextReject(kind, "target", unit, nil, reason, nil) end
+	return false, reason, person
 end
 
 -- The target tests common to buff, cure and service decisions. A withheld

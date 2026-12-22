@@ -33,7 +33,7 @@ mutate("Queue.lua",
 
 # Your own top-up ahead of your group again.
 mutate("Queue.lua",
-       "\tif has == true then entry.priority = PRIORITY.group end\n",
+       "\tif has == true and entry.priority ~= PRIORITY.selfLast then entry.priority = PRIORITY.group end\n",
        "\tif false then entry.priority = PRIORITY.group end\n",
        "audit-right-buff: your own top-up outranks the group",
        expect=TOPUP, script=S)

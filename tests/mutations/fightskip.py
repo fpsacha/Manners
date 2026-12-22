@@ -22,7 +22,7 @@ mutate("Queue.lua",
 
 mutate("Queue.lua",
        "\t\t\tand plain(_G.UnitAffectingCombat(owner or unit)) == true then\n"
-       "\t\t\trejected[full] = true\n",
+       "\t\t\tif isOwed then owed[full].gone = true end\n\t\t\trejected[full] = true\n",
        "\t\t\tand plain(_G.UnitAffectingCombat(owner or unit)) == true then\n",
        "fightskip: no verdict, so memory offers them",
        expect="fightskip: a passer-by in a fight is left alone only with the switch on", script=S)
