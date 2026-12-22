@@ -793,8 +793,9 @@ do
 		end
 		check(stage, "trying on in German")
 		leave(fel)
-		-- Drawn big: too little room beside the sample, so the note goes under it.
-		ns.db.profile.prompt.scale = 2.5
+		-- Drawn big: too little room beside the sample, so the note goes under it. In
+		-- the look that stands furthest over and under its bar, which takes all the well.
+		ns.db.profile.prompt.scale, ns.db.profile.prompt.style, ns.db.profile.prompt.width = 2.5, "lightbringer", 300
 		ns.RefreshOptionsDisplay()
 		check(stage, "drawn smaller to fit")
 		enter(fel)

@@ -1210,16 +1210,12 @@ local function PlaceFold(sec, y)
 	return y + FOLD_H
 end
 
--- Whether the tab just over a card says its title already: a page with no head of
--- its own (Prompt look), a tab of one card, named the same.
+-- Whether the tab just over a card says its title already: on a page with no head of
+-- its own (Prompt look), a card named as its tab is.
 local function SaidByTab(sec)
 	local m = models[UI.page]
 	local sub = m and m.page.noHead and sec.sub or nil
-	if not sub then return false end
-	for _, other in ipairs(sub.secs) do
-		if other ~= sec and other.visible then return false end
-	end
-	return UI.Plain(UI.SubLabel(sub)) == UI.Plain(SectionText(sec))
+	return sub ~= nil and UI.Plain(UI.SubLabel(sub)) == UI.Plain(SectionText(sec))
 end
 
 -- The title in ink at 18, and a hairline under it across its column, as the
