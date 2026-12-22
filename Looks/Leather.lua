@@ -1490,7 +1490,9 @@ function Leather:PaintedBrand()
 		up = self.pawRoom ~= nil and self.countMode ~= "paw"
 	end
 	if cx == self.brandRight and up == self.brandUp then return end
-	self.brandRight, self.brandUp, self.brandLit = cx, up, up
+	-- Lit all the same under the count: a verdict takes the count off the print
+	-- just after its landing has struck (Strike), and the smoke is there.
+	self.brandRight, self.brandUp, self.brandLit = cx, up, self.pawRoom ~= nil
 	self.ember:SetShown(up)
 	self.brandFlash:SetShown(up)
 	self.smoke:SetShown(up)

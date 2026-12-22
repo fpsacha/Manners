@@ -119,11 +119,23 @@ for _, style in ipairs(ELEVEN) do
 		if not top then return end
 		rest(ns)
 		top = ns.Prompt:PanelName()
+		-- The Hunter's paw print cools and smokes with it, though the count lay
+		-- on it until the press.
+		local paw = style == "leather" and { look.smokeFade, look.cool } or {}
+		if style == "leather" and look.countMode ~= "paw" then
+			fail(scenario, "SKIPPED -- the count does not lie on the paw print: " .. tostring(look.countMode))
+			return
+		end
 		ns.owed[top] = nil
 		ns.Prompt:ShowOutcome("cast", top)
 		local lit = playing(landing(look))
 		if lit < alone then
 			fail(scenario, ("with somebody else owed next %d of the landing's %d lights play"):format(lit, alone))
+		end
+		if playing(paw) < #paw then
+			fail(scenario, ("with somebody else owed next %d of the paw print's %d play"):format(playing(paw), #paw))
+		elseif #paw > 0 and not look.smoke:IsShown() then
+			fail(scenario, "the paw print's smoke is hidden under the verdict")
 		end
 		if playing(look.arrive) > 0 then fail(scenario, "the arrival plays over the landing") end
 		-- And over a refusal.
@@ -411,6 +423,41 @@ local function placed(look, t)
 	local x0, x1 = FT.span(t, "x")
 	local y0, y1 = FT.span(t, "y")
 	return { x0 = x0 - ax, x1 = x1 - ax, cy = look.H / 2 + (a0 + a1) / 2 - (y0 + y1) / 2 }
+end
+
+-- A verdict run out, the first paint has the key on its keycap and the count
+-- beside it, where the press found them: nothing jumps and jumps back.
+for _, style in ipairs(TEN) do
+	local scenario = "third-looks-class: " .. style .. " has its key and its count back in place as a verdict ends"
+	withTree(scenario, PAIR, function(ns)
+		local look, _, r = plain(ns, scenario, style, "F")
+		if not look or not bothOwed(ns, scenario) then return end
+		rest(ns)
+		-- The same face and the same one more, before the press and after the verdict.
+		local entry = { name = "Anna Aim", short = "Anna", reason = "owed", class = "PRIEST", buff = ns.ResolveBuff(true) }
+		local function stands()
+			FT.settle()
+			return placed(look, look.chipBox).x1, ns.Prompt.lib.fit.room[r.name]
+		end
+		face(ns, "Anna Aim", 1)
+		local x, room = stands()
+		if not look.keyText:IsShown() or look.countMode ~= "pair" then
+			fail(scenario, "SKIPPED -- the key and the count do not stand side by side: " .. tostring(look.countMode))
+			return
+		end
+		ns.Prompt:ShowOutcome("cast", ns.Prompt:PanelName())
+		if look.keyText:IsShown() then fail(scenario, "SKIPPED -- the verdict leaves the key where it was") return end
+		Mock.advance(1)
+		ns.Prompt:Paint(entry, 1)
+		local x2, room2 = stands()
+		if not look.keyText:IsShown() then fail(scenario, "the first paint after the verdict has no letter on the keycap") end
+		if look.countMode ~= "pair" or math.abs(x2 - x) > 0.5 then
+			fail(scenario, ("the count ends at %.0f before the press and at %.0f after the verdict"):format(x, x2))
+		end
+		if math.abs(room2 - room) > 0.5 then
+			fail(scenario, ("the name has %.0f before the press and %.0f after the verdict"):format(room, room2))
+		end
+	end)
 end
 
 -- With no key on the keycap's place, the words and the count have it.

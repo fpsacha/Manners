@@ -28,6 +28,15 @@ _m("Frost", "\tif was and self.shedded and self.owed then\n", "\tif false then\n
 _m("Wild", "\tif was and self.shedded and self.owed then\n", "\tif false then\n",
    "the next one owed has a vine without its blossoms", "wild has its blossoms back")
 
+_m("Leather", "self.brandLit = cx, up, self.pawRoom ~= nil\n", "self.brandLit = cx, up, up\n",
+   "nothing rises off the paw print when somebody else waits", "leather keeps its landing")
+
+# ------------------------------------------------ the first paint after a verdict
+mutate("Prompt/Paint.lua", "\tself:OutcomeLive()\n\n\tSetLine(R.nameText, self:RenderPrimary(entry, extra))\n",
+       "\n\tSetLine(R.nameText, self:RenderPrimary(entry, extra))\n",
+       T + "the count jumps into the key's place as a verdict ends",
+       expect=T + "frost has its key and its count back in place", script=S)
+
 # ------------------------------------------------ the light held after a verdict
 for _file in _TEN:
     _m(_file, "\t\telseif not self.calm[1]:IsPlaying() then\n", "\t\telseif false then\n",
