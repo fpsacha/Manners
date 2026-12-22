@@ -435,10 +435,15 @@ for _, case in ipairs({
 		if text:find("passer-by", 1, true) or text:find("One click on it buffs them", 1, true) then
 			fail(scenario, "he is promised people he cannot buff: " .. text)
 		end
+		if ns.db.char.welcomed or ns.Prompt:InTest() then fail(scenario, "the one greeting is spent") end
+		-- The logins until then: what it waits for, in the login's one line.
+		ns.addon:OnEnable()
+		Mock.printed = {}
+		H.withEmptyPrompt(function() Mock.runTimers(2) end)
+		text = said()
 		if text:find("nothing is offered to anybody else", 1, true) or not text:find("until you learn |cffffd100" .. case[5], 1, true) then
 			fail(scenario, "the login line reads: " .. text)
 		end
-		if ns.db.char.welcomed or ns.Prompt:InTest() then fail(scenario, "the one greeting is spent") end
 		-- The trainer.
 		known[case[4]] = true
 		Mock.advance(10)
