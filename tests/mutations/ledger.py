@@ -170,7 +170,7 @@ mutate("Ledger.lua",
 
 # The window's first spot is clear of the prompt's.
 mutate("Ledger.lua",
-       "\t\twindow:SetPoint(DEFAULT_POINT, UIParent, DEFAULT_POINT, DEFAULT_X, DEFAULT_Y)\n",
+       "\t\twindow:SetPoint(DEFAULT_POINT, UIParent, DEFAULT_POINT, DEFAULT_X / scale, DEFAULT_Y / scale)\n",
        "\t\twindow:SetPoint(\"CENTER\", UIParent, \"CENTER\", 0, 60)\n",
        "ledger: opens centred over the prompt",
        expect="the ledger opens clear of the prompt", script=S)

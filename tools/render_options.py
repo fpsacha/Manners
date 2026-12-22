@@ -634,6 +634,8 @@ def icon_art(name, w, h):
 
 def drawn_art(kind, w, h):
     """The client's small pieces of art, drawn: a tick, an arrow, a cross."""
+    if kind.startswith("arrow-"):
+        return rp.arrow_art(kind[len("arrow-"):], w, h)
     k = 4
     img = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -641,12 +643,6 @@ def drawn_art(kind, w, h):
     if kind == "tick":
         d.line([(W * 0.18, H * 0.52), (W * 0.42, H * 0.76), (W * 0.84, H * 0.22)],
                fill=(255, 209, 0, 255), width=max(2, int(W * 0.16)), joint="curve")
-    elif kind.startswith("arrow"):
-        pts = {"arrow-down": [(0.2, 0.3), (0.8, 0.3), (0.5, 0.75)],
-               "arrow-up": [(0.2, 0.7), (0.8, 0.7), (0.5, 0.25)],
-               "arrow-left": [(0.7, 0.2), (0.7, 0.8), (0.25, 0.5)],
-               "arrow-right": [(0.3, 0.2), (0.3, 0.8), (0.75, 0.5)]}[kind]
-        d.polygon([(x * W, y * H) for x, y in pts], fill=(220, 214, 200, 255))
     elif kind in ("plus", "minus"):
         d.rectangle((W * 0.1, H * 0.1, W * 0.9, H * 0.9), outline=(200, 190, 160, 255), width=max(1, k))
         d.line([(W * 0.3, H * 0.5), (W * 0.7, H * 0.5)], fill=(230, 220, 190, 255), width=max(2, k))

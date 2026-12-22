@@ -31,10 +31,12 @@ function Copy.Text(filter)
 	for _, e in ipairs(ns.Ledger.Entries(filter)) do
 		local name = e.name
 		if type(name) == "string" and name ~= "" and not seen[name] then
-			seen[name] = true
-			local class = ClassName(e.class)
-			lines[#lines + 1] = class and ("%s (%s)"):format(name, class) or name
+			seen[name] = #lines + 1
+			lines[#lines + 1] = name
 		end
+		-- By the newest row that knows the class: a row can be without it.
+		local at, class = seen[name], ClassName(e.class)
+		if at and class and lines[at] == name then lines[at] = ("%s (%s)"):format(name, class) end
 	end
 	return table.concat(lines, "\n"), #lines
 end
@@ -90,14 +92,7 @@ local function Build()
 		self:StopMovingOrSizing()
 		self:SetUserPlaced(false)
 	end)
-	local body = W.Solid(window, "BACKGROUND", -6, { 0.04, 0.04, 0.06, 0.96 })
-	body:SetAllPoints()
-	W.Border(window, T.fieldEdge)
-
-	local title = W.Text(window, T.fonts.large, T.gold)
-	title:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -14)
-	title:SetText(L["Copy names"])
-	window.title = title
+	window.title = W.SmallWindow(window, L["Copy names"])
 
 	local height = HEIGHT - 48 - 52
 	local field = CreateFrame("Frame", nil, window)
@@ -128,7 +123,7 @@ local function Build()
 			ns.Guard("ledger copy", Copied, self)
 		end
 	end)
-	window.box = box
+	window.box, window.scroll = box, scroll
 
 	local close = W.Button(window, L["Close"], function() window:Hide() end)
 	close:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 14)
@@ -150,9 +145,17 @@ function Copy.Show(filter)
 	if not window then Build() end
 	local text = Copy.Text(filter)
 	local box = window.box
+	-- In the font that has the letters: a name in Cyrillic was a row of boxes.
+	local lib = ns.Prompt and ns.Prompt.lib
+	local _, size, flags = box:GetFont()
+	if lib and lib.FaceFor and size then
+		box:SetFont(lib.FaceFor(ns.WindowWidgets.FontPath(), text), size, flags or "")
+	end
 	box.fixed = text
 	box:SetText(text)
 	box:SetCursorPosition(0)
+	-- Back to the first name: the scroll of a longer list stays behind.
+	window.scroll:SetVerticalScroll(0)
 	window:Show()
 	window:Raise()
 	Select(box)

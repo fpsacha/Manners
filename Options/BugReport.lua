@@ -378,6 +378,8 @@ local function Fill(box, text)
 	box.fixed = text
 	box:SetText(text)
 	box:SetCursorPosition(0)
+	-- The scroll of a longer report stays behind.
+	if box.scroll then box.scroll:SetVerticalScroll(0) end
 end
 
 local function ShowCopied(box)
@@ -417,9 +419,7 @@ local function Build()
 		self:SetUserPlaced(false)
 	end)
 
-	local body = W.Solid(window, "BACKGROUND", -6, { 0.04, 0.04, 0.06, 0.96 })
-	body:SetAllPoints()
-	W.Border(window, T.fieldEdge)
+	window.title = W.SmallWindow(window, L["Report a bug"])
 
 	local function Label(parent, text, x, y, width, font, colour)
 		local fs = W.Wrapping(W.Text(parent, font or T.fonts.label, colour or T.ink))
@@ -429,7 +429,6 @@ local function Build()
 		return fs
 	end
 
-	window.title = Label(window, L["Report a bug"], PAD, 14, INNER, T.fonts.large, T.gold)
 	Label(window, L["1. What went wrong?"], PAD, 46, INNER, T.fonts.normal, T.gold)
 
 	-- six radio buttons

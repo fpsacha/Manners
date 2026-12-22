@@ -65,7 +65,7 @@
 - *Key and what a press does* wears a key, *Dungeons, raids and battlegrounds* a banner and *While I'm busy* a horse.
 
 ### Fixes
-- **Combat prompt:** no more *tried to call the protected function* errors in a fight. Its shared key from 1.16.1 is gone, as it could not follow the card in a fight: click the card, or pick a spell in *In a fight, my key casts*.
+- **Combat prompt:** its shared key from 1.16.1 is gone, as it brought *tried to call the protected function* errors in a fight: click the card, or pick a spell in *In a fight, my key casts*.
 
 ## 1.16.2
 
@@ -87,14 +87,13 @@
 - **Only class buffs count as favours:** you can change this filter even if you only whisper thanks.
 - **Quick setup:** a buff set to *Only me* no longer counts towards the group buffs in the summary.
 - **Report a bug:** the trail says which emote Manners tried and how many the game echoed, even when none came back.
-- **Release tools:** release tags name the commit CI checked, mutation baselines include the release gates, and incomplete client data cannot replace the combat catalog.
 
 ## 1.16.1
 
 *19 December 2026*
 
 ### Highlights
-- **A key for the combat prompt:** bind one key or controller button on *In a fight* or in the game's Manners: Combat key bindings. It presses the most urgent action Manners has plainly read as needed; a card only the game can see stays click-only.
+- **A key for the combat prompt** (taken out again in 1.16.3): one key or controller button for the most urgent action.
 
 ## 1.16.0
 

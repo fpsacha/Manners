@@ -484,6 +484,19 @@ def icon_tile(file, w, h):
     return np.asarray(img).astype(np.float32) / 255
 
 
+# The client's arrows (Interface\Buttons\Arrow-Down-Up and its kind) stand in as
+# triangles: the corners, as fractions of the tile.
+ARROWS = {"down": [(0.2, 0.3), (0.8, 0.3), (0.5, 0.75)], "up": [(0.2, 0.7), (0.8, 0.7), (0.5, 0.25)],
+          "left": [(0.7, 0.2), (0.7, 0.8), (0.25, 0.5)], "right": [(0.3, 0.2), (0.3, 0.8), (0.75, 0.5)]}
+
+
+def arrow_art(way, w, h):
+    k = 4
+    img = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    ImageDraw.Draw(img).polygon([(x * w * k, y * h * k) for x, y in ARROWS[way]], fill=(220, 214, 200, 255))
+    return np.asarray(img.resize((w, h), Image.LANCZOS)).astype(np.float32) / 255
+
+
 _art_cache = {}
 
 
@@ -954,7 +967,11 @@ def draw_texture(canvas, tree, r, box, alpha, px, to_px, place, clip=None, turn=
             rgba[..., :3] *= a[..., :3]
             rgba[..., 3] *= a[..., 3]
         else:
-            note("art file %r drawn as a flat tile" % file)
+            arrow = re.search(r"\\Arrow-(Up|Down|Left|Right)-", file, re.I)
+            if arrow:
+                rgba *= arrow_art(arrow.group(1).lower(), w, h)
+            else:
+                note("art file %r drawn as a flat tile" % file)
     elif r.get("atlas"):
         note("atlas %r drawn as a flat tile" % r["atlas"])
     if r.get("desaturated"):

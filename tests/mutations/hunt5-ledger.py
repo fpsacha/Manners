@@ -38,8 +38,8 @@ mutate("Ledger.lua",
 # A font that will not load falls back to the game's own.
 FONT = "hunt5 ledger: a font that will not load does not break the window"
 mutate("Ledger.lua",
-       "\tSafeFont(fs, Font(), size, \"\")\n",
-       "\tfs:SetFont(Font(), size, \"\")\n",
+       "\tfs.base = SafeFont(fs, Font(), size, \"\")\n",
+       "\tfs:SetFont(Font(), size, \"\")\n\tfs.base = Font()\n",
        "hunt5 ledger: ledger font set unchecked",
        expect=FONT, script=S)
 mutate("Ledger.lua",

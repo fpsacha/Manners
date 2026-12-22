@@ -106,6 +106,8 @@ local function ValueFocused(box)
 end
 
 local function ValueScripts(box)
+	-- What a fight that starts does with a number half typed (ns.LetGoOfKeyboard).
+	box.PutBack = ValueEscape
 	box:SetScript("OnEnterPressed", function(self) ns.Guard("options box", ValueEnter, self) end)
 	box:SetScript("OnEscapePressed", function(self) ns.Guard("options box", ValueEscape, self) end)
 	box:SetScript("OnEditFocusLost", function(self) ns.Guard("options box", ValueLeft, self) end)

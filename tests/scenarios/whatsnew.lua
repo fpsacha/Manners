@@ -6,7 +6,8 @@ local fail, load = H.fail, H.load
 -- The changelog's releases that hold an entry, newest first: each one's
 -- version, the date in italics under its heading if it has one, and its
 -- `###` titles with how many entries each holds. What the generated file
--- must hold.
+-- must hold: the newest release whole, and of each before it its highlights, or
+-- its first section where it has none.
 local function changelog()
 	local file = io.open(dir .. "/CHANGELOG.md", "r")
 	if not file then return nil end
@@ -33,6 +34,13 @@ local function changelog()
 		local sections = {}
 		for _, s in ipairs(r.sections) do
 			if s.entries > 0 then sections[#sections + 1] = s end
+		end
+		if #kept > 0 then
+			local brief = sections[1]
+			for _, s in ipairs(sections) do
+				if s.title == "Highlights" then brief = s break end
+			end
+			sections = { brief }
 		end
 		r.sections = sections
 		if #sections > 0 then kept[#kept + 1] = r end

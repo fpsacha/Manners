@@ -14,8 +14,8 @@ mutate("LedgerCopy.lua",
        "ledgercopy: a name is listed once for every row it has",
        expect=TEXT, script=S)
 mutate("LedgerCopy.lua",
-       "\t\t\tlines[#lines + 1] = class and (\"%s (%s)\"):format(name, class) or name\n",
-       "\t\t\tlines[#lines + 1] = name\n",
+       "\t\tif at and class and lines[at] == name then lines[at] = (\"%s (%s)\"):format(name, class) end\n",
+       "",
        "ledgercopy: the class is left out",
        expect=TEXT, script=S)
 mutate("LedgerCopy.lua",

@@ -37,7 +37,7 @@ local TEXT = {
 	TITLE = L["Favour ledger"],
 	-- A glyph drawn as the close button, not a word, so it is the same in
 	-- every language and there is nothing to hand a translator.
-	CLOSE = "x",
+	CLOSE = "X",
 	CLOSE_TIP = L["Close (Escape works too)"],
 
 	-- The headline over the list, repeated by the minimap tooltip and the options
@@ -54,8 +54,8 @@ local TEXT = {
 	OWED_MANY = L["%d favours still owed."],
 	-- Casts, not people: topping up the same five players three times is
 	-- fifteen buffs and still five players.
-	GAVE_ONE = L["You gave 1 buff unprompted today."],
-	GAVE_MANY = L["You gave %d buffs unprompted today."],
+	GAVE_ONE = L["You gave 1 buff without being asked today."],
+	GAVE_MANY = L["You gave %d buffs without being asked today."],
 	LIFETIME = L["All time -- received: %d, returned: %d, given to your group: %d, to strangers: %d"],
 
 	-- The same four numbers as tiles across the window, each with its label
@@ -72,9 +72,10 @@ local TEXT = {
 	TAB_FAVOURS = L["Favours"],
 	TAB_GIVEN = L["Buffs you gave"],
 
-	EMPTY_ALL = L["Nothing recorded. When somebody buffs you it is listed here, and so is what you give back and who you buff unprompted."],
+	-- The headline over it has said that nothing is recorded.
+	EMPTY_ALL = L["Everybody who buffs you is listed here, and everybody you buff."],
 	EMPTY_FAVOURS = L["No favours recorded. When somebody buffs you, they are listed here."],
-	EMPTY_GIVEN = L["No buffs given unprompted. When the prompt buffs somebody who did not buff you first, it is listed here."],
+	EMPTY_GIVEN = L["Nobody yet. When you buff somebody and it is not to return a favour, it is listed here."],
 	-- In place of the lines above while nothing new can arrive, because "when
 	-- somebody buffs you it is listed here" is then a promise the addon is not
 	-- keeping. The owed toggle stops favours only; buffs given still arrive.
@@ -84,7 +85,7 @@ local TEXT = {
 
 	CLEAR = L["Clear"],
 	CLEAR_ARMED = L["Click again to clear"],
-	CLEAR_TIP = L["Empties the list, and today's count with it. Favours you still owe stay, and the all-time totals are kept."],
+	CLEAR_TIP = L["Empties the whole list, on every tab, and today's count with it. Favours you still owe stay, and the all-time totals are kept."],
 	-- The names on the tab being read, in a box to copy (LedgerCopy.lua).
 	COPY = L["Copy names"],
 	COPY_TIP = L["Opens the names on this tab in a box you can copy, one per line with the class."],
@@ -101,7 +102,7 @@ local TEXT = {
 	-- detail whose words need another order has them all in its own key.
 	--
 	-- Badges: a favour owed to the row's player; one returned; one let go
-	-- unreturned; and a buff you gave them unprompted, when nobody owed it.
+	-- unreturned; and a buff you gave them when nobody owed it.
 	STATE_OWED = L["Still owed"],
 	STATE_RETURNED = L["Returned"],
 	STATE_LETGO = L["Let go"],
@@ -195,10 +196,12 @@ local TEXT = {
 	-- Under TIP_BUFFED on a "Buffed back" row.
 	TIP_BACK = L["You had buffed them first, and this was their buff back, so nothing is owed."],
 	TIP_GAVE = L["You buffed them with %s, %s."],
-	TIP_GAVE_GROUP = L["They were in your group and had not buffed you."],
-	TIP_GAVE_STRANGER = L["They were not in your group and had not buffed you."],
+	-- What the row knows: no favour stood open at the press. They may well have
+	-- buffed you before, and had it returned, which the row under it then says.
+	TIP_GAVE_GROUP = L["They were in your group, and it was not to return a favour."],
+	TIP_GAVE_STRANGER = L["They were not in your group, and it was not to return a favour."],
 	-- Under either of those for a buff somebody asked for, which is listed
-	-- with the rest but not counted as given unprompted.
+	-- with the rest but not counted as given without being asked.
 	TIP_GAVE_ASKED = L["They asked for it in chat."],
 	-- Under TIP_GAVE_GROUP for a group cast, which is counted as one buff. The
 	-- group is not named: a party's, a class's or (on Forever) a whole raid's.
@@ -227,7 +230,7 @@ Ledger.TEXT = TEXT
 -- seven rows at a time, so its length costs nothing to show. Ten thousand buffs
 -- given (Discord: a player who gives hundreds a day saw only the last hundred).
 local MAX_ENTRIES = 10100
--- Of which buffs given unprompted may take all but a hundred, so a mage buffing
+-- Of which buffs given first may take all but a hundred, so a mage buffing
 -- a city's strangers cannot push every favour off the end of the list.
 local MAX_GIVEN = 10000
 -- The spells one favour remembers. A priest lands three buffs at once, and that
@@ -409,8 +412,9 @@ end
 --       state = owed | returned | letgo | back, why, doneAt, gave, partyOnly }
 --     { kind = "given", name, class, spell, at, to = group | stranger, asked }
 --   ledger.totals   lifetime counts, never trimmed and kept by Clear
---   ledger.today    { day = local midnight, given, received, returned, useless }:
---                   today's counts, which the trim cannot touch and Clear resets
+--   ledger.today    { day = local midnight, given, received, returned, useless,
+--                   casts }: today's counts, which the trim cannot touch and Clear
+--                   resets; casts is everybody you buffed, counted as the totals are
 --   ledger.filter   the window's tab
 --   ledger.window   where the window was dragged to
 ---------------------------------------------------------------------------
@@ -787,6 +791,22 @@ local function GaveSpell(pending, spellId)
 	return CleanSpell(info and info.topRank) or CleanSpell(buff.ranks and buff.ranks[1])
 end
 
+-- The class of whoever a settle is filed under. A group cast filed under one of
+-- those it reached carries none (Clicks.lua, SettleGroup): the game knows it of
+-- anybody in sight, and an older row may of the rest.
+local function ClassOf(s, name, known)
+	local class = CleanClass(known)
+	if class then return class end
+	local unit = ns.UnitFor and ns.UnitFor(name)
+	class = unit and CleanClass(select(2, UnitClass(unit)))
+	for i = #s.entries, 1, -1 do
+		if class then break end
+		local e = s.entries[i]
+		class = e.name == name and e.class or nil
+	end
+	return class
+end
+
 -- Settles kept for a refusal to take back. Session only: a refusal arrives a
 -- moment after its settle or not at all.
 local recent = {}
@@ -808,8 +828,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 	end
 
 	local gave = GaveSpell(pending, spellId)
-	local countCast = type(pending) ~= "table" or pending.secondary ~= true
-	local undo = { name = name, clock = clock, castAt = countCast and now or nil }
+	local undo = { name = name, clock = clock, castAt = now }
 	local today = Today(s, now)
 	if wasOwed then
 		local e = FindOpen(s, name)
@@ -821,7 +840,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 				at = now - math.max(0, clock - wasOwed.at)
 			end
 			e = { kind = "received", name = name, spells = {}, at = at, times = 1, state = "owed",
-				class = CleanClass(type(wasOwed) == "table" and wasOwed.class or nil) }
+				class = ClassOf(s, name, type(wasOwed) == "table" and wasOwed.class or nil) }
 			Append(s, e)
 			Bump(s, "received")
 			if StartOfToday(at) == today.day then today.received = today.received + 1 end
@@ -829,7 +848,6 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		end
 		e.state, e.doneAt, e.gave = "returned", now, gave
 		Bump(s, "returned")
-		if countCast then today.casts = today.casts + 1 end
 		-- Today's headline scores the favours received today, so a return
 		-- counts for today only when the favour does.
 		if StartOfToday(e.at) == today.day then today.returned = today.returned + 1 end
@@ -838,13 +856,13 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		local to = type(pending) == "table" and pending.inGroup == true and "group" or "stranger"
 		local group = type(pending) == "table" and type(pending.group) == "table" and pending.group
 		-- A buff somebody asked for in chat is listed, but it was not given
-		-- unprompted, which is what today's count of gifts says. A group cast
-		-- only when everybody it covered asked (GroupBuffs.lua): aimed at an
-		-- asker, it still reached the rest of the party unprompted.
+		-- without being asked, which is what today's count of gifts says. A
+		-- group cast only when everybody it covered asked (GroupBuffs.lua):
+		-- aimed at an asker, it still reached the rest of the party unasked.
 		local asked = type(pending) == "table" and pending.reason == "asked"
 			and (not group or group.asked == true)
 		local e = { kind = "given", name = name, at = now, spell = gave, to = to, asked = asked or nil,
-			class = CleanClass(type(pending) == "table" and pending.class or nil) }
+			class = ClassOf(s, name, type(pending) == "table" and pending.class or nil) }
 		-- One cast that covered a party is one buff given, counted once like
 		-- any cast, and the row says how many it reached.
 		if group and type(group.members) == "table" and #group.members > 0 then
@@ -853,9 +871,11 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 		Append(s, e)
 		Bump(s, to == "group" and "group" or "strangers")
 		if not asked then today.given = today.given + 1 end
-		if countCast then today.casts = today.casts + 1 end
 		undo.entry, undo.to = e, to
 	end
+	-- One for each person, as the all-time counts have it: a shout that repays
+	-- four is four given today, and four in all (LedgerBox.lua).
+	today.casts = today.casts + 1
 	recent[#recent + 1] = undo
 	Changed()
 end
@@ -879,7 +899,7 @@ function Ledger.Refused(name, clock)
 	-- the same, and a favour Core has just put back gets its owed row back, or
 	-- the next return would make a row and count the favour twice.
 	local e = undo.entry
-	if undo.castAt then Untoday(s, "casts", undo.castAt) end
+	Untoday(s, "casts", undo.castAt)
 	if undo.to then
 		Remove(s, e)
 		Bump(s, undo.to == "group" and "group" or "strangers", -1)
@@ -926,6 +946,22 @@ function Ledger.LetGo(name, why)
 	local e = FindOpen(s, name)
 	if not e then return end
 	why = WHY[why] and why or "expired"
+	-- A priest's three buffs in one landing are one favour here too: each comes
+	-- in and is let go before the next one lands (Favours.lua), so there is no
+	-- owed row for that one to join, and it joins the row just let go.
+	local n = #s.entries
+	local last = why == "covered" and s.entries[n] == e and s.entries[n - 1]
+	if last and last.kind == "received" and last.name == name and last.why == why
+		and e.at - last.at <= FOLD_SECONDS then
+		last.times = last.times + e.times
+		for _, id in ipairs(e.spells) do AddSpell(last, id) end
+		last.class = last.class or e.class
+		Remove(s, e)
+		Bump(s, "received", -1)
+		Untoday(s, "received", e.at)
+		Changed()
+		return
+	end
 	e.state, e.why, e.doneAt = "letgo", why, now
 	Bump(s, "letGo")
 	-- Covered: there was nothing to return, so today's count scores it as it
@@ -1136,9 +1172,8 @@ end
 --
 -- Drawn from the same single white texture the prompt is, for the same reason:
 -- an atlas or art file this client lacks renders as a green square, and a solid
--- texture cannot fail. The look follows the prompt's glass panel -- a two-step
--- shadow, a dark translucent body, a hairline of light -- with its accent
--- colour under the title, so the two read as one addon.
+-- texture cannot fail. The look is the options window's, which opens it: its
+-- ground, title band, edges and words, in its theme (Options/Window/Widgets.lua).
 ---------------------------------------------------------------------------
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -1155,6 +1190,10 @@ local LOGO = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 -- place it the same either way. tests/scenarios/ledgerui.lua keeps it so, and
 -- tools/render_ledger.py draws the other reading so a lapse shows.
 local WIDTH, HEIGHT = 360, 452
+-- The whole window drawn a quarter larger than the sizes here say, so that its
+-- smallest letters (10) come out no smaller than the options window's (12). Less
+-- on a narrow screen, where it would open over the prompt's own place (Scale).
+local LARGER = 1.25
 local PAD = 12
 local ROWS = 7
 local ROW_HEIGHT = 34
@@ -1183,17 +1222,20 @@ local TICK_SECONDS = 15
 local COLOUR = {
 	owed = { 1.00, 0.78, 0.30 },
 	returned = { 0.40, 0.86, 0.50 },
-	letgo = { 0.56, 0.56, 0.58 },
+	letgo = { 0.70, 0.67, 0.61 },
 	-- A buff back: settled, as a returned favour is, a cooler green.
 	back = { 0.44, 0.80, 0.76 },
 	group = { 0.34, 0.60, 0.96 },
 	stranger = { 0.64, 0.68, 0.82 },
 }
--- The text colours the window uses over and over: the body, the quieter
--- second voice, and the quietest, for captions.
-local INK = { 0.92, 0.92, 0.94 }
-local INK_SOFT = { 0.70, 0.70, 0.73 }
-local INK_FAINT = { 0.55, 0.55, 0.58 }
+local STANDARD = {}
+for state, colour in pairs(COLOUR) do STANDARD[state] = colour end
+-- Beside the prompt's colour-blind friendly orange a green is too near: settled is
+-- pale instead, told from it by its lightness.
+local SETTLED_PALE = { 0.80, 0.95, 0.86 }
+-- The options window's theme (Options/Window/Widgets.lua), read when the window is
+-- built: that file loads after this one.
+local T
 -- Clear, armed: the one colour on the window that means "careful".
 local DANGER = { 1.00, 0.45, 0.35 }
 -- How far a let-go row is dimmed.
@@ -1219,11 +1261,26 @@ local function Font()
 end
 
 -- A font file the client cannot load leaves the string with no font, and the
--- first SetText on it throws; the game's own font always loads.
+-- first SetText on it throws; the game's own font always loads. Answers the
+-- one it is in.
 local function SafeFont(fs, path, size, flags)
 	if not fs:SetFont(path, size, flags) or (fs.GetFont and not fs:GetFont()) then
-		fs:SetFont(STANDARD_TEXT_FONT, size, flags)
+		path = STANDARD_TEXT_FONT
+		fs:SetFont(path, size, flags)
 	end
+	return path
+end
+
+-- A name in Cyrillic, in the cut of the font that has its letters (Prompt/
+-- Text.lua, FaceFor), and the next one in Latin letters back in the font itself.
+local function SetName(fs, name, text)
+	local lib = ns.Prompt and ns.Prompt.lib
+	local face = lib and lib.FaceFor and lib.FaceFor(fs.base, name) or fs.base
+	if fs.face ~= face then
+		SafeFont(fs, face, fs.size, "")
+		fs.face = face
+	end
+	fs:SetText(text)
 end
 
 local function Solid(parent, layer, sublevel)
@@ -1237,12 +1294,13 @@ end
 -- colour the client defaults to, and the window should not depend on that.
 local function Text(parent, size, colour, layer)
 	local fs = parent:CreateFontString(nil, layer or "OVERLAY")
-	SafeFont(fs, Font(), size, "")
+	fs.base = SafeFont(fs, Font(), size, "")
+	fs.face = fs.base
 	fs:SetJustifyH("LEFT")
 	fs:SetWordWrap(false)
 	fs:SetShadowColor(0, 0, 0, 0.9)
 	fs:SetShadowOffset(1, -1)
-	colour = colour or INK
+	colour = colour or T.ink
 	fs:SetTextColor(colour[1], colour[2], colour[3])
 	fs.size = size
 	return fs
@@ -1268,10 +1326,17 @@ local function TextWidth(fs)
 	return #text * (fs.size or 12) * 0.5
 end
 
-local function Accent()
-	local c = ns.db and ns.db.profile and ns.db.profile.prompt and ns.db.profile.prompt.accentColor
-	if type(c) == "table" and type(c[1]) == "number" then return c end
-	return { 0.45, 0.4, 0.9, 1 }
+-- The prompt's own colours for its reasons, in the colour set chosen on Prompt
+-- look, asked at every full repaint: the set can change behind an open window.
+local function ReadColours()
+	local lib = ns.Prompt and ns.Prompt.lib
+	local p = ns.db and ns.db.profile and ns.db.profile.prompt
+	local friendly = p and p.reasonPalette == "colourblind" and lib and lib.ReasonColor
+	COLOUR.owed = friendly and friendly("owed") or STANDARD.owed
+	COLOUR.group = friendly and friendly("group") or STANDARD.group
+	COLOUR.stranger = friendly and friendly("nearby") or STANDARD.stranger
+	COLOUR.returned = friendly and SETTLED_PALE or STANDARD.returned
+	COLOUR.back = friendly and SETTLED_PALE or STANDARD.back
 end
 
 local function FlatEnter(self)
@@ -1290,15 +1355,21 @@ end
 
 -- A flat button: a faint plate that brightens under the mouse, and a label
 -- hung across its whole width, inset, so a long translation is cut with an
--- ellipsis inside the button rather than spilling out of it.
-local function FlatButton(parent, label, width, height, rest)
+-- ellipsis inside the button rather than spilling out of it. `edged` is a button
+-- to press, as the options window draws its own; a tab goes without.
+local function FlatButton(parent, label, width, height, edged)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(width, height)
-	b.rest = rest or 0.06
+	b.rest = edged and 0 or 0.06
+	if edged then
+		local W = ns.WindowWidgets
+		W.Solid(b, "BACKGROUND", -1, T.btnTop):SetAllPoints(b)
+		W.Border(b, T.btnEdge)
+	end
 	b.plate = Solid(b, "BACKGROUND")
 	b.plate:SetAllPoints()
 	b.plate:SetVertexColor(1, 1, 1, b.rest)
-	b.label = Text(b, 11, INK)
+	b.label = Text(b, 11, T.ink)
 	b.label:SetPoint("LEFT", b, "LEFT", 4, 0)
 	b.label:SetPoint("RIGHT", b, "RIGHT", -4, 0)
 	b.label:SetJustifyH("CENTER")
@@ -1322,26 +1393,39 @@ local function FitWidth(fs, texts, floor, ceiling)
 end
 
 
+-- As large as leaves the prompt's own place, 220 wide in the middle, clear of the
+-- window where it first opens: a 4:3 screen is 1024 units wide.
+local function Scale()
+	local screen = UIParent:GetWidth()
+	if type(screen) ~= "number" or screen <= 0 then return LARGER end
+	return math.max(1, math.min(LARGER, (screen / 2 - 110 - DEFAULT_X) / WIDTH))
+end
+
+-- A frame's offsets are in its own units. They are kept in the screen's, so a place
+-- is the same point whatever the window's scale was when it was dragged there.
 local function SavePosition()
 	local s = Store()
 	if not (s and window) then return end
 	local point, _, relPoint, x, y = window:GetPoint()
 	if POINTS[point] and POINTS[relPoint] and type(x) == "number" and type(y) == "number" then
-		s.window = { point = point, relPoint = relPoint, x = x, y = y }
+		local scale = window:GetScale()
+		s.window = { point = point, relPoint = relPoint, x = x * scale, y = y * scale }
 	end
 end
 
 local function Place()
 	local s = Store()
 	local w = s and s.window
+	local scale = Scale()
+	window:SetScale(scale)
 	window:ClearAllPoints()
 	if w then
-		window:SetPoint(w.point, UIParent, w.relPoint, w.x, w.y)
+		window:SetPoint(w.point, UIParent, w.relPoint, w.x / scale, w.y / scale)
 	else
 		-- Off to the left rather than centred: at a small UI scale a centred
 		-- window this tall covers the prompt's default spot at the bottom
 		-- centre, in a higher strata, taking its clicks.
-		window:SetPoint(DEFAULT_POINT, UIParent, DEFAULT_POINT, DEFAULT_X, DEFAULT_Y)
+		window:SetPoint(DEFAULT_POINT, UIParent, DEFAULT_POINT, DEFAULT_X / scale, DEFAULT_Y / scale)
 	end
 end
 
@@ -1504,7 +1588,7 @@ local function BuildRow(i)
 	row.icon:SetPoint("CENTER", row.iconBack, "CENTER")
 	row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
-	row.when = Text(row, 10, INK_FAINT)
+	row.when = Text(row, 10, T.hint)
 	row.when:SetJustifyH("RIGHT")
 	row.when:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -4)
 
@@ -1519,7 +1603,7 @@ local function BuildRow(i)
 	row.badge:SetPoint("CENTER", row.badgePlate, "CENTER", 0, 0)
 	row.badge:SetJustifyH("CENTER")
 
-	row.detail = Text(row, 11, INK_SOFT)
+	row.detail = Text(row, 11, T.inkSoft)
 	row.detail:SetPoint("BOTTOMLEFT", row.badgePlate, "BOTTOMRIGHT", 6, 1)
 	row.detail:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -8, 4)
 
@@ -1567,7 +1651,7 @@ local function Paint(row, e, now)
 	local id
 	if e.kind == "given" then id = e.spell else id = e.spells[1] end
 	row.icon:SetTexture(SpellIcon(id))
-	row.name:SetText(Coloured(e.name, e.class))
+	SetName(row.name, e.name, Coloured(e.name, e.class))
 	row.when:SetText(Ledger.Ago(now - e.at))
 	-- Scrolled, or pushed down by a new entry, under a mouse at rest: the tooltip is
 	-- about whoever the row is now.
@@ -1605,7 +1689,7 @@ local function SetFilter(key)
 		tab.selected = tab.key == filter
 		tab.plate:SetVertexColor(1, 1, 1, tab.selected and 0.16 or tab.rest)
 		tab.underline:SetShown(tab.selected)
-		local c = tab.selected and INK or INK_SOFT
+		local c = tab.selected and T.gold or T.inkSoft
 		tab.label:SetTextColor(c[1], c[2], c[3])
 	end
 end
@@ -1613,20 +1697,25 @@ end
 local function DisarmClear()
 	clearArmedUntil = nil
 	if window then
+		window.clear:SetWidth(window.clear.idle)
 		window.clear.label:SetText(TEXT.CLEAR)
-		window.clear.label:SetTextColor(INK[1], INK[2], INK[3])
+		window.clear.label:SetTextColor(T.ink[1], T.ink[2], T.ink[3])
 	end
 end
 
 -- The first press of Clear arms it (the label asks again, in the colour that
 -- means careful); a second press within a few seconds empties the list. Two
 -- presses rather than a dialog, which is more ceremony than the loss deserves.
+-- As wide as the question only while it asks it: at rest the room is the count's,
+-- at the other end of the footer. Hung by its right edge, it grows to the left
+-- and stays under the mouse.
 local function ClearClicked(self)
 	if clearArmedUntil and GetTime() <= clearArmedUntil then
 		DisarmClear()
 		Ledger.Clear()
 	else
 		clearArmedUntil = GetTime() + CLEAR_SECONDS
+		self:SetWidth(self.asking)
 		self.label:SetText(TEXT.CLEAR_ARMED)
 		self.label:SetTextColor(DANGER[1], DANGER[2], DANGER[3])
 	end
@@ -1644,6 +1733,33 @@ local function EmptyText(key)
 	return key == "favours" and TEXT.EMPTY_FAVOURS or TEXT.EMPTY_ALL
 end
 
+-- A line that is to be read whole: a size or two smaller, down to `least`, where
+-- a language or a long number needs the room.
+local function SetWhole(fs, text, room, size, least)
+	fs:SetText(text)
+	repeat
+		if fs.size ~= size then
+			SafeFont(fs, fs.base, size, "")
+			fs.size = size
+		end
+		size = size - 1
+	until size < least or TextWidth(fs) <= room
+end
+
+-- Clear and Copy names stand in the corner, and make way there for the scroll
+-- buttons while the list scrolls, and Copy names for Clear while that shows.
+local function PlaceFooter(clearable, scrolls)
+	local x = -PAD - (scrolls and 52 or 0)
+	window.clear:ClearAllPoints()
+	window.clear:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", x, 8)
+	window.copy:ClearAllPoints()
+	if clearable then
+		window.copy:SetPoint("BOTTOMRIGHT", window.clear, "BOTTOMLEFT", -8, 0)
+	else
+		window.copy:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", x, 8)
+	end
+end
+
 -- `light` is a scroll: the rows, the thumb and the count are painted again from
 -- the list last read, and nothing else is, so a drag across ten thousand
 -- entries costs the seven rows and not a pass over all of them each frame.
@@ -1657,10 +1773,14 @@ function Render(light)
 
 	if not light then
 		local sum = Ledger.Summary()
-		window.headline:SetText(Ledger.Headline(sum))
+		SetWhole(window.headline, Ledger.Headline(sum), WIDTH - 2 * PAD, 15, 11)
 		window.subline:SetText(Subline(sum))
+		ReadColours()
 		for _, stat in ipairs(window.stats) do
+			local c = COLOUR[stat.state]
 			stat.value:SetText(tostring(sum.totals[stat.key] or 0))
+			stat.value:SetTextColor(c[1], c[2], c[3])
+			stat.tick:SetVertexColor(c[1], c[2], c[3], 0.7)
 		end
 	end
 
@@ -1689,12 +1809,22 @@ function Render(light)
 		window.modulePanel:Hide()
 	end
 
+	-- Somebody reading further down keeps the row they are on: a new one goes
+	-- on top, and the place in the list is counted from there.
+	if not light and (offset or 0) > 0 and window.firstShown then
+		for i, e in ipairs(list) do
+			if e == window.firstShown then
+				offset = i - 1
+				break
+			end
+		end
+	end
 	local maxOffset = math.max(0, #list - ROWS)
 	offset = math.min(math.max(0, offset or 0), maxOffset)
+	window.firstShown = list[offset + 1]
 	window.showing:SetShown(#list > 0)
 	-- Copy names only while the tab holds a name to copy.
 	window.copy:SetShown(#list > 0)
-	window.showing:SetText(TEXT.SHOWING:format(offset + 1, math.min(#list, offset + ROWS), #list))
 	for i = 1, ROWS do
 		local e = list[offset + i]
 		if e then Paint(rows[i], e, now) else
@@ -1712,19 +1842,24 @@ function Render(light)
 		local text = EmptyText(filter)
 		window.empty:SetText(text)
 		local ordinary = text == TEXT.EMPTY_ALL or text == TEXT.EMPTY_FAVOURS or text == TEXT.EMPTY_GIVEN
-		local c = ordinary and INK_SOFT or COLOUR.owed
+		local c = ordinary and T.inkSoft or COLOUR.owed
 		window.empty:SetTextColor(c[1], c[2], c[3])
 	end
 
 	-- Clear only while there is something for it to take, and put back to its
 	-- first press when it goes, so it never comes back already armed.
+	local scrolls = #list > ROWS
 	if not light then
 		local clearable = Ledger.Clearable()
 		if not clearable and clearArmedUntil then DisarmClear() end
 		window.clear:SetShown(clearable)
+		PlaceFooter(clearable, scrolls)
 	end
+	-- What the buttons at the other end of the footer leave.
+	SetWhole(window.showing, TEXT.SHOWING:format(offset + 1, math.min(#list, offset + ROWS), #list),
+		WIDTH - 2 * PAD - 8 - window.copy:GetWidth() - (scrolls and 52 or 0)
+			- (window.clear:IsShown() and window.clear.idle + 8 or 0), 10, 8)
 
-	local scrolls = #list > ROWS
 	window.track:SetShown(scrolls)
 	window.thumb:SetShown(scrolls)
 	window.bar:SetShown(scrolls)
@@ -1770,12 +1905,13 @@ local function BarRange()
 	return listCache and math.max(0, #listCache - ROWS) or 0
 end
 
--- The thumb's own colour and width: the accent, a touch stronger and wider
--- under the mouse or while held.
+-- The thumb's own colour and width: a light bar, as the options window's, lighter
+-- and wider under the mouse or while held.
 local function ThumbLook()
 	if not (window and window.thumb) then return end
-	local c, hot = Accent(), window.barHot or window.barGrab
-	window.thumb:SetVertexColor(c[1], c[2], c[3], hot and 1 or 0.8)
+	local hot = window.barHot or window.barGrab
+	local c = hot and T.inkSoft or T.barThumb
+	window.thumb:SetVertexColor(c[1], c[2], c[3], 1)
 	window.thumb:SetWidth(hot and THUMB_WIDTH_HOT or THUMB_WIDTH)
 end
 
@@ -1838,6 +1974,17 @@ end
 local function TopClicked() Ledger.ScrollTo(0) end
 local function BottomClicked() Ledger.ScrollTo(BarRange()) end
 
+-- The client's own arrow, as the options window's number boxes have it.
+local function ArrowButton(file)
+	local b = FlatButton(window, "", 20, 20, true)
+	local arrow = b:CreateTexture(nil, "ARTWORK")
+	arrow:SetTexture(file)
+	arrow:SetSize(9, 9)
+	arrow:SetPoint("CENTER", b, "CENTER", 0, 0)
+	arrow:SetVertexColor(T.ink[1], T.ink[2], T.ink[3], 1)
+	return b
+end
+
 -- The bar over the track (a good deal wider than its three pixels, so it can
 -- be hit) takes the mouse, which keeps a press there from starting the window's
 -- own drag; the buttons are the pair beside Clear.
@@ -1855,12 +2002,12 @@ local function BuildBar()
 	bar:SetScript("OnHide", function(self) ns.Guard("ledger bar", BarLetGo, self) end)
 	window.bar = bar
 
-	local top = FlatButton(window, "^", 20, 20)
+	local top = ArrowButton("Interface\\Buttons\\Arrow-Up-Up")
 	top:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD - 24, 8)
 	top.tip = TEXT.TOP_TIP
 	top:SetScript("OnClick", TopClicked)
 	window.top = top
-	local bottom = FlatButton(window, "v", 20, 20)
+	local bottom = ArrowButton("Interface\\Buttons\\Arrow-Down-Up")
 	bottom:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 8)
 	bottom.tip = TEXT.BOTTOM_TIP
 	bottom:SetScript("OnClick", BottomClicked)
@@ -1881,31 +2028,30 @@ local function TabClicked(self)
 end
 
 -- The title band's contents, and today's summary under it: the headline in
--- the prompt's gold, and the line of what is owed and given, allowed a second
--- line because in German and Russian its two sentences do not share one.
+-- gold, and the line of what is owed and given, allowed a second line because in
+-- German its two sentences do not share one.
 local function BuildHeader()
 	local logo = window:CreateTexture(nil, "ARTWORK")
 	logo:SetTexture(LOGO)
 	logo:SetSize(18, 18)
 	logo:SetPoint("TOPLEFT", window, "TOPLEFT", PAD - 2, -6)
 
-	local close = FlatButton(window, TEXT.CLOSE, 22, 20, 0)
+	local close = FlatButton(window, TEXT.CLOSE, 22, 20, true)
 	close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -5, -5)
-	close.label:SetTextColor(INK_SOFT[1], INK_SOFT[2], INK_SOFT[3])
 	close.tip = TEXT.CLOSE_TIP
 	close:SetScript("OnClick", CloseClicked)
 	window.close = close
 
-	local title = Text(window, 12, INK)
+	local title = Text(window, 12, T.ink)
 	title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
 	title:SetPoint("RIGHT", close, "LEFT", -6, 0)
 	title:SetText(TEXT.TITLE)
 	window.title = title
 
-	window.headline = Text(window, 15, { 1, 0.82, 0 })
+	window.headline = Text(window, 15, T.gold)
 	window.headline:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, HEADLINE_TOP)
 	window.headline:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, HEADLINE_TOP)
-	window.subline = Text(window, 11, INK_SOFT)
+	window.subline = Text(window, 11, T.inkSoft)
 	window.subline:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, SUBLINE_TOP)
 	window.subline:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD, SUBLINE_TOP)
 	Wrap(window.subline, 2)
@@ -1915,17 +2061,17 @@ end
 -- fitting once the numbers grow. Each number takes its rows' colour, and each
 -- label is hung across its tile so a long translation is cut inside it.
 local function BuildStats()
-	local caption = Text(window, 9, INK_FAINT)
+	local caption = Text(window, 10, T.hint)
 	caption:SetPoint("BOTTOMLEFT", window, "TOPLEFT", PAD, STATS_TOP + 3)
 	caption:SetText(TEXT.ALL_TIME)
 	window.stats = {}
 	local gap = 4
 	local tileWidth = (WIDTH - 2 * PAD - 3 * gap) / 4
 	for i, def in ipairs({
-		{ key = "received", label = TEXT.STAT_RECEIVED, colour = COLOUR.owed },
-		{ key = "returned", label = TEXT.STAT_RETURNED, colour = COLOUR.returned },
-		{ key = "group", label = TEXT.STAT_GROUP, colour = COLOUR.group },
-		{ key = "strangers", label = TEXT.STAT_STRANGERS, colour = COLOUR.stranger },
+		{ key = "received", label = TEXT.STAT_RECEIVED, state = "owed" },
+		{ key = "returned", label = TEXT.STAT_RETURNED, state = "returned" },
+		{ key = "group", label = TEXT.STAT_GROUP, state = "group" },
+		{ key = "strangers", label = TEXT.STAT_STRANGERS, state = "stranger" },
 	}) do
 		local x = PAD + (i - 1) * (tileWidth + gap)
 		local plate = Solid(window, "BORDER")
@@ -1935,17 +2081,17 @@ local function BuildStats()
 		local tick = Solid(window, "BORDER", 1)
 		tick:SetSize(tileWidth, 1)
 		tick:SetPoint("TOPLEFT", plate, "TOPLEFT")
-		tick:SetVertexColor(def.colour[1], def.colour[2], def.colour[3], 0.7)
-		local value = Text(window, 15, def.colour)
+		local value = Text(window, 15)
 		value:SetPoint("TOPLEFT", plate, "TOPLEFT", 3, -3)
 		value:SetPoint("TOPRIGHT", plate, "TOPRIGHT", -3, -3)
 		value:SetJustifyH("CENTER")
-		local label = Text(window, 9, INK_SOFT)
-		label:SetPoint("BOTTOMLEFT", plate, "BOTTOMLEFT", 3, 3)
-		label:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", -3, 3)
+		local label = Text(window, 10, T.inkSoft)
+		label:SetPoint("BOTTOMLEFT", plate, "BOTTOMLEFT", 1, 3)
+		label:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", -1, 3)
 		label:SetJustifyH("CENTER")
 		label:SetText(def.label)
-		window.stats[i] = { key = def.key, value = value, label = label, plate = plate }
+		-- Their colour comes with the number: Render.
+		window.stats[i] = { key = def.key, state = def.state, value = value, label = label, plate = plate, tick = tick }
 	end
 end
 
@@ -1970,6 +2116,7 @@ local function BuildTabs()
 		tab.underline:SetPoint("BOTTOMLEFT")
 		tab.underline:SetPoint("BOTTOMRIGHT")
 		tab.underline:SetHeight(2)
+		tab.underline:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
 		tab:SetScript("OnClick", TabClicked)
 		widths[i] = FitWidth(tab.label, { def.label }, 70, 160)
 		total = total + widths[i]
@@ -1991,6 +2138,7 @@ local function BuildTabs()
 		tab.underline:SetPoint("BOTTOMLEFT")
 		tab.underline:SetPoint("BOTTOMRIGHT")
 		tab.underline:SetHeight(2)
+		tab.underline:SetVertexColor(T.gold[1], T.gold[2], T.gold[3], 1)
 		tab:SetScript("OnClick", TabClicked)
 		widths[i] = FitWidth(tab.label, { def.label }, 70, 160)
 		total = total + widths[i]
@@ -2022,7 +2170,7 @@ local function BuildEmpty()
 	if icon.SetDesaturated then icon:SetDesaturated(true) end
 	icon:SetAlpha(0.35)
 	window.emptyIcon = icon
-	window.empty = Text(window, 12, INK_SOFT)
+	window.empty = Text(window, 12, T.inkSoft)
 	window.empty:SetPoint("TOP", icon, "BOTTOM", 0, -12)
 	window.empty:SetWidth(WIDTH - 2 * PAD - 48)
 	window.empty:SetJustifyH("CENTER")
@@ -2034,30 +2182,31 @@ local function BuildFooter()
 	rule:SetHeight(1)
 	rule:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", PAD, FOOTER)
 	rule:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, FOOTER)
-	rule:SetVertexColor(1, 1, 1, 0.07)
+	rule:SetVertexColor(T.rule[1], T.rule[2], T.rule[3], 1)
 
-	local clear = FlatButton(window, TEXT.CLEAR, 100, 20)
-	clear:SetWidth(FitWidth(clear.label, { TEXT.CLEAR, TEXT.CLEAR_ARMED }, 90, 180))
-	-- Left of the two scroll buttons, which take the corner.
-	clear:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD - 52, 8)
+	local clear = FlatButton(window, TEXT.CLEAR, 100, 20, true)
+	clear.idle = FitWidth(clear.label, { TEXT.CLEAR }, 70, 180)
+	clear.asking = FitWidth(clear.label, { TEXT.CLEAR, TEXT.CLEAR_ARMED }, 90, 180)
+	clear:SetWidth(clear.idle)
 	clear.tip = TEXT.CLEAR_TIP
 	clear:SetScript("OnClick", ClearClicked)
 	window.clear = clear
 
 	-- Copy names, left of Clear: the tab's names in a box to copy (LedgerCopy.lua).
-	local copy = FlatButton(window, TEXT.COPY, 100, 20)
+	local copy = FlatButton(window, TEXT.COPY, 100, 20, true)
 	copy:SetWidth(FitWidth(copy.label, { TEXT.COPY }, 90, 150))
-	copy:SetPoint("BOTTOMRIGHT", clear, "BOTTOMLEFT", -8, 0)
 	copy.tip = TEXT.COPY_TIP
 	copy:SetScript("OnClick", function() ns.Guard("ledger copy", ns.LedgerCopy.Show, filter) end)
 	window.copy = copy
+	PlaceFooter(true, true)
 
-	window.showing = Text(window, 10, INK_FAINT)
+	window.showing = Text(window, 10, T.hint)
 	window.showing:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", PAD, 13)
 	window.showing:SetPoint("BOTTOMRIGHT", copy, "BOTTOMLEFT", -8, 5)
 end
 
 local function Build()
+	T = ns.WindowWidgets.Theme
 	window = CreateFrame("Frame", "MannersLedger", UIParent)
 	window:SetSize(WIDTH, HEIGHT)
 	window:SetFrameStrata("HIGH")
@@ -2076,32 +2225,7 @@ local function Build()
 		table.insert(UISpecialFrames, "MannersLedger")
 	end
 
-	local shadowOuter = Solid(window, "BACKGROUND", -8)
-	shadowOuter:SetPoint("TOPLEFT", -6, 6)
-	shadowOuter:SetPoint("BOTTOMRIGHT", 6, -6)
-	shadowOuter:SetVertexColor(0, 0, 0, 0.18)
-	local shadowInner = Solid(window, "BACKGROUND", -7)
-	shadowInner:SetPoint("TOPLEFT", -2, 2)
-	shadowInner:SetPoint("BOTTOMRIGHT", 2, -2)
-	shadowInner:SetVertexColor(0, 0, 0, 0.32)
-	local body = Solid(window, "BACKGROUND", -6)
-	body:SetAllPoints()
-	body:SetVertexColor(0.04, 0.04, 0.06, 0.94)
-
-	local band = Solid(window, "BACKGROUND", -5)
-	band:SetPoint("TOPLEFT")
-	band:SetPoint("TOPRIGHT")
-	band:SetHeight(30)
-	band:SetVertexColor(1, 1, 1, 0.045)
-	local hair = Solid(window, "BORDER", 1)
-	hair:SetPoint("TOPLEFT")
-	hair:SetPoint("TOPRIGHT")
-	hair:SetHeight(1)
-	hair:SetVertexColor(1, 1, 1, 0.12)
-	window.accent = Solid(window, "BORDER", 2)
-	window.accent:SetPoint("TOPLEFT", window, "TOPLEFT", 0, -30)
-	window.accent:SetPoint("TOPRIGHT", window, "TOPRIGHT", 0, -30)
-	window.accent:SetHeight(1)
+	ns.WindowWidgets.Ground(window, 30)
 
 	BuildHeader()
 	BuildStats()
@@ -2117,9 +2241,9 @@ local function Build()
 	window.track:SetWidth(3)
 	window.track:SetPoint("TOPRIGHT", window, "TOPRIGHT", -PAD + 2, LIST_TOP)
 	window.track:SetHeight(ROWS * ROW_HEIGHT - 2)
-	window.track:SetVertexColor(1, 1, 1, 0.06)
+	window.track:SetVertexColor(T.barTrack[1], T.barTrack[2], T.barTrack[3], T.barTrack[4])
 	window.thumb = Solid(window, "ARTWORK")
-	window.thumb:SetWidth(THUMB_WIDTH)
+	ThumbLook()
 
 	BuildFooter()
 	BuildBar()
@@ -2138,6 +2262,7 @@ local function Build()
 		GameTooltip:Hide()
 		listCache = nil
 		window.barHot, window.barGrab = nil, nil
+		ThumbLook()
 		window.bar:SetScript("OnUpdate", nil)
 	end)
 	-- Only while it is open: a shown frame is the only kind OnUpdate runs on.
@@ -2165,11 +2290,9 @@ end
 -- `tab`, when given, is the tab it opens on.
 function Ledger.Show(tab)
 	if not window then Build() end
+	-- The screen, or the game's UI scale, may have changed since it was last up.
+	if window:GetScale() ~= Scale() then Place() end
 	if type(tab) == "string" and (FILTERS[tab] or ModuleTab(tab)) then SetFilter(tab) end
-	local c = Accent()
-	window.accent:SetVertexColor(c[1], c[2], c[3], 0.9)
-	ThumbLook()
-	for _, tab in ipairs(window.tabs) do tab.underline:SetVertexColor(c[1], c[2], c[3], 1) end
 	offset, lastTop, tickAt = 0, nil, 0
 	window:Show()
 	if window.Raise then window:Raise() end

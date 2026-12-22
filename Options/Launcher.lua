@@ -934,7 +934,10 @@ local function FillLauncherMenu(root)
 	end
 	if ns.LedgerBox then
 		Check(root, L["Show a small box with my buffs given"], function() return ns.db.profile.givenBox == true end,
-			function() ns.LedgerBox.Set(ns.db.profile.givenBox ~= true) end)
+			Act(function()
+				ns.LedgerBox.Set(ns.db.profile.givenBox ~= true)
+				ns.RepaintOptions()
+			end))
 	end
 
 	Divider(root)

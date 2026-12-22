@@ -48,7 +48,7 @@ mutate("Ledger.lua",
        "ledgerui: four tabs narrowed alike, the long word cut",
        expect="ledgerui: long text fits or ellipsises (frFR)", script=S)
 mutate("Ledger.lua",
-       "\tclear:SetWidth(FitWidth(clear.label, { TEXT.CLEAR, TEXT.CLEAR_ARMED }, 90, 180))\n",
+       "\t\tself:SetWidth(self.asking)\n",
        "",
        "ledgerui: Clear too narrow for its second label",
        expect="ledgerui: long text fits or ellipsises", script=S)
@@ -66,8 +66,8 @@ mutate("Ledger.lua",
        "ledgerui: empty mark shown over the rows",
        expect="ledgerui: the empty list says how rows arrive", script=S)
 mutate("Ledger.lua",
-       "\tlocal c = ordinary and INK_SOFT or COLOUR.owed\n",
-       "\tlocal c = INK_SOFT\n",
+       "\tlocal c = ordinary and T.inkSoft or COLOUR.owed\n",
+       "\tlocal c = T.inkSoft\n",
        "ledgerui: 'switched off' reads like 'nothing yet'",
        expect="ledgerui: the empty list says how rows arrive", script=S)
 
