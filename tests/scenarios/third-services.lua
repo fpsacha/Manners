@@ -178,8 +178,7 @@ end
 do
 	local scenario = P .. "water and food have one switch each, and an old profile keeps both"
 	window(scenario, "MAGE", function(ns, UI)
-		local L, Courtesy = ns.L, ns.Courtesy
-		local sources = ns.db.profile.sources
+		local Courtesy, sources = ns.Courtesy, ns.db.profile.sources
 		sources.asked, sources.courtesyRefresh = true, true
 		ns.RefreshOptionsDisplay()
 		local offers = 0
@@ -200,7 +199,7 @@ do
 			fail(scenario, "turning water off left water " .. tostring(Courtesy.ServiceOn("water"))
 				.. " and food " .. tostring(Courtesy.ServiceOn("food")))
 		end
-		if L["Water and food, when they ask"] and H.findOption(ns.optionsTable, "courtesyRefresh") then
+		if H.findOption(ns.optionsTable, "courtesyRefresh") then
 			fail(scenario, "the shared switch is still among the options")
 		end
 	end)
