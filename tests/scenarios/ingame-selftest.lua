@@ -233,7 +233,7 @@ do
 			fail(scenario, "the self-test ran in a fight")
 		end
 		local said = table.concat(Mock.printed, " / ")
-		if not said:find("runs out of combat", 1, true) then
+		if not said:find("waits for the fight to end", 1, true) then
 			fail(scenario, "a self-test in a fight did not say why it did not run: " .. said)
 		end
 	end

@@ -1,6 +1,6 @@
 -- Manners -- Report a bug: one window that walks a player through it.
 --
--- What went wrong (six choices) and a few words, then two boxes to copy from:
+-- What went wrong (six choices), a few words and Make the report, then two boxes to copy from:
 -- a link that opens the issue form on GitHub with the category, class, game and
 -- version filled in, and the full check-up (Diagnostics.lua, ns.FullReport) to
 -- paste into the form's report box. Also here: Mark this moment (a key, a menu
@@ -86,18 +86,15 @@ local function Plain1(fn, ...)
 	return ns.plain(a), ns.plain(b)
 end
 
--- The text with every name it knows replaced: the aliases a full check-up made
--- (name -> "Person 3"), then yours, your realm and your guild. Whole words,
--- longest first.
-function BR.Scrub(text, aliases)
-	text = tostring(text or "")
-	local names = {}
+-- Your own name, realm and guild, and what a report calls each.
+function BR.Mine()
+	local mine = {}
 	local function Add(name, to)
-		if type(name) == "string" and name ~= "" then names[#names + 1] = { name, to } end
+		if type(name) == "string" and name ~= "" and not mine[name] then mine[name] = to end
 	end
-	for name, to in pairs(aliases or {}) do Add(name, to) end
 	local me, surname = Plain1(_G.UnitName, "player")
 	Add(me, "(me)")
+	Add(ns.UnitFullName("player"), "(me)")
 	if type(me) == "string" and me ~= "" and type(surname) == "string" and surname ~= "" then
 		Add(me .. " " .. surname, "(me)")
 		Add(surname, "(me)")
@@ -105,12 +102,32 @@ function BR.Scrub(text, aliases)
 	Add((Plain1(_G.GetRealmName)), "(realm)")
 	Add((Plain1(_G.GetNormalizedRealmName)), "(realm)")
 	Add((Plain1(_G.GetGuildInfo, "player")), "(guild)")
+	return mine
+end
+
+-- Every name to replace, longest first ("Anna Aim" goes before "Anna"): the
+-- aliases a full check-up made (name -> "Person 3"), and yours over them.
+function BR.Names(aliases)
+	local names, mine = {}, BR.Mine()
+	for name, to in pairs(aliases or {}) do
+		if not mine[name] then names[#names + 1] = { name, to } end
+	end
+	for name, to in pairs(mine) do names[#names + 1] = { name, to } end
 	table.sort(names, function(a, b)
 		if #a[1] ~= #b[1] then return #a[1] > #b[1] end
 		return a[1] < b[1]
 	end)
+	return names
+end
+
+-- The text with each of BR.Names' names replaced, whole words only.
+function BR.Swap(text, names)
 	for _, pair in ipairs(names) do text = ns.SwapName(text, pair[1], pair[2]) end
 	return text
+end
+
+function BR.Scrub(text, aliases)
+	return BR.Swap(tostring(text or ""), BR.Names(aliases))
 end
 
 -- The issue form's address with what the form's fields take. Nothing else
@@ -160,8 +177,11 @@ function BR.CountMarks()
 	return n
 end
 
+-- As typed: ns.FullReport swaps the names in it, everybody's at once and the
+-- longest first. Yours alone, taken out before that, would break the name of
+-- somebody who shares your first one, and leave their surname in.
 local function InTheirWords(words)
-	words = BR.Scrub(words or "", nil)
+	words = tostring(words or "")
 	return words ~= "" and words or "(none)"
 end
 
@@ -306,6 +326,8 @@ end
 BR.LINK = "|cff71d5ff|Haddon:Manners:report|h[" .. L["Report it"] .. "]|h|r"
 
 local offered, pending = false, false
+-- The window (below), made the first time it is opened.
+local window
 
 local function Offer()
 	pending = false
@@ -343,6 +365,13 @@ do
 	frame:SetScript("OnEvent", function(_, event)
 		if event == "PLAYER_REGEN_ENABLED" then
 			if pending then Offer() end
+			-- The report asked for in the fight, a moment on, so the end of the
+			-- fight's own repaint is over.
+			if window and window.waiting and window:IsShown() and C_Timer and C_Timer.After then
+				C_Timer.After(0.5, function()
+					if window.waiting and window:IsShown() then ns.Guard("report a bug", BR.Make) end
+				end)
+			end
 		elseif event == "PLAYER_LOGIN" then
 			BR.RegisterLink()
 			-- Never on the scan: its own slow ticker.
@@ -358,14 +387,16 @@ end
 -- the window
 ---------------------------------------------------------------------------
 
-local WIDTH, HEIGHT, PAD = 580, 700, 20
+-- SHORT is the window as it opens, with Make the report and Close on its last
+-- line; it grows down to what it holds once there is something to send.
+local WIDTH, SHORT, PAD = 580, 340, 20
 local INNER = WIDTH - 2 * PAD
-local window
 
-local function SelectAll(box, hint)
+local function SelectAll(box)
 	box:SetFocus()
 	box:HighlightText()
-	hint:Show()
+	box.copied:Hide()
+	box.hint:Show()
 end
 
 -- A read-only box: what is typed is put back.
@@ -389,12 +420,14 @@ end
 local function ShowCopied(box)
 	local note = box.copied
 	if not note then return end
-	box.copiedAt = (box.copiedAt or 0) + 1
-	local mine = box.copiedAt
+	-- Counted on the note, which both boxes share.
+	note.at = (note.at or 0) + 1
+	local mine = note.at
+	box.hint:Hide()
 	note:Show()
 	if C_Timer and C_Timer.After then
 		C_Timer.After(3, function()
-			if box.copiedAt == mine then note:Hide() end
+			if note.at == mine then note:Hide() end
 		end)
 	end
 end
@@ -403,24 +436,84 @@ local function CopyKey(box, key)
 	if key == "C" and (IsControlKeyDown() or (IsMetaKeyDown and IsMetaKeyDown())) then ShowCopied(box) end
 end
 
+-- Everything under Make the report, one below the other by the height its words
+-- take in this language, and the window as tall as that.
+local function Arrange()
+	-- Nothing is selected any more.
+	window.boxA.hint:Hide()
+	window.boxA.copied:Hide()
+	if not window.res:IsShown() then
+		window:SetHeight(SHORT)
+		return
+	end
+	local W = ns.WindowWidgets
+	local y
+	if window.part:IsShown() then
+		y = 0
+		local function Place(region, gap)
+			region:ClearAllPoints()
+			region:SetPoint("TOPLEFT", window.part, "TOPLEFT", 0, -y)
+			y = y + math.ceil(W.TextHeight(region)) + gap
+		end
+		local a, b = window.boxA, window.boxB
+		Place(a.label, 6)
+		a.field:SetPoint("TOPLEFT", window.part, "TOPLEFT", 0, -y)
+		y = y + a.field:GetHeight() + 16
+		Place(b.label, 6)
+		b.field:SetPoint("TOPLEFT", window.part, "TOPLEFT", 0, -y)
+		y = y + b.field:GetHeight() + 8
+		-- Beside the report's Select all, which hangs under its box.
+		local top = y
+		Place(window.cfNote, 0)
+		y = math.max(y, top + b.select:GetHeight()) + 10
+		Place(window.marksNote, 0)
+		if window.cutNote:IsShown() then
+			y = y + 8
+			Place(window.cutNote, 0)
+		end
+		window.part:SetHeight(y)
+	else
+		y = math.ceil(W.TextHeight(window.waitNote)) + 10
+		window.shortBtn:SetPoint("TOPLEFT", window.res, "TOPLEFT", 0, -y)
+		y = y + window.shortBtn:GetHeight()
+	end
+	window.res:SetHeight(y)
+	window:SetHeight(SHORT + 6 + y + 16 + 44)
+end
+
+-- The report made goes away: what was picked or written is no longer what it
+-- holds, and it would be sent for the wrong thing. One still waited for stays.
+local function Stale()
+	if not window.made then return end
+	window.made = nil
+	window.res:Hide()
+	Arrange()
+end
+
 local function Build()
 	local W = ns.WindowWidgets
 	local T = W.Theme
 	window = CreateFrame("Frame", "MannersBugReport", UIParent)
-	window:SetSize(WIDTH, HEIGHT)
+	window:SetSize(WIDTH, SHORT)
 	window:SetFrameStrata("HIGH")
 	if window.SetToplevel then window:SetToplevel(true) end
 	window:SetClampedToScreen(true)
 	window:SetMovable(true)
 	window:EnableMouse(true)
 	window:RegisterForDrag("LeftButton")
-	window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	window:SetPoint("TOP", UIParent, "TOP", 0, -40)
 	window:Hide()
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "MannersBugReport") end
 	window:SetScript("OnDragStart", function(self) self:StartMoving() end)
 	window:SetScript("OnDragStop", function(self)
 		self:StopMovingOrSizing()
 		self:SetUserPlaced(false)
+		-- Held by its top again, so that it still grows down.
+		local left, top = self:GetLeft(), self:GetTop()
+		if left and top then
+			self:ClearAllPoints()
+			self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+		end
 	end)
 
 	window.title = W.SmallWindow(window, L["Report a bug"])
@@ -433,12 +526,13 @@ local function Build()
 		return fs
 	end
 
-	Label(window, L["1. What went wrong?"], PAD, 46, INNER, T.fonts.normal, T.gold)
+	Label(window, L["What went wrong?"], PAD, 46, INNER, T.fonts.normal, T.gold)
 
 	-- six radio buttons
 	window.radios = {}
 	window.chosen = nil
 	local function Choose(key)
+		if window.made and window.made.key ~= key then Stale() end
 		window.chosen = key
 		for _, r in ipairs(window.radios) do if r.key == key then r.dot:Show() else r.dot:Hide() end end
 		window.make:Enable()
@@ -481,46 +575,66 @@ local function Build()
 	words:SetPoint("TOPLEFT", wordsField, "TOPLEFT", 0, 0)
 	words:SetSize(INNER, 56)
 	words:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	words:SetScript("OnTextChanged", function(self)
+		if window.made and window.made.words ~= (self:GetText() or "") then ns.Guard("report a bug", Stale) end
+	end)
 	window.words = words
 
-	-- 2. Make the report
-	window.make = W.Button(window, L["2. Make the report"], function() BR.Make() end)
+	local close = W.Button(window, L["Close"], function() window:Hide() end)
+	close:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 14)
+	window.close = close
+
+	-- The one thing to press, gold once a reason is picked.
+	window.make = W.Button(window, L["Make the report"], function() BR.Make() end)
+	window.make.primary = true
 	window.make:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -296)
 	window.make:Disable()
-	window.makeHint = Label(window, L["Choose what went wrong first."], PAD + window.make:GetWidth() + 12, 301,
-		INNER - window.make:GetWidth() - 12, T.fonts.small, T.hint)
+	window.makeHint = Label(window, L["Choose what went wrong first."], PAD + window.make:GetWidth() + 12, 305,
+		INNER - window.make:GetWidth() - close:GetWidth() - 24, T.fonts.small, T.hint)
 
-	-- 3. Send it
+	-- What to send
 	local res = CreateFrame("Frame", nil, window)
-	res:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -334)
-	res:SetSize(INNER, 320)
+	res:SetPoint("TOPLEFT", window, "TOPLEFT", PAD, -(SHORT + 6))
+	res:SetSize(INNER, 1)
 	res:Hide()
 	window.res = res
-	Label(res, L["3. Send it"], 0, 0, INNER, T.fonts.normal, T.gold)
-
-	window.waitNote = Label(res, L["The full report waits for the fight to end. The short summary works now."], 0, 24, INNER)
+	window.waitNote = Label(res, L["The full report waits for the fight to end. The short summary works now."], 0, 0, INNER)
 	window.shortBtn = W.Button(res, L["Show the short summary"], function() BR.ShowShort() end)
-	window.shortBtn:SetPoint("TOPLEFT", res, "TOPLEFT", 0, -58)
 
 	local part = CreateFrame("Frame", nil, res)
-	part:SetPoint("TOPLEFT", res, "TOPLEFT", 0, -22)
-	part:SetSize(INNER, 298)
+	part:SetPoint("TOPLEFT", res, "TOPLEFT", 0, 0)
+	part:SetSize(INNER, 1)
 	window.part = part
 
-	local function Copier(parent, y, labelText, height, multi)
-		local label = Label(parent, labelText, 0, y, INNER - 190, T.fonts.label)
-		local field = CreateFrame("Frame", nil, parent)
-		field:SetSize(INNER, height)
-		field:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(y + 22))
-		W.Field(field)
+	-- One line at the window's foot for both boxes: the hint, then "Copied".
+	local function Foot(text, colour)
+		local fs = W.Text(window, T.fonts.small, colour)
+		fs:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", PAD, 20)
+		fs:SetText(text)
+		fs:Hide()
+		return fs
+	end
+	local hint, copied = Foot(L["Press Ctrl+C to copy."], T.hint), Foot(L["Copied"], T.gold)
+
+	-- A label, its box and Select all: at the end of a one-line box, under the
+	-- report's. Arrange puts them one below the other.
+	local function Copier(parent, labelText, height, multi)
+		local label = Label(parent, labelText, 0, 0, INNER, T.fonts.label)
 		local box
+		local select = W.Button(parent, L["Select all"], function() SelectAll(box) end)
+		W.ButtonLabel(select, L["Select all"], 26)
+		local width = multi and INNER or INNER - select:GetWidth() - 8
+		local field = CreateFrame("Frame", nil, parent)
+		field:SetSize(width, height)
+		W.Field(field)
 		if multi then
+			select:SetPoint("TOPRIGHT", field, "BOTTOMRIGHT", 0, -8)
 			local scroll = CreateFrame("ScrollFrame", nil, field)
 			scroll:SetAllPoints(field)
 			scroll:EnableMouseWheel(true)
 			box = CreateFrame("EditBox", nil, scroll)
 			box:SetMultiLine(true)
-			box:SetSize(INNER, height)
+			box:SetSize(width, height)
 			scroll:SetScrollChild(box)
 			scroll:SetScript("OnMouseWheel", function(self, delta)
 				local range = self.GetVerticalScrollRange and self:GetVerticalScrollRange() or 0
@@ -530,9 +644,10 @@ local function Build()
 			box.scroll = scroll
 		else
 			box = CreateFrame("EditBox", nil, field)
+			select:SetPoint("LEFT", field, "RIGHT", 8, 0)
 			box:SetMultiLine(false)
 			box:SetPoint("TOPLEFT", field, "TOPLEFT", 0, 0)
-			box:SetSize(INNER, height)
+			box:SetSize(width, height)
 		end
 		box:SetAutoFocus(false)
 		box:SetMaxLetters(0)
@@ -542,32 +657,18 @@ local function Build()
 		ReadOnly(box)
 		box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 		box:SetScript("OnKeyDown", function(self, key) ns.Guard("report a bug", CopyKey, self, key) end)
-		-- Select all, with its hint and the "Copied" note beside it.
-		local hint = W.Text(parent, T.fonts.small, T.hint)
-		local select = W.Button(parent, L["Select all"], function() SelectAll(box, hint) end)
-		select:SetPoint("TOPRIGHT", parent, "TOPLEFT", INNER, -y + 2)
-		hint:SetPoint("RIGHT", select, "LEFT", -8, 0)
-		hint:SetText(L["Press Ctrl+C to copy."])
-		hint:Hide()
-		local copied = W.Text(parent, T.fonts.small, T.gold)
-		copied:SetPoint("RIGHT", select, "LEFT", -8, 0)
-		copied:SetText(L["Copied"])
-		copied:Hide()
-		box.copied, box.hint, box.select = copied, hint, select
-		return box, label
+		box.copied, box.hint, box.select, box.label, box.field = copied, hint, select, label, field
+		return box
 	end
 
-	window.boxA = Copier(part, 0, L["1. Open this link in your browser"], 26, false)
-	window.boxB = Copier(part, 58, L["2. Copy the report and paste it into the box called The full check-up"], 140, true)
-	window.cfNote = Label(part, L["No GitHub account? A comment on the Manners page on CurseForge works too."], 0, 232, INNER,
+	window.boxA = Copier(part, L["1. Open this link in your browser"], 26, false)
+	window.boxB = Copier(part, L["2. Copy the report and paste it into the box called The full check-up"], 140, true)
+	window.cfNote = Label(part, L["No GitHub account? A comment on the Manners page on CurseForge works too."], 0, 0,
+		INNER - window.boxB.select:GetWidth() - 12,
 		T.fonts.small, T.hint)
-	window.marksNote = Label(part, "", 0, 252, INNER, T.fonts.small, T.ink)
-	window.cutNote = Label(part, L["The report was too long, so the oldest of what happened lately was left out."], 0, 280,
+	window.marksNote = Label(part, "", 0, 0, INNER, T.fonts.small, T.ink)
+	window.cutNote = Label(part, L["The report was too long, so the oldest of what happened lately was left out."], 0, 0,
 		INNER, T.fonts.small, T.remove)
-
-	local close = W.Button(window, L["Close"], function() window:Hide() end)
-	close:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAD, 14)
-	window.close = close
 end
 
 local function MarksLine(n)
@@ -591,6 +692,8 @@ function BR.Make()
 		window.part:Hide()
 		window.waitNote:Show()
 		window.shortBtn:Show()
+		window.made, window.waiting = nil, true
+		Arrange()
 		return
 	end
 	window.waitNote:Hide()
@@ -598,11 +701,11 @@ function BR.Make()
 	local text, aliases, cut = BR.Compose(key, words)
 	Fill(window.boxA, BR.URL(key, words, aliases))
 	Fill(window.boxB, text)
-	window.boxA.hint:Hide()
-	window.boxB.hint:Hide()
 	Marks(BR.marks or 0)
 	if cut then window.cutNote:Show() else window.cutNote:Hide() end
 	window.part:Show()
+	window.made, window.waiting = { key = key, words = words }, nil
+	Arrange()
 end
 
 -- The names to scrub from a player's words when the full report cannot run (a
@@ -611,9 +714,10 @@ end
 -- unit tokens, no queue scan.
 local function FightAliases(alias, allocate)
 	alias = alias or {}
-	local count = 0
+	local count, mine = 0, BR.Mine()
 	local function Add(name, to)
 		if type(name) ~= "string" or name == "" then return nil end
+		if mine[name] then return mine[name] end
 		if alias[name] then return alias[name] end
 		if not to and allocate then to = allocate(name) end
 		if not to then count = count + 1; to = "Person " .. count end
@@ -623,8 +727,10 @@ local function FightAliases(alias, allocate)
 	local function AddUnit(unit)
 		local name, surname = Plain1(_G.UnitName, unit)
 		if type(name) == "string" and name ~= "" then
-			local to = Add(name, alias[ns.UnitFullName(unit)])
-			Add(ns.UnitFullName(unit), to)
+			-- Somebody with your first name goes by the whole of theirs.
+			local full = ns.UnitFullName(unit)
+			local to = mine[name] and Add(full) or Add(name, alias[full])
+			Add(full, to)
 			if type(surname) == "string" and surname ~= "" then
 				Add(surname, to)
 				Add(name .. " " .. surname, to)
@@ -663,18 +769,35 @@ function BR.ShowShort()
 	local text = "What went wrong: " .. c.en .. "\nIn their words: " .. (scrubbed ~= "" and scrubbed or "(none)") .. "\n" .. BR.Scrub(ns.ShortReport(), aliases)
 	Fill(window.boxA, BR.URL(window.chosen, words, aliases))
 	Fill(window.boxB, text)
-	window.boxA.hint:Hide()
-	window.boxB.hint:Hide()
 	Marks(BR.CountMarks())
 	window.cutNote:Hide()
 	window.waitNote:Hide()
 	window.shortBtn:Hide()
 	window.part:Show()
+	window.made, window.waiting = { key = window.chosen, words = words }, nil
+	Arrange()
+end
+
+-- The window as it is before anything is picked.
+local function StartOver()
+	Stale()
+	window.chosen = nil
+	for _, r in ipairs(window.radios) do r.dot:Hide() end
+	window.make:Disable()
+	window.makeHint:Show()
+	window.words:SetText("")
 end
 
 -- `category`: what went wrong, picked already, from a button that knows.
 function BR.Show(category)
 	if not window then Build() end
+	-- Opened again after a report was made: that one was the last bug's. One
+	-- closed half filled in is kept.
+	if not window:IsShown() then
+		if window.made then StartOver() end
+		-- Asked for in a fight that is over since.
+		if window.waiting and not InCombatLockdown() then BR.Make() end
+	end
 	if category then window.Choose(category) end
 	window:Show()
 	if window.Raise then window:Raise() end

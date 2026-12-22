@@ -320,7 +320,6 @@ do
 			end
 		end
 		local descs = {
-			accentMode = "Where the reason's colour is drawn.",
 			flashStyle = "Needs the spell icon, the colour marker or Full animations.",
 			effects = "Calm only fades in and out: no sweeps of light, rings, waves, cracks or shaking.",
 			soundEnabled = "When a new person appears on the prompt.",

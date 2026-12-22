@@ -1500,22 +1500,24 @@ end
 
 -- The report in its box with one line in chat, or all of it in chat when the
 -- box would not open. `launchCounts` ({ pass, check, fail }) adds the launch
--- checks' own line. The last report is kept on Selftest.last.
+-- checks' own line. Said with every message hidden too (addon:Reply): the
+-- launch checks answer half a second after what was typed. The last report is
+-- kept on Selftest.last.
 function Selftest.Deliver(text, pass, warn, fail, launchCounts)
 	Selftest.last = text
 	if launchCounts then
-		addon:Print(L["launch checks: %d passed, %d to check, %d failed -- the report starts with them."]
+		addon:Reply(L["launch checks: %d passed, %d to check, %d failed -- the report starts with them."]
 			:format(launchCounts[1], launchCounts[2], launchCounts[3]))
 	end
 	local okBox, shown = pcall(function() return ns.ShowSelftestBox and ns.ShowSelftestBox(text) end)
 	if okBox and shown then
-		addon:Print(L["self-test: %d passed, %d warnings, %d failed -- the report is in the box under Reporting a bug, ready to copy."]
-			:format(pass, warn, fail))
+		addon:Reply(L["self-test: %d passed, %d warnings, %d failed -- the report is in the box on %s, ready to copy."]
+			:format(pass, warn, fail, (ns.TabName("diagnostics.selftest") or "") .. " > " .. L["Tools"]))
 		return
 	end
-	addon:Print(L["self-test: %d passed, %d warnings, %d failed -- the options window would not open, so the report follows here."]
+	addon:Reply(L["self-test: %d passed, %d warnings, %d failed -- the options window would not open, so the report follows here."]
 		:format(pass, warn, fail))
-	for line in text:gmatch("[^\n]+") do addon:Print(line) end
+	for line in text:gmatch("[^\n]+") do addon:Reply(line) end
 end
 
 -- /manners selftest: out of combat, the checks, the report in its box and one
@@ -1523,7 +1525,7 @@ end
 -- report is kept on Selftest.last.
 function Selftest.Command(arg)
 	if InCombatLockdown() then
-		addon:Print(L["the self-test runs out of combat -- try it again when this fight ends."])
+		addon:Print(L["the self-test waits for the fight to end -- run it again then."])
 		return
 	end
 	if Selftest.StartLaunch and type(arg) == "string" and arg:lower():match("^%s*launch%s*$") then

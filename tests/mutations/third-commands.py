@@ -9,7 +9,7 @@ S = "runscenarios.py"
 
 # ------------------------------------------------------------------ profiles
 A = "AutoProfile.lua"
-mutate(A, "\tif count == 1 then return L[\"1 character: %s\"]:format(others[1]) end\n",
+mutate(A, "\tif count == 1 then return L[\"1 character (%s)\"]:format(others[1]) end\n",
        "",
        "third-commands: one character counted as '1 characters'",
        expect="third-commands: a profile one other character is on", script=S)

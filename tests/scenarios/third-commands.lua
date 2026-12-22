@@ -92,7 +92,7 @@ do
 		ns.db:SetProfile("Default")
 		sv.profileKeys["Bob - Mockrealm"] = "Raid"
 		local text = ns.Profiles.Overview()
-		if not text:find("1 character: Bob.", 1, true) then fail(scenario, "the overview reads: " .. text) end
+		if not text:find("1 character (Bob).", 1, true) then fail(scenario, "the overview reads: " .. text) end
 	end)
 end
 

@@ -79,7 +79,7 @@ mutate("SelftestLaunch.lua",
        expect="par-trust: the launch report lists what the game refused Manners", script=S)
 
 mutate("SelftestLaunch.lua",
-       "\t\t\tif who ~= \"Manners\" then return end\n",
+       "\t\t\tif type(who) ~= \"string\" or not (who == \"Manners\" or who:find(\"^Manners_\")) then return end\n",
        "",
        "par-trust: another addon's refusal is put on Manners",
        expect="par-trust: the launch report lists what the game refused Manners", script=S)

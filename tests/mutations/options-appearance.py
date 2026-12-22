@@ -89,9 +89,7 @@ mutate("Options/Look.lua",
 
 # Colour marker back above the colours, where it sat before.
 mutate("Options/Look.lua",
-       "\t\t\t\tdesc = L[\"Where the reason's colour is drawn.\"],\n"
        "\t\t\t\torder = 26,\n",
-       "\t\t\t\tdesc = L[\"Where the reason's colour is drawn.\"],\n"
        "\t\t\t\torder = 22.5,\n",
        "look: Colour marker out of order",
        expect="is out of order", script=S)

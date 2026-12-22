@@ -485,6 +485,32 @@ function AFTER.tab(ns, _, key, notes)
 	notes[#notes + 1] = "tab: " .. tostring(key) .. " chosen"
 end
 
+-- One of the small windows, drawn in the options window's place: `small bug`
+-- (Report a bug as it opens), `made` (its report made, and Select all pressed),
+-- `fight` (asked for in a fight), `links`, or `names` (the ledger's Copy names).
+function AFTER.small(ns, _, which)
+	ns.OptionsWindow:Hide()
+	if which == "links" then
+		ns.Links.Show()
+		R.small = ns.Links.Window()
+		R.small.boxes.discord.select:Click()
+	elseif which == "names" then
+		ns.LedgerCopy.Show("all")
+		R.small = ns.LedgerCopy.Window()
+	else
+		assert(which == "bug" or which == "made" or which == "fight", "no small window " .. tostring(which))
+		ns.BugReport.Show()
+		R.small = ns.BugReport.Window()
+		if which ~= "bug" then
+			R.small.radios[1]:Click()
+			R.small.words:SetText("the prompt stayed empty")
+			Mock.inCombat = which == "fight"
+			R.small.make:Click()
+			if which == "made" then R.small.boxA.select:Click() end
+		end
+	end
+end
+
 -- A player who has had the window open before: the first open of all starts
 -- the prompt's preview by itself, once, and the header then reads Stop preview
 -- where every later open reads Show me the prompt.
@@ -747,7 +773,7 @@ function R.page(page, spec)
 		assert(BEFORE[s.name] or AFTER[s.name], "no such state: " .. tostring(s.name))
 	end
 	local ns, notes, win = load(), {}, nil
-	R.settle = nil
+	R.settle, R.small = nil, nil
 	local ok, err = pcall(function()
 		boot(ns)
 		apply(BEFORE, states, ns, nil, page, notes)
@@ -758,16 +784,21 @@ function R.page(page, spec)
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
 			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "banner"
+				or s.name == "small"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end
 		-- Past the window's fades, every timer run and every one-shot settled
 		-- (a state that wants a fade caught part way says how long to wait).
 		Mock.runTimers()
+		win = R.small or win
 		frames(win, R.settle or 1)
 	end)
+	local tabs = {}
+	for _, sub in ipairs(ok and ns.WindowUI.SubsShown(page) or {}) do tabs[#tabs + 1] = sub.key end
 	return {
 		tree = FT.snapshot(UIParent),
 		window = win and win._serial,
+		tabs = tabs,
 		page = ns.OptionsTab and ns.OptionsTab() or nil,
 		requested = page,
 		failed = not ok and tostring(err) or nil,

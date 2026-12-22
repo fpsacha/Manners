@@ -419,7 +419,7 @@ do
 		rule(ns, "raid", "Raid")
 		arrive(true, "raid")
 		uses(scenario, ns, "Raid", "in a raid")
-		if not tostring(c.current.name()):find("in a raid", 1, true) then
+		if not tostring(c.current.name()):find("Used in raids.", 1, true) then
 			fail(scenario, "the page does not say why Raid is in use: " .. tostring(c.current.name()))
 		end
 		act(ns, "Mine", "use")
@@ -705,17 +705,17 @@ do
 			fail(scenario, "SKIPPED -- the options window did not open")
 			return
 		end
-		for _, path in ipairs({ "profiles.autoEnabled", "profiles.switchNote", "profiles.new", "profiles.duplicate",
-			"profiles.rename", "profiles.choose", "profiles.delete", "profiles.resetProfile", "profiles.current" }) do
+		for _, path in ipairs({ "profiles.autoEnabled", "profiles.new", "profiles.create", "profiles.duplicate",
+			"profiles.rename", "profiles.choose", "profiles.resetProfile", "profiles.current" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Profiles") end
 		end
-		if UI.RowShown("profiles.auto_raid") or UI.RowShown("profiles.autoSay") then
+		if UI.RowShown("profiles.auto_raid") or UI.RowShown("profiles.autoSay") or UI.RowShown("profiles.switchNote") then
 			fail(scenario, "a situation's row is drawn while the switch is off")
 		end
 		switchOn(ns)
 		ns.RepaintOptions()
 		for _, path in ipairs({ "profiles.auto_world", "profiles.auto_dungeon", "profiles.auto_raid", "profiles.auto_battle",
-			"profiles.autoSay" }) do
+			"profiles.autoSay", "profiles.switchNote" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn with the switch on") end
 		end
 		-- Search knows the words it was asked for by, and which switch to turn on.

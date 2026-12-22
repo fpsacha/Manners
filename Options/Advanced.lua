@@ -432,6 +432,17 @@ function Page.ResetScope(pageId)
 	return page and page.title or nil
 end
 
+-- Whether page `pageId` has anything its reset would put back: not one whose
+-- module is off, which keeps every field (`keep`), so its reset would ask for
+-- a yes and do nothing.
+function Page.HasReset(pageId)
+	local list = Page.RESET[pageId]
+	for _, path in ipairs(list or {}) do
+		if not (list.keep and list.keep(path)) then return true end
+	end
+	return false
+end
+
 -- Put page `pageId` back to its defaults, with no question asked (the button's
 -- own confirm has asked it), and repaint. Answers false for a page with no
 -- list.
@@ -511,7 +522,7 @@ function Page.BuildAdvancedTab()
 				type = "execute",
 				name = L["Reset this page"],
 				order = 0.7,
-				hidden = function() return Page.RESET[ns.OptionsTab()] == nil end,
+				hidden = function() return not Page.HasReset(ns.OptionsTab()) end,
 				-- Asked as it is pressed, which is when the page is noted. The
 				-- question names the page, whose settings alone go back.
 				confirm = function()
@@ -534,7 +545,7 @@ function Page.BuildAdvancedTab()
 			owedClassBuffsOnly = {
 				type = "toggle",
 				name = L["Only class buffs count as favours"],
-				desc = L["Only class buffs such as Fortitude count as a favour to return."]
+				desc = L["Off: other things put on you count too, such as a heal over time or a shield."]
 					.. " " .. L["The same goes for /thank people who buff me."],
 				order = 11,
 				width = "full",
@@ -566,7 +577,7 @@ function Page.BuildAdvancedTab()
 			reciprocateWindow = {
 				type = "range",
 				name = L["How long a favour stays on offer"],
-				desc = L["In seconds."] .. " " .. L["How long someone who buffed you stays on offer."],
+				desc = L["In seconds."] .. " " .. L["Somebody you have not buffed back by then is let go."],
 				order = 12,
 				width = "double",
 				hidden = NoOthers,
@@ -754,7 +765,6 @@ function Page.BuildAdvancedTab()
 			reasonTarget = {
 				type = "input",
 				name = L["For my target"],
-				desc = L["Shown when your target is first in line."],
 				order = 53,
 				hidden = NoOthers,
 				get = pGet,
@@ -764,7 +774,6 @@ function Page.BuildAdvancedTab()
 			reasonAsked = {
 				type = "input",
 				name = L["For someone who asked in chat"],
-				desc = L["Shown for someone who asked in chat."],
 				order = 55,
 				hidden = NoOthers,
 				get = pGet,
@@ -774,7 +783,6 @@ function Page.BuildAdvancedTab()
 			reasonSelf = {
 				type = "input",
 				name = L["For my own buff"],
-				desc = L["Shown when the prompt offers you your own buff."],
 				order = 55.5,
 				hidden = NoOwnEntry,
 				get = pGet,
@@ -793,7 +801,6 @@ function Page.BuildAdvancedTab()
 			reasonUnknown = {
 				type = "input",
 				name = L["When the game hides their buffs"],
-				desc = L["Shown when the game hides whether they already have it."],
 				order = 59,
 				-- Your own buffs are never offered on a reading the game
 				-- withholds, so this line is only ever about somebody else.

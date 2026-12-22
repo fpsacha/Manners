@@ -426,7 +426,6 @@ function Page.BuildLookTab()
 			accentMode = {
 				type = "select",
 				name = L["Put the colour on"],
-				desc = L["Where the reason's colour is drawn."],
 				order = 26,
 				-- A look with one place for it offers that place and None
 				-- (Looks.AccentKind); what was picked for another look is kept.

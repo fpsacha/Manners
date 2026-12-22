@@ -77,7 +77,8 @@ MIN_RATIO = 4.5
 TOL = 0.5
 STATES = ("combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
-          "platesoff", "learned", "firstrun", "look", "earlier", "tab", "submenus", "record", "pick", "banner", "strip")
+          "platesoff", "learned", "firstrun", "look", "earlier", "tab", "submenus", "record", "pick", "banner", "strip",
+          "small")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
 # the list for those languages; the Latin faces after them, for what is left.
@@ -1139,7 +1140,9 @@ class Checker:
         boxes = []
         lay = self.scene.layouts.get(rid)
         if lay:
-            boxes.append(lay.ink())
+            # A box draws its own text no further than its edges.
+            ink = lay.ink()
+            boxes.append(intersect(ink, self.geo.rect(rid)) if ink and r["kind"] == "EditBox" else ink)
         # A control with nothing of its own to draw -- no art, no words, no
         # frame inside it -- is a place to click laid over what is there (the
         # footer's line has one over the author's name), not a row that can
@@ -1313,7 +1316,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "record", "pick", "banner"):
+        if name in ("search", "sub", "look", "tab", "record", "pick", "banner", "small"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the sub-division's key, e.g. who.myself"))
@@ -1362,13 +1365,19 @@ def render(args):
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     tiles, total, failed = [], 0, 0
-    for page in pages:
-        name = page + ("-" + label if label else "")
+    # A page's other tabs come behind it, once it has said which it has.
+    todo = [(page, "") for page in pages]
+    while todo:
+        page, tab = todo.pop(0)
+        name = page + ("-" + label if label else "") + ("-" + tab if tab else "")
         path = os.path.join(out, name + ".png")
-        snap, findings, err = draw_one(R, R["page"](page, spec), path, args.check)
+        state = "\n".join(x for x in (spec, "sub\t" + tab if tab else "") if x)
+        snap, findings, err = draw_one(R, R["page"](page, state), path, args.check)
+        if args.tabs and not tab and not err:
+            todo[:0] = [(page, key) for key in (snap.get("tabs") or [])[1:]]
         if err:
             failed += 1
-            print("  %-12s could not be drawn: %s" % (page, err))
+            print("  %-12s could not be drawn: %s" % (tab or page, err))
             continue
         shown = snap.get("page")
         if shown and shown != page:
@@ -1379,11 +1388,11 @@ def render(args):
         for n in snap.get("notes") or []:
             extra += "  (" + n + ")"
         count = "" if findings is None else "  %d finding(s)" % len(findings)
-        print("  %-12s %s%s%s" % (page, rp.shown_path(path), count, extra))
+        print("  %-12s %s%s%s" % (tab or page, rp.shown_path(path), count, extra))
         if findings:
             report(page, findings)
             total += len(findings)
-        tiles.append(rp.labelled(Image.open(path).convert("RGB"), page, " ".join(
+        tiles.append(rp.labelled(Image.open(path).convert("RGB"), tab or page, " ".join(
             x for x in (args.cls, args.locale or "enUS", label) if x)))
     if tiles:
         rp.sheet(tiles, 2, heading="Manners options -- %s %s%s" % (
@@ -1456,7 +1465,9 @@ def main():
                          "banner SIZE (the achievements' notice over the window, small, large, or rank), "
                          "strip (three pinned goals on screen, over the window), "
                          "tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
+                         "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
+    ap.add_argument("--tabs", action="store_true", help="every tab of a page, not only the one it opens on")
     ap.add_argument("--check", action="store_true", help="list faults and exit 1 if there are any")
     ap.add_argument("--demo", action="store_true", help="draw and check the demo windows instead")
     args = ap.parse_args()

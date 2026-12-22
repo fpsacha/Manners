@@ -13,7 +13,7 @@ local L = ns.L
 local Copy = {}
 ns.LedgerCopy = Copy
 
-local WIDTH, HEIGHT, PAD = 380, 420, 20
+local WIDTH, HEIGHT, PAD = 440, 420, 20
 local INNER = WIDTH - 2 * PAD
 local window
 

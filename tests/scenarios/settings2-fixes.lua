@@ -3,7 +3,7 @@
 -- Mock.setFlavour, so it also judges on Forever whatever the run's client is).
 --
 --   * /manners off typed in a fight, and the launcher's middle click, said
---     only "disabled." / "switched off from the launcher" while the prompt's
+--     only "switched off" / "switched off from the launcher" while the prompt's
 --     secure button still held the macro the fight froze: a keypress goes on
 --     casting /target + /cast at that person until the fight ends (the panel
 --     paints "a press still casts / switched off: it goes after this fight", the
@@ -68,7 +68,7 @@ local HELD = "a press still casts it"
 
 for _, flavour in ipairs(FLAVOURS) do
 	-- The fault: the fight froze the macro on the button, /manners off cannot
-	-- clear it, and the line said only "disabled."
+	-- clear it, and the line said only that it is off
 	local scenario = "settings2-fix: " .. flavour .. ": /manners off in a fight says a press still casts what the fight froze"
 	armed(scenario, flavour, function(ns, button, macro)
 		Mock.inCombat = true
@@ -76,7 +76,7 @@ for _, flavour in ipairs(FLAVOURS) do
 		ns.addon:HandleSlash("off")
 		ns.addon:Tick()
 		if button:GetAttribute("macrotext1") ~= macro then
-			fail(scenario, "SKIPPED -- the button was disarmed in the fight, so \"disabled.\" is true")
+			fail(scenario, "SKIPPED -- the button was disarmed in the fight, so the plain line is true")
 		elseif not said():find(HELD, 1, true) then
 			fail(scenario, "/manners off in a fight said only " .. ("%q"):format(said())
 				.. " while the button is still armed (" .. macro:gsub("\n", " | ") .. "): a press casts")
@@ -94,8 +94,8 @@ for _, flavour in ipairs(FLAVOURS) do
 			fail(scenario, "SKIPPED -- the button was still armed after /manners off out of a fight")
 		elseif said():find(HELD, 1, true) then
 			fail(scenario, "/manners off out of a fight says a press still casts: " .. said())
-		elseif not said():find("disabled.", 1, true) then
-			fail(scenario, "/manners off out of a fight no longer says it is disabled: " .. said())
+		elseif not said():find("no prompt until", 1, true) then
+			fail(scenario, "/manners off out of a fight no longer says it is off: " .. said())
 		end
 	end)
 
@@ -115,8 +115,8 @@ for _, flavour in ipairs(FLAVOURS) do
 		ns.addon:HandleSlash("off")
 		if said():find(HELD, 1, true) then
 			fail(scenario, "nothing is armed, yet /manners off says a press still casts: " .. said())
-		elseif not said():find("disabled.", 1, true) then
-			fail(scenario, "/manners off with nothing armed no longer says it is disabled: " .. said())
+		elseif not said():find("no prompt until", 1, true) then
+			fail(scenario, "/manners off with nothing armed no longer says it is off: " .. said())
 		end
 	end)
 

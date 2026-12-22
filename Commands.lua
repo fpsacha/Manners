@@ -890,11 +890,11 @@ local function SaySnoozeStarted(minutes)
 	local db = addon.db.profile
 	if minutes == ns.SNOOZE_SESSION then
 		if not db.enabled then
-			addon:Print(L["snoozed until you log out -- though Manners is switched off, so no prompt appears either way."])
+			addon:Print(L["snoozed until you log out or reload -- though Manners is switched off, so no prompt appears either way."])
 		elseif InCombatLockdown() then
-			addon:Print(L["snoozed until you log out. In a fight the prompt stays as the fight found it, and follows the snooze once this one ends. |cffffd100/manners snooze off|r ends it."])
+			addon:Print(L["snoozed until you log out or reload. In a fight the prompt stays as the fight found it, and follows the snooze once this one ends. |cffffd100/manners snooze off|r ends it."])
 		elseif not db.prompt.locked then
-			addon:Print(L["snoozed until you log out. The prompt is unlocked, so it stays up to be dragged and casts nothing; once you lock it, it stays away. |cffffd100/manners snooze off|r ends it."])
+			addon:Print(L["snoozed until you log out or reload. The prompt is unlocked, so it stays up to be dragged and casts nothing; once you lock it, it stays away. |cffffd100/manners snooze off|r ends it."])
 		else
 			addon:Print(L["snoozed until you log out or reload -- no prompt until then. |cffffd100/manners snooze off|r ends it."])
 		end
@@ -1988,7 +1988,7 @@ ns.COMMANDS = {
 	{ word = "on", group = "everyday", help = L["turn the addon on"] },
 	{ word = "off", group = "everyday", help = L["turn it off"] },
 	{ word = "snooze", group = "everyday", args = " [minutes||off]",
-		help = L["hide the prompt for a while -- 15 minutes unless you say"] },
+		help = L["hide the prompt for a while: 15 minutes, or as long as you say"] },
 	{ word = "test", group = "everyday", help = L["show a sample of the prompt for a moment"] },
 	-- "ledger", not "log" (still taken), which reads like the click log.
 	{ word = "ledger", group = "everyday",
@@ -2005,13 +2005,13 @@ ns.COMMANDS = {
 	{ word = "allow", group = "everyday", args = " <name>",
 		help = L["take somebody off the never-offer list"] },
 	-- These flip a setting, so they say "switch"; on or off after the word sets it.
-	{ word = "restore", group = "setup", args = " [on||off]", help = L["switch handing your target back after buffing on or off"] },
-	{ word = "verbose", group = "setup", args = " [on||off]", help = L["switch the chat lines about who buffed you on or off"] },
+	{ word = "restore", group = "setup", args = " [on||off]", help = L["switch on or off: your target handed back after a buff"] },
+	{ word = "verbose", group = "setup", args = " [on||off]", help = L["switch on or off: the chat lines about who buffed you"] },
 	{ word = "quiet", group = "setup", args = " [on||off]", help = L["hide all Manners messages in your chat window, or show them again"] },
 	{ word = "export", group = "share", help = L["copy these settings as one line of text"] },
 	{ word = "import", group = "share", args = " <text||undo>",
 		help = L["use settings somebody exported, or undo the last import"] },
-	{ word = "debug", group = "trouble", help = L["what your class and this build allow"] },
+	{ word = "debug", group = "trouble", help = L["everything Manners sees and decides right now, for a bug report"] },
 	{ word = "bug", group = "trouble",
 		help = L["open Report a bug: what went wrong, a link to GitHub and the report to paste"] },
 	{ word = "mark", group = "trouble", help = L["mark this moment for a bug report, even in a fight"] },
@@ -2488,7 +2488,7 @@ function addon:HandleSlash(rawInput)
 		ns.RepaintOptions()
 	elseif input == "on" then
 		db.enabled = true
-		self:Print(L["enabled."])
+		self:Print(L["switched on."])
 	elseif input == "off" then
 		db.enabled = false
 		ns.Prompt:Refresh()
@@ -2501,7 +2501,7 @@ function addon:HandleSlash(rawInput)
 		if type(armed) == "string" and armed ~= "" then
 			self:Print(L["Switched off -- the prompt stays as it is until this fight ends, and a press still casts it."])
 		else
-			self:Print(L["disabled."])
+			self:Print(L["switched off -- no prompt until |cffffd100/manners on|r."])
 		end
 	elseif input == "never" then
 		-- The name is `rest`, kept as typed: a surname or a realm is part of it.

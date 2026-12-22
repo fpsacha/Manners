@@ -1041,17 +1041,12 @@ end
 -- ctx.Relayout to place the page again round it. Without it the row grew
 -- inside a slot laid out for its old height, over the row under it.
 --
--- AceDBOptions' New box, which the mock's stand-in for the library does not
--- build, is put in as the library defines it.
+-- The New profile box is the page's own (AutoProfile.lua), awake though the
+-- mock's database has none of the library's calls.
 do
 	local scenario = "window: a refusal under a box lays the page out again round it"
 	with(scenario, {}, function(ns, UI)
-		local profiles = ns.optionsTable.args.profiles
-		profiles.handler = profiles.handler or {}
-		profiles.handler.SetProfile = function() end
-		profiles.args.new = { order = 30, type = "input", name = "New", desc = "Create a new empty profile.",
-			get = false, set = "SetProfile", usage = "Profile names cannot be longer than 50 characters.",
-			validate = function(_, text) return #text > 0 and #text <= 50 end }
+		ns.optionsTable.args.profiles.args.new.disabled = nil
 		ns.OpenOptions("profiles")
 		local w = UI.Where("profiles.new")
 		local row = w and w.e.row
