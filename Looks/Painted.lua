@@ -266,7 +266,8 @@ function Painted.IconSize(p, g, fill)
 	local size = 2 * g.socketR * (fill or ICON_FILL)
 	local asked = tonumber(p and p.iconSize)
 	if asked and asked > 0 then
-		local scale = math.max(0.5, math.min(1.25, asked / math.min(30, ns.IconCeiling(p))))
+		local most = ns.IconCeiling(p)
+		local scale = math.max(0.5, math.min(1.25, math.min(asked, most) / math.min(30, most)))
 		size = math.min(2 * g.socketR, size * scale)
 	end
 	return size

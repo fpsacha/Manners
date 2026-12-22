@@ -29,7 +29,7 @@ _m(PANEL, "\t\tfunction Framed:Socket(p, g)\n\t\t\tlocal size = Painted.IconSize
 _m(PANEL, "\t\tfunction Minimal:Socket(p, g)\n\t\t\tlocal size = Painted.IconSize(p, g, ICON_FILL)\n",
    "\t\tfunction Minimal:Socket(p, g)\n\t\t\tlocal size = 2 * g.socketR * ICON_FILL\n",
    "Icon size does nothing on Minimal", ICON)
-_m(PAINT, "asked / math.min(30, ns.IconCeiling(p))", "asked / 30",
+_m(PAINT, "math.min(asked, most) / math.min(30, most)", "asked / 30",
    "an icon held down by a small prompt drawn small in its socket", ICON)
 
 # ------------------------------------------------ the cards' pictures
