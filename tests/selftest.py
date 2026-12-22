@@ -1644,7 +1644,7 @@ mutate("Prompt/Refresh.lua",
 			-- The queue's own entry, not merely the name: a paint of the copy
 			-- the hold kept is never a paint from the queue.
 			inQueue = inQueue or entry == top
-		else
+		elseif not (covers and covers[entry.name]) then
 			others = others + 1""",
        """		if false then
 			inQueue = inQueue or entry == top

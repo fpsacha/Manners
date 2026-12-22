@@ -223,6 +223,8 @@ local function GroupTooltipLines(entry, group, brief)
 		GameTooltip:AddLine(L["It returns the favour to %s as well."]:format(table.concat(owedNames, ", ")),
 			1, 0.78, 0.3, true)
 	end
+	-- One person's buff that lands on them all takes no reagent (Refresh.lua, MarkWide).
+	if entry.wide then return end
 	-- Forever's Reagent Economy: the cast uses none (GroupBuffs.lua).
 	if group.reagentWaived then
 		GameTooltip:AddLine(L["No reagent needed."], 0.7, 0.7, 0.7, true)
@@ -379,8 +381,9 @@ do
 			ns.EntrySpellName(S.current), 1, 1, 1, 0.8, 0.8, 0.8)
 		-- One cast for many says who it covers and what it costs; the one
 		-- person's reading is not the story there.
-		if S.current.groupCast then
-			GroupTooltipLines(S.current, S.current.groupCast, brief)
+		local many = S.current.groupCast or S.current.wide
+		if many then
+			GroupTooltipLines(S.current, many, brief)
 		else
 			PersonTooltipLines(S.current, brief)
 		end
@@ -436,7 +439,7 @@ do
 		-- A group cast is skipped whole, and "never" lists only the person it
 		-- is aimed at (OnPostClick), which the lines say rather than leave to
 		-- a guess.
-		local group = S.current.groupCast
+		local group = many
 		-- Your own buff: a right-click skips that buff alone, ctrl-right-click
 		-- all of yours (OnPostClick).
 		local ownBuff = not group and S.current.reason == "self" and not S.current.cure

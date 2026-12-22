@@ -79,8 +79,9 @@ function Prompt:ReasonText(entry)
 	-- Care for a hunter's pet, or a moment with it (HunterPet.lua).
 	if entry.care or entry.bond then return ns.Beast.Reason(entry) end
 	-- A group cast's second line is what it is and for how many, which no
-	-- reason line the player wrote can say.
-	local group = entry.groupCast
+	-- reason line the player wrote can say. So is that of a press that lands on
+	-- everybody (Refresh.lua, MarkWide).
+	local group = entry.groupCast or entry.wide
 	if group then
 		local missing, low = group.missing or 0, group.low or 0
 		local spell = ns.EntrySpellName(entry)
@@ -253,9 +254,11 @@ function Prompt:MovedOn(top)
 	-- A group cast by whom it lands on and what it is: the entry is a copy of
 	-- one member, and the next press casts the group spell on them all, with
 	-- its reagent.
-	if top.groupCast then
+	self:MarkWide(top, S.pickedFrom)
+	local many = top.groupCast or top.wide
+	if many then
 		ns.addon:Print(L["the prompt has moved on to |cffffffff%s|r -- press again to cast |cffffffff%s|r on them all."]
-			:format(top.groupCast.label or "?", ns.EntrySpellName(top)))
+			:format(many.label or "?", ns.EntrySpellName(top)))
 		return
 	end
 	-- A thank-you (ThankPress.lua): the next press thanks them, and casts nothing.

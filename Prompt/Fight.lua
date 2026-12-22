@@ -437,6 +437,7 @@ function Prompt:ArmFightRota()
 				local at = #entries + 1
 				entries[at], records[at], texts[at] = entry, record or false, text
 				Reaches(entry)
+				self:MarkWide(entry, queue)
 			end
 		end
 	end

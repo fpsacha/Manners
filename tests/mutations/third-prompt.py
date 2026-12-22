@@ -106,3 +106,53 @@ mutate("Prompt/Paint.lua",
        "\tif not S.outcomeKind or S.outcomeHold then return end\n",
        "third-prompt: a landing is held as long as a refusal",
        expect="third-prompt: a buff that landed is off the screen as soon as ever", script=S)
+
+# ------------------------------------------------ the list
+mutate("Prompt/Rows.lua",
+       "\t\tif row.held and type(row.heldListed) == \"number\" then last = math.max(last, row.heldListed) end\n",
+       "\t\tif row.held and S.queueAbove and type(row.heldListed) == \"number\" then last = math.max(last, row.heldListed) end\n",
+       "third-prompt: a blank line under the cursor costs the list its last name",
+       expect="third-prompt: the list keeps everybody waiting while the cursor holds a line whose person left", script=S)
+
+# ------------------------------------------------ one press for them all
+WIDE = "third-prompt: one press for the whole group is one offer, for Battle Shout"
+mutate(REFRESH,
+       "\tif top.reason ~= \"group\" or not (covers or top.buff.selfCast) then return covers end\n",
+       "\tif true then return covers end\n",
+       "third-prompt: a shout is shown under one person's name",
+       expect=WIDE, script=S)
+mutate(REFRESH,
+       "\t\telseif not (covers and covers[entry.name]) then\n",
+       "\t\telse\n",
+       "third-prompt: everybody a shout reaches is counted as waiting",
+       expect=WIDE, script=S)
+mutate(REFRESH,
+       "\tif top.reason ~= \"group\" or not (covers or top.buff.selfCast) then return covers end\n",
+       "\tif not (covers or top.buff.selfCast) then return covers end\n",
+       "third-prompt: who buffed you is lost behind the party",
+       expect="third-prompt: who buffed you keeps their name over a shout for everybody", script=S)
+mutate(REFRESH,
+       "\t\tif entry.name ~= top.name and entry.inGroup and not entry.groupCast\n",
+       "\t\tif entry.name ~= top.name and not entry.groupCast\n",
+       "third-prompt: a passer-by counts as reached by a group's buff",
+       expect="third-prompt: somebody the press does not reach is still counted and listed", script=S)
+mutate(REFRESH,
+       "\ttop.display = not inRaid and L[\"Your party\"] or ns.PARTY_IS_SUBGROUP and L[\"Your group\"] or L[\"Your raid\"]\n",
+       "\ttop.display = L[\"Your party\"]\n",
+       "third-prompt: a raid's shout is said to be the party's",
+       expect="third-prompt: one press for the whole group is one offer, for Battle Shout in a raid", script=S)
+mutate("GroupBuffs.lua",
+       "\tlocal group = entry and (entry.groupCast or entry.wide)\n",
+       "\tlocal group = entry and entry.groupCast\n",
+       "third-prompt: a skip of the whole party's shout skips one of them",
+       expect="third-prompt: a right-click on the whole party's shout skips it for all of them", script=S)
+mutate("Prompt/Button.lua",
+       "\t\tlocal many = S.current.groupCast or S.current.wide\n",
+       "\t\tlocal many = S.current.groupCast\n",
+       "third-prompt: the tooltip of a shout is about one person",
+       expect=WIDE, script=S)
+mutate("Prompt/Press.lua",
+       "\t\tif not fresh and wide then fresh = top end\n",
+       "",
+       "third-prompt: a press on your party is turned away for another of them",
+       expect="third-prompt: a press on your party goes out though the one it was aimed at has the buff now", script=S)

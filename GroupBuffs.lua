@@ -820,7 +820,7 @@ end
 -- the skip was of this cast, and a priest's Divine Spirit for them stands.
 -- keepLonger, so a longer block already standing is never cut short.
 function ns.SkipGroupCast(entry)
-	local group = entry and entry.groupCast
+	local group = entry and (entry.groupCast or entry.wide)
 	if not (group and entry.buff) then return end
 	for _, name in ipairs(group.members) do
 		ns.MarkSkipped(name, entry.buff.key, ns.SkipSeconds(), true)

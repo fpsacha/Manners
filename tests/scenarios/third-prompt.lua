@@ -344,3 +344,141 @@ with("third-prompt: a buff that landed is off the screen as soon as ever", funct
 	Mock.runTimers(0.7)
 	if shown(ns) then fail(scenario, "seven tenths of a second on, the prompt says " .. lines(ns)) end
 end, { people = ONE })
+
+-- ------------------------------------------------------------ the list
+-- Everybody owed but Anna, who is on the prompt; `people` is the scenario's own, to
+-- be taken off or added to as it goes.
+local function listed(ns)
+	local out = {}
+	for i, fs in ipairs(ns.Prompt.regions.queueRows) do out[i] = line(fs) end
+	return out
+end
+local function four()
+	return { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" }, nameplate3 = { "Corwin", "Ash" },
+		nameplate4 = { "Dain", "Wood" } }
+end
+local function listOn(ns, p)
+	p.showQueue, p.queueRows, p.clickRows = true, 3, true
+end
+
+-- The line under the cursor stays, blank, when its person leaves; it took one of the
+-- two lines left, and the last name fell off the list.
+do
+	local people = four()
+	with("third-prompt: the list keeps everybody waiting while the cursor holds a line whose person left", function(ns, scenario)
+		local rows, first = listed(ns), ns.Prompt:Regions().rowButtons[1]
+		local gone, unit = rows[1]:match("^(%S+ %S+)"), nil
+		for token, who in pairs(people) do if who[1] .. " " .. who[2] == gone then unit = token end end
+		if not (unit and rows[2] ~= "" and rows[3] ~= "") then fail(scenario, "SKIPPED -- the list is " .. table.concat(rows, " | ")) return end
+		first.scripts.OnEnter(first)
+		people[unit] = nil
+		ns.nameplateUnits[unit] = nil
+		ns.owed[gone] = nil
+		wipe(ns.passersBy)
+		ns.Prompt:Refresh()
+		local now = listed(ns)
+		if now[1] ~= "" then fail(scenario, "SKIPPED -- the line under the cursor is not blank: " .. table.concat(now, " | ")) return end
+		if now[2] == "" or now[3] == "" then fail(scenario, "two are waiting and the list is " .. table.concat(now, " | ")) end
+		first.scripts.OnLeave(first)
+	end, { people = people, setup = listOn })
+end
+
+-- ------------------------------------------------------------ one press for them all
+-- A shout, and on Mists and retail every buff on a group member, lands on the whole
+-- group: the prompt named one of them, listed the rest as waiting and counted three
+-- presses more that never came.
+local PARTY = { party1 = { "Brannoc", "" }, party2 = { "Corwin", "" }, party3 = { "Gwen", "" }, party4 = { "Lysa", "" } }
+local KNOWN = { WARRIOR = { 6673, 5242, 6192, 11549, 11550, 11551, 25289 }, MAGE = { 1459, 1460, 1461, 10156, 10157, 79058 } }
+
+-- `opts.class` and `opts.flavour`; `opts.more` other people on nameplates.
+local function party(scenario, body, opts)
+	local people = {}
+	for unit, who in pairs(PARTY) do people[unit] = who end
+	for unit, who in pairs(opts.more or {}) do people[unit] = who end
+	local known = {}
+	for _, id in ipairs(KNOWN[opts.class]) do known[id] = true end
+	with(scenario, body, { people = people, owed = opts.owed or {}, class = opts.class, flavour = opts.flavour,
+		globals = { "IsSpellKnown", "IsPlayerSpell", "UnitInParty", "UnitClass", "UnitAffectingCombat", "IsInRaid" },
+		before = function()
+			Mock.groupSize = 5
+			Mock.playerHeld = {}
+			_G.IsSpellKnown = function(id) return known[id] == true end
+			_G.IsPlayerSpell = _G.IsSpellKnown
+			_G.UnitInParty = function(unit) return type(unit) == "string" and unit:find("^party") ~= nil end
+			_G.UnitClass = function(unit)
+				if unit == "player" then return opts.class, opts.class end
+				return "PRIEST", "PRIEST"
+			end
+			_G.UnitAffectingCombat = function() return false end
+			if opts.before then opts.before() end
+		end,
+		setup = function(ns, p)
+			listOn(ns, p)
+			p.showCount = true
+			ns.db.profile.sources.self = false
+			ns.db.profile.sources.group = true
+			Mock.advance(4)
+		end })
+end
+local function count(ns) return (line(ns.Prompt:Regions().count):gsub("^%+", "")) end
+
+for _, case in ipairs({
+	{ "Battle Shout", { class = "WARRIOR", flavour = "vanilla" }, "Your party / Battle Shout -- 4 missing" },
+	{ "a buff on Mists", { class = "MAGE", flavour = "mists" }, "Your party / Arcane Intellect -- 4 missing" },
+	{ "Battle Shout in a raid", { class = "WARRIOR", flavour = "vanilla" }, "Your group / Battle Shout -- 4 missing", true },
+	{ "a buff in a raid on Mists", { class = "MAGE", flavour = "mists" }, "Your raid / Arcane Intellect -- 4 missing", true },
+}) do
+	party("third-prompt: one press for the whole group is one offer, for " .. case[1], function(ns, scenario)
+		-- The same four people, in a raid: the walk of a raid's own tokens is not the matter here.
+		if case[4] then
+			local queue = ns.BuildQueue()
+			ns.BuildQueue = function() return queue end
+			_G.IsInRaid = function() return true end
+			ns.Prompt:Refresh()
+		end
+		if lines(ns) ~= case[3] then fail(scenario, "the prompt says " .. lines(ns)) end
+		if count(ns) ~= "" then fail(scenario, count(ns) .. " more are counted behind one press for them all") end
+		if listed(ns)[1] ~= "" then fail(scenario, "the list under it holds " .. table.concat(listed(ns), " | ")) end
+		-- The press still settles everybody it lands on.
+		if #(ns.Prompt.state.pickedFrom or {}) ~= 4 then fail(scenario, "the press is judged against " .. #(ns.Prompt.state.pickedFrom or {})) end
+		local tip = hover(ns)
+		if not tip:find("4 in your ", 1, true) then fail(scenario, "the tooltip says " .. tip) end
+	end, case[2])
+end
+
+party("third-prompt: who buffed you keeps their name over a shout for everybody", function(ns, scenario)
+	if not lines(ns):find("Gwen / ", 1, true) then fail(scenario, "Gwen buffed you, and the prompt says " .. lines(ns)) end
+	if count(ns) ~= "" then fail(scenario, count(ns) .. " more are counted, whom the same shout reaches") end
+end, { class = "WARRIOR", flavour = "vanilla", owed = { "Gwen" } })
+
+party("third-prompt: somebody the press does not reach is still counted and listed", function(ns, scenario)
+	ns.db.profile.sources.strangers = true
+	ns.Prompt:Refresh()
+	if not lines(ns):find("Your party", 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
+	if count(ns) ~= "1" or not listed(ns)[1]:find("Zed", 1, true) then
+		fail(scenario, "a passer-by waits as well, and the prompt counts " .. count(ns) .. ": " .. table.concat(listed(ns), " | "))
+	end
+end, { class = "MAGE", flavour = "mists", more = { nameplate1 = { "Zed", "Wood" } } })
+
+party("third-prompt: a right-click on the whole party's shout skips it for all of them", function(ns, scenario)
+	Mock.printed = {}
+	ns.db.profile.verbose = true
+	H.pressButton(ns, "RightButton")
+	ns.addon:Tick()
+	if shown(ns) then fail(scenario, "skipped, and the prompt is back with " .. lines(ns)) end
+	if not table.concat(Mock.printed, "\n"):find("your party", 1, true) then
+		fail(scenario, "chat says " .. table.concat(Mock.printed, " / "))
+	end
+end, { class = "WARRIOR", flavour = "vanilla" })
+
+party("third-prompt: a press on your party goes out though the one it was aimed at has the buff now", function(ns, scenario)
+	local first = ns.Prompt.state.current and ns.Prompt.state.current.name
+	if not lines(ns):find("Your party", 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
+	ns.db.profile.verbose = true
+	ns.BlockPerson(first)
+	Mock.printed = {}
+	local ran = H.pressButton(ns)
+	if not (ran and ran:find("/cast", 1, true)) or ran:find(first, 1, true) then
+		fail(scenario, "the press ran " .. tostring(ran) .. ", and chat says " .. table.concat(Mock.printed, " / "))
+	end
+end, { class = "MAGE", flavour = "mists" })

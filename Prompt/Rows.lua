@@ -223,10 +223,10 @@ function Prompt:HoldRows(rows)
 	end
 	if not (any and rows) then return rows end
 	local out, used, last = {}, {}, #rows
+	-- As many lines as there were when the cursor came: a held line left blank
+	-- takes one, and somebody still waiting fell off the end of the list.
 	for _, row in ipairs(slots) do
-		if row.held and S.queueAbove and type(row.heldListed) == "number" then
-			last = math.max(last, row.heldListed)
-		end
+		if row.held and type(row.heldListed) == "number" then last = math.max(last, row.heldListed) end
 	end
 	for i, row in ipairs(slots) do
 		local name = row.held

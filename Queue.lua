@@ -2657,6 +2657,7 @@ local function LandsOnParty(entry)
 	return ns.WIDE_CASTS == true and entry.inGroup == true and not entry.groupCast
 		and not buff.alone and not buff.own
 end
+ns.LandsOnParty = LandsOnParty
 
 -- Whether the prompt must let go of this entry for PvP: the last scan held
 -- its person back -- which the prompt, having just scanned, is asking about

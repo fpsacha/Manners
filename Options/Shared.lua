@@ -409,7 +409,8 @@ function Page.RightNow()
 	local others = 0
 	local queue = prompt.state and prompt.state.pickedFrom
 	for _, entry in ipairs(type(queue) == "table" and queue or {}) do
-		if entry.name ~= showing.name then others = others + 1 end
+		-- Nor whoever the same press lands on (Prompt/Refresh.lua, MarkWide).
+		if entry.name ~= showing.name and not (showing.wide and showing.wide.covers[entry.name]) then others = others + 1 end
 	end
 	local who = tostring(showing.display or showing.short or showing.name)
 	local spell = (ns.EntrySpellName and ns.EntrySpellName(showing)) or (showing.buff and ns.BuffName(showing.buff)) or "?"

@@ -10,6 +10,7 @@ local HideQueue, Substitute, SetLine, ShowChip = lib.HideQueue, lib.Substitute, 
 local ClearHold, LightFuse, NoteVerdicts, Retired = lib.ClearHold, lib.LightFuse, lib.NoteVerdicts, lib.Retired
 local CursorHolds, ArmingForFight, EMPTY_FUSE_SECONDS = lib.CursorHolds, lib.ArmingForFight, lib.EMPTY_FUSE_SECONDS
 local FullEffects, OutroAlpha, EntryIcon = lib.FullEffects, lib.OutroAlpha, lib.EntryIcon
+local RemainingText = lib.RemainingText
 local ForFight = lib.ForFight
 
 -- Who was last painted on the panel, by name, and why they were on it.
@@ -133,6 +134,47 @@ do
 			return listed
 		end
 	end
+end
+
+-- Who else in the queue one press on `top` lands on (a shout; on Mists and
+-- retail any buff on a group member), as [name] = true, or nil: they are not
+-- listed or counted, since no press of theirs comes. Only the person a press is
+-- aimed at was named, and three more counted behind them. Kept on the entry as
+-- `wide`, in a group cast's own terms (GroupBuffs.lua: missing, low, label,
+-- members), and the group named in the person's place, unless they are on the
+-- prompt for a reason of their own (they buffed you, they are your target).
+-- Counted are the ones read as missing it or running out, as the line says; with
+-- nothing read of the one aimed at, the prompt goes on naming them. A buff of your
+-- class alone: not a resurrection, a cure or a favour, which are for one person.
+function Prompt:MarkWide(top, queue)
+	if top.wide then top.wide, top.display = nil, nil end
+	if not (top.buff and ns.LandsOnParty(top) and ns.FindBuff(ns.caps.class, top.buff.key)) then return nil end
+	local covers, names, missing, low = nil, {}, 0, 0
+	local function Count(entry)
+		if RemainingText(entry.remaining) then
+			low = low + 1
+		elseif entry.known == false then
+			missing = missing + 1
+		end
+	end
+	for _, entry in ipairs(queue or {}) do
+		if entry.name ~= top.name and entry.inGroup and not entry.groupCast
+			and entry.reason ~= "self" and entry.ranged ~= false
+			and entry.buff and entry.buff.key == top.buff.key then
+			covers = covers or {}
+			covers[entry.name] = true
+			names[#names + 1] = entry.name
+			Count(entry)
+		end
+	end
+	if top.reason ~= "group" or not (covers or top.buff.selfCast) then return covers end
+	if top.known ~= false and not RemainingText(top.remaining) then return covers end
+	Count(top)
+	local inRaid = ns.plain(IsInRaid and IsInRaid()) == true
+	top.wide = { covers = covers or {}, members = names, missing = missing, low = low,
+		label = not inRaid and L["your party"] or ns.PARTY_IS_SUBGROUP and L["your group"] or L["your raid"] }
+	top.display = not inRaid and L["Your party"] or ns.PARTY_IS_SUBGROUP and L["Your group"] or L["Your raid"]
+	return covers
 end
 
 function Prompt:RefreshPanel()
@@ -449,14 +491,16 @@ function Prompt:RefreshPanel()
 	-- Who else is waiting, which of them are listed, and whether the pick is in
 	-- the queue: counted, not read off queue order, because the pick is not
 	-- always queue[1] (ties keep the current one; a held one may be absent).
+	-- Nor anybody the press on the pick lands on too (MarkWide).
 	local rows, others, inQueue = {}, 0, false
 	local wanted = (p.showQueue and p.queueRows) or 0
+	local covers = self:MarkWide(top, queue)
 	for _, entry in ipairs(queue) do
 		if entry.name == top.name then
 			-- The queue's own entry, not merely the name: a paint of the copy
 			-- the hold kept is never a paint from the queue.
 			inQueue = inQueue or entry == top
-		else
+		elseif not (covers and covers[entry.name]) then
 			others = others + 1
 			if #rows < wanted then
 				-- The name and the words apart: PaintQueue colours the words
@@ -485,7 +529,9 @@ function Prompt:RefreshPanel()
 	if Prompt.armedForFight == true and not InCombatLockdown() then S.fightQueue = queue end
 
 	local wasHidden = not R.button:IsShown()
-	local isNew = top.name ~= lastTop
+	-- One cast for the group is the same offer whoever of them it is aimed at.
+	local offered = top.wide and "\0" .. top.buff.key or top.name
+	local isNew = offered ~= lastTop
 	if isNew then
 		ns.Trail("prompt", ("on the prompt: %s, %s"):format(tostring(top.buff and top.buff.key),
 			tostring(top.reason)), top.name)
@@ -493,7 +539,7 @@ function Prompt:RefreshPanel()
 	-- The moment somebody becomes owed, which includes a passer-by already on
 	-- the panel who then buffs you.
 	local becameOwed = top.reason == "owed" and (isNew or lastTopReason ~= "owed")
-	lastTop = top.name
+	lastTop = offered
 	lastTopReason = top.reason
 	-- Narrower again: the favour itself was only just done, keyed on the debt's
 	-- own stamp. A favour first seen while somebody else was on the panel is

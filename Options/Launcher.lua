@@ -175,7 +175,9 @@ local function WhoIsWaiting(limit)
 	ns.Guard("launcher queue", function() queue = ns.BuildQueue() end)
 	for _, entry in ipairs(type(queue) == "table" and queue or {}) do
 		if #list >= limit then break end
-		if entry.name and not seen[entry.name] then
+		-- Nor whoever the press on the one showing lands on too (MarkWide).
+		if entry.name and not seen[entry.name]
+			and not (showing and showing.wide and showing.wide.covers[entry.name]) then
 			seen[entry.name] = true
 			list[#list + 1] = entry
 		end
