@@ -106,9 +106,11 @@ mutate("Favours.lua",
        expect=N + "a landing that is plainly an NPC's is not called unnamed", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
        "favour-caster: the nameplates line is said while the landing waits",
        expect=N + "plates off: the nameplates line waits for the decision and is not said for a named caster", script=S)
@@ -366,7 +368,8 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect=N + "a cast by somebody else costs the pet's listener no protected call", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
        "",
        "favour-caster: a landing too old to match a cast never says the nameplates line",
@@ -745,8 +748,10 @@ mutate("Clicks.lua",
        expect=PETS + ": partypet1", script=S)
 TOLD = N + "a caster a Manners message named is not also called unnamed"
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.claimIgnored and not seen.awaitCast then\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.claimIgnored and not seen.awaitCast then\n",
        "favour-caster: a caster named by a message is called unnamed too",
        expect=TOLD, script=S)
 mutate("Favours.lua",

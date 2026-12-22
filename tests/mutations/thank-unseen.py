@@ -296,7 +296,7 @@ mutate("Favours.lua",
        expect="thank-unseen: classic: off, the log whispers nobody", script=S)
 
 mutate("Favours.lua",
-       "\t\tif Shout(seen.key) or GoesBack(seen) then return end\n",
+       "\t\tif Shout(seen.key) or GoesBack(db, seen) then return end\n",
        "\t\tif Shout(seen.key) then return end\n",
        "thank-unseen: classic: a favour you return whispered too",
        expect="thank-unseen: classic: somebody you will buff back is not whispered", script=S)

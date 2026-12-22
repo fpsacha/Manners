@@ -100,7 +100,8 @@ mutate("Favours.lua",
        expect="a Fortitude from nobody the game would name", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",
        "\t\tif ns.ALL_BUFF_IDS[key] and not seen.claimIgnored then\n"
        "\t\t\tUnnamed(key, seen.unseen)\n\t\tend\n",

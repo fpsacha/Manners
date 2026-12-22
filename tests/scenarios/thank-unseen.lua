@@ -467,8 +467,9 @@ end
 
 -- ------------------------------------------------------------------ what it says
 do
+	-- A mage, who has something to give back: a rogue hears another line (third-favours.lua).
 	local scenario = "thank-unseen: the nameplates line says the emote thanks them"
-	with(scenario, { unseen = true, platesOff = true,
+	with(scenario, { class = "MAGE", unseen = true, platesOff = true,
 		names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bram", "Bold" } } }, function(ns)
 		land(ns, nil)
 		-- Every landing the game names nobody for waits for its window to close before
@@ -484,7 +485,7 @@ end
 
 do
 	local scenario = "thank-unseen: the nameplates line names the switch to a player who thanks"
-	with(scenario, { unseen = false, platesOff = true,
+	with(scenario, { class = "MAGE", unseen = false, platesOff = true,
 		names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bram", "Bold" } } }, function(ns)
 		land(ns, nil)
 		Mock.runTimers(2)   -- the line waits for the window to close, as above

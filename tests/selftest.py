@@ -2880,9 +2880,10 @@ mutate("Favours.lua",
 # A debt filed by hand rather than through NoteFavour -- a prompt that works and
 # a user who is never told why, plus nothing written to disk.
 mutate("Favours.lua",
-       "\tNoteFavour({ key = spellId, name = full, guid = sourceGUID, class = plain(class) }, true)",
+       "\tNoteFavour(seen, true)\n",
        """\tns.owed[full] = { expires = GetTime() + 120, at = GetTime(),
-\t\tguid = sourceGUID, class = plain(class) }""",
+\t\tguid = sourceGUID, class = plain(class) }
+""",
        "the log keeping its own debts",
        expect="a stranger with no nameplate",
        script="runscenarios.py")

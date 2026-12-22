@@ -52,3 +52,136 @@ mutate("Favours.lua",
        "",
        "third-favours: a refused list walked every tick for good",
        expect=N + "a list refused after a fight is asked for a while and then left alone", script=S)
+
+# -------------------------------------------------------- one landing, seen twice
+mutate("Favours.lua",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
+       "\t\tif not source and ns.ALL_BUFF_IDS[key]\n"
+       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
+       "third-favours: classic: a buff the log named is said to have nobody behind it",
+       expect=N + "classic: a buff the combat log named is not said to have nobody behind it", script=S)
+mutate("Favours.lua",
+       "\t\t\tseen.pvp = ns.PvPFlag(unit)\n\t\tend\n\t\tNoteFavour(seen, true)\n",
+       "\t\tend\n\t\tNoteFavour(seen, true)\n",
+       "third-favours: classic: the log's record knows no PvP flag",
+       expect=N + "classic: a flagged player the combat log names is not promised a buff back", script=S)
+mutate("Favours.lua",
+       "\t\t\tseen.level = type(level) == \"number\" and level >= 1 and level or nil\n\t\t\tseen.pvp",
+       "\t\t\tseen.pvp",
+       "third-favours: classic: the log's record knows no level",
+       expect=N + "classic: a low level the combat log names is not promised a buff back", script=S)
+
+# -------------------------------------------------- your own rules hold offers back
+HELD = N + "a favour your own rules hold back is not promised on the prompt"
+mutate("Favours.lua",
+       "\t\t\telseif reachable and HeldHere(db, seen) then\n",
+       "\t\t\telseif false then\n",
+       "third-favours: a prompt your own rules hold back is promised",
+       expect=HELD, script=S)
+mutate("Favours.lua",
+       "\t\tif owed[seen.name] == nil or HeldHere(db, seen) then return false end\n",
+       "\t\tif owed[seen.name] == nil then return false end\n",
+       "third-favours: nobody your rules hold back is whispered a thank-you",
+       expect=HELD, script=S)
+mutate("Favours.lua",
+       "\t\tif ns.SavingMana() and ns.ManaFloorKeeps(db) ~= \"asked\" then return true end\n",
+       "",
+       "third-favours: the mana you keep is left out of the line",
+       expect=HELD + " (keeping your mana)", script=S)
+mutate("Favours.lua",
+       "\t\treturn type(seen.level) == \"number\" and seen.level < (tonumber(f.minLevel) or 1)\n",
+       "\t\treturn false\n",
+       "third-favours: the level rule is left out of the line",
+       expect=HELD + " (below the level)", script=S)
+mutate("Favours.lua",
+       "\t\t\tor (ns.UnitFullName(\"target\") ~= seen.name and ns.UnitFullName(\"focus\") ~= seen.name)) then\n",
+       "\t\t\tor true) then\n",
+       "third-favours: your target is said to be held back too",
+       expect=N + "your target is still promised the prompt in a city that is held back", script=S)
+mutate("Favours.lua",
+       "\t\tif place and place ~= \"world\" and (f.quietTargets",
+       "\t\tif place and (f.quietTargets",
+       "third-favours: a rule for passers-by alone holds a favour's line back",
+       expect=N + "a rule for passers-by alone does not stop a favour's promise", script=S)
+
+# ------------------------------------------------------------ one line for two buffs
+BURST = N + "two buffs from one passer-by are one line in chat"
+mutate("Favours.lua",
+       "(seen.inGroup and LINE_AGAIN or LINE_BURST) then\n",
+       "(seen.inGroup and LINE_AGAIN or 0) then\n",
+       "third-favours: a line for each of a priest's two buffs",
+       expect=BURST, script=S)
+mutate("Favours.lua",
+       "\t\tif speak or burst then owed[seen.name].said = true end\n",
+       "\t\tif speak then owed[seen.name].said = true end\n",
+       "third-favours: the second buff forgets the line said for the first",
+       expect=BURST, script=S)
+
+# -------------------------------------------------- the nameplates line, by who reads it
+PLATES = N + "the nameplates line talks of buffing back only to who does"
+mutate("Hints.lua",
+       "\tif NothingGoesBack(db) then\n",
+       "\tif false then\n",
+       "third-favours: a rogue is told of buffing back",
+       expect=PLATES, script=S)
+mutate("Hints.lua",
+       "\treturn #ns.CastableBuffs() == 0 or ns.OnlyReachesGroup() or db.profile.sources.owed ~= true\n",
+       "\treturn #ns.CastableBuffs() == 0 or ns.OnlyReachesGroup()\n",
+       "third-favours: somebody who returns nothing is told of buffing back",
+       expect=PLATES + " (a mage who returns nothing)", script=S)
+mutate("Hints.lua",
+       "\treturn #ns.CastableBuffs() == 0 or ns.OnlyReachesGroup() or db.profile.sources.owed ~= true\n",
+       "\treturn #ns.CastableBuffs() == 0 or db.profile.sources.owed ~= true\n",
+       "third-favours: a warrior is told of buffing strangers back",
+       expect=PLATES + " (a warrior)", script=S)
+mutate("Hints.lua",
+       "\t\tif prompt.thankEmote == true and prompt.thankUnseen ~= true then\n\t\t\tns.addon:Print(L[\"Manners could not",
+       "\t\tif false then\n\t\t\tns.addon:Print(L[\"Manners could not",
+       "third-favours: a rogue is not told of the switch that thanks them all the same",
+       expect=PLATES + " (a rogue who thanks with an emote)", script=S)
+
+# ------------------------------------------------------------------ player housing
+HOUSE = N + "mainline: a buff in a housing neighborhood is thanked and offered back"
+mutate("Favours.lua",
+       "\t\tif ns.HousingKind(kind) then inside = false end\n",
+       "",
+       "third-favours: a neighbourhood is a dungeon to the thank",
+       expect=HOUSE, script=S)
+mutate("Queue.lua",
+       "\t\tand not HOUSING[kind]\n",
+       "",
+       "third-favours: a neighbourhood is a dungeon to the place rule",
+       expect=HOUSE, script=S)
+
+# ------------------------------------------------------------------ the emote echo
+OWN = N + "somebody you thanked yourself is not thanked again"
+mutate("Favours.lua",
+       "\t\treturn Letter(text:byte(at + 1)) and not Wide(text:byte(at + 1))\n",
+       "\t\treturn Letter(text:byte(at + 1))\n",
+       "third-favours: the word after a name in Korean is part of the name",
+       expect=OWN + " (Korean)", script=S)
+mutate("Favours.lua",
+       "\t\treturn Letter(text:byte(at - 1)) and not (at > 3 and Wide(text:byte(at - 3)))\n",
+       "\t\treturn Letter(text:byte(at - 1))\n",
+       "third-favours: the word before a name in Chinese is part of the name",
+       expect=OWN + " (simplified Chinese)", script=S)
+mutate("Favours.lua",
+       "((b >= 128 and not Wide(b)) or",
+       "(b >= 128 or",
+       "third-favours: a Korean word before a name reads as a first name",
+       expect=OWN + " (Korean, words before the name)", script=S)
+mutate("Favours.lua",
+       "text:find(\"^ [A-Z\\128-\\225]\", e + 1))",
+       "text:find(\"^ [A-Z\\128-\\255]\", e + 1))",
+       "third-favours: a Korean word after a name reads as a surname",
+       expect=OWN + " (Korean, a space after the name)", script=S)
+mutate("Favours.lua",
+       "Switch one of them off: in Manners it is %s on %s.\"]\n"
+       "\t\t\t\t\t\t:format(mine.name, \"|cffffd100\" .. L[\"/thank people who buff me\"] .. \"|r\",\n"
+       "\t\t\t\t\t\t\t\"|cffffd100\" .. ns.TabName(\"click.thankEmote\") .. \"|r\"))\n",
+       "Switch one of them off: in Manners it is %s on %s.\"]\n"
+       "\t\t\t\t\t\t:format(mine.name, \"|cffffd100\" .. L[\"/thank people who buff me\"] .. \"|r\",\n"
+       "\t\t\t\t\t\t\t\"|cffffd100What I say|r\"))\n",
+       "third-favours: the second thank names a page that is gone",
+       expect="thank: a second thank right after Manners' own is said once a session", script=S)

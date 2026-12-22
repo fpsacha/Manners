@@ -273,8 +273,8 @@ mutate("Queue.lua",
 
 # Said anyway.
 mutate("Favours.lua",
-       "\t\tlocal speak = db.verbose and not QuietHere()\n",
-       "\t\tlocal speak = db.verbose\n",
+       "\t\tlocal speak, burst = db.verbose and not QuietHere(), false\n",
+       "\t\tlocal speak, burst = db.verbose, false\n",
        "favour line said in an instance",
        expect="a favour was announced in chat where it should be quiet",
        script="runscenarios.py")

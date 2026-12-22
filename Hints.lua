@@ -112,6 +112,14 @@ function ns.NothingToGiveHint(unnamed)
 	return true
 end
 
+-- Whether a buff back is something this player gives a stranger at all: a rogue has no
+-- buff, a warrior's shout reaches his group alone, and People who buff me can be off.
+-- Where it is not, the lines below speak of the name and the thanks, and not of a buff
+-- the nameplates would never have brought.
+local function NothingGoesBack(db)
+	return #ns.CastableBuffs() == 0 or ns.OnlyReachesGroup() or db.profile.sources.owed ~= true
+end
+
 -- Friendly nameplates on, but shown only in a fight: both lines below say that
 -- one instead, which names the same button (Speech.lua, ns.PlatesButton).
 local function FightsLine()
@@ -150,6 +158,17 @@ function ns.UnnamedBuffHint(unseen)
 		return true
 	end
 	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
+	if NothingGoesBack(db) then
+		if prompt.thankEmote == true and prompt.thankUnseen ~= true then
+			ns.addon:Print(L["Manners could not tell who buffed you, so nobody was thanked: friendly nameplates are off. %s on %s (|cffffd100/manners|r) turns them on, or %s on %s thanks them with your emote all the same."]:format(
+				plates, start, "|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
+				"|cffffd100" .. ns.TabName("click.thankUnseen") .. "|r"))
+		else
+			ns.addon:Print(L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]:format(
+				plates, start))
+		end
+		return true
+	end
 	-- With Ask me before thanking on (ThankPress.lua) the emote waits for a press.
 	if prompt.thankEmote == true and prompt.thankUnseen == true and unseen == true and prompt.thankAsk == true then
 		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. The prompt offers to thank them with your emote, but Manners cannot buff them back: %s on %s (|cffffd100/manners|r) turns them on."]:format(

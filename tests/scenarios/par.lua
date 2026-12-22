@@ -290,6 +290,9 @@ do
 	local scenario = "par: a named buff says nothing of the nameplates"
 	session(scenario, "0", function(ns)
 		primed(ns)
+		-- Past the ten seconds one passer-by's buffs share a line for: the first readings
+		-- hold buffs of theirs too.
+		Mock.advance(20)
 		land(ns, 3501, "nameplate1")
 		-- Counted as told even where an earlier reading used the session's line up.
 		local hints = ns.db.char.hints

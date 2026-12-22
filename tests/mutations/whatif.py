@@ -145,14 +145,14 @@ mutate("Core.lua",
        expect="wearing your Might with forty minutes left, was offered", script=S)
 
 mutate("Favours.lua",
-       "\t\tif speak and seen.inGroup then\n",
-       "\t\tif false then\n",
+       "\t\t\tif last and now - last < (seen.inGroup and LINE_AGAIN or LINE_BURST) then\n",
+       "\t\t\tif last and now - last < LINE_BURST then\n",
        "whatif: a line at every lapsed shout",
        expect="\"buffed you\" lines", script=S)
 
 mutate("Favours.lua",
-       "\t\tif speak and seen.inGroup then\n",
-       "\t\tif speak then\n",
+       "\t\t\tif last and now - last < (seen.inGroup and LINE_AGAIN or LINE_BURST) then\n",
+       "\t\t\tif last and now - last < LINE_AGAIN then\n",
        "whatif: a stranger's line held for half an hour",
        expect="two favours from a stranger seven minutes apart", script=S)
 

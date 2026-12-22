@@ -222,7 +222,7 @@ mutate("Favours.lua",
 
 # The debt forgets that a line was said about it.
 mutate("Favours.lua",
-       "\t\tif speak then owed[seen.name].said = true end\n",
+       "\t\tif speak or burst then owed[seen.name].said = true end\n",
        "",
        "covered: the scan's let-go says nothing after the buffed-you line",
        expect=SCAN, script=S)

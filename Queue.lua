@@ -2429,11 +2429,16 @@ end
 
 -- Inside an instance of any kind (a dungeon, raid, battleground, arena or
 -- scenario), by the game's word; could-not-tell is outside, so nothing is held
--- back on a guess.
+-- back on a guess. Not player housing, whose neighbourhoods and houses are kinds of
+-- place of their own (Blizzard_FrameXML/InstanceDifficulty.lua, live and forever
+-- branches): people meet there, and no rule about dungeons means it.
+local HOUSING = { neighborhood = true, interior = true }
+function ns.HousingKind(kind) return kind ~= nil and HOUSING[kind] == true end
 local function Inside()
 	local inside, kind = safecall(_G.IsInInstance)
 	inside, kind = plain(inside), plain(kind)
 	return (inside == true or inside == 1) and type(kind) == "string" and kind ~= "none"
+		and not HOUSING[kind]
 end
 
 -- Which place rule is holding back offers right now, as BuildQueue reads them

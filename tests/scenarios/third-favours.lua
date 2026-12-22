@@ -292,3 +292,222 @@ do
 		if not ns.owed["Anna Aim"] then fail(scenario, "the first buff after the fight was taken for one you already had") end
 	end)
 end
+
+-- -------------------------------------------------------- one landing, seen twice
+-- Classic Era: the combat log names Petra from her GUID, and the aura scan reads the
+-- same landing with nobody in it. Mock's default log line is hers, Fortitude 21562.
+local function classic(scenario, opts, body)
+	opts.flavour = "vanilla"
+	opts.names = opts.names or {}
+	with(scenario, opts, function(ns)
+		if not ns.combatLogArmed then fail(scenario, "SKIPPED -- the log is not armed") return end
+		body(ns)
+	end)
+end
+local function fromTheLog(ns) ns.addon:COMBAT_LOG_EVENT_UNFILTERED() end
+
+do
+	local scenario = "third-favours: classic: a buff the combat log named is not said to have nobody behind it"
+	classic(scenario, { plates = "0" }, function(ns)
+		local givers = {}
+		local note = ns.AskNoteGiver
+		ns.AskNoteGiver = function(name, key) givers[#givers + 1] = tostring(name) return note(name, key) end
+		fromTheLog(ns)
+		if not ns.owed.Petra then fail(scenario, "SKIPPED -- the log filed no debt") ns.AskNoteGiver = note return end
+		local text = said()
+		text = text .. "\n" .. land(ns, nil, 21562)
+		run(ns, 2)
+		ns.AskNoteGiver = note
+		text = text .. "\n" .. said()
+		if not text:find("on the prompt", 1, true) then fail(scenario, "SKIPPED -- no line promised the prompt: " .. text) end
+		if text:find("would not say who", 1, true) or text:find("could not tell who", 1, true) then
+			fail(scenario, "one buff was named and then said to have nobody behind it: " .. text)
+		end
+		if givers[#givers] ~= "Petra" then fail(scenario, "who gave it was forgotten again: " .. table.concat(givers, ", ")) end
+	end)
+end
+
+do
+	-- The log's record has no token to read, but a nameplate may hold them: flagged for
+	-- PvP they are held back by the default rule, and the line says so.
+	local scenario = "third-favours: classic: a flagged player the combat log names is not promised a buff back"
+	classic(scenario, { names = { nameplate1 = { "Petra" } } }, function(ns)
+		if ns.db.profile.filters.skipPvP ~= true then fail(scenario, "SKIPPED -- the PvP rule is not on by default") end
+		Mock.pvp = { nameplate1 = true, player = false }
+		fromTheLog(ns)
+		if not ns.owed.Petra then fail(scenario, "SKIPPED -- the log filed no debt") return end
+		if times("flagged for PvP") ~= 1 then fail(scenario, "the line does not say she is flagged: " .. said()) end
+		if times("on the prompt") > 0 then fail(scenario, "a prompt the PvP rule holds back was promised: " .. said()) end
+	end)
+end
+
+do
+	-- And their level, for a player who skips people below one.
+	local scenario = "third-favours: classic: a low level the combat log names is not promised a buff back"
+	classic(scenario, { names = { nameplate1 = { "Petra" } } }, function(ns)
+		ns.db.profile.filters.minLevel = 40
+		levels.nameplate1 = 12
+		fromTheLog(ns)
+		if not ns.owed.Petra then fail(scenario, "SKIPPED -- the log filed no debt") return end
+		if times("on the prompt") > 0 then fail(scenario, "a prompt the level rule holds back was promised: " .. said()) end
+	end)
+end
+
+-- -------------------------------------------------- your own rules hold offers back
+-- The line said "on the prompt" where the queue offers nobody, and the whispered
+-- thank-you, for "people I can't buff back", stayed unsaid.
+local HELD = {
+	{ "in a city", function(f) f.quietInTowns = true resting = true end },
+	{ "in a dungeon", function(f) f.quietInInstances = true place = "party" end, true },
+	{ "below the level", function(f) f.minLevel = 40 levels.nameplate1 = 12 end },
+	{ "keeping your mana", function(f)
+		f.manaFloor, f.manaFloorKeeps = 50, "self"
+		rawset(_G, "UnitPowerMax", function() return 1000 end)
+		rawset(_G, "UnitPower", function() return 100 end)
+	end },
+}
+for _, case in ipairs(HELD) do
+	local scenario = "third-favours: a favour your own rules hold back is not promised on the prompt (" .. case[1] .. ")"
+	with(scenario, { whisper = true }, function(ns)
+		case[2](ns.db.profile.filters)
+		land(ns, "nameplate1")
+		if not ns.owed["Anna Aim"] then fail(scenario, "SKIPPED -- the favour was not owed") return end
+		for _, entry in ipairs(ns.BuildQueue()) do
+			if entry.name == "Anna Aim" then fail(scenario, "SKIPPED -- the queue offers her all the same") end
+		end
+		if times("on the prompt") > 0 then fail(scenario, "a prompt that never comes was promised: " .. said()) end
+		if times("your own settings hold offers back") ~= 1 then fail(scenario, "the line does not say why: " .. said()) end
+		-- Chat stays shut in a dungeon, the whisper with it (Held).
+		if not case[3] and #whispers ~= 1 then fail(scenario, #whispers .. " whispered thank-yous for somebody nothing goes back to") end
+	end)
+end
+
+do
+	-- Somebody you target is offered in town as ever, so the prompt is theirs.
+	local scenario = "third-favours: your target is still promised the prompt in a city that is held back"
+	with(scenario, { whisper = true, names = { nameplate1 = { "Anna", "Aim" }, target = { "Anna", "Aim" } } }, function(ns)
+		ns.db.profile.filters.quietInTowns, resting = true, true
+		land(ns, "nameplate1")
+		if times("returning the favour is on the prompt") ~= 1 then fail(scenario, "the line does not promise the prompt: " .. said()) end
+		if #whispers > 0 then fail(scenario, "somebody you can buff back was whispered") end
+		ns.db.profile.filters.quietTargets = true
+		wipe(ns.owed)
+		Mock.advance(60)
+		land(ns, "nameplate1")
+		if times("your own settings hold offers back") ~= 1 then
+			fail(scenario, "with targets held back too, the line promises the prompt: " .. said())
+		end
+	end)
+end
+
+do
+	-- Only in cities and inns holds back passers-by alone: a favour is offered out there.
+	local scenario = "third-favours: a rule for passers-by alone does not stop a favour's promise"
+	with(scenario, {}, function(ns)
+		ns.db.profile.filters.restingOnly = true
+		land(ns, "nameplate1")
+		if times("returning the favour is on the prompt") ~= 1 then fail(scenario, "the line does not promise the prompt: " .. said()) end
+	end)
+end
+
+-- ------------------------------------------------------------ one line for two buffs
+do
+	local scenario = "third-favours: two buffs from one passer-by are one line in chat"
+	with(scenario, {}, function(ns)
+		land(ns, "nameplate1", 10938)
+		local text = said()
+		Mock.advance(1.5)
+		text = text .. "\n" .. land(ns, "nameplate1", 27841)
+		local _, lines = text:gsub("buffed you", "")
+		if lines ~= 1 then fail(scenario, lines .. " lines for a Fortitude and a Divine Spirit: " .. text) end
+		if not (ns.owed["Anna Aim"] and ns.owed["Anna Aim"].said) then
+			fail(scenario, "the debt does not know a line promised the prompt")
+		end
+		Mock.advance(20)
+		land(ns, "nameplate1", 10938)
+		if times("buffed you") ~= 1 then fail(scenario, "a buff twenty seconds later said nothing: " .. said()) end
+	end)
+end
+
+-- -------------------------------------------------- the nameplates line, by who reads it
+-- A rogue has nothing to buff back with, a warrior nothing for a stranger, and a mage
+-- with People who buff me off asked for none of it.
+for _, case in ipairs({
+	{ "a rogue who thanks with an emote", { class = "ROGUE", thank = true } },
+	{ "a rogue who thanks whoever it was", { class = "ROGUE", thank = true, unseen = true } },
+	{ "a rogue who whispers", { class = "ROGUE", whisper = true } },
+	{ "a warrior", { class = "WARRIOR", thank = true, unseen = true, before = function(ns)
+		Mock.knownSpells = {}
+		for _, id in ipairs(ns.FindBuff("WARRIOR", "battleshout").ranks) do Mock.knownSpells[id] = true end
+		ns.ProbeCapabilities()
+	end } },
+	{ "a mage who returns nothing", { class = "MAGE", thank = true, before = function(ns) ns.db.profile.sources.owed = false end } },
+}) do
+	local scenario = "third-favours: the nameplates line talks of buffing back only to who does (" .. case[1] .. ")"
+	case[2].plates = "0"
+	case[2].names = {}
+	with(scenario, case[2], function(ns)
+		if case[2].class == "WARRIOR" and #ns.CastableBuffs() == 0 then fail(scenario, "SKIPPED -- no shout learned") end
+		local text = land(ns, nil)
+		run(ns, 2)
+		text = text .. "\n" .. said()
+		if not text:find("friendly nameplates are off", 1, true) then fail(scenario, "no line says the nameplates are why: " .. text) end
+		if text:find("buff them back", 1, true) then fail(scenario, "the line speaks of buffing back: " .. text) end
+		local offered = text:find("Thank them even when I can't see who it was", 1, true) ~= nil
+		if offered ~= (case[2].thank == true and case[2].unseen ~= true) then
+			fail(scenario, "the switch that thanks them all the same is " .. (offered and "" or "not ") .. "named: " .. text)
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ player housing
+do
+	-- "neighborhood" and "interior", as Blizzard's own InstanceDifficulty.lua names the
+	-- kinds of place (live branch): somewhere to meet people, not a dungeon.
+	for _, kind in ipairs({ "neighborhood", "interior" }) do
+		local scenario = "third-favours: mainline: a buff in a housing " .. kind .. " is thanked and offered back"
+		with(scenario, { flavour = "mainline", thank = true }, function(ns)
+			place = kind
+			ns.db.profile.filters.quietInInstances = true
+			land(ns, "nameplate1")
+			if thanked("nameplate1") ~= 1 then
+				local log = ns.thankLog.skipped
+				fail(scenario, "nobody was thanked: " .. tostring(log and log.why))
+			end
+			if ns.PlaceHold(Mock.now) ~= nil then fail(scenario, "the dungeon switch holds offers back: " .. tostring(ns.PlaceHold(Mock.now))) end
+			place = "party"
+			if ns.PlaceHold(Mock.now) ~= "instances" then fail(scenario, "SKIPPED -- the dungeon switch holds nothing in a dungeon") end
+		end)
+	end
+end
+
+-- --------------------------------------------- an emote of your own, in Korean and Chinese
+-- Those languages put no space beside a name, so the emote you had just sent somebody
+-- was never seen to name them, and Manners thanked them again.
+for _, case in ipairs({
+	{ "Korean", "당신은 %s에게 감사해 합니다.", { "Anna", "Aim" } },
+	{ "simplified Chinese", "你对%s表示感谢。", { "Anna", "Aim" } },
+	{ "traditional Chinese", "你對%s表示感謝。", { "Anna", "Aim" } },
+	-- Any emote of yours at somebody counts, not a thank alone: one with words before the
+	-- name, and one with a word after it past a space (EmotesTextData, koKR).
+	{ "Korean, words before the name", "당신은 화난 얼굴로 %s에게 주먹을 치켜세웁니다.", { "Anna", "Aim" } },
+	{ "Korean, a space after the name", "당신은 %s 앞에서 폴짝폴짝 뜁니다.", { "Anna", "Aim" } },
+	{ "Korean, a Korean name", "당신은 %s에게 감사해 합니다.", { "안나" } },
+	{ "simplified Chinese, a Chinese name", "你对%s表示感谢。", { "安娜" } },
+}) do
+	local scenario = "third-favours: somebody you thanked yourself is not thanked again (" .. case[1] .. ")"
+	with(scenario, { thank = true, names = { nameplate1 = case[3] } }, function(ns)
+		Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", case[2]:format(case[3][1]), UnitName("player"))
+		Mock.advance(2)
+		land(ns, "nameplate1")
+		if #emotes > 0 then fail(scenario, "thanked a second time: " .. went()) end
+		-- Somebody whose name only starts the same way is somebody else.
+		if case[3][2] then
+			Mock.advance(400)
+			Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", case[2]:format("Annabelle"), UnitName("player"))
+			Mock.advance(2)
+			land(ns, "nameplate1")
+			if #emotes ~= 1 then fail(scenario, "Annabelle was taken for Anna: " .. went()) end
+		end
+	end)
+end
