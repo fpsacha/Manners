@@ -65,17 +65,8 @@ buff on the prompt, for example) are Blizzard Entertainment's, used from the
 client's own files through the public addon API. None are redistributed with
 this package.
 
-The Manners logo, `Textures\Manners64.tga`, is this project's own: it is drawn
-by `tools/make-icon.py` and shipped under the addon's MIT licence. It is the
-icon in the addon list and on the minimap button. The rest of `Textures\` is
-this project's own too, drawn by its own scripts and shipped under the same
-licence: the prompt's light (`Glow.tga`, `GlowRound.tga`, `Ring.tga`, `RingSq.tga`,
-`Rule.tga`, `Glint.tga`, `Shock.tga`, `Crack.tga`, `tools/make-glow.py`), the
-built-in looks' material (`GlassPane.tga`, `GlassLight.tga`, `IconBezel.tga`,
-`IconBezelRound.tga`, `TooltipRim.tga`, `tools/make_panel_textures.py`)
-the art of the Arcane, Luxe, Toast, Ribbon, Letter, Leather and Forge looks
-(`Textures\Arcane`, `Luxe`, `Toast`, `Ribbon`, `Letter`, `Leather` and `Forge`,
-`tools/make_arcane_textures.py`, `make_luxe_textures.py`,
-`make_toast_textures.py`, `make_ribbon_textures.py`, `make_letter_textures.py`,
-`make_leather_textures.py` and `make_forge_textures.py`), and the pictures on the
-look cards (`Textures\Previews`, `tools/make_look_previews.py`).
+The pictures in `Textures\` and in the modules' own `Textures` folders are this
+project's own and ship under the addon's MIT licence: the logo, the seal, the
+looks, the page icons and the achievement emblems, painted for Manners with an
+image model and cut to size by the scripts in `tools/`, and a few plain lights
+and edges the scripts draw.

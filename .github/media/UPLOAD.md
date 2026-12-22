@@ -67,6 +67,8 @@ CurseForge description, which embeds them from GitHub once `master` holds them.
   1024 one comes from `python tools/make-icon.py --size 1024 --out PATH`). It
   is new: the candle lit from another's flame. Upload it as the avatar on
   CurseForge and Wago.
+- The card a link to the repository shows is `social-preview.jpg`: on GitHub,
+  Settings, General, Social preview, Edit. Once is enough.
 - The description's own pictures come from
   `https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/`:
   they show once `master` holds this folder, with nothing to upload.

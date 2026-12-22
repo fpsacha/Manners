@@ -969,12 +969,16 @@ _shown = {_name: [(m.group("f1") or m.group("f2"),
                    m.group("a1") if m.group("f1") else m.group("a2"))
                   for m in _PIC.finditer(_text)]
           for _name, _text in _pages.items()}
-# Title art above the moment: none now (the drawn banner, manners-how.jpg,
-# was taken off every page, 2026-12-05). A page opens on GALLERY's first
-# picture, and anything else it shows is held to GALLERY.
-_TITLE_ART = ()
+# Title art above the moment: the README's banner, which is its heading
+# (tools/make-banner.py), and only there. The two descriptions open on
+# GALLERY's first picture: two drawn banners were taken off them in December
+# 2026. Anything else a page shows is held to GALLERY.
+_TITLE_ART = {"README.md": ("manners-banner.jpg",)}
 for _name, _pics in _shown.items():
-    while _pics and _pics[0][0] in _TITLE_ART:
+    while _pics and _pics[0][0] in _TITLE_ART.get(_name, ()):
+        if not os.path.exists(os.path.join(_GH, "media", _pics[0][0])):
+            print("  %s opens on %s, which is not in .github/media" % (_name, _pics[0][0]))
+            _lf_bad += 1
         _pics.pop(0)
 if not _gallery:
     print("  tools/make-screenshots.py has no GALLERY literal to hold the listings to")

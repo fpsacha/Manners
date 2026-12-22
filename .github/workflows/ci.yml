@@ -119,6 +119,14 @@ jobs:
               assert im.size == (want, want), (name, im.size)
               print("ok", name, im.size)
           EOF
+          python tools/make-banner.py
+          python - <<'EOF'
+          from PIL import Image
+          for name, want in (("manners-banner.jpg", (1280, 400)), ("social-preview.jpg", (1280, 640))):
+              im = Image.open(".github/media/" + name)
+              assert im.size == want, (name, im.size)
+              print("ok", name, im.size)
+          EOF
           git checkout -- .github/media
 
       # The listing images are drawn by tools/render_prompt.py and

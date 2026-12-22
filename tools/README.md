@@ -1539,9 +1539,10 @@ icon in place of its picture, and gets its picture the same way.
 
 `Textures/AuthorSeal.tga`, the wax seal shown, with its line under it, to somebody on WoW
 Forever who buffs the author's character through the prompt (`Clicks.lua`,
-`ns.NoteBuffedAuthor`): a crimson seal with a scalloped rim, a gold ring, the icon's two
-arrows in gold, a laurel branch either side and two ribbon tails. No words, so nothing
-to translate. Needs Pillow; deterministic. `--check` says whether the file is current.
+`ns.NoteBuffedAuthor`): crimson wax, a gold ring, the icon's two candles under one flame,
+laurels and two ribbon tails. No words, so nothing to translate. The painting is
+`art/icon/author-seal.jpg`; the tool takes its flat ground away and scales it. Needs
+Pillow; deterministic. `--check` says whether the file is current.
 
 ## make-icon.py
 
@@ -1559,6 +1560,15 @@ Nothing is drawn here: the icon is a painting, `art/icon/manners-icon.jpg`
 square, not shipped), and the tool only crops it (`CROP`, chosen at 64 px so the
 flame and both hands read) and scales it. `--size N --out PATH` writes one more
 square PNG of that crop, such as a 1024 for a site's avatar.
+
+## make-banner.py
+
+`.github/media/manners-banner.jpg` (1280 x 400, the README's heading) and
+`.github/media/social-preview.jpg` (1280 x 640, the card a link to the repository shows),
+both cut from one painting, `art/banner/manners-banner.jpg`. The words are set in fonts
+Manners ships, never painted. The banner is on the README alone (`_TITLE_ART` in
+`tests/validate.py`): the two store pages open on the prompt. `--out DIR` writes them
+somewhere else to look at. Needs Pillow.
 
 ## fonts.py
 

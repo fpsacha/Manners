@@ -1,4 +1,4 @@
-# Manners
+<h1><img src=".github/media/manners-banner.jpg" alt="Manners: a bare hand tilts its burning candle to light the one that went out in a plate gauntlet" width="100%"></h1>
 
 **A buff given is a favour owed. Manners, a World of Warcraft addon, repays it
 in one press.**
