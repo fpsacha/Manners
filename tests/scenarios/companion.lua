@@ -46,6 +46,8 @@ end
 local random = math.random
 local function with(scenario, fn)
 	Mock.reset()
+	-- A client with a pet journal, whatever client the run is for.
+	Mock.setFlavour("camelot")
 	Mock.class = "ROGUE"
 	install()
 	math.random = function(n) if n then return 1 end return 0.5 end

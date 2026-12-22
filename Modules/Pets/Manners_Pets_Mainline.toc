@@ -2,7 +2,7 @@
 # Mainline client. Everything but the interface number comes from Modules/Pets/Manners_Pets.toc.
 ## Interface: 120107
 ## Title: Manners: Pets
-## Notes: Optional hunter pet care, hints, lines and moments, and moments with a companion pet, for Manners.
+## Notes: Optional hunter pet care, hints, lines and moments, and moments with a companion pet where the game has a pet journal, for Manners.
 ## Author: Sacha
 ## Version: 1.16.3
 ## Dependencies: Manners

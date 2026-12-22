@@ -24,9 +24,11 @@ local function noErrors(scenario, ns)
 	end
 end
 
--- One session with the options window open on `page`, as `class`.
-local function session(scenario, class, page, body)
+-- One session with the options window open on `page`, as `class`, on `client`
+-- (nil: the one the run is for).
+local function session(scenario, class, page, body, client)
 	Mock.reset()
+	if client then Mock.setFlavour(client) end
 	Mock.class = class or "MAGE"
 	FT.install()
 	local savedKnown, savedPlayer = rawget(_G, "IsSpellKnown"), rawget(_G, "IsPlayerSpell")
@@ -280,6 +282,6 @@ do
 		if UI.RowShown("who.beastCompanionQuest") then fail(scenario, "its switches stay on the page without it") end
 		local first = UI.SwitchFor("who.beastCompanionQuest")
 		if not (first and first.path == "who.beastCompanion") then fail(scenario, "a search for one does not name the switch to turn on first") end
-	end)
+	end, "camelot") -- a client with a pet journal
 	rawset(_G, "C_PetJournal", journal)
 end

@@ -274,8 +274,8 @@ local press = {}
 local fedAt
 -- The moment waiting (bond), or nil: { kind, at, name, shownAt, line, source }.
 local moment
--- Set in the moments section below; ReadPet calls it.
-local Arrived
+-- Set below, in the moments section and beside the events; ReadPet calls them.
+local Arrived, Greet
 -- A meal on you ended? (the moments section); the frame handler asks.
 local MealCheck
 -- This session's pet levels and loyalty by name, to hear a rise; kept nowhere.
@@ -397,6 +397,10 @@ local function ReadPet(now)
 			if come and clock.tamedAt and now - clock.tamedAt <= K.TAME_WINDOW then char.beasts[name] = nil end
 			local rec, fresh, before = Record(char, name, st.family)
 			if come and rec and Arrived then Arrived(rec, fresh, before, now) end
+			-- Called out after a login, or named only now: the greeting the login's
+			-- own look, HELLO_AFTER seconds in, had nobody to give to.
+			local since = come and clock.loginAt and now - clock.loginAt
+			if since and since >= K.HELLO_AFTER and since < K.HELLO_WINDOW then Greet(now) end
 		end
 	end
 end
@@ -1642,8 +1646,10 @@ local PET_UNIT = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_FLAGS = true,
 local PLAYER_UNIT = { UNIT_PET = true, UNIT_SPELLCAST_SUCCEEDED = true, UNIT_SPELLCAST_FAILED = true,
 	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_EXITED_VEHICLE = true }
 
-local function Greet(now)
-	-- No name yet: the greeting is not spent, and the next read of the pet asks again.
+-- Once a login: from the look at the pet HELLO_AFTER seconds in, or from the
+-- first read after that one that finds it out and named (ReadPet). Until then
+-- the greeting is not spent.
+Greet = function(now)
 	if not (st.out and st.name) or clock.greeted then return end
 	clock.greeted = true
 	local char = Char()
@@ -1669,7 +1675,6 @@ local function OnEvent(event, ...)
 		-- Gone: back in a moment by itself after a loading screen or a mount.
 		-- (Gone dead was heard at its last UNIT_HEALTH, below.)
 		if was and not st.exists then clock.settleUntil = now + K.SETTLE end
-		if clock.loginAt and now - clock.loginAt < K.HELLO_WINDOW then Greet(now) end
 		return
 	end
 	if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
@@ -1770,7 +1775,7 @@ local function OnEvent(event, ...)
 end
 
 -- The night at an inn, noted at the logout. By the settings library's own word
--- of it (Queue.lua, SaveDebts) and not at PLAYER_LOGOUT, which reaches this
+-- of it (Queue.lua, SaveAtLogout) and not at PLAYER_LOGOUT, which reaches this
 -- file after the library has taken every setting left at its default out of
 -- the profile: with the pet's switches as they ship, there were none left to ask.
 api:RegisterCallback("Logout", function()

@@ -7167,7 +7167,7 @@ function addon:OnInitialize()
 	self.db.RegisterCallback(self, "OnNewProfile", "ProfileCreated")
 	-- Deleting a profile only ends an import's undo made on the deleted one.
 	self.db.RegisterCallback(self, "OnProfileDeleted", "ProfileDeleted")
-	self.db.RegisterCallback(self, "OnDatabaseShutdown", "SaveDebts")
+	self.db.RegisterCallback(self, "OnDatabaseShutdown", "SaveAtLogout")
 
 	-- Probe first: ClampSettings validates the pinned buff against caps.class.
 	ns.Guard("ProbeCapabilities", ns.ProbeCapabilities)

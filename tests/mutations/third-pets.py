@@ -73,9 +73,17 @@ mutate(PET, "\t\t\tlocal come = st.met == nil\n", "\t\t\tlocal come = not wasOut
        "third-pets: a name a moment late loses the welcome", expect=LATE, script=S)
 mutate(PET, "\t\t\tst.met = name\n", "",
        "third-pets: a pet out all along comes at every read", expect=LATE, script=S)
+CALLED = T + "a pet called after the login is greeted once its name is known"
 mutate(PET, "\tif not (st.out and st.name) or clock.greeted then return end\n",
        "\tif not st.out or clock.greeted then return end\n",
-       "third-pets: the good morning spent on a pet with no name yet", expect=LATE, script=S)
+       "third-pets: the good morning spent on a pet with no name yet", expect=CALLED, script=S)
+GREETS = "\t\t\tif since and since >= K.HELLO_AFTER and since < K.HELLO_WINDOW then Greet(now) end\n"
+mutate(PET, GREETS, "",
+       "third-pets: no hello for a pet called after the login", expect=CALLED, script=S)
+mutate(PET, GREETS, "\t\t\tif since and since < K.HELLO_WINDOW then Greet(now) end\n",
+       "third-pets: a hello while the world still comes up", expect=CALLED, script=S)
+mutate(PET, GREETS, "\t\t\tif since and since >= K.HELLO_AFTER then Greet(now) end\n",
+       "third-pets: a hello for the login whenever the pet comes out", expect=CALLED, script=S)
 RENAMED = T + "a companion renamed while it is out goes by its new name"
 mutate(COMPANION, "\tnamed.guid = nil\n\tlocal name = Out()\n", "\tlocal name = Out()\n",
        "third-pets: a companion's old name for as long as it is out", expect=RENAMED, script=S)
@@ -108,6 +116,16 @@ mutate(PET, "\tif not (ns.ModuleActive(\"pets\") and IsHunter()) then return end
        "\tlocal char = Char()\n\tif char and st.out",
        "third-pets: a night kept with Pets off", expect=NIGHT, script=S)
 
+mutate("Core.lua", "\tself.db.RegisterCallback(self, \"OnDatabaseShutdown\", \"SaveAtLogout\")\n",
+       "\tself.db.RegisterCallback(self, \"OnDatabaseShutdown\", \"SaveDebts\")\n",
+       "third-pets: the logout saves the favours and tells nobody", expect=NIGHT, script=S)
+SETTING = T + "a setting that keeps or forgets the favours is no logout"
+mutate("Queue.lua", "\tns.Guard(\"SaveDebts\", SaveDebts)\nend\n",
+       "\tns.Guard(\"SaveDebts\", SaveDebts)\n\tns.TellModules(\"Logout\")\nend\n",
+       "third-pets: a setting changed at an inn is a night there", expect=SETTING, script=S)
+mutate("Queue.lua", "\tself:SaveDebts()\n\tns.TellModules(", "\tns.TellModules(",
+       "third-pets: the logout forgets the favours", expect=SETTING, script=S)
+
 # ------------------------------------------------ an encounter
 mutate(PET, "\treturn Ask(encounter and encounter.IsEncounterInProgress or _G.IsEncounterInProgress) == true\n",
        "\treturn Ask(_G.IsEncounterInProgress) == true\n",
@@ -124,6 +142,8 @@ mutate(COMPANION, "beast.companion == true\n\t\tand Companion.HasJournal\n", "be
        "third-pets: moments watched for with no journal", expect=JOURNAL, script=S)
 mutate(OPTIONS, "\telseif ns.Beast and not ns.Beast.IsHunter() then\n", "\telseif false then\n",
        "third-pets: a mage's page speaks of his pet on Classic Era", expect=JOURNAL, script=S)
+mutate("Options/Start.lua", "\treturn companion and companion.journal\n", "\treturn true\n",
+       "third-pets: the module promises a companion's moments on Classic Era", expect=JOURNAL, script=S)
 mutate(OPTIONS, "\t\t{ \"who.beastCompanionMode\", indent = true },\n",
        "\t\t\"who.beastCompanionMode\",\n",
        "third-pets: a companion's choice greyed under a switch that is off",

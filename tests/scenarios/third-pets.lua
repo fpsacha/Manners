@@ -102,8 +102,11 @@ local function restore()
 	for _, name in ipairs(TOUCHED) do rawset(_G, name, original[name]) end
 end
 
+-- A client named, or the one the run is for. Another class than the hunter is
+-- here for its companion, which only a client with a pet journal has: Forever.
 local function setup(opts)
-	if opts.flavour then Mock.setFlavour(opts.flavour) end
+	local client = opts.flavour or (opts.class and "camelot")
+	if client then Mock.setFlavour(client) end
 	Mock.class = opts.class or "HUNTER"
 	if Mock.class == "HUNTER" then Mock.knownSpells = HUNTER end
 end
@@ -512,6 +515,54 @@ do
 end
 
 do
+	local scenario = "third-pets: a pet called after the login is greeted once its name is known"
+	-- Seconds from the login to the call (0: it is out already) and to the name,
+	-- whether a night at the inn was kept, and what the pet is greeted with.
+	for _, case in ipairs({
+		{ 31, 32, false, "hello" }, { 11, 12, true, "morning" }, { 0, 14, true, "morning" },
+		{ 31, 31, false, "hello" }, { 130, 131, false, nil },
+	}) do
+		local call, name, night, want = case[1], case[2], case[3], case[4]
+		with(scenario, {}, function(ns)
+			ns.BuildQueue()
+			if night then ns.db.char.beastNight = { name = "Humar", at = time() } end
+			P.exists, P.name = call == 0, "Unknown"
+			local again = relog(scenario, {}, 5 * 3600)
+			if not again then return end
+			event("PLAYER_ENTERING_WORLD", true, false)
+			again.BuildQueue()
+			-- The client's own look ten seconds in finds no pet, or no name.
+			Mock.runTimers(11)
+			if pets(again).bond then fail(scenario, "SKIPPED -- greeted before it was called: " .. dump(again)) return end
+			Mock.advance(math.max(0, call - 11))
+			P.exists = true
+			if name == call then P.name = "Humar" end
+			event("UNIT_PET", "player")
+			again.BuildQueue()
+			Mock.advance(name - math.max(call, 11))
+			P.name = "Humar"
+			Mock.advance(2)
+			local bond = pets(again).bond
+			if (bond and bond.bond) ~= want then
+				fail(scenario, ("called %d s after the login, named at %d s: %s, not %s"):format(call, name,
+					tostring(bond and bond.bond), tostring(want)))
+			end
+		end)
+	end
+	-- Out and named as the world comes up, it is greeted once that has settled.
+	with(scenario, { world = function(p) p.exists = false end }, function(ns)
+		event("PLAYER_ENTERING_WORLD", true, false)
+		P.exists = true
+		event("UNIT_PET", "player")
+		Mock.advance(3)
+		if pets(ns).bond then fail(scenario, "a greeting while the world still comes up: " .. dump(ns)) end
+		Mock.runTimers(8)
+		local bond = pets(ns).bond
+		if not (bond and bond.bond == "hello") then fail(scenario, "no hello with the pet out at login: " .. dump(ns)) end
+	end)
+end
+
+do
 	local scenario = "third-pets: a companion renamed while it is out goes by its new name"
 	with(scenario, { class = "ROGUE" }, function(ns)
 		findOption(ns.optionsTable, "beastCompanion").set(nil, true)
@@ -634,6 +685,29 @@ do
 	end)
 end
 
+do
+	local scenario = "third-pets: a setting that keeps or forgets the favours is no logout"
+	with(scenario, {}, function(ns)
+		ns.BuildQueue()
+		ns.InCity = function() return false end
+		P.resting = true
+		findOption(ns.optionsTable, "keepDebts").set({ "keepDebts" }, false)
+		if ns.db.char.beastNight ~= nil then fail(scenario, "Keep favours through a /reload, switched off at an inn, was a night there") end
+		ns.db.char.beastNight = nil
+		local tab = ns.OptionsTab
+		ns.OptionsTab = function() return "when" end
+		findOption(ns.optionsTable, "resetAdvanced").func({ "resetAdvanced" })
+		ns.OptionsTab = tab
+		if ns.db.profile.timing.keepDebts ~= true then fail(scenario, "SKIPPED -- the page was not reset") end
+		if ns.db.char.beastNight ~= nil then fail(scenario, "Reset this page, pressed at an inn, was a night there") end
+		-- The logout is one, and keeps the favours too.
+		ns.owed["Yorick Vane"] = { expires = GetTime() + 120, at = GetTime() }
+		Mock.logout()
+		if not (ns.db.char.debts and ns.db.char.debts["Yorick Vane"]) then fail(scenario, "a favour owed was not kept at the logout") end
+		if ns.db.char.beastNight == nil then fail(scenario, "SKIPPED -- no night from a logout at the inn") end
+	end)
+end
+
 -- ------------------------------------------------------------------ an encounter
 do
 	local scenario = "third-pets: no moment in an encounter, by the call the client has"
@@ -669,7 +743,7 @@ end
 
 do
 	local scenario = "third-pets: no companion page on a client with no journal, whatever calls it has"
-	for client, there in pairs({ vanilla = false, tbc = false, camelot = true, mists = true }) do
+	for client, there in pairs({ vanilla = false, tbc = false, camelot = true, mists = true, mainline = true }) do
 		window(scenario, { flavour = client, class = "ROGUE" }, function(ns, UI)
 			local option = findOption(ns.optionsTable, "beastCompanion")
 			local hidden = option == nil or option.hidden()
@@ -683,6 +757,13 @@ do
 			local blurb = ns.WindowLayout.pages.pet.blurb
 			local hunters = blurb == ns.L["For hunters: it looks after their pet. Your class has nothing to set here."]
 			if hunters == there then fail(scenario, client .. ": the page says |" .. tostring(blurb) .. "|") end
+			-- What the module's own switch promises, for somebody who has it off.
+			local every = ns.L["Hunter pet care and moments, and moments with a companion pet for every class."]
+			for where, text in pairs({ switch = findOption(ns.optionsTable, "modulesPets").desc,
+				page = findOption(ns.optionsTable, "modulesPetsHelp").name }) do
+				if type(text) == "function" then text = text() end
+				if (text == every) ~= there then fail(scenario, client .. ": the module's " .. where .. " promises |" .. tostring(text) .. "|") end
+			end
 		end)
 	end
 	-- A hunter there keeps the page for the beast, without the companion's card.
