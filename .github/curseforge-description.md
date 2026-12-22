@@ -30,7 +30,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 
 1. Type `/manners`. It opens on **Home**: answer the two questions under *Quick setup* and press *Use these*.
 2. Set a key under *Key and what a press does*, or press *Put Manners on an action bar*. A controller button works too, and so does a click on the prompt.
-3. Turn on friendly nameplates. If they are off, *Home* has a button for it: *Show friendly nameplates*. Manners sees passers-by mostly through them, and on WoW Forever and retail the game needs them to say which stranger buffed you.
+3. Turn on friendly nameplates, in the game's own options or with *Show friendly nameplates* on *Home* (the button is there while passers-by are offered and the nameplates are off). Manners sees passers-by mostly through them, and on WoW Forever and retail the game needs them to say which stranger buffed you.
 
 The *Simple view* shows just the essentials until you want more.
 
@@ -46,7 +46,7 @@ Mage intellect and portals, priest Fortitude and cures, druid Mark and Thorns, p
 
 - **Ask a whole class:** a line that names nobody ("Could any Priest here spare me Power Word: Fortitude?"), by whisper, `/say` or emote. Off until you switch it on.
 - **More on the combat prompt** (Manners: Combat, each action off until you switch it on): your race's own abilities such as Stoneform and Escape Artist, *Blessing of Freedom* on a slowed friend, and a health line for each defensive, say Lay on Hands at 20%. Point at a card and it says why it lit up.
-- **Asked in any language:** switch on *People who ask me in chat*, and "un buff svp" or "Seelenstärke bitte" is understood as well as "fort pls".
+- **Asked in nine languages:** switch on *People who ask me in chat*, and "un buff svp" or "fort bitte" is understood as well as "fort pls". A spell's full name is understood in your own game's language.
 - **Every look at a glance:** *Prompt look* shows all thirty at once under one big preview. Point at one to try it, click to wear it.
 - **Achievements for good manners** (Manners: Achievements, off until you turn it on): painted shields in bronze, silver and gold, twelve ranks, three small goals a week, and a journal.
 

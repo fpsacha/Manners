@@ -53,7 +53,8 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
   Power Word: Fortitude?"), by whisper, `/say` or emote.
 - **More on the combat prompt** (with **Manners: Combat**): your race's own abilities, a health
   line for each defensive, and a tooltip that says why a card lit up.
-- **People who ask in chat** (off) are understood in all nine languages, with or without accents.
+- **Requests in chat** (*People who ask me in chat*, off) are understood in all nine languages, with
+  or without accents; a spell's full name in your own game's language.
 - **Cures before everything else** (off): a cure ahead of your target and of
   anybody you owe.
 - **Every look at once** on *Prompt look*: point at one to try it, click to wear it.
@@ -76,9 +77,10 @@ The optional modules come in the same zip and are switched on in the sidebar, un
 2. **Put it on a key.** Set a key on Home (**Options > Keybindings >
    Manners**), or press *Put Manners on an action bar* (`/manners macro`).
    A controller button works too, and so does a click on the prompt.
-3. **Turn on friendly nameplates.** If they are off, Home has a button for it,
-   *Show friendly nameplates*. Manners sees passers-by mostly through them, and on WoW
-   Forever and retail the game needs them to say which stranger buffed you.
+3. **Turn on friendly nameplates**, in the game's own options or with *Show friendly
+   nameplates* on Home (the button is there while passers-by are offered and the nameplates
+   are off). Manners sees passers-by mostly through them, and on WoW Forever and retail the
+   game needs them to say which stranger buffed you.
 4. **Put it where you like.** *Show the prompt* previews it and *Move* lets you
    drag it.
 
@@ -175,8 +177,9 @@ game's friendly nameplates.
 - *Offer held-back buffs again* is there while the game has refused a buff on somebody.
 - *Move* opens one move for everything you can place: the prompt, each combat card, the fight
   buttons and the consumables button, each with an outline and a name on a light grid. Drag one,
-  nudge with the arrow keys (Shift: ten), right-click to type a place. *Save and close* or Escape locks
-  everything and brings you back. A fight's start ends the move.
+  nudge with the arrow keys (Shift: ten), right-click to type a place. *Save and close* locks
+  everything and brings you back; Escape does the same, and asks first whether to keep the new places
+  if you moved something. A fight's start ends the move.
 - *Show a line in my chat window when I log in* (on) is under *Chat and minimap*.
 - A module's switch, with *Cancel change* and *Reload now* while a change waits, is on the module's
   own page: nothing reloads by itself.
@@ -414,8 +417,8 @@ One download holds all five, and each offers what its own game gives.
 - **Line of sight** is not something the game tells addons, so somebody behind a
   wall can still come up.
 - **Friendly nameplates** are how Manners sees most passers-by. If the
-  game's *Always Show Nameplates* is off, they show only in a fight: the *Always show
-  nameplates* button on *Home* turns it on.
+  game's *Always Show Nameplates* is off, they show only in a fight. Turn it on in the
+  game's own options, or with *Always show nameplates* on *Home* while passers-by are offered.
 
 ## Troubleshooting
 
