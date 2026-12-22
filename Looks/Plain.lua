@@ -264,10 +264,10 @@ function Plain:PaintedPlace(g, p, above)
 	local count = kit.count
 	count:ClearAllPoints()
 	count:SetPoint("RIGHT", art, "TOPLEFT", keyL - 5, -g.textY)
-	-- The list from the socket to the keycap's far side, clear of what the
-	-- painting hangs under (or over) the bar.
+	-- The list from its own marks (eight units left of them) to the keycap's far
+	-- side, clear of what the painting hangs under (or over) the bar.
 	self.rowX = math.max(g.textX, 24)
-	self.listX0 = math.max(2, g.socketX - g.socketR)
+	self.listX0 = math.max(2, self.rowX - 15)
 	self.listX1 = math.max(self.rowX + 30, keyR)
 	self.listGap = math.max(0, (above and -g.y0 or (g.y1 - H)) * 0.85)
 	local rowWidth = math.max(20, self.listX1 - self.rowX - 6)

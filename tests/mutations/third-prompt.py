@@ -156,3 +156,62 @@ mutate("Prompt/Press.lua",
        "",
        "third-prompt: a press on your party is turned away for another of them",
        expect="third-prompt: a press on your party goes out though the one it was aimed at has the buff now", script=S)
+
+# ------------------------------------------------ how the list is drawn
+mutate("Prompt/Panel.lua",
+       "math.max(g.left, g.socketX - g.socketR * 1.35, ListLeft(textX)), wellEnd",
+       "math.max(g.left, g.socketX - g.socketR * 1.35), wellEnd",
+       "third-prompt: the glass's list starts under the icon",
+       expect="third-prompt: the list's sheet starts at its marks (glass, below)", script=S)
+mutate("Prompt/Panel.lua",
+       "\t\t\t\t\tmath.max(0, ListLeft(g.textX)), 0)\n",
+       "\t\t\t\t\t0, 0)\n",
+       "third-prompt: the framed list starts under the icon",
+       expect="third-prompt: the list's sheet starts at its marks (framed, below)", script=S)
+mutate("Looks/Plain.lua",
+       "\tself.listX0 = math.max(2, self.rowX - 15)\n",
+       "\tself.listX0 = math.max(2, g.socketX - g.socketR)\n",
+       "third-prompt: a plain look's list starts under the icon",
+       expect="third-prompt: the list's sheet starts at its marks (demonhunter, below)", script=S)
+mutate("Prompt/Panel.lua",
+       "\t\t\tfs:SetPoint(\"LEFT\", R.art, \"BOTTOMLEFT\", textX, -3 - gap - (i - 0.5) * rowHeight)\n",
+       "\t\t\tfs:SetPoint(\"TOPLEFT\", R.art, \"BOTTOMLEFT\", textX, -4 - gap - (i - 1) * rowHeight)\n",
+       "third-prompt: the glass's lines hang from the top of their rows",
+       expect="third-prompt: the list's sheet starts at its marks (glass, below)", script=S)
+mutate("Prompt/Panel.lua",
+       "\t\t\tfs:SetPoint(\"LEFT\", R.art, \"BOTTOMLEFT\", x, -3 - (i - 0.5) * rowHeight)\n",
+       "\t\t\tfs:SetPoint(\"TOPLEFT\", R.art, \"BOTTOMLEFT\", x, -4 - (i - 1) * rowHeight)\n",
+       "third-prompt: the framed lines hang from the top of their rows",
+       expect="third-prompt: the list's sheet starts at its marks (framed, below)", script=S)
+mutate("Prompt/List.lua",
+       "\t\t\t\tfs:SetPoint(\"LEFT\", R.art, \"TOPLEFT\",\n\t\t\t\t\tS.queueTextX, 3 + (S.queueGap or 0) + (shown - i + 0.5) * rowHeight)\n",
+       "\t\t\t\tfs:SetPoint(\"BOTTOMLEFT\", R.art, \"TOPLEFT\",\n\t\t\t\t\tS.queueTextX, 4 + (S.queueGap or 0) + (shown - i) * rowHeight)\n",
+       "third-prompt: the lines above stand on the foot of their rows",
+       expect="third-prompt: the list's sheet starts at its marks (framed, above)", script=S)
+ONESIZE = "third-prompt: the names in the list are written at one size"
+mutate("Prompt/List.lua",
+       "\tFitRows(shown)\n",
+       "",
+       "third-prompt: each name in the list has a size of its own",
+       expect=ONESIZE, script=S)
+mutate("Prompt/Text.lua",
+       "\t\tlocal own = memo and memo.own or fit.size[fs]\n",
+       "\t\tlocal own = fit.size[fs]\n",
+       "third-prompt: the list never grows back",
+       expect=ONESIZE, script=S)
+mutate("Prompt/Text.lua",
+       "\t\t\tif fit.memo[fs] then fit.memo[fs].size = least end\n",
+       "",
+       "third-prompt: the list sets its fonts at every repaint",
+       expect=ONESIZE, script=S)
+ONCE = "third-prompt: the list says a reason once, not on every line"
+mutate("Prompt/List.lua",
+       "\t\t\tif row.detail and row.detail ~= said then\n",
+       "\t\t\tif row.detail then\n",
+       "third-prompt: the list says the reason on every line",
+       expect=ONCE, script=S)
+mutate("Prompt/List.lua",
+       "\tlocal said = S.current and R.subText:IsShown() and self:ReasonText(S.current) or nil\n",
+       "\tlocal said = S.current and self:ReasonText(S.current) or nil\n",
+       "third-prompt: with the second line off nothing says why",
+       expect=ONCE, script=S)

@@ -627,6 +627,8 @@ do
 		local p = ns.db.profile.prompt
 		p.width, p.showQueue, p.queueRows = 220, true, 3
 		ns.Prompt:ApplyStyle()
+		-- Bo on the prompt for a reason of his own: words said there are not said again.
+		owe(ns, "Bo Ash")
 		ns.addon:Tick()
 		local row
 		for _, fs in ipairs(ns.Prompt:Regions().rows) do

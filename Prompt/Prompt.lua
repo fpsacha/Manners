@@ -210,6 +210,8 @@ local S = {
 	-- prompt come back through it.
 	queueAbove = nil,
 	queueTextX = 0,
+	-- How wide the icon on each of its lines is drawn (0: none).
+	queueIconW = 0,
 	-- Whether the panel colour is dark enough for the reason line to carry a tint
 	-- of the reason colour. On a light panel a tinted grey loses its contrast.
 	tintSub = nil,

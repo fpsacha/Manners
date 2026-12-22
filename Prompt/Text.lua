@@ -264,11 +264,33 @@ local function FitLine(fs, text)
 			fit.memo[fs] = memo
 		end
 		memo.text, memo.room, memo.base, memo.path, memo.flags = text, room, base, path, fit.flags
-		memo.size, memo.width = size, w
+		memo.size, memo.width, memo.own = size, w, size
 	else
 		fit.memo[fs] = nil
 	end
 	if S.activeLook then S.activeLook:Fitted(fs) end
+end
+
+-- The list's lines in one size, the smallest any of them needs (`shown` of them
+-- are up): each fitted alone, a short name stood taller than a long one, as if it
+-- mattered more. Each line's own size is kept beside it, so the list grows back
+-- once the long one has gone, and one that has not changed sets no font.
+local function FitRows(shown)
+	local least
+	for i = 1, shown do
+		local fs = R.queueRows[i]
+		local memo = fit.memo[fs]
+		local own = memo and memo.own or fit.size[fs]
+		if own and (not least or own < least) then least = own end
+	end
+	for i = 1, shown do
+		local fs = R.queueRows[i]
+		if least and fit.size[fs] ~= least then
+			SafeFont(fs, fit.face[fs] or fit.path, least, fit.flags)
+			fit.size[fs] = least
+			if fit.memo[fs] then fit.memo[fs].size = least end
+		end
+	end
 end
 
 -- The one way text goes onto the name and the reason line: its colours made
@@ -501,5 +523,5 @@ end
 lib.ink, lib.fit, lib.GREYS = ink, fit, GREYS
 lib.EDGE_ROOM, lib.TEXT_CONTRAST = EDGE_ROOM, TEXT_CONTRAST
 lib.Legible, lib.TextWidth, lib.FitLine, lib.SetLine = Legible, TextWidth, FitLine, SetLine
-lib.FaceFor = FaceFor
+lib.FaceFor, lib.FitRows = FaceFor, FitRows
 lib.ShowChip, lib.StyleText = ShowChip, StyleText

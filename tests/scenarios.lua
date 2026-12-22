@@ -5311,7 +5311,7 @@ if ns then
 		Mock.promptCentreY = 50
 		ns.Prompt:ApplyStyle()
 		local anchor = regions.rows[1].points[1]
-		if not (anchor and anchor[1] == "BOTTOMLEFT" and anchor[3] == "TOPLEFT") then
+		if not (anchor and anchor[1] == "LEFT" and anchor[3] == "TOPLEFT") then
 			fail(scenario, "a prompt in the bottom third of the screen still hangs its list"
 				.. " below itself, off the edge")
 		end
@@ -5320,7 +5320,7 @@ if ns then
 		Mock.promptCentreY = 500
 		ns.Prompt:ApplyStyle()
 		anchor = regions.rows[1].points[1]
-		if not (anchor and anchor[1] == "TOPLEFT" and anchor[3] == "BOTTOMLEFT") then
+		if not (anchor and anchor[1] == "LEFT" and anchor[3] == "BOTTOMLEFT") then
 			fail(scenario, "the list flipped above the prompt with a screen full of room"
 				.. " below it")
 		end
@@ -16442,7 +16442,7 @@ if ns then
 		local _, bottom, _, top = Mock.rectUI(button)
 		local centre = (bottom + top) / 2
 		local anchor = regions.rows[1].points[1]
-		local above = anchor and anchor[1] == "BOTTOMLEFT"
+		local above = anchor and anchor[3] == "TOPLEFT"
 		local want = centre < 768 / 3
 		if above and not want then
 			fail(scenario, ("at Scale %s a prompt centred %d up a 768 screen hung its list"

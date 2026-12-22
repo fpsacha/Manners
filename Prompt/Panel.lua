@@ -906,6 +906,7 @@ function Prompt:ApplyStyleNow()
 	-- Kept for PaintQueue, which re-places the rows when the list hangs above
 	-- and therefore needs the same inset this loop uses.
 	S.queueTextX = rowX
+	S.queueIconW = iconW
 	local rowHeight = p.fontSize + 4
 	local rowCount = math.max(1, p.queueRows or 1)
 	for i, fs in ipairs(R.queueRows) do
@@ -913,10 +914,12 @@ function Prompt:ApplyStyleNow()
 		local x = i <= rowCount and rowX or panelX
 		if S.queueAbove then
 			-- Counted down from the top of the block, so the list reads top to
-			-- bottom.
-			fs:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT", x, 4 + (rowCount - i) * rowHeight)
+			-- bottom. Each line hung by its middle: whatever size it is drawn at
+			-- it stands in the middle of its row, as far from the sheet's one edge
+			-- as the last is from the other.
+			fs:SetPoint("LEFT", R.art, "TOPLEFT", x, 3 + (rowCount - i + 0.5) * rowHeight)
 		else
-			fs:SetPoint("TOPLEFT", R.art, "BOTTOMLEFT", x, -4 - (i - 1) * rowHeight)
+			fs:SetPoint("LEFT", R.art, "BOTTOMLEFT", x, -3 - (i - 0.5) * rowHeight)
 		end
 		-- The font and the colour are StyleText's; the width is the room
 		-- FitLine shrinks a long row into.
@@ -1027,6 +1030,14 @@ function Prompt:ApplyLook(p, look)
 	S.accentPainted = nil
 	self:SyncCooldown()
 	self:Refresh()
+end
+
+-- Where a painting's list sheet starts: eight units left of its lines' marks (the
+-- icon, the bar and the gaps between them, as ApplyStyle lays them). From the
+-- socket's edge it hung with its left end empty, a box somebody forgot to fill.
+local function ListLeft(textX)
+	local iconW = S.queueIconW or 0
+	return textX - (iconW > 0 and iconW + 3 or 0) - 15
 end
 
 ---------------------------------------------------------------------------
@@ -1293,6 +1304,10 @@ do
 			ink.lo, ink.hi = d.ink.lo, hi
 			local w = d.wellColour
 			R.queueBack:SetVertexColor(w[1], w[2], w[3], LIST_ALPHA)
+			for _, t in ipairs({ R.queueBack, R.queueHair }) do
+				t:SetPoint(above and "BOTTOMLEFT" or "TOPLEFT", R.art, above and "TOPLEFT" or "BOTTOMLEFT",
+					math.max(0, ListLeft(g.textX)), 0)
+			end
 			if self.fight then self:Combat(true) else Painted.Tone(self, 1, 1, 1, false) end
 		end
 
@@ -1404,9 +1419,9 @@ function Prompt:DressPainted(p, dress, textX, fontPath, twoLine, countSize, chip
 	-- held further from the ground than the lines.
 	R.countText:SetTextColor(Legible(greys.count[1], greys.count[2], greys.count[3], PAINTED_COUNT_CONTRAST))
 	local qr, qg, qb = Legible(greys.row[1], greys.row[2], greys.row[3], TEXT_CONTRAST)
-	-- The list from the socket's gilt to the right end's, clear of what hangs
+	-- The list from its own marks to the right end's gilt, clear of what hangs
 	-- under (or over) the bar.
-	local x0, x1 = math.max(g.left, g.socketX - g.socketR * 1.35), wellEnd + 0.15 * u
+	local x0, x1 = math.max(g.left, g.socketX - g.socketR * 1.35, ListLeft(textX)), wellEnd + 0.15 * u
 	local below, above = math.max(0, g.y1 - g.H), math.max(0, -g.y0)
 	S.queueGap = math.ceil(above)
 	local gap = S.queueAbove and S.queueGap or math.ceil(below)
@@ -1419,9 +1434,9 @@ function Prompt:DressPainted(p, dress, textX, fontPath, twoLine, countSize, chip
 		fs:SetTextColor(qr, qg, qb, 1)
 		fs:ClearAllPoints()
 		if S.queueAbove then
-			fs:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT", textX, 4 + gap + (rowCount - i) * rowHeight)
+			fs:SetPoint("LEFT", R.art, "TOPLEFT", textX, 3 + gap + (rowCount - i + 0.5) * rowHeight)
 		else
-			fs:SetPoint("TOPLEFT", R.art, "BOTTOMLEFT", textX, -4 - gap - (i - 1) * rowHeight)
+			fs:SetPoint("LEFT", R.art, "BOTTOMLEFT", textX, -3 - gap - (i - 0.5) * rowHeight)
 		end
 		fs:SetWidth(width)
 		fit.room[fs] = width

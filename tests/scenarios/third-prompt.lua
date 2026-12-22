@@ -18,6 +18,9 @@ local ANNA = "Anna Aim"
 -- of them; Forever unless `opts.flavour` says otherwise. `opts.setup(ns, p)` runs
 -- once the prompt is up and before the first scan, `opts.before()` before the load.
 -- Every global a scenario replaces is named in `opts.globals` and put back.
+-- `opts.tree`: with every frame recorded, for where things are drawn.
+dofile(dir .. "/tests/frametree.lua")
+local FT = FrameTree
 local function with(scenario, body, opts)
 	opts = opts or {}
 	Mock.reset()
@@ -29,6 +32,7 @@ local function with(scenario, body, opts)
 	for _, name in ipairs(opts.globals or {}) do saved[name] = { rawget(_G, name) } end
 	local ok, err = true, nil
 	if opts.before then opts.before() end
+	if opts.tree then FT.install() end
 	local ns = load(scenario)
 	if ns then
 		ok, err = pcall(function()
@@ -56,6 +60,7 @@ local function with(scenario, body, opts)
 	end
 	Mock.inCombat = false
 	Mock.optionsOpen = false
+	if opts.tree then FT.uninstall() end
 	restore()
 	for name, value in pairs(saved) do rawset(_G, name, value[1]) end
 	Mock.geometry = nil
@@ -482,3 +487,96 @@ party("third-prompt: a press on your party goes out though the one it was aimed 
 		fail(scenario, "the press ran " .. tostring(ran) .. ", and chat says " .. table.concat(Mock.printed, " / "))
 	end
 end, { class = "MAGE", flavour = "mists" })
+
+-- ------------------------------------------------------------ how the list is drawn
+local function box(t)
+	local x0, x1 = FT.span(t, "x")
+	local y0, y1 = FT.span(t, "y")
+	if not (x0 and x1 and y0 and y1) then return nil end
+	return { x0 = x0, x1 = x1, y0 = math.min(y0, y1), y1 = math.max(y0, y1) }
+end
+local function rowSizes(ns, n)
+	local out = {}
+	for i = 1, n do
+		local fs = ns.Prompt.regions.queueRows[i]
+		out[i] = fs._font and fs._font.size or 0
+	end
+	return out
+end
+
+-- The sheet begins beside its marks, not under the prompt's icon with nothing on it.
+for _, style in ipairs({ "glass", "framed", "slate", "demonhunter" }) do
+	for _, above in ipairs({ false, true }) do
+		with(("third-prompt: the list's sheet starts at its marks (%s, %s)"):format(style, above and "above" or "below"), function(ns, scenario)
+			local r = ns.Prompt:Regions()
+			if (ns.Prompt.state.queueAbove == true) ~= above then fail(scenario, "SKIPPED -- the list hangs on the other side") return end
+			local sheet = box(r.look and r.look.sheet or r.queueBack)
+			local mark = box(r.look and r.look.marks[1] or r.bars[1])
+			if not (sheet and mark and listed(ns)[3] ~= "") then fail(scenario, "SKIPPED -- no list is drawn") return end
+			local left = mark.x0 - sheet.x0
+			if left < 0 or left > 12 then fail(scenario, ("%.1f units of nothing before the marks"):format(left)) end
+			-- As far from the sheet's one edge as from the other.
+			local first, last = box(r.rows[1]), box(r.rows[3])
+			local over, under = sheet.y1 - first.y1, last.y0 - sheet.y0
+			if math.abs(over - under) > 1 then
+				fail(scenario, ("the first line is %.1f from the sheet's top, the last %.1f from its foot"):format(over, under))
+			end
+		end, { tree = true, people = four(), owed = { ANNA }, before = function() if above then Mock.promptCentreY = 40 end end,
+			setup = function(ns, p)
+				p.style = style
+				listOn(ns, p)
+				ns.db.profile.sources.strangers = true
+			end })
+	end
+end
+
+-- Each line fitted alone, one long name had the others standing over it.
+with("third-prompt: the names in the list are written at one size", function(ns, scenario, p)
+	local people = ns.db.profile.sources
+	people.strangers = true
+	ns.addon:Tick()
+	local sizes = rowSizes(ns, 3)
+	if listed(ns)[3] == "" then fail(scenario, "SKIPPED -- the list is " .. table.concat(listed(ns), " | ")) return end
+	if not (sizes[1] == sizes[2] and sizes[2] == sizes[3]) then fail(scenario, "the names stand at " .. table.concat(sizes, ", ")) end
+	if sizes[1] >= p.fontSize - 3 then fail(scenario, "SKIPPED -- none of them had to be drawn smaller") end
+	-- An unchanged list sets no font.
+	local set = 0
+	for i = 1, 3 do
+		local fs = ns.Prompt.regions.queueRows[i]
+		local real = fs.SetFont
+		fs.SetFont = function(...) set = set + 1 return real(...) end
+	end
+	ns.addon:Tick()
+	if set > 0 then fail(scenario, "an unchanged list set a font " .. set .. " times") end
+	-- The long one gone, the rest are their own size again, though nothing else of them changed.
+	if not listed(ns)[3]:find("Zebulonia", 1, true) then fail(scenario, "SKIPPED -- she is not the last of them") return end
+	ns.nameplateUnits["nameplate3"] = nil
+	ns.owed["Zebuloniaseraphina Winterbottomleigh"] = nil
+	ns.BlockPerson("Zebuloniaseraphina Winterbottomleigh")
+	ns.addon:Tick()
+	local after = rowSizes(ns, 2)
+	if table.concat(listed(ns), " "):find("Zebulonia", 1, true) then fail(scenario, "SKIPPED -- she is listed still") return end
+	if after[1] <= sizes[1] or after[2] ~= after[1] then fail(scenario, "with the long name gone they stay at " .. table.concat(after, ", ")) end
+end, { tree = true, owed = { ANNA }, setup = listOn, people = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bo", "Ash" },
+	nameplate3 = { "Zebuloniaseraphina", "Winterbottomleigh" }, nameplate4 = { "Cai", "Oak" } } })
+
+-- The words the line above says already are left out: four lines read "in your group".
+with("third-prompt: the list says a reason once, not on every line", function(ns, scenario, p)
+	ns.db.profile.sources.strangers = true
+	ns.Prompt:Refresh()
+	local rows = listed(ns)
+	if not (rows[1]:find("needs Arcane Intellect", 1, true) and rows[2] ~= "" and rows[3] ~= "") then
+		fail(scenario, "SKIPPED -- the list is " .. table.concat(rows, " | "))
+		return
+	end
+	if rows[2]:find("needs", 1, true) or rows[3]:find("needs", 1, true) then fail(scenario, "the list reads " .. table.concat(rows, " | ")) end
+	-- With the second line off the prompt says none of it, so the first line does.
+	ns.owed[ANNA] = nil
+	ns.Prompt:Refresh()
+	if listed(ns)[1]:find("needs", 1, true) then fail(scenario, "under a prompt that says it, the first line says it again: " .. listed(ns)[1]) end
+	p.showSub = false
+	ns.Prompt:ApplyStyle()
+	if not listed(ns)[1]:find("needs Arcane Intellect", 1, true) then
+		fail(scenario, "with the second line off nothing says why they are listed: " .. table.concat(listed(ns), " | "))
+	end
+end, { people = four(), owed = { ANNA }, setup = listOn })
