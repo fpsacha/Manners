@@ -1442,7 +1442,12 @@ function PromptMove.FightStarted()
 	held = false
 	local was = Mover.IsOpen(HOST)
 	StopAll()
-	if was then Mover.Close(true) end
+	if was then
+		Mover.Close(true)
+		-- Said here, where the move ends for everything in it: the bar, the grid and the
+		-- outlines are gone at once, and it looks like a fault that lost the work.
+		ns.addon:Print(L["A fight began, so moving stopped. Every place you set is kept."])
+	end
 	-- The move ends cleanly: the prompt is locked (a flag, written before the lockdown),
 	-- so nothing opens again when the fight ends. A prompt unlocked for Edit Mode stays so.
 	local db = ns.db and ns.db.profile

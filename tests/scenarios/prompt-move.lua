@@ -200,6 +200,18 @@ do
 end
 
 do
+	local scenario = "prompt-move: a fight with no move up says nothing of one"
+	local ns = openScenario(scenario)
+	if ns then
+		Mock.inCombat = false
+		Mock.printed = {}
+		ns.addon:PLAYER_REGEN_DISABLED()
+		if table.concat(Mock.printed, "\n"):find("moving stopped", 1, true) then fail(scenario, "an ordinary pull spoke of moving") end
+	end
+	done()
+end
+
+do
 	local scenario = "prompt-move: a fight's start closes the move, and nothing is written under the lockdown"
 	local ns, prompt, p = openScenario(scenario)
 	if ns then
@@ -209,8 +221,11 @@ do
 		h:GetScript("OnDragStart")(h)
 		-- The pull, before the lockdown.
 		Mock.inCombat = false
+		Mock.printed = {}
 		ns.addon:PLAYER_REGEN_DISABLED()
 		if Mover.IsOpen() or Mover.Dragging() then fail(scenario, "a fight's start left the move or the drag going") end
+		local _, told = table.concat(Mock.printed, "\n"):gsub("moving stopped", "")
+		if told ~= 1 then fail(scenario, "the fight ended the move and it was said " .. told .. " times") end
 		-- The pull's own repaint, still before the lockdown, does not open it again.
 		ns.Prompt:ApplyStyle()
 		if Mover.IsOpen() then fail(scenario, "the pull's repaint opened the move again") end

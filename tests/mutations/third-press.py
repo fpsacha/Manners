@@ -194,3 +194,15 @@ mutate(C,
        "\tlocal late = math.min(",
        "third-press: a bag placed between two scans is nobody's",
        expect=RING, script=S)
+
+# ------------------------------------------------ the move mode
+mutate("Prompt/Move.lua",
+       "\t\tns.addon:Print(L[\"A fight began, so moving stopped. Every place you set is kept.\"])\n",
+       "",
+       "third-press: a fight ends the move without a word",
+       expect="prompt-move: a fight's start closes the move, and nothing is written under the lockdown", script=S)
+mutate("Prompt/Move.lua",
+       "\tif was then\n\t\tMover.Close(true)\n",
+       "\tdo\n\t\tMover.Close(true)\n",
+       "third-press: every pull says that the moving stopped",
+       expect="prompt-move: a fight with no move up says nothing of one", script=S)
