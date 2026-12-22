@@ -86,9 +86,10 @@ local function PaintList()
 		local v = values[i + list.offset]
 		if v then
 			button.key = v[1]
-			button.text:SetText(v[2])
-			-- The Font list: each in its own face; any other, the window's.
+			-- The Font list: each in its own face; any other, the window's, with
+			-- a profile named in Cyrillic in letters.
 			W.SetFont(button.text, T.fonts.small)
+			W.SetName(button.text, v[2])
 			if IsFontPick(row) then
 				local path = FacePath(v[1])
 				if path then pcall(button.text.SetFont, button.text, path, 14, "") end

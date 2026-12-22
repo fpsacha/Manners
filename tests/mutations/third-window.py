@@ -332,6 +332,11 @@ mutate(CHOICE,
        "\t\trow.value:SetText(W.WithIcon(ChoiceLabel(row)))\n",
        "third-window: a dropdown draws empty boxes for the profile",
        expect=CYRILLIC, script=S)
+mutate(CHOICE,
+       "\t\t\tW.SetName(button.text, v[2])\n",
+       "\t\t\tbutton.text:SetText(v[2])\n",
+       "third-window: the list that opens under a dropdown draws empty boxes for the profile",
+       expect=CYRILLIC, script=S)
 mutate(WIDGETS,
        "\tW.SetName(m.text, text or \"\")\n",
        "\tm.text:SetText(text or \"\")\n",

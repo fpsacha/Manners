@@ -771,6 +771,28 @@ do
 			elseif face(pick.value) ~= FRIZ_CYR then
 				fail(scenario, "the list draws the profile in " .. tostring(face(pick.value)))
 			end
+			-- And in the list Manners opens under it with a gamepad on: the names
+			-- take turns on its buttons, so each is looked at in the other's place.
+			local pad, values = ns.GamepadActive, ns.WindowBind.Values
+			ns.GamepadActive = function() return true end
+			for _, names in ipairs({ { ANNA, "Anna" }, { "Anna", ANNA } }) do
+				ns.WindowBind.Values = function() return { { "one", names[1] }, { "two", names[2] } } end
+				press(pick.field)
+				local list = W.choiceList
+				if not (list and list.screen:IsShown()) then
+					fail(scenario, "SKIPPED -- the list under the field did not open")
+				else
+					for i, name in ipairs(names) do
+						local text = list.buttons[i].text
+						local want = name == ANNA and FRIZ_CYR or FRIZ
+						if text:GetText() ~= name or face(text) ~= want then
+							fail(scenario, ("the open list draws %s in %s"):format(tostring(text:GetText()), tostring(face(text))))
+						end
+					end
+					list.screen:Hide()
+				end
+			end
+			ns.GamepadActive, ns.WindowBind.Values = pad, values
 		end
 		local m = W.Modal(UI.frame, ANNA .. "?", function() end, function() end)
 		if face(m.text) ~= FRIZ_CYR then fail(scenario, "a question draws it in " .. tostring(face(m.text))) end
