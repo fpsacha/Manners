@@ -730,9 +730,10 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	-- or the player's own queue window where that is wider -- a press queued
 	-- that far out casts when the cooldown ends): no evidence either way, so
 	-- the sweep still owns the record.
-	-- A sleeping bag casts when its circle is clicked, and the sweep looks no
-	-- oftener than the player has it look (scanInterval).
-	local late = pending.groundSaid and SETTLE_SECONDS
+	-- A sleeping bag casts when its circle is clicked, and the sweep that waits
+	-- with it looks no oftener than the player has it look (scanInterval): what
+	-- the press is, not whether a sweep has seen the circle yet.
+	local late = pending.ground and SETTLE_SECONDS
 		or math.min(SETTLE_SECONDS, math.max(SENT_SECONDS, ns.SpellQueueWindow() + 0.1))
 	if GetTime() - pending.at > late then return end
 

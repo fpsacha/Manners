@@ -236,10 +236,16 @@ mutate(C,
        "third-press: what the circle waits for is said at every scan",
        expect=RING, script=S)
 mutate(C,
-       "\tlocal late = pending.groundSaid and SETTLE_SECONDS\n\t\tor math.min(",
+       "\tlocal late = pending.ground and SETTLE_SECONDS\n\t\tor math.min(",
        "\tlocal late = math.min(",
        "third-press: a bag placed between two scans is nobody's",
        expect=RING, script=S)
+
+mutate(C,
+       "\tlocal late = pending.ground and SETTLE_SECONDS\n",
+       "\tlocal late = pending.groundSaid and SETTLE_SECONDS\n",
+       "third-press: a bag placed before a scan saw its circle is nobody's",
+       expect="the bag was placed before a scan saw the circle", script=S)
 
 # ------------------------------------------------ the move mode
 mutate("Prompt/Move.lua",

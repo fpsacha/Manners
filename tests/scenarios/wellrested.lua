@@ -421,6 +421,19 @@ do
 			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "", "Cast-Bag", 429961)
 			if ns.pendingClick then fail(scenario, "the bag was placed and the press is still waiting") end
 			if ns.Prompt.state.outcomeKind == "failed" then fail(scenario, "the bag was placed and the prompt says it failed") end
+			-- And with no scan between the press and the click on the ground (the
+			-- player may have it look every two seconds): still the press's.
+			world.auras = {}
+			Mock.advance(60)
+			if press() and ns.pendingClick then
+				Mock.advance(1.2)
+				ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "", "Cast-Bag2", 429961)
+				if ns.pendingClick then fail(scenario, "the bag was placed before a scan saw the circle and the press is still waiting") end
+				wait(3)
+				if said():find("not buffed", 1, true) then fail(scenario, "the bag was placed before a scan saw the circle and is called a failure: " .. said()) end
+			else
+				fail(scenario, "SKIPPED -- no second press of the bag")
+			end
 			-- The circle put away without a click: given up as ever.
 			world.auras = {}
 			Mock.advance(60)

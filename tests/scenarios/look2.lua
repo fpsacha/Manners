@@ -586,18 +586,18 @@ do
 		freshPrompt(ns, scenario)
 		owe(ns, "Anna Aim")
 		ns.addon:Tick()
-		ns.Prompt:ShowOutcome("sent", "Anna Aim")
+		ns.Prompt:ShowOutcome("failed", "Anna Aim", ns.L["they could not be targeted, so nothing was cast"])
 		local r = ns.Prompt:Regions()
 		local sub = r.sub
 		local base = ns.db.profile.prompt.fontSize - 3
 		local size = sub._font and sub._font.size
 		local least = math.max(7, math.floor(base * 0.8 + 0.5))
-		if not tostring(sub._text or ""):find("Client", 1, true) then
-			fail(scenario, "SKIPPED -- the sent line is not the German one: " .. tostring(sub._text))
+		if not tostring(sub._text or ""):find("anvisiert", 1, true) then
+			fail(scenario, "SKIPPED -- the failed line is not the German one: " .. tostring(sub._text))
 			return
 		end
 		if size ~= least then
-			fail(scenario, ("the sent line is at size %s; one that does not fit goes to %d"
+			fail(scenario, ("the failed line is at size %s; one that does not fit goes to %d"
 				.. " before it is cut"):format(tostring(size), least))
 		end
 		if sub._wordWrap ~= false then
