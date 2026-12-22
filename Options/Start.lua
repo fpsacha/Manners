@@ -1217,7 +1217,7 @@ function Page.BuildStartTab()
 					end
 					return "|cffff8080" .. L["Manners could not work out what you can cast."]
 						.. "|r\n"
-						.. L["Your class has no buff for other players, or your spells could not be read: %s says which. A /reload often helps."]
+						.. L["Your class has no buff for other players, or your spells could not be read: %s says which. A /reload reads them again."]
 							:format(RefTo(L["What Manners sees"], "diagnostics.diag"))
 				end,
 			},

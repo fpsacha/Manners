@@ -140,7 +140,7 @@ mutate(LAUNCHER,
        "third-page-home: in a city nothing says that your own buffs wait",
        expect=CITY, script=S)
 mutate(LAUNCHER,
-       "\tout[#out + 1] = (Page.OwnWaitLine())\n",
+       "\tif watching then out[#out + 1] = (Page.OwnWaitLine()) end\n",
        "",
        "third-page-home: Diagnostics lists nothing that holds your own buffs",
        expect=CITY, script=S)

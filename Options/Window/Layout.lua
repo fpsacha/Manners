@@ -347,8 +347,8 @@ ns.WindowLayout = {
 	},
 	strip = {
 		lock = "general.lockNow",
-		-- Line 2 in a fight: the open page's note. Home's is about handing the
-		-- target back, in its Key section.
+		-- Line 2 in a fight: the open page's note. Home's gives the reason for
+		-- all it greys (Options/Advanced.lua).
 		combat = { general = "advanced.advCombatNotice", who = "who.combatNotice", people = "who.combatNoticePeople",
 			click = "click.combatNotice", quiet = "click.quietCombatNotice", combat = "appearance.fightCombatNotice", appearance = "appearance.combatNotice" },
 	},

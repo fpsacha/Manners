@@ -504,7 +504,7 @@ ns.LauncherState = LauncherState
 local WATCHING = { watching = true, ownwatch = true, askwatch = true, otherwatch = true, shared = true }
 function Page.HoldLines()
 	local out = {}
-	local _, line, _, _, _, _, _, kind = LauncherState()
+	local watching, line, _, _, _, _, _, kind = LauncherState()
 	if type(line) == "string" and not WATCHING[kind] then out[1] = line end
 	-- The launcher's line names the first; a place rule and the mana floor can
 	-- both hold at once, and then the floor is said too.
@@ -512,7 +512,8 @@ function Page.HoldLines()
 		local mana = SavingManaLine()
 		if mana then out[#out + 1] = mana end
 	end
-	out[#out + 1] = (Page.OwnWaitLine())
+	-- Nor with the whole of it switched off or snoozed, where it says nothing more.
+	if watching then out[#out + 1] = (Page.OwnWaitLine()) end
 	return out
 end
 
