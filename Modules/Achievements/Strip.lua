@@ -119,7 +119,11 @@ function A.PaintStrip()
 	if not (Wanted() or strip) then return end
 	local st = A.State()
 	local pinned = Wanted() and A.Pinned(st) or {}
+	local emptied = listening and #pinned == 0 and Wanted()
 	Listen(#pinned > 0)
+	-- The last one has gone, taken off here or reached: the line under the switch
+	-- that says so is on a page no count draws again (Bump, Rules.lua).
+	if emptied then api:Guard("achievements repaint", ns.RefreshOptionsDisplay) end
 	if not listening then fighting = false end
 	-- Moved with nothing pinned, it shows what would be.
 	if moving and #pinned == 0 then pinned = A.NextUp(st, 1) end
@@ -143,6 +147,8 @@ end
 place = A.Placeable({
 	id = "achievementStrip", name = L["Manners: pinned goals"], chip = L["Pinned goals"],
 	default = { point = "LEFT", x = 24, y = 40 },
+	-- A line more or less moves none of the others.
+	hangs = true,
 	saved = function() return A.Database().strip end,
 	frame = Frame,
 	wanted = Wanted,

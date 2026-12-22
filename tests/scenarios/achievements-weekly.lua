@@ -233,7 +233,7 @@ do
 		if stand.sealCount ~= 1 or not stand.seals[1]:IsShown() or stand.seals[1].shield.metal ~= "ShieldGold" then
 			fail(scenario, "no seal on the week's line")
 		end
-		if stand.weekNote:GetText() ~= "All three done: the week is kept." then
+		if stand.weekNote:GetText() ~= "All three reached: this week counts." then
 			fail(scenario, "the week kept reads " .. tostring(stand.weekNote:GetText()))
 		end
 		if stand.week[1].count:GetText() ~= "3 / 3" then fail(scenario, "three days of thanks read " .. tostring(stand.week[1].count:GetText())) end

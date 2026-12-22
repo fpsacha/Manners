@@ -53,8 +53,8 @@ _p(MAIN, "\t\thidden = function() return A.OverSettings ~= nil and A.OverSetting
    "where you stand is over the settings", TABS)
 
 # ------------------------------------------------------------ where you stand
-_p(STANDING, 'L["%d / %d points to %s"]:format(points, nextRank.at, nextRank.name)',
-   'L["%d / %d points to %s"]:format(points, points, nextRank.name)',
+_p(STANDING, 'L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name)',
+   'L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(points), nextRank.name)',
    "the rank bar names the wrong goal", STAND)
 _p(STANDING, "row.rankBar.share = points / math.max(1, nextRank.at)",
    "row.rankBar.share = (points - rank.at) / math.max(1, nextRank.at - rank.at)",
@@ -71,7 +71,7 @@ _p(STANDING, "\t\tlocal beyond = points - rank.at\n", "\t\tlocal beyond = 0\n",
 
 _p(MAIN, "\tlocal out = Pinned(st)\n", "\tlocal out = {}\n",
    "a pin does not lead Next up", NEXT)
-_p(MAIN, "while #keep > PINS do table.remove(keep, 1) end", "while #keep > PINS do table.remove(keep) end",
+_p(MAIN, "#pins >= PINS and pins[1] or nil", "#pins >= PINS and pins[PINS] or nil",
    "a fourth pin is thrown away", NEXT)
 _p(MAIN, "if def and Open(st, def) then out[#out + 1] = def end", "if def then out[#out + 1] = def end",
    "a complete one keeps its pin", NEXT)

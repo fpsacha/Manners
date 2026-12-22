@@ -91,7 +91,7 @@ local function SealTip(b)
 	local season = b.season
 	if not season then return false end
 	GameTooltip:AddLine(season.name, 1, 1, 1)
-	GameTooltip:AddLine(L["%d of %d weeks kept"]:format(season.kept, #season.weeks), 0.82, 0.78, 0.71)
+	GameTooltip:AddLine(L["%d of %d weeks counted"]:format(season.kept, #season.weeks), 0.82, 0.78, 0.71)
 end
 
 ---------------------------------------------------------------------------
@@ -341,12 +341,12 @@ local function RefreshRank(row, st, stand)
 	if nextRank then
 		-- As full as its words say: a share of the points the next rank asks for.
 		row.rankBar.share = points / math.max(1, nextRank.at)
-		row.rankText:SetText(L["%d / %d points to %s"]:format(points, nextRank.at, nextRank.name))
+		row.rankText:SetText(L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name))
 	else
 		row.rankBar.share = 1
 		local beyond = points - rank.at
-		row.rankText:SetText(beyond > 0 and L["%d points, %d past the highest rank"]:format(points, beyond)
-			or L["%d points, the highest rank"]:format(points))
+		row.rankText:SetText(beyond > 0 and L["%s points, %s past the highest rank"]:format(Art.Num(points), Art.Num(beyond))
+			or L["%s points, the highest rank"]:format(Art.Num(points)))
 	end
 	for i, step in ipairs(row.ladder) do
 		step.rank, step.reached = stand.ladder[i], i <= at
@@ -407,7 +407,11 @@ local function RefreshWeek(row, st)
 	row.weekCount = week and #week.goals or 0
 	row.sealCount = 0
 	row.sealWords:Hide()
-	if not week then return end
+	if not week then
+		-- No layout of the week comes after this to put them away.
+		for _, b in ipairs(row.seals) do b:Hide() end
+		return
+	end
 	for i, b in ipairs(row.week) do
 		local goal = week.goals[i]
 		if goal then
@@ -421,7 +425,7 @@ local function RefreshWeek(row, st)
 			W.Colour(b.bar.fill, Art.Rgb(theme.colour))
 		end
 	end
-	local note = week.over and L["All three done: the week is kept."] or L["All three keep the week."]
+	local note = week.over and L["All three reached: this week counts."] or L["Reach all three and the week counts."]
 	if week.kept < week.asks then
 		note = note .. " " .. L["%d of %d weeks for the %s seal."]:format(week.kept, week.asks, week.season.name)
 	end
@@ -442,6 +446,7 @@ local function ClassName(class)
 	local names = _G.LOCALIZED_CLASS_NAMES_MALE
 	return type(names) == "table" and type(names[class]) == "string" and names[class] or class
 end
+A.ClassName = ClassName
 
 local function ClassColour(class)
 	local colours = _G.RAID_CLASS_COLORS
