@@ -578,7 +578,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	args.combatActionSound = {
 		type = "toggle", name = L["Play a sound for a combat need"], order = 32.5038,
-		desc = L["Play the alert sound once when the one combat prompt changes to a newly detected action. Turning this on plays it once so you hear it."],
+		desc = L["Plays the alert sound once for each need, as its card lights up. Where the game hides health, mana and energy from addons (WoW Forever and retail), a card for one of them running low shows without a sound. Switching this on plays it once so you hear it."],
 		width = "full",
 		hidden = Off,
 		get = function() return ns.db.profile.moments.alertSound == true end,
