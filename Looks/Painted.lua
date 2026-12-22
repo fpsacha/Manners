@@ -20,6 +20,8 @@
 --                      them) its painted frame replaces: kept hidden while the
 --                      painting is up, whatever the look's own code shows.
 --   paintedIconFill    how much of the socket's width the icon fills (0.98).
+--   paintedWordsEnd    where the words end, in core heights from the bar's right, on
+--                      a look whose well stops short of its keycap (Painted.Layout).
 --   PaintedPlace(g, p, above) -> textX, chipRoom   optional. After the look's own
 --                      Apply and after this file has laid the pieces and put the
 --                      icon in the socket: move what the look keeps (its lights,
@@ -129,13 +131,15 @@ end
 -- past its edges, as far as is wanted and no further than the data allows (the
 -- left one never past the socket's hole, the right one never past the
 -- keycap), the left first; the prompt itself (the secure button) is the size the
--- player set. On a painting with slim ends nothing hangs.
+-- player set. On a painting with slim ends nothing hangs. `wordsEnd`: a look
+-- whose words stop short of its keycap (Leather, at its well's end) says where, in
+-- core heights from the bar's right.
 local ROOM_EMS = 9.5
 
-function Painted.Layout(d, W, H, fontSize)
+function Painted.Layout(d, W, H, fontSize, wordsEnd)
 	local unit = math.max(1, H)
 	local keyRight = d.keycap.x + d.keycap.w / 2
-	local short = ROOM_EMS * (fontSize or 0) - (W - (d.textX + keyRight) * unit)
+	local short = ROOM_EMS * (fontSize or 0) - (W - (d.textX + (wordsEnd or keyRight)) * unit)
 	local hl, hr = 0, 0
 	if short > 0 then
 		hl = math.min(short, (d.hangLeft or 0) * unit)
@@ -370,7 +374,7 @@ function Painted.Wrap(look, d)
 		Each(self, Muffle)
 		art.on = true
 		local textX, chipRoom = apply(self, p, above)
-		local g = Painted.Layout(d, p.width, p.height, p.fontSize)
+		local g = Painted.Layout(d, p.width, p.height, p.fontSize, self.paintedWordsEnd)
 		g.round = Looks.roundAlways[self.key] == true or p.roundIcon == true
 		art.g = g
 		Place(art, self.kit.art, g)

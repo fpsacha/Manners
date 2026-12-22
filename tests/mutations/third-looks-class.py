@@ -113,3 +113,20 @@ _m("Fel", "local LIST_FLOW = 0.3\n", "local LIST_FLOW = 0.7\n",
    "fel's fire runs bright through the list's names", "fel keeps its fire low")
 _m("Gearworks", "\tself.nameY = self.block / 2 - p.fontSize / 2 + dy\n", "\tself.nameY = self.nameY + dy\n",
    "gearworks writes the name on the brass", "gearworks writes in its window")
+
+# ------------------------------------------------ the Hunter's painted tag
+_m("Leather", "\tpaintedWordsEnd = 1.715,\n", "",
+   "the hunter's painting does not hang for the words", "leather writes a name with a surname whole")
+_m("Leather", "\t\tif ns.Looks.Painted.On(self) then fit.least[kit.name] = math.max(7, math.floor(p.fontSize * 0.8 + 0.5)) end\n", "",
+   "the hunter's serif stops shrinking at its own size", "leather writes a name with a surname whole")
+_m("Leather", "\t\tif capped and self.pawRoom and self.countTextW + 4 <= self.pawRoom then\n", "\t\tif false then\n",
+   "the hunter's count lies on the ends of the words", "leather keeps its count on the paw print")
+_m("Leather", " and self.countMode ~= \"paw\"\n", "\n",
+   "the paw print smokes through the count", "leather keeps its count on the paw print")
+_m("Leather", "\t\t\tkit.count:SetText(\"+\" .. text)\n", "",
+   "the hunter's count is a bare number", "leather keeps its count on the paw print")
+_m("Leather", "\tif out then\n\t\tlocal ink = kit.ink\n", "\tif false then\n\t\tlocal ink = kit.ink\n",
+   "the hunter's verdicts are all in the reason's cream", "leather writes each verdict")
+_m("Leather", "\tself.keyText:SetAlpha((on and not ns.Looks.Painted.On(self)) and TEXT_COMBAT or 1)\n",
+   "\tself.keyText:SetAlpha(on and TEXT_COMBAT or 1)\n",
+   "the hunter's key fades in a fight", "leather keeps the key's letter clear")

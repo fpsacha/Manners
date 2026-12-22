@@ -210,17 +210,19 @@ local function readOn(style, classic)
 			p.reasonPalette = "standard"
 			P:ApplyStyle()
 			ns.addon:Tick()
-			-- Both outcomes.
+			-- Both outcomes. (Leather's verdict stands in the painted well, which
+			-- is darker than the patches its ink is held to for the count.)
+			local verdictInk = (painted and style == "leather") and r.look.paintedArt.data.ink or ink
 			P:ShowOutcome("cast", "Anna Aim")
 			held(scenario, ink, r.name, "name", "a buff that landed")
-			held(scenario, ink, r.sub, "reason line", "a buff that landed")
+			held(scenario, verdictInk, r.sub, "reason line", "a buff that landed")
 			Mock.advance(3)
 			FT.settle()
 			owe(ns, "Anna Aim")
 			ns.addon:Tick()
 			P:ShowOutcome("failed", "Anna Aim", "Out of range.")
 			held(scenario, ink, r.name, "name", "a refusal")
-			held(scenario, ink, r.sub, "reason line", "a refusal")
+			held(scenario, verdictInk, r.sub, "reason line", "a refusal")
 			Mock.advance(3)
 			FT.settle()
 			-- The list.

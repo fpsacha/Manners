@@ -88,9 +88,9 @@ mutate(LEATHER,
        expect="painted-leather: what it keeps still tells", script=S)
 
 mutate(LEATHER,
-       "\tlocal inset = math.ceil(W - wellRight + 0.12 * u)\n",
-       "\tlocal inset = math.ceil(W - g.keyX + 0.12 * u)\n",
-       "painted-leather: the count's patch on the paw print",
+       "\tself.pawX, self.pawY = g.right - PAINT.pawX * u, g.top + PAINT.pawY * u\n",
+       "\tself.pawX, self.pawY = wellRight - 14, g.top + PAINT.pawY * u\n",
+       "painted-leather: the count's patch in the well, over the words",
        expect="painted-leather: what it keeps still tells", script=S)
 
 mutate(LEATHER,

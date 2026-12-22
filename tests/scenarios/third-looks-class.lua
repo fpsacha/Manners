@@ -629,3 +629,99 @@ for _, height in ipairs({ 44, 58 }) do
 		end
 	end)
 end
+
+-- ------------------------------------------------------------------ 10
+-- The Hunter's painted tag, whose well ends short of the paw print.
+
+-- A first name and a surname are whole beside the key and the count, in
+-- letters as wide as a display serif's.
+do
+	local scenario = "third-looks-class: leather writes a name with a surname whole in its painted well"
+	withTree(scenario, ANNA, lettered(function(ns)
+		local look, p, r = plain(ns, scenario, "leather", "F")
+		if not look then return end
+		for _, name in ipairs({ "Elowen Thistledown", "Friedrich Eichwald", "Magnhild Ravenhold" }) do
+			for _, extra in ipairs({ 0, 2 }) do
+				face(ns, name, extra)
+				local ok, w, room = whole(ns, r.name)
+				if not ok then fail(scenario, ("%s, %d more waiting: the name is %.0f wide in %.0f"):format(name, extra, w or 0, room or 0)) end
+			end
+		end
+		-- A short one is still drawn larger than the size the player set.
+		face(ns, "Anna", 0)
+		local size = select(2, r.name:GetFont())
+		if not (size > p.fontSize) then fail(scenario, "a short name is drawn at " .. tostring(size)) end
+	end, 0.58))
+end
+
+-- The count has one place, on the paw print, whatever the name and the reason;
+-- the paw's smoke and embers wait under it.
+do
+	local scenario = "third-looks-class: leather keeps its count on the paw print, off the words"
+	withTree(scenario, ANNA, function(ns)
+		for _, key in ipairs({ "", "F" }) do
+			local look, _, r = plain(ns, scenario, "leather", key ~= "" and key or nil)
+			if not look then return end
+			local g = look.paintedArt.g
+			local wellEnd = g.right - 1.595 * g.unit
+			face(ns, "Anna", 0)
+			if not (FT.visible(look.ember) and FT.visible(look.smoke)) then fail(scenario, "SKIPPED -- the paw print has no light of its own") return end
+			for _, name in ipairs({ "Anna Aim", "Elowen Thistledown" }) do
+				for _, extra in ipairs({ 2, 12, 112 }) do
+					face(ns, name, extra)
+					if not (r.count:IsShown() and r.count:GetText() == "+" .. extra) then
+						fail(scenario, ("%s: the count says %s"):format(name, tostring(r.count:GetText())))
+					end
+					local box = placed(look, look.chipBox)
+					if box.x0 < wellEnd or box.x1 > g.keyX - g.keyW / 2 then
+						fail(scenario, ("%s, %d: the count's patch runs from %.0f to %.0f, the well ends at %.0f, the keycap starts at %.0f"):format(name,
+							extra, box.x0, box.x1, wellEnd, g.keyX - g.keyW / 2))
+					end
+					if math.abs((box.x0 + box.x1) / 2 - (g.right - 1.237 * g.unit)) > 1 then
+						fail(scenario, ("%s, %d: the count's patch stands at %.0f"):format(name, extra, (box.x0 + box.x1) / 2))
+					end
+				end
+				if FT.visible(look.ember) or FT.visible(look.smoke) then fail(scenario, "the paw print smokes under the count") end
+			end
+		end
+	end)
+end
+
+-- What came of a press, told apart at a glance; and the reason's ink after it.
+do
+	local scenario = "third-looks-class: leather writes each verdict in a colour of its own"
+	withTree(scenario, ANNA, function(ns)
+		local look, _, r = plain(ns, scenario, "leather")
+		if not look then return end
+		local function ink() local c = r.sub._textColor return { c[1], c[2], c[3] } end
+		local reason = ink()
+		local seen = {}
+		for _, kind in ipairs({ "cast", "failed", "sent" }) do
+			ns.Prompt:ShowOutcome(kind, "Anna Aim", "Out of range.")
+			seen[kind] = ink()
+			rest(ns)
+			owe(ns, "Anna Aim")
+			tick(ns)
+			rest(ns)
+			local back = ink()
+			for i = 1, 3 do
+				if math.abs(back[i] - reason[i]) > 0.02 then fail(scenario, "after " .. kind .. " the reason is not in its own ink") break end
+			end
+		end
+		if not (seen.cast[2] > seen.cast[1] + 0.2) then fail(scenario, "a buff that landed is not green") end
+		if not (seen.failed[1] > seen.failed[2] + 0.35) then fail(scenario, "a refusal is not red") end
+		if seen.sent[1] < 0.7 or seen.sent[2] < 0.6 or seen.sent[3] > 0.6 then fail(scenario, "a cast nobody confirmed is not yellow") end
+	end)
+end
+
+-- The key on the painted keycap is as clear in a fight as before it.
+do
+	local scenario = "third-looks-class: leather keeps the key's letter clear in a fight"
+	withTree(scenario, ANNA, function(ns)
+		local look, _, r = plain(ns, scenario, "leather", "F")
+		if not look then return end
+		look:Combat(true)
+		if r.name:GetAlpha() > 0.9 then fail(scenario, "SKIPPED -- a fight dims no words") return end
+		if look.keyText:GetAlpha() < 0.99 then fail(scenario, ("the letter is dimmed to %.2f"):format(look.keyText:GetAlpha())) end
+	end)
+end
