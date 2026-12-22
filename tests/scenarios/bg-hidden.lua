@@ -340,6 +340,34 @@ end
 
 -- ------------------------------------------------------------- bg-hidden 7
 -- The game takes the cast back a moment later: nothing covers her.
+-- A hunter on your team feigning reads as dead to everything but the one question
+-- that says it, and gets up with your buff on.
+for _, revived in ipairs({ true, false }) do
+	local scenario = "bg-hidden: a team-mate feigning death keeps your buff"
+		.. (revived and "" or " (Group members just revived first off)")
+	with(scenario, {}, function(ns, dead)
+		ns.db.profile.priority.revived = revived
+		hide({ INTELLECT })
+		local anna = entryFor(ns, ANNA)
+		if not anna or not press(ns, anna, ANNA, "Cast-hide-feign", INTELLECT) then
+			fail(scenario, "SKIPPED -- she was not buffed to begin with")
+			return
+		end
+		Mock.advance(20)
+		if entryFor(ns, ANNA) then fail(scenario, "SKIPPED -- offered again straight after your cast") return end
+		dead.party1 = true
+		rawset(_G, "UnitIsFeignDeath", function(unit) return unit == "party1" end)
+		ns.addon:Tick()
+		if entryFor(ns, ANNA) then fail(scenario, "offered while she feigns") end
+		Mock.advance(2)
+		dead.party1 = nil
+		rawset(_G, "UnitIsFeignDeath", function() return false end)
+		ns.addon:Tick()
+		Mock.advance(20)
+		if entryFor(ns, ANNA) then fail(scenario, "up from Feign Death with your buff on, and offered it again") end
+	end)
+end
+
 do
 	local scenario = "bg-hidden: a late refusal takes the cover back"
 	with(scenario, {}, function(ns)

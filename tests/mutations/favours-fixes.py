@@ -12,7 +12,7 @@ mutate("Queue.lua",
        expect="favours-fix: a team-mate who died while you were dead is offered again after the rez", script=S)
 
 mutate("Queue.lua",
-       "\t\t\t\tif plain(UnitIsDeadOrGhost(tokens[i])) == true then ns.NoteSeenDead(plain(UnitGUID(tokens[i])), now) end\n",
+       "\t\t\t\t\tns.NoteSeenDead(plain(UnitGUID(tokens[i])), now)\n",
        "",
        "favours-fix: with just revived first off no death ends a cover",
        expect="favours-fix: a team-mate who died while you were dead is offered again after the rez (group members just revived first off)",

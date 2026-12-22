@@ -83,6 +83,11 @@ function A.Placeable(p)
 	local handle
 	local moving = false
 
+	-- The handle as big as the frame, a size of its own: a drag clears its anchors, and
+	-- one sized only by them is left 0 x 0.
+	function p.Fit()
+		if handle then handle:SetSize(p.frame():GetWidth(), p.frame():GetHeight()) end
+	end
 	-- The frame where it is kept, or where it starts; its handle over it.
 	function p.Put()
 		local f, at = p.frame(), p.saved()
@@ -91,7 +96,8 @@ function A.Placeable(p)
 		f:SetPoint(at.point, UIParent, POINTS[at.relPoint] and at.relPoint or at.point, at.x, at.y)
 		if handle then
 			handle:ClearAllPoints()
-			handle:SetAllPoints(f)
+			handle:SetPoint("CENTER", f, "CENTER", 0, 0)
+			p.Fit()
 		end
 	end
 	function p.Reset()

@@ -418,9 +418,58 @@ do
 			ns.Pet:OnEvent("PLAYER_ENTERING_WORLD", false, false)
 			tick(ns, 1)
 			if #summons() > 0 then fail(scenario, c[1] .. ": summoned a moment after a loading screen") end
-			tick(ns, ns.Pet.SETTLE + 1)
+			tick(ns, 8)
 			if #summons() ~= 1 then fail(scenario, c[1] .. ": loaded in and settled, and no summon") end
 		end)
+	end
+end
+
+do
+	local scenario = "journalpet: after a loading screen the game is left the time to bring your own pet back"
+	for _, c in ipairs({ CLIENTS[1], CLIENTS[2], { "camelot", "WARRIOR" } }) do
+		with(scenario, c[1], c[2], { on = true, journal = { owned = 2 } }, function(ns)
+			if c[1] == "camelot" then Mock.playerHeld = {} end
+			ns.Pet:OnEvent("PLAYER_ENTERING_WORLD", false, false)
+			ns.Pet:OnEvent("PLAYER_CONTROL_GAINED")
+			for _ = 1, 3 do tick(ns, 1) end
+			-- The game's own, three seconds in: a summon then would put it away.
+			world.journal.out = GUID_A
+			for _ = 1, 20 do tick(ns, 1) end
+			if #summons() > 0 then fail(scenario, c[1] .. ": summoned over the pet the game brought back") end
+			-- A try a loading screen cut short is no refusal of the game's.
+			world.journal.out, world.journal.works = nil, false
+			for _ = 1, 4 do
+				tick(ns, ns.Pet.TRY_EVERY + 1)
+				ns.Pet:OnEvent("PLAYER_ENTERING_WORLD", false, false)
+			end
+			tick(ns, 20)
+			if ns.Pet.session.refused then
+				fail(scenario, c[1] .. ": tries cut by loading screens leave the journal alone for the session")
+			end
+		end)
+	end
+end
+
+do
+	-- Classic Era and Burning Crusade have the journal's calls and no journal: the pets
+	-- are items in the bags there, and the game brings none back.
+	local scenario = "journalpet: a carrier in the bags does not wait for a journal the client only has the calls of"
+	local CAT = 8485
+	for _, client in ipairs({ "vanilla", "tbc" }) do
+		local realItem = rawget(_G, "C_Item")
+		with(scenario, client, "WARRIOR", { on = true, journal = { owned = 0 } }, function(ns)
+			rawset(_G, "C_Item", setmetatable({ GetItemCount = function(id) return id == CAT and 1 or 0 end },
+				{ __index = realItem or {} }))
+			ns.ForgetScrolls()
+			ns.Pet:OnEvent("PLAYER_ENTERING_WORLD", false, false)
+			tick(ns, 1)
+			if mine(ns) then fail(scenario, client .. ": offered a moment after a loading screen") end
+			tick(ns, ns.Pet.SETTLE)
+			if key(mine(ns)) ~= "pet" .. CAT then
+				fail(scenario, client .. ": three seconds after a loading screen, and offered " .. key(mine(ns)))
+			end
+		end)
+		rawset(_G, "C_Item", realItem)
 	end
 end
 

@@ -574,6 +574,38 @@ do
 	end)
 end
 
+-- ------------------------------------------------------------------ the one you had
+do
+	-- Two carriers in the bags: the one you use is the one you are offered, though
+	-- the other stands first in the list.
+	local scenario = "pets: of several in the bags the one you had out is offered again"
+	local FIRST, SECOND, SECOND_SPELL = CAT, 8488, 10678
+	with(scenario, { on = true, bags = { [FIRST] = 1, [SECOND] = 1 } }, function(ns)
+		if key(mine(ns)) ~= "pet" .. FIRST then fail(scenario, "SKIPPED -- offered first " .. key(mine(ns))) return end
+		ns.Pet:OnEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", SECOND_SPELL)
+		ns.Pet:OnEvent("PLAYER_DEAD")
+		Mock.advance(1)
+		if key(mine(ns)) ~= "pet" .. SECOND then fail(scenario, "dead, and offered " .. key(mine(ns))) end
+		-- Not in the bags any more: whatever there is.
+		stock(ns, { [FIRST] = 1 })
+		Mock.advance(1)
+		if key(mine(ns)) ~= "pet" .. FIRST then fail(scenario, "it is gone, and offered " .. key(mine(ns))) end
+	end)
+end
+
+do
+	-- Forever's turtle eggs share one summon: which was used is the one you have.
+	local scenario = "pets: an egg whose summon others share is remembered as the one in the bags"
+	local SHARED, SHARED_SPELL = 18156, 22567
+	with(scenario, { flavour = "camelot", on = true, bags = { [SHARED] = 1 }, journal = { owned = 2 } }, function(ns)
+		ns.Pet:OnEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", SHARED_SPELL)
+		ns.Pet:OnEvent("PLAYER_DEAD")
+		tick(ns)
+		if #world.journal.calls > 0 then fail(scenario, "the journal summoned over the egg used last") end
+		if key(mine(ns)) ~= "pet" .. SHARED then fail(scenario, "the egg used last is not offered: " .. lines(ns)) end
+	end)
+end
+
 -- ------------------------------------------------------------------ by name
 -- Which pet lists every pet of the journal that can be brought out, by the name
 -- the journal's own window gives it, under the three ways to choose; the one

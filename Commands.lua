@@ -484,6 +484,12 @@ function ns.Welcome(force, offSaid)
 		return true
 	end
 
+	-- A first login: the options window has opened itself a second ago
+	-- (Modules.lua), over the spot the prompt starts at, and its first page has
+	-- the nameplates, the key and the sample with a button each. What the
+	-- prompt is, then, and where to look for it once the window is shut.
+	local brief = not force and addon.db.profile.enabled and ns.OptionsOpen and ns.OptionsOpen()
+
 	-- A class whose buffs reach only the party has no passer-by to offer to,
 	-- and one with nothing for anybody else has only itself.
 	if ownOnly then
@@ -507,6 +513,8 @@ function ns.Welcome(force, offSaid)
 		else
 			addon:Print(L["|cffffd100Manners|r puts anybody in your group who is missing your |cffffd100buff|r -- or who has just buffed you -- on a small prompt. Clicking the prompt casts it."])
 		end
+	elseif brief then
+		addon:Print(L["|cffffd100Manners|r is ready. Whoever buffs you comes up on a small button, the prompt: one click buffs them back."])
 	else
 		addon:Print(L["|cffffd100Manners|r puts anybody who buffs you -- and any stranger nearby who is missing one of yours -- on a small prompt. Clicking the prompt buffs them."])
 		-- That promise rests on the game's friendly nameplates, off in a fresh
@@ -521,7 +529,9 @@ function ns.Welcome(force, offSaid)
 			addon:Print(line:format("|cffffd100" .. ns.PlatesButton() .. "|r", ns.TabName("general.startShowPlates")))
 		end
 	end
-	addon:Print(L["A click on the prompt is all it takes. For a key instead: |cffffd100/manners macro|r or |cffffd100Put Manners on an action bar|r in the options puts a macro on your cursor for your bars, or bind a key under Options > Keybindings > Manners."])
+	if not brief then
+		addon:Print(L["A click on the prompt is all it takes. For a key instead: |cffffd100/manners macro|r or |cffffd100Put Manners on an action bar|r in the options puts a macro on your cursor for your bars, or bind a key under Options > Keybindings > Manners."])
+	end
 
 	-- Switched off (perhaps by another character, on the shared profile): name
 	-- the setting, unless the login line said so one line above.
@@ -540,17 +550,19 @@ function ns.Welcome(force, offSaid)
 		if ok and type(list) == "table" then queued = #list end
 	end
 
+	local where = L["That is the prompt, with a pretend name on it. |cffffd100/manners welcome|r brings this back."]
 	if queued > 0 then
-		addon:Print(L["The prompt is on screen now, with somebody real on it already. |cffffd100/manners welcome|r brings this back."])
+		where = L["The prompt is on screen now, with somebody real on it already. |cffffd100/manners welcome|r brings this back."]
 	else
 		-- The existing preview: the real panel in its real place. ToggleTest is
 		-- a toggle, so only when none is running. The nil test is inside the
 		-- guard: ns.Prompt is nil when Prompt/Prompt.lua did not load.
+		-- Behind the open window it waits, and stands twenty seconds after it.
 		ns.Guard("welcome preview", function()
-			if ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest() end
+			if ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end
 		end)
-		addon:Print(L["That is the prompt, with a pretend name on it. |cffffd100/manners welcome|r brings this back."])
 	end
+	addon:Print(brief and L["Close the window to see where the prompt will be. |cffffd100/manners welcome|r explains the rest."] or where)
 	return true
 end
 

@@ -48,7 +48,7 @@ local TEXT = {
 	NOT_KNOWN = L["%s is not in your spellbook: Manners adds only a spell this character knows."],
 	PASSIVE = L["%s is passive: it is always on, with nothing to cast."],
 	HARMFUL = L["%s is cast on an enemy, so it cannot go on you."],
-	COVERED_OWN = L["Manners already reminds you of %s: its switch is %s, on My own buffs under My reminders."],
+	COVERED_OWN = L["Manners already reminds you of %s: look for %s on My own buffs."],
 	COVERED_BUFF = L["%s is a buff Manners already offers: its switch is on Buffs I give, under What to cast."],
 	TWICE = L["%s is on your list already."],
 	FULL = L["Your list is full: ten spells at most. Remove one first."],
@@ -290,7 +290,9 @@ local function Judge(entry)
 	if InCombatLockdown() or not IndexOf(entry) then return end
 	local spell = ns.FindOwnSpell(KeyOf(entry))
 	if not spell then return end
-	local up = OnYou(spell.ranks, entry.name or ns.BuffName(spell))
+	-- An item by the name of its use's spell, as AddItem reads it: the item's own is
+	-- the name of no buff.
+	local up = OnYou(spell.ranks, entry.item and ns.SpellNameFor(entry.id) or entry.name or ns.BuffName(spell))
 	if lastVerdict then lastVerdict.said = up == nil and "the client would not say" or up and "seen on you" or "no aura: taken off" end
 	if up == nil then return end
 	if up then
@@ -434,8 +436,9 @@ function OS.Remove(which)
 	return Answer(TEXT.REMOVED:format(entry.name or tostring(entry.id)), true)
 end
 
--- ClampSettings' repair (Core.lua): whole ids, no twice, ten at most, a name
--- of 100 bytes at most, and no memory (ownLast) of a spell no longer listed.
+-- The repair as this folder loads (Init.lua) and in ClampSettings (Core.lua): whole
+-- ids, no twice, ten at most, a name of 100 bytes at most, and no memory (ownLast)
+-- of a spell no longer listed.
 function OS.Repair(char)
 	if type(char) ~= "table" or char.ownSpells == nil then return end
 	if type(char.ownSpells) ~= "table" then

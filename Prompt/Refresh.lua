@@ -40,9 +40,11 @@ local TEST_SECONDS = 20
 -- `line` is the whole chat line for a preview that ended on its own, written
 -- where the reason is known so each reason is one sentence to translate.
 -- `quiet` ends it without one, for a caller that says what happened itself:
--- unlocking, where "Drag to move" replaces the mock-up on the panel.
+-- unlocking, where "Drag to move" replaces the mock-up on the panel. One that
+-- began without a line (ToggleTest) ends without one too.
 function Prompt:ExitTest(line, quiet)
 	if not S.testMode then return end
+	quiet = quiet or S.testQuiet
 	S.testMode, S.testExpiry = false, nil
 	self:ApplyTarget(nil)
 	if not quiet then ns.addon:Print(line or L["preview off."]) end
@@ -56,8 +58,11 @@ function Prompt:InTest()
 	return S.testMode == true
 end
 
-function Prompt:ToggleTest()
+-- `quiet` for a preview nobody typed for: the options window's own, the
+-- greeting's, and Home's button, which reads "Hide preview" while one is up.
+function Prompt:ToggleTest(quiet)
 	if S.testMode then
+		S.testQuiet = quiet
 		self:ExitTest()
 		self:Refresh()
 		return
@@ -81,7 +86,7 @@ function Prompt:ToggleTest()
 		ns.addon:Print(L["somebody real is on the prompt, so there is nothing to preview -- open |cffffd100/manners|r to style it; a preview holds while that window is open."])
 		return
 	end
-	S.testMode = true
+	S.testMode, S.testQuiet = true, quiet
 	S.testExpiry = GetTime() + TEST_SECONDS
 	self:ApplyTarget(nil)
 	self:Refresh()
@@ -90,6 +95,7 @@ function Prompt:ToggleTest()
 	if not S.testMode then return end
 	-- The options page's button now has to read "Stop preview"; see ExitTest.
 	if ns.RepaintOptions then ns.RepaintOptions() end
+	if quiet then return end
 	ns.addon:Print(L["preview on -- it stays while the options window is open, then %ds longer. Click it, or type |cffffd100/manners test|r, to put it away."]
 		:format(TEST_SECONDS))
 end

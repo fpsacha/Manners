@@ -560,7 +560,7 @@ do
 			fail(scenario, "SKIPPED -- the full tooltip is not up for the resurrection: " .. tip)
 			return
 		end
-		if tip:find("Not checking whether they have it", 1, true) then
+		if tip:find("Offered whether they have it or not", 1, true) then
 			fail(scenario, "the resurrection's tooltip speaks of a reading the options turned off: " .. tip)
 		end
 		noErrors(scenario, ns)

@@ -1451,7 +1451,7 @@ function Page.BuildStartTab()
 				func = function()
 					-- A preview stopped by hand stays stopped while the window is up.
 					local running = ns.Prompt:InTest()
-					ns.Prompt:ToggleTest()
+					ns.Prompt:ToggleTest(true)
 					local window = ns.WindowUI
 					if running and window and window.session then window.session.stoppedPreview = true end
 				end,

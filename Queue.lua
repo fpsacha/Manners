@@ -2295,8 +2295,13 @@ function ns.WatchGroupDeaths(now)
 		if n > 0 and ns.AnyCover() then
 			local inRaid = plain(IsInRaid and IsInRaid()) == true
 			local tokens = GROUP_TOKENS[inRaid and "raid" or "party"]
+			-- Not a hunter's Feign Death, which costs no buffs (below).
+			local feigning = _G.UnitIsFeignDeath
 			for i = 1, math.min(inRaid and n or (n - 1), 40) do
-				if plain(UnitIsDeadOrGhost(tokens[i])) == true then ns.NoteSeenDead(plain(UnitGUID(tokens[i])), now) end
+				if plain(UnitIsDeadOrGhost(tokens[i])) == true
+					and plain(type(feigning) == "function" and feigning(tokens[i])) ~= true then
+					ns.NoteSeenDead(plain(UnitGUID(tokens[i])), now)
+				end
 			end
 		end
 		return

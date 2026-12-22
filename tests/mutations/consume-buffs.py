@@ -87,7 +87,7 @@ mutate("Modules/MyBuffs/Layout.lua",
        expect="own_flask", script=S)
 
 mutate("Modules/MyBuffs/Options.lua",
-       "\t\t\t\tname = L[\"Consumables only in dungeons and raids\"],\n\t\t\t\tdesc = L[\"On: the reminder for an oil or a stone for your weapon, for food, and for a flask, an elixir or a scroll comes up only in a dungeon or a raid, not out in the world. Poisons and fishing lures are not held back.\"],\n",
+       "\t\t\t\tname = L[\"Consumables only in dungeons and raids\"],\n\t\t\t\tdesc = AwarenessToo(L[\"On: the reminder for an oil or a stone for your weapon, for food, and for a flask, an elixir or a scroll comes up only in a dungeon or a raid, not out in the world. Poisons and fishing lures are not held back.\"]),\n",
        "\t\t\t\tname = L[\"Oils, stones and food only in dungeons and raids\"],\n\t\t\t\tdesc = L[\"On: the reminder for an oil or a stone for your weapon, and for food, comes up only in a dungeon or a raid, not out in the world. Poisons and fishing lures are not held back.\"],\n",
        "consume-buffs: the dungeon switch's words left as they were",
        expect="consume-buffs: held to dungeons and raids with the switch", script=S)

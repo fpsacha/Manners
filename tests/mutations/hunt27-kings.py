@@ -35,8 +35,8 @@ mutate("Buffs.lua",
 # Mists' Kings is first in its list already: marked, the page shows a switch that
 # changes nothing there.
 mutate("Buffs.lua",
-       "\t\t{ key = \"kings\", ranks = { 20217 }, alike = { 1126, 117666, 117667 } },\n",
-       "\t\t{ key = \"kings\", ranks = { 20217 }, alike = { 1126, 117666, 117667 }, strongest = true },\n",
+       "\t\t{ key = \"kings\", ranks = { 20217 }, alike = { 1126, 117666, 117667, 90363 } },\n",
+       "\t\t{ key = \"kings\", ranks = { 20217 }, alike = { 1126, 117666, 117667, 90363 }, strongest = true },\n",
        "hunt27-kings: Mists' Kings marked strongest",
        expect="hunt27-kings: mists: Kings is first either way, and the switch is not shown",
        script=S)

@@ -304,6 +304,7 @@ local function CreateSlot(row, relative)
 	local name = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	name:SetPoint("BOTTOMLEFT", button, "RIGHT", 4, 1)
 	name:SetText("")
+	button.words = { name }
 	local cover = CreateFrame("Frame", nil, button)
 	cover:SetAllPoints(button)
 	cover:SetFrameLevel(button:GetFrameLevel() + 10)

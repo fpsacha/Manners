@@ -790,6 +790,7 @@ local function newFrame()
 		self._font, self._noFont = { path = path, size = size, flags = flags }, nil
 		return true
 	end
+	f.SetTextScale = function(self, scale) self._textScale = scale end
 	f.GetFont = function(self)
 		local font = self._font
 		if not font then return nil end

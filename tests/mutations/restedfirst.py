@@ -25,8 +25,8 @@ mutate("Core.lua",
        expect="off, both missing", script=S)
 
 mutate("Core.lua",
-       "\t\t\t\tif spell then return true end\n\t\t\t\tif why == \"moving\" then return true end\n",
-       "\t\t\t\tif why == \"moving\" then return true end\n",
+       "\t\t\t\tlocal spell, _, _, why, held = ns.OwnVerdict(rest, ctx)\n\t\t\t\tif spell then return true end\n",
+       "\t\t\t\tlocal spell, _, _, why, held = ns.OwnVerdict(rest, ctx)\n",
        "restedfirst: the bag due holds nothing back",
        expect="on, both missing", script=S)
 
@@ -65,3 +65,15 @@ mutate("Core.lua",
        "family.enhance)\n",
        "restedfirst: a lure waits for the bag as well",
        expect="restedfirst: on, a weapon's stone waits for the bag too, a lure does not", script=S)
+
+mutate("Core.lua",
+       "\t\tif type(cooldown) == \"function\" and not anyway then\n",
+       "\t\tif type(cooldown) == \"function\" then\n",
+       "restedfirst: the bag's own hour lets food through while you lie in it",
+       expect="restedfirst: on, food waits while you lie in the bag, its hour already running", script=S)
+
+mutate("Core.lua",
+       "\t\t\t\tif why == \"moving\" then return not ns.IsBlocked(ctx.name, held.key, ctx.now) end\n",
+       "\t\t\t\tif why == \"moving\" then return true end\n",
+       "restedfirst: a skipped bag holds an elixir back while you walk",
+       expect="restedfirst: a bag you skipped holds nothing back, standing or walking", script=S)

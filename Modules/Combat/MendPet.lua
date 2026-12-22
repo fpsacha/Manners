@@ -320,6 +320,7 @@ function MendPet:Create()
 	keyText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	keyText:SetPoint("TOPLEFT", button, "RIGHT", 4, -1)
 	keyText:SetText("")
+	button.words = { nameText, keyText }
 	-- The highlight is a region of the button: it takes the button's alpha, so
 	-- at alpha 0 nothing of it shows.
 	button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")

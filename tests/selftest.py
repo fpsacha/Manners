@@ -3254,8 +3254,8 @@ mutate("Commands.lua",
 # the command twice then takes the picture away in the same breath as the line
 # promising it.
 mutate("Commands.lua",
-       "\t\t\tif ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest() end",
-       "\t\t\tif ns.Prompt then ns.Prompt:ToggleTest() end",
+       "\t\t\tif ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end",
+       "\t\t\tif ns.Prompt then ns.Prompt:ToggleTest(true) end",
        "the command undoing its own preview",
        expect="welcome can be asked for again",
        script="runscenarios.py")
@@ -3681,7 +3681,7 @@ mutate("Core.lua",
 # Every spell switched off, reported as none learned.
 mutate("Core.lua",
        "\t\t\t\ttostring(ns.BUILD), ns.NothingToCast()))\n",
-       "\t\t\t\ttostring(ns.BUILD), \"no buff learned\"))\n",
+       "\t\t\t\ttostring(ns.BUILD), \"you have not learned a buff yet\"))\n",
        "switched-off spells reported as unlearned",
        expect="three learned spells, all switched off, reported as none learned",
        script="runscenarios.py")

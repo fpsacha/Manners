@@ -637,14 +637,17 @@ FAVOUR_NAMES = {
     24932: r"Leader of the Pack", 24907: r"Moonkin Aura", 34123: r"Tree of Life", 439745: r"Tree of Life", 6562: r"Heroic Presence",
     28878: r"Inspiring Presence", 19506: r"Trueshot Aura", 55610: r"Unholy Aura|Improved Icy Talons",
     116956: r"Grace of Air", 30809: r"Unleashed Rage", 51470: r"Elemental Oath", 77747: r"Burning Wrath",
-    113742: r"Swiftblade'?s Cunning", 465: r"Devotion Aura", 317920: r"Concentration Aura",
+    113742: r"Swiftblade'?s Cunning", 49868: r"Mind Quickening", 90363: r"Embrace of the Shale Spider",
+    90364: r"Qiraji Fortitude", 126309: r"Still Water", 135678: r"Energizing Spores", 465: r"Devotion Aura", 317920: r"Concentration Aura",
     32223: r"Crusader Aura", 183435: r"Retribution Aura",
 }
 # Ids named in another buff's `alike`, when no buff of the set owns them.
 ALIKE_NAMES = {469: r"Commanding Shout", 19506: r"Trueshot Aura", 24932: r"Leader of the Pack",
                21562: r"Power Word: Fortitude", 57330: r"Horn of Winter", 6673: r"Battle Shout", 109773: r"Dark Intent",
                20217: r"Blessing of Kings", 1126: r"Mark of the Wild", 117666: r"Legacy of the Emperor",
-               117667: r"Legacy of the Emperor", 1459: r"Arcane Brilliance", 61316: r"Dalaran Brilliance"}
+               117667: r"Legacy of the Emperor", 1459: r"Arcane Brilliance", 61316: r"Dalaran Brilliance",
+               116956: r"Grace of Air", 90363: r"Embrace of the Shale Spider", 90364: r"Qiraji Fortitude",
+               126309: r"Still Water"}
 
 # Reagent items by id, as the client names them (English).
 ITEM_NAMES = {17020: "Arcane Powder", 17021: "Wild Berries", 17026: "Wild Thornroot",

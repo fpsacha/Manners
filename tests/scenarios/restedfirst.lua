@@ -173,6 +173,66 @@ do
 end
 
 do
+	-- As the game has it: laying the bag down starts its hour, and you are in it.
+	local scenario = "restedfirst: on, food waits while you lie in the bag, its hour already running"
+	with(scenario, { first = true }, function(ns, meal)
+		world.ids[IN_BAG] = GetTime() + 60
+		world.cooldownUntil = GetTime() + 3600
+		auras(ns)
+		if mine(ns) then fail(scenario, "lying in the bag you are offered " .. key(mine(ns))) end
+		local lines = table.concat(ns.MyselfLines(GetTime()), " / ")
+		if not lines:find("you are resting in the bag, or it is cooling down", 1, true) then
+			fail(scenario, "the bag's line does not say you are in it: " .. lines)
+		end
+		-- Up again without Well-Rested: the hour alone holds nothing back.
+		world.ids[IN_BAG] = nil
+		auras(ns)
+		if key(mine(ns)) ~= "food" .. meal then
+			fail(scenario, "out of the bag: offered " .. key(mine(ns)) .. ", not food" .. meal)
+		end
+	end)
+end
+
+do
+	local scenario = "restedfirst: a bag you skipped holds nothing back, standing or walking"
+	with(scenario, { first = true }, function(ns)
+		local entry = mine(ns)
+		if key(entry) ~= "rested" .. BAG then
+			fail(scenario, "SKIPPED -- the bag is not offered: " .. key(entry))
+			return
+		end
+		-- A meal waits until you stand still by itself: an elixir is what shows it.
+		local elixir
+		for _, family in ipairs(ns.OWN_BUFFS.WARRIOR) do
+			if family.consumable and not family.food and not elixir then
+				for _, spell in ipairs(family.spells) do
+					if spell.item and spell.level <= world.level then elixir = spell break end
+				end
+				if elixir then ns.db.profile.ownBuffs.pick[family.key] = "auto" end
+			end
+		end
+		if not elixir then fail(scenario, "SKIPPED -- no elixir to offer") return end
+		world.bags[elixir.item] = 1
+		ns.ForgetScrolls()
+		ns.addon:BAG_UPDATE_DELAYED()
+		ns.db.profile.ownBuffs.pick.food = "off"
+		ns.SkipOwn(ns.UnitFullName("player"), "rested" .. BAG, 3600)
+		Mock.advance(1)
+		if key(mine(ns)) ~= elixir.key then
+			fail(scenario, "standing: offered " .. key(mine(ns)) .. ", not " .. elixir.key)
+		end
+		local speed = rawget(_G, "GetUnitSpeed")
+		rawset(_G, "GetUnitSpeed", function() return 7 end)
+		ns.addon:PLAYER_STARTED_MOVING()
+		Mock.advance(1)
+		if key(mine(ns)) ~= elixir.key then
+			fail(scenario, "walking: offered " .. key(mine(ns)) .. ", not " .. elixir.key)
+		end
+		rawset(_G, "GetUnitSpeed", speed)
+	end)
+end
+
+do
 	local scenario = "restedfirst: the bag cooling down holds nothing back"
 	with(scenario, { first = true }, function(ns, meal)
 		world.cooldownUntil = GetTime() + 3000

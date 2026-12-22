@@ -516,6 +516,17 @@ local function AddOwnSpellControls(args)
 	end
 end
 
+-- The tooltip of a switch that takes your consumables together (Core.lua,
+-- ns.OwnItemsHeldToDungeons): where the client has Magical Awareness it goes with
+-- them, though its items are never used up, and nothing else said so.
+local function AwarenessToo(text)
+	return function()
+		local family = ns.FindOwnFamily("awareness")
+		if not family then return text end
+		return text .. " " .. L["%s waits with your consumables."]:format(ns.OwnFamilyLabel(family))
+	end
+end
+
 local function AddSelfControls(args)
 	local entries = {
 -------------------------------------------------- myself
@@ -569,7 +580,7 @@ local function AddSelfControls(args)
 			ownDungeons = {
 				type = "toggle",
 				name = L["Consumables only in dungeons and raids"],
-				desc = L["On: the reminder for an oil or a stone for your weapon, for food, and for a flask, an elixir or a scroll comes up only in a dungeon or a raid, not out in the world. Poisons and fishing lures are not held back."],
+				desc = AwarenessToo(L["On: the reminder for an oil or a stone for your weapon, for food, and for a flask, an elixir or a scroll comes up only in a dungeon or a raid, not out in the world. Poisons and fishing lures are not held back."]),
 				order = 15.95,
 				width = "full",
 				hidden = NothingForSelf,
@@ -605,7 +616,7 @@ local function AddSelfControls(args)
 			ownItemsLast = {
 				type = "toggle",
 				name = L["My food, stones and oils after everybody else"],
-				desc = L["On: your own food, weapon stones and oils, flasks, elixirs and scrolls wait until nobody else needs a buff from you. In a busy place you buff other people first and keep your own for later."],
+				desc = AwarenessToo(L["On: your own food, weapon stones and oils, flasks, elixirs and scrolls wait until nobody else needs a buff from you. In a busy place you buff other people first and keep your own for later."]),
 				order = 15.9505,
 				width = "full",
 				hidden = NothingForSelf,

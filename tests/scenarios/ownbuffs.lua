@@ -1247,19 +1247,19 @@ do
 			return
 		end
 		local text = tooltip()
-		if not text:find("Watching your own buffs; nothing is offered to anybody else: no buff learned.", 1, true) then
+		if not text:find("Watching your own buffs; nothing is offered to anybody else: you have not learned a buff yet.", 1, true) then
 			fail(scenario, "the launcher tells a warlock with only Demon Skin " .. text)
 		end
 		if not text:find("On the prompt: |cffffffffYou|r -- Demon Skin, your own buff", 1, true) then
 			fail(scenario, "the launcher does not list you on the prompt: " .. text)
 		end
-		-- The login line, on a fresh install.
+		-- The login line, on a login after the greeting's.
 		Mock.sv = {}
 		local again = load(scenario)
 		if not again then return end
 		wear(again, {})
-		local login = tostring(H.firstLogin(again))
-		if not login:find("watching your own buffs; nothing is offered to anybody else: no buff learned.", 1, true) then
+		local login = tostring(H.firstLogin(again, true))
+		if not login:find("watching your own buffs; nothing is offered to anybody else: you have not learned a buff yet.", 1, true) then
 			fail(scenario, "the login line tells a warlock with only Demon Skin " .. flat(login))
 		end
 	end)
@@ -1287,6 +1287,10 @@ do
 			or login:find("nothing will be offered to anybody", 1, true) then
 			fail(scenario, "the greeting tells a mage with her Intellect switched off " .. flat(login))
 		end
+		again = load(scenario)
+		if not again then return end
+		wear(again, {})
+		login = tostring(H.firstLogin(again))
 		if not login:find("watching your own buffs; " .. off, 1, true) then
 			fail(scenario, "the login line tells a mage with her Intellect switched off " .. flat(login))
 		end

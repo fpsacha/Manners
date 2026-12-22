@@ -6,10 +6,11 @@ local Layout = {}
 ns.CombatLayout = Layout
 
 local GAP = 10
+local USUAL = 30
 
 function Layout.Size(profile)
 	profile = profile or {}
-	return math.floor(math.max(24, math.min(48, tonumber(profile.iconSize) or 30))
+	return math.floor(math.max(24, math.min(48, tonumber(profile.iconSize) or USUAL))
 		* (tonumber(profile.scale) or 1) + 0.5)
 end
 
@@ -57,6 +58,12 @@ function Layout.AttachSet(key, side)
 	return true
 end
 
+-- The words on and beside a button (`button.words`, listed where it is made) grow with
+-- it: whoever raises the prompt's Scale could not read it.
+function Layout.Words(button, size)
+	for _, text in ipairs(button.words or {}) do text:SetTextScale(math.max(1, size / USUAL)) end
+end
+
 -- Beside `relative`, or, for a button with a key, where it was dragged to: from the
 -- buff prompt's spot (ns.PromptMove.Anchor, which a drag of the prompt leaves behind).
 function Layout.PlaceRight(button, relative, profile, key)
@@ -70,6 +77,7 @@ function Layout.PlaceRight(button, relative, profile, key)
 	end
 	local size = Layout.Size(profile)
 	button:SetSize(size, size)
+	Layout.Words(button, size)
 end
 
 function Layout.PlaceBelow(button, relative, profile)
@@ -77,6 +85,7 @@ function Layout.PlaceBelow(button, relative, profile)
 	button:SetPoint("TOP", relative, "BOTTOM", 0, -GAP)
 	local size = Layout.Size(profile)
 	button:SetSize(size, size)
+	Layout.Words(button, size)
 end
 
 -- Whether the place at the right of a button centred at x, y (from the buff prompt's

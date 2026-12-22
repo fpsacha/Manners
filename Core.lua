@@ -230,6 +230,21 @@ function ns.Trail(kind, text, who)
 		who = type(who) == "string" and who or nil }
 	while #trail > TRAIL_MAX do table.remove(trail, 1) end
 end
+-- Only the character logged in has its trail read, and every character's is kept in the
+-- file: another one's goes a week after its last line, at a login (OnInitialize).
+local TRAIL_KEPT = 7 * 86400
+function ns.DropOldTrails(db)
+	local mine = type(db.keys) == "table" and db.keys.char
+	local chars = type(db.sv) == "table" and db.sv.char
+	for key, char in pairs(mine and type(chars) == "table" and chars or {}) do
+		local trail = key ~= mine and type(char) == "table" and char.trail
+		if type(trail) == "table" then
+			local last = trail[#trail]
+			local at = type(last) == "table" and tonumber(last.at)
+			if not at or time() - at > TRAIL_KEPT then char.trail = nil end
+		end
+	end
+end
 end
 
 -- The last thirty failures (Guard wraps the tick, so one can repeat 2.5 times a
@@ -1099,7 +1114,7 @@ local defaults = {
 			-- A top-up gets its own line rather than qualifying the player's
 			-- text. {time} is what their current aura has left.
 			reasonRefresh = L["expires in {time}"],
-			reasonUnknown = L["unverified"],
+			reasonUnknown = L["may already have it"],
 			classColor = true,
 		},
 
@@ -1777,14 +1792,15 @@ do
 	-- handful of strings, no allocation), so an order edited in place, switched
 	-- with the profile or put back by the page's reset is read at the next scan
 	-- with nothing to tell this function.
-	local cache = { class = false, base = false, count = 0, keys = {}, list = {} }
+	-- The buff list by its length as well: an optional folder adds to the same table.
+	local cache = { class = false, base = false, size = 0, count = 0, keys = {}, list = {} }
 
 	-- `base` (the class's buffs in the buff set's order) in `order`'s order: the
 	-- keys this client has, once each, then the ones the order lacks in the
 	-- set's order. A key this client lacks is skipped, not removed.
 	local function Ordered(class, base, order)
 		local count = #order
-		local fresh = cache.class == class and cache.base == base and cache.count == count
+		local fresh = cache.class == class and cache.base == base and cache.size == #base and cache.count == count
 		if fresh then
 			local keys = cache.keys
 			for i = 1, count do
@@ -1809,7 +1825,7 @@ do
 		for _, buff in ipairs(base) do
 			if not seen[buff.key] then list[#list + 1] = buff end
 		end
-		cache.class, cache.base, cache.count, cache.list = class, base, count, list
+		cache.class, cache.base, cache.size, cache.count, cache.list = class, base, #base, count, list
 		local keys = cache.keys
 		for i = 1, count do keys[i] = order[i] end
 		for i = count + 1, #keys do keys[i] = nil end
@@ -3334,8 +3350,8 @@ do
 	-- than the one in that hand), or "unusable" (the client refuses the item
 	-- here and now, or it is cooling down). No weapon before the level: it holds
 	-- back every imbue, and the line about the family said a scroll did not fit
-	-- a weapon that was not there.
-	local function ItemReady(item, how)
+	-- a weapon that was not there. `anyway`: whatever its cooldown.
+	local function ItemReady(item, how, anyway)
 		local toyUsable = C_ToyBox and C_ToyBox.IsToyUsable
 		if how == "toy" and type(toyUsable) == "function" then
 			if plain(toyUsable(item)) ~= true then return false end
@@ -3348,7 +3364,7 @@ do
 		end
 		local cooldown = C_Container and C_Container.GetItemCooldown
 		if type(cooldown) ~= "function" then cooldown = _G.GetItemCooldown end
-		if type(cooldown) == "function" then
+		if type(cooldown) == "function" and not anyway then
 			local rawStart, rawDuration = cooldown(item)
 			if issecretvalue and (issecretvalue(rawStart) or issecretvalue(rawDuration)) then
 				return false
@@ -3376,7 +3392,11 @@ do
 		end
 		if spell.weapon and hand ~= spell.weapon then return false, "weapon" end
 		if spell.fits and not Fits(spell.fits, hand) then return false, "weapon" end
-		if not ItemReady(spell.item, heldHow and heldHow[spell.item]) then return false, "unusable" end
+		-- The sleeping bag's hour starts as it is laid down: BagBusy answers for it, and
+		-- says you are in it, where this kept food from waiting for you to get up.
+		if not ItemReady(spell.item, heldHow and heldHow[spell.item], spell.family and spell.family.rest) then
+			return false, "unusable"
+		end
 		-- An item whose use spends another (Buffs.lua, `reagent` on the spell: a
 		-- Winter Veil pet's Snowball), with none in the bags.
 		if spell.reagent and ns.ReagentCount(spell.reagent) == 0 then return false, "unusable" end
@@ -3462,6 +3482,13 @@ do
 		-- they were last read, which is all of this family that is ever asked.
 		if family.enhance then
 			ScrollCount(family.spells[1])
+			return heldFirst[family]
+		end
+		-- Food, a pet, a flask, an elixir, a scroll: the same, for the hundreds of items
+		-- each may be. Automatic's own walk (`auto`) still passes over what is left out.
+		if family.bagged and not auto then
+			if ns.ScrollsOff(family) then return nil end
+			ScrollCount(NO_ITEM)
 			return heldFirst[family]
 		end
 		-- One that goes on a weapon (Buffs.lua, `needsWeapon`) waits for one in
@@ -3609,7 +3636,9 @@ do
 	local function Remembered(family)
 		local char = addon.db and addon.db.char
 		local memory = type(char) == "table" and char.ownLast
-		local spell = type(memory) == "table" and ns.FindOwnSpell(memory[family.key]) or nil
+		-- A companion pet by its use, kept by Companion.lua: no aura says which one is out.
+		local pet = family.pet and type(char) == "table" and type(char.pet) == "table" and char.pet.last
+		local spell = ns.FindOwnSpell(pet or type(memory) == "table" and memory[family.key] or nil)
 		if spell and spell.family == family and not spell.neverAuto and Known(spell) and not LeftOut(spell)
 			and not (spell.item and not ScrollReady(spell))
 			and not (spell.needsWeapon and HandWeapon(family.slot or 16) == false) then return spell end
@@ -4643,6 +4672,18 @@ do
 						refused = true
 					end
 				end
+				-- An item of your own list (OwnSpells.lua) whose use leaves a buff of the
+				-- same name under another id, as many a trinket does: by the name, whoever's.
+				local byName = spell.custom and not refused and C_UnitAuras.GetAuraDataBySpellName
+				local name = type(byName) == "function" and SpellNameFor(spell.ranks[1])
+				if name then
+					local ok, aura = pcall(byName, "player", name, "HELPFUL")
+					if not ok or Withheld(aura) then
+						refused = true
+					elseif type(aura) == "table" then
+						return true, spell, Left(aura, now)
+					end
+				end
 			end
 		end
 		if refused then return nil end
@@ -5088,8 +5129,9 @@ do
 			if rest.rest then
 				local spell, _, _, why, held = ns.OwnVerdict(rest, ctx)
 				if spell then return true end
-				if why == "moving" then return true end
-				-- "tried" is also a right-click that skipped the bag: then it is not first.
+				-- "tried" is also a right-click that skipped the bag: then it is not first,
+				-- on the move either, where "moving" is read before the skip.
+				if why == "moving" then return not ns.IsBlocked(ctx.name, held.key, ctx.now) end
 				if (why == "resting" or why == "tried") and held then return InBag(rest, held) end
 				return false
 			end
@@ -5403,7 +5445,7 @@ function ns.NothingToCast()
 	if pinned and not ns.IsBuffKnown(pinned) then
 		return L["%s is pinned and not learned on this character"]:format(ns.BuffName(pinned))
 	end
-	if not caps.anyKnown then return L["no buff learned"] end
+	if not caps.anyKnown then return L["you have not learned a buff yet"] end
 	local db = addon.db and addon.db.profile
 	local skip = db and db.buff and db.buff.skip
 	for _, buff in ipairs(ns.GetClassBuffs(playerClass) or {}) do
@@ -6061,8 +6103,14 @@ local function IsBuffableUnit(unit, f, pet, stray)
 		if reason ~= "dead" then
 			return false, person == true
 		end
-		-- Their buffs went with them: what was last read worn says nothing now.
 		local guid = plain(UnitGUID(unit))
+		-- A hunter's Feign Death reads as dead and costs no buffs (Queue.lua,
+		-- WatchGroupDeaths): nothing about them changes. Asked only with something to lose.
+		local feigning = _G.UnitIsFeignDeath
+		if (lastWorn[guid] or ns.AnyCover()) and type(feigning) == "function" and plain(feigning(unit)) == true then
+			return false, true
+		end
+		-- Their buffs went with them: what was last read worn says nothing now.
 		ForgetAllWorn(guid)
 		-- And a cast of yours noted before this no longer covers a hidden reading.
 		if ns.NoteSeenDead then ns.NoteSeenDead(guid, GetTime()) end
@@ -7162,6 +7210,7 @@ function addon:OnInitialize()
 	self.db = LibStub("AceDB-3.0"):New("MannersDB", defaults, true)
 	ns.db = self.db
 	self.legacyModuleDatabase = SavedProfileExisted(self.db, saved)
+	ns.Guard("old trails", ns.DropOldTrails, self.db)
 
 
 	self.db.RegisterCallback(self, "OnProfileChanged", "RefreshConfig")
@@ -7364,8 +7413,16 @@ function addon:OnEnable()
 		local ownLive = not buff and ns.OwnBuffsLive()
 		-- ...or with nothing at all of its own, and asking switched on (Ask.lua).
 		local asking = not buff and nothingToGive and not ownLive and ns.AskLive ~= nil and ns.AskLive()
-		if not off and self.db.profile.loginLine == false then
-			-- Say a line at login, unticked: nothing.
+		-- On this character's first login, what the thing is for, on the same delay
+		-- (nothing printed before the chat frame exists is seen); guarded, and told
+		-- whether the line under it says the profile is off. Said instead of that
+		-- line, which is for the logins after it.
+		local char = self.db.char
+		local met = char.welcomed or char.welcomeWaits
+		ns.Guard("Welcome", ns.Welcome, false, off)
+		local greeted = not met and (char.welcomed or char.welcomeWaits)
+		if not off and (greeted or self.db.profile.loginLine == false) then
+			-- Greeted, or Say a line at login switched off: nothing.
 		elseif asking and not off then
 			self:Print(L["version |cffffd100%s|r -- this class has no buffs for other players, so Manners asks them for theirs."]
 				:format(tostring(ns.BUILD)))
@@ -7387,16 +7444,12 @@ function addon:OnEnable()
 		else
 			-- Translators: its own sentence, since the slot above takes a
 			-- spell's name and a reason does not fit there in every language.
-			self:Print(L["version |cffffd100%s|r watching for buffs. Ready to cast |cffffd100nothing -- %s|r."]:format(
+			self:Print(L["version |cffffd100%s|r -- nothing to offer for now: %s."]:format(
 				tostring(ns.BUILD), ns.NothingToCast()))
 		end
 		ns.SayAnchorCarried()
 		-- The macro an older version made, while nothing else is going on.
 		ns.SettleOldMacro()
-		-- On this character's first login, what the thing is for, on the same delay
-		-- (nothing printed before the chat frame exists is seen); guarded, and told
-		-- whether the line above said the profile is off.
-		ns.Guard("Welcome", ns.Welcome, false, off)
 		-- Later, once the login's own lines have scrolled by: how to put Manners on a key, while it has none.
 		if ns.KeyNudge then C_Timer.After(ns.KEY_NUDGE_AFTER, function() ns.Guard("key reminder", ns.KeyNudge, true) end) end
 	end)
@@ -7499,7 +7552,13 @@ function addon:RefreshConfig(event)
 	ns.Guard("ClampSettings", ns.ClampSettings)
 	local modules = _G.MannersAPI
 	if modules and type(modules.MigrateOptionalModules) == "function" then
-		modules:MigrateOptionalModules(event == "OnProfileChanged"
+		-- In the file is not from before the modules: a profile another character
+		-- was carried over on has its choices, and this character's modules are as
+		-- its player left them (an automatic switch at a raid's door turned one on
+		-- again).
+		local p = self.db.profile
+		local carried = p.optionalModulesMigrated == true or p.optionalCombatMigrated == true
+		modules:MigrateOptionalModules(event == "OnProfileChanged" and not carried
 			and SavedProfileExisted(self.db, rawget(_G, "MannersDB")))
 	end
 	if modules and type(modules.Fire) == "function" then

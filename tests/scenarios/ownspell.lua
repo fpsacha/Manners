@@ -364,12 +364,12 @@ do
 	with(scenario, { class = "MAGE", names = { [168] = "Frost Armor", [10193] = "Mana Shield", [1459] = "Arcane Intellect", [900701] = "Mana Shield" },
 		byName = { ["Mana Shield"] = 900701 }, known = { 168, 10193, 1459, 900701 } }, function(ns)
 		local line = add(ns, "Frost Armor")
-		if not (has(line, "Armor") and has(line, "My reminders")) then fail(scenario, "Frost Armor: " .. tostring(line)) end
+		if not (has(line, "Armor") and has(line, "on My own buffs")) then fail(scenario, "Frost Armor: " .. tostring(line)) end
 		line = add(ns, "10193")
-		if not (has(line, "Mana Shield") and has(line, "My reminders")) then fail(scenario, "Mana Shield: " .. tostring(line)) end
+		if not (has(line, "Mana Shield") and has(line, "on My own buffs")) then fail(scenario, "Mana Shield: " .. tostring(line)) end
 		-- Another id with a covered spell's name, as a rank of it the table lacks.
 		line = add(ns, "Mana Shield")
-		if not (has(line, "Mana Shield") and has(line, "My reminders")) then fail(scenario, "Mana Shield by name: " .. tostring(line)) end
+		if not (has(line, "Mana Shield") and has(line, "on My own buffs")) then fail(scenario, "Mana Shield by name: " .. tostring(line)) end
 		line = add(ns, "Arcane Intellect")
 		if not has(line, "What to cast") then fail(scenario, "Arcane Intellect: " .. tostring(line)) end
 		if #list(ns) ~= 0 then fail(scenario, "the list is not empty") end
@@ -777,6 +777,39 @@ do
 		Mock.advance(5)
 		if mine(ns) then fail(scenario, "still offered with Magical Awareness on you") end
 		if not has(add(ns, "Elemental Attractor"), "already") then fail(scenario, "added twice") end
+		undo()
+	end)
+end
+
+-- The use's spell and the buff it leaves are two ids of one name: a trinket's proc,
+-- many a toy. The buff counts by that name, for the verdict and for the reminder.
+do
+	local scenario = "ownspell: items: a buff of the same name under another id counts as the item's"
+	local BUFF = 60009
+	with(scenario, { names = { [AWARE] = "Magical Awareness", [BUFF] = "Magical Awareness" },
+		byName = { ["Magical Awareness"] = AWARE } }, function(ns)
+		local undo = items(ns, { [ATTRACTOR] = 1 })
+		add(ns, "Elemental Attractor")
+		Mock.advance(5)
+		if not mine(ns) then fail(scenario, "SKIPPED -- not offered while its buff is off you") undo() return end
+		world.auras[BUFF] = "player"
+		ns.ForgetUnitAuras(ns.plain(UnitGUID("player")))
+		cast(ns, AWARE, me(ns))
+		if #list(ns) ~= 1 then
+			fail(scenario, "used, its buff on you, and it is taken off the list: " .. said())
+		else
+			Mock.advance(20)
+			if mine(ns) then fail(scenario, "offered again with its buff on you") end
+			world.auras[BUFF] = nil
+			ns.ForgetUnitAuras(ns.plain(UnitGUID("player")))
+			Mock.advance(5)
+			if not mine(ns) then fail(scenario, "its buff gone, and not offered") end
+			-- Withheld: no verdict, and nothing to nag about.
+			world.auras[BUFF], world.refuse[BUFF] = "player", "secret"
+			ns.ForgetUnitAuras(ns.plain(UnitGUID("player")))
+			Mock.advance(5)
+			if mine(ns) then fail(scenario, "offered with the client not saying whether it is on you") end
+		end
 		undo()
 	end)
 end

@@ -115,6 +115,8 @@ end
 -- ------------------------------------------------ the login line
 local function login(scenario, on)
 	Mock.reset()
+	-- Greeted on an earlier login: the first one has the greeting alone.
+	Mock.sv.char = { welcomed = true }
 	local ns = load(scenario)
 	if not ns then return nil end
 	ns.defaults.profile.loginLine = on
