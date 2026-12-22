@@ -28,7 +28,7 @@ SEARCH = P + "the search box finds a card by its words, a hidden one by its hint
 SORT = P + "Sort by is the window's dropdown and the order is kept"
 OVERLAP = P + "Not started and In progress do not overlap"
 OTHERS = P + "what this class cannot earn is counted under the board, and shown when asked"
-UNDO = P + "a greyed notification setting says why, and Start over can be undone once"
+UNDO = P + "what a notification brings is drawn once there is one, and clearing can be undone once"
 JOURNAL = P + "the journal has every goal and rank, newest first, a month at a time"
 STATS = P + "the statistics tell all, the last seven days and the best day, by kind"
 REGULARS = P + "Your regulars are the five you return to on the most days, kept on this computer"
@@ -161,8 +161,12 @@ _p(MAIN, 'if metric ~= "medals" and value ~= 0 then return false end', "",
    "Undo is offered over new progress", UNDO)
 _p(MAIN, 'if metric ~= "medals" and value ~= 0 then return false end', "return false",
    "a hello that counted nothing takes Undo away", UNDO)
-_p(MAIN, 'layout.offNotes["achievements.achievementTest"] = L["Choose a notification first."]', "local _ = layout",
-   "Show an example greys out with no reason", UNDO)
+_p(MAIN, "\t\thidden = Quiet,\n\t\tfunc = function() A.ShowExample() end,", "\t\tfunc = function() A.ShowExample() end,",
+   "Show an example is there with nothing to show", UNDO)
+_p(MAIN, "\t\thidden = NoBanner,\n\t\tget = function() return Database().banner.size end,", "\t\thidden = Quiet,\n\t\tget = function() return Database().banner.size end,",
+   "a line in chat has a banner's size", UNDO)
+_p(MAIN, 'layout.parents["achievements.achievement" .. key] = "achievements.achievementNotification"', "local _ = key",
+   "a search for the sound finds nothing while there is no notification", UNDO)
 
 # ------------------------------------------------- the journal, the statistics
 _p(RECORDS, "for i = #st.log, 1, -1 do", "for i = 1, #st.log do", "the journal starts with the oldest", JOURNAL)

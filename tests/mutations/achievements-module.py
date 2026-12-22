@@ -65,8 +65,8 @@ mutate(
     "Modules/Achievements/Achievements.lua",
     "db.characters[key] = fresh",
     "local _ = fresh",
-    "achievements-module: Start this character over keeps the progress",
-    expect="Start this character over kept its progress",
+    "achievements-module: Clear this character's achievements keeps the progress",
+    expect="Clear this character's achievements kept its progress",
     script="runscenarios.py",
 )
 

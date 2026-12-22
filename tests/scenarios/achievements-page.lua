@@ -71,6 +71,8 @@ do
 	with(scenario, function(ns, UI)
 		local page = ns.WindowLayout.pages.achievements
 		if page.noAll ~= true then fail(scenario, "Achievements has an All tab") end
+		-- With a notification, or its sound and its example are not drawn.
+		H.findOption(ns.optionsTable, "achievementNotification").set(nil, "banner")
 		local want = { "Achievements", "Journal", "Statistics", "Settings" }
 		local on = { { "achievementBoard", "achievementSearch", "achievementSort" }, { "achievementJournal" }, { "achievementStats" },
 			{ "achievementNotification", "achievementSound", "achievementTest", "achievementReset" } }
@@ -546,13 +548,27 @@ do
 end
 
 do
-	local scenario = P .. "a greyed notification setting says why, and Start over can be undone once"
+	local scenario = P .. "what a notification brings is drawn once there is one, and clearing can be undone once"
 	with(scenario, function(ns, UI, A)
-		local notes = ns.WindowLayout.offNotes
-		local why = ns.L["Choose a notification first."]
-		if notes["achievements.achievementSound"] ~= why or notes["achievements.achievementTest"] ~= why then
-			fail(scenario, "no reason under Sound and Show an example")
+		UI.ShowSub("achievements", "achievements.notifications")
+		local all = { "Hold", "Sound", "Test", "Size", "Move", "MoveBack" }
+		for _, case in ipairs({ { "none", 0 }, { "chat", 3 }, { "banner", 6 } }) do
+			H.findOption(ns.optionsTable, "achievementNotification").set(nil, case[1])
+			ns.RefreshOptionsDisplay()
+			for i, key in ipairs(all) do
+				if UI.RowShown("achievements.achievement" .. key) ~= (i <= case[2]) then
+					fail(scenario, ("with %s, achievement%s is %s"):format(case[1], key, i <= case[2] and "missing" or "drawn"))
+				end
+			end
 		end
+		H.findOption(ns.optionsTable, "achievementNotification").set(nil, "none")
+		ns.RefreshOptionsDisplay()
+		local found = false
+		for _, hit in ipairs(UI.SearchEntries()) do
+			found = found or hit.ref.via == "achievements.achievementSound"
+				and hit.ref.path == "achievements.achievementNotification"
+		end
+		if not found then fail(scenario, "a search for the sound does not find the choice that brings it") end
 		local reset = H.findOption(ns.optionsTable, "achievementReset")
 		local undo = H.findOption(ns.optionsTable, "achievementUndo")
 		local note = H.findOption(ns.optionsTable, "achievementUndoNote")

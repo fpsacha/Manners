@@ -242,7 +242,7 @@ do
 	if points ~= 10 then fail(scenario, "one favour returned gave " .. tostring(points) .. " points") end
 	H.findOption(ns.optionsTable, "achievementReset").func()
 	if (A.State().earned.first or 0) ~= 0 or (A.State().metrics.returns or 0) ~= 0 then
-		fail(scenario, "Start this character over kept its progress")
+		fail(scenario, "Clear this character's achievements kept its progress")
 	end
 	-- Undo puts the record back, once, until something is counted again.
 	local undo = H.findOption(ns.optionsTable, "achievementUndo")

@@ -30,7 +30,7 @@ local function GoalOf(def, tier)
 	return L["goal %d of %d"]:format(math.min(tier, #def.goals), #def.goals)
 end
 
--- Start this character over keeps the old record until something is counted
+-- Clear this character's achievements keeps the old record until something is counted
 -- again, so Undo can put it back. A count left at nothing is none, nor is the
 -- sum of the goals reached, which is written down at every look (Rules.lua).
 local resetUndo
@@ -287,7 +287,7 @@ local STATS = {
 	{ "twoway", L["Buffed back by people you buffed first"], "gratitude", "twoway" },
 	{ "given", L["Buffs you gave to other players"], "generosity", "given" },
 	{ "people", L["Different people you gave something to"], "generosity", "people" },
-	{ "strangers", L["Passers-by you buffed unprompted"], "generosity", "strangers" },
+	{ "strangers", L["Passers-by you buffed without being asked"], "generosity", "strangers" },
 	{ "groups", L["Party and raid members you buffed"], "fellowship", "raid" },
 	{ "widest", L["Most people reached by one cast"], "fellowship", "banner" },
 	{ "res", L["People you brought back to life"], "fellowship", "res" },
@@ -299,7 +299,7 @@ local STATS = {
 	{ "serviceKinds", L["Kinds of service you gave"], "courtesy", "trades" },
 	{ "thanks", L["People you thanked"], "courtesy" },
 	{ "echoes", L["People who thanked you back"], "courtesy" },
-	{ "activeDays", L["Days with good manners"], "devotion" },
+	{ "activeDays", L["Days you buffed or thanked somebody"], "devotion" },
 	{ "bestStreak", L["Longest run of days"], "devotion" },
 	{ "bestWeeks", L["Longest run of weeks"], "devotion" },
 	{ "zones", L["Zones you were kind in"], "devotion", "roads" },
@@ -394,14 +394,14 @@ local function Options()
 	}
 	args.achievementHold = {
 		type = "toggle", name = L["Wait until a fight ends"], order = 101.2, width = "full",
-		desc = L["What you reach in a fight is told after it."],
-		disabled = Quiet,
+		desc = L["A goal you reach in a fight is told once the fight is over."],
+		hidden = Quiet,
 		get = function() return Database().banner.holdCombat end,
 		set = function(_, value) Database().banner.holdCombat = value == true end,
 	}
 	args.achievementSound = {
 		type = "select", name = L["Sound for an achievement"], order = 101.4, width = "full",
-		desc = L["Plays with the notification. Choosing one plays it."],
+		desc = L["Plays with the notification. Pick one to hear it."],
 		values = function()
 			local out = {}
 			for kit, name in pairs(SOUNDS) do out[kit] = name end
@@ -411,7 +411,7 @@ local function Options()
 			return out
 		end,
 		sorting = SOUND_ORDER,
-		disabled = Quiet,
+		hidden = Quiet,
 		get = function() return Database().banner.sound end,
 		set = function(_, value)
 			Database().banner.sound = SOUNDS[value] and value or 0
@@ -422,7 +422,7 @@ local function Options()
 		type = "select", name = L["Banner size"], order = 102, width = "full",
 		values = { small = L["Small"], large = L["Large"] },
 		sorting = { "small", "large" },
-		disabled = NoBanner,
+		hidden = NoBanner,
 		get = function() return Database().banner.size end,
 		set = function(_, value)
 			Database().banner.size = value == "large" and "large" or "small"
@@ -431,8 +431,8 @@ local function Options()
 	}
 	args.achievementTest = {
 		type = "execute", name = L["Show an example"], order = 103,
-		desc = L["Shows three in a row, as your notification tells them, a new rank among them."],
-		disabled = Quiet,
+		desc = L["Shows three examples, one of them a new rank."],
+		hidden = Quiet,
 		func = function() A.ShowExample() end,
 	}
 	args.achievementMove = {
@@ -490,7 +490,7 @@ local function Options()
 		name = L["Forget this character's achievements and counts. Other characters keep theirs."],
 	}
 	args.achievementReset = {
-		type = "execute", name = L["Start this character over"], order = 104,
+		type = "execute", name = L["Clear this character's achievements"], order = 104,
 		desc = L["Forget this character's achievements and counts. Other characters keep theirs."],
 		confirm = true,
 		confirmText = L["Forget every achievement and count for this character? You can undo this until something new is counted."],
@@ -512,11 +512,11 @@ local function Options()
 	args.achievementUndoNote = {
 		type = "description", order = 105, fontSize = "medium",
 		hidden = function() return not CanUndo() end,
-		name = L["This character starts over. Other characters keep theirs."],
+		name = L["This character's achievements are cleared. Other characters keep theirs."],
 	}
 	args.achievementUndo = {
 		type = "execute", name = L["Undo"], order = 106,
-		desc = L["Takes back what the line beside it says was done. Once, this session."],
+		desc = L["Brings this character's achievements back. Works until something new is counted, or you reload or log out."],
 		hidden = function() return not CanUndo() end,
 		func = function()
 			if not CanUndo() then return end
@@ -624,16 +624,19 @@ do
 	if layout and type(layout.keywords) == "table" then
 		layout.keywords["achievements.achievementSearch"] = SearchWords
 	end
+	-- What belongs to a notification is not drawn while there is none, and a search
+	-- for it finds the choice that brings it.
+	if layout and type(layout.parents) == "table" then
+		for _, key in ipairs({ "Hold", "Sound", "Size", "Test" }) do
+			layout.parents["achievements.achievement" .. key] = "achievements.achievementNotification"
+		end
+	end
 end
 
 do
 	local layout = ns.WindowLayout
 	if layout then
 		layout.offNotes = layout.offNotes or {}
-		layout.offNotes["achievements.achievementSound"] = L["Choose a notification first."]
-		layout.offNotes["achievements.achievementTest"] = L["Choose a notification first."]
-		layout.offNotes["achievements.achievementHold"] = L["Choose a notification first."]
-		layout.offNotes["achievements.achievementSize"] = L["Choose Banner first."]
 		layout.offNotes["achievements.achievementMove"] = L["Available after the fight."]
 		layout.offNotes["achievements.achievementStripMove"] = L["Available after the fight."]
 	end

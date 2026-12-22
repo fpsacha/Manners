@@ -402,7 +402,7 @@ KIND.achievementStats = {
 		row.seasonsNote = W.Wrapping(W.Text(row.frame, T.fonts.normalSmall, T.hint))
 		row.seasonsNote:SetText(L["A week is kept when all three of its goals are done. %d of a season's weeks earn its seal, and a missed one costs nothing."]:format(A.SEAL_WEEKS))
 		row.note = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
-		row.note:SetText(L["Counted for this character and class. A person counts once a day, so standing at a nameplate never adds up."])
+		row.note:SetText(L["Counted for this character. Each person counts once a day, however often you buff them."])
 	end,
 	Refresh = function(row) api:Guard("achievement statistics", RefreshStats, row) end,
 	Layout = function(row, width)

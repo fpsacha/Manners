@@ -201,7 +201,7 @@ do
 	local scenario = P .. "Show an example is three with a new rank among them, a click opens the card, a right-click the next"
 	with(scenario, function(ns, A, db)
 		local test = H.findOption(ns.optionsTable, "achievementTest")
-		if not test.disabled() then fail(scenario, "Show an example is offered with None chosen") end
+		if not test.hidden() then fail(scenario, "Show an example is offered with None chosen") end
 		db.notification = "banner"
 		fight(true)
 		test.func()
@@ -249,7 +249,7 @@ do
 		sound.set(nil, 12345)
 		if db.banner.sound ~= 0 then fail(scenario, "an unknown sound is kept") end
 		local size = H.findOption(ns.optionsTable, "achievementSize")
-		if not size.disabled() then fail(scenario, "Banner size is offered with a line in chat chosen") end
+		if not size.hidden() then fail(scenario, "Banner size is offered with a line in chat chosen") end
 		db.notification = "banner"
 		announce(A, "returns")
 		local _, b = banner(A)

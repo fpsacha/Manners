@@ -30,7 +30,7 @@ local TEMPLATES = {
 		switch = { "strangers" }, words = L["Buff %d passers-by."] },
 	-- Told by the days themselves (st.days), not by an event.
 	{ id = "gooddays", goal = 3, about = "days", theme = "devotion",
-		switch = A.Manners, words = L["Show good manners on %d days."] },
+		switch = A.Manners, words = L["Buff or thank somebody on %d days."] },
 	{ id = "group", metric = "groups", by = "who", goal = 5, gate = "gift", about = "group", theme = "fellowship",
 		switch = { "group" }, words = L["Buff %d members of your party or raid."] },
 	{ id = "answered", metric = "answered", by = "both", goal = 5, about = "answer", theme = "fellowship",
