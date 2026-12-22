@@ -54,3 +54,40 @@ mutate("Options/Window/Layout.lua",
        "\treturn function() return L[\"Available after the fight.\"] end\n",
        "third-package: a missing module's switch comes back after the fight",
        expect=MISSING, script=S)
+
+# ------------------------------------------------ the archive before it is uploaded
+mutate("tools/install_package.py",
+       "        validate_tree(stage, layout, True)\n        packed",
+       "        packed",
+       "third-package: a zip without a library is uploaded",
+       expect="release-gates: a release archive was let through: a library is missing", script=G)
+mutate("tools/install_package.py",
+       "                  if path.suffix.lower() in STRAY_PICTURES]\n",
+       "                  if False]\n",
+       "third-package: a stray picture ships",
+       expect="release-gates: a release archive was let through: a stray picture", script=G)
+mutate("tools/install_package.py",
+       "    if size > budget:\n",
+       "    if False:\n",
+       "third-package: the download grows without anybody deciding it",
+       expect="release-gates: a release archive was let through: too large", script=G)
+mutate("tools/install_package.py",
+       "        reference = re.sub(r\"\\s+\\[.*$\", \"\", reference)\n",
+       "",
+       "third-package: a translation's condition reads as part of its file's name",
+       expect="release-gates: a whole release archive was refused", script=G)
+mutate("tools/install_package.py",
+       "tag: (?!latest\\b)\\S+",
+       "tag: \\S+",
+       "third-package: a library pinned to its latest counts as pinned",
+       expect="release-gates: a release archive was let through: a library at its latest", script=G)
+mutate(".pkgmeta",
+       "    url: https://github.com/WoWUIDev/Ace3/AceDB-3.0\n    commit: 10daff5768c546e95b19fbfad8e966ce02fd96b2\n",
+       "    url: https://github.com/WoWUIDev/Ace3/AceDB-3.0\n",
+       "third-package: every player's settings in whatever AceDB is that day",
+       expect="release-gates: Libs/AceDB-3.0 has no tag and no commit", script=G)
+mutate(".github/workflows/release.yml",
+       "        run: python tools/install_package.py --check-zip \"${{ runner.temp }}\"/trial/Manners-*.zip\n",
+       "        run: ls \"${{ runner.temp }}\"/trial\n",
+       "third-package: the zip is uploaded unopened",
+       expect="release-gates: release.yml publishes a zip nobody opened", script=G)

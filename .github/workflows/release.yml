@@ -104,8 +104,23 @@ jobs:
           echo "---- RELEASE_NOTES.md ----"
           cat RELEASE_NOTES.md
 
+      # Built once without uploading and opened: a library or a file named in a toc
+      # and missing from the zip is an error at login for everybody who updates, and
+      # the client skips it without a word. Twice such a package went out (embeds.xml
+      # one folder off, 22 September; a stray picture, a week of November).
+      #
+      # The packager at a commit, not at its main branch: the step below hands it the
+      # upload keys. Raise both lines by hand, after reading what changed.
+      - name: Build the package without uploading it
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -d -r ${{ runner.temp }}/trial
+
+      - name: Open it before any player does
+        run: python tools/install_package.py --check-zip "${{ runner.temp }}"/trial/Manners-*.zip
+
       - name: Package and publish
-        uses: BigWigsMods/packager@master
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
           # Add these in the repository's secrets to publish beyond GitHub.

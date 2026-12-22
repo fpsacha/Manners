@@ -4,11 +4,15 @@
         "D:/wow/World of Warcraft/_forever_/Interface/AddOns"
     python tools/install_package.py --zip Manners-1.12.2.zip \
         "D:/wow/World of Warcraft/_forever_/Interface/AddOns" --dry-run
+    python tools/install_package.py --check-zip Manners-1.12.2.zip
 
 Source mode preserves an existing Manners/Libs tree because Libs is not in
 git. Zip mode refuses a release archive that does not contain every external
 declared by .pkgmeta. Both modes hash every installed package file after the
 copy and restore the previous addons if any replacement or verification fails.
+--check-zip installs nothing: the release workflow opens the archive with it
+before it uploads one, since a file missing from it is found by every player who
+updates that night.
 """
 import argparse
 import hashlib
@@ -24,6 +28,12 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 PKGMETA = ROOT / ".pkgmeta"
+
+# The largest archive a release may send out, in bytes: growth is a decision, made by
+# raising this number. It was 3.4 MB in October 2026 and 21.4 in December.
+ZIP_BUDGET = 21000000
+# Pictures the client does not draw: ours are TGA, so one of these is a stray.
+STRAY_PICTURES = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".psd")
 
 
 class InstallError(RuntimeError):
@@ -56,6 +66,14 @@ def package_layout(root):
     if not package or len(moves) != 5 or len(externals) != 14:
         raise InstallError("package layout in .pkgmeta is incomplete")
     return package.group(1), moves, externals, ignored
+
+
+def unpinned_libraries(root):
+    """The externals of root's .pkgmeta that name no tag and no commit: the packager
+    would take whatever their project holds that minute."""
+    entries = re.split(r"^  (?=Libs/)", (root / ".pkgmeta").read_text(encoding="utf-8"), flags=re.M)[1:]
+    return [entry.split(":", 1)[0] for entry in entries
+            if not re.search(r"^    (?:commit: [0-9a-f]{40}|tag: (?!latest\b)\S+)\s*$", entry, re.M)]
 
 
 def sha256(path):
@@ -196,6 +214,31 @@ def extract_archive(archive, stage, layout):
             target.parent.mkdir(parents=True, exist_ok=True)
             with zipped.open(info) as source, target.open("wb") as output:
                 shutil.copyfileobj(source, output)
+
+
+def check_zip(archive, root=ROOT, budget=ZIP_BUDGET):
+    """Everything the release workflow asks of an archive before it is uploaded: the
+    number of files in it, or an InstallError."""
+    archive = Path(archive)
+    unpinned = unpinned_libraries(root)
+    if unpinned:
+        raise InstallError("no tag or commit in .pkgmeta for: %s" % ", ".join(unpinned))
+    size = archive.stat().st_size
+    if size > budget:
+        raise InstallError("%s is %.1f MB, over the %.1f MB a download may be (ZIP_BUDGET in"
+                           " tools/install_package.py): raise it if it is meant to grow"
+                           % (archive.name, size / 1e6, budget / 1e6))
+    with tempfile.TemporaryDirectory(prefix="manners-check-") as temporary:
+        stage = Path(temporary)
+        layout = package_layout(root)
+        extract_archive(archive, stage, layout)
+        validate_tree(stage, layout, True)
+        packed = sorted(path for path in stage.rglob("*") if path.is_file())
+        strays = [path.relative_to(stage).as_posix() for path in packed
+                  if path.suffix.lower() in STRAY_PICTURES]
+        if strays:
+            raise InstallError("pictures the game does not draw: %s" % ", ".join(strays))
+        return len(packed)
 
 
 def copy_source(source, stage, destination, layout):
@@ -407,6 +450,7 @@ def selftest():
                 for path in sorted((destination / root).rglob("*")):
                     if path.is_file():
                         zipped.write(path, path.relative_to(destination).as_posix())
+        check(check_zip(archive, source) > 0, "a whole archive was not read")
         extracted = base / "from-zip"
         extracted.mkdir()
         extract_archive(archive, extracted, layout)
@@ -424,12 +468,17 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--source", metavar="CHECKOUT")
     mode.add_argument("--zip", dest="archive", metavar="PACKAGE.zip")
+    mode.add_argument("--check-zip", metavar="PACKAGE.zip",
+                      help="is this archive fit to be uploaded? Installs nothing")
     mode.add_argument("--selftest", action="store_true")
     parser.add_argument("destination", nargs="?")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.selftest:
         selftest()
+        return
+    if args.check_zip:
+        print("%s: %d files, whole" % (args.check_zip, check_zip(args.check_zip)))
         return
     if not args.destination:
         parser.error("destination AddOns folder is required")

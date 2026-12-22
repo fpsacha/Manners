@@ -37,8 +37,14 @@ every optional module. `make_beastfoods.py` writes
 python tools/install_package.py --source . "D:\wow\World of Warcraft\_forever_\Interface\AddOns" --dry-run
 python tools/install_package.py --source . "D:\wow\World of Warcraft\_forever_\Interface\AddOns"
 python tools/install_package.py --zip Manners-X.Y.Z.zip "<Interface/AddOns>"
+python tools/install_package.py --check-zip Manners-X.Y.Z.zip
 python tools/install_package.py --selftest
 ```
+
+`--check-zip` installs nothing. The release workflow builds the zip once without
+uploading and opens it with this: every file a toc or an xml names is in it, all 14
+libraries are, nothing lies outside the six folders, no `.jpg` or `.png` slipped in,
+every library in `.pkgmeta` names a tag or a commit, and it is within `ZIP_BUDGET`.
 
 The destination must be the `Interface/AddOns` folder, not an addon folder.
 Zip mode verifies that all 14 declared libraries are present before replacing
@@ -283,6 +289,18 @@ never checked then, and `selftest.py --anchors` stops with a traceback on it
 too. Re-aim a gone mutation at the new
 code so it applies the same fault; never delete it, and never leave it for the
 full selftest to find.
+
+## libraries_watch.py
+
+```
+python tools/libraries_watch.py
+```
+
+Every library in `.pkgmeta` is pinned to a tag or a commit, so a release ships what
+somebody chose. This asks each project what it has now and prints one line a library,
+`ok` or `MOVED: now ...`; it changes nothing. To take a newer one, read what the
+project changed and write the new tag or commit in `.pkgmeta`. Exit 0 when none has
+moved, 1 when one has, 2 when a project could not be read.
 
 ## clients_watch.py
 

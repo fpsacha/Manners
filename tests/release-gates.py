@@ -4,10 +4,13 @@ import glob
 import io
 import os
 from pathlib import Path
+import re
 import runpy
 import subprocess
 import sys
+import tempfile
 from types import SimpleNamespace
+import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -55,6 +58,61 @@ def rejected(package, fragment):
     except install_package.InstallError as error:
         return fragment in str(error)
     return False
+
+
+def archive_verdicts():
+    """What --check-zip says of a whole archive and of each way one has gone wrong:
+    {case: the complaint, or None where it was let through}."""
+    whole = {
+        "Manners/Manners.toc": "## Interface: 16001\nembeds.xml\nLocales\\deDE.lua [AllowLoadTextLocale deDE]\nMain.lua\n",
+        "Manners/embeds.xml": '<Ui><Script file="Libs\\Test\\Test.lua"/></Ui>',
+        "Manners/Main.lua": "return 1\n",
+        "Manners/Locales/deDE.lua": "return 1\n",
+        "Manners/Libs/Test/Test.lua": "return 1\n",
+        "Manners_X/Manners_X.toc": "## Interface: 16001\n",
+    }
+    without = lambda name: {path: text for path, text in whole.items() if path != name}
+    pinned = "externals:\n  Libs/Test:\n    url: https://example.invalid/test\n    tag: v1\n"
+    cases = {
+        "whole": (whole, pinned, 10 ** 6),
+        "a translation is missing": (without("Manners/Locales/deDE.lua"), pinned, 10 ** 6),
+        "a library is missing": (without("Manners/Libs/Test/Test.lua"), pinned, 10 ** 6),
+        "a stray picture": (dict(whole, **{"Manners/art-urgent.jpg": "x"}), pinned, 10 ** 6),
+        "a seventh folder": (dict(whole, **{"tools/x.lua": "x"}), pinned, 10 ** 6),
+        "too large": (whole, pinned, 10),
+        "a library with no version": (whole, pinned.replace("    tag: v1\n", ""), 10 ** 6),
+        "a library at its latest": (whole, pinned.replace("v1", "latest"), 10 ** 6),
+    }
+    out, old_layout = {}, install_package.package_layout
+    install_package.package_layout = lambda root: LAYOUT
+    try:
+        with tempfile.TemporaryDirectory(prefix="manners-gates-") as temporary:
+            root = Path(temporary)
+            for case, (tree, pkgmeta, budget) in cases.items():
+                (root / ".pkgmeta").write_text(pkgmeta, encoding="utf-8")
+                archive = root / "Manners-v9.zip"
+                with zipfile.ZipFile(archive, "w") as zipped:
+                    for path, text in tree.items():
+                        zipped.writestr(path, text)
+                try:
+                    install_package.check_zip(archive, root, budget)
+                    out[case] = None
+                except install_package.InstallError as error:
+                    out[case] = str(error)
+    finally:
+        install_package.package_layout = old_layout
+    return out
+
+
+def release_workflow_opens_the_zip():
+    """release.yml builds the archive without uploading, opens it, and only then
+    publishes; and the packager is a commit each time, never a branch."""
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    trial, opened, published = (text.find(part) for part in (
+        "args: -d -r ", "install_package.py --check-zip", "- name: " + release.PACKAGE_STEP))
+    used = re.findall(r"uses: BigWigsMods/packager@(\S+)", text)
+    return -1 < trial < opened < published and len(used) == 2 \
+        and all(re.fullmatch(r"[0-9a-f]{40}", version) for version in used)
 
 
 def release_without_package_step():
@@ -176,6 +234,21 @@ if not rejected("malformed-xml", "malformed XML"):
 if not rejected("dead-library", "Libs\\Test\\Missing.lua"):
     failures.append("a dead packaged library reference was accepted")
 
+verdicts = archive_verdicts()
+if verdicts.pop("whole") is not None:
+    failures.append("a whole release archive was refused")
+for case, fragment in (
+        ("a translation is missing", "missing TOC file"), ("a library is missing", "missing libraries"),
+        ("a stray picture", "art-urgent.jpg"), ("a seventh folder", "unexpected archive root"),
+        ("too large", "ZIP_BUDGET"), ("a library with no version", "no tag or commit"),
+        ("a library at its latest", "no tag or commit")):
+    if fragment not in (verdicts[case] or ""):
+        failures.append("a release archive was let through: %s (%s)" % (case, verdicts[case]))
+for library in install_package.unpinned_libraries(ROOT):
+    failures.append("%s has no tag and no commit in .pkgmeta: the next release takes whatever it is that day" % library)
+if not release_workflow_opens_the_zip():
+    failures.append("release.yml publishes a zip nobody opened, or runs the packager from a branch")
+
 status, output = release_without_package_step()
 if status == 0 or "Released " in output:
     failures.append("release success was claimed without Package and publish")
@@ -194,5 +267,5 @@ if failures:
     for failure in failures:
         print("  release-gates: " + failure)
     raise SystemExit(1)
-print("release-gates: all 11 focused checks passed")
+print("release-gates: all 21 focused checks passed")
 print("RESULT: all checks passed")

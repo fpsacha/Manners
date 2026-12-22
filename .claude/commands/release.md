@@ -8,7 +8,7 @@ at the first red:
 
 1. On `master`, clean tree (`git status`), every worktree branch merged.
    `python tools/clients_watch.py`: a drifted interface number is changed first
-   (`tools/maketocs.py` FLAVOURS and `Manners.toc`, then `python tools/maketocs.py`).
+   (`tools/maketocs.py` FLAVOURS, then `python tools/maketocs.py`).
 2. The documentation is current before anything else: `README.md`'s player
    sections for every new or changed setting, `STATUS.md` (version, open items),
    the listing files in `.github/` where a feature is new, `CLAUDE.md` and
