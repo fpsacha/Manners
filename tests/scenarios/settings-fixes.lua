@@ -494,7 +494,7 @@ for _, flavour in ipairs(ALL) do
 	hunt(scenario, flavour, "ROGUE", nil, function(ns, UI)
 		local p = ns.db.profile
 		p.prompt.thankWhisper = true
-		local is, page = drawn(ns, UI, "click.firstNameOnly")
+		local is, page = drawn(ns, UI, "click.thankFirstName")
 		if not is then
 			fail(scenario, "SKIPPED -- First name only is not drawn for a rogue (" .. tostring(page) .. ")")
 			return

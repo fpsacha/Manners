@@ -169,11 +169,12 @@ local TABLE = {
 		if not UI.RowShown("diagnostics.noDiag") then fail(scenario, "a rogue's Diagnostics does not show noDiag") end
 		-- The thanks while grouped and in a battleground are the /thank's, so a
 		-- rogue has them with it, and asking, which every class can do.
+		ns.db.profile.prompt.thankEmote = true
 		ns.OpenOptions("click")
 		for _, path in ipairs({ "click.thankGrouped", "click.battleThank", "who.ask", "who.askNow" }) do
 			if not UI.RowShown(path) then fail(scenario, "a rogue's Words and emotes lacks " .. path) end
 		end
-		for _, path in ipairs({ "click.quietInParty", "when.battleSpeak", "who.askChannel" }) do
+		for _, path in ipairs({ "click.lineGrouped", "when.battleSpeak", "who.askChannel" }) do
 			if UI.RowShown(path) then fail(scenario, "a rogue is shown " .. path) end
 		end
 	end },

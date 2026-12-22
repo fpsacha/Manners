@@ -645,9 +645,13 @@ for _, case in ipairs({
 				or path == "click.thankNotInGroup"
 				-- The same as one choice, and the thanks in a battleground.
 				or path == "click.thankGrouped" or path == "click.battleThank"
-				-- First name only, which the whispered thank-you says too.
-				or path == "click.firstNameOnly" then
-				if not shown then fail(scenario, "the /thank is not on " .. case.label .. "'s What I say") end
+				or path == "click.thankEmoteOpen" then
+				-- The other emotes wait to be asked for.
+				local want = path ~= "click.thankEmoteMore"
+				if shown ~= want then fail(scenario, "the /thank is not on " .. case.label .. "'s What I say") end
+			-- First name only, which the whispered thank-you says too, once that is on.
+			elseif path == "click.thankFirstName" then
+				if shown then fail(scenario, "First name only is drawn with nothing that says a name") end
 			-- The puzzled look: shown only to a class something can be given that
 			-- does nothing for it (Favours.lua, ns.OddGiftClass).
 			elseif path == "click.thankOdd" then
@@ -687,7 +691,7 @@ do
 		end
 		ns.db.profile.speech.enabled = false
 		ns.RefreshOptionsDisplay()
-		if not UI.RowShown("click.linesOff") or UI.RowShown("click.phrases") then
+		if not UI.RowShown("click.enabled") or UI.RowShown("click.phrases") then
 			fail(scenario, "a mage's Lines section does not follow Say a line")
 		end
 		if not live(UI, "click.thankEmote") then
