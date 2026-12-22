@@ -262,6 +262,13 @@ do
 			and text:find("blocked UNKNOWN()", 1, true)) then
 			fail(scenario, "the line does not name them: " .. text)
 		end
+		-- The fight buttons and the rest live in folders of their own, and the
+		-- game names the folder.
+		Mock.fire(listener, "OnEvent", "ADDON_ACTION_BLOCKED", "Manners_Combat", "Button:Show()")
+		status, text = launchLine(launchRun(ns), "launch.refused")
+		if not (text:find("3 time", 1, true) and text:find("blocked Manners_Combat: Button:Show()", 1, true)) then
+			fail(scenario, "a module's refusal is not on the line: " .. text)
+		end
 	end)
 end
 

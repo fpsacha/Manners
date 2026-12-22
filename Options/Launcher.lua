@@ -345,7 +345,7 @@ local function LauncherState()
 		return true, L["Snoozed %s -- in this fight the prompt stays as the fight found it, and follows the snooze once the fight ends."]
 			:format(ns.SnoozeEndsAt()), 1, 0.82, 0, true, true, "snoozed"
 	elseif snoozeLeft and ns.SnoozeSession() then
-		return false, L["Snoozed until you log out -- no prompt until then."], 1, 0.82, 0, true, nil, "snoozed"
+		return false, L["Snoozed until you log out or reload -- no prompt until then."], 1, 0.82, 0, true, nil, "snoozed"
 	elseif snoozeLeft then
 		-- The clock time and the minutes both: the time is what the player
 		-- compares with a raid timer, and the minutes are what they asked for.
@@ -556,7 +556,7 @@ local function ToggleEnabled(mouseButton)
 	ns.Prompt:Refresh()
 	if ns.Supplies then ns.Guard("consumables toggle", ns.Supplies.Refresh, ns.Supplies) end
 	if ns.db.profile.enabled then
-		ns.addon:Print(L["enabled."])
+		ns.addon:Print(L["switched on."])
 	elseif mouseButton == "RightButton" then
 		ns.addon:Print(L["switched off from the launcher -- right-click it again, or type |cffffd100/manners on|r, to switch it back."])
 	else

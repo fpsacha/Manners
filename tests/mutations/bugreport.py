@@ -73,8 +73,8 @@ mutate("Options/BugReport.lua",
 
 # Select all does not focus the box.
 mutate("Options/BugReport.lua",
-       "\tbox:SetFocus()\n\tbox:HighlightText()\n\thint:Show()\n",
-       "\tbox:HighlightText()\n\thint:Show()\n",
+       "\tbox:SetFocus()\n\tbox:HighlightText()\n\tbox.copied:Hide()\n",
+       "\tbox:HighlightText()\n\tbox.copied:Hide()\n",
        "bugreport: Select all does not focus",
        expect=SELECT,
        script=S)
@@ -184,7 +184,7 @@ mutate("Options/BugReport.lua",
        script=S)
 
 mutate("Options/BugReport.lua",
-       "\t\t\tAdd(ns.UnitFullName(unit), to)\n"
+       "\t\t\tAdd(full, to)\n"
        "\t\t\tif type(surname) == \"string\" and surname ~= \"\" then\n"
        "\t\t\t\tAdd(surname, to)\n"
        "\t\t\t\tAdd(name .. \" \" .. surname, to)\n"
@@ -196,7 +196,7 @@ mutate("Options/BugReport.lua",
        script=S)
 
 mutate("Options/Diagnostics.lua",
-       "if ns.BugReport and ns.BugReport.AddUnitAliases then ns.BugReport.AddUnitAliases(alias, Alias) end",
+       "if ns.BugReport.AddUnitAliases then ns.BugReport.AddUnitAliases(alias, Alias) end",
        "",
        "audit December: an unqueued person is named in a public report",
        expect="bugreport: public reports omit", script="runscenarios.py")

@@ -207,15 +207,27 @@ local function Plain(text)
 end
 
 -- A name is a whole word: a letter, digit or underscore on either side
--- (accented letters included) means it is part of something longer. Shared by
--- the full check-up's aliases and the Report a bug window's scrub.
-local function Part(c) return c ~= "" and c:find("[%w_\128-\255]") ~= nil end
+-- (accented letters included) means it is part of something longer. The whole
+-- character beside it is judged by its first byte, 195 to 225 for the scripts
+-- that put spaces between words (accented Latin, Greek, Cyrillic). Chinese and
+-- Korean write their own words and marks against a name, and those end it.
+-- Shared by the full check-up's aliases and the Report a bug window's scrub.
+local function Part(line, at, before)
+	local b = line:byte(at)
+	while before and b and b >= 128 and b <= 191 do
+		at = at - 1
+		b = line:byte(at)
+	end
+	if not b then return false end
+	if b < 128 then return line:find("^[%w_]", at) ~= nil end
+	return b >= 195 and b <= 225
+end
 function ns.SwapName(line, name, to)
 	local out, at = {}, 1
 	while true do
 		local s, e = line:find(name, at, true)
 		if not s then break end
-		if (s > 1 and Part(line:sub(s - 1, s - 1))) or Part(line:sub(e + 1, e + 1)) then
+		if (s > 1 and Part(line, s - 1, true)) or Part(line, e + 1) then
 			out[#out + 1] = line:sub(at, e)
 		else
 			out[#out + 1] = line:sub(at, s - 1) .. to
@@ -280,9 +292,12 @@ function ns.FullReport(opts)
 
 	-- Other people are named by an alias (Person 1, Person 2...): the report is
 	-- pasted in public, and what matters is which lines are about the same one.
+	-- Your own name is "(me)" wherever it is written, never one of them.
+	local mine = ns.BugReport.Mine()
 	local alias, aliases = {}, 0
 	local function Alias(name)
 		if type(name) ~= "string" or name == "" then return nil end
+		if mine[name] then return mine[name] end
 		if not alias[name] then
 			aliases = aliases + 1
 			alias[name] = "Person " .. aliases
@@ -343,16 +358,28 @@ function ns.FullReport(opts)
 	Section("What happened lately", function()
 		local trail = ns.db and ns.db.char and ns.db.char.trail or {}
 		if #trail == 0 then
-			lines[#lines + 1] = "(nothing yet this session)"
+			lines[#lines + 1] = "(nothing yet)"
 			return
 		end
 		local skip = tonumber(opts.trailSkip) or 0
-		if skip > 0 then
-			lines[#lines + 1] = ("(the oldest %d lines of what happened lately were left out to fit GitHub's limit)"):format(skip)
+		-- A moment the player marked is what the report is about: never cut.
+		local out = 0
+		for i = 1, math.min(skip, #trail) do
+			if trail[i].kind ~= "MARK" then out = out + 1 end
+		end
+		if out > 0 then
+			lines[#lines + 1] = ("(the oldest %d lines of what happened lately were left out to fit GitHub's limit)"):format(out)
 			fixed[#lines] = true
 		end
+		-- The trail is kept over sessions, so each new day is said.
+		local day
 		for i, t in ipairs(trail) do
-			if i > skip then
+			if i > skip or t.kind == "MARK" then
+				local on = type(t.at) == "number" and date("%Y-%m-%d", t.at) or day
+				if on ~= day then
+					day = on
+					lines[#lines + 1] = "-- " .. on .. " --"
+				end
 				local when = (type(t.at) == "number" and date("%H:%M:%S", t.at)) or "?"
 				local who = t.who and (" [" .. tostring(Alias(t.who)) .. "]") or ""
 				lines[#lines + 1] = ("%s %s%s %s"):format(when, tostring(t.kind), who, Plain(t.text))
@@ -411,16 +438,11 @@ function ns.FullReport(opts)
 	if thanks.skipped then Alias(thanks.skipped.name) end
 	if thanks.whispered then Alias(thanks.whispered.name) end
 	-- Include short names and people who never appeared on the queue.
-	if ns.BugReport and ns.BugReport.AddUnitAliases then ns.BugReport.AddUnitAliases(alias, Alias) end
-	local names = {}
-	for name in pairs(alias) do names[#names + 1] = name end
-	-- The longest first, so "Anna Aim" goes before "Anna".
-	table.sort(names, function(a, b) return #a > #b end)
+	if ns.BugReport.AddUnitAliases then ns.BugReport.AddUnitAliases(alias, Alias) end
+	-- And your own name, realm and guild with them.
+	local names = ns.BugReport.Names(alias)
 	for i, line in ipairs(lines) do
-		if not fixed[i] then
-			for _, name in ipairs(names) do line = ns.SwapName(line, name, alias[name]) end
-			lines[i] = line
-		end
+		if not fixed[i] then lines[i] = ns.BugReport.Swap(line, names) end
 	end
 	return table.concat(lines, "\n"), alias
 end

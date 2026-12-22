@@ -1211,11 +1211,13 @@ Launch("launch.handback", "/cleartarget hand-back", function(add)
 	for _, command in ipairs({ "/cleartarget", "/targetlasttarget" }) do
 		local okS, name = pcall(SlashNamed, command)
 		local known = okS and name
-		local handler = known and type(_G.SlashCmdList) == "table"
-			and _G.SlashCmdList[(name:gsub("^SLASH_", ""):gsub("%d+$", ""))]
-		parts[#parts + 1] = command .. (known and (" is " .. name .. (type(handler) == "function" and "" or ", with no handler")) or " is not a registered slash command")
+		-- Both are secure commands: the client keeps their handlers in a table
+		-- of its own, not in SlashCmdList, and says so through IsSecureCmd.
+		local okC, secure = Ask(_G.IsSecureCmd, command)
+		local handled = known and okC == true and Plain(secure) == true
+		parts[#parts + 1] = command .. (known and (" is " .. name .. (handled and "" or ", with no handler")) or " is not a registered slash command")
 		if not known then worse(command .. " is not a slash command here, so the macro's line would do nothing")
-		elseif type(handler) ~= "function" then worse(command .. " has no handler") end
+		elseif not handled then worse(command .. " has no handler") end
 	end
 	local okX, exists = Ask(_G.UnitExists, "target")
 	local okG, guid = Ask(_G.UnitGUID, "target")
@@ -1473,7 +1475,7 @@ end)
 -- the scan with no key press (Companion.lua), the /trade a courtesy opens, the
 -- secure snippets of a fight. None of those can be tried here without doing
 -- it, so the session is watched instead: from the moment Manners loads, every
--- ADDON_ACTION_BLOCKED or ADDON_ACTION_FORBIDDEN that names Manners is written
+-- ADDON_ACTION_BLOCKED or ADDON_ACTION_FORBIDDEN that names Manners or one of its modules is written
 -- down (the function the game names, the time), and the launch check lists
 -- them. Play as usual -- open and close Edit Mode, let the pet come out, take
 -- a fight -- then run /manners selftest launch: a clean line is the answer.
@@ -1485,10 +1487,11 @@ do
 	if okF and frame then
 		refused.since = date and date("%H:%M:%S") or nil
 		frame:SetScript("OnEvent", function(_, event, who, what)
-			if who ~= "Manners" then return end
+			-- The game names the folder: a module's is Manners' too.
+			if type(who) ~= "string" or not (who == "Manners" or who:find("^Manners_")) then return end
 			refused.count = refused.count + 1
 			local list = refused.list
-			list[#list + 1] = { event = event, what = tostring(what), at = date and date("%H:%M:%S") or "?" }
+			list[#list + 1] = { event = event, what = (who == "Manners" and "" or who .. ": ") .. tostring(what), at = date and date("%H:%M:%S") or "?" }
 			while #list > REFUSED_KEPT do table.remove(list, 1) end
 		end)
 		-- Setup, and an event a client might not list: protected, once.
@@ -1689,7 +1692,7 @@ end
 -- in its box once the half second of listening is over.
 function Selftest.StartLaunch()
 	if Selftest.launchPending then
-		addon:Print(L["the launch checks are still running -- give them a moment."])
+		addon:Reply(L["the launch checks are still running -- give them a moment."])
 		return
 	end
 	local standard = Selftest.Run()

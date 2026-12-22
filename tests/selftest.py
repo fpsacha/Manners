@@ -1797,8 +1797,8 @@ mutate("Options/Look.lua",
 
 # 34. The slider's tooltip is where the fallback dialog explains the unit.
 mutate("Options/Advanced.lua",
-       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"How long someone who buffed you stays on offer.\"],\n",
-       "\t\t\t\tdesc = L[\"How long someone who buffed you stays on offer.\"],\n",
+       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"Somebody you have not buffed back by then is let go.\"],\n",
+       "\t\t\t\tdesc = L[\"Somebody you have not buffed back by then is let go.\"],\n",
        "a time slider showing a bare number",
        expect="the time sliders say what they are counting",
        script="runscenarios.py")
@@ -3875,7 +3875,7 @@ mutate("Commands.lua",
 
 # The help describing a switch that starts on as the thing it does.
 mutate("Commands.lua",
-       "help = L[\"switch handing your target back after buffing on or off\"]",
+       "help = L[\"switch on or off: your target handed back after a buff\"]",
        "help = L[\"hand your target back after buffing\"]",
        "help describing restore as an action",
        expect="the help describes restore as an action",

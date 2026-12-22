@@ -104,7 +104,7 @@ mutate("Options/Advanced.lua",
 
 # The button offered on a page with nothing to put back.
 mutate("Options/Advanced.lua",
-       "\t\t\t\thidden = function() return Page.RESET[ns.OptionsTab()] == nil end,\n",
+       "\t\t\t\thidden = function() return not Page.HasReset(ns.OptionsTab()) end,\n",
        "",
        "advanced: the reset on every page",
        expect="which has nothing to put back", script=S)
@@ -157,7 +157,7 @@ mutate("Options/Advanced.lua",
 # A moved control writing somewhere new.
 mutate("Options/Advanced.lua",
        "\t\t\t\tname = L[\"How long a favour stays on offer\"],\n"
-       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"How long someone who buffed you stays on offer.\"],\n"
+       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"Somebody you have not buffed back by then is let go.\"],\n"
        "\t\t\t\torder = 12,\n"
        "\t\t\t\twidth = \"double\",\n"
        "\t\t\t\thidden = NoOthers,\n"
@@ -167,7 +167,7 @@ mutate("Options/Advanced.lua",
        "\t\t\t\tget = tGet,\n"
        "\t\t\t\tset = tSet,\n",
        "\t\t\t\tname = L[\"How long a favour stays on offer\"],\n"
-       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"How long someone who buffed you stays on offer.\"],\n"
+       "\t\t\t\tdesc = L[\"In seconds.\"] .. \" \" .. L[\"Somebody you have not buffed back by then is let go.\"],\n"
        "\t\t\t\torder = 12,\n"
        "\t\t\t\twidth = \"double\",\n"
        "\t\t\t\thidden = NoOthers,\n"

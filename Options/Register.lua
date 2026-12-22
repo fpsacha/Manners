@@ -366,7 +366,7 @@ function ns.BuildOptionsWindow()
 	return false
 end
 
--- /manners selftest's report, in its box under Reporting a bug on
+-- /manners selftest's report, in its box on the Tools tab of
 -- Diagnostics (Options/Diagnostics.lua, selftest). Answers whether the box
 -- is in front of the player.
 function ns.ShowSelftestBox(text)

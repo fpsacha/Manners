@@ -971,12 +971,15 @@ function GameTooltip_SetDefaultAnchor(tooltip, parent)
 	Mock.tooltipDefault = true
 end
 -- The slash commands the prompt's macro hands the target back with, as the chat
--- box lists them: SLASH_<NAME><n> and a handler under SlashCmdList.<NAME>.
+-- box lists them: SLASH_<NAME><n>. Their handlers sit in a table of the client's
+-- own (SecureCmdList), never in SlashCmdList; IsSecureCmd answers for them.
 SLASH_CLEARTARGET1 = "/cleartarget"
 SLASH_TARGET_LAST_TARGET1 = "/targetlasttarget"
 SlashCmdList = SlashCmdList or {}
-SlashCmdList.CLEARTARGET = SlashCmdList.CLEARTARGET or function() end
-SlashCmdList.TARGET_LAST_TARGET = SlashCmdList.TARGET_LAST_TARGET or function() end
+function IsSecureCmd(command)
+	command = tostring(command):lower()
+	return command == "/cleartarget" or command == "/targetlasttarget"
+end
 DEFAULT_CHAT_FRAME = { AddMessage = function() end }
 
 function CreateFrame() return newFrame() end
@@ -1391,6 +1394,7 @@ function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 -- counts by it).
 function date(format, at)
 	if format == "%Y%m%d" then return os.date("!%Y%m%d", math.floor(at or time())) end
+	if format == "%Y-%m-%d" then return os.date("!%Y-%m-%d", math.floor(at or time())) end
 	return "12:00:00"
 end
 

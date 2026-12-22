@@ -911,6 +911,7 @@ python tools/render_options.py --pages appearance --state look frost --state ear
 python tools/render_options.py --pages achievements --state record 0.5 pick pin=raid   # somebody half way; a choice of the board's
                                                                  # Look with a look chosen, Earlier art on, a picker tab
 python tools/render_options.py --check                           # exit 1 on any fault
+python tools/render_options.py --check --tabs --state record 0.5  # every tab of every page, not only the one it opens on
 python tools/render_options.py --demo                            # prove the drawing and the checks
 ```
 
@@ -949,6 +950,7 @@ and can be given more than once:
 | `record SHARE` | the Achievements record of somebody who has done about that share of it (0 to 1), with dates, a journal, a week's counts and goals, weeks kept, regulars and two more characters |
 | `pick FIELD=VALUE` | a choice of the Achievements board (`theme`, `filter`, `sort`, `search`, `others=1`, `account=1`), or `pin=ID`, the star on that card |
 | `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
+| `small NAME` | one of the small windows drawn in the options window's place: `bug` (Report a bug as it opens), `made` (its report made), `fight` (asked for in a fight), `links`, `names` (the ledger's Copy names) |
 | `strip` | three pinned achievements on screen, over the window's middle |
 | `search WORDS` | the words typed into the sidebar's search box (`window.search`, else the topmost edit box in the sidebar), with the 0.15 s wait let run |
 | `sub KEY` | the page's sub-division KEY (its first section's key, `who.myself`) chosen as a click on its chip in the bar over the page chooses it |

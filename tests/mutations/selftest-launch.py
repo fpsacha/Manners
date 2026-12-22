@@ -207,7 +207,7 @@ mutate(F,
 
 mutate(F,
        "\t\tif not known then worse(command .. \" is not a slash command here, so the macro's line would do nothing\")\n"
-       "\t\telseif type(handler) ~= \"function\" then worse(command .. \" has no handler\") end\n",
+       "\t\telseif not handled then worse(command .. \" has no handler\") end\n",
        "\t\tlocal _ = known\n",
        "selftest-launch: a missing /cleartarget passes",
        expect="selftest-launch: slash commands the client does not have read CHECK", script=S)

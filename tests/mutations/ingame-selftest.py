@@ -50,8 +50,8 @@ mutate("Selftest.lua",
 
 # Run in a fight.
 mutate("Selftest.lua",
-       "\tif InCombatLockdown() then\n\t\taddon:Print(L[\"the self-test runs out of combat",
-       "\tif false then\n\t\taddon:Print(L[\"the self-test runs out of combat",
+       "\tif InCombatLockdown() then\n\t\taddon:Print(L[\"the self-test waits for the fight",
+       "\tif false then\n\t\taddon:Print(L[\"the self-test waits for the fight",
        "selftest: runs in a fight",
        expect="selftest: the command touches nothing",
        script=S)

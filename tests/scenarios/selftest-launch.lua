@@ -385,7 +385,7 @@ do
 		end
 		ns.addon:HandleSlash("selftest launch")
 		local said = table.concat(Mock.printed, " / ")
-		if not said:find("runs out of combat", 1, true) then fail(scenario, "no refusal in chat: " .. said) end
+		if not said:find("waits for the fight to end", 1, true) then fail(scenario, "no refusal in chat: " .. said) end
 		if ns.Selftest.last ~= nil then fail(scenario, "a report was made in a fight") end
 		if #Mock.protectedCalls > 0 or #Mock.blockedCalls > 0 then
 			fail(scenario, ("calls in a fight: %s %s"):format(table.concat(Mock.protectedCalls, ", "),
@@ -846,6 +846,19 @@ variation("slash commands the client does not have read CHECK",
 			expect(scenario, results, "launch.handback", "CHECK",
 				command .. " is not a slash command here, so the macro's line would do nothing")
 		end
+	end)
+
+-- Both are secure commands, whose handlers the client keeps to itself.
+variation("a hand-back command the client does not run as a secure one reads CHECK",
+	function()
+		local exists, guid, secure = UnitExists, UnitGUID, IsSecureCmd
+		UnitExists = function() return false end
+		UnitGUID = function(unit) if unit == "target" then return nil end return "Player-1-" .. tostring(unit) end
+		IsSecureCmd = function(command) return command ~= "/targetlasttarget" end
+		return function() UnitExists, UnitGUID, IsSecureCmd = exists, guid, secure end
+	end,
+	function(results, _, scenario)
+		expect(scenario, results, "launch.handback", "CHECK", "/targetlasttarget has no handler")
 	end)
 
 variation("a client with nothing targeted that still answers a GUID reads CHECK",
