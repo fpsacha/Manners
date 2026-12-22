@@ -92,15 +92,15 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "\t\tDisarm()\n"
        "\t\treturn\n"
        "\tend\n"
-       "\t-- Moving since the scan armed it (Core.lua, ns.StillCut): nothing is used.\n"
-       "\tif ns.StillCut(current, now) then\n",
+       "\t-- Moving since the scan armed it (Core.lua, ns.StillCut), or a cast or the global\n"
+       "\t-- cooldown running: nothing is used, and the next scan arms it again.\n"
+       "\tif ns.StillCut(current, now) or not ns.CastReady() then\n",
        "\tlocal fresh = current\n"
        "\tif false then\n"
        "\t\tDisarm()\n"
        "\t\treturn\n"
        "\tend\n"
-       "\t-- Moving since the scan armed it (Core.lua, ns.StillCut): nothing is used.\n"
-       "\tif false then\n",
+       "\tif not ns.CastReady() then\n",
        "standstill: the consumables button presses on the move",
        expect=BUTTON, script=S)
 

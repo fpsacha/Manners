@@ -262,6 +262,74 @@ do
 		end)
 end
 
+-- ------------------------------------------------------------------ 1b
+-- The same oil from the consumables button (Modules/MyBuffs/Supplies.lua): cut
+-- short, it is back when a cut-short press of the prompt is, not after the whole
+-- retry time; and a press with the game not ready for it uses and notes nothing.
+do
+	local scenario = "hunt31-oils: from the consumables button, an oil cut short is back in a moment"
+	with(scenario, { bags = { [WIZARD_OIL] = 3 }, hands = { [16] = MACE } }, function(ns)
+		ns.db.profile.ownBuffs.apart = true
+		-- The button's own frames, to hand them the player's casts as the client does.
+		local made, make = {}, CreateFrame
+		rawset(_G, "CreateFrame", function(...)
+			local f = make(...)
+			made[#made + 1] = f
+			return f
+		end)
+		ns.Supplies:Refresh()
+		rawset(_G, "CreateFrame", make)
+		local function cast(event, guid)
+			for _, f in ipairs(made) do Mock.deliver(f, event, "player", guid, WIZARD_OIL_USE) end
+		end
+		local function up()
+			ns.Supplies:Refresh()
+			local b = ns.Supplies:Button()
+			return b and b:IsShown() and b:GetAttribute("macrotext1") ~= nil and b or nil
+		end
+		local function use()
+			local b = up()
+			if not b then return false end
+			b.scripts.PreClick(b, "LeftButton", true)
+			return b:GetAttribute("macrotext1") ~= nil
+		end
+		if not use() then fail(scenario, "SKIPPED -- the button is not on the oil") return end
+		Mock.advance(1)
+		if up() then fail(scenario, "the oil going on, it is offered again") end
+		cast("UNIT_SPELLCAST_INTERRUPTED", "Cast-1")
+		if up() then fail(scenario, "offered in the same moment it was cut short") end
+		Mock.advance(2.1)
+		if not up() then fail(scenario, "two seconds after it was cut short, it is not back") return end
+		-- One that lands: the hand is free at its end, the retry time as it was, and a
+		-- cast cut short after it is another's.
+		use()
+		Mock.advance(3)
+		cast("UNIT_SPELLCAST_SUCCEEDED", "Cast-2")
+		if ns.HandBusy(16, GetTime()) then fail(scenario, "the oil on, its hand still counts as busy") end
+		cast("UNIT_SPELLCAST_INTERRUPTED", "Cast-3")
+		Mock.advance(2.1)
+		if up() then fail(scenario, "an oil that landed is offered again at once") end
+		-- The global cooldown running: nothing goes out, and nothing is noted for it.
+		Mock.advance(20)
+		if not up() then fail(scenario, "SKIPPED -- the oil never came back") return end
+		local ready = ns.CastReady
+		ns.CastReady = function() return false, 1 end
+		if use() then fail(scenario, "pressed in the global cooldown, the item is still on the button") end
+		ns.CastReady = ready
+		if not up() then fail(scenario, "a press that went nowhere hides the oil") return end
+		-- A second use of it mid-cast is turned down: the one going on goes on.
+		use()
+		ns.CastReady = function() return false, 1 end
+		cast("UNIT_SPELLCAST_FAILED", "Cast-5")
+		ns.CastReady = ready
+		Mock.advance(2.5)
+		if up() then fail(scenario, "a second use turned down took the first one back") end
+		cast("UNIT_SPELLCAST_FAILED", "Cast-4")
+		Mock.advance(2.1)
+		if not up() then fail(scenario, "two seconds after the game refused it, it is not back") end
+	end)
+end
+
 -- ------------------------------------------------------------------ 2
 -- A mage: a wizard oil (Temporary) is no scroll's imbue (Imbue), and an
 -- imbue is no oil. A mage wearing an oil is reminded of the scroll; one

@@ -233,6 +233,8 @@ local MYBUFF_KEYS = {
 	SnoozeLeft = true, UnitFullName = true, ItemMacro = true,
 	ItemsApart = true, SupplyEntry = true, StillCut = true,
 	MarkAttempted = true, NoteScrollPress = true, OwnSkipSeconds = true,
+	-- What a press of the consumables button takes back when its cast is cut short.
+	CastReady = true, CutRetry = true, UndoScrollPress = true, EndScrollPress = true,
 	SkipOwn = true, AddSettingsLine = true, Looks = true, PaintedData = true,
 	PETS = true, OptionsPage = true, WindowLayout = true,
 	ConsumableAuras = true, FindOwnFamily = true, ForgetElixirClash = true,

@@ -157,3 +157,32 @@ mutate("Selftest.lua",
        "\telseif false then\n",
        "hunt31-oils: the report says nothing of an oil on the staff",
        expect="with an oil on the staff, the main hand's comparison reads", script=S)
+
+# The consumables button (Modules/MyBuffs/Supplies.lua): a press whose cast is cut
+# short is taken back, one that lands is not, and one the game is not ready for is none.
+CUT = "hunt31-oils: from the consumables button, an oil cut short is back in a moment"
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\t\tns.CutRetry(p.name, p.key, 2)\n",
+       "",
+       "hunt31-oils: an oil cut short on the consumables button waits the whole retry time",
+       expect=CUT, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\t\tns.UndoScrollPress(p.spell, p.before)\n",
+       "",
+       "hunt31-oils: an oil cut short on the consumables button leaves the hand busy",
+       expect=CUT, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\t\tns.EndScrollPress(p.spell)\n",
+       "",
+       "hunt31-oils: the oil on, its hand stays busy",
+       expect=CUT, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\tif ns.StillCut(current, now) or not ns.CastReady() then\n",
+       "\tif ns.StillCut(current, now) then\n",
+       "hunt31-oils: the consumables button pressed in the global cooldown notes a use",
+       expect=CUT, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\tif event == \"UNIT_SPELLCAST_FAILED\" and not ns.CastReady() then return end\n",
+       "",
+       "hunt31-oils: a second use turned down takes the first one back",
+       expect=CUT, script=S)

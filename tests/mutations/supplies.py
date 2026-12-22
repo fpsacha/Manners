@@ -29,8 +29,8 @@ mutate("Queue.lua",
        expect="supplies: on, food leaves the prompt for the button", script=S)
 
 mutate("Modules/MyBuffs/Supplies.lua",
-       "\tns.MarkAttempted(current.name, current.buff.key)\n\tns.NoteScrollPress(current.buff)\n",
-       "\tns.NoteScrollPress(current.buff)\n",
+       "\tns.MarkAttempted(current.name, current.buff.key)\n\tpressed = {",
+       "\tpressed = {",
        "supplies: a press writes no block",
        expect="supplies: a press holds the food back", script=S)
 

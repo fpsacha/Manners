@@ -178,6 +178,27 @@ local function Wear(db)
 end
 
 
+-- The last press, until its cast ends: { name, key, spell, before, at }.
+local pressed
+
+-- How that cast ended (the player's own casts, Create). Cut short or turned down,
+-- nothing was used: the press is taken back as the prompt's is (Clicks.lua,
+-- ScrollCastStopped), and the item is back in two seconds, not after the retry time.
+local function CastEnded(event, spellId)
+	local p = pressed
+	if not p or ns.plain(spellId) ~= p.spell.ranks[1] then return end
+	-- Turned down while a cast is running: a second use of it, and the first goes on.
+	if event == "UNIT_SPELLCAST_FAILED" and not ns.CastReady() then return end
+	pressed = nil
+	if _G.GetTime() - p.at > 20 then return end
+	if event == "UNIT_SPELLCAST_SUCCEEDED" then
+		ns.EndScrollPress(p.spell)
+	else
+		ns.CutRetry(p.name, p.key, 2)
+		ns.UndoScrollPress(p.spell, p.before)
+	end
+end
+
 -- A left press: what a press on the prompt writes for one of your own.
 local function PreClick(_, mouse)
 	if InCombatLockdown() or mouse ~= "LeftButton" or not current then return end
@@ -191,13 +212,15 @@ local function PreClick(_, mouse)
 		Disarm()
 		return
 	end
-	-- Moving since the scan armed it (Core.lua, ns.StillCut): nothing is used.
-	if ns.StillCut(current, now) then
+	-- Moving since the scan armed it (Core.lua, ns.StillCut), or a cast or the global
+	-- cooldown running: nothing is used, and the next scan arms it again.
+	if ns.StillCut(current, now) or not ns.CastReady() then
 		Disarm()
 		return
 	end
 	ns.MarkAttempted(current.name, current.buff.key)
-	ns.NoteScrollPress(current.buff)
+	pressed = { name = current.name, key = current.buff.key, spell = current.buff, at = now,
+		before = ns.NoteScrollPress(current.buff) }
 	ns.Trail("press", ("pressed: %s, from the consumables button"):format(tostring(current.buff.key)), current.name)
 end
 
@@ -273,7 +296,12 @@ function Supplies:Create()
 	-- The pull ends a move (the driver hides the button itself).
 	local watch = CreateFrame("Frame")
 	watch:RegisterEvent("PLAYER_REGEN_DISABLED")
-	watch:SetScript("OnEvent", function() Supplies:Pull() end)
+	watch:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+	watch:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
+	watch:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
+	watch:SetScript("OnEvent", function(_, event, _, _, spellId)
+		if event == "PLAYER_REGEN_DISABLED" then Supplies:Pull() else CastEnded(event, spellId) end
+	end)
 	button:SetScript("OnEnter", OnEnter)
 	button:SetScript("OnLeave", OnLeave)
 	button:Hide()
@@ -350,6 +378,7 @@ end
 function Supplies:Suspend()
 	Supplies.Stop()
 	if not button then return end
+	pressed = nil
 	Disarm()
 	button:Hide()
 end
