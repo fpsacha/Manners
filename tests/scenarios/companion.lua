@@ -249,7 +249,7 @@ do
 		rawset(_G, "IsResting", function() return true end)
 		Mock.frameEvent("PLAYER_UPDATE_RESTING")
 		Mock.runTimers(4)
-		expect("home", "/cuddle", ns.L["makes a cozy spot for %s to curl up in."])
+		expect("home", "/cuddle", ns.L["makes a cosy spot for %s to curl up in."])
 		rawset(_G, "IsResting", function() return false end)
 		Mock.frameEvent("PLAYER_DEAD")
 		Mock.frameEvent("PLAYER_UNGHOST")

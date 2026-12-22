@@ -653,3 +653,115 @@ do
 		if not pets(ns).companion then fail(scenario, "SKIPPED -- no moment out of one: " .. dump(ns)) end
 	end)
 end
+
+-- ------------------------------------------------------------------ the page
+-- One session with the options window open on Pets.
+local function window(scenario, opts, body)
+	FT.install()
+	with(scenario, opts, function(ns)
+		ns.Prompt:ExitTest()
+		ns.OpenOptions("pet", true)
+		ns.Prompt:ExitTest()
+		body(ns, ns.WindowUI)
+	end)
+	FT.uninstall()
+end
+
+do
+	local scenario = "third-pets: no companion page on a client with no journal, whatever calls it has"
+	for client, there in pairs({ vanilla = false, tbc = false, camelot = true, mists = true }) do
+		window(scenario, { flavour = client, class = "ROGUE" }, function(ns, UI)
+			local option = findOption(ns.optionsTable, "beastCompanion")
+			local hidden = option == nil or option.hidden()
+			if hidden == there then fail(scenario, client .. ": Moments with my companion is " .. (hidden and "hidden" or "there")) end
+			if UI.RowShown("who.beastCompanion") ~= there then
+				fail(scenario, client .. ": the switch is " .. (there and "not drawn" or "drawn"))
+			end
+			-- Left on by an older version, it does nothing there either.
+			ns.db.profile.beast.companion = true
+			if ns.Beast.Companion.Wanted() ~= there then fail(scenario, client .. ": moments are watched for: " .. tostring(not there)) end
+			local blurb = ns.WindowLayout.pages.pet.blurb
+			local hunters = blurb == ns.L["For hunters: it looks after their pet. Your class has nothing to set here."]
+			if hunters == there then fail(scenario, client .. ": the page says |" .. tostring(blurb) .. "|") end
+		end)
+	end
+	-- A hunter there keeps the page for the beast, without the companion's card.
+	window(scenario, { flavour = "vanilla" }, function(ns, UI)
+		if not UI.RowShown("who.beastAll") then fail(scenario, "a hunter's own switches are gone") end
+		if UI.RowShown("who.beastCompanion") then fail(scenario, "a hunter on Classic Era is offered a companion's moments") end
+	end)
+end
+
+do
+	local scenario = "third-pets: the companion's choices are drawn once its switch is on"
+	window(scenario, { class = "ROGUE" }, function(ns, UI)
+		local rows = { "Mode", "Pace", "Menu", "Answer", "Words" }
+		if not UI.RowShown("who.beastCompanion") then fail(scenario, "SKIPPED -- no switch") return end
+		for _, key in ipairs(rows) do
+			if UI.RowShown("who.beastCompanion" .. key) then fail(scenario, key .. " is drawn with the switch off") end
+		end
+		findOption(ns.optionsTable, "beastCompanion").set(nil, true)
+		ns.RefreshOptionsDisplay()
+		for _, key in ipairs(rows) do
+			if not UI.RowShown("who.beastCompanion" .. key) then fail(scenario, key .. " is not drawn with the switch on") end
+		end
+	end)
+end
+
+do
+	local scenario = "third-pets: a hunter's moments are one card, open, under their switch"
+	window(scenario, {}, function(ns, UI)
+		local card = UI.Where("who.beastBond").sec
+		for _, key in ipairs({ "Pace", "MomentsMenu", "Praise", "Answer", "Words", "Milestones", "Memory" }) do
+			if UI.Where("who.beast" .. key).sec ~= card then fail(scenario, key .. " is in another card than Bond with my pet") end
+		end
+		if card.fold then fail(scenario, "the moments are in a fold") end
+		for _, key in ipairs({ "Bond", "Pace", "MomentsMenu", "Answer", "Words", "Milestones", "Memory" }) do
+			if not UI.RowShown("who.beast" .. key) then fail(scenario, key .. " is not on the page as it opens") end
+		end
+		ns.db.profile.beast.bond = false
+		ns.RefreshOptionsDisplay()
+		for _, key in ipairs({ "Pace", "MomentsMenu", "Answer", "Words", "Milestones", "Memory" }) do
+			if UI.RowShown("who.beast" .. key) then fail(scenario, key .. " is drawn with Bond with my pet off") end
+		end
+		if not UI.RowShown("who.beastBond") then fail(scenario, "the switch that turns them back on is gone") end
+		-- Everything for my pet off: that switch alone, greyed.
+		ns.db.profile.beast.bond, ns.db.profile.beast.all = true, false
+		ns.RefreshOptionsDisplay()
+		if not UI.RowShown("who.beastBond") then fail(scenario, "Bond with my pet is gone with everything off") end
+		if UI.RowShown("who.beastPace") then fail(scenario, "Pace is drawn greyed with everything off, and no reason") end
+	end)
+end
+
+do
+	local scenario = "third-pets: pet care greyed by my own reminders names their switch"
+	window(scenario, { flavour = "vanilla" }, function(ns, UI)
+		UI.State().open[ns.WindowWidgets.SubKey("who.beastCareMenu")] = true
+		-- The first of the four says it, for all of them.
+		local function notes(want, why)
+			ns.RefreshOptionsDisplay()
+			for i, key in ipairs({ "Call", "Revive", "Feed", "Mend" }) do
+				local row = UI.RowFor("who.beast" .. key)
+				if not (row and UI.RowShown("who.beast" .. key)) then fail(scenario, "SKIPPED -- no row " .. key) return end
+				local note = row.offNote and row.offNote:IsShown() and tostring(row.offNote:GetText()) or ""
+				local expected = i == 1 and want or nil
+				if expected and not note:find(expected, 1, true) or not expected and note ~= "" then
+					fail(scenario, ("%s: %s says |%s|"):format(why, key, note))
+				end
+			end
+		end
+		notes(nil, "everything on")
+		ns.db.profile.sources.self = false
+		notes(ns.L["Remind me when my own buff is missing"], "my own reminders off")
+		notes("(" .. ns.L["My own buffs"] .. ")", "the page it is on")
+		-- With everything for the pet off the sub-menu says so, once.
+		ns.db.profile.beast.all = false
+		notes(nil, "everything for my pet off")
+		-- The module that holds the switch is off: that is what to turn on.
+		ns.db.profile.beast.all = true
+		local tabOf = ns.OptionsPage.TabOf
+		ns.OptionsPage.TabOf = function(path) if path == "who.self" then return nil end return tabOf(path) end
+		notes(ns.L["My own buffs"], "My own buffs off")
+		ns.OptionsPage.TabOf = tabOf
+	end)
+end

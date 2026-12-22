@@ -77,7 +77,7 @@ local GESTURE = {
 		L["wiggles a finger for %s to pounce on."] },
 	levelup = { L["lifts %s up high to celebrate."], L["does a little victory dance with %s."],
 		L["tells %s the good news first."] },
-	home = { L["makes a cozy spot for %s to curl up in."], L["settles down by the fire with %s."],
+	home = { L["makes a cosy spot for %s to curl up in."], L["settles down by the fire with %s."],
 		L["shares a quiet moment with %s."] },
 	back = { L["hugs %s, who waited the whole time."], L["finds %s waiting faithfully."],
 		L["tells %s that everything is fine now."] },

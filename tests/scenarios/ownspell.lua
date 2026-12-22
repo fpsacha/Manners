@@ -386,7 +386,7 @@ do
 	with(scenario, { names = names, known = known }, function(ns)
 		for i = 1, 10 do add(ns, "Test Ward " .. i) end
 		if #list(ns) ~= 10 then fail(scenario, #list(ns) .. " on the list, not ten") end
-		if not has(add(ns, "Test Ward 11"), "ten spells at most") then fail(scenario, "no refusal for the eleventh") end
+		if not has(add(ns, "Test Ward 11"), "ten at most") then fail(scenario, "no refusal for the eleventh") end
 		if #list(ns) ~= 10 then fail(scenario, "the list grew past ten") end
 	end)
 end

@@ -356,24 +356,24 @@ end
 
 -- ------------------------------------------------------------------ a fold's memory
 do
-	local scenario = "menupass-self: an open pet fold stays open"
-	with(scenario, { class = "HUNTER" }, function(ns, UI)
+	local scenario = "menupass-self: an open fold stays open under its new key"
+	with(scenario, { class = "MAGE" }, function(ns, UI)
 		local open = ns.db.global.window and ns.db.global.window.open
 		if type(open) ~= "table" then
 			ns.db.global.window = ns.db.global.window or {}
 			ns.db.global.window.open = {}
 			open = ns.db.global.window.open
 		end
-		open["who.myselfPetMoments"] = true
-		open["pet.moments"] = nil
-		ns.OpenOptions("pet")
+		open["who.first"] = true
+		open["people.first"] = nil
+		ns.OpenOptions("people")
 		local now = UI.State().open
-		if now["pet.moments"] ~= true then fail(scenario, "the fold the player left open is shut on My pet") end
-		if now["who.myselfPetMoments"] ~= nil then fail(scenario, "the old key is kept once the fold moved") end
+		if now["people.first"] ~= true then fail(scenario, "the fold the player left open is shut on People") end
+		if now["who.first"] ~= nil then fail(scenario, "the old key is kept once the fold moved") end
 		-- A fold shut on purpose is not forced open by a stale key.
-		now["pet.moments"] = false
-		now["who.myselfPetMoments"] = true
+		now["people.first"] = false
+		now["who.first"] = true
 		ns.RefreshOptionsDisplay()
-		if UI.State().open["pet.moments"] ~= false then fail(scenario, "a fold shut on its new key was opened by the old one") end
+		if UI.State().open["people.first"] ~= false then fail(scenario, "a fold shut on its new key was opened by the old one") end
 	end)
 end

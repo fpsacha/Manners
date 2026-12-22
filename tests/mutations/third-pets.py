@@ -113,3 +113,35 @@ mutate(PET, "\treturn Ask(encounter and encounter.IsEncounterInProgress or _G.Is
        "\treturn Ask(_G.IsEncounterInProgress) == true\n",
        "third-pets: an encounter asked of the old global alone",
        expect=T + "no moment in an encounter, by the call the client has", script=S)
+
+# ------------------------------------------------ the page
+OPTIONS = "Modules/Pets/Options.lua"
+JOURNAL = T + "no companion page on a client with no journal, whatever calls it has"
+mutate(OPTIONS, "\treturn not (ns.Beast.Companion.HasJournal and type(journal) == \"table\"\n",
+       "\treturn not (type(journal) == \"table\"\n",
+       "third-pets: a companion's page on Classic Era", expect=JOURNAL, script=S)
+mutate(COMPANION, "beast.companion == true\n\t\tand Companion.HasJournal\n", "beast.companion == true\n",
+       "third-pets: moments watched for with no journal", expect=JOURNAL, script=S)
+mutate(OPTIONS, "\telseif ns.Beast and not ns.Beast.IsHunter() then\n", "\telseif false then\n",
+       "third-pets: a mage's page speaks of his pet on Classic Era", expect=JOURNAL, script=S)
+mutate(OPTIONS, "\t\t{ \"who.beastCompanionMode\", indent = true },\n",
+       "\t\t\"who.beastCompanionMode\",\n",
+       "third-pets: a companion's choice greyed under a switch that is off",
+       expect=T + "the companion's choices are drawn once its switch is on", script=S)
+CARD = T + "a hunter's moments are one card, open, under their switch"
+mutate(OPTIONS, "icon = SECTION_ICONS[\"pet.moments\"], items = MomentItems() }",
+       "icon = SECTION_ICONS[\"pet.moments\"], fold = true, items = MomentItems() }",
+       "third-pets: a hunter's moments shut in a fold", expect=CARD, script=S)
+mutate(OPTIONS, "\t\torder = 15.9851, hidden = function() return NotHunter() or BondOff() end, disabled = BondOff,\n",
+       "\t\torder = 15.9851, hidden = NotHunter, disabled = BondOff,\n",
+       "third-pets: how often moments come drawn greyed with everything off",
+       expect=CARD, script=S)
+CARE = T + "pet care greyed by my own reminders names their switch"
+LAYOUT = "Options/Window/Layout.lua"
+mutate(LAYOUT, "\t\t[\"who.beastCall\"] = function()\n", "\t\t[\"who.beastCalled\"] = function()\n",
+       "third-pets: pet care greyed with no reason", expect=CARE, script=S)
+mutate(LAYOUT, "\t\t\tif ns.db.profile.beast.all == false then return nil end\n", "",
+       "third-pets: pet care names the wrong switch with everything off", expect=CARE, script=S)
+mutate(LAYOUT, "\t\t\treturn L[\"Turn on %s first\"]:format(page and (\"%s (%s)\"):format(NameOf(\"who.self\"), page)\n",
+       "\t\t\treturn L[\"Turn on %s first\"]:format(true and (\"%s (%s)\"):format(NameOf(\"who.self\"), \"\")\n",
+       "third-pets: pet care names a switch of a module that is off", expect=CARE, script=S)

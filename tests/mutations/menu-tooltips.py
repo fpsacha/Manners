@@ -58,9 +58,10 @@ mutate(PAGE, "\tif w.e.layout.submenu then UI.State().open[ns.WindowWidgets.SubK
        expect=P + "a sub-menu counts its switches and opens", script=S)
 
 # 6: what waits for a switch.
-mutate(PAGE, "\tif e.layout.waiting or e.layout.submenu then return nil end\n", "",
-       "menu-tooltips: a switch that waits is taken away",
-       expect=P + "what waits for a switch is greyed with the reason beside it", script=S)
+mutate(PAGE, "\tif not e.parent or e.subs then return nil end\n",
+       "\tif not e.parent or e.subs or e.layout.submenu then return nil end\n",
+       "menu-tooltips: an open sub-menu's switches are left behind when it goes",
+       expect=P + "an open sub-menu goes with the switch it is under", script=S)
 
 mutate(WIDGETS, "\t\t\tb:SetEnabled(live)\n", "\t\t\tb:SetEnabled(true)\n",
        "menu-tooltips: All on works under a master that is off",
@@ -70,6 +71,7 @@ mutate(WIDGETS, "\t\trow.wait:SetShown(open and not live)\n", "\t\trow.wait:SetS
        "menu-tooltips: an open sub-menu says nothing of why it is greyed",
        expect=P + "what waits for a switch is greyed with the reason beside it", script=S)
 
-mutate(PETS, "\t\tWaiting(coreLayout, { \"who.beastBond\" }, function() return ns.db.profile.beast.all == false end)\n", "",
+mutate("Options/Window/Layout.lua",
+       "\t\t[\"who.beastBond\"] = function() return L[\"Turn on %s first\"]:format(NameOf(\"who.beastAll\")) end,\n", "",
        "menu-tooltips: Bond with my pet is greyed with no reason",
        expect=P + "what waits for a switch is greyed with the reason beside it", script=S)
