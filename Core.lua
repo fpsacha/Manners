@@ -3610,7 +3610,9 @@ do
 	local function Remembered(family)
 		local char = addon.db and addon.db.char
 		local memory = type(char) == "table" and char.ownLast
-		local spell = type(memory) == "table" and ns.FindOwnSpell(memory[family.key]) or nil
+		-- A companion pet by its use, kept by Companion.lua: no aura says which one is out.
+		local pet = family.pet and type(char) == "table" and type(char.pet) == "table" and char.pet.last
+		local spell = ns.FindOwnSpell(pet or type(memory) == "table" and memory[family.key] or nil)
 		if spell and spell.family == family and not spell.neverAuto and Known(spell) and not LeftOut(spell)
 			and not (spell.item and not ScrollReady(spell))
 			and not (spell.needsWeapon and HandWeapon(family.slot or 16) == false) then return spell end

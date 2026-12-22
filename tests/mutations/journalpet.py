@@ -87,7 +87,7 @@ mutate("Modules/MyBuffs/Companion.lua",
        "\telseif event == \"PET_BATTLE_CLOSE\" then\n"
        "\t\t-- The game brings your pet back itself after a pet battle: a moment for\n"
        "\t\t-- it, as after a loading screen.\n"
-       "\t\tsession.quietUntil = GetTime() + SETTLE\n",
+       "\t\tQuiet(SETTLE)\n",
        "\telseif event == \"PET_BATTLE_CLOSE\" then\n",
        "journalpet: no moment after a pet battle",
        expect="journalpet: not in a pet battle, and a moment after it", script=S)
@@ -140,3 +140,21 @@ mutate("Modules/MyBuffs/Companion.lua",
        "\tif journalOnly and not self:Wanted() then return end\n",
        "journalpet: Forever keeps a pet put away before the switch was on",
        expect="does not keep the journal shut: camelot", script=S)
+
+# A login or a loading screen, after which the game brings your pet back itself.
+ARRIVAL = "journalpet: after a loading screen the game is left the time to bring your own pet back"
+mutate("Modules/MyBuffs/Companion.lua",
+       "\t\t\tself:Gone(Journal() and ARRIVE or SETTLE)\n",
+       "\t\t\tself:Gone(SETTLE)\n",
+       "journalpet: a summon in the moment the game brings the pet back",
+       expect=ARRIVAL, script=S)
+mutate("Modules/MyBuffs/Companion.lua",
+       "\tsession.quietUntil = math.max(session.quietUntil, GetTime() + seconds)\n",
+       "\tsession.quietUntil = GetTime() + seconds\n",
+       "journalpet: control coming back ends the wait after a loading screen",
+       expect=ARRIVAL, script=S)
+mutate("Modules/MyBuffs/Companion.lua",
+       "\t\t\tsession.judging, session.failures = nil, 0\n",
+       "",
+       "journalpet: a try a loading screen cut short counts as a refusal",
+       expect=ARRIVAL, script=S)

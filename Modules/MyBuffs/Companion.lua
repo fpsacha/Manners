@@ -46,9 +46,11 @@ ns.Pet = Pet
 
 -- Seconds between two journal summons; how long a summon has to bring a pet
 -- out before it counts as refused; how many refusals in a row leave the
--- journal to the player; the wait after a loading screen, a landing or a
--- resurrection.
-local TRY_EVERY, CHECK_AFTER, GIVE_UP, SETTLE = 10, 3, 3, 2
+-- journal to the player; the wait after a landing or a resurrection; and the
+-- longer one after a login or a loading screen where there is a journal, whose
+-- pet the game brings back itself: a summon in that moment puts it away again
+-- (12 of the 20 over five weeks of one player's needed a second).
+local TRY_EVERY, CHECK_AFTER, GIVE_UP, SETTLE, ARRIVE = 10, 3, 3, 2, 8
 Pet.TRY_EVERY, Pet.CHECK_AFTER, Pet.GIVE_UP, Pet.SETTLE = TRY_EVERY, CHECK_AFTER, GIVE_UP, SETTLE
 
 -- This session's journal state: the last try, whether it is being judged,
@@ -120,15 +122,32 @@ function ns.PetJournalOwned()
 	return family ~= nil and family.journal == true and Owned() > 0
 end
 
--- The summon spell of every bag pet, to its spell entry (Buffs.lua).
+-- Whether a bag pet is in the bags.
+local function InBags(spell)
+	local count = C_Item and C_Item.GetItemCount
+	local n = type(count) == "function" and plain(count(spell.item)) or nil
+	return type(n) == "number" and n > 0
+end
+
+-- The summon spell of every bag pet, to its spell entries (Buffs.lua): Forever's
+-- turtle eggs share one summon, and the one used is the one in the bags.
 local bySpell
 local function BagPet(spellId)
 	if not bySpell then
 		bySpell = {}
 		local family = Family()
-		for _, spell in ipairs(family and family.spells or {}) do bySpell[spell.ranks[1]] = spell end
+		for _, spell in ipairs(family and family.spells or {}) do
+			local id = spell.ranks[1]
+			bySpell[id] = bySpell[id] or {}
+			table.insert(bySpell[id], spell)
+		end
 	end
-	return bySpell[spellId]
+	local pets = bySpell[spellId]
+	if not pets then return nil end
+	for _, spell in ipairs(pets) do
+		if InBags(spell) then return spell end
+	end
+	return pets[1]
 end
 
 -- Whether a pet is out: true with the bag pet's spell when it is one, false,
@@ -303,11 +322,7 @@ function ns.PetFromJournal(family)
 	if not JournalPick() then return false end
 	local mine = Char()
 	local last = mine and ns.FindOwnSpell(mine.last)
-	if last and last.family == family and last.item then
-		local count = C_Item and C_Item.GetItemCount
-		local n = type(count) == "function" and plain(count(last.item)) or nil
-		if type(n) == "number" and n > 0 then return false end
-	end
+	if last and last.family == family and last.item and InBags(last) then return false end
 	if session.refused then return false, "refused" end
 	return true
 end
@@ -432,13 +447,19 @@ function Pet:PutAway(guid)
 	session.asked = { guid = plain(guid), at = GetTime() }
 end
 
+-- No pet for so many seconds: never sooner than a wait already begun (control comes
+-- back in the middle of the one after a loading screen).
+local function Quiet(seconds)
+	session.quietUntil = math.max(session.quietUntil, GetTime() + seconds)
+end
+
 -- What the game takes the bag pet away at, and the moment after which a pet
 -- is brought out again.
 function Pet:Gone(settle)
 	if not ns.ModuleActive("mybuffs") then return end
 	local mine = Char()
 	if mine then mine.out = nil end
-	if settle then session.quietUntil = GetTime() + SETTLE end
+	if settle then Quiet(settle) end
 end
 
 function Pet:OnEvent(event, ...)
@@ -454,19 +475,21 @@ function Pet:OnEvent(event, ...)
 		if kind ~= "MOUNT" and (kind == "CRITTER" or not journalOnly) then self:JournalChanged() end
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		local _, reload = ...
-		-- A /reload keeps the pet; a login or a loading screen does not.
+		-- A /reload keeps the pet; a login or a loading screen does not. A try it
+		-- cut short was not turned down.
 		if reload == true then
-			session.quietUntil = GetTime() + SETTLE
+			Quiet(SETTLE)
 		else
-			self:Gone(true)
+			self:Gone(Journal() and ARRIVE or SETTLE)
+			session.judging, session.failures = nil, 0
 		end
 	elseif event == "PLAYER_DEAD" then
-		self:Gone(false)
+		self:Gone()
 	elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" or event == "PLAYER_CONTROL_GAINED" then
-		session.quietUntil = GetTime() + SETTLE
+		Quiet(SETTLE)
 	elseif event == "PLAYER_CONTROL_LOST" then
 		-- A flight takes the pet away.
-		if Yes(_G.UnitOnTaxi, "player") then self:Gone(false) end
+		if Yes(_G.UnitOnTaxi, "player") then self:Gone() end
 	elseif event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
 		local who, what = ...
 		if (who == "Manners" or who == "Manners_MyBuffs") and type(what) == "string"
@@ -477,7 +500,7 @@ function Pet:OnEvent(event, ...)
 	elseif event == "PET_BATTLE_CLOSE" then
 		-- The game brings your pet back itself after a pet battle: a moment for
 		-- it, as after a loading screen.
-		session.quietUntil = GetTime() + SETTLE
+		Quiet(SETTLE)
 	end
 end
 

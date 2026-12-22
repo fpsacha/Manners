@@ -48,7 +48,7 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect="pets: its use puts it out, the same use again puts it away", script=S)
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\telseif event == \"PLAYER_DEAD\" then\n\t\tself:Gone(false)\n",
+       "\telseif event == \"PLAYER_DEAD\" then\n\t\tself:Gone()\n",
        "\telseif event == \"PLAYER_DEAD\" then\n",
        "pets: death leaves the pet counted out",
        expect="pets: death and a loading screen take the pet", script=S)
@@ -60,7 +60,7 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect="pets: death and a loading screen take the pet, a reload does not", script=S)
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\tif settle then session.quietUntil = GetTime() + SETTLE end\n",
+       "\tif settle then Quiet(settle) end\n",
        "",
        "pets: no settling after a loading screen",
        expect="pets: death and a loading screen take the pet", script=S)
@@ -154,7 +154,7 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect="pets: the game naming Manners for a pet call stops the journal", script=S)
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\t\tif type(n) == \"number\" and n > 0 then return false end\n",
+       "\tif last and last.family == family and last.item and InBags(last) then return false end\n",
        "",
        "pets: the journal over a bag pet used last",
        expect="pets: on Forever a bag pet used last is offered before the journal", script=S)
@@ -284,3 +284,15 @@ mutate("Modules/MyBuffs/Companion.lua",
        "what:find(\"Pet\", 1, true)",
        "follow-up: an unrelated action stops journal calls",
        expect="pets: a blocked My Buffs summon", script="runscenarios.py")
+
+# Which of several: the one used last, by the item in the bags.
+mutate("Core.lua",
+       "\t\tlocal spell = ns.FindOwnSpell(pet or type(memory) == \"table\" and memory[family.key] or nil)\n",
+       "\t\tlocal spell = ns.FindOwnSpell(type(memory) == \"table\" and memory[family.key] or nil)\n",
+       "pets: the first of the list, not the one you had out",
+       expect="pets: of several in the bags the one you had out is offered again", script=S)
+mutate("Modules/MyBuffs/Companion.lua",
+       "\t\tif InBags(spell) then return spell end\n",
+       "",
+       "pets: an egg remembered as another of the same summon",
+       expect="pets: an egg whose summon others share is remembered as the one in the bags", script=S)
