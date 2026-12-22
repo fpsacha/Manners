@@ -30,6 +30,19 @@ function Page.BuildWhenTab()
 		local class = ns.caps and ns.caps.class
 		return (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not HasClassBuffs()
 	end
+	-- In the window, whose slider says Off itself, nothing is drawn under a floor
+	-- that is off; the old dialog has the choice greyed and the note.
+	local function floorHidden()
+		if noManaBar() then return true end
+		return ns.OptionsWindow ~= nil and ns.OptionsWindow:IsShown() and (tonumber(F().manaFloor) or 0) <= 0
+	end
+	-- How early a top-up comes, where there are any: other people's, or for a
+	-- class with nothing for them its own (ns.SelfWhenBuffed).
+	local function noTopUps()
+		local when = F().whenBuffed
+		if not HasClassBuffs() then when = ns.SelfWhenBuffed(F()) end
+		return when ~= "refresh"
+	end
 	return {
 		type = "group",
 		name = TAB.when,
@@ -45,7 +58,7 @@ function Page.BuildWhenTab()
 			-- hunter) has none of: its choice there is about its own buffs.
 			buffedHeader = {
 				type = "header",
-				name = function() return HasClassBuffs() and L["Other people already buffed"] or L["Already buffed"] end,
+				name = function() return HasClassBuffs() and L["Topping people up"] or L["Top-ups"] end,
 				order = 1,
 			},
 			whenBuffed = {
@@ -69,6 +82,9 @@ function Page.BuildWhenTab()
 				end,
 				order = 2,
 				width = "full",
+				-- For its own buffs alone it says nothing while they are topped up
+				-- anyway (Top up my own buffs before they run out).
+				hidden = function() return not HasClassBuffs() and F().selfTopUp ~= false end,
 				values = Page.WhenBuffedChoices(),
 				-- Least to most mana, rather than the alphabet's order.
 				sorting = { "skip", "refresh", "always" },
@@ -78,28 +94,25 @@ function Page.BuildWhenTab()
 			refreshUnder = {
 				type = "range",
 				name = L["Top up at most this early"],
-				-- How the moment is worked out, then the favour exception:
-				-- a timer that cannot be read holds back a top-up, never a
-				-- buff owed.
-				desc = L["In minutes."] .. " " .. L["Manners tops a buff up shortly before it ends: about a tenth of its length, so a minute before for a ten-minute buff and five minutes for an hour, and never earlier than this. Only your own buffs come half as early again, and in a raid or dungeon all of them as much earlier as you set below."]
-					.. " " .. L["Someone whose time left cannot be read is not offered a top-up, unless they buffed you."],
+				-- How the moment is worked out (Core.lua, ns.TopUpLead).
+				desc = L["In minutes."] .. " " .. L["A buff is offered again when about a tenth of its time is left: a minute for a ten-minute buff, five for an hour. This is the most it can be. Your own buffs come a little earlier, and in a raid or a dungeon they all do."],
 				order = 3,
 				min = 1,
 				max = 60,
 				step = 1,
-				hidden = function() return F().whenBuffed ~= "refresh" end,
+				hidden = noTopUps,
 				get = fGet,
 				set = fSet,
 			},
 			refreshRaid = {
 				type = "range",
 				name = L["Earlier in a raid or dungeon"],
-				desc = L["A fight and the drinking after it take minutes, so in a raid or a dungeon a top-up is offered this many times as early. Your own buffs are offered half as early again, and people outside your group only in the last half minute."],
+				desc = L["In a raid or a dungeon top-ups come this many times earlier, so nobody runs out halfway through a fight. People outside your group are topped up only in the last half minute."],
 				order = 3.5,
 				min = 1,
 				max = 4,
 				step = 0.5,
-				hidden = function() return F().whenBuffed ~= "refresh" end,
+				hidden = noTopUps,
 				get = fGet,
 				set = fSet,
 			},
@@ -110,7 +123,8 @@ function Page.BuildWhenTab()
 			selfTopUp = {
 				type = "toggle",
 				name = L["Top up my own buffs before they run out"],
-				desc = L["Your own buffs, and the ones you put on yourself, are offered again shortly before they end, whatever When they already have my buff says for other people."],
+				desc = L["Your own buffs, and the ones you put on yourself, are offered again shortly before they end, whatever When they already have my buff says for other people."]
+					.. " " .. L["Food, flasks, elixirs and stat scrolls come up again only once they are gone, and so does what you put on a weapon while you are in no group."],
 				order = 6.1,
 				width = "full",
 				get = fGet,
@@ -119,7 +133,8 @@ function Page.BuildWhenTab()
 			selfLead = {
 				type = "range",
 				name = L["Remind me this long before mine run out"],
-				desc = L["In minutes."] .. " " .. L["At 0, Manners works it out from how long the buff lasts: a little over a tenth of it, twice that in a dungeon or raid. Set a time to be reminded exactly that long before your own buffs end, in a dungeon or raid too (0.5 is half a minute). Never more than half the buff's length."],
+				desc = L["In minutes."] .. " " .. L["At 0, Manners works it out from how long the buff lasts, and reminds you earlier in a dungeon or a raid. Any other time counts everywhere, but never more than half the buff's length."]
+					.. " " .. L["Food, flasks, elixirs and stat scrolls are not counted: they come up once they are gone."],
 				order = 6.2,
 				min = 0,
 				max = 10,
@@ -159,7 +174,7 @@ function Page.BuildWhenTab()
 			verifiedOnly = {
 				type = "toggle",
 				name = L["Don't offer when the game hides their buffs"],
-				desc = L["In a fight, and sometimes just after, the game hides other players' buffs: Manners cannot tell then whether they already have yours, and offers it marked \"may already have it\". On: it is not offered then. Someone who buffed you or asked for a buff is still offered."],
+				desc = L["In a fight, and sometimes just after, the game hides other players' buffs. Off: yours is offered then all the same, marked \"may already have it\". On: only somebody who buffed you or asked is offered it."],
 				order = 5,
 				width = "full",
 				hidden = function() return F().whenBuffed == "always" or not HasClassBuffs() end,
@@ -178,21 +193,20 @@ function Page.BuildWhenTab()
 			battleHeader = { type = "header", name = L["In battlegrounds and arenas"], order = 14.1 },
 			battleTeam = {
 				type = "toggle",
-				name = L["Buff my team in battlegrounds and arenas"],
+				-- The saved field says who is offered, the switch who is not, as
+				-- every other switch of the page does: shown the other way round.
+				name = L["Offer nothing in battlegrounds and arenas"],
 				desc = function()
-					return L["On: in a battleground or an arena your team is offered your buffs: freely while the gates are still shut, group casts first, and after that only while you are out of combat and only somebody within reach. Off: nobody else is offered anything there but somebody you target or focus. This switch decides there, whatever %s says. Your own buffs are not held back either way: what you fight with comes first after a death, food and the like after."]
+					return L["On: in a battleground or an arena nobody is offered anything but your target and focus. Off: your team is offered your buffs, freely while the gates are shut, then only out of a fight and within reach. %s does not count there, and your own buffs come up either way."]
 						:format("|cffffd100" .. Page.InstancesLabel() .. "|r")
-						.. " " .. L["In a battleground or an arena with %s off, %s holds back somebody you target or focus too."]
-							:format("|cffffd100" .. L["Buff my team in battlegrounds and arenas"] .. "|r",
-								"|cffffd100" .. L["These rules hold back my target and focus too"] .. "|r")
 				end,
 				order = 14.2,
 				width = "full",
 				-- About other people, which a class with nothing for them has none of.
 				hidden = function() return not HasClassBuffs() end,
-				get = function() return ns.db.profile.battle.team == true end,
+				get = function() return ns.db.profile.battle.team ~= true end,
 				set = function(_, value)
-					ns.db.profile.battle.team = value == true
+					ns.db.profile.battle.team = value ~= true
 					ns.Guard("battleground repaint", ns.Prompt.Refresh, ns.Prompt)
 				end,
 			},
@@ -221,7 +235,7 @@ function Page.BuildWhenTab()
 				type = "toggle",
 				name = L["Consumables in battlegrounds and arenas too"],
 				desc = function()
-					return L["On: in a battleground or an arena the reminders that %s holds back come up as they do in a dungeon. Off: they wait there, as they do out in the world. With that switch off this one changes nothing: they come up everywhere."]
+					return L["On: battlegrounds and arenas count as a dungeon for %s. Off: your consumables wait there too."]
 						:format("|cffffd100" .. L["Consumables only in dungeons and raids"] .. "|r")
 				end,
 				order = 14.5,
@@ -267,18 +281,18 @@ function Page.BuildWhenTab()
 				get = fGet,
 				set = fSet,
 			},
-			-- The fight has a switch of its own, on In a fight: whether it is on,
-			-- and the way there. The window's alone; the old dialog has no page
-			-- to open on.
-			fightLink = {
-				type = "execute",
-				name = function()
-					return L["Hide the prompt in a fight: %s"]:format(P().hideInFight == true and L["On"] or L["Off"])
-				end,
-				desc = function() return L["Opens the switch, on %s."]:format(Page.TabOf("appearance.hideInFight") or "") end,
+			-- In a fight's own switch (Options/Look.lua, hideInFight), the same field
+			-- drawn twice on purpose: it is one more thing the prompt is hidden for.
+			-- The window's alone; the old dialog has it on its Look tab.
+			hideInFight = {
+				type = "toggle",
+				name = L["Hide the prompt in a fight"],
+				desc = L["Off the screen for the whole fight, and nothing casts from it meanwhile: not its key, not a name in its list, not the Manners macro on your bar. It comes back when the fight ends. A change made in a fight counts from the next one."],
 				order = 12.6,
+				width = "full",
 				hidden = function() return not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) end,
-				func = function() ns.WindowUI.Choose({ path = "appearance.hideInFight" }) end,
+				get = Page.pGet,
+				set = Page.pSet,
 			},
 			manaFloor = {
 				type = "range",
@@ -326,7 +340,7 @@ function Page.BuildWhenTab()
 					none = L["Nothing"],
 				},
 				sorting = { "asked", "self", "none" },
-				hidden = noManaBar,
+				hidden = floorHidden,
 				disabled = function() return not ((tonumber(F().manaFloor) or 0) > 0) end,
 				get = fGet,
 				set = fSet,
@@ -338,7 +352,7 @@ function Page.BuildWhenTab()
 			manaNote = {
 				type = "description",
 				order = 13.5,
-				hidden = noManaBar,
+				hidden = floorHidden,
 				name = function()
 					local floor = tonumber(F().manaFloor) or 0
 					local kept = ns.ManaFloorKept()

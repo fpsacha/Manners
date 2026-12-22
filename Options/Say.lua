@@ -12,6 +12,7 @@ local spSet, HasClassBuffs, TAB = Page.spSet, Page.HasClassBuffs, Page.TAB
 -- other control on the tab is about the line said with a cast.
 local THANKS_ONLY = { speechHeader = true, thankEmote = true, thankEmoteToken = true, thankWhisper = true }
 THANKS_ONLY.thankEmoteMore = true
+THANKS_ONLY.thankEmoteOpen = true
 THANKS_ONLY.thankOdd = true
 -- And the pause before either.
 THANKS_ONLY.thankDelay = true
@@ -25,8 +26,9 @@ THANKS_ONLY.thankNotInGroup = true
 THANKS_ONLY.thankNotInRaid = true
 THANKS_ONLY.thankGrouped = true
 THANKS_ONLY.battleThank = true
--- And First name only, which the whispered thank-you says too.
-THANKS_ONLY.firstNameOnly = true
+-- And First name only, which the whispered thank-you says too: a twin of the
+-- one under the line said with a buff, a card this class has nothing on.
+THANKS_ONLY.thankFirstName = true
 -- And My own thank-you lines, which that whisper says.
 THANKS_ONLY.thankOwn = true
 
@@ -64,6 +66,8 @@ function Page.BuildSpeechTab()
 	-- A choice for the options window alone, and the switches it stands for,
 	-- which are the old dialog's.
 	local function windowShown() return ns.OptionsWindow ~= nil and ns.OptionsWindow:IsShown() end
+	-- First name only's tooltip, on whichever card the class has it.
+	local FIRST_NAME = L["{name} says only the first word of a name, wherever Manners says one: Petra Stonewell is called Petra."]
 	local function inCharacter() return ns.InCharacter and ns.InCharacter.Active(SP()) end
 	-- Shown to every class: a hunter or a rogue has the /thank alone on it
 	-- (THANKS_ONLY, below).
@@ -102,7 +106,7 @@ function Page.BuildSpeechTab()
 			thankEmote = {
 				type = "toggle",
 				name = L["/thank people who buff me"],
-				desc = L["Everyone near you sees it; never in combat or inside a dungeon or a raid, in a battleground or an arena only for your own team, and at most once per person every five minutes."],
+				desc = L["Everyone near you sees it. Never in a fight, a dungeon or a raid, and once per person every five minutes at most."],
 				order = 11,
 				width = "full",
 				get = function() return P().thankEmote end,
@@ -123,6 +127,27 @@ function Page.BuildSpeechTab()
 				get = function() return P().thankEmoteToken end,
 				set = function(_, v) P().thankEmoteToken = v end,
 			},
+			-- The window shows the others only when asked: two dozen boxes for a
+			-- choice few make pushed the rest of the thanks off the page. Open or
+			-- shut is a state of the window, like Page.reportOpen.
+			thankEmoteOpen = {
+				type = "execute",
+				name = function()
+					if Page.emotesOpen then return L["Hide the other emotes"] end
+					local n = 0
+					for token, on in pairs(P().thankEmoteMore) do
+						if on == true and token ~= P().thankEmoteToken then n = n + 1 end
+					end
+					return L["Others, picked at random: %d chosen"]:format(n)
+				end,
+				order = 11.54,
+				hidden = function() return not windowShown() end,
+				disabled = function() return not P().thankEmote end,
+				func = function()
+					Page.emotesOpen = not Page.emotesOpen
+					ns.RefreshOptionsDisplay()
+				end,
+			},
 			-- Others to pick from at random, the one above always among them
 			-- (Favours.lua, ns.ThankEmoteToken).
 			thankEmoteMore = {
@@ -137,6 +162,7 @@ function Page.BuildSpeechTab()
 					end
 					return values
 				end,
+				hidden = function() return windowShown() and not Page.emotesOpen end,
 				disabled = function() return not P().thankEmote end,
 				get = function(_, token) return P().thankEmoteMore[token] == true end,
 				set = function(_, token, on) P().thankEmoteMore[token] = on and true or nil end,
@@ -147,7 +173,7 @@ function Page.BuildSpeechTab()
 				name = L["Look puzzled at a buff that does nothing for me"],
 				-- The other switch's page by the window's map, read when asked.
 				desc = function()
-					return L["A buff for fighters on a mage, priest or warlock, or a buff for mana on a class without mana (Blessing of Might on a mage, Arcane Intellect on a warrior): instead of your thank-you, a puzzled look at whoever gave it, one of /confused, /puzzled, /shrug, /blink, /doubt, /peer, /eye, /ponder, /think and /facepalm. A Scroll of Strength, Intellect or Spirit counts too while %s is off."]
+					return L["A buff your class has no use for, such as Blessing of Might on a mage, gets a puzzled emote instead of your thanks: /confused, /shrug or /ponder, for example. Stat scrolls count too while %s is off."]
 						:format(Page.RefTo(L["Only class buffs count as favours"], "advanced.owedClassBuffsOnly"))
 				end,
 				order = 11.56,
@@ -180,7 +206,7 @@ function Page.BuildSpeechTab()
 			thankAsk = {
 				type = "toggle",
 				name = L["Ask me before thanking"],
-				desc = L["Nothing goes out by itself: when somebody buffs you, the prompt offers to thank them, and your thank emote and whispered thank-you go only when you press it (a click, or the prompt's key). Left alone, the offer goes away after twenty seconds, and a fight drops it. A favour you owe or a buff your group needs comes first."],
+				desc = L["When somebody buffs you, the prompt offers to thank them, and nothing goes out until you press it. The offer goes after twenty seconds or when a fight starts. Favours and your group's buffs come first."],
 				order = 11.65,
 				width = "full",
 				disabled = function() return P().thankEmote ~= true and P().thankWhisper ~= true end,
@@ -273,13 +299,9 @@ function Page.BuildSpeechTab()
 			thankWhisper = {
 				type = "toggle",
 				name = L["Whisper a thank-you to people I can't buff back"],
-				-- And the chat switch it is not: that one hides only Manners'
-				-- own lines in your window (general.silentChat names this one).
-				desc = function()
-					return L["A line from the In character set, fitting your race and class, whispered to somebody who buffs you when nothing of yours goes back to them. Never in combat, a dungeon or a raid, in a battleground or an arena only to your own team, and at most once per person every five minutes."]
-						.. "\n\n" .. L["%s hides only Manners' lines in your own chat window: it does not stop this whisper."]
-							:format(Page.RefTo(L["Hide all Manners messages in my chat window"], "general.silentChat"))
-				end,
+				-- Hide all Manners messages in my chat window does not stop it, and
+				-- says so itself (general.silentChat names this one).
+				desc = L["One line, in character unless you write your own below, whispered to somebody who buffs you and gets nothing back. Never in a fight, a dungeon or a raid, and once per person every five minutes at most."],
 				order = 11.7,
 				width = "full",
 				get = function() return P().thankWhisper end,
@@ -290,13 +312,26 @@ function Page.BuildSpeechTab()
 			thankOwn = {
 				type = "input",
 				name = L["My own thank-you lines"],
-				desc = L["One per line. When the whispered thank-you goes, it says one of these instead of an In character line. {name} is their name, {class} their class and {buff} the spell; a line with {class} or {buff} is left unsaid when that is not known. Leave it empty to keep the In character lines."],
+				desc = L["One per line; one of them is whispered instead of an In character line. {name} is their name, {class} their class and {buff} the spell. Leave it empty to keep the In character lines."],
 				order = 11.71,
 				multiline = 5,
 				width = "full",
 				disabled = function() return P().thankWhisper ~= true end,
 				get = function() return SP().thankOwn or "" end,
 				set = function(_, v) SP().thankOwn = type(v) == "string" and v or "" end,
+			},
+			-- First name only, for a class with no buff to give: the same field as
+			-- the switch under Say a line (firstNameOnly), which that class has not.
+			thankFirstName = {
+				type = "toggle",
+				name = L["First name only"],
+				desc = FIRST_NAME,
+				order = 11.72,
+				width = "full",
+				hidden = function() return HasClassBuffs() end,
+				disabled = function() return not P().thankWhisper and not ns.AskLive() end,
+				get = function() return SP().firstNameOnly == true end,
+				set = function(_, v) spSet({ "firstNameOnly" }, v) end,
 			},
 			-- Asked for on CurseForge by a player who keeps the game's friendly
 			-- nameplates off: a buff from somebody the game names to nobody is
@@ -306,7 +341,12 @@ function Page.BuildSpeechTab()
 			thankUnseen = {
 				type = "toggle",
 				name = L["Thank them even when I can't see who it was"],
-				desc = L["With friendly nameplates off the game often will not say who buffed you. Then your thank emote goes out with nobody targeted, and on clients that name them in the combat log the whispered thank-you goes by name. Never while you have somebody targeted, never for somebody who may be in your group, and once per buff every five minutes."],
+				desc = function()
+					local text = L["With friendly nameplates off, the game often does not say who buffed you. Then your thank emote goes out with nobody targeted (/thank, where yours would say something else, as /hug does). Never while you have a target, or for somebody who may be in your group."]
+					-- Only a client whose combat log an addon may read (Favours.lua, ThankByName).
+					if not ns.caps.combatLog then return text end
+					return text .. " " .. L["Where the combat log names them, the whispered thank-you goes too."]
+				end,
 				order = 11.8,
 				width = "full",
 				disabled = function() return not P().thankEmote and not P().thankWhisper end,
@@ -374,6 +414,32 @@ function Page.BuildSpeechTab()
 				get = spGet,
 				set = spSet,
 			},
+			-- The two above as one choice, as the window draws them and as the
+			-- thanks have it (thankGrouped): the same two fields.
+			lineGrouped = {
+				type = "select",
+				name = L["Say it while grouped"],
+				desc = L["Whether your line goes out when you buff somebody while you are in a group. The buff is offered and cast either way."],
+				order = 14.25,
+				values = {
+					always = L["Always"],
+					party = L["Not in a party"],
+					raid = L["Not in a raid"],
+					group = L["Not in a party or a raid"],
+				},
+				sorting = { "always", "party", "raid", "group" },
+				hidden = function() return not windowShown() end,
+				disabled = speechOff,
+				get = function()
+					local party, raid = SP().quietInParty == true, SP().quietInRaid == true
+					return party and raid and "group" or party and "party" or raid and "raid" or "always"
+				end,
+				set = function(_, v)
+					SP().quietInParty = v == "party" or v == "group"
+					SP().quietInRaid = v == "raid" or v == "group"
+					ns.Prompt:InvalidateMacro()
+				end,
+			},
 			-- Asked for on CurseForge by a player on a roleplay realm: {name} as
 			-- the first word only (Speech.lua, ns.SaidName), in the line said
 			-- with a cast, in the whispered thank-you and in a line that asks for
@@ -382,8 +448,7 @@ function Page.BuildSpeechTab()
 			firstNameOnly = {
 				type = "toggle",
 				name = L["First name only"],
-				desc = L["For the line said with a buff, the whispered thank-you and asking for a buff."] .. " "
-					.. L["{name} says only the first word of a name: Petra Stonewell is called Petra. A one-word name is said whole, and a whisper still goes to the whole name."],
+				desc = FIRST_NAME,
 				order = 14.3,
 				width = "full",
 				disabled = function() return speechOff() and not P().thankWhisper and not ns.AskLive() end,
@@ -412,7 +477,11 @@ function Page.BuildSpeechTab()
 				name = function() return ns.PlatesButton() end,
 				desc = function() return ns.PlatesButtonDesc() end,
 				order = 14.6,
-				hidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,
+				-- Nor while the strip over the page has the same button.
+				hidden = function()
+					return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({})
+						or (windowShown() and ns.WindowUI.StripHasPlates())
+				end,
 				-- The client refuses the setting in a fight.
 				disabled = function() return InCombatLockdown() end,
 				func = function()
@@ -420,7 +489,8 @@ function Page.BuildSpeechTab()
 				end,
 			},
 
-			-- In place of the Lines section while nothing is said.
+			-- In place of the Lines section while nothing is said: the old dialog's,
+			-- since the window draws the switch and nothing under it.
 			linesOff = {
 				type = "description",
 				order = 19.5,
@@ -467,7 +537,7 @@ function Page.BuildSpeechTab()
 				hidden = speechOff,
 				name = L["One line is picked at random. Placeholders: {name} their name, {class} their class, {buff} the spell."]
 					.. "\n|cff888888"
-					.. L["A line too long for a macro is skipped; Try a few shows what would go out."]
+					.. L["A line too long for a macro is skipped; Try a few lines shows what would go out."]
 					.. "|r",
 			},
 			inCharacterNote = {
@@ -477,7 +547,7 @@ function Page.BuildSpeechTab()
 				name = function()
 					-- The count first: the box holds a handful of examples, and a
 					-- player took them for the whole set.
-					return "\n|cffffd100" .. L["In character picks one of its %d lines when you click, to fit your race, faction, class and the moment. The box below shows only a few examples; editing it turns In character off."]
+					return "\n|cffffd100" .. L["In character picks one of its %d lines when you click, to fit your race, faction, class and the moment. The box below shows only a few examples."]
 						:format(ns.InCharacter.Count()) .. "|r\n"
 				end,
 			},
@@ -502,7 +572,8 @@ function Page.BuildSpeechTab()
 					return L["Leaves this line out of In character for good: %s"]:format(last)
 				end,
 				order = 22.6,
-				hidden = speechOff,
+				-- Another set has no line of In character's to leave out.
+				hidden = function() return speechOff() or not inCharacter() end,
 				disabled = function()
 					local last = inCharacter() and ns.InCharacter.Last()
 					if not last then return true end
@@ -562,12 +633,17 @@ function Page.BuildSpeechTab()
 			},
 			phrases = {
 				type = "input",
-				name = L["Your lines"],
+				-- In character's box holds its examples, not yours: yours are in
+				-- My own lines, mixed in, below.
+				name = function()
+					return inCharacter() and L["A few of its lines (typing here turns In character off)"] or L["Your lines"]
+				end,
 				desc = L["One per line."],
 				order = 23,
 				-- Tall enough for In character's examples, about 25 lines, to
 				-- read without scrolling: at 10 rows a player saw a handful and
-				-- took them for the whole set.
+				-- took them for the whole set. The window fits it to what it
+				-- holds (Window/Layout.lua, `lines`).
 				multiline = 26,
 				width = "full",
 				hidden = speechOff,
@@ -603,7 +679,7 @@ function Page.BuildSpeechTab()
 			mixedLines = {
 				type = "input",
 				name = L["My own lines, mixed in with In character"],
-				desc = L["One per line."] .. " " .. L["With In character as the set, some presses say one of these instead of an In character line: How often my own lines are said, below, says how many. {name} is their name, {class} their class and {buff} the spell. Leave it empty to hear In character alone."],
+				desc = L["One per line."] .. " " .. L["Some presses say one of these instead of an In character line, as often as you pick below. {name} is their name, {class} their class and {buff} the spell."],
 				order = 23.2,
 				multiline = 6,
 				width = "full",

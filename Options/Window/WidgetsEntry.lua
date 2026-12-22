@@ -378,7 +378,7 @@ KIND.range = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width)
+		local lh = W.PlaceLabel(row.label, row.frame, width, W.LABEL_TOP)
 		local cw = math.min(width, W.Grow(360, width))
 		local boxWidth = 58
 		local unit = UnitOf(row)
@@ -627,7 +627,8 @@ KIND.input = {
 }
 
 ---------------------------------------------------------------------------
--- multiline: a scrolling box as many lines tall as the definition asks, with
+-- multiline: a scrolling box as many lines tall as the definition asks (or as
+-- its text needs, Lines), with
 -- a slim bar while the text runs past it, and Accept, lit only while the text
 -- differs from the model's. A read-only box (its set throws typing away: the
 -- settings as text, the bug report) has no Accept and selects everything when
@@ -641,7 +642,15 @@ local function ReadOnly(row)
 	return READ_ONLY[row.item.path] == true or (row.item.layout or {}).readOnly == true
 end
 
+-- How many rows tall: the definition's number, or, with the layout's `lines`,
+-- what the box holds and two to type in, between the fewest and the most.
 local function Lines(row)
+	local fit = (row.item.layout or {}).lines
+	if fit then
+		local _, breaks = Current(row):gsub("\n", "")
+		local held = Current(row) == "" and 0 or breaks + 1
+		return math.max(fit[1], math.min(fit[2], held + 2))
+	end
 	local m = row.item.def and row.item.def.multiline
 	return type(m) == "number" and m or 4
 end
@@ -865,7 +874,7 @@ KIND.multiline = {
 		AcceptState(row)
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width)
+		local lh = W.PlaceLabel(row.label, row.frame, width, W.LABEL_TOP)
 		local boxHeight = Lines(row) * LineHeight(row) + 12
 		row.scroll:ClearAllPoints()
 		row.scroll:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)

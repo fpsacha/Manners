@@ -294,6 +294,8 @@ Page.RESET.quiet = {
 	"filters.quietInTowns", "filters.quietInInstances", "filters.quietTargets", "filters.quietInTownsWhere",
 	"filters.quietShortInTowns", "filters.quietShortMinutes", "filters.hideMounted", "filters.hideFishing", "filters.hideCrafting", "filters.manaFloor", "filters.manaFloorKeeps",
 	"battle.team",
+	-- Drawn here and on In a fight (RESET.combat), the same field.
+	"prompt.hideInFight",
 	after = function()
 		rescan()
 		restyleAndMacro()
@@ -538,8 +540,8 @@ function Page.BuildAdvancedTab()
 			repayCovered = {
 				type = "toggle",
 				name = L["Buff them back even when they already have my buff"],
-				desc = L["Off, somebody who buffs you and already has everything you could give them, with time to spare, is offered nothing, whoever cast it: a thank-you is enough, and the favour is let go. A buff they are missing, or one about to run out, is still offered back."]
-					.. "\n\n" .. L["On, the buff they already have is offered again to return the favour."],
+				desc = L["Off: somebody who already has everything you could give, with time to spare, is let go. A buff they are missing, or one about to run out, is still offered."]
+					.. "\n\n" .. L["On: the buff they already have is offered again."],
 				order = 11.5,
 				width = "full",
 				hidden = NoOthers,
@@ -644,7 +646,7 @@ function Page.BuildAdvancedTab()
 				-- The other length's page is named, read when the tooltip is: with
 				-- Manners: My Buffs on, this slider is on My own buffs.
 				desc = function()
-					return L["In minutes: how long right-clicking one of your own buffs, on the prompt or the consumables button, or Skip for now in the menu, leaves it alone. Skipping a food skips every food in your bags, since any of them gives Well Fed. At 0 it follows %s."]
+					return L["In minutes: how long one of your own buffs is left alone after a right-click, or Skip for now in the menu. Skipping one food skips them all. At 0 it follows %s."]
 						:format(Page.RefTo(L["A right-click skips someone for"], "advanced.skipSeconds"))
 				end,
 				order = 21.6,
@@ -660,7 +662,7 @@ function Page.BuildAdvancedTab()
 			ownSkipChoices = {
 				type = "toggle",
 				name = L["After a right-click on my own buff, offer 15, 30, 45 or 60 minutes"],
-				desc = L["Four small buttons come up under the prompt for a few seconds after you right-click one of your own buffs: press one to leave that buff alone that long instead, while fishing or crafting for example. Off until you turn it on."],
+				desc = L["Four small buttons come up under the prompt for a few seconds after the right-click. Press one to leave that buff alone that long instead, while you fish or craft for example."],
 				order = 21.61,
 				width = "full",
 				hidden = NoOwnEntry,

@@ -326,12 +326,12 @@ function Battle.Lines(now)
 	if not db then return out end
 	local function name(text) return "|cffffd100" .. text .. "|r" end
 	if not Battle.On("team") and type(db.filters) == "table" and db.filters.quietTargets == true then
-		-- These rules hold back my target and focus too reaches here (Queue.lua, inTown).
-		out[#out + 1] = L["|cffffd100battleground|r -- %s is off: nobody else is offered here, not even your target or focus (%s)"]
-			:format(name(L["Buff my team in battlegrounds and arenas"]), name(L["These rules hold back my target and focus too"]))
+		-- These places hold back my target and focus too reaches here (Queue.lua, inTown).
+		out[#out + 1] = L["|cffffd100battleground|r -- %s is on: nobody else is offered here, not even your target or focus (%s)"]
+			:format(name(L["Offer nothing in battlegrounds and arenas"]), name(L["These places hold back my target and focus too"]))
 	elseif not Battle.On("team") then
-		out[#out + 1] = L["|cffffd100battleground|r -- %s is off: nobody but your target or focus is offered here"]
-			:format(name(L["Buff my team in battlegrounds and arenas"]))
+		out[#out + 1] = L["|cffffd100battleground|r -- %s is on: nobody but your target or focus is offered here"]
+			:format(name(L["Offer nothing in battlegrounds and arenas"]))
 	elseif state == "prep" then
 		out[#out + 1] = L["|cffffd100battleground|r -- the gates are shut: your team is offered freely, group casts first"]
 	elseif state == "fight" then

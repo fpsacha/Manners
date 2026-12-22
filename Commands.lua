@@ -216,6 +216,12 @@ end
 -- ns.TopUpLead), under the player's ceiling. Whole sentences per case; a
 -- buff with no timer is said to be never topped up, and one nobody knows the
 -- length of is topped up at the ceiling alone.
+-- What you put on a weapon is topped up only with somebody in your group to
+-- wait on it (Core.lua, OwnVerdict): alone it comes up once it is gone.
+local function WaitsForTheEnd(family)
+	return family.enhance and (ns.plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0
+end
+
 function ns.LeadLines()
 	local db = addon.db and addon.db.profile
 	local out = {}
@@ -258,6 +264,8 @@ function ns.LeadLines()
 					local name = ns.BuffName(spell)
 					if seconds == 0 then
 						out[#out + 1] = L["%s: no timer -- never topped up."]:format(name)
+					elseif seconds and WaitsForTheEnd(family) then
+						out[#out + 1] = L["%s: lasts %s -- offered again once it has worn off."]:format(name, Text(seconds))
 					elseif not seconds then
 						out[#out + 1] = L["%s: length unknown -- topped up at %s left, %s in a raid or dungeon."]
 							:format(name, Text(Earlier(Lead(nil, KIND.own, ceiling))),
@@ -317,6 +325,8 @@ function ns.LeadRows()
 					local row = { name = ns.BuffName(spell), own = true }
 					if seconds == 0 then
 						row.never = true
+					elseif seconds and WaitsForTheEnd(family) then
+						row.never, row.lasts = true, seconds
 					elseif not seconds then
 						row.unknown = true
 						row.at = Earlier(Lead(nil, KIND.own, ceiling))
@@ -1612,7 +1622,7 @@ do
 			-- look, which a Manners without the switch wears.
 			if field.name == "prompt.style" and holder and holder.classLook == true and type(holder.profileStyle) == "string" then value = holder.profileStyle end
 			local text = holder and EncodeValue(field, value, profile)
-			-- Buff my team in battlegrounds and arenas, on beside the instance switch, is named although
+			-- Offer nothing in battlegrounds and arenas, off beside the instance switch, is named although
 			-- it is the default: a string without it is read as one from before
 			-- a battleground had a section (Battle.lua, CarryPasted).
 			if not text and field.name == "battle.team" and ns.Battle.Shared(profile) then text = "1" end

@@ -406,7 +406,7 @@ KIND.multiselect = {
 		if was and was ~= row.count then W.Relayout(row) end
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width)
+		local lh = W.PlaceLabel(row.label, row.frame, width, W.LABEL_TOP)
 		local cols = GridColumns(row, width)
 		local colWidth = math.floor(width / cols)
 		for i = 1, row.count or 0 do

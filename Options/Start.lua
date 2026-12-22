@@ -440,7 +440,7 @@ Quick.VOICE = {
 		["speech.enabled"] = true, ["speech.channel"] = "SAY",
 		["speech.onlyWhenReturning"] = true, ["prompt.thankEmote"] = false,
 	}, applyOnly = { ["speech.onlyWhenReturning"] = true } },
-	{ key = "whisper", name = L["Whisper them a thank-you"], lines = "polite", set = {
+	{ key = "whisper", name = L["A polite line, whispered"], lines = "polite", set = {
 		["speech.enabled"] = true, ["speech.channel"] = "WHISPER",
 		["speech.onlyWhenReturning"] = true, ["prompt.thankEmote"] = false,
 	}, applyOnly = { ["speech.onlyWhenReturning"] = true } },
