@@ -964,6 +964,17 @@ do
 			or false
 	end
 
+	-- Whether the whisper by name is on, for somebody no token holds (ThankByName).
+	local function ByName(db)
+		return db.prompt.thankUnseen == true and db.prompt.thankWhisper == true
+	end
+
+	-- Whether a favour's line in the combat log is read at all, where the client gives
+	-- one: for the debt, or for the whisper by name (ReadCombatLogFavour).
+	local function LogReads(db)
+		return db.sources.owed or ByName(db)
+	end
+
 	-- A class buff that landed with nobody to name, for the full check-up's
 	-- trail and the line said once a session about it.
 	-- `unseen` is a caster plainly nobody (Sight), which Thank them even when I
@@ -1076,11 +1087,18 @@ do
 		-- for it, but the trail keeps it, and the player is told why once
 		-- (Hints.lua, which says it only when the nameplates are the reason). Not for a
 		-- landing waiting on its window: the cast watch says it from Unmatched, so it is
-		-- said only when nobody was named. Nor where the combat log runs: it names a
-		-- stranger no token reaches, and the same buff was announced from it.
-		if not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed
+		-- said only when nobody was named. Nor where the combat log reads it (LogReads):
+		-- that names a stranger no token reaches, for the debt, the line and the ask. A class
+		-- with nothing to give is told nothing by it, though (OweFavour), and no token means no
+		-- thank either unless it went by name: there the line about the nameplates is still due.
+		if not source and ns.ALL_BUFF_IDS[key]
 			and not seen.name and not seen.claimIgnored and not seen.awaitCast then
-			Unnamed(key, seen.unseen)
+			local db = addon.db.profile
+			if not (ns.combatLogArmed and LogReads(db)) then
+				Unnamed(key, seen.unseen)
+			elseif #ns.CastableBuffs() == 0 and not ByName(db) and ns.UnnamedBuffHint then
+				ns.UnnamedBuffHint(seen.unseen == true)
+			end
 		end
 		-- For /manners debug: a landing nobody could be named for (one waiting on its
 		-- window files its own fate, Unmatched; an NPC's is no favour; and where the
@@ -1560,7 +1578,7 @@ do
 	-- never doubled; and a whisper that went keeps the scan's reading of the
 	-- same landing, with nobody in it, from thanking again (unseenAt).
 	local function ThankByName(db, seen)
-		if not (db.prompt.thankUnseen == true and db.prompt.thankWhisper == true) then return end
+		if not ByName(db) then return end
 		if type(seen.name) ~= "string" or ns.UnitFor(seen.name) then return end
 		if Shout(seen.key) or GoesBack(db, seen) then return end
 		seen.byName = true
@@ -2899,9 +2917,7 @@ do
 		-- Thank them even when I can't see who it was on beside it.
 		local db = addon.db and addon.db.profile
 		if not db or not db.enabled then return end
-		if not db.sources.owed and not (db.prompt.thankUnseen == true and db.prompt.thankWhisper == true) then
-			return
-		end
+		if not LogReads(db) then return end
 
 		spellId = plain(spellId)
 		if spellId == nil then return end
@@ -2927,7 +2943,8 @@ do
 		-- this source has where Sight has a token; ahead of the claim, so the
 		-- scan, which drops them too, is not left a mark to consume.
 		if ns.Ignored(full, sourceGUID) then return end
-		if not full then return end
+		-- Nobody the client can name: whoever gave the last one did not give this (Ask.lua, GiverOf).
+		if not full then return ns.AskNoteGiver and ns.AskNoteGiver(nil, spellId) end
 
 		if not ClaimFavour(full, spellId) then return end
 		ns.logScan.noted = ns.logScan.noted + 1

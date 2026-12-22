@@ -61,12 +61,36 @@ mutate("Favours.lua",
 
 # -------------------------------------------------------- one landing, seen twice
 mutate("Favours.lua",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"
-       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
-       "\t\tif not source and ns.ALL_BUFF_IDS[key]\n"
-       "\t\t\tand not seen.name and not seen.claimIgnored and not seen.awaitCast then\n",
+       "\t\t\tif not (ns.combatLogArmed and LogReads(db)) then\n",
+       "\t\t\tif true then\n",
        "third-favours: classic: a buff the log named is said to have nobody behind it",
        expect=N + "classic: a buff the combat log named is not said to have nobody behind it", script=S)
+UNSAID = N + "classic: a stranger's buff that nobody is thanked for says the nameplates are why"
+mutate("Favours.lua",
+       "\t\t\tif not (ns.combatLogArmed and LogReads(db)) then\n",
+       "\t\t\tif not ns.combatLogArmed then\n",
+       "third-favours: classic: a log nobody reads keeps the nameplates line back",
+       expect=UNSAID + " (a mage who returns nothing)", script=S)
+mutate("Favours.lua",
+       "\t\t\tif not (ns.combatLogArmed and LogReads(db)) then\n",
+       "\t\t\tif not ns.combatLogArmed then\n",
+       "third-favours: classic: a log nobody reads leaves the last giver standing",
+       expect=N + "classic: a blessing that named nobody forgets who gave the last one (the log does not read it)", script=S)
+mutate("Favours.lua",
+       "\t\t\telseif #ns.CastableBuffs() == 0 and not ByName(db) and ns.UnnamedBuffHint then\n",
+       "\t\t\telseif false then\n",
+       "third-favours: classic: a rogue is not told that the nameplates are why",
+       expect=UNSAID + " (a rogue on Classic Era)", script=S)
+mutate("Favours.lua",
+       "\t\t\telseif #ns.CastableBuffs() == 0 and not ByName(db) and ns.UnnamedBuffHint then\n",
+       "\t\t\telseif #ns.CastableBuffs() == 0 and ns.UnnamedBuffHint then\n",
+       "third-favours: classic: a rogue who whispered by name is told nobody was named",
+       expect=N + "classic: a rogue whose thank-you went by name is not told that nobody was named", script=S)
+mutate("Favours.lua",
+       "\t\tif not full then return ns.AskNoteGiver and ns.AskNoteGiver(nil, spellId) end\n",
+       "\t\tif not full then return end\n",
+       "third-favours: classic: a caster the client cannot name leaves the last giver standing",
+       expect=N + "classic: a blessing that named nobody forgets who gave the last one (the client cannot name them)", script=S)
 mutate("Favours.lua",
        "\t\t\tseen.pvp = ns.PvPFlag(unit)\n\t\tend\n\t\tNoteFavour(seen, true)\n",
        "\t\tend\n\t\tNoteFavour(seen, true)\n",

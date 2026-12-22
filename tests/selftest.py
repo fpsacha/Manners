@@ -2900,7 +2900,7 @@ mutate("Favours.lua",
 
 # A line the log cannot name a player for, carried on into the machinery.
 mutate("Favours.lua",
-       "\t\tif not full then return end\n"
+       "\t\tif not full then return ns.AskNoteGiver and ns.AskNoteGiver(nil, spellId) end\n"
        "\n"
        "\t\tif not ClaimFavour(full, spellId) then return end",
        "\t\tif not ClaimFavour(full, spellId) then return end",

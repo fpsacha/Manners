@@ -322,7 +322,7 @@ end
 -- Classic Era: the combat log names Petra from her GUID, and the aura scan reads the
 -- same landing with nobody in it. Mock's default log line is hers, Fortitude 21562.
 local function classic(scenario, opts, body)
-	opts.flavour = "vanilla"
+	opts.flavour = opts.flavour or "vanilla"
 	opts.names = opts.names or {}
 	with(scenario, opts, function(ns)
 		if not ns.combatLogArmed then fail(scenario, "SKIPPED -- the log is not armed") return end
@@ -349,6 +349,72 @@ do
 			fail(scenario, "one buff was named and then said to have nobody behind it: " .. text)
 		end
 		if givers[#givers] ~= "Petra" then fail(scenario, "who gave it was forgotten again: " .. table.concat(givers, ", ")) end
+	end)
+end
+
+-- The log is a reason to say nothing only where it reads the line and says so itself: with
+-- People who buff me off it does not, and a rogue's favour is read and passed over in silence.
+for _, case in ipairs({
+	{ "a rogue on Classic Era", "vanilla", "ROGUE", true },
+	{ "a rogue on Burning Crusade", "tbc", "ROGUE", true },
+	{ "a rogue on Mists", "mists", "ROGUE", true },
+	{ "a rogue who returns nothing", "vanilla", "ROGUE", false },
+	{ "a mage who returns nothing", "vanilla", "MAGE", false },
+}) do
+	local scenario = "third-favours: classic: a stranger's buff that nobody is thanked for says the nameplates are why (" .. case[1] .. ")"
+	classic(scenario, { flavour = case[2], class = case[3], thank = true, plates = "0" }, function(ns)
+		ns.db.profile.sources.owed = case[4]
+		fromTheLog(ns)
+		local text = said()
+		text = text .. "\n" .. land(ns, nil, 21562)
+		run(ns, 2)
+		text = text .. "\n" .. said()
+		if #emotes > 0 then fail(scenario, "SKIPPED -- somebody was thanked: " .. went()) end
+		if not text:find("so nobody was thanked: friendly nameplates are off", 1, true) then
+			fail(scenario, "no line says the nameplates are why: " .. text)
+		end
+	end)
+end
+
+do
+	-- Whispered by name, they were told who it was, and thanked.
+	local scenario = "third-favours: classic: a rogue whose thank-you went by name is not told that nobody was named"
+	classic(scenario, { class = "ROGUE", thank = true, unseen = true, whisper = true, plates = "0" }, function(ns)
+		fromTheLog(ns)
+		if #whispers ~= 1 then fail(scenario, "SKIPPED -- " .. #whispers .. " whispers by name") end
+		local text = said()
+		text = text .. "\n" .. land(ns, nil, 21562)
+		run(ns, 2)
+		text = text .. "\n" .. said()
+		if text:find("nameplates", 1, true) then fail(scenario, "a line says nobody was named: " .. text) end
+	end)
+end
+
+-- Bert's Wisdom, read off his nameplate, and then somebody else's over it with nobody named:
+-- kept as his, the ask for a second blessing goes to the one who has just given it.
+for _, case in ipairs({
+	{ "the log does not read it", false, "Player-1-PETRA" },
+	{ "the client cannot name them", true, "Player-1-NOBODY" },
+}) do
+	local scenario = "third-favours: classic: a blessing that named nobody forgets who gave the last one (" .. case[1] .. ")"
+	classic(scenario, { class = "DRUID", unitClass = "PALADIN", thank = true,
+		names = { nameplate1 = { "Bert" } } }, function(ns)
+		ns.db.profile.sources.owed = case[2]
+		local wisdom = ns.FindBuff("PALADIN", "wisdom").ranks[1]
+		local function giver()
+			local rec = ns.Ask.givers["PALADIN\0wisdom"]
+			return rec and rec.name
+		end
+		land(ns, "nameplate1", wisdom)
+		if giver() ~= "Bert" then fail(scenario, "SKIPPED -- Bert was not read off his nameplate: " .. tostring(giver())) return end
+		Mock.unitNames.nameplate1 = nil
+		Mock.advance(60)
+		Mock.cleu = { subevent = "SPELL_AURA_APPLIED", auraType = "BUFF", sourceGUID = case[3], spellId = wisdom }
+		fromTheLog(ns)
+		land(ns, nil, wisdom)
+		run(ns, 2)
+		Mock.cleu = nil
+		if giver() ~= nil then fail(scenario, "the giver is still " .. tostring(giver())) end
 	end)
 end
 
