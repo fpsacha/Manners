@@ -216,3 +216,91 @@ do
 		beth("after a copy into the profile")
 	end)
 end
+
+---------------------------------------------------------------------------
+-- the slash commands
+---------------------------------------------------------------------------
+
+do
+	local scenario = "third-commands: on and off after quiet, verbose, restore and clicks mean what they say"
+	swapped(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		local p = ns.db.profile
+		for _, case in ipairs({
+			{ "quiet", function() return p.silentChat == true end },
+			{ "verbose", function() return p.verbose == true end },
+			{ "restore", function() return p.filters.restoreTarget == true end },
+			{ "clicks", function() return p.debugClicks == true end },
+		}) do
+			local word, now = case[1], case[2]
+			for _, step in ipairs({ { "on", true }, { "ON", true }, { "off", false }, { "off", false }, { "", true }, { "", false } }) do
+				ns.addon:HandleSlash(word .. " " .. step[1])
+				if now() ~= step[2] then
+					fail(scenario, ("/manners %s %s left it %s"):format(word, step[1], now() and "on" or "off"))
+				end
+			end
+		end
+	end)
+end
+
+do
+	local scenario = "third-commands: /manners debug says what holds the prompt for a class with nothing for others too"
+	swapped(scenario, { IsMounted = function() return true end }, function()
+		Mock.class = "ROGUE"
+		local ns = load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		local p = ns.db.profile
+		p.filters.hideMounted = true
+		p.prompt.locked = false
+		ns.StartSnooze(30)
+		ns.tryMacro = "/dance"
+		Mock.printed = {}
+		ns.addon:HandleSlash("debug")
+		local text = said()
+		if ns.caps.hasClassBuffs or not text:find(ns.NO_CLASS_BUFFS, 1, true) then fail(scenario, "SETUP: the rogue has buffs for others") end
+		for _, part in ipairs({ "prompt is UNLOCKED", "snoozed", "mounted|r", "/manners try is armed" }) do
+			if not text:find(part, 1, true) then fail(scenario, ("it never says %q"):format(part)) end
+		end
+	end)
+end
+
+do
+	local scenario = "third-commands: /manners debug says of the last thank what the game showed for it, not the call's own answer"
+	for _, case in ipairs({
+		{ "nothing in chat", nil, "nothing showed in the game's chat" },
+		{ "a line kept from addons", "secret", "the game has not said whether it went out" },
+	}) do
+		swapped(scenario, {}, function()
+			local ns = load(scenario)
+			if not ns then return end
+			H.freshPrompt(ns, scenario)
+			ns.thankLog.thanked = { name = "Bo", at = GetTime(), echo = ns.WatchThankEcho("Bo", "THANK") }
+			if case[2] then Mock.frameEvent("CHAT_MSG_TEXT_EMOTE", Mock.SECRET, Mock.SECRET) end
+			Mock.runTimers(3.5)
+			Mock.printed = {}
+			ns.addon:HandleSlash("debug")
+			if not said():find(case[3], 1, true) then fail(scenario, case[1] .. ": " .. (said():match("last thanked[^\n]*") or "no line")) end
+		end)
+	end
+end
+
+do
+	local scenario = "third-commands: the help writes every | of a command so that chat shows it"
+	swapped(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		for _, word in ipairs({ "help", "dev" }) do
+			Mock.printed = {}
+			ns.addon:HandleSlash(word)
+			-- With the colours and the doubled ones out, a | left is an escape.
+			local bare = said():gsub("||", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r  ", "")
+			for line in bare:gmatch("[^\n]*/manners[^\n]*") do
+				if line:match("^%s*/manners [^|]*|") then fail(scenario, word .. ": " .. line) end
+			end
+		end
+	end)
+end

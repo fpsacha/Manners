@@ -1834,34 +1834,35 @@ ns.COMMAND_GROUPS = {
 
 -- Translators: `word` and `args` stay in English. The word is what
 -- HandleSlash matches, and the arguments mix placeholders with keywords it
--- matches too (off, undo).
+-- matches too (on, off, undo). The | between two of them is written twice, as
+-- chat needs it: "|r" of "add|remove" would end the colour and lose the letter.
 ns.COMMANDS = {
 	{ word = "options", group = "everyday", help = L["open the options window"] },
 	{ word = "on", group = "everyday", help = L["turn the addon on"] },
 	{ word = "off", group = "everyday", help = L["turn it off"] },
-	{ word = "snooze", group = "everyday", args = " [minutes|off]",
+	{ word = "snooze", group = "everyday", args = " [minutes||off]",
 		help = L["hide the prompt for a while -- 15 minutes unless you say"] },
-	{ word = "test", group = "everyday", help = L["preview the prompt with a mock candidate"] },
+	{ word = "test", group = "everyday", help = L["show a sample of the prompt for a moment"] },
 	-- "ledger", not "log" (still taken), which reads like the click log.
 	{ word = "ledger", group = "everyday",
 		help = L["the favour ledger: who buffed you, what you gave back, and who you buffed"] },
 	{ word = "welcome", group = "setup",
-		help = L["what this addon does, and the one thing it needs from you"] },
+		help = L["what Manners does, and where the prompt is"] },
 	{ word = "macro", group = "setup", help = L["put the macro for your action bar on your cursor"] },
 	{ word = "move", group = "setup",
 		help = L["open the move mode: drag the prompt, the combat cards and the buttons, then Done"] },
 	{ word = "unlock", group = "setup", help = L["unlock the prompt so it can be dragged"] },
 	{ word = "lock", group = "setup", help = L["lock it again -- an unlocked prompt never casts"] },
-	-- Both of these flip a setting that starts on, so they say "switch".
 	{ word = "never", group = "everyday", args = " [name]",
 		help = L["list who is never offered anything, or put somebody on that list"] },
 	{ word = "allow", group = "everyday", args = " <name>",
 		help = L["take somebody off the never-offer list"] },
-	{ word = "restore", group = "setup", help = L["switch handing your target back after buffing on or off"] },
-	{ word = "verbose", group = "setup", help = L["switch the chat lines about who buffed you on or off"] },
-	{ word = "quiet", group = "setup", help = L["hide all Manners messages in your chat window, or show them again"] },
+	-- These flip a setting, so they say "switch"; on or off after the word sets it.
+	{ word = "restore", group = "setup", args = " [on||off]", help = L["switch handing your target back after buffing on or off"] },
+	{ word = "verbose", group = "setup", args = " [on||off]", help = L["switch the chat lines about who buffed you on or off"] },
+	{ word = "quiet", group = "setup", args = " [on||off]", help = L["hide all Manners messages in your chat window, or show them again"] },
 	{ word = "export", group = "share", help = L["copy these settings as one line of text"] },
-	{ word = "import", group = "share", args = " <text|undo>",
+	{ word = "import", group = "share", args = " <text||undo>",
 		help = L["use settings somebody exported, or undo the last import"] },
 	{ word = "debug", group = "trouble", help = L["what your class and this build allow"] },
 	{ word = "bug", group = "trouble",
@@ -1874,7 +1875,7 @@ ns.COMMANDS = {
 	{ word = "dev", group = "trouble",
 		help = L["tools for testing the addon on this client: the click log, try, look and forms"] },
 	-- Add a spell of my own (OwnSpells.lua): the list, and adding or removing one.
-	{ word = "spell", group = "setup", args = " [add|remove <name or id>]",
+	{ word = "spell", group = "setup", args = " [add||remove <name or id>]",
 		help = L["list the spells of your own Manners reminds you of, or add or remove one"] },
 }
 
@@ -1882,7 +1883,7 @@ ns.COMMANDS = {
 -- /manners dev rather than the help. They keep working under their own words,
 -- which bug reports quote.
 ns.DEV_COMMANDS = {
-	{ word = "clicks", help = L["log what the button does when clicked"] },
+	{ word = "clicks", args = " [on||off]", help = L["log what the button does when clicked"] },
 	{ word = "try", args = " <macro>", help = L["run any macro text from the prompt"] },
 	{ word = "look", args = " [unit]", help = L["dump every API answer for a unit"] },
 	{ word = "forms", help = L["example macros to try"] },
@@ -2076,8 +2077,16 @@ local function PrintFavourWatch(self, db, now)
 		self:Print(("    " .. L["waiting to thank: |cffffffff%s|r"]):format(thanks.waiting.name))
 	end
 	if thanks.thanked then
-		self:Print(("    " .. L["last thanked: |cffffffff%s|r, %ds ago (the game answered %s)"]):format(
-			thanks.thanked.name, math.floor(now - thanks.thanked.at), thanks.thanked.answer))
+		-- What the game wrote in chat for it (Favours.lua, WatchThankEcho): the
+		-- call's own answer is the same for one that went and one that did not.
+		local echo = thanks.thanked.echo
+		local line = L["last thanked: |cffffffff%s|r, %ds ago (the game has not said whether it went out)"]
+		if echo and echo.echoes > 0 then
+			line = L["last thanked: |cffffffff%s|r, %ds ago (it showed in the game's chat)"]
+		elseif echo and echo.done and not echo.hidden then
+			line = L["last thanked: |cffffffff%s|r, %ds ago (nothing showed in the game's chat, so it may not have gone out)"]
+		end
+		self:Print(("    " .. line):format(thanks.thanked.name, math.floor(now - thanks.thanked.at)))
 	end
 	if thanks.skipped then
 		self:Print(("    " .. L["last not thanked: |cffffffff%s|r, %ds ago (%s)"]):format(
@@ -2098,13 +2107,76 @@ local function PrintFavourWatch(self, db, now)
 	end
 	local spell = SpellLabel
 	if thanks.unseen then
-		self:Print(("    " .. L["last thanked somebody unseen: |cffffffff%s|r, %ds ago (the game answered %s)"]):format(
-			spell(thanks.unseen.key), math.floor(now - thanks.unseen.at), thanks.unseen.answer))
+		self:Print(("    " .. L["last thanked somebody unseen: |cffffffff%s|r, %ds ago"]):format(
+			spell(thanks.unseen.key), math.floor(now - thanks.unseen.at)))
 	end
 	if thanks.unseenSkipped then
 		self:Print(("    " .. L["last not thanked somebody unseen: |cffffffff%s|r, %ds ago (%s)"]):format(
 			spell(thanks.unseenSkipped.key), math.floor(now - thanks.unseenSkipped.at), thanks.unseenSkipped.why))
 	end
+end
+
+-- /manners debug's lines for what keeps the prompt off screen, or people off
+-- it, while the queue still counts them. For every class: a hunter's prompt
+-- for his own buffs is held by the same rules.
+local function PrintHolds(self, db, now)
+	if not db.enabled then
+		self:Print("|cffff8080" .. L["switched OFF on this profile -- nothing is recorded or offered; /manners on"] .. "|r")
+	end
+	if not db.prompt.locked then
+		self:Print("|cffff8080" .. L["prompt is UNLOCKED -- it will not buff anyone until you /manners lock"] .. "|r")
+	end
+	if ns.SnoozeLeft() then
+		self:Print(L["|cffffd100snoozed %s|r -- no prompt until then; /manners snooze off ends it"]
+			:format(ns.SnoozeEndsAt()))
+	end
+	if ns.HiddenWhileMounted() then
+		self:Print(L["|cffffd100mounted|r -- \"Hide the prompt while I'm mounted\" keeps it away until you get off"])
+	end
+	if ns.HiddenWhileFishing() then
+		self:Print(L["|cffffd100fishing|r -- \"Hide the prompt while I'm fishing\" keeps it away, but for a lure, until the pole is put away"])
+	end
+	if ns.HiddenWhileCrafting() then
+		self:Print(L["|cffffd100crafting|r -- \"Hide the prompt while I'm crafting\" keeps it away until the profession window closes"])
+	end
+	-- The queue below leaves out everybody nobody asked for while this
+	-- holds, which looks like a broken queue unless it is said. Battle.lua is
+	-- asked in it, and is not there when Flavour.lua is not: this report is.
+	local resume = ns.Battle and select(2, ns.SavingMana())
+	if resume then
+		-- Your own buff is kept too (Queue.lua, SelfEntry), where "Myself"
+		-- is on, and a line leaving it out would contradict the queue; and
+		-- what is kept is "While saving mana, still offer"'s (ns.ManaFloorKept).
+		local kept = ns.ManaFloorKept()
+		self:Print((kept == "askedself"
+			and L["|cffffd100saving mana|r -- until you are back to %d%% mana, only your own buff and people who buffed you or asked are offered"]
+			or kept == "asked"
+			and L["|cffffd100saving mana|r -- until you are back to %d%% mana, only people who buffed you or asked are offered"]
+			or kept == "self"
+			and L["|cffffd100saving mana|r -- until you are back to %d%% mana, only your own buff is offered"]
+			or L["|cffffd100saving mana|r -- until you are back to %d%% mana, nothing is offered"])
+			:format(resume))
+	end
+	-- A place rule holding everybody back here, named with its switch: the
+	-- queue below leaves the group and the favours out while it holds.
+	local place = ns.Battle and ns.PlaceHeldLine and ns.PlaceHeldLine(now)
+	if place then self:Print(place) end
+	if ns.ReadyCheckRunning() then
+		self:Print(L["|cffffd100ready check|r -- your party or raid comes first until the pull"])
+	end
+	if ns.tryMacro then
+		self:Print(("  " .. L["|cffff8080/manners try is armed:|r %s -- clear it with a bare /manners try"]):format(
+			(ns.tryMacro:gsub("%s+", " "))))
+	end
+end
+
+-- What a command that flips a switch leaves it at: "on" and "off" after the
+-- word mean what they say, and the word alone turns it over.
+local function Wanted(rest, now)
+	local word = rest:lower()
+	if word == "on" then return true end
+	if word == "off" then return false end
+	return not now
 end
 
 -- Every command that changes what a press does says, in a fight, that it
@@ -2235,7 +2307,7 @@ function addon:HandleSlash(rawInput)
 	elseif input == "macro" then
 		ns.CreateClickMacro()
 	elseif input == "restore" then
-		db.filters.restoreTarget = not db.filters.restoreTarget
+		db.filters.restoreTarget = Wanted(rest, db.filters.restoreTarget)
 		ns.Prompt:InvalidateMacro()
 		-- Translators: one whole line per state, the on and off inside it.
 		if InCombatLockdown() then
@@ -2248,10 +2320,10 @@ function addon:HandleSlash(rawInput)
 				or L["hand your target back after buffing: |cffff0000off|r"])
 		end
 	elseif input == "clicks" then
-		db.debugClicks = not db.debugClicks
+		db.debugClicks = Wanted(rest, db.debugClicks)
 		self:Print(db.debugClicks and L["click logging: |cff00ff00on|r"] or L["click logging: |cffff0000off|r"])
 	elseif input == "verbose" then
-		db.verbose = not db.verbose
+		db.verbose = Wanted(rest, db.verbose)
 		-- It prints to your own chat frame only, and covers more than the favour
 		-- line: failed clicks and people left owed above all.
 		self:Print(db.verbose
@@ -2260,7 +2332,7 @@ function addon:HandleSlash(rawInput)
 	elseif input == "quiet" then
 		-- Hide all Manners messages (Start here), from chat: the answer to this
 		-- command is the last line said, and typing it again brings them back.
-		db.silentChat = not db.silentChat
+		db.silentChat = Wanted(rest, db.silentChat)
 		self:Print(db.silentChat
 			and L["quiet: |cff00ff00on|r -- Manners says nothing in chat now, but answers what you type after /manners. |cffffd100/manners quiet|r again to hear it."]
 			or L["quiet: |cffff0000off|r -- Manners talks in chat again."])
@@ -2469,6 +2541,7 @@ function addon:HandleSlash(rawInput)
 			PrintFavourWatch(self, db, GetTime())
 			local lastLine = LastFavourLine(GetTime())
 			if lastLine then self:Print("  " .. lastLine) end
+			PrintHolds(self, db, GetTime())
 			-- A cure, a resurrection or an ask is walked for all the same
 			-- (Queue.lua), so what the full report says of that scan is said here
 			-- too: the battleground's rules, the count, and who it held back or
@@ -2479,11 +2552,6 @@ function addon:HandleSlash(rawInput)
 				for _, line in ipairs(ns.PvPLines()) do self:Print("  " .. line) end
 				for _, line in ipairs(ns.CureLines and ns.CureLines() or {}) do self:Print("  " .. line) end
 				for _, line in ipairs(ns.ContextRejectionLines and ns.ContextRejectionLines() or {}) do self:Print("  " .. line) end
-			end
-			-- The one state below that holds the /thank back too, said as the
-			-- full report says it, or the thank reads "on" with nothing to show.
-			if not db.enabled then
-				self:Print("|cffff8080" .. L["switched OFF on this profile -- nothing is recorded or offered; /manners on"] .. "|r")
 			end
 			return
 		end
@@ -2565,51 +2633,7 @@ function addon:HandleSlash(rawInput)
 
 		PrintFavourWatch(self, db, now)
 
-		-- The states that keep the prompt off screen while the queue below
-		-- still counts people (BuildQueue does not read them).
-		if not db.enabled then
-			self:Print("|cffff8080" .. L["switched OFF on this profile -- nothing is recorded or offered; /manners on"] .. "|r")
-		end
-		if not db.prompt.locked then
-			self:Print("|cffff8080" .. L["prompt is UNLOCKED -- it will not buff anyone until you /manners lock"] .. "|r")
-		end
-		if ns.SnoozeLeft() then
-			self:Print(L["|cffffd100snoozed %s|r -- no prompt until then; /manners snooze off ends it"]
-				:format(ns.SnoozeEndsAt()))
-		end
-		if ns.HiddenWhileMounted() then
-			self:Print(L["|cffffd100mounted|r -- \"Hide the prompt while I'm mounted\" keeps it away until you get off"])
-		end
-		if ns.HiddenWhileFishing() then
-			self:Print(L["|cffffd100fishing|r -- \"Hide the prompt while I'm fishing\" keeps it away, but for a lure, until the pole is put away"])
-		end
-		if ns.HiddenWhileCrafting() then
-			self:Print(L["|cffffd100crafting|r -- \"Hide the prompt while I'm crafting\" keeps it away until the profession window closes"])
-		end
-		-- The queue below leaves out everybody nobody asked for while this
-		-- holds, which looks like a broken queue unless it is said.
-		local _, resume = ns.SavingMana()
-		if resume then
-			-- Your own buff is kept too (Queue.lua, SelfEntry), where "Myself"
-			-- is on, and a line leaving it out would contradict the queue; and
-			-- what is kept is "While saving mana, still offer"'s (ns.ManaFloorKept).
-			local kept = ns.ManaFloorKept()
-			self:Print((kept == "askedself"
-				and L["|cffffd100saving mana|r -- until you are back to %d%% mana, only your own buff and people who buffed you or asked are offered"]
-				or kept == "asked"
-				and L["|cffffd100saving mana|r -- until you are back to %d%% mana, only people who buffed you or asked are offered"]
-				or kept == "self"
-				and L["|cffffd100saving mana|r -- until you are back to %d%% mana, only your own buff is offered"]
-				or L["|cffffd100saving mana|r -- until you are back to %d%% mana, nothing is offered"])
-				:format(resume))
-		end
-		-- A place rule holding everybody back here, named with its switch: the
-		-- queue below leaves the group and the favours out while it holds.
-		local place = ns.PlaceHeldLine and ns.PlaceHeldLine(now)
-		if place then self:Print(place) end
-		if ns.ReadyCheckRunning() then
-			self:Print(L["|cffffd100ready check|r -- your party or raid comes first until the pull"])
-		end
+		PrintHolds(self, db, now)
 		-- In a battleground or an arena: which of its rules stands now, and each
 		-- of its switches that is holding something back (Battle.lua).
 		for _, line in ipairs(ns.Battle.Lines(now)) do self:Print(line) end
@@ -2644,10 +2668,6 @@ function addon:HandleSlash(rawInput)
 		-- The mute list Who to skip can leave out (Queue.lua, ns.MuteLines).
 		for _, line in ipairs(ns.MuteLines()) do self:Print(line) end
 		self:Print(("  build |cffffffff%s|r"):format(tostring(ns.BUILD)))
-		if ns.tryMacro then
-			self:Print(("  " .. L["|cffff8080/manners try is armed:|r %s -- clear it with a bare /manners try"]):format(
-				(ns.tryMacro:gsub("%s+", " "))))
-		end
 		self:Print((db.enabled and L["queue now: %d"] or L["queue if switched on: %d"]):format(#ns.BuildQueue()))
 		-- Who that scan held back for PvP: missing from the prompt with
 		-- nothing on screen to say why.

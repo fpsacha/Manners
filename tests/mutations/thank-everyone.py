@@ -96,10 +96,8 @@ mutate("Options/Diagnostics.lua",
        "thank-everyone: the bug report always says thank=true",
        expect="the bug report does not say whether the /thank is on", script=S)
 mutate("Commands.lua",
-       "\t\t\tif not db.enabled then\n"
-       "\t\t\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF",
-       "\t\t\tif false then\n"
-       "\t\t\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF",
+       "\t\t\tPrintHolds(self, db, GetTime())\n",
+       "",
        "thank-everyone: debug hides that a rogue's Manners is off",
        expect="/manners debug does not say a rogue's Manners is switched off", script=S)
 mutate("Commands.lua",

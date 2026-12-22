@@ -113,8 +113,8 @@ mutate("Options/When.lua",
        expect="the note under the slider says", script=S)
 
 mutate("Commands.lua",
-       "\t\t\t\tor kept == \"self\"\n\t\t\t\tand L[\"|cffffd100saving mana|r",
-       "\t\t\t\tor false\n\t\t\t\tand L[\"|cffffd100saving mana|r",
+       "\t\t\tor kept == \"self\"\n\t\t\tand L[\"|cffffd100saving mana|r",
+       "\t\t\tor false\n\t\t\tand L[\"|cffffd100saving mana|r",
        "manakeeps: /manners debug leaves the choice out",
        expect="/manners debug says", script=S)
 

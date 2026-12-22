@@ -3834,8 +3834,8 @@ mutate("Commands.lua",
 
 # ...and never naming the off switch at all.
 mutate("Commands.lua",
-       "\t\tif not db.enabled then\n\t\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF",
-       "\t\tif false then\n\t\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF",
+       "\tif not db.enabled then\n\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF",
+       "\tif false then\n\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF",
        "debug silent about the off switch",
        expect="debug never said the addon is switched off",
        script="runscenarios.py")

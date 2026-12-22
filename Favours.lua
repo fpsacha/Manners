@@ -131,7 +131,11 @@ do
 	end
 	local function Echo(_, _, text, sender, ...)
 		text, sender = plain(text), plain(sender)
-		if type(text) ~= "string" or type(sender) ~= "string" then return end
+		if type(text) ~= "string" or type(sender) ~= "string" then
+			-- Chat kept from addons: silence says nothing of the thanks under way.
+			for i = 1, #open do open[i].hidden = true end
+			return
+		end
 		Answered(text, sender)
 		local me = plain(UnitName("player"))
 		local guid = plain(select(10, ...))
@@ -169,6 +173,7 @@ do
 		for i = 1, #open do
 			if open[i] == mine then
 				table.remove(open, i)
+				mine.done = true
 				ns.Trail("thank", ("tried /%s; the game echoed %d emote(s) of yours in 3 s, %d naming them")
 					:format(mine.token:lower(), mine.echoes, mine.named), mine.name)
 				if mine.named >= 2 and not warned then
@@ -187,6 +192,7 @@ do
 		local mine = { name = name, token = token or "THANK", echoes = 0, named = 0 }
 		open[#open + 1] = mine
 		timer.After(3, function() ns.Guard("thank echo", Done, mine) end)
+		return mine
 	end
 	-- Whether an emote of yours named them in the last minute, outside Manners.
 	function ns.ThankedOutside(name, now)
@@ -487,7 +493,8 @@ do
 		end
 		-- Read the way Blizzard's chat box reads it: true means the emote was
 		-- restricted and did not go. The API docs name the same value
-		-- "success", so the raw answer goes to /manners debug to settle it.
+		-- "success", and it is false for the ones that went, so what the game
+		-- then wrote in chat (`echo`) is what /manners debug tells.
 		answer = plain(answer)
 		if answer == true then
 			Skip(name, now, L["the game said it was restricted"])
@@ -495,8 +502,7 @@ do
 			if whispered then CountThank(); return nil end
 			return L["the game said it was restricted"]
 		end
-		ns.thankLog.thanked = { name = name, at = now, answer = tostring(answer) }
-		ns.WatchThankEcho(name, token)
+		ns.thankLog.thanked = { name = name, at = now, echo = ns.WatchThankEcho(name, token) }
 		CountThank()
 	end
 
@@ -666,7 +672,7 @@ do
 			SkipUnseen(seen.key, now, L["the game said it was restricted"])
 			return L["the game said it was restricted"]
 		end
-		ns.thankLog.unseen = { key = seen.key, at = now, answer = tostring(answer) }
+		ns.thankLog.unseen = { key = seen.key, at = now }
 		ns.Trail("thank", ("thanked somebody unseen with an emote (spell %s)"):format(tostring(seen.key)))
 	end
 

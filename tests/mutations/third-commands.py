@@ -48,3 +48,40 @@ mutate(A, "\t\tif event == \"OnProfileReset\" or event == \"OnProfileCopied\" th
        "\t\tif event == \"OnProfileReset\" then ns.KeepMigrated(",
        "third-commands: a copy into a profile forgets whose modules were settled",
        expect="third-commands: a profile reset or copied into", script=S)
+
+# ------------------------------------------------------- the slash commands
+C = "Commands.lua"
+SAID = "third-commands: on and off after quiet, verbose, restore and clicks"
+mutate(C, "\tif word == \"on\" then return true end\n\tif word == \"off\" then return false end\n",
+       "",
+       "third-commands: 'quiet off' switches it on",
+       expect=SAID, script=S)
+for field, now in (("filters.restoreTarget", "db.filters.restoreTarget"), ("debugClicks", "db.debugClicks"),
+                   ("verbose", "db.verbose"), ("silentChat", "db.silentChat")):
+    mutate(C, "\t\tdb.%s = Wanted(rest, %s)\n" % (field, now),
+           "\t\tdb.%s = not %s\n" % (field, now),
+           "third-commands: the word after the command for %s is not read" % field,
+           expect=SAID, script=S)
+mutate(C, "\t\t\tPrintHolds(self, db, GetTime())\n",
+       "\t\t\tif not db.enabled then\n"
+       "\t\t\t\tself:Print(\"|cffff8080\" .. L[\"switched OFF on this profile -- nothing is recorded or offered; /manners on\"] .. \"|r\")\n"
+       "\t\t\tend\n",
+       "third-commands: a hunter's /manners debug says nothing of a snooze",
+       expect="third-commands: /manners debug says what holds the prompt", script=S)
+ECHO = "third-commands: /manners debug says of the last thank what the game showed"
+mutate(C, "\t\telseif echo and echo.done and not echo.hidden then\n",
+       "\t\telseif false then\n",
+       "third-commands: a thank the game showed nothing of reads as unknown",
+       expect=ECHO, script=S)
+mutate("Favours.lua", "\t\t\tfor i = 1, #open do open[i].hidden = true end\n",
+       "",
+       "third-commands: chat kept from addons reads as a thank that never went",
+       expect=ECHO, script=S)
+mutate("Favours.lua", "\t\t\t\tmine.done = true\n",
+       "",
+       "third-commands: the thank's echo is never settled",
+       expect=ECHO, script=S)
+mutate(C, "args = \" [add||remove <name or id>]\"",
+       "args = \" [add|remove <name or id>]\"",
+       "third-commands: the help loses a letter to a colour's end",
+       expect="third-commands: the help writes every |", script=S)

@@ -106,7 +106,7 @@ mutate("Prompt/Press.lua",
        expect=P + "a press out in the world names Only in cities and inns", script=S)
 
 mutate("Commands.lua",
-       "\t\tif place then self:Print(place) end\n",
+       "\tif place then self:Print(place) end\n",
        "",
        "par-clarity: /manners debug leaves the place rule out",
        expect="/manners debug does not name the rule", script=S)

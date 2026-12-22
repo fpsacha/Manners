@@ -14908,7 +14908,7 @@ if ns then
 	ns.addon:HandleSlash("help")
 	local said = table.concat(Mock.printed, "\n")
 	for _, word in ipairs({ "restore", "verbose" }) do
-		local line = said:match("/manners " .. word .. "|r[^\n]*")
+		local line = said:match("/manners " .. word .. " [^\n]*")
 		if not line then
 			fail(scenario, "SKIPPED -- the help has no line for " .. word)
 		elseif not line:find("on or off", 1, true) then
