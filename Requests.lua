@@ -199,7 +199,7 @@ do
 			"ein", "eine", "einen", "der", "die", "das", "den", "mir", "mich", "uns", "haben", "bekommen",
 			"noch", "auch", "un", "une", "le", "la", "les", "moi", "nous", "avoir", "aussi", "encore",
 			"una", "uno", "el", "los", "nos", "tener", "también", "tambien", "il", "lo", "gli", "avere", "anche",
-			"um", "uma", "os", "ter", "dar", "também", "tambem", "좀" }),
+			"um", "uma", "os", "ter", "dar", "também", "tambem", "aí", "좀" }),
 		-- A thank-you: beside a request it is small talk, and by itself it asks
 		-- for nothing ("thanks for the int").
 		thanks = Set({ "ty", "thx", "thanks", "thank", "tyvm", "tysm", "cheers", "danke", "merci", "gracias",
@@ -397,11 +397,15 @@ do
 	-- words or more (mdw, Mal der Wildnis). Not a single Chinese character after
 	-- the colon; and not initials that spell a word of the rules above (Horn of
 	-- Winter is no "how") or that ASK_NAMES holds with a rule of its own ("bow").
+	--
+	-- One of ASK_NAMES (`english`) has no accents to leave out, and is not looked
+	-- for in a word that has them: "aí" is Portuguese for there, not Intellect.
 	local spelled = {}
-	local function Spelled(name)
+	local function Spelled(name, english)
 		local known = spelled[name]
 		if known then return known end
 		known = Words(name)
+		if english then known.fold = nil end
 		known.umlaut, known.nicknames = {}, {}
 		local initials = ""
 		for i, word in ipairs(known) do
@@ -457,7 +461,7 @@ do
 		local everyday = ASK.everyday[ns.LOCALE]
 		for _, entry in ipairs(ASK_NAMES[buff.key] or {}) do
 			local looser = LOOSER[entry:sub(1, 1)]
-			local name = Spelled(looser and entry:sub(2) or entry)
+			local name = Spelled(looser and entry:sub(2) or entry, true)
 			if Mark(words, name, covered) then
 				local this = looser or (#name > 1 and "strict") or (entry == "bow" and "loot")
 					or (everyday and everyday[entry] and "everyday") or "short"
@@ -535,17 +539,31 @@ do
 		return keys
 	end
 
+	-- The class of whoever has this GUID, or nil where the client cannot say.
+	local function ClassOf(guid)
+		local who = _G.GetPlayerInfoByGUID
+		if not guid or type(who) ~= "function" then return nil end
+		return plain((select(2, who(guid))))
+	end
+
 	-- The buffs a message asks for, as a set of keys (ASK.ANY for "buff pls"),
 	-- or nil: the rules at the top of this section, in order. `channel` decides
-	-- whether the looser words count at all.
-	local function Asks(text, channel)
+	-- whether the looser words count at all, and `guid` is the speaker's.
+	local function Asks(text, channel, guid)
 		-- Another Manners asking. A line that names whom it asks is for them
-		-- alone: aloud, that is you only where the name is yours.
+		-- alone: aloud, that is you only where the name or the class is yours,
+		-- or where nothing but a hello stands in the name's place.
 		local wanted, whom = ns.AskLineBuff(text)
-		if wanted and (channel == "WHISPER" or whom == nil
-			or SameName(FirstName(whom) or whom, plain(UnitName("player")))) then
-			local keys = Called(wanted)
-			if keys then return keys end
+		local asked = wanted and Called(wanted)
+		if asked then
+			local called, at = Words(channel ~= "WHISPER" and whom or ""), 1
+			while called[at] and Among(ASK.greeting, called[at]) do at = at + 1 end
+			local name = called[at]
+			if name == nil or SameName(name, plain(UnitName("player")))
+				or ASK.classes[name] == ns.PlayerClass() or YourClass(name) then
+				return asked
+			end
+			return nil
 		end
 
 		local words, lowered = Words(text)
@@ -579,8 +597,16 @@ do
 			if not ASK.notBeforeQiu[lowered:sub(at - 3, at - 1)] then pleased = true break end
 			at = lowered:find("求", at + 3, true)
 		end
-		for _, word in ipairs(words) do
-			if Among(ASK.please, word) then pleased = true break end
+		-- "Need" said of whoever it is said to offers one: "you guys need buffs?".
+		local offers = false
+		for i, word in ipairs(words) do
+			local who = words[i - 1] == "guys" and words[i - 2] or words[i - 1]
+			if word == "need" and (who == "you" or who == "u") then
+				offers = true
+			elseif Among(ASK.please, word) then
+				pleased = true
+				break
+			end
 		end
 		if not pleased then
 			for _, inside in ipairs(ASK.pleaseInside) do
@@ -603,8 +629,9 @@ do
 		local opens = Among(ASK.opener, words[first]) or (words[first] == "got" and marked)
 		-- Not a question about the buff: no opener that asks about it, no
 		-- Chinese question particle, and no Hangul (lead bytes 234-237), since
-		-- Korean asks about a thing and for it with the same question mark.
-		local questioned = marked and not Among(ASK.question, words[first])
+		-- Korean asks about a thing and for it with the same question mark. Nor
+		-- one that offers it.
+		local questioned = marked and not offers and not Among(ASK.question, words[first])
 			and not (words.bare[first] and Among(ASK.question, words.bare[first]))
 			and not ASK.questionEnds[stem:sub(-3)] and not lowered:find("[\234-\237]")
 
@@ -631,13 +658,14 @@ do
 		for _, phrase in ipairs(ASK.pleasePhrases) do
 			if Mark(words, phrase, covered) then pleased = true end
 		end
-		local strict, loose = {}, nil
+		local strict, loose, everyday = {}, nil, false
 		-- A linked item with a buff's name on it is a potion, a book or a ring.
 		local item = text:find("|Hitem:", 1, true) ~= nil
 		for _, buff in ipairs(ns.GetClassBuffs(ns.PlayerClass()) or {}) do
 			if ns.IsBuffKnown(buff) and not item then
 				local strength, at = Names(words, lowered, buff, covered, strict)
 				found[buff.key] = strength
+				everyday = everyday or strength == "everyday"
 				if strength == "loose" or strength == "tactic" then
 					loose = loose or {}
 					loose[buff.key] = at
@@ -659,20 +687,22 @@ do
 			if not alone then found[key] = nil end
 		end
 		-- "Buff" names all of yours, unless another class is the one called; not
-		-- the one it is for ("buff for the warrior pls").
+		-- the one it is for ("buff for the warrior pls"), nor the speaker's own
+		-- ("can a warrior get a buff?").
 		local called, yours = false, false
 		for i, word in ipairs(words) do
 			if ASK.generic[word] then generic, covered[i] = true, true end
 			local class = ASK.classes[word]
-			if class and words[i - 1] ~= "for" and words[i - 2] ~= "for" then
+			if class and words[i - 1] ~= "for" and words[i - 2] ~= "for" and class ~= ClassOf(guid) then
 				called, yours = true, yours or class == ns.PlayerClass()
 			end
 		end
 		-- Nothing but names and filler; and nothing but names and small words,
 		-- which is what a nickname, "buff" or a looser word may stand beside.
 		-- Another class's nickname is small in a message that asks ("int and
-		-- fort pls"), and so is what joins it to the one before.
-		local only, small = true, true
+		-- fort pls"), and so is what joins it to the one before. An everyday word
+		-- makes it more than names: "bom buff!" says that it was a good one.
+		local only, small = not everyday, true
 		for i, word in ipairs(words) do
 			if not covered[i] and not Among(ASK.filler, word) and not ASK.classes[word] and not YourClass(word) then
 				only = false
@@ -785,7 +815,7 @@ do
 			ns.askScan.own = ns.askScan.own + 1
 			return
 		end
-		local keys = Asks(text, channel)
+		local keys = Asks(text, channel, guid)
 		if not keys then return end
 		local now = GetTime()
 		local short = ShortName(sender)

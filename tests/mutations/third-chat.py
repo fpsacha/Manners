@@ -88,11 +88,26 @@ mutate("Ask.lua",
        expect=OWN + " (enUS)", script=S)
 ALOUD = N + "a polite line said aloud asks the one it names"
 mutate("Requests.lua",
-       "\t\tif wanted and (channel == \"WHISPER\" or whom == nil\n"
-       "\t\t\tor SameName(FirstName(whom) or whom, plain(UnitName(\"player\")))) then\n",
-       "\t\tif wanted then\n",
+       "\t\t\tif name == nil or SameName(name, plain(UnitName(\"player\")))\n",
+       "\t\t\tif true or SameName(name, plain(UnitName(\"player\")))\n",
        "third-chat: a line to somebody else asks you",
        expect=ALOUD, script=S)
+mutate("Requests.lua",
+       "\t\t\t\treturn asked\n\t\t\tend\n\t\t\treturn nil\n",
+       "\t\t\t\treturn asked\n\t\t\tend\n",
+       "third-chat: a line to somebody else is read by its words",
+       expect=N + "a polite line said aloud is for the one it names (enUS)", script=S)
+CALLED = N + "a polite line that calls you by your class, or by nothing, is yours"
+mutate("Requests.lua",
+       "\t\t\twhile called[at] and Among(ASK.greeting, called[at]) do at = at + 1 end\n",
+       "",
+       "third-chat: a hello in the name's place is somebody else",
+       expect=CALLED, script=S)
+mutate("Requests.lua",
+       "\t\t\t\tor ASK.classes[name] == ns.PlayerClass() or YourClass(name) then\n",
+       "\t\t\t\tthen\n",
+       "third-chat: your class in the name's place is somebody else",
+       expect=CALLED, script=S)
 
 # ------------------------------------------------------- words for other things
 GROUP = N + "wisdom, might and spirit asked for in your group are heard"
@@ -127,6 +142,22 @@ mutate("Requests.lua",
        "\"prayer of shadow protection\", \"~shadow\" },\n",
        "third-chat: need shadow priest asks for Shadow Protection",
        expect=N + "a priest's shadow and a druid's mark stay tactics in a group", script=S)
+OFFER = N + "need said of those it is said to offers a buff"
+mutate("Requests.lua",
+       "\t\t\tif word == \"need\" and (who == \"you\" or who == \"u\") then\n",
+       "\t\t\tif false then\n",
+       "third-chat: you need buffs? asks for them",
+       expect=OFFER, script=S)
+mutate("Requests.lua",
+       "\t\t\tlocal who = words[i - 1] == \"guys\" and words[i - 2] or words[i - 1]\n",
+       "\t\t\tlocal who = words[i - 1]\n",
+       "third-chat: you guys need buffs? asks for them",
+       expect=OFFER, script=S)
+mutate("Requests.lua",
+       "\t\tlocal questioned = marked and not offers and",
+       "\t\tlocal questioned = marked and",
+       "third-chat: you need int? asks for Intellect",
+       expect=OFFER, script=S)
 
 # ------------------------------------------------------------ other languages
 ARTICLE = N + "a buff asked for with its article "
@@ -229,10 +260,15 @@ mutate("Requests.lua",
        "third-chat: priest buff pls asks a mage",
        expect=CLASS, script=S)
 mutate("Requests.lua",
-       "\t\t\tif class and words[i - 1] ~= \"for\" and words[i - 2] ~= \"for\" then\n",
-       "\t\t\tif class then\n",
+       "\t\t\tif class and words[i - 1] ~= \"for\" and words[i - 2] ~= \"for\" and class",
+       "\t\t\tif class and class",
        "third-chat: a buff for the warrior asks a warrior",
        expect=CLASS, script=S)
+mutate("Requests.lua",
+       " and class ~= ClassOf(guid) then\n",
+       " then\n",
+       "third-chat: a warrior asking for a buff calls for a warrior's",
+       expect=N + "somebody who names their own class asks for themselves", script=S)
 mutate("Requests.lua",
        " and not ASK.classes[word] and not YourClass(word) then\n",
        " and not ASK.classes[word] then\n",
@@ -270,6 +306,22 @@ mutate("Requests.lua",
        "\t\t\t\tcounts = small and (pleased or opens or questioned)\n",
        "third-chat: bom? in Portuguese asks for Might",
        expect=EVERYDAY + "(ptBR)", script=S)
+
+mutate("Requests.lua",
+       "\t\tlocal only, small = not everyday, true\n",
+       "\t\tlocal only, small = true, true\n",
+       "third-chat: bom buff! asks for a buff",
+       expect=EVERYDAY + "(ptBR)", script=S)
+mutate("Requests.lua",
+       "\t\tif english then known.fold = nil end\n",
+       "",
+       "third-chat: a Portuguese there is Arcane Intellect",
+       expect=N + "a Portuguese word for there is no Arcane Intellect", script=S)
+mutate("Requests.lua",
+       "\"também\", \"tambem\", \"aí\", ",
+       "\"também\", \"tambem\", ",
+       "third-chat: a Portuguese there hides the buff beside it",
+       expect=N + "a Portuguese word for there is a small word", script=S)
 
 # ---------------------------------------------------- the half minute near you
 STAYED = N + "whoever stayed near is asked as the wait ends "

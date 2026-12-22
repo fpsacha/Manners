@@ -183,6 +183,23 @@ for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "itIT", "ptBR", "koKR"
 			end
 		end
 	end)
+	-- The same lines aloud, for a buff of one word where the language has one:
+	-- short enough, with their please, for the rules about words to take too.
+	scenario = "third-chat: a polite line said aloud is for the one it names (" .. locale .. ")"
+	listening(scenario, on(DRUID, locale), function(ns, heard)
+		local buff = ns.BuffName(ns.FindBuff("DRUID", "thorns"))
+		local lines = { ns.Ask.LINES.moment, ns.Ask.LINES.may, ns.Ask.LINES.mind }
+		for _, line in ipairs(ns.Ask.POOL) do lines[#lines + 1] = line end
+		for _, line in ipairs(lines) do
+			for name, want in pairs({ Bram = "nothing", ["Bram Bold"] = "nothing", Mort = "thorns" }) do
+				local text = said(ns, line, buff, name)
+				local got = heard(text, "SAY")
+				if got ~= want then
+					fail(scenario, ("%q asks for %s, not %s"):format(shown(text), got, want))
+				end
+			end
+		end
+	end)
 end
 do
 	local scenario = "third-chat: an English Manners is understood on a German client"
@@ -213,6 +230,12 @@ do
 	end)
 end
 
+reads("third-chat: a polite line that calls you by your class, or by nothing, is yours", DRUID, {
+	{ "SAY", "thorns", "Druid, may I ask you for Thorns, please?", "hey, may I ask you for Thorns, please?",
+		"Hey Mort, may I ask you for Thorns, please?" },
+	{ "SAY", "nothing", "Priest, may I ask you for Thorns, please?", "Hey Bram, may I ask you for Thorns, please?" },
+})
+
 -- ------------------------------------------------------- words for other things
 reads("third-chat: wisdom, might and spirit asked for in your group are heard", PALADIN, {
 	{ "PARTY", "wisdom", "wisdom pls", "can I get wisdom please", "need wisdom", "can i have wisdom", "bow pls" },
@@ -230,6 +253,13 @@ reads("third-chat: a priest's shadow and a druid's mark stay tactics in a group"
 	{ "RAID", "shadow", "shadow prot pls" },
 	{ "RAID", "nothing", "need shadow priest", "shadow pls", "release spirit pls", "spirit?" },
 	{ "SAY", "shadow", "shadow pls" },
+})
+
+reads("third-chat: need said of those it is said to offers a buff", MAGE, {
+	{ "PARTY", "nothing", "you guys need buffs?", "you guys need buffs", "you guys need int", "you guys need int?",
+		"you need buffs?", "u need buff", "hey, you need int?" },
+	{ "PARTY", "any", "need buffs guys?", "guys, need buffs pls", "guys need buffs?" },
+	{ "PARTY", "intellect", "hey guys need int", "i need int" },
 })
 
 -- ------------------------------------------------------------ other languages
@@ -318,6 +348,22 @@ reads("third-chat: a buff asked of another class is not asked of you", MAGE, {
 	{ "SAY", "any", "mage buff pls", "any mage buffs?", "mage and priest buffs pls", "buff for the warrior pls", "buff pls" },
 	{ "SAY", "intellect", "mage int" },
 })
+do
+	local scenario = "third-chat: somebody who names their own class asks for themselves"
+	listening(scenario, MAGE, function(_, heard)
+		Mock.guids = { ["Player-1-nameplate1"] = { class = "WARRIOR", name = "Anna", realm = "" } }
+		for text, want in pairs({ ["buff warrior pls"] = "any", ["warrior buff pls"] = "any",
+			["can a warrior get a buff?"] = "any", ["can you buff the warrior?"] = "any",
+			["priest buff pls"] = "nothing", ["any priest buffs?"] = "nothing", ["buffs priest pls"] = "nothing" }) do
+			local got = heard(text)
+			if got ~= want then fail(scenario, ("%q from a warrior asks for %s, not %s"):format(text, got, want)) end
+		end
+		Mock.guids = { ["Player-1-nameplate1"] = { class = "PRIEST", name = "Anna", realm = "" } }
+		if heard("buff warrior pls") ~= "nothing" then
+			fail(scenario, "a priest calling for a warrior's buff is taken for asking you")
+		end
+	end)
+end
 reads("third-chat: your class called by its name on this client", on(MAGE, "deDE", { called = { MAGE = "Magier" } }), {
 	{ "SAY", "any", "Magier, buff bitte" },
 	{ "SAY", "intellect", "Magier int bitte" },
@@ -344,15 +390,26 @@ reads("third-chat: a buff somebody says they got is not asked for", MAGE, {
 	{ "SAY", "any", "got buffs?" },
 })
 reads("third-chat: a nickname that is an everyday word asks for nothing alone (ptBR)", on(PALADIN, "ptBR"), {
-	{ "PARTY", "nothing", "bom", "Bom!", "bom?", "o bom" },
+	{ "PARTY", "nothing", "bom", "Bom!", "bom?", "o bom", "bom buff", "Bom buff!", "buff bom" },
 	{ "PARTY", "might", "bom pls", "bom por favor" },
+	{ "PARTY", "might+kings", "bom kings pls" },
 })
 reads("third-chat: a nickname that is an everyday word asks for nothing alone (frFR)", on(PRIEST, "frFR", { keys = { "fortitude" } }), {
-	{ "PARTY", "nothing", "fort", "Fort !", "c'est fort ?" },
+	{ "PARTY", "nothing", "fort", "Fort !", "c'est fort ?", "buff fort", "Fort buff !" },
 	{ "PARTY", "fortitude", "fort svp", "fort ?" },
 })
 reads("third-chat: the same nickname alone still asks in English", PALADIN, {
 	{ "PARTY", "might", "bom", "bom?" },
+})
+
+reads("third-chat: a Portuguese word for there is no Arcane Intellect", MAGE, {
+	{ "SAY", "nothing", "aí", "aí?", "aí pls", "e aí" },
+	{ "SAY", "intellect", "ai pls" },
+})
+reads("third-chat: a Portuguese word for there is a small word", on(MAGE, "ptBR"), {
+	{ "PARTY", "nothing", "aí", "aí?", "buff aí" },
+	{ "PARTY", "any", "buff aí por favor", "um buff aí pls" },
+	{ "PARTY", "intellect", "int aí por favor" },
 })
 
 -- ---------------------------------------------------- the half minute near you

@@ -84,7 +84,7 @@ mutate("Requests.lua",
 
 # A question about a buff taken for a question asking for it.
 mutate("Requests.lua",
-       "\t\tlocal questioned = marked and not Among(ASK.question, words[first])\n",
+       "\t\tlocal questioned = marked and not offers and not Among(ASK.question, words[first])\n",
        "\t\tlocal questioned = marked\n",
        "questions about a buff ask for it",
        expect="only whole words and real requests count",
