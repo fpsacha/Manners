@@ -510,7 +510,7 @@ do
 	if ns.Courtesy.frame ~= serviceFrame or not (serviceFrame.events and next(serviceFrame.events)) then
 		fail(scenario, "Services did not resume on its existing frame")
 	end
-	ns.Courtesy.CastWentOut(130)
+	ns.Courtesy.CastWentOut(11417)
 	if served ~= 0 or inFlight.keys["courtesy:portal:11417"] ~= true then
 		fail(scenario, "a service cast from before suspension completed after resume")
 	end
