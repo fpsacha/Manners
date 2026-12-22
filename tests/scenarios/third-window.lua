@@ -13,7 +13,8 @@ local fail, load, drive = H.fail, H.load, H.drive
 dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
-local TOUCHED = { "C_AddOns", "ChatFrameUtil", "ChatFrame_OpenChat", "GetCVar", "IsSpellKnown", "IsPlayerSpell" }
+local TOUCHED = { "C_AddOns", "ChatFrameUtil", "ChatFrame_OpenChat", "GetCVar", "IsSpellKnown", "IsPlayerSpell",
+	"GetCursorPosition" }
 
 -- One session with the window open on opts.page as opts.class, every spell
 -- known unless opts.known says which; body(ns, UI).
@@ -249,10 +250,29 @@ do
 		local count = 0
 		for _, b in ipairs(search.buttons) do if b:IsShown() then count = count + 1 end end
 		if marked(UI) ~= count then fail(scenario, "Down ran past the last of " .. count .. ": " .. tostring(marked(UI))) end
-		-- The pointer moves the same mark.
+		-- The pointer moves the same mark, once it moves: a list that opens
+		-- under a resting one leaves Enter its first result.
+		local x = 300
+		_G.GetCursorPosition = function() return x, 200 end
+		type_(UI, "sound")
 		local second = search.buttons[2]
+		local function frame()
+			local update = second:GetScript("OnUpdate")
+			if update then update(second, 0.02) end
+		end
 		second:GetScript("OnEnter")(second)
+		frame()
+		if marked(UI) ~= 1 then fail(scenario, "a resting pointer took the mark to " .. tostring(marked(UI))) end
+		x = 302
+		frame()
 		if marked(UI) ~= 2 then fail(scenario, "the pointer on the second result marks " .. tostring(marked(UI))) end
+		key(UI, "DOWN")
+		frame()
+		if marked(UI) ~= 3 then fail(scenario, "the pointer left on the second result took the mark back from the keys") end
+		key(UI, "UP")
+		second:GetScript("OnLeave")(second)
+		x = 304
+		frame()
 		local chosen
 		local real = UI.Choose
 		UI.Choose = function(ref) chosen = ref end
@@ -326,6 +346,12 @@ do
 		down(f, "ESCAPE")
 		if f._propagate ~= was or not results:IsShown() then fail(scenario, "Escape was taken in a fight") end
 		Mock.inCombat = false
+		-- Words typed over it make another list: the button opens its own again.
+		type_(UI, "sound")
+		press(UI.footer.changed)
+		if not (results:IsShown() and UI.search.changed) then
+			fail(scenario, "over a typed search What I changed only shut the list")
+		end
 	end)
 end
 
@@ -726,6 +752,29 @@ do
 		note:Refresh()
 		if face(card.who) ~= FRIZ or face(note.text) ~= FRIZ then fail(scenario, "the next Latin name keeps the Cyrillic cut") end
 		Page.PromptNow, Page.RightNow = real, now
+		-- A profile named so: at the top, in the sidebar, in its list, and in
+		-- what is asked before it goes.
+		ns.db.GetCurrentProfile = function() return ANNA end
+		ns.OpenOptions("profiles", true)
+		UI.Refresh()
+		local pick = UI.RowFor("profiles.choose")
+		if face(UI.header.who) ~= FRIZ_CYR then fail(scenario, "the top of the window draws the profile in " .. tostring(face(UI.header.who))) end
+		if face(UI.side.buttons.profiles.sub) ~= FRIZ_CYR then
+			fail(scenario, "the sidebar draws the profile in " .. tostring(face(UI.side.buttons.profiles.sub)))
+		end
+		if not pick then
+			fail(scenario, "SKIPPED -- no list of profiles")
+		else
+			pick:Refresh()
+			if not (pick.value:GetText() or ""):find(ANNA, 1, true) then
+				fail(scenario, "SKIPPED -- the list of profiles says " .. tostring(pick.value:GetText()))
+			elseif face(pick.value) ~= FRIZ_CYR then
+				fail(scenario, "the list draws the profile in " .. tostring(face(pick.value)))
+			end
+		end
+		local m = W.Modal(UI.frame, ANNA .. "?", function() end, function() end)
+		if face(m.text) ~= FRIZ_CYR then fail(scenario, "a question draws it in " .. tostring(face(m.text))) end
+		m.no:Click()
 	end)
 end
 

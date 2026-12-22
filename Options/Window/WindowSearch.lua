@@ -230,14 +230,28 @@ local function FillResult(b, hit)
 	b.where:SetText(where)
 end
 
+local function Cursor()
+	if type(GetCursorPosition) == "function" then return GetCursorPosition() end
+end
+
 -- The result at `i` is the one Enter takes: a gold edge and the wash say so.
 local function PointAt(i)
 	search.at = i
+	search.x, search.y = Cursor()
 	for n, b in ipairs(search.buttons) do
 		b.mark:SetShown(n == i)
 		b.hover:SetShown(n == i)
 	end
 end
+
+-- The pointer on a result marks it, once it has moved since the mark last did:
+-- a list that opens under a resting pointer leaves Enter its first result.
+local function PointerOn(b)
+	local x, y = Cursor()
+	if x ~= search.x or y ~= search.y then PointAt(b.number) end
+end
+
+local function PointerOff(b) b:SetScript("OnUpdate", nil) end
 
 -- How many results the list shows.
 local function Listed()
@@ -297,6 +311,7 @@ function UI.RunSearch()
 	-- One more than the list shows, to know whether there are more.
 	local found = ns.WindowSearch.Find(text, Entries(), MAX_RESULTS + 1) or {}
 	search.found = found
+	search.changed = nil
 	ShowResults(found)
 end
 
@@ -440,7 +455,10 @@ local function ResultButton(panel, i)
 	b.where:SetWordWrap(false)
 	b:SetScript("OnClick", UI.Guarded(function(self) if self.ref then UI.Choose(self.ref) end end))
 	-- One mark for the keys and the pointer: whichever moved it last.
-	b:SetScript("OnEnter", function() PointAt(i) end)
+	b.number = i
+	b:SetScript("OnEnter", function(self) self:SetScript("OnUpdate", PointerOn) end)
+	b:SetScript("OnLeave", PointerOff)
+	b:SetScript("OnHide", PointerOff)
 	b:Hide()
 	return b
 end

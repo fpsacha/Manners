@@ -222,7 +222,7 @@ local function PaintWho()
 	local profile = ns.db and ns.db.GetCurrentProfile and ns.db:GetCurrentProfile()
 	local text = name
 	if type(profile) == "string" and profile ~= "" then text = (name ~= "" and (name .. " \194\183 ") or "") .. profile end
-	header.who:SetText(text)
+	ns.WindowWidgets.SetName(header.who, text)
 	local coords = class and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]
 	if coords then
 		header.classIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CharacterCreate-Classes")
@@ -914,7 +914,7 @@ local function PaintPageButton(b, page, y, compact)
 	local height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
 	local profile = b.id == "profiles" and ProfileName() or nil
 	if profile then
-		b.sub:SetText(profile)
+		ns.WindowWidgets.SetName(b.sub, profile)
 		b.sub:Show()
 		height = height + math.ceil(UI.TextHeight(b.sub, 13)) - 2
 	else

@@ -327,9 +327,10 @@ function W.Text(parent, font, c, layer)
 	return fs
 end
 
--- A text with a player's name in it: a name in Cyrillic is drawn in the font's
--- Cyrillic cut where the font has none of its letters (Prompt/Text.lua,
--- FaceFor), and the next one in Latin letters in the font itself again.
+-- A text with a player's or a profile's name in it: a name in Cyrillic is drawn
+-- in the font's Cyrillic cut where the font has none of its letters
+-- (Prompt/Text.lua, FaceFor), and the next one in Latin letters in the font
+-- itself again.
 function W.SetName(fs, text)
 	local path, size, flags = fs:GetFont()
 	fs.nameBase = fs.nameBase or path
@@ -544,7 +545,7 @@ function W.Modal(parent, text, onYes, onNo, yesLabel)
 		modals[parent] = m
 	end
 	m.answered, m.onYes, m.onNo, m.row = false, onYes, onNo, pending
-	m.text:SetText(text or "")
+	W.SetName(m.text, text or "")
 	local width = math.max(90, W.ButtonLabel(m.yes, yesLabel or YES, 24), W.ButtonLabel(m.no, NoLabel(), 24))
 	m.yes:SetWidth(width)
 	m.no:SetWidth(width)

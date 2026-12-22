@@ -281,7 +281,8 @@ KIND.select = {
 		-- What its longest choice needs, for a layout that lines up two
 		-- dropdowns (WindowPage.lua, MatchFields).
 		row.fieldNeed = math.ceil(Widest(row)) + 52
-		row.value:SetText(W.WithIcon(ChoiceLabel(row)))
+		-- A profile may be named in Cyrillic.
+		W.SetName(row.value, W.WithIcon(ChoiceLabel(row)))
 		TextColour(row.value, row.off and T.dim or T.ink)
 		-- The tint is what colours the arrow, so greying it out takes the tint.
 		row.chevron:SetDesaturated(row.off and true or false)

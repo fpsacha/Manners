@@ -79,9 +79,19 @@ mutate(SEARCH,
        "third-window: Enter takes the first whatever is marked",
        expect=WALK, script=S)
 mutate(SEARCH,
-       "\tb:SetScript(\"OnEnter\", function() PointAt(i) end)\n",
+       "\tb:SetScript(\"OnEnter\", function(self) self:SetScript(\"OnUpdate\", PointerOn) end)\n",
        "\tb:SetScript(\"OnEnter\", function(self) self.hover:Show() end)\n",
        "third-window: the pointer leaves the mark where the keys had it",
+       expect=WALK, script=S)
+mutate(SEARCH,
+       "\tif x ~= search.x or y ~= search.y then PointAt(b.number) end\n",
+       "\tif x or y then PointAt(b.number) end\n",
+       "third-window: a list opened under a resting pointer gives Enter that result",
+       expect=WALK, script=S)
+mutate(SEARCH,
+       "\tsearch.x, search.y = Cursor()\n",
+       "",
+       "third-window: where the pointer was when the mark moved is not kept",
        expect=WALK, script=S)
 BACK = P + "back in the box its words are chosen and its list is there again"
 mutate(SEARCH,
@@ -99,6 +109,11 @@ mutate(CHROME,
        "\t\tif UI.search.changed and UI.search.results:IsShown() then UI.CloseResults() else UI.ShowChanged() end\n",
        "\t\tUI.ShowChanged()\n",
        "third-window: a second press of What I changed opens it again",
+       expect=AWAY, script=S)
+mutate(SEARCH,
+       "\tsearch.found = found\n\tsearch.changed = nil\n",
+       "\tsearch.found = found\n",
+       "third-window: over a typed search What I changed only shuts the list",
        expect=AWAY, script=S)
 mutate(SEARCH,
        "\tpanel:SetScript(\"OnShow\", function() cover:Show() end)\n",
@@ -301,6 +316,26 @@ mutate(WIDGETS,
        "\t\tW.SetName(row.text, W.Trim(W.Name(row)))\n",
        "\t\trow.text:SetText(W.Trim(W.Name(row)))\n",
        "third-window: a page's line draws empty boxes",
+       expect=CYRILLIC, script=S)
+mutate(CHROME,
+       "\tns.WindowWidgets.SetName(header.who, text)\n",
+       "\theader.who:SetText(text)\n",
+       "third-window: the top of the window draws empty boxes for the profile",
+       expect=CYRILLIC, script=S)
+mutate(CHROME,
+       "\t\tns.WindowWidgets.SetName(b.sub, profile)\n",
+       "\t\tb.sub:SetText(profile)\n",
+       "third-window: the sidebar draws empty boxes for the profile",
+       expect=CYRILLIC, script=S)
+mutate(CHOICE,
+       "\t\tW.SetName(row.value, W.WithIcon(ChoiceLabel(row)))\n",
+       "\t\trow.value:SetText(W.WithIcon(ChoiceLabel(row)))\n",
+       "third-window: a dropdown draws empty boxes for the profile",
+       expect=CYRILLIC, script=S)
+mutate(WIDGETS,
+       "\tW.SetName(m.text, text or \"\")\n",
+       "\tm.text:SetText(text or \"\")\n",
+       "third-window: a question draws empty boxes for the profile",
        expect=CYRILLIC, script=S)
 mutate(WIDGETS,
        "\tfs.nameBase = fs.nameBase or path\n",
