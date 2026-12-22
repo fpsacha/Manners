@@ -19,7 +19,7 @@
 ### In a fight
 - **The cure button** names who needs it, the debuff, and what to press.
 - **The combat prompt** says why each card lit, and shows none for a spell the game would refuse.
-- **Resource and recovery** offers only spells that fill the bar you see. Cards for spells that give something else, such as Holy Shock's holy power on retail, are gone.
+- **Cards for low mana, rage or energy** offer only spells that fill that bar. The ones for spells that give something else, such as Holy Shock's holy power on retail, are gone.
 - **Read Leyline** (WoW Forever, off), under *Racial abilities*: a Skyborne with a mana bar sees it below half mana.
 
 ### Fixes
