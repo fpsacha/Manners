@@ -141,6 +141,8 @@ local function addGeometry(f)
 	f.IsKeyboardEnabled = function(self) return self._keyboard == true end
 	f.SetPropagateKeyboardInput = function(self, on) self._propagate = on and true or false end
 	f.SetHitRectInsets = function(self, l, r, t, b) self._hitRect = { l, r, t, b } end
+	-- Whether a disabled button still runs its OnEnter (off until asked for).
+	f.SetMotionScriptsWhileDisabled = function(self, on) self._motionWhileOff = on and true or false end
 	f.IsMouseOver = function(self) return self._mouseOver == true end
 	after(f, "RegisterEvent", function(self, event)
 		self._events = self._events or {}
@@ -251,7 +253,12 @@ local function addText(f)
 	f.GetStringHeight = function(self)
 		local n = numLines(self)
 		if n == 0 then return 0 end
-		return n * fontSize(self) + (n - 1) * (self._spacing or 0)
+		local full = n * fontSize(self) + (n - 1) * (self._spacing or 0)
+		-- A string held to a height answers what is drawn within it, as the
+		-- client's does: Blizzard_ItemUpgradeUI.lua measures its "truncated
+		-- height" so, and takes the height off (0) before it measures afresh.
+		local held = self._height or 0
+		return held > 0 and math.min(full, held) or full
 	end
 	-- An edit box tells its scripts about every change of text, the
 	-- client's own SetText included (userInput false).

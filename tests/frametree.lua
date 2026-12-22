@@ -320,7 +320,11 @@ function W.FontString(f)
 	if not f.GetMaxLines then f.GetMaxLines = function(self) return self._maxLines or 0 end end
 	wrap(f, "SetNonSpaceWrap", function(self, v) self._ft.nonSpaceWrap = v and true or false end)
 	-- Answered from the same lines the renderer draws, as the width is.
-	f.GetStringHeight = function(self) return FT.textHeight(self) end
+	-- Held to a height, it answers what is drawn within it (mockwidgets.lua).
+	f.GetStringHeight = function(self)
+		local full, held = FT.textHeight(self), self._height or 0
+		return held > 0 and math.min(full, held) or full
+	end
 	f.GetNumLines = function(self) return #(FT.textLines(self)) end
 end
 

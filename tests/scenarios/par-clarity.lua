@@ -274,12 +274,17 @@ do
 		state.resting = true
 		ns.db.profile.filters.quietInTowns = true
 		local UI = ns.WindowUI
-		for _, page in ipairs({ "general", "who", "when", "diagnostics" }) do
+		for _, page in ipairs({ "general", "who", "when" }) do
 			ns.OpenOptions(page)
 			if UI.strip.kind ~= "placeheld" or not tostring(UI.strip.line):find("Offer nothing in cities and inns", 1, true) then
 				fail(scenario, page .. "'s strip says " .. tostring(UI.strip.line))
 			end
 		end
+		-- Diagnostics says it in its panel, over every tab, and once.
+		ns.OpenOptions("diagnostics")
+		local said = UI.RowFor("diagnostics.holdDiag").line:GetText() or ""
+		if not said:find("Offer nothing in cities and inns", 1, true) then fail(scenario, "Diagnostics' panel says " .. said) end
+		if UI.strip.line ~= nil then fail(scenario, "Diagnostics says it twice: " .. tostring(UI.strip.line)) end
 		ns.db.profile.filters.quietInTowns = false
 		ns.RefreshOptionsDisplay()
 		if UI.strip.kind == "placeheld" then fail(scenario, "the rule off, and the strip still says it") end

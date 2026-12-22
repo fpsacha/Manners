@@ -195,7 +195,7 @@ local function bothFixes(scenario, ns, UI, want)
 	emptyPrompt(ns)
 	ns.RefreshOptionsDisplay()
 	local hero = UI.RowFor("diagnostics.holdDiag")
-	if not hero.fixBox:IsShown() or text(hero.fix.label) ~= want then
+	if not hero.fix:IsShown() or text(hero.fix.label) ~= want then
 		fail(scenario, "Diagnostics offers " .. tostring(text(hero.fix.label)) .. ", not " .. want)
 	end
 	return row, hero
@@ -256,7 +256,7 @@ do
 			fail(scenario, "after the press the launcher says " .. tostring(select(2, ns.LauncherState())))
 		end
 		if text(hero.fix.label) == ns.L["Turn on %s"]:format(ns.BuffName(ns.FindBuff("MAGE", "intellect")))
-			and hero.fixBox:IsShown() then
+			and hero.fix:IsShown() then
 			fail(scenario, "the button stays once it is on")
 		end
 	end)
