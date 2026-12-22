@@ -92,9 +92,8 @@ early: `lint` alone, then `validate`, `harness`, `anchors`, `locales`,
 Every step runs whatever the others said, so one run lists everything red, and
 under each red step is the command that shows it alone. It does not run the
 mutations (`selftest.yml` does, on GitHub) and nothing in the game: that is
-`RELEASE-CHECK.md`. Measured at `--jobs 6` with other work on the machine: 105
-steps in 10 min 39 s (the scenarios 437 s, the contrast audit 127 s, the
-fuzzer 28 s).
+`RELEASE-CHECK.md`. Without the other clients' whole suites it took 10 min
+39 s at `--jobs 6`; with them about forty.
 
 As each step ends it prints `PASS` or `FAIL`, its seconds and its own verdict
 line (`RESULT: all checks passed`, `failures: 0`, `errors: 0`). Then, for each
@@ -121,8 +120,7 @@ file. Each client file keeps its own process, log and verdict. The full
 checks retain their separate phases.
 
 Two things it is not. It is not the full mutation run: `python
-tests/selftest.py` is still what a change is finished against and what is run
-before a release (RELEASING.md); `--anchors` only proves every mutation still
+tests/selftest.py` runs at night on GitHub (`selftest.yml`); `--anchors` only proves every mutation still
 finds the text it changes. And `--flavours` is not the whole suite as another
 client: that is `python tests/runscenarios.py --flavour X`, a diagnostic whose
 reds are mostly fixtures written for Camelot, and `--baseline` there prints
@@ -377,15 +375,11 @@ python tools/release.py 1.8.0-beta.1 --coauthor "<name> <address>"
 ```
 
 Before it: write the notes under `## Unreleased` at the top of `CHANGELOG.md`.
-The full mutation selftest runs on GitHub (`selftest.yml`, 48 parts, nightly
-and on demand for a branch: `gh workflow run
-selftest.yml --ref <branch>`); the preflight reads its newest green run of a
-commit this one holds (master's, or a branch's proven before it was merged)
-and runs here only `tests/selftest.py --changed <that commit>`, or nothing
-when that run was of this very commit. It stops when no such run exists (`gh
-workflow run selftest.yml` starts one). `--skip-selftest` is for a full run
-made by hand instead. Before any of it, the author's five minutes in the game:
-`RELEASE-CHECK.md`.
+The full mutation selftest runs on GitHub (`selftest.yml`, 48 parts, at night and on
+demand: `gh workflow run selftest.yml --ref <branch>`), and a release does not wait for
+it. With `--full` the preflight reads its newest green run of a commit this one holds and
+runs here only `tests/selftest.py --changed <that commit>`; it stops when there is no such
+run, unless `--skip-selftest` says the full run was made by hand.
 
 Preflight, read-only; nothing changes unless every check passes:
 
@@ -397,10 +391,8 @@ Preflight, read-only; nothing changes unless every check passes:
 - origin's master is already in this branch (`git ls-remote`, no fetch);
 - the tag `vX.Y.Z` exists neither here nor on origin;
 - CI (`ci.yml`) passed on this commit, waited for while it runs; only a commit
-  CI has not passed (unpushed or red) runs `python tools/check.py --release`
-  here instead (its lines shown as it runs; about ten minutes). It was
-  `--anchors` alone: a release of unpushed work was then checked by nothing
-  but the anchors.
+  CI has not passed (unpushed or red) runs `python tools/check.py --quick`
+  here instead (a minute or two; `--release` with `--full`).
 
 A check that fails names the command that shows it alone. `--dry-run` ends
 with the exact list: every command the preflight ran (the `gh` reads, and
@@ -408,12 +400,15 @@ with the exact list: every command the preflight ran (the `gh` reads, and
 them) and every command a real run would run after it.
 
 After the version commit it waits for CI on it, except when that commit changes
-nothing but the version since a commit CI passed: then it tags at once. Pushing
+nothing but the version since a commit CI passed: then it tags at once. The day under the
+heading counts as the version, and `WhatsNew.lua` is left out of that look: it is the
+notes over again, and step 1 runs its scenario. Pushing
 the work before asking for a release is what makes both skips apply.
 
 Then, stopping at the first thing that fails:
 
-1. `python tests/setversion.py X.Y.Z`, then `python tests/validate.py`;
+1. `python tests/setversion.py X.Y.Z`, then `python tests/validate.py` and
+   `tests/scenarios/whatsnew.lua`;
 2. `git commit -a -m "Manners X.Y.Z"`, with `-m "Co-Authored-By: ..."` when
    `--coauthor` or the `MANNERS_COAUTHOR` environment variable gives one (the
    whole line, or just the name and address);
@@ -630,19 +625,24 @@ python tools/read_report.py --selftest    # on tests/fixtures/report-sample.txt
 ```
 
 It prints the version, the client line and the class, the category and the
-player's words, the errors grouped by where they came from with a count, the
+player's words, *why nothing was offered* (every line of the report that says a rule or a
+switch holds the prompt back, the last three reasons on the trail, the queue as it stood),
+*presses that came to nothing* (a count and the last reason for each person, and what was
+held off them), the errors grouped by where they came from with a count, the
 self-test's FAIL and WARN lines, the settings that differ from the defaults (the
 `MNR1:` string split on `;`), the five trail lines before and after each Mark
 this moment, and the last three fight summaries. `--selftest` asserts every part
 of that on a hand-written sample with every section, two marks and two errors,
-and exits 1 on a miss; `check.py --quick` and `--release` run it. Standard
+and exits 1 on a miss; `check.py --quick` and `--release` run it. A report
+from a client in another language says so: those two blocks read English lines. Standard
 library only.
 
 ## make_whatsnew.py
 
 Writes `WhatsNew.lua`, the notes behind the *What's new* fold at the foot of
 Home (Release notes and support), from the first four `## ` sections of `CHANGELOG.md` that hold an
-entry: per release its version, its date, each `###` title, and each entry as
+entry: per release its version, its date, each `###` title (of the three
+older ones their Highlights alone, or their first section), and each entry as
 its bold lead and first sentence in the game's colour codes. A release's date
 is the line in italics under its heading (`*14 November 2026*`), else the date
 of its tag, so run it in a clone that has the tags. `--check` exits 1 when the
@@ -654,7 +654,8 @@ once it has given it its version. An entry longer than 220 characters is cut at
 a word, before a bold or italic name it cannot finish. `--selftest` proves the
 cut and shortens the top section's entries, Unreleased or not, so a line that
 would show its asterisks to a player is red before the release, not during it.
-Standard library only.
+It also fails an entry about CI, mutations or baselines, a gap before the point after a
+bold lead, and more than twenty entries or 3,900 characters under Unreleased. Standard library only.
 
 ## maketocs.py
 
@@ -735,7 +736,7 @@ them at a release). The stills are 1280 wide, the animated ones 800:
 | `manners-yourself.png` | three prompts for "You": a mage's armor, a rogue's poison for the main hand, a mage's own Arcane Intellect |
 | `manners-options.png` | the options window on Home in the Simple view, for a mage with a key bound, with a ring on the Simple view switch and on Move |
 | `manners-options-wide.png` | the window dragged to 1236 x 720 on Buffs I give for a paladin, at the game's own size: What to cast and Buff order in two columns |
-| `manners-looks.png` | the same favour in each of the nineteen looks, named: Glass, the default, larger at the top, the other eighteen in six rows of three |
+| `manners-looks.png` | the same favour in each of the thirty looks, named: Glass, the default, larger at the top, the others shelf by shelf |
 | `manners-look-stormcaller.gif`, `manners-look-lightbringer.gif` | a buff landing in a look (`FILMS`): the favour waiting, held, then the landing every 0.04 s to 0.80 s, the last frame held; loops |
 | `manners-ledger.png` | the favour ledger with a day of ordinary play in it |
 | `manners-languages.png` | the prompt and its list in German, French and Simplified Chinese |
@@ -798,6 +799,7 @@ it claims:
   row's line, which the row is built to let the client cut and whose
   tooltip has it whole, is refused cut only in the face the published pictures
   are drawn in, Candara; in CI's wider DejaVu it is printed as a note);
+- the ledger's picture when its caption would lie across the window;
 - a translated line still in English;
 - a character the face would draw as a box, or no TrueType face at all.
 
@@ -905,7 +907,9 @@ The same for the favour ledger window (`/manners ledger`), importing
 `Ledger.lua`'s own entry points with days of play -- favours owed, returned and
 let go for each reason, gifts to the group and to strangers, a long name, a name
 with a realm, enough rows to scroll -- and opens the window on each tab, empty
-and switched off too. Every state is drawn in English, German and French, and
+and switched off too, with long names, favours nothing could be given for, Copy names and
+the small box of buffs given (`long`, `useless`, `copy`, `box`). A cut is measured at the
+window's own scale. Every state is drawn in English, German and French, and
 the addon measures its text with the renderer's font, so a label sized to its
 text is sized to what the picture draws. Strings the window cuts are listed on
 stdout.
@@ -929,7 +933,7 @@ points on one edge, which lands the same either way.
 The same for the options window, one picture a page, and a check of what it
 draws. `render_options.lua` loads the addon as a class in a language, opens the
 window on each page with `ns.OpenOptions(pageId)` and draws `ns.OptionsWindow`
-(820 x 600) with a margin of screen round it, framed wider if anything of the
+(1100 x 720) with a margin of screen round it, framed wider if anything of the
 window strays off it. The pages come in sidebar order from
 `ns.WindowLayout.groups`.
 
@@ -1325,7 +1329,8 @@ so the core is 128 texels, evens the light where an end may be cut back, darkens
 the well under the words if it is too light, cuts it into `Left`, `Middle` and
 `Right` TGAs under `Textures/Painted/<Key>/` and writes `Looks/PaintedData.lua`
 (every number as a share of the core's height). `python tools/make_painted_look.py
-<key> [--debug DIR]`, `--all`, `--check`. INTEGRATION.md is the recipe for wiring a
+<key> [--debug DIR]`, `--all`, `--check`. `band` in meta.json, 0 to 1, lays a soft dark
+backing of that strength under the lines. INTEGRATION.md is the recipe for wiring a
 look to it.
 
 ## make_neon_card.py
@@ -1495,7 +1500,7 @@ appended to `materials.lua` for another look.
 ## audit_look_contrast.py
 
 How well the words on every prompt look read, measured on the pictures. Each
-of the nineteen looks (`LOOKS` at the top of the script: a new look adds its
+of the thirty looks (`LOOKS` at the top of the script: a new look adds its
 key there) is taken through the moments that change what is behind
 its words or what colour they are (`tools/audit_look_contrast.lua`: every
 reason at rest in both palettes with a class's colour on the name, somebody
@@ -1520,7 +1525,7 @@ python tools/audit_look_contrast.py --json OUT.json # every measurement, with th
 The floors are 4.5:1 for the name, the reason line, a look's tags (the count,
 the key) and the list's rows, judged on the 10th percentile of the ring so
 one bright mote does not decide it; the lowest pixel is printed beside it.
-Minimal is measured over dusk, a bright world and a dark cave. All nineteen
+Minimal is measured over dusk, a bright world and a dark cave. All thirty
 looks at three sizes take about four minutes on two workers (`--jobs`);
 `--looks` splits it. A pass is necessary, not sufficient: the stand-in fonts
 are bolder than the game's and additive light is drawn dimmer. Needs scipy.
@@ -1946,7 +1951,9 @@ It holds the weapon enhancement items (poisons, stones, oils, lures) on the four
 
 It also holds Buffs.lua's table of how long each id lasts (`ns.SPELL_SECONDS`, in seconds, which a top-up's lead is worked out from) to the client's SpellMisc.DurationIndex and SpellDuration.Duration (a cast that only triggers its aura is the aura's; a weapon enhancement or scroll is its use spell's, else SpellItemEnchantment.Duration on Forever, else the length its tooltip names, since the Classic builds' enchantment table has no duration column, and for a spell with no SpellDuration row the `$<id>d` its tooltip cites): a FINDING for a number that differs, an id with no entry, an entry for an id the set does not hold, and ranks of one spell that differ. An id the client gives no length has no entry.
 
-`python tools/audit_ids.py -h` has the rest. Not part of `tools/check.py`; it downloads what it needs into a cache outside the repo.
+`python tools/audit_ids.py -h` has the rest. It also holds Cures.lua's debuffs never removed to each client: every id is
+the client's, and every Unstable Affliction whose text punishes the dispeller is listed. Not part of
+`tools/check.py`; it downloads what it needs into a cache outside the repo.
 
 ## audit_combat.py and make_combat_actions.py
 
@@ -1966,7 +1973,11 @@ options menu. Rank chains are kept separate when the same display name has
 different triggers. The self-heal and target-heal variants of one spell remain
 separate when their learned ranks differ, while equivalent defensive rows
 deduplicate by name. The generator refuses to write if any required client
-table is missing, rather than replacing a complete catalog with a partial one.
+table is missing, rather than replacing a complete catalog with a partial one. It runs
+Forever and Classic Era twice, each lending the other the spells one hides in a script,
+and writes what forbids a spell and what lets one through it (`lockout`, with `free`,
+`buff`, `shorter` and `eased`), `with`, `lasts` and `ingroup`, from the spells' and
+talents' own text and effects; `self` only where a spell has something for a friend.
 The generated file is shipped; the audit cache and full JSON reports remain
 outside the repository.
 
@@ -2103,7 +2114,8 @@ python tools/legacy_lines.py --check-other            # only say whether those a
 
 `RP.OTHER_KEYS` and `RP.OTHER_HASH` hold every set line and example line in every
 language, by the hash of the text, so a box one language's client filled is read
-by a client in another (`RP.InThisLanguage`).
+by a client in another (`RP.InThisLanguage`), the sets as they read before they were
+rewritten included. `--check` compares the ready-made sets' lines of every tag too.
 
 `python tools/legacy_lines.py -h` has the rest. Not part of `tools/check.py`; it needs git and lupa.
 
@@ -2145,7 +2157,11 @@ find which function a line of a scenario file sits in.
   Its `SHIPS` names every file, which `tests/validate.py` holds the folder to.
 - `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
   sources in `art/menu-icons/`.
+- `gemini.py`: a painting from words through the Gemini image API (`--out DIR --prefix NAME
+  --count 3 --aspect 1:1 --size 2K --prompt "..." [--ref picture.png]`). The key is
+  `GEMINI_API_KEY` in the environment, never printed.
 - `housekeeping.py`: what is left lying around (worktrees merged or holding uncommitted work,
   merged or stale branches, commits on no branch, untracked files at the root, what killed test
   runs left in the temporary folder; with `--github`, a nightly workflow that is red or has not been
-  green for two days, merged remote branches and `waiting` issues silent for seven days). Report only; CLAUDE.md's *Housekeeping* says what to do.
+  green for two days, merged remote branches, open issues nobody has answered or with no `player` label, and
+  `waiting` issues silent for seven days). Report only; CLAUDE.md's *Housekeeping* says what to do.

@@ -11,8 +11,8 @@ Before doing anything, read these files, in this order:
    rollback, what WoW Forever hides from addons, releasing, answering players).
 
 The topic files under `.claude/docs/` hold the detail for each area; `CLAUDE.md`
-lists them. Player reports are GitHub issues labelled `player`
-(`gh issue list --label player --state open`).
+lists them. Player reports are GitHub issues
+(`gh issue list --state open`).
 
 Most important rules: Manners stays small (nothing new ON by default); never
 name another addon anywhere; work in a git worktree, never on `master` in the
@@ -25,11 +25,9 @@ Where things live on this machine (`D:/Projects/WOW_Addons/`):
   (`git worktree add ../Manners-wt-<name> -b <name> master`). Remove it once its
   branch is merged (`git worktree remove`); the branch stays in git.
 - `Manners-wt-handdrawn/`: the owner's own hand-drawn look. Never touch it.
-- `.manners-selftest-tmp/`: scratch for test runs, and `looks-gemini/gemini.py`,
-  the script every painted look's `art/looks/*/prompt.py` calls. Keep it.
+- `.manners-selftest-tmp/`: scratch for test runs, and `looks-gemini/`, the paintings
+  not chosen. Keep that one. New art is painted with `tools/gemini.py`.
 - `GadgetzanBroker/`: a different project.
-- `Manners-menu-spec/`: the spec for the new options menu (`HANDOFF.md`, the
-  mockup, reference screens). Delete it once 1.15.19 ships.
 
 Keep it tidy: CLAUDE.md's *Housekeeping* section, and `python tools/housekeeping.py --github`
 at the start and the end of a session.

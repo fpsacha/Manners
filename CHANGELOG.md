@@ -3,46 +3,32 @@
 ## Unreleased
 
 ### Highlights
-- **Ask a whole class, not one person**: *What the ask says*, on Words and emotes, has a new line that names nobody: "Could any Priest here spare me Power Word: Fortitude?"
+- **Buffs you get in a fight count:** on WoW Forever and retail, Manners now offers one back as soon as the fight ends.
+- **A whole raid in a fight:** *In a fight, each press buffs the next person in line* now holds up to forty people, the tanks first, and a quick second press no longer uses up somebody's turn.
+
+### The options window
+- **Every page is shorter and plainer:** each thing is said once, and a choice shows only when it does something.
+- **Home** asks a new character two questions first, and says why the prompt is empty.
+- **The battleground switch** on When I hold back is turned round: it reads *Offer nothing in battlegrounds and arenas*, like the switches beside it. Your setting has not changed.
 
 ### Words and emotes
-- **`{class}`** works in every line you write: with a buff, in your own thank-yous and in *My own words* for an ask. It is their class.
-- **Ask in** has an emote beside the whisper and `/say`. A whisper stays the default.
+- **Ask a whole class:** *What the ask says* has a line that names nobody: "Could any Priest here spare me Power Word: Fortitude?" *Ask in* has an emote too.
+- **People who ask me in chat** understands far more of what people type, in every language Manners speaks.
+- **In character:** about 150 lines mended, so that each makes sense when it is said. `{class}` in a line you write is the other person's class.
 
 ### In a fight
-- **Read Leyline** (off), under *Racial abilities*: a Skyborne with mana sees it below half mana. *Read Leyline: mana below* sets the share.
+- **The cure button** names who needs it, the debuff, and what to press.
+- **The combat prompt** says why each card lit, and shows none for a spell the game would refuse.
+- **Read Leyline** (WoW Forever, off), under *Racial abilities*: a Skyborne with a mana bar sees it below half mana.
 
 ### Fixes
-- **"Manners could not tell who buffed you"** now says why. With friendly nameplates off, it names the button that turns them on.
-- **Nameplates that only show in a fight:** Manners now tells you when the game's *Always Show Nameplates* is off, which hid passers-by even with friendly nameplates on. The same button turns both on.
-- **A character that knows no buff yet** is told so when somebody buffs it, with what thanks them instead.
-- **Buffing back:** a buff the game refused no longer counts as given, so that person's next buff on you is a favour again.
-- **Offer to:** a favour is no longer promised on the prompt when *My group* or *Only me* keeps your buff from that person.
-- **Ask people for a buff I'm missing** (WoW Forever, retail) asks the people in your group too. Until now it only asked passers-by.
-- **Asking aloud:** a line that names nobody is not said again to the next one of that class for ten minutes, and *Ask for my missing buffs now* says so.
-- **Group summons, when they ask:** offered to a group member who is far away, which is who it is for.
-- **Burning Crusade:** a warlock in a party of three or more is offered the Soulwell, and trades a healthstone from the bags while it cools down. *Earth Shield* goes out at a rank a lower-level tank can take.
-- **Mists and retail:** a cast on yourself that lands on your whole party returns their favours too. On Mists, *Fear Ward* no longer counts as a buff for the whole group.
-- **Running out of mana** no longer makes Manners back off from the person you were buffing.
-- **A right-click skip** made while a scroll or an oil is being used stays when you move and the cast stops. Skipping one ticked elixir brings up the next.
-- **Companion pet** (WoW Forever): a pet you put away before switching this on no longer keeps every pet away.
-
-### Fixes in a fight
-- **In a fight, my key casts** works with the key of a bar button that holds the Manners macro, and on Classic Era, Burning Crusade and Mists it lists your whole spellbook.
-- **A class with no buffs to give**, such as a rogue, finds its actions on *In a fight*.
-- **Combat prompt:** it follows a new look, size or scale of the prompt at once. A second press of a heal no longer cuts that heal short, and an instant ability cast on yourself stops the cast under way first.
-- **Combat prompt:** a buff of yours that you refresh in a fight is still noticed when it is lost, and an enemy your interrupt does nothing to is remembered on WoW Forever and retail too.
-- **Show a matching ward button** (Classic Era, Burning Crusade): the Fire Ward and Frost Ward buttons light up when fire or frost hits you. They never did.
-- **Fight buttons:** with *Break free* at the left of the prompt, the cure and ward buttons no longer lie over it. A button attached to the prompt follows its size.
-- **Mend Pet in a fight** notices the spell when you learn it after turning Manners: Combat off and on.
-
-### Fixes in the options
-- **Share as text** can be read back with fight actions switched on. It also carries the health and mana lines of single actions, the cures of Shift and Ctrl, and the fight key's spells.
-- **Only in cities and inns** can be unticked while *Offer nothing in cities and inns* is on.
-- **The minimap button** no longer says there is nothing to do for a class with no buff to give that can still offer a resurrection, a cure or a service.
-- **Switching Manners off** while you move things puts the move away too.
-- **Buffs I give:** the *Cure in a fight too* button opens its switch.
-- **Tooltips** follow what is under the mouse on the consumables button and in the ledger, and several now say exactly what their setting does.
+- **Loading screens:** a buff you already had is no longer taken for a new favour, and Manners loads less at login.
+- **Never landing:** somebody your buff keeps failing on stays off the prompt for ten minutes, instead of coming straight back.
+- **Friendly nameplates that only show in a fight** hid passers-by: Manners says so now, and one button turns on the game's *Always Show Nameplates*.
+- **Fire Ward and Frost Ward buttons** (Classic Era, Burning Crusade) light up when fire or frost hits you. They never did before.
+- **Slow Fall and Levitate** are off the Services page on WoW Forever, Classic Era and Burning Crusade, where the game casts both on yourself.
+- **Share as text** carries your Services choices, and settings with fight actions switched on can be pasted back.
+- **Hundreds of smaller faults** are fixed too, from the favour ledger's letters to a hunter's Feed Pet.
 
 ## 1.16.3
 
@@ -3524,9 +3510,9 @@
   gold ring and the reason colour as a dark enamel band, and no light left
   glowing once it has arrived.
 - The minimap button now has a place of its own on the rim. It used to sit
-  on the spot every addon gets by default, right on top of other buttons
-  (Questie's, for one), so you saw theirs and got Manners' tooltip. A button
-  you have dragged stays where you put it.
+  on the spot minimap buttons start from, right on top of others, so you could
+  see one button and get another's tooltip. A button you have dragged stays
+  where you put it.
 
 ## 1.5.1
 
@@ -4469,7 +4455,7 @@ without it.
 
 ### Settings
 
-- A sound from a sound pack (SharedMedia, WeakAuras) is no longer reset to
+- A sound from a sound pack is no longer reset to
   "Manners alert" at every login.
 - A pinned buff is no longer wiped when another class logs in on the same
   profile.

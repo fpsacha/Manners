@@ -23,7 +23,8 @@ afterwards — pushing it again only says it already exists.
 1. **Update the documentation, and write the notes.** Put the notes under
    `## Unreleased` at the top of `CHANGELOG.md`, written for the people who play
    the game: this section is exactly what CurseForge, Wago and the GitHub release
-   show. In the same change, and before the release: `README.md`'s player
+   show. Twenty entries and 3,900 characters at most
+   (`tools/make_whatsnew.py --selftest`). In the same change, and before the release: `README.md`'s player
    sections for every new or changed setting or behaviour; `STATUS.md` (the
    state's version, what is open and what only the live game can say);
    `.github/curseforge-description.md`, `wago-description.md` and
@@ -39,7 +40,7 @@ afterwards — pushing it again only says it already exists.
    anchors, the locales, the looks' previews and contrast, the known fault
    shapes, every scenario on Forever, the quick fuzzer on five clients and each
    other client's own files; one line per step and what to run to see a red
-   one, about ten minutes. `RELEASE-CHECK.md` (optional; the owner does not test in
+   one, about forty minutes at `--jobs 6`, longer at `--jobs 4`. `RELEASE-CHECK.md` (optional; the owner does not test in
    the game) lists five minutes in the real client for whoever chooses to look.
 3. **The long tests run at night on GitHub**, and a release does not wait
    for them: `selftest.yml` (the full mutation suite, in 48 parts) and
@@ -58,12 +59,12 @@ afterwards — pushing it again only says it already exists.
      structure, the addon loading, the anchors, the locales, the looks'
      previews and the known fault shapes);
    - sets the version with `tests/setversion.py`, which renames
-     `## Unreleased` to the version;
+     `## Unreleased` to the version and writes the day under it;
    - commits "Manners X.Y.Z", with the Co-Authored-By line given by
      `--coauthor` or the `MANNERS_COAUTHOR` environment variable;
    - pushes master and waits for CI on that commit (`gh run watch`), unless
-     the commit changes nothing but the version since a commit CI passed:
-     then it tags at once, and CI runs on unwaited for;
+     the commit changes nothing but the version, its day and `WhatsNew.lua` (the
+     notes over again, checked here) since a commit CI passed: then it tags at once, and CI runs on unwaited for;
    - tags `vX.Y.Z`, annotated "Manners X.Y.Z", and pushes the tag;
    - waits for `release.yml` (structure, the addon loading and the anchors,
      about a minute: the scenarios are CI's) and prints the packager's
@@ -100,7 +101,8 @@ every site. A release candidate is spelled as the next beta.
 
 Pushing the tag runs `.github/workflows/release.yml`, which:
 
-1. runs `validate`, `runharness`, `runscenarios` and `selftest --anchors`
+1. runs `validate`, `runharness` and `selftest --anchors` (the scenarios were CI's,
+   before the tag)
 2. reports which upload destinations have tokens configured
 3. builds `RELEASE_NOTES.md` from this version's changelog section, and stops
    if that section is missing or empty
@@ -111,7 +113,7 @@ Pushing the tag runs `.github/workflows/release.yml`, which:
 5. packages again and makes a GitHub release and uploads to CurseForge and Wago (and WoWInterface,
    if it is ever given a token and an id)
 
-Every ordinary push runs the same suites through `.github/workflows/ci.yml`,
+Every ordinary push runs these and the scenarios through `.github/workflows/ci.yml`,
 so a tag should never be the first time a problem is heard about.
 
 ## When a tag's build fails
@@ -195,10 +197,10 @@ so they show inline only once `master` holds them.
 The images are generated rather than captured: `python tools/make-icon.py` and
 `python tools/make-screenshots.py`. See `tools/README.md`.
 
-The seventeen pictures in `.github/media/` -- fifteen screenshots and two
-animated GIFs of a look as a buff lands -- go into the CurseForge and Wago
+The pictures `.github/media/UPLOAD.md` lists, screenshots and animated GIFs of a look
+as a buff lands, go into the CurseForge and Wago
 galleries by hand; neither upload in the release workflow carries images.
-`.github/media/UPLOAD.md` is the checklist: every file in order, with its title
+That file is the checklist: every file in order, with its title
 and description (the same table as `.github/gallery.md`). When they are
 regenerated, replace the gallery copies too.
 

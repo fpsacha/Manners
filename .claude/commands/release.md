@@ -1,5 +1,5 @@
 ---
-description: Release flow: changelog check, full selftest, tools/release.py with the Co-Authored-By line
+description: Release flow: notes and docs, the whole suite green, tools/release.py, no question asked
 argument-hint: "X.Y.Z[-alpha.N|-beta.N]"
 ---
 Release `$ARGUMENTS` (only `X.Y.Z`, `X.Y.Z-alpha.N`, `X.Y.Z-beta.N`; a release
@@ -16,14 +16,14 @@ at the first red:
    Top of `CHANGELOG.md` is `## Unreleased` with notes written for players (they
    are the CurseForge, Wago and GitHub text): no "untested", "mock client" or
    "not tried in game". `release.py` refuses an empty section.
-3. No full selftest and no `check.py --release` before a release: they run
-   at night on GitHub (`selftest.yml`, `nightly.yml`). Look at last night's
-   (`gh run list --workflow nightly.yml --limit 1`, the same for
-   `selftest.yml`) and tell the user if one is red; it does not stop a release.
+3. The whole suite is green on the exact commit: `python tests/runscenarios.py
+   --jobs 4` ends with `failures: 0`, or CI passed on it. The mutation selftest and
+   the other clients' whole suites run at night on GitHub (`gh run list --workflow
+   nightly.yml --limit 1`, the same for `selftest.yml`): say so if one is red; it
+   does not stop a release.
 4. `python tools/check.py --quick` (under a minute).
-5. Dry run, and show the user its output: `python tools/release.py $ARGUMENTS --dry-run`
-6. Ask the user to confirm the version. Only on a clear yes, run it with the
-   Co-Authored-By line (`--coauthor` reads the same in bash and in PowerShell;
+5. Dry run, and read it: `python tools/release.py $ARGUMENTS --dry-run`
+6. Release without asking (the owner, 21 November), with the Co-Authored-By line (`--coauthor` reads the same in bash and in PowerShell;
    an environment prefix does not):
    `python tools/release.py $ARGUMENTS --coauthor "<this session's name and address>"`
    It sets the version (`tests/setversion.py`), commits "Manners X.Y.Z", pushes

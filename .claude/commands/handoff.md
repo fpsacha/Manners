@@ -9,8 +9,8 @@ the title, above *State*). Keep it under 25 lines, newest only, no history:
   what it holds, and whether it is merged; any workflow still running.
 - **Waiting on the owner**: decisions asked and not answered, things only the
   game can settle that they were asked to try.
-- **Waiting on players**: issues labelled `player` that wait for a reply or a
-  log (`gh issue list --label player --state open`).
+- **Waiting on players**: open issues that wait for a reply or a log
+  (`gh issue list --state open`).
 - **Next**: the next two or three things to do, in order.
 - **Watch out**: anything the next session could trip on (a duplicate reply
   that had to be deleted, a branch the nightly left unmerged, a flaky test).

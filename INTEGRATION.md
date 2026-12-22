@@ -66,7 +66,9 @@ wears, in one sitting. Two kinds:
 - **The look keeps** everything else: its Attention, Flourish, outcome wash,
   reason colouring, count chip, list, fight, hover, its icon mask (by its own
   round rule) and its moving layers. Its `PaintedPlace(g, p, above)` moves
-  what it keeps onto the painting.
+  what it keeps onto the painting. A look may set `paintedWordsEnd` where its words stop
+  short of its keycap, and `PaintedEnd(x)` to hear where its lines end (`Looks/Painted.lua`'s
+  header).
 - **Earlier art** (`prompt.classicArt`, Look page, off by default): every
   wrapper falls through to the look's own method and nothing of the painting
   shows (a plain look, which has no earlier art, stays painted).
@@ -94,7 +96,7 @@ tocs. They are regenerated once after all the looks are merged
 One data file per look was weighed and not chosen: each would need a toc line,
 and the toc is the one file every branch would then change.
 
-1. **Copy the art in.** From `.manners-selftest-tmp/looks-gemini/<key>/` copy
+1. **Copy the art in.** From where it was painted (`tools/gemini.py --out`) copy
    `final-empty.jpg` and `meta.json` (never `final-*-v1/-v2` or `meta-v*.json`)
    to `art/looks/<key>/`. The tool reads the painters' variants (`r` or `half`,
    `half_w`, `end` or `endcap`, `pane`, `see_through`, `contrast` ignored) and
@@ -200,7 +202,11 @@ look: `--addon` an export of the commit before, same arguments.
 
 ## Adding a plain look
 
-Its painting in `art/looks/<key>/`, the tool run, a row in `Looks/Plain.lua`'s
+Paint it first: `python tools/gemini.py --out DIR --prefix NAME --count 3 --aspect 21:9
+--size 2K --prompt "..."`, into your session scratch, and keep the prompt as
+`art/looks/<key>/prompt.py`. What it must be is in `tools/LOOKS.md`.
+
+Then its painting in `art/looks/<key>/`, the tool run, a row in `Looks/Plain.lua`'s
 `PLAIN` (key, title, description, order, category), its key on a shelf in
 `Looks/Looks.lua`'s `SHELVES`, the title and line in all eight languages.
 Nothing else: `Looks/Plain.lua` answers the whole look interface for it.

@@ -11,7 +11,8 @@ first time CI ran them on a machine that was not this one.
 `python tools/check.py --lint --flavours --anchors` runs them together, one
 line per suite (`tools/README.md`); `python tools/check.py --release` adds the
 locales, the looks' previews and contrast, `bughunt.py` and the quick fuzzer:
-everything a release is checked against, about ten minutes. Before any of it,
+everything that can be checked here, about forty minutes at `--jobs 6`; the Nightly
+runs it on GitHub. Before any of it,
 `python tools/lint.py` says in a few seconds whether every Lua and Python
 file compiles, and `python tools/anchors_for.py FILE:LINE` says which
 mutations sit on a line you are about to change.
@@ -50,7 +51,7 @@ python tests/runharness.py
 
 ## `selftest.py` — check the suites can still fail
 
-Reintroduces each fault the suites exist to catch — about 2,400 of them,
+Reintroduces each fault the suites exist to catch — more than 9,000 of them,
 in `selftest.py` and `tests/mutations/<topic>.py` — confirms the check each one
 names is among what fails, and restores the file. A test that passes vacuously
 is worse than no test.
@@ -101,19 +102,8 @@ searches every remaining piece before reporting a miss or a wrong check.
 `--fresh-trace` explicitly requests a full line trace. CI's full mutation
 job keeps its normal trace and partitioning.
 
-The other checkouts kept under `.claude/worktrees` (2 GB here) are not part of
-the tree: they are neither hashed into its key nor copied once per worker.
-
-It used to take 25 minutes here and over two hours on GitHub's runner; the
-options window then took it back up past 26 minutes on 14 workers. Measured
-on 8 workers (2,216 mutations, October 2026): 44.5 minutes before the trace
-hook below changed (20.8 tracing, 23.7 judging), 30 minutes after (7.1 and
-22.8), and about 25 when the trace is kept from an earlier run (2 for the
-baseline). On 14 workers that works out at about 17 (not measured: the
-machine is shared). What is left is the judging -- mostly the few dozen
-mutations judged on the whole suite, six or seven minutes each -- and on a
-runner's four cores that alone is over 45 minutes, so CI still runs only
-`--anchors`. What makes it fast, and why none of it loosens the rule:
+The whole run takes many hours on one machine, so GitHub runs it at night in 48 parts.
+What makes it fast enough, and why none of it loosens the rule:
 
 - **Parallel, in copies.** Mutations edit files in place, so each worker gets
   its own copy of the tree in a temporary folder, and never two mutations run
@@ -337,6 +327,14 @@ sub-second subset for the middle of an edit.
   (mockapi.lua) reading `[combat]` from `Mock.affectingCombat`, else
   `Mock.inCombat`. Secure code's calls in a fight are not the addon's
   (`Mock.secureCode`).
+- `Mock.stateDriverCatchUp` runs the state driver's 0.2 s looks the clock has passed,
+  before a wrapped click and with the timers; one an event woke starts the 0.2 s afresh.
+  `Mock.bonusPage` and `Mock.vehicleBar` put another bar over the main one, and a snippet
+  may ask `IsShiftKeyDown`, `IsControlKeyDown` and `IsAltKeyDown` (`Mock.modifiers`).
+- `GetStringHeight` answers no more than a height the string was held to, as the client's
+  does.
+- `Mock.logout()` runs a logout as the settings library does; use it for anything saved
+  there (`.claude/docs/tests.md`).
 - Breaking free (`scenarios/breakfree.lua`, and `scenarios/wotfneed.lua` for the need where the game withholds the type; it overrides `HasFullControl` with `rawset`): `Mock.knownSpells` (ids the
   player knows beyond 1459, e.g. `{ [7744] = true }`, read by `IsSpellKnown`
   and `IsPlayerSpell`), `Mock.playerRace = "Scourge"` (the race file name),
@@ -362,15 +360,14 @@ sub-second subset for the middle of an edit.
   file; see `tools/README.md` under `materials.py`.
 
 Each look has a scenario file of its own, `scenarios/look-<key>.lua`, with its
-mutations in `mutations/look-<key>.py`: nineteen looks since 1.11.25, the four
-new ones (`stormcaller`, `warchief`, `gearworks`, `ebon`) and Minimal's
-dressing (`look-minimal.lua`) among them. A new look also joins the shared
+mutations in `mutations/look-<key>.py`: the looks with art of their own, and Minimal's
+dressing (`look-minimal.lua`); a look painted over its earlier art also has
+`painted-<key>.lua`. A new look also joins the shared
 lists (`looks.lua`, `looks-alpha.lua`, `looks-read.lua`, `hunt35-effects.lua`,
 `hunt37-effects.lua`, `hunt38-picker.lua`, `hunt38-shared.lua`,
 `hunt40-layout.lua`, `perf-budget.lua`, `options-appearance.lua`,
 `selftest-launch.lua`) and `LOOKS` in `tools/audit_look_contrast.py`;
-`tools/LOOKS.md` has the whole list. The four new looks are in the audit's
-list and not yet in the shared scenarios' (`STATUS.md`, Open).
+`tools/LOOKS.md` has the whole list.
 
 The menu pass has a scenario file of its own for each step, `menupass-search`,
 `-pointers`, `-skip`, `-snooze`, `-fight`, `-quiet`, `-self`, `-say`, `-blurb`,
