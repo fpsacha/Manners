@@ -369,3 +369,94 @@ do
 		if ns.db.profile.ownBuffs.restedEarly ~= false then fail(scenario, "turning it off wrote nothing") end
 	end)
 end
+
+-- ------------------------------------------------------------------ the circle
+
+-- On Forever the use shows a circle and waits for a click on the ground (issue
+-- 70): the press waits with it, says what it waits for, and is no failure.
+do
+	local scenario = "wellrested: the circle on the ground is waited for, not called a failure"
+	with(scenario, { on = true, bags = { [BAG] = 1 } }, function(ns)
+		local circle = false
+		local was = rawget(_G, "SpellIsTargeting")
+		rawset(_G, "SpellIsTargeting", function() return circle end)
+		local function press()
+			Mock.advance(4)
+			ns.addon:Tick()
+			Mock.printed = {}
+			local button = ns.Prompt:GetButton()
+			local entry = ns.Prompt.state.current
+			button.scripts.PreClick(button, "LeftButton", true)
+			button.scripts.PostClick(button, "LeftButton", true)
+			return entry
+		end
+		local function wait(seconds)
+			for _ = 1, seconds * 2 do
+				Mock.advance(0.5)
+				ns.addon:Tick()
+			end
+		end
+		local function said() return table.concat(Mock.printed, "\n") end
+		local function count(needle)
+			local n, from = 0, 1
+			while true do
+				local at = said():find(needle, from, true)
+				if not at then return n end
+				n, from = n + 1, at + 1
+			end
+		end
+		local entry = press()
+		if not (entry and entry.buff.family and entry.buff.family.rest and ns.pendingClick) then
+			fail(scenario, "SKIPPED -- the press was not of the bag")
+		else
+			circle = true
+			wait(5)
+			if not ns.pendingClick then fail(scenario, "the circle is up and the press was given up") end
+			if said():find("not buffed", 1, true) then fail(scenario, "the circle is up and the press is called a failure: " .. said()) end
+			if ns.Prompt.state.outcomeKind == "failed" then fail(scenario, "the circle is up and the prompt says it failed") end
+			if count("click the ground") ~= 1 then fail(scenario, "what it waits for was said " .. count("click the ground") .. " times") end
+			-- Placed a moment later: that cast is the press's.
+			circle = false
+			Mock.advance(1.2)
+			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "", "Cast-Bag", 429961)
+			if ns.pendingClick then fail(scenario, "the bag was placed and the press is still waiting") end
+			if ns.Prompt.state.outcomeKind == "failed" then fail(scenario, "the bag was placed and the prompt says it failed") end
+			-- And with no scan between the press and the click on the ground (the
+			-- player may have it look every two seconds): still the press's.
+			world.auras = {}
+			Mock.advance(60)
+			if press() and ns.pendingClick then
+				Mock.advance(1.2)
+				ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "", "Cast-Bag2", 429961)
+				if ns.pendingClick then fail(scenario, "the bag was placed before a scan saw the circle and the press is still waiting") end
+				wait(3)
+				if said():find("not buffed", 1, true) then fail(scenario, "the bag was placed before a scan saw the circle and is called a failure: " .. said()) end
+			else
+				fail(scenario, "SKIPPED -- no second press of the bag")
+			end
+			-- The circle put away without a click: given up as ever.
+			world.auras = {}
+			Mock.advance(60)
+			ns.db.profile.verbose = true
+			if press() and ns.pendingClick then
+				circle = true
+				wait(3)
+				circle = false
+				wait(4)
+				if ns.pendingClick then fail(scenario, "the circle is gone and the press still waits") end
+			end
+		end
+		rawset(_G, "SpellIsTargeting", was)
+		-- The switch says it too, where one press cannot lay the bag down.
+		local control = findOption(ns.optionsTable, "own_rested")
+		local desc = control and control.desc
+		if type(desc) == "function" then desc = desc() end
+		if not tostring(desc):find("click the ground", 1, true) then fail(scenario, "the switch does not say the bag needs a place: " .. tostring(desc)) end
+	end)
+	with(scenario, { flavour = "vanilla", on = true, bags = { [BAG] = 1 } }, function(ns)
+		local control = findOption(ns.optionsTable, "own_rested")
+		local desc = control and control.desc
+		if type(desc) == "function" then desc = desc() end
+		if tostring(desc):find("click the ground", 1, true) then fail(scenario, "on Classic Era one press lays it at your feet, and the switch asks for a click") end
+	end)
+end

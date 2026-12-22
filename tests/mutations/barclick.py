@@ -150,7 +150,7 @@ mutate(C,
 
 # The end of a cooldown never held back.
 mutate(C,
-       "\t\tlocal hold = left <= window\n",
+       "\t\tlocal hold = left <= window or P.state.barSpoke == true\n",
        "\t\tlocal hold = false\n",
        "barclick: the end of a cooldown is not held back",
        expect=GCD, script=S)
@@ -266,7 +266,7 @@ mutate(P,
 
 # An empty bar macro in a fight says nothing.
 mutate(P,
-       "\t\t\tns.addon:Print(\"|cffff8080\" .. L[\"cannot touch macros in combat.\"] .. \"|r\")\n",
+       "\t\t\tns.addon:Print(L[\"your |cffffd100%s|r macro had nothing to cast when this fight began, so a press does nothing until it ends.\"]\n\t\t\t\t:format(tostring(ns.CLICK_MACRO_NAME)))\n",
        "",
        "barclick: an empty bar macro in a fight is silent",
        expect=FIGHTEMPTY, script=S)

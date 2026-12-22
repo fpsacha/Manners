@@ -589,7 +589,7 @@ with("barclick: a press of the empty bar macro in a fight says why", function(ns
 	if bodyNow() ~= BAR_LINE then fail(scenario, "SKIPPED -- the pull wrote a cast: " .. flat(bodyNow())) return end
 	Mock.printed = {}
 	Mock.pressBar(2)
-	if not said():find("cannot touch macros in combat", 1, true) then fail(scenario, "a press in the fight said: " .. said()) end
+	if not said():find("had nothing to cast when this fight began", 1, true) then fail(scenario, "a press in the fight said: " .. said()) end
 	Mock.inCombat = false
 end, { people = {} })
 

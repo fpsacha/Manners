@@ -213,8 +213,8 @@ local armedRanks = {}
 -- and the choice they were armed from.
 local armedShift, armedCtrl, placedChoice, placedPromptKey
 local modOf = {}
--- The prompt's key onto the cure (ArmPromptKey): a plain frame that owns the
--- override bindings, made out of a fight (the keys: ns.PromptKeys, Clicks.lua).
+-- The prompt's key onto the cure (ArmPromptKey): what owns the override
+-- bindings, made out of a fight (ns.KeyLoan; the keys: ns.PromptKeys, Clicks.lua).
 local keyOwner
 local function PromptKeyOn(db)
 	return db ~= nil and db.prompt ~= nil and db.prompt.cureFightPromptKey == true
@@ -223,13 +223,17 @@ local function PromptKeyForCure(db)
 	return PromptKeyOn(db) and not (ns.FightKey and ns.FightKey.Applies
 		and ns.FightKey.Applies(db))
 end
+-- The key lent to a button, while it is: a main bar's goes back to the bar when
+-- that shows another one under it.
+local function RoutedKey(slot)
+	local key = slot.routedKey
+	return key and keyOwner and keyOwner:Has(key) and key or nil
+end
 -- Out of a fight only: a binding is never set or cleared under the lockdown.
 local function ClearPromptKey()
 	if InCombatLockdown() then return end
 	slots[1].routedKey = nil
-	if keyOwner and type(_G.ClearOverrideBindings) == "function" then
-		_G.ClearOverrideBindings(keyOwner)
-	end
+	if keyOwner then keyOwner:Clear() end
 end
 local placedBeside, placedEach, placedPeople = false, false, false
 local dirtyRefresh, settledOn, placedIcon, placedScale = true, nil, nil, nil
@@ -829,7 +833,7 @@ local function KeyLine(slot, unit, spell)
 	local friendTarget = canAssist and not (caps.conditionalTargeting and plain(UnitIsDeadOrGhost("target")) == true)
 	local hostileTarget = plain(UnitExists("target")) == true and not canAssist
 	local mine = unit == "player" or plain(UnitIsUnit(unit, "player")) == true
-	local keyLabel = slot.keyLabel or slot.routedKey
+	local keyLabel = slot.keyLabel or RoutedKey(slot)
 	local key = keyLabel and (ctrl and L["Ctrl-%s"]:format(keyLabel) or shift and L["Shift-%s"]:format(keyLabel) or keyLabel)
 	if unit == "target" or plain(UnitIsUnit(unit, "target")) == true then
 		if key then return L["press %s to cure your target"]:format(key) end
@@ -872,7 +876,7 @@ local function PaintSlot(slot, fighting, now)
 	local mana = id ~= nil and OutOfMana(id)
 	local ready = left <= 0 and not mana
 	local key = unit .. ":" .. tostring(rec.kind) .. ":" .. tostring(ready) .. ":" .. count .. ":" .. tostring(slot.keyLabel)
-		.. ":" .. tostring(slot.routedKey) .. ":" .. tostring(plain(UnitGUID("target")))
+		.. ":" .. tostring(RoutedKey(slot)) .. ":" .. tostring(plain(UnitGUID("target")))
 		.. ":" .. tostring(rec.name)
 	if key ~= slot.paintedKey then
 		slot.paintedKey = key
@@ -1587,11 +1591,11 @@ function CureFight:ArmPromptKey()
 	local armed = R.button and R.button:GetAttribute("macrotext1")
 	local holdsNothing = hid or not (type(armed) == "string" and armed ~= "")
 	if not holdsNothing then return end
-	keyOwner = keyOwner or CreateFrame("Frame")
+	keyOwner = keyOwner or ns.KeyLoan(true)
 	-- The prompt's own keys and those of a bar button holding the Manners macro.
-	local keys = ns.PromptKeys()
+	local keys, paged = ns.PromptKeys()
 	for i = 1, #keys do
-		_G.SetOverrideBindingClick(keyOwner, true, keys[i], "MannersCureFight", "LeftButton")
+		keyOwner:Bind(keys[i], "MannersCureFight", "LeftButton", paged[keys[i]])
 		slots[1].routedKey = slots[1].routedKey or keys[i]
 	end
 	if slots[1].routedKey then

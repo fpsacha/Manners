@@ -2310,11 +2310,8 @@ function Moments:Take()
 	end
 	-- A fight starting in the middle of a preview: every macro is armed again and every
 	-- card dark before the lockdown, which would leave them as the preview left them.
-	-- A move ends with it (its keys let go before the lockdown); every place is kept.
-	if previewing then
-		if moving then Say(L["A fight began, so moving the cards stopped. Every place you set is kept."]) end
-		Moments:Refresh()
-	end
+	-- A move has ended already, and said so (Prompt/Move.lua, FightStarted).
+	if previewing then Moments:Refresh() end
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then

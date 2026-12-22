@@ -498,10 +498,11 @@ do
 	for _, case in ipairs({
 		{ "a scroll used on another character", BAR_LINE .. "\n/target Alice Aster\n/use item:3012\n/targetlasttarget" },
 		{ "a cast at another character (control)", BAR_LINE .. "\n/target Alice Aster\n/cast Arcane Intellect\n/targetlasttarget" },
+		{ "a scroll used on another character, Classic Era", BAR_LINE .. "\n/target Alice\n/use item:3012\n/targetlasttarget", "vanilla" },
 	}) do
 		local scenario = "prompt-fix: an alt's bar macro body is rewritten at login (" .. case[1] .. ")"
 		Mock.reset()
-		Mock.setFlavour("camelot")
+		Mock.setFlavour(case[3] or "camelot")
 		local restore = strangers({})
 		Mock.macroList[1] = { name = "Manners", icon = "INV_MISC_NOTE_03", body = case[2] }
 		local ns = load(scenario)
@@ -509,8 +510,9 @@ do
 			local ok, err = pcall(function()
 				Mock.printed = {}
 				ns.addon:OnInitialize()
-				-- Alice has played on this account (AceDB's record of who has).
-				ns.addon.db.sv.profileKeys["Alice - Mockrealm"] = "Default"
+				-- Alice has played on this account: AceDB's record of who has, a
+				-- name and a surname on Forever, a name and a realm elsewhere.
+				ns.addon.db.sv.profileKeys[case[3] and "Alice - Mockrealm" or "Alice Aster"] = "Default"
 				ns.addon:OnEnable()
 				Mock.runTimers(3)
 				local now = Mock.macroList[1] and Mock.macroList[1].body

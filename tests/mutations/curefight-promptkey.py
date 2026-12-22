@@ -28,7 +28,7 @@ mutate(F,
        expect="curefight-promptkey: a press by the prompt's key is no cover leak", script=S)
 
 mutate(F,
-       "\tlocal keyLabel = slot.keyLabel or slot.routedKey\n",
+       "\tlocal keyLabel = slot.keyLabel or RoutedKey(slot)\n",
        "\tlocal keyLabel = slot.keyLabel\n",
        "curefight-promptkey: the button names no key",
        expect="curefight-promptkey: the button says press E when only the prompt's key casts it", script=S)
@@ -40,8 +40,8 @@ mutate(F,
        expect="curefight-promptkey: a prompt key with Shift drops the Shift clause from the cure's macro", script=S)
 
 mutate(F,
-       "\t-- The prompt's own keys and those of a bar button holding the Manners macro.\n\tlocal keys = ns.PromptKeys()\n\tfor i = 1, #keys do\n\t\t_G.SetOverrideBindingClick(keyOwner",
-       "\tlocal keys = { GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }\n\tfor i = 1, #keys do\n\t\t_G.SetOverrideBindingClick(keyOwner",
+       "\t-- The prompt's own keys and those of a bar button holding the Manners macro.\n\tlocal keys, paged = ns.PromptKeys()\n\tfor i = 1, #keys do\n\t\tkeyOwner:Bind(",
+       "\tlocal keys, paged = { GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }, {}\n\tfor i = 1, #keys do\n\t\tkeyOwner:Bind(",
        "curefight-promptkey: the cure takes only the prompt's own key, not a bar button's",
        expect="curefight-promptkey: bar key: the macro on slot 3 gives its key to the cure, given back at the release", script=S)
 

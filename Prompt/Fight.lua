@@ -54,9 +54,10 @@
 -- prompt afresh for whoever it should name now (the key it was armed with at
 -- the pull carried armedForFight, which is off again: Macro.lua, Arm), writes
 -- the bar macro, and shows the panel where it should be shown, as any repaint
--- does. The header is put back to "peace" and its verdict to no, so the next
--- pull is seen whatever the driver last read, and a driver that reads
--- [combat] a moment late hides nothing outside a fight.
+-- does. The header's verdict is put back to no, so a driver that reads [combat]
+-- a moment late hides nothing outside a fight, and each pull puts its state
+-- back to "peace" first (ArmFightHide), so the fight is seen whatever the
+-- driver last read.
 --
 -- THE FIGHT'S ROTA (1.11.19)
 --
@@ -78,9 +79,20 @@
 -- for" is all it can know of who has the buff. After its last it writes
 -- nothing on the button, and a press then casts nothing until the fight ends:
 -- it went round and round until the review of 2026-11-15, casting a buff of
--- half an hour again at somebody it had buffed seconds before. A press the
--- cooldown turned away still moves on; whoever it passed over is offered
--- again after the fight, as everybody still missing a buff is.
+-- half an hour again at somebody it had buffed seconds before.
+--
+-- A buff key is pressed more than once, though, and every press stepped: with
+-- three people owed, four quick presses cast at the first and gave the other
+-- two away to the global cooldown, and the key was dead until the fight ended.
+-- Secure code cannot read the cooldown, but it can count time. The state
+-- driver looks again every 0.2 s and writes the state whenever it is not what
+-- it reads (resolveDriver), so a snippet that puts its own state back is run
+-- again at the next look: a clock that runs in a fight. After a step the
+-- header rests for some of those looks (manners-rest, ROTA_REST), and a press
+-- in it is held back whole: the pre-body answers false, so neither the click
+-- nor the step runs. A press the cooldown of some other spell turned away, or a cast
+-- of your own, still moves on; whoever it passed over is offered again after
+-- the fight, as everybody still missing a buff is.
 --
 -- Lua follows: PostClick (Press.lua) files the press on the person it was
 -- armed at, as ever, and then SyncFightRota reads where the snippet has got to
@@ -142,12 +154,23 @@ local SNIPPET = [=[
 -- none: `manners-rota-i` past n, which SyncFightRota reads as the round done.
 -- Nothing above n is ever cast from: a longer rota of an earlier fight may
 -- have left its later macros on the header.
-local ROTA_PRE = [=[
+-- While the last step still rests the first half stops the press, counting how
+-- many it has (manners-held, which PostClick reads: FightPressHeld). Not more
+-- than HELD_MAX between two looks of the clock, which starts the count again:
+-- should a client's driver never look, the key must not be dead for the fight.
+local HELD_MAX = 8
+local ROTA_PRE = ([=[
 	if button ~= "LeftButton" or down == false then return end
 	local n = control:GetAttribute("manners-rota-n") or 0
 	if n < 1 then return end
+	local held = (control:GetAttribute("manners-held") or 0) + 1
+	if (control:GetAttribute("manners-rest") or 0) > 0 and held <= %d then
+		control:SetAttribute("manners-held", held)
+		return false
+	end
+	control:SetAttribute("manners-held", nil)
 	return nil, "step"
-]=]
+]=]):format(HELD_MAX)
 local ROTA_POST = [=[
 	local n = control:GetAttribute("manners-rota-n") or 0
 	local i = (control:GetAttribute("manners-rota-i") or 1) + 1
@@ -156,9 +179,52 @@ local ROTA_POST = [=[
 	if i > n then text = nil end
 	self:SetAttribute("macrotext1", text)
 	self:SetAttribute("macrotext", text)
+	if control:GetAttribute("manners-beats") then
+		control:SetAttribute("manners-rest", %d)
+		control:SetAttribute("manners-mods", %s)
+		control:SetAttribute("state-mannersbeat", 0)
+	elseif i > n then
+		self:EnableMouse(false)
+	end
 ]=]
--- The most a rota holds: the people a fight is likely to leave time for.
-local ROTA_MAX = 12
+-- The rest after a step, in halves of a look of the state driver (0.2 s): the
+-- next look comes early, since the press's own /target and hand-back wake the
+-- driver, so seven looks are a little over a second. Short of the global
+-- cooldown by the last moments in which the client queues a cast, so the press
+-- that counts is not held back.
+local ROTA_REST = 14
+-- Shift, Ctrl and Alt as one number. Each going down or up wakes the driver
+-- too (MODIFIER_STATE_CHANGED), and a prompt key with one of them in it does
+-- both at every tap: a look that finds them changed counts for half of one,
+-- which is what it cuts off the 0.2 s on average.
+local MODS = "(IsShiftKeyDown() and 1 or 0) + (IsControlKeyDown() and 2 or 0) + (IsAltKeyDown() and 4 or 0)"
+ROTA_POST = ROTA_POST:format(ROTA_REST, MODS)
+-- The clock: its driver answers 1 all through a fight, the step writes 0, and
+-- the driver's next look puts the 1 back, which runs this: so much off the
+-- rest, and 0 again while any is left. The rest after the last person over,
+-- the mouse is let go: not in the click itself, or the second of a
+-- double-click would land on whatever stands behind the prompt.
+local BEAT = "mannersbeat"
+local BEAT_DRIVER = "[combat] 1; 2"
+local BEAT_SNIPPET = ([=[
+	if newstate ~= 1 then return end
+	local left = self:GetAttribute("manners-rest") or 0
+	if left <= 0 then return end
+	local mods = %s
+	left = left - (mods == self:GetAttribute("manners-mods") and 2 or 1)
+	self:SetAttribute("manners-mods", mods)
+	self:SetAttribute("manners-rest", left)
+	self:SetAttribute("manners-held", nil)
+	if left > 0 then
+		self:SetAttribute("state-mannersbeat", 0)
+	elseif self:GetAttribute("manners-rota-i") > self:GetAttribute("manners-rota-n") then
+		local prompt = self:GetFrameRef("button1")
+		if prompt then prompt:EnableMouse(false) end
+	end
+]=]):format(MODS)
+-- The most a rota holds: a full raid, since the panel says everybody the fight
+-- began with has had a press.
+local ROTA_MAX = 40
 Prompt.ROTA_MAX = ROTA_MAX
 
 -- Take my shout off the prompt when a fight starts (buff.shoutOffFight, off),
@@ -234,6 +300,11 @@ function Prompt:CreateFightHeader()
 	header:SetAttribute("manners-rota-n", 0)
 	header:SetAttribute("manners-rota-i", 1)
 	if type(_G.SecureHandlerWrapScript) == "function" then
+		if type(_G.RegisterStateDriver) == "function" then
+			header:SetAttribute("_onstate-" .. BEAT, BEAT_SNIPPET)
+			_G.RegisterStateDriver(header, BEAT, BEAT_DRIVER)
+			header:SetAttribute("manners-beats", true)
+		end
 		header.rotaWrapped = pcall(_G.SecureHandlerWrapScript, R.button, "OnClick", header, ROTA_PRE, ROTA_POST) or nil
 	end
 end
@@ -268,6 +339,11 @@ function Prompt:ArmFightHide()
 	local header = R.fight
 	if not header or InCombatLockdown() then return end
 	header:SetAttribute("manners-hide", false)
+	-- The snippet runs only when the state changes. Two fights a frame apart
+	-- leave it on "fight" and the second goes unseen, and a header made with
+	-- [combat] already true (a /reload in a fight) has stood on it since: put
+	-- back at every pull, so the driver's next look is a change.
+	if header.hideDriven then header:SetAttribute("state-" .. STATE, "peace") end
 	if not self:HidesForFight() then return end
 	if not ns.BarMacroDisarmed() then
 		-- Not at every pull: a macro changed by hand stays that way.
@@ -285,6 +361,29 @@ function Prompt:ArmFightHide()
 	header:SetAttribute("manners-hide", true)
 end
 
+-- No round, nothing of the last one left on the header.
+local function StartRound(header)
+	header:SetAttribute("manners-rota-n", 0)
+	header:SetAttribute("manners-rota-i", 1)
+	header:SetAttribute("manners-rest", 0)
+	header:SetAttribute("manners-held", nil)
+end
+
+-- The queue in the order the round takes it: the group's tanks first, whom a
+-- fight hits before anybody, then the rest as the queue has them. A tank
+-- measured out of reach (Only in range off) keeps the queue's place: a round
+-- goes once, and his press would be spent.
+local function TanksFirst(queue)
+	local order, rest = {}, {}
+	for _, entry in ipairs(queue) do
+		local tank = entry.inGroup and entry.unit and entry.ranged ~= false and ns.IsTankUnit(entry.unit)
+		local list = tank and order or rest
+		list[#list + 1] = entry
+	end
+	for _, entry in ipairs(rest) do order[#order + 1] = entry end
+	return order
+end
+
 -- PLAYER_REGEN_DISABLED, after the pull's repaint has armed the prompt and
 -- ArmFightHide has given its verdict, still out of lockdown (Core.lua): the
 -- rota for this fight, or none. The queue is what that repaint built
@@ -293,8 +392,7 @@ function Prompt:ArmFightRota()
 	if not R.fight then self:CreateFightHeader() end
 	local header = R.fight
 	if not header or InCombatLockdown() then return end
-	header:SetAttribute("manners-rota-n", 0)
-	header:SetAttribute("manners-rota-i", 1)
+	StartRound(header)
 	S.rota = nil
 	local db = ns.db and ns.db.profile
 	if not (db and db.prompt.fightRota ~= false and header.rotaWrapped) then return end
@@ -307,8 +405,8 @@ function Prompt:ArmFightRota()
 	-- A shout is no rota: it drops after two minutes and the fight goes on, so
 	-- the button stays on it and every press of the fight casts it (issue 97).
 	if top.buff.selfCast then return end
-	-- The one on the button first, as armed, then the rest of the queue in its
-	-- own order, less whoever a cast already in the rota reaches: the members
+	-- The one on the button first, as armed, then the rest of the queue
+	-- (TanksFirst), less whoever a cast already in the rota reaches: the members
 	-- of a group cast (Arcane Brilliance for the party is one press, not one
 	-- and then an Intellect each), and, where one cast lands on the whole
 	-- group (a shout; Mists and retail), the rest of the group for that buff.
@@ -330,7 +428,7 @@ function Prompt:ArmFightRota()
 	end
 	local entries, records, texts = { top }, { S.armed or false }, { armed }
 	Reaches(top)
-	for _, entry in ipairs(queue) do
+	for _, entry in ipairs(TanksFirst(queue)) do
 		if #entries >= ROTA_MAX then break end
 		if entry ~= top and entry.buff and not (entry.name == top.name and entry.buff.key == top.buff.key)
 			and not Reached(entry) then
@@ -368,6 +466,15 @@ function Prompt:SyncFightRota()
 		if rota.done then return end
 		rota.index, rota.steps, rota.done = i, rota.steps + 1, true
 		S.current, S.frozenEntry, S.armed = nil, nil, nil
+		S.heldEntry = nil
+		-- The snippets let the mouse go too, a moment from now: a spent prompt
+		-- takes no click that was meant for the world behind it. No leave comes
+		-- for that, and the cursor coming back to it meanwhile holds nothing
+		-- (Button.lua, OnEnter).
+		if S.hovering then
+			local leave = R.button:GetScript("OnLeave")
+			if leave then leave(R.button) end
+		end
 		ns.lastMacro, ns.lastTopEntry, ns.lastTopUnit = nil, nil, nil
 		ns.Trail("fight", "the rota has pressed for everybody it began with")
 		ns.Guard("rota repaint", self.Refresh, self)
@@ -377,6 +484,14 @@ function Prompt:SyncFightRota()
 	rota.index, rota.steps = i, rota.steps + 1
 	local entry = rota.entries[i]
 	S.current, S.frozenEntry, S.armed = entry, nil, rota.records[i] or nil
+	-- Whom the panel now names, for a right-click (Paint.lua, PanelName): no
+	-- repaint in a fight writes it, and it stood on whoever the pull had, so a
+	-- right-click skipped, or listed for good, the person just buffed.
+	S.heldEntry = entry
+	-- A step is a press of its own, however soon it came: PostClick's quarter of
+	-- a second is for one press arriving twice (a client with no state driver
+	-- holds none back).
+	S.clickAt = nil
 	ns.lastMacro, ns.lastTopEntry, ns.lastTopUnit = rota.texts[i], entry, entry.unit
 	local p = ns.db.profile.prompt
 	if p.showIcon and R.icon and lib.EntryIcon then R.icon:SetTexture(lib.EntryIcon(entry)) end
@@ -395,6 +510,13 @@ end
 function Prompt:FightRotaDone()
 	local rota = S.rota
 	return rota ~= nil and rota.done == true and InCombatLockdown()
+end
+
+-- Whether the press just made was held back by the step before it (ROTA_PRE):
+-- nothing of it ran, so there is nothing to file. Asked from its PostClick.
+function Prompt:FightPressHeld()
+	local header = R.fight
+	return header ~= nil and header:GetAttribute("manners-held") ~= nil
 end
 
 -- For the fight summary line (Core.lua): how many steps the rota took and of
@@ -418,8 +540,9 @@ function Prompt:ReleaseFightRota()
 		return
 	end
 	if InCombatLockdown() then return end
-	header:SetAttribute("manners-rota-n", 0)
-	header:SetAttribute("manners-rota-i", 1)
+	StartRound(header)
+	-- A round gone through let the mouse go (ROTA_POST).
+	R.button:EnableMouse(true)
 end
 
 -- PLAYER_REGEN_ENABLED, out of lockdown, before its repaint (Core.lua).
@@ -434,9 +557,6 @@ function Prompt:ReleaseFightHide()
 	-- (the client's combat flag and its lockdown are two things) hides
 	-- nothing outside a fight.
 	header:SetAttribute("manners-hide", false)
-	-- The next pull is a change whatever the driver last read: two fights a
-	-- frame apart leave it on "fight" otherwise, and the second goes unseen.
-	if header.hideDriven then header:SetAttribute("state-" .. STATE, "peace") end
 	-- Nothing to put back on the button: the repaint after this arms it for
 	-- whoever it names now, since the key it was armed with at the pull
 	-- carried armedForFight, which is off again (Macro.lua, Arm). A list row

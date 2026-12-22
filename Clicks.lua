@@ -242,6 +242,18 @@ end
 local function SweepPendingClick(now)
 	local pending = ns.pendingClick
 	if not pending then return end
+	-- The sleeping bag where its macro cannot put it at your feet (Prompt/
+	-- Macro.lua, STRATEGIES.scroll): the use shows a circle and waits for a
+	-- click on the ground, however long that takes, and a second press only
+	-- starts it over. The press waits with it, and says once what it waits for.
+	if pending.ground and type(_G.SpellIsTargeting) == "function" and plain(_G.SpellIsTargeting()) == true then
+		pending.at = now
+		if not pending.groundSaid and addon.db.profile.verbose then
+			addon:Print(L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."])
+		end
+		pending.groundSaid = true
+		return
+	end
 	if now - pending.at <= SETTLE_SECONDS then return end
 	ExpirePendingClick(pending)
 	-- An error answered this press inside its window, and the panel flashed
@@ -260,12 +272,12 @@ ns.SweepPendingClick = SweepPendingClick
 -- A confirmed settle (the client naming the person) has nothing to qualify.
 local SETTLE_INFERENCE = {
 	targeted = {
-		said = L["our spell went out and the macro aimed at them, but this client would not say who received it"],
-		sub = L["cast -- this client will not confirm who to"],
+		said = L["your spell was cast at them, but the game does not say who got it"],
+		sub = L["your spell went out"],
 	},
 	selfcast = {
 		said = L["%s is cast on you, not on them, so whether it reached them depends on where they were standing"],
-		sub = L["cast -- it has no target, so nothing says it reached them"],
+		sub = L["your spell went out"],
 	},
 }
 
@@ -725,7 +737,11 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	-- or the player's own queue window where that is wider -- a press queued
 	-- that far out casts when the cooldown ends): no evidence either way, so
 	-- the sweep still owns the record.
-	local late = math.min(SETTLE_SECONDS, math.max(SENT_SECONDS, ns.SpellQueueWindow() + 0.1))
+	-- A sleeping bag casts when its circle is clicked, and the sweep that waits
+	-- with it looks no oftener than the player has it look (scanInterval): what
+	-- the press is, not whether a sweep has seen the circle yet.
+	local late = pending.ground and SETTLE_SECONDS
+		or math.min(SETTLE_SECONDS, math.max(SENT_SECONDS, ns.SpellQueueWindow() + 0.1))
 	if GetTime() - pending.at > late then return end
 
 	if pending.onSelf then return SettleSelf(pending, spellId, castGUID, boundToPress) end
@@ -778,7 +794,7 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	else
 		-- Our spell went out to nobody known, and the macro aimed at nobody (a
 		-- /manners try template): nothing ties the press to the person.
-		why = L["this client would not say who received it, and the macro aimed at nobody"]
+		why = L["the game does not say who got it, and the macro aimed at nobody"]
 	end
 
 	if why then
@@ -870,8 +886,11 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 		gave = pending.gave, at = GetTime(), owed = wasOwed, cleared = cleared, castGUID = castGUID,
 		listedAtSettle = ListedAs(pending.name) ~= nil, spoke = pending.spoke,
 		passer = pending.reason == "nearby",
-		-- A shout nothing measured them inside of is not a cast on them.
-		landed = not unheard, gaveWas = gaveWas,
+		-- A shout nothing measured them inside of is not a cast on them. A cure
+		-- is one, though it files nothing (`unheard`, above): the refusals
+		-- before it are over, or a healer's third lost cure in ten minutes
+		-- took somebody they had just cured off the prompt for five.
+		landed = not unheard or pending.cure ~= nil, gaveWas = gaveWas,
 		group = pending.group, members = members, givenAs = givenAs })
 	ns.pendingClick = nil
 end
@@ -1410,8 +1429,13 @@ function addon:UNIT_SPELLCAST_FAILED(_, unit, castGUID, spellId)
 	end
 	-- Not the refusal of a bar press the cooldown held back (UI_ERROR_MESSAGE,
 	-- below): nothing was filed for it, and the press before it may have landed.
+	-- Nor another spell's: back in your own rotation while the cooldown runs,
+	-- its keys fail too, and none of that is the press's. By the name the macro
+	-- cast (any rank, a group cast, a service), or by the id for an item, whose
+	-- use has another; a withheld id could be the press's own.
 	if self.db.profile.verbose and ns.lastClickTime and (GetTime() - ns.lastClickTime) <= 1
-		and ns.barHeldAt ~= GetTime() then
+		and ns.barHeldAt ~= GetTime()
+		and (spellId == nil or SpellNameFor(spellId) == ns.lastClickSpell or SpellIsOurs(spellId, ns.lastClickKey)) then
 		self:Print(L["|cffff8080could not cast|r %s"]:format(SpellLabel(spellId)))
 	end
 end
@@ -1525,7 +1549,7 @@ end
 -- nil with the reason already said (a fight, no free slot) otherwise.
 local function EnsureMacro()
 	if InCombatLockdown() then
-		addon:Print("|cffff8080" .. L["cannot touch macros in combat."] .. "|r")
+		addon:Print("|cffff8080" .. L["macros cannot be changed in a fight -- try again when it ends."] .. "|r")
 		return nil
 	end
 
@@ -1677,6 +1701,10 @@ end
 -- classic, classic_anniversary, forever): the bars by their page, and the main
 -- bar's ACTIONBUTTONn on the page it shows now (the bonus bar's page when it
 -- shows one on page 1). The vehicle, override and shapeshift pages are left.
+-- The second answer is the pages of each key that is the main bar's ([key] =
+-- ",1,9,"): every page whose button there holds the macro, as somebody with a
+-- bar for each stance or form has it. On any other its button is another one
+-- (ns.KeyLoan, below).
 do
 	local PROMPT_COMMAND = "CLICK MannersPrompt:LeftButton"
 	local BAR_COMMANDS = {
@@ -1686,7 +1714,7 @@ do
 		[15] = "MULTIACTIONBAR7BUTTON",
 	}
 	local BAR_PAGES = { 3, 4, 5, 6, 13, 14, 15 }
-	local BUTTONS = 12
+	local BUTTONS, LAST_PAGE = 12, 15
 
 	-- The page the main bar shows now: a plain number or nil.
 	local function MainPage()
@@ -1729,26 +1757,127 @@ do
 		return type(text) == "function" and plain(text(slot)) == MACRO_NAME
 	end
 
-	-- Every button of one page holding the macro: its keys added.
-	local function Page(keys, seen, page, prefix, index)
+	-- The pages whose button `n` holds the macro, as ns.PromptKeys answers them.
+	local function Pages(n, index)
+		local pages = ","
+		for page = 1, LAST_PAGE do
+			if Holds((page - 1) * BUTTONS + n, index) then pages = pages .. page .. "," end
+		end
+		return pages
+	end
+
+	-- Every button of one page holding the macro: its keys added, and in `paged`
+	-- the pages each of them is the macro's on.
+	local function Page(keys, seen, page, prefix, index, paged)
 		for n = 1, BUTTONS do
-			if Holds((page - 1) * BUTTONS + n, index) then Add(keys, seen, prefix .. n) end
+			if Holds((page - 1) * BUTTONS + n, index) then
+				local had = #keys
+				Add(keys, seen, prefix .. n)
+				for i = had + 1, paged and #keys or had do paged[keys[i]] = Pages(n, index) end
+			end
 		end
 	end
 
 	function ns.PromptKeys()
-		local keys, seen = {}, {}
-		if type(_G.GetBindingKey) ~= "function" then return keys end
+		local keys, seen, paged = {}, {}, {}
+		if type(_G.GetBindingKey) ~= "function" then return keys, paged end
 		Add(keys, seen, PROMPT_COMMAND)
 		if InCombatLockdown() or type(_G.GetActionInfo) ~= "function" or type(_G.GetMacroIndexByName) ~= "function" then
-			return keys
+			return keys, paged
 		end
 		local index = ns.BarMacroIndex(true)
-		if index <= 0 then return keys end
+		if index <= 0 then return keys, paged end
 		local main = MainPage()
-		if main then Page(keys, seen, main, "ACTIONBUTTON", index) end
+		if main then Page(keys, seen, main, "ACTIONBUTTON", index, paged) end
 		for _, page in ipairs(BAR_PAGES) do Page(keys, seen, page, BAR_COMMANDS[page], index) end
-		return keys
+		return keys, paged
+	end
+
+	-- THE KEYS LENT FOR A FIGHT. One loan for each button of Manners' that takes
+	-- the prompt's keys at the pull (Combat's FightKey.lua and CureFight.lua),
+	-- as override bindings a fight can neither set nor clear from Lua. The
+	-- prompt's own key and a side bar's are the same key all fight. The main
+	-- bar's is whatever that bar shows: a druid's bear form, a warrior's
+	-- stance, a page turned or a vehicle puts another button under it, and an
+	-- override held to the end of the fight kept that button from its key. So
+	-- those are bound on a secure header, whose snippet looks at the bar five
+	-- times a second (the driver writes a state it did not read, so one that
+	-- puts its own back runs again: Fight.lua, the round's clock), lets a key
+	-- go while the bar shows a page whose button there is not the macro's, and
+	-- takes it again on one where it is. What the bar shows is asked as MainPage
+	-- asks it; the restricted environment has these six and strfind on every
+	-- client (RestrictedEnvironment.lua, read on all five).
+	local PAGE_SNIPPET = [=[
+		if newstate ~= 1 or (self:GetAttribute("manners-n") or 0) < 1 then return end
+		self:SetAttribute("state-mannerspage", 0)
+		local page = GetActionBarPage()
+		if page == 1 and HasBonusActionBar() then page = GetBonusBarIndex() end
+		if HasVehicleActionBar() or HasOverrideActionBar() or HasTempShapeshiftActionBar() then page = 0 end
+		if page == self:GetAttribute("manners-page") then return end
+		self:SetAttribute("manners-page", page)
+		self:ClearBindings()
+		for i = 1, self:GetAttribute("manners-n") do
+			if strfind(self:GetAttribute("manners-pages" .. i), "," .. page .. ",", 1, true) then
+				self:SetBindingClick(self:GetAttribute("manners-first"), self:GetAttribute("manners-key" .. i),
+					self:GetAttribute("manners-name" .. i), self:GetAttribute("manners-click" .. i))
+			end
+		end
+	]=]
+
+	-- `first`: whether the loan's bindings are priority ones. Made out of a
+	-- fight, and Bind and Clear are called out of one. A client without the
+	-- secure handlers holds every key to the end of the fight.
+	function ns.KeyLoan(first)
+		local owner, header, n, lent = CreateFrame("Frame"), nil, 0, {}
+		if type(_G.RegisterStateDriver) == "function" then
+			local ok, made = pcall(CreateFrame, "Frame", nil, UIParent, "SecureHandlerStateTemplate")
+			if ok and type(made) == "table" then
+				header = made
+				header:SetAttribute("manners-first", first)
+				header:SetAttribute("_onstate-mannerspage", PAGE_SNIPPET)
+				_G.RegisterStateDriver(header, "mannerspage", "[combat] 1; 2")
+			end
+		end
+		local loan = {}
+		-- `pages`: those of the main bar the key belongs to (ns.PromptKeys), nil
+		-- for a key that is the same whatever the bar shows.
+		function loan:Bind(key, name, click, pages)
+			if not (pages and header) then
+				lent[key] = true
+				_G.SetOverrideBindingClick(owner, first, key, name, click)
+				return
+			end
+			lent[key] = pages
+			_G.SetOverrideBindingClick(header, first, key, name, click)
+			n = n + 1
+			header:SetAttribute("manners-key" .. n, key)
+			header:SetAttribute("manners-name" .. n, name)
+			header:SetAttribute("manners-click" .. n, click)
+			header:SetAttribute("manners-n", n)
+			header:SetAttribute("manners-pages" .. n, pages)
+			-- No page read yet, and the driver's next look is a change, which
+			-- starts the snippet's.
+			header:SetAttribute("manners-page", nil)
+			header:SetAttribute("state-mannerspage", 0)
+		end
+		-- Whether the loan has the key now: Lua may read in a fight what the
+		-- snippet wrote.
+		function loan:Has(key)
+			local pages = lent[key]
+			if type(pages) ~= "string" then return pages == true end
+			local page = header:GetAttribute("manners-page")
+			return page == nil or pages:find("," .. page .. ",", 1, true) ~= nil
+		end
+		function loan:Clear()
+			lent = {}
+			if type(_G.ClearOverrideBindings) ~= "function" then return end
+			_G.ClearOverrideBindings(owner)
+			if n < 1 then return end
+			n = 0
+			header:SetAttribute("manners-n", 0)
+			_G.ClearOverrideBindings(header)
+		end
+		return loan
 	end
 end
 
@@ -1793,13 +1922,14 @@ do
 
 	-- Whether a /target name is one of this account's characters: the macro is
 	-- account-wide, so a scroll body an alt left behind names the alt, not you.
-	-- The saved file's record of who has played (AceDB's profileKeys, "Name -
-	-- Realm"); a surname (Forever) or a realm may follow the name.
+	-- The saved file's record of who has played (AceDB's profileKeys: "Name -
+	-- Realm", or on Forever, which has no realms, "Name Surname"); a surname or
+	-- a realm may follow the name.
 	local function OneOfMine(name)
 		if name == OwnTarget() then return true end
 		local sv = addon.db and addon.db.sv
 		for key in pairs(type(sv) == "table" and type(sv.profileKeys) == "table" and sv.profileKeys or {}) do
-			local char = key:match("^(.-) %- ")
+			local char = type(key) == "string" and (key:match("^(.-) %- ") or key)
 			if char and char ~= "" and name:sub(1, #char) == char then
 				local after = name:sub(#char + 1, #char + 1)
 				if after == "" or after == " " or after == "-" then return true end
@@ -1819,14 +1949,17 @@ do
 	-- item:<id> alone, or one /use 13 or 14 alone (a worn trinket of your own);
 	-- then, after a /target, at most one hand-back.
 	-- None at all is the bar line alone. The sleeping bag at your feet is
-	-- the only item that has a conditional.
+	-- the only item that has a conditional. A Soulstone used on whoever asked
+	-- for it is a /target and a /use item too, and a stranger's name says
+	-- nothing of whose it is: the exact lines last written, as a pet's are.
 	-- A line of any other kind, or these in any other order or number (a
 	-- trinket's /use 13 added under the cast), is not.
 	local function Shaped(rest)
 		local i = 2
 		if rest[i] == nil then return true end
 		-- A feed or gesture can contain several commands. Accept only the
-		-- exact lines last written for a pet, even after changing characters.
+		-- exact lines last written for a pet, or for a Soulstone somebody asked
+		-- for (Write), even after changing characters.
 		local global = addon.db and addon.db.global
 		if global and global.petBarText and table.concat(rest, "\n", 2) == global.petBarText then return true end
 		local command, arg = Command(rest[i])
@@ -1978,7 +2111,9 @@ do
 			return
 		end
 		body.state, body.written, body.legacy = "ours", text, kind == "legacy"
-		SetPrefix(prefix)
+		-- Not off a body this session wrote: one with no room for the "#" lines
+		-- was written without them (Wanted), and says nothing of the player's.
+		if text ~= body.mine then SetPrefix(prefix) end
 		local stale = kind == "ours" and rest ~= nil and #rest > 1 and text ~= body.mine
 		if stale and not body.stale then
 			body.staleSaid = false
@@ -2044,8 +2179,10 @@ do
 	-- queued by the client and goes out after the hand-back, at whoever is
 	-- targeted by then. So for the spell queue window before it ends the macro
 	-- holds its first line alone; a press earlier in the cooldown is refused by
-	-- the game and filed as nothing (OnBarClick). One timer asks again when
-	-- the hold starts or ends.
+	-- the game and filed as nothing (OnBarClick). With a spoken line in it the
+	-- whole cooldown is held, and the whole of your own cast: the game refuses
+	-- the /cast and says the line all the same, once for every press. One timer
+	-- asks again when the hold starts or ends.
 	local function HoldNow()
 		local P = ns.Prompt
 		local entry = P and P.state.current
@@ -2057,7 +2194,7 @@ do
 			return false
 		end
 		local window, now = ns.SpellQueueWindow(), GetTime()
-		local hold = left <= window
+		local hold = left <= window or P.state.barSpoke == true
 		local at = hold and (now + left) or (now + left - window)
 		if not (body.recheckAt and math.abs(body.recheckAt - at) < 0.01) then
 			body.recheckAt = at
@@ -2081,7 +2218,10 @@ do
 		body.state, body.written, body.mine, body.stale = "ours", want, want, false
 		Snapshot(want)
 		local global = addon.db and addon.db.global
-		if global then global.petBarText = ns.Prompt.bar.beastMacro end
+		-- The exact lines Shaped takes back that no shape of its own fits.
+		local bar = ns.Prompt.bar
+		local plan = bar.current and bar.current.courtesy
+		if global then global.petBarText = bar.beastMacro or (plan and plan.stage == "item" and bar.macro) or nil end
 		ns.ReassertMacroSlot()
 		if body.legacy then
 			body.legacy = false

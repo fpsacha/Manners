@@ -286,7 +286,7 @@ function Prompt:PaintOutcome()
 		-- fallback is the commoner.
 		lead = who and L["|cffe8e0a0sent to|r |cffffffff%s|r"]:format(who)
 			or L["|cffe8e0a0sent to|r |cffffffffthem|r"]
-		sub = S.outcomeDetail or L["cast -- this client will not confirm who to"]
+		sub = S.outcomeDetail or L["your spell went out"]
 	elseif cure then
 		lead = own and L["|cff8ce88ccured|r |cffffffffyourself|r"] or L["|cff8ce88ccured|r |cffffffff%s|r"]:format(them)
 		sub = own and L["cast on you"] or L["the game confirmed it"]

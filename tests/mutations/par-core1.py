@@ -34,8 +34,8 @@ mutate("Prompt/Hold.lua",
 
 # Line of sight read as about the person again.
 mutate("Queue.lua",
-       "\tlocal WHERE = { \"SPELL_FAILED_LINE_OF_SIGHT\", \"ERR_OUT_OF_RANGE\", \"SPELL_FAILED_OUT_OF_RANGE\" }\n",
-       "\tlocal WHERE = { \"ERR_OUT_OF_RANGE\", \"SPELL_FAILED_OUT_OF_RANGE\" }\n",
+       "\tlocal WHERE = { \"SPELL_FAILED_LINE_OF_SIGHT\", \"ERR_OUT_OF_RANGE\",",
+       "\tlocal WHERE = { \"ERR_OUT_OF_RANGE\",",
        "par-core1: out of sight backs off like the person",
        expect="par-core1: refused SPELL_FAILED_LINE_OF_SIGHT three times", script=S)
 

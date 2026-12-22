@@ -189,7 +189,8 @@ end
 -- compares that id with a spell's when the third answer is "spell"
 -- (MatchesActiveButtonSpellID, on every client's branch). GetActionText is the name
 -- drawn on the button. The page the main bar shows is
--- Mock.actionPage (1 unless a scenario says), and no bonus bar is up.
+-- Mock.actionPage (1 unless a scenario says); Mock.bonusPage is the page of a bonus
+-- bar that is up (a druid's form), and Mock.vehicleBar a vehicle's bar over it all.
 function GetActionInfo(slot)
 	local index = Mock.bar[slot]
 	local macro = index and macroAt(index)
@@ -203,8 +204,11 @@ function GetActionText(slot)
 	return macro and macro.name or nil
 end
 function GetActionBarPage() return Mock.actionPage or 1 end
-function HasBonusActionBar() return false end
-function GetBonusBarIndex() return 0 end
+function HasBonusActionBar() return Mock.bonusPage ~= nil end
+function GetBonusBarIndex() return Mock.bonusPage or 0 end
+function HasVehicleActionBar() return Mock.vehicleBar == true end
+function HasOverrideActionBar() return false end
+function HasTempShapeshiftActionBar() return false end
 
 -- What the macro on a bar slot would draw: its spell or item when it was
 -- given one, otherwise its own icon.

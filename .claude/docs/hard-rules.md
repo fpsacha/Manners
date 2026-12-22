@@ -36,9 +36,17 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   at the pull the header is handed the macro of everybody in the queue, and a
   `SecureHandlerWrapScript` round the prompt's OnClick writes the next one on
   the button at every left press, so a fight's presses go once round the
-  people it began with rather than at one of them, and past the last it
-  writes none (the button casts nothing until the fight ends; secure code
-  can read no cooldown and no aura, so "pressed for" is all it knows);
+  people it began with (forty at most, the group's tanks first after the one
+  on the button) rather than at one of them, and past the last it writes none
+  and, a little over a second later, lets the mouse go (the button casts nothing
+  and takes no click until the fight ends, and Lua draws the panel faint; secure
+  code can read no cooldown and no aura, so "pressed for" is all it knows). It
+  can count time: a second state driver on the header (`mannersbeat`) is a clock
+  that looks every 0.2 s, and for a little over a second after a step a press is
+  held back whole (the pre-body answers false: no click, no step, nothing filed,
+  `FightPressHeld`), or a key pressed four times would spend three people's turns
+  on the global cooldown. Shift, Ctrl and Alt going down or up wake the driver
+  early, so a look that finds them changed counts for half of one;
   `SyncFightRota`, from the prompt's PostClick, then points `S.current` at
   whoever the button now casts at, or at nobody once the round is done
   (`Prompt:FightRotaDone`). The pull arms none of it from a passer-by
@@ -106,9 +114,13 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   (`FightKey:Take`, `PLAYER_REGEN_DISABLED`, before the cure's `ArmPromptKey`)
   the prompt's keys get an override binding onto MannersFightKey, a button never
   shown whose Shift and Ctrl attributes hold the other two picks, whatever the
-  prompt holds; `FightKey:Release` clears it at the release; nothing is set,
-  cleared or written under the lockdown, and while a spell is picked the cure's
-  route stands aside (`FightKey.Applies`) and keeps its own key. "Me" is a
+  prompt holds; `FightKey:Release` clears it at the release; Lua sets, clears
+  and writes nothing under the lockdown (a main bar button's key, with the
+  Manners macro on it, is bound on a secure header, `ns.KeyLoan` in Clicks.lua,
+  whose snippet lets it go while that bar shows a page whose button there is not
+  the macro's: a form, a stance, a page turned, a vehicle; the cure's route the
+  same, and its button names the key only while it has it), and
+  while a spell is picked the cure's route stands aside (`FightKey.Applies`) and keeps its own key. "Me" is a
   secure `unit = "player"` (no `[@player]` on Forever). Where the client withholds auras (Forever, retail) the
   contents of every aura are passed over, but the game's own list of the
   harmful auras you can remove (`C_UnitAuras.GetUnitAuraInstanceIDs(unit,
@@ -217,7 +229,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   the prompt's macro, spoken line included when one is armed and fits beside
   the bar line (the arming's own judgement: a bar press has no PreClick to
   hold it at the last moment, so one said over a cast that then fails cannot be
-  taken back; a line too long for the bar's copy leaves it the cast alone),
+  taken back: while a copy carries a line it is held back to the bar line for the
+  whole of a cooldown or a cast of yours, not its last moments alone (`HoldNow`);
+  a line too long for the bar's copy leaves it the cast alone),
   written out of combat only, never during a bar press or with the macro
   window open, only into the macro named Manners while its body is Manners'
   own (the bar line first, then a shape Manners writes: at most one `/target
@@ -228,8 +242,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   after a `/target` at most one hand-back, bare or the fight's `[help]`, in
   that order; `#` lines kept on
   top; Clicks.lua `Shaped`). Hunter care and gestures also reach the bar out
-  of combat. Their extra commands are accepted only as an exact match for
-  the last pet body Manners wrote (`global.petBarText`). Make room for the
+  of combat. Their extra commands, and a Soulstone used on whoever asked for it,
+  are accepted only as an exact match for
+  the last such body Manners wrote (`global.petBarText`). Make room for the
   bar line by cutting optional words, preserving the food and hand-back.
   The press is filed by Press.lua's OnBarClick against `Prompt.bar`, and only
   when the macro running (`GetRunningMacro`) is the Manners one; a body a

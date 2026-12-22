@@ -681,8 +681,13 @@ local function FullEffects()
 end
 
 -- The alpha art takes in a fight: a look's own, else full (the built-in
--- looks' half-strength dim, Dim the prompt in combat, went in 1.12).
+-- looks' half-strength dim, Dim the prompt in combat, went in 1.12). Well back
+-- once the fight's round has pressed for everybody (Fight.lua): there is
+-- nothing left on the prompt to read or to press. Its last press's verdict
+-- first, at full strength.
+local SPENT_ALPHA = 0.35
 local function CombatRestAlpha()
+	if Prompt:FightRotaDone() and not S.outcomeKind then return SPENT_ALPHA end
 	local look = S.activeLook
 	if look and look.combatArtAlpha then return look.combatArtAlpha end
 	return 1

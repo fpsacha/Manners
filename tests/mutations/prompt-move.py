@@ -71,8 +71,8 @@ mutate("Prompt/MoveBar.lua",
        "prompt-move: the bar's Done does nothing",
        expect=ESC, script=S)
 mutate("Prompt/Move.lua",
-       "\tif was then Mover.Close(true) end\n",
-       "",
+       "\tif was then\n\t\tMover.Close(true)\n",
+       "\tif was then\n",
        "prompt-move: a fight's start leaves the move up",
        expect=FIGHT, script=S)
 mutate("Core.lua",

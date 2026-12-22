@@ -408,6 +408,12 @@ do
 		-- it is typed in English whatever the client's language.
 		GameTooltip:AddLine(L["Click to cast. %s for options."]:format("|cffffd100/manners|r"),
 			0.5, 0.5, 0.5)
+		-- The sleeping bag where one press cannot lay it down (Macro.lua).
+		local family = S.current.buff.family
+		if family and family.rest and not ns.caps.conditionalTargeting then
+			GameTooltip:AddLine(L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."],
+				0.5, 0.5, 0.5, true)
+		end
 		-- A gesture nobody can discover is not a feature.
 		-- A group cast is skipped whole, and "never" lists only the person it
 		-- is aimed at (OnPostClick), which the lines say rather than leave to
@@ -470,6 +476,9 @@ do
 	end
 
 	local function OnEnter(self)
+		-- Its round of the fight over, it is about to let the mouse go, and no
+		-- leave would come for it (Fight.lua, SyncFightRota).
+		if Prompt:FightRotaDone() then return end
 		-- First, whatever the tooltip does: the cursor is on the panel, and
 		-- the hold and the fuse wait for it (see hovering). OnUpdate calls
 		-- this again only while the tooltip is ours, so still hovering. On a

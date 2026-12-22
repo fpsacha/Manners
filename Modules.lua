@@ -173,7 +173,7 @@ local COMBAT_KEYS = {
 	-- The window itself, for a button that goes to another page (read only).
 	OptionsWindow = true, WindowUI = true,
 	ContextDecision = true, ContextTarget = true,
-	ModuleActive = true, PromptKeys = true,
+	ModuleActive = true, PromptKeys = true, KeyLoan = true,
 	-- Your own self-buff families, for the cards that light when one is gone (read only).
 	OWN_BUFFS = true, OWN_BY_ID = true, OwnPick = true,
 	-- Which classes have a mana bar, for a racial that gives mana back (read only).
@@ -228,7 +228,7 @@ local MYBUFF_KEYS = {
 	BuildOwnLookups = true, FindOwnSpell = true, GetClassBuffs = true,
 	BuffName = true, OwnFamilyLabel = true, OwnSpellKnown = true,
 	ProbeCapabilities = true, RepaintOptions = true, IsPlayerName = true,
-	SpellKnown = true, SpellNameFor = true, GetOwnFamilies = true,
+	SpellKnown = true, SpellNameFor = true, GetOwnFamilies = true, caps = true,
 	OwnPick = true, OwnVerdict = true, SelfWhenBuffed = true,
 	SnoozeLeft = true, UnitFullName = true, ItemMacro = true,
 	ItemsApart = true, SupplyEntry = true, StillCut = true,

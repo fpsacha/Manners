@@ -628,6 +628,8 @@ widen(UIParent)
 --   registration is.
 
 local drivers, driverOrder, driverTimer = {}, {}, 0
+-- Whether the frame being resolved wrote any attribute.
+local driverWrote
 local DRIVER_THROTTLE = 0.2
 local DRIVER_EVENTS = {
 	MODIFIER_STATE_CHANGED = true, ACTIONBAR_PAGE_CHANGED = true, UPDATE_BONUS_ACTIONBAR = true,
@@ -708,6 +710,16 @@ function HANDLE:Hide(skipAttr)
 	secure(f.Hide, f)
 	if not skipAttr then secure(f.SetAttribute, f, "statehidden", true) end
 end
+function HANDLE:EnableMouse(on)
+	local f = handleFrame(self)
+	secure(f.EnableMouse, f, on and true or false)
+end
+function HANDLE:SetBindingClick(priority, key, name, button)
+	if type(name) ~= "string" or name:find(":", 1, true) then error("Invalid click target name", 2) end
+	if button ~= nil and type(button) ~= "string" then error("Invalid button name", 2) end
+	secure(SetOverrideBindingClick, handleFrame(self), priority, key, name, button)
+end
+function HANDLE:ClearBindings() secure(ClearOverrideBindings, handleFrame(self)) end
 
 -- What a snippet may call: none of the addon's globals, nor print, nor the
 -- frames by name.
@@ -716,7 +728,16 @@ local RESTRICTED = {
 	string = string, math = math, table = table,
 	format = string.format, strmatch = string.match, strfind = string.find,
 	newtable = function(...) return { ... } end,
+	IsShiftKeyDown = function() return IsShiftKeyDown() end,
+	IsControlKeyDown = function() return IsControlKeyDown() end,
+	IsAltKeyDown = function() return IsAltKeyDown() end,
 	SecureCmdOptionParse = function(...) return SecureCmdOptionParse(...) end,
+	GetActionBarPage = function() return GetActionBarPage() end,
+	HasBonusActionBar = function() return HasBonusActionBar() end,
+	GetBonusBarIndex = function() return GetBonusBarIndex() end,
+	HasVehicleActionBar = function() return HasVehicleActionBar() end,
+	HasOverrideActionBar = function() return HasOverrideActionBar() end,
+	HasTempShapeshiftActionBar = function() return HasTempShapeshiftActionBar() end,
 }
 
 local function runSnippet(header, body, names, ...)
@@ -798,6 +819,7 @@ function Mock.wrapClick(frame, which, down, action)
 	local wrap = frame._wraps and frame._wraps.OnClick
 	local newbutton, message
 	if wrap then
+		Mock.stateDriverCatchUp()
 		newbutton, message = runWrap(wrap.header, frame, wrap.pre, "self, button, down", which, down)
 		if newbutton == false then return end
 		if newbutton then which = tostring(newbutton) end
@@ -820,7 +842,10 @@ local function resolveDriver(frame, attribute, values)
 		end
 	elseif newValue then
 		if newValue == "nil" then newValue = nil else newValue = tonumber(newValue) or newValue end
-		if newValue ~= frame:GetAttribute(attribute) then secure(frame.SetAttribute, frame, attribute, newValue) end
+		if newValue ~= frame:GetAttribute(attribute) then
+			driverWrote = true
+			secure(frame.SetAttribute, frame, attribute, newValue)
+		end
 	end
 end
 
@@ -861,10 +886,12 @@ function Mock.driverFor(frame, attribute)
 end
 
 -- One frame of the manager's OnUpdate, `elapsed` seconds after the last.
+-- Answers whether it wrote anything.
 function Mock.stateDriverFrame(elapsed)
 	driverTimer = driverTimer - (elapsed or 0)
 	if driverTimer > 0 then return false end
 	driverTimer = DRIVER_THROTTLE
+	driverWrote = false
 	for _, frame in ipairs(driverOrder) do
 		local list = drivers[frame]
 		if list then
@@ -876,14 +903,34 @@ function Mock.stateDriverFrame(elapsed)
 			end
 		end
 	end
-	return true
+	return driverWrote
+end
+
+-- The frames the clock has moved past since the last (Mock.advance alone draws
+-- none), so a snippet that puts its own state back is run again every 0.2 s of
+-- them, and one an event woke (the timer at 0) in the very next frame, from
+-- which the 0.2 s start afresh. Run before a wrapped click and with the timers.
+-- Once a frame writes nothing, the ones after it would write nothing either.
+local driverClock
+function Mock.stateDriverCatchUp()
+	local now = Mock.now
+	if not driverClock or driverClock > now then driverClock = now end
+	local wrote = true
+	while wrote and driverClock < now and driverClock + driverTimer <= now + 1e-6 do
+		local wait = math.max(driverTimer, 0)
+		driverClock = driverClock + wait
+		wrote = Mock.stateDriverFrame(wait)
+	end
+	driverTimer = math.max(driverTimer - math.max(now - driverClock, 0) % DRIVER_THROTTLE, 0)
+	driverClock = now
 end
 
 do
 	local runTimers = Mock.runTimers
 	function Mock.runTimers(seconds)
 		local done = runTimers(seconds)
-		Mock.stateDriverFrame(seconds or 0)
+		Mock.stateDriverCatchUp()
+		Mock.stateDriverFrame(0)
 		return done
 	end
 end

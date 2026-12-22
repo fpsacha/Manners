@@ -2160,9 +2160,9 @@ mutate("Prompt/Refresh.lua",
 #     Blizzard refuses for the length of the fight. A refused Hide is invisible;
 #     a refused Show is the confirmation not appearing, which is the feature.
 mutate("Prompt/Refresh.lua",
-       """		if self:OutcomeLive() then
+       """		if verdict then
 			self:PaintOutcome()""",
-       "\t\tif self:OutcomeLive() then\n"
+       "\t\tif verdict then\n"
        "\t\t\tR.button:Show()\n"
        "\t\t\tself:PaintOutcome()",
        "a protected Show inside the combat branch",
