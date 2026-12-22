@@ -3377,6 +3377,9 @@ do
 		if spell.weapon and hand ~= spell.weapon then return false, "weapon" end
 		if spell.fits and not Fits(spell.fits, hand) then return false, "weapon" end
 		if not ItemReady(spell.item, heldHow and heldHow[spell.item]) then return false, "unusable" end
+		-- An item whose use spends another (Buffs.lua, `reagent` on the spell: a
+		-- Winter Veil pet's Snowball), with none in the bags.
+		if spell.reagent and ns.ReagentCount(spell.reagent) == 0 then return false, "unusable" end
 		return true
 	end
 

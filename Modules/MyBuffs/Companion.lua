@@ -186,6 +186,12 @@ end
 -- a loading screen), and where the journal is all there is "petbattle".
 function ns.PetHold(now)
 	local mine = Char()
+	-- Put away, by the count of an item no longer taken for a pet (Pets.lua: a
+	-- quest's lantern): no pet of yours was, and none came out until one was
+	-- brought out by hand.
+	if mine and mine.dismissed and mine.last and mine.last ~= "journal" and not ns.FindOwnSpell(mine.last) then
+		mine.dismissed, mine.last = nil, nil
+	end
 	if mine and mine.dismissed then return "dismissed" end
 	if Instanced() then return "instance" end
 	if Yes(_G.IsMounted) then return "mounted" end
