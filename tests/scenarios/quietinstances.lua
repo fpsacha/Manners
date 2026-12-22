@@ -78,7 +78,7 @@ do
 end
 
 -- A battleground and an arena are not here: they go by a switch of their own,
--- Buff my team in battlegrounds and arenas, which this one leaves alone
+-- Offer nothing in battlegrounds and arenas, which this one leaves alone
 -- (Battle.lua; tests/scenarios/battleground.lua).
 for _, kind in ipairs({ "party", "raid", "scenario" }) do
 	local scenario = "quietinstances: on, nobody but the target is offered inside (" .. kind .. ")"

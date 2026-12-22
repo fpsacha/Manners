@@ -14,7 +14,7 @@
 --   * nothing is said there, and thanks go to your own team alone;
 --   * consumables held to dungeons and raids stay held, until ticked.
 --
--- Buff my team in battlegrounds and arenas decides inside one whatever Offer
+-- Offer nothing in battlegrounds and arenas decides inside one whatever Offer
 -- nothing in dungeons and raids says: two switches, neither touching the other.
 -- An old profile that had the second ticked is carried over once. Nothing
 -- changes anywhere else.
@@ -605,7 +605,7 @@ do
 end
 
 -- ----------------------------------------------------------- battleground 12
--- The instance switch and Buff my team in battlegrounds and arenas never move
+-- The instance switch and Offer nothing in battlegrounds and arenas never move
 -- each other (bug 7 of the menu review); a profile that had the first ticked
 -- before the second existed is carried over, once.
 do

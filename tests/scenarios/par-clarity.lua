@@ -20,7 +20,7 @@
 --      your party" (its shout reaches the raid there) and offered eight raid
 --      groups to tick with no word of what they do for a shout (Options/Who.lua).
 --   5. "Offer nothing in dungeons, raids and battlegrounds" kept its name once
---      Buff my team in battlegrounds and arenas is ticked, which decides a
+--      Offer nothing in battlegrounds and arenas is off, which decides a
 --      battleground (Options/Who.lua, Page.InstancesLabel).
 --
 -- Called by scenarios.lua with the addon directory and its helpers. Every

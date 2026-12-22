@@ -209,6 +209,12 @@ do
 	end
 end
 
+-- What you put on a weapon is topped up only with somebody in your group to
+-- wait on it (Core.lua, OwnVerdict): alone it comes up once it is gone.
+local function WaitsForTheEnd(family)
+	return family.enhance and (ns.plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0
+end
+
 -- When a top-up is due for each of your class's buffs, for /manners debug and
 -- Diagnostics: how long the buff lasts (the client's own table, Buffs.lua; the
 -- aura's own word replaces it while one is on somebody) and the lead that gives
@@ -216,12 +222,6 @@ end
 -- ns.TopUpLead), under the player's ceiling. Whole sentences per case; a
 -- buff with no timer is said to be never topped up, and one nobody knows the
 -- length of is topped up at the ceiling alone.
--- What you put on a weapon is topped up only with somebody in your group to
--- wait on it (Core.lua, OwnVerdict): alone it comes up once it is gone.
-local function WaitsForTheEnd(family)
-	return family.enhance and (ns.plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0
-end
-
 function ns.LeadLines()
 	local db = addon.db and addon.db.profile
 	local out = {}
