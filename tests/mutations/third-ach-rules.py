@@ -71,3 +71,19 @@ _t(DEFS, 'local function Answering(gift) return { gift and "answer" or "thank" }
    "a rogue is sent to the switch for returning buffs", _WAITS)
 _t(STANDING, 'A.CanDo("gift") and L["Nothing earned yet. Return a favour to begin."]', 'L["Nothing earned yet. Return a favour to begin."]',
    "a rogue is told to return a favour", _WAITS)
+
+# ------------------------------------------------ a buff that lands on the whole party
+_WIDE = T + "a press on yourself that buffs the whole party is one buff given to all of them"
+_t("Clicks.lua", "\t\tif givenAs then\n\t\t\tTellLedger(", "\t\tif false then\n\t\t\tTellLedger(",
+   "a press on yourself that buffs the party counts for nothing", _WIDE)
+_t("Clicks.lua", "members = members, givenAs = givenAs }\n\tRememberSettled(record)", "members = members }\n\tRememberSettled(record)",
+   "a refused cast on yourself stays counted for the party", _WIDE)
+_t("Clicks.lua", "if not givenAs and not record.owed then givenAs", "if not givenAs then givenAs",
+   "a favour returned is filed as a buff given too", _WIDE)
+_MANA = T + "nobody is left out of a full house for having no mana"
+_t("GroupBuffs.lua", "\t\t\tand not (buff.manaOnly and ns.UnitHasMana(unit) == false) then", "\t\t\tthen",
+   "a warrior in the party makes no full house", _MANA)
+_t("Clicks.lua", "wideMembers = others, wideWants = pending.wideWants,", "wideMembers = others,",
+   "a press on yourself does not say whom the buff is any use to", _MANA)
+_t(RULES, "math.max(1, tonumber(pending.wideWants) or n - 1)", "1",
+   "somebody left out makes a full house", _MANA)

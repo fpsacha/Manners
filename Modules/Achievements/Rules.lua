@@ -1009,11 +1009,11 @@ local function OwnCast(st, pending, group, reached)
 	local key, calling = pending.buffKey, A.Arrange().calling
 	-- How many people the cast was for, you among them: the party, raid or
 	-- class of a group version (the core counts it), or the group itself where
-	-- any buff lands on all of it and everybody else in it was reached.
+	-- any buff lands on all of it and everybody else it is any use to was reached.
 	local size = group and tonumber(group.size) or 0
 	if not group and type(pending.wideMembers) == "table" then
 		local n = type(GetNumGroupMembers) == "function" and api:Plain(GetNumGroupMembers()) or 0
-		if reached >= n - 1 then size = n end
+		if reached >= math.max(1, tonumber(pending.wideWants) or n - 1) then size = n end
 	end
 	if size >= 3 and not (group and group.class) then OnceADay(st, "fullHouses") end
 	if calling == "mage" and key == "intellect" and size >= 5 then Happened(st, "callingHidden") end

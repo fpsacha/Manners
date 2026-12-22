@@ -126,6 +126,108 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- a buff that lands on the whole party (Mists, retail)
+---------------------------------------------------------------------------
+
+-- A mage in a party of five on `client`, everybody missing Intellect; `press` is
+-- the first press's name, or nil for you. body(ns, st, cast) after the drive.
+local FIVE = { party1 = { "Bert", "" }, party2 = { "Carl", "" }, party3 = { "Dora", "" }, party4 = { "Eve", "" } }
+local function party(scenario, client, warrior, body)
+	Mock.reset()
+	MannersAchievementsDB = nil
+	Mock.setFlavour(client)
+	Mock.class, Mock.groupSize, Mock.playerHeld = "MAGE", 5, {}
+	local saved = { UnitClass = UnitClass, UnitPowerMax = UnitPowerMax, UnitInParty = UnitInParty }
+	UnitClass = function(unit)
+		if unit == warrior then return "Warrior", "WARRIOR" end
+		return saved.UnitClass(unit)
+	end
+	UnitPowerMax = function(unit, power) return unit == warrior and 0 or saved.UnitPowerMax(unit, power) end
+	UnitInParty = function(unit) return type(unit) == "string" and unit:find("^party%d") ~= nil end
+	local restore = H.strangers(FIVE)
+	local ok, err = pcall(function()
+		local ns = H.load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		Mock.runTimers(0)
+		ns.Prompt:ExitTest()
+		MannersAchievementsDB.characters = {}
+		ns.db.profile.priority.self = true
+		-- Past the aura cache's three seconds.
+		local function offer()
+			Mock.advance(4)
+			ns.addon:Tick()
+			ns.Prompt:Refresh()
+		end
+		body(ns, ns.Achievements.State(), function(guid)
+			offer()
+			H.pressButton(ns)
+			local pending = ns.pendingClick
+			ns.addon:UNIT_SPELLCAST_SENT("UNIT_SPELLCAST_SENT", "player", pending and pending.name, guid, 1459)
+			return pending or {}
+		end)
+		for _, e in ipairs(ns.errors or {}) do fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err)) end
+	end)
+	restore()
+	for name, fn in pairs(saved) do rawset(_G, name, fn) end
+	Mock.reset()
+	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end
+
+for _, client in ipairs({ "mists", "mainline" }) do
+	local scenario = P .. "a press on yourself that buffs the whole party is one buff given to all of them (" .. client .. ")"
+	party(scenario, client, nil, function(ns, st, cast)
+		local pending = cast("Cast-1")
+		if not (pending.onSelf and #(pending.wideMembers or {}) == 4) then
+			fail(scenario, "SKIPPED -- the press was not yours over the four: " .. tostring(pending.name)) return
+		end
+		reads(scenario, st, { given = 4, people = 4, groups = 4, widest = 4, fullHouses = 1, callingHidden = 1, activeDays = 1 })
+		local rows = MannersAPI:RecentLedgerEntries(200)
+		if #rows ~= 1 or rows[1].kind ~= "given" or rows[1].to ~= "group" or rows[1].name == ns.UnitFullName("player") then
+			fail(scenario, #rows .. " rows in the ledger for one buff given, the first to " .. tostring(rows[1] and rows[1].name))
+		end
+		ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-1", 1459)
+		reads(scenario, st, { given = 0, people = 0, groups = 0, widest = 0, fullHouses = 0, callingHidden = 0, activeDays = 0 }, "refused")
+		if #MannersAPI:RecentLedgerEntries(200) ~= 0 then fail(scenario, "the refused cast stays in the ledger") end
+		-- One of them had buffed you: that one is returned, and the rest given.
+		H.owe(ns, "Bert")
+		Mock.advance(30)
+		if not cast("Cast-2").onSelf then fail(scenario, "SKIPPED -- the second press was not yours") return end
+		reads(scenario, st, { returns = 1, given = 4, widest = 4, fullHouses = 1 }, "with Bert owed")
+		rows = MannersAPI:RecentLedgerEntries(200)
+		local given = {}
+		for _, row in ipairs(rows) do if row.kind == "given" then given[#given + 1] = row.name end end
+		if #given ~= 1 or given[1] == "Bert" then fail(scenario, "given to: " .. table.concat(given, ", ")) end
+	end)
+end
+
+do
+	local scenario = P .. "nobody is left out of a full house for having no mana"
+	party(scenario, "mainline", "party4", function(ns, st, cast)
+		-- Dora is on the list of people never offered anything: she counts as left out.
+		ns.db.profile.never[ns.UnitFullName("party3")] = true
+		local pending = cast("Cast-1")
+		if not pending.onSelf or #(pending.wideMembers or {}) ~= 2 then
+			fail(scenario, "SKIPPED -- the cast is told as reaching " .. #(pending.wideMembers or {}) .. " others") return
+		end
+		reads(scenario, st, { widest = 2, fullHouses = 0, callingHidden = 0 }, "without Dora")
+		ns.db.profile.never[ns.UnitFullName("party3")] = nil
+		Mock.advance(30)
+		cast("Cast-2")
+		reads(scenario, st, { widest = 3, fullHouses = 1, callingHidden = 1 }, "all but the warrior")
+	end)
+	-- And cast on one of them, not on yourself.
+	party(scenario .. ", cast on one of them", "mainline", "party4", function(ns, st, cast)
+		ns.db.profile.sources.self = false
+		local pending = cast("Cast-1")
+		if pending.onSelf or #(pending.wideMembers or {}) ~= 2 then
+			fail(scenario, "SKIPPED -- the press was on " .. tostring(pending.name)) return
+		end
+		reads(scenario, st, { widest = 3, fullHouses = 1, callingHidden = 1 }, "on one of them")
+	end)
+end
+
+---------------------------------------------------------------------------
 -- what a week asks
 ---------------------------------------------------------------------------
 

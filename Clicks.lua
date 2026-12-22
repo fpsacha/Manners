@@ -490,8 +490,22 @@ local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	-- would lose the place the rotation had reached.
 	if ns.RotatesBuffs() and pending.buffKey and not pending.cure then ns.lastGave[pending.name] = pending.buffKey end
 	-- Where a buff on anybody lands on the whole party (Mists, retail), yours
-	-- reached everybody the press's scan offered it (Prompt/Press.lua).
-	local members = pending.wideMembers and SettleShout(pending, spellId, pending.wideMembers) or nil
+	-- reached everybody the press's scan offered it (Prompt/Press.lua). That is one
+	-- buff given, whoever it was aimed at: filed under the first of them who was
+	-- owed nothing, as a group cast's is (SettleGroup).
+	local members, givenAs
+	if pending.wideMembers then
+		members = SettleShout(pending, spellId, pending.wideMembers)
+		local others = {}
+		for _, record in ipairs(members) do
+			if not givenAs and not record.owed then givenAs = record.name
+			else others[#others + 1] = record.name end
+		end
+		if givenAs then
+			TellLedger("Settled", givenAs, nil, { buffKey = pending.buffKey, inGroup = true, reason = "group",
+				wideMembers = others, wideWants = pending.wideWants, sweep = pending.sweep }, spellId)
+		end
+	end
 	-- An error inside the window told chat you were not buffed
 	-- (FailPendingClick); the cast went out after it, so that is taken back,
 	-- as it is for anybody, or chat and the panel disagree. Only with
@@ -504,7 +518,7 @@ local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	end
 	local record = { name = pending.name, buffKey = pending.buffKey,
 		gave = pending.gave, at = GetTime(), castGUID = castGUID,
-		landed = true, onSelf = true, members = members }
+		landed = true, onSelf = true, members = members, givenAs = givenAs }
 	RememberSettled(record)
 	-- A scroll: its cast has only begun (castingScroll), and which one it is
 	-- tells two scrolls making the same imbue apart (Core.lua, ImbueScroll).

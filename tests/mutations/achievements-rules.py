@@ -41,7 +41,7 @@ _m(RULES, "if Named(name) and not Mine(name) then out[#out + 1] = name end", "if
    "you are one of those you reached", _WIDE)
 _m(RULES, "if st.metrics[metric] == value then st.metrics[metric] = before end", "local _ = before",
    "a refused cast stays the widest", _WIDE)
-_m(RULES, "if reached >= n - 1 then size = n end", "size = n", "a party partly reached is a full house",
+_m(RULES, "if reached >= math.max(1, tonumber(pending.wideWants) or n - 1) then size = n end", "size = n", "a party partly reached is a full house",
    U + "a buff that lands on the whole party is a full house when everybody was reached")
 _WIPE = U + "three brought back within five minutes, and one who then buffs you"
 _m(RULES, "if now - when <= WIPE_SECONDS then people = people + 1 end", "people = people + 1",

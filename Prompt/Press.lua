@@ -813,6 +813,7 @@ local function OnPostClick(self, mouseButton, down)
 			end
 		end
 		ns.pendingClick.wideMembers = names
+		ns.pendingClick.wideWants = names and ns.WideCastWants(cast) or nil
 	end
 	SnapshotPressDebts(ns.pendingClick)
 	-- Everybody the group cast covers waits out the same cooldown as the

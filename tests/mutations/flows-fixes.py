@@ -232,7 +232,7 @@ mutate("Prompt/Press.lua",
        "flows-fix: a cast on yourself repays nobody it lands on",
        expect=SELFWIDE, script="runscenarios.py")
 mutate("Clicks.lua",
-       "\t\tlanded = true, onSelf = true, members = members }\n",
+       "\t\tlanded = true, onSelf = true, members = members, givenAs = givenAs }\n",
        "\t\tlanded = true, onSelf = true }\n",
        "flows-fix: a refused cast on yourself leaves the party repaid",
        expect="the cast was refused, and Bert stays repaid", script="runscenarios.py")
