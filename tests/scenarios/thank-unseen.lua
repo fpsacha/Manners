@@ -43,6 +43,9 @@ local function with(scenario, opts, body)
 	table.sort(plates)
 	Mock.nameplates = plates
 	Mock.class = opts.class or "ROGUE"
+	-- Warriors, so nobody in sight could have cast these buffs: with one priest there
+	-- the thank waits a second for her name (third-favours.lua).
+	Mock.unitClass = opts.unitClass or "WARRIOR"
 	emotes, whispers, place, npc = {}, {}, false, {}
 	rawset(_G, "IsInInstance", function() return place ~= false, place or "none" end)
 	rawset(_G, "DoEmote", function(emote, target) emotes[#emotes + 1] = { emote, target } end)
@@ -190,8 +193,9 @@ do
 end
 
 do
+	-- Priests in sight, or the thank would only be waiting for the warrior's name.
 	local scenario = "thank-unseen: a shout is never thanked"
-	with(scenario, { unseen = true }, function(ns)
+	with(scenario, { unitClass = "PRIEST", unseen = true }, function(ns)
 		local shout = ns.FindBuff("WARRIOR", "battleshout")
 		local id = shout and shout.ranks and shout.ranks[1]
 		if not (id and ns.ALL_BUFF_IDS[id]) then fail(scenario, "SKIPPED -- no Battle Shout here") return end

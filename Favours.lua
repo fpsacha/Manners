@@ -540,8 +540,9 @@ do
 	-- (Blocked): the giver may have ridden on, a fight begun or the nameplate
 	-- gone to somebody else, and then nothing goes and the skip says why. One
 	-- thank waits at a time; meanwhile every other favour is passed over as the
-	-- gap passes it, so a burst of buffs during the pause is one thank, not a
-	-- queue of them, and a second favour from the same person adds nothing.
+	-- gap passes it, the newest of them kept for later (Behind), so a burst of buffs
+	-- during the pause is two thanks at most, not a queue of them, and a second favour
+	-- from the same person adds nothing.
 	local PAUSE_MIN, PAUSE_MAX = 1, 3
 	-- The thank waiting out its pause, { name, at }, or nil. One whose timer
 	-- never came back (a guard only: C_Timer always calls) holds nothing once it
@@ -566,16 +567,19 @@ do
 		Send(seen, emote, whisper, unit, now)
 	end
 
-	-- What a thank that waited out its pause leaves behind it when it never
+	-- What a thank that waited out its pause leaves behind it. When it never
 	-- went (they rode off, a fight began, the whisper by name was refused):
 	-- the newest named favour passed over meanwhile, then the newest landing
 	-- with nobody behind it (ThankUnseen), each only while nothing has gone
-	-- since `sent`, so a burst is one thank, not none, and never two.
+	-- since `sent`. When it went, that named favour is asked again, and waits for
+	-- the gap after it as it would without the pause (ThankFavour, issue 124).
 	local PausedUnseen
 	local function Behind(mine, sent)
 		local behind = mine.behind
 		if behind and lastAt == sent then
 			ns.Guard("thank after a pause", Paused, behind.seen, behind.emote, behind.whisper)
+		elseif behind then
+			ns.Guard("thank after the gap", ThankFavour, behind.seen, behind.emote, behind.whisper)
 		end
 		local unseen = mine.unseen
 		if unseen and lastAt == sent then
@@ -639,8 +643,8 @@ do
 			if ns.thankLog.waiting == mine then ns.thankLog.waiting = nil end
 			local sent = lastAt
 			ns.Guard("thank after a pause", Paused, seen, emote, whisper)
-			-- Nothing went (they rode off, a fight began): the favour passed over
-			-- during the pause is thanked instead, so a burst is one thank, not none.
+			-- The favour passed over during the pause: thanked instead where nothing
+			-- went (they rode off, a fight began), else once the gap is over.
 			Behind(mine, sent)
 		end)
 	end
@@ -1534,6 +1538,12 @@ do
 			seen.ignoredCaster = true
 			return
 		end
+		-- One player in sight could have cast it: the cast watch is about to name them, or
+		-- to find them on your ignore list, so the thank waits for that (ThankLate).
+		if seen.awaitCast and not seen.decided and seen.candidateCount == 1 and not seen.candidateAmbiguous then
+			seen.nobodyLater = true
+			return
+		end
 		-- ThankUnseen marks `seen.thankedNobody` where a thank to nobody went, was
 		-- parked or was queued behind a pause, so a caster the cast watch names after
 		-- the window is not thanked a second time (NoteFavour, noThank), and is
@@ -1555,6 +1565,18 @@ do
 		if Shout(seen.key) or GoesBack(db, seen) then return end
 		seen.byName = true
 		ns.Guard("thank emote", ThankFavour, seen, false, true)
+	end
+
+	-- The thank ThankNobody held for a name, once the landing is decided and no name can
+	-- be thanked: nobody was named, or no token holds them any more. Under the rules of the
+	-- moment the buff landed, a fight's included.
+	local function ThankLate(seen)
+		if not seen.nobodyLater then return end
+		seen.nobodyLater = nil
+		local was = walkAfterFight
+		walkAfterFight = seen.afterFight or was
+		ThankNobody(seen)
+		walkAfterFight = was
 	end
 
 	-- One favour, filed against the person who was holding the token when the aura
@@ -1978,6 +2000,7 @@ do
 					seen.nobodyCancelled = true
 					seen.thankedNobody = nil
 				end
+				if not ns.UnitFor(seen.name, seen.unit) then ThankLate(seen) end
 				seen.noThank = seen.thankedNobody
 				seen.filed = true
 				-- Replayed as it was the moment it landed, as Decide does: a favour
@@ -2131,6 +2154,7 @@ do
 			-- leaves both to here for a landing that waited on its window).
 			Unnamed(seen.key, seen.unseen)
 			if ns.UnmatchedBuffHint then ns.UnmatchedBuffHint(why, seen) end
+			ThankLate(seen)
 		end
 
 		-- The window has closed: one decision, seeing every cast in it.
@@ -2214,11 +2238,9 @@ do
 					seen.nobodyCancelled = true
 					seen.thankedNobody = nil
 				end
-				-- Unless they were only remembered and no token holds them now: no thank
-				-- can name them, so the thank to nobody still goes.
-				if seen.nobodyCancelled and hit.remembered and not ns.UnitFor(caster.name, caster.unit) then
-					seen.nobodyCancelled, seen.thankedNobody = nil, true
-				end
+				-- Only remembered, or gone since, with no token to thank them at: the thank
+				-- held for the name goes at nobody.
+				if not ns.UnitFor(caster.name, caster.unit) then ThankLate(seen) end
 				seen.noThank = seen.thankedNobody
 				local stat = ns.castWatch
 				stat.named = stat.named + 1

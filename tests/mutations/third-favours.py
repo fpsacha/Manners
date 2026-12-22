@@ -185,3 +185,49 @@ mutate("Favours.lua",
        "\t\t\t\t\t\t\t\"|cffffd100What I say|r\"))\n",
        "third-favours: the second thank names a page that is gone",
        expect="thank: a second thank right after Manners' own is said once a session", script=S)
+
+# ------------------------------------------------ a thank held for the name
+LATER = "\t\tif seen.awaitCast and not seen.decided and seen.candidateCount == 1 and not seen.candidateAmbiguous then\n"
+mutate("Favours.lua",
+       LATER,
+       "\t\tif false then\n",
+       "third-favours: the thank goes at nobody a second before the name",
+       expect=N + "the only possible caster is thanked by name, not everybody around", script=S)
+mutate("Favours.lua",
+       LATER,
+       "\t\tif false then\n",
+       "third-favours: somebody on your ignore list is thanked at nobody",
+       expect=N + "nobody is thanked when the only possible caster is on your ignore list", script=S)
+mutate("Favours.lua",
+       LATER,
+       "\t\tif false then\n",
+       "third-favours: the prompt offers to thank whoever it was",
+       expect=N + "the prompt asks to thank the only possible caster by name", script=S)
+STILL = N + "a thank held for a name that cannot be used still goes out"
+mutate("Favours.lua",
+       "\t\t\tif ns.UnmatchedBuffHint then ns.UnmatchedBuffHint(why, seen) end\n\t\t\tThankLate(seen)\n",
+       "\t\t\tif ns.UnmatchedBuffHint then ns.UnmatchedBuffHint(why, seen) end\n",
+       "third-favours: a held thank is lost when nobody is named",
+       expect=STILL + " (a cast that was not a player's)", script=S)
+mutate("Favours.lua",
+       "\t\t\t\tif not ns.UnitFor(caster.name, caster.unit) then ThankLate(seen) end\n",
+       "",
+       "third-favours: a held thank is lost when the caster has gone",
+       expect=STILL + " (out of sight a moment later)", script=S)
+mutate("Favours.lua",
+       "\t\t\t\tif not ns.UnitFor(seen.name, seen.unit) then ThankLate(seen) end\n",
+       "",
+       "third-favours: a held thank is lost when their Manners names somebody out of sight",
+       expect=STILL + " (named by their own Manners, out of sight)", script=S)
+mutate("Favours.lua",
+       "\t\twalkAfterFight = seen.afterFight or was\n\t\tThankNobody(seen)\n",
+       "\t\tThankNobody(seen)\n",
+       "third-favours: a held thank forgets the buff was the fight's",
+       expect=N + "a thank held for the name is not made for a buff from the fight", script=S)
+
+# ----------------------------------------------------- two givers and the pause
+mutate("Favours.lua",
+       "\t\t\tns.Guard(\"thank after the gap\", ThankFavour, behind.seen, behind.emote, behind.whisper)\n",
+       "",
+       "third-favours: with the pause on the second giver is dropped",
+       expect=N + "with the pause before thanking, the second of two givers is thanked too", script=S)

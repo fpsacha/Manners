@@ -511,3 +511,106 @@ for _, case in ipairs({
 		end
 	end)
 end
+
+-- ------------------------------------------------ a thank held for the name
+-- Thank them even when I can't see who it was: the emote went at nobody as the buff
+-- landed, and a second later Manners named the one priest in sight and could not thank her.
+local UNSEEN = { thank = true, unseen = true }
+do
+	local scenario = "third-favours: the only possible caster is thanked by name, not everybody around"
+	with(scenario, UNSEEN, function(ns)
+		land(ns, nil)
+		if #emotes > 0 then fail(scenario, "thanked before the name had its second: " .. went()) end
+		run(ns, 2)
+		if #emotes ~= 1 or thanked("nameplate1") ~= 1 then fail(scenario, "the thanks made: " .. went()) end
+		if not ns.owed["Anna Aim"] then fail(scenario, "SKIPPED -- Anna was not named") end
+	end)
+end
+
+do
+	local scenario = "third-favours: the prompt asks to thank the only possible caster by name"
+	with(scenario, { thank = true, unseen = true, ask = true, class = "ROGUE" }, function(ns)
+		land(ns, nil)
+		run(ns, 2)
+		local offered = {}
+		for _, entry in ipairs(ns.BuildQueue()) do offered[#offered + 1] = entry.name end
+		if #offered ~= 1 or offered[1] ~= "Anna Aim" then
+			fail(scenario, "the prompt offers to thank: " .. (table.concat(offered, ", ")))
+		end
+	end)
+end
+
+do
+	local scenario = "third-favours: nobody is thanked when the only possible caster is on your ignore list"
+	with(scenario, UNSEEN, function(ns)
+		rawset(_G, "C_FriendList", setmetatable({
+			IsIgnored = function(unit) return unit == "nameplate1" or unit == "Anna Aim" end,
+			IsIgnoredByGuid = function() return false end,
+			GetNumIgnores = function() return 1 end,
+		}, { __index = original.C_FriendList or {} }))
+		land(ns, nil)
+		run(ns, 4)
+		if #emotes > 0 then fail(scenario, "somebody on your ignore list was thanked: " .. went()) end
+	end)
+end
+
+for _, case in ipairs({
+	{ "out of sight a moment later", function(ns)
+		land(ns, nil)
+		Mock.unitNames.nameplate1 = nil
+	end },
+	{ "a cast that was not a player's", function(ns)
+		Mock.unitNames.nameplate2 = { "Mira", "Mob" }
+		ns.nameplateUnits.nameplate2 = true
+		classes.nameplate2 = "WARRIOR"
+		local real = UnitIsPlayer
+		rawset(_G, "UnitIsPlayer", function(unit) if unit == "nameplate2" then return false end return real(unit) end)
+		Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "nameplate2", "Cast-third-1", 10938)
+		rawset(_G, "UnitIsPlayer", real)
+		land(ns, nil)
+	end },
+	{ "named by their own Manners, out of sight", function(ns)
+		land(ns, nil)
+		ns.addon:CHAT_MSG_ADDON(nil, "Manners", "B1:10938", "WHISPER", "Zoe Zest")
+		if not ns.owed["Zoe Zest"] then fail("third-favours: held", "SKIPPED -- the message named nobody") end
+	end },
+}) do
+	local scenario = "third-favours: a thank held for a name that cannot be used still goes out (" .. case[1] .. ")"
+	with(scenario, UNSEEN, function(ns)
+		case[2](ns)
+		run(ns, 3)
+		if #emotes ~= 1 or emotes[1][2] ~= nil then fail(scenario, "the thanks made: " .. went()) end
+	end)
+end
+
+do
+	-- Held over the end of a fight, it is still the fight's.
+	local scenario = "third-favours: a thank held for the name is not made for a buff from the fight"
+	with(scenario, UNSEEN, function(ns)
+		Mock.inCombat = true
+		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 15903, 10938, nil
+		ns.addon:UNIT_AURA(nil, "player")
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+		Mock.unitNames.nameplate1 = nil
+		run(ns, 3)
+		if #emotes > 0 then fail(scenario, "a buff from the fight was thanked: " .. went()) end
+	end)
+end
+
+-- ----------------------------------------------------- two givers and the pause
+do
+	-- Without the pause the second is thanked once the ten seconds between two thanks are
+	-- over (issue 124); with it, never.
+	local scenario = "third-favours: with the pause before thanking, the second of two givers is thanked too"
+	with(scenario, { thank = true, delay = true,
+		names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bo", "Brisk" } } }, function(ns)
+		land(ns, "nameplate1")
+		Mock.advance(0.6)
+		land(ns, "nameplate2")
+		run(ns, 8)
+		if #emotes ~= 1 or thanked("nameplate1") ~= 1 then fail(scenario, "in the first eight seconds: " .. went()) end
+		run(ns, 12)
+		if #emotes ~= 2 or thanked("nameplate2") ~= 1 then fail(scenario, "twenty seconds on: " .. went()) end
+	end)
+end

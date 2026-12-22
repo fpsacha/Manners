@@ -610,8 +610,8 @@ mutate("Favours.lua",
        expect=N + "a player on your ignore list seen a moment before the landing is not named", script=S)
 
 mutate("Favours.lua",
-       "\t\t\t\tif seen.nobodyCancelled and hit.remembered and not ns.UnitFor(caster.name, caster.unit) then\n",
-       "\t\t\t\tif false then\n",
+       "\t\t\t\tif not ns.UnitFor(caster.name, caster.unit) then ThankLate(seen) end\n",
+       "",
        "favour-caster: a caster only remembered lets the thank to nobody go",
        expect=N + "a thank to nobody still goes for a caster only remembered", script=S)
 

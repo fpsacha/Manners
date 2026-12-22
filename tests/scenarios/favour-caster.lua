@@ -164,6 +164,10 @@ local function debts() return next(H.ownedNow and H.ownedNow() or {}) end
 -- Anna on a nameplate who targets you, as a cast aimed at you needs.
 local AIMED_NAMES = { nameplate1 = { "Anna", "Aim" }, nameplate1target = { "Me", "Myself" } }
 local AIMED = { nameplate1target = "player" }
+-- And Bea, a second priest who casts nothing: with two who could have cast it, a thank to
+-- nobody does not wait for a name (Favours.lua, ThankNobody), and Anna is named by her cast.
+local AIMED_OF_TWO = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bea", "Bold" },
+	nameplate1target = { "Me", "Myself" } }
 
 -- The cast watch answers once the moment has passed and the timers have run.
 local function owedBy(ns, who) return ns.owed[who] ~= nil end
@@ -732,7 +736,7 @@ for _, v in ipairs({
 	{ "the cast came after the landing, a press thanks", true, true, true },
 }) do
 	local scenario = "favour-caster: an ignored caster's buff is not thanked to nobody: " .. v[1]
-	with(scenario, { names = AIMED_NAMES, aimed = AIMED, ignored = { nameplate1 = true },
+	with(scenario, { names = AIMED_OF_TWO, aimed = AIMED, ignored = { nameplate1 = true },
 		thank = true, unseen = true, fromPlayer = true, delay = v[2], ask = v[3] }, function(ns)
 		-- The shortest pause: a longer draw outlasts the window the cast is
 		-- judged over whatever the code says of it.
@@ -919,7 +923,7 @@ end
 
 do
 	local scenario = "favour-caster: a late-named favour after the thank to nobody is not thanked again"
-	with(scenario, { names = AIMED_NAMES, aimed = AIMED, thank = true, unseen = true, ask = true, fromPlayer = true }, function(ns)
+	with(scenario, { names = AIMED_OF_TWO, aimed = AIMED, thank = true, unseen = true, ask = true, fromPlayer = true }, function(ns)
 		local anna = ns.UnitFullName("nameplate1")
 		land(ns, nil)
 		Mock.advance(0.5)
@@ -954,7 +958,7 @@ do
 	-- is named at the close, the thank to nobody is let go and they are thanked by
 	-- name instead (one thank, with a name).
 	local scenario = "favour-caster: a queued thank to nobody that is held then does not stop the caster being thanked"
-	with(scenario, { names = AIMED_NAMES, aimed = AIMED, thank = true, unseen = true, fromPlayer = true }, function(ns)
+	with(scenario, { names = AIMED_OF_TWO, aimed = AIMED, thank = true, unseen = true, fromPlayer = true }, function(ns)
 		ns.db.profile.prompt.thankDelay = true
 		local anna = ns.UnitFullName("nameplate1")
 		-- The shortest pause.
