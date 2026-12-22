@@ -1082,23 +1082,29 @@ function Page.BuildWhoTab()
 
 	-- The mana switch's label names the spells it holds back, so it reads as
 	-- what it does here ("Only give Arcane Intellect to players with mana").
-	-- On ns for the chat line that names the switch (Favours.lua).
 	local function RelevantLabel()
 		local names = ManaOnlyNames()
 		if #names == 0 then return L["Only give mana buffs to players with mana"] end
 		return L["Only give %s to players with mana"]:format(table.concat(names, ", "))
 	end
-	ns.RelevantOnlyLabel = RelevantLabel
+
+	-- For the chat line that names the switch (Favours.lua): under the one buff
+	-- it is about, the window's row leaves the name out (Layout.lua, `short`).
+	function ns.RelevantOnlyLabel()
+		if #ManaOnlyNames() == 1 and not OneBuff() then return L["Only to players with mana"] end
+		return RelevantLabel()
+	end
 
 	local function NoGroupBuffs()
 		return not (ns.ClassHasGroupBuffs and ns.ClassHasGroupBuffs())
 	end
 
 	-- And whether none of those is learned yet, as the line under the switch says
-	-- it: how many it takes and what is left in the bags then govern nothing.
+	-- it: how many it takes and what is left in the bags then govern nothing. Of
+	-- everything learned: a buff that is switched off has not been forgotten.
 	local function GroupUnlearned()
-		for _, buff in ipairs(ns.CastableBuffs()) do
-			local info = ns.BuffInfo(buff)
+		for _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do
+			local info = ns.IsBuffKnown(buff) and ns.BuffInfo(buff)
 			if info and info.groupRank then return false end
 		end
 		return true
@@ -1132,9 +1138,19 @@ function Page.BuildWhoTab()
 			end
 		end
 		if #lines == 0 then
+			-- Learned, and none of it on offer (switched off, or another spell
+			-- picked): there is no reagent to count.
+			if not GroupUnlearned() then return "" end
 			return "|cff9d9d9d" .. L["You have not learned a group version of your buffs yet."] .. "|r"
 		end
 		return table.concat(lines, "\n")
+	end
+
+	-- Guarded: a `name` is read by AceConfig with nothing around it, and an item
+	-- API that throws must not take the page down.
+	local function ReagentText()
+		local ok, text = pcall(ReagentLines)
+		return ok and text or ""
 	end
 
 	-- A hunter has "Myself" here and nothing else (ForOthersOnly); so
@@ -1260,7 +1276,7 @@ function Page.BuildWhoTab()
 			shoutMelee = {
 				type = "toggle",
 				name = L["Only when a tank or melee player is missing it"],
-				desc = L["On: you are reminded of Battle Shout only when a tank or a melee player is missing it. Somebody whose class can also heal counts only when the game shows their role. A favour you owe and a request in chat are offered as usual."],
+				desc = L["On: you are reminded of Battle Shout only when a tank or a melee player is missing it. Somebody whose class can also heal counts only when the game shows that they tank or fight in melee. A favour you owe and a request in chat are offered as usual."],
 				order = 4.861,
 				width = "full",
 				hidden = function()
@@ -1895,13 +1911,9 @@ function Page.BuildWhoTab()
 				order = 22.5,
 				hidden = function()
 					return NoGroupBuffs() or not (S().group and ns.db.profile.groupBuffs.use)
+						or ReagentText() == ""
 				end,
-				-- Guarded: a `name` is read by AceConfig with nothing around
-				-- it, and an item API that throws must not take the page down.
-				name = function()
-					local ok, text = pcall(ReagentLines)
-					return ok and text or ""
-				end,
+				name = ReagentText,
 			},
 			skipRaidGroups = {
 				type = "multiselect",

@@ -2131,7 +2131,7 @@ local function LastFavourLine(now)
 	elseif fate == "buffedFirst" then text = L["let go: you had buffed them first, so nothing was owed"]
 	elseif fate == "covered" then text = L["let go: they already had your buff, so there was nothing to return"]
 	elseif fate == "useless" then text = L["let go: nothing you cast is any use to them"]
-	elseif fate == "held" then text = L["Let go: \"Offer to\" keeps your buffs from them."]
+	elseif fate == "held" then text = L["Let go: \"Offer it to\" keeps your buffs from them."]
 	elseif fate == "nothing" then text = L["let go: you have nothing to cast for anybody"]
 	elseif fate == "expired" then
 		text = L["let go: it was not returned in time (%s is %d seconds)"]:format(

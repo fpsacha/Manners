@@ -420,6 +420,56 @@ do
 	end)
 end
 
+-- "Not learned" was read off what is offered: every Prayer known and Fortitude
+-- switched off, and the page said none was learned and took its settings away.
+do
+	local scenario = P .. "a group version learned is not called unlearned with its buff off"
+	local ROWS = { "who.groupBuffsAtLeast", "who.groupBuffsLowStock", "who.groupBuffsRestNote" }
+	for _, flavour in ipairs({ "vanilla", "tbc", "camelot" }) do
+		window(scenario, "PRIEST", "who", { flavour = flavour }, function(ns, UI)
+			if not UI.RowShown("who.reagentNote") then fail(scenario, "SKIPPED -- no line about the candles on " .. flavour) return end
+			for _, buff in ipairs(ns.GetClassBuffs("PRIEST")) do ns.db.profile.buff.skip[buff.key] = true end
+			ns.RefreshOptionsDisplay()
+			for _, path in ipairs(ROWS) do
+				if not UI.RowShown(path) then fail(scenario, path .. " is gone on " .. flavour .. " with the buffs off") end
+			end
+			-- No candle is about to be used, so nothing to say, and no empty row.
+			if UI.RowShown("who.reagentNote") then
+				fail(scenario, "with the buffs off on " .. flavour .. ", the line reads: |" .. tostring(note(UI, "who.reagentNote")) .. "|")
+			end
+		end)
+	end
+end
+
+-- A chat line sent the player to "Only give Blessing of Wisdom to players with
+-- mana" and to "Offer to", and no row on the page was called either.
+do
+	local scenario = P .. "a chat line names a row as the window shows it"
+	local named = {}
+	for _, class in ipairs({ "PALADIN", "PRIEST", "MAGE", "DRUID" }) do
+		for _, flavour in ipairs({ "vanilla", "tbc", "mists", "camelot", "mainline" }) do
+			window(scenario, class, "who", { flavour = flavour }, function(ns, UI)
+				local row = label(UI, "who.relevantOnly")
+				if not row then return end
+				named[row] = true
+				local said = ns.RelevantOnlyLabel()
+				if said ~= row then
+					fail(scenario, ("%s on %s: the line says |%s|, the row |%s|"):format(class, flavour, said, row))
+				end
+			end)
+		end
+	end
+	if not named["Only to players with mana"] then fail(scenario, "SKIPPED -- no class has the short row") end
+	window(scenario, "PALADIN", "who", {}, function(ns, UI)
+		local row = '"' .. tostring(label(UI, "who.me_wisdom")) .. '"'
+		for _, key in ipairs({ "LETGO_HELD", "TIP_LETGO_HELD" }) do
+			local text = ns.Ledger.TEXT[key]
+			if not text then fail(scenario, "SKIPPED -- the ledger has no " .. key)
+			elseif not text:find(row, 1, true) then fail(scenario, "the ledger says " .. text .. ", the row " .. row) end
+		end
+	end)
+end
+
 -- "Oath of Light (your group only) (not learned)", the brackets brighter than
 -- the name on a row that is meant to step back.
 do

@@ -1384,7 +1384,7 @@ do
 			Remember(seen, heldBack and "held" or "useless")
 			TellLedger("Received", seen, heldBack and "held" or true)
 			if speak and heldBack then
-				addon:Print(L["|cff80ff80%s buffed you|r -- \"Offer to\" on %s keeps your buff from them, so nothing is owed"]
+				addon:Print(L["|cff80ff80%s buffed you|r -- \"Offer it to\" on %s keeps your buff from them, so nothing is owed"]
 					:format(seen.name, ns.TabName("who.choice")))
 			elseif speak then
 				-- Translators: the option's name comes in through its own key, so a

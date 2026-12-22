@@ -67,3 +67,10 @@ mutate("Options/Window/WindowPage.lua",
        "\tif held then return false end\n",
        "offergroup: a held buff does not light the dot",
        expect="offergroup: a choice other than Everyone lights the fold's dot", script=S)
+
+# The chat line names the row by the words on it ("Offer it to").
+mutate("Favours.lua",
+       '-- \\"Offer it to\\" on %s keeps',
+       '-- \\"Offer to\\" on %s keeps',
+       "offergroup: the favour's line names a row the page does not have",
+       expect="offergroup: a passer-by's favour with the buff offered to Only me", script="runscenarios.py")

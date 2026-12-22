@@ -207,8 +207,8 @@ mutate("Options/Who.lua",
 
 # The line unguarded.
 mutate("Options/Who.lua",
-       "\t\t\t\t\tlocal ok, text = pcall(ReagentLines)\n",
-       "\t\t\t\t\tlocal ok, text = true, ReagentLines()\n",
+       "\t\tlocal ok, text = pcall(ReagentLines)\n",
+       "\t\tlocal ok, text = true, ReagentLines()\n",
        "who tab: the reagent line unguarded",
        expect="the reagent line threw", script=S)
 

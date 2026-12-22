@@ -173,6 +173,40 @@ mutate(WHO,
        "third-page-give: the group sliders never come",
        expect=GROUP, script=S)
 
+LEARNED = P + "a group version learned is not called unlearned with its buff off"
+mutate(WHO,
+       "\t\tfor _, buff in ipairs(ns.GetClassBuffs(ns.caps.class) or {}) do\n\t\t\tlocal info = ns.IsBuffKnown(buff) and ns.BuffInfo(buff)\n",
+       "\t\tfor _, buff in ipairs(ns.CastableBuffs()) do\n\t\t\tlocal info = ns.BuffInfo(buff)\n",
+       "third-page-give: a group spell switched off called not learned",
+       expect=LEARNED, script=S)
+mutate(WHO,
+       "\t\t\tif not GroupUnlearned() then return \"\" end\n",
+       "",
+       "third-page-give: the line says not learned with every Prayer known",
+       expect=LEARNED, script=S)
+mutate(WHO,
+       "\t\t\t\t\t\tor ReagentText() == \"\"\n",
+       "",
+       "third-page-give: an empty row where no reagent is counted",
+       expect=LEARNED, script=S)
+
+NAMED = P + "a chat line names a row as the window shows it"
+mutate(WHO,
+       "\t\tif #ManaOnlyNames() == 1 and not OneBuff() then return L[\"Only to players with mana\"] end\n",
+       "",
+       "third-page-give: a chat line names the mana switch by words the page does not show",
+       expect=NAMED, script=S)
+mutate(WHO,
+       "\t\tif #ManaOnlyNames() == 1 and not OneBuff() then return L[\"Only to players with mana\"] end\n",
+       "\t\tdo return L[\"Only to players with mana\"] end\n",
+       "third-page-give: a chat line names a mage's switch without its spell",
+       expect=NAMED, script=S)
+mutate("Ledger.lua",
+       'LETGO_HELD = L["\\"Offer it to\\" keeps your buffs from them"],',
+       'LETGO_HELD = L["\\"Offer to\\" keeps your buffs from them"],',
+       "third-page-give: the ledger names a row the page does not have",
+       expect=NAMED, script=S)
+
 GREY = P + "a greyed row is all one colour, with one bracket after the name"
 mutate("Options/Window/Widgets.lua",
        "row.label:SetText(row.off and W.Dimmed(name) or name)",
