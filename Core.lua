@@ -6078,8 +6078,14 @@ local function IsBuffableUnit(unit, f, pet, stray)
 		if reason ~= "dead" then
 			return false, person == true
 		end
-		-- Their buffs went with them: what was last read worn says nothing now.
 		local guid = plain(UnitGUID(unit))
+		-- A hunter's Feign Death reads as dead and costs no buffs (Queue.lua,
+		-- WatchGroupDeaths): nothing about them changes. Asked only with something to lose.
+		local feigning = _G.UnitIsFeignDeath
+		if (lastWorn[guid] or ns.AnyCover()) and type(feigning) == "function" and plain(feigning(unit)) == true then
+			return false, true
+		end
+		-- Their buffs went with them: what was last read worn says nothing now.
 		ForgetAllWorn(guid)
 		-- And a cast of yours noted before this no longer covers a hidden reading.
 		if ns.NoteSeenDead then ns.NoteSeenDead(guid, GetTime()) end

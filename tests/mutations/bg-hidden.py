@@ -117,3 +117,15 @@ mutate("GroupBuffs.lua",
        "entry.checked == true and not byClass",
        "bg-hidden: a hidden team counts towards a group version that spends a reagent",
        expect="bg-hidden: a hidden team does not count towards a group version that spends a reagent", script=S)
+
+# A hunter's Feign Death reads as dead, to the walk and to the tick's death watch.
+mutate("Core.lua",
+       "\t\tif (lastWorn[guid] or ns.AnyCover()) and type(feigning) == \"function\" and plain(feigning(unit)) == true then\n",
+       "\t\tif false then\n",
+       "bg-hidden: the walk takes a feigning hunter for dead",
+       expect="bg-hidden: a team-mate feigning death keeps your buff", script=S)
+mutate("Queue.lua",
+       "\t\t\t\t\tand plain(type(feigning) == \"function\" and feigning(tokens[i])) ~= true then\n",
+       "\t\t\t\t\tthen\n",
+       "bg-hidden: the death watch takes a feigning hunter for dead",
+       expect="(Group members just revived first off)", script=S)
