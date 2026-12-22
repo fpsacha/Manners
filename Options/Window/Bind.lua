@@ -116,23 +116,35 @@ function B.Value(item, ...)
 	return Ask(item, get, "get", ...)
 end
 
+-- The colours the model writes in its words, each as the window draws it: every
+-- grey it uses is a step lighter here, one grey, held to 4.5:1 on its ground and
+-- lighter than a greyed-out row, and its yellow and its white are the window's
+-- ink: gold is for selection. Red and green stay as they are.
+local HINT, INK = "|cffb3aa99", "|cfff3ede1"
+local INKS = {
+	["808080"] = HINT, ["888888"] = HINT, ["999999"] = HINT, ["9d9d9d"] = HINT, ["a0a0a0"] = HINT,
+	ffd100 = INK, ffffff = INK,
+}
+local CODE = "|cff(" .. ("[0-9A-Fa-f]"):rep(6) .. ")"
+
+local function Inks(text)
+	return (text:gsub(CODE, function(colour) return INKS[colour:lower()] end))
+end
+
 -- name, desc, confirmText or usage, evaluated; nil when there is none.
 function B.Text(item, field, raw)
 	local value = item.def[field]
 	if type(value) == "function" then value = value(item.info) end
 	if type(value) == "number" then value = tostring(value) end
 	if type(value) ~= "string" then return nil end
-	-- The model's quiet grey (a colour code in a label, #808080) is a step
-	-- lighter in the window, which holds its words to 4.5:1 on its ground,
-	-- and its yellow (#ffd100) is the window's ink: gold is for selection.
 	if raw then return value end
-	return (value:gsub("|cff808080", "|cffb3aa99"):gsub("|cffffd100", "|cfff3ede1"))
+	return Inks(value)
 end
 
--- The same two colours in a choice's label.
+-- The same colours in a choice's label.
 local function Lighter(label)
 	if type(label) ~= "string" then return label end
-	return (label:gsub("|cff808080", "|cffb3aa99"):gsub("|cffffd100", "|cfff3ede1"))
+	return Inks(label)
 end
 
 -- Sorts the way AceConfig's dropdown does without a `sorting`: by the label.

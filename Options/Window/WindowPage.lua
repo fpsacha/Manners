@@ -720,14 +720,18 @@ local function ToggleFold(sec)
 	UI.Refresh()
 end
 
--- A fold: a caret, its title in ink, and at the right a summary in grey, on a
--- row 44 high with a hairline under it (the mockup's fold).
-local FOLD_H = 38
--- The room between one fold's panel and the next.
-local CARD_GAP = 10
--- A section's icon: 16 on a fold's head, the title 18 further right for it;
--- 20 beside an open title, the title 26 to its right.
-local FOLD_ICON, FOLD_ICON_SHIFT, TITLE_ICON, TITLE_ICON_SHIFT = 16, 18, 20, 26
+-- A fold: the head of any other section (its icon, its title in ink at 18), with a
+-- summary in grey and a caret at the right, where a dropdown and a nested list
+-- have theirs, and a hairline under it.
+local FOLD_H = 36
+-- The room between one fold's panel and the next; and between a panel's rows and its
+-- head over them and its edge under them.
+local CARD_GAP, HEAD_GAP = 10, 4
+-- A section's icon, 20 on every head, with the title 26 to its right.
+local TITLE_ICON, TITLE_ICON_SHIFT = 20, 26
+-- How far left of the rows a fold's head begins, so that it lights up a little wider
+-- than its words; and what its caret takes at the right.
+local FOLD_IN, FOLD_CARET = 4, 26
 
 -- The icon's picture as the last judge read it (Judge), dimmed while every
 -- control of the section is greyed out. A game icon, by path or by file id (a
@@ -784,19 +788,18 @@ local function FoldButton(sec, child)
 	b.chevron:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 	b.chevron:SetSize(12, 12)
 	b.chevron:SetVertexColor(C.nav[1], C.nav[2], C.nav[3], 1)
-	b.chevron:SetPoint("LEFT", b, "LEFT", 6, 0)
-	-- The section's icon between the caret and the title; PlaceFold shows it
-	-- and moves the title over for it.
+	b.chevron:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+	-- The section's icon; PlaceFold shows it and moves the title over for it.
 	b.icon = b:CreateTexture(nil, "ARTWORK")
-	b.icon:SetSize(FOLD_ICON, FOLD_ICON)
-	b.icon:SetPoint("LEFT", b, "LEFT", 24, 0)
+	b.icon:SetSize(TITLE_ICON, TITLE_ICON)
+	b.icon:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)
 	b.icon:Hide()
-	b.label = UI.Text(b, GameFontNormal, C.ink)
-	b.label:SetPoint("LEFT", b, "LEFT", 28, 0)
+	b.label = UI.Text(b, GameFontNormalLarge, C.ink)
+	b.label:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)
 	b.label:SetWordWrap(false)
 	b.summary = UI.Text(b, GameFontDisableSmall, C.hint)
 	b.summary:SetJustifyH("RIGHT")
-	b.summary:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+	b.summary:SetPoint("RIGHT", b, "RIGHT", -FOLD_CARET, 0)
 	b.summary:SetWordWrap(false)
 	b.dot = UI.Dot(b, C.gold)
 	if sec.def.reset then b.reset = FoldReset(sec, b) end
@@ -881,8 +884,6 @@ end
 local function BuildFrames(m)
 	if m.built then return end
 	local child = UI.view.child
-	m.kicker = UI.Text(child, GameFontDisableSmall, C.hint)
-	m.kicker:Hide()
 	m.title = UI.Text(child, 24, C.ink)
 	m.title:Hide()
 	m.blurb = UI.Text(child, GameFontHighlightSmall, C.nav)
@@ -923,7 +924,6 @@ function UI.HidePage(id)
 	local m = models[id]
 	if not (m and m.built) then return end
 	m.title:Hide()
-	m.kicker:Hide()
 	m.blurb:Hide()
 	UI.ShowCaption(m, false)
 	for _, sec in ipairs(m.sections) do HideSection(sec) end
@@ -969,10 +969,32 @@ local function Middle(row)
 	return (row.fieldTop or 0) + row.fieldHeight / 2
 end
 
+-- A one-line row (row.lined, Widgets.lua) has its hairline as its foot, and the next
+-- one stands against it; any other row keeps a gap under it. `above`: whether what
+-- stands over y is such a hairline, or a section's head; a row that is not one line
+-- itself (a note, a run of buttons, a long box) keeps clear of it.
+local LINE_GAP = 8
+local function Clear(y, above, lined)
+	return above and not lined and y + LINE_GAP or y
+end
+
+-- The y under a row that ends at `y`, and whether a hairline is what stands there.
+local function After(y, lined)
+	return lined and y or y + ROW_GAP, lined
+end
+
+-- One row on its own, at y or clear of what stands over it.
+local function PlaceOne(e, x, y, width, above)
+	local h = e.row.Layout(e.row, width) or 20
+	local lined = e.row.lined or false
+	y = Clear(y, above, lined)
+	return After(y + Place(e, x, y, width, h), lined)
+end
+
 -- Two rows side by side, the one whose control sits higher moved down until
 -- the two controls are level: Lock position beside its dropdown rather than
 -- beside the dropdown's label.
-local function PlaceTwo(a, b, x, half, y)
+local function PlaceTwo(a, b, x, half, y, above)
 	local ha = a.row.Layout(a.row, half) or 20
 	local hb = b.row.Layout(b.row, half) or 20
 	local ma, mb = Middle(a.row), Middle(b.row)
@@ -980,9 +1002,14 @@ local function PlaceTwo(a, b, x, half, y)
 	if ma and mb then
 		if ma > mb then db = math.floor(ma - mb + 0.5) else da = math.floor(mb - ma + 0.5) end
 	end
+	local lined = a.row.lined and b.row.lined or false
+	y = Clear(y, above, lined)
+	local tallest = math.max(ha + da, hb + db)
+	-- Both hairlines at one height, where the words of one take a line more.
+	if lined then ha, hb = tallest - da, tallest - db end
 	Place(a, x, y + da, half, ha)
 	Place(b, x + half + GAP, y + db, half, hb)
-	return y + math.max(ha + da, hb + db) + ROW_GAP
+	return After(y + tallest, lined)
 end
 
 -- The items from i that a run of pairs covers: a pair and the item after it,
@@ -1002,7 +1029,7 @@ end
 -- whose partner is hidden is not joined to whatever follows the run. Two share
 -- a row when both fit half the width, measured in this language; otherwise
 -- one goes above the other.
-local function PlacePairs(list, i, y)
+local function PlacePairs(list, i, y, above)
 	local last, shown = PairRun(list, i), {}
 	for k = i, last do
 		if Usable(list[k]) then
@@ -1017,19 +1044,19 @@ local function PlacePairs(list, i, y)
 		local x, width = PAD_LEFT + Indent(a), COLUMN_W - Indent(a)
 		local half = math.floor((width - GAP) / 2)
 		if b and NaturalWidth(a) <= half and NaturalWidth(b) <= half then
-			y = PlaceTwo(a, b, x, half, y)
+			y, above = PlaceTwo(a, b, x, half, y, above)
 			k = k + 2
 		else
-			y = y + Place(a, x, y, width) + ROW_GAP
+			y, above = PlaceOne(a, x, y, width, above)
 			k = k + 1
 		end
 	end
-	return y, last + 1
+	return y, last + 1, above
 end
 
 -- A run of items in `columns` columns (the per-spell switches, the reason
 -- boxes), when every one fits a column; stacked otherwise.
-local function PlaceColumns(list, i, y)
+local function PlaceColumns(list, i, y, above)
 	local e = list[i]
 	local cols = e.layout.columns
 	local run, last = {}, i
@@ -1049,25 +1076,27 @@ local function PlaceColumns(list, i, y)
 		if NaturalWidth(r) > colW then fits = false end
 	end
 	if not fits then
-		for _, r in ipairs(run) do y = y + Place(r, PAD_LEFT + Indent(r), y, COLUMN_W - Indent(r)) + ROW_GAP end
-		return y, last + 1
+		for _, r in ipairs(run) do y, above = PlaceOne(r, PAD_LEFT + Indent(r), y, COLUMN_W - Indent(r), above) end
+		return y, last + 1, above
 	end
-	local col, tallest = 0, 0
-	for _, r in ipairs(run) do
-		tallest = math.max(tallest, Place(r, x + col * (colW + GAP), y, colW))
-		col = col + 1
-		if col == cols then
-			y, col, tallest = y + tallest + ROW_GAP, 0, 0
+	for from = 1, #run, cols do
+		local to, tallest, lined, high = math.min(from + cols - 1, #run), 0, true, {}
+		for k = from, to do
+			high[k] = run[k].row.Layout(run[k].row, colW) or 20
+			tallest = math.max(tallest, high[k])
+			lined = lined and run[k].row.lined or false
 		end
+		y = Clear(y, above, lined)
+		for k = from, to do Place(run[k], x + (k - from) * (colW + GAP), y, colW, lined and tallest or high[k]) end
+		y, above = After(y + tallest, lined)
 	end
-	if col > 0 then y = y + tallest + ROW_GAP end
-	return y, last + 1
+	return y, last + 1, above
 end
 
 -- A run of buttons (the layout's `buttons`): the shown ones left to right at
 -- their own widths, a gap between, onto the next line where the width runs
 -- out; Done beside Skip rather than half a page apart.
-local BUTTON_GAP = 10
+local BUTTON_GAP = ns.WindowWidgets.Theme.gap
 
 -- A note in a run of buttons (the line Profiles' Undo stands beside) set
 -- level with them: moved down by half of what the line's tallest has more.
@@ -1077,8 +1106,9 @@ local function Level(line, tallest)
 	end
 end
 
-local function PlaceButtons(list, i, y)
-	local last = i
+local function PlaceButtons(list, i, y, above)
+	local last, top = i, y
+	y = Clear(y, above, false)
 	while list[last + 1] and list[last + 1].layout.buttons do last = last + 1 end
 	local x0 = PAD_LEFT + Indent(list[i])
 	local right = PAD_LEFT + COLUMN_W
@@ -1115,17 +1145,18 @@ local function PlaceButtons(list, i, y)
 		end
 	end
 	Level(line, tallest)
-	if tallest > 0 then y = y + tallest + ROW_GAP end
-	return y, last + 1
+	if tallest == 0 then return top, last + 1, above end
+	return y + tallest + ROW_GAP, last + 1, false
 end
 
 -- Dropdowns of one `match` draw their fields at the widest one's width
 -- (WidgetsChoice.lua reads row.matchField), so two questions asked one under
 -- the other line up in any language. Dropdowns with no `match` of their own
--- line up with the others of their section: a column of fields with one left
--- edge, not one edge a field.
+-- line up with the others of their section, and with its sliders and one-line
+-- boxes: a column of fields with one left edge, not one edge a field.
+local FIELDS = { select = true, range = true, input = true }
 local function MatchTag(e)
-	return e.layout.match or (e.kind == "select" and "section") or nil
+	return e.layout.match or (FIELDS[e.kind] and "section") or nil
 end
 
 local function MatchFields(sec)
@@ -1144,21 +1175,26 @@ end
 
 local function LayoutRows(sec, y)
 	local list, i = sec.entries, 1
+	-- Under a head the first row is as clear of its hairline as of a row's.
+	local above = (sec.title ~= nil or sec.button ~= nil) and not sec.saidByTab
 	MatchFields(sec)
 	while i <= #list do
 		local e = list[i]
 		local cols = e.layout.columns
+		if e.row then e.row.column = nil end
 		if e.layout.buttons then
-			y, i = PlaceButtons(list, i, y)
+			y, i, above = PlaceButtons(list, i, y, above)
 		elseif e.layout.pair then
-			y, i = PlacePairs(list, i, y)
+			y, i, above = PlacePairs(list, i, y, above)
 		elseif not Usable(e) then
 			if e.row then e.row.frame:Hide() end
 			i = i + 1
 		elseif cols and cols > 1 and e.kind ~= "multiselect" and e.kind ~= "never" then
-			y, i = PlaceColumns(list, i, y)
+			y, i, above = PlaceColumns(list, i, y, above)
 		else
-			y = y + Place(e, PAD_LEFT + Indent(e), y, COLUMN_W - Indent(e)) + ROW_GAP
+			-- Indented or not, its field starts where the others of the column do.
+			e.row.column = COLUMN_W
+			y, above = PlaceOne(e, PAD_LEFT + Indent(e), y, COLUMN_W - Indent(e), above)
 			i = i + 1
 		end
 	end
@@ -1200,18 +1236,18 @@ local function PlaceFold(sec, y)
 	local summary, short = FoldSummary(sec)
 	b.summary:SetText(summary)
 	if short and UI.TextWidth(b.summary, 13) > COLUMN_W / 2 then b.summary:SetText(short) end
-	-- The section's icon after the caret, the title moved over for it.
-	local shift = sec.iconTex and FOLD_ICON_SHIFT or 0
+	-- The title moved over for the section's icon.
+	local shift = sec.iconTex and TITLE_ICON_SHIFT or 0
 	b.icon:SetShown(sec.iconTex ~= nil)
 	if sec.iconTex then PaintIcon(b.icon, sec) end
 	b.label:ClearAllPoints()
-	b.label:SetPoint("LEFT", b, "LEFT", 28 + shift, 0)
+	b.label:SetPoint("LEFT", b, "LEFT", FOLD_IN + shift, 0)
 	-- The title keeps what the summary, and Reset while it is there, leave.
 	local changed = UI.FoldChanged(sec)
 	local reset = changed and b.reset and b.reset:GetWidth() + 14 or 0
-	b.label:SetWidth(math.max(40, COLUMN_W - 40 - shift - math.ceil(UI.TextWidth(b.summary, 13)) - 12 - reset))
+	b.label:SetWidth(math.max(40, COLUMN_W - shift - FOLD_CARET - math.ceil(UI.TextWidth(b.summary, 13)) - 16 - reset))
 	b.dot:ClearAllPoints()
-	b.dot:SetPoint("LEFT", b.label, "LEFT", math.min(math.ceil(UI.TextWidth(b.label, 16)), b.label:GetWidth()) + 8, 0)
+	b.dot:SetPoint("LEFT", b.label, "LEFT", math.min(math.ceil(UI.TextWidth(b.label, 18)), b.label:GetWidth()) + 8, 0)
 	b.dot:SetShown(changed)
 	if b.reset then
 		b.reset:ClearAllPoints()
@@ -1245,7 +1281,7 @@ local function PlaceTitle(sec, y)
 	if sec.saidByTab then
 		sec.headH, sec.ruleMiddle, sec.ruleFrom, sec.ruleTo = 0, y, 0, 0
 		sec.cardTop, sec.y = y, y
-		return y + 6
+		return y + HEAD_GAP
 	end
 	-- Beside its icon, when it has one (AnchorSection).
 	sec.title:SetWidth(COLUMN_W - ((sec.icon and sec.iconTex) and TITLE_ICON_SHIFT or 0))
@@ -1258,7 +1294,7 @@ local function PlaceTitle(sec, y)
 	sec.ruleMiddle = y + sec.headH
 	sec.cardTop = y
 	sec.y = y + 9
-	return y + sec.headH + 6
+	return y + sec.headH + HEAD_GAP
 end
 
 -- A section laid out (LayoutSection) put where its column has it: its fold
@@ -1317,7 +1353,7 @@ local function AnchorSection(sec, ox, oy, column, height)
 			card:Show()
 		end
 	end
-	local last
+	local lines = {}
 	for _, e in ipairs(sec.entries) do
 		if e.stamp == stamp and e.row then
 			local frame = e.row.frame
@@ -1325,22 +1361,16 @@ local function AnchorSection(sec, ox, oy, column, height)
 			frame:ClearAllPoints()
 			frame:SetPoint("TOPLEFT", child, "TOPLEFT", e.x, -e.y)
 			frame:Show()
-			-- A switch's hairline divides it from the row under it: the last
-			-- row of a panel has the panel's own edge there instead.
-			local rule = e.row.rule
-			if rule and e.row.kind == "toggle" then
-				e.row.lastInPanel = false
-				rule:SetShown(not e.row.compact)
-				if not last or e.y >= last.y then last = e end
-			elseif not last or e.y >= last.y then
-				last = e
-			end
+			if e.row.lined then lines[e.y] = true end
 		end
 	end
-	if last and sec.card and sec.card:IsShown() and last.row.kind == "toggle" and last.row.rule then
-		local note = last.row.offNote
-		last.row.lastInPanel = not (note and note:IsShown())
-		if last.row.lastInPanel then last.row.rule:Hide() end
+	-- A row's hairline divides it from the row standing against it: none over a note
+	-- or the buttons that belong to it, nor along a panel's own edge.
+	for _, e in ipairs(sec.entries) do
+		if e.stamp == stamp and e.row and e.row.lined then
+			e.row.divides = lines[e.y + e.h] == true
+			e.row.rule:SetShown(e.row.divides)
+		end
 	end
 	if AsFold(sec) or sec.title then sec.y = sec.y + oy end
 	-- Where the section stands: its column (1 the leftmost), that column's
@@ -1384,11 +1414,10 @@ local function LayoutSection(sec)
 			end
 			return y + CARD_GAP
 		end
-		y = y + 6
-		return LayoutRows(sec, y) + 4 + CARD_GAP
+		return LayoutRows(sec, y + HEAD_GAP) + HEAD_GAP + CARD_GAP
 	elseif sec.title then
 		y = PlaceTitle(sec, y)
-		return LayoutRows(sec, y) + 4 + CARD_GAP
+		return LayoutRows(sec, y) + HEAD_GAP + CARD_GAP
 	end
 	return LayoutRows(sec, y) + SECTION_GAP
 end
@@ -1638,18 +1667,6 @@ local function PaintChrome(sec, y, mode)
 	return FlowSpan(sec, y)
 end
 
--- The name of the sidebar group a page is listed in (Buffing, The prompt,
--- Optional modules), or nil for a page that stands alone.
-function UI.GroupLabelOf(id)
-	local layout = UI.Layout()
-	for gi, group in ipairs(layout.groups or {}) do
-		for _, page in ipairs(group) do
-			if page == id then return (layout.groupLabels or {})[gi] end
-		end
-	end
-	return nil
-end
-
 -- The line under the page's title, saying what the page is for; answers the
 -- y under it.
 local function PaintBlurb(m, y)
@@ -1671,20 +1688,13 @@ local function PaintBlurb(m, y)
 	return y
 end
 
--- Over the sections: the group the page is in, its title, and its line.
--- Answers the y under them.
+-- Over the sections: the page's title and its line, and nothing over the title: the
+-- sidebar beside it lights the page and names its group, and every title stands at
+-- one height. Answers the y under them.
 local function PaintHead(m, y)
-	-- The group the page is in, small and grey over its title. Home answers both
-	-- by a function (Layout.lua).
-	local kicker, heading = m.page.kicker or UI.GroupLabelOf(m.id), m.page.heading
-	if type(kicker) == "function" then kicker = kicker() end
+	-- Home is titled by what it shows, by a function (Layout.lua).
+	local heading = m.page.heading
 	if type(heading) == "function" then heading = heading() end
-	m.kicker:SetText(kicker or "")
-	m.kicker:ClearAllPoints()
-	m.kicker:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
-	m.kicker:SetShown(kicker ~= nil)
-	if kicker then y = y + UI.TextHeight(m.kicker, 13) + 4 end
-	-- Home is titled by what it shows (heading), the page's name over it.
 	m.title:SetText(heading or m.page.title or "")
 	m.title:SetWidth(CONTENT_W)
 	m.title:ClearAllPoints()
@@ -1710,7 +1720,6 @@ function UI.PaintPage(mode)
 	if m.page.noHead then
 		-- A page whose head is pinned over it (Prompt look's stage): its
 		-- sections start at the top (Layout.lua, `noHead`).
-		m.kicker:Hide()
 		m.title:Hide()
 		m.blurb:Hide()
 	else

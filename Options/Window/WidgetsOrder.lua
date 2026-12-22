@@ -294,7 +294,7 @@ KIND.order = {
 			row.reset:Layout(math.min(w, width))
 			row.reset.frame:ClearAllPoints()
 			row.reset.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
-			y = y + 24
+			y = y + T.control
 		end
 		return y
 	end,

@@ -13,13 +13,17 @@ local UI = {}
 ns.WindowUI = UI
 
 -- At UI scale 1 a 1280x720 screen is 1365 x 768 units, which leaves room
--- above and below; inside, the header, footer and sidebar are fixed and the
+-- above and below, and where the screen is smaller than that (the game's UI scale
+-- turned up, a 4:3 screen) the window is drawn smaller (UI.FitScale); inside, the header, footer and sidebar are fixed and the
 -- content scrolls. The window can be made bigger by the grip in its corner
 -- (more of a page at once): UI.WIDTH and UI.HEIGHT are then its size as it
 -- stands, never less than the usual one (UI.MIN_W, UI.MIN_H).
 UI.WIDTH, UI.HEIGHT = 1100, 720
 UI.MIN_W, UI.MIN_H = UI.WIDTH, UI.HEIGHT
-UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 34, 216
+UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 216
+-- The sidebar's one inset, for everything in it, over it and under it; and the lit
+-- row's, which goes round it like a frame.
+UI.RAIL_IN, UI.RAIL_ROW_IN = 16, 8
 UI.ICON = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 
 -- The window's own colours (.agents/context/DESIGN.md): a warm near-black
@@ -429,17 +433,16 @@ local function BuildBody(f)
 	view.child:SetSize(UI.WIDTH - UI.SIDEBAR - 13, 1)
 	view.scroll:SetScrollChild(view.child)
 
-	-- A slim bar: a faint track and a gold thumb. A plain frame dragged by the
+	-- A slim bar: a faint track and a light thumb. A plain frame dragged by the
 	-- cursor in Lua (Widgets.lua's DragBar), so a drag scrolls the way it moves
 	-- on every page.
 	view.bar = CreateFrame("Frame", nil, f)
 	view.bar:SetWidth(6)
 	local track = UI.Solid(view.bar, "BACKGROUND", C.faint)
 	track:SetAllPoints()
-	view.thumb = view.bar:CreateTexture(nil, "ARTWORK")
-	view.thumb:SetColorTexture(0.541, 0.498, 0.420, 1)
+	view.thumb = ns.WindowWidgets.Solid(view.bar, "ARTWORK", nil, ns.WindowWidgets.Theme.barThumb)
 	view.thumb:SetSize(6, 40)
-	ns.WindowWidgets.DragBar(view.bar, view.thumb, function() return view.scrollY or 0, view.range or 0 end, UI.ScrollTo)
+	ns.WindowWidgets.DragBar(view.bar, view.thumb, function() return view.scrollY or 0, view.range or 0 end, UI.ScrollTo, 6, 4)
 	view.bar:EnableMouseWheel(true)
 	view.bar:SetScript("OnMouseWheel", UI.Guarded(function(_, delta) UI.WheelBy(-(delta or 0) * 48) end))
 	view.scrollY, view.range, view.height = 0, 0, UI.HEIGHT - UI.HEADER - UI.FOOTER
@@ -528,18 +531,34 @@ local function Offset(v)
 	return type(v) == "number" and v == v and math.abs(v) < 10000
 end
 
+-- The scale a window `w` by `h` is drawn at. As it is on a screen with room for it;
+-- larger where the player set the game's own Text Size larger (the CVar behind it,
+-- userFontScale); and never so large that a side of it is off the screen, which is
+-- 768 units over the UI scale tall: 668 at 115%.
+local TEXT_MOST, SCREEN_EDGE = 1.4, 16
+function UI.FitScale(w, h)
+	local sw, sh = tonumber(UIParent:GetWidth()) or 0, tonumber(UIParent:GetHeight()) or 0
+	if sw < 200 or sh < 200 then return 1 end
+	local text = type(GetCVar) == "function" and tonumber(GetCVar("userFontScale")) or 1
+	return math.min(math.max(1, math.min(TEXT_MOST, text)), (sw - SCREEN_EDGE) / w, (sh - SCREEN_EDGE) / h)
+end
+-- What the window stands at now (UI.Refit).
+UI.scale = 1
+
 -- Where it was left, unless the saved file says something SetPoint cannot
 -- take (a hand edit, a damaged file): then the centre, and the saved place is
--- forgotten, so it is not met again at every login.
+-- forgotten, so it is not met again at every login. The offsets are in the
+-- window's own units, so a place kept at another scale is put into today's.
 local function Place(f)
 	local s = UI.State()
 	f:ClearAllPoints()
 	local relPoint = s.relPoint
 	if relPoint == nil then relPoint = s.point end
 	if ANCHORS[s.point] and ANCHORS[relPoint] and Offset(s.x) and Offset(s.y) then
-		f:SetPoint(s.point, UIParent, relPoint, s.x, s.y)
+		local k = (type(s.scale) == "number" and s.scale > 0.1 and s.scale < 10 and s.scale or 1) / UI.scale
+		f:SetPoint(s.point, UIParent, relPoint, s.x * k, s.y * k)
 	else
-		s.point, s.relPoint, s.x, s.y = nil, nil, nil, nil
+		s.point, s.relPoint, s.x, s.y, s.scale = nil, nil, nil, nil, nil
 		f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 	end
 end
@@ -554,6 +573,7 @@ function UI.Dropped()
 	if type(point) == "string" and type(x) == "number" and type(y) == "number" then
 		local s = UI.State()
 		s.point, s.relPoint, s.x, s.y = point, relPoint or point, x, y
+		s.scale = UI.scale ~= 1 and UI.scale or nil
 	end
 end
 
@@ -565,7 +585,7 @@ end
 local function MaxSize()
 	local w = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 0
 	local h = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 0
-	w, h = tonumber(w) or 0, tonumber(h) or 0
+	w, h = (tonumber(w) or 0) / UI.scale, (tonumber(h) or 0) / UI.scale
 	return math.max(UI.MIN_W, math.floor(w - 40)), math.max(UI.MIN_H, math.floor(h - 40))
 end
 
@@ -620,8 +640,8 @@ function UI.SetWindowSize(w, h)
 	UI.Resized(true)
 end
 
-local function BuildGrip(f)
-	if f.SetResizable then f:SetResizable(true) end
+-- How small and how large the grip can make it.
+local function Bounds(f)
 	local maxW, maxH = MaxSize()
 	if f.SetResizeBounds then
 		f:SetResizeBounds(UI.MIN_W, UI.MIN_H, maxW, maxH)
@@ -629,6 +649,27 @@ local function BuildGrip(f)
 		if f.SetMinResize then f:SetMinResize(UI.MIN_W, UI.MIN_H) end
 		if f.SetMaxResize then f:SetMaxResize(maxW, maxH) end
 	end
+end
+
+-- The window made to fit the screen as it is now: at each opening, and when the
+-- game's UI scale or the screen's size changes under it (Core.lua). Its place moves
+-- only with a new scale.
+function UI.Refit()
+	local f = UI.frame
+	if not f or UI.sizing then return end
+	local scale = UI.FitScale(UI.MIN_W, UI.MIN_H)
+	if math.abs(scale - UI.scale) > 0.001 then
+		UI.scale = scale
+		f:SetScale(scale)
+		Place(f)
+	end
+	Bounds(f)
+	f:SetSize(UI.SavedSize())
+end
+
+local function BuildGrip(f)
+	if f.SetResizable then f:SetResizable(true) end
+	Bounds(f)
 	-- Over the page, in the corner below the footer's Close.
 	local grip = CreateFrame("Button", nil, f)
 	UI.grip = grip
@@ -740,6 +781,8 @@ function UI.Build()
 	local f = CreateFrame("Frame", "MannersOptions", UIParent)
 	UI.frame = f
 	f:Hide()
+	UI.scale = UI.FitScale(UI.MIN_W, UI.MIN_H)
+	f:SetScale(UI.scale)
 	-- The size it was left at (UI.SavedSize), the usual one at first.
 	UI.WIDTH, UI.HEIGHT = UI.SavedSize()
 	f:SetSize(UI.WIDTH, UI.HEIGHT)
@@ -810,7 +853,10 @@ function UI.Open(pageId, quiet)
 	if not UI.frame then UI.Build() end
 	local f = UI.frame
 	local was, wasShown = UI.page, f:IsShown()
-	if not wasShown then ReleaseKeyboard() end
+	if not wasShown then
+		ReleaseKeyboard()
+		UI.Refit()
+	end
 	f:Show()
 	f:Raise()
 	-- A profile that has never been set up opens on its two questions.

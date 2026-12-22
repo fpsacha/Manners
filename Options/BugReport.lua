@@ -388,8 +388,9 @@ end
 ---------------------------------------------------------------------------
 
 -- SHORT is the window as it opens, with Make the report and Close on its last
--- line; it grows down to what it holds once there is something to send.
-local WIDTH, SHORT, PAD = 580, 340, 20
+-- line; it grows down to what it holds once there is something to send, TALLEST at
+-- most (a longer report is cut into parts).
+local WIDTH, SHORT, TALLEST, PAD = 580, 340, 750, 20
 local INNER = WIDTH - 2 * PAD
 
 local function SelectAll(box)
@@ -799,8 +800,15 @@ function BR.Show(category)
 		if window.waiting and not InCombatLockdown() then BR.Make() end
 	end
 	if category then window.Choose(category) end
+	BR.Fit()
 	window:Show()
 	if window.Raise then window:Raise() end
+end
+
+-- Made to fit the screen as the options window is (Window.lua, UI.FitScale), at the
+-- tallest it grows to.
+function BR.Fit()
+	if window then window:SetScale(ns.WindowUI.FitScale(WIDTH, TALLEST)) end
 end
 
 function BR.Window() return window end

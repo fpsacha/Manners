@@ -7783,6 +7783,9 @@ end
 -- PLAYER_REGEN_ENABLED), as it does for every other restyle.
 function addon:UI_SCALE_CHANGED()
 	if ns.Prompt then ns.Guard("restyle for the display", ns.Prompt.ApplyStyle, ns.Prompt) end
+	-- The options window and Report a bug are made to fit the new screen.
+	ns.Guard("options window", ns.WindowUI.Refit)
+	ns.Guard("report a bug", ns.BugReport.Fit)
 end
 addon.DISPLAY_SIZE_CHANGED = addon.UI_SCALE_CHANGED
 

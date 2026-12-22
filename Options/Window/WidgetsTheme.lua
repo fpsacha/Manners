@@ -115,7 +115,7 @@ local function Bind() return ns.WindowBind end
 
 local GAP, PAD, TEXT_GAP = 10, 8, 7
 -- A shelf's heading on All: its height, and the room under it before its cards.
-local HEAD_H, HEAD_GAP = 16, 4
+local HEAD_H, HEAD_GAP = 18, 4
 -- The narrowest a card is drawn, and the most to a row: three on the usual
 -- 815-wide page.
 local MIN_WIDTH, MAX_COLUMNS = 200, 3
@@ -179,8 +179,8 @@ local NEW_INK = { 0.74, 0.95, 0.72 }
 local TAB_ON = { T.gold[1], T.gold[2], T.gold[3], 0.13 }
 local TAB_HOVER = { 1, 1, 1, 0.05 }
 -- A shelf's heading on All, and the hairline after it.
-local HEAD_INK = T.goldSoft
-local HEAD_RULE = { T.gold[1], T.gold[2], T.gold[3], 0.22 }
+-- In ink: gold here is for the tab in view and the look worn.
+local HEAD_INK, HEAD_RULE = T.ink, T.line2
 
 -- Four one-pixel lines round `anchor`, `out` units outside its edge (inside,
 -- when negative).
@@ -963,7 +963,7 @@ local function PlaceHead(row, cat, y, width)
 	if not head then
 		head = CreateFrame("Frame", nil, row.frame)
 		head.cat = cat
-		head.text = W.Text(head, T.fonts.normalSmall, HEAD_INK)
+		head.text = W.Text(head, T.fonts.label, HEAD_INK)
 		head.text:SetJustifyH("LEFT")
 		head.text:SetWordWrap(false)
 		head.text:SetPoint("LEFT", head, "LEFT", 0, 0)

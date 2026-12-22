@@ -514,7 +514,7 @@ local function BuildResults()
 	search.changedMore = more
 	-- Under the box, so it moves with the sidebar when the strip shows, and
 	-- level with the page list's left edge, over the open page's gold bar.
-	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", -4, -4)
+	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", UI.RAIL_ROW_IN - UI.RAIL_IN, -4)
 	panel:Hide()
 	-- A click on the page beside the list puts the list away, as a click beside
 	-- a dropdown's does: over the page and under the list, there while it is.
@@ -532,11 +532,12 @@ end
 -- Built into the top of the sidebar; answers how much of it the box takes.
 function UI.BuildSearch(parent)
 	local box = CreateFrame("EditBox", nil, parent)
-	box:SetSize(UI.SIDEBAR - 24, 32)
-	box:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, -12)
+	box:SetSize(UI.SIDEBAR - 2 * UI.RAIL_IN, ns.WindowWidgets.Theme.controlHead)
+	box:SetPoint("TOPLEFT", parent, "TOPLEFT", UI.RAIL_IN, -12)
 	box:SetAutoFocus(false)
 	box:SetFontObject(GameFontHighlight)
-	box:SetFont(UI.FontPath(), 16, "")
+	-- The size of the words it stands in for.
+	box:SetFont(UI.FontPath(), UI.SizeOf(GameFontHighlight), "")
 	box:SetTextInsets(28, 52, 0, 0)
 	box:SetMaxLetters(60)
 	local bg = UI.Solid(box, "BACKGROUND", C.field)
@@ -564,7 +565,7 @@ function UI.BuildSearch(parent)
 	search.chip:SetText(L["Ctrl F"])
 	-- Only where the words and the chip both fit the box (a longer language
 	-- leaves the chip out).
-	local room = UI.SIDEBAR - 24 - 28 - 8
+	local room = UI.SIDEBAR - 2 * UI.RAIL_IN - 28 - 8
 	if UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 13) + 12 > room then search.chip:Hide() end
 	-- The client's own words where it has them; the classic clients do not.
 	search.none = type(SETTINGS_SEARCH_NOTHING_FOUND) == "string" and SETTINGS_SEARCH_NOTHING_FOUND

@@ -797,7 +797,7 @@ do
 		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
 	} }
 	sections[#sections + 1] = { key = "combat.start", title = L["Where the cards sit"], icon = SECTION_ICONS["combat.start"], items = {
-		{ "appearance.combatActionMove", big = true },
+		"appearance.combatActionMove",
 		"appearance.combatActionLayout",
 		{ "appearance.combatActionPlaceHint", indent = true },
 		{ "appearance.combatActionGrow", indent = true },
