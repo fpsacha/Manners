@@ -9,11 +9,13 @@ local C = UI.C
 local L = ns.L
 
 local MAX_RESULTS, DELAY = 8, 0.15
--- Hung under the box, as in the game's own Settings window, and narrow enough
--- to leave most of the page in view.
-local RESULT_W, RESULT_H = 380, 50
+-- Hung under the box, as in the game's own Settings window, narrow enough to
+-- leave half of the page in view, and wide enough that "Turn on ... first"
+-- keeps the whole name of the switch in every language.
+local RESULT_W, RESULT_H = 480, 50
 
-local search = { token = 0, found = {}, buttons = {} }
+-- `at`: the result Enter takes, moved by the arrow keys and by the pointer.
+local search = { token = 0, found = {}, buttons = {}, at = 1 }
 UI.search = search
 
 -- Every placed control shown now, with its name, tooltip and choices read
@@ -89,16 +91,18 @@ local function Add(out, item, sec, id, title)
 	}
 end
 
--- The buttons at the top of the window, which no page holds: found first, so
--- "snooze" lands on the header's Snooze before the page's own lengths.
+-- What stands round the page and no page holds: the buttons at the top of the
+-- window, the simple view's switch under this box and the footer's reset and
+-- links. Found first, so "snooze" lands on the header's Snooze before the page's
+-- own lengths.
 local function HeaderEntries(out)
 	local B, head = ns.WindowBind, UI.header
 	if not head then return end
 	local top = L["Top of this window"]
-	local function Put(label, desc, keywords, key)
+	local function Put(label, desc, keywords, key, place)
 		out[#out + 1] = {
 			label = label or "", desc = desc, choices = {}, keywords = keywords,
-			section = "", page = top, ref = { header = key },
+			section = "", page = place or top, ref = { header = key },
 		}
 	end
 	local item
@@ -115,7 +119,22 @@ local function HeaderEntries(out)
 		Put(head.snoozeLabel or L["Snooze"], tip and Ask(B.Text, tip, "name"),
 			L["snooze pause break hide for a while longer later mute"], "snooze")
 	end
+	item = UI.side.viewItem
+	if item and not UI.Hidden(item) then Put(Ask(B.Text, item, "name"), Ask(B.Text, item, "desc"), nil, "simple") end
+	local foot, below = UI.footer, L["Bottom of this window"]
+	item = foot.resetItem
+	if item and not UI.OwnHidden(item) then
+		Put(Ask(B.Text, item, "name"), nil, L["reset default defaults restore"], "reset", below)
+	end
+	Put(foot.links.tip, nil, L["discord curseforge github link"], "links", below)
 end
+
+-- The buttons of an order list, which the window draws as arrows on each of its
+-- lines (WidgetsOrder.lua): no button of that name is on the page a result
+-- would open.
+local DRAWN_AS_ARROWS = {
+	["who.orderUp"] = true, ["who.orderDown"] = true, ["who.askOrderUp"] = true, ["who.askOrderDown"] = true,
+}
 
 -- `withoutHeader`: the buttons at the top of the window left out, for the
 -- list of what was changed (UI.ShowChanged), which holds settings only.
@@ -130,7 +149,9 @@ local function Entries(withoutHeader)
 					for _, e in ipairs(sec.entries) do
 						if e.subs then
 							for _, sub in ipairs(e.subs) do
-								if sub.def.type ~= "description" then Add(out, sub, sec, id, page.title) end
+								if sub.def.type ~= "description" and not DRAWN_AS_ARROWS[sub.path] then
+									Add(out, sub, sec, id, page.title)
+								end
 							end
 						elseif e.isControl then
 							Add(out, e.item, sec, id, page.title)
@@ -203,9 +224,42 @@ local function FillResult(b, hit)
 	b.where:SetWidth(RESULT_W - 16 - x)
 	local section = hit.section ~= "" and hit.section or nil
 	local where = UI.Plain(hit.page or "") .. (section and (" > " .. UI.Plain(section)) or "")
-	-- Hidden behind a switch: the result opens that switch.
-	if hit.first then where = where .. " -- " .. L["Turn on %s first"]:format(UI.Plain(hit.first)) end
+	-- Hidden behind a switch: the result opens that switch, and says so in place
+	-- of the way there, which the click takes for you.
+	if hit.first then where = L["Turn on %s first"]:format(UI.Plain(hit.first)) end
 	b.where:SetText(where)
+end
+
+local function Cursor()
+	if type(GetCursorPosition) == "function" then return GetCursorPosition() end
+end
+
+-- The result at `i` is the one Enter takes: a gold edge and the wash say so.
+local function PointAt(i)
+	search.at = i
+	search.x, search.y = Cursor()
+	for n, b in ipairs(search.buttons) do
+		b.mark:SetShown(n == i)
+		b.hover:SetShown(n == i)
+	end
+end
+
+-- The pointer on a result marks it, once it has moved since the mark last did:
+-- a list that opens under a resting pointer leaves Enter its first result.
+local function PointerOn(b)
+	local x, y = Cursor()
+	if x ~= search.x or y ~= search.y then PointAt(b.number) end
+end
+
+local function PointerOff(b) b:SetScript("OnUpdate", nil) end
+
+-- How many results the list shows.
+local function Listed()
+	local count = 0
+	for _, b in ipairs(search.buttons) do
+		if b:IsShown() then count = count + 1 end
+	end
+	return count
 end
 
 -- `found` holds one more than is shown when there are more: the last line
@@ -238,6 +292,7 @@ local function ShowResults(found)
 	search.noneLine:Hide()
 	search.changedMore:Hide()
 	Bad(false)
+	PointAt(1)
 	local more = found[MAX_RESULTS + 1] ~= nil
 	search.moreLine:SetShown(more)
 	panel:SetHeight(count * RESULT_H + 8 + (more and 20 or 0))
@@ -256,6 +311,7 @@ function UI.RunSearch()
 	-- One more than the list shows, to know whether there are more.
 	local found = ns.WindowSearch.Find(text, Entries(), MAX_RESULTS + 1) or {}
 	search.found = found
+	search.changed = nil
 	ShowResults(found)
 end
 
@@ -289,6 +345,7 @@ local function ShowChangedPage()
 			b:Hide()
 		end
 	end
+	PointAt(1)
 	local left = #list - (from + count - 1)
 	local more = search.changedMore
 	more:SetShown(left > 0)
@@ -332,17 +389,36 @@ local function Typed()
 	end)
 end
 
--- Enter takes the first result, searching first if typing has not settled.
+-- Enter takes the result pointed at, the first until the arrow keys or the
+-- pointer moved it, searching first if typing has not settled.
 local function Entered()
 	if search.pending then UI.RunSearch() end
-	local first = search.found[1]
-	if first then UI.Choose(first.ref) end
+	if not search.results:IsShown() then return end
+	local b = search.buttons[search.at]
+	if b and b:IsShown() and b.ref then UI.Choose(b.ref) end
+end
+
+-- The up and down arrows walk the list, and stop at its ends.
+local function Walked(_, key)
+	if key ~= "UP" and key ~= "DOWN" then return end
+	if search.pending then UI.RunSearch() end
+	local count = search.results:IsShown() and Listed() or 0
+	if count > 0 then PointAt(math.max(1, math.min(count, search.at + (key == "UP" and -1 or 1)))) end
+end
+
+-- The cursor back in the box: what stands in it is chosen, so the next words
+-- take its place, and the list it found is there again.
+local function Focused(box)
+	search.placeholder:Hide()
+	box:HighlightText()
+	if (box:GetText() or ""):find("[^ \t\r\n]") then UI.RunSearch() end
 end
 
 function UI.ClearSearch()
 	local box = search.box
 	search.token = search.token + 1
 	search.pending = false
+	ns.WindowSearch.Forget()
 	box:SetText("")
 	box:ClearFocus()
 	search.placeholder:Show()
@@ -357,13 +433,12 @@ local function ResultButton(panel, i)
 	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
 	b.hover:SetAllPoints()
 	b.hover:Hide()
-	-- The first result is what Enter takes, and says so with a gold edge.
-	if i == 1 then
-		b.mark = UI.Solid(b, "ARTWORK", C.gold)
-		b.mark:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
-		b.mark:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
-		b.mark:SetWidth(2)
-	end
+	-- What Enter takes, said with a gold edge (PointAt).
+	b.mark = UI.Solid(b, "ARTWORK", C.gold)
+	b.mark:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+	b.mark:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+	b.mark:SetWidth(2)
+	b.mark:Hide()
 	-- The game's icon of a named spell, in front of its result.
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetSize(24, 24)
@@ -379,8 +454,11 @@ local function ResultButton(panel, i)
 	b.where:SetWidth(RESULT_W - 24)
 	b.where:SetWordWrap(false)
 	b:SetScript("OnClick", UI.Guarded(function(self) if self.ref then UI.Choose(self.ref) end end))
-	b:SetScript("OnEnter", function(self) self.hover:Show() end)
-	b:SetScript("OnLeave", function(self) self.hover:Hide() end)
+	-- One mark for the keys and the pointer: whichever moved it last.
+	b.number = i
+	b:SetScript("OnEnter", function(self) self:SetScript("OnUpdate", PointerOn) end)
+	b:SetScript("OnLeave", PointerOff)
+	b:SetScript("OnHide", PointerOff)
 	b:Hide()
 	return b
 end
@@ -438,6 +516,15 @@ local function BuildResults()
 	-- level with the page list's left edge, over the open page's gold bar.
 	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", -4, -4)
 	panel:Hide()
+	-- A click on the page beside the list puts the list away, as a click beside
+	-- a dropdown's does: over the page and under the list, there while it is.
+	local cover = CreateFrame("Button", nil, f)
+	cover:SetAllPoints(UI.view.scroll)
+	cover:SetFrameLevel(panel:GetFrameLevel() - 1)
+	cover:SetScript("OnClick", UI.Guarded(UI.LeaveSearch))
+	cover:Hide()
+	panel:SetScript("OnShow", function() cover:Show() end)
+	panel:SetScript("OnHide", function() cover:Hide() end)
 	search.results = panel
 	UI.results = panel
 end
@@ -485,8 +572,10 @@ function UI.BuildSearch(parent)
 	box:SetScript("OnTextChanged", UI.Guarded(Typed))
 	box:SetScript("OnEnterPressed", UI.Guarded(Entered))
 	box:SetScript("OnEscapePressed", UI.Guarded(UI.ClearSearch))
-	box:SetScript("OnEditFocusGained", function() search.placeholder:Hide() end)
+	box:SetScript("OnArrowPressed", UI.Guarded(Walked))
+	box:SetScript("OnEditFocusGained", UI.Guarded(Focused))
 	box:SetScript("OnEditFocusLost", function(self)
+		self:HighlightText(0, 0)
 		search.placeholder:SetShown((self:GetText() or "") == "")
 	end)
 	search.box = box
@@ -500,7 +589,9 @@ end
 
 -- The window takes keys only while it is shown, and none of them away: every
 -- key goes on to the game (SetPropagateKeyboardInput) except Ctrl F, which
--- puts the cursor in the search box. Nothing is held while the window is shut,
+-- puts the cursor in the search box, and Escape while the results lie over the
+-- page, which puts those away and leaves the window open. Nothing is held while
+-- the window is shut,
 -- and a key box (WidgetsChoice.lua) takes keys only while it waits, as before
 -- (GitHub issue 106).
 function UI.FocusSearch()
@@ -524,8 +615,10 @@ function UI.BuildFindKey(f)
 		local take = key == "F" and type(IsControlKeyDown) == "function" and IsControlKeyDown()
 			and not (type(IsShiftKeyDown) == "function" and IsShiftKeyDown())
 			and not (type(IsAltKeyDown) == "function" and IsAltKeyDown())
-		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not take) end
-		if take then UI.FocusSearch() end
+		-- A question asked over the list is what Escape answers first.
+		local shut = key == "ESCAPE" and search.results:IsShown() and not ns.WindowWidgets.Asking()
+		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not (take or shut)) end
+		if take then UI.FocusSearch() elseif shut then UI.CloseResults() end
 	end
 	f:SetScript("OnKeyDown", function(self, key) ns.Guard("options find key", Keys, self, key) end)
 	-- After the script: some clients take a key script as asking for keys.

@@ -19,9 +19,9 @@ OFF = P + "switched off: step 1 stops it, in red, and Turn Manners on turns it o
 HELD = P + "snoozed and unlocked hold the prompt in amber, each with its own fix"
 MOUNT = P + "mounted stops step 3, and Open the setting goes to the switch that does it"
 PLATES = P + "nameplates off stops step 4 and Show friendly nameplates is the fix"
-FIGHT = P + "a fight holds step 3; a failing scan is red and its fix is the check-up"
+FIGHT = P + "a fight holds step 3; a failing scan is red and its fix is Report a bug, with An error message picked"
 AGAIN = P + "the hero is painted again when the state changes under it"
-STEPS = P + "three steps to a report: the key, the check-up, Report a bug, and the key waits for nothing"
+STEPS = P + "two steps to a report: the key and Report a bug, and the key waits for nothing"
 SEES = P + "the client in one line and a table of every buff"
 ROGUE = P + "a class with nothing to give still has its tab, with the reason"
 RULER = P + "how far a passer-by can be, as a ruler with the setting and what really measures"
@@ -90,9 +90,9 @@ mutate(DIAG, "\telseif InCombatLockdown() then\n\t\tS.stop, S.tone, S.head, S.sh
        "diagnostics-page: a fight holds nothing",
        expect=FIGHT, script=S)
 
-mutate(DIAG, "\t\treturn Press(\"diagnostics.fullReport\", L[\"Run a full check-up\"])\n",
-       "\t\treturn Press(\"diagnostics.reportBug\", L[\"Run a full check-up\"])\n",
-       "diagnostics-page: the failing scan's fix opens the bug window",
+mutate(DIAG, "function() ns.BugReport.Show(\"error\") end\n",
+       "function() ns.BugReport.Show() end\n",
+       "diagnostics-page: the failing scan's fix leaves what went wrong unpicked",
        expect=FIGHT, script=S)
 
 mutate(DIAG, "\t\tS.idle = now.kind == \"empty\"\n",
@@ -110,8 +110,8 @@ mutate(DIAG, "\t\ttostring(#ns.errors), tostring(ns.errorCount), tostring(S.labe
        "diagnostics-page: an error does not repaint the hero",
        expect=AGAIN, script=S)
 
-# --- the three steps
-mutate(WIDGET, "\t\t\tlocal click = b and b:GetScript(\"OnClick\")\n\t\t\tif click then click(b, \"LeftButton\") end\n",
+# --- the two steps
+mutate(WIDGET, "\t\t\t\tclick(b, \"LeftButton\")\n",
        "",
        "diagnostics-page: Set key waits for no key",
        expect=STEPS, script=S)
@@ -121,10 +121,10 @@ mutate(WIDGET, "\t\t\tif parts.reportBug then Bind().Run(parts.reportBug) end\n"
        "diagnostics-page: Report a bug opens nothing",
        expect=STEPS, script=S)
 
-mutate(WIDGET, "\t\t\tif parts.fullReport then Bind().Run(parts.fullReport) end\n",
+mutate(WIDGET, "\t\t\tif item then Bind().Run(item) end\n",
        "",
-       "diagnostics-page: the hero's check-up runs nothing",
-       expect=STEPS, script=S)
+       "diagnostics-page: The report's check-up runs nothing",
+       expect=REPORT, script=S)
 
 # --- What Manners sees
 mutate("Commands.lua", "\t\t\trow.out = Lead(seconds, KIND.stranger, ceiling)\n", "",

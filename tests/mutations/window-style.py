@@ -120,13 +120,13 @@ mutate("Options/Window/WindowPage.lua",
        expect=FOLD, script=S)
 
 mutate("Options/Window/WindowSearch.lua",
-       "\t\tif take then UI.FocusSearch() end\n",
-       "",
+       "\t\tif take then UI.FocusSearch() elseif shut then UI.CloseResults() end\n",
+       "\t\tif shut then UI.CloseResults() end\n",
        "window-style: Ctrl F does nothing",
        expect=CTRLF, script=S)
 
 mutate("Options/Window/WindowSearch.lua",
-       "\t\tif self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not take) end\n",
+       "\t\tif self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not (take or shut)) end\n",
        "\t\tif self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(false) end\n",
        "window-style: every key the window hears is held back from the game",
        expect=CTRLF, script=S)

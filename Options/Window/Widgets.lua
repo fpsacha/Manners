@@ -327,6 +327,19 @@ function W.Text(parent, font, c, layer)
 	return fs
 end
 
+-- A text with a player's or a profile's name in it: a name in Cyrillic is drawn
+-- in the font's Cyrillic cut where the font has none of its letters
+-- (Prompt/Text.lua, FaceFor), and the next one in Latin letters in the font
+-- itself again.
+function W.SetName(fs, text)
+	local path, size, flags = fs:GetFont()
+	fs.nameBase = fs.nameBase or path
+	local lib = ns.Prompt and ns.Prompt.lib
+	local face = lib and lib.FaceFor and lib.FaceFor(fs.nameBase, ns.plain(text)) or fs.nameBase
+	if face and face ~= path then fs:SetFont(face, size, flags or "") end
+	fs:SetText(text)
+end
+
 -- Wrapped at its width between words, and inside a word too wide for it: a
 -- line of Chinese has no spaces to break at, and would be cut short.
 function W.Wrapping(fs)
@@ -488,6 +501,8 @@ end
 
 local function AnswerYes(button) Answer(button.modal, true) end
 local function AnswerNo(button) Answer(button.modal, false) end
+-- The button that changes nothing always reads the same, in the game's word.
+local function NoLabel() return CANCEL or NO end
 
 local modals = setmetatable({}, { __mode = "k" })
 
@@ -509,7 +524,7 @@ local function BuildModal(parent)
 	m.text:SetPoint("TOP", box, "TOP", 0, -16)
 	m.text:SetWidth(MODAL_WIDTH - 36)
 	m.yes = W.Button(box, YES, AnswerYes)
-	m.no = W.Button(box, NO, AnswerNo)
+	m.no = W.Button(box, NoLabel(), AnswerNo)
 	m.yes.modal, m.no.modal = m, m
 	m.answered = true
 	m:Hide()
@@ -518,9 +533,10 @@ local function BuildModal(parent)
 	return m
 end
 
--- The confirm, over `parent` (the window): text, and YES and NO. Asking again
--- while one is open answers the first one No.
-function W.Modal(parent, text, onYes, onNo)
+-- The confirm, over `parent` (the window): text, a button that does it, named
+-- for what it does where the layout says (`answers`; YES otherwise), and Cancel.
+-- Asking again while one is open answers the first one No.
+function W.Modal(parent, text, onYes, onNo, yesLabel)
 	parent = parent or UIParent
 	if asking then Answer(asking, false) end
 	local m = modals[parent]
@@ -529,8 +545,8 @@ function W.Modal(parent, text, onYes, onNo)
 		modals[parent] = m
 	end
 	m.answered, m.onYes, m.onNo, m.row = false, onYes, onNo, pending
-	m.text:SetText(text or "")
-	local width = math.max(90, W.ButtonLabel(m.yes, YES, 24), W.ButtonLabel(m.no, NO, 24))
+	W.SetName(m.text, text or "")
+	local width = math.max(90, W.ButtonLabel(m.yes, yesLabel or YES, 24), W.ButtonLabel(m.no, NoLabel(), 24))
 	m.yes:SetWidth(width)
 	m.no:SetWidth(width)
 	m.yes:ClearAllPoints()
@@ -715,9 +731,10 @@ local function TipParagraphs(row)
 	elseif entry == nil then
 		raw = Bind().Text(item, "desc")
 	end
-	if type(raw) ~= "string" or W.Trim(raw) == "" or shown[Norm(raw)] then return nil end
 	local paras = {}
-	if type(entry) == "table" then
+	if type(raw) ~= "string" or W.Trim(raw) == "" or shown[Norm(raw)] then
+		raw = nil
+	elseif type(entry) == "table" then
 		local label_of = { when = ns.L["When:"], what = ns.L["What:"], on = ns.L["On:"], off = ns.L["Off:"] }
 		for _, key in ipairs({ "when", "what", "on", "off" }) do
 			local text = entry[key] and Sentences(entry[key], label) or ""
@@ -726,6 +743,10 @@ local function TipParagraphs(row)
 	else
 		local text = Sentences(raw, label)
 		if text ~= "" then paras[1] = text end
+	end
+	-- What the box itself has no room to say.
+	if row.kind == "keybinding" then
+		paras[#paras + 1] = ns.L["Click, then press the key you want. Right-click removes the key, Escape leaves it as it was."]
 	end
 	if #paras == 0 then return nil end
 	return paras
@@ -816,10 +837,22 @@ local function PlaceOffNote(row, width, h)
 	return h + 2 + math.ceil(W.TextHeight(fs))
 end
 
+-- The changed mark, in the middle of the 10 px between the panel's edge and
+-- the rows, level with the words: a kind whose words are not on its first line
+-- says how far down they are (row.markY).
+local MARK_X, MARK_Y = -5, 9
+local function PlaceMark(row)
+	if not row.mark then return end
+	row.mark:ClearAllPoints()
+	row.mark:SetPoint("CENTER", row.frame, "TOPLEFT", MARK_X, -(row.markY or MARK_Y))
+end
+
 function Row.Layout(row, width)
 	width = math.max(1, math.floor(width or row.width or 1))
+	row.markY = nil
 	local h = math.ceil(KIND[row.kind].Layout(row, width) or 0)
 	h = PlaceOffNote(row, width, h)
+	PlaceMark(row)
 	row.width, row.height = width, h
 	row.frame:SetSize(width, math.max(h, 1))
 	return h
@@ -921,15 +954,15 @@ local function MarkClick(self)
 end
 
 -- Built the first time a row is changed, a button in the gutter at the row's
--- left edge: off a switch's box, level with the first line. UI.Dot is a plain
--- frame, so the button holds one.
+-- left edge (PlaceMark). UI.Dot is a plain frame, so the button holds one, small
+-- enough that its glow stays clear of the panel's edge.
 function W.ChangedMark(row)
 	if row.mark then return row.mark end
 	local b = CreateFrame("Button", nil, row.frame)
 	b:SetSize(12, 12)
-	b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", -14, -3)
 	b.row = row
 	local dot = ns.WindowUI.Dot(b, T.gold)
+	dot:SetScale(0.7)
 	dot:SetPoint("CENTER", b, "CENTER", 0, 0)
 	b.dot = dot
 	b:SetScript("OnClick", function(self) ns.Guard("options changed mark", MarkClick, self) end)
@@ -937,6 +970,7 @@ function W.ChangedMark(row)
 	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	b:Hide()
 	row.mark = b
+	PlaceMark(row)
 	return b
 end
 
@@ -1019,7 +1053,8 @@ KIND.description = {
 	end,
 	Refresh = function(row)
 		NoteFont(row)
-		row.text:SetText(W.Trim(W.Name(row)))
+		-- A note may name somebody: who the prompt is on right now.
+		W.SetName(row.text, W.Trim(W.Name(row)))
 	end,
 	Layout = function(row, width)
 		if not row.well then
@@ -1081,6 +1116,8 @@ KIND.execute = {
 		if big then
 			b.minWidth = BIG_MIN_WIDTH
 			W.SetFont(b.label, T.fonts.large)
+			-- The font object brings the game's own yellow with it.
+			ButtonLook(b)
 		end
 		-- The page's one primary action, gold with dark words.
 		if (row.item.layout or {}).primary then
@@ -1480,8 +1517,12 @@ KIND.toggle = {
 		row.label:ClearAllPoints()
 		row.label:SetPoint("LEFT", row.hit, "LEFT", x, 0)
 		row.label:SetWidth(room)
+		-- The height the last layout gave it off first: a font string held to one
+		-- line answers one line, and a narrower column would cut the name there.
+		row.label:SetHeight(0)
 		local textH = math.ceil(W.TextHeight(row.label))
 		local h = math.max(row.compact and 28 or ROW_MIN, textH + 14)
+		row.markY = h / 2
 		row.hit:SetSize(width, h)
 		row.label:SetHeight(math.max(textH, 1))
 		row.fieldTop, row.fieldHeight = math.floor((h - SW_H) / 2), SW_H
@@ -1577,7 +1618,7 @@ KIND.submenu = {
 		row.summary:SetWordWrap(false)
 		row.summary:SetPoint("RIGHT", hit, "RIGHT", -34, 0)
 		row.chevron = hit:CreateTexture(nil, "ARTWORK")
-		row.chevron:SetTexture("Interface\ChatFrame\ChatFrameExpandArrow")
+		row.chevron:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 		row.chevron:SetSize(12, 12)
 		Colour(row.chevron, T.hint)
 		row.chevron:SetPoint("RIGHT", hit, "RIGHT", -12, 0)

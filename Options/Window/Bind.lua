@@ -282,12 +282,13 @@ function B.Commit(item, ...)
 		return true
 	end
 	local W, ctx = ns.WindowWidgets, item.ctx
+	local answers = ns.WindowLayout and ns.WindowLayout.answers
 	W.Modal(ctx and ctx.Window, text, function()
 		Apply(item, n, unpack(args, 1, n))
 	end, function()
 		-- NO: the control goes back to what the setting still says.
 		if ctx and ctx.Repaint then ctx.Repaint(item) end
-	end)
+	end, answers and answers[item.path])
 	return true
 end
 

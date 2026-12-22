@@ -80,7 +80,11 @@ local function FlashStep(frame, elapsed)
 end
 
 function UI.FlashHeader(key)
-	local target = header[key == "enabled" and "enabled" or key == "snooze" and "snooze" or ""]
+	-- The simple view's switch in the sidebar and the footer's two buttons are
+	-- found the same way, and only lit: the reset is the player's to press.
+	local target = key == "enabled" and header.enabled or key == "snooze" and header.snooze
+		or key == "simple" and UI.side.view or key == "reset" and UI.footer.reset
+		or key == "links" and UI.footer.links or nil
 	local frame = target and (target.frame or target)
 	if not frame or not frame.CreateTexture then return end
 	if not frame.flashWash then
@@ -218,7 +222,7 @@ local function PaintWho()
 	local profile = ns.db and ns.db.GetCurrentProfile and ns.db:GetCurrentProfile()
 	local text = name
 	if type(profile) == "string" and profile ~= "" then text = (name ~= "" and (name .. " \194\183 ") or "") .. profile end
-	header.who:SetText(text)
+	ns.WindowWidgets.SetName(header.who, text)
 	local coords = class and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]
 	if coords then
 		header.classIcon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CharacterCreate-Classes")
@@ -332,6 +336,8 @@ end
 local function StateLine()
 	if not ns.LauncherState then return nil end
 	if HomeSaysIt() then return nil end
+	-- Diagnostics says it in its panel, over every tab, with the button that mends it.
+	if UI.page == "diagnostics" then return nil end
 	local _, line, r, g, b, _, heldOnly, kind = ns.LauncherState()
 	if type(line) ~= "string" or not (STRIP_KINDS[kind] or heldOnly) then return nil end
 	-- Home draws the button in its opening section: said there while it is drawn.
@@ -380,6 +386,7 @@ function UI.PaintStrip()
 	local line, r, g, b, kind = StateLine()
 	local home = HomeSaysIt()
 	local lockShown = strip.lockItem ~= nil and not UI.Hidden(strip.lockItem) and not (home and home.action == "lock")
+		and UI.page ~= "diagnostics"
 	strip.kind = line and kind or nil
 	local combat = CombatLine()
 	local y, height = 6, 0
@@ -715,8 +722,11 @@ local function ModuleSwitch(b, id, module)
 	sw:SetSize(36, 20)
 	sw:SetHitRectInsets(-6, -6, -4, -4)
 	sw:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+	-- Greyed out in a fight, it still says so under the mouse.
+	W.TipsWhileOff(sw)
 	-- The labelled switch of the rest of the window; its word is "Reload"
-	-- while a change waits, and nothing otherwise (the track says the state).
+	-- while a change waits, under the page's name (PaintPageButton), and
+	-- nothing otherwise (the track says the state).
 	sw.box = W.Switch(sw)
 	sw.box:SetPoint("RIGHT", sw, "RIGHT", 0, 0)
 	sw.track, sw.state = sw.box.track, sw.box.word
@@ -738,7 +748,7 @@ local function ModuleSwitch(b, id, module)
 end
 
 -- The switch as it stands: on is gold, off is a plain track, and a change that
--- waits for the reload says so beside it (a quiet label, in full ink).
+-- waits for the reload says so (a quiet label, in full ink).
 local function PaintModuleSwitch(b)
 	local sw = b.moduleSwitch
 	local api = _G.MannersAPI
@@ -788,7 +798,7 @@ local function PageButton(id)
 	local module = (UI.Layout().modules or {})[id]
 	if module then
 		ModuleSwitch(b, id, module)
-		-- The name leaves room for the switch and its word.
+		-- The name leaves room for the switch.
 		b.name:SetWidth(UI.SIDEBAR - 16 - 38 - 8 - 44)
 	end
 	b:SetScript("OnClick", UI.Guarded(function() UI.ShowPage(id) end))
@@ -904,12 +914,17 @@ local function PaintPageButton(b, page, y, compact)
 	local height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
 	local profile = b.id == "profiles" and ProfileName() or nil
 	if profile then
-		b.sub:SetText(profile)
+		ns.WindowWidgets.SetName(b.sub, profile)
 		b.sub:Show()
 		height = height + math.ceil(UI.TextHeight(b.sub, 13)) - 2
 	else
 		b.sub:Hide()
 	end
+	-- "Reload" on a line of its own under the name, as the profile's is: beside
+	-- the switch it was written across the end of a long name.
+	local waits = b.moduleSwitch and b.moduleSwitch.pending and b.moduleSwitch.state or nil
+	local lines = waits and text + math.ceil(UI.TextHeight(waits, 13)) or text
+	if waits then height = math.max(height, lines + (compact and 6 or 8)) end
 	-- The icon and the name centred on the row's first line.
 	local first = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
 	b.icon:SetPoint("LEFT", b, "TOPLEFT", 10, -first / 2)
@@ -917,6 +932,15 @@ local function PaintPageButton(b, page, y, compact)
 	if profile then
 		b.sub:ClearAllPoints()
 		b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
+	end
+	if waits then
+		-- The two lines together in the middle of the row, level with the switch.
+		b.icon:ClearAllPoints()
+		b.icon:SetPoint("LEFT", b, "LEFT", 10, 0)
+		b.name:ClearAllPoints()
+		b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 38, -math.floor((height - lines) / 2))
+		waits:ClearAllPoints()
+		waits:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, 0)
 	end
 	b:SetHeight(height)
 	b:ClearAllPoints()
@@ -1089,7 +1113,10 @@ function UI.BuildFooter(f)
 	-- changed setting), its name in the tooltip: a worded button took the room
 	-- who makes Manners is written in, and the line shrank below the build.
 	local changedLabel = L["What I changed"]
-	footer.changed = W.Button(foot, "", UI.Guarded(function() UI.ShowChanged() end))
+	-- A second press puts the list away again.
+	footer.changed = W.Button(foot, "", UI.Guarded(function()
+		if UI.search.changed and UI.search.results:IsShown() then UI.CloseResults() else UI.ShowChanged() end
+	end))
 	footer.changed.minWidth = 28
 	footer.changed:SetSize(28, 28)
 	footer.changed:SetPoint("LEFT", footer.reset, "RIGHT", FOOT_GAP, 0)
@@ -1197,7 +1224,10 @@ function UI.AuthorClicked(button)
 		if type(who) == "function" then who('n-"' .. name .. '"') end
 		return
 	end
-	local open = _G.ChatFrame_OpenChat
+	-- The chat box's own opener; the old name of it is only there while the
+	-- client keeps its retired names (its loadDeprecationFallbacks).
+	local util = _G.ChatFrameUtil
+	local open = type(util) == "table" and util.OpenChat or _G.ChatFrame_OpenChat
 	if type(open) == "function" then open("/w " .. name .. " ") end
 end
 

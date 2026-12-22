@@ -86,9 +86,10 @@ local function PaintList()
 		local v = values[i + list.offset]
 		if v then
 			button.key = v[1]
-			button.text:SetText(v[2])
-			-- The Font list: each in its own face; any other, the window's.
+			-- The Font list: each in its own face; any other, the window's, with
+			-- a profile named in Cyrillic in letters.
 			W.SetFont(button.text, T.fonts.small)
+			W.SetName(button.text, v[2])
 			if IsFontPick(row) then
 				local path = FacePath(v[1])
 				if path then pcall(button.text.SetFont, button.text, path, 14, "") end
@@ -281,7 +282,8 @@ KIND.select = {
 		-- What its longest choice needs, for a layout that lines up two
 		-- dropdowns (WindowPage.lua, MatchFields).
 		row.fieldNeed = math.ceil(Widest(row)) + 52
-		row.value:SetText(W.WithIcon(ChoiceLabel(row)))
+		-- A profile may be named in Cyrillic.
+		W.SetName(row.value, W.WithIcon(ChoiceLabel(row)))
 		TextColour(row.value, row.off and T.dim or T.ink)
 		-- The tint is what colours the arrow, so greying it out takes the tint.
 		row.chevron:SetDesaturated(row.off and true or false)
@@ -306,6 +308,7 @@ KIND.select = {
 			row.label:SetWidth(math.max(1, width - fw - 24))
 			local h = math.max(34, FIELD_H + 6)
 			row.label:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -h / 2)
+			row.markY = h / 2
 			row.field:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -(h - FIELD_H) / 2)
 			row.field:SetWidth(fw)
 			row.fieldTop, row.fieldHeight = (h - FIELD_H) / 2, FIELD_H
@@ -561,6 +564,7 @@ KIND.color = {
 		row.label:SetWidth(room)
 		local h = math.max(24, math.ceil(W.TextHeight(row.label)) + 8)
 		row.hit:SetSize(32 + math.min(room, math.ceil(W.Measure(row.label))), h)
+		row.markY = 12
 		row.fieldTop, row.fieldHeight = 0, 24
 		return h
 	end,
@@ -570,7 +574,8 @@ KIND.color = {
 ---------------------------------------------------------------------------
 -- keybinding: a capture button. Click it, then press the key, a mouse button
 -- other than the two that work it, a controller button, or turn the wheel; Escape cancels, a
--- right-click clears it. Written through the definition's set
+-- right-click clears it. It says so while it waits ("Press a key..."), and its
+-- tooltip says the rest. Written through the definition's set
 -- (Setup.SetKey), which refuses in a fight; the control is greyed out there
 -- by its own disabled anyway.
 ---------------------------------------------------------------------------
@@ -592,6 +597,37 @@ local function KeyLook(row, hover)
 end
 
 local KeyPressed
+
+local function KeyText(key)
+	if type(key) ~= "string" or key == "" then return nil end
+	if type(GetBindingText) == "function" then
+		local text = GetBindingText(key)
+		if type(text) == "string" and text ~= "" then return text end
+	end
+	return key
+end
+
+-- What the box says: that it waits for a key, the key, or that there is none.
+-- Home reads its rows again after every scan, so the wait is asked here too.
+local function KeyWords(row)
+	local fs = row.button.text
+	if capturing == row then
+		fs:SetText(ns.L["Press a key..."])
+		TextColour(fs, T.gold)
+		return
+	end
+	local text = KeyText(Bind().Value(row.item))
+	fs:SetText(text or NOT_BOUND or "")
+	TextColour(fs, row.off and T.dim or (text and T.white or T.hint))
+end
+
+-- A wait begun or over: the words, and the box as wide as they need. Not for a
+-- box put away with its page, which is what ended the wait.
+local function KeyWaits(row)
+	KeyLook(row)
+	KeyWords(row)
+	if row.button:IsVisible() then W.Relayout(row) end
+end
 
 -- A hidden text field that takes the keyboard focus while a key is waited for:
 -- the client hands every key to the focused box before any frame, so a key
@@ -630,7 +666,7 @@ function StopCapture(row)
 	row.button:EnableKeyboard(false)
 	row.button:EnableMouseWheel(false)
 	if row.button.EnableGamePadButton then row.button:EnableGamePadButton(false) end
-	KeyLook(row)
+	KeyWaits(row)
 end
 
 -- The keyboard and the wheel are the button's only while it waits, so
@@ -649,7 +685,7 @@ local function StartCapture(row)
 	-- A controller button is a key to bind too, only while one is waited for.
 	if row.button.EnableGamePadButton then row.button:EnableGamePadButton(true) end
 	Grabber(row):SetFocus()
-	KeyLook(row)
+	KeyWaits(row)
 end
 
 -- The chord as the game spells a binding: ALT-, CTRL-, SHIFT- (and META- on
@@ -733,15 +769,6 @@ end
 
 local function KeyHover(button, on) KeyLook(button.row, on) end
 
-local function KeyText(key)
-	if type(key) ~= "string" or key == "" then return nil end
-	if type(GetBindingText) == "function" then
-		local text = GetBindingText(key)
-		if type(text) == "string" and text ~= "" then return text end
-	end
-	return key
-end
-
 KIND.keybinding = {
 	Build = function(row)
 		row.label = W.Wrapping(W.Text(row.frame, T.fonts.label, T.ink))
@@ -776,9 +803,7 @@ KIND.keybinding = {
 		-- A fight starting greys it out, and a button holding the keyboard
 		-- must not go on holding it.
 		if row.off then StopCapture(row) end
-		local text = KeyText(Bind().Value(row.item))
-		row.button.text:SetText(text or NOT_BOUND or "")
-		TextColour(row.button.text, row.off and T.dim or (text and T.white or T.hint))
+		KeyWords(row)
 		row.button:SetEnabled(not row.off)
 		KeyLook(row)
 	end,
@@ -794,7 +819,11 @@ KIND.keybinding = {
 	Natural = function(row) return math.max(W.Measure(row.label), 150) end,
 }
 
--- For the scenarios: the key row waiting for a key, or nil.
+-- The list Manners draws itself, put away: it lies over the whole screen, and a
+-- fight's first click would go into closing it.
+W.CloseList = CloseList
+
+-- The key row waiting for a key, or nil.
 function W.Capturing() return capturing end
 
 -- A fight starting lets go of the keyboard at once: the next key pressed is

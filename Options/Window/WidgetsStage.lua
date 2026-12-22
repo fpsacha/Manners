@@ -558,6 +558,14 @@ function Stage.OnTooltipTab()
 	return sub ~= nil and sub.key == "appearance.hover"
 end
 
+-- What the note Try it left was said about: the flash, the sound and the
+-- example in view. Any of them changed, and the note is no longer true.
+local function NoteKey()
+	local p, snd = P() or {}, ns.db.profile.sound or {}
+	return table.concat({ tostring(p.flashStyle), tostring(p.effects), tostring(snd.enabled), tostring(snd.file),
+		tostring(snd.owedOnly), tostring(state.situation) }, "|")
+end
+
 -- The words and the sample, for the look in view: what a repaint and a look
 -- tried under the pointer both ask for. Nothing is placed here.
 local function Fill(s)
@@ -581,7 +589,8 @@ local function Fill(s)
 	if not note and scale * SAMPLE_W > (s.maxSample or 520) and width < SAMPLE_W * scale then
 		note = L["Scale %s: drawn smaller to fit here"]:format(tostring(scale))
 	end
-	if not note and Stage.note and Stage.noteSub == (UI().SubInView("appearance") or {}).key then note = Stage.note end
+	if not note and Stage.note and Stage.noteSub == (UI().SubInView("appearance") or {}).key
+		and Stage.noteKey == NoteKey() then note = Stage.note end
 	s.note:SetText(note or "")
 end
 
@@ -738,6 +747,7 @@ function Stage.Hide()
 		Stage.StopFlash()
 		stage:Hide()
 	end
+	Stage.note = nil
 end
 
 -- The look under the pointer changed: the words and the sample, nothing placed.
@@ -811,7 +821,7 @@ function Stage.PlayAlert()
 	end
 	Stage.note = table.concat(said, " ")
 	local sub = UI().SubInView("appearance")
-	Stage.noteSub = sub and sub.key
+	Stage.noteSub, Stage.noteKey = sub and sub.key, NoteKey()
 	if UI().Refresh then UI().Refresh() end
 	-- Refresh repainted the sample: the flash goes on over the new one.
 end

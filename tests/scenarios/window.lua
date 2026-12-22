@@ -684,12 +684,9 @@ do
 			fail(scenario, "the reset did not ask first")
 			return
 		end
-		-- The question is the item's own words, and then names what goes back.
-		local own = B.Text(item(ns, "advanced.resetAdvanced"), "confirmText")
-		if asked.text:sub(1, #own) ~= own then
-			fail(scenario, "the reset asked: " .. tostring(asked.text))
-		end
-		if not asked.text:find(ns.L["This puts back: %s."]:format(ns.WindowLayout.pages.when.title), 1, true) then
+		-- One question, with the name of what goes back in it.
+		local own = ns.L["Reset every setting on %s to its default? Where the prompt sits, the lines you wrote and the never-offer list are kept."]
+		if asked.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") ~= own:format(ns.WindowLayout.pages.when.title) then
 			fail(scenario, "the reset does not say what it puts back: " .. tostring(asked.text))
 		end
 		if ns.db.profile.timing.scanInterval ~= 1.5 then fail(scenario, "the reset ran before YES") end
@@ -938,10 +935,10 @@ do
 		end
 		local at = panel.points[#panel.points]
 		if not (at and at[2] == box and at[3] == "BOTTOMLEFT") then fail(scenario, "the results do not hang from the search box") end
-		if panel._width ~= 380 then fail(scenario, "the results are " .. tostring(panel._width) .. " wide") end
+		if panel._width ~= 480 then fail(scenario, "the results are " .. tostring(panel._width) .. " wide") end
 		local first, second = UI.search.buttons[1], UI.search.buttons[2]
 		if not (first.mark and first.mark:IsShown() and first:IsShown()) then fail(scenario, "the first result has no gold edge") end
-		if second.mark then fail(scenario, "the second result is marked as the one Enter takes") end
+		if second.mark:IsShown() then fail(scenario, "the second result is marked as the one Enter takes") end
 	end)
 end
 

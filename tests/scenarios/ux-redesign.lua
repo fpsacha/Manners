@@ -276,9 +276,11 @@ end
 do
 	local scenario = "ux-redesign: Reporting a bug says which button to press, the click log under the buttons"
 	session(scenario, { page = "diagnostics" }, function(ns, UI)
-		-- The check-up's button leads every tab; the hint is under the report's
-		-- switch on The report, and the click log is with the other tools.
-		before(UI, scenario, "diagnostics.fullReport", "diagnostics.copyReport")
+		-- The check-up's button is in the row of the report's switch on The report,
+		-- the hint under them, and the click log is with the other tools.
+		if UI.RowFor("diagnostics.fullReport") ~= UI.RowFor("diagnostics.copyReport") then
+			fail(scenario, "Run a full check-up is not beside the report's switch")
+		end
 		before(UI, scenario, "diagnostics.copyReport", "diagnostics.reportHint")
 		before(UI, scenario, "diagnostics.launchCheck", "diagnostics.debugClicks")
 		UI.ShowSub("diagnostics", "diagnostics.report")

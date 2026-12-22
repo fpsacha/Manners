@@ -60,17 +60,28 @@ local function Fold(text)
 	return (gsub(text, "\197[\146\184]", TWO_BYTE))
 end
 
+-- What each text folded to, while the box is in use: every pause in typing
+-- compares every label, choice and tooltip again, and the folding was half of
+-- what that cost. Let go of with the search and with the window (Forget).
+local folded = {}
+
 -- The text as the box compares it: no escapes, one space between words, no
 -- case. Anything that is not a plain string (a secret, a number) is "".
 function Search.Normalise(text)
-	text = ns.plain(text)
-	if type(text) ~= "string" then return "" end
+	local raw = ns.plain(text)
+	if type(raw) ~= "string" then return "" end
+	local known = folded[raw]
+	if known then return known end
+	text = raw
 	for i = 1, #ESCAPES do
 		text = gsub(text, ESCAPES[i][1], ESCAPES[i][2])
 	end
-	text = gsub(gsub(text, "^ ", ""), " $", "")
-	return Fold(text)
+	text = Fold((gsub(gsub(text, "^ ", ""), " $", "")))
+	folded[raw] = text
+	return text
 end
+
+function Search.Forget() folded = {} end
 
 local function Has(text, query)
 	return find(Search.Normalise(text), query, 1, true) ~= nil

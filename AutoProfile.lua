@@ -991,7 +991,7 @@ local function AddManager(args)
 		function() P.Rename(page.draft, P.Picked()) end, NameOff)
 	args.delete = Button(25, L["Delete"], L["Deletes the profile picked above, after asking. Undo puts it back."],
 		function() P.Delete(P.Picked()) end, PickedInUse)
-	args.delete.confirm = function() return P.DeleteQuestion(P.Picked()) end
+	args.delete.confirm = function() return P.DeleteQuestion(P.Picked()) .. "\n\n" .. L["Undo puts it back."] end
 	args.copyfrom = Button(26, L["Copy into the profile in use"],
 		L["Replaces every setting of the profile in use with the ones of the profile picked above, after asking. Undo puts them back."],
 		function() P.CopyFrom(P.Picked()) end, PickedInUse)

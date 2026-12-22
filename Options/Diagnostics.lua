@@ -560,7 +560,9 @@ local function FixOf(kind)
 	elseif kind == "unlocked" then
 		return Press("general.lockNow", L["Lock it"])
 	elseif kind == "broken" then
-		return Press("diagnostics.fullReport", L["Run a full check-up"])
+		-- The window that makes the full check-up itself, with what went wrong
+		-- picked already.
+		return L["Report a bug"], function() ns.BugReport.Show("error") end
 	elseif kind == "blocked" then
 		local path = BlockedBy()
 		-- A class's only buff has no switch of its own (Who.lua, AddBuffToggles),
@@ -613,8 +615,12 @@ end
 Page.FixOf = FixOf
 
 -- The module turned on from the fix button: it runs after a reload, which is
--- what the line says until then.
+-- what the line says until then. And the launcher's line about a fault sends the
+-- player to Diagnostics: not beside the button that opens the report itself.
 local function FixLine(kind, line)
+	if kind == "broken" and ns.Broken() then
+		return L["Something keeps failing in %s, so the prompt may stop changing."]:format(ns.Broken())
+	end
 	local api = _G.MannersAPI
 	if kind == "ownoff" and api and api:ModuleState("mybuffs") == "enabling" then
 		return L["Reload pending: this module turns on at the next Reload UI."]
@@ -679,7 +685,7 @@ function Page.ClientFacts()
 		{ L["Manners"], tostring(ns.BUILD) },
 		{ L["Client"], ok and version and ("%s (%s)"):format(tostring(version), tostring(build)) or "?" },
 		{ L["Interface"], ok and tostring(toc) or "?" },
-		{ L["Hidden values"], ns.caps.hasSecrets and L["yes, read with care"] or L["no"] },
+		{ L["The game hides some buffs"], ns.caps.hasSecrets and L["yes"] or L["no"] },
 		{ L["Friendly nameplates"], plates == "fights" and L["on, but only in a fight"] or plates and L["off"] or L["on"] },
 	}
 end

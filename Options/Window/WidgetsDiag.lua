@@ -1,13 +1,13 @@
 -- Manners -- options window: the Diagnostics page's own pieces.
 --
--- THE HERO (`diaghero`, a composite of what holds the prompt back, Run a full
--- check-up, Mark this moment with its key and Report a bug) is drawn over every
--- tab. Left: Right now, a lamp (green working, amber held, red broken), the
--- headline and the line (Page.DiagState, which reads the launcher's state), the
--- five things a prompt needs in order with the one that stops it lit and the
--- later ones not reached, and a box with the one fix. Right: Something went
--- wrong? in three numbered steps: the key to mark the moment, and under it a
--- button that marks it now; the full check-up; Report a bug. Everything on it is
+-- THE HERO (`diaghero`, a composite of what holds the prompt back, Mark this
+-- moment with its key and Report a bug) is drawn over every tab. Left: Right
+-- now, a lamp (green working, amber held, red broken), the headline and the line
+-- (Page.DiagState, which reads the launcher's state), the five things a prompt
+-- needs in order with the one that stops it lit and the later ones not reached,
+-- and under them the button that mends it. Right: Something went wrong? in two
+-- numbered steps: the key to mark the moment, beside it a button that marks it
+-- now; Report a bug, which makes its own full check-up. Everything on it is
 -- a plain frame of the window; a press runs the same control the old page had
 -- (nothing here casts, speaks or changes the prompt).
 --
@@ -127,16 +127,11 @@ KIND.diaghero = {
 			n.word:SetJustifyH("CENTER")
 			row.nodes[i] = n
 		end
-		row.fixBox = CreateFrame("Frame", nil, f)
-		row.fixBox.fill = W.Solid(row.fixBox, "BACKGROUND", -2, T.noticeWell)
-		row.fixBox.fill:SetAllPoints(row.fixBox)
-		row.fixBox.edges = W.Border(row.fixBox, T.rule)
-		row.fixText = Wrapped(row.fixBox, T.fonts.label, T.ink)
-		row.fix = W.Button(row.fixBox, "", Pressed(function()
+		row.fix = W.Button(f, "", Pressed(function()
 			if row.S and row.S.run then row.S.run() end
 		end))
 		row.fix.primary = true
-		-- Right: three steps.
+		-- Right: two steps.
 		row.helpTitle = Wrapped(f, T.fonts.large, T.ink)
 		row.helpIntro = Wrapped(f, T.fonts.normalSmall, T.hint)
 		row.steps = {}
@@ -150,8 +145,6 @@ KIND.diaghero = {
 		end
 		row.markStep = Step(L["Mark the moment"],
 			L["Press your key the instant it happens, even in a fight. The report keeps what Manners saw then."])
-		row.checkStep = Step(L["Run a full check-up"],
-			L["Every check, what this game allows, your settings and anything that broke, in one box. Nothing is cast or said."])
 		row.bugStep = Step(L["Report it"],
 			L["A window with a link that opens the issue on GitHub, filled in, and the report to paste."])
 		-- The key is the game's own binding row, built whole: its button is the
@@ -164,22 +157,22 @@ KIND.diaghero = {
 		row.setKey = W.Button(f, L["Set key"], Pressed(function()
 			local b = row.key and row.key.button
 			local click = b and b:GetScript("OnClick")
-			if click then click(b, "LeftButton") end
+			-- Up before the press: a box not shown can take no key.
+			if click then
+				row.key.frame:Show()
+				click(b, "LeftButton")
+			end
 		end))
-		row.setKey.height = 28
+		W.ButtonLabel(row.setKey, L["Set key"], 28)
 		-- Without a key, for what has just happened.
 		row.markNow = W.Button(f, parts.markNow and Bind().Text(parts.markNow, "name") or "", Pressed(function()
 			if parts.markNow then Bind().Run(parts.markNow) end
 		end))
-		row.markNow.height = 28
-		row.check = W.Button(f, L["Run a full check-up"], Pressed(function()
-			if parts.fullReport then Bind().Run(parts.fullReport) end
-		end))
-		row.check.primary, row.check.height = true, 28
+		W.ButtonLabel(row.markNow, row.markNow.label:GetText(), 28)
 		row.bug = W.Button(f, L["Report a bug"], Pressed(function()
 			if parts.reportBug then Bind().Run(parts.reportBug) end
 		end))
-		row.bug.height = 28
+		W.ButtonLabel(row.bug, L["Report a bug"], 28)
 	end,
 	Refresh = function(row)
 		local S = Page().DiagState()
@@ -210,24 +203,23 @@ KIND.diaghero = {
 			W.TextColour(n.word, (i == S.stop) and colour or T.hint)
 		end
 		local fix = S.label ~= nil and S.run ~= nil
-		row.fixBox:SetShown(fix)
+		row.fix:SetShown(fix)
 		if fix then
-			row.fixText:SetText(S.stop > 0 and L["Step %d (%s) stops the prompt."]:format(S.stop, S.steps[S.stop]) or "")
 			W.ButtonLabel(row.fix, S.label)
 			W.ButtonLook(row.fix)
 		end
 		row.helpTitle:SetText(L["Something went wrong?"])
-		row.helpIntro:SetText(L["Three steps, in this order, give a report that can be fixed."])
 		-- Without a key to bind (a client that cannot) the first step is away.
 		local keyed = row.key ~= nil and not ns.WindowUI.Hidden(row.parts.markKey)
 		row.keyed = keyed
+		row.helpIntro:SetText(keyed and L["Two steps, and the report has all it needs."] or "")
 		if row.key then
 			row.key:Refresh()
-			row.key.frame:SetShown(keyed)
 			row.setKey:SetShown(keyed)
 			row.setKey:SetEnabled(not row.key.off)
 			local bound = Bind().Value(row.key.item)
-			W.ButtonLabel(row.setKey, (type(bound) == "string" and bound ~= "") and L["Change key"] or L["Set key"])
+			row.bound = type(bound) == "string" and bound ~= ""
+			W.ButtonLabel(row.setKey, row.bound and L["Change key"] or L["Set key"])
 			W.ButtonLook(row.setKey)
 		else
 			row.setKey:Hide()
@@ -237,7 +229,7 @@ KIND.diaghero = {
 		row.markStep.text:SetShown(keyed)
 		row.markNow:SetShown(keyed and row.parts.markNow ~= nil)
 		local n = 0
-		for _, s in ipairs({ row.markStep, row.checkStep, row.bugStep }) do
+		for _, s in ipairs(row.steps) do
 			if s ~= row.markStep or keyed then
 				n = n + 1
 				s.badge.text:SetText(tostring(n))
@@ -274,21 +266,11 @@ KIND.diaghero = {
 		row.road:SetPoint("TOPLEFT", f, "TOPLEFT", x0 + colW / 2, -(top + NODE / 2 - 1))
 		row.road:SetWidth(math.max(1, colW * 4))
 		y = top + tall + GAP
-		if row.fixBox:IsShown() then
-			row.fix:SetEnabled(true)
-			local bw = row.fix:GetWidth()
-			local text = math.max(60, inner - bw - 3 * 12)
-			row.fixText:SetWidth(text)
-			local th = math.ceil(W.TextHeight(row.fixText))
-			local bh = math.max(th, row.fix.height or 30) + 16
-			row.fixBox:ClearAllPoints()
-			row.fixBox:SetPoint("TOPLEFT", f, "TOPLEFT", x0, -y)
-			row.fixBox:SetSize(inner, bh)
-			row.fixText:ClearAllPoints()
-			row.fixText:SetPoint("LEFT", row.fixBox, "LEFT", 12, 0)
+		-- What mends it, level with the headline that says what is wrong.
+		if row.fix:IsShown() then
 			row.fix:ClearAllPoints()
-			row.fix:SetPoint("RIGHT", row.fixBox, "RIGHT", -12, 0)
-			y = y + bh + GAP
+			row.fix:SetPoint("TOPLEFT", f, "TOPLEFT", tx, -(y + 4))
+			y = y + 4 + (row.fix.height or 30) + GAP
 		end
 		local mainH = y + PAD - GAP
 		-- Right.
@@ -297,7 +279,10 @@ KIND.diaghero = {
 		hy = hy + Put(row.helpTitle, f, hx, hy, hi) + 4
 		hy = hy + Put(row.helpIntro, f, hx, hy, hi) + 10
 		local text = hi - 34
-		for _, s in ipairs({ row.markStep, row.checkStep, row.bugStep }) do
+		-- The keycap once there is a key to show on it, or while one is waited for.
+		local cap = row.keyed and (row.bound or W.Capturing() == row.key) or false
+		if row.key then row.key.frame:SetShown(cap) end
+		for _, s in ipairs(row.steps) do
 			if s.badge:IsShown() then
 				s.badge:ClearAllPoints()
 				s.badge:SetPoint("TOPLEFT", f, "TOPLEFT", hx, -hy)
@@ -305,26 +290,28 @@ KIND.diaghero = {
 				h = h + Put(s.text, f, hx + 34, hy + 2 + h, text) + 6
 				local control = 0
 				if s == row.markStep then
-					row.key.frame:ClearAllPoints()
-					row.key.frame:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h))
-					local kw = math.min(text - 100, math.max(90, math.ceil(W.Measure(row.key.button.text)) + 24))
-					row.key.frame:SetSize(kw, 28)
-					row.key.button:ClearAllPoints()
-					row.key.button:SetPoint("TOPLEFT", row.key.frame, "TOPLEFT", 0, 0)
-					row.key.button:SetSize(kw, 28)
-					row.setKey:ClearAllPoints()
-					row.setKey:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34 + kw + 8, -(hy + 2 + h))
+					-- Left to right, and onto another line where the column runs out.
+					local x, line, left = 0, 0, hx + 34
 					control = 28
-					-- Under the key: the column is too narrow for three in a row.
-					if row.markNow:IsShown() then
-						row.markNow:ClearAllPoints()
-						row.markNow:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h + control + 6))
-						control = control + 6 + 28
+					local function Beside(frame, w)
+						if x > 0 and x + w > text then
+							x, line = 0, line + 34
+							control = line + 28
+						end
+						frame:ClearAllPoints()
+						frame:SetPoint("TOPLEFT", f, "TOPLEFT", left + x, -(hy + 2 + h + line))
+						x = x + w + 8
 					end
-				elseif s == row.checkStep then
-					row.check:ClearAllPoints()
-					row.check:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h))
-					control = 28
+					if cap then
+						local kw = math.min(text, math.max(90, math.ceil(W.Measure(row.key.button.text)) + 24))
+						Beside(row.key.frame, kw)
+						row.key.frame:SetSize(kw, 28)
+						row.key.button:ClearAllPoints()
+						row.key.button:SetPoint("TOPLEFT", row.key.frame, "TOPLEFT", 0, 0)
+						row.key.button:SetSize(kw, 28)
+					end
+					Beside(row.setKey, row.setKey:GetWidth())
+					if row.markNow:IsShown() then Beside(row.markNow, row.markNow:GetWidth()) end
 				else
 					row.bug:ClearAllPoints()
 					row.bug:SetPoint("TOPLEFT", f, "TOPLEFT", hx + 34, -(hy + 2 + h))
@@ -378,7 +365,7 @@ KIND.diagfacts = {
 -- the table of buffs
 ---------------------------------------------------------------------------
 
-local COLS = { 0.27, 0.10, 0.13, 0.09, 0.14, 0.15, 0.12 }
+local COLS = { 0.25, 0.10, 0.13, 0.09, 0.14, 0.15, 0.14 }
 local ROW_H, ICON = 40, 24
 
 local function Cell(row)
@@ -516,24 +503,27 @@ KIND.diagbuffs = {
 				r.cells[1]:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + 9))
 				r.cells[1]:SetWidth(width)
 			else
-				r.icon:ClearAllPoints()
-				r.icon:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + (ROW_H - ICON) / 2))
 				local ix = r.icon:IsShown() and (ICON + 8) or 0
-				local tall = 0
-				r.cells[1]:ClearAllPoints()
-				r.cells[1]:SetPoint("TOPLEFT", row.frame, "TOPLEFT", ix, -(y + 6))
-				r.cells[1]:SetWidth(math.max(20, Wd(1) - ix))
-				tall = math.max(tall, math.ceil(W.TextHeight(r.cells[1])))
-				for c = 2, 7 do
+				-- Every cell's width and height first, then each in the middle of the
+				-- row the tallest makes, level with the icon.
+				local tall, high = 0, {}
+				for c = 1, 7 do
 					local w = Wd(c)
+					if c == 1 then w = math.max(20, w - ix) end
 					-- Your own buff spans the two cells of what is learned and seen.
 					if d.own and c == 2 then w = Wd(2) + Wd(3) end
-					r.cells[c]:ClearAllPoints()
-					r.cells[c]:SetPoint("TOPLEFT", row.frame, "TOPLEFT", xs[c], -(y + 6))
 					r.cells[c]:SetWidth(w)
-					tall = math.max(tall, math.ceil(W.TextHeight(r.cells[c])))
+					high[c] = math.ceil(W.TextHeight(r.cells[c]))
+					tall = math.max(tall, high[c])
 				end
 				h = math.max(ROW_H, tall + 12)
+				r.icon:ClearAllPoints()
+				r.icon:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + (h - ICON) / 2))
+				for c = 1, 7 do
+					r.cells[c]:ClearAllPoints()
+					r.cells[c]:SetPoint("TOPLEFT", row.frame, "TOPLEFT", c == 1 and ix or xs[c],
+						-(y + math.floor((h - high[c]) / 2)))
+				end
 			end
 			r.rule:ClearAllPoints()
 			r.rule:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + h - 1))

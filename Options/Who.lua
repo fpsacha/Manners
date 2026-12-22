@@ -143,8 +143,11 @@ local function AutoExplanation()
 			if ns.IsBuffKnown(buff) then anyKnown = true end
 		end
 		if not anyKnown then
-			return "|cffff8080"
-				.. L["You have not learned any of these yet, so nobody will be offered anything."]
+			-- Grey, and what is to come: a new character has nothing to put right.
+			local learn = ns.FirstBuffToLearn()
+			return "|cff888888"
+				.. (learn and L["You start giving buffs once your class trainer has taught you %s."]:format(learn)
+					or L["You have not learned any of these yet, so nobody will be offered anything."])
 				.. "|r"
 		end
 		-- The only thing learned is one Automatic never reaches for -- a Mists
@@ -878,9 +881,11 @@ end
 -- friendly nameplates off almost nobody outside your group has one, so the
 -- note and the button under the passers-by switch say so (they hold only
 -- while it is so, and What I say has the same pair for spoken lines). Away
--- with passers-by off or meaningless for this class, and unless the client
--- plainly says the nameplates are off (Speech.lua).
+-- with passers-by off or meaningless for this class, before the first buff to
+-- give them is learned, and unless the client plainly says the nameplates are
+-- off (Speech.lua).
 local function PlatesHidden()
+	if ns.caps.anyKnown ~= true then return true end
 	return not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()
 end
 
