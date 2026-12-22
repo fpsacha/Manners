@@ -1224,8 +1224,8 @@ end
 -- Whether the cure has a button of its own for each cure (the switch, and a
 -- second cure to give it).
 local function CureEach(db)
-	local list = ns.CureFightSpells and ns.CureFightSpells() or nil
-	return db.prompt.cureFightEach == true and list ~= nil and list[2] ~= nil
+	local pair = ns.CureFight and ns.CureFight.Pair
+	return db.prompt.cureFightEach == true and pair ~= nil and select(2, pair(db)) ~= nil
 end
 
 Check("fight.cure", "fight", L["cure in a fight"], function(add)

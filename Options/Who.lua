@@ -990,7 +990,7 @@ local function CombatNotice(order, windowOnly)
 			return windowOnly and not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) or false
 		end,
 		name = "|cffffd100"
-			.. L["In a fight: who is on the prompt stays until the fight ends; what you change here counts after it."]
+			.. L["In a fight: the prompt keeps who it has, and what you change here counts once it ends."]
 			.. "|r\n",
 	}
 end

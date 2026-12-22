@@ -314,6 +314,14 @@ function CureFight.Chosen(db)
 	return out[1], out[2], out[3]
 end
 
+-- The two cures a button each would have: the plain press's and Shift's, the second
+-- nil where there is none or it is the same. What the button for each cure, its switch,
+-- its key and the self-test all go by.
+function CureFight.Pair(db)
+	local a, b = CureFight.Chosen(db)
+	return a, a ~= nil and b ~= a and b or nil
+end
+
 -- Shift and Ctrl set to Nothing by the player (a saved 0), not merely without
 -- a cure of their place: the macro gives each an empty clause, so the press
 -- casts nothing rather than falling through to the plain cure.
@@ -347,9 +355,7 @@ end
 -- A button for each cure: the switch is on and Shift has a cure of its own,
 -- other than the plain press's.
 local function EachCure(db)
-	if db.prompt.cureFightEach ~= true then return false end
-	local a, b = CureFight.Chosen(db)
-	return a ~= nil and b ~= nil and a ~= b
+	return db.prompt.cureFightEach == true and select(2, CureFight.Pair(db)) ~= nil
 end
 
 -- A button for each person in the party: the switch is on (prompt.cureFightPeople), and
@@ -1830,10 +1836,11 @@ function ns.CureFightLines()
 end
 
 function CureFight:Button(index) return slots[index or 1].button end
--- The first cure's icon and name, for the move mode's face.
+-- The icon and the name of the cure a press casts (the first a modifier has, with
+-- the plain press set to Nothing), for the move mode's face and the options.
 function CureFight.Face()
-	local list = ns.CureFightSpells and ns.CureFightSpells()
-	local first = list and list[1]
+	local a, b, c = CureFight.Chosen()
+	local first = a or b or c
 	return first and first.cure.info and first.cure.info.icon or FALLBACK_ICON, first and first.name or nil
 end
 function CureFight:Header() return header end
