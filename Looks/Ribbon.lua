@@ -326,11 +326,6 @@ local function Lum(r, g, b)
 	return 0.2126 * Lin(r) + 0.7152 * Lin(g) + 0.0722 * Lin(b)
 end
 
--- The relative luminance of the cloth's lit top for a dye.
-function Ribbon.TopLum(dye)
-	return Lum(dye[1] * LIT_GREY, dye[2] * LIT_GREY, dye[3] * LIT_GREY)
-end
-
 -- A deep, saturated dye in the hue of (r, g, b), as bright as keeps the lit
 -- top of the cloth at relative luminance `lum`.
 local function Deep(r, g, b, lum)
@@ -372,10 +367,6 @@ local function Raise(r, g, b, ground, ratio)
 		if ok(mid) then hi = mid else lo = mid end
 	end
 	return at(hi)
-end
-
-local function Same(a, b)
-	return math.abs(a[1] - b[1]) < 0.002 and math.abs(a[2] - b[2]) < 0.002 and math.abs(a[3] - b[3]) < 0.002
 end
 
 -- The cloth's dye for a reason: the table's for the standard palette, and for
@@ -1803,7 +1794,6 @@ function Ribbon:PaintReason(r, g, b, reason, mode)
 	else
 		self.ringNow = NEUTRAL
 	end
-	self.reasonColour = { r, g, b }
 	self.lastPaint = { r, g, b, reason, mode }
 	-- A refusal greyed the icon; a fight keeps it grey.
 	self.refused = nil

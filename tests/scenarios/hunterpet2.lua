@@ -1,4 +1,4 @@
--- A hunter's pet, further (HunterPet.lua, HunterPetHints.lua, Prompt/MendPet.lua):
+-- A hunter's pet, further (HunterPet.lua, HunterPetHints.lua, Modules/Combat/MendPet.lua):
 -- the switch of every piece and the master over them, the pace of the moments,
 -- the new moments (share your meal, welcome to the family, back after days
 -- apart, say sorry, thanks for saving you, growing up, anniversaries, fetch),

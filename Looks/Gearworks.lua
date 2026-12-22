@@ -212,8 +212,6 @@ local PUFF = { fps = 24, whistle = 32, size = 0.68, max = 44, small = 0.55, rise
 -- own texels would have them, and no larger than a housing this tall gives.
 local STACK_SCALE, CONTACT_SCALE, WORKS_MAX = 1.25, 1.3, 60
 local SPARK_FPS = 24
--- The longest an additive flourish may stay lit, in seconds.
-local FLOURISH = 0.6
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 -- The painted frame's own parts (art/looks/gearworks/meta.json's notes): its
 -- knurled bezel's outer edge against its glass's; in units of the bar's core

@@ -376,7 +376,7 @@ end
 
 -- The mage's water rows on this client, best first, whatever the player's class:
 -- what the drink button for the moment picks conjured water from
--- (Prompt/MomentsSense.lua). Read when asked, so load order does not matter.
+-- (Modules/Combat/MomentsSense.lua). Read when asked, so load order does not matter.
 function Courtesy.WaterRows()
 	local mage = ClientSet().MAGE
 	return mage and mage.water and mage.water.rows or {}

@@ -1,13 +1,13 @@
 -- Manners -- one combat prompt. It uses the normal Manners prompt's place and
 -- changes to the most urgent action the fight has made relevant.
--- What each waits for is data (Prompt/MomentsData.lua); what is true of the
--- situation is read by Prompt/MomentsSense.lua; this file is the buttons.
+-- What each waits for is data (Modules/Combat/MomentsData.lua); what is true of the
+-- situation is read by Modules/Combat/MomentsSense.lua; this file is the buttons.
 --
 -- ONE PROMPT = MANY SECURE ACTION SLOTS, ONLY ONE ROUTED TO THE TOP
 --
 -- A lit action is the prompt in the player's own look: the look's picture,
 -- the spell's icon, its name and the reason ("you are stunned") written over it, in
--- the look's own fonts and colours (Prompt/MomentsCard.lua, Looks/CardArt.lua).
+-- the look's own fonts and colours (Modules/Combat/MomentsCard.lua, Modules/Combat/MomentCardArt.lua).
 -- A look keeps its regions on the one secure prompt, so the card is the look's
 -- picture, not a live second copy of it; its motion is a pulse of that picture.
 --
@@ -57,7 +57,7 @@
 -- children, show and hide the cover. Never Show, Hide, SetPoint, SetSize,
 -- EnableMouse or SetAttribute on a button under the lockdown (Refresh and the
 -- pull, before it, write those). Hidden values follow the raw naming rule at the
--- top of Prompt/MomentsSense.lua.
+-- top of Modules/Combat/MomentsSense.lua.
 
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L

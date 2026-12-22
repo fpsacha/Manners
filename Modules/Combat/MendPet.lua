@@ -2,7 +2,7 @@
 -- to the right of the prompt (or of the break-free button, where a Forsaken
 -- hunter has both), with a key of its own, out of sight until the pet is below
 -- half its health, in reach, alive, and Mend Pet is not still at work, and
--- then faded in and lit. Modelled on Prompt/BreakFree.lua, whose header says
+-- then faded in and lit. Modelled on Modules/Combat/BreakFree.lua, whose header says
 -- why a fight needs a button of its own: the prompt is locked by the lockdown
 -- and its key keeps to buffs.
 --
@@ -15,7 +15,7 @@
 -- yours, the bar's included, starts a wait as long as the spell channels or
 -- heals on that client). The driver shows it at the pull at alpha 0 (no
 -- tooltip, the highlight a region that takes the alpha); Lua fades it in by a
--- plain OnUpdate, as Prompt/CureFight.lua does. Where the pet's health is
+-- plain OnUpdate, as Modules/Combat/CureFight.lua does. Where the pet's health is
 -- secret in a fight (Forever, retail) it cannot tell, so the button stays out
 -- of sight, its key still casting, unless When the fight buttons show
 -- (`prompt.fightButtons`) is at All fight: then it sits dim for the whole

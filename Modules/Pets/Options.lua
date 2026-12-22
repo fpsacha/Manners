@@ -73,7 +73,7 @@ local function AddBeastControls(args)
 		15.983, function() return NotHunter() or not ns.Beast.Feeds() end, SelfOff)
 	Toggle("beastMend", "mend", L["Mend my pet when it is hurt after a fight"],
 		L["Offers Mend Pet when your pet is badly hurt and the fight is over."], 15.984, nil, SelfOff)
-	-- The fight's own Mend Pet button (Prompt/MendPet.lua) has its switch on
+	-- The fight's own Mend Pet button (Modules/Combat/MendPet.lua) has its switch on
 	-- Look, In a fight; the same switch sits here too, under the other Mend
 	-- Pet one, where a hunter turning Mend Pet off looks for it.
 	args.beastMendFight = { type = "toggle", name = L["Show a Mend Pet button in a fight when my pet is badly hurt"],

@@ -10,7 +10,7 @@
 -- a speed it keeps secret is read from PLAYER_STARTED_MOVING and
 -- PLAYER_STOPPED_MOVING. A flask, an elixir or a stat scroll is instant and is
 -- never held. The prompt's hold and fuse (Prompt/Hold.lua), the consumables
--- button's press (Prompt/Supplies.lua) and the moving event let go of the item
+-- button's press (Modules/MyBuffs/Supplies.lua) and the moving event let go of the item
 -- at once, not at the next scan.
 --
 -- Moving() answers once for each GetTime(), so a scenario that changes the

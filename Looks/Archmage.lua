@@ -182,8 +182,6 @@ local EMBER_LO, EMBER_HI, EMBER_TURN = 0, 0.20, 3.4
 local TURN, RISE, FALL, TURNS = 2.0, 0.35, 0.65, 3
 -- The lightning: seconds a frame, and how often the four are shown.
 local ARC_FRAME, ARC_CYCLES = 0.045, 2
--- The longest an additive flourish may stay lit, in seconds.
-local FLOURISH = 0.6
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 -- The painted frame (Looks/Painted.lua). Its socket is a hexagon standing on
 -- a point, so the charges and the halo are turned a quarter onto it, and the

@@ -1,4 +1,4 @@
--- Breaking free in a fight (Prompt/BreakFree.lua): a Forsaken's Will of the
+-- Breaking free in a fight (Modules/Combat/BreakFree.lua): a Forsaken's Will of the
 -- Forsaken on a secure button of its own beside the prompt, with a key of its
 -- own, shown by its own state driver for every fight and lit up while feared,
 -- charmed or asleep with the spell ready.

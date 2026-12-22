@@ -208,8 +208,6 @@ local COALS = { span = { 1.5, 2.1 }, du = { 0.012, -0.021 }, dv = { 0.050, 0.031
 local EMBERS = { at = { -0.30, 0.22, -0.06, 0.34 }, wait = { 0.10, 0.75, 1.45, 2.05 }, rise = 1.7, far = 0.80, peak = 0.90 }
 -- The glint's crossing and its wait, at rest.
 local GLINT_CROSS, GLINT_WAIT, GLINT_PEAK = 1.7, 7.3, 0.85
--- The longest an additive flourish may stay lit, in seconds.
-local FLOURISH = 0.6
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local function SubSize(fontSize) return math.max(7, fontSize - 3) end
@@ -359,12 +357,6 @@ local function At(t, rel, cx, cy, w, h)
 	t:ClearAllPoints()
 	t:SetPoint("CENTER", rel, "TOPLEFT", cx, -cy)
 	t:SetSize(w, h or w)
-end
-
--- One frame of a film, standing still.
-local function Still(t, cols, rows, frame)
-	local col, row = frame % cols, math.floor(frame / cols)
-	t:SetTexCoord(col / cols, (col + 1) / cols, row / rows, (row + 1) / rows)
 end
 
 ---------------------------------------------------------------------------

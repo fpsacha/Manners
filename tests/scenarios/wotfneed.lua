@@ -1,4 +1,4 @@
--- Will of the Forsaken's need (Prompt/BreakFree.lua, GitHub issue 33): under
+-- Will of the Forsaken's need (Modules/Combat/BreakFree.lua, GitHub issue 33): under
 -- Show the fight buttons at Only when needed the button is out of sight until
 -- the client says you are feared, charmed or asleep. Where the game withholds
 -- the answer (a secret type, record or count) or has no loss-of-control API,

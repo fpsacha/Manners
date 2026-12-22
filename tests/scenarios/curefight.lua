@@ -1,4 +1,4 @@
--- Your cure in a fight (Prompt/CureFight.lua): a button of its own beside the
+-- Your cure in a fight (Modules/Combat/CureFight.lua): a button of its own beside the
 -- prompt, with a key of its own, that is out of sight (alpha 0, no tooltip, no
 -- highlight) for every fight until Manners has detected in the fight somebody
 -- near you carrying something the cure takes off, then fades in saying who, why

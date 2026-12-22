@@ -1,6 +1,6 @@
 # Mutations for nothing of your own on the run (1.11.30): food, a stone, an oil
 # and every use with a cast wait until you stand still (Core.lua, Moving,
-# NeedsStill and OwnVerdict's "moving"; Prompt/Hold.lua; Prompt/Supplies.lua;
+# NeedsStill and OwnVerdict's "moving"; Prompt/Hold.lua; Modules/MyBuffs/Supplies.lua;
 # the moving events). Each is caught by the scenario in
 # tests/scenarios/standstill.lua that names it.
 

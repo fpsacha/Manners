@@ -1,5 +1,5 @@
-# Mutations for when the fight buttons show (Prompt/BreakFree.lua,
-# Prompt/MendPet.lua, `prompt.fightButtons` in Core.lua, its place in the
+# Mutations for when the fight buttons show (Modules/Combat/BreakFree.lua,
+# Modules/Combat/MendPet.lua, `prompt.fightButtons` in Core.lua, its place in the
 # options window). Caught by tests/scenarios/fightbuttons.lua; each undoes one
 # rule: out of sight until the need, no tooltip out of sight, a new fight at
 # alpha 0, All fight keeping the dim buttons, the setting's default and repair.

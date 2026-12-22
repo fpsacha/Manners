@@ -93,7 +93,7 @@ ns.MANA = MANA
 -- identifier, so the label is set through _G.
 _G["BINDING_NAME_CLICK MannersPrompt:LeftButton"] = L["Buff the prompted player"]
 _G["BINDING_NAME_CLICK MannersSupplies:LeftButton"] = L["Use the item on the consumables button"]
--- The break-free button (Prompt/BreakFree.lua), for a Forsaken.
+-- The break-free button (Modules/Combat/BreakFree.lua), for a Forsaken.
 _G["BINDING_NAME_CLICK MannersBreakFree:LeftButton"] = L["Break free: Will of the Forsaken"]
 
 ---------------------------------------------------------------------------
@@ -633,7 +633,7 @@ local defaults = {
 			mend = true,
 			bond = true,
 			-- All on but Growl's reminder and the Mend Pet button in a fight
-			-- (Prompt/MendPet.lua: off by default since 1.12, a switch the player
+			-- (Modules/Combat/MendPet.lua: off by default since 1.12, a switch the player
 			-- turns on); moments come Sometimes.
 			all = true, leaveFood = true, growl = false, training = true, fightMend = false,
 			pace = "sometimes", answer = true, words = true, memory = true,
@@ -716,7 +716,7 @@ local defaults = {
 			restedFirst = false,
 			-- Off: food, flasks, elixirs, scrolls and a weapon's oils, stones and
 			-- poisons come up on the prompt as "You". On: on a button of their
-			-- own (Prompt/Supplies.lua, ns.SupplyEntry), asked for on CurseForge,
+			-- own (Modules/MyBuffs/Supplies.lua, ns.SupplyEntry), asked for on CurseForge,
 			-- so the prompt can stay in plain sight and they out of the way.
 			apart = false,
 			-- On: the item's name under the consumables button (Supplies.lua, caption).
@@ -955,25 +955,25 @@ local defaults = {
 			fightRota = true,
 			-- A Forsaken's Will of the Forsaken on a button of its own beside
 			-- the prompt, shown in every fight and lit up while feared,
-			-- charmed or asleep (Prompt/BreakFree.lua). Only a character with
+			-- charmed or asleep (Modules/Combat/BreakFree.lua). Only a character with
 			-- the ability ever sees the switch. Off by default since 1.12 (Manners
 			-- back to its essentials): a switch the player turns on.
 			breakFree = false,
 			-- When the Will of the Forsaken and Mend Pet buttons show in a fight
-			-- (Prompt/BreakFree.lua, Prompt/MendPet.lua): needed, out of sight (alpha
+			-- (Modules/Combat/BreakFree.lua, Modules/Combat/MendPet.lua): needed, out of sight (alpha
 			-- 0) until Manners sees the need; always, dim for the whole fight as before
 			-- 1.11.34. The cure button keeps its own rule.
 			fightButtons = "needed",
 			-- The class's cure on a button of its own beside the prompt for a
 			-- fight, out of sight until somebody near you needs it
-			-- (Prompt/CureFight.lua): out of sight (alpha 0) until a read in the
+			-- (Modules/Combat/CureFight.lua): out of sight (alpha 0) until a read in the
 			-- fight finds somebody near with a debuff the cure removes. Off by
 			-- default since 1.12 (Manners back to its essentials).
 			cureFight = false,
 			-- A class with two cures (a druid, a priest or a shaman on the older
 			-- clients) gets a button and a key for each, the second below the
 			-- first, each shown only for the kinds its cure takes off. Off: one
-			-- button, the second cure on Shift (Prompt/CureFight.lua).
+			-- button, the second cure on Shift (Modules/Combat/CureFight.lua).
 			cureFightEach = true,
 			-- In a fight, a small button for each person in the party who needs
 			-- the cure (five a cure button: you and party1 to party4), a click
@@ -1179,7 +1179,7 @@ local defaults = {
 		-- and got Manners' tooltip (1.5.1). A dragged button keeps its place.
 		minimap = { hide = false, minimapPos = 195 },
 
-		-- The consumables button (Prompt/Supplies.lua), shown with
+		-- The consumables button (Modules/MyBuffs/Supplies.lua), shown with
 		-- ownBuffs.apart on: where it sits (left of the prompt's default
 		-- spot, above the action bars) and its size in pixels.
 		supplies = { point = "BOTTOM", relPoint = "BOTTOM", x = -170, y = 300, size = 48 },
@@ -1598,7 +1598,7 @@ do
 		-- Camelot keeps the /target route, the only one verified in game. Only
 		-- reported, by /manners debug and the probe kept in SavedVariables
 		-- (ns.WriteProbe): no prompt macro is built from it; the one macro that
-		-- is, the fight's cure button (Prompt/CureFight.lua), is bare on a client
+		-- is, the fight's cure button (Modules/Combat/CureFight.lua), is bare on a client
 		-- where this is false.
 		caps.conditionalTargeting = flavour.flavour ~= "camelot"
 
@@ -7533,12 +7533,12 @@ function addon:TickBody()
 	ns.Prompt:Refresh()
 	local ledgerBox = ns.LedgerBox
 	if ledgerBox and ledgerBox.Tick then ledgerBox.Tick() end
-	-- The consumables button, when it is switched on (Prompt/Supplies.lua):
+	-- The consumables button, when it is switched on (Modules/MyBuffs/Supplies.lua):
 	-- with it off and never made, a scan pays nothing for it, not even a pcall.
 	local supplies = ns.Supplies
 	if supplies and supplies:Wanted() then ns.Guard("consumables button", supplies.Refresh, supplies, now) end
 	-- The break-free button, for a character with the ability, out of a fight
-	-- (Prompt/BreakFree.lua), only when something about it changed: an idle
+	-- (Modules/Combat/BreakFree.lua), only when something about it changed: an idle
 	-- scan pays nothing for it, with the ability or without, switched on or off.
 	local breakFree = ns.BreakFree
 	if breakFree and breakFree:Wanted() then ns.Guard("break free", breakFree.Refresh, breakFree) end
@@ -7906,7 +7906,7 @@ function addon:PLAYER_REGEN_ENABLED()
 	-- The rota let go; the repaint below arms the prompt afresh (Prompt/Fight.lua).
 	if ns.Prompt then ns.Guard("fight rota release", ns.Prompt.ReleaseFightRota, ns.Prompt) end
 	-- The prompt's break-free line off before the repaint below, and the
-	-- break-free button armed for the next fight (Prompt/BreakFree.lua).
+	-- break-free button armed for the next fight (Modules/Combat/BreakFree.lua).
 	if ns.BreakFree then ns.Guard("break free release", ns.BreakFree.Release, ns.BreakFree) end
 	if ns.Prompt and ns.Prompt.pendingStyle then
 		ns.Prompt:ApplyStyle()
@@ -7929,9 +7929,9 @@ function addon:PLAYER_REGEN_ENABLED()
 	-- And the macro's slot on an action bar, for what the fight held back
 	-- (Clicks.lua): the prompt's own Refresh above arms what is owed now.
 	if ns.ResyncMacroSlot then ns.Guard("macro slot", ns.ResyncMacroSlot) end
-	-- A hunter's Mend Pet button armed for the next fight (Prompt/MendPet.lua).
+	-- A hunter's Mend Pet button armed for the next fight (Modules/Combat/MendPet.lua).
 	if ns.MendPet then ns.Guard("mend pet release", ns.MendPet.Release, ns.MendPet) end
-	-- The cure button taken down and armed for the next fight (Prompt/CureFight.lua).
+	-- The cure button taken down and armed for the next fight (Modules/Combat/CureFight.lua).
 	if ns.CureFight then ns.Guard("cure fight release", ns.CureFight.Release, ns.CureFight) end
 	-- The prompt's keys given back (Modules/Combat/FightKey.lua).
 	if ns.FightKey then ns.Guard("fight key release", ns.FightKey.Release, ns.FightKey) end

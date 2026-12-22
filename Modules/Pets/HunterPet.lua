@@ -683,7 +683,7 @@ local function CareHeld(db, now)
 	return nil
 end
 
--- Mend Pet refused for range, as the in-fight button reads it (Prompt/MendPet.lua);
+-- Mend Pet refused for range, as the in-fight button reads it (Modules/Combat/MendPet.lua);
 -- a client that will not say still offers it.
 local function MendOutOfRange()
 	local range = _G.C_Spell and _G.C_Spell.IsSpellInRange

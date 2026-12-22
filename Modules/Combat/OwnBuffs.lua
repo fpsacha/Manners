@@ -2,7 +2,7 @@
 -- "whenever my inner fire is gone I want to refresh it mid fight"). One row per
 -- family of a fixed list, built from the class's own-buff families (Buffs.lua),
 -- off until switched on, lit in a fight only once the buff is found gone
--- (Prompt/MomentsSense.lua, Sense.owngone). Loaded after ActionsData.lua so the
+-- (Modules/Combat/MomentsSense.lua, Sense.owngone). Loaded after ActionsData.lua so the
 -- generated rows keep their ranks and slots as they were.
 --
 -- A row: { key = "own_<family>", category = "self_buff", own = "<family>",

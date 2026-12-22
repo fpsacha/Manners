@@ -526,7 +526,7 @@ function Page.BuildLookTab()
 				get = pGet,
 				set = pSet,
 			},
-			-- Breaking free in a fight (Prompt/BreakFree.lua): a Forsaken's
+			-- Breaking free in a fight (Modules/Combat/BreakFree.lua): a Forsaken's
 			-- Will of the Forsaken on a button of its own beside the prompt,
 			-- with a key of its own. Never shown to a character without the
 			-- ability (the probe's caps.breakFree). Off by default since 1.12.
@@ -570,7 +570,7 @@ function Page.BuildLookTab()
 					if ns.BreakFree then ns.Guard("break free", ns.BreakFree.Refresh, ns.BreakFree) end
 				end,
 			},
-			-- Mend Pet in a fight (Prompt/MendPet.lua): a hunter's button of
+			-- Mend Pet in a fight (Modules/Combat/MendPet.lua): a hunter's button of
 			-- its own, as Will of the Forsaken's is, with a key of its own.
 			-- Shown to a hunter who knows Mend Pet; held by the master under
 			-- Who to buff > Myself.
@@ -616,7 +616,7 @@ function Page.BuildLookTab()
 				end,
 			},
 			-- When the Will of the Forsaken and Mend Pet buttons show in a fight
-			-- (Prompt/BreakFree.lua, Prompt/MendPet.lua): out of sight until
+			-- (Modules/Combat/BreakFree.lua, Modules/Combat/MendPet.lua): out of sight until
 			-- there is a need, or dim for the whole fight. One setting for both;
 			-- each switch above still decides whether its button exists at all.
 			-- The cure button below keeps its own rule.
@@ -649,7 +649,7 @@ function Page.BuildLookTab()
 					if ns.MendPet then ns.Guard("mend pet", ns.MendPet.Refresh, ns.MendPet) end
 				end,
 			},
-			-- Your cure in a fight (Prompt/CureFight.lua): a button of its own
+			-- Your cure in a fight (Modules/Combat/CureFight.lua): a button of its own
 			-- that is out of sight until Manners sees somebody near you it can
 			-- cure, with a key of its own. Shown to a class with a cure.
 			cureFight = {
@@ -678,7 +678,7 @@ function Page.BuildLookTab()
 				end,
 			},
 			-- A class with two cures: a button and a key for each
-			-- (Prompt/CureFight.lua). Off: one button, Shift casts the second.
+			-- (Modules/Combat/CureFight.lua). Off: one button, Shift casts the second.
 			cureFightEach = {
 				type = "toggle",
 				name = L["A button for each cure"],
@@ -1030,7 +1030,7 @@ function Page.BuildLookTab()
 
 			iconHeader = { type = "header", name = L["Icon and waiting list"], order = 50 },
 			showIcon = { type = "toggle", name = L["Show spell icon"], order = 51, get = pGet, set = pSet },
-			-- The consumables button's own size (Prompt/Supplies.lua), shown
+			-- The consumables button's own size (Modules/MyBuffs/Supplies.lua), shown
 			-- while it is switched on (Who to buff, Myself).
 			suppliesSize = {
 				type = "range",

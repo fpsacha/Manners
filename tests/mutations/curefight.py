@@ -1,4 +1,4 @@
-# Mutations for your cure in a fight (Prompt/CureFight.lua, Cures.lua's
+# Mutations for your cure in a fight (Modules/Combat/CureFight.lua, Cures.lua's
 # CureFightSpells and CureFightRead, and the places that place its controls).
 # Caught by tests/scenarios/curefight.lua; each undoes one rule.
 

@@ -593,7 +593,6 @@ function Toast:Apply(p, above)
 		tr, tg, tb, ta = c[1] or 0, c[2] or 0, c[3] or 0, c[4] == nil and 1 or c[4]
 		br, bg, bb = tr * 0.62, tg * 0.62, tb * 0.66
 	end
-	self.bodyTop, self.bodyBottom = { tr, tg, tb, ta }, { br, bg, bb, ta }
 	self.shadowAlpha = math.min(1, ta + 0.05) * (ta < 0.2 and 0 or 1)
 	kit.Gradient(self.body, "VERTICAL", br, bg, bb, ta, tr, tg, tb, ta)
 	Box(self.body, art, left + 0.6, top + 0.6, W - 0.6, bottom - 0.6)
@@ -607,7 +606,6 @@ function Toast:Apply(p, above)
 	PlacePieces(self.flare, art, left, top, W, bottom, C, showIcon)
 	self.shadowBox = { left - 12 + 4, top - 9, W + 12, bottom + 15 }
 	for _, t in ipairs(self.shadow) do Colour(t, 1, 1, 1, self.shadowAlpha) end
-	self.drawnList = nil
 	self:PlaceShadow(nil)
 
 	local k = C / 12

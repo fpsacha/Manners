@@ -1,6 +1,6 @@
 # Mutations for a right-click on your own buffs that skips for minutes
 # (Queue.lua's OwnSkipSeconds and SkipOwn, timing.ownSkipMinutes, the call
-# sites in Prompt/Press.lua, Prompt/Supplies.lua and Options/Launcher.lua).
+# sites in Prompt/Press.lua, Modules/MyBuffs/Supplies.lua and Options/Launcher.lua).
 # Each is caught by the scenario in tests/scenarios/ownskip-long.lua that
 # names it.
 

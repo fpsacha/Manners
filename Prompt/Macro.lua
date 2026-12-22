@@ -743,7 +743,7 @@ end
 lib.SilenceOtherButtons = SilenceOtherButtons
 
 -- The macro for one of your own items on the consumables button
--- (Prompt/Supplies.lua): the prompt's own shape for it (STRATEGIES.scroll, or
+-- (Modules/MyBuffs/Supplies.lua): the prompt's own shape for it (STRATEGIES.scroll, or
 -- allyscroll for a scroll cast at a friendly target), hand-back included, so
 -- the two buttons never use an item two ways.
 function ns.ItemMacro(entry)

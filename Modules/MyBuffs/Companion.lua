@@ -323,7 +323,6 @@ function ns.PetFromJournal(family)
 	if session.refused then return false, "refused" end
 	return true
 end
-Pet.FromJournal = ns.PetFromJournal
 
 -- With the switch on, on a client with the journal: the scan pays nothing for
 -- this otherwise (Core.lua, TickBody).

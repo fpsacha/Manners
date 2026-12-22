@@ -91,7 +91,7 @@ def check_unused(path):
         relative = full.relative_to(Path(ROOT)).as_posix()
     except ValueError:
         return []
-    if relative.split("/", 1)[0] in {".claude", ".github", "tests", "tools"}:
+    if relative.split("/", 1)[0] in unused_lua.NOT_OURS:
         return []
     known = unused_lua.known_unused()
     return ["%s:%d: unused local %s %s" % (rel(path), line, kind, name)

@@ -1,5 +1,5 @@
 # Mutations for a hunter's pet, further (HunterPet.lua, HunterPetHints.lua,
-# Prompt/MendPet.lua and their hooks in Core.lua, Prompt/Press.lua and
+# Modules/Combat/MendPet.lua and their hooks in Core.lua, Prompt/Press.lua and
 # Options/): the master and every piece's own switch, the pace, the new
 # moments, the meal hold, the Mend Pet button in a fight and the three hints.
 # Each is caught by the scenario in tests/scenarios/hunterpet2.lua that names it.

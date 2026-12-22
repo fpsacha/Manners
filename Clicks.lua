@@ -179,7 +179,7 @@ local function ExpirePendingClick(pending, why)
 	end
 	SayStillOwed(pending.name, why or L["the game answered that press with nothing at all"])
 end
--- For the break-free button (Prompt/BreakFree.lua), whose press lets the
+-- For the break-free button (Modules/Combat/BreakFree.lua), whose press lets the
 -- prompt's waiting press go with its own reason: that is the whole of the
 -- pending-click guard, since its own cast event comes after.
 ns.ExpirePendingClick = ExpirePendingClick
@@ -732,7 +732,7 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	if not pending then return end
 	-- No break-free test here: the break-free button's PreClick lets the
 	-- prompt's waiting press go before Will of the Forsaken's own cast event
-	-- comes (Prompt/BreakFree.lua), so any record still here was filed after it
+	-- comes (Modules/Combat/BreakFree.lua), so any record still here was filed after it
 	-- and its cast event is its own.
 	-- A cast with no unit to aim at (on Forever the mage's Arcane Brilliance, the
 	-- priest's Prayers and the druid's Gift of the Wild: target 56, the caster's

@@ -454,7 +454,7 @@ function Mock.reset()
 	Mock.unknownSpells = nil
 	-- Spell ids the player knows beyond the priest's Fortitude (1459), for
 	-- IsSpellKnown and IsPlayerSpell: e.g. { [7744] = true }, a Forsaken's Will
-	-- of the Forsaken (Prompt/BreakFree.lua).
+	-- of the Forsaken (Modules/Combat/BreakFree.lua).
 	Mock.knownSpells = nil
 	-- The player charmed, by UnitIsCharmed("player"): true, or Mock.SECRET.
 	Mock.charmed = nil
@@ -619,7 +619,7 @@ for _, e in ipairs({
 	-- asks where the family is modern).
 	"ADDON_RESTRICTION_STATE_CHANGED",
 	-- Losing control of your character and getting it back, and the loss of
-	-- control the client reports (Prompt/BreakFree.lua; Companion.lua the
+	-- control the client reports (Modules/Combat/BreakFree.lua; Companion.lua the
 	-- first two): in the event lists of Ketho's BlizzardInterfaceResources.
 	"PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE",
 	-- Talents and specs changing (Core.lua, Best): in the event lists of all
@@ -2058,7 +2058,7 @@ local function ns_or_nil(t) if Mock.stripped then return nil end return t end
 -- out its data is wrong for this client -- one that names an id no client has
 -- would hide exactly the failure that check exists for.
 local SPELL_NAMES = {
-	-- A Forsaken's racial (Prompt/BreakFree.lua).
+	-- A Forsaken's racial (Modules/Combat/BreakFree.lua).
 	[7744] = "Will of the Forsaken",
 	[10157] = "Arcane Intellect",
 	[10938] = "Power Word: Fortitude",

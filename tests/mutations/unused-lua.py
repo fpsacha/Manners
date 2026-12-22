@@ -8,9 +8,15 @@ mutate("tools/unused_lua.py",
        script="validate.py")
 
 mutate("tools/unused_lua.py",
-       '            if "%s:%s:%s" % (relative, kind, name) not in known:\n'
-       '                bad.append((path, line, name, kind))\n',
-       '            bad.append((path, line, name, kind))\n',
+       '            if entry not in known:\n',
+       '            if True:\n',
        "unused-lua: the reviewed existing locals stop the gate",
-       expect="Hints.lua:12: unused local local addonName",
+       expect="unused local local MASK_FILL",
        script="validate.py")
+
+mutate("tools/unused_lua.py",
+       '    gone = [] if args.paths else sorted(known - met)\n',
+       '    gone = []\n',
+       "unused-lua: a known name that is gone stays on the list",
+       expect="release-gates: unused_lua.py kept a known name that is gone",
+       script="release-gates.py")

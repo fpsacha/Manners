@@ -10,7 +10,7 @@
 -- The second and third, ns.UnnamedBuffHint and ns.UnmatchedBuffHint, are below, and the
 -- key a removed control left behind (ns.LostKeyHint).
 
-local addonName, ns = ...
+local _, ns = ...
 local L = ns.L
 
 -- How long after the world loads the line is said: the first scans are over
