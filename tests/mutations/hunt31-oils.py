@@ -182,7 +182,12 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "hunt31-oils: the consumables button pressed in the global cooldown notes a use",
        expect=CUT, script=S)
 mutate("Modules/MyBuffs/Supplies.lua",
-       "\tif event == \"UNIT_SPELLCAST_FAILED\" and not ns.CastReady() then return end\n",
-       "",
+       "\t\tand ns.plain((_G.UnitCastingInfo(\"player\"))) ~= nil then\n\t\treturn\n",
+       "\t\tand false then\n\t\treturn\n",
        "hunt31-oils: a second use turned down takes the first one back",
        expect=CUT, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\t\tand ns.plain((_G.UnitCastingInfo(\"player\"))) ~= nil then\n\t\treturn\n",
+       "\t\tand not ns.CastReady() then\n\t\treturn\n",
+       "hunt31-oils: an item refused as it is sent waits the whole retry time",
+       expect="hunt31-oils: from the consumables button, a poison refused as it is sent is back in a moment", script=S)

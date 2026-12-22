@@ -7187,7 +7187,7 @@ if ns then
 			fail(scenario, "the tooltip blamed the user's options for a reading nobody could"
 				.. " have taken -- there is no unit token on this path at all")
 		end
-		if not said:find("The game is hiding their buffs", 1, true) then
+		if not said:find("Manners cannot see their buffs", 1, true) then
 			fail(scenario, "the tooltip says nothing at all about not knowing: " .. said)
 		end
 

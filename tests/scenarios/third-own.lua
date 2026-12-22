@@ -273,6 +273,15 @@ do
 		A.ShowStrip(true)
 		ns.PromptMove.Begin()
 		outline(scenario, "the consumables button", ns.Supplies:Handle(), ns.Supplies:Button())
+		-- Its size changed with the move still up: the outline is the button's all the same.
+		ns.db.profile.supplies.size = 80
+		ns.Supplies:Refresh()
+		local wide, high = ns.Supplies:Handle():GetSize()
+		if ns.Supplies:Button():GetWidth() ~= 80 then
+			fail(scenario, "SKIPPED -- the consumables button did not grow")
+		elseif wide ~= 80 or high ~= 80 then
+			fail(scenario, ("the consumables button grew to 80 in an outline of %s x %s"):format(tostring(wide), tostring(high)))
+		end
 		outline(scenario, "the achievement banner", A.BannerPlace.Handle(), A.BannerPlace.frame())
 		local strip = A.StripPlace.frame()
 		outline(scenario, "the pinned goals", A.StripPlace.Handle(), strip)
@@ -422,11 +431,48 @@ for _, case in ipairs({ { "camelot", true }, { "vanilla", false } }) do
 			local control = H.findOption(ns.optionsTable, name)
 			local text = control and (type(control.desc) == "function" and control.desc() or control.desc) or ""
 			local family = ns.FindOwnFamily("awareness")
-			local named = family and tostring(text):find(ns.OwnFamilyLabel(family) .. " waits with them.", 1, true) or nil
+			local named = family and tostring(text):find(ns.OwnFamilyLabel(family) .. " waits with your consumables.", 1, true) or nil
 			if (family ~= nil) ~= case[2] or (named ~= nil) ~= case[2] then
 				fail(scenario, name .. " says: " .. tostring(text))
 			end
 		end
+	end
+	Mock.reset()
+end
+
+-- ------------------------------------------------- buffs nobody can read
+-- Somebody who buffed you and walked off, on a client that hides nothing and on one
+-- that does: no reading, and not the game's doing. The tooltip gives no such reason.
+for _, client in ipairs({ "vanilla", "camelot" }) do
+	local scenario = "third-own: a favour from somebody out of sight is not put down to the game hiding their buffs: " .. client
+	Mock.reset()
+	Mock.setFlavour(client)
+	Mock.class = "MAGE"
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		Mock.advance(60)
+		ns.Guard("probe", ns.ProbeCapabilities)
+		ns.db.profile.filters.whenBuffed = "skip"
+		ns.db.profile.prompt.tooltip = "full"
+		H.owe(ns, "Vann Locke")
+		local offered
+		for _, entry in ipairs(ns.BuildQueue()) do
+			if entry.name == "Vann Locke" then offered = entry end
+		end
+		if not offered then
+			fail(scenario, "SKIPPED -- the favour was not offered")
+		else
+			ns.Prompt:ApplyTarget(offered)
+			Mock.tooltip = {}
+			local button = ns.Prompt:GetButton()
+			button.scripts.OnEnter(button)
+			local said = table.concat(Mock.tooltip, "\n")
+			if said:find("game is hiding", 1, true) or not said:find("Manners cannot see their buffs right now", 1, true) then
+				fail(scenario, "the tooltip says: " .. said)
+			end
+		end
+		wipe(ns.owed)
 	end
 	Mock.reset()
 end

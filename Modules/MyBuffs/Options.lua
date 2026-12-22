@@ -523,7 +523,7 @@ local function AwarenessToo(text)
 	return function()
 		local family = ns.FindOwnFamily("awareness")
 		if not family then return text end
-		return text .. " " .. L["%s waits with them."]:format(ns.OwnFamilyLabel(family))
+		return text .. " " .. L["%s waits with your consumables."]:format(ns.OwnFamilyLabel(family))
 	end
 end
 

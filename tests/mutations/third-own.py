@@ -76,6 +76,11 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "\thandle:SetAllPoints(button)\n",
        "third-own: the consumables button is dragged with no outline",
        expect=OUTLINE, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\tif joined and handle then handle:SetSize(s.size, s.size) end\n",
+       "",
+       "third-own: the consumables button grows out of its outline in the move",
+       expect=OUTLINE, script=S)
 mutate("Modules/Achievements/Place.lua",
        "\t\t\thandle:SetPoint(\"CENTER\", f, \"CENTER\", 0, 0)\n\t\t\tp.Fit()\n",
        "\t\t\thandle:SetAllPoints(f)\n",
@@ -131,6 +136,20 @@ mutate("Modules/MyBuffs/Options.lua",
        "\t\tif true then return text end\n",
        "third-own: Magical Awareness waits for a dungeon and no switch says so",
        expect="third-own: a switch over your consumables names Magical Awareness where there is one", script=S)
+
+mutate("Modules/MyBuffs/Options.lua",
+       "L[\"%s waits with your consumables.\"]",
+       "L[\"%s waits with them.\"]",
+       "third-own: Magical Awareness waits with the poisons that do not wait",
+       expect="third-own: a switch over your consumables names Magical Awareness where there is one", script=S)
+
+# ------------------------------------------------ buffs nobody can read
+mutate("Prompt/Button.lua",
+       "L[\"Manners cannot see their buffs right now, so they may already have it.\"]",
+       "L[\"The game is hiding their buffs, so they may already have it.\"]",
+       "third-own: the game is blamed for somebody who walked off",
+       expect="third-own: a favour from somebody out of sight is not put down to the game hiding their buffs",
+       script=S)
 
 # ------------------------------------------------ the saved file's diagnostic trails
 TRAILS = "third-own: another character's trail goes a week after its last line"

@@ -37,7 +37,7 @@ local LESSER_FLAME_ENCHANT = 8700
 -- makes enchant 29, Flametongue Weapon's 5), which no item makes.
 local ROCKBITER, FLAMETONGUE = 29, 5
 -- What each item's use casts (ItemEffect), which settles the press.
-local WIZARD_OIL_USE = 25121
+local WIZARD_OIL_USE, INSTANT_VI_USE = 25121, 11340
 -- Enum.ItemEnchantType.
 local PERMANENT, TEMPORARY, IMBUE = 1, 2, 3
 
@@ -267,10 +267,10 @@ end
 -- short, it is back when a cut-short press of the prompt is, not after the whole
 -- retry time; and a press with the game not ready for it uses and notes nothing.
 do
-	local scenario = "hunt31-oils: from the consumables button, an oil cut short is back in a moment"
-	with(scenario, { bags = { [WIZARD_OIL] = 3 }, hands = { [16] = MACE } }, function(ns)
+	-- That button on `spell`'s item: the player's casts handed to its own frames as the
+	-- client does, whether it stands there armed, and a press of it.
+	local function onButton(ns, spell)
 		ns.db.profile.ownBuffs.apart = true
-		-- The button's own frames, to hand them the player's casts as the client does.
 		local made, make = {}, CreateFrame
 		rawset(_G, "CreateFrame", function(...)
 			local f = make(...)
@@ -280,7 +280,7 @@ do
 		ns.Supplies:Refresh()
 		rawset(_G, "CreateFrame", make)
 		local function cast(event, guid)
-			for _, f in ipairs(made) do Mock.deliver(f, event, "player", guid, WIZARD_OIL_USE) end
+			for _, f in ipairs(made) do Mock.deliver(f, event, "player", guid, spell) end
 		end
 		local function up()
 			ns.Supplies:Refresh()
@@ -293,6 +293,12 @@ do
 			b.scripts.PreClick(b, "LeftButton", true)
 			return b:GetAttribute("macrotext1") ~= nil
 		end
+		return cast, up, use
+	end
+
+	local scenario = "hunt31-oils: from the consumables button, an oil cut short is back in a moment"
+	with(scenario, { bags = { [WIZARD_OIL] = 3 }, hands = { [16] = MACE } }, function(ns)
+		local cast, up, use = onButton(ns, WIZARD_OIL_USE)
 		if not use() then fail(scenario, "SKIPPED -- the button is not on the oil") return end
 		Mock.advance(1)
 		if up() then fail(scenario, "the oil going on, it is offered again") end
@@ -319,14 +325,32 @@ do
 		if not up() then fail(scenario, "a press that went nowhere hides the oil") return end
 		-- A second use of it mid-cast is turned down: the one going on goes on.
 		use()
-		ns.CastReady = function() return false, 1 end
+		Mock.casting = { spellId = WIZARD_OIL_USE, startsAt = GetTime(), endsAt = GetTime() + 3 }
+		Mock.advance(0.5)
 		cast("UNIT_SPELLCAST_FAILED", "Cast-5")
-		ns.CastReady = ready
-		Mock.advance(2.5)
+		Mock.advance(2.4)
+		Mock.casting = nil
 		if up() then fail(scenario, "a second use turned down took the first one back") end
 		cast("UNIT_SPELLCAST_FAILED", "Cast-4")
 		Mock.advance(2.1)
 		if not up() then fail(scenario, "two seconds after the game refused it, it is not back") end
+	end)
+
+	-- Classic Era's client gives no figure for the global cooldown, and a rogue has no
+	-- buff to read it off: Manners counts it from the send. A refusal inside that count
+	-- is a refusal all the same.
+	local refused = "hunt31-oils: from the consumables button, a poison refused as it is sent is back in a moment"
+	with(refused, { flavour = "vanilla", class = "ROGUE", level = 60, bags = { [INSTANT_VI] = 3 },
+		hands = { [16] = DAGGER } }, function(ns)
+		local cast, up, use = onButton(ns, INSTANT_VI_USE)
+		if not use() then fail(refused, "SKIPPED -- the button is not on the poison") return end
+		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, "Cast-1", INSTANT_VI_USE)
+		Mock.advance(0.1)
+		if ns.CastReady() then fail(refused, "SKIPPED -- the send began no global cooldown") end
+		cast("UNIT_SPELLCAST_FAILED", "Cast-1")
+		if up() then fail(refused, "offered in the same moment it was refused") end
+		Mock.advance(2.1)
+		if not up() then fail(refused, "two seconds after the game refused it, it is not back") end
 	end)
 end
 

@@ -129,6 +129,8 @@ local function Place(db)
 		button:SetPoint(s.point or "BOTTOM", UIParent, s.relPoint or "BOTTOM", tonumber(s.x) or 0, tonumber(s.y) or 0)
 	end
 	button:SetSize(s.size, s.size)
+	-- The move's outline has a size of its own (Reattach): changed with the move up, it follows.
+	if joined and handle then handle:SetSize(s.size, s.size) end
 	-- Its name grows with it past the usual size: a bigger button is for whoever
 	-- could not read the small one.
 	local k = math.max(1, (tonumber(s.size) or 48) / 48)
@@ -188,7 +190,12 @@ local function CastEnded(event, spellId)
 	local p = pressed
 	if not p or ns.plain(spellId) ~= p.spell.ranks[1] then return end
 	-- Turned down while a cast is running: a second use of it, and the first goes on.
-	if event == "UNIT_SPELLCAST_FAILED" and not ns.CastReady() then return end
+	-- The cast alone, not ns.CastReady: where the client gives no figure for the global
+	-- cooldown it is counted from the send, and every refusal falls inside it.
+	if event == "UNIT_SPELLCAST_FAILED" and type(_G.UnitCastingInfo) == "function"
+		and ns.plain((_G.UnitCastingInfo("player"))) ~= nil then
+		return
+	end
 	pressed = nil
 	if _G.GetTime() - p.at > 20 then return end
 	if event == "UNIT_SPELLCAST_SUCCEEDED" then
