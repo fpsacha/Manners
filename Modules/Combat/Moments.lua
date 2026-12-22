@@ -874,7 +874,7 @@ local function OnEnter(slot, self)
 	end
 	-- The card's own reason, in the player's language (Why is the log's English).
 	tip:AddLine(Card.Reason(slot, "lit"), 0.75, 0.75, 0.75, true)
-	tip:AddLine(L["Manners: left-click this combat prompt to cast it."], 0.75, 0.75, 0.75, true)
+	tip:AddLine(L["Click the card to cast it."], 0.75, 0.75, 0.75, true)
 	local key = slot.row.key
 	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
 	slot.tipShown = true

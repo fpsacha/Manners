@@ -168,8 +168,8 @@ mutate("Modules/Combat/Racials.lua",
        "racials: a class with no mana gets Read Leyline",
        expect=LEYNONE, script=S)
 mutate("Modules/Combat/Options.lua",
-       "if wanted[need] and not (need == \"lowmana\" and row.manaLine) then return true end",
-       "if wanted[need] then return true end",
+       "if SHARED[line][need] and not (need == \"lowmana\" and row.manaLine) then return true end",
+       "if SHARED[line][need] then return true end",
        "racials: the shared mana line shows for Read Leyline, which does not read it",
        expect=LEYLINE, script=S)
 mutate("Modules/Combat/Options.lua",

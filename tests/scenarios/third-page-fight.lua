@@ -334,6 +334,67 @@ do
 	end)
 end
 
+-- Life Tap is paid for in health: under the shared line its card stays dark, so with
+-- it alone on, the line is there and its tooltip says so.
+do
+	local scenario = "third-page-fight: Life Tap alone on shows the health line it waits on, and says it"
+	with(scenario, { class = "WARLOCK", flavour = "mists", globals = named() }, function(ns, UI)
+		ns.OpenOptions("combat")
+		local tap = "appearance.momentCombat_self_resource_life_tap"
+		if not UI.Item(tap) or UI.Hidden(UI.Item(tap)) then fail(scenario, "SKIPPED -- Life Tap has no switch") return end
+		UI.Item(tap).def.set(nil, true)
+		ns.db.profile.moments.health = 90
+		ns.RefreshOptionsDisplay()
+		if not drawn(UI, "appearance.combatActionHealth") then fail(scenario, "the health line that keeps its card dark is not on the page") end
+		local text = say(UI.Item(tap).def, "desc")
+		if not has(text, "90%") or not has(text, ns.L["When an action is needed"]) then
+			fail(scenario, "its tooltip does not say which health it waits on: " .. tostring(text))
+		end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: search finds the actions by their old boxes, and the shared lines with nothing on"
+	local shield = "appearance.momentCombat_self_defense_divine_shield"
+	local function finder(ns, UI)
+		return function(words, path)
+			UI.search.box:SetText(words)
+			UI.RunSearch()
+			for _, hit in ipairs(UI.search.found) do
+				if hit.ref and hit.ref.path == path then return true end
+			end
+			return false
+		end
+	end
+	with(scenario, { class = "PALADIN", globals = named() }, function(ns, UI)
+		ns.OpenOptions("combat")
+		if not UI.Item(shield) or UI.Hidden(UI.Item(shield)) then fail(scenario, "SKIPPED -- Divine Shield has no switch") return end
+		local finds, L = finder(ns, UI), ns.L
+		if not finds(L["Defensive actions"], shield) then fail(scenario, "Defensive actions does not find Divine Shield") end
+		local racial
+		for _, row in ipairs(ns.MOMENTS.PALADIN) do
+			if row.race and ns.Moments.Has(row.key) then racial = racial or "appearance.moment" .. row.key:sub(1, 1):upper() .. row.key:sub(2) end
+		end
+		if not racial then fail(scenario, "SKIPPED -- no racial learned") return end
+		if not finds(L["Racial abilities"], racial) then fail(scenario, "Racial abilities does not find " .. racial) end
+		-- Nothing on: the line is hidden, and found through an action that brings it up.
+		local health = "appearance.combatActionHealth"
+		if not finds(L["Health below"], shield) then fail(scenario, "with nothing on, Health below leads nowhere") end
+		UI.Item(shield).def.set(nil, true)
+		ns.RefreshOptionsDisplay()
+		if not finds(L["Health below"], health) then fail(scenario, "Health below does not find the line, on the page") end
+		if finds(L["Health below"], shield) then fail(scenario, "with the line on the page, Health below lists the actions too") end
+	end)
+	with(scenario, { class = "WARLOCK", flavour = "mists", globals = named() }, function(ns, UI)
+		ns.OpenOptions("combat")
+		local finds, tap = finder(ns, UI), "appearance.momentCombat_self_resource_life_tap"
+		if not finds(ns.L["Resource below"], tap) then fail(scenario, "with nothing on, Resource below leads nowhere") end
+		UI.Item(tap).def.set(nil, true)
+		ns.RefreshOptionsDisplay()
+		if not finds(ns.L["Resource below"], "appearance.combatActionResource") then fail(scenario, "Resource below does not find the line, on the page") end
+	end)
+end
+
 do
 	local scenario = "third-page-fight: In a fight says where its key is set, and goes there"
 	with(scenario, { class = "PRIEST", globals = named() }, function(ns, UI)
@@ -380,6 +441,7 @@ do
 						if has(text, HIDES) ~= warns then
 							fail(scenario, ("%s (%s) %s: %s"):format(row.key, flavour, warns and "never says it stays dark" or "says it stays dark", text))
 						end
+						if read.lowmana and has(text, "rage") then fail(scenario, row.key .. " reads mana alone and says: " .. text) end
 						if row.key == "slowfall" and not has(text, "falling") then fail(scenario, "Slow Fall says: " .. text) end
 					end
 				end

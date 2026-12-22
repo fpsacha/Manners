@@ -209,6 +209,14 @@ local function ActionDescription(row)
 		if key == "managem" then
 			return L["Lights up when you are low on mana and have a mana gem, or can make one."]
 		end
+		local reads = {}
+		for _, need in ipairs(row.needs or {}) do reads[need] = true end
+		-- Life Tap: paid for in health, so it waits on the shared health line too.
+		if reads.healthabove then
+			return L["Lights up when you are low on mana and your health is at %d%% or more, the line set under %s."]
+				:format(tonumber(ns.db.profile.moments.health) or 20, L["When an action is needed"])
+		end
+		if reads.lowmana then return L["Lights up when you are low on mana."] end
 		return L["Lights up when you are low on mana, rage or energy."]
 	end
 	if key == "blink" then
@@ -228,6 +236,27 @@ local function ActionDescription(row)
 	end
 	return L["Lights up when you need it."]
 end
+
+-- The needs that go by each of the two shared lines. `healthabove` stays dark
+-- under the health line instead of lighting there, and reads it all the same.
+local SHARED = {
+	health = { lowhealth = true, friendlowhealth = true, partylowhealth = true, healthabove = true },
+	resource = { lowmana = true, lowpower = true },
+}
+local function ReadsShared(row, line)
+	for _, need in ipairs(row.needs or {}) do
+		-- A row with a mana line of its own does not read the shared one.
+		if SHARED[line][need] and not (need == "lowmana" and row.manaLine) then return true end
+	end
+	return false
+end
+
+-- The names of the boxes some switches stood in up to 1.16.3: still searched for.
+local OLD_BOXES = {
+	racial = L["Racial abilities"],
+	self_defense = L["Defensive actions"], enemy_self_heal = L["Defensive actions"],
+	control = L["Movement and control"], target_freedom = L["Movement and control"],
+}
 
 -- An action's own health line (moments.healthBy, read by MomentsSense.lua's
 -- LowAt): the choices, the shared line first, and whether a row reads health.
@@ -293,15 +322,10 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 		return on, #learned
 	end
-	-- Whether an action that is on goes by one of these.
-	local function Needs(...)
-		local wanted = {}
-		for i = 1, select("#", ...) do wanted[select(i, ...)] = true end
+	-- Whether an action that is on goes by this shared line.
+	local function Needs(line)
 		for _, row in ipairs(Learned()) do
-			for _, need in ipairs(ns.db.profile.moments[row.key] == true and row.needs or {}) do
-				-- A row with a mana line of its own does not read the shared one.
-				if wanted[need] and not (need == "lowmana" and row.manaLine) then return true end
-			end
+			if ns.db.profile.moments[row.key] == true and ReadsShared(row, line) then return true end
 		end
 		return false
 	end
@@ -423,7 +447,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "range", name = L["Lights up when health is below"], order = 32.501,
 		desc = L["A healing or defensive action lights up once health falls below this: yours, or your friendly target's for a heal cast on them."],
 		min = 5, max = 90, step = 5, width = "full",
-		hidden = function() return Off() or not Needs("lowhealth", "friendlowhealth", "partylowhealth") end,
+		hidden = function() return Off() or not Needs("health") end,
 		get = function() return ns.db.profile.moments.health end,
 		set = function(_, value)
 			ns.db.profile.moments.health = value
@@ -446,7 +470,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "range", name = L["Lights up when mana, rage or energy is below"], order = 32.502,
 		desc = L["An action that gives back mana, rage or energy lights up once yours falls below this."],
 		min = 5, max = 90, step = 5, width = "full",
-		hidden = function() return Off() or not Needs("lowmana", "lowpower") end,
+		hidden = function() return Off() or not Needs("resource") end,
 		get = function() return ns.db.profile.moments.mana end,
 		set = function(_, value)
 			ns.db.profile.moments.mana = value
@@ -637,6 +661,16 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			grouped[definition.key].items[#grouped[definition.key].items + 1] = path
 			-- In the simple view too, or a new player could turn on all of them or none.
 			if simple and type(simple.items) == "table" then simple.items[path] = true end
+			-- Found by its old box's name too, and by a shared line's while that line
+			-- waits for an action that reads it: turning this one on brings it up.
+			if ns.WindowLayout and type(ns.WindowLayout.keywords) == "table" and not row.packWarn then
+				ns.WindowLayout.keywords[path] = function()
+					local words = { OLD_BOXES[category] }
+					if ReadsShared(row, "health") and not Needs("health") then words[#words + 1] = L["Health below"] end
+					if ReadsShared(row, "resource") and not Needs("resource") then words[#words + 1] = L["Resource below"] end
+					return table.concat(words, " ")
+				end
+			end
 			args[toggle] = {
 				type = "toggle",
 				name = function()
@@ -836,6 +870,8 @@ do
 			for _, name in ipairs({ "Move", "Layout", "LookSame", "Look", "Size", "Alert", "Sound", "ClickThrough" }) do
 				layout.keywords["appearance.combatAction" .. name] = L["Combat prompt"]
 			end
+			-- "Health below" is found by the words of its new name; this one is not.
+			layout.keywords["appearance.combatActionResource"] = L["Resource below"]
 		end
 		if type(layout.units) == "table" then
 			layout.units["appearance.combatActionSize"] = { kind = "percent" }
