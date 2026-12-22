@@ -3334,8 +3334,8 @@ do
 	-- than the one in that hand), or "unusable" (the client refuses the item
 	-- here and now, or it is cooling down). No weapon before the level: it holds
 	-- back every imbue, and the line about the family said a scroll did not fit
-	-- a weapon that was not there.
-	local function ItemReady(item, how)
+	-- a weapon that was not there. `anyway`: whatever its cooldown.
+	local function ItemReady(item, how, anyway)
 		local toyUsable = C_ToyBox and C_ToyBox.IsToyUsable
 		if how == "toy" and type(toyUsable) == "function" then
 			if plain(toyUsable(item)) ~= true then return false end
@@ -3348,7 +3348,7 @@ do
 		end
 		local cooldown = C_Container and C_Container.GetItemCooldown
 		if type(cooldown) ~= "function" then cooldown = _G.GetItemCooldown end
-		if type(cooldown) == "function" then
+		if type(cooldown) == "function" and not anyway then
 			local rawStart, rawDuration = cooldown(item)
 			if issecretvalue and (issecretvalue(rawStart) or issecretvalue(rawDuration)) then
 				return false
@@ -3376,7 +3376,11 @@ do
 		end
 		if spell.weapon and hand ~= spell.weapon then return false, "weapon" end
 		if spell.fits and not Fits(spell.fits, hand) then return false, "weapon" end
-		if not ItemReady(spell.item, heldHow and heldHow[spell.item]) then return false, "unusable" end
+		-- The sleeping bag's hour starts as it is laid down: BagBusy answers for it, and
+		-- says you are in it, where this kept food from waiting for you to get up.
+		if not ItemReady(spell.item, heldHow and heldHow[spell.item], spell.family and spell.family.rest) then
+			return false, "unusable"
+		end
 		return true
 	end
 
@@ -5085,8 +5089,9 @@ do
 			if rest.rest then
 				local spell, _, _, why, held = ns.OwnVerdict(rest, ctx)
 				if spell then return true end
-				if why == "moving" then return true end
-				-- "tried" is also a right-click that skipped the bag: then it is not first.
+				-- "tried" is also a right-click that skipped the bag: then it is not first,
+				-- on the move either, where "moving" is read before the skip.
+				if why == "moving" then return not ns.IsBlocked(ctx.name, held.key, ctx.now) end
 				if (why == "resting" or why == "tried") and held then return InBag(rest, held) end
 				return false
 			end

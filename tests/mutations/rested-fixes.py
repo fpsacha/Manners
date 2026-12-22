@@ -11,14 +11,14 @@ mutate("Core.lua",
        "rested-fixes: a secret Well-Rested read as missing",
        expect="rested-fix: a secret Well-Rested is not read as missing", script=S)
 
-# Both ItemReady and BagBusy must see the same faulty reading.
+# Every item's lookup sees the same faulty reading, the bag's own check (BagBusy) with them.
 mutate("Core.lua",
-       "\tlocal function ItemReady(item, how)\n",
+       "\tlocal function ItemReady(item, how, anyway)\n",
        "\tlocal C_Container = { GetItemCooldown = function(id)\n"
        "\t\tlocal start, duration, enabled = _G.C_Container.GetItemCooldown(id)\n"
        "\t\tif id == 211527 and (issecretvalue(start) or issecretvalue(duration)) then return 0, 0, 1 end\n"
        "\t\treturn start, duration, enabled\n"
-       "\tend }\n\tlocal function ItemReady(item, how)\n",
+       "\tend }\n\tlocal function ItemReady(item, how, anyway)\n",
        "rested-fixes: a secret bag cooldown read as none",
        expect="the bag's cooldown kept secret, and offered", script=S)
 
