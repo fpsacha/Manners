@@ -96,6 +96,8 @@ def validate_toc(addon, toc):
         reference = raw.strip()
         if not reference or reference.startswith("#"):
             continue
+        # The condition behind a file (a translation's language) is not its name.
+        reference = re.sub(r"\s+\[.*$", "", reference)
         package_path(addon, "%s:%d" % (toc.name, number), reference, "TOC file")
         references.append(reference)
     return references

@@ -1,10 +1,10 @@
 import re, os
 
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Every .lua Manners.toc names directly, in its order (the translations come in
-# through Locales.xml and are not code).
+# Every .lua Manners.toc names, in its order; the translations are not code (a
+# line of theirs ends in its language, not in .lua).
 FILES = [l.strip().replace("\\", "/") for l in open(os.path.join(D, "Manners.toc"), encoding="utf-8")
-         if not l.startswith("#") and l.strip().lower().endswith(".lua")]
+         if not l.startswith(("#", "Locales")) and l.strip().lower().endswith(".lua")]
 src = {f: open(os.path.join(D, f), encoding="utf-8").read() for f in FILES}
 
 findings = []

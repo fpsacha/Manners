@@ -7,7 +7,7 @@
 
 What it checks, one line per problem as "file:line: what":
 
-  Lua      every file Manners.toc loads (Locales.xml expanded, embeds.xml left
+  Lua      every file Manners.toc loads (an .xml expanded, embeds.xml left
            out), tests/*.lua, tests/scenarios/*.lua and tools/*.lua, compiled
            with Lua 5.1 (lupa.lua51), which is what the game runs: a `goto`, a
            `//` or a bitwise `&` is an error here as it is there
@@ -112,7 +112,7 @@ def rel(path):
 def toc_files():
     """(files, problems): what Manners.toc loads, in order, as paths from ROOT.
     The same reading as tests/addonfiles.lua: embeds.xml skipped, any other xml
-    expanded through its <Script file> lines."""
+    expanded through its <Script file> lines, a condition behind a file taken off."""
     files, problems = [], []
     import maketocs
     sources = [maketocs.SOURCE] + [source for source, _ in maketocs.MODULES]
@@ -124,7 +124,7 @@ def toc_files():
             line = raw.strip()
             if not line or line.startswith("#"):
                 continue
-            own = line.replace("\\", "/")
+            own = maketocs.toc_file(line)
             path = (base + "/" + own) if base else own
             if own.lower() == "embeds.xml":
                 continue
@@ -147,7 +147,7 @@ def toc_files():
 def check_tocs():
     import maketocs
     out = []
-    for name, want in sorted(maketocs.expected().items()):
+    for name, want in sorted({**maketocs.sources(), **maketocs.expected()}.items()):
         path = os.path.join(ROOT, name)
         have = open(path, encoding="utf-8").read() if os.path.exists(path) else None
         if have != want:

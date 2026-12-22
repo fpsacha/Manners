@@ -214,7 +214,7 @@ if there is any.
 
 | Checks | What |
 |---|---|
-| Lua | every file `Manners.toc` loads (`Locales.xml` expanded, `embeds.xml` left out, as `tests/addonfiles.lua` reads it), `tests/*.lua`, `tests/scenarios/*.lua` and `tools/*.lua`, compiled with Lua 5.1 (`lupa.lua51`) and `loadstring`, the game's own compiler: a `goto`, a `//` or a bitwise `&` is an error here as it is there |
+| Lua | every file `Manners.toc` loads (a translation's language taken off its line, `embeds.xml` left out, as `tests/addonfiles.lua` reads it), `tests/*.lua`, `tests/scenarios/*.lua` and `tools/*.lua`, compiled with Lua 5.1 (`lupa.lua51`) and `loadstring`, the game's own compiler: a `goto`, a `//` or a bitwise `&` is an error here as it is there |
 | Python | every `.py` under `tools/` and `tests/` compiled with `compile()` (nothing written, no `__pycache__`), `SyntaxWarning`s included: an invalid escape sequence in a regular expression or a path is reported |
 | tocs | every file the toc names exists, and each generated `Manners_<Flavour>.toc` is what `tools/maketocs.py` would write (its own `expected()`, imported) |
 
@@ -326,8 +326,8 @@ Classic Era      Vanilla     11509  1.15.9.70576   1.15.9.70576  classic_era    
 build of the same version: the spell data in `Buffs.lua` was read from the older
 one, which is not a toc matter. `--strict-builds` turns that into a failed
 check so the nightly audit cannot silently keep old data. `DRIFT` means the number differs: change
-`tools/maketocs.py` `FLAVOURS` and `Manners.toc`'s Interface line, run
-`python tools/maketocs.py`, and put the new number in `RELEASING.md`'s table, the
+`tools/maketocs.py` `FLAVOURS`, run `python tools/maketocs.py` (it writes the
+Interface line of every toc, the modules' too), and put the new number in `RELEASING.md`'s table, the
 mock and `CLAUDE.md`'s client table. Exit 0 when no client has drifted, 1 when one
 has or when the repository disagrees with itself about a client's number (the
 "repo disagrees" note on its row, repeated below the table), 2 when upstream
@@ -492,7 +492,7 @@ they were:
 4. every line of the old file has to be in the new one, except the lines of the
    keys it changed. A rebuild drops a translation the code no longer asks for,
    a comment written by hand and a line escaped some other way; if it would,
-   the old file and `Locales/Locales.xml` are put back and the lines are listed,
+   the old file and `Manners.toc` are put back and the lines are listed,
    to be dealt with by hand;
 5. the new file is read back and has to hold exactly what was merged.
 

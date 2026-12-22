@@ -12,7 +12,8 @@ A translator never writes Lua here: the escaping is done once, by this, which
 is the part a person copying strings into a Lua file gets wrong -- a stray
 backslash or quote in one line and the whole language fails to load.
 
-Also adds the file to Locales/Locales.xml if it is not listed yet. Run
+Also adds the file to Manners.toc, with its language behind it, if it is not
+listed yet (and writes the generated tocs again). Run
 tests/validate.py afterwards: it checks every line against the English.
 """
 import json
@@ -23,6 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import locale_keys  # noqa: E402
+import maketocs  # noqa: E402
 
 # The client locales this addon is translated for, what each is called, and
 # which locales each file answers for. Spanish covers both of Blizzard's
@@ -86,19 +88,23 @@ def build(code, parts):
     path = os.path.join(ROOT, "Locales", code + ".lua")
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
 
-    xml_path = os.path.join(ROOT, "Locales", "Locales.xml")
-    xml = open(xml_path, encoding="utf-8").read()
-    entry = '<Script file="%s.lua"/>' % code
-    if entry not in xml:
-        xml = xml.replace("</Ui>", "\t%s\n</Ui>" % entry)
-        # Keep the listing in name order after Init.lua, whatever order the
-        # languages were built in.
-        head, body = xml.split('<Script file="Init.lua"/>\n', 1)
-        scripts = sorted(re.findall(r'\t<Script file="[a-zA-Z]{4}\.lua"/>\n', body))
-        rest = re.sub(r'\t<Script file="[a-zA-Z]{4}\.lua"/>\n', "", body)
-        xml = head + '<Script file="Init.lua"/>\n' + "".join(scripts) + rest
-        open(xml_path, "w", encoding="utf-8", newline="\n").write(xml)
+    list_in_toc(code, answers)
     return len(kept), len(found), len(stale)
+
+
+def list_in_toc(code, answers):
+    """Manners.toc's line for a language: read by its own clients alone. Kept in
+    name order after Init.lua, whatever order the languages were built in."""
+    path = os.path.join(ROOT, maketocs.SOURCE)
+    toc = open(path, encoding="utf-8").read()
+    if "Locales\\%s.lua" % code in toc:
+        return
+    head, rest = toc.split("Locales\\Init.lua\n", 1)
+    lines, rest = rest.split("\n\n", 1)
+    lines = lines.split("\n") + ["Locales\\%s.lua [AllowLoadTextLocale %s]" % (code, ", ".join(answers))]
+    toc = head + "Locales\\Init.lua\n" + "\n".join(sorted(lines)) + "\n\n" + rest
+    open(path, "w", encoding="utf-8", newline="\n").write(toc)
+    maketocs.main(False)
 
 
 def main(argv):

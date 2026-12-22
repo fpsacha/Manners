@@ -7,6 +7,7 @@
 ## Version: 1.16.3
 ## Dependencies: Manners
 ## DefaultState: enabled
+## IconTexture: Interface\AddOns\Manners\Textures\Manners64
 ## X-License: MIT
 
 Courtesy.lua

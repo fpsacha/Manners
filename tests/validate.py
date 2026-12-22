@@ -20,12 +20,12 @@ import maketocs
 TOCS = [maketocs.SOURCE] + [source for source, _ in maketocs.MODULES] + sorted(maketocs.expected())
 
 # Our own Lua files, in the order Manners.toc loads them: every .lua it names
-# directly (the translations come in through Locales.xml and are counted on
-# their own below). Read from the toc, so a file split out of another is
+# (a translation's line ends in its language, not in .lua: they are counted on
+# their own below, with Init.lua). Read from the toc, so a file split out of another is
 # checked the moment it is listed, rather than when somebody remembers this.
 OURS = [l.strip().replace("\\", "/")
         for l in open(os.path.join(ROOT, maketocs.SOURCE), encoding="utf-8")
-        if not l.startswith("#") and l.strip().lower().endswith(".lua")]
+        if not l.startswith(("#", "Locales")) and l.strip().lower().endswith(".lua")]
 for _source, _name in maketocs.MODULES:
     _base = os.path.dirname(_source).replace(os.sep, "/")
     for _line in open(os.path.join(ROOT, _source), encoding="utf-8"):
@@ -305,6 +305,13 @@ for _gone in ("No flashes in a fight", "Dim the prompt in combat"):
 
 print("\n== the %d generated toc(s) are what the generator would write =="
       % len(maketocs.expected()))
+# The source tocs' own Interface line is the generator's too (maketocs.sources):
+# the packager tags an upload from every toc it finds, the modules' included.
+for name, want in sorted(maketocs.sources().items()):
+    if open(os.path.join(ROOT, name), encoding="utf-8").read() != want:
+        print("  STALE   %s does not say \"%s\" -- run python tools/maketocs.py"
+              % (name, maketocs.interface_line()))
+        fail += 1
 # The one line that differs from the source is the interface number, and
 # hand-maintained copies of the same file list are a drift waiting to happen.
 # Re-rendering here is exact: a hand edit to a generated toc -- or an edit to
@@ -348,6 +355,11 @@ for _source, _name in maketocs.MODULES:
         fail += 1
     if not re.search(r"^## Title: Manners", _text, re.M):
         print("  %s has no Manners title" % _name)
+        fail += 1
+    # Without one the game's AddOns list draws its red question mark.
+    _icon = re.search(r"^## IconTexture: Interface\\AddOns\\Manners\\(\S+)$", _text, re.M)
+    if not _icon or not os.path.exists(os.path.join(ROOT, _icon.group(1).replace("\\", os.sep) + ".tga")):
+        print("  %s names no icon of ours for the game's AddOns list" % _name)
         fail += 1
 if "## SavedVariables: MannersAchievementsDB" not in tocs.get(
         "Modules/Achievements/Manners_Achievements.toc", ""):
@@ -415,7 +427,7 @@ print("\n== file references ==")
 # split they will not list the same files.
 refs = re.findall(r'file="([^"]+)"', open(os.path.join(ROOT, "embeds.xml"), encoding="utf-8").read())
 for name, text in sorted(tocs.items()):
-    refs += [(name, l.strip()) for l in text.splitlines()
+    refs += [(name, maketocs.toc_file(l)) for l in text.splitlines()
              if l.strip() and not l.startswith("#")]
 refs = [r if isinstance(r, tuple) else ("embeds.xml", r) for r in refs]
 

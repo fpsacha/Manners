@@ -32,10 +32,10 @@ ADDON_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROBE = os.path.join(ADDON_DIR, "tools", "profile_scan.lua")
 
 # The addon's own files, each with a table of its busiest functions: every .lua
-# Manners.toc names directly, so a file split out of another is counted too.
+# Manners.toc names but the translations, so a file split out of another is counted too.
 with open(os.path.join(ADDON_DIR, "Manners.toc"), encoding="utf-8") as _toc:
     ADDON_FILES = tuple(l.strip().replace("\\", "/") for l in _toc
-                        if not l.startswith("#") and l.strip().lower().endswith(".lua"))
+                        if not l.startswith(("#", "Locales")) and l.strip().lower().endswith(".lua"))
 _sources = {}
 
 
