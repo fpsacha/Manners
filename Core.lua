@@ -216,6 +216,9 @@ function ns.FightSummary()
 	local lit = ns.BreakFree and ns.BreakFree.FightLit and ns.BreakFree.FightLit() or 0
 	ns.Trail("fight", ("fight summary: %ds; prompt %s; rota %s; cure shown %d times, %d reads, %d withheld; break free lit %d times")
 		:format(took, hidden and "hidden" or "up", rota, cure.shows or 0, cure.reads or 0, cure.secret or 0, lit))
+	-- What each combat button saw (Modules/Combat/Moments.lua); nil with none armed.
+	local words = ns.Moments and ns.Moments.FightWords()
+	if words then ns.Trail("fight", "fight summary, combat prompt: " .. words) end
 end
 function ns.Trail(kind, text, who)
 	local db = ns.addon and ns.addon.db
