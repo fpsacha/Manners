@@ -229,8 +229,8 @@ mutate(WIDGETS,
        "third-window: the mark lies on the panel's edge",
        expect=MARK, script=S)
 mutate(WIDGETS,
-       "\t\t\t-- The font object brings the game's own yellow with it.\n\t\t\tButtonLook(b)\n",
-       "",
+       "\tTextColour(b.label, on and T.ink or T.btnOffInk)\n",
+       "\tTextColour(b.label, on and (b.hovered and T.ink or T.gold) or T.btnOffInk)\n",
        "third-window: Move is yellow until the mouse has been over it",
        expect=P + "Move is drawn in the window's ink from the first paint", script=S)
 NOTE = P + "the note under the sample goes once the sound it speaks of is changed"

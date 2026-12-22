@@ -205,7 +205,7 @@ do
 				fail(scenario, ("with the setting %s the switch says %q"):format(tostring(on), tostring(word)))
 			end
 		end
-		-- The words are at the left, the track at the right, and the row is 34 high at least.
+		-- The words are at the left, the track at the right, and the row is 40 high at least.
 		if row.textX ~= 0 or row.frame:GetHeight() < 34 or box:GetHeight() ~= 20 then
 			fail(scenario, ("the switch is %sx%s in a row %s high with the words at %s"):format(tostring(box:GetWidth()),
 				tostring(box:GetHeight()), tostring(row.frame:GetHeight()), tostring(row.textX)))

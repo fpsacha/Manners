@@ -121,9 +121,9 @@ mutate(SHARED,
        expect=P + "the line under the card is there only while somebody waits behind the one on it", script=S)
 ROGUE = P + "a class with no prompt has a page headed Home, with no line under it"
 mutate(LAYOUT,
-       "\t\t\tkicker = function() return ns.OptionsPage.HasPrompt() and L[\"Home\"] or nil end,\n",
-       "\t\t\tkicker = L[\"Home\"],\n",
-       "third-page-home: a rogue reads Home over Home",
+       "\t\t\t\treturn ns.OptionsPage.HasPrompt() and L[\"On your prompt\"] or L[\"Home\"]\n",
+       "\t\t\t\treturn L[\"On your prompt\"]\n",
+       "third-page-home: a rogue reads On your prompt over a page with no prompt",
        expect=ROGUE, script=S)
 mutate(PAGE,
        "\tif m.page.blurbNow then blurb = m.page.blurbNow() end\n",

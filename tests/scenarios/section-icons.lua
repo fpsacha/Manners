@@ -143,7 +143,7 @@ do
 			if b.icon:GetTexture() ~= layoutSection(ns, "people.first").icon then
 				fail(scenario, "the fold wears " .. tostring(b.icon:GetTexture()))
 			end
-			if b.icon:GetWidth() ~= 16 or ix ~= 24 or lx ~= 46 then
+			if b.icon:GetWidth() ~= 20 or ix ~= 4 or lx ~= 30 then
 				fail(scenario, ("a fold's icon is %s wide at %s, its title at %s"):format(
 					tostring(b.icon:GetWidth()), tostring(ix), tostring(lx)))
 			end
@@ -196,7 +196,7 @@ do
 			fail(scenario, "a title without an icon is moved over: " .. tostring(at(open.title)))
 		end
 		local b = fold.button
-		if b.icon:IsShown() or at(b.label) ~= 28 then
+		if b.icon:IsShown() or at(b.label) ~= 4 then
 			fail(scenario, "a fold without an icon has its title at " .. tostring(at(b.label)))
 		end
 	end)

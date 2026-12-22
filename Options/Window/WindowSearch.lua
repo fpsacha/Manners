@@ -566,7 +566,7 @@ function UI.BuildSearch(parent)
 	-- Only where the words and the chip both fit the box (a longer language
 	-- leaves the chip out).
 	local room = UI.SIDEBAR - 2 * UI.RAIL_IN - 28 - 8
-	if UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 13) + 12 > room then search.chip:Hide() end
+	if UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 13) + 4 > room then search.chip:Hide() end
 	-- The client's own words where it has them; the classic clients do not.
 	search.none = type(SETTINGS_SEARCH_NOTHING_FOUND) == "string" and SETTINGS_SEARCH_NOTHING_FOUND
 		or L["Nothing matches."]

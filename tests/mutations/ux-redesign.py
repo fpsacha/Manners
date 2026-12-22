@@ -125,13 +125,13 @@ mutate(LAYOUT, "\t\t\t\t\t{ \"general.firstDone\", buttons = true, primary = tru
        "ux-redesign: Done and Skip half a page apart",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate("Options/Window/WindowPage.lua", "\t\tif e.layout.buttons then\n\t\t\ty, i = PlaceButtons(list, i, y)\n\t\telseif e.layout.pair then",
+mutate("Options/Window/WindowPage.lua", "\t\tif e.layout.buttons then\n\t\t\ty, i, above = PlaceButtons(list, i, y, above)\n\t\telseif e.layout.pair then",
        "\t\tif e.layout.pair then",
        "ux-redesign: a run of buttons stacked one under the other",
        expect="ux-redesign: Quick setup asks once", script=S)
 
-mutate("Options/Window/WidgetsChoice.lua", "local need = math.max(180, math.ceil(Widest(row)) + 52, row.matchField or 0)",
-       "local need = math.max(180, math.ceil(Widest(row)) + 52)",
+mutate("Options/Window/Widgets.lua", "math.max(need, row.matchField or 0, math.min(",
+       "math.max(need, math.min(",
        "ux-redesign: the two questions' dropdowns at their own widths",
        expect="ux-redesign: the two Quick setup dropdowns are one width in German", script=S)
 

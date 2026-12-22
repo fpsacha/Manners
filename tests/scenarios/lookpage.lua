@@ -546,9 +546,9 @@ do
 		if not (e2 and e2.path == "appearance.style" and e2.layout.widget == "themes" and e2.layout.dense == true) then
 			fail(scenario, "the gallery's second row is not Panel style's cards, dense")
 		end
-		-- The stage is the page's head: no kicker, title or line drawn over it,
+		-- The stage is the page's head: no title or line drawn over it,
 		-- though the page keeps them for the sidebar and the search.
-		if m.kicker:IsShown() or m.title:IsShown() or m.blurb:IsShown() then fail(scenario, "Prompt look draws a title over its sections") end
+		if m.title:IsShown() or m.blurb:IsShown() then fail(scenario, "Prompt look draws a title over its sections") end
 		local page = ns.WindowLayout.pages.appearance
 		if page.noHead ~= true or not page.title or not page.blurb then fail(scenario, "the page lost its title or its line") end
 		local classLook = UI.Where("appearance.classLook").e

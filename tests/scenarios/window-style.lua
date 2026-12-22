@@ -112,7 +112,7 @@ end
 
 -- ------------------------------------------------------------ the switch
 do
-	local scenario = "window-style: a switch row is 34 high at least, its words left and its track right"
+	local scenario = "window-style: a switch row is 40 high at least, its words left and its track right"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local seen = 0
 		for _, sec in ipairs(UI.Model("people").sections) do
@@ -120,7 +120,7 @@ do
 				if e.visible and e.row and e.kind == "toggle" and sec.visible and e.row.frame:IsShown() then
 					seen = seen + 1
 					local row = e.row
-					if row.frame:GetHeight() < 34 then fail(scenario, e.path .. " is " .. tostring(row.frame:GetHeight()) .. " high") end
+					if row.frame:GetHeight() < 40 then fail(scenario, e.path .. " is " .. tostring(row.frame:GetHeight()) .. " high") end
 					local word = row.box.word:GetText()
 					if word ~= ns.L["On"] and word ~= ns.L["Off"] then fail(scenario, e.path .. " has no On or Off beside its track") end
 					local p = row.box.points and row.box.points[1]
@@ -312,6 +312,20 @@ do
 		if text:find("ffd100", 1, true) then fail(scenario, "a label keeps Blizzard's yellow: " .. text) end
 		if not text:find("|cffb3aa99b|r", 1, true) then fail(scenario, "the grey is not the window's hint colour: " .. text) end
 		if not text:find("|cfff3ede1c|r", 1, true) then fail(scenario, "the yellow is not the window's ink: " .. text) end
+		-- The other greys the pages write are the same one grey, white is the ink, and
+		-- red keeps its meaning; in a choice's label too.
+		local function choice(colour)
+			local label = "|cff" .. colour .. "x|r"
+			return ns.WindowBind.Values({ def = { type = "select", values = { a = label } } })[1][2]
+		end
+		for _, pair in ipairs({ { "888888", "b3aa99" }, { "999999", "b3aa99" }, { "9D9D9D", "b3aa99" }, { "a0a0a0", "b3aa99" },
+			{ "ffffff", "f3ede1" }, { "ff8080", "ff8080" } }) do
+			local want = "|cff" .. pair[2] .. "x|r"
+			local got = ns.WindowBind.Text({ def = { name = "|cff" .. pair[1] .. "x|r" } }, "name")
+			if got ~= want then fail(scenario, "#" .. pair[1] .. " in a line is drawn as " .. tostring(got)) end
+			got = choice(pair[1])
+			if got ~= want then fail(scenario, "#" .. pair[1] .. " in a choice is drawn as " .. tostring(got)) end
+		end
 	end)
 end
 

@@ -70,7 +70,7 @@ local function check(scenario, ns, UI, what)
 	-- `noHead`): no title or line drawn on the page, which keeps its blurb
 	-- for the sidebar and the search.
 	if m.page.noHead then
-		if m.title:IsShown() or m.blurb:IsShown() or m.kicker:IsShown() then
+		if m.title:IsShown() or m.blurb:IsShown() then
 			fail(scenario, what .. ": a title or line drawn over a page whose head is pinned over it")
 		end
 		return

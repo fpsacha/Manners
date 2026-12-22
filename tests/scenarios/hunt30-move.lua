@@ -2,7 +2,7 @@
 -- on the Look page, and people did not find it. Now Move the prompt is a button
 -- on Home, beside Show the prompt (general.moveToggle, Options/Shared.lua's
 -- MoveControl, Options/Window/Layout.lua's general.press section), and the
--- first thing on Look, big, with the ready-made places beside it
+-- first thing on Look, with the ready-made places beside it
 -- (appearance.move); Lock position is no longer drawn, the button reads the
 -- same lock. Pressed while locked it unlocks exactly as /manners unlock does,
 -- ends a preview that would hide "Drag to move", and takes the window out of
@@ -327,13 +327,13 @@ do
 		if not (ns.OptionsOpen() and UI.page == "appearance") then fail(scenario, "Done did not come back to Look") end
 		ns.Prompt:ExitTest()
 
-		-- The combat card's own Move is the big one its page leads with.
+		-- The combat cards' own Move leads their page, a button as high as any other.
 		ns.OpenOptions("combat", true)
 		UI.Reveal("appearance.combatActionMove")
 		local w = UI.Where("appearance.combatActionMove")
 		local big = w and w.e.row and w.e.row.button
-		if not (big and big:GetHeight() >= 40) then
-			fail(scenario, "the combat card's Move is not big: " .. tostring(big and big:GetHeight()))
+		if not (big and big:GetHeight() == 28) then
+			fail(scenario, "the combat card's Move is not as high as the others: " .. tostring(big and big:GetHeight()))
 		end
 	end)
 end
