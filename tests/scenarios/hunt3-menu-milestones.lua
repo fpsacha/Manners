@@ -66,11 +66,13 @@ do
 		end
 		ns.db.profile.sources.asked = false
 		ns.RefreshOptionsDisplay()
-		local hit = found(UI, ns.L["Portals, when my group asks"], "who.courtesyPortals")
-		if not (hit and hit.first and hit.ref.path == "who.servicesAsked") then
-			fail(scenario, "SKIPPED -- a mage with the switch off is not led to it for the portals")
-		end
-		if found(UI, ns.L["Healthstones, when they ask"] or "Healthstone", "who.courtesyHealthstones") then
+		-- Their own switch is on the page, greyed: found as itself.
+		UI.search.box:SetText(ns.L["Portals, when my group asks"])
+		UI.RunSearch()
+		local hit = false
+		for _, f in ipairs(UI.search.found) do hit = hit or f.ref.path == "who.courtesyPortals" end
+		if not hit then fail(scenario, "SKIPPED -- a mage does not find the portals with the chat switch off") end
+		if found(UI, ns.L["Healthstones, when they ask"], "who.courtesyHealthstones") then
 			fail(scenario, "a mage is told to turn a switch on for a warlock's healthstones")
 		end
 	end)

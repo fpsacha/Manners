@@ -79,6 +79,8 @@ local STAND_IN = {
 	["diagnostics.facts"] = true, ["diagnostics.noDiag"] = true,
 	-- Profiles' overview, while Undo and the button under it are away.
 	["profiles.current"] = true,
+	-- Services, for a class with none to give.
+	["who.servicesNone"] = true,
 }
 
 local function ExpectedGroups()

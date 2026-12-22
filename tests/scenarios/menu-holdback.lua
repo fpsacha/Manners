@@ -197,10 +197,12 @@ do
 			if UI.PageVisible(id) then fail(scenario, id .. " is in a rogue's sidebar") end
 		end
 		-- Every control of the tab but asking is away, a module's own included, but for the
-		-- two that are every class's: a spell of your own, and a companion pet's moments.
+		-- three that are every class's: a spell of your own, a companion pet's moments, and
+		-- the word that this class has no service to give.
 		local B = ns.WindowBind
 		for key, def in pairs(ns.optionsTable.args.who.args) do
 			local asks = key:find("^ask") and key ~= "asked" or key:find("^ownSpell") or key:find("^beastCompanion")
+				or key == "servicesNone"
 			if not asks and def.type ~= "header" and not B.Hidden(B.Item("who." .. key)) then
 				fail(scenario, "who." .. key .. " is shown to a rogue")
 			end

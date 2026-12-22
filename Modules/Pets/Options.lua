@@ -226,6 +226,8 @@ local function CompanionParents(layout)
 	for _, key in ipairs({ "Mode", "Pace", "Hello", "Praise", "Road", "Play", "Level", "Home", "Back", "Quest", "Answer", "Words" }) do
 		layout.parents["who.beastCompanion" .. key] = "who.beastCompanion"
 	end
+	-- For most classes the one switch of the page: the simple view has it too.
+	layout.simple.items["who.beastCompanion"] = true
 end
 
 -- What each moment's tooltip adds to its label: when it comes, what it does
@@ -355,6 +357,9 @@ end
 		end, layout, "modules")
 		local coreLayout = ns.WindowLayout
 		coreLayout.renamedFolds["who.myselfPetMoments"] = "pet.moments"
+		-- The simple view has a hunter's two switches, care and the bond with your pet.
+		coreLayout.simple.items["who.beastAll"] = true
+		coreLayout.simple.items["who.beastBond"] = true
 		local parents = coreLayout.parents
 		for _, key in ipairs({ "Call", "Revive", "Feed", "Mend", "MendFight", "LeaveFood", "Growl", "Training", "Bond" }) do
 			parents["who.beast" .. key] = "who.beastAll"

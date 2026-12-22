@@ -232,13 +232,13 @@ mutate("Options/Look.lua",
        "second-pass: a rogue has none of the fight's switches",
        expect=ROGUE, script=S)
 mutate("Options/Who.lua",
-       " and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\") then\n",
-       " and not key:find(\"^beastCompanion\") then\n",
+       " and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\")\n",
+       " and not key:find(\"^beastCompanion\")\n",
        "second-pass: a rogue cannot add a spell of his own",
        expect=ROGUE, script=S)
 mutate("Options/Who.lua",
-       " and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\") then\n",
-       " and not key:find(\"^ownSpell\") then\n",
+       " and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\")\n",
+       " and not key:find(\"^ownSpell\")\n",
        "second-pass: a class with no prompt has no companion moments",
        expect="companion: a class with no prompt reaches its switch on the Pets page", script=S)
 TOWN = "townhold: Only in cities and inns stays live while it holds anybody back"

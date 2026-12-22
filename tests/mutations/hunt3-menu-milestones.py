@@ -25,8 +25,8 @@ mutate("Options/Window/WindowSearch.lua",
        expect=P + "search offers a courtesy only to the class that has it", script=S)
 
 mutate("Modules/Services/Options.lua",
-       "return not (profile and profile.sources.asked and Courtesy.Has(key))",
-       "return not (profile and profile.sources.asked)",
+       "hidden = function() return not Courtesy.Has(key) end",
+       "hidden = function() return false end",
        "hunt3-menu-milestones: the portals are anybody's to search for",
        expect=P + "search offers a courtesy only to the class that has it", script=S)
 

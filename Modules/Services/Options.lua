@@ -9,13 +9,23 @@ local function Profile()
 	return api:GetProfile()
 end
 
-local function LegacyToggle(key, label, desc, order)
+-- Nobody is answered while People who ask me in chat is off, and the module's
+-- switches wait for the end of a fight: a service's own switch is greyed then,
+-- never gone, so a class always sees what it can give and why it waits
+-- (offNotes, below).
+local function Waits()
+	local profile = Profile()
+	return InCombatLockdown() or api:ModuleActive("services") ~= true
+		or not (profile and profile.sources.asked)
+end
+
+-- Portals, healthstones and summons keep their switch in the profile's
+-- `sources`, where it was before the services had settings of their own.
+local function SourceToggle(key, label, desc, order)
 	return {
 		type = "toggle", name = label, desc = desc, order = order, width = "full",
-		hidden = function()
-			local profile = Profile()
-			return not (profile and profile.sources.asked and Courtesy.Has(key))
-		end,
+		hidden = function() return not Courtesy.Has(key) end,
+		disabled = Waits,
 		get = function()
 			local profile = Profile()
 			return profile and profile.sources[key] == true
@@ -34,11 +44,7 @@ local function ServiceToggle(args, key, service, setting, label, desc, order)
 	args[key] = {
 		type = "toggle", name = label, desc = desc, order = order, width = "full",
 		hidden = function() return not Courtesy.Has(setting) end,
-		disabled = function()
-			local profile = Profile()
-			return InCombatLockdown() or api:ModuleActive("services") ~= true
-				or not (profile and profile.sources.asked)
-		end,
+		disabled = Waits,
 		get = function() return Courtesy.ServiceOn(service) end,
 		set = function(_, value) Courtesy.SetServiceOn(service, value) end,
 	}
@@ -48,20 +54,15 @@ local function Policy(args, service, setting, prefix, order, words)
 	local function Available()
 		return Courtesy.Has(setting)
 	end
-	local function Disabled()
-		local profile = Profile()
-		return InCombatLockdown() or api:ModuleActive("services") ~= true
-			or not (profile and profile.sources.asked) or not Courtesy.ServiceOn(service)
-	end
+	local function Disabled() return Waits() or not Courtesy.ServiceOn(service) end
 	args[prefix .. "Scope"] = {
 		type = "multiselect", name = L["Requests I accept"], order = order + .01,
-		desc = L["Choose the people whose request this service may answer: your current target, party or raid chat, and direct whispers. Clear all three to leave the service on but silent."],
+		desc = L["Whose asking counts: your target's, your party or raid's, and whispers. With all three off, nobody is answered."],
 		hidden = function() return not Available() end, disabled = Disabled,
 		values = {
 			group = L["Party or raid chat"],
 			whisper = L["Whispers"],
-			-- The prompt's own words for it end in a full stop; a box's label does not.
-			target = (L["Your target."]:gsub("[%.。]%s*$", "")),
+			target = L["My target"],
 		},
 		get = function(_, scope) return Courtesy.Scope(service, scope) end,
 		set = function(_, scope, on)
@@ -71,7 +72,7 @@ local function Policy(args, service, setting, prefix, order, words)
 	}
 	args[prefix .. "Combat"] = {
 		type = "select", name = L["If they ask in a fight"], order = order + .02,
-		desc = L["A service is never cast in combat. Hold keeps an allowed request for the moment the fight ends; Ignore drops it immediately."],
+		desc = L["Services wait until you are out of a fight. Hold keeps what was asked until then; Ignore drops it."],
 		hidden = function() return not Available() end, disabled = Disabled,
 		values = { hold = L["Hold until the fight ends"], ignore = L["Ignore the request"] },
 		sorting = { "hold", "ignore" },
@@ -83,7 +84,8 @@ local function Policy(args, service, setting, prefix, order, words)
 	}
 	args[prefix .. "Where"] = {
 		type = "select", name = L["Where it may be offered"], order = order + .03,
-		desc = L["Anywhere obeys the usual quiet-time rules. Outside instances never offers this service in a dungeon, raid or battleground."],
+		desc = L["Anywhere still keeps to what you set on %s. Outside instances: not in dungeons, raids or battlegrounds."]
+			:format(L["When I hold back"]),
 		hidden = function() return not Available() end, disabled = Disabled,
 		values = { anywhere = L["Anywhere"], outside = L["Outside instances"] },
 		sorting = { "anywhere", "outside" },
@@ -96,9 +98,9 @@ local function Policy(args, service, setting, prefix, order, words)
 	if words ~= false then
 		args[prefix .. "Words"] = {
 			type = "select", name = L["Words that count"], order = order + .04,
-			desc = L["The spell or item's own name is always read. Short aliases also accept the familiar request words, such as water, hs or summon, without reading ordinary conversation as a request."],
+			desc = L["The full name of the spell or item always counts. Short words are the everyday ones, such as water or hs."],
 			hidden = function() return not Available() end, disabled = Disabled,
-			values = { strict = L["Explicit names only"], aliases = L["Explicit names and short aliases"] },
+			values = { strict = L["Full names only"], aliases = L["Full names and short words"] },
 			sorting = { "strict", "aliases" },
 			get = function() return Courtesy.ServiceSetting(service, "matching", "aliases") end,
 			set = function(_, value)
@@ -107,6 +109,16 @@ local function Policy(args, service, setting, prefix, order, words)
 			end,
 		}
 	end
+end
+
+-- Whether this class has no service at all on this client.
+local function Nothing()
+	return #Courtesy.Kinds() == 0
+end
+
+-- The words for a spell the game casts at your party or raid alone.
+local function ForGroup(what)
+	return L["Somebody in your party or raid who asks for %s and is in range is offered it, unless they already have it."]:format(what)
 end
 
 api:RegisterOptionsExtension("who", function(_, args)
@@ -132,8 +144,10 @@ api:RegisterOptionsExtension("who", function(_, args)
 	}
 	args.servicesAsked = {
 		type = "toggle", name = L["People who ask me in chat"],
-		desc = L["For a minute, offer your buff to someone who asks for it (\"fort pls\"); off by default because chat is guesswork."],
+		desc = L["Somebody who asks in chat for your buff, or for a service you switch on below, is offered it for a minute. Off by default, because chat is guesswork."],
 		order = 13.983, width = "full",
+		-- With nothing to give here it is about buffs alone, and stands on People.
+		hidden = Nothing,
 		disabled = function() return InCombatLockdown() end,
 		get = function()
 			local profile = Profile()
@@ -147,25 +161,26 @@ api:RegisterOptionsExtension("who", function(_, args)
 			api:RefreshPrompt()
 		end,
 	}
+	args.servicesNone = {
+		type = "description", order = 13.984, hidden = function() return not Nothing() end,
+		name = L["Your class has no service to give. This page is for what a class makes or casts for somebody who asks, such as a mage's water or a warlock's healthstones."],
+	}
 
-	-- Kept as a real, saved control for old profiles and settings-search
-	-- links. The Services page separates the two refreshments below.
-	args.courtesyRefresh = LegacyToggle("courtesyRefresh", L["Water and food, when they ask"],
-		L["Somebody who asks for water or food is offered it. New profiles can choose water and food separately on Manners: Services."], 70.00)
-
+	-- Water and food had one switch between them once (sources.courtesyRefresh).
+	-- An old profile with it on finds both of these on (Courtesy.lua, ServiceOn).
 	ServiceToggle(args, "courtesyWater", "water", "courtesyWater", L["Conjured water, when they ask"],
-		L["A person allowed below who asks for water is offered the best conjured rank that suits their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.10)
+		L["Somebody who asks for water is offered the best you can conjure for their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.10)
 	Policy(args, "water", "courtesyWater", "courtesyWater", 70.10)
 	ServiceToggle(args, "courtesyFood", "food", "courtesyFood", L["Conjured food, when they ask"],
-		L["A person allowed below who asks for food is offered the best conjured rank that suits their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.20)
+		L["Somebody who asks for food is offered the best you can conjure for their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.20)
 	Policy(args, "food", "courtesyFood", "courtesyFood", 70.20)
 
-	args.courtesyPortals = LegacyToggle("courtesyPortals", L["Portals, when my group asks"],
-		L["A member of your party or raid who explicitly asks for a learned destination is offered that portal. The press targets nobody, and Manners casts only the destination named in chat."], 70.30)
+	args.courtesyPortals = SourceToggle("courtesyPortals", L["Portals, when my group asks"],
+		L["Somebody in your party or raid who asks for a portal you know is offered it. Only the city they named is cast, and your target stays as it is."], 70.30)
 	Policy(args, "portal", "courtesyPortals", "courtesyPortal", 70.30, false)
 	args.courtesyPortalDestinations = {
 		type = "multiselect", name = L["Portal destinations"],
-		desc = L["Only ticked destinations can be matched from chat. A destination must also be learned and in range of its own rules before it is offered."],
+		desc = L["Only the cities chosen here are answered. You also need to know the portal."],
 		order = 70.35, hidden = function() return not Courtesy.Has("courtesyPortals") end,
 		disabled = function()
 			local profile = Profile()
@@ -180,34 +195,44 @@ api:RegisterOptionsExtension("who", function(_, args)
 		end,
 	}
 
-	args.courtesyHealthstones = LegacyToggle("courtesyHealthstones", L["Healthstones and Soulwell"],
+	args.courtesyHealthstones = SourceToggle("courtesyHealthstones", L["Healthstones, when they ask"],
 		function()
-			if Courtesy.FromSoulwell() then
-				return L["A member of your group who asks for a healthstone is offered a Soulwell. On older clients, a stone that suits them is created or traded instead."]
+			local well, stones = Courtesy.StonesFrom()
+			if well and stones then
+				return L["Somebody who asks for a healthstone is offered one, or a Soulwell for your group while you can cast it. With no stone in your bags, the first press makes one and the next opens a trade."]
+			elseif well then
+				return L["Somebody in your group who asks for a healthstone is offered a Soulwell."]
 			end
-			return L["A person allowed below who asks for a healthstone is offered one. With none in your bags, the first press creates it and the next opens a trade."]
+			return L["Somebody who asks for a healthstone is offered one. With none in your bags, the first press makes it and the next opens a trade."]
 		end, 70.40)
 	Policy(args, "healthstone", "courtesyHealthstones", "courtesyHealthstone", 70.40)
 
-	args.courtesySummons = LegacyToggle("courtesySummons", L["Group summons, when they ask"],
-		L["A member of your party or raid who explicitly asks for a summon is offered Ritual of Summoning. The press targets them and leaves them targeted for the summons portal."], 70.50)
+	args.courtesySummons = SourceToggle("courtesySummons", L["Group summons, when they ask"],
+		L["Somebody in your party or raid who asks for a summon is offered Ritual of Summoning. The press targets them and leaves them targeted, as the ritual needs."], 70.50)
 	Policy(args, "summon", "courtesySummons", "courtesySummon", 70.50)
-	ServiceToggle(args, "courtesySoulstone", "soulstone", "courtesySoulstone", L["Soulstone preparation"],
-		L["On a clear request, Manners creates the best learned Soulstone when needed, then targets the requester and uses it. A target already carrying a Soulstone is never offered another."], 70.60)
+	ServiceToggle(args, "courtesySoulstone", "soulstone", "courtesySoulstone", L["Soulstones, when they ask"],
+		function()
+			local stones, group = Courtesy.SoulstoneFrom()
+			if not stones then return ForGroup(L["a Soulstone"]) end
+			if group then
+				return L["Somebody in your party or raid who asks for a Soulstone is offered one. With none in your bags, the first press makes it and the next puts it on them. Nobody who already has one is offered another."]
+			end
+			return L["Somebody who asks for a Soulstone is offered one. With none in your bags, the first press makes it and the next puts it on them. Nobody who already has one is offered another."]
+		end, 70.60)
 	Policy(args, "soulstone", "courtesySoulstone", "courtesySoulstone", 70.60)
-	ServiceToggle(args, "courtesySlowFall", "slowfall", "courtesySlowFall", L["Slow Fall on request"],
-		L["An explicit, in-range Slow Fall request is answered for an alive, friendly visible player, with the learned spell, required reagent and cooldown checked first."], 70.70)
+	ServiceToggle(args, "courtesySlowFall", "slowfall", "courtesySlowFall", L["Slow Fall, when they ask"],
+		function() return ForGroup(L["Slow Fall"]) end, 70.70)
 	Policy(args, "slowfall", "courtesySlowFall", "courtesySlowFall", 70.70)
-	ServiceToggle(args, "courtesyLevitate", "levitate", "courtesyLevitate", L["Levitate on request"],
-		L["An explicit, in-range Levitate request is answered for an alive, friendly visible player, with the learned spell, required reagent and cooldown checked first."], 70.80)
+	ServiceToggle(args, "courtesyLevitate", "levitate", "courtesyLevitate", L["Levitate, when they ask"],
+		function() return ForGroup(L["Levitate"]) end, 70.80)
 	Policy(args, "levitate", "courtesyLevitate", "courtesyLevitate", 70.80)
-	ServiceToggle(args, "courtesyWaterWalking", "waterwalking", "courtesyWaterWalking", L["Water Walking on request"],
-		L["An explicit, in-range Water Walking request is answered for an alive, friendly visible player, with the learned spell, required reagent and cooldown checked first."], 70.90)
+	ServiceToggle(args, "courtesyWaterWalking", "waterwalking", "courtesyWaterWalking", L["Water Walking, when they ask"],
+		L["Somebody who asks for Water Walking and is in range is offered it, unless they already have it."], 70.90)
 	Policy(args, "waterwalking", "courtesyWaterWalking", "courtesyWaterWalking", 70.90)
 
 	args.courtesyTarget = {
 		type = "toggle", name = L["Offer water and food to my target"],
-		desc = L["Out of a fight, a friendly player you target is offered water and food that suits their level, or food alone for a class without mana. Nothing is offered if their level, viability or trade range cannot be read."],
+		desc = L["Out of a fight, a friendly player you target is offered water and food for their level, or food alone if they have no mana. With none in your bags, you conjure it first; the trade waits until they are close enough."],
 		order = 71.00, width = "full",
 		hidden = function() return not Courtesy.Has("courtesyRefresh") end,
 		disabled = function() return InCombatLockdown() or api:ModuleActive("services") ~= true end,
@@ -221,13 +246,13 @@ api:RegisterOptionsExtension("who", function(_, args)
 	}
 	args.courtesyAmount = {
 		type = "select", name = L["How much to trade"], order = 71.01,
-		desc = L["One stack of each requested refreshment, or as many stacks as the trade window and your bags hold that suit them."],
+		desc = L["One stack of each, or as many as your bags hold and the trade window takes."],
 		values = { fill = L["Fill the trade window"], one = L["One stack"] }, sorting = { "fill", "one" },
 		hidden = function()
 			local p = Profile()
 			return not (p and Courtesy.Has("courtesyRefresh")
 				and (p.sources.courtesyTarget or (p.sources.asked
-					and (p.sources.courtesyRefresh or Courtesy.ServiceOn("water") or Courtesy.ServiceOn("food")))))
+					and (Courtesy.ServiceOn("water") or Courtesy.ServiceOn("food")))))
 		end,
 		get = function() local p = Profile(); return p and p.sources.courtesyAmount or "fill" end,
 		set = function(_, value)
@@ -239,7 +264,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 	if type(Courtesy.SetFireShield) == "function" then
 		args.courtesyFireShield = {
 			type = "toggle", name = L["Fire Shield from my imp on the tank"],
-			desc = L["The imp's Fire Shield is an optional party-tank service on the clients that prove it. It is offered only with the imp's spell learned, never in combat, and never on yourself."],
+			desc = L["Offers your imp's Fire Shield to your party's tank. Only with an imp out that knows it, never in a fight and never on yourself."],
 			order = 71.02, width = "full",
 			disabled = function() return InCombatLockdown() or api:ModuleActive("services") ~= true end,
 			get = Courtesy.FireShieldOn,
@@ -317,12 +342,15 @@ local layout = {
 	title = L["Services"],
 	blurb = L["Optional class services for clear requests, with no action taken until you press the prompt."],
 	icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Services",
+	-- Every fold is a service, off until it is turned on: the one thing to change
+	-- on this page, and no fine print to be left alone.
+	noCaption = true,
 	sections = {
 		-- The module's own switch and its Reload lead the page (Layout.lua,
 		-- ModuleLead); who.servicesModule, its help and its reload stay in the
 		-- model for the fallback dialog and are not drawn twice.
 		{ key = "services.module", items = {
-			"who.servicesAsked", "who.courtesyRefresh",
+			"who.servicesAsked", { "who.servicesNone", standIn = true },
 		} },
 		{ key = "services.water", title = L["Conjured water"], fold = true, items = Items("water", "courtesyWater") },
 		{ key = "services.food", title = L["Conjured food"], fold = true, items = Items("food", "courtesyFood") },
@@ -350,31 +378,47 @@ local layout = {
 		{ key = "services.levitate", title = L["Levitate"], fold = true, items = Items("levitate", "courtesyLevitate") },
 		{ key = "services.waterwalking", title = L["Water Walking"], fold = true, items = Items("waterwalking", "courtesyWaterWalking") },
 	},
-	subpages = {
-		{ "services.module", "services.water", "services.food" },
-		{ "services.target", "services.portals" },
-		{ "services.healthstone", "services.summon", "services.soulstone" },
-		{ "services.slowfall", "services.levitate", "services.waterwalking" },
-	},
 }
 if type(Courtesy.SetFireShield) == "function" then
 	layout.sections[#layout.sections + 1] = {
 		key = "services.fireshield", title = L["Fire Shield"], fold = true,
 		items = { "who.courtesyFireShield" },
 	}
-	layout.subpages[#layout.subpages + 1] = { "services.fireshield" }
+end
+-- What a shut fold says at its right: whether its service is on, rather than
+-- how many settings it holds. The section's service by the name Courtesy.lua
+-- has for it; My target and Fire Shield are nobody's asking.
+local function Summary(key)
+	local service = SERVICE_OF[key] or key:match("%.(%w+)$")
+	return function()
+		local profile = Profile()
+		local on
+		if key == "services.target" then
+			on = profile ~= nil and profile.sources.courtesyTarget == true
+		elseif key == "services.fireshield" then
+			on = Courtesy.FireShieldOn() == true
+		else
+			on = Courtesy.ServiceOn(service)
+			if on and not (profile and profile.sources.asked) then return L["Waiting for the switch above"] end
+		end
+		return on and L["On"] or L["Off"]
+	end
 end
 for _, section in ipairs(layout.sections) do
 	if SECTION_ICONS[section.key] then section.icon = ServiceIcon(section.key) end
+	if section.fold then section.summary = Summary(section.key) end
 	-- One switch each in the simple view, so no fold to open for it.
 	section.simpleOpen = section.fold
 end
 api:RegisterOptionsPage("services", function()
 	return { type = "group", name = L["Services"], args = {} }
 end, layout, "modules")
--- The simple view keeps the switch that leads the page and a mage's two.
+-- The simple view keeps the switch that leads the page and each class's own
+-- services, a mage's two of them: a page with none to turn on says nothing.
 if ns.WindowLayout and ns.WindowLayout.simple and ns.WindowLayout.simple.items then
-	for _, path in ipairs({ "who.servicesAsked", "who.courtesyWater", "who.courtesyFood" }) do
+	for _, path in ipairs({ "who.servicesAsked", "who.servicesNone", "who.courtesyWater", "who.courtesyFood",
+		"who.courtesyHealthstones", "who.courtesySummons", "who.courtesySoulstone", "who.courtesyLevitate",
+		"who.courtesyWaterWalking" }) do
 		ns.WindowLayout.simple.items[path] = true
 	end
 end
@@ -392,8 +436,17 @@ if ns.WindowLayout and ns.WindowLayout.parents then
 		courtesySlowFall = "who.courtesySlowFall", courtesyLevitate = "who.courtesyLevitate",
 		courtesyWaterWalking = "who.courtesyWaterWalking",
 	}
+	local offNotes = ns.WindowLayout.offNotes
 	for prefix, parent in pairs(masters) do
 		parents[parent] = "who.servicesAsked"
+		-- Why it is greyed (Waits, above).
+		offNotes[parent] = function()
+			if InCombatLockdown() then return L["Available after the fight."] end
+			local profile = Profile()
+			if profile and not profile.sources.asked then
+				return L["Turn on %s first"]:format(L["People who ask me in chat"])
+			end
+		end
 		local setting = prefix == "courtesyPortal" and "courtesyPortals"
 			or prefix == "courtesyHealthstone" and "courtesyHealthstones"
 			or prefix == "courtesySummon" and "courtesySummons" or prefix

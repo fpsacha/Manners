@@ -36,8 +36,8 @@ mutate(
 
 mutate(
     "Modules/Services/Options.lua",
-    'L["A person allowed below who asks for water is offered the best conjured rank that suits their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.10)\n',
-    'L["A person allowed below who asks for water is offered the best conjured rank that suits their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.00)\n',
+    'L["Somebody who asks for water is offered the best you can conjure for their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.10)\n',
+    'L["Somebody who asks for water is offered the best you can conjure for their level. With none in your bags, the first press conjures it and the next opens a trade."], 70.20)\n',
     "services-module: a service control collides with another in stripped options",
     expect="services-module: its page owns independent service and policy switches: separate service controls share a sort order",
     script="runscenarios.py",

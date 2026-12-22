@@ -307,7 +307,11 @@ Page.RESET.services = {
 	"sources.courtesyTarget", "sources.courtesyAmount",
 	-- People who ask me in chat, the switch that leads the page.
 	"sources.asked",
-	keep = function() return not ModuleActive("services") end,
+	keep = function(path)
+		if not ModuleActive("services") then return true end
+		-- Not on this page for a class with no service, who has it on People alone.
+		return path == "sources.asked" and #(_G.MannersAPI:ServiceKinds() or {}) == 0
+	end,
 	after = function()
 		if not ModuleActive("services") then return end
 		local profile = ns.db and ns.db.profile

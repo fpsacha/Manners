@@ -531,11 +531,14 @@ end
 -- For a class with no prompt (a rogue), only asking is left of this tab: every
 -- other control, the modules' too, is hidden by `noPrompt`, its own rule under
 -- it. Over the whole tab once it stands, so a control added later is in it. But for
--- two of the modules' that are for every class: the moments with a companion pet, and
--- Add a spell of my own, which is how such a class gets a prompt.
+-- three of the modules' that are for every class: the moments with a companion pet, and
+-- the two such a class may get a prompt by, Add a spell of my own and the services (a
+-- retail warlock without My Buffs has them alone). Those hide what a class has not got
+-- themselves, and tell one with none.
 local function AskAlone(args, noPrompt)
 	for key, arg in pairs(args) do
-		if (not key:find("^ask") or key == "asked") and not key:find("^beastCompanion") and not key:find("^ownSpell") then
+		if (not key:find("^ask") or key == "asked") and not key:find("^beastCompanion") and not key:find("^ownSpell")
+			and not key:find("^courtesy") and key ~= "servicesAsked" and key ~= "servicesNone" then
 			local was = arg.hidden
 			arg.hidden = function(...)
 				if noPrompt() then return true end

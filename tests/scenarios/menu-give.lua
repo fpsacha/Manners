@@ -416,7 +416,7 @@ do
 		for _, path in ipairs({ "who.servicesAsked", "who.courtesyWater", "who.courtesyFood" }) do
 			if UI.HiddenBySimple(path) then fail(scenario, path .. " is left out of the simple view") end
 		end
-		for _, path in ipairs({ "who.courtesyRefresh", "who.courtesyWaterScope", "who.courtesyPortals" }) do
+		for _, path in ipairs({ "who.courtesyWaterScope", "who.courtesyPortals" }) do
 			if not UI.HiddenBySimple(path) then fail(scenario, path .. " is in the simple view") end
 		end
 		-- One switch a service: on the page, with no fold to open for it.

@@ -117,20 +117,23 @@ local function enable(ns, service)
 	ns.Courtesy.Forget()
 end
 
--- Every named class service exists on every exact client that ships it. The
--- spell is still not queued until the learned-spell and live context checks pass.
+-- Every named class service exists on every exact client whose spell reaches
+-- somebody else: Slow Fall and Levitate are the caster's alone on the three older
+-- ones. The spell is still not queued until the learned-spell and live context
+-- checks pass.
 do
 	local scenario = "services-utilities: exact client support is class-gated"
 	for _, client in ipairs(CLIENTS) do
 		for _, case in ipairs({
-			{ "MAGE", "courtesySlowFall", "slowfall" },
-			{ "PRIEST", "courtesyLevitate", "levitate" },
+			{ "MAGE", "courtesySlowFall", "slowfall", not CLASSIC[client] },
+			{ "PRIEST", "courtesyLevitate", "levitate", not CLASSIC[client] },
 			{ "SHAMAN", "courtesyWaterWalking", "waterwalking" },
 			{ "WARLOCK", "courtesySoulstone", "soulstone" },
 		}) do
 			scene(scenario, { flavour = client, class = case[1] }, function(ns)
-				if not ns.Courtesy.Has(case[2]) then
-					fail(scenario, client .. " has no " .. case[3] .. " definition for " .. case[1])
+				local want = case[4] ~= false
+				if ns.Courtesy.Has(case[2]) ~= want then
+					fail(scenario, client .. (want and " has no " or " still has a ") .. case[3] .. " definition for " .. case[1])
 				end
 			end)
 		end
@@ -140,13 +143,14 @@ end
 do
 	local scenario = "services-utilities: explicit utility requests prove target, aura, range, reagent and cooldown"
 	for _, case in ipairs({
-		{ service = "slowfall", class = "MAGE", spell = 130, words = "slow fall pls", reagent = 17056 },
-		{ service = "levitate", class = "PRIEST", spell = 1706, words = "levitate pls", reagent = 17056 },
+		{ service = "slowfall", class = "MAGE", spell = 130, words = "slow fall pls", modern = true },
+		{ service = "levitate", class = "PRIEST", spell = 1706, aura = 111759, words = "levitate pls", modern = true },
 		{ service = "waterwalking", class = "SHAMAN", spell = 546, words = "water walking pls", reagent = 17058 },
 	}) do
-		for _, client in ipairs(CLIENTS) do
+		for _, client in ipairs(case.modern and { "mists", "mainline" } or CLIENTS) do
 			local bags = {}
 			if CLASSIC[client] then bags[case.reagent] = 1 end
+			local aura = case.aura or case.spell
 			scene(scenario, { flavour = client, class = case.class, known = { case.spell }, bags = bags }, function(ns, world)
 				enable(ns, case.service)
 				hear(ns, "PARTY", case.words, "Anna Aim", "party1")
@@ -163,10 +167,10 @@ do
 				if not (macro and macro:find("/target " .. target .. "\n/cast " .. (SPELLS[case.spell] or ""), 1, true)) then
 					fail(scenario, client .. " " .. case.service .. " macro is " .. tostring(macro))
 				end
-				world.auras[case.spell] = true
+				world.auras[aura] = true
 				Mock.advance(1)
 				if entry(ns, "Anna Aim") then fail(scenario, client .. " offered " .. case.service .. " over its aura") end
-				world.auras[case.spell] = nil
+				world.auras[aura] = nil
 				world.range = false
 				Mock.advance(1)
 				if entry(ns, "Anna Aim") then fail(scenario, client .. " offered " .. case.service .. " out of range") end
@@ -238,57 +242,57 @@ end
 
 do
 	local scenario = "services-utilities: request scope, combat, instance and matching are independent per service"
-	scene(scenario, { flavour = "camelot", class = "MAGE", known = { 130 }, bags = { [17056] = 1 } }, function(ns, world)
-		enable(ns, "slowfall")
-		ns.Courtesy.SetScope("slowfall", "group", false)
-		ns.Courtesy.SetScope("slowfall", "whisper", false)
-		ns.Courtesy.SetScope("slowfall", "target", false)
-		hear(ns, "PARTY", "slow fall pls", "Anna Aim", "party1")
+	scene(scenario, { flavour = "camelot", class = "SHAMAN", known = { 546 }, bags = { [17058] = 1 } }, function(ns, world)
+		enable(ns, "waterwalking")
+		ns.Courtesy.SetScope("waterwalking", "group", false)
+		ns.Courtesy.SetScope("waterwalking", "whisper", false)
+		ns.Courtesy.SetScope("waterwalking", "target", false)
+		hear(ns, "PARTY", "water walking pls", "Anna Aim", "party1")
 		if entry(ns, "Anna Aim") then fail(scenario, "party chat was accepted with group scope off") end
 		-- A different source keeps the service active while this chat source
 		-- remains forbidden, so the Plan-level gate is exercised too.
-		ns.Courtesy.SetScope("slowfall", "target", true)
-		hear(ns, "PARTY", "slow fall pls", "Anna Aim", "party1")
+		ns.Courtesy.SetScope("waterwalking", "target", true)
+		hear(ns, "PARTY", "water walking pls", "Anna Aim", "party1")
 		if entry(ns, "Anna Aim") then fail(scenario, "party chat was accepted as a current-target request") end
-		hear(ns, "WHISPER", "slow fall pls", "Fiona Focus", "focus")
+		hear(ns, "WHISPER", "water walking pls", "Fiona Focus", "focus")
 		if entry(ns, "Fiona Focus") then fail(scenario, "focus was accepted as the current target") end
 		wipe(ns.standingRequests)
-		ns.Courtesy.SetScope("slowfall", "group", true)
+		ns.Courtesy.SetScope("waterwalking", "group", true)
 		Mock.inCombat = true
-		ns.Courtesy.SetServiceSetting("slowfall", "combat", "hold")
-		hear(ns, "PARTY", "slow fall pls", "Anna Aim", "party1")
+		ns.Courtesy.SetServiceSetting("waterwalking", "combat", "hold")
+		hear(ns, "PARTY", "water walking pls", "Anna Aim", "party1")
 		Mock.inCombat = false
 		Mock.advance(1)
 		if not entry(ns, "Anna Aim") then fail(scenario, "a combat request set to Hold was lost") end
 		Mock.inCombat = true
-		ns.Courtesy.SetServiceSetting("slowfall", "combat", "ignore")
-		hear(ns, "PARTY", "slow fall pls", "Bert Beside", "party2")
+		ns.Courtesy.SetServiceSetting("waterwalking", "combat", "ignore")
+		hear(ns, "PARTY", "water walking pls", "Bert Beside", "party2")
 		Mock.inCombat = false
 		Mock.advance(1)
 		if entry(ns, "Bert Beside") then fail(scenario, "a combat request set to Ignore was kept") end
 		Mock.inCombat = true
-		hear(ns, "WHISPER", "slow fall pls", "Bert Beside", "party2")
+		hear(ns, "WHISPER", "water walking pls", "Bert Beside", "party2")
 		Mock.inCombat = false
 		Mock.advance(1)
 		if entry(ns, "Bert Beside") then fail(scenario, "an ignored combat whisper fell through to the core request hold") end
-		ns.Courtesy.SetServiceSetting("slowfall", "where", "outside")
+		ns.Courtesy.SetServiceSetting("waterwalking", "where", "outside")
 		world.instance = true
 		Mock.advance(1)
 		if entry(ns, "Anna Aim") then fail(scenario, "the service was offered inside an excluded instance") end
 		world.instance = false
-		ns.Courtesy.SetServiceSetting("slowfall", "matching", "strict")
-		hear(ns, "PARTY", "slowfall pls", "Bert Beside", "party2")
+		ns.Courtesy.SetServiceSetting("waterwalking", "matching", "strict")
+		hear(ns, "PARTY", "water walk pls", "Bert Beside", "party2")
 		if #ns.standingRequests > 1 then fail(scenario, "a short alias matched with explicit names only") end
 	end)
 end
 
 do
 	local scenario = "services-utilities: outside-only services fail closed when the instance is unknown"
-	scene(scenario, { flavour = "camelot", class = "MAGE", known = { 130 }, bags = { [17056] = 1 } },
+	scene(scenario, { flavour = "camelot", class = "SHAMAN", known = { 546 }, bags = { [17058] = 1 } },
 		function(ns)
-			enable(ns, "slowfall")
-			ns.Courtesy.SetServiceSetting("slowfall", "where", "outside")
-			hear(ns, "PARTY", "slow fall pls", "Anna Aim", "party1")
+			enable(ns, "waterwalking")
+			ns.Courtesy.SetServiceSetting("waterwalking", "where", "outside")
+			hear(ns, "PARTY", "water walking pls", "Anna Aim", "party1")
 			if not entry(ns, "Anna Aim") then
 				fail(scenario, "SKIPPED -- an outside-only request was not offered while plainly outdoors")
 				return

@@ -215,8 +215,11 @@ STRATEGIES.target = function(entry, spell)
 		and (not StillTargeted(entry) or Prompt.armedForFight == true)
 	-- Somebody outside your group is guarded: a /target that finds nobody does
 	-- nothing, and a bare /cast would then land on you (or on a mob targeted),
-	-- so the cast asks for a friendly target first.
-	local guard = entry.reason ~= "self" and not entry.inGroup and not entry.courtesy and HelpReads()
+	-- so the cast asks for a friendly target first. Of the services, the spell and
+	-- the Soulstone put on a person (Courtesy.lua); a trade casts nothing.
+	local stage = entry.courtesy and entry.courtesy.stage
+	local lands = not stage or stage == "targetcast" or stage == "item"
+	local guard = entry.reason ~= "self" and not entry.inGroup and lands and HelpReads()
 	return {
 		TargetCommand() .. " " .. who,
 		"/cast " .. (guard and "[help] " or "") .. spell,

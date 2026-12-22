@@ -381,25 +381,31 @@ do
 		end
 		db.sources.courtesyPortals = false
 
-		local refresh = H.findOption(ns.optionsTable, "courtesyRefresh")
+		local water = H.findOption(ns.optionsTable, "courtesyWater")
 		local portals = H.findOption(ns.optionsTable, "courtesyPortals")
 		local stones = H.findOption(ns.optionsTable, "courtesyHealthstones")
 		local summons = H.findOption(ns.optionsTable, "courtesySummons")
-		if not (refresh and portals and stones and summons) then
-			fail(scenario, "SKIPPED -- the four switches are not all on the Who to buff page")
+		if not (water and portals and stones and summons) then
+			fail(scenario, "SKIPPED -- the four switches are not all on the Services page")
 			return
 		end
-		if refresh.hidden() or portals.hidden() then
+		if water.hidden() or portals.hidden() then
 			fail(scenario, "a mage is not shown the switches for water and portals")
 		end
 		if not stones.hidden() or not summons.hidden() then
 			fail(scenario, "a mage is shown the warlock's switches")
 		end
 		db.sources.asked = false
-		if not refresh.hidden() then fail(scenario, "the switch is shown with People who ask me in chat off") end
+		if portals.hidden() or not portals.disabled() then
+			fail(scenario, "with People who ask me in chat off the switch is " .. (portals.hidden() and "gone" or "live"))
+		end
 		db.sources.asked = true
-		refresh.set({ "courtesyRefresh" }, true)
-		if db.sources.courtesyRefresh ~= true then fail(scenario, "ticking the switch did not turn it on") end
+		portals.set({ "courtesyPortals" }, true)
+		if db.sources.courtesyPortals ~= true then fail(scenario, "turning the switch on did not save") end
+		portals.set({ "courtesyPortals" }, false)
+		-- An old profile's one switch for water and food.
+		db.sources.courtesyRefresh = true
+		ns.Courtesy.Forget()
 		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
 		local anna = entryFor(ns, "Anna Aim")
 		if not (anna and anna.courtesy) then fail(scenario, "water is not offered once its switch is ticked") end
@@ -1029,7 +1035,7 @@ end
 -- The kinds of service a class has on this client, for the modules: water and
 -- food are one where they are one item, and there are none without Services.
 for _, case in ipairs({
-	{ class = "MAGE", want = "water food slowfall portal" },
+	{ class = "MAGE", want = "water food portal" },
 	{ class = "MAGE", flavour = "mists", want = "water slowfall portal" },
 	{ class = "MAGE", flavour = "mainline", want = "water slowfall portal" },
 	{ class = "WARLOCK", want = "healthstone soulstone summon" },

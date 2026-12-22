@@ -97,7 +97,8 @@ mutate("Options/Who.lua",
        expect=ROGUE, script=S)
 
 mutate("Options/Who.lua",
-       "\t\tif (not key:find(\"^ask\") or key == \"asked\") and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\") then\n",
+       "\t\tif (not key:find(\"^ask\") or key == \"asked\") and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\")\n"
+       "\t\t\tand not key:find(\"^courtesy\") and key ~= \"servicesAsked\" and key ~= \"servicesNone\" then\n",
        "\t\tif key then\n",
        "menu-holdback: asking hidden from a rogue",
        expect=ROGUE, script=S)

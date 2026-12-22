@@ -97,7 +97,7 @@ end
 -- here. A rogue and a hunter have nothing for others, so only what answers,
 -- thanks and asks is theirs.
 local REACHABLE = {
-	camelot = { WARRIOR = 2255, PALADIN = 3020, HUNTER = 915, ROGUE = 915, PRIEST = 3310,
+	camelot = { WARRIOR = 2255, PALADIN = 3020, HUNTER = 915, ROGUE = 915, PRIEST = 3170,
 		SHAMAN = 1540, MAGE = 3085, WARLOCK = 2850, DRUID = 3135 },
 }
 
@@ -204,8 +204,10 @@ for _, case in ipairs({
 	{ "mists", "PALADIN", "call_paladin", "2" }, { "camelot", "PALADIN", "gifts", nil },
 	{ "camelot", "PRIEST", "gifts", "2 4" }, { "vanilla", "PRIEST", "gifts", "2 3" },
 	{ "camelot", "DRUID", "gifts", "2" }, { "camelot", "MAGE", "gifts", nil },
-	{ "camelot", "MAGE", "trades", "2 4" }, { "camelot", "WARLOCK", "trades", "2 3" },
-	{ "camelot", "PRIEST", "trades", nil }, { "camelot", "PRIEST", "host", "5 25 100" },
+	{ "camelot", "MAGE", "trades", "2 3" }, { "camelot", "WARLOCK", "trades", "2 3" },
+	-- A priest's one service, Levitate, reaches somebody else on Mists and retail alone.
+	{ "camelot", "PRIEST", "trades", nil }, { "camelot", "PRIEST", "host", nil },
+	{ "mainline", "PRIEST", "host", "5 25 100" },
 	-- One cast of a raid's reaches more than a party's.
 	{ "camelot", "PRIEST", "banner", "3 5 10" }, { "vanilla", "PRIEST", "banner", "2 4" },
 	-- A pair only where the client has every buff it is about.

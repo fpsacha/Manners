@@ -49,9 +49,9 @@
 -- Shaped), and one that rests on the asker having opened the trade and set
 -- the box in the seventh slot first, which the prompt cannot see coming.
 --
--- Each kind has a switch under "People who ask me in chat", off until ticked
--- (sources.courtesyRefresh, courtesyPortals, courtesyHealthstones,
--- courtesySummons), shown for the class that has it on this client.
+-- Each kind has a switch under "People who ask me in chat", off until it is
+-- turned on, shown for the class that has it on this client: in the profile's
+-- `sources` for portals, healthstones and summons, in its `services` for the rest.
 
 local api = assert(MannersAPI, "Manners is required")
 local ns = assert(api:ModuleContext("services"), "Manners module API is missing")
@@ -80,7 +80,7 @@ ns.Courtesy = Courtesy
 ---------------------------------------------------------------------------
 
 local RUNE_OF_PORTALS, SOUL_SHARD = 17032, 6265
-local LIGHT_FEATHER, FISH_OIL = 17056, 17058
+local FISH_OIL = 17058
 
 local VANILLA_WATER = {
 	{ spell = 10140, level = 55, items = { 8079 } },
@@ -114,11 +114,16 @@ local VANILLA_SOULSTONES = {
 	{ spell = 20752, item = 16892, aura = 20762 },
 	{ spell = 693, item = 5232, aura = 20707 },
 }
-local CLASSIC_UTILITIES = {
-	slowfall = { spell = 130, aura = 130, reagent = LIGHT_FEATHER, targeted = true },
-	levitate = { spell = 1706, aura = 1706, reagent = LIGHT_FEATHER, targeted = true },
-	waterwalking = { spell = 546, aura = 546, reagent = FISH_OIL, targeted = true },
-}
+-- Forever, Classic Era and Burning Crusade have no Slow Fall (130) nor Levitate
+-- (1706) to give: there both reach the caster alone (SpellEffect's target 1,
+-- SpellMisc's range 1; 1.60.1.71542, 1.15.9.71313, 2.5.6.71321), and a press for
+-- somebody else would float you for a feather. Water Walking is cast at anybody
+-- friendly (target 21) on every client.
+local CLASSIC_WATER_WALKING = { spell = 546, aura = 546, reagent = FISH_OIL, targeted = true }
+
+-- `groupOnly`: cast at your party or raid alone (SpellEffect's target 57, or the
+-- spell's own words: "the target party or raid member"), so nobody else is
+-- offered it, and no shard goes on a stone for them.
 
 -- `rows` first, then the rest of `more`: a later client's ranks over an
 -- earlier one's.
@@ -163,7 +168,6 @@ SETS.vanilla = {
 	MAGE = {
 		water = { rows = ERA_WATER },
 		food = { rows = VANILLA_FOOD },
-		slowfall = CLASSIC_UTILITIES.slowfall,
 		portal = { spells = { 10059, 11416, 11419, 11417, 11418, 11420 }, reagent = RUNE_OF_PORTALS },
 	},
 	WARLOCK = {
@@ -171,8 +175,7 @@ SETS.vanilla = {
 		summon = { spell = 698, reagent = SOUL_SHARD },
 		soulstone = { rows = VANILLA_SOULSTONES, reagent = SOUL_SHARD, targeted = true },
 	},
-	PRIEST = { levitate = CLASSIC_UTILITIES.levitate },
-	SHAMAN = { waterwalking = CLASSIC_UTILITIES.waterwalking },
+	SHAMAN = { waterwalking = CLASSIC_WATER_WALKING },
 }
 -- Forever's are Classic Era's: the same ranks, items, rune and shard in its
 -- own tables (1.60.1.70790).
@@ -184,7 +187,6 @@ SETS.tbc = {
 			{ spell = 37420, level = 60, items = { 30703 } },
 		}, VANILLA_WATER) },
 		food = { rows = Over({ { spell = 33717, level = 65, items = { 22019 } } }, VANILLA_FOOD) },
-		slowfall = CLASSIC_UTILITIES.slowfall,
 		portal = { spells = { 10059, 11416, 11419, 32266, 33691, 49360, 11417, 11418, 11420, 32267, 35717, 49361 },
 			reagent = RUNE_OF_PORTALS },
 	},
@@ -198,16 +200,15 @@ SETS.tbc = {
 			VANILLA_STONES), cast = 29893, castReagent = SOUL_SHARD, reagent = SOUL_SHARD, helpers = 2, castLevel = 60 },
 		summon = { spell = 698, reagent = SOUL_SHARD },
 		soulstone = { rows = Over({ { spell = 27238, item = 22116, aura = 27239 } }, VANILLA_SOULSTONES),
-			reagent = SOUL_SHARD, targeted = true },
+			reagent = SOUL_SHARD, targeted = true, groupOnly = true },
 	},
-	PRIEST = { levitate = CLASSIC_UTILITIES.levitate },
-	SHAMAN = { waterwalking = CLASSIC_UTILITIES.waterwalking },
+	SHAMAN = { waterwalking = CLASSIC_WATER_WALKING },
 }
 SETS.mists = {
 	MAGE = {
 		water = { rows = MISTS_REFRESHMENT },
 		food = { rows = MISTS_REFRESHMENT },
-		slowfall = { spell = 130, aura = 130, targeted = true },
+		slowfall = { spell = 130, aura = 130, targeted = true, groupOnly = true },
 		portal = { spells = { 10059, 11416, 11419, 32266, 33691, 49360, 11417, 11418, 11420, 32267, 35717, 49361,
 			53142, 88345, 88346, 132620, 132626 } },
 	},
@@ -216,16 +217,18 @@ SETS.mists = {
 		-- the Soulwell.
 		healthstone = { cast = 29893 },
 		summon = { spell = 698 },
-		soulstone = { spell = 20707, aura = 20707, targeted = true },
+		soulstone = { spell = 20707, aura = 20707, targeted = true, groupOnly = true },
 	},
-	PRIEST = { levitate = { spell = 1706, aura = 1706, targeted = true } },
+	-- Levitate's own id lands no aura (its one effect is a dummy): these are the
+	-- ones somebody floating wears (SpellEffect, 5.5.4.71317).
+	PRIEST = { levitate = { spell = 1706, auras = { 111758, 111759 }, targeted = true, groupOnly = true } },
 	SHAMAN = { waterwalking = { spell = 546, aura = 546, targeted = true } },
 }
 SETS.mainline = {
 	MAGE = {
 		water = { rows = RETAIL_REFRESHMENT },
 		food = { rows = RETAIL_REFRESHMENT },
-		slowfall = { spell = 130, aura = 130, targeted = true },
+		slowfall = { spell = 130, aura = 130, targeted = true, groupOnly = true },
 		-- Midnight's Silvermoon City ahead of the Burning Crusade's, the
 		-- Broken Isles' Dalaran after Northrend's: a request naming a city
 		-- with two portals is answered with the first of them learned.
@@ -236,9 +239,10 @@ SETS.mainline = {
 	WARLOCK = {
 		healthstone = { cast = 29893 },
 		summon = { spell = 698 },
-		soulstone = { spell = 20707, aura = 20707, targeted = true },
+		soulstone = { spell = 20707, aura = 20707, targeted = true, groupOnly = true },
 	},
-	PRIEST = { levitate = { spell = 1706, aura = 1706, targeted = true } },
+	-- As on Mists, by retail's ids (SpellEffect, 12.1.7.71586).
+	PRIEST = { levitate = { spell = 1706, auras = { 111759, 252620 }, targeted = true, groupOnly = true } },
 	SHAMAN = { waterwalking = { spell = 546, aura = 546, targeted = true } },
 }
 
@@ -282,12 +286,17 @@ local function Config(name, create)
 	return config
 end
 
+-- Whether the profile's `sources` have it on: portals, healthstones and summons
+-- keep their switch there, and an old profile the one water and food shared.
+local function SourceOn(name)
+	local profile = Profile()
+	return profile ~= nil and profile.sources ~= nil and profile.sources[LEGACY[name] or SETTING[name]] == true
+end
+
 local function ServiceOn(name)
 	local config = Config(name, false)
 	if config and config.enabled ~= nil then return config.enabled == true end
-	local profile = Profile()
-	local old = profile and profile.sources and profile.sources[LEGACY[name] or SETTING[name]]
-	return old == true
+	return SourceOn(name)
 end
 
 function Courtesy.ServiceOn(name)
@@ -311,7 +320,11 @@ end
 
 function Courtesy.SetServiceOn(name, enabled)
 	if not SETTING[name] then return false end
-	Courtesy.SetServiceSetting(name, "enabled", enabled == true)
+	-- On again where `sources` have it on: as it was before it went off, /say with
+	-- it (ChatAllowed).
+	local value = enabled == true
+	if value and SourceOn(name) then value = nil end
+	Courtesy.SetServiceSetting(name, "enabled", value)
 	if api and api.RefreshPrompt then api:RefreshPrompt() end
 	return true
 end
@@ -373,30 +386,42 @@ end
 -- the names people ask by
 --
 -- Lower case, apostrophes dropped, as Requests.lua's Words leaves a message.
--- A name of one word is a nickname ("water", "hs"): beside it every other
--- word has to be a small one. English, and the words of the languages the
--- reader already knows a please in; the spell's own name on this client is
--- added to each (Aliases).
+-- A name of one word ("healthstone", "hs"): beside it every other word has to be
+-- a small one. English, and the words of the languages the reader already knows
+-- a please in; the spell's own name on this client is added to each, and the
+-- items' (Asks).
 ---------------------------------------------------------------------------
 
--- Not "drink": "need to drink" is somebody sitting down with their own.
-local NAMES = {
-	water = { "water", "waters", "mage water", "wasser", "eau", "agua", "acqua",
-		"água", "вода", "воды", "водички", "물", "求水", "要水", "来点水", "來點水", "给点水", "給點水" },
-	food = { "food", "foods", "mage food", "bread", "essen", "brot", "nourriture", "bouffe", "comida",
-		"pan", "cibo", "еда", "хлеб", "음식", "빵", "求面包", "求麵包", "求吃的", "来点面包", "來點麵包" },
-	healthstone = { "hs", "healthstone", "healthstones", "health stone", "cookie", "cookies",
-		"gesundheitsstein", "pierre de soins", "piedra de salud", "pietra della salute", "pedra de vida", "pedra da vida",
-		"камень здоровья", "생명석", "생석", "糖", "求糖", "来个糖", "來個糖", "治疗石", "治療石" },
-	soulstone = { "soulstone", "soul stone", "soulstone pls", "камень души", "영혼석", "灵魂石", "靈魂石" },
-	slowfall = { "slow fall", "slowfall", "chute lente", "caída lenta", "caduta lenta", "sanfter fall",
-		"착지" },
+-- What each is called in full, which counts whatever "Words that count" says.
+local FULL = {
+	water = { "mage water", "conjured water" },
+	food = { "mage food", "conjured food" },
+	healthstone = { "healthstone", "healthstones", "health stone", "health stones", "gesundheitsstein", "pierre de soins",
+		"piedra de salud", "pietra della salute", "pedra de vida", "pedra da vida", "камень здоровья", "생명석",
+		"治疗石", "治療石" },
+	soulstone = { "soulstone", "soul stone", "камень души", "영혼석", "灵魂石", "靈魂石" },
+	slowfall = { "slow fall", "slowfall", "chute lente", "caída lenta", "caduta lenta", "sanfter fall", "착지" },
 	levitate = { "levitate", "levitation", "lévitation", "levitación", "levitazione", "levitieren", "공중 부양",
 		"漂浮术", "漂浮術" },
-	waterwalking = { "water walking", "water walk", "walk on water", "eau marchante", "caminar sobre el agua",
-		"camminare sull'acqua", "wasserwandeln", "수면 걷기", "水上行走", "水上行走" },
-	summon = { "summon", "summons", "summ", "sum", "beschwörung", "beschwören", "invocation", "invoc",
-		"invocación", "invocar", "evocazione", "evocação", "призыв", "призови", "소환", "求拉", "拉我", "拉一下" },
+	waterwalking = { "water walking", "eau marchante", "caminar sobre el agua", "camminare sull'acqua",
+		"wasserwandeln", "수면 걷기", "水上行走" },
+	summon = { "summon", "summons", "beschwörung", "invocation", "invocación", "evocazione", "evocação", "призыв",
+		"소환" },
+}
+
+-- The everyday words for it, which a player may leave out (Full names only).
+-- Not "drink": "need to drink" is somebody sitting down with their own.
+local SHORT = {
+	water = { "water", "waters", "wasser", "eau", "agua", "acqua",
+		"água", "вода", "воды", "водички", "물", "求水", "要水", "来点水", "來點水", "给点水", "給點水" },
+	food = { "food", "foods", "bread", "essen", "brot", "nourriture", "bouffe", "comida",
+		"pan", "cibo", "еда", "хлеб", "음식", "빵", "求面包", "求麵包", "求吃的", "来点面包", "來點麵包" },
+	healthstone = { "hs", "cookie", "cookies", "생석", "糖", "求糖", "来个糖", "來個糖" },
+	-- Two words together are read inside a longer sentence ("soulstone pls on me"),
+	-- where "soulstone" alone, beside words that are not small, is not (Named).
+	soulstone = { "soulstone pls" },
+	waterwalking = { "water walk", "walk on water" },
+	summon = { "summ", "sum", "beschwören", "invoc", "invocar", "призови", "求拉", "拉我", "拉一下" },
 }
 
 -- What stands for "portal" beside a city's name, in any order: "port to org",
@@ -511,11 +536,19 @@ function Courtesy.Kinds()
 	return out
 end
 
--- A healthstone made at a Soulwell rather than traded (Mists, retail), for
--- the option's words.
-function Courtesy.FromSoulwell()
-	local set = MySet()
-	return set ~= nil and set.healthstone ~= nil and set.healthstone.cast ~= nil
+-- For the options' words. Where a healthstone comes from here: a Soulwell (Mists,
+-- retail), a stone made and traded (Forever, Classic Era), or both (Burning
+-- Crusade).
+function Courtesy.StonesFrom()
+	local kind = (MySet() or {}).healthstone
+	return kind ~= nil and kind.cast ~= nil, kind ~= nil and kind.rows ~= nil
+end
+
+-- Whether a Soulstone is a stone made and used, not a spell cast at them, and
+-- whether it is for your party or raid alone.
+function Courtesy.SoulstoneFrom()
+	local kind = (MySet() or {}).soulstone
+	return kind ~= nil and kind.rows ~= nil, kind ~= nil and kind.groupOnly == true
 end
 
 local function Switched(name)
@@ -572,7 +605,8 @@ function Courtesy.AuditData()
 					level = row.level }
 			end
 			out.services[name] = {
-				setting = setting, spell = kind.spell, cast = kind.cast, aura = kind.aura,
+				setting = setting, spell = kind.spell, cast = kind.cast, aura = kind.aura, auras = kind.auras,
+				groupOnly = kind.groupOnly,
 				spells = kind.spells, reagent = kind.reagent, castReagent = kind.castReagent, helpers = kind.helpers, castLevel = kind.castLevel,
 				targeted = kind.targeted, rows = rows,
 			}
@@ -707,17 +741,21 @@ local function Asks(Words)
 				end
 			else
 				local ask = { key = "courtesy:" .. name, name = name, names = {} }
+				for _, entry in ipairs(FULL[name] or {}) do split(ask.names, entry) end
 				if Courtesy.ServiceSetting(name, "matching", "aliases") == "aliases" then
-					for _, entry in ipairs(NAMES[name] or {}) do split(ask.names, entry) end
+					for _, entry in ipairs(SHORT[name] or {}) do split(ask.names, entry) end
 				end
-				-- The spell's own name on this client, every rank's.
+				-- The spell's own name on this client, every rank's, and the name of
+				-- everything it makes: "major healthstone" is somebody naming one.
 				local seen = {}
+				local function own(called)
+					if type(called) ~= "string" or seen[called] then return end
+					seen[called] = true
+					split(ask.names, called)
+				end
 				for _, row in ipairs(kind.rows or { { spell = kind.cast or kind.spell } }) do
-					local own = ns.SpellNameFor(row.spell)
-					if type(own) == "string" and not seen[own] then
-						seen[own] = true
-						split(ask.names, own)
-					end
+					own(ns.SpellNameFor(row.spell))
+					for _, item in ipairs(row.items or { row.item }) do own(ns.ReagentName(item)) end
 				end
 				asks[#asks + 1] = ask
 			end
@@ -979,10 +1017,12 @@ end
 
 local function ChatAllowed(name, st)
 	if st.targeted then return true end
-	-- Old shared switches keep their broad, visible-player behaviour. Once
-	-- the Services page has written a policy, its three request sources are
-	-- independent instead.
-	if Config(name, false) == nil then return true end
+	-- The switches kept in `sources` answer anybody in sight, /say and /yell with
+	-- them, until Requests I accept says otherwise; a service with a switch of its
+	-- own answers its three sources from the start. A choice about fights, places,
+	-- words or cities is no word on who may ask, and changes neither.
+	local config = Config(name, false)
+	if config == nil or (config.scopes == nil and config.enabled == nil) then return true end
 	local channel = st.channel
 	if GROUP_CHANNELS[channel] and Scope(name, "group") then return true end
 	if channel == "WHISPER" and Scope(name, "whisper") then return true end
@@ -1008,37 +1048,35 @@ local function Policy(name, set, st)
 	return not InstanceAllowed(name) and "instance" or nil
 end
 
-local function ItemReady(item, withCooldown)
+local function ItemReady(item)
 	local usable = C_Item and C_Item.IsUsableItem
 	if type(usable) ~= "function" then usable = _G.IsUsableItem end
-	if type(usable) == "function" and plain(usable(item)) ~= true then return false end
-	if withCooldown then
-		local cooldown = C_Container and C_Container.GetItemCooldown
-		if type(cooldown) ~= "function" then cooldown = _G.GetItemCooldown end
-		if type(cooldown) == "function" then
-			local rawStart, rawDuration = cooldown(item)
-			local secret = _G.issecretvalue
-			if type(secret) == "function" and (secret(rawStart) == true or secret(rawDuration) == true) then
-				return false
-			end
-			local start, duration = plain(rawStart), plain(rawDuration)
-			if type(start) == "number" and type(duration) == "number" and start > 0 and duration > 2
-				and start + duration > GetTime() then
-				return false
-			end
-		end
-	end
-	return true
+	return type(usable) ~= "function" or plain(usable(item)) == true
+end
+
+-- Whether an item is on a cooldown longer than the global one, held in the bags or
+-- not: it is asked by the item's id, and the Soulstones share one. A cooldown the
+-- client withholds is taken for one that runs.
+local function ItemCooling(item)
+	local cooldown = C_Container and C_Container.GetItemCooldown
+	if type(cooldown) ~= "function" then cooldown = _G.GetItemCooldown end
+	if type(cooldown) ~= "function" then return false end
+	local rawStart, rawDuration = cooldown(item)
+	local secret = _G.issecretvalue
+	if type(secret) == "function" and (secret(rawStart) == true or secret(rawDuration) == true) then return true end
+	local start, duration = plain(rawStart), plain(rawDuration)
+	return type(start) == "number" and type(duration) == "number" and start > 0 and duration > 2
+		and start + duration > GetTime()
 end
 
 -- How many of a row's items the bags hold, and the first of them held. With
 -- `level`, only the items somebody of that level can use, where the row says
 -- what each asks (`needs`).
-local function Held(row, level, withCooldown)
+local function Held(row, level)
 	local total, first = 0, nil
 	local needs = level and row.needs
 	for _, item in ipairs(row.items) do
-		if ItemReady(item, withCooldown) then
+		if ItemReady(item) then
 			local count = ns.ReagentCount(item)
 			if needs and (needs[item] or 0) > level then count = 0 end
 			if type(count) == "number" and count > 0 then
@@ -1105,6 +1143,17 @@ local function AuraUp(unit, id)
 	return aura ~= nil
 end
 
+-- Whether they carry what this service gives: true, false, or nil where one of the
+-- ids cannot be read.
+local function Carries(unit, kind)
+	if not kind.auras then return AuraUp(unit, kind.aura or kind.spell) end
+	for _, id in ipairs(kind.auras) do
+		local up = AuraUp(unit, id)
+		if up ~= false then return up end
+	end
+	return false
+end
+
 -- What the /cast line names for a rank: the spell's name, with its rank
 -- where a higher one of the same name is learned ("Conjure Water(Rank 3)":
 -- the game casts the best rank of a bare name), and "()" after a name that
@@ -1146,6 +1195,7 @@ local function Plan(key, set, unit, inGroup, st)
 	local kind = name and set[name]
 	local refused = Policy(name, set, st)
 	if refused then return nil, refused end
+	if kind.groupOnly and not inGroup then return nil, "group" end
 	local sighted = plain(UnitIsVisible and UnitIsVisible(unit)) ~= false
 
 	if kind.spells then
@@ -1188,7 +1238,7 @@ local function Plan(key, set, unit, inGroup, st)
 		local spell = kind.spell
 		if not Known(spell) then return nil, "off" end
 		if kind.targeted then
-			local up = AuraUp(unit, kind.aura or spell)
+			local up = Carries(unit, kind)
 			if up == nil then return nil, "read" end
 			if up then return nil, "up" end
 		elseif not inGroup then
@@ -1211,8 +1261,14 @@ local function Plan(key, set, unit, inGroup, st)
 			if up == nil then return nil, "read" end
 			if up then return nil, "up" end
 		end
+		-- Every Soulstone shares half an hour's cooldown and one is all the game lets
+		-- you carry (ItemEffect's category 831, ItemSparse's MaxCount): while it runs
+		-- there is no stone to use, and another could not be made or not be used.
 		for _, row in ipairs(kind.rows or {}) do
-			if Known(row.spell) and ItemReady(row.item, true) and (ns.ReagentCount(row.item) or 0) > 0 then
+			if Known(row.spell) and ItemCooling(row.item) then return nil, "cooldown" end
+		end
+		for _, row in ipairs(kind.rows or {}) do
+			if Known(row.spell) and ItemReady(row.item) and (ns.ReagentCount(row.item) or 0) > 0 then
 				local range = C_Item and C_Item.IsItemInRange
 				if type(range) ~= "function" then range = _G.IsItemInRange end
 				if type(range) == "function" and plain(range(row.item, unit)) ~= true then
@@ -1525,7 +1581,7 @@ function Courtesy.Macro(entry, target)
 		return lines, restore, record
 	elseif plan.stage == "item" then
 		local lines, restore, record = target(entry, text)
-		lines[2] = "/use item:" .. plan.item
+		lines[2] = "/use " .. (record.guarded and "[help] " or "") .. "item:" .. plan.item
 		return lines, restore, record
 	elseif plan.stage == "targetcast" then
 		return target(entry, text)
@@ -1675,11 +1731,11 @@ local eventFrame
 
 -- The service given once a trade Manners put something in goes through: not
 -- when the items are laid in it, which either side can still call off. `given`
--- is that trade: who it is with and the kinds in it. The game says a trade is
+-- is that trade: who it is with, the kinds in it, and what it answered, to be put
+-- back if it is called off (TakeBack). The game says a trade is
 -- done with one line, "Trade complete.", whose name is ERR_TRADE_COMPLETE
 -- (GlobalStrings, 1.60.1.71427) in UI_INFO_MESSAGE; its three events are in the
--- event list of every client and registered only while there is such a trade,
--- and only while a module listens for it.
+-- event list of every client and registered only while there is such a trade.
 local given
 local TRADE_EVENTS = { "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE" }
 local function WatchTrade(on)
@@ -1707,14 +1763,57 @@ local function KindOf(item)
 	return nil
 end
 
-local function NoteTrade(kinds, name)
-	if not api:Listening("Service.Given") then return end
+-- `request` and the `keys` of it the items answered, and `who` is left alone since.
+local function NoteTrade(kinds, name, request, keys, who)
 	if not given then
-		given = { kinds = {} }
+		given = { kinds = {}, answered = {} }
 		WatchTrade(true)
 	end
-	given.name = ns.UnitFullName("NPC") or name
+	given.name, given.who = ns.UnitFullName("NPC") or name, who
 	for kind in pairs(kinds) do given.kinds[kind] = true end
+	given.answered[#given.answered + 1] = { request = request, keys = keys }
+end
+
+-- The trade was called off: the items are back in the bags, so what they were for
+-- is asked for again, half a minute at least, and your target may be offered
+-- them at once. Not over something they have asked for since (Requests.lua keeps
+-- one request a person). Two requests answered in the one window come back as one,
+-- the last they made (`back`), which is why it is read from the end.
+local function TakeBack(trade)
+	local list, now = ns.standingRequests, GetTime()
+	if trade.who ~= nil then rest[trade.who] = nil end
+	aimed.at = nil
+	local back
+	for i = #trade.answered, 1, -1 do
+		local each = trade.answered[i]
+		local request = each.request
+		if type(request) == "table" and not request.targeted and type(list) == "table" then
+			local stands, newer = false, false
+			for _, other in ipairs(list) do
+				if other == request or other == back then
+					stands = true
+				elseif other.guid and request.guid and other.guid == request.guid
+					or not (other.guid and request.guid) and SameName(other.short, request.short) then
+					newer = true
+				end
+			end
+			if not newer then
+				back = back or request
+				for key in pairs(each.keys) do back.keys[key] = true end
+				back.expires = math.max(back.expires or 0, now + 30)
+				-- In a fight it is held as one that stood at the start is, once
+				-- (Requests.lua, HoldRequestsForFight): it was in the window then.
+				if InCombatLockdown() and not back.held then back.fight = true end
+				if not stands then list[#list + 1] = back end
+			end
+		end
+	end
+end
+
+local function CalledOff()
+	local trade = given
+	ForgetTrade()
+	if trade and trade.closed then TakeBack(trade) end
 end
 
 -- What is still in it as one side accepts: the player may have taken an item
@@ -1742,10 +1841,12 @@ function Courtesy.TradeEvent(event, first, second)
 	if event == "TRADE_ACCEPT_UPDATE" then
 		if plain(first) == 1 or plain(second) == 1 then Recount() end
 	elseif event == "TRADE_CLOSED" then
-		-- The game's line about it may come after: a moment for it.
+		-- The game's line about it may come after: a moment for it. None, and the
+		-- trade was called off.
 		local mine = given
+		mine.closed = true
 		_G.C_Timer.After(1, function()
-			if given == mine then ForgetTrade() end
+			if given == mine then CalledOff() end
 		end)
 	elseif event == "UI_INFO_MESSAGE" then
 		local id, text, name = plain(first), plain(second), _G.GetGameMessageInfo
@@ -1887,13 +1988,14 @@ end
 -- healthstone is one item.
 function Hand(request, key, item, name)
 	local count, first = 0, item
-	local kinds = {}
+	local kinds, keys = {}, {}
 	if key == "courtesy:water" or key == "courtesy:food" then
 		local level = plain(UnitLevel("NPC"))
 		if type(level) ~= "number" or level < 1 then level = type(request) == "table" and request.level or nil end
 		local served, one
 		count, served, one = Fill(request, level, Filling(key) and 6 or 1)
 		for each in pairs(served) do
+			if request.keys[each] then keys[each] = true end
 			Serve(request, each)
 			kinds[Both(MySet()) and "water" or each:match("^courtesy:(%a+)")] = true
 		end
@@ -1903,7 +2005,7 @@ function Hand(request, key, item, name)
 		if count == 0 and not (type(request) == "table" and request.targeted) then Serve(request, key) end
 	else
 		if Place(item) then
-			count = 1
+			count, keys[key] = 1, true
 			Serve(request, key)
 		end
 	end
@@ -1912,12 +2014,13 @@ function Hand(request, key, item, name)
 	-- request's person as well.
 	local who = type(request) == "table" and (request.who or request.guid) or nil
 	if count > 0 then
-		Rest(who or plain(UnitGUID("NPC")) or (type(request) == "table" and request.name) or name, GetTime())
+		who = who or plain(UnitGUID("NPC")) or (type(request) == "table" and request.name) or name
+		Rest(who, GetTime())
 	end
 	if count > 0 and type(request) == "table" and aimed.request == request then aimed.request = nil end
 	-- In the window, which is as far as Manners goes: given once the trade goes
 	-- through (TradeEvent). One that opened with nothing put in it is none.
-	if count > 0 then NoteTrade(kinds, name) end
+	if count > 0 then NoteTrade(kinds, name, request, keys, who) end
 	local db = addon.db and addon.db.profile
 	if count > 0 and db and db.verbose then
 		if count == 1 then
@@ -2014,7 +2117,8 @@ end
 local listening = false
 local function OnEvent(_, event, unit, second, spellId)
 	if event == "TRADE_SHOW" then
-		ForgetTrade()
+		-- One closed a moment ago and opened again: called off, and asked for still.
+		CalledOff()
 		ns.Guard("courtesy trade", Courtesy.TradeOpened)
 	elseif event == "TRADE_ACCEPT_UPDATE" or event == "TRADE_CLOSED" or event == "UI_INFO_MESSAGE" then
 		ns.Guard("courtesy trade", Courtesy.TradeEvent, event, unit, second)

@@ -442,10 +442,10 @@ do
 	local control = H.findOption(ns.optionsTable, "servicesModule")
 	if not control then fail(scenario, "the Services page has no module switch") end
 	Mock.knownSpells = Mock.knownSpells or {}
-	Mock.knownSpells[130] = true
+	Mock.knownSpells[11417] = true
 	ns.db.profile.sources.asked = true
-	ns.Courtesy.SetServiceOn("slowfall", true)
-	ns.Courtesy.SetScope("slowfall", "group", true)
+	ns.Courtesy.SetServiceOn("portal", true)
+	ns.Courtesy.SetScope("portal", "group", true)
 	ns.Guard("probe", ns.ProbeCapabilities)
 	ns.Courtesy.Forget()
 	ns.Courtesy.Sync()
@@ -454,22 +454,22 @@ do
 		fail(scenario, "Services was not live before its switch went off")
 	end
 	ns.standingRequests[#ns.standingRequests + 1] = {
-		keys = { ["courtesy:slowfall"] = true }, name = "Service Only",
+		keys = { ["courtesy:portal:11417"] = true }, name = "Service Only",
 	}
 	ns.standingRequests[#ns.standingRequests + 1] = {
-		keys = { ["courtesy:slowfall"] = true, intellect = "single" }, name = "Mixed Request",
+		keys = { ["courtesy:portal:11417"] = true, intellect = "single" }, name = "Mixed Request",
 	}
 	local inFlight = {
 		name = "In Flight", expires = GetTime() + 60,
-		keys = { ["courtesy:slowfall"] = true },
+		keys = { ["courtesy:portal:11417"] = true },
 	}
 	local served = 0
 	MannersAPI:RegisterCallback("Service.Given", function() served = served + 1 end)
 	ns.Courtesy.Pressed({
 		name = "In Flight",
 		courtesy = {
-			request = inFlight, stage = "cast", key = "courtesy:slowfall",
-			spell = 130, buffKey = "courtesy:slowfall",
+			request = inFlight, stage = "cast", key = "courtesy:portal:11417",
+			spell = 11417, buffKey = "courtesy:portal:11417",
 		},
 	}, { isBar = true }, GetTime())
 	control.set(nil, false)
@@ -480,7 +480,7 @@ do
 	if serviceFrame.events and next(serviceFrame.events) then
 		fail(scenario, "Services kept its request-event frame live")
 	end
-	local retiredService = { name = "Service Only", buff = { key = "courtesy:slowfall" },
+	local retiredService = { name = "Service Only", buff = { key = "courtesy:portal:11417" },
 		courtesy = {}, reason = "asked" }
 	if not ns.Prompt.lib.Retired(retiredService, GetTime()) then
 		fail(scenario, "a suspended Services entry could survive the prompt hold")
@@ -494,7 +494,7 @@ do
 		fail(scenario, "the prompt hold kept a suspended Services entry over a live core entry")
 	end
 	state.heldEntry, state.heldAt = oldHeld, oldAt
-	if #ns.standingRequests ~= 1 or ns.standingRequests[1].keys["courtesy:slowfall"] ~= nil
+	if #ns.standingRequests ~= 1 or ns.standingRequests[1].keys["courtesy:portal:11417"] ~= nil
 		or ns.standingRequests[1].keys.intellect ~= "single" then
 		fail(scenario, "suspending Services did not drop only its own standing request keys")
 	end
@@ -510,8 +510,8 @@ do
 	if ns.Courtesy.frame ~= serviceFrame or not (serviceFrame.events and next(serviceFrame.events)) then
 		fail(scenario, "Services did not resume on its existing frame")
 	end
-	ns.Courtesy.CastWentOut(130)
-	if served ~= 0 or inFlight.keys["courtesy:slowfall"] ~= true then
+	ns.Courtesy.CastWentOut(11417)
+	if served ~= 0 or inFlight.keys["courtesy:portal:11417"] ~= true then
 		fail(scenario, "a service cast from before suspension completed after resume")
 	end
 	rawset(_G, "C_AddOns", realC)

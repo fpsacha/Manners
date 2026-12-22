@@ -35,14 +35,14 @@ mutate("Prompt/Press.lua",
        expect="a press the scan had just found out of reach still armed a cast", script=S)
 
 mutate("Prompt/Macro.lua",
-       "local guard = entry.reason ~= \"self\" and not entry.inGroup and not entry.courtesy and HelpReads()",
+       "local guard = entry.reason ~= \"self\" and not entry.inGroup and lands and HelpReads()",
        "local guard = false",
        "passer-reach: guard forced off",
        expect="a cast at a stranger carried no [help]", script=S)
 
 mutate("Prompt/Macro.lua",
-       "local guard = entry.reason ~= \"self\" and not entry.inGroup and not entry.courtesy and HelpReads()",
-       "local guard = entry.reason ~= \"self\" and not entry.courtesy and HelpReads()",
+       "local guard = entry.reason ~= \"self\" and not entry.inGroup and lands and HelpReads()",
+       "local guard = entry.reason ~= \"self\" and lands and HelpReads()",
        "passer-reach: guard extended to inGroup",
        expect="got the guarded cast", script=S)
 
