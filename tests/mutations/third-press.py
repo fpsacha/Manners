@@ -30,7 +30,7 @@ mutate(FIGHT,
        "third-press: a press in the rest steps all the same",
        expect=QUICK, script=S)
 mutate(FIGHT,
-       "\tif left > 0 then self:SetAttribute(\"state-mannersbeat\", 0) end\n",
+       "\t\tself:SetAttribute(\"state-mannersbeat\", 0)\n",
        "",
        "third-press: the clock beats once and the rest never ends",
        expect=QUICK, script=S)
@@ -39,6 +39,32 @@ mutate(FIGHT,
        " and held > %d - 100 then\n",
        "third-press: a round whose clock stands still keeps the key dead",
        expect="third-press: a round whose clock never runs still gives the key back", script=S)
+MODIFIED = "third-press: a prompt key with shift in it spends nobody else's turn"
+mutate(FIGHT,
+       " and 2 or 1)\n",
+       " and 2 or 2)\n",
+       "third-press: Shift going down or up takes a whole look off the rest",
+       expect=MODIFIED, script=S)
+mutate(FIGHT,
+       "\tself:SetAttribute(\"manners-mods\", mods)\n",
+       "",
+       "third-press: the clock never notes what is held now",
+       expect=MODIFIED, script=S)
+mutate(FIGHT,
+       " + (IsControlKeyDown() and 2 or 0)",
+       "",
+       "third-press: Ctrl is not one of the keys that wake the clock",
+       expect="third-press: a prompt key with ctrl in it spends nobody else's turn", script=S)
+mutate(FIGHT,
+       " + (IsAltKeyDown() and 4 or 0)",
+       "",
+       "third-press: Alt is not one of the keys that wake the clock",
+       expect="third-press: a prompt key with alt in it spends nobody else's turn", script=S)
+mutate(FIGHT,
+       "\tself:SetAttribute(\"manners-held\", nil)\n\tif left > 0 then\n",
+       "\tif left > 0 then\n",
+       "third-press: presses held back are counted past a look of the clock",
+       expect="third-press: the prompt on the mouse wheel spends nobody else's turn", script=S)
 mutate("Prompt/Press.lua",
        "\t\tand Prompt:FightPressHeld() then\n",
        "\t\tand false then\n",
@@ -67,9 +93,24 @@ mutate(FIGHT,
        expect=RAID, script=S)
 SPENT = "third-press: with the round over the prompt steps back and lets clicks through"
 mutate(FIGHT,
-       "\tif i > n then self:EnableMouse(false) end\n",
+       "\t\tif prompt then prompt:EnableMouse(false) end\n",
        "",
        "third-press: a spent prompt goes on taking the clicks",
+       expect=SPENT, script=S)
+mutate(FIGHT,
+       "\telseif i > n then\n\t\tself:EnableMouse(false)\n",
+       "",
+       "third-press: with no clock a spent prompt goes on taking the clicks",
+       expect="third-press: with no clock a spent prompt lets the mouse go at once", script=S)
+mutate(FIGHT,
+       "\telseif i > n then\n\t\tself:EnableMouse(false)\n\tend\n",
+       "\tend\n\tif i > n then self:EnableMouse(false) end\n",
+       "third-press: the second click of a double-click falls through the prompt",
+       expect=SPENT, script=S)
+mutate("Prompt/Button.lua",
+       "\t\tif Prompt:FightRotaDone() then return end\n",
+       "",
+       "third-press: a cursor back on a spent prompt is held for after the mouse is gone",
        expect=SPENT, script=S)
 mutate(FIGHT,
        "\t\t\tif leave then leave(R.button) end\n",

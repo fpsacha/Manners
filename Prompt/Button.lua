@@ -475,6 +475,9 @@ do
 	end
 
 	local function OnEnter(self)
+		-- Its round of the fight over, it is about to let the mouse go, and no
+		-- leave would come for it (Fight.lua, SyncFightRota).
+		if Prompt:FightRotaDone() then return end
 		-- First, whatever the tooltip does: the cursor is on the panel, and
 		-- the hold and the fuse wait for it (see hovering). OnUpdate calls
 		-- this again only while the tooltip is ours, so still hovering. On a

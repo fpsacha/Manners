@@ -728,6 +728,9 @@ local RESTRICTED = {
 	string = string, math = math, table = table,
 	format = string.format, strmatch = string.match, strfind = string.find,
 	newtable = function(...) return { ... } end,
+	IsShiftKeyDown = function() return IsShiftKeyDown() end,
+	IsControlKeyDown = function() return IsControlKeyDown() end,
+	IsAltKeyDown = function() return IsAltKeyDown() end,
 	SecureCmdOptionParse = function(...) return SecureCmdOptionParse(...) end,
 	GetActionBarPage = function() return GetActionBarPage() end,
 	HasBonusActionBar = function() return HasBonusActionBar() end,
@@ -905,20 +908,21 @@ end
 
 -- The frames the clock has moved past since the last (Mock.advance alone draws
 -- none), so a snippet that puts its own state back is run again every 0.2 s of
--- them. Run before a wrapped click and with the timers. Once a frame writes
--- nothing, the ones after it would write nothing either.
+-- them, and one an event woke (the timer at 0) in the very next frame, from
+-- which the 0.2 s start afresh. Run before a wrapped click and with the timers.
+-- Once a frame writes nothing, the ones after it would write nothing either.
 local driverClock
 function Mock.stateDriverCatchUp()
 	local now = Mock.now
 	if not driverClock or driverClock > now then driverClock = now end
 	local wrote = true
-	-- An event puts the timer to 0, so the very next frame answers.
-	if now > driverClock and driverTimer <= 0 then Mock.stateDriverFrame(0) end
-	while wrote and driverClock + DRIVER_THROTTLE <= now + 1e-6 do
-		driverClock = driverClock + DRIVER_THROTTLE
-		wrote = Mock.stateDriverFrame(DRIVER_THROTTLE)
+	while wrote and driverClock < now and driverClock + driverTimer <= now + 1e-6 do
+		local wait = math.max(driverTimer, 0)
+		driverClock = driverClock + wait
+		wrote = Mock.stateDriverFrame(wait)
 	end
-	if not wrote then driverClock = now end
+	driverTimer = math.max(driverTimer - math.max(now - driverClock, 0) % DRIVER_THROTTLE, 0)
+	driverClock = now
 end
 
 do
@@ -926,7 +930,7 @@ do
 	function Mock.runTimers(seconds)
 		local done = runTimers(seconds)
 		Mock.stateDriverCatchUp()
-		Mock.stateDriverFrame(seconds or 0)
+		Mock.stateDriverFrame(0)
 		return done
 	end
 end

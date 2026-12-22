@@ -170,6 +170,64 @@ for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) d
 	end, { flavour = flavour, owed = flavour ~= "camelot" and {} or nil })
 end
 
+-- The clock is the client's own driver, and every press or release of Shift,
+-- Ctrl or Alt wakes a look of it early: with the prompt on SHIFT-F each tap took
+-- three beats off the rest, and the next person's turn went to the cooldown.
+local function frames(seconds)
+	for _ = 1, math.floor(seconds * 50 + 0.5) do
+		Mock.advance(0.02)
+		Mock.runTimers(0)
+	end
+end
+local function hold(mod, down)
+	Mock.modifiers[mod] = down
+	Mock.frameEvent("MODIFIER_STATE_CHANGED", "L" .. mod:upper(), down and 1 or 0)
+end
+for _, mod in ipairs({ "shift", "ctrl", "alt" }) do
+	with("third-press: a prompt key with " .. mod .. " in it spends nobody else's turn", function(ns, scenario)
+		Mock.gcdOnCast = 1.5
+		pull(ns)
+		local second = ns.Prompt:FightHeader():GetAttribute("manners-rota-2"):match("/target ([^\n]+)")
+		local before = #Mock.castLog
+		local function tap()
+			hold(mod, true)
+			frames(0.04)
+			Mock.pressBinding(BINDING)
+			frames(0.04)
+			hold(mod, false)
+			frames(0.16)
+		end
+		for _ = 1, 5 do tap() end
+		if #castsSince(before) ~= 1 then fail(scenario, #castsSince(before) .. " casts for five taps in a second") end
+		if aimed(ns) ~= second then
+			fail(scenario, "after five taps in a second the button is on " .. tostring(aimed(ns)) .. ", not on " .. tostring(second))
+		end
+		-- And the rest is over with the cooldown: the next tap is the next person's.
+		frames(0.34)
+		tap()
+		if #castsSince(before) ~= 2 then fail(scenario, #castsSince(before) .. " casts, the cooldown over and the key tapped again") end
+		release(ns)
+	end)
+end
+
+-- The key box takes the mouse wheel, which turns twenty notches a second: the
+-- count that frees a key whose clock stands still ran out while the clock ran.
+with("third-press: the prompt on the mouse wheel spends nobody else's turn", function(ns, scenario)
+	Mock.gcdOnCast = 1.5
+	pull(ns)
+	local second = ns.Prompt:FightHeader():GetAttribute("manners-rota-2"):match("/target ([^\n]+)")
+	local before = #Mock.castLog
+	for i = 0, 20 do
+		if i > 0 then Mock.advance(0.05) end
+		Mock.pressBinding(BINDING)
+	end
+	if #castsSince(before) ~= 1 then fail(scenario, #castsSince(before) .. " casts for a second of the wheel") end
+	if aimed(ns) ~= second then
+		fail(scenario, "after a second of the wheel the button is on " .. tostring(aimed(ns)) .. ", not on " .. tostring(second))
+	end
+	release(ns)
+end)
+
 -- Held back is not for ever: a driver that never looks again gives the key back.
 with("third-press: a round whose clock never runs still gives the key back", function(ns, scenario)
 	pull(ns)
@@ -252,18 +310,36 @@ with("third-press: with the round over the prompt steps back and lets clicks thr
 		Mock.pressBinding(BINDING)
 	end
 	if not ns.Prompt:FightRotaDone() then fail(scenario, "SKIPPED -- the round is not over") return end
-	if button._mouse ~= false then fail(scenario, "with nothing left to press the prompt still takes the mouse") end
-	if ns.Prompt.state.hovering then fail(scenario, "the prompt let the mouse go and still holds for the cursor") end
+	-- The second click of a double-click is the prompt's, not the world's behind it.
+	Mock.advance(0.3)
+	Mock.runTimers(0)
+	if button._mouse == false then fail(scenario, "a second click right after the last press falls through the prompt") end
+	if ns.Prompt.state.hovering then fail(scenario, "the prompt is done and still holds for the cursor") end
+	button:GetScript("OnLeave")(button)
+	button:GetScript("OnEnter")(button)
 	-- The last press's verdict is read at full strength first.
 	ns.Prompt:ShowOutcome("cast", "Cara Cole", "x")
 	if art:GetAlpha() < 0.9 then fail(scenario, "the last verdict is drawn at " .. tostring(art:GetAlpha())) end
 	settle(ns)
+	if button._mouse ~= false then fail(scenario, "with nothing left to press the prompt still takes the mouse") end
+	if ns.Prompt.state.hovering then fail(scenario, "the prompt let the mouse go and holds for a cursor that came back to it") end
 	if art:GetAlpha() > 0.5 then fail(scenario, "with nothing left on it the prompt stays at full strength, " .. tostring(art:GetAlpha())) end
 	release(ns)
 	ns.addon:Tick()
 	if button._mouse == false then fail(scenario, "after the fight the prompt takes no mouse") end
 	if art:GetAlpha() < 0.9 then fail(scenario, "after the fight the prompt is still drawn at " .. tostring(art:GetAlpha())) end
 end)
+
+with("third-press: with no clock a spent prompt lets the mouse go at once", function(ns, scenario)
+	pull(ns)
+	for _ = 1, 3 do
+		Mock.advance(2)
+		Mock.pressBinding(BINDING)
+	end
+	if not ns.Prompt:FightRotaDone() then fail(scenario, "SKIPPED -- the round is not over") return end
+	if ns.Prompt:GetButton()._mouse ~= false then fail(scenario, "with nothing left to press the prompt still takes the mouse") end
+	release(ns)
+end, { before = function() RegisterStateDriver = nil end })
 
 -- ------------------------------------------------ hidden after a /reload
 -- A header made inside a fight has read [combat] already, and the snippet that

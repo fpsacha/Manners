@@ -88,9 +88,9 @@
 -- driver looks again every 0.2 s and writes the state whenever it is not what
 -- it reads (resolveDriver), so a snippet that puts its own state back is run
 -- again at the next look: a clock that runs in a fight. After a step the
--- header rests for ROTA_REST of those beats (manners-rest), and a press in it
--- is held back whole: the pre-body answers false, so neither the click nor the
--- step runs. A press the cooldown of some other spell turned away, or a cast
+-- header rests for some of those looks (manners-rest, ROTA_REST), and a press
+-- in it is held back whole: the pre-body answers false, so neither the click
+-- nor the step runs. A press the cooldown of some other spell turned away, or a cast
 -- of your own, still moves on; whoever it passed over is offered again after
 -- the fight, as everybody still missing a buff is.
 --
@@ -156,8 +156,8 @@ local SNIPPET = [=[
 -- have left its later macros on the header.
 -- While the last step still rests the first half stops the press, counting how
 -- many it has (manners-held, which PostClick reads: FightPressHeld). Not more
--- than HELD_MAX in a row: should a client's driver never look again, the key
--- must not be dead for the fight.
+-- than HELD_MAX between two looks of the clock, which starts the count again:
+-- should a client's driver never look, the key must not be dead for the fight.
 local HELD_MAX = 8
 local ROTA_PRE = ([=[
 	if button ~= "LeftButton" or down == false then return end
@@ -181,29 +181,47 @@ local ROTA_POST = [=[
 	self:SetAttribute("macrotext", text)
 	if control:GetAttribute("manners-beats") then
 		control:SetAttribute("manners-rest", %d)
+		control:SetAttribute("manners-mods", %s)
 		control:SetAttribute("state-mannersbeat", 0)
+	elseif i > n then
+		self:EnableMouse(false)
 	end
-	if i > n then self:EnableMouse(false) end
 ]=]
--- The rest after a step, in looks of the state driver (0.2 s): the next look
--- comes early, since the press's own /target and hand-back wake the driver, so
--- seven are a little over a second. Short of the global cooldown by the last
--- moments in which the client queues a cast, so the press that counts is not
--- held back.
-local ROTA_REST = 7
-ROTA_POST = ROTA_POST:format(ROTA_REST)
+-- The rest after a step, in halves of a look of the state driver (0.2 s): the
+-- next look comes early, since the press's own /target and hand-back wake the
+-- driver, so seven looks are a little over a second. Short of the global
+-- cooldown by the last moments in which the client queues a cast, so the press
+-- that counts is not held back.
+local ROTA_REST = 14
+-- Shift, Ctrl and Alt as one number. Each going down or up wakes the driver
+-- too (MODIFIER_STATE_CHANGED), and a prompt key with one of them in it does
+-- both at every tap: a look that finds them changed counts for half of one,
+-- which is what it cuts off the 0.2 s on average.
+local MODS = "(IsShiftKeyDown() and 1 or 0) + (IsControlKeyDown() and 2 or 0) + (IsAltKeyDown() and 4 or 0)"
+ROTA_POST = ROTA_POST:format(ROTA_REST, MODS)
 -- The clock: its driver answers 1 all through a fight, the step writes 0, and
--- the driver's next look puts the 1 back, which runs this. One beat off the
--- rest, and 0 again while any is left.
+-- the driver's next look puts the 1 back, which runs this: so much off the
+-- rest, and 0 again while any is left. The rest after the last person over,
+-- the mouse is let go: not in the click itself, or the second of a
+-- double-click would land on whatever stands behind the prompt.
 local BEAT = "mannersbeat"
 local BEAT_DRIVER = "[combat] 1; 2"
-local BEAT_SNIPPET = [=[
+local BEAT_SNIPPET = ([=[
 	if newstate ~= 1 then return end
-	local left = (self:GetAttribute("manners-rest") or 0) - 1
-	if left < 0 then return end
+	local left = self:GetAttribute("manners-rest") or 0
+	if left <= 0 then return end
+	local mods = %s
+	left = left - (mods == self:GetAttribute("manners-mods") and 2 or 1)
+	self:SetAttribute("manners-mods", mods)
 	self:SetAttribute("manners-rest", left)
-	if left > 0 then self:SetAttribute("state-mannersbeat", 0) end
-]=]
+	self:SetAttribute("manners-held", nil)
+	if left > 0 then
+		self:SetAttribute("state-mannersbeat", 0)
+	elseif self:GetAttribute("manners-rota-i") > self:GetAttribute("manners-rota-n") then
+		local prompt = self:GetFrameRef("button1")
+		if prompt then prompt:EnableMouse(false) end
+	end
+]=]):format(MODS)
 -- The most a rota holds: a full raid, since the panel says everybody the fight
 -- began with has had a press.
 local ROTA_MAX = 40
@@ -449,8 +467,10 @@ function Prompt:SyncFightRota()
 		rota.index, rota.steps, rota.done = i, rota.steps + 1, true
 		S.current, S.frozenEntry, S.armed = nil, nil, nil
 		S.heldEntry = nil
-		-- The snippet has let the mouse go too: a spent prompt takes no click
-		-- that was meant for the world behind it. No leave comes for that.
+		-- The snippets let the mouse go too, a moment from now: a spent prompt
+		-- takes no click that was meant for the world behind it. No leave comes
+		-- for that, and the cursor coming back to it meanwhile holds nothing
+		-- (Button.lua, OnEnter).
 		if S.hovering then
 			local leave = R.button:GetScript("OnLeave")
 			if leave then leave(R.button) end

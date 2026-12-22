@@ -38,13 +38,15 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   the button at every left press, so a fight's presses go once round the
   people it began with (forty at most, the group's tanks first after the one
   on the button) rather than at one of them, and past the last it writes none
-  and lets the mouse go (the button casts nothing and takes no click until the
-  fight ends, and Lua draws the panel faint; secure code can read no cooldown
-  and no aura, so "pressed for" is all it knows). It can count time: a second
-  state driver on the header (`mannersbeat`) is a clock of 0.2 s beats, and for
-  a little over a second after a step a press is held back whole (the pre-body
-  answers false: no click, no step, nothing filed, `FightPressHeld`), or a key
-  pressed four times would spend three people's turns on the global cooldown;
+  and, a little over a second later, lets the mouse go (the button casts nothing
+  and takes no click until the fight ends, and Lua draws the panel faint; secure
+  code can read no cooldown and no aura, so "pressed for" is all it knows). It
+  can count time: a second state driver on the header (`mannersbeat`) is a clock
+  that looks every 0.2 s, and for a little over a second after a step a press is
+  held back whole (the pre-body answers false: no click, no step, nothing filed,
+  `FightPressHeld`), or a key pressed four times would spend three people's turns
+  on the global cooldown. Shift, Ctrl and Alt going down or up wake the driver
+  early, so a look that finds them changed counts for half of one;
   `SyncFightRota`, from the prompt's PostClick, then points `S.current` at
   whoever the button now casts at, or at nobody once the round is done
   (`Prompt:FightRotaDone`). The pull arms none of it from a passer-by
