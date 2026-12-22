@@ -91,8 +91,8 @@ mutate(PANEL,
        expect="the outcome's wash runs over the socket", script=S)
 
 mutate("Prompt/Text.lua",
-       "\t\tR.nameText:SetPoint(\"TOPLEFT\", left, -8 - (fit.lineTop or 0))\n",
-       "\t\tR.nameText:SetPoint(\"TOPLEFT\", left, -8)\n",
+       "\t\tR.nameText:SetPoint(\"TOPLEFT\", left, -fit.lineInset - (fit.lineTop or 0))\n",
+       "\t\tR.nameText:SetPoint(\"TOPLEFT\", left, -fit.lineInset)\n",
        "painted-glass: the name off a bar drawn smaller than the prompt",
        expect="the name line", script=S)
 

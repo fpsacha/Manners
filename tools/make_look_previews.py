@@ -115,9 +115,11 @@ SIZE = (512, 128)
 # The view round the panel, in UI units: the panel is 220 x 44, and a card's
 # picture is four times as wide as it is tall.
 VIEW = (248, 62)
-# The looks whose art needs more room than that, each with the height of its own
-# view in units (the width is four times it) and where the view's middle lies from
-# the panel's: right, up. Measured on the pictures: Stormcaller's totem stands 31
+# The looks whose earlier art needs more room than that, each with the height of its
+# own view in units (the width is four times it) and where the view's middle lies
+# from the panel's: right, up. A painting's view is worked out from its pieces
+# (painted_frame), whatever is written here: these cut the painted Shaman's end off.
+# Measured on the pictures: Stormcaller's totem stands 31
 # units over the panel and 11 under it, its feathers 21 left of it; Ebon's
 # soulfire 24 over and its lowest spike 13 under; Leather's buckle and feathers
 # 29 right of the tag and 37 under it; Warchief's spikes 11 over (its view is
@@ -133,8 +135,7 @@ FRAMES = {
     "leather": (83, 14, -17.5),
     "warchief": (62, 0, 2),
 }
-# A painted look (Looks/Painted.lua) needs no entry: its view is worked out from
-# where its painting's pieces lie (painted_frame), so wiring one touches nothing
+# A painted look (Looks/Painted.lua) needs no entry, so wiring one touches nothing
 # here.
 
 STUB = """local _, ns = ...
@@ -236,6 +237,9 @@ def registry(addon_dir=ROOT):
 PAINTED_FILE = "Interface\\AddOns\\Manners\\Textures\\Painted\\"
 # The margin a painted look's view keeps round its painting, in units.
 PAINTED_MARGIN = 3
+# How far a painted look's own moving art stands over its panel, where that is
+# further than its painting: Ebon's fire on the skull, which its view would cut.
+LIVE_OVER = {"ebon": 16}
 _REACH = {}
 
 
@@ -272,6 +276,7 @@ def painted_frame(snap):
     if not reach:
         return None
     up, down, left, right = reach
+    up = max(up, LIVE_OVER.get(snap.get("look"), 0))
     tree = geometry().Tree(snap)
     b = tree.rect(tree.regions[snap["button"]]["id"])
     bw, bh = b[2] - b[0], b[3] - b[1]
@@ -287,9 +292,12 @@ def painted_frame(snap):
 def framing(snap, brect=None):
     """The view a look's picture is cut from, and what it is centred on: (width,
     height) in units, and the button's rectangle moved to the view's middle (VIEW
-    round the button itself for a look with no entry in FRAMES). With no rectangle:
+    round the button itself for a look with none of its own). With no rectangle:
     the view, and how far its middle lies right of and above the button's."""
-    height, dx, dy = FRAMES.get(snap.get("look")) or painted_frame(snap) or (VIEW[1], 0, 0)
+    if painted_reach(snap):
+        height, dx, dy = painted_frame(snap) or (VIEW[1], 0, 0)
+    else:
+        height, dx, dy = FRAMES.get(snap.get("look")) or (VIEW[1], 0, 0)
     if not VIEW[1] <= height <= FRAME_MOST:
         raise SystemExit("%s: a view %s units tall (FRAMES), outside %d to %d" % (snap.get("look"), height, VIEW[1], FRAME_MOST))
     view = (height * VIEW[0] / VIEW[1], height)

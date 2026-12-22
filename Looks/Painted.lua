@@ -258,15 +258,24 @@ local function ShowKeycap(look)
 	if not up and art.on and look.keyText then look.keyText:Hide() end
 end
 
+-- How wide the icon is in a painted socket: `fill` of its hole at the default Icon
+-- size, smaller or larger as the setting says, never past the hole. An icon held
+-- down only by a small prompt (ns.IconCeiling) fills the socket as the default does.
+-- The framed and minimal paintings (Prompt/Panel.lua) and the options' sample ask it too.
+function Painted.IconSize(p, g, fill)
+	local size = 2 * g.socketR * (fill or ICON_FILL)
+	local asked = tonumber(p and p.iconSize)
+	if asked and asked > 0 then
+		local scale = math.max(0.5, math.min(1.25, asked / math.min(30, ns.IconCeiling(p))))
+		size = math.min(2 * g.socketR, size * scale)
+	end
+	return size
+end
+
 -- The live spell icon in the socket; its shape (a mask) is the look's own, by
 -- its own rule about "Round the icon off".
 local function PlaceIcon(look, kit, g, p)
-	local size = 2 * g.socketR * (look.paintedIconFill or ICON_FILL)
-	local asked = tonumber(p and p.iconSize)
-	if asked and asked > 0 then
-		local scale = math.max(0.5, math.min(1.25, asked / 30))
-		size = math.min(2 * g.socketR, size * scale)
-	end
+	local size = Painted.IconSize(p, g, look.paintedIconFill)
 	g.iconSize = size
 	local icon = kit.icon
 	icon:ClearAllPoints()

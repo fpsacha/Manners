@@ -131,7 +131,7 @@ mutate("Modules/Combat/MomentsSense.lua",
        expect="generated friend, group, resource and own-aura signals read plain state", script=S)
 mutate("Looks/Painted.lua",
        "\tif asked and asked > 0 then\n"
-       "\t\tlocal scale = math.max(0.5, math.min(1.25, asked / 30))\n"
+       "\t\tlocal scale = math.max(0.5, math.min(1.25, asked / math.min(30, ns.IconCeiling(p))))\n"
        "\t\tsize = math.min(2 * g.socketR, size * scale)\n"
        "\tend\n",
        "\tif false and asked then size = math.min(size, asked) end\n",

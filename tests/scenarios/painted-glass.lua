@@ -370,5 +370,10 @@ withTree("painted-glass: the lines stay on the bar and off its right end at any 
 				fail(scenario, ("%s: the %s line (%.1f-%.1f) is off the well (%.1f-%.1f)"):format(at, what, line.y0, line.y1, wb, wt))
 			end
 		end
+		-- As far under the bar's top as the reason line is over its foot, wherever the bar lies.
+		local over, under = a.y1 - g.top - name.y1, sub.y0 - (a.y1 - g.top - g.unit)
+		if math.abs(over - under) > 2 then
+			fail(scenario, ("%s: the name line is %.1f under the bar's top, the reason line %.1f over its foot"):format(at, over, under))
+		end
 	end
 end)

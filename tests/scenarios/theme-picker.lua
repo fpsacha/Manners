@@ -1294,8 +1294,9 @@ do
 		if plain == SERIF then fail(scenario, "SKIPPED -- the prompt's own font is the serif") return end
 		local inSerif, inPlain = 0, 0
 		-- 612 is the page at the window's first size; 1000 a wide window, 480 and
-		-- 330 narrow ones.
-		for _, width in ipairs({ 612, 1000, 480, 330 }) do
+		-- 330 narrow ones, and 640 just takes a third card to a row, the smallest
+		-- a card gets.
+		for _, width in ipairs({ 612, 1000, 480, 330, 640 }) do
 			row:Layout(width)
 			for _, key in ipairs({ "ribbon", "letter", "leather" }) do
 				local card = cardFor(row, key)
@@ -1342,10 +1343,7 @@ do
 		-- At the window's first size Ribbon's and Letter's cards show their look's
 		-- own face, larger than the name on a card in the standard face. (Not by
 		-- the whole fifth the looks give it: a painting that hangs its ends past
-		-- the prompt has its picture drawn a little smaller, Ribbon's now. And
-		-- Leather's picture is drawn smaller still, to hold its buckle and
-		-- feathers: its name is under the floor there, and in the serif on a
-		-- larger card.)
+		-- the prompt has its picture drawn a little smaller, Ribbon's now.)
 		row:Layout(612)
 		local glass = cardFor(row, "glass")
 		local standard = glass and select(2, glass.lines.name:GetFont())
@@ -1397,18 +1395,19 @@ end
 
 -- ------------------------------------------------------------------ the room
 -- A look whose art stands far outside its panel has a view of its own on its
--- card (tools/make_look_previews.py, FRAMES): Stormcaller's totem lost its head
--- to the view every look shared, Ebon its skull's fire, Leather its buckle and
--- feathers, Warchief the tips of its spikes. What is recorded for the card says
--- how much room the picture leaves round the panel; the others keep the view
--- they had, and no view is so wide that a card of the window's first size
--- writes its reason line at the least a card's letters go to.
+-- card (tools/make_look_previews.py: a painting's from where its pieces lie, the
+-- earlier art's from FRAMES): Stormcaller's totem lost its head to the view every
+-- look shared, Ebon its skull's fire, Leather its buckle and feathers, Warchief
+-- the tips of its spikes. What is recorded for the card says how much room the
+-- picture leaves round the panel; the others keep the view they had, and no
+-- view is so wide that a card of the window's first size writes its reason line
+-- at the least a card's letters go to.
 do
 	dofile(dir .. "/tests/frametree.lua")
 	local FT = FrameTree
 	local scenario = "theme-picker: a look whose art stands outside its panel has room for it on its card"
-	-- The least room, in units of the prompt, the picture must leave round the
-	-- panel: what the art was measured to reach.
+	-- The least room, in units of the prompt, the picture of the earlier art must
+	-- leave round the panel: what the art was measured to reach.
 	local ROOM = {
 		stormcaller = { above = 31, left = 21 },
 		ebon = { above = 24, below = 13 },
@@ -1417,11 +1416,13 @@ do
 	}
 	-- A painted look (Looks/Painted.lua) needs the room its painting takes,
 	-- read from where its pieces were laid (tools/make_look_previews.py works
-	-- its view out the same way); less half a unit the picture may cut.
-	local function paintedRoom(look)
+	-- its view out the same way); less half a unit the picture may cut. The fire
+	-- on Ebon's skull stands over its painting.
+	local OVER = { ebon = 15 }
+	local function paintedRoom(look, key)
 		local g = look and look.paintedArt and look.paintedArt.on and look.paintedArt.g
 		if not g then return nil end
-		return { above = math.max(0, -g.y0 - 0.5), below = math.max(0, g.y1 - g.H - 0.5),
+		return { above = math.max(OVER[key] or 0, -g.y0 - 0.5), below = math.max(0, g.y1 - g.H - 0.5),
 			left = math.max(0, -g.left - 0.5), right = math.max(0, g.right - g.W - 0.5) }
 	end
 	Mock.reset()
@@ -1432,9 +1433,12 @@ do
 		drive(scenario, ns)
 		local Looks = ns.Looks
 		local framed = 0
-		for _, key in ipairs(registry(ns)) do
-			local at, text = Looks.previewIcon[key], Looks.previewText[key]
-			ns.db.profile.prompt.style = key
+		local function measure(style, earlier)
+			local key = style
+			local at = (earlier and Looks.previewIconEarlier or Looks.previewIcon)[key]
+			local text = (earlier and Looks.previewTextEarlier or Looks.previewText)[key]
+			if earlier then key = key .. ", earlier art" end
+			ns.db.profile.prompt.style, ns.db.profile.prompt.classicArt = style, earlier
 			ns.Prompt:ApplyStyle()
 			H.owe(ns, "Anna Aim")
 			ns.addon:Tick()
@@ -1457,7 +1461,7 @@ do
 					left = at.l / kx - (il - al),
 					right = (1 - at.r) / kx - (ar - ir),
 				}
-				local need = ROOM[key] or paintedRoom(r.look)
+				local need = earlier and ROOM[style] or paintedRoom(r.look, key)
 				if need then
 					framed = framed + 1
 					for side, least in pairs(need) do
@@ -1479,7 +1483,11 @@ do
 				end
 			end
 		end
-		if framed < 4 then fail(scenario, "SKIPPED -- only " .. framed .. " of the four looks were measured") end
+		for _, key in ipairs(registry(ns)) do
+			measure(key, false)
+			if Looks.HasEarlierArt(key) then measure(key, true) end
+		end
+		if framed < 4 then fail(scenario, "SKIPPED -- only " .. framed .. " looks with a view of their own were measured") end
 		noErrors(scenario, ns)
 	end)
 	FT.uninstall()

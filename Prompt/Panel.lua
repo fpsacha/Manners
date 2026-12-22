@@ -1067,7 +1067,7 @@ do
 	local SMALLEST = 0.9
 	-- The well's luminance at its brightest under an outcome's wash.
 	local WASH_HI = 0.06
-	local Framed = (d and Painted) and Looks.RegisterDress("framed", {}) or nil
+	local Framed = (d and Painted) and Looks.RegisterDress("framed", { paintedIconFill = ICON_FILL }) or nil
 
 	local function Box(t, x0, y0, x1, y1)
 		t:ClearAllPoints()
@@ -1175,7 +1175,7 @@ do
 		-- The icon in the socket's hole, the bezel on its rim, and the light
 		-- round the icon held to the room the socket has.
 		function Framed:Socket(p, g)
-			local size = 2 * g.socketR * ICON_FILL
+			local size = Painted.IconSize(p, g, ICON_FILL)
 			R.icon:ClearAllPoints()
 			R.icon:SetSize(size, size)
 			R.icon:SetPoint("CENTER", R.art, "TOPLEFT", g.socketX, -g.socketY)
@@ -1474,7 +1474,7 @@ do
 	local FIGHT_TONE = 0.86
 	-- The smallest the painting's core may be drawn against the prompt's height.
 	local SMALLEST = 0.9
-	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line }) or nil
+	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line, paintedIconFill = ICON_FILL }) or nil
 
 	local function Box(t, x0, y0, x1, y1)
 		t:ClearAllPoints()
@@ -1559,8 +1559,8 @@ do
 
 		-- The icon in the socket inside its hairline rim, and the light round it
 		-- held to the room the socket has. No bezel: the painted rim is the frame.
-		function Minimal:Socket(g)
-			local size = 2 * g.socketR * ICON_FILL
+		function Minimal:Socket(p, g)
+			local size = Painted.IconSize(p, g, ICON_FILL)
 			R.icon:ClearAllPoints()
 			R.icon:SetSize(size, size)
 			R.icon:SetPoint("CENTER", R.art, "TOPLEFT", g.socketX, -g.socketY)
@@ -1620,7 +1620,7 @@ do
 			R.iconShade:Hide()
 			-- The pieces as the engine lays every painting (Looks/Painted.lua).
 			Painted.Place(art, R.art, g)
-			if p.showIcon then self:Socket(g) end
+			if p.showIcon then self:Socket(p, g) end
 			self:Light(p, g)
 			-- The key's letter: the painting's ink for it, no shadow, no larger
 			-- than the keycap holds.

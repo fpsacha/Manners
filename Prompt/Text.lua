@@ -311,9 +311,9 @@ local function PlaceLines(chipUp)
 	elseif fit.twoLine then
 		-- fit.lineTop, lineBottom, lineMid: how far a painted bar drawn smaller
 		-- than the prompt keeps its well in from the prompt's edges (nil: none).
-		R.nameText:SetPoint("TOPLEFT", left, -8 - (fit.lineTop or 0))
+		R.nameText:SetPoint("TOPLEFT", left, -fit.lineInset - (fit.lineTop or 0))
 		R.nameText:SetPoint("RIGHT", -right, 0)
-		R.subText:SetPoint("BOTTOMLEFT", left, 8 + (fit.lineBottom or 0))
+		R.subText:SetPoint("BOTTOMLEFT", left, fit.lineInset + (fit.lineBottom or 0))
 		R.subText:SetPoint("RIGHT", -right, 0)
 	else
 		R.nameText:SetPoint("LEFT", left, fit.lineMid or 0)
@@ -429,6 +429,11 @@ local function StyleText(p, style, fontPath, textX, chipRoom, twoLine, countSize
 
 	fit.path, fit.flags, fit.paths = fontPath, outline, {}
 	fit.width, fit.textX, fit.chipRoom, fit.twoLine = p.width, textX, chipRoom, twoLine
+	-- How far in from the top and the bottom the two lines stand: eight at the usual
+	-- height, more on a taller prompt, so they stay one block in its middle. Held to
+	-- the edges, a tall prompt drew the name on its top rail and the reason on the bottom one.
+	local tall = p.height - (fit.lineTop or 0) - (fit.lineBottom or 0)
+	fit.lineInset = math.max(8, math.floor((tall - p.fontSize - subSize - math.max(5, p.fontSize * 0.4)) / 2))
 	fit.base[R.nameText], fit.base[R.subText] = p.fontSize, subSize
 	fit.size, fit.memo, fit.face = {}, {}, {}
 	SafeFont(R.nameText, fontPath, p.fontSize, outline)

@@ -43,7 +43,7 @@ ns.Looks.previewIcon = {
 	arcane = { l = 0.07374, t = 0.30088, r = 0.17213, b = 0.69444, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	archmage = { l = 0.1453, t = 0.32948, r = 0.23645, b = 0.69407, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	demonhunter = { l = 0.12113, t = 0.26375, r = 0.23051, b = 0.70127, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
-	ebon = { l = 0.17338, t = 0.43999, r = 0.2433, b = 0.7197, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
+	ebon = { l = 0.12952, t = 0.40924, r = 0.20628, b = 0.71624, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	evoker = { l = 0.07951, t = 0.27367, r = 0.19033, b = 0.71697, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	fel = { l = 0.13955, t = 0.30514, r = 0.2357, b = 0.68974, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Fel\\Fel_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	firemage = { l = 0.09021, t = 0.22517, r = 0.22972, b = 0.78322, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
@@ -54,7 +54,7 @@ ns.Looks.previewIcon = {
 	ghost = { l = 0.08589, t = 0.23927, r = 0.21824, b = 0.76868, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	glass = { l = 0.12345, t = 0.26071, r = 0.24226, b = 0.73595, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	hairline = { l = 0.0807, t = 0.15226, r = 0.25458, b = 0.84774, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
-	leather = { l = 0.15991, t = 0.14853, r = 0.22996, b = 0.42872, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
+	leather = { l = 0.12526, t = 0.29413, r = 0.21557, b = 0.65541, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	letter = { l = 0.13856, t = 0.31663, r = 0.22808, b = 0.67475, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Letter\\Letter_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	lightbringer = { l = 0.15579, t = 0.32412, r = 0.24557, b = 0.68323, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Lightbringer\\Lightbringer_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	luxe = { l = 0.13497, t = 0.2778, r = 0.241, b = 0.7019, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
@@ -66,9 +66,9 @@ ns.Looks.previewIcon = {
 	ribbon = { l = 0.13794, t = 0.25228, r = 0.26181, b = 0.74776, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Ribbon\\Ribbon_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	rogue = { l = 0.05782, t = 0.22783, r = 0.18985, b = 0.75598, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	slate = { l = 0.09012, t = 0.24139, r = 0.22032, b = 0.76216, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
-	stormcaller = { l = 0.20129, t = 0.50937, r = 0.27955, b = 0.82241, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
+	stormcaller = { l = 0.06161, t = 0.35236, r = 0.14498, b = 0.68586, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	toast = { l = 0.09735, t = 0.24449, r = 0.22262, b = 0.74561, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Toast\\Toast_IconMask", crop = { 0.08, 0.92, 0.08, 0.92 } },
-	warchief = { l = 0.0589, t = 0.28538, r = 0.17663, b = 0.75629, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
+	warchief = { l = 0.09467, t = 0.25136, r = 0.20659, b = 0.69901, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	wild = { l = 0.11379, t = 0.32849, r = 0.214, b = 0.72933, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Wild\\Wild_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 }
 -- Where each look writes its two lines in its picture, and how: the rectangle as
@@ -94,8 +94,8 @@ ns.Looks.previewText = {
 		reason = { l = 0.37903, t = 0.55364, r = 0.76754, b = 0.69069, h = "LEFT", v = "MIDDLE", size = 0.13704, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.0137, y = -0.0137, color = { 0, 0, 0, 1 } } },
 	},
 	ebon = {
-		name = { l = 0.3119, t = 0.40478, r = 0.67683, b = 0.56332, h = "LEFT", v = "MIDDLE", size = 0.15854, color = { 1, 1, 1, 1 }, shadow = { x = 0.0122, y = -0.0122, color = { 0, 0.01, 0.02, 0.95 } } },
-		reason = { l = 0.3119, t = 0.58771, r = 0.67683, b = 0.70966, h = "LEFT", v = "MIDDLE", size = 0.12195, color = { 0.936, 0.832, 0.572, 1 }, shadow = { x = 0.0122, y = -0.0122, color = { 0, 0.01, 0.02, 1 } } },
+		name = { l = 0.28157, t = 0.37059, r = 0.6821, b = 0.5446, h = "LEFT", v = "MIDDLE", size = 0.17401, color = { 1, 1, 1, 1 }, shadow = { x = 0.01339, y = -0.01339, color = { 0, 0.01, 0.02, 0.95 } } },
+		reason = { l = 0.28157, t = 0.57137, r = 0.6821, b = 0.70522, h = "LEFT", v = "MIDDLE", size = 0.13385, color = { 0.936, 0.832, 0.572, 1 }, shadow = { x = 0.01339, y = -0.01339, color = { 0, 0.01, 0.02, 1 } } },
 	},
 	evoker = {
 		name = { l = 0.27814, t = 0.30524, r = 0.71742, b = 0.49622, h = "LEFT", v = "MIDDLE", size = 0.19098, color = { 1, 1, 1, 1 }, shadow = { x = 0.01469, y = -0.01469, color = { 0, 0, 0, 0.9 } } },
@@ -138,8 +138,8 @@ ns.Looks.previewText = {
 		reason = { l = 0.31155, t = 0.5554, r = 0.86694, b = 0.71669, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 1 } } },
 	},
 	leather = {
-		name = { l = 0.30052, t = 0.13963, r = 0.56024, b = 0.30831, h = "LEFT", v = "MIDDLE", size = 0.16867, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.14, 0.07, 0.02, 0.95 } }, font = "Fonts\\MORPHEUS.TTF", latin = true },
-		reason = { l = 0.30052, t = 0.3324, r = 0.56024, b = 0.45289, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 1, 0.9056, 0.728, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.14, 0.07, 0.02, 0.9 } } },
+		name = { l = 0.30656, t = 0.28266, r = 0.64145, b = 0.50015, h = "LEFT", v = "MIDDLE", size = 0.21749, color = { 1, 1, 1, 1 }, shadow = { x = 0.01554, y = -0.01554, color = { 0.14, 0.07, 0.02, 0.95 } }, font = "Fonts\\MORPHEUS.TTF", latin = true },
+		reason = { l = 0.30656, t = 0.53122, r = 0.64145, b = 0.68657, h = "LEFT", v = "MIDDLE", size = 0.15535, color = { 1, 0.9056, 0.728, 1 }, shadow = { x = 0.01554, y = -0.01554, color = { 0.14, 0.07, 0.02, 0.9 } } },
 	},
 	letter = {
 		name = { l = 0.31826, t = 0.32206, r = 0.7671, b = 0.56244, h = "LEFT", v = "MIDDLE", size = 0.24038, color = { 0.30588, 0.27843, 0.25882, 1 }, font = "Fonts\\MORPHEUS.TTF", latin = true },
@@ -186,16 +186,16 @@ ns.Looks.previewText = {
 		reason = { l = 0.24654, t = 0.53659, r = 0.80645, b = 0.69788, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 1 } } },
 	},
 	stormcaller = {
-		name = { l = 0.41758, t = 0.50078, r = 0.78012, b = 0.65741, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0.01, 0.03, 0.95 } } },
-		reason = { l = 0.41758, t = 0.6815, r = 0.78012, b = 0.80199, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.936, 0.812, 0.524, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0.01, 0.03, 1 } } },
+		name = { l = 0.29202, t = 0.34321, r = 0.67825, b = 0.51007, h = "LEFT", v = "MIDDLE", size = 0.16686, color = { 1, 1, 1, 1 }, shadow = { x = 0.01284, y = -0.01284, color = { 0, 0.01, 0.03, 0.95 } } },
+		reason = { l = 0.29202, t = 0.53574, r = 0.67825, b = 0.6641, h = "LEFT", v = "MIDDLE", size = 0.12835, color = { 0.936, 0.812, 0.524, 1 }, shadow = { x = 0.01284, y = -0.01284, color = { 0, 0.01, 0.03, 1 } } },
 	},
 	toast = {
 		name = { l = 0.31678, t = 0.31292, r = 0.77231, b = 0.51085, h = "LEFT", v = "MIDDLE", size = 0.19793, color = { 1, 1, 1, 1 }, shadow = { x = 0.01523, y = -0.01523, color = { 0, 0, 0, 0.9 } } },
 		reason = { l = 0.31678, t = 0.54252, r = 0.77231, b = 0.69477, h = "LEFT", v = "MIDDLE", size = 0.15225, color = { 0.92, 0.768, 0.444, 1 }, shadow = { x = 0.01523, y = -0.01523, color = { 0, 0, 0, 0.8 } } },
 	},
 	warchief = {
-		name = { l = 0.23754, t = 0.32258, r = 0.72177, b = 0.53226, h = "LEFT", v = "MIDDLE", size = 0.20968, color = { 1, 1, 1, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0.02, 0, 0, 1 } } },
-		reason = { l = 0.23754, t = 0.56452, r = 0.72177, b = 0.72581, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.952, 0.8, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0.02, 0, 0, 1 } } },
+		name = { l = 0.26449, t = 0.28672, r = 0.72482, b = 0.48605, h = "LEFT", v = "MIDDLE", size = 0.19933, color = { 1, 1, 1, 1 }, shadow = { x = 0.01533, y = -0.01533, color = { 0.02, 0, 0, 1 } } },
+		reason = { l = 0.26449, t = 0.51671, r = 0.72482, b = 0.67004, h = "LEFT", v = "MIDDLE", size = 0.15333, color = { 0.952, 0.8, 0.484, 1 }, shadow = { x = 0.01533, y = -0.01533, color = { 0.02, 0, 0, 1 } } },
 	},
 	wild = {
 		name = { l = 0.32072, t = 0.35014, r = 0.7335, b = 0.52927, h = "LEFT", v = "MIDDLE", size = 0.17914, color = { 1, 1, 1, 1 }, shadow = { x = 0.01378, y = -0.01378, color = { 0.03, 0.02, 0, 0.95 } } },
@@ -325,4 +325,4 @@ ns.Looks.previewTextEarlier = {
 		reason = { l = 0.30242, t = 0.53226, r = 0.77823, b = 0.69355, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.812, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
 	},
 }
-ns.Looks.previewHash = "812b510cdb8b2b83cc5a8c599344b76b6f9d0d9be6d223e646977d2b68f4e9cb"
+ns.Looks.previewHash = "69a5a5e2f39ffa59fcdfb59b3abd184ba69686c4840521541e903932bd47982d"
