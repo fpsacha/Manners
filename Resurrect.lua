@@ -140,12 +140,12 @@ function Res.IsSpell(id)
 end
 
 -- This class's, on this client, or nil: a client nobody here has seen gets its
--- family's, as it gets its family's buffs (Buffs.lua).
-local function Mine()
+-- family's, as it gets its family's buffs (Buffs.lua). Yours, or `class`'s.
+local function Mine(class)
 	local flavour = ns.Flavour or {}
 	local set = SPELLS[flavour.flavour]
 	if not set then set = flavour.family == "classic" and SPELLS.vanilla or SPELLS.mainline end
-	local class = caps.class or (ns.PlayerClass and ns.PlayerClass())
+	class = class or caps.class or (ns.PlayerClass and ns.PlayerClass())
 	return class and set[class] or nil
 end
 
@@ -390,10 +390,16 @@ local function Consider(unit, db, now, strangers, single)
 
 	local reach
 	if single then reach = ns.InRange(unit, SINGLE) end
+	local class = plain(select(2, UnitClass(unit)))
+	-- Somebody of your group who can raise the others with you once they stand
+	-- comes before those who cannot: every cast here takes ten seconds, and
+	-- after a wipe the healers were raised wherever their name fell. A season's
+	-- rune is no telling.
+	local theirs = inGroup and class and Mine(class)
 	-- `resting`: not to be offered for now, whatever the reason (a press, a
 	-- right-click's skip, a refusal's back-off); `pressed` says it was a press.
 	return { name = name, unit = unit, inGroup = inGroup, reach = reach,
-		class = plain(select(2, UnitClass(unit))),
+		class = class, raises = theirs and theirs.rune ~= true or false,
 		resting = ns.IsBlocked(name, KEY, now), pressed = rested[name] ~= nil }
 end
 
@@ -401,6 +407,7 @@ local function ByReach(a, b)
 	local ar = a.reach == true and 0 or (a.reach == nil and 1 or 2)
 	local br = b.reach == true and 0 or (b.reach == nil and 1 or 2)
 	if ar ~= br then return ar < br end
+	if a.raises ~= b.raises then return a.raises end
 	return a.name < b.name
 end
 
