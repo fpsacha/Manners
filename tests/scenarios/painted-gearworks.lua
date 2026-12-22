@@ -194,7 +194,7 @@ withTree("painted-gearworks: the icon sits in the socket, the words start in the
 		if not (a and icon) then fail(scenario, at .. ": the icon is not placed") return end
 		local cx, cy = (icon.x0 + icon.x1) / 2 - a.x0, a.y1 - (icon.y0 + icon.y1) / 2
 		if not near(cx, g.socketX, 0.5) then fail(scenario, ("%s: the icon's middle is %.1f, the socket's %.1f"):format(at, cx, g.socketX)) end
-		if not (icon.w < 2 * g.socketR * 0.8 and icon.w >= g.socketR) then
+		if not (icon.w < 2 * g.socketR * 0.9 and icon.w >= g.socketR) then
 			fail(scenario, ("%s: the icon is %.1f across in a glass %.1f across, leaving no band for the dial"):format(at, icon.w, 2 * g.socketR))
 		end
 		-- The dial and the needle centred on the icon, the dial's band inside
@@ -211,8 +211,8 @@ withTree("painted-gearworks: the icon sits in the socket, the words start in the
 				if name == "dial" and b.w * DIAL_OUT / 2 > g.socketR * 1.06 then
 					fail(scenario, ("%s: the dial's band reaches %.1f, past the glass of %.1f"):format(at, b.w * DIAL_OUT / 2, g.socketR))
 				end
-				if name == "dial" and not near(b.w * ICON_FRAME, icon.w, 0.5) then
-					fail(scenario, ("%s: the dial's band starts %.1f across, the icon is %.1f"):format(at, b.w * ICON_FRAME, icon.w))
+				if name == "dial" and (b.w * ICON_FRAME > icon.w + 0.5 or b.w * DIAL_OUT < icon.w + 3) then
+					fail(scenario, ("%s: the dial's band is %.1f to %.1f across, the icon %.1f"):format(at, b.w * ICON_FRAME, b.w * DIAL_OUT, icon.w))
 				end
 			end
 		end

@@ -44,6 +44,8 @@ The steps, each the existing script run as it is:
 
   locales    tools/locale_keys.py: every locale holds every string
   previews   tools/make_look_previews.py --check: the picker's pictures are current
+  cards      tools/make_card_cutouts.py --check: the combat prompt's cards are drawn as the
+             looks are now
   contrast   tools/audit_look_contrast.py --check: every look's words at 4.5:1
   bughunt    tests/bughunt.py: the known fault shapes, counted (it lists, with
              known false positives, and never fails: read the counts)
@@ -303,6 +305,7 @@ def release_steps(jobs):
         Step("locales", ["tools/locale_keys.py"], verdict=locales_line),
         Step("respelled lines", ["tools/respelled_lines.py", "--check"]),
         Step("previews", ["tools/make_look_previews.py", "--check"]),
+        Step("cards", ["tools/make_card_cutouts.py", "--check"]),
         Step("bughunt", ["tests/bughunt.py"], verdict=bughunt_counts),
         Step("read_report", ["tools/read_report.py", "--selftest"]),
         Step("make_whatsnew", ["tools/make_whatsnew.py", "--selftest"]),

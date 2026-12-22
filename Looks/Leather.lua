@@ -120,6 +120,9 @@ local PERIOD, INSET, STRIP = 16, 9, 16
 -- How far the leather's tile may be stretched to end on a whole tile, as a
 -- fraction: the pebbles hide it, a seam of their phase would show.
 local STRETCH = 0.20
+-- The painted porthole's ring of light (Textures/Ring, tools/make-glow.py), and where
+-- its line is brightest, of the file's half-width.
+local ROUND_RING, RING_PEAK = "Interface\\AddOns\\Manners\\Textures\\Ring", 0.773
 -- The eyelet: its texture's width as a fraction of the height, where its centre
 -- stands in from the right edge, and the ring's outer and the hole's radii as
 -- fractions of the height (27/64 and 19/64 of the texture).
@@ -228,8 +231,6 @@ local PAINT = {
 	ring = 0.418, pawX = 1.237, pawY = 0.497, pawW = 0.33, pawH = 0.43,
 	combat = 0.80,
 }
--- A square icon in the round porthole: this much of the glass's width.
-local SQUARE_FILL = 0.78
 
 local function Clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 local function SubSize(fontSize) return math.max(7, fontSize - 3) end
@@ -1158,7 +1159,9 @@ function Leather:Apply(p, above)
 	self:PlaceTrim(W, H, capL, capR, su)
 
 	-- The icon: its shape, its rim over its edge, the flash.
-	local round = p.roundIcon and true or false
+	-- (On the painting always round: its brass porthole is, and a square icon
+	-- stood in it with black corners. Looks.RoundAlways greys the switch there.)
+	local round = (p.roundIcon or ns.Looks.Painted.On(self)) and true or false
 	self.round = round
 	local maskFile = ART .. (round and "IconMaskRd" or "IconMask")
 	self.mask:SetTexture(maskFile, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -1551,15 +1554,14 @@ function Leather:PaintedPlace(g, p, above)
 	self.keyText:SetParent(self.chipFrame)
 	self.keyW = g.keyW
 
-	-- The icon in the porthole, its thread round it; its shape is the look's
-	-- own (Round the icon off, which Apply has followed). A square one is drawn
-	-- smaller, its corners just over the glass's edge.
+	-- The icon in the porthole. The reason's mark round it is the prompt's own ring of
+	-- light: a thread sewn round the glass of a porthole was a saw's teeth.
 	local S = g.iconSize or 0
-	if not self.round then
-		S = 2 * g.socketR * SQUARE_FILL
-		icon:SetSize(S, S)
-		g.iconSize = S
-	end
+	local ring = S / 2 / RING_PEAK
+	self.iconRim:SetTexture(ROUND_RING)
+	self.iconRim:ClearAllPoints()
+	self.iconRim:SetPoint("CENTER", self.iconFrame, "CENTER", 0, 0)
+	self.iconRim:SetSize(2 * ring, 2 * ring)
 	self.S, self.cx, self.cy = S, g.socketX, g.socketY
 	self.iconFrame:ClearAllPoints()
 	self.iconFrame:SetPoint("CENTER", art, "TOPLEFT", g.socketX, -g.socketY)

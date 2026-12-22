@@ -205,12 +205,14 @@ local PAINT_COMBAT = 0.86
 -- socket's middle (up, aside, how large), its crown and its brow; the outer
 -- edge of the ring round the socket; the three runes and the blade's point
 -- from the keycap's middle, and how large a rune is; how tall the soulfire
--- stands on the crown. The light round the icon lies this far out in the
+-- stands, how wide it is against that, and where its foot is over the
+-- socket's middle, so that the hollow of its frames (tools/make_painted_sheets.py)
+-- lies on the skull's dome. The light round the icon lies this far out in the
 -- painted glass (of the socket's radius), the breath's light on its rim; the
 -- vapour's band along each edge is this tall.
 local PAINT = {
-	eyeUp = 0.44, eyeOut = 0.068, eye = 0.09, crown = 0.60, brow = 0.556, ring = 0.59,
-	runes = { 0.406, 0.539, 1.115 }, rune = 0.15, tip = 1.40, flame = 0.30,
+	eyeUp = 0.44, eyeOut = 0.068, eye = 0.09, brow = 0.556, ring = 0.59,
+	runes = { 0.406, 0.539, 1.115 }, rune = 0.15, tip = 1.40, flame = 0.66, flameWide = 1.16, flameFoot = 0.365,
 	socketRing = 0.90, haloRing = 1.0, vapour = 0.24,
 }
 local ROUND_MASK = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask"
@@ -1060,6 +1062,8 @@ function Ebon:Apply(p, above)
 	self.keyText:SetParent(kit.textLayer)
 	self.socket:SetTexture(ART .. "Socket")
 	self.halo:SetTexture(ART .. "Halo")
+	self.flame:SetTexture(ART .. "Flame")
+	self.heart:SetTexture(ART .. "Flame")
 	self.mask:SetTexture(ART .. "Mask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("RIGHT", art, "RIGHT", -self.chipInset, 0)
@@ -1141,6 +1145,7 @@ function Ebon:PlaceGuard(showIcon)
 	end
 	-- The soulfire stands on the skull's crown, behind it.
 	self.flameH = math.max(8, circle * FLAME.tall)
+	self.flameWide, self.heartOf = FLAME.wide, FLAME.heart
 	self.flameFoot = cy - circle * FLAME_FOOT
 	-- The forge over the whole guard, the white heat over the icon: neither
 	-- larger than its room, for neither grows.
@@ -1288,10 +1293,10 @@ function Ebon:Stoke()
 	local h = self.flameH * (owed and FLAME.owed or 1)
 	self.flame:ClearAllPoints()
 	self.flame:SetPoint("BOTTOM", self.kit.art, "TOPLEFT", self.cx, -self.flameFoot)
-	self.flame:SetSize(h * FLAME.wide, h)
+	self.flame:SetSize(h * self.flameWide, h)
 	self.heart:ClearAllPoints()
 	self.heart:SetPoint("BOTTOM", self.kit.art, "TOPLEFT", self.cx, -self.flameFoot)
-	self.heart:SetSize(h * FLAME.wide * FLAME.heart, h * FLAME.heart)
+	self.heart:SetSize(h * self.flameWide * self.heartOf, h * self.heartOf)
 	self.flameSheet.fps = owed and FLAME.quick or FLAME.fps
 	self.heartSheet.fps = self.flameSheet.fps
 end
@@ -1532,7 +1537,7 @@ end
 
 -- The socket's lights on the painted glass and skull: the light round the
 -- icon and the breath's light as rings in the round socket, the icon and the
--- rings cut round, the eyes in the painted skull, the soulfire on its crown
+-- rings cut round, the eyes in the painted skull, the soulfire round its crown
 -- and the glint on its brow.
 function Ebon:PaintedSocket(g, showIcon)
 	local kit = self.kit
@@ -1545,8 +1550,14 @@ function Ebon:PaintedSocket(g, showIcon)
 	for i, t in ipairs(self.eyes) do
 		At(t, art, cx + (i == 1 and -1 or 1) * PAINT.eyeOut * u, cy - PAINT.eyeUp * u, math.max(3, PAINT.eye * u))
 	end
+	-- The painted soulfire: open below, where the skull's dome stands, so it
+	-- rises from behind the skull though it is drawn over it; its heart is the same
+	-- frames' own, as large as they are.
+	self.flame:SetTexture(ART .. "PaintFlame")
+	self.heart:SetTexture(ART .. "PaintHeart")
+	self.flameWide, self.heartOf = PAINT.flameWide, 1
 	self.flameH = math.max(8, PAINT.flame * u)
-	self.flameFoot = cy - PAINT.crown * u
+	self.flameFoot = cy - PAINT.flameFoot * u
 	self:Stoke()
 	At(self.glints[2], art, cx, cy - PAINT.brow * u, math.max(6, u * 0.14))
 	self.mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")

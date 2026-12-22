@@ -85,7 +85,8 @@ local Wild = ns.Looks.Register("wild", {
 	-- a little smaller than the socket, so the moonwell's water lies in the
 	-- socket's dark glass round it.
 	paintedHides = { "shadow", "body", "disc", "lip", "antlers", "moon", "sprigs" },
-	paintedIconFill = 0.74,
+	paintedIconFill = 0.84,
+	paintedIconMost = 0.92,
 })
 
 -- MUST AGREE with tools/make_wild_textures.py (tests/scenarios/look-wild.lua
@@ -205,6 +206,15 @@ local GLINTS = { { 1.7, 4.9 }, { 4.3, 6.1 } }
 local BURST = { { 96, 0.86, 260 }, { 128, 0.98, -300 }, { 158, 0.80, 220 }, { 188, 0.92, -240 }, { 218, 0.84, 280 },
 	{ 247, 0.94, -220 }, { 276, 0.78, 250 }, { 302, 0.88, -280 }, { 54, 0.96, 240 }, { 74, 0.82, -260 } }
 local BURST_SECONDS = 0.58
+-- On the painting (tools/make_painted_sheets.py's vine and blossoms): how far past
+-- the socket the vine starts, in core heights, clear of the painted flower there; how
+-- tall it is against its length and where its stem lies in a frame; how large
+-- each blossom is against the first; how far the water reaches of the wreath's width,
+-- which is brought to the socket's edge; the water and the light over it taken down,
+-- the water's colour deepened as well (raised to this power: gold only darkened is
+-- olive), so they are a dark pool and not a yellow band.
+local PAINTED_BLOSSOM = { "PaintBlossomA", "PaintBlossomB", "PaintBlossomC" }
+local PAINT = { pool = 0.348, from = 0.25, vine = 1 / 6, stem = 0.58, blossoms = { 1.10, 0.84, 0.96 }, water = 0.76, deep = 1.5, halo = 0.62, haloTint = 0.10 }
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local function SubSize(fontSize) return math.max(7, fontSize - 3) end
@@ -1148,11 +1158,13 @@ function Wild:PlaceWreath(showIcon)
 	end
 end
 
--- What grows on the bough: the sprigs, the vine and its blossoms.
-function Wild:PlaceGrowth(showIcon, above)
+-- What grows on the bough: the sprigs, the vine and its blossoms. `g`: the
+-- painting's layout, on which they are the painted ones.
+function Wild:PlaceGrowth(showIcon, above, g)
 	local art = self.kit.art
 	local H, plateIn, cx, cy, circle = self.H, self.plateIn, self.cx, self.cy, self.circle
 	local x0 = showIcon and self.discRight or (self.plateX + 8)
+	if g and showIcon then x0 = x0 + PAINT.from * g.unit end
 	local span = self.rootX - x0
 	self.growX0, self.growSpan = x0, span
 	-- The upper bark's middle line, and the lower's.
@@ -1192,9 +1204,12 @@ function Wild:PlaceGrowth(showIcon, above)
 	-- bough narrows, a frame of its sheet as long as that and an eighth as
 	-- tall, its stem on the upper bark. With the list hung over the panel it
 	-- is no taller than keeps it inside the button.
-	local vineH = span / 8
-	if above then vineH = math.min(vineH, upper / VINE_STEM) end
-	local top = upper - vineH * VINE_STEM
+	local vineH, stem = span / 8, VINE_STEM
+	if g then vineH, stem = span * PAINT.vine, PAINT.stem end
+	self.vines[1]:SetTexture(ART .. (g and "PaintVineA" or "VineA"))
+	self.vines[2]:SetTexture(ART .. (g and "PaintVineB" or "VineB"))
+	if above then vineH = math.min(vineH, upper / stem) end
+	local top = upper - vineH * stem
 	self.vineOK = span >= 48
 	local vx = x0 - 3
 	Box(self.vines[1], art, vx, top, vx + span / 2, top + vineH)
@@ -1203,9 +1218,10 @@ function Wild:PlaceGrowth(showIcon, above)
 	if above then bs = math.min(bs, upper * 1.6) end
 	self.blossomAt = {}
 	for i, t in ipairs(self.blossoms) do
+		t:SetTexture(ART .. (g and PAINTED_BLOSSOM[i] or "Blossom"))
 		local bx, by = x0 - 3 + span * BLOSSOMS.at[i], upper - bs * 0.30
 		if above then by = math.max(by, bs / 2) end
-		At(t, art, bx, by, bs)
+		At(t, art, bx, by, g and bs * PAINT.blossoms[i] or bs)
 		self.blossomAt[i] = { bx, by }
 	end
 	self.blossomSize = bs
@@ -1293,6 +1309,7 @@ end
 
 -- The water in its colour, or what a refusal leaves of it.
 function Wild:Water(r, g, b)
+	if ns.Looks.Painted.On(self) then r, g, b = r ^ PAINT.deep * PAINT.water, g ^ PAINT.deep * PAINT.water, b ^ PAINT.deep * PAINT.water end
 	Colour(self.water[1], r, g, b)
 	local lr, lg, lb = self.kit.Tint(r, g, b, 0.30)
 	Colour(self.water[2], lr, lg, lb, WATER.second)
@@ -1512,7 +1529,8 @@ function Wild:PaintedPlace(g, p, above)
 	-- The socket is the wreath: the water in the dark glass round the icon,
 	-- the light over it, the bloom, the paw and the rings, centred in it.
 	self.cx, self.cy, self.iconSize = g.socketX, g.socketY, g.iconSize
-	self.circle = g.iconSize * CIRCLE_SCALE / ICON_FRAME
+	-- (The water by its socket, not by the icon that covers its middle.)
+	self.circle = g.socketR / PAINT.pool
 	self.discRight = g.socketX + g.socketR
 	self.textX = g.textX
 	self:PlaceWreath(showIcon)
@@ -1528,7 +1546,7 @@ function Wild:PaintedPlace(g, p, above)
 	-- The vine's stem on the upper bark, between the bar's top and the well
 	-- (PlaceGrowth reads the upper bark's middle line from plateIn).
 	self.plateIn = (g.top + g.wellTop) / 2 - 5 * self.su - 2
-	self:PlaceGrowth(showIcon, above)
+	self:PlaceGrowth(showIcon, above, g)
 	self.plateIn = g.top
 	-- The painting has leaves of its own: none of this look's sprigs stand or
 	-- stir on it, and none sheds a husk.
@@ -1862,8 +1880,10 @@ function Wild:Tint(r, g, b, ring, stripe)
 	else
 		self:Water(cr, cg, cb)
 	end
-	local hr, hg, hb = kit.Tint(cr, cg, cb, 0.45)
-	Colour(self.halo, hr, hg, hb)
+	local painted = ns.Looks.Painted.On(self)
+	local hr, hg, hb = kit.Tint(cr, cg, cb, painted and PAINT.haloTint or 0.45)
+	local k = painted and PAINT.halo or 1
+	Colour(self.halo, hr * k, hg * k, hb * k)
 	local gr, gg, gb = kit.Tint(cr, cg, cb, 0.75)
 	for _, t in ipairs(self.glints) do Colour(t, gr, gg, gb) end
 	Colour(self.moon, vr, vg, vb)

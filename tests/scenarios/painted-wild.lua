@@ -261,8 +261,13 @@ withTree("painted-wild: the water, the count's tag and the list still say what t
 	local r, p, look = upIn(ns, scenario, function(pp) pp.showQueue, pp.queueRows, pp.width, pp.height = true, 3, 400, 72 end)
 	local art = painting(scenario, look)
 	if not art then return end
-	-- The water in the reason's colour.
-	if not (FT.visible(look.water[1]) and look.tint and sameColour(look.water[1]._color, look.tint)) then
+	-- The water in the reason's colour, a dark pool of it (Wild's PAINT.water and PAINT.deep).
+	local function pool(c)
+		local out = {}
+		for i = 1, 3 do out[i] = c[i] ^ 1.5 * 0.76 end
+		return out
+	end
+	if not (FT.visible(look.water[1]) and look.tint and sameColour(look.water[1]._color, pool(look.tint))) then
 		fail(scenario, "the water round the icon is not in the reason's colour")
 	end
 	if sameColour(look.water[1]._color, SILVER) then fail(scenario, "the water round the icon is moonlight's silver, not the reason's colour") end
@@ -292,7 +297,7 @@ withTree("painted-wild: the water, the count's tag and the list still say what t
 	-- A refusal leaves the water spent.
 	ns.Prompt:ShowOutcome("failed", "Anna Aim", "Out of range.")
 	tick(ns)
-	if not sameColour(look.water[1]._color, SPENT) then fail(scenario, "a refusal does not leave the water spent on the painting") end
+	if not sameColour(look.water[1]._color, pool(SPENT)) then fail(scenario, "a refusal does not leave the water spent on the painting") end
 	if not art.pieces[2]._desaturated then fail(scenario, "a refusal does not wither the painted bough") end
 end)
 

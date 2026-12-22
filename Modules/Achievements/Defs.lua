@@ -28,7 +28,7 @@ local THEMES = {
 	{ id = "courtesy", name = L["Courtesy"], emblem = "Courtesy", colour = "c49cf0" },
 	{ id = "devotion", name = L["Devotion"], emblem = "Devotion", colour = "f0a850" },
 	-- Two of your own class's; the colour is the class's where the client has it,
-	-- and tints the emblem, which is painted grey.
+	-- and tints the emblem's field, which is painted grey.
 	{ id = "calling", name = L["Your Calling"], emblem = "Calling", colour = "d9cfb8", tint = true },
 }
 local THEME = {}

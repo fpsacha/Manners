@@ -97,7 +97,7 @@ local Storm = ns.Looks.Register("stormcaller", {
 	-- key's tag (the painted keycap). What tells the reason stays: the eyes,
 	-- each sigil's light, the channel, the count's tag and the list.
 	paintedHides = { "shadow", "body", "totem", "rim", "stele", "sigils", "shims", "feathers", "keyChip" },
-	paintedIconFill = 0.94,
+	paintedIconFill = 0.98,
 })
 
 -- MUST AGREE with tools/make_stormcaller_textures.py (tests/scenarios/

@@ -190,9 +190,9 @@ withTree("painted-leather: the icon sits in the porthole, the words stay in the 
 		if not (icon.w <= 2 * g.socketR + 0.01 and icon.w >= g.socketR) then
 			fail(scenario, ("%s: the icon is %.1f across in a porthole %.1f across"):format(at, icon.w, 2 * g.socketR))
 		end
-		-- The thread round the icon is the icon's own size, in the porthole.
+		-- The ring of light round the icon has its line (0.773 of the file) on the icon's edge.
 		local rim = box(look.iconRim)
-		if not (rim and near(rim.w, icon.w, 0.5) and near((rim.x0 + rim.x1) / 2, (icon.x0 + icon.x1) / 2, 0.5)) then
+		if not (rim and near(rim.w * 0.773, icon.w, 0.5) and near((rim.x0 + rim.x1) / 2, (icon.x0 + icon.x1) / 2, 0.5)) then
 			fail(scenario, at .. ": the thread round the icon is not on the icon")
 		end
 		local name, sub = box(r.name), box(r.sub)

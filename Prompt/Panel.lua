@@ -1226,13 +1226,17 @@ do
 				g.socketX - half - g.left - lib.EDGE_MARGIN)
 			local limitV = math.min(g.socketY - g.y0, g.y1 - g.socketY) - lib.EDGE_MARGIN
 			local limit = math.min(limitH, limitV)
-			local sy = math.max(0, math.min(8, math.floor(limitV - half) - outer))
-			local sx = math.max(2, math.min(8, math.floor(limitH - half) - outer))
+			-- As far on every side: reaching further up than aside, it stood as a
+			-- box on the steel.
+			-- And from the painted rim's own edge, or a dark gap made it a second frame.
+			local gap = math.max(1, g.socketR - half)
+			local reach = math.max(2, math.min(8, math.floor(limit - half - gap)))
 			local round = R.iconMask ~= nil and R.iconMask:IsShown()
 			local roundSize = round and size or nil
 			local lipCorner = bezel * lib.BEZEL_LIP_CORNER
 			local fill = half + outer < bezel * lib.BEZEL_LIP_SIDE and math.max(0, half + outer - lipCorner) or 0
-			PlaceHalo(R.glowHalo, R.glowFrame, sx, sy, outer, roundSize, fill)
+			local gapFill = half + gap < bezel * lib.BEZEL_LIP_SIDE and math.max(0, half + gap - lipCorner) or 0
+			PlaceHalo(R.glowHalo, R.glowFrame, reach, reach, gap, roundSize, gapFill)
 			local deep = Prompt:FitBurst(limit, half, outer, round and size / lib.GLOW_RING_AT / 2 or nil)
 			PlaceHalo(R.burstHalo, R.burstFrame, deep, deep, outer, roundSize, fill)
 			local rim = math.max(0, math.min(3, limit - half - outer))
@@ -1609,11 +1613,14 @@ do
 			-- to the soft pane that hangs a little past them.
 			local limitV = math.min(g.socketY - g.top, g.top + g.unit - g.socketY) - lib.EDGE_MARGIN
 			local limit = math.min(limitH, limitV)
-			local sy = math.max(0, math.min(8, math.floor(limitV - half) - outer))
-			local sx = math.max(2, math.min(8, math.floor(limitH - half) - outer))
+			-- The light that rests there goes as far on every side, out over the
+			-- pane that hangs past the core: held to the core it had no room above or
+			-- below, and stood as two loose bars beside the icon.
+			local glowV = math.min(g.socketY - g.y0, g.y1 - g.socketY) - lib.EDGE_MARGIN
+			local reach = math.max(2, math.min(8, math.floor(math.min(limitH, glowV) - half) - outer))
 			local round = R.iconMask ~= nil and R.iconMask:IsShown()
 			local roundSize = round and size or nil
-			PlaceHalo(R.glowHalo, R.glowFrame, sx, sy, outer, roundSize, 0)
+			PlaceHalo(R.glowHalo, R.glowFrame, reach, reach, outer, roundSize, 0)
 			local deep = Prompt:FitBurst(limit, half, outer, round and size / lib.GLOW_RING_AT / 2 or nil)
 			PlaceHalo(R.burstHalo, R.burstFrame, deep, deep, outer, roundSize, 0)
 			local rim = math.max(0, math.min(3, limit - half - outer))
