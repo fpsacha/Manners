@@ -4112,6 +4112,10 @@ for _, set in pairs(SETS) do
 		for _, buff in ipairs(list) do keys[buff.key] = true end
 	end
 end
+-- And the ones an optional folder adds as it loads (Modules.lua,
+-- RegisterServiceBuff): the core repairs a saved order and a pin before that.
+ns.OPTIONAL_BUFFS = { fireshield = "WARLOCK" }
+for key, class in pairs(ns.OPTIONAL_BUFFS) do ns.BUFF_KEY_ANY_CLIENT[class][key] = true end
 
 ---------------------------------------------------------------------------
 -- derived lookups
@@ -4329,5 +4333,5 @@ function ns.AnyClassHasBuff(key)
 	for class in pairs(ns.BUFFS) do
 		if ns.FindBuff(class, key) then return true end
 	end
-	return false
+	return ns.OPTIONAL_BUFFS[key] ~= nil
 end

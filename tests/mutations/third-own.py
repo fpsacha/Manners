@@ -99,3 +99,21 @@ mutate("Hints.lua",
        "",
        "third-own: the lost key is told at every login",
        expect=LOST, script=S)
+
+# ------------------------------------------------ a buff another folder adds
+KEPT = "third-own: Fire Shield's place in the order and a pin on it outlive a login"
+mutate("Core.lua",
+       "cache.base == base and cache.size == #base and cache.count == count\n",
+       "cache.base == base and cache.count == count\n",
+       "third-own: a buff added to the list is not seen by a saved order",
+       expect="third-own: Fire Shield joins a warlock's own buff order as it is switched on", script=S)
+mutate("Buffs.lua",
+       "for key, class in pairs(ns.OPTIONAL_BUFFS) do ns.BUFF_KEY_ANY_CLIENT[class][key] = true end\n",
+       "",
+       "third-own: a login drops Fire Shield from the buff order",
+       expect=KEPT, script=S)
+mutate("Buffs.lua",
+       "\treturn ns.OPTIONAL_BUFFS[key] ~= nil\n",
+       "\treturn false\n",
+       "third-own: a login puts a pin on Fire Shield back to Automatic",
+       expect=KEPT, script=S)

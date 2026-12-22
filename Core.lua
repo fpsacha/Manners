@@ -1777,14 +1777,15 @@ do
 	-- handful of strings, no allocation), so an order edited in place, switched
 	-- with the profile or put back by the page's reset is read at the next scan
 	-- with nothing to tell this function.
-	local cache = { class = false, base = false, count = 0, keys = {}, list = {} }
+	-- The buff list by its length as well: an optional folder adds to the same table.
+	local cache = { class = false, base = false, size = 0, count = 0, keys = {}, list = {} }
 
 	-- `base` (the class's buffs in the buff set's order) in `order`'s order: the
 	-- keys this client has, once each, then the ones the order lacks in the
 	-- set's order. A key this client lacks is skipped, not removed.
 	local function Ordered(class, base, order)
 		local count = #order
-		local fresh = cache.class == class and cache.base == base and cache.count == count
+		local fresh = cache.class == class and cache.base == base and cache.size == #base and cache.count == count
 		if fresh then
 			local keys = cache.keys
 			for i = 1, count do
@@ -1809,7 +1810,7 @@ do
 		for _, buff in ipairs(base) do
 			if not seen[buff.key] then list[#list + 1] = buff end
 		end
-		cache.class, cache.base, cache.count, cache.list = class, base, count, list
+		cache.class, cache.base, cache.size, cache.count, cache.list = class, base, #base, count, list
 		local keys = cache.keys
 		for i = 1, count do keys[i] = order[i] end
 		for i = count + 1, #keys do keys[i] = nil end

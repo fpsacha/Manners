@@ -334,3 +334,55 @@ do
 	end
 	Mock.reset()
 end
+
+-- ------------------------------ a buff another folder adds, after the core is up
+do
+	-- As the game loads them: the core reads and repairs the file, then Services
+	-- adds the imp's Fire Shield to a warlock's list.
+	local function warlock(scenario, buff)
+		Mock.reset()
+		Mock.class = "WARLOCK"
+		buff.optIn = buff.optIn or { fireshield = true }
+		Mock.sv.profile = { sources = { asked = true }, buff = buff }
+		local ns = load(scenario, true)
+		if not ns then return nil end
+		drive(scenario, ns)
+		if not H.loadModule(scenario, "Modules/Services/Manners_Services.toc") then return nil end
+		return ns
+	end
+	local function walk(ns)
+		local out = {}
+		for _, buff in ipairs(ns.WalkBuffs()) do out[#out + 1] = buff.key end
+		return table.concat(out, " ")
+	end
+
+	local late = "third-own: Fire Shield joins a warlock's own buff order as it is switched on"
+	local ns = warlock(late, { optIn = {}, order = { WARLOCK = { "detectgroup", "breath" } } })
+	if ns then
+		if walk(ns) ~= "detectgroup breath" then
+			fail(late, "SKIPPED -- the order read " .. walk(ns))
+		else
+			ns.Courtesy.SetFireShield(true)
+			if walk(ns) ~= "detectgroup breath fireshield" then fail(late, "switched on, the walk is " .. walk(ns)) end
+			ns.Courtesy.SetFireShield(false)
+			if walk(ns) ~= "detectgroup breath" then fail(late, "switched off again, the walk is " .. walk(ns)) end
+		end
+	end
+
+	local kept = "third-own: Fire Shield's place in the order and a pin on it outlive a login"
+	ns = warlock(kept, { choice = "fireshield", order = { WARLOCK = { "breath", "fireshield", "detectgroup" } } })
+	if ns then
+		if walk(ns) ~= "breath fireshield detectgroup" then fail(kept, "after a login the walk is " .. walk(ns)) end
+		if ns.db.profile.buff.choice ~= "fireshield" then
+			fail(kept, "after a login Buff to offer is " .. tostring(ns.db.profile.buff.choice))
+		end
+		-- A step up is kept as a step is.
+		ns.MoveBuff("fireshield", -1)
+		if walk(ns) ~= "fireshield breath detectgroup" then fail(kept, "moved up, the walk is " .. walk(ns)) end
+		-- Nonsense still goes, and a pin no class has ever had.
+		ns.db.profile.buff.choice = "nonsense"
+		ns.ClampSettings()
+		if ns.db.profile.buff.choice ~= "auto" then fail(kept, "a pin nobody has is kept") end
+	end
+	Mock.reset()
+end
