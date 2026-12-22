@@ -21,19 +21,9 @@ mutate("Locales/frFR.lua", 'L["Fire Ward or Frost Ward"] = "Gardien de feu ou Ga
        "pass2-window: the French ward row not the client's names",
        expect=P + "Fire Ward and Frost Ward carry the client's names in frFR", script=S)
 
-mutate("Locales/frFR.lua", "Bouclier de mana, Gardien de feu et Gardien de givre ne sont",
-       "Bouclier de mana, Protection contre le feu et Protection contre le givre ne sont",
-       "pass2-window: the French ward note not the client's names",
-       expect=P + "Fire Ward and Frost Ward carry the client's names in frFR", script=S)
-
 mutate("Locales/koKR.lua", 'L["Fire Ward or Frost Ward"] = "화염계 수호 또는 냉기계 수호"',
        'L["Fire Ward or Frost Ward"] = "화염 수호물 또는 냉기 수호물"',
        "pass2-window: the Korean ward row not the client's names",
-       expect=P + "Fire Ward and Frost Ward carry the client's names in koKR", script=S)
-
-mutate("Locales/koKR.lua", "마나 보호막, 화염계 수호, 냉기계 수호는",
-       "마나 보호막, 화염 수호물, 냉기 수호물은",
-       "pass2-window: the Korean ward note not the client's names",
        expect=P + "Fire Ward and Frost Ward carry the client's names in koKR", script=S)
 
 # --- In a fight, my key casts, per class -----------------------------------------

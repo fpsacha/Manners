@@ -278,14 +278,14 @@ local function PinExplanation()
 	local name = buff and ns.BuffName(buff) or tostring(choice)
 
 	if buff and ns.IsBuffKnown(buff) then
-		return L["Only |cffffffff%s|r is offered. Set Buff to offer back to Automatic to use all your buffs."]
+		return L["Only |cffffffff%s|r is offered. Set \"Buff to offer\" back to Automatic to use all your buffs."]
 			:format(name)
 	end
 
 	return "|cffff8080"
 		.. L["You picked %s in Buff to offer, but have not learned it, so nothing is offered."]:format(name)
 		.. "|r\n\n"
-		.. L["Learn it or set Buff to offer back to Automatic."]
+		.. L["Learn it or set \"Buff to offer\" back to Automatic."]
 end
 
 -- One toggle per spell the class can put on somebody else, built once with the
@@ -2005,7 +2005,7 @@ function Page.BuildWhoTab()
 			readyCheck = {
 				type = "toggle",
 				name = L["My group first at a ready check"],
-				desc = L["From a ready check until the pull, or for a minute once it is over, group members missing your buff go first."],
+				desc = L["From a ready check until the pull, or for a minute once the check is over, group members missing your buff go first."],
 				order = 33,
 				width = "full",
 				get = prGet,

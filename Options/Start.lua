@@ -1412,7 +1412,7 @@ function Page.BuildStartTab()
 					if p and p.hideInFight then
 						fight = L["In a fight it casts nothing, as the prompt hidden for the fight does."]
 					elseif p and p.fightRota ~= false then
-						fight = L["In a fight it stays with the person the fight began with; the prompt and its key move on to the others."]
+						fight = L["In a fight the macro stays with the person the fight began with; the prompt and its key move on to the others."]
 					else
 						fight = L["In a fight it casts at the one person the fight began with, as the prompt does."]
 					end

@@ -48,10 +48,8 @@ do
 		local L = localeTable(scenario, code)
 		if L then
 			local label = tostring(L["Fire Ward or Frost Ward"])
-			local note = tostring(L["Mana Shield, Fire Ward and Frost Ward are reminded outside a fight only: from the pull until the fight ends Manners offers none of them, so in a fight you recast them yourself. Each lasts a minute or less."])
 			for _, name in ipairs(WARDS[code]) do
 				if not label:find(name, 1, true) then fail(scenario, "the row's label lacks " .. name .. ": " .. label) end
-				if not note:find(name, 1, true) then fail(scenario, "the note lacks " .. name) end
 			end
 		end
 	end

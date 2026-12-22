@@ -809,7 +809,7 @@ function Page.BuildLookTab()
 			cureFightPlain = {
 				type = "select",
 				name = L["Plain press"],
-				desc = L["Which cure the cure button and its key cast with no key held."],
+				desc = L["Which cure the cure button and its key cast with no Shift, Ctrl or Alt held."],
 				order = 32.4926,
 				hidden = CureMods.Hidden,
 				values = CureMods.Values,

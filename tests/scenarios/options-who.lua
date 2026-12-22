@@ -199,7 +199,7 @@ do
 			if not text:find("|cffff8080You picked", 1, true) then
 				fail(scenario, "the warning does not open, in red, with what was picked: " .. text)
 			end
-			if not text:find("set Buff to offer back to Automatic", 1, true) then
+			if not text:find("set \"Buff to offer\" back to Automatic", 1, true) then
 				fail(scenario, "the warning does not say how to undo it: " .. text)
 			end
 		end
