@@ -74,6 +74,9 @@ local FIRST_RANK, RANK_STEP = 50, 5
 -- 1.15.9.71313; on Forever 1.60.1.71427 both factions have all nine).
 -- tests/scenarios/achievements-defs.lua counts them again.
 local GIVING_CLASSES = { camelot = 6, vanilla = 6, tbc = 7, mists = 8, mainline = 6 }
+-- The same for a class whose buffs for others only give mana, a mage's, where the
+-- warrior was counted: they do nothing for him, so he is never owed one.
+local GIVING_MANA = { vanilla = 5, tbc = 6, mainline = 5 }
 
 -- Each class's own pair (the theme "calling") and the buffs the two are about.
 -- A class without every one of them on this client has the guests' pair; a
@@ -107,15 +110,17 @@ end
 local function Means()
 	local class = ClassToken()
 	local keys, _, about = api:GiftFamilies()
-	local has = { class = class, client = api:GetFlavour(), families = 0, blessings = 0, about = about }
+	local has = { class = class, client = api:GetFlavour(), families = 0, blessings = 0, about = about, manaOnly = true }
 	for _, key in ipairs(keys) do
 		local one = about[key]
-		-- A talent's is left out of what a collection asks for: not everybody has it.
-		if not one.talent then
+		-- A talent's is left out of what a collection asks for: not everybody has it,
+		-- and not every race has every spell.
+		if not (one.talent or one.otherRace) then
 			has.families = has.families + 1
 			if class == "PALADIN" and BLESSINGS[key] then has.blessings = has.blessings + 1 end
 		end
 		if one.reach ~= "one" then has.gift = true end
+		if one.reach ~= "one" and not one.mana then has.manaOnly = false end
 		if one.reach == "anyone" then has.open = true end
 		if one.pets then has.pets = true end
 		if one.group then has.wide = has.wide == "raid" and "raid" or one.group end
@@ -223,7 +228,8 @@ end
 -- the achievements
 --
 -- `goals` is a list, or a function of what the character can do (Means) that
--- answers one. `worth` is a row of POINTS; a hidden one is always worth
+-- answers one. `needs` is the family one of a class's own two is about, where not
+-- every race of the class has it. `worth` is a row of POINTS; a hidden one is always worth
 -- HIDDEN_POINTS, and shows its `hint` until it is earned, or after a while
 -- unfound the `clearer` one (A.HintOf). `near` is the count its cloth warms by:
 -- warm from the first number, nearly there from the second; one that is a
@@ -250,7 +256,10 @@ local DEFS = {
 		icon = "Spell_Holy_MagicalSentry", name = L["Old Acquaintance"],
 		desc = L["Return buffs to one person on many days."] },
 	{ id = "classes", theme = "gratitude", metric = "classes", gate = "gift", worth = "medium",
-		goals = function(has) return { 3, 5, GIVING_CLASSES[has.client] or 6 } end,
+		goals = function(has)
+			local all = has.manaOnly and GIVING_MANA[has.client] or GIVING_CLASSES[has.client] or 6
+			return all > 5 and { 3, 5, all } or { 2, 4, all }
+		end,
 		icon = "Spell_Holy_WordFortitude", name = L["All Walks of Life"],
 		desc = L["Return buffs to players of many classes."] },
 	{ id = "week", theme = "gratitude", metric = "cleanDays", gate = "gift", goals = { 1, 7, 30 }, worth = "medium",
@@ -441,7 +450,7 @@ local DEFS = {
 		icon = "Spell_Holy_InnerFire", name = L["Steadfast"],
 		desc = L["Give Fortitude to different people."] },
 	{ id = "call_priest_h", theme = "calling", calling = "priest", metric = "callingHidden", goals = { 1 }, hidden = true,
-		icon = "Spell_Holy_PowerInfusion", name = L["Fearless Friend"],
+		needs = "fearward", icon = "Spell_Holy_PowerInfusion", name = L["Fearless Friend"],
 		desc = L["Give Fear Ward to somebody."],
 		hint = L["Help somebody be brave."],
 		clearer = L["One of your spells keeps fear away."] },
@@ -531,7 +540,8 @@ local function Arrange()
 		-- Well Mannered's stand on the rest: last, below.
 		if def.arrange then def.goals = def.arrange(has) end
 		if def.calling then
-			def.applies = def.calling == has.calling
+			local needs = def.needs and has.about[def.needs]
+			def.applies = def.calling == has.calling and not (needs and needs.otherRace)
 		else
 			def.applies = def.gate == nil or GATES[def.gate](has) == true
 		end

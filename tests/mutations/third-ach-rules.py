@@ -103,3 +103,18 @@ _t(RULES, "granted[name], asked[name], askedClass[class] = now, nil, nil", "gran
    "one ask is answered by every mage who comes by", _ALOUD)
 _t("Ask.lua", "\t\tofClass = entry.class\n", "", "the modules are not told a whole class was asked",
    "ask-emote: an ask of the whole class is not made again of the next one of it")
+
+# ------------------------------------------------ what there is to earn
+_RACE = T + "a priest who can never learn Fear Ward is not asked for it"
+_t(DEFS, "def.calling == has.calling and not (needs and needs.otherRace)", "def.calling == has.calling",
+   "an undead priest hunts for Fearless Friend", _RACE)
+_t(DEFS, "if not (one.talent or one.otherRace) then", "if not one.talent then",
+   "Varied Gifts asks an undead priest for Fear Ward", _RACE)
+_t("Modules.lua", "\n\t\t\t\t\tand not learned[buff.key],\n", ",\n",
+   "a priest who has Fear Ward is told his race cannot", _RACE)
+_t("Buffs.lua", "\t\t\t\tentry.onlyRace = nil\n", "", "Forever keeps Fear Ward for dwarves", _RACE)
+_WALKS = T + "All Walks of Life asks for no more classes than can be buffed back"
+_t(DEFS, "has.manaOnly and GIVING_MANA[has.client] or GIVING_CLASSES[has.client] or 6", "GIVING_CLASSES[has.client] or 6",
+   "a mage is asked for a class he is never owed by", _WALKS)
+_t(DEFS, 'if one.reach ~= "one" and not one.mana then has.manaOnly = false end\n', "\n",
+   "a priest's goal leaves the warrior out", _WALKS)

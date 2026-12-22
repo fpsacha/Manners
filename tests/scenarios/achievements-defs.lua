@@ -17,12 +17,12 @@ local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "
 local CLIENTS = { "camelot", "vanilla", "tbc", "mists", "mainline" }
 
 -- One session of a class on a client with Achievements and the folders named;
--- body(A, ns).
+-- body(A, ns). A dwarf, who can learn all a class has (Classic Era's Fear Ward).
 local function as(scenario, client, class, modules, body)
 	Mock.reset()
 	MannersAchievementsDB = nil
 	Mock.setFlavour(client)
-	Mock.class = class
+	Mock.class, Mock.playerRace = class, "Dwarf"
 	local ns = load(scenario, true)
 	if ns then
 		drive(scenario, ns)
@@ -180,8 +180,9 @@ for _, client in ipairs(CLIENTS) do
 	end
 	-- All Walks of Life: a shaman's Water Breathing is a favour where a
 	-- warlock's Unending Breath is the same one, and on Classic Era each
-	-- faction has the paladin or the shaman, never both.
-	as(scenario, client, "MAGE", {}, function(A, ns)
+	-- faction has the paladin or the shaman, never both. A priest's goals: a mage's
+	-- buff is no use to every class that gives (third-ach-rules.lua).
+	as(scenario, client, "PRIEST", {}, function(A, ns)
 		local breath = ns.FindBuff("WARLOCK", "breath")
 		for _, id in ipairs(breath and breath.group or {}) do
 			if id == 131 then giving = giving + 1 end

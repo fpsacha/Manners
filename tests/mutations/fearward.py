@@ -11,9 +11,12 @@ BEFORE = ("\t\t\t-- every ten minutes. Forever's copy and Burning Crusade's are 
           "\t\t\toptIn = true,\n\t\t\tmeChoice = true,\n\t\t},\n"
           "\t\t-- Issue 99, the owner's request: off until ticked; one tank of your group at\n"
           "\t\t-- a time; never while it cools down; its favour is thanked with the lines\n"
-          "\t\t-- written for it (gift).\n")
+          "\t\t-- written for it (gift).\n"
+          "\t\t-- A dwarf's alone on this client: SkillLineAbility's RaceMask is 4, and Dwarf is\n"
+          "\t\t-- ChrRaces 3 (wago.tools, 1.15.9.71313). Any race's on every other: 0 on Burning\n"
+          "\t\t-- Crusade and Mists, -1 on Forever.\n")
 ENTRY = ('\t\t{ key = "fearward", ranks = { 6346 }, optIn = true, oneTarget = true, neverSelf = true, '
-         'cooldown = true, gift = "fearward" },\n')
+         'cooldown = true, gift = "fearward",\n\t\t\tonlyRace = "Dwarf" },\n')
 
 # ------------------------------------------------ the data
 mutate("Buffs.lua",

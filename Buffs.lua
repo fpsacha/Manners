@@ -95,6 +95,9 @@
 --             "Skip my own class" never skips it (Queue.lua, SelfServed).
 --             ns.AskedFor still turns away every ask from your own class,
 --             talent or not.
+--   onlyRace  a spell one race of the class can learn, by UnitRace's second
+--             answer: for what a class is told it can do (Modules.lua,
+--             GiftFamilies). A buff not learned is offered nowhere anyway.
 --   groupCast the version one cast puts on a whole party (or, for a paladin,
 --             on everybody of one class), as { id, reagent } per rank, highest
 --             first. Only the rank the player knows best is ever used, because
@@ -232,7 +235,11 @@ local VANILLA = {
 		-- Issue 99, the owner's request: off until ticked; one tank of your group at
 		-- a time; never while it cools down; its favour is thanked with the lines
 		-- written for it (gift).
-		{ key = "fearward", ranks = { 6346 }, optIn = true, oneTarget = true, neverSelf = true, cooldown = true, gift = "fearward" },
+		-- A dwarf's alone on this client: SkillLineAbility's RaceMask is 4, and Dwarf is
+		-- ChrRaces 3 (wago.tools, 1.15.9.71313). Any race's on every other: 0 on Burning
+		-- Crusade and Mists, -1 on Forever.
+		{ key = "fearward", ranks = { 6346 }, optIn = true, oneTarget = true, neverSelf = true, cooldown = true, gift = "fearward",
+			onlyRace = "Dwarf" },
 	},
 
 	DRUID = {
@@ -2702,6 +2709,8 @@ do
 				local entry = {}
 				for field, value in pairs(buff) do entry[field] = value end
 				if TRAINED[entry.key] then entry.talent = nil end
+				-- And any race its spells.
+				entry.onlyRace = nil
 				-- Forever casts it in Moonkin Form.
 				entry.shiftsOut = nil
 				-- And the camping buff that holds it off, with the scrolls

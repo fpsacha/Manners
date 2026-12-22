@@ -257,6 +257,77 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- what there is to earn
+---------------------------------------------------------------------------
+
+do
+	-- Classic Era alone keeps Fear Ward for dwarves.
+	local scenario = P .. "a priest who can never learn Fear Ward is not asked for it"
+	for _, case in ipairs({ { "vanilla", "Human", false }, { "vanilla", "Scourge", false }, { "vanilla", "Dwarf", true },
+		{ "camelot", "Human", true }, { "tbc", "Troll", true },
+		-- Whoever has it all the same is asked for it: a season may teach it to anybody.
+		{ "vanilla", "Troll", true, { [6346] = true } } }) do
+		local client, race, can, knows = case[1], case[2], case[3], case[4]
+		clocked(scenario, epochOf(2026, 12, 18), { setup = function()
+			Mock.setFlavour(client)
+			Mock.class, Mock.playerRace, Mock.knownSpells = "PRIEST", race, knows
+		end }, function(ns, _, st)
+			local A = ns.Achievements
+			A.Arrange()
+			local who = race .. " on " .. client
+			if A.Listed(st, A.BY_ID.call_priest_h) ~= can then
+				fail(scenario, "Fearless Friend is " .. (can and "not there" or "there") .. " for a " .. who)
+			end
+			if not A.Listed(st, A.BY_ID.call_priest) then fail(scenario, "Steadfast is gone for a " .. who) end
+			-- Fortitude, Shadow Protection and Fear Ward; Forever's Divine Spirit too.
+			local all = client == "camelot" and 4 or client == "tbc" and #A.BY_ID.gifts.goals + 1 or can and 3 or 2
+			if A.BY_ID.gifts.goals[#A.BY_ID.gifts.goals] ~= all then
+				fail(scenario, ("Varied Gifts asks a %s for %d kinds, not %d"):format(who, A.BY_ID.gifts.goals[#A.BY_ID.gifts.goals], all))
+			end
+		end)
+	end
+end
+
+do
+	-- Of the classes that buff others, those whose favour this class is ever owed.
+	local scenario = P .. "All Walks of Life asks for no more classes than can be buffed back"
+	for _, client in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
+		for _, class in ipairs({ "MAGE", "PRIEST", "DRUID", "WARLOCK" }) do
+			clocked(scenario .. " (" .. client .. " " .. class .. ")", epochOf(2026, 12, 18), { setup = function()
+				Mock.setFlavour(client)
+				Mock.class = class
+				clock.learnAll()
+			end }, function(ns)
+				local A = ns.Achievements
+				A.Arrange()
+				local def, back = A.BY_ID.classes, 0
+				if not def.applies then return end
+				local givers = { SHAMAN = true }
+				for giver in pairs(ns.BUFFS) do givers[giver] = true end
+				local breath = ns.FindBuff("WARLOCK", "breath")
+				for giver in pairs(givers) do
+					-- A shaman's Water Breathing (131), read as a warlock's Unending Breath.
+					local far = giver == "SHAMAN" and breath ~= nil and table.concat(breath.group or {}, " "):find("131", 1, true) ~= nil
+					for _, buff in ipairs(ns.GetClassBuffs(giver) or {}) do
+						far = far or not (buff.oneTarget or buff.membersOnly)
+					end
+					if far and ns.CouldOffer(ns.MANA_CLASSES[giver] == true, true, true, nil, giver) then back = back + 1 end
+				end
+				-- Classic Era's paladin and shaman are on two sides.
+				if client == "vanilla" then back = back - 1 end
+				local last = def.goals[#def.goals]
+				if last > back then
+					fail(scenario, ("a %s on %s is asked for %d classes, and %d can be answered"):format(class, client, last, back))
+				end
+				if class ~= "MAGE" and last ~= A.GIVING_CLASSES[client] then
+					fail(scenario, ("a %s on %s is asked for %d classes"):format(class, client, last))
+				end
+			end)
+		end
+	end
+end
+
+---------------------------------------------------------------------------
 -- what a week asks
 ---------------------------------------------------------------------------
 
