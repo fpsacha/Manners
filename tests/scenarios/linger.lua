@@ -1382,9 +1382,11 @@ end
 Mock.reset()
 
 -- ------------------------------------------------------------------ linger 24
--- And let go at once on a verdict: a token finding them dead since, or a
--- loading screen.
-for _, case in ipairs({ { label = "a token finds her dead" }, { label = "a loading screen" } }) do
+-- And let go at once on a verdict: a token finding them dead since or still
+-- wearing your own cast of it (with Buff them back even when they already have my
+-- buff on, which keeps the favour), or a loading screen.
+for _, case in ipairs({ { label = "a token finds her dead" }, { label = "a token finds her wearing your buff" },
+	{ label = "a loading screen" } }) do
 	Mock.reset()
 	local scenario = "linger: an older favour found under the cursor is let go after " .. case.label
 	local names, dead = {}, {}
@@ -1409,11 +1411,18 @@ for _, case in ipairs({ { label = "a token finds her dead" }, { label = "a loadi
 			ns.addon:PLAYER_ENTERING_WORLD("PLAYER_ENTERING_WORLD", false, false)
 			Mock.advance(1)
 		else
+			local worn = case.label ~= "a token finds her dead"
+			ns.db.profile.filters.repayCovered = worn
 			plate(ns, names, "nameplate1", "Anna", "Aim")
-			dead.nameplate1 = true
+			dead.nameplate1 = not worn or nil
+			if worn then
+				Mock.held, Mock.heldSource = { [1459] = true }, { [1459] = "player" }
+				Mock.advance(3.2)
+			end
 			ns.addon:Tick()
 			unplate(ns, names, "nameplate1")
 			dead.nameplate1 = nil
+			if not ns.owed[ANNA] then fail(scenario, "SKIPPED -- the favour itself was let go") return end
 		end
 		if offered(ns, ANNA) then
 			fail(scenario, "an older favour found under the cursor was still offered after " .. case.label)

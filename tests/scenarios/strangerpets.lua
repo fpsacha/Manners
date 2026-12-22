@@ -542,8 +542,12 @@ do
 			if a ~= "player" and b ~= "player" and a ~= "target" and b ~= "target" then return nil end
 			return realUnit(a, b)
 		end)
+		-- And the pet's GUID withheld: one token is one unit, asked or not.
+		local realGuid = UnitGUID
+		rawset(_G, "UnitGUID", function(token) if token ~= "nameplate1" then return realGuid(token) end end)
 		local _, list = queue(ns)
 		if #pets(list) ~= 1 then fail(scenario, #pets(list) .. " pets offered, wanted the one") end
 		rawset(_G, "UnitIsUnit", realUnit)
+		rawset(_G, "UnitGUID", realGuid)
 	end)
 end

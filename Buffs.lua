@@ -985,8 +985,8 @@ REST.camelot.lying = 1331671
 -- A companion pet (1.11.16), asked for by the author: keep one out. Pets.lua,
 -- written by tools/make_pets.py from each client's own data, lists the pets
 -- used from the bags each time: every one on Classic Era and Burning Crusade,
--- a handful on Forever (the turtle eggs, the Moro'gai gems, the orphan
--- whistles...). Forever's other pets are taught once and live in the pet
+-- a handful on Forever (the turtle eggs, the orphan whistles...), no quest's.
+-- Forever's other pets are taught once and live in the pet
 -- journal, which Manners summons itself, with no press (Companion.lua,
 -- `journal`); Mists and retail have only the journal, and a family with no
 -- rows (below). A family
@@ -998,8 +998,9 @@ do
 	for client, data in pairs(ns.PETS or {}) do
 		local spells = {}
 		for i, row in ipairs(data) do
+			-- `reagent`: what a summon uses up (Winter Veil's pets, a Snowball).
 			spells[i] = { key = "pet" .. row[1], item = row[1], level = row[2], ranks = { row[3] },
-				nameFromItem = L["Companion pet"] }
+				nameFromItem = L["Companion pet"], reagent = row[4] }
 		end
 		PET[client] = { key = "pet", label = L["Companion pet"], bagged = true, pet = true, toggle = true,
 			journal = client == "camelot" or nil, spells = spells }

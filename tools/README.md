@@ -1816,10 +1816,15 @@ Writes `Pets.lua`, the companion pets used from the bags each time, per client
 TriggerType 0) casts a SUMMON (SpellEffect 28) into the companion's
 SummonProperties row (Slot 5, Title 5), leaving out an item that teaches the pet
 (Forever's journal pets, used up once), one worn to be used (the Bloodsail
-Admiral's Hat) and one for some classes only (the mage's familiar scrolls, a
-family of their own). Rows of item, level, summon spell, by item id. Read from
-the tables `audit_ids.py` downloads, which fetches SummonProperties for these
-three clients; Mists and retail have only the pet journal and no rows.
+Admiral's Hat), one for some classes only (the mage's familiar scrolls, a
+family of their own), a quest's item (Bonding 4) and one whose use spends a
+reagent (Forever's Mooncandle Lantern). Winter Veil's four pets on Classic Era
+and Burning Crusade are summoned by a script no table ties to a pet, so they are
+a short list in the tool (`SCRIPTED`), each held to the use spell the client
+gives it. Rows of item, level, summon spell, by item id, and the item a summon
+uses up where there is one (the Snowball of those four). Read from the tables
+`audit_ids.py` downloads, which fetches SummonProperties for these three
+clients; Mists and retail have only the pet journal and no rows.
 
 ```
 python tools/make_pets.py            # write Pets.lua

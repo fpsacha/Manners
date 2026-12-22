@@ -20,19 +20,25 @@ local function guarded(scenario, ns)
 	end
 end
 
--- Lines in chat saying the game keeps refusing somebody.
+-- Lines in chat saying somebody is off the prompt for being refused: the game
+-- keeps refusing them, or the one buff came to nothing three times.
 local function told()
 	local out = {}
 	for _, line in ipairs(Mock.printed) do
-		if line:find("keeps refusing", 1, true) then out[#out + 1] = line end
+		if line:find("keeps refusing", 1, true) or line:find("three times in a row", 1, true) then out[#out + 1] = line end
 	end
 	return out
 end
 
 -- A session with Ejp on a nameplate, chat lines off: the line about a person
 -- backed off is said whatever that setting is.
-local function session(scenario)
+local function session(scenario, class)
 	Mock.reset()
+	-- A priest knows the first rank of each of theirs.
+	if class then
+		Mock.class = class
+		Mock.knownSpells = { [1243] = true, [14752] = true, [976] = true }
+	end
 	local restore = H.strangers({ nameplate1 = { "Ejp", "Ejp" } })
 	local ns = load(scenario)
 	if not ns then
@@ -47,9 +53,9 @@ local function session(scenario)
 	return ns, restore
 end
 
-local function entryFor(ns, reason)
+local function entryFor(ns, reason, buff)
 	return { name = EJP, short = EJP, targetName = EJP, unit = "nameplate1",
-		buff = ns.FindBuff("MAGE", "intellect"), reason = reason or "nearby", ranged = true }
+		buff = buff or ns.FindBuff("MAGE", "intellect"), reason = reason or "nearby", ranged = true }
 end
 
 local guids = 0
@@ -57,20 +63,21 @@ local guids = 0
 -- One press the client sends and the server refuses, as Ejp's were: the cast
 -- goes out, settles, and UNIT_SPELLCAST_FAILED names it a moment later.
 -- `err` is an error line arriving with the refusal, "before" or "after" it.
-local function refusedPress(ns, reason, err, order)
+local function refusedPress(ns, reason, err, order, buff)
 	guids = guids + 1
 	local guid = "Cast-R" .. guids
 	local button = ns.Prompt:GetButton()
 	Mock.advance(1)
 	ns.pendingClick = nil
-	ns.Prompt:ApplyTarget(entryFor(ns, reason))
+	local spell = buff and buff.ranks[1] or 1459
+	ns.Prompt:ApplyTarget(entryFor(ns, reason, buff))
 	local post = button.scripts.PostClick
 	if post then pcall(post, button, "LeftButton", true) end
 	if not ns.pendingClick then return false end
-	ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, guid, 1459)
+	ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, guid, spell)
 	Mock.advance(0.1)
 	if err and order == "before" then ns.addon:UI_ERROR_MESSAGE(nil, 0, err) end
-	ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", guid, 1459)
+	ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", guid, spell)
 	if err and order == "after" then ns.addon:UI_ERROR_MESSAGE(nil, 0, err) end
 	Mock.runTimers(0.5)
 	return true
@@ -142,13 +149,15 @@ end
 
 -- ------------------------------------------------------------ backoff-2
 -- The game's own reason goes in the line, whether it arrived just before the
--- refusal or just after it.
+-- refusal or just after it. Three buffs of a priest's: one buff refused three
+-- times is held off by itself, and has a line of its own.
 for _, order in ipairs({ "before", "after" }) do
 	local scenario = "refusal-backoff: the line gives the game's reason (" .. order .. ")"
-	local ns, restore = session(scenario)
+	local ns, restore = session(scenario, "PRIEST")
 	if ns then
+		local keys = { "fortitude", "spirit", "shadow" }
 		for i = 1, 3 do
-			if not refusedPress(ns, nil, "Invalid target.", order) then
+			if not refusedPress(ns, nil, "Invalid target.", order, ns.FindBuff("PRIEST", keys[i])) then
 				fail(scenario, "SKIPPED -- press " .. i .. " parked nothing")
 				break
 			end
@@ -531,14 +540,19 @@ end
 
 -- A stronger buff on them, said after the third refusal: that one buff is held
 -- off them, and no line says the game keeps refusing them.
-do
-	local scenario = "refusal-backoff: a stronger buff said after the third refusal is no person refused"
-	local ns, restore = session(scenario)
+-- The third of three buffs of a priest's, and the third time of one buff of a mage's.
+for _, keys in ipairs({ { "fortitude", "spirit", "shadow" }, { "intellect", "intellect", "intellect" } }) do
+	local class = keys[1] == "intellect" and "MAGE" or "PRIEST"
+	local scenario = "refusal-backoff: a stronger buff said after the third refusal is no person refused (a " .. class:lower() .. ")"
+	local ns, restore = session(scenario, class == "PRIEST" and class or nil)
 	if ns then
 		local saved = rawget(_G, "SPELL_FAILED_AURA_BOUNCED")
 		rawset(_G, "SPELL_FAILED_AURA_BOUNCED", "A more powerful spell is already active")
 		for i = 1, 3 do
-			refusedPress(ns, nil, i == 3 and "A more powerful spell is already active" or nil, "after")
+			if not refusedPress(ns, nil, i == 3 and "A more powerful spell is already active" or nil, "after",
+				ns.FindBuff(class, keys[i])) then
+				fail(scenario, "SKIPPED -- press " .. i .. " parked nothing")
+			end
 			Mock.advance(i == 1 and 3 or 31)
 		end
 		if #told() > 0 then fail(scenario, "it says the game keeps refusing: " .. told()[1]) end

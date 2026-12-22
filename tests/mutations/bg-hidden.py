@@ -93,13 +93,13 @@ mutate("Queue.lua",
        expect="bg-hidden: a stronger one said after the refusal counts the group version as on the rest", script=S)
 
 mutate("Queue.lua",
-       "\t\tlocal at = now - single + math.min(single, THIS_BUFF_SECONDS)\n",
-       "\t\tlocal at = now\n",
+       "\t\tlocal ends = now + math.min(single, THIS_BUFF_SECONDS)\n",
+       "\t\tlocal ends = now + single\n",
        "bg-hidden: a spread bounce covers for the whole single length",
        expect="bg-hidden: a stronger one on a hidden team-mate counts the group version as on the rest", script=S)
 
 mutate("Queue.lua",
-       "\t\t\t\tns.NoteCover(who, buffKey, at)\n\t\t\t\tcovered = covered + 1\n",
+       "\t\t\t\tns.NoteCover(who, buffKey, now, ends)\n\t\t\t\tcovered = covered + 1\n",
        "\t\t\t\tcovered = covered + 1\n",
        "bg-hidden: a spread bounce covers nobody",
        expect="bg-hidden: a stronger one on a hidden team-mate counts the group version as on the rest", script=S)

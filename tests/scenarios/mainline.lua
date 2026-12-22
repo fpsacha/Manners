@@ -486,6 +486,8 @@ do
 	local scenario = "mainline: Myself offers a mage her own Arcane Intellect, and nothing else"
 	retail(scenario, { known = { 1459 }, before = function() Mock.playerHeld = {} end }, function(ns)
 		ns.db.profile.sources.self = true
+		-- Past the login's first moments, when your own buffs are not read yet.
+		Mock.advance(3)
 		local found
 		for _, entry in ipairs(ns.BuildQueue()) do
 			if entry.reason == "self" then

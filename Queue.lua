@@ -21,9 +21,10 @@ local prox, Resting = ns.proximity, ns.Resting
 -- candidate queue
 ---------------------------------------------------------------------------
 
--- People who buffed us: [name] = { expires, at, guid?, class?, pvp? }. `at` is
--- when the favour was noticed, which the grace window and LiveExpiry count
--- from; `pvp` the PvP flag last read off them (see "flagged for PvP").
+-- People who buffed us: [name] = { expires, at, guid?, class?, pvp?, gone? }. `at`
+-- is when the favour was noticed, which the grace window and LiveExpiry count
+-- from; `pvp` the PvP flag last read off them (see "flagged for PvP"); `gone`
+-- that a token last found them where nothing can be cast on them, never saved.
 local owed = {}
 
 -- [name .. "\0" .. buffKey] = expiry for a buff we just tried on them, so
@@ -111,10 +112,13 @@ do
 	-- that reached them), which covers a reading the game hides for the buff's
 	-- single length (the shorter of its two). Kept apart from gaveAt so the
 	-- ledger's gift reading (GaveLately) does not change. diedAt: when a scan
-	-- last saw a GUID dead, which ends a cover noted before it.
+	-- last saw a GUID dead, which ends a cover noted before it. A cover a
+	-- refusal spread (SpreadBounce, below) is { at, ends } instead of a time:
+	-- it ends sooner than the buff would, and still only a death after it ends it
+	-- before then.
 	local coverAt, diedAt, coverCount = {}, {}, 0
 
-	function ns.NoteCover(name, buffKey, at)
+	function ns.NoteCover(name, buffKey, at, ends)
 		if not name or not buffKey then return end
 		local entry = coverAt[name]
 		if not entry then
@@ -127,7 +131,16 @@ do
 			entry = {}
 			coverAt[name] = entry
 		end
-		entry[buffKey] = at
+		entry[buffKey] = ends and { at = at, ends = ends } or at
+	end
+
+	-- The covers refusals spread, taken back: everybody is offered again.
+	function ns.DropSpread()
+		for _, entry in pairs(coverAt) do
+			for key, cover in pairs(entry) do
+				if type(cover) == "table" then entry[key] = nil end
+			end
+		end
 	end
 
 	-- Takes a cover back, only the one written at `at` (a later cast stays).
@@ -149,8 +162,11 @@ do
 	function ns.CoveredByCast(name, buff, now, guid)
 		local at = name and coverAt[name] and coverAt[name][buff.key]
 		if not at then return false end
+		local ends
+		if type(at) == "table" then at, ends = at.at, at.ends end
 		local died = guid and diedAt[guid]
 		if died and died >= at then return false end
+		if ends then return type(now) == "number" and now < ends end
 		local single = ns.BuffSeconds(buff)
 		return type(single) == "number" and single > 0 and type(now) == "number" and at + single > now
 	end
@@ -621,9 +637,8 @@ do
 	-- Forever, GitHub issue 116) nothing else can say so, and the prompt went
 	-- down the team one refused press at a time. Each one the group version
 	-- reaches is covered as a cast of ours covers a hidden reading
-	-- (ns.CoveredByCast), for ten minutes (the stamp set back so the single
-	-- length ends then) or until they are seen dead. A reading the game gives
-	-- still decides: the cover answers only a hidden one.
+	-- (ns.CoveredByCast), for ten minutes or until they are seen dead after it.
+	-- A reading the game gives still decides: the cover answers only a hidden one.
 	local function SpreadBounce(name, buffKey, now)
 		local buff = ns.FindBuff(caps.class, buffKey)
 		if not (buff and buff.group) then return end
@@ -651,15 +666,16 @@ do
 			class = plain(select(2, UnitClass(theirs)))
 			if not class then return end
 		end
-		local at = now - single + math.min(single, THIS_BUFF_SECONDS)
+		local ends = now + math.min(single, THIS_BUFF_SECONDS)
 		local covered = 0
 		local function Cover(unit)
 			local who = ns.UnitFullName(unit)
-			-- A cast of ours that reached them later keeps its own, longer cover.
+			-- A cast of ours that reached them later keeps its own, longer cover,
+			-- unless they have died since.
 			if who and who ~= name and (not subgroup or ns.RaidSubgroup(unit) == subgroup)
 				and (not class or plain(select(2, UnitClass(unit))) == class)
-				and not ns.CoveredByCast(who, buff, now) then
-				ns.NoteCover(who, buffKey, at)
+				and not ns.CoveredByCast(who, buff, now, plain(UnitGUID(unit))) then
+				ns.NoteCover(who, buffKey, now, ends)
 				covered = covered + 1
 			end
 		end
@@ -676,13 +692,85 @@ do
 	local function TellAgain(name, buffKey)
 		local buff = ns.FindBuff(caps.class, buffKey) or ns.FindOwnSpell(buffKey)
 		local label = buff and ns.BuffName(buff) or buffKey
+		-- The button by its name and its page, wherever the window has it.
+		local button, page = "|cffffd100" .. L["Offer held-back buffs again"] .. "|r", ns.TabName("who.heldRetry")
 		if ns.IsPlayerName(name) then
-			addon:Print(L["|cffff8080the game refused %s on you twice running|r -- it is not offered to you for ten minutes, or until a buff on you changes. To try again now: People, Never buff, Offer held-back buffs again."]
-				:format(label))
+			addon:Print(L["|cffff8080the game refused %s on you twice running|r -- it is not offered to you for ten minutes, or until a buff on you changes. To try again now: %s (%s)."]
+				:format(label, button, page))
 		else
-			addon:Print(L["|cffff8080the game refused %s on %s twice running|r, with nothing about them changed between -- it is not offered to them for ten minutes, or until a buff on them changes. To try again now: People, Never buff, Offer held-back buffs again."]
-				:format(label, name))
+			addon:Print(L["|cffff8080the game refused %s on %s twice running|r, with nothing about them changed between -- it is not offered to them for ten minutes, or until a buff on them changes. To try again now: %s (%s)."]
+				:format(label, name, button, page))
 		end
+	end
+
+	-- One buff on one person that came to nothing at press after press: refused
+	-- with no reason or one of AGAIN, whatever changed on them between, or never
+	-- answered by the game at all. RefusedAgain's hold is lifted by any aura on
+	-- them, and in a group auras change every few seconds: the same name came
+	-- back forty times in twenty-five minutes (GitHub issue 128). The third in a
+	-- row (`nothing` on their record, gone with it once a cast lands) holds the
+	-- buff off them for ten minutes whatever changes. Returns true when it did.
+	local NOTHING_AT = 3
+
+	-- `told` is whether the run had its line before this one took `said`.
+	local function TellNothing(name, r, buffKey, told)
+		local buff = ns.FindBuff(caps.class, buffKey)
+		if not (buff and r.nothing and (r.nothing[buffKey] or 0) >= NOTHING_AT) then
+			-- Taken back since: the game's reason came a moment after (TakeBack).
+			-- The refusal it explains may have backed them off all the same, and
+			-- that line was held for this one. Not your own target, still offered.
+			if told or not r.said then return end
+			r.said = r.count >= TELL_AT and r.blockUntil > GetTime() or nil
+			if r.said then Tell(name, r.why) end
+			return
+		end
+		addon:Print(L["|cffff8080%s did not land on %s, three times in a row|r -- it is not offered to them for ten minutes. To try again now: %s (%s)."]
+			:format(ns.BuffName(buff), name, "|cffffd100" .. L["Offer held-back buffs again"] .. "|r", ns.TabName("who.heldRetry")))
+	end
+
+	local function CameToNothing(name, r, buffKey, now)
+		-- A buff on somebody else alone: a cure (its key is no buff's) goes by
+		-- what the next debuff on them asks for, and yours is RefusedAgain's.
+		if ns.IsPlayerName(name) or not ns.FindBuff(caps.class, buffKey) then return false end
+		r.nothing = r.nothing or {}
+		r.nothing[buffKey] = (r.nothing[buffKey] or 0) + 1
+		if r.nothing[buffKey] < NOTHING_AT then return false end
+		-- No hold of RefusedAgain's, which an aura on them would lift.
+		firstRefusal[name] = nil
+		local mine = heldAgain[name]
+		if mine then
+			mine[buffKey] = nil
+			if next(mine) == nil then heldAgain[name] = nil end
+		end
+		ns.MarkAttempted(name, buffKey, THIS_BUFF_SECONDS, true)
+		HoldOff(name, buffKey, now + THIS_BUFF_SECONDS)
+		ns.Trail("held", "came to nothing three times in a row: " .. tostring(buffKey)
+			.. " held off them for ten minutes, whatever changes on them", name)
+		-- Said once a run, and in place of the line that the game keeps refusing them.
+		local told = r.said
+		r.said = true
+		if r.nothing[buffKey] > NOTHING_AT then return true end
+		if C_Timer and C_Timer.After then
+			C_Timer.After(0.3, function() ns.Guard("refusal line", TellNothing, name, r, buffKey, told) end)
+		else
+			TellNothing(name, r, buffKey, told)
+		end
+		return true
+	end
+
+	-- That refusal was about the place, the caster or a stronger buff after all:
+	-- not one of the three, and the hold it made is lifted.
+	local function TakeBack(name, r, buffKey)
+		local n = buffKey and r.nothing and r.nothing[buffKey]
+		if not n then return end
+		r.nothing[buffKey] = n > 1 and n - 1 or nil
+		if n < NOTHING_AT then return end
+		local held = heldOff[name]
+		if held then
+			held[buffKey] = nil
+			if next(held) == nil then heldOff[name] = nil end
+		end
+		ns.MarkAttempted(name, buffKey, 0)
 	end
 
 	-- A refusal of one buff on one person that is no reason to back them off
@@ -733,6 +821,12 @@ do
 	-- found, and whether it held the buff as refused twice.
 	local function LateReason(name, r, late, message, now)
 		ns.Trail("refused", "the game's reason came after the refusal: " .. tostring(lastErrorId or "an error with no id"), name)
+		-- Not for a cooldown or a cast in progress, which a second press inside the
+		-- moment raises too (OWN_STATE).
+		if not late.members and not OneOf(message, AGAIN)
+			and (OneOf(message, OWN_STATE) or not AboutTheCaster(message)) then
+			TakeBack(name, r, late.key)
+		end
 		if late.key and OneOf(message, THIS_BUFF) then
 			-- No count towards backing them off, as THIS_BUFF in NoteRefusal.
 			r.count, r.blockUntil = late.count, late.block
@@ -789,7 +883,12 @@ do
 				ns.MarkAttempted(name, key, 0)
 				if ns.GROUP_HOLD then ns.MarkAttempted(name, key .. ns.GROUP_HOLD, 0) end
 			end
+			-- And the person, who may be backed off for the same refusals.
+			local r = refusals[name]
+			if r then r.nothing, r.blockUntil = nil, 0 end
 		end
+		-- And whoever was taken to wear the stronger one a refusal told of.
+		ns.DropSpread()
 		wipe(heldOff)
 		wipe(heldAgain)
 		wipe(firstRefusal)
@@ -861,6 +960,7 @@ do
 				local late = r.late
 				r.late = nil
 				if late and not OneOf(message, AGAIN) then
+					if not late.members then TakeBack(newest, r, late.key) end
 					firstRefusal[newest] = nil
 					if late.again then LiftAgain(newest, late.key) end
 				end
@@ -888,7 +988,8 @@ do
 	-- window, or a refusal after it was sent. `why` is the game's own words
 	-- where the caller has them. `quietOnly` holds the spoken line and no more,
 	-- for a press the game never answered at all: nothing refused anybody
-	-- there, so it is no evidence the game will refuse them next time.
+	-- there, so it is no evidence the game will refuse them next time. With
+	-- `buffKey` it counts towards the three that come to nothing all the same.
 	-- `spoke` is false for a press whose macro carried no line (PostClick
 	-- records it): refused for something the next press asks again
 	-- (RECHECKED), or not refused at all (quietOnly), that holds no line, or
@@ -908,6 +1009,7 @@ do
 		newest = name
 		if quietOnly or AboutTheCaster(why) then
 			r.last = now
+			if quietOnly and buffKey and not members then CameToNothing(name, r, buffKey, now) end
 			return
 		end
 		r.passer = passer == true
@@ -950,8 +1052,10 @@ do
 		-- count and the block as they stood before it.
 		r.late = why == nil and { at = now, key = buffKey, members = members, count = r.count - 1,
 			block = r.blockUntil } or nil
-		-- The same buff refused on them twice running: held off, target or not.
-		if buffKey and not members and RefusedAgain(name, buffKey, why, now) and r.late then r.late.again = true end
+		-- The same buff come to nothing on them a third time, or refused twice
+		-- running: held off, target or not.
+		if buffKey and not members and not ((why == nil or OneOf(why, AGAIN)) and CameToNothing(name, r, buffKey, now))
+			and RefusedAgain(name, buffKey, why, now) and r.late then r.late.again = true end
 		-- Somebody the player has picked out and still has selected is not backed
 		-- off: the lift is a change of target (LiftBackoff), and selecting the
 		-- person already selected sends none, so the prompt would turn from them
@@ -1011,7 +1115,7 @@ do
 		for name, r in pairs(refusals) do
 			if r.blockUntil > now then
 				out[#out + 1] = L["backed off for %ds more: |cffffffff%s|r -- refused %d times in a row"]
-					:format(math.ceil(r.blockUntil - now), name, r.count)
+					:format(math.ceil(r.blockUntil - now), name, math.max(r.count, r.away or 0))
 			elseif r.quietUntil > now then
 				out[#out + 1] = L["no spoken line for %ds more: |cffffffff%s|r -- the game refused a cast on them"]
 					:format(math.ceil(r.quietUntil - now), name)
@@ -1090,6 +1194,18 @@ local function SameName(a, b)
 	return a:lower() == b:lower()
 end
 ns.SameName = SameName
+
+-- A typed name with your own realm on it, as the game files that person: without
+-- it. "Bert-Firemaw" copied from a roster on Firemaw matched nobody, "Bert" being
+-- all the game says of him there. nil for any other name.
+local function OwnRealmOff(name)
+	local own = _G.GetNormalizedRealmName
+	own = type(own) == "function" and plain(own()) or nil
+	local bare, realm = name:match("^([^%-]+)%-(.+)$")
+	if not bare or type(own) ~= "string" then return nil end
+	realm = realm:gsub("[%s%-]", "")
+	return SameName(realm, own) and bare or nil
+end
 
 -- Whether a sorts before b, case folded the same way SameName folds it, so a
 -- name typed in small letters sorts among the capitalised ones in any script.
@@ -1228,6 +1344,9 @@ function ns.NeverOffer(name, typed)
 	name = CleanName(name)
 	local never = NeverSet()
 	if not name or not never then return nil end
+	-- With the realm written out it is that one person, as a name the game gave.
+	local bare = typed and OwnRealmOff(name)
+	if bare then name, typed = bare, nil end
 	local already = ListedAs(name)
 	if already then return already, true end
 	never[name] = typed and true or NEVER_FILED
@@ -1237,7 +1356,8 @@ end
 -- Takes somebody off. Returns the spelling that came off, or nil when nobody
 -- on the list answers to that name.
 function ns.AllowAgain(name)
-	local listed = ListedAs(CleanName(name))
+	name = CleanName(name)
+	local listed = ListedAs(name) or name and ListedAs(OwnRealmOff(name))
 	if not listed then return nil end
 	NeverSet()[listed] = nil
 	return listed
@@ -1751,7 +1871,7 @@ do
 		local switch = "|cffffd100" .. L["Skip the players and guilds I have muted"] .. "|r"
 		if type(m) ~= "table" then
 			if not on then return {} end
-			return { L["|cffffd100mute list|r -- %s is on, but OlympusMute's list is not loaded: nobody is skipped for it"]:format(switch) }
+			return { L["|cffffd100mute list|r -- %s is on, but the list of your mute addon is not loaded: nobody is skipped for it"]:format(switch) }
 		end
 		local players, words = 0, 0
 		if type(m.names) == "table" then
@@ -1765,7 +1885,7 @@ do
 		if not on then
 			return { L["|cffffd100mute list|r -- %s is off: %d muted players and %d guild words are offered as anybody is"]:format(switch, players, words) }
 		elseif m.enabled ~= true then
-			return { L["|cffffd100mute list|r -- %s is on, but OlympusMute's muting is switched off: nobody is skipped for it"]:format(switch) }
+			return { L["|cffffd100mute list|r -- %s is on, but your mute addon has its muting switched off: nobody is skipped for it"]:format(switch) }
 		end
 		return { L["|cffffd100mute list|r -- %s is on: %d muted players and %d guild words are skipped"]:format(switch, players, words) }
 	end
@@ -2024,11 +2144,19 @@ end
 -- `unit` is shared, and so is one whose sameness the client withholds.
 do
 	local SAME_SPOTS = { "target", "focus", "mouseover" }
+	-- Whether two tokens are one unit: by the GUID too, since WoW Forever and
+	-- retail answer nothing for two tokens that are neither you nor your target
+	-- (a pet that is your focus and has a nameplate). A GUID withheld says no.
+	local function SameUnit(a, b)
+		if a == b or plain(UnitIsUnit(a, b)) == true then return true end
+		local guid = plain(UnitGUID(a))
+		return guid ~= nil and guid == plain(UnitGUID(b))
+	end
 	local function Add(names, first, name, token)
 		local n = names[name]
 		if not n then
 			names[name], first[name] = 1, token
-		elseif plain(UnitIsUnit(token, first[name])) ~= true then
+		elseif not SameUnit(token, first[name]) then
 			names[name] = n + 1
 		end
 	end
@@ -2053,10 +2181,7 @@ do
 		end
 		local n = names[full]
 		if not n then return false end
-		if n >= 2 then return true end
-		-- The same token is the same unit, asked or not: WoW Forever and retail answer
-		-- nothing for two tokens that are neither you nor your target.
-		return unit ~= first[full] and plain(UnitIsUnit(unit, first[full])) ~= true
+		return n >= 2 or not SameUnit(unit, first[full])
 	end
 end
 
@@ -2098,6 +2223,9 @@ local READY_CHECK_SECONDS = 35
 -- where the pre-pull sweep starts, not all of it, and everybody answers in a
 -- few seconds. The pull ends it sooner.
 local READY_CHECK_AFTER = 60
+-- With somebody away the check runs its whole time, and its end is heard as that
+-- runs out or a moment later: how much later it is still the end of that check.
+local READY_CHECK_LATE = 5
 -- How long somebody back from the dead stays at the front: long enough to be
 -- rezzed, to stand up and to be buffed, short enough to be about the death.
 local REVIVED_SECONDS = 120
@@ -2106,7 +2234,8 @@ local REVIVED_SECONDS = 120
 -- back do not blink the group on and off the prompt between casts.
 local MANA_MARGIN = 5
 
--- readyUntil: when the group stops coming first for a ready check, or nil.
+-- readyUntil: when the group stops coming first for a ready check, or nil;
+-- checkEnds: when the check running now runs out, nil with none running.
 -- down: [unit token] = the name read when it was seen dead (false when none
 -- could be read). revived: [name] = GetTime() they were seen alive again.
 -- prefix: which tokens `down` is about. saving: true while the mana floor is
@@ -2118,7 +2247,8 @@ local sweep = { readyUntil = nil, down = {}, revived = {}, prefix = nil, saving 
 function addon:READY_CHECK(_, _, timeLeft)
 	local seconds = plain(timeLeft)
 	if type(seconds) ~= "number" or seconds <= 0 or seconds > 120 then seconds = READY_CHECK_SECONDS end
-	sweep.readyUntil = GetTime() + seconds
+	sweep.checkEnds = GetTime() + seconds
+	sweep.readyUntil = sweep.checkEnds
 	if ns.Prompt then ns.Guard("ready check", ns.Prompt.Refresh, ns.Prompt) end
 end
 
@@ -2127,18 +2257,17 @@ end
 -- An end heard with no check running (a reload in the middle of one) starts
 -- nothing.
 function addon:READY_CHECK_FINISHED()
-	local now = GetTime()
-	if ns.ReadyCheckRunning(now) then
+	local now, ends = GetTime(), sweep.checkEnds
+	sweep.checkEnds = nil
+	if ends and now - ends < READY_CHECK_LATE then
 		sweep.readyUntil = now + READY_CHECK_AFTER
-	else
-		sweep.readyUntil = nil
 	end
 	if ns.Prompt then ns.Guard("ready check over", ns.Prompt.Refresh, ns.Prompt) end
 end
 
 -- The pull is the real end of the sweep before it; called as the fight starts.
 function ns.EndReadyCheck()
-	sweep.readyUntil = nil
+	sweep.readyUntil, sweep.checkEnds = nil, nil
 end
 
 function ns.ReadyCheckRunning(now)
@@ -3095,11 +3224,35 @@ function ns.ItemsApart(db)
 	return db ~= nil and db.ownBuffs ~= nil and db.ownBuffs.apart == true
 end
 
+-- Nothing can be cast or used while dead, charmed, in a vehicle or on a taxi,
+-- so offering anything would just be a button that fails. On ns: one more
+-- upvalue would put BuildQueue over the limit.
+function ns.CannotAct()
+	return plain(UnitIsDeadOrGhost("player")) == true
+		or plain(UnitIsCharmed and UnitIsCharmed("player")) == true
+		or plain(UnitInVehicle and UnitInVehicle("player")) == true
+		or plain(UnitOnTaxi and UnitOnTaxi("player")) == true
+end
+
+-- Whether the client has yet to hand your own buffs over: for a moment after a
+-- loading screen or a login its list is empty, which reads as wearing nothing,
+-- and the prompt offered a buff you had on (0.8 to 7 seconds in players' trails;
+-- GitHub issues 100 and 145). Held a moment whatever the list says, and while it
+-- is empty for ten seconds: somebody who really wears nothing is reminded then.
+-- Not after a /reload, which keeps the list (Favours.lua, PLAYER_ENTERING_WORLD).
+local function OwnBuffsUnread(now)
+	local since = ns.enteredAt and now - ns.enteredAt
+	if not since or since >= 10 then return false end
+	return since < 2 or ns.auraScan.read == 0
+end
+
 -- The consumables button's entry: the first of your item families that is
 -- due, by the same rules as "Myself" (the switch, a fight, a city, a skip,
--- the never-offer list), or nil. Asked only with the button switched on
--- (Prompt/Supplies.lua, Refresh).
+-- the never-offer list) and the prompt's own (your own state, "Hide the prompt
+-- while" mounted, crafting or fishing), or nil. Asked only with the button
+-- switched on (Prompt/Supplies.lua, Refresh).
 function ns.SupplyEntry(db, now)
+	if ns.CannotAct() or OwnBuffsUnread(now) or ns.HiddenWhileMounted() or ns.HiddenWhileCrafting() then return nil end
 	local held, full = ns.MyselfHeldBack(db, now)
 	if held then return nil end
 	local fishing = ns.HiddenWhileFishing()
@@ -3298,7 +3451,7 @@ function ns.SelfBuffFirst(db, now, pastResting)
 		held, full = nil, ns.UnitFullName("player")
 		if not full or ns.IsBlocked(full, nil, now or GetTime()) or ns.IsNeverOffered(full) then return nil end
 	end
-	if held then return nil end
+	if held or OwnBuffsUnread(now or GetTime()) then return nil end
 	-- The list BuildQueue hands SelfEntry: a group buff you cannot pay for is
 	-- not the one the prompt is on.
 	local mine = ShoutHeld(db, ns.SelfBuffs(Affordable(ns.CastableBuffs(), UNPAID)))
@@ -3357,6 +3510,7 @@ local function SelfEntry(db, candidates, now, verdict, ownOnly, onlyKind)
 	end
 	-- My own buffs are an optional module; a pending disable stops them at once.
 	if not (ns.ModuleActive and ns.ModuleActive("mybuffs")) then return nil end
+	if OwnBuffsUnread(now) then return nil end
 	local held, full = HeldBackExceptList(db, now)
 	-- Every class may snapshot its enabled own buff on the pull. The macro is
 	-- then frozen for the fight; under lockdown none of this is reconsidered.
@@ -3439,7 +3593,8 @@ local function SelfEntry(db, candidates, now, verdict, ownOnly, onlyKind)
 	-- inside a tier puts it behind everybody missing something (OfferRank):
 	-- your Fortitude with minutes to run came ahead of a party member with
 	-- none. Missing, your own buff keeps its place ahead of the group.
-	if has == true then entry.priority = PRIORITY.group end
+	-- What waits for everybody waits for a top-up too.
+	if has == true and entry.priority ~= PRIORITY.selfLast then entry.priority = PRIORITY.group end
 	-- In a battleground or an arena what you fight with and are missing comes
 	-- ahead of the team, the people a graveyard raised beside you included,
 	-- and the long extras after it (Battle.lua).
@@ -3462,6 +3617,10 @@ end
 function ns.StopOfferingSelf(entry)
 	local db = addon.db and addon.db.profile
 	if not db then return end
+	-- For the check-up: weeks later nothing else says how the switch went off.
+	ns.Trail("switch", ("Never on your own %s switched off: %s"):format(
+		tostring(entry and entry.buff and entry.buff.key), entry and entry.cure and "Cure myself too"
+			or "Remind me when my own buff is missing"))
 	-- A cure on you (Cures.lua): its own switch goes off, not Myself's.
 	if entry and entry.cure then
 		db.sources.curesSelf = false
@@ -3491,12 +3650,7 @@ function ns.BuildQueue(watch)
 	pvpScan.stands, pvpScan.you, pvpScan.countdown = false, nil, nil
 	if not db or not ns.CanCastAnything() then return {}, true end
 
-	-- Nothing can be cast while dead, in a vehicle, or on a taxi, so offering
-	-- somebody would just be a button that fails.
-	if plain(UnitIsDeadOrGhost("player")) == true then return {}, true end
-	if plain(UnitIsCharmed and UnitIsCharmed("player")) == true then return {}, true end
-	if UnitInVehicle and plain(UnitInVehicle("player")) == true then return {}, true end
-	if UnitOnTaxi and plain(UnitOnTaxi("player")) == true then return {}, true end
+	if ns.CannotAct() then return {}, true end
 	-- A mount is different: the cast works and takes you off it. So it is
 	-- the player's call, and only asked when they have made it.
 	if ns.HiddenWhileMounted() then return {}, true end
@@ -3790,6 +3944,9 @@ function ns.BuildQueue(watch)
 				-- Not a pet's over a person this scan has offered: the name is
 				-- theirs first.
 				if bad and not (owner and seen[bad]) then rejected[bad] = true end
+				-- Kept on the debt as well: a verdict stands for one scan, and the
+				-- fallback offered them again by name once the token went.
+				if bad and not owner and owed[bad] then owed[bad].gone = true end
 			end
 			return
 		end
@@ -3955,6 +4112,7 @@ function ns.BuildQueue(watch)
 		-- tokens outlast sight.
 		if inGroup and f.requireInRange
 			and plain(UnitIsVisible and UnitIsVisible(unit)) == false then
+			if isOwed then owed[full].gone = true end
 			rejected[full] = true
 			return
 		end
@@ -4001,6 +4159,7 @@ function ns.BuildQueue(watch)
 		-- a request stays. The global read here: `visit` has no upvalue to spare.
 		if f.skipFighting == true and not pointed and type(_G.UnitAffectingCombat) == "function"
 			and plain(_G.UnitAffectingCombat(owner or unit)) == true then
+			if isOwed then owed[full].gone = true end
 			rejected[full] = true
 			return
 		end
@@ -4074,7 +4233,8 @@ function ns.BuildQueue(watch)
 
 		-- Every field written for every person; PickBuffFor keeps nothing.
 		opts.unit, opts.guid, opts.checked = unit, guid, checked
-		opts.lowRank = reason == "nearby" and f.lowRankPassers == true
+		-- Your target gets your best, passer-by or not.
+		opts.lowRank = reason == "nearby" and unit ~= "target" and f.lowRankPassers == true
 		-- Somebody who asked gets only what they asked for, relevant to them or
 		-- not (a warrior may want Intellect), but never when already covered.
 		opts.hasMana = hasMana
@@ -4295,7 +4455,11 @@ function ns.BuildQueue(watch)
 				opts.folding = true
 			end
 		end
-		if f.requireInRange and ranged == false then rejected[full] = true return end
+		if f.requireInRange and ranged == false then
+			if isOwed then owed[full].gone = true end
+			rejected[full] = true
+			return
+		end
 
 		-- A deliberate target outranks a debt, but only once their auras were read
 		-- and the buff found missing: a guess must not put somebody covered above a
@@ -4303,8 +4467,8 @@ function ns.BuildQueue(watch)
 		-- target keeps them. Switchable: some players target to inspect.
 		local priority = PRIORITY[reason]
 		if unit == "target" and db.priority.target
-			and not isOwed and checked and has == false then
-			if not asked then reason = "target" end
+			and checked and has == false then
+			if not asked and not isOwed then reason = "target" end
 			priority = PRIORITY.target
 		end
 
@@ -4458,13 +4622,18 @@ function ns.BuildQueue(watch)
 			-- off it (see "passers-by, remembered"). A token turning them down
 			-- since takes it back.
 			if rejected[full] == true then entry.near = nil end
+			-- Found dead, out of reach or in a fight they are left out of
+			-- (`gone`, written by the walk), or no press found them by name
+			-- (Clicks.lua): the debt waits for a token to offer them again.
+			if seen[full] then entry.gone = nil end
 			local near = entry.near and now - entry.near < LINGER_SECONDS
 				and not (ns.zonedAt and entry.near < ns.zonedAt)
 			-- And only for a favour noticed since the last loading screen (see
 			-- PLAYER_ENTERING_WORLD); the debt stays, for a token to find them.
-			-- Both are "probably gone", so neither applies with that option off.
-			local fresh = not db.filters.reachableOnly or near
-				or ((not ns.zonedAt or entry.at >= ns.zonedAt) and (now - entry.at) <= grace)
+			-- All of these, `gone` too, are "probably gone", so none of them
+			-- applies with that option off.
+			local fresh = not db.filters.reachableOnly or (not entry.gone and (near
+				or ((not ns.zonedAt or entry.at >= ns.zonedAt) and (now - entry.at) <= grace)))
 			-- Nor anybody on your /ignore list, which the walk asks of a token:
 			-- a debt filed before you ignored them is no reason to /target
 			-- them by name. Never a group member here, who has a token.

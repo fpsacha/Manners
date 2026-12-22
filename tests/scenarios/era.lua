@@ -188,6 +188,8 @@ do
 			return
 		end
 		ns.db.profile.sources.self = true
+		-- Past the login's first moments, when your own buffs are not read yet.
+		Mock.advance(3)
 		local found
 		for _, entry in ipairs(ns.BuildQueue()) do
 			if entry.reason == "self" and entry.buff and entry.buff.key == "omen" then found = entry end

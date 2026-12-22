@@ -161,13 +161,20 @@ local function ExpirePendingClick(pending, why)
 	-- anyway) is held; a silent press holds nothing, or the press that lands
 	-- once they are back would go out silent too. No back-off, since nothing
 	-- here says the game refused them.
-	ns.NoteRefusal(pending.name, nil, true, pending.spoke)
+	-- But one of the presses of that buff on them that came to nothing, unless
+	-- another button's press cut the wait short. Never your own buff.
+	local unanswered = GetTime() - pending.at > SETTLE_SECONDS
+	ns.NoteRefusal(pending.name, nil, true, pending.spoke,
+		unanswered and not pending.onSelf and pending.buffKey or nil, pending.group and pending.group.members)
 	-- A press whose cast asked for a friendly target ([help]) and was never
 	-- answered found nobody to target and cast nothing. A person offered only
 	-- from the passers-by memory is let go, or the same press would be offered
-	-- again for nothing.
+	-- again for nothing; a favour waits for a token to find them (Queue.lua,
+	-- `gone`) rather than come back by name every two seconds.
 	if pending.guarded then
 		if pending.reason == "nearby" then ns.passersBy[pending.name] = nil end
+		local debt = owed[pending.name]
+		if unanswered and debt and debt.at <= pending.at then debt.gone = true end
 		why = why or L["they could not be targeted, so nothing was cast"]
 	end
 	SayStillOwed(pending.name, why or L["the game answered that press with nothing at all"])

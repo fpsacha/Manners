@@ -1680,9 +1680,9 @@ if ns then
 			tostring(hovered.reason), tostring(hovered.priority)))
 	end
 
-	-- Somebody who both buffed you and happens to be your target keeps the
-	-- amber wording and the pulse: the debt is the more specific fact, and the
-	-- owed path never reads their auras, so there is no evidence to promote on.
+	-- Somebody who both buffed you and is your target goes first like any
+	-- target read as missing the buff, and keeps the amber wording and the
+	-- pulse: the debt is the more specific fact.
 	UnitName = function(u)
 		if u == "player" then return "Mort", "Defrette" end
 		return "Yorick", "Vane"
@@ -1693,8 +1693,8 @@ if ns then
 	local both = ns.BuildQueue()
 	if not both[1] then
 		fail("your target wins", "SKIPPED -- the owed target was not offered")
-	elseif both[1].reason ~= "owed" or both[1].priority ~= 1 then
-		fail("your target wins", ("an owed target lost the amber wording: %s at %s"):format(
+	elseif both[1].reason ~= "owed" or both[1].priority ~= 0 then
+		fail("your target wins", ("an owed target is not first, or lost the amber wording: %s at %s"):format(
 			tostring(both[1].reason), tostring(both[1].priority)))
 	end
 
@@ -6646,6 +6646,9 @@ if ns then
 		local function pressAndStale()
 			ns.pendingClick = nil
 			wipe(ns.tried)
+			-- Nor the count of presses that came to nothing, the third of which
+			-- holds the buff off them for longer than any press.
+			wipe(ns.refusals)
 			ns.lastGave[name] = nil
 			Mock.advance(1)
 			ns.Prompt:InvalidateMacro()

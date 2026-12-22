@@ -307,7 +307,8 @@ mutate("Queue.lua",
        expect="linger: under the cursor a group member turned down yields the panel (dead)", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tand plain(UnitIsVisible and UnitIsVisible(unit)) == false then\n\t\t\trejected[full] = true\n",
+       "\t\t\tand plain(UnitIsVisible and UnitIsVisible(unit)) == false then\n"
+       "\t\t\tif isOwed then owed[full].gone = true end\n\t\t\trejected[full] = true\n",
        "\t\t\tand plain(UnitIsVisible and UnitIsVisible(unit)) == false then\n",
        "linger: out of sight is no verdict",
        expect="linger: under the cursor a group member turned down yields the panel (out of sight)", script=S)
@@ -352,27 +353,30 @@ mutate("Queue.lua",
        "linger: mounted is no verdict",
        expect="linger: under the cursor the prompt still goes for your own state (mounted with the switch on)", script=S)
 
+# The four states nothing can be cast in (Queue.lua, ns.CannotAct), one at a time.
+STUCK = "\tif ns.CannotAct() then return {}, true end\n"
+
 mutate("Queue.lua",
-       "\tif plain(UnitIsDeadOrGhost(\"player\")) == true then return {}, true end\n",
-       "\tif plain(UnitIsDeadOrGhost(\"player\")) == true then return {} end\n",
+       STUCK,
+       "\tif plain(UnitIsDeadOrGhost(\"player\")) == true then return {} end\n" + STUCK,
        "linger: dead is no verdict",
        expect="linger: under the cursor the prompt still goes for your own state (dead)", script=S)
 
 mutate("Queue.lua",
-       "\tif UnitOnTaxi and plain(UnitOnTaxi(\"player\")) == true then return {}, true end\n",
-       "\tif UnitOnTaxi and plain(UnitOnTaxi(\"player\")) == true then return {} end\n",
+       STUCK,
+       "\tif UnitOnTaxi and plain(UnitOnTaxi(\"player\")) == true then return {} end\n" + STUCK,
        "linger: a taxi is no verdict",
        expect="linger: under the cursor the prompt still goes for your own state (on a taxi)", script=S)
 
 mutate("Queue.lua",
-       "\tif UnitInVehicle and plain(UnitInVehicle(\"player\")) == true then return {}, true end\n",
-       "\tif UnitInVehicle and plain(UnitInVehicle(\"player\")) == true then return {} end\n",
+       STUCK,
+       "\tif UnitInVehicle and plain(UnitInVehicle(\"player\")) == true then return {} end\n" + STUCK,
        "linger: a vehicle is no verdict",
        expect="linger: under the cursor the prompt still goes for your own state (in a vehicle)", script=S)
 
 mutate("Queue.lua",
-       "\tif plain(UnitIsCharmed and UnitIsCharmed(\"player\")) == true then return {}, true end\n",
-       "\tif plain(UnitIsCharmed and UnitIsCharmed(\"player\")) == true then return {} end\n",
+       STUCK,
+       "\tif plain(UnitIsCharmed and UnitIsCharmed(\"player\")) == true then return {} end\n" + STUCK,
        "linger: charmed is no verdict",
        expect="linger: under the cursor the prompt still goes for your own state (charmed)", script=S)
 
@@ -457,8 +461,8 @@ mutate("Queue.lua",
 # Review: somebody who buffed you longer ago than "Let them go after" is
 # offered only while a token reaches them, and flashed the same way.
 mutate("Queue.lua",
-       "\t\t\tlocal fresh = not db.filters.reachableOnly or near\n",
-       "\t\t\tlocal fresh = not db.filters.reachableOnly\n",
+       "\t\t\tlocal fresh = not db.filters.reachableOnly or (not entry.gone and (near\n",
+       "\t\t\tlocal fresh = not db.filters.reachableOnly or (not entry.gone and (false\n",
        "linger: an older favour found is not fresh",
        expect="an older favour found under the cursor was not offered once it left her", script=S)
 
@@ -478,7 +482,7 @@ mutate("Queue.lua",
        "\t\t\tif rejected[full] == true then entry.near = nil end\n",
        "",
        "linger: a token's verdict on an older favour is forgotten",
-       expect="linger: an older favour found under the cursor is let go after a token finds her dead", script=S)
+       expect="linger: an older favour found under the cursor is let go after a token finds her wearing your buff", script=S)
 
 mutate("Queue.lua",
        "\t\t\t\tand not (ns.zonedAt and entry.near < ns.zonedAt)\n",

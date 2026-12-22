@@ -47,7 +47,7 @@ mutate("Queue.lua",
        "\tlocal function Tell(name, why)\n",
        "\tlocal function Tell(name, why)\n\t\tif not addon.db.profile.verbose then return end\n",
        "backed-off line only when verbose",
-       expect="refusal-backoff: refusals in a row back off further each time",
+       expect="refusal-backoff: the line gives the game's reason (before)",
        script="runscenarios.py")
 
 # An error line just before the refusal not taken as its reason.
