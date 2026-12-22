@@ -149,3 +149,10 @@ mutate("Core.lua",
        "\t\t\tchar.trail = nil\n",
        "third-own: a trail of last week goes too",
        expect=TRAILS, script=S)
+
+# ------------------------------------------------ a quiet scan
+mutate("Core.lua",
+       "\t\tif family.bagged and not auto then\n",
+       "\t\tif false then\n",
+       "third-own: every scan walks the hundreds of consumables that are off",
+       expect="third-own: a quiet scan does not walk the consumables that are off", script=S)

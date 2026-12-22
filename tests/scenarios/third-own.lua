@@ -466,3 +466,53 @@ do
 	realDB.New = realNew
 	Mock.reset()
 end
+
+-- ------------------------------------------------- a quiet scan and the items left off
+do
+	-- Food, flasks, elixirs, pets and scrolls are off as shipped: a scan of somebody
+	-- standing alone does not go through the hundreds of them. Core.lua's own calls
+	-- are counted, a number that is the same on every machine.
+	local scenario = "third-own: a quiet scan does not walk the consumables that are off"
+	Mock.reset()
+	Mock.setFlavour("mists")
+	Mock.class = "MAGE"
+	local ns = load(scenario)
+	if ns then
+		local calls, walked = 0, 0
+		H.withEmptyPrompt(function()
+			drive(scenario, ns)
+			for _, family in ipairs(ns.GetOwnFamilies("MAGE") or {}) do
+				if family.bagged then walked = walked + #family.spells end
+			end
+			for _ = 1, 5 do Mock.advance(0.4) ns.addon:Tick() end
+			Mock.advance(0.4)
+			debug.sethook(function()
+				local info = debug.getinfo(2, "S")
+				if info and tostring(info.source):find("Core.lua", 1, true) then calls = calls + 1 end
+			end, "c")
+			ns.addon:Tick()
+			debug.sethook()
+		end)
+		if walked < 300 then fail(scenario, "SKIPPED -- only " .. walked .. " items to walk") end
+		if calls > 600 then
+			fail(scenario, ("%d calls in Core.lua for one quiet scan, with %d items switched off"):format(calls, walked))
+		end
+		-- And what is there is still found: switched on, the first one the bags hold.
+		local family = ns.FindOwnFamily("food")
+		local item = family and family.spells[3].item
+		local realItem = rawget(_G, "C_Item")
+		rawset(_G, "C_Item", setmetatable({ GetItemCount = function(id) return id == item and 2 or 0 end },
+			{ __index = realItem or {} }))
+		ns.db.profile.sources.self = true
+		local function food()
+			ns.ForgetScrolls()
+			for _, one in ipairs(ns.KnownOwnFamilies()) do if one == family then return true end end
+			return false
+		end
+		if food() then fail(scenario, "food switched off is one of your families") end
+		ns.db.profile.ownBuffs.pick.food = "auto"
+		if not food() then fail(scenario, "food switched on and in the bags is not one of your families") end
+		rawset(_G, "C_Item", realItem)
+	end
+	Mock.reset()
+end

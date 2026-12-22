@@ -3481,6 +3481,13 @@ do
 			ScrollCount(family.spells[1])
 			return heldFirst[family]
 		end
+		-- Food, a pet, a flask, an elixir, a scroll: the same, for the hundreds of items
+		-- each may be. Automatic's own walk (`auto`) still passes over what is left out.
+		if family.bagged and not auto then
+			if ns.ScrollsOff(family) then return nil end
+			ScrollCount(NO_ITEM)
+			return heldFirst[family]
+		end
 		-- One that goes on a weapon (Buffs.lua, `needsWeapon`) waits for one in
 		-- its hand: Automatic takes the next known (the shield's Ward), and keeps
 		-- that one only to say why nothing is offered.
