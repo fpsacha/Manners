@@ -57,6 +57,9 @@ local due, dueAt, looking = nil, 0, false
 local DUE_SECONDS = 6
 local placedIcon, placedScale, placedRight = nil, nil, nil
 local dirty = true
+-- Whether the frame hears the spell book change (Refresh): what was learned from it then
+-- stands, a class with no ward's nothing included, and no scan asks the client again.
+local hearing = false
 
 local function Profile()
 	return ns.db and ns.db.profile
@@ -102,7 +105,7 @@ function Wards.Icon()
 end
 
 function Wards.Knows()
-	if ROWS.fire.id == nil and ROWS.frost.id == nil then Wards.Learn() end
+	if not hearing and ROWS.fire.id == nil and ROWS.frost.id == nil then Wards.Learn() end
 	return Wards.Known(ROWS.fire) or Wards.Known(ROWS.frost)
 end
 
@@ -387,7 +390,8 @@ function Wards:Refresh()
 	if eventFrame then
 		eventFrame:RegisterEvent("SPELLS_CHANGED")
 		eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
-		if not wanted or not Supported() then
+		hearing = wanted and Supported()
+		if not hearing then
 			eventFrame:UnregisterAllEvents()
 		end
 	end
@@ -443,6 +447,7 @@ function Wards:Release()
 		if frame then
 			frame:UnregisterEvent("SPELLS_CHANGED")
 			frame:UnregisterEvent("PLAYER_REGEN_DISABLED")
+			hearing = false
 		end
 		Disarm()
 		for _, row in ipairs(ORDER) do
