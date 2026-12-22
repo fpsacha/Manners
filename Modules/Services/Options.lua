@@ -316,7 +316,7 @@ end
 local layout = {
 	title = L["Services"],
 	blurb = L["Optional class services for clear requests, with no action taken until you press the prompt."],
-	icon = "Interface\\Icons\\INV_Drink_18",
+	icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Services",
 	sections = {
 		-- The module's own switch and its Reload lead the page (Layout.lua,
 		-- ModuleLead); who.servicesModule, its help and its reload stay in the

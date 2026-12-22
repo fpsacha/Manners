@@ -449,6 +449,8 @@ ICONS_CHECKED = {
     # clients, Forever 1.60.1.71542, Classic Era 1.15.9.71313, TBC 2.5.6.71321,
     # Mists 5.5.4.71317 and retail 12.1.7.71586 (wago.tools).
     "INV_Misc_Key_03", "INV_BannerPVP_02", "Ability_Mount_RidingHorse",
+    # 22 December 2026: the same table and builds.
+    "INV_Drink_18", "INV_Letter_15",
 }
 _icon_table = re.compile(r"local SECTION_ICONS = \{.*?\n\}", re.S)
 # A name after Interface\Icons\ is read whatever it begins with; one written

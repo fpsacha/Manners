@@ -25,7 +25,7 @@ MARGIN = 0.04
 ICONS = [
     ("general", "icon-start.jpg", "Start"),
     ("who", "icon-who.jpg", "Who"),
-    ("skip", "icon-skip.jpg", "Skip"),
+    ("people", "icon-people.jpg", "People"),
     ("when", "icon-when.jpg", "When"),
     ("fight", "icon-fight.jpg", "Fight"),
     ("quiet", "icon-quiet.jpg", "Quiet"),
@@ -35,6 +35,10 @@ ICONS = [
     ("appearance", "icon-look.jpg", "Look"),
     ("profiles", "icon-profiles.jpg", "Profiles"),
     ("diagnostics", "icon-diagnostics.jpg", "Diagnostics"),
+    ("services", "icon-services.jpg", "Services"),
+    ("achievements", "icon-achievements.jpg", "Achievements"),
+    # The footer's Manners links button, not a page.
+    ("links", "icon-links.jpg", "Links"),
 ]
 
 

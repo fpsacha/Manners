@@ -20,7 +20,7 @@ local WANT = {
 	["people.rightClick"] = "INV_Misc_PocketWatch_01", ["when.timing"] = "INV_Misc_PocketWatch_01",
 	["self.when"] = "INV_Misc_PocketWatch_01",
 	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
-	["click.asking"] = "INV_Misc_QuestionMark",
+	["click.asking"] = "INV_Letter_15",
 	["who.order"] = "Spell_Holy_SurgeOfLight", ["people.first"] = "Spell_Holy_SurgeOfLight",
 	["general.key"] = "INV_Misc_Key_03", ["combat.rota"] = "INV_Misc_Key_03",
 	["quiet.instances"] = "INV_BannerPVP_02", ["quiet.busy"] = "Ability_Mount_RidingHorse",

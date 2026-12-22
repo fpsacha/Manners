@@ -135,7 +135,7 @@ local SECTION_ICONS = {
 	["combat.resource"] = "Interface\\Icons\\INV_Drink_07",
 	["combat.ownbuff"] = "Interface\\Icons\\Spell_Holy_MagicalSentry",
 	["combat.racial"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
-	["combat.other"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["combat.other"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
 }
 
 local function ActionGroup(row)

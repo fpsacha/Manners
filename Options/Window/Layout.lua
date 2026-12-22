@@ -101,14 +101,14 @@ local MENU = "Interface\\AddOns\\Manners\\Textures\\Menu\\"
 local ICONS = {
 	general = MENU .. "Start",
 	who = MENU .. "Who",
-	people = MENU .. "Skip",
+	people = MENU .. "People",
 	self = MENU .. "Self",
 	pet = MENU .. "Pet",
 	when = MENU .. "When",
 	click = MENU .. "Say",
 	combat = MENU .. "Fight",
-	services = "Interface\\Icons\\INV_Drink_18",
-	achievements = "Interface\\Icons\\Achievement_Level_10",
+	services = MENU .. "Services",
+	achievements = MENU .. "Achievements",
 	quiet = MENU .. "Quiet",
 	appearance = MENU .. "Look",
 	profiles = MENU .. "Profiles",
@@ -118,7 +118,7 @@ local ICONS = {
 -- A titled section's icon, by its key: 20 px beside its title, 16 on a fold's
 -- head (WindowPage.lua, SectionIcon). The same icon means the same thing on
 -- every page: a watch is timing, a coin favours and the ledger, a letter chat,
--- a question mark asking, Surge of Light first and order, a portal places,
+-- Surge of Light first and order, a portal places,
 -- Sleep holding back, a note a list to pick from, another written words,
 -- a key the key, a banner dungeons and battlegrounds, a horse being busy. Only
 -- icons the addon already names elsewhere, or looked up in every client's own
@@ -155,7 +155,7 @@ local SECTION_ICONS = {
 	["click.speech"] = "Interface\\Icons\\Spell_Holy_SealOfSalvation",
 	["click.said"] = "Interface\\Icons\\INV_Misc_Note_02",
 	["click.lines"] = "Interface\\Icons\\INV_Misc_Note_01",
-	["click.asking"] = "Interface\\Icons\\INV_Misc_QuestionMark",
+	["click.asking"] = "Interface\\Icons\\INV_Letter_15",
 	-- The key: the fight's prompt is the key's (Manners: Combat takes both
 	-- sections over with their icons).
 	["combat.rota"] = "Interface\\Icons\\INV_Misc_Key_03",
