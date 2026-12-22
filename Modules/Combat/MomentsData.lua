@@ -5,9 +5,10 @@
 -- nothing else here branches on a client. A client with no set gets none.
 --
 -- ns.MOMENTS is the chosen set: CLASS -> rows in stable priority order.
--- The mage's rows are in the sets; every class with mana also gets the drink
--- row (AddDrinks below). Another class adds its own rows to each set (Kick,
--- Pummel, Earth Shock ...) and the same code builds them.
+-- The mage's rows and a few of other classes are written here; ActionsData.lua adds
+-- what each client's own spell tables show (Kick, Pummel, Earth Shock ...), then
+-- OwnBuffs.lua and Racials.lua theirs, and the same code builds them all. No set
+-- has a drink row (`drink`, `calm`) since the prompt became one for the fight.
 --
 -- One row:
 --   key        the profile field moments.<key> and the options key's suffix
