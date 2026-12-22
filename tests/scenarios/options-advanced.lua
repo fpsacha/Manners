@@ -75,8 +75,8 @@ local MODEL = {
 -- folds. Folded or not, by section.
 local PLACED = {
 	when = {
-		{ "advanced.reciprocateWindow" }, { "advanced.owedClassBuffsOnly" },
-		{ "advanced.repayCovered" },
+		{ "advanced.owedClassBuffsOnly" }, { "advanced.repayCovered" },
+		{ "advanced.reciprocateWindow" },
 		{ "advanced.reachableOnly" }, { "advanced.graceSeconds" }, { "advanced.keepDebts" },
 		{ "advanced.retryCooldown", folded = true },
 		{ "advanced.scanInterval", folded = true },

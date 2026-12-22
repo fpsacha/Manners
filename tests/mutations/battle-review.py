@@ -69,10 +69,3 @@ mutate("Options/Who.lua",
        "L[\"Off: the switches for cities, inns, dungeons and raids never",
        "battle-review: Hold back my target and focus too does not say it reaches a battleground",
        expect="quietTargets's text does not say", script=S)
-
-# The team's switch reads as the field does, against every other switch of its page.
-mutate("Options/When.lua",
-       "get = function() return ns.db.profile.battle.team ~= true end,",
-       "get = function() return ns.db.profile.battle.team == true end,",
-       "battle-review: the battleground's switch reads the wrong way round",
-       expect="battleTeam does not show its default", script=S)

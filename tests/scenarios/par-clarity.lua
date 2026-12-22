@@ -570,7 +570,8 @@ do
 		for _, on in ipairs({ false, true }) do
 			for _, offered in ipairs({ false, true }) do
 				switch.set({ "quietInInstances" }, on)
-				team.set({}, offered)
+				-- On, that switch offers the team nothing.
+				team.set({}, not offered)
 				if label() ~= NAME then
 					fail(scenario, ("ticked %s with the team's %s, the switch reads %s"):format(tostring(on), tostring(offered), tostring(label())))
 				end
