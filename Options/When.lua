@@ -159,7 +159,7 @@ function Page.BuildWhenTab()
 			verifiedOnly = {
 				type = "toggle",
 				name = L["Don't offer when the game hides their buffs"],
-				desc = L["In a fight, and sometimes just after, the game hides other players' buffs: Manners cannot tell then whether they already have yours, and offers it marked \"may already have it\". On, it is not offered then. Someone who buffed you or asked for a buff is still offered."],
+				desc = L["In a fight, and sometimes just after, the game hides other players' buffs: Manners cannot tell then whether they already have yours, and offers it marked \"may already have it\". On: it is not offered then. Someone who buffed you or asked for a buff is still offered."],
 				order = 5,
 				width = "full",
 				hidden = function() return F().whenBuffed == "always" or not HasClassBuffs() end,
