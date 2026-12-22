@@ -8,7 +8,7 @@ S = "runscenarios.py"
 COLOURS = "window-style: the window wears the design's colours, gold only for selection"
 FRAME = "window-style: the frame is 1100 x 720 with a 54 header, a 216 rail and 28 insets"
 TYPE = "window-style: a page title is 24, a section 18, a label 14 and an explanation 13"
-SWITCH = "window-style: a switch row is 34 high at least, its words left and its track right"
+SWITCH = "window-style: a switch row is 40 high at least, its words left and its track right"
 HEADER = "window-style: the header says the class and the profile, and has Snooze, the switch and Close"
 RAIL = "window-style: every rail row is 29 high at least, and a module's switch says Reload while it waits"
 FOLD = "window-style: a fold has a caret, its title in ink and a summary at the right"
@@ -36,14 +36,14 @@ mutate("Options/Window/Window.lua",
        expect=COLOURS, script=S)
 
 mutate("Options/Window/Window.lua",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 34, 216\n",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 44, 34, 216\n",
+       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 216\n",
+       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 44, 40, 216\n",
        "window-style: the header is 44 high",
        expect=FRAME, script=S)
 
 mutate("Options/Window/Window.lua",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 34, 216\n",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 34, 176\n",
+       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 216\n",
+       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 176\n",
        "window-style: the rail is 176 wide",
        expect=FRAME, script=S)
 
@@ -114,8 +114,8 @@ mutate("Options/Window/WindowPage.lua",
        expect=FOLD, script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\tb.label = UI.Text(b, GameFontNormal, C.ink)\n",
-       "\tb.label = UI.Text(b, GameFontNormal, C.gold)\n",
+       "\tb.label = UI.Text(b, GameFontNormalLarge, C.ink)\n",
+       "\tb.label = UI.Text(b, GameFontNormalLarge, C.gold)\n",
        "window-style: a fold's title in gold",
        expect=FOLD, script=S)
 
@@ -157,14 +157,14 @@ mutate("Options/Window/WindowSearch.lua",
        expect=RESULT, script=S)
 
 mutate("Options/Window/Bind.lua",
-       "return (value:gsub(\"|cff808080\", \"|cffb3aa99\"):gsub(\"|cffffd100\", \"|cfff3ede1\"))",
-       "return (value:gsub(\"|cffffd100\", \"|cfff3ede1\"))",
+       "[\"808080\"] = HINT, ",
+       "",
        "window-style: the dark grey stays 4.2:1",
        expect=GREYS, script=S)
 
 mutate("Options/Window/Bind.lua",
-       "return (value:gsub(\"|cff808080\", \"|cffb3aa99\"):gsub(\"|cffffd100\", \"|cfff3ede1\"))",
-       "return (value:gsub(\"|cff808080\", \"|cffb3aa99\"))",
+       "\tffd100 = INK, ffffff = INK,\n",
+       "\tffffff = INK,\n",
        "window-style: Blizzard yellow stays in a label",
        expect=GREYS, script=S)
 
@@ -183,7 +183,7 @@ mutate("Options/Window/WidgetsChoice.lua",
        expect=CLASSES, script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\treturn e.layout.match or (e.kind == \"select\" and \"section\") or nil\n",
+       "\treturn e.layout.match or (FIELDS[e.kind] and \"section\") or nil\n",
        "\treturn e.layout.match\n",
        "window-style: a dropdown is as wide as its own choices only",
        expect="window-style: the dropdowns of one section share a width, so their left edges line up", script=S)

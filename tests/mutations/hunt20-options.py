@@ -61,7 +61,7 @@ mutate("Options/Window/Window.lua",
 
 # A place SetPoint cannot take left in the saved file, met at every login.
 mutate("Options/Window/Window.lua",
-       "\t\ts.point, s.relPoint, s.x, s.y = nil, nil, nil, nil\n",
+       "\t\ts.point, s.relPoint, s.x, s.y, s.scale = nil, nil, nil, nil, nil\n",
        "",
        "hunt20-options: a bad window place kept",
        expect="the place SetPoint cannot take is still saved", script=S)

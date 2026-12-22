@@ -194,7 +194,7 @@ mutate("Options/Window/Widgets.lua",
        "third-page-hold: a slider's label against the hairline over it",
        expect=ROWS, script=S)
 mutate("Options/Window/Widgets.lua",
-       " + (row.kind == \"toggle\" and 7 or 0)\n",
+       " + (row.lined and 7 or 0)\n",
        "\n",
        "third-page-hold: the hairline through a greyed switch's reason",
        expect=ROWS, script=S)

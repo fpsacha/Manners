@@ -327,7 +327,6 @@ do
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the rogue has a prompt") return end
 		local m = UI.Model("general")
 		if text(m.title) ~= ns.L["Home"] then fail(scenario, "the page is headed " .. tostring(text(m.title))) end
-		if m.kicker:IsShown() then fail(scenario, "Home stands over Home") end
 		if m.blurb:IsShown() then fail(scenario, "the line under the title reads " .. tostring(text(m.blurb))) end
 	end)
 end

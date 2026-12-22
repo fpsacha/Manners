@@ -380,17 +380,17 @@ do
 	with(scenario, "MAGE", "quiet", function(ns, UI)
 		local W = ns.WindowWidgets
 		-- How far down a row puts one of its texts, asked as it is laid out.
-		local function top(row, fs)
+		local function top(row, fs, width)
 			local down
 			local had = rawget(fs, "SetPoint")
 			rawset(fs, "SetPoint", function(_, _, _, _, _, y) down = y end)
-			row:Layout(row.width)
+			row:Layout(width or row.width)
 			rawset(fs, "SetPoint", had)
-			row:Layout(row.width)
 			return down
 		end
 		local row = UI.RowFor("when.manaFloor")
-		local y = top(row, row.label)
+		-- In a column too narrow for the two side by side.
+		local y = top(row, row.label, 200)
 		if not (type(y) == "number" and y <= -8) then fail(scenario, "the slider's label starts " .. tostring(y) .. " down") end
 		if row.fieldTop < 8 + W.TextHeight(row.label) then fail(scenario, "the slider's box runs into its label") end
 		local p = ns.db.profile.prompt

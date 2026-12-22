@@ -272,7 +272,7 @@ KIND.diaghero = {
 		if row.fix:IsShown() then
 			row.fix:ClearAllPoints()
 			row.fix:SetPoint("TOPLEFT", f, "TOPLEFT", tx, -(y + 4))
-			y = y + 4 + (row.fix.height or 30) + GAP
+			y = y + 4 + T.control + GAP
 		end
 		local mainH = y + PAD - GAP
 		-- Right.
@@ -772,7 +772,9 @@ KIND.diagseg = {
 			Page().reportOpen = true
 			ShowAgain()
 		end))
-		row.full.height, row.short.height = 30, 30
+		-- The two halves of a choice: the chosen one is not a button to press.
+		W.ChipWash(row.full, 2)
+		W.ChipWash(row.short, 2)
 		row.tag = W.Text(f, T.fonts.normalSmall, T.hint)
 		row.tag:SetWordWrap(false)
 		row.select = W.Button(f, L["Select all"], Pressed(function()
@@ -786,14 +788,13 @@ KIND.diagseg = {
 			local item = Bind().Item("diagnostics.fullReport", {}, row.ctx)
 			if item then Bind().Run(item) end
 		end))
-		row.select.height, row.run.height = 30, 30
 	end,
 	Refresh = function(row)
 		local P = Page()
 		local short = P.reportOpen == true
 		local text = (short and ns.ShortReport) and ns.ShortReport() or P.fullText
 		row.shown = short or P.fullText ~= nil
-		row.full.primary, row.short.primary = not short, short
+		row.full.chosen, row.short.chosen = not short, short
 		W.ButtonLook(row.full)
 		W.ButtonLook(row.short)
 		row.tag:SetText(row.shown and L["%d lines, %d characters"]:format(Lines(text or ""), #(text or "")) or "")
@@ -808,10 +809,10 @@ KIND.diagseg = {
 		row.full:ClearAllPoints()
 		row.full:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		row.short:ClearAllPoints()
-		row.short:SetPoint("TOPLEFT", row.full, "TOPRIGHT", 4, 0)
-		local x = row.full:GetWidth() + row.short:GetWidth() + 4 + 14
+		row.short:SetPoint("TOPLEFT", row.full, "TOPRIGHT", T.joined, 0)
+		local x = row.full:GetWidth() + row.short:GetWidth() + T.joined + 14
 		row.tag:ClearAllPoints()
-		row.tag:SetPoint("LEFT", row.full, "RIGHT", row.short:GetWidth() + 4 + 14, 0)
+		row.tag:SetPoint("LEFT", row.full, "RIGHT", row.short:GetWidth() + T.joined + 14, 0)
 		-- The buttons at the right, in a second row when the width runs out.
 		local rx = width
 		local function Right(b)
@@ -819,17 +820,17 @@ KIND.diagseg = {
 			rx = rx - b:GetWidth()
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", rx, 0)
-			rx = rx - 8
+			rx = rx - T.gap
 		end
 		Right(row.run)
 		Right(row.select)
 		local tagRoom = rx - x
 		if row.shown and tagRoom < W.Measure(row.tag) then
 			row.tag:ClearAllPoints()
-			row.tag:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -38)
-			y = 38 + 20
+			row.tag:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(T.control + 8))
+			y = T.control + 8 + 20
 		else
-			y = 30
+			y = T.control
 		end
 		return y + 8
 	end,

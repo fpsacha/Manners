@@ -19,8 +19,8 @@ mutate(PAGE,
        "section-icons: a fold's head shows no icon", expect=DRAWN, script=S)
 
 mutate(PAGE,
-       '\tb.label:SetPoint("LEFT", b, "LEFT", 28 + shift, 0)\n',
-       '\tb.label:SetPoint("LEFT", b, "LEFT", 28, 0)\n',
+       '\tb.label:SetPoint("LEFT", b, "LEFT", FOLD_IN + shift, 0)\n',
+       '\tb.label:SetPoint("LEFT", b, "LEFT", FOLD_IN, 0)\n',
        "section-icons: a fold's title is drawn over its icon", expect=DRAWN, script=S)
 
 mutate(PAGE,
@@ -34,8 +34,8 @@ mutate(PAGE,
        "section-icons: a title moved over runs past its column", expect=DRAWN, script=S)
 
 mutate(PAGE,
-       "\tlocal shift = sec.iconTex and FOLD_ICON_SHIFT or 0\n",
-       "\tlocal shift = FOLD_ICON_SHIFT\n",
+       "\tlocal shift = sec.iconTex and TITLE_ICON_SHIFT or 0\n",
+       "\tlocal shift = TITLE_ICON_SHIFT\n",
        "section-icons: a fold without an icon keeps a gap for one", expect=NONE, script=S)
 
 mutate(PAGE,

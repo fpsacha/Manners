@@ -26,8 +26,8 @@ mutate("Modules/Combat/Options.lua",
        expect="combat-actions: enabling a learned action exposes its option and one secure button", script=S)
 
 mutate("Options/Window/WindowChrome.lua",
-       "\t\tfooter.changed:SetPoint(\"LEFT\", footer.foot, \"LEFT\", 10, 0)\n",
-       "\t\tfooter.changed:SetPoint(\"LEFT\", footer.reset, \"RIGHT\", FOOT_GAP, 0)\n",
+       "\tfooter.changed:SetPoint(\"LEFT\", foot, \"LEFT\", UI.RAIL_IN, 0)\n",
+       "\tfooter.changed:SetPoint(\"LEFT\", footer.reset, \"RIGHT\", FOOT_GAP, 0)\n",
        "window: the square buttons keep the hidden reset's gap",
        expect="window: the reset button is hidden on Profiles and Diagnostics", script=S)
 

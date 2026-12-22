@@ -560,10 +560,15 @@ do
 		end
 		-- The panel's edge is 10 left of the rows (WindowPage.lua, CARD_PAD).
 		if not (x < 0 and x > -10) then fail(scenario, "the mark is " .. tostring(x) .. " from the row, over the panel's edge") end
-		-- A slider's words are on its first line.
+		-- A slider's words are level with it, or on its first line in a narrow column.
 		local slider = UI.RowFor("advanced.skipSeconds")
 		local own = slider.mark and last(slider.mark)
-		if own and -own[5] > 14 then fail(scenario, "a slider's mark is " .. -own[5] .. " down it, off its words") end
+		if own and -own[5] ~= 20 then fail(scenario, "a slider's mark is " .. -own[5] .. " down it, off its words") end
+		if own then
+			slider:Layout(200)
+			own = last(slider.mark)
+			if -own[5] < 14 or -own[5] > 18 then fail(scenario, "over the rail, a slider's mark is " .. -own[5] .. " down it, off its words") end
+		end
 	end)
 end
 

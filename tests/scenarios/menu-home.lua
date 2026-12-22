@@ -233,7 +233,7 @@ do
 		local want = ns.OptionsPage.RightNow() or ""
 		if want == before then
 			fail(scenario, "SKIPPED -- two favours did not change the line: " .. want)
-		elseif rowText(UI, "who.rightNowSkip") ~= want then
+		elseif rowText(UI, "who.rightNowSkip") ~= ns.WindowBind.Text({ def = { name = want } }, "name") then
 			fail(scenario, "after the scan People still reads " .. rowText(UI, "who.rightNowSkip") .. ", not " .. want)
 		end
 	end)

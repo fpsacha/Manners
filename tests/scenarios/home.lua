@@ -57,9 +57,9 @@ do
 		local page = layout.pages.general
 		local function head()
 			local m = UI.Model("general")
-			return tostring(text(m.title)) .. " under " .. (m.kicker:IsShown() and tostring(text(m.kicker)) or "nothing")
+			return tostring(text(m.title))
 		end
-		if ns.QuickSetup.Asking() and head() ~= ns.L["Welcome to Manners"] .. " under " .. ns.L["Home"] then
+		if ns.QuickSetup.Asking() and head() ~= ns.L["Welcome to Manners"] then
 			fail(scenario, "asking, Home is headed " .. head())
 		end
 		if page.subpages then fail(scenario, "Home still has tabs over it") end
@@ -108,7 +108,7 @@ do
 		end
 		-- Answered: the page is titled by what it shows.
 		ns.QuickSetup.FinishFirstRun(false)
-		if head() ~= ns.L["On your prompt"] .. " under " .. ns.L["Home"] then fail(scenario, "set up, Home is headed " .. head()) end
+		if head() ~= ns.L["On your prompt"] then fail(scenario, "set up, Home is headed " .. head()) end
 	end, true)
 end
 

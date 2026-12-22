@@ -395,7 +395,7 @@ do
 		if not (text(UI.RowFor("diagnostics.reportHint").text) or ""):find(ns.L["Run a full check-up"], 1, true) then
 			fail(scenario, "the hint does not name Run a full check-up")
 		end
-		if not seg.full.primary or seg.short.primary then fail(scenario, "Full check-up is not the one chosen") end
+		if not seg.full.chosen or seg.short.chosen then fail(scenario, "Full check-up is not the one chosen") end
 		if seg.select:IsShown() then fail(scenario, "Select all with nothing to select") end
 		press(seg.run)
 		if type(ns.OptionsPage.fullText) ~= "string" or not ns.OptionsPage.fullText:find("== Self-test ==", 1, true) then

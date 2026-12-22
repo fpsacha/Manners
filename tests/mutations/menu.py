@@ -104,9 +104,9 @@ mutate("Options/Window/Widgets.lua",
        "menu: a field wider in a column than in the usual window",
        expect="menu: a field grows with a row wider than the usual page", script=S)
 
-mutate("Options/Window/WidgetsChoice.lua",
-       "math.min(W.Grow(260, width), math.floor(width * 0.45))",
-       "math.min(260, math.floor(width * 0.45))",
+mutate("Options/Window/Widgets.lua",
+       "math.min(W.Grow(260, base), math.floor(base * 0.45))",
+       "math.min(260, math.floor(base * 0.45))",
        "menu: a dropdown that never grows",
        expect="menu: a field grows with a row wider than the usual page", script=S)
 

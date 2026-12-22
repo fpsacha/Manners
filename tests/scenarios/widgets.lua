@@ -142,7 +142,7 @@ run("widgets: notes keep their colours and take the font their size asks for", f
 				end
 			end
 			local text = small.text:GetText() or ""
-			if not text:find("|cff888888", 1, true) then
+			if not text:find("|cffb3aa99", 1, true) then
 				fail(scenario, "the colour code in Placeholders' second line was lost: " .. text)
 			end
 			if text:find("^%s") or text:find("%s$") then

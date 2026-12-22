@@ -115,7 +115,8 @@ local function ValueScripts(box)
 end
 
 ---------------------------------------------------------------------------
--- range: the label above a slider and an editable value; isPercent shows %.
+-- range: a slider and an editable value beside the label, or under it where the
+-- two do not fit; isPercent shows %.
 -- Snapped to the step. The window is told while the mouse is held on it.
 ---------------------------------------------------------------------------
 
@@ -358,6 +359,9 @@ local function WidestText(row, unit)
 	return widest
 end
 
+-- The least a rail is drawn beside its words.
+local RAIL_MIN = 150
+
 KIND.range = {
 	Build = function(row)
 		row.label = W.Wrapping(W.Text(row.frame, T.fonts.label, T.ink))
@@ -391,6 +395,11 @@ KIND.range = {
 		if not row.box:HasFocus() then row.box:SetText(RangeText(row, row.held and row.shown or v)) end
 		row.low:SetText(RangeText(row, lo, true))
 		row.high:SetText(RangeText(row, hi, true))
+		-- What the box and the least rail need, so that the dropdowns of the
+		-- section start where this does (WindowPage.lua, MatchFields).
+		local unit = UnitOf(row)
+		row.boxWidth = unit and math.max(72, math.ceil(WidestText(row, unit)) + 18) or 58
+		row.fieldNeed = RAIL_MIN + 10 + row.boxWidth
 		row.slider:SetEnabled(not row.off)
 		row.box:EnableMouse(not row.off)
 		TextColour(row.box, row.off and T.dim or T.ink)
@@ -398,11 +407,23 @@ KIND.range = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
+		local boxWidth = row.boxWidth
+		-- On one line, as a dropdown is, its rail starting where a dropdown would; the
+		-- words for the two ends of the rail only where it is under its label.
+		local fw = W.FieldWidth(row, width, row.fieldNeed)
+		local line = W.PlaceLine(row, width, fw, row.box)
+		row.low:SetShown(line == nil)
+		row.high:SetShown(line == nil)
+		if line then
+			row.box:SetWidth(boxWidth)
+			row.slider:ClearAllPoints()
+			row.slider:SetPoint("RIGHT", row.box, "LEFT", -10, 0)
+			row.slider:SetWidth(fw - boxWidth - 10)
+			return line
+		end
 		local lh = W.PlaceLabel(row.label, row.frame, width, W.LABEL_TOP)
+		row.markY = W.LABEL_TOP + 9
 		local cw = math.min(width, W.Grow(360, width))
-		local boxWidth = 58
-		local unit = UnitOf(row)
-		if unit then boxWidth = math.max(72, math.ceil(WidestText(row, unit)) + 18) end
 		local sw = math.max(40, cw - (boxWidth + 10))
 		row.slider:ClearAllPoints()
 		row.slider:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(lh + 8))
@@ -461,7 +482,8 @@ end
 local function Arrow(row, step, file)
 	local b = CreateFrame("Button", nil, row.frame)
 	b:RegisterForClicks("LeftButtonUp")
-	b:SetSize(26, 16)
+	-- The two of them as high as the box they stand beside.
+	b:SetSize(26, W.FIELD_H / 2)
 	b.face = W.Solid(b, "BACKGROUND", 1)
 	b.face:SetAllPoints(b)
 	W.Gradient(b.face, "VERTICAL", T.btnBottom, T.btnTop)
@@ -479,6 +501,9 @@ local function Arrow(row, step, file)
 	b:SetScript("OnHide", function(self) ns.Guard("options nudge", ArrowHeld, self, false) end)
 	return b
 end
+
+-- The box, and its two arrows with the gap before them.
+local NUMBER_W, ARROW_W = 84, 29
 
 KIND.number = {
 	Build = function(row)
@@ -505,18 +530,23 @@ KIND.number = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width)
+		local line = W.PlaceLine(row, width, NUMBER_W + ARROW_W)
+		local lh = line and row.fieldTop or W.PlaceLabel(row.label, row.frame, width)
 		row.box:ClearAllPoints()
-		row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-		row.box:SetWidth(math.min(84, math.max(40, width - 23)))
+		if line then
+			row.box:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", -ARROW_W, -lh)
+		else
+			row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
+		end
+		row.box:SetWidth(math.min(NUMBER_W, math.max(40, width - ARROW_W)))
 		row.up:ClearAllPoints()
 		row.up:SetPoint("TOPLEFT", row.box, "TOPRIGHT", 3, 0)
 		row.down:ClearAllPoints()
 		row.down:SetPoint("BOTTOMLEFT", row.box, "BOTTOMRIGHT", 3, 0)
 		row.fieldTop, row.fieldHeight = lh, 28
-		return lh + 28
+		return line or lh + 28
 	end,
-	Natural = function(row) return math.max(W.Measure(row.label), 107) end,
+	Natural = function(row) return math.max(W.Measure(row.label), NUMBER_W + ARROW_W) end,
 	Focus = Focus,
 }
 
@@ -647,6 +677,8 @@ KIND.input = {
 		W.Tip(box, row)
 		row.box = box
 		row.err = ErrorText(row.frame)
+		-- What it asks for, and so a dropdown beside it (WindowPage.lua, MatchFields).
+		row.fieldNeed = 240
 	end,
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
@@ -664,18 +696,25 @@ KIND.input = {
 		BoxLook(row)
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width)
-		row.boxTop = lh
-		row.box:ClearAllPoints()
-		row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-		row.box:SetWidth(math.min(width, W.Grow(360, width)))
-		row.fieldTop, row.fieldHeight = lh, 28
-		local h = lh + 28
+		-- Under its words where it is part of a list (Add a name).
+		local h = not row.parentRow and W.PlaceLine(row, width, W.FieldWidth(row, width, row.fieldNeed), row.box)
+		if h then
+			row.boxTop = row.fieldTop
+		else
+			local lh = W.PlaceLabel(row.label, row.frame, width)
+			row.boxTop = lh
+			row.box:ClearAllPoints()
+			row.box:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
+			row.box:SetWidth(math.min(width, W.Grow(360, width)))
+			row.fieldTop, row.fieldHeight = lh, 28
+			h = lh + 28
+		end
 		if row.error then
 			row.err:ClearAllPoints()
 			row.err:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(h + 3))
 			row.err:SetWidth(width)
-			h = h + 3 + math.ceil(W.TextHeight(row.err))
+			-- Clear of the hairline along a one-line row's foot.
+			h = h + 3 + math.ceil(W.TextHeight(row.err)) + (row.lined and 7 or 0)
 		end
 		return h
 	end,
@@ -757,7 +796,7 @@ local function ScrollBar(row)
 	end, function(y)
 		row.scroll:SetVerticalScroll(math.max(0, math.min(BarRange(row), tonumber(y) or 0)))
 		BarSync(row)
-	end)
+	end, 4, 0)
 	bar:Hide()
 	return bar
 end

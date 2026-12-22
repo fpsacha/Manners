@@ -216,6 +216,30 @@ local function OpenList(field, row, values)
 	list.screen:Show()
 end
 
+-- The game's own menu, under `owner` and as wide as it, as the game's dropdowns open
+-- theirs. MenuUtil.CreateContextMenu, which opens it where the pointer is, is for a
+-- client that has not all of the pieces. `fill(owner, root)` writes its entries.
+function W.OpenMenu(owner, fill)
+	local manager = type(Menu) == "table" and type(Menu.GetManager) == "function" and Menu.GetManager() or nil
+	if not (manager and manager.OpenMenu and Menu.PopulateDescription and MenuUtil.CreateRootMenuDescription
+		and type(MenuVariants) == "table" and MenuVariants.GetDefaultContextMenuMixin
+		and type(AnchorUtil) == "table" and AnchorUtil.CreateAnchor) then
+		return MenuUtil.CreateContextMenu(owner, fill)
+	end
+	local root = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+	Menu.PopulateDescription(fill, owner, root)
+	-- The menu is drawn at the screen's scale, and the window has one of its own.
+	if root.SetMinimumWidth then
+		root:SetMinimumWidth(owner:GetWidth() * owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	end
+	local menu = manager:OpenMenu(owner, root, AnchorUtil.CreateAnchor("TOPLEFT", owner, "BOTTOMLEFT", 0, -2))
+	-- The sound CreateContextMenu makes.
+	if menu and type(SOUNDKIT) == "table" and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then
+		PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
+	end
+	return menu
+end
+
 local function SelectClicked(field)
 	local row = field.row
 	if W.Off(row) then return end
@@ -224,7 +248,7 @@ local function SelectClicked(field)
 		OpenList(field, row, values)
 		return
 	end
-	MenuUtil.CreateContextMenu(field, function(_, root)
+	W.OpenMenu(field, function(_, root)
 		ns.Guard("options menu", FillMenu, row, root, values)
 	end)
 end
@@ -251,7 +275,7 @@ local function Widest(row)
 	return w
 end
 
-local FIELD_H = 28
+local FIELD_H = W.FIELD_H
 
 KIND.select = {
 	Build = function(row)
@@ -301,25 +325,14 @@ KIND.select = {
 	-- as wide as its longest choice needs, and grows with a wide window
 	-- (W.Grow).
 	Layout = function(row, width)
-		local need = math.max(180, math.ceil(Widest(row)) + 52, row.matchField or 0)
-		local fw = math.min(width, math.max(need, math.min(W.Grow(260, width), math.floor(width * 0.45))))
+		local fw = W.FieldWidth(row, width, math.max(180, math.ceil(Widest(row)) + 52))
 		local x = row.textX or 0
-		row.label:SetWidth(width)
-		local natural = row.label:GetText() ~= "" and math.ceil(W.Measure(row.label)) or 0
 		row.field:SetHeight(FIELD_H)
-		row.field:ClearAllPoints()
 		row.icon:ClearAllPoints()
-		if x + natural + 24 + fw <= width then
-			row.label:ClearAllPoints()
-			row.label:SetWidth(math.max(1, width - fw - 24 - x))
-			local h = math.max(34, FIELD_H + 6)
-			row.label:SetPoint("LEFT", row.frame, "TOPLEFT", x, -h / 2)
-			row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -h / 2)
-			row.markY = h / 2
-			row.field:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -(h - FIELD_H) / 2)
-			row.field:SetWidth(fw)
-			row.fieldTop, row.fieldHeight = (h - FIELD_H) / 2, FIELD_H
-			return h
+		local line = W.PlaceLine(row, width, fw, row.field)
+		if line then
+			row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -line / 2)
+			return line
 		end
 		local lh = W.PlaceLabel(row.label, row.frame, width - x)
 		-- Over the field the icon stands level with the words beside it.
@@ -331,6 +344,7 @@ KIND.select = {
 			lh = math.max(lh, high + 4)
 		end
 		fw = math.min(width, math.max(fw, 200))
+		row.field:ClearAllPoints()
 		row.field:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
 		row.field:SetWidth(fw)
 		row.fieldTop, row.fieldHeight = lh, FIELD_H
@@ -541,14 +555,17 @@ local function Inset(region, frame, by)
 	region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -by, by)
 end
 
+local SWATCH_W = 36
+
 KIND.color = {
 	Build = function(row)
 		local hit = CreateFrame("Button", nil, row.frame)
 		hit:RegisterForClicks("LeftButtonUp")
 		hit:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
+		-- The size of a switch's track, and where one stands: at the right edge.
 		local swatch = CreateFrame("Frame", nil, hit)
-		swatch:SetSize(24, 24)
-		swatch:SetPoint("TOPLEFT", hit, "TOPLEFT", 0, 0)
+		swatch:SetSize(SWATCH_W, 20)
+		swatch:SetPoint("RIGHT", hit, "RIGHT", 0, 0)
 		local checker = swatch:CreateTexture(nil, "BACKGROUND", nil, 1)
 		checker:SetTexture(CHECKERS)
 		checker:SetTexCoord(0.25, 0, 0.5, 0.25)
@@ -559,9 +576,9 @@ KIND.color = {
 		Inset(row.colour, swatch, 2)
 		swatch.edges = W.Border(swatch, T.boxEdge)
 		local fs = W.Wrapping(W.Text(hit, T.fonts.label, T.ink))
-		fs:SetPoint("TOPLEFT", hit, "TOPLEFT", 32, -5)
 		hit:SetScript("OnClick", function(self) ns.Guard("options colour", SwatchClicked, self) end)
 		W.Tip(hit, row)
+		W.RowWash(row, hit)
 		row.hit, row.swatch, row.label = hit, swatch, fs
 	end,
 	Refresh = function(row)
@@ -572,18 +589,26 @@ KIND.color = {
 			(tonumber(a) or 1) * (row.off and 0.4 or 1))
 		row.colour:SetDesaturated(row.off and true or false)
 		W.BorderColour(row.swatch.edges, row.off and T.boxOff or T.boxEdge)
+		W.WashLook(row)
 		row.hit:SetEnabled(not row.off)
 	end,
+	-- As a switch: the whole row is the target, and words too long for one line
+	-- wrap beside the swatch.
 	Layout = function(row, width)
-		local room = math.max(1, width - 32)
-		row.label:SetWidth(room)
-		local h = math.max(24, math.ceil(W.TextHeight(row.label)) + 8)
-		row.hit:SetSize(32 + math.min(room, math.ceil(W.Measure(row.label))), h)
-		row.markY = 12
-		row.fieldTop, row.fieldHeight = 0, 24
+		local h = W.PlaceLine(row, width, SWATCH_W)
+		if not h then
+			row.label:ClearAllPoints()
+			row.label:SetPoint("LEFT", row.hit, "LEFT", 0, 0)
+			row.label:SetWidth(math.max(1, width - SWATCH_W - 24))
+			h = math.max(W.LINE, math.ceil(W.TextHeight(row.label)) + 14)
+			row.lined, row.markY = true, h / 2
+			row.fieldTop, row.fieldHeight = (h - 20) / 2, 20
+			row.rule:SetShown(row.divides ~= false)
+		end
+		row.hit:SetSize(width, h)
 		return h
 	end,
-	Natural = function(row) return 32 + W.Measure(row.label) end,
+	Natural = function(row) return SWATCH_W + 24 + W.Measure(row.label) end,
 }
 
 ---------------------------------------------------------------------------
@@ -789,7 +814,7 @@ KIND.keybinding = {
 		row.label = W.Wrapping(W.Text(row.frame, T.fonts.label, T.ink))
 		local b = CreateFrame("Button", nil, row.frame)
 		b:RegisterForClicks("AnyUp")
-		b:SetHeight(24)
+		b:SetHeight(W.FIELD_H)
 		b.look = W.Field(b)
 		b.text = W.Text(b, T.fonts.label, T.white)
 		b.text:SetPoint("LEFT", b, "LEFT", 8, 0)
@@ -823,13 +848,16 @@ KIND.keybinding = {
 		KeyLook(row)
 	end,
 	Layout = function(row, width)
-		local lh = W.PlaceLabel(row.label, row.frame, width)
 		local b = row.button
+		local bw = math.min(width, math.max(150, math.ceil(W.Measure(b.text)) + 24))
+		local line = W.PlaceLine(row, width, bw, b)
+		if line then return line end
+		local lh = W.PlaceLabel(row.label, row.frame, width)
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
-		b:SetWidth(math.min(width, math.max(150, math.ceil(W.Measure(b.text)) + 24)))
-		row.fieldTop, row.fieldHeight = lh, 24
-		return lh + 24
+		b:SetWidth(bw)
+		row.fieldTop, row.fieldHeight = lh, W.FIELD_H
+		return lh + W.FIELD_H
 	end,
 	Natural = function(row) return math.max(W.Measure(row.label), 150) end,
 }

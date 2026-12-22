@@ -151,11 +151,11 @@ mutate("Options/Window/Layout.lua",
        expect=LOOK,
        script=S)
 
-# A big button no bigger than the others.
+# A button of the page higher than the others.
 mutate("Options/Window/Widgets.lua",
-       "\t\tlocal big = (row.item.layout or {}).big\n",
-       "\t\tlocal big = false\n",
-       "hunt30-move: the widget ignores big",
+       "\t\tlocal b = W.Button(row.frame, \"\", ExecuteClicked)\n",
+       "\t\tlocal b = W.Button(row.frame, \"\", ExecuteClicked)\n\t\tb.height = 40\n",
+       "hunt30-move: the page's button is higher than the others",
        expect=LOOK,
        script=S)
 

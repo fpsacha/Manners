@@ -630,14 +630,16 @@ do
 				elseif shown(UI.footer.reset) ~= want[id] then
 					fail(scenario, ("the reset button is %s on %s"):format(shown(UI.footer.reset) and "shown" or "hidden", id))
 				else
-					-- With no reset, the square buttons move to its place at the left.
+					-- The square buttons have no words: their place is the same on
+					-- every page, first at the left, the reset after them.
 					local points = UI.footer.changed.points or {}
 					local at = points[#points]
-					local rel = at and at[2]
-					if want[id] and rel ~= UI.footer.reset then
-						fail(scenario, "What I changed is not beside Reset this page on " .. id)
-					elseif not want[id] and rel == UI.footer.reset then
-						fail(scenario, "What I changed leaves a gap where the hidden reset was on " .. id)
+					if not at or at[2] ~= UI.footer.frame or at[4] ~= 16 then
+						fail(scenario, "What I changed is not first in the footer on " .. id)
+					end
+					local reset = (UI.footer.reset.points or {})[1]
+					if want[id] and not (reset and reset[2] == UI.footer.frame and reset[4] == 16 + 3 * (28 + 8)) then
+						fail(scenario, "Reset this page lies over the square buttons on " .. id)
 					end
 				end
 			end

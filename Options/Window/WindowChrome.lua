@@ -114,7 +114,7 @@ function SnoozeClicked(button)
 		return
 	end
 	if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
-	MenuUtil.CreateContextMenu(button, function(owner, root)
+	ns.WindowWidgets.OpenMenu(button, function(owner, root)
 		ns.Guard("options snooze menu", FillSnooze, owner, root)
 	end)
 end
@@ -128,6 +128,9 @@ local function SnoozeTip(button)
 	GameTooltip:AddLine(text, 1, 1, 1, true)
 	GameTooltip:Show()
 end
+
+-- How high the title bar's buttons are.
+local HEAD_H = ns.WindowWidgets.Theme.controlHead
 
 function UI.BuildHeader(f)
 	local W, layout = ns.WindowWidgets, UI.Layout().header
@@ -173,10 +176,7 @@ function UI.BuildHeader(f)
 
 	-- The X hides this window, not the header it sits on.
 	local close = W.Button(h, "X", function() f:Hide() end)
-	close.minWidth = 34
-	close.height = 34
-	W.ButtonLabel(close, "X")
-	close:SetSize(34, 34)
+	close:SetSize(HEAD_H, HEAD_H)
 	close:SetPoint("RIGHT", h, "RIGHT", -12, 0)
 	header.close = close
 
@@ -238,7 +238,7 @@ end
 function UI.PaintHeader()
 	local B = ns.WindowBind
 	PaintWho()
-	local h, right = header.frame, UI.WIDTH - 12 - 34 - 18
+	local h, right = header.frame, UI.WIDTH - 12 - HEAD_H - 18
 	local switch = header.enabled
 	if switch then
 		local item = header.enabledItem
@@ -266,9 +266,9 @@ function UI.PaintHeader()
 		header.snoozeLabel = ends and L["Snoozed %s"]:format(ends) or L["Snooze"]
 		UI.SetButtonText(snooze, header.snoozeLabel)
 		local w = math.ceil(UI.Measure(header.snoozeLabel, GameFontHighlight)) + 28 + CHEVRON_ROOM
-		snooze:SetSize(w, 32)
+		snooze:SetSize(w, HEAD_H)
 		snooze:ClearAllPoints()
-		snooze:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -11)
+		snooze:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -(UI.HEADER - HEAD_H) / 2)
 		right = right - w - 10
 	end
 end
@@ -279,6 +279,8 @@ end
 
 local strip = {}
 UI.strip = strip
+-- How high the strip's one button is.
+local SIDE_H = ns.WindowWidgets.Theme.control
 
 function UI.BuildStrip(f)
 	local W = ns.WindowWidgets
@@ -426,7 +428,7 @@ function UI.PaintStrip()
 			lineH = UI.TextHeight(s.line1)
 			-- One row with Lock it, as the mock-up has it: a line shorter
 			-- than the button sits level with its middle.
-			local drop = side and math.max(0, math.floor((30 - lineH) / 2)) or 0
+			local drop = side and math.max(0, math.floor((SIDE_H - lineH) / 2)) or 0
 			s.line1:ClearAllPoints()
 			s.line1:SetPoint("TOPLEFT", s.frame, "TOPLEFT", 28, -(y + drop))
 			s.line1:Show()
@@ -434,10 +436,10 @@ function UI.PaintStrip()
 			s.line1:Hide()
 		end
 		if side then
-			side:SetSize(sideWidth, 30)
+			side:SetSize(sideWidth, SIDE_H)
 			side:ClearAllPoints()
-			side:SetPoint("TOPRIGHT", s.frame, "TOPRIGHT", -41, -(y + math.max(0, (lineH - 30) / 2)))
-			lineH = math.max(lineH, 30)
+			side:SetPoint("TOPRIGHT", s.frame, "TOPRIGHT", -41, -(y + math.max(0, (lineH - SIDE_H) / 2)))
+			lineH = math.max(lineH, SIDE_H)
 		end
 		y = y + lineH + 3
 	else
@@ -670,7 +672,7 @@ function UI.PaintSubBar(top)
 	if height > 0 then
 		bar:ClearAllPoints()
 		bar:SetPoint("TOPLEFT", UI.frame, "TOPLEFT", UI.SIDEBAR + 1, -top)
-		bar:SetPoint("TOPRIGHT", UI.frame, "TOPRIGHT", -12, -top)
+		bar:SetPoint("TOPRIGHT", UI.frame, "TOPRIGHT", -1, -top)
 		bar:SetHeight(height)
 	end
 	bar:SetShown(height > 0)
@@ -775,7 +777,9 @@ end
 
 -- A rail row is at least 29 high, the whole row the target; the open page
 -- has the gold wash and bar, a quiet hover otherwise.
-local RAIL_ROW = 30
+local RAIL_ROW = 29
+-- Where in a row its icon and its name start: the icon at the sidebar's one inset.
+local ICON_X, NAME_X = UI.RAIL_IN - UI.RAIL_ROW_IN, 36
 
 local function PageButton(id)
 	local side = UI.side
@@ -795,10 +799,10 @@ local function PageButton(id)
 	b.bar:SetWidth(3)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetSize(20, 20)
-	b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -5)
+	b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", ICON_X, -5)
 	b.name = UI.Text(b, GameFontHighlightSmall, C.nav)
 	b.name:SetWidth(UI.SIDEBAR - 16 - 40 - 8)
-	b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 38, -6)
+	b.name:SetPoint("TOPLEFT", b, "TOPLEFT", NAME_X, -6)
 	b.sub = UI.Text(b, GameFontDisableSmall, C.hint)
 	b.sub:SetWidth(UI.SIDEBAR - 16 - 40 - 6)
 	b.sub:SetWordWrap(false)
@@ -808,7 +812,7 @@ local function PageButton(id)
 	if module then
 		ModuleSwitch(b, id, module)
 		-- The name leaves room for the switch.
-		b.name:SetWidth(UI.SIDEBAR - 16 - 38 - 8 - 44)
+		b.name:SetWidth(UI.SIDEBAR - 16 - NAME_X - 8 - 44)
 	end
 	b:SetScript("OnClick", UI.Guarded(function() UI.ShowPage(id) end))
 	b:SetScript("OnEnter", UI.Guarded(function(self)
@@ -891,7 +895,7 @@ end
 UI.PageWarned = Warned
 
 -- `compact`: the sidebar did not fit at its normal size (UI.PaintSidebar), so
--- the button is drawn smaller.
+-- a name of two lines has less air round it. The icon keeps its size.
 local function PaintPageButton(b, page, y, compact)
 	local icon = page.icon
 	if type(icon) == "function" then icon = icon() end
@@ -915,10 +919,8 @@ local function PaintPageButton(b, page, y, compact)
 	b.dot:SetShown(Warned(b.id))
 	if b.moduleSwitch then PaintModuleSwitch(b) end
 	b.compact = compact or nil
-	local iconSize = compact and 16 or 20
 	b.icon:ClearAllPoints()
 	b.name:ClearAllPoints()
-	b.icon:SetSize(iconSize, iconSize)
 	local text = math.ceil(UI.TextHeight(b.name))
 	local height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
 	local profile = b.id == "profiles" and ProfileName() or nil
@@ -936,8 +938,8 @@ local function PaintPageButton(b, page, y, compact)
 	if waits then height = math.max(height, lines + (compact and 6 or 8)) end
 	-- The icon and the name centred on the row's first line.
 	local first = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
-	b.icon:SetPoint("LEFT", b, "TOPLEFT", 10, -first / 2)
-	b.name:SetPoint("LEFT", b, "TOPLEFT", 38, -first / 2)
+	b.icon:SetPoint("LEFT", b, "TOPLEFT", ICON_X, -first / 2)
+	b.name:SetPoint("LEFT", b, "TOPLEFT", NAME_X, -first / 2)
 	if profile then
 		b.sub:ClearAllPoints()
 		b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
@@ -945,15 +947,15 @@ local function PaintPageButton(b, page, y, compact)
 	if waits then
 		-- The two lines together in the middle of the row, level with the switch.
 		b.icon:ClearAllPoints()
-		b.icon:SetPoint("LEFT", b, "LEFT", 10, 0)
+		b.icon:SetPoint("LEFT", b, "LEFT", ICON_X, 0)
 		b.name:ClearAllPoints()
-		b.name:SetPoint("TOPLEFT", b, "TOPLEFT", 38, -math.floor((height - lines) / 2))
+		b.name:SetPoint("TOPLEFT", b, "TOPLEFT", NAME_X, -math.floor((height - lines) / 2))
 		waits:ClearAllPoints()
 		waits:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, 0)
 	end
 	b:SetHeight(height)
 	b:ClearAllPoints()
-	b:SetPoint("TOPLEFT", UI.side.frame, "TOPLEFT", 8, -(y - (UI.side.scrollY or 0)))
+	b:SetPoint("TOPLEFT", UI.side.frame, "TOPLEFT", UI.RAIL_ROW_IN, -(y - (UI.side.scrollY or 0)))
 	b:Show()
 	return height
 end
@@ -967,10 +969,10 @@ local function PaintView(side)
 	row.frame:SetShown(shown)
 	if not shown then return 0 end
 	row.Refresh(row)
-	local width = UI.SIDEBAR - 28
+	local width = UI.SIDEBAR - 2 * UI.RAIL_IN
 	local height = row.Layout(row, width) or 28
 	row.frame:ClearAllPoints()
-	row.frame:SetPoint("TOPLEFT", side.frame, "TOPLEFT", 14, -(side.top + 2))
+	row.frame:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -(side.top + 2))
 	row.frame:SetSize(width, height)
 	-- The block over what scrolls reaches down past the switch.
 	side.mask:SetHeight(side.top + height + 6)
@@ -981,7 +983,7 @@ end
 -- the last button, and whether the group had a page to show. `placed`: a group
 -- above it showed, so a hairline goes between them.
 local function LayGroup(side, layout, gi, y, placed, compact)
-	local gap, lineAt = compact and 7 or 12, compact and 3 or 5
+	local gap, lineAt = compact and 7 or 10, compact and 3 or 4
 	local group = layout.groups[gi]
 	local line, label, any = side.lines[gi], side.labels[gi], false
 	local shown = {}
@@ -1003,8 +1005,8 @@ local function LayGroup(side, layout, gi, y, placed, compact)
 	if placed and line then
 		line:ClearAllPoints()
 		local at = y + lineAt - (side.scrollY or 0)
-		line:SetPoint("TOPLEFT", side.frame, "TOPLEFT", 12, -at)
-		line:SetPoint("TOPRIGHT", side.frame, "TOPRIGHT", -12, -at)
+		line:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -at)
+		line:SetPoint("TOPRIGHT", side.frame, "TOPRIGHT", -UI.RAIL_IN, -at)
 		line:Show()
 		y = y + gap
 	elseif line then
@@ -1013,12 +1015,12 @@ local function LayGroup(side, layout, gi, y, placed, compact)
 	if label then
 		label:SetText((layout.groupLabels or {})[gi] or "")
 		label:ClearAllPoints()
-		label:SetPoint("TOPLEFT", side.frame, "TOPLEFT", 16, -(y - (side.scrollY or 0)))
+		label:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -(y - (side.scrollY or 0)))
 		label:Show()
 		y = y + math.ceil(UI.TextHeight(label, 13)) + 4
 	end
 	for _, id in ipairs(shown) do
-		y = y + PaintPageButton(side.buttons[id], layout.pages[id], y, compact) + 2
+		y = y + PaintPageButton(side.buttons[id], layout.pages[id], y, compact) + 1
 	end
 	return y, true
 end
@@ -1115,8 +1117,9 @@ function UI.BuildFooter(f)
 		if footer.resetItem then ns.WindowBind.Run(footer.resetItem) end
 	end))
 	footer.reset:SetSize(math.ceil(UI.Measure(label, GameFontHighlight)) + 28, 28)
-	footer.reset:SetPoint("LEFT", foot, "LEFT", 10, 0)
-	footer.foot = foot
+	-- After the three square buttons, which have no words and so keep their places
+	-- on every page, those with no reset too.
+	footer.reset:SetPoint("LEFT", foot, "LEFT", UI.RAIL_IN + 3 * (28 + FOOT_GAP), 0)
 	-- Every setting that is not at its default, in the results panel.
 	-- A square button wearing the changed mark itself (the gold dot beside each
 	-- changed setting), its name in the tooltip: a worded button took the room
@@ -1128,7 +1131,7 @@ function UI.BuildFooter(f)
 	end))
 	footer.changed.minWidth = 28
 	footer.changed:SetSize(28, 28)
-	footer.changed:SetPoint("LEFT", footer.reset, "RIGHT", FOOT_GAP, 0)
+	footer.changed:SetPoint("LEFT", foot, "LEFT", UI.RAIL_IN, 0)
 	footer.changed.dot = UI.Dot(footer.changed, C.gold)
 	footer.changed.dot:SetPoint("CENTER", footer.changed, "CENTER", 0, 0)
 	footer.changed.tip = changedLabel
@@ -1187,7 +1190,8 @@ function UI.BuildFooter(f)
 	-- window's own ink at a size to be read, in the middle of the room; and
 	-- the build, small and grey, at the right beside Close.
 	local mid = CreateFrame("Frame", nil, foot)
-	mid:SetPoint("TOPLEFT", footer.links, "TOPRIGHT", FOOT_GAP, 0)
+	-- From where the reset ends whether the page has one or not: the line stays put.
+	mid:SetPoint("TOPLEFT", footer.reset, "TOPRIGHT", FOOT_GAP, 0)
 	mid:SetPoint("BOTTOMRIGHT", footer.close, "BOTTOMLEFT", -FOOT_GAP, 0)
 	footer.mid = mid
 	footer.build = UI.Text(mid, GameFontDisableSmall, C.hint)
@@ -1253,11 +1257,9 @@ end
 -- labels' language, less the build at the right.
 function UI.FooterRoom()
 	local reset, close = footer.reset:GetWidth() or 0, footer.close:GetWidth() or 0
-	local changed = (footer.changed:GetWidth() or 0) + FOOT_GAP
-	-- A page with no reset: its button and the gap after it are room for the line.
-	if not footer.reset:IsShown() then reset, changed = 0, changed - FOOT_GAP end
-	local bug = (footer.bug:GetWidth() or 0) + FOOT_GAP + (footer.links:GetWidth() or 0) + FOOT_GAP
-	return UI.WIDTH - 40 - reset - close - changed - bug - 2 * FOOT_GAP - BuildRoom()
+	-- The inset and the square buttons at the left; Close stands 24 in at the right.
+	local left = UI.RAIL_IN + 3 * (28 + FOOT_GAP)
+	return UI.WIDTH - left - reset - close - 24 - 2 * FOOT_GAP - 6 - BuildRoom()
 end
 
 -- The reset's own hidden rule answers for the page in view (ns.OptionsTab),
@@ -1269,13 +1271,6 @@ function UI.PaintFooter()
 	local shown = item ~= nil and not UI.OwnHidden(item)
 	footer.reset:SetShown(shown)
 	if item then footer.reset:SetEnabled(not UI.Disabled(item)) end
-	-- With no reset on the page, the square buttons move to its place at the left.
-	footer.changed:ClearAllPoints()
-	if shown then
-		footer.changed:SetPoint("LEFT", footer.reset, "RIGHT", FOOT_GAP, 0)
-	else
-		footer.changed:SetPoint("LEFT", footer.foot, "LEFT", 10, 0)
-	end
 	local build = footer.buildItem and B.Text(footer.buildItem, "name")
 	-- The number alone: the line beside it already names Manners, and the
 	-- room went to the Links button.

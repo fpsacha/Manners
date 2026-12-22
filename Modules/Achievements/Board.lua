@@ -33,7 +33,7 @@ local SHIELD = 64
 local CARD_MIN, CARD_MAX_COLS = 330, 3
 local BAR_H, PIP_H = 6, 20
 local CHIP_H, CHIP_GAP, CHIP_MAX_COLS, CHIP_TEXT = 44, 6, 7, 38
-local SHOW_H, FIELD_H, SEARCH_W = 30, 32, 180
+local SHOW_H, FIELD_H, SEARCH_W = T.controlHead, T.controlHead, 180
 local SHINE_SECONDS = 0.6
 
 local CARD_FILL = { 0.110, 0.102, 0.086 }
@@ -400,7 +400,6 @@ local function BuildBoard(row)
 	end
 	row.none = W.Wrapping(W.Text(row.frame, T.fonts.label, T.inkSoft))
 	row.showAll = W.Button(row.frame, L["Show all"], function() ShowAll(row) end)
-	row.showAll.height = 28
 	row.others = W.Wrapping(W.Text(row.frame, T.fonts.normalSmall, T.hint))
 	row.othersButton = W.Button(row.frame, L["Show them"], function()
 		A.SetView("others", not A.session.others)
@@ -500,7 +499,7 @@ local function RefreshBoard(row)
 	row.shown, row.othersCount = n, #others
 	row.others:SetText(#others == 1 and L["1 more needs something this character does not have."]
 		or L["%d more need something this character does not have."]:format(#others))
-	W.ButtonLabel(row.othersButton, A.session.others and L["Hide them"] or L["Show them"], 26)
+	W.ButtonLabel(row.othersButton, A.session.others and L["Hide them"] or L["Show them"])
 	local words, way = EmptyWords()
 	row.none:SetText(words)
 	W.ButtonLabel(row.showAll, way)
@@ -545,7 +544,7 @@ local function LayoutTools(row, y, width)
 	for _, b in ipairs(row.showTabs) do
 		if x > 0 and x + b:GetWidth() > width then x, y = 0, y + SHOW_H + 4 end
 		b:ClearAllPoints()
-		b:SetPoint("TOPLEFT", f, "TOPLEFT", x, -(y + 1))
+		b:SetPoint("TOPLEFT", f, "TOPLEFT", x, -y)
 		b:Show()
 		x = x + b:GetWidth() + 4
 	end
@@ -616,7 +615,7 @@ local function LayoutBoard(row, width)
 		y = y + 6 + math.ceil(W.TextHeight(row.none)) + 10
 		row.showAll:ClearAllPoints()
 		row.showAll:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
-		y = y + 28 + 16
+		y = y + T.control + 16
 	else
 		y = LayoutCards(row, 1, row.listed, y, cols, cardW)
 	end
@@ -631,7 +630,7 @@ local function LayoutBoard(row, width)
 		row.others:SetWidth(math.max(1, room))
 		row.othersButton:ClearAllPoints()
 		row.othersButton:SetPoint("TOPLEFT", f, "TOPLEFT", room + 12, -(y + 6))
-		y = y + math.max(26, math.ceil(W.TextHeight(row.others)) + 6) + 6 + GAP
+		y = y + math.max(T.control, math.ceil(W.TextHeight(row.others)) + 6) + 6 + GAP
 		y = LayoutCards(row, row.listed + 1, row.shown, y, cols, cardW)
 	end
 	return y - GAP

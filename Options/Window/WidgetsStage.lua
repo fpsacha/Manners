@@ -44,7 +44,7 @@ local function P() return ns.db and ns.db.profile and ns.db.profile.prompt end
 
 -- The page's margin either side, the stage's padding, and the sample's room.
 local MARGIN, PAD = 28, 8
-local CHIP_H = 26
+local CHIP_H, GAP, JOINED = T.control, T.gap, T.joined
 -- A look card's picture: its width at scale 1, and the least the sample is drawn at.
 local SAMPLE_W, SAMPLE_MIN = 300, 120
 -- A sample laid from its pieces is drawn this much larger than the prompt at the
@@ -77,7 +77,6 @@ local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 -- look (Minimal, Ghost, Outline) could not be told from the page.
 local WORLD = { 0.137, 0.159, 0.190, 1 }
 
-local WASH_ON = { T.gold[1], T.gold[2], T.gold[3], 0.13 }
 local FLASH = 1.6
 
 -- The four moments, in the order the buttons stand.
@@ -112,22 +111,14 @@ local stage
 ---------------------------------------------------------------------------
 
 -- A flat button: the dark field in a light edge; chosen, a gold edge and words.
-local function ChipLook(b)
-	local on = b.chosen
-	local off = not b:IsEnabled()
-	W.BorderColour(b.edges, off and T.fieldOff or (on and T.gold or (b.hovered and T.fieldHi or T.btnEdge)))
-	W.TextColour(b.label, off and T.btnOffInk or (on and T.gold or T.ink))
-	b.wash:SetShown(on and not off)
-end
+local ChipLook = W.ChipLook
 
 local function Chip(parent, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	b:RegisterForClicks("LeftButtonUp")
 	b.fill = W.Solid(b, "BACKGROUND", -1, T.field)
 	b.fill:SetAllPoints(b)
-	b.wash = W.Solid(b, "BACKGROUND", 0, WASH_ON)
-	b.wash:SetAllPoints(b)
-	b.wash:Hide()
+	W.ChipWash(b, 0)
 	b.edges = W.Border(b, T.btnEdge)
 	W.Solid(b, "HIGHLIGHT", nil, { 1, 1, 1, 0.08 }):SetAllPoints(b)
 	b.label = W.Text(b, T.fonts.small, T.ink)
@@ -878,12 +869,13 @@ function Stage.Paint(bar, width)
 	for _, b in ipairs(s.moments) do
 		b.label:SetText(SITUATIONS[_][2]())
 		b.w = math.ceil(W.Measure(b.label)) + 22
-		moments = moments + b.w + 3
+		moments = moments + b.w + JOINED
 	end
+	moments = moments - JOINED
 	s.show.label:SetText(ns.Prompt:InTest() and L["Hide preview"] or L["Show the prompt"])
 	s.move.label:SetText(L["Move"])
 	local showW, moveW = math.ceil(W.Measure(s.show.label)) + 22, math.ceil(W.Measure(s.move.label)) + 22
-	local actions = showW + moveW + 8
+	local actions = showW + moveW + GAP
 	local right = math.max(moments, actions)
 	local sideBySide = room - right - 16 >= 220
 
@@ -919,7 +911,7 @@ function Stage.Paint(bar, width)
 	s.desc:ClearAllPoints()
 	s.desc:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H + 2))
 	s.desc:SetWidth(textW)
-	-- The moments touching, right-aligned beside the words (the actions under
+	-- The moments close together, right-aligned beside the words (the actions under
 	-- them), or under the words with the actions on their row where they fit.
 	local my, ax, ay
 	if sideBySide then
@@ -930,7 +922,7 @@ function Stage.Paint(bar, width)
 		ax, ay = MARGIN + room - actions, my
 		if MARGIN + moments + 12 > ax then ay = my + CHIP_H + 6 end
 	end
-	local mx = sideBySide and (MARGIN + room - moments + 3) or MARGIN
+	local mx = sideBySide and (MARGIN + room - moments) or MARGIN
 	for i, b in ipairs(s.moments) do
 		b.chosen = b.id == state.situation
 		b.label:SetText(SITUATIONS[i][2]())
@@ -939,10 +931,10 @@ function Stage.Paint(bar, width)
 		b:SetPoint("TOPLEFT", s, "TOPLEFT", mx, -my)
 		ChipLook(b)
 		b:Show()
-		mx = mx + b.w + 3
+		mx = mx + b.w + JOINED
 	end
 	PlaceChip(s.show, s.show.label:GetText(), ax, ay, showW)
-	PlaceChip(s.move, s.move.label:GetText(), ax + showW + 8, ay, moveW)
+	PlaceChip(s.move, s.move.label:GetText(), ax + showW + GAP, ay, moveW)
 	s.show:SetEnabled(ns.Prompt:InTest() or not InCombatLockdown())
 	local moveItem = UI().Item("appearance.move")
 	s.move:SetEnabled(moveItem ~= nil and not UI().Disabled(moveItem))

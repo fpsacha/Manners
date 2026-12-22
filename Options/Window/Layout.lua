@@ -29,8 +29,7 @@
 -- standIn (a note that keeps its section while the controls it stands in for
 -- are hidden), short (the words of a row that stands under the buff it is about:
 -- that buff's name and icon are not said again; the model keeps the whole name,
--- for the search and the chat lines), lead, columns, widget, big (a button that leads its page: taller,
--- in the large font), buttons (buttons that follow one another are one run, laid
+-- for the search and the chat lines), lead, columns, widget, buttons (buttons that follow one another are one run, laid
 -- left to right at their own widths), match (dropdowns sharing the same match
 -- draw their fields at one width), needs (the switches a row belongs to when
 -- it is more than one, so it cannot be indented under any: with all of them
@@ -83,7 +82,7 @@
 -- marked `noAll = true` (Look, Combat) has no All: it opens on its first tab,
 -- and every one of its sections must sit in exactly one tab. Nothing
 -- moves between pages: they are only a way to look at one. A page marked
--- `noHead = true` (Prompt look, whose stage is its head) draws no kicker, title
+-- `noHead = true` (Prompt look, whose stage is its head) draws no title
 -- or line over its sections; its title and blurb still name it in the sidebar
 -- and the search.
 --
@@ -454,14 +453,13 @@ ns.WindowLayout = {
 	pages = {
 		general = {
 			title = L["Home"],
-			-- Home is titled by what it shows, under its own name: the welcome
+			-- Home is titled by what it shows, the sidebar having its name: the welcome
 			-- while a new profile's questions wait, the prompt, or for a class
 			-- without one just its name.
 			heading = function()
 				if ns.QuickSetup.Asking() then return L["Welcome to Manners"] end
 				return ns.OptionsPage.HasPrompt() and L["On your prompt"] or L["Home"]
 			end,
-			kicker = function() return ns.OptionsPage.HasPrompt() and L["Home"] or nil end,
 			-- For the search; the page itself says what the next press does, while
 			-- there is a prompt to press, and nothing else.
 			blurb = L["Who the prompt is on, its key, the favour ledger and chat messages."],
@@ -1029,7 +1027,7 @@ ns.WindowLayout = {
 			title = L["Prompt look"],
 			blurb = L["Pick a look, then adjust it. The preview shows every change."],
 			icon = ICONS.appearance,
-			-- No kicker, title or line over the page: the stage pinned over the
+			-- No title or line over the page: the stage pinned over the
 			-- tabs is its head, and the gallery starts under them. The title and
 			-- the line stay here for the sidebar, the search and its words.
 			noHead = true,

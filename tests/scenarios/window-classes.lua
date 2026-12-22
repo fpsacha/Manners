@@ -344,6 +344,22 @@ do
 					pair[2], tostring(middle(beside.e)), pair[1], tostring(middle(field.e))))
 			end
 		end
+		-- A name too long for one line stands over its field: the slider beside it, on one
+		-- line itself, comes down to the field.
+		local font, size = UI.Where("appearance.font"), UI.Where("appearance.fontSize")
+		if not (font and size) then fail(scenario, "SKIPPED -- no Font beside its size") return end
+		local def = font.e.item.def
+		local name = def.name
+		def.name = ("wide "):rep(9)
+		UI.Refresh()
+		def.name = name
+		if size.e.x == font.e.x then
+			fail(scenario, "SKIPPED -- the size is not beside the font")
+		elseif (font.e.row.fieldTop or 0) < 10 then
+			fail(scenario, "SKIPPED -- the long name does not stand over its field")
+		elseif math.abs(middle(font.e) - middle(size.e)) > 1 then
+			fail(scenario, ("the size sits at %s beside a field at %s"):format(tostring(middle(size.e)), tostring(middle(font.e))))
+		end
 	end)
 end
 
