@@ -82,8 +82,8 @@ mutate("Options/Advanced.lua",
 
 # A mage is shown the warlock's switch.
 mutate("Modules/Services/Options.lua",
-       "return not (profile and profile.sources.asked and Courtesy.Has(key))",
-       "return not (profile and profile.sources.asked)",
+       "hidden = function() return not Courtesy.Has(key) end",
+       "hidden = function() return false end",
        "courtesy: the summons switch shown to every class",
        expect=SWITCH, script=S)
 
@@ -271,7 +271,7 @@ mutate("Modules/Services/Courtesy.lua",
 
 # The request still stands once the trade has successfully taken the item.
 mutate("Modules/Services/Courtesy.lua",
-       "\t\tif Place(item) then\n\t\t\tcount = 1\n\t\t\tServe(request, key)\n\t\tend\n",
+       "\t\tif Place(item) then\n\t\t\tcount, keys[key] = 1, true\n\t\t\tServe(request, key)\n\t\tend\n",
        "\t\tif Place(item) then count = 1 end\n",
        "courtesy: the trade opening does not answer the request",
        expect="courtesy-review: a failed item trade keeps the healthstone and Soulstone request",
@@ -279,7 +279,7 @@ mutate("Modules/Services/Courtesy.lua",
 
 # An unavailable trade slot consumes the request before anything went in.
 mutate("Modules/Services/Courtesy.lua",
-       "\t\tif Place(item) then\n\t\t\tcount = 1\n\t\t\tServe(request, key)\n\t\tend\n",
+       "\t\tif Place(item) then\n\t\t\tcount, keys[key] = 1, true\n\t\t\tServe(request, key)\n\t\tend\n",
        "\t\tServe(request, key)\n\t\tif Place(item) then count = 1 end\n",
        "courtesy: a failed item trade answers the request",
        expect="courtesy-review: a failed item trade keeps the healthstone and Soulstone request",

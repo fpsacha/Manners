@@ -41,7 +41,7 @@ one enables it once in the game's AddOns list. Manners itself stays small.
 | `Manners_Achievements` | The overhauled achievements (plan below) | disabled |
 | `Manners_Pets` | The hunter pet module (and, the owner wants it for warlocks too: a warlock's demon would need its own features designed; today the module is hunter-only): Call, Revive, Feed, Mend Pet out of a fight, Bond with my pet, the pet's own lines and moments (`HunterPet.lua`, `HunterPetHints.lua`, `BeastFoods.lua`, the My pet page) | enabled by default for hunters and warlocks (owner). `DefaultState` is per account, not per class: ship it enabled and have it do nothing (no frames, no events, no options page) for any other class |
 | `Manners_MyBuffs`, titled **Manners: My Buffs** (owner's name) | Your own class buffs (armor, aura, aspect, forms, shields; "your own buffs come up as You"), consumables (food, flasks, elixirs, scrolls, weapon oils/stones/poisons, the consumables button), fishing lure, Well-Rested, companion pet, tracking, a mage's scrolls, Make a healthstone | disabled |
-| `Manners_Services`, titled **Manners: Services** (owner: its own module) | Exact, explicit-request class services with independent controls: mage water/food, named portals and Slow Fall; priest Levitate; shaman Water Walking; warlock healthstones/Soulwell, summons and Soulstones; target refreshments; Fire Shield on the supported clients. Every service is off until enabled, and disabled services create no runtime frames, events or queue entries | disabled |
+| `Manners_Services`, titled **Manners: Services** (owner: its own module) | Exact, explicit-request class services with independent controls: mage water/food, named portals and (Mists, retail) Slow Fall; priest Levitate on the same two; shaman Water Walking; warlock healthstones/Soulwell, summons and Soulstones; target refreshments; Fire Shield on the supported clients. Every service is off until enabled, and disabled services create no runtime frames, events or queue entries | disabled |
 
 Order of work (owner: "good with me", Services in question): plumbing first,
 then Combat (it brings the cure fix back), then Achievements, then Pets, the
@@ -239,10 +239,13 @@ never noisy.
   companion pets and the supplies button live in the module while saved keys
   stay where they were.
 - **Manners: Services is built:** disabled, with its own page and per-service
-  controls. Exact client data supports mage refreshments, portals and Slow
-  Fall, priest Levitate and shaman Water Walking on all five clients; warlock
+  controls. Exact client data supports mage refreshments and portals and
+  shaman Water Walking on all five clients; mage Slow Fall and priest Levitate
+  on Mists and retail alone (on the three older ones both reach the caster
+  only: SpellEffect target 1); warlock
   healthstones, summons and Soulstones on all five, with Soulwell on TBC,
-  Mists and retail; Fire Shield only on Forever, Classic Era and TBC. The
+  Mists and retail; Fire Shield only on Forever, Classic Era and TBC. What the
+  game casts at your party or raid alone carries `groupOnly`. The
   service registry, lazy event frames, item-usability gates and the exact-build
   `tools/audit_services.py` check hold these boundaries.
 

@@ -68,8 +68,8 @@ mutate("Requests.lua",
 
 # "drink" is a name for water again.
 mutate("Modules/Services/Courtesy.lua",
-       "\"water\", \"waters\", \"mage water\", \"wasser\"",
-       "\"water\", \"waters\", \"mage water\", \"drink\", \"drinks\", \"wasser\"",
+       "\"water\", \"waters\", \"wasser\"",
+       "\"water\", \"waters\", \"drink\", \"drinks\", \"wasser\"",
        "hunt3-favours-new: somebody who says they drink is offered water",
        expect="hunt3-favours-new: somebody who says they drink asks for no water", script=S)
 

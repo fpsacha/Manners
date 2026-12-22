@@ -320,8 +320,8 @@ _m('if name ~= "ERR_TRADE_COMPLETE" and', "if false and", "any line of the game 
    "Modules/Services/Courtesy.lua")
 _m("if plain(first) == 1 or plain(second) == 1 then Recount() end", "",
    "what was taken out of the trade is counted", _S, "Modules/Services/Courtesy.lua")
-_m("		_G.C_Timer.After(1, function()\n			if given == mine then ForgetTrade() end\n		end)\n",
-   "		if given == mine then ForgetTrade() end\n",
+_m("		_G.C_Timer.After(1, function()\n			if given == mine then CalledOff() end\n		end)\n",
+   "		if given == mine then CalledOff() end\n",
    "a trade closed before its line is forgotten", _S, "Modules/Services/Courtesy.lua")
 _m("if set[name] and not same then", "if set[name] then", "one item is two kinds of service",
    "courtesy: the modules are told the kinds of service a class has", "Modules/Services/Courtesy.lua")

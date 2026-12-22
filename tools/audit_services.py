@@ -7,8 +7,10 @@
 
 The module itself is the source of the candidate IDs. The audit verifies that
 each learned cast belongs to the intended class, every reagent and item matches,
-targeted utilities really target a friendly unit, and the per-client matrix is
-complete without enabling any service.
+targeted utilities really target somebody else (one that reaches the caster alone is
+no service), one the game keeps to your party or raid says so (groupOnly), the aura
+looked for is one the client lands, and the per-client matrix is complete without
+enabling any service.
 """
 
 import json
@@ -29,15 +31,24 @@ SERVICE_CLASS = {
 }
 
 
+# SpellEffect.ImplicitTarget_0: a friendly unit, a party or raid member.
+FRIEND, GROUP = 21, 57
+APPLY_AURA = 6
+
+
 def expected_matrix(flavour):
     matrix = {
-        "MAGE": {"water", "food", "portal", "slowfall"},
+        "MAGE": {"water", "food", "portal"},
         "WARLOCK": {"healthstone", "summon", "soulstone"},
-        "PRIEST": {"levitate"},
+        "PRIEST": set(),
         "SHAMAN": {"waterwalking"},
     }
     if flavour in ("camelot", "vanilla", "tbc"):
         matrix["WARLOCK"].add("fireshield")
+    else:
+        # The caster's alone on the three older clients (target 1).
+        matrix["MAGE"].add("slowfall")
+        matrix["PRIEST"].add("levitate")
     return matrix
 
 
@@ -92,14 +103,47 @@ def spell_ids(definition):
     return sorted(out)
 
 
+def for_group(effects, words):
+    """Whether the game casts it at your party or raid alone: by its target, or where that
+    does not say (retail's Soulstone) by the spell's own words."""
+    if any(effect["t0"] == GROUP for effect in effects):
+        return True
+    return "party or raid" in words
+
+
+def target_findings(name, service, effects_of, words_of):
+    """What is wrong with who a targeted service is cast at, and with the aura looked for."""
+    if not service.get("targeted") or name == "fireshield":
+        return []
+    findings = []
+    rows_ = [row for row in service.get("rows") or () if row.get("aura")]
+    # What lands on them: the spell itself, or what using the item casts.
+    lands = [service["spell"]] if service.get("spell") else [row["aura"] for row in rows_]
+    for spell in lands:
+        effects = effects_of(spell)
+        if not any(effect["t0"] in (FRIEND, GROUP) for effect in effects):
+            findings.append("%s spell %d is not cast at somebody else" % (name, spell))
+        want = for_group(effects, words_of(spell))
+        if want != bool(service.get("groupOnly")):
+            findings.append("%s spell %d is %s, and groupOnly says otherwise" % (
+                name, spell, "for your party or raid alone" if want else "cast at anybody friendly"))
+    auras = service.get("auras") or ([service.get("aura") or service["spell"]] if service.get("spell") else lands)
+    for aura in auras:
+        if not any(effect["effect"] == APPLY_AURA for effect in effects_of(aura)):
+            findings.append("%s looks for aura %d, which nobody wears" % (name, aura))
+    return findings
+
+
 def audit(flavour, cache):
     client = Client(flavour, cache, False)
     findings = []
     matrix = {}
     for class_name in ("MAGE", "WARLOCK", "PRIEST", "SHAMAN"):
         data = dump(flavour, class_name)
-        matrix[class_name] = sorted(data["services"])
-        for name, service in data["services"].items():
+        # A class with none comes over as an empty list.
+        services = data["services"] or {}
+        matrix[class_name] = sorted(services)
+        for name, service in services.items():
             if SERVICE_CLASS.get(name) != class_name:
                 findings.append("%s is registered to %s" % (name, class_name))
                 continue
@@ -135,10 +179,9 @@ def audit(flavour, cache):
                     if explicit and not made:
                         findings.append("%s spell %d does not create any of its service items %s" %
                                         (name, row["spell"], sorted(items)))
-            if service.get("targeted") and service.get("spell"):
-                effects = client.effects.get(service["spell"], ())
-                if not any(effect["t0"] in (1, 21, 57) for effect in effects):
-                    findings.append("%s spell %d has no friendly or unit target" % (name, service["spell"]))
+            words = client.descriptions
+            findings.extend(target_findings(name, service, lambda spell: client.effects.get(spell, ()),
+                                            lambda spell: words.get(spell, "")))
     findings.extend(matrix_findings(flavour, matrix))
     return client, findings, matrix
 
@@ -148,9 +191,20 @@ def selftest():
     matrix = {class_name: sorted(values) for class_name, values in expected.items()}
     if matrix_findings("camelot", matrix):
         raise AssertionError("the expected Camelot matrix was rejected")
-    matrix["MAGE"].remove("slowfall")
-    if "MAGE is missing service(s): slowfall" not in matrix_findings("camelot", matrix):
+    matrix["MAGE"].remove("portal")
+    if "MAGE is missing service(s): portal" not in matrix_findings("camelot", matrix):
         raise AssertionError("a removed service did not fail the audit")
+    # A spell that floats the caster alone is no service; one for the group says so; and
+    # the aura looked for is one somebody can wear.
+    effects = {130: [{"t0": 1, "effect": 6}], 1706: [{"t0": GROUP, "effect": 3}], 111759: [{"t0": GROUP, "effect": 6}]}
+    for service, wanted in (
+            ({"spell": 130, "targeted": True}, "is not cast at somebody else"),
+            ({"spell": 1706, "auras": [111759], "targeted": True}, "groupOnly says otherwise"),
+            ({"spell": 1706, "targeted": True, "groupOnly": True}, "which nobody wears"),
+            ({"spell": 1706, "auras": [111759], "targeted": True, "groupOnly": True}, None)):
+        said = target_findings("a service", service, lambda spell: effects.get(spell, ()), lambda spell: "")
+        if (wanted is None) != (not said) or wanted and not any(wanted in line for line in said):
+            raise AssertionError("a wrong target was judged %s" % said)
     print("audit-services: matrix selftest passed")
 
 

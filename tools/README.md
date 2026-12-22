@@ -1925,8 +1925,9 @@ outside the repository.
 
 The optional Services module, held to each client's exact DB2 build without
 enabling any service. The module's own Lua definitions are the source of the
-spell IDs. The audit verifies spell/class ownership, spell targets, reagents,
-created and used items, Soulstone shapes, portals and Fire Shield's client
+spell IDs. The audit verifies spell/class ownership, spell targets (one that
+reaches the caster alone is no service; one the game keeps to your party or raid
+must say `groupOnly`), the auras looked for, reagents, created and used items, Soulstone shapes, portals and Fire Shield's client
 support, then prints the support matrix.
 
 ```

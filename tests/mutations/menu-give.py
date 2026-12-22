@@ -113,9 +113,9 @@ mutate(LAYOUT, "\t\t[\"who.groupBuffsUse\"] = L[\"reagent gift prayer brilliance
        "menu-give: a group spell's name does not find Use group buffs", expect=SEARCH, script=S)
 
 mutate("Modules/Services/Options.lua",
-       "\tfor _, path in ipairs({ \"who.servicesAsked\", \"who.courtesyWater\", \"who.courtesyFood\" }) do\n",
+       "\tfor _, path in ipairs({ \"who.servicesAsked\", \"who.servicesNone\", \"who.courtesyWater\", \"who.courtesyFood\",\n",
        "\tns.WindowLayout.simple.pages.services = true\n"
-       "\tfor _, path in ipairs({ \"who.servicesAsked\", \"who.courtesyWater\", \"who.courtesyFood\" }) do\n",
+       "\tfor _, path in ipairs({ \"who.servicesAsked\", \"who.servicesNone\", \"who.courtesyWater\", \"who.courtesyFood\",\n",
        "menu-give: the simple view draws Services whole", expect=SERVICES, script=S)
 
 mutate("Modules/Pets/Options.lua", "name = L[\"How often moments come with my companion\"],",

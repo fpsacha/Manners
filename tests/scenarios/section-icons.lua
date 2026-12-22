@@ -336,8 +336,7 @@ do
 	with(scenario, { class = "MAGE", all = true, page = "services" }, function(ns)
 		local services = ns.Courtesy.AuditData().services
 		for key, spell in pairs({ ["services.water"] = services.water.rows[1].spell,
-			["services.food"] = services.food.rows[1].spell, ["services.portals"] = services.portal.spells[1],
-			["services.slowfall"] = services.slowfall.spell }) do
+			["services.food"] = services.food.rows[1].spell, ["services.portals"] = services.portal.spells[1] }) do
 			local got = layoutSection(ns, key).icon()
 			if got ~= SPELL + spell then
 				fail(scenario, key .. " wears " .. tostring(got) .. ", not spell " .. tostring(spell) .. "'s")
@@ -386,14 +385,14 @@ end
 
 do
 	local scenario = "section-icons: a service's icon comes from the older call on a client without C_Spell's"
-	with(scenario, { class = "MAGE", all = true, page = "services" }, function(ns)
-		local spell = ns.Courtesy.AuditData().services.slowfall.spell
+	with(scenario, { class = "SHAMAN", all = true, page = "services" }, function(ns)
+		local spell = ns.Courtesy.AuditData().services.waterwalking.spell
 		local real = rawget(_G, "GetSpellTexture")
 		spellTextures(false)
 		rawset(_G, "GetSpellTexture", function(id) return SPELL + id end)
-		local got = layoutSection(ns, "services.slowfall").icon()
+		local got = layoutSection(ns, "services.waterwalking").icon()
 		rawset(_G, "GetSpellTexture", real)
-		if got ~= SPELL + spell then fail(scenario, "Slow Fall wears " .. tostring(got)) end
+		if got ~= SPELL + spell then fail(scenario, "Water Walking wears " .. tostring(got)) end
 	end)
 end
 

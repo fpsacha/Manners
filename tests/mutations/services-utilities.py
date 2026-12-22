@@ -3,8 +3,8 @@
 S = "runscenarios.py"
 
 mutate("Modules/Services/Courtesy.lua",
-       "\t\tif kind.targeted then\n\t\t\tlocal up = AuraUp(unit, kind.aura or spell)\n\t\t\tif up == nil then return nil, \"read\" end\n\t\t\tif up then return nil, \"up\" end\n",
-       "\t\tif kind.targeted then\n\t\t\tlocal up = AuraUp(unit, kind.aura or spell)\n\t\t\tif up == nil then return nil, \"read\" end\n\t\t\tif false then return nil, \"up\" end\n",
+       "\t\tif kind.targeted then\n\t\t\tlocal up = Carries(unit, kind)\n\t\t\tif up == nil then return nil, \"read\" end\n\t\t\tif up then return nil, \"up\" end\n",
+       "\t\tif kind.targeted then\n\t\t\tlocal up = Carries(unit, kind)\n\t\t\tif up == nil then return nil, \"read\" end\n\t\t\tif false then return nil, \"up\" end\n",
        "services-utilities: a service is offered over its aura",
        expect="services-utilities: explicit utility requests prove target, aura, range, reagent and cooldown",
        script=S)

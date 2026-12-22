@@ -22,11 +22,10 @@ do
 	local food = H.findOption(ns.optionsTable, "courtesyFood")
 	local scope = H.findOption(ns.optionsTable, "courtesyWaterScope")
 	local combat = H.findOption(ns.optionsTable, "courtesyWaterCombat")
-	local refresh = H.findOption(ns.optionsTable, "courtesyRefresh")
-	if not (water and food and scope and combat and refresh) then
+	if not (water and food and scope and combat) then
 		fail(scenario, "a mage's independent service controls are missing")
 	end
-	if water.order == refresh.order then
+	if water.order == food.order then
 		fail(scenario, "separate service controls share a sort order")
 	end
 	if water.hidden() or food.hidden() or not H.findOption(ns.optionsTable, "courtesyLevitate").hidden() then
