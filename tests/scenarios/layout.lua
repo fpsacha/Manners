@@ -91,7 +91,7 @@ local function ExpectedGroups()
 		{ "self", "combat", "services", "pet", "achievements" }, { "profiles", "diagnostics" },
 	}
 end
-local FLAGS = { indent = true, pair = true, standIn = true, lead = true, columns = true, widget = true, big = true,
+local FLAGS = { indent = true, pair = true, standIn = true, short = true, lead = true, columns = true, widget = true, big = true,
 	buttons = true, match = true, right = true, primary = true, hoverPreview = true,
 	-- A row that folds a run of switches, the switches inside it, and a row
 	-- greyed (not taken away) while its switch is off (Widgets.lua, KIND.submenu).

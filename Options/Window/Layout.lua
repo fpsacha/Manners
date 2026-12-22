@@ -1669,8 +1669,6 @@ ns.WindowLayout = {
 	-- nothing. A courtesy is its class's alone, and the lines mixed in belong
 	-- to the In character set.
 	parentsIf = {
-		["who.cureSeconds"] = function() return ns.ClassHasCures ~= nil and ns.ClassHasCures() end,
-		["who.curesFirst"] = function() return ns.ClassHasCures ~= nil and ns.ClassHasCures() end,
 		-- Only for a character with the ability: the switch shows nothing else.
 		["appearance.breakFreeKey"] = function() return ns.caps.breakFree ~= nil end,
 		["appearance.cureFightKey"] = function()

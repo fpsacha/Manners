@@ -1669,7 +1669,7 @@ end
 
 -- ------------------------------------------------------------ groupbuffs-30b
 -- The heads-up number is the player's (groupBuffs.lowStock), and a reminder
--- on arriving in a town or an inn (groupBuffs.restNote, off) says how many
+-- on arriving in a city or an inn (groupBuffs.restNote, off) says how many
 -- reagents are left, once a visit, never in a fight, never on a read the
 -- client withholds.
 do

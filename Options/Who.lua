@@ -239,7 +239,7 @@ local function AutoExplanation()
 	if listed then text = "" end
 	if ns.RotatesBuffs() then
 		text = (text == "" and "" or text .. "\n")
-			.. L["When the game hides what someone has, it tries the next one each time."]
+			.. L["When the game hides what someone has, Automatic tries the next one each time."]
 	end
 	return text
 end
@@ -521,15 +521,11 @@ local function AddBuffToggles(args)
 	end
 end
 
--- Whether nothing this character can offer goes on themselves -- a warrior,
--- whose shout already covers him and who has no buff of his own -- which
--- leaves "Myself" with nothing behind it. Follows the per-spell switches, as
--- the scan does (ns.SelfBuffs), and counts every family of the class's own
--- buffs you know, switched off or not: their switches live under it.
--- What such a class still does for other people, by the control of this tab that
--- governs it: a resurrection, a cure, an ask or a service is held back from the
--- never-offer list as a buff is, and the prompt puts people on it with a
--- shift-right-click whatever the class. The skip rules go by what reads them.
+-- What a class with no buff for anybody else still does for other people, by the
+-- control of this tab that governs it: a resurrection, a cure, an ask or a
+-- service keeps to the never-offer list as a buff does, and the prompt puts
+-- people on it with a shift-right-click whatever the class. The skip rules go by
+-- what reads them (Resurrect.lua, Cures.lua, and the walk a cure is found on).
 local function Cures() return ns.ClassHasCures ~= nil and ns.ClassHasCures() == true end
 local function Helps() return ResLearned() or Cures() end
 local function Reaches()
