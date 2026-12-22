@@ -1404,6 +1404,7 @@ function Forge:Chip(on)
 		if key ~= self.keyLabel then
 			self.keyLabel = key
 			self.keyText:SetText(key)
+			ns.Looks.Painted.FitKey(self)
 			local textW = kit.TextWidth(self.keyText) or self.sub
 			local w = math.max(self.chipH * 1.75, textW + 10)
 			self.keyW, self.keyRoom = w, math.ceil(w + 15)

@@ -124,8 +124,6 @@ local Letter = ns.Looks.Register("letter", {
 	-- stay.
 	paintedHides = { "sheetL", "sheetR", "folds", "rodL", "rodR", "body", "gloss", "shadow", "keySlip", "coverPaper", "foldsC" },
 	paintedIconFill = 0.76,
-	-- A key's label wider than the keycap runs on into the well (Chip).
-	keyRuns = true,
 })
 
 -- The painted seal's wax reaches this far round its socket, in the socket's
@@ -1662,14 +1660,15 @@ function Letter:Chip(on)
 		-- and the reason.
 		if keyUp and self.keyW + 4 > g.textRight - self.textX - 20 then keyUp = false end
 		-- The painted keycap is there whatever the lines hold: its letter with it.
-		-- A label wider than the keycap (a controller's buttons) runs on into the
-		-- well, which the lines then give it, and where they cannot spare that
-		-- it is not written.
+		-- A label still wider than the keycap at its smallest (Painted.FitKey) runs
+		-- on into the well, which the lines then give it, and where they cannot
+		-- spare that it is not written.
 		if self.pg then
 			keyUp = true
 			if self.paintedLabel ~= key then
 				self.paintedLabel = key
-				self.keyExtra = math.max(0, math.ceil((kit.TextWidth(self.keyText) or 0) + 6 - self.pg.keyW))
+				ns.Looks.Painted.FitKey(self)
+				self.keyExtra = math.max(0, math.ceil((kit.TextWidth(self.keyText) or 0) + 2 - self.pg.keyW))
 			end
 			if self.keyExtra > 0 and self.keyExtra + 4 > g.textRight - self.textX - 20 then keyUp = false end
 		end

@@ -280,9 +280,7 @@ end
 -- glyphs with it. Letters stop at KEY_FONT_LEAST; between glyphs there is only a
 -- plus to read, so those go on to KEY_GLYPH_LEAST, and may stand a little over
 -- the keycap's rim (KEY_GLYPH_OVER). Measured when the label changes.
--- KeyFont is told once a look has set the letter's face and size. A look that
--- lets a long label run out over its well instead (Ribbon, Letter) says so with
--- keyRuns.
+-- KeyFont is told once a look has set the letter's face and size.
 local KEY_FONT_LEAST, KEY_GLYPH_LEAST, KEY_GLYPH_OVER = 7, 5, 4
 function Painted.KeyFont(look)
 	local art, fs = look.paintedArt, look.keyText
@@ -297,7 +295,7 @@ function Painted.FitKey(look)
 	local art, fs = look.paintedArt, look.keyText
 	-- No layout yet: a look put on again asks from its own Apply (Luxe).
 	local font = art and art.g and art.keyFont
-	if not (font and fs) or look.keyRuns then return end
+	if not (font and fs) then return end
 	local text = fs:GetText()
 	if type(text) ~= "string" or text == "" or (text == art.keyCut and not art.keyStale) then return end
 	local label = text == art.keyCut and art.keyLabel or text

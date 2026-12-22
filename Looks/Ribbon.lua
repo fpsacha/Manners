@@ -94,8 +94,6 @@ local Ribbon = ns.Looks.Register("ribbon", {
 		"keyChip" },
 	-- The spell nearly fills the painted glass; the enamel lies round it.
 	paintedIconFill = 0.94,
-	-- A key's label wider than the keycap runs out over the cloth (Chip).
-	keyRuns = true,
 })
 
 -- The figures the generator draws to (tools/make_ribbon_textures.py): the rows
@@ -1602,11 +1600,12 @@ function Ribbon:Chip(on)
 		if key ~= self.keyLabel then
 			self.keyLabel = key
 			self.keyText:SetText(key or "")
-			-- A label wider than the keycap (a modifier, a controller's
-			-- glyphs) runs out over the cloth to its left, the lines kept
-			-- clear of it. Measured when the key changes.
+			-- A label still wider than the keycap at its smallest
+			-- (Painted.FitKey) runs out over the cloth to its left, the lines
+			-- kept clear of it. Measured when the key changes.
+			ns.Looks.Painted.FitKey(self)
 			local g = self.paintedArt.g
-			local boxW = math.max(g.keyW, key and (kit.TextWidth(self.keyText) or 0) + 4 or 0)
+			local boxW = math.max(g.keyW, key and (kit.TextWidth(self.keyText) or 0) + 2 or 0)
 			-- Kept inside the prompt where the painting's end hangs past it.
 			local x = boxW > g.keyW and math.min(g.keyX, self.W - boxW / 2) or g.keyX
 			self.keyBox:ClearAllPoints()

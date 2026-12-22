@@ -150,7 +150,8 @@ end, { keys = true })
 
 withTree("third-looks-plain: a key wider than its keycap is written smaller, and full size again after it", CROWD, function(ns, scenario, p)
 	p.keycap = "show"
-	for _, style in ipairs({ "slate", "rogue", "toast", "luxe", "arcane", "glass", "framed", "minimal", "lightbringer", "frost" }) do
+	for _, style in ipairs({ "slate", "rogue", "toast", "luxe", "arcane", "glass", "framed", "minimal", "lightbringer", "frost",
+		"ribbon", "letter" }) do
 		Mock.bindings = { F = COMMAND }
 		local _, look = wear(ns, style, { "Anna Aim" })
 		local _, base = look.keyText:GetFont()
