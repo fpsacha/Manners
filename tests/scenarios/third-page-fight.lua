@@ -312,3 +312,91 @@ do
 		if row.box:GetText() ~= L["%s min"]:format("2.0") then fail(scenario, "its box reads " .. tostring(row.box:GetText())) end
 	end)
 end
+
+-- ------------------------------------------------------------------ In a fight
+-- Every spell under a name of its own: the mock gives them all one.
+local function named()
+	local spells = C_Spell
+	return { C_Spell = setmetatable({ GetSpellName = function(id) return "Spell " .. tostring(id) end }, { __index = spells }) }
+end
+
+do
+	local scenario = "third-page-fight: the simple view of In a fight has a switch for each action, and the health it waits for once one is on"
+	with(scenario, { class = "PALADIN", view = "simple", globals = named() }, function(ns, UI)
+		ns.OpenOptions("combat")
+		local shield = "appearance.momentCombat_self_defense_divine_shield"
+		if not UI.Item(shield) or UI.Hidden(UI.Item(shield)) then fail(scenario, "SKIPPED -- Divine Shield has no switch") return end
+		if not drawn(UI, shield) then fail(scenario, "a paladin can turn on every action or none, and not Divine Shield") end
+		if drawn(UI, "appearance.combatActionHealth") then fail(scenario, "the health line is there with nothing on to read it") end
+		UI.Item(shield).def.set(nil, true)
+		ns.RefreshOptionsDisplay()
+		if not drawn(UI, "appearance.combatActionHealth") then fail(scenario, "Divine Shield on, its health line is not there") end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: In a fight says where its key is set, and goes there"
+	with(scenario, { class = "PRIEST", globals = named() }, function(ns, UI)
+		ns.OpenOptions("combat")
+		local key = "appearance.combatActionKeyOpen"
+		if not (drawn(UI, "appearance.combatActionKeyNote") and drawn(UI, key)) then fail(scenario, "nothing about a key beside the actions") return end
+		local control, choice = UI.Item(key).def, UI.Item("appearance.fightKeySpell").def
+		if control.name() ~= ns.L["Choose a spell for my key"] then fail(scenario, "with none picked the button reads " .. tostring(control.name())) end
+		control.func()
+		if not UI.RowShown("appearance.fightKeySpell") then fail(scenario, "the button does not lead to the key's spell") end
+		local pick
+		for _, value in ipairs(choice.sorting()) do if value ~= "none" and not pick then pick = value end end
+		choice.set(nil, pick)
+		if control.name() ~= ns.L["My key casts %s"]:format(choice.values()[pick]) then
+			fail(scenario, "with a spell picked the button reads " .. tostring(control.name()))
+		end
+	end)
+	-- A rogue has no prompt, so no key of its own to point at.
+	with(scenario, { class = "ROGUE", known = { 1766 } }, function(ns)
+		if not findOption(ns.optionsTable, "combatActionKeyOpen").hidden() then fail(scenario, "a rogue with no prompt is sent to a key he has not") end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: an action's tooltip is written for a player, and warns only where the game hides the need"
+	local HIDES = "Where the game hides this from addons in a fight"
+	local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+	for _, flavour in ipairs({ "camelot", "vanilla", "mists" }) do
+		for _, class in ipairs(CLASSES) do
+			with(scenario, { class = class, flavour = flavour }, function(ns)
+				for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[class] or {}) do
+					local toggle = "moment" .. (row.key:sub(1, 1):upper() .. row.key:sub(2)):gsub("[^%w_]", "_")
+					local control = not row.calm and findOption(ns.optionsTable, toggle)
+					local text = control and say(control, "desc") or nil
+					if text then
+						for _, word in ipairs({ "client", "Detected", "Secret", "threshold", "report" }) do
+							if has(text, word) then fail(scenario, row.key .. ": " .. text) break end
+						end
+						local read = {}
+						for _, need in ipairs(row.needs or {}) do read[need] = true end
+						local hidden = read.removable or read.stealable or read.impaired or read.selfcleanse or read.selfimpaired
+							or read.partylowhealth
+						local warns = flavour == "camelot" and hidden and true or false
+						if has(text, HIDES) ~= warns then
+							fail(scenario, ("%s (%s) %s: %s"):format(row.key, flavour, warns and "never says it stays dark" or "says it stays dark", text))
+						end
+						if row.key == "slowfall" and not has(text, "falling") then fail(scenario, "Slow Fall says: " .. text) end
+					end
+				end
+			end)
+		end
+	end
+end
+
+do
+	local scenario = "third-page-fight: Cards per line at 0 says what 0 is"
+	with(scenario, { class = "MAGE" }, function(ns, UI)
+		ns.OpenOptions("combat")
+		if not drawn(UI, "appearance.combatActionPerLine") then fail(scenario, "SKIPPED -- Cards per line is not drawn") return end
+		local row = UI.RowFor("appearance.combatActionPerLine")
+		if row.box:GetText() ~= ns.L["As many as fit"] then fail(scenario, "its box reads " .. tostring(row.box:GetText())) end
+		ns.db.profile.moments.perLine = 4
+		ns.RefreshOptionsDisplay()
+		if row.box:GetText() ~= "4" then fail(scenario, "at 4 its box reads " .. tostring(row.box:GetText())) end
+	end)
+end

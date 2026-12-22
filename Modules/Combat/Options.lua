@@ -101,22 +101,19 @@ api:InsertLayoutItems("who", "who.resStrangers", {
 	"who.curesFirst", { "who.cureSeconds", indent = true },
 })
 
+-- The boxes the switches stand in: three, for a class has ten switches or so and
+-- a box each kind left most of them with one.
+local INTERRUPT = { order = 1, title = L["Interrupts and dispels"], key = "combat.interrupt" }
+local DEFENSE = { order = 2, title = L["Defence and healing"], key = "combat.defense" }
+local OTHER = { order = 3, title = L["Other actions"], key = "combat.other" }
 local GROUPS = {
-	interrupt = { order = 1, title = L["Interrupts and dispels"], key = "combat.interrupt" },
-	enemy_dispel = { order = 1, title = L["Interrupts and dispels"], key = "combat.interrupt" },
-	self_defense = { order = 2, title = L["Defensive actions"], key = "combat.defense" },
-	enemy_self_heal = { order = 2, title = L["Defensive actions"], key = "combat.defense" },
-	control = { order = 3, title = L["Movement and control"], key = "combat.control" },
-	target_freedom = { order = 3, title = L["Movement and control"], key = "combat.control" },
-	target_heal = { order = 4, title = L["Healing"], key = "combat.heal" },
-	party_heal = { order = 4, title = L["Healing"], key = "combat.heal" },
-	self_heal = { order = 4, title = L["Healing"], key = "combat.heal" },
-	self_resource = { order = 5, title = L["Resource and recovery"], key = "combat.resource" },
-	self_warning = { order = 0.5, title = L["Warnings"], key = "combat.warn" },
-	self_buff = { order = 5.5, title = L["My own buffs"], key = "combat.ownbuff" },
-	-- Racials.lua's rows, whatever their need: a race's own section.
-	racial = { order = 5.7, title = L["Racial abilities"], key = "combat.racial" },
-	other = { order = 6, title = L["Other combat actions"], key = "combat.other" },
+	interrupt = INTERRUPT, enemy_dispel = INTERRUPT,
+	self_defense = DEFENSE, enemy_self_heal = DEFENSE, self_heal = DEFENSE,
+	target_heal = DEFENSE, party_heal = DEFENSE, target_freedom = DEFENSE,
+	control = OTHER, self_resource = OTHER, self_warning = OTHER, self_buff = OTHER,
+	-- Racials.lua's rows, whatever their need.
+	racial = OTHER,
+	other = OTHER,
 }
 
 -- Each section's icon (Options/Window/Layout.lua, SECTION_ICONS): a kind of
@@ -127,14 +124,8 @@ local SECTION_ICONS = {
 	["combat.choose"] = "Interface\\Icons\\Spell_Holy_HolySmite",
 	["combat.thresholds"] = "Interface\\Icons\\Spell_Holy_GreaterHeal",
 	["combat.look"] = "Interface\\AddOns\\Manners\\Textures\\Menu\\Look",
-	["combat.warn"] = "Interface\\Icons\\Spell_Holy_Excorcism",
 	["combat.interrupt"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
 	["combat.defense"] = "Interface\\Icons\\Spell_Holy_PowerWordShield",
-	["combat.control"] = "Interface\\Icons\\Spell_Nature_Sleep",
-	["combat.heal"] = "Interface\\Icons\\Spell_Holy_Heal",
-	["combat.resource"] = "Interface\\Icons\\INV_Drink_07",
-	["combat.ownbuff"] = "Interface\\Icons\\Spell_Holy_MagicalSentry",
-	["combat.racial"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
 	["combat.other"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
 }
 
@@ -167,68 +158,75 @@ local function KindIcon(key)
 	end
 end
 
+-- What the client keeps from addons in a fight (WoW Forever and retail): said of
+-- the actions that go by it, and on those clients alone.
+local function Hides(text)
+	if ns.caps.family ~= "modern" then return text end
+	return text .. " " .. L["Where the game hides this from addons in a fight, as WoW Forever does, the card stays dark."]
+end
+
 local function ActionDescription(row)
 	local category = row.category
 	local key = row.key
 	if category == "interrupt" or ActionGroup(row) == "interrupt" then
-		return L["Detected when: a hostile target is casting or channeling an interruptible spell, and this action is ready and in range."]
+		return L["Lights up when your target is casting something you can stop."]
 	end
 	if category == "enemy_dispel" or ActionGroup(row) == "enemy_dispel" then
-		return L["Detected when: a hostile target has a beneficial effect this action can remove, and the action is ready and in range."]
+		return Hides(L["Lights up when your target has a buff this can remove."])
 	end
 	if category == "self_warning" then
-		return L["Detected when: your own Aspect of the Pack is on in a fight. It is read as the fight starts and followed by your aspect casts in it. One click casts your fighting aspect in its place, which ends the Pack and its daze."]
+		return L["Lights up while your own Aspect of the Pack is on in a fight. One click puts your fighting aspect on instead."]
 	end
 	if category == "self_buff" then
-		return L["Detected when: your own buff is gone in a fight and can be cast again. The game's own aura read decides where it allows one; where it does not, Manners keeps its own record of the buff and stays dark when it cannot tell."]
+		return L["Lights up when this buff of yours drops in a fight. Stays dark when Manners cannot tell."]
 	end
 	-- The racials (MomentsData.lua, `says`); Gift of the Naaru is a self-heal below.
 	if row.says == "cleanse" then
-		return L["Detected when: a poison, disease or bleed the game names plainly is on you, and this action is ready. Where the game hides your debuffs in a fight, it stays dark."]
+		return Hides(L["Lights up when a poison, disease or bleed is on you."])
 	end
 	if row.says == "slowed" then
-		return L["Detected when: a debuff that slows or roots you is on you, read plainly, and this action is ready. Where the game hides your debuffs in a fight, it stays dark."]
+		return Hides(L["Lights up when you are slowed or rooted."])
 	end
-	if row.says == "stunned" or row.says == "control" then
-		return L["Detected when: the client reports a loss of control this action breaks, or, where it withholds the kind, you have lost control and the game leaves this spell free to cast."]
+	if row.says == "stunned" then
+		return L["Lights up when you are stunned."]
+	end
+	if row.says == "control" then
+		return L["Lights up when you lose control of your character."]
 	end
 	if category == "target_heal" then
-		return L["Detected when: your current friendly target is alive, in range and below the health threshold."]
+		return L["Lights up when your friendly target is low on health."]
 	end
 	if category == "target_freedom" then
-		return L["Detected when: your current friendly target is slowed or rooted, and this action is ready and in range."]
+		return Hides(L["Lights up when your friendly target is slowed or rooted."])
 	end
 	if category == "party_heal" then
-		return L["Detected when: a living party or raid member is below the health threshold."]
+		return Hides(L["Lights up when somebody in your group is low on health."])
 	end
-	if category == "enemy_self_heal" then
-		return L["Detected when: your health is below the threshold and a hostile target is alive and in range."]
-	end
-	if category == "self_heal" then
-		return L["Detected when: your health is below the threshold."]
+	if category == "enemy_self_heal" or category == "self_heal" then
+		return L["Lights up when your health is low."]
 	end
 	if category == "self_resource" or ActionGroup(row) == "self_resource" then
 		if key == "managem" then
-			return L["Detected when: your mana is below the threshold and a usable mana gem is in your bags or can be conjured."]
+			return L["Lights up when you are low on mana and have a mana gem, or can make one."]
 		end
-		return L["Detected when: your primary resource is below the threshold and this action is ready and usable."]
+		return L["Lights up when you are low on mana, rage or energy."]
 	end
 	if key == "blink" then
-		return L["Detected when: the client reports a stun or root, or, where it withholds the kind, you have lost control and the game leaves this spell free to cast."]
+		return L["Lights up when you are stunned or rooted."]
 	end
 	if key == "slowfall" then
-		return L["Detected when: you have been falling for a second, in a fight or out of one."]
+		return L["Lights up once you have been falling for a second, in a fight or out of one."]
 	end
 	if key == "coldsnap" then
-		return L["Detected when: your health is below the threshold and a spell this action restores is cooling down."]
+		return L["Lights up when your health is low and a spell it brings back is on cooldown."]
 	end
 	if row.school then
-		return L["Detected when: matching fire or frost damage hits you, or the target's incoming spell is known to use that school."]
+		return L["Lights up when fire or frost hits you, or your target is casting it."]
 	end
 	if category == "self_defense" or ActionGroup(row) == "self_defense" then
-		return L["Detected when: your health is below the threshold, the protection is not already active, and the action is ready and usable."]
+		return L["Lights up when your health is low and it is not on you already."]
 	end
-	return L["Detected when: the client's combat read reports the need for this action. Secret values are never guessed."]
+	return L["Lights up when you need it."]
 end
 
 -- An action's own health line (moments.healthBy, read by MomentsSense.lua's
@@ -236,7 +234,7 @@ end
 local OwnHealth = { sorting = { "shared" }, paths = {} }
 for n = 5, 90, 5 do OwnHealth.sorting[#OwnHealth.sorting + 1] = tostring(n) end
 function OwnHealth.Values()
-	local values = { shared = L["Same as Health below (%d%%)"]:format(tonumber(ns.db.profile.moments.health) or 20) }
+	local values = { shared = L["Shared (%d%%)"]:format(tonumber(ns.db.profile.moments.health) or 20) }
 	for n = 5, 90, 5 do values[tostring(n)] = ("%d%%"):format(n) end
 	return values
 end
@@ -261,7 +259,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.reactiveWards = {
 		type = "toggle",
 		name = L["Show a matching ward button when fire or frost hits me in a fight"],
-		desc = L["The matching Fire Ward or Frost Ward is armed on a secure button before the fight. After a fire or frost damage read in the fight, one click casts it. The button hides after a ward is cast, while either ward is active, and when the fight ends. Off until you turn it on."],
+		desc = L["When fire or frost hits you in a fight, a button with the right ward comes up and one click casts it. It goes away once you cast a ward, while one is on you, and when the fight ends."],
 		order = 32.493,
 		width = "full",
 		image = function() return ns.ReactiveWards and ns.ReactiveWards.Icon() end,
@@ -295,12 +293,13 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 		return on, #learned
 	end
+	-- Whether an action that is on goes by one of these.
 	local function Needs(...)
 		local wanted = {}
 		for i = 1, select("#", ...) do wanted[select(i, ...)] = true end
 		for _, row in ipairs(Learned()) do
-			for _, need in ipairs(row.needs or {}) do
-				-- A row with a mana line of its own does not read Resource below.
+			for _, need in ipairs(ns.db.profile.moments[row.key] == true and row.needs or {}) do
+				-- A row with a mana line of its own does not read the shared one.
 				if wanted[need] and not (need == "lowmana" and row.manaLine) then return true end
 			end
 		end
@@ -320,10 +319,9 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				return L["This character has not learned an action Manners can offer in a fight yet."]
 			end
 			if on == 0 then
-				return L["Nothing is turned on yet. Pick the actions you want under Actions to offer: the combat prompt only appears in a fight when one of them is needed."]
+				return L["Nothing is on yet. Turn on an action below: its card lights up in a fight only when you need it."]
 			end
-			return L["%d of %d actions on. The combat prompt appears in a fight only when one of them is needed; click anywhere on it to cast."]
-				:format(on, learned)
+			return L["%d of %d on. A card lights up in a fight only when you need it; click it to cast."]:format(on, learned)
 		end,
 	}
 	args.combatActionMove = {
@@ -334,7 +332,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 		desc = function()
 			if not ns.Moments.AnyArmed() then
-				return L["Turn on at least one action first: the preview shows the prompt as that action would light it."]
+				return L["Turn on at least one action first, so there is a card to move."]
 			end
 			return Page.MoveDesc()
 		end,
@@ -392,15 +390,39 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	args.combatActionAllOff = {
 		type = "execute", name = L["Turn all off"], order = 32.4999,
-		desc = L["Turn off every combat action. The combat prompt then never appears."],
+		desc = L["Turn off every action. No card then lights up in a fight."],
 		disabled = function() return InCombatLockdown() or (CountOn()) == 0 end,
 		hidden = function() return Off() or #Learned() < 2 end,
 		func = function() SetEvery(false) end,
 	}
+	-- "Can one key do it?", asked again and again: what the prompt's key does in a
+	-- fight is a choice on another tab (Options/Look.lua, fightKeySpell), said here
+	-- where the cards are switched on, with the way there.
+	local function NoFightKey()
+		local key = args.fightKeySpell
+		return Off() or #Learned() == 0 or not key or key.hidden() == true
+	end
+	args.combatActionKeyNote = {
+		type = "description", order = 32.49991, width = "full", fontSize = "medium",
+		hidden = NoFightKey,
+		name = "|cff888888" .. L["You click the cards. Your prompt's key can cast a spell of your choice in a fight too."] .. "|r",
+	}
+	args.combatActionKeyOpen = {
+		type = "execute", order = 32.49992,
+		name = function()
+			local pick = args.fightKeySpell.get()
+			local spell = pick ~= "none" and args.fightKeySpell.values()[pick]
+			if not spell then return L["Choose a spell for my key"] end
+			return L["My key casts %s"]:format(spell)
+		end,
+		desc = function() return args.fightKeySpell.desc end,
+		hidden = NoFightKey,
+		func = function() ns.WindowUI.Choose({ path = "appearance.fightKeySpell" }) end,
+	}
 	args.combatActionHealth = {
-		type = "range", name = L["Health below"], order = 32.501,
-		desc = L["The health percentage that makes a healing or defensive combat action relevant."],
-		min = 5, max = 50, step = 5, width = "full",
+		type = "range", name = L["Lights up when health is below"], order = 32.501,
+		desc = L["A healing or defensive action lights up once health falls below this: yours, or your friendly target's for a heal cast on them."],
+		min = 5, max = 90, step = 5, width = "full",
 		hidden = function() return Off() or not Needs("lowhealth", "friendlowhealth", "partylowhealth") end,
 		get = function() return ns.db.profile.moments.health end,
 		set = function(_, value)
@@ -412,7 +434,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	-- CurseForge request: Protection at 25, Lay on Hands at 20, Intervention at 10).
 	args.combatActionHealthEach = {
 		type = "description", order = 32.5011, width = "full", fontSize = "medium",
-		name = L["An action you turned on can light at a health line of its own:"],
+		name = L["Or its own for each:"],
 		hidden = function()
 			for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
 				if OwnHealth.Reads(row) and OwnHealth.Shown(row) then return false end
@@ -421,9 +443,9 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 	}
 	args.combatActionResource = {
-		type = "range", name = L["Resource below"], order = 32.502,
-		desc = L["The mana or other primary-resource percentage that makes a recovery action relevant."],
-		min = 5, max = 50, step = 5, width = "full",
+		type = "range", name = L["Lights up when mana, rage or energy is below"], order = 32.502,
+		desc = L["An action that gives back mana, rage or energy lights up once yours falls below this."],
+		min = 5, max = 90, step = 5, width = "full",
 		hidden = function() return Off() or not Needs("lowmana", "lowpower") end,
 		get = function() return ns.db.profile.moments.mana end,
 		set = function(_, value)
@@ -434,8 +456,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	local function SameLook() return ns.db.profile.moments.look == "same" end
 	local function SquareLook() return ns.MomentCard.IsSquare(ns.db.profile.moments.look) end
 	args.combatActionLookSame = {
-		type = "toggle", name = L["Wear the Manners prompt's look"], order = 32.5034,
-		desc = L["The combat prompt looks like your normal Manners prompt. Turn this off to pick a look of its own below."],
+		type = "toggle", name = L["Same look as the buff prompt"], order = 32.5034,
+		desc = L["The cards look like your buff prompt. Off: pick a look of their own below."],
 		width = "full", hidden = Off,
 		get = function() return SameLook() end,
 		set = function(_, value)
@@ -451,8 +473,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 	}
 	args.combatActionLook = {
-		type = "select", name = L["Combat prompt look"], order = 32.5035,
-		desc = L["Choose any Manners look for the combat prompt, or keep it the same as the normal prompt."],
+		type = "select", name = L["Look of the cards"], order = 32.5035,
+		desc = L["Any look you like, for the cards in a fight alone."],
 		values = CombatLooks(),
 		sorting = select(2, CombatLooks()),
 		width = "full",
@@ -491,8 +513,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 	end
 	args.combatActionSize = {
-		type = "range", name = L["Combat prompt size"], order = 32.5036,
-		desc = L["A percentage of the normal Manners prompt's size. Bigger is easier to notice and to click in a fight."],
+		type = "range", name = L["Size of the cards"], order = 32.5036,
+		desc = L["Compared with your buff prompt. Bigger is easier to see and to click in a fight."],
 		min = 75, max = 200, step = 5, width = "full",
 		hidden = Off,
 		get = function() return ns.db.profile.moments.cardSize or 150 end,
@@ -541,7 +563,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	-- as many on a line as the screen holds; a row never runs off the screen.
 	args.combatActionPerLine = {
 		type = "range", name = L["Cards per line"], order = 32.50365,
-		desc = L["How many cards sit on a line before the next line starts, away from the buff prompt. 0 puts as many as fit on the screen; a line never runs off its edge."],
+		desc = L["How many cards sit on a line before the next line starts, away from the buff prompt. A line never runs off the edge of the screen."],
 		min = 0, max = 16, step = 1, width = "full",
 		hidden = function()
 			local layout = ns.db.profile.moments.layout
@@ -554,18 +576,15 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			Restyle()
 		end,
 	}
+	-- Under All in one spot: why two cards or more stand in a row all the same.
 	args.combatActionPlaceHint = {
-		type = "description", order = 32.50366, width = "full", fontSize = "medium",
-		hidden = function() return Off() or #Learned() == 0 end,
-		name = function()
-			local layout = ns.db.profile.moments.layout
-			if layout == "stack" then return L["Drag the card: a single action shows on that spot. Blizzard does not let an addon change which card is on top during a fight, so two or more sit in a row from it."] end
-			return L["Drag each card to its own place; one you never drag stays in the row."]
-		end,
+		type = "description", order = 32.50363, width = "full", fontSize = "medium",
+		hidden = function() return Off() or ns.db.profile.moments.layout ~= "stack" end,
+		name = L["Drag the card: a single action shows on that spot. Blizzard does not let an addon change which card is on top during a fight, so two or more sit in a row from it."],
 	}
 	args.combatActionAlert = {
-		type = "select", name = L["Combat alert"], order = 32.5037,
-		desc = L["Quiet keeps the prompt steady. Pulse adds a gentle glow; Strong pulse is faster and brighter for urgent actions."],
+		type = "select", name = L["How a lit card glows"], order = 32.5037,
+		desc = L["Quiet: a lit card stays still. Pulse: it glows gently. Strong pulse: faster and brighter."],
 		values = { none = L["Quiet"], pulse = L["Pulse"], strong = L["Strong pulse"] },
 		sorting = { "none", "pulse", "strong" },
 		width = "full",
@@ -577,7 +596,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 	}
 	args.combatActionSound = {
-		type = "toggle", name = L["Play a sound for a combat need"], order = 32.5038,
+		type = "toggle", name = L["Play a sound when a card lights up"], order = 32.5038,
 		desc = L["Plays the alert sound once for each need, as its card lights up. Where the game hides health, mana and energy from addons (WoW Forever and retail), a card for one of them running low shows without a sound. Switching this on plays it once so you hear it."],
 		width = "full",
 		hidden = Off,
@@ -589,8 +608,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 
 	args.combatActionClickThrough = {
-		type = "toggle", name = L["Let my clicks through the combat prompt"], order = 32.5039,
-		desc = L["Off: the combat prompt's place takes your clicks for the whole fight, even while nothing shows there, so a card can be clicked the moment it lights. On: in a fight it takes no click, so mobs and menus under it can always be clicked; a card only shows what to press, and you press that spell yourself. Takes effect at the next fight."],
+		type = "toggle", name = L["Let my clicks through the cards"], order = 32.5039,
+		desc = L["Off: the cards' place takes your clicks for the whole fight, even while it is empty, so a card can be clicked the moment it lights up. On: clicks go through to whatever is behind; a card only shows you the action, and you press the spell yourself. Counts from the next fight."],
 		width = "full",
 		hidden = Off,
 		get = function() return ns.db.profile.moments.clickThrough == true end,
@@ -605,6 +624,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	wipe(OwnMana.paths)
 	local rows = ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}
 	local grouped = {}
+	local simple = ns.WindowLayout and ns.WindowLayout.simple
 	for _, row in ipairs(rows) do
 		if not row.calm then
 			local suffix = row.key:sub(1, 1):upper() .. row.key:sub(2)
@@ -615,19 +635,18 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			local definition = GROUPS[category] or GROUPS.other
 			grouped[definition.key] = grouped[definition.key] or { definition = definition, items = {} }
 			grouped[definition.key].items[#grouped[definition.key].items + 1] = path
+			-- In the simple view too, or a new player could turn on all of them or none.
+			if simple and type(simple.items) == "table" then simple.items[path] = true end
 			args[toggle] = {
 				type = "toggle",
 				name = function()
 					if row.packWarn then
-						return L["Warn me in a fight while my %s is on"]:format(ns.SpellNameFor(13159) or row.key)
+						return L["Warn me while my %s is on"]:format(ns.SpellNameFor(13159) or row.key)
 					end
 					return ns.Moments.NameOf(row.key) or row.key
 				end,
 				image = function() return ns.Moments.IconOf(row.key) end,
-				desc = function()
-					return ActionDescription(row) .. "\n\n"
-						.. L["The one combat prompt changes to the most urgent detected action. Left-click it to cast; your normal Manners prompt key keeps its usual job."]
-				end,
+				desc = function() return ActionDescription(row) .. "\n\n" .. L["Click the card to cast it."] end,
 				order = 32.55 + (row.slot or 0) * .001,
 				width = "full",
 				hidden = function() return Off() or not ns.Moments.Has(row.key) end,
@@ -642,7 +661,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				args[toggle .. "Health"] = {
 					type = "select",
 					name = function() return ns.Moments.NameOf(row.key) or row.key end,
-					desc = L["Below this share of health the action lights: yours, or your friendly target's for an action cast on somebody. Same as Health below follows that line."],
+					desc = L["The action lights up below this much health: yours, or your friendly target's if it is cast on them. The first choice follows the shared setting above."],
 					values = OwnHealth.Values, sorting = OwnHealth.sorting,
 					order = 32.5012 + (row.slot or 0) * .00001,
 					width = "full",
@@ -665,7 +684,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				args[toggle .. "Mana"] = {
 					type = "select",
 					name = function() return L["%s: mana below"]:format(ns.Moments.NameOf(row.key) or row.key) end,
-					desc = L["The action lights in a fight once your mana is below this share."],
+					desc = L["The action lights up in a fight once your mana is below this."],
 					values = OwnMana.values, sorting = OwnMana.sorting,
 					order = 32.503 + (row.slot or 0) * .00001,
 					width = "full",
@@ -695,7 +714,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			wipe(section.items)
 			section.items[1] = "appearance.combatActionHealth"
 			section.items[2] = "appearance.combatActionHealthEach"
-			for _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, indent = true } end
+			-- Two to a row: a healer has a dozen.
+			for _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, columns = 2 } end
 			section.items[#section.items + 1] = "appearance.combatActionResource"
 			for _, path in ipairs(OwnMana.paths) do section.items[#section.items + 1] = path end
 		end
@@ -703,23 +723,20 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	if Page.ForgetPageMap then Page.ForgetPageMap() end
 end)
 
--- The Combat page, in the order it is set up: what it does and where it sits,
--- what to offer (one section per kind of action, filled as the options are
--- built, a section with nothing learned not drawn), then how it looks and when
--- an action counts as needed. Every control keeps its "appearance." path, so
--- its saved setting and a search for it are unchanged.
+-- The In a fight page, in the order it is set up: what to offer (a section per
+-- kind of action, filled as the options are built, a section with nothing learned
+-- not drawn) and when an action counts as needed, then where the cards sit and how
+-- they look, the buff prompt in a fight, and the buttons beside it. Every control
+-- keeps its "appearance." path, so its saved setting and a search for it are unchanged.
 do
 	local sections = {
-		{ key = "combat.start", title = L["Combat prompt"], icon = SECTION_ICONS["combat.start"], items = {
-			"appearance.combatActionStatus",
-			{ "appearance.combatActionMove", big = true },
-			"appearance.combatActionLayout",
-			{ "appearance.combatActionGrow", indent = true },
-			{ "appearance.combatActionPerLine", indent = true },
-		} },
 		{ key = "combat.choose", title = L["Actions to offer"], icon = SECTION_ICONS["combat.choose"], items = {
+			-- Alone here for a character with one action, or none yet.
+			{ "appearance.combatActionStatus", standIn = true },
 			{ "appearance.combatActionAllOn", buttons = true },
 			{ "appearance.combatActionAllOff", buttons = true },
+			"appearance.combatActionKeyNote",
+			"appearance.combatActionKeyOpen",
 		} },
 	}
 	local actions, seen, order = { title = L["Actions to offer"], "combat.choose" }, {}, {}
@@ -737,6 +754,22 @@ do
 		actions[#actions + 1] = definition.key
 	end
 	actions[#actions + 1] = "combat.thresholds"
+	sections[#sections + 1] = { key = "combat.thresholds", title = L["When an action is needed"],
+		icon = SECTION_ICONS["combat.thresholds"], items = {
+		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
+	} }
+	sections[#sections + 1] = { key = "combat.start", title = L["Where the cards sit"], icon = SECTION_ICONS["combat.start"], items = {
+		{ "appearance.combatActionMove", big = true },
+		"appearance.combatActionLayout",
+		{ "appearance.combatActionPlaceHint", indent = true },
+		{ "appearance.combatActionGrow", indent = true },
+		{ "appearance.combatActionPerLine", indent = true },
+	} }
+	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
+		"appearance.combatActionLookSame",
+		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText", "appearance.combatActionSize",
+		{ "appearance.combatActionAlert", match = "combatPrompt" }, "appearance.combatActionSound", "appearance.combatActionClickThrough",
+	} }
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
 	-- prompt does once a fight starts, first, and the buttons a fight brings up
@@ -750,7 +783,7 @@ do
 			end
 		end
 		if moved["combat.rota"] then
-			sections[#sections + 1] = { key = "combat.rota", title = L["The prompt in a fight"],
+			sections[#sections + 1] = { key = "combat.rota", title = L["The buff prompt in a fight"],
 				icon = moved["combat.rota"].icon, items = moved["combat.rota"].items }
 		end
 		if moved["combat.buttons"] then
@@ -758,27 +791,17 @@ do
 				icon = moved["combat.buttons"].icon, items = moved["combat.buttons"].items }
 		end
 	end
-	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
-		"appearance.combatActionLookSame",
-		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText", "appearance.combatActionSize",
-		{ "appearance.combatActionAlert", match = "combatPrompt" }, "appearance.combatActionSound", "appearance.combatActionClickThrough",
-	} }
-	sections[#sections + 1] = { key = "combat.thresholds", title = L["When an action is needed"],
-		icon = SECTION_ICONS["combat.thresholds"], items = {
-		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
-	} }
 	api:RegisterOptionsPage("combat", function()
 		return { type = "group", name = L["Combat"], args = {} }
 	end, {
 		title = L["In a fight"],
-		blurb = L["One prompt that lights up in a fight when an action you picked is needed."],
+		blurb = L["Cards for the actions you pick, and what the buff prompt does once a fight starts."],
 		icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Fight",
 		sections = sections,
 		subpages = {
-			{ "combat.start" },
 			actions,
-			{ "combat.look" },
-			{ "combat.rota", title = L["The prompt in a fight"] },
+			{ "combat.start", "combat.look", title = L["Place and look"] },
+			{ "combat.rota", title = L["The buff prompt"] },
 			{ "combat.buttons", title = L["Fight buttons"] },
 		},
 		-- Short tabs, no All: every section sits in exactly one.
@@ -789,16 +812,17 @@ do
 		-- The card placement tools live on the move bar (Reset all, Grid, Snap):
 		-- the page keeps only the Move button.
 		if type(layout.unplaced) == "table" then
-			for _, name in ipairs({ "combatActionReset", "combatActionMoveGrid", "combatActionMoveSnap",
-				"combatActionPlaceHint" }) do
+			for _, name in ipairs({ "combatActionReset", "combatActionMoveGrid", "combatActionMoveSnap" }) do
 				layout.unplaced["appearance." .. name] = true
 			end
 		end
-		-- The simple view keeps what sets the page up: how many are on, the
-		-- switches for all of them, and moving the prompt.
+		-- The simple view keeps what sets the page up: how many are on, a switch each
+		-- (put here as the options are built) and one for all, the health an action
+		-- waits for, the way to a key, and moving the cards.
 		if layout.simple and type(layout.simple.items) == "table" then
 			for _, path in ipairs({ "appearance.combatActionStatus", "appearance.combatActionMove",
-				"appearance.combatActionAllOn", "appearance.combatActionAllOff" }) do
+				"appearance.combatActionAllOn", "appearance.combatActionAllOff", "appearance.combatActionHealth",
+				"appearance.combatActionKeyNote", "appearance.combatActionKeyOpen" }) do
 				layout.simple.items[path] = true
 			end
 		end
@@ -808,11 +832,16 @@ do
 		if type(layout.keywords) == "table" then
 			layout.keywords["appearance.combatActionPerLine"] = L["grid columns rows wrap line cards per row"]
 			layout.keywords["appearance.momentPackwarn"] = L["pack aspect daze dazed stun warning hunter"]
+			-- What the cards were called up to 1.16.3.
+			for _, name in ipairs({ "Move", "Layout", "LookSame", "Look", "Size", "Alert", "Sound", "ClickThrough" }) do
+				layout.keywords["appearance.combatAction" .. name] = L["Combat prompt"]
+			end
 		end
 		if type(layout.units) == "table" then
 			layout.units["appearance.combatActionSize"] = { kind = "percent" }
 			layout.units["appearance.combatActionHealth"] = { kind = "percent" }
 			layout.units["appearance.combatActionResource"] = { kind = "percent" }
+			layout.units["appearance.combatActionPerLine"] = { kind = "count", zero = L["As many as fit"] }
 		end
 	end
 end

@@ -1,4 +1,4 @@
-# Let my clicks through the combat prompt (moments.clickThrough).
+# Let my clicks through the cards (moments.clickThrough).
 S = "runscenarios.py"
 P = "combat-clickthrough: "
 OFF = P + "off by default, an armed card takes the mouse in a fight"

@@ -113,3 +113,53 @@ mutate("Options/Window/WidgetsEntry.lua",
        "UnitText(unit, v, step) end\n",
        "third-page-fight: a slider that ends at 10.0 min",
        expect="third-page-fight: the ends of a slider say whole numbers whole", script=S)
+
+# ------------------------------------------------ In a fight
+CHOOSE = "third-page-fight: the simple view of In a fight has a switch for each action"
+mutate("Modules/Combat/Options.lua",
+       "\t\t\tif simple and type(simple.items) == \"table\" then simple.items[path] = true end\n",
+       "",
+       "third-page-fight: the simple view of In a fight turns on every action or none",
+       expect=CHOOSE, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\t\t\tfor _, need in ipairs(ns.db.profile.moments[row.key] == true and row.needs or {}) do\n",
+       "\t\t\tfor _, need in ipairs(row.needs or {}) do\n",
+       "third-page-fight: the health line is there with nothing on to read it",
+       expect=CHOOSE, script=S)
+KEY = "third-page-fight: In a fight says where its key is set, and goes there"
+mutate("Modules/Combat/Options.lua",
+       "\t\t\t\"appearance.combatActionKeyNote\",\n\t\t\t\"appearance.combatActionKeyOpen\",\n",
+       "\t\t\t\"appearance.combatActionKeyOpen\",\n",
+       "third-page-fight: nothing beside the actions says what the key does",
+       expect=KEY, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\t\t\tif not spell then return L[\"Choose a spell for my key\"] end\n",
+       "\t\t\tif true then return L[\"Choose a spell for my key\"] end\n",
+       "third-page-fight: the button never says what the key casts",
+       expect=KEY, script=S)
+mutate("Modules/Combat/Options.lua",
+       "or #Learned() == 0 or not key or key.hidden() == true\n",
+       "or #Learned() == 0 or not key\n",
+       "third-page-fight: a rogue with no prompt is sent to its key",
+       expect=KEY, script=S)
+TIPS = "third-page-fight: an action's tooltip is written for a player"
+mutate("Modules/Combat/Options.lua",
+       "\tif ns.caps.family ~= \"modern\" then return text end\n",
+       "",
+       "third-page-fight: a client that hides nothing is told a card stays dark",
+       expect=TIPS, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\t\treturn Hides(L[\"Lights up when your target has a buff this can remove.\"])\n",
+       "\t\treturn L[\"Lights up when your target has a buff this can remove.\"]\n",
+       "third-page-fight: a shaman on Forever waits for a Purge that never lights",
+       expect=TIPS, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\tif key == \"slowfall\" then\n",
+       "\tif false then\n",
+       "third-page-fight: Slow Fall's tooltip does not say falling",
+       expect=TIPS, script=S)
+mutate("Modules/Combat/Options.lua",
+       "{ kind = \"count\", zero = L[\"As many as fit\"] }",
+       "{ kind = \"count\" }",
+       "third-page-fight: Cards per line reads 0",
+       expect="third-page-fight: Cards per line at 0 says what 0 is", script=S)

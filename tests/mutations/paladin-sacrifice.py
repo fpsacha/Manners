@@ -92,7 +92,7 @@ mutate("Modules/Combat/Options.lua",
        expect=OWN_PAGE, script=S)
 
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tfor _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, indent = true } end\n",
+       "\t\t\tfor _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, columns = 2 } end\n",
        "",
        "paladin-sacrifice: the health lines of their own are on no section",
        expect=OWN_PAGE, script=S)

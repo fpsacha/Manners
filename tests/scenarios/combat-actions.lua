@@ -863,7 +863,7 @@ do
 				if slot and slot.cardLook == "frost" then fail(scenario, "the tried look stayed after the pointer left") end
 				same.set(nil, true)
 				if ns.db.profile.moments.look ~= "same" or not look.hidden() then
-					fail(scenario, "Wear the Manners prompt's look did not take the gallery's place")
+					fail(scenario, "Same look as the buff prompt did not take the gallery's place")
 				end
 			end
 		end
@@ -1073,8 +1073,8 @@ do
 		-- Each where I drag it: a card dragged by its own handle keeps its own
 		-- place; one never dragged stays where the row puts it.
 		do
-			-- The section that moves it: the choice under Combat prompt, a line
-			-- saying what a drag does, and the reset only once something moved.
+			-- The section that moves it: the choice under Where the cards sit, with why
+			-- one spot is a row, and the reset only once something moved.
 			local hint, reset = H.findOption(ns.optionsTable, "combatActionPlaceHint"), H.findOption(ns.optionsTable, "combatActionReset")
 			local start
 			for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
@@ -1084,23 +1084,23 @@ do
 			for _, item in ipairs(start and start.items or {}) do
 				if item == "appearance.combatActionLayout" then inStart = true end
 			end
-			if not inStart then fail(scenario, "How the cards are placed is not on the Combat page's first tab") end
+			if not inStart then fail(scenario, "How the cards are placed is not under Where the cards sit") end
+			local inHint = false
 			for _, item in ipairs(start and start.items or {}) do
 				local path = type(item) == "table" and item[1] or item
-				if path == "appearance.combatActionReset" or path == "appearance.combatActionPlaceHint" then
+				if path == "appearance.combatActionReset" then
 					fail(scenario, "the Combat page still draws " .. tostring(path) .. ", which the move bar holds")
 				end
+				if path == "appearance.combatActionPlaceHint" then inHint = true end
 			end
+			if not inHint then fail(scenario, "why one spot is a row is not on the page") end
 			if not (hint and reset) then
-				fail(scenario, "the Combat page has no hint for the drag or no reset")
+				fail(scenario, "the Combat page has no line for one spot or no reset")
 			else
 				ns.db.profile.moments.layout = "stack"
-				local stackLine = hint.name()
+				if hint.hidden() then fail(scenario, "All in one spot does not say why two cards stand in a row") end
 				ns.db.profile.moments.layout = "row"
-				local rowLine = hint.name()
-				if stackLine == rowLine then
-					fail(scenario, "the line under the choice does not say what a drag does for each choice")
-				end
+				if not hint.hidden() then fail(scenario, "In a row explains the other choice") end
 				ns.db.profile.moments.promptX, ns.db.profile.moments.promptY, ns.db.profile.moments.places = nil, nil, nil
 				if not reset.hidden() then fail(scenario, "Reset position shows with nothing moved") end
 				ns.db.profile.moments.places = { x = { x = 1, y = 1 } }
@@ -1202,10 +1202,7 @@ do
 			end
 			-- The owner: say plainly that it is Blizzard who blocks it, here and under the choice.
 			local hint = H.findOption(ns.optionsTable, "combatActionPlaceHint")
-			ns.db.profile.moments.layout = "stack"
-			local hintLine = hint and hint.name and hint.name() or ""
-			ns.db.profile.moments.layout = "row"
-			for _, text in ipairs({ desc, hintLine }) do
+			for _, text in ipairs({ desc, hint and hint.name or "" }) do
 				if not text:find("Blizzard does not let an addon change which card is on top during a fight", 1, true) then
 					fail(scenario, "the one-spot text does not say Blizzard blocks a card on top in a fight: " .. text)
 				end

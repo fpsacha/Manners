@@ -202,7 +202,7 @@ mutate("Modules/Combat/Options.lua",
        "hidden = function() return Off() or SameLook() end,",
        "hidden = Off,",
        "combat actions: the look gallery shows while the Manners look is worn",
-       expect="Wear the Manners prompt's look did not take the gallery's place", script=S)
+       expect="Same look as the buff prompt did not take the gallery's place", script=S)
 
 mutate("Modules/Combat/Options.lua",
        'if section.key == "combat.rota" or section.key == "combat.buttons" then',
@@ -406,7 +406,7 @@ mutate("Modules/Combat/Moments.lua",
        "combat actions: the grid reported is not the one placed",
        expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\t\t{ \"appearance.combatActionPerLine\", indent = true },\n",
+       "\t\t{ \"appearance.combatActionPerLine\", indent = true },\n",
        "",
        "combat actions: Cards per line has no place on the Combat page",
        expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)

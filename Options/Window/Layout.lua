@@ -889,7 +889,7 @@ ns.WindowLayout = {
 			icon = ICONS.combat,
 			sections = {
 				ModuleLead("combat"),
-				{ key = "combat.rota", title = L["The prompt in a fight"], items = {
+				{ key = "combat.rota", title = L["The buff prompt in a fight"], items = {
 					"appearance.hideInFight",
 					"appearance.fightRota",
 					-- What the prompt's key casts in a fight (Combat module).
@@ -1394,7 +1394,7 @@ ns.WindowLayout = {
 		["who.ownApartMove"] = L["Available after the fight."],
 		["appearance.combatActionMove"] = function()
 			if InCombatLockdown() then return L["Available after the fight."] end
-			return L["Turn on at least one action first: the preview shows the prompt as that action would light it."]
+			return L["Turn on at least one action first, so there is a card to move."]
 		end,
 		["general.verbose"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		["who.restingOnly"] = function()
@@ -1506,7 +1506,8 @@ ns.WindowLayout = {
 			.. " " .. L["Don't thank anybody while I'm in a party or a raid"],
 		["appearance.cureFight"] = L["cure dispel decurse cleanse fight combat button key"],
 		["appearance.cureFightPromptKey"] = L["cure prompt same key fight dispel decurse"],
-		["appearance.fightKeySpell"] = L["fight combat key spell shield heal barrier cast shift ctrl modifier self"],
+		["appearance.fightKeySpell"] = L["fight combat key spell shield heal barrier cast shift ctrl modifier self"]
+			.. " " .. L["controller gamepad bind hotkey one same prompt"],
 		["appearance.cureFightEach"] = L["cure each second button druid poison curse fight"],
 		["appearance.cureFightPeople"] = L["cure each person party member button name fight dispel decurse"],
 		["appearance.cureFightPlain"] = L["cure plain press modifier fight"],

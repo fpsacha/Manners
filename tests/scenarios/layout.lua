@@ -81,6 +81,8 @@ local STAND_IN = {
 	["profiles.current"] = true,
 	-- Services, for a class with none to give.
 	["who.servicesNone"] = true,
+	-- In a fight, how many actions are on, for a character with one or none.
+	["appearance.combatActionStatus"] = true,
 }
 
 local function ExpectedGroups()
@@ -334,8 +336,8 @@ local function CheckClass(scenario, ns, layout, seen)
 			if option and entry.big and kind ~= "execute" then
 				problem(path .. " is a " .. tostring(kind) .. "; only a button is big")
 			end
-			if option and entry.columns and not (entry.composite or kind == "toggle" or kind == "multiselect") then
-				problem(path .. " is a " .. tostring(kind) .. "; columns are for switches and a multiselect")
+			if option and entry.columns and not (entry.composite or kind == "toggle" or kind == "multiselect" or kind == "select") then
+				problem(path .. " is a " .. tostring(kind) .. "; columns are for switches, dropdowns and a multiselect")
 			end
 		end
 	end

@@ -451,6 +451,6 @@ do
 		for _, tab in ipairs(tabs) do
 			if tab[1] == "combat.rota" then seen = tab.title end
 		end
-		if seen ~= L["The prompt in a fight"] then fail(scenario, "the tab of In a fight's prompt reads " .. tostring(seen)) end
+		if seen ~= L["The buff prompt"] then fail(scenario, "the tab of In a fight's prompt reads " .. tostring(seen)) end
 	end)
 end

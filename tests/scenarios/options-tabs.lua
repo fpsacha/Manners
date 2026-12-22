@@ -53,7 +53,7 @@ local function keyOfView(UI, id)
 	return sub and sub.key
 end
 
-local PAGES = { appearance = "appearance.themes", combat = "combat.start" }
+local PAGES = { appearance = "appearance.themes", combat = "combat.choose" }
 
 -- ------------------------------------------------------------------ no All
 do
@@ -132,10 +132,9 @@ do
 			end
 			if seen < 8 then fail(scenario, id .. " draws only " .. seen .. " rows across its tabs") end
 		end
-		-- The four controls the move bar holds (Reset all, Grid, Snap, the hint)
-		-- are on no page.
+		-- The three controls the move bar holds (Reset all, Grid, Snap) are on no page.
 		for _, path in ipairs({ "appearance.combatActionReset", "appearance.combatActionMoveGrid",
-			"appearance.combatActionMoveSnap", "appearance.combatActionPlaceHint" }) do
+			"appearance.combatActionMoveSnap" }) do
 			if H.placedOn(ns, path) then fail(scenario, path .. " is still drawn on a page") end
 			if not ns.WindowLayout.unplaced[path] then fail(scenario, path .. " is not listed as unplaced") end
 		end
@@ -149,7 +148,7 @@ do
 	with(scenario, function(ns, UI)
 		for _, case in ipairs({ { "appearance.fontSize", "appearance.text" }, { "appearance.showQueue", "appearance.queue" },
 			{ "appearance.scale", "appearance.where" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
-			{ "appearance.combatActionSize", "combat.look" } }) do
+			{ "appearance.combatActionSize", "combat.start" }, { "appearance.hideInFight", "combat.rota" } }) do
 			local path, want = case[1], case[2]
 			ns.OpenOptions("who")
 			local w = UI.Where(path)

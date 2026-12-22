@@ -1,4 +1,4 @@
--- Let my clicks through the combat prompt (moments.clickThrough, off;
+-- Let my clicks through the cards (moments.clickThrough, off;
 -- Moments.lua SetMouse, Pull, Refresh; Modules/Combat/Options.lua
 -- combatActionClickThrough): off, an armed card takes the mouse in a fight; on, it
 -- takes none from the pull on and its cover stays down; out of a fight it takes

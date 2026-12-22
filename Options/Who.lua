@@ -1245,7 +1245,7 @@ function Page.BuildWhoTab()
 			shoutOffFight = {
 				type = "toggle",
 				name = L["Take my shout off the prompt when a fight starts"],
-				desc = L["Off: a shout the prompt shows as a fight begins stays on it until the fight ends, greyed while the shout is on you. On: the prompt lets go of your shout as the fight begins, so nothing of it stays on screen. To be reminded when the shout drops during a fight, turn on its card on In a fight (Manners: Combat), Actions to offer, My own buffs."],
+				desc = L["Off: a shout the prompt shows as a fight begins stays on it until the fight ends, greyed while the shout is on you. On: the prompt lets go of your shout as the fight begins, so nothing of it stays on screen. To be reminded when the shout drops during a fight, turn on its card on In a fight (Manners: Combat), under Actions to offer."],
 				order = 4.863,
 				width = "full",
 				hidden = function()

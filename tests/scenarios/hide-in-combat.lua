@@ -1,4 +1,4 @@
--- Hide the prompt in a fight (The prompt in a fight; Prompt/Fight.lua): a
+-- Hide the prompt in a fight (The buff prompt in a fight; Prompt/Fight.lua): a
 -- player asked for the prompt to be off the screen in a fight. Gone in 1.12,
 -- back after 1.14.0, off by default.
 --
@@ -410,7 +410,7 @@ with("hide-in-combat: the switch is beside the rota and off out of the box", fun
 		end
 	end
 	if found ~= "fight.prompt" and found ~= "combat.rota" then
-		fail(scenario, "the switch is not in The prompt in a fight: " .. tostring(found))
+		fail(scenario, "the switch is not in The buff prompt in a fight: " .. tostring(found))
 	end
 	local words = layout and layout.keywords and layout.keywords["appearance.hideInFight"] or ""
 	if not tostring(words):find("window", 1, true) then fail(scenario, "a search for the window does not find it: " .. tostring(words)) end
