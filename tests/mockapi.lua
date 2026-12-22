@@ -492,6 +492,11 @@ function Mock.reset()
 	-- fallback exactly as before this existed.
 	Mock.spellCooldowns = nil
 	Mock.spellUsable = nil
+	-- Chat held back, as WoW Forever and retail do in a dungeon, a raid or a fight with a
+	-- boss (Blizzard's SecretPredicatesDocumentation.lua, SecretInChatMessagingLockdown):
+	-- what a line says and who said it (Mock.chatLine), who is away or busy, and a ready
+	-- check's words are hidden, and C_ChatInfo says so.
+	Mock.chatHidden = nil
 	-- Your own mana readable on WoW Forever and retail, which the game never allows (UnitPower).
 	Mock.manaPlain = nil
 	-- Whether the client loads Blizzard_Deprecated*'s shims, the
@@ -519,6 +524,13 @@ Mock.reset()
 Mock.NONE = setmetatable({}, { __tostring = function() return "<none>" end })
 
 local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
+-- A chat event's payload as the client hands it over: every part of it hidden while
+-- Mock.chatHidden is on, else the words, the sender and, twelfth, the GUID.
+function Mock.chatLine(text, sender, guid)
+	local function part(v) if Mock.chatHidden then return SECRET end return v end
+	return part(text), part(sender), part("Common"), part(""), part(""), part(""), part(0), part(0), part(""),
+		part(0), part(1), part(guid)
+end
 -- Exposed so a scenario can withhold one value rather than all of them. Turning
 -- Mock.allSecret on to hide a single answer hides UnitExists with it, and the
 -- unit is then rejected before the code under test is ever reached.
@@ -2479,6 +2491,10 @@ setmetatable(_G, { __index = function(_, key)
 			GetSpellAuraSecrecy = function() return 0 end,
 			HasSecretRestrictions = function() return Mock.secretRestrictions end,
 		})
+	elseif key == "C_ChatInfo" and Mock.chatHidden then
+		return { InChatMessagingLockdown = function() return true end }
+	elseif (key == "UnitIsAFK" or key == "UnitIsDND") and Mock.chatHidden then
+		return function() return SECRET end
 	elseif key == "CombatLogGetCurrentEventInfo" then
 		if Mock.deprecationFallbacks == false then return nil end
 		return combatLogEvent

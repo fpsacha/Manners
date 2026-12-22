@@ -57,3 +57,16 @@ mutate("Core.lua",
        "buff.pet and plain(UnitIsUnit(source, \"pet\")) == true then mine = true end\n",
        "third-mock: your imp's Fire Shield is somebody else's",
        expect="fireshield: the tank wearing it from your imp is covered", script=S)
+
+# ------------------------------------------------ chat the game holds back
+HIDES = T + "camelot: the switches for asking in chat say where chat is hidden"
+mutate("Options/Who.lua",
+       "\t\t\t\t\tif ns.caps.family ~= \"modern\" then return text end\n\t\t\t\t\treturn text .. \" \" .. L[\"In dungeons",
+       "\t\t\t\t\tif true then return text end\n\t\t\t\t\treturn text .. \" \" .. L[\"In dungeons",
+       "third-mock: nothing says a dungeon hides chat",
+       expect=HIDES, script=S)
+mutate("Modules/Services/Options.lua",
+       "\t\t\tif ns.caps.family ~= \"modern\" then return text end\n",
+       "\t\t\tif true then return text end\n",
+       "third-mock: Requests I accept keeps quiet about dungeons",
+       expect=HIDES, script=S)

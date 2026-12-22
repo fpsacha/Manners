@@ -173,3 +173,42 @@ do
 		if not found then fail(scenario, "she is not offered") end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- chat the game holds back
+---------------------------------------------------------------------------
+
+for _, flavour in ipairs({ "camelot", "vanilla" }) do
+	local modern = flavour == "camelot"
+	local scenario = "third-mock: " .. flavour .. ": the switches for asking in chat say where chat is hidden"
+	with(scenario, flavour, {}, { party1 = { "Anna", "Aim" } }, function(ns)
+		for _, key in ipairs({ "asked", "courtesyWaterScope" }) do
+			local control = findOption(ns.optionsTable, key)
+			local desc = control and control.desc
+			desc = tostring(type(desc) == "function" and desc() or desc)
+			if (desc:find("the game hides chat", 1, true) ~= nil) ~= modern then
+				fail(scenario, key .. " says " .. desc)
+			end
+		end
+	end)
+end
+
+do
+	local scenario = "third-mock: a request in a dungeon that hides chat is not heard, and nothing throws"
+	with(scenario, "camelot", { UnitInParty = function(unit) return unit == "party1" end },
+		{ party1 = { "Anna", "Aim" } }, function(ns)
+		local db = ns.db.profile
+		db.sources.asked, db.sources.group, db.sources.self, db.sources.strangers = true, false, false, false
+		local function say()
+			ns.addon.CHAT_MSG_PARTY(ns.addon, "CHAT_MSG_PARTY", Mock.chatLine("int pls", H.full("Anna Aim"), "Player-1-party1"))
+			Mock.advance(3)
+			return #ns.BuildQueue()
+		end
+		Mock.chatHidden = true
+		ns.addon:READY_CHECK("READY_CHECK", Mock.SECRET, Mock.SECRET)
+		ns.addon:READY_CHECK_FINISHED()
+		if say() ~= 0 then fail(scenario, "a line nobody could read was taken for a request") end
+		Mock.chatHidden = nil
+		if say() ~= 1 then fail(scenario, "SKIPPED -- the same line out in the open is no request") end
+	end)
+end

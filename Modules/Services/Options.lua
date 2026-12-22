@@ -57,7 +57,12 @@ local function Policy(args, service, setting, prefix, order, words)
 	local function Disabled() return Waits() or not Courtesy.ServiceOn(service) end
 	args[prefix .. "Scope"] = {
 		type = "multiselect", name = L["Requests I accept"], order = order + .01,
-		desc = L["Whose asking counts: your target's, your party or raid's, and whispers. With all three off, nobody is answered."],
+		desc = function()
+			local text = L["Whose asking counts: your target's, your party or raid's, and whispers. With all three off, nobody is answered."]
+			-- As People who ask me in chat says it (Options/Who.lua).
+			if ns.caps.family ~= "modern" then return text end
+			return text .. " " .. L["In dungeons and raids the game hides chat from Manners, so a request there is not heard."]
+		end,
 		hidden = function() return not Available() end, disabled = Disabled,
 		values = {
 			group = L["Party or raid chat"],
