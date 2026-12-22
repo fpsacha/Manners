@@ -410,7 +410,7 @@ function Page.RightNow()
 	local queue = prompt.state and prompt.state.pickedFrom
 	for _, entry in ipairs(type(queue) == "table" and queue or {}) do
 		-- Nor whoever the same press lands on (Prompt/Refresh.lua, MarkWide).
-		if entry.name ~= showing.name and not (showing.wide and showing.wide.covers[entry.name]) then others = others + 1 end
+		if entry.name ~= showing.name and not (showing.covers and showing.covers[entry.name]) then others = others + 1 end
 	end
 	local who = tostring(showing.display or showing.short or showing.name)
 	local spell = (ns.EntrySpellName and ns.EntrySpellName(showing)) or (showing.buff and ns.BuffName(showing.buff)) or "?"
@@ -533,7 +533,8 @@ function Page.NextQueue()
 	local queue = ns.Prompt.state and ns.Prompt.state.pickedFrom
 	local runs = {}
 	for _, entry in ipairs(type(queue) == "table" and queue or {}) do
-		if entry.name ~= state.entry.name then
+		-- Nor whoever the same press lands on, as in RightNow.
+		if entry.name ~= state.entry.name and not (state.entry.covers and state.entry.covers[entry.name]) then
 			local label = WAITING[entry.reason] or WAITING.nearby
 			local last = runs[#runs]
 			if last and last.label == label then
@@ -560,6 +561,8 @@ function Page.PressLine()
 		return L["Your next press returns a buff."]
 	end
 	if entry.reason == "self" then return L["Your next press restores your own buff."] end
+	-- The card says "Your party": there is no one person on it.
+	if entry.groupCast or entry.wide then return L["Your next press buffs your whole group."] end
 	return L["Your next press goes to the person on the card."]
 end
 

@@ -138,15 +138,19 @@ end
 
 -- Who else in the queue one press on `top` lands on (a shout; on Mists and
 -- retail any buff on a group member), as [name] = true, or nil: they are not
--- listed or counted, since no press of theirs comes. Only the person a press is
--- aimed at was named, and three more counted behind them. Kept on the entry as
--- `wide`, in a group cast's own terms (GroupBuffs.lua: missing, low, label,
+-- listed or counted, since no press of theirs comes. Kept on the entry as
+-- `covers`, whatever it is on the prompt for, so that Home and the launcher count
+-- as the prompt does (Options/Shared.lua, Options/Launcher.lua).
+-- Only the person a press is aimed at was named, and three more counted behind
+-- them. So a group's reminder says the group: kept on the entry as `wide`, in a
+-- group cast's own terms (GroupBuffs.lua: missing, low, label,
 -- members), and the group named in the person's place, unless they are on the
 -- prompt for a reason of their own (they buffed you, they are your target).
 -- Counted are the ones read as missing it or running out, as the line says; with
 -- nothing read of the one aimed at, the prompt goes on naming them. A buff of your
 -- class alone: not a resurrection, a cure or a favour, which are for one person.
 function Prompt:MarkWide(top, queue)
+	top.covers = nil
 	if top.wide then top.wide, top.display = nil, nil end
 	if not (top.buff and ns.LandsOnParty(top) and ns.FindBuff(ns.caps.class, top.buff.key)) then return nil end
 	local covers, names, missing, low = nil, {}, 0, 0
@@ -167,11 +171,12 @@ function Prompt:MarkWide(top, queue)
 			Count(entry)
 		end
 	end
+	top.covers = covers
 	if top.reason ~= "group" or not (covers or top.buff.selfCast) then return covers end
 	if top.known ~= false and not RemainingText(top.remaining) then return covers end
 	Count(top)
 	local inRaid = ns.plain(IsInRaid and IsInRaid()) == true
-	top.wide = { covers = covers or {}, members = names, missing = missing, low = low,
+	top.wide = { members = names, missing = missing, low = low,
 		label = not inRaid and L["your party"] or ns.PARTY_IS_SUBGROUP and L["your group"] or L["your raid"] }
 	top.display = not inRaid and L["Your party"] or ns.PARTY_IS_SUBGROUP and L["Your group"] or L["Your raid"]
 	return covers

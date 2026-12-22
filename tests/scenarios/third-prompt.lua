@@ -403,7 +403,7 @@ local function party(scenario, body, opts)
 	local known = {}
 	for _, id in ipairs(KNOWN[opts.class]) do known[id] = true end
 	with(scenario, body, { people = people, owed = opts.owed or {}, class = opts.class, flavour = opts.flavour,
-		globals = { "IsSpellKnown", "IsPlayerSpell", "UnitInParty", "UnitClass", "UnitAffectingCombat", "IsInRaid" },
+		globals = { "IsSpellKnown", "IsPlayerSpell", "UnitInParty", "UnitClass", "UnitAffectingCombat", "IsInRaid", "MenuUtil" },
 		before = function()
 			Mock.groupSize = 5
 			Mock.playerHeld = {}
@@ -486,6 +486,87 @@ party("third-prompt: a press on your party goes out though the one it was aimed 
 	if not (ran and ran:find("/cast", 1, true)) or ran:find(first, 1, true) then
 		fail(scenario, "the press ran " .. tostring(ran) .. ", and chat says " .. table.concat(Mock.printed, " / "))
 	end
+end, { class = "MAGE", flavour = "mists" })
+
+-- Home, the line on When to offer and the launcher count whom the prompt counts: nobody
+-- the same press lands on, whatever the one on the prompt is there for.
+local function tooltip()
+	local said = {}
+	Mock.broker.OnTooltipShow({ AddLine = function(_, text) said[#said + 1] = tostring(text) end })
+	return table.concat(said, "\n")
+end
+for _, case in ipairs({
+	{ "your party on Mists", "Your party / ", { class = "MAGE", flavour = "mists" } },
+	{ "who buffed you on Mists", "Gwen / ", { class = "MAGE", flavour = "mists", owed = { "Gwen" } } },
+	{ "who buffed you and a shout", "Gwen / ", { class = "WARRIOR", flavour = "vanilla", owed = { "Gwen" } } },
+	{ "your own buff on Mists", "You / ", { class = "MAGE", flavour = "mists" }, true },
+}) do
+	party("third-prompt: Home and the launcher count nobody the same press reaches, for " .. case[1], function(ns, scenario)
+		if case[4] then
+			ns.db.profile.sources.self = true
+			ns.addon:Tick()
+		end
+		if not lines(ns):find(case[2], 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
+		local others = 0
+		for _, entry in ipairs(ns.Prompt.state.pickedFrom or {}) do
+			if entry.name ~= ns.Prompt.state.current.name then others = others + 1 end
+		end
+		if others < 3 then fail(scenario, "SKIPPED -- only " .. others .. " others in the queue") return end
+		if count(ns) ~= "" then fail(scenario, "the prompt counts " .. count(ns)) end
+		local next = ns.OptionsPage.NextQueue()
+		if next ~= ns.L["No other reminders waiting."] then fail(scenario, "Home says " .. tostring(next)) end
+		local now = ns.OptionsPage.RightNow()
+		if now:find("waiting", 1, true) then fail(scenario, "When to offer says " .. now) end
+		local tip = tooltip()
+		for _, who in pairs(PARTY) do
+			local name = who[1]
+			if name ~= "Gwen" and tip:find(name, 1, true) then fail(scenario, name .. " waits in the launcher's tooltip: " .. tip) break end
+		end
+	end, case[3])
+end
+
+party("third-prompt: Home and the launcher still count a passer-by the press does not reach", function(ns, scenario)
+	ns.db.profile.sources.strangers = true
+	ns.Prompt:Refresh()
+	if not lines(ns):find("Gwen / ", 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
+	local next = ns.OptionsPage.NextQueue()
+	if next ~= ns.L["Next: %s"]:format("passers-by (1)") then fail(scenario, "Home says " .. tostring(next)) end
+	if not ns.OptionsPage.RightNow():find("1 more is waiting", 1, true) then fail(scenario, "When to offer says " .. ns.OptionsPage.RightNow()) end
+	if not tooltip():find("Zed", 1, true) then fail(scenario, "the launcher's tooltip says " .. tooltip()) end
+end, { class = "MAGE", flavour = "mists", owed = { "Gwen" }, more = { nameplate1 = { "Zed", "Wood" } } })
+
+party("third-prompt: Home says that a press for your party buffs the whole group", function(ns, scenario)
+	if not lines(ns):find("Your party", 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
+	local said = ns.OptionsPage.PressLine()
+	if said ~= ns.L["Your next press buffs your whole group."] then fail(scenario, "the card is your party's, and Home says " .. said) end
+end, { class = "MAGE", flavour = "mists" })
+
+party("third-prompt: Skip for now in the launcher's menu says your party inside its sentence", function(ns, scenario)
+	local function menu(text, fn)
+		local d = { text = text, fn = fn, items = {} }
+		local function add(_, t, f) local item = menu(t, f) d.items[#d.items + 1] = item return item end
+		d.CreateTitle, d.CreateButton, d.CreateCheckbox, d.CreateRadio, d.CreateDivider = add, add, add, add, add
+		d.SetEnabled, d.SetTooltip = function() end, function() end
+		return d
+	end
+	local function child(root, words)
+		for _, item in ipairs(root and root.items or {}) do
+			if tostring(item.text):find(words, 1, true) == 1 then return item end
+		end
+	end
+	local opened
+	_G.MenuUtil = { CreateContextMenu = function(owner, generator)
+		opened = menu()
+		generator(owner, opened)
+		return opened
+	end }
+	Mock.broker.OnClick({}, "RightButton")
+	local skip = child(child(child(opened, "Who's next"), "Your party -- Arcane Intellect"), "Skip for now")
+	if not skip then fail(scenario, "SKIPPED -- Who's next has no Skip for now on your party") return end
+	Mock.printed = {}
+	skip.fn()
+	local said = table.concat(Mock.printed, "\n")
+	if not said:find("skipping |cffffffffyour party|r for now.", 1, true) then fail(scenario, "chat says " .. said) end
 end, { class = "MAGE", flavour = "mists" })
 
 -- ------------------------------------------------------------ how the list is drawn

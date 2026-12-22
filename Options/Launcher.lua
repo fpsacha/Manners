@@ -177,7 +177,7 @@ local function WhoIsWaiting(limit)
 		if #list >= limit then break end
 		-- Nor whoever the press on the one showing lands on too (MarkWide).
 		if entry.name and not seen[entry.name]
-			and not (showing and showing.wide and showing.wide.covers[entry.name]) then
+			and not (showing and showing.covers and showing.covers[entry.name]) then
 			seen[entry.name] = true
 			list[#list + 1] = entry
 		end
@@ -664,8 +664,9 @@ local function SkipFromMenu(entry)
 	local showing = ns.Prompt.Showing and ns.Prompt:Showing()
 	local onPrompt = showing and showing.name == entry.name
 	if onPrompt then ns.Prompt:StopAttention() end
-	-- Inside a sentence a group cast is "your party", not the panel's title.
-	local who = entry.groupCast and entry.groupCast.label or WhoIs(entry)
+	-- Inside a sentence a cast for the group is "your party", not the panel's title.
+	local many = entry.groupCast or entry.wide
+	local who = many and many.label or WhoIs(entry)
 	-- "You" is the panel's word, not a name to slot into a sentence. No word
 	-- about a fight: a press held there casts your own buff on you, harmless.
 	if entry.reason == "self" then

@@ -141,6 +141,37 @@ mutate(REFRESH,
        "\ttop.display = L[\"Your party\"]\n",
        "third-prompt: a raid's shout is said to be the party's",
        expect="third-prompt: one press for the whole group is one offer, for Battle Shout in a raid", script=S)
+SAME = "third-prompt: Home and the launcher count nobody the same press reaches, for "
+mutate(REFRESH,
+       "\ttop.covers = covers\n\tif top.reason ~= \"group\" or not (covers or top.buff.selfCast) then return covers end\n",
+       "\tif top.reason ~= \"group\" or not (covers or top.buff.selfCast) then return covers end\n\ttop.covers = covers\n",
+       "third-prompt: whom the press reaches is kept for a group's reminder alone",
+       expect=SAME + "who buffed you on Mists", script=S)
+mutate("Options/Shared.lua",
+       " and not (showing.covers and showing.covers[entry.name]) then others",
+       " then others",
+       "third-prompt: When to offer counts whom the same press reaches",
+       expect=SAME + "your party on Mists", script=S)
+mutate("Options/Shared.lua",
+       " and not (state.entry.covers and state.entry.covers[entry.name]) then\n",
+       " then\n",
+       "third-prompt: Home counts whom the same press reaches",
+       expect=SAME + "your party on Mists", script=S)
+mutate("Options/Launcher.lua",
+       "\t\t\tand not (showing and showing.covers and showing.covers[entry.name]) then\n",
+       "\t\t\tthen\n",
+       "third-prompt: the launcher lists whom the same press reaches",
+       expect=SAME + "who buffed you and a shout", script=S)
+mutate("Options/Shared.lua",
+       "\tif entry.groupCast or entry.wide then return L[\"Your next press buffs your whole group.\"] end\n",
+       "",
+       "third-prompt: Home speaks of a person on a card that says your party",
+       expect="third-prompt: Home says that a press for your party buffs the whole group", script=S)
+mutate("Options/Launcher.lua",
+       "\tlocal many = entry.groupCast or entry.wide\n",
+       "\tlocal many = entry.groupCast\n",
+       "third-prompt: Skip for now says the panel's title in the middle of its sentence",
+       expect="third-prompt: Skip for now in the launcher's menu says your party inside its sentence", script=S)
 mutate("GroupBuffs.lua",
        "\tlocal group = entry and (entry.groupCast or entry.wide)\n",
        "\tlocal group = entry and entry.groupCast\n",
