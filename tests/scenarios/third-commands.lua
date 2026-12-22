@@ -30,7 +30,8 @@ end
 ---------------------------------------------------------------------------
 
 -- The library's calls the mock's database lacks, as far as these scenarios go:
--- the names, who uses what, a copy into the profile in use and a delete.
+-- the names, who uses what, a copy into the profile in use, a delete and a
+-- reset.
 local ME = Mock.character .. " - Mockrealm"
 local function account(ns, scenario)
 	H.freshPrompt(ns, scenario)
@@ -54,8 +55,23 @@ local function account(ns, scenario)
 		set(self, name)
 		sv.profileKeys[ME] = name
 	end
+	local defaults = copy(ns.defaults.profile)
+	local function fire(event)
+		local cb = Mock.dbCallbacks[event]
+		if cb then cb.target[cb.method](cb.target, event, db) end
+	end
+	-- Both empty the profile first, as the library does.
 	db.CopyProfile = function(self, name)
-		for k, v in pairs(copy(sv.profiles[name])) do self.profile[k] = v end
+		local from = copy(sv.profiles[name])
+		for k in pairs(self.profile) do self.profile[k] = nil end
+		for k, v in pairs(copy(defaults)) do self.profile[k] = v end
+		for k, v in pairs(from) do self.profile[k] = v end
+		fire("OnProfileCopied")
+	end
+	db.ResetProfile = function(self)
+		for k in pairs(self.profile) do self.profile[k] = nil end
+		for k, v in pairs(copy(defaults)) do self.profile[k] = v end
+		fire("OnProfileReset")
 	end
 	db.DeleteProfile = function(_, name)
 		sv.profiles[name] = nil
@@ -158,4 +174,45 @@ do
 	if keys["Anna Aster"] ~= "Default" then fail(scenario, "a character that logged in before was moved to " .. tostring(keys["Anna Aster"])) end
 	if keys["Anna - "] ~= nil or keys["Bea - "] ~= nil then fail(scenario, "the characters that never were are still in the file") end
 	if keys["Cy - "] ~= "Healer" then fail(scenario, "a key with settings of its own was taken away") end
+end
+
+---------------------------------------------------------------------------
+-- the module host
+---------------------------------------------------------------------------
+
+do
+	local scenario = "third-commands: a profile reset or copied into leaves the modules of its other characters as they are"
+	local on = {}
+	swapped(scenario, {
+		C_AddOns = {
+			GetAddOnEnableState = function(folder) return on[folder] and 2 or 0 end,
+			EnableAddOn = function(folder) on[folder] = true end,
+			DisableAddOn = function(folder) on[folder] = nil end,
+		},
+	}, function()
+		local ns = load(scenario, true)
+		if not ns then return end
+		local sv = account(ns, scenario)
+		local P = ns.Profiles
+		-- Beth's login on this profile, which was here before.
+		local function beth(when)
+			on = {}
+			ns.db.keys = { char = "Beth - Mockrealm" }
+			MannersAPI:MigrateOptionalModules(true)
+			if on.Manners_MyBuffs then fail(scenario, when .. " Beth's login switched My own buffs on") end
+			ns.db.keys = { char = ME }
+		end
+		sv.profileKeys["Beth - Mockrealm"] = "Default"
+		on = {}
+		ns.db.keys = { char = "Beth - Mockrealm" }
+		MannersAPI:MigrateOptionalModules(true)
+		if not on.Manners_MyBuffs then fail(scenario, "SETUP: Beth was never carried over") end
+		ns.db.keys = { char = ME }
+		if not P.Reset() then fail(scenario, "SETUP: the profile was not reset") end
+		beth("after a reset")
+		ns.db:SetProfile("Raid")
+		ns.db:SetProfile("Default")
+		if not P.CopyFrom("Raid") then fail(scenario, "SETUP: nothing was copied") end
+		beth("after a copy into the profile")
+	end)
 end

@@ -38,3 +38,13 @@ mutate(A, "\t\t\t\tand not (type(sv.char) == \"table\" and sv.char[char] ~= nil)
        "\t\t\t\tthen\n",
        "third-commands: a character's record goes though it has settings of its own",
        expect=REGIONAL, script=S)
+
+# ----------------------------------------------------------- the module host
+mutate(A, "\t\tif event == \"OnProfileReset\" or event == \"OnProfileCopied\" then ns.KeepMigrated(",
+       "\t\tif event == \"OnProfileCopied\" then ns.KeepMigrated(",
+       "third-commands: a reset forgets whose modules were settled",
+       expect="third-commands: a profile reset or copied into", script=S)
+mutate(A, "\t\tif event == \"OnProfileReset\" or event == \"OnProfileCopied\" then ns.KeepMigrated(",
+       "\t\tif event == \"OnProfileReset\" then ns.KeepMigrated(",
+       "third-commands: a copy into a profile forgets whose modules were settled",
+       expect="third-commands: a profile reset or copied into", script=S)
