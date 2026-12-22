@@ -1346,7 +1346,8 @@ end
 -- special, the second and third are "again", the fourth on "regular". A
 -- favour counts once however many buffs it arrives as, its return completes it
 -- rather than counting twice, a gift counts once and a refused one not at all.
--- And all of it within two minutes is one visit, counted once.
+-- And all of it within two minutes is one visit, counted once, and only the
+-- first buff of a visit can speak of meeting again.
 -- The count is heard through Core, from the aura scan onward.
 do
 	local scenario = "rp: meeting the same person again"
@@ -1384,7 +1385,10 @@ do
 		is("offer", "again", "the favour returned")
 		local gave = GetTime()
 		RP.Heard("Settled", A.name, nil)
-		is("offer", "again", "a second gift in the third visit")
+		is("offer", nil, "a second gift in the third visit")
+		RP.Heard("Received", { name = A.name, key = 1459 })
+		is("thanks", nil, "a favour back in a visit that had its line")
+		RP.Heard("LetGo", A.name, "covered")
 		later()
 		is("offer", "regular", "a third exchange done")
 		RP.Heard("Refused", A.name, gave)
@@ -1399,6 +1403,11 @@ do
 		RP.Heard("Received", { name = A.name, key = 1459 })
 		RP.Heard("LetGo", A.name, "expired")
 		is("thanks", "regular", "a favour let go")
+		-- A favour nothing of ours answers, the first ever: no meeting again.
+		RP.Heard("Received", { name = "Cole Cane", key = 1459 }, true)
+		if RP.Familiar({ name = "Cole Cane" }, "thanks") ~= nil then
+			fail(scenario, "a first favour nothing answers read as a second meeting")
+		end
 		-- Nothing that is not a name is counted, and nothing throws.
 		for _, junk in ipairs({ { Mock.SECRET }, { nil }, { 5 } }) do
 			local ok, err = pcall(RP.Heard, "Settled", junk[1], nil)

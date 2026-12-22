@@ -899,6 +899,11 @@ for _, locale in ipairs({ "enUS", "deDE" }) do
 		end
 		local preset = H.findOption(ns.optionsTable, "preset")
 		for _, box in ipairs(boxes) do
+			-- The English box by the English copy alone (Speech.lua, FORMER): the
+			-- hashes of the other languages (Phrases.lua, RP.OTHER_HASH) know its
+			-- lines too, and would hide a copy that drifted.
+			local read = ns.InThisLanguage
+			if box[2] == english then ns.InThisLanguage = nil end
 			-- A profile from before the dropdown remembered its choice, and one
 			-- that names the set.
 			for _, choice in ipairs({ false, "roleplay" }) do
@@ -919,6 +924,7 @@ for _, locale in ipairs({ "enUS", "deDE" }) do
 			if speech.phrases ~= edited then
 				fail(scenario, box[1] .. " with a line added was replaced: |" .. tostring(speech.phrases) .. "|")
 			end
+			ns.InThisLanguage = read
 		end
 		guarded(scenario, ns)
 	end

@@ -153,9 +153,9 @@ mutate("Prompt/Button.lua",
 mutate("Speech.lua",
        "\t\tlocal spell = entry.groupCast and entry.groupCast.spellName\n"
        "\t\tspell = spell or (entry.buff and ns.BuffName(entry.buff))\n"
-       "\t\tlocal fits = {}\n\t\tfor _, raw in ipairs(pool) do\n",
+       "\t\tlocal fits, thanks = {}, {}\n\t\tfor _, raw in ipairs(pool) do\n",
        "\t\tlocal spell = entry.buff and ns.BuffName(entry.buff)\n"
-       "\t\tlocal fits = {}\n\t\tfor _, raw in ipairs(pool) do\n",
+       "\t\tlocal fits, thanks = {}, {}\n\t\tfor _, raw in ipairs(pool) do\n",
        "groupbuffs: the spoken line names the single spell",
        expect="the spoken line does not name the group spell", script=S)
 

@@ -38,6 +38,26 @@ mutate("Phrases.lua",
        "third-phrases: a second buff in a row reads as a meeting again",
        expect=MET, script=S)
 mutate("Phrases.lua",
+       "\t\t\tif SameVisit(name) and (kind ~= \"thanks\" or lastSettle[name]) then return nil end\n",
+       "",
+       "third-phrases: the second buff of a later visit says Back already",
+       expect=MET, script=S)
+mutate("Phrases.lua",
+       " and (kind ~= \"thanks\" or lastSettle[name]) then return nil end\n",
+       " and kind ~= \"thanks\" then return nil end\n",
+       "third-phrases: a second return in one visit says Back already",
+       expect=MET, script=S)
+mutate("Phrases.lua",
+       " and (kind ~= \"thanks\" or lastSettle[name]) then return nil end\n",
+       " then return nil end\n",
+       "third-phrases: a favour that begins a visit is no meeting again",
+       expect=MET, script=S)
+mutate("Phrases.lua",
+       "\t\t\tif not SameVisit(name) then lastSettle[name] = nil end\n",
+       "",
+       "third-phrases: what was given last visit silences this one's return",
+       expect=MET, script=S)
+mutate("Phrases.lua",
        "\t\t\tif not waiting[name] and not SameVisit(name) then Count(name, 1) end\n",
        "\t\t\tif not waiting[name] then Count(name, 1) end\n",
        "third-phrases: a buff back at once counts as another meeting",
@@ -68,6 +88,11 @@ mutate("Phrases.lua",
        "\t\tlocal mana = class and not ns.MANA_CLASSES[class] and RP.MANA or NONE\n",
        "\t\tlocal mana = NONE\n",
        "third-phrases: a warrior thanks for his mana",
+       expect=T + "somebody without mana never thanks for it", script=S)
+mutate("Phrases.lua",
+       "\t\tMana(L[\"Thank you, {name}. My next spell gets three extra syllables, just to show off.\"]),\n",
+       "\t\tL[\"Thank you, {name}. My next spell gets three extra syllables, just to show off.\"],\n",
+       "third-phrases: a warrior's next spell",
        expect=T + "somebody without mana never thanks for it", script=S)
 mutate("Phrases.lua",
        "\t\tlocal mana = class and not ns.MANA_CLASSES[class] and RP.MANA or NONE\n",
@@ -116,14 +141,19 @@ mutate("Phrases.lua",
 # ------------------------------------------------ the fixed sets
 POLITE = T + "Polite thanks nobody who gave nothing"
 mutate("Speech.lua",
-       "\t\t\tif others[1] then pool = others end\n",
-       "",
+       "RETURN_FIRST[raw] and thanks or fits\n",
+       "RETURN_FIRST[raw] and fits or fits\n",
        "third-phrases: Cheers said to somebody who gave nothing",
        expect=POLITE, script=S)
 mutate("Speech.lua",
-       "\t\t\tif others[1] then pool = others end\n",
-       "\t\t\tpool = others\n",
+       "\t\tif #fits == 0 then fits = thanks end\n",
+       "",
        "third-phrases: a box of one thank-you falls silent",
+       expect=POLITE, script=S)
+mutate("Speech.lua",
+       "\t\tif #fits == 0 then fits = thanks end\n",
+       "\t\tif #pool == 1 then fits = thanks end\n",
+       "third-phrases: a thank-you beside a line too long falls silent",
        expect=POLITE, script=S)
 OLD = T + "a box of the old Polite or Azeroth lines takes the new ones"
 mutate("Speech.lua",
@@ -131,6 +161,23 @@ mutate("Speech.lua",
        "\t\tfor _, former in ipairs({ FORMER[key] and FORMER[key][1] }) do\n\t\t\tif Holds(",
        "third-phrases: only a set's first former lines known",
        expect=OLD, script=S)
+mutate("Speech.lua",
+       "\t\t\t\t\t\"Least I could do, {name}.\",\n",
+       "\t\t\t\t\t\"Least I could do, {name}!\",\n",
+       "third-phrases: the English copy of the old Polite drifts",
+       expect=OLD, script=S)
+mutate("Speech.lua",
+       "\t\t\t\t\t\"Careful by the shore, {name}. Where there's one murloc, there are nine.\",\n",
+       "\t\t\t\t\t\"Careful by the shore, {name}. Where there's one murloc there are nine.\",\n",
+       "third-phrases: the English copy of the old Azeroth drifts",
+       expect=OLD, script=S)
+mutate("Speech.lua",
+       "\t\t\tL[\"Least I could do, {name}.\"],\n\t\t\tL[\"Cheers, {name}!\"],\n"
+       "\t\t\tL[\"One good buff deserves another, {name}.\"],\n",
+       "\t\t\tL[\"Cheers, {name}!\"],\n\t\t\tL[\"One good buff deserves another, {name}.\"],\n"
+       "\t\t\tL[\"Least I could do, {name}.\"],\n",
+       "third-phrases: the new Polite lines come back at every login",
+       expect=T + "the new lines of a set taken out of the box stay out", script=S)
 mutate("Speech.lua",
        "(Holds(now, set.lines) or HoldsFormer(now, key)) then return key end\n",
        "Holds(now, set.lines) then return key end\n",

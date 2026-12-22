@@ -33,8 +33,8 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
 - A line true only of some moments is marked where it stands, never moved:
   `About("<buff key>", L[...])` for one that speaks of one of the class's
   spells (a shaman's storms are Skyfury's), `Back(L[...])` for a thank-you that
-  says something is given back, `Mana(L[...])` for the speaker's own mana,
-  `Swing(L[...])` for telling somebody to hit harder. `RP.Pick` leaves a marked
+  says something is given back, `Mana(L[...])` for the speaker's own mana or
+  spells, `Swing(L[...])` for telling somebody to hit harder. `RP.Pick` leaves a marked
   line out where it would be untrue: every new line of thanks that says "here",
   "returned" or "we're even" is a `Back`, since the whispered thank-you to
   somebody you can't buff back (`nothingBack`) gives nothing; that whisper
@@ -52,9 +52,13 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
 - A line reworded without saying anything else (a word mended) goes into
   `RP.RESPELLED`, old English to new: a player who left the line out does not
   hear it again. A ready-made set rewritten (Speech.lua) keeps its old lines in
-  `FORMER`, one more version in the set's list, so untouched boxes follow.
+  `FORMER`, one more version in the set's list, so untouched boxes follow. No
+  lines taken out of the new set may leave the old one's text (change the order
+  if they do): that box is the player's edit, and would be filled again at every
+  login.
 - Two buffs in a row to one person are one meeting: what follows within
-  `RP.VISIT` seconds adds nothing to `RP.HISTORY`'s count.
+  `RP.VISIT` seconds adds nothing to `RP.HISTORY`'s count, and only the first
+  buff of a visit draws from it.
 - **Examples caveat**: the first lines of the pools are the phrase box's
   examples, and a player's saved box is recognised by matching them exactly.
   Never reword or reorder the first lines of a pool; append. A reworded

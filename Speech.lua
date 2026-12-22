@@ -44,13 +44,18 @@ ns.PHRASE_SETS = {
 	polite = {
 		label = L["Polite"],
 		summary = L["a polite line"],
+		-- "Least I could do" stands before "Cheers", where it once closed the set:
+		-- in the old order, a player who took out the two newest lines was left
+		-- with the former set to the letter (FORMER, below), and an untouched
+		-- former set is filled again at every login. So for any set rewritten: no
+		-- lines taken out of it may leave the text it had before.
 		lines = {
 			L["Thanks for the buff, {name}!"],
 			L["Returning the favour, {name}."],
 			L["Have some {buff}, {name}."],
+			L["Least I could do, {name}."],
 			L["Cheers, {name}!"],
 			L["One good buff deserves another, {name}."],
-			L["Least I could do, {name}."],
 			L["Here, {name}, some {buff} to help you along."],
 			L["This should help, {name}. Take care out there."],
 		},
@@ -108,8 +113,8 @@ local RETURN_ONLY = {
 }
 
 -- And two that read as thanks, or as an answer to some, but are no return in so
--- many words: to somebody owed nothing they are said only when the box holds
--- nothing else (Roll), so a box with this one line still speaks.
+-- many words: to somebody owed nothing they are said only when nothing else in
+-- the box can be (Roll), so a box with this one line still speaks.
 local RETURN_FIRST = {
 	[L["Cheers, {name}!"]] = true,
 	[L["Least I could do, {name}."]] = true,
@@ -141,9 +146,9 @@ do
 			"Thanks for the buff, {name}!",
 			"Returning the favour, {name}.",
 			"Have some {buff}, {name}.",
+			"Least I could do, {name}.",
 			"Cheers, {name}!",
 			"One good buff deserves another, {name}.",
-			"Least I could do, {name}.",
 			"Here, {name}, some {buff} to help you along.",
 			"This should help, {name}. Take care out there.",
 		},
@@ -659,21 +664,15 @@ do
 			if clean and (returning or not RETURN_ONLY[clean]) then pool[#pool + 1] = clean end
 		end
 		if #pool == 0 then return nil end
-		if not returning then
-			local others = {}
-			for _, line in ipairs(pool) do
-				if not RETURN_FIRST[line] then others[#others + 1] = line end
-			end
-			if others[1] then pool = others end
-		end
 
 		-- Each line is built and measured before the roll, so one too long for the
 		-- macro leaves the others to choose from instead of a press that says
-		-- nothing (as In character's pick does).
+		-- nothing (as In character's pick does). The two thank-yous (RETURN_FIRST)
+		-- wait aside for somebody owed nothing, until no other line fits.
 		-- The spell that goes out: a group cast's own name (GroupBuffs.lua).
 		local spell = entry.groupCast and entry.groupCast.spellName
 		spell = spell or (entry.buff and ns.BuffName(entry.buff))
-		local fits = {}
+		local fits, thanks = {}, {}
 		for _, raw in ipairs(pool) do
 			local phrase = ns.Swap(raw, "{name}", ns.SaidName(entry.short or entry.name))
 			phrase = ns.Swap(phrase, "{buff}", spell)
@@ -681,9 +680,11 @@ do
 			if phrase then
 				if quote and SHIPPED[raw] then phrase = quote:format(phrase) end
 				local line = "/" .. command .. " " .. phrase
-				if #line <= budget then fits[#fits + 1] = line end
+				local to = not returning and RETURN_FIRST[raw] and thanks or fits
+				if #line <= budget then to[#to + 1] = line end
 			end
 		end
+		if #fits == 0 then fits = thanks end
 		if #fits == 0 then return nil end
 		return fits[math.random(#fits)]
 	end

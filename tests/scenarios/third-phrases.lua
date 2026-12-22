@@ -233,7 +233,7 @@ do
 		end)
 		return got
 	end
-	for _, key in ipairs({ "spirit", "wisdom" }) do
+	for _, key in ipairs({ "spirit", "wisdom", "intellect" }) do
 		local bad = thanks("WARRIOR", key)
 		if bad then fail(scenario, "a warrior said: " .. bad) end
 		if not thanks("MAGE", key) then fail(scenario, "a mage never mentions his mana after " .. key) end
@@ -330,11 +330,11 @@ do
 	with(scenario, { class = "MAGE" }, function(ns, speech)
 		setOf(ns, speech, "polite")
 		local buff = ns.FindBuff("MAGE", "intellect")
-		local function lines(reason)
+		local function lines(reason, room)
 			counting()
 			local out = {}
 			for _ = 1, 60 do
-				local line = ns.PickPhrase({ name = "Bram", short = "Bram", reason = reason, buff = buff }, 250)
+				local line = ns.PickPhrase({ name = "Bram", short = "Bram", reason = reason, buff = buff }, room or 250)
 				if line then out[line] = true end
 			end
 			return out
@@ -352,6 +352,13 @@ do
 		-- A box with nothing else in it still speaks.
 		speech.phrases = "Cheers, {name}!"
 		if not lines("nearby")["/say Cheers, Bram!"] then fail(scenario, "a box of that one line fell silent") end
+		-- And one whose other line has no room in the macro; with the room for
+		-- it, that one is said.
+		speech.phrases = "Cheers, {name}!\n" .. ("Mind how you go out there, {name}. "):rep(5)
+		if not lines("nearby", 100)["/say Cheers, Bram!"] then
+			fail(scenario, "a box whose other line is too long fell silent")
+		end
+		if lines("nearby")["/say Cheers, Bram!"] then fail(scenario, "Cheers said while the long line fits") end
 	end)
 end
 
@@ -398,7 +405,12 @@ do
 					{ "a German box", german[key] } }
 				for _, box in ipairs(boxes) do
 					speech.presetChoice, speech.phrases = key, box[2]
+					-- The English box by the English copy alone (Speech.lua, FORMER):
+					-- the hashes of the other languages know those lines too.
+					local read = ns.InThisLanguage
+					if box[1] == "the English box" then ns.InThisLanguage = nil end
 					ns.ClampSettings()
+					ns.InThisLanguage = read
 					if speech.phrases ~= ns.PhraseSetText(key) then
 						fail(scenario, ("%s of the old %s lines was kept"):format(box[1], key))
 					end
@@ -408,6 +420,28 @@ do
 				speech.phrases = own
 				ns.ClampSettings()
 				if speech.phrases ~= own then fail(scenario, "a box with a line of the player's own was rewritten") end
+			end
+		end)
+	end
+
+	-- Whoever does not care for the new lines and takes them out has edited the
+	-- box: what is left must never read as the set it was before them, which is
+	-- filled again at every login.
+	for _, locale in ipairs({ "deDE", "enUS" }) do
+		local scenario = "third-phrases: the new lines of a set taken out of the box stay out (" .. locale .. ")"
+		with(scenario, { locale = locale ~= "enUS" and locale or nil }, function(ns, speech)
+			for key, lines in pairs(WAS) do
+				local was, left, out = {}, {}, 0
+				for _, text in ipairs(lines) do was[ns.L[text]] = true end
+				setOf(ns, speech, key)
+				for line in speech.phrases:gmatch("[^\n]+") do
+					if was[line] then left[#left + 1] = line else out = out + 1 end
+				end
+				if out == 0 or #left == 0 then fail(scenario, "SKIPPED -- " .. key .. " has no new lines among old ones") end
+				local mine = table.concat(left, "\n")
+				speech.phrases = mine
+				ns.ClampSettings()
+				if speech.phrases ~= mine then fail(scenario, ("the %d new lines of %s are back"):format(out, key)) end
 			end
 		end)
 	end

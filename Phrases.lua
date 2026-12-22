@@ -96,9 +96,9 @@ RP.FAMILY = {
 -- Marks on lines that are true only of some moments, by the line: Back says
 -- that something is given back, which the whispered thank-you to somebody you
 -- can't buff back never does (Speech.lua, ns.ThankWhisper); Mana speaks of the
--- speaker's own mana; Swing sends the one helped off to hit things. RP.Pick
--- leaves a marked line out where it would be untrue. Marked where they stand,
--- like RP.ABOUT's, since a pool's first lines are the box's examples.
+-- speaker's own mana or spells; Swing sends the one helped off to hit things.
+-- RP.Pick leaves a marked line out where it would be untrue. Marked where they
+-- stand, like RP.ABOUT's, since a pool's first lines are the box's examples.
 RP.BACK, RP.MANA, RP.SWING = {}, {}, {}
 local function Marks(set)
 	return function(text)
@@ -3808,7 +3808,7 @@ RP.GIFT = {
 		L["{gift}! I understood a goblin contract, {name}. I'm appalled."],
 		L["Thank you, {name}. My thoughts are lining up politely."],
 		L["I'll use your {gift} for more than arguing, {name}. Probably."],
-		L["Thank you, {name}. My next spell gets three extra syllables, just to show off."],
+		Mana(L["Thank you, {name}. My next spell gets three extra syllables, just to show off."]),
 		L["My thoughts are tidier than my bags now, {name}. Thank you."],
 		L["Your {gift} lit a candle in my head, {name}. Thank you."],
 	},
@@ -7072,11 +7072,13 @@ do
 	-- counts once. And one visit counts once: a second blessing for somebody who
 	-- has not moved since the first, or one given back seconds later, is no
 	-- meeting again ("Back already?"), so what follows within RP.VISIT seconds
-	-- adds nothing.
+	-- adds nothing, and only a visit's first buff speaks of meeting (RP.Familiar).
 	local met = {}        -- [name] = exchanges this session
 	local seen = {}       -- [name] = when the last of them was
 	local waiting = {}    -- [name] = true while a counted favour is unreturned
-	local lastSettle = {} -- [name] = the last settle, for a refusal to take back
+	-- [name] = the last settle, for a refusal to take back, and forgotten at the
+	-- next visit's first favour: while a visit lasts, that you gave in it.
+	local lastSettle = {}
 	local people = 0      -- names in met, so a long session cannot grow it forever
 	local MAX_PEOPLE = 500
 
@@ -7104,6 +7106,7 @@ do
 			local name = type(a) == "table" and a.name
 			if type(name) ~= "string" then return end
 			if not waiting[name] and not SameVisit(name) then Count(name, 1) end
+			if not SameVisit(name) then lastSettle[name] = nil end
 			seen[name] = GetTime()
 			if not b then waiting[name] = true end
 		elseif event == "Settled" then
@@ -7131,14 +7134,18 @@ do
 	-- Which RP.HISTORY pool this exchange calls for: "again" for the second
 	-- or third this session, "regular" from the fourth, nil for the first. A
 	-- thank-you is for a favour already counted; anything else is one more,
-	-- unless it belongs to the visit going on. Roll a few hands in its own count
-	-- as entry.met.
+	-- unless it belongs to the visit going on. Nor does the second buff of a
+	-- visit speak of meeting again, on the fifth visit as on the first; a
+	-- thank-you may still while nothing has gone their way in it, since the
+	-- favour it answers is what began the visit. Roll a few hands in its own
+	-- count as entry.met.
 	function RP.Familiar(entry, kind)
 		if type(entry) ~= "table" then return nil end
 		local n = entry.met
 		if type(n) ~= "number" then
 			local name = entry.name
 			if type(name) ~= "string" then return nil end
+			if SameVisit(name) and (kind ~= "thanks" or lastSettle[name]) then return nil end
 			n = met[name] or 0
 			if not (kind == "thanks" and waiting[name]) and not SameVisit(name) then n = n + 1 end
 		end
