@@ -1280,6 +1280,8 @@ do
 	local scenario = "hunt29-order: window: a press repaints the list and the page at once"
 	local env = { client = "vanilla", classes = THREE }
 	session(scenario, env, function(ns)
+		-- Always offer, whose warning names the blessings in their order over the list.
+		ns.db.profile.filters.whenBuffed = "always"
 		local row, UI = windowOrder(ns)
 		if not row then
 			fail(scenario, "SKIPPED -- no order list on Who to buff")
@@ -1297,11 +1299,14 @@ do
 			end
 		end
 		if after[2].key ~= before[3].key then fail(scenario, "the buff pressed did not move up a place") end
-		-- The page is repainted too: the Kings switch is gone, and the caption says
-		-- whose order it is. Automatic's note does not say the list a second time.
+		-- The page is repainted too: the Kings switch is gone, Automatic's note (a row
+		-- of its own) lists the new order, and the caption says whose order it is.
 		if UI.RowShown("who.kingsFirst") then fail(scenario, "the Kings switch is still shown over an order") end
-		if UI.RowShown("who.autoNote") then
-			fail(scenario, "Automatic's note says the order the list under it shows")
+		local autoRow = UI.RowFor("who.autoNote")
+		local autoText = autoRow and autoRow.text and tostring(autoRow.text:GetText()) or ""
+		local m, w = autoText:find("Blessing of Might", 1, true), autoText:find("Blessing of Wisdom", 1, true)
+		if not (m and w and m < w) then
+			fail(scenario, "Automatic's note still reads the old order after the press: " .. autoText)
 		end
 		local note = row.note and row.note.text and row.note.text:GetText() or ""
 		if not tostring(note):find("Your own order is in use.", 1, true) then

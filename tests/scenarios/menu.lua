@@ -225,7 +225,8 @@ do
 		-- its place: the page must outrun the window for "the page scrolls
 		-- to its end" to mean anything. (Look and Combat are tabs now, with
 		-- no All and no folds under columns: What I say takes their place.)
-		for _, id in ipairs({ "who" }) do
+		-- People too: its first column is the taller, Buffs I give's the second.
+		for _, id in ipairs({ "who", "people" }) do
 			ns.OpenOptions(id)
 			local bottoms, foldTop, last = {}, nil, 0
 			for _, sec in ipairs(drawn(UI)) do
