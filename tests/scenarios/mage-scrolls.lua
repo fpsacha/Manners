@@ -1513,6 +1513,21 @@ do
 	end)
 end
 
+-- Nor does it cut short a block longer than any press writes, a buff refused
+-- twice being put off for five minutes, which is nobody's skip.
+do
+	local scenario = "mage-scrolls: a block longer than a press's own outlives the cast cut short"
+	with(scenario, { bags = { [RAT] = 2 } }, function(ns)
+		if not press(ns, scenario, "ratfamiliar", "Cast-rat-long", RAT_AURA) then return end
+		local me = ns.UnitFullName("player")
+		ns.MarkAttempted(me, "ratfamiliar", 300, true)
+		Mock.advance(1)
+		ns.addon:UNIT_SPELLCAST_INTERRUPTED(nil, "player", "Cast-rat-long", RAT_AURA)
+		Mock.advance(60)
+		if not ns.IsBlocked(me, "ratfamiliar") then fail(scenario, "a minute into five it is back") end
+	end)
+end
+
 -- [second pass, 2]
 -- The same at the settings a new profile has: the skip is as short as a press's own block.
 do

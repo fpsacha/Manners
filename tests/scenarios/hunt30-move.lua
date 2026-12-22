@@ -525,6 +525,13 @@ do
 			if GameTooltip:IsOwned(button) then
 				fail(scenario, "the drag tooltip is up while the addon is off")
 			end
+			-- Switching off locks it as well (Prompt/Move.lua), so the same for a
+			-- profile that comes in off and unlocked, from before it did.
+			ns.db.profile.enabled, ns.db.profile.prompt.locked = false, false
+			button.scripts.OnEnter(button)
+			if GameTooltip:IsOwned(button) then
+				fail(scenario, "the drag tooltip is up on a profile that is off and unlocked")
+			end
 		end)
 		GameTooltip.SetOwner, GameTooltip.IsOwned, GameTooltip.Hide = realSetOwner, realIsOwned, realHide
 		if not ok then fail(scenario, "threw: " .. tostring(err)) end

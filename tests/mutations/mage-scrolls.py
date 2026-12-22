@@ -535,5 +535,5 @@ mutate("Modules/MyBuffs/Layout.lua",
 mutate("Queue.lua",
        "\t\tif standing and standing > GetTime() + retry then return end\n",
        "",
-       "mage-scrolls: a cast cut short cancels the skip made since",
-       expect="mage-scrolls: a skip made while the scroll is used outlives the cast cut short", script=S)
+       "mage-scrolls: a cast cut short cancels a longer block made since",
+       expect="mage-scrolls: a block longer than a press's own outlives the cast cut short", script=S)
