@@ -1213,3 +1213,89 @@ do
 		if not (queue(ns)[filed(GWEN)] or {}).cure then fail(scenario, "at 0, three seconds left was not offered") end
 	end)
 end
+
+-- A cure that landed says the refusals before it are over, and one the game
+-- turns down because nothing is left to dispel (somebody else was quicker) is
+-- no refusal of the person: three of those in ten minutes took a friend off
+-- the prompt for five, buffs and all.
+do
+	local scenario = "cures: cures lost to somebody quicker never take the person off the prompt"
+	with(scenario, {}, function(ns, world)
+		local button = ns.Prompt:GetButton()
+		local n = 0
+		local function press(refused)
+			n = n + 1
+			world.debuffs.party1 = { debuff("Poison", 60) }
+			ns.ForgetCureRead("party1")
+			local entry = queue(ns)[filed(GWEN)]
+			if not (entry and entry.cure) then
+				fail(scenario, "press " .. n .. ": Gwen is poisoned and not offered a cure")
+				return false
+			end
+			local spell = ns.BuffInfo(entry.buff).topRank
+			Mock.advance(1)
+			macroFor(ns, entry)
+			button.scripts.PostClick(button, "LeftButton", true)
+			local guid = "Cast-L" .. n
+			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, guid, spell)
+			if refused then
+				ns.addon:UI_ERROR_MESSAGE(nil, 0, refused)
+				ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", guid, spell)
+			end
+			-- Past the settle's window, and past a short hold.
+			for _ = 1, 40 do
+				Mock.advance(1)
+				ns.addon:Tick()
+			end
+			return true
+		end
+		local text = rawget(_G, "SPELL_FAILED_NOTHING_TO_DISPEL")
+		rawset(_G, "SPELL_FAILED_NOTHING_TO_DISPEL", "Nothing to dispel")
+		Mock.printed = {}
+		for _ = 1, 4 do
+			if not press("Nothing to dispel") then break end
+		end
+		if table.concat(Mock.printed, "\n"):find("keeps refusing", 1, true) then
+			fail(scenario, "nothing left to dispel is said to be the game refusing her")
+		end
+		rawset(_G, "SPELL_FAILED_NOTHING_TO_DISPEL", text)
+		-- Refused for no reason given, and landed between: never three running.
+		Mock.printed = {}
+		for _ = 1, 4 do
+			if not (press("The spirits are busy") and press()) then break end
+		end
+		if table.concat(Mock.printed, "\n"):find("keeps refusing", 1, true) then
+			fail(scenario, "a cure landed after each refusal, and the refusals were counted as running on")
+		end
+	end)
+end
+
+-- A right-click on a cure on yourself skips that cure alone, and says so.
+do
+	local scenario = "cures: skipping a cure on yourself does not speak of all your buffs"
+	with(scenario, {}, function(ns, world)
+		ns.db.profile.sources.curesSelf = true
+		world.debuffs.player = { debuff("Poison", 60) }
+		Mock.advance(4)
+		ns.addon:Tick()
+		local shown = ns.Prompt.state.current
+		if not (shown and shown.cure and shown.reason == "self") then
+			fail(scenario, "SKIPPED -- no cure of your own on the prompt: " .. tostring(shown and shown.name))
+			return
+		end
+		local button = ns.Prompt:GetButton()
+		Mock.printed = {}
+		button.scripts.PostClick(button, "RightButton", true)
+		local line = table.concat(Mock.printed, "\n")
+		if line:find("all your own buffs", 1, true) then fail(scenario, "one cure skipped, and the line is " .. line) end
+		if not line:find("skipping your |cffffffff" .. ns.BuffName(shown.buff), 1, true) then fail(scenario, "the line does not name the cure: " .. line) end
+		-- Under the words of that cure's own press the entry has moved on.
+		Mock.printed = {}
+		Mock.advance(1)
+		ns.Prompt:ShowOutcome("cast", shown.name, "x", shown.buff.key)
+		ns.Prompt.state.heldEntry = nil
+		button.scripts.PostClick(button, "RightButton", true)
+		line = table.concat(Mock.printed, "\n")
+		if line:find("all your own buffs", 1, true) then fail(scenario, "under the cure's own words the line is " .. line) end
+	end)
+end

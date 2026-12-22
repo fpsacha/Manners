@@ -34,7 +34,7 @@ local function with(scenario, body, opts)
 	if opts.class then Mock.class = opts.class end
 	local restore = strangers(opts.people or PEOPLE)
 	local saved = {}
-	for _, name in ipairs({ "RegisterStateDriver", "IsShiftKeyDown", "UnitName" }) do saved[name] = rawget(_G, name) end
+	for _, name in ipairs({ "RegisterStateDriver", "IsShiftKeyDown", "C_Spell", "GetSpellInfo" }) do saved[name] = rawget(_G, name) end
 	local ok, err = true, nil
 	if opts.before then opts.before() end
 	local ns = load(scenario)
@@ -229,7 +229,8 @@ do
 		if #rota.entries ~= 24 then fail(scenario, "the round holds " .. #rota.entries .. " of the 24") end
 		if rota.entries[2].name ~= "Zorn Wall" then fail(scenario, "second in the round is " .. tostring(rota.entries[2].name) .. ", not the tank") end
 		-- The other tank is measured out of reach: his one press would be spent.
-		if rota.entries[24].name ~= "Yara Wall" then fail(scenario, "the tank out of reach is not left for last: " .. tostring(rota.entries[24].name)) end
+		local last = rota.entries[#rota.entries]
+		if last.name ~= "Yara Wall" then fail(scenario, "the tank out of reach is not left for last: " .. tostring(last.name)) end
 		release(ns)
 	end, { people = people, owed = {}, before = function()
 		Mock.raid = { size = 25, player = 1 }
@@ -273,3 +274,152 @@ with("third-press: hidden for the fight though the driver already read it", func
 	if button:GetAttribute("macrotext1") then fail(scenario, "the prompt still holds " .. flat(button:GetAttribute("macrotext1"))) end
 	release(ns)
 end, { setup = function(_, p) p.hideInFight = true end })
+
+-- ------------------------------------------------ the bar macro
+local BAR_LINE = "/click MannersBar"
+local function bodyNow()
+	local macro = Mock.macroList[GetMacroIndexByName("Manners")]
+	return macro and macro.body or nil
+end
+local function onBar(ns)
+	ns.CreateClickMacro()
+	return Mock.dropOnBar(2)
+end
+local function spellIds(ns)
+	return function()
+		local entry = ns.Prompt.bar.current or ns.Prompt.state.current
+		local info = entry and entry.buff and ns.BuffInfo(entry.buff)
+		return info and info.topRank or 0
+	end
+end
+
+-- The game refuses a /cast inside the cooldown and says the line under it all
+-- the same, so a bar button pressed a few times thanked the next person for a
+-- buff they had not had.
+with("third-press: the bar macro says its line once for each buff it gives", function(ns, scenario)
+	if not onBar(ns) then fail(scenario, "SKIPPED -- no macro on the bar") return end
+	if not (bodyNow() or ""):find("\n/say ", 1, true) then fail(scenario, "SKIPPED -- the bar macro says no line: " .. flat(bodyNow())) return end
+	Mock.gcdOnCast = 1.5
+	Mock.castEvents = "sync"
+	Mock.spellIdFor = spellIds(ns)
+	local before = #Mock.castLog
+	for i = 0, 6 do
+		if i > 0 then Mock.advance(0.25) end
+		Mock.runTimers(0)
+		Mock.pressBar(2, { via = "mouse" })
+		Mock.runTimers(0)
+		ns.addon:Tick()
+		Mock.runTimers(0)
+	end
+	local casts, lines = #castsSince(before), #Mock.saidLog
+	if casts ~= 2 then fail(scenario, "SKIPPED -- " .. casts .. " casts in a second and a half, not two") end
+	if lines ~= casts then
+		fail(scenario, ("%d lines said for %d buffs"):format(lines, casts))
+	end
+end, { setup = function(ns) ns.db.profile.speech.enabled = true end })
+
+-- A Soulstone somebody asked for is a /target and a /use item: lines of
+-- Manners' own that no shape of the bar macro's fits, so the next look at the
+-- macro took them for the player's and left them there for good.
+with("third-press: a Soulstone on the bar macro stays Manners' own", function(ns, scenario)
+	if not onBar(ns) then fail(scenario, "SKIPPED -- no macro on the bar") return end
+	local top = ns.Prompt.state.current
+	local stone = {}
+	for field, value in pairs(top) do stone[field] = value end
+	stone.reason = "asked"
+	stone.courtesy = { key = "courtesy:soulstone", stage = "item", item = 16896 }
+	ns.Prompt:InvalidateMacro()
+	ns.Prompt:ApplyTarget(stone)
+	Mock.runTimers(0)
+	Mock.printed = {}
+	ns.addon:UPDATE_MACROS()
+	Mock.runTimers(0)
+	if ns.BarMacroState() ~= "ours" then
+		fail(scenario, "the macro is " .. ns.BarMacroState() .. " with " .. flat(bodyNow()) .. ": " .. said())
+	end
+	ns.Prompt:InvalidateMacro()
+	ns.Prompt:ApplyTarget(nil)
+	Mock.runTimers(0)
+	if (bodyNow() or ""):find("/use item", 1, true) then fail(scenario, "the request over, the macro still holds " .. flat(bodyNow())) end
+end)
+
+-- The player's own "#" lines on top of the macro are left off a body with no
+-- room for them; read back, that body took them off every later one.
+with("third-press: a tooltip line on the bar macro outlives one long spoken line", function(ns, scenario)
+	local TOP = "#showtooltip Arcane Intellect"
+	if not onBar(ns) then fail(scenario, "SKIPPED -- no macro on the bar") return end
+	EditMacro(GetMacroIndexByName("Manners"), nil, nil, TOP .. "\n" .. bodyNow())
+	Mock.runTimers(0)
+	local long = true
+	ns.PickPhrase = function() return long and ("/say " .. ("x"):rep(150)) or "/say Thanks." end
+	local function again()
+		ns.Prompt:InvalidateMacro()
+		Mock.advance(2)
+		ns.addon:Tick()
+		Mock.runTimers(0)
+	end
+	again()
+	if (bodyNow() or ""):find(TOP, 1, true) or not (bodyNow() or ""):find("xxx", 1, true) then
+		fail(scenario, "SKIPPED -- the long line left the tooltip its room: " .. flat(bodyNow()))
+		return
+	end
+	ns.addon:UPDATE_MACROS()
+	Mock.runTimers(0)
+	long = false
+	again()
+	if (bodyNow() or ""):sub(1, #TOP) ~= TOP then fail(scenario, "with room again the macro holds " .. flat(bodyNow())) end
+	-- Taken off by hand, it is off.
+	EditMacro(GetMacroIndexByName("Manners"), nil, nil, (bodyNow():gsub("^[^\n]*\n", "")))
+	ns.addon:UPDATE_MACROS()
+	Mock.runTimers(0)
+	again()
+	if (bodyNow() or ""):find("#showtooltip", 1, true) then fail(scenario, "taken off by hand, the tooltip line came back") end
+end, { setup = function(ns) ns.db.profile.speech.enabled = true end })
+
+-- ------------------------------------------------ whose cast failed
+with("third-press: after a press only its own spell is said to have failed", function(ns, scenario)
+	local entry = ns.Prompt.state.current
+	local spell = entry and ns.BuffInfo(entry.buff).topRank
+	Mock.advance(2)
+	Mock.pressBinding(BINDING)
+	if not (spell and ns.pendingClick) then fail(scenario, "SKIPPED -- no press was filed") return end
+	Mock.advance(0.5)
+	Mock.printed = {}
+	-- The mock's every spell has the one name; this one has its own, and no
+	-- spell has none.
+	local spells = C_Spell
+	C_Spell = setmetatable({ GetSpellName = function(id)
+		if id == nil then return nil end
+		return id == 133 and "Fireball" or spells.GetSpellName(id)
+	end }, { __index = spells })
+	GetSpellInfo = nil
+	ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-other", 133)
+	if said():find("could not cast", 1, true) then fail(scenario, "somebody's Fireball is a failure of ours: " .. said()) end
+	Mock.printed = {}
+	ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-ours", spell)
+	if not said():find("could not cast", 1, true) then fail(scenario, "the press's own spell failed and nothing was said") end
+	Mock.printed = {}
+	ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-hidden", Mock.SECRET)
+	if not said():find("could not cast", 1, true) then fail(scenario, "a withheld spell failed and nothing was said") end
+end)
+
+with("third-press: a press of an empty prompt has no spell to fail", function(ns, scenario)
+	if ns.Prompt.state.current then fail(scenario, "SKIPPED -- somebody is on the prompt") return end
+	Mock.advance(2)
+	Mock.pressBinding(BINDING)
+	Mock.advance(0.2)
+	Mock.printed = {}
+	ns.addon:UNIT_SPELLCAST_FAILED(nil, "player", "Cast-other", Mock.SECRET)
+	if said():find("could not cast", 1, true) then fail(scenario, "with nothing pressed for: " .. said()) end
+end, { people = {}, owed = {} })
+
+-- ------------------------------------------------ your whole name
+-- /target takes the nearest name that starts so, and on Forever first names
+-- repeat: a card cast on yourself by first name lands on whoever shares it.
+with("third-press: yourself is targeted by your whole name", function(ns, scenario)
+	local first, second = UnitName("player")
+	local want = "/target " .. first .. " " .. second
+	if ns.Prompt.SelfTargetLine() ~= want then
+		fail(scenario, "a card on yourself runs " .. tostring(ns.Prompt.SelfTargetLine()) .. ", not " .. want)
+	end
+end)

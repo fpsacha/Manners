@@ -499,8 +499,10 @@ do
 	-- minutes after three presses (review 2026-11-15). Line of sight no scan
 	-- can read, and range not always, so they still back off, a little more
 	-- each time: somebody who stays forty yards off is not pressed at every
-	-- few seconds.
-	local WHERE = { "SPELL_FAILED_LINE_OF_SIGHT", "ERR_OUT_OF_RANGE", "SPELL_FAILED_OUT_OF_RANGE" }
+	-- few seconds. And nothing left to dispel: somebody else's cure was quicker,
+	-- which is no refusal of the person either.
+	local WHERE = { "SPELL_FAILED_LINE_OF_SIGHT", "ERR_OUT_OF_RANGE", "SPELL_FAILED_OUT_OF_RANGE",
+		"SPELL_FAILED_NOTHING_TO_DISPEL" }
 	local WHERE_STEPS = { 5, 15, 30 }
 	-- A passer-by out of sight (offered as they pass: not your group, not owed, not your own target) is held far longer: in a city somebody round a wall or on another floor stays there (issue 90, Undercity: fifteen presses in twenty seconds on eight passers-by, each refused for sight). Range keeps WHERE_STEPS: passers-by out of reach are let go by the scan (issue 84).
 	local SIGHT = { "SPELL_FAILED_LINE_OF_SIGHT" }

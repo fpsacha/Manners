@@ -614,9 +614,16 @@ local function OnPostClick(self, mouseButton, down)
 		-- your own buff: a held press there only casts it on you.
 		local frozenOnThem = not own and InCombatLockdown() and S.current and S.current.name == victim
 		if db and db.verbose and own then
-			-- The one buff by its name, or all of yours.
+			-- The one buff by its name, or all of yours. A cure is no buff of
+			-- either list: named by the entry the panel shows, and by nothing
+			-- under the flash of a press of it.
 			local buff = ownKey and (ns.FindBuff(ns.caps.class, ownKey) or ns.FindOwnSpell(ownKey))
+			local shown = S.heldEntry
+			if ownKey and not buff and shown and shown.name == victim and shown.buff and shown.buff.key == ownKey then
+				buff = shown.buff
+			end
 			ns.addon:Print(buff and L["skipping your |cffffffff%s|r for now."]:format(ns.BuffName(buff))
+				or ownKey and L["skipping |cffffffff%s|r for now."]:format(L["You"])
 				or L["skipping all your own buffs for now."])
 		elseif frozenOnThem or (db and db.verbose) then
 			local shown = (group and group.groupCast.label)
@@ -665,9 +672,6 @@ local function OnPostClick(self, mouseButton, down)
 	-- which hears the game's answer itself; nothing is parked for a settle.
 	if S.current and (S.current.care or S.current.bond) then return ns.Beast.Pressed(S, armedText) end
 
-	-- Lets the error and cast handlers tell our own outcome apart from
-	-- everything else the game is shouting about.
-	ns.lastClickTime = now
 	-- Only assembled when asked for: /manners clicks. The build stamp says
 	-- which build produced the log.
 	if ns.db and ns.db.profile.debugClicks then
@@ -685,6 +689,10 @@ local function OnPostClick(self, mouseButton, down)
 		end
 	end
 	if not (S.current and S.current.name) then return end
+	-- Lets the error and cast handlers tell our own outcome apart from
+	-- everything else the game is shouting about: when, and the spell.
+	ns.lastClickTime = now
+	ns.lastClickSpell, ns.lastClickKey = ns.EntrySpellName(S.current), S.current.buff and S.current.buff.key
 	-- A courtesy (Courtesy.lua) is no buff to settle: its press is filed there, and nothing is parked.
 	if S.current.courtesy then return ns.Courtesy.Pressed(S.current, S, now) end
 	-- A resurrection is no buff: its press is filed by Resurrect.lua, and nothing below is true of it.
@@ -765,6 +773,9 @@ local function OnPostClick(self, mouseButton, down)
 		pet = S.current.pet,
 		-- A cure (Cures.lua): settled with no favour returned and nothing filed.
 		cure = S.current.cure,
+		-- The sleeping bag: its use may wait for a click on the ground
+		-- (Clicks.lua, SweepPendingClick).
+		ground = S.current.buff and S.current.buff.family and S.current.buff.family.rest or nil,
 		gave = ns.lastGave[S.current.name],
 		-- A group cast (GroupBuffs.lua): the spell, and everybody else it
 		-- covers, whom the settle repays and the ledger counts with this one.
@@ -988,7 +999,8 @@ local function BarWaiting(now)
 		-- The macro keeps what the fight found in it, which was nothing to cast.
 		if db and (db.verbose or db.debugClicks) and not (lastBarFightAt and now - lastBarFightAt < 10) then
 			lastBarFightAt = now
-			ns.addon:Print("|cffff8080" .. L["cannot touch macros in combat."] .. "|r")
+			ns.addon:Print(L["your |cffffd100%s|r macro had nothing to cast when this fight began, so a press does nothing until it ends."]
+				:format(tostring(ns.CLICK_MACRO_NAME)))
 		end
 		return
 	end
@@ -1005,7 +1017,7 @@ local function BarWaiting(now)
 		return
 	end
 	if ns.MacroWindowOpen and ns.MacroWindowOpen() then
-		ns.addon:Print(L["the macro window is open, so the |cffffd100%s|r macro holds its first line alone until it shuts."]
+		ns.addon:Print(L["a press of the |cffffd100%s|r macro does nothing while the macro window is open -- close it first."]
 			:format(tostring(ns.CLICK_MACRO_NAME)))
 		return
 	end

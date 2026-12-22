@@ -129,8 +129,8 @@ mutate(P,
 
 # ...said as a cast that could not go.
 mutate(C,
-       "\t\tand ns.barHeldAt ~= GetTime() then\n",
-       "\t\tthen\n",
+       "\t\tand ns.barHeldAt ~= GetTime()\n",
+       "",
        "barpress: a held bar press's refusal says could not cast",
        expect=QUIET, script=S)
 

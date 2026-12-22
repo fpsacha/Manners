@@ -539,8 +539,8 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunterpet: the action bar handles feed", script=S)
 
 mutate("Clicks.lua",
-       "if global then global.petBarText = ns.Prompt.bar.beastMacro end",
-       "",
+       "if global then global.petBarText = bar.beastMacro or (",
+       "if global then global.petBarText = (",
        "player reports: the generated feed macro looks edited after a reload",
        expect="Manners rejected its own pet macro", script=S)
 

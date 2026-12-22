@@ -226,9 +226,12 @@ end
 
 -- You, targeted by name, the line a press of one of your own starts with: the
 -- combat prompt's self rows (Modules/Combat/Moments.lua) use it where
--- [@player] does not resolve. nil while the client has no name for you.
+-- [@player] does not resolve. The whole name, as the entry for yourself has it
+-- (Queue.lua): those clients are Forever, where a first name is shared and
+-- /target takes the nearest that starts so. nil while the client has no name
+-- for you.
 function Prompt.SelfTargetLine()
-	local name = ns.plain(UnitName("player"))
+	local name = ns.TargetName(ns.UnitFullName("player"))
 	if type(name) ~= "string" or name == "" then return nil end
 	return TargetCommand() .. " " .. name
 end

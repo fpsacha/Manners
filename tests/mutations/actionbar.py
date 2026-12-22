@@ -148,8 +148,8 @@ mutate("Prompt/Macro.lua",
 
 # Made in a fight.
 mutate("Clicks.lua",
-       "\tif InCombatLockdown() then\n\t\taddon:Print(\"|cffff8080\" .. L[\"cannot touch macros in combat.\"]",
-       "\tif false then\n\t\taddon:Print(\"|cffff8080\" .. L[\"cannot touch macros in combat.\"]",
+       "\tif InCombatLockdown() then\n\t\taddon:Print(\"|cffff8080\" .. L[\"macros cannot be changed in a fight -- try again when it ends.\"]",
+       "\tif false then\n\t\taddon:Print(\"|cffff8080\" .. L[\"macros cannot be changed in a fight -- try again when it ends.\"]",
        "actionbar: the macro is made and picked up in a fight",
        expect=COMBAT, script=S)
 

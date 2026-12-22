@@ -96,3 +96,101 @@ mutate(FIGHT,
        "",
        "third-press: a prompt to hide stays up when the driver had read the fight already",
        expect="third-press: hidden for the fight though the driver already read it", script=S)
+
+# ------------------------------------------------ the bar macro
+C, P = "Clicks.lua", "Prompt/Press.lua"
+mutate(C,
+       "\t\tlocal hold = left <= window or P.state.barSpoke == true\n",
+       "\t\tlocal hold = left <= window\n",
+       "third-press: the bar macro says its line at every press of a cooldown",
+       expect="third-press: the bar macro says its line once for each buff it gives", script=S)
+mutate(C,
+       " or (plan and plan.stage == \"item\" and bar.macro) or nil end\n",
+       " or nil end\n",
+       "third-press: a Soulstone's lines are taken for the player's",
+       expect="third-press: a Soulstone on the bar macro stays Manners' own", script=S)
+TOP = "third-press: a tooltip line on the bar macro outlives one long spoken line"
+mutate(C,
+       "\t\tif text ~= body.mine then SetPrefix(prefix) end\n",
+       "\t\tSetPrefix(prefix)\n",
+       "third-press: a body with no room for the # lines takes them off for good",
+       expect=TOP, script=S)
+mutate(C,
+       "\t\tif text ~= body.mine then SetPrefix(prefix) end\n",
+       "\t\tif prefix ~= \"\" then SetPrefix(prefix) end\n",
+       "third-press: a # line taken off by hand comes back",
+       expect=TOP, script=S)
+mutate(C,
+       "(key:match(\"^(.-) %- \") or key)\n",
+       "key:match(\"^(.-) %- \")\n",
+       "third-press: another character of yours on Forever is nobody of yours",
+       expect="prompt-fix: an alt's bar macro body is rewritten at login (", script=S)
+mutate(C,
+       "(key:match(\"^(.-) %- \") or key)\n",
+       "key\n",
+       "third-press: another character of yours is looked for with the realm in the name",
+       expect="prompt-fix: an alt's bar macro body is rewritten at login (", script=S)
+
+# ------------------------------------------------ what a press is told
+mutate(C,
+       "\t\tand (spellId == nil or SpellNameFor(spellId) == ns.lastClickSpell or SpellIsOurs(spellId, ns.lastClickKey)) then\n",
+       "\t\tthen\n",
+       "third-press: any spell of the player's that fails is said to be ours",
+       expect="third-press: after a press only its own spell is said to have failed", script=S)
+mutate(C,
+       "\t\tand (spellId == nil or SpellNameFor(spellId)",
+       "\t\tand (SpellNameFor(spellId)",
+       "third-press: a failure whose spell is withheld is not said",
+       expect="third-press: after a press only its own spell is said to have failed", script=S)
+mutate(P,
+       "\tif not (S.current and S.current.name) then return end\n\t-- Lets the error",
+       "\tns.lastClickTime = now\n\tif not (S.current and S.current.name) then return end\n\t-- Lets the error",
+       "third-press: a press of an empty prompt opens the second for failures",
+       expect="third-press: a press of an empty prompt has no spell to fail", script=S)
+mutate("Prompt/Macro.lua",
+       "\tlocal name = ns.TargetName(ns.UnitFullName(\"player\"))\n",
+       "\tlocal name = ns.plain(UnitName(\"player\"))\n",
+       "third-press: a card on yourself targets your first name",
+       expect="third-press: yourself is targeted by your whole name", script=S)
+
+# ------------------------------------------------ cures
+LOST = "cures: cures lost to somebody quicker never take the person off the prompt"
+mutate(C,
+       "\t\tlanded = not unheard or pending.cure ~= nil, gaveWas",
+       "\t\tlanded = not unheard, gaveWas",
+       "third-press: a cure that landed leaves the refusals standing",
+       expect=LOST, script=S)
+mutate("Queue.lua",
+       "\"SPELL_FAILED_OUT_OF_RANGE\",\n\t\t\"SPELL_FAILED_NOTHING_TO_DISPEL\" }\n",
+       "\"SPELL_FAILED_OUT_OF_RANGE\" }\n",
+       "third-press: nothing left to dispel is a refusal of the person",
+       expect=LOST, script=S)
+OWNCURE = "cures: skipping a cure on yourself does not speak of all your buffs"
+mutate(P,
+       "\t\t\tif ownKey and not buff and shown and shown.name == victim and shown.buff and shown.buff.key == ownKey then\n",
+       "\t\t\tif false then\n",
+       "third-press: a cure of your own skipped goes unnamed",
+       expect=OWNCURE, script=S)
+mutate(P,
+       "\t\t\t\tor ownKey and L[\"skipping |cffffffff%s|r for now.\"]:format(L[\"You\"])\n",
+       "",
+       "third-press: under its own words a cure skipped is all your buffs",
+       expect=OWNCURE, script=S)
+
+# ------------------------------------------------ the sleeping bag's circle
+RING = "wellrested: the circle on the ground is waited for, not called a failure"
+mutate(P,
+       "\t\tground = S.current.buff and S.current.buff.family and S.current.buff.family.rest or nil,\n",
+       "",
+       "third-press: the press of the bag does not know it waits for the ground",
+       expect=RING, script=S)
+mutate(C,
+       "\t\tpending.groundSaid = true\n",
+       "",
+       "third-press: what the circle waits for is said at every scan",
+       expect=RING, script=S)
+mutate(C,
+       "\tlocal late = pending.groundSaid and SETTLE_SECONDS\n\t\tor math.min(",
+       "\tlocal late = math.min(",
+       "third-press: a bag placed between two scans is nobody's",
+       expect=RING, script=S)

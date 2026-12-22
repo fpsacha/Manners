@@ -228,7 +228,7 @@ local MYBUFF_KEYS = {
 	BuildOwnLookups = true, FindOwnSpell = true, GetClassBuffs = true,
 	BuffName = true, OwnFamilyLabel = true, OwnSpellKnown = true,
 	ProbeCapabilities = true, RepaintOptions = true, IsPlayerName = true,
-	SpellKnown = true, SpellNameFor = true, GetOwnFamilies = true,
+	SpellKnown = true, SpellNameFor = true, GetOwnFamilies = true, caps = true,
 	OwnPick = true, OwnVerdict = true, SelfWhenBuffed = true,
 	SnoozeLeft = true, UnitFullName = true, ItemMacro = true,
 	ItemsApart = true, SupplyEntry = true, StillCut = true,

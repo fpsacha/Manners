@@ -288,7 +288,12 @@ local function AddOwnControls(args)
 					or family.pet
 					and L["Reminds you to bring out your companion pet when none is out and one is in your bags. Never in a fight, a dungeon, a raid, a battleground or an arena, nor while you are mounted, stealthed or flying, and a pet you put away stays away until you bring one out. Off until you turn it on."]
 					or family.rest
-					and L["Reminds you to lay down your Cozy Sleeping Bag when Well-Rested is not on you and the bag is in your bags. Not at the level cap, where there is no experience to gain. Off until you turn it on."]
+					and function()
+						local desc = L["Reminds you to lay down your Cozy Sleeping Bag when Well-Rested is not on you and the bag is in your bags. Not at the level cap, where there is no experience to gain. Off until you turn it on."]
+						-- Where one press cannot lay it at your feet (Prompt/Macro.lua).
+						if ns.caps.conditionalTargeting then return desc end
+						return desc .. " " .. L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."]
+					end
 					-- Mana Shield (Buffs.lua, brief): outside a fight only.
 					or family.brief
 					and L["Reminds you when it is not on you, outside a fight only: from the pull until the fight ends Manners does not offer it, so in a fight you recast it yourself. Off until you turn it on."]

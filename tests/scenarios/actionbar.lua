@@ -161,7 +161,7 @@ with("actionbar: in combat the button refuses and changes nothing", function(ns,
 	ns.addon:HandleSlash("macro")
 	if macroIndex() ~= 0 then fail(scenario, "a macro was made in a fight") end
 	if GetCursorInfo() ~= nil then fail(scenario, "something is on the cursor after a fight's press") end
-	if not said():find("cannot touch macros in combat", 1, true) then
+	if not said():find("macros cannot be changed in a fight", 1, true) then
 		fail(scenario, "no refusal was said: " .. said())
 	end
 	if #Mock.blockedCalls ~= 0 then
