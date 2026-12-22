@@ -268,12 +268,35 @@ mock's own `CreateFrame` back. `tests/scenarios/look.lua` uses it, and so does
 `tests/mockapi.lua` writes down, in `Mock.protectedCalls`, every protected
 method (Show, Hide, SetShown, SetAttribute, SetPoint and the rest) the addon
 calls in a fight on a frame `Mock.isProtected` names: one a scenario marked
-with `Mock.protect`, one made from a secure template while
-`Mock.protectSecure` is on, or, as in the client, the parent of one or a frame
-one is anchored to, all the way up. A scenario about what a fight may touch
-turns `Mock.protectSecure` on and asks that the list stays empty
-(`combat-actions.lua`: 1.16.1's combat-prompt key showed and hid a plain
-frame holding a secure marker on every repaint).
+with `Mock.protect`, one made from a secure template, or, as in the client, the
+parent of one or a frame one is anchored to, all the way up. Nothing needs asking:
+`Mock.refusedCalls` keeps the addon's own such calls with the file and line, and a
+scenario that ends with one fails (`run.refused` in `scenarios.lua`; 1.16.1's
+combat-prompt key showed and hid a plain frame holding a secure marker on every
+repaint). A scenario whose subject is such a call sets `Mock.expectProtected`. What
+the addon does while it logs in is left out.
+
+### What the client hides
+
+`Mock.reset()` starts from what WoW Forever and retail really withhold, so a
+scenario there cannot prove a thing no player has:
+
+- **A hidden value** (`Mock.SECRET`, or `Mock.secretOf(kind)`) says by `type()` the
+  kind it is of, and indexing, arithmetic, `<`, `#` and a call on it raise an error.
+  `==` and a truth test raise in the game too, and cannot here.
+- **Your own mana** is hidden always (`Mock.manaPlain` shows it).
+- **In a fight** your aura list throws, an aura asked for by id is answered with
+  nothing, and a cooldown's start and length are hidden (`Mock.fightHides = false`
+  for a scenario about one reading refused on its own).
+- **Another unit's casts** reach a frame (`Mock.deliver`) with the token and all the
+  rest hidden.
+- **Chat** is plain unless `Mock.chatHidden` is on, as in a dungeon or a raid;
+  `Mock.chatLine` makes the event's payload.
+- **`UnitIsUnit`** answers nothing for a pair with neither you nor your target in it,
+  on every client.
+
+A scenario about noticing a favour while the fight lasts is Classic Era's:
+`Mock.setFlavour("vanilla")`, with `H.full` for the names.
 
 ## `validate.py` — structure
 

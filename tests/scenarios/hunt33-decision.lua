@@ -84,6 +84,9 @@ for _, case in ipairs({
 		})
 		wipe(ns.owed)
 		Mock.printed = {}
+		-- A reading refused on its own, which is the subject: the list itself stays open, as no
+		-- fight of these two clients leaves it (third-mock.lua and third-favours.lua have those).
+		Mock.fightHides = false
 		-- Logged in (reloaded) in the middle of a fight, spell ids withheld.
 		Mock.inCombat = true
 		hide = withhold

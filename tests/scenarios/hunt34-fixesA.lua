@@ -92,6 +92,9 @@ run("hunt34-favours: a buff recast during the fight a reload happened in is stil
 	})
 	wipe(ns.owed)
 	Mock.printed = {}
+	-- A reading refused on its own, which is the subject: the list itself stays open, as no
+	-- fight of these two clients leaves it (third-mock.lua and third-favours.lua have those).
+	Mock.fightHides = false
 	Mock.inCombat = true
 	hide = true
 	ns.addon:PLAYER_REGEN_DISABLED()

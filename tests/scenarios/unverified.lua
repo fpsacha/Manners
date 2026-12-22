@@ -457,6 +457,8 @@ end
 do
 	local scenario = "unverified: a refusal of another id does not keep the last reading"
 	session(scenario, function(ns, _, buff)
+		-- One id refused and the rest readable, in the fight too.
+		Mock.fightHides = false
 		if not declareSecret(ns, buff) then
 			fail(scenario, "SKIPPED -- the probe did not take one id alone for secret")
 			return
@@ -908,6 +910,8 @@ end
 do
 	local scenario = "unverified: a refusal for good is offered at once after a fight, and remembered"
 	session(scenario, function(ns, _, buff)
+		-- One id refused and the rest readable, in the fight too.
+		Mock.fightHides = false
 		if not declareSecret(ns, buff) then
 			fail(scenario, "SKIPPED -- the probe did not take one id alone for secret")
 			return

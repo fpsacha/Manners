@@ -56,6 +56,7 @@ end
 local function with(scenario, opts, body)
 	Mock.reset()
 	Mock.nameplates = { "nameplate1", "nameplate2", "nameplate3" }
+	if opts.flavour then Mock.setFlavour(opts.flavour) end
 	if opts.class then Mock.class = opts.class end
 	if opts.groupSize then Mock.groupSize = opts.groupSize end
 	if opts.unitClass then Mock.unitClass = opts.unitClass end
@@ -172,7 +173,8 @@ end
 -- In a fight it would be noise, and the favour is not saved up for later.
 do
 	local scenario = "thank: not in a fight, and not afterwards either"
-	with(scenario, {}, function(ns)
+	-- Classic Era: a client that hides what you wear in a fight shows it only once the fight is over (third-favours.lua).
+	with(scenario, { flavour = "vanilla" }, function(ns)
 		Mock.inCombat = true
 		local text = favour(ns, "nameplate1")
 		if not noticed(scenario, ns, "nameplate1", text) then return end
@@ -620,6 +622,7 @@ end
 do
 	local scenario = "thank: a secret answer is read safely"
 	local asked
+	local hidden = issecretvalue
 	with(scenario, { globals = {
 		C_ChatInfo = { PerformEmote = function(emote, target)
 			record(emote, target)
@@ -628,7 +631,7 @@ do
 		end },
 		issecretvalue = function(v)
 			if v == Mock.SECRET then asked = true end
-			return v == Mock.SECRET
+			return hidden(v)
 		end,
 	} }, function(ns)
 		if not noticed(scenario, ns, "nameplate1", favour(ns, "nameplate1")) then return end

@@ -207,7 +207,8 @@ end
 -- ------------------------------------------------------------------ where and when
 do
 	local scenario = "thank-unseen: never in a fight"
-	with(scenario, { unseen = true }, function(ns)
+	-- Classic Era: a client that hides what you wear in a fight shows it only once the fight is over (third-favours.lua).
+	with(scenario, { unseen = true, flavour = "vanilla" }, function(ns)
 		Mock.inCombat = true
 		land(ns, nil)
 		Mock.inCombat = false

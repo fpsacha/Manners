@@ -70,3 +70,17 @@ mutate("Modules/Services/Options.lua",
        "\t\t\tif true then return text end\n",
        "third-mock: Requests I accept keeps quiet about dungeons",
        expect=HIDES, script=S)
+
+# ------------------------------------------------ what the client hides, looked at
+mutate("Modules/Combat/Moments.lua",
+       "\tif whose ~= nil and whose ~= \"target\" then return end\n",
+       "\tif unit ~= \"target\" then return end\n",
+       "third-mock: the hidden token of your target's cast is compared",
+       expect="interrupt-data: Frostbolt with a hidden flag still lights at once", script=S)
+
+# ------------------------------------------------ a protected frame in a fight
+mutate("Prompt/Rows.lua",
+       "\tlocal combat = InCombatLockdown()\n\tlocal pulling",
+       "\tlocal combat = false\n\tlocal pulling",
+       "third-mock: a name's button moved and shown in a fight",
+       expect=T + "the names in the list are painted in a fight without touching their buttons", script=S)

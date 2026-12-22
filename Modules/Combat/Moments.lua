@@ -2702,8 +2702,11 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		return Schedule()
 	end
 	-- The target's cast events: the handler running for "target" is itself the
-	-- plain signal; the payload is never read.
-	if unit ~= "target" then return end
+	-- plain signal; the payload is never read. The token is hidden with the rest of it on
+	-- WoW Forever and retail, and comparing it there is a Lua error: nil is your target,
+	-- the one unit these are registered for.
+	local whose = plain(unit)
+	if whose ~= nil and whose ~= "target" then return end
 	if CAST_START[event] then
 		Sense.try = nil
 		for n = 1, MAX do

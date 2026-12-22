@@ -124,7 +124,7 @@ local fromDoubles = doublesIn(dir)
 local function clientFunctions(world)
 	local names = {}
 	local function note(fn, name)
-		if type(fn) == "function" and names[fn] == nil then
+		if type(fn) == "function" and names[fn] == nil and fn ~= Mock.luaType then
 			local info = debug.getinfo(fn, "S")
 			if info.what ~= "C" and fromDoubles(info.source) then names[fn] = name end
 		end

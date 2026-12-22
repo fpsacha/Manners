@@ -424,6 +424,7 @@ widen = function(f, frameType, parent)
 	f.SetHighlightTexture = function(self, texture) self._highlightTexture = texture or true return self end
 	addSlider(f)
 	addScroll(f)
+	Mock.guardLater(f)
 	-- The client refuses to anchor a protected frame (one made from a secure
 	-- template) to a region, a font string or a texture: "Action[SetPoint]
 	-- failed because[Cannot anchor protected frames to regions]". 1.8.0 hung
@@ -1040,6 +1041,20 @@ function Mock.frameEvent(event, ...)
 	return heard
 end
 
+-- What the client hands a frame of an event about somebody else on WoW Forever and retail:
+-- everybody's casts but your own and your pet's come with the whole payload hidden, the
+-- token too, though the frame asked for that one unit alone (UnitDocumentation.lua,
+-- SecretWhenUnitSpellCastRestricted).
+local function handed(event, unit, ...)
+	local modern = Mock.flavour == "camelot" or Mock.flavour == "mainline"
+	if not (modern and event:find("^UNIT_SPELLCAST_") and unit ~= "player" and unit ~= "pet") then return unit, ... end
+	local out, n = { unit, ... }, select("#", ...) + 1
+	for i = 1, n do
+		if out[i] ~= nil then out[i] = Mock.secretOf(type(out[i])) end
+	end
+	return unpack(out, 1, n)
+end
+
 function Mock.deliver(frame, event, unit, ...)
 	local plainReg = frame.events and frame.events[event]
 	local units = frame.unitEvents and frame.unitEvents[event]
@@ -1051,7 +1066,7 @@ function Mock.deliver(frame, event, unit, ...)
 	end
 	local fn = frame.scripts and frame.scripts.OnEvent
 	if not fn then return false end
-	fn(frame, event, unit, ...)
+	fn(frame, event, handed(event, unit, ...))
 	return true
 end
 

@@ -145,6 +145,27 @@ do
 end
 
 ---------------------------------------------------------------------------
+-- a fight that hides what you wear
+---------------------------------------------------------------------------
+
+for _, flavour in ipairs({ "camelot", "mainline" }) do
+	local scenario = "third-mock: " .. flavour .. ": a /reload in a fight does not make favours of what you wear"
+	with(scenario, flavour, {}, { nameplate1 = { "Anna", "Aim" } }, function(ns)
+		wipe(ns.owed)
+		Mock.inCombat = true
+		ns.addon:PLAYER_REGEN_DISABLED()
+		ns.addon:PLAYER_ENTERING_WORLD(nil, false, true)
+		for _ = 1, 40 do Mock.runTimers(0.1) end
+		if pcall(C_UnitAuras.GetAuraDataByIndex, "player", 1) then fail(scenario, "SKIPPED -- the fight hides nothing") end
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+		ns.addon:UNIT_AURA(nil, "player")
+		for _ = 1, 40 do Mock.runTimers(0.1) end
+		if next(ns.owed) then fail(scenario, tostring(next(ns.owed)) .. " is owed for a buff worn since before") end
+	end)
+end
+
+---------------------------------------------------------------------------
 -- two units the game does not compare
 ---------------------------------------------------------------------------
 
@@ -211,4 +232,52 @@ do
 		Mock.chatHidden = nil
 		if say() ~= 1 then fail(scenario, "SKIPPED -- the same line out in the open is no request") end
 	end)
+end
+
+---------------------------------------------------------------------------
+-- what a fight may not touch
+---------------------------------------------------------------------------
+
+do
+	-- Nobody names a frame here: every secure one is protected, and a call the client
+	-- refuses is a failure of whatever scenario it is made in (tests/scenarios.lua, run.refused).
+	local scenario = "third-mock: the names in the list are painted in a fight without touching their buttons"
+	with(scenario, "camelot", {}, { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bert", "Beside" } }, function(ns)
+		ns.db.profile.prompt.showQueue = true
+		for _ = 1, 3 do ns.addon:Tick() Mock.advance(1) end
+		local rows = ns.Prompt:Regions().rowButtons
+		if not (rows and rows[1] and rows[1]:IsShown() and Mock.isProtected(rows[1])) then
+			fail(scenario, "SKIPPED -- no name's button is up and protected")
+		end
+		-- With the pull unheard, which would have taken the names off before the lockdown.
+		Mock.inCombat = true
+		H.owe(ns, "Bert Beside")
+		for _ = 1, 3 do
+			ns.addon:Tick()
+			ns.Prompt:Refresh()
+			Mock.advance(1)
+		end
+		Mock.inCombat = false
+		ns.addon:PLAYER_REGEN_ENABLED()
+	end)
+end
+
+---------------------------------------------------------------------------
+-- the mock's own word
+---------------------------------------------------------------------------
+
+do
+	local scenario = "third-mock: a hidden value is of its kind, and looking at it is an error"
+	local ns = load(scenario)
+	if ns then
+		for _, kind in ipairs({ "string", "number", "table" }) do
+			local v = Mock.secretOf(kind)
+			if type(v) ~= kind or not issecretvalue(v) or ns.plain(v) ~= nil then fail(scenario, "a hidden " .. kind .. " gives itself away") end
+			for what, look in pairs({ index = function() return v.x end, order = function() return v < v end,
+				sum = function() return v + 1 end, length = function() return #v end, call = function() return v() end }) do
+				if pcall(look) then fail(scenario, what .. " of a hidden " .. kind .. " passes") end
+			end
+		end
+		if issecretvalue("string") or issecretvalue(nil) or issecretvalue(5) then fail(scenario, "a plain value reads as hidden") end
+	end
 end

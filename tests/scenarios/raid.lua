@@ -532,6 +532,9 @@ for _, case in ipairs({
 	{ label = "a dungeon, out of a fight", inside = "party" },
 }) do
 	Mock.reset()
+	-- Classic Era: a favour can be read while the fight lasts (third-favours.lua has the others).
+	Mock.setFlavour("vanilla")
+	local ANNA = H.full("Anna Aim")
 	local scenario = "raid: a favour in an instance fight is filed quietly (" .. case.label .. ")"
 	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
 	local function where()
