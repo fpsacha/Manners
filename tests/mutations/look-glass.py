@@ -55,7 +55,7 @@ mutate("Core.lua",
        expect="as the look comes, a piece of gryphon", script=S)
 
 mutate("Options/Look.lua",
-       "\t\t\t\tdisabled = function() return P().style ~= \"glass\" end,\n",
+       "\t\t\t\tdisabled = function() return P().style ~= \"glass\" or not ns.Looks.EarlierShown(\"glass\") end,\n",
        "\t\t\t\tdisabled = function() return false end,\n",
        "look-glass: the gryphons' switch live on a look without them",
        expect="the switch is live on", script=S)

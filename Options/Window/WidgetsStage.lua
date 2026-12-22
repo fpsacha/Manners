@@ -5,17 +5,21 @@
 -- THE STAGE is a sample of the prompt in the look worn and the settings as they
 -- stand, redrawn at every paint of the window and at every look tried under
 -- the pointer on the cards. It is a plain sample in the window's own frames,
--- never the prompt's secure button: the picture, the icon and the two lines are
--- the look cards' own (WidgetsTheme.lua, W.LookCard), the words come from the
--- prompt's own renderer for a made-up person (Prompt:RenderPrimary and
--- ReasonText), and nothing on it casts, speaks or moves the real one. It stands
--- alone in the middle of its well: looks are chosen on the gallery under the
--- tabs. Under it, on one line, whether it is Wearing the look or Trying it on
--- (a card under the pointer), the look's name and its shelf, the look's
--- description under them (the one place the page writes it), the four moments
--- the sample shows (Buffed you, Your group, A passer-by, Others waiting), and
--- two buttons: Show it on my screen (Home's own Show the prompt) and Move it
--- (the one move mode).
+-- never the prompt's secure button. A painted look is laid from its own pieces
+-- by the prompt's own rule (Looks/Painted.lua, Layout and Place), so Width,
+-- Height, Icon size and the painted key are on it as they are on the prompt;
+-- Earlier art, which each look's own code draws, is the look card's picture (so too
+-- where a painting does not fit the prompt and is put away: Looks.PutAway). The
+-- words, their face and their colours are the cards' (WidgetsTheme.lua,
+-- W.LookCard) and what they say comes from the prompt's own renderer for a
+-- made-up person (Prompt:RenderPrimary and ReasonText); nothing on it casts,
+-- speaks or moves the real one. It stands alone in the middle of its well:
+-- looks are chosen on the gallery under the tabs. Under it, on one line, whether
+-- it is Wearing the look or Trying it on (a card under the pointer) and the
+-- look's name, the look's description under them (the one place the page writes
+-- it), the four moments the sample shows (Buffed me, My group, A passer-by,
+-- Others waiting, which the Waiting list tab opens on), and two buttons: Show
+-- the prompt (Home's own) and Move (the one move mode).
 --
 -- Nothing here runs per frame but the alert's own flash, which sets its
 -- OnUpdate for a second or two and takes it away again.
@@ -29,6 +33,7 @@ local L = ns.L
 local W = ns.WindowWidgets
 local T, KIND = W.Theme, W.KIND
 local Card = W.LookCard
+local LSM = LibStub("LibSharedMedia-3.0")
 
 local Stage = {}
 ns.WindowStage = Stage
@@ -40,26 +45,45 @@ local function P() return ns.db and ns.db.profile and ns.db.profile.prompt end
 -- The page's margin either side, the stage's padding, and the sample's room.
 local MARGIN, PAD = 28, 8
 local CHIP_H = 26
--- The sample's width at scale 1, and the least and most it is drawn at.
+-- A look card's picture: its width at scale 1, and the least the sample is drawn at.
 local SAMPLE_W, SAMPLE_MIN = 300, 120
+-- A sample laid from its pieces is drawn this much larger than the prompt at the
+-- same scale, and never takes more height than TALL, so that a tall prompt or a
+-- big Scale leaves the settings their room.
+local ZOOM, TALL = 1.2, 130
+-- The most a painting stands over and under its bar, both together, as a share of
+-- the bar's height (Lightbringer's): the room the well keeps for any look, so a look
+-- tried under the pointer moves nothing.
+local REACH = 1.56
+-- The prompt's size the cards' pictures were drawn at (the shipped settings).
+local CARD_W, CARD_H, CARD_FONT = 220, 44, 13
+-- The bright line of the round ring, as a share of its file's half-width.
+local RING_ROUND, RING_AT = "Interface\\AddOns\\Manners\\Textures\\Ring", 0.765
+-- The plain looks' reason line (Looks/Plain.lua): its colour before any reason's, and
+-- how far it is taken towards that.
+local PLAIN_REASON, REASON_SHARE = { 0.86, 0.80, 0.68 }, 0.6
+-- The room the tooltip is given beside the sample on its own tab.
+local TIP_ROOM = 170
 local ROW_H = 17
 -- The words under the well: the name's line, then two of description.
 local INFO_H = 48
 local LINE_H = 18
--- The least the look's name keeps beside Wearing before the shelf, which goes first.
-local NAME_ROOM = 40
 -- The note beside the sample: the least room left of it that the note is
 -- written in (else it goes under the sample), and the line kept for it there.
 local NOTE_MIN, NOTE_H = 120, 14
 local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+
+-- The well's ground: the cards' slate, darker. On the window's own near-black a dark
+-- look (Minimal, Ghost, Outline) could not be told from the page.
+local WORLD = { 0.137, 0.159, 0.190, 1 }
 
 local WASH_ON = { T.gold[1], T.gold[2], T.gold[3], 0.13 }
 local FLASH = 1.6
 
 -- The four moments, in the order the buttons stand.
 local SITUATIONS = {
-	{ "owed", function() return L["Buffed you"] end },
-	{ "group", function() return L["Your group"] end },
+	{ "owed", function() return L["Buffed me"] end },
+	{ "group", function() return L["My group"] end },
 	{ "stranger", function() return L["A passer-by"] end },
 	{ "queue", function() return L["Others waiting"] end },
 }
@@ -69,10 +93,11 @@ local PEOPLE = {
 	stranger = { "Brannoc Vale", "WARRIOR", "nearby", "Ironvow" },
 }
 PEOPLE.queue = PEOPLE.owed
+-- In the order they are offered in: who asked, the group, then passers-by.
 local WAITING = {
+	{ "Lysa Fen", "PRIEST", "asked" },
 	{ "Gwen Hollow", "PALADIN", "group" },
 	{ "Brannoc Vale", "WARRIOR", "nearby" },
-	{ "Lysa Fen", "PRIEST", "asked" },
 	{ "Corwin Ash", "MAGE", "nearby" },
 	{ "Tamsin Reed", "ROGUE", "nearby" },
 }
@@ -219,98 +244,290 @@ local function CopyLine(spec, scale, shadow)
 	return out
 end
 
-local function Dress(pic, key, width)
+-- The painting a look is laid from on the sample, or nil for Earlier art, a painting
+-- the prompt puts away and a look with none, which wear a card's picture.
+local function Painting(key)
+	if ns.Looks.EarlierShown(key) or ns.Looks.PutAway(key) then return nil end
+	return ns.PaintedData and ns.PaintedData[key]
+end
+
+-- The prompt's own size, as the settings have it.
+local function Sizes(p)
+	return tonumber(p.width) or CARD_W, tonumber(p.height) or CARD_H, tonumber(p.fontSize) or CARD_FONT
+end
+
+-- How much larger than the prompt the sample is drawn: the player's Scale, less where
+-- the well has no room for it. `any` is what every look may take; one that hangs its
+-- ends past the prompt may be held to less by the well's width. Last, whether that is
+-- smaller than the prompt itself.
+local function Fit(p, d, room)
+	local W, H, size = Sizes(p)
+	local scale = Clamp(tonumber(p.scale) or 1, 0.5, 3)
+	local wanted = ZOOM * scale
+	local any = math.min(math.max(wanted, SAMPLE_MIN / W), TALL / (H * REACH))
+	local k = any
+	if d then
+		local g = ns.Looks.Painted.Layout(d, W, H, size)
+		k = math.min(any, room / (g.right - g.left))
+	end
+	return k, any, k < scale - 0.01
+end
+
+-- Where a line of the look stands on a prompt of this size: its card's rectangle (at
+-- the shipped size) read back into the prompt's own units by the icon, which is the
+-- same thing in both, moved with the painting's text and grown with the font.
+local function PaintedLine(spec, at, d, g, k, W, H, size, fill)
+	local g0 = ns.Looks.Painted.Layout(d, CARD_W, CARD_H, CARD_FONT)
+	local unit = 2 * g0.socketR * fill / (at.b - at.t)
+	local ox, oy = (at.l + at.r) / 2 * unit * 4 - g0.socketX, (at.t + at.b) / 2 * unit - g0.socketY
+	local grown = size / CARD_FONT
+	local out = {}
+	for key, v in pairs(spec) do out[key] = v end
+	local function down(v) return (g.textY + (v * unit - oy - g0.textY) * grown * k) / H end
+	out.l = (g.textX + (spec.l * unit * 4 - ox - g0.textX) * k) / W
+	out.r = 1 - (CARD_W - (spec.r * unit * 4 - ox)) * k / W
+	out.t, out.b = down(spec.t), down(spec.b)
+	local em = unit * grown * k / H
+	out.size = spec.size * em
+	if spec.shadow then
+		out.shadow = { x = spec.shadow.x * em, y = spec.shadow.y * em, color = spec.shadow.color }
+	end
+	if spec.pill then
+		out.pill = {}
+		for key, v in pairs(spec.pill) do out.pill[key] = v end
+		out.pill.t, out.pill.b = down(spec.pill.t), down(spec.pill.b)
+		out.pill.lead, out.pill.tail = spec.pill.lead * em, spec.pill.tail * em
+	end
+	return out
+end
+
+-- The reason's colour on the sample's icon and beside it, in `r, g, b`: a round ring on
+-- a round icon, four lines round a square one, a stripe left of it, each where Put the
+-- colour on asks for it and the look draws it (Looks.AccentKind).
+local function Marks(pic, key, round, size, r, g, b)
 	local p = P()
-	local file = ns.Looks.PreviewFile(key)
-	local h = math.floor(width / 4 + 0.5)
-	pic:SetSize(width, h)
+	local mode, kind = p.accentMode or "icon", ns.Looks.AccentKind(key)
+	local ring = mode ~= "off" and (kind == "ring" or kind == nil and mode ~= "stripe") and p.showIcon ~= false
+	local stripe = kind == nil and (mode == "stripe" or mode == "both")
+	pic.ringRound:SetShown(ring and round)
+	pic.ring:SetShown(ring and not round)
+	if ring and round then
+		pic.ringRound:ClearAllPoints()
+		pic.ringRound:SetPoint("CENTER", pic.icon, "CENTER", 0, 0)
+		pic.ringRound:SetSize(size / RING_AT, size / RING_AT)
+		pic.ringRound:SetVertexColor(r, g, b, 1)
+	elseif ring then
+		pic.ring:ClearAllPoints()
+		pic.ring:SetPoint("TOPLEFT", pic.icon, "TOPLEFT", -1, 1)
+		pic.ring:SetPoint("BOTTOMRIGHT", pic.icon, "BOTTOMRIGHT", 1, -1)
+		W.BorderColour(pic.ring.edges, { r, g, b, 1 })
+	end
+	pic.stripe:SetShown(stripe)
+	if stripe then
+		W.Colour(pic.stripe, { r, g, b, 1 })
+		pic.stripe:ClearAllPoints()
+		pic.stripe:SetPoint("TOPRIGHT", pic.icon, "TOPLEFT", -3, 0)
+		pic.stripe:SetPoint("BOTTOMLEFT", pic.icon, "BOTTOMLEFT", -6, 0)
+	end
+end
+
+-- The key bound to the prompt, where this look with these settings shows it.
+local function WantedKey(key)
+	local choice = P().keycap
+	if choice == "hide" or not ns.Looks.DrawsKey(key) then return nil end
+	return (choice == "show" or ns.Looks.KeyDefault(key)) and KeyText() or nil
+end
+
+-- The painting's pieces at the prompt's own size, `k` times: what is laid here is what
+-- Looks/Painted.lua lays on the prompt. Answers the layout and the keycap's letter.
+local function LayPainting(pic, key, d, k)
+	local Painted = ns.Looks.Painted
+	local p = P()
+	local W0, H0, size = Sizes(p)
+	local g = Painted.Layout(d, W0 * k, H0 * k, size * k)
+	pic:SetSize(math.ceil(g.right - g.left), math.ceil(g.y1 - g.y0))
 	pic.ground:ClearAllPoints()
-	pic.ground:SetPoint("TOPLEFT", pic, "TOPLEFT", 0, 0)
-	pic.ground:SetSize(width, h)
-	pic.shot:ClearAllPoints()
-	pic.shot:SetAllPoints(pic.ground)
-	pic.picW, pic.picH, pic.file = width, h, file
-	if file then
-		pic.shot:SetTexture(file)
-		pic.shot:Show()
-		pic.mark:Hide()
+	pic.ground:SetPoint("TOPLEFT", pic, "TOPLEFT", -g.left, g.y0)
+	pic.ground:SetSize(g.W, g.H)
+	pic.picW, pic.picH, pic.file = g.W, g.H, nil
+	local bar = pic.bar
+	bar.data = d
+	for i, part in ipairs({ "left", "middle", "right" }) do bar.pieces[i]:SetTexture(d[part].file) end
+	bar.keycap:SetTexture(d.keycap.file)
+	Painted.Place(bar, pic.ground, g)
+	local text = Painted.KeyFits(g, g.textX, size * k) and WantedKey(key) or nil
+	bar.keycap:SetShown(text ~= nil)
+	bar.letter:SetShown(text ~= nil)
+	if text then
+		local short = ns.Looks.ShortKey(text)
+		local path = LSM:Fetch("font", p.font) or STANDARD_TEXT_FONT
+		local tall, flags = math.max(6, math.floor(math.min((size - 3) * k, g.keyH * 0.7))), g.keyOutline and "OUTLINE" or ""
+		if not bar.letter:SetFont(path, tall, flags) or not bar.letter:GetFont() then bar.letter:SetFont(STANDARD_TEXT_FONT, tall, flags) end
+		local ink = g.keyInk or { 1, 1, 1 }
+		bar.letter:SetTextColor(ink[1], ink[2], ink[3], 1)
+		bar.letter:SetText(type(short) == "string" and short ~= "" and short or text)
+		bar.letter:ClearAllPoints()
+		bar.letter:SetPoint("CENTER", pic.ground, "TOPLEFT", g.keyX, -g.keyY)
+	end
+	return g, text ~= nil
+end
+
+-- What only one of the two samples draws: the card's picture on its slate, or the
+-- painting's pieces.
+local function ShowSample(pic, painted, file)
+	pic.ground:SetShown(not painted)
+	for _, t in ipairs(pic.shotEdges) do t:SetShown(not painted) end
+	pic.shot:SetShown(not painted and file ~= nil)
+	pic.mark:SetShown(not painted and file == nil)
+	if not painted then
+		for _, t in ipairs(pic.bar.pieces) do t:Hide() end
+		pic.bar.keycap:Hide()
+		pic.bar.letter:Hide()
+	end
+end
+
+local function Dress(pic, key, k, width)
+	local p = P()
+	local d = Painting(key)
+	local file = ns.Looks.PreviewFile(key)
+	local at = file and ns.Looks.PreviewIcon(key)
+	local spec = file and ns.Looks.PreviewText(key)
+	if ns.Looks.PutAway(key) then file, at, spec = ns.Looks.PreviewEarlier(key) end
+	local look = ns.Looks.Get(key) or ns.Looks.Dress(key)
+	local fill = look and look.paintedIconFill or 0.98
+	local w, h, g, keyUp
+	ShowSample(pic, d ~= nil, file)
+	if d then
+		g, keyUp = LayPainting(pic, key, d, k)
+		w, h = g.W, g.H
 	else
-		pic.shot:Hide()
-		pic.mark:Show()
+		w, h = width, math.floor(width / 4 + 0.5)
+		pic:SetSize(w, h)
+		pic.ground:ClearAllPoints()
+		pic.ground:SetPoint("TOPLEFT", pic, "TOPLEFT", 0, 0)
+		pic.ground:SetSize(w, h)
+		pic.shot:ClearAllPoints()
+		pic.shot:SetAllPoints(pic.ground)
+		pic.picW, pic.picH, pic.file = w, h, file
+		if file then pic.shot:SetTexture(file) end
 	end
 
 	-- The icon: where the look keeps it, as large as Icon size says, round as
-	-- the look or Round icon makes it, a ring and a stripe in the reason's colour.
-	local at = file and ns.Looks.PreviewIcon(key)
+	-- the look or Round icon makes it, and the reason's colour round it.
 	local person = Person(state.situation)
-	local ring, stripe = pic.ring, pic.stripe
-	ring:Hide()
-	stripe:Hide()
+	local r, gr, b = ns.Prompt:AccentColor(person.reason)
 	pic.cover:Hide()
 	if at then
 		local box = {}
-		for k, v in pairs(at) do box[k] = v end
+		for name, v in pairs(at) do box[name] = v end
 		if p.roundIcon == true and not box.round then
 			box.round, box.mask = true, ROUND
 		end
-		if p.showIcon == false then
-			Card.DressIcon(pic, nil, nil)
-			pic.cover:ClearAllPoints()
-			pic.cover:SetPoint("TOPLEFT", pic.ground, "TOPLEFT", at.l * width, -at.t * h)
-			pic.cover:SetPoint("BOTTOMRIGHT", pic.ground, "TOPLEFT", at.r * width, -at.b * h)
-			pic.cover:Show()
+		local cx, cy, size
+		if d then
+			cx, cy, size = g.socketX, g.socketY, ns.Looks.Painted.IconSize(p, g, fill, look and look.IconSize ~= nil)
 		else
-			Card.DressIcon(pic, box, Card.BuffIcon())
-			local z = Clamp((tonumber(p.iconSize) or 30) / 30, 0.5, 1.25)
-			if z ~= 1 then
-				local cx, cy = (at.l + at.r) / 2 * width, (at.t + at.b) / 2 * h
-				pic.icon:ClearAllPoints()
-				pic.icon:SetPoint("CENTER", pic.ground, "TOPLEFT", cx, -cy)
-				pic.icon:SetSize((at.r - at.l) * width * z, (at.b - at.t) * h * z)
-			end
-			local mode = p.accentMode or "icon"
-			local r, g, b = ns.Prompt:AccentColor(person.reason)
-			if mode == "icon" or mode == "both" then
-				ring:ClearAllPoints()
-				ring:SetPoint("TOPLEFT", pic.icon, "TOPLEFT", -1, 1)
-				ring:SetPoint("BOTTOMRIGHT", pic.icon, "BOTTOMRIGHT", 1, -1)
-				W.BorderColour(ring.edges, { r, g, b, 1 })
-				ring:Show()
-			end
-			if mode == "stripe" or mode == "both" then
-				W.Colour(stripe, { r, g, b, 1 })
-				stripe:ClearAllPoints()
-				stripe:SetPoint("TOPRIGHT", pic.ground, "TOPLEFT", at.l * width - 3, -at.t * h)
-				stripe:SetPoint("BOTTOMLEFT", pic.ground, "TOPLEFT", at.l * width - 6, -at.b * h)
-				stripe:Show()
+			cx, cy = (at.l + at.r) / 2 * w, (at.t + at.b) / 2 * h
+			size = (at.b - at.t) * h * Clamp((tonumber(p.iconSize) or 30) / 30, 0.5, 1.25)
+		end
+		box.l, box.r, box.t, box.b = (cx - size / 2) / w, (cx + size / 2) / w, (cy - size / 2) / h, (cy + size / 2) / h
+		Card.DressIcon(pic, box, Card.BuffIcon())
+		if p.showIcon == false then
+			-- A painting has its empty socket; a card's picture has an icon in it.
+			pic.icon:Hide()
+			if not d then
+				pic.cover:ClearAllPoints()
+				pic.cover:SetPoint("TOPLEFT", pic.ground, "TOPLEFT", at.l * w, -at.t * h)
+				pic.cover:SetPoint("BOTTOMRIGHT", pic.ground, "TOPLEFT", at.r * w, -at.b * h)
+				pic.cover:Show()
 			end
 		end
+		Marks(pic, key, box.round == true, size, r, gr, b)
 	else
 		Card.DressIcon(pic, nil, nil)
+		pic.ringRound:Hide()
+		pic.ring:Hide()
+		pic.stripe:Hide()
 	end
 
 	-- The two lines, in the look's own rectangles and face.
-	local spec = file and ns.Looks.PreviewText(key)
-	local k = Clamp((tonumber(p.fontSize) or 13) / 13, 0.5, 2.5)
+	local grown = Clamp((tonumber(p.fontSize) or 13) / 13, 0.5, 2.5)
 	local showSub = p.showSub ~= false
+	if d and showSub then
+		local _, H0, size = Sizes(p)
+		showSub = H0 >= ns.TwoLineHeight(size, key)
+	end
 	local lines = { name = nil, reason = nil }
 	local count = state.situation == "queue" and #WAITING or 0
 	local nameText = Said(ns.Prompt.RenderPrimary, person, count)
 	local reasonText = Said(ns.Prompt.ReasonText, person)
 	if spec and spec.name then
-		local name = CopyLine(spec.name, k, p.textShadow ~= false)
+		local shadow = p.textShadow ~= false
+		local function line(of)
+			if not (d and at) then return CopyLine(of, grown, shadow) end
+			local W0, H0, size = Sizes(p)
+			local out = PaintedLine(of, at, d, g, k, W0 * k, H0 * k, size, fill)
+			if not shadow and ns.Looks.Get(key) == nil then out.shadow = nil end
+			if keyUp then out.r = math.min(out.r, (g.keyX - g.keyW / 2 - 4) / w) end
+			return out
+		end
+		local name = line(spec.name)
 		if not showSub and spec.reason then
-			name.t = math.min(spec.name.t, spec.reason.t)
-			name.b = math.max(spec.name.b, spec.reason.b)
+			local under = line(spec.reason)
+			name.t = math.min(name.t, under.t)
+			name.b = math.max(name.b, under.b)
 			name.v = "MIDDLE"
 		end
 		lines.name = name
-		if showSub and spec.reason then lines.reason = CopyLine(spec.reason, k, p.textShadow ~= false) end
+		if showSub and spec.reason then
+			local reason = line(spec.reason)
+			-- A look that has the reason's colour in those words alone.
+			if ns.Looks.AccentKind(key) == "line" then
+				local base = d and d.ink.reason or PLAIN_REASON
+				local share = p.accentMode == "off" and 0 or REASON_SHARE
+				reason.color = { base[1] + (r - base[1]) * share, base[2] + (gr - base[2]) * share,
+					base[3] + (b - base[3]) * share, 1 }
+			end
+			lines.reason = reason
+		end
 	end
+
+	-- How many wait, at the end of the name line or left of the painted key, and the
+	-- key at the end of a card's picture.
+	pic.key:Hide()
+	pic.count:Hide()
+	local name = lines.name
+	if name then
+		local x = name.r * w - (d and 0 or 4)
+		local cy = d and g.keyY or (name.t + name.b) / 2 * h
+		local text = not d and WantedKey(key) or nil
+		if text then
+			pic.key.text:SetText(text)
+			local wide = math.max(16, math.ceil(W.Measure(pic.key.text)) + 8)
+			pic.key:SetSize(wide, 16)
+			pic.key:ClearAllPoints()
+			pic.key:SetPoint("RIGHT", pic.ground, "TOPLEFT", x, -cy)
+			pic.key:Show()
+			x = x - wide - 4
+		end
+		if state.situation == "queue" and p.showCount ~= false then
+			pic.count:SetText("+" .. #WAITING)
+			pic.count:ClearAllPoints()
+			pic.count:SetPoint("RIGHT", pic.ground, "TOPLEFT", x, -cy)
+			pic.count:Show()
+			if d then
+				local room = (x - math.ceil(W.Measure(pic.count)) - 4) / w
+				name.r = math.min(name.r, room)
+				if lines.reason then lines.reason.r = math.min(lines.reason.r, room) end
+			end
+		end
+	end
+
 	pic.textAt = lines
 	for _, which in ipairs({ "name", "reason" }) do
 		local line = lines[which]
 		if line then
+			line.r = math.max(line.r, line.l + 20 / w)
 			Card.PlaceLine(pic, which, line, which == "name" and nameText or reasonText)
 		else
 			pic.lines[which]:Hide()
@@ -322,35 +539,8 @@ local function Dress(pic, key, width)
 	-- A colour of the player's own on the name, else the look's.
 	local fs = pic.lines.name
 	if lines.name and fs and p.fontColor then
-		local r, g, b, a = Rgb(p.fontColor, { 1, 1, 1, 1 })
-		if not (r == 1 and g == 1 and b == 1) then fs:SetTextColor(r, g, b, a) end
-	end
-
-	-- The key and how many wait, at the end of the name line.
-	pic.key:Hide()
-	pic.count:Hide()
-	local at2 = lines.name
-	if at2 then
-		local x = at2.r * width - 4
-		local cy = (at2.t + at2.b) / 2 * h
-		local choice = p.keycap
-		local wanted = choice == "show" or (choice ~= "hide" and ns.Looks.KeyDefault(key))
-		local text = KeyText()
-		if wanted and text and ns.Looks.DrawsKey(key) then
-			pic.key.text:SetText(text)
-			local w = math.max(16, math.ceil(W.Measure(pic.key.text)) + 8)
-			pic.key:SetSize(w, 16)
-			pic.key:ClearAllPoints()
-			pic.key:SetPoint("RIGHT", pic.ground, "TOPLEFT", x, -cy)
-			pic.key:Show()
-			x = x - w - 4
-		end
-		if state.situation == "queue" and p.showCount ~= false then
-			pic.count:SetText("+" .. #WAITING)
-			pic.count:ClearAllPoints()
-			pic.count:SetPoint("RIGHT", pic.ground, "TOPLEFT", x, -cy)
-			pic.count:Show()
-		end
+		local cr, cg, cb, a = Rgb(p.fontColor, { 1, 1, 1, 1 })
+		if not (cr == 1 and cg == 1 and cb == 1) then fs:SetTextColor(cr, cg, cb, a) end
 	end
 end
 
@@ -364,6 +554,16 @@ local function MakePicture(parent)
 	pic.ring = CreateFrame("Frame", nil, pic)
 	pic.ring.edges = W.Border(pic.ring, { 1, 1, 1, 1 }, "OVERLAY")
 	pic.ring:Hide()
+	pic.ringRound = pic:CreateTexture(nil, "ARTWORK", nil, 5)
+	pic.ringRound:SetTexture(RING_ROUND)
+	pic.ringRound:Hide()
+	-- A painted look's three pieces under the icon, its keycap and the letter on it.
+	pic.bar = { pieces = {} }
+	for i = 1, 3 do pic.bar.pieces[i] = pic:CreateTexture(nil, "ARTWORK", nil, 1) end
+	pic.bar.keycap = pic:CreateTexture(nil, "ARTWORK", nil, 2)
+	pic.bar.letter = pic:CreateFontString(nil, "OVERLAY")
+	pic.bar.letter:SetFont(STANDARD_TEXT_FONT, 10, "")
+	pic.bar.letter:Hide()
 	pic.flash = W.Solid(pic, "OVERLAY", 6, { 1, 1, 1, 0 })
 	pic.flash:SetAllPoints(pic.ground)
 	pic.flash:Hide()
@@ -449,9 +649,26 @@ local function Trying()
 end
 
 local function SituationClicked(b)
+	-- Picked, so it stays when the Waiting list tab is left.
+	state.before = nil
 	if state.situation == b.id then return end
 	state.situation = b.id
 	UI().Refresh()
+end
+
+-- The Waiting list tab opens on Others waiting, the one moment its settings show in;
+-- the moment shown before comes back with the next tab.
+local function FollowTab()
+	local sub = UI().SubInView("appearance")
+	local tab = sub and sub.key
+	if tab == state.tab then return end
+	local was = state.tab
+	state.tab = tab
+	if tab == "appearance.queue" then
+		state.before, state.situation = state.situation, "queue"
+	elseif was == "appearance.queue" and state.before then
+		state.situation, state.before = state.before, nil
+	end
 end
 
 local function Press(path)
@@ -463,7 +680,7 @@ local function Make(bar)
 	local s = CreateFrame("Frame", nil, bar)
 	stage = s
 	s.well = CreateFrame("Frame", nil, s)
-	W.Solid(s.well, "BACKGROUND", -1, T.well):SetAllPoints(s.well)
+	W.Solid(s.well, "BACKGROUND", -1, WORLD):SetAllPoints(s.well)
 	W.Border(s.well, T.rule)
 	s.note = W.Wrapping(W.Text(s.well, T.fonts.normalSmall, T.hint))
 	s.pic = MakePicture(s.well)
@@ -475,14 +692,11 @@ local function Make(bar)
 	W.Border(s.tip, T.fieldEdge)
 	s.tip.lines = {}
 	s.tip:Hide()
-	-- The words under the sample: Wearing, the name and the shelf on one line.
+	-- The words under the sample: Wearing and the name on one line.
 	s.eyebrow = W.Text(s, T.fonts.normalSmall, T.hint)
 	s.eyebrow:SetWordWrap(false)
 	s.name = W.Text(s, T.fonts.normal, T.gold)
 	s.name:SetWordWrap(false)
-	s.shelf = W.Text(s, T.fonts.small, T.hint)
-	s.shelf:SetWordWrap(false)
-	s.shelf:SetJustifyH("LEFT")
 	s.desc = W.Wrapping(W.Text(s, T.fonts.small, T.inkSoft))
 	if s.desc.SetMaxLines then s.desc:SetMaxLines(2) end
 	s.moments = {}
@@ -515,41 +729,53 @@ local function Make(bar)
 	return s
 end
 
--- The tooltip's box beside the sample: its lines, drawn in the mode chosen.
-local function PaintTip(s, x, y, maxWidth)
-	local lines = Stage.TipLines()
+-- The tooltip's box beside a sample `pw` wide in a well `room` wide: its lines, in the
+-- mode chosen, wrapped in the room there is. Beside the prompt it stands next to the
+-- sample; where the game shows tooltips, at the right end. Answers how tall it is, so
+-- that the well is made to hold it (nothing on the other tabs).
+local function PaintTip(s, room, pw)
 	local tip = s.tip
-	local pinned = Stage.OnTooltipTab()
-	if not pinned then
+	if not Stage.OnTooltipTab() then
 		tip:Hide()
-		return
+		return 0
 	end
-	if not lines then lines = { { L["No tooltip on the prompt."], nil, 0.7, 0.7, 0.7 } } end
-	local width, height = 0, 8
+	local lines = Stage.TipLines() or { { L["No tooltip on the prompt."], nil, 0.7, 0.7, 0.7 } }
+	local most = math.max(60, math.floor((room - pw) / 2) - 10 - PAD)
+	local width = 0
 	for i, ln in ipairs(lines) do
 		local fs = tip.lines[i]
 		if not fs then
-			fs = W.Text(tip, T.fonts.small, T.ink)
-			fs:SetWordWrap(false)
+			fs = W.Wrapping(W.Text(tip, T.fonts.small, T.ink))
+			fs:SetJustifyH("LEFT")
 			tip.lines[i] = fs
 		end
 		local text = ln[2] and (ln[1] .. "  |cffcccccc" .. ln[2] .. "|r") or ln[1]
 		fs:SetText(text)
 		fs:SetTextColor(ln[3] == 1 and 1 or ln[3], ln[4], ln[5], 1)
 		if ln[2] then fs:SetTextColor(1, 1, 1, 1) end
-		fs:ClearAllPoints()
-		fs:SetPoint("TOPLEFT", tip, "TOPLEFT", 6, -(4 + (i - 1) * 16))
 		fs:Show()
-		width = math.max(width, math.ceil(W.Measure(fs)))
-		height = height + 16
+		width = math.max(width, math.ceil(W.Measure(fs)) + 1)
 	end
 	for i = #lines + 1, #tip.lines do tip.lines[i]:Hide() end
-	width = math.min(maxWidth, width + 12)
+	width = math.min(most, width + 12)
+	local y = 4
+	for i = 1, #lines do
+		local fs = tip.lines[i]
+		fs:SetWidth(width - 12)
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", tip, "TOPLEFT", 6, -y)
+		y = y + math.ceil(W.TextHeight(fs)) + 2
+	end
+	local height = y + 2
 	tip:SetSize(width, height)
 	tip:ClearAllPoints()
-	tip:SetPoint("TOPLEFT", s.well, "TOPLEFT", x, -y)
+	if P().tooltipPosition == "game" then
+		tip:SetPoint("BOTTOMRIGHT", s.well, "BOTTOMRIGHT", -PAD, PAD)
+	else
+		tip:SetPoint("TOPLEFT", s.well, "TOPLEFT", math.ceil((room + pw) / 2) + 10, -PAD)
+	end
 	tip:Show()
-	s.tipWidth, s.tipHeight = width, height
+	return height
 end
 
 -- Whether the tab in view is the Tooltip tab.
@@ -567,7 +793,8 @@ local function NoteKey()
 end
 
 -- The words and the sample, for the look in view: what a repaint and a look
--- tried under the pointer both ask for. Nothing is placed here.
+-- tried under the pointer both ask for. Nothing is placed here but the sample itself,
+-- in the middle of the room Paint kept for any look (s.band).
 local function Fill(s)
 	local key = CurrentKey()
 	if not (key and ns.Looks.list[key]) then return end
@@ -576,38 +803,38 @@ local function Fill(s)
 	-- No upper-casing: a byte-wise upper() corrupts a UTF-8 word (Korean, Chinese).
 	s.eyebrow:SetText(trying and L["Trying on"] or L["Wearing"])
 	s.name:SetText(W.Trim(title))
-	local shelf = ns.Looks.CATEGORY_TITLE[ns.Looks.Category(key)] or ""
-	s.shelf:SetText(shelf)
 	s.desc:SetText(W.Trim(line))
 	local p = P()
+	local room = s.maxSample or 520
+	local d = Painting(key)
+	local k, any, held = Fit(p, d, room)
+	-- A card's picture is as wide as Scale says, whatever Width and Height are.
 	local scale = Clamp(tonumber(p.scale) or 1, 0.5, 3)
-	local width = math.floor(Clamp(SAMPLE_W * scale, SAMPLE_MIN, s.maxSample or 520) + 0.5)
+	local most = math.min(room, TALL * 4)
+	local width = math.floor(Clamp(SAMPLE_W * scale, SAMPLE_MIN, most) + 0.5)
+	if not d then held = SAMPLE_W * scale > most end
+	local _, H = Sizes(p)
+	-- Room for a card's picture wherever a look may wear one, not the look in view alone.
+	local card = p.classicArt == true or ns.Looks.PutAway("framed") or ns.Looks.PutAway("minimal")
+	s.band = math.ceil(math.max(H * any * REACH, card and width / 4 or 0, SAMPLE_MIN / 4))
 	s.pic:SetAlpha(Clamp(tonumber(p.alpha) or 1, 0.1, 1))
-	Dress(s.pic, key, width)
-	s.drawn = width
+	Dress(s.pic, key, k, width)
+	s.drawn = s.pic:GetWidth()
+	s.pic:ClearAllPoints()
+	s.pic:SetPoint("TOP", s.well, "TOP", 0, -(PAD + math.max(0, math.floor((s.band - s.pic:GetHeight()) / 2))))
 	local note = trying and L["Trying on. Click the look to wear it."] or nil
-	if not note and scale * SAMPLE_W > (s.maxSample or 520) and width < SAMPLE_W * scale then
-		note = L["Scale %s: drawn smaller to fit here"]:format(tostring(scale))
-	end
+	if not note and held then note = L["Scale %s: drawn smaller to fit here"]:format(tostring(scale)) end
 	if not note and Stage.note and Stage.noteSub == (UI().SubInView("appearance") or {}).key
 		and Stage.noteKey == NoteKey() then note = Stage.note end
 	s.note:SetText(note or "")
 end
 
 -- The name's line sized to the words Fill wrote, in the width Paint gave it:
--- Wearing whole, the name as wide as it needs while 40 is left past it, the
--- shelf in what remains, put away where under 20 does.
+-- Wearing whole, the name in what is left.
 local function PlaceWords(s)
-	local textW = s.textW or SAMPLE_W
 	local eyeW = math.ceil(W.Measure(s.eyebrow)) + 2
 	s.eyebrow:SetWidth(eyeW)
-	local nameW = math.max(20, math.min(math.ceil(W.Measure(s.name)) + 4, textW - eyeW - 6 - NAME_ROOM))
-	s.name:SetWidth(nameW)
-	local rest = textW - eyeW - 6 - nameW - 10
-	s.shelf:SetWidth(math.max(1, rest))
-	-- A look named after its shelf (Minimal on Minimal) says it once.
-	local shelf = s.shelf:GetText() or ""
-	s.shelf:SetShown(rest >= 20 and shelf ~= "" and shelf ~= s.name:GetText())
+	s.name:SetWidth(math.max(20, math.min(math.ceil(W.Measure(s.name)) + 4, (s.textW or SAMPLE_W) - eyeW - 6)))
 end
 
 -- The room left of a sample `pw` wide in the middle of a well `room` wide,
@@ -644,6 +871,7 @@ function Stage.Paint(bar, width)
 	s:ClearAllPoints()
 	s:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
 	s:SetPoint("TOPRIGHT", bar, "TOPRIGHT", 0, 0)
+	FollowTab()
 	local room = math.max(300, width - 2 * MARGIN)
 	-- The moment buttons and the two actions, measured first.
 	local moments = 0
@@ -652,22 +880,21 @@ function Stage.Paint(bar, width)
 		b.w = math.ceil(W.Measure(b.label)) + 22
 		moments = moments + b.w + 3
 	end
-	s.show.label:SetText(ns.Prompt:InTest() and L["Hide it on my screen"] or L["Show it on my screen"])
-	s.move.label:SetText(L["Move it"])
+	s.show.label:SetText(ns.Prompt:InTest() and L["Hide preview"] or L["Show the prompt"])
+	s.move.label:SetText(L["Move"])
 	local showW, moveW = math.ceil(W.Measure(s.show.label)) + 22, math.ceil(W.Measure(s.move.label)) + 22
 	local actions = showW + moveW + 8
 	local right = math.max(moments, actions)
 	local sideBySide = room - right - 16 >= 220
 
-	-- The well: the sample alone in its middle.
-	s.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - 150)
-	local p = P()
+	-- The well: the sample alone in its middle, with room beside it for the tooltip on
+	-- its own tab.
+	s.maxSample = math.max(SAMPLE_MIN, room - 2 * PAD - (Stage.OnTooltipTab() and 2 * TIP_ROOM or 150))
 	Fill(s)
 	local pw = s.drawn or SAMPLE_W
-	local ph = math.floor(pw / 4 + 0.5)
-	FillList(s.list, pw)
+	FillList(s.list, math.max(SAMPLE_W, pw))
 	local listH = s.list.count * ROW_H
-	local wellH = math.max(ph + (listH > 0 and listH + 6 or 0) + 2 * PAD, SAMPLE_MIN / 4 + 2 * PAD)
+	local wellH = math.max((s.band or 0) + (listH > 0 and listH + 6 or 0), PaintTip(s, room, pw)) + 2 * PAD
 	-- Too little room beside a big sample: a line under it for the note, kept
 	-- whether or not one is written, so a look tried under the pointer fits.
 	s.room = room
@@ -675,28 +902,19 @@ function Stage.Paint(bar, width)
 	s.well:ClearAllPoints()
 	s.well:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN, -PAD)
 	s.well:SetSize(room, wellH)
-	s.pic:ClearAllPoints()
-	s.pic:SetPoint("TOP", s.well, "TOP", 0, -PAD)
 	s.list:ClearAllPoints()
-	s.list:SetPoint("TOPLEFT", s.pic, "BOTTOMLEFT", 0, -6)
+	s.list:SetPoint("TOP", s.pic, "BOTTOM", 0, -6)
 	PlaceNote(s)
-	-- The tooltip beside the sample on its own tab.
-	local pos = p.tooltipPosition == "game" and "corner" or "beside"
-	local tipX = (room + pw) / 2 + 10
-	if pos == "corner" then tipX = room - PAD - 10 - 150 end
-	PaintTip(s, tipX, PAD, math.max(80, room - tipX - PAD - 4))
 
 	-- The words and the buttons under it.
 	local y = PAD + wellH + 6
 	local textW = sideBySide and (room - right - 16) or room
 	s.textW = textW
-	-- Wearing, the name and the shelf on one baseline, then the description.
+	-- Wearing and the name on one baseline, then the description.
 	s.eyebrow:ClearAllPoints()
 	s.eyebrow:SetPoint("BOTTOMLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H))
 	s.name:ClearAllPoints()
 	s.name:SetPoint("BOTTOMLEFT", s.eyebrow, "BOTTOMRIGHT", 6, 0)
-	s.shelf:ClearAllPoints()
-	s.shelf:SetPoint("BOTTOMLEFT", s.name, "BOTTOMRIGHT", 10, 0)
 	PlaceWords(s)
 	s.desc:ClearAllPoints()
 	s.desc:SetPoint("TOPLEFT", s, "TOPLEFT", MARGIN + 2, -(y + LINE_H + 2))
@@ -755,12 +973,9 @@ function Stage.Touch()
 	local s = stage
 	if not (s and s:IsShown()) then return end
 	Fill(s)
-	local pw = s.drawn or SAMPLE_W
-	s.pic:ClearAllPoints()
-	s.pic:SetPoint("TOP", s.well, "TOP", 0, -PAD)
 	PlaceWords(s)
 	PlaceNote(s)
-	return pw
+	return s.drawn
 end
 
 ---------------------------------------------------------------------------
@@ -830,12 +1045,13 @@ end
 -- the colours as they are now (Colour)
 ---------------------------------------------------------------------------
 
+-- In the order they are offered in.
 local REASONS = {
-	{ "owed", function() return L["Buffed me"] end },
 	{ "target", function() return L["My target"] end },
+	{ "owed", function() return L["Buffed me"] end },
+	{ "asked", function() return L["Asked in chat"] end },
 	{ "group", function() return L["My group"] end },
 	{ "nearby", function() return L["A passer-by"] end },
-	{ "asked", function() return L["Asked in chat"] end },
 }
 local LEGEND_ROW = 24
 
@@ -856,10 +1072,14 @@ KIND.legend = {
 		local p = P() or {}
 		local by = p.accentByReason ~= false
 		local mode = p.accentMode or "icon"
+		-- Where the look worn puts it, which for some is one place whatever is picked.
+		local kind = mode ~= "off" and ns.Looks.AccentKind(p.style)
+		if kind then mode = kind == "line" and "line" or "icon" end
 		local where = {
 			icon = L["Shown as a ring round the icon."],
 			stripe = L["Shown as a stripe on the left edge."],
 			both = L["Shown as a ring and a stripe."],
+			line = L["Shown on the words that say why."],
 			off = L["Shown nowhere."],
 		}
 		row.line:SetText((by and L["Each reason has its own colour."] or L["One colour for everybody."])
@@ -948,7 +1168,7 @@ KIND.placemap = {
 	end,
 	Refresh = function(row)
 		local p = P() or {}
-		row.hint:SetText(L["Click a place on the map. Move it, above, drags the real prompt."])
+		row.hint:SetText(L["Click a place on the map. Move, above, drags the real prompt."])
 		for i, preset in ipairs(ns.POSITION_PRESETS) do
 			local b = row.spots[i]
 			if not b then
@@ -1005,9 +1225,9 @@ KIND.placemap = {
 		row.prompt:SetPoint("TOPLEFT", row.screen, "TOPLEFT", l * w, -t * h)
 		row.prompt:SetSize(math.max(6, bw * w), math.max(4, bh * h))
 		row.hint:ClearAllPoints()
-		row.hint:SetPoint("TOPLEFT", row.screen, "BOTTOMLEFT", 0, -22)
+		row.hint:SetPoint("TOPLEFT", row.screen, "BOTTOMLEFT", 0, -8)
 		row.hint:SetWidth(width)
-		return h + 22 + math.ceil(W.TextHeight(row.hint)) + 6
+		return h + 8 + math.ceil(W.TextHeight(row.hint)) + 6
 	end,
 	Natural = function() return 200 end,
 }

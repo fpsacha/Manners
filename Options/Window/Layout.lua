@@ -294,6 +294,11 @@ local function ManyBuffs()
 	return type(buffs) == "table" and #buffs > 5 or nil
 end
 
+-- Whether the cure has a second button to give (CureFight.Pair), for the search.
+local function SecondCure()
+	return ns.CureFight ~= nil and ns.CureFight.Pair ~= nil and select(2, ns.CureFight.Pair()) ~= nil
+end
+
 -- Another control's label as it reads now, in gold, for a sentence that
 -- points at it (offNotes). Asked at paint time, when the model is built.
 local function NameOf(path)
@@ -984,22 +989,22 @@ ns.WindowLayout = {
 				-- page's whole width (spans): Use my class's look on each
 				-- character over it, then every look at once, shelf by shelf
 				-- (WidgetsTheme.lua, `dense`), a look tried on the prompt and named
-				-- on the stage under the pointer. Under it, the settings that go
-				-- with the look, headed by the chosen look's name (Earlier art and
-				-- its line only for a look that has one, the gryphons only on Glass).
+				-- on the stage under the pointer. Under it, what goes for whichever
+				-- look is worn (Earlier art and its line only for a look that has
+				-- one, the gryphons under it, only for Glass's).
 				{ key = "appearance.themes", items = {
 					"appearance.classLook",
 					{ "appearance.style", widget = "themes", dense = true },
 				} },
-				{ key = "appearance.lookOwn", header = "appearance.lookHeader", items = {
+				{ key = "appearance.lookOwn", title = L["For every look"], items = {
 					"appearance.classicArt",
 					"appearance.classicArtNote",
-					"appearance.gryphons",
+					{ "appearance.gryphons", indent = true },
 					"appearance.peekOnChange",
 				} },
-				-- Colour: the marker's colours by reason, then the panel's, and the
-				-- colours as they are now.
-				{ key = "appearance.colour", title = L["Colour by why they are offered"], items = {
+				-- Colour: the marker's colours by reason and what they are now, then
+				-- the panel's.
+				{ key = "appearance.colour", title = L["The colours"], items = {
 					"appearance.accentByReason",
 					-- With Colour marker, whatever else shows: Marker colour
 					-- follows on a row of its own while Colour marker by
@@ -1008,12 +1013,10 @@ ns.WindowLayout = {
 					"appearance.accentMode",
 					"appearance.accentColor",
 					"appearance.accentDead",
+					{ "appearance.legend", widget = "legend" },
 				} },
 				{ key = "appearance.panel", title = L["Panel"], items = {
 					"appearance.bgColor",
-				} },
-				{ key = "appearance.legendSec", title = L["The colours"], items = {
-					{ "appearance.legend", widget = "legend" },
 				} },
 				-- Text and words: the writing, then what it says.
 				{ key = "appearance.text", header = "appearance.textHeader", fold = true, items = {
@@ -1062,40 +1065,30 @@ ns.WindowLayout = {
 				{ key = "appearance.supplies", title = L["Consumables button"], items = {
 					"appearance.suppliesSize",
 				} },
-				-- Size and place. Moving the prompt: the button, with the ready-made
-				-- places over it. Lock position is not drawn (see unplaced): the
-				-- button reads and sets the same lock.
-				{ key = "appearance.where", title = L["Where it sits"], items = {
+				-- Size and place. Where: the ready-made places, the same on a small
+				-- map, and the numbers. Move is on the stage over the tabs, in view
+				-- all the time, so it is not drawn here again (see unplaced).
+				{ key = "appearance.where", title = L["On your screen"], items = {
 					"appearance.posPreset",
-					{ "appearance.move", big = true },
-					"appearance.moveInEditMode",
-				} },
-				{ key = "appearance.size", header = "appearance.posHeader", items = {
-					{ "appearance.scale", pair = true },
-					"appearance.alpha",
-				} },
-				-- The numbers of where the prompt sits and how big its pane is.
-				{ key = "appearance.exactPos", header = "advanced.exactPosHeader", fold = true, items = {
+					{ "appearance.screenMap", widget = "placemap" },
 					{ "advanced.x", widget = "number", pair = true },
 					{ "advanced.y", widget = "number" },
+					"appearance.moveInEditMode",
+				} },
+				{ key = "appearance.size", title = L["Size"], items = {
+					{ "appearance.scale", pair = true },
+					"appearance.alpha",
 					{ "appearance.width", pair = true },
 					"appearance.height",
 				} },
-				{ key = "appearance.mapSec", title = L["On your screen"], items = {
-					{ "appearance.screenMap", widget = "placemap" },
-				} },
 				-- Alerts: the flash, the sound, and a way to try them on the sample.
-				{ key = "appearance.attention", header = "appearance.attentionHeader", items = {
+				{ key = "appearance.attention", title = L["Alerts"], items = {
 					{ "appearance.flashStyle", pair = true },
 					"appearance.effects",
-				} },
-				{ key = "appearance.sound", header = "appearance.soundHeader", items = {
 					"appearance.soundEnabled",
 					{ "appearance.soundFile", indent = true },
 					{ "appearance.soundOwedOnly", indent = true },
 					"appearance.noSound",
-				} },
-				{ key = "appearance.tryOut", title = L["Try the alert"], items = {
 					{ "appearance.tryAlert", buttons = true, primary = true },
 				} },
 				-- The names waiting after the first, out of the icon's fold: the
@@ -1117,11 +1110,11 @@ ns.WindowLayout = {
 			noAll = true,
 			subpages = {
 				{ "appearance.themes", "appearance.lookOwn", title = L["Look"] },
-				{ "appearance.colour", "appearance.panel", "appearance.legendSec", title = L["Colour"] },
+				{ "appearance.colour", "appearance.panel", title = L["Colour"] },
 				{ "appearance.text", "appearance.wording", title = L["Text and words"] },
 				{ "appearance.icon", "appearance.keycapSec", "appearance.supplies", title = L["Icon and key"] },
-				{ "appearance.where", "appearance.size", "appearance.exactPos", "appearance.mapSec", title = L["Size and place"] },
-				{ "appearance.attention", "appearance.sound", "appearance.tryOut", title = L["Alerts"] },
+				{ "appearance.where", "appearance.size", title = L["Size and place"] },
+				{ "appearance.attention", title = L["Alerts"] },
 				{ "appearance.queue", title = L["Waiting list"] },
 				{ "appearance.hover", title = L["Tooltip"] },
 			},
@@ -1440,11 +1433,19 @@ ns.WindowLayout = {
 			end
 			return L["Needs %s ticked."]:format(NameOf("appearance.showIcon"))
 		end,
-		-- What only the three built-in looks draw.
+		-- What only some of the three built-in looks draw.
 		["appearance.iconFrame"] = function()
 			local p = ns.db and ns.db.profile and ns.db.profile.prompt
 			if p and p.showIcon == false then return nil end
-			return L["Only Glass, Framed and Minimal draw this."]
+			return L["Only Glass and Framed draw this."]
+		end,
+		-- A painting in its own colours; its earlier art, where it has one that is
+		-- drawn over a panel, takes the colour.
+		["appearance.bgColor"] = function()
+			local key = ns.db.profile.prompt.style
+			local why = L["This look keeps the colours it is painted in."]
+			if key == "minimal" or not ns.Looks.HasEarlierArt(key) or ns.Looks.EarlierShown(key) then return why end
+			return why .. " " .. L["Switch %s on to colour its panel."]:format(NameOf("appearance.classicArt"))
 		end,
 		["appearance.textShadow"] = L["Only Glass, Framed and Minimal draw this."],
 		-- Pets, a hunter's: the care goes by the switch of your own reminders, on
@@ -1658,6 +1659,8 @@ ns.WindowLayout = {
 		["who.ownApartMove"] = "who.ownApart",
 		["who.ownApartKey"] = "who.ownApart",
 		["appearance.suppliesSize"] = "who.ownApart",
+		-- Glass's gryphons, drawn only by its earlier art.
+		["appearance.gryphons"] = "appearance.classicArt",
 	},
 
 	-- What else a control of `parents` needs before its switch would show it:
@@ -1677,10 +1680,7 @@ ns.WindowLayout = {
 		["appearance.cureFightPeople"] = function()
 			return ns.CureLearned and ns.CureLearned() and not ns.CureNeed.TwoClicks()
 		end,
-		["appearance.cureFightEach"] = function()
-			local l = ns.CureFightSpells and ns.CureFightSpells()
-			return l ~= nil and l[2] ~= nil
-		end,
+		["appearance.cureFightEach"] = SecondCure,
 		["appearance.cureFightPlain"] = function()
 			local l = ns.CureFightKnown and ns.CureFightKnown()
 			return l ~= nil and l[2] ~= nil
@@ -1693,10 +1693,8 @@ ns.WindowLayout = {
 			local l = ns.CureFightKnown and ns.CureFightKnown()
 			return l ~= nil and l[2] ~= nil
 		end,
-		["appearance.cureFightKey2"] = function()
-			local l = ns.CureFightSpells and ns.CureFightSpells()
-			return l ~= nil and l[2] ~= nil
-		end,
+		["appearance.cureFightKey2"] = SecondCure,
+		["appearance.gryphons"] = function() return ns.db.profile.prompt.style == "glass" end,
 		["click.mixedLines"] = function()
 			local db = ns.db and ns.db.profile
 			return ns.InCharacter ~= nil and ns.InCharacter.Active(db and db.speech)
@@ -1759,6 +1757,14 @@ ns.WindowLayout = {
 		-- "Move" under its old key (appearance.locked): Look's first control is the
 		-- Move button already, the same one mode; this twin is for the fallback dialog.
 		["appearance.locked"] = true,
+		-- Move itself: a button of the stage pinned over Prompt look's tabs
+		-- (WidgetsStage.lua), always in view there.
+		["appearance.move"] = true,
+		-- The fallback dialog's headings over what now stands in one card each:
+		-- the size and the exact place, the flash and the sound, a look's own.
+		["appearance.posHeader"] = true, ["advanced.exactPosHeader"] = true,
+		["appearance.attentionHeader"] = true, ["appearance.soundHeader"] = true,
+		["appearance.lookHeader"] = true,
 		-- "Cures", "Asking for buffs" and "In battlegrounds and arenas", the
 		-- fallback dialog's headings: the window has a home for each, titled
 		-- (Resurrection and cures, Asking for a buff, When I hold back's own cards).
@@ -1774,8 +1780,7 @@ ns.WindowLayout = {
 		-- waiting list titles of their own.
 		["appearance.iconHeader"] = true,
 		-- "Style", the fallback dialog's heading over the looks: the window
-		-- heads the gallery Panel style and the look's own settings with its
-		-- name (appearance.lookHeader).
+		-- has the gallery and, under it, For every look.
 		["appearance.styleHeader"] = true,
 		-- "Messages in chat": Log every click joined Reporting a bug.
 		["diagnostics.chatHeader"] = true,

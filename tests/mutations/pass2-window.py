@@ -72,8 +72,8 @@ mutate("Modules/Combat/Cures.lua", "\treturn ns.CureFightSpells() ~= nil\n",
        "pass2-window: a cure switch offered with none learned",
        expect=P + "the cure's switch on Who to buff", script=S)
 
-mutate(LOOK, "\t\t\t\t\t\tlocal spell = list and list[1] and list[1].name\n",
-       '\t\t\t\t\t\tlocal spell = list and list[1] and list[1].name or ""\n',
+mutate(LOOK, "\t\t\t\t\t\tlocal _, spell = ns.CureFight.Face()\n",
+       '\t\t\t\t\t\tlocal spell = select(2, ns.CureFight.Face()) or ""\n',
        "pass2-window: the cure's key line names no spell",
        expect=P + "the cure key's line never names an empty spell", script=S)
 

@@ -1944,9 +1944,9 @@ mutate("Options/Diagnostics.lua",
 #     of these as well now, and it comes first in the file.
 mutate("Options/Look.lua",
        "hidden = function() return not InCombatLockdown() end,\n"
-       "\t\t\t\tname = \"|cffffd100\" .. L[\"In combat: changes here show once the fight ends.\"]",
+       "\t\t\t\tname = \"|cffffd100\" .. L[\"In a fight: what you change here counts once it ends.\"]",
        "hidden = function() return true end,\n"
-       "\t\t\t\tname = \"|cffffd100\" .. L[\"In combat: changes here show once the fight ends.\"]",
+       "\t\t\t\tname = \"|cffffd100\" .. L[\"In a fight: what you change here counts once it ends.\"]",
        "a frozen tab that looks like a working one",
        expect="in combat, and the tab reads as though everything on it works",
        script="runscenarios.py")

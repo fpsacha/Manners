@@ -164,7 +164,7 @@ do
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
 		local text = UI.strip.combat
-		if not (type(text) == "string" and text:find(ns.L["In combat: changes here show once the fight ends."], 1, true)) then
+		if not (type(text) == "string" and text:find(ns.L["In a fight: what you change here counts once it ends."], 1, true)) then
 			fail(scenario, "in a fight the page shows no line (" .. tostring(text) .. ")")
 		end
 		Mock.inCombat = false

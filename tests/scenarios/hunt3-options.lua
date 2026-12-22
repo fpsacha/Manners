@@ -1,7 +1,7 @@
 -- The third bug hunt, on the launcher and the options page: Never offer from
 -- the menu taking the person off the prompt, the tooltip and Who's next owning
 -- up to a prompt a fight is holding, the lock and the mount named where they
--- keep the prompt away, the snooze note while unlocked, End the preview that
+-- keep the prompt away, the snooze note while unlocked, Hide preview that
 -- never starts one, and Let this favour go only where there is a favour.
 --
 -- Every scenario name starts with "hunt3-options:" so the mutations in
@@ -213,7 +213,7 @@ do
 				if tip:find("no prompt until then", 1, true) then
 					fail(scenario, "snoozed in a fight, the tooltip denies the prompt it holds: " .. tip)
 				end
-				if not tip:find("Held in combat", 1, true) or not tip:find("On the prompt", 1, true) then
+				if not tip:find("Held for this fight", 1, true) or not tip:find("On the prompt", 1, true) then
 					fail(scenario, "snoozed in a fight, the tooltip does not name the held prompt: " .. tip)
 				end
 				if tip:find("Next:", 1, true) then
@@ -425,7 +425,7 @@ end
 
 -- ------------------------------------------------------------------ options-5
 -- The menu is built once when it opens. A preview that timed out under it left
--- "End the preview" on screen, and clicking it started a new one.
+-- "Hide preview" on screen, and clicking it started a new one.
 Mock.reset()
 do
 	local scenario = "hunt3-options: end the preview never starts one"
@@ -440,9 +440,9 @@ do
 		else
 			local ok, err = pcall(withMenu, function(rightClick)
 				local menu = rightClick()
-				local stop = child(menu, "^End the preview$")
+				local stop = child(menu, "^Hide preview$")
 				if not stop then
-					fail(scenario, "SKIPPED -- the menu has no End the preview: " .. texts(menu))
+					fail(scenario, "SKIPPED -- the menu has no Hide preview: " .. texts(menu))
 					return
 				end
 				Mock.advance(30)
@@ -454,17 +454,17 @@ do
 				Mock.printed = {}
 				stop.fn()
 				if ns.Prompt:InTest() then
-					fail(scenario, "End the preview, clicked after it had ended, started a new one: " .. said())
+					fail(scenario, "Hide preview, clicked after it had ended, started a new one: " .. said())
 					ns.Prompt:ExitTest()
 				end
-				-- And the other way round: Preview the prompt clicked over a
+				-- And the other way round: Show the prompt clicked over a
 				-- preview started since the menu opened does not end it.
-				local start = child(rightClick(), "^Preview the prompt")
+				local start = child(rightClick(), "^Show the prompt")
 				ns.addon:HandleSlash("test")
 				if start and ns.Prompt:InTest() then
 					start.fn()
 					if not ns.Prompt:InTest() then
-						fail(scenario, "Preview the prompt, clicked over a running preview, ended it")
+						fail(scenario, "Show the prompt, clicked over a running preview, ended it")
 					end
 				end
 				ns.Prompt:ExitTest()

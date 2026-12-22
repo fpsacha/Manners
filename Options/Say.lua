@@ -80,7 +80,7 @@ function Page.BuildSpeechTab()
 				order = 0.5,
 				fontSize = "medium",
 				hidden = function() return not InCombatLockdown() end,
-				name = "|cffffd100" .. L["In combat: changes here apply once the fight ends."] .. "|r\n",
+				name = "|cffffd100" .. L["In a fight: what you change here counts once it ends."] .. "|r\n",
 			},
 
 			-- The same line for Quiet times (layout.lua counts a strip path as a
@@ -92,7 +92,7 @@ function Page.BuildSpeechTab()
 				order = 0.51,
 				fontSize = "medium",
 				hidden = function() return not InCombatLockdown() or not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end,
-				name = "|cffffd100" .. L["In combat: changes here apply once the fight ends."] .. "|r\n",
+				name = "|cffffd100" .. L["In a fight: what you change here counts once it ends."] .. "|r\n",
 			},
 
 			speechHeader = { type = "header", name = L["Thanks and speech"], order = 10 },

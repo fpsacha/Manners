@@ -287,64 +287,54 @@ for _, case in ipairs({ "on", "off", "snoozed" }) do
 end
 
 -- ------------------------------------------------------------------ Look
--- The page leads, after the gallery of looks (its own section, above), with the
--- control, big, the places beside it, and does not draw Lock position: the
--- button reads and writes the same lock.
+-- The control is on the stage pinned over the page's tabs, in view whatever tab is
+-- open, and the page draws it nowhere else: neither it nor Lock position, which is
+-- the same lock. The places lead Size and place, the map of them after the list.
 do
-	local scenario = "hunt30-move: Look leads with a big Move the prompt button, the places beside it"
+	local scenario = "hunt30-move: Move stands over Look's tabs, once, and the places lead Size and place"
 	with(scenario, "MAGE", function(ns, UI)
 		local list, sections = H.pagePaths(ns, "appearance")
 		list = list or {}
-		-- The Look tab's sections come first (the look's own settings, the
-		-- gallery), the colours, the text and the icon after them: the places
-		-- are the Size and place tab's first section, the button under them.
 		while list[1] and sections[list[1]].key ~= "appearance.where" do table.remove(list, 1) end
-		if list[1] ~= "appearance.posPreset" or list[2] ~= "appearance.move" then
+		if list[1] ~= "appearance.posPreset" or list[2] ~= "appearance.screenMap" then
 			fail(scenario, ("Look's place section begins %s, %s"):format(tostring(list[1]), tostring(list[2])))
 		end
-		if H.placedOn(ns, "appearance.locked") then
-			fail(scenario, "Lock position is still drawn on a page, beside a button that is the same switch")
-		end
-		if not (ns.WindowLayout.unplaced or {})["appearance.locked"] then
-			fail(scenario, "Lock position is drawn nowhere and is not said to be")
-		end
-		ns.OpenOptions("appearance", true)
-		UI.Reveal("appearance.move")
-		local move, places = UI.Where("appearance.move"), UI.Where("appearance.posPreset")
-		if not (UI.RowShown("appearance.move") and UI.RowShown("appearance.posPreset")) then
-			fail(scenario, "the button or the places are not shown on Look")
-			return
-		end
-		-- The button and the places share one section, Where it sits.
-		if move.sec.key ~= "appearance.where" or places.sec ~= move.sec then
-			fail(scenario, "the button and the places are not the page's first section")
-		end
-		-- The big button has a row of its own, under the places, as the mock-up has it.
-		if not (move.e.y >= places.e.y + places.e.h or (places.e.x > move.e.x and math.abs(places.e.y - move.e.y) < move.e.h)) then
-			fail(scenario, "the places are not over or beside the button")
-		end
-		local button = move.e.row.button
-		if not (button and button:GetHeight() >= 40) then
-			fail(scenario, "the button is not big: " .. tostring(button and button:GetHeight()))
-		end
-		if label(button) ~= "Move" then fail(scenario, "the button reads " .. tostring(label(button))) end
-		for _, path in ipairs(list) do
-			local where = UI.Where(path)
-			if path ~= "appearance.posPreset" and where and UI.RowShown(path) and where.sec == move.sec
-				and where.e.y + (where.e.row.fieldTop or 0) < move.e.y then
-				fail(scenario, path .. " is drawn above the button")
+		for _, path in ipairs({ "appearance.move", "appearance.locked" }) do
+			if H.placedOn(ns, path) then
+				fail(scenario, path .. " is drawn on a page, under a button that is the same switch")
+			end
+			if not (ns.WindowLayout.unplaced or {})[path] then
+				fail(scenario, path .. " is drawn on no page and is not said to be")
 			end
 		end
+		ns.OpenOptions("appearance", true)
+		local stage = ns.WindowStage.Frame()
+		for _, sub in ipairs(UI.SubsShown("appearance")) do
+			UI.ShowSub("appearance", sub.key)
+			if not (stage:IsShown() and stage.move:IsShown() and stage.move:IsEnabled()) then
+				fail(scenario, "no Move over the tab " .. sub.key)
+			end
+		end
+		if label(stage.move) ~= "Move" then fail(scenario, "the button reads " .. tostring(label(stage.move))) end
 
 		-- It is the same control as Home's: pressed, it opens the one move mode and
 		-- the window steps aside; Done locks and brings the window back on Look.
-		press(button)
+		press(stage.move)
 		if ns.db.profile.prompt.locked ~= false then fail(scenario, "pressing the button did not unlock") end
-		if not ns.PromptMove.Active() then fail(scenario, "pressing the button opened no move mode") end
+		if not ns.PromptMove.Active() then fail(scenario, "pressing the button opened no move mode") return end
 		ns.Mover.Bar(true).done:GetScript("OnClick")(ns.Mover.Bar(true).done)
 		if ns.db.profile.prompt.locked ~= true then fail(scenario, "Done did not lock") end
 		if not (ns.OptionsOpen() and UI.page == "appearance") then fail(scenario, "Done did not come back to Look") end
 		ns.Prompt:ExitTest()
+
+		-- The combat card's own Move is the big one its page leads with.
+		ns.OpenOptions("combat", true)
+		UI.Reveal("appearance.combatActionMove")
+		local w = UI.Where("appearance.combatActionMove")
+		local big = w and w.e.row and w.e.row.button
+		if not (big and big:GetHeight() >= 40) then
+			fail(scenario, "the combat card's Move is not big: " .. tostring(big and big:GetHeight()))
+		end
 	end)
 end
 
@@ -365,7 +355,7 @@ do
 			if option.name ~= "Move" then fail(scenario, "it reads " .. tostring(option.name)) end
 			option.func({})
 			if p.locked ~= false then fail(scenario, "the button did not open the move") end
-			if not option.desc({}):find("Done or Escape ends the move", 1, true) then
+			if not option.desc({}):find("Done or Escape brings you back here", 1, true) then
 				fail(scenario, "its tooltip reads " .. option.desc({}))
 			end
 			ns.addon:HandleSlash("lock")

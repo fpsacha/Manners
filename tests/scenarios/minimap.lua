@@ -243,7 +243,7 @@ do
 				end
 				local enable = child(menu, "^Enable$")
 				local snooze = child(menu, "^Snooze$")
-				local preview = child(menu, "^Preview the prompt")
+				local preview = child(menu, "^Show the prompt")
 				local ledger = child(menu, "^Open the ledger$")
 				local next = child(menu, "^Who's next$")
 				local prompt = child(menu, "^Prompt$")
@@ -270,7 +270,7 @@ do
 				end
 				shape = table.concat(shape, " / ")
 				local want = "Manners / Enable / Snooze / | / Who's next / Ask for my missing buffs now / Open the ledger / Show a small box with my buffs given / | / "
-					.. "Preview the prompt / Prompt / Show what Manners is doing in my chat window / Hide all Manners messages in my chat window / Profiles / | / Report a bug / Mark this moment / Options / Hide the minimap button"
+					.. "Show the prompt / Prompt / Show what Manners is doing in my chat window / Hide all Manners messages in my chat window / Profiles / | / Report a bug / Mark this moment / Options / Hide the minimap button"
 				if shape ~= want then
 					fail(scenario, "the menu is not grouped as it should be: " .. shape)
 				end
@@ -492,7 +492,7 @@ do
 				local held = {
 					["Locked"] = prompt and child(prompt, "^Locked"),
 					["Reset position"] = prompt and child(prompt, "^Reset position"),
-					["Preview the prompt"] = child(menu, "^Preview the prompt"),
+					["Show the prompt"] = child(menu, "^Show the prompt"),
 					["the Healer profile"] = child(child(menu, "^Profiles$"), "^Healer"),
 				}
 				for name, entry in pairs(held) do
@@ -523,7 +523,7 @@ do
 					fail(scenario, "a profile was switched in a fight")
 					ns.db:SetProfile("Default")
 				end
-				if not said():find("after the fight", 1, true) then
+				if not said():find("until the fight ends", 1, true) then
 					fail(scenario, "a held entry clicked in a fight said nothing: " .. said())
 				end
 
@@ -724,14 +724,14 @@ do
 					fail(scenario, "the tooltip has no click hint \"" .. hint .. "\": " .. tip)
 				end
 			end
-			if tip:find("Held in combat", 1, true) then
+			if tip:find("Held for this fight", 1, true) then
 				fail(scenario, "the tooltip says the prompt is held out of a fight")
 			end
 
 			Mock.inCombat = true
 			tip = tooltipLines() or ""
 			Mock.inCombat = false
-			if not tip:find("Held in combat", 1, true) then
+			if not tip:find("Held for this fight", 1, true) then
 				fail(scenario, "the tooltip does not say the prompt is held in a fight: " .. tip)
 			end
 			-- And not with no prompt up, where it describes one nobody can see.
@@ -741,7 +741,7 @@ do
 			tip = tooltipLines() or ""
 			Mock.inCombat = false
 			ns.Prompt.Showing = realShowing
-			if tip:find("Held in combat", 1, true) then
+			if tip:find("Held for this fight", 1, true) then
 				fail(scenario, "the tooltip says a prompt is held in a fight with no prompt up: " .. tip)
 			end
 
@@ -1028,7 +1028,7 @@ do
 				Mock.inCombat = true
 				Mock.printed = {}
 				move.fn()
-				if not said():find("after the fight", 1, true) then fail(scenario, "in a fight Move says nothing") end
+				if not said():find("until the fight ends", 1, true) then fail(scenario, "in a fight Move says nothing") end
 				local held = child(child(rightClick(), "^Prompt$"), "^Move ")
 				Mock.inCombat = false
 				if began ~= 1 then fail(scenario, "Move began a move in a fight") end

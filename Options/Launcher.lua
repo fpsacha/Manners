@@ -484,7 +484,7 @@ local function FillLauncherTooltip(tooltip)
 		-- "watching" alone would promise a prompt that follows the queue. Only
 		-- while there is a prompt up to be held.
 		if showing and InCombatLockdown() then
-			tooltip:AddLine(L["Held in combat -- the prompt moves on once the fight ends."], 1, 0.82, 0, true)
+			tooltip:AddLine(L["Held for this fight -- the prompt moves on once it ends."], 1, 0.82, 0, true)
 		end
 
 		-- The favours first: they are what the launcher's own text counts, so a
@@ -594,7 +594,7 @@ end
 local function ActOutOfCombat(fn)
 	return function()
 		if InCombatLockdown() then
-			ns.addon:Print(L["that has to wait until after the fight -- the prompt cannot be moved or changed in combat."])
+			ns.addon:Print(L["that has to wait until the fight ends."])
 			return
 		end
 		ns.Guard("minimap menu", fn)
@@ -948,7 +948,7 @@ local function FillLauncherMenu(root)
 	-- preview can time out under it while /manners test is a toggle.
 	local preview
 	if inTest then
-		preview = root:CreateButton(L["End the preview"], Act(function()
+		preview = root:CreateButton(L["Hide preview"], Act(function()
 			if ns.Prompt:InTest() then
 				ns.addon:HandleSlash("test")
 			else
@@ -956,7 +956,7 @@ local function FillLauncherMenu(root)
 			end
 		end))
 	else
-		preview = root:CreateButton(FightLabel(L["Preview the prompt"], fight), Act(function()
+		preview = root:CreateButton(FightLabel(L["Show the prompt"], fight), Act(function()
 			if not ns.Prompt:InTest() then ns.addon:HandleSlash("test") end
 		end))
 	end

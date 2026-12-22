@@ -314,12 +314,10 @@ Looks.FOR_CLASS = {
 	forge = "WARRIOR", priest = "PRIEST", rogue = "ROGUE", monk = "MONK", demonhunter = "DEMONHUNTER",
 	evoker = "EVOKER",
 }
--- The looks first shipped in the release under way: their cards wear a small
--- New. Emptied when the next release begins.
-Looks.NEW = {
-	firemage = true, priest = true, rogue = true, monk = true, demonhunter = true, evoker = true,
-	ghost = true, hairline = true, pill = true, slate = true, outline = true,
-}
+-- The looks first shipped in the release under way ({ firemage = true }): their
+-- cards wear a small New. Emptied when the next release begins (RELEASING.md;
+-- tests/scenarios/third-page-look.lua holds it to the newest notes).
+Looks.NEW = {}
 local CATEGORY, SHELF, RANK = {}, {}, {}
 for i, cat in ipairs(Looks.CATEGORIES) do
 	RANK[cat] = i
@@ -353,6 +351,37 @@ end
 -- it out for them (tests/scenarios/hunt38-picker.lua holds this list to what the
 -- looks draw). A look that reads the setting is not here.
 Looks.roundAlways = { toast = true, ribbon = true, letter = true, archmage = true, lightbringer = true, fel = true, wild = true, frost = true, warchief = true, gearworks = true, ebon = true }
+
+-- The painted looks that mix the panel colour (prompt.bgColor) into their
+-- painting, for the options page: every other painting keeps the colours it was
+-- painted in, and there the switch is greyed, with why. "list": only the sheet
+-- under its waiting list takes it. tests/scenarios/third-page-look.lua holds this
+-- to what the looks draw.
+Looks.tintsPanel = { letter = true, warchief = true, gearworks = true, frost = true, archmage = true, fel = true,
+	wild = true, lightbringer = true, stormcaller = true, ebon = true, leather = true, forge = true, ribbon = "list" }
+
+-- Whether the panel colour shows on the prompt in this look, with these settings.
+-- A look's earlier art is drawn over a plain panel in that colour; Minimal has none.
+function Looks.TakesPanelColour(key, p)
+	if key == "minimal" then return false end
+	if Looks.EarlierShown(key) or Looks.PutAway(key) then return true end
+	local tints = Looks.tintsPanel[key]
+	if tints == "list" then return p.showQueue == true end
+	return tints == true
+end
+
+-- A look that draws the reason's colour in one place of its own, whatever Put the
+-- colour on picks beyond None: "ring" round the icon, or "line", the words that say
+-- why (the plain looks; Forge's, over its glowing slot). Nil for a look with all four
+-- choices, as Leather and Gearworks have under Earlier art.
+local ONE_ACCENT = { toast = "ring", forge = "line" }
+local ONE_PAINTED = { leather = "ring", gearworks = "ring" }
+function Looks.AccentKind(key)
+	local look = Looks.Get(key)
+	if not look then return nil end
+	if look.paintedOnly then return "line" end
+	return ONE_ACCENT[look.key] or not Looks.EarlierShown(key) and ONE_PAINTED[look.key] or nil
+end
 
 -- A DRESSING: more art over one of the three looks Prompt/Panel.lua draws
 -- (Looks/Glass.lua, over the glass). Panel.lua lays its own look out as ever
@@ -400,7 +429,8 @@ end
 function Looks.DrawsKey(key)
 	local look = Looks.Get(key)
 	local data = ns.PaintedData and ns.PaintedData[key]
-	if data and (Looks.list[key] and Looks.list[key].paintedOnly or not Looks.EarlierShown(key)) then return true end
+	if data and (Looks.list[key] and Looks.list[key].paintedOnly
+		or not (Looks.EarlierShown(key) or Looks.PutAway(key))) then return true end
 	return look ~= nil and type(look.KeyLabel) == "function"
 end
 
@@ -701,6 +731,16 @@ function Looks.EarlierShown(key)
 	return p ~= nil and p.classicArt == true and Looks.HasEarlierArt(key)
 end
 
+-- Whether a look draws its earlier art with Earlier art off, its painting not fitting
+-- the prompt's Width and Height (Framed's and Minimal's own rule, Prompt/Panel.lua's
+-- Fits). Of the prompt alone: the gallery's cards and the combat cards have a shape of
+-- their own, and go by EarlierShown.
+function Looks.PutAway(key)
+	local p = ns.db and ns.db.profile and ns.db.profile.prompt
+	local dress = Looks.Dress(key)
+	return p ~= nil and not p.classicArt and dress ~= nil and dress.Fits ~= nil and not dress:Fits(p)
+end
+
 -- Every look for the dropdown, one flat list, sorted by category and then
 -- within it (the picker's shelves, then `order`), each by its label.
 function Looks.Choices(withCombat)
@@ -793,6 +833,14 @@ function Looks.PreviewFile(key)
 	if not Looks.previews[key] then return nil end
 	if Earlier(key) then return "Interface\\AddOns\\Manners\\Textures\\Previews\\Preview_" .. key .. "_earlier" end
 	return "Interface\\AddOns\\Manners\\Textures\\Previews\\Preview_" .. key
+end
+
+-- The picture of a look's earlier art, the icon's place in it and its two lines, for
+-- a prompt that wears it with the switch off (PutAway).
+function Looks.PreviewEarlier(key)
+	if not Looks.previewsEarlier[key] then return nil end
+	return "Interface\\AddOns\\Manners\\Textures\\Previews\\Preview_" .. key .. "_earlier",
+		Looks.previewIconEarlier[key], Looks.previewTextEarlier[key]
 end
 
 -- The icon's place in a look's picture, or nil for a look without one.

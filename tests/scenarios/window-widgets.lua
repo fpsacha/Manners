@@ -73,7 +73,9 @@ do
 		Mock.advance(2)
 		if settle(ns, 0.3) ~= 1 then fail(scenario, "letting go of Scale left the window at " .. ns.OptionsWindow:GetAlpha()) end
 
-		-- The colours stand with the chosen look's own settings, open.
+		-- Frost Mage takes a panel colour; the painted Glass keeps its own.
+		ns.db.profile.prompt.style = "frost"
+		ns.RefreshOptionsDisplay()
 		UI.Reveal("appearance.bgColor")
 		local colour = UI.RowFor("appearance.bgColor")
 		if not (colour and colour.hit and UI.RowShown("appearance.bgColor")) then

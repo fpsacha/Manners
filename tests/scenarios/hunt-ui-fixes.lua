@@ -126,6 +126,8 @@ for _, control in ipairs({
 		local classic, move, value = pickerOf(ns)
 		local P = ns.db.profile.prompt
 		P.accentByReason = false
+		-- A look that takes a panel colour: the painted Glass keeps its own.
+		P.style = "frost"
 		P[control.key] = { control.start[1], control.start[2], control.start[3], control.start[4] }
 		local alpha = control.start[4]
 		ns.Prompt:ApplyStyle()
@@ -183,6 +185,7 @@ for _, flavour in ipairs(ALL) do
 		pickerOf(ns)
 		local P = ns.db.profile.prompt
 		local alpha = 0.3
+		P.style = "frost"
 		P.bgColor = { 0.04, 0.04, 0.06, alpha }
 		ns.Prompt:ApplyStyle()
 		UI.Refresh()
@@ -212,6 +215,7 @@ for _, flavour in ipairs(ALL) do
 	appearance(scenario, flavour, function(ns, UI)
 		local classic, move, value = pickerOf(ns)
 		local P = ns.db.profile.prompt
+		P.style = "frost"
 		P.bgColor = { 0.04, 0.04, 0.06, 0.88 }
 		P.fontColor = { 1, 1, 1, 0.7 }
 		ns.Prompt:ApplyStyle()

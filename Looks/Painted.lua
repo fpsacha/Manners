@@ -333,31 +333,35 @@ local function ShowKeycap(look)
 	if not up and art.on and look.keyText then look.keyText:Hide() end
 end
 
--- How far Icon size scales the icon in a painted socket: its default of 30
--- fills the socket as painted. The socket follows the prompt's height by
--- itself, so on a low prompt, where the slider stops short of 30, the most it
--- allows (ns.IconCeiling) fills it.
-function Painted.IconScale(p)
-	local asked = tonumber(p and p.iconSize)
-	if not asked or asked <= 0 then return 1 end
-	return math.max(0.5, math.min(1.25, asked / math.min(30, ns.IconCeiling(p))))
+-- How wide the icon is in a painted socket: `fill` of its hole at the default Icon
+-- size, smaller or larger as the setting says, never past the hole. An icon held
+-- down only by a small prompt (ns.IconCeiling) fills the socket as the default does.
+-- `fixed`: a look that says its own size has the slider greyed out, so it is not read.
+-- The framed and minimal paintings (Prompt/Panel.lua) and the options' sample ask it too.
+function Painted.IconSize(p, g, fill, fixed)
+	local size = 2 * g.socketR * (fill or ICON_FILL)
+	local asked = not fixed and tonumber(p and p.iconSize)
+	if asked and asked > 0 then
+		local most = ns.IconCeiling(p)
+		local scale = math.max(0.5, math.min(1.25, math.min(asked, most) / math.min(30, most)))
+		size = math.min(2 * g.socketR, size * scale)
+	end
+	return size
 end
 
 -- The icon's size on a look whose painting sets it whatever the slider says
 -- (its IconSize, which the options page quotes), or nil under Earlier art.
-function Painted.IconSize(look, p)
+function Painted.OwnIconSize(look, p)
 	local d = ns.PaintedData and ns.PaintedData[look.key]
 	if not d or p.classicArt then return nil end
 	local g = Painted.Layout(d, p.width or 220, p.height or 44, p.fontSize)
-	return math.floor(2 * g.socketR * (look.paintedIconFill or ICON_FILL) + 0.5)
+	return math.floor(Painted.IconSize(p, g, look.paintedIconFill, true) + 0.5)
 end
 
 -- The live spell icon in the socket; its shape (a mask) is the look's own, by
--- its own rule about "Round the icon off". A look that says its own size
--- (IconSize) has the slider greyed out, so it is not read there either.
+-- its own rule about "Round the icon off".
 local function PlaceIcon(look, kit, g, p)
-	local size = 2 * g.socketR * (look.paintedIconFill or ICON_FILL)
-	if not look.IconSize then size = math.min(2 * g.socketR, size * Painted.IconScale(p)) end
+	local size = Painted.IconSize(p, g, look.paintedIconFill, look.IconSize ~= nil)
 	g.iconSize = size
 	local icon = kit.icon
 	icon:ClearAllPoints()

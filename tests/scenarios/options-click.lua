@@ -351,7 +351,7 @@ do
 		Mock.inCombat = true
 		if not shown(notice) then
 			fail(scenario, "the combat notice is hidden in a fight")
-		elseif not optionText(notice.name):find("In combat: changes here apply once the fight ends.", 1, true) then
+		elseif not optionText(notice.name):find("In a fight: what you change here counts once it ends.", 1, true) then
 			fail(scenario, "the combat notice reads: " .. optionText(notice.name))
 		end
 		Mock.inCombat = false

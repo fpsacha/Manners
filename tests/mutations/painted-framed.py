@@ -26,8 +26,8 @@ mutate(P,
        expect="look-glass: Gryphons at the ends takes them away", script=S)
 
 mutate(P,
-       "\t\t\tif g and g.unit < p.height * SMALLEST then g = nil end\n",
-       "",
+       "\t\t\tlocal g = (not p.classicArt and self:Fits(p)) and Painted.Layout(",
+       "\t\t\tlocal g = (not p.classicArt) and Painted.Layout(",
        "painted-framed: a prompt too narrow has the painting drawn smaller, off the words",
        expect="painted-framed: the pieces follow the prompt's size and meet", script=S)
 

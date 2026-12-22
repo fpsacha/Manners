@@ -1067,7 +1067,7 @@ do
 	local SMALLEST = 0.9
 	-- The well's luminance at its brightest under an outcome's wash.
 	local WASH_HI = 0.06
-	local Framed = (d and Painted) and Looks.RegisterDress("framed", {}) or nil
+	local Framed = (d and Painted) and Looks.RegisterDress("framed", { paintedIconFill = ICON_FILL }) or nil
 
 	local function Box(t, x0, y0, x1, y1)
 		t:ClearAllPoints()
@@ -1092,6 +1092,14 @@ do
 		Framed.ground = { grey, grey, grey, 1 }
 
 		function Framed:Wanted(p) return not p.classicArt end
+
+		-- A prompt too narrow for the painting at its height would have it
+		-- drawn smaller than the prompt, and the words, which the framed look
+		-- lays from the prompt's own edges, off its well: the earlier art there.
+		-- The options ask the same (Looks.PutAway).
+		function Framed:Fits(p)
+			return Painted.Layout(d, p.width, p.height, p.fontSize).unit >= p.height * SMALLEST
+		end
 
 		function Framed:Build(kit)
 			self.kit = kit
@@ -1120,16 +1128,12 @@ do
 		end
 
 		-- Before the words are styled: where the painting lies at these
-		-- settings (nil under Earlier art), the chip on the keycap's place (left
+		-- settings (nil under Earlier art, or where it does not fit), the chip on the keycap's place (left
 		-- of the keycap while it is up), and the ground the words read against.
 		-- The lines' room is counted from a width that ends where the words must
 		-- stop, the chip's room taken off the same width.
 		function Framed:Ground(p, chipWidth, textX, chipRoom)
-			local g = (not p.classicArt) and Painted.Layout(d, p.width, p.height, p.fontSize) or nil
-			-- A prompt too narrow for the painting at its height would have it
-			-- drawn smaller than the prompt, and the words, which the framed look
-			-- lays from the prompt's own edges, off its well: the earlier art there.
-			if g and g.unit < p.height * SMALLEST then g = nil end
+			local g = (not p.classicArt and self:Fits(p)) and Painted.Layout(d, p.width, p.height, p.fontSize) or nil
 			self.g = g
 			if not g then return p, textX, chipRoom end
 			local choice = p.keycap
@@ -1176,7 +1180,7 @@ do
 		-- The icon in the socket's hole, the bezel on its rim, and the light
 		-- round the icon held to the room the socket has.
 		function Framed:Socket(p, g)
-			local size = math.min(2 * g.socketR, 2 * g.socketR * ICON_FILL * Painted.IconScale(p))
+			local size = Painted.IconSize(p, g, ICON_FILL)
 			R.icon:ClearAllPoints()
 			R.icon:SetSize(size, size)
 			R.icon:SetPoint("CENTER", R.art, "TOPLEFT", g.socketX, -g.socketY)
@@ -1476,7 +1480,7 @@ do
 	local FIGHT_TONE = 0.86
 	-- The smallest the painting's core may be drawn against the prompt's height.
 	local SMALLEST = 0.9
-	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line }) or nil
+	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line, paintedIconFill = ICON_FILL }) or nil
 
 	local function Box(t, x0, y0, x1, y1)
 		t:ClearAllPoints()
@@ -1488,8 +1492,9 @@ do
 		-- Not under Earlier art, nor on a prompt too narrow for the painting at
 		-- its height (it would be drawn smaller than the prompt and the lines,
 		-- laid from the prompt's own height, off its pane): the hairline there.
-		function Minimal:Wanted(p)
-			if p.classicArt then return false end
+		function Minimal:Wanted(p) return not p.classicArt and self:Fits(p) end
+
+		function Minimal:Fits(p)
 			return Painted.Layout(d, p.width, p.height, p.fontSize).unit >= p.height * SMALLEST
 		end
 
@@ -1563,7 +1568,7 @@ do
 		-- The icon in the socket inside its hairline rim, and the light round it
 		-- held to the room the socket has. No bezel: the painted rim is the frame.
 		function Minimal:Socket(p, g)
-			local size = math.min(2 * g.socketR, 2 * g.socketR * ICON_FILL * Painted.IconScale(p))
+			local size = Painted.IconSize(p, g, ICON_FILL)
 			R.icon:ClearAllPoints()
 			R.icon:SetSize(size, size)
 			R.icon:SetPoint("CENTER", R.art, "TOPLEFT", g.socketX, -g.socketY)

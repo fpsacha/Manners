@@ -177,7 +177,8 @@ end
 
 -- ------------------------------------------------------------------ 3
 -- Everything Show spell icon governs is indented straight under it, so it is
--- not drawn while the icon is off; the gryphons, which go by the look, stay.
+-- not drawn while the icon is off; the gryphons, which go by the look and its
+-- earlier art, stay.
 do
 	local scenario = P .. "with Show spell icon off, its sub-options are not drawn"
 	session(scenario, "MAGE", "appearance", function(ns, UI)
@@ -194,7 +195,11 @@ do
 		for _, path in ipairs(governed) do
 			if not shown(path) then fail(scenario, "SKIPPED -- " .. path .. " is not drawn with the icon on") end
 		end
+		-- Glass's gryphons are its earlier art's, so that is on for this one.
+		prompt.classicArt = true
+		ns.RefreshOptionsDisplay()
 		local gryphons = shown("appearance.gryphons")
+		if not gryphons then fail(scenario, "SKIPPED -- no gryphons with Glass's earlier art") end
 		prompt.showIcon = false
 		ns.RefreshOptionsDisplay()
 		for _, path in ipairs(governed) do
@@ -204,7 +209,9 @@ do
 			fail(scenario, "Gryphons at the ends went with the icon, which does not govern it")
 		end
 		local w = UI.Where("appearance.gryphons")
-		if w and w.e.parent then fail(scenario, "Gryphons at the ends is indented under " .. tostring(w.e.parent.path)) end
+		if not (w and w.e.x > UI.Where("appearance.classicArt").e.x) then
+			fail(scenario, "Gryphons at the ends is not indented under Earlier art")
+		end
 	end)
 end
 

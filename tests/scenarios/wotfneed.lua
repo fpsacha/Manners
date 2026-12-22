@@ -240,7 +240,7 @@ with("wotfneed: the switch's tooltip says when it shows", function(ns, scenario)
 	local switch = option(ns, "breakFree")
 	if not switch then fail(scenario, "no switch") return end
 	local desc = type(switch.desc) == "function" and switch.desc() or switch.desc
-	if type(desc) ~= "string" or not desc:find("whenever you lose control of your character", 1, true) then
+	if type(desc) ~= "string" or not desc:find("or lose control in a fight and the game does not say why", 1, true) then
 		fail(scenario, "the switch's tooltip reads " .. tostring(desc))
 	end
 end)

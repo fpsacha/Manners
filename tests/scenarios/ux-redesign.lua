@@ -293,13 +293,13 @@ do
 	end)
 end
 
--- 18: the place section of Look is headed as the studio's mock-up has it.
+-- 18: the place section of Look is not headed with the name of its first control.
 do
-	local scenario = "ux-redesign: Look's place section is titled Where it sits"
+	local scenario = "ux-redesign: Look's place section is titled On your screen"
 	session(scenario, { page = "appearance" }, function(ns, UI)
 		local _, sec, _, s = placed(UI, "appearance.posPreset")
-		if not (sec == "appearance.where" and s and s.def.title == ns.L["Where it sits"]) then
-			fail(scenario, "the section over Where it sits is not titled Where it sits")
+		if not (sec == "appearance.where" and s and s.def.title == ns.L["On your screen"]) then
+			fail(scenario, "the section over Where it sits is not titled On your screen")
 		end
 	end)
 end

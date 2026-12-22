@@ -487,7 +487,7 @@ mutate("Options/Look.lua",
        script="runscenarios.py")
 
 mutate(TOAST,
-       "\treturn ns.Looks.Painted.IconSize(Toast, p) or math.floor(icon + 0.5)\n",
+       "\treturn ns.Looks.Painted.OwnIconSize(Toast, p) or math.floor(icon + 0.5)\n",
        "\treturn p.iconSize\n",
        "the notice gives the slider's size, not the drawn one",
        expect="the notice does not give the icon's size",

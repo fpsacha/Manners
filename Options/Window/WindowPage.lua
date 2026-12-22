@@ -1210,11 +1210,25 @@ local function PlaceFold(sec, y)
 	return y + FOLD_H
 end
 
+-- Whether the tab just over a card says its title already: on a page with no head of
+-- its own (Prompt look), a card named as its tab is.
+local function SaidByTab(sec)
+	local m = models[UI.page]
+	local sub = m and m.page.noHead and sec.sub or nil
+	return sub ~= nil and UI.Plain(UI.SubLabel(sub)) == UI.Plain(SectionText(sec))
+end
+
 -- The title in ink at 18, and a hairline under it across its column, as the
 -- mockup and a model header row (Widgets.lua) draw it. Measured here;
 -- AnchorSection puts both in the column.
 local function PlaceTitle(sec, y)
 	sec.title:SetText(SectionText(sec))
+	sec.saidByTab = SaidByTab(sec)
+	if sec.saidByTab then
+		sec.headH, sec.ruleMiddle, sec.ruleFrom, sec.ruleTo = 0, y, 0, 0
+		sec.cardTop, sec.y = y, y
+		return y + 6
+	end
 	-- Beside its icon, when it has one (AnchorSection).
 	sec.title:SetWidth(COLUMN_W - ((sec.icon and sec.iconTex) and TITLE_ICON_SHIFT or 0))
 	local h = math.ceil(UI.TextHeight(sec.title, 18))
@@ -1268,13 +1282,19 @@ local function AnchorSection(sec, ox, oy, column, height)
 		sec.rule:SetPoint("LEFT", child, "TOPLEFT", ox + PAD_LEFT + sec.ruleFrom, middle)
 		sec.rule:SetPoint("RIGHT", child, "TOPLEFT", ox + PAD_LEFT + sec.ruleTo, middle)
 		sec.rule:Show()
+		if sec.saidByTab then
+			sec.title:Hide()
+			sec.rule:Hide()
+			if sec.icon then sec.icon:Hide() end
+		end
 		-- Its panel, as a fold's: from the title's head to under its last row.
 		local card = sec.card
 		if card then
 			card:ClearAllPoints()
 			card:SetPoint("TOPLEFT", child, "TOPLEFT", ox + PAD_LEFT - CARD_PAD, -(oy + sec.cardTop))
 			card:SetSize(COLUMN_W + 2 * CARD_PAD, math.max(sec.headH, (height or sec.headH) - CARD_GAP))
-			card.head:SetHeight(sec.headH)
+			card.head:SetShown(not sec.saidByTab)
+			card.head:SetHeight(math.max(1, sec.headH))
 			card.face:SetPoint("TOPLEFT", card, "TOPLEFT", 0, -sec.headH)
 			card:Show()
 		end

@@ -837,8 +837,9 @@ local function BuildTab(row, tab)
 end
 
 -- The line under the tabs: what pointing and clicking do, that the prompt has
--- to be up to see it, and in a fight that looks wait for its end.
-local function Hint()
+-- to be up to see it (on Prompt look, where the button that puts it up stands over
+-- the tabs), and in a fight that looks wait for its end.
+local function Hint(row)
 	if InCombatLockdown() then
 		return "|cffffd100" .. L["In a fight a look cannot change: the one you click goes on when the fight ends."] .. "|r"
 	end
@@ -849,8 +850,8 @@ local function Hint()
 	end
 	local prompt = ns.Prompt
 	local button = prompt and prompt.GetButton and prompt:GetButton()
-	if prompt and not prompt:InTest() and not (button and button:IsShown()) then
-		text = text .. " " .. L["The prompt is not on screen now: Show the prompt, on Home, puts it up."]
+	if row.dense and prompt and not prompt:InTest() and not (button and button:IsShown()) then
+		text = text .. " " .. L["The prompt is not on screen now: press Show the prompt, above."]
 	end
 	return text
 end
@@ -904,7 +905,7 @@ local function PaintTabs(row)
 		b.hover = b.hover and b:IsMouseOver() or false
 		TabLook(b)
 	end
-	row.hint:SetText(Hint())
+	row.hint:SetText(Hint(row))
 	Why(row)
 end
 

@@ -120,32 +120,24 @@ mutate("Looks/Arcane.lua",
 
 # ------------------------------------------------ the icon in its socket
 mutate(PAINTED,
-       "asked / math.min(30, ns.IconCeiling(p))))\n",
+       "math.min(asked, most) / math.min(30, most)))\n",
        "asked / 30))\n",
        "third-looks-plain: a low prompt's icon shrinks twice",
        expect="third-looks-plain: at the most a low prompt allows, the icon fills its socket", script=S)
 SIZE = "third-looks-plain: Icon size moves the icon exactly where its slider is live"
 mutate(PAINTED,
-       "\tif not look.IconSize then size = ",
-       "\tif true then size = ",
+       "look.paintedIconFill, look.IconSize ~= nil)\n",
+       "look.paintedIconFill)\n",
        "third-looks-plain: a greyed slider still shrinks the icon",
        expect=SIZE, script=S)
 mutate("Prompt/Panel.lua",
-       "2 * g.socketR * ICON_FILL * Painted.IconScale(p))\n\t\t\tR.icon:ClearAllPoints()\n"
-       "\t\t\tR.icon:SetSize(size, size)\n\t\t\tR.icon:SetPoint(\"CENTER\", R.art, \"TOPLEFT\", g.socketX, -g.socketY)\n"
-       "\t\t\tlocal bezel",
-       "2 * g.socketR * ICON_FILL)\n\t\t\tR.icon:ClearAllPoints()\n"
-       "\t\t\tR.icon:SetSize(size, size)\n\t\t\tR.icon:SetPoint(\"CENTER\", R.art, \"TOPLEFT\", g.socketX, -g.socketY)\n"
-       "\t\t\tlocal bezel",
+       "\t\tfunction Framed:Socket(p, g)\n\t\t\tlocal size = Painted.IconSize(p, g, ICON_FILL)\n",
+       "\t\tfunction Framed:Socket(p, g)\n\t\t\tlocal size = 2 * g.socketR * ICON_FILL\n",
        "third-looks-plain: Icon size does nothing on Framed",
        expect=SIZE, script=S)
 mutate("Prompt/Panel.lua",
-       "2 * g.socketR * ICON_FILL * Painted.IconScale(p))\n\t\t\tR.icon:ClearAllPoints()\n"
-       "\t\t\tR.icon:SetSize(size, size)\n\t\t\tR.icon:SetPoint(\"CENTER\", R.art, \"TOPLEFT\", g.socketX, -g.socketY)\n"
-       "\t\t\tlocal half",
-       "2 * g.socketR * ICON_FILL)\n\t\t\tR.icon:ClearAllPoints()\n"
-       "\t\t\tR.icon:SetSize(size, size)\n\t\t\tR.icon:SetPoint(\"CENTER\", R.art, \"TOPLEFT\", g.socketX, -g.socketY)\n"
-       "\t\t\tlocal half",
+       "\t\tfunction Minimal:Socket(p, g)\n\t\t\tlocal size = Painted.IconSize(p, g, ICON_FILL)\n",
+       "\t\tfunction Minimal:Socket(p, g)\n\t\t\tlocal size = 2 * g.socketR * ICON_FILL\n",
        "third-looks-plain: Icon size does nothing on Minimal",
        expect=SIZE, script=S)
 

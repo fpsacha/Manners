@@ -139,12 +139,12 @@ do
 	local scenario = "the top of the Look tab says what each button does"
 	local ns, _, args = session(scenario)
 	if ns then
-		if not text(args.locked.desc):find("Done or Escape ends the move", 1, true) then
+		if not text(args.locked.desc):find("Done or Escape brings you back here", 1, true) then
 			fail(scenario, "Move says: " .. text(args.locked.desc))
 		end
 		Mock.inCombat = true
 		local notice = text(args.combatNotice.name)
-		if args.combatNotice.hidden() or not notice:find("In combat: changes here show once the fight ends.", 1, true) then
+		if args.combatNotice.hidden() or not notice:find("In a fight: what you change here counts once it ends.", 1, true) then
 			fail(scenario, "in combat the notice reads: " .. notice)
 		end
 		Mock.inCombat = false
@@ -284,8 +284,7 @@ do
 			fail(scenario, "Marker colour says: " .. text(picker.desc))
 		end
 		local desc = text(args.accentByReason.desc)
-		if desc:sub(1, #"A colour that shows why this person is on the prompt.")
-			~= "A colour that shows why this person is on the prompt." then
+		if not desc:find("^Pale blue for your own target") then
 			fail(scenario, "Colour marker by reason opens with: " .. desc)
 		end
 		if desc:find("targeted comes first", 1, true) then

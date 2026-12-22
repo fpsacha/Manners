@@ -305,7 +305,7 @@ end
 -- says so with this. On the painted frame (Earlier art off) it is the painted
 -- socket's, by the painting's own layout.
 function Ribbon.IconSize(p)
-	return ns.Looks.Painted.IconSize(Ribbon, p) or Geometry(p.width or 220, p.height or 44, true).iconSize
+	return ns.Looks.Painted.OwnIconSize(Ribbon, p) or Geometry(p.width or 220, p.height or 44, true).iconSize
 end
 
 ---------------------------------------------------------------------------

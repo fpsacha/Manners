@@ -6439,7 +6439,9 @@ ns.POSITION_PRESETS = {
 		point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 300 },
 	{ key = "minimap", name = L["Under the minimap"],
 		point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -20, y = -220 },
-	{ key = "centre", name = L["Middle of the screen"],
+	-- Under the middle of the screen, which is where your character stands: it was
+	-- called the middle, and lay lower than the place over the bars.
+	{ key = "centre", name = L["Below my character"],
 		point = "CENTER", relPoint = "CENTER", x = 0, y = -140 },
 }
 

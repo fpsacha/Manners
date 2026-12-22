@@ -20,9 +20,9 @@ mutate(LAYOUT, "{ \"appearance.hover\", title = L[\"Tooltip\"] },",
        expect=P + "eight tabs, each with its own controls, in the mock-up's order", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t{ \"appearance.colour\", \"appearance.panel\", \"appearance.legendSec\", title = L[\"Colour\"] },\n"
+       "\t\t\t\t{ \"appearance.colour\", \"appearance.panel\", title = L[\"Colour\"] },\n"
        "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", title = L[\"Text and words\"] },\n",
-       "\t\t\t\t{ \"appearance.colour\", \"appearance.legendSec\", title = L[\"Colour\"] },\n"
+       "\t\t\t\t{ \"appearance.colour\", title = L[\"Colour\"] },\n"
        "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", \"appearance.panel\", title = L[\"Text and words\"] },\n",
        "look-studio: the panel colour is on the Text tab",
        expect=P + "eight tabs, each with its own controls, in the mock-up's order", script=S)
@@ -44,8 +44,8 @@ mutate(STAGE, "\tlocal showSub = p.showSub ~= false\n",
        "look-studio: the sample ignores Show a second line",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
-mutate(STAGE, "\t\tif p.showIcon == false then\n",
-       "\t\tif false then\n",
+mutate(STAGE, "\t\tif p.showIcon == false then\n\t\t\t-- A painting",
+       "\t\tif false then\n\t\t\t-- A painting",
        "look-studio: the sample ignores Show spell icon",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
@@ -54,19 +54,19 @@ mutate(STAGE, "\ts.pic:SetAlpha(Clamp(tonumber(p.alpha) or 1, 0.1, 1))\n",
        "look-studio: the sample ignores Opacity",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
-mutate(STAGE, "\tlocal width = math.floor(Clamp(SAMPLE_W * scale, SAMPLE_MIN, s.maxSample or 520) + 0.5)\n",
-       "\tlocal width = SAMPLE_W\n",
+mutate(STAGE, "\tlocal wanted = ZOOM * scale\n",
+       "\tlocal wanted = ZOOM\n",
        "look-studio: the sample ignores Scale",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
-mutate(STAGE, "\t\tif mode == \"stripe\" or mode == \"both\" then\n",
-       "\t\tif mode == \"icon\" or mode == \"both\" then\n",
+mutate(STAGE, "\tlocal stripe = kind == nil and (mode == \"stripe\" or mode == \"both\")\n",
+       "\tlocal stripe = kind == nil and (mode == \"icon\" or mode == \"both\")\n",
        "look-studio: the stripe is drawn for a ring",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
 # --- the name's line, choosing and trying on
-# Was "the left arrow steps forward": the arrows are gone, and Wearing, the
-# name and the shelf share one line.
+# Was "the left arrow steps forward": the arrows are gone, and Wearing and the
+# name share one line.
 mutate(STAGE, "\ts.name:SetPoint(\"BOTTOMLEFT\", s.eyebrow, \"BOTTOMRIGHT\", 6, 0)\n",
        "\ts.name:SetPoint(\"TOPLEFT\", s.eyebrow, \"BOTTOMLEFT\", 0, -2)\n",
        "look-studio: the name goes back under Wearing",
@@ -74,7 +74,7 @@ mutate(STAGE, "\ts.name:SetPoint(\"BOTTOMLEFT\", s.eyebrow, \"BOTTOMRIGHT\", 6, 
 
 mutate(STAGE, "local SAMPLE_W, SAMPLE_MIN = 300, 120\n",
        "local SAMPLE_W, SAMPLE_MIN = 260, 120\n",
-       "look-studio: the sample is drawn at the old width",
+       "look-studio: a card's picture is drawn at the old width",
        expect=P + "the sample wears the look and says what the prompt says", script=S)
 
 mutate("Options/Window/WidgetsTheme.lua", "\tW.Apply(row, card.key)\nend\n", "end\n",
@@ -99,7 +99,7 @@ mutate("Options/Window/WidgetsTheme.lua",
 # --- the four moments
 mutate(STAGE, "\tstate.situation = b.id\n",
        "\tstate.situation = \"owed\"\n",
-       "look-studio: every moment shows Buffed you",
+       "look-studio: every moment shows Buffed me",
        expect=P + "the four moments change the sample's words and its waiting list", script=S)
 
 mutate(STAGE, "\tlocal n = Clamp(math.floor(tonumber(p.queueRows) or 3), 1, 5)\n",
@@ -115,13 +115,13 @@ mutate(STAGE, "\tlocal shown = state.situation == \"queue\" and p.showQueue == t
 # --- the two buttons
 mutate(STAGE, "\ts.show = Chip(s, function() Press(\"general.previewStart\") end)\n",
        "\ts.show = Chip(s, function() end)\n",
-       "look-studio: Show it on my screen does nothing",
-       expect=P + "Show it on my screen and Move it are the window's own buttons", script=S)
+       "look-studio: Show the prompt does nothing",
+       expect=P + "Show the prompt and Move are the window's own buttons, by Home's own names", script=S)
 
 mutate(STAGE, "\ts.move:SetEnabled(moveItem ~= nil and not UI().Disabled(moveItem))\n",
        "\ts.move:SetEnabled(moveItem ~= nil)\n",
-       "look-studio: Move it is live in a fight",
-       expect=P + "Show it on my screen and Move it are the window's own buttons", script=S)
+       "look-studio: Move is live in a fight",
+       expect=P + "Show the prompt and Move are the window's own buttons, by Home's own names", script=S)
 
 # --- never the secure prompt, never the keyboard
 mutate(STAGE, "\tlocal pic = CreateFrame(\"Frame\", nil, parent)\n",

@@ -440,7 +440,7 @@ end
 -- The seal sizes the icon from the prompt's height, so Options says so: the
 -- painted seal's, or under Earlier art the old one's.
 function Letter.IconSize(p)
-	return ns.Looks.Painted.IconSize(Letter, p) or Geometry(p.width or 220, p.height or 44, p.fontSize or 13, false, true).iconSize
+	return ns.Looks.Painted.OwnIconSize(Letter, p) or Geometry(p.width or 220, p.height or 44, p.fontSize or 13, false, true).iconSize
 end
 
 ---------------------------------------------------------------------------

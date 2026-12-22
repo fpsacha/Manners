@@ -100,6 +100,11 @@ do
 		profile.cureFightMods[class] = next(mine) ~= nil and mine or nil
 		if ns.CureFight then ns.Guard("cure in a fight", ns.CureFight.Refresh, ns.CureFight) end
 	end
+	-- The cure on the second button, or nil where there is none (CureFight.Pair).
+	function CureMods.Second()
+		if not ns.CureFight or type(ns.CureFight.Pair) ~= "function" then return nil end
+		return (select(2, ns.CureFight.Pair()))
+	end
 	function CureMods.KeyLine()
 		if not ns.CureFight or type(ns.CureFight.Chosen) ~= "function" then return "" end
 		local _, shift, ctrl = ns.CureFight.Chosen()
@@ -150,7 +155,7 @@ function Page.BuildLookTab()
 				order = 0.5,
 				fontSize = "medium",
 				hidden = function() return not InCombatLockdown() end,
-				name = "|cffffd100" .. L["In combat: changes here show once the fight ends."] .. "|r\n",
+				name = "|cffffd100" .. L["In a fight: what you change here counts once it ends."] .. "|r\n",
 			},
 			-- The same line for In a fight (layout.lua counts a strip path as a
 			-- placement, so the page needs an entry of its own). Only the
@@ -161,7 +166,7 @@ function Page.BuildLookTab()
 				order = 0.51,
 				fontSize = "medium",
 				hidden = function() return not InCombatLockdown() or not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end,
-				name = "|cffffd100" .. L["In combat: changes here show once the fight ends."] .. "|r\n",
+				name = "|cffffd100" .. L["In a fight: what you change here counts once it ends."] .. "|r\n",
 			},
 			-- The preview is general.previewStart, which the options window
 			-- draws in its header, so it is one press from every page.
@@ -270,7 +275,7 @@ function Page.BuildLookTab()
 			classLook = {
 				type = "toggle",
 				name = L["Use my class's look on each character"],
-				desc = L["Each character on this profile wears the look made for its class: a druid the Druid look, a paladin the Paladin look. Where a class has several, as a mage does, it wears the one you last clicked on that class, else the first. Any other look you click becomes this profile's own, which every character wears with this off."],
+				desc = L["On: each character on this profile wears the look made for its class, or the one you last clicked where a class has several. Off: every character wears this profile's own look."],
 				order = 20.5,
 				width = "full",
 				get = pGet,
@@ -332,7 +337,7 @@ function Page.BuildLookTab()
 				order = 21.55,
 				fontSize = "small",
 				hidden = function() return not ns.Looks.HasEarlierArt(P().style) end,
-				name = L["Draws every look with the art it had before it was repainted. Off, a repainted look wears its new painted frame."],
+				name = L["Every look as it was before it was repainted."],
 			},
 			-- The key bound to the prompt, on the painted keycap (and on a look's
 			-- own key tag): as the look has it, or always, or never. With no key
@@ -360,7 +365,8 @@ function Page.BuildLookTab()
 				name = L["Panel colour"],
 				order = 22,
 				hasAlpha = true,
-				disabled = function() return P().style == "minimal" end,
+				-- Greyed, with why, on a look whose painting keeps its own colours.
+				disabled = function() return not ns.Looks.TakesPanelColour(P().style, P()) end,
 				get = pGetColor,
 				set = pSetColor,
 			},
@@ -370,10 +376,9 @@ function Page.BuildLookTab()
 				-- All five reasons, in the order the queue ranks them, in
 				-- the chosen palette's colours.
 				desc = function()
-					local colours = P().reasonPalette == "colourblind"
+					return P().reasonPalette == "colourblind"
 						and L["Pale yellow for your own target, orange for a favour owed, deep pink for somebody who asked, sky blue for your group, violet for passers-by -- the order they are offered in."]
 						or L["Pale blue for your own target, amber for a favour owed, pink for somebody who asked, deeper blue for your group, grey for passers-by -- the order they are offered in."]
-					return L["A colour that shows why this person is on the prompt."] .. "\n\n" .. colours
 				end,
 				order = 23,
 				width = "full",
@@ -423,15 +428,32 @@ function Page.BuildLookTab()
 				name = L["Put the colour on"],
 				desc = L["Where the reason's colour is drawn."],
 				order = 26,
-				values = {
-					icon = L["Ring around the icon"],
-					stripe = L["Stripe on the left edge"],
-					both = L["Both"],
-					off = L["None"],
-				},
-				sorting = { "icon", "stripe", "both", "off" },
-				get = pGet,
-				set = pSet,
+				-- A look with one place for it offers that place and None
+				-- (Looks.AccentKind); what was picked for another look is kept.
+				values = function()
+					local kind = ns.Looks.AccentKind(P().style)
+					if kind then
+						return { icon = kind == "line" and L["The words that say why"] or L["Ring around the icon"], off = L["None"] }
+					end
+					return {
+						icon = L["Ring around the icon"],
+						stripe = L["Stripe on the left edge"],
+						both = L["Both"],
+						off = L["None"],
+					}
+				end,
+				sorting = function()
+					if ns.Looks.AccentKind(P().style) then return { "icon", "off" } end
+					return { "icon", "stripe", "both", "off" }
+				end,
+				get = function()
+					local mode = P().accentMode or "icon"
+					return ns.Looks.AccentKind(P().style) and mode ~= "off" and "icon" or mode
+				end,
+				set = function(info, value)
+					if value == "icon" and ns.Looks.AccentKind(P().style) and P().accentMode ~= "off" then return end
+					pSet(info, value)
+				end,
 			},
 			-- Shown only when the colour above has nowhere left to go.
 			accentDead = {
@@ -507,7 +529,7 @@ function Page.BuildLookTab()
 			hideInFight = {
 				type = "toggle",
 				name = L["Hide the prompt in a fight"],
-				desc = L["Off the screen for the whole fight, and nothing casts from it meanwhile: not its key, not a name in its list, not the Manners macro on your bar. It comes back when the fight ends. A change made in a fight counts from the next one."],
+				desc = L["It is off the screen and casts nothing for the whole fight: not by its key, not by a name in its list, not by the Manners macro on your bar. It comes back when the fight ends."],
 				order = 32.4,
 				width = "full",
 				get = pGet,
@@ -519,7 +541,7 @@ function Page.BuildLookTab()
 			fightRota = {
 				type = "toggle",
 				name = L["In a fight, each press buffs the next person in line"],
-				desc = L["Works with or without Manners: Combat."] .. " " .. L["A fight locks the prompt, so Manners hands it everybody who still needed a buff as the fight began, and each press of the prompt or its key casts at the next of them in turn. Off, every press in a fight casts at the one person the prompt was on. The Manners macro on an action bar keeps to that one person either way."],
+				desc = L["Everybody who still needs a buff as a fight starts is lined up: each press casts at the next of them, once round, then at nobody until the fight ends. Off: every press casts at the one person it began with, as the Manners macro always does."],
 				order = 32.45,
 				width = "full",
 				disabled = function() return P().hideInFight == true end,
@@ -533,7 +555,7 @@ function Page.BuildLookTab()
 			breakFree = {
 				type = "toggle",
 				name = L["Show a Will of the Forsaken button when I am feared, charmed or asleep"],
-				desc = L["A button of its own beside the prompt, with its own key. It shows while you are feared, charmed or asleep, and whenever you lose control of your character in a fight where the game will not say what took it: lit when the spell is ready, dim while it cools down. Show the fight buttons can keep it there, dim, all fight. A change made in a fight counts from the next one."],
+				desc = L["A button beside the prompt, with its own key. It shows while you are feared, charmed or asleep, or lose control in a fight and the game does not say why. It is dim while the spell cools down."],
 				order = 32.46,
 				width = "full",
 				image = function() return ns.caps.breakFree and ns.caps.breakFree.icon end,
@@ -577,7 +599,7 @@ function Page.BuildLookTab()
 			mendInFight = {
 				type = "toggle",
 				name = L["Show a Mend Pet button in a fight when my pet is badly hurt"],
-				desc = L["A button of its own beside the prompt, with its own key. It shows while your pet is under half health, in reach, and Mend Pet is ready. Where the game hides your pet's health in a fight, it shows only with Show the fight buttons set to All fight; its key works either way. A change made in a fight counts from the next one."],
+				desc = L["A button beside the prompt, with its own key. It shows while your pet is under half health, in reach, and Mend Pet is ready. Where the game hides your pet's health, set Show the fight buttons to All fight."],
 				order = 32.48,
 				width = "full",
 				image = function() return ns.MendPet and ns.MendPet.MendIcon() end,
@@ -623,7 +645,7 @@ function Page.BuildLookTab()
 			fightButtons = {
 				type = "select",
 				name = L["Show the fight buttons"],
-				desc = L["For the Will of the Forsaken and Mend Pet buttons. Only when needed: a button appears when you need it and fades after; its key casts it, and a click too when no key is set. All fight: it sits dim beside the prompt for the whole fight, lights up when needed and takes a click. Where the game hides your pet's health in a fight, only All fight shows the Mend Pet button."],
+				desc = L["For Will of the Forsaken and Mend Pet. Only when needed: a button comes when you need it and goes after. With a key set, only that key casts it. All fight: it waits there dim, lights up when needed, and takes a click too."],
 				order = 32.4905,
 				values = { needed = L["Only when needed"], always = L["All fight, dim until needed"] },
 				sorting = { "needed", "always" },
@@ -659,16 +681,15 @@ function Page.BuildLookTab()
 					local twice = ns.CureNeed and ns.CureNeed.TwoClicks()
 						and " " .. L["Here the game hides the debuffs, so without a key it takes two clicks: the first wakes the button, a second one right after casts."] or ""
 					if ns.caps.conditionalTargeting then
-						return L["A button of its own, right of the prompt, that appears only while you, your target or somebody in your group carries a poison, disease, curse or harmful magic your class can remove, and says who. Its key is Key for my cure in a fight, below, also in the game's Key Bindings under Manners. A press cures whoever is under your mouse, else your target, else you. Where the game hides debuffs in a fight, it still appears when the game says you can remove one, without naming the kind. A change made in a fight counts from the next one."] .. twice
+						return L["A button right of the prompt, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures whoever is under your mouse, else your target, else you."] .. twice
 					end
-					return L["A button of its own, right of the prompt, that appears only while you, your target or somebody in your group carries a poison, disease, curse or harmful magic your class can remove, and says who. Its key is Key for my cure in a fight, below, also in the game's Key Bindings under Manners. A press cures your target when it is a friend, else you. Where the game hides debuffs in a fight, it still appears when the game says you can remove one, without naming the kind. A change made in a fight counts from the next one."] .. twice
+					return L["A button right of the prompt, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures your target when it is a friend, else you."] .. twice
 				end,
 				order = 32.491,
 				width = "full",
 				image = function()
-					local list = ns.CureFightSpells and ns.CureFightSpells()
-					local first = list and list[1]
-					return first and first.cure and first.cure.info and first.cure.info.icon
+					if not ns.CureFight then return nil end
+					return (ns.CureFight.Face())
 				end,
 				hidden = function() return not ns.CureFight or not (ns.ClassHasCures() and ns.CureLearned()) end,
 				get = pGet,
@@ -682,14 +703,12 @@ function Page.BuildLookTab()
 			cureFightEach = {
 				type = "toggle",
 				name = L["A button for each cure"],
-				desc = L["For a class with two cures, such as a druid's Remove Curse and Cure Poison: each cure gets a button and a key of its own, and appears only for the debuff it removes. Off: one button, and Shift casts the second cure."],
+				desc = L["For a class with two cures, such as a druid's Remove Curse and Cure Poison: a button and a key for each, there only for what it removes. Off: one button, and Shift casts the second."],
 				order = 32.4915,
 				width = "full",
 				hidden = function()
-					if not ns.CureFight or not (ns.ClassHasCures() and ns.CureLearned())
-						or P().cureFight ~= true then return true end
-					local list = ns.CureFightSpells()
-					return not (list and list[2])
+					return not ns.CureFight or not (ns.ClassHasCures() and ns.CureLearned())
+						or P().cureFight ~= true or not CureMods.Second()
 				end,
 				get = pGet,
 				set = function(info, value)
@@ -702,7 +721,7 @@ function Page.BuildLookTab()
 			cureFightPeople = {
 				type = "toggle",
 				name = L["A button for each person in my party"],
-				desc = L["In a fight, each person in your party who needs your cure gets a small button with their name beside the cure button, and a click on it cures that person. Off: only the cure button, which casts at your target or at you. A change made in a fight counts from the next one."],
+				desc = L["Each person in your party who needs your cure gets a small button with their name, beside the cure button. A click on it cures them."],
 				order = 32.4912,
 				width = "full",
 				-- Nor where only the game's own display knows who needs one: no such button
@@ -736,9 +755,8 @@ function Page.BuildLookTab()
 				end,
 				set = function(_, value)
 					if not ns.CureFight or type(ns.CureFight.COMMAND) ~= "string" then return end
-					local list = ns.CureFightSpells()
 					ns.Setup.SetKey(value, ns.CureFight.COMMAND, function(key, was)
-						local spell = list and list[1] and list[1].name
+						local _, spell = ns.CureFight.Face()
 						-- No cure learned: the button casts nothing, so there is no
 						-- line to say (an empty one is left unsaid by SetKey).
 						if not spell then return "" end
@@ -750,7 +768,7 @@ function Page.BuildLookTab()
 			cureFightPromptKey = {
 				type = "toggle",
 				name = L["In a fight where the prompt holds nothing, its key casts my cure"],
-				desc = L["As a fight starts, if the Manners prompt has nobody to buff, its key casts your cure for that fight, as Key for my cure in a fight does. Nothing more is shown: the cure button still appears only while somebody needs it. If the prompt holds a buff as the fight starts, its key keeps to buffs. A change made in a fight counts from the next one."],
+				desc = L["When a fight starts with nobody on the prompt, its key casts your cure for that fight, and so does the key of a bar button with the Manners macro. Not while a spell is picked for In a fight, my key casts."],
 				order = 32.4921,
 				width = "full",
 				hidden = function()
@@ -770,10 +788,9 @@ function Page.BuildLookTab()
 				desc = L["Saved with your game key bindings, so it works on every profile."],
 				order = 32.4925,
 				hidden = function()
-					if not ns.CureFight or not (ns.ClassHasCures() and ns.CureLearned()) then return true end
-					local list = ns.CureFightSpells()
-					return P().cureFight ~= true
-						or P().cureFightEach ~= true or not (list and list[2]) or not ns.Setup.CanBind()
+					return not ns.CureFight or not (ns.ClassHasCures() and ns.CureLearned())
+						or P().cureFight ~= true or P().cureFightEach ~= true
+						or not CureMods.Second() or not ns.Setup.CanBind()
 				end,
 				disabled = function() return InCombatLockdown() end,
 				get = function()
@@ -782,11 +799,10 @@ function Page.BuildLookTab()
 				end,
 				set = function(_, value)
 					if not ns.CureFight or type(ns.CureFight.COMMAND2) ~= "string" then return end
-					local list = ns.CureFightSpells()
 					ns.Setup.SetKey(value, ns.CureFight.COMMAND2, function(key, was)
-						local spell = list and list[2] and list[2].name
+						local spell = CureMods.Second()
 						if not spell then return "" end
-						return L["%s was bound to %s; it now casts %s."]:format(key, was, spell)
+						return L["%s was bound to %s; it now casts %s."]:format(key, was, spell.name)
 					end)
 					if ns.CureFight then ns.Guard("cure in a fight", ns.CureFight.Refresh, ns.CureFight) end
 				end,
@@ -794,7 +810,7 @@ function Page.BuildLookTab()
 			cureFightPlain = {
 				type = "select",
 				name = L["Plain press"],
-				desc = L["Which cure the cure button and its key cast with no key held. Only cures your class knows are listed. A change made in a fight counts from the next one."],
+				desc = L["Which cure the cure button and its key cast with no key held."],
 				order = 32.4926,
 				hidden = CureMods.Hidden,
 				values = CureMods.Values,
@@ -805,7 +821,7 @@ function Page.BuildLookTab()
 			cureFightShift = {
 				type = "select",
 				name = L["With Shift"],
-				desc = L["Which cure the cure button and its key cast while you hold Shift. With A button for each cure on, this cure also gets the second button. A change made in a fight counts from the next one."],
+				desc = L["Which cure the cure button and its key cast while you hold Shift. With A button for each cure on, this cure also gets the second button."],
 				order = 32.4927,
 				hidden = CureMods.Hidden,
 				values = CureMods.Values,
@@ -816,7 +832,7 @@ function Page.BuildLookTab()
 			cureFightCtrl = {
 				type = "select",
 				name = L["With Ctrl"],
-				desc = L["Which cure the cure button and its key cast while you hold Ctrl. A change made in a fight counts from the next one."],
+				desc = L["Which cure the cure button and its key cast while you hold Ctrl."],
 				order = 32.4928,
 				hidden = CureMods.Hidden,
 				values = CureMods.Values,
@@ -911,7 +927,7 @@ function Page.BuildLookTab()
 			tooltip = {
 				type = "select",
 				name = L["Tooltip on the prompt"],
-				desc = L["What the prompt and the names in its list show when the cursor is on them. Short is the name, why they are offered and a hint; hold Shift for everything. The note about dragging that shows while the prompt is unlocked stays whatever you pick, since it explains the drag."],
+				desc = L["What you see when you point at the prompt or a name in its list. Short: their name, why they are offered and a hint; hold Shift for the rest."],
 				order = 37,
 				values = {
 					full = L["Full"],
@@ -995,7 +1011,7 @@ function Page.BuildLookTab()
 			textShadow = {
 				type = "toggle",
 				name = L["Shadow and outline on the text"],
-				desc = L["The shadow under the words, and the outline Minimal draws with no panel behind it, on Glass, Framed and Minimal. Off, the text is drawn flat."],
+				desc = L["On Glass, Framed and Minimal: a shadow under the words, and an outline on Minimal. Off: plain text."],
 				order = 44.5,
 				width = "full",
 				disabled = function() return ns.Looks.Get(P().style) ~= nil end,
@@ -1111,7 +1127,7 @@ function Page.BuildLookTab()
 			roundIcon = {
 				type = "toggle",
 				name = L["Round the icon off"],
-				desc = L["Masks the icon into a circle. Reads more like a portrait than a spell, so it is off by default."],
+				desc = L["Shows the spell icon as a circle, like a portrait."],
 				order = 53,
 				width = "full",
 				-- Toast's, Ribbon's and Letter's icons sit in a medallion or a wax
@@ -1124,23 +1140,30 @@ function Page.BuildLookTab()
 			iconFrame = {
 				type = "toggle",
 				name = L["Frame round the icon"],
-				desc = L["The metal bezel round the spell icon, on Glass, Framed and Minimal. Off, the icon stands on its own."],
+				desc = L["The metal bezel round the spell icon, on Glass and Framed. Off, the icon stands on its own."],
 				order = 53.5,
 				width = "full",
-				disabled = function() return not P().showIcon or ns.Looks.Get(P().style) ~= nil end,
+				-- Minimal's painting has a rim of its own and no bezel; its earlier
+				-- art, which a prompt too narrow for the painting wears too, has one.
+				disabled = function()
+					local p = P()
+					if not p.showIcon or ns.Looks.Get(p.style) ~= nil then return true end
+					local dress = p.style == "minimal" and ns.Looks.Dress("minimal")
+					return dress and dress.Wanted ~= nil and dress:Wanted(p) or false
+				end,
 				get = pGet,
 				set = pSet,
 			},
-			-- Glass only: the gryphon at each end (Looks/Glass.lua).
+			-- Glass's earlier art only: the gryphon at each end (Looks/Glass.lua). The
+			-- painted Glass has a gryphon's head at each end, which no switch takes off.
 			gryphons = {
 				type = "toggle",
 				name = L["Gryphons at the ends"],
-				desc = L["A gilt gryphon at each end of the Glass look, as on the game's old action bar. Off, the bar ends at its rails."],
+				desc = L["A gilt gryphon at each end, as on the game's old action bar."],
 				order = 53.6,
 				width = "full",
-				-- With Glass's own settings, so drawn only while Glass is chosen.
-				hidden = function() return P().style ~= "glass" end,
-				disabled = function() return P().style ~= "glass" end,
+				hidden = function() return P().style ~= "glass" or not ns.Looks.EarlierShown("glass") end,
+				disabled = function() return P().style ~= "glass" or not ns.Looks.EarlierShown("glass") end,
 				get = pGet,
 				set = pSet,
 			},
@@ -1173,7 +1196,7 @@ function Page.BuildLookTab()
 			clickRows = {
 				type = "toggle",
 				name = L["Click a name in the list to buff them"],
-				desc = L["Turns each name in the list into a button: a left click buffs that person as if they were on the prompt. Right-click skips them for now, shift-right-click puts them on your never-offer list. Names cannot be clicked in a fight."],
+				desc = L["A left click buffs that person, a right-click skips them for now, and shift-right-click puts them on your never-offer list. Out of a fight only."],
 				order = 58,
 				width = "full",
 				disabled = function() return not P().showQueue end,
@@ -1226,13 +1249,7 @@ function Page.BuildLookTab()
 			return {
 				type = "select",
 				name = L["Who it lands on"],
-				desc = function()
-					local text = L["For a spell that can go on others. A spell for yourself alone always lands on you, and one meant for an enemy is cast at your target."]
-					if not ns.caps.conditionalTargeting then
-						text = text .. " " .. L["Here the game decides where a spell on your target lands: a friendly target gets it, else you. The mouse choice is not offered."]
-					end
-					return text
-				end,
+				desc = L["Only for a spell that can go on others: one for yourself lands on you, and one for an enemy on your target."],
 				order = order,
 				hidden = function()
 					if not FK() or #Choices() <= 1 or not ns.Setup.CanBind() then return true end
@@ -1262,7 +1279,7 @@ function Page.BuildLookTab()
 		end
 		local args = tab.args
 		args.fightKeySpell = Slot("plain", L["In a fight, my key casts"],
-			L["The prompt's key buffs out of a fight. Pick a spell here and the same key casts it in a fight instead, for as long as the fight lasts; nothing extra appears on screen. Clicking the prompt still buffs. The list holds a few suggestions, then every spell you can cast, helpful ones first. It needs a key for the prompt, and the Manners macro on an action bar keeps to buffs. The cure button keeps its own key; its option to use the prompt's key stands aside while a spell is picked here. A change made in a fight counts from the next one."], 32.451)
+			L["Pick a spell, and in a fight the prompt's key casts it instead of a buff; so does the key of an action bar button holding the Manners macro. Clicking the prompt still buffs."], 32.451)
 		args.fightKeyWho = Who("plain", 32.452)
 		args.fightKeyShift = Slot("shift", L["In a fight, Shift and my key casts"],
 			L["The same key with Shift held. Nothing: Shift does what the plain key does. Not used when the prompt's key already has Shift in it."], 32.453)

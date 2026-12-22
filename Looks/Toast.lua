@@ -190,7 +190,7 @@ end
 -- under Earlier art the old medallion's.
 function Toast.IconSize(p)
 	local _, _, _, _, _, icon = Medallion(p.height or 44)
-	return ns.Looks.Painted.IconSize(Toast, p) or math.floor(icon + 0.5)
+	return ns.Looks.Painted.OwnIconSize(Toast, p) or math.floor(icon + 0.5)
 end
 
 -- More colourful than the palette's own: enamel is glass fired on metal, and

@@ -97,8 +97,8 @@ mutate(BF,
 # --- 7. the words
 
 mutate("Options/Look.lua",
-       "It shows while you are feared, charmed or asleep, and whenever you lose control of your character in a fight where the game will not say what took it: lit",
-       "It shows while you are feared, charmed or asleep: lit",
+       "It shows while you are feared, charmed or asleep, or lose control in a fight and the game does not say why.",
+       "It shows while you are feared, charmed or asleep.",
        "wotfneed: the switch's tooltip says nothing of it",
        expect=P + "the switch's tooltip says when it shows", script=S)
 

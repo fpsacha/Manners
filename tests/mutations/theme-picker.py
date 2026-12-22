@@ -370,11 +370,11 @@ mutate("tools/make_look_previews.py", "    return view, (brect[0] + dx, brect[1]
        "theme-picker: a look's own view is recorded as centred on its panel, so the live icon and words sit off the picture's",
        expect=HASH, script=S)
 
-mutate("Looks/Previews.lua", "\tstormcaller = { l = 0.20129, t = 0.50937,", "\tstormcaller = { l = 0.20129, t = 0.30937,",
+mutate("Looks/Previews.lua", "\tstormcaller = { l = 0.22253, t = 0.46386,", "\tstormcaller = { l = 0.22253, t = 0.26386,",
        "theme-picker: Stormcaller's picture recorded with less room over the panel than its totem needs",
        expect=ROOM, script=S)
 
-mutate("Looks/Previews.lua", "\tleather = { l = 0.15991, t = 0.14853, r = 0.22996, b = 0.42872,",
-       "\tleather = { l = 0.15991, t = 0.39853, r = 0.22996, b = 0.67872,",
+mutate("Looks/Previews.lua", "\tleather = { l = 0.14637, t = 0.10843, r = 0.23673, b = 0.46988,",
+       "\tleather = { l = 0.14637, t = 0.35843, r = 0.23673, b = 0.71988,",
        "theme-picker: Leather's picture recorded with no room under the tag for its feathers",
        expect=ROOM, script=S)
