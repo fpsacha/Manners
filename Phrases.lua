@@ -6788,6 +6788,20 @@ RP.RESPELLED = {
 		"Heard the earth grumble just now, {name}? That was it handing you this.",
 	["No reason, {name}. It just felt like a {buff} sort of day."] =
 		"No reason, {name}. It just felt like a day for {buff}.",
+	["Mograine would approve of this, {name}. Grimly; he approves of all grimly."] =
+		"Mograine would approve of this, {name}. Grimly. He does everything grimly.",
+	["Right, {name}: I hit first, you hit hardest. That'll help."] =
+		"Right, {name}: I hit first, you hit hardest. That shout will help.",
+	["Strangers ask you for wisdom, {name}? I give them this. And say eat something."] =
+		"Strangers ask you for wisdom, {name}? I give them this, and tell them to eat.",
+	["Excellent, {name}. You fight like a true dragonflight."] =
+		"Excellent, {name}. You fight like a whole dragonflight.",
+	["That'll keep you warm, {name}. Tauren wade. If it's deep, you're riding on me."] =
+		"That'll keep the chill off, {name}. If the water's deep, you're riding on me.",
+	["Take this, {name}. Whatever we fight today, it's nothing personal. Thorough."] =
+		"Whatever we fight today, {name}, it's nothing personal. Take this. Be thorough.",
+	["Walk with me after dark, {name}. With eyes like ours, and this, no lantern."] =
+		"Take this and walk with me after dark, {name}. Our eyes are lantern enough.",
 }
 
 -- How long after the last exchange with somebody the next still belongs to the
