@@ -803,3 +803,4 @@ for _, catalogue in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" })
 		end
 	end
 end
+if ns.KeepOwnClient then ns.KeepOwnClient(ns.MOMENT_SETS) end

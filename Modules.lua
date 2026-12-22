@@ -157,6 +157,8 @@ local COMBAT_KEYS = {
 	CombatLayout = true, ReactiveWards = true,
 	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
 	Looks = true, LOCALE = true, ReagentCount = true, ReagentName = true, defaults = true,
+	-- Lets the other clients' rows of a list go (Flavour.lua).
+	KeepOwnClient = true,
 	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true,
 	CAST_SCHOOLS = true, CAST_SCHOOLS_BY_CLIENT = true, Setup = true,
 	IMPAIRING = true, IMPAIRING_BY_CLIENT = true,
@@ -205,7 +207,7 @@ local PET_KEYS = {
 	L = true, addon = true, db = true, plain = true, safecall = true,
 	Guard = true, Trail = true, Flavour = true, caps = true,
 	Prompt = true, BuildQueue = true, MendPet = true, InCharacter = true,
-	BEAST_FOODS = true, BEAST_DIETS = true, FOODS = true,
+	BEAST_FOODS = true, BEAST_DIETS = true, FOODS = true, KeepOwnClient = true,
 	SpellKnown = true, SpellNameFor = true, BuffName = true,
 	IsTankUnit = true, Resting = true, InCity = true, InBattleground = true,
 	HiddenWhileMounted = true, HiddenWhileFishing = true, HiddenWhileCrafting = true, SnoozeLeft = true, GroupQuiet = true,

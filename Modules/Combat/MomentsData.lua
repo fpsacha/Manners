@@ -383,5 +383,6 @@ ns.MOMENT_RACIALS = RACIALS[SETS[flavour] or false] or {}
 -- wards read it (Prompt/MomentsSense.lua); the other clients' tables are let go.
 ns.CAST_SCHOOLS = (ns.CAST_SCHOOLS_BY_CLIENT or {})[flavour] or {}
 ns.CAST_SCHOOLS_BY_CLIENT = nil
--- The sets, for a scenario that holds each client's rows to the rules.
+-- The sets, for ActionsData.lua to add each client's generated rows to; it lets
+-- the other clients' go.
 ns.MOMENT_SETS = SETS

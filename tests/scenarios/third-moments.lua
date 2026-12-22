@@ -825,3 +825,34 @@ do
 		end)
 	end
 end
+
+---------------------------------------------------------------------------
+-- memory
+---------------------------------------------------------------------------
+
+do
+	-- A quarter of the Combat module's memory was the spells of games the player does
+	-- not have.
+	local scenario = "third-moments: the game keeps its own client's lists and no other's"
+	Mock.ownClientOnly = true
+	local clients = { "camelot", "vanilla", "tbc", "mists", "mainline" }
+	-- Which clients each list has rows for (Foods.lua, Pets.lua, BeastFoods.lua).
+	local lists = { MOMENT_SETS = clients, CONSUMABLES = clients, FOODS = { "camelot", "vanilla", "tbc", "mists" },
+		PETS = { "camelot", "vanilla", "tbc" }, BEAST_FOODS = { "camelot", "vanilla", "tbc" } }
+	for _, flavour in ipairs(clients) do
+		run(scenario, { flavour = flavour, class = "PRIEST", known = { 17 } }, function(ns, w)
+			for name, has in pairs(lists) do
+				for client in pairs(ns[name] or {}) do
+					if client ~= flavour then fail(scenario, ("%s keeps %s of %s"):format(flavour, name, client)) end
+				end
+				for _, client in ipairs(has) do
+					if client == flavour and type((ns[name] or {})[client]) ~= "table" then
+						fail(scenario, ("%s has no %s left"):format(flavour, name))
+					end
+				end
+			end
+			if not w.entry(WARD) then fail(scenario, flavour .. " offers no Power Word: Shield") end
+		end)
+	end
+	Mock.ownClientOnly = nil
+end

@@ -261,3 +261,26 @@ mutate(ACTIONS,
        "key = \"combat-self_resource-feint\", category = \"self_resource\", ranks = {1966}, needs = {\"fight\", \"ready\", \"usable\", \"lowpower\"}, cooldown = 15,",
        "third-moments: a rogue low on energy is told to spend it on Feint",
        expect=BAR, script=S)
+
+# ------------------------------------------------ memory
+OWN = N + "the game keeps its own client's lists and no other's"
+mutate(ACTIONS,
+       "if ns.KeepOwnClient then ns.KeepOwnClient(ns.MOMENT_SETS) end\n",
+       "",
+       "third-moments: the fight's spells of four other clients stay in memory",
+       expect=OWN, script=S)
+mutate("Buffs.lua",
+       "ns.CONSUMABLES or {} }) do ns.KeepOwnClient(byClient) end\n",
+       "ns.CONSUMABLES or {} }) do end\n",
+       "third-moments: the foods and elixirs of four other clients stay in memory",
+       expect=OWN, script=S)
+mutate("Modules/Pets/HunterPet.lua",
+       "ns.KeepOwnClient(ns.BEAST_FOODS)\n",
+       "",
+       "third-moments: the pet foods of the other clients stay in memory",
+       expect=OWN, script=S)
+mutate("Flavour.lua",
+       "\t\tif client ~= decided.flavour then byClient[client] = nil end\n",
+       "\t\tbyClient[client] = nil\n",
+       "third-moments: the player's own client's lists go too",
+       expect=OWN, script=S)

@@ -73,8 +73,6 @@ local GetTime = _G.GetTime
 
 local Moments = {}
 ns.Moments = Moments
--- Every client's rows, for what holds them to the rules.
-Moments.Sets = ns.MOMENT_SETS
 
 local MAX = 64
 Moments.MAX = MAX
