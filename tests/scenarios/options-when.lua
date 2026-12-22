@@ -46,7 +46,7 @@ do
 		-- (round 37).
 		local ORDER = { "rightNow", "buffedHeader", "whenBuffed", "refreshUnder", "refreshRaid",
 			"alwaysNote", "verifiedOnly", "selfHeader", "selfTopUp", "selfLead", "selfLeadNote",
-			"wayHeader", "hideMounted", "hideFishing", "hideCrafting", "fightLink", "rightNowPlaces", "manaFloor", "manaFloorKeeps", "manaNote",
+			"wayHeader", "hideMounted", "hideFishing", "hideCrafting", "hideInFight", "rightNowPlaces", "manaFloor", "manaFloorKeeps", "manaNote",
 			-- In battlegrounds and arenas (tests/scenarios/battleground.lua).
 			"battleHeader", "battleTeam", "battleSpeak", "battleItems" }
 		local last

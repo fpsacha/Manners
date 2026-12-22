@@ -357,10 +357,17 @@ mutate("Options/Window/Layout.lua",
        expect="battleground: the four switches are placed with what they go with, kept, and put back by their page", script=S)
 
 mutate("Options/When.lua",
-       "\t\t\t\t\tns.db.profile.battle.team = value == true\n",
+       "\t\t\t\t\tns.db.profile.battle.team = value ~= true\n",
        "",
        "battleground: Buff my team there writes nothing",
        expect="battleTeam was not kept", script=S)
+
+# The team's switch reads as the field does, against every other switch of its page.
+mutate("Options/When.lua",
+       "get = function() return ns.db.profile.battle.team ~= true end,",
+       "get = function() return ns.db.profile.battle.team == true end,",
+       "battleground: the battleground's switch reads the wrong way round",
+       expect="battleTeam does not show its default", script=S)
 
 mutate("Options/Say.lua",
        "\t\t\t\tset = function(_, value) ns.db.profile.battle.thank = value == true end,\n",

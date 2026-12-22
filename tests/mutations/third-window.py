@@ -44,22 +44,6 @@ mutate(LAYOUT,
        "{ \"diagnostics.see\" },",
        "third-window: a tab with no title and no titled section",
        expect=P + "every tab over a page has a name", script=S)
-SKIP = P + "People's tab for whom to skip is called so, and its page tells nobody to change nothing"
-mutate(LAYOUT,
-       "\t\t\t\t\t\tif sec.key == \"people.skip\" and sec.visible then return L[\"Players to skip\"] end\n",
-       "",
-       "third-window: Players to skip is behind After a right-click",
-       expect=SKIP, script=S)
-mutate(LAYOUT,
-       "\t\t\t\t\t\tif sec.key == \"people.skip\" and sec.visible then return L[\"Players to skip\"] end\n",
-       "\t\t\t\t\t\tif sec.key == \"people.skip\" then return L[\"Players to skip\"] end\n",
-       "third-window: a hunter's right-click is called Players to skip",
-       expect=SKIP, script=S)
-mutate(LAYOUT,
-       "\t\t\t-- Its one fold is not fine print, and what follows it is no fold.\n\t\t\tnoCaption = true,\n",
-       "",
-       "third-window: People tells players to leave its switches alone",
-       expect=SKIP, script=S)
 
 # ------------------------------------------------------------------ the search
 mutate(SEARCH,

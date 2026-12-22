@@ -63,20 +63,9 @@ mutate(B,
        "battle-review: /manners debug promises a target that is held back",
        expect="your target is held back in a battleground and /manners debug says", script=S)
 
-# The team's switch does not say what holds the target back there.
-mutate("Options/When.lua",
-       "\t\t\t\t\t\t.. \" \" .. L[\"In a battleground or an arena with %s off, %s holds back somebody you target or focus too.\"]\n"
-       "\t\t\t\t\t\t\t:format(\"|cffffd100\" .. L[\"Buff my team in battlegrounds and arenas\"] .. \"|r\",\n"
-       "\t\t\t\t\t\t\t\t\"|cffffd100\" .. L[\"These rules hold back my target and focus too\"] .. \"|r\")\n",
-       "",
-       "battle-review: Buff my team there does not say the target can be held back",
-       expect="battleTeam's text does not say", script=S)
-
-# Nor does the switch that holds it back say it reaches a battleground.
+# The switch that holds the target back does not say it reaches a battleground.
 mutate("Options/Who.lua",
-       "\t\t\t\t\t\t.. \" \" .. L[\"In a battleground or an arena with %s off, %s holds back somebody you target or focus too.\"]\n"
-       "\t\t\t\t\t\t\t:format(\"|cffffd100\" .. L[\"Buff my team in battlegrounds and arenas\"] .. \"|r\",\n"
-       "\t\t\t\t\t\t\t\t\"|cffffd100\" .. L[\"These rules hold back my target and focus too\"] .. \"|r\")\n",
-       "",
+       "L[\"Off: the switches for cities, inns, dungeons, raids and battlegrounds never",
+       "L[\"Off: the switches for cities, inns, dungeons and raids never",
        "battle-review: Hold back my target and focus too does not say it reaches a battleground",
        expect="quietTargets's text does not say", script=S)

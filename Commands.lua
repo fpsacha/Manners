@@ -218,6 +218,12 @@ do
 	end
 end
 
+-- What you put on a weapon is topped up only with somebody in your group to
+-- wait on it (Core.lua, OwnVerdict): alone it comes up once it is gone.
+local function WaitsForTheEnd(family)
+	return family.enhance and (ns.plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) <= 0
+end
+
 -- When a top-up is due for each of your class's buffs, for /manners debug and
 -- Diagnostics: how long the buff lasts (the client's own table, Buffs.lua; the
 -- aura's own word replaces it while one is on somebody) and the lead that gives
@@ -267,6 +273,10 @@ function ns.LeadLines()
 					local name = ns.BuffName(spell)
 					if seconds == 0 then
 						out[#out + 1] = L["%s: no timer -- never topped up."]:format(name)
+					elseif WaitsForTheEnd(family) then
+						out[#out + 1] = seconds
+							and L["%s: lasts %s -- offered again once it has worn off."]:format(name, Text(seconds))
+							or L["%s: length unknown -- offered again once it has worn off."]:format(name)
 					elseif not seconds then
 						out[#out + 1] = L["%s: length unknown -- topped up at %s left, %s in a raid or dungeon."]
 							:format(name, Text(Earlier(Lead(nil, KIND.own, ceiling))),
@@ -285,7 +295,8 @@ end
 
 -- The same leads as numbers, for Diagnostics' table: one row per buff of your
 -- class and per own spell you know, with the seconds each lasts (`never` for
--- a buff with no timer, `unknown` for one nobody knows the length of) and
+-- a buff with no timer or one that waits for its end, `unknown` for one nobody
+-- knows the length of) and
 -- when a top-up of it is due in the group, in a raid or dungeon and outside
 -- your group (`at`, `raid`, `out`, in seconds left). LeadLines says the same
 -- in words.
@@ -326,6 +337,8 @@ function ns.LeadRows()
 					local row = { name = ns.BuffName(spell), own = true }
 					if seconds == 0 then
 						row.never = true
+					elseif WaitsForTheEnd(family) then
+						row.never, row.lasts, row.unknown = true, seconds, not seconds or nil
 					elseif not seconds then
 						row.unknown = true
 						row.at = Earlier(Lead(nil, KIND.own, ceiling))
@@ -1624,7 +1637,7 @@ do
 			-- look, which a Manners without the switch wears.
 			if field.name == "prompt.style" and holder and holder.classLook == true and type(holder.profileStyle) == "string" then value = holder.profileStyle end
 			local text = holder and EncodeValue(field, value, profile)
-			-- Buff my team in battlegrounds and arenas, on beside the instance switch, is named although
+			-- Offer nothing in battlegrounds and arenas, off beside the instance switch, is named although
 			-- it is the default: a string without it is read as one from before
 			-- a battleground had a section (Battle.lua, CarryPasted).
 			if not text and field.name == "battle.team" and ns.Battle.Shared(profile) then text = "1" end
@@ -2774,14 +2787,17 @@ function addon:HandleSlash(rawInput)
 		-- of its switches that is holding something back (Battle.lua).
 		for _, line in ipairs(ns.Battle.Lines(now)) do self:Print(line) end
 		-- Say nothing in a party or a raid (Speech.lua, ns.GroupQuiet), while it
-		-- is what keeps the line out of the macro.
+		-- is what keeps the line out of the macro: the one choice the window draws
+		-- for the two, and what it is set to (Options/Say.lua, lineGrouped).
 		local quiet = db.speech.enabled == true and ns.GroupQuiet()
+		local both = db.speech.quietInParty == true and db.speech.quietInRaid == true
+		local choice = "|cffffd100" .. L["Say it while grouped"] .. "|r"
 		if quiet == "party" then
-			self:Print(L["|cffffd100party|r -- no line goes out when you buff: %s is on"]
-				:format("|cffffd100" .. L["Say nothing in a party"] .. "|r"))
+			self:Print(L["|cffffd100party|r -- no line goes out when you buff: %s is set to %s"]
+				:format(choice, both and L["Not in a party or a raid"] or L["Not in a party"]))
 		elseif quiet == "raid" then
-			self:Print(L["|cffffd100raid|r -- no line goes out when you buff: %s is on"]
-				:format("|cffffd100" .. L["Say nothing in a raid"] .. "|r"))
+			self:Print(L["|cffffd100raid|r -- no line goes out when you buff: %s is set to %s"]
+				:format(choice, both and L["Not in a party or a raid"] or L["Not in a raid"]))
 		end
 		-- First name only (Speech.lua, ns.SaidName) and the In character lines
 		-- left out (Phrases.lua, RP.Pick), which change what a line says.

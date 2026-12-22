@@ -173,7 +173,8 @@ end
 -- pointer rests on it lets go of the wash.
 do
 	local scenario = "window10-fix: a switch's row lights under the pointer, and not when greyed"
-	local path = "click.battleThank"
+	-- Greyed while the thanks wait for a press, and drawn all the same.
+	local path = "click.thankDelay"
 	session(scenario, path, function(ns, UI)
 		local P = ns.db.profile.prompt
 		local row = UI.RowFor(path)
@@ -187,15 +188,15 @@ do
 		leave(row.hit)
 		if shown(row.wash) then fail(scenario, "the pointer gone, the wash stays") end
 		enter(row.hit)
-		P.thankEmote, P.thankWhisper = false, false
+		P.thankAsk = true
 		ns.RefreshOptionsDisplay()
 		if not row.off then
-			fail(scenario, "SKIPPED -- with both thanks off the row is not greyed")
+			fail(scenario, "SKIPPED -- with Ask me before thanking on the row is not greyed")
 		elseif shown(row.wash) then
 			fail(scenario, "greyed under the pointer, the row keeps its wash")
 		end
 		leave(row.hit)
-		P.thankEmote = true
+		P.thankAsk = false
 		ns.RefreshOptionsDisplay()
 	end, function(ns) ns.db.profile.prompt.thankEmote = true end)
 end

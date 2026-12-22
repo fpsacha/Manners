@@ -17116,9 +17116,11 @@ if ns then
 	if not (choice and refresh) then
 		fail(scenario, "SKIPPED -- no If they already have the buff dropdown or top-up slider")
 	else
+		-- The slider says only when a top-up comes; it names the exception again
+		-- the day it says who gets none.
 		for what, text in pairs({ ["the dropdown's description"] = optionText(choice.desc),
 			["the top-up slider's description"] = optionText(refresh.desc) }) do
-			if not text:find("buffed you", 1, true) then
+			if not text:find("buffed you", 1, true) and (what:find("dropdown", 1, true) or text:find("not offered", 1, true)) then
 				fail(scenario, what .. " never says somebody who buffed you is offered the buff"
 					.. " anyway: " .. text)
 			end

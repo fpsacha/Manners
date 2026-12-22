@@ -213,7 +213,7 @@ do
 		end
 		local name = args.buffedHeader and args.buffedHeader.name
 		if type(name) == "function" then name = name({}) end
-		if name ~= ns.L["Other people already buffed"] then
+		if name ~= ns.L["Topping people up"] then
 			fail(scenario, "the first section reads " .. tostring(name) .. " for a class with buffs for others")
 		end
 		-- The model's order keeps the section after other people's, for the

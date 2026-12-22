@@ -389,8 +389,8 @@ do
 		p.speech.enabled, p.prompt.thankWhisper, p.sources.ask = true, true, true
 		ns.RefreshOptionsDisplay()
 		for _, case in ipairs({ { "gift", "who.groupBuffsUse" }, { "rota", "appearance.fightRota" },
-			{ "combat fight", "appearance.hideInFight" }, { "yell", "click.channel" }, { "whisper", "click.quietInParty" },
-			{ "yell", "click.quietInRaid" }, { "stranger", "click.thankWhisper" }, { "beg", "who.ask" } }) do
+			{ "combat fight", "appearance.hideInFight" }, { "yell", "click.channel" }, { "mute", "click.lineGrouped" },
+			{ "say nothing in a raid", "click.lineGrouped" }, { "stranger", "click.thankWhisper" }, { "beg", "who.ask" } }) do
 			local hit = false
 			for _, entry in ipairs(ns.WindowSearch.Find(case[1], UI.SearchEntries(), 60)) do
 				hit = hit or entry.ref.path == case[2]

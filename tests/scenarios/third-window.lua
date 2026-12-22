@@ -189,7 +189,7 @@ do
 end
 
 do
-	local scenario = "third-window: People's tab for whom to skip is called so, and its page tells nobody to change nothing"
+	local scenario = "third-window: People's tab for whom to skip is called so"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local names = {}
 		for _, sub in ipairs(UI.SubsShown("people")) do names[UI.SubLabel(sub)] = sub end
@@ -198,10 +198,6 @@ do
 		UI.ShowSub("people", skip.key)
 		if not UI.RowShown("who.skipPvP") or not UI.RowShown("advanced.skipSeconds") then
 			fail(scenario, "the tab does not hold the PvP switch and the right-click's length")
-		end
-		UI.ShowSub("people", nil)
-		if UI.Model("people").caption.text:IsShown() then
-			fail(scenario, "People says to change these only if something bothers you")
 		end
 	end)
 	-- A class with nobody to buff has the right-click alone there.

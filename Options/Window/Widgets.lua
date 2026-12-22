@@ -364,10 +364,13 @@ function W.TextHeight(fs)
 end
 
 -- A label above a control: wrapped to the width, nothing when empty.
--- Answers its height.
-function W.PlaceLabel(fs, parent, width)
+-- Answers its height, `top` with it: the room a slider, a grid or a text box
+-- keeps over its label, which a switch and a dropdown have in their own row.
+W.LABEL_TOP = 8
+function W.PlaceLabel(fs, parent, width, top)
+	top = top or 0
 	fs:ClearAllPoints()
-	fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+	fs:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -top)
 	fs:SetWidth(width)
 	local h = W.TextHeight(fs)
 	if h <= 0 then
@@ -375,7 +378,7 @@ function W.PlaceLabel(fs, parent, width)
 		return 0
 	end
 	fs:Show()
-	return math.ceil(h) + 3
+	return top + math.ceil(h) + 3
 end
 
 -- How wide a field is drawn in a row of `width`: its usual width (`base`) in
@@ -841,7 +844,8 @@ local function PlaceOffNote(row, width, h)
 	-- line under a greyed row, with the name to look for standing out.
 	fs:SetText((note:gsub("|cffffd100", "|cfff3ede1")))
 	fs:Show()
-	return h + 2 + math.ceil(W.TextHeight(fs))
+	-- A switch's hairline runs along the row's foot: clear of the note.
+	return h + 2 + math.ceil(W.TextHeight(fs)) + (row.kind == "toggle" and 7 or 0)
 end
 
 -- The changed mark, in the middle of the 10 px between the panel's edge and

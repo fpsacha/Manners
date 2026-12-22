@@ -205,9 +205,24 @@ end
 -- greys it too -- the model decides what a switch governs, so the pause before
 -- a /thank stays while the whisper that shares it is on -- and a note goes
 -- with its switch.
+-- A row that belongs to more than one switch (the layout's `needs`) goes the
+-- same way once every one of them is off: the first on screen is the one to
+-- turn on.
 local function UnderOff(e)
-	if not e.parent or e.subs then return nil end
+	local needs = e.layout.needs
+	if not (e.parent or needs) or e.subs then return nil end
 	if e.isControl and not UI.Disabled(e.item) then return nil end
+	if needs then
+		local first
+		for _, path in ipairs(needs) do
+			local w = UI.Where(path)
+			if w and not UI.Hidden(w.e.item) then
+				if not SwitchedOff(w.e.item) then return nil end
+				first = first or w.e
+			end
+		end
+		if first then return first end
+	end
 	local p = e.parent
 	while p do
 		if p.kind == "toggle" and not UI.Hidden(p.item) and SwitchedOff(p.item) then return p end

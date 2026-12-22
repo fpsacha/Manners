@@ -20,7 +20,7 @@
 --      your party" (its shout reaches the raid there) and offered eight raid
 --      groups to tick with no word of what they do for a shout (Options/Who.lua).
 --   5. "Offer nothing in dungeons, raids and battlegrounds" kept its name once
---      Buff my team in battlegrounds and arenas is ticked, which decides a
+--      Offer nothing in battlegrounds and arenas is off, which decides a
 --      battleground (Options/Who.lua, Page.InstancesLabel).
 --
 -- Called by scenarios.lua with the addon directory and its helpers. Every
@@ -137,7 +137,7 @@ do
 		end
 		filters.quietTargets = true
 		line = select(2, ns.LauncherState())
-		if not (line:find("not even to your target or focus", 1, true) and line:find("These rules hold back my target and focus too", 1, true)) then
+		if not (line:find("not even to your target or focus", 1, true) and line:find("These places hold back my target and focus too", 1, true)) then
 			fail(scenario, "with the target held too, the line says " .. line)
 		end
 		state.resting = false
@@ -183,7 +183,7 @@ do
 		end
 		go(state, "pvp")
 		_, line, _, _, _, _, _, kind = ns.LauncherState()
-		if kind ~= "placeheld" or not (line:find("battleground or an arena", 1, true) and line:find("Buff my team in battlegrounds and arenas", 1, true)) then
+		if kind ~= "placeheld" or not (line:find("in a battleground or arena", 1, true) and line:find("Offer nothing in battlegrounds and arenas", 1, true)) then
 			fail(scenario, "in a battleground with the team off the launcher says " .. tostring(kind) .. ": " .. tostring(line))
 		end
 		ns.db.profile.battle.team = true
@@ -575,7 +575,8 @@ do
 		for _, on in ipairs({ false, true }) do
 			for _, offered in ipairs({ false, true }) do
 				switch.set({ "quietInInstances" }, on)
-				team.set({}, offered)
+				-- On, that switch offers the team nothing.
+				team.set({}, not offered)
 				if label() ~= NAME then
 					fail(scenario, ("ticked %s with the team's %s, the switch reads %s"):format(tostring(on), tostring(offered), tostring(label())))
 				end
@@ -585,7 +586,7 @@ do
 		local desc = type(team.desc) == "function" and team.desc() or team.desc
 		if not desc:find(NAME, 1, true) then fail(scenario, "Buff my team there names the other switch by another name") end
 		desc = type(switch.desc) == "function" and switch.desc() or switch.desc
-		if not desc:find("Buff my team in battlegrounds and arenas", 1, true) then
+		if not desc:find("Offer nothing in battlegrounds and arenas", 1, true) then
 			fail(scenario, "the dungeon switch does not say what decides in a battleground")
 		end
 	end)

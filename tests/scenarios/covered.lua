@@ -454,7 +454,7 @@ do
 		if control.type ~= "toggle" or control.get(info) ~= false then
 			fail(scenario, ("the switch is a %s reading %s"):format(tostring(control.type), tostring(control.get(info))))
 		end
-		if not H.optionText(control.desc):find("is offered nothing", 1, true) then
+		if not H.optionText(control.desc):find("with time to spare, is let go", 1, true) then
 			fail(scenario, "the description does not say what off does: " .. H.optionText(control.desc))
 		end
 		control.set(info, true)

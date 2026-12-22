@@ -351,6 +351,14 @@ function UI.StripSays()
 	return line ~= nil and kind ~= "plates"
 end
 
+-- Whether the strip carries Show friendly nameplates (PaintStrip): a page with
+-- the same button leaves it to the strip.
+function UI.StripHasPlates()
+	local _, _, _, _, kind = StateLine()
+	return kind == "plates" and (strip.lockItem == nil or UI.Hidden(strip.lockItem))
+		and strip.platesItem ~= nil and not UI.Hidden(strip.platesItem)
+end
+
 -- Whether a control a combat line names is on screen: shown by its own rules,
 -- on the short list while the simple view is on, and its fold open, so the line
 -- never speaks of something shut away (Home's, Options/Advanced.lua).

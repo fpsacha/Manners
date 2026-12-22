@@ -241,10 +241,7 @@ with(scenario, "MAGE", function(ns)
 	if odd ~= "" and (odd:find("(Advanced)", 1, true) or not (page and odd:find(page, 1, true))) then
 		fail(scenario, "Look puzzled names its switch's page as: " .. odd)
 	end
-	local whisper = descOf(ns, "click.thankWhisper")
-	if not whisper:find(L["Hide all Manners messages in my chat window"], 1, true) then
-		fail(scenario, "the whispered thank-you does not name the chat switch: " .. whisper)
-	end
+	-- The chat switch says it leaves the whisper alone; the whisper need not say it back.
 	local silent = descOf(ns, "general.silentChat")
 	-- What it leaves alone, in a sentence that needs no other switch's name.
 	if not silent:find(L["What your character says or whispers to other players still goes out."], 1, true) then

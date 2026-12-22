@@ -215,11 +215,12 @@ local PLACE_WORDS = {
 	cities = L["in cities"],
 	inns = L["in inns"],
 	instances = L["in dungeons and raids"],
+	battle = L["in a battleground or arena"],
 }
 
 -- The rule holding everybody back here, said with its switch and the tab it
 -- is on, so a prompt that stays empty in a city does not read as broken.
--- Somebody you target or focus is still offered, unless These rules hold back
+-- Somebody you target or focus is still offered, unless These places hold back
 -- my target and focus too says otherwise. nil while no such rule holds; the passers-by
 -- rule out in the world is PassersHeldLine's.
 local function PlaceHeldLine(now)
@@ -227,19 +228,11 @@ local function PlaceHeldLine(now)
 	if not key or key == "world" then return nil end
 	local always = ns.db.profile.filters.quietTargets == true
 	local tab = Page.TabOf("who.quietInTowns") or ""
-	if key == "battle" then
-		tab = Page.TabOf("when.battleTeam") or ""
-		if always then
-			return L["Nothing is offered in a battleground or an arena, not even to your target or focus: %s is off and %s is on (%s)."]
-				:format(Gold(L["Buff my team in battlegrounds and arenas"]), Gold(L["These rules hold back my target and focus too"]), tab)
-		end
-		return L["Nothing is offered in a battleground or an arena but to your target or focus: %s is off (%s)."]
-			:format(Gold(L["Buff my team in battlegrounds and arenas"]), tab)
-	end
-	local switch = key == "instances" and Page.InstancesLabel() or L["Offer nothing in cities and inns"]
+	local switch = key == "battle" and L["Offer nothing in battlegrounds and arenas"]
+		or key == "instances" and Page.InstancesLabel() or L["Offer nothing in cities and inns"]
 	if always then
 		return L["Nothing is offered %s, not even to your target or focus: %s and %s (%s)."]
-			:format(PLACE_WORDS[key], Gold(switch), Gold(L["These rules hold back my target and focus too"]), tab)
+			:format(PLACE_WORDS[key], Gold(switch), Gold(L["These places hold back my target and focus too"]), tab)
 	end
 	return L["Nothing is offered %s but to your target or focus: %s (%s)."]
 		:format(PLACE_WORDS[key], Gold(switch), tab)

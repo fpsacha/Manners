@@ -84,9 +84,7 @@ mutate("Options/Say.lua",
        expect="selftest-fix: What I say's nameplate note shows only where a line could go (PARTY)", script=S)
 
 mutate("Options/Say.lua",
-       "\t\t\t\torder = 14.6,\n"
-       "\t\t\t\thidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n",
-       "\t\t\t\torder = 14.6,\n"
-       "\t\t\t\thidden = function() return speechOff() or not ns.FriendlyPlatesOff() end,\n",
+       "\t\t\t\t\treturn speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({})\n\t\t\t\t\t\tor (",
+       "\t\t\t\t\treturn speechOff() or not ns.FriendlyPlatesOff()\n\t\t\t\t\t\tor (",
        "selftest-fixes: nameplate button in /party",
        expect="selftest-fix: What I say's nameplate note shows only where a line could go (RAID)", script=S)

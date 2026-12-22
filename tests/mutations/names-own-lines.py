@@ -56,7 +56,7 @@ mutate("Options/Say.lua",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"click.firstNameOnly\",\n",
+       "\t\t\t\t\t{ \"click.firstNameOnly\", needs = { \"click.enabled\", \"click.thankWhisper\", \"who.ask\" } },\n",
        "",
        "names-own-lines: first name only not placed",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)

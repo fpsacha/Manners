@@ -290,7 +290,7 @@ mutate("Options/Say.lua",
        expect="thankpress: What I say has the switch, for a rogue too", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\tif thanks and p.thankAsk == true then return L[\"Off while %s is on.\"]:format(NameOf(\"click.thankAsk\")) end\n",
+       "\t\t[\"click.thankDelay\"] = function() return L[\"Off while %s is on.\"]:format(NameOf(\"click.thankAsk\")) end,\n",
        "",
        "thankpress: the pause greyed with no word why",
        expect="thankpress: What I say has the switch, for a rogue too", script=S)

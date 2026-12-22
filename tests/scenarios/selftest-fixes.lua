@@ -317,6 +317,8 @@ for _, case in ipairs({ { "SAY", true }, { "PARTY", false }, { "RAID", false } }
 	if ns then
 		ns.db.profile.speech.enabled = true
 		ns.db.profile.speech.channel = channel
+		-- With passers-by on the strip over the page has the button (third-page-hold).
+		ns.db.profile.sources.strangers = false
 		ns.OpenOptions("click")
 		local UI = ns.WindowUI
 		local note, button = UI.RowShown("click.platesNote"), UI.RowShown("click.showPlates")

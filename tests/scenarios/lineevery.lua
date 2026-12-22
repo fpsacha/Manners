@@ -412,8 +412,8 @@ do
 				if (type(item) == "table" and item[1] or item) == "click.lineEvery" then found = section.key end
 			end
 		end
-		if found ~= "click.lines" then
-			fail(scenario, "click.lineEvery is not placed in click.lines on What I say (found in " .. tostring(found) .. ")")
+		if found ~= "click.said" then
+			fail(scenario, "click.lineEvery is not placed in click.said on What I say (found in " .. tostring(found) .. ")")
 		end
 		local parent = ns.WindowLayout.parents and ns.WindowLayout.parents["click.lineEvery"]
 		if parent ~= "click.enabled" then

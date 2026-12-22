@@ -32,7 +32,10 @@
 -- for the search and the chat lines), lead, columns, widget, big (a button that leads its page: taller,
 -- in the large font), buttons (buttons that follow one another are one run, laid
 -- left to right at their own widths), match (dropdowns sharing the same match
--- draw their fields at one width), dense (the look gallery: every look at
+-- draw their fields at one width), needs (the switches a row belongs to when
+-- it is more than one, so it cannot be indented under any: with all of them
+-- off and the row greyed for it, it is not drawn, as an indented one is not),
+-- lines (a text box sized to what it holds: { fewest, most } rows), dense (the look gallery: every look at
 -- once, by shelf, no filter chips) }. tests/scenarios/layout.lua holds every
 -- control to being placed exactly once.
 --
@@ -50,7 +53,8 @@
 -- heading. Each buff has a row of its own with that buff's own switches under
 -- it. A sub-option is indented under its switch, and while that switch is off
 -- and has greyed it, it is not drawn at all (WindowPage.lua, UnderOff), so an
--- item indented under a switch must be one that switch governs. What only a
+-- item indented under a switch must be one that switch governs. One that two
+-- switches share names both in `needs` instead. What only a
 -- few change is in a fold, under the hairline. No page is longer than about
 -- three screens of the usual window with its folds shut.
 --
@@ -88,7 +92,8 @@
 -- "percent" | "times", zero = L[...] optional }. "seconds" reads 12 s,
 -- 5 min, 1 min 30 s (0.5 s where the step is a tenth); "minutes" reads 45 min,
 -- 2 h, 1 h 30 min (0.5 min where the step is a half); "percent" is the
--- number as it is, 40%; "times" is 2x or 2.5x. `zero` is the word for 0. A
+-- number as it is, 40%; "times" is 2x or 2.5x; "number" is the plain number,
+-- for the word its 0 has. `zero` is the word for 0. A
 -- typed 5m or 1h is converted into the setting's own unit. A slider with no
 -- entry reads as a plain number. The fallback dialog has no unit field, so a
 -- label that leaves its unit to the box says it in its tooltip.
@@ -321,6 +326,9 @@ end
 local function SecondCure()
 	return ns.CureFight ~= nil and ns.CureFight.Pair ~= nil and select(2, ns.CureFight.Pair()) ~= nil
 end
+
+-- The two switches the pause, the press and the places of a thank-you hold for.
+local THANKS = { "click.thankEmote", "click.thankWhisper" }
 
 -- Another control's label as it reads now, in gold, for a sentence that
 -- points at it (offNotes). Asked at paint time, when the model is built.
@@ -640,8 +648,6 @@ ns.WindowLayout = {
 			title = L["People"],
 			blurb = L["Who you buff, who comes first, and who is left alone."],
 			icon = ICONS.people,
-			-- Its one fold is not fine print, and what follows it is no fold.
-			noCaption = true,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
 				{ key = "people.now", items = { "who.rightNowSkip" } },
@@ -756,7 +762,7 @@ ns.WindowLayout = {
 				{ key = "when.now", items = { "when.rightNow" } },
 				-- Other people first, then your own buffs under a heading of their
 				-- own: their top-up has a switch and a lead of its own.
-				{ key = "when.buffed", title = L["Topping people up"], items = {
+				{ key = "when.buffed", header = "when.buffedHeader", items = {
 					"when.whenBuffed",
 					{ "when.refreshUnder", indent = true },
 					{ "when.refreshRaid", indent = true },
@@ -764,10 +770,11 @@ ns.WindowLayout = {
 				} },
 				-- Where the old note pointing at Advanced was.
 				{ key = "when.favours", title = L["Returning favours"], items = {
-					"advanced.reciprocateWindow",
+					-- What counts, then how long it is kept.
 					"advanced.owedClassBuffsOnly",
 					-- A favour from somebody who already has your buff.
 					"advanced.repayCovered",
+					"advanced.reciprocateWindow",
 					"advanced.reachableOnly",
 					{ "advanced.graceSeconds", indent = true },
 					"advanced.keepDebts",
@@ -777,16 +784,11 @@ ns.WindowLayout = {
 					"advanced.scanInterval",
 				} },
 			},
-			subpages = {
-				{ "when.buffed" },
-				{ "when.favours" },
-				{ "when.timing" },
-			},
 		},
 
 		-- Where and when Manners offers nothing: the place rules, a battleground
 		-- beside them, what you are busy with, and low mana. Four short cards and a
-		-- last row, read in one go: no sub-divisions. What only says nothing or
+		-- row, read in one go: no sub-divisions. What only says nothing or
 		-- thanks nobody in a place is on Words and emotes, and your own buffs'
 		-- places are on My own buffs, each with the switch it goes with.
 		quiet = {
@@ -814,13 +816,15 @@ ns.WindowLayout = {
 					"who.quietInInstances",
 					"when.battleTeam",
 				} },
+				-- Under the two cards of places it goes for, there while one of them
+				-- holds back; nothing you are busy with, nor your mana, asks it.
+				{ key = "quiet.after", items = { "who.quietTargets" } },
 				{ key = "quiet.busy", title = L["While I'm busy"], items = {
 					"when.hideMounted",
 					"when.hideFishing",
 					"when.hideCrafting",
-					-- A fight's own switch is on In a fight: the way there, and
-					-- whether it is on.
-					{ "when.fightLink", buttons = true },
+					-- In a fight's own switch, drawn here too on purpose.
+					"when.hideInFight",
 				} },
 				{ key = "quiet.mana", title = L["Low on mana"], items = {
 					"when.manaFloor",
@@ -829,8 +833,6 @@ ns.WindowLayout = {
 					{ "when.manaFloorKeeps", indent = true },
 					"when.manaNote",
 				} },
-				-- Under every card it goes for, there while one of them holds back.
-				{ key = "quiet.after", items = { "who.quietTargets" } },
 			},
 		},
 
@@ -848,70 +850,76 @@ ns.WindowLayout = {
 				{ key = "click.speech", title = L["Thank-yous"], items = {
 					"click.thankEmote",
 					{ "click.thankEmoteToken", indent = true },
-					-- Others to pick from, under the one picked.
+					-- Others to pick from, under the one picked, once asked for.
+					{ "click.thankEmoteOpen", indent = true, buttons = true },
 					{ "click.thankEmoteMore", indent = 2, columns = 4 },
 					{ "click.thankOdd", indent = true },
 					"click.thankWhisper",
 					{ "click.thankOwn", indent = true },
 					-- The pause, the press and the nobody-could-name rule hold for
-					-- the /thank and the whisper alike: live while either is on, so
+					-- the /thank and the whisper alike: there while either is on, so
 					-- none sits under one switch.
-					"click.thankDelay",
+					{ "click.thankDelay", needs = THANKS },
 					-- Every thank waits for a press of the prompt (ThankPress.lua).
-					"click.thankAsk",
+					{ "click.thankAsk", needs = THANKS },
 					-- A thank for somebody nobody could name, the emote's or the whisper's.
-					"click.thankUnseen",
+					{ "click.thankUnseen", needs = THANKS },
 					-- Thanks while grouped, the party and raid rules in one choice;
 					-- a battleground has its own (Battle.lua).
-					"click.thankGrouped",
-					{ "click.battleThank", indent = true },
+					{ "click.thankGrouped", needs = THANKS },
+					{ "click.battleThank", indent = true, needs = THANKS },
+					-- {name} as the first word, for a class that says no line with a
+					-- buff: the whispered thank-you's and an ask's.
+					{ "click.thankFirstName", needs = { "click.thankWhisper", "who.ask" } },
 				} },
 				{ key = "click.said", title = L["A line when I buff"], items = {
 					"click.enabled",
 					{ "click.channel", indent = true },
 					{ "click.onlyWhenReturning", indent = true },
+					{ "click.lineEvery", indent = true },
 					-- While speaking with friendly nameplates off (Speech.lua).
 					{ "click.platesNote", indent = true },
 					{ "click.showPlates", indent = true },
-					-- Where it is not said, or is said after all.
-					{ "click.quietInParty", indent = true },
-					{ "click.quietInRaid", indent = true },
+					-- Where it is not said, or is said after all: the party and raid
+					-- rules in one choice, as the thanks have them.
+					{ "click.lineGrouped", indent = true },
 					{ "when.battleSpeak", indent = true },
-					-- {name} as the first word, in the line and the whispered thank-you alike.
-					"click.firstNameOnly",
-					{ "click.linesOff", standIn = true },
+					-- {name} as the first word, in the line, the whispered thank-you
+					-- and an ask alike.
+					{ "click.firstNameOnly", needs = { "click.enabled", "click.thankWhisper", "who.ask" } },
 				} },
 				{ key = "click.lines", title = L["Line sets and my own words"], items = {
 					"click.preset",
 					"click.phrasesHelp",
 					"click.inCharacterNote",
+					-- Beside the words they are about, above the long box.
+					{ "click.roll", buttons = true },
+					{ "click.leaveOutLast", buttons = true },
+					{ "click.backToInCharacter", buttons = true },
 					-- In character lines left out (speech.leftOut), while that is the set.
-					"click.leaveOutLast",
-					"click.leftOut",
-					"click.phrases",
+					{ "click.leftOut", lines = { 2, 4 } },
+					{ "click.phrases", lines = { 8, 26 } },
 					-- Your own lines among the In character ones, while that is the set.
 					"click.mixedLines",
 					-- How often they are said.
 					{ "click.mixedShare", indent = true },
-					{ "click.backToInCharacter", pair = true },
-					"click.lineEvery",
-					"click.roll",
 					"click.limits",
 				} },
 				-- HOME: asking for a buff (what you want from other people, and
 				-- how it is asked) goes here: it is about you, not about the
 				-- people you buff.
-				-- Asking, not only giving (Ask.lua): the switch, the one-minute ask
-				-- that works with it off too, and how the ask is said, gone while
-				-- it is off. Every class's, a rogue's included.
+				-- Asking, not only giving (Ask.lua): the switch, how the ask is said,
+				-- gone while it is off, and the one-minute ask that works with it off
+				-- too. Every class's, a rogue's included.
 				{ key = "click.asking", title = L["Asking for a buff"], home = true, items = {
 					"who.ask",
-					{ "who.askNow", buttons = true },
 					{ "who.askChannel", indent = true },
 					{ "who.askLine", indent = true },
+					-- While In character speaks in its place.
+					{ "who.askLineNote", indent = true },
 					-- The order a paladin's blessings are asked for, as the buff
 					-- order is drawn (the "order" composite), a paladin's icons.
-					{ composite = "order", class = "PALADIN", ids = {
+					{ composite = "order", class = "PALADIN", indent = true, ids = {
 						"who.askOrderNote", "who.askOrderPick", "who.askOrderUp", "who.askOrderDown",
 						"who.askOrderReset",
 					} },
@@ -920,6 +928,7 @@ ns.WindowLayout = {
 					{ "who.askTargetNow", indent = true },
 					{ "who.askMinLevel", indent = true },
 					{ "who.askInTowns", indent = true },
+					{ "who.askNow", buttons = true },
 				} },
 			},
 			subpages = {
@@ -1383,6 +1392,7 @@ ns.WindowLayout = {
 		["diagnostics.leadDiag"] = { hint = true, block = true },
 		["diagnostics.reportHint"] = { hint = true },
 		["when.selfLeadNote"] = { hint = true },
+		["who.askLineNote"] = { hint = true },
 		["who.minLevelNote"] = { hint = true },
 		-- Every profile and who is on it, in a well (AutoProfile.lua).
 		["profiles.current"] = { block = true },
@@ -1458,15 +1468,9 @@ ns.WindowLayout = {
 		end,
 		["general.loginLine"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		["general.keyReminder"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
-		-- The pause before a thank, greyed while both thanks are off, else while
-		-- they wait for a press. The first of the five rows that grey with both
-		-- off, it says what to turn on for all of them.
-		["click.thankDelay"] = function()
-			local p = ns.db and ns.db.profile and ns.db.profile.prompt
-			local thanks = p and (p.thankEmote or p.thankWhisper)
-			if thanks and p.thankAsk == true then return L["Off while %s is on."]:format(NameOf("click.thankAsk")) end
-			return L["Turn on %s or %s first"]:format(NameOf("click.thankEmote"), NameOf("click.thankWhisper"))
-		end,
+		-- The pause before a thank, greyed while the thanks wait for a press; with
+		-- both thanks off it is not drawn at all.
+		["click.thankDelay"] = function() return L["Off while %s is on."]:format(NameOf("click.thankAsk")) end,
 		["appearance.flashStyle"] = L["Needs the spell icon, the colour marker or Full animations."],
 		["appearance.fightButtons"] = L["Turn on the Will of the Forsaken or Mend Pet button first"],
 		-- Greyed where the look rounds its icon itself, or with the icon off.
@@ -1528,6 +1532,7 @@ ns.WindowLayout = {
 		["advanced.scanInterval"] = { kind = "seconds" },
 		["who.cureSeconds"] = { kind = "seconds" },
 		["who.askRest"] = { kind = "seconds", zero = L["No wait"] },
+		["who.askMinLevel"] = { kind = "number", zero = L["Anybody"] },
 		["when.refreshUnder"] = { kind = "minutes" },
 		["who.quietShortMinutes"] = { kind = "minutes" },
 		["when.selfLead"] = { kind = "minutes", zero = L["Automatic"] },
@@ -1597,6 +1602,8 @@ ns.WindowLayout = {
 		["who.res"] = L["resurrect rez res dead revive"],
 		["who.resStrangers"] = L["resurrect rez res dead revive"],
 		["click.thankDelay"] = L["delay wait pause seconds later"],
+		-- The boxes it opens are away until it does.
+		["click.thankEmoteOpen"] = L["Or one of these, at random"],
 		["click.phrases"] = L["custom own reply replies message messages phrase phrases rp roleplay text words"],
 		["click.mixedLines"] = L["custom own reply replies message messages phrase phrases rp roleplay text words"],
 		["click.thankOwn"] = L["custom own thanks thank whisper message words text roleplay rp"],
@@ -1615,10 +1622,11 @@ ns.WindowLayout = {
 		["when.battleSpeak"] = L["say whisper party raid yell emote talk speak"],
 		["click.channel"] = L["say whisper party raid yell emote talk speak"],
 		["click.thankWhisper"] = L["whisper tell dm stranger"],
-		["click.quietInParty"] = L["quiet silent group party raid mute"]
-			.. " " .. L["say whisper party raid yell emote talk speak"],
-		["click.quietInRaid"] = L["quiet silent group party raid mute"]
-			.. " " .. L["say whisper party raid yell emote talk speak"],
+		-- Two switches once, whose words still find it.
+		["click.lineGrouped"] = L["quiet silent group party raid mute"]
+			.. " " .. L["say whisper party raid yell emote talk speak"]
+			.. " " .. L["Say nothing in a party"] .. " " .. L["Say nothing in a raid"],
+		["when.hideInFight"] = L["window frame invisible fight"] .. " " .. L["combat fight rota hide"],
 		["when.hideMounted"] = L["mount mounted riding hide"],
 		["when.hideFishing"] = L["fishing pole fish lure hide quiet"],
 		["when.hideCrafting"] = L["crafting craft profession trade skill recipe hide quiet"],
@@ -1650,6 +1658,8 @@ ns.WindowLayout = {
 		-- The target and focus too, shown only while a place holds back.
 		["who.quietTargets"] = "who.quietInTowns",
 		["click.roll"] = "click.enabled",
+		-- What is still offered, shown only while mana is saved at all.
+		["when.manaFloorKeeps"] = "when.manaFloor",
 		-- My group's pets too, shown only while My party and raid is on.
 		["who.pets"] = "who.group",
 		-- Passers-by's pets too, shown only while Passers-by is on.
@@ -1771,13 +1781,17 @@ ns.WindowLayout = {
 
 	-- In the model and drawn nowhere.
 	unplaced = {
-		-- The two switches click.thankGrouped is the one choice for; the
-		-- fallback dialog keeps them in its place.
+		-- The two switches click.thankGrouped is the one choice for, and
+		-- click.lineGrouped's two; the fallback dialog keeps them in its place.
 		["click.thankNotInGroup"] = true, ["click.thankNotInRaid"] = true,
+		["click.quietInParty"] = true, ["click.quietInRaid"] = true,
+		-- What to tick for the lines, the fallback dialog's: the window's switch
+		-- says it.
+		["click.linesOff"] = true,
 		-- Moved to People, When I hold back or Home with their sections, which are titled
 		-- in the window (the old headers stay in the fallback dialog).
 		["who.sourcesHeader"] = true, ["who.groupHeader"] = true, ["who.neverHeader"] = true,
-		["when.buffedHeader"] = true, ["advanced.favoursHeader"] = true,
+		["advanced.favoursHeader"] = true,
 		["advanced.timingHeader"] = true, ["advanced.targetingHeader"] = true,
 		["when.wayHeader"] = true, ["click.phrasesHeader"] = true,
 		["general.whoHeader"] = true, ["general.firstHeader"] = true, ["general.keyHeader"] = true,

@@ -19,7 +19,7 @@ local QUIET = {
 }
 -- And the rules for what is said, on Words and emotes: path -> its section.
 local SAID = {
-	["click.quietInParty"] = "click.said", ["click.quietInRaid"] = "click.said", ["when.battleSpeak"] = "click.said",
+	["click.lineGrouped"] = "click.said", ["when.battleSpeak"] = "click.said",
 	["click.thankGrouped"] = "click.speech", ["click.battleThank"] = "click.speech",
 }
 
@@ -91,14 +91,14 @@ do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Words and emotes") end
 		end
 		local enabled = UI.Where("click.enabled")
-		for _, path in ipairs({ "click.quietInParty", "click.quietInRaid", "when.battleSpeak" }) do
+		for _, path in ipairs({ "click.lineGrouped", "when.battleSpeak" }) do
 			local at = UI.Where(path)
 			if at and enabled and at.e.x <= enabled.e.x then fail(scenario, path .. " is not indented under Say a line") end
 		end
 		-- The line off takes its rules away; the thanks' stay.
 		db.speech.enabled = false
 		ns.RefreshOptionsDisplay()
-		for _, path in ipairs({ "click.quietInParty", "click.quietInRaid", "when.battleSpeak" }) do
+		for _, path in ipairs({ "click.lineGrouped", "when.battleSpeak" }) do
 			if UI.RowShown(path) then fail(scenario, path .. " is drawn with Say a line off") end
 		end
 		if not UI.RowShown("click.thankGrouped") then fail(scenario, "the thanks' choice went with the line") end
@@ -137,38 +137,37 @@ do
 	end)
 end
 
--- ------------------------------------------------------------------ the greyed notes
+-- ------------------------------------------------------------------ under two switches
 do
-	local scenario = "menupass-quiet: greyed thank switches say what to tick"
+	local scenario = "menupass-quiet: what the two thanks share is not drawn with both off, and is found"
 	with(scenario, nil, function(ns, UI)
-		local W, B = ns.WindowWidgets, ns.WindowBind
+		local W = ns.WindowWidgets
 		local db = ns.db.profile
 		db.speech.enabled = false
 		db.prompt.thankEmote, db.prompt.thankWhisper = false, false
-		-- The pause, the press, the thank for nobody named and where they go.
+		db.prompt.thankAsk = true
 		ns.OpenOptions("click")
 		ns.RefreshOptionsDisplay()
 		for _, path in ipairs({ "click.thankDelay", "click.thankAsk", "click.thankUnseen", "click.thankGrouped", "click.battleThank" }) do
-			local r = UI.RowFor(path)
-			if not (UI.RowShown(path) and r and r.off) then
-				fail(scenario, path .. " is not drawn greyed with both thanks off")
-			else
-				-- Said once, under the first of them, not five times over.
-				local note = W.OffNote(r)
-				if path ~= "click.thankDelay" then
-					if note then fail(scenario, path .. " repeats the note over it: " .. note) end
-				elseif not (note or ""):find(B.Text(B.Item("click.thankWhisper"), "name"), 1, true) then
-					fail(scenario, path .. "'s note names no switch: " .. tostring(note))
-				end
+			if UI.RowShown(path) then fail(scenario, path .. " is drawn greyed with both thanks off") end
+			-- Search finds it, and opens the first of its two switches.
+			local ref
+			for _, entry in ipairs(UI.SearchEntries()) do
+				if entry.ref.via == path then ref = entry.ref end
+			end
+			if not (ref and ref.path == "click.thankEmote") then
+				fail(scenario, "search opens " .. tostring(ref and ref.path) .. " for " .. path)
 			end
 		end
-		-- With Ask me before thanking left ticked too, what to tick comes first:
-		-- turning that one off would change nothing.
-		db.prompt.thankAsk = true
+		-- One of them on: back, the pause greyed while the thanks wait for a press,
+		-- with why under it.
+		db.prompt.thankWhisper = true
 		ns.RefreshOptionsDisplay()
-		local delay = W.OffNote(UI.RowFor("click.thankDelay")) or ""
-		if not delay:find(B.Text(B.Item("click.thankWhisper"), "name"), 1, true) then
-			fail(scenario, "with Ask me ticked too the pause's note names no switch to tick: " .. delay)
+		local row = UI.RowFor("click.thankDelay")
+		if not (UI.RowShown("click.thankDelay") and row and row.off) then
+			fail(scenario, "the pause is not greyed while the thanks wait for a press")
+		elseif not (W.OffNote(row) or ""):find(ns.L["Ask me before thanking"], 1, true) then
+			fail(scenario, "the pause does not say what greys it: " .. tostring(W.OffNote(row)))
 		end
 		db.prompt.thankAsk = false
 		-- A search for a rule of the line finds it, and opens the line's switch.
@@ -176,7 +175,7 @@ do
 		local hit
 		for _, entry in ipairs(found) do
 			local ref = entry.ref or {}
-			if ref.via == "click.quietInParty" then hit = entry end
+			if ref.via == "click.lineGrouped" then hit = entry end
 		end
 		if not hit then
 			fail(scenario, "a search for Say nothing in a party does not find it")

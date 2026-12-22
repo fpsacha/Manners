@@ -2588,7 +2588,7 @@ end
 -- Which place rule is holding back offers right now, as BuildQueue reads them
 -- (its "Passers-by left alone out in the world" block): "both", "cities" or
 -- "inns" (Offer nothing in cities and inns, by its Where), "instances" (the
--- dungeon switch), "battle" (Buff my team in battlegrounds and arenas off, in
+-- dungeon switch), "battle" (Offer nothing in battlegrounds and arenas on, in
 -- one of them), "world" (Only in cities and inns: passers-by alone, out in the
 -- world), or nil. For the lines that name the rule where a player looks
 -- (Options/Launcher.lua); tests/scenarios/par-clarity.lua holds the answer to
@@ -3778,8 +3778,8 @@ function ns.BuildQueue(watch)
 	-- the target and focus still exempt.
 	if f.quietInInstances == true and Inside() then inTown = true end
 	-- A battleground or an arena has a switch of its own, which decides there
-	-- whatever the one above says (Battle.lua, Buff my team in battlegrounds
-	-- and arenas): off, the same rule, the target and focus still exempt.
+	-- whatever the one above says (Battle.lua, Offer nothing in battlegrounds
+	-- and arenas): on, the same rule, the target and focus still exempt.
 	if battle then inTown = not ns.Battle.On("team") end
 	if inTown then notResting = true end
 	-- A resurrection waits by the same rule (Resurrect.lua): the dead are handed

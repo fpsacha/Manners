@@ -72,7 +72,7 @@ local ACEDB = {
 -- note is attached and never does.
 local STAND_IN = {
 	["general.noBuffs"] = true, ["general.quickWhoSummary"] = true, ["who.autoNote"] = true,
-	["who.strangersNote"] = true, ["advanced.noTargetNote"] = true, ["click.linesOff"] = true,
+	["who.strangersNote"] = true, ["advanced.noTargetNote"] = true,
 	-- Errors this session, with or without errors to list; the client's facts
 	-- and the class's reason keep What Manners sees for a class with no buffs.
 	["diagnostics.errorList"] = true, ["diagnostics.noErrors"] = true,
@@ -99,7 +99,10 @@ local FLAGS = { indent = true, pair = true, standIn = true, short = true, lead =
 	-- greyed (not taken away) while its switch is off (Widgets.lua, KIND.submenu).
 	submenu = true, master = true, members = true, waiting = true,
 	-- The look gallery with every look at once (WidgetsTheme.lua, KIND.themes).
-	dense = true }
+	dense = true,
+	-- The switches a row shares (WindowPage.lua, UnderOff), and a text box
+	-- sized to what it holds (WidgetsEntry.lua, Lines).
+	needs = true, lines = true }
 
 -- What each of the frame's own slots has to be in the model.
 local SLOT_TYPES = {

@@ -631,7 +631,7 @@ function Page.AddAskControls(args)
 	args.ask = {
 		type = "toggle",
 		name = L["Ask people for a buff I'm missing"],
-		desc = L["When somebody in your group, or right beside you, could cast a buff you would want and do not have, the prompt can offer to ask them. A press says one short polite line to them and casts nothing. It comes last of everything on the prompt; never in a fight, a battleground or an arena; one ask a person for each buff in ten minutes, and a wait between asks that you set below. Nobody on your never-offer list or your ignore list is asked."],
+		desc = L["When somebody in your group or beside you could give you a buff you lack, the prompt offers to ask them, last of all: one polite line at a press. Never in a fight, and nobody twice in ten minutes for the same buff."],
 		order = 14.5,
 		width = "full",
 		get = function() return S().ask == true end,
@@ -669,8 +669,7 @@ function Page.AddAskControls(args)
 	args.askLine = {
 		type = "select",
 		name = L["What the ask says"],
-		desc = L["{name} is their name, {class} their class and {buff} the spell. The line to any {class} names nobody and is for /say or an emote; a whisper says the first line instead. With the In character set chosen on %s, a line in character is said instead of the first three."]
-			:format(TabOf("click.preset")),
+		desc = L["{name}, {class} and {buff} are filled in for you. The fourth line names nobody and is for /say or an emote; a whisper says the first line instead."],
 		order = 14.7,
 		width = "full",
 		values = function() return ns.Ask.Choices() end,
@@ -682,11 +681,23 @@ function Page.AddAskControls(args)
 			ns.Prompt:InvalidateMacro()
 		end,
 	}
+	-- The first three give way to In character (Ask.lua, Compose), so the choice
+	-- above shows a sentence nobody will hear: said under it.
+	args.askLineNote = {
+		type = "description",
+		order = 14.705,
+		hidden = function()
+			local line = ns.db.profile.ask.line
+			return off() or line == "any" or line == "own"
+				or not (ns.InCharacter and ns.InCharacter.Active(ns.db.profile.speech))
+		end,
+		name = L["In character is your line set, so a line in character is said instead."],
+	}
 	-- My own words (Ask.lua, CleanOwn), shown while they are the choice.
 	args.askOwn = {
 		type = "input",
 		name = L["My own words"],
-		desc = L["What the ask says, in your own words, even with the In character set on. {name} is their name, {class} their class and {buff} the spell; leave {name} out and no name is said. One line. An emote starts with your name, so write what follows it: looks for a {class} with {buff}. Left empty, the first line above is said."],
+		desc = L["One line. {name} is their name, {class} their class and {buff} the spell. An emote starts with your name, so write what follows it: looks for a {class} with {buff}. Left empty, the first line above is said."],
 		order = 14.75,
 		width = "full",
 		hidden = function() return off() or ns.db.profile.ask.line ~= "own" end,
@@ -736,7 +747,7 @@ function Page.AddAskControls(args)
 		name = function()
 			local state = ns.Ask.HasBlessingOrder() and L["Your own order is in use."]
 				or L["Following Automatic's order."]
-			return L["Manners asks a paladin for the first of these blessings you do not wear. One you wear that another paladin gave you leaves this one free to give you the next."]
+			return L["Manners asks a paladin for the first blessing here you are missing. If another paladin already gave you one, this one is asked for the next."]
 				.. "\n|cffe6c45e" .. state .. "|r"
 		end,
 	}
@@ -805,7 +816,7 @@ function Page.AddAskControls(args)
 	args.askTargetNow = {
 		type = "toggle",
 		name = L["Someone I target can be asked at once"],
-		desc = L["On: the person you target yourself is offered even while the wait between asks runs, and at once after you asked another of their class. The same person is still not asked twice in ten minutes, and nobody is asked in a fight."],
+		desc = L["On: the person you target can be asked even while the wait between asks runs. Still not twice in ten minutes for the same buff."],
 		order = 14.84,
 		width = "full",
 		hidden = off,
@@ -937,7 +948,7 @@ function Page.PlatesWanted()
 end
 
 -- The dungeon switch's name: a battleground or an arena is never its own, but
--- Buff my team in battlegrounds and arenas' (Battle.lua). Read wherever the
+-- Offer nothing in battlegrounds and arenas' (Battle.lua). Read wherever the
 -- switch is named, so they agree.
 function Page.InstancesLabel()
 	return L["Offer nothing in dungeons and raids"]
@@ -1734,7 +1745,7 @@ function Page.BuildWhoTab()
 				-- The other switch's page is named, read when the tooltip is: that
 				-- switch comes with Manners: My Buffs, so only while it runs.
 				desc = function()
-					local text = L["On: nothing is offered to anybody while you are in a city or an inn: not passers-by, not your group, not a favour you owe. Somebody you target or focus is still offered."]
+					local text = L["On: in a city or an inn nobody is offered anything, not even your group or somebody you owe. Your target and focus still are."]
 					if not OwnModuleOn() then return text end
 					return text .. " " .. L["Your own buffs have a switch of their own: %s."]
 						:format(Page.Ref(L["Remind me of my own buffs in cities and inns"], TabOf("who.ownCities")))
@@ -1772,8 +1783,8 @@ function Page.BuildWhoTab()
 				-- (When.lua, Battle.lua), which decides there alone: neither
 				-- moves the other.
 				desc = function()
-					return L["On: inside a dungeon or a raid, nothing is offered to anybody: not your group, not a favour you owe. Somebody you target or focus is still offered, and your own buffs are not held back. A battleground or an arena goes by its own switch, %s."]
-						:format("|cffffd100" .. L["Buff my team in battlegrounds and arenas"] .. "|r")
+					return L["On: in a dungeon or a raid nobody is offered anything, not even your group or somebody you owe. Your target, your focus and your own buffs still are. Battlegrounds and arenas go by %s."]
+						:format("|cffffd100" .. L["Offer nothing in battlegrounds and arenas"] .. "|r")
 				end,
 				order = 13.36,
 				width = "full",
@@ -1785,7 +1796,7 @@ function Page.BuildWhoTab()
 			quietShortInTowns = {
 				type = "toggle",
 				name = L["Hold back short buffs in cities and inns"],
-				desc = L["On: while you are in a city or an inn, buffs that last only a few minutes (Thorns, say) are not offered, since they run out before you reach anywhere they matter; longer ones, such as Mark of the Wild, still are. Somebody who asks for a buff by name, and somebody you target or focus, is still offered it."],
+				desc = L["On: in a city or an inn, a buff that lasts only a few minutes, such as Thorns, is not offered. Your target, your focus and anybody who asks for it by name still get it."],
 				order = 13.356,
 				width = "full",
 				get = fGet,
@@ -1808,15 +1819,10 @@ function Page.BuildWhoTab()
 			-- city).
 			quietTargets = {
 				type = "toggle",
-				name = L["These rules hold back my target and focus too"],
-				-- And a battleground or an arena with its own switch off, which
-				-- is the same rule there (Queue.lua, inTown).
-				desc = function()
-					return L["On: the switches above for cities, inns, dungeons and raids hold back everybody, even somebody you target or focus. Off: somebody you target or focus is still offered. A short buff held back in cities and inns is always still offered to them."]
-						.. " " .. L["In a battleground or an arena with %s off, %s holds back somebody you target or focus too."]
-							:format("|cffffd100" .. L["Buff my team in battlegrounds and arenas"] .. "|r",
-								"|cffffd100" .. L["These rules hold back my target and focus too"] .. "|r")
-				end,
+				name = L["These places hold back my target and focus too"],
+				-- And a battleground or an arena with its own switch on, which is
+				-- the same rule there (Queue.lua, inTown).
+				desc = L["Off: the switches for cities, inns, dungeons, raids and battlegrounds never hold back somebody you target or focus. On: they do. The switch for short buffs never does."],
 				order = 13.37,
 				width = "full",
 				-- Nothing for it to widen while no rule it goes for is on.
