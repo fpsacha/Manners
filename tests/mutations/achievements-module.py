@@ -206,8 +206,8 @@ _m("if m < 3 then y, m = y - 1, m + 12 end", "if m < 3 then m = m + 12 end",
    "the year's end breaks the run", _CAL)
 
 _SEED = _P + "the ledger's rows are counted oldest first, each as what it was and on its own day"
-_m("if a.at ~= b.at then return a.at < b.at end\n			return a.order < b.order\n		end)\n		for _, one",
-   "return a.order > b.order\n		end)\n		for _, one",
+_m("if a.at ~= b.at then return a.at < b.at end\n		return a.order < b.order\n	end)\n	for _, one",
+   "return a.order > b.order\n	end)\n	for _, one",
    "the ledger is read newest first", _SEED)
 _m('	elseif row.kind == "given" and row.res then\n		Rescued(st, name, at)\n', "",
    "a resurrection in the ledger is a buff", _SEED)

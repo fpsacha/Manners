@@ -96,7 +96,7 @@ _m(RULES, 'if hour >= 5 and hour < 8 then Happened(st, "early") end', "if hour >
    "a refused cast is an early riser's", _AIR)
 _m(RULES, "		return Recheck(st, true, at)\n", "		return Recheck(st, true)\n", "a goal is dated when it was settled", _AIR)
 _RELOAD = U + "what was counted just before a reload is settled at the next login, with its own time"
-_m(RULES, "			Recheck(now, at ~= nil, at)\n", "			Recheck(now, false)\n", "a goal a reload cut short has no date", _RELOAD)
+_m(RULES, "	Recheck(st, at ~= nil, at)\n", "	Recheck(st, false)\n", "a goal a reload cut short has no date", _RELOAD)
 _m(RULES, "	if not st.unsettled then Recheck(st, false) end\n", "	Recheck(st, false)\n", "a goal a reload cut short is found with no time", _RELOAD)
 _CLOCK = U + "a clock that was wrong for an evening stops no count, and no day counts twice"
 _m(RULES, "if gap == 0 or gap == -1 then return end", "if gap and gap <= 0 then return end", "a clock put ahead stops the days", _CLOCK)
@@ -105,6 +105,6 @@ _m(RULES, "	if not counted then m.activeDays = ", "	if true then m.activeDays = 
 _m(RULES, "local run, weekRun = Runs(st, day)", "local run, weekRun = 1, 1", "a clock put right starts the run of days over", _CLOCK)
 _TOLD = U + "a clean day and the rank it brings are told, at the next count or the next login"
 _m(RULES, "Meet(st, BY_ID.week, at == nil, score.at)", "Meet(st, BY_ID.week, false, score.at)", "a clean day is told to nobody", _TOLD)
-_m(RULES, "			if select(2, ScoreDay(now)) then Recheck(now, true) end\n", "", "a clean day waits for the next count to be told", _TOLD)
-_m(RULES, "if select(2, ScoreDay(now)) then Recheck(now, true) end", "if select(2, ScoreDay(now)) then Recheck(now, false) end",
+_m(RULES, "	if select(2, ScoreDay(st)) then Recheck(st, true) end\n", "", "a clean day waits for the next count to be told", _TOLD)
+_m(RULES, "if select(2, ScoreDay(st)) then Recheck(st, true) end", "if select(2, ScoreDay(st)) then Recheck(st, false) end",
    "the rank a clean day brings at the login is told to nobody", _TOLD)

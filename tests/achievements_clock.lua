@@ -47,7 +47,8 @@ return function(H)
 	-- reset mock, `env.rows` is the favour ledger it is first switched on with,
 	-- `env.before(ns)` runs before the module loads and `env.loaded(ns)` after it,
 	-- before its first frame; `env.modules` are the other optional folders loaded
-	-- after it, and `env.saved` is a record it had.
+	-- after it, and `env.saved` is a record it had: loadModule puts it back once the
+	-- module's files have run, as the client does.
 	local function clocked(scenario, at, env, body)
 		Mock.reset()
 		MannersAchievementsDB = nil

@@ -739,7 +739,8 @@ local function DayWith(st, field, name, day, metric)
 	if type(old) ~= "table" then old = nil end
 	if old and old.last == day then return old.n, day end
 	local n = (old and tonumber(old.n) or 0) + 1
-	store[name] = { n = n, last = day }
+	-- What the ledger remembers may be older than the last day with them (Seed).
+	store[name] = { n = n, last = old and old.last and old.last > day and old.last or day }
 	local before = st.metrics[metric]
 	local raised = n > (before or 0)
 	if raised then st.metrics[metric] = n end
@@ -853,9 +854,10 @@ end
 -- A passer-by buffed unasked. One buffed before, on another day, who has never
 -- given anything back, is No Hard Feelings.
 local function Stranger(st, name, at)
-	Credit(st, "strangers", name, 1, at)
-	local days = DayWith(st, "strangerDays", name, Day(at), "strangerDays")
-	if days > 1 and not st.givers[name] then Credit(st, "grace", name, 1, at) end
+	if Credit(st, "strangers", name, 1, at) then
+		local days = DayWith(st, "strangerDays", name, Day(at), "strangerDays")
+		if days > 1 and not st.givers[name] then Credit(st, "grace", name, 1, at) end
+	end
 	if at then return end
 	local now = GetTime()
 	for other, heard in pairs(recent) do
@@ -864,8 +866,7 @@ local function Stranger(st, name, at)
 end
 
 local function Rescued(st, name, at)
-	Credit(st, "res", name, 1, at)
-	DayWith(st, "personDays", "res\0" .. name, Day(at), "rescues")
+	if Credit(st, "res", name, 1, at) then DayWith(st, "personDays", "res\0" .. name, Day(at), "rescues") end
 	if at then return end
 	local now, people = GetTime(), 0
 	raised[name] = now
@@ -1200,7 +1201,6 @@ local function SeedRow(st, row)
 		if row.asked then Credit(st, "asked", name, 1, at) end
 		if unasked then Stranger(st, name, at) end
 	end
-	Recheck(st, false, at)
 end
 
 -- What only answers for lately: the caps of today, and of yesterday for a
@@ -1218,43 +1218,69 @@ local function Prune(st)
 	st.bestDay = nil
 end
 
+-- What the ledger remembers, counted into a record that never read it. Until
+-- 1.16.3 no character but the account's first did, so such a record may have
+-- counts of its own: the caps of all its days are there still, and what it has
+-- already is not counted again. Its last day, the runs that end with it and that
+-- day's score stay as they stand.
+local function Seed(st)
+	local last, gift, score = st.lastDay, st.firstGift, st.score
+	local streak, weeks = st.metrics.streak or 0, st.weeks.run or 0
+	if last then st.score = nil end
+	-- Oldest first, or a run of days is never longer than the one day each
+	-- row finds nothing before.
+	local rows = {}
+	for i, row in ipairs(api:RecentLedgerEntries(200)) do
+		rows[i] = { row = row, at = tonumber(row.doneAt or row.at) or 0, order = -i }
+	end
+	table.sort(rows, function(a, b)
+		if a.at ~= b.at then return a.at < b.at end
+		return a.order < b.order
+	end)
+	for _, one in ipairs(rows) do
+		SeedRow(st, one.row)
+		-- A goal the row and the record's own counts reach together is dated by
+		-- neither, and told to nobody.
+		if last then st.unsettled = nil
+		else Recheck(st, false, one.row.doneAt or one.row.at) end
+	end
+	ScoreDay(st, time())
+	st.seeded = true
+	if not last then return end
+	st.lastDay, st.daysLast, st.firstGift, st.score = last, last, gift, score
+	local run, weekRun = Runs(st, last)
+	st.metrics.streak, st.weeks = math.max(streak, run), { last = WeekNumber(last), run = math.max(weeks, weekRun) }
+	st.metrics.bestStreak = math.max(st.metrics.bestStreak or 0, run)
+	st.metrics.bestWeeks = math.max(st.metrics.bestWeeks or 0, weekRun)
+end
+
+-- On the first frame. The client puts MannersAchievementsDB back only once this
+-- folder's files have run, over whatever they made of it: nothing read or counted
+-- before that is kept. The other modules are loaded by then too: what this
+-- character can earn is known, and how to tell it.
+local function Start()
+	local st = State()
+	if not st.seeded then Seed(st) end
+	-- What was counted just before a reload is told with its own time (below).
+	if not st.unsettled then Recheck(st, false) end
+	Prune(st)
+	ready = true
+	A.Forget()
+	-- The last day played is scored, and what it brings is told as it would be at
+	-- the day's first count.
+	local at = tonumber(st.unsettled)
+	st.unsettled = nil
+	Recheck(st, at ~= nil, at)
+	if select(2, ScoreDay(st)) then Recheck(st, true) end
+end
+
 local initialized = false
 local function Initialize()
 	if initialized then return end
 	initialized = true
-	local st = State()
-	if not st.seeded then
-		-- Oldest first, or a run of days is never longer than the one day each
-		-- row finds nothing before.
-		local rows = {}
-		for i, row in ipairs(api:RecentLedgerEntries(200)) do
-			rows[i] = { row = row, at = tonumber(row.doneAt or row.at) or 0, order = -i }
-		end
-		table.sort(rows, function(a, b)
-			if a.at ~= b.at then return a.at < b.at end
-			return a.order < b.order
-		end)
-		for _, one in ipairs(rows) do SeedRow(st, one.row) end
-		ScoreDay(st, time())
-		st.seeded = true
-	end
-	-- What was counted just before a reload is told with its own time (below).
-	if not st.unsettled then Recheck(st, false) end
-	Prune(st)
-	-- The other modules are loaded by the first frame: what this character can
-	-- earn is known then, and how to tell it. The last day played is scored, and
-	-- what it brings is told as it would be at the day's first count.
 	C_Timer.After(0, function()
 		if not Active() then return end
-		ready = true
-		A.Forget()
-		api:Guard("achievements ready", function()
-			local now = State()
-			local at = tonumber(now.unsettled)
-			now.unsettled = nil
-			Recheck(now, at ~= nil, at)
-			if select(2, ScoreDay(now)) then Recheck(now, true) end
-		end)
+		api:Guard("achievements ready", Start)
 		Bump()
 	end)
 end
@@ -1267,8 +1293,8 @@ local function OnModule(_, id)
 end
 
 api:RegisterCallback("CoreReady", Initialize)
--- Optional addons usually load after Manners has initialized. Replay the seed
--- directly in that case; `initialized` makes a later CoreReady harmless.
+-- Optional addons usually load after Manners has initialized: no CoreReady comes
+-- then, and `initialized` makes a later one harmless.
 if api:GetDB() then Initialize() end
 api:RegisterCallback("Favour.Received", OnReceived, A)
 api:RegisterCallback("Favour.Settled", OnSettled, A)
