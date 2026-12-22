@@ -15,12 +15,12 @@ local full = H.full
 local strangers, freshPrompt, primeAuras, favourFrom =
 	H.strangers, H.freshPrompt, H.primeAuras, H.favourFrom
 
--- Three strangers on nameplates, and nobody else.
 -- Power Word: Fortitude: one spell without ranks on Mists and retail.
 local function fortitude()
 	return (Mock.flavour == "mists" or Mock.flavour == "mainline") and 21562 or 10938
 end
 
+-- Three strangers on nameplates, and nobody else.
 local PEOPLE = {
 	nameplate1 = { "Anna", "Aim" },
 	nameplate2 = { "Bo", "Brisk" },

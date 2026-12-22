@@ -514,7 +514,7 @@ def main(argv=None):
 
     say("Releasing %s%s." % (version, " (dry run: nothing will change)" if dry else ""))
     if args.full:
-        say("The full mutation selftest runs on GitHub (selftest.yml, in sixteen parts); below,"
+        say("The full mutation selftest runs on GitHub (selftest.yml, in 48 parts); below,"
             " its newest green run of a commit this one holds is read and only the mutations"
             " changed since are run.")
     else:

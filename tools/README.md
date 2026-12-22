@@ -342,12 +342,12 @@ RELEASING.md's "Each release", run in order, waiting where it says to wait.
 ```
 python tools/release.py 1.7.4 --dry-run    # every check, then the exact list of commands; changes nothing
 python tools/release.py 1.7.4
-python tools/release.py 1.8.0-beta.1 --coauthor "Claude Opus 5.5 <noreply@anthropic.com>"
+python tools/release.py 1.8.0-beta.1 --coauthor "<name> <address>"
 ```
 
 Before it: write the notes under `## Unreleased` at the top of `CHANGELOG.md`.
-The full mutation selftest runs on GitHub (`selftest.yml`, 48 parts, nightly,
-on every push to master, and on demand for a branch: `gh workflow run
+The full mutation selftest runs on GitHub (`selftest.yml`, 48 parts, nightly
+and on demand for a branch: `gh workflow run
 selftest.yml --ref <branch>`); the preflight reads its newest green run of a
 commit this one holds (master's, or a branch's proven before it was merged)
 and runs here only `tests/selftest.py --changed <that commit>`, or nothing
