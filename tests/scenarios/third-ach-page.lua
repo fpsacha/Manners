@@ -266,6 +266,42 @@ do
 	end)
 end
 
+-- The window is never drawn again by hand here: the last pin going has to do it.
+do
+	local scenario = P .. "the last pin gone while the switch is in view says so under it at once"
+	for how, unpin in pairs({
+		["taken off on the list"] = function(A)
+			local line = A.StripPlace.frame().lines[1]
+			line:GetScript("OnClick")(line, "RightButton")
+		end,
+		["reached"] = function(A)
+			local st, def = A.State(), A.BY_ID.returns
+			st.metrics.returns = def.goals[#def.goals] - 1
+			MannersAPI:Fire("Favour.Settled", "Friend", { at = GetTime(), class = "MAGE" }, { reason = "owed" })
+		end,
+	}) do
+		with(scenario, "PRIEST", function(ns, A)
+			local _, _, UI = opened(ns)
+			UI.ShowSub("achievements", SETTINGS)
+			A.TogglePin(A.BY_ID.returns)
+			H.findOption(ns.optionsTable, "achievementStrip").set(nil, true)
+			ns.RefreshOptionsDisplay()
+			Mock.runTimers(1)
+			local list = A.StripPlace.frame()
+			if not list:IsShown() or UI.RowShown("achievements.achievementStripNone") then
+				fail(scenario, "SKIPPED -- the pinned goal is not on screen")
+				return
+			end
+			unpin(A)
+			Mock.runTimers(5)
+			if list:IsShown() then fail(scenario, how .. ", the goal is still on screen") end
+			if not UI.RowShown("achievements.achievementStripNone") then
+				fail(scenario, how .. ", nothing says why nothing shows")
+			end
+		end)
+	end
+end
+
 ---------------------------------------------------------------------------
 -- the notice
 ---------------------------------------------------------------------------

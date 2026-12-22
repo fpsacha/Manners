@@ -57,6 +57,9 @@ _t(MAIN, "return not Database().strip.shown or #Pinned(State()) > 0 end", "retur
    "the note stands under a switch that is off", _NOTE)
 _t(MAIN, "return not Database().strip.shown or #Pinned(State()) > 0 end", "return not Database().strip.shown end",
    "nothing is pinned, it says with a goal pinned", _NOTE)
+_t(STRIP, '\tif emptied then api:Guard("achievements repaint", ns.RefreshOptionsDisplay) end\n', "",
+   "the last pin goes and the page in view does not say so",
+   "the last pin gone while the switch is in view says so under it at once")
 
 # ------------------------------------------------ the notice
 _t(MAIN, '\t\tUI.ShowSub("achievements", "achievements.board")\n', "", "a new rank opens the settings",
