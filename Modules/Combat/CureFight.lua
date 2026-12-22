@@ -465,23 +465,29 @@ end
 -- its lines to the right and of the second below it) and one below the second, both
 -- going right. Where some of that would lie on the prompt: "left", the rows going left
 -- (a cure at the prompt's left), "low", the first's row below everything (a cure under
--- it), "up", the second button above the first and its row (a cure above it). x and y:
--- the first button's centre from the prompt's, nil where it is at the prompt's right.
+-- it), "up", the second button above the first and its row (a cure above it). First one
+-- with room for all of it (Layout.Roomy: on the screen, off the break-free button), then
+-- any that is clear of the prompt. x and y: the first button's centre from the prompt's,
+-- nil where it is at the prompt's right.
 local SHAPES = { "right", "left", "low", "up" }
 local function Shape(x, y, size, two, people)
 	if not x then return SHAPES[1] end
 	local row = size + PEOPLE_GAP
 	local wide = #WHO * row - PEOPLE_GAP
-	for _, shape in ipairs(SHAPES) do
-		local second = shape == "up" and y + size + Layout.GAP + (people and row or 0) or y - size - Layout.GAP
-		local across = x + (shape == "left" and size - wide or wide - size) / 2
-		local clear = not two or Layout.Clear(x, second, size, size)
-		if clear and people then
-			local own = shape == "low" and (two and second - 2 * row or y - row) or y + row
-			clear = Layout.Clear(across, own, wide, size)
-				and (not two or Layout.Clear(across, shape == "up" and second + row or second - row, wide, size))
+	for pass = 1, 2 do
+		local function Free(cx, cy, w)
+			return Layout.Clear(cx, cy, w, size) and (pass == 2 or Layout.Roomy(cx, cy, w, size))
 		end
-		if clear then return shape end
+		for _, shape in ipairs(SHAPES) do
+			local second = shape == "up" and y + size + Layout.GAP + (people and row or 0) or y - size - Layout.GAP
+			local across = x + (shape == "left" and size - wide or wide - size) / 2
+			local clear = not two or Free(x, second, size)
+			if clear and people then
+				local own = shape == "low" and (two and second - 2 * row or y - row) or y + row
+				clear = Free(across, own, wide) and (not two or Free(across, shape == "up" and second + row or second - row, wide))
+			end
+			if clear then return shape end
+		end
 	end
 	return SHAPES[1]
 end
@@ -1576,6 +1582,9 @@ end
 local function Pull()
 	if not (settledOn and slots[1].button and slots[1].armedMacro) then return end
 	SyncParty()
+	-- The prompt may stand elsewhere on the screen by now (a place picked from the list, the
+	-- game's own Edit Mode), with another way round for the rest: asked once a fight.
+	if not InCombatLockdown() then Place(Profile().prompt) end
 	for index = 1, 2 do
 		local slot = slots[index]
 		if slot.button then

@@ -48,29 +48,33 @@ _m(CF, "\tfightOn, refused = true, false\n", "\tfightOn = true\n",
 
 # ------------------------------------------------ a button nobody can see
 WOTF = "no key: a click on an unseen Will of the Forsaken casts nothing"
-_m(BF, "\tcover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and not Always() and not retrying)\n",
+_m(BF, "\tcover:SetShown(fightOn and fadeTo == 0 and mouseOn and not retrying)\n",
    "\tcover:SetShown(false)\n",
    "a click on empty ground casts Will of the Forsaken", WOTF)
-_m(BF, "and keyLabel == nil and not Always() and not retrying)\n", "and keyLabel == nil and not Always())\n",
+_m(BF, "and mouseOn and not retrying)\n", "and mouseOn)\n",
    "a loss still being read refuses the click", WOTF)
 _m(BF, "\tcover:SetShown(fightOn and fadeTo == 0 and", "\tcover:SetShown(fightOn and",
    "the lit Will of the Forsaken button refuses the click", WOTF)
-_m(BF, "cover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and", "cover:SetShown(fightOn and fadeTo == 0 and",
+_m(BF, "cover:SetShown(fightOn and fadeTo == 0 and mouseOn and", "cover:SetShown(fightOn and fadeTo == 0 and",
    "with a key bound Will of the Forsaken's cover takes the world's clicks", WOTF)
+_m(BF, "and mouseOn and not retrying)\n", "and keyLabel == nil and not Always() and not retrying)\n",
+   "Will of the Forsaken put out of sight in a fight is cast by a click on empty ground", WOTF)
 PET = "no key: a click on an unseen Mend Pet button casts nothing"
-_m(MP, "\tcover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and not Always())\n",
+_m(MP, "\tcover:SetShown(fightOn and fadeTo == 0 and mouseOn)\n",
    "\tcover:SetShown(false)\n",
    "a click on empty ground casts Mend Pet", PET)
 _m(MP, "\tcover:SetShown(fightOn and fadeTo == 0 and", "\tcover:SetShown(fightOn and",
    "the lit Mend Pet button refuses the click", PET)
-_m(MP, "cover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and", "cover:SetShown(fightOn and fadeTo == 0 and",
+_m(MP, "cover:SetShown(fightOn and fadeTo == 0 and mouseOn)", "cover:SetShown(fightOn and fadeTo == 0)",
    "with a key bound Mend Pet's cover takes the world's clicks", PET)
+_m(MP, "cover:SetShown(fightOn and fadeTo == 0 and mouseOn)", "cover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and not Always())",
+   "Mend Pet put out of sight in a fight is cast by a click on empty ground", PET)
 
 # ------------------------------------------------ where the buttons stand
 PLACED = "wherever the cure is put, none of its buttons lies on the prompt"
 for _shape in ("left", "low", "up"):
-    _m(CF, "\t\tif clear then return shape end\n",
-       "\t\tif clear and shape ~= \"%s\" then return shape end\n" % _shape,
+    _m(CF, "\t\t\tif clear then return shape end\n",
+       "\t\t\tif clear and shape ~= \"%s\" then return shape end\n" % _shape,
        "the cure's buttons never turn round (%s)" % _shape, PLACED)
 _m(CF, "0, Layout.GAP + (people and size + PEOPLE_GAP or 0))\n", "0, Layout.GAP)\n",
    "stacked up, the second cure lies on the first's party buttons", PLACED)
@@ -85,6 +89,20 @@ _m("Modules/Combat/Placement.lua",
    "\tif Layout.AttachGet(\"@breakfree\") or Layout.AttachGet(\"@cure\") then ReplaceFight() end\n",
    "a taller prompt grows into a dragged cure's buttons",
    "a prompt made taller moves the buttons of a cure dragged beside it")
+EDGE = "near the screen's left edge a cure at the prompt's left keeps its party buttons apart"
+_m(CF, "\tfor pass = 1, 2 do\n", "\tfor pass = 2, 2 do\n",
+   "at the screen's edge the party buttons lie on each other", EDGE)
+_m(LAY, "\tif screen and (x - w / 2 < screen[1] or ", "\tif false and (x - w / 2 < screen[1] or ",
+   "nobody asks where the screen ends", EDGE)
+_m(CF, "\tif not InCombatLockdown() then Place(Profile().prompt) end\n", "",
+   "a prompt brought near the edge has the cure's party buttons on each other for a fight",
+   "a prompt brought near the edge moves the cure's party buttons by the next pull")
+for _client in ("forever", "classic era"):
+    _m(BF, "\tbutton:SetFrameLevel(button:GetFrameLevel() + 20)\n", "",
+       "a cover of the cure swallows the click on Will of the Forsaken (%s)" % _client,
+       "%s: will of the forsaken lit is above every cover of the cure" % _client)
+_m(LAY, "\tif not (hw and ns.BreakFree and ns.BreakFree.Applies()) then return true end\n", "\tif true then return true end\n",
+   "the cure's buttons are put on the break-free button", "nothing of the cure is put on the break-free button")
 PROFILE = "a profile's places count from its first fight"
 _m("Modules/Combat/Init.lua", "\tif ns.BreakFree then api:Guard(\"combat break free place\", ns.BreakFree.Replace) end\n", "",
    "Will of the Forsaken stands where the old profile had it", PROFILE)

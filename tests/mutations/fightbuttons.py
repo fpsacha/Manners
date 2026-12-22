@@ -44,14 +44,14 @@ mutate(BF,
 # --- no click out of sight
 
 mutate(BF,
-       "\tbutton:EnableMouse(Always() or keyLabel == nil)\n",
-       "\tbutton:EnableMouse(true)\n",
+       "\tmouseOn = Always() or keyLabel == nil\n",
+       "\tmouseOn = true\n",
        "fightbuttons: will of the forsaken takes a click out of sight",
        expect=FB + "out of sight it takes no click (will of the forsaken)", script=S)
 
 mutate(BF,
-       "\tbutton:EnableMouse(Always() or keyLabel == nil)\n",
-       "\tbutton:EnableMouse(Always())\n",
+       "\tmouseOn = Always() or keyLabel == nil\n",
+       "\tmouseOn = Always()\n",
        "fightbuttons: will of the forsaken with no key takes no click at all",
        expect=FB + "out of sight it takes no click (will of the forsaken)", script=S)
 
@@ -62,14 +62,14 @@ mutate(BF,
        expect=FB + "out of sight it takes no click (will of the forsaken)", script=S)
 
 mutate(MP,
-       "\tbutton:EnableMouse(Always() or keyLabel == nil)\n",
-       "\tbutton:EnableMouse(true)\n",
+       "\tmouseOn = Always() or keyLabel == nil\n",
+       "\tmouseOn = true\n",
        "fightbuttons: mend pet takes a click out of sight",
        expect=FB + "out of sight it takes no click (mend pet)", script=S)
 
 mutate(MP,
-       "\tbutton:EnableMouse(Always() or keyLabel == nil)\n",
-       "\tbutton:EnableMouse(Always())\n",
+       "\tmouseOn = Always() or keyLabel == nil\n",
+       "\tmouseOn = Always()\n",
        "fightbuttons: mend pet with no key takes no click at all",
        expect=FB + "out of sight it takes no click (mend pet)", script=S)
 

@@ -100,6 +100,21 @@ function Layout.Clear(x, y, w, h)
 	return not hw or math.abs(x) >= hw + w / 2 or math.abs(y) >= hh + h / 2
 end
 
+-- Whether that box is on the screen too (a button past the edge is pushed back, onto the
+-- one beside it) and clear of the break-free button: at its own place, else at the
+-- prompt's right.
+function Layout.Roomy(x, y, w, h)
+	local hw, _, screen = ns.Moments.Around()
+	if screen and (x - w / 2 < screen[1] or x + w / 2 > screen[2] or y - h / 2 < screen[3] or y + h / 2 > screen[4]) then
+		return false
+	end
+	if not (hw and ns.BreakFree and ns.BreakFree.Applies()) then return true end
+	local size = Layout.Size(ns.db.profile.prompt)
+	local bx, by = Layout.Spot("@breakfree")
+	if not bx then bx, by = hw + GAP + size / 2, 0 end
+	return math.abs(x - bx) >= (w + size) / 2 or math.abs(y - by) >= (h + size) / 2
+end
+
 -- Whether the place at the right of a button centred at x, y (from the buff prompt's
 -- centre) is clear of the prompt, for a column of `rows` buttons there: a cover on the
 -- prompt would take every click of it for the whole fight.

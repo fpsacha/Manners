@@ -352,6 +352,17 @@ with("no key: a click on an unseen Will of the Forsaken casts nothing", UNDEAD, 
 	pull(ns)
 	if Mock.clickAt(button) ~= "world" then fail(scenario, "with a key bound a click beside the prompt does not reach the world") end
 	release(ns)
+	-- All fight at the pull, Only when needed in the middle of it: the mouse is as the pull left it.
+	ns.db.profile.prompt.fightButtons = "always"
+	ns.BreakFree:Refresh()
+	pull(ns)
+	ns.db.profile.prompt.fightButtons = "needed"
+	lose()
+	regain()
+	local before = casts()
+	if ns.BreakFree:Look().alpha ~= 0 then fail(scenario, "SKIPPED -- it stays in sight after the change") end
+	if Mock.clickAt(button) == button or casts() ~= before then fail(scenario, "put out of sight in the middle of a fight, a click on empty ground cast it") end
+	release(ns)
 end)
 
 with("no key: a click on an unseen Mend Pet button casts nothing", HUNTER, function(ns, world, scenario)
@@ -375,6 +386,15 @@ with("no key: a click on an unseen Mend Pet button casts nothing", HUNTER, funct
 	ns.MendPet:Refresh()
 	pull(ns)
 	if Mock.clickAt(button) ~= "world" then fail(scenario, "with a key bound a click beside the prompt does not reach the world") end
+	release(ns)
+	ns.db.profile.prompt.fightButtons = "always"
+	ns.MendPet:Refresh()
+	pull(ns)
+	ns.db.profile.prompt.fightButtons = "needed"
+	health(ns, world, 90)
+	local before = casts()
+	if ns.MendPet:Look().alpha ~= 0 then fail(scenario, "SKIPPED -- it stays in sight after the change") end
+	if Mock.clickAt(button) == button or casts() ~= before then fail(scenario, "put out of sight in the middle of a fight, a click on empty ground cast it") end
 	release(ns)
 end)
 
@@ -408,17 +428,25 @@ local function meets(a, b)
 end
 
 do
-	-- What of the cure lies on the prompt, or on another of its own buttons, now.
+	-- What of the cure lies on the prompt, or on another of its own buttons, now: each box
+	-- pushed back onto the screen, as the client does with a button past its edge.
 	local function trouble(ns)
+		local _, _, screen = ns.Moments.Around()
+		local function held(box)
+			if not (box and screen) then return box end
+			local dx = math.max(0, screen[1] - box[1]) + math.min(0, screen[2] - box[3])
+			local dy = math.max(0, screen[3] - box[2]) + math.min(0, screen[4] - box[4])
+			return { box[1] + dx, box[2] + dy, box[3] + dx, box[4] + dy }
+		end
 		local anchor = ns.PromptMove.Anchor()
 		local prompt = ns.Prompt.regions.button
 		anchor._width, anchor._height = prompt:GetWidth(), prompt:GetHeight()
 		local all = {}
 		for index = 1, 2 do
 			local b = ns.CureFight:Button(index)
-			if b and (index == 1 or ns.db.profile.prompt.cureFightEach) then all[#all + 1] = { "cure " .. index, Box(b, anchor) } end
+			if b and (index == 1 or ns.db.profile.prompt.cureFightEach) then all[#all + 1] = { "cure " .. index, held(Box(b, anchor)) } end
 			if ns.db.profile.prompt.cureFightPeople and (index == 1 or ns.db.profile.prompt.cureFightEach) then
-				for n = 1, 5 do all[#all + 1] = { "person " .. index .. "_" .. n, Box(person(index, n), anchor) } end
+				for n = 1, 5 do all[#all + 1] = { "person " .. index .. "_" .. n, held(Box(person(index, n), anchor)) } end
 			end
 		end
 		local ground = Box(anchor, anchor)
@@ -489,6 +517,101 @@ do
 		if ns.Prompt.regions.button:GetHeight() < 80 then fail(name, "SKIPPED -- the prompt did not grow") end
 		local wrong = trouble(ns)
 		if wrong then fail(name, wrong) end
+	end)
+	with("near the screen's left edge a cure at the prompt's left keeps its party buttons apart", { size = 5 }, function(ns, _, name)
+		local prompt = ns.Prompt.regions.button
+		prompt:SetSize(220, 44)
+		prompt.GetCenter = function() return 200, 500 end
+		ns.db.profile.moments.attach = { ["@cure"] = "left" }
+		ns.CureFight.Replace()
+		local wrong = trouble(ns)
+		if wrong then fail(name, wrong) end
+	end)
+	with("a prompt brought near the edge moves the cure's party buttons by the next pull", { size = 5 }, function(ns, _, name)
+		local prompt = ns.Prompt.regions.button
+		prompt:SetSize(220, 44)
+		prompt.GetCenter = function() return 500, 500 end
+		ns.db.profile.moments.attach = { ["@cure"] = "left" }
+		ns.CureFight.Replace()
+		if trouble(ns) then fail(name, "SKIPPED -- in trouble before: " .. trouble(ns)) end
+		-- A place picked from the list, or the game's own Edit Mode: nothing of the cure is told.
+		prompt.GetCenter = function() return 200, 500 end
+		if not trouble(ns) then fail(name, "SKIPPED -- the new place asks for no change") end
+		-- The client tells of the pull before its lockdown.
+		Mock.inCombat = false
+		Mock.frameEvent("PLAYER_REGEN_DISABLED")
+		local wrong = trouble(ns)
+		if wrong then fail(name, wrong) end
+		release(ns)
+	end)
+end
+
+do
+	local PRIEST = { class = "PRIEST", race = "Scourge", known = { WOTF, 527, 528 } }
+	local function env(more)
+		local out = {}
+		for k, v in pairs(PRIEST) do out[k] = v end
+		for k, v in pairs(more) do out[k] = v end
+		return out
+	end
+	-- The names of the cure's covers standing on break free's place, and the highest of them.
+	local function over(ns)
+		local anchor, bf = ns.PromptMove.Anchor(), Box(ns.BreakFree:Button(), ns.PromptMove.Anchor())
+		local names, top = {}, 0
+		local function look(what, button)
+			if not (button and button:IsShown() and meets(Box(button, anchor), bf)) then return end
+			names[#names + 1] = what
+			for _, kid in ipairs(button._kids or {}) do
+				if kid._mouse == true and kid:IsShown() then top = math.max(top, kid:GetFrameLevel()) end
+			end
+		end
+		for index = 1, 2 do
+			look("cure " .. index, ns.CureFight:Button(index))
+			for n = 1, 5 do look("person " .. index .. "_" .. n, person(index, n)) end
+		end
+		return table.concat(names, ", "), top
+	end
+	-- The cure above the prompt and break free above the cure: each way round, something of
+	-- the cure stands there, dark, and the click is break free's all the same.
+	for _, row in ipairs({ { "forever", FOREVER }, { "classic era", { size = 5 } } }) do
+		with(row[1] .. ": will of the forsaken lit is above every cover of the cure", env(row[2]), function(ns, _, scenario)
+			ns.Prompt.regions.button:SetSize(220, 44)
+			ns.db.profile.moments.attach = { ["@cure"] = "above" }
+			ns.db.profile.moments.places = { ["@breakfree"] = { x = 0, y = 83 } }
+			ns.BreakFree.Replace()
+			ns.CureFight:Refresh()
+			ns.CureFight.Replace()
+			pull(ns)
+			lose()
+			local names, top = over(ns)
+			if top == 0 then fail(scenario, "SKIPPED -- no cover of the cure there: " .. names) return end
+			local button = ns.BreakFree:Button()
+			if ns.BreakFree:Look().alpha ~= 1 then fail(scenario, "SKIPPED -- not lit") return end
+			if button:GetFrameLevel() <= top then
+				fail(scenario, ("%s over it, at %d against its %d: the click is swallowed"):format(names, top, button:GetFrameLevel()))
+			end
+			if Mock.clickAt(button) ~= button or casts() ~= 1 then fail(scenario, "a click on it does not cast it") end
+			regain()
+			release(ns)
+		end)
+	end
+	-- Where there is room elsewhere, nothing of the cure is put there to begin with.
+	with("nothing of the cure is put on the break-free button", env({ size = 5 }), function(ns, _, scenario)
+		ns.Prompt.regions.button:SetSize(220, 44)
+		for _, at in ipairs({
+			{ "the cure dragged above a break free never moved", { ["@cure"] = { x = 135, y = 40 } } },
+			{ "the cure at the prompt's left, break free above it", { ["@breakfree"] = { x = -135, y = 34 } }, { ["@cure"] = "left" } },
+		}) do
+			ns.db.profile.moments.places, ns.db.profile.moments.attach = at[2], at[3]
+			ns.BreakFree.Replace()
+			ns.CureFight:Refresh()
+			ns.CureFight.Replace()
+			pull(ns)
+			local names = over(ns)
+			if not ns.CureFight:Button(2):IsShown() then fail(scenario, "SKIPPED -- no second cure") end
+			if names ~= "" then fail(scenario, at[1] .. ": " .. names .. " on it") end
+			release(ns)
+		end
 	end)
 end
 

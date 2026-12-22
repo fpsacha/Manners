@@ -122,6 +122,9 @@ local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 local button, header, icon, glow, pulse, nameText, keyText, cooldown, fader, cover
 -- Between the pull and the release: the cover stands only then.
 local fightOn = false
+-- Whether the button takes a click, as SetMouse last left it: the client changes it in no
+-- fight, whatever is picked in the settings meanwhile.
+local mouseOn = false
 -- Where the move mode keeps this button (moments.places), with the cards' places.
 local KEY = "@breakfree"
 local armedMacro, placedKey, paintedKey
@@ -369,7 +372,7 @@ end
 -- The cover over a button that takes a click and cannot be seen. Never while a loss of
 -- control is still being read: that press may be the one that matters.
 local function Cover()
-	cover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and not Always() and not retrying)
+	cover:SetShown(fightOn and fadeTo == 0 and mouseOn and not retrying)
 end
 
 -- Its own regions and its alpha, which the client lets an addon change in a
@@ -519,6 +522,9 @@ function BreakFree:Create()
 	button:SetFrameStrata("MEDIUM")
 	button:SetClampedToScreen(true)
 	button:RegisterForClicks("AnyDown")
+	-- Above the covers of the cure's buttons (their level + 10), which may stand on the same
+	-- place: a level cannot change in a fight, and the click of a feared player is this one's.
+	button:SetFrameLevel(button:GetFrameLevel() + 20)
 	-- A key press is a down click: without this the client takes it as neither
 	-- the action nor a release while ActionButtonUseKeyDown is off (Panel.lua).
 	button:SetAttribute("pressAndHoldAction", true)
@@ -603,7 +609,8 @@ end
 -- one: at Refresh and at the pull, before it.
 local function SetMouse()
 	if not button or InCombatLockdown() then return end
-	button:EnableMouse(Always() or keyLabel == nil)
+	mouseOn = Always() or keyLabel == nil
+	button:EnableMouse(mouseOn)
 end
 
 -- From a scan (Core.lua, TickBody) when Wanted says something changed, and as

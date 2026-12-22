@@ -117,6 +117,8 @@ local FLAVOUR = ns.Flavour and ns.Flavour.flavour
 local button, header, icon, glow, pulse, nameText, keyText, fader, cover
 -- Between the pull and the release: the cover stands only then.
 local fightOn = false
+-- Whether the button takes a click, as SetMouse last left it (BreakFree.lua's rule).
+local mouseOn = false
 local armedMacro, placedKey, paintedKey, keyLabel
 -- The alpha it is walking to (0: out of sight), where from and since when.
 local fadeFrom, fadeTo, fadeAt = 0, 0, 0
@@ -182,7 +184,7 @@ end
 
 -- The cover over a button that takes a click and cannot be seen.
 local function Cover()
-	cover:SetShown(fightOn and fadeTo == 0 and keyLabel == nil and not Always())
+	cover:SetShown(fightOn and fadeTo == 0 and mouseOn)
 end
 
 -- Its own regions and its alpha, which the client lets an addon change in a
@@ -377,7 +379,8 @@ end
 -- EnableMouse on a protected frame, so it is set out of one only.
 local function SetMouse()
 	if not button or InCombatLockdown() then return end
-	button:EnableMouse(Always() or keyLabel == nil)
+	mouseOn = Always() or keyLabel == nil
+	button:EnableMouse(mouseOn)
 end
 
 -- From a scan (Core.lua, TickBody) when Wanted says something changed, and as a
