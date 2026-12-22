@@ -403,7 +403,9 @@ function ns.Welcome(force, offSaid)
 		and ns.CLASSES_WITHOUT_BUFFS[caps.class] == true
 	-- ...and of those, a hunter or a shaman with a buff of his own learned,
 	-- whose prompt reminds him of it: greeted with the prompt, not sent off.
-	local ownOnly = nothingToGive and (caps.anyOwnKnown == true or ns.OwnItemsHeld())
+	-- Not with those switched off, as Manners comes: no prompt comes up for him
+	-- then, and what he hears of is the pages that have something for him.
+	local ownOnly = nothingToGive and (caps.anyOwnKnown == true or ns.OwnItemsHeld()) and ns.OwnBuffsLive()
 	if ownOnly then nothingToGive = false end
 
 	-- Not until the probe has an answer. hasClassBuffs is false for a rogue,
@@ -481,16 +483,6 @@ function ns.Welcome(force, offSaid)
 	if othersOff and not ownLive then
 		addon:Print(L["|cffffd100Manners|r is installed, but nothing will be offered to anybody: %s."]
 			:format(ns.NothingToCast()))
-		addon:Print(L["|cffffd100/manners welcome|r brings the rest of this back once that changes."])
-		return true
-	end
-
-	-- A hunter or shaman with his own buffs' switch (or every one of them)
-	-- off, perhaps by another character on the shared profile: no prompt will
-	-- ever come, so no tour and no preview of one. The launcher says the same,
-	-- naming the page.
-	if ownOnly and not ownLive then
-		addon:Print(L["Nothing to do: your own buffs are switched off under %s."]:format(L["My own buffs"]))
 		addon:Print(L["|cffffd100/manners welcome|r brings the rest of this back once that changes."])
 		return true
 	end

@@ -149,3 +149,7 @@ mutate(C, "\t\t\taddon:Print(who.owed and not who.strangers\n",
        "\t\t\taddon:Print(true\n",
        "third-commands: favours promised with People who buff me off",
        expect=READY, script=S)
+mutate(C, "ns.OwnItemsHeld()) and ns.OwnBuffsLive()\n",
+       "ns.OwnItemsHeld())\n",
+       "third-commands: a hunter with his own buffs off is shown a prompt that never comes",
+       expect="own: nothing for others, and the launcher and the login say the prompt is yours", script=S)

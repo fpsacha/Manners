@@ -1293,7 +1293,7 @@ do
 		end
 	end)
 	-- A hunter on a profile where Myself was switched off (by another character):
-	-- nothing will ever be offered, so the greeting says that and shows no preview.
+	-- no prompt comes up, so the greeting names the pages instead and shows no preview.
 	with(scenario, { class = "HUNTER", known = { HAWK, MONKEY } }, function(ns)
 		Mock.sv = {}
 		if not H.savedProfile(scenario, function(profile) profile.sources.self = false end) then return end
@@ -1301,7 +1301,7 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again))
-		if not login:find("Nothing to do: your own buffs are switched off under My own buffs.", 1, true)
+		if not login:find("remind you of your own buffs (|cffffd100My own buffs|r)", 1, true)
 			or login:find("small prompt", 1, true) or again.Prompt:InTest() then
 			fail(scenario, "the greeting tells a hunter with Myself switched off " .. flat(login))
 		end
