@@ -7,7 +7,7 @@
 -- { point, relPoint, x, y }, saved() (the table its place is kept in), frame()
 -- (made when first asked for), wanted() (whether it has a part in a move now),
 -- why() (what to turn on when it has none, for the move's bar), show(on) (put up
--- to be moved, or done) } and gives it Put, Reset, Moving, Handle and Stop.
+-- to be moved, or done), hangs (kept by its top edge, for one that grows) } and gives it Put, Reset, Moving, Handle and Stop.
 
 local api = assert(MannersAPI, "Manners is required")
 local ns = assert(api:ModuleContext("achievements"), "Manners module API is missing")
@@ -66,7 +66,11 @@ local function Spec(p)
 	function spec.save(x, y)
 		if InCombatLockdown() or type(x) ~= "number" or type(y) ~= "number" then return false end
 		local at = p.saved()
-		at.point, at.relPoint, at.x, at.y = "CENTER", "CENTER", Round(x), Round(y)
+		if p.hangs then
+			at.point, at.relPoint, at.x, at.y = "TOP", "CENTER", Round(x), Round(y + p.frame():GetHeight() / 2)
+		else
+			at.point, at.relPoint, at.x, at.y = "CENTER", "CENTER", Round(x), Round(y)
+		end
 		p.Put()
 		return true
 	end

@@ -61,9 +61,10 @@ end
 -- the words
 ---------------------------------------------------------------------------
 
-local function Goal(def, tier)
+-- `from`: the goal it stood at, where one cast reached several at once.
+local function Goal(def, tier, from)
 	local goal = A.GoalOf(def, tier)
-	local points = L["+%d points"]:format(A.PointsOf(def, tier) - A.PointsOf(def, tier - 1))
+	local points = L["+%d points"]:format(A.PointsOf(def, tier) - A.PointsOf(def, from or tier - 1))
 	return { def = def, title = def.name, icon = A.ICONS .. def.icon,
 		detail = #def.goals > 1 and L["Goal %d of %d"]:format(math.min(tier, #def.goals), #def.goals) .. "  \194\183  " .. points or points,
 		line = goal and L["%s, %s reached: %s"]:format(def.name, goal, def.desc)
@@ -368,7 +369,7 @@ local function Tell(entry)
 	Soon()
 end
 
-function A.Announce(def, tier) Tell(Goal(def, tier)) end
+function A.Announce(def, tier, from) Tell(Goal(def, tier, from)) end
 function A.AnnounceRank(rank) Tell(Rank(rank)) end
 function A.AnnounceWeek(kept, season) Tell(Week(kept, season)) end
 function A.AnnounceSeal(season) Tell(Seal(season)) end

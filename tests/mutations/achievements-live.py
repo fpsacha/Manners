@@ -26,4 +26,4 @@ _m("Ledger.lua", "		row.key = buff and buff.key\n", "", "the ledger's row does n
 _PRESS = X + "a real press moves the week, the pinned goals and the banner"
 _m(RULES, "if ready and not at then A.WeekCount(st, metric, name) end", "", "this week's three count nothing", _PRESS)
 _m(RULES, "if A.PaintStrip then api:Guard(\"pinned goals\", A.PaintStrip) end", "", "the pinned goals are never painted again", _PRESS)
-_m(RULES, "if announce and A.Announce then A.Announce(def, tier) end", "", "a goal reached is told to nobody", _PRESS)
+_m(RULES, "if announce and A.Announce then A.Announce(def, tier, before) end", "", "a goal reached is told to nobody", _PRESS)

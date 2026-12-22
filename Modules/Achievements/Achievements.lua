@@ -113,14 +113,16 @@ local function Open(st, def)
 	return A.Listed(st, def) and not Secret(st, def) and TierOf(st, def) < #def.goals
 end
 
--- The pinned ones still to do, the oldest pin first. One that is complete has
--- done with its pin.
+-- The pinned ones still to do, the oldest pin first, the newest three at most: one
+-- whose module comes back never makes a fourth. One that is complete has done with
+-- its pin.
 local function Pinned(st)
 	local out = {}
 	for _, id in ipairs(st.pinned) do
 		local def = A.BY_ID[id]
 		if def and Open(st, def) then out[#out + 1] = def end
 	end
+	while #out > PINS do table.remove(out, 1) end
 	return out
 end
 
@@ -131,16 +133,21 @@ local function IsPinned(st, def)
 	return false
 end
 
--- Pins one, or takes its pin off. A fourth takes the place of the oldest.
+-- Pins one, or takes its pin off. A fourth takes the place of the oldest. A pin out
+-- of reach for now, its module off, is on no page to be let go from: it is kept.
 local function TogglePin(def)
-	local st, keep, was = State(), {}, false
-	for _, pinned in ipairs(Pinned(st)) do
-		if pinned == def then was = true else keep[#keep + 1] = pinned.id end
+	local st, keep = State(), {}
+	local pins = Pinned(st)
+	local pin = not IsPinned(st, def) and Open(st, def)
+	local oldest = pin and #pins >= PINS and pins[1] or nil
+	for _, id in ipairs(st.pinned) do
+		local one = A.BY_ID[id]
+		if one and one ~= def and one ~= oldest and TierOf(st, one) < #one.goals
+			and (IsPinned(st, one) or not Open(st, one)) then
+			keep[#keep + 1] = id
+		end
 	end
-	if not was and Open(st, def) then
-		keep[#keep + 1] = def.id
-		while #keep > PINS do table.remove(keep, 1) end
-	end
+	if pin then keep[#keep + 1] = def.id end
 	st.pinned = keep
 	Bump()
 end
@@ -454,6 +461,11 @@ local function Options()
 		get = function() return Database().strip.shown end,
 		set = function(_, value) A.ShowStrip(value) end,
 	}
+	args.achievementStripNone = {
+		type = "description", order = 103.315, fontSize = "medium",
+		name = L["Nothing is pinned. The star on a card pins it to Next up, three at most."],
+		hidden = function() return not Database().strip.shown or #Pinned(State()) > 0 end,
+	}
 	args.achievementStripMove = {
 		type = "execute", name = L["Move"], order = 103.32,
 		desc = L["Closes the window and puts the pinned goals up to be dragged where you want them."],
@@ -581,6 +593,7 @@ end, {
 		{ key = "achievements.strip", title = L["Pinned goals"],
 			icon = SECTION_ICONS["achievements.strip"], items = {
 			"achievements.achievementStrip",
+			"achievements.achievementStripNone",
 			{ "achievements.achievementStripMove", buttons = true },
 			{ "achievements.achievementStripMoveBack", buttons = true },
 		} },
@@ -649,9 +662,14 @@ A.Secret, A.NextUp, A.TogglePin, A.IsPinned, A.KindShown = Secret, NextUp, Toggl
 A.Pinned, A.HintOf, A.SawHint, A.Warmth = Pinned, HintOf, SawHint, Warmth
 A.session = session
 
--- The window opened on the page, at a card when one is named: from the banner and
--- from the pinned goals on screen.
+-- The window opened on the page, at a card when one is named, else where you stand
+-- over the board: from the banner and from the pinned goals on screen.
 function A.Open(def)
 	ns.OpenOptions("achievements", true)
-	if def and A.GoTo then A.GoTo(def) end
+	local UI = ns.WindowUI
+	if def and A.GoTo then
+		A.GoTo(def)
+	elseif UI and UI.Shown() then
+		UI.ShowSub("achievements", "achievements.board")
+	end
 end

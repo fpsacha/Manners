@@ -328,9 +328,10 @@ local function Meet(st, def, announce, at)
 	for i, goal in ipairs(def.goals) do
 		if progress >= goal then tier = i end
 	end
-	if tier <= A.TierOf(st, def) then return end
+	local before = A.TierOf(st, def)
+	if tier <= before then return end
 	Reach(st, def, tier, at)
-	if announce and A.Announce then A.Announce(def, tier) end
+	if announce and A.Announce then A.Announce(def, tier, before) end
 end
 
 -- Every goal the counts now reach. `at` is when it happened, for what the
@@ -435,11 +436,16 @@ end
 
 -- Every character there is a record of, for the page's All characters: this one
 -- first, then the most points first. Only read: a record of an older version is
--- brought up to date by its own character, at its own login.
+-- brought up to date by its own character, at its own login. The one the characters
+-- of a class shared (State) is nobody's own once one of them has copied it.
 local function Characters()
-	local db, mine, out = Database(), State(), {}
-	for _, st in pairs(db.characters) do
-		if type(st) == "table" and type(st.earned) == "table" then
+	local db, mine, out, own = Database(), State(), {}, {}
+	for key in pairs(db.characters) do
+		if not key:find("^local:") then own[key:match("[^:]+$") or ""] = true end
+	end
+	for key, st in pairs(db.characters) do
+		local copied = st ~= mine and key:find("^local:") and own[key:match("[^:]+$")]
+		if type(st) == "table" and type(st.earned) == "table" and not copied then
 			local current, stand = st.version == DATA_VERSION, st == mine and Standing(st) or nil
 			local points = stand and stand.points or tonumber(st.points)
 			if not points then

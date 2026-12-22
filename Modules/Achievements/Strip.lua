@@ -143,6 +143,8 @@ end
 place = A.Placeable({
 	id = "achievementStrip", name = L["Manners: pinned goals"], chip = L["Pinned goals"],
 	default = { point = "LEFT", x = 24, y = 40 },
+	-- A line more or less moves none of the others.
+	hangs = true,
 	saved = function() return A.Database().strip end,
 	frame = Frame,
 	wanted = Wanted,

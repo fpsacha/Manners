@@ -46,7 +46,7 @@ _x(BANNER, "\t\tListen(\"PLAYER_REGEN_ENABLED\", true)\n\t\treturn\n", "\t\tretu
 _EXAMPLE = X + "Show an example is three with a new rank among them, a click opens the card, a right-click the next"
 _x(BANNER, "not queue[1].example then", "true then", "an example asked for in a fight does nothing", _EXAMPLE)
 _x(BANNER, "if button == \"LeftButton\" then A.Open(entry.def) end", "", "a click on the banner opens nothing", _EXAMPLE)
-_x(MAIN, "\tif def and A.GoTo then A.GoTo(def) end\n", "", "the page opens away from the card clicked", _EXAMPLE)
+_x(MAIN, "\t\tA.GoTo(def)\n", "", "the page opens away from the card clicked", _EXAMPLE)
 
 _RANK = X + "a rank reached is told after the goal that reached it, and a size or a sound is a choice"
 _x(RULES, "if announce and A.AnnounceRank then A.AnnounceRank(stand.rank) end", "", "a new rank is not told", _RANK)

@@ -103,7 +103,7 @@ local function DressLine(line, entry, st)
 	elseif entry.week then
 		Art.Put(line.crest, Art.EmblemFile("devotion"))
 		line.name:SetText(L["This week's three"])
-		line.goal:SetText(L["week kept"])
+		line.goal:SetText(L["the week counts"])
 	else
 		Art.Put(line.crest, Art.Crest(entry.rank))
 		line.name:SetText(entry.name)
@@ -398,9 +398,9 @@ KIND.achievementStats = {
 		row.regularsNote = W.Wrapping(W.Text(row.frame, T.fonts.normalSmall, T.hint))
 		row.seasons = {}
 		row.seasonsHead = W.Text(row.frame, T.fonts.label, T.ink)
-		row.seasonsHead:SetText(L["Weeks kept"])
+		row.seasonsHead:SetText(L["Weeks that count"])
 		row.seasonsNote = W.Wrapping(W.Text(row.frame, T.fonts.normalSmall, T.hint))
-		row.seasonsNote:SetText(L["A week is kept when all three of its goals are done. %d of a season's weeks earn its seal, and a missed one costs nothing."]:format(A.SEAL_WEEKS))
+		row.seasonsNote:SetText(L["A week counts when all three of its goals are done. %d of a season's weeks earn its seal, and a missed one costs nothing."]:format(A.SEAL_WEEKS))
 		row.note = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
 		row.note:SetText(L["Counted for this character. Each person counts once a day, however often you buff them."])
 	end,

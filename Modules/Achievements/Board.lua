@@ -62,10 +62,11 @@ local NEEDS = {
 	wide = L["Needs a buff that reaches several people."],
 	party = L["Needs a buff that reaches your whole group."],
 	res = L["Needs a resurrection."],
-	cure = L["Needs a cure, and Manners: Combat."],
-	service = L["Needs something to serve, and Manners: Services."],
-	kinds = L["Needs two kinds of service, and Manners: Services."],
-	journey = L["Needs a portal or a summon, and Manners: Services."],
+	-- A module is named as the list on the window's left names it.
+	cure = L["Needs a cure, and the module %s."]:format(L["In a fight"]),
+	service = L["Needs a service to give, and the module %s."]:format(L["Services"]),
+	kinds = L["Needs two kinds of service, and the module %s."]:format(L["Services"]),
+	journey = L["Needs a portal or a summon, and the module %s."]:format(L["Services"]),
 	people = L["Needs a buff or a service to give others."],
 }
 
@@ -445,7 +446,7 @@ end
 local function EmptyWords()
 	if A.session.search ~= "" then
 		return L["Nothing matches \"%s\"."]:format(A.session.search), L["Clear search"]
-	elseif A.Database().filter == "pinned" then
+	elseif A.Database().filter == "pinned" and #A.Pinned(A.State()) == 0 then
 		return L["Nothing is pinned. The star on a card pins it to Next up, three at most."], L["Show all"]
 	end
 	return L["Nothing matches. Choose another kind or show all."], L["Show all"]
@@ -461,7 +462,7 @@ local function Others(st)
 			local def = A.BY_ID[id]
 			tier = def and math.min(tonumber(tier) or 0, #def.goals) or 0
 			if tier > 0 and tier > (out[id] and out[id].tier or A.TierOf(st, def)) then
-				out[id] = { name = one.who or one.class, tier = tier }
+				out[id] = { name = one.who or A.ClassName(one.class), tier = tier }
 			end
 		end
 	end
@@ -604,7 +605,8 @@ local function LayoutBoard(row, width)
 	local cols = math.max(1, math.min(CARD_MAX_COLS, math.floor((width + GAP) / (CARD_MIN + GAP))))
 	local cardW = math.floor((width - (cols - 1) * GAP) / cols)
 	row.cols = cols
-	local empty = row.listed == 0
+	-- Not over the cards of others that do match.
+	local empty = row.listed == 0 and not (A.session.others and row.othersCount > 0)
 	row.none:SetShown(empty)
 	row.showAll:SetShown(empty)
 	if empty then
@@ -689,6 +691,12 @@ function A.GoTo(def)
 	end
 	local place = UI.Reveal(BOARD)
 	local row = place and place.row
+	if row and row.search then
+		-- A click elsewhere leaves the keyboard in the box, and a paint never writes in
+		-- a box that has it.
+		row.search:ClearFocus()
+		if row.search:GetText() ~= A.session.search then row.search:SetText(A.session.search) end
+	end
 	local card = row and row.byId and row.byId[def.id]
 	if not card then return end
 	UI.ScrollTo(place.y + card.top - 30)

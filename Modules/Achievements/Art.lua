@@ -218,7 +218,10 @@ function Art.Later(frame, fill)
 		tipId = tipId + 1
 		GameTooltip:Hide()
 	end)
-	if frame.HookScript then frame:HookScript("OnMouseDown", function() tipId = tipId + 1 end) end
+	if frame.HookScript then frame:HookScript("OnMouseDown", function()
+		tipId = tipId + 1
+		GameTooltip:Hide()
+	end) end
 end
 
 -- A flat button of no words of its own, clicked through the guard.
