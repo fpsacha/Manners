@@ -160,7 +160,7 @@ withTree("third-looks-plain: a key wider than its keycap is written smaller, and
 		tick(ns)
 		local g = look.paintedArt.g
 		local wide = look.keyText:GetStringWidth()
-		if wide > g.keyW + 4 then
+		if wide > g.keyW + 0.5 then
 			fail(scenario, ("%s: the trigger and the button are %.1f across a keycap of %.1f"):format(style, wide, g.keyW))
 		end
 		if not tostring(look.keyText:GetText()):find("LT_32", 1, true) then fail(scenario, style .. ": the trigger's glyph is gone") end

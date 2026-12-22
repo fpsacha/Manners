@@ -278,10 +278,10 @@ end
 -- The key's letter held to its keycap: a label too wide for it at the look's
 -- own size (two modifiers, a controller's two buttons) is written smaller, its
 -- glyphs with it. Letters stop at KEY_FONT_LEAST; between glyphs there is only a
--- plus to read, so those go on to KEY_GLYPH_LEAST, and may stand a little over
--- the keycap's rim (KEY_GLYPH_OVER). Measured when the label changes.
+-- plus to read, so those go on to KEY_GLYPH_LEAST, and may fill the keycap to
+-- its rim. Measured when the label changes.
 -- KeyFont is told once a look has set the letter's face and size.
-local KEY_FONT_LEAST, KEY_GLYPH_LEAST, KEY_GLYPH_OVER = 7, 5, 4
+local KEY_FONT_LEAST, KEY_GLYPH_LEAST = 7, 5
 function Painted.KeyFont(look)
 	local art, fs = look.paintedArt, look.keyText
 	if art and fs then
@@ -300,7 +300,7 @@ function Painted.FitKey(look)
 	if type(text) ~= "string" or text == "" or (text == art.keyCut and not art.keyStale) then return end
 	local label = text == art.keyCut and art.keyLabel or text
 	local glyphs = label:find("|A:", 1, true) ~= nil
-	local size, room = font[2], art.g.keyW + (glyphs and KEY_GLYPH_OVER or -2)
+	local size, room = font[2], art.g.keyW - (glyphs and 0 or 2)
 	local least = glyphs and KEY_GLYPH_LEAST or KEY_FONT_LEAST
 	fs:SetFont(font[1], size, font[3])
 	fs:SetText(label)
