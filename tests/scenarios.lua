@@ -6724,8 +6724,9 @@ end
 -- deliberately stops at "sent", at least has a /target of ours aimed at this
 -- person and recorded at press time. Battle Shout has none: no /target by
 -- construction, no recipient in the cast event, and nothing anywhere tying the
--- spell to the person named. That it reached them is an assumption about where
--- they were standing.
+-- spell to the person named but where they were standing. Measured inside its
+-- reach, which settles the favour, it shows as landed (nobody measured: "sent",
+-- third-looks-plain.lua); never as confirmed by the game.
 Mock.reset()
 Mock.class = "WARRIOR"
 Mock.groupSize = 3
@@ -6780,17 +6781,17 @@ if ns then
 			end
 
 			local line = tostring(regions.name:GetText() or "")
-			if line:find("buffed", 1, true) then
-				fail(scenario, "the panel confirmed a buff that nothing ties to the person"
-					.. " named: " .. line)
-			end
-			if not line:find("sent", 1, true) then
+			if not line:find("buffed", 1, true) then
 				fail(scenario, "the selfCast settle said nothing on the panel at all: " .. line)
 			end
 
 			-- And the claim underneath it is about this macro rather than the
 			-- targeted one's. There is no /target here to not be confirmed.
 			local sub = tostring(regions.sub:GetText() or "")
+			if sub:find("confirmed", 1, true) then
+				fail(scenario, "the panel confirmed a buff that nothing ties to the person"
+					.. " named: " .. sub)
+			end
 			if sub:find("who to", 1, true) then
 				fail(scenario, "the panel blamed a client that would not name a recipient,"
 					.. " for a cast that has no recipient to name: " .. sub)

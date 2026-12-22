@@ -222,7 +222,8 @@ end)
 -- ------------------------------------------------------------------ 4b
 withTree("painted-forge: a key too long for the keycap gets the stamped tag over it, clear of the name", ANNA, function(ns, scenario)
 	local restoreText = Mock.withBindingText and Mock.withBindingText()
-	Mock.bindings = { ["CTRL-SHIFT-F"] = "CLICK MannersPrompt:LeftButton" }
+	-- One with no shorter word, too long even at the smallest size a key is written.
+	Mock.bindings = { ["CTRL-SHIFT-SCROLLLOCK"] = "CLICK MannersPrompt:LeftButton" }
 	local r, _, look = upIn(ns, scenario, function(pp) pp.width, pp.height = 320, 58 end)
 	local ok, err = pcall(function()
 		local art = look and look.paintedArt
@@ -231,7 +232,7 @@ withTree("painted-forge: a key too long for the keycap gets the stamped tag over
 		if not FT.visible(look.keyText) then fail(scenario, "SKIPPED -- the key is not up") return end
 		local kb = box(look.keyBox)
 		local label = look.keyText:GetUnboundedStringWidth()
-		if label + 4 <= g.keyW then fail(scenario, "SKIPPED -- the label fits the keycap: " .. tostring(look.keyText:GetText())) return end
+		if label + 2 <= g.keyW then fail(scenario, "SKIPPED -- the label fits the keycap: " .. tostring(look.keyText:GetText())) return end
 		if not FT.visible(look.keyChip[2]) then fail(scenario, "a label too long for the keycap has no tag under it") end
 		if not (kb and kb.w >= label - 0.5) then fail(scenario, ("the tag is %.1f wide for a label %.1f wide"):format(kb and kb.w or -1, label)) end
 		if kb and not near(kb.x1 - a.x0, g.keyX + g.keyW / 2, 0.5) then fail(scenario, "the tag does not end at the keycap's far side") end

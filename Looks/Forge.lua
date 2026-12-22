@@ -1375,7 +1375,7 @@ function Forge:PaintedKey(textW)
 	local g = self.paintedArt.g
 	local keyR = g.keyX + g.keyW / 2
 	self.keyBox:ClearAllPoints()
-	if textW + 4 <= g.keyW then
+	if textW + 2 <= g.keyW then
 		self.keyWide = nil
 		self.keyW, self.keyRoom = g.keyW, self.chipInset
 		self.keyBox:SetPoint("CENTER", self.kit.art, "TOPLEFT", g.keyX, -g.keyY)
