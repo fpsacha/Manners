@@ -406,7 +406,8 @@ local function Words(d)
 		cells[3] = d.readable and L["Yes"] or L["No"]
 	end
 	if d.never then
-		cells[4], cells[5] = d.lasts and Seconds(d.lasts) or L["No timer"], L["Never"]
+		cells[4] = d.lasts and Seconds(d.lasts) or d.unknown and L["Unknown"] or L["No timer"]
+		cells[5] = L["Never"]
 	elseif d.unknown then
 		cells[4] = L["Unknown"]
 		cells[5], cells[6] = L["%s left"]:format(Seconds(d.at)), Seconds(d.raid)

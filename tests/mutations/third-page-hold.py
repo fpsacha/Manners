@@ -116,7 +116,7 @@ mutate(LAYOUT,
 
 HUNTER = N + "a hunter's Top-ups has what moves his own"
 mutate(WHEN,
-       "\t\t\t\thidden = function() return not HasClassBuffs() and F().selfTopUp ~= false end,\n",
+       "\t\t\t\thidden = function() return nobodysBuffs() or not HasClassBuffs() and F().selfTopUp ~= false end,\n",
        "",
        "third-page-hold: a hunter's choice about other people",
        expect=HUNTER, script=S)
@@ -126,10 +126,27 @@ mutate(WHEN,
        "third-page-hold: a hunter's sliders behind a choice he does not have",
        expect=HUNTER, script=S)
 mutate(WHEN,
-       "return not HasClassBuffs() and F().selfTopUp ~= false end,",
+       "return nobodysBuffs() or not HasClassBuffs() and F().selfTopUp ~= false end,",
        "return not HasClassBuffs() end,",
        "third-page-hold: a hunter with no way out of top-ups chosen before",
        expect=HUNTER, script=S)
+
+NOBODY = N + "a hunter with My Buffs off has no Top-ups card at all"
+mutate(WHEN,
+       "\t\tif nobodysBuffs() then return true end\n",
+       "",
+       "third-page-hold: two sliders that move nothing with My Buffs off",
+       expect=NOBODY, script=S)
+mutate(WHEN,
+       "return nobodysBuffs() or not HasClassBuffs() and F().selfTopUp ~= false end,",
+       "return not HasClassBuffs() and F().selfTopUp ~= false end,",
+       "third-page-hold: a choice that decides nothing with My Buffs off",
+       expect=NOBODY, script=S)
+mutate(WHEN,
+       "\t\t\t\thidden = nobodysBuffs,\n",
+       "",
+       "third-page-hold: a heading over nothing with My Buffs off",
+       expect=NOBODY, script=S)
 
 mutate(LAYOUT,
        "\t\t\t\t\t-- What counts, then how long it is kept.\n\t\t\t\t\t\"advanced.owedClassBuffsOnly\",\n",
@@ -139,15 +156,36 @@ mutate(LAYOUT,
 
 ALONE = N + "a weapon stone is said to wait until it is gone for somebody playing alone"
 mutate("Commands.lua",
-       "\t\t\t\t\telseif seconds and WaitsForTheEnd(family) then\n\t\t\t\t\t\tout[#out + 1]",
+       "\t\t\t\t\telseif WaitsForTheEnd(family) then\n\t\t\t\t\t\tout[#out + 1]",
        "\t\t\t\t\telseif false then\n\t\t\t\t\t\tout[#out + 1]",
        "third-page-hold: a stone's top-up promised to somebody alone",
        expect=ALONE, script=S)
 mutate("Commands.lua",
-       "\t\t\t\t\telseif seconds and WaitsForTheEnd(family) then\n\t\t\t\t\t\trow.never",
+       "\t\t\t\t\telseif WaitsForTheEnd(family) then\n\t\t\t\t\t\trow.never",
        "\t\t\t\t\telseif false then\n\t\t\t\t\t\trow.never",
        "third-page-hold: the table gives a stone's top-up to somebody alone",
        expect=ALONE, script=S)
+mutate("Commands.lua",
+       "\t\t\t\t\telseif WaitsForTheEnd(family) then\n\t\t\t\t\t\tout[#out + 1]",
+       "\t\t\t\t\telseif seconds and WaitsForTheEnd(family) then\n\t\t\t\t\t\tout[#out + 1]",
+       "third-page-hold: an oil of unknown length promised a top-up to somebody alone",
+       expect=ALONE, script=S)
+mutate("Commands.lua",
+       "\t\t\t\t\telseif WaitsForTheEnd(family) then\n\t\t\t\t\t\trow.never",
+       "\t\t\t\t\telseif seconds and WaitsForTheEnd(family) then\n\t\t\t\t\t\trow.never",
+       "third-page-hold: the table gives an oil of unknown length a top-up alone",
+       expect=ALONE, script=S)
+mutate("Options/Window/WidgetsDiag.lua",
+       " or d.unknown and L[\"Unknown\"] or L[\"No timer\"]",
+       " or L[\"No timer\"]",
+       "third-page-hold: an oil of unknown length said to have no timer",
+       expect=ALONE, script=S)
+
+mutate("Commands.lua",
+       "\t\tlocal both = db.speech.quietInParty == true and db.speech.quietInRaid == true\n",
+       "\t\tlocal both = false\n",
+       "third-page-hold: /manners debug gives half of what Say it while grouped is set to",
+       expect="quiet-groups: the thank-you whisper still goes, and debug says why no line", script=S)
 
 ROWS = N + "a slider's label clears the row over it"
 mutate("Options/Window/Widgets.lua",

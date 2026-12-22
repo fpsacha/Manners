@@ -36,9 +36,16 @@ function Page.BuildWhenTab()
 		if noManaBar() then return true end
 		return ns.OptionsWindow ~= nil and ns.OptionsWindow:IsShown() and (tonumber(F().manaFloor) or 0) <= 0
 	end
+	-- A class with nothing for others whose own buffs are not offered either, My
+	-- Buffs being switched off (ns.KnownOwnFamilies): nothing is topped up at all,
+	-- and the whole card goes.
+	local function nobodysBuffs()
+		return not HasClassBuffs() and not (ns.ModuleActive and ns.ModuleActive("mybuffs"))
+	end
 	-- How early a top-up comes, where there are any: other people's, or for a
 	-- class with nothing for them its own (ns.SelfWhenBuffed).
 	local function noTopUps()
+		if nobodysBuffs() then return true end
 		local when = F().whenBuffed
 		if not HasClassBuffs() then when = ns.SelfWhenBuffed(F()) end
 		return when ~= "refresh"
@@ -60,6 +67,7 @@ function Page.BuildWhenTab()
 				type = "header",
 				name = function() return HasClassBuffs() and L["Topping people up"] or L["Top-ups"] end,
 				order = 1,
+				hidden = nobodysBuffs,
 			},
 			whenBuffed = {
 				type = "select",
@@ -84,7 +92,7 @@ function Page.BuildWhenTab()
 				width = "full",
 				-- For its own buffs alone it says nothing while they are topped up
 				-- anyway (Top up my own buffs before they run out).
-				hidden = function() return not HasClassBuffs() and F().selfTopUp ~= false end,
+				hidden = function() return nobodysBuffs() or not HasClassBuffs() and F().selfTopUp ~= false end,
 				values = Page.WhenBuffedChoices(),
 				-- Least to most mana, rather than the alphabet's order.
 				sorting = { "skip", "refresh", "always" },

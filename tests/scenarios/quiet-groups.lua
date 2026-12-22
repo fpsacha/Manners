@@ -411,6 +411,21 @@ do
 		if not said:find("no line goes out when you buff", 1, true) then
 			fail(scenario, "/manners debug does not say the party keeps the line out")
 		end
+		-- By the name and the value the window draws (Options/Say.lua, lineGrouped).
+		local L = ns.L
+		for _, case in ipairs({ { "party", true, true, "Not in a party or a raid" }, { "party", true, false, "Not in a party" },
+			{ "raid", true, true, "Not in a party or a raid" }, { "raid", false, true, "Not in a raid" } }) do
+			group(case[1])
+			ns.db.profile.speech.quietInParty, ns.db.profile.speech.quietInRaid = case[2], case[3]
+			Mock.printed = {}
+			ns.addon:HandleSlash("debug")
+			local want = L["|cffffd100" .. case[1] .. "|r -- no line goes out when you buff: %s is set to %s"]
+				:format("|cffffd100" .. L["Say it while grouped"] .. "|r", L[case[4]])
+			if not (table.concat(Mock.printed, "\n") .. "\n"):find(want .. "\n", 1, true) then
+				fail(scenario, ("/manners debug does not say, in a %s: %s"):format(case[1], want))
+			end
+		end
+		ns.db.profile.speech.quietInParty, ns.db.profile.speech.quietInRaid = true, true
 		group("solo")
 		Mock.printed = {}
 		ns.addon:HandleSlash("debug")

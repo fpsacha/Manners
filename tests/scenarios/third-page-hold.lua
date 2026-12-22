@@ -279,6 +279,27 @@ do
 end
 
 do
+	local scenario = "third-page-hold: a hunter with My Buffs off has no Top-ups card at all"
+	with(scenario, "HUNTER", "when", function(ns, UI, B)
+		if ns.caps.hasClassBuffs then fail(scenario, "SKIPPED -- this hunter has buffs for others") return end
+		local f, active = ns.db.profile.filters, ns.ModuleActive
+		ns.ModuleActive = function(id) return id ~= "mybuffs" and active(id) end
+		local ok, err = pcall(function()
+			for _, own in ipairs({ true, false }) do
+				f.selfTopUp, f.whenBuffed = own, "refresh"
+				ns.RefreshOptionsDisplay()
+				for _, path in ipairs({ "when.whenBuffed", "when.refreshUnder", "when.refreshRaid" }) do
+					if UI.RowShown(path) then fail(scenario, ("%s is drawn with his top-ups %s"):format(path, own and "on" or "off")) end
+				end
+				if not UI.Hidden(B.Item("when.buffedHeader")) then fail(scenario, "the heading stands over nothing") end
+			end
+		end)
+		ns.ModuleActive = active
+		if not ok then error(err, 0) end
+	end)
+end
+
+do
 	local scenario = "third-page-hold: Top-ups and favours is read in one go, what counts before how long"
 	with(scenario, "MAGE", "when", function(_, UI)
 		if UI.subbar.frame:IsShown() then fail(scenario, "the page has a row of sub-divisions") end
@@ -302,7 +323,8 @@ do
 		ns.KnownOwnFamilies = function() return { stone } end
 		local known, seconds, name = ns.OwnSpellKnown, ns.OwnSeconds, ns.BuffName
 		ns.OwnSpellKnown = function() return true end
-		ns.OwnSeconds = function() return 1800 end
+		local lasts = 1800
+		ns.OwnSeconds = function() return lasts end
 		ns.BuffName = function(b) if b == stone.spells[1] then return "Third Stone" end return name(b) end
 		local function said()
 			for _, line in ipairs(ns.LeadLines()) do
@@ -315,12 +337,34 @@ do
 				if row.name == "Third Stone" then return row.never == true end
 			end
 		end
+		-- What Diagnostics' table says of it: how long it lasts, and when it is topped up.
+		local function cells()
+			ns.OpenOptions("diagnostics")
+			ns.RefreshOptionsDisplay()
+			local grid = ns.WindowUI.RowFor("diagnostics.diag")
+			for i, d in ipairs(grid and grid.list or {}) do
+				if d.name == "Third Stone" then
+					return tostring(grid.pool[i].cells[4]:GetText()) .. " / " .. tostring(grid.pool[i].cells[5]:GetText())
+				end
+			end
+			return "no row"
+		end
 		local ok, err = pcall(function()
 			rawset(_G, "GetNumGroupMembers", function() return 0 end)
 			if said():find("topped up at", 1, true) or not said():find("once it has worn off", 1, true) then
 				fail(scenario, "alone, it reads " .. said())
 			end
 			if not never() then fail(scenario, "alone, the table gives a moment it is topped up at") end
+			-- One nobody knows the length of (Blackfathom Mana Oil) waits as well.
+			lasts = nil
+			if said():find("topped up at", 1, true) or not said():find("length unknown", 1, true)
+				or not said():find("once it has worn off", 1, true) then
+				fail(scenario, "alone, with no known length, it reads " .. said())
+			end
+			if not never() then fail(scenario, "alone, with no known length, the table gives a moment it is topped up at") end
+			local want = ns.L["Unknown"] .. " / " .. ns.L["Never"]
+			if cells() ~= want then fail(scenario, "alone, with no known length, Diagnostics reads " .. cells()) end
+			lasts = 1800
 			rawset(_G, "GetNumGroupMembers", function() return 3 end)
 			if not said():find("topped up at", 1, true) then fail(scenario, "in a group, it reads " .. said()) end
 			if never() then fail(scenario, "in a group, the table says it is never topped up") end
