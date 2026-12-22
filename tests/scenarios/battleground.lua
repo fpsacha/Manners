@@ -808,7 +808,7 @@ do
 		db.ownBuffs.itemsInDungeons = true
 		local HOME = {
 			battleTeam = { "when", "quiet", "quiet.instances" }, battleSpeak = { "when", "click", "click.said" },
-			battleThank = { "click", "click", "click.speech" }, battleItems = { "when", "self", "self.where" },
+			battleThank = { "click", "click", "click.speech" }, battleItems = { "when", "self", "self.use" },
 		}
 		for control, field in pairs({ battleTeam = "team", battleSpeak = "speak", battleThank = "thank", battleItems = "items" }) do
 			local option = findOption(ns.optionsTable, control)

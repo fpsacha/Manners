@@ -250,14 +250,14 @@ do
 	with(scenario, { class = "PALADIN" }, function(ns, UI)
 		ns.OpenOptions("self")
 		UI.ScrollTo(200)
-		if not choose(UI, "self.items") then
-			-- Retail has no Well Fed: Food and scrolls are drawn only with a flask at hand.
-			fail(scenario, "SKIPPED -- no Food chip on a paladin's My own buffs on this client")
+		if not choose(UI, "self.weapons") then
+			-- A paladin always has a setting of his consumables there, bags empty or not.
+			fail(scenario, "SKIPPED -- no Food and weapons chip on a paladin's My own buffs on this client")
 			return
 		end
 		if UI.view.scrollY ~= 0 then fail(scenario, "Food opened scrolled " .. tostring(UI.view.scrollY) .. " down") end
 		local sub = UI.SubInView("self")
-		if not (sub and sub.key == "self.items") then fail(scenario, "Food chosen, the page shows " .. tostring(sub and sub.key)) end
+		if not (sub and sub.key == "self.weapons") then fail(scenario, "Food chosen, the page shows " .. tostring(sub and sub.key)) end
 		-- Myself's own sub-division, the first, with its switch.
 		if not choose(UI, "self.myself") then fail(scenario, "no Myself chip on a paladin's My own buffs") return end
 		sub = UI.SubInView("self")
@@ -314,8 +314,8 @@ do
 	local scenario = "subpages: the window remembers each page's sub-division for the session"
 	with(scenario, { class = "PALADIN" }, function(ns, UI)
 		ns.OpenOptions("self")
-		if not choose(UI, "self.items") then
-			fail(scenario, "SKIPPED -- no Food chip on a paladin's My own buffs on this client")
+		if not choose(UI, "self.weapons") then
+			fail(scenario, "SKIPPED -- no Food and weapons chip on a paladin's My own buffs on this client")
 			return
 		end
 		ns.OpenOptions("when")
@@ -323,7 +323,7 @@ do
 		choose(UI, "when.favours")
 		ns.OpenOptions("self")
 		local sub = UI.SubInView("self")
-		if not (sub and sub.key == "self.items") then fail(scenario, "back on My own buffs, Food is forgotten") end
+		if not (sub and sub.key == "self.weapons") then fail(scenario, "back on My own buffs, Food is forgotten") end
 		ns.CloseOptions()
 		ns.OpenOptions("when")
 		sub = UI.SubInView("when")

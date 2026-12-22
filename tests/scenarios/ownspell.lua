@@ -260,7 +260,10 @@ do
 		text = ward and (type(ward.desc) == "function" and ward.desc() or ward.desc)
 		if not has(tostring(text):lower(), "outside a fight") then fail(scenario, "the ward's text does not say outside a fight") end
 		local note = findOption(ns.optionsTable, "ownBriefNote")
-		if not note or note.hidden() then fail(scenario, "the line under them is hidden from a mage who knows them") end
+		if note and not note.hidden() then fail(scenario, "the line under them is shown with every one of them off") end
+		ns.db.profile.ownBuffs.pick.ward = "auto"
+		if not note or note.hidden() then fail(scenario, "the line under them is hidden from a mage who has one on") end
+		ns.db.profile.ownBuffs.pick.ward = "off"
 		local sections = ns.WindowLayout.pages.self.sections
 		local ok, under = false, false
 		for _, section in ipairs(sections) do

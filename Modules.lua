@@ -226,7 +226,7 @@ local PET_WRITES = {
 local MYBUFF_KEYS = {
 	L = true, addon = true, db = true, plain = true, safecall = true,
 	Guard = true, Trail = true, Flavour = true, Prompt = true,
-	BUFF_BY_ID = true, OWN_BUFFS = true, OWN_BY_ID = true,
+	BUFF_BY_ID = true, OWN_BUFFS = true, OWN_BY_ID = true, BuffInfo = true,
 	BuildOwnLookups = true, FindOwnSpell = true, GetClassBuffs = true,
 	BuffName = true, OwnFamilyLabel = true, OwnSpellKnown = true,
 	ProbeCapabilities = true, RepaintOptions = true, IsPlayerName = true,

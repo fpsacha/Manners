@@ -137,9 +137,9 @@ do
 		if not joined:find(" self combat services pet achievements ", 1, true) then
 			fail(scenario, "the sidebar is " .. table.concat(sidebar, " "))
 		end
-		-- The top-up heading no longer says what the page is called.
-		local top = section(ns, "self", "self.topUp")
-		if not (top and top.title == ns.L["Top-ups"]) then fail(scenario, "self.topUp has no Top-ups heading") end
+		-- The top-ups' heading does not say what the page is called.
+		local top = section(ns, "self", "self.when")
+		if not (top and top.title == ns.L["When reminders appear"]) then fail(scenario, "self.when has no heading of its own") end
 	end)
 end
 

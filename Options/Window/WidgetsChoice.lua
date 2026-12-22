@@ -273,10 +273,14 @@ KIND.select = {
 		row.field, row.value, row.chevron = field, value, chevron
 		row.measure = W.Text(row.frame, T.fonts.small)
 		row.measure:Hide()
+		row.icon = W.RowIcon(row.frame)
+		row.textX = 0
 	end,
 	Refresh = function(row)
-		row.label:SetText(W.WithIcon(W.Trim(W.Name(row))))
+		row.label:SetText(W.Trim(W.Name(row)))
 		TextColour(row.label, row.off and T.dim or T.ink)
+		-- The same icon a switch wears, so the words of both start at one place.
+		row.textX = W.ShowIcon(row)
 		row.values = Bind().Values(row.item)
 		-- What its longest choice needs, for a layout that lines up two
 		-- dropdowns (WindowPage.lua, MatchFields).
@@ -297,28 +301,39 @@ KIND.select = {
 	Layout = function(row, width)
 		local need = math.max(180, math.ceil(Widest(row)) + 52, row.matchField or 0)
 		local fw = math.min(width, math.max(need, math.min(W.Grow(260, width), math.floor(width * 0.45))))
+		local x = row.textX or 0
 		row.label:SetWidth(width)
 		local natural = row.label:GetText() ~= "" and math.ceil(W.Measure(row.label)) or 0
 		row.field:SetHeight(FIELD_H)
 		row.field:ClearAllPoints()
-		if natural + 24 + fw <= width then
+		row.icon:ClearAllPoints()
+		if x + natural + 24 + fw <= width then
 			row.label:ClearAllPoints()
-			row.label:SetWidth(math.max(1, width - fw - 24))
+			row.label:SetWidth(math.max(1, width - fw - 24 - x))
 			local h = math.max(34, FIELD_H + 6)
-			row.label:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -h / 2)
+			row.label:SetPoint("LEFT", row.frame, "TOPLEFT", x, -h / 2)
+			row.icon:SetPoint("LEFT", row.frame, "TOPLEFT", 0, -h / 2)
 			row.field:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -(h - FIELD_H) / 2)
 			row.field:SetWidth(fw)
 			row.fieldTop, row.fieldHeight = (h - FIELD_H) / 2, FIELD_H
 			return h
 		end
-		local lh = W.PlaceLabel(row.label, row.frame, width)
+		local lh = W.PlaceLabel(row.label, row.frame, width - x)
+		-- Over the field the icon stands level with the words beside it.
+		row.icon:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
+		if x > 0 then
+			local high = row.icon:GetHeight()
+			row.label:ClearAllPoints()
+			row.label:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, -math.max(0, math.floor((high + 3 - lh) / 2)))
+			lh = math.max(lh, high + 4)
+		end
 		fw = math.min(width, math.max(fw, 200))
 		row.field:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -lh)
 		row.field:SetWidth(fw)
 		row.fieldTop, row.fieldHeight = lh, FIELD_H
 		return lh + FIELD_H + 4
 	end,
-	Natural = function(row) return math.max(W.Measure(row.label), Widest(row) + 40) end,
+	Natural = function(row) return math.max((row.textX or 0) + W.Measure(row.label), Widest(row) + 40) end,
 }
 
 ---------------------------------------------------------------------------

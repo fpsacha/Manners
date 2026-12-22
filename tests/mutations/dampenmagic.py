@@ -4,8 +4,8 @@
 S = "runscenarios.py"
 
 mutate("Buffs.lua",
-       "\t\t{ key = \"magicmod\", optIn = true,\n\t\t\tspells = {\n\t\t\t\t{ key = \"dampenmagic\", ranks = { 10174,",
-       "\t\t{ key = \"magicmod\",\n\t\t\tspells = {\n\t\t\t\t{ key = \"dampenmagic\", ranks = { 10174,",
+       "\t\t{ key = \"magicmod\", label = L[\"Dampen or Amplify Magic\"], optIn = true,\n\t\t\tspells = {\n\t\t\t\t{ key = \"dampenmagic\", ranks = { 10174,",
+       "\t\t{ key = \"magicmod\", label = L[\"Dampen or Amplify Magic\"],\n\t\t\tspells = {\n\t\t\t\t{ key = \"dampenmagic\", ranks = { 10174,",
        "dampenmagic: on for every mage who never asked",
        expect="on a new profile, not off", script=S)
 
@@ -71,12 +71,9 @@ mutate("Modules/MyBuffs/Options.lua",
        "dampenmagic: the switch writes nothing",
        expect="turning it off wrote nothing", script=S)
 
-# Named by its spell: Righteous Fury's and Amplify Magic's switches end alike.
 mutate("Modules/MyBuffs/Options.lua",
-       "\t\t\t\t\tlocal spell = ns.FindOwnSpell(\"dampenmagic\")\n"
-       "\t\t\t\t\treturn not (spell and ns.OwnSpellKnown(spell))\n",
-       "\t\t\t\t\tlocal spell = ns.FindOwnSpell(\"dampenmagic\")\n"
-       "\t\t\t\t\treturn false\n",
+       "\t\t\t\thidden = function() return Moot(\"dampenmagic\", \"magicmod\") end,\n",
+       "\t\t\t\thidden = function() return false end,\n",
        "dampenmagic: the switch shown to every mage",
        expect="shown to a mage without Dampen Magic", script=S)
 
@@ -170,8 +167,8 @@ mutate("Modules/MyBuffs/Options.lua",
 
 # Ice Barrier's switch shown to a mage who never learned it.
 mutate("Modules/MyBuffs/Options.lua",
-       "\t\t\tlocal spell = ns.FindOwnSpell(spellKey)\n\t\t\treturn not (spell and ns.OwnSpellKnown(spell))\n",
-       "\t\t\tlocal spell = ns.FindOwnSpell(spellKey)\n\t\t\treturn false\n",
+       "\tif not (spell and family and ns.OwnSpellKnown(spell)) then return true end\n",
+       "",
        "dampenmagic: the enemy switches shown to every mage",
        expect="Ice Barrier's switch shown to a mage without it", script=S)
 

@@ -392,8 +392,8 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="Righteous Fury's choices read", script=S)
 
 mutate("Modules/MyBuffs/Options.lua",
-       "\t\t\t\tdisabled = function() return not S().self end,\n\t\t\t}\n",
-       "\t\t\t\tdisabled = function() return false end,\n\t\t\t}\n",
+       "\t\t\t\tdisabled = function() return not S().self end,\n\t\t\t\t-- The one picked",
+       "\t\t\t\tdisabled = function() return false end,\n\t\t\t\t-- The one picked",
        "own: live with Myself off",
        expect="the armor dropdown stays live with Myself off", script=S)
 

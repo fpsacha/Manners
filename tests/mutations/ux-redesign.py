@@ -28,22 +28,22 @@ mutate(LAYOUT, "\t\t\t\t\t\"who.quietInTowns\",\n",
 mutate("Modules/MyBuffs/Layout.lua", "\t\t\t\t\t\"who.ownCities\",\n",
        "",
        "ux-redesign: the place switches read as items of Never remind me about",
-       expect="ux-redesign: the Myself place switches come before Never remind me about", script=S)
+       expect="ux-redesign: the Myself place switches are apart from Never remind me about", script=S)
 
-mutate("Modules/MyBuffs/Layout.lua", "{ key = \"self.topUp\", title = L[\"Top-ups\"], items = {",
-       "{ key = \"self.topUp\", title = L[\"Topping people up\"], items = {",
+mutate("Modules/MyBuffs/Layout.lua", "{ key = \"self.when\", title = L[\"When reminders appear\"], items = {",
+       "{ key = \"self.when\", title = L[\"Topping people up\"], items = {",
        "ux-redesign: your own top-ups back under other people's",
-       expect="ux-redesign: your own top-ups have a section of their own", script=S)
+       expect="ux-redesign: your own top-ups stand with when the reminders appear", script=S)
 
 mutate("Options/When.lua", "hidden = function() return (tonumber(F().selfLead) or 0) ~= 0 end,",
        "hidden = function() return true end,",
        "ux-redesign: the slider's 0 never explained",
-       expect="ux-redesign: your own top-ups have a section of their own", script=S)
+       expect="ux-redesign: your own top-ups stand with when the reminders appear", script=S)
 
 mutate("Options/When.lua", "selfHeader = { type = \"header\", name = L[\"Topping up early\"], order = 6 },",
        "selfHeader = { type = \"header\", name = L[\"Topping up early\"], order = 3.55 },",
        "ux-redesign: the old dialog's Topping up early heading over other people's notes",
-       expect="ux-redesign: your own top-ups have a section of their own", script=S)
+       expect="ux-redesign: your own top-ups stand with when the reminders appear", script=S)
 
 mutate(LAYOUT, "\t\t\t\t\t\"who.kingsFirst\",\n\t\t\t\t\t{ composite = \"order\"",
        "\t\t\t\t\t{ composite = \"order\"",

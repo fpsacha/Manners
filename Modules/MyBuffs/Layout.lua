@@ -8,8 +8,7 @@ local L = ns.L
 local SECTION_ICONS = {
 	["self.myself"] = "Interface\\Icons\\Spell_Holy_ArcaneIntellect",
 	["self.when"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
-	["self.where"] = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
-	["self.topUp"] = "Interface\\Icons\\Spell_Holy_Renew",
+	["self.use"] = "Interface\\Icons\\INV_Misc_Bag_10",
 	["self.weapons"] = "Interface\\Icons\\Spell_Fire_SealOfFire",
 	["self.items"] = "Interface\\Icons\\INV_Drink_04",
 	["self.custom"] = "Interface\\Icons\\INV_Misc_Bag_08",
@@ -36,8 +35,8 @@ local layout = {
 					-- A mage's Dampen Magic or Amplify Magic, off until picked.
 					{ "who.own_magicmod", indent = true },
 					{ "who.ownDampenAlone", indent = 2 },
-					{ "who.ownAmplifyAlone", indent = 2 },
 					{ "who.ownDampenFoe", indent = 2 },
+					{ "who.ownAmplifyAlone", indent = 2 },
 					{ "who.ownAmplifyFoe", indent = 2 },
 					-- A mage's Mana Shield, and Fire Ward or Frost Ward, off until
 					-- turned on; the line under them says they are reminded outside a
@@ -79,23 +78,19 @@ local layout = {
 					{ "who.own_tracking", indent = true },
 					-- Forever's Find Treasure, kept on beside a gathering tracking.
 					{ "who.own_findtreasure", indent = true },
-				} },
-				{ key = "self.when", title = L["When reminders appear"], items = {
-					"who.ownItemsLast",
-					"who.ownHoldMoving",
-					-- The consumables on a button of their own (Prompt/Supplies.lua).
-					"who.ownApart",
-					-- The item's name under it, or the icon alone (asked for on CurseForge).
-					{ "who.ownApartName", indent = true },
-					-- Where it sits, then its key, set here rather than
-					-- only under Key Bindings.
-					{ "who.ownApartMove", indent = true },
-					{ "who.ownApartKey", indent = true },
-					-- A warrior's shout for himself, alone (shown to a warrior only).
-					"who.ownShout",
-					{ "who.ownShoutRage", indent = true },
+					-- A warrior's shout for himself, alone (shown to a warrior only): the
+					-- one reminder he has, so here and not among the times below.
+					{ "who.ownShout", indent = true },
+					{ "who.ownShoutRage", indent = 2 },
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
+				} },
+				-- Where, how early, and how long a right-click holds one back.
+				{ key = "self.when", title = L["When reminders appear"], items = {
+					"who.ownCities",
+					"when.selfTopUp",
+					{ "when.selfLead", indent = true },
+					{ "when.selfLeadNote", indent = true },
 					-- How long a right-click leaves one alone (Options/Advanced.lua),
 					-- and the choices under the prompt after it.
 					"advanced.ownSkipMinutes",
@@ -103,26 +98,13 @@ local layout = {
 					-- Why a buff of your own is not being offered, under the switches.
 					"diagnostics.ownDiag",
 				} },
-				-- The places of your own reminders: cities, and the dungeons and raids
-				-- that consumables are kept to, with what widens that under it.
-				{ key = "self.where", title = L["Where reminders appear"], items = {
-					"who.ownCities",
-					"who.ownDungeons",
-					{ "who.ownFoodOutside", indent = true },
-					{ "when.battleItems", indent = true },
-				} },
-				{ key = "self.topUp", title = L["Top-ups"], items = {
-					"when.selfTopUp",
-					{ "when.selfLead", indent = true },
-					{ "when.selfLeadNote", indent = true },
-				} },
 				{ key = "self.weapons", title = L["Weapons"], items = {
 					-- A shaman's weapon imbues, spells: one a hand at a time.
 					"who.own_shamanimbue",
 					-- Retail's off hand: Flametongue beside Windfury, or a shield's ward.
 					"who.own_shamanimbueoff",
 					-- Imbues ahead of the shield, for a shaman short of mana.
-					{ "who.ownImbueFirst", indent = 2 },
+					{ "who.ownImbueFirst", indent = true },
 					-- A Lightsmith paladin's rites on the weapon (retail).
 					"who.own_rite",
 					-- What goes on a weapon from the bags, per hand, while there is
@@ -148,8 +130,6 @@ local layout = {
 					-- Which food, asked for on CurseForge: the best, the weakest, the fewest, or one by name.
 					{ "who.ownFoodChoice", indent = true },
 					{ "who.own_leave_food", indent = true },
-					-- Food and elixirs after the rest, asked for on GitHub (issue 101).
-					{ "who.ownFoodLast", indent = true },
 					-- The sleeping bag's Well-Rested, off until it is turned on;
 					-- shown while the bag is in the bags (Classic Era, Forever).
 					"who.own_rested",
@@ -189,6 +169,26 @@ local layout = {
 					-- shown while one is in the bags (Buffs.lua, CONSUME).
 					"who.own_awareness",
 				} },
+				-- How what your bags hold comes up, whichever of the two boxes above it
+				-- is from, one box beside them.
+				{ key = "self.use", title = L["How my consumables are offered"], items = {
+					"who.ownItemsLast",
+					-- Food and elixirs after the rest, asked for on GitHub (issue 101).
+					"who.ownFoodLast",
+					"who.ownHoldMoving",
+					-- The dungeons and raids they are kept to, with what widens that under it.
+					"who.ownDungeons",
+					{ "who.ownFoodOutside", indent = true },
+					{ "when.battleItems", indent = true },
+					-- The consumables on a button of their own (Prompt/Supplies.lua).
+					"who.ownApart",
+					-- The item's name under it, or the icon alone (asked for on CurseForge).
+					{ "who.ownApartName", indent = true },
+					-- Where it sits, then its key, set here rather than
+					-- only under Key Bindings.
+					{ "who.ownApartMove", indent = true },
+					{ "who.ownApartKey", indent = true },
+				} },
 				-- A buff of your own Manners does not know (OwnSpells.lua): the box,
 				-- the answer to the last one typed, and a Remove for each spell.
 				{ key = "self.custom", title = L["Add a spell of my own"], items = {
@@ -200,9 +200,8 @@ local layout = {
 				} },
 			},
 			subpages = {
-				{ "self.myself", "self.when", "self.where", "self.topUp" },
-				{ "self.weapons" },
-				{ "self.items" },
+				{ "self.myself", "self.when" },
+				{ "self.weapons", "self.items", "self.use", title = L["Food and weapons"] },
 				{ "self.custom" },
 			},
 		}
@@ -225,6 +224,38 @@ end
 if ns.WindowLayout and ns.WindowLayout.unplaced then
 	ns.WindowLayout.unplaced["who.myselfHeader"] = true
 	ns.WindowLayout.unplaced["when.selfHeader"] = true
+end
+
+-- The simple view shows each reminder this character could have, a switch each:
+-- the one over them alone is an empty page to a rogue or a warrior.
+do
+	local keep = ns.WindowLayout and ns.WindowLayout.simple and ns.WindowLayout.simple.items
+	local finer = { ["who.own_leave"] = true, ["who.own_leave_food"] = true, ["who.own_elixirkeep"] = true }
+	for _, section in ipairs(type(keep) == "table" and layout.sections or {}) do
+		for _, item in ipairs(section.items) do
+			local path = type(item) == "table" and item[1] or item
+			if path:find("^who%.own_") and not finer[path] then keep[path] = true end
+		end
+	end
+	if type(keep) == "table" then keep["who.ownShout"], keep["who.ownScrolls"] = true, true end
+end
+
+-- Hidden under a reminder that is off, and found by search all the same: the
+-- reminder to turn on first (Options/Window/Layout.lua, parents), said only
+-- where that would show the switch.
+do
+	local parents, needs = ns.WindowLayout and ns.WindowLayout.parents, ns.WindowLayout and ns.WindowLayout.parentsIf
+	for name, of in pairs(type(parents) == "table" and type(needs) == "table" and {
+		ownDampenAlone = { "magicmod", "dampenmagic" }, ownDampenFoe = { "magicmod", "dampenmagic" },
+		ownAmplifyAlone = { "magicmod", "amplifymagic" }, ownAmplifyFoe = { "magicmod", "amplifymagic" },
+		ownBarrierFoe = { "icebarrier", "icebarrier" },
+	} or {}) do
+		parents["who." .. name] = "who.own_" .. of[1]
+		needs["who." .. name] = function()
+			local family, spell = ns.FindOwnFamily(of[1]), ns.FindOwnSpell(of[2])
+			return family ~= nil and ns.OwnPick(family) == "off" and ns.OwnSpellKnown(spell)
+		end
+	end
 end
 
 api:RegisterOptionsPage("self", function()

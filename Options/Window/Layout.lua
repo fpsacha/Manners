@@ -401,7 +401,7 @@ ns.WindowLayout = {
 		["skip.rightClick"] = "people.rightClick", ["skip.lead"] = "people.skip", ["skip.never"] = "people.never",
 		["quiet.holdBack"] = "quiet.towns", ["fight.prompt"] = "combat.rota", ["fight.buttons"] = "combat.buttons",
 		["people.raid"] = "people.sources", ["when.targeting"] = "general.key",
-		["quiet.battle"] = "quiet.instances", ["quiet.targets"] = "quiet.after", ["quiet.consumables"] = "self.where",
+		["quiet.battle"] = "quiet.instances", ["quiet.targets"] = "quiet.after", ["quiet.consumables"] = "self.use",
 		["quiet.group"] = "click.speech", ["quiet.mounted"] = "quiet.busy",
 		["who.group"] = "who.groupBuffs",
 	},

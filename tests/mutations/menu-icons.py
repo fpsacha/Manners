@@ -4,7 +4,7 @@ S = "runscenarios.py"
 ICON = "menu-icons: a switch naming your spell wears its icon, one naming none wears nothing"
 
 mutate("Options/Window/Widgets.lua",
-       "\tif def and def.image == nil then return W.SpellIcon(W.Name(row)) end\n",
+       "\tif def and value == nil then return W.SpellIcon(W.Name(row)) end\n",
        "",
        "menu-icons: a switch naming a spell wears no icon",
        expect=ICON, script=S)

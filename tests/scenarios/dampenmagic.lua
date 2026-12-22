@@ -277,10 +277,15 @@ do
 		control.set(nil, false)
 		if ns.db.profile.ownBuffs.dampenAlone ~= false then fail(scenario, "turning it off wrote nothing") end
 		ns.db.profile.ownBuffs.pick.magicmod = "off"
-		if not control.disabled() then fail(scenario, "live with Dampen Magic switched off") end
+		if not control.hidden() then fail(scenario, "there with Dampen Magic switched off, where it changes nothing") end
+		ns.db.profile.ownBuffs.pick.magicmod = "amplifymagic"
+		if not control.hidden() then fail(scenario, "there with Amplify Magic kept to by name") end
+		ns.db.profile.ownBuffs.pick.magicmod = "auto"
+		if control.hidden() then fail(scenario, "hidden with Automatic, which may take Dampen Magic") end
 	end)
 	local unknown = "dampenmagic: the alone switch is hidden from a mage who never learned it"
 	with(unknown, { known = { 10170 } }, function(ns)
+		ns.db.profile.ownBuffs.pick.magicmod = "auto"
 		local control = findOption(ns.optionsTable, "ownDampenAlone")
 		if control and not control.hidden() then fail(unknown, "shown to a mage without Dampen Magic") end
 	end)
@@ -337,11 +342,15 @@ do
 	with(scenario, { known = { 10174 }, noEnemy = true }, function(ns)
 		local control = findOption(ns.optionsTable, "ownBarrierFoe")
 		if not control then fail(scenario, "no switch for Ice Barrier") return end
+		-- Its reminder on, as another character of the same profile left it.
+		ns.db.profile.ownBuffs.pick.icebarrier = "auto"
 		if not control.hidden() then fail(scenario, "Ice Barrier's switch shown to a mage without it") end
+		ns.db.profile.ownBuffs.pick.icebarrier = "off"
 		world.known[13033] = true
 		ns.Guard("probe", ns.ProbeCapabilities)
-		if control.hidden() then fail(scenario, "Ice Barrier's switch hidden once it is learned") end
+		if not control.hidden() then fail(scenario, "Ice Barrier's switch there with its reminder off") end
 		ns.db.profile.ownBuffs.pick.icebarrier = "auto"
+		if control.hidden() then fail(scenario, "Ice Barrier's switch hidden once it is learned and on") end
 		if mine(ns, "icebarrier") then fail(scenario, "Ice Barrier offered with no enemy near") end
 		control.set(nil, false)
 		if ns.db.profile.ownBuffs.barrierFoe ~= false then fail(scenario, "Ice Barrier's enemy switch off wrote nothing") end

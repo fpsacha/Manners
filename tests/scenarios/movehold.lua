@@ -238,8 +238,8 @@ do
 			end
 		end
 		if count ~= 1 then fail(scenario, "who.ownHoldMoving is on the self page " .. count .. " times") end
-		if where ~= "self.when" then fail(scenario, "it sits in " .. tostring(where) .. ", not self.when") end
-		if after ~= "who.ownItemsLast" then fail(scenario, "it comes after " .. tostring(after) .. ", not who.ownItemsLast") end
+		if where ~= "self.use" then fail(scenario, "it sits in " .. tostring(where) .. ", not self.use") end
+		if after ~= "who.ownFoodLast" then fail(scenario, "it comes after " .. tostring(after) .. ", not who.ownFoodLast") end
 		stock(ns, { [data[1][1]] = 3 })
 		local control = findOption(ns.optionsTable, "ownHoldMoving")
 		if not shown(control) then fail(scenario, "a hunter with food does not see the switch") end

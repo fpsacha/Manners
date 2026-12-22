@@ -26,7 +26,7 @@ end
 -- before the files load, put back after).
 local function with(scenario, opts, body)
 	Mock.reset()
-	if opts.flavour then Mock.setFlavour(opts.flavour) end
+	Mock.setFlavour(opts.flavour or "camelot")
 	FT.install()
 	Mock.class = opts.class or "MAGE"
 	local saved = { C_Item = rawget(_G, "C_Item") }
@@ -173,5 +173,142 @@ do
 		for _, line in ipairs(ns.MyselfLines(GetTime(), true)) do
 			if has(line, "switched off") then fail(scenario, "with every reminder off it says: " .. line) end
 		end
+	end)
+end
+
+-- ------------------------------------------------------------------ what the page shows
+do
+	local scenario = "third-page-fight: the simple view shows the reminders a character could have, a switch each"
+	with(scenario, { class = "ROGUE", known = {}, held = { "poisonmain" }, view = "simple" }, function(ns, UI)
+		ns.OpenOptions("self")
+		for _, path in ipairs({ "who.self", "who.own_poisonmain" }) do
+			if not drawn(UI, path) then fail(scenario, "a rogue with a poison in his bags is not shown " .. path) end
+		end
+	end)
+	with(scenario, { class = "MAGE", view = "simple" }, function(ns, UI)
+		ns.OpenOptions("self")
+		if not drawn(UI, "who.own_armor") then fail(scenario, "a mage is not shown her armor's reminder") end
+		-- The finer points of a reminder stay in the full view.
+		if UI.Hidden(UI.Item("who.own_leave")) then fail(scenario, "SKIPPED -- a mage has nothing to leave out") end
+		for _, path in ipairs({ "who.own_leave", "who.ownItemsLast" }) do
+			if drawn(UI, path) then fail(scenario, path .. " is on the short list") end
+		end
+	end)
+	with(scenario, { class = "WARRIOR", view = "simple" }, function(ns, UI)
+		ns.OpenOptions("self")
+		if not drawn(UI, "who.ownShout") then fail(scenario, "a warrior is not shown his shout's reminder") end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: Firestone or Spellstone is there while making one is on, stone or none"
+	with(scenario, { class = "WARLOCK" }, function(ns)
+		local pick = ns.db.profile.ownBuffs.pick
+		local make, stone = ns.FindOwnFamily("makestone"), ns.FindOwnFamily("warlockstone")
+		if not (make and stone) then return end
+		local control = findOption(ns.optionsTable, "own_warlockstone")
+		pick.makestone = "off"
+		if not control.hidden() then fail(scenario, "SKIPPED -- it is there with no stone held and none made") return end
+		pick.makestone = "auto"
+		if control.hidden() then fail(scenario, "told to make a stone, the warlock has no switch to be told to put it on") end
+		if not has(say(findOption(ns.optionsTable, "own_makestone"), "desc"), ns.OwnFamilyLabel(stone)) then
+			fail(scenario, "the tooltip does not name the switch that puts it on")
+		end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: Weapon imbues before the shield is a shaman's switch alone"
+	with(scenario, { class = "MAGE", held = { "imbue" } }, function(ns)
+		if findOption(ns.optionsTable, "own_imbue").hidden() then fail(scenario, "SKIPPED -- no imbue of a mage's own on the page") return end
+		if not findOption(ns.optionsTable, "ownImbueFirst").hidden() then fail(scenario, "a mage with a scroll in her bags is shown it") end
+	end)
+	with(scenario, { class = "SHAMAN" }, function(ns)
+		if findOption(ns.optionsTable, "ownImbueFirst").hidden() then fail(scenario, "a shaman who knows an imbue is not shown it") end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: the reminders' words start at one place, behind an icon each, and what stands under one has none"
+	-- Named as the switches under it name it, which is how a row finds a spell's icon.
+	local spells, dampen = C_Spell, {}
+	for _, id in ipairs({ 33944, 10174, 10173, 8451, 8450, 604 }) do dampen[id] = true end
+	with(scenario, { class = "MAGE", held = { "imbue", "flask" }, globals = { C_Spell = setmetatable({
+		GetSpellName = function(id) return dampen[id] and "Dampen Magic" or spells.GetSpellName(id) end,
+	}, { __index = spells }) }, before = function(ns)
+		ns.db.profile.ownBuffs.pick.magicmod = "auto"
+		C_Item.GetItemIconByID = function(id) return 7000000 + id end
+	end }, function(ns, UI)
+		ns.OpenOptions("self")
+		local seen = {}
+		for _, path in ipairs({ "who.own_armor", "who.own_magicmod", "who.own_manashield", "who.own_makemanagem", "who.own_flask" }) do
+			if UI.Item(path) and drawn(UI, path) then
+				local row = UI.RowFor(path)
+				seen[#seen + 1] = path
+				if not row.icon:IsShown() then fail(scenario, path .. " has no icon") end
+				if row.textX ~= UI.RowFor("who.own_armor").textX or row.textX == 0 then
+					fail(scenario, path .. " starts its words at " .. tostring(row.textX))
+				end
+			end
+		end
+		if #seen < 4 then fail(scenario, "SKIPPED -- only " .. #seen .. " reminders drawn") end
+		-- A spell kept to by name is the one its icon shows.
+		local armor = ns.FindOwnFamily("armor")
+		for _, spell in ipairs(armor.spells) do
+			local info = ns.BuffInfo(spell)
+			if info then info.icon = "icon of " .. spell.key end
+		end
+		for _, spell in ipairs(armor.spells) do
+			ns.db.profile.ownBuffs.pick.armor = spell.key
+			if ns.OwnPick(armor) == spell.key and findOption(ns.optionsTable, "own_armor").icon() ~= "icon of " .. spell.key then
+				fail(scenario, "with " .. spell.key .. " picked, the row wears another icon")
+			end
+		end
+		if not drawn(UI, "who.ownDampenAlone") then fail(scenario, "SKIPPED -- Dampen Magic's own switch is not drawn") return end
+		local under = UI.RowFor("who.ownDampenAlone")
+		if ns.WindowWidgets and not ns.WindowWidgets.SpellIcon(ns.L["Dampen Magic only when I'm alone"]) then
+			fail(scenario, "SKIPPED -- the row's words name no spell of hers")
+		end
+		if under.icon:IsShown() or under.textX ~= 0 then fail(scenario, "Dampen Magic only when I'm alone wears the icon of the row over it") end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: the switches under a reminder that is off are found by search, behind it"
+	with(scenario, { class = "MAGE" }, function(ns, UI)
+		ns.OpenOptions("self")
+		local pick = ns.db.profile.ownBuffs.pick
+		if not ns.FindOwnFamily("magicmod") then return end
+		local function first(path, words)
+			UI.search.box:SetText(words)
+			UI.RunSearch()
+			for _, hit in ipairs(UI.search.found) do
+				if hit.ref and (hit.ref.via == path or hit.ref.path == path) then return hit.first or "itself" end
+			end
+			return nil
+		end
+		local words = ns.L["Dampen Magic only when I'm alone"]
+		pick.magicmod = "off"
+		if first("who.ownDampenAlone", words) ~= ns.L["Dampen or Amplify Magic"] then
+			fail(scenario, "off, it is found behind " .. tostring(first("who.ownDampenAlone", words)))
+		end
+		pick.magicmod = "auto"
+		if first("who.ownDampenAlone", words) ~= "itself" then fail(scenario, "on, it is not found by itself") end
+		-- Kept to Amplify Magic by name, turning the reminder on would not show it.
+		pick.magicmod = "amplifymagic"
+		if first("who.ownDampenAlone", words) then fail(scenario, "with Amplify Magic kept to, Dampen Magic's switch is promised") end
+	end)
+end
+
+do
+	local scenario = "third-page-fight: the ends of a slider say whole numbers whole"
+	with(scenario, { class = "MAGE" }, function(ns, UI)
+		ns.OpenOptions("self")
+		if not drawn(UI, "when.selfLead") then fail(scenario, "SKIPPED -- the slider is not drawn") return end
+		local row, L = UI.RowFor("when.selfLead"), ns.L
+		if row.high:GetText() ~= L["%s min"]:format("10") then fail(scenario, "its far end reads " .. tostring(row.high:GetText())) end
+		ns.db.profile.filters.selfLead = 2
+		ns.RefreshOptionsDisplay()
+		if row.box:GetText() ~= L["%s min"]:format("2.0") then fail(scenario, "its box reads " .. tostring(row.box:GetText())) end
 	end)
 end

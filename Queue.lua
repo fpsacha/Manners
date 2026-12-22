@@ -3598,7 +3598,7 @@ local function SelfEntry(db, candidates, now, verdict, ownOnly, onlyKind)
 	}
 	-- A top-up says how long the buff lasts and when it was due (the tooltip).
 	if remaining then entry.duration, entry.lead, entry.leadKind = seconds, lead, kind end
-	-- *My food, stones and oils after everybody else*: the bag items that
+	-- *My consumables after everybody else*: the bag items that
 	-- Consumables only in dungeons and raids would hold back go last instead.
 	local own = db.ownBuffs
 	if own and own.itemsLast == true and ns.OwnItemsHeldToDungeons(buff.family) then

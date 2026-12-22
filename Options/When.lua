@@ -133,7 +133,7 @@ function Page.BuildWhenTab()
 				type = "description",
 				order = 6.3,
 				hidden = function() return (tonumber(F().selfLead) or 0) ~= 0 end,
-				name = "|cff888888" .. L["0: worked out from how long each buff lasts."] .. "|r",
+				name = "|cff888888" .. L["Automatic: worked out from how long each buff lasts."] .. "|r",
 			},
 			alwaysNote = {
 				type = "description",

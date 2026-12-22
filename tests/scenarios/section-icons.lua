@@ -38,7 +38,7 @@ local WORN = {
 	profiles = { "pick", "start", "auto", "share" },
 	combat = { "start", "choose", "thresholds", "look", "rota", "buttons", "warn", "interrupt", "defense",
 		"control", "heal", "resource", "ownbuff", "other" },
-	self = { "myself", "when", "topUp", "weapons", "items", "custom" },
+	self = { "myself", "when", "weapons", "items", "use", "custom" },
 	services = { "water", "food", "target", "portals", "healthstone", "summon", "soulstone", "slowfall",
 		"levitate", "waterwalking" },
 	achievements = { "notifications", "character" },

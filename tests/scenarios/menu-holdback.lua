@@ -238,12 +238,16 @@ do
 			end
 		end
 		local at = UI.Where("when.battleItems")
-		if at.sec.key ~= "self.where" then fail(scenario, "the battleground's consumables are in " .. tostring(at.sec.key)) end
-		-- The note over Add a spell of my own calls the cities' switch what it is called.
+		if at.sec.key ~= "self.use" then fail(scenario, "the battleground's consumables are in " .. tostring(at.sec.key)) end
+		-- What holds the reminders back in a city calls the cities' switch what it is called.
 		local cities = ns.WindowBind.Text(ns.WindowBind.Item("who.ownCities"), "name")
-		local note = ns.WindowBind.Text(ns.WindowBind.Item("who.ownSpellNote"), "name")
-		if not note:find(cities, 1, true) then
-			fail(scenario, "the note on adding a spell does not name " .. cities .. ": " .. note)
+		local real = IsResting
+		IsResting = function() return true end
+		own.inCities = false
+		local said = table.concat(ns.MyselfLines(GetTime()), "\n")
+		IsResting = real
+		if not said:find(cities, 1, true) then
+			fail(scenario, "in a city the page does not name " .. cities .. ": " .. said)
 		end
 	end)
 end

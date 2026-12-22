@@ -34,7 +34,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="turning it off wrote nothing", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.ownImbueFirst\", indent = 2 },\n",
+       "\t\t\t\t\t{ \"who.ownImbueFirst\", indent = true },\n",
        "",
        "imbuefirst: the switch not placed",
        expect="ownImbueFirst", script=S)

@@ -51,3 +51,65 @@ mutate("Commands.lua",
        "\t\t\tfamilies = on\n",
        "third-page-fight: Right now says the scrolls are off, as their switch does",
        expect=NOW, script=S)
+
+# ------------------------------------------------ what the page shows
+SIMPLE = "third-page-fight: the simple view shows the reminders a character could have"
+mutate("Modules/MyBuffs/Layout.lua",
+       " and not finer[path] then keep[path] = true end\n",
+       " and not finer[path] then keep[path] = nil end\n",
+       "third-page-fight: a rogue's simple view has nothing to turn on",
+       expect=SIMPLE, script=S)
+mutate("Modules/MyBuffs/Layout.lua",
+       "\tlocal finer = { [\"who.own_leave\"] = true,",
+       "\tlocal finer = {",
+       "third-page-fight: the simple view lists the spells to leave out",
+       expect=SIMPLE, script=S)
+mutate("Modules/MyBuffs/Layout.lua",
+       "keep[\"who.ownShout\"], keep[\"who.ownScrolls\"] = true, true end\n",
+       "keep[\"who.ownScrolls\"] = true end\n",
+       "third-page-fight: a warrior's simple view has no shout",
+       expect=SIMPLE, script=S)
+STONE = "third-page-fight: Firestone or Spellstone is there while making one is on"
+mutate("Modules/MyBuffs/Options.lua",
+       "if known.makes == family.key and ns.OwnPick(known) ~= \"off\" then return false end\n",
+       "",
+       "third-page-fight: a warlock makes a stone and finds no switch to put it on",
+       expect=STONE, script=S)
+IMBUE = "third-page-fight: Weapon imbues before the shield is a shaman's switch alone"
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\t\tif ns.caps.class ~= \"SHAMAN\" then return true end\n",
+       "",
+       "third-page-fight: a mage is shown a shaman's switch",
+       expect=IMBUE, script=S)
+ICON = "third-page-fight: the reminders' words start at one place, behind an icon each"
+mutate("Options/Window/WidgetsChoice.lua",
+       "\t\trow.textX = W.ShowIcon(row)\n",
+       "\t\trow.textX = 0\n",
+       "third-page-fight: a dropdown's words start left of a switch's",
+       expect=ICON, script=S)
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\t\tlocal _, spell = ns.OwnPick(family)\n\t\t\t\t\tspell = spell or ns.OwnAutoPick(family) or family.spells[1]\n",
+       "\t\t\t\t\tlocal spell = ns.OwnAutoPick(family) or family.spells[1]\n",
+       "third-page-fight: a reminder kept to one spell wears another's icon",
+       expect=ICON, script=S)
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\timage = NoIcon,\n\t\t\t\thidden = function() return Moot(\"dampenmagic\", \"magicmod\") end,\n",
+       "\t\t\t\thidden = function() return Moot(\"dampenmagic\", \"magicmod\") end,\n",
+       "third-page-fight: a switch under a reminder wears the reminder's icon again",
+       expect=ICON, script=S)
+FOUND = "third-page-fight: the switches under a reminder that is off are found by search"
+mutate("Modules/MyBuffs/Layout.lua",
+       "\t\tparents[\"who.\" .. name] = \"who.own_\" .. of[1]\n",
+       "",
+       "third-page-fight: search does not find Dampen Magic's switches while it is off",
+       expect=FOUND, script=S)
+mutate("Modules/MyBuffs/Layout.lua",
+       "\t\t\treturn family ~= nil and ns.OwnPick(family) == \"off\" and ns.OwnSpellKnown(spell)\n",
+       "\t\t\treturn true\n",
+       "third-page-fight: search promises a switch its reminder would not show",
+       expect=FOUND, script=S)
+mutate("Options/Window/WidgetsEntry.lua",
+       "UnitText(unit, v, ends and v % 1 == 0 and 1 or step) end\n",
+       "UnitText(unit, v, step) end\n",
+       "third-page-fight: a slider that ends at 10.0 min",
+       expect="third-page-fight: the ends of a slider say whole numbers whole", script=S)

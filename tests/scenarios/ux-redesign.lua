@@ -172,32 +172,35 @@ do
 	end)
 end
 
--- 5: where your own reminders come up, under the families and above Never
--- remind me about, so they do not read as items of that list.
+-- 5: where your own reminders come up, in the sections under the families, so
+-- they do not read as items of Never remind me about, which ends the families.
 do
-	local scenario = "ux-redesign: the Myself place switches come before Never remind me about"
+	local scenario = "ux-redesign: the Myself place switches are apart from Never remind me about"
 	session(scenario, { page = "self" }, function(ns, UI)
-		-- Where the reminders come up has a section of its own, after when.
-		for _, path in ipairs({ "who.ownCities", "who.ownDungeons" }) do
+		-- Cities with when the reminders come up, dungeons with the consumables
+		-- they are about.
+		for path, want in pairs({ ["who.ownCities"] = "self.when", ["who.ownDungeons"] = "self.use" }) do
 			local page, sec = placed(UI, path)
-			if page ~= "self" or sec ~= "self.where" then
-				fail(scenario, path .. " is on " .. tostring(page) .. ", " .. tostring(sec) .. ", not under Where reminders appear")
+			if page ~= "self" or sec ~= want then
+				fail(scenario, path .. " is on " .. tostring(page) .. ", " .. tostring(sec) .. ", not in " .. want)
 			elseif not UI.RowShown(path) then
 				fail(scenario, path .. " is not drawn on My own buffs")
 			end
 		end
-		before(UI, scenario, "who.own_leave", "diagnostics.ownDiag")
+		before(UI, scenario, "who.ownCities", "diagnostics.ownDiag")
+		local _, leave = placed(UI, "who.own_leave")
+		if leave ~= "self.myself" then fail(scenario, "Never remind me about is in " .. tostring(leave) .. ", away from the reminders") end
 	end)
 end
 
 -- 9: other people's top-up and your own under headings of their own, and the
 -- 0 on your own lead said in words.
 do
-	local scenario = "ux-redesign: your own top-ups have a section of their own and their 0 explained"
+	local scenario = "ux-redesign: your own top-ups stand with when the reminders appear and their 0 is explained"
 	session(scenario, { page = "self" }, function(ns, UI)
 		local page, sec, _, s = placed(UI, "when.selfTopUp")
-		if page ~= "self" or sec ~= "self.topUp" or not (s and s.def.title == ns.L["Top-ups"]) then
-			fail(scenario, "Top up my own buffs is not under Top-ups (" .. tostring(sec) .. ")")
+		if page ~= "self" or sec ~= "self.when" or not (s and s.def.title == ns.L["When reminders appear"]) then
+			fail(scenario, "Top up my own buffs is not under When reminders appear (" .. tostring(sec) .. ")")
 		end
 		before(UI, scenario, "when.selfTopUp", "when.selfLead")
 		before(UI, scenario, "when.selfLead", "when.selfLeadNote")

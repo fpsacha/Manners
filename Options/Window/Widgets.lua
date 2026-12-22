@@ -1310,8 +1310,9 @@ function W.CheckLook(box, on, off)
 end
 
 -- A switch that names a spell wears the spell's icon between the box and the
--- words: the def's `image`, a texture path or file id, or a function giving one;
--- else the icon of a spell of yours the words name (W.SpellIcon).
+-- words: the def's `image` (`icon` on a dropdown, whose def takes no image), a
+-- texture path or file id, or a function giving one; else the icon of a spell of
+-- yours the words name (W.SpellIcon).
 local ICON_SIZE, ICON_GAP = 24, 8
 
 -- The names of your class's spells Manners knows (its buffs for others, your
@@ -1383,11 +1384,33 @@ end
 
 function W.Image(row)
 	local def = row.item.def
-	local value = def and def.image
+	local value = def and (def.image or def.icon)
+	if def and value == nil then return W.SpellIcon(W.Name(row)) end
 	if type(value) == "function" then value = value(row.item.info) end
 	if type(value) == "number" or (type(value) == "string" and value ~= "") then return value end
-	if def and def.image == nil then return W.SpellIcon(W.Name(row)) end
 	return nil
+end
+
+-- The icon at the left of a switch or a choice, and what it leaves the words:
+-- where they start, 0 with none.
+function W.RowIcon(parent)
+	local icon = parent:CreateTexture(nil, "ARTWORK")
+	icon:SetSize(ICON_SIZE, ICON_SIZE)
+	icon:SetPoint("LEFT", parent, "LEFT", 0, 0)
+	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	icon:Hide()
+	return icon
+end
+
+function W.ShowIcon(row)
+	local image = W.Image(row)
+	if image then
+		row.icon:SetTexture(image)
+		row.icon:SetDesaturated(row.off and true or false)
+		row.icon:SetAlpha(row.off and 0.55 or 1)
+	end
+	row.icon:SetShown(image ~= nil)
+	return image and ICON_SIZE + ICON_GAP or 0
 end
 
 local function ToggleClicked(hit)
@@ -1423,11 +1446,7 @@ KIND.toggle = {
 		hit:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		row.box = W.Switch(hit)
 		row.box:SetPoint("RIGHT", hit, "RIGHT", 0, 0)
-		row.icon = hit:CreateTexture(nil, "ARTWORK")
-		row.icon:SetSize(ICON_SIZE, ICON_SIZE)
-		row.icon:SetPoint("LEFT", hit, "LEFT", 0, 0)
-		row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		row.icon:Hide()
+		row.icon = W.RowIcon(hit)
 		local fs = W.Wrapping(W.Text(hit, T.fonts.label, T.ink))
 		fs:SetJustifyV("MIDDLE")
 		row.label = fs
@@ -1457,17 +1476,9 @@ KIND.toggle = {
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
 		TextColour(row.label, row.off and T.dim or T.ink)
-		local image = W.Image(row)
-		local x = image and ICON_SIZE + ICON_GAP or 0
-		if image then
-			row.icon:SetTexture(image)
-			row.icon:SetDesaturated(row.off and true or false)
-			row.icon:SetAlpha(row.off and 0.55 or 1)
-		end
-		row.icon:SetShown(image ~= nil)
+		row.textX = W.ShowIcon(row)
 		row.rule:SetShown(not row.compact and not row.lastInPanel)
 		row.wash:SetShown(row.hot == true and not row.off and not row.compact)
-		row.textX = x
 		W.SwitchLook(row.box, Bind().Value(row.item) == true, row.off)
 		-- The header's switch is labelled by its own words ("Manners is on"):
 		-- no second On beside the track.

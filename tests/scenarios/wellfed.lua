@@ -761,7 +761,7 @@ do
 	end)
 end
 
--- My food, stones and oils after everybody else (ownBuffs.itemsLast), asked for
+-- My consumables after everybody else (ownBuffs.itemsLast), asked for
 -- on CurseForge (GitHub issue 27): your bag items step behind passers-by, so a
 -- busy place offers other people first.
 do
