@@ -196,6 +196,9 @@ local RIME_FPS = 29
 local RIME_SECONDS = RIME_FRAMES / RIME_FPS
 local HOAR_ALPHA = 0.85
 local FLAKES = { at = { 0.16, 0.50, 0.82 }, fps = { 22, 16, 12 }, size = 0.36 }
+-- On the painting (tools/make_painted_sheets.py's crystal of ice): two of them, where
+-- they stand, how large, and how much of each is above the snow; the third is not up.
+local PAINTED_FLAKES = { at = { 0.30, 0.74, 0.74 }, size = { 1.15, 0.80, 0.80 }, above = 0.16, up = 2 }
 -- The icicles: where each hangs along the slab, how long against the
 -- longest, and the least room the slab must have for it; how long the
 -- longest is against the button; and which one drips.
@@ -1168,8 +1171,8 @@ function Frost:PlaceCrystal(showIcon)
 end
 
 -- What grows on the slab and hangs from it: the icicles, the rime and its
--- snowflakes, and where a refusal's cracks run.
-function Frost:PlaceGrowth(showIcon, above)
+-- snowflakes, and where a refusal's cracks run. `painted`: on the painting.
+function Frost:PlaceGrowth(showIcon, above, painted)
 	local art = self.kit.art
 	local H, plateIn, ph = self.H, self.plateIn, self.ph
 	local x0 = showIcon and self.discRight or (self.plateX + 10)
@@ -1222,8 +1225,15 @@ function Frost:PlaceGrowth(showIcon, above)
 	self.flakeAt = {}
 	for i, t in ipairs(self.flakes) do
 		local bx, by = x0 + span * FLAKES.at[i], upper - bs * 0.42
+		local size = bs
+		if painted then
+			size = bs * PAINTED_FLAKES.size[i]
+			bx, by = x0 + span * PAINTED_FLAKES.at[i], self.plateIn - size * PAINTED_FLAKES.above
+		end
+		t:SetTexture(ART .. (painted and "PaintFlake" or "Flake"))
 		if above then by = math.max(by, bs / 2) end
-		At(t, art, bx, by, bs)
+		At(t, art, bx, by, size)
+		t:SetShown(not painted or i <= PAINTED_FLAKES.up)
 		self.flakeAt[i] = { bx, by }
 	end
 	self.flakeSize = bs
@@ -1556,7 +1566,7 @@ function Frost:PaintedPlace(g, p, above)
 	self.gemX, self.runeSize = g.endX, math.max(6, g.unit * 0.42)
 	At(self.hot, art, g.endX, g.endY, self.runeSize * 1.25)
 	At(self.star, art, g.endX + self.runeSize * 0.16, g.endY - self.runeSize * 0.20, math.max(8, self.runeSize * 1.1))
-	self:PlaceGrowth(showIcon, above)
+	self:PlaceGrowth(showIcon, above, true)
 	-- The painting has icicles of its own: none of this look's hangs, drips
 	-- or falls.
 	for i in ipairs(self.icicles) do self.icicleOn[i] = false end

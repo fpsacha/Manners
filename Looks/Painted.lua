@@ -472,7 +472,7 @@ function Painted.Wrap(look, d)
 		art.on = true
 		local textX, chipRoom = apply(self, p, above)
 		local g = Painted.Layout(d, p.width, p.height, p.fontSize, self.paintedWordsEnd)
-		g.round = Looks.roundAlways[self.key] == true or p.roundIcon == true
+		g.round = Looks.roundAlways[self.key] == true or Looks.roundPainted[self.key] == true or p.roundIcon == true
 		art.g = g
 		Place(art, self.kit.art, g)
 		-- The keycap only where the words keep their room beside it, known

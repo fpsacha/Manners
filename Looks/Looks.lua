@@ -400,10 +400,15 @@ function Looks.Dress(key)
 	return key and Looks.dress[key] or nil
 end
 
+-- And one that is round while its painting is up, whose own earlier art follows the
+-- switch: the Hunter's brass porthole.
+Looks.roundPainted = { leather = true }
+
 -- Whether the style's look is round whatever the switch says.
 function Looks.RoundAlways(key)
 	local look = Looks.Get(key)
-	return look ~= nil and Looks.roundAlways[look.key] == true
+	if look == nil then return false end
+	return Looks.roundAlways[look.key] == true or (Looks.roundPainted[look.key] == true and not Looks.EarlierShown(look.key))
 end
 
 -- Show my key on the prompt (prompt.keycap): whether a look shows the key

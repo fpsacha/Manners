@@ -1,4 +1,5 @@
 {
+ "plate": {"x": 3305, "y": 164},
   "key": "leather",
   "socket": {"shape": "round", "cx": 495, "cy": 512, "r": 165, "ring_outer_r": 242},
   "name_xy": [883, 396],

@@ -23,7 +23,9 @@ WHAT IT DOES.
      would reach the words or the socket; flecks go and narrow dents are filled;
      the colour of every part-transparent pixel is taken back out of the slate it
      was mixed with, the alpha then softened by half a pixel. A see-through pane
-     (see_through, pane) has its inside drawn at PANE_ALPHA, its rims solid.
+     (see_through, pane) has its inside drawn at PANE_ALPHA, its rims solid. A
+     smoke with no edge at all (soft: Minimal) is not keyed: how dark a pixel is
+     between the slate and the smoke's middle is its alpha (smoke_out).
   2. Finds the bar's CORE: the band the stretch run fills, top and bottom (medians
      over its columns). The core is what the prompt's height maps to in the game;
      everything above and below it (an ornament, a socket, icicles) hangs over.
@@ -35,8 +37,11 @@ WHAT IT DOES.
   5. Darkens the well where the words go when it is too light for them (its 95th
      percentile luminance over WELL_HI): a multiply, feathered at its edges.
   5b. Cuts the blank keycap out as a piece of its own (Keycap) and fills the frame
-     under it from the well's own colour beside it, so *Show my key on the
-     prompt* can leave it off; evens the outline along the stretch run.
+     under it, so *Show my key on the prompt* can leave it off: with the well's own
+     paint from beside it, or, where the keycap lies on something carved, with
+     bare-plate.jpg, the same place painted without it (meta.json's plate: { x, y },
+     where that picture's corner lies on the painting). Evens the outline along the
+     stretch run.
   6. Cuts it at the stretch run into LEFT (the socket's end), MIDDLE (the run, which
      the game stretches) and RIGHT (the keycap and the end ornament), each written to
      a power-of-two 32-bit TGA under Textures/Painted/<Key>/ with its last texels
@@ -142,11 +147,19 @@ LIGHT_BELOW = 0.18
 # The keycap's piece: how much of the well round it is cut with it (of its own
 # width and height, each side), its edge feathered over that margin.
 KEYCAP_PAD = 0.08
-# The share of the cut, at its right, over which the well filled in from the
-# left meets the painting's own right of it.
-KEYCAP_BLEND = 0.15
-# How many columns either side of the cut give a row its colour.
-KEYCAP_STRIP = 6
+# What goes under it meets the painting over this many texels all round, and is
+# held to the painting's light by this many columns either side, this far clear of
+# the cut: nearer, the keycap's own soft edge was averaged in, and nicked the one
+# fine line Hairline is made of.
+KEYCAP_FEATHER, KEYCAP_STRIP, KEYCAP_CLEAR = 6, 6, 4
+# On the right the frame may stand close by: read right at the cut, and not where it is
+# further from the left's light than this (of 255, and gone at half as much again), or
+# a lit rim shines into the well.
+KEYCAP_NEAR, KEYCAP_MOST = 3, 16.0
+# A soft smoke: the blur (picture pixels) its alpha is read through, how much
+# lighter than the slate a pixel of a solid line on it is, and over how much of the
+# core each end's outline comes to the middle's.
+SMOKE_BLUR, SMOKE_SOLID, SMOKE_FEATHER = 6.0, 6.0, 1.0
 # The looks whose keycap is hidden unless the player shows it (Show my key on
 # the prompt, "As the look has it"): the classic and the minimal ones. A
 # meta.json may say otherwise with keycap_shown.
@@ -317,6 +330,48 @@ def key_out(rgb, key="?", words=None, tune=None):
     return col, alpha, slate
 
 
+def smoke_out(rgb, key, pane, cap):
+    """A soft dark smoke's straight colour and alpha (meta.json's soft). It has no edge
+    to key along: a pixel as dark as the smoke's middle is all smoke, one as light as
+    the slate none, and between them it is what is between. What is lighter than
+    the slate (the hairline, the rims) and all a rim closes in is solid. Third, the
+    smoke by itself, as it lies under those: its colour and its alpha."""
+    local, _, slate = slate_of(rgb, key)
+    x0, y0, x1, y1 = (int(round(v)) for v in pane)
+    inner = rgb[y0 + (y1 - y0) // 5:y1 - (y1 - y0) // 5, x0 + (x1 - x0) // 10:x1 - (x1 - x0) // 4]
+    smoke = np.median(inner.reshape(-1, 3), axis=0)
+    solid = ndimage.gaussian_filter(rgb.mean(-1) - local.mean(-1), 1.0) > SMOKE_SOLID
+    lab, n = ndimage.label(solid)
+    sizes = ndimage.sum(solid, lab, range(1, n + 1))
+    solid = ndimage.binary_fill_holes(np.isin(lab, 1 + np.where(sizes >= SPECK_PX // 4)[0]))
+    # The keycap whole, whose own rim is too thin in places to close it in.
+    cx0, cx1 = int(cap["cx"] - cap["w"] / 2) + 3, int(cap["cx"] + cap["w"] / 2) - 3
+    cy0, cy1 = int(cap["cy"] - cap["h"] / 2) + 3, int(cap["cy"] + cap["h"] / 2) - 3
+    solid[cy0:cy1, cx0:cx1] = True
+    share = np.clip((local.mean(-1) - rgb.mean(-1)) / (local.mean(-1) - smoke.mean()), 0, 1)
+    # Under and beside what is solid, the smoke next to it.
+    beside = ndimage.distance_transform_edt(~solid) <= 7
+    _, (iy, ix) = ndimage.distance_transform_edt(beside, return_indices=True)
+    share = share[iy, ix]
+    # From short of the keycap, whose bevel lights the smoke a long way round it: the
+    # smoke as it stands just before, thinning to its end as it does in the rows
+    # over the keycap, and never thicker again on the way.
+    at, wide = cx0 - 40, 60
+    tall = share[:, at - wide:at].mean(axis=1)
+    over = share[cy0 - 55:cy0 - 25, at:].mean(axis=0)
+    thin = np.minimum.accumulate(ndimage.gaussian_filter1d(over / max(1e-3, over[:12].mean()), 12.0))
+    end = np.outer(tall, np.clip(thin, 0, 1))
+    meet = np.clip(np.arange(end.shape[1], dtype=np.float32) / wide, 0, 1)[None, :]
+    share[:, at:] = share[:, at:] * (1 - meet) + end * meet
+    share = ndimage.gaussian_filter(share, SMOKE_BLUR)
+    # The slate's own grain is no smoke.
+    share = np.clip((share - 0.06) / 0.90, 0, 1)
+    edge = np.clip(1.5 - ndimage.distance_transform_edt(~solid) / 2, 0, 1)
+    alpha = np.maximum(share * PANE_ALPHA, edge).astype(np.float32)
+    col = np.where((edge > 0)[..., None], rgb, smoke).astype(np.float32)
+    return col, alpha, slate, (smoke, share * PANE_ALPHA)
+
+
 def resize(arr, size):
     """A float array (H x W) resized to `size` (w, h)."""
     img = Image.fromarray(arr.astype(np.float32), "F")
@@ -411,6 +466,13 @@ def read_meta(key, src):
     need(shown is None or isinstance(shown, bool), "keycap_shown must be true or false")
     meta["keycap_shown"] = (key not in KEYCAP_HIDDEN) if shown is None else shown
     need(not meta["clip"] or "bar" in meta, "clip without a bar box")
+    plate = raw.get("plate")
+    if plate is not None:
+        need(isinstance(plate, dict) and all(isinstance(plate.get(f), int) for f in ("x", "y")), "plate must be { x, y }")
+        need(os.path.isfile(os.path.join(src, "bare-plate.jpg")), "plate without bare-plate.jpg")
+    meta["plate"] = plate
+    meta["soft"] = bool(raw.get("soft"))
+    need(not meta["soft"] or (raw.get("see_through") and "bar" in meta), "soft needs see_through and a bar box")
     meta["see_through"] = bool(raw.get("see_through"))
     if meta["see_through"]:
         need(raw.get("pane") is not None, "see_through without a pane box")
@@ -435,6 +497,64 @@ def hex_colour(key, v):
         raise SystemExit("%s: meta.json: %r is not a colour" % (key, v))
 
 
+def well_under(rgba, bx0, bx1, by0, by1):
+    """What goes under the keycap: the well's own paint from just left of the cut, as wide
+    as the cut and its feather, each row brought to the light the painting has on
+    either side. (A mean of a few columns drawn across was level stripes with hard
+    ends.) Everything outside the cut and its feather is left as it was."""
+    w = rgba.shape[1]
+    e, n = KEYCAP_FEATHER, KEYCAP_STRIP
+    out = rgba.astype(np.float32)
+    a0, a1 = bx0 - e, min(w, bx1 + e)
+    # Where the light is read, clear of the keycap's own soft edge.
+    left, right = (a0 - KEYCAP_CLEAR - n, a0 - KEYCAP_CLEAR), (a1, a1 + KEYCAP_NEAR)
+    shift = (right[1] - left[0])
+    if left[0] - shift < 0:
+        raise SystemExit("no well left of the keycap to fill its place from")
+    if right[1] > w:
+        right = left
+
+    def gap(strip):
+        """How far each row's light there is from the patch's own at the same place."""
+        lo, hi = strip
+        d = out[:, lo:hi].mean(axis=1) - out[:, lo - shift:hi - shift].mean(axis=1)
+        return ndimage.gaussian_filter1d(d, 1.0, axis=0)[:, None, :]
+
+    t = np.clip((np.arange(a0, a1) - left[1]) / max(1, right[0] - left[1]), 0, 1)[None, :, None]
+    near = gap(left)
+    far = gap(right) - near
+    far = near + far * np.clip(3 - 2 * np.abs(far).max(axis=2, keepdims=True) / KEYCAP_MOST, 0, 1)
+    patch = out[:, a0 - shift:a1 - shift] + near * (1 - t) + far * t
+    out[:, a0:a1] = np.clip(patch, 0, 255)
+    return out
+
+
+def plate_under(rgba, src, plate, corner, k, bx0, bx1):
+    """What goes under a keycap that lies on something carved: bare-plate.jpg, the same
+    place painted without it, brought to where it lies on the scaled bar; at its left
+    in the light the well has there (it may have been darkened for the words), at its
+    right in its own."""
+    with Image.open(os.path.join(src, "bare-plate.jpg")) as im:
+        pic = np.asarray(im.convert("RGB"), np.float32)
+    ph, pw = pic.shape[:2]
+    h, w = rgba.shape[:2]
+    ys = (np.arange(h) + 0.5) / k + corner[1] - plate["y"] - 0.5
+    xs = (np.arange(w) + 0.5) / k + corner[0] - plate["x"] - 0.5
+    out = rgba.astype(np.float32)
+    inside = (ys >= 0) & (ys <= ph - 1), (xs >= 0) & (xs <= pw - 1)
+    yy, xx = np.meshgrid(ys[inside[0]], xs[inside[1]], indexing="ij")
+    for i in range(3):
+        soft = ndimage.gaussian_filter(pic[..., i], 0.4 / k)
+        out[np.ix_(inside[0], inside[1], [i])] = ndimage.map_coordinates(soft, [yy, xx], order=1)[..., None]
+    hi = bx0 - KEYCAP_FEATHER - KEYCAP_CLEAR
+    lo = hi - KEYCAP_STRIP
+    d = (rgba[:, lo:hi].astype(np.float32) - out[:, lo:hi]).mean(axis=1)
+    d[:, 3] = 0
+    d = ndimage.gaussian_filter1d(d, 2.0, axis=0)[:, None, :]
+    t = np.clip((np.arange(w) - hi) / max(1, bx1 - hi), 0, 1)[None, :, None]
+    return np.clip(out + d * (1 - t), 0, 255)
+
+
 def build(key):
     """Everything for one look: the pieces (as RGBA uint8 arrays) and its data."""
     src = os.path.join(ART, key)
@@ -447,7 +567,10 @@ def build(key):
     sk = meta["socket"]
     inner = (sk["cx"] - sk["rx"] * 0.6, sk["cy"] - sk["r"] * 0.6, sk["cx"] + sk["rx"] * 0.6, sk["cy"] + sk["r"] * 0.6)
     words = [(nx, ny, key_cap["cx"] - key_cap["w"] / 2 - 4, ry + line * 0.85), inner]
-    col, alpha, slate = key_out(rgb, key, None if meta["bare"] else words, meta["tune"])
+    if meta["soft"]:
+        col, alpha, slate, smoke = smoke_out(rgb, key, meta["pane"], key_cap)
+    else:
+        col, alpha, slate = key_out(rgb, key, None if meta["bare"] else words, meta["tune"])
     if meta.get("clip"):
         # The painter's bar is all there is: a soft shadow under it, ragged once
         # keyed, goes.
@@ -455,7 +578,7 @@ def build(key):
         keep = np.zeros(alpha.shape, bool)
         keep[max(0, by0):by1 + 1, max(0, bx0):bx1 + 1] = True
         alpha[~keep] = 0
-    if meta["see_through"]:
+    if meta["see_through"] and not meta["soft"]:
         # A see-through pane: its inside (what is the pane's own colour) drawn
         # at PANE_ALPHA, so the world shows through; its rim, the socket's
         # frame, the keycap and every highlight (all further from that colour)
@@ -484,11 +607,15 @@ def build(key):
     if bar and core_bot - core_top < BARE_BELOW * (bar[3] - bar[1]):
         core_top, core_bot = float(bar[1]), float(bar[3])
         meta["bare"] = True
+    if meta["soft"]:
+        # Nothing says where a smoke ends: the painter's own bar.
+        core_top, core_bot = float(bar[1]), float(bar[3])
     core_h = core_bot - core_top
 
     # Everything that is not slate, a texel of margin round it.
-    cols = np.where((alpha > 0.5).sum(axis=0) > 2)[0]
-    rows = np.where((alpha > 0.5).sum(axis=1) > 2)[0]
+    seen = alpha > (0.02 if meta["soft"] else 0.5)
+    cols = np.where(seen.sum(axis=0) > 2)[0]
+    rows = np.where(seen.sum(axis=1) > 2)[0]
     # meta.json's `margin` (picture px) leaves room round the bar for a shadow.
     m = EDGE_PX + int(meta.get("margin") or 0)
     x0, x1 = max(0, cols.min() - m - 2), min(alpha.shape[1], cols.max() + m + 3)
@@ -528,12 +655,14 @@ def build(key):
     # drawn as a streak. Each row's alpha is that row's median over the run;
     # where it rises, the row's own median colour fills in.
     r0, r1 = int(round(px(s0))), int(round(px(s1)))
-    fe = int(EVEN_FEATHER * C)
+    fe = int((SMOKE_FEATHER if meta["soft"] else EVEN_FEATHER) * C)
+    # (A smoke's never as far as the keycap, which would be made see-through.)
+    far = min(fe, int(px(kl)) - KEYCAP_STRIP - r1) if meta["soft"] else fe
     if r1 - r0 > 4 and not meta["keep_stretch_edge"]:
-        lo_x, hi_x = max(0, r0 - fe), min(a.shape[1], r1 + fe)
+        lo_x, hi_x = max(0, r0 - fe), min(a.shape[1], r1 + far)
         target = np.median(a[:, r0:r1], axis=1)[:, None]
         x = np.arange(lo_x, hi_x, dtype=np.float32)
-        ramp = np.clip(np.minimum(x - (r0 - fe), (r1 + fe) - x) / max(1, fe), 0, 1)[None, :]
+        ramp = np.clip(np.minimum((x - (r0 - fe)) / max(1, fe), ((r1 + far) - x) / max(1, far)), 0, 1)[None, :]
         ramp[:, (x >= r0) & (x < r1)] = 1
         span = a[:, lo_x:hi_x]
         new = span + (target - span) * ramp
@@ -643,10 +772,8 @@ def build(key):
 
     # The keycap, a piece of its own (Show my key on the prompt hides it): cut
     # out with KEYCAP_PAD of the well round it, its edge feathered over that
-    # margin, and the frame under it filled, row by row, with the well's own
-    # colour just left of it (met by what lies just right of it over
-    # KEYCAP_BLEND at the end): the painting's uniform well, cleaned, not
-    # anything new.
+    # margin, and the frame under it filled with paint: a patch of the well from
+    # just left of it, or the place painted without it (well_under, plate_under).
     kpw, kph = key_cap["w"] * (1 + 2 * KEYCAP_PAD) * k, key_cap["h"] * (1 + 2 * KEYCAP_PAD) * k
     kcx, kcy = px(key_cap["cx"]), py(key_cap["cy"])
     bx0, bx1 = int(np.floor(kcx - kpw / 2)), int(np.ceil(kcx + kpw / 2))
@@ -665,19 +792,22 @@ def build(key):
     fy = np.clip((kph / 2 - np.abs(ys - kcy)) / max(1.0, kph / 2 - inner_y), 0, 1)
     cap[..., 3] *= np.outer(fy, fx)
     keycap_piece = np.clip(np.round(cap), 0, 255).astype(np.uint8)
-    j = np.arange(bw)
-    # Each row's mean over a few columns either side (the well runs level, so
-    # a row's own colour is what goes under the keycap).
-    span = rgba[by0:by1, max(c1, bx0 - KEYCAP_STRIP):bx0].astype(np.float32)
-    left = span.mean(axis=1, keepdims=True)
-    if bx1 < rgba.shape[1]:
-        right = rgba[by0:by1, bx1:bx1 + KEYCAP_STRIP].astype(np.float32).mean(axis=1, keepdims=True)
+    if meta["plate"]:
+        under = plate_under(rgba, src, meta["plate"], (x0, y0), k, bx0, bx1)
+    elif meta["soft"]:
+        under = np.zeros(rgba.shape, np.float32)
+        under[..., :3] = smoke[0]
+        under[..., 3] = np.clip(resize(smoke[1][y0:y1, x0:x1], size), 0, 1) * 255
     else:
-        right = left
-    blend = max(2.0, bw * KEYCAP_BLEND)
-    t = np.clip((j - (bw - blend)) / blend, 0, 1).astype(np.float32)[None, :, None]
-    fill = left * (1 - t) + right * t
-    rgba[by0:by1, bx0:bx1] = np.clip(np.round(fill), 0, 255).astype(np.uint8)
+        under = well_under(rgba, bx0, bx1, by0, by1)
+    e = KEYCAP_FEATHER
+    fx = np.clip((np.minimum(np.arange(rgba.shape[1]) + 0.5 - (bx0 - e), (bx1 + e) - np.arange(rgba.shape[1]) - 0.5)) / e, 0, 1)
+    fy = np.clip((np.minimum(np.arange(rgba.shape[0]) + 0.5 - (by0 - e), (by1 + e) - np.arange(rgba.shape[0]) - 0.5)) / e, 0, 1)
+    f = np.outer(fy, fx).astype(np.float32)[..., None]
+    if meta["plate"]:
+        # Its light is the plate's all over; its outline stays the painting's.
+        f = f * np.array([1, 1, 1, 0], np.float32)
+    rgba = np.clip(np.round(rgba * (1 - f) + under * f), 0, 255).astype(np.uint8)
 
     # A registered Gemini shadow matte sits behind the finished painting. Apply
     # it before slicing, but after measuring: a shadow never sizes the prompt.

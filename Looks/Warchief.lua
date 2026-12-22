@@ -1651,6 +1651,26 @@ function Warchief:Dull(on)
 	-- The painted frame, when it is up, the same, a fight dimming it less.
 	local f = on and PAINT_COMBAT or 1
 	ns.Looks.Painted.Tone(self, pc[1] * f, pc[2] * f, pc[3] * f, on)
+	-- The soot under the words: on the painting the colour of its well, as the
+	-- painting is toned, so that it hides the lit crest and is not seen on the well.
+	-- Black, it was a hole in the frame.
+	local painted = ns.Looks.Painted.On(self)
+	local well = painted and self.paintedArt.data.wellColour
+	for _, s in ipairs(self.soot) do
+		for _, t in ipairs(s.slice) do
+			t:SetTexture(ART .. (painted and "PaintSoot" or "Soot"))
+			if well then
+				local r, g, b = well[1] * pc[1] * f, well[2] * pc[2] * f, well[3] * pc[3] * f
+				if on then
+					local grey = 0.299 * r + 0.587 * g + 0.114 * b
+					r, g, b = grey, grey, grey
+				end
+				Colour(t, r, g, b)
+			else
+				Colour(t, 1, 1, 1)
+			end
+		end
+	end
 end
 
 -- The slab holds; it, the tusks and the banner dull, the banner hangs still,

@@ -84,7 +84,7 @@ local Gearworks = ns.Looks.Register("gearworks", {
 	-- the dial's band and the needle lie in the glass round it.
 	paintedHides = { "shadow", "shade", "body", "bezel", "dialBack", "tube", "bubbles", "ferrules", "stack", "contacts",
 		"gearbox", "cogs", "cogLights", "keyChip" },
-	paintedIconFill = 0.68,
+	paintedIconFill = 0.84,
 })
 
 -- MUST AGREE with tools/make_gearworks_textures.py
@@ -219,9 +219,10 @@ local COMMAND = "CLICK MannersPrompt:LeftButton"
 -- mesh (the spark's middle) and the gearbox's left; the upper rivets' row
 -- from the top; a fight's dim of the painting (less than the old housing's,
 -- so the outlined key keeps its keycap); the dial's colour in the painted
--- glass, taken this far down.
+-- glass, and the gaslight's over it, taken this far down, the dial's deepened as well
+-- (raised to this power): gold only darkened is olive.
 local PAINT = {
-	glass = 0.62, bezel = 1.68, valveX = 0.517, valveY = 0.313, meshX = 0.373, meshY = 0.49, sparkW = 0.44, sparkH = 0.22,
+	glass = 0.66, deep = 1.5, warm = 0.50, bezel = 1.68, valveX = 0.517, valveY = 0.313, meshX = 0.373, meshY = 0.49, sparkW = 0.44, sparkH = 0.22,
 	works = 0.66, rivets = 0.09, fight = 0.86,
 }
 
@@ -1630,7 +1631,8 @@ function Gearworks:Tint(r, g, b, ring, stripe)
 		self:Spend()
 	elseif ns.Looks.Painted.On(self) then
 		-- In the painted glass the dial is the glass tinted, not a lamp.
-		Colour(self.dial, cr * PAINT.glass, cg * PAINT.glass, cb * PAINT.glass)
+		local k, d = PAINT.glass, PAINT.deep
+		Colour(self.dial, cr ^ d * k, cg ^ d * k, cb ^ d * k)
 	else
 		Colour(self.dial, cr, cg, cb)
 	end
@@ -1639,7 +1641,8 @@ function Gearworks:Tint(r, g, b, ring, stripe)
 	local wr = GASLIGHT[1] + (cr - GASLIGHT[1]) * WARM_REASON
 	local wg = GASLIGHT[2] + (cg - GASLIGHT[2]) * WARM_REASON
 	local wb = GASLIGHT[3] + (cb - GASLIGHT[3]) * WARM_REASON
-	Colour(self.dialWarm, wr, wg, wb)
+	local lamp = ns.Looks.Painted.On(self) and PAINT.warm or 1
+	Colour(self.dialWarm, wr * lamp, wg * lamp, wb * lamp)
 	local fr, fg, fb = kit.Tint(wr, wg, wb, FLASH_WHITE)
 	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
 	-- the reason's back before anything else lights.
