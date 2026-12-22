@@ -22,6 +22,9 @@ local WIPE_PEOPLE, FRIEND_DAYS, AWAY_DAYS, YEAR_DAYS = 3, 3, 14, 365
 -- Who buffed you, { at, passer }; whom you resurrected; whom you asked; and who
 -- gave you what you asked for.
 local recent, raised, asked, granted = {}, {}, {}, {}
+-- Who is owed a buff that nothing of yours reached them with where they stood: a
+-- warrior's shout and a passer-by.
+local beyond = {}
 -- Another Manners user heard. They are told of once a session (Share.lua).
 local met = {}
 
@@ -973,12 +976,13 @@ end
 -- what the core tells
 ---------------------------------------------------------------------------
 
-local function OnReceived(_, seen, _, _, back)
+local function OnReceived(_, seen, _, _, back, unreached)
 	if not Active() or type(seen) ~= "table" or not Named(seen.name) then return end
 	local now, name = GetTime(), seen.name
 	Sweep(recent, now)
 	Sweep(raised, now)
 	recent[name] = { at = now, passer = api:Plain(seen.inGroup) == false }
+	beyond[name] = unreached == true or nil
 	if Lately(asked, name, now) then granted[name], asked[name] = now, nil end
 	Counted(function(st)
 		Collect(st, "givers", name, "givers")
@@ -1077,9 +1081,14 @@ local function OnSettled(_, name, debt, pending)
 end
 
 -- Only a favour whose time ran out is left unanswered: one let go because they
--- already wear your buff, or because you put them on the list, owes nothing.
-local function OnLetGo(_, _, why)
+-- already wear your buff, or because you put them on the list, owes nothing, and
+-- one you had nothing to reach them with was never yours to answer.
+local function OnLetGo(_, name, why)
 	if not Active() or why ~= nil then return end
+	if Named(name) and beyond[name] then
+		beyond[name] = nil
+		return
+	end
 	local st = State()
 	local score, clean = ScoreDay(st)
 	score.expired = score.expired + 1

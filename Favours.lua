@@ -1345,8 +1345,10 @@ do
 		if speak then owed[seen.name].said = true end
 		-- Whether only a buff that reaches your own party could return it: asked
 		-- as if they were outside it, about classes rather than where they stand,
-		-- so the ledger's row stays true after they join or leave.
-		TellLedger("Received", seen, nil, ns.CouldOffer(hasMana, false, nil, seen.tank, seen.class) == nil)
+		-- so the ledger's row stays true after they join or leave. Last, for the
+		-- modules, whether nothing of yours reaches them where they stand.
+		TellLedger("Received", seen, nil, ns.CouldOffer(hasMana, false, nil, seen.tank, seen.class) == nil,
+			nil, ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) == nil)
 		-- A warrior's shout reaches the party (in a raid, the subgroup) and
 		-- nobody else, so a stranger who buffed one is kept but not on the
 		-- prompt, and the line says so, naming the subgroup where that is the
@@ -1520,8 +1522,10 @@ do
 		-- Who gave it, for an ask for a second blessing (Ask.lua, GiverOf).
 		if landed and ns.AskNoteGiver then ns.AskNoteGiver(seen.name, seen.key) end
 
-		-- With this source off, no debt: it could never reach a prompt.
-		if owe and db.sources.owed then OweFavour(db, seen) end
+		-- With this source off, no debt: it could never reach a prompt. The modules
+		-- hear of the buff all the same: a thank-you is an answer too.
+		if owe and db.sources.owed then OweFavour(db, seen)
+		elseif owe then ns.TellModules("Favour.Received", seen, true) end
 		-- A log line, which has no token to thank at: the aura scan thanks for
 		-- the same landing when it reads it, claimed by the log or not. Only
 		-- somebody no token holds is whispered by name from here (ThankByName).

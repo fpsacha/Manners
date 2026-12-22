@@ -87,3 +87,12 @@ _t("Clicks.lua", "wideMembers = others, wideWants = pending.wideWants,", "wideMe
    "a press on yourself does not say whom the buff is any use to", _MANA)
 _t(RULES, "math.max(1, tonumber(pending.wideWants) or n - 1)", "1",
    "somebody left out makes a full house", _MANA)
+
+# ------------------------------------------------ what others do for you
+_t("Favours.lua", "\t\telseif owe then ns.TellModules(\"Favour.Received\", seen, true) end\n", "\t\tend\n",
+   "with People who buff me off a thank-you answers nobody",
+   ", with nothing to be owed")
+_t(RULES, "\tif Named(name) and beyond[name] then\n", "\tif false then\n",
+   "a passer-by a shout never reached spoils a warrior's day", "a passer-by a shout never reaches spoils no clean day")
+_t("Favours.lua", "\t\t\tnil, ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) == nil)\n", "\t\t\tnil, true)\n",
+   "nobody a warrior leaves unanswered spoils the day", "a passer-by a shout never reaches spoils no clean day")

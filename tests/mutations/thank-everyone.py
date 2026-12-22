@@ -8,8 +8,8 @@ S = "runscenarios.py"
 
 # ------------------------------------------------ the debt and the thank apart
 mutate("Favours.lua",
-       "\t\tif owe and db.sources.owed then OweFavour(db, seen) end\n",
-       "\t\tif owe then OweFavour(db, seen) end\n",
+       "\t\tif owe and db.sources.owed then OweFavour(db, seen)\n",
+       "\t\tif owe then OweFavour(db, seen)\n",
        "thank-everyone: a debt filed with the source off",
        expect="a debt was recorded with People who buff me off", script=S)
 mutate("Favours.lua",
