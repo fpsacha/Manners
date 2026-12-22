@@ -21,13 +21,13 @@ local emotes, whispers = {}, {}
 local place, resting, plateValue = false, false, "1"
 local levels, classes = {}, {}
 
--- One session. opts: flavour, class (a mage), names (unit -> name; the units that
+-- One session. opts: flavour (WoW Forever), class (a mage), names (unit -> name; the units that
 -- exist besides you, Anna on nameplate1), unitClass (PRIEST), thank, unseen,
 -- whisper, delay, ask (the thank switches, all off), before (ahead of the first
 -- readings of your own buffs), unprimed (body runs with no baseline asked for).
 local function with(scenario, opts, body)
 	Mock.reset()
-	if opts.flavour then Mock.setFlavour(opts.flavour) end
+	Mock.setFlavour(opts.flavour or "camelot")
 	local names = opts.names or { nameplate1 = { "Anna", "Aim" } }
 	local plates = {}
 	for unit in pairs(names) do
