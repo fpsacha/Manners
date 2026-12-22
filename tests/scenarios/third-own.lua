@@ -169,3 +169,75 @@ do
 	end
 	Mock.reset()
 end
+
+-- --------------------------------------------- the words beside the buttons
+do
+	local scenario = "third-own: the words beside a fight button grow with it, and a name keeps to its own button"
+	Mock.reset()
+	Mock.class = "PALADIN"
+	Mock.knownSpells = { [4987] = true, [1152] = true }
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		local p = ns.db.profile.prompt
+		local function sized(scale)
+			p.scale = scale
+			ns.db.profile.sources.cures, p.cureFight, p.cureFightPeople = true, true, true
+			ns.Guard("probe", ns.ProbeCapabilities)
+			ns.CureFight:Refresh()
+			return ns.CureFight:Button(), Mock.namedFrames.MannersCureWho1_2
+		end
+		local button, person = sized(1)
+		if not (button and person) then
+			fail(scenario, "SKIPPED -- no cure button, or none for the party")
+		else
+			for _, one in ipairs({ button, person }) do
+				for _, text in ipairs(one.words or {}) do
+					if (text._textScale or 1) ~= 1 then fail(scenario, "the usual size has its words at " .. text._textScale) end
+				end
+			end
+			-- Cut at its button's edges: the next button stands four points on.
+			local name = person.words and person.words[1]
+			local left, right
+			for _, at in ipairs(name and name.points or {}) do
+				if at[2] == person and at[1] == "BOTTOMLEFT" then left = at[4] end
+				if at[2] == person and at[1] == "BOTTOMRIGHT" then right = at[4] end
+			end
+			if not (left and right and left >= -2 and right <= 2) or name._wordWrap ~= false then
+				fail(scenario, "a long name runs over the button beside it")
+			end
+			button, person = sized(2)
+			for what, one in pairs({ ["the cure button"] = button, ["a party member's button"] = person }) do
+				if one:GetWidth() ~= 60 then fail(scenario, "SKIPPED -- " .. what .. " is " .. tostring(one:GetWidth())) end
+				if #(one.words or {}) == 0 then fail(scenario, what .. " has no words") end
+				for _, text in ipairs(one.words or {}) do
+					if text._textScale ~= 2 then
+						fail(scenario, ("%s at twice the size has its words at %s"):format(what, tostring(text._textScale)))
+					end
+				end
+			end
+		end
+	end
+	Mock.reset()
+
+	local own = "third-own: the consumables button's name grows with it"
+	ns = load(own)
+	if ns then
+		drive(own, ns)
+		ns.db.profile.sources.self = true
+		ns.db.profile.ownBuffs.apart = true
+		ns.Supplies:Refresh()
+		local button = ns.Supplies:Button()
+		if not button then
+			fail(own, "SKIPPED -- no consumables button")
+		else
+			if (button.caption._textScale or 1) ~= 1 then fail(own, "at the usual size it is not as it was") end
+			ns.db.profile.supplies.size = 72
+			ns.Supplies:Refresh()
+			if button.caption._textScale ~= 1.5 then
+				fail(own, "at half as big again its name is at " .. tostring(button.caption._textScale))
+			end
+		end
+	end
+	Mock.reset()
+end

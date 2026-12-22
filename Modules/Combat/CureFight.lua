@@ -490,6 +490,7 @@ local function Place(p)
 					person.button:SetPoint("TOPLEFT", slot.button, "BOTTOMLEFT", at, -PEOPLE_GAP)
 				end
 				person.button:SetSize(size, size)
+				Layout.Words(person.button, size)
 			end
 		end
 	end
@@ -1187,16 +1188,20 @@ local function MakePeople(slot)
 		icon:SetAllPoints(button)
 		icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		icon:SetTexture(FALLBACK_ICON)
-		-- The name along the bottom edge and the modifier along the top, small and outlined.
+		-- The name along the bottom edge and the modifier along the top, small and outlined:
+		-- the name cut at its own button's edges, never written over the next one's.
 		local font = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 		local nameText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		nameText:SetFont(font, 9, "OUTLINE")
-		nameText:SetPoint("BOTTOM", button, "BOTTOM", 0, 2)
+		nameText:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", -1, 2)
+		nameText:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 1, 2)
+		nameText:SetWordWrap(false)
 		nameText:SetText("")
 		local modText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 		modText:SetFont(font, 9, "OUTLINE")
 		modText:SetPoint("TOP", button, "TOP", 0, -2)
 		modText:SetText("")
+		button.words = { nameText, modText }
 		button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 		for i = 2, 31 do
 			if i <= 5 then button:SetAttribute("type" .. i, "none") end
@@ -1263,6 +1268,7 @@ function CureFight:Create(index)
 	local keyText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	keyText:SetPoint("TOPLEFT", button, "RIGHT", 4, -1)
 	keyText:SetText("")
+	button.words = { nameText, keyText }
 	local okC, made = pcall(CreateFrame, "Cooldown", nil, button, "CooldownFrameTemplate")
 	local cooldown = okC and made or { SetCooldown = function() end }
 	if okC then cooldown:SetAllPoints(button) end

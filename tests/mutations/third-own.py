@@ -45,3 +45,26 @@ mutate("Prompt/Refresh.lua",
        "",
        "third-own: /manners test puts the sample away without a word",
        expect="third-own: /manners welcome still tells the whole of it", script=S)
+
+# ------------------------------------------------ the words beside the buttons
+WORDS = "third-own: the words beside a fight button grow with it, and a name keeps to its own button"
+mutate("Modules/Combat/Layout.lua",
+       "\tbutton:SetSize(size, size)\n\tLayout.Words(button, size)\nend\n\nfunction Layout.PlaceBelow",
+       "\tbutton:SetSize(size, size)\nend\n\nfunction Layout.PlaceBelow",
+       "third-own: a fight button at twice its size keeps its small words",
+       expect=WORDS, script=S)
+mutate("Modules/Combat/CureFight.lua",
+       "\t\t\t\tLayout.Words(person.button, size)\n",
+       "",
+       "third-own: the names on the party's buttons stay small",
+       expect=WORDS, script=S)
+mutate("Modules/Combat/CureFight.lua",
+       "\t\tnameText:SetWordWrap(false)\n",
+       "",
+       "third-own: a long name on a party member's button is not cut",
+       expect=WORDS, script=S)
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\tcaption:SetTextScale(k)\n",
+       "",
+       "third-own: a bigger consumables button keeps its small name",
+       expect="third-own: the consumables button's name grows with it", script=S)

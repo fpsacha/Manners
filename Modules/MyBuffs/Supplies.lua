@@ -129,6 +129,11 @@ local function Place(db)
 		button:SetPoint(s.point or "BOTTOM", UIParent, s.relPoint or "BOTTOM", tonumber(s.x) or 0, tonumber(s.y) or 0)
 	end
 	button:SetSize(s.size, s.size)
+	-- Its name grows with it past the usual size: a bigger button is for whoever
+	-- could not read the small one.
+	local k = math.max(1, (tonumber(s.size) or 48) / 48)
+	caption:SetTextScale(k)
+	caption:SetWidth(140 * k)
 end
 
 -- The socket of the prompt's look round the icon (Painted.Socket), the icon in

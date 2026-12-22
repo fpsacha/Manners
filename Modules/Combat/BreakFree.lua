@@ -539,6 +539,7 @@ function BreakFree:Create()
 	keyText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	keyText:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -3)
 	keyText:SetText("")
+	button.words = { nameText, keyText }
 	local okC, made = pcall(CreateFrame, "Cooldown", nil, button, "CooldownFrameTemplate")
 	cooldown = okC and made or { SetCooldown = function() end }
 	if okC then cooldown:SetAllPoints(button) end
