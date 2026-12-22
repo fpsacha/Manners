@@ -2840,8 +2840,12 @@ CAMELOT_SET.without = { HUNTER = true, ROGUE = true, SHAMAN = true }
 -- lists the other classes' of its kind as `alike` (the effects are Wowhead
 -- MoP Classic's): somebody wearing one is not offered it. Arcane Brilliance
 -- (spell power and crit) and Dark Intent (spell power and, since 5.2,
--- stamina) are covered only by two others together, which a list of ids
--- cannot say, so they have none.
+-- stamina) are covered by other classes' only two together, which a list of
+-- ids cannot say. The auras that stand as long as their caster does are among
+-- them (SpellEffect 65 at the same points, build 5.5.4.71317): a shaman's Grace
+-- of Air (116956, mastery), and of a hunter's pets the shale spider's Embrace
+-- (90363, stats), the silithid's Qiraji Fortitude (90364, stamina) and the water
+-- strider's Still Water (126309, spell power and crit, so all of Arcane Brilliance).
 local MISTS = {
 	MAGE = {
 		{
@@ -2850,6 +2854,7 @@ local MISTS = {
 			-- Dalaran Brilliance is the same buff learned from a different
 			-- book; a target carrying it does not want ours on top.
 			group = { 61316 },
+			alike = { 126309 },
 			-- Not manaOnly here: 10% spell power and 5% critical strike, and
 			-- the crit (SpellEffect 1459, effect 1: aura 290, 5) is the same
 			-- aura Legacy of the White Tiger gives, worth as much to a warrior,
@@ -2860,7 +2865,7 @@ local MISTS = {
 
 	PRIEST = {
 		-- 10% stamina, as Dark Intent gives since 5.2 and Commanding Shout.
-		{ key = "fortitude", ranks = { 21562 }, alike = { 109773, 469 } },
+		{ key = "fortitude", ranks = { 21562 }, alike = { 109773, 469, 90364 } },
 		-- Issue 99, the owner's request: off until ticked; one tank of your group at
 		-- a time; never while it cools down; its favour is thanked with the lines
 		-- written for it (gift).
@@ -2869,7 +2874,7 @@ local MISTS = {
 
 	DRUID = {
 		-- 5% stats, as Kings and Legacy of the Emperor (the auras it lands as).
-		{ key = "motw", ranks = { 1126 }, alike = { 20217, 117666, 117667 } },
+		{ key = "motw", ranks = { 1126 }, alike = { 20217, 117666, 117667, 90363 } },
 	},
 
 	-- The cast id is the aura id for these two: the Greater Blessings that used
@@ -2878,8 +2883,9 @@ local MISTS = {
 		-- 5% stats, as Mark of the Wild and Legacy of the Emperor: somebody
 		-- wearing either is walked on to Might. First in the list, so not
 		-- `strongest`: the walk already offers it ahead of Might.
-		{ key = "kings", ranks = { 20217 }, alike = { 1126, 117666, 117667 } },
-		{ key = "might", ranks = { 19740 } },
+		{ key = "kings", ranks = { 20217 }, alike = { 1126, 117666, 117667, 90363 } },
+		-- 5% mastery, as a shaman's Grace of Air.
+		{ key = "might", ranks = { 19740 }, alike = { 116956 } },
 	},
 
 	-- The two Legacies are different buff categories (5% stats, 5% crit), so
@@ -2895,7 +2901,7 @@ local MISTS = {
 			-- stranger's Legacy on you is nobody's favour.
 			group = { 117666, 117667 },
 			-- 5% stats, as Kings and Mark of the Wild.
-			alike = { 20217, 1126 },
+			alike = { 20217, 1126, 90363 },
 		},
 		{
 			key = "whitetiger",
@@ -2905,7 +2911,7 @@ local MISTS = {
 			talent = true,
 			-- 5% crit, as Arcane Brilliance carries (either book) and a feral
 			-- druid's Leader of the Pack.
-			alike = { 1459, 61316, 24932 },
+			alike = { 1459, 61316, 24932, 126309 },
 		},
 	},
 
@@ -2928,7 +2934,7 @@ local MISTS = {
 		-- SkillLineAbility class mask 1; SpellLevels 68), as Power Word:
 		-- Fortitude and Dark Intent give. After Battle Shout, so Automatic
 		-- gives that first.
-		{ key = "commandingshout", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },
+		{ key = "commandingshout", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },
 	},
 
 	-- Horn of Winter is the death knight's Battle Shout: no target, the party
@@ -3212,10 +3218,14 @@ local MISTS_SET = {
 	-- out of MISTS_OWN as a passive). Trueshot Aura (19506), Leader of the Pack
 	-- (24932), Moonkin Aura (24907), Unholy Aura (55610), a shaman's Grace of
 	-- Air (116956), Unleashed Rage (30809), Elemental Oath (51470) and Burning
-	-- Wrath (77747), and a rogue's Swiftblade's Cunning (113742).
+	-- Wrath (77747), a rogue's Swiftblade's Cunning (113742), a shadow priest's
+	-- Mind Quickening (49868), and of a hunter's pets Embrace of the Shale Spider
+	-- (90363), Qiraji Fortitude (90364), Still Water (126309) and Energizing Spores
+	-- (135678): every SpellEffect 65 at 100 yards of a class or its pet there.
 	notFavour = {
 		[19506] = true, [24932] = true, [24907] = true, [55610] = true, [116956] = true,
-		[30809] = true, [51470] = true, [77747] = true, [113742] = true,
+		[30809] = true, [51470] = true, [77747] = true, [113742] = true, [49868] = true,
+		[90363] = true, [90364] = true, [126309] = true, [135678] = true,
 	},
 }
 
@@ -3882,6 +3892,8 @@ do
 		{ 0, 115921 }, -- Legacy of the Emperor (the cast: no timer of its own; its auras are 117666 and 117667, an hour)
 		{ 3600, 116781 }, -- Legacy of the White Tiger (1 h)
 		{ 0, 24932 }, -- Leader of the Pack (no timer)
+		{ 0, 116956 }, -- Grace of Air (no timer)
+		{ 0, 90363, 90364, 126309 }, -- Embrace of the Shale Spider, Qiraji Fortitude, Still Water (no timer)
 		{ 3600, 19740 }, -- Blessing of Might (1 h)
 		{ 3600, 21562 }, -- Power Word: Fortitude (1 h)
 		{ 180, 6346 }, -- Fear Ward (3 min)

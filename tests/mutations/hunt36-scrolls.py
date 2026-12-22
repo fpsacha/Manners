@@ -161,8 +161,8 @@ mutate("Buffs.lua",
 
 # Mists, whose stat buffs are percentages, given a scroll to compare with.
 mutate("Buffs.lua",
-       "{ key = \"fortitude\", ranks = { 21562 }, alike = { 109773, 469 } },",
-       "{ key = \"fortitude\", ranks = { 21562 }, alike = { 109773, 469 }, blockers = { 8099 } },",
+       "{ key = \"fortitude\", ranks = { 21562 }, alike = { 109773, 469, 90364 } },",
+       "{ key = \"fortitude\", ranks = { 21562 }, alike = { 109773, 469, 90364 }, blockers = { 8099 } },",
        "hunt36-scrolls: Mists given a scroll as a blocker",
        expect="hunt36-scrolls: mists: no blockers where the buffs are percentages",
        script=S)

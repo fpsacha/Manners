@@ -269,13 +269,16 @@ end
 -- of them: the controls. And each id stays filed under its own buff, so a
 -- favour of Mark of the Wild is still the druid's.
 local KINDS = {
-	{ class = "PRIEST", key = "fortitude", ids = { 109773, 469 } },
-	{ class = "DRUID", key = "motw", ids = { 20217, 117666, 117667 } },
-	{ class = "PALADIN", key = "kings", ids = { 1126, 117666, 117667 } },
-	{ class = "MONK", key = "emperor", ids = { 20217, 1126 } },
-	{ class = "MONK", key = "whitetiger", ids = { 1459, 61316, 24932 } },
+	{ class = "PRIEST", key = "fortitude", ids = { 109773, 469, 90364 } },
+	{ class = "DRUID", key = "motw", ids = { 20217, 117666, 117667, 90363 } },
+	{ class = "PALADIN", key = "kings", ids = { 1126, 117666, 117667, 90363 } },
+	{ class = "PALADIN", key = "might", ids = { 116956 } },
+	{ class = "MONK", key = "emperor", ids = { 20217, 1126, 90363 } },
+	{ class = "MONK", key = "whitetiger", ids = { 1459, 61316, 24932, 126309 } },
 	{ class = "WARRIOR", key = "battleshout", ids = { 57330, 19506 } },
 	{ class = "DEATHKNIGHT", key = "hornofwinter", ids = { 6673, 19506 } },
+	-- A water strider's Still Water gives both kinds of Arcane Brilliance by itself.
+	{ class = "MAGE", key = "intellect", ids = { 126309 } },
 	{ class = "MAGE", key = "intellect", ids = { 116781, 109773 }, covered = false },
 	{ class = "WARLOCK", key = "darkintent", ids = { 21562, 1459 }, covered = false },
 }
@@ -341,7 +344,7 @@ do
 				fail(scenario, ("%d is filed under %s, not %s"):format(id, tostring(buff and buff.key), key))
 			end
 		end
-		for _, id in ipairs({ 19506, 24932 }) do
+		for _, id in ipairs({ 19506, 24932, 116956, 90363, 90364, 126309 }) do
 			if ns.BUFF_BY_ID[id] then
 				fail(scenario, ("%d, a buff Manners never offers, is filed under %s"):format(id, ns.BUFF_BY_ID[id].key))
 			end
@@ -363,7 +366,7 @@ local PARTY_AURAS = {
 	camelot = { 24932, 24907 },
 	vanilla = { 24932, 24907 },
 	tbc = { 24932, 24907, 34123, 6562, 28878 },
-	mists = { 19506, 24932, 24907, 55610, 116956, 30809, 51470, 77747, 113742 },
+	mists = { 19506, 24932, 24907, 55610, 116956, 30809, 51470, 77747, 113742, 49868, 90363, 90364, 126309, 135678 },
 }
 for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists" }) do
 	local scenario = ("clients-fix: a party aura no family holds is never a favour (%s)"):format(flavour)

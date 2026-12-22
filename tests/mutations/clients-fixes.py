@@ -37,7 +37,7 @@ mutate("Queue.lua",
 # ------------------------------------------------ Mists' raid-buff kinds
 # Kings matched by its own id alone: a paladin offers it over a druid's Mark.
 mutate("Buffs.lua",
-       "{ key = \"kings\", ranks = { 20217 }, alike = { 1126, 117666, 117667 } },",
+       "{ key = \"kings\", ranks = { 20217 }, alike = { 1126, 117666, 117667, 90363 } },",
        "{ key = \"kings\", ranks = { 20217 } },",
        "clients-fix: Kings over Mark of the Wild",
        expect="clients-fix: a Mists paladin is not offered a second +5% stats buff over a druid's Mark of the Wild",
@@ -45,7 +45,7 @@ mutate("Buffs.lua",
 
 # Mark of the Wild matched by its own id alone.
 mutate("Buffs.lua",
-       "{ key = \"motw\", ranks = { 1126 }, alike = { 20217, 117666, 117667 } },",
+       "{ key = \"motw\", ranks = { 1126 }, alike = { 20217, 117666, 117667, 90363 } },",
        "{ key = \"motw\", ranks = { 1126 } },",
        "clients-fix: Mark of the Wild over Kings",
        expect="clients-fix: a Mists druid is not offered a second +5% stats buff over a paladin's Blessing of Kings",
@@ -53,7 +53,7 @@ mutate("Buffs.lua",
 
 # Legacy of the Emperor matched by its own auras alone.
 mutate("Buffs.lua",
-       "\t\t\talike = { 20217, 1126 },\n",
+       "\t\t\talike = { 20217, 1126, 90363 },\n",
        "",
        "clients-fix: Legacy over Mark of the Wild",
        expect="clients-fix: a Mists monk is not offered a second +5% stats buff over a druid's Mark of the Wild",
@@ -61,14 +61,14 @@ mutate("Buffs.lua",
 
 # The rest of the kinds, one each.
 mutate("Buffs.lua",
-       "{ key = \"fortitude\", ranks = { 21562 }, alike = { 109773, 469 } },",
+       "{ key = \"fortitude\", ranks = { 21562 }, alike = { 109773, 469, 90364 } },",
        "{ key = \"fortitude\", ranks = { 21562 } },",
        "clients-fix: Fortitude over Dark Intent",
        expect="clients-fix: on Mists fortitude is covered by another class's of its kind",
        script=S)
 
 mutate("Buffs.lua",
-       "\t\t\talike = { 1459, 61316, 24932 },\n",
+       "\t\t\talike = { 1459, 61316, 24932, 126309 },\n",
        "",
        "clients-fix: White Tiger over Arcane Brilliance",
        expect="clients-fix: on Mists whitetiger is covered by another class's of its kind",
@@ -202,3 +202,20 @@ mutate("Core.lua",
        "clients-fix: Burning Crusade capped at 60",
        expect="clients-fix: Skip players below level 65 holds on tbc",
        script=S)
+
+# ------------------------------------------------ Mists: auras that stand by themselves
+mutate("Buffs.lua",
+       "ranks = { 19740 }, alike = { 116956 } },",
+       "ranks = { 19740 } },",
+       "clients-fix: Blessing of Might over a shaman's Grace of Air",
+       expect="clients-fix: on Mists might is covered by another class's of its kind", script=S)
+mutate("Buffs.lua",
+       "\t\t\talike = { 126309 },\n",
+       "",
+       "clients-fix: Arcane Brilliance over a water strider's Still Water",
+       expect="clients-fix: on Mists intellect is covered by another class's of its kind", script=S)
+mutate("Buffs.lua",
+       ", [49868] = true,\n",
+       ",\n",
+       "clients-fix: a shadow priest's Mind Quickening is a favour",
+       expect="clients-fix: a party aura no family holds is never a favour (mists)", script=S)

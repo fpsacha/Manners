@@ -89,6 +89,10 @@ local NAMES = {
 	[469] = "Commanding Shout",
 	[19506] = "Trueshot Aura",
 	[24932] = "Leader of the Pack",
+	[116956] = "Grace of Air",
+	[90363] = "Embrace of the Shale Spider",
+	[90364] = "Qiraji Fortitude",
+	[126309] = "Still Water",
 }
 
 local function guarded(scenario, ns)

@@ -46,8 +46,8 @@ mutate("Favours.lua",
        "thank-odd: everything is odd for a caster",
        expect=MAGEINT, script=S)
 mutate("Buffs.lua",
-       "		{ key = \"might\", ranks = { 19740 } },",
-       "		{ key = \"might\", ranks = { 19740 }, meleeOnly = true },",
+       "		{ key = \"might\", ranks = { 19740 }, alike = { 116956 } },",
+       "		{ key = \"might\", ranks = { 19740 }, alike = { 116956 }, meleeOnly = true },",
        "thank-odd: Might is melee only on Mists",
        expect=MISTS, script=S)
 mutate("Favours.lua",

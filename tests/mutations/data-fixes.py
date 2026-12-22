@@ -12,48 +12,48 @@ S = "runscenarios.py"
 # The warrior's second shout gone from the set: a party wearing Battle Shout is
 # offered nothing, and another warrior's Commanding Shout on you is no favour.
 mutate("Buffs.lua",
-       "\t\t{ key = \"commandingshout\", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },\n",
+       "\t\t{ key = \"commandingshout\", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },\n",
        "",
        "data-fix: Mists warrior without Commanding Shout",
        expect="data-fix: mists: a party wearing Battle Shout is offered Commanding Shout", script=S)
 
 mutate("Buffs.lua",
-       "\t\t{ key = \"commandingshout\", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },\n",
+       "\t\t{ key = \"commandingshout\", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },\n",
        "",
        "data-fix: Mists Commanding Shout from another warrior no favour",
        expect="data-fix: mists: Commanding Shout from another warrior is a favour", script=S)
 
 mutate("Buffs.lua",
-       "\t\t{ key = \"commandingshout\", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },\n",
+       "\t\t{ key = \"commandingshout\", ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },\n",
        "",
        "data-fix: Mists Commanding Shout out of the raid's reach",
        expect="data-fix: mists: Commanding Shout reaches a raider in another raid group", script=S)
 
 # Cast at a target, as the TBC mutation does for its own entry.
 mutate("Buffs.lua",
-       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },",
-       "ranks = { 469 }, partyOnly = true, alike = { 21562, 109773 } },",
+       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },",
+       "ranks = { 469 }, partyOnly = true, alike = { 21562, 109773, 90364 } },",
        "data-fix: Mists Commanding Shout aimed at a target",
        expect="data-fix: mists: a party wearing Battle Shout is offered Commanding Shout", script=S)
 
 # Offered to a passer-by it does not reach.
 mutate("Buffs.lua",
-       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },",
-       "ranks = { 469 }, selfCast = true, alike = { 21562, 109773 } },",
+       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },",
+       "ranks = { 469 }, selfCast = true, alike = { 21562, 109773, 90364 } },",
        "data-fix: Mists Commanding Shout offered to passers-by",
        expect="data-fix: mists: a party wearing Battle Shout is offered Commanding Shout", script=S)
 
 # The other 10% Stamina buffs: somebody wearing Fortitude or Dark Intent is
 # offered a shout that would add nothing.
 mutate("Buffs.lua",
-       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },",
-       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 109773 } },",
+       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },",
+       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 109773, 90364 } },",
        "data-fix: Mists Commanding Shout over Fortitude",
        expect="data-fix: mists: a party wearing Power Word: Fortitude is not offered Commanding Shout", script=S)
 
 mutate("Buffs.lua",
-       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773 } },",
-       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562 } },",
+       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 109773, 90364 } },",
+       "ranks = { 469 }, selfCast = true, partyOnly = true, alike = { 21562, 90364 } },",
        "data-fix: Mists Commanding Shout over Dark Intent",
        expect="data-fix: mists: a party wearing Dark Intent is not offered Commanding Shout", script=S)
 
