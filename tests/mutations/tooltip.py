@@ -96,15 +96,15 @@ mutate(B,
        script=S)
 
 mutate(B,
-       '\t\t\tGameTooltip:AddLine(L["Hold Shift for more"], 0.5, 0.5, 0.5)\n',
-       '',
+       '\t\t\tGameTooltip:AddDoubleLine(ClickWords(S.current) or L["Click to cast."], L["Hold Shift for more"],\n\t\t\t\t0.75, 0.75, 0.75, 0.5, 0.5, 0.5)\n',
+       '\t\t\tGameTooltip:AddLine(ClickWords(S.current) or L["Click to cast."], 0.75, 0.75, 0.75)\n',
        "tooltip: the short tooltip does not say Shift gives more",
        expect="tooltip: short on the prompt says what that setting says",
        script=S)
 
 mutate(B,
-       '\t\tif brief then\n\t\t\tGameTooltip:AddLine(L["Hold Shift for more"], 0.5, 0.5, 0.5)\n\t\t\tGameTooltip:Show()\n\t\t\treturn\n\t\tend\n',
-       '\t\tif brief then\n\t\t\tGameTooltip:AddLine(L["Hold Shift for more"], 0.5, 0.5, 0.5)\n\t\tend\n',
+       '\t\t\t\t0.75, 0.75, 0.75, 0.5, 0.5, 0.5)\n\t\t\tGameTooltip:Show()\n\t\t\treturn\n\t\tend\n',
+       '\t\t\t\t0.75, 0.75, 0.75, 0.5, 0.5, 0.5)\n\t\tend\n',
        "tooltip: the short tooltip goes on into the long one",
        expect="tooltip: short on the prompt says what that setting says",
        script=S)

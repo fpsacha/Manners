@@ -289,7 +289,7 @@ function Prompt:PaintOutcome()
 		sub = S.outcomeDetail or L["your spell went out"]
 	elseif cure then
 		lead = own and L["|cff8ce88ccured|r |cffffffffyourself|r"] or L["|cff8ce88ccured|r |cffffffff%s|r"]:format(them)
-		sub = own and L["cast on you"] or L["the game confirmed it"]
+		sub = own and L["cast on you"] or S.outcomeDetail or L["your spell went out"]
 	elseif own then
 		-- [@player] can land nowhere else, so our spell going out is the
 		-- whole answer (Clicks.lua, SettleSelf).
@@ -298,7 +298,8 @@ function Prompt:PaintOutcome()
 	else
 		lead = who and L["|cff8ce88cbuffed|r |cffffffff%s|r"]:format(who)
 			or L["|cff8ce88cbuffed|r |cffffffffthem|r"]
-		sub = L["the game confirmed it"]
+		-- What it was to the player: a favour returned, or the spell's name.
+		sub = S.outcomeDetail or L["your spell went out"]
 	end
 
 	-- A look of its own writes the outcome its way; the count goes as here.
@@ -356,18 +357,18 @@ function Prompt:PaintOutcome()
 	R.countText:SetText("")
 end
 
--- What a branch paints when the fight would not let the prompt go. The two
--- shapes -- inert, or still armed by the fight -- are read off the attribute
--- PostClick warns about, so the two agree. Callers pass whole sentences, not a
--- reason word: a translator needs the sentence the word agrees with.
-function Prompt:PaintHeldInert(whyFrozen, whyInert)
+-- What a branch paints when the fight would not let the prompt go. Whether a
+-- press still casts is the name line's, read off the attribute PostClick warns
+-- about, so the two agree; `why` is the line under it, short enough to be read
+-- whole at a glance in a fight (longer, its end was cut, and the end was what
+-- mattered). A whole sentence, not a reason word: a translator needs the
+-- sentence the word agrees with.
+function Prompt:PaintHeldInert(why)
 	local frozen = R.button:GetAttribute("macrotext1")
-	SetLine(R.nameText, frozen and "|cffff8080" .. L["still armed by the fight"] .. "|r"
+	SetLine(R.nameText, frozen and "|cffff8080" .. L["a press still casts"] .. "|r"
 		or "|cff909098" .. L["nothing to buff"] .. "|r")
 	S.outcomePainted = nil
-	if R.subText:IsShown() then
-		SetLine(R.subText, ("|cffb0b0b0%s|r"):format(frozen and whyFrozen or whyInert))
-	end
+	if R.subText:IsShown() then SetLine(R.subText, "|cffb0b0b0" .. why .. "|r") end
 	-- Every other claim on the panel goes with the name: a count of a queue
 	-- that is not being offered, and the wash of colour from a click that is
 	-- over.

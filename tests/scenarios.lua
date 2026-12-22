@@ -2953,7 +2953,7 @@ if ns then
 				fail(scenario, "a switched-off addon recorded a cast it never asked for")
 			end
 			local said = table.concat(Mock.printed, "\n")
-			if not said:find("combat", 1, true) then
+			if not said:find("until the fight ends", 1, true) then
 				fail(scenario, "a buff went out and nothing explained it: " .. said)
 			end
 
@@ -5105,7 +5105,7 @@ if ns then
 				fail(scenario, "the queue list went on updating under a button that cannot be"
 					.. " aimed at any of it")
 			end
-			if not tostring(regions.sub:GetText() or ""):find("held", 1, true) then
+			if not tostring(regions.sub:GetText() or ""):find("in a fight", 1, true) then
 				fail(scenario, "nothing on the panel says the prompt is held: "
 					.. tostring(regions.sub:GetText()))
 			end
@@ -5122,7 +5122,7 @@ if ns then
 			-- next scan.
 			Mock.inCombat = false
 			ns.addon:PLAYER_REGEN_ENABLED()
-			if tostring(regions.sub:GetText() or ""):find("held", 1, true) then
+			if tostring(regions.sub:GetText() or ""):find("in a fight", 1, true) then
 				fail(scenario, "the hold outlived the fight, so the prompt looks held while it"
 					.. " is working normally")
 			end
@@ -7130,7 +7130,7 @@ if ns then
 						.. table.concat(Mock.protectedCalls, ", ") .. " on the secure button,"
 						.. " which the client refuses in combat")
 				end
-				if not tostring(regions.sub:GetText() or ""):find("held", 1, true) then
+				if not tostring(regions.sub:GetText() or ""):find("in a fight", 1, true) then
 					fail(scenario, "the panel stopped saying it was held: "
 						.. tostring(regions.sub:GetText()))
 				end
@@ -7471,7 +7471,6 @@ if ns then
 			Mock.protectedCalls = {}
 			ns.Prompt:Refresh()
 			local title = tostring(regions.name:GetText() or "")
-			local sub = tostring(regions.sub:GetText() or "")
 			if title:find("Ana", 1, true) then
 				fail(scenario, "the confirmation for the press on Ana Field became the panel's"
 					.. " title for the rest of the fight, with nobody on the panel and no"
@@ -7481,9 +7480,9 @@ if ns then
 			-- held states this is. An armed macro a fight froze still casts on a
 			-- press and an emptied one does not, and only one of those is true
 			-- here.
-			if not sub:find("nothing armed", 1, true) then
+			if not title:find("nothing to buff", 1, true) then
 				fail(scenario, "the held panel does not say the button is empty, so a press"
-					.. " that casts nothing looks exactly like one that casts: " .. sub)
+					.. " that casts nothing looks exactly like one that casts: " .. title)
 			end
 			if #Mock.protectedCalls > 0 then
 				fail(scenario, "repainting the held panel called "
@@ -7560,7 +7559,7 @@ if ns then
 				-- a panel that stays quiet about it is the addon keeping the one
 				-- fact a press depends on to itself.
 				local name = tostring(regions.name:GetText() or "")
-				if not name:find("armed", 1, true) then
+				if not name:find("a press still casts", 1, true) then
 					fail(scenario, what .. " in combat left the panel reading " .. name
 						.. " over a macro the fight froze, which a press still casts")
 				end
@@ -7571,7 +7570,7 @@ if ns then
 			db.enabled = true
 
 			db.prompt.locked = false
-			held("an unlocked prompt", "unlocked")
+			held("an unlocked prompt", "drag it after this fight")
 			-- "Drag to move" is an instruction, and OnDragStart refuses in combat
 			-- exactly as Show does. Offering it is the panel inviting the one
 			-- thing that cannot be done to it.
@@ -7583,7 +7582,7 @@ if ns then
 
 			local reallyKnown = ns.caps.anyKnown
 			ns.caps.anyKnown = false
-			held("a client with nothing to cast", "nothing this character can cast")
+			held("a client with nothing to cast", "it goes after this fight")
 			ns.caps.anyKnown = reallyKnown
 
 			-- Preview is the odd one out: everything it draws is art, so all of

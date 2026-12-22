@@ -1972,7 +1972,7 @@ ns.COMMANDS = {
 		help = L["what Manners does, and where the prompt is"] },
 	{ word = "macro", group = "setup", help = L["put the macro for your action bar on your cursor"] },
 	{ word = "move", group = "setup",
-		help = L["open the move mode: drag the prompt, the combat cards and the buttons, then Done"] },
+		help = L["move things on screen: drag the prompt, the combat cards and the buttons, then Save and close"] },
 	{ word = "unlock", group = "setup", help = L["unlock the prompt so it can be dragged"] },
 	{ word = "lock", group = "setup", help = L["lock it again -- an unlocked prompt never casts"] },
 	{ word = "never", group = "everyday", args = " [name]",
@@ -2413,9 +2413,9 @@ function addon:HandleSlash(rawInput)
 			local button = ns.Prompt and ns.Prompt.GetButton and ns.Prompt:GetButton()
 			local armed = button and button:GetAttribute("macrotext1")
 			if type(armed) == "string" and armed ~= "" then
-				self:Print(L["unlocked -- it can be dragged once this fight ends; until then a press still casts what the fight froze. Then |cffffd100/manners lock|r."])
+				self:Print(L["unlocked -- drag it once this fight ends, then |cffffd100/manners lock|r. Until then a press still casts."])
 			else
-				self:Print(L["unlocked -- it can be dragged once this fight ends; nothing is armed meanwhile. Then |cffffd100/manners lock|r."])
+				self:Print(L["unlocked -- drag it once this fight ends, then |cffffd100/manners lock|r. Until then a press does nothing."])
 			end
 		elseif db.enabled then
 			self:Print(L["unlocked -- drag the prompt, then |cffffd100/manners lock|r."])
@@ -2474,7 +2474,7 @@ function addon:HandleSlash(rawInput)
 		local button = InCombatLockdown() and ns.Prompt:GetButton()
 		local armed = button and button:GetAttribute("macrotext1")
 		if type(armed) == "string" and armed ~= "" then
-			self:Print(L["Switched off -- the prompt this fight froze stays up until it ends, and a press still casts it."])
+			self:Print(L["Switched off -- the prompt stays as it is until this fight ends, and a press still casts it."])
 		else
 			self:Print(L["disabled."])
 		end

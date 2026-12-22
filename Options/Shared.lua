@@ -214,7 +214,7 @@ end
 -- It moves a secure prompt, which the client refuses in a fight, so it is greyed out
 -- there with the minimap menu's words.
 function Page.MoveDesc()
-	return L["Shows everything Manners puts on screen, with a light grid and a bar of tools: the prompt, each combat card, the fight buttons and the consumables button. Drag one, nudge it with the arrow keys or right-click it to type its place. Done or Escape ends the move and brings you back to this page."]
+	return L["Shows everything Manners puts on screen, with a light grid and a bar of tools: the prompt, each combat card, the fight buttons and the consumables button. Drag one, nudge it with the arrow keys or right-click it to type its place. Save and close, or Escape, ends the move and brings you back to this page."]
 end
 
 local function MoveControl(order, also)

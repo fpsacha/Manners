@@ -518,7 +518,7 @@ local function OnPostClick(self, mouseButton, down)
 		if couldCast and db and db.verbose and InCombatLockdown() and armedText
 			and not (lastStaleAt and (now - lastStaleAt) < 0.25) then
 			lastStaleAt = now
-			ns.addon:Print(L["|cffff8080that may still have cast|r -- the prompt cannot be disarmed in combat, and nothing was recorded for it."])
+			ns.addon:Print(L["|cffff8080that press may still have cast|r -- the prompt keeps its last cast until the fight ends, and nothing was recorded for it."])
 		end
 		return
 	end

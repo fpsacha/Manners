@@ -102,7 +102,7 @@ local function isFull(text)
 end
 
 local function isShort(text)
-	return text ~= nil and has(text, HINT) and not has(text, "Click to cast") and not has(text, "Manners /")
+	return text ~= nil and has(text, "Click to cast.\t" .. HINT) and not has(text, "/manners") and not has(text, "Manners /")
 end
 
 local function row(r, i) return r.rowButtons[i] end
@@ -196,7 +196,7 @@ for _, case in ipairs({ { "full", isFull }, { "short", isShort } }) do
 			fail(scenario, "the tooltip does not name who the prompt is on: " .. said)
 		end
 		if case[1] == "short" and said then
-			-- The name and spell, one line of why, one grey hint: three lines.
+			-- The name and spell, one line of why, what a click does beside the hint: three lines.
 			if #Mock.tooltip ~= 3 then
 				fail(scenario, ("the short tooltip is %d lines, not three: %s"):format(#Mock.tooltip, said))
 			end
@@ -429,7 +429,7 @@ for _, mode in ipairs({ "full", "short", "shift", "off" }) do
 		ns.addon:Tick()
 		local button = ns.Prompt:GetButton()
 		local said = hover(button)
-		for _, want in ipairs({ "Drag to move", "Done or Escape locks it", "not buffing while unlocked" }) do
+		for _, want in ipairs({ "Drag to move", "Save and close locks it", "not buffing while unlocked" }) do
 			if not has(said, want) then
 				fail(scenario, ("the drag tooltip does not say %q: %s"):format(want, tostring(said)))
 			end

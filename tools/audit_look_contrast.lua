@@ -88,7 +88,7 @@ H.tick(ns)
 
 -- An outcome that succeeded: once the words have swapped (their cross-fade
 -- is a fifth of a second of neither line), in its flash and after it.
-P:ShowOutcome("cast", "Anna Aim")
+P:ShowOutcome("cast", "Anna Aim", "favour returned")
 case("succeeded", "owed", { wait(0.3), wait(0.4) })
 Mock.advance(3)
 FrameTree.settle()

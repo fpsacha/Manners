@@ -542,7 +542,7 @@ withTree("Luxe keeps translated outcome lines on a German client", ANNA, functio
 		fail(scenario, "SKIPPED -- Luxe is not the look in use")
 		return
 	end
-	ns.Prompt:ShowOutcome("cast", "Anna Aim")
+	ns.Prompt:ShowOutcome("cast", "Anna Aim", ns.L["your spell went out"])
 	if r.sub:GetText() == "buffed" then
 		fail(scenario, "a German client's tag reads the English \"buffed\"")
 	end
@@ -551,7 +551,7 @@ withTree("Luxe keeps translated outcome lines on a German client", ANNA, functio
 	if not named:find("Anna", 1, true) or named:find("|c", 1, true) then
 		fail(scenario, "the German outcome moved the name: " .. named)
 	end
-	if r.sub:GetText() ~= ns.L["the game confirmed it"] then
+	if r.sub:GetText() ~= ns.L["your spell went out"] then
 		fail(scenario, "the German tag is not the translated verdict: " .. tostring(r.sub:GetText()))
 	end
 	-- A sent cast: the translated line on the name, no sentence in a tag.

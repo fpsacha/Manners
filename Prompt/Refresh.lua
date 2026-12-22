@@ -166,12 +166,15 @@ function Prompt:RefreshPanel()
 		-- SPELLS_CHANGED can land mid-fight, and the panel cannot come down
 		-- then.
 		if not SetPanelShown(false) then
-			self:PaintHeldInert(
-				L["nothing this character can cast -- a press still casts what the fight froze"],
-				L["nothing this character can cast -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["it goes after this fight"])
 		end
 		return
 	end
+
+	-- A preview gives way at the pull, options window open or not: the fight
+	-- keeps what this pass leaves, and that was a mock-up with nothing on the
+	-- button, over people who were waiting.
+	if S.testMode and ArmingForFight() then self:ExitTest(nil, true) end
 
 	if S.testMode then
 		-- While the options window is open the clock is pushed on and somebody
@@ -229,8 +232,7 @@ function Prompt:RefreshPanel()
 		ClearHold()
 		-- In a fight the macro under the name could not be cleared; say so.
 		if not SetPanelShown(false) then
-			self:PaintHeldInert(L["switched off -- a press still casts what the fight froze"],
-				L["switched off -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["switched off: it goes after this fight"])
 		end
 		return
 	end
@@ -247,7 +249,7 @@ function Prompt:RefreshPanel()
 			-- red warning this used to be said something was wrong, and
 			-- nothing is. "not buffing while unlocked" is the tooltip's
 			-- (Button.lua).
-			if R.subText:IsShown() then SetLine(R.subText, L["Done or Escape locks it"]) end
+			if R.subText:IsShown() then SetLine(R.subText, self:LocksLine()) end
 			ShowChip(false)
 			R.countText:SetText("")
 			R.resultFill:Hide()
@@ -257,8 +259,7 @@ function Prompt:RefreshPanel()
 		else
 			-- "Drag to move" is refused in a fight too (OnDragStart gives up on
 			-- lockdown), so say what the panel is instead.
-			self:PaintHeldInert(L["unlocked -- a press still casts what the fight froze"],
-				L["unlocked -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["drag it after this fight"])
 		end
 		return
 	end
@@ -315,10 +316,13 @@ function Prompt:RefreshPanel()
 					local at, of = self:FightRotaAt()
 					-- With the prompt's key lent to the fight key (Combat module) a
 					-- press no longer steps the round: a click does.
-					local moves = ns.FightKey and ns.FightKey:Taken() and L["in a fight -- %d of %d, a click moves on"]
-						or L["in a fight -- %d of %d, a press moves on"]
+					local moves = ns.FightKey and ns.FightKey:Taken() and L["%d of %d -- a click moves on"]
+						or L["%d of %d -- a press moves on"]
+					-- A round of one is over after its press. With no round (a
+					-- shout, Buff the group in turn off) the button keeps this cast.
 					SetLine(R.subText, "|cffb0b0b0" .. (at and of > 1 and moves:format(at, of)
-						or L["held -- in combat"]) .. "|r")
+						or at and L["in a fight -- one press left"]
+						or L["in a fight -- every press casts it"]) .. "|r")
 					-- For the fuse after the fight, which keeps the panel as
 					-- it stands: this line is the fight's alone.
 					S.fightLine = true
@@ -337,9 +341,8 @@ function Prompt:RefreshPanel()
 				-- empty button.
 				-- Or the fight's rota went round once and the button casts nothing
 				-- now (Fight.lua): said as such, not as an empty queue.
-				self:PaintHeldInert(L["held -- a press still casts what the fight froze"],
-					self:FightRotaDone() and L["in a fight -- everybody it began with has had a press"]
-					or L["held -- nothing armed, and the panel cannot go"])
+				self:PaintHeldInert(self:FightRotaDone() and L["everybody has had a press"]
+					or L["it goes after this fight"])
 			end
 		end
 		-- Feared, charmed or asleep with Will of the Forsaken ready
@@ -381,7 +384,9 @@ function Prompt:RefreshPanel()
 		-- clickable for the person it names.
 		local retired = Retired(S.current, now)
 
-		if self:OutcomeLive() then
+		-- Not on the pull's own pass: nothing could take the panel down again
+		-- until the fight ended, an empty box over it once the words were read.
+		if self:OutcomeLive() and not ArmingForFight() then
 			-- The click is what empties the queue, so its confirmation nearly
 			-- always lands here. Disarmed: PostClick files nothing without a
 			-- current entry, so the button is inert for the half second it

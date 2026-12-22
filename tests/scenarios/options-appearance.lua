@@ -139,7 +139,7 @@ do
 	local scenario = "the top of the Look tab says what each button does"
 	local ns, _, args = session(scenario)
 	if ns then
-		if not text(args.locked.desc):find("Done or Escape ends the move", 1, true) then
+		if not text(args.locked.desc):find("Save and close, or Escape, ends the move", 1, true) then
 			fail(scenario, "Move says: " .. text(args.locked.desc))
 		end
 		Mock.inCombat = true

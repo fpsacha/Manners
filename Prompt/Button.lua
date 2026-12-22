@@ -22,6 +22,12 @@ local editUnlocked
 -- Whether the prompt was unlocked for the game's Edit Mode, which moves it its own way.
 function Prompt:EditUnlocked() return editUnlocked == true end
 
+-- What locks an unlocked prompt again, for its second line and its tooltip: the
+-- game's Edit Mode closing, or the move's own button (MoveBar.lua).
+function Prompt:LocksLine()
+	return editUnlocked and L["It locks when Edit Mode closes"] or L["Save and close locks it"]
+end
+
 -- Ends a move under way: the frame let go, where it landed saved, and the
 -- prompt locked. Shared by the release and by a fight arriving mid-drag, which
 -- must leave the prompt in the same place.
@@ -79,15 +85,15 @@ local function PersonTooltipLines(entry, brief)
 	elseif left then
 		why = entry.reason == "group" and L["In your group, and theirs is running out."]
 			or entry.reason == "target" and L["Your target, and theirs is running out."]
-			or L["Nearby, and theirs is running out."]
+			or L["A passer-by, and theirs is running out."]
 	elseif entry.known == false then
 		why = entry.reason == "group" and L["In your group and missing it."]
 			or entry.reason == "target" and L["Your target, and missing it."]
-			or L["Nearby and missing it."]
+			or L["A passer-by, missing it."]
 	else
 		why = entry.reason == "group" and L["In your group."]
 			or entry.reason == "target" and L["Your target."]
-			or L["Nearby."]
+			or L["A passer-by."]
 	end
 	-- A cure (Cures.lua): what they are under, by its name, and how long it has.
 	if entry.cure then why = ns.CureReason(entry, true) end
@@ -351,6 +357,16 @@ do
 		FinishDrag()
 	end
 
+	-- What a left click does where it is no cast: thanks, asks, opens a trade, or
+	-- what a hunter's pet is offered (HunterPet.lua). Nil where it casts.
+	local function ClickWords(entry)
+		if entry.thank then return L["Click to thank them."] end
+		if entry.ask then return L["Click to ask them."] end
+		if entry.courtesy and entry.courtesy.stage == "trade" then return L["Click to open the trade."] end
+		if entry.care or entry.bond then return ns.Beast.ClickLines(entry)[1] end
+		return nil
+	end
+
 	-- The tooltip about the person `S.current` is: what the prompt says of whoever
 	-- it is armed at, and what a name in the list says of the name it holds
 	-- (OnRowEnter, which hands in a state of its own whose `current` is that
@@ -368,9 +384,11 @@ do
 		else
 			PersonTooltipLines(S.current, brief)
 		end
-		-- The short one ends here, with what the rest takes.
+		-- The short one ends here, with what a click does (the prompt itself
+		-- reads like a notice, not a button) and what the rest takes.
 		if brief then
-			GameTooltip:AddLine(L["Hold Shift for more"], 0.5, 0.5, 0.5)
+			GameTooltip:AddDoubleLine(ClickWords(S.current) or L["Click to cast."], L["Hold Shift for more"],
+				0.75, 0.75, 0.75, 0.5, 0.5, 0.5)
 			GameTooltip:Show()
 			return
 		end
@@ -406,7 +424,7 @@ do
 		end
 		-- The command goes in as an argument, as it does in PreClick's lines:
 		-- it is typed in English whatever the client's language.
-		GameTooltip:AddLine(L["Click to cast. %s for options."]:format("|cffffd100/manners|r"),
+		GameTooltip:AddLine(ClickWords(S.current) or L["Click to cast. %s for options."]:format("|cffffd100/manners|r"),
 			0.5, 0.5, 0.5)
 		-- The sleeping bag where one press cannot lay it down (Macro.lua).
 		local family = S.current.buff.family
@@ -438,7 +456,7 @@ do
 			GameTooltip:AddLine(L["Shift-right-click to stop offering to cure you."], 0.5, 0.5, 0.5)
 		elseif S.current.reason == "self" then
 			-- The switch, since the list is of other people (StopOfferingSelf).
-			GameTooltip:AddLine(L["Shift-right-click to stop offering you your own buff."], 0.5, 0.5, 0.5)
+			GameTooltip:AddLine(L["Shift-right-click to turn off all reminders of your own buffs."], 0.5, 0.5, 0.5)
 		else
 			GameTooltip:AddLine(L["Shift-right-click to put them on your never-offer list."], 0.5, 0.5, 0.5)
 		end
@@ -459,7 +477,7 @@ do
 		GameTooltip:SetOwner(owner, "ANCHOR_TOP")
 		GameTooltip:AddLine("Manners")
 		GameTooltip:AddLine(L["Drag to move"], 1, 0.82, 0)
-		GameTooltip:AddLine(L["Done or Escape locks it"], 0.7, 0.7, 0.7, true)
+		GameTooltip:AddLine(Prompt:LocksLine(), 0.7, 0.7, 0.7, true)
 		GameTooltip:AddLine(L["not buffing while unlocked"], 1, 0.5, 0.5, true)
 		GameTooltip:Show()
 	end

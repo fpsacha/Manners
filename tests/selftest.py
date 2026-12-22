@@ -1674,7 +1674,8 @@ mutate("Prompt/Refresh.lua",
 #     which is worse than the silence it replaced, because it is believed.
 mutate("Clicks.lua",
        '\tlocal how = inferred and SETTLE_INFERENCE[inferred]\n'
-       '\tShowOutcome(how and "sent" or "cast", pending.name, how and how.sub, pending.buffKey)\n',
+       '\tShowOutcome(how and "sent" or "cast", pending.name,\n'
+       '\t\thow and how.sub or wasOwed and L["favour returned"] or SpellLabel(spellId), pending.buffKey)\n',
        '\tShowOutcome("cast", pending.name, nil, pending.buffKey)\n',
        "a tick over an unconfirmed cast",
        expect="the panel claimed the buff landed on somebody the client never named",
@@ -2241,9 +2242,8 @@ mutate("Core.lua",
 #     exist, so a fight that began with nobody on the panel kept the click's
 #     green headline for its whole length over a button holding no macro.
 mutate("Prompt/Refresh.lua",
-       '\t\t\t\tself:PaintHeldInert(L["held -- a press still casts what the fight froze"],\n'
-       '\t\t\t\t\tself:FightRotaDone() and L["in a fight -- everybody it began with has had a press"]\n'
-       '\t\t\t\t\tor L["held -- nothing armed, and the panel cannot go"])\n',
+       '\t\t\t\tself:PaintHeldInert(self:FightRotaDone() and L["everybody has had a press"]\n'
+       '\t\t\t\t\tor L["it goes after this fight"])\n',
        "",
        "a held panel that names nobody at all",
        expect="stops quoting the last click",
@@ -2264,8 +2264,7 @@ mutate("Prompt/Paint.lua",
 #     every fight, with the branch walking away believing the panel had gone.
 mutate("Prompt/Refresh.lua",
        '\t\tif not SetPanelShown(false) then\n'
-       '\t\t\tself:PaintHeldInert(L["switched off -- a press still casts what the fight froze"],\n'
-       '\t\t\t\tL["switched off -- nothing armed, and the panel cannot go"])\n'
+       '\t\t\tself:PaintHeldInert(L["switched off: it goes after this fight"])\n'
        '\t\tend',
        "\t\tR.button:Hide()",
        "a switched-off addon hiding in combat",
@@ -2276,9 +2275,7 @@ mutate("Prompt/Refresh.lua",
 #     true mid-fight the moment the client answers SPELLS_CHANGED.
 mutate("Prompt/Refresh.lua",
        """		if not SetPanelShown(false) then
-			self:PaintHeldInert(
-				L["nothing this character can cast -- a press still casts what the fight froze"],
-				L["nothing this character can cast -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["it goes after this fight"])
 		end""",
        "\t\tR.button:Hide()",
        "a client with nothing to cast hiding in combat",
