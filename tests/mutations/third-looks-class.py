@@ -87,3 +87,15 @@ _m("Forge", "\t\tkeyUp = (ns.Looks.Painted.On(self) and not self.keyWide) or sel
    "a long name takes the letter off the forge's keycap", "forge never shows an empty keycap")
 _m("Forge", "\tself.keyAside = key ~= nil and not keyUp\n", "",
    "the forge's keycap stands blank where its label found no room", "forge never shows an empty keycap")
+
+# ------------------------------------------------ the refusal's red
+for _file, _what in (("Gearworks", "dialHot"), ("Lightbringer", "raysHot"), ("Warchief", "brandHot")):
+    _m(_file, "\tif not self.gutterAnim:IsPlaying() then Colour(self.%s, fr, fg, fb) end\n" % _what,
+       "\tColour(self.%s, fr, fg, fb)\n" % _what,
+       _file.lower() + "'s refusal blinks in the next person's colour", _file.lower() + " flashes red for a refusal")
+    _m(_file, "\tif f then Colour(self.%s, f[1], f[2], f[3]) end\n" % _what, "",
+       _file.lower() + " lands in the red of the refusal before it", _file.lower() + " flashes red for a refusal")
+_m("Archmage", "\tif not self.refusal[1]:IsPlaying() then\n", "\tif true then\n",
+   "archmage's refusal blinks in the next person's colour", "archmage flashes red for a refusal")
+_m("Archmage", "\tif f then\n\t\tfor _, t in ipairs(self.sparks)", "\tif false then\n\t\tfor _, t in ipairs(self.sparks)",
+   "archmage lands in the red of the refusal before it", "archmage flashes red for a refusal")

@@ -1519,7 +1519,10 @@ function Lightbringer:Tint(r, g, b, ring, stripe)
 	local wb = SUNLIGHT[3] + (cb - SUNLIGHT[3]) * WARM_REASON
 	Colour(self.raysWarm, wr, wg, wb)
 	local fr, fg, fb = kit.Tint(wr, wg, wb, FLASH_WHITE)
-	Colour(self.raysHot, fr, fg, fb)
+	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
+	-- the reason's back before anything else lights.
+	self.flashTint = { fr, fg, fb }
+	if not self.gutterAnim:IsPlaying() then Colour(self.raysHot, fr, fg, fb) end
 	Colour(self.haloHot, fr, fg, fb)
 	Colour(self.gem, vr, vg, vb)
 	Colour(self.inlay, vr, vg, vb, INLAY_ALPHA)
@@ -1614,6 +1617,9 @@ function Lightbringer:StopLights()
 	StopAll(self.arrive)
 	StopAll(self.landing)
 	StopAll(self.refusal)
+	-- What a refusal reddened is the reason's again.
+	local f = self.flashTint
+	if f then Colour(self.raysHot, f[1], f[2], f[3]) end
 end
 
 function Lightbringer:Attention(isNew, arrived, flashStyle)

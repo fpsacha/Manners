@@ -1639,7 +1639,10 @@ function Gearworks:Tint(r, g, b, ring, stripe)
 	local wb = GASLIGHT[3] + (cb - GASLIGHT[3]) * WARM_REASON
 	Colour(self.dialWarm, wr, wg, wb)
 	local fr, fg, fb = kit.Tint(wr, wg, wb, FLASH_WHITE)
-	Colour(self.dialHot, fr, fg, fb)
+	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
+	-- the reason's back before anything else lights.
+	self.flashTint = { fr, fg, fb }
+	if not self.gutterAnim:IsPlaying() then Colour(self.dialHot, fr, fg, fb) end
 	Colour(self.tube, vr, vg, vb, TUBE_ALPHA)
 	local ir, ig, ib = kit.Tint(vr, vg, vb, 0.6)
 	Colour(self.bubbles, ir, ig, ib)
@@ -1749,6 +1752,9 @@ function Gearworks:StopLights()
 	StopAll(self.arrive)
 	StopAll(self.landing)
 	StopAll(self.refusal)
+	-- What a refusal reddened is the reason's again.
+	local f = self.flashTint
+	if f then Colour(self.dialHot, f[1], f[2], f[3]) end
 	self.steamSheet:Stop()
 	self.whistleSheet:Stop()
 	self.sparkSheet:Stop()

@@ -519,3 +519,42 @@ do
 		end
 	end)
 end
+
+-- ------------------------------------------------------------------ 7
+-- A refusal's flash is red to its end, whoever is next; the next buff that
+-- lands is not.
+for style, field in pairs({ archmage = "sparks", gearworks = "dialHot", lightbringer = "raysHot", warchief = "brandHot" }) do
+	local scenario = "third-looks-class: " .. style .. " flashes red for a refusal, whoever is next"
+	withTree(scenario, PAIR, function(ns)
+		local look = dress(ns, scenario, style)
+		if not look then return end
+		owe(ns, "Anna Aim")
+		tick(ns)
+		rest(ns)
+		rest(ns)
+		local function red()
+			local v = look[field]
+			local c = (v[1] or v)._color or {}
+			return (c[1] or 0) - (c[2] or 0) > 0.3 and (c[1] or 0) - (c[3] or 0) > 0.3, c
+		end
+		if red() then fail(scenario, "SKIPPED -- it is red with nothing refused") return end
+		-- A passer-by is next, in a colour of their own.
+		ns.owed["Anna Aim"] = nil
+		ns.BlockPerson("Anna Aim")
+		ns.Prompt:ShowOutcome("failed", "Anna Aim", "Out of range.")
+		if playing(look.refusal) < 1 then fail(scenario, "SKIPPED -- a refusal flashes nothing") return end
+		local ok, c = red()
+		if not ok then fail(scenario, ("the refusal flashes in %.2f %.2f %.2f"):format(c[1] or 0, c[2] or 0, c[3] or 0)) end
+		Mock.advance(0.1)
+		ns.addon:Tick()
+		if playing(look.refusal) > 0 and not red() then fail(scenario, "a scan under it takes the red away") end
+		-- Pressed again at once: the prompt moves on in the middle of the flash,
+		-- and the reason is painted that once.
+		ns.Prompt:MovedOn({ name = "Brannoc Vale", short = "Brannoc", reason = "nearby" })
+		if playing(look.refusal) < 1 then fail(scenario, "SKIPPED -- the flash was over already") return end
+		rest(ns)
+		rest(ns)
+		ns.Prompt:ShowOutcome("cast", "Brannoc Vale")
+		if red() then fail(scenario, "the buff that lands next flashes in the refusal's red") end
+	end)
+end

@@ -1607,7 +1607,10 @@ function Warchief:Tint(r, g, b, ring, stripe)
 	local fr, fg, fb = kit.Tint(er, eg, eb, FLASH_WHITE)
 	Colour(self.crestHot, fr, fg, fb)
 	Colour(self.haloHot, fr, fg, fb)
-	Colour(self.brandHot, fr, fg, fb)
+	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
+	-- the reason's back before anything else lights.
+	self.flashTint = { fr, fg, fb }
+	if not self.gutterAnim:IsPlaying() then Colour(self.brandHot, fr, fg, fb) end
 	Colour(self.brandBeat, fr, fg, fb)
 	Colour(self.paint, vr, vg, vb, PAINT_ALPHA)
 	-- The reason line: a warm mist taken most of the way to the reason, held
@@ -1719,6 +1722,9 @@ function Warchief:StopLights()
 	StopAll(self.arrive)
 	StopAll(self.landing)
 	StopAll(self.refusal)
+	-- What a refusal reddened is the reason's again.
+	local f = self.flashTint
+	if f then Colour(self.brandHot, f[1], f[2], f[3]) end
 	self.sparkSheet:Stop()
 end
 

@@ -1661,7 +1661,13 @@ function Archmage:Tint(r, g, b, ring, stripe)
 		for _, t in ipairs(self.charges) do Colour(t, cr, cg, cb) end
 	end
 	local fr, fg, fb = kit.Tint(cr, cg, cb, FLASH_WHITE)
-	for _, t in ipairs(self.sparks) do Colour(t, fr, fg, fb) end
+	-- A refusal still flashing keeps its red, whoever is next: StopLights gives
+	-- the reason's back before anything else lights.
+	self.flashTint = { fr, fg, fb }
+	-- (The first charge is the last to flicker out.)
+	if not self.refusal[1]:IsPlaying() then
+		for _, t in ipairs(self.sparks) do Colour(t, fr, fg, fb) end
+	end
 	for _, t in ipairs(self.arcs) do Colour(t, fr, fg, fb) end
 	Colour(self.halo, cr, cg, cb)
 	Colour(self.haloHot, fr, fg, fb)
@@ -1764,6 +1770,11 @@ function Archmage:StopLights()
 	StopAll(self.arrive)
 	StopAll(self.landing)
 	StopAll(self.refusal)
+	-- What a refusal reddened is the reason's again.
+	local f = self.flashTint
+	if f then
+		for _, t in ipairs(self.sparks) do Colour(t, f[1], f[2], f[3]) end
+	end
 end
 
 function Archmage:Attention(isNew, arrived, flashStyle)
