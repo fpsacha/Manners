@@ -630,10 +630,10 @@ issue115: a hidden team-mate is offered unless Don't offer when the game hides t
 issue115: the battleground's lines name the switch that holds the team back: SKIPPED -- not Forever's case: no secrets or no surnames on this client
 ## layout.lua
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_findtreasure, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_warlockstone, which no class's model has
-every path in the options window's layout is in the model: self, section 7 (self.items) places who.own_awareness, which no class's model has
-every path in the options window's layout is in the model: self, section 7 (self.items) places who.own_familiar, which no class's model has
-every path in the options window's layout is in the model: self, section 7 (self.items) places who.own_imbue, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_warlockstone, which no class's model has
+every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_awareness, which no class's model has
+every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_familiar, which no class's model has
+every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_imbue, which no class's model has
 ## ledger.lua
 a favour appears in the ledger: SKIPPED -- no favour was filed, so there is nothing to record
 a favour forgotten at a reload names the setting: SKIPPED -- no favour was filed, so there is nothing to record

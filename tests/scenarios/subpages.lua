@@ -265,11 +265,14 @@ do
 		for key, sec in pairs(drawnSections(UI)) do
 			if sec.sub and sec.sub ~= sub then fail(scenario, key .. " is drawn with Myself chosen") end
 		end
-		if not UI.RowShown("who.self") then fail(scenario, "Myself's own switch is not drawn with Myself chosen") end
-		-- Its first row right under the page's title, where the page's first
-		-- section stands on All.
-		local self = UI.Where("who.self").e
-		if not (self.y and self.y < 210) then fail(scenario, "Myself's first row is " .. tostring(self.y) .. " down the page") end
+		-- Retail's paladin has none of his auras learned here, so no switch over them.
+		if not UI.Hidden(UI.Item("who.self")) then
+			if not UI.RowShown("who.self") then fail(scenario, "Myself's own switch is not drawn with Myself chosen") end
+			-- Its first row right under the page's title, where the page's first
+			-- section stands on All.
+			local self = UI.Where("who.self").e
+			if not (self.y and self.y < 210) then fail(scenario, "Myself's first row is " .. tostring(self.y) .. " down the page") end
+		end
 		-- A fold of fine print, chosen: its rows drawn with the fold never
 		-- opened, under its title, with no fold button and no caption.
 		ns.OpenOptions("people")

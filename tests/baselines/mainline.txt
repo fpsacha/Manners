@@ -813,17 +813,17 @@ every path in the options window's layout is in the model: self, section 2 (self
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_touchofweakness, which no class's model has
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_tracking, which no class's model has
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_trueshot, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_lure, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_oilmain, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_oiloff, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_poisonmain, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_poisonoff, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_stonemain, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_stoneoff, which no class's model has
-every path in the options window's layout is in the model: self, section 6 (self.weapons) places who.own_warlockstone, which no class's model has
-every path in the options window's layout is in the model: self, section 7 (self.items) places who.own_awareness, which no class's model has
-every path in the options window's layout is in the model: self, section 7 (self.items) places who.own_familiar, which no class's model has
-every path in the options window's layout is in the model: self, section 7 (self.items) places who.own_imbue, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_lure, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_oilmain, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_oiloff, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_poisonmain, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_poisonoff, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_stonemain, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_stoneoff, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_warlockstone, which no class's model has
+every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_awareness, which no class's model has
+every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_familiar, which no class's model has
+every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_imbue, which no class's model has
 ## ledger.lua
 a favour appears in the ledger: SKIPPED -- no favour was filed, so there is nothing to record
 a favour forgotten at a reload names the setting: SKIPPED -- no favour was filed, so there is nothing to record
@@ -1489,9 +1489,6 @@ speech-range: the tooltip quotes no line while the cursor holds an empty queue: 
 speech-range: the tooltip quotes no line while the cursor holds an empty queue: SKIPPED -- the press did not go to Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
 ## strangerpets.lua
 strangerpets: with Passers-by off no pet is offered: SKIPPED -- the paladin does not hold a buff that reaches the group alone
-## subpages.lua
-subpages: a sub-division chosen draws only its sections, from the top, its folds open: SKIPPED -- no Food chip on a paladin's My own buffs on this client
-subpages: the window remembers each page's sub-division for the session: SKIPPED -- no Food chip on a paladin's My own buffs on this client
 ## switches-fixes.lua
 switches-fix: the raid switch leaves a party's thanks alone: not thanked in a party: nil
 ## thank-everyone.lua
