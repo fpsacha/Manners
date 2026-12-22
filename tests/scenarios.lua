@@ -9662,12 +9662,16 @@ for _, order in ipairs({ "log first", "aura scan first" }) do
 			ns.ScanOwnBuffs()
 		end
 
+		-- The second source late, as the scan is while its baseline settles, and past the
+		-- ten seconds one person's buffs share a line for: only the claim keeps it to one.
 		Mock.printed = {}
 		if order == "log first" then
 			fromTheLog()
+			Mock.advance(11)
 			fromTheScan()
 		else
 			fromTheScan()
+			Mock.advance(11)
 			fromTheLog()
 		end
 
