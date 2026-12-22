@@ -312,7 +312,7 @@ if (JOBS > 1 or baseline) and names is None and (files is None or baseline) and 
     else:
         shards = max(1, JOBS // 6)
         tasks = [["--file", "scenarios.lua", "--shard", "%d/%d" % (i, shards)] for i in range(shards)]
-        # This small file generates over a thousand cases in nested loops.
+        # This small file generates hundreds of cases in nested loops.
         # Start it early, by itself, so it never holds up another bundle.
         picker = os.path.join(ADDON_DIR, "tests", "scenarios", "hunt38-picker.lua")
         if picker in extras:
