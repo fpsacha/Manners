@@ -49,9 +49,9 @@
 -- Shaped), and one that rests on the asker having opened the trade and set
 -- the box in the seventh slot first, which the prompt cannot see coming.
 --
--- Each kind has a switch under "People who ask me in chat", off until ticked
--- (sources.courtesyRefresh, courtesyPortals, courtesyHealthstones,
--- courtesySummons), shown for the class that has it on this client.
+-- Each kind has a switch under "People who ask me in chat", off until it is
+-- turned on, shown for the class that has it on this client: in the profile's
+-- `sources` for portals, healthstones and summons, in its `services` for the rest.
 
 local api = assert(MannersAPI, "Manners is required")
 local ns = assert(api:ModuleContext("services"), "Manners module API is missing")
@@ -286,12 +286,17 @@ local function Config(name, create)
 	return config
 end
 
+-- Whether the profile's `sources` have it on: portals, healthstones and summons
+-- keep their switch there, and an old profile the one water and food shared.
+local function SourceOn(name)
+	local profile = Profile()
+	return profile ~= nil and profile.sources ~= nil and profile.sources[LEGACY[name] or SETTING[name]] == true
+end
+
 local function ServiceOn(name)
 	local config = Config(name, false)
 	if config and config.enabled ~= nil then return config.enabled == true end
-	local profile = Profile()
-	local old = profile and profile.sources and profile.sources[LEGACY[name] or SETTING[name]]
-	return old == true
+	return SourceOn(name)
 end
 
 function Courtesy.ServiceOn(name)
@@ -315,7 +320,11 @@ end
 
 function Courtesy.SetServiceOn(name, enabled)
 	if not SETTING[name] then return false end
-	Courtesy.SetServiceSetting(name, "enabled", enabled == true)
+	-- On again where `sources` have it on: as it was before it went off, /say with
+	-- it (ChatAllowed).
+	local value = enabled == true
+	if value and SourceOn(name) then value = nil end
+	Courtesy.SetServiceSetting(name, "enabled", value)
 	if api and api.RefreshPrompt then api:RefreshPrompt() end
 	return true
 end

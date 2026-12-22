@@ -26,7 +26,7 @@ end
 local function window(scenario, class, body, opts)
 	opts = opts or {}
 	Mock.reset()
-	if opts.flavour then Mock.setFlavour(opts.flavour) end
+	Mock.setFlavour(opts.flavour or "camelot")
 	Mock.class = class
 	Mock.knownSpells = setmetatable({}, { __index = function() return true end })
 	local ok, err = pcall(function()
@@ -518,6 +518,16 @@ do
 		ns.Courtesy.SetServiceOn("water", true)
 		hear(ns, "SAY", "water pls", "nameplate1")
 		if offered(ns, "nameplate1") then fail(scenario, "water with its own switch answers /say") end
+	end)
+	-- An old profile's water, turned off and on again, is as it was.
+	scene(scenario, { class = "MAGE", known = { 10140 } }, function(ns)
+		ns.db.profile.sources.courtesyRefresh = true
+		ns.Courtesy.SetServiceOn("water", false)
+		hear(ns, "SAY", "water pls", "nameplate1")
+		if offered(ns, "nameplate1") then fail(scenario, "water turned off is offered") end
+		ns.Courtesy.SetServiceOn("water", true)
+		hear(ns, "SAY", "water pls", "nameplate1")
+		if not offered(ns, "nameplate1") then fail(scenario, "an old profile's water, off and on again, no longer answers /say") end
 	end)
 end
 

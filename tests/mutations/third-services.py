@@ -50,8 +50,8 @@ mutate(PAGE,
        "third-services: a nameless tab over the services",
        expect=P + "no class finds a nameless tab over the services", script=S)
 mutate(MODULE,
-       "profile.sources[LEGACY[name] or SETTING[name]]",
-       "profile.sources[SETTING[name]]",
+       "profile.sources[LEGACY[name] or SETTING[name]] == true",
+       "profile.sources[SETTING[name]] == true",
        "third-services: an old profile's water and food are gone",
        expect=P + "water and food have one switch each, and an old profile keeps both", script=S)
 mutate(PAGE,
@@ -151,6 +151,12 @@ mutate(MODULE,
        "\tif config == nil or (config.scopes == nil and config.enabled == nil) then return true end\n",
        "\tif config == nil or config.scopes == nil then return true end\n",
        "third-services: a service with a switch of its own answers /say",
+       expect=WHO, script=S)
+
+mutate(MODULE,
+       "\tif value and SourceOn(name) then value = nil end\n",
+       "",
+       "third-services: an old profile's water, off and on again, stops answering /say",
        expect=WHO, script=S)
 
 # ------------------------------------------------ the press
