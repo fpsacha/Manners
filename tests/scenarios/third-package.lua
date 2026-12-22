@@ -85,3 +85,57 @@ do
 	end
 	Mock.reset()
 end
+
+-- ------------------------------------------------------------------ a folder that was not copied
+-- Somebody who unpacks the download by hand and copies Manners alone has a core
+-- that lists five modules. Turned on, one asked for a reload, was off again after
+-- it, and asked for the next: the page, the switch and /manners debug name the
+-- folder instead. One that is there and only off goes on asking for its reload.
+do
+	local scenario = "third-package: a module whose folder is missing names it, and asks for no reload"
+	Mock.reset()
+	Mock.class = "MAGE"
+	Mock.knownSpells = setmetatable({}, { __index = function() return true end })
+	local realC, asked = rawget(_G, "C_AddOns"), {}
+	rawset(_G, "C_AddOns", {
+		DoesAddOnExist = function(folder) return folder ~= "Manners_Pets" end,
+		GetAddOnEnableState = function(folder) return asked[folder] and 2 or 0 end,
+		EnableAddOn = function(folder) asked[folder] = true end,
+		DisableAddOn = function(folder) asked[folder] = nil end,
+	})
+	local ok, err = pcall(function()
+		local ns = load(scenario, true)
+		if not ns then return end
+		drive(scenario, ns)
+		ns.Prompt:ExitTest()
+		local api, UI = _G.MannersAPI, ns.WindowUI
+		ns.OpenOptions("pet")
+		local switch = UI.side.buttons.pet.moduleSwitch
+		switch:GetScript("OnClick")(switch)
+		if api:SetModuleEnabled("pets", true) or asked.Manners_Pets or api:ModulePending("pets") then
+			fail(scenario, "turning on a module that is not there asked for a reload")
+		end
+		UI.Refresh()
+		if switch:IsEnabled() then fail(scenario, "its switch can still be pressed") end
+		if UI.RowShown("general.modulesPetsReload") then fail(scenario, "its page still offers Reload now") end
+		local state = ns.WindowBind.Text(UI.Item("general.modulesPetsState"), "name")
+		if not tostring(state):find("Manners_Pets", 1, true) then
+			fail(scenario, "its page does not name the folder: " .. tostring(state))
+		end
+		if ns.WindowLayout.offNotes["general.modulesPets"]() then
+			fail(scenario, "its switch says it comes back after a fight")
+		end
+		Mock.printed = {}
+		ns.addon:HandleSlash("debug")
+		if not table.concat(Mock.printed, "\n"):find("The folder Manners_Pets", 1, true) then
+			fail(scenario, "/manners debug does not name the folder")
+		end
+		if not api:SetModuleEnabled("services", true) or not api:ModulePending("services") then
+			fail(scenario, "a module that is there no longer turns on at the next reload")
+		end
+		ns.CloseOptions()
+	end)
+	rawset(_G, "C_AddOns", realC)
+	Mock.reset()
+	if not ok then fail(scenario, "threw: " .. tostring(err)) end
+end

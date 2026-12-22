@@ -1005,6 +1005,8 @@ local function ModuleState(id)
 	elseif state == "on" then
 		return L["Module on"]
 	end
+	local missing = ns.ModuleMissing(id)
+	if missing then return missing end
 	return L["Module off. Your choices are kept; it runs again once you turn it on and reload."]
 end
 
