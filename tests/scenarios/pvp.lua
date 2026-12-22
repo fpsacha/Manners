@@ -11,10 +11,11 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, pressButton, owe, findOption =
 	H.strangers, H.freshPrompt, H.pressButton, H.owe, H.findOption
 
-local ANNA, BERT = "Anna Aim", "Bert Beside"
+local ANNA, BERT = full("Anna Aim"), full("Bert Beside")
 
 -- Globals a scenario may replace, put back after each: Mock.reset owns none.
 local TOUCHED = { "IsSpellKnown", "IsPlayerSpell", "IsInInstance", "UnitClass", "UnitPowerMax",
@@ -519,7 +520,7 @@ local function groupAndSingles(ns)
 	return group, singles
 end
 
-local function fullName(pair) return pair[1] .. " " .. pair[2] end
+local function fullName(pair) return full(pair[1] .. " " .. pair[2]) end
 
 for _, case in ipairs({
 	{ label = "missing it too", flagged = "party2" },
@@ -1014,7 +1015,7 @@ for _, case in ipairs({
 		end
 		Mock.pvp = { [case.flagged] = true }
 		local n = shouts()
-		local who = names[case.flagged][1] .. " " .. names[case.flagged][2]
+		local who = full(names[case.flagged][1] .. " " .. names[case.flagged][2])
 		if case.held and n > 0 then
 			fail(scenario, "the shout was offered " .. n .. " times though it would land on " .. who
 				.. ", flagged for PvP")
@@ -1079,13 +1080,13 @@ do
 		end
 		Mock.printed = {}
 		ns.addon:HandleSlash("debug")
-		if not said():find("FlagA Bearer|r: flagged for PvP -- buffing them would flag you", 1, true) then
+		if not said():find(full("FlagA Bearer") .. "|r: flagged for PvP -- buffing them would flag you", 1, true) then
 			fail(scenario, "/manners debug does not say who is held back for PvP: " .. flat(said()))
 		end
 		local diag = findOption(ns.optionsTable, "pvpDiag")
 		if not diag then
 			fail(scenario, "Diagnostics has no line for PvP")
-		elseif diag.hidden() or not tostring(diag.name()):find("FlagA Bearer", 1, true) then
+		elseif diag.hidden() or not tostring(diag.name()):find(full("FlagA Bearer"), 1, true) then
 			fail(scenario, "Diagnostics does not say who is held back for PvP")
 		end
 		local all = {}

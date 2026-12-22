@@ -17969,8 +17969,16 @@ function run.looks()
 	return out
 end
 
+-- A person's name as this client gives it: whole on WoW Forever, where people
+-- have two, and the first alone on the others. A scenario about anybody at all
+-- says full("Anna Aim"), and is a scenario on all five clients. Asked when the
+-- scenario runs, never at the top of a file: Mock.setFlavour decides it.
+function run.full(name)
+	return Mock.surnames and name or (name:match("^%S+"))
+end
+
 local H = {
-	looks = run.looks,
+	looks = run.looks, full = run.full,
 	fail = fail, load = load, drive = drive, sameArt = sameArt, extrasOn = extrasOn,
 	optionKeys = optionKeys, walkOptions = walkOptions,
 	inQueue = inQueue, settle = settle, withEmptyPrompt = withEmptyPrompt,

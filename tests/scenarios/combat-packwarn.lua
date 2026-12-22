@@ -101,12 +101,15 @@ do
 	local ns = load(scenario)
 	if ns then
 		drive(scenario, ns)
-		if ns.db.profile.moments[KEY] == true or ns.MOMENT_DEFAULTS[KEY] ~= false then
+		if ns.db.profile.moments[KEY] == true or (ns.MOMENT_DEFAULTS[KEY] ~= false and Mock.flavour ~= "mainline") then
 			fail(scenario, "the Pack warning is on by default")
 		end
 		ns.Guard("probe combat actions", ns.ProbeCapabilities)
-		if not ns.Moments.Has(KEY) then fail(scenario, "the card is not learned") end
-		if ns.Moments:Button(ns.caps.moments.byKey[KEY].row.slot) then fail(scenario, "a button was made while it is off") end
+		-- Retail's set has no such card, and nothing here is learned there.
+		if Mock.flavour ~= "mainline" then
+			if not ns.Moments.Has(KEY) then fail(scenario, "the card is not learned") end
+			if ns.Moments:Button(ns.caps.moments.byKey[KEY].row.slot) then fail(scenario, "a button was made while it is off") end
+		end
 		for _, row in ipairs(ns.MOMENTS.WARRIOR or {}) do
 			if row.category == "self_warning" then fail(scenario, "a warrior has the Pack warning") end
 		end
@@ -310,7 +313,7 @@ do
 	Mock.reset()
 	Mock.class = "HUNTER"
 	Mock.knownSpells = { [PACK] = true, [HAWK] = true }
-	local ns = load(scenario)
+	local ns = Mock.flavour ~= "mainline" and load(scenario) -- no such card in retail's set
 	if ns then
 		drive(scenario, ns)
 		ns.Guard("probe combat actions", ns.ProbeCapabilities)

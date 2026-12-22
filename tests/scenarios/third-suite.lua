@@ -125,3 +125,18 @@ do
 		if said:find(KEY, 1, true) or said:find("WARN", 1, true) then fail(scenario, "a button switched off is listed: " .. said) end
 	end)
 end
+
+-- H.full() writes a person as the client does: with "Anna Aim" on Classic Era a
+-- scenario about anybody at all was red for the name alone, and written down so.
+do
+	local scenario = "third-suite: a person has one name off WoW Forever"
+	local ns = load(scenario)
+	for flavour, want in pairs({ camelot = "Anna Aim", vanilla = "Anna", tbc = "Anna", mists = "Anna", mainline = "Anna" }) do
+		Mock.reset()
+		Mock.setFlavour(flavour)
+		if ns and H.full("Anna Aim") ~= want then
+			fail(scenario, ("%s on %s, not %s"):format(tostring(H.full("Anna Aim")), flavour, want))
+		end
+	end
+	Mock.reset()
+end

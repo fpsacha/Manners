@@ -18,10 +18,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# The lines each baseline may hold. Lower a number when its file shrinks. A new
+# The lines each baseline may hold: what it held when the number was set (670, 689,
+# 1036 and 1128) and a little room. Lower a number when its file shrinks. A new
 # scenario that is red off WoW Forever for its two-part names alone is written
-# with H.who and H.full (tests/scenarios.lua) instead of being written down.
-CEILING = {"vanilla": 1020, "tbc": 1039, "mists": 1479, "mainline": 1603}
+# with H.full (tests/scenarios.lua) instead of being written down.
+CEILING = {"vanilla": 750, "tbc": 770, "mists": 1130, "mainline": 1220}
 
 PINNED = re.compile(r"(?:v?\d+(?:\.\d+)*|[0-9a-f]{40})$")
 # A list this long that names two of the class looks is a list of every look.

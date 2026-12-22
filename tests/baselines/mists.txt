@@ -205,97 +205,12 @@ ask-pace: with the target switch on, the person you target is offered through th
 ## ask-review.lua
 ask-review: an ask's name in the list is said during the cooldown: a click on the ask's name in the cooldown ran |/w Anna Could I have Power Word: Fortitude when you have a moment, Anna? Thank you.|
 ## ask.lua
-ask: /say as a choice, and each of the three lines: may in /say: |/say Anna, may I ask you for Power Word: Fortitude, please?|, not |/say Anna Aim, may I ask you for Power Word: Fortitude, please?|
-ask: /say as a choice, and each of the three lines: may: |/w Anna Anna, may I ask you for Power Word: Fortitude, please?|, not |/w Anna Aim Anna Aim, may I ask you for Power Word: Fortitude, please?|
-ask: /say as a choice, and each of the three lines: mind in /say: |/say Hello Anna, would you mind casting Power Word: Fortitude on me? Thanks!|, not |/say Hello Anna Aim, would you mind casting Power Word: Fortitude on me? Thanks!|
-ask: /say as a choice, and each of the three lines: mind: |/w Anna Hello Anna, would you mind casting Power Word: Fortitude on me? Thanks!|, not |/w Anna Aim Hello Anna Aim, would you mind casting Power Word: Fortitude on me? Thanks!|
-ask: /say as a choice, and each of the three lines: moment in /say: |/say Could I have Power Word: Fortitude when you have a moment, Anna? Thank you.|, not |/say Could I have Power Word: Fortitude when you have a moment, Anna Aim? Thank you.|
-ask: /say as a choice, and each of the three lines: moment: |/w Anna Could I have Power Word: Fortitude when you have a moment, Anna? Thank you.|, not |/w Anna Aim Could I have Power Word: Fortitude when you have a moment, Anna Aim? Thank you.|
 ask: a mage asks a paladin for Wisdom, never Might: a mage asks a paladin for kings
-ask: a press whispers one polite line, targets nobody and casts nothing: the press ran |/w Anna Could I have Power Word: Fortitude when you have a moment, Anna? Thank you.|, not |/w Anna Aim Could I have Power Word: Fortitude when you have a moment, Anna Aim? Thank you.|
-ask: nobody on the never-offer list or the ignore list, dead, fighting or away is asked: somebody on the never-offer list is asked
-ask: nobody on the never-offer list or the ignore list, dead, fighting or away is asked: somebody skipped with a right-click is asked
 ask: nobody whose whisper the chat box would send to somebody else: asked by a whisper the chat box reads as going to "Petra Could"
-ask: off until it is ticked, and then somebody who could give you a buff comes up: asked Anna
-ask: one ask a person for a buff in ten minutes, and one ask in all in two: two minutes on Bram is asked again, for the same buff
 ask: only for a buff you would want and plainly do not wear: threw: ask.lua:N: attempt to index field 'group' (a nil value)
-ask: somebody in your group is asked, and the tooltip says what the press will say: the button holds |/w Anna Could I have Power Word: Fortitude when you have a moment, Anna? Thank you.|
 ## asked.lua
-a buff given to somebody who asked is filed as asked: SKIPPED -- Anna is not on the prompt as somebody who asked
-a buff that lands serves the request: SKIPPED -- Anna was not offered after asking
-a class only hears requests for its own buffs: "buff pls" did not offer Fortitude: nothing
-a class only hears requests for its own buffs: "fort pls" did not offer Fortitude: nothing
-a class only hears requests for its own buffs: "pw:f please" did not offer Fortitude: nothing
-a class only hears requests for its own buffs: "stam?" did not offer Fortitude: nothing
-a paladin is offered what was asked for, within its pin: "bok?" offered nothing, not kings
-a paladin is offered what was asked for, within its pin: "buff pls" to a paladin pinned to Might offered nothing
-a paladin is offered what was asked for, within its pin: "kings" offered nothing, not kings
-a paladin is offered what was asked for, within its pin: "might pls" offered nothing, not might
-a rejected combat request supersedes the older intent: an unrecognised message cleared the standing request
-a request in a fight is offered after it: Anna asked before the fight and was let go during it
-a request in a fight is offered after it: Cara whispered during the fight and was not offered after it
-a request in a fight is offered after it: the minute after the fight was cut short
-a request in any channel is offered, for a minute: CHAT_MSG_INSTANCE_CHAT: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_INSTANCE_CHAT: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_INSTANCE_CHAT_LEADER: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_INSTANCE_CHAT_LEADER: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_PARTY: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_PARTY: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_PARTY_LEADER: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_PARTY_LEADER: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_RAID: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_RAID: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_RAID_LEADER: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_RAID_LEADER: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_SAY: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_SAY: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_WHISPER: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_WHISPER: the request ran out before its minute was up
-a request in any channel is offered, for a minute: CHAT_MSG_YELL: asking for it did not put Anna on the prompt
-a request in any channel is offered, for a minute: CHAT_MSG_YELL: the request ran out before its minute was up
-a request in the client's own language is heard: deDE: request 1 was not heard as one
-a request in the client's own language is heard: deDE: request 2 was not heard as one
-a request in the client's own language is heard: deDE: request 3 was not heard as one
-a request in the client's own language is heard: ruRU: request 1 was not heard as one
-a request in the client's own language is heard: ruRU: request 2 was not heard as one
-a request in the client's own language is heard: ruRU: request 3 was not heard as one
-a request in the client's own language is heard: zhCN: request 1 was not heard as one
-a request in the client's own language is heard: zhCN: request 2 was not heard as one
-a request in the client's own language is heard: zhCN: request 3 was not heard as one
-a request waits for the asker to be seen: Zed was not offered when his nameplate came into view
-a secret message or sender is not a request: a request whose GUID was secret was thrown away with it
-a targeted asker comes first: targeting somebody who asked did not put them first: Anna/asked/0, Bert Beside/owed/1
-a targeted asker comes first: with the target not first, a request is not where it belongs: Bert Beside/owed/1, Anna/asked/1.5
 an asker covered for what they asked is still offered what they lack (nearby): SKIPPED -- before asking, Anna is offered nothing as -, not Spirit as nearby
 an asker covered for what they asked is still offered what they lack (party): SKIPPED -- before asking, Anna is offered nothing as -, not Spirit as group
-requests are one per person, thirty at most: asking again did not start the minute again
-somebody who asked comes after a favour and before your group: SKIPPED -- the prompt shows Bert
-somebody who asked comes after a favour and before your group: expected the favour, then the request, then your group: Anna Aim/owed, Bert/asked, Cara/group
-somebody who asked is offered it until they have it: a warrior who asked for Intellect was not offered it
-somebody who asked is offered it until they have it: somebody who asked was dropped when their auras could not be read
-tactical chat is not a request: SKIPPED -- "anyone need int?" from a priest was not a request
-tactical chat is not a request: a druid did not hear "mark pls" in CHAT_MSG_SAY as a request
-tactical chat is not a request: a druid did not hear "motw pls" in CHAT_MSG_PARTY as a request
-the common names for a buff are recognised: "AI?" was not heard as asking for a buff
-the common names for a buff are recognised: "INT PLEASE" was not heard as asking for a buff
-the common names for a buff are recognised: "Int?" was not heard as asking for a buff
-the common names for a buff are recognised: "ai" was not heard as asking for a buff
-the common names for a buff are recognised: "any mage for brilliance?" was not heard as asking for a buff
-the common names for a buff are recognised: "anyone got int" was not heard as asking for a buff
-the common names for a buff are recognised: "arcane intellect please" was not heard as asking for a buff
-the common names for a buff are recognised: "buff pls" was not heard as asking for a buff
-the common names for a buff are recognised: "buffs?" was not heard as asking for a buff
-the common names for a buff are recognised: "can I get a buff" was not heard as asking for a buff
-the common names for a buff are recognised: "can I get int" was not heard as asking for a buff
-the common names for a buff are recognised: "could i have AI" was not heard as asking for a buff
-the common names for a buff are recognised: "int pls" was not heard as asking for a buff
-the common names for a buff are recognised: "int plz ty" was not heard as asking for a buff
-the common names for a buff are recognised: "mage int" was not heard as asking for a buff
-the common names for a buff are recognised: "need int" was not heard as asking for a buff
-the common names for a buff are recognised: "|cff71d5ff|Hspell:1459:0|h[Arcane Intellect]|h|r pls" was not heard as asking for a buff
-the launcher says who asked: SKIPPED -- no launcher, or Anna is not on the prompt
-two people with one name are told apart by GUID: SKIPPED -- the Anna beside you was not offered when she asked
-your own messages are not requests: expected three of your own and none noted, got 2 and 1
 ## author-egg.lua
 author-egg: a press that lands on the author says so once: SKIPPED -- the author was not offered
 author-egg: it also shows across the screen, in gold in chat: a second buff bowed again
@@ -390,31 +305,29 @@ courtesy-review: a press with her trade already open puts the water in it: SKIPP
 courtesy-review: a trade the asker opens themselves gets the water and answers the request: SKIPPED -- the water in the bags is not offered as a trade
 ## courtesy.lua
 courtesy: Offer nothing in cities and inns holds a courtesy too: SKIPPED -- resting with the rule off, the two who asked are not both offered
-courtesy: a favour comes first, and an unasked buff gives way: SKIPPED -- Anna is not offered Intellect as a passer-by
+courtesy: a favour comes first, and an unasked buff gives way: the check-up does not say the water waits behind the buff: requests: 1 messages read, 0 unreadable, 0 yours, 0 asked in a fight and let go, 0 asked for a buff
+courtesy: a favour comes first, and an unasked buff gives way: the water she asked for did not take the passer-by's place
 courtesy: a healthstone is created with a shard, then traded to whoever asked: SKIPPED -- the healthstone is not offered as a create
-courtesy: a portal is for the group, needs its rune and targets nobody: SKIPPED -- the party member's portal is not offered
-courtesy: a summon targets the member who asked, hands nothing back, and needs a shard: SKIPPED -- the summon is not offered with a shard in the bags
+courtesy: a portal is for the group, needs its rune and targets nobody: the check-up does not say the rune is missing: requests: 2 messages read, 0 unreadable, 0 yours, 0 asked in a fight and let go, 2 asked for a buff
+courtesy: a portal is for the group, needs its rune and targets nobody: the portal is offered with no Rune of Portals in the bags
+courtesy: a summon targets the member who asked, hands nothing back, and needs a shard: a summon is offered with no Soul Shard in the bags
 courtesy: a summon targets the member who asked, hands nothing back, and needs a shard: the check-up does not say the shard is missing: requests: 1 messages read, 0 unreadable, 0 yours, 0 asked in a fight and let go, 1 asked for a buff
 courtesy: each is off until ticked, and shown to the class that has it: water is not offered once its switch is ticked
 courtesy: nothing is offered or left armed in a fight: SKIPPED -- the trade was not on the button before the pull
 courtesy: the tooltip says what the press does, and a skip lets them go: SKIPPED -- water is not offered
 courtesy: the water suits the level of whoever asked: SKIPPED -- water is not offered
-courtesy: the words that ask for one are heard, and no others: "Portal: Undercity please" was not heard as courtesy:portal:11418 (nil)
 courtesy: the words that ask for one are heard, and no others: "Water?" was not heard as courtesy:water (nil)
 courtesy: the words that ask for one are heard, and no others: "agua por favor" was not heard as courtesy:water (nil)
 courtesy: the words that ask for one are heard, and no others: "any food?" was not heard as courtesy:food (nil)
 courtesy: the words that ask for one are heard, and no others: "can I get some water" was not heard as courtesy:water (nil)
-courtesy: the words that ask for one are heard, and no others: "can i get a port to org" was not heard as courtesy:portal:11417 (nil)
 courtesy: the words that ask for one are heard, and no others: "conjure water pls" was not heard as courtesy:water (nil)
 courtesy: the words that ask for one are heard, and no others: "food pls" was not heard as courtesy:food (nil)
 courtesy: the words that ask for one are heard, and no others: "mage food" was not heard as courtesy:food (nil)
 courtesy: the words that ask for one are heard, and no others: "mage water please" was not heard as courtesy:water (nil)
 courtesy: the words that ask for one are heard, and no others: "need water" was not heard as courtesy:water (nil)
-courtesy: the words that ask for one are heard, and no others: "org portal pls" was not heard as courtesy:portal:11417 (nil)
-courtesy: the words that ask for one are heard, and no others: "port to Orgrimmar pls" was not heard as courtesy:portal:11417 (nil)
-courtesy: the words that ask for one are heard, and no others: "portal uc?" was not heard as courtesy:portal:11418 (nil)
 courtesy: the words that ask for one are heard, and no others: "wasser bitte" was not heard as courtesy:water (nil)
 courtesy: the words that ask for one are heard, and no others: "water and food pls" was not heard as courtesy:water (nil)
+courtesy: the words that ask for one are heard, and no others: "water and food" was not heard as courtesy:water (nil)
 courtesy: the words that ask for one are heard, and no others: "water pls" was not heard as courtesy:water (nil)
 courtesy: water asked for is conjured, then traded, and the trade is never accepted: asking for water did not put Anna on the prompt for it
 courtesy: water is no buff request, and a buff request no courtesy: SKIPPED -- the request was not kept under the courtesy's own key
@@ -552,29 +465,12 @@ fix2 fight: a fight's withheld auras are no new favour (a new favour in the figh
 fix2 fight: a fight's withheld auras are no new favour (the aura's number withheld): SKIPPED -- the favour before the fight was not filed:
 fix2 fight: a fight's withheld auras are no new favour (the spell withheld): SKIPPED -- the favour before the fight was not filed:
 fix2 fight: a fight's withheld auras are no new favour (the spell, ending and caster withheld): SKIPPED -- the favour before the fight was not filed:
-fix2 hold: a lapsed favour gives the panel to the group: SKIPPED -- the favour was not on the prompt ahead of the group: Anna Aim
-fix2 hold: a new target takes the panel from the old one: SKIPPED -- Anna as your target was not put on the prompt: Anna
-fix2 hold: a party target cleared hands the panel to a favour: SKIPPED -- the party member you targeted was not on the prompt: Gwen
-fix2 hold: clearing your target hands the panel to a favour: SKIPPED -- your target was not on the prompt ahead of the favour: Anna
 fix2 moved: moving on to a group cast names the party and the spell: SKIPPED -- Anna was not on the prompt ahead of the party's group cast
 fix2 quiet: a useless favour is quiet where the rest are (in a dungeon fight): SKIPPED -- the shout was not filed as a favour nothing can return
 fix2 quiet: a useless favour is quiet where the rest are (in a raid): SKIPPED -- the shout was not filed as a favour nothing can return
 fix2 quiet: a useless favour is quiet where the rest are (out in the world): SKIPPED -- the shout was not filed as a favour nothing can return
-fix2 shout: one shout repays everybody measured in its reach: SKIPPED -- the three were not offered as measured (panel Bo)
-fix2 skip: a right-press skip in a fight says the press still casts: SKIPPED -- the prompt was not armed on Anna
-fix2 sound: a mage's group member plays nothing with only favours on: SKIPPED -- the group member was not on the prompt
 ## hunt20-core.lua
-core20: a line in another script is not compared with English words: a Russian request with a capital at the start was not heard
-core20: a passer-by whose name has not loaded is not offered as Unknown: once her name loaded the panel showed Cora, not Cora
-core20: a press on somebody just dead says nothing (held, Bert queued): SKIPPED -- Anna was not armed with the line: /target Anna Aim / /cast [help] Arcane Intellect / /targetlasttarget
-core20: a press on somebody just dead says nothing (the fuse, nobody else): SKIPPED -- Anna was not armed with the line: /target Anna Aim / /cast [help] Arcane Intellect / /targetlasttarget
-core20: names in A to Z are compared without strcmputf8i: SKIPPED -- the askers were not offered
-core20: no spoken line in the macro armed for a fight (always): SKIPPED -- the line was not armed before the fight: /target Anna Aim / /cast [help] Arcane Intellect / /targetlasttarget
-core20: no spoken line in the macro armed for a fight (returning): SKIPPED -- the line was not armed before the fight: /target Anna Aim / /cast [help] Arcane Intellect / /targetlasttarget
-core20: the death watch asks about feigning once, as somebody goes down: Anna Aim stood up and was not offered as just revived
-core20: the death watch asks about feigning once, as somebody goes down: Bert Beside stood up and was not offered as just revived
-core20: the death watch asks about feigning once, as somebody goes down: Dora Deep stood up and was not offered as just revived
-core20: the spellbook is read without the deprecated calls: with the deprecated spellbook calls gone, a stranger is not offered
+core20: names in A to Z are compared without strcmputf8i: two spellings of one name in A to Z are no longer the same name
 ## hunt22-core.lua
 core22: a flagged raider a hunter feigning death holds the raid's group cast: SKIPPED -- no group cast for the raid with nobody flagged
 core22: a flagged raider dead does not hold the raid's group cast: SKIPPED -- no group cast for the raid with nobody flagged
@@ -582,43 +478,6 @@ core22: a flagged raider in sight and alive holds the raid's group cast: SKIPPED
 core22: a flagged raider out of sight does not hold the raid's group cast: SKIPPED -- no group cast for the raid with nobody flagged
 core22: a flagged raider somebody whose visibility the client will not give holds the raid's group cast: SKIPPED -- no group cast for the raid with nobody flagged
 core22: a raid's group cast in the ledger names no party or class: SKIPPED -- no group cast for the raid
-core22: a request in enUS with its own please and punctuation is heard: "\\194\\161int pls!" was not heard as a request for Arcane Intellect
-core22: a request in enUS with its own please and punctuation is heard: "\\194\\171int\\194\\187 pls" was not heard as a request for Arcane Intellect
-core22: a request in enUS with its own please and punctuation is heard: "\\194\\191int?" was not heard as a request for Arcane Intellect
-core22: a request in enUS with its own please and punctuation is heard: "int \\226\\128\\148 pls" was not heard as a request for Arcane Intellect
-core22: a request in enUS with its own please and punctuation is heard: "int pls\\226\\128\\166" was not heard as a request for Arcane Intellect
-core22: a request in enUS with its own please and punctuation is heard: "int\\227\\128\\130" was not heard as a request for Arcane Intellect
-core22: a request in enUS with its own please and punctuation is heard: "int\\239\\188\\159" was not heard as a request for Arcane Intellect
-core22: a request in esES with its own please and punctuation is heard: "Intelecto Arcano por favor" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "\\194\\161int pls!" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "\\194\\191int?" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "buff por favor" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "int por favor" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "int por favor?" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "int, por favor" was not heard as a request for Intelecto Arcano
-core22: a request in esES with its own please and punctuation is heard: "por favor int" was not heard as a request for Intelecto Arcano
-core22: a request in frFR with its own please and punctuation is heard: "INT S'IL VOUS PLA\\195\\142T" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "Intelligence des Arcanes s'il vous pla\\195\\174t" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "buff s'il vous pla\\195\\174t" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "int s'il te plait" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "int s'il vous pla\\195\\174t" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "int s\\226\\128\\153il vous pla\\195\\174t" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "l'int svp" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "l'intelligence des arcanes svp" was not heard as a request for Intelligence des Arcanes
-core22: a request in frFR with its own please and punctuation is heard: "l\\226\\128\\153Intelligence des Arcanes s'il vous pla\\195\\174t" was not heard as a request for Intelligence des Arcanes
-core22: a request in itIT with its own please and punctuation is heard: "buff per favore" was not heard as a request for Intelletto Arcano
-core22: a request in itIT with its own please and punctuation is heard: "int per favore" was not heard as a request for Intelletto Arcano
-core22: a request in itIT with its own please and punctuation is heard: "l'intelletto arcano per favore" was not heard as a request for Intelletto Arcano
-core22: a request in itIT with its own please and punctuation is heard: "puoi darmi l'intelletto arcano?" was not heard as a request for Intelletto Arcano
-core22: a request in zhCN with its own please and punctuation is heard: "\\232\\175\\183\\231\\187\\153\\230\\136\\145\\229\\138\\160\\229\\165\\165\\230\\156\\175\\230\\153\\186\\230\\133\\167" was not heard as a request for \229\165\165\230\156\175\230\153\186\230\133\167
-core22: a shout at 15 yards carries the thank-you (LibRangeCheck): SKIPPED -- Bob is not offered Battle Shout in reach
-core22: a shout at 15 yards leaves out the thank-you: SKIPPED -- Bob is not offered Battle Shout in reach
-core22: a shout at 25 yards leaves out the thank-you (LibRangeCheck): SKIPPED -- Bob is not offered Battle Shout in reach
-core22: a shout at 25 yards leaves out the thank-you: SKIPPED -- Bob is not offered Battle Shout in reach
-core22: a shout at 5 yards carries the thank-you: SKIPPED -- Bob is not offered Battle Shout in reach
-core22: a silent press where another spell went out leaves the next press its line: SKIPPED -- the line was not armed to begin with
-core22: a silent press where it went to somebody else leaves the next press its line: SKIPPED -- the line was not armed to begin with
-core22: a silent press where nothing answers it leaves the next press its line: SKIPPED -- the line was not armed to begin with
 ## hunt3-clients.lua
 hunt3-clients: a conjure still cooling down is not offered: SKIPPED -- the conjure is not offered when ready
 ## hunt3-core.lua
@@ -789,57 +648,10 @@ lineevery: the bar macro's copy follows the turn: SKIPPED -- the bar copy does n
 lineevery: the tooltip quotes no line on a held press: SKIPPED -- the turn did not speak: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 lineevery: the whispered thank-you and an ask are never held back: ask 1 lost its line: /w Anna Could I have Power Word: Fortitude when you have a moment, Anna? Thank you.
 ## linger.lua
-linger: a crowd is remembered forty at a time: somebody new was not remembered in a full crowd
-linger: a loading screen forgets the passers-by remembered: SKIPPED -- Anna was not remembered once the cursor left her
-linger: a passer-by just past the edge stays until the window closes: SKIPPED -- Anna five yards off on a nameplate was not offered
-linger: a press on a remembered stranger targets them by name (Camelot): SKIPPED -- the prompt named Anna
-linger: a pull under the cursor arms whoever the queue holds (with Bert waiting): SKIPPED -- Anna was not held under the cursor
-linger: a pull under the cursor arms whoever the queue holds (with nobody): SKIPPED -- Anna was not held under the cursor
-linger: a remembered asker after asking again: SKIPPED -- Anna was not remembered as asking once the cursor left her
-linger: a remembered asker after entering a quiet inn: SKIPPED -- Anna was not remembered as asking once the cursor left her
-linger: a remembered asker after requests switched off: SKIPPED -- Anna was not remembered as asking once the cursor left her
-linger: a remembered asker after the buff becomes group only: SKIPPED -- Anna was not remembered as asking once the cursor left her
-linger: a remembered asker after the request answered: SKIPPED -- Anna was not remembered as asking once the cursor left her
-linger: a remembered asker after the request ran out: SKIPPED -- Anna was not remembered as asking once the cursor left her
 linger: a remembered asker who asks for something else is let go: threw: linger.lua:N: attempt to index a nil value
-linger: a remembered stranger a token finds already buffed is let go: SKIPPED -- Anna was not remembered once the cursor left her
-linger: a remembered stranger a token finds dead is let go: SKIPPED -- Anna was not remembered once the cursor left her
-linger: a remembered stranger a token finds out of casting range is let go: SKIPPED -- Anna was not remembered once the cursor left her
 linger: a remembered stranger is let go when another spell is pinned: threw: linger.lua:N: attempt to index a nil value
-linger: a remembered stranger is let go when only buffs they can use is switched on: SKIPPED -- Anna was not remembered for intellect
+linger: a remembered stranger is let go when only buffs they can use is switched on: a remembered stranger was still offered intellect after only buffs they can use is switched on
 linger: a remembered stranger is let go when the spell is switched off: threw: linger.lua:N: attempt to index a nil value
-linger: a remembered stranger is offered once: SKIPPED -- Anna was not remembered once the cursor left her
-linger: a stranger under the cursor stays offered once it leaves them: SKIPPED -- Anna under the cursor was not put on the prompt
-linger: an older favour found under the cursor is let go after a loading screen: SKIPPED -- the older favour was not offered once the cursor left her
-linger: an older favour found under the cursor is let go after a token finds her dead: SKIPPED -- the older favour was not offered once the cursor left her
-linger: an older favour found under the cursor stays offered once it leaves them: SKIPPED -- the older favour under the cursor was not offered
-linger: nobody no better takes the panel from under the cursor: SKIPPED -- your focus was not on the prompt
-linger: out of the city forgets the passers-by remembered: SKIPPED -- Anna was not remembered once the cursor left her
-linger: passers-by switched off forgets the passers-by remembered: SKIPPED -- Anna was not remembered once the cursor left her
-linger: saving mana forgets the passers-by remembered: SKIPPED -- Anna was not remembered once the cursor left her
-linger: somebody turned down and back is held under the cursor again: SKIPPED -- your focus was not on the prompt
-linger: somebody who asked, found under the cursor, stays offered once it leaves them: SKIPPED -- Anna asking under the cursor was not offered as asking
-linger: the cursor holds somebody gone for ten seconds at most: SKIPPED -- your focus was not on the prompt
-linger: the cursor's hold ends when the prompt goes down: SKIPPED -- Anna was not on the prompt once the cursor left her
-linger: the never-offer list and an unsafe name keep a remembered stranger off: SKIPPED -- Anna was not remembered once the cursor left her
-linger: the panel says the same about her once the cursor leaves (a top-up): SKIPPED -- the reason line under the cursor was not the expected one:
-linger: the panel says the same about her once the cursor leaves (missing it): SKIPPED -- the reason line under the cursor was not the expected one:
-linger: the prompt comes down as the cursor leaves it: SKIPPED -- Anna was not on the prompt once the cursor left her
-linger: the prompt stays up under the cursor with nobody left: SKIPPED -- Anna was not on the prompt once the cursor left her
-linger: under the cursor the prompt still comes down for a group member alone while you save mana: SKIPPED -- Anna was not on the prompt
-linger: under the cursor the prompt still comes down for a group member alone who dies: SKIPPED -- Anna was not on the prompt
-linger: under the cursor the prompt still comes down for a remembered stranger a nameplate finds buffed: SKIPPED -- Anna was not on the prompt
-linger: under the cursor the prompt still comes down for a remembered stranger while you save mana: SKIPPED -- Anna was not on the prompt
-linger: under the cursor the prompt still goes for your own state (charmed): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still goes for your own state (dead): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still goes for your own state (in a vehicle): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still goes for your own state (mounted with the switch on): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still goes for your own state (on a taxi): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still goes for your own state (out of mana): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still goes for your own state (with nothing left to cast): SKIPPED -- your focus was not on the prompt
-linger: under the cursor the prompt still moves on for a right-click skip with Bert waiting: SKIPPED -- Anna was not on the prompt once the cursor left her
-linger: under the cursor the prompt still moves on for a right-click skip with nobody else: SKIPPED -- Anna was not on the prompt once the cursor left her
-linger: under the cursor the prompt still moves on for somebody who buffed you: SKIPPED -- Anna was not on the prompt once the cursor left her
 ## loneswitch.lua
 loneswitch: a warrior's lone Battle Shout has a switch, and unticked it is not offered: SKIPPED -- camelot's warrior no longer has Battle Shout as his only buff
 loneswitch: a warrior's lone Battle Shout has a switch, and unticked it is not offered: SKIPPED -- mainline's warrior no longer has Battle Shout as his only buff
@@ -1124,20 +936,7 @@ par: a stranger's buff with nobody to name says why, once: a Fortitude from nobo
 passer-sight: out of sight said a moment late holds a passer-by as long: a passer-by out of sight, said late, was held only T s
 passer-sight: out of sight said a moment late holds a passer-by as long: the trail does not say a late out of sight was held as where they stand
 ## people.lua
-an out-of-range friend stays behind somebody in range: SKIPPED -- Cara was not queued as an out-of-range friend
-an out-of-range friend stays behind somebody in range: expected the friend in range, the stranger in range, then the friend out of range: Bert,Anna,Cara
-friends and guildmates come first, within their kind: expected your group, then the friend, then the stranger: Gus, Anna, Zed
-friends and guildmates come first: a stranger was ranked ahead of a friend or guildmate: Bert, Cara, Anna
-friends and guildmates come first: the friend was not recognised as one: nil
-friends and guildmates come first: the guildmate was not recognised as one: nil
-friends and guildmates come first: with the switch off the order still moved: Anna, Bert, Cara
-passers-by only while resting: out in the world with the setting on, expected only the target: Tess
-shift-right-click never offers them again: SKIPPED -- the prompt was not armed at Anna: /target Anna
 the never list folds accented capitals: SKIPPED -- both passers-by were not offered to start with
-the never list is safe in combat: SKIPPED -- the prompt did not name Anna
-the never list persists and can be emptied: Bert taken off the list was still not offered
-unknown friend answers are not friends: a friend on the friends list was not found by name when IsFriend is missing: nil
-unknown friend answers are not friends: the friend found by name was not put first
 ## perf.lua
 a different name compare throws the never-offer answers away: the list was matched with the compare the client no longer has
 a friend added is ranked as one once the answer runs out: SKIPPED -- the stranger was not offered, or was already a friend
@@ -1151,52 +950,14 @@ the never-offer list edited behind the queue is honoured at once: SKIPPED -- the
 ## prompt-move.lua
 prompt-move: Move the prompt and Move the cards are one move, shown together, closed by one Done: SKIPPED -- both interrupts were not learned
 ## pvp.lua
-pvp: /manners debug and Diagnostics say who is held back: /manners debug does not say who is held back for PvP: client: |cffffffffmists/classic interface=50504 build=CLIENT_BUILD project=19|r /   targeting: conditional=true @unit=true /targetexact=true [help] guard=yes /   combat log=true (probe true) | secret restrictions=false | UnitName 2nd=realm /   combat log favours: armed=true, 0 seen, 0 filed /   buff data: |cffffffffmists|r /   rank for low levels: every cast named the rank that lands /   key: none | reminder: due at a login (said 0 of 3) /   cure in a fight: switch off; spells none learned; not made; key none; driver none; shown false; the prompt's key: off /   cure in a fight, last fight: 0 reads, 0 withheld, 0 needing a cure, seen for T s, 0 from the game's list; the game's list of debuffs you can remove: no, asked 0 times, 0 withheld, 0 empty; 0 reads threw /   cure in a fight, the cover: took 0 clicks last fight, let 0 through; let a click through on this account: never /   cure need: from the auras; the game's display under: none; two clicks last fight: 0 opened, 0 cast by the second, 0 double clicks swallowed /   cure in a fight, a button for each person: on; 0 armed /   fight key: plain none, shift none, ctrl none; armed no; prompt keys 0; taken no; shown false /   achievements: 0 of 3085 points, rank 1, 0 of 119 goals, 0 of 50 complete /   moments: class MAGE, 27 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable /   moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it) /   moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet /   moment counterspell: not learned /   moment iceblock: not learned /   moment blink: not learned /   moment evocation: not learned /   moment managem: not learned /   moment slowfall: not learned /   moment coldsnap: not learned /   moment spellsteal: not learned /   moment combat-interrupt-spell-shock: not learned /   moment combat-enemy_dispel-dispel-magic: not learned /   moment combat-self_defense-dampen-magic: not learned /   moment combat-self_defense-fire-ward: not learned /   moment combat-self_defense-frost-ward: not learned /   moment combat-self_defense-glyph-of-ice-block: not learned /   moment combat-self_defense-ice-barrier: not learned /   moment combat-self_defense-incanter-s-ward: not learned /   moment combat-self_defense-mana-shield: not learned /   moment combat-self_defense-molten-armor: not learned /   moment combat-self_defense-ravandwyr-s-ice-block: not learned /   moment combat-self_defense-temporal-shield: not learned /   moment combat-self_resource-arcane-torrent: not learned /   moment combat-self_resource-replenish-mana: not learned /   moment own_armor: not learned /   moment racial_stoneform: not learned /   moment racial_escapeartist: not learned /   moment racial_naaru: not learned /   moment racial_willtosurvive: not learned / class: |cffffffffMAGE|r / C_Secrets: true | auras secret now: false | nameplates: true /   proximity: Nearby (about 10 yards) via CheckInteractDistance, really 8yd -- answered for 6 of 6 last scan /   intellect      Arcane Intellect       known=true readable=true /   When a top-up is due (top-ups are off) /     Arcane Intellect: lasts 1h -- topped up at 5m left, 10m in a raid or dungeon, T s outside your group. /   nobody has buffed you recently. /   not listening for requests -- |cffffd100People who ask me in chat|r is switched off. /   asking for buffs: off -- |cffffd100Ask people for a buff I'm missing|r is not ticked. /   your own buff: offered to you when you are missing it. /   own buffs: 2 read, baseline 2 /     1 changes to your auras this session, read in 1 walks /   thank with an emote: |cffff0000off|r /   build |cffffffffVERSION|r / queue now: 6 /   |cffffffffFlagA|r: flagged for PvP -- buffing them would flag you /   cures: nothing learned to cure with yet.
-pvp: /manners debug and Diagnostics say who is held back: Diagnostics does not say who is held back for PvP
-pvp: /manners debug names only people a source would offer (Passers-by off): SKIPPED -- the flagged passer-by was not named with every source on
-pvp: /manners debug names only people a source would offer (out in the world with passers-by left for cities): SKIPPED -- the flagged passer-by was not named with every source on
-pvp: a favour from somebody flagged stays owed and is returned once they are not: SKIPPED -- no favour from Anna was filed: |cff80ff80Anna buffed you|r -- they are flagged for PvP, and buffing them would flag you, so returning it is offered only if their flag drops before the favour runs out
-pvp: a flag read that throws is named, and the scanner lives on: SKIPPED -- the passer-by was not offered unflagged
-pvp: a flag that cannot be read offers them (a secret): a passer-by whose flag cannot be read was held back
-pvp: a flag that cannot be read offers them (no such call): a passer-by whose flag cannot be read was held back
-pvp: a flag that cannot be read offers them (the free-for-all flag withheld): a passer-by whose flag cannot be read was held back
 pvp: a flagged member keeps back only their own class's Greater Blessing (a mage): SKIPPED -- no Greater Blessing of Might for the warriors with nobody flagged
 pvp: a flagged member keeps back only their own class's Greater Blessing (a warrior): SKIPPED -- no Greater Blessing of Might for the warriors with nobody flagged
-pvp: a flagged passer-by is not offered while you are not flagged: SKIPPED -- the two passers-by were not both offered unflagged
 pvp: a party member flagged for PvP keeps back the group cast (already wearing it): SKIPPED -- no group cast for the party with nobody flagged
 pvp: a party member flagged for PvP keeps back the group cast (missing it too): SKIPPED -- no group cast for the party with nobody flagged
-pvp: a party member flagged for PvP keeps back the warrior's shout: SKIPPED -- Anna was not offered the shout with nobody flagged
-pvp: a passer-by remembered while you were flagged (flagged): SKIPPED -- Anna was not offered while you are flagged
-pvp: a passer-by remembered while you were flagged (not flagged): SKIPPED -- Anna was not offered while you are flagged
 pvp: a press does not cast a Greater Blessing over a member of the class flagged since the paint: SKIPPED -- the prompt was not armed with the Greater Blessing: /target Raider2 / /cast Blessing of Might / /targetlasttarget
-pvp: a press does not cast at somebody flagged since the paint (alone): SKIPPED -- the prompt was not armed at Anna: /target Anna / /cast [help] Arcane Intellect / /targetlasttarget
-pvp: a press does not cast at somebody flagged since the paint (with somebody waiting): SKIPPED -- the prompt was not armed at Anna: /target Anna / /cast [help] Arcane Intellect / /targetlasttarget
 pvp: a press does not cast the group spell over a member flagged since the paint: SKIPPED -- the prompt was not armed with the group cast: /target Cora / /cast Arcane Intellect / /targetlasttarget
-pvp: in a raid a flagged member holds back a shout where it lands (raid-wide, flagged in another subgroup): /manners debug does not say why the shout is held back in a raid: |cffffffffRaider8|r: flagged for PvP -- buffing them would flag you / no Battle Shout for your raid: |cffffffffRaider8|r is flagged for PvP, and it would land on them too
-pvp: in a raid a flagged member holds back a shout where it lands (raid-wide, flagged in your own subgroup): /manners debug does not say why the shout is held back in a raid: |cffffffffRaider3|r: flagged for PvP -- buffing them would flag you / no Battle Shout for your raid: |cffffffffRaider3|r is flagged for PvP, and it would land on them too
-pvp: in a raid a flagged member holds back a shout where it lands (your subgroup only, flagged in your own): /manners debug does not say why the shout is held back in a raid: |cffffffffRaider3|r: flagged for PvP -- buffing them would flag you / no Battle Shout for your group: |cffffffffRaider3|r is flagged for PvP, and it would land on them too
-pvp: nobody flagged is offered, whatever the reason (a group member at a ready check): SKIPPED -- Anna was not offered as a group member at a ready check unflagged: nil
-pvp: nobody flagged is offered, whatever the reason (somebody who asked): SKIPPED -- Anna was not offered as somebody who asked unflagged: nil
-pvp: nobody flagged is offered, whatever the reason (your target): SKIPPED -- Anna was not offered as your target unflagged: nil
-pvp: the favour's line speaks of the flag only while the rule stands (the setting off): SKIPPED -- no favour from Anna was filed: |cff80ff80Anna buffed you|r -- returning the favour is on the prompt
-pvp: the favour's line speaks of the flag only while the rule stands (you flagged yourself): SKIPPED -- no favour from Anna was filed: |cff80ff80Anna buffed you|r -- returning the favour is on the prompt
-pvp: the favour's line speaks of the flag only while the rule stands (your own flag running out): SKIPPED -- no favour from Anna was filed: |cff80ff80Anna buffed you|r -- they are flagged for PvP, and buffing them would flag you, so returning it is offered only if their flag drops before the favour runs out
-pvp: the ledger's owed row says the flag holds the favour back (while the rule stands): SKIPPED -- no favour from Anna was filed: |cff80ff80Anna buffed you|r -- they are flagged for PvP, and buffing them would flag you, so returning it is offered only if their flag drops before the favour runs out
-pvp: the ledger's owed row says the flag holds the favour back (with the setting off): SKIPPED -- no favour from Anna was filed: |cff80ff80Anna buffed you|r -- they are flagged for PvP, and buffing them would flag you, so returning it is offered only if their flag drops before the favour runs out
-pvp: the switch sits under Who to skip: switching it off on the page did not offer the flagged passer-by
-pvp: under the cursor the prompt lets go of somebody who becomes flagged (alone): SKIPPED -- Anna was not on the panel: Anna
-pvp: under the cursor the prompt lets go of somebody who becomes flagged (with somebody waiting): SKIPPED -- Anna was not on the panel: Anna
-pvp: whether you are flagged yourself (flagged for free-for-all): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (flagged): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (your countdown withheld): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (your flag running out in a battleground): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (your flag running out): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (your flag withheld in a battleground): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (your flag withheld in an arena): SKIPPED -- the passer-by was not offered unflagged
-pvp: whether you are flagged yourself (your flag withheld out in the world): SKIPPED -- the passer-by was not offered unflagged
 pvp: while the rule stands aside a press casts the group spell over a flagged member (the setting off): SKIPPED -- the prompt was not armed with the group cast: /target Cora / /cast Arcane Intellect / /targetlasttarget
 pvp: while the rule stands aside a press casts the group spell over a flagged member (you flagged yourself): SKIPPED -- the prompt was not armed with the group cast: /target Cora / /cast Arcane Intellect / /targetlasttarget
-pvp: with the setting off a flagged passer-by is offered: a flagged passer-by was held back with Skip players flagged for PvP off
 ## quiet-groups.lua
 quiet-groups: Say nothing in a party leaves a raid speaking: SKIPPED -- no line with both switches off (raid, passer-by, party switch): /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 quiet-groups: Say nothing in a raid leaves a party speaking: SKIPPED -- no line with both switches off (party, member, raid switch): /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
@@ -1212,28 +973,9 @@ quiet-groups: the bar macro agrees with the prompt: solo: the prompt's macro los
 quiet-groups: the line follows a group formed and left: solo: the macro did not get back the line at the next repaint: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 quiet-groups: the line follows a group formed and left: the group left: the macro did not get back the line at the next repaint: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 ## raid.lua
-raid: a favour in an instance fight is filed quietly (a dungeon, in a fight): SKIPPED -- no favour was filed
-raid: a favour in an instance fight is filed quietly (a dungeon, out of a fight): SKIPPED -- no favour was filed
-raid: a favour in an instance fight is filed quietly (a raid, in a fight): SKIPPED -- no favour was filed
-raid: a favour in an instance fight is filed quietly (a raid, out of a fight): SKIPPED -- no favour was filed
-raid: a favour in an instance fight is filed quietly (outdoors, in a fight): SKIPPED -- no favour was filed
-raid: a group member out of sight is not offered: SKIPPED -- the party was not offered
-raid: only the raid groups I buff: a favour owed by somebody outside your raid groups was not offered
 raid: only the raid groups I buff: a raid member in your own raid groups was not offered
 raid: only the raid groups I buff: a raid member outside your raid groups who asked for your buff was not offered
 raid: only the raid groups I buff: outside a raid, the raid groups setting left a party member out
-raid: only the raid groups I buff: ticking group 2 again did not bring its members back
-raid: only the raid groups I buff: your target in another raid group was not offered
-raid: somebody just back from the dead comes first: Bert Beside stood up under a token another dead member held and was not put first
-raid: somebody just back from the dead comes first: Eve Even stood up under a token another dead member held and was not put first
-raid: somebody just back from the dead comes first: SKIPPED -- Anna was not offered after feigning death
-raid: somebody just back from the dead comes first: SKIPPED -- Eve was not offered at all
-raid: somebody just back from the dead comes first: SKIPPED -- the hunter and the member beside him were not both offered
-raid: somebody just back from the dead comes first: somebody back from the dead stayed first after two minutes
-raid: somebody just back from the dead comes first: somebody back from the dead was not put first: Bert, Zed Far, Anna, Cara, Dora
-raid: somebody just back from the dead comes first: somebody back from the dead was put first with the switch off
-raid: somebody just back from the dead comes first: somebody who came back while you were dead was not put first
-raid: somebody just back from the dead comes first: somebody who died and came back in a fight was not put first after it
 ## raidsplit-review.lua
 raidsplit-review: a group cast aimed at the other's share is not a verdict on who it is aimed at: SKIPPED -- with only Bert's subgroup missing it, Anna is offered RB, RC, RD, RE, RF, RG, RH, RI, RJ
 raidsplit-review: a group cast aimed at the other's share is not a verdict on who it is aimed at: SKIPPED -- with two of Bert's subgroup missing it, Anna is offered RB, RC, RD, RE, RF, RG, RH, RI, RJ
@@ -1343,201 +1085,22 @@ speech-lines: no party line to another subgroup of the raid: your subgroup: the 
 speech-lines: no party line to somebody outside the party: a party member: the macro lost the /party line: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 speech-lines: no party line to somebody outside the party: a stranger lost the /say line: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 ## speech-range.lua
-speech-range: /party is said only in a party: in a party: the macro lost the /party line: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: /raid is said only in a raid: in a raid: the macro lost the /raid line: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: /say needs no group: solo, the /say line is gone: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: In character counts a line as said only when a press says it: SKIPPED -- the press did not go out silent at Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: a line left out is kept for the press that lands: SKIPPED -- the press did not cast without the line: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: a refusal holds the line until a cast that lands: SKIPPED -- the line was not armed to begin with: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: a refusal holds the line until half a minute: SKIPPED -- the line was not armed to begin with: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: a refusal holds the line until neither: SKIPPED -- the line was not armed to begin with: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: a silent press refused out of range leaves the next press its line: SKIPPED -- the line was not armed to begin with: /target Weirbeard Jenkins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: a silent press refused out of sight still holds the line: SKIPPED -- the line was not armed to begin with: /target Weirbeard Jenkins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: in a fight the press leaves the macro alone: SKIPPED -- the line was not armed to begin with: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: in a fight the press runs what the pull armed: SKIPPED -- the pull armed nothing for Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget [help]
-speech-range: in character stays quiet out of range: SKIPPED -- nothing was said in range either: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line for a press that cannot see him (his range unread): SKIPPED -- the press did not cast at Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line for a press that cannot see him (the cursor left him for the prompt): SKIPPED -- the press did not cast at Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line for somebody whose life the client will not read: SKIPPED -- the press did not cast at Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line is rolled for somebody the press cannot reach: on a nameplate, in reach, he got no line: /target Weirbeard Jenkins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line through a token recycled to somebody else: SKIPPED -- the press did not stay on Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line through your target, retargeted to somebody else: SKIPPED -- the hold did not keep the press on Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line when the client says the spell cannot be cast: SKIPPED -- the scan did not keep Weirbeard, or the press did not cast at him: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: no line when the press's own scan turns down the held entry: SKIPPED -- Weirbeard was not armed with the line ahead of Ejp: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
+speech-range: no line when the press's own scan turns down the held entry: SKIPPED -- the queue did not drop Weirbeard and keep Ejp
 speech-range: no line when the press's own scan turns him down (covered since the paint): SKIPPED -- the scan did not turn him down: table: ADDR
-speech-range: no line while the spell's own cooldown runs: the press was dropped with the line: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: only when returning a favour stays quiet out of range: SKIPPED -- nothing was said in range either: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: out of reach at the press, the cast goes without the line: the press was dropped with the line: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: the line follows what the scan knows of the range: in range (the scan read nil): the macro lost a spoken line: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: the line follows what the scan knows of the range: in range again (the scan read nil): the macro lost a spoken line: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
-speech-range: the line goes with a press that lands: SKIPPED -- the press did not cast at Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion. / /targetlasttarget
-speech-range: the press asks again for a held entry that walked off: SKIPPED -- the queue did not hold both of them
-speech-range: the press drops the line for somebody who walked off: SKIPPED -- the line was not armed to begin with: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 speech-range: the press finds him by any token, by his whole name: a first name alone: Weirbeard found on target, wanted nil
-speech-range: the press finds him by any token, by his whole name: another Weirbeard, targeted: Weirbeard Smith found on nil, wanted target
-speech-range: the press finds him by any token, by his whole name: his own token: Weirbeard Jenkins found on nil, wanted nameplate2
-speech-range: the press finds him by any token, by his whole name: his token recycled to Ejp Ejp, him on another: Weirbeard Jenkins found on nil, wanted nameplate2
-speech-range: the press finds him by any token, by his whole name: in your party: found on nil, wanted party1
-speech-range: the press finds him by any token, by his whole name: no token to start from: Weirbeard Jenkins found on nil, wanted nameplate2
-speech-range: the press follows him to another token (in reach): SKIPPED -- Weirbeard is not armed with the line through your target: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
-speech-range: the press follows him to another token (out of reach there): SKIPPED -- Weirbeard is not armed with the line through your target: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
-speech-range: the press follows him to another token (range unread there): SKIPPED -- Weirbeard is not armed with the line through your target: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
-speech-range: the press knows him by his surname (Weirbeard Jenkins on a nameplate): SKIPPED -- the hold did not keep the press on Weirbeard Jenkins: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
-speech-range: the press knows him by his surname (Weirbeard Smith on a nameplate): SKIPPED -- the hold did not keep the press on Weirbeard Jenkins: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
-speech-range: the tooltip quotes no line for the held entry: SKIPPED -- Weirbeard was not armed with the line ahead of Ejp: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
-speech-range: the tooltip quotes no line while the cursor holds an empty queue: SKIPPED -- the cursor did not hold Weirbeard on the panel
-speech-range: the tooltip quotes no line while the cursor holds an empty queue: SKIPPED -- the press did not go to Weirbeard: /target Weirbeard / /cast [help] Arcane Intellect / /targetlasttarget
+speech-range: the press finds him by any token, by his whole name: another Weirbeard, targeted: Weirbeard found on nameplate2, wanted target
+speech-range: the press finds him by any token, by his whole name: his token recycled to Ejp Ejp, him on another: Weirbeard found on target, wanted nameplate2
+speech-range: the press finds him by any token, by his whole name: in your party: found on target, wanted party1
+speech-range: the press finds him by any token, by his whole name: no token to start from: Weirbeard found on target, wanted nameplate2
+speech-range: the press knows him by his surname (Weirbeard Jenkins on a nameplate): with Weirbeard Smith targeted and Weirbeard Jenkins on a nameplate, the press spoke to Weirbeard Jenkins: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
+speech-range: the press knows him by his surname (Weirbeard Smith on a nameplate): with Weirbeard Smith targeted and Weirbeard Smith on a nameplate, the press spoke to Weirbeard Jenkins: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
+speech-range: the tooltip quotes no line for the held entry: SKIPPED -- the queue did not drop Weirbeard and keep Ejp
 ## strangerpets.lua
 strangerpets: with Passers-by off no pet is offered: SKIPPED -- the paladin does not hold a buff that reaches the group alone
 ## switches-fixes.lua
 switches-fix: the raid switch leaves a party's thanks alone: not thanked in a party: nil
-## thank-everyone.lua
-2 changes to your auras this session, read in 2 walks
-Aspect: Aspect of the Hawk is up.
-Aspect: no timer -- never topped up.
-Battle Shout: lasts 5m -- topped up at T s left, 1m in a raid or dungeon, T s outside your group.
-Commanding Shout: lasts 5m -- topped up at T s left, 1m in a raid or dungeon, T s outside your group.
-When a top-up is due (top-ups are off)
-achievements: 0 of 2280 points, rank 1, 0 of 91 goals, 0 of 37 complete
-achievements: 0 of 915 points, rank 1, 0 of 39 goals, 0 of 17 complete
-asking for buffs: off -- |cffffd100Ask people for a buff I'm missing|r is not ticked.
-battleshout    Battle Shout           known=nil readable=true
-buff data: |cffffffffmists|r
-build |cffffffffVERSION|r
-combat log favours: armed=true, 0 seen, 0 filed
-combat log=true (probe true) | secret restrictions=false | UnitName 2nd=realm
-commandingshout Commanding Shout       known=nil readable=true
-fight key: plain none, shift none, ctrl none; armed no; prompt keys 0; taken no; shown false
-key: none | reminder: due at a login (said 0 of 3)
-key: none | reminder: no prompt for this class (said 0 of 3)
-mend pet button: switch off; not made; key none; driver none; shown false; busy 0
-moment combat-enemy_dispel-shiv: not learned
-moment combat-interrupt-barrel-toss: not learned
-moment combat-interrupt-counter-shot: not learned
-moment combat-interrupt-kick: not learned
-moment combat-interrupt-nether-shock: not learned
-moment combat-interrupt-pummel: not learned
-moment combat-interrupt-serenity-dust: not learned
-moment combat-interrupt-silencing-shot: not learned
-moment combat-self_defense-aspect-of-the-iron-hawk: not learned
-moment combat-self_defense-cower: not learned
-moment combat-self_defense-deterrence: not learned
-moment combat-self_defense-die-by-the-sword: not learned
-moment combat-self_defense-evasion: not learned
-moment combat-self_defense-feign-death: not learned
-moment combat-self_defense-feint: not learned
-moment combat-self_defense-glyph-of-lightning-shield: not learned
-moment combat-self_defense-harden-carapace: not learned
-moment combat-self_defense-reflective-armor-plating: not learned
-moment combat-self_defense-shell-shield: not learned
-moment combat-self_defense-shield-barrier: not learned
-moment combat-self_defense-shield-block: not learned
-moment combat-self_defense-shield-wall: not learned
-moment combat-self_heal-enraged-regeneration: not learned
-moment combat-self_heal-exhilaration: not learned
-moment combat-self_heal-impending-victory: not learned
-moment combat-self_heal-victory-rush: not learned
-moment combat-self_resource-arcane-torrent: not learned
-moment combat-self_resource-fervor: not learned
-moment combat-target_heal-intervene: not learned
-moment combat-target_heal-spirit-mend: not learned
-moment combat-target_heal-vigilance: not learned
-moment own_battleshout: not learned
-moment own_commandingshout: not learned
-moment packwarn: not learned
-moment racial_escapeartist: not learned
-moment racial_naaru: not learned
-moment racial_stoneform: not learned
-moment racial_willtosurvive: not learned
-moment shieldslam: not learned
-moment tranq: not learned
-moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it)
-moments: class HUNTER, 25 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
-moments: class ROGUE, 9 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
-moments: class WARRIOR, 18 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
-moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet
-nobody has buffed you recently.
-not listening for requests -- |cffffd100People who ask me in chat|r is switched off.
-own buffs: 3 read, baseline 2
-pet care: -
-proximity: Nearby (about 10 yards) via CheckInteractDistance, really 8yd -- nobody measured yet
-rank for low levels: every cast named the rank that lands
-targeting: conditional=true @unit=true /targetexact=true [help] guard=yes
-thank with an emote: |cff00ff00on|r
-thank-everyone: a favour filed after Manners was left on: SKIPPED -- the deferred favour was not thanked
-thank-everyone: a hunter does not thank while feigning death: a hunter did not thank again once out of hiding
-thank-everyone: a hunter does not thank while feigning death: the thank skipped while feigning death does not say why: nil
-thank-everyone: a hunter thanks a player who buffs her, and owes nothing: /manners debug does not show a hunter's /thank: client: |cffffffffmists/classic interface=50504 build=CLIENT_BUILD project=19|r
-thank-everyone: a hunter thanks a player who buffs her, and owes nothing: a hunter's favour was not thanked:
-thank-everyone: a hunter's login watches her buffs: a hunter was not thanked for after login:
-thank-everyone: a mage with People who buff me off still thanks: with People who buff me off, the favour was not thanked
-thank-everyone: a mage with both off reads no caster: SKIPPED -- the control favour was not thanked
-thank-everyone: a mage with only the /thank reads no caster in a fight: SKIPPED -- with People who buff me on, a favour in a fight read no caster
-thank-everyone: a mage's favour is still owed, said and thanked: a mage was not told the favour is on the prompt:
-thank-everyone: a mage's favour is still owed, said and thanked: a mage's favour was not recorded as owed
-thank-everyone: a mage's favour is still owed, said and thanked: a mage's favour was not thanked
-thank-everyone: a rogue does not thank in a fight: SKIPPED -- the favour in the fight was not noticed
-thank-everyone: a rogue does not thank in an instance: SKIPPED -- the favour in the dungeon was not noticed
-thank-everyone: a rogue does not thank while stealthed: a rogue did not thank again once out of hiding
-thank-everyone: a rogue does not thank while stealthed: the thank skipped while stealthed does not say why: nil
-thank-everyone: a rogue thanks a player who buffs her, and owes nothing: /manners debug does not show a rogue's /thank: client: |cffffffffmists/classic interface=50504 build=CLIENT_BUILD project=19|r
-thank-everyone: a rogue thanks a player who buffs her, and owes nothing: a rogue's favour was not thanked:
-thank-everyone: a rogue thanks one person once in five minutes: SKIPPED -- the first favour was not thanked
-thank-everyone: a rogue with both off reads no caster: SKIPPED -- the control favour was not thanked
-thank-everyone: a rogue with only the /thank reads no caster in a fight: SKIPPED -- with People who buff me on, a favour in a fight read no caster
-thank-everyone: a rogue's login watches her buffs: a rogue was not thanked for after login:
-thank-everyone: a warrior with no shout yet thanks a player who buffs her, and owes nothing: /manners debug does not show a shoutless warrior's /thank: client: |cffffffffmists/classic interface=50504 build=CLIENT_BUILD project=19|r
-thank-everyone: a warrior with no shout yet thanks a player who buffs her, and owes nothing: a shoutless warrior's favour was not thanked:
-your own buff: nothing you cast goes on yourself alone.
-your pet: |cffffffff-|r -- out false, dead false, health ?, happiness -
 ## thank.lua
-thank: DoEmote missing is skipped silently: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: DoEmote throws is skipped silently: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: PerformEmote is the call made (beside DoEmote): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: PerformEmote is the call made (without DoEmote): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: a favour is thanked at the token it came from: SKIPPED -- the favour from nameplate2 was not noticed:
-thank: a favour nothing you cast is any use for is thanked all the same: SKIPPED -- the favour was not the useless kind:
-thank: a second thank right after Manners' own is said once a session: SKIPPED -- the favour was not thanked
-thank: a secret answer is read safely: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: a shout's favour is thanked from anybody (a party member): SKIPPED -- the favour from party1 was not noticed:
-thank: a shout's favour is thanked from anybody (a stranger): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: a thank-you can be a /moo: SKIPPED -- the favour from nameplate2 was not noticed:
-thank: a thank-you makes the emote drawn from the ones ticked: SKIPPED -- the favour from nameplate2 was not noticed:
-thank: a warrior's Battle Shout is never thanked: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: an emote the game says was restricted is not a thank: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: an emote the list does not hold is the thanks: SKIPPED -- the favour from nameplate3 was not noticed:
-thank: not in a fight, and not afterwards either: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (IsInInstance a secret): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (IsInInstance throws): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (a battleground): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (a dungeon): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (a raid): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (no IsInInstance): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not in an instance (outdoors): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (a chat API without the lockdown): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (an encounter): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (an encounter, old API): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (chat restriction activating): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (chat restriction active): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (chat restriction inactive): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (lockdown unreadable): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (messaging lockdown): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (no Chat restriction kind): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (no encounter): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (no lockdown): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: not while chat is held back (no restriction state call): SKIPPED -- the favour from nameplate1 was not noticed:
-thank: off by default, and off makes no emote: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: once per person in five minutes: SKIPPED -- the first favour was not thanked
-thank: one emote in ten seconds for anybody: SKIPPED -- the favour from nameplate2 was not noticed:
-thank: only at a token that still holds them (existence a secret): SKIPPED -- the deferred favour was not filed:
-thank: only at a token that still holds them (gone): SKIPPED -- the deferred favour was not filed:
-thank: only at a token that still holds them (handed to somebody else): SKIPPED -- the deferred favour was not filed:
-thank: only at a token that still holds them (name a secret): SKIPPED -- the deferred favour was not filed:
-thank: only at a token that still holds them (somebody else by the same name): SKIPPED -- the deferred favour was not filed:
-thank: only at a token that still holds them (still theirs): SKIPPED -- the deferred favour was not filed:
-thank: somebody you thanked yourself a moment ago is not thanked again: SKIPPED -- the favour from nameplate1 was not noticed:
-thank: the emote is the one the player chose: SKIPPED -- the favour from nameplate2 was not noticed:
-thank: the game's echoes of the thank are counted into the trail: SKIPPED -- the favour from nameplate2 was not noticed:
+thank: a favour nothing you cast is any use for is thanked all the same: SKIPPED -- the favour was not the useless kind: |cff80ff80Anna buffed you|r -- returning the favour is on the prompt
 ## thankgap-fixes.lua
 thankgap-fix: a second buffer inside the gap is thanked once the gap is over: SKIPPED -- Anna was not thanked
 thankgap-fix: a thank held by the gap is asked again once, not over and over: SKIPPED -- Cy was not thanked at T s
@@ -1586,7 +1149,6 @@ water-target: nothing is offered in a fight: SKIPPED -- nothing is offered out o
 water-target: once traded or skipped they are left alone for ten minutes: SKIPPED -- no trade is offered
 water-target: the cursor holding something, nothing goes in and nothing is dropped: SKIPPED -- no trade is offered
 ## whatif.lua
-whatif: a group member's favour, your blessing on him: a party warrior who buffed you, wearing your Might with forty minutes left, was offered might
 whatif: a group member's lapsing shout: SKIPPED -- the shouts were never noticed
 whatif: a group member's lapsing shout: a party warrior who buffed you, wearing your Fortitude with two minutes left, was not offered it
 whatif: a group member's lapsing shout: four lapsed Fortitudes from a party member in twelve minutes: 0 /thank emotes
@@ -1595,13 +1157,7 @@ whatif: a low rank is no cover: a level-20 wearing the level-12 rank was not off
 whatif: a low rank is no cover: a level-60 priest wearing Fortitude's second rank was not reminded of her own
 whatif: a low rank is no cover: a level-60 wearing Fortitude's second rank was not offered yours: nil
 whatif: a party aura is never a favour: a paladin's aura and a hunter's aspect and Trueshot with heals counted: 2 emotes, said |cff80ff80Pala buffed you|r -- returning the favour is on the prompt |  | |cff80ff80Hunt buffed you|r -- returning the favour is on the prompt
-whatif: no "buffed you" line in a battleground, an arena or a raid group (a battleground): SKIPPED -- the favour from Anna Aim was not filed:
-whatif: no "buffed you" line in a battleground, an arena or a raid group (a party outdoors): SKIPPED -- the favour from Anna Aim was not filed: |cff80ff80Anna buffed you|r -- returning the favour is on the prompt
 whatif: no "buffed you" line in a battleground, an arena or a raid group (a raid group outdoors): SKIPPED -- the favour from Raider2 Stone was not filed:
-whatif: no "buffed you" line in a battleground, an arena or a raid group (an arena): SKIPPED -- the favour from Anna Aim was not filed:
-whatif: nobody on your ignore list is thanked or offered: SKIPPED -- a favour from somebody not on the list was not filed and thanked: |cff80ff80Kind buffed you|r -- returning the favour is on the prompt
-whatif: nobody on your ignore list is thanked or offered: SKIPPED -- a passer-by missing Intellect was not offered it
-whatif: nobody on your ignore list is thanked or offered: a group member on your ignore list was not offered
 whatif: one line per person a minute: threw: whatif.lua:N: attempt to index a nil value
 ## whisper.lua
 whisper: Camelot whispers name and surname, and nothing it would misread: Munin Hugins: the spoken line is nil, wanted /w Munin Hugins Thanks for the buff, Munin Hugins.: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget

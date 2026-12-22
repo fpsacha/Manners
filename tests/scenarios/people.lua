@@ -9,6 +9,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, pressButton = H.strangers, H.freshPrompt, H.pressButton
 local clearClicks, owe, findOption = H.clearClicks, H.owe, H.findOption
 
@@ -112,11 +113,11 @@ do
 			fail(scenario, "SKIPPED -- expected three passers-by, got " .. table.concat(names, ", "))
 			return
 		end
-		if names[3] ~= "Anna Aim" then
+		if names[3] ~= full("Anna Aim") then
 			fail(scenario, "a stranger was ranked ahead of a friend or guildmate: "
 				.. table.concat(names, ", "))
 		end
-		local bert, cara = entryFor(ns, "Bert Beside"), entryFor(ns, "Cara Close")
+		local bert, cara = entryFor(ns, full("Bert Beside")), entryFor(ns, full("Cara Close"))
 		if not (bert and bert.close == "guild") then
 			fail(scenario, "the guildmate was not recognised as one: " .. tostring(bert and bert.close))
 		end
@@ -131,25 +132,25 @@ do
 		ns.db.profile.prompt.tooltip = "full"
 		if button.scripts.OnEnter then button.scripts.OnEnter(button) end
 		local tip = table.concat(Mock.tooltip, "\n")
-		if top == "Bert Beside" and not tip:find("In your guild.", 1, true) then
+		if top == full("Bert Beside") and not tip:find("In your guild.", 1, true) then
 			fail(scenario, "the tooltip over a guildmate did not say so: " .. tip)
 		end
 
 		-- Owed still outranks a friend.
-		owe(ns, "Anna Aim")
+		owe(ns, full("Anna Aim"))
 		names = order(ns)
-		if names[1] ~= "Anna Aim" then
+		if names[1] ~= full("Anna Aim") then
 			fail(scenario, "a friend was ranked ahead of somebody who buffed you: "
 				.. table.concat(names, ", "))
 		end
-		ns.owed["Anna Aim"] = nil
+		ns.owed[full("Anna Aim")] = nil
 
 		-- Switched off: the plain order, and nobody is asked.
 		ns.db.profile.priority.friends = false
 		Mock.advance(20)
 		asked = 0
 		names = order(ns)
-		if table.concat(names, ",") ~= "Anna Aim,Bert Beside,Cara Close" then
+		if table.concat(names, ",") ~= table.concat({ full("Anna Aim"), full("Bert Beside"), full("Cara Close") }, ",") then
 			fail(scenario, "with the switch off the order still moved: " .. table.concat(names, ", "))
 		end
 		if asked > 0 then
@@ -185,7 +186,7 @@ do
 		if not ns then return end
 		freshPrompt(ns, scenario)
 		local names = order(ns)
-		if table.concat(names, ",") ~= "Gus Group,Anna Aim,Zed Zealot" then
+		if table.concat(names, ",") ~= table.concat({ full("Gus Group"), full("Anna Aim"), full("Zed Zealot") }, ",") then
 			fail(scenario, "expected your group, then the friend, then the stranger: "
 				.. table.concat(names, ", "))
 		end
@@ -264,18 +265,18 @@ do
 	with(scenario, {
 		C_FriendList = {
 			GetNumFriends = function() return 1 end,
-			GetFriendInfoByIndex = function() return { name = "Bert Beside", guid = "nobody" } end,
+			GetFriendInfoByIndex = function() return { name = full("Bert Beside"), guid = "nobody" } end,
 		},
 	}, function()
 		local ns = load(scenario)
 		if not ns then return end
 		freshPrompt(ns, scenario)
-		local bert = entryFor(ns, "Bert Beside")
+		local bert = entryFor(ns, full("Bert Beside"))
 		if not (bert and bert.close == "friend") then
 			fail(scenario, "a friend on the friends list was not found by name when IsFriend"
 				.. " is missing: " .. tostring(bert and bert.close))
 		end
-		if order(ns)[1] ~= "Bert Beside" then
+		if order(ns)[1] ~= full("Bert Beside") then
 			fail(scenario, "the friend found by name was not put first")
 		end
 	end)
@@ -303,7 +304,7 @@ do
 		ns.addon:Tick()
 		local button = ns.Prompt:GetButton()
 		local armed = tostring(button:GetAttribute("macrotext1") or "")
-		if not armed:find("Anna Aim", 1, true) then
+		if not armed:find(full("Anna Aim"), 1, true) then
 			fail(scenario, "SKIPPED -- the prompt was not armed at Anna: " .. armed)
 			return
 		end
@@ -333,10 +334,10 @@ do
 		-- A plain right-click first: the skip, unchanged.
 		Mock.printed = {}
 		pressButton(ns, "RightButton")
-		if ns.IsNeverOffered("Anna Aim") then
+		if ns.IsNeverOffered(full("Anna Aim")) then
 			fail(scenario, "a plain right-click put Anna on the never-offer list")
 		end
-		if not said():find("skipping |cffffffffAnna Aim", 1, true) then
+		if not said():find("skipping |cffffffff" .. full("Anna Aim"), 1, true) then
 			fail(scenario, "a plain right-click no longer says it is skipping: " .. said())
 		end
 		if ns.pendingClick then
@@ -347,7 +348,7 @@ do
 		Mock.advance(1)
 		ns.addon:Tick()
 		local named = ns.Prompt:PanelName()
-		if named ~= "Bert Beside" then
+		if named ~= full("Bert Beside") then
 			fail(scenario, "SKIPPED -- after the skip the panel named " .. tostring(named))
 			return
 		end
@@ -358,13 +359,13 @@ do
 		if ns.pendingClick then
 			fail(scenario, "a shift-right-click filed a cast")
 		end
-		if not ns.IsNeverOffered("Bert Beside") or not ns.db.profile.never["Bert Beside"] then
+		if not ns.IsNeverOffered(full("Bert Beside")) or not ns.db.profile.never[full("Bert Beside")] then
 			fail(scenario, "a shift-right-click did not put Bert on the never-offer list")
 		end
-		if not said():find("/manners allow Bert Beside", 1, true) then
+		if not said():find("/manners allow " .. full("Bert Beside"), 1, true) then
 			fail(scenario, "the chat line did not say how to undo it: " .. said())
 		end
-		if ns.Prompt:PanelName() == "Bert Beside" then
+		if ns.Prompt:PanelName() == full("Bert Beside") then
 			fail(scenario, "Bert was still named on the panel after being put on the list")
 		end
 
@@ -373,10 +374,10 @@ do
 		Mock.advance(120)
 		wipe(ns.tried)
 		local names = table.concat(order(ns), ",")
-		if names:find("Bert Beside", 1, true) then
+		if names:find(full("Bert Beside"), 1, true) then
 			fail(scenario, "Bert was offered again once the skip ran out: " .. names)
 		end
-		if not names:find("Anna Aim", 1, true) then
+		if not names:find(full("Anna Aim"), 1, true) then
 			fail(scenario, "Anna, only skipped, never came back: " .. names)
 		end
 		noErrors(scenario, ns)
@@ -399,14 +400,14 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		freshPrompt(ns, scenario)
-		ns.NeverOffer("Anna Aim")
-		if entryFor(ns, "Anna Aim") then
+		ns.NeverOffer(full("Anna Aim"))
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- Anna was offered while on the list and owed nothing")
 		end
 
 		-- Owed, and standing in front of you.
-		owe(ns, "Anna Aim")
-		local anna = entryFor(ns, "Anna Aim")
+		owe(ns, full("Anna Aim"))
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "owed") then
 			fail(scenario, "Anna buffed you and was not offered the favour back: "
 				.. tostring(anna and anna.reason))
@@ -414,7 +415,7 @@ do
 
 		-- Owed, and gone from view: the tokenless path offers her too.
 		seen.nameplate1 = nil
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "owed") then
 			fail(scenario, "Anna buffed you and walked off, and the favour was not offered back")
 		end
@@ -429,9 +430,9 @@ do
 		end
 
 		-- Shift-right-clicked while owed: on the list, and the favour goes.
-		ns.AllowAgain("Anna Aim")
+		ns.AllowAgain(full("Anna Aim"))
 		ns.addon:Tick()
-		if ns.Prompt:PanelName() ~= "Anna Aim" then
+		if ns.Prompt:PanelName() ~= full("Anna Aim") then
 			fail(scenario, "SKIPPED -- the prompt did not name Anna: " .. tostring(ns.Prompt:PanelName()))
 			return
 		end
@@ -439,7 +440,7 @@ do
 		Mock.printed = {}
 		pressButton(ns, "RightButton")
 		shift = false
-		if ns.owed["Anna Aim"] then
+		if ns.owed[full("Anna Aim")] then
 			fail(scenario, "Anna was shift-right-clicked and is still owed, so she comes straight back")
 		end
 		if not said():find("let go", 1, true) then
@@ -447,13 +448,13 @@ do
 		end
 		Mock.advance(120)
 		wipe(ns.tried)
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "Anna was offered again after being shift-right-clicked while owed")
 		end
 
 		-- And the next favour she does you is offered as usual.
-		owe(ns, "Anna Aim")
-		anna = entryFor(ns, "Anna Aim")
+		owe(ns, full("Anna Aim"))
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "owed") then
 			fail(scenario, "a new favour from somebody on the list was not offered back")
 		end
@@ -482,15 +483,15 @@ do
 			return
 		end
 		Mock.printed = {}
-		add.set({ "neverAdd" }, "  bert    BESIDE ")
-		if entryFor(ns, "Bert Beside") then
+		add.set({ "neverAdd" }, Mock.surnames and "  bert    BESIDE " or "  bERT ")
+		if entryFor(ns, full("Bert Beside")) then
 			fail(scenario, "a name typed in another case did not keep Bert off the queue")
 		end
-		if not said():find("/manners allow bert BESIDE", 1, true) then
+		if not said():find("/manners allow " .. (Mock.surnames and "bert BESIDE" or "bERT"), 1, true) then
 			fail(scenario, "adding from the page did not say how to undo it: " .. said())
 		end
 		-- The same person again is not a second entry.
-		ns.PutOnNeverList("Bert Beside")
+		ns.PutOnNeverList(full("Bert Beside"))
 		if #ns.NeverList() ~= 1 then
 			fail(scenario, "one person went on the list twice: " .. table.concat(ns.NeverList(), ", "))
 		end
@@ -499,7 +500,7 @@ do
 		local again = load(scenario)
 		if not again then return end
 		again.addon:OnInitialize()
-		if not again.IsNeverOffered("Bert Beside") then
+		if not again.IsNeverOffered(full("Bert Beside")) then
 			fail(scenario, "the never-offer list did not survive a reload")
 		end
 		ns = again
@@ -510,15 +511,15 @@ do
 		-- /manners never lists them; /manners allow takes them off.
 		Mock.printed = {}
 		ns.addon:HandleSlash("never")
-		if not said():find("bert BESIDE", 1, true) then
+		if not said():find((Mock.surnames and "bert BESIDE" or "bERT"), 1, true) then
 			fail(scenario, "/manners never did not list who is on it: " .. said())
 		end
 		Mock.printed = {}
-		ns.addon:HandleSlash("allow Bert Beside")
-		if ns.IsNeverOffered("Bert Beside") then
+		ns.addon:HandleSlash("allow " .. full("Bert Beside"))
+		if ns.IsNeverOffered(full("Bert Beside")) then
 			fail(scenario, "/manners allow did not take Bert off the list: " .. said())
 		end
-		if not entryFor(ns, "Bert Beside") then
+		if not entryFor(ns, full("Bert Beside")) then
 			fail(scenario, "Bert taken off the list was still not offered")
 		end
 		Mock.printed = {}
@@ -528,29 +529,29 @@ do
 		end
 
 		-- The dropdown and Take them off.
-		ns.addon:HandleSlash("never Anna Aim")
+		ns.addon:HandleSlash("never " .. full("Anna Aim"))
 		local pick = findOption(ns.optionsTable, "neverPick")
 		local remove = findOption(ns.optionsTable, "neverRemove")
 		local clear = findOption(ns.optionsTable, "neverClear")
 		local values = pick and pick.values and pick.values() or {}
-		if values["Anna Aim"] ~= "Anna Aim" then
+		if values[full("Anna Aim")] ~= full("Anna Aim") then
 			fail(scenario, "the dropdown does not list Anna")
 		end
 		if not remove.disabled() and pick.get() == nil then
 			fail(scenario, "Take them off is live with nobody picked")
 		end
-		pick.set({ "neverPick" }, "Anna Aim")
+		pick.set({ "neverPick" }, full("Anna Aim"))
 		if remove.disabled() then
 			fail(scenario, "Take them off stayed disabled with Anna picked")
 		end
 		remove.func()
-		if ns.IsNeverOffered("Anna Aim") then
+		if ns.IsNeverOffered(full("Anna Aim")) then
 			fail(scenario, "Take them off left Anna on the list")
 		end
 
 		-- Clear the list.
-		ns.PutOnNeverList("Anna Aim")
-		ns.PutOnNeverList("Bert Beside")
+		ns.PutOnNeverList(full("Anna Aim"))
+		ns.PutOnNeverList(full("Bert Beside"))
 		if clear.disabled() then
 			fail(scenario, "Clear the list is disabled with two people on it")
 		end
@@ -579,8 +580,8 @@ do
 	with(scenario, {}, function()
 		for _, case in ipairs({
 			{ label = "a string", never = "banana" },
-			{ label = "junk inside", never = { [1] = true, [""] = true, ["Anna Aim"] = "yes",
-				["Bert Beside"] = true } },
+			{ label = "junk inside", never = { [1] = true, [""] = true, [full("Anna Aim")] = "yes",
+				[full("Bert Beside")] = true } },
 		}) do
 			Mock.sv = {}
 			if not H.savedProfile(scenario, function(profile)
@@ -601,7 +602,7 @@ do
 						fail(scenario, case.label .. ": a switch was left holding nonsense")
 					end
 					local list = table.concat(ns.NeverList(), ",")
-					if case.label == "junk inside" and list ~= "Bert Beside" then
+					if case.label == "junk inside" and list ~= full("Bert Beside") then
 						fail(scenario, "junk inside the list survived the repair: " .. list)
 					end
 					ns.BuildQueue()
@@ -631,7 +632,7 @@ do
 		freshPrompt(ns, scenario)
 		ns.addon:Tick()
 		local button = Mock.protect(ns.Prompt:GetButton())
-		if ns.Prompt:PanelName() ~= "Anna Aim" then
+		if ns.Prompt:PanelName() ~= full("Anna Aim") then
 			fail(scenario, "SKIPPED -- the prompt did not name Anna")
 			return
 		end
@@ -643,10 +644,10 @@ do
 		shift = true
 		pressButton(ns, "RightButton")
 		shift = false
-		ns.addon:HandleSlash("never Bert Beside")
+		ns.addon:HandleSlash("never " .. full("Bert Beside"))
 		local remove = findOption(ns.optionsTable, "neverRemove")
 		local pick = findOption(ns.optionsTable, "neverPick")
-		pick.set({ "neverPick" }, "Bert Beside")
+		pick.set({ "neverPick" }, full("Bert Beside"))
 		remove.func()
 		ns.addon:Tick()
 		Mock.advance(0.5)
@@ -656,7 +657,7 @@ do
 			fail(scenario, "the secure button was touched in a fight: "
 				.. table.concat(Mock.protectedCalls, ", "))
 		end
-		if not ns.IsNeverOffered("Anna Aim") then
+		if not ns.IsNeverOffered(full("Anna Aim")) then
 			fail(scenario, "a shift-right-click in a fight did not put Anna on the list")
 		end
 		if ns.pendingClick then
@@ -669,7 +670,7 @@ do
 		wipe(ns.tried)
 		ns.addon:Tick()
 		local armed = tostring(button:GetAttribute("macrotext1") or "")
-		if not armed:find("Bert Beside", 1, true) then
+		if not armed:find(full("Bert Beside"), 1, true) then
 			fail(scenario, "after the fight the prompt was not armed at Bert: " .. armed)
 		end
 		noErrors(scenario, ns)
@@ -706,15 +707,15 @@ do
 
 		ns.db.profile.filters.restingOnly = true
 		local names = table.concat(order(ns), ",")
-		if names ~= "Tess Target" then
+		if names ~= full("Tess Target") then
 			fail(scenario, "out in the world with the setting on, expected only the target: " .. names)
 		end
 
-		owe(ns, "Anna Aim")
-		if not entryFor(ns, "Anna Aim") then
+		owe(ns, full("Anna Aim"))
+		if not entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "somebody who buffed you was dropped for not resting")
 		end
-		ns.owed["Anna Aim"] = nil
+		ns.owed[full("Anna Aim")] = nil
 
 		resting = true
 		if #order(ns) ~= 3 then
@@ -755,10 +756,10 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		freshPrompt(ns, scenario)
-		ns.NeverOffer("Anna Aim")
-		owe(ns, "Anna Aim")
+		ns.NeverOffer(full("Anna Aim"))
+		owe(ns, full("Anna Aim"))
 		ns.addon:Tick()
-		if ns.Prompt:PanelName() ~= "Anna Aim" then
+		if ns.Prompt:PanelName() ~= full("Anna Aim") then
 			fail(scenario, "SKIPPED -- the prompt did not name Anna: " .. tostring(ns.Prompt:PanelName()))
 			return
 		end
@@ -781,7 +782,7 @@ do
 		Mock.printed = {}
 		pressButton(ns, "RightButton")
 		shift = false
-		if ns.owed["Anna Aim"] then
+		if ns.owed[full("Anna Aim")] then
 			fail(scenario, "Anna, already on the list, was shift-right-clicked and is still owed")
 		end
 		if not said():find("already on your never-offer list, and the favour they did you is let go",
@@ -795,13 +796,13 @@ do
 		-- Past the skip: she does not come back.
 		Mock.advance(ns.db.profile.timing.retryCooldown + 5)
 		wipe(ns.tried)
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "Anna came back once the skip ran out")
 		end
 
 		-- Shift-right-click on nobody owed, already listed: said, and harmless.
 		Mock.printed = {}
-		ns.PutOnNeverList("Anna Aim")
+		ns.PutOnNeverList(full("Anna Aim"))
 		if not said():find("is already on your never-offer list.", 1, true)
 			or said():find("let go", 1, true) then
 			fail(scenario, "with nothing owed the line should only say she is on the list: " .. said())
@@ -837,11 +838,11 @@ do
 		ns.db.profile.filters.requireInRange = false
 
 		local names = table.concat(order(ns), ",")
-		if names ~= "Bert Beside,Anna Aim,Cara Close" then
+		if names ~= table.concat({ full("Bert Beside"), full("Anna Aim"), full("Cara Close") }, ",") then
 			fail(scenario, "expected the friend in range, the stranger in range, then the friend"
 				.. " out of range: " .. names)
 		end
-		local cara = entryFor(ns, "Cara Close")
+		local cara = entryFor(ns, full("Cara Close"))
 		if not (cara and cara.ranged == false and cara.close == "friend") then
 			fail(scenario, "SKIPPED -- Cara was not queued as an out-of-range friend")
 		end

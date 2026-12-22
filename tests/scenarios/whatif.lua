@@ -12,6 +12,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, primeAuras, favourFrom, owe =
 	H.strangers, H.freshPrompt, H.primeAuras, H.favourFrom, H.owe
 
@@ -96,7 +97,7 @@ for _, case in ipairs({
 		else
 			Mock.groupSize = 5
 			names = { party1 = { "Anna", "Aim" } }
-			source, name = "party1", "Anna Aim"
+			source, name = "party1", full("Anna Aim")
 		end
 		Mock.nameplates = {}
 		local undo = strangers(names)
@@ -160,16 +161,16 @@ run("whatif: a group member's lapsing shout", function()
 	-- once as covered, whoever cast it (tests/scenarios/covered.lua).
 	ns.db.profile.filters.repayCovered = true
 
-	owe(ns, "Grom Axe")
-	owe(ns, "Pass Ing")
+	owe(ns, full("Grom Axe"))
+	owe(ns, full("Pass Ing"))
 	local offered = H.inQueue(ns)
-	if offered["Grom Axe"] then
+	if offered[full("Grom Axe")] then
 		fail(scenario, "a party warrior who buffed you, wearing your Fortitude with forty minutes left, was offered "
-			.. tostring(offered["Grom Axe"].buff.key) .. " as " .. tostring(offered["Grom Axe"].reason))
+			.. tostring(offered[full("Grom Axe")].buff.key) .. " as " .. tostring(offered[full("Grom Axe")].reason))
 	end
-	if offered["Pass Ing"] then
+	if offered[full("Pass Ing")] then
 		fail(scenario, "a stranger who buffed you, wearing your Fortitude with forty minutes left, was offered "
-			.. tostring(offered["Pass Ing"].buff.key) .. " as " .. tostring(offered["Pass Ing"].reason)
+			.. tostring(offered[full("Pass Ing")].buff.key) .. " as " .. tostring(offered[full("Pass Ing")].reason)
 			.. " when they already wear your buff")
 	end
 	-- Running low: a refresh is worth something.
@@ -177,7 +178,7 @@ run("whatif: a group member's lapsing shout", function()
 	ns.ForgetUnitAuras(ns.plain(UnitGUID("party1")))
 	Mock.advance(5)
 	offered = H.inQueue(ns)
-	if not (offered["Grom Axe"] and offered["Grom Axe"].reason == "owed") then
+	if not (offered[full("Grom Axe")] and offered[full("Grom Axe")].reason == "owed") then
 		fail(scenario, "a party warrior who buffed you, wearing your Fortitude with two minutes left, was not offered it")
 	end
 	wipe(ns.owed)
@@ -189,7 +190,7 @@ run("whatif: a group member's lapsing shout", function()
 	local lines = 0
 	for pull = 1, 4 do
 		local said = favourFrom(ns, "party1", 25289, 7100 + pull)
-		if said:find("Grom Axe buffed you", 1, true) then lines = lines + 1 end
+		if said:find(full("Grom Axe") .. " buffed you", 1, true) then lines = lines + 1 end
 		Mock.advance(200)
 		Mock.extraAura = false
 		ns.addon:UNIT_AURA(nil, "player")
@@ -197,7 +198,7 @@ run("whatif: a group member's lapsing shout", function()
 		ns.addon:UNIT_AURA(nil, "player")
 		Mock.advance(1)
 	end
-	if not ns.owed["Grom Axe"] and lines == 0 then
+	if not ns.owed[full("Grom Axe")] and lines == 0 then
 		fail(scenario, "SKIPPED -- the shouts were never noticed")
 	elseif lines ~= 1 then
 		fail(scenario, ("four lapsed shouts from a party member in twelve minutes: %d \"buffed you\" lines"):format(lines))
@@ -225,7 +226,7 @@ run("whatif: a group member's lapsing shout", function()
 	lines = 0
 	for round = 1, 2 do
 		local said = favourFrom(ns, "nameplate1", 1459, 7200 + round)
-		if said:find("Pass Ing buffed you", 1, true) then lines = lines + 1 end
+		if said:find(full("Pass Ing") .. " buffed you", 1, true) then lines = lines + 1 end
 		Mock.advance(400)
 	end
 	if lines ~= 2 or #emotes ~= 2 then
@@ -264,16 +265,16 @@ run("whatif: a group member's favour, your blessing on him", function()
 	freshPrompt(ns, scenario)
 	-- As above: the favour waits for your blessing to run low with the refresh on.
 	ns.db.profile.filters.repayCovered = true
-	owe(ns, "Grom Axe")
+	owe(ns, full("Grom Axe"))
 	local offered = H.inQueue(ns)
-	if offered["Grom Axe"] then
+	if offered[full("Grom Axe")] then
 		fail(scenario, "a party warrior who buffed you, wearing your Might with forty minutes left, was offered "
-			.. tostring(offered["Grom Axe"].buff.key))
+			.. tostring(offered[full("Grom Axe")].buff.key))
 	end
 	left.party1 = 120
 	ns.ForgetUnitAuras(ns.plain(UnitGUID("party1")))
 	Mock.advance(5)
-	if not H.inQueue(ns)["Grom Axe"] then
+	if not H.inQueue(ns)[full("Grom Axe")] then
 		fail(scenario, "SKIPPED -- a party warrior who buffed you, your Might running out, was not offered it")
 	end
 	guarded(scenario, ns)
@@ -316,7 +317,7 @@ run("whatif: a low rank is no cover", function()
 		return H.inQueue(ns)
 	end
 	local offered = fresh()
-	local tank = offered["Tank Big"]
+	local tank = offered[full("Tank Big")]
 	if not (tank and tank.buff.key == "fortitude" and tank.known == false) then
 		fail(scenario, "a level-60 wearing Fortitude's second rank was not offered yours: "
 			.. tostring(tank and tank.buff.key))
@@ -330,15 +331,15 @@ run("whatif: a low rank is no cover", function()
 	end
 	-- The top rank on him: covered.
 	worn.nameplate1 = { [10938] = "nameplate2" }
-	if fresh()["Tank Big"] then fail(scenario, "a level-60 wearing Fortitude's top rank was offered it again") end
+	if fresh()[full("Tank Big")] then fail(scenario, "a level-60 wearing Fortitude's top rank was offered it again") end
 	-- Level 20: the best that lands is the level-24 rank, so it covers him.
 	level = 20
 	worn.nameplate1 = { [1245] = "nameplate2" }
-	if fresh()["Tank Big"] then
+	if fresh()[full("Tank Big")] then
 		fail(scenario, "a level-20 wearing the best rank a cast could land on him was offered it again")
 	end
 	worn.nameplate1 = { [1244] = "nameplate2" }
-	if not fresh()["Tank Big"] then
+	if not fresh()[full("Tank Big")] then
 		fail(scenario, "a level-20 wearing the level-12 rank was not offered the level-24 one")
 	end
 	guarded(scenario, ns)
@@ -376,24 +377,24 @@ run("whatif: nobody on your ignore list is thanked or offered", function()
 	freshPrompt(ns, scenario)
 	ns.db.profile.prompt.thankEmote = true
 	local offered = H.inQueue(ns)
-	if not offered["Kind Soul"] then
+	if not offered[full("Kind Soul")] then
 		fail(scenario, "SKIPPED -- a passer-by missing Intellect was not offered it")
-	elseif offered["Creep Lurk"] then
-		fail(scenario, "a passer-by on your ignore list was offered " .. tostring(offered["Creep Lurk"].buff.key))
+	elseif offered[full("Creep Lurk")] then
+		fail(scenario, "a passer-by on your ignore list was offered " .. tostring(offered[full("Creep Lurk")].buff.key))
 	end
-	if not offered["Team Mate"] then
+	if not offered[full("Team Mate")] then
 		fail(scenario, "a group member on your ignore list was not offered")
 	end
 	primeAuras(ns)
 	emotes = {}
 	local said = favourFrom(ns, "nameplate1", 1459, 7301)
-	if ns.owed["Creep Lurk"] or said:find("buffed you", 1, true) or #emotes > 0 then
+	if ns.owed[full("Creep Lurk")] or said:find("buffed you", 1, true) or #emotes > 0 then
 		fail(scenario, ("somebody on your ignore list buffed you: debt %s, %d emotes, said %s")
-			:format(tostring(ns.owed["Creep Lurk"] ~= nil), #emotes, flat(said)))
+			:format(tostring(ns.owed[full("Creep Lurk")] ~= nil), #emotes, flat(said)))
 	end
 	Mock.advance(20)
 	said = favourFrom(ns, "nameplate2", 1459, 7302)
-	if not (ns.owed["Kind Soul"] and #emotes == 1) then
+	if not (ns.owed[full("Kind Soul")] and #emotes == 1) then
 		fail(scenario, "SKIPPED -- a favour from somebody not on the list was not filed and thanked: " .. flat(said))
 	end
 	-- Nobody on the list: the walk asks nothing.
@@ -430,7 +431,7 @@ run("whatif: a party aura is never a favour", function()
 		text[#text + 1] = favourFrom(ns, "party" .. math.min(i, 2), spell, 7400 + i)
 		Mock.advance(11)
 	end
-	if ns.owed["Pala Din"] or ns.owed["Hunt Er"] or #emotes > 0 or table.concat(text):find("buffed you", 1, true) then
+	if ns.owed[full("Pala Din")] or ns.owed[full("Hunt Er")] or #emotes > 0 or table.concat(text):find("buffed you", 1, true) then
 		fail(scenario, ("a paladin's aura and a hunter's aspect and Trueshot with heals counted: %d emotes, said %s")
 			:format(#emotes, flat(table.concat(text, " | "))))
 	end
@@ -494,7 +495,7 @@ run("whatif: one line per person a minute", function()
 	Mock.advance(2)
 	ns.pendingClick = nil
 	wipe(ns.tried)
-	owe(ns, "Munin Hugins")
+	owe(ns, full("Munin Hugins"))
 	ns.Prompt:InvalidateMacro()
 	ns.addon:Tick()
 	text = macro(ns)

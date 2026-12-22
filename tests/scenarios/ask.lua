@@ -11,6 +11,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, pressButton = H.strangers, H.freshPrompt, H.pressButton
 local findOption = H.findOption
 
@@ -107,7 +108,7 @@ do
 		if not entry then
 			fail(scenario, "a priest stands beside a warrior who wears no Fortitude, and nobody is asked")
 		else
-			if entry.name ~= "Anna Aim" then fail(scenario, "asked " .. tostring(entry.name)) end
+			if entry.name ~= full("Anna Aim") then fail(scenario, "asked " .. tostring(entry.name)) end
 			if entry.reason ~= "ask" then fail(scenario, "its reason is " .. tostring(entry.reason)) end
 			if not entry.buff or entry.buff.wanted ~= buff then
 				fail(scenario, "asked for " .. tostring(entry.buff and entry.buff.key) .. ", not Fortitude")
@@ -153,7 +154,7 @@ do
 		local button = ns.Prompt:GetButton()
 		if not button:IsShown() then fail(scenario, "the prompt is not up for somebody to ask") end
 		local _, spell = fortitude(ns)
-		local want = "/w Anna Aim " .. lineFor(ns, ns.Ask.LINES.moment, "Anna Aim", spell)
+		local want = "/w " .. full("Anna Aim") .. " " .. lineFor(ns, ns.Ask.LINES.moment, full("Anna Aim"), spell)
 		local ran = pressButton(ns)
 		if ran ~= want then
 			fail(scenario, "the press ran |" .. tostring(ran) .. "|, not |" .. want .. "|")
@@ -169,7 +170,7 @@ do
 		if ns.pendingClick then
 			fail(scenario, "a press that cast nothing was parked for the game to settle, as a cast is")
 		end
-		if ns.lastGave["Anna Aim"] ~= nil then
+		if ns.lastGave[full("Anna Aim")] ~= nil then
 			fail(scenario, "the ask was filed as a buff given to her")
 		end
 		-- And she is off the prompt at once: nothing is left armed to say it twice.
@@ -206,7 +207,7 @@ do
 			restoreUnits()
 			return
 		end
-		local other = first.name == "Anna Aim" and "Bram Bold" or "Anna Aim"
+		local other = first.name == full("Anna Aim") and full("Bram Bold") or full("Anna Aim")
 		-- The other priest has not been asked, and still nobody is for two minutes.
 		Mock.advance(60)
 		if asking(ns) then fail(scenario, "somebody is asked a minute after the last ask") end
@@ -262,7 +263,7 @@ do
 		Mock.inCombat = true
 		Mock.runTimers(0.1)
 		if asking(ns) then fail(scenario, "somebody is asked in a fight") end
-		if ns.Prompt.lib.FightMacro(ns.Ask.Find and { ask = true, buff = { key = "ask:fortitude" }, name = "Anna Aim" }) ~= nil then
+		if ns.Prompt.lib.FightMacro(ns.Ask.Find and { ask = true, buff = { key = "ask:fortitude" }, name = full("Anna Aim") }) ~= nil then
 			fail(scenario, "the fight's rota would hold an ask")
 		end
 		Mock.inCombat = false
@@ -346,9 +347,9 @@ do
 			return
 		end
 		-- The never-offer list.
-		ns.NeverOffer("Anna Aim")
+		ns.NeverOffer(full("Anna Aim"))
 		if asking(ns) then fail(scenario, "somebody on the never-offer list is asked") end
-		ns.AllowAgain("Anna Aim")
+		ns.AllowAgain(full("Anna Aim"))
 		if not asking(ns) then fail(scenario, "SKIPPED -- off the list again she is still not asked") end
 		-- The game's ignore list.
 		rawset(_G, "C_FriendList", {
@@ -377,7 +378,7 @@ do
 		if asking(ns) then fail(scenario, "somebody who is not to be disturbed is asked") end
 		rawset(_G, "UnitIsDND", nil)
 		-- A right-click's "not now".
-		ns.BlockPerson("Anna Aim", 30)
+		ns.BlockPerson(full("Anna Aim"), 30)
 		if asking(ns) then fail(scenario, "somebody skipped with a right-click is asked") end
 		Mock.advance(31)
 		if not asking(ns) then fail(scenario, "with every reason gone she is still not asked") end
@@ -714,11 +715,11 @@ do
 				ns.Prompt:InvalidateMacro()
 				local entry = asking(ns)
 				local macro = entry and ns.Ask.MacroFor(entry)
-				local want = "/w Anna Aim " .. lineFor(ns, template, "Anna Aim", spell)
+				local want = "/w " .. full("Anna Aim") .. " " .. lineFor(ns, template, full("Anna Aim"), spell)
 				if macro ~= want then fail(scenario, key .. ": |" .. tostring(macro) .. "|, not |" .. want .. "|") end
 				db.ask.channel = "SAY"
 				macro = entry and ns.Ask.MacroFor(entry)
-				want = "/say " .. lineFor(ns, template, "Anna Aim", spell)
+				want = "/say " .. lineFor(ns, template, full("Anna Aim"), spell)
 				if macro ~= want then fail(scenario, key .. " in /say: |" .. tostring(macro) .. "|, not |" .. want .. "|") end
 			end
 		end
@@ -774,7 +775,7 @@ do
 		local _, spell = fortitude(ns)
 		local filled = {}
 		-- Anna Aim on a client with surnames, Anna on the others.
-		for _, who in ipairs({ "Anna Aim", "Anna" }) do
+		for _, who in ipairs({ full("Anna Aim"), "Anna" }) do
 			for _, text in ipairs(pool) do filled["/w " .. who .. " " .. lineFor(ns, text, who, spell)] = true end
 		end
 		-- One line for this person, kept from repaint to repaint: what the
@@ -1028,7 +1029,7 @@ do
 		local macro = ns.Prompt:GetButton():GetAttribute("macrotext1")
 		local lines = ns.Prompt:ClickSummary(ns.Prompt:Showing() or entry)
 		local text = table.concat(lines, "\n")
-		local said = type(macro) == "string" and macro:match("^/w Anna Aim (.+)$")
+		local said = type(macro) == "string" and macro:match("^/w " .. full("Anna Aim") .. " (.+)$")
 		if not said then
 			fail(scenario, "the button holds |" .. tostring(macro) .. "|")
 		elseif not text:find(said, 1, true) then

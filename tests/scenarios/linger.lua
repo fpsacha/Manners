@@ -20,10 +20,11 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, pressButton, owe = H.strangers, H.freshPrompt, H.pressButton, H.owe
 local knowShout = H.knowShout
 
-local ANNA, BERT, ZED = "Anna Aim", "Bert Beside", "Zed Far"
+local ANNA, BERT, ZED = full("Anna Aim"), full("Bert Beside"), "Zed Far"
 
 -- Globals a scenario below replaces for its own length, and puts back. The
 -- spellbook pair is knowShout's, which Mock.reset does not own.
@@ -163,7 +164,7 @@ do
 		end
 		if not (shown(ns) and ns.Prompt:PanelName() == ANNA) then
 			fail(scenario, "the prompt came down seconds after the cursor left the stranger it offered")
-		elseif not macroOf(ns):find("/target Anna Aim", 1, true) then
+		elseif not macroOf(ns):find("/target " .. full("Anna Aim"), 1, true) then
 			fail(scenario, "the prompt stayed up but its macro no longer reaches Anna: "
 				.. oneLine(macroOf(ns)))
 		end
@@ -236,7 +237,7 @@ Mock.reset()
 -- targeted as "Anna"), and the press itself lets them go: the retry cooldown
 -- it writes is a verdict, and the prompt moves on at once.
 for _, case in ipairs({
-	{ label = "Camelot", flavour = nil, target = "/target Anna Aim\n", name = ANNA },
+	{ label = "Camelot", flavour = nil, target = "/target " .. full("Anna Aim") .. "\n", name = ANNA },
 	{ label = "another realm on retail", flavour = "mainline", target = "/target Anna\n", name = "Anna-Aim" },
 }) do
 	Mock.reset()
@@ -604,7 +605,7 @@ do
 		if held > 40 then
 			fail(scenario, "the passers-by remembered grew past forty: " .. held)
 		end
-		if not ns.passersBy["New Comer"] then
+		if not ns.passersBy[full("New Comer")] then
 			fail(scenario, "somebody new was not remembered in a full crowd")
 		end
 		if ns.passersBy["P1 Crowd"] then
@@ -645,12 +646,12 @@ do
 			fail(scenario, "the prompt came down under the cursor as the queue emptied")
 			return
 		end
-		if not macroOf(ns):find("/target Anna Aim", 1, true) then
+		if not macroOf(ns):find("/target " .. full("Anna Aim"), 1, true) then
 			fail(scenario, "the prompt held under the cursor was disarmed: " .. oneLine(macroOf(ns)))
 		end
 		local ran = tostring(pressButton(ns, "LeftButton") or "")
 		-- The press resolves it: retired, the panel lets go under the cursor.
-		if not ran:find("/target Anna Aim", 1, true) then
+		if not ran:find("/target " .. full("Anna Aim"), 1, true) then
 			fail(scenario, "a press on the prompt held under the cursor did not cast at Anna: "
 				.. oneLine(ran))
 		end
@@ -731,7 +732,7 @@ do
 		end
 		if ns.Prompt:PanelName() ~= ANNA then
 			fail(scenario, "a passer-by no better took the panel from under the cursor")
-		elseif not macroOf(ns):find("Anna Aim", 1, true) then
+		elseif not macroOf(ns):find(full("Anna Aim"), 1, true) then
 			fail(scenario, "the panel held Anna under the cursor with its macro aimed elsewhere: "
 				.. oneLine(macroOf(ns)))
 		end
@@ -871,10 +872,10 @@ for _, case in ipairs({ { label = "with Bert waiting", bert = true }, { label = 
 		Mock.inCombat = true
 		Mock.runTimers(0.1)
 		local frozen = macroOf(ns)
-		if frozen:find("Anna Aim", 1, true) then
+		if frozen:find(full("Anna Aim"), 1, true) then
 			fail(scenario, "the fight froze the macro at the person only the cursor was holding: "
 				.. oneLine(frozen))
-		elseif case.bert and not frozen:find("Bert Beside", 1, true) then
+		elseif case.bert and not frozen:find(full("Bert Beside"), 1, true) then
 			fail(scenario, "the fight froze a macro that is not Bert's, though only he was in the queue: "
 				.. oneLine(frozen))
 		end

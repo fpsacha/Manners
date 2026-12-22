@@ -11,6 +11,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, owe, pressButton = H.strangers, H.freshPrompt, H.owe, H.pressButton
 
 local TOUCHED = { "IsSpellKnown", "IsPlayerSpell", "C_Spell", "C_Item", "GetItemCount", "C_Container",
@@ -153,12 +154,12 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- Anna is offered before she asks for anything")
 			return
 		end
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy) then
 			fail(scenario, "asking for water did not put Anna on the prompt for it")
 			return
@@ -188,14 +189,14 @@ do
 		if ns.pendingClick then
 			fail(scenario, "the press parked a click for the settle, as if a buff were on its way to her")
 		end
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "the conjure is offered again the moment after it was pressed")
 		end
 
 		-- The water lands in the bags: the next offer is the trade.
 		w.bags[8079] = 20
 		Mock.advance(1)
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy and anna.courtesy.stage == "trade") then
 			fail(scenario, "with water in the bags the offer is not the trade")
 			return
@@ -208,7 +209,7 @@ do
 		end
 		ns.Prompt:Refresh()
 		ran = pressButton(ns)
-		if not (ran and ran:find("^/target Anna Aim\n/trade")) or ran:find("/cast", 1, true) then
+		if not (ran and ran:find("^/target " .. full("Anna Aim") .. "\n/trade")) or ran:find("/cast", 1, true) then
 			fail(scenario, "the trade press ran " .. tostring(ran and ran:gsub("\n", " / ")))
 		end
 		if ns.Prompt.state.barText ~= nil then
@@ -226,7 +227,7 @@ do
 		if w.accepted then fail(scenario, "Manners accepted the trade") end
 		if #ns.standingRequests ~= 0 then fail(scenario, "the request still stands after the trade opened") end
 		Mock.advance(10)
-		if entryFor(ns, "Anna Aim") then fail(scenario, "she is offered water again after the trade") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "she is offered water again after the trade") end
 		noErrors(scenario, ns)
 	end)
 	restoreUnits()
@@ -243,7 +244,7 @@ with(scenario, w.globals, function()
 	local ns = load(scenario)
 	if not ns then return end
 	ready(ns, scenario, { "courtesyRefresh" })
-	hear(ns, "CHAT_MSG_WHISPER", "buff pls", "Anna Aim", "Player-1-nameplate1")
+	hear(ns, "CHAT_MSG_WHISPER", "buff pls", full("Anna Aim"), "Player-1-nameplate1")
 	ns.Courtesy.Suspend()
 	if not ns.RequestStanding(GetTime()) then
 		fail(scenario, "suspending Services removed the ordinary buff request")
@@ -278,8 +279,8 @@ do
 			{ "water and food pls", "courtesy:water" }, { "water and food", "courtesy:water" },
 		}
 		for _, ask in ipairs(asks) do
-			hear(ns, "CHAT_MSG_PARTY", ask[1], "Anna Aim", "Player-1-party1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_PARTY", ask[1], full("Anna Aim"), "Player-1-party1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if not (anna and anna.courtesy and anna.courtesy.key == ask[2]) then
 				fail(scenario, ("%q was not heard as %s (%s)"):format(ask[1], ask[2],
 					tostring(anna and anna.courtesy and anna.courtesy.key or anna and anna.buff.key)))
@@ -292,8 +293,8 @@ do
 			"org pls", "uc?", "port pls", "portal to stormwind pls", "port to thunder bluff pls",
 			"hs pls", "summon pls", "the portal to org is over there",
 		}) do
-			hear(ns, "CHAT_MSG_PARTY", text, "Anna Aim", "Player-1-party1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_PARTY", text, full("Anna Aim"), "Player-1-party1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if anna then
 				fail(scenario, ("%q put Anna on the prompt for %s"):format(text, tostring(anna.buff.key)))
 			end
@@ -317,26 +318,26 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
 		local request = ns.standingRequests[1]
 		if not (request and request.keys["courtesy:water"]) then
 			fail(scenario, "SKIPPED -- the request was not kept under the courtesy's own key")
 			return
 		end
 		if request.keys.intellect then fail(scenario, "water pls was kept as a request for Arcane Intellect") end
-		local pool = ns.AskedFor("nameplate1", "Anna Aim", GetTime(), ns.CastableBuffs(), nil)
+		local pool = ns.AskedFor("nameplate1", full("Anna Aim"), GetTime(), ns.CastableBuffs(), nil)
 		if pool then fail(scenario, "water pls reads to the walk as a request for a buff") end
 		Mock.advance(61)
 
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.buff.key == "intellect" and not anna.courtesy) then
 			fail(scenario, "int pls was not offered as Arcane Intellect (" .. tostring(anna and anna.buff.key) .. ")")
 		end
 		Mock.advance(61)
 
-		hear(ns, "CHAT_MSG_SAY", "buff pls", "Anna Aim", "Player-1-nameplate1")
-		anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "buff pls", full("Anna Aim"), "Player-1-nameplate1")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.buff.key == "intellect" and not anna.courtesy) then
 			fail(scenario, "buff pls was not offered as a buff (" .. tostring(anna and anna.buff.key) .. ")")
 		end
@@ -369,14 +370,14 @@ do
 			end
 			if not listed then fail(scenario, key .. " is not put back by the page's reset") end
 		end
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		if entryFor(ns, "Anna Aim") then fail(scenario, "water is offered with its switch off") end
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "water is offered with its switch off") end
 		if #ns.standingRequests ~= 0 then fail(scenario, "water pls was kept as a request with its switch off") end
 		-- Nor with another courtesy ticked: with none on, nothing listens for
 		-- any of them, whatever each one's own switch says.
 		db.sources.courtesyPortals = true
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		if #ns.standingRequests ~= 0 or entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		if #ns.standingRequests ~= 0 or entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "with only portals ticked, water pls was taken as a request for water")
 		end
 		db.sources.courtesyPortals = false
@@ -406,15 +407,15 @@ do
 		-- An old profile's one switch for water and food.
 		db.sources.courtesyRefresh = true
 		ns.Courtesy.Forget()
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy) then fail(scenario, "water is not offered once its switch is ticked") end
 		-- Switched off again while she waits, with portals on beside it and then
 		-- with nothing on: the offer goes.
 		db.sources.courtesyRefresh, db.sources.courtesyPortals = false, true
-		if entryFor(ns, "Anna Aim") then fail(scenario, "water is still offered after its switch was turned off, with portals on") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "water is still offered after its switch was turned off, with portals on") end
 		db.sources.courtesyPortals = false
-		if entryFor(ns, "Anna Aim") then fail(scenario, "water is still offered after its switch was turned off") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "water is still offered after its switch was turned off") end
 		noErrors(scenario, ns)
 	end)
 	restoreUnits()
@@ -434,8 +435,8 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyPortals" })
-		hear(ns, "CHAT_MSG_PARTY", "port to org pls", "Anna Aim", "Player-1-party1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_PARTY", "port to org pls", full("Anna Aim"), "Player-1-party1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy and anna.courtesy.stage == "cast") then
 			fail(scenario, "SKIPPED -- the party member's portal is not offered")
 			return
@@ -458,8 +459,8 @@ do
 
 		-- No rune: nothing offered, and the check-up says why.
 		w.bags[17032] = 0
-		hear(ns, "CHAT_MSG_PARTY", "port to org pls", "Anna Aim", "Player-1-party1")
-		if entryFor(ns, "Anna Aim") then fail(scenario, "the portal is offered with no Rune of Portals in the bags") end
+		hear(ns, "CHAT_MSG_PARTY", "port to org pls", full("Anna Aim"), "Player-1-party1")
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "the portal is offered with no Rune of Portals in the bags") end
 		local said = table.concat(ns.RequestLines(), "\n")
 		if not said:find("|r for a portal to Orgrimmar (", 1, true) then
 			fail(scenario, "the check-up's line for the request does not say what was asked for: " .. said)
@@ -471,8 +472,8 @@ do
 		w.bags[17032] = 2
 
 		-- Somebody outside the group asks: not offered.
-		hear(ns, "CHAT_MSG_SAY", "port to org pls", "Bert Beside", "Player-1-nameplate1")
-		if entryFor(ns, "Bert Beside") then fail(scenario, "a passer-by is offered a portal") end
+		hear(ns, "CHAT_MSG_SAY", "port to org pls", full("Bert Beside"), "Player-1-nameplate1")
+		if entryFor(ns, full("Bert Beside")) then fail(scenario, "a passer-by is offered a portal") end
 		said = table.concat(ns.RequestLines(), "\n")
 		if not said:find("not in your party or raid", 1, true) then
 			fail(scenario, "the check-up does not say he is outside the group: " .. said)
@@ -497,8 +498,8 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyHealthstones" })
-		hear(ns, "CHAT_MSG_SAY", "hs pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "hs pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy and anna.courtesy.stage == "conjure") then
 			fail(scenario, "SKIPPED -- the healthstone is not offered as a create")
 			return
@@ -516,7 +517,7 @@ do
 		-- The stone the talent improves is one of three ids: any of them is it.
 		w.bags[6265], w.bags[19013] = 0, 1
 		Mock.advance(1)
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy and anna.courtesy.stage == "trade" and anna.courtesy.item == 19013) then
 			fail(scenario, "the improved stone in the bags is not offered as the trade")
 			return
@@ -531,7 +532,7 @@ do
 		if w.trade[1] or #w.picked > 0 then fail(scenario, "the stone was put in a trade with somebody else") end
 		if #ns.standingRequests ~= 1 then fail(scenario, "a trade with somebody else answered her request") end
 		Mock.advance(9)
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy and anna.courtesy.stage == "trade") then
 			fail(scenario, "she is not offered the trade again after it opened with somebody else")
 			return
@@ -565,14 +566,14 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesySummons", "courtesyHealthstones" })
-		hear(ns, "CHAT_MSG_PARTY", "summon pls", "Anna Aim", "Player-1-party1")
-		if entryFor(ns, "Anna Aim") then fail(scenario, "a summon is offered with no Soul Shard in the bags") end
+		hear(ns, "CHAT_MSG_PARTY", "summon pls", full("Anna Aim"), "Player-1-party1")
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "a summon is offered with no Soul Shard in the bags") end
 		local said = table.concat(ns.RequestLines(), "\n")
 		if not said:find("a summon", 1, true) or not said:find("in your bags", 1, true) then
 			fail(scenario, "the check-up does not say the shard is missing: " .. said)
 		end
 		w.bags[6265] = 3
-		local anna = entryFor(ns, "Anna Aim")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy and anna.courtesy.stage == "summon") then
 			fail(scenario, "SKIPPED -- the summon is not offered with a shard in the bags")
 			return
@@ -582,7 +583,7 @@ do
 		end
 		ns.Prompt:Refresh()
 		local ran = pressButton(ns)
-		if ran ~= "/target Anna Aim\n/cast Ritual of Summoning" then
+		if ran ~= "/target " .. full("Anna Aim") .. "\n/cast Ritual of Summoning" then
 			fail(scenario, "the summon press ran " .. tostring(ran and ran:gsub("\n", " / ")))
 		end
 		ns.Courtesy.OnEvent(nil, "UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 698)
@@ -591,14 +592,14 @@ do
 
 		-- A stone with no shard: nothing to create it with.
 		w.bags[6265] = 0
-		hear(ns, "CHAT_MSG_PARTY", "hs pls", "Anna Aim", "Player-1-party1")
-		if entryFor(ns, "Anna Aim") then fail(scenario, "a healthstone is offered with no shard to make it") end
+		hear(ns, "CHAT_MSG_PARTY", "hs pls", full("Anna Aim"), "Player-1-party1")
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "a healthstone is offered with no shard to make it") end
 		Mock.advance(61)
 		w.bags[6265] = 3
 
 		-- Somebody outside the group cannot be summoned.
-		hear(ns, "CHAT_MSG_SAY", "summon pls", "Bert Beside", "Player-1-nameplate1")
-		if entryFor(ns, "Bert Beside") then fail(scenario, "a passer-by is offered a summon") end
+		hear(ns, "CHAT_MSG_SAY", "summon pls", full("Bert Beside"), "Player-1-nameplate1")
+		if entryFor(ns, full("Bert Beside")) then fail(scenario, "a passer-by is offered a summon") end
 		noErrors(scenario, ns)
 	end)
 	restoreUnits()
@@ -617,7 +618,7 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		hear(ns, "CHAT_MSG_WHISPER", "water pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_WHISPER", "water pls", full("Anna Aim"), "Player-1-nameplate1")
 		ns.Prompt:Refresh()
 		local button = ns.Prompt:GetButton()
 		local armed = button:GetAttribute("macrotext1")
@@ -636,7 +637,7 @@ do
 			if entry.courtesy then fail(scenario, "the fight's rota was handed a courtesy") end
 		end
 		Mock.inCombat = true
-		if entryFor(ns, "Anna Aim") then fail(scenario, "a courtesy is offered in a fight") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "a courtesy is offered in a fight") end
 		local said = table.concat(ns.RequestLines(), "\n")
 		if not said:find("never in a fight", 1, true) then
 			fail(scenario, "the check-up does not say the fight holds it: " .. said)
@@ -644,12 +645,12 @@ do
 		-- The fight over, the request held through it is offered again.
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
-		local anna = entryFor(ns, "Anna Aim")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy) then fail(scenario, "the request held through the fight is not offered after it") end
 		-- A fight the pull's event never announced (a /reload in the middle of
 		-- one): the lockdown alone holds it.
 		Mock.inCombat = true
-		if entryFor(ns, "Anna Aim") then fail(scenario, "a courtesy is offered in a fight nothing announced") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "a courtesy is offered in a fight nothing announced") end
 		Mock.inCombat = false
 		noErrors(scenario, ns)
 	end)
@@ -670,8 +671,8 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy) then
 			fail(scenario, "SKIPPED -- water is not offered")
 			return
@@ -688,7 +689,7 @@ do
 		-- Rank 3's water in the bags is what goes to them.
 		w.bags[2136] = 10
 		Mock.advance(1)
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy.stage == "trade" and anna.courtesy.item == 2136) then
 			fail(scenario, "the water that suits them is not what the trade holds ("
 				.. tostring(anna and anna.courtesy.item) .. ")")
@@ -712,23 +713,23 @@ do
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
 		ns.db.profile.sources.strangers = true
-		local before = entryFor(ns, "Anna Aim")
+		local before = entryFor(ns, full("Anna Aim"))
 		if not (before and before.reason == "nearby") then
 			fail(scenario, "SKIPPED -- Anna is not offered Intellect as a passer-by")
 			return
 		end
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
 		local count, anna = 0, nil
 		for _, entry in ipairs(ns.BuildQueue()) do
-			if entry.name == "Anna Aim" then count, anna = count + 1, entry end
+			if entry.name == full("Anna Aim") then count, anna = count + 1, entry end
 		end
 		if count ~= 1 then fail(scenario, "Anna is in the queue " .. count .. " times") end
 		if not (anna and anna.courtesy) then fail(scenario, "the water she asked for did not take the passer-by's place") end
 
-		owe(ns, "Anna Aim")
+		owe(ns, full("Anna Aim"))
 		count, anna = 0, nil
 		for _, entry in ipairs(ns.BuildQueue()) do
-			if entry.name == "Anna Aim" then count, anna = count + 1, entry end
+			if entry.name == full("Anna Aim") then count, anna = count + 1, entry end
 		end
 		if count ~= 1 then fail(scenario, "owed a favour, Anna is in the queue " .. count .. " times") end
 		if not (anna and anna.reason == "owed" and not anna.courtesy) then
@@ -761,9 +762,9 @@ do
 			fail(scenario, "SKIPPED -- the mage still has a buff to give")
 			return
 		end
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
 		local queue, verdicts = ns.BuildQueue()
-		if not (queue[1] and queue[1].courtesy and queue[1].name == "Anna Aim") then
+		if not (queue[1] and queue[1].courtesy and queue[1].name == full("Anna Aim")) then
 			fail(scenario, "with no buff to give, the water she asked for is not offered")
 		end
 		if verdicts == true then fail(scenario, "the queue was handed back as refused for your own state") end
@@ -890,8 +891,8 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.courtesy) then
 			fail(scenario, "SKIPPED -- water is not offered")
 			return
@@ -901,14 +902,14 @@ do
 			fail(scenario, "the conjure's tooltip reads: " .. lines)
 		end
 		w.bags[8079] = 20
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		lines = table.concat(ns.Prompt:ClickSummary(anna, ns.Prompt.state), "\n")
 		if not lines:find("opens a trade", 1, true) or not lines:find("accepting the trade is yours", 1, true) then
 			fail(scenario, "the trade's tooltip reads: " .. lines)
 		end
 		ns.Prompt:Refresh()
 		pressButton(ns, "RightButton")
-		if entryFor(ns, "Anna Aim") then fail(scenario, "a right-click did not skip whoever asked") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "a right-click did not skip whoever asked") end
 		noErrors(scenario, ns)
 	end)
 	restoreUnits()
@@ -928,15 +929,15 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Bert Beside", "Player-1-target")
-		if not (entryFor(ns, "Anna Aim") and entryFor(ns, "Bert Beside")) then
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Anna Aim"), "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "water pls", full("Bert Beside"), "Player-1-target")
+		if not (entryFor(ns, full("Anna Aim")) and entryFor(ns, full("Bert Beside"))) then
 			fail(scenario, "SKIPPED -- resting with the rule off, the two who asked are not both offered")
 			return
 		end
 		ns.db.profile.filters.quietInTowns = true
-		if entryFor(ns, "Anna Aim") then fail(scenario, "a courtesy is offered in a city with the rule on") end
-		if not entryFor(ns, "Bert Beside") then fail(scenario, "your own target is held back by the city rule") end
+		if entryFor(ns, full("Anna Aim")) then fail(scenario, "a courtesy is offered in a city with the rule on") end
+		if not entryFor(ns, full("Bert Beside")) then fail(scenario, "your own target is held back by the city rule") end
 		local said = table.concat(ns.RequestLines(), "\n")
 		if not said:find("held back in a city or an inn", 1, true) then
 			fail(scenario, "the check-up does not say the city rule holds it: " .. said)

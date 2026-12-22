@@ -10,8 +10,9 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 
-local MUNIN = "Munin Hugins"
+local MUNIN = full("Munin Hugins")
 
 local function guarded(scenario, ns)
 	for _, e in ipairs(ns.errors or {}) do
@@ -179,14 +180,14 @@ do
 		ns.addon:Tick()
 		local before = macro(ns)
 		local queue = H.inQueue(ns)
-		if not (queue[MUNIN] and queue["Ejp Ejp"]) then
+		if not (queue[MUNIN] and queue[full("Ejp Ejp")]) then
 			fail(scenario, "SKIPPED -- the queue did not hold both of them")
 		elseif not (speaks(before) and before:find(MUNIN, 1, true)) then
 			fail(scenario, "SKIPPED -- Munin was not armed with the line: " .. flat(before))
 		else
 			Mock.rangeByUnit = { nameplate1 = false }
 			local after = H.inQueue(ns)
-			if after[MUNIN] or not after["Ejp Ejp"] then
+			if after[MUNIN] or not after[full("Ejp Ejp")] then
 				fail(scenario, "SKIPPED -- the queue did not drop Munin and keep Ejp")
 			else
 				local ran = H.pressButton(ns)
@@ -440,7 +441,7 @@ end
 -- anything". Out of combat the line now goes in only for a press known to
 -- land: a token naming him now, alive, in reach, the cooldowns over, the spell
 -- usable. The cast itself goes out either way.
-local WEIRBEARD = "Weirbeard Jenkins"
+local WEIRBEARD = full("Weirbeard Jenkins")
 local SECOND_OPINION = "The Light already likes you, {name}. Consider this a second opinion."
 
 -- A passer-by session, nobody owed: `units` says who holds which token, and
@@ -712,7 +713,7 @@ do
 				{ "his token recycled to Ejp Ejp, him on another", WEIRBEARD, "nameplate1", "nameplate2" },
 				{ "his own token", WEIRBEARD, "nameplate2", "nameplate2" },
 				{ "no token to start from", WEIRBEARD, nil, "nameplate2" },
-				{ "another Weirbeard, targeted", "Weirbeard Smith", "nameplate2", "target" },
+				{ "another Weirbeard, targeted", full("Weirbeard Smith"), "nameplate2", "target" },
 				{ "a first name alone", "Weirbeard", nil, nil },
 				{ "somebody no token holds", MUNIN, "nameplate2", nil },
 			}
@@ -1069,7 +1070,7 @@ local function heldOverEjp(scenario)
 		{ target = { "Weirbeard", "Jenkins" }, nameplate2 = { "Ejp", "Ejp" } })
 	if not ns then return nil end
 	local queue = H.inQueue(ns)
-	if not (queue[WEIRBEARD] and queue["Ejp Ejp"] and speaks(macro(ns))
+	if not (queue[WEIRBEARD] and queue[full("Ejp Ejp")] and speaks(macro(ns))
 		and macro(ns):find(WEIRBEARD, 1, true)) then
 		fail(scenario, "SKIPPED -- Weirbeard was not armed with the line ahead of Ejp: " .. flat(macro(ns)))
 		guarded(scenario, ns)
@@ -1079,7 +1080,7 @@ local function heldOverEjp(scenario)
 	local uncover = coverOne("target", 23028)
 	ns.ForgetUnitAuras(UnitGUID("target"))
 	queue = H.inQueue(ns)
-	if queue[WEIRBEARD] or not queue["Ejp Ejp"] then
+	if queue[WEIRBEARD] or not queue[full("Ejp Ejp")] then
 		fail(scenario, "SKIPPED -- the queue did not drop Weirbeard and keep Ejp")
 		uncover()
 		guarded(scenario, ns)

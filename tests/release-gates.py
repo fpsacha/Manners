@@ -266,7 +266,7 @@ broken = rule_breaks()
 for said, fault in (("a.yml:3: c/branch@master is not pinned", "an action that follows a branch was accepted"),
                     ("a.lua:1: a list of looks by hand", "a list of looks that leaves some out was accepted"),
                     ("Core.lua:1: names Prompt/Gone.lua", "a comment naming a file that is not there was accepted"),
-                    ("tbc.txt: 1040 failures", "a baseline that grew was accepted")):
+                    ("tbc.txt: %d failures" % (project_rules.CEILING["tbc"] + 1), "a baseline that grew was accepted")):
     if not any(said in line for line in broken):
         failures.append(fault)
 if len(broken) > 4:

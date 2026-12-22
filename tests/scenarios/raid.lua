@@ -10,6 +10,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, owe, findOption = H.strangers, H.freshPrompt, H.owe, H.findOption
 
 local TOUCHED = { "UnitIsDeadOrGhost", "UnitInParty", "UnitInRaid", "UnitIsVisible",
@@ -47,7 +48,7 @@ end
 
 -- A party of four and one favour owed to somebody no token reaches, who comes
 -- ahead of the whole group on an ordinary day.
-local ANNA, BERT, CARA, DORA, ZED = "Anna Aim", "Bert Beside", "Cara Close", "Dora Deep", "Zed Far"
+local ANNA, BERT, CARA, DORA, ZED = full("Anna Aim"), full("Bert Beside"), full("Cara Close"), full("Dora Deep"), "Zed Far"
 local function partyNames()
 	return { party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" },
 		party3 = { "Cara", "Close" }, party4 = { "Dora", "Deep" } }
@@ -279,7 +280,7 @@ do
 		names.party1 = { "Eve", "Even" }
 		dead.party1 = nil
 		ns.addon:Tick()
-		local eve = entryFor(ns, "Eve Even")
+		local eve = entryFor(ns, full("Eve Even"))
 		if not eve then
 			fail(scenario, "SKIPPED -- Eve was not offered at all")
 		elseif eve.sweep ~= nil then
@@ -296,7 +297,7 @@ do
 		ns.addon:Tick()
 		dead.party1, dead.party2 = nil, nil
 		ns.addon:Tick()
-		for _, who in ipairs({ "Eve Even", BERT }) do
+		for _, who in ipairs({ full("Eve Even"), BERT }) do
 			local entry = entryFor(ns, who)
 			if not (entry and entry.sweep == "revived") then
 				fail(scenario, who .. " stood up under a token another dead member held and was not put first")
@@ -314,7 +315,7 @@ do
 		ns.addon:Tick()
 		dead.party1, dead.party2, feigning.party1 = nil, nil, nil
 		ns.addon:Tick()
-		local hunter, other = entryFor(ns, "Eve Even"), entryFor(ns, BERT)
+		local hunter, other = entryFor(ns, full("Eve Even")), entryFor(ns, BERT)
 		if not (hunter and other) then
 			fail(scenario, "SKIPPED -- the hunter and the member beside him were not both offered")
 		elseif hunter.sweep ~= nil then
@@ -380,7 +381,7 @@ do
 		end
 		local offered = {}
 		for _, name in ipairs(order(ns)) do offered[name] = true end
-		if offered["Raider7 Stone"] then
+		if offered[full("Raider7 Stone")] then
 			fail(scenario, "a raid member outside your raid groups was offered")
 		end
 		if not offered["Raider3 Stone"] then
@@ -390,7 +391,7 @@ do
 		-- The same member under the cursor, reached before their raid token:
 		-- the group is asked of UnitInRaid, since mouseover carries no number.
 		names.mouseover = { "Raider7", "Stone" }
-		if entryFor(ns, "Raider7 Stone") then
+		if entryFor(ns, full("Raider7 Stone")) then
 			fail(scenario, "a raid member outside your raid groups was offered under the mouse")
 		end
 		names.mouseover = nil
@@ -405,15 +406,15 @@ do
 
 		-- Through their token: the fallback for a favour nobody can see would
 		-- offer them anyway, with nothing measured.
-		owe(ns, "Raider7 Stone")
-		local raider7 = entryFor(ns, "Raider7 Stone")
+		owe(ns, full("Raider7 Stone"))
+		local raider7 = entryFor(ns, full("Raider7 Stone"))
 		if not (raider7 and raider7.unit) then
 			fail(scenario, "a favour owed by somebody outside your raid groups was not offered")
 		end
-		ns.owed["Raider7 Stone"] = nil
+		ns.owed[full("Raider7 Stone")] = nil
 
 		names.target = { "Raider8", "Stone" }
-		if not entryFor(ns, "Raider8 Stone") then
+		if not entryFor(ns, full("Raider8 Stone")) then
 			fail(scenario, "your target in another raid group was not offered")
 		end
 		names.target = nil
@@ -435,7 +436,7 @@ do
 		Mock.printed = {}
 
 		option.set(nil, 2, true)
-		if ns.db.profile.filters.skipRaidGroups[2] ~= nil or not entryFor(ns, "Raider7 Stone") then
+		if ns.db.profile.filters.skipRaidGroups[2] ~= nil or not entryFor(ns, full("Raider7 Stone")) then
 			fail(scenario, "ticking group 2 again did not bring its members back")
 		end
 

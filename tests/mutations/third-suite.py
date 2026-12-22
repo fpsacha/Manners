@@ -114,3 +114,10 @@ mutate("Core.lua",
        "\t\tif false then\n",
        "third-suite: every scan walks the hundreds of things a bag may hold",
        expect="calls of the addon's own functions per scan, over the budget", script=S)
+
+# ------------------------------------------------ the people off WoW Forever
+mutate("tests/scenarios.lua",
+       "\treturn Mock.surnames and name or (name:match(\"^%S+\"))\n",
+       "\treturn name\n",
+       "third-suite: a scenario's people keep two names on every client",
+       expect="third-suite: a person has one name off WoW Forever", script=S)

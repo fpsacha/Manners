@@ -10,6 +10,7 @@
 
 local dir, H = ...
 local fail, load = H.fail, H.load
+local full = H.full
 local strangers, freshPrompt, owe = H.strangers, H.freshPrompt, H.owe
 local pressAndSend, findOption = H.pressAndSend, H.findOption
 
@@ -118,7 +119,7 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		hear(ns, "CHAT_MSG_SAY", "spirit pls", "Anna", "Player-1-nameplate1")
 		local standing = 0
 		for _, line in ipairs(ns.RequestLines()) do
@@ -137,7 +138,7 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- Anna is offered before she asks for anything")
 			return
 		end
@@ -147,8 +148,8 @@ do
 			if not Mock.registeredEvents[event] then
 				fail(scenario, event .. " is never registered, so nothing said there is heard")
 			end
-			hear(ns, event, "int pls", "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, event, "int pls", full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if not anna then
 				fail(scenario, event .. ": asking for it did not put Anna on the prompt")
 			elseif anna.reason ~= "asked" or anna.priority ~= 1.5 then
@@ -158,11 +159,11 @@ do
 				fail(scenario, event .. ": offered " .. tostring(anna.buff.key))
 			end
 			Mock.advance(59)
-			if not entryFor(ns, "Anna Aim") then
+			if not entryFor(ns, full("Anna Aim")) then
 				fail(scenario, event .. ": the request ran out before its minute was up")
 			end
 			Mock.advance(2)
-			if entryFor(ns, "Anna Aim") then
+			if entryFor(ns, full("Anna Aim")) then
 				fail(scenario, event .. ": the request was still offered after a minute")
 			end
 		end
@@ -188,8 +189,8 @@ do
 			"mage int", "need int", "int plz ty", "buff pls", "buffs?", "can I get a buff",
 			"|cff71d5ff|Hspell:1459:0|h[Arcane Intellect]|h|r pls",
 		}) do
-			hear(ns, "CHAT_MSG_SAY", text, "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_SAY", text, full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if not (anna and anna.reason == "asked") then
 				fail(scenario, ("%q was not heard as asking for a buff"):format(text))
 			end
@@ -226,8 +227,8 @@ do
 			"is arcane intellect worth it?", "who has arcane intellect?",
 			"no arcane intellect please", "arcane intellect is great",
 		}) do
-			hear(ns, "CHAT_MSG_SAY", text, "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_SAY", text, full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if anna then
 				fail(scenario, ("%q put Anna on the prompt as %s"):format(text, tostring(anna.reason)))
 			end
@@ -269,20 +270,20 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", hostile, "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", hostile, full("Anna Aim"), "Player-1-nameplate1")
 		hear(ns, "CHAT_MSG_WHISPER", "int pls", hostile, "Player-1-nameplate1")
-		hear(ns, "CHAT_MSG_PARTY", Mock.SECRET, "Anna Aim", "Player-1-nameplate1")
-		hear(ns, "CHAT_MSG_SAY", "int pls ", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_PARTY", Mock.SECRET, full("Anna Aim"), "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls ", full("Anna Aim"), "Player-1-nameplate1")
 		hear(ns, "CHAT_MSG_YELL", "int pls", "Anna-Withheld", "Player-1-nameplate1")
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "a message that could not be read put Anna on the prompt")
 		end
 		if ns.askScan.unreadable ~= 5 or ns.askScan.noted ~= 0 then
 			fail(scenario, ("expected five unreadable and none noted, got %d and %d")
 				:format(ns.askScan.unreadable, ns.askScan.noted))
 		end
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", hostile)
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), hostile)
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "asked") then
 			fail(scenario, "a request whose GUID was secret was thrown away with it")
 		end
@@ -307,9 +308,9 @@ do
 		if not ns then return end
 		ready(ns, scenario)
 		hear(ns, "CHAT_MSG_PARTY", "int pls", "Somebody", "Player-1-player")
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Mort Defrette", nil)
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Mort Defrette"), nil)
 		hear(ns, "CHAT_MSG_RAID", "buffs?", "Mort-Firemaw", nil)
-		if entryFor(ns, "Mort Defrette") then
+		if entryFor(ns, full("Mort Defrette")) then
 			fail(scenario, "your own message put somebody with your name on the prompt")
 		end
 		if ns.askScan.own ~= 3 or ns.askScan.noted ~= 0 then
@@ -339,20 +340,20 @@ do
 		ready(ns, scenario)
 		ns.nameplateUnits.nameplate2 = nil
 		ns.nameplateUnits.nameplate3 = nil
-		hear(ns, "CHAT_MSG_WHISPER", "int pls", "Zed Far", "Player-1-nameplate2")
-		hear(ns, "CHAT_MSG_WHISPER", "ai?", "Yan Late", nil)
-		if entryFor(ns, "Zed Far") or entryFor(ns, "Yan Late") then
+		hear(ns, "CHAT_MSG_WHISPER", "int pls", full("Zed Far"), "Player-1-nameplate2")
+		hear(ns, "CHAT_MSG_WHISPER", "ai?", full("Yan Late"), nil)
+		if entryFor(ns, full("Zed Far")) or entryFor(ns, full("Yan Late")) then
 			fail(scenario, "somebody no unit reaches was offered by name alone")
 		end
 		Mock.advance(30)
 		ns.nameplateUnits.nameplate2 = true
-		local zed = entryFor(ns, "Zed Far")
+		local zed = entryFor(ns, full("Zed Far"))
 		if not (zed and zed.reason == "asked") then
 			fail(scenario, "Zed was not offered when his nameplate came into view")
 		end
 		Mock.advance(31)
 		ns.nameplateUnits.nameplate3 = true
-		if entryFor(ns, "Yan Late") then
+		if entryFor(ns, full("Yan Late")) then
 			fail(scenario, "Yan turned up after his request ran out and was offered anyway")
 		end
 		noErrors(scenario, ns)
@@ -371,9 +372,9 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
-		hear(ns, "CHAT_MSG_SAY", "ai?", "Bert Beside", "Player-1-nameplate2")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "ai?", full("Bert Beside"), "Player-1-nameplate2")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not anna then
 			fail(scenario, "SKIPPED -- Anna was not offered after asking")
 			return
@@ -384,10 +385,10 @@ do
 		end
 		-- Past the retry block the press wrote, well inside the minute.
 		Mock.advance(15)
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "Anna was offered again after the buff she asked for landed")
 		end
-		if not entryFor(ns, "Bert Beside") then
+		if not entryFor(ns, full("Bert Beside")) then
 			fail(scenario, "buffing Anna served Bert's request too")
 		end
 		noErrors(scenario, ns)
@@ -423,22 +424,22 @@ do
 			Mock.inCombat = false
 			ns.addon:PLAYER_REGEN_ENABLED()
 		end
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		Mock.advance(50)
 		ns.addon:PLAYER_REGEN_DISABLED()
 		Mock.inCombat = true
-		hear(ns, "CHAT_MSG_PARTY", "ai pls", "Bert Beside", "Player-1-nameplate2")
-		hear(ns, "CHAT_MSG_WHISPER", "int pls", "Cara Crew", "Player-1-nameplate3")
+		hear(ns, "CHAT_MSG_PARTY", "ai pls", full("Bert Beside"), "Player-1-nameplate2")
+		hear(ns, "CHAT_MSG_WHISPER", "int pls", full("Cara Crew"), "Player-1-nameplate3")
 		Mock.advance(120)
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
-		if not entryFor(ns, "Anna Aim") then
+		if not entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "Anna asked before the fight and was let go during it")
 		end
-		if not entryFor(ns, "Cara Crew") then
+		if not entryFor(ns, full("Cara Crew")) then
 			fail(scenario, "Cara whispered during the fight and was not offered after it")
 		end
-		local bert = entryFor(ns, "Bert Beside")
+		local bert = entryFor(ns, full("Bert Beside"))
 		if bert and bert.reason == "asked" then
 			fail(scenario, "\"ai pls\" said in /party during a fight was taken for a request")
 		end
@@ -447,23 +448,23 @@ do
 				:format(ns.askScan.fight))
 		end
 		Mock.advance(59)
-		if not (entryFor(ns, "Anna Aim") and entryFor(ns, "Cara Crew")) then
+		if not (entryFor(ns, full("Anna Aim")) and entryFor(ns, full("Cara Crew"))) then
 			fail(scenario, "the minute after the fight was cut short")
 		end
 		Mock.advance(2)
-		if entryFor(ns, "Anna Aim") or entryFor(ns, "Cara Crew") then
+		if entryFor(ns, full("Anna Aim")) or entryFor(ns, full("Cara Crew")) then
 			fail(scenario, "a request held through a fight never ran out after it")
 		end
 
 		-- Chained pulls: asked, held through one, then a second begins before
 		-- the minute after the first is out, and ends after it would have.
 		Mock.advance(61)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		Mock.advance(10)
 		fight(40)
 		Mock.advance(30)
 		fight(45)
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "a request was held through a second fight and outlived both")
 		end
 		noErrors(scenario, ns)
@@ -483,24 +484,24 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		ns.addon:PLAYER_REGEN_DISABLED()
 		Mock.inCombat = true
-		hear(ns, "CHAT_MSG_PARTY", "who has int?", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_PARTY", "who has int?", full("Anna Aim"), "Player-1-nameplate1")
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
-		if not entryFor(ns, "Anna Aim") then
+		if not entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "an unrecognised message cleared the standing request")
 		end
 
 		Mock.advance(61)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		ns.addon:PLAYER_REGEN_DISABLED()
 		Mock.inCombat = true
-		hear(ns, "CHAT_MSG_PARTY", "ai pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_PARTY", "ai pls", full("Anna Aim"), "Player-1-nameplate1")
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
-		if entryFor(ns, "Anna Aim") then
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "a rejected newer combat message left the older request alive")
 		end
 		if ns.askScan.fight ~= 1 or ns.askScan.noted ~= 2 then
@@ -528,14 +529,14 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
-		if entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "a priest was asked for Arcane Intellect and offered something")
 		end
 		for _, text in ipairs({ "fort pls", "stam?", "pw:f please", "buff pls" }) do
 			Mock.advance(61)
-			hear(ns, "CHAT_MSG_SAY", text, "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_SAY", text, full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if not (anna and anna.reason == "asked" and anna.buff.key == "fortitude") then
 				fail(scenario, ("%q did not offer Fortitude: %s"):format(text,
 					anna and tostring(anna.buff.key) or "nothing"))
@@ -562,15 +563,15 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", "might be lag?", "Anna Aim", "Player-1-nameplate1")
-		if entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_SAY", "might be lag?", full("Anna Aim"), "Player-1-nameplate1")
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "\"might be lag?\" was taken for a request")
 		end
 		local cases = { { "might pls", "might" }, { "bok?", "kings" }, { "kings", "kings" } }
 		for _, case in ipairs(cases) do
 			Mock.advance(61)
-			hear(ns, "CHAT_MSG_SAY", case[1], "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_SAY", case[1], full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if not (anna and anna.buff.key == case[2]) then
 				fail(scenario, ("%q offered %s, not %s"):format(case[1],
 					anna and tostring(anna.buff.key) or "nothing", case[2]))
@@ -578,8 +579,8 @@ do
 		end
 		ns.db.profile.buff.choice = "might"
 		Mock.advance(61)
-		hear(ns, "CHAT_MSG_SAY", "kings pls", "Anna Aim", "Player-1-nameplate1")
-		if entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_SAY", "kings pls", full("Anna Aim"), "Player-1-nameplate1")
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "a paladin pinned to Might was put on the prompt for Kings")
 		end
 		Mock.advance(61)
@@ -588,8 +589,8 @@ do
 		-- and "Don't offer Might to mages, warlocks and priests" is on by
 		-- default). What is held here is the pin, so she asks as a warrior.
 		Mock.unitClass = "WARRIOR"
-		hear(ns, "CHAT_MSG_SAY", "buff pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "buff pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.buff.key == "might") then
 			fail(scenario, "\"buff pls\" to a paladin pinned to Might offered "
 				.. (anna and tostring(anna.buff.key) or "nothing"))
@@ -653,16 +654,16 @@ do
 				return
 			end
 			for i, text in ipairs(case.yes) do
-				hear(ns, "CHAT_MSG_SAY", text, "Anna Aim", "Player-1-nameplate1")
-				local anna = entryFor(ns, "Anna Aim")
+				hear(ns, "CHAT_MSG_SAY", text, full("Anna Aim"), "Player-1-nameplate1")
+				local anna = entryFor(ns, full("Anna Aim"))
 				if not (anna and anna.reason == "asked") then
 					fail(scenario, ("%s: request %d was not heard as one"):format(case.locale, i))
 				end
 				Mock.advance(61)
 			end
 			for i, text in ipairs(case.no) do
-				hear(ns, "CHAT_MSG_SAY", text, "Anna Aim", "Player-1-nameplate1")
-				if entryFor(ns, "Anna Aim") then
+				hear(ns, "CHAT_MSG_SAY", text, full("Anna Aim"), "Player-1-nameplate1")
+				if entryFor(ns, full("Anna Aim")) then
 					fail(scenario, ("%s: non-request %d was taken for a request")
 						:format(case.locale, i))
 				end
@@ -695,30 +696,30 @@ do
 		if db.sources.asked ~= false then
 			fail(scenario, "people who ask are listened to before anybody switched it on")
 		end
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Bert Beside", "Player-1-nameplate2")
-		local bert = entryFor(ns, "Bert Beside")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Bert Beside"), "Player-1-nameplate2")
+		local bert = entryFor(ns, full("Bert Beside"))
 		if bert and bert.reason == "asked" then
 			fail(scenario, "a request was heard with the source switched off")
 		end
 
 		db.sources.asked = true
 		db.sources.strangers = false
-		owe(ns, "Anna Aim")
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Bert Beside", "Player-1-nameplate2")
+		owe(ns, full("Anna Aim"))
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Bert Beside"), "Player-1-nameplate2")
 		local names = {}
 		for _, entry in ipairs(ns.BuildQueue()) do
 			names[#names + 1] = entry.name .. "/" .. tostring(entry.reason)
 		end
 		local got = table.concat(names, ", ")
-		if got ~= "Anna Aim/owed, Bert Beside/asked, Cara Crew/group" then
+		if got ~= full("Anna Aim") .. "/owed, " .. full("Bert Beside") .. "/asked, " .. full("Cara Crew") .. "/group" then
 			fail(scenario, "expected the favour, then the request, then your group: " .. got)
 		end
 
 		-- On the prompt, in its own words and colour.
-		ns.owed["Anna Aim"] = nil
+		ns.owed[full("Anna Aim")] = nil
 		ns.addon:Tick()
-		bert = entryFor(ns, "Bert Beside")
-		if ns.Prompt:PanelName() ~= "Bert Beside" then
+		bert = entryFor(ns, full("Bert Beside"))
+		if ns.Prompt:PanelName() ~= full("Bert Beside") then
 			fail(scenario, "SKIPPED -- the prompt shows " .. tostring(ns.Prompt:PanelName()))
 		else
 			local line = bert and ns.Prompt:ReasonText(bert)
@@ -742,21 +743,21 @@ do
 		Mock.printed = {}
 		ns.addon:HandleSlash("debug")
 		local said = table.concat(Mock.printed, "\n")
-		if not (said:find("Bert Beside", 1, true) and said:find("/say", 1, true)) then
+		if not (said:find(full("Bert Beside"), 1, true) and said:find("/say", 1, true)) then
 			fail(scenario, "/manners debug does not list the request: " .. said)
 		end
 
 		-- The never-offer list applies to a request as it does to everybody
 		-- but a favour owed.
-		ns.NeverOffer("Bert Beside")
-		if entryFor(ns, "Bert Beside") then
+		ns.NeverOffer(full("Bert Beside"))
+		if entryFor(ns, full("Bert Beside")) then
 			fail(scenario, "somebody on the never-offer list was offered because they asked")
 		end
-		ns.AllowAgain("Bert Beside")
+		ns.AllowAgain(full("Bert Beside"))
 
 		-- Off again: the debug line says so, and nobody is offered as asking.
 		db.sources.asked = false
-		bert = entryFor(ns, "Bert Beside")
+		bert = entryFor(ns, full("Bert Beside"))
 		if bert and bert.reason == "asked" then
 			fail(scenario, "a standing request was still offered after the source was switched off")
 		end
@@ -825,15 +826,15 @@ do
 		if not ns then return end
 		ready(ns, scenario)
 		ns.db.profile.filters.relevantOnly = true
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
-		local anna = entryFor(ns, "Anna Aim")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "asked" and anna.buff.key == "intellect") then
 			fail(scenario, "a warrior who asked for Intellect was not offered it")
 		end
 
 		Mock.advance(4)
 		Mock.auraReadRefuse = { [1459] = "secret" }
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if not anna then
 			fail(scenario, "somebody who asked was dropped when their auras could not be read")
 		elseif anna.known ~= nil then
@@ -848,7 +849,7 @@ do
 
 		Mock.advance(4)
 		Mock.held = { [1459] = true }
-		anna = entryFor(ns, "Anna Aim")
+		anna = entryFor(ns, full("Anna Aim"))
 		if anna then
 			fail(scenario, ("Anna is wearing what she asked for and is still offered it, as %s")
 				:format(tostring(anna.reason)))
@@ -883,8 +884,8 @@ do
 			"anyone selling int gear", "rogues need a buff", "can you buff arcane pls",
 			"any buffs on the boss?", "e ai?", "ta ai?", "vc ta ai?", "can ai do this?",
 		}) do
-			hear(ns, "CHAT_MSG_PARTY", text, "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, "CHAT_MSG_PARTY", text, full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			if anna then
 				fail(scenario, ("%q put Anna on the prompt as %s"):format(text, tostring(anna.reason)))
 			end
@@ -894,12 +895,12 @@ do
 		-- A mage offering theirs. Heard, and the request stands -- it is who
 		-- said it that decides, so the same line from a priest is a request.
 		Mock.unitClass = "MAGE"
-		hear(ns, "CHAT_MSG_PARTY", "anyone need int?", "Anna Aim", "Player-1-nameplate1")
-		if entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_PARTY", "anyone need int?", full("Anna Aim"), "Player-1-nameplate1")
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "another mage offering Intellect was taken for asking for it")
 		end
 		Mock.unitClass = "PRIEST"
-		local anna = entryFor(ns, "Anna Aim")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.reason == "asked") then
 			fail(scenario, "SKIPPED -- \"anyone need int?\" from a priest was not a request")
 		end
@@ -923,8 +924,8 @@ do
 			{ "CHAT_MSG_PARTY", "motw pls", true }, { "CHAT_MSG_SAY", "mark pls", true },
 		}
 		for _, case in ipairs(cases) do
-			hear(ns, case[1], case[2], "Anna Aim", "Player-1-nameplate1")
-			local anna = entryFor(ns, "Anna Aim")
+			hear(ns, case[1], case[2], full("Anna Aim"), "Player-1-nameplate1")
+			local anna = entryFor(ns, full("Anna Aim"))
 			local asked = anna and anna.reason == "asked" and anna.buff.key == "motw"
 			if case[3] and not asked then
 				fail(scenario, ("a druid did not hear %q in %s as a request"):format(case[2], case[1]))
@@ -962,14 +963,14 @@ do
 			end
 			return n
 		end
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		Mock.advance(40)
-		hear(ns, "CHAT_MSG_WHISPER", "ai?", "Anna Aim", "Player-1-nameplate1")
-		if linesWith("Anna Aim") ~= 1 then
-			fail(scenario, ("asking twice left %d requests standing for Anna"):format(linesWith("Anna Aim")))
+		hear(ns, "CHAT_MSG_WHISPER", "ai?", full("Anna Aim"), "Player-1-nameplate1")
+		if linesWith(full("Anna Aim")) ~= 1 then
+			fail(scenario, ("asking twice left %d requests standing for Anna"):format(linesWith(full("Anna Aim"))))
 		end
 		Mock.advance(30)
-		if not entryFor(ns, "Anna Aim") then
+		if not entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "asking again did not start the minute again")
 		end
 
@@ -1002,17 +1003,17 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_WHISPER", "int pls", "Anna Aim", "Player-2-faraway")
-		if entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_WHISPER", "int pls", full("Anna Aim"), "Player-2-faraway")
+		if entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "another Anna's whisper put the one beside you on the prompt")
 		end
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
-		if not entryFor(ns, "Anna Aim") then
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
+		if not entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- the Anna beside you was not offered when she asked")
 		end
 		local standing = 0
 		for _, line in ipairs(ns.RequestLines()) do
-			if line:find("Anna Aim", 1, true) then standing = standing + 1 end
+			if line:find(full("Anna Aim"), 1, true) then standing = standing + 1 end
 		end
 		if standing ~= 2 then
 			fail(scenario, ("two Annas asked and %d requests stand"):format(standing))
@@ -1067,9 +1068,9 @@ do
 		if not ns then return end
 		ready(ns, scenario)
 		ns.db.profile.enabled = false
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		ns.db.profile.enabled = true
-		if ns.askScan.heard ~= 0 or entryFor(ns, "Anna Aim") then
+		if ns.askScan.heard ~= 0 or entryFor(ns, full("Anna Aim")) then
 			fail(scenario, "a request made while Manners was off was kept for when it came back on")
 		end
 		noErrors(scenario, ns)
@@ -1094,8 +1095,8 @@ do
 		ready(ns, scenario)
 		local db = ns.db.profile
 		db.priority.target = true
-		owe(ns, "Bert Beside")
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-target")
+		owe(ns, full("Bert Beside"))
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-target")
 		local function order()
 			local names = {}
 			for _, entry in ipairs(ns.BuildQueue()) do
@@ -1105,12 +1106,12 @@ do
 			return table.concat(names, ", ")
 		end
 		local got = order()
-		if got ~= "Anna Aim/asked/0, Bert Beside/owed/1" then
+		if got ~= full("Anna Aim") .. "/asked/0, " .. full("Bert Beside") .. "/owed/1" then
 			fail(scenario, "targeting somebody who asked did not put them first: " .. got)
 		end
 		db.priority.target = false
 		got = order()
-		if got ~= "Bert Beside/owed/1, Anna Aim/asked/1.5" then
+		if got ~= full("Bert Beside") .. "/owed/1, " .. full("Anna Aim") .. "/asked/1.5" then
 			fail(scenario, "with the target not first, a request is not where it belongs: " .. got)
 		end
 		noErrors(scenario, ns)
@@ -1209,17 +1210,17 @@ do
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario)
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		ns.addon:Tick()
 		local broker = Mock.broker
-		if not (broker and broker.OnTooltipShow and ns.Prompt:PanelName() == "Anna Aim") then
+		if not (broker and broker.OnTooltipShow and ns.Prompt:PanelName() == full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- no launcher, or Anna is not on the prompt")
 			return
 		end
 		local lines = {}
 		broker.OnTooltipShow({ AddLine = function(_, text) lines[#lines + 1] = tostring(text) end })
 		local tip = table.concat(lines, "\n")
-		if not tip:find("Anna Aim|r -- Arcane Intellect, asked for it", 1, true) then
+		if not tip:find(full("Anna Aim") .. "|r -- Arcane Intellect, asked for it", 1, true) then
 			fail(scenario, "the launcher's tooltip does not say Anna asked: " .. tip)
 		end
 		broker.OnClick({}, "RightButton")
@@ -1227,7 +1228,7 @@ do
 		for _, item in ipairs(opened and opened.items or {}) do
 			if item.text == "Who's next" then
 				for _, person in ipairs(item.items) do
-					if tostring(person.text):find("^Anna Aim %-%- ") then label = person.text end
+					if tostring(person.text):find("^" .. full("Anna Aim") .. " %-%- ") then label = person.text end
 				end
 			end
 		end
@@ -1255,10 +1256,10 @@ do
 		ready(ns, scenario)
 		ns.db.char.ledger = nil
 		ns.Ledger.Load()
-		hear(ns, "CHAT_MSG_SAY", "int pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "int pls", full("Anna Aim"), "Player-1-nameplate1")
 		ns.Prompt:Refresh()
 		local showing = ns.Prompt:Showing()
-		if not (showing and showing.name == "Anna Aim" and showing.reason == "asked") then
+		if not (showing and showing.name == full("Anna Aim") and showing.reason == "asked") then
 			fail(scenario, "SKIPPED -- Anna is not on the prompt as somebody who asked")
 			return
 		end
@@ -1267,10 +1268,10 @@ do
 			fail(scenario, "SKIPPED -- the press on Anna did not go out")
 			return
 		end
-		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", "Anna Aim", "Cast-asked-1", 1459)
+		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", full("Anna Aim"), "Cast-asked-1", 1459)
 		local s = ns.db.char.ledger
 		local row = s and s.entries[#s.entries]
-		if not (row and row.kind == "given" and row.name == "Anna Aim") then
+		if not (row and row.kind == "given" and row.name == full("Anna Aim")) then
 			fail(scenario, "SKIPPED -- the press filed no given row under Anna")
 			return
 		end
@@ -1319,17 +1320,17 @@ for _, where in ipairs({ "party", "nearby" }) do
 		local db = ns.db.profile
 		db.sources.asked, db.sources.group, db.sources.strangers = true, true, true
 		local reason = where == "party" and "group" or "nearby"
-		local anna = entryFor(ns, "Anna Aim")
+		local anna = entryFor(ns, full("Anna Aim"))
 		if not (anna and anna.buff.key == "spirit" and anna.reason == reason) then
 			fail(scenario, ("SKIPPED -- before asking, Anna is offered %s as %s, not Spirit as %s")
 				:format(anna and tostring(anna.buff.key) or "nothing", anna and tostring(anna.reason) or "-", reason))
 			return
 		end
-		hear(ns, where == "party" and "CHAT_MSG_PARTY" or "CHAT_MSG_SAY", "fort pls", "Anna Aim",
+		hear(ns, where == "party" and "CHAT_MSG_PARTY" or "CHAT_MSG_SAY", "fort pls", full("Anna Aim"),
 			"Player-1-" .. unit)
 		for _, wait in ipairs({ 0, 30 }) do
 			Mock.advance(wait)
-			anna = entryFor(ns, "Anna Aim")
+			anna = entryFor(ns, full("Anna Aim"))
 			if not anna then
 				fail(scenario, ("%ds after asking for the Fortitude she wears, Anna is offered nothing")
 					:format(wait))
