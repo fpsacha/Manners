@@ -76,9 +76,9 @@ mutate("Modules/Combat/MomentsSense.lua",
        "combat-ownbuff: a NeverSecret rank is still watched, not read",
        expect=NEVER, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\tself_buff = { order = 5.5, title = L[\"My own buffs\"], key = \"combat.ownbuff\" },\n",
-       "",
-       "combat-ownbuff: the card has no section of its own",
+       "self_warning = OTHER, self_buff = OTHER,\n",
+       "self_warning = OTHER, self_buff = DEFENSE,\n",
+       "combat-ownbuff: the card is among the defences",
        expect=PLACED, script=S)
 
 mutate("Modules/Combat/MomentsSense.lua",

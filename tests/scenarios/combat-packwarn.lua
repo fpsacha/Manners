@@ -334,7 +334,7 @@ do
 				local path = type(item) == "table" and item[1] or item
 				if path == "appearance.momentPackwarn" then
 					count = count + 1
-					if section.key ~= "combat.warn" then fail(scenario, "placed in " .. tostring(section.key)) end
+					if section.key ~= "combat.other" then fail(scenario, "placed in " .. tostring(section.key)) end
 				end
 			end
 		end

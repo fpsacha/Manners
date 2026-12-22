@@ -34,7 +34,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="turning it off wrote nothing", script=S)
 
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\t\t\t{ \"who.ownFoodLast\", indent = true },\n",
+       "\t\t\t\t\t\"who.ownFoodLast\",\n",
        "",
        "foodlast: the switch not placed",
        expect="ownFoodLast", script=S)

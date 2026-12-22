@@ -99,7 +99,7 @@ do
 				if name == "who.ownFoodLast" then placed = sec.key end
 			end
 		end
-		if placed ~= "self.items" then fail(scenario, "who.ownFoodLast is placed in " .. tostring(placed)) end
+		if placed ~= "self.use" then fail(scenario, "who.ownFoodLast is placed in " .. tostring(placed)) end
 		local listed = false
 		local reset = ns.OptionsPage and ns.OptionsPage.RESET and ns.OptionsPage.RESET.self or {}
 		for _, path in ipairs(reset) do if path == "ownBuffs.foodLast" then listed = true end end

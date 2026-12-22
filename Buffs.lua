@@ -1498,7 +1498,7 @@ local VANILLA_OWN = {
 		-- names each spell's own "only when an enemy is near" switch under
 		-- ownBuffs (Core.lua, OwnVerdict; ns.EnemyNear), as `solo` names its
 		-- "only when I'm alone" one.
-		{ key = "magicmod", optIn = true,
+		{ key = "magicmod", label = L["Dampen or Amplify Magic"], optIn = true,
 			spells = {
 				{ key = "dampenmagic", ranks = { 10174, 10173, 8451, 8450, 604 }, solo = "dampenAlone", foe = "dampenFoe" },
 				{ key = "amplifymagic", ranks = { 10170, 10169, 8455, 1008 }, solo = "amplifyAlone", foe = "amplifyFoe" },
@@ -2089,7 +2089,7 @@ local TBC_OWN = {
 		},
 		-- Dampen or Amplify Magic, as on Classic Era (VANILLA_OWN), with the
 		-- ranks Burning Crusade added.
-		{ key = "magicmod", optIn = true,
+		{ key = "magicmod", label = L["Dampen or Amplify Magic"], optIn = true,
 			spells = {
 				{ key = "dampenmagic", ranks = { 33944, 10174, 10173, 8451, 8450, 604 }, solo = "dampenAlone", foe = "dampenFoe" },
 				{ key = "amplifymagic", ranks = { 33946, 27130, 10170, 10169, 8455, 1008 }, solo = "amplifyAlone", foe = "amplifyFoe" },

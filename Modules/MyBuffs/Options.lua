@@ -61,12 +61,12 @@ function Consumable.Held(family)
 end
 function Consumable.Desc(family)
 	if family.key == "flask" then
-		return L["Reminds you to drink a flask when none is on you and one is in your bags, the best you can use first. Off until you turn it on."]
+		return L["Reminds you to drink a flask when none is on you and one is in your bags. The best you can use comes first."]
 	elseif family.slot then
 		-- Burning Crusade and Mists: a family a slot (Buffs.lua, CONSUME).
 		local text = family.slot == "guardian"
-			and L["Reminds you to drink a guardian elixir when no guardian elixir or flask is on you and one is in your bags, the best you can use first. A flask fills both elixir slots. Off until you turn it on."]
-			or L["Reminds you to drink a battle elixir when no battle elixir or flask is on you and one is in your bags, the best you can use first. A flask fills both elixir slots. Off until you turn it on."]
+			and L["Reminds you to drink a guardian elixir when none is on you and one is in your bags. The best you can use comes first. A flask counts as both elixirs."]
+			or L["Reminds you to drink a battle elixir when none is on you and one is in your bags. The best you can use comes first. A flask counts as both elixirs."]
 		-- Mists: a scroll takes one of the two slots (Buffs.lua, slotScrolls).
 		if family.slotScrolls then
 			text = text .. " " .. L["A scroll counts as a battle or a guardian elixir, as its own tooltip says."]
@@ -74,11 +74,11 @@ function Consumable.Desc(family)
 		return text
 	elseif family.key == "awareness" then
 		-- Forever's Magical Awareness (Buffs.lua, onByDefault).
-		return L["Reminds you to use the item in your bags that gives it, when it is not on you. On until you turn it off."]
+		return L["Reminds you to use the item in your bags that gives it, when it is not on you."]
 	elseif family.key == "elixir" then
-		return L["Reminds you to drink an elixir when none is on you and one is in your bags, the best you can use first. Off until you turn it on."]
+		return L["Reminds you to drink an elixir when none is on you and one is in your bags. The best you can use comes first."]
 	end
-	local text = L["Reminds you to use one on yourself when none of it is on you and one is in your bags, the best you can use first. Off until you turn it on."]
+	local text = L["Reminds you to use a scroll on yourself when its buff is missing and one is in your bags. The best you can use comes first."]
 	-- Intellect, Stamina and Spirit where a class buff gives the same stat.
 	ns.ConsumableAuras(family)
 	if family.classBuff then
@@ -105,9 +105,22 @@ local function ScrollSwitchShown()
 	return false
 end
 
+-- Whether a spell's own switch is out of sight: the spell not known, or its
+-- family's reminder off or kept to another spell of it by name, where the switch
+-- would change nothing.
+local function Moot(spellKey, familyKey)
+	local spell, family = ns.FindOwnSpell(spellKey), ns.FindOwnFamily(familyKey)
+	if not (spell and family and ns.OwnSpellKnown(spell)) then return true end
+	local pick = ns.OwnPick(family)
+	return pick ~= "auto" and pick ~= spellKey
+end
+
+-- A switch under a reminder wears no icon of its own (Widgets.lua, W.Image, which
+-- would find the spell its words name): the reminder above it has it.
+local function NoIcon() end
+
 -- A spell's own "only when an enemy is near" switch (Buffs.lua, `foe`: the
--- key under ownBuffs): shown once the spell is known, greyed while its
--- family's reminder is off, on unless turned off.
+-- key under ownBuffs), on unless turned off.
 local function OwnFoeSwitch(spellKey, familyKey, key, name, order)
 	return {
 		type = "toggle",
@@ -115,14 +128,9 @@ local function OwnFoeSwitch(spellKey, familyKey, key, name, order)
 		desc = L["On: it is offered only when your target is an enemy you can attack, or an enemy's nameplate is on screen. Against nobody it only costs mana."],
 		order = order,
 		width = "full",
-		hidden = function()
-			local spell = ns.FindOwnSpell(spellKey)
-			return not (spell and ns.OwnSpellKnown(spell))
-		end,
-		disabled = function()
-			local family = ns.FindOwnFamily(familyKey)
-			return not S().self or not family or ns.OwnPick(family) == "off"
-		end,
+		image = NoIcon,
+		hidden = function() return Moot(spellKey, familyKey) end,
+		disabled = function() return not S().self end,
 		get = function() return ns.db.profile.ownBuffs[key] ~= false end,
 		set = function(_, value)
 			ns.db.profile.ownBuffs[key] = value == true
@@ -187,10 +195,23 @@ local function AddOwnControls(args)
 					if family.consumable then return pick() == "off" and not Consumable.Held(family) end
 					for _, known in ipairs(ns.KnownOwnFamilies()) do
 						if known == family then return false end
+						-- A warlock's Firestone or Spellstone while making one is on, stone
+						-- or none: made, it is offered only with this on too.
+						if known.makes == family.key and ns.OwnPick(known) ~= "off" then return false end
 					end
 					return true
 				end,
 				disabled = function() return not S().self end,
+				-- The one picked, what Automatic would offer now, or its first: every
+				-- reminder has an icon.
+				icon = function()
+					local _, spell = ns.OwnPick(family)
+					spell = spell or ns.OwnAutoPick(family) or family.spells[1]
+					local info = spell and ns.BuffInfo(spell)
+					local icon = info and ns.plain(info.icon)
+					if not icon and spell and spell.item then icon = ns.plain(ns.safecall(C_Item and C_Item.GetItemIconByID, spell.item)) end
+					return icon or family.pet and "Interface\\AddOns\\Manners\\Textures\\Menu\\Pet" or nil
+				end,
 			}
 			if (#family.spells > 1 or family.tank) and not family.bagged then
 				control.type = "select"
@@ -200,15 +221,15 @@ local function AddOwnControls(args)
 						return L["Automatic reminds you while your group role is tank, or, when you are alone, while your talents are a tank's; Always reminds you whenever it is not up."]
 					end
 					-- Fire Ward or Frost Ward (Buffs.lua, brief): outside a fight only.
-					if family.brief then return L["Reminds you when no ward is on you. Automatic takes the one you had up last, else the first you know. Outside a fight only: from the pull until the fight ends Manners offers no ward, so in a fight you recast it yourself. Off until you turn it on."] end
+					if family.brief then return L["Reminds you when no ward is on you, outside a fight only. Automatic takes the one you had up last, or the first you know."] end
 					if family.enhance then
 						-- A poison keeps the kind last on its hand (Buffs.lua, byLine);
 						-- the rest take the best (Core.lua, Best).
 						if family.byLine then
-							return L["Reminds you when nothing is on the weapon in your %s and one of these in your bags fits it. Automatic takes the kind you had on that hand last, at the best rank your level allows, else the first you can use; pick one by name to keep to it."]
+							return L["Reminds you when the weapon in your %s has nothing on it and a poison in your bags fits. Automatic takes the kind you had on it last, at the best rank for your level; pick one by name to keep to it."]
 								:format(ns.HandName(family.slot))
 						end
-						return L["Reminds you when nothing is on the weapon in your %s and one of these in your bags fits it. Automatic takes the best you can use now: by your level, weapon and Fishing, an oil by your group role or talents, a warlock's stone by your talents; pick one by name to keep to it."]
+						return L["Reminds you when the weapon in your %s has nothing on it and something in your bags fits. Automatic takes the best for your level, weapon and talents; pick one by name to keep to it."]
 							:format(ns.HandName(family.slot))
 					end
 					-- A shaman's imbues are spells, with no scroll to name (Buffs.lua, shamanimbue).
@@ -223,10 +244,12 @@ local function AddOwnControls(args)
 					end
 					-- Making a Firestone or Spellstone (Buffs.lua, makes).
 					if family.makes then
-						return L["Reminds you to make a stone when none is in your bags or on the weapon in your main hand and a Soul Shard is in your bags. Once it is made, Firestone or Spellstone offers to put it on. Automatic makes the kind your talents favour, else the kind you used last. Off until you turn it on."]
+						local stone = ns.FindOwnFamily(family.makes)
+						return L["Reminds you to make a stone when none is in your bags or on the weapon in your main hand and a Soul Shard is in your bags. Turn on %s as well to be reminded to put it on. Automatic makes the kind your talents favour, else the kind you used last."]
+							:format(stone and ns.OwnFamilyLabel(stone) or "")
 					end
 					if family.imbue then
-						return L["Reminds you when nothing is on the weapon in your main hand and a scroll in your bags fits it. Automatic takes the best you can use now: one of the school your talents favour, then your level and weapon; pick one by name to keep to it."]
+						return L["Reminds you when the weapon in your main hand has nothing on it and a scroll in your bags fits. Automatic takes the best for your talents, level and weapon; pick one by name to keep to it."]
 					elseif family.scroll then
 						return L["Reminds you when no familiar is with you and a scroll for one is in your bags. Automatic takes the best your level allows."]
 					end
@@ -278,37 +301,37 @@ local function AddOwnControls(args)
 				control.name = function() return ns.OwnFamilyLabel(family) end
 				control.desc = family.consumable and function() return Consumable.Desc(family) end
 					or family.food
-					and L["Reminds you to eat when Well Fed is not on you and food that gives it is in your bags. Off until you turn it on. A food you keep for something else, a fishing food say, can be ticked under %s."]
+					and L["Reminds you to eat when Well Fed is not on you and food that gives it is in your bags. A food you keep for something else, a fishing food say, can be ticked under %s."]
 						:format(L["Never remind me about"])
 					-- Mists and retail: the journal alone, no pet is used from the bags.
 					or family.pet and family.journal and #family.spells == 0
-					and L["Keeps a companion pet out: Manners brings one out of your pet journal itself, with no press. Never in a fight, a dungeon, a raid, a battleground, an arena or a pet battle, nor while you are mounted, stealthed or flying, and a pet you put away stays away until you bring one out. Off until you turn it on."]
+					and L["Keeps a companion pet out: Manners brings one out of your pet journal by itself. Not in fights, pet battles, dungeons, raids, battlegrounds or arenas, nor while you are mounted, stealthed or flying. Put it away and none comes until you bring one out yourself."]
 					or family.pet and family.journal
-					and L["Keeps a companion pet out. Manners brings one out of your pet journal itself, with no press; a pet you use from your bags each time comes up on the prompt. Never in a fight, a dungeon, a raid, a battleground or an arena, nor while you are mounted, stealthed or flying, and a pet you put away stays away until you bring one out. Off until you turn it on."]
+					and L["Keeps a companion pet out: Manners brings one out of your pet journal by itself, and one from your bags comes up on the prompt. Not in fights, dungeons, raids, battlegrounds or arenas, nor while you are mounted, stealthed or flying. Put it away and none comes until you bring one out yourself."]
 					or family.pet
-					and L["Reminds you to bring out your companion pet when none is out and one is in your bags. Never in a fight, a dungeon, a raid, a battleground or an arena, nor while you are mounted, stealthed or flying, and a pet you put away stays away until you bring one out. Off until you turn it on."]
+					and L["Reminds you to bring out a companion pet when none is out and one is in your bags. Not in fights, dungeons, raids, battlegrounds or arenas, nor while you are mounted, stealthed or flying. Put it away and none is offered until you bring one out yourself."]
 					or family.rest
 					and function()
-						local desc = L["Reminds you to lay down your Cozy Sleeping Bag when Well-Rested is not on you and the bag is in your bags. Not at the level cap, where there is no experience to gain. Off until you turn it on."]
+						local desc = L["Reminds you to lay down your Cozy Sleeping Bag when Well-Rested is not on you and the bag is in your bags. Not at the level cap, where there is no experience to gain."]
 						-- Where one press cannot lay it at your feet (Prompt/Macro.lua).
 						if ns.caps.conditionalTargeting then return desc end
 						return desc .. " " .. L["The sleeping bag needs a place: after the press, click the ground where it should go. With a controller, use its cursor click."]
 					end
 					-- Mana Shield (Buffs.lua, brief): outside a fight only.
 					or family.brief
-					and L["Reminds you when it is not on you, outside a fight only: from the pull until the fight ends Manners does not offer it, so in a fight you recast it yourself. Off until you turn it on."]
-					-- A mana gem to conjure (Buffs.lua, bestItem): off until ticked.
+					and L["Reminds you when it is not on you, outside a fight only."]
+					-- A mana gem to conjure (Buffs.lua, bestItem).
 					or family.holds and family.bestItem
-					and L["Reminds you to conjure a mana gem when the best one you know is not in your bags. Outside a fight only. Off until you turn it on."]
-					-- A Soulstone to make (Buffs.lua, soulstone): making it only, off until ticked.
+					and L["Reminds you to conjure a mana gem when the best one you know is not in your bags. Outside a fight only."]
+					-- A Soulstone to make (Buffs.lua, soulstone): making it only.
 					or family.soulstone
-					and L["Reminds you to make a Soulstone when none is in your bags and a Soul Shard is. It only makes the stone; putting it on someone is up to you. Outside a fight only. Off until you turn it on."]
+					and L["Reminds you to make a Soulstone when none is in your bags and a Soul Shard is. It only makes the stone; putting it on someone is up to you. Outside a fight only."]
 					-- A healthstone to make (Buffs.lua, holds): off until ticked, since 1.12.
 					or family.holds and (family.reagent
-						and L["Reminds you to make a healthstone when none is in your bags and a Soul Shard is. Outside a fight only. Off until you turn it on."]
-						or L["Reminds you to make a healthstone when none is in your bags. Outside a fight only. Off until you turn it on."])
+						and L["Reminds you to make a healthstone when none is in your bags and a Soul Shard is. Outside a fight only."]
+						or L["Reminds you to make a healthstone when none is in your bags. Outside a fight only."])
 					or family.optIn
-					and L["Reminds you when it is not on you, whoever cast it. Off until you turn it on."]
+					and L["Reminds you when it is not on you, whoever cast it."]
 					-- Forever's Find Treasure (Buffs.lua, onceUp): nothing until it has been up.
 					or family.onceUp
 					and L["Reminds you when it is not up, once you have had it up yourself."]
@@ -333,6 +356,7 @@ local function AddOwnControls(args)
 					desc = L["Off: your aura is left alone while it is up. On: when another paladin's copy of your aura is on you too, Manners offers the next aura you know that nobody gives you. Only with Automatic."],
 					order = order + 0.0005,
 					width = "full",
+					image = NoIcon,
 					-- With the aura's own control: a paladin's, while an aura is known.
 					hidden = function(info) return control.hidden(info) end,
 					disabled = function() return not S().self or pick() ~= "auto" end,
@@ -351,6 +375,7 @@ local function AddOwnControls(args)
 					desc = L["On: Automatic no longer reminds you while you are in no party or raid, whatever your talents. In a group it reminds you while your role is tank."],
 					order = order + 0.0005,
 					width = "full",
+					image = NoIcon,
 					hidden = function()
 						local spell = ns.FindOwnSpell("righteousfury")
 						return not (spell and ns.OwnSpellKnown(spell))
@@ -470,10 +495,11 @@ local function AddOwnSpellControls(args)
 		type = "description",
 		fontSize = "medium",
 		order = 15.2999,
-		name = L["Mana Shield, Fire Ward and Frost Ward are reminded outside a fight only: from the pull until the fight ends Manners offers none of them, so in a fight you recast them yourself. Each lasts a minute or less."],
+		name = L["Mana Shield, Ice Barrier and the wards are reminded outside a fight only."],
+		-- While one of them is on: off, there is nothing to warn of.
 		hidden = function()
 			for _, family in ipairs(ns.KnownOwnFamilies()) do
-				if family.brief then return false end
+				if family.brief and ns.OwnPick(family) ~= "off" then return false end
 			end
 			return true
 		end,
@@ -483,8 +509,7 @@ local function AddOwnSpellControls(args)
 		type = "description",
 		fontSize = "medium",
 		order = 15.85,
-		name = L["A buff of yours Manners does not know: type a spell as your spellbook shows it, or an item from your bags, a toy or a worn trinket whose use gives a buff (an attractor, an elixir Manners does not list), or its id, and press Enter. Manners then reminds you of it as it does your other buffs, outside a fight, and in cities and inns only while %s is on. Up to ten, kept for this character."]
-			:format("|cffffd100" .. L["Remind me of my own buffs in cities and inns"] .. "|r"),
+		name = L["Type a spell, or an item, toy or worn trinket that gives you a buff, and press Enter. Manners then reminds you of it like your other buffs. Up to ten for this character."],
 	}
 	args.ownSpellAdd = {
 		type = "input",
@@ -549,11 +574,11 @@ local function AddSelfControls(args)
 					-- A hunter gives nobody anything, so his are the ones
 					-- below alone.
 					if #ns.KnownOwnFamilies() > 0 and #ns.SelfBuffs() == 0 then
-						return L["Offer your own buffs to you when one is not up: the ones below. They are cast on you, your target is handed back, and nothing is said."]
+						return L["Offers you your own buffs, the ones below, when one is missing. A press casts it on you: your target stays as it is, and no line is said."]
 					elseif #ns.KnownOwnFamilies() > 0 then
-						return L["Offer your own buffs to you too, when one is not up: the ones below, and the buff you give others. They are cast on you, your target is handed back, and nothing is said."]
+						return L["Offers you your own buffs too, the ones below and the one you give others, when one is missing. A press casts it on you: your target stays as it is, and no line is said."]
 					end
-					return L["Offer your own buff to you too, when you are missing it or, with top-ups on, it is running low. It is cast on you, your target is handed back, and nothing is said."]
+					return L["Offers you your own buff too, when it is missing or, with top-ups on, running low. A press casts it on you: your target stays as it is, and no line is said."]
 				end,
 				order = 15.1,
 				width = "full",
@@ -620,7 +645,7 @@ local function AddSelfControls(args)
 			-- and keeps the food and stones for later.
 			ownItemsLast = {
 				type = "toggle",
-				name = L["My food, stones and oils after everybody else"],
+				name = L["My consumables after everybody else"],
 				desc = AwarenessToo(L["On: your own food, weapon stones and oils, flasks, elixirs and scrolls wait until nobody else needs a buff from you. In a busy place you buff other people first and keep your own for later."]),
 				order = 15.9505,
 				width = "full",
@@ -637,7 +662,7 @@ local function AddSelfControls(args)
 			-- for on GitHub (issue 31): off, they stay on the prompt on the run.
 			ownHoldMoving = {
 				type = "toggle",
-				name = L["Hold my food, stones and oils while I move"],
+				name = L["Hold my consumables while I move"],
 				desc = L["On: food, a weapon stone or oil, and anything else of your own that takes a cast leave the prompt while you move, and come back a moment after you stand still. Off: they stay on the prompt while you move, but the game may refuse a press on the run or cut it short, and food may be used up for nothing."],
 				order = 15.9506,
 				width = "full",
@@ -695,7 +720,7 @@ local function AddSelfControls(args)
 			ownFoodChoice = {
 				type = "select",
 				name = L["Which food"],
-				desc = L["Which food Manners reminds you to eat when you have several in your bags. The best one you can eat is what it did before. The weakest first uses up your cheaper food. The one I have fewest of eats up a small stack first, which frees a bag slot. Or pick one of the foods in your bags by name. A food you tick under Never remind me about is never picked."],
+				desc = L["Which food you are reminded of when you carry several. The weakest first uses up your cheaper food. The one I have fewest of finishes small stacks and frees a bag slot. Or pick a food by name. One ticked under Never remind me about is never picked."],
 				order = 15.795,
 				width = "full",
 				values = function()
@@ -855,21 +880,16 @@ local function AddSelfControls(args)
 
 			-- Dampen Magic in a group cuts the healing you get: held to when you
 			-- are alone unless this is off (Buffs.lua, `solo`; Core.lua,
-			-- OwnVerdict). Asked for on GitHub. Shown to a mage who knows it.
+			-- OwnVerdict). Asked for on GitHub. Shown to a mage who has it picked.
 			ownDampenAlone = {
 				type = "toggle",
 				name = L["Dampen Magic only when I'm alone"],
 				desc = L["On: Dampen Magic is not offered while you are in a party or raid, where it would cut the healing you get."],
 				order = 15.965,
 				width = "full",
-				hidden = function()
-					local spell = ns.FindOwnSpell("dampenmagic")
-					return not (spell and ns.OwnSpellKnown(spell))
-				end,
-				disabled = function()
-					local family = ns.FindOwnFamily("magicmod")
-					return not S().self or not family or ns.OwnPick(family) == "off"
-				end,
+				image = NoIcon,
+				hidden = function() return Moot("dampenmagic", "magicmod") end,
+				disabled = function() return not S().self end,
 				get = function() return ns.db.profile.ownBuffs.dampenAlone ~= false end,
 				set = function(_, value)
 					ns.db.profile.ownBuffs.dampenAlone = value == true
@@ -884,14 +904,9 @@ local function AddSelfControls(args)
 				desc = L["On: Amplify Magic is not offered while you are in a party or raid."],
 				order = 15.966,
 				width = "full",
-				hidden = function()
-					local spell = ns.FindOwnSpell("amplifymagic")
-					return not (spell and ns.OwnSpellKnown(spell))
-				end,
-				disabled = function()
-					local family = ns.FindOwnFamily("magicmod")
-					return not S().self or not family or ns.OwnPick(family) == "off"
-				end,
+				image = NoIcon,
+				hidden = function() return Moot("amplifymagic", "magicmod") end,
+				disabled = function() return not S().self end,
 				get = function() return ns.db.profile.ownBuffs.amplifyAlone ~= false end,
 				set = function(_, value)
 					ns.db.profile.ownBuffs.amplifyAlone = value == true
@@ -902,8 +917,8 @@ local function AddSelfControls(args)
 			-- Dampen Magic, Amplify Magic and Ice Barrier only with an enemy near,
 			-- a switch each (Buffs.lua, `foe`; Core.lua, OwnVerdict;
 			-- ns.EnemyNear). Asked for by the owner, then split so one can wait
-			-- for an enemy and another not. Each shown to a mage who knows it,
-			-- greyed while its own reminder is off.
+			-- for an enemy and another not. Each shown while its own reminder can
+			-- offer it.
 			ownDampenFoe = OwnFoeSwitch("dampenmagic", "magicmod", "dampenFoe",
 				L["Dampen Magic only when an enemy is near"], 15.9661),
 			ownAmplifyFoe = OwnFoeSwitch("amplifymagic", "magicmod", "amplifyFoe",
@@ -913,7 +928,8 @@ local function AddSelfControls(args)
 
 			-- A shaman's weapon imbues ahead of his shield (Core.lua,
 			-- KnownOwnFamilies), asked for on CurseForge. Shown to a shaman who
-			-- knows an imbue.
+			-- knows an imbue, and to nobody else: a mage's imbue from a scroll and a
+			-- paladin's rite have no shield to come before.
 			ownImbueFirst = {
 				type = "toggle",
 				name = L["Weapon imbues before the shield"],
@@ -921,6 +937,7 @@ local function AddSelfControls(args)
 				order = 15.967,
 				width = "full",
 				hidden = function()
+					if ns.caps.class ~= "SHAMAN" then return true end
 					for _, family in ipairs(ns.KnownOwnFamilies()) do
 						if family.imbue then return false end
 					end

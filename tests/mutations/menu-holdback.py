@@ -122,10 +122,10 @@ mutate("Modules/MyBuffs/Layout.lua",
        "menu-holdback: the battleground's consumables drawn with consumables held nowhere",
        expect=OWN, script=S)
 
-mutate("Modules/MyBuffs/Options.lua",
-       ":format(\"|cffffd100\" .. L[\"Remind me of my own buffs in cities and inns\"] .. \"|r\"),\n",
-       ":format(\"|cffffd100\" .. L[\"Myself\"] .. \"|r\"),\n",
-       "menu-holdback: the note on adding a spell names another switch than the cities' own",
+mutate("Commands.lua",
+       ":format(\"|cffffd100\" .. L[\"Remind me of my own buffs in cities and inns\"] .. \"|r\")\n",
+       ":format(\"|cffffd100\" .. L[\"Myself\"] .. \"|r\")\n",
+       "menu-holdback: the reminders held back in a city name another switch than the cities' own",
        expect=OWN, script=S)
 
 # The words players type for the battleground switches.

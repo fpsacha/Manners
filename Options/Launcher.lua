@@ -405,9 +405,12 @@ local function LauncherState()
 	elseif ownOnly and not ns.OffersSelf() then
 		-- A hunter with his own buffs' switch, every one of them, or the
 		-- module itself off: the prompt has nothing left to be for. Named by
-		-- the page, as the minimap tooltip has no room for the switch.
-		return false, L["Nothing to do: your own buffs are switched off under %s."]
-			:format(L["My own buffs"]), 1, 0.82, 0, nil, nil, "ownoff"
+		-- the page, as the minimap tooltip has no room for the switch. With that
+		-- switch on, nothing under it is picked (a rogue's poisons start off):
+		-- said so, or the page it names reads On from top to bottom.
+		local line = ns.db.profile.sources.self == true and L["Nothing to remind you of: pick your reminders under %s."]
+			or L["Nothing to do: your own buffs are switched off under %s."]
+		return false, line:format(L["My own buffs"]), 1, 0.82, 0, nil, nil, "ownoff"
 	elseif ownOnly or (ns.OwnBuffsLive() and not ns.ResolveBuff(true)) then
 		-- Nothing for anybody else, but a prompt for your own buffs: a hunter,
 		-- a warlock before Unending Breath, a mage with her Intellect switched

@@ -245,7 +245,7 @@ do
 	local scenario = "owntoys: the Add box names toys and worn trinkets"
 	with(scenario, function(ns)
 		local note = findOption(ns.optionsTable, "ownSpellNote")
-		if not (note and has(note.name, "a toy or a worn trinket")) then
+		if not (note and has(note.name, "toy or worn trinket")) then
 			fail(scenario, "the note does not name toys and worn trinkets")
 		end
 		if not has(add(ns, "Nonesuch"), "toy box") then

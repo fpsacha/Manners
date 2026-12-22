@@ -195,7 +195,7 @@ end
 
 -- Each action a health line of its own (a CurseForge request: Protection at
 -- 25, Lay on Hands at 20, Intervention at 10), set under When an action is
--- needed (moments.healthBy; MomentsSense.lua, LowAt). Unset, Health below.
+-- needed (moments.healthBy; MomentsSense.lua, LowAt). Unset, the shared line.
 do
 	local scenario = "paladin-sacrifice: an action's own health line decides when it lights"
 	run(scenario, "camelot", function(ns, ctx)
@@ -206,7 +206,7 @@ do
 		ctx.pull()
 		local sac, int = ctx.slot(SAC), ctx.slot(INT)
 		if not (sac and int) then fail(scenario, "no slots") return end
-		if sac.state ~= "lit" then fail(scenario, "at 15% Sacrifice, on Health below's 20, is " .. tostring(sac.state)) end
+		if sac.state ~= "lit" then fail(scenario, "at 15% Sacrifice, on the shared line's 20, is " .. tostring(sac.state)) end
 		if int.state ~= "dark" then fail(scenario, "at 15% Intervention, on its own line of 10, is " .. tostring(int.state)) end
 		ctx.release()
 		ctx.hp, m.healthBy[SAC] = 30, 40
@@ -216,7 +216,7 @@ do
 		ctx.release()
 		ctx.hp, m.healthBy[SAC], m.healthBy[INT] = 15, nil, nil
 		ctx.pull()
-		if int.state ~= "lit" then fail(scenario, "back on Health below, Intervention at 15% is " .. tostring(int.state)) end
+		if int.state ~= "lit" then fail(scenario, "back on the shared line, Intervention at 15% is " .. tostring(int.state)) end
 		ctx.release()
 	end)
 end
@@ -239,7 +239,7 @@ do
 		end
 		if option.get() ~= "25" then fail(scenario, "after 25% the choice reads " .. tostring(option.get())) end
 		option.set(nil, "shared")
-		if ns.db.profile.moments.healthBy[SAC] ~= nil then fail(scenario, "Same as Health below kept a line") end
+		if ns.db.profile.moments.healthBy[SAC] ~= nil then fail(scenario, "the shared line kept a line of its own") end
 		if ns.WindowUI.PageOf(path) ~= "combat" then fail(scenario, "the choice is not on the Combat page") end
 		local placed = false
 		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do

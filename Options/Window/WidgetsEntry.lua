@@ -173,12 +173,13 @@ end
 
 -- As many decimals as the step has, kept when they are zeros (1.00, 0.50),
 -- as the mock-up shows them, so the box does not jump between 1 and 1.05
--- while the thumb moves. A slider with a unit (Layout.lua, units) says it.
-local function RangeText(row, v)
+-- while the thumb moves. A slider with a unit (Layout.lua, units) says it. An
+-- `ends` value stands still at an end of the rail: 10 min, not 10.0 min.
+local function RangeText(row, v, ends)
 	if row.item.def.isPercent then return ("%d%%"):format(math.floor(v * 100 + 0.5)) end
 	local _, _, step = Bounds(row)
 	local unit = UnitOf(row)
-	if unit then return UnitText(unit, v, step) end
+	if unit then return UnitText(unit, v, ends and v % 1 == 0 and 1 or step) end
 	return Plain(v, step)
 end
 
@@ -388,8 +389,8 @@ KIND.range = {
 		end
 		row.refreshing = false
 		if not row.box:HasFocus() then row.box:SetText(RangeText(row, row.held and row.shown or v)) end
-		row.low:SetText(RangeText(row, lo))
-		row.high:SetText(RangeText(row, hi))
+		row.low:SetText(RangeText(row, lo, true))
+		row.high:SetText(RangeText(row, hi, true))
 		row.slider:SetEnabled(not row.off)
 		row.box:EnableMouse(not row.off)
 		TextColour(row.box, row.off and T.dim or T.ink)
@@ -590,6 +591,37 @@ local function InputTyped(box, userInput)
 	end
 end
 
+-- A box that takes a shift-click as the chat box does: a bag item, a toy or a
+-- spell. The client hands the link to ChatFrameUtil.InsertLink, which writes
+-- into its own boxes and no other, so the box typed in last is asked after it.
+local LINKS = { ["who.ownSpellAdd"] = true }
+local linkRow
+
+local function InputEntered(box)
+	local row = box.row
+	if LINKS[row.item.path] then linkRow = row end
+	BoxLook(row)
+end
+
+local function LinkClicked(text)
+	local row = linkRow
+	text = ns.plain(text)
+	if not row or not row.box:HasFocus() or W.Off(row) or type(text) ~= "string" then return end
+	if not (text:find("|Hitem:", 1, true) or text:find("|Hspell:", 1, true)) then return end
+	HideError(row)
+	row.box:SetText(text)
+	-- No box of its own took the link, so the client goes on to split the stack.
+	C_Timer.After(0, function()
+		local split = _G.StackSplitFrame
+		if type(split) == "table" and split.IsShown and split:IsShown() then split:Hide() end
+	end)
+end
+
+if type(_G.ChatFrameUtil) == "table" and type(_G.ChatFrameUtil.InsertLink) == "function"
+	and type(_G.hooksecurefunc) == "function" then
+	_G.hooksecurefunc(_G.ChatFrameUtil, "InsertLink", function(text) ns.Guard("options box", LinkClicked, text) end)
+end
+
 KIND.input = {
 	Build = function(row)
 		row.label = W.Wrapping(W.Text(row.frame, T.fonts.label, T.ink))
@@ -598,7 +630,7 @@ KIND.input = {
 		box:SetScript("OnEnterPressed", function(self) ns.Guard("options box", InputEnter, self) end)
 		box:SetScript("OnEscapePressed", function(self) ns.Guard("options box", InputEscape, self) end)
 		box:SetScript("OnEditFocusLost", function(self) ns.Guard("options box", InputLeft, self) end)
-		box:SetScript("OnEditFocusGained", function(self) ns.Guard("options box", BoxLook, self.row) end)
+		box:SetScript("OnEditFocusGained", function(self) ns.Guard("options box", InputEntered, self) end)
 		box:SetScript("OnTextChanged", function(self, userInput) ns.Guard("options box", InputTyped, self, userInput) end)
 		W.Tip(box, row)
 		row.box = box

@@ -10,7 +10,7 @@ ESCAPE = "racials: a gnome rooted sees Escape Artist"
 RACE = "racials: a non-dwarf never has the switch"
 WILL = "racials: Will to Survive breaks a stun on Forever and retail, any loss of control on Mists"
 NAARU = "racials: Gift of the Naaru lights at your health line, cast on you"
-PLACE = "racials: the switches sit under Racial abilities on the In a fight page"
+PLACE = "racials: the switches sit under Other actions on the In a fight page"
 
 mutate("Modules/Combat/Racials.lua",
        "\t\tns.MOMENT_DEFAULTS[racial.key] = false\n",
@@ -122,7 +122,7 @@ mutate("Modules/Combat/Moments.lua",
 mutate("Modules/Combat/Options.lua",
        "\tif row.race then return \"racial\" end\n",
        "",
-       "racials: no section of their own",
+       "racials: a racial that heals is away from the others",
        expect=PLACE, script=S)
 mutate("Modules/Combat/MomentsCard.lua",
        "\tif says == \"cleanse\" then return Pair(L[\"a poison, disease or bleed is on you\"]) end\n",
@@ -155,7 +155,7 @@ mutate("Modules/Combat/MomentsData.lua",
 mutate("Modules/Combat/MomentsSense.lua",
        "\telseif which == \"mana\" and slot and slot.row and slot.row.manaLine then\n",
        "\telseif false then\n",
-       "racials: Read Leyline waits for Resource below",
+       "racials: Read Leyline waits for the shared mana line",
        expect=LEYHID, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
        "\tif own and own > 0 and own < 100 then return own end\n\treturn row.manaLine\n",
@@ -168,9 +168,9 @@ mutate("Modules/Combat/Racials.lua",
        "racials: a class with no mana gets Read Leyline",
        expect=LEYNONE, script=S)
 mutate("Modules/Combat/Options.lua",
-       "if wanted[need] and not (need == \"lowmana\" and row.manaLine) then return true end",
-       "if wanted[need] then return true end",
-       "racials: Resource below shows for Read Leyline, which does not read it",
+       "if SHARED[line][need] and not (need == \"lowmana\" and row.manaLine) then return true end",
+       "if SHARED[line][need] then return true end",
+       "racials: the shared mana line shows for Read Leyline, which does not read it",
        expect=LEYLINE, script=S)
 mutate("Modules/Combat/Options.lua",
        "\t\t\tfor _, path in ipairs(OwnMana.paths) do section.items[#section.items + 1] = path end\n",

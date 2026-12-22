@@ -122,7 +122,7 @@ mutate("Modules/Pets/Options.lua", "name = L[\"How often moments come with my co
        "name = L[\"How often moments come with my pet\"],",
        "menu-give: a companion's moments read as the pet's", expect=LABELS, script=S)
 
-mutate("Modules/Combat/Options.lua", "\t\t\t{ \"combat.rota\", title = L[\"The prompt in a fight\"] },\n",
+mutate("Modules/Combat/Options.lua", "\t\t\t{ \"combat.rota\", title = L[\"The buff prompt\"] },\n",
        "\t\t\t{ \"combat.rota\", title = L[\"In a fight\"] },\n",
        "menu-give: a tab named as its page", expect=LABELS, script=S)
 

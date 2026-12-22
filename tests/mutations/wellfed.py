@@ -202,7 +202,7 @@ mutate("Options/Window/WindowPage.lua",
        "wellfed: two steps in drawn as one",
        expect="a row two steps in starts at", script=S)
 
-# --- My food, stones and oils after everybody else (issue 27) ---
+# --- My consumables after everybody else (issue 27) ---
 
 mutate("Queue.lua",
        "\t\tentry.priority = PRIORITY.selfLast\n",

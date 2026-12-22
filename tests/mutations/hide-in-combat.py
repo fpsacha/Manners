@@ -182,12 +182,12 @@ mutate("Options/Look.lua",
        expect="the rota is live with the prompt hidden for the fight",
        script=S)
 
-# Not in The prompt in a fight.
+# Not in The buff prompt in a fight.
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\t\"appearance.hideInFight\",\n",
        "",
        "hide-in-combat: the switch on no page",
-       expect="the switch is not in The prompt in a fight",
+       expect="the switch is not in The buff prompt in a fight",
        script=S)
 
 # The word a player looked for gone.

@@ -392,8 +392,8 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="Righteous Fury's choices read", script=S)
 
 mutate("Modules/MyBuffs/Options.lua",
-       "\t\t\t\tdisabled = function() return not S().self end,\n\t\t\t}\n",
-       "\t\t\t\tdisabled = function() return false end,\n\t\t\t}\n",
+       "\t\t\t\tdisabled = function() return not S().self end,\n\t\t\t\t-- The one picked",
+       "\t\t\t\tdisabled = function() return false end,\n\t\t\t\t-- The one picked",
        "own: live with Myself off",
        expect="the armor dropdown stays live with Myself off", script=S)
 
@@ -434,7 +434,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="with Also in cities and inns ticked, in a city you were offered", script=S)
 
 mutate("Options/Diagnostics.lua",
-       "\t\t\t\thidden = function() return #ns.MyselfLines(GetTime()) == 0 end,\n",
+       "\t\t\t\thidden = function() return #ns.MyselfLines(GetTime(), true) == 0 end,\n",
        "\t\t\t\thidden = function() return true end,\n",
        "own: Diagnostics silent",
        expect="Diagnostics does not say which armor is due", script=S)

@@ -430,22 +430,24 @@ do
 end
 
 do
-	local scenario = "racials: the switches sit under Racial abilities on the In a fight page"
-	run(scenario, "Dwarf", { [20594] = true }, function(ns, ctx)
-		if not Expected(ctx)[STONE] then return end
-		local path = "appearance.momentRacial_stoneform"
+	local scenario = "racials: the switches sit under Other actions on the In a fight page, a heal's too"
+	local function sits(ns, path)
 		local count = 0
 		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
 			for _, item in ipairs(section.items or {}) do
 				if (type(item) == "table" and item[1] or item) == path then
 					count = count + 1
-					if section.key ~= "combat.racial" then fail(scenario, "placed in " .. tostring(section.key)) end
+					if section.key ~= "combat.other" then fail(scenario, path .. " is in " .. tostring(section.key)) end
 				end
 			end
 		end
 		if count ~= 1 then fail(scenario, "the switch is placed " .. count .. " times") end
 		if ns.WindowUI.PageOf(path) ~= "combat" then fail(scenario, "the switch is not on the In a fight page") end
+	end
+	run(scenario, "Dwarf", { [20594] = true }, function(ns, ctx)
+		if Expected(ctx)[STONE] then sits(ns, "appearance.momentRacial_stoneform") end
 	end)
+	run(scenario, "Draenei", { [28880] = true }, function(ns) sits(ns, "appearance.momentRacial_naaru") end, "tbc")
 end
 
 -- ------------------------------------------------------------ Read Leyline
@@ -462,8 +464,8 @@ do
 	local scenario = "racials: a skyborne mage sees Read Leyline under half mana, not over it"
 	Skyborne(scenario, "MAGE", function(ns, ctx)
 		if not ctx.entry(LEY) then fail(scenario, "a skyborne who knows Read Leyline is not offered it") return end
-		-- Resource below stays at its own 20: it is not what decides here.
-		if ns.db.profile.moments.mana ~= 20 then fail(scenario, "SKIPPED -- Resource below is not 20") return end
+		-- The shared line stays at its own 20: it is not what decides here.
+		if ns.db.profile.moments.mana ~= 20 then fail(scenario, "SKIPPED -- the shared mana line is not 20") return end
 		ctx.mp = 45
 		ctx.pull()
 		if ns.Moments:Button(ctx.entry(LEY).row.slot) then fail(scenario, "a card was made while it is off") end
@@ -510,7 +512,7 @@ do
 		if ns.Moments.Has("evocation") then
 			fail(scenario, "SKIPPED -- a druid with Evocation")
 		elseif shared and not shared.hidden() then
-			fail(scenario, "Resource below shows with nothing to read it")
+			fail(scenario, "the shared mana line shows with nothing to read it")
 		end
 		local placed = false
 		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do

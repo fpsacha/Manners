@@ -1,6 +1,6 @@
 -- The hold on the move is the player's call (GitHub issue 31). Food, a weapon's
 -- stone, oil or poison and any use with a cast wait until you stand still
--- (Core.lua, CutByMoving); My own buffs > Hold my food, stones and oils while I
+-- (Core.lua, CutByMoving); My own buffs > Hold my consumables while I
 -- move (ownBuffs.holdMoving, on) turns it off, and then they stay on the prompt
 -- on the run, the consumables button's press included.
 --
@@ -238,8 +238,8 @@ do
 			end
 		end
 		if count ~= 1 then fail(scenario, "who.ownHoldMoving is on the self page " .. count .. " times") end
-		if where ~= "self.when" then fail(scenario, "it sits in " .. tostring(where) .. ", not self.when") end
-		if after ~= "who.ownItemsLast" then fail(scenario, "it comes after " .. tostring(after) .. ", not who.ownItemsLast") end
+		if where ~= "self.use" then fail(scenario, "it sits in " .. tostring(where) .. ", not self.use") end
+		if after ~= "who.ownFoodLast" then fail(scenario, "it comes after " .. tostring(after) .. ", not who.ownFoodLast") end
 		stock(ns, { [data[1][1]] = 3 })
 		local control = findOption(ns.optionsTable, "ownHoldMoving")
 		if not shown(control) then fail(scenario, "a hunter with food does not see the switch") end

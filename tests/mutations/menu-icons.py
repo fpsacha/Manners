@@ -4,7 +4,7 @@ S = "runscenarios.py"
 ICON = "menu-icons: a switch naming your spell wears its icon, one naming none wears nothing"
 
 mutate("Options/Window/Widgets.lua",
-       "\tif def and def.image == nil then return W.SpellIcon(W.Name(row)) end\n",
+       "\tif def and value == nil then return W.SpellIcon(W.Name(row)) end\n",
        "",
        "menu-icons: a switch naming a spell wears no icon",
        expect=ICON, script=S)
@@ -64,12 +64,12 @@ mutate("Modules/Combat/Options.lua",
        "combat-actions: Reset position shows with nothing moved",
        expect=FREE, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tif layout == \"stack\" then return L[\"Drag the card: a single action shows on that spot. Blizzard does not let an addon change which card is on top during a fight, so two or more sit in a row from it.\"] end\n",
-       "",
-       "combat-actions: the drag line ignores one spot",
+       "\t\thidden = function() return Off() or ns.db.profile.moments.layout ~= \"stack\" end,\n",
+       "\t\thidden = function() return true end,\n",
+       "combat-actions: one spot never says why two cards stand in a row",
        expect=FREE, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\t\t\"appearance.combatActionLayout\",\n\t\t\t{ \"appearance.combatActionGrow\", indent = true },\n",
+       "\t\t\"appearance.combatActionLayout\",\n\t\t{ \"appearance.combatActionPlaceHint\", indent = true },\n",
        "",
        "combat-actions: the placement choice away from Move the cards",
        expect=FREE, script=S)
