@@ -39,6 +39,19 @@ end
 local function over() Mock.runTimers(3) end
 local function owed(class) return { at = GetTime(), class = class or "MAGE" } end
 
+-- Everything there is to learn is learned, and every switch a goal may wait for is
+-- on: `learnAll` in env.setup, `allOn` in env.loaded.
+local function learnAll()
+	Mock.knownSpells = setmetatable({}, { __index = function() return true end })
+end
+local function allOn(ns)
+	local profile = ns.db.profile
+	for _, key in ipairs({ "asked", "ask", "cures", "courtesyTarget", "courtesyRefresh", "courtesyPortals",
+		"courtesyHealthstones", "courtesySummons", "courtesySoulstone", "courtesySlowFall", "courtesyLevitate",
+		"courtesyWaterWalking" }) do profile.sources[key] = true end
+	profile.prompt.thankEmote = true
+end
+
 return function(H)
 	local fail, load, drive = H.fail, H.load, H.drive
 
@@ -99,5 +112,6 @@ return function(H)
 		if not ok then fail(scenario, "threw: " .. tostring(err)) end
 	end
 
-	return { DAY = DAY, epochOf = epochOf, clocked = clocked, settled = settled, over = over, owed = owed }
+	return { DAY = DAY, epochOf = epochOf, clocked = clocked, settled = settled, over = over, owed = owed,
+		learnAll = learnAll, allOn = allOn }
 end

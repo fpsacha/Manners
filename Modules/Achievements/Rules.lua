@@ -106,15 +106,15 @@ local function Database()
 end
 
 -- "Name-Realm", with the surname where a client has them, or nil where it
--- withholds any of it.
+-- withholds any of it. On Forever GetRealmName answers "": the name alone.
 local function PlainName()
 	if type(UnitName) ~= "function" or type(GetRealmName) ~= "function" then return nil end
 	local name, surname = UnitName("player")
 	name, surname = api:Plain(name), api:Plain(surname)
 	local realm = api:Plain((GetRealmName()))
-	if type(name) ~= "string" or name == "" or type(realm) ~= "string" or realm == "" then return nil end
+	if type(name) ~= "string" or name == "" or type(realm) ~= "string" then return nil end
 	if type(surname) == "string" and surname ~= "" then name = name .. " " .. surname end
-	return name .. "-" .. realm
+	return realm ~= "" and name .. "-" .. realm or name
 end
 
 -- What a record holds:

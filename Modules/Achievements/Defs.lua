@@ -147,6 +147,69 @@ local GATES = {
 	people = function(has) return has.gift or has.kinds > 0 end,
 }
 
+-- Which of those gates this character passes today, by what it has learned: read
+-- when it is asked, since a level or a talent changes it.
+local function Learned()
+	local _, learned, about = api:GiftFamilies()
+	local now = {}
+	for key in pairs(learned) do
+		local one = about[key]
+		if one.reach ~= "one" then now.gift = true end
+		if one.reach == "anyone" then now.open = true end
+		if one.group and one.group ~= "class" and not one.shout and one.groupKnown then now.party = true end
+	end
+	now.res, now.cure = select(2, api:CanRevive()), select(2, api:CanCure())
+	now.service = select(2, api:ServiceKinds())
+	return now
+end
+
+---------------------------------------------------------------------------
+-- what stands on a switch of the player's
+---------------------------------------------------------------------------
+
+-- The switches a goal may wait for: the control to turn on (Options/), then what in
+-- the profile moves the goal, any one of them.
+local SWITCHES = {
+	owed = { "who.owed", { "sources", "owed" } },
+	group = { "who.group", { "sources", "group" } },
+	strangers = { "who.strangers", { "sources", "strangers" } },
+	wide = { "who.groupBuffsUse", { "groupBuffs", "use" } },
+	res = { "who.res", { "sources", "res" } },
+	cure = { "who.cures", { "sources", "cures" }, { "sources", "curesStrangers" }, { "prompt", "cureFight" } },
+	ask = { "who.ask", { "sources", "ask" } },
+	asked = { "who.asked", { "sources", "asked" } },
+	serve = { "who.asked", { "sources", "asked" }, { "sources", "courtesyTarget" } },
+	thank = { "click.thankEmote", { "prompt", "thankEmote" }, { "prompt", "thankWhisper" } },
+	answer = { "who.owed", { "sources", "owed" }, { "prompt", "thankEmote" }, { "prompt", "thankWhisper" } },
+}
+
+-- What an achievement or a goal of the week waits for (its `switch`), where that
+-- depends on having a buff to give: an answer is a buff back or a thank-you, and
+-- good manners are any buff given, or a thank-you.
+local function Answering(gift) return { gift and "answer" or "thank" } end
+local function Manners(gift) return { not gift and "thank" or nil } end
+
+-- The first switch `one` waits for that is off, by its control's path; nil when all
+-- are on. One this character is not shown is nothing to wait for.
+local function SwitchOff(one, gift)
+	local names, profile, Bind = one.switch, api:GetProfile(), ns.WindowBind
+	if type(names) == "function" then names = names(gift) end
+	for _, name in ipairs(names or {}) do
+		local switch, on = SWITCHES[name], false
+		for i = 2, #switch do
+			local section = profile and profile[switch[i][1]]
+			on = on or type(section) == "table" and section[switch[i][2]] == true
+		end
+		local item = not on and Bind and Bind.Item(switch[1])
+		if not on and not (item and Bind.Hidden(item)) then return switch[1] end
+	end
+end
+
+-- Whether this character can do `one` as it is now: learned, and switched on.
+local function Able(one, learned)
+	return (one.gate == nil or learned[one.gate] == true) and SwitchOff(one, learned.gift) == nil
+end
+
 -- 2, half and all of `n`, each once: the goals of a collection of that many.
 local function Collection(n)
 	local goals = {}
@@ -274,10 +337,10 @@ local DEFS = {
 		desc = L["Be buffed by somebody within ten minutes of resurrecting them."],
 		hint = L["They stand up, and remember who helped."],
 		clearer = L["Resurrect somebody who has a buff to give."] },
-	{ id = "cure", theme = "fellowship", metric = "cures", gate = "cure", goals = { 1, 25, 100 }, worth = "medium",
+	{ id = "cure", theme = "fellowship", metric = "cures", gate = "cure", goals = { 1, 25, 100 }, worth = "medium", switch = { "cure" },
 		icon = "Spell_Holy_DispelMagic", name = L["A Clean Bill of Health"],
 		desc = L["Cure people with Manners' prompt or cure button."] },
-	{ id = "healround", theme = "fellowship", metric = "cureDays", gate = "cure", goals = { 3 }, hidden = true,
+	{ id = "healround", theme = "fellowship", metric = "cureDays", gate = "cure", goals = { 3 }, hidden = true, switch = { "cure" },
 		icon = "INV_Misc_Bandage_15", name = L["Healer's Round"],
 		desc = L["Cure the same person on three different days."],
 		hint = L["The same patient, again and again."],
@@ -285,43 +348,43 @@ local DEFS = {
 	{ id = "readycheck", theme = "fellowship", metric = "readyDays", gate = "gift", goals = { 1, 10, 40 }, worth = "medium",
 		icon = "INV_Misc_Horn_02", name = L["Before the Pull"],
 		desc = L["Buff your group during a ready check, on different days."] },
-	{ id = "liked", theme = "fellowship", metric = "liked", goals = { 10, 40, 150 }, worth = "easy",
+	{ id = "liked", theme = "fellowship", metric = "liked", goals = { 10, 40, 150 }, worth = "easy", switch = Answering,
 		icon = "Spell_Nature_Regeneration", name = L["Well Liked"],
 		desc = L["Thank or buff back different players who buffed you."] },
-	{ id = "company", theme = "fellowship", metric = "answered", goals = { 25, 150, 500 }, worth = "easy",
+	{ id = "company", theme = "fellowship", metric = "answered", goals = { 25, 150, 500 }, worth = "easy", switch = Answering,
 		icon = "Spell_Nature_Rejuvenation", name = L["Good Company"],
 		desc = L["Answer the buffs you receive with a thank-you or a buff."] },
 
 	-- Courtesy: answering, serving and saying thank you.
-	{ id = "asked", theme = "courtesy", metric = "asked", gate = "gift", goals = { 1, 25, 100 }, worth = "medium",
+	{ id = "asked", theme = "courtesy", metric = "asked", gate = "gift", goals = { 1, 25, 100 }, worth = "medium", switch = { "asked" },
 		icon = "INV_Misc_Note_02", name = L["You Only Had to Ask"],
 		desc = L["Give a buff somebody asked for in chat."] },
-	{ id = "promptly", theme = "courtesy", metric = "promptly", gate = "gift", goals = { 1, 10, 50 }, worth = "medium",
+	{ id = "promptly", theme = "courtesy", metric = "promptly", gate = "gift", goals = { 1, 10, 50 }, worth = "medium", switch = { "asked" },
 		icon = "Ability_Rogue_Sprint", name = L["Without Being Asked Twice"],
 		desc = L["Give a buff within thirty seconds of it being asked for."] },
-	{ id = "courtesy", theme = "courtesy", metric = "services", gate = "service", goals = { 1, 25, 100 }, worth = "medium",
+	{ id = "courtesy", theme = "courtesy", metric = "services", gate = "service", goals = { 1, 25, 100 }, worth = "medium", switch = { "serve" },
 		icon = "Spell_Arcane_PortalStormWind", name = L["At Your Service"],
 		desc = L["Give food, a portal or a summon somebody asked for."] },
 	{ id = "trades", theme = "courtesy", metric = "serviceKinds", gate = "kinds", worth = "medium",
-		goals = function(has) return has.kinds > 1 and Collection(has.kinds) or { 2, 4 } end,
+		goals = function(has) return has.kinds > 1 and Collection(has.kinds) or { 2, 4 } end, switch = { "serve" },
 		icon = "INV_Misc_Bag_10", name = L["A Helping Hand"],
 		desc = L["Give each kind of service you have."] },
-	{ id = "host", theme = "courtesy", metric = "servicePeople", gate = "service", goals = { 5, 25, 100 }, worth = "medium",
+	{ id = "host", theme = "courtesy", metric = "servicePeople", gate = "service", goals = { 5, 25, 100 }, worth = "medium", switch = { "serve" },
 		icon = "INV_Drink_04", name = L["Gracious Host"],
 		desc = L["Give a service to different players."] },
-	{ id = "wayhome", theme = "courtesy", metric = "homePeople", gate = "journey", goals = { 3, 15, 50 }, worth = "medium",
+	{ id = "wayhome", theme = "courtesy", metric = "homePeople", gate = "journey", goals = { 3, 15, 50 }, worth = "medium", switch = { "serve" },
 		icon = "INV_Misc_Rune_06", name = L["A Way Home"],
 		desc = L["Open a portal for different players who asked, or summon them."] },
-	{ id = "thanks", theme = "courtesy", metric = "thanks", goals = { 1, 50, 250 }, worth = "easy",
+	{ id = "thanks", theme = "courtesy", metric = "thanks", goals = { 1, 50, 250 }, worth = "easy", switch = { "thank" },
 		icon = "Spell_Holy_SealOfSalvation", name = L["The Polite Reply"],
 		desc = L["Thank people who buffed you."] },
-	{ id = "notes", theme = "courtesy", metric = "thankDays", goals = { 3, 14, 60 }, worth = "easy",
+	{ id = "notes", theme = "courtesy", metric = "thankDays", goals = { 3, 14, 60 }, worth = "easy", switch = { "thank" },
 		icon = "INV_Misc_Note_03", name = L["Thank-You Notes"],
 		desc = L["Thank somebody for a buff on many days."] },
-	{ id = "echo", theme = "courtesy", metric = "echoes", goals = { 1, 10, 40 }, worth = "medium",
+	{ id = "echo", theme = "courtesy", metric = "echoes", goals = { 1, 10, 40 }, worth = "medium", switch = { "thank" },
 		icon = "INV_Misc_Bell_01", name = L["A Kind Word Back"],
 		desc = L["Be thanked back by people you thanked."] },
-	{ id = "please", theme = "courtesy", metric = "please", goals = { 1, 10, 30 }, worth = "medium",
+	{ id = "please", theme = "courtesy", metric = "please", goals = { 1, 10, 30 }, worth = "medium", switch = { "ask", "thank" },
 		icon = "INV_Letter_02", name = L["Please and Thank You"],
 		desc = L["Ask for a buff with Manners, receive it within ten minutes and thank them."] },
 	{ id = "grace", theme = "courtesy", metric = "grace", gate = "open", goals = { 1 }, hidden = true,
@@ -336,10 +399,10 @@ local DEFS = {
 		clearer = L["Trade buffs with a player who runs this addon."] },
 
 	-- Devotion: good manners kept up day after day.
-	{ id = "daily", theme = "devotion", metric = "activeDays", goals = { 5, 30, 100 }, worth = "easy",
+	{ id = "daily", theme = "devotion", metric = "activeDays", goals = { 5, 30, 100 }, worth = "easy", switch = Manners,
 		icon = "INV_Misc_PocketWatch_01", name = L["Daily Courtesy"],
 		desc = L["Return, give or thank on different days."] },
-	{ id = "streak", theme = "devotion", metric = "bestWeeks", goals = { 2, 6, 16 }, worth = "medium",
+	{ id = "streak", theme = "devotion", metric = "bestWeeks", goals = { 2, 6, 16 }, worth = "medium", switch = Manners,
 		icon = "Spell_Holy_Excorcism", name = L["Unbroken Courtesy"],
 		desc = L["Return, give or thank every week, no breaks."] },
 	{ id = "sevendays", theme = "devotion", metric = "bestStreak", goals = { 7 }, hidden = true,
@@ -360,7 +423,7 @@ local DEFS = {
 	{ id = "roads", theme = "devotion", metric = "zones", gate = "gift", goals = { 5, 15, 30 }, worth = "medium",
 		icon = "INV_Misc_Map_01", name = L["Many Roads"],
 		desc = L["Give or return buffs in different zones."] },
-	{ id = "seasons", theme = "devotion", metric = "months", goals = { 3, 6, 12 }, worth = "hard",
+	{ id = "seasons", theme = "devotion", metric = "months", goals = { 3, 6, 12 }, worth = "hard", switch = Manners,
 		icon = "Spell_Nature_ResistNature", name = L["All Year Round"],
 		desc = L["Show good manners in different months."] },
 	{ id = "anniversary", theme = "devotion", metric = "anniversary", goals = { 1 }, hidden = true,
@@ -424,10 +487,10 @@ local DEFS = {
 		hint = L["Everybody in the line heard it."],
 		clearer = L["Shout with the whole party close by."] },
 	{ id = "call_guest", theme = "calling", calling = "guest", metric = "calling", goals = { 5, 25, 100 }, worth = "medium",
-		icon = "INV_Letter_06", name = L["Gracious Guest"],
+		switch = { "ask", "thank" }, icon = "INV_Letter_06", name = L["Gracious Guest"],
 		desc = L["Ask different people for a buff with Manners, and thank them for it."] },
 	{ id = "call_guest_h", theme = "calling", calling = "guest", metric = "callingHidden", goals = { 1 }, hidden = true,
-		icon = "INV_Misc_Candle_01", name = L["Quiet Thanks"],
+		switch = { "thank" }, icon = "INV_Misc_Candle_01", name = L["Quiet Thanks"],
 		desc = L["Thank the same person on three different days."],
 		hint = L["A familiar helper, thanked again."],
 		clearer = L["Somebody you thanked, on yet another day."], near = { "guestDays", 1, 2 } },
@@ -496,6 +559,14 @@ local function CanDo(gate)
 	return gate == nil or GATES[gate](Arrange()) == true
 end
 
+-- Where to turn on the switch `one` waits for, in the window's own words, or nil.
+function A.SwitchWords(one)
+	local path = SwitchOff(one, CanDo("gift"))
+	local item = path and ns.WindowBind and ns.WindowBind.Item(path)
+	local name, page = item and ns.WindowBind.Text(item, "name"), path and ns.TabName(path)
+	return name and page ~= "" and L["Turn on %s, in %s."]:format(name, page) or nil
+end
+
 -- What an answer above stands on has changed: a module came or went.
 local function Forget()
 	arranged = nil
@@ -554,5 +625,6 @@ end
 A.DEFS, A.BY_ID, A.THEMES, A.THEME = DEFS, BY_ID, THEMES, THEME
 A.BLESSINGS, A.GIVING_CLASSES = BLESSINGS, GIVING_CLASSES
 A.Class, A.Arrange, A.Forget, A.CanDo, A.Hold = ClassToken, Arrange, Forget, CanDo, Hold
+A.Learned, A.CanDoNow, A.Answering, A.Manners = Learned, Able, Answering, Manners
 A.TierOf, A.PointsOf, A.Listed, A.Reachable = TierOf, PointsOf, Listed, Reachable
 A.Ladder, A.HighestLadder = Ladder, HighestLadder

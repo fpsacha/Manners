@@ -1,6 +1,6 @@
 -- Manners: Achievements -- this week's three: three small goals for every
 -- calendar week, Monday to Sunday, drawn by the week's number from what this
--- character can do. All three done keeps the week, and eight weeks kept of a
+-- character has learned and switched on. All three done keeps the week, and eight weeks kept of a
 -- season's thirteen or so earn its seal (the calendar's own season: Spring from
 -- March, Summer from June, Autumn from September, Winter from December, a week
 -- in the one its Thursday is in). A week missed costs nothing.
@@ -19,44 +19,44 @@ local A = assert(ns.Achievements, "Defs.lua comes first")
 -- What a week may ask: `metric` is the count it listens to, `by` what makes one
 -- more of it: another "who", another "day", or either ("both"). `about` keeps the
 -- three of a week apart: never two about the same thing, and only one that takes
--- a group. `gate` is an achievement's own (Defs.lua). Small enough for a few
--- evenings, whatever the first goal of its achievement asks for.
+-- a group. `gate` and `switch` are an achievement's own (Defs.lua). Small enough for
+-- a few evenings, whatever the first goal of its achievement asks for.
 local TEMPLATES = {
 	{ id = "returns", metric = "returns", by = "who", goal = 6, gate = "gift", about = "return", theme = "gratitude",
-		words = L["Return buffs to %d different people."] },
+		switch = { "owed" }, words = L["Return buffs to %d different people."] },
 	{ id = "thankdays", metric = "thanks", by = "day", goal = 3, about = "thank", theme = "courtesy",
-		words = L["Thank people on %d days."] },
+		switch = { "thank" }, words = L["Thank people on %d days."] },
 	{ id = "strangers", metric = "strangers", by = "who", goal = 5, gate = "open", about = "give", theme = "generosity",
-		words = L["Buff %d passers-by."] },
+		switch = { "strangers" }, words = L["Buff %d passers-by."] },
 	-- Told by the days themselves (st.days), not by an event.
 	{ id = "gooddays", goal = 3, about = "days", theme = "devotion",
-		words = L["Show good manners on %d days."] },
+		switch = A.Manners, words = L["Show good manners on %d days."] },
 	{ id = "group", metric = "groups", by = "who", goal = 5, gate = "gift", about = "group", theme = "fellowship",
-		words = L["Buff %d members of your party or raid."] },
+		switch = { "group" }, words = L["Buff %d members of your party or raid."] },
 	{ id = "answered", metric = "answered", by = "both", goal = 5, about = "answer", theme = "fellowship",
-		words = L["Answer %d buffs with a thank-you or a buff."] },
+		switch = A.Answering, words = L["Answer %d buffs with a thank-you or a buff."] },
 	{ id = "zones", metric = "zones", by = "who", goal = 3, gate = "gift", about = "roads", theme = "devotion",
 		words = L["Give or return buffs in %d zones."] },
 	{ id = "asked", metric = "asked", by = "both", goal = 2, gate = "gift", about = "asked", theme = "courtesy",
-		words = L["Give %d buffs people asked for."] },
+		switch = { "asked" }, words = L["Give %d buffs people asked for."] },
 	{ id = "quick", metric = "quick", by = "both", goal = 2, gate = "gift", about = "return", theme = "gratitude",
-		words = L["Return %d buffs within ten seconds of getting them."] },
+		switch = { "owed" }, words = L["Return %d buffs within ten seconds of getting them."] },
 	{ id = "res", metric = "res", by = "both", goal = 3, gate = "res", about = "group", theme = "fellowship",
-		words = L["Resurrect %d people."] },
+		switch = { "res" }, words = L["Resurrect %d people."] },
 	{ id = "thanks", metric = "thanks", by = "who", goal = 5, about = "thank", theme = "courtesy",
-		words = L["Thank %d different people."] },
+		switch = { "thank" }, words = L["Thank %d different people."] },
 	{ id = "given", metric = "given", by = "who", goal = 10, gate = "gift", about = "give", theme = "generosity",
 		words = L["Give buffs to %d different people."] },
 	{ id = "services", metric = "services", by = "who", goal = 2, gate = "service", about = "serve", theme = "courtesy",
-		words = L["Give a service to %d people."] },
+		switch = { "serve" }, words = L["Give a service to %d people."] },
 	{ id = "returndays", metric = "returns", by = "day", goal = 3, gate = "gift", about = "return", theme = "gratitude",
-		words = L["Return buffs on %d days."] },
+		switch = { "owed" }, words = L["Return buffs on %d days."] },
 	{ id = "cures", metric = "cures", by = "both", goal = 3, gate = "cure", about = "group", theme = "fellowship",
-		words = L["Cure %d people."] },
+		switch = { "cure" }, words = L["Cure %d people."] },
 	{ id = "firstlight", metric = "firstlight", by = "day", goal = 2, gate = "open", about = "morning", theme = "generosity",
-		words = L["On %d days, give your first buff to a passer-by."] },
+		switch = { "strangers" }, words = L["On %d days, give your first buff to a passer-by."] },
 	{ id = "fullhouse", metric = "fullHouses", by = "day", goal = 2, gate = "party", about = "group", theme = "fellowship",
-		words = L["On %d days, buff your whole group with one cast."] },
+		switch = { "group", "wide" }, words = L["On %d days, buff your whole group with one cast."] },
 }
 local BY_ID = {}
 for _, t in ipairs(TEMPLATES) do BY_ID[t.id] = t end
@@ -119,23 +119,34 @@ end
 ---------------------------------------------------------------------------
 
 -- The three of a week: the list gone round from a place the week's number says,
--- so every week starts three further on. Two about one thing only where the
--- character can do too little for three.
+-- so every week starts three further on. First from what this character has learned
+-- and switched on; only where that is too little for three, from the rest its class
+-- could do. Two about one thing only where there is nothing else.
 local function Draw(week, keep)
-	local able, ids, taken, about = {}, {}, {}, {}
+	local able, other, learned = {}, {}, A.Learned()
+	local ids, taken, about = {}, {}, {}
 	for _, t in ipairs(TEMPLATES) do
-		if A.CanDo(t.gate) then able[#able + 1] = t end
+		if A.CanDo(t.gate) then
+			local list = A.CanDoNow(t, learned) and able or other
+			list[#list + 1] = t
+		end
 	end
 	for _, id in ipairs(keep or {}) do
 		ids[#ids + 1] = id
 		taken[id], about[BY_ID[id].about] = true, true
 	end
-	for pass = 1, 2 do
-		for i = 0, #able - 1 do
-			local t = able[(week * THREE + i) % #able + 1]
-			if #ids < THREE and not taken[t.id] and (pass == 2 or not about[t.about]) then
-				ids[#ids + 1] = t.id
-				taken[t.id], about[t.about] = true, true
+	for _, list in ipairs({ able, other }) do
+		-- A list that threes go into evenly would start at the same few places for
+		-- ever: one further each time it has gone round.
+		local start = week * THREE
+		if #list % THREE == 0 then start = start + math.floor(start / math.max(1, #list)) end
+		for pass = 1, 2 do
+			for i = 0, #list - 1 do
+				local t = list[(start + i) % #list + 1]
+				if #ids < THREE and not taken[t.id] and (pass == 2 or not about[t.about]) then
+					ids[#ids + 1] = t.id
+					taken[t.id], about[t.about] = true, true
+				end
 			end
 		end
 	end
@@ -247,8 +258,9 @@ end
 -- reading it
 ---------------------------------------------------------------------------
 
--- What the page draws: { goals = { { t, words, n, goal, done } }, season, kept,
--- asks, over } for this week; nil while the weekly goals are off.
+-- What the page draws: { goals = { { id, theme, words, n, goal, done, needs } }, season,
+-- kept, asks, over } for this week; nil while the weekly goals are off. `needs` is
+-- what a goal still to do may wait for a switch by (A.SwitchWords).
 function A.Week(st)
 	local now = Wanted() and ThisWeek(st) or nil
 	if not now then return nil end
@@ -258,7 +270,8 @@ function A.Week(st)
 	for i, id in ipairs(now.ids) do
 		local t = BY_ID[id]
 		local n = Done(st, now, t)
-		out.goals[i] = { id = id, theme = t.theme, words = t.words:format(t.goal), n = n, goal = t.goal, done = n >= t.goal }
+		out.goals[i] = { id = id, theme = t.theme, words = t.words:format(t.goal), n = n, goal = t.goal,
+			done = n >= t.goal, needs = n < t.goal and t or nil }
 	end
 	return out
 end

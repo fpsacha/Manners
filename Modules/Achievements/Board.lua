@@ -75,7 +75,8 @@ local function DayOf(st, def, tier)
 	return at and Art.Dated(at) or nil, known
 end
 
--- Every goal, what it is worth and when it was reached.
+-- Every goal, what it is worth and when it was reached; and the switch it waits for,
+-- where that is off.
 local function CardTip(card)
 	local def = card.def
 	if not def or card.secret then return false end
@@ -94,6 +95,8 @@ local function CardTip(card)
 		if done then r, g, b = 0.94, 0.78, 0.42 end
 		GameTooltip:AddDoubleLine(#def.goals > 1 and L["Goal %d"]:format(i) or L["Goal"], words, r, g, b, r, g, b)
 	end
+	local waits = tier < #def.goals and not card.away and A.SwitchWords(def)
+	if waits then GameTooltip:AddLine(waits, 1, 1, 1, true) end
 end
 
 local function EmblemTip(b)

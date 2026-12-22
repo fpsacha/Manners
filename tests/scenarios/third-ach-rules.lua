@@ -100,3 +100,164 @@ do
 		reads(scenario, st, { cleanDays = 2, streak = 6, activeDays = 6 }, "the day after")
 	end)
 end
+
+do
+	local scenario = P .. "on a client with no realms a character is kept under its name, surname and all"
+	local realRealm = rawget(_G, "GetRealmName")
+	rawset(_G, "GetRealmName", function() return "" end)
+	clocked(scenario, epochOf(2026, 12, 18), { setup = function() Mock.playerName = { "Otto", "Oake" } end },
+		function(ns, _, st)
+			local A = ns.Achievements
+			if st.who ~= "Otto Oake" then fail(scenario, "the record says " .. tostring(st.who)) end
+			Mock.playerName, Mock.playerGUID = { "Anna", "Aim" }, "Player-1-Anna"
+			A.State()
+			local names = {}
+			for i, one in ipairs(A.Characters()) do names[i] = tostring(one.who) end
+			if table.concat(names, ", ") ~= "Anna Aim, Otto Oake" then
+				fail(scenario, "All characters lists " .. table.concat(names, ", "))
+			end
+			-- A client that will not say it leaves the name off: another realm's namesake may stand beside it.
+			rawset(_G, "GetRealmName", function() return Mock.SECRET end)
+			Mock.playerName, Mock.playerGUID = { "Cy", "Cole" }, "Player-1-Cy"
+			if A.State().who then fail(scenario, "with the realm withheld it is called " .. A.State().who) end
+		end)
+	rawset(_G, "GetRealmName", realRealm)
+	Mock.playerName, Mock.playerGUID = nil, nil
+end
+
+---------------------------------------------------------------------------
+-- what a week asks
+---------------------------------------------------------------------------
+
+local MONDAY = epochOf(2026, 11, 9)
+local BOTH = { "Combat", "Services" }
+
+-- The three of each of the next `weeks` weeks: body(week, templates).
+local function eachWeek(A, st, go, weeks, body)
+	local byId = {}
+	for _, t in ipairs(A.WEEKLY) do byId[t.id] = t end
+	for week = 0, weeks - 1 do
+		go(MONDAY + week * 7 * DAY)
+		local three = {}
+		for i, goal in ipairs(A.Week(st).goals) do three[i] = byId[goal.id] end
+		body(week, three)
+	end
+end
+
+do
+	local scenario = P .. "a week asks for nothing switched off or not learned, while there are three others"
+	for _, case in ipairs({
+		-- Fortitude alone; then every spell there is.
+		{ "PRIEST", "level 1", { [1243] = true } }, { "PRIEST", "level 60" }, { "MAGE", "level 60" },
+	}) do
+		local class, level, knows = case[1], case[2], case[3]
+		clocked(scenario .. " (" .. class .. " " .. level .. ")", MONDAY, { modules = BOTH, setup = function()
+			Mock.class = class
+			clock.learnAll()
+			if knows then Mock.knownSpells = knows end
+		end }, function(ns, _, st, go)
+			local A = ns.Achievements
+			-- What the settings as shipped, and what is not learned, leave out: thanks, asks,
+			-- services and cures are off, and Resurrection comes at level 10.
+			local never = { thanks = true, thankdays = true, asked = true, services = true, cures = true,
+				res = knows ~= nil, fullhouse = knows ~= nil }
+			eachWeek(A, st, go, 26, function(week, three)
+				for _, t in ipairs(three) do
+					if never[t.id] then fail(scenario, ("a %s of %s is asked for %s in week %d"):format(class, level, t.id, week)) end
+				end
+			end)
+			-- Switched on, they come round.
+			clock.allOn(ns)
+			local seen = {}
+			eachWeek(A, st, function(at) go(at + 26 * 7 * DAY) end, 26, function(_, three)
+				for _, t in ipairs(three) do seen[t.id] = true end
+			end)
+			for _, id in ipairs({ "thanks", "thankdays", "asked" }) do
+				if not seen[id] then fail(scenario, id .. ", switched on, is never asked of a " .. class .. " of " .. level) end
+			end
+			if knows and (seen.res or seen.fullhouse) then fail(scenario, "a spell not learned yet is asked for") end
+		end)
+	end
+end
+
+do
+	local scenario = P .. "every goal a class can do comes up within half a year"
+	for _, case in ipairs({ { "camelot", "PALADIN" }, { "vanilla", "PALADIN" }, { "mainline", "PALADIN" },
+		{ "camelot", "DRUID" }, { "vanilla", "DRUID" }, { "tbc", "DRUID" }, { "mists", "WARLOCK" }, { "mainline", "MONK" } }) do
+		local client, class = case[1], case[2]
+		clocked(scenario .. " (" .. client .. " " .. class .. ")", MONDAY, { modules = BOTH, loaded = clock.allOn,
+			setup = function()
+				Mock.setFlavour(client)
+				Mock.class = class
+				clock.learnAll()
+			end }, function(ns, _, st, go)
+			local A = ns.Achievements
+			local seen, weeks = {}, {}
+			eachWeek(A, st, go, 26, function(_, three)
+				local ids = {}
+				for i, t in ipairs(three) do seen[t.id], ids[i] = true, t.id end
+				table.sort(ids)
+				weeks[table.concat(ids, " ")] = true
+			end)
+			local learned, able = A.Learned(), 0
+			for _, t in ipairs(A.WEEKLY) do
+				if A.CanDoNow(t, learned) then
+					able = able + 1
+					if not seen[t.id] then fail(scenario, ("a %s on %s is never asked for %s"):format(class, client, t.id)) end
+				end
+			end
+			if able > 5 and count(weeks) < 6 then
+				fail(scenario, ("a %s on %s has %d different weeks out of %d goals"):format(class, client, count(weeks), able))
+			end
+		end)
+	end
+end
+
+do
+	-- What a rogue can do is thank people, and that ships off.
+	local scenario = P .. "a goal that waits for a switch says which, on its card and in the week"
+	local tip = {}
+	local function told(frame)
+		for i = #tip, 1, -1 do tip[i] = nil end
+		frame:GetScript("OnEnter")(frame)
+		Mock.runTimers(1)
+		frame:GetScript("OnLeave")(frame)
+		return table.concat(tip, "\n")
+	end
+	local realTip = GameTooltip
+	clocked(scenario, MONDAY, { modules = BOTH, setup = function() Mock.class = "ROGUE" end }, function(ns, _, st)
+		local A, W = ns.Achievements, ns.WindowWidgets
+		rawset(_G, "GameTooltip", setmetatable({
+			AddLine = function(_, text) tip[#tip + 1] = text end,
+			AddDoubleLine = function(_, left, right) tip[#tip + 1] = left .. " " .. right end,
+		}, { __index = realTip }))
+		local thank = ("Turn on %s, in %s."):format("/thank people who buff me", ns.TabName("click.thankEmote"))
+		local ask = ("Turn on %s, in %s."):format("Ask people for a buff I'm missing", ns.TabName("who.ask"))
+		local board = W.Build("achievementBoard", UIParent, {})
+		board:Layout(700)
+		local function card(id)
+			for _, one in ipairs(board.cards) do if one:IsShown() and one.def.id == id then return one end end
+		end
+		for id, line in pairs({ thanks = thank, liked = thank, daily = thank, please = ask, call_guest = ask }) do
+			local words = card(id) and told(card(id)) or "no card"
+			if not words:find(line, 1, true) then fail(scenario, id .. "'s card says: " .. words) end
+		end
+		if told(card("echo")):find("Ask people", 1, true) then fail(scenario, "A Kind Word Back waits for asking") end
+		local standing = W.Build("achievementStanding", UIParent, {})
+		standing:Layout(700)
+		if not standing.recentNone:GetText():find("Thank somebody", 1, true) then
+			fail(scenario, "a rogue is told: " .. tostring(standing.recentNone:GetText()))
+		end
+		st.thisWeek.ids = { "thanks", "gooddays", "answered" }
+		standing:Refresh()
+		for i, one in ipairs(standing.week) do
+			if told(one) ~= thank then fail(scenario, "goal " .. i .. " of the week says: " .. told(one)) end
+		end
+		ns.db.profile.prompt.thankEmote = true
+		standing:Refresh()
+		if told(standing.week[1]) ~= "" then fail(scenario, "switched on, the week still says: " .. told(standing.week[1])) end
+		if told(card("thanks")):find("Turn on", 1, true) then fail(scenario, "switched on, the card still says so") end
+		if not told(card("please")):find(ask, 1, true) then fail(scenario, "Please and Thank You no longer waits for asking") end
+	end)
+	rawset(_G, "GameTooltip", realTip)
+end

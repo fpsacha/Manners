@@ -7,6 +7,7 @@
 
 DIR = "Modules/Achievements/"
 RULES, WEEKLY, DEFS = DIR + "Rules.lua", DIR + "Weekly.lua", DIR + "Defs.lua"
+BOARD, STANDING = DIR + "Board.lua", DIR + "Standing.lua"
 T = "third-ach-rules: "
 
 
@@ -36,3 +37,37 @@ _t(RULES, "\tif Credit(st, \"res\", name, 1, at) then DayWith(", "\tCredit(st, \
 _t(RULES, "\t\tif last then st.unsettled = nil\n\t\telse Recheck(st, false, one.row.doneAt or one.row.at) end\n",
    "\t\tRecheck(st, false, one.row.doneAt or one.row.at)\n",
    "a goal two pasts reach together is dated by the older one", _PAST)
+
+# ------------------------------------------------ whose record it is
+_NAMED = T + "on a client with no realms a character is kept under its name, surname and all"
+_t(RULES, 'type(realm) ~= "string" then return nil end', 'type(realm) ~= "string" or realm == "" then return nil end',
+   "with no realm the characters go by their class", _NAMED)
+_t(RULES, 'type(realm) ~= "string" then return nil end', 'false then return nil end\n\trealm = realm or ""',
+   "a withheld realm is taken for none", _NAMED)
+
+# ------------------------------------------------ what a week asks
+_WEEK = T + "a week asks for nothing switched off or not learned, while there are three others"
+_t(WEEKLY, "local list = A.CanDoNow(t, learned) and able or other", "local list = able",
+   "a week asks for what the class could do", _WEEK)
+_t(DEFS, "(one.gate == nil or learned[one.gate] == true) and SwitchOff", "SwitchOff",
+   "a priest of level 1 is asked to resurrect", _WEEK)
+_t(DEFS, " and SwitchOff(one, learned.gift) == nil\n", "\n", "a week asks for what is switched off", _WEEK)
+_t(DEFS, " and not one.shout and one.groupKnown then", " and not one.shout then",
+   "a week asks for a group buff nobody has learned", _WEEK)
+_t("Modules.lua", "return true, res.Info() ~= nil\n", "return true, true\n",
+   "a resurrection is told learned at level 1", _WEEK)
+_ROUND = T + "every goal a class can do comes up within half a year"
+_t(WEEKLY, "\t\tif #list % THREE == 0 then start = start + math.floor(start / math.max(1, #list)) end\n", "",
+   "a list threes go into gives the same few weeks for ever", _ROUND)
+
+# ------------------------------------------------ what a goal waits for
+_WAITS = T + "a goal that waits for a switch says which, on its card and in the week"
+_t(BOARD, "\tif waits then GameTooltip:AddLine(waits, 1, 1, 1, true) end\n", "", "a card never says what it waits for", _WAITS)
+_t(STANDING, "\tif not waits then return false end\n\tGameTooltip:AddLine(waits, 1, 1, 1, true)\n", "\treturn false\n",
+   "the week never says what it waits for", _WAITS)
+_t(DEFS, "on = on or type(section) == \"table\" and section[switch[i][2]] == true", "on = false",
+   "a switch that is on is still waited for", _WAITS)
+_t(DEFS, 'local function Answering(gift) return { gift and "answer" or "thank" } end', 'local function Answering() return { "answer" } end',
+   "a rogue is sent to the switch for returning buffs", _WAITS)
+_t(STANDING, 'A.CanDo("gift") and L["Nothing earned yet. Return a favour to begin."]', 'L["Nothing earned yet. Return a favour to begin."]',
+   "a rogue is told to return a favour", _WAITS)
