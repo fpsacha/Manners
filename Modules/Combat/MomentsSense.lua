@@ -299,19 +299,21 @@ end
 -- (a cast of ours, or a cooldown seen running at the pull) says a real cooldown
 -- runs; else the global cooldown must be running and the spell's own wait, where
 -- its figures are plain, must end with it. Where the figures are hidden the
--- global cooldown running is the answer.
+-- global cooldown running is the answer. Where the game says nothing of the global
+-- cooldown (Classic Era and Burning Crusade have no spell 61304; Clicks.lua reads
+-- round it too), the spell's own plain wait is asked: no longer than one is one.
 local function OnlyGcd(slot, now)
 	if slot.readyAt and now < slot.readyAt then return false end
 	-- slot.onGCD is not asked: a wand's shot reads false under the global cooldown
 	-- alone. A real cooldown of yours is on Manners' clock above (your cast, or the pull).
 	local running, gcdEnd = GcdRunning(now)
-	if running ~= true then return false end
+	if running == false then return false end
 	local _, start, duration = Cool(slot.id)
 	if type(start) == "number" and type(duration) == "number" then
 		if gcdEnd then return start + duration <= gcdEnd + 0.05 end
 		return duration <= GCD_MAX
 	end
-	return true
+	return running == true
 end
 Sense.OnlyGcd = OnlyGcd
 
@@ -355,6 +357,23 @@ function Sense.enemy()
 	if type(UnitCanAttack) ~= "function" or plain(UnitCanAttack("player", "target")) ~= true then return "no", "your target is not hostile" end
 	if plain(UnitIsDeadOrGhost("target")) == true then return "no", "your target is dead" end
 	return "yes"
+end
+
+-- A spell that does the row's work only with a glyph (row.glyph: Mists' Shield
+-- Slam), by the client's own list of the ones you wear: each socket's fourth
+-- answer is its glyph's spell (Blizzard_GlyphUI.lua, classic branch). Asked at
+-- each look, since a glyph is changed without a word from the spell book. A
+-- client that has no such list says nothing against it.
+function Sense.glyphed(slot)
+	local count, socket = _G.GetNumGlyphSockets, _G.GetGlyphSocketInfo
+	if type(count) ~= "function" or type(socket) ~= "function" then return "yes" end
+	local n = plain(count())
+	if type(n) ~= "number" or n < 1 then return "yes" end
+	for i = 1, n do
+		local _, _, _, spell = socket(i)
+		if plain(spell) == slot.row.glyph then return "yes" end
+	end
+	return "no", "its glyph is not on"
 end
 
 -- Your target is somebody else: a spell that cannot be cast on yourself.
@@ -1845,7 +1864,7 @@ end
 
 -- The words for what a lit button saw, for the trail and the tooltip.
 Sense.WORDS = {
-	fight = "in a fight", ready = "ready", usable = "castable", enemy = "a hostile target",
+	fight = "in a fight", ready = "ready", glyphed = "its glyph is on", usable = "castable", enemy = "a hostile target",
 	friendly = "a friendly target",
 	casting = "your target is casting", interruptible = "it can be interrupted", inrange = "in range",
 	lowhealth = "your health is low", lowmana = "your mana is low", stuck = "you are stunned or rooted",

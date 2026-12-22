@@ -121,6 +121,9 @@ local Priority, SELECTED_LEVEL = nil, 500
 local PREVIEW_STRATA = "FULLSCREEN_DIALOG"
 -- The sound a newly lit combat prompt plays, when its switch is on.
 local ALERT_SOUND = 888
+-- The channel of the prompt's own sound (Prompt/Prompt.lua): heard with the game's
+-- sound effects turned down or off.
+local ALERT_CHANNEL = "Master"
 local dirtyRefresh, settledEnabled, settledCaps, settledOn = true, nil, nil, {}
 local lastLearned
 -- What Wanted compares: the prompt's shape (Panel.lua's styleSerial) and the card size.
@@ -406,7 +409,7 @@ local function Trail(slot, text, always)
 	ns.Trail("fight", ("moment %s: %s"):format(slot.row.key, text))
 end
 
--- What a lit button saw, in words (the tooltip and the trail).
+-- What a lit button saw, in words, for the trail.
 local function Why(slot)
 	local parts = {}
 	for _, name in ipairs(slot.row.needs) do
@@ -571,18 +574,21 @@ Moments.GivesWay = GivesWay
 -- the needed one is never brought to the top of a shared spot. Route only shows
 -- the cards that are needed, each where it sits, and raises the cover of every
 -- other: art and unprotected frames, allowed in a fight. `selected` is the most
--- urgent card shown, for the alert and the check-up.
+-- urgent card shown, for the check-up. The sound is for a card that has just gone
+-- plainly lit, each once while it stays so (`rang`): one only the game may show
+-- (hidden health, from the pull on) may be nothing on the screen, and the card
+-- left when a more urgent one goes is no new need.
 local function Route()
 	if previewing then return end
-	local before = Moments.selected
-	local best
+	local best, ring
 	local busy = Prompt ~= nil and type(Prompt.Showing) == "function" and Prompt:Showing() ~= nil
 	local yielded = false
 	local show = {}
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed and slot.state ~= "dark"
-			and ((Sense.fighting and slot.row.calm ~= true) or (not Sense.fighting and slot.row.calm == true)) then
+			and (slot.row.peace == true or (Sense.fighting and slot.row.calm ~= true)
+				or (not Sense.fighting and slot.row.calm == true)) then
 			if GivesWay(slot, busy) then
 				yielded = true
 			else
@@ -590,6 +596,9 @@ local function Route()
 				if not best or Priority(slot) < Priority(best)
 					or (Priority(slot) == Priority(best) and slot.n < best.n) then
 					best = slot
+				end
+				if slot.state == "lit" and slot.rang ~= true and (not ring or Priority(slot) < Priority(ring)) then
+					ring = slot
 				end
 			end
 		end
@@ -600,6 +609,7 @@ local function Route()
 			local shown = show[slot] == true
 			slot.routed = shown
 			slot.cover:SetShown(CoverWanted(slot))
+			slot.rang = shown and slot.state == "lit"
 			if shown then
 				slot.face:SetAlpha(1)
 				slot.fading = false
@@ -615,9 +625,9 @@ local function Route()
 	end
 	Moments.selected, Moments.yielded = best, yielded
 	local m = Profile() and Profile().moments
-	if best and best ~= before and Sense.fighting and type(_G.PlaySound) == "function" and type(m) == "table"
-		and (m.alertSound == true or best.row.alert == "strong") then
-		ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND)
+	if ring and Sense.fighting and type(_G.PlaySound) == "function" and type(m) == "table"
+		and (m.alertSound == true or ring.row.alert == "strong") then
+		ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND, ALERT_CHANNEL)
 	end
 end
 Moments.Route = Route
@@ -863,12 +873,9 @@ local function OnEnter(slot, self)
 	else
 		tip:AddLine(tostring(slot.name), 1, 1, 1)
 	end
-	tip:AddLine(Why(slot), 0.75, 0.75, 0.75, true)
-	if slot.row.drink then
-		tip:AddLine(L["Manners: left-click this combat prompt to cast it."], 0.75, 0.75, 0.75, true)
-	else
-		tip:AddLine(L["Manners: left-click this combat prompt to cast it."], 0.75, 0.75, 0.75, true)
-	end
+	-- The card's own reason, in the player's language (Why is the log's English).
+	tip:AddLine(Card.Reason(slot, "lit"), 0.75, 0.75, 0.75, true)
+	tip:AddLine(L["Manners: left-click this combat prompt to cast it."], 0.75, 0.75, 0.75, true)
 	local key = slot.row.key
 	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
 	slot.tipShown = true
@@ -1139,8 +1146,11 @@ Priority = function(slot)
 	if category == "self_warning" then return 0 end
 	if category == "interrupt" or needs.casting or needs.interruptible then return 1 end
 	if needs.stuck or needs.impaired or needs.selfimpaired or row and row.key == "blink" then return 2 end
+	if needs.falling then return 2 end
 	if category == "self_heal" or category == "party_heal" or category == "target_heal" then return 3 end
-	if category == "enemy_self_heal" or category == "self_defense" or needs.lowhealth or needs.selfcleanse then return 4 end
+	-- A ward (`school`) is a defence, as the options file it.
+	if category == "enemy_self_heal" or category == "self_defense" or needs.lowhealth or needs.selfcleanse
+		or row and row.school then return 4 end
 	if category == "enemy_dispel" or needs.removable or needs.stealable then return 5 end
 	if category == "self_resource" or needs.lowmana or needs.lowpower or needs.itemready then return 6 end
 	if category == "self_buff" then return 7 end
@@ -2224,7 +2234,9 @@ end
 
 -- The sound the combat prompt plays, once, so the switch is heard as it is set.
 function Moments.SampleSound()
-	if type(_G.PlaySound) == "function" then ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND) end
+	if type(_G.PlaySound) == "function" then
+		ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND, ALERT_CHANNEL)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -2349,6 +2361,7 @@ local function Pull()
 			slot.trailAt, slot.trailCount, slot.heldCount = nil, 0, 0
 			slot.onGCD, slot.flip, slot.castOn, slot.castInfo = nil, nil, nil, nil
 			slot.state, slot.why, slot.openUntil, slot.heldWhy = "dark", nil, nil, nil
+			slot.rang = nil
 			slot.ring:Hide()
 			Card.Hint(slot, nil)
 			Seed(slot, now)

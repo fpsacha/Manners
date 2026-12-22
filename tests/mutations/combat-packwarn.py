@@ -71,7 +71,7 @@ mutate("Modules/Combat/Moments.lua",
        "combat-packwarn: the Pack is not read at the pull",
        expect=FOREVER, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\tand (m.alertSound == true or best.row.alert == \"strong\") then",
+       "\t\tand (m.alertSound == true or ring.row.alert == \"strong\") then",
        "\t\tand m.alertSound == true then",
        "combat-packwarn: the card is silent when the alert sound is off",
        expect=PULSE, script=S)

@@ -267,7 +267,8 @@ end
 
 local function Sound()
 	local kit = A.Database().banner.sound
-	if kit > 0 and type(PlaySound) == "function" then pcall(PlaySound, kit) end
+	-- The prompt's channel: heard with the game's sound effects down.
+	if kit > 0 and type(PlaySound) == "function" then pcall(PlaySound, kit, "Master") end
 end
 A.PlayChosen = Sound
 

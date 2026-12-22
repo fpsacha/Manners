@@ -216,6 +216,9 @@ local function ActionDescription(row)
 	if key == "blink" then
 		return L["Detected when: the client reports a stun or root, or, where it withholds the kind, you have lost control and the game leaves this spell free to cast."]
 	end
+	if key == "slowfall" then
+		return L["Detected when: you have been falling for a second, in a fight or out of one."]
+	end
 	if key == "coldsnap" then
 		return L["Detected when: your health is below the threshold and a spell this action restores is cooling down."]
 	end

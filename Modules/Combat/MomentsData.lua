@@ -47,6 +47,7 @@
 --              for `removable`: "Magic", and "" and "Enrage" for an enrage
 --   purge      the spell removes magic: the game's isStealable flag (stolen or
 --              purged by you) counts too, and carries the hidden route
+--   glyph      the glyph the spell does it with, for `glyphed`
 --
 -- The ids are the ones each client's spell book names (data-sources.md).
 
@@ -68,8 +69,10 @@ local function Strip(key, ranks, kinds, extra)
 	return row
 end
 -- A warrior's Shield Slam: no "/stopcasting" (it would cancel a Slam under way).
-local function Slam(ranks)
-	return Strip("shieldslam", ranks, MAGIC, { stop = false, cooldown = 6 })
+local function Slam(ranks, extra)
+	local row = Strip("shieldslam", ranks, MAGIC, { stop = false, cooldown = 6 })
+	for field, value in pairs(extra or {}) do row[field] = value end
+	return row
 end
 local function AddStrips(set, rows)
 	for class, row in pairs(rows) do
@@ -165,11 +168,14 @@ local MISTS = {
 
 local MAINLINE = {
 	MAGE = {
-		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 24,
+		-- 12.1.7.71586: Counterspell waits 25 s (SpellCooldowns, CategoryRecoveryTime);
+		-- Blink 20, one charge (SpellCategory 1446, ChargeRecoveryTime), less with
+		-- talents: the game's own word that a spell is ready ends Manners' clock early.
+		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 25,
 			needs = { "fight", "ready", "enemy", "casting", "interruptible", "inrange", "usable" } },
 		-- Blink 1953 only: 212653 (Shimmer) does not free you from a stun, and a
 		-- mage who took it does not know 1953 and gets no Blink button.
-		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 15,
+		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 20,
 			breaks = { STUN = true, STUN_MECHANIC = true, ROOT = true },
 			needs = { "fight", "stuck", "ready", "usable" } },
 		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 240,
@@ -188,7 +194,9 @@ local MAINLINE = {
 -- The other classes' strips, slot 8 like Spellsteal: Purge 8012/370, Dispel Magic
 -- 988/527 (528 on Mists and retail, where 527 is Purify), Tranquilizing Shot 19801
 -- (an enrage on Forever, Classic Era and Burning Crusade; an enrage or magic on
--- Mists and retail), Shield Slam 23922.. (magic; retail's no longer dispels).
+-- Mists and retail), Shield Slam 23922.. (magic; retail's no longer dispels, and
+-- Mists' does only with its glyph, 58375: "$?s58375[ and dispelling 1 magical
+-- effect]", Spell at 5.5.4.71317).
 local SLAM_OLD = { 23925, 23924, 23923, 23922 }
 AddStrips(OLD, { SHAMAN = Strip("purge", { 8012, 370 }, MAGIC), PRIEST = Strip("dispel", { 988, 527 }, MAGIC),
 	HUNTER = Strip("tranq", { 19801 }, ENRAGE, { cooldown = 20 }), WARRIOR = Slam(SLAM_OLD) })
@@ -196,7 +204,8 @@ AddStrips(TBC, { SHAMAN = Strip("purge", { 8012, 370 }, MAGIC), PRIEST = Strip("
 	HUNTER = Strip("tranq", { 19801 }, ENRAGE, { cooldown = 20 }),
 	WARRIOR = Slam({ 30356, 25258, 23925, 23924, 23923, 23922 }) })
 AddStrips(MISTS, { SHAMAN = Strip("purge", { 370 }, MAGIC), PRIEST = Strip("dispel", { 528 }, MAGIC),
-	HUNTER = Strip("tranq", { 19801 }, ENRAGE_MAGIC), WARRIOR = Slam({ 23922 }) })
+	HUNTER = Strip("tranq", { 19801 }, ENRAGE_MAGIC), WARRIOR = Slam({ 23922 }, { glyph = 58375,
+		needs = { "fight", "ready", "usable", "enemy", "inrange", "glyphed", "removable" } }) })
 AddStrips(MAINLINE, { SHAMAN = Strip("purge", { 370 }, MAGIC), PRIEST = Strip("dispel", { 528 }, MAGIC),
 	HUNTER = Strip("tranq", { 19801 }, ENRAGE_MAGIC, { cooldown = 10 }) })
 

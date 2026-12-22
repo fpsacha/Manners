@@ -108,6 +108,28 @@ end
 
 local function Pair(lit, game) return { lit = lit, game = game or lit } end
 
+-- A row written by hand (MomentsData.lua: the mage's, the spells that strip a buff)
+-- has no category: what it says is the need that lit it. Blink's says which loss of
+-- control the game named (Sense.stuck, lossKind), a ward's whether the spell on its
+-- way or the hit you took lit it (Sense.schoolhit, wardRoute).
+local STUNS = { STUN = true, STUN_MECHANIC = true }
+local function ByNeed(slot)
+	local needs = slot.needs or {}
+	if needs.stuck then
+		if STUNS[slot.lossKind] then return L["you are stunned"] end
+		if slot.lossKind == "ROOT" then return L["you are slowed or rooted"] end
+		return L["you have lost control"]
+	end
+	if needs.lowhealth then return L["your health is low"] end
+	if needs.lowmana or needs.lowpower or needs.itemready then return L["your resource is low"] end
+	if needs.removable or needs.stealable then return L["your target has a removable buff"] end
+	if needs.falling then return L["you are falling"] end
+	if needs.schoolhit then
+		return slot.wardRoute == "hit" and L["fire or frost just hit you"] or L["your target is casting"]
+	end
+	return L["combat need detected"]
+end
+
 -- The reasons of a row, plain facts only: `lit` where Lua knows the need, `game`
 -- where only the game does. One table of every variant per row (the longest
 -- fits the line at Dress), and Reason picks the one that is true now.
@@ -130,7 +152,7 @@ local function Words(slot)
 	if category == "self_resource" then return Pair(L["your resource is low"]) end
 	if category == "self_buff" then return Pair(L["your own buff is gone"]) end
 	if category == "self_warning" then return Pair(L["your %s is on"]:format(slot.watchName or "")) end
-	return Pair(L["combat need detected"])
+	return Pair(ByNeed(slot))
 end
 
 -- The words for a state: "lit" and "game" (or the slot's own state).
@@ -143,7 +165,18 @@ end
 -- Every variant a row may say, for the fit: the longest of them decides the size
 -- and the tag's width, so no variant is wider than the room it was fitted to.
 local function Longest(slot)
-	return Card.Reason(slot, "lit")
+	local needs, words = slot.needs or {}, Card.Reason(slot, "lit")
+	if slot.row.says or slot.row.category then return words end
+	local variants = {}
+	if needs.stuck then
+		variants = { L["you are stunned"], L["you are slowed or rooted"], L["you have lost control"] }
+	elseif needs.schoolhit then
+		variants = { L["fire or frost just hit you"], L["your target is casting"] }
+	end
+	for _, text in ipairs(variants) do
+		if #text > #words then words = text end
+	end
+	return words
 end
 
 -- The reason written on the card for a state. In a fight this is a SetText on a
