@@ -62,7 +62,7 @@ do
 			fail(scenario, "the tab is at order " .. tostring(t.order))
 		end
 		local want = {
-			{ "capsHeader", "What Manners can see", 10 },
+			{ "capsHeader", "What Manners sees", 10 },
 			{ "errorsHeader", "Errors this session", 20 },
 			{ "reportHeader", "Reporting a bug", 30 },
 		}

@@ -281,7 +281,7 @@ do
 			end
 			-- In a fight nobody new comes on, whatever the rule.
 			Mock.inCombat = true
-			if ns.OptionsPage.PromptNow().action ~= "why" then fail(scenario, "in a fight the card still sends to People") end
+			if ns.OptionsPage.PromptNow().action ~= nil then fail(scenario, "in a fight the card still sends to People") end
 			Mock.inCombat = false
 		end)
 		back()

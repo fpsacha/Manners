@@ -428,28 +428,28 @@ end
 -- (the prompt's entry and the queue it was picked from), never a queue built
 -- for a paint. Answers a table:
 --   kind    "entry" (the real prompt), "preview" (the sample) or "empty"
---   who, spell, icon, eyebrow, head   the card's words, for the first two
+--   who, spell, icon, why             the card's words, for the first two
 --   reason, hint, action              for "empty": the launcher's line, the
---                                     line under it, and the one button
---                                     ("on", "resume", "lock", "fix" or "why")
+--                                     line under it (nil for none), and the one
+--                                     button ("on", "resume", "lock", "fix",
+--                                     "why", or nil for none)
 --   stop                              the launcher's state a "fix" is for
 --                                     (Options/Diagnostics.lua, Page.FixOf)
 --   held                              true while that reason is something
 --                                     holding offers back, not an empty crowd
-local EYEBROW = {
-	owed = L["Return buff"], group = L["Group buff"], target = L["Your target"],
+local REASON = {
+	owed = L["Return buff"], group = L["in your group"], target = L["Your target"],
 	nearby = L["Passer-by"], asked = L["Asked for"], self = L["Own buff"], ask = L["Ask for a buff"],
 }
 
-local function EyebrowOf(entry)
-	if entry.ask then return EYEBROW.ask end
+local function ReasonOf(entry)
+	if entry.ask then return REASON.ask end
 	if entry.res then return L["Resurrection"] end
 	if entry.cure then return L["Cure"] end
 	if entry.courtesy then return L["Courtesy"] end
 	if entry.thank then return L["Thank you"] end
 	if entry.care or entry.bond then return L["Pet care"] end
-	if entry.groupCast then return EYEBROW.group end
-	return EYEBROW[entry.reason] or EYEBROW.nearby
+	return REASON[entry.reason] or REASON.nearby
 end
 
 local function IconOf(entry)
@@ -458,29 +458,33 @@ local function IconOf(entry)
 	return 135932
 end
 
--- The launcher still watches under these two, for a target and your own buffs,
+-- The launcher still watches under these three, for a target and your own buffs,
 -- but they are why nobody else is on the prompt.
-local HOLDS = { placeheld = true, mana = true }
+local HOLDS = { placeheld = true, teamhidden = true, mana = true }
+-- What the launcher watches for whoever is about: with nobody on the prompt the
+-- card says that nobody needs anything. The other watching states say what
+-- they watch for themselves.
+local PEOPLE = { watching = true, plates = true, passersheld = true }
 
 function Page.PromptNow()
 	local prompt = ns.Prompt
 	if not prompt then return { kind = "empty", reason = "", action = "why" } end
 	if prompt.InTest and prompt:InTest() then
-		local buff = ns.ResolveBuff and ns.ResolveBuff(true)
-		local sample = { reason = "owed", buff = buff }
+		local buff = ns.SampleBuff()
 		return {
 			kind = "preview", who = L["Preview"], spell = buff and ns.BuffName(buff) or "",
-			icon = IconOf(sample), eyebrow = L["Prompt preview"], head = L["Sample"],
+			icon = IconOf({ buff = buff }), why = L["This is a sample; nothing is cast."],
 		}
 	end
 	local showing = prompt.Showing and prompt:Showing()
 	if showing then
 		local who = tostring(showing.display or showing.short or showing.name)
 		local spell = (ns.EntrySpellName and ns.EntrySpellName(showing)) or "?"
-		local head = prompt.ReasonText and prompt:ReasonText(showing) or ""
+		-- The line the prompt itself shows; a player may have blanked it.
+		local why = prompt.ReasonText and prompt:ReasonText(showing)
 		return {
 			kind = "entry", entry = showing, who = who, spell = spell, icon = IconOf(showing),
-			eyebrow = EyebrowOf(showing), head = type(head) == "string" and head or "",
+			why = type(why) == "string" and why ~= "" and why or ReasonOf(showing),
 		}
 	end
 	-- Nobody on the prompt: why, as the launcher and the status strip say it,
@@ -488,27 +492,48 @@ function Page.PromptNow()
 	local watching, line, _, _, _, _, _, kind
 	if ns.LauncherState then watching, line, _, _, _, _, _, kind = ns.LauncherState() end
 	local reason = type(line) == "string" and line or ""
-	local held = true
+	-- A fight has its own answer, and nothing to press.
 	if InCombatLockdown() and (kind == nil or watching) then
-		reason, held = L["Nobody new comes on the prompt until this fight ends."], false
-	elseif reason == "" or (watching and not HOLDS[kind]) then
+		return { kind = "empty", reason = L["Nobody new comes on the prompt until this fight ends."], held = false, stop = kind }
+	end
+	local held = not watching or HOLDS[kind] == true
+	if reason == "" or PEOPLE[kind] then
 		reason, held = L["Nobody near you needs a buff from you right now."], false
 	end
 	local action, hint = "why", L["Check what is holding offers back, or look at whom you buff."]
-	if kind == "off" then
+	local own, stop
+	if watching and not held then own, stop = Page.OwnWaitLine() end
+	if own then
+		-- Something of yours is missing and a switch holds it: the reason itself
+		-- where nothing else is watched for (a hunter).
+		action, hint = "fix", own
+		if kind == "ownwatch" then reason, hint = own, nil end
+		kind = stop
+	elseif kind == "off" then
 		action, hint = "on", L["Your settings are kept."]
 	elseif kind == "snoozed" then
 		action, hint = "resume", L["Your settings are kept."]
 	elseif kind == "unlocked" then
 		action, hint = "lock", nil
-	elseif kind == "blocked" then
+	elseif kind == "blocked" or kind == "teamhidden" then
 		action, hint = "fix", nil
 	elseif kind == "ownoff" then
 		action, hint = "fix", Page.FixLine(kind, L["Your settings are kept."])
-	elseif kind == "passersheld" and not InCombatLockdown() then
+	elseif kind == "passersheld" then
 		-- The group is watched and nobody in it needs anything; passers-by are
 		-- left alone by choice, which the launcher's line says.
 		action, hint = "fix", line
+	elseif kind == "unlearned" then
+		hint = L["The prompt starts by itself once you learn your first buff."]
+	elseif kind == "plates" then
+		-- The red line under the card says it.
+		hint = nil
+	elseif kind == "shared" then
+		-- The reason is all there is to it, and nothing to press.
+		action, hint = nil, nil
+	elseif watching and not held then
+		-- Nothing is wrong: no fault to look for.
+		hint = L["The prompt comes up by itself when there is something to do."]
 	end
 	return { kind = "empty", reason = reason, held = held, hint = hint, action = action, stop = kind }
 end
@@ -520,14 +545,8 @@ local WAITING = {
 	nearby = L["passers-by"], asked = L["asked for it"], self = L["your own buffs"], ask = L["to ask for"],
 }
 
+-- Nil with nobody behind the one on it: the line is only there to name them.
 function Page.NextLine()
-	local line = Page.NextQueue()
-	-- Move is refused in a fight, and greys out: the reason is beside it.
-	if line and InCombatLockdown() then line = line .. " " .. L["Move waits until the fight ends."] end
-	return line
-end
-
-function Page.NextQueue()
 	local state = Page.PromptNow()
 	if state.kind ~= "entry" then return nil end
 	local queue = ns.Prompt.state and ns.Prompt.state.pickedFrom
@@ -544,16 +563,20 @@ function Page.NextQueue()
 			end
 		end
 	end
-	if #runs == 0 then return L["No other reminders waiting."] end
+	if #runs == 0 then return nil end
 	local parts = {}
 	for i, run in ipairs(runs) do parts[i] = ("%s (%d)"):format(run.label, run.n) end
 	return L["Next: %s"]:format(table.concat(parts, ", "))
 end
 
--- The sentence under Home's title: what the next press does.
+-- What the addon does, in one sentence: under Home's title while a new profile's
+-- questions wait (PressLine), and in the old dialog (Start.lua, howItWorks).
+Page.HOW_IT_WORKS = L["Manners shows a small button, the prompt, with the next person to buff. Click it, or press your key, and it casts on them; the game does not let addons cast by themselves."]
+
+-- The sentence under Home's title: what the next press does; "" for none.
 function Page.PressLine()
+	if ns.QuickSetup.Asking() then return Page.HOW_IT_WORKS end
 	local state = Page.PromptNow()
-	if state.kind == "preview" then return L["This is a sample; nothing is cast."] end
 	if state.kind ~= "entry" then return "" end
 	local entry = state.entry
 	if entry.ask then return L["Your next press asks for a buff."] end
@@ -570,7 +593,7 @@ end
 -- when it changes.
 function Page.PromptNowKey()
 	local s = Page.PromptNow()
-	return table.concat({ s.kind, tostring(s.who), tostring(s.spell), tostring(s.head), tostring(s.reason),
+	return table.concat({ s.kind, tostring(s.who), tostring(s.spell), tostring(s.why), tostring(s.reason),
 		tostring(s.action), tostring(s.hint), tostring(Page.NextLine()),
 		-- Home's Offer held-back buffs again comes and goes with what is held.
 		tostring(ns.AnyHeldOff ~= nil and ns.AnyHeldOff()) }, "|")

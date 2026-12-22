@@ -132,8 +132,8 @@ mutate("Options/Advanced.lua",
 
 mutate("Options/Advanced.lua",
        "\t\t\t\thidden = function() return not InCombatLockdown() end,\n"
-       "\t\t\t\tname = \"|cffffd100\" .. L[\"In combat: targeting changes apply once the fight ends.\"]",
-       "\t\t\t\tname = \"|cffffd100\" .. L[\"In combat: targeting changes apply once the fight ends.\"]",
+       "\t\t\t\t-- Home's line in a fight,",
+       "\t\t\t\t-- Home's line in a fight,",
        "advanced: combat notice out of combat",
        expect="the combat notice shows out of combat", script=S)
 

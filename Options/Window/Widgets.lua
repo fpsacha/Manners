@@ -99,10 +99,9 @@ local T = {
 	-- A note drawn as a block: a faint well with a rule down its left.
 	well = { 1, 1, 1, 0.03 },
 	wellRule = { 0.286, 0.263, 0.216 },
-	-- A note that asks the player to act (the simple view's line): ink on a
-	-- lighter well, a light rule down its left. Gold is for selection.
+	-- What asks the player to act (Diagnostics' fix): a lighter well. Gold is
+	-- for selection.
 	noticeWell = { 1, 1, 1, 0.07 },
-	noticeRule = { 0.541, 0.498, 0.420 },
 	-- A box's scroll bar, as the content's: a faint track, a light thumb.
 	barTrack = { 0.286, 0.263, 0.216, 0.55 },
 	barThumb = { 0.541, 0.498, 0.420 },
@@ -1022,7 +1021,7 @@ local function NoteFont(row)
 	local layout = row.item.layout or {}
 	-- `lead`: two points up, or the number of points it gives (a title).
 	local up = layout.lead == true and 2 or tonumber(layout.lead) or 0
-	local key = font .. (up > 0 and ("+" .. up) or "") .. (layout.hint and "~" or "") .. (layout.notice and "!" or "")
+	local key = font .. (up > 0 and ("+" .. up) or "") .. (layout.hint and "~" or "")
 	if row.fontKey == key then return end
 	row.fontKey = key
 	W.SetFont(row.text, font)
@@ -1030,21 +1029,20 @@ local function NoteFont(row)
 		local path, px, flags = row.text:GetFont()
 		if path then row.text:SetFont(path, (px or 12) + up, flags or "") end
 	end
-	TextColour(row.text, layout.notice and T.ink or (layout.hint and T.hint or (up > 0 and T.ink or T.inkSoft)))
+	TextColour(row.text, layout.hint and T.hint or (up > 0 and T.ink or T.inkSoft))
 end
 
 KIND.description = {
 	Build = function(row)
 		local block = (row.item.layout or {}).block
-		local notice = (row.item.layout or {}).notice
 		local fs = W.Wrapping(W.Text(row.frame, T.fonts.small, T.ink))
 		fs:SetPoint("TOPLEFT", row.frame, "TOPLEFT", block and BLOCK_X or 0, block and -BLOCK_Y or 0)
 		if fs.SetSpacing then fs:SetSpacing(2) end
 		row.text = fs
 		if block then
-			row.well = W.Solid(row.frame, "BACKGROUND", -1, notice and T.noticeWell or T.well)
+			row.well = W.Solid(row.frame, "BACKGROUND", -1, T.well)
 			row.well:SetAllPoints(row.frame)
-			row.wellRule = W.Solid(row.frame, "BORDER", 1, notice and T.noticeRule or T.wellRule)
+			row.wellRule = W.Solid(row.frame, "BORDER", 1, T.wellRule)
 			row.wellRule:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 			row.wellRule:SetPoint("BOTTOMLEFT", row.frame, "BOTTOMLEFT", 0, 0)
 			row.wellRule:SetWidth(2)
@@ -1130,9 +1128,11 @@ KIND.execute = {
 	Refresh = function(row)
 		W.ButtonLabel(row.button, W.Trim(W.Name(row)))
 		row.button:SetEnabled(not row.off)
-		-- `primary = "card"`: gold unless Home's card has its own button.
+		-- `primary = "card"`: gold over somebody real on Home's card. An empty card
+		-- has its own button, Quick setup has Use these, and putting a preview away
+		-- is nobody's reason to open the page.
 		if (row.item.layout or {}).primary == "card" then
-			row.button.primary = ns.OptionsPage.PromptNow().kind ~= "empty"
+			row.button.primary = ns.OptionsPage.PromptNow().kind == "entry" and not ns.QuickSetup.Asking()
 			ButtonLook(row.button)
 		end
 	end,

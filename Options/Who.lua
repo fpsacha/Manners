@@ -885,7 +885,8 @@ end
 -- give them is learned, and unless the client plainly says the nameplates are
 -- off (Speech.lua).
 local function PlatesHidden()
-	if ns.caps.anyKnown ~= true then return true end
+	-- With nothing to cast on them there is still asking them for theirs.
+	if ns.caps.anyKnown ~= true and not (ns.AskLive and ns.AskLive()) then return true end
 	return not S().strangers or OnlyReachesGroup() or not ns.FriendlyPlatesOff()
 end
 

@@ -48,7 +48,7 @@ mutate("Core.lua",
        expect=CHOICE, script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"general.chatFrame\",\n",
+       "\t\t\t\t\t{ \"general.chatFrame\", indent = true },\n",
        "",
        "chatframe: the window never places the choice",
        expect=CHOICE, script=S)

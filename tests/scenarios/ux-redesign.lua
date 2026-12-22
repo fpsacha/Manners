@@ -434,7 +434,7 @@ local function expectName(ns, scenario, path, want)
 	if got ~= want then fail(scenario, ("%s reads %q, not %q"):format(path, tostring(got), want)) end
 end
 
--- 2: a new profile is asked once: the paragraph first, the two questions,
+-- 2: a new profile is asked once: what the addon does, the two questions,
 -- the two buttons side by side; step 1 away while they ask the same thing.
 do
 	local scenario = "ux-redesign: Quick setup asks once, its buttons side by side"
@@ -444,9 +444,12 @@ do
 			return
 		end
 		local sections = ns.WindowLayout.pages.general.sections
-		if not (sections[4].key == "general.lead" and sections[5].key == "general.firstRun") then
-			fail(scenario, "the paragraph about the prompt does not come before the questions")
+		if sections[1].key ~= "general.firstRun" then fail(scenario, "something stands over the questions: " .. sections[1].key) end
+		-- What the addon does is the line under the title then, said once.
+		if UI.Model("general").blurb:GetText() ~= ns.OptionsPage.HOW_IT_WORKS then
+			fail(scenario, "nothing over the questions says what Manners does: " .. tostring(UI.Model("general").blurb:GetText()))
 		end
+		if UI.RowShown("general.howItWorks") then fail(scenario, "what Manners does is said twice") end
 		UI.ShowPage("people")
 		for _, path in ipairs({ "general.quickWho", "general.quickWhoSummary" }) do
 			if UI.RowShown(path) then fail(scenario, path .. " asks again under Quick setup") end

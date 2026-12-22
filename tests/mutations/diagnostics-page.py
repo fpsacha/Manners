@@ -105,8 +105,8 @@ mutate("Options/Window/Window.lua", "local RIGHT_NOW_PAGES = { general = true, w
        "diagnostics-page: the hero is painted once and left",
        expect=AGAIN, script=S)
 
-mutate(DIAG, "\t\ttostring(#ns.errors), tostring(ns.errorCount), tostring(S.label) }, \"|\")",
-       "\t\ttostring(S.label) }, \"|\")",
+mutate(DIAG, "\t\ttostring(#ns.errors), tostring(ns.errorCount), tostring(S.label), tostring(S.note) }, \"|\")",
+       "\t\ttostring(S.label), tostring(S.note) }, \"|\")",
        "diagnostics-page: an error does not repaint the hero",
        expect=AGAIN, script=S)
 

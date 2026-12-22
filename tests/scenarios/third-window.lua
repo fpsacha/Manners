@@ -573,9 +573,9 @@ end
 
 do
 	local scenario = "third-window: Move is drawn in the window's ink from the first paint"
-	with(scenario, { page = "appearance" }, function(ns, UI)
+	with(scenario, { page = "general" }, function(ns, UI)
 		local W = ns.WindowWidgets
-		local label = UI.RowFor("appearance.move").button.label
+		local label = UI.RowFor("general.moveToggle").button.label
 		local ink, c = W.Theme.ink, label._textColor or {}
 		if math.abs((c[1] or 0) - ink[1]) > 0.01 or math.abs((c[3] or 0) - ink[3]) > 0.01 then
 			fail(scenario, ("Move is drawn in %s, %s, %s"):format(tostring(c[1]), tostring(c[2]), tostring(c[3])))
@@ -663,6 +663,10 @@ do
 	with(scenario, { page = "appearance" }, function(ns, UI)
 		local W = ns.WindowWidgets
 		local path = "appearance.bgColor"
+		-- The panel's colour is live on the drawn panel, not on a painting.
+		ns.db.profile.prompt.classicArt = true
+		ns.Prompt:ApplyStyle()
+		UI.Refresh()
 		local row = UI.RowFor(path)
 		if not (row and row.hit) then fail(scenario, "SKIPPED -- no swatch for the panel") return end
 		press(row.hit)
@@ -730,14 +734,14 @@ do
 		local real = Page.PromptNow
 		local who = ANNA
 		Page.PromptNow = function()
-			return { kind = "preview", who = who, head = who .. " buffed you", spell = "Arcane Intellect", icon = 1 }
+			return { kind = "preview", who = who, why = who .. " buffed you", spell = "Arcane Intellect", icon = 1 }
 		end
 		local now = Page.RightNow
 		Page.RightNow = function() return "Right now: " .. who end
 		ns.OpenOptions("general")
 		local card = UI.RowFor("general.promptNow")
 		card:Refresh()
-		for _, part in ipairs({ "who", "head" }) do
+		for _, part in ipairs({ "who", "why" }) do
 			if face(card[part]) ~= FRIZ_CYR then fail(scenario, "Home's card draws its " .. part .. " in " .. tostring(face(card[part]))) end
 		end
 		local note = UI.RowFor("who.rightNowSkip")

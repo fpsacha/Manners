@@ -261,7 +261,7 @@ mutate(PAGE,
        expect="menu: the simple view draws only the essentials", script=S)
 
 mutate(PAGE,
-       "\ty = PaintChrome(chrome.more, y, mode)\n",
+       "\tif m.leavesOut then y = PaintChrome(more, y, mode) else HideSection(more) end\n",
        "",
        "menu: the simple view never says more is in the full view",
        expect="does not say more is in the full view", script=S)
@@ -391,19 +391,19 @@ mutate("Commands.lua",
        expect="/manners debug does not say why the reminder keeps quiet", script=S)
 
 mutate(WIDGETS,
-       "\tTextColour(row.text, layout.notice and T.ink or (layout.hint and T.hint or (up > 0 and T.ink or T.inkSoft)))\n",
        "\tTextColour(row.text, layout.hint and T.hint or (up > 0 and T.ink or T.inkSoft))\n",
-       "menu: the simple view's line back in grey",
-       expect="menu: the simple view's line over the page is in ink on a lighter well with a light rule", script=S)
+       "\tTextColour(row.text, up > 0 and T.ink or T.inkSoft)\n",
+       "menu: the simple view's line as loud as the settings over it",
+       expect="menu: the simple view's line under the page is a quiet note in no box", script=S)
 
-mutate(WIDGETS,
-       "notice and T.noticeWell or T.well",
-       "T.well",
-       "menu: the simple view's line on the plain grey well",
-       expect="menu: the simple view's line over the page is in ink on a lighter well with a light rule", script=S)
+mutate("Options/Window/Layout.lua",
+       "\t\t[\"general.simpleMore\"] = { hint = true },\n",
+       "",
+       "menu: the simple view's line is no hint",
+       expect="menu: the simple view's line under the page is a quiet note in no box", script=S)
 
 mutate(PAGE,
-       "{ slots.more, notice = true, block = true }",
-       "{ slots.more, hint = true, block = true }",
-       "menu: the simple view's line drawn as a hint",
-       expect="menu: the simple view's line over the page is in ink on a lighter well with a light rule", script=S)
+       "{ { slots.more } }",
+       "{ { slots.more, block = true } }",
+       "menu: the simple view's line in a box of its own",
+       expect="menu: the simple view's line under the page is a quiet note in no box", script=S)

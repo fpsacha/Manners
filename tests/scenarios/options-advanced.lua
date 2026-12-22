@@ -38,7 +38,7 @@ end
 -- The model, top to bottom: key, order, and the English label.
 local MODEL = {
 	{ "advIntro", 0.5, "The defaults suit most players; change these only if something bothers you." },
-	{ "advCombatNotice", 0.6, "In combat: targeting changes apply once the fight ends." },
+	{ "advCombatNotice", 0.6, "In a fight: what is greyed here comes back when it ends.\n" },
 	{ "resetAdvanced", 0.7, "Reset this page" },
 	{ "favoursHeader", 10, "Buffing back" },
 	{ "owedClassBuffsOnly", 11, "Only class buffs count as favours" },

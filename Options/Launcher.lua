@@ -262,6 +262,55 @@ local function SavingManaLine()
 		:format(resume, Gold(L["Save mana below"]), Page.TabOf("when.manaFloor") or "")
 end
 
+-- In a battleground that hides the team's buffs, with the switch on that offers
+-- nobody whose buffs are hidden (Battle.lua, HidesTeam): the whole team is left
+-- out, and three players wrote that Manners is broken there.
+local function TeamHiddenLine()
+	if not (HasClassBuffs() and ns.Battle.HidesTeam(GetTime())) then return nil end
+	return L["The game hides your team's buffs in here, and %s is on, so nobody on your team is offered (%s)."]
+		:format(Gold(L["Don't offer when the game hides their buffs"]), Page.TabOf("when.verifiedOnly") or "")
+end
+
+-- Your group split with another Manners user (Share.lua) and all of it that still
+-- wants a buff being theirs: the prompt is empty, and people in front of you are not
+-- buffed yet. Only with nobody on the prompt.
+local function SharedLine()
+	if ns.Prompt and ns.Prompt.Showing and ns.Prompt:Showing() then return nil end
+	local count, who = 0, nil
+	if ns.ShareLeft then count, who = ns.ShareLeft() end
+	if count == 0 then return nil end
+	return L["Left to %s, who shares your group with you: %d. Anybody still without the buff after %d seconds comes up here."]
+		:format("|cffffffff" .. (ns.ShortName(who) or who) .. "|r", count, ns.Share.GRACE)
+end
+
+-- Your own reminders, where nothing of yours comes up and the reason is a switch:
+-- held back in a city or an inn with something missing (Hints.lua), or switched
+-- off altogether by somebody who has picks of his own (a stray shift-right-click
+-- does it). Said under the launcher's line, on Home's empty card and in
+-- Diagnostics, never on the status strip: the first is how Manners ships.
+-- Answers the line and what mends it (Options/Diagnostics.lua, Page.FixOf).
+local function OwnPicked(profile)
+	local picks, shipped = profile.ownBuffs and profile.ownBuffs.pick, ns.defaults.profile.ownBuffs.pick
+	for _, family in ipairs(type(picks) == "table" and ns.GetOwnFamilies(ns.PlayerClass()) or {}) do
+		-- Every family of a class ships on Automatic or off: his is what he changed.
+		local pick = picks[family.key]
+		if type(pick) == "string" and pick ~= "off" and pick ~= shipped[family.key] then return true end
+	end
+	return false
+end
+
+function Page.OwnWaitLine()
+	local profile = ns.db and ns.db.profile
+	if not (profile and ns.ModuleActive and ns.ModuleActive("mybuffs")) or InCombatLockdown() then return nil end
+	if ns.OwnWaitsInTown(GetTime()) then
+		return L["Your own buffs wait until you leave the city or inn: %s is off (%s)."]
+			:format(Gold(L["Remind me of my own buffs in cities and inns"]), Page.TabOf("who.ownCities") or ""), "ownresting"
+	elseif profile.sources.self ~= true and OwnPicked(profile) then
+		return L["Your own reminders are off: %s (%s)."]
+			:format(Gold(L["Remind me when my own buff is missing"]), Page.TabOf("who.self") or ""), "ownswitch"
+	end
+end
+
 -- Whether a prompt can appear at all right now, and the line that says so:
 -- watching, then the line with its colour and whether it wraps. "On" is not
 -- enough to say "watching": a class with nothing to give, nothing learned yet
@@ -274,7 +323,7 @@ end
 --
 -- An eighth, `kind`, names the branch the line came from -- off, unlocked,
 -- snoozed, otherwatch, ownoff, mounted, fishing, crafting, ownwatch, askwatch, noclass, nothing, blocked,
--- unlearned, placeheld, mana, passersheld, plates, watching -- so the options
+-- unlearned, placeheld, teamhidden, mana, shared, passersheld, plates, watching -- so the options
 -- window's status strip can show only the states
 -- that keep the prompt from doing what the player expects. The tooltip and
 -- the menu ignore it.
@@ -304,7 +353,7 @@ local function LauncherState()
 		-- and a press on it still casts. "No prompt will appear" is false for
 		-- as long as that lasts.
 		if InCombatLockdown() and ArmedButtonLeft() then
-			return false, L["Switched off -- the prompt this fight froze stays up until it ends, and a press still casts it."],
+			return false, L["Switched off -- the prompt stays as it is until this fight ends, and a press still casts it."],
 				1, 0.5, 0.5, true, nil, "off"
 		end
 		return false, L["Switched off -- no prompt will appear."], 1, 0.5, 0.5, nil, nil, "off"
@@ -329,7 +378,7 @@ local function LauncherState()
 			return true, L["Unlocked, but in this fight the prompt stays as the fight found it, and a press still casts it; it can be dragged once the fight ends."],
 				1, 0.82, 0, true, true, "unlocked"
 		elseif InCombatLockdown() and ArmedButtonLeft() then
-			return false, L["Unlocked -- the prompt this fight froze stays up until it ends, and a press still casts it; then it can be dragged."],
+			return false, L["Unlocked -- the prompt stays as it is until this fight ends, and a press still casts it; then you can drag it."],
 				1, 0.82, 0, true, nil, "unlocked"
 		end
 		if snoozeLeft then
@@ -390,7 +439,7 @@ local function LauncherState()
 	elseif not other and class and ns.CLASSES_WITHOUT_BUFFS and ns.CLASSES_WITHOUT_BUFFS[class] then
 		return false, L["Nothing to do: %s"]:format(ns.NO_CLASS_BUFFS), 1, 0.82, 0, nil, nil, "noclass"
 	elseif not other and not HasClassBuffs() then
-		return false, L["Nothing to cast on this character -- %s on %s says why."]:format(L["What Manners can see"], ns.TabName("diagnostics.diag")), 1, 0.82, 0,
+		return false, L["Nothing to cast on this character -- %s on %s says why."]:format(L["What Manners sees"], ns.TabName("diagnostics.diag")), 1, 0.82, 0,
 			nil, nil, "nothing"
 	elseif not other and not ns.ResolveBuff(true) then
 		if ns.caps.anyKnown then
@@ -418,12 +467,16 @@ local function LauncherState()
 	-- "Watching" in green does not promise what the rule turns down.
 	local place = PlaceHeldLine()
 	if place then return true, place, 1, 0.82, 0, true, nil, "placeheld" end
+	local team = TeamHiddenLine()
+	if team then return true, team, 1, 0.82, 0, true, nil, "teamhidden" end
 	local mana = SavingManaLine()
 	if mana then return true, mana, 1, 0.82, 0, true, nil, "mana" end
 	if other then
 		return true, L["No buff of yours to offer, but the prompt still comes up for what else you do here: a resurrection, a cure or a service."],
 			0.4, 0.9, 0.4, true, nil, "otherwatch"
 	end
+	local shared = SharedLine()
+	if shared then return true, shared, 0.4, 0.9, 0.4, true, nil, "shared" end
 	if PassersHeld() then
 		-- Passers-by are left alone out here by choice: green, the group watched,
 		-- and before the nameplates, which matter to nobody it would offer.
@@ -450,18 +503,37 @@ ns.LauncherState = LauncherState
 -- launcher's own line first, then each rule it stopped short of (a city rule
 -- and the mana floor at once), so the page answers "why is nothing offered?"
 -- whole. Empty when nothing holds it back.
-local WATCHING = { watching = true, ownwatch = true, askwatch = true, otherwatch = true }
+local WATCHING = { watching = true, ownwatch = true, askwatch = true, otherwatch = true, shared = true }
 function Page.HoldLines()
 	local out = {}
-	local _, line, _, _, _, _, _, kind = LauncherState()
+	local watching, line, _, _, _, _, _, kind = LauncherState()
 	if type(line) == "string" and not WATCHING[kind] then out[1] = line end
-	-- The launcher's line names the first; a place rule and the mana floor can
-	-- both hold at once, and then the floor is said too.
-	if kind == "placeheld" then
+	-- The launcher's line names the first; a place rule, or a match that hides
+	-- the team's buffs, and the mana floor can both hold at once, and then the
+	-- floor is said too.
+	if kind == "placeheld" or kind == "teamhidden" then
 		local mana = SavingManaLine()
 		if mana then out[#out + 1] = mana end
 	end
+	-- Nor with the whole of it switched off or snoozed, where it says nothing more.
+	if watching then out[#out + 1] = (Page.OwnWaitLine()) end
 	return out
+end
+
+-- Who the prompt still comes to in this fight, first the one on it: the rest of the
+-- round the pull began (Prompt/Fight.lua), which a press steps through whatever the
+-- queue says now. With no round of more than one it stays on the one. The third
+-- answer is the line about it, the prompt's own while it moves on.
+local function FightList(limit)
+	local list, showing = {}, ns.Prompt:Showing()
+	if not showing then return list, nil end
+	list[1] = showing
+	local at, of = ns.Prompt:FightRotaAt()
+	if not (at and of > 1) then return list, showing, L["Held for this fight -- the prompt moves on once it ends."] end
+	local entries = ns.Prompt.state.rota.entries
+	for i = at + 1, math.min(of, at + limit - 1) do list[#list + 1] = entries[i] end
+	return list, showing, (ns.FightKey and ns.FightKey:Taken() and L["in a fight -- %d of %d, a click moves on"]
+		or L["in a fight -- %d of %d, a press moves on"]):format(at, of)
 end
 
 -- What the launcher's tooltip says, for the minimap button, a broker display
@@ -471,22 +543,30 @@ local function FillLauncherTooltip(tooltip)
 	-- The state, said here as well as in the text, because a broker display is
 	-- free to show the icon on its own.
 	local watching, line, r, g, b, wrap, heldOnly, kind = LauncherState()
-	if kind == "plates" then line = line .. " " .. ns.PlatesHow("general.startShowPlates") end
+	if watching and InCombatLockdown() and not ns.Prompt:Showing() then
+		-- "Watching" promises somebody the fight will not bring.
+		line, r, g, b, wrap = L["Nobody new comes on the prompt until this fight ends."], 1, 0.82, 0, true
+	elseif kind == "plates" then
+		line = line .. " " .. ns.PlatesHow("general.startShowPlates")
+	end
 	tooltip:AddLine(line, r, g, b, wrap)
+	-- And why nothing of your own comes up, while nothing does.
+	local own = watching and not ns.Prompt:Showing() and Page.OwnWaitLine()
+	if own then tooltip:AddLine(own, 1, 0.82, 0, true) end
 
 	-- Who is waiting, while there is a prompt to wait on.
 	if watching then
-		local list, showing = WhoIsWaiting(TOOLTIP_QUEUE_ROWS + 1)
-		-- Snoozed in a fight: only the one the fight holds. Nobody after them
-		-- is going to be offered until the snooze ends, so neither the rows
-		-- under them nor the count of favours waiting is anything to read.
-		if heldOnly then list = showing and { showing } or {} end
-
-		-- In a fight the prompt keeps whoever it had when the fight began, so
-		-- "watching" alone would promise a prompt that follows the queue. Only
-		-- while there is a prompt up to be held.
-		if showing and InCombatLockdown() then
-			tooltip:AddLine(L["Held for this fight -- the prompt moves on once it ends."], 1, 0.82, 0, true)
+		-- In a fight the prompt goes by what the pull found, not by the queue, so
+		-- the queue is not what comes next. Snoozed in one: only the one the
+		-- fight holds. Nobody after them is going to be offered until the snooze
+		-- ends, so neither the rows under them nor the count of favours waiting
+		-- is anything to read.
+		local list, showing, about
+		if InCombatLockdown() then
+			list, showing, about = FightList(heldOnly and 1 or TOOLTIP_QUEUE_ROWS + 1)
+			if about then tooltip:AddLine(about, 1, 0.82, 0, true) end
+		else
+			list, showing = WhoIsWaiting(TOOLTIP_QUEUE_ROWS + 1)
 		end
 
 		-- The favours first: they are what the launcher's own text counts, so a
@@ -560,14 +640,14 @@ local function ToggleEnabled(mouseButton)
 	if ns.db.profile.enabled then
 		ns.addon:Print(L["enabled."])
 	elseif mouseButton == "RightButton" then
-		ns.addon:Print(L["switched off from the launcher -- right-click it again, or type |cffffd100/manners on|r, to switch it back."])
+		ns.addon:Print(L["switched off. Right-click its button again, or type |cffffd100/manners on|r, to switch it back on."])
 	else
-		ns.addon:Print(L["switched off from the launcher -- middle-click it again, or type |cffffd100/manners on|r, to switch it back."])
+		ns.addon:Print(L["switched off. Middle-click its button again, or type |cffffd100/manners on|r, to switch it back on."])
 	end
 	-- In a fight the macro on the button cannot be cleared, so a press still
 	-- casts at whoever the fight froze on it, as /manners off says.
 	if not ns.db.profile.enabled and InCombatLockdown() and ArmedButtonLeft() then
-		ns.addon:Print(L["Switched off -- the prompt this fight froze stays up until it ends, and a press still casts it."])
+		ns.addon:Print(L["Switched off -- the prompt stays as it is until this fight ends, and a press still casts it."])
 	end
 	-- The Enable checkbox and the launcher's text do not re-read the profile
 	-- on their own.
@@ -903,11 +983,12 @@ local function AddProfiles(root, fight)
 end
 
 -- In four groups: the state (on, snoozed), the people (who is next, the
--- ledger), the prompt and how it talks, and the options window.
+-- ledger), the prompt and its settings, and the options window. What is set once
+-- and named in a sentence stands in a submenu: it made the whole menu as wide.
 local function FillLauncherMenu(root)
 	local fight = InCombatLockdown()
 	if root.CreateTitle then root:CreateTitle("Manners") end
-	Check(root, L["Enable"], Enabled, Act(function()
+	Check(root, L["Manners is on"], Enabled, Act(function()
 		ns.addon:HandleSlash(Enabled() and "off" or "on")
 	end))
 
@@ -933,14 +1014,15 @@ local function FillLauncherMenu(root)
 	local askNow = root:CreateButton(FightLabel(L["Ask for my missing buffs now"], fight), Act(function() ns.Ask.Now() end))
 	if fight then HeldForFight(askNow) end
 	if ns.Ledger then
-		root:CreateButton(L["Open the ledger"], Act(function() ns.Ledger.Show() end))
-	end
-	if ns.LedgerBox then
-		Check(root, L["Show a small box with my buffs given"], function() return ns.db.profile.givenBox == true end,
-			Act(function()
-				ns.LedgerBox.Set(ns.db.profile.givenBox ~= true)
-				ns.RepaintOptions()
-			end))
+		local ledger = root:CreateButton(L["Favour ledger"])
+		ledger:CreateButton(L["Open the ledger"], Act(function() ns.Ledger.Show() end))
+		if ns.LedgerBox then
+			Check(ledger, L["Show a small box counting the buffs I give"], function() return ns.db.profile.givenBox == true end,
+				Act(function()
+					ns.LedgerBox.Set(ns.db.profile.givenBox ~= true)
+					ns.RepaintOptions()
+				end))
+		end
 	end
 
 	Divider(root)
@@ -965,22 +1047,17 @@ local function FillLauncherMenu(root)
 	end
 	if fight and not inTest then HeldForFight(preview) end
 	FillPromptMenu(root:CreateButton(L["Prompt"]), fight)
-	Check(root, L["Show what Manners is doing in my chat window"], function() return ns.db.profile.verbose end,
+	local chat = root:CreateButton(L["Chat and minimap"])
+	Check(chat, L["Show what Manners is doing in my chat window"], function() return ns.db.profile.verbose end,
 		Act(function() ns.addon:HandleSlash("verbose") end))
-	-- Its stronger twin (Start here), one click from the minimap as well.
-	Check(root, L["Hide all Manners messages in my chat window"], function() return ns.db.profile.silentChat == true end,
+	-- Its stronger twin (Start here), in reach of the minimap as well.
+	Check(chat, L["Hide all Manners messages in my chat window"], function() return ns.db.profile.silentChat == true end,
 		Act(function() ns.addon:HandleSlash("quiet") end))
-	AddProfiles(root, fight)
-
-	Divider(root)
-	root:CreateButton(L["Report a bug"], Act(function() ns.BugReport.Show() end))
-	root:CreateButton(L["Mark this moment"], Act(function() ns.MarkMoment() end))
-	root:CreateButton(L["Options"], Act(function() ns.OpenOptions() end))
 	-- Named, not "this button": a broker bar and the compartment open this menu
 	-- too. Where to bring it back is said in chat whatever the chat settings
 	-- are, as the button is gone.
 	if HasMinimapButton() and not ns.db.profile.minimap.hide then
-		root:CreateButton(L["Hide the minimap button"], Act(function()
+		chat:CreateButton(L["Hide the minimap button"], Act(function()
 			ns.db.profile.minimap.hide = true
 			ns.RefreshMinimapButton()
 			ns.addon:Reply(L["the minimap button is hidden. Show it again on %s > %s."]
@@ -988,6 +1065,12 @@ local function FillLauncherMenu(root)
 			ns.RepaintOptions()
 		end))
 	end
+	AddProfiles(root, fight)
+
+	Divider(root)
+	root:CreateButton(L["Report a bug"], Act(function() ns.BugReport.Show() end))
+	root:CreateButton(L["Mark this moment"], Act(function() ns.MarkMoment() end))
+	root:CreateButton(L["Options"], Act(function() ns.OpenOptions() end))
 end
 
 -- Opens the menu and answers whether there was one to open. A menu that

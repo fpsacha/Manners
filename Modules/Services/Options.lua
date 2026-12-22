@@ -340,7 +340,7 @@ end
 
 local layout = {
 	title = L["Services"],
-	blurb = L["Optional class services for clear requests, with no action taken until you press the prompt."],
+	blurb = L["What your class can do for people who ask. Nothing happens until you press the prompt."],
 	icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Services",
 	-- Every fold is a service, off until it is turned on: the one thing to change
 	-- on this page, and no fine print to be left alone.

@@ -40,20 +40,12 @@ OUT = os.path.join(ROOT, "WhatsNew.lua")
 RELEASES = 4
 # The longest an entry may be drawn: its lead and first sentence, or this much.
 LONGEST = 220
-WHITE, END = "|cffffffff", "|r"
-# A section's accent, by what it holds: its title and its entries' leads are
-# drawn in it (Options/Start.lua, News). The highlights in the window's gold,
-# the fixes ("Fixes in a fight" too) in amber, everything else -- what is new or
-# changed -- in a pale blue, so a glance down the fold tells the three apart.
-ACCENTS = {"highlights": "ffd100", "fixes": "ff9a52"}
-ACCENT = "7cc4ff"
+# An entry's lead in the game's yellow, which the options window draws as its own
+# ink (Options/Window/Bind.lua), as it does the sections' titles
+# (Options/Start.lua, News): one colour, as a title says what it holds.
+LEAD, WHITE, END = "|cffffd100", "|cffffffff", "|r"
 # What is ours and no player's: an entry about it does not belong in the notes.
 OURS = re.compile(r"\bCI\b|\bmutations?\b|\bbaselines?\b", re.I)
-
-
-def accent(title):
-    words = title.lower().split()
-    return ACCENTS.get(words[0] if words else "", ACCENT)
 
 
 MONTHS = ("January February March April May June July August September October"
@@ -119,10 +111,8 @@ def clip(body):
     return cut.rstrip(" ,;:(") + "..."
 
 
-def short(entry, tint):
-    """An entry's bold lead, in its section's accent `tint`, and its first
-    sentence, in the game's colour codes."""
-    GOLD = "|cff" + tint
+def short(entry):
+    """An entry's bold lead and its first sentence, in the game's colour codes."""
     lead, rest = "", entry
     gap = ""
     m = re.match(r"\*\*(.+?)\*\*(\s*)(.*)$", entry)
@@ -134,8 +124,8 @@ def short(entry, tint):
     body = re.sub(r"\*(.+?)\*", lambda x: WHITE + x.group(1) + END, body)
     lead = lead.replace("*", "").replace("`", "")
     if lead and body:
-        return GOLD + lead + END + (" " if gap else "") + body
-    return (GOLD + lead + END) if lead else body
+        return LEAD + lead + END + (" " if gap else "") + body
+    return (LEAD + lead + END) if lead else body
 
 
 def quote(s):
@@ -158,9 +148,9 @@ def build():
         out.append("\t{ version = %s, date = %s, sections = {" % (
             quote(release["version"]), quote(release["date"]) if release["date"] else "nil"))
         for title, entries in sections:
-            out.append("\t\t{ title = %s, accent = %s, entries = {" % (quote(title), quote(accent(title))))
+            out.append("\t\t{ title = %s, entries = {" % quote(title))
             for e in entries:
-                out.append("\t\t\t%s," % quote(short(e, accent(title))))
+                out.append("\t\t\t%s," % quote(short(e)))
             out.append("\t\t} },")
         out.append("\t} },")
     out.append("}")
@@ -182,14 +172,12 @@ def selftest():
     missed = [what for what, body, want in cases
               if want is not None and not clip(body).endswith(want)]
     for what, body, _ in cases:
-        drawn = short(body, ACCENT)
+        drawn = short(body)
         if "*" in drawn or drawn.count("|c") != drawn.count(END):
             missed.append(what + ": " + drawn[-60:])
     for body, bad in (("**A thing**, such as this.", END + " ,"), ("**A thing**: this.", END + " :")):
-        if bad in short(body, ACCENT):
-            missed.append("a gap before the point: " + short(body, ACCENT))
-    if accent("Fixes in a fight") != ACCENTS["fixes"] or accent("In a fight") != ACCENT:
-        missed.append("the fixes are not told from what is new")
+        if bad in short(body):
+            missed.append("a gap before the point: " + short(body))
     text = io.open(CHANGELOG, encoding="utf-8").read()
     for release in releases(text):
         for title, entries in release["sections"]:
@@ -199,7 +187,7 @@ def selftest():
     for release in releases(text, 1):
         for title, entries in release["sections"]:
             for entry in entries:
-                drawn = short(entry, accent(title))
+                drawn = short(entry)
                 if OURS.search(entry):
                     missed.append("%s: an entry about our own tools: %s" % (title, entry))
                 if "*" in drawn or "`" in drawn:

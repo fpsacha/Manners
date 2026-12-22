@@ -513,8 +513,8 @@ for _, case in ipairs({
 		end
 		if others < 3 then fail(scenario, "SKIPPED -- only " .. others .. " others in the queue") return end
 		if count(ns) ~= "" then fail(scenario, "the prompt counts " .. count(ns)) end
-		local next = ns.OptionsPage.NextQueue()
-		if next ~= ns.L["No other reminders waiting."] then fail(scenario, "Home says " .. tostring(next)) end
+		local next = ns.OptionsPage.NextLine()
+		if next ~= nil then fail(scenario, "Home says " .. tostring(next)) end
 		local now = ns.OptionsPage.RightNow()
 		if now:find("waiting", 1, true) then fail(scenario, "When to offer says " .. now) end
 		local tip = tooltip()
@@ -529,7 +529,7 @@ party("third-prompt: Home and the launcher still count a passer-by the press doe
 	ns.db.profile.sources.strangers = true
 	ns.Prompt:Refresh()
 	if not lines(ns):find("Gwen / ", 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
-	local next = ns.OptionsPage.NextQueue()
+	local next = ns.OptionsPage.NextLine()
 	if next ~= ns.L["Next: %s"]:format("passers-by (1)") then fail(scenario, "Home says " .. tostring(next)) end
 	if not ns.OptionsPage.RightNow():find("1 more is waiting", 1, true) then fail(scenario, "When to offer says " .. ns.OptionsPage.RightNow()) end
 	if not tooltip():find("Zed", 1, true) then fail(scenario, "the launcher's tooltip says " .. tooltip()) end
@@ -537,6 +537,8 @@ end, { class = "MAGE", flavour = "mists", owed = { "Gwen" }, more = { nameplate1
 
 party("third-prompt: Home says that a press for your party buffs the whole group", function(ns, scenario)
 	if not lines(ns):find("Your party", 1, true) then fail(scenario, "SKIPPED -- the prompt says " .. lines(ns)) return end
+	-- Quick setup answered: while it asks, the line says what the addon does.
+	ns.QuickSetup.Asking = function() return false end
 	local said = ns.OptionsPage.PressLine()
 	if said ~= ns.L["Your next press buffs your whole group."] then fail(scenario, "the card is your party's, and Home says " .. said) end
 end, { class = "MAGE", flavour = "mists" })

@@ -136,7 +136,7 @@ for _, flavour in ipairs(FLAVOURS) do
 		elseif not said():find(HELD, 1, true) then
 			fail(scenario, "switched off in a fight from the launcher, chat says only " .. ("%q"):format(said())
 				.. " while the button is still armed")
-		elseif not said():find("middle-click it again", 1, true) then
+		elseif not said():find("Middle-click its button again", 1, true) then
 			fail(scenario, "the way back left the line: " .. said())
 		end
 	end)

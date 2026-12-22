@@ -237,9 +237,9 @@ with(scenario, "MAGE", function(ns)
 		fail(scenario, "the whispered thank-you does not name the chat switch: " .. whisper)
 	end
 	local silent = descOf(ns, "general.silentChat")
-	if not silent:find(L["Whisper a thank-you to people I can't buff back"], 1, true)
-		or not silent:find(L["Show what Manners is doing in my chat window"], 1, true) then
-		fail(scenario, "Hide all Manners messages does not name the whisper and the switch it is stronger than: " .. silent)
+	-- What it leaves alone, in a sentence that needs no other switch's name.
+	if not silent:find(L["What your character says or whispers to other players still goes out."], 1, true) then
+		fail(scenario, "Hide all Manners messages does not say that the character's own words still go out: " .. silent)
 	end
 	local towns = descOf(ns, "who.quietInTowns")
 	if not towns:find(L["Remind me of my own buffs in cities and inns"], 1, true) then

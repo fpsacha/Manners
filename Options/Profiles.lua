@@ -82,7 +82,7 @@ function Page.BuildProfilesTab()
 			type = "description",
 			order = 101,
 			fontSize = "medium",
-			name = L["Copy your settings as text to share, or paste text someone gave you. Pasting keeps your own on/off, lock, position, minimap button and chat options, and never turns on Say a line."],
+			name = L["Copy your settings as text to share, or paste text someone gave you. Pasting never makes your character speak, and keeps your own on/off, lock, position, minimap button and chat options."],
 		},
 		shareCopy = {
 			type = "execute",

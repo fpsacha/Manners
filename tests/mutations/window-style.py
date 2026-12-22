@@ -108,7 +108,7 @@ mutate("Options/Window/WindowChrome.lua",
        expect=RAIL, script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\tb.summary:SetText(FoldSummary(sec))\n",
+       "\tb.summary:SetText(summary)\n",
        "\tb.summary:SetText(\"\")\n",
        "window-style: a fold says nothing at its right",
        expect=FOLD, script=S)

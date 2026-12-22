@@ -88,12 +88,12 @@ mutate("Options/Start.lua",
        "presets: Custom applies a preset",
        expect="picking Custom changed something", script=S)
 
-# Nothing said about it.
+# The pick's own label said back in chat ("Set up: Stay silent.").
 mutate("Options/Start.lua",
-       "\t\t\tns.addon:Print(L[\"Set up: %s.\"]:format(entry.name))\n",
-       "",
-       "presets: applied silently",
-       expect="said nothing in chat", script=S)
+       "\t\t\tns.Prompt:InvalidateMacro()\n\t\t\tns.Prompt:ApplyStyle()\n\t\tend\n",
+       "\t\t\tns.Prompt:InvalidateMacro()\n\t\t\tns.Prompt:ApplyStyle()\n\t\t\tns.addon:Print(entry.name)\n\t\tend\n",
+       "presets: a pick reads its label out in chat",
+       expect="said its own name in chat", script=S)
 
 # A preset reaching past what it is about.
 mutate("Options/Start.lua",

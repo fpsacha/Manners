@@ -130,14 +130,10 @@ do
 		for _, path in ipairs(FIRST) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not shown on a new profile") end
 		end
-		-- The first section of the page after the paragraph that says what
-		-- the prompt is (round 37), and step 1 away while they ask it.
+		-- The first section of the page, and step 1 away while they ask it.
 		local w = UI.Where("general.firstWho")
-		-- (After the card, the line under it and the modules' chooser, which is
-		-- there only while it waits.)
-		local first = ns.WindowLayout.pages.general.sections[5]
-		if not (w and w.sec and w.sec.def == first and first.title == ns.L["Quick setup"]
-			and ns.WindowLayout.pages.general.sections[4].key == "general.lead") then
+		local first = ns.WindowLayout.pages.general.sections[1]
+		if not (w and w.sec and w.sec.def == first and first.title == ns.L["Quick setup"]) then
 			fail(scenario, "the questions are not the first section of Start here, under Quick setup")
 		end
 		if UI.RowShown("general.quickWho") then
@@ -202,8 +198,8 @@ for i = 1, 4 do
 			if quick.Match(quick.WHO) ~= who or quick.Match(quick.VOICE) ~= voice then
 				fail(scenario, "Start here now shows " .. quick.Match(quick.WHO) .. " and " .. quick.Match(quick.VOICE))
 			end
-			if not said():find("Set up: ", 1, true) then
-				fail(scenario, "Done said nothing in chat")
+			if not said():find(ns.L["All set. The prompt comes up by itself when there is somebody to buff."], 1, true) then
+				fail(scenario, "Done did not say that it is done: " .. said())
 			end
 			local left = anyShown(UI)
 			if left then fail(scenario, left .. " is still shown after Done") end

@@ -10,11 +10,11 @@ PAGE = P + "the page is titled On your prompt, with the folds under the card and
 CARD = P + "the card names who the prompt is on, their spell and why, and what waits behind"
 EMPTY = P + "with nobody on the prompt the card says why and has the one button that helps"
 STRIP = P + "the strip leaves the reason to the card on Home and says it on other pages"
-FIGHT = P + "in a fight Move is greyed with its reason beside it, and the combat pages say why theirs is"
+FIGHT = P + "in a fight the strip says why Move is greyed, and the combat pages say why theirs is"
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\theading = L[\"On your prompt\"],\n",
-       "",
+       "return ns.OptionsPage.HasPrompt() and L[\"On your prompt\"] or L[\"Home\"]\n",
+       "return L[\"Home\"]\n",
        "home: Home is titled Home over Home",
        expect=PAGE, script=S)
 
@@ -25,8 +25,8 @@ mutate("Options/Window/WindowPage.lua",
        expect=PAGE, script=S)
 
 mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\trow.eyebrow:SetText(s.eyebrow or \"\")\n",
-       "\t\t\trow.eyebrow:SetText(\"\")\n",
+       "\t\t\trow.why:SetText(s.why or \"\")\n",
+       "\t\t\trow.why:SetText(\"\")\n",
        "home: the card does not say why",
        expect=CARD, script=S)
 
@@ -72,9 +72,9 @@ mutate("Options/Window/WindowChrome.lua",
        "home: the strip repeats the card's reason",
        expect=STRIP, script=S)
 
-mutate("Options/Shared.lua",
-       "\tif line and InCombatLockdown() then line = line .. \" \" .. L[\"Move waits until the fight ends.\"] end\n",
-       "",
+mutate("Options/Window/Layout.lua",
+       "\t\tcombat = { general = \"advanced.advCombatNotice\", ",
+       "\t\tcombat = { ",
        "home: nothing says why Move is greyed in a fight",
        expect=FIGHT, script=S)
 

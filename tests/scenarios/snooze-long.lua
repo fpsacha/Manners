@@ -43,7 +43,7 @@ do
 			end
 			local name = general.args.snooze120 and general.args.snooze120.name
 			if type(name) == "function" then name = name() end
-			if name ~= "Snooze 120 minutes" then
+			if name ~= "Snooze 2 hours" then
 				fail(scenario, "the two-hour button reads " .. tostring(name))
 			end
 		end
@@ -107,12 +107,12 @@ do
 			broker.OnClick({}, "RightButton")
 			local snooze = child(opened, "^Snooze$")
 			if not snooze then fail(scenario, "SKIPPED -- the menu has no Snooze") return end
-			for _, length in ipairs({ "120 minutes", "240 minutes" }) do
+			for _, length in ipairs({ "2 hours", "4 hours" }) do
 				if not child(snooze, "^For " .. length .. "$") then
 					fail(scenario, "the Snooze submenu has no " .. length)
 				end
 			end
-			local four = child(snooze, "^For 240 minutes$")
+			local four = child(snooze, "^For 4 hours$")
 			if four then
 				four.fn()
 				local left = ns.SnoozeLeft()

@@ -78,8 +78,8 @@ mutate("Options/BugReport.lua",
        "third-ledger: a new report keeps the older one's scroll",
        expect="third-ledger: a new report is shown from its first line after an older one was scrolled", script=S)
 mutate("Options/Launcher.lua",
-       "\t\t\t\tns.LedgerBox.Set(ns.db.profile.givenBox ~= true)\n\t\t\t\tns.RepaintOptions()\n",
-       "\t\t\t\tns.LedgerBox.Set(ns.db.profile.givenBox ~= true)\n",
+       "\t\t\t\t\tns.LedgerBox.Set(ns.db.profile.givenBox ~= true)\n\t\t\t\t\tns.RepaintOptions()\n",
+       "\t\t\t\t\tns.LedgerBox.Set(ns.db.profile.givenBox ~= true)\n",
        "third-ledger: the box's switch on Home stays as it was",
        expect="third-ledger: the box switched on from the minimap menu repaints the options", script=S)
 

@@ -121,8 +121,8 @@ mutate(REFRESH,
        expect="after the rota's last press the second line reads", script=S)
 
 mutate("Options/Start.lua",
-       "\t\t\t\t\treturn L[\"Makes the Manners macro and puts it on your cursor: drop it on any action bar slot. The slot then shows the spell a press would cast.\"]\n\t\t\t\t\t\t.. \" \" .. fight\n",
-       "\t\t\t\t\treturn L[\"Makes the Manners macro and puts it on your cursor: drop it on any action bar slot. The slot then shows the spell a press would cast.\"]\n",
+       "\t\t\t\t\treturn L[\"Puts the Manners macro on your cursor: drop it on any action bar slot, which then shows the spell a press would cast.\"]\n\t\t\t\t\t\t.. \" \" .. fight\n",
+       "\t\t\t\t\treturn L[\"Puts the Manners macro on your cursor: drop it on any action bar slot, which then shows the spell a press would cast.\"]\n",
        "par-core2: the bar macro's button says nothing of a fight",
        expect="does not say what the macro does in a fight", script=S)
 

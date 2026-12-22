@@ -74,9 +74,9 @@ mutate("Options/Say.lua",
        expect=N + "tooltips name the controls where they are now", script=S)
 
 mutate("Options/Start.lua",
-       ":format(RefTo(L[\"Whisper a thank-you to people I can't buff back\"], \"click.thankWhisper\"))",
-       ":format(\"\")",
-       "menu-review-fixes: the chat switch's tooltip does not name the whisper",
+       "\t\t\t\t\t.. \"\\n\\n\" .. L[\"What your character says or whispers to other players still goes out.\"],\n",
+       "\t\t\t\t\t,\n",
+       "menu-review-fixes: the chat switch's tooltip does not say that the whisper still goes out",
        expect=N + "tooltips name the controls where they are now", script=S)
 
 # Bug 6: Quick setup writes sources.self with My Buffs off.

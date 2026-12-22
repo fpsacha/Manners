@@ -88,9 +88,8 @@ do
 				fail(scenario, "after " .. entry.key .. " the dropdown shows "
 					.. tostring(quick.Match(quick.WHO)))
 			end
-			if not said():find("Set up: " .. entry.name .. ".", 1, true) then
-				fail(scenario, entry.key .. " said nothing in chat: " .. said())
-			end
+			-- The page shows the pick and what it does; chat has nothing to add.
+			if said() ~= "" then fail(scenario, entry.key .. " said its own name in chat: " .. said()) end
 			if db.sources.asked ~= true then
 				fail(scenario, entry.key .. " switched off People who ask me in chat")
 				db.sources.asked = true
@@ -679,7 +678,7 @@ do
 		if not setup.MacroMade() then fail(scenario, "the Manners macro is not noticed") end
 
 		local realSettings = rawget(_G, "Settings")
-		local opened, closed = nil, 0
+		local opened, section, closed = nil, nil, 0
 		local realClose = ns.CloseOptions
 		ns.CloseOptions = function() closed = closed + 1 end
 		rawset(_G, "Settings", nil)
@@ -687,7 +686,7 @@ do
 			fail(scenario, "a client with no way to the key bindings offers the button")
 		end
 		rawset(_G, "Settings", { KEYBINDINGS_CATEGORY_ID = 42,
-			OpenToCategory = function(id) opened = id end })
+			OpenToCategory = function(id, name) opened, section = id, name end })
 		if not setup.CanOpenBindings() then
 			fail(scenario, "the key bindings button is hidden where Settings can open them")
 		end
@@ -696,6 +695,10 @@ do
 		Mock.inCombat = false
 		if not setup.OpenBindings() or opened ~= 42 then
 			fail(scenario, "the key bindings were not opened by their category")
+		end
+		-- Its section by the name Bindings.xml gives it, which the client scrolls to.
+		if section ~= "Manners" then
+			fail(scenario, "the key bindings opened at the top of the list, not at Manners: " .. tostring(section))
 		end
 		if closed < 1 then
 			fail(scenario, "the options window stayed up over the key bindings")

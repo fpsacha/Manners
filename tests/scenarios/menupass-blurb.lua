@@ -75,6 +75,12 @@ local function check(scenario, ns, UI, what)
 		end
 		return
 	end
+	-- Home's line says what the next press does (blurbNow): nothing on the
+	-- prompt, no line, and nothing drawn where it was.
+	if UI.page == "general" and ns.OptionsPage.PressLine() == "" then
+		if m.blurb:IsShown() then fail(scenario, what .. ": a line under the title with nothing to say: " .. tostring(m.blurb:GetText())) end
+		return
+	end
 	local text = m.blurb and m.blurb:GetText()
 	if not (m.blurb and m.blurb:IsShown() and text and text ~= "") then
 		fail(scenario, what .. ": no line under the title")

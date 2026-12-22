@@ -6,13 +6,13 @@
 S = "runscenarios.py"
 
 mutate("Battle.lua",
-       "\t\tand f.verifiedOnly == true and f.whenBuffed ~= \"always\" then\n",
-       "\t\tand false then\n",
+       "\tif Battle.HidesTeam(now) then\n",
+       "\tif false then\n",
        "issue115: the battleground's lines leave out the switch that holds the team back",
        expect="nothing in the battleground's lines says the team is held back", script=S)
 
 mutate("Battle.lua",
-       "\t\tand f.verifiedOnly == true and f.whenBuffed ~= \"always\" then\n",
-       "\t\tand f.whenBuffed ~= \"always\" then\n",
+       " and f.verifiedOnly == true and f.whenBuffed ~= \"always\"\n",
+       " and f.whenBuffed ~= \"always\"\n",
        "issue115: the battleground's lines name the switch while it is off",
        expect="the line names the switch while it is off", script=S)

@@ -30,8 +30,8 @@ mutate("Options/Launcher.lua",
        expect="no hour-long snooze", script=S)
 
 mutate("Options/Launcher.lua",
-       "\tCheck(root, L[\"Enable\"], Enabled, Act(function()\n",
-       "\tCheck(root, L[\"Enable\"], function() return true end, Act(function()\n",
+       "\tCheck(root, L[\"Manners is on\"], Enabled, Act(function()\n",
+       "\tCheck(root, L[\"Manners is on\"], function() return true end, Act(function()\n",
        "minimap: an Enable checkbox that is always ticked",
        expect="the Enable checkbox does not read the switch as off", script=S)
 
@@ -98,8 +98,8 @@ mutate("Options/Launcher.lua",
        expect="the tooltip does not say who is on the prompt", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\tif showing and InCombatLockdown() then\n",
-       "\t\tif false then\n",
+       "\t\t\tif about then tooltip:AddLine(about, 1, 0.82, 0, true) end\n",
+       "",
        "minimap: the tooltip never says held",
        expect="the tooltip does not say the prompt is held in a fight", script=S)
 
@@ -177,8 +177,8 @@ mutate("Options/Launcher.lua",
        expect="with People who buffed me off, the launcher still counts favours", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\tif showing and InCombatLockdown() then\n",
-       "\t\tif InCombatLockdown() then\n",
+       "\tif not showing then return list, nil end\n",
+       "\tif not showing then return list, nil, L[\"Held in combat -- the prompt moves on once the fight ends.\"] end\n",
        "minimap: held in combat with no prompt up",
        expect="the tooltip says a prompt is held in a fight with no prompt up", script=S)
 

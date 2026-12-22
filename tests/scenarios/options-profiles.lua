@@ -128,7 +128,7 @@ do
 		local note = tab.args.shareNote
 		local text = note and tostring(optionText(note.name)) or ""
 		for _, want in ipairs({ "paste text someone gave you", "minimap button",
-			"never turns on Say a line" }) do
+			"never makes your character speak" }) do
 			if not text:find(want, 1, true) then
 				fail(scenario, "the share note does not say " .. want .. ": " .. text)
 			end

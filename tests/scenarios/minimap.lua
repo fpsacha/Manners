@@ -170,7 +170,7 @@ do
 			else
 				-- Off is saved, and a wheel pressed on the minimap's edge throws
 				-- it too, so the line has to carry the way back.
-				if not said():find("middle-click it again", 1, true)
+				if not said():find("Middle-click its button again", 1, true)
 					or not said():find("/manners on", 1, true) then
 					fail(scenario, "a middle click switched it off without saying how to switch it back: "
 						.. said())
@@ -204,7 +204,7 @@ do
 			broker.OnClick({}, "RightButton")
 			if ns.db.profile.enabled then
 				fail(scenario, "with no menu to open, a right click no longer throws the switch")
-			elseif not said():find("right-click it again", 1, true) then
+			elseif not said():find("Right-click its button again", 1, true) then
 				fail(scenario, "a right click that switched it off names another way back: " .. said())
 			end
 			MenuUtil = realMenu
@@ -241,14 +241,16 @@ do
 					fail(scenario, "SKIPPED -- no menu opened")
 					return
 				end
-				local enable = child(menu, "^Enable$")
+				local enable = child(menu, "^Manners is on$")
 				local snooze = child(menu, "^Snooze$")
 				local preview = child(menu, "^Show the prompt")
-				local ledger = child(menu, "^Open the ledger$")
+				local favours = child(menu, "^Favour ledger$")
+				local ledger = favours and child(favours, "^Open the ledger$")
+				local window = child(menu, "^Chat and minimap$")
 				local next = child(menu, "^Who's next$")
 				local prompt = child(menu, "^Prompt$")
-				local chat = child(menu, "^Show what Manners is doing in my chat window$")
-				local quiet = child(menu, "^Hide all Manners messages in my chat window$")
+				local chat = window and child(window, "^Show what Manners is doing in my chat window$")
+				local quiet = window and child(window, "^Hide all Manners messages in my chat window$")
 				local profiles = child(menu, "^Profiles$")
 				local options = child(menu, "^Options$")
 				local missing = {}
@@ -269,14 +271,26 @@ do
 					shape[#shape + 1] = item.divider and "|" or tostring(item.text)
 				end
 				shape = table.concat(shape, " / ")
-				local want = "Manners / Enable / Snooze / | / Who's next / Ask for my missing buffs now / Open the ledger / Show a small box with my buffs given / | / "
-					.. "Show the prompt / Prompt / Show what Manners is doing in my chat window / Hide all Manners messages in my chat window / Profiles / | / Report a bug / Mark this moment / Options / Hide the minimap button"
+				local want = "Manners / Manners is on / Snooze / | / Who's next / Ask for my missing buffs now / Favour ledger / | / "
+					.. "Show the prompt / Prompt / Chat and minimap / Profiles / | / Report a bug / Mark this moment / Options"
 				if shape ~= want then
 					fail(scenario, "the menu is not grouped as it should be: " .. shape)
 				end
 
+				-- What is set once and named in a sentence, in the two submenus.
+				for parent, names in pairs({
+					[favours] = "Open the ledger / Show a small box counting the buffs I give",
+					[window] = "Show what Manners is doing in my chat window / Hide all Manners messages in my chat window / Hide the minimap button",
+				}) do
+					local has = {}
+					for _, item in ipairs(parent.items) do has[#has + 1] = tostring(item.text) end
+					if table.concat(has, " / ") ~= names then
+						fail(scenario, tostring(parent.text) .. " holds " .. table.concat(has, " / "))
+					end
+				end
+
 				-- The box of buffs given (issue 87), a checkbox reading its switch.
-				local givenBox = child(menu, "^Show a small box with my buffs given$")
+				local givenBox = child(favours, "^Show a small box counting the buffs I give$")
 				if givenBox and givenBox.fn then
 					givenBox.fn()
 					if ns.db.profile.givenBox ~= true then fail(scenario, "the menu did not switch the buffs given box on") end
@@ -292,7 +306,7 @@ do
 				end
 				enable.fn()
 				if ns.db.profile.enabled then fail(scenario, "Enable did not switch Manners off") end
-				local again = child(rightClick(), "^Enable$")
+				local again = child(rightClick(), "^Manners is on$")
 				if not again or again.get() ~= false then
 					fail(scenario, "the Enable checkbox does not read the switch as off")
 				end
@@ -300,20 +314,20 @@ do
 				if not ns.db.profile.enabled then fail(scenario, "Enable did not switch it back on") end
 
 				-- The snooze lengths, an hour among them, and the way out of one.
-				for _, length in ipairs({ "5 minutes", "15 minutes", "30 minutes", "60 minutes", "120 minutes", "240 minutes" }) do
+				for _, length in ipairs({ "5 minutes", "15 minutes", "30 minutes", "1 hour", "2 hours", "4 hours" }) do
 					if not child(snooze, "^For " .. length .. "$") then
 						fail(scenario, "the Snooze submenu has no " .. length
-							.. (length == "60 minutes" and " -- no hour-long snooze" or ""))
+							.. (length == "1 hour" and " -- no hour-long snooze" or ""))
 					end
 				end
 				if child(snooze, "^Stop snoozing") then
 					fail(scenario, "Stop snoozing is offered with no snooze running")
 				end
-				local hour = child(snooze, "^For 60 minutes$")
+				local hour = child(snooze, "^For 1 hour$")
 				if hour then
 					hour.fn()
 					if math.abs((ns.SnoozeLeft() or 0) - 3600) > 1 then
-						fail(scenario, "For 60 minutes did not snooze for an hour")
+						fail(scenario, "For 1 hour did not snooze for an hour")
 					end
 					local whileSnoozed = rightClick()
 					-- Nobody is offered while snoozed, so Who's next says that
@@ -528,7 +542,7 @@ do
 				end
 
 				-- And the ones a fight does not stop stay open.
-				for _, pattern in ipairs({ "^Enable$", "^Snooze$", "^Who's next$" }) do
+				for _, pattern in ipairs({ "^Manners is on$", "^Snooze$", "^Who's next$" }) do
 					local entry = child(menu, pattern)
 					if not entry or entry.enabled == false then
 						fail(scenario, pattern .. " is greyed out in a fight, where it is safe")
@@ -539,8 +553,8 @@ do
 					fail(scenario, "Play a sound is held back in a fight, where it is only sound")
 				end
 				-- The switch and a snooze, thrown in the fight.
-				child(menu, "^Enable$").fn()
-				child(menu, "^Enable$").fn()
+				child(menu, "^Manners is on$").fn()
+				child(menu, "^Manners is on$").fn()
 				child(child(menu, "^Snooze$"), "^For 5 minutes$").fn()
 				ns.StopSnooze(true)
 			end)
@@ -1036,7 +1050,8 @@ do
 			end
 			ns.PromptMove.Begin = begin
 
-			local hide = child(rightClick(), "^Hide the minimap button$")
+			local function Hide() return child(child(rightClick(), "^Chat and minimap$"), "^Hide the minimap button$") end
+			local hide = Hide()
 			if not hide then fail(scenario, "the menu cannot hide the minimap button") return end
 			-- Said with every other line silenced too: the button is gone.
 			ns.db.profile.silentChat = true
@@ -1046,7 +1061,7 @@ do
 			if not said():find(ns.L["Chat and minimap"], 1, true) then
 				fail(scenario, "nothing says where to show it again: " .. said())
 			end
-			if child(rightClick(), "^Hide the minimap button$") then
+			if Hide() then
 				fail(scenario, "with the button hidden the menu still offers to hide it")
 			end
 		end)

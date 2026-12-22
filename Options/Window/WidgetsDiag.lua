@@ -143,7 +143,7 @@ KIND.diaghero = {
 			row.steps[#row.steps + 1] = s
 			return s
 		end
-		row.markStep = Step(L["Mark the moment"],
+		row.markStep = Step(L["Mark this moment"],
 			L["Press your key the instant it happens, even in a fight. The report keeps what Manners saw then."])
 		row.bugStep = Step(L["Report it"],
 			L["A window with a link that opens the issue on GitHub, filled in, and the report to paste."])
@@ -181,7 +181,9 @@ KIND.diaghero = {
 		W.Colour(row.lamp, tone)
 		row.over:SetText(L["Right now"])
 		row.head:SetText(S.head or "")
-		row.line:SetText(S.line or "")
+		-- What the button is about, where no step stops the prompt (S.note), is said here:
+		-- the button stands under this line with no words of its own.
+		row.line:SetText(S.note and ((S.line or "") .. " " .. S.note) or S.line or "")
 		for i, n in ipairs(row.nodes) do
 			local mark, colour, word = tostring(i), T.dim, L["Not reached"]
 			n.node.tick:Hide()

@@ -13,6 +13,9 @@
 --   issue115 2: the battleground's own lines (Battle.Lines: /manners debug and
 --               the full check-up, inside a match) name the switch while it
 --               holds the team back. Red on master.
+--   issue115 3: and the window and the minimap button name it, with a press
+--               that goes to it: issues 123 and 154 are the same case, from
+--               players nobody had told to type /manners debug.
 --
 -- Every scenario name starts with "issue115:".
 
@@ -142,5 +145,51 @@ do
 				fail(scenario, "the line names the switch while it is off: " .. line)
 			end
 		end
+	end)
+end
+
+-- ------------------------------------------------------------- issue115 3
+do
+	local scenario = "issue115: the launcher and Home's card name the switch that holds the team back"
+	with(scenario, true, function(ns)
+		local L, setting = ns.L, ns.L["Don't offer when the game hides their buffs"]
+		local watching, line, _, _, _, _, _, kind = ns.LauncherState()
+		if kind ~= "teamhidden" or watching ~= true or not tostring(line):find(setting, 1, true) then
+			fail(scenario, "the launcher says " .. tostring(kind) .. ": " .. tostring(line))
+			return
+		end
+		ns.Prompt:ApplyTarget(nil)
+		ns.Prompt:GetButton():Hide()
+		local card = ns.OptionsPage.PromptNow()
+		if card.reason ~= line or card.action ~= "fix" or card.held ~= true then
+			fail(scenario, "Home's card says " .. tostring(card.reason) .. ", its button " .. tostring(card.action))
+		end
+		local label, run = ns.OptionsPage.FixOf(card.stop)
+		if not (label and run) then fail(scenario, "nothing to press for it") return end
+		ns.OpenOptions("general", true)
+		run()
+		if not ns.WindowUI.RowShown("when.verifiedOnly") then fail(scenario, "the press went to " .. tostring(ns.WindowUI.page)) end
+		ns.CloseOptions()
+		-- The switch's own tooltip says so where the match hides them.
+		local desc = ns.WindowBind.Text(ns.WindowBind.Item("when.verifiedOnly"), "desc")
+		if not tostring(desc):find(L["In a battleground or an arena that is the whole match: nobody on your team is offered there."], 1, true) then
+			fail(scenario, "the switch's tooltip says nothing of a match")
+		end
+		-- Mana being saved at the same time is said as well: with the switch off
+		-- less would still be offered.
+		local saving, Page = ns.SavingMana, ns.OptionsPage
+		if #Page.HoldLines() ~= 1 then fail(scenario, "SKIPPED -- " .. #Page.HoldLines() .. " lines hold the prompt back, not one") end
+		ns.SavingMana = function() return true, 40 end
+		local holds = Page.HoldLines()
+		ns.SavingMana = saving
+		if #holds ~= 2 or not holds[1]:find(setting, 1, true) or not holds[2]:find("40", 1, true) then
+			fail(scenario, "with mana saved too, Diagnostics lists " .. table.concat(holds, " / "))
+		end
+		-- My party and raid off: nobody of the team is offered for that, not for this.
+		ns.db.profile.sources.group = false
+		if select(8, ns.LauncherState()) == "teamhidden" then fail(scenario, "with the group off this switch is still named") end
+	end)
+	with(scenario, false, function(ns)
+		if select(8, ns.LauncherState()) == "teamhidden" then fail(scenario, "with the switch off the launcher names it") end
 	end)
 end

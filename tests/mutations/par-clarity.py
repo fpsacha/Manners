@@ -74,22 +74,22 @@ mutate("Options/Launcher.lua",
        expect="Only in cities and inns out in the world reads as", script=S)
 
 mutate("Options/Launcher.lua",
-       "\tif kind == \"placeheld\" then\n\t\tlocal mana = SavingManaLine()\n",
-       "\tif false then\n\t\tlocal mana = SavingManaLine()\n",
+       "\tif kind == \"placeheld\" or kind == \"teamhidden\" then\n\t\tlocal mana = SavingManaLine()\n",
+       "\tif kind == \"teamhidden\" then\n\t\tlocal mana = SavingManaLine()\n",
        "par-clarity: Diagnostics says one hold where two stand",
        expect="a city rule and the mana floor at once", script=S)
 
 # --------------------------------------------- the strip, the press, debug, Diagnostics
 
 mutate("Options/Window/WindowChrome.lua",
-       "\tplates = true, placeheld = true, mana = true }\n",
-       "\tplates = true, placeheld = false, mana = true }\n",
+       "\tplates = true, placeheld = true, teamhidden = true, mana = true }\n",
+       "\tplates = true, placeheld = false, teamhidden = true, mana = true }\n",
        "par-clarity: the strip says nothing of a place rule",
        expect="general's strip says", script=S)
 
 mutate("Options/Window/WindowChrome.lua",
-       "\tplates = true, placeheld = true, mana = true }\n",
-       "\tplates = true, placeheld = true, mana = false }\n",
+       "\tplates = true, placeheld = true, teamhidden = true, mana = true }\n",
+       "\tplates = true, placeheld = true, teamhidden = true, mana = false }\n",
        "par-clarity: the strip says nothing of the mana floor",
        expect=P + "saving mana is said by the launcher and the strip: the strip says", script=S)
 

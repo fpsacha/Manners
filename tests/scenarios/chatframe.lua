@@ -127,7 +127,7 @@ do
 		local page = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages.general
 		for _, section in ipairs(page and page.sections or {}) do
 			for _, item in ipairs(section.items or {}) do
-				if item == "general.chatFrame" then found = true end
+				if (type(item) == "table" and item[1] or item) == "general.chatFrame" then found = true end
 			end
 		end
 		if not found then fail(scenario, "the options window does not place general.chatFrame") end

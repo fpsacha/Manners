@@ -6,38 +6,38 @@ local _, ns = ...
 
 ns.WhatsNew = {
 	{ version = "1.16.3", date = "21 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
+		{ title = "Highlights", entries = {
 			"|cffffd100Cures before everything else|r (off), on Buffs I give: a cure comes ahead of your target and of anybody you owe a buff.",
 		} },
-		{ title = "Cures", accent = "7cc4ff", entries = {
-			"|cff7cc4ffOnly when it has at least this long left|r goes second by second.",
+		{ title = "Cures", entries = {
+			"|cffffd100Only when it has at least this long left|r goes second by second.",
 		} },
-		{ title = "My own buffs", accent = "7cc4ff", entries = {
-			"|cff7cc4ffChange my aura when another paladin has the same one|r (off), under |cffffffffAura|r: with Automatic, Manners offers the next aura nobody gives you.",
-			"|cff7cc4ffOnly with the rage for it|r (off), under |cffffffffRemind me of my shout when I'm alone|r: the reminder waits until you can cast the shout.",
+		{ title = "My own buffs", entries = {
+			"|cffffd100Change my aura when another paladin has the same one|r (off), under |cffffffffAura|r: with Automatic, Manners offers the next aura nobody gives you.",
+			"|cffffd100Only with the rage for it|r (off), under |cffffffffRemind me of my shout when I'm alone|r: the reminder waits until you can cast the shout.",
 		} },
-		{ title = "In a fight", accent = "7cc4ff", entries = {
-			"|cff7cc4ffRacial abilities|r (each off), on |cffffffffIn a fight|r: |cffffffffStoneform|r for a poison or disease on you, |cffffffffEscape Artist|r for a slow or root, |cffffffffWill to Survive|r for a stun (on Mists, any loss of control), |cffffffffGift of the Naaru|r at low health.",
+		{ title = "In a fight", entries = {
+			"|cffffd100Racial abilities|r (each off), on |cffffffffIn a fight|r: |cffffffffStoneform|r for a poison or disease on you, |cffffffffEscape Artist|r for a slow or root, |cffffffffWill to Survive|r for a stun (on Mists, any loss of control), |cffffffffGift of the Naaru|r at low health.",
 		} },
-		{ title = "Options window", accent = "7cc4ff", entries = {
+		{ title = "Options window", entries = {
 			"|cffffffffKey and what a press does|r wears a key, |cffffffffDungeons, raids and battlegrounds|r a banner and |cffffffffWhile I'm busy|r a horse.",
 		} },
-		{ title = "Fixes", accent = "ff9a52", entries = {
-			"|cffff9a52Combat prompt:|r its shared key from 1.16.1 is gone, as it brought |cfffffffftried to call the protected function|r errors in a fight: click the card, or pick a spell in |cffffffffIn a fight, my key casts|r.",
+		{ title = "Fixes", entries = {
+			"|cffffd100Combat prompt:|r its shared key from 1.16.1 is gone, as it brought |cfffffffftried to call the protected function|r errors in a fight: click the card, or pick a spell in |cffffffffIn a fight, my key casts|r.",
 		} },
 	} },
 	{ version = "1.16.2", date = "19 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
+		{ title = "Highlights", entries = {
 			"|cffffd100/thank people who buff me:|r on WoW Forever, Manners now addresses the emote to the full name of the person who buffed you.",
 		} },
 	} },
 	{ version = "1.16.1", date = "19 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
+		{ title = "Highlights", entries = {
 			"|cffffd100A key for the combat prompt|r (taken out again in 1.16.3): one key or controller button for the most urgent action.",
 		} },
 	} },
 	{ version = "1.16.0", date = "18 December 2026", sections = {
-		{ title = "Highlights", accent = "ffd100", entries = {
+		{ title = "Highlights", entries = {
 			"|cffffd100Prompt look|r shows every look at once: point at one to try it, click to wear it.",
 			"|cffffd100The menu, put in order:|r every setting beside the switch it belongs to, an icon on every section.",
 			"|cffffd100Achievements, made over:|r painted shields, twelve ranks and weekly goals, with nothing you earned lost.",

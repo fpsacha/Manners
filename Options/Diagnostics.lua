@@ -488,6 +488,7 @@ local function StopOf(kind)
 		fishing = { 3, "warn", L["Kept away while you fish"], L["Fishing"] },
 		crafting = { 3, "warn", L["Kept away while you craft"], L["Crafting"] },
 		placeheld = { 3, "warn", L["Holding back here"], L["Held here"] },
+		teamhidden = { 3, "warn", L["Holding back here"], L["Held here"] },
 		mana = { 3, "warn", L["Saving mana"], L["Saving mana"] },
 		passersheld = { 4, "warn", L["Watching your group only"], L["Group only"] },
 		plates = { 4, "warn", L["Watching your group only"], L["Group only"] },
@@ -603,6 +604,12 @@ local function FixOf(kind)
 		local place = ns.PlaceHold and ns.PlaceHold()
 		return Setting(place == "battle" and "when.battleTeam" or place == "instances" and "who.quietInInstances"
 			or "who.quietInTowns")
+	elseif kind == "teamhidden" then
+		return Setting("when.verifiedOnly")
+	elseif kind == "ownresting" then
+		return Setting("who.ownCities")
+	elseif kind == "ownswitch" then
+		return Setting("who.self")
 	elseif kind == "mana" then
 		return Setting("when.manaFloor")
 	elseif kind == "plates" then
@@ -640,7 +647,8 @@ function Page.BuffProblems()
 end
 
 -- What the hero draws now: { tone, head, line, stop (1 to 5, or 0), words
--- (what each step says), fix = { label, run } }.
+-- (what each step says), note (what the button beside it is about, where no
+-- step stops the prompt), label and run (that button) }.
 function Page.DiagState()
 	local _, line, _, _, _, _, _, kind = ns.LauncherState()
 	local S = { kind = kind, tone = "ok", stop = 0, words = {}, steps = {
@@ -656,10 +664,21 @@ function Page.DiagState()
 	else
 		S.head = L["Watching for people to buff"]
 		S.line = L["Nothing is holding the prompt back right now."]
-		-- Nobody on the prompt: nobody needs one, which is not a fault.
+		-- Nobody on the prompt: nobody needs one, which is not a fault. Your own
+		-- buffs held by a switch, and a group another Manners user is buffing,
+		-- are said here as Home's card says them.
 		local now = ns.OptionsPage.PromptNow()
 		S.idle = now.kind == "empty"
-		if S.idle then S.line = S.line .. " " .. L["Nobody near you needs a buff from you right now."] end
+		local own, by = Page.OwnWaitLine()
+		if S.idle and own then
+			S.line = ns.PlainText(kind == "ownwatch" and line or now.reason)
+			S.note = ns.PlainText(own)
+			S.label, S.run = FixOf(by)
+		elseif S.idle and kind == "shared" then
+			S.line = ns.PlainText(line)
+		elseif S.idle then
+			S.line = S.line .. " " .. L["Nobody near you needs a buff from you right now."]
+		end
 	end
 	S.words = {
 		L["Locked and awake"], L["Ready to cast"], L["No rule holds it back"], L["Group and passers-by"],
@@ -673,7 +692,7 @@ end
 function Page.DiagKey()
 	local S = Page.DiagState()
 	return table.concat({ tostring(S.kind), tostring(S.stop), tostring(S.line), tostring(S.idle),
-		tostring(#ns.errors), tostring(ns.errorCount), tostring(S.label) }, "|")
+		tostring(#ns.errors), tostring(ns.errorCount), tostring(S.label), tostring(S.note) }, "|")
 end
 
 -- The facts every report is asked for first, one line: what Manners and the
@@ -727,7 +746,7 @@ function Page.BuildDiagnosticsTab()
 				end,
 			},
 
-			capsHeader = { type = "header", name = L["What Manners can see"], order = 10 },
+			capsHeader = { type = "header", name = L["What Manners sees"], order = 10 },
 			-- The first line of any report: what Manners and the client are
 			-- (Page.ClientFacts); the window draws it as a row of facts.
 			facts = {

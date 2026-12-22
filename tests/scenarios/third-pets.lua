@@ -758,7 +758,7 @@ do
 			local hunters = blurb == ns.L["For hunters: it looks after their pet. Your class has nothing to set here."]
 			if hunters == there then fail(scenario, client .. ": the page says |" .. tostring(blurb) .. "|") end
 			-- What the module's own switch promises, for somebody who has it off.
-			local every = ns.L["Hunter pet care and moments, and moments with a companion pet for every class."]
+			local every = ns.L["Care for a hunter's pet, and small moments with it or, for every class, with a companion pet."]
 			for where, text in pairs({ switch = findOption(ns.optionsTable, "modulesPets").desc,
 				page = findOption(ns.optionsTable, "modulesPetsHelp").name }) do
 				if type(text) == "function" then text = text() end

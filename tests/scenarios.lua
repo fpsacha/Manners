@@ -8923,7 +8923,7 @@ if ns then
 		fail(scenario, "SKIPPED -- the page has nothing to say about a class with nothing")
 	else
 		local text = page.name()
-		if not text:find("no buffs it can cast", 1, true) then
+		if not text:find("no buff to give", 1, true) then
 			fail(scenario, "the page gave the vague answer -- 'could not work out"
 				.. " what you can cast' -- for a class we know has nothing: " .. text)
 		end
@@ -10380,7 +10380,7 @@ for _, want in ipairs({
 			and findOption(ns.optionsTable, "noBuffs")
 		if not page then
 			fail(scenario, "SKIPPED -- the page has nothing to say about a class with nothing")
-		elseif not page.name():find("no buffs it can cast", 1, true) then
+		elseif not page.name():find("no buff to give", 1, true) then
 			fail(scenario, "the page gave the vague answer for a class we know has"
 				.. " nothing: " .. page.name())
 		end
@@ -17243,7 +17243,7 @@ if ns then
 				fail(scenario, what .. " promises a line for every click, and a cast that"
 					.. " worked prints nothing: " .. text)
 			end
-			if not text:find("repaid", 1, true) then
+			if not (text:find("repaid", 1, true) or text:find("returned a favour", 1, true)) then
 				fail(scenario, what .. " does not name the one line a cast that worked"
 					.. " prints: " .. text)
 			end
