@@ -124,3 +124,10 @@ mutate("Modules/MyBuffs/Init.lua",
        "",
        "third-own: a damaged list of your own spells is not repaired at a login",
        expect="third-own: a damaged list of your own spells is repaired at the login", script=S)
+
+# ------------------------------------------------ what a switch holds back
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\tif not family then return text end\n",
+       "\t\tif true then return text end\n",
+       "third-own: Magical Awareness waits for a dungeon and no switch says so",
+       expect="third-own: a switch over your consumables names Magical Awareness where there is one", script=S)

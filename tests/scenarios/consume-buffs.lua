@@ -653,7 +653,7 @@ do
 		Mock.advance(1)
 		if not mine(ns) then fail(scenario, "in a raid with the switch on, nothing offered") end
 		local control = findOption(ns.optionsTable, "ownDungeons")
-		local said = control and (control.name .. " " .. control.desc) or ""
+		local said = control and (control.name .. " " .. H.optionText(control.desc)) or ""
 		if not (said:find("flask", 1, true) and said:find("scroll", 1, true)) then
 			fail(scenario, "the switch does not say it holds flasks and scrolls: " .. said)
 		end
