@@ -1940,8 +1940,8 @@ PRIORITY.sweep = 0.5
 -- you will not; ahead of your group and passers-by, since what you carry is
 -- what you fight with.
 PRIORITY.self = 1.75
--- What you carry in the bags, with *My food, stones and oils after everybody
--- else* (ownBuffs.itemsLast): behind passers-by, so a busy place offers other
+-- What you carry in the bags, with *My consumables after everybody else*
+-- (ownBuffs.itemsLast): behind passers-by, so a busy place offers other
 -- people first and your own food and stones wait for a quiet moment.
 PRIORITY.selfLast = 3.5
 -- Your own buff, missing, with *Myself first* (priority.self, off; asked for

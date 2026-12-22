@@ -376,6 +376,8 @@ do
 			end
 			UI.Refresh()
 			for _, sec in ipairs(m.sections) do
+				-- A page of tabs with no All draws one tab at a time.
+				if sec.sub and UI.Layout().pages[page].noAll then UI.ShowSub(page, sec.sub.key) end
 				-- Every dropdown of the section is given the widest one's need.
 				local need, rows = 0, {}
 				for _, e in ipairs(sec.entries) do

@@ -82,8 +82,8 @@ end
 -- panel's last row like any other: no hairline over the panel's edge.
 do
 	local scenario = "window10-fix: a last switch once greyed keeps no hairline when its note is gone"
-	-- The last row of Where reminders appear: what widens it is drawn under it
-	-- only while it is on.
+	-- The last row of How my consumables are offered: what widens it is drawn under
+	-- it only while it is on.
 	local path = "who.ownDungeons"
 	session(scenario, path, function(ns, UI)
 		local sources = ns.db.profile.sources
@@ -94,7 +94,7 @@ do
 			return
 		end
 		if row.off or shown(row.rule) then
-			fail(scenario, "SKIPPED -- never greyed, the last switch of Where reminders appear is "
+			fail(scenario, "SKIPPED -- never greyed, the last switch of How my consumables are offered is "
 				.. (row.off and "greyed" or "drawn with its hairline"))
 			return
 		end

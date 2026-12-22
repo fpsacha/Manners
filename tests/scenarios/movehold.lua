@@ -1,6 +1,6 @@
 -- The hold on the move is the player's call (GitHub issue 31). Food, a weapon's
 -- stone, oil or poison and any use with a cast wait until you stand still
--- (Core.lua, CutByMoving); My own buffs > Hold my food, stones and oils while I
+-- (Core.lua, CutByMoving); My own buffs > Hold my consumables while I
 -- move (ownBuffs.holdMoving, on) turns it off, and then they stay on the prompt
 -- on the run, the consumables button's press included.
 --

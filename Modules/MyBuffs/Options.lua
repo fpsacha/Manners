@@ -509,7 +509,7 @@ local function AddOwnSpellControls(args)
 		type = "description",
 		fontSize = "medium",
 		order = 15.85,
-		name = L["Type a spell, or an item, toy or trinket that gives you a buff, and press Enter. Manners then reminds you of it like your other buffs. Up to ten for this character."],
+		name = L["Type a spell, or an item, toy or worn trinket that gives you a buff, and press Enter. Manners then reminds you of it like your other buffs. Up to ten for this character."],
 	}
 	args.ownSpellAdd = {
 		type = "input",
