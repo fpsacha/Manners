@@ -461,8 +461,8 @@ mutate("Queue.lua",
 # Review: somebody who buffed you longer ago than "Let them go after" is
 # offered only while a token reaches them, and flashed the same way.
 mutate("Queue.lua",
-       "\t\t\tlocal fresh = not entry.gone and (not db.filters.reachableOnly or near\n",
-       "\t\t\tlocal fresh = not entry.gone and (not db.filters.reachableOnly\n",
+       "\t\t\tlocal fresh = not db.filters.reachableOnly or (not entry.gone and (near\n",
+       "\t\t\tlocal fresh = not db.filters.reachableOnly or (not entry.gone and (false\n",
        "linger: an older favour found is not fresh",
        expect="an older favour found under the cursor was not offered once it left her", script=S)
 

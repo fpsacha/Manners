@@ -25,8 +25,8 @@ mutate("Queue.lua",
        "third-queue: two that come to nothing hold it for good",
        expect=THREE, script=S)
 mutate("Queue.lua",
-       "\t\t-- Said once a run, and in place of the line that the game keeps refusing them.\n\t\tr.said = true\n",
-       "",
+       "\t\tlocal told = r.said\n\t\tr.said = true\n",
+       "\t\tlocal told = r.said\n",
        "third-queue: chat says the same of them twice over",
        expect=THREE, script=S)
 mutate("Queue.lua",
@@ -59,6 +59,27 @@ mutate("Queue.lua",
        "\t\tns.nothing = ns.nothing or {}\n\t\tr.nothing = ns.nothing\n\t\tr.nothing[buffKey] = (r.nothing[buffKey] or 0) + 1\n",
        "third-queue: a cast that lands leaves the count",
        expect=T + "a cast that lands starts the count of three again", script=S)
+LATE = T + "a third refusal explained late"
+mutate("Queue.lua",
+       "\t\t\tif r.said then Tell(name, r.why) end\n\t\t\treturn\n",
+       "\t\t\treturn\n",
+       "third-queue: backed off for a reason said late, and chat says nothing",
+       expect=LATE + " by something else still says they are backed off", script=S)
+mutate("Queue.lua",
+       "\t\t\tr.said = r.count >= TELL_AT and r.blockUntil > GetTime() or nil\n",
+       "\t\t\tr.said = r.count >= TELL_AT or nil\n",
+       "third-queue: your own target, still offered, is said to be off the prompt",
+       expect=LATE + ", on your own target, is told once they are backed off", script=S)
+mutate("Queue.lua",
+       "\t\tif ns.IsPlayerName(name) or not ns.FindBuff(caps.class, buffKey) then return false end\n",
+       "\t\tif not ns.FindBuff(caps.class, buffKey) then return false end\n",
+       "third-queue: your own buff is one of the three",
+       expect=T + "your own buff refused three times is not held off you whatever changes", script=S)
+mutate("Queue.lua",
+       "\t\t\tand (OneOf(message, OWN_STATE) or not AboutTheCaster(message)) then\n",
+       "\t\t\tthen\n",
+       "third-queue: a cooldown said late lifts the hold",
+       expect=T + "a cooldown said just after the third refusal does not lift the hold", script=S)
 mutate("Queue.lua",
        "\t\tlocal button, page = \"|cffffd100\" .. L[\"Offer held-back buffs again\"] .. \"|r\", ns.TabName(\"who.heldRetry\")\n",
        "\t\tlocal button, page = \"|cffffd100\" .. L[\"Offer held-back buffs again\"] .. \"|r\", \"People\"\n",
@@ -77,6 +98,11 @@ mutate("Queue.lua",
        "\t\tif ends then return true end\n",
        "third-queue: a cover a refusal spread never ends",
        expect="bg-hidden: a stronger one on a hidden team-mate counts the group version as on the rest", script=S)
+mutate("Queue.lua",
+       "\t\t\t\tand not ns.CoveredByCast(who, buff, now, plain(UnitGUID(unit))) then\n",
+       "\t\t\t\tand not ns.CoveredByCast(who, buff, now) then\n",
+       "third-queue: a cast that went with a death still keeps the cover off",
+       expect=T + "a team-mate who died since your own cast is covered by a stronger one too", script=S)
 mutate("Queue.lua",
        "\t\tns.DropSpread()\n",
        "",
@@ -110,6 +136,12 @@ mutate("Clicks.lua",
        "",
        "third-queue: a favour nobody can target comes back every two seconds",
        expect=T + "a favour whose giver no press can target waits until a token finds them", script=S)
+
+mutate("Queue.lua",
+       "\t\t\tlocal fresh = not db.filters.reachableOnly or (not entry.gone and (near\n",
+       "\t\t\tlocal fresh = not entry.gone and (not db.filters.reachableOnly or (near\n",
+       "third-queue: looking gone lets them go with that switched off",
+       expect=T + "nobody is let go for looking gone with that switched off", script=S)
 
 # ------------------------------------------------ your own buffs after a loading screen
 ARRIVED = T + "your own buffs are not offered while the client has yet to hand them over (a loading screen)"

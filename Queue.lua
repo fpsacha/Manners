@@ -712,10 +712,18 @@ do
 	-- buff off them for ten minutes whatever changes. Returns true when it did.
 	local NOTHING_AT = 3
 
-	local function TellNothing(name, r, buffKey)
+	-- `told` is whether the run had its line before this one took `said`.
+	local function TellNothing(name, r, buffKey, told)
 		local buff = ns.FindBuff(caps.class, buffKey)
-		-- Taken back since: the game's reason came a moment after (TakeBack).
-		if not (buff and r.nothing and (r.nothing[buffKey] or 0) >= NOTHING_AT) then return end
+		if not (buff and r.nothing and (r.nothing[buffKey] or 0) >= NOTHING_AT) then
+			-- Taken back since: the game's reason came a moment after (TakeBack).
+			-- The refusal it explains may have backed them off all the same, and
+			-- that line was held for this one. Not your own target, still offered.
+			if told or not r.said then return end
+			r.said = r.count >= TELL_AT and r.blockUntil > GetTime() or nil
+			if r.said then Tell(name, r.why) end
+			return
+		end
 		addon:Print(L["|cffff8080%s did not land on %s, three times in a row|r -- it is not offered to them for ten minutes. To try again now: %s (%s)."]
 			:format(ns.BuffName(buff), name, "|cffffd100" .. L["Offer held-back buffs again"] .. "|r", ns.TabName("who.heldRetry")))
 	end
@@ -739,12 +747,13 @@ do
 		ns.Trail("held", "came to nothing three times in a row: " .. tostring(buffKey)
 			.. " held off them for ten minutes, whatever changes on them", name)
 		-- Said once a run, and in place of the line that the game keeps refusing them.
+		local told = r.said
 		r.said = true
 		if r.nothing[buffKey] > NOTHING_AT then return true end
 		if C_Timer and C_Timer.After then
-			C_Timer.After(0.3, function() ns.Guard("refusal line", TellNothing, name, r, buffKey) end)
+			C_Timer.After(0.3, function() ns.Guard("refusal line", TellNothing, name, r, buffKey, told) end)
 		else
-			TellNothing(name, r, buffKey)
+			TellNothing(name, r, buffKey, told)
 		end
 		return true
 	end
@@ -4616,9 +4625,10 @@ function ns.BuildQueue(watch)
 				and not (ns.zonedAt and entry.near < ns.zonedAt)
 			-- And only for a favour noticed since the last loading screen (see
 			-- PLAYER_ENTERING_WORLD); the debt stays, for a token to find them.
-			-- Both are "probably gone", so neither applies with that option off.
-			local fresh = not entry.gone and (not db.filters.reachableOnly or near
-				or ((not ns.zonedAt or entry.at >= ns.zonedAt) and (now - entry.at) <= grace))
+			-- All of these, `gone` too, are "probably gone", so none of them
+			-- applies with that option off.
+			local fresh = not db.filters.reachableOnly or (not entry.gone and (near
+				or ((not ns.zonedAt or entry.at >= ns.zonedAt) and (now - entry.at) <= grace)))
 			-- Nor anybody on your /ignore list, which the walk asks of a token:
 			-- a debt filed before you ignored them is no reason to /target
 			-- them by name. Never a group member here, who has a token.

@@ -197,6 +197,103 @@ do
 	end)
 end
 
+-- The third with no reason holds the buff, and the reason comes a moment later
+-- and is about something else: the hold is lifted and the person stays backed
+-- off, so chat says that instead. It said nothing, and they were just gone.
+local FORM = "You are in shapeshift form"
+local function refusingLines()
+	local n = 0
+	for _, line in ipairs(Mock.printed) do
+		if line:find("keeps refusing", 1, true) then n = n + 1 end
+	end
+	return n
+end
+
+do
+	local scenario = "third-queue: a third refusal explained late by something else still says they are backed off"
+	with(scenario, party(), function(ns)
+		refused(ns)
+		aura(ns)
+		refused(ns)
+		aura(ns)
+		if not refused(ns, FORM .. ".", true) then fail(scenario, "SKIPPED -- the third press parked nothing") return end
+		if held(ns) then fail(scenario, "SKIPPED -- a reason about something else left the buff held") return end
+		if not ns.IsBlocked(ANNA, nil, GetTime() + 200) then
+			fail(scenario, "SKIPPED -- three refusals in a row did not back her off")
+			return
+		end
+		if threeTimes() > 0 then fail(scenario, "chat says the buff is held, which was taken back: " .. flat(said())) end
+		if refusingLines() ~= 1 then
+			fail(scenario, "off the prompt for five minutes, and chat said so " .. refusingLines() .. " times, not once: " .. flat(said()))
+		end
+		if not said():find(FORM, 1, true) then fail(scenario, "the game's reason is not in the line: " .. flat(said())) end
+	end)
+end
+
+do
+	local scenario = "third-queue: a third refusal explained late, on your own target, is told once they are backed off"
+	with(scenario, party(), function(ns, units)
+		units.target = { "Anna", "Aim" }
+		Mock.advance(5)
+		ns.addon:PLAYER_TARGET_CHANGED()
+		refused(ns)
+		aura(ns)
+		refused(ns)
+		aura(ns)
+		if not refused(ns, FORM .. ".", true) then fail(scenario, "SKIPPED -- the third press parked nothing") return end
+		if ns.IsBlocked(ANNA, nil, GetTime() + 2) then fail(scenario, "SKIPPED -- your own target was backed off") return end
+		if refusingLines() + threeTimes() > 0 then
+			fail(scenario, "she is still offered, and chat says she is not: " .. flat(said()))
+		end
+		-- No longer your target: the next one does back her off, and says so.
+		units.target = nil
+		Mock.advance(5)
+		ns.addon:PLAYER_TARGET_CHANGED()
+		refused(ns, FORM .. ".")
+		if not ns.IsBlocked(ANNA, nil, GetTime() + 200) then fail(scenario, "SKIPPED -- the fourth did not back her off") return end
+		if refusingLines() ~= 1 then
+			fail(scenario, "off the prompt for five minutes, and chat said so " .. refusingLines() .. " times, not once: " .. flat(said()))
+		end
+	end)
+end
+
+-- A cooldown or a cast in progress is what a second press inside the moment
+-- raises too: said just after the refusal it explains nothing, and the hold stands.
+do
+	local scenario = "third-queue: a cooldown said just after the third refusal does not lift the hold"
+	local opts = party()
+	opts.globals = { SPELL_FAILED_BAD_TARGETS = INVALID, SPELL_FAILED_NOT_READY = "Not yet recovered" }
+	with(scenario, opts, function(ns)
+		refused(ns)
+		aura(ns)
+		refused(ns)
+		aura(ns)
+		if not refused(ns, "Not yet recovered.", true) then fail(scenario, "SKIPPED -- the third press parked nothing") return end
+		if not held(ns) then fail(scenario, "a second press's own cooldown lifted the hold the third refusal made") end
+		if threeTimes() ~= 1 then fail(scenario, "chat said it " .. threeTimes() .. " times, not once: " .. flat(said())) end
+	end)
+end
+
+-- Your own buff goes by the rule for two in a row, which a change of buffs on
+-- you lifts: never held off you for ten minutes whatever changes.
+do
+	local scenario = "third-queue: your own buff refused three times is not held off you whatever changes"
+	with(scenario, { units = {}, wearing = {}, globals = { SPELL_FAILED_BAD_TARGETS = INVALID } }, function(ns)
+		local me = ns.UnitFullName("player")
+		for _ = 1, 3 do
+			Mock.advance(3)
+			ns.NoteRefusal(me, nil, nil, nil, "intellect")
+			Mock.runTimers(0.5)
+			ns.addon:UNIT_AURA(nil, "player", { isFullUpdate = false, addedAuras = { { spellId = 1 } } })
+		end
+		if #Mock.printed == 0 then fail(scenario, "SKIPPED -- three refusals in a row said nothing at all") return end
+		if ns.IsBlocked(me, "intellect", GetTime() + 400) then
+			fail(scenario, "your own Intellect is held off you for ten minutes though your buffs changed between")
+		end
+		if threeTimes() > 0 then fail(scenario, "chat speaks of you as of somebody else: " .. flat(said())) end
+	end)
+end
+
 do
 	local scenario = "third-queue: a buff the game never answers three times is held off them"
 	with(scenario, party(), function(ns)
@@ -297,6 +394,35 @@ do
 	end)
 end
 
+-- One of them had a cast of yours, and died since: it went with him, and the
+-- stronger one covers him as it does the rest.
+do
+	local INTELLECT, STRONGER = 1459, "A more powerful spell is already active"
+	local scenario = "third-queue: a team-mate who died since your own cast is covered by a stronger one too"
+	local dead = {}
+	with(scenario, { flavour = "camelot", group = 4, known = { INTELLECT }, wearing = {},
+		units = { party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" }, party3 = { "Cara", "Close" } },
+		globals = { SPELL_FAILED_AURA_BOUNCED = STRONGER,
+			UnitIsDeadOrGhost = function(unit) return dead[unit] == true end } }, function(ns)
+		ns.db.profile.sources.strangers = false
+		Mock.secretAuraIds = { [INTELLECT] = true }
+		Mock.advance(1)
+		if not entryOf(ns, BERT) then fail(scenario, "SKIPPED -- the hidden team is not offered the buff") return end
+		ns.NoteCover(BERT, "intellect", GetTime())
+		Mock.advance(1)
+		if entryOf(ns, BERT) then fail(scenario, "SKIPPED -- your cast on Bert covers nothing") return end
+		dead.party2 = true
+		ns.BuildQueue()
+		dead.party2 = nil
+		Mock.advance(1)
+		if not entryOf(ns, BERT) then fail(scenario, "SKIPPED -- Bert died and is still taken to wear your cast") return end
+		ns.NoteRefusal(ANNA, STRONGER .. ".", nil, nil, "intellect")
+		Mock.advance(1)
+		if entryOf(ns, CARA) then fail(scenario, "SKIPPED -- Cara, who had no cast of yours, is still offered") return end
+		if entryOf(ns, BERT) then fail(scenario, "a cast that went with his death keeps Bert out of the cover, and he is offered") end
+	end)
+end
+
 -- ------------------------------------------------------------------ a favour whose giver has gone
 -- A verdict on a favour's giver lasted one scan: once their nameplate went they
 -- were offered again by name, with the chime, further off than before.
@@ -351,6 +477,42 @@ do
 		if entryOf(ns, ANNA) then fail(scenario, "the press found nobody, and three seconds later she is offered by name again") end
 		plate(ns, units, "nameplate1", "Anna", "Aim")
 		if not entryOf(ns, ANNA) then fail(scenario, "her nameplate up, she is not offered") end
+	end)
+end
+
+-- With "Let them go sooner if they have probably left" switched off nobody is
+-- let go for looking gone, by a loading screen or by any of these: one press
+-- that found nobody, or one look out of range, took them off for the whole favour.
+do
+	local scenario = "third-queue: nobody is let go for looking gone with that switched off"
+	with(scenario, { units = {} }, function(ns, units)
+		ns.db.profile.filters.reachableOnly = false
+		owe(ns, ANNA)
+		ns.owed[ANNA].expires = GetTime() + 600
+		ns.addon:Tick()
+		if ns.Prompt:PanelName() ~= ANNA then fail(scenario, "SKIPPED -- the prompt is not on her") return end
+		ns.pendingClick = nil
+		local ran = pressButton(ns)
+		if not (ns.pendingClick and ns.pendingClick.guarded) then
+			fail(scenario, "SKIPPED -- the press asked for no friendly target: " .. flat(ran))
+			return
+		end
+		Mock.advance(2.5)
+		ns.addon:Tick()
+		Mock.advance(3)
+		if not entryOf(ns, ANNA) then fail(scenario, "one press that found nobody took her off the prompt") end
+		-- One look at her out of range, and gone again: a favour of its own,
+		-- which no press has touched.
+		wipe(ns.tried)
+		wipe(ns.refusals)
+		owe(ns, ANNA)
+		plate(ns, units, "nameplate1", "Anna", "Aim")
+		Mock.rangeByUnit = { nameplate1 = false }
+		if entryOf(ns, ANNA) then fail(scenario, "SKIPPED -- she is offered out of range") return end
+		unplate(ns, units, "nameplate1")
+		Mock.rangeByUnit = nil
+		Mock.advance(1)
+		if not entryOf(ns, ANNA) then fail(scenario, "seen once out of range, she is not offered again") end
 	end)
 end
 
