@@ -374,11 +374,13 @@ local function Limit()
 	return { -sw / 2, sw / 2, -sh / 2, sh / 2 }
 end
 
--- The handle back over the button, once it sits where it was kept.
+-- The handle back over the button, once it sits where it was kept: with a size of its
+-- own, since a drag clears its anchors, and one sized only by them is left 0 x 0.
 local function Reattach()
 	if not handle then return end
 	handle:ClearAllPoints()
-	handle:SetAllPoints(button)
+	handle:SetPoint("CENTER", button, "CENTER", 0, 0)
+	handle:SetSize(button:GetWidth(), button:GetHeight())
 end
 
 local function Replace()

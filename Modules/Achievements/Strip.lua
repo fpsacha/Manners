@@ -135,6 +135,7 @@ function A.PaintStrip()
 	end
 	for i = #pinned + 1, #f.lines do f.lines[i]:Hide() end
 	f:SetHeight(PAD * 2 + #pinned * LINE_H)
+	place.Fit()
 	if not (f:IsShown() or moving) then place.Put() end
 	f:Show()
 end

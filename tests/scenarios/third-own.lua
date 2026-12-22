@@ -241,3 +241,55 @@ do
 	end
 	Mock.reset()
 end
+
+-- ------------------------------------------ the outline of what is dragged
+do
+	-- As the client has it once a drag has taken a handle's anchors away: one
+	-- point left, and no size but its own.
+	local function outline(scenario, what, handle, frame)
+		if not handle then fail(scenario, "SKIPPED -- no handle over " .. what) return end
+		handle.GetCenter = function() return 500, 300 end
+		frame.GetCenter = handle.GetCenter
+		handle:GetScript("OnDragStart")(handle)
+		local w, h = handle._width, handle._height
+		if #handle.points ~= 1 then
+			fail(scenario, "SKIPPED -- " .. what .. " is not being dragged")
+		elseif w ~= frame:GetWidth() or h ~= frame:GetHeight() or not w or w <= 0 then
+			fail(scenario, ("%s is dragged with an outline of %s x %s, not %s x %s"):format(what, tostring(w), tostring(h),
+				tostring(frame:GetWidth()), tostring(frame:GetHeight())))
+		end
+		handle:GetScript("OnDragStop")(handle)
+	end
+	local scenario = "third-own: what is dragged keeps its outline for the whole drag"
+	Mock.reset()
+	Mock.class = "PRIEST"
+	Mock.screenWidth, Mock.screenHeight = 2000, 800
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		local A = ns.Achievements
+		ns.db.profile.sources.self, ns.db.profile.ownBuffs.apart = true, true
+		A.Database().notification = "banner"
+		A.ShowStrip(true)
+		ns.PromptMove.Begin()
+		outline(scenario, "the consumables button", ns.Supplies:Handle(), ns.Supplies:Button())
+		outline(scenario, "the achievement banner", A.BannerPlace.Handle(), A.BannerPlace.frame())
+		local strip = A.StripPlace.frame()
+		outline(scenario, "the pinned goals", A.StripPlace.Handle(), strip)
+		-- A goal pinned meanwhile: the outline goes round it as well.
+		local before = strip:GetHeight()
+		local pins = 0
+		for _, def in ipairs(A.NextUp(A.State(), 3)) do
+			if not A.IsPinned(A.State(), def) then A.TogglePin(def) pins = pins + 1 end
+		end
+		A.PaintStrip()
+		if pins < 2 or strip:GetHeight() <= before then
+			fail(scenario, "SKIPPED -- the pinned goals did not grow")
+		elseif A.StripPlace.Handle()._height ~= strip:GetHeight() then
+			fail(scenario, "the pinned goals grew out of their outline")
+		end
+		ns.PromptMove.Finish()
+	end
+	rawset(_G, "GetCursorPosition", nil)
+	Mock.reset()
+end

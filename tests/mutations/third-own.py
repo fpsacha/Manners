@@ -68,3 +68,21 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "",
        "third-own: a bigger consumables button keeps its small name",
        expect="third-own: the consumables button's name grows with it", script=S)
+
+# ------------------------------------------------ the outline of what is dragged
+OUTLINE = "third-own: what is dragged keeps its outline for the whole drag"
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\thandle:SetPoint(\"CENTER\", button, \"CENTER\", 0, 0)\n\thandle:SetSize(button:GetWidth(), button:GetHeight())\n",
+       "\thandle:SetAllPoints(button)\n",
+       "third-own: the consumables button is dragged with no outline",
+       expect=OUTLINE, script=S)
+mutate("Modules/Achievements/Place.lua",
+       "\t\t\thandle:SetPoint(\"CENTER\", f, \"CENTER\", 0, 0)\n\t\t\tp.Fit()\n",
+       "\t\t\thandle:SetAllPoints(f)\n",
+       "third-own: the banner is dragged with no outline",
+       expect=OUTLINE, script=S)
+mutate("Modules/Achievements/Strip.lua",
+       "\tplace.Fit()\n",
+       "",
+       "third-own: a goal pinned in the move stands out of the outline",
+       expect=OUTLINE, script=S)
