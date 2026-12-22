@@ -247,7 +247,7 @@ mutate("Locales/deDE.lua",
        script="validate.py")
 
 mutate("Locales/frFR.lua",
-       "L[\"nobody to buff right now -- friendly nameplates are off, and passers-by are seen through them. %s (%s) turns them on.\"] = \"personne à buffer pour l'instant – les plaques de nom alliées sont désactivées, et les passants sont repérés grâce à elles. %s (%s) les active.\"\n",
+       "L[\"nobody to buff right now -- friendly nameplates are off, and passers-by are seen through them.\"] = \"personne à buffer pour l'instant -- les barres d'info des personnages amicaux sont désactivées, et les passants sont repérés grâce à elles.\"\n",
        "",
        "plates keypress line without its French",
        expect="frFR",
