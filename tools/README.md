@@ -1775,6 +1775,18 @@ python tools/make_impairing.py --check    # exit 1 when the shipped file is not 
 
 `tests/scenarios/combat-freedom.lua` holds the list and the check.
 
+## make_widget_api.py
+
+Writes `tests/fixtures/widgetapi.lua` from Ketho's BlizzardInterfaceResources, one
+branch a client: the events each client sends, and the methods and scripts each kind
+of frame has there. The mock leaves out of a frame what its kind has not got on the
+client under test, and refuses an event it does not send. Run it again when a client
+changes build:
+
+```
+python tools/make_widget_api.py DIR   # DIR/res_forever, res_live, res_classic, ...
+```
+
 ## make_uninterruptible.py
 
 Writes `Modules/Combat/UninterruptibleData.lua`, the casts no interrupt stops,
