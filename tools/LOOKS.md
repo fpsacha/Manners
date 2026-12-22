@@ -110,7 +110,10 @@ prompt is down. Flow handles are not animation groups: stop them yourself.
    `options-appearance.lua`, `selftest-launch.lua` (its count of cards),
    `tools/make-screenshots.py`; `Looks.roundAlways` in `Looks/Looks.lua` when
    the look cuts its icon round whatever the switch says.
-7. `python tools/make_look_previews.py`.
+7. `python tools/make_card_cutouts.py` (the combat prompt's cards), then
+   `python tools/make_look_previews.py`, whose check reads the cards too. A look with
+   art measured on its words, or shown only while somebody is owed, leaves it out of
+   the card (`LEFT_OUT` there).
 8. Docs: `CHANGELOG.md` under `## Unreleased` (for players, naming the Warcraft
    source), the README's list of looks, `STATUS.md` (what only the game can
    say), the file map (`.claude/docs/file-map.md`), `tools/README.md` (the generator), the

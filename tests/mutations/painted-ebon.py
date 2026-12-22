@@ -69,8 +69,8 @@ mutate("Looks/Ebon.lua",
        expect="keeps the painting's round ring", script=S)
 
 mutate("Looks/Ebon.lua",
-       "\tself.halo:SetTexture(ART .. \"Halo\")\n\tself.mask:SetTexture(ART .. \"Mask\", \"CLAMPTOBLACKADDITIVE\", \"CLAMPTOBLACKADDITIVE\")\n",
-       "\tself.halo:SetTexture(ART .. \"Halo\")\n",
+       "\tself.heart:SetTexture(ART .. \"Flame\")\n\tself.mask:SetTexture(ART .. \"Mask\", \"CLAMPTOBLACKADDITIVE\", \"CLAMPTOBLACKADDITIVE\")\n",
+       "\tself.heart:SetTexture(ART .. \"Flame\")\n",
        "painted-ebon: Earlier art keeps the round mask",
        expect="keeps the painting's round mask", script=S)
 
@@ -81,7 +81,7 @@ mutate("Looks/Ebon.lua",
        expect="the key's letter is not with the words", script=S)
 
 mutate("Looks/Ebon.lua",
-       "\tself.flameFoot = cy - PAINT.crown * u\n",
+       "\tself.flameFoot = cy - PAINT.flameFoot * u\n",
        "",
        "painted-ebon: the soulfire over the skull's face",
        expect="the soulfire does not stand on the skull's crown", script=S)

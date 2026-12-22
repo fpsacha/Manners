@@ -69,7 +69,7 @@ ns.Looks.previewIcon = {
 	stormcaller = { l = 0.06149, t = 0.36308, r = 0.14367, b = 0.69182, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	toast = { l = 0.09735, t = 0.24449, r = 0.22262, b = 0.74561, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Toast\\Toast_IconMask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	warchief = { l = 0.094, t = 0.25314, r = 0.20511, b = 0.69759, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
-	wild = { l = 0.10566, t = 0.29599, r = 0.22212, b = 0.76183, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Wild\\Wild_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
+	wild = { l = 0.10702, t = 0.30141, r = 0.22077, b = 0.75641, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Wild\\Wild_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 }
 -- Where each look writes its two lines in its picture, and how: the rectangle as
 -- fractions of the picture, the justification, the size and the shadow's offsets as
@@ -325,4 +325,4 @@ ns.Looks.previewTextEarlier = {
 		reason = { l = 0.30242, t = 0.53226, r = 0.77823, b = 0.69355, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.812, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
 	},
 }
-ns.Looks.previewHash = "609d0eeed4045e7d09b7cc4789afb94f697b37f300f3f5aa59564b8873017404"
+ns.Looks.previewHash = "46e125aded63f6a8cc5a78c4f1e48a8e5e1f4f894bf592f798543c64ed06a881"

@@ -38,7 +38,7 @@ mutate("Looks/Wild.lua",
        expect="down, Druid's well at", script=S)
 
 mutate("Looks/Wild.lua",
-       "\tself.circle = g.iconSize * CIRCLE_SCALE / ICON_FRAME\n",
+       "\tself.circle = g.socketR / PAINT.pool\n",
        "\tself.circle = g.socketR * 2 * CIRCLE_SCALE / ICON_FRAME\n",
        "painted-wild: the water past the socket",
        expect="past the socket's", script=S)

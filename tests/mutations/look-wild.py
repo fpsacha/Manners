@@ -250,7 +250,7 @@ mutate("Looks/Wild.lua",
 # --- the list hung over the panel ---
 
 mutate("Looks/Wild.lua",
-       "\tif above then vineH = math.min(vineH, upper / VINE_STEM) end\n",
+       "\tif above then vineH = math.min(vineH, upper / stem) end\n",
        "",
        "look-wild: the vine standing up into the list",
        expect="with the list above, the vine reaches", script=S)
@@ -422,7 +422,7 @@ mutate("tools/make_wild_textures.py",
 # The game keeps one alpha for a texture: a colour with an alpha of 1 lights
 # what SetAlpha dimmed (the halo, the flash, the cursor's light, the moon's).
 mutate("Looks/Wild.lua",
-       "\tColour(self.halo, hr, hg, hb)\n",
-       "\tself.halo:SetVertexColor(hr, hg, hb, 1)\n",
+       "\tColour(self.halo, hr * k, hg * k, hb * k)\n",
+       "\tself.halo:SetVertexColor(hr * k, hg * k, hb * k, 1)\n",
        "look-wild: a colour that writes an alpha of 1 over a dimmed light",
        expect="look-wild: a colour leaves every light as faint as it was", script=S)

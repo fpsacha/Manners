@@ -87,7 +87,7 @@ _m(STAGE, "\t\tpic.ringRound:SetSize(size / RING_AT, size / RING_AT)\n", "\t\tpi
 SIZE = "the preview follows Width, Height, Icon size and the key, as the prompt does"
 _m(STAGE, "\tlocal g = Painted.Layout(d, W0 * k, H0 * k, size * k)\n", "\tlocal g = Painted.Layout(d, CARD_W * k, CARD_H * k, size * k)\n",
    "the preview ignores Width and Height", SIZE)
-_m(STAGE, "ns.Looks.Painted.IconSize(p, g, fill, look and look.IconSize ~= nil)\n", "2 * g.socketR * fill\n",
+_m(STAGE, "ns.Looks.Painted.IconSize(p, g, fill, look and look.IconSize ~= nil,\n\t\t\t\tlook and look.paintedIconMost)\n", "2 * g.socketR * fill\n",
    "the preview ignores Icon size", SIZE)
 _m(STAGE, "\tbar.keycap:SetShown(text ~= nil)\n", "\tbar.keycap:SetShown(true)\n",
    "the preview draws a keycap with no key bound", SIZE)

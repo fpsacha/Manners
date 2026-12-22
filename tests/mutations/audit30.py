@@ -133,7 +133,7 @@ mutate("Looks/Painted.lua",
        "\tif asked and asked > 0 then\n"
        "\t\tlocal most = ns.IconCeiling(p)\n"
        "\t\tlocal scale = math.max(0.5, math.min(1.25, math.min(asked, most) / math.min(30, most)))\n"
-       "\t\tsize = math.min(2 * g.socketR, size * scale)\n"
+       "\t\tsize = math.min(2 * g.socketR * (reach or 1), size * scale)\n"
        "\tend\n",
        "\tif false and asked then size = math.min(size, asked) end\n",
        "audit30: painted icon size ignores the slider",

@@ -1312,9 +1312,17 @@ all four, what `kit.RingArt` is told).
 | `make_gearworks_textures.py` | `Textures/Gearworks/`, 31 files: the brass housing and its enamel plate, the gauge, its needle and dial, three cogs, steam, the round mask (`Gearworks_Mask`) | numpy, Pillow | |
 | `make_ebon_textures.py` | `Textures/Ebon/`, 32 files: the runeblade, the guard and its skull, the eight-sided mask (`Ebon_Mask`), three runes, soulfire and vapour for `Flow` | numpy, Pillow, scipy (`figures.py`) | |
 
-After any of them: `python tools/make_look_previews.py` (the picker's card),
-`python tools/make_card_cutouts.py` (the combat prompt's transparent card)
-and `python tools/audit_look_contrast.py --looks <key>`.
+After any of them: `python tools/make_card_cutouts.py` (the combat prompt's transparent
+card), then `python tools/make_look_previews.py` (the picker's card, whose check reads the
+other's files too), and `python tools/audit_look_contrast.py --looks <key>`.
+
+## make_painted_sheets.py
+
+What moves on a painted frame, painted too: the Death Knight's fire, the Druid's vine and
+blossoms, the Frost Mage's crystals, cut from the paintings in `art/looks/<key>/` into the
+sheets the looks step through (`<Look>_Paint*.tga`), and the Warchief's soot in white, to be
+coloured as the well behind the words. *Earlier art* keeps the drawn sheets. `--check` says
+whether the shipped files are what the paintings give.
 
 ## make_painted_look.py
 
@@ -1545,7 +1553,7 @@ python tools/make_look_previews.py --check      # current? exit 1 and say what i
 The pictures are framed on the gallery's slate backdrop. The combat prompt
 (Manners: Combat) stands over the world, so it wears `Textures/Cards/Card_<key>[_earlier].tga`
 instead: the same picture, same size and layout, made by
-`python tools/make_card_cutouts.py` (`--check`: every look has one), which draws
+`python tools/make_card_cutouts.py` (`--check`: draws them again and says which are old; `check.py --release` runs it), which draws
 each look over flat black and flat white (`render_prompt.py`'s `black` and `white`
 backdrops) and works out each pixel's alpha and colour from the two.
 

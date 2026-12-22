@@ -30,13 +30,13 @@ mutate("Looks/Gearworks.lua",
        expect="the well's text at", script=S)
 
 mutate("Looks/Gearworks.lua",
-       "\tfor _, t in ipairs({ self.dial, self.dialWarm, self.dialHot, self.needle }) do At(t, art, cx, cy, gz) end\n\tlocal brass",
-       "\tlocal brass",
+       "\tfor _, t in ipairs({ self.dial, self.dialWarm, self.dialHot }) do At(t, art, cx, cy, gz) end\n",
+       "",
        "painted-gearworks: the dial and needle left where the old gauge was",
        expect="painted-gearworks: the icon sits in the socket", script=S)
 
 mutate("Looks/Gearworks.lua",
-       "\tpaintedIconFill = 0.68,\n",
+       "\tpaintedIconFill = 0.84,\n",
        "",
        "painted-gearworks: the icon fills the glass, no band for the dial",
        expect="leaving no band for the dial", script=S)

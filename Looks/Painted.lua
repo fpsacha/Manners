@@ -20,6 +20,8 @@
 --                      them) its painted frame replaces: kept hidden while the
 --                      painting is up, whatever the look's own code shows.
 --   paintedIconFill    how much of the socket's width the icon fills (0.98).
+--   paintedIconMost    the most of it the icon fills at the largest Icon size (all of
+--                      it), on a look whose reason's colour lies round the icon there.
 --   paintedWordsEnd    where the words end, in core heights from the bar's right, on
 --                      a look whose well stops short of its keycap (Painted.Layout).
 --   PaintedPlace(g, p, above) -> textX, chipRoom   optional. After the look's own
@@ -334,17 +336,18 @@ local function ShowKeycap(look)
 end
 
 -- How wide the icon is in a painted socket: `fill` of its hole at the default Icon
--- size, smaller or larger as the setting says, never past the hole. An icon held
+-- size, smaller or larger as the setting says, never past the hole (or `reach` of it:
+-- paintedIconMost). An icon held
 -- down only by a small prompt (ns.IconCeiling) fills the socket as the default does.
 -- `fixed`: a look that says its own size has the slider greyed out, so it is not read.
 -- The framed and minimal paintings (Prompt/Panel.lua) and the options' sample ask it too.
-function Painted.IconSize(p, g, fill, fixed)
+function Painted.IconSize(p, g, fill, fixed, reach)
 	local size = 2 * g.socketR * (fill or ICON_FILL)
 	local asked = not fixed and tonumber(p and p.iconSize)
 	if asked and asked > 0 then
 		local most = ns.IconCeiling(p)
 		local scale = math.max(0.5, math.min(1.25, math.min(asked, most) / math.min(30, most)))
-		size = math.min(2 * g.socketR, size * scale)
+		size = math.min(2 * g.socketR * (reach or 1), size * scale)
 	end
 	return size
 end
@@ -361,7 +364,7 @@ end
 -- The live spell icon in the socket; its shape (a mask) is the look's own, by
 -- its own rule about "Round the icon off".
 local function PlaceIcon(look, kit, g, p)
-	local size = Painted.IconSize(p, g, look.paintedIconFill, look.IconSize ~= nil)
+	local size = Painted.IconSize(p, g, look.paintedIconFill, look.IconSize ~= nil, look.paintedIconMost)
 	g.iconSize = size
 	local icon = kit.icon
 	icon:ClearAllPoints()

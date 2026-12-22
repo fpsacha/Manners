@@ -85,7 +85,8 @@ local Wild = ns.Looks.Register("wild", {
 	-- a little smaller than the socket, so the moonwell's water lies in the
 	-- socket's dark glass round it.
 	paintedHides = { "shadow", "body", "disc", "lip", "antlers", "moon", "sprigs" },
-	paintedIconFill = 0.86,
+	paintedIconFill = 0.84,
+	paintedIconMost = 0.92,
 })
 
 -- MUST AGREE with tools/make_wild_textures.py (tests/scenarios/look-wild.lua
@@ -208,11 +209,12 @@ local BURST_SECONDS = 0.58
 -- On the painting (tools/make_painted_sheets.py's vine and blossoms): how far past
 -- the socket the vine starts, in core heights, clear of the painted flower there; how
 -- tall it is against its length and where its stem lies in a frame; how large
--- each blossom is against the first; the water and the light over it taken down,
+-- each blossom is against the first; how far the water reaches of the wreath's width,
+-- which is brought to the socket's edge; the water and the light over it taken down,
 -- the water's colour deepened as well (raised to this power: gold only darkened is
 -- olive), so they are a dark pool and not a yellow band.
 local PAINTED_BLOSSOM = { "PaintBlossomA", "PaintBlossomB", "PaintBlossomC" }
-local PAINT = { from = 0.25, vine = 1 / 6, stem = 0.58, blossoms = { 1.10, 0.84, 0.96 }, water = 0.76, deep = 1.5, halo = 0.62, haloTint = 0.10 }
+local PAINT = { pool = 0.348, from = 0.25, vine = 1 / 6, stem = 0.58, blossoms = { 1.10, 0.84, 0.96 }, water = 0.76, deep = 1.5, halo = 0.62, haloTint = 0.10 }
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local function SubSize(fontSize) return math.max(7, fontSize - 3) end
@@ -1527,7 +1529,8 @@ function Wild:PaintedPlace(g, p, above)
 	-- The socket is the wreath: the water in the dark glass round the icon,
 	-- the light over it, the bloom, the paw and the rings, centred in it.
 	self.cx, self.cy, self.iconSize = g.socketX, g.socketY, g.iconSize
-	self.circle = g.iconSize * CIRCLE_SCALE / ICON_FRAME
+	-- (The water by its socket, not by the icon that covers its middle.)
+	self.circle = g.socketR / PAINT.pool
 	self.discRight = g.socketX + g.socketR
 	self.textX = g.textX
 	self:PlaceWreath(showIcon)

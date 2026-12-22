@@ -1350,8 +1350,14 @@ withTree("look-ebon: the Lua and the generator agree", ANNA, function(_, scenari
 	end
 	-- Every file the look asks for is one the generator writes.
 	local asked = 0
+	local painted = slurp(dir .. "/tools/make_painted_sheets.py") or ""
 	local function known(file)
 		asked = asked + 1
+		-- (The painted fire and its heart are cut from a painting, by a tool of their own.)
+		if painted:find('"Ebon/Ebon_' .. file .. '"', 1, true) then
+			if not slurp(dir .. "/Textures/Ebon/Ebon_" .. file .. ".tga") then fail(scenario, "Ebon_" .. file .. ".tga does not ship") end
+			return
+		end
 		for _, f in ipairs(FILES) do
 			if f == file then return end
 		end

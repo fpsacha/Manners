@@ -211,9 +211,9 @@ withTree("painted-ebon: the icon sits in the socket, the words start in the well
 			if not (b and (b.x0 + b.x1) / 2 - a.x0 > g.keyX + g.keyW / 2) then fail(scenario, at .. ": rune " .. i .. "'s light is not past the keycap") end
 		end
 		-- The soulfire stands on the painted skull's crown, well over the glass,
-		-- not over the skull's face.
+		-- not over the skull's face: its frames are open below that, from 0.61 down.
 		local fb = box(look.flame)
-		if not (fb and a.y1 - fb.y0 < g.socketY - g.socketR - 0.2 * g.unit) then
+		if not (fb and a.y1 - (fb.y1 - 0.61 * fb.h) < g.socketY - g.socketR - 0.2 * g.unit) then
 			fail(scenario, at .. ": the soulfire does not stand on the skull's crown")
 		end
 		-- The vapour hugs the frame's two edges in a slim band: it does not

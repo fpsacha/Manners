@@ -21,7 +21,7 @@ mutate("Looks/Looks.lua",
 # A look that reads the switch greyed out with the others.
 mutate("Looks/Looks.lua",
        "Looks.roundAlways = { toast = true, ribbon = true, letter = true, archmage = true, lightbringer = true, fel = true, wild = true, frost = true, warchief = true, gearworks = true, ebon = true }\n",
-       "Looks.roundAlways = { toast = true, ribbon = true, letter = true, archmage = true, lightbringer = true, fel = true, wild = true, frost = true, leather = true, warchief = true, gearworks = true, ebon = true }\n",
+       "Looks.roundAlways = { toast = true, ribbon = true, letter = true, archmage = true, lightbringer = true, fel = true, wild = true, frost = true, forge = true, warchief = true, gearworks = true, ebon = true }\n",
        "hunt38-picker: Round the icon off greyed out on a look that reads it",
        expect="hunt38-picker: Round the icon off is greyed out", script=S)
 

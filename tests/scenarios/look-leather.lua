@@ -349,7 +349,9 @@ withTree("look-leather: it draws only art of its own, all of it ships and every 
 	end
 	-- And the code names no texture of the client's anywhere.
 	for path in source:gmatch('"(Interface[^"]*)"') do
-		if path ~= "Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Leather\\\\Leather_" then
+		-- (And the prompt's own ring of light, round the painted porthole.)
+		if path ~= "Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Leather\\\\Leather_"
+			and path ~= "Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Ring" then
 			fail(scenario, "Looks/Leather.lua names " .. path .. ", a path that is not its own art")
 		end
 	end

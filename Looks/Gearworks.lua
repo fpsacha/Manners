@@ -85,6 +85,7 @@ local Gearworks = ns.Looks.Register("gearworks", {
 	paintedHides = { "shadow", "shade", "body", "bezel", "dialBack", "tube", "bubbles", "ferrules", "stack", "contacts",
 		"gearbox", "cogs", "cogLights", "keyChip" },
 	paintedIconFill = 0.84,
+	paintedIconMost = 0.90,
 })
 
 -- MUST AGREE with tools/make_gearworks_textures.py
@@ -218,11 +219,12 @@ local COMMAND = "CLICK MannersPrompt:LeftButton"
 -- from the bar's right and its top, the valve's mouth, where the two cogs
 -- mesh (the spark's middle) and the gearbox's left; the upper rivets' row
 -- from the top; a fight's dim of the painting (less than the old housing's,
--- so the outlined key keeps its keycap); the dial's colour in the painted
+-- so the outlined key keeps its keycap); how far the dial's band reaches
+-- against the painted glass, a hair under the brass; its colour in that
 -- glass, and the gaslight's over it, taken this far down, the dial's deepened as well
 -- (raised to this power): gold only darkened is olive.
 local PAINT = {
-	glass = 0.66, deep = 1.5, warm = 0.50, bezel = 1.68, valveX = 0.517, valveY = 0.313, meshX = 0.373, meshY = 0.49, sparkW = 0.44, sparkH = 0.22,
+	dial = 1.03, glass = 0.66, deep = 1.5, warm = 0.50, bezel = 1.68, valveX = 0.517, valveY = 0.313, meshX = 0.373, meshY = 0.49, sparkW = 0.44, sparkH = 0.22,
 	works = 0.66, rivets = 0.09, fight = 0.86,
 }
 
@@ -1301,9 +1303,13 @@ function Gearworks:PaintedPlace(g, p, above)
 	-- in its glass round the icon, the needle on the band.
 	local cx, cy = g.socketX, g.socketY
 	local iconSize = g.iconSize
-	local gz = iconSize / ICON_FRAME
+	-- As large as its glass, not by the icon, whose edge covers the band's inside: by the
+	-- icon it ran out over the painted brass.
+	local gz = 2 * g.socketR * PAINT.dial / DIAL_OUT
 	self.cx, self.gz, self.iconSize, self.textX = cx, gz, iconSize, g.textX
-	for _, t in ipairs({ self.dial, self.dialWarm, self.dialHot, self.needle }) do At(t, art, cx, cy, gz) end
+	for _, t in ipairs({ self.dial, self.dialWarm, self.dialHot }) do At(t, art, cx, cy, gz) end
+	-- The needle by the icon, or its point would be under it.
+	At(self.needle, art, cx, cy, iconSize / ICON_FRAME)
 	local brass = g.socketR * PAINT.bezel
 	if showIcon then
 		self.fx:Place(icon, self.fx.ThinPad(iconSize, gz * DIAL_OUT / 2 - iconSize / 2 + 1), iconSize)

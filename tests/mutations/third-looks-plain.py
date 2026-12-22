@@ -126,8 +126,8 @@ mutate(PAINTED,
        expect="third-looks-plain: at the most a low prompt allows, the icon fills its socket", script=S)
 SIZE = "third-looks-plain: Icon size moves the icon exactly where its slider is live"
 mutate(PAINTED,
-       "look.paintedIconFill, look.IconSize ~= nil)\n",
-       "look.paintedIconFill)\n",
+       "look.paintedIconFill, look.IconSize ~= nil, look.paintedIconMost)\n",
+       "look.paintedIconFill, false, look.paintedIconMost)\n",
        "third-looks-plain: a greyed slider still shrinks the icon",
        expect=SIZE, script=S)
 mutate("Prompt/Panel.lua",

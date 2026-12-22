@@ -426,7 +426,8 @@ local function Dress(pic, key, k, width)
 		end
 		local cx, cy, size
 		if d then
-			cx, cy, size = g.socketX, g.socketY, ns.Looks.Painted.IconSize(p, g, fill, look and look.IconSize ~= nil)
+			cx, cy, size = g.socketX, g.socketY, ns.Looks.Painted.IconSize(p, g, fill, look and look.IconSize ~= nil,
+				look and look.paintedIconMost)
 		else
 			cx, cy = (at.l + at.r) / 2 * w, (at.t + at.b) / 2 * h
 			size = (at.b - at.t) * h * Clamp((tonumber(p.iconSize) or 30) / 30, 0.5, 1.25)
