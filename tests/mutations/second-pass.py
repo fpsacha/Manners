@@ -61,7 +61,7 @@ mutate("Modules/Combat/Placement.lua",
        "second-pass: attaching break free drags the cure along",
        expect="move-editor: attaching break free leaves the cure where it stands", script=S)
 mutate("Modules/Combat/Placement.lua",
-       "\tif Layout.AttachGet(\"@breakfree\") or Layout.AttachGet(\"@cure\") then ReplaceFight() end\n",
+       "\tif Layout.Spot(\"@breakfree\") or Layout.Spot(\"@cure\") then ReplaceFight() end\n",
        "",
        "second-pass: a wider prompt grows over an attached fight button",
        expect="move-editor: an attached fight button keeps to the prompt's side when the prompt is made wider", script=S)

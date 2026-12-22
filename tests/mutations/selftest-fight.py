@@ -30,8 +30,8 @@ mutate("Selftest.lua",
 
 # The cure's key is not read.
 mutate("Selftest.lua",
-       "\treturn key and (\"key \" .. key) or \"no key: a click on it casts\"\n",
-       "\treturn \"no key: a click on it casts\"\n",
+       "\treturn key and (\"key \" .. key) or ns.CureNeed",
+       "\treturn ns.CureNeed",
        "selftest-fight: the cure's key is not read",
        expect=PASSING,
        script=S)

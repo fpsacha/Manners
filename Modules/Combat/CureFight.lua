@@ -4,7 +4,7 @@
 -- tooltip and no highlight, for every fight, until Manners has DETECTED in that
 -- fight somebody it can help with your class's cure: a friendly player in
 -- reach carrying a poison, a disease, a curse or a harmful spell your armed
--- cure takes off. Then it fades in naming the spell, who, and why, and it
+-- cure takes off. Then it fades in naming who, why and what to press, and it
 -- fades out again the moment nobody needs it. Asked for on CurseForge ("Can I
 -- set up decurse in combat while keeping buffs out of combat?"). Modelled on
 -- Prompt/BreakFree.lua and Prompt/MendPet.lua, whose headers say why a fight
@@ -50,7 +50,9 @@
 -- shift-spell1). No macro text and no [@unit] conditional: a unit attribute
 -- resolves on every client. They sit in a row of the slot button's size above
 -- the first slot's button and below the second's (anchored to the button, a
--- frame), clear of its two lines to the right and of the second slot below it.
+-- frame), clear of its two lines to the right and of the second slot below it; a
+-- place of the button's own where that would lie on the prompt turns them round
+-- (Shape).
 -- The same header and state driver show and hide them, and the cure button's
 -- cover rule holds for each: a frame of their own, up while the button is out of
 -- sight, down while it is lit. Lua lights a person's button in a fight exactly
@@ -60,7 +62,8 @@
 -- again when the debuff goes and at the release. In a raid the list is keyed by
 -- raidN, so none is shown there, and none while you are alone: the header shows
 -- only you and as many party members as there were at the pull (manners-party).
--- Off, none is armed or lit.
+-- Off, none is armed or lit; nor where only the game's own display knows who needs a
+-- cure (below), since Lua could never light one.
 --
 -- WHAT MOVES IN A FIGHT, AND WHAT DOES IT
 --
@@ -179,7 +182,7 @@ local OPEN_GAP = 0.3
 local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 local FIGHT_EVENTS = { "UNIT_AURA", "UNIT_CONNECTION", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
-	"GROUP_ROSTER_UPDATE", "UNIT_SPELLCAST_SUCCEEDED" }
+	"GROUP_ROSTER_UPDATE" }
 
 local RAID, PARTY = {}, {}
 for i = 1, 40 do RAID[i] = "raid" .. i end
@@ -240,6 +243,10 @@ local dirtyRefresh, settledOn, placedIcon, placedScale = true, nil, nil, nil
 -- removed (or one that could not be read); that debuff going asks for a read.
 local watched, dirty, needy, held = {}, {}, {}, {}
 local flushDue, recheckDue = false, false
+-- Every aura read of this fight threw, and the game's own display shows the need
+-- (slot.gameOn): nothing more is read until the next pull. A raid's fight would ask a
+-- hundred times a second for an answer that never comes and nobody waits for.
+local refused = false
 local waitUntil
 -- Whether a fight is on (the pull to the release): the covers stand only then.
 local fightOn = false
@@ -341,9 +348,11 @@ local function EachCure(db)
 	return a ~= nil and b ~= nil and a ~= b
 end
 
--- A button for each person in the party: the switch is on (prompt.cureFightPeople).
+-- A button for each person in the party: the switch is on (prompt.cureFightPeople), and
+-- an addon may read who needs a cure. Where only the game's own display knows, none of
+-- them would ever light, and each would take the clicks on its place all fight.
 local function PeopleOn(db)
-	return db.prompt.cureFightPeople == true
+	return db.prompt.cureFightPeople == true and not (CureNeed ~= nil and CureNeed.Has(1))
 end
 
 -- Whether the game lists the harmful auras you can remove (Cures.lua reads it).
@@ -450,9 +459,36 @@ local function ArmPeople(slot, spell, shiftSpell, ctrlSpell, none)
 	return enabled and #slot.people or 0
 end
 
+-- How the rest stands round the first button, so that none of it lies on the buff
+-- prompt: seen or not, each takes the clicks on its place for the whole fight. "right":
+-- the second button below the first, a row of person buttons above the first (clear of
+-- its lines to the right and of the second below it) and one below the second, both
+-- going right. Where some of that would lie on the prompt: "left", the rows going left
+-- (a cure at the prompt's left), "low", the first's row below everything (a cure under
+-- it), "up", the second button above the first and its row (a cure above it). x and y:
+-- the first button's centre from the prompt's, nil where it is at the prompt's right.
+local SHAPES = { "right", "left", "low", "up" }
+local function Shape(x, y, size, two, people)
+	if not x then return SHAPES[1] end
+	local row = size + PEOPLE_GAP
+	local wide = #WHO * row - PEOPLE_GAP
+	for _, shape in ipairs(SHAPES) do
+		local second = shape == "up" and y + size + Layout.GAP + (people and row or 0) or y - size - Layout.GAP
+		local across = x + (shape == "left" and size - wide or wide - size) / 2
+		local clear = not two or Layout.Clear(x, second, size, size)
+		if clear and people then
+			local own = shape == "low" and (two and second - 2 * row or y - row) or y + row
+			clear = Layout.Clear(across, own, wide, size)
+				and (not two or Layout.Clear(across, shape == "up" and second + row or second - row, wide, size))
+		end
+		if clear then return shape end
+	end
+	return SHAPES[1]
+end
+
 -- Beside the break-free button where there is one, else the prompt's right edge:
 -- anchored to a frame (never a region: CLAUDE.md), the size of the prompt's
--- icon. The second button goes below the first.
+-- icon. The second button and the rows of person buttons go round it (Shape).
 local function Place(p)
 	placedIcon, placedScale = p.iconSize, p.scale
 	local size = Layout.Size(p)
@@ -460,42 +496,52 @@ local function Place(p)
 	placedBeside = beside ~= nil
 	local first, second = slots[1], slots[2]
 	local sx, sy = Layout.Spot(KEY)
+	local x, y = sx, sy
+	if not x and beside then
+		x, y = Layout.Spot("@breakfree")
+		if x then x = x + size + Layout.GAP end
+	end
+	local two, people = second.list ~= nil and second.button ~= nil, PeopleOn(Profile())
+	local shape = Shape(x, y, size, two, people)
 	local key = size .. ":" .. tostring(placedBeside) .. ":" .. tostring(sx) .. ":" .. tostring(sy)
 	if key ~= first.placedKey then
 		first.placedKey = key
 		Layout.PlaceRight(first.button, beside or R.button, p, KEY)
 	end
-	if second.button and tostring(size) ~= second.placedKey then
-		second.placedKey = tostring(size)
-		Layout.PlaceBelow(second.button, first.button, p)
+	local secondKey = size .. ":" .. shape .. ":" .. tostring(people)
+	if second.button and secondKey ~= second.placedKey then
+		second.placedKey = secondKey
+		if shape == "up" then
+			second.button:ClearAllPoints()
+			second.button:SetPoint("BOTTOM", first.button, "TOP", 0, Layout.GAP + (people and size + PEOPLE_GAP or 0))
+			second.button:SetSize(size, size)
+		else
+			Layout.PlaceBelow(second.button, first.button, p)
+		end
 	end
-	-- A row of person buttons the slot button's size: above the first (clear of
-	-- its lines to the right and of the second below it), below the second.
+	-- A row of person buttons the slot button's size, by the shape.
+	local peopleKey = size .. ":" .. shape .. ":" .. tostring(two)
 	for index = 1, 2 do
 		local slot = slots[index]
-		local under = Layout.AttachGet(KEY) == "under"
-		local below = second.list and second.button
-		local peopleKey = size .. tostring(under) .. tostring(below ~= nil)
 		if slot.people and peopleKey ~= slot.peopleKey then
 			slot.peopleKey = peopleKey
+			-- "low": the first's row hangs below the second button's.
+			local by, gap = slot.button, PEOPLE_GAP
+			if index == 1 and shape == "low" and two then by, gap = second.button, size + 2 * PEOPLE_GAP end
+			local over = shape == "up" or index == 1 and shape ~= "low"
+			local side = shape == "left" and "RIGHT" or "LEFT"
 			for n, person in ipairs(slot.people) do
 				local at = (n - 1) * (size + PEOPLE_GAP)
 				person.button:ClearAllPoints()
-				if index == 1 and under then
-					-- Under the prompt, the row above would stand over it: below the buttons instead.
-					person.button:SetPoint("TOPLEFT", below or slot.button, "BOTTOMLEFT", at, -PEOPLE_GAP - (below and size + PEOPLE_GAP or 0))
-				elseif index == 1 then
-					person.button:SetPoint("BOTTOMLEFT", slot.button, "TOPLEFT", at, PEOPLE_GAP)
-				else
-					person.button:SetPoint("TOPLEFT", slot.button, "BOTTOMLEFT", at, -PEOPLE_GAP)
-				end
+				person.button:SetPoint((over and "BOTTOM" or "TOP") .. side, by, (over and "TOP" or "BOTTOM") .. side,
+					shape == "left" and -at or at, over and gap or -gap)
 				person.button:SetSize(size, size)
 			end
 		end
 	end
 end
 
--- Put again where the player's move left it (the second button hangs below the first).
+-- Put again where the player's move left it (the second button hangs on the first).
 -- Out of a fight only.
 function CureFight.Replace()
 	local db = Profile()
@@ -542,13 +588,7 @@ local function SetVisible(slot, on, ready)
 	slot.visible = on
 	-- Out of sight, the cover stands over a button that takes a click.
 	if slot.cover then slot.cover:SetShown(fightOn and not on and slot.mouseOn == true and not Open(slot, GetTime())) end
-	if on and ready then
-		slot.glow:Show()
-		if slot.pulse and not slot.pulse:IsPlaying() then slot.pulse:Play() end
-	else
-		if slot.pulse then slot.pulse:Stop() end
-		slot.glow:Hide()
-	end
+	Layout.Glow(slot.glow, slot.pulse, on and ready == true)
 	if not on then
 		slot.nameText:SetText("")
 		slot.keyText:SetText("")
@@ -663,7 +703,7 @@ local function Watch()
 end
 
 local function Schedule()
-	if flushDue then return end
+	if flushDue or refused then return end
 	local timer = _G.C_Timer
 	if type(timer) ~= "table" or type(timer.After) ~= "function" then return end
 	flushDue = true
@@ -773,6 +813,10 @@ Flush = function()
 		reads = reads + 1
 		if watched[unit] then ReadOne(unit, now) end
 	end
+	if last.threw > 0 and last.threw == last.reads and (slots[1].gameOn or slots[2].gameOn) then
+		refused = true
+		CureFight.frame:UnregisterEvent("UNIT_AURA")
+	end
 	if next(dirty) then Schedule() end
 	Paint()
 end
@@ -854,6 +898,15 @@ local function KeyLine(slot, unit, spell)
 	return (ctrl and L["target %s and ctrl-click"] or shift and L["target %s and shift-click"] or L["target %s and click"]):format(who)
 end
 
+-- Who that is on a button: "You", or their name, in the colour of their class. The
+-- second answer is the word alone.
+local function WhoText(unit, rec)
+	local who = unit == "player" and L["You"] or NameOf(rec)
+	local colour = rec.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[rec.class]
+	colour = colour and colour.colorStr
+	return colour and ("|c" .. colour .. who .. "|r") or who, who
+end
+
 -- One button's own regions and its alpha. Answers whether somebody needs its cure.
 local function PaintSlot(slot, fighting, now)
 	local unit, count
@@ -876,21 +929,17 @@ local function PaintSlot(slot, fighting, now)
 	if key ~= slot.paintedKey then
 		slot.paintedKey = key
 		slot.icon:SetTexture(spell.cure.info and spell.cure.info.icon or FALLBACK_ICON)
-		local who = unit == "player" and L["You"] or NameOf(rec)
-		if count > 1 then who = L["%s, and %d more"]:format(who, count - 1) end
+		-- Who it is, first and alone; what they carry and what to press, under it. The
+		-- spell is the icon beside the two, and named by its tooltip.
+		slot.nameText:SetText(WhoText(unit, rec) .. (count > 1 and (" |cff999999+%d|r"):format(count - 1) or ""))
 		local reason = L["a debuff you can remove"]
 		if rec.kind then
 			reasonOf.cure = rec.kind
 			reason = ns.CureReason(reasonOf)
 		end
-		slot.nameText:SetText("|cffffd100" .. tostring(spell.name) .. "|r: " .. who .. " (" .. reason .. ")")
-		if ready then
-			slot.keyText:SetText(KeyLine(slot, unit, spell))
-		elseif left > 0 then
-			slot.keyText:SetText(L["your cure is cooling down"])
-		else
-			slot.keyText:SetText(L["not enough mana for the cure"])
-		end
+		local what = ready and KeyLine(slot, unit, spell)
+			or left > 0 and L["your cure is cooling down"] or L["not enough mana for the cure"]
+		slot.keyText:SetText(L["%s -- %s"]:format(reason, what))
 		if left > 0 and type(slot.cooldown.SetCooldown) == "function" then slot.cooldown:SetCooldown(now + left - length, length) end
 	end
 	SetVisible(slot, true, ready)
@@ -917,11 +966,9 @@ local function PaintPeople(slot, fighting)
 			if key ~= person.paintedKey then
 				person.paintedKey = key
 				person.icon:SetTexture(spell.cure.info and spell.cure.info.icon or FALLBACK_ICON)
-				local who = unit == "player" and L["You"] or NameOf(rec)
+				local text, who = WhoText(unit, rec)
 				person.who, person.spellName, person.mod = who, spell.name, mod
-				local colour = rec.class and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[rec.class]
-				colour = colour and colour.colorStr
-				person.nameText:SetText(colour and ("|c" .. colour .. who .. "|r") or who)
+				person.nameText:SetText(text)
 				person.modText:SetText(mod == "shift" and L["Shift"] or mod == "ctrl" and L["Ctrl"] or "")
 			end
 			person.lit = true
@@ -939,8 +986,9 @@ end
 
 -- Both buttons' regions and alphas. Answers whether somebody needs a cure.
 Paint = function(recheck)
-	if not slots[1].button then return false end
-	if not CureFight.Applies(Profile()) then return false end
+	-- By what was armed for this fight, not by the switch: a change made in a fight counts
+	-- from the next one (its tooltip), and a lit button left alone would lie till the end.
+	if not Active() or slots[1].armedMacro == nil then return false end
 	local fighting = InCombatLockdown()
 	local now = GetTime()
 	-- Disconnecting need not remove any auras. Check once per timer for
@@ -1537,7 +1585,7 @@ local function Pull()
 	end
 	last.reads, last.secret, last.seen, last.shownFor, last.listed, last.shows = 0, 0, 0, 0, 0, 0
 	last.covered, last.leaks = 0, 0
-	fightOn = true
+	fightOn, refused = true, false
 	last.listAsked, last.listWithheld, last.listEmpty, last.threw = 0, 0, 0, 0
 	last.opened, last.gameCasts, last.doubled = 0, 0, 0
 	wipe(needy)
@@ -1547,6 +1595,8 @@ local function Pull()
 	for token in pairs(watched) do dirty[token] = true end
 	local frame = CureFight.frame
 	for _, event in ipairs(FIGHT_EVENTS) do frame:RegisterEvent(event) end
+	-- Your own casts alone: WoW Forever and retail hide whose anybody else's was.
+	frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 	-- The game's own display under each button that has one (Lua's frames only).
 	for index = 1, 2 do
 		local slot = slots[index]
@@ -1608,6 +1658,7 @@ function CureFight:Release()
 	ClearPromptKey()
 	local frame = CureFight.frame
 	for _, event in ipairs(FIGHT_EVENTS) do frame:UnregisterEvent(event) end
+	frame:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 	wipe(needy)
 	wipe(dirty)
 	wipe(held)
@@ -1701,7 +1752,6 @@ do
 	frame:SetScript("OnEvent", function(_, event, unit, info, spellId)
 		-- The busiest event of a raid's fight: a table lookup, outside the Guard.
 		if event == "UNIT_AURA" then return OnAura(unit, info) end
-		if event == "UNIT_SPELLCAST_SUCCEEDED" and unit ~= "player" then return end
 		ns.Guard("cure in a fight", OnEvent, event, unit, spellId)
 	end)
 end
@@ -1736,7 +1786,7 @@ function ns.CureFightLines()
 	out[2] = ("cure in a fight, last fight: %d reads, %d withheld, %d needing a cure, seen for %d s, %d from the game's list; the game's list of debuffs you can remove: %s, asked %d times, %d withheld, %d empty; %d reads threw"):format(
 		last.reads, last.secret, last.seen, math.floor(last.shownFor), last.listed,
 		CanList() and (caps.secretRestrictions == true and "yes" or "yes, not needed here") or "no",
-		last.listAsked, last.listWithheld, last.listEmpty, last.threw)
+		last.listAsked, last.listWithheld, last.listEmpty, last.threw) .. (refused and ", so it stopped reading" or "")
 	local leaks = ns.db and ns.db.global and ns.db.global.cureCoverLeaks or 0
 	out[3] = ("cure in a fight, the cover: took %d clicks last fight, let %d through; let a click through on this account: %s"):format(
 		last.covered, last.leaks, leaks > 0 and (leaks .. " times (or a macro of yours clicked it)") or "never")
@@ -1754,7 +1804,8 @@ function ns.CureFightLines()
 		end
 	end
 	out[5] = ("cure in a fight, a button for each person: %s; %d armed"):format(
-		(db and db.prompt.cureFightPeople == true) and "on" or "off", armedPeople)
+		not (db and db.prompt.cureFightPeople == true) and "off" or PeopleOn(db) and "on"
+			or "on, but only the game knows who needs a cure here", armedPeople)
 	return out
 end
 

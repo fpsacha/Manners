@@ -26,13 +26,13 @@ mutate(CF,
        expect="cure10-fix: the person line says shift-click when the cure they need is the Shift one", script=S)
 
 mutate(CF,
-       "\t\tlocal under = Layout.AttachGet(KEY) == \"under\"\n",
-       "\t\tlocal under = false\n",
+       "\t\tif clear then return shape end\n",
+       "\t\tif clear and shape ~= \"low\" then return shape end\n",
        "cure10-fix: the row stands over the prompt when attached under",
        expect="cure10-fix: attached under the prompt, the person buttons do not stand over it", script=S)
 
 mutate("Modules/Combat/CureFight.lua",
-       "local peopleKey = size .. tostring(under) .. tostring(below ~= nil)",
-       "local peopleKey = size .. tostring(under)",
+       "local peopleKey = size .. \":\" .. shape .. \":\" .. tostring(two)",
+       "local peopleKey = size .. \":\" .. shape",
        "audit December: a second cure overlaps party buttons",
        expect="the row did not follow", script="runscenarios.py")

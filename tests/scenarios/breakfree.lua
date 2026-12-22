@@ -483,7 +483,7 @@ with("breakfree: dim while it cools down, lit again once ready", function(ns, sc
 	lose("FEAR")
 	if not (shows(ns)) then fail(scenario, "SKIPPED -- not lit") return end
 	Mock.pressBinding(COMMAND)
-	Mock.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-wotf", 7744)
+	Mock.deliver(ns.BreakFree.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-wotf", 7744)
 	-- Feared again at once: the cooldown is the thing that answers.
 	lose("FEAR")
 	if (shows(ns)) then fail(scenario, "lit while the spell cools down") end
@@ -550,7 +550,7 @@ with("breakfree: the cooldown ends mid-fear and the prompt names it with the but
 	if not ns.Prompt:GetButton():IsShown() then fail(scenario, "SKIPPED -- the prompt was not up") return end
 	lose("FEAR")
 	Mock.pressBinding(COMMAND)
-	Mock.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-wotf", 7744)
+	Mock.deliver(ns.BreakFree.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-wotf", 7744)
 	regain()
 	Mock.advance(119)
 	lose("FEAR")

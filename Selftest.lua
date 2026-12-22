@@ -1213,9 +1213,12 @@ local function KeyOf(command)
 	return setup and setup.Key and setup.Key(command) or nil
 end
 
-local function KeyWord(command)
+-- `index`: which of the two cure buttons. Where only the game knows who needs a cure
+-- (CureNeed.lua) a click takes two.
+local function KeyWord(command, index)
 	local key = KeyOf(command)
-	return key and ("key " .. key) or "no key: a click on it casts"
+	return key and ("key " .. key) or ns.CureNeed and ns.CureNeed.Has(index) and "no key: two clicks cast"
+		or "no key: a click on it casts"
 end
 
 -- Whether the cure has a button of its own for each cure (the switch, and a
@@ -1257,7 +1260,7 @@ Check("fight.cure", "fight", L["cure in a fight"], function(add)
 			add(WARN, ("%s: button made, but its header says %s, not peace"):format(name, tostring(state)))
 			return
 		end
-		add(PASS, ("%s: button made, header peace, %s"):format(name, KeyWord(command)))
+		add(PASS, ("%s: button made, header peace, %s"):format(name, KeyWord(command, index)))
 	end
 	One(1, CF.COMMAND, "cure")
 	if CureEach(db) then One(2, CF.COMMAND2, "second cure") end

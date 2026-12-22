@@ -22,7 +22,7 @@ _x(RULES, 'if notification ~= "banner" and notification ~= "chat" then notificat
    'if notification ~= "banner" and notification ~= "chat" then notification = "banner" end',
    "a new install is told of every goal", _COMES)
 _x(BANNER, "if hovered then clock = math.min(clock, IN + HOLD - 1) end", "", "the banner goes from under the mouse", _COMES)
-_x(BANNER, "local lit = light > 0 and light < 1", "local lit = light > 0", "the light on the shield never goes out", _COMES)
+_x(BANNER, "local lit = not calm and light > 0 and light < 1", "local lit = not calm and light > 0", "the light on the shield never goes out", _COMES)
 _x(BANNER, "if clock >= IN + HOLD + OUT then return A.PutAwayBanner() end", "", "the banner never goes", _COMES)
 _x(BANNER, "at <= IN + HOLD and into or", "true and into or", "the banner does not fade", _COMES)
 _x(BANNER, "detail = #def.goals > 1 and", "detail = true and", "a single goal is goal 1 of 1 on the banner", _COMES)

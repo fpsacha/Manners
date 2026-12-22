@@ -68,7 +68,13 @@ local function Refresh()
 	if ns.Moments and ns.Moments:Wanted() then api:Guard("combat actions", ns.Moments.Refresh, ns.Moments) end
 end
 
-api:RegisterCallback("ProfileChanged", function() Refresh() end)
+api:RegisterCallback("ProfileChanged", function()
+	Refresh()
+	-- Where the two buttons that can be moved stand is the profile's, and no scan reads it:
+	-- without this they kept the old profile's place through the first fight.
+	if ns.BreakFree then api:Guard("combat break free place", ns.BreakFree.Replace) end
+	if ns.CureFight then api:Guard("combat cure place", ns.CureFight.Replace) end
+end)
 api:RegisterModuleLifecycle("combat", Suspend, Refresh)
 api:RegisterModule("combat", "Manners: Combat")
 ns.CombatActions = ns.Moments

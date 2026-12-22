@@ -656,10 +656,12 @@ function Page.BuildLookTab()
 				type = "toggle",
 				name = L["Show my cure on a button in a fight, only while somebody needs it"],
 				desc = function()
+					local twice = ns.CureNeed and ns.CureNeed.TwoClicks()
+						and " " .. L["Here the game hides the debuffs, so without a key it takes two clicks: the first wakes the button, a second one right after casts."] or ""
 					if ns.caps.conditionalTargeting then
-						return L["A button of its own, right of the prompt, that appears only while you, your target or somebody in your group carries a poison, disease, curse or harmful magic your class can remove, and says who. Its key is Key for my cure in a fight, below, also in the game's Key Bindings under Manners. A press cures whoever is under your mouse, else your target, else you. Where the game hides debuffs in a fight, it still appears when the game says you can remove one, without naming the kind. A change made in a fight counts from the next one."]
+						return L["A button of its own, right of the prompt, that appears only while you, your target or somebody in your group carries a poison, disease, curse or harmful magic your class can remove, and says who. Its key is Key for my cure in a fight, below, also in the game's Key Bindings under Manners. A press cures whoever is under your mouse, else your target, else you. Where the game hides debuffs in a fight, it still appears when the game says you can remove one, without naming the kind. A change made in a fight counts from the next one."] .. twice
 					end
-					return L["A button of its own, right of the prompt, that appears only while you, your target or somebody in your group carries a poison, disease, curse or harmful magic your class can remove, and says who. Its key is Key for my cure in a fight, below, also in the game's Key Bindings under Manners. A press cures your target when it is a friend, else you. Where the game hides debuffs in a fight, it still appears when the game says you can remove one, without naming the kind. A change made in a fight counts from the next one."]
+					return L["A button of its own, right of the prompt, that appears only while you, your target or somebody in your group carries a poison, disease, curse or harmful magic your class can remove, and says who. Its key is Key for my cure in a fight, below, also in the game's Key Bindings under Manners. A press cures your target when it is a friend, else you. Where the game hides debuffs in a fight, it still appears when the game says you can remove one, without naming the kind. A change made in a fight counts from the next one."] .. twice
 				end,
 				order = 32.491,
 				width = "full",
@@ -703,9 +705,11 @@ function Page.BuildLookTab()
 				desc = L["In a fight, each person in your party who needs your cure gets a small button with their name beside the cure button, and a click on it cures that person. Off: only the cure button, which casts at your target or at you. A change made in a fight counts from the next one."],
 				order = 32.4912,
 				width = "full",
+				-- Nor where only the game's own display knows who needs one: no such button
+				-- could ever light there (CureFight.lua, PeopleOn).
 				hidden = function()
 					return not ns.CureFight or not (ns.ClassHasCures() and ns.CureLearned())
-						or P().cureFight ~= true
+						or P().cureFight ~= true or (ns.CureNeed ~= nil and ns.CureNeed.Has(1))
 				end,
 				disabled = function() return InCombatLockdown() end,
 				get = pGet,

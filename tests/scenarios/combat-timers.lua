@@ -137,7 +137,7 @@ do
 		end
 		frame:GetScript("OnEvent")(frame, "UNIT_HEALTH", "pet")
 		local repaint = #Mock.timers
-		Mock.frameEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
+		Mock.deliver(frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", 136)
 		if repaint ~= 1 or #Mock.timers < 2 then
 			fail(scenario, ("Mend Pet queued %d repaint and %d total callbacks (shown %s)")
 				:format(repaint, #Mock.timers, tostring(ns.MendPet:Button():IsShown())))

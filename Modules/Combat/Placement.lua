@@ -401,9 +401,10 @@ local function ReplaceFight()
 end
 
 -- The buff prompt grew or shrank: a button attached to a side of it goes to where that
--- side is now, as the consumables button does.
+-- side is now, as the consumables button does, and what hangs round one that was dragged
+-- may have to turn another way to keep off the prompt (CureFight.lua, Shape).
 PromptMove.OnAnchored(function()
-	if Layout.AttachGet("@breakfree") or Layout.AttachGet("@cure") then ReplaceFight() end
+	if Layout.Spot("@breakfree") or Layout.Spot("@cure") then ReplaceFight() end
 end)
 
 -- The buff prompt moved by dx, dy: a fight button with a place of its own gave that much

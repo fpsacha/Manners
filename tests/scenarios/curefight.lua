@@ -1,8 +1,8 @@
 -- Your cure in a fight (Prompt/CureFight.lua): a button of its own beside the
 -- prompt, with a key of its own, that is out of sight (alpha 0, no tooltip, no
 -- highlight) for every fight until Manners has detected in the fight somebody
--- near you carrying something the cure takes off, then fades in naming the
--- spell, who and why, and fades out again once nobody needs it.
+-- near you carrying something the cure takes off, then fades in saying who, why
+-- and what to press, and fades out again once nobody needs it.
 --
 -- The mock's aura list knows no debuffs, so each session stands its own
 -- C_UnitAuras in front of it (as tests/scenarios/cures.lua does): a harmful
@@ -149,6 +149,8 @@ local function with(scenario, env, body)
 		rawset(_G, "C_UnitAuras", setmetatable(stub, { __index = baseAuras }))
 		rawset(_G, "C_Spell", setmetatable({
 			GetSpellName = function(id) return world.spellNames[id] or baseSpell.GetSpellName(id) end,
+			-- Each cure an icon of its own: the icon is what says which spell a button casts.
+			GetSpellTexture = function(id) return "icon of " .. (world.spellNames[id] or tostring(id)) end,
 			IsSpellUsable = function()
 				if world.noMana then return false, true end
 				return true, false
@@ -207,6 +209,11 @@ local function with(scenario, env, body)
 		ns.addon:Tick()
 		Mock.runTimers(0)
 		if env.watchLoad then debug.sethook(priorHook, priorMask, priorCount) end
+		-- The mock keeps no texture's file: kept here, for `shows`.
+		for index = 1, 2 do
+			local look = ns.CureFight:Look(index)
+			if look then look.icon.SetTexture = function(self, file) self.file = file end end
+		end
 		world.resetReads()
 		body(ns, world)
 		for _, e in ipairs(ns.errors or {}) do
@@ -258,11 +265,12 @@ local function landed(unit)
 end
 
 -- What a button shows (the first, or `index`): its alpha (the fade's target),
--- its glow, and its two lines.
+-- its glow, its two lines (who; what they carry and what to press), and whose icon.
 local function shows(ns, index)
 	local look = ns.CureFight:Look(index)
 	if not look then return nil, false, "", "" end
-	return look.alpha, look.glow:IsShown() == true, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "")
+	return look.alpha, look.glow:IsShown() == true, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or ""),
+		(tostring(look.icon.file):gsub("^icon of ", ""))
 end
 
 local function castsSince(n)
@@ -384,12 +392,11 @@ with("curefight: somebody poisoned at the pull shows at once", { single = true }
 	world.debuffs.party1 = { debuff("Poison", 30) }
 	pull(ns)
 	settle()
-	local alpha, glow, name, key = shows(ns)
+	local alpha, glow, name, key, spell = shows(ns)
 	if alpha ~= 1 or not glow then fail(scenario, ("not lit: alpha %s, glow %s"):format(tostring(alpha), tostring(glow))) end
-	for _, word in ipairs({ "Cure Poison", "Gwen", "Poisoned" }) do
-		if not name:find(word, 1, true) then fail(scenario, "its name line lacks " .. word .. ": " .. name) end
-	end
-	if key ~= "point at Gwen and press Shift-F" then fail(scenario, "its key line reads " .. key) end
+	if not name:find("Gwen", 1, true) then fail(scenario, "its name line lacks Gwen: " .. name) end
+	if spell ~= "Cure Poison" then fail(scenario, "its icon is of " .. spell) end
+	if key ~= "Poisoned -- point at Gwen and press Shift-F" then fail(scenario, "its key line reads " .. key) end
 	release(ns)
 end)
 
@@ -454,7 +461,7 @@ with("curefight: the person in a reused party slot replaces the old name immedia
 	Mock.frameEvent("GROUP_ROSTER_UPDATE")
 	settle()
 	local _, _, name, line = shows(ns)
-	if not name:find("Anna", 1, true) or line ~= "click Anna's button" then fail(scenario, name .. " " .. line) end
+	if not name:find("Anna", 1, true) or line ~= "Cursed -- click Anna's button" then fail(scenario, name .. " " .. line) end
 	release(ns)
 end)
 
@@ -485,8 +492,8 @@ with("curefight: your target is named first", {}, function(ns, world)
 	settle()
 	local alpha, _, name, key = shows(ns)
 	if alpha ~= 1 then fail(scenario, "SKIPPED -- not shown") return end
-	if not name:find("Hugo", 1, true) or not name:find("and 1 more", 1, true) then fail(scenario, "its name line reads " .. name) end
-	if key ~= "press F to cure your target" then fail(scenario, "its key line reads " .. key) end
+	if not name:find("Hugo", 1, true) or not name:find("+1", 1, true) then fail(scenario, "its name line reads " .. name) end
+	if key ~= "Cursed -- press F to cure your target" then fail(scenario, "its key line reads " .. key) end
 	release(ns)
 end)
 
@@ -499,13 +506,13 @@ with("curefight: on yourself the key line says so", {}, function(ns, world)
 	local alpha, _, name, key = shows(ns)
 	if alpha ~= 1 then fail(scenario, "SKIPPED -- not shown for a curse on you") return end
 	if not name:find("You", 1, true) then fail(scenario, "its name line does not say you: " .. name) end
-	if key ~= "press F to cure yourself" then fail(scenario, "its key line reads " .. key) end
+	if key ~= "Cursed -- press F to cure yourself" then fail(scenario, "its key line reads " .. key) end
 	-- A friendly target who is not cursed: a press would go to them.
 	world.setTarget("party1")
 	Mock.frameEvent("PLAYER_TARGET_CHANGED")
 	settle()
 	local _, _, _, key2 = shows(ns)
-	if key2 ~= "point at yourself and press F" then fail(scenario, "with a friend targeted its key line reads " .. key2) end
+	if key2 ~= "Cursed -- point at yourself and press F" then fail(scenario, "with a friend targeted its key line reads " .. key2) end
 	-- A dead friend targeted: the macro's [nodead] passes them over, so a press
 	-- lands on you.
 	world.dead.party2 = true
@@ -513,7 +520,7 @@ with("curefight: on yourself the key line says so", {}, function(ns, world)
 	Mock.frameEvent("PLAYER_TARGET_CHANGED")
 	settle()
 	local _, _, _, key3 = shows(ns)
-	if key3 ~= "press F to cure yourself" then fail(scenario, "with a dead friend targeted its key line reads " .. key3) end
+	if key3 ~= "Cursed -- press F to cure yourself" then fail(scenario, "with a dead friend targeted its key line reads " .. key3) end
 	release(ns)
 end)
 
@@ -528,7 +535,7 @@ with("curefight: forever: a dead friend targeted still takes a bare cast", { fla
 	settle()
 	local alpha, _, _, key = shows(ns)
 	if alpha ~= 1 then fail(scenario, "SKIPPED -- not shown for a curse on you") return end
-	if key ~= "target yourself and press F" then fail(scenario, "its key line reads " .. key) end
+	if key ~= "Cursed -- target yourself and press F" then fail(scenario, "its key line reads " .. key) end
 	release(ns)
 end)
 
@@ -555,9 +562,9 @@ do
 		world.debuffs.party1 = { debuff("Curse", 30, 24306), debuff("Poison", 30) }
 		pull(ns)
 		settle()
-		local alpha, _, name, key = shows(ns)
-		if alpha ~= 1 or not name:find("Cure Poison", 1, true) then
-			fail(scenario, "(f) a poison beside Delusions is not offered Cure Poison: " .. tostring(alpha) .. " " .. name)
+		local alpha, _, _, key, spell = shows(ns)
+		if alpha ~= 1 or spell ~= "Cure Poison" then
+			fail(scenario, "(f) a poison beside Delusions is not offered Cure Poison: " .. tostring(alpha) .. " " .. spell)
 		end
 		if not key:find("Shift-F", 1, true) then fail(scenario, "(f) its key line reads " .. key) end
 		release(ns)
@@ -628,11 +635,11 @@ with("curefight: the key line names Shift for the second cure", { single = true 
 	pull(ns)
 	settle()
 	local _, _, _, poison = shows(ns)
-	if poison ~= "point at Gwen and press Shift-F" then fail(scenario, "for a poison the key line reads " .. poison) end
+	if poison ~= "Poisoned -- point at Gwen and press Shift-F" then fail(scenario, "for a poison the key line reads " .. poison) end
 	world.debuffs.party1 = { debuff("Curse", 30) }
 	landed("party1")
 	local _, _, _, curse = shows(ns)
-	if curse ~= "point at Gwen and press F" then fail(scenario, "for a curse the key line reads " .. curse) end
+	if curse ~= "Cursed -- point at Gwen and press F" then fail(scenario, "for a curse the key line reads " .. curse) end
 	release(ns)
 end)
 with("curefight: the key line names Shift for the second cure", { single = true, key = false, noPeople = true }, function(ns, world)
@@ -641,11 +648,11 @@ with("curefight: the key line names Shift for the second cure", { single = true,
 	pull(ns)
 	settle()
 	local _, _, _, poison = shows(ns)
-	if poison ~= "target Gwen and shift-click" then fail(scenario, "with no key, for a poison it reads " .. poison) end
+	if poison ~= "Poisoned -- target Gwen and shift-click" then fail(scenario, "with no key, for a poison it reads " .. poison) end
 	world.debuffs.party1 = { debuff("Curse", 30) }
 	landed("party1")
 	local _, _, _, curse = shows(ns)
-	if curse ~= "target Gwen and click" then fail(scenario, "with no key, for a curse it reads " .. curse) end
+	if curse ~= "Cursed -- target Gwen and click" then fail(scenario, "with no key, for a curse it reads " .. curse) end
 	release(ns)
 end)
 
@@ -732,7 +739,7 @@ with("curefight: forever: a debuff the client hands back plain on you shows", { 
 	settle()
 	local alpha, _, _, key = shows(ns)
 	if alpha ~= 1 then fail(scenario, "not shown for a plain curse on you") return end
-	if key ~= "press F to cure yourself" then fail(scenario, "its key line reads " .. key) end
+	if key ~= "Cursed -- press F to cure yourself" then fail(scenario, "its key line reads " .. key) end
 	release(ns)
 end)
 
@@ -1000,7 +1007,7 @@ with("curefight: one person under two tokens is counted once", { single = true }
 	settle()
 	local alpha, _, name = shows(ns)
 	if alpha ~= 1 then fail(scenario, "SKIPPED -- not shown") return end
-	if name:find("more", 1, true) then fail(scenario, "counted twice: " .. name) end
+	if name:find("+", 1, true) then fail(scenario, "counted twice: " .. name) end
 	release(ns)
 end)
 
@@ -1032,10 +1039,10 @@ with("curefight: mists: a cure cooling down shows dim, never for nobody", { flav
 	if (shows(ns)) ~= 1 then fail(scenario, "SKIPPED -- not lit for a disease") return end
 	Mock.pressBinding(COMMAND)
 	Mock.spellCooldowns = { [527] = { startTime = Mock.now, duration = 8, isActive = true } }
-	Mock.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-purify", 527)
+	Mock.deliver(ns.CureFight.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-purify", 527)
 	local alpha, glow, _, key = shows(ns)
 	if alpha ~= 0.6 or glow then fail(scenario, "not dim while the cure cools down: alpha " .. tostring(alpha)) end
-	if key ~= "your cure is cooling down" then fail(scenario, "its key line reads " .. key) end
+	if key ~= "Diseased -- your cure is cooling down" then fail(scenario, "its key line reads " .. key) end
 	world.debuffs.party1 = nil
 	Mock.frameEvent("UNIT_AURA", "party1", { removedAuraInstanceIDs = { 1 } })
 	settle()
@@ -1144,7 +1151,7 @@ with("curefight: forever: a priest's own cure with a hostile target says to targ
 	settle()
 	local alpha, _, _, key = shows(ns)
 	if alpha ~= 1 then fail(scenario, "SKIPPED -- not shown for magic on you") return end
-	if key ~= "target yourself and press F" then fail(scenario, "its key line reads " .. key) end
+	if key ~= "Under a spell -- target yourself and press F" then fail(scenario, "its key line reads " .. key) end
 	release(ns)
 end)
 
@@ -1165,7 +1172,7 @@ with("curefight: a key bound with Shift casts the first cure alone", { single = 
 	local alpha, _, name, key = shows(ns)
 	if alpha ~= 1 then fail(scenario, "SKIPPED -- not shown for a curse") return end
 	if key:find("Shift-", 1, true) then fail(scenario, "a key line names Shift: " .. key) end
-	if name:find("Hugo", 1, true) or name:find("more", 1, true) then fail(scenario, "the poison, which the macro cannot cast, is shown: " .. name) end
+	if name:find("Hugo", 1, true) or name:find("+", 1, true) then fail(scenario, "the poison, which the macro cannot cast, is shown: " .. name) end
 	release(ns)
 end)
 
@@ -1180,9 +1187,9 @@ with("curefight: only what the armed macro can cast is chosen", { single = true 
 	world.debuffs.party1 = { debuff("Poison", 30), debuff("Curse", 20) }
 	pull(ns)
 	settle()
-	local alpha, _, name, key = shows(ns)
+	local alpha, _, name, key, spell = shows(ns)
 	if alpha ~= 1 then fail(scenario, "not lit for a curse beside a longer poison: alpha " .. tostring(alpha)) return end
-	if not name:find("Remove Curse", 1, true) or not name:find("Gwen", 1, true) then fail(scenario, "its name line reads " .. name) end
+	if spell ~= "Remove Curse" or not name:find("Gwen", 1, true) then fail(scenario, "it reads " .. name .. ", its icon is of " .. spell) end
 	if key:find("Shift-", 1, true) then fail(scenario, "its key line names Shift: " .. key) end
 	release(ns)
 end)
@@ -1199,9 +1206,9 @@ with("curefight: a debuff never removed that goes lets the cure show", { class =
 	world.debuffs.party1 = { debuff("Poison", 30) }
 	Mock.frameEvent("UNIT_AURA", "party1", { removedAuraInstanceIDs = { 9001 } })
 	settle()
-	local alpha, _, name = shows(ns)
+	local alpha, _, _, key, spell = shows(ns)
 	if alpha ~= 1 then fail(scenario, "not shown once Unstable Affliction was gone: alpha " .. tostring(alpha)) return end
-	if not name:find("Cleanse", 1, true) or not name:find("Poisoned", 1, true) then fail(scenario, "its name line reads " .. name) end
+	if spell ~= "Cleanse" or not key:find("Poisoned", 1, true) then fail(scenario, "it reads " .. key .. ", its icon is of " .. spell) end
 	release(ns)
 end)
 
@@ -1216,11 +1223,10 @@ with("curefight: paladin poison uses Purify when Cleanse would take a debuff nev
 	pull(ns)
 	settle()
 	local _, _, firstName = shows(ns, 1)
-	local secondAlpha, _, secondName = shows(ns, 2)
+	local secondAlpha, _, _, secondKey, secondSpell = shows(ns, 2)
 	if (shows(ns, 1)) ~= 0 then fail(scenario, "Cleanse was shown for a dangerous mixed debuff: " .. tostring(firstName)) end
-	if secondAlpha ~= 1 or not secondName:find("Purify", 1, true)
-		or not secondName:find("Poisoned", 1, true) then
-		fail(scenario, "the safe Purify button did not show: " .. tostring(secondAlpha) .. " " .. secondName)
+	if secondAlpha ~= 1 or secondSpell ~= "Purify" or not secondKey:find("Poisoned", 1, true) then
+		fail(scenario, "the safe Purify button did not show: " .. tostring(secondAlpha) .. " " .. secondSpell .. " " .. secondKey)
 	end
 	release(ns)
 end)
@@ -1240,10 +1246,10 @@ with("curefight: forever: the game hides debuffs, its list of what you can remov
 	drain(2)
 	if (world.listReads.party1 or 0) < 1 then fail(scenario, "the group was not read through the game's list") end
 	if world.listFilter ~= "HARMFUL|RAID" then fail(scenario, "the list was asked for " .. tostring(world.listFilter)) end
-	local alpha, glow, name = shows(ns)
+	local alpha, glow, name, key, spell = shows(ns)
 	if alpha ~= 1 or not glow then fail(scenario, ("not lit: alpha %s, glow %s"):format(tostring(alpha), tostring(glow))) end
-	if not name:find("Remove Lesser Curse|r: Gwen", 1, true) or not name:find("(a debuff you can remove)", 1, true) then
-		fail(scenario, "its name line reads " .. name)
+	if spell ~= "Remove Lesser Curse" or not name:find("Gwen", 1, true) or not key:find("a debuff you can remove -- ", 1, true) then
+		fail(scenario, "it reads " .. name .. " / " .. key .. ", its icon is of " .. spell)
 	end
 	local line = ns.CureFightLines()[2] or ""
 	if not line:find("[1-9]%d* from the game's list", 1) then fail(scenario, "the debug line does not count the list: " .. line) end
@@ -1311,12 +1317,10 @@ with("curefight: a druid's poison shows the second button alone", {}, function(n
 	pull(ns)
 	settle()
 	local a1, g1, n1 = shows(ns, 1)
-	local a2, g2, n2, k2 = shows(ns, 2)
+	local a2, g2, n2, k2, s2 = shows(ns, 2)
 	if a2 ~= 1 or not g2 then fail(scenario, ("the second button is not lit: alpha %s, glow %s"):format(tostring(a2), tostring(g2))) end
-	for _, word in ipairs({ "Cure Poison", "Gwen", "Poisoned" }) do
-		if not n2:find(word, 1, true) then fail(scenario, "its name line lacks " .. word .. ": " .. n2) end
-	end
-	if k2 ~= "point at Gwen and press G" then fail(scenario, "its key line reads " .. k2) end
+	if s2 ~= "Cure Poison" or not n2:find("Gwen", 1, true) then fail(scenario, "it reads " .. n2 .. ", its icon is of " .. s2) end
+	if k2 ~= "Poisoned -- point at Gwen and press G" then fail(scenario, "its key line reads " .. k2) end
 	if a1 ~= 0 or g1 or n1 ~= "" then fail(scenario, "the first button shows for a poison: " .. tostring(a1) .. " " .. n1) end
 	release(ns)
 end)
@@ -1326,12 +1330,12 @@ with("curefight: a druid's curse shows the first button alone", {}, function(ns,
 	world.debuffs.party1 = { debuff("Curse", 30) }
 	pull(ns)
 	settle()
-	local a1, _, n1, k1 = shows(ns, 1)
+	local a1, _, n1, k1, s1 = shows(ns, 1)
 	local a2, g2, n2 = shows(ns, 2)
-	if a1 ~= 1 or not n1:find("Remove Curse", 1, true) or not n1:find("Gwen", 1, true) then
-		fail(scenario, "the first button is not lit for the curse: " .. tostring(a1) .. " " .. n1)
+	if a1 ~= 1 or s1 ~= "Remove Curse" or not n1:find("Gwen", 1, true) then
+		fail(scenario, "the first button is not lit for the curse: " .. tostring(a1) .. " " .. n1 .. " " .. s1)
 	end
-	if k1 ~= "point at Gwen and press F" then fail(scenario, "its key line reads " .. k1) end
+	if k1 ~= "Cursed -- point at Gwen and press F" then fail(scenario, "its key line reads " .. k1) end
 	if a2 ~= 0 or g2 or n2 ~= "" then fail(scenario, "the second button shows for a curse: " .. tostring(a2) .. " " .. n2) end
 	-- Both kinds on two people: each button names its own.
 	world.debuffs.party2 = { debuff("Poison", 30) }
@@ -1372,17 +1376,17 @@ with("curefight: each cure's key casts its own cure", {}, function(ns)
 	Mock.modifiers.shift = false
 end)
 
-with("curefight: forever: the kind hidden, a druid sees both buttons, each naming its cure", { flavour = "camelot", dispelList = true }, function(ns, world)
-	local scenario = "curefight: forever: the kind hidden, a druid sees both buttons, each naming its cure"
+with("curefight: forever: the kind hidden, a druid sees both buttons, each with its cure's icon", { flavour = "camelot", dispelList = true }, function(ns, world)
+	local scenario = "curefight: forever: the kind hidden, a druid sees both buttons, each with its cure's icon"
 	world.secret = true
 	world.debuffs.party1 = { debuff("Poison", 30) }
 	pull(ns)
 	drain(2)
-	local a1, _, n1 = shows(ns, 1)
-	local a2, _, n2 = shows(ns, 2)
+	local a1, _, _, k1, s1 = shows(ns, 1)
+	local a2, _, _, k2, s2 = shows(ns, 2)
 	if a1 ~= 1 or a2 ~= 1 then fail(scenario, "not both lit: " .. tostring(a1) .. " / " .. tostring(a2)) return end
-	if not n1:find("Remove Curse", 1, true) or not n1:find("(a debuff you can remove)", 1, true) then fail(scenario, "the first reads " .. n1) end
-	if not n2:find("Cure Poison", 1, true) or not n2:find("(a debuff you can remove)", 1, true) then fail(scenario, "the second reads " .. n2) end
+	if s1 ~= "Remove Curse" or not k1:find("a debuff you can remove", 1, true) then fail(scenario, "the first reads " .. k1 .. ", its icon is of " .. s1) end
+	if s2 ~= "Cure Poison" or not k2:find("a debuff you can remove", 1, true) then fail(scenario, "the second reads " .. k2 .. ", its icon is of " .. s2) end
 	release(ns)
 end)
 
@@ -1420,10 +1424,10 @@ with("curefight: A button for each cure off keeps one button and Shift", {}, fun
 	pull(ns)
 	settle()
 	if second:IsShown() then fail(scenario, "the second button is shown in a fight with the switch off") end
-	local a1, _, n1, k1 = shows(ns, 1)
+	local a1, _, _, k1, s1 = shows(ns, 1)
 	local a2 = shows(ns, 2)
-	if a1 ~= 1 or not n1:find("Cure Poison", 1, true) then fail(scenario, "the one button is not lit for a poison: " .. tostring(a1) .. " " .. n1) end
-	if k1 ~= "point at Gwen and press Shift-F" then fail(scenario, "its key line reads " .. k1) end
+	if a1 ~= 1 or s1 ~= "Cure Poison" then fail(scenario, "the one button is not lit for a poison: " .. tostring(a1) .. " " .. s1) end
+	if k1 ~= "Poisoned -- point at Gwen and press Shift-F" then fail(scenario, "its key line reads " .. k1) end
 	if a2 ~= 0 then fail(scenario, "the second button is lit with the switch off") end
 	release(ns)
 	-- On again, the second button is armed again.
@@ -1496,9 +1500,9 @@ with("curefight: forever: a withheld payload of a debuff landing is read through
 	world.debuffs.party1 = { debuff("Curse", 30) }
 	Mock.frameEvent("UNIT_AURA", "party1", { addedAuras = Mock.SECRET })
 	settle()
-	local alpha, _, name = shows(ns)
-	if alpha ~= 1 or not name:find("(a debuff you can remove)", 1, true) then
-		fail(scenario, "not shown for a debuff landing with the payload withheld: " .. tostring(alpha) .. " " .. name)
+	local alpha, _, _, key = shows(ns)
+	if alpha ~= 1 or not key:find("a debuff you can remove", 1, true) then
+		fail(scenario, "not shown for a debuff landing with the payload withheld: " .. tostring(alpha) .. " " .. key)
 	end
 	release(ns)
 end)
