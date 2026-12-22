@@ -204,7 +204,8 @@ end
 ---------------------------------------------------------------------------
 
 -- The tooltip a hover on the prompt would show for the sample person: its
--- lines as { left, right, r, g, b }, in the mode chosen (nil for Off).
+-- lines as { left, right, r, g, b, the right half's grey }, in the mode chosen
+-- (nil for Off).
 function Stage.TipLines()
 	local p = P()
 	local mode = p and p.tooltip or "short"
@@ -213,8 +214,8 @@ function Stage.TipLines()
 	local spell = ns.EntrySpellName and ns.EntrySpellName(entry) or ""
 	local why = Said(ns.Prompt.ReasonText, entry)
 	local lines = {}
-	local function add(left, right, r, g, b)
-		lines[#lines + 1] = { left, right, r or 0.7, g or 0.7, b or 0.7 }
+	local function add(left, right, r, g, b, grey)
+		lines[#lines + 1] = { left, right, r or 0.7, g or 0.7, b or 0.7, grey or 0.8 }
 	end
 	local brief = mode ~= "full"
 	if mode == "shift" then add(L["Hold Shift for more"], nil, 0.5, 0.5, 0.5) end
@@ -222,7 +223,7 @@ function Stage.TipLines()
 	add(entry.name, spell, 1, 1, 1)
 	if why ~= "" then add(why) end
 	if brief and mode ~= "shift" then
-		add(L["Hold Shift for more"], nil, 0.5, 0.5, 0.5)
+		add(L["Click to cast."], L["Hold Shift for more"], 0.75, 0.75, 0.75, 0.5)
 	elseif not brief then
 		add(L["Click to cast. %s for options."]:format("|cffffd100/manners|r"), nil, 0.5, 0.5, 0.5)
 		add(L["Right-click to skip this one."], nil, 0.5, 0.5, 0.5)
@@ -716,7 +717,7 @@ local function Make(bar)
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			for _, ln in ipairs(lines) do
 				if ln[2] then
-					GameTooltip:AddDoubleLine(ln[1], ln[2], 1, 1, 1, 0.8, 0.8, 0.8)
+					GameTooltip:AddDoubleLine(ln[1], ln[2], ln[3], ln[4], ln[5], ln[6], ln[6], ln[6])
 				else
 					GameTooltip:AddLine(ln[1], ln[3], ln[4], ln[5], true)
 				end
@@ -749,10 +750,9 @@ local function PaintTip(s, room, pw)
 			fs:SetJustifyH("LEFT")
 			tip.lines[i] = fs
 		end
-		local text = ln[2] and (ln[1] .. "  |cffcccccc" .. ln[2] .. "|r") or ln[1]
+		local text = ln[2] and (ln[1] .. "  " .. (ln[6] == 0.5 and "|cff808080" or "|cffcccccc") .. ln[2] .. "|r") or ln[1]
 		fs:SetText(text)
-		fs:SetTextColor(ln[3] == 1 and 1 or ln[3], ln[4], ln[5], 1)
-		if ln[2] then fs:SetTextColor(1, 1, 1, 1) end
+		fs:SetTextColor(ln[3], ln[4], ln[5], 1)
 		fs:Show()
 		width = math.max(width, math.ceil(W.Measure(fs)) + 1)
 	end

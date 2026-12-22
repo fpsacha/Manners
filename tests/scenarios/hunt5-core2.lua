@@ -413,7 +413,7 @@ for _, armed in ipairs({ false, true }) do
 			if armed and not text:find("a press still casts", 1, true) then
 				fail(scenario, "an armed prompt unlocked in a fight: " .. text)
 			elseif not armed and (text:find("a press still casts", 1, true)
-				or not text:find("nothing is armed", 1, true)) then
+				or not text:find("a press does nothing", 1, true)) then
 				fail(scenario, "nothing is armed and chat says: " .. text)
 			end
 		end

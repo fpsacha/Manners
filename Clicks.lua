@@ -864,7 +864,8 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	-- for the rest.
 	local how = inferred and SETTLE_INFERENCE[inferred]
 	local landed = not how or (inferred == "selfcast" and not unheard)
-	ShowOutcome(landed and "cast" or "sent", pending.name, how and how.sub, pending.buffKey)
+	ShowOutcome(landed and "cast" or "sent", pending.name,
+		how and how.sub or wasOwed and L["favour returned"] or SpellLabel(spellId), pending.buffKey)
 
 	-- Put back what PostClick wrote, which an error inside the window may have
 	-- rewound; written unconditionally, as what a landed cast leaves behind.

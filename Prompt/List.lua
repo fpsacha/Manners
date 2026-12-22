@@ -5,6 +5,7 @@ local _, ns = ...
 local Prompt = ns.Prompt
 local S, R, lib = Prompt.state, Prompt.regions, Prompt.lib
 local ink, GREYS, SetLine, ReasonColor = lib.ink, lib.GREYS, lib.SetLine, lib.ReasonColor
+local FitRows = lib.FitRows
 
 -- The texture each row's icon wears, so one that has not changed is not set again.
 local painted = {}
@@ -30,6 +31,10 @@ function Prompt:PaintQueue(rows)
 	local p = ns.db.profile.prompt
 	-- A line under the cursor keeps the person it named (Rows.lua, HoldRows).
 	rows = self:HoldRows(rows)
+	-- What the line above says of its person, the prompt's own second line above
+	-- them all: said once, not on every line, so the names stand out. The bar and
+	-- the icon still say it on each.
+	local said = S.current and R.subText:IsShown() and self:ReasonText(S.current) or nil
 	local shown = 0
 	for i, fs in ipairs(R.queueRows) do
 		local row = rows and rows[i]
@@ -48,9 +53,10 @@ function Prompt:PaintQueue(rows)
 		if row then
 			-- The words after the name in the look's own dimmer grey.
 			local text = row.text
-			if row.detail then
+			if row.detail and row.detail ~= said then
 				text = text .. "  " .. (ink.rowReason or GREYS.panel.reason) .. row.detail .. "|r"
 			end
+			said = row.detail or said
 			SetLine(fs, text)
 			local c = ReasonColor(row.reason)
 			R.queueBars[i]:SetVertexColor(c[1], c[2], c[3], 0.9)
@@ -63,6 +69,8 @@ function Prompt:PaintQueue(rows)
 			R.queueBars[i]:Hide()
 		end
 	end
+
+	FitRows(shown)
 
 	-- A look of its own lays the list out itself; then the names as buttons,
 	-- laid on the lines where they now are (Rows.lua).
@@ -82,8 +90,8 @@ function Prompt:PaintQueue(rows)
 		for i, fs in ipairs(R.queueRows) do
 			if i <= shown then
 				fs:ClearAllPoints()
-				fs:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT",
-					S.queueTextX, 4 + (S.queueGap or 0) + (shown - i) * rowHeight)
+				fs:SetPoint("LEFT", R.art, "TOPLEFT",
+					S.queueTextX, 3 + (S.queueGap or 0) + (shown - i + 0.5) * rowHeight)
 			end
 		end
 	end

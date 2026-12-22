@@ -6,7 +6,8 @@ local L = ns.L
 local Prompt = ns.Prompt
 local S, R, lib = Prompt.state, Prompt.regions, Prompt.lib
 local GetTime = _G.GetTime
-local REASON_KEY, RemainingText, OUTCOME_SECONDS = lib.REASON_KEY, lib.RemainingText, lib.OUTCOME_SECONDS
+local REASON_KEY, RemainingText = lib.REASON_KEY, lib.RemainingText
+local OUTCOME_SECONDS, REFUSAL_SECONDS = lib.OUTCOME_SECONDS, lib.REFUSAL_SECONDS
 local Gradient, SetLine, ShowChip, FullEffects = lib.Gradient, lib.SetLine, lib.ShowChip, lib.FullEffects
 
 local function ClassColored(entry, text)
@@ -38,7 +39,8 @@ local function ClassColored(entry, text)
 		return ("%s%s|r"):format(code, text)
 	end
 	-- Dark prompt grounds keep Blizzard's class colour exactly. Readability is
-	-- carried by the look's ground and outline, not by changing the class code.
+	-- carried by the look's ground and outline, not by changing the class code
+	-- (Text.lua, LineFlags: a thin outline where it is under 3 to 1).
 	return string.format("|c%s%s|r", c.colorStr, text)
 end
 
@@ -78,8 +80,9 @@ function Prompt:ReasonText(entry)
 	-- Care for a hunter's pet, or a moment with it (HunterPet.lua).
 	if entry.care or entry.bond then return ns.Beast.Reason(entry) end
 	-- A group cast's second line is what it is and for how many, which no
-	-- reason line the player wrote can say.
-	local group = entry.groupCast
+	-- reason line the player wrote can say. So is that of a press that lands on
+	-- everybody (Refresh.lua, MarkWide).
+	local group = entry.groupCast or entry.wide
 	if group then
 		local missing, low = group.missing or 0, group.low or 0
 		local spell = ns.EntrySpellName(entry)
@@ -181,6 +184,7 @@ function Prompt:ShowOutcome(kind, name, detail, buffKey)
 	if not R.button then return end
 	S.outcomeKind, S.outcomeAt, S.outcomeName, S.outcomeDetail = kind, GetTime(), name, detail
 	S.outcomeBuff = buffKey
+	S.outcomeHold = nil
 	-- A new outcome gets its own wash, even one in the same instant as the last.
 	S.washStamp = nil
 	self:SwapText()
@@ -199,9 +203,24 @@ function Prompt:ShowOutcome(kind, name, detail, buffKey)
 	ns.Guard("prompt outcome paint", Prompt.Refresh, self)
 end
 
+-- A refusal with nobody left to offer (Refresh.lua) stays up long enough to be
+-- read: at OUTCOME_SECONDS, half of it fading, a sentence went by unread. Its own
+-- expiry, as ShowOutcome's; somebody turning up ends it at once (RefreshPanel).
+function Prompt:HoldRefusal()
+	if S.outcomeKind ~= "failed" or S.outcomeHold then return end
+	S.outcomeHold = REFUSAL_SECONDS
+	local gen = outcomeGen
+	if C_Timer and C_Timer.After then
+		C_Timer.After(math.max(0, S.outcomeAt + REFUSAL_SECONDS - GetTime()) + 0.05, function()
+			if gen ~= outcomeGen then return end
+			ns.Guard("prompt refusal expiry", Prompt.Refresh, Prompt)
+		end)
+	end
+end
+
 function Prompt:OutcomeLive()
 	if not S.outcomeKind then return false end
-	if GetTime() - S.outcomeAt <= OUTCOME_SECONDS then return true end
+	if GetTime() - S.outcomeAt <= (S.outcomeHold or OUTCOME_SECONDS) then return true end
 	S.outcomeKind, S.outcomeAt, S.outcomeName, S.outcomeDetail = nil, nil, nil, nil
 	if R.resultFill then R.resultFill:Hide() end
 	self:UngreyIcon()
@@ -236,9 +255,11 @@ function Prompt:MovedOn(top)
 	-- A group cast by whom it lands on and what it is: the entry is a copy of
 	-- one member, and the next press casts the group spell on them all, with
 	-- its reagent.
-	if top.groupCast then
+	self:MarkWide(top, S.pickedFrom)
+	local many = top.groupCast or top.wide
+	if many then
 		ns.addon:Print(L["the prompt has moved on to |cffffffff%s|r -- press again to cast |cffffffff%s|r on them all."]
-			:format(top.groupCast.label or "?", ns.EntrySpellName(top)))
+			:format(many.label or "?", ns.EntrySpellName(top)))
 		return
 	end
 	-- A thank-you (ThankPress.lua): the next press thanks them, and casts nothing.
@@ -289,7 +310,7 @@ function Prompt:PaintOutcome()
 		sub = S.outcomeDetail or L["your spell went out"]
 	elseif cure then
 		lead = own and L["|cff8ce88ccured|r |cffffffffyourself|r"] or L["|cff8ce88ccured|r |cffffffff%s|r"]:format(them)
-		sub = own and L["cast on you"] or L["the game confirmed it"]
+		sub = own and L["cast on you"] or S.outcomeDetail or L["your spell went out"]
 	elseif own then
 		-- [@player] can land nowhere else, so our spell going out is the
 		-- whole answer (Clicks.lua, SettleSelf).
@@ -298,8 +319,9 @@ function Prompt:PaintOutcome()
 	else
 		lead = who and L["|cff8ce88cbuffed|r |cffffffff%s|r"]:format(who)
 			or L["|cff8ce88cbuffed|r |cffffffffthem|r"]
-		-- A shout brings its own line: the game names nobody for one (Clicks.lua).
-		sub = S.outcomeDetail or L["the game confirmed it"]
+		-- What it was to the player: a favour returned, or the spell's name. A shout
+		-- brings its own line: the game names nobody for one (Clicks.lua).
+		sub = S.outcomeDetail or L["your spell went out"]
 	end
 
 	-- A look of its own writes the outcome its way; the count goes as here.
@@ -322,17 +344,25 @@ function Prompt:PaintOutcome()
 	-- lightest for an unconfirmed cast. On Full it rises and fades (PlayWash)
 	-- once per outcome: a repaint of the same outcome touches neither its
 	-- alpha nor its colour. On Calm it is set and left, a fade's worth lighter.
+	local fades = S.dress and S.dress.washFades
+	local function Wash(alpha)
+		if fades then
+			Gradient(R.resultFill, "HORIZONTAL", r, g, b, alpha, r, g, b, 0)
+		else
+			R.resultFill:SetVertexColor(r, g, b, alpha)
+		end
+	end
 	if FullEffects() then
 		if S.washStamp ~= S.outcomeAt or not R.resultFill:IsShown() then
 			S.washStamp = S.outcomeAt
-			R.resultFill:SetVertexColor(r, g, b, 1)
+			Wash(1)
 			R.resultFill:Show()
 			self:PlayWash(S.outcomeKind)
 		end
 	else
 		local wash = (S.outcomeKind == "failed" and 0.15) or (S.outcomeKind == "sent" and 0.14) or 0.20
 		R.washFrame:SetAlpha(1)
-		R.resultFill:SetVertexColor(r, g, b, wash)
+		Wash(wash)
 		R.resultFill:Show()
 	end
 	-- The bezel says it too, where it carries a colour at all: its metal goes
@@ -357,18 +387,18 @@ function Prompt:PaintOutcome()
 	R.countText:SetText("")
 end
 
--- What a branch paints when the fight would not let the prompt go. The two
--- shapes -- inert, or still armed by the fight -- are read off the attribute
--- PostClick warns about, so the two agree. Callers pass whole sentences, not a
--- reason word: a translator needs the sentence the word agrees with.
-function Prompt:PaintHeldInert(whyFrozen, whyInert)
+-- What a branch paints when the fight would not let the prompt go. Whether a
+-- press still casts is the name line's, read off the attribute PostClick warns
+-- about, so the two agree; `why` is the line under it, short enough to be read
+-- whole at a glance in a fight (longer, its end was cut, and the end was what
+-- mattered). A whole sentence, not a reason word: a translator needs the
+-- sentence the word agrees with.
+function Prompt:PaintHeldInert(why)
 	local frozen = R.button:GetAttribute("macrotext1")
-	SetLine(R.nameText, frozen and "|cffff8080" .. L["still armed by the fight"] .. "|r"
+	SetLine(R.nameText, frozen and "|cffff8080" .. L["a press still casts"] .. "|r"
 		or "|cff909098" .. L["nothing to buff"] .. "|r")
 	S.outcomePainted = nil
-	if R.subText:IsShown() then
-		SetLine(R.subText, ("|cffb0b0b0%s|r"):format(frozen and whyFrozen or whyInert))
-	end
+	if R.subText:IsShown() then SetLine(R.subText, "|cffb0b0b0" .. why .. "|r") end
 	-- Every other claim on the panel goes with the name: a count of a queue
 	-- that is not being offered, and the wash of colour from a click that is
 	-- over.
@@ -430,7 +460,8 @@ function Prompt:Paint(entry, extra)
 	if R.subText:IsShown() then SetLine(R.subText, self:ReasonText(entry)) end
 
 	local showCount = p.showCount and extra > 0
-	R.countText:SetText(showCount and tostring(extra) or "")
+	-- With its plus on every look: alone beside a name a 2 could be a rank or a level.
+	R.countText:SetText(showCount and "+" .. extra or "")
 	ShowChip(showCount)
 
 	self:PaintAccent(entry.reason)

@@ -176,7 +176,7 @@ mutate("Commands.lua",
        script=S)
 
 mutate("Commands.lua",
-       "\t{ word = \"move\", group = \"setup\",\n\t\thelp = L[\"open the move mode: drag the prompt, the combat cards and the buttons, then Done\"] },\n",
+       "\t{ word = \"move\", group = \"setup\",\n\t\thelp = L[\"move things on screen: drag the prompt, the combat cards and the buttons, then Save and close\"] },\n",
        "",
        "hunt30-move: /manners move not in the help",
        expect=SLASH, script=S)
@@ -215,7 +215,7 @@ mutate("Options/Window/Window.lua",
 # ------------------------------------------------ the prompt
 # The second line the red warning it was.
 mutate("Prompt/Refresh.lua",
-       "\t\t\tif R.subText:IsShown() then SetLine(R.subText, L[\"Done or Escape locks it\"]) end\n",
+       "\t\t\tif R.subText:IsShown() then SetLine(R.subText, self:LocksLine()) end\n",
        "\t\t\tif R.subText:IsShown() then SetLine(R.subText, \"|cffff8080\" .. L[\"not buffing while unlocked\"] .. \"|r\") end\n",
        "hunt30-move: the unlocked prompt's second line is the red warning",
        expect=LINES + " (luxe)", script=S)

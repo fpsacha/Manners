@@ -6,7 +6,7 @@
 --     only "disabled." / "switched off from the launcher" while the prompt's
 --     secure button still held the macro the fight froze: a keypress goes on
 --     casting /target + /cast at that person until the fight ends (the panel
---     paints "switched off -- a press still casts what the fight froze", the
+--     paints "a press still casts / switched off: it goes after this fight", the
 --     launcher's tooltip says it). The chat line now says it too, with the
 --     launcher's own sentence. /manners lock after an unlock made before the
 --     fight is left alone: "locked." is true, the panel already says the

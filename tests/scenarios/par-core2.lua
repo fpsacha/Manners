@@ -193,13 +193,13 @@ crowd("par-core2: the fight over with nobody left, the second line no longer spe
 	pull(ns)
 	tick(2)
 	local during = tostring(R.subText:GetText())
-	if not during:find("in a fight", 1, true) then fail(scenario, "SKIPPED -- no rota line in the fight: " .. during) return end
+	if not during:find("a press moves on", 1, true) then fail(scenario, "SKIPPED -- no rota line in the fight: " .. during) return end
 	plates({})
 	tick(40)
 	release(ns)
 	tick(1)
 	local after = tostring(R.subText:GetText())
-	if B:IsShown() and after:find("in a fight", 1, true) then
+	if B:IsShown() and after:find("a press moves on", 1, true) then
 		fail(scenario, "after the fight the panel still reads " .. after)
 	end
 end)
@@ -440,7 +440,7 @@ for _, flavour in ipairs({ "camelot", "vanilla", "mainline" }) do
 			ns.addon:Tick()
 		end
 		local sub = tostring(R.subText:GetText())
-		if not sub:find("everybody it began with has had a press", 1, true) then
+		if not sub:find("everybody has had a press", 1, true) then
 			fail(scenario, "after the rota's last press the second line reads " .. sub)
 		end
 		if ns.pendingClick and ns.pendingClick.name and not seen[ns.pendingClick.name] then

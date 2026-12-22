@@ -115,8 +115,8 @@ mutate(FIGHT,
        expect="after the rota's last press the second line reads", script=S)
 
 mutate(REFRESH,
-       "\t\t\t\t\tself:FightRotaDone() and L[\"in a fight -- everybody it began with has had a press\"]\n\t\t\t\t\tor L[",
-       "\t\t\t\t\tL[",
+       "self:FightRotaDone() and L[\"everybody has had a press\"]\n\t\t\t\t\tor L[",
+       "L[",
        "par-core2: the done rota reads as an empty queue",
        expect="after the rota's last press the second line reads", script=S)
 

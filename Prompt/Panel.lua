@@ -839,10 +839,10 @@ function Prompt:ApplyStyleNow()
 	S.ruleStrength = style == "minimal" and 0.6 or 1.0
 
 	-- count chip: sized from the font, so large fonts do not spill out of it;
-	-- at the default 13 it is the old 20 by 14, with 28 reserved.
+	-- at the default 13 it is 24 by 14, with 32 reserved.
 	local countSize = math.max(8, p.fontSize - 3)
-	-- A digit is about half the font's size across: room for four.
-	local chipWidth = countSize * 2
+	-- A digit is six tenths of the font's size across at most: room for three and the plus.
+	local chipWidth = math.ceil(countSize * 2.4)
 	-- Kept inside the panel at the top of the slider, where a chip grown from
 	-- the font would otherwise stand taller than the prompt it is drawn on.
 	local chipHeight = math.min(countSize + 4, math.max(8, p.height - 6))
@@ -906,6 +906,7 @@ function Prompt:ApplyStyleNow()
 	-- Kept for PaintQueue, which re-places the rows when the list hangs above
 	-- and therefore needs the same inset this loop uses.
 	S.queueTextX = rowX
+	S.queueIconW = iconW
 	local rowHeight = p.fontSize + 4
 	local rowCount = math.max(1, p.queueRows or 1)
 	for i, fs in ipairs(R.queueRows) do
@@ -913,10 +914,12 @@ function Prompt:ApplyStyleNow()
 		local x = i <= rowCount and rowX or panelX
 		if S.queueAbove then
 			-- Counted down from the top of the block, so the list reads top to
-			-- bottom.
-			fs:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT", x, 4 + (rowCount - i) * rowHeight)
+			-- bottom. Each line hung by its middle: whatever size it is drawn at
+			-- it stands in the middle of its row, as far from the sheet's one edge
+			-- as the last is from the other.
+			fs:SetPoint("LEFT", R.art, "TOPLEFT", x, 3 + (rowCount - i + 0.5) * rowHeight)
 		else
-			fs:SetPoint("TOPLEFT", R.art, "BOTTOMLEFT", x, -4 - (i - 1) * rowHeight)
+			fs:SetPoint("LEFT", R.art, "BOTTOMLEFT", x, -3 - (i - 0.5) * rowHeight)
 		end
 		-- The font and the colour are StyleText's; the width is the room
 		-- FitLine shrinks a long row into.
@@ -972,7 +975,18 @@ function Prompt:ApplyStyleNow()
 		if paintedX then self:DressPainted(p, dress, paintedX, fontPath, twoLine, countSize, chipWidth) end
 		S.accentPainted = nil
 	end
+	self:PlaceHits(dress)
 	self:Refresh()
+end
+
+-- The ends of a painted bar that hang past the prompt take the click, the drag and
+-- the tooltip as its middle does; without a painting, the prompt's own edges. From
+-- ApplyStyle alone, so never in a fight.
+function Prompt:PlaceHits(look)
+	if not R.button.SetHitRectInsets then return end
+	local art = look and look.paintedArt
+	local g = art and art.on and art.g
+	R.button:SetHitRectInsets(g and -(g.hangL or 0) or 0, g and -(g.hangR or 0) or 0, 0, 0)
 end
 
 -- ApplyStyle for a look from Looks/: the regions only the three looks here
@@ -1017,6 +1031,7 @@ function Prompt:ApplyLook(p, look)
 	local above = QueueGoesAbove()
 	S.queueAbove = above
 	local textX, chipRoom = look:Apply(p, above)
+	self:PlaceHits(look)
 	-- The look lays the rows out itself (PaintQueue); each name's click area
 	-- hangs off the row's own text.
 	self:PlaceRows(p, look)
@@ -1027,6 +1042,14 @@ function Prompt:ApplyLook(p, look)
 	S.accentPainted = nil
 	self:SyncCooldown()
 	self:Refresh()
+end
+
+-- Where a painting's list sheet starts: eight units left of its lines' marks (the
+-- icon, the bar and the gaps between them, as ApplyStyle lays them). From the
+-- socket's edge it hung with its left end empty, a box somebody forgot to fill.
+local function ListLeft(textX)
+	local iconW = S.queueIconW or 0
+	return textX - (iconW > 0 and iconW + 3 or 0) - 15
 end
 
 ---------------------------------------------------------------------------
@@ -1144,14 +1167,16 @@ do
 			local keyL = g.keyX - g.keyW / 2
 			-- Never further right than the framed look always had it, seven in
 			-- from the prompt's edge (a small prompt's painting hangs past it).
-			local chipRight = math.min(keyUp and (keyL - 3) or (g.keyX + chipWidth / 2), p.width - 7)
+			local chipRight = math.min(keyUp and (keyL - 3) or (g.keyX + math.min(chipWidth, g.keyW) / 2), p.width - 7)
 			R.countChip:ClearAllPoints()
 			R.countChip:SetPoint("RIGHT", R.art, "TOPLEFT", chipRight, -g.keyY)
 			-- With the keycap down the words have the well to its end, EDGE_ROOM
-			-- in from the prompt's edge as ever; with it up they stop short of it.
-			local wide = keyUp and (keyL - 4 + EDGE_ROOM) or p.width
-			local room = p.showCount and (wide - (chipRight - chipWidth) + 1) or EDGE_ROOM
-			return setmetatable({ width = wide, bgColor = self.ground }, { __index = p }), g.textX, room
+			-- in from the prompt's edge as ever; with it up they stop short of it
+			-- (fit.edgeRoom, as DressPainted says it: PlaceLines hangs their ends
+			-- from the prompt's edge).
+			fit.edgeRoom = keyUp and math.ceil(p.width - (keyL - 4)) or nil
+			local room = p.showCount and math.ceil(p.width - (chipRight - chipWidth)) + 1 or fit.edgeRoom or EDGE_ROOM
+			return setmetatable({ bgColor = self.ground }, { __index = p }), g.textX, room
 		end
 
 		-- The keycap and its letter: up while a key is bound and Show my key on
@@ -1299,6 +1324,10 @@ do
 			ink.lo, ink.hi = d.ink.lo, hi
 			local w = d.wellColour
 			R.queueBack:SetVertexColor(w[1], w[2], w[3], LIST_ALPHA)
+			for _, t in ipairs({ R.queueBack, R.queueHair }) do
+				t:SetPoint(above and "BOTTOMLEFT" or "TOPLEFT", R.art, above and "TOPLEFT" or "BOTTOMLEFT",
+					math.max(0, ListLeft(g.textX)), 0)
+			end
 			if self.fight then self:Combat(true) else Painted.Tone(self, 1, 1, 1, false) end
 		end
 
@@ -1410,9 +1439,9 @@ function Prompt:DressPainted(p, dress, textX, fontPath, twoLine, countSize, chip
 	-- held further from the ground than the lines.
 	R.countText:SetTextColor(Legible(greys.count[1], greys.count[2], greys.count[3], PAINTED_COUNT_CONTRAST))
 	local qr, qg, qb = Legible(greys.row[1], greys.row[2], greys.row[3], TEXT_CONTRAST)
-	-- The list from the socket's gilt to the right end's, clear of what hangs
+	-- The list from its own marks to the right end's gilt, clear of what hangs
 	-- under (or over) the bar.
-	local x0, x1 = math.max(g.left, g.socketX - g.socketR * 1.35), wellEnd + 0.15 * u
+	local x0, x1 = math.max(g.left, g.socketX - g.socketR * 1.35, ListLeft(textX)), wellEnd + 0.15 * u
 	local below, above = math.max(0, g.y1 - g.H), math.max(0, -g.y0)
 	S.queueGap = math.ceil(above)
 	local gap = S.queueAbove and S.queueGap or math.ceil(below)
@@ -1425,9 +1454,9 @@ function Prompt:DressPainted(p, dress, textX, fontPath, twoLine, countSize, chip
 		fs:SetTextColor(qr, qg, qb, 1)
 		fs:ClearAllPoints()
 		if S.queueAbove then
-			fs:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT", textX, 4 + gap + (rowCount - i) * rowHeight)
+			fs:SetPoint("LEFT", R.art, "TOPLEFT", textX, 3 + gap + (rowCount - i + 0.5) * rowHeight)
 		else
-			fs:SetPoint("TOPLEFT", R.art, "BOTTOMLEFT", textX, -4 - gap - (i - 1) * rowHeight)
+			fs:SetPoint("LEFT", R.art, "BOTTOMLEFT", textX, -3 - gap - (i - 0.5) * rowHeight)
 		end
 		fs:SetWidth(width)
 		fit.room[fs] = width
@@ -1480,7 +1509,7 @@ do
 	local FIGHT_TONE = 0.86
 	-- The smallest the painting's core may be drawn against the prompt's height.
 	local SMALLEST = 0.9
-	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line, paintedIconFill = ICON_FILL }) or nil
+	local Minimal = (d and Painted) and Looks.RegisterDress("minimal", { earlier = line, washFades = true, paintedIconFill = ICON_FILL }) or nil
 
 	local function Box(t, x0, y0, x1, y1)
 		t:ClearAllPoints()
@@ -1536,10 +1565,10 @@ do
 			R.countChip:ClearAllPoints()
 			R.countChip:SetPoint("RIGHT", R.art, "TOPLEFT", chipRight, -g.keyY)
 			-- With the keycap down the words have the pane to its end; with it up
-			-- they stop short of it.
-			local wide = keyUp and (keyL - 4 + EDGE_ROOM) or p.width
-			local room = p.showCount and (wide - (chipRight - chipWidth) + 1) or EDGE_ROOM
-			return setmetatable({ width = wide }, { __index = p }), g.textX, room
+			-- they stop short of it (fit.edgeRoom, as on the framed look).
+			fit.edgeRoom = keyUp and math.ceil(p.width - (keyL - 4)) or nil
+			local room = p.showCount and math.ceil(p.width - (chipRight - chipWidth)) + 1 or fit.edgeRoom or EDGE_ROOM
+			return p, g.textX, room
 		end
 
 		-- The keycap and its letter: up while a key is bound and Show my key on
@@ -1615,7 +1644,10 @@ do
 			R.crackFrame:ClearAllPoints()
 			R.crackFrame:SetPoint("BOTTOMLEFT", R.art, "TOPLEFT", g.textX, -(foot - CRACK_INSET))
 			R.crackFrame:SetPoint("BOTTOMRIGHT", R.art, "TOPLEFT", g.textX + (x1 - g.textX) * (1 - CRACK_END), -(foot - CRACK_INSET))
-			Box(R.resultFill, g.socketX - g.socketR, g.top, x1, g.wellBottom)
+			-- From just before the words, clear of the icon, and running out to
+			-- nothing at its far end (washFades, read in PaintOutcome): a brush
+			-- stroke has no straight edge for it to stop at.
+			Box(R.resultFill, g.textX - 6, g.top + 2, x1, g.wellBottom - 2)
 		end
 
 		function Minimal:Apply(p, above)

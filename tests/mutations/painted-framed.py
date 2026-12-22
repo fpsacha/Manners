@@ -34,8 +34,8 @@ mutate(P,
 # --- the socket, the well and the keycap ---
 
 mutate(P,
-       "\t\t\treturn setmetatable({ width = wide, bgColor = self.ground }, { __index = p }), g.textX, room\n",
-       "\t\t\treturn setmetatable({ width = wide, bgColor = self.ground }, { __index = p }), textX, room\n",
+       "\t\t\treturn setmetatable({ bgColor = self.ground }, { __index = p }), g.textX, room\n",
+       "\t\t\treturn setmetatable({ bgColor = self.ground }, { __index = p }), textX, room\n",
        "painted-framed: the words start where the earlier art had them, not in the well",
        expect="painted-framed: the icon sits in the socket, the words start in the well", script=S)
 
@@ -46,8 +46,8 @@ mutate(P,
        expect="painted-framed: the icon sits in the socket", script=S)
 
 mutate(P,
-       "\t\t\tlocal wide = keyUp and (keyL - 4 + EDGE_ROOM) or p.width\n",
-       "\t\t\tlocal wide = p.width\n",
+       "\t\t\tfit.edgeRoom = keyUp and math.ceil(p.width - (keyL - 4)) or nil\n",
+       "",
        "painted-framed: the words may run under the keycap",
        expect="past the keycap", script=S)
 

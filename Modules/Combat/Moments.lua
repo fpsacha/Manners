@@ -2170,7 +2170,7 @@ function Moments.Preview(quiet, move)
 		return false
 	end
 	if not quiet then
-		Say(move and L["Moving the combat cards: drag them, nudge one with the arrow keys or right-click it to type its place. Press Done or Escape when you are finished. Nothing casts from the preview."]
+		Say(move and L["Moving the combat cards: drag them, nudge one with the arrow keys or right-click it to type its place. Press Save and close when you are finished. Nothing casts from the preview."]
 			or L["Showing the combat prompt. Drag it to move it, and right-click it or press Done moving when you are finished. Nothing casts from the preview."])
 	end
 	moving = move == true

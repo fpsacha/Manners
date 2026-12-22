@@ -1289,6 +1289,8 @@ function Warchief:PaintedPlace(g, p, above)
 		self.rowX = math.max(self.rowX, self.listX0 + 17)
 	end
 	self.listX1 = math.max(self.rowX + 30, keyR + 3)
+	-- Over the bar the socket's frame takes room from its lines: it runs to the banner's end.
+	if above and showIcon then self.listX1 = math.max(self.listX1, g.endX) end
 	local rowWidth = math.max(20, self.listX1 - self.rowX - 9)
 	for _, row in ipairs(kit.rows) do
 		row:SetWidth(rowWidth)

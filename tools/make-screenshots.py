@@ -2121,7 +2121,7 @@ FILM_WAIT, FILM_HOLD = 900, 1100
 # wave is off the panel. It is the state's own time, so this is where
 # the state is built.
 LANDED_AT = 0.20
-LANDED_WORDS = ["buffed Mort Defrette", "the game confirmed it"]
+LANDED_WORDS = ["buffed Mort Defrette", "favour returned"]
 
 # The hero, the first picture anybody browsing sees, is the moment the addon
 # is for, told in three steps down the page: somebody buffed you and is on the

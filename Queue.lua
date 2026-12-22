@@ -2657,6 +2657,7 @@ local function LandsOnParty(entry)
 	return ns.WIDE_CASTS == true and entry.inGroup == true and not entry.groupCast
 		and not buff.alone and not buff.own
 end
+ns.LandsOnParty = LandsOnParty
 
 -- Whether the prompt must let go of this entry for PvP: the last scan held
 -- its person back -- which the prompt, having just scanned, is asking about
@@ -3639,13 +3640,13 @@ function ns.StopOfferingSelf(entry)
 	-- A cure on you (Cures.lua): its own switch goes off, not Myself's.
 	if entry and entry.cure then
 		db.sources.curesSelf = false
-		addon:Print(L["curing you will not be offered any more -- tick %s (%s) to have it back."]
+		addon:Print(L["cures for yourself are off -- switch on %s (%s) to have them back."]
 			:format("|cffffd100" .. L["Cure myself too"] .. "|r", ns.TabName("who.curesSelf")))
 		ns.RepaintOptions()
 		return
 	end
 	db.sources.self = false
-	addon:Print(L["your own buff will not be offered to you any more -- tick %s (%s) to have it back."]
+	addon:Print(L["reminders of your own buffs are off, all of them -- switch on %s (%s) to have them back."]
 		:format("|cffffd100" .. L["Remind me when my own buff is missing"] .. "|r", ns.TabName("who.self")))
 	ns.RepaintOptions()
 end

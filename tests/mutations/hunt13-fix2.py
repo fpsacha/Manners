@@ -138,7 +138,7 @@ mutate("Prompt/Press.lua",
 # ------------------------------------------------ moved
 
 mutate("Prompt/Paint.lua",
-       "\tif top.groupCast then\n\t\tns.addon:Print(L[\"the prompt has moved on to",
+       "\tif many then\n\t\tns.addon:Print(L[\"the prompt has moved on to",
        "\tif false then\n\t\tns.addon:Print(L[\"the prompt has moved on to",
        "fix2: moved on names one member",
        expect="moving on to a group cast named one member", script=S)

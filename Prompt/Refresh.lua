@@ -10,6 +10,7 @@ local HideQueue, Substitute, SetLine, ShowChip = lib.HideQueue, lib.Substitute, 
 local ClearHold, LightFuse, NoteVerdicts, Retired = lib.ClearHold, lib.LightFuse, lib.NoteVerdicts, lib.Retired
 local CursorHolds, ArmingForFight, EMPTY_FUSE_SECONDS = lib.CursorHolds, lib.ArmingForFight, lib.EMPTY_FUSE_SECONDS
 local FullEffects, OutroAlpha, EntryIcon = lib.FullEffects, lib.OutroAlpha, lib.EntryIcon
+local RemainingText = lib.RemainingText
 local ForFight = lib.ForFight
 
 -- Who was last painted on the panel, by name, and why they were on it.
@@ -135,6 +136,52 @@ do
 	end
 end
 
+-- Who else in the queue one press on `top` lands on (a shout; on Mists and
+-- retail any buff on a group member), as [name] = true, or nil: they are not
+-- listed or counted, since no press of theirs comes. Kept on the entry as
+-- `covers`, whatever it is on the prompt for, so that Home and the launcher count
+-- as the prompt does (Options/Shared.lua, Options/Launcher.lua).
+-- Only the person a press is aimed at was named, and three more counted behind
+-- them. So a group's reminder says the group: kept on the entry as `wide`, in a
+-- group cast's own terms (GroupBuffs.lua: missing, low, label,
+-- members), and the group named in the person's place, unless they are on the
+-- prompt for a reason of their own (they buffed you, they are your target).
+-- Counted are the ones read as missing it or running out, as the line says; with
+-- nothing read of the one aimed at, the prompt goes on naming them. A buff of your
+-- class alone: not a resurrection, a cure or a favour, which are for one person.
+function Prompt:MarkWide(top, queue)
+	top.covers = nil
+	if top.wide then top.wide, top.display = nil, nil end
+	if not (top.buff and ns.LandsOnParty(top) and ns.FindBuff(ns.caps.class, top.buff.key)) then return nil end
+	local covers, names, missing, low = nil, {}, 0, 0
+	local function Count(entry)
+		if RemainingText(entry.remaining) then
+			low = low + 1
+		elseif entry.known == false then
+			missing = missing + 1
+		end
+	end
+	for _, entry in ipairs(queue or {}) do
+		if entry.name ~= top.name and entry.inGroup and not entry.groupCast
+			and entry.reason ~= "self" and entry.ranged ~= false
+			and entry.buff and entry.buff.key == top.buff.key then
+			covers = covers or {}
+			covers[entry.name] = true
+			names[#names + 1] = entry.name
+			Count(entry)
+		end
+	end
+	top.covers = covers
+	if top.reason ~= "group" or not (covers or top.buff.selfCast) then return covers end
+	if top.known ~= false and not RemainingText(top.remaining) then return covers end
+	Count(top)
+	local inRaid = ns.plain(IsInRaid and IsInRaid()) == true
+	top.wide = { members = names, missing = missing, low = low,
+		label = not inRaid and L["your party"] or ns.PARTY_IS_SUBGROUP and L["your group"] or L["your raid"] }
+	top.display = not inRaid and L["Your party"] or ns.PARTY_IS_SUBGROUP and L["Your group"] or L["Your raid"]
+	return covers
+end
+
 function Prompt:RefreshPanel()
 	local db = ns.db.profile
 	if not db then return end
@@ -166,12 +213,15 @@ function Prompt:RefreshPanel()
 		-- SPELLS_CHANGED can land mid-fight, and the panel cannot come down
 		-- then.
 		if not SetPanelShown(false) then
-			self:PaintHeldInert(
-				L["nothing this character can cast -- a press still casts what the fight froze"],
-				L["nothing this character can cast -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["it goes after this fight"])
 		end
 		return
 	end
+
+	-- A preview gives way at the pull, options window open or not: the fight
+	-- keeps what this pass leaves, and that was a mock-up with nothing on the
+	-- button, over people who were waiting.
+	if S.testMode and ArmingForFight() then self:ExitTest(nil, true) end
 
 	if S.testMode then
 		-- While the options window is open the clock is pushed on and somebody
@@ -229,8 +279,7 @@ function Prompt:RefreshPanel()
 		ClearHold()
 		-- In a fight the macro under the name could not be cleared; say so.
 		if not SetPanelShown(false) then
-			self:PaintHeldInert(L["switched off -- a press still casts what the fight froze"],
-				L["switched off -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["switched off: it goes after this fight"])
 		end
 		return
 	end
@@ -247,7 +296,7 @@ function Prompt:RefreshPanel()
 			-- red warning this used to be said something was wrong, and
 			-- nothing is. "not buffing while unlocked" is the tooltip's
 			-- (Button.lua).
-			if R.subText:IsShown() then SetLine(R.subText, L["Done or Escape locks it"]) end
+			if R.subText:IsShown() then SetLine(R.subText, self:LocksLine()) end
 			ShowChip(false)
 			R.countText:SetText("")
 			R.resultFill:Hide()
@@ -257,8 +306,7 @@ function Prompt:RefreshPanel()
 		else
 			-- "Drag to move" is refused in a fight too (OnDragStart gives up on
 			-- lockdown), so say what the panel is instead.
-			self:PaintHeldInert(L["unlocked -- a press still casts what the fight froze"],
-				L["unlocked -- nothing armed, and the panel cannot go"])
+			self:PaintHeldInert(L["drag it after this fight"])
 		end
 		return
 	end
@@ -315,10 +363,13 @@ function Prompt:RefreshPanel()
 					local at, of = self:FightRotaAt()
 					-- With the prompt's key lent to the fight key (Combat module) a
 					-- press no longer steps the round: a click does.
-					local moves = ns.FightKey and ns.FightKey:Taken() and L["in a fight -- %d of %d, a click moves on"]
-						or L["in a fight -- %d of %d, a press moves on"]
+					local moves = ns.FightKey and ns.FightKey:Taken() and L["%d of %d -- a click moves on"]
+						or L["%d of %d -- a press moves on"]
+					-- A round of one is over after its press. With no round (a
+					-- shout, Buff the group in turn off) the button keeps this cast.
 					SetLine(R.subText, "|cffb0b0b0" .. (at and of > 1 and moves:format(at, of)
-						or L["held -- in combat"]) .. "|r")
+						or at and L["in a fight -- one press left"]
+						or L["in a fight -- every press casts it"]) .. "|r")
 					-- For the fuse after the fight, which keeps the panel as
 					-- it stands: this line is the fight's alone.
 					S.fightLine = true
@@ -337,9 +388,8 @@ function Prompt:RefreshPanel()
 				-- empty button.
 				-- Or the fight's rota went round once and the button casts nothing
 				-- now (Fight.lua): said as such, not as an empty queue.
-				self:PaintHeldInert(L["held -- a press still casts what the fight froze"],
-					self:FightRotaDone() and L["in a fight -- everybody it began with has had a press"]
-					or L["held -- nothing armed, and the panel cannot go"])
+				self:PaintHeldInert(self:FightRotaDone() and L["everybody has had a press"]
+					or L["it goes after this fight"])
 			end
 		end
 		-- Feared, charmed or asleep with Will of the Forsaken ready
@@ -381,7 +431,10 @@ function Prompt:RefreshPanel()
 		-- clickable for the person it names.
 		local retired = Retired(S.current, now)
 
-		if self:OutcomeLive() then
+		-- Not on the pull's own pass: nothing could take the panel down again
+		-- until the fight ended, an empty box over it once the words were read.
+		self:HoldRefusal()
+		if self:OutcomeLive() and not ArmingForFight() then
 			-- The click is what empties the queue, so its confirmation nearly
 			-- always lands here. Disarmed: PostClick files nothing without a
 			-- current entry, so the button is inert for the half second it
@@ -393,8 +446,8 @@ function Prompt:RefreshPanel()
 			self:PaintOutcome()
 			lastTop = nil
 			ClearHold()
-			-- Nobody left: fade over the second half of the confirmation. The
-			-- hide is still the repaint the outcome's own timer asks for.
+			-- Nobody left: fade as its time runs out. The hide is still the
+			-- repaint the outcome's own timer asks for.
 			if FullEffects() then
 				self.outroWanted = true
 				self:PlayOutro(S.outcomeAt)
@@ -437,18 +490,22 @@ function Prompt:RefreshPanel()
 		return
 	end
 	S.emptyAt = nil
+	-- Somebody to offer: a refusal held for want of anybody has had its time.
+	S.outcomeHold = nil
 
 	-- Who else is waiting, which of them are listed, and whether the pick is in
 	-- the queue: counted, not read off queue order, because the pick is not
 	-- always queue[1] (ties keep the current one; a held one may be absent).
+	-- Nor anybody the press on the pick lands on too (MarkWide).
 	local rows, others, inQueue = {}, 0, false
 	local wanted = (p.showQueue and p.queueRows) or 0
+	local covers = self:MarkWide(top, queue)
 	for _, entry in ipairs(queue) do
 		if entry.name == top.name then
 			-- The queue's own entry, not merely the name: a paint of the copy
 			-- the hold kept is never a paint from the queue.
 			inQueue = inQueue or entry == top
-		else
+		elseif not (covers and covers[entry.name]) then
 			others = others + 1
 			if #rows < wanted then
 				-- The name and the words apart: PaintQueue colours the words
@@ -477,7 +534,9 @@ function Prompt:RefreshPanel()
 	if Prompt.armedForFight == true and not InCombatLockdown() then S.fightQueue = queue end
 
 	local wasHidden = not R.button:IsShown()
-	local isNew = top.name ~= lastTop
+	-- One cast for the group is the same offer whoever of them it is aimed at.
+	local offered = top.wide and "\0" .. top.buff.key or top.name
+	local isNew = offered ~= lastTop
 	if isNew then
 		ns.Trail("prompt", ("on the prompt: %s, %s"):format(tostring(top.buff and top.buff.key),
 			tostring(top.reason)), top.name)
@@ -485,7 +544,7 @@ function Prompt:RefreshPanel()
 	-- The moment somebody becomes owed, which includes a passer-by already on
 	-- the panel who then buffs you.
 	local becameOwed = top.reason == "owed" and (isNew or lastTopReason ~= "owed")
-	lastTop = top.name
+	lastTop = offered
 	lastTopReason = top.reason
 	-- Narrower again: the favour itself was only just done, keyed on the debt's
 	-- own stamp. A favour first seen while somebody else was on the panel is

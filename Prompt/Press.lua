@@ -401,6 +401,10 @@ local function OnPreClick(self, mouseButton, down)
 		for _, candidate in ipairs(queue) do
 			if candidate.name == named then fresh = candidate break end
 		end
+		-- "Your party" is on the panel, and a press on any of them is that press.
+		local wide = S.current and S.current.wide and S.current.name == named and top.inGroup
+			and top.buff and top.buff.key == S.current.buff.key and ns.LandsOnParty(top)
+		if not fresh and wide then fresh = top end
 		if not fresh then
 			Prompt:MovedOn(top)
 			return
@@ -518,7 +522,7 @@ local function OnPostClick(self, mouseButton, down)
 		if couldCast and db and db.verbose and InCombatLockdown() and armedText
 			and not (lastStaleAt and (now - lastStaleAt) < 0.25) then
 			lastStaleAt = now
-			ns.addon:Print(L["|cffff8080that may still have cast|r -- the prompt cannot be disarmed in combat, and nothing was recorded for it."])
+			ns.addon:Print(L["|cffff8080that press may still have cast|r -- the prompt keeps its last cast until the fight ends, and nothing was recorded for it."])
 		end
 		return
 	end
@@ -577,7 +581,10 @@ local function OnPostClick(self, mouseButton, down)
 		if ns.Courtesy and ns.Courtesy.Skipped then ns.Courtesy.Skipped(victim) end
 		-- A group cast on the panel: the skip is of the whole party, or the
 		-- cast re-forms around the next of them on the next scan.
-		local group = S.current and S.current.name == victim and S.current.groupCast and S.current or nil
+		-- So is a press that lands on everybody (Refresh.lua, MarkWide).
+		local group = S.current and S.current.name == victim and (S.current.groupCast or S.current.wide)
+			and S.current or nil
+		local label = group and (group.groupCast or group.wide).label
 		if group and ns.SkipGroupCast then ns.SkipGroupCast(group) end
 		-- The prompt's pulse is about the prompt's person, not a row's.
 		if not S.isRow then Prompt:StopAttention() end
@@ -603,7 +610,7 @@ local function OnPostClick(self, mouseButton, down)
 			-- skipped.
 			ns.PutOnNeverList(victim)
 			if group and db and db.verbose then
-				ns.addon:Print(L["The rest of %s is skipped for now."]:format(group.groupCast.label or "?"))
+				ns.addon:Print(L["The rest of %s is skipped for now."]:format(label or "?"))
 			end
 			return
 		end
@@ -626,7 +633,7 @@ local function OnPostClick(self, mouseButton, down)
 				or ownKey and L["skipping |cffffffff%s|r for now."]:format(L["You"])
 				or L["skipping all your own buffs for now."])
 		elseif frozenOnThem or (db and db.verbose) then
-			local shown = (group and group.groupCast.label)
+			local shown = label
 				or (S.current and S.current.name == victim and S.current.short)
 				or (ns.ShortName and ns.ShortName(victim)) or victim
 			ns.addon:Print((frozenOnThem

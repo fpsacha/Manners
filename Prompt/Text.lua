@@ -138,7 +138,7 @@ end
 -- to where it draws it larger than the player's own (nil: four fifths of its
 -- base).
 local fit = { path = nil, flags = "", base = {}, size = {}, room = {}, drawn = {}, width = 0, textX = 0,
-	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {}, least = {} }
+	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {}, least = {}, flagged = {} }
 
 -- Cyrillic on a client that writes in Latin letters. A name from a player
 -- whose client writes in Russian is in Cyrillic, and the faces a western
@@ -210,6 +210,24 @@ local function SafeFont(fs, path, size, flags)
 	end
 end
 
+-- The outline the name is drawn with: the look's own, or a thin one where a class
+-- colour, kept exactly on a dark ground, is too near it to be read (a death
+-- knight's red on red cloth). By the text, so a verdict over the name has none.
+-- Judged once per colour on a ground; a painting sets its ground after the words.
+local thin, thinOn = {}, nil
+local function LineFlags(fs, text)
+	if fs ~= R.nameText or fit.flat or fit.flags ~= "" or not ink.light or type(text) ~= "string" then return fit.flags end
+	if thinOn ~= ink.lo then thin, thinOn = {}, ink.lo end
+	local a, r, g, b = text:match("|c(%x%x)(%x%x)(%x%x)(%x%x)")
+	if not a then return fit.flags end
+	local code = a .. r .. g .. b
+	if thin[code] == nil then
+		thin[code] = StandardClassCode(a, r, g, b)
+			and Contrast(tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255) < 3
+	end
+	return thin[code] and "OUTLINE" or fit.flags
+end
+
 -- A line too long for its room is drawn up to a fifth smaller before the
 -- client cuts it: German runs a third longer than English, and a list row
 -- with a long name and a long spell name is longer still. A list row has a
@@ -226,12 +244,16 @@ local function FitLine(fs, text)
 	-- In the line's Cyrillic cut when it holds Cyrillic (CYRILLIC_FACE), read
 	-- from the font string when the caller did not say what it holds.
 	local path = FaceFor(fit.paths[fs] or fit.path, ReadableText(fs, text))
+	local flags = LineFlags(fs, ReadableText(fs, text))
+	-- Another outline is another font: its size forgotten, it is set again below.
+	if (fit.flagged[fs] or fit.flags) ~= flags then fit.size[fs] = nil end
+	fit.flagged[fs] = flags
 	local room = fit.room[fs] or math.max(MIN_ROOM, fit.width - (fit.left or fit.textX) - (fit.right or EDGE_ROOM))
 	local memo = text ~= nil and fit.memo[fs] or nil
 	if memo and memo.text == text and memo.room == room and memo.base == base
-		and memo.path == path and memo.flags == fit.flags then
+		and memo.path == path and memo.flags == flags then
 		if fit.size[fs] ~= memo.size or fit.face[fs] ~= path then
-			SafeFont(fs, path, memo.size, fit.flags)
+			SafeFont(fs, path, memo.size, flags)
 			fit.size[fs], fit.face[fs] = memo.size, path
 		end
 		fit.drawn[fs] = memo.width
@@ -239,7 +261,7 @@ local function FitLine(fs, text)
 		return
 	end
 	if fit.size[fs] ~= base or fit.face[fs] ~= path then
-		SafeFont(fs, path, base, fit.flags)
+		SafeFont(fs, path, base, flags)
 		fit.size[fs], fit.face[fs] = base, path
 	end
 	local least = fit.least[fs] or math.max(7, math.floor(base * 0.8 + 0.5))
@@ -252,7 +274,7 @@ local function FitLine(fs, text)
 		measured = true
 		if w <= room + 0.5 then break end
 		size = size - 1
-		SafeFont(fs, path, size, fit.flags)
+		SafeFont(fs, path, size, flags)
 		w = nil
 	end
 	fit.size[fs] = size
@@ -265,12 +287,34 @@ local function FitLine(fs, text)
 			memo = {}
 			fit.memo[fs] = memo
 		end
-		memo.text, memo.room, memo.base, memo.path, memo.flags = text, room, base, path, fit.flags
-		memo.size, memo.width = size, w
+		memo.text, memo.room, memo.base, memo.path, memo.flags = text, room, base, path, flags
+		memo.size, memo.width, memo.own = size, w, size
 	else
 		fit.memo[fs] = nil
 	end
 	if S.activeLook then S.activeLook:Fitted(fs) end
+end
+
+-- The list's lines in one size, the smallest any of them needs (`shown` of them
+-- are up): each fitted alone, a short name stood taller than a long one, as if it
+-- mattered more. Each line's own size is kept beside it, so the list grows back
+-- once the long one has gone, and one that has not changed sets no font.
+local function FitRows(shown)
+	local least
+	for i = 1, shown do
+		local fs = R.queueRows[i]
+		local memo = fit.memo[fs]
+		local own = memo and memo.own or fit.size[fs]
+		if own and (not least or own < least) then least = own end
+	end
+	for i = 1, shown do
+		local fs = R.queueRows[i]
+		if least and fit.size[fs] ~= least then
+			SafeFont(fs, fit.face[fs] or fit.path, least, fit.flags)
+			fit.size[fs] = least
+			if fit.memo[fs] then fit.memo[fs].size = least end
+		end
+	end
 end
 
 -- The one way text goes onto the name and the reason line: its colours made
@@ -438,6 +482,7 @@ local function StyleText(p, style, fontPath, textX, chipRoom, twoLine, countSize
 	fit.lineInset = math.max(8, math.floor((tall - p.fontSize - subSize - math.max(5, p.fontSize * 0.4)) / 2))
 	fit.base[R.nameText], fit.base[R.subText] = p.fontSize, subSize
 	fit.size, fit.memo, fit.face, fit.least = {}, {}, {}, {}
+	fit.flagged, fit.flat = {}, flat
 	SafeFont(R.nameText, fontPath, p.fontSize, outline)
 	SafeFont(R.subText, fontPath, subSize, outline)
 	fit.size[R.nameText], fit.size[R.subText] = p.fontSize, subSize
@@ -508,5 +553,5 @@ end
 lib.ink, lib.fit, lib.GREYS = ink, fit, GREYS
 lib.EDGE_ROOM, lib.TEXT_CONTRAST = EDGE_ROOM, TEXT_CONTRAST
 lib.Legible, lib.TextWidth, lib.FitLine, lib.SetLine = Legible, TextWidth, FitLine, SetLine
-lib.FaceFor = FaceFor
+lib.FaceFor, lib.FitRows = FaceFor, FitRows
 lib.ShowChip, lib.StyleText = ShowChip, StyleText

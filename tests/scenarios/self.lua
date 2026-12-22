@@ -181,7 +181,7 @@ do
 		if not tip:find("Casts |cffffffffArcane Intellect|r on you.", 1, true) or tip:find("Targets", 1, true) then
 			fail(scenario, "the tooltip does not say it is cast on you: " .. tip)
 		end
-		if not tip:find("Shift-right-click to stop offering you your own buff.", 1, true) then
+		if not tip:find("Shift-right-click to turn off all reminders of your own buffs.", 1, true) then
 			fail(scenario, "the tooltip does not say what shift-right-click does to you: " .. tip)
 		end
 	end)
@@ -916,7 +916,7 @@ do
 		if #ns.NeverList() > 0 then
 			fail(scenario, "shift-right-click put " .. ns.NeverList()[1] .. " on the never-offer list")
 		end
-		if not said():find("your own buff will not be offered to you any more", 1, true) then
+		if not said():find("reminders of your own buffs are off, all of them -- switch on ", 1, true) then
 			fail(scenario, "nothing says how to have your own buff back: " .. flat(said()))
 		end
 	end)

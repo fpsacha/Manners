@@ -27,8 +27,8 @@ mutate(P,
        expect="painted-minimal: the pieces follow the prompt's size", script=S)
 
 mutate(P,
-       "\t\t\treturn setmetatable({ width = wide }, { __index = p }), g.textX, room\n",
-       "\t\t\treturn setmetatable({ width = wide }, { __index = p }), textX, room\n",
+       "\t\t\treturn p, g.textX, room\n",
+       "\t\t\treturn p, textX, room\n",
        "painted-minimal: the words laid where Minimal always started them, off the pane",
        expect="painted-minimal: the icon sits in the socket, the words start on the pane", script=S)
 

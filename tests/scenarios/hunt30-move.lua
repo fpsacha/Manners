@@ -355,7 +355,7 @@ do
 			if option.name ~= "Move" then fail(scenario, "it reads " .. tostring(option.name)) end
 			option.func({})
 			if p.locked ~= false then fail(scenario, "the button did not open the move") end
-			if not option.desc({}):find("Done or Escape brings you back here", 1, true) then
+			if not option.desc({}):find("Save and close, or Escape, ends the move", 1, true) then
 				fail(scenario, "its tooltip reads " .. option.desc({}))
 			end
 			ns.addon:HandleSlash("lock")
@@ -455,7 +455,7 @@ for _, look in ipairs(LOOKS) do
 		if not name:find("Drag to move", 1, true) then fail(scenario, "the first line reads " .. name) end
 		-- Read as the eye does: a look that sets its second line in capitals,
 		-- letter-spaced or not, still says it.
-		if not sub:lower():gsub("%s+", ""):find("doneorescapelocksit", 1, true) then
+		if not sub:lower():gsub("%s+", ""):find("saveandcloselocksit", 1, true) then
 			fail(scenario, "the second line reads " .. sub)
 		end
 		if sub:find("not buffing", 1, true) or sub:lower():find("|cffff8080", 1, true) then
@@ -464,7 +464,7 @@ for _, look in ipairs(LOOKS) do
 		-- Locked again, the person comes back and the line goes.
 		ns.addon:HandleSlash("lock")
 		ns.addon:Tick()
-		if tostring(R.subText:GetText()):find("Done or Escape", 1, true) then
+		if tostring(R.subText:GetText()):find("Save and close", 1, true) then
 			fail(scenario, "the second line stayed after locking")
 		end
 	end)
@@ -491,7 +491,7 @@ do
 			ns.addon:HandleSlash("unlock")
 			ns.addon:Tick()
 			button.scripts.OnEnter(button)
-			for _, want in ipairs({ "Drag to move", "Done or Escape locks it", "not buffing while unlocked" }) do
+			for _, want in ipairs({ "Drag to move", "Save and close locks it", "not buffing while unlocked" }) do
 				if not tip():find(want, 1, true) then
 					fail(scenario, ("the tooltip does not say %q: %s"):format(want, (tip():gsub("\n", " / "))))
 				end

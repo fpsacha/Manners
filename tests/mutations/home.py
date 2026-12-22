@@ -37,8 +37,8 @@ mutate("Options/Shared.lua",
        expect=CARD, script=S)
 
 mutate("Options/Shared.lua",
-       "\t\tif entry.name ~= state.entry.name then\n\t\t\tlocal label = WAITING",
-       "\t\tif true then\n\t\t\tlocal label = WAITING",
+       "\t\tif entry.name ~= state.entry.name and not (state",
+       "\t\tif not (state",
        "home: the line under the card counts the person on the prompt too",
        expect=CARD, script=S)
 

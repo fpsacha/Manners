@@ -250,7 +250,7 @@ R.states = {
 		boot(ns, OWED)
 		owe(ns, ANNA)
 		tick(ns)
-		ns.Prompt:ShowOutcome("cast", ANNA)
+		ns.Prompt:ShowOutcome("cast", ANNA, ns.L["favour returned"])
 		FrameTree.settle()
 	end },
 	{ key = "leaving", title = "After the last buff", at = 0.48, setup = function(ns)
@@ -262,7 +262,7 @@ R.states = {
 		-- empty and the panel is on its way down.
 		ns.BlockPerson(ANNA)
 		wipe(ns.owed)
-		ns.Prompt:ShowOutcome("cast", ANNA)
+		ns.Prompt:ShowOutcome("cast", ANNA, ns.L["favour returned"])
 		FrameTree.settle()
 	end },
 	{ key = "calm", title = "A buff that landed, Effects: Calm", at = 0.28, setup = function(ns)
@@ -270,7 +270,7 @@ R.states = {
 		ns.db.profile.prompt.effects = "calm"
 		owe(ns, ANNA)
 		tick(ns)
-		ns.Prompt:ShowOutcome("cast", ANNA)
+		ns.Prompt:ShowOutcome("cast", ANNA, ns.L["favour returned"])
 		FrameTree.settle()
 	end },
 	{ key = "sent", title = "Sent, unconfirmed", at = 0.15, setup = function(ns)
@@ -542,7 +542,7 @@ R.states = {
 		ns.Prompt:ApplyStyle()
 		owe(ns, ANNA)
 		tick(ns)
-		ns.Prompt:ShowOutcome("cast", ANNA)
+		ns.Prompt:ShowOutcome("cast", ANNA, ns.L["favour returned"])
 		FrameTree.settle()
 	end },
 	-- 13 pt at 40 tall: two lines on glass, so two lines here as well.

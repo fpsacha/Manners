@@ -188,6 +188,8 @@ local S = {
 	-- about, and the game's own words where it had any.
 	outcomeKind = nil,
 	outcomeAt = nil,
+	-- How long it stays where that is not OUTCOME_SECONDS (HoldRefusal).
+	outcomeHold = nil,
 	outcomeName = nil,
 	outcomeDetail = nil,
 	-- The buff the press was for, where it is known: a right-click under the
@@ -208,6 +210,8 @@ local S = {
 	-- prompt come back through it.
 	queueAbove = nil,
 	queueTextX = 0,
+	-- How wide the icon on each of its lines is drawn (0: none).
+	queueIconW = 0,
 	-- Whether the panel colour is dark enough for the reason line to carry a tint
 	-- of the reason colour. On a light panel a tinted grey loses its contrast.
 	tintSub = nil,
@@ -233,8 +237,12 @@ Prompt.state, Prompt.regions, Prompt.lib = S, R, lib
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
--- How long a click's outcome sits over the panel.
+-- How long a click's outcome sits over the panel, and how long a refusal does
+-- with nobody else waiting: it says why in a sentence, and there is nobody it
+-- keeps off the panel. And the fade a prompt leaves with, the last of either.
 local OUTCOME_SECONDS = 0.6
+local REFUSAL_SECONDS = 2
+local OUTRO_SECONDS = 0.3
 
 -- Amber for a favour returned, the case worth noticing; the others stay quiet.
 -- Picked to survive the commonest colour blindness: target and group differ in
@@ -522,6 +530,7 @@ end
 local WARM_WHITE = { 1.00, 0.94, 0.80 }
 
 lib.WHITE, lib.OUTCOME_SECONDS = WHITE, OUTCOME_SECONDS
+lib.REFUSAL_SECONDS, lib.OUTRO_SECONDS = REFUSAL_SECONDS, OUTRO_SECONDS
 lib.REASON_KEY, lib.ReasonColor, lib.RemainingText = REASON_KEY, ReasonColor, RemainingText
 lib.Gradient, lib.Solid, lib.Try, lib.unpackColor = Gradient, Solid, Try, unpackColor
 lib.Halo, lib.PlaceHalo, lib.PaintHalo = Halo, PlaceHalo, PaintHalo

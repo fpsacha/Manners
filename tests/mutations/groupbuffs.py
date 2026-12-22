@@ -122,8 +122,8 @@ mutate("GroupBuffs.lua",
 
 # ------------------------------------------------ the prompt
 mutate("Prompt/Paint.lua",
-       "\tlocal group = entry.groupCast\n\tif group then\n",
-       "\tlocal group = entry.groupCast\n\tif false then\n",
+       "\tlocal group = entry.groupCast or entry.wide\n\tif group then\n",
+       "\tlocal group = entry.wide\n\tif group then\n",
        "groupbuffs: the second line is a person's",
        expect="the panel does not name the party and the count", script=S)
 mutate("Prompt/Macro.lua",
@@ -321,12 +321,12 @@ mutate("GroupBuffs.lua",
        "groupbuffs: skipping a group cast blocks nobody",
        expect="offers of Arcane Intellect came straight back after skipping the party", script=S)
 mutate("Prompt/Press.lua",
-       "\t\t\tlocal shown = (group and group.groupCast.label)\n\t\t\t\tor ",
+       "\t\t\tlocal shown = label\n\t\t\t\tor ",
        "\t\t\tlocal shown = ",
        "groupbuffs: the skip line names the anchor",
        expect="chat does not say the party was skipped", script=S)
 mutate("Prompt/Press.lua",
-       "\t\t\t\tns.addon:Print(L[\"The rest of %s is skipped for now.\"]:format(group.groupCast.label or \"?\"))\n",
+       "\t\t\t\tns.addon:Print(L[\"The rest of %s is skipped for now.\"]:format(label or \"?\"))\n",
        "",
        "groupbuffs: never on a group cast says nothing of the rest",
        expect="chat does not say the rest were skipped", script=S)

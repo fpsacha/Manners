@@ -282,8 +282,8 @@ mutate("Options/Shared.lua", "\tlocal queue = prompt.state and prompt.state.pick
        "ux-redesign: the right-now line builds a queue every paint",
        expect="ux-redesign: the pages say who is on the prompt right now", script=S)
 
-mutate("Options/Shared.lua", "\t\tif entry.name ~= showing.name then others = others + 1 end\n",
-       "\t\tothers = others + 1\n",
+mutate("Options/Shared.lua", "\t\tif entry.name ~= showing.name and not (showing.covers and",
+       "\t\tif not (showing.covers and",
        "ux-redesign: the one on the prompt counted as waiting",
        expect="ux-redesign: the pages say who is on the prompt right now", script=S)
 

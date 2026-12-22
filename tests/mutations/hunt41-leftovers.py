@@ -44,7 +44,7 @@ mutate("Core.lua",
 # ------------------------------------------------ 2: the fitted line
 
 KEY = "\tif memo and memo.text == text and memo.room == room and memo.base == base\n"
-KEY2 = "\t\tand memo.path == path and memo.flags == fit.flags then\n"
+KEY2 = "\t\tand memo.path == path and memo.flags == flags then\n"
 FREE = P + "an unchanged line that had to shrink costs no font call on a repaint"
 
 # Every repaint measures again.
@@ -64,7 +64,7 @@ mutate("Prompt/Text.lua", KEY, "\tif memo and memo.text == text and memo.room ==
        "hunt41-leftovers: the fit does not depend on the base size", expect=FREE, script=S)
 
 # The face is not part of the key.
-mutate("Prompt/Text.lua", KEY2, "\t\tand memo.flags == fit.flags then\n",
+mutate("Prompt/Text.lua", KEY2, "\t\tand memo.flags == flags then\n",
        "hunt41-leftovers: the fit does not depend on the face", expect=FREE, script=S)
 
 # The outline is not part of the key.
@@ -175,8 +175,8 @@ mutate("Options/Window/Window.lua",
 # The restyle of the three built-in looks hides the chip and the count and
 # leaves the repaint that brings them back to the next scan.
 mutate("Prompt/Panel.lua",
-       "\t\tS.accentPainted = nil\n\tend\n\tself:Refresh()\nend\n",
-       "\t\tS.accentPainted = nil\n\tend\nend\n",
+       "\tself:PlaceHits(dress)\n\tself:Refresh()\nend\n",
+       "\tself:PlaceHits(dress)\nend\n",
        "hunt41-leftovers: a restyle of a built-in look repaints nobody",
        expect=P + "glass: a restyle with the count chip up brings the count back", script=S)
 

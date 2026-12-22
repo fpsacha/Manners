@@ -704,10 +704,10 @@ withTree("Toast keeps the name on a German client's outcome", ANNA, function(ns,
 	end
 	ns.Prompt:ShowOutcome("cast", "Anna Aim")
 	local name = tostring(r.name:GetText())
-	if name:find("Anna", 1, true) ~= 1 or name:find(ns.L["the game confirmed it"], 1, true) then
+	if name:find("Anna", 1, true) ~= 1 or name:find(ns.L["your spell went out"], 1, true) then
 		fail(scenario, "a landed buff on a German client rewrote the name line: " .. name)
 	end
-	if r.sub:GetText() == "buffed" or r.sub:GetText() ~= ns.L["the game confirmed it"] then
+	if r.sub:GetText() == "buffed" or r.sub:GetText() ~= ns.L["your spell went out"] then
 		fail(scenario, "a German client's verdict is not the translated second line: " .. tostring(r.sub:GetText()))
 	end
 	Mock.advance(3)
