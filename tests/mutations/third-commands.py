@@ -117,3 +117,35 @@ mutate(C, "ipairs(raw == \"0\" and { \"dampenFoe\", \"amplifyFoe\", \"barrierFoe
        "ipairs({}) do\n",
        "third-commands: an older string's enemy switch is lost",
        expect=OLDER, script=S)
+
+# ------------------------------------------------------------- the greeting
+NEW = "third-commands: a new character with an armor of his own"
+mutate(C, "\tlocal learn = not force and ns.FirstBuffToLearn()\n",
+       "\tlocal learn = not force and not ns.CanCastAnything() and ns.FirstBuffToLearn()\n",
+       "third-commands: a new mage is promised passers-by he cannot buff",
+       expect=NEW, script=S)
+mutate(C, "\t\t\taddon:Print((ns.OwnBuffsLive()\n",
+       "\t\t\taddon:Print((false\n",
+       "third-commands: a new mage is told nothing starts before the trainer",
+       expect=NEW, script=S)
+mutate("Core.lua", "\t\telseif ns.FirstBuffToLearn() then\n",
+       "\t\telseif false then\n",
+       "third-commands: every login says a new character has nothing",
+       expect=NEW, script=S)
+READY = "third-commands: another character on settings already made"
+mutate(C, "\tlocal settled = not force and profile.firstRun ~= \"pending\"\n",
+       "\tlocal settled = false\n",
+       "third-commands: every new character hears the whole tour",
+       expect=READY, script=S)
+mutate(C, "\tlocal settled = not force and profile.firstRun ~= \"pending\"\n",
+       "\tlocal settled = profile.firstRun ~= \"pending\"\n",
+       "third-commands: /manners welcome explains nothing on settings already made",
+       expect=READY, script=S)
+mutate(C, "\t\tif who.owed and who.group then\n\t\t\taddon:Print(who.strangers\n",
+       "\t\tif true then\n\t\t\taddon:Print(true\n",
+       "third-commands: strangers promised with only people who buff you on",
+       expect=READY, script=S)
+mutate(C, "\t\t\taddon:Print(who.owed and not who.strangers\n",
+       "\t\t\taddon:Print(true\n",
+       "third-commands: favours promised with People who buff me off",
+       expect=READY, script=S)

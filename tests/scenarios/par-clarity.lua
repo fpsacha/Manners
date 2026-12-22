@@ -439,8 +439,8 @@ local function login(ns)
 	for _ = 1, 4 do Mock.runTimers(1) end
 end
 
-local TOUR = "puts anybody who buffs you"
-local WAITS = "from your class trainer"
+local TOUR = "shows a small prompt when somebody buffs you"
+local WAITS = "says hello properly then"
 
 do
 	local scenario = "par-clarity: a new character's greeting waits for the first buff"

@@ -101,8 +101,8 @@ mutate("Speech.lua",
        "plates-cta: the tooltip leaves out the enemy nameplates",
        expect=F + "one click turns on both", script=S)
 mutate("Commands.lua",
-       "\t\t\tlocal line = plates == \"fights\"\n",
-       "\t\t\tlocal line = false\n",
+       "\t\t\taddon:Print((plates == \"fights\"\n",
+       "\t\t\taddon:Print((false\n",
        "plates-cta: the greeting calls them off",
        expect=F + "every line says so", script=S)
 mutate("Options/Launcher.lua",

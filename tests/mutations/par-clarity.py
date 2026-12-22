@@ -120,8 +120,8 @@ mutate("Options/Window/Layout.lua",
 # ------------------------------------------------------------ the greeting (Commands.lua)
 
 mutate("Commands.lua",
-       "\tif not force and not nothingToGive and not ownOnly and caps.hasClassBuffs and not caps.anyKnown\n",
-       "\tif false and not nothingToGive and not ownOnly and caps.hasClassBuffs and not caps.anyKnown\n",
+       "\tif learn then\n",
+       "\tif false then\n",
        "par-clarity: the tour spent on a character that can cast nothing",
        expect="the tour is spent on a character that can cast nothing", script=S)
 

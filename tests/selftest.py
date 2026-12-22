@@ -3243,7 +3243,7 @@ mutate("Commands.lua",
 # profile is shared across the account, so that alt never touched the switch and
 # has no way to know a setting is why nothing appears.
 mutate("Commands.lua",
-       "\tif addon.db.profile and not addon.db.profile.enabled and not offSaid then",
+       "\tif not profile.enabled and not offSaid then",
        "\tif false then",
        "a greeting that hides the off switch",
        expect="a greeting on a switched-off profile",
@@ -3777,8 +3777,8 @@ mutate("Core.lua",
 
 # And the greeting saying it again, one line under the login line.
 mutate("Commands.lua",
-       "\tif addon.db.profile and not addon.db.profile.enabled and not offSaid then",
-       "\tif addon.db.profile and not addon.db.profile.enabled then",
+       "\tif not profile.enabled and not offSaid then",
+       "\tif not profile.enabled then",
        "switched off said twice at a first login",
        expect="said it is switched off 2 times",
        script="runscenarios.py")
@@ -4469,13 +4469,11 @@ mutate("Options/Launcher.lua",
        expect="the tooltip does not say why a rogue sees no prompt",
        script="runscenarios.py")
 
-# The greeting sending the player to a Game Menu entry this client lacks.
+# The greeting naming a page the key's box is not on.
 mutate("Commands.lua",
-       " puts a macro on your cursor for your bars, or bind a key under Options > Keybindings >"
-       " Manners.\"])\n",
-       " puts a macro on your cursor for your bars, or bind a key under Game Menu > Key Bindings >"
-       " Manners.\"])\n",
-       "greeting names the Game Menu key bindings",
+       "L[\"The prompt's key\"] .. \"|r\", ns.TabName(\"general.bindKey\")))\n",
+       "L[\"The prompt's key\"] .. \"|r\", ns.TabName(\"who.owed\")))\n",
+       "greeting names the wrong page for the prompt's key",
        expect="the key binding is where the greeting says",
        script="runscenarios.py")
 

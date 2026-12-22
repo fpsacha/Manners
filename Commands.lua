@@ -370,6 +370,23 @@ ns.NO_CLASS_BUFFS = L["this class has no buffs to cast on other players."]
 -- greeting, which is when the chat frame is there to read it.
 local waitedThisSession = false
 
+-- The first buff for others the trainer has for a character that knows none
+-- yet, by its name; nil once one is known, for a class with none, and for one
+-- whose every buff is a talent and may never be learned. Not one ticked on by
+-- choice, nor a talent, while there is another.
+function ns.FirstBuffToLearn()
+	if not caps.hasClassBuffs or caps.anyKnown or ns.OnlyTalentBuffs() then return nil end
+	local buffs = ns.GetClassBuffs(caps.class) or {}
+	local first = buffs[1]
+	for _, buff in ipairs(buffs) do
+		if not (buff.optIn or buff.talent) then
+			first = buff
+			break
+		end
+	end
+	return first and ns.BuffName(first) or nil
+end
+
 -- Returns true once it has said its piece, false while it is still waiting
 -- (for a probe answer, or a fight to end). `force` is /manners welcome;
 -- `offSaid` is the login line having just said the profile is switched off.
@@ -407,28 +424,21 @@ function ns.Welcome(force, offSaid)
 	end
 
 	-- A brand-new character with a buff for others still to learn from the
-	-- trainer (a priest's Fortitude at level 1, a paladin's blessing at 4),
-	-- nothing of its own up and nothing else to cast: the tour would promise a
-	-- prompt that cannot come yet. One line says when it will, and the greeting
-	-- waits for the spell (`welcomeWaits`): the probe after SPELLS_CHANGED
-	-- brings it, once (the wrap below). Not for a class whose every buff is a
-	-- talent, which may never learn one and is told so further down.
-	if not force and not nothingToGive and not ownOnly and caps.hasClassBuffs and not caps.anyKnown
-		and not ns.OnlyTalentBuffs() and not ns.CanCastAnything() then
+	-- trainer (a priest's Fortitude, a paladin's blessing at 4, a warlock's
+	-- Unending Breath at 16): the tour would promise a prompt for other people
+	-- that cannot come yet, whatever else he can cast already. One line says
+	-- when it will, and what there is until then, and the greeting waits for
+	-- the spell (`welcomeWaits`): the probe after SPELLS_CHANGED brings it,
+	-- once (the wrap below).
+	local learn = not force and ns.FirstBuffToLearn()
+	if learn then
 		waitedThisSession = true
 		if not store.welcomeWaits then
 			store.welcomeWaits = true
-			-- The first the trainer has: not one ticked on by choice, nor a talent.
-			local buffs = ns.GetClassBuffs(caps.class) or {}
-			local first = buffs[1]
-			for _, buff in ipairs(buffs) do
-				if not (buff.optIn or buff.talent) then
-					first = buff
-					break
-				end
-			end
-			addon:Print(L["|cffffd100Manners|r is installed. It starts once you learn |cffffd100%s|r from your class trainer, and says hello properly then."]
-				:format(first and ns.BuffName(first) or "?"))
+			addon:Print((ns.OwnBuffsLive()
+				and L["|cffffd100Manners|r reminds you of your own buffs for now, on a small prompt you click. It starts returning buffs once you learn |cffffd100%s|r from your class trainer, and says hello then."]
+				or L["|cffffd100Manners|r is installed. It starts once you learn |cffffd100%s|r from your class trainer, and says hello properly then."])
+				:format(learn))
 		end
 		return true
 	end
@@ -448,10 +458,11 @@ function ns.Welcome(force, offSaid)
 	if nothingToGive then
 		-- No preview and no macro for a class that can never fill the prompt.
 		addon:Print(L["|cffffd100Manners|r is installed, but this class has no buffs to cast on other players."])
-		addon:Print(L["It is still worth keeping for an alt that does -- it will say hello again there."])
+		addon:Print(L["It can still thank people who buff you (%s) and remind you of your own buffs (%s): both are pages in the options, |cffffd100/manners|r."]
+			:format("|cffffd100" .. L["Words and emotes"] .. "|r", "|cffffd100" .. L["My own buffs"] .. "|r"))
 		-- What it can do for such a class (Ask.lua), and where the switch is.
 		addon:Print((ns.AskLive and ns.AskLive() and L["With %s on, the prompt comes up when somebody could give you a buff you are missing, and a press asks them for it."]
-			or L["It can also ask other players for a buff you are missing, one polite line at a press: tick %s in the options (|cffffd100/manners|r)."])
+			or L["It can also ask other players for a buff you are missing, one polite line at a press: switch on %s in the options."])
 			:format("|cffffd100" .. L["Ask people for a buff I'm missing"] .. "|r"))
 		return true
 	end
@@ -484,13 +495,19 @@ function ns.Welcome(force, offSaid)
 		return true
 	end
 
+	-- Another character on settings the player has made already (Quick setup
+	-- answered or skipped, or a profile from before it): what is news here is
+	-- said, and not the whole tour, nor its sample of the prompt.
+	local profile = addon.db.profile
+	local settled = not force and profile.firstRun ~= "pending"
+
 	-- A class whose buffs reach only the party has no passer-by to offer to,
 	-- and one with nothing for anybody else has only itself.
 	if ownOnly then
-		addon:Print(L["|cffffd100Manners|r puts your own buffs on a small prompt when none of them is up -- your class has none for other players. Clicking the prompt casts it on you."])
+		addon:Print(L["|cffffd100Manners|r reminds you of your own buffs: when one is missing, a small prompt offers it, and a click casts it on you. Your class has none for other players."])
 	elseif othersOff then
 		-- Your spells for others all switched off, and yours still offered.
-		addon:Print(L["|cffffd100Manners|r puts your own buffs on a small prompt when none of them is up; nothing is offered to anybody else: %s. Clicking the prompt casts it on you."]
+		addon:Print(L["|cffffd100Manners|r reminds you of your own buffs: when one is missing, a small prompt offers it, and a click casts it on you. Nothing is offered to anybody else: %s."]
 			:format(ns.NothingToCast()))
 	elseif ns.OnlyOneTarget() then
 		-- One person can have it, so it is not offered to anybody in the group
@@ -502,40 +519,57 @@ function ns.Welcome(force, offSaid)
 	elseif ns.OnlyReachesGroup() then
 		local buff = ns.ResolveBuff(true)
 		if buff then
-			addon:Print(L["|cffffd100Manners|r puts anybody in your group who is missing your |cffffd100%s|r -- or who has just buffed you -- on a small prompt. Clicking the prompt casts it."]
+			addon:Print(L["|cffffd100Manners|r shows a small prompt when somebody in your group is missing your |cffffd100%s|r, or has just buffed you. One click on it casts it."]
 				:format(ns.BuffName(buff)))
 		else
-			addon:Print(L["|cffffd100Manners|r puts anybody in your group who is missing your |cffffd100buff|r -- or who has just buffed you -- on a small prompt. Clicking the prompt casts it."])
+			addon:Print(L["|cffffd100Manners|r shows a small prompt when somebody in your group is missing your buff, or has just buffed you. One click on it casts it."])
 		end
+	elseif settled then
+		addon:Print(L["|cffffd100Manners|r is ready on this character, with the settings you chose. |cffffd100/manners welcome|r explains it again."])
 	else
-		addon:Print(L["|cffffd100Manners|r puts anybody who buffs you -- and any stranger nearby who is missing one of yours -- on a small prompt. Clicking the prompt buffs them."])
+		-- Whom it offers to is Buffs I give and People, so only what they say now.
+		local who = profile.sources
+		if who.owed and who.group then
+			addon:Print(who.strangers
+				and L["|cffffd100Manners|r shows a small prompt when somebody buffs you, and when somebody in your group or a passer-by is missing your buff. One click on it buffs them."]
+				or L["|cffffd100Manners|r shows a small prompt when somebody buffs you, and when somebody in your group is missing your buff. One click on it buffs them."])
+		else
+			addon:Print(who.owed and not who.strangers
+				and L["|cffffd100Manners|r shows a small prompt when somebody buffs you. One click on it buffs them back."]
+				or L["|cffffd100Manners|r shows a small prompt when there is somebody to buff. One click on it buffs them."])
+		end
 		-- That promise rests on the game's friendly nameplates, off in a fresh
 		-- install: without one a stranger has no token, and a buff from them
 		-- or a passer-by missing yours never reaches the prompt (Favours.lua,
-		-- Sight). Said right under it, with the button that turns them on.
-		local plates = ns.FriendlyPlatesOff()
+		-- Sight). Said right under it, with the button that turns them on. With
+		-- passers-by off Home has that button for a line that names it alone.
+		local plates = (who.owed or who.strangers) and ns.FriendlyPlatesOff()
 		if plates then
-			local line = plates == "fights"
-				and L["|cffff8080Your nameplates only show in a fight|r, so out of one Manners cannot tell who a stranger is: a passer-by who buffs you, or who is missing your buff, never comes up on the prompt. %s on %s (|cffffd100/manners|r) shows them all the time."]
-				or L["|cffff8080Friendly nameplates are off|r, so Manners cannot tell who a stranger is: a passer-by who buffs you, or who is missing your buff, never comes up on the prompt. %s on %s (|cffffd100/manners|r) turns them on."]
-			addon:Print(line:format("|cffffd100" .. ns.PlatesButton() .. "|r", ns.TabName("general.startShowPlates")))
+			ns.platesPointed = ns.platesPointed or not who.strangers
+			addon:Print((plates == "fights"
+				and L["|cffff8080Your nameplates only show in a fight|r, so out of one Manners cannot see who passes by or who buffed you."]
+				or L["|cffff8080Friendly nameplates are off|r, so Manners cannot see who passes by or who buffed you."])
+				.. " " .. ns.PlatesHow("general.startShowPlates"))
 		end
 	end
-	addon:Print(L["A click on the prompt is all it takes. For a key instead: |cffffd100/manners macro|r or |cffffd100Put Manners on an action bar|r in the options puts a macro on your cursor for your bars, or bind a key under Options > Keybindings > Manners."])
+	if not settled then
+		addon:Print(L["To use a key instead, set %s on %s (|cffffd100/manners|r), or type |cffffd100/manners macro|r and drop the macro on an action bar."]
+			:format("|cffffd100" .. L["The prompt's key"] .. "|r", ns.TabName("general.bindKey")))
+	end
 
 	-- Switched off (perhaps by another character, on the shared profile): name
 	-- the setting, unless the login line said so one line above.
-	if addon.db.profile and not addon.db.profile.enabled and not offSaid then
+	if not profile.enabled and not offSaid then
 		addon:Print(L["|cffff8080It is switched off on this profile|r, so no prompt will appear -- |cffffd100/manners on|r when you want it."])
 	end
+	if settled then return true end
 
 	-- Point at whichever panel will be on screen: somebody real already queued,
 	-- or the preview. Only somebody who can really be on the panel counts:
 	-- switched off, unlocked or snoozed, the queue fills but the button shows no
 	-- one, and the preview runs in all three.
 	local queued = 0
-	local profile = addon.db.profile
-	if profile and profile.enabled and profile.prompt.locked and not ns.SnoozeLeft() then
+	if profile.enabled and profile.prompt.locked and not ns.SnoozeLeft() then
 		local ok, list = pcall(ns.BuildQueue)
 		if ok and type(list) == "table" then queued = #list end
 	end

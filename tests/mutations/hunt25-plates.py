@@ -192,16 +192,16 @@ mutate("Prompt/Press.lua",
 
 # The line naming another tab for the button.
 mutate("Prompt/Press.lua",
-       "\"|r\", ns.TabName(\"who.strangersShowPlates\")))\n\t\telse\n",
-       "\"|r\", L[\"What I say\"]))\n\t\telse\n",
+       "ns.PlatesHow(\"who.strangersShowPlates\"))\n\t\telse\n",
+       "ns.PlatesHow(\"click.showPlates\"))\n\t\telse\n",
        "plates line names the wrong tab",
        expect=NAMED,
        script="runscenarios.py")
 
 # The line not naming the button.
-mutate("Prompt/Press.lua",
-       "plates:format(\"|cffffd100\" .. ns.PlatesButton() .. \"|r\", ns.TabName(\"who.strangersShowPlates\")))\n",
-       "plates:format(\"|cffffd100\" .. L[\"Who to buff\"] .. \"|r\", ns.TabName(\"who.strangersShowPlates\")))\n",
+mutate("Speech.lua",
+       "press %s on %s.\"]:format(\"|cffffd100\" .. ns.PlatesButton() .. \"|r\",\n",
+       "press %s on %s.\"]:format(\"|cffffd100\" .. L[\"Who to buff\"] .. \"|r\",\n",
        "plates line does not name the button",
        expect=NAMED,
        script="runscenarios.py")

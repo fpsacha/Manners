@@ -100,22 +100,22 @@ function ns.NothingToGiveHint(unnamed)
 	if told >= UNNAMED_SESSIONS then return false end
 	hints.nothing = told + 1
 	if unnamed and db.profile.prompt.thankUnseen ~= true then
-		ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. %s and %s, both on %s (|cffffd100/manners|r), thank them instead."]:format(
+		ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. To thank them instead, type |cffffd100/manners|r and switch on %s and %s (%s)."]:format(
 			"|cffffd100" .. L["/thank people who buff me"] .. "|r",
 			"|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
 			"|cffffd100" .. ns.TabName("click.thankEmote") .. "|r"))
 		return true
 	end
-	ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. %s on %s (|cffffd100/manners|r) thanks them instead."]:format(
+	ns.addon:Print(L["Somebody buffed you, but this character knows no buff to give back. To thank them instead, type |cffffd100/manners|r and switch on %s (%s)."]:format(
 		"|cffffd100" .. L["/thank people who buff me"] .. "|r",
 		"|cffffd100" .. ns.TabName("click.thankEmote") .. "|r"))
 	return true
 end
 
 -- Friendly nameplates on, but shown only in a fight: both lines below say that
--- one instead, which names the same button (Speech.lua, ns.PlatesButton).
+-- one instead. The button follows either (Speech.lua, ns.PlatesHow).
 local function FightsLine()
-	return L["Manners could not tell who buffed you: your nameplates only show in a fight. %s on %s (|cffffd100/manners|r) shows them all the time."]
+	return L["Manners could not tell who buffed you: your nameplates only show in a fight."]
 end
 
 -- The line names what can be done: the nameplates, and, for a player who
@@ -143,27 +143,24 @@ function ns.UnnamedBuffHint(unseen)
 	platesSaid = true
 	-- Start's button is there once a line has named it (Options/Start.lua, platesHidden).
 	ns.platesPointed = true
-	local plates = "|cffffd100" .. ns.PlatesButton() .. "|r"
-	local start = "|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"
+	local how = " " .. ns.PlatesHow("general.startShowPlates")
 	if off == "fights" then
-		ns.addon:Print(FightsLine():format(plates, start))
+		ns.addon:Print(FightsLine() .. how)
 		return true
 	end
 	local prompt = type(db.profile.prompt) == "table" and db.profile.prompt or {}
 	-- With Ask me before thanking on (ThankPress.lua) the emote waits for a press.
 	if prompt.thankEmote == true and prompt.thankUnseen == true and unseen == true and prompt.thankAsk == true then
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. The prompt offers to thank them with your emote, but Manners cannot buff them back: %s on %s (|cffffd100/manners|r) turns them on."]:format(
-			plates, start))
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. The prompt offers to thank them with your emote, but Manners cannot buff them back."] .. how)
 	elseif prompt.thankEmote == true and prompt.thankUnseen == true and unseen == true then
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. Manners thanks them with your emote where it may, but cannot buff them back: %s on %s (|cffffd100/manners|r) turns them on."]:format(
-			plates, start))
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. Manners thanks them with your emote where it may, but cannot buff them back."] .. how)
 	elseif prompt.thankEmote == true and prompt.thankUnseen ~= true then
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so Manners cannot buff them back or thank them. %s on %s (|cffffd100/manners|r) turns them on, or %s on %s thanks them with your emote all the same."]:format(
-			plates, start, "|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so Manners cannot buff them back or thank them."] .. how
+			.. " " .. L["To thank them all the same, switch on %s (%s)."]:format(
+			"|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
 			"|cffffd100" .. ns.TabName("click.thankUnseen") .. "|r"))
 	else
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so Manners cannot buff them back. %s on %s (|cffffd100/manners|r) turns them on."]:format(
-			plates, start))
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so Manners cannot buff them back."] .. how)
 	end
 	return true
 end
@@ -200,10 +197,8 @@ function ns.UnmatchedBuffHint(_, seen)
 		if platesSaid then return false end
 		ns.platesPointed = true
 		local line = off == "fights" and FightsLine()
-			or L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say. %s on %s (|cffffd100/manners|r) turns them on."]
-		ns.addon:Print(line:format(
-			"|cffffd100" .. ns.PlatesButton() .. "|r",
-			"|cffffd100" .. ns.TabName("general.startShowPlates") .. "|r"))
+			or L["Manners could not tell who buffed you: friendly nameplates are off, so the game does not say."]
+		ns.addon:Print(line .. " " .. ns.PlatesHow("general.startShowPlates"))
 		return true
 	end
 	ns.addon:Print(L["Manners could not tell who buffed you this time: they were out of sight, or more than one person could have cast it. There is nothing you need to switch on."])

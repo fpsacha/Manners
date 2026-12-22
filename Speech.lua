@@ -794,6 +794,13 @@ do
 		return ns.FriendlyPlatesOff() == "fights" and L["Always show nameplates"] or L["Show friendly nameplates"]
 	end
 
+	-- How they are turned on, a sentence of its own after any that says they are
+	-- off: the button by its name, on the page `path` is on.
+	function ns.PlatesHow(path)
+		return L["Type |cffffd100/manners|r and press %s on %s."]:format("|cffffd100" .. ns.PlatesButton() .. "|r",
+			"|cffffd100" .. ns.TabName(path) .. "|r")
+	end
+
 	function ns.PlatesButtonDesc()
 		return ns.PlatesOnlyInFights()
 			and L["This turns on the game's own Always Show Nameplates, so enemy nameplates show out of a fight as well. You can turn it off again under Nameplates in the game's options."]
@@ -824,8 +831,8 @@ do
 		if not off then return end
 		said = true
 		local line = off == "fights"
-			and L["a line was left out: your nameplates only show in a fight, so Manners cannot tell whether a stranger is in range to hear you. %s (%s) shows them all the time."]
-			or L["a line was left out: with friendly nameplates off, Manners cannot tell whether a stranger is in range to hear you. %s (%s) turns them on."]
-		addon:Print(line:format("|cffffd100" .. ns.PlatesButton() .. "|r", ns.TabName("click.showPlates")))
+			and L["a line was left out: your nameplates only show in a fight, so Manners cannot tell whether a stranger is in range to hear you."]
+			or L["a line was left out: with friendly nameplates off, Manners cannot tell whether a stranger is in range to hear you."]
+		addon:Print(line .. " " .. ns.PlatesHow("click.showPlates"))
 	end
 end

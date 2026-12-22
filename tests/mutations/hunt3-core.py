@@ -108,8 +108,8 @@ mutate("Commands.lua",
 
 # core-8: the greeting counting the queue through a snooze.
 mutate("Commands.lua",
-       "\tif profile and profile.enabled and profile.prompt.locked and not ns.SnoozeLeft() then\n",
-       "\tif profile and profile.enabled and profile.prompt.locked then\n",
+       "\tif profile.enabled and profile.prompt.locked and not ns.SnoozeLeft() then\n",
+       "\tif profile.enabled and profile.prompt.locked then\n",
        "greeting ignores the snooze",
        expect="core: the greeting does not point at a snoozed prompt",
        script="runscenarios.py")

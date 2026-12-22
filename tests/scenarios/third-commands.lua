@@ -398,3 +398,103 @@ do
 		if not parsed or parsed.unknown ~= 1 then fail(scenario, "a newer version's setting is not counted") end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- the greeting
+---------------------------------------------------------------------------
+
+-- A character whose spellbook holds `known` alone, logged in; the greeting's
+-- two seconds over. Everything said since the world was ready.
+local function login(ns, known)
+	local knows = function(id) return known[id] == true end
+	rawset(_G, "IsSpellKnown", knows)
+	rawset(_G, "IsPlayerSpell", knows)
+	return tostring(H.firstLogin(ns))
+end
+local BOOK = { IsSpellKnown = _G.IsSpellKnown, IsPlayerSpell = _G.IsPlayerSpell }
+
+for _, case in ipairs({
+	-- Frost Armor (168) and Demon Skin (687) come with the character; the
+	-- buffs for others are the trainer's.
+	{ "a mage", "MAGE", 168, 1459, "Arcane Intellect" },
+	{ "a warlock", "WARLOCK", 687, 5697, "Unending Breath" },
+}) do
+	local scenario = "third-commands: a new character with an armor of his own hears what he waits for, and the greeting comes with the spell (" .. case[1] .. ")"
+	swapped(scenario, BOOK, function()
+		Mock.sv = {}
+		Mock.class = case[2]
+		local known = { [case[3]] = true }
+		local ns = load(scenario)
+		if not ns then return end
+		local text = login(ns, known)
+		if ns.caps.anyKnown then fail(scenario, "SETUP: he knows a buff for others") return end
+		if not text:find("reminds you of your own buffs for now", 1, true) or not text:find(case[5], 1, true) then
+			fail(scenario, "it does not say what it waits for: " .. text)
+		end
+		if text:find("passer-by", 1, true) or text:find("One click on it buffs them", 1, true) then
+			fail(scenario, "he is promised people he cannot buff: " .. text)
+		end
+		if text:find("nothing is offered to anybody else", 1, true) or not text:find("until you learn |cffffd100" .. case[5], 1, true) then
+			fail(scenario, "the login line reads: " .. text)
+		end
+		if ns.db.char.welcomed or ns.Prompt:InTest() then fail(scenario, "the one greeting is spent") end
+		-- The trainer.
+		known[case[4]] = true
+		Mock.advance(10)
+		Mock.printed = {}
+		H.withEmptyPrompt(function() ns.addon:SPELLS_CHANGED() end)
+		text = said()
+		if not (text:find("You have learned |cffffd100" .. case[5], 1, true) and text:find("shows a small prompt when somebody buffs you", 1, true)) then
+			fail(scenario, "the spell is learned, and it says: " .. text)
+		end
+	end)
+end
+
+do
+	local scenario = "third-commands: another character on settings already made gets one line and no sample"
+	for _, state in ipairs({ "answered", "skipped", "existing", "pending" }) do
+		swapped(scenario, BOOK, function()
+			Mock.sv = {}
+			if not H.savedProfile(scenario, function(profile)
+				profile.firstRun = state
+				profile.sources.group, profile.sources.strangers = false, false
+			end) then return end
+			local ns = load(scenario)
+			if not ns then return end
+			local text = login(ns, { [1459] = true })
+			local tour = state == "pending"
+			if ns.db.char.welcomed ~= true then fail(scenario, state .. ": he was not greeted") end
+			if (text:find("is ready on this character, with the settings you chose", 1, true) == nil) ~= tour then
+				fail(scenario, state .. ": " .. text)
+			end
+			if (text:find("/manners macro", 1, true) ~= nil) ~= tour or ns.Prompt:InTest() ~= tour then
+				fail(scenario, state .. (tour and ": no tour" or ": the whole tour again") .. ": " .. text)
+			end
+			-- Only people who buff me: nobody else is promised, there or asked for.
+			ns.Prompt:ExitTest()
+			Mock.printed = {}
+			H.withEmptyPrompt(function() ns.addon:HandleSlash("welcome") end)
+			text = said()
+			if text:find("passer-by", 1, true) or text:find("in your group", 1, true)
+				or not text:find("One click on it buffs them back.", 1, true) then
+				fail(scenario, state .. ": /manners welcome promises: " .. text)
+			end
+			-- And with his group on as well, not the passers-by.
+			ns.db.profile.sources.group = true
+			ns.Prompt:ExitTest()
+			Mock.printed = {}
+			H.withEmptyPrompt(function() ns.addon:HandleSlash("welcome") end)
+			if said():find("passer-by", 1, true) or not said():find("somebody in your group is missing your buff", 1, true) then
+				fail(scenario, state .. ": with the group on, /manners welcome says: " .. said())
+			end
+			-- Favours off: it does not say it answers them.
+			ns.db.profile.sources.owed = false
+			ns.Prompt:ExitTest()
+			Mock.printed = {}
+			H.withEmptyPrompt(function() ns.addon:HandleSlash("welcome") end)
+			if said():find("when somebody buffs you", 1, true) then
+				fail(scenario, state .. ": with People who buff me off it says: " .. said())
+			end
+		end)
+	end
+end

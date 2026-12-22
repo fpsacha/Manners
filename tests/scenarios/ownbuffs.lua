@@ -1259,7 +1259,7 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again))
-		if not login:find("watching your own buffs; nothing is offered to anybody else: no buff learned.", 1, true) then
+		if not login:find("reminding you of your own buffs until you learn |cffffd100Unending Breath|r.", 1, true) then
 			fail(scenario, "the login line tells a warlock with only Demon Skin " .. flat(login))
 		end
 	end)
@@ -1283,7 +1283,8 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again))
-		if not login:find("puts your own buffs on a small prompt when none of them is up; " .. off, 1, true)
+		if not login:find("reminds you of your own buffs: when one is missing, a small prompt offers it", 1, true)
+			or not login:find("Nothing is offered to anybody else: every spell you know is switched off", 1, true)
 			or login:find("nothing will be offered to anybody", 1, true) then
 			fail(scenario, "the greeting tells a mage with her Intellect switched off " .. flat(login))
 		end
