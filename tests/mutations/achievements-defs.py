@@ -24,7 +24,7 @@ _m(DEFS, "for _, key in ipairs(keys) do\n		if not about[key] then return \"guest
    "a class has its pair without the buffs it is about", D + "the goals go by what the class has (mainline PRIEST call_guest)")
 _m(DEFS, "vanilla = 6, tbc = 7", "vanilla = 7, tbc = 7", "Classic Era asks for a class the faction has not",
    _LIST + "vanilla)")
-_m(DEFS, "if not one.talent then\n", "if true then\n", "a collection asks for a talent's buff",
+_m(DEFS, "if not (one.talent or one.otherRace) then\n", "if not one.otherRace then\n", "a collection asks for a talent's buff",
    D + "the goals go by what the class has (vanilla PALADIN call_paladin)")
 _m(DEFS, 'return has.families > 1 and has.calling ~= "paladin" end', "return has.families > 1 end",
    "a paladin is paid twice for his blessings", D + "the goals go by what the class has (camelot PALADIN gifts)")

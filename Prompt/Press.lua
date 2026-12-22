@@ -810,20 +810,26 @@ local function OnPostClick(self, mouseButton, down)
 	-- group the scan offered the same buff, and did not measure out of reach,
 	-- is settled with them as a shout's hearers are: a press on yourself lands on
 	-- them too. Not a buff that lands on its target alone (yours alone included),
-	-- nobody on an overruled reading.
+	-- nobody on an overruled reading. Which of them are pets ("My group's pets
+	-- too") goes with them: a pet is covered as anybody is, and is no gift.
 	local cast = S.current.buff
 	if ns.WIDE_CASTS and S.current.inGroup and not stale and cast and not cast.selfCast and not cast.alone
 		and not cast.own and not S.current.cure and not S.current.groupCast then
-		local names
+		local names, pets
 		for _, entry in ipairs(S.pickedFrom or {}) do
 			if entry.name ~= S.current.name and entry.inGroup and entry.ranged ~= false
 				and entry.reason ~= "self" and not entry.groupCast
 				and entry.buff and entry.buff.key == cast.key then
 				names = names or {}
 				names[#names + 1] = entry.name
+				if entry.pet then
+					pets = pets or {}
+					pets[entry.name] = true
+				end
 			end
 		end
-		ns.pendingClick.wideMembers = names
+		ns.pendingClick.wideMembers, ns.pendingClick.widePets = names, pets
+		ns.pendingClick.wideWants = names and ns.WideCastWants(cast) or nil
 	end
 	SnapshotPressDebts(ns.pendingClick)
 	-- Everybody the group cast covers waits out the same cooldown as the

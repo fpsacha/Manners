@@ -80,6 +80,13 @@ local function ToCard(b)
 	if b.def and A.GoTo then A.GoTo(b.def) end
 end
 
+-- What this week's goal waits for, where its switch is off; the words are on the page.
+local function WeekTip(b)
+	local waits = b.needs and A.SwitchWords(b.needs)
+	if not waits then return false end
+	GameTooltip:AddLine(waits, 1, 1, 1, true)
+end
+
 local function SealTip(b)
 	local season = b.season
 	if not season then return false end
@@ -108,6 +115,8 @@ end
 -- One of this week's three: its kind's emblem, what to do, a bar and the count.
 local function WeekGoal(f)
 	local b = CreateFrame("Frame", nil, f)
+	b:EnableMouse(true)
+	Art.Later(b, WeekTip)
 	b.emblem = b:CreateTexture(nil, "ARTWORK")
 	b.emblem:SetSize(30, 30)
 	b.emblem:SetPoint("TOPLEFT", b, "TOPLEFT", 0, -2)
@@ -270,7 +279,6 @@ local function BuildStanding(row)
 	row.recentTitle = W.Text(f, T.fonts.label, T.ink)
 	row.recentTitle:SetText(L["Earned lately"])
 	row.recentNone = W.Wrapping(W.Text(f, T.fonts.small, T.hint))
-	row.recentNone:SetText(L["Nothing earned yet. Return a favour to begin."])
 	row.recent = {}
 	for i = 1, RECENT do row.recent[i] = Lately(f) end
 	f:SetScript("OnShow", function() api:Guard("achievements seen", Came, row) end)
@@ -381,6 +389,8 @@ local function RefreshLately(row, st)
 		return a.order < b.order
 	end)
 	row.recentCount = math.min(RECENT, #earned)
+	row.recentNone:SetText(A.CanDo("gift") and L["Nothing earned yet. Return a favour to begin."]
+		or L["Nothing earned yet. Thank somebody for a buff to begin."])
 	for i, b in ipairs(row.recent) do
 		local def = earned[i]
 		b.def = def
@@ -404,6 +414,7 @@ local function RefreshWeek(row, st)
 			local theme = A.THEME[goal.theme]
 			Art.Emblem(b.emblem, theme)
 			b.words:SetText(goal.words)
+			b.needs = goal.needs
 			b.count:SetText(L["%s / %s"]:format(Art.Num(goal.n), Art.Num(goal.goal)))
 			W.TextColour(b.count, goal.done and T.green or T.inkSoft)
 			b.bar.share = goal.n / goal.goal

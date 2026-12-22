@@ -15,9 +15,9 @@ def _y(file, old, new, label, expect):
 
 
 _DRAW = Y + "every week has three goals this character can do, no two about one thing, and they come round"
-_y(WEEKLY, "if A.CanDo(t.gate) then able[#able + 1] = t end", "able[#able + 1] = t", "a rogue is asked to resurrect", _DRAW)
+_y(WEEKLY, "\t\tif A.CanDo(t.gate) then\n\t\t\tlocal list", "\t\tif true then\n\t\t\tlocal list", "a rogue is asked to resurrect", _DRAW)
 _y(WEEKLY, "and (pass == 2 or not about[t.about]) then", "then", "two goals of a week are about the same thing", _DRAW)
-_y(WEEKLY, "able[(week * THREE + i) % #able + 1]", "able[i + 1]", "every week asks for the same three", _DRAW)
+_y(WEEKLY, "list[(start + i) % #list + 1]", "list[i + 1]", "every week asks for the same three", _DRAW)
 
 _KEPT = Y + "a person counts once a week, a day once, and all three done keep the week"
 _y(WEEKLY, 'local key = t.by == "who" and who or t.by == "day" and day or day .. "\\0" .. who', 'local key = day .. "\\0" .. who',

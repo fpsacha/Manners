@@ -37,11 +37,11 @@ _m(RULES, 'if has.about[key] then Collect(st, "gifts", key, "gifts") end', 'Coll
    "a service is one of the class's buffs", _BLESS)
 _m(RULES, 'if size >= 3 and not (group and group.class) then', "if size >= 3 then", "a class is a whole group", _BLESS)
 _WIDE = U + "one cast's width, and a whole group of three or more once a day"
-_m(RULES, "if Named(name) and not Mine(name) then out[#out + 1] = name end", "if Named(name) then out[#out + 1] = name end",
+_m(RULES, "if Named(name) and not Mine(name) and not pets[name] then", "if Named(name) and not pets[name] then",
    "you are one of those you reached", _WIDE)
 _m(RULES, "if st.metrics[metric] == value then st.metrics[metric] = before end", "local _ = before",
    "a refused cast stays the widest", _WIDE)
-_m(RULES, "if reached >= n - 1 then size = n end", "size = n", "a party partly reached is a full house",
+_m(RULES, "if reached >= math.max(1, tonumber(pending.wideWants) or n - 1) then size = n end", "size = n", "a party partly reached is a full house",
    U + "a buff that lands on the whole party is a full house when everybody was reached")
 _WIPE = U + "three brought back within five minutes, and one who then buffs you"
 _m(RULES, "if now - when <= WIPE_SECONDS then people = people + 1 end", "people = people + 1",
@@ -58,7 +58,7 @@ _m(RULES, 'if inGroup and pending.sweep == "readycheck" then', "if inGroup and p
 _m(RULES, 'if since and now - since <= PROMPT_SECONDS then', "if since then", "any answer is prompt",
    U + "a request answered within thirty seconds")
 _PLEASE = U + "asked politely, given within ten minutes and thanked"
-_m(RULES, "if Lately(asked, name, now) then granted[name], asked[name] = now, nil end", "granted[name] = now",
+_m(RULES, "if Lately(asked, name, now) or Lately(askedClass, class, now) then", "if true then",
    "a buff nobody asked for is one asked for politely", _PLEASE)
 _m(RULES, "return list[name] ~= nil and now - list[name] <= RECENT_SECONDS", "return list[name] ~= nil",
    "what was asked for an hour ago counts", _PLEASE)
@@ -96,7 +96,7 @@ _m(RULES, 'if hour >= 5 and hour < 8 then Happened(st, "early") end', "if hour >
    "a refused cast is an early riser's", _AIR)
 _m(RULES, "		return Recheck(st, true, at)\n", "		return Recheck(st, true)\n", "a goal is dated when it was settled", _AIR)
 _RELOAD = U + "what was counted just before a reload is settled at the next login, with its own time"
-_m(RULES, "			Recheck(now, at ~= nil, at)\n", "			Recheck(now, false)\n", "a goal a reload cut short has no date", _RELOAD)
+_m(RULES, "	Recheck(st, at ~= nil, at)\n", "	Recheck(st, false)\n", "a goal a reload cut short has no date", _RELOAD)
 _m(RULES, "	if not st.unsettled then Recheck(st, false) end\n", "	Recheck(st, false)\n", "a goal a reload cut short is found with no time", _RELOAD)
 _CLOCK = U + "a clock that was wrong for an evening stops no count, and no day counts twice"
 _m(RULES, "if gap == 0 or gap == -1 then return end", "if gap and gap <= 0 then return end", "a clock put ahead stops the days", _CLOCK)
@@ -105,6 +105,6 @@ _m(RULES, "	if not counted then m.activeDays = ", "	if true then m.activeDays = 
 _m(RULES, "local run, weekRun = Runs(st, day)", "local run, weekRun = 1, 1", "a clock put right starts the run of days over", _CLOCK)
 _TOLD = U + "a clean day and the rank it brings are told, at the next count or the next login"
 _m(RULES, "Meet(st, BY_ID.week, at == nil, score.at)", "Meet(st, BY_ID.week, false, score.at)", "a clean day is told to nobody", _TOLD)
-_m(RULES, "			if select(2, ScoreDay(now)) then Recheck(now, true) end\n", "", "a clean day waits for the next count to be told", _TOLD)
-_m(RULES, "if select(2, ScoreDay(now)) then Recheck(now, true) end", "if select(2, ScoreDay(now)) then Recheck(now, false) end",
+_m(RULES, "	if select(2, ScoreDay(st)) then Recheck(st, true) end\n", "", "a clean day waits for the next count to be told", _TOLD)
+_m(RULES, "if select(2, ScoreDay(st)) then Recheck(st, true) end", "if select(2, ScoreDay(st)) then Recheck(st, false) end",
    "the rank a clean day brings at the login is told to nobody", _TOLD)

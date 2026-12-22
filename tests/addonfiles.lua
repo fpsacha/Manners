@@ -8,14 +8,19 @@
 -- lines, relative to the folder it sits in.
 --
 --   local files = dofile(dir .. "/tests/addonfiles.lua")(dir)
+--
+-- The second answer is what the toc saves, by name (## SavedVariables).
 
 return function(dir, tocPath)
-	local files = {}
+	local files, saves = {}, {}
 	tocPath = (tocPath or "Manners.toc"):gsub("\\", "/")
 	local base = tocPath:match("^(.*)/[^/]*$") or ""
 	local toc = assert(io.open(dir .. "/" .. tocPath, "r"))
 	for raw in toc:lines() do
 		local line = raw:gsub("\r$", ""):match("^%s*(.-)%s*$")
+		for name in (line:match("^##%s*SavedVariables%s*:(.*)$") or ""):gmatch("[%w_]+") do
+			saves[#saves + 1] = name
+		end
 		if line ~= "" and not line:find("^#") then
 			local own = line:gsub("\\", "/")
 			local path = base ~= "" and (base .. "/" .. own) or own
@@ -36,5 +41,5 @@ return function(dir, tocPath)
 		end
 	end
 	toc:close()
-	return files
+	return files, saves
 end

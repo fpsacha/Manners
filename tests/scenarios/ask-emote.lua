@@ -182,6 +182,8 @@ do
 	local scenario = "ask-emote: an ask of the whole class is not made again of the next one of it"
 	local function two(ask, set, want)
 		with(scenario, function(ns)
+			local told
+			MannersAPI:RegisterCallback("Ask.Sent", function(_, _, class) told = class end)
 			local undo = strangers({ nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bess", "Bow" } })
 			for key, value in pairs(set) do ns.db.profile.ask[key] = value end
 			ns.nameplateUnits.nameplate2 = true
@@ -189,6 +191,9 @@ do
 			local first = asking(ns)
 			if not first then fail(scenario, "SKIPPED -- nobody to ask") undo() return end
 			pressButton(ns)
+			if told ~= (not want and "PRIEST" or nil) then
+				fail(scenario, ask .. ": the modules hear it was asked of the class " .. tostring(told))
+			end
 			Mock.advance(ns.db.profile.ask.rest + 5)
 			ns.Prompt:Refresh()
 			local second = asking(ns)

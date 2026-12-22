@@ -19,9 +19,12 @@ local DEFS, BY_ID, THEME, BLESSINGS = A.DEFS, A.BY_ID, A.THEME, A.BLESSINGS
 local RECENT_SECONDS, QUICK_SECONDS = 600, 10
 local PROMPT_SECONDS, FORWARD_SECONDS, WIPE_SECONDS = 30, 60, 300
 local WIPE_PEOPLE, FRIEND_DAYS, AWAY_DAYS, YEAR_DAYS = 3, 3, 14, 365
--- Who buffed you, { at, passer }; whom you resurrected; whom you asked; and who
--- gave you what you asked for.
-local recent, raised, asked, granted = {}, {}, {}, {}
+-- Who buffed you, { at, passer }; whom you resurrected; whom you asked, and which
+-- class where nobody was named; and who gave you what you asked for.
+local recent, raised, asked, askedClass, granted = {}, {}, {}, {}, {}
+-- Who is owed a buff that nothing of yours reached them with where they stood: a
+-- warrior's shout and a passer-by.
+local beyond = {}
 -- Another Manners user heard. They are told of once a session (Share.lua).
 local met = {}
 
@@ -106,15 +109,15 @@ local function Database()
 end
 
 -- "Name-Realm", with the surname where a client has them, or nil where it
--- withholds any of it.
+-- withholds any of it. On Forever GetRealmName answers "": the name alone.
 local function PlainName()
 	if type(UnitName) ~= "function" or type(GetRealmName) ~= "function" then return nil end
 	local name, surname = UnitName("player")
 	name, surname = api:Plain(name), api:Plain(surname)
 	local realm = api:Plain((GetRealmName()))
-	if type(name) ~= "string" or name == "" or type(realm) ~= "string" or realm == "" then return nil end
+	if type(name) ~= "string" or name == "" or type(realm) ~= "string" then return nil end
 	if type(surname) == "string" and surname ~= "" then name = name .. " " .. surname end
-	return name .. "-" .. realm
+	return realm ~= "" and name .. "-" .. realm or name
 end
 
 -- What a record holds:
@@ -739,7 +742,9 @@ local function DayWith(st, field, name, day, metric)
 	if type(old) ~= "table" then old = nil end
 	if old and old.last == day then return old.n, day end
 	local n = (old and tonumber(old.n) or 0) + 1
-	store[name] = { n = n, last = day }
+	-- Before the record is ready it is the ledger that is counted, whose rows may be
+	-- older than the last day with them (Seed).
+	store[name] = { n = n, last = not ready and old and old.last and old.last > day and old.last or day }
 	local before = st.metrics[metric]
 	local raised = n > (before or 0)
 	if raised then st.metrics[metric] = n end
@@ -762,11 +767,16 @@ end
 -- returned to on any day before it. `at` is for what the ledger remembers, which
 -- is told to nobody. Answers whether the day before made a clean one.
 local CLEAN_RETURNS = 3
+-- While the ledger is read (Seed): how many the record itself saw returned on each
+-- day, by its caps. The rows add the rest of the day, and with enough of its own
+-- the record judges it, or has.
+local own = {}
 local function ScoreDay(st, at)
 	local day, score, clean = Day(at), st.score, false
 	if type(score) ~= "table" then score = nil end
 	if score and score.day ~= day then
-		if (score.returns or 0) >= CLEAN_RETURNS and (score.expired or 0) == 0 then
+		if (score.returns or 0) >= CLEAN_RETURNS and (score.expired or 0) == 0
+			and not (at and (own[score.day] or 0) >= CLEAN_RETURNS) then
 			st.metrics.cleanDays, clean = (st.metrics.cleanDays or 0) + 1, true
 			-- On that day, whenever it is found out; a rank it brings comes with
 			-- the next Recheck.
@@ -775,7 +785,7 @@ local function ScoreDay(st, at)
 		score = nil
 	end
 	if not score then
-		score = { day = day, returns = 0, expired = 0, before = st.metrics.differentDaily or 0 }
+		score = { day = day, returns = at and own[day] or 0, expired = 0, before = st.metrics.differentDaily or 0 }
 		st.score = score
 	end
 	score.at = at or time()
@@ -853,9 +863,10 @@ end
 -- A passer-by buffed unasked. One buffed before, on another day, who has never
 -- given anything back, is No Hard Feelings.
 local function Stranger(st, name, at)
-	Credit(st, "strangers", name, 1, at)
-	local days = DayWith(st, "strangerDays", name, Day(at), "strangerDays")
-	if days > 1 and not st.givers[name] then Credit(st, "grace", name, 1, at) end
+	if Credit(st, "strangers", name, 1, at) then
+		local days = DayWith(st, "strangerDays", name, Day(at), "strangerDays")
+		if days > 1 and not st.givers[name] then Credit(st, "grace", name, 1, at) end
+	end
 	if at then return end
 	local now = GetTime()
 	for other, heard in pairs(recent) do
@@ -864,8 +875,7 @@ local function Stranger(st, name, at)
 end
 
 local function Rescued(st, name, at)
-	Credit(st, "res", name, 1, at)
-	DayWith(st, "personDays", "res\0" .. name, Day(at), "rescues")
+	if Credit(st, "res", name, 1, at) then DayWith(st, "personDays", "res\0" .. name, Day(at), "rescues") end
 	if at then return end
 	local now, people = GetTime(), 0
 	raised[name] = now
@@ -972,13 +982,18 @@ end
 -- what the core tells
 ---------------------------------------------------------------------------
 
-local function OnReceived(_, seen, _, _, back)
+local function OnReceived(_, seen, _, _, back, unreached)
 	if not Active() or type(seen) ~= "table" or not Named(seen.name) then return end
 	local now, name = GetTime(), seen.name
 	Sweep(recent, now)
 	Sweep(raised, now)
 	recent[name] = { at = now, passer = api:Plain(seen.inGroup) == false }
-	if Lately(asked, name, now) then granted[name], asked[name] = now, nil end
+	beyond[name] = unreached == true or nil
+	-- The one you asked, or the first of the class that heard you.
+	local class = api:Plain(seen.class) or ""
+	if Lately(asked, name, now) or Lately(askedClass, class, now) then
+		granted[name], asked[name], askedClass[class] = now, nil, nil
+	end
 	Counted(function(st)
 		Collect(st, "givers", name, "givers")
 		Credit(st, "received", name)
@@ -990,13 +1005,13 @@ end
 
 -- Everybody else one cast reached: the group version's members, a shout's
 -- hearers, or the rest of the group where any buff lands on all of it. Never
--- you, whom it covers too.
+-- you, whom it covers too, nor a pet.
 local function Others(pending)
 	local group = type(pending.group) == "table" and pending.group or nil
 	local names = group and group.members or pending.shoutMembers or pending.wideMembers
-	local out = {}
+	local out, pets = {}, type(pending.widePets) == "table" and pending.widePets or {}
 	for _, name in ipairs(type(names) == "table" and names or {}) do
-		if Named(name) and not Mine(name) then out[#out + 1] = name end
+		if Named(name) and not Mine(name) and not pets[name] then out[#out + 1] = name end
 	end
 	return out, group
 end
@@ -1008,11 +1023,11 @@ local function OwnCast(st, pending, group, reached)
 	local key, calling = pending.buffKey, A.Arrange().calling
 	-- How many people the cast was for, you among them: the party, raid or
 	-- class of a group version (the core counts it), or the group itself where
-	-- any buff lands on all of it and everybody else in it was reached.
+	-- any buff lands on all of it and everybody else it is any use to was reached.
 	local size = group and tonumber(group.size) or 0
 	if not group and type(pending.wideMembers) == "table" then
 		local n = type(GetNumGroupMembers) == "function" and api:Plain(GetNumGroupMembers()) or 0
-		if reached >= n - 1 then size = n end
+		if reached >= math.max(1, tonumber(pending.wideWants) or n - 1) then size = n end
 	end
 	if size >= 3 and not (group and group.class) then OnceADay(st, "fullHouses") end
 	if calling == "mage" and key == "intellect" and size >= 5 then Happened(st, "callingHidden") end
@@ -1076,9 +1091,14 @@ local function OnSettled(_, name, debt, pending)
 end
 
 -- Only a favour whose time ran out is left unanswered: one let go because they
--- already wear your buff, or because you put them on the list, owes nothing.
-local function OnLetGo(_, _, why)
+-- already wear your buff, or because you put them on the list, owes nothing, and
+-- one you had nothing to reach them with was never yours to answer.
+local function OnLetGo(_, name, why)
 	if not Active() or why ~= nil then return end
+	if Named(name) and beyond[name] then
+		beyond[name] = nil
+		return
+	end
 	local st = State()
 	local score, clean = ScoreDay(st)
 	score.expired = score.expired + 1
@@ -1135,13 +1155,15 @@ local function OnEcho(_, name)
 end
 
 -- A polite ask went out: it counts for nothing until the buff came and was
--- thanked for.
-local function OnAsked(_, name)
+-- thanked for. `class` is told where the line was said aloud and named nobody:
+-- everybody of it near heard it.
+local function OnAsked(_, name, class)
 	if not Active() or not Named(name) then return end
 	local now = GetTime()
 	Sweep(asked, now)
 	Sweep(granted, now)
 	asked[name] = now
+	if class then askedClass[class] = now end
 end
 
 local function OnHeard(_, name)
@@ -1178,7 +1200,9 @@ local function SeedRow(st, row)
 			Gave(st, name, row.key, at)
 			Returned(st, name, row.class, type(row.doneAt) == "number" and type(row.at) == "number"
 				and row.doneAt - row.at <= QUICK_SECONDS, at)
-		elseif row.state == "letgo" and row.why == "expired" then
+		elseif row.state == "letgo" and row.why == "expired" and A.CanDo("open") then
+			-- With nothing for a passer-by, a warrior's row does not say whether the
+			-- shout could reach them (`beyond`): it is held against nobody.
 			local score = ScoreDay(st, at)
 			score.expired = score.expired + 1
 		elseif row.state == "back" then
@@ -1200,7 +1224,6 @@ local function SeedRow(st, row)
 		if row.asked then Credit(st, "asked", name, 1, at) end
 		if unasked then Stranger(st, name, at) end
 	end
-	Recheck(st, false, at)
 end
 
 -- What only answers for lately: the caps of today, and of yesterday for a
@@ -1218,43 +1241,97 @@ local function Prune(st)
 	st.bestDay = nil
 end
 
+-- What the ledger remembers, counted into a record that never read it. Until
+-- 1.16.3 no character but the account's first did, so such a record may have
+-- counts of its own: the caps of all its days are there still, and what it has
+-- already is not counted again. Its last day, the runs that end with it and that
+-- day's score stay as they stand, and are set aside while the rows are counted, or
+-- the day before it would be taken for another time zone's (Showed).
+local function Seed(st)
+	local last, gift, score = st.lastDay, st.firstGift, st.score
+	local streak, weeks = st.metrics.streak or 0, st.weeks.run or 0
+	if last then st.score, st.lastDay = nil, nil end
+	own = {}
+	for day in pairs(st.capped) do
+		for key in pairs(Capped(st, day)) do
+			if key:match("^(%Z+)") == "returns" then own[day] = (own[day] or 0) + 1 end
+		end
+	end
+	-- Oldest first, or a run of days is never longer than the one day each
+	-- row finds nothing before.
+	local rows = {}
+	for i, row in ipairs(api:RecentLedgerEntries(200)) do
+		rows[i] = { row = row, at = tonumber(row.doneAt or row.at) or 0, order = -i }
+	end
+	table.sort(rows, function(a, b)
+		if a.at ~= b.at then return a.at < b.at end
+		return a.order < b.order
+	end)
+	for _, one in ipairs(rows) do
+		SeedRow(st, one.row)
+		-- A goal the row and the record's own counts reach together is dated by
+		-- neither, and told to nobody.
+		if last then st.unsettled = nil
+		else Recheck(st, false, one.row.doneAt or one.row.at) end
+	end
+	ScoreDay(st, time())
+	st.seeded = true
+	if not last then return end
+	if type(score) == "table" then
+		-- The day under way has what the ledger adds to it, and no older day's count goes
+		-- back for it.
+		local whole = score.day == st.score.day and st.score or score
+		score.returns = math.max(score.returns or 0, whole.returns or 0)
+		score.expired = math.max(score.expired or 0, whole.expired or 0)
+		score.before = math.max(score.before or 0, st.metrics.differentDaily or 0)
+	end
+	st.lastDay, st.daysLast, st.firstGift, st.score = last, last, gift, score
+	local run, weekRun = Runs(st, last)
+	st.metrics.streak, st.weeks = math.max(streak, run), { last = WeekNumber(last), run = math.max(weeks, weekRun) }
+	st.metrics.bestStreak = math.max(st.metrics.bestStreak or 0, run)
+	st.metrics.bestWeeks = math.max(st.metrics.bestWeeks or 0, weekRun)
+	-- A clean day found out just now goes where it belongs: the journal is oldest first.
+	local log = st.log
+	for i = 2, #log do
+		for j = i, 2, -1 do
+			if log[j].at >= log[j - 1].at then break end
+			log[j], log[j - 1] = log[j - 1], log[j]
+		end
+	end
+end
+
+local function Past()
+	local st = State()
+	if not st.seeded then Seed(st) end
+	-- What was counted just before a reload is told with its own time (Start).
+	if not st.unsettled then Recheck(st, false) end
+	Prune(st)
+end
+
+-- The last day played is scored, and what it brings is told as it would be at the
+-- day's first count.
+local function Start()
+	local st = State()
+	local at = tonumber(st.unsettled)
+	st.unsettled = nil
+	Recheck(st, at ~= nil, at)
+	if select(2, ScoreDay(st)) then Recheck(st, true) end
+end
+
 local initialized = false
 local function Initialize()
 	if initialized then return end
 	initialized = true
-	local st = State()
-	if not st.seeded then
-		-- Oldest first, or a run of days is never longer than the one day each
-		-- row finds nothing before.
-		local rows = {}
-		for i, row in ipairs(api:RecentLedgerEntries(200)) do
-			rows[i] = { row = row, at = tonumber(row.doneAt or row.at) or 0, order = -i }
-		end
-		table.sort(rows, function(a, b)
-			if a.at ~= b.at then return a.at < b.at end
-			return a.order < b.order
-		end)
-		for _, one in ipairs(rows) do SeedRow(st, one.row) end
-		ScoreDay(st, time())
-		st.seeded = true
-	end
-	-- What was counted just before a reload is told with its own time (below).
-	if not st.unsettled then Recheck(st, false) end
-	Prune(st)
-	-- The other modules are loaded by the first frame: what this character can
-	-- earn is known then, and how to tell it. The last day played is scored, and
-	-- what it brings is told as it would be at the day's first count.
+	-- On the first frame. The client puts MannersAchievementsDB back only once this
+	-- folder's files have run, over whatever they made of it: nothing read or counted
+	-- before that is kept. The other modules are loaded by then too: what this
+	-- character can earn is known, and how to tell it.
 	C_Timer.After(0, function()
 		if not Active() then return end
+		api:Guard("achievements past", Past)
 		ready = true
 		A.Forget()
-		api:Guard("achievements ready", function()
-			local now = State()
-			local at = tonumber(now.unsettled)
-			now.unsettled = nil
-			Recheck(now, at ~= nil, at)
-			if select(2, ScoreDay(now)) then Recheck(now, true) end
-		end)
+		api:Guard("achievements ready", Start)
 		Bump()
 	end)
 end
@@ -1267,8 +1344,8 @@ local function OnModule(_, id)
 end
 
 api:RegisterCallback("CoreReady", Initialize)
--- Optional addons usually load after Manners has initialized. Replay the seed
--- directly in that case; `initialized` makes a later CoreReady harmless.
+-- Optional addons usually load after Manners has initialized: no CoreReady comes
+-- then, and `initialized` makes a later one harmless.
 if api:GetDB() then Initialize() end
 api:RegisterCallback("Favour.Received", OnReceived, A)
 api:RegisterCallback("Favour.Settled", OnSettled, A)

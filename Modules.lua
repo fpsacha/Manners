@@ -285,7 +285,9 @@ local ACHIEVEMENT_KEYS = { L = true, addon = true, WindowLayout = true,
 	-- mode those two frames join (Prompt/Move.lua).
 	OpenOptions = true, Mover = true, PromptMove = true,
 	-- Whether a name a cast covered is your own.
-	IsPlayerName = true }
+	IsPlayerName = true,
+	-- The page a switch is on, for a goal that waits for one.
+	TabName = true }
 -- Its own reading of the list, for the tests and /manners debug.
 local ACHIEVEMENT_WRITES = { Achievements = true }
 
@@ -475,18 +477,20 @@ end
 -- client (Buffs.lua), by key and in its order, which of them this character
 -- has learned, as a set, and what each is: `reach` ("anyone", your "group", or
 -- "one" of it at a time), `group` where one cast can land on several (the
--- "party", the "raid", or the "class" a blessing goes to), `shout`, `talent`,
--- and `pets` where a group member's pet can have it. Copies: nothing here can
--- change the tables.
+-- "party", the "raid", or the "class" a blessing goes to), `groupKnown` once this
+-- character can cast it so, `shout`, `talent`, `mana` where it only gives mana,
+-- `otherRace` where this character's can never learn it, and `pets` where a group
+-- member's pet can have it. Copies: nothing here can change the tables.
 function api:GiftFamilies()
 	local keys, learned, about = {}, {}, {}
 	local class = ns.PlayerClass()
+	local race = type(UnitRace) == "function" and ns.plain(select(2, UnitRace("player"))) or nil
 	for _, buff in ipairs(ns.GetClassBuffs(class) or {}) do
 		-- Not one a pet of yours casts (Manners: Services' Fire Shield).
 		if not buff.pet then
 			keys[#keys + 1] = buff.key
 			if ns.IsBuffKnown(buff) then learned[buff.key] = true end
-			local group
+			local group, info = nil, ns.BuffInfo(buff)
 			if buff.selfCast then group = ns.PARTY_IS_SUBGROUP and "party" or "raid"
 			elseif buff.groupCast then
 				group = ns.GROUP_BY_CLASS[class] == true and "class" or ns.GROUP_IS_RAID and "raid" or "party"
@@ -495,6 +499,10 @@ function api:GiftFamilies()
 				reach = buff.oneTarget and "one"
 					or (buff.partyOnly or buff.groupOnly or buff.membersOnly) and "group" or "anyone",
 				group = group, shout = buff.selfCast == true, talent = buff.talent == true,
+				mana = buff.manaOnly == true,
+				otherRace = buff.onlyRace ~= nil and type(race) == "string" and race ~= buff.onlyRace
+					and not learned[buff.key],
+				groupKnown = learned[buff.key] == true and (not buff.groupCast or info ~= nil and info.groupRank ~= nil),
 				pets = not (buff.selfCast or buff.oneTarget or buff.notPets),
 			}
 		end
@@ -503,21 +511,26 @@ function api:GiftFamilies()
 end
 
 -- Whether this class has a resurrection on this client (Resurrect.lua), and a
--- cure while Manners: Combat, which holds every cure, is on: learned or not.
+-- cure while Manners: Combat, which holds every cure, is on; and (second) whether
+-- this character has learned it.
 function api:CanRevive()
-	return ns.Resurrect ~= nil and ns.Resurrect.Has() == true
+	local res = ns.Resurrect
+	if res == nil or res.Has() ~= true then return false, false end
+	return true, res.Info() ~= nil
 end
 
 function api:CanCure()
-	return type(ns.ClassHasCures) == "function" and ns.ClassHasCures() == true
+	if type(ns.ClassHasCures) ~= "function" or ns.ClassHasCures() ~= true then return false, false end
+	return true, ns.CureLearned() == true
 end
 
 -- The kinds of service this class can give on this client, by the names
--- Service.Given uses, or nil while Manners: Services is not loaded.
+-- Service.Given uses, or nil while Manners: Services is not loaded; and (second)
+-- whether any of them is learned and switched on.
 function api:ServiceKinds()
 	local services = loaded.services and ns.Courtesy
 	if type(services) ~= "table" or type(services.Kinds) ~= "function" then return nil end
-	return services.Kinds()
+	return services.Kinds(), services.Active() == true
 end
 
 -- Register one optional class-service buff. Only Services may use this

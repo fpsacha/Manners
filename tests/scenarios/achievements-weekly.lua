@@ -35,8 +35,11 @@ end
 
 do
 	local scenario = P .. "every week has three goals this character can do, no two about one thing, and they come round"
-	for _, class in ipairs({ "PRIEST", "ROGUE", "MAGE", "WARLOCK", "WARRIOR" }) do
-		clocked(scenario .. " (" .. class .. ")", epochOf(2026, 6, 1), { setup = function() Mock.class = class end,
+	-- Everything learned and switched on; and a rogue as shipped, whose every goal waits
+	-- for a switch: the rest his class could do, and nothing it cannot.
+	for i, class in ipairs({ "PRIEST", "ROGUE", "MAGE", "WARLOCK", "WARRIOR", "ROGUE" }) do
+		clocked(scenario .. " (" .. class .. " " .. i .. ")", epochOf(2026, 6, 1), {
+			setup = function() Mock.class = class clock.learnAll() end, loaded = i < 6 and clock.allOn or nil,
 			modules = { "Combat", "Services" } }, function(ns, _, st, go)
 			local A = ns.Achievements
 			local seen, last = {}, nil

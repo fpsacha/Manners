@@ -25,6 +25,7 @@ do
 	drive(scenario, ns)
 	local module = H.loadModule(scenario, "Modules/Achievements/Manners_Achievements.toc")
 	if not module then return end
+	Mock.runTimers(0)
 	local st = state()
 	if not st or not st.seeded or (st.metrics.returns or 0) ~= 1 then
 		fail(scenario, "the late seed did not run")
@@ -51,6 +52,7 @@ do
 	local ns = load(scenario)
 	if not ns then return end
 	drive(scenario, ns)
+	Mock.runTimers(0)
 	local st = state()
 	if not st or not st.seeded or st.metrics.returns ~= 10 then
 		local days, people = 0, 0
@@ -88,6 +90,7 @@ do
 	if not ns then return end
 	drive(scenario, ns)
 	if not H.loadModule(scenario, "Modules/Achievements/Manners_Achievements.toc") then return end
+	Mock.runTimers(0)
 	local st = state()
 	if not st or (st.metrics.returns or 0) ~= 2 then
 		local days = {}
@@ -239,7 +242,7 @@ do
 	if points ~= 10 then fail(scenario, "one favour returned gave " .. tostring(points) .. " points") end
 	H.findOption(ns.optionsTable, "achievementReset").func()
 	if (A.State().earned.first or 0) ~= 0 or (A.State().metrics.returns or 0) ~= 0 then
-		fail(scenario, "Start this character over kept its progress")
+		fail(scenario, "Clear this character's achievements kept its progress")
 	end
 	-- Undo puts the record back, once, until something is counted again.
 	local undo = H.findOption(ns.optionsTable, "achievementUndo")

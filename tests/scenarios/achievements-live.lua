@@ -11,21 +11,26 @@ local dir, H = ...
 local fail, load = H.fail, H.load
 local strangers, freshPrompt, primeAuras, favourFrom = H.strangers, H.freshPrompt, H.primeAuras, H.favourFrom
 
+local clock = dofile(dir .. "/tests/achievements_clock.lua")(H)
+
 local P = "achievements-live: "
 
-local TOUCHED = { "IsInInstance", "DoEmote", "IsResting", "UnitAffectingCombat", "UnitInRange", "UnitIsVisible", "GetRealZoneText" }
+local TOUCHED = { "IsInInstance", "DoEmote", "IsResting", "UnitAffectingCombat", "UnitInRange", "UnitIsVisible", "GetRealZoneText",
+	"UnitInParty" }
 local original = {}
 for _, name in ipairs(TOUCHED) do original[name] = rawget(_G, name) end
 
 -- One session as `class` outdoors and at peace, with Anna Aim, a priest, on a
--- nameplate, every favour thanked with an emote. body(ns, anna, st).
-local function with(scenario, class, body)
+-- nameplate, every favour thanked with an emote. body(ns, anna, st); `before`
+-- runs on the reset mock.
+local function with(scenario, class, body, before)
 	Mock.reset()
 	MannersAchievementsDB = nil
 	Mock.class, Mock.unitClass = class, "PRIEST"
 	Mock.groupSize = 0
 	Mock.nameplates = { "nameplate1" }
 	Mock.held, Mock.playerHeld = {}, {}
+	if before then before() end
 	rawset(_G, "IsInInstance", function() return false, "none" end)
 	rawset(_G, "IsResting", function() return false end)
 	rawset(_G, "UnitAffectingCombat", function() return false end)
@@ -129,8 +134,35 @@ do
 end
 
 do
-	local scenario = P .. "a rogue asks, is buffed and says thank you"
+	-- Two minutes later nothing was given back to Anna: for a warrior's shout, which
+	-- reaches the party alone, she was never there; in the party she was.
+	local scenario = P .. "a passer-by a shout never reaches spoils no clean day, and a party member does"
+	for _, together in ipairs({ false, true }) do
+		with(scenario, "WARRIOR", function(ns, anna, st)
+			if together then Mock.groupSize = 2 end
+			rawset(_G, "UnitInParty", function(unit) return together and unit == "nameplate1" end)
+			for i = 1, 3 do
+				MannersAPI:Fire("Favour.Settled", "Friend " .. i, { at = GetTime(), class = "MAGE" }, { reason = "owed", inGroup = true })
+			end
+			favourFrom(ns, "nameplate1", Fortitude(ns), 7401)
+			if not ns.owed[anna] then fail(scenario, "SKIPPED -- Anna is owed nothing") end
+			-- The debt's own time, and past it.
+			Mock.advance(200)
+			ns.addon:Tick()
+			if ns.owed[anna] then fail(scenario, "SKIPPED -- Anna is still owed") end
+			local expired = st.score and st.score.expired
+			if expired ~= (together and 1 or 0) then
+				fail(scenario, (together and "in the party" or "passing by") .. ", what ran out reads " .. tostring(expired))
+			end
+		end, clock.learnAll)
+	end
+end
+
+-- And with People who buff me off, which owes nobody and thanks them all the same.
+for _, owed in ipairs({ true, false }) do
+	local scenario = P .. "a rogue asks, is buffed and says thank you" .. (owed and "" or ", with nothing to be owed")
 	with(scenario, "ROGUE", function(ns, anna, st)
+		ns.db.profile.sources.owed = owed
 		ns.db.profile.sources.ask = true
 		ns.Ask.ARRIVE_SECONDS = 0
 		ns.Prompt:InvalidateMacro()

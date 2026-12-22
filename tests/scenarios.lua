@@ -40,7 +40,7 @@ ADDON_FILES = addonFiles(dir)
 -- top-level function each time with a fresh namespace and stack. Lua 5.1
 -- creates fresh locals and nested closures at every call. Keep this separate
 -- from loadfile() for tests that need a chunk of their own.
-run.chunks, run.modules = {}, {}
+run.chunks, run.modules, run.saves = {}, {}, {}
 function run.chunk(file)
 	local chunk = run.chunks[file]
 	if chunk and getfenv(chunk) == _G then return chunk end
@@ -55,9 +55,12 @@ local SHIPPED = {}
 
 local function loadModule(scenario, tocPath)
 	local module = {}
-	local files = run.modules[tocPath] or addonFiles(dir, tocPath)
-	run.modules[tocPath] = files
-	for _, file in ipairs(files) do
+	if not run.modules[tocPath] then run.modules[tocPath], run.saves[tocPath] = addonFiles(dir, tocPath) end
+	-- As the client does it: a folder's saved variables come back only once its
+	-- files have run, over whatever they made of them.
+	local saved = {}
+	for _, name in ipairs(run.saves[tocPath]) do saved[name], _G[name] = rawget(_G, name), nil end
+	for _, file in ipairs(run.modules[tocPath]) do
 		local chunk, err = run.chunk(file)
 		if not chunk then
 			fail(scenario, "load module " .. file .. ": " .. tostring(err))
@@ -69,6 +72,7 @@ local function loadModule(scenario, tocPath)
 			return nil
 		end
 	end
+	for name, value in pairs(saved) do _G[name] = value end
 	return module
 end
 

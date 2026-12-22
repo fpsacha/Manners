@@ -745,6 +745,21 @@ function ns.GroupCastSize(cast)
 	return size > 0 and size or nil
 end
 
+-- The same of a buff that lands on the whole group whoever it is cast on
+-- (ns.WIDE_CASTS): how many of the others it does anything for. One with no mana
+-- is not offered a buff that only gives mana, and nobody was left out for it.
+function ns.WideCastWants(buff)
+	if not ns.ModulesListen("Favour.Settled") then return nil end
+	local n, wants = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0, 0
+	local inRaid = plain(IsInRaid and IsInRaid()) == true
+	for i = 1, inRaid and n or n - 1 do
+		local unit = (inRaid and "raid" or "party") .. i
+		if not (inRaid and plain(UnitIsUnit(unit, "player")) == true)
+			and not (buff.manaOnly and ns.UnitHasMana(unit) == false) then wants = wants + 1 end
+	end
+	return wants
+end
+
 -- Which of `candidates` have a group version learned, as { [buff key] = true },
 -- or nil for none or with group buffs switched off: asked by the walk
 -- (Queue.lua, visit) before the fold. Where a group version reaches the whole
