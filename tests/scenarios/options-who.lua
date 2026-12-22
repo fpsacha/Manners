@@ -169,9 +169,11 @@ do
 		local toggle = findOption(ns.optionsTable, "offer_spirit")
 		if not toggle then
 			fail(scenario, "SKIPPED -- no per-spell switch")
-		elseif optionText(toggle.desc) ~= "Untick to never offer this buff." then
-			fail(scenario, "a per-spell switch does not say what unticking it does: " .. optionText(toggle.desc))
+		elseif optionText(toggle.desc) ~= "Off: this buff is never offered." then
+			fail(scenario, "a per-spell switch does not say what off does: " .. optionText(toggle.desc))
 		end
+		-- In the simple view, which has no Buff order card to say it.
+		ns.db.profile.menuView = "simple"
 		local note = findOption(ns.optionsTable, "autoNote")
 		local text = note and optionText(note.name) or ""
 		if not text:find("^Automatic may offer, in this order:") then
@@ -423,6 +425,7 @@ do
 		if not shown(choice) then
 			fail(scenario2, "a priest is not offered Buff to offer")
 		end
+		ns2.db.profile.menuView = "simple"
 		if not optionText(note.name):find("Automatic may offer", 1, true) then
 			fail(scenario2, "a priest is not told what Automatic offers: " .. optionText(note.name))
 		end

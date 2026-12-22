@@ -433,7 +433,9 @@ for _, client in ipairs(CLIENTS) do
 				fail(scenario, "with Light pinned the spell named is " .. tostring(named and named.key))
 			end
 			ns.db.profile.buff.choice = "auto"
-			-- What the page says Automatic walks, in the order it walks.
+			-- What the page says Automatic walks, in the order it walks: in the simple
+			-- view, which has no Buff order card to say it.
+			ns.db.profile.menuView = "simple"
 			local note = control(ns, "autoNote")
 			local text = note and type(note.name) == "function" and note.name() or ""
 			local w, m = text:find("Blessing of Wisdom", 1, true), text:find("Blessing of Might", 1, true)
@@ -1295,14 +1297,11 @@ do
 			end
 		end
 		if after[2].key ~= before[3].key then fail(scenario, "the buff pressed did not move up a place") end
-		-- The page is repainted too: the Kings switch is gone, Automatic's note (a row
-		-- of its own) lists the new order, and the caption says whose order it is.
+		-- The page is repainted too: the Kings switch is gone, and the caption says
+		-- whose order it is. Automatic's note does not say the list a second time.
 		if UI.RowShown("who.kingsFirst") then fail(scenario, "the Kings switch is still shown over an order") end
-		local autoRow = UI.RowFor("who.autoNote")
-		local autoText = autoRow and autoRow.text and tostring(autoRow.text:GetText()) or ""
-		local m, w = autoText:find("Blessing of Might", 1, true), autoText:find("Blessing of Wisdom", 1, true)
-		if not (m and w and m < w) then
-			fail(scenario, "Automatic's note still reads the old order after the press: " .. autoText)
+		if UI.RowShown("who.autoNote") then
+			fail(scenario, "Automatic's note says the order the list under it shows")
 		end
 		local note = row.note and row.note.text and row.note.text:GetText() or ""
 		if not tostring(note):find("Your own order is in use.", 1, true) then

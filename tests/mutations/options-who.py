@@ -67,7 +67,7 @@ mutate("Options/Who.lua",
        "\t\t\tdesc = L[\"Off: this buff is never offered.\"],\n",
        "\t\t\tdesc = L[\"Switched off.\"],\n",
        "who tab: the per-spell switch unexplained",
-       expect="a per-spell switch does not say what unticking it does", script=S)
+       expect="a per-spell switch does not say what off does", script=S)
 
 # The note under the dropdown opening with something else.
 mutate("Options/Who.lua",

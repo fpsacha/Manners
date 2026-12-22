@@ -498,10 +498,10 @@ end
 do
 	local scenario = "menu: Who to buff asks who before what, and every section has a heading"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		-- People says who first (the sources, passers-by, who comes first,
-		-- who is skipped); Buffs I give says what: the buff, its order, the group's casts.
+		-- People says who (the sources, passers-by, who is skipped, who is never
+		-- offered, and, folded, who comes first); Buffs I give says what: the buff, its order, the group's casts.
 		for _, pair in ipairs({
-			{ "people", { "people.now", "people.sources", "people.passers", "people.first", "people.rightClick", "people.skip", "people.never" } },
+			{ "people", { "people.now", "people.sources", "people.passers", "people.rightClick", "people.skip", "people.never", "people.first" } },
 			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.groupBuffs", "who.beyond", "who.castFine" } },
 		}) do
 			local at = {}

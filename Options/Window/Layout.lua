@@ -715,11 +715,11 @@ ns.WindowLayout = {
 			subpages = {
 				{ "people.sources" },
 				{ "people.passers" },
-				-- By the switches it holds, not by the slider over them; a hunter
-				-- has that slider alone, and its own title.
+				-- By the switches it holds, not by the slider over them: a hunter has
+				-- that slider alone, and its title.
 				{ "people.rightClick", "people.skip", title = function()
 					local at = ns.WindowUI.Where("who.skipPvP")
-					return at and at.sec.visible and L["Players to skip"] or nil
+					return at and at.sec.visible and L["Players to skip"] or L["After a right-click"]
 				end },
 				{ "people.never" },
 				{ "people.first" },
