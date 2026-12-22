@@ -42,10 +42,10 @@ CurseForge description, which embeds them from GitHub once `master` holds them.
 
 | # | File | Title | Description |
 |---|---|---|---|
-| 1 | `manners-prompt.png` | Somebody buffed you. One press. | Somebody buffed you in passing, and Manners puts them on the prompt. Click it or press your key: they get your buff back, your own target comes straight back, and the game confirms it. |
+| 1 | `manners-prompt.png` | Somebody buffed you. One press. | Somebody buffed you in passing, and Manners puts them on the prompt. Click it or press your key: they get your buff back, your own target comes straight back, and the favour is returned. |
 | 2 | `manners-actionbar.png` | On a key, a bar or a controller | Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot shows the spell a press would cast, with its cooldown. A controller button bound the same way works too, and the prompt shows the button's picture. |
-| 3 | `manners-reasons.png` | Why somebody is on the prompt | Your target, somebody who buffed you, somebody who asked in chat, your group, and passers-by missing your buff -- each in its own colour, offered in that order. |
-| 4 | `manners-more.png` | More than buffs | A resurrection for a dead member of your group, a cure for a poison, disease, curse or harmful spell, water, food or a portal for whoever asks a mage or a warlock in chat, and one polite whisper asking for a buff you are missing. Each has its own switch. |
+| 3 | `manners-reasons.png` | Why somebody is on the prompt | Your target, somebody who buffed you, somebody who asked in chat (if you switch it on), your group, and passers-by missing your buff -- each in its own colour, offered in that order. |
+| 4 | `manners-more.png` | More than buffs | A resurrection for a dead member of your group, a cure for a poison, disease, curse or harmful spell, water, food or a portal for whoever asks a mage or a warlock in chat, and one polite whisper asking for a buff you are missing. Each has its own switch, and only the resurrection starts on. |
 | 5 | `manners-yourself.png` | Your own buffs too | When your own armor, poison or buff is missing, you come up on the prompt as "You": a mage's armor, a rogue's poison for the main hand, your own Arcane Intellect. |
 | 6 | `manners-list.png` | Click any name | Switch on List the next few below (Prompt look, Waiting list) and every name under the prompt is a button, with the icon of the buff they would get. Left-click buffs that person, right-click skips them for now, shift-right-click never offers them again. |
 | 7 | `manners-tooltip.png` | A tooltip that stays out of the way | Hover the prompt for the Short tooltip: the name, the spell and why they are offered. Hold Shift for the Full one, which says what the press and each click do. Short, Full, Shift only or Off, and where it shows, under Prompt look > Tooltip. |
@@ -54,14 +54,14 @@ CurseForge description, which embeds them from GitHub once `master` holds them.
 | 10 | `manners-look-lightbringer.gif` | The Paladin look, as a buff lands | Animated: somebody buffed you, you press, and the sun of the Light flares round your spell. |
 | 11 | `manners-moment.png` | Three moments | Film strips of one favour, four frames each: somebody buffs you, your buff lands, the game refuses it. Frames at 0.05, 0.15, 0.30 and 0.60 seconds. |
 | 12 | `manners-ledger.png` | The favour ledger | Who buffed you, whether you returned it, and who you buffed without being asked. Open it with /manners ledger. |
-| 13 | `manners-options.png` | Set it up in one window | Open it with /manners or the minimap button. Shown on Home in the Simple view, just the essentials: the prompt as it is now, two questions and one key. Untick Simple view for everything; Move is one click away on Home. |
+| 13 | `manners-options.png` | Set it up in one window | Open it with /manners or the minimap button. Shown on Home in the Simple view, just the essentials: the prompt as it is now, two questions and one key. Switch Simple view off for everything; Move is one click away on Home. |
 | 14 | `manners-options-wide.png` | Drag it wide | Drag the corner and a page flows into two columns, three on an ultrawide screen. Shown on Buffs I give for a paladin: what to cast and the order it is tried in, side by side. |
 | 15 | `manners-languages.png` | In your language | English and eight translations, chosen by your game client. Shown here in German, French and Simplified Chinese. |
 | 16 | `manners-palette.png` | A palette for colour blindness | The five reason colours redrawn for red-green colour blindness, one setting away under Prompt look > Colour. |
 
 ## After
 
-- Open each gallery signed out and look: seventeen pictures (fifteen where the
+- Open each gallery signed out and look: sixteen pictures (fourteen where the
   GIFs were left out), in this order, none cut.
 - The project's icon is `icon-512.png` (`icon-64.png` is the small one; a
   1024 one comes from `python tools/make-icon.py --size 1024 --out PATH`). It

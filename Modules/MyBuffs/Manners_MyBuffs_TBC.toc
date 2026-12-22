@@ -2,7 +2,7 @@
 # TBC client. Everything but the interface number comes from Modules/MyBuffs/Manners_MyBuffs.toc.
 ## Interface: 20506
 ## Title: Manners: My Buffs
-## Notes: Optional reminders for your own buffs, consumables and companion pet.
+## Notes: Optional. Reminds you of your own buffs, food, flasks, scrolls and weapon oils on the same prompt.
 ## Author: Sacha
 ## Version: 1.16.3
 ## Dependencies: Manners

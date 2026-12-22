@@ -8,16 +8,20 @@ body:
         Thank you for reporting it. The easy way: in the game, press
         **Report a bug** (Diagnostics, the button with the Diagnostics icon at
         the bottom of the options window, the minimap menu, or `/manners bug`).
-        It opens a link to this form with the category, your class, the game and
-        the version filled in, and gives you the report to paste into **The full
+        It gives you a link to this form with the category, your class, the game
+        and the version filled in, and the report to paste into **The full
         check-up** below. If you press **Mark this moment** the second something
         goes wrong, the report shows what Manners saw then.
 
         By hand instead: open the options (`/manners`), go to **Diagnostics**,
-        press **Run a full check-up**, click in the box, Ctrl+A, Ctrl+C, and
+        **The report**, press **Run a full check-up**, click in the box, Ctrl+A, Ctrl+C, and
         paste it into the check-up box. If you can, run it right after the bug
         happens: it keeps what happened over the last few minutes, even through
         a /reload.
+
+        An error window can come from any addon. It is ours to fix when the text
+        has Manners in it; if it does not, the addon it names is the place to
+        send it.
 
   - type: dropdown
     id: category
@@ -70,11 +74,13 @@ body:
     attributes:
       label: The full check-up
       description: >
-        Options (/manners) > Diagnostics > Run a full check-up, then click in
-        the box, Ctrl+A, Ctrl+C, and paste the whole thing here. It holds the
+        Options (/manners) > Diagnostics > The report > Run a full check-up,
+        then click in the box, Ctrl+A, Ctrl+C, and paste the whole thing here. It holds the
         self-test, what this client allows, your settings, what /manners debug
         and /manners errors say, and the last few minutes of what Manners saw
         and did. Other players are named Person 1, Person 2, and so on.
+        If the options will not open, type /manners bug. If Manners does not
+        load at all, write that here instead.
       render: text
     validations:
       required: true

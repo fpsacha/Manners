@@ -302,6 +302,15 @@ for _gone in ("No flashes in a fight", "Dim the prompt in combat"):
     if _gone in readme_src:
         print("  README.md names '%s', which 1.12 removed" % _gone)
         fail += 1
+# The README's table of clients gives each one's version as the interface number
+# the tocs carry spells it (120107 is 12.1.7): retail stood a patch behind there.
+_vers = ["%d.%d.%d" % (_n // 10000, _n // 100 % 100, _n % 100) for _, _n in maketocs.FLAVOURS]
+_stale = [_v for _v in _vers if "| %s |" % _v not in readme_src]
+if _stale:
+    print("  README.md's table of clients has no row for version %s" % ", ".join(_stale))
+    fail += 1
+else:
+    print("  ok  README.md's table gives the %d clients' own versions" % len(_vers))
 
 print("\n== the %d generated toc(s) are what the generator would write =="
       % len(maketocs.expected()))
