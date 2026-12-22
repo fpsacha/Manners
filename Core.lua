@@ -4647,6 +4647,18 @@ do
 						refused = true
 					end
 				end
+				-- An item of your own list (OwnSpells.lua) whose use leaves a buff of the
+				-- same name under another id, as many a trinket does: by the name, whoever's.
+				local byName = spell.custom and not refused and C_UnitAuras.GetAuraDataBySpellName
+				local name = type(byName) == "function" and SpellNameFor(spell.ranks[1])
+				if name then
+					local ok, aura = pcall(byName, "player", name, "HELPFUL")
+					if not ok or Withheld(aura) then
+						refused = true
+					elseif type(aura) == "table" then
+						return true, spell, Left(aura, now)
+					end
+				end
 			end
 		end
 		if refused then return nil end

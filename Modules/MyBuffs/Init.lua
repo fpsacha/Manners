@@ -17,5 +17,8 @@ local function Resume()
 	end
 end
 
+-- The core repaired the file before this folder was here to do its part of it
+-- (ClampSettings); it does again at a change of profile.
+if ns.db then ns.Guard("own spells repair", ns.OwnSpells.Repair, ns.db.char) end
 api:RegisterModuleLifecycle("mybuffs", Suspend, Resume)
 api:RegisterModule("mybuffs", "Manners: My Buffs")

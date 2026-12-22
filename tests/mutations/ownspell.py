@@ -244,3 +244,17 @@ mutate("Buffs.lua",
        "\t\t{ key = \"icebarrier\", brief = true,\n\t\t\tspells = { { key = \"icebarrier\", ranks = { 13033,",
        "ownspell: Ice Barrier on by default",
        expect="Ice Barrier not off on a new profile", script=S)
+
+# An item whose use and buff are two ids of one name: read by it, for the verdict and
+# for the reminder.
+NAMED = "ownspell: items: a buff of the same name under another id counts as the item's"
+mutate("Modules/MyBuffs/OwnSpells.lua",
+       "entry.item and ns.SpellNameFor(entry.id) or entry.name",
+       "entry.name",
+       "ownspell: an item judged by its own name, which is no buff's",
+       expect=NAMED, script=S)
+mutate("Core.lua",
+       "\t\t\t\tlocal byName = spell.custom and not refused and C_UnitAuras.GetAuraDataBySpellName\n",
+       "\t\t\t\tlocal byName = nil\n",
+       "ownspell: an item offered again and again with its buff on",
+       expect=NAMED, script=S)

@@ -386,3 +386,26 @@ do
 	end
 	Mock.reset()
 end
+
+-- ------------------------------------- a damaged list, repaired as its folder loads
+do
+	-- The core reads the file before Manners: My Buffs is there to repair its part.
+	local scenario = "third-own: a damaged list of your own spells is repaired at the login"
+	Mock.reset()
+	Mock.class = "PRIEST"
+	Mock.sv.char = { ownSpells = { "junk", { id = "x" }, { id = 6346, name = "Fear Ward", seen = true }, 5 } }
+	local ns = load(scenario, true)
+	if ns then
+		drive(scenario, ns)
+		if H.loadModule(scenario, "Modules/MyBuffs/Manners_MyBuffs.toc") then
+			local list = ns.db.char.ownSpells
+			if #list ~= 1 or type(list[1]) ~= "table" or list[1].id ~= 6346 or list[1].seen ~= true then
+				fail(scenario, ("%d entries are left, the first %s"):format(#list, tostring(list[1])))
+			end
+			for _, e in ipairs(ns.errors or {}) do
+				fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err))
+			end
+		end
+	end
+	Mock.reset()
+end

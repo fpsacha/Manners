@@ -117,3 +117,10 @@ mutate("Buffs.lua",
        "\treturn false\n",
        "third-own: a login puts a pin on Fire Shield back to Automatic",
        expect=KEPT, script=S)
+
+# ------------------------------------------------ the repairs of the folders
+mutate("Modules/MyBuffs/Init.lua",
+       "if ns.db then ns.Guard(\"own spells repair\", ns.OwnSpells.Repair, ns.db.char) end\n",
+       "",
+       "third-own: a damaged list of your own spells is not repaired at a login",
+       expect="third-own: a damaged list of your own spells is repaired at the login", script=S)
