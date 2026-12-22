@@ -1674,8 +1674,8 @@ mutate("Prompt/Refresh.lua",
 #     which is worse than the silence it replaced, because it is believed.
 mutate("Clicks.lua",
        '\tlocal how = inferred and SETTLE_INFERENCE[inferred]\n'
-       '\tShowOutcome(how and "sent" or "cast", pending.name, how and how.sub, pending.buffKey)\n',
-       '\tShowOutcome("cast", pending.name, nil, pending.buffKey)\n',
+       '\tlocal landed = not how or (inferred == "selfcast" and not unheard)\n',
+       '\tlocal how, landed = nil, true\n',
        "a tick over an unconfirmed cast",
        expect="the panel claimed the buff landed on somebody the client never named",
        script="runscenarios.py")

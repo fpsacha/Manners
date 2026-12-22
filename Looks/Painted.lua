@@ -27,6 +27,10 @@
 --                      (Painted.Layout, below). Returns where the text starts
 --                      and the room the lines keep at the right with the chip
 --                      up (nil: g.textX, and the look's own chipRoom).
+--   PaintedEnd(x)      optional, with PaintedPlace. Where the look's lines, its
+--                      count and what runs beside them end: `x` (Painted.LineEnd),
+--                      told by the look's own PaintedPlace and again when a key
+--                      bound or unbound since moves it.
 --   PaintedStyled(g)   optional. After the look's own Styled and after the ink
 --                      was set to the painted well's: colours read against it.
 --   Painted.Tone(look, r, g, b, grey)   from the look's own dressing (a fight's
@@ -131,10 +135,19 @@ end
 -- keycap), the left first; the prompt itself (the secure button) is the size the
 -- player set. On a painting with slim ends nothing hangs.
 local ROOM_EMS = 9.5
+-- The least a keycap is drawn across, in core heights: painted smaller, its key
+-- could not be read beside the name. It grows from its right side, so what is
+-- painted past it stays clear, and with no well to stand in (a bare look, its
+-- keycap on a line) from its foot.
+local KEY_LEAST = 0.40
 
 function Painted.Layout(d, W, H, fontSize)
 	local unit = math.max(1, H)
-	local keyRight = d.keycap.x + d.keycap.w / 2
+	local grow = math.max(1, KEY_LEAST / d.keycap.w)
+	local keyW = d.keycap.w * grow
+	local keyX = d.keycap.x + (keyW - d.keycap.w) / 2
+	local keyY = d.keycap.y - (d.bare and (grow - 1) * d.keycap.h / 2 or 0)
+	local keyRight = keyX + keyW / 2
 	local short = ROOM_EMS * (fontSize or 0) - (W - (d.textX + keyRight) * unit)
 	local hl, hr = 0, 0
 	if short > 0 then
@@ -168,8 +181,8 @@ function Painted.Layout(d, W, H, fontSize)
 		socketX = left + d.socket.x * unit, socketY = top + d.socket.y * unit, socketR = d.socket.r * unit,
 		square = d.socket.shape ~= "round",
 		textX = left + d.textX * unit, textY = top + d.textY * unit,
-		keyX = right - d.keycap.x * unit, keyY = top + d.keycap.y * unit,
-		keyW = d.keycap.w * unit, keyH = d.keycap.h * unit,
+		keyX = right - keyX * unit, keyY = top + keyY * unit,
+		keyW = keyW * unit, keyH = d.keycap.h * grow * unit, keyGrow = grow,
 		endX = right - d.ornament.x * unit, endY = top + d.ornament.y * unit,
 		wellTop = top + d.well.top * unit, wellBottom = top + d.well.bottom * unit,
 		keyInk = d.keyInk, keyOutline = d.keyOutline,
@@ -208,10 +221,12 @@ local function Place(art, rel, g)
 	s[2]:SetShown(g.x2 - g.x1 > 0.5)
 	s[3]:Show()
 	-- The keycap, a piece of its own over the right end (the frame under it is
-	-- whole): where the keycap is painted, at the painting's own scale.
+	-- whole): where the keycap is painted, at the painting's own scale (or grown
+	-- to KEY_LEAST).
 	local c, k = d.keycap, art.keycap
-	local kx, ky = g.keyX + c.dx * g.unit, g.keyY + c.dy * g.unit
-	Box(k, rel, kx - c.pw * g.unit / 2, ky - c.ph * g.unit / 2, kx + c.pw * g.unit / 2, ky + c.ph * g.unit / 2)
+	local u = g.unit * g.keyGrow
+	local kx, ky = g.keyX + c.dx * u, g.keyY + c.dy * u
+	Box(k, rel, kx - c.pw * u / 2, ky - c.ph * u / 2, kx + c.pw * u / 2, ky + c.ph * u / 2)
 	k:SetTexCoord(0, c.r, 0, c.b)
 end
 Painted.Place = Place
@@ -247,6 +262,62 @@ local function KeyFits(g, textX, fontSize)
 end
 Painted.KeyFits = KeyFits
 
+-- Where a look's lines, and the count after them, end on the painting: at the
+-- keycap's near side while a key is bound and wanted on the prompt, at its far
+-- side while none is, so no line is cut beside an empty place. An outcome, which
+-- hides the keycap for a moment, does not ask here: the words would jump. A well
+-- that ends before its keycap (the data's band) keeps its lines short of it.
+function Painted.LineEnd(look, g)
+	local art = look.paintedArt
+	if art.data.band or (art.keyFits ~= false and Looks.KeyWanted(look) and Looks.BoundKey() ~= nil) then
+		return g.keyX - g.keyW / 2
+	end
+	return g.keyX + g.keyW / 2
+end
+
+-- The key's letter held to its keycap: a label too wide for it at the look's
+-- own size (two modifiers, a controller's two buttons) is written smaller, its
+-- glyphs with it. Letters stop at KEY_FONT_LEAST; between glyphs there is only a
+-- plus to read, so those go on to KEY_GLYPH_LEAST, and may stand a little over
+-- the keycap's rim (KEY_GLYPH_OVER). Measured when the label changes.
+-- KeyFont is told once a look has set the letter's face and size. A look that
+-- lets a long label run out over its well instead (Ribbon, Letter) says so with
+-- keyRuns.
+local KEY_FONT_LEAST, KEY_GLYPH_LEAST, KEY_GLYPH_OVER = 7, 5, 4
+function Painted.KeyFont(look)
+	local art, fs = look.paintedArt, look.keyText
+	if art and fs then
+		local path, size, flags = fs:GetFont()
+		art.keyFont = path and { path, size, flags or "" } or nil
+		art.keyStale = true
+	end
+end
+
+function Painted.FitKey(look)
+	local art, fs = look.paintedArt, look.keyText
+	local font = art and art.on and art.keyFont
+	if not (font and fs) or look.keyRuns then return end
+	local text = fs:GetText()
+	if type(text) ~= "string" or text == "" or (text == art.keyCut and not art.keyStale) then return end
+	local label = text == art.keyCut and art.keyLabel or text
+	local glyphs = label:find("|A:", 1, true) ~= nil
+	local size, room = font[2], art.g.keyW + (glyphs and KEY_GLYPH_OVER or -2)
+	local least = glyphs and KEY_GLYPH_LEAST or KEY_FONT_LEAST
+	fs:SetFont(font[1], size, font[3])
+	fs:SetText(label)
+	local w = look.kit.TextWidth(fs)
+	while w and w > room and size > least do
+		size = size - 1
+		fs:SetFont(font[1], size, font[3])
+		local k = size / font[2]
+		fs:SetText((label:gsub("(|A:[^:|]+):(%d+):(%d+)", function(glyph, h, wide)
+			return ("%s:%d:%d"):format(glyph, h * k + 0.5, wide * k + 0.5)
+		end)))
+		w = look.kit.TextWidth(fs)
+	end
+	art.keyLabel, art.keyCut, art.keyStale = label, fs:GetText(), nil
+end
+
 local function ShowKeycap(look)
 	local art = look.paintedArt
 	if not art then return end
@@ -258,15 +329,31 @@ local function ShowKeycap(look)
 	if not up and art.on and look.keyText then look.keyText:Hide() end
 end
 
+-- How far Icon size scales the icon in a painted socket: its default of 30
+-- fills the socket as painted. The socket follows the prompt's height by
+-- itself, so on a low prompt, where the slider stops short of 30, the most it
+-- allows (ns.IconCeiling) fills it.
+function Painted.IconScale(p)
+	local asked = tonumber(p and p.iconSize)
+	if not asked or asked <= 0 then return 1 end
+	return math.max(0.5, math.min(1.25, asked / math.min(30, ns.IconCeiling(p))))
+end
+
+-- The icon's size on a look whose painting sets it whatever the slider says
+-- (its IconSize, which the options page quotes), or nil under Earlier art.
+function Painted.IconSize(look, p)
+	local d = ns.PaintedData and ns.PaintedData[look.key]
+	if not d or p.classicArt then return nil end
+	local g = Painted.Layout(d, p.width or 220, p.height or 44, p.fontSize)
+	return math.floor(2 * g.socketR * (look.paintedIconFill or ICON_FILL) + 0.5)
+end
+
 -- The live spell icon in the socket; its shape (a mask) is the look's own, by
--- its own rule about "Round the icon off".
+-- its own rule about "Round the icon off". A look that says its own size
+-- (IconSize) has the slider greyed out, so it is not read there either.
 local function PlaceIcon(look, kit, g, p)
 	local size = 2 * g.socketR * (look.paintedIconFill or ICON_FILL)
-	local asked = tonumber(p and p.iconSize)
-	if asked and asked > 0 then
-		local scale = math.max(0.5, math.min(1.25, asked / 30))
-		size = math.min(2 * g.socketR, size * scale)
-	end
+	if not look.IconSize then size = math.min(2 * g.socketR, size * Painted.IconScale(p)) end
 	g.iconSize = size
 	local icon = kit.icon
 	icon:ClearAllPoints()
@@ -325,6 +412,13 @@ local function DarkInk(kit, words, p)
 	kit.sub:SetShadowOffset(0, 0)
 end
 
+-- The ground the words stand on: the painted well at its darkest and its
+-- brightest, whatever panel colour was picked for the art before the paintings.
+local function Ground(ink, d)
+	ink.light, ink.lo, ink.hi = d.ink.light, d.ink.lo, d.ink.hi
+	ink.codes = {}
+end
+
 ---------------------------------------------------------------------------
 -- the wrapping
 ---------------------------------------------------------------------------
@@ -378,6 +472,7 @@ function Painted.Wrap(look, d)
 		art.keyFits = KeyFits(g, g.textX, p.fontSize)
 		ShowKeycap(self)
 		PlaceIcon(self, self.kit, g, p)
+		art.lineEnd = Painted.LineEnd(self, g)
 		if self.PaintedPlace then
 			local x, room = self:PaintedPlace(g, p, above)
 			return x or g.textX, room or chipRoom
@@ -386,15 +481,31 @@ function Painted.Wrap(look, d)
 	end
 
 	function look:Styled(p, twoLine)
-		if styled then styled(self, p, twoLine) end
 		local art = self.paintedArt
-		if not (art and art.on) then return end
-		-- The words stand on the painted well: Legible holds them to its own
-		-- luminance at its darkest and its brightest.
-		local ink = self.kit.ink
-		ink.light, ink.lo, ink.hi = d.ink.light, d.ink.lo, d.ink.hi
-		if d.ink.name then DarkInk(self.kit, d.ink, p) end
+		local on = art and art.on
+		local kit = self.kit
+		if on then
+			-- Before the look's own colours, which are chosen by the ground: with a
+			-- light Panel colour they came out dark, on a painting that is not. The
+			-- name Prompt wrote dark for that panel goes light again with them.
+			local ink = kit.ink
+			if d.ink.light and not ink.light and not ChosenColour(p) then
+				local alpha = type(p.fontColor) == "table" and tonumber(p.fontColor[4]) or 1
+				kit.name:SetTextColor(1, 1, 1, alpha)
+				if p.textShadow ~= false then
+					kit.name:SetShadowColor(0, 0, 0, 0.9)
+					kit.name:SetShadowOffset(1, -1)
+				end
+			end
+			Ground(ink, d)
+		end
+		if styled then styled(self, p, twoLine) end
+		if not on then return end
+		-- Again after them, for a look that wrote a ground of its own.
+		Ground(kit.ink, d)
+		if d.ink.name then DarkInk(kit, d.ink, p) end
 		if self.PaintedStyled then self:PaintedStyled(art.g) end
+		Painted.KeyFont(self)
 	end
 
 	function look:Hide()
@@ -402,10 +513,21 @@ function Painted.Wrap(look, d)
 		Release(self)
 	end
 
-	-- At every repaint: the keycap follows a key bound or unbound since.
+	-- At every repaint: the keycap follows a key bound or unbound since, and
+	-- the lines the place it leaves or takes.
 	if chip then
 		function look:Chip(on)
+			local art = self.paintedArt
+			if art and art.on and self.PaintedEnd then
+				local x = Painted.LineEnd(self, art.g)
+				if x ~= art.lineEnd then
+					art.lineEnd = x
+					self:PaintedEnd(x)
+					self.kit.fit.right = nil
+				end
+			end
 			local up = chip(self, on)
+			Painted.FitKey(self)
 			ShowKeycap(self)
 			return up
 		end

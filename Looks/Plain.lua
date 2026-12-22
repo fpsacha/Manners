@@ -43,6 +43,11 @@ local RING = "Interface\\AddOns\\Manners\\Textures\\Ring"
 local RING_SQ = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 -- The disc tools/make_painted_look.py writes for a round socket.
 local ROUND_MASK = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask"
+-- Soot, soft at every edge: drawn for the Warchief look, laid here under words
+-- on nothing. Its caps are a quarter of the file each, half its height across;
+-- its middle is this opaque.
+local SOFT = "Interface\\AddOns\\Manners\\Textures\\Warchief\\Warchief_Soot"
+local SOFT_FULL = 0.84
 local COMMAND = Looks.COMMAND
 
 -- The looks, in the picker's order within their category.
@@ -134,16 +139,23 @@ function Plain:Build(kit)
 	down:SetToAlpha(0)
 	down:SetDuration(0.4)
 	down:SetOrder(2)
+	flash:SetScript("OnFinished", function()
+		self.glow:SetAlpha(self.hovered and GLOW_HOVER or 0)
+		if self.breathNext and self.active and not self.combat then self:Breathe() end
+		self.breathNext = nil
+	end)
 	self.flash = flash
 	-- The shared rings, and no echo: the icon stays clean in its socket.
 	self.fx = kit.FX(art, nil, true)
 	for _, f in ipairs(self.fx.frames) do keep(f) end
-	-- Words on nothing (a bare look: the data's `bare`): a soft dark backing
-	-- under them, a band with its top and bottom fading out.
+	-- A soft dark backing under the words, one file in three pieces: under words
+	-- on nothing (a bare look: the data's `bare`), and over a carving the lines
+	-- run on to where the well ends before its keycap (the data's `band`).
 	self.backing = {}
-	for i = 1, 4 do
+	for i, u in ipairs({ { 0, 0.25 }, { 0.25, 0.75 }, { 0.75, 1 } }) do
 		local t = keep(art:CreateTexture(nil, "BACKGROUND", nil, -6))
-		t:SetTexture(WHITE)
+		t:SetTexture(SOFT)
+		t:SetTexCoord(u[1], u[2], 0, 1)
 		self.backing[i] = t
 	end
 	-- The list's sheet and its marks.
@@ -202,7 +214,7 @@ end
 function Plain:PaintedPlace(g, p, above)
 	local kit = self.kit
 	local art, icon = kit.art, kit.icon
-	local W, H = self.W, self.H
+	local H = self.H
 	local showIcon = p.showIcon and true or false
 	self.g = g
 	self.textX = g.textX
@@ -253,17 +265,11 @@ function Plain:PaintedPlace(g, p, above)
 		local limitV = math.min(g.socketY - g.y0, g.y1 - g.socketY) - kit.EDGE_MARGIN
 		self.fx:Fit(math.max(1, limitH), math.max(1, limitV), kit.SHAKE_LEFT)
 	end
-	-- The key's letter on the keycap; the lines keep left of it.
-	local keyL, keyR = g.keyX - g.keyW / 2, g.keyX + g.keyW / 2
+	-- The key's letter on the keycap.
+	local keyR = g.keyX + g.keyW / 2
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
-	self.chipInset = math.ceil(W - keyL) + 3
-	self.roomBase = self.chipInset + math.ceil(sub * 2.2)
-	-- The count as words, left of the keycap.
-	local count = kit.count
-	count:ClearAllPoints()
-	count:SetPoint("RIGHT", art, "TOPLEFT", keyL - 5, -g.textY)
 	-- The list from the socket to the keycap's far side, clear of what the
 	-- painting hangs under (or over) the bar.
 	self.rowX = math.max(g.textX, 24)
@@ -275,42 +281,56 @@ function Plain:PaintedPlace(g, p, above)
 		row:SetWidth(rowWidth)
 		kit.fit.room[row] = rowWidth
 	end
-	-- The backing under words on nothing: from the socket's frame to just past
-	-- the longer line (PlaceBacking, as the words change), a soft edge over,
-	-- under and after them.
-	local bare = self.paintedArt.data.bare
-	self.bare, self.backW, self.backName, self.backSub = bare, nil, nil, nil
-	if bare then
-		self.backSoft = math.max(2, fs * 0.45)
-		self.backHalf = block / 2 + 1
-		self.backX0 = g.socketX + g.socketR
-		self.backMost = keyL - 2
-		local b = self.backing
-		Colour(b[1], 0, 0, 0, bare)
-		kit.Gradient(b[2], "VERTICAL", 0, 0, 0, bare, 0, 0, 0, 0)
-		kit.Gradient(b[3], "VERTICAL", 0, 0, 0, 0, 0, 0, 0, bare)
-		kit.Gradient(b[4], "HORIZONTAL", 0, 0, 0, bare, 0, 0, 0, 0)
-		self:PlaceBacking(self.backMost - self.backX0)
+	-- The backing under the words, to just past the longer line (PlaceBacking, as
+	-- the words change). Under words on nothing it starts behind the socket's
+	-- frame, so it is dark from the first letter; over a carving it starts with
+	-- the words, a shade on the dark well, and the keycap comes over it.
+	local data = self.paintedArt.data
+	local bare, band = data.bare, data.band
+	self.backed = (bare or band) ~= nil
+	self.backW, self.backWords, self.backName, self.backSub = nil, nil, nil, nil
+	if self.backed then
+		self.backHalf = block / 2 + 1 + math.max(2, fs * 0.45)
+		self.backX0 = bare and g.socketX + g.socketR - self.backHalf or g.textX - 4
+		for _, t in ipairs(self.backing) do
+			t:SetDrawLayer("BACKGROUND", band and -4 or -6)
+			Colour(t, 0, 0, 0, (bare or band) / SOFT_FULL)
+		end
+		if band then self.paintedArt.keycap:SetDrawLayer("BACKGROUND", -3) end
 	end
-	for _, t in ipairs(self.backing) do t:SetShown(bare ~= nil) end
+	for _, t in ipairs(self.backing) do t:SetShown(self.backed) end
+	self:PaintedEnd(self.paintedArt.lineEnd)
 	if self.heldCombat then self:Combat(true) end
 	self.heldCombat = nil
 	return g.textX, self.roomBase
 end
 
--- The backing `w` units long from the socket's frame (never past the keycap).
-function Plain:PlaceBacking(w)
-	local g, b = self.g, self.backing
-	local art = self.kit.art
-	local x0, soft, half = self.backX0, self.backSoft, self.backHalf
-	local x1 = math.min(self.backMost, x0 + w)
-	if self.backW == x1 then return end
-	self.backW = x1
-	local y = g.textY
-	Box(b[1], art, x0, y - half, x1, y + half)
-	Box(b[2], art, x0, y - half - soft, x1, y - half)
-	Box(b[3], art, x0, y + half, x1, y + half + soft)
-	Box(b[4], art, x1, y - half, x1 + soft * 2, y + half)
+-- The lines and the count end at `x` (Painted.LineEnd): the count's words there,
+-- as high as the key's letter beside them (with words on nothing, whose keycap
+-- stands on the line below, as high as the words).
+function Plain:PaintedEnd(x)
+	local kit, g = self.kit, self.g
+	self.chipInset = math.ceil(self.W - x) + 3
+	self.roomBase = self.chipInset + math.ceil(self.sub * 2.2)
+	kit.count:ClearAllPoints()
+	kit.count:SetPoint("RIGHT", kit.art, "TOPLEFT", x - 5, -(self.paintedArt.data.bare and g.textY or g.keyY))
+	self.backMost = x - 2
+	if self.backed then self:PlaceBacking(self.backWords or self.backMost) end
+end
+
+-- The backing under words that end at `x` (never past the lines' end), fading
+-- out just after them.
+function Plain:PlaceBacking(x)
+	x = math.min(self.backMost, x)
+	if self.backW == x then return end
+	self.backW = x
+	local art, b, half = self.kit.art, self.backing, self.backHalf
+	local x0, x1 = self.backX0, x + half * 0.6
+	local cap = math.min(half, (x1 - x0) / 2)
+	local y0, y1 = self.g.textY - half, self.g.textY + half
+	Box(b[1], art, x0, y0, x0 + cap, y1)
+	Box(b[2], art, x0 + cap, y0, x1 - cap, y1)
+	Box(b[3], art, x1 - cap, y0, x1, y1)
 end
 
 -- The words as the painting wants them: light on a dark well, the data's own
@@ -440,14 +460,15 @@ function Plain:Chip(on)
 	local kit = self.kit
 	-- The backing as long as the longer line: measured only when the words
 	-- change (kit.TextWidth is a pcall: none on every paint).
-	if self.bare then
+	if self.backed then
 		local name, sub = kit.name:GetText(), kit.sub:IsShown() and kit.sub:GetText() or ""
 		local secret = issecretvalue and (issecretvalue(name) or issecretvalue(sub))
 		if secret or name ~= self.backName or sub ~= self.backSub then
 			self.backName, self.backSub = (not secret) and name or nil, (not secret) and sub or nil
 			local w = math.max(kit.fit.drawn[kit.name] or kit.TextWidth(kit.name) or 0,
 				kit.sub:IsShown() and (kit.fit.drawn[kit.sub] or kit.TextWidth(kit.sub) or 0) or 0)
-			self:PlaceBacking((self.textX - self.backX0) + w + self.backSoft)
+			self.backWords = self.textX + w
+			self:PlaceBacking(self.backWords)
 		end
 	end
 	local key = self:KeyLabel()
@@ -458,10 +479,11 @@ function Plain:Chip(on)
 	self.keyText:SetShown(key ~= nil)
 	if not on then
 		kit.count:Hide()
+		if self.backed then self:PlaceBacking(self.backWords) end
 		return false
 	end
-	-- Words on nothing: the backing reaches the count too.
-	if self.bare then self:PlaceBacking(self.backMost - self.backX0) end
+	-- The backing reaches the count too.
+	if self.backed then self:PlaceBacking(self.backMost) end
 	local count = kit.count
 	local text = count:GetText()
 	if type(text) == "string" and text:match("^%d+$") then count:SetText("+" .. text) end
@@ -539,9 +561,24 @@ end
 
 function Plain:StopAttention()
 	self.pulseGen = (self.pulseGen or 0) + 1
+	self.breathNext = nil
 	self.breathe:Stop()
 	self.flash:Stop()
 	self.glow:SetAlpha(self.hovered and GLOW_HOVER or 0)
+end
+
+-- A few breaths and then still.
+function Plain:Breathe()
+	if not self.breathe:IsPlaying() then self.breathe:Play() end
+	self.pulseGen = (self.pulseGen or 0) + 1
+	local gen = self.pulseGen
+	if C_Timer and C_Timer.After then
+		C_Timer.After(BREATHS * BREATH * 2, function()
+			if gen ~= self.pulseGen or not self.active then return end
+			self.pulseSpent = true
+			self:StopAttention()
+		end)
+	end
 end
 
 -- Somebody owed on top: on Full effects the socket's rim breathes a few times
@@ -553,26 +590,24 @@ function Plain:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	if isNew then self.pulseSpent = nil end
+	local breath = flashStyle == "pulse" and not self.pulseSpent
 	if arrived or (isNew and flashStyle == "once") then
 		self.breathe:Stop()
 		self.flash:Stop()
 		self.flash:Play()
 	end
-	if flashStyle ~= "pulse" or self.pulseSpent then
+	-- The breath follows the flash, never with it: two groups on one alpha
+	-- fight, and the breath's slow start put the flash out.
+	if self.flash:IsPlaying() then
+		self.breathNext = breath
+		return
+	end
+	if not breath then
 		self.breathe:Stop()
 		return
 	end
 	if self.breathe:IsPlaying() and not isNew then return end
-	if not self.breathe:IsPlaying() then self.breathe:Play() end
-	self.pulseGen = (self.pulseGen or 0) + 1
-	local gen = self.pulseGen
-	if C_Timer and C_Timer.After then
-		C_Timer.After(BREATHS * BREATH * 2, function()
-			if gen ~= self.pulseGen or not self.active then return end
-			self.pulseSpent = true
-			self:StopAttention()
-		end)
-	end
+	self:Breathe()
 end
 
 function Plain:Flourish(kind)
@@ -588,6 +623,7 @@ end
 
 function Plain:StopFlourishes()
 	self.fx:Stop()
+	self.breathNext = nil
 	self.flash:Stop()
 end
 
@@ -604,7 +640,7 @@ function Plain:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or L["could not buff"]
 	elseif kind == "sent" then
-		word = L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = L["buffed"]
 	end
@@ -652,7 +688,8 @@ function Plain:PaintQueue(rows, shown, above)
 	for i = 1, shown do
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		Colour(self.marks[i], c[1], c[2], c[3])
-		self.marks[i]:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		self.marks[i]:SetShown(not (rows[i] and rows[i].text == ""))
 	end
 	if self.listShown == shown and self.listAt == above then return end
 	self.listShown, self.listAt = shown, above

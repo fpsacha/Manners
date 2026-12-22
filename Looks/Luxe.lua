@@ -543,7 +543,7 @@ function Luxe:Apply(p, above)
 	-- text is outlined and the tag carries a dark ground of its own (Styled,
 	-- PaintPill), and below 0.2 the shadow goes, a smudge round nothing.
 	self.clear = ba < 0.35
-	self.fitText, self.dropped = nil, nil
+	self.fitText, self.dropped, self.cutFull = nil, nil, nil
 
 	-- The ground: the card is the panel colour, darker towards the bottom --
 	-- the same two stops Prompt's text is measured against.
@@ -904,6 +904,11 @@ function Luxe:PaintedPlace(g, p, above)
 	self.trayX1 = math.ceil(g.right - 0.17 * u) - W
 	self.trayGap = 3 + math.max(0, above and -g.y0 or (g.y1 - H))
 	self.trayHeight = nil
+	-- In the card's own dark, as the painting is, whatever the panel colour: that
+	-- is the earlier art's, and the list's words are written for the dark.
+	local c = ns.defaults.profile.prompt.bgColor
+	SliceGradient(self.tray, 8 + math.max(1, p.queueRows or 1) * self.pitch, { c[1], c[2], c[3], c[4] * 0.9 },
+		{ c[1] * 0.70, c[2] * 0.70, c[3] * 0.78, c[4] * 0.9 }, kit.Gradient)
 	local rowWidth = math.max(20, cardR - iconL - 8)
 	for _, fs in ipairs(kit.rows) do
 		fs:SetWidth(rowWidth)
@@ -1037,8 +1042,24 @@ function Luxe:Fitted(fs)
 		return
 	end
 	-- What FitLine just measured; measured here only when it could not fit.
-	local width = fit.drawn[fs] or kit.TextWidth(fs) or room
+	-- (A line found too long in this room before is known to be.)
+	local cut = not secret and text == self.cutFull and room == self.cutRoom
+	local width = cut and room + 1 or fit.drawn[fs] or kit.TextWidth(fs) or room
 	if width > room + 0.5 then
+		-- Without their guild first (Show their guild under the name,
+		-- Prompt/Paint.lua): the reason is what the line is for. FitLine keeps one
+		-- answer a line, so the two take turns with it and neither is measured
+		-- again at the next repaint.
+		local short = not secret and text:match("^(.-)  <[^<>]*>$")
+		if short and short ~= "" then
+			self.cutFull, self.cutRoom = text, room
+			local whole = fit.memo[fs]
+			fit.memo[fs] = self.shortMemo
+			fs:SetText(short)
+			kit.FitLine(fs, short)
+			self.shortMemo, fit.memo[fs] = fit.memo[fs], whole
+			return
+		end
 		-- Cut even at its smallest: a tag ending in an ellipsis is no tag, so
 		-- its words are left out of this paint. The spine still says why.
 		self.dropped = true
@@ -1348,8 +1369,7 @@ function Luxe:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		-- No fallback: the built-in sub is a sentence, not a tag.
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		-- The built-in sub is translated and short ("the game confirmed it"):
 		-- under a tick it says the same.
@@ -1363,8 +1383,8 @@ function Luxe:PaintOutcome(kind, lead, sub, who, stamp)
 	self.glyphOn = kind ~= "sent"
 	if tag then
 		-- With the verdict on the name line, the tag holds what the built-in
-		-- looks' second line would (nothing for a sent cast, whose sentence
-		-- would fill the tag end to end).
+		-- looks' second line would (nothing for a sent cast: its headline says
+		-- as much).
 		kit.SetLine(kit.sub, stays and word or (kind ~= "sent" and sub) or "")
 		local dropped = self.dropped
 		self.verdict = kit.sub:GetText()
@@ -1454,7 +1474,8 @@ function Luxe:PaintQueue(rows, shown, above)
 		local dot = self.dots[i]
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		Colour(dot, c[1], c[2], c[3], 0.95)
-		dot:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		dot:SetShown(not (rows[i] and rows[i].text == ""))
 	end
 	if placed then return end
 	for i = 1, shown do

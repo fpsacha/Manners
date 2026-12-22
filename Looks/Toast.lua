@@ -186,10 +186,11 @@ function Toast.AccentCarriers(p)
 end
 
 -- The medallion is the panel's height, so the icon is sized by the height and
--- not by the slider. Options says so with this.
+-- not by the slider. Options says so with this: the painted socket's size, or
+-- under Earlier art the old medallion's.
 function Toast.IconSize(p)
 	local _, _, _, _, _, icon = Medallion(p.height or 44)
-	return math.floor(icon + 0.5)
+	return ns.Looks.Painted.IconSize(Toast, p) or math.floor(icon + 0.5)
 end
 
 -- More colourful than the palette's own: enamel is glass fired on metal, and
@@ -889,7 +890,7 @@ function Toast:PaintedPlace(g, p, above)
 	local art, icon = kit.art, kit.icon
 	local showIcon = p.showIcon and true or false
 	local unit = g.unit
-	local keyL, keyR = g.keyX - g.keyW / 2, g.keyX + g.keyW / 2
+	local keyR = g.keyX + g.keyW / 2
 	local cx, cy, R = g.socketX, g.socketY, g.socketR
 	local reach = R * RING_OF_SOCKET
 	local M = 2 * reach
@@ -940,18 +941,16 @@ function Toast:PaintedPlace(g, p, above)
 		self.sweep[i].move:SetOffset(run, 0)
 	end
 
-	-- The favour clock along the well's lower edge, from the words to the
-	-- keycap.
+	-- The favour clock on the well's lower lip, clear of the tails of the reason's
+	-- letters (it underlined them), from the words to where they end.
 	self.clockH = math.max(1.0, 0.025 * unit)
 	self.clockX = g.textX - 2
-	self.clockY = -(g.wellBottom - 0.07 * unit)
-	self.clockLen = math.max(10, keyL - 3 - self.clockX)
+	self.clockY = -(g.wellBottom - 0.02 * unit)
 	for _, t in ipairs({ self.ember, self.ash }) do
 		t:ClearAllPoints()
 		t:SetPoint("LEFT", art, "TOPLEFT", self.clockX, self.clockY)
 		t:SetHeight(self.clockH * 16 / 11.5)
 	end
-	self.ash:SetWidth(self.clockLen)
 	local beadD = self.clockH * 2.0
 	self.bead:SetSize(beadD, beadD)
 	self.beadMin = self.clockX + beadD / 2
@@ -963,14 +962,11 @@ function Toast:PaintedPlace(g, p, above)
 	self.glyph:ClearAllPoints()
 	self.glyph:SetPoint("LEFT", kit.textLayer, "LEFT", g.textX - 1, self.subY)
 
-	-- The key's letter on the painted keycap; the lines and the count's chip
-	-- keep left of it.
-	self.chipInset = math.ceil(self.W - keyL) + 3
-	self.pairOverlap, self.lineInset = self.chipInset, self.chipInset
+	-- The key's letter on the painted keycap.
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
-	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 6
+	self:PaintedEnd(self.paintedArt.lineEnd)
 
 	-- The list's drawer out from the painted bar's edge, from the medallion's
 	-- gold to the keycap's far side, so neither is covered.
@@ -985,7 +981,23 @@ function Toast:PaintedPlace(g, p, above)
 		kit.fit.room[row] = rowWidth
 	end
 	self.listShown, self.listAt = nil, nil
+	-- The list's sheet in the banner's own warm brown, which its words are written
+	-- for, whatever the panel colour: that is the earlier art's.
+	local lo, hi = WARM_BOTTOM, WARM_TOP
+	kit.Gradient(self.drawerBody, "VERTICAL", lo[1] * 0.9, lo[2] * 0.9, lo[3] * 0.9, 0.97,
+		hi[1] * 0.8, hi[2] * 0.8, hi[3] * 0.8, 0.97)
 	return g.textX, self.roomBase
+end
+
+-- The lines, the count's chip and the clock end at `x` (Painted.LineEnd).
+function Toast:PaintedEnd(x)
+	self.chipInset = math.ceil(self.W - x) + 3
+	self.pairOverlap, self.lineInset = self.chipInset, self.chipInset
+	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 6
+	self.clockLen = math.max(10, x - 3 - self.clockX)
+	self.ash:SetWidth(self.clockLen)
+	-- Drawn again at the new length, and the chip hung from its new place.
+	self.clockW, self.countMode = nil, nil
 end
 
 -- The key's letter in the painting's own ink for its keycap, no larger than
@@ -1459,7 +1471,7 @@ function Toast:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -1528,8 +1540,10 @@ function Toast:PaintQueue(rows, shown, above)
 	for i = 1, shown do
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		Colour(self.gems[i], c[1], c[2], c[3])
-		self.gems[i]:Show()
-		self.gemSets[i]:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		local named = not (rows[i] and rows[i].text == "")
+		self.gems[i]:SetShown(named)
+		self.gemSets[i]:SetShown(named)
 	end
 	-- Laid out again only when the number of rows or the side changes: the
 	-- scan repaints this several times a second.

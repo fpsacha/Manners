@@ -177,8 +177,8 @@ mutate("Looks/Painted.lua",
        expect="under Glass, Frost's keycap is drawn", script=S)
 
 mutate("Looks/Painted.lua",
-       "\tlocal kx, ky = g.keyX + c.dx * g.unit, g.keyY + c.dy * g.unit\n",
-       "\tlocal kx, ky = g.keyX + 4, g.keyY + c.dy * g.unit\n",
+       "\tlocal kx, ky = g.keyX + c.dx * u, g.keyY + c.dy * u\n",
+       "\tlocal kx, ky = g.keyX + 4, g.keyY + c.dy * u\n",
        "painted: the keycap piece beside the keycap",
        expect="the keycap piece is at", script=S)
 
@@ -203,7 +203,7 @@ mutate("Looks/PaintedData.lua",
        expect="pane opacity is", script=S)
 
 mutate("Looks/Plain.lua",
-       "\tfor _, t in ipairs(self.backing) do t:SetShown(bare ~= nil) end\n",
+       "\tfor _, t in ipairs(self.backing) do t:SetShown(self.backed) end\n",
        "\tfor _, t in ipairs(self.backing) do t:SetShown(false) end\n",
        "painted: words on nothing with nothing under them",
        expect="the backing under Hairline's words is not drawn", script=S)
@@ -217,7 +217,7 @@ mutate("Looks/Plain.lua",
 # --- dark ink ---
 
 mutate("Looks/Painted.lua",
-       "\t\tif d.ink.name then DarkInk(self.kit, d.ink, p) end\n",
+       "\t\tif d.ink.name then DarkInk(kit, d.ink, p) end\n",
        "",
        "painted: a painting's own ink ignored",
        expect="under 4.5:1 on the light ground", script=S)

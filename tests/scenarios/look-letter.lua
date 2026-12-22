@@ -1600,7 +1600,7 @@ withTree("look-letter: the outcome keeps the name and writes the verdict under i
 	if not (c and c[1] > c[2] and c[1] > c[3]) then fail(scenario, "a refusal's wax is not red") end
 	Mock.advance(1)
 	ns.Prompt:ShowOutcome("sent", "Anna Aim")
-	if not said(r.sub):find("sent", 1, true) then fail(scenario, "an unconfirmed cast does not say so: " .. said(r.sub)) end
+	if said(r.sub) ~= "your spell went out" then fail(scenario, "an unconfirmed cast does not say so: " .. said(r.sub)) end
 	-- No second line: the headline says both.
 	p.showSub = false
 	ns.Prompt:ApplyStyle()

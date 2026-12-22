@@ -19,7 +19,8 @@
 -- its pale letter outlined. ink.light false, ink.name, ink.reason: words in the
 -- painting's own dark ink on a light ground. wellColour: the well's own, for the list's
 -- sheet. pane: a see-through pane's opacity (baked into the pieces); bare: words on
--- nothing, the strength of the backing laid under them.
+-- nothing, the strength of the backing laid under them; band: a well whose flat
+-- dark ends before its keycap, the strength of the backing laid under the words there.
 
 local _, ns = ...
 
@@ -64,6 +65,7 @@ ns.PaintedData = {
 		well = { top = -0.221, bottom = 0.8806 },
 		ink = { light = true, lo = 0.0144, hi = 0.0213 },
 		wellColour = { 0.149, 0.134, 0.191 },
+		band = 0.6,
 		keyInk = { 0.92, 0.95, 1 },
 		keyOutline = true,
 	},
@@ -186,11 +188,11 @@ ns.PaintedData = {
 		right = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Ghost\\Right", r = 0.8125, b = 0.5273, w = 0.8125 },
 		above = 0.0333, below = 0.0222, leftMin = 1.6806, rightMin = 0.8125, hangLeft = 0.1583, hangRight = 0.0727,
 		socket = { shape = "square", x = 0.5389, y = 0.5056, r = 0.3806 },
-		textX = 1.0806, textY = 0.5824,
+		textX = 1.0806, textY = 0.5046,
 		keycap = { x = 0.395, y = 0.5028, w = 0.4444, h = 0.4472, file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Ghost\\Keycap", r = 0.5234, b = 0.5234, pw = 0.5234, ph = 0.5234, dx = 0.0004, dy = -0.001, shown = false },
 		ornament = { x = 0.0864, y = 0.5028 },
 		well = { top = 0.0057, bottom = 1.0214 },
-		ink = { light = true, lo = 0.0059, hi = 0.0607 },
+		ink = { light = true, lo = 0.0059, hi = 0.0605 },
 		wellColour = { 0.086, 0.086, 0.125 },
 		pane = 0.8,
 		keyInk = { 0.92, 0.95, 1 },

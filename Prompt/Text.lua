@@ -134,9 +134,11 @@ end
 -- again. `paths` names a face for one line where a look sets it apart (the
 -- name's), the rest keeping `path`; ApplyStyle empties it for every style.
 -- `face` is the file each line was last set in by FitLine (nil: not known, so
--- the next fit sets it).
+-- the next fit sets it). `least` is the smallest size a look lets a line shrink
+-- to where it draws it larger than the player's own (nil: four fifths of its
+-- base).
 local fit = { path = nil, flags = "", base = {}, size = {}, room = {}, drawn = {}, width = 0, textX = 0,
-	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {} }
+	chipRoom = 10, right = nil, twoLine = false, paths = {}, memo = {}, face = {}, least = {} }
 
 -- Cyrillic on a client that writes in Latin letters. A name from a player
 -- whose client writes in Russian is in Cyrillic, and the faces a western
@@ -240,7 +242,7 @@ local function FitLine(fs, text)
 		SafeFont(fs, path, base, fit.flags)
 		fit.size[fs], fit.face[fs] = base, path
 	end
-	local least = math.max(7, math.floor(base * 0.8 + 0.5))
+	local least = fit.least[fs] or math.max(7, math.floor(base * 0.8 + 0.5))
 	local size = base
 	local w
 	local measured = false
@@ -430,7 +432,7 @@ local function StyleText(p, style, fontPath, textX, chipRoom, twoLine, countSize
 	fit.path, fit.flags, fit.paths = fontPath, outline, {}
 	fit.width, fit.textX, fit.chipRoom, fit.twoLine = p.width, textX, chipRoom, twoLine
 	fit.base[R.nameText], fit.base[R.subText] = p.fontSize, subSize
-	fit.size, fit.memo, fit.face = {}, {}, {}
+	fit.size, fit.memo, fit.face, fit.least = {}, {}, {}, {}
 	SafeFont(R.nameText, fontPath, p.fontSize, outline)
 	SafeFont(R.subText, fontPath, subSize, outline)
 	fit.size[R.nameText], fit.size[R.subText] = p.fontSize, subSize

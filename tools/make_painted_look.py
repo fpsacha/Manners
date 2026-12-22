@@ -385,6 +385,11 @@ def read_meta(key, src):
     # A pane: a box, null for words on nothing (no pane at all), or absent
     # (the bar's own well).
     meta["bare"] = "pane" in raw and raw["pane"] is None
+    # A well whose flat dark ends before the keycap: how dark a soft band is laid
+    # behind the words, which run on past it (0 to 1; absent: none).
+    band = raw.get("band")
+    need(band is None or (isinstance(band, (int, float)) and 0 < band <= 1), "band must be a strength over 0")
+    meta["band"] = band
     # The key's own tolerance where a bar's edge is painted near the slate's
     # colour (keying: { lo, ramp }), and `clip` to keep nothing outside `bar`.
     tune = raw.get("keying") or {}
@@ -749,6 +754,7 @@ def build(key):
                 "name": meta.get("ink", {}).get("name"), "reason": meta.get("ink", {}).get("reason")},
         "pane": PANE_ALPHA if meta["see_through"] else None,
         "bare": BACKING if meta["bare"] else None,
+        "band": meta["band"],
         "wellColour": well_colour,
         "keyInk": key_ink,
         "keyOutline": key_outline,
@@ -788,7 +794,8 @@ def lua_data(all_data):
            "-- its pale letter outlined. ink.light false, ink.name, ink.reason: words in the",
            "-- painting's own dark ink on a light ground. wellColour: the well's own, for the list's",
            "-- sheet. pane: a see-through pane's opacity (baked into the pieces); bare: words on",
-           "-- nothing, the strength of the backing laid under them.",
+           "-- nothing, the strength of the backing laid under them; band: a well whose flat",
+           "-- dark ends before its keycap, the strength of the backing laid under the words there.",
            "",
            "local _, ns = ...",
            "",
@@ -827,6 +834,8 @@ def lua_data(all_data):
             out.append("\t\tpane = %s," % num(d["pane"]))
         if d["bare"]:
             out.append("\t\tbare = %s," % num(d["bare"]))
+        if d["band"]:
+            out.append("\t\tband = %s," % num(d["band"]))
         out.append("\t\tkeyInk = { %s }," % ", ".join(num(v) for v in d["keyInk"]))
         if d["keyOutline"]:
             out.append("\t\tkeyOutline = true,")

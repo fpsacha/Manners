@@ -476,7 +476,6 @@ function Glass:PaintedPlace(g, p, above)
 	-- The key's letter centred on the keycap.
 	self.keyText:ClearAllPoints()
 	self.keyText:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
-	self.keyText:SetWidth(g.keyW)
 	return g.textX
 end
 
@@ -505,7 +504,12 @@ function Glass:Chip(on)
 	local key = Looks.Painted.On(self) and Looks.BoundKey()
 	if key then
 		local text = Looks.ShortKey(key)
-		self.keyText:SetText(type(text) == "string" and text ~= "" and text or key)
+		if type(text) == "string" and text ~= "" then key = text end
+		-- Written when it changes: the wrap fits it to the keycap then.
+		if key ~= self.keyLabel then
+			self.keyLabel = key
+			self.keyText:SetText(key)
+		end
 	end
 	self.keyText:SetShown(key and true or false)
 	return on

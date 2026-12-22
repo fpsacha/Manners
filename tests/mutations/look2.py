@@ -105,7 +105,7 @@ mutate("Prompt/Text.lua",
 
 # Shrunk without a floor, to whatever fits.
 mutate("Prompt/Text.lua",
-       "\tlocal least = math.max(7, math.floor(base * 0.8 + 0.5))\n",
+       "\tlocal least = fit.least[fs] or math.max(7, math.floor(base * 0.8 + 0.5))\n",
        "\tlocal least = 6\n",
        "a line shrunk past four fifths",
        expect="one that does not fit goes to",

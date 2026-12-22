@@ -124,6 +124,8 @@ local Letter = ns.Looks.Register("letter", {
 	-- stay.
 	paintedHides = { "sheetL", "sheetR", "folds", "rodL", "rodR", "body", "gloss", "shadow", "keySlip", "coverPaper", "foldsC" },
 	paintedIconFill = 0.76,
+	-- A key's label wider than the keycap runs on into the well (Chip).
+	keyRuns = true,
 })
 
 -- The painted seal's wax reaches this far round its socket, in the socket's
@@ -437,9 +439,10 @@ function Letter.AccentCarriers(p)
 	return Carriers(p)
 end
 
--- The seal sizes the icon from the prompt's height, so Options says so.
+-- The seal sizes the icon from the prompt's height, so Options says so: the
+-- painted seal's, or under Earlier art the old one's.
 function Letter.IconSize(p)
-	return Geometry(p.width or 220, p.height or 44, p.fontSize or 13, false, true).iconSize
+	return ns.Looks.Painted.IconSize(Letter, p) or Geometry(p.width or 220, p.height or 44, p.fontSize or 13, false, true).iconSize
 end
 
 ---------------------------------------------------------------------------
@@ -1431,6 +1434,9 @@ function Letter:Styled(p)
 	else
 		face(kit.name, g.nameSize)
 	end
+	-- Drawn larger than the player's size, it may still shrink as far as his own
+	-- would: a long name whole and smaller, not cut.
+	fit.least[kit.name] = math.max(7, math.floor(p.fontSize * 0.8 + 0.5))
 	fit.paths[kit.name] = own
 	face(kit.sub, g.subSize)
 	if not kit.count:SetFont(path, g.subSize, "") or not kit.count:GetFont() then
@@ -1588,9 +1594,9 @@ function Letter:Fitted() end
 function Letter:NameFits(room)
 	local kit = self.kit
 	local name, fit = kit.name, kit.fit
-	local width, size, base = self.nameWidth, fit.size[name], fit.base[name]
-	if not (width and size and base and size > 0) then return true end
-	local least = math.max(7, math.floor(base * 0.8 + 0.5))
+	local width, size = self.nameWidth, fit.size[name]
+	local least = fit.least[name]
+	if not (width and size and least and size > 0) then return true end
 	return width * least / size <= self.W - self.textX - room + 0.5
 end
 
@@ -2230,7 +2236,7 @@ function Letter:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -2330,9 +2336,11 @@ function Letter:PaintQueue(rows, shown, above)
 		local c = kit.ReasonColor(reason)
 		local wr, wg, wb = self:WaxFor(c[1], c[2], c[3], reason, self.p.accentMode or "icon")
 		Colour(self.drops[i], wr, wg, wb)
-		self.drops[i]:Show()
-		self.dropLights[i]:Show()
-		self.lines[i]:Show()
+		-- Nothing on a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		local named = not (rows[i] and rows[i].text == "")
+		self.drops[i]:SetShown(named)
+		self.dropLights[i]:SetShown(named)
+		self.lines[i]:SetShown(named)
 	end
 	-- Laid out again only when the number of rows or the side changes: the scan
 	-- repaints this several times a second.
@@ -2400,7 +2408,6 @@ function Letter:PaintedPlace(g, p, above)
 	local art = kit.art
 	local H = self.H
 	self.pg = g
-	local keyL = g.keyX - g.keyW / 2
 	local cx, cy = g.socketX, g.socketY
 	-- The seal is the painting's: its wax round the socket.
 	local waxR = PAINTED_WAX * g.socketR
@@ -2409,29 +2416,19 @@ function Letter:PaintedPlace(g, p, above)
 	lg.sealD = 2 * waxR * 0.95
 	lg.sq = lg.sealD / SEAL_R
 	lg.iconSize = g.iconSize
-	-- The words in the well, from its start to short of the keycap; the two
-	-- lines and the stroke between them centred where the painting has them.
+	-- The words in the well, from its start; the two lines and the stroke between
+	-- them centred where the painting has them.
 	local dy = H / 2 - g.textY
-	lg.textX, lg.textRight = g.textX, keyL - 4
+	lg.textX = g.textX
 	lg.nameMid, lg.ruleY = lg.nameMid - dy, lg.ruleY - dy
 	if lg.subMid then lg.subMid = lg.subMid - dy end
 	self.textX = g.textX
 	self.nameY = self.nameY + dy
 	if self.subY then self.subY = self.subY + dy end
-	-- The pen and the cover keep to the well: from the words to the keycap.
-	lg.splitX, lg.rodR = g.textX - 4, keyL - 1
+	lg.splitX = g.textX - 4
 	self.rule:ClearAllPoints()
 	self.rule:SetPoint("LEFT", art, "TOPLEFT", lg.textX, -lg.ruleY)
-	self.rule:SetSize(lg.textRight - lg.textX, 3)
-	-- The flourish at the reason line's end, as Apply lays it.
-	local sw = math.min(0.44 * (lg.textRight - lg.textX), 5.2 * lg.hs)
-	self.swashW = nil
-	if self.two and sw >= 28 then
-		self.swashW, self.swashH = sw, math.min(sw / 4, lg.hs * 1.15)
-		self.swashX, self.swashY = lg.textRight - sw, lg.subMid
-		for _, f in ipairs({ self.swashClip, self.swashSheet }) do f:SetSize(sw, self.swashH) end
-		self:RestSwash()
-	end
+	self:PaintedEnd(self.paintedArt.lineEnd)
 
 	-- The seal's own lights on the painted wax: the flashes and the stamp's
 	-- light over it, the glint on its shoulder, the crack across it.
@@ -2496,6 +2493,23 @@ function Letter:PaintedPlace(g, p, above)
 	-- painting is up).
 	self:PaintPaper(self.combat and DIM_PAPER or 1)
 	return g.textX, 0
+end
+
+-- The lines, the stroke between them, the pen and the cover end at `x`
+-- (Painted.LineEnd).
+function Letter:PaintedEnd(x)
+	local lg = self.g
+	lg.textRight, lg.rodR = x - 4, x - 1
+	self.rule:SetWidth(lg.textRight - lg.textX)
+	-- The flourish at the reason line's end, as Apply lays it.
+	local sw = math.min(0.44 * (lg.textRight - lg.textX), 5.2 * lg.hs)
+	self.swashW = nil
+	if self.two and sw >= 28 then
+		self.swashW, self.swashH = sw, math.min(sw / 4, lg.hs * 1.15)
+		self.swashX, self.swashY = lg.textRight - sw, lg.subMid
+		for _, f in ipairs({ self.swashClip, self.swashSheet }) do f:SetSize(sw, self.swashH) end
+		self:RestSwash()
+	end
 end
 
 -- What the painted frame lays of the letter's own: the list's sheet (the

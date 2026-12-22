@@ -62,9 +62,9 @@ local function SayStillOwed(name, why, unknown, unknownSelf)
 end
 
 -- The outcome of a click on the panel as well as in chat. Three honest kinds:
--- "cast" is the game naming the person we aimed at, "sent" is our spell going
--- out with the client not saying who got it, and "failed" is reason to believe
--- nothing reached them. Guarded: cosmetic, and must not take the settle with it.
+-- "cast" is the game naming the person we aimed at (or our shout with them in
+-- reach of it), "sent" is our spell going out with the client not saying who got
+-- it, and "failed" is reason to believe nothing reached them. Guarded: cosmetic, and must not take the settle with it.
 -- `buffKey` is the buff the press was for, where the caller has it: a right-click
 -- under the words skips that one of your own (Press.lua, ShownBuffKey).
 local function ShowOutcome(kind, name, detail, buffKey)
@@ -859,9 +859,12 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 		end
 	end
 
-	-- "cast" only where the client named the person; "sent" for an inference.
+	-- "cast" where the client named the person, and for our shout with them
+	-- measured inside its reach, the evidence the favour is settled on; "sent"
+	-- for the rest.
 	local how = inferred and SETTLE_INFERENCE[inferred]
-	ShowOutcome(how and "sent" or "cast", pending.name, how and how.sub, pending.buffKey)
+	local landed = not how or (inferred == "selfcast" and not unheard)
+	ShowOutcome(landed and "cast" or "sent", pending.name, how and how.sub, pending.buffKey)
 
 	-- Put back what PostClick wrote, which an error inside the window may have
 	-- rewound; written unconditionally, as what a landed cast leaves behind.

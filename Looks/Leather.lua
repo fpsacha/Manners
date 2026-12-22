@@ -2227,7 +2227,7 @@ function Leather:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -2291,6 +2291,8 @@ function Leather:PaintQueue(rows, shown, above)
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		local r, g, b = Bright(kit.Tint, c[1], c[2], c[3], 0.22)
 		Colour(self.tags[i].dot, r, g, b)
+		-- None on a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		self.tags[i].dot:SetShown(not (rows[i] and rows[i].text == ""))
 	end
 	-- Laid out again only when the number of rows or the side changes: the scan
 	-- repaints this several times a second.
@@ -2325,7 +2327,6 @@ function Leather:PaintQueue(rows, shown, above)
 		tag.dot:ClearAllPoints()
 		tag.dot:SetSize(self.dotSize, self.dotSize)
 		tag.dot:SetPoint("CENTER", art, "TOPLEFT", x0 + 0.45 * h + 2 + self.dotSize / 2, -(top + h / 2))
-		tag.dot:Show()
 		-- The row's name on the tag's middle line, beyond the dot.
 		local fs = kit.rows[i]
 		fs:ClearAllPoints()

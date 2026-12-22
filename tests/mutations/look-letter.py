@@ -578,7 +578,7 @@ _m(LETTER,
    expect="a drop's light is tinted", script=S)
 
 _m(LETTER,
-   "\t\tself.dropLights[i]:Show()\n",
+   "\t\tself.dropLights[i]:SetShown(named)\n",
    "",
    "a drop of wax in the list with no light on it",
    expect="has no light on it", script=S)

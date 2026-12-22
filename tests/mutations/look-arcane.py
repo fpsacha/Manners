@@ -112,7 +112,7 @@ mutate(A, "\t\tleft = 0.62\n", "\t\tleft = nil\n",
 
 # --- the key --------------------------------------------------------------
 
-mutate(A, "\t\tparts[i] = words[part] or part:gsub(\"^NUMPAD\", \"N\")\n", "",
+mutate(A, "\tfor i, part in ipairs(parts) do parts[i] = ns.Looks.KeyWord(part) or part end\n", "",
        "Arcane's keycap spells the key out",
        expect="does not say S-F", script=S)
 
@@ -294,7 +294,7 @@ mutate(A, "\treturn ns.Looks.KeyActs(self.kit)\n", "\treturn self.kit.button:Get
        "Arcane's preview without a keycap",
        expect="the preview has no keycap", script=S)
 
-mutate(A, "\t\tSHIFT = L[\"S\"], CTRL", "\t\tSHIFT = \"S\", CTRL",
+mutate("Looks/Looks.lua", "\t\tSHIFT = L[\"S\"], CTRL", "\t\tSHIFT = \"S\", CTRL",
        "Arcane's keycap words not translated",
        expect="do not follow the translations", script=S)
 

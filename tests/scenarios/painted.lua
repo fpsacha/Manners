@@ -574,9 +574,11 @@ withTree("painted: words on nothing get a soft dark backing", function(ns, scena
 	if not (d and d.bare) then fail(scenario, "Hairline's data says nothing of words on nothing") return end
 	local _, _, look = upIn(ns, scenario, "hairline")
 	if not (look and look.backing) then fail(scenario, "Hairline has no backing") return end
-	local core = look.backing[1]
+	local core = look.backing[2]
 	if not FT.visible(core) then fail(scenario, "the backing under Hairline's words is not drawn") return end
-	if math.abs((core:GetAlpha() or 0) - d.bare) > 0.01 then fail(scenario, "the backing is drawn at " .. tostring(core:GetAlpha())) end
+	-- The file's own middle is 214 of 255 opaque.
+	local drawn = (core:GetAlpha() or 0) * 214 / 255
+	if math.abs(drawn - d.bare) > 0.01 then fail(scenario, "the backing is drawn at " .. tostring(drawn)) end
 	local nb, bb = box(look.kit.name), box(core)
 	if not (nb and bb and bb.x0 <= nb.x0 + 0.5 and bb.x1 >= nb.x0 + 10) then fail(scenario, "the backing is not under the name") end
 	local x, y = unpack(look.kit.name._shadowOffset or { 0, 0 })
@@ -702,6 +704,9 @@ end)
 withTree("painted: a plain look's socket breathes a few times, and nothing loops on Calm", function(ns, scenario)
 	local _, p, look = upIn(ns, scenario, "priest")
 	if not look then fail(scenario, "no Priest") return end
+	-- The favour's own flash first (third-looks-plain.lua), then the breath.
+	Mock.advance(1)
+	FT.settle()
 	look:Attention(true, false, "pulse")
 	if not look.breathe:IsPlaying() then fail(scenario, "somebody owed: the socket does not breathe on Full effects") end
 	p.effects = "calm"

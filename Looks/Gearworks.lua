@@ -1906,7 +1906,7 @@ function Gearworks:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -1985,7 +1985,8 @@ function Gearworks:PaintQueue(rows, shown, above)
 	for i = 1, shown do
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		Colour(self.beads[i], c[1], c[2], c[3])
-		self.beads[i]:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		self.beads[i]:SetShown(not (rows[i] and rows[i].text == ""))
 	end
 	-- Laid out again only when the number of rows or the side changes: the
 	-- scan repaints this several times a second.

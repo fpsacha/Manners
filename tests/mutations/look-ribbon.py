@@ -131,15 +131,15 @@ _m(RIBBON,
    expect="look-ribbon: the layout holds")
 
 _m(RIBBON,
-   "\treturn Geometry(p.width or 220, p.height or 44, true).iconSize\n",
-   "\treturn 30\n",
+   "\treturn ns.Looks.Painted.IconSize(Ribbon, p) or Geometry(p.width or 220, p.height or 44, true).iconSize\n",
+   "\treturn ns.Looks.Painted.IconSize(Ribbon, p) or 30\n",
    "the options page told the icon is 30 whatever the height",
    expect="look-ribbon: the options page can state")
 
 # The same on the painted frame, which counts it from its socket.
 _m(RIBBON,
-   "\t\treturn math.floor(2 * g.socketR * Ribbon.paintedIconFill + 0.5)\n",
-   "\t\treturn 30\n",
+   "\treturn ns.Looks.Painted.IconSize(Ribbon, p) or Geometry(p.width or 220, p.height or 44, true).iconSize\n",
+   "\treturn not p.classicArt and 30 or Geometry(p.width or 220, p.height or 44, true).iconSize\n",
    "the options page told the painted frame's icon is 30 whatever the height",
    expect="look-ribbon: the options page can state")
 

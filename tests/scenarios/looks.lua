@@ -82,7 +82,7 @@ end
 local VERDICT = {
 	success = { "buffed" },
 	refused = { "could not buff", "Out of range." },
-	sent = { "sent" },
+	sent = { "sent to", "your spell went out" },
 }
 
 -- Every state tools/render_prompt.py draws, driven in turn on one prompt.
@@ -537,7 +537,7 @@ withTree("Luxe keeps translated outcome lines on a German client", ANNA, functio
 	local r = upIn(ns, scenario, "luxe")
 	-- A translation made before the verdict words: they are taken out again,
 	-- so this is the path a client without them takes (all eight have them).
-	for _, k in ipairs({ "buffed", "sent, unconfirmed", "could not buff" }) do rawset(ns.L, k, nil) end
+	for _, k in ipairs({ "buffed", "could not buff" }) do rawset(ns.L, k, nil) end
 	if not (r.look and r.look.glyph) then
 		fail(scenario, "SKIPPED -- Luxe is not the look in use")
 		return
@@ -554,16 +554,16 @@ withTree("Luxe keeps translated outcome lines on a German client", ANNA, functio
 	if r.sub:GetText() ~= ns.L["the game confirmed it"] then
 		fail(scenario, "the German tag is not the translated verdict: " .. tostring(r.sub:GetText()))
 	end
-	-- A sent cast: the translated line on the name, no sentence in a tag.
+	-- A sent cast: the same line as on every look, short enough for the tag.
 	Mock.advance(3)
 	ns.addon:Tick()
 	ns.Prompt:ShowOutcome("sent", "Anna Aim")
-	if r.look.pillFrame._shown ~= false or (r.sub:GetText() or "") ~= "" then
-		fail(scenario, "a German sent cast put a sentence in the tag: " .. tostring(r.sub:GetText()))
+	if r.look.pillFrame._shown == false or r.sub:GetText() ~= ns.L["your spell went out"] then
+		fail(scenario, "a German sent cast does not say so in the tag: " .. tostring(r.sub:GetText()))
 	end
 	named = tostring(r.name:GetText())
-	if not named:find("Anna", 1, true) or named == "Anna Aim" then
-		fail(scenario, "a German sent cast does not say it on the name line: " .. named)
+	if named ~= "Anna Aim" then
+		fail(scenario, "a German sent cast moved the name: " .. named)
 	end
 end, function() Mock.locale = "deDE" end)
 
@@ -1008,7 +1008,7 @@ for _, style in ipairs({ "luxe", "toast", "arcane", "ribbon", "letter", "leather
 			return
 		end
 		local L = ns.L
-		for _, k in ipairs({ "buffed", "sent, unconfirmed", "could not buff" }) do
+		for _, k in ipairs({ "buffed", "could not buff" }) do
 			if rawget(L, k) == nil then fail(scenario, "the German translation has no word for \"" .. k .. "\"") end
 		end
 		local function said(text) return text end
@@ -1023,8 +1023,8 @@ for _, style in ipairs({ "luxe", "toast", "arcane", "ribbon", "letter", "leather
 		Mock.advance(3)
 		ns.addon:Tick()
 		ns.Prompt:ShowOutcome("sent", "Anna Aim")
-		if r.sub:GetText() ~= said(L["sent, unconfirmed"]) then
-			fail(scenario, "an unconfirmed cast on a German client does not say " .. L["sent, unconfirmed"]
+		if r.sub:GetText() ~= said(L["your spell went out"]) then
+			fail(scenario, "an unconfirmed cast on a German client does not say " .. L["your spell went out"]
 				.. ": " .. tostring(r.sub:GetText()))
 		end
 	end, function() Mock.locale = "deDE" end)

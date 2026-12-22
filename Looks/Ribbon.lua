@@ -94,6 +94,8 @@ local Ribbon = ns.Looks.Register("ribbon", {
 		"keyChip" },
 	-- The spell nearly fills the painted glass; the enamel lies round it.
 	paintedIconFill = 0.94,
+	-- A key's label wider than the keycap runs out over the cloth (Chip).
+	keyRuns = true,
 })
 
 -- The figures the generator draws to (tools/make_ribbon_textures.py): the rows
@@ -305,12 +307,7 @@ end
 -- says so with this. On the painted frame (Earlier art off) it is the painted
 -- socket's, by the painting's own layout.
 function Ribbon.IconSize(p)
-	local d, Painted = ns.PaintedData and ns.PaintedData.ribbon, ns.Looks.Painted
-	if d and Painted and not p.classicArt then
-		local g = Painted.Layout(d, p.width or 220, p.height or 44, p.fontSize)
-		return math.floor(2 * g.socketR * Ribbon.paintedIconFill + 0.5)
-	end
-	return Geometry(p.width or 220, p.height or 44, true).iconSize
+	return ns.Looks.Painted.IconSize(Ribbon, p) or Geometry(p.width or 220, p.height or 44, true).iconSize
 end
 
 ---------------------------------------------------------------------------
@@ -1266,6 +1263,9 @@ function Ribbon:Styled(p)
 		if not fs:SetFont(path, size, fit.flags) or not fs:GetFont() then fs:SetFont(STANDARD_TEXT_FONT, size, fit.flags) end
 	end
 	fit.base[kit.name], fit.size[kit.name] = nameSz, nameSz
+	-- Drawn larger than the player's size, it may still shrink as far as his own
+	-- would: a long name whole and smaller, not cut.
+	fit.least[kit.name] = math.max(7, math.floor(p.fontSize * 0.8 + 0.5))
 	set(kit.sub, sub)
 	fit.base[kit.sub], fit.size[kit.sub] = sub, sub
 	set(kit.count, sub)
@@ -1404,14 +1404,11 @@ function Ribbon:PaintedPlace(g, p, above)
 	self.textX = g.textX
 	local dy = H / 2 - g.textY
 	self.nameY, self.subY = self.nameY + dy, self.subY + dy
-	-- The key's letter on the painted keycap (the tag is the painting's); the
-	-- lines and the count's tag keep left of it.
-	self.chipRight = math.ceil(W - keyL) + 3
-	self.rightBase = self.chipRight
+	-- The key's letter on the painted keycap (the tag is the painting's).
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
-	self.roomBase = math.ceil(self.chipH * 1.75) + 5 + self.rightBase
+	self:PaintedEnd(self.paintedArt.lineEnd)
 	-- The shine and its shade run along the painted cloth, from the ring to the
 	-- keycap; the gleam along the cords the same, a square the bar's height
 	-- whose two streaks lie on the cords.
@@ -1458,6 +1455,13 @@ function Ribbon:PaintedPlace(g, p, above)
 	self.idleState = nil
 	self:Idle()
 	return g.textX, self.roomBase
+end
+
+-- The lines and the count's tag end at `x` (Painted.LineEnd).
+function Ribbon:PaintedEnd(x)
+	self.rightBase = math.ceil(self.W - x) + 3
+	self.chipRight = self.rightBase
+	self.roomBase = math.ceil(self.chipH * 1.75) + 5 + self.rightBase
 end
 
 -- The key's letter on the painted keycap: the look's own gold where the
@@ -1525,9 +1529,9 @@ function Ribbon:Fitted() end
 function Ribbon:NameFits(room)
 	local kit = self.kit
 	local name, fit = kit.name, kit.fit
-	local width, size, base = self.nameWidth, fit.size[name], fit.base[name]
-	if not (width and size and base and size > 0) then return true end
-	local least = math.max(7, math.floor(base * 0.8 + 0.5))
+	local width, size = self.nameWidth, fit.size[name]
+	local least = fit.least[name]
+	if not (width and size and least and size > 0) then return true end
 	return width * least / size <= self.W - self.textX - math.max(room, self.rightBase) + 0.5
 end
 
@@ -1608,9 +1612,7 @@ function Ribbon:Chip(on)
 			self.keyBox:ClearAllPoints()
 			self.keyBox:SetPoint("CENTER", self.kit.art, "TOPLEFT", x, -g.keyY)
 			self.keyBox:SetWidth(boxW)
-			self.rightBase = math.ceil(self.W - (x - boxW / 2)) + 3
-			self.chipRight = self.rightBase
-			self.roomBase = math.ceil(self.chipH * 1.75) + 5 + self.rightBase
+			self:PaintedEnd(key and x - boxW / 2 or self.paintedArt.lineEnd)
 			fit.right = nil
 		end
 		local up = key ~= nil and self.W - self.textX - self.rightBase >= 20
@@ -2073,7 +2075,7 @@ function Ribbon:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -2161,8 +2163,10 @@ function Ribbon:PaintQueue(rows, shown, above)
 		self.rowDye[i] = dye
 		local k = (self.combat and CLOTH_COMBAT or 1) * 0.86
 		for _, t in ipairs(self.rowCloth[i]) do Colour(t, dye[1] * k, dye[2] * k, dye[3] * k) end
-		self.gems[i]:Show()
-		self.gemSets[i]:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		local named = not (rows[i] and rows[i].text == "")
+		self.gems[i]:SetShown(named)
+		self.gemSets[i]:SetShown(named)
 		for j = 1, 2 do
 			self.rowCloth[i][j]:Show()
 			self.rowTrim[i][j]:Show()

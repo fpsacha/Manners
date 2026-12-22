@@ -1321,7 +1321,7 @@ withTree("look-ribbon: the outcomes write a verdict and the enamel takes their c
 	local before = plays(look.refuse) + (look.travel._plays or 0) + (look.flash._plays or 0)
 	ns.Prompt:ShowOutcome("sent", "Anna Aim")
 	if plays(look.refuse) + (look.travel._plays or 0) + (look.flash._plays or 0) ~= before then fail(scenario, "a cast nobody confirmed got a flourish") end
-	if r.sub:GetText() ~= "sent, unconfirmed" then fail(scenario, "a cast nobody confirmed is not said so: " .. tostring(r.sub:GetText())) end
+	if r.sub:GetText() ~= "your spell went out" then fail(scenario, "a cast nobody confirmed is not said so: " .. tostring(r.sub:GetText())) end
 end)
 
 -- ------------------------------------------------------------------ 8
