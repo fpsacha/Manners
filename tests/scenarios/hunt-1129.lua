@@ -689,7 +689,8 @@ do
 		ns.BuildQueue()
 		ns.InCity = function() return false end
 		P.resting = true
-		event("PLAYER_LOGOUT")
+		Mock.logout()
+		Mock.advance(5 * 3600)
 		local again = relog(scenario, {})
 		if not again then return end
 		if again.db.char.beastNight == nil then fail(scenario, "SKIPPED -- no night was kept") return end

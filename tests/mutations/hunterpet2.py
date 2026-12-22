@@ -63,8 +63,8 @@ mutate("Modules/Pets/HunterPet.lua",
        expect=H2 + "answer off", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\tif not On(Switches(db), \"words\") then return false end\n",
-       "",
+       "local function SayOpen() return On(Switches(Profile()), \"words\") and Beast.VoiceOpen() end\n",
+       "local function SayOpen() return Beast.VoiceOpen() end\n",
        "hunterpet2: a line said with its switch off",
        expect=H2 + "words off says nothing", script=S)
 
@@ -330,8 +330,8 @@ mutate("Modules/Pets/HunterPet.lua",
        expect=H2 + "a drink is no meal to share", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "if moment and moment.kind == \"share\" then ns.MarkAttempted(\"?pet:feed\", \"beast:feed\", K.NOT_NOW.feed) end\n			moment = nil",
-       "moment = nil",
+       "if moment and moment.kind == \"share\" then ns.MarkAttempted(\"?pet:feed\", \"beast:feed\", K.NOT_NOW.feed) end\n			Answered()",
+       "Answered()",
        "hunterpet2: a not now to a share lets Feed ask at once",
        expect=H2 + "a not now to a share is one to Feed", script=S)
 

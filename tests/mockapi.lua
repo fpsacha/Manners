@@ -1198,6 +1198,18 @@ local function getLibrary(name, silent)
 					end
 				end
 			end
+			-- A logout as the library's own handler runs it (AceDB-3.0,
+			-- logoutHandler): the shutdown callback, then every value equal to its
+			-- default stripped, and only then PLAYER_LOGOUT to the frames that
+			-- asked for it after the library did. Filled again at the end, as the
+			-- next login does, for the session that goes on from the same file.
+			Mock.logout = function()
+				local shutdown = Mock.dbCallbacks["OnDatabaseShutdown"]
+				if shutdown then shutdown.target[shutdown.method](shutdown.target, "OnDatabaseShutdown", db) end
+				removeDefaults(db.profile, defaults.profile)
+				Mock.frameEvent("PLAYER_LOGOUT")
+				copyDefaults(db.profile, defaults.profile)
+			end
 			Mock.sv.profiles = Mock.sv.profiles or {}
 			db.SetProfile = function(self, name)
 				local current = Mock.sv.profileName or "Default"

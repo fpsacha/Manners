@@ -18,7 +18,10 @@
 -- character on and lines going in /say, and puts your target back. The name
 -- is the journal's (customName, else the species): a client with no journal
 -- (Classic Era, Burning Crusade) cannot say which companion is out, and gets
--- no moments.
+-- no moments and no page. Which those are goes by the client, never by the API
+-- being there: C_PetJournal.GetSummonedPetGUID is in the function lists of all
+-- five (Ketho's BlizzardInterfaceResources), but only the other three load a
+-- journal (Blizzard_Collections' tocs), so there it answers nil for ever.
 --
 -- The entries go through the same hooks as the hunter's (ns.Beast.*, called by
 -- the prompt for any entry with `bond`); every wrap below hands anything that
@@ -55,6 +58,8 @@ local C = {
 	AWAY_FROM_REST = 600,
 }
 Companion.C = C
+local JOURNALS = { camelot = true, mists = true, mainline = true }
+Companion.HasJournal = JOURNALS[ns.Flavour and ns.Flavour.flavour] == true
 
 local REASON = {
 	road = L["pet %s"], praise = L["tell %s: well done"], hello = L["say hello to %s"],
@@ -119,6 +124,7 @@ end
 local function Wanted()
 	local db, beast = Profile(), Switches()
 	return ns.ModuleActive("pets") and db ~= nil and db.enabled == true and beast ~= nil and beast.companion == true
+		and Companion.HasJournal
 end
 Companion.Wanted = Wanted
 
@@ -167,8 +173,8 @@ local function OutGuid()
 	return nil
 end
 
--- Its name and icon, read once a pet (a guid), pcall'd: a call the client may
--- have changed.
+-- Its name and icon, read once a pet (a guid) and again for each new moment (a
+-- pet renamed keeps its guid), pcall'd: a call the client may have changed.
 local named = { guid = nil, name = nil, icon = nil }
 local function Out()
 	local guid = OutGuid()
@@ -189,6 +195,8 @@ local function Out()
 				end
 			end
 		end
+		-- No name yet is no answer to keep.
+		if not named.name then named.guid = nil end
 	end
 	return named.name, named.icon
 end
@@ -200,7 +208,7 @@ Companion.Out = Out
 
 local moment
 local clock = { afterFight = 0, quietSince = nil, pullAt = nil, outAtPull = nil, stillSince = nil,
-	guid = nil, seen = false, resting = nil, died = false, leftRest = nil }
+	guid = nil, seen = false, resting = nil, died = false, leftRest = nil, lapsedAt = nil }
 
 local function GapLeft()
 	local char = Char()
@@ -211,9 +219,24 @@ local function GapLeft()
 	return math.max(0, Pace().gap - since)
 end
 
+-- A moment seen, pressed or let go: the gap and the quiet stretch start again.
+local function Spend(now)
+	clock.quietSince = now
+	local char = Char()
+	if char then char.companionBondAt = time() end
+end
+
+-- The pat and the game come of nothing happening, where the others answer
+-- something you did. One of them that lapsed with nobody to see it, or to press
+-- a key for it, spends no gap, but is not asked again for as long as one: with
+-- nobody at the keyboard it came round every two minutes.
+local function OnItsOwn(kind) return kind == "road" or kind == "play" end
+
 local function Trigger(kind, now)
 	if not Wanted() or not MomentOn(kind) or GapLeft() > 0 then return end
 	if moment and C.RANK[moment.kind] >= C.RANK[kind] then return end
+	if OnItsOwn(kind) and clock.lapsedAt and now - clock.lapsedAt < Pace().gap then return end
+	named.guid = nil
 	local name = Out()
 	if not name then return end
 	moment = { kind = kind, at = now, name = name }
@@ -235,7 +258,7 @@ local function Held(now)
 	if InCombatLockdown() or Ask("UnitAffectingCombat", "player") == true then return "fight" end
 	if now < clock.afterFight then return "fight" end
 	if ns.InBattleground and ns.InBattleground() then return "battle" end
-	if Ask("IsEncounterInProgress") == true then return "encounter" end
+	if Beast.InEncounter() then return "encounter" end
 	if Ask("UnitIsDeadOrGhost", "player") == true or Ask("UnitOnTaxi", "player") == true then return "unable" end
 	if ns.HiddenWhileMounted() then return "mounted" end
 	if ns.HiddenWhileFishing() then return "fishing" end
@@ -350,9 +373,7 @@ local function DoItself(now)
 		return
 	end
 	if not sent then return end
-	clock.quietSince = now
-	local char = Char()
-	if char then char.companionBondAt = time() end
+	Spend(now)
 	ns.Trail("pet", "a moment with the companion, by itself", m.name)
 end
 
@@ -400,7 +421,11 @@ local function OfferNow(queue, verdicts, now)
 	if InCombatLockdown() then return queue, verdicts end
 	local prompt = ns.Prompt
 	if prompt and prompt.armedForFight == true then return queue, verdicts end
-	if Lapsed(now) or (moment and not MomentOn(moment.kind)) then moment = nil Release() end
+	if Lapsed(now) or (moment and not MomentOn(moment.kind)) then
+		if OnItsOwn(moment.kind) and not moment.shownAt then clock.lapsedAt = now end
+		moment = nil
+		Release()
+	end
 	Called(now)
 	Road(now)
 	Idle(now)
@@ -525,7 +550,7 @@ local function Macro(made)
 		lines[n + 1] = emote .. gesture
 	end
 	local said, source
-	if lines[n + 1] and beast and beast.companionWords ~= false and Beast.SayOpen() then
+	if lines[n + 1] and beast and beast.companionWords ~= false and Beast.VoiceOpen() then
 		local say = "/" .. ns.CHANNEL_COMMANDS.SAY .. " "
 		local room = ns.MACRO_LIMIT - (used + #lines[n + 1] + 1) - #say
 		if m.line == nil then
@@ -541,6 +566,13 @@ local function Macro(made)
 	return table.concat(lines, "\n"), said, source
 end
 Companion.Macro = Macro
+
+-- Answered, by a press or a "not now". One that stood only in the list spends
+-- the gap here, as the prompt's did when it was first shown.
+local function Answered()
+	if moment and not moment.shownAt then Spend(GetTime()) end
+	moment = nil
+end
 
 local function Arm(R, S, made)
 	local macro, said, source
@@ -568,10 +600,8 @@ local function Arm(R, S, made)
 	if not S.isRow then
 		local m = made.moment
 		if m and m == moment and not m.shownAt and macro then
-			local now = GetTime()
-			m.shownAt, clock.quietSince = now, now
-			local char = Char()
-			if char then char.companionBondAt = time() end
+			m.shownAt = GetTime()
+			Spend(m.shownAt)
 			After(C.SHOW + 0.05, RepaintNow)
 		end
 		ns.lastMacro = macro or "[companion, not armed]"
@@ -586,7 +616,7 @@ local function Pressed(S, ran)
 	if S.beastSaid and S.beastSource and ns.InCharacter and ns.InCharacter.Remember then
 		ns.InCharacter.Remember(S.beastSource)
 	end
-	if moment == m then moment = nil end
+	if moment == m then Answered() end
 	ns.Trail("pet", "a moment with the companion, from " .. (S.isRow and "the list" or "the prompt"), S.current.petName)
 	WatchEcho(S.current.petName)
 	S.beastMacro, S.beastSaid, S.beastSource = nil, nil, nil
@@ -595,7 +625,7 @@ local function Pressed(S, ran)
 end
 
 local function LetGo(fromRow)
-	moment = nil
+	Answered()
 	local db = Profile()
 	if db and db.verbose then addon:Print(L["Right-click: not now."]) end
 	if not fromRow and ns.Prompt then ns.Prompt:StopAttention() end
@@ -622,7 +652,7 @@ do
 		local out = { L["A moment with %s: a press does an emote for it. Your target stays as it is."]:format(tostring(made.petName)) }
 		local m = made.moment
 		local beast = Switches()
-		if m and m.line and beast and beast.companionWords ~= false and Beast.SayOpen() then out[2] = L["Says: |cffffffff%s|r"]:format(m.line) end
+		if m and m.line and beast and beast.companionWords ~= false and Beast.VoiceOpen() then out[2] = L["Says: |cffffffff%s|r"]:format(m.line) end
 		return out
 	end
 	function Beast.ClickLines(made)
@@ -656,6 +686,16 @@ end
 -- events and the queue
 ---------------------------------------------------------------------------
 
+-- Resting or not, as the client says it now: an inn or a city reached after
+-- long enough out of one brings the cuddle, on foot or by a loading screen.
+local function Rested(resting, now)
+	if resting and clock.resting == false and clock.leftRest and now - clock.leftRest >= C.AWAY_FROM_REST then
+		After(C.SETTLE, function() ns.Guard("companion home", Trigger, "home", GetTime()) end)
+	end
+	if not resting and clock.resting ~= false then clock.leftRest = now end
+	clock.resting = resting
+end
+
 local frame, listening
 local function OnEvent(_, event, first, second)
 	local now = GetTime()
@@ -678,8 +718,9 @@ local function OnEvent(_, event, first, second)
 		After(C.AFTER_FIGHT + 0.05, RepaintNow)
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		clock.quietSince, clock.stillSince = now, nil
-		clock.resting = Ask("IsResting") == true
-		if not clock.resting and not clock.leftRest then clock.leftRest = now end
+		-- Where a login or a reload finds you is where you were.
+		if first == true or second == true then clock.resting = nil end
+		Rested(Ask("IsResting") == true, now)
 		if first == true and OutGuid() then
 			After(C.HELLO_AFTER, function() ns.Guard("companion hello", Trigger, "hello", GetTime()) end)
 		end
@@ -688,12 +729,7 @@ local function OnEvent(_, event, first, second)
 	elseif event == "QUEST_TURNED_IN" then
 		Trigger("quest", now)
 	elseif event == "PLAYER_UPDATE_RESTING" then
-		local resting = Ask("IsResting") == true
-		if resting and clock.resting == false and clock.leftRest and now - clock.leftRest >= C.AWAY_FROM_REST then
-			After(C.SETTLE, function() ns.Guard("companion home", Trigger, "home", GetTime()) end)
-		end
-		if not resting and clock.resting ~= false then clock.leftRest = now end
-		clock.resting = resting
+		Rested(Ask("IsResting") == true, now)
 	elseif event == "PLAYER_DEAD" then
 		clock.died = true
 	elseif event == "PLAYER_UNGHOST" or event == "PLAYER_ALIVE" then

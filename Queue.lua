@@ -274,6 +274,8 @@ ns.RestoreDebts = RestoreDebts
 -- defaults, so writing here is safe.
 function addon:SaveDebts()
 	ns.Guard("SaveDebts", SaveDebts)
+	-- The modules' last moment with the settings whole, too.
+	ns.TellModules("Logout")
 end
 
 -- The only writers and reader of the two key shapes in `tried`, in a block of

@@ -295,7 +295,8 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunterpet: feed when not happy, with a food it eats", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\tif level >= floor and (not best or level < (best.level or 0)) then best = c end\n",
+       "\t\tif level >= floor and (not best or (best.raw and not c.raw)\n"
+       "\t\t\tor (best.raw == c.raw and level < (best.level or 0))) then best = c end\n",
        "",
        "hunterpet: always the highest food",
        expect="hunterpet: feed when not happy, with a food it eats", script=S)
@@ -332,7 +333,7 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunterpet: a press on a moment does the emote and is remembered", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\t\tif char then char.beastBondAt = time() end\n",
+       "\tchar.beastBondAt = time()\n",
        "",
        "hunterpet: a moment shown spends no gap",
        expect="hunterpet: a press on a moment does the emote and is remembered", script=S)
@@ -410,8 +411,8 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunterpet: hello at login, good morning after a night at the inn", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\tif char and st.out and st.name and On(Switches(Profile()), \"morning\") and ns.Resting() == true and ns.InCity() == false then\n",
-       "\t\tif char and st.out and st.name and On(Switches(Profile()), \"morning\") and ns.Resting() == true then\n",
+       "\tif char and st.out and st.name and On(Switches(Profile()), \"morning\") and ns.Resting() == true and ns.InCity() == false then\n",
+       "\tif char and st.out and st.name and On(Switches(Profile()), \"morning\") and ns.Resting() == true then\n",
        "hunterpet: a logout in a city kept as a night at the inn",
        expect="hunterpet: hello at login, good morning after a night at the inn", script=S)
 
