@@ -58,8 +58,8 @@ mutate(PAGE, "\tif w.e.layout.submenu then UI.State().open[ns.WindowWidgets.SubK
        expect=P + "a sub-menu counts its switches and opens", script=S)
 
 # 6: what waits for a switch.
-mutate(PAGE, "\tif not e.parent or e.subs then return nil end\n",
-       "\tif not e.parent or e.subs or e.layout.submenu then return nil end\n",
+mutate(PAGE, "\tif not (e.parent or needs) or e.subs then return nil end\n",
+       "\tif not (e.parent or needs) or e.subs or e.layout.submenu then return nil end\n",
        "menu-tooltips: an open sub-menu's switches are left behind when it goes",
        expect=P + "an open sub-menu goes with the switch it is under", script=S)
 

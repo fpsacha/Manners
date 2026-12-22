@@ -87,8 +87,8 @@ mutate("Options/Start.lua",
 # is off (WindowPage.lua, UnderOff; tests/mutations/menu.py undoes that); a
 # button that is not greyed stays, so this rule alone takes it away.
 mutate("Options/Say.lua",
-       "\t\t\t\thidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n\t\t\t\t-- The client refuses the setting in a fight.\n",
-       "\t\t\t\thidden = function() return not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,\n\t\t\t\t-- The client refuses the setting in a fight.\n",
+       "\t\t\t\t\treturn speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({})\n\t\t\t\t\t\tor (windowShown()",
+       "\t\t\t\t\treturn not ns.FriendlyPlatesOff() or not ns.ChannelOpen({})\n\t\t\t\t\t\tor (windowShown()",
        "nameplate note while silent: its button stays",
        expect="quick-setup: the nameplate note shows only while speaking with them off (silent, nameplates off)",
        script="runscenarios.py")

@@ -88,7 +88,7 @@ mutate("Options/When.lua",
        expect="the choice is live with the floor at 0", script=S)
 
 mutate("Options/When.lua",
-       "\t\t\t\tsorting = { \"asked\", \"self\", \"none\" },\n\t\t\t\thidden = noManaBar,\n",
+       "\t\t\t\tsorting = { \"asked\", \"self\", \"none\" },\n\t\t\t\thidden = floorHidden,\n",
        "\t\t\t\tsorting = { \"asked\", \"self\", \"none\" },\n",
        "manakeeps: the choice on a warrior's page",
        expect="the choice is on a warrior's page", script=S)

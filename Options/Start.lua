@@ -612,7 +612,9 @@ function Quick.Confirm(list, key)
 		local edited = sp.phrases ~= ns.PhraseSetText(sp.presetChoice or "roleplay")
 		local inCharacter = ns.InCharacter and ns.InCharacter.Active(sp)
 		if edited and not inCharacter then
-			return L["This replaces the lines you wrote with the %s lines. Continue?"]:format(entry.name)
+			-- By the line set's own name, which reads in the sentence.
+			local set = ns.PHRASE_SETS[entry.lines]
+			return L["This replaces the lines you wrote with the %s lines. Continue?"]:format(set and set.label or entry.name)
 		end
 	end
 	return false

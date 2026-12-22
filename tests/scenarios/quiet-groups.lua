@@ -291,7 +291,8 @@ do
 		end
 		local layout = ns.WindowLayout
 		if type(layout) == "table" and H.layoutInToc() then
-			for _, path in ipairs({ "click.quietInParty", "click.quietInRaid" }) do
+			-- One choice over the two, as the thanks have it.
+			for _, path in ipairs({ "click.lineGrouped" }) do
 				local page, section, index = H.placedOn(ns, path)
 				if page ~= "click" then
 					fail(scenario, path .. " is not on Words and emotes")

@@ -67,10 +67,10 @@ mutate("Options/Say.lua",
        "menu-review-fixes: Look puzzled names the Advanced tab",
        expect=N + "tooltips name the controls where they are now", script=S)
 
-mutate("Options/Say.lua",
-       ":format(Page.RefTo(L[\"Hide all Manners messages in my chat window\"], \"general.silentChat\"))",
+mutate("Options/Start.lua",
+       ":format(RefTo(L[\"Show what Manners is doing in my chat window\"], \"general.verbose\"))",
        ":format(\"\")",
-       "menu-review-fixes: the whisper's tooltip does not name the chat switch",
+       "menu-review-fixes: the chat switch's tooltip does not name the one it is stronger than",
        expect=N + "tooltips name the controls where they are now", script=S)
 
 mutate("Options/Start.lua",

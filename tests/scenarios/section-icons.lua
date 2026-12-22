@@ -251,9 +251,9 @@ do
 		UI.ShowPage("when")
 		if never.icon:IsShown() then fail(scenario, "the icon stayed over another page") end
 		-- A fold drawn open under its title in a sub-division wears it there.
-		UI.ShowSub("when", built(UI, "when.timing").sub.key)
-		local timing = built(UI, "when.timing")
-		if timing.button:IsShown() or not (timing.icon and timing.icon:IsShown()) then
+		UI.ShowSub("people", built(UI, "people.first").sub.key)
+		local first = built(UI, "people.first")
+		if first.button:IsShown() or not (first.icon and first.icon:IsShown()) then
 			fail(scenario, "a fold drawn open in a sub-division has no icon beside its title")
 		end
 	end)

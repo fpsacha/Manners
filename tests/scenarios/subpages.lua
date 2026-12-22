@@ -318,21 +318,21 @@ do
 			fail(scenario, "SKIPPED -- no Food chip on a paladin's My own buffs on this client")
 			return
 		end
-		ns.OpenOptions("when")
-		if UI.SubInView("when") ~= nil then fail(scenario, "When to offer opened on a sub-division nobody chose") end
-		choose(UI, "when.favours")
+		ns.OpenOptions("people")
+		if UI.SubInView("people") ~= nil then fail(scenario, "People opened on a sub-division nobody chose") end
+		choose(UI, "people.first")
 		ns.OpenOptions("self")
 		local sub = UI.SubInView("self")
 		if not (sub and sub.key == "self.items") then fail(scenario, "back on My own buffs, Food is forgotten") end
 		ns.CloseOptions()
-		ns.OpenOptions("when")
-		sub = UI.SubInView("when")
-		if not (sub and sub.key == "when.favours") then fail(scenario, "the window shut and opened again, Buffing back is forgotten") end
+		ns.OpenOptions("people")
+		sub = UI.SubInView("people")
+		if not (sub and sub.key == "people.first") then fail(scenario, "the window shut and opened again, Who comes first is forgotten") end
 		local marked
 		for _, c in ipairs(chips(UI)) do
 			if c.chip.mark:IsShown() then marked = c.key or "All" end
 		end
-		if marked ~= "when.favours" then fail(scenario, "the bar marks " .. tostring(marked) .. ", not Buffing back") end
+		if marked ~= "people.first" then fail(scenario, "the bar marks " .. tostring(marked) .. ", not Who comes first") end
 	end)
 end
 
@@ -432,11 +432,6 @@ do
 			fail(scenario, "nobody to offer to, the red dots are on " .. Dotted() .. ", not Offer my buff to")
 		end
 		src.owed, src.group, src.self = true, true, true
-		ns.OpenOptions("when")
-		ns.db.profile.filters.whenBuffed = "always"
-		ns.RefreshOptionsDisplay()
-		Consistent("when")
-		if Dotted() ~= "when.buffed" then fail(scenario, "Always offer, the red dots are on " .. Dotted()) end
 		ns.OpenOptions("appearance")
 		ns.db.profile.sound.enabled, ns.db.profile.sound.file = true, "None"
 		ns.RefreshOptionsDisplay()

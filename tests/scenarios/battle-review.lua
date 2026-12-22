@@ -362,7 +362,7 @@ do
 		end
 		if not text:find(EVEN, 1, true) then
 			fail(scenario, "/manners debug does not say your target and focus are held back in a battleground too: " .. text)
-		elseif not text:find(ns.L["These rules hold back my target and focus too"], 1, true) then
+		elseif not text:find(ns.L["These places hold back my target and focus too"], 1, true) then
 			fail(scenario, "/manners debug does not name the switch that holds your target back: " .. text)
 		end
 		-- With the team offered, that switch says nothing here.
@@ -372,20 +372,11 @@ do
 			fail(scenario, "/manners debug speaks of your target with Buff my team there on: " .. text)
 		end
 
-		-- The two switches, each naming the other.
-		for _, key in ipairs({ "battleTeam", "quietTargets" }) do
-			local control = H.findOption(ns.optionsTable, key)
-			if not control then
-				fail(scenario, "SKIPPED -- no control " .. key)
-			else
-				local desc = type(control.desc) == "function" and control.desc() or tostring(control.desc)
-				if not (desc:find(ns.L["These rules hold back my target and focus too"], 1, true)
-					and desc:find(ns.L["Buff my team in battlegrounds and arenas"], 1, true)
-					and desc:find("In a battleground or an arena with", 1, true)) then
-					fail(scenario, key .. "'s text does not say that Hold back my target and focus too holds your target back"
-						.. " in a battleground with Buff my team there off: " .. desc)
-				end
-			end
+		-- The switch that holds the target back says it reaches a battleground.
+		local control = H.findOption(ns.optionsTable, "quietTargets")
+		local desc = control and H.optionText(control.desc) or ""
+		if not desc:find("raids and battlegrounds never hold back somebody you target or focus. On: they do.", 1, true) then
+			fail(scenario, "quietTargets's text does not say that it reaches a battleground: " .. desc)
 		end
 	end)
 end

@@ -4346,15 +4346,9 @@ mutate("Options/When.lua",
 # is made there: the switch put above the slider.
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\t\"advanced.reciprocateWindow\",\n"
-       "\t\t\t\t\t\"advanced.owedClassBuffsOnly\",\n"
-       "\t\t\t\t\t-- A favour from somebody who already has your buff.\n"
-       "\t\t\t\t\t\"advanced.repayCovered\",\n"
        "\t\t\t\t\t\"advanced.reachableOnly\",\n",
        "\t\t\t\t\t\"advanced.reachableOnly\",\n"
-       "\t\t\t\t\t\"advanced.reciprocateWindow\",\n"
-       "\t\t\t\t\t\"advanced.owedClassBuffsOnly\",\n"
-       "\t\t\t\t\t-- A favour from somebody who already has your buff.\n"
-       "\t\t\t\t\t\"advanced.repayCovered\",\n",
+       "\t\t\t\t\t\"advanced.reciprocateWindow\",\n",
        "remember window silent about the grace",
        expect="the slider says people stay on the prompt this long",
        script="runscenarios.py")
@@ -4401,8 +4395,8 @@ mutate("Options/When.lua",
 
 # ...and the top-up slider the same.
 mutate("Options/When.lua",
-       "is not offered a top-up, unless they buffed you.\"],\n",
-       "is not offered a top-up.\"],\n",
+       "Your own buffs come a little earlier, and in a raid or a dungeon they all do.\"],\n",
+       "Your own buffs come a little earlier. Someone whose time left cannot be read is not offered a top-up.\"],\n",
        "top-up slider hides the favour exception",
        expect="the top-up slider's description never says somebody who buffed you",
        script="runscenarios.py")

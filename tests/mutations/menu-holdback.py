@@ -10,7 +10,7 @@ LAYOUT = "Options/Window/Layout.lua"
 
 PAGE = N + "When I hold back is four cards read in one go, the battleground switch beside the dungeon one"
 POINTED = N + "the target and focus switch is there while a rule it widens holds back"
-FIGHT = N + "the fight's link says whether the prompt is hidden there and opens its switch"
+FIGHT = N + "the fight's switch stands with the other hides, the one of In a fight"
 GROUPED = N + "Thank people while grouped reads and writes the two old switches"
 ROGUE = N + "a rogue has asking and the thanks, and nothing of Buffs I give or People"
 SEARCH = N + "search finds the battleground switches by a player's own words"
@@ -49,17 +49,17 @@ mutate(LAYOUT,
        "menu-holdback: search loses the target and focus switch",
        expect=POINTED, script=S)
 
-# The fight's link.
+# The fight's switch.
 mutate("Options/When.lua",
-       ":format(P().hideInFight == true and L[\"On\"] or L[\"Off\"])",
-       ":format(L[\"Off\"])",
-       "menu-holdback: the fight's link always says Off",
+       "\t\t\t\tget = Page.pGet,\n",
+       "\t\t\t\tget = function() return false end,\n",
+       "menu-holdback: the fight's switch always says Off",
        expect=FIGHT, script=S)
 
-mutate("Options/When.lua",
-       "func = function() ns.WindowUI.Choose({ path = \"appearance.hideInFight\" }) end,\n",
-       "func = function() ns.WindowUI.ShowPage(\"combat\") end,\n",
-       "menu-holdback: the fight's link opens the page and not the switch",
+mutate("Options/Advanced.lua",
+       "\t-- Drawn here and on In a fight (RESET.combat), the same field.\n\t\"prompt.hideInFight\",\n",
+       "",
+       "menu-holdback: the page's reset leaves the fight's switch",
        expect=FIGHT, script=S)
 
 # One choice over two settings.

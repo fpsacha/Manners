@@ -62,7 +62,7 @@ mutate("Core.lua",
        expect="an unknown value was left", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"click.lineEvery\",\n",
+       "\t\t\t\t\t{ \"click.lineEvery\", indent = true },\n",
        "",
        "lineevery: the choice is not placed on What I say",
        expect="click.lineEvery is not placed", script=S)

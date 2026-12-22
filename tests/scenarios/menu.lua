@@ -449,13 +449,12 @@ do
 		if not UI.RowShown("click.thankDelay") or not UI.EntryShown(nested) then
 			fail(scenario, "the pause is gone with the /thank off, though the whispered thank-you still waits it out")
 		end
-		-- Not indented under either, so with both off it stays drawn, greyed.
+		-- Not indented under either, but both are its own: with both off it goes.
 		db.prompt.thankWhisper = false
 		ns.RefreshOptionsDisplay()
 		if UI.EntryShown(nested) then fail(scenario, "the disabled nested pause stayed under the off switch") end
-		local pause = UI.Where("click.thankDelay")
-		if not (pause and UI.RowShown("click.thankDelay")) then
-			fail(scenario, "the pause is not drawn, greyed, with neither the /thank nor the whisper on")
+		if UI.RowShown("click.thankDelay") then
+			fail(scenario, "the pause is drawn, greyed, with neither the /thank nor the whisper on")
 		end
 		-- A choice under a dropdown under a switch goes with the switch too.
 		local magic = UI.Where("who.ownDampenAlone")

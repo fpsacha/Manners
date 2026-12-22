@@ -5,22 +5,22 @@
 
 S = "runscenarios.py"
 
+SHARED = "menupass-quiet: what the two thanks share is not drawn with both off"
+# One of the five rows left behind, greyed, with both thanks off.
 mutate("Options/Window/Layout.lua",
-       "\t\t\tlocal thanks = p and (p.thankEmote or p.thankWhisper)\n",
-       "\t\t\tlocal thanks = p\n",
-       "menupass-quiet: with both thanks off the pause names Ask me and not what to tick",
-       expect="menupass-quiet: greyed thank switches", script=S)
+       "\t\t\t\t\t{ \"click.battleThank\", indent = true, needs = THANKS },\n",
+       "\t\t\t\t\t{ \"click.battleThank\", indent = true },\n",
+       "menupass-quiet: a row of the thanks stays greyed with both off",
+       expect=SHARED, script=S)
 
-# The same words under each of the five rows that grey together.
-mutate("Options/Window/Layout.lua",
-       "\t\t[\"click.thankDelay\"] = function()\n",
-       "\t\t[\"click.battleThank\"] = function() return L[\"Needs %s or %s ticked.\"]:format(NameOf(\"click.thankEmote\"), NameOf(\"click.thankWhisper\")) end,\n"
-       "\t\t[\"click.thankDelay\"] = function()\n",
-       "menupass-quiet: the note repeated under a second greyed row",
-       expect="menupass-quiet: greyed thank switches", script=S)
+mutate("Options/Window/WindowPage.lua",
+       "\t\tif first then return first end\n",
+       "",
+       "menupass-quiet: what two switches share is drawn greyed with both off",
+       expect=SHARED, script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"click.thankDelay\",\n",
+       "\t\t\t\t\t{ \"click.thankDelay\", needs = THANKS },\n",
        "\t\t\t\t\t{ \"click.thankDelay\", indent = true },\n",
        "menupass-quiet: the pause sits under one thank switch",
        expect="menupass-quiet: with only the whisper on", script=S)

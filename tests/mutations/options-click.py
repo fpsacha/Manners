@@ -49,10 +49,10 @@ mutate("Options/Say.lua",
 # Re-anchored: the note under the switch is gone (it only repeated it, and
 # said "hear" for "say"), so the fault now is the note coming back.
 mutate("Options/Say.lua",
-       "\t\t\t-- In place of the Lines section while nothing is said.\n",
+       "\t\t\t-- In place of the Lines section while nothing is said: the old dialog's,\n",
        "\t\t\tonlyNote = {\n\t\t\t\ttype = \"description\",\n\t\t\t\torder = 14.5,\n"
        "\t\t\t\tname = L[\"You will only hear a line when you return a favour.\"],\n\t\t\t},\n"
-       "\t\t\t-- In place of the Lines section while nothing is said.\n",
+       "\t\t\t-- In place of the Lines section while nothing is said: the old dialog's,\n",
        "click: no note under only-when-returning",
        expect="the note repeating Only when I buff someone back is still on the tab", script=S)
 

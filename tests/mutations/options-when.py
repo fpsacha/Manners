@@ -24,7 +24,7 @@ mutate("Options/When.lua",
 
 # The top-up slider shown whatever is chosen.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = function() return F().whenBuffed ~= \"refresh\" end,\n",
+       "\t\t\t\thidden = noTopUps,\n",
        "\t\t\t\thidden = function() return false end,\n",
        "when tab: top-up slider always shown",
        expect="chosen, the top-up slider is shown", script=S)
@@ -112,7 +112,7 @@ mutate("Options/When.lua",
 
 # The note left on a warrior's page after the floor has gone.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = noManaBar,\n"
+       "\t\t\t\thidden = floorHidden,\n"
        "\t\t\t\tname = function()\n",
        "\t\t\t\thidden = function() return false end,\n"
        "\t\t\t\tname = function()\n",

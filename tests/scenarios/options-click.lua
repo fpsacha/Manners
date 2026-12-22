@@ -109,7 +109,7 @@ do
 		end
 		local thank = click.args.thankEmote
 		if thank then
-			if not optionText(thank.desc):find("at most once per person every five minutes", 1, true) then
+			if not optionText(thank.desc):find("once per person every five minutes at most", 1, true) then
 				fail(scenario, "the /thank toggle does not say how often it thanks")
 			end
 			-- Live with People who buff me off: the /thank has the favour
@@ -153,7 +153,7 @@ do
 				-- My own thank-you lines, which the whispered thank-you says.
 				or key == "thankOwn"
 					-- First name only, which the whispered thank-you says too.
-					or key == "firstNameOnly"
+					or key == "thankFirstName"
 				if keep and not shown(control) then
 					fail(scenario, key .. " is hidden from a rogue")
 				elseif not keep and shown(control) then

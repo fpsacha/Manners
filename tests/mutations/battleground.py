@@ -357,7 +357,7 @@ mutate("Options/Window/Layout.lua",
        expect="battleground: the four switches are placed with what they go with, kept, and put back by their page", script=S)
 
 mutate("Options/When.lua",
-       "\t\t\t\t\tns.db.profile.battle.team = value == true\n",
+       "\t\t\t\t\tns.db.profile.battle.team = value ~= true\n",
        "",
        "battleground: Buff my team there writes nothing",
        expect="battleTeam was not kept", script=S)

@@ -236,8 +236,8 @@ do
 			fail(scenario, "edited lines still show " .. tostring(quick.Match(quick.VOICE)))
 		end
 		local question = quick.Confirm(quick.VOICE, "whisper")
-		if type(question) ~= "string" or not question:find("Whisper them a thank-you", 1, true) then
-			fail(scenario, "replacing lines written by hand does not ask, naming the choice: "
+		if type(question) ~= "string" or not question:find("the Polite lines", 1, true) then
+			fail(scenario, "replacing lines written by hand does not ask, naming the lines: "
 				.. tostring(question))
 		end
 		if quick.Confirm(quick.VOICE, "silent") then
@@ -328,7 +328,7 @@ do
 		end
 		quick.Apply(quick.VOICE, "whisper")
 		if not quick.VoiceSummary():find("whisper", 1, true) then
-			fail(scenario, "Whisper them a thank-you reads " .. quick.VoiceSummary())
+			fail(scenario, "A polite line, whispered reads " .. quick.VoiceSummary())
 		end
 		db.speech.phrases = "Cheers, {name}!"
 		if not quick.VoiceSummary():find("your own lines", 1, true) then

@@ -280,7 +280,7 @@ do
 		-- In the window it is one choice with the raid's, under Thank-yous.
 		for _, section in ipairs(ns.WindowLayout.pages.click.sections) do
 			for _, item in ipairs(section.items) do
-				if item == "click.thankGrouped" then found = section.key end
+				if (type(item) == "table" and item[1] or item) == "click.thankGrouped" then found = section.key end
 			end
 		end
 		if found ~= "click.speech" then fail(scenario, "Thank people while grouped is in " .. tostring(found) .. ", not under Thank-yous") end

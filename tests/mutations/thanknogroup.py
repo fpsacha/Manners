@@ -51,7 +51,7 @@ mutate("Core.lua",
 
 # ------------------------------------------------ the options window
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t\"click.thankGrouped\",\n",
+       "\t\t\t\t\t{ \"click.thankGrouped\", needs = THANKS },\n",
        "",
        "thanknogroup: the switch has no place on What I say",
        expect=SHOWN, script=S)

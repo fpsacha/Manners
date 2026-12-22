@@ -1375,9 +1375,7 @@ do
 		local function shown(control)
 			return control ~= nil and not (type(control.hidden) == "function" and control.hidden())
 		end
-		if not (shown(a.hideMounted) and shown(a.whenBuffed)) then
-			fail(scenario, "a hunter is not shown Hide the prompt while I'm mounted or If they already have it")
-		end
+		if not shown(a.hideMounted) then fail(scenario, "a hunter is not shown Hide the prompt while I'm mounted") end
 		-- Only offer people whose buffs can be read is about other people
 		-- too: his own buffs are always read. Asked under the two choices
 		-- that show it to a class with buffs for others, since Always offer

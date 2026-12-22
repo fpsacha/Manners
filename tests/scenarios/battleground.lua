@@ -626,7 +626,7 @@ do
 		control.set(info, false)
 		if db.battle.team ~= false then fail(scenario, "unticking the instance switch ticked Buff my team there") end
 		local desc = type(control.desc) == "function" and control.desc() or tostring(control.desc)
-		if not desc:find(ns.L["Buff my team in battlegrounds and arenas"], 1, true) then
+		if not desc:find(ns.L["Offer nothing in battlegrounds and arenas"], 1, true) then
 			fail(scenario, "the instance switch's description does not name the battleground's own switch: " .. desc)
 		end
 
@@ -817,9 +817,13 @@ do
 			else
 				local info = { HOME[control][1], control }
 				if option.type ~= "toggle" then fail(scenario, control .. " is a " .. tostring(option.type)) end
-				if option.get(info) ~= defaults[field] then fail(scenario, control .. " does not show its default") end
-				option.set(info, not defaults[field])
-				if db.battle[field] ~= (not defaults[field]) or option.get(info) ~= (not defaults[field]) then
+				-- The team's reads the other way round, as its page's switches do:
+				-- on, nothing is offered.
+				local on = defaults[field]
+				if field == "team" then on = not on end
+				if option.get(info) ~= on then fail(scenario, control .. " does not show its default") end
+				option.set(info, not on)
+				if db.battle[field] ~= (not defaults[field]) or option.get(info) ~= (not on) then
 					fail(scenario, control .. " was not kept")
 				end
 				if H.layoutInToc() then
