@@ -281,3 +281,25 @@ do
 		if issecretvalue("string") or issecretvalue(nil) or issecretvalue(5) then fail(scenario, "a plain value reads as hidden") end
 	end
 end
+
+do
+	local scenario = "third-mock: a frame has what its kind has on the client under test"
+	local ns = load(scenario)
+	if ns then
+		local frame, button = CreateFrame("Frame", nil, UIParent), CreateFrame("Button", nil, UIParent)
+		if frame.SetChecked or frame.SetEnabled or frame:CreateFontString().SetFrameLevel then
+			fail(scenario, "a frame has another kind's methods")
+		end
+		if not (button.SetEnabled and frame.SetFrameLevel and frame:CreateTexture().SetTexCoord) then
+			fail(scenario, "a frame lacks its own kind's methods")
+		end
+		if pcall(frame.SetScript, frame, "OnClick", function() end) then fail(scenario, "a plain frame took a click script") end
+		if not pcall(button.SetScript, button, "OnClick", function() end) then fail(scenario, "a button refused one") end
+		if pcall(frame.RegisterEvent, frame, "MANNERS_NO_SUCH_EVENT") then fail(scenario, "an unknown event was accepted") end
+		Mock.setFlavour("vanilla")
+		if pcall(frame.RegisterEvent, frame, "FOG_OF_WAR_UPDATED") then
+			fail(scenario, "Classic Era accepted an event it does not send")
+		end
+	end
+	Mock.reset()
+end

@@ -702,7 +702,6 @@ for _, e in ipairs({
 	"PLAYER_LEVEL_UP", "QUEST_TURNED_IN", "PLAYER_UPDATE_RESTING",
 }) do KNOWN_EVENTS[e] = true end
 Mock.KNOWN_EVENTS = KNOWN_EVENTS
-Mock.badEvents = {}
 
 -- The methods Blizzard refuses on a protected frame while the player is in
 -- combat. Nothing about a refused call is visible from Lua -- it does not
@@ -999,7 +998,8 @@ local function newFrame()
 	f.CreateAnimation = function() return newFrame() end
 	f.CreateMaskTexture = function() return newFrame() end
 	f.RegisterEvent = function(self, event)
-		if not KNOWN_EVENTS[event] then Mock.badEvents[#Mock.badEvents + 1] = event end
+		-- As the client under test refuses an event it does not know (Mock.sendsEvent, its own list).
+		if Mock.sendsEvent and not Mock.sendsEvent(event) then error("Attempt to register unknown event \"" .. tostring(event) .. "\"", 2) end
 		-- A client with no loss-of-control API has none of its events either,
 		-- and refuses them as the client refuses an unknown event.
 		if Mock.lossOfControlShape == "none" and tostring(event):match("^LOSS_OF_CONTROL") then
