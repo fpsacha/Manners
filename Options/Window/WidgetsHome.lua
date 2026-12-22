@@ -106,12 +106,12 @@ KIND.promptnow = {
 		row.action:SetShown(not entry)
 		if entry then
 			row.icon:SetTexture(s.icon)
-			row.who:SetText(s.who or "")
+			W.SetName(row.who, s.who or "")
 			row.spell:SetText(s.spell or "")
 			row.keyText:SetText(KeyText())
 			row.chip:SetWidth(math.max(KEY, math.ceil(W.Measure(row.keyText)) + 16))
 			row.eyebrow:SetText(s.eyebrow or "")
-			row.head:SetText(s.head or "")
+			W.SetName(row.head, s.head or "")
 		else
 			row.reason:SetText(s.reason or "")
 			row.hint:SetText(s.hint or "")

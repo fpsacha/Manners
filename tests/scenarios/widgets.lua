@@ -748,7 +748,7 @@ run("widgets: the window's button, confirm, flash and changing labels", function
 		if not same(c[1], T.btnOffInk[1]) then fail(scenario, "a disabled button keeps its gold words") end
 		local answered
 		local m = W.Modal(ctx.Window, "Sure?", function() answered = "yes" end, function() answered = "no" end)
-		if m.yes.label:GetText() ~= YES or m.no.label:GetText() ~= NO then fail(scenario, "the confirm is not YES and NO") end
+		if m.yes.label:GetText() ~= YES or m.no.label:GetText() ~= CANCEL then fail(scenario, "the confirm is not YES and Cancel") end
 		m:Hide()
 		if answered ~= "no" or W.Asking() then fail(scenario, "shutting the confirm with the window was not a No") end
 		local share = build(scenario, ns, ctx, "execute", "profiles.shareCopy")

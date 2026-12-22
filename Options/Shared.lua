@@ -609,9 +609,11 @@ local function PinUnlearned()
 	return pin ~= nil and not ns.IsBuffKnown(pin)
 end
 
--- Automatic with nothing it can cast (who.autoNote in red).
+-- Automatic with nothing it can cast (who.autoNote in red). Not before the
+-- first of these buffs is learned: nothing is wrong then, and nothing on the
+-- page would put it right (autoNote says in grey what is waited for).
 local function NothingCastable()
-	return ns.PinnedBuff() == nil and #ns.CastableBuffs() == 0
+	return ns.caps.anyKnown == true and ns.PinnedBuff() == nil and #ns.CastableBuffs() == 0
 end
 
 -- Start here has none: a key is optional (clicking the prompt works), so no

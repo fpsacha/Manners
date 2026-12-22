@@ -345,7 +345,7 @@ local function RefreshStats(row)
 	for i, one in ipairs(row.regulars) do
 		local line = row.people[i] or StatLine(row.frame)
 		row.people[i] = line
-		line.label:SetText(one.name)
+		W.SetName(line.label, one.name)
 		line.all:SetText(Num(one.n))
 		line.week:SetText("")
 		line.best:SetText(one.last and one.last:gsub("^(%d%d%d%d)(%d%d)(%d%d)$", "%1-%2-%3") or "")

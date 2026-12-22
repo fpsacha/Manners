@@ -233,7 +233,7 @@ mutate(A,
        expect=ASKS, script=S)
 
 mutate(A,
-       "\targs.delete.confirm = function() return P.DeleteQuestion(P.Picked()) end\n",
+       "\targs.delete.confirm = function() return P.DeleteQuestion(P.Picked()) .. \"\\n\\n\" .. L[\"Undo puts it back.\"] end\n",
        "\targs.delete.confirm = false\n",
        "autoprofile: Delete does not ask",
        expect=ASKS, script=S)

@@ -507,7 +507,8 @@ function Page.BuildAdvancedTab()
 					askedFor = ns.OptionsTab()
 					local scope = Page.ResetScope(askedFor)
 					if not scope then return true end
-					return RESET_ASK .. "\n\n" .. L["This puts back: %s."]:format(scope)
+					return L["Reset every setting on %s to its default? Where the prompt sits, the lines you wrote and the never-offer list are kept."]
+						:format("|cffffd100" .. scope .. "|r")
 				end,
 				confirmText = RESET_ASK,
 				-- Run with no question asked, it puts back the page in view.

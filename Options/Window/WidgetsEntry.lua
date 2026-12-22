@@ -338,6 +338,25 @@ local function BuildSlider(row)
 	return s
 end
 
+-- The widest thing a slider with a unit can show in its box, for its width:
+-- the word for 0, the most it goes to, and the longest time of two parts within
+-- its range (59 minutes and some seconds, 23 hours and some minutes).
+local function WidestText(row, unit)
+	local _, _, step, _, hi = Bounds(row)
+	local forms = { unit.zero or "", RangeText(row, hi) }
+	if hi > 60 and (unit.kind == "seconds" or unit.kind == "minutes") then
+		local unitsOf60 = math.floor(hi / 60)
+		forms[3] = UnitText(unit, (hi % 60 == 0 and unitsOf60 - 1 or unitsOf60) * 60 + 55, step)
+	end
+	local keep, widest = row.high:GetText(), 0
+	for _, text in ipairs(forms) do
+		row.high:SetText(text)
+		widest = math.max(widest, W.Measure(row.high))
+	end
+	row.high:SetText(keep or "")
+	return widest
+end
+
 KIND.range = {
 	Build = function(row)
 		row.label = W.Wrapping(W.Text(row.frame, T.fonts.label, T.ink))
@@ -382,18 +401,7 @@ KIND.range = {
 		local cw = math.min(width, W.Grow(360, width))
 		local boxWidth = 58
 		local unit = UnitOf(row)
-		if unit then
-			-- The box has to fit its longest word, the zero word if it has one.
-			local word = unit.zero or ""
-			local measured = 0
-			if word ~= "" then
-				local keep = row.high:GetText()
-				row.high:SetText(word)
-				measured = W.Measure(row.high)
-				row.high:SetText(keep or "")
-			end
-			boxWidth = math.min(110, math.max(72, math.ceil(measured) + 14))
-		end
+		if unit then boxWidth = math.max(72, math.ceil(WidestText(row, unit)) + 18) end
 		local sw = math.max(40, cw - (boxWidth + 10))
 		row.slider:ClearAllPoints()
 		row.slider:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(lh + 8))
@@ -1022,7 +1030,7 @@ KIND.never = {
 		local names = row.pick and Bind().Values(row.pick) or {}
 		for i, v in ipairs(names) do
 			local line = row.lines[i] or NameLine(row, i)
-			line.text:SetText(v[2])
+			W.SetName(line.text, v[2])
 			line.x.name = v[1]
 			line:Show()
 		end

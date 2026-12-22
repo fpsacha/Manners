@@ -383,7 +383,7 @@ ns.WindowLayout = {
 	-- The words people knew a page by, kept as search words (WindowSearch.lua):
 	-- the page's id, then its old names.
 	pageNames = {
-		general = { L["Start here"], L["Choose modules"] },
+		general = { L["Start here"] },
 		who = { L["Who to buff"] },
 		people = { L["Who to buff"], L["Who to skip"] },
 		when = { L["When to offer"], L["Favours and top-ups"] },
@@ -600,6 +600,8 @@ ns.WindowLayout = {
 			title = L["People"],
 			blurb = L["Who you buff, who comes first, and who is left alone."],
 			icon = ICONS.people,
+			-- Its one fold is not fine print, and what follows it is no fold.
+			noCaption = true,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
 				{ key = "people.now", items = { "who.rightNowSkip" } },
@@ -692,7 +694,15 @@ ns.WindowLayout = {
 			subpages = {
 				{ "people.sources", "people.passers" },
 				{ "people.first" },
-				{ "people.rightClick", "people.skip" },
+				-- By the list most come for: the name of its first section hid the
+				-- PvP switch, the guilds and the lowest level. A class with nobody
+				-- to buff has the first section alone.
+				{ "people.rightClick", "people.skip", title = function()
+					for _, sec in ipairs(ns.WindowUI.Model("people").sections) do
+						if sec.key == "people.skip" and sec.visible then return L["Players to skip"] end
+					end
+					return L["After a right-click"]
+				end },
 				{ "people.never" },
 			},
 		},
@@ -1196,12 +1206,12 @@ ns.WindowLayout = {
 			icon = ICONS.diagnostics,
 			sections = {
 				-- Is Manners working (WidgetsDiag.lua): the verdict with the five
-				-- things a prompt needs, and the three steps to report a bug. No
+				-- things a prompt needs, and the two steps to report a bug. No
 				-- tab names it, so every tab is drawn under it. What holds the
-				-- prompt back, Run a full check-up, Mark this moment with its key
-				-- and Report a bug are its controls.
+				-- prompt back, Mark this moment with its key and Report a bug are
+				-- its controls.
 				{ key = "diagnostics.now", items = {
-					{ composite = "diaghero", ids = { "diagnostics.holdDiag", "diagnostics.fullReport",
+					{ composite = "diaghero", ids = { "diagnostics.holdDiag",
 						"diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
 				} },
 				-- What Manners sees: the client in a line, a table of every buff
@@ -1222,7 +1232,7 @@ ns.WindowLayout = {
 				} },
 				-- The report: Full check-up or Short summary over one box.
 				{ key = "diagnostics.report", items = {
-					{ "diagnostics.copyReport", widget = "diagseg" },
+					{ composite = "diagseg", ids = { "diagnostics.fullReport", "diagnostics.copyReport" } },
 					"diagnostics.report",
 					"diagnostics.reportHint",
 				} },
@@ -1294,8 +1304,10 @@ ns.WindowLayout = {
 			-- The look, a few.
 			["appearance.style"] = true, ["appearance.classLook"] = true,
 			["appearance.move"] = true, ["appearance.posPreset"] = true, ["appearance.scale"] = true,
-			-- Report a bug.
-			["diagnostics.reportBug"] = true,
+			-- Report a bug, and the check-up a player is asked for, with its box: a
+			-- press on it must not turn the simple view off.
+			["diagnostics.reportBug"] = true, ["diagnostics.fullReport"] = true,
+			["diagnostics.report"] = true, ["diagnostics.reportHint"] = true,
 		},
 	},
 
@@ -1448,6 +1460,19 @@ ns.WindowLayout = {
 		["who.beastBond"] = function() return L["Turn on %s first"]:format(NameOf("who.beastAll")) end,
 	},
 
+	-- What the button of a control's question says, for the ones that ask: what it
+	-- does, so nobody has to read the question again to know which one is safe
+	-- (Bind.lua; the other always says Cancel).
+	answers = {
+		["profiles.delete"] = L["Delete"],
+		["profiles.copyfrom"] = L["Replace"],
+		["profiles.resetProfile"] = L["Reset"],
+		["advanced.resetAdvanced"] = L["Reset"],
+		["who.neverClear"] = L["Clear"],
+		["click.preset"] = L["Replace"],
+		["achievements.achievementReset"] = L["Clear"],
+	},
+
 	-- The unit a slider's box shows (see the header comment).
 	units = {
 		["advanced.skipSeconds"] = { kind = "seconds" },
@@ -1470,7 +1495,7 @@ ns.WindowLayout = {
 	-- translated as a whole.
 	keywords = {
 		["general.silentChat"] = L["chat spam messages print quiet mute silent"],
-		["general.bindKey"] = L["hotkey keybind bind button"],
+		["general.bindKey"] = L["hotkey keybind bind button"] .. " " .. L["gamepad controller"],
 		["general.ledgerOpen"] = L["ledger history log favours debt"],
 		["who.proximity"] = L["distance range yards metres"],
 		["who.share"] = L["split duplicate share"],
@@ -1555,6 +1580,14 @@ ns.WindowLayout = {
 		["who.own_tracking"] = L["tracking track pick choose one herbs minerals"],
 		["who.own_pet"] = L["companion pet critter vanity"],
 		["general.minimap"] = L["minimap icon button hide"],
+		-- Everyday words for a control that goes by another name.
+		["appearance.alpha"] = L["transparency transparent alpha see through"],
+		["general.moveToggle"] = L["unlock lock drag position place"],
+		["appearance.move"] = L["unlock lock drag position place"],
+		["appearance.soundFile"] = L["volume alert noise"],
+		["click.preset"] = L["role play roleplay character"],
+		["diagnostics.fullReport"] = L["error errors broken problem lua"],
+		["general.welcomeAgain"] = L["what's new changelog version update release notes"],
 	},
 
 	-- A control hidden until a switch is on, and that switch: search finds the
@@ -1756,8 +1789,10 @@ ns.WindowLayout = {
 -- them, and each module's own controls, which are all the simple view shows
 -- of a module's page (the sidebar lists the page, and its switch).
 do
-	local keep = ns.WindowLayout.simple.items
+	local keep, words = ns.WindowLayout.simple.items, ns.WindowLayout.keywords
 	for _, name in pairs(MODULE_OF) do
+		-- "modules", the word over them in the sidebar, finds each one's switch.
+		words["general.modules" .. name] = L["Optional modules"] .. " " .. L["Choose modules"]
 		for _, suffix in ipairs({ "", "State", "Help", "Cancel", "Reload" }) do
 			keep["general.modules" .. name .. suffix] = true
 		end
@@ -1776,7 +1811,6 @@ do
 				end
 				-- "Keep thorns to myself": only me is already one of the choices.
 				if type(path) == "string" and path:find("^who%.tank_") then
-					local words = ns.WindowLayout.keywords
 					if words[path] == nil then words[path] = L["only me myself tank tanks keep"] end
 				end
 			end

@@ -307,7 +307,7 @@ do
 		end
 		ns.CureFight = { Applies = function() return true end, Button = function() return cure end,
 			Replace = function() replaced = replaced + 1 end,
-			Face = function() return "Interface\Icons\Spell_Nature_RemoveCurse", "Remove Lesser Curse" end }
+			Face = function() return "Interface\\Icons\\Spell_Nature_RemoveCurse", "Remove Lesser Curse" end }
 		PM.Begin()
 		local x0, y0 = buttonCentre(ns, button)
 		Mover.Nudge(PM.Handle(), 100, 0)
@@ -454,7 +454,7 @@ local function fightPair(scenario)
 			cure:ClearAllPoints()
 			cure:SetPoint("CENTER", PM.Anchor(), "CENTER", 0, 0)
 		end,
-		Face = function() return "Interface\Icons\Spell_Nature_RemoveCurse", "Remove Lesser Curse" end }
+		Face = function() return "Interface\\Icons\\Spell_Nature_RemoveCurse", "Remove Lesser Curse" end }
 	return ns, { ["@breakfree"] = button, ["@cure"] = cure }, p
 end
 

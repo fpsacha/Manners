@@ -90,7 +90,7 @@ mutate("Options/Advanced.lua",
 
 # No question before resetting.
 mutate("Options/Advanced.lua",
-       "\t\t\t\tconfirm = function()\n\t\t\t\t\taskedFor = ns.OptionsTab()\n\t\t\t\t\tlocal scope = Page.ResetScope(askedFor)\n\t\t\t\t\tif not scope then return true end\n\t\t\t\t\treturn RESET_ASK .. \"\\n\\n\" .. L[\"This puts back: %s.\"]:format(scope)\n\t\t\t\tend,\n\t\t\t\tconfirmText = RESET_ASK,\n",
+       "\t\t\t\tconfirm = function()\n\t\t\t\t\taskedFor = ns.OptionsTab()\n\t\t\t\t\tlocal scope = Page.ResetScope(askedFor)\n\t\t\t\t\tif not scope then return true end\n\t\t\t\t\treturn L[\"Reset every setting on %s to its default? Where the prompt sits, the lines you wrote and the never-offer list are kept.\"]\n\t\t\t\t\t\t:format(\"|cffffd100\" .. scope .. \"|r\")\n\t\t\t\tend,\n\t\t\t\tconfirmText = RESET_ASK,\n",
        "",
        "advanced: the reset does not ask",
        expect="Put these back to default does not ask before it resets", script=S)

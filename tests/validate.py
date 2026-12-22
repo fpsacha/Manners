@@ -437,6 +437,38 @@ print("  %d references checked across %d tocs and embeds.xml, %d missing%s"
       % (len(refs), len(tocs), len(missing),
          "" if os.path.isdir(libs) else " outside Libs/"))
 
+print("\n== no string holds a backslash the game drops ==")
+# Lua 5.1 reads "\C" as "C" without a word, so a path written with single
+# backslashes ("Interface\ChatFrame\...") asks the client for a file with no
+# folders in its name: a missing texture on screen, and nothing in any log. The
+# renderer finds art by the end of its name and draws it all the same.
+_lua_token = re.compile(r"--\[(=*)\[.*?\]\1\]|--[^\n]*|\[(=*)\[.*?\]\2\]"
+                        r"|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'", re.S)
+
+
+def _dropped_backslashes(src):
+    for token in _lua_token.finditer(src):
+        text = token.group(0)
+        if text[0] in "\"'":
+            for char in re.findall(r"\\(.)", text, re.S):
+                if char not in "abfnrtv\\\"'\n" and not char.isdigit():
+                    yield src.count("\n", 0, token.start()) + 1, text
+                    break
+
+
+_scenario_files = ["tests/scenarios/" + n for n in sorted(os.listdir(os.path.join(ROOT, "tests", "scenarios")))
+                   if n.endswith(".lua")]
+_strings_read = 0
+for f in OURS + _scenario_files:
+    p = os.path.join(ROOT, f)
+    if not os.path.exists(p):
+        continue
+    _strings_read += 1
+    for line, text in _dropped_backslashes(open(p, encoding="utf-8-sig").read()):
+        print("  BACKSLASH DROPPED  %s:%d: %s -- write two" % (f, line, text[:80]))
+        fail += 1
+print("  %d Lua files read" % _strings_read)
+
 print("\n== the options window's section icons are real ones ==")
 # A section's icon (SECTION_ICONS in Options/Window/Layout.lua and in each
 # module) is a file of the game's, and one the client lacks draws as a green

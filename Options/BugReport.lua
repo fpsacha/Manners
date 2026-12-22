@@ -440,6 +440,7 @@ local function Build()
 		window.make:Enable()
 		window.makeHint:Hide()
 	end
+	window.Choose = Choose
 	for i, c in ipairs(BR.CATEGORIES) do
 		local r = CreateFrame("Button", nil, window)
 		r:SetSize(INNER, 20)
@@ -667,8 +668,10 @@ function BR.ShowShort()
 	window.part:Show()
 end
 
-function BR.Show()
+-- `category`: what went wrong, picked already, from a button that knows.
+function BR.Show(category)
 	if not window then Build() end
+	if category then window.Choose(category) end
 	window:Show()
 	if window.Raise then window:Raise() end
 end

@@ -680,6 +680,10 @@ local fightToken = 0
 local function FightStarting()
 	local W = ns.WindowWidgets
 	if W and W.StopCapture then W.StopCapture() end
+	-- The game's colour picker takes every key until it is closed: put away
+	-- with the colour chosen so far, which each move of it saved.
+	if W and W.PickerUp and W.PickerUp() then _G.ColorPickerFrame:Hide() end
+	if W and W.CloseList then W.CloseList() end
 	if not UI.Shown() then return end
 	UI.frame:EnableKeyboard(false)
 	if UI.search.box and UI.search.box:HasFocus() then UI.search.box:ClearFocus() end
@@ -723,6 +727,7 @@ local function Hidden()
 	UI.session.stoppedPreview = false
 	UI.EndPeek()
 	if UI.CloseResults then UI.CloseResults() end
+	ns.WindowSearch.Forget()
 	ns.WindowWidgets.HideTip()
 	GameTooltip:Hide()
 	-- Nothing on screen for the prompt's repaint to keep up to date.

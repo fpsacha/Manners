@@ -29,8 +29,8 @@ mutate("Options/Diagnostics.lua",
        expect="fullreport: Diagnostics has the button, and it fills the box", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "{ composite = \"diaghero\", ids = { \"diagnostics.holdDiag\", \"diagnostics.fullReport\",\n",
-       "{ composite = \"diaghero\", ids = { \"diagnostics.holdDiag\",\n",
+       "{ composite = \"diagseg\", ids = { \"diagnostics.fullReport\", \"diagnostics.copyReport\" } },\n",
+       "{ composite = \"diagseg\", ids = { \"diagnostics.copyReport\" } },\n",
        "fullreport: the button is not placed",
        expect="fullReport", script=S)
 

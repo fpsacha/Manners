@@ -208,7 +208,9 @@ local broken = false
 -- window. The window cannot live inside Settings' panel, so the panel steps
 -- aside for it.
 local function OpenFromSettings()
-	if HideUIPanel and SettingsPanel then pcall(HideUIPanel, SettingsPanel) end
+	-- In a fight the game refuses an addon that hides one of its panels, and says
+	-- so in chat: the panel stays, and the window opens over it.
+	if HideUIPanel and SettingsPanel and not InCombatLockdown() then pcall(HideUIPanel, SettingsPanel) end
 	ns.OpenOptions()
 end
 

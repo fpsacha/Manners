@@ -28,8 +28,8 @@ mutate(WIDGETS, "\t\tif n ~= \"\" and not (label ~= \"\" and (n == label or (#n 
        expect=P + "the tooltip says what the label leaves out", script=S)
 
 # 3: nor what the page shows.
-mutate(WIDGETS, " or W.Trim(raw) == \"\" or shown[Norm(raw)] then return nil end\n",
-       " or W.Trim(raw) == \"\" then return nil end\n",
+mutate(WIDGETS, " or W.Trim(raw) == \"\" or shown[Norm(raw)] then\n",
+       " or W.Trim(raw) == \"\" then\n",
        "menu-tooltips: the tooltip says what the page already shows",
        expect=P + "the tooltip stays silent on what the page shows", script=S)
 

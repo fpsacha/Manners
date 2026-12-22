@@ -143,3 +143,11 @@ mutate("Options/Window/Layout.lua",
        '\t["people.never"] = "Interface\\\\Icons\\\\Trade_Archaeology",\n',
        "section-icons: an icon whose name begins another way is not read",
        expect="SECTION ICON NOT KNOWN  Trade_Archaeology", script="validate.py")
+
+# A path written with single backslashes: Lua drops them, and the client looks
+# for a file of that whole name.
+mutate("Options/Window/Widgets.lua",
+       '"Interface\\\\ChatFrame\\\\ChatFrameExpandArrow"',
+       '"Interface\\ChatFrame\\ChatFrameExpandArrow"',
+       "section-icons: a texture's path loses its backslashes",
+       expect="BACKSLASH DROPPED  Options/Window/Widgets.lua", script="validate.py")
