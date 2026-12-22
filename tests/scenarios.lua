@@ -4768,7 +4768,7 @@ if ns then
 				fail(scenario, "the candidate being held off disappeared from the waiting list"
 					.. " too: " .. tostring(regions.rows[1]:GetText()))
 			end
-			if tostring(regions.count:GetText() or "") ~= "1" then
+			if tostring(regions.count:GetText() or "") ~= "+1" then
 				fail(scenario, "the count of who else is waiting was read off the queue's order"
 					.. " rather than counted: " .. tostring(regions.count:GetText()))
 			end

@@ -3368,7 +3368,7 @@ mutate("Prompt/Panel.lua",
 # The count chip back to a fixed width around a number drawn from the font
 # slider. At 32 the digits are wider than the box behind them.
 mutate("Prompt/Panel.lua",
-       "\tlocal chipWidth = countSize * 2",
+       "\tlocal chipWidth = math.ceil(countSize * 2.4)",
        "\tlocal chipWidth = 20",
        "a count chip narrower than its own digits",
        expect="run out of both ends",

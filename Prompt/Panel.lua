@@ -839,10 +839,10 @@ function Prompt:ApplyStyleNow()
 	S.ruleStrength = style == "minimal" and 0.6 or 1.0
 
 	-- count chip: sized from the font, so large fonts do not spill out of it;
-	-- at the default 13 it is the old 20 by 14, with 28 reserved.
+	-- at the default 13 it is 24 by 14, with 32 reserved.
 	local countSize = math.max(8, p.fontSize - 3)
-	-- A digit is about half the font's size across: room for four.
-	local chipWidth = countSize * 2
+	-- A digit is six tenths of the font's size across at most: room for three and the plus.
+	local chipWidth = math.ceil(countSize * 2.4)
 	-- Kept inside the panel at the top of the slider, where a chip grown from
 	-- the font would otherwise stand taller than the prompt it is drawn on.
 	local chipHeight = math.min(countSize + 4, math.max(8, p.height - 6))

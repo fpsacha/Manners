@@ -447,7 +447,8 @@ function Prompt:Paint(entry, extra)
 	if R.subText:IsShown() then SetLine(R.subText, self:ReasonText(entry)) end
 
 	local showCount = p.showCount and extra > 0
-	R.countText:SetText(showCount and tostring(extra) or "")
+	-- With its plus on every look: alone beside a name a 2 could be a rank or a level.
+	R.countText:SetText(showCount and "+" .. extra or "")
 	ShowChip(showCount)
 
 	self:PaintAccent(entry.reason)

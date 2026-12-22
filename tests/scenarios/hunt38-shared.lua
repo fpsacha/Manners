@@ -67,8 +67,8 @@ local function sameInk(style, classic)
 				ns.Prompt:ApplyStyle()
 				r = ns.Prompt:Regions()
 				Mock.unitClass = class
+				-- Brannoc for a reason of his own: words the prompt says already the list leaves out.
 				owe(ns, "Anna Aim")
-				owe(ns, "Brannoc Vale")
 				ns.addon:Tick()
 				FT.settle()
 				Mock.advance(0.5)
