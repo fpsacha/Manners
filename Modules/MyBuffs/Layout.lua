@@ -176,7 +176,7 @@ local layout = {
 					-- Food and elixirs after the rest, asked for on GitHub (issue 101).
 					"who.ownFoodLast",
 					"who.ownHoldMoving",
-					-- The consumables on a button of their own (Prompt/Supplies.lua).
+					-- The consumables on a button of their own (Modules/MyBuffs/Supplies.lua).
 					"who.ownApart",
 					-- The item's name under it, or the icon alone (asked for on CurseForge).
 					{ "who.ownApartName", indent = true },

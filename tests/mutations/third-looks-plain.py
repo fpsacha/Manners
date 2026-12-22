@@ -165,7 +165,8 @@ mutate("Clicks.lua",
        "third-looks-plain: a shout nobody measured shows as landed",
        expect=SHOUT, script=S)
 mutate("Prompt/Paint.lua",
-       "\t\tsub = S.outcomeDetail or L[\"the game confirmed it\"]\n",
+       "\t\t-- brings its own line: the game names nobody for one (Clicks.lua).\n"
+       "\t\tsub = S.outcomeDetail or L[\"your spell went out\"]\n",
        "\t\tsub = L[\"the game confirmed it\"]\n",
        "third-looks-plain: the game said to have confirmed a shout",
        expect=SHOUT + ", glass", script=S)

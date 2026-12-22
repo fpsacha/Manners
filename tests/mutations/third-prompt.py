@@ -274,8 +274,8 @@ mutate("Prompt/Panel.lua",
        "third-prompt: Minimal's verdict veils the icon",
        expect="third-prompt: a verdict on Minimal leaves the icon alone", script=S)
 mutate("Prompt/Panel.lua",
-       "{ earlier = line, washFades = true }",
-       "{ earlier = line }",
+       "{ earlier = line, washFades = true, paintedIconFill",
+       "{ earlier = line, paintedIconFill",
        "third-prompt: Minimal's verdict is a box",
        expect="third-prompt: a verdict on Minimal leaves the icon alone", script=S)
 mutate("Prompt/Paint.lua",

@@ -25,7 +25,7 @@ mutate("Options/Window/WindowPage.lua",
        expect=PAGE, script=S)
 
 mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\trow.why:SetText(s.why or \"\")\n",
+       "\t\t\tW.SetName(row.why, s.why or \"\")\n",
        "\t\t\trow.why:SetText(\"\")\n",
        "home: the card does not say why",
        expect=CARD, script=S)

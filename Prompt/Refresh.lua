@@ -42,6 +42,8 @@ function ns.SampleBuff()
 	end
 	local first = (ns.GetClassBuffs(ns.caps.class) or {})[1]
 	if first then return first, "owed" end
+	-- Without Flavour.lua there is no asking to show (Ask.lua needs it).
+	if not (ns.Ask and ns.Ask.Sample and ns.AskLive) then return nil, "nearby" end
 	return ns.Ask.Sample(), ns.AskLive() and "ask" or "nearby"
 end
 

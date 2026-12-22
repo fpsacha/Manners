@@ -292,8 +292,8 @@ mutate("Options/Window/WidgetsHome.lua",
        "third-window: Home's card draws empty boxes for the name",
        expect=CYRILLIC, script=S)
 mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\tW.SetName(row.head, s.head or \"\")\n",
-       "\t\t\trow.head:SetText(s.head or \"\")\n",
+       "\t\t\tW.SetName(row.why, s.why or \"\")\n",
+       "\t\t\trow.why:SetText(s.why or \"\")\n",
        "third-window: Home's card draws empty boxes for the reason",
        expect=CYRILLIC, script=S)
 mutate(WIDGETS,
@@ -340,7 +340,7 @@ mutate("Options/Shared.lua",
        "third-window: a red dot for being level 1",
        expect=NEW, script=S)
 mutate("Options/Who.lua",
-       "\tif ns.caps.anyKnown ~= true then return true end\n",
+       "\tif ns.caps.anyKnown ~= true and not (ns.AskLive and ns.AskLive()) then return true end\n",
        "",
        "third-window: People asks a new character for nameplates",
        expect=NEW, script=S)

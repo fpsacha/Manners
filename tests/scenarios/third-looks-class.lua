@@ -16,8 +16,9 @@ local FT = FrameTree
 
 local ANNA = { nameplate1 = { "Anna", "Aim" } }
 local PAIR = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" } }
--- The ten that share one shape (Leather keeps its own).
+-- some looks: the ten class looks that share one shape (Leather keeps its own).
 local TEN = { "archmage", "ebon", "fel", "forge", "frost", "gearworks", "lightbringer", "stormcaller", "warchief", "wild" }
+-- some looks: the eleven class looks.
 local ELEVEN = { "archmage", "ebon", "fel", "forge", "frost", "gearworks", "leather", "lightbringer", "stormcaller", "warchief", "wild" }
 
 local function withTree(scenario, names, body)

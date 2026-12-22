@@ -5811,6 +5811,8 @@ if ns then
 
 	local who = ns.optionsTable and ns.optionsTable.args.who
 	local toggle = who and findOption(ns.optionsTable, "offer_spirit")
+	-- The order is the Buff order card's to show, except in the simple view, which has no such card.
+	ns.MenuView = function() return "simple" end
 	local note = who and findOption(ns.optionsTable, "autoNote")
 	if not (toggle and toggle.get and toggle.set) then
 		fail(scenario, "SKIPPED -- there is no per-spell switch to test")
@@ -5921,6 +5923,8 @@ if ns then
 	drive(scenario, ns)
 	ns.Guard("probe", ns.ProbeCapabilities)
 
+	-- The order is the Buff order card's to show, except in the simple view, which has no such card.
+	ns.MenuView = function() return "simple" end
 	local note = findOption(ns.optionsTable, "autoNote")
 	local text = note and note.name() or ""
 	if text:find("the first of these they are missing", 1, true) then
@@ -17069,7 +17073,7 @@ if ns then
 
 	local note = findOption(ns.optionsTable, "autoNote")
 	local skip = ns.db.profile.buff.skip
-	local ALL_OFF = "Every spell below is switched off"
+	local ALL_OFF = "Every spell here is switched off"
 	if not note then
 		fail(scenario, "SKIPPED -- no Automatic note")
 	else
@@ -17192,6 +17196,8 @@ for _, case in ipairs({
 		end
 		local replaced = handed ~= nil and handed.key ~= "might"
 
+		-- The order is the Buff order card's to show, except in the simple view, which has no such card.
+		ns.MenuView = function() return "simple" end
 		local note = findOption(ns.optionsTable, "autoNote")
 		local text = note and optionText(note.name) or ""
 		local EXCEPTION = "replace one of yours"
