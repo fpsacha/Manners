@@ -128,6 +128,8 @@ end
 do
 	local scenario = "window: each move of the colour picker is committed once"
 	with(scenario, {}, function(ns, UI)
+		-- Frost Mage takes a panel colour; the painted Glass keeps its own.
+		ns.db.profile.prompt.style = "frost"
 		ns.OpenOptions("appearance")
 		local row = UI.RowFor("appearance.bgColor")
 		if not (row and row.hit) then
@@ -189,6 +191,8 @@ do
 	with(scenario, {}, function(ns, UI)
 		-- The fade is a switch since 1.11.20, off by default: on for this one.
 		ns.db.profile.prompt.peekOnChange = true
+		-- Frost Mage takes a panel colour; the painted Glass keeps its own.
+		ns.db.profile.prompt.style = "frost"
 		ns.OpenOptions("appearance")
 		local row = UI.RowFor("appearance.bgColor")
 		if not (row and row.hit) then

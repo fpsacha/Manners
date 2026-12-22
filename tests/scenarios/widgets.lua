@@ -512,6 +512,8 @@ end)
 -- ------------------------------------------------------------------ color
 run("widgets: a colour shows live, and Cancel puts it back", function(scenario)
 	local ns, ctx = session(scenario)
+	-- Frost Mage takes a panel colour; the painted Glass keeps its own.
+	if ns then ns.db.profile.prompt.style = "frost" end
 	local row = ns and build(scenario, ns, ctx, "color", "appearance.bgColor")
 	if row then
 		local P = ns.db.profile.prompt
