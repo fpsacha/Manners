@@ -61,7 +61,7 @@ mutate(TOAST,
        script=S)
 
 mutate(TOAST,
-       "\tself.clockY = -(g.wellBottom - 0.07 * unit)\n",
+       "\tself.clockY = -(g.wellBottom - 0.02 * unit)\n",
        "\tself.clockY = -(g.wellBottom + 0.12 * unit)\n",
        "painted-toast: the favour clock off the well",
        expect="painted-toast: the enamel, the clock, the count and the list",

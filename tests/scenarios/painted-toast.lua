@@ -227,15 +227,16 @@ withTree("painted-toast: the enamel, the clock, the count and the list still tel
 	end
 	local owedColour = { unpack(look.band._color or {}) }
 	if not look.pulse[1]:IsPlaying() then fail(scenario, "somebody owed: the enamel does not breathe") end
-	-- The favour clock, along the well, between the words' start and the keycap.
+	-- The favour clock, along the well, between the words' start and the keycap
+	-- (its far side where none is drawn).
+	local stop = g.keyX + (FT.visible(art.keycap) and -1 or 1) * g.keyW / 2
 	local ember = box(look.ember)
 	if not (ember and FT.visible(look.ember)) then
 		fail(scenario, "the favour clock is not drawn for somebody owed")
 	else
-		local keyL = g.keyX - g.keyW / 2
 		local y = a.y1 - (ember.y0 + ember.y1) / 2
-		if ember.x0 - a.x0 < g.textX - 3 or ember.x1 - a.x0 > keyL then
-			fail(scenario, ("the clock runs %.1f to %.1f, off the well %.1f to %.1f"):format(ember.x0 - a.x0, ember.x1 - a.x0, g.textX, keyL))
+		if ember.x0 - a.x0 < g.textX - 3 or ember.x1 - a.x0 > stop then
+			fail(scenario, ("the clock runs %.1f to %.1f, off the well %.1f to %.1f"):format(ember.x0 - a.x0, ember.x1 - a.x0, g.textX, stop))
 		end
 		if y < g.wellTop or y > g.wellBottom then fail(scenario, ("the clock is at %.1f, off the well %.1f to %.1f"):format(y, g.wellTop, g.wellBottom)) end
 	end
@@ -247,7 +248,7 @@ withTree("painted-toast: the enamel, the clock, the count and the list still tel
 	if not (chip and FT.visible(look.chip[2])) then
 		fail(scenario, "with more people waiting the count's chip is not drawn")
 	else
-		if chip.x1 - a.x0 > g.keyX - g.keyW / 2 + 0.5 then fail(scenario, "the count's chip stands on the keycap") end
+		if chip.x1 - a.x0 > stop + 0.5 then fail(scenario, "the count's chip stands on the keycap") end
 		local name = box(r.name)
 		if name and name.x1 > chip.x0 + 0.5 then fail(scenario, "the name runs under the count's chip") end
 	end

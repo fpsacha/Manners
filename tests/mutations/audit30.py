@@ -130,11 +130,8 @@ mutate("Modules/Combat/MomentsSense.lua",
        "audit30: primary resource ignores the configured threshold",
        expect="generated friend, group, resource and own-aura signals read plain state", script=S)
 mutate("Looks/Painted.lua",
-       "\tif asked and asked > 0 then\n"
-       "\t\tlocal scale = math.max(0.5, math.min(1.25, asked / 30))\n"
-       "\t\tsize = math.min(2 * g.socketR, size * scale)\n"
-       "\tend\n",
-       "\tif false and asked then size = math.min(size, asked) end\n",
+       "\tif not look.IconSize then size = math.min(2 * g.socketR, size * Painted.IconScale(p)) end\n",
+       "",
        "audit30: painted icon size ignores the slider",
        expect="painted-glass: Icon size changes the live painting without leaving its socket", script=S)
 

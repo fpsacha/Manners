@@ -298,7 +298,8 @@ function Prompt:PaintOutcome()
 	else
 		lead = who and L["|cff8ce88cbuffed|r |cffffffff%s|r"]:format(who)
 			or L["|cff8ce88cbuffed|r |cffffffffthem|r"]
-		sub = L["the game confirmed it"]
+		-- A shout brings its own line: the game names nobody for one (Clicks.lua).
+		sub = S.outcomeDetail or L["the game confirmed it"]
 	end
 
 	-- A look of its own writes the outcome its way; the count goes as here.

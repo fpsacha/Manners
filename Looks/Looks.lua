@@ -444,6 +444,31 @@ end
 -- and a glyph. Worked out once and kept (the chip asks at every repaint) until
 -- the key, the client's own words for it or the CVars change; a CVar that
 -- cannot be read leaves the client's own short form.
+--
+-- The client shortens the modifiers alone: a mouse button, the wheel, Space or
+-- a key of the number pad comes out whole ("s-Mouse Wheel Up"), which no keycap
+-- holds. Such a name longer than LONG letters gives way to a word of ours
+-- (KeyWord), behind the client's own modifiers ("s-MwU").
+
+-- One part of a binding's name (a modifier or the key) as a keycap says it, or
+-- nil for one with no shorter word. Each through L, so a German keycap can say
+-- what a German keyboard does. Made when a key's words are, never per paint.
+function Looks.KeyWord(part)
+	local pad = part:match("^NUMPAD(.+)$")
+	if pad then
+		return "N" .. (({ PLUS = "+", MINUS = "-", MULTIPLY = "*", DIVIDE = "/", DECIMAL = "." })[pad] or pad)
+	end
+	return ({
+		SHIFT = L["S"], CTRL = L["C"], ALT = L["A"], META = L["M"],
+		BUTTON3 = L["M3"], BUTTON4 = L["M4"], BUTTON5 = L["M5"],
+		MOUSEWHEELUP = L["MwU"], MOUSEWHEELDOWN = L["MwD"],
+		SPACE = L["Spc"], ESCAPE = L["Esc"], BACKSPACE = L["BkSp"], ENTER = L["Ent"], TAB = L["Tab"],
+		CAPSLOCK = L["Caps"], INSERT = L["Ins"], DELETE = L["Del"], HOME = L["Hm"], END = L["End"],
+		PAGEUP = L["PgU"], PAGEDOWN = L["PgD"], UP = L["Up"], DOWN = L["Dn"], LEFT = L["Lt"],
+		RIGHT = L["Rt"],
+	})[part] or part:gsub("^BUTTON(%d+)$", "M%1"):match("^M%d+$")
+end
+
 do
 	local EMULATE = { SHIFT = "GamePadEmulateShift", CTRL = "GamePadEmulateCtrl", ALT = "GamePadEmulateAlt" }
 	local comboKey, comboMade, comboText
@@ -485,6 +510,26 @@ do
 		return tostring(get(EMULATE.SHIFT)) .. "" .. tostring(get(EMULATE.CTRL)) .. "" .. tostring(get(EMULATE.ALT))
 	end
 
+	local LONG = 5
+	local cutKey, cutOwn, cutText
+
+	-- How many letters a word has, whatever its alphabet.
+	local function Letters(text) return select(2, text:gsub("[^\128-\191]", "")) end
+
+	-- The client's words for a key, their long name of the key itself cut to
+	-- ours; kept until the key or the words change (asked at every repaint).
+	local function Cut(key, own)
+		if own:find("|", 1, true) or Letters(own) <= LONG then return own end
+		if key == cutKey and own == cutOwn then return cutText end
+		cutKey, cutOwn, cutText = key, own, own
+		local last = key:match("[^%-]+$")
+		local word, long = last and Looks.KeyWord(last), last and Glyph(last)
+		if word and long and own:sub(-#long) == long and Letters(word) < Letters(long) then
+			cutText = own:sub(1, #own - #long) .. word
+		end
+		return cutText
+	end
+
 	function Looks.ShortKey(key)
 		if type(GetBindingText) ~= "function" or type(key) ~= "string" then return nil end
 		local own = Glyph(key)
@@ -496,7 +541,7 @@ do
 			if key ~= comboKey or made ~= comboMade then comboKey, comboMade, comboText = key, made, PadCombo(key) or false end
 			if comboText then return comboText end
 		end
-		return own
+		return own and Cut(key, own)
 	end
 end
 

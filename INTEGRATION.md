@@ -58,6 +58,11 @@ wears, in one sitting. Two kinds:
   from the socket's frame to just past the longer line, and gives the words a
   full dark shadow. Over a white world that ground is 76 of 255: white 8.7:1,
   gold 5.8:1.
+- **A well that ends before its keycap** (meta.json `band`, 0 to 1: Demon
+  Hunter): the same soft backing at that strength under the lines of a plain
+  look, over the painting and under the keycap, so a line that runs on to the
+  carving is read on the dark. Its lines always stop short of the keycap's place;
+  on every other painting they take that place while no key is shown there.
 - **The look keeps** everything else: its Attention, Flourish, outcome wash,
   reason colouring, count chip, list, fight, hover, its icon mask (by its own
   round rule) and its moving layers. Its `PaintedPlace(g, p, above)` moves

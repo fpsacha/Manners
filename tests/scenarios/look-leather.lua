@@ -993,7 +993,7 @@ withTree("look-leather: the outcome keeps the name and writes the verdict, in th
 	if not (t and t[1] > t[2] and t[1] > t[3]) then fail(scenario, "the thread is not red for a refusal") end
 	Mock.advance(3)
 	ns.Prompt:ShowOutcome("sent", "Anna Aim")
-	if r.sub:GetText() ~= "sent, unconfirmed" then fail(scenario, "a cast nobody confirmed says " .. tostring(r.sub:GetText())) end
+	if r.sub:GetText() ~= "your spell went out" then fail(scenario, "a cast nobody confirmed says " .. tostring(r.sub:GetText())) end
 	-- And the next paint takes the reason back.
 	Mock.advance(3)
 	owe(ns, "Anna Aim")
@@ -1010,7 +1010,7 @@ withTree("look-leather: a German client's outcome keeps the name and says the ve
 	if tostring(r.name:GetText()):find("Anna", 1, true) ~= 1 then fail(scenario, "the name moved") end
 	Mock.advance(3)
 	ns.Prompt:ShowOutcome("sent", "Anna Aim")
-	if r.sub:GetText() ~= L["sent, unconfirmed"] then fail(scenario, "the unconfirmed verdict is " .. tostring(r.sub:GetText())) end
+	if r.sub:GetText() ~= L["your spell went out"] then fail(scenario, "the unconfirmed verdict is " .. tostring(r.sub:GetText())) end
 end, function() Mock.locale = "deDE" end)
 
 -- ------------------------------------------------------------------ 7

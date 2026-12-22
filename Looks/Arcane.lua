@@ -223,23 +223,8 @@ local function Known(english)
 	return locale == "enUS" or locale == "enGB" or rawget(L, english) ~= nil
 end
 
--- The key as a keycap says it: modifiers to a letter, long names cut down,
--- each through L so a German keycap can say what a German keyboard does. Made
--- when the binding changes, never per paint.
-local function KeyWords()
-	return {
-		SHIFT = L["S"], CTRL = L["C"], ALT = L["A"], META = L["M"],
-		BUTTON3 = L["M3"], BUTTON4 = L["M4"], BUTTON5 = L["M5"],
-		MOUSEWHEELUP = L["MwU"], MOUSEWHEELDOWN = L["MwD"],
-		SPACE = L["Spc"], ESCAPE = L["Esc"], BACKSPACE = L["BkSp"], ENTER = L["Ent"], TAB = L["Tab"],
-		CAPSLOCK = L["Caps"], INSERT = L["Ins"], DELETE = L["Del"], HOME = L["Hm"], END = L["End"],
-		PAGEUP = L["PgU"], PAGEDOWN = L["PgD"], UP = L["Up"], DOWN = L["Dn"], LEFT = L["Lt"],
-		RIGHT = L["Rt"],
-	}
-end
-
 -- The client's own short form first -- what the player's action bars print,
--- in their language -- and ours where it gives none.
+-- in their language -- and ours (Looks.KeyWord) where it gives none.
 local function KeyLabel(key)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -251,10 +236,7 @@ local function KeyLabel(key)
 	for part in key:gmatch("[^%-]+") do parts[#parts + 1] = part end
 	if key:sub(-1) == "-" then parts[#parts + 1] = "-" end
 	if #parts == 0 then return nil end
-	local words = KeyWords()
-	for i, part in ipairs(parts) do
-		parts[i] = words[part] or part:gsub("^NUMPAD", "N")
-	end
+	for i, part in ipairs(parts) do parts[i] = ns.Looks.KeyWord(part) or part end
 	return table.concat(parts, "-")
 end
 
@@ -919,6 +901,14 @@ function Arcane:PaintedPlace(g, p, above)
 		kit.fit.room[fs] = rowWidth
 	end
 
+	-- The painted glass is dark, whatever the panel colour of the earlier art: the
+	-- reason is added to it as light (Apply, Tint).
+	if self.lightGlass then
+		self.lightGlass = false
+		for _, t in ipairs({ self.runes, self.track, self.drain, self.spark, self.wash }) do t:SetBlendMode("ADD") end
+		self:Retint()
+	end
+
 	ns.Looks.Painted.Tone(self, 1, 1, 1, false)
 	return g.textX, self.roomBase
 end
@@ -1067,6 +1057,7 @@ function Arcane:ReadKey(force)
 	if pg and label then
 		self.keyBox:SetSize(pg.keyW, pg.keyH)
 		self.keyRoom = self.paintedKeyRoom or self.keyRoom
+		ns.Looks.Painted.FitKey(self)
 	end
 	self:PlaceKey()
 	self:CheckKey()
@@ -1446,7 +1437,7 @@ function Arcane:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -1573,7 +1564,8 @@ function Arcane:PaintQueue(rows, shown, above)
 		local dot = self.dots[i]
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		Colour(dot, c[1], c[2], c[3])
-		dot:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		dot:SetShown(not (rows[i] and rows[i].text == ""))
 	end
 	if placed then return end
 	for i = 1, shown do

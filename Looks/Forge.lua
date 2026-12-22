@@ -1373,7 +1373,7 @@ function Forge:PaintedKey(textW)
 	local g = self.paintedArt.g
 	local keyR = g.keyX + g.keyW / 2
 	self.keyBox:ClearAllPoints()
-	if textW + 4 <= g.keyW then
+	if textW + 2 <= g.keyW then
 		self.keyWide = nil
 		self.keyW, self.keyRoom = g.keyW, self.chipInset
 		self.keyBox:SetPoint("CENTER", self.kit.art, "TOPLEFT", g.keyX, -g.keyY)
@@ -1402,6 +1402,7 @@ function Forge:Chip(on)
 		if key ~= self.keyLabel then
 			self.keyLabel = key
 			self.keyText:SetText(key)
+			ns.Looks.Painted.FitKey(self)
 			local textW = kit.TextWidth(self.keyText) or self.sub
 			local w = math.max(self.chipH * 1.75, textW + 10)
 			self.keyW, self.keyRoom = w, math.ceil(w + 15)
@@ -1702,7 +1703,7 @@ function Forge:PaintOutcome(kind, lead, sub, who, stamp)
 	if kind == "failed" then
 		word = (sub and sub ~= "" and sub) or (Known("could not buff") and L["could not buff"])
 	elseif kind == "sent" then
-		word = Known("sent, unconfirmed") and L["sent, unconfirmed"]
+		word = L["your spell went out"]
 	else
 		word = Known("buffed") and L["buffed"]
 	end
@@ -1772,7 +1773,8 @@ function Forge:PaintQueue(rows, shown, above)
 	for i = 1, shown do
 		local c = kit.ReasonColor(rows[i] and rows[i].reason)
 		Colour(self.beads[i], c[1], c[2], c[3])
-		self.beads[i]:Show()
+		-- None beside a line held empty under the cursor (Prompt/Rows.lua, Blank).
+		self.beads[i]:SetShown(not (rows[i] and rows[i].text == ""))
 	end
 	-- Laid out again only when the number of rows or the side changes: the
 	-- scan repaints this several times a second.

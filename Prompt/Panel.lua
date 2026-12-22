@@ -1169,13 +1169,14 @@ do
 				self.keyLabel = text
 				self.keyText:SetText(text or "")
 			end
+			Painted.FitKey(self)
 			self.keyText:SetShown(up)
 		end
 
 		-- The icon in the socket's hole, the bezel on its rim, and the light
 		-- round the icon held to the room the socket has.
 		function Framed:Socket(p, g)
-			local size = 2 * g.socketR * ICON_FILL
+			local size = math.min(2 * g.socketR, 2 * g.socketR * ICON_FILL * Painted.IconScale(p))
 			R.icon:ClearAllPoints()
 			R.icon:SetSize(size, size)
 			R.icon:SetPoint("CENTER", R.art, "TOPLEFT", g.socketX, -g.socketY)
@@ -1287,6 +1288,7 @@ do
 			key:SetShadowOffset(0, 0)
 			key:ClearAllPoints()
 			key:SetPoint("CENTER", R.art, "TOPLEFT", g.keyX, -g.keyY)
+			Painted.KeyFont(self)
 			self:Key()
 			-- The words were styled against the well; Legible holds them to it
 			-- at its darkest and its brightest from here on.
@@ -1554,13 +1556,14 @@ do
 				self.keyLabel = text
 				self.keyText:SetText(text or "")
 			end
+			Painted.FitKey(self)
 			self.keyText:SetShown(up)
 		end
 
 		-- The icon in the socket inside its hairline rim, and the light round it
 		-- held to the room the socket has. No bezel: the painted rim is the frame.
-		function Minimal:Socket(g)
-			local size = 2 * g.socketR * ICON_FILL
+		function Minimal:Socket(p, g)
+			local size = math.min(2 * g.socketR, 2 * g.socketR * ICON_FILL * Painted.IconScale(p))
 			R.icon:ClearAllPoints()
 			R.icon:SetSize(size, size)
 			R.icon:SetPoint("CENTER", R.art, "TOPLEFT", g.socketX, -g.socketY)
@@ -1620,7 +1623,7 @@ do
 			R.iconShade:Hide()
 			-- The pieces as the engine lays every painting (Looks/Painted.lua).
 			Painted.Place(art, R.art, g)
-			if p.showIcon then self:Socket(g) end
+			if p.showIcon then self:Socket(p, g) end
 			self:Light(p, g)
 			-- The key's letter: the painting's ink for it, no shadow, no larger
 			-- than the keycap holds.
@@ -1634,6 +1637,7 @@ do
 			key:SetShadowOffset(0, 0)
 			key:ClearAllPoints()
 			key:SetPoint("CENTER", R.art, "TOPLEFT", g.keyX, -g.keyY)
+			Painted.KeyFont(self)
 			self:Key()
 			if self.fight then self:Combat(true) else Painted.Tone(self, 1, 1, 1, false) end
 		end
