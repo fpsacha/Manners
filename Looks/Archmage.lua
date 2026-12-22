@@ -1140,6 +1140,7 @@ function Archmage:Apply(p, above)
 	self.pulseSpent, self.calmLit = nil, nil
 	self:Dull(false)
 	if held then self:Combat(true) end
+	self.idleState = nil
 	self:Idle()
 
 	-- The count's room: a two-digit tag and its inset. Chip widens it for a
@@ -1169,10 +1170,14 @@ function Archmage:Rest()
 end
 
 -- The crystal at rest: its lights run on Full effects out of a fight, on a
--- crystal long enough to carry them, and are stopped otherwise (stopped, not
--- paused: each parks dark).
+-- crystal long enough to carry them and with the prompt up, and are stopped
+-- otherwise (stopped, not paused: each parks dark). Asked at every scan, so an
+-- answer that has not changed does nothing.
 function Archmage:Idle()
-	local on = self.active and self.idleOK and not self.combat and self.kit.FullEffects()
+	local on = self.active and self.idleOK and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()
+	local state = (on and 1 or 0) + (self.spillOK and 2 or 0)
+	if state == self.idleState then return end
+	self.idleState = state
 	for i, g in ipairs(self.idle) do
 		-- The ember is the setting's: none without the icon.
 		local run = on and (i > 1 or self.spillOK)
@@ -1205,8 +1210,12 @@ end
 -- panel is greeted, once. A favour arriving has its own lights, so the
 -- greeting is for a new face only.
 function Archmage:Painted(entry)
+	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1290,7 +1299,7 @@ function Archmage:Hide()
 	kit.textLayer:SetAlpha(1)
 	self.combat, self.hovered, self.outcomeOn, self.refused = nil, nil, nil, nil
 	self.listShown, self.countMode, self.keyUp = nil, nil, false
-	self.pulseSpent, self.calmLit = nil, nil
+	self.pulseSpent, self.calmLit, self.idleState = nil, nil, nil
 end
 
 ---------------------------------------------------------------------------
@@ -1424,6 +1433,7 @@ function Archmage:PaintedPlace(g, p, above)
 	end
 	-- What runs at rest, started again where it now falls.
 	for _, a in ipairs(self.idle) do a:Stop() end
+	self.idleState = nil
 	self:Idle()
 	return g.textX, self.roomBase
 end
@@ -1776,6 +1786,9 @@ function Archmage:Attention(isNew, arrived, flashStyle)
 			self.calmLit = true
 			StopAll(self.pulse)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -1822,6 +1835,8 @@ function Archmage:StopAttention()
 	self.halo:SetAlpha(0)
 	self.spill:SetAlpha(SPILL_REST)
 	self.calmLit = nil
+	-- The prompt taken down ends here: nothing of the crystal runs under it.
+	if self.active then self:Idle() end
 end
 
 function Archmage:Flourish(kind)
@@ -1913,9 +1928,10 @@ function Archmage:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
 	if self.refused then self:Spend() end

@@ -340,8 +340,8 @@ mutate("Looks/Wild.lua",
 # --- Calm and the fight ---
 
 mutate("Looks/Wild.lua",
-       "\t\tif full and self.vineOK then\n\t\t\tself:StopLights()\n",
-       "\t\tif self.vineOK then\n\t\t\tself:StopLights()\n",
+       "\t\tif full and self.vineOK and not (self.outcomeOn or self.kit.OutcomeLive()) then\n\t\t\tself:StopLights()\n",
+       "\t\tif self.vineOK and not (self.outcomeOn or self.kit.OutcomeLive()) then\n\t\t\tself:StopLights()\n",
        "look-wild: the vine growing before the eye on Calm",
        expect="on Calm the vine was grown before the eye", script=S)
 

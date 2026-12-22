@@ -1423,6 +1423,9 @@ function Ebon:Painted(entry)
 	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -2038,6 +2041,9 @@ function Ebon:Attention(isNew, arrived, flashStyle)
 		self:Breath()
 		self:Idle()
 	end
+	-- Asked of Attention once, and it may be in a refusal's own repaint: the
+	-- breath is the new favour's when the light comes back.
+	if isNew then self.pulseSpent, self.calmLit = nil, nil end
 	-- A refusal put the blade out: nothing kindles or breathes until the
 	-- next PaintReason lights it.
 	if self.refused then
@@ -2046,7 +2052,6 @@ function Ebon:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	if isNew then
-		self.pulseSpent, self.calmLit = nil, nil
 		-- The runes kindle for a new favour, never a new face.
 		if full and self.runesOK and not (self.outcomeOn or self.kit.OutcomeLive()) then
 			self:StopLights()
@@ -2071,6 +2076,9 @@ function Ebon:Attention(isNew, arrived, flashStyle)
 			self.calmLit = true
 			StopAll(self.pulse)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -2235,9 +2243,10 @@ function Ebon:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.halo, o[1], o[2], o[3])
 	local was = self.refused
 	self.refused = kind == "failed"

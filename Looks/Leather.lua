@@ -2009,7 +2009,7 @@ function Leather:Attention(isNew, arrived, flashStyle)
 		self.glowSpent = nil
 		-- The arrival: once per new favour, never over an outcome and never on
 		-- Calm (fades only: a soft glow instead).
-		if not self.outcomeOn then
+		if not (self.outcomeOn or self.kit.OutcomeLive()) then
 			if full then
 				PlayAll(self.arrive, self:Held())
 			else

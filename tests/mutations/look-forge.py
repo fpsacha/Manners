@@ -109,8 +109,8 @@ _m(FORGE,
 
 # The heat raised on every repaint of a favour.
 _m(FORGE,
-   "\t\tif full then PlayAll(self.arrive) end\n\tend\n",
-   "\tend\n\tif full then PlayAll(self.arrive) end\n",
+   "\t\tif full and not (self.outcomeOn or self.kit.OutcomeLive()) then PlayAll(self.arrive) end\n\tend\n",
+   "\tend\n\tif full and not (self.outcomeOn or self.kit.OutcomeLive()) then PlayAll(self.arrive) end\n",
    "the heat rises on every repaint",
    expect="the heat rose again on a repaint of the same favour")
 
@@ -356,14 +356,14 @@ _m(FORGE,
 # --- the forge alive at rest, and the fountain ---
 
 mutate("Looks/Forge.lua",
-       "\tlocal on = self.active and not self.combat and self.kit.FullEffects()\n\tself.seamGlow:SetAlpha(on and SEAM_GLOW or 0)\n",
-       "\tlocal on = self.active and not self.combat\n\tself.seamGlow:SetAlpha(on and SEAM_GLOW or 0)\n",
+       "\tlocal on = self.active and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()\n",
+       "\tlocal on = self.active and not self.combat and self.kit.button:IsShown()\n",
        "look-forge: the forge burns on Calm",
        expect="on Calm, light", script=S)
 
 mutate("Looks/Forge.lua",
-       "\tlocal on = self.active and not self.combat and self.kit.FullEffects()\n\tself.seamGlow:SetAlpha(on and SEAM_GLOW or 0)\n",
-       "\tlocal on = self.active and self.kit.FullEffects()\n\tself.seamGlow:SetAlpha(on and SEAM_GLOW or 0)\n",
+       "\tlocal on = self.active and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()\n",
+       "\tlocal on = self.active and self.kit.FullEffects() and self.kit.button:IsShown()\n",
        "look-forge: the forge burns in a fight",
        expect="in a fight, light", script=S)
 
@@ -386,7 +386,7 @@ mutate("Looks/Forge.lua",
        expect="with the list above, spark", script=S)
 
 mutate("Looks/Forge.lua",
-       "\tif name == self.greeted then return end\n\tself.greeted = name\n\tif name and not (entry.reason == \"owed\") then self:Greet() end\nend\n\n-- The shadow under the plate, and under the list's plate when it is out.",
-       "\tself.greeted = name\n\tif name and not (entry.reason == \"owed\") then self:Greet() end\nend\n\n-- The shadow under the plate, and under the list's plate when it is out.",
+       "\tif name == self.greeted then return end\n",
+       "",
        "look-forge: the same face greeted at every scan",
        expect="a repaint of the same face greeted again", script=S)

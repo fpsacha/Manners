@@ -169,14 +169,14 @@ mutate("Looks/Lightbringer.lua",
        expect="does not turn an eighth", script=S)
 
 mutate("Looks/Lightbringer.lua",
-       "\tlocal on = self.active and not self.combat and self.kit.FullEffects()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
-       "\tlocal on = self.active and not self.combat\n\tlocal sun = on and self.kit.icon:IsShown()\n",
+       "\tlocal on = self.active and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
+       "\tlocal on = self.active and not self.combat and self.kit.button:IsShown()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
        "lightbringer: the sun turns on Calm",
        expect="on Calm, light", script=S)
 
 mutate("Looks/Lightbringer.lua",
-       "\tlocal on = self.active and not self.combat and self.kit.FullEffects()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
-       "\tlocal on = self.active and self.kit.FullEffects()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
+       "\tlocal on = self.active and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
+       "\tlocal on = self.active and self.kit.FullEffects() and self.kit.button:IsShown()\n\tlocal sun = on and self.kit.icon:IsShown()\n",
        "lightbringer: the sun turns in a fight",
        expect="in a fight, light", script=S)
 

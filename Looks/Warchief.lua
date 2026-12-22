@@ -1088,6 +1088,9 @@ function Warchief:Painted(entry)
 	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1740,6 +1743,9 @@ function Warchief:Attention(isNew, arrived, flashStyle)
 			-- breath, which alone had sent them up.
 			StopAll(self.rise)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end

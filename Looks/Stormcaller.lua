@@ -1374,6 +1374,9 @@ function Storm:Painted(entry)
 	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (reason == "owed") then self:Greet() end
 end
@@ -2007,6 +2010,9 @@ function Storm:Attention(isNew, arrived, flashStyle)
 	local was = self.owed
 	self.owed = true
 	if not was then self:Idle() end
+	-- Asked of Attention once, and it may be in a refusal's own repaint: the
+	-- breath is the new favour's when the light comes back.
+	if isNew then self.pulseSpent, self.calmLit = nil, nil end
 	-- A refusal put the elements out: nothing strikes or breathes until the
 	-- next PaintReason wakes them.
 	if self.refused then
@@ -2014,7 +2020,6 @@ function Storm:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	if isNew then
-		self.pulseSpent, self.calmLit = nil, nil
 		-- The bolt comes for a new favour, never a new face.
 		if full and not (self.outcomeOn or self.kit.OutcomeLive()) then
 			self:StopLights()
@@ -2059,11 +2064,14 @@ function Storm:Attention(isNew, arrived, flashStyle)
 			for i = 1, 4 do
 				if self.awake[i] then self.glows[i]:SetAlpha(GLOW.held) end
 			end
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
 	if self.pulseSpent then
-		if self.pulse[1]:IsPlaying() then self:HoldPulse(true) end
+		self:HoldPulse(true)
 		return
 	end
 	-- A repaint leaves a running breath alone; a new favour on top keeps it

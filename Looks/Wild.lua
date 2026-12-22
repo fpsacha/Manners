@@ -1402,6 +1402,9 @@ function Wild:Painted(entry)
 	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1937,6 +1940,9 @@ function Wild:Attention(isNew, arrived, flashStyle)
 	local was = self.owed
 	self.owed = true
 	if not was then self:Idle() end
+	-- Asked of Attention once, and it may be in a refusal's own repaint: the
+	-- breath is the new favour's when the light comes back.
+	if isNew then self.pulseSpent, self.calmLit = nil, nil end
 	-- A refusal withered the vine: nothing grows or breathes until the next
 	-- PaintReason greens the wood again.
 	if self.refused then
@@ -1944,9 +1950,8 @@ function Wild:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	if isNew then
-		self.pulseSpent, self.calmLit = nil, nil
 		-- The vine grows for a new favour, never a new face.
-		if full and self.vineOK then
+		if full and self.vineOK and not (self.outcomeOn or self.kit.OutcomeLive()) then
 			self:StopLights()
 			StopAll(self.calm)
 			self.grown, self.shedded = true, nil
@@ -1983,6 +1988,9 @@ function Wild:Attention(isNew, arrived, flashStyle)
 			StopAll(self.pulse)
 			self:Grown()
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -2144,9 +2152,10 @@ function Wild:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	if self.grown and not self.witherAnim:IsPlaying() then self.vineFrame:SetAlpha(1) end
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
@@ -2166,7 +2175,16 @@ function Wild:PaintOutcome(kind, lead, sub, who, stamp)
 end
 
 function Wild:ClearOutcome()
+	local was = self.outcomeOn
 	self.outcomeOn = nil
+	-- The landing shed every blossom, and somebody else owed came up under the
+	-- verdict, where no arrival plays: theirs open as it goes.
+	if was and self.shedded and self.owed then
+		self.shedded = nil
+		for _, t in ipairs(self.blossoms) do t:SetAlpha(0) end
+		PlayAll(self.budIn)
+		for _, h in ipairs(self.blossomSheets) do h:Play() end
+	end
 end
 
 ---------------------------------------------------------------------------

@@ -985,6 +985,7 @@ function Lightbringer:Apply(p, above)
 	self.pulseSpent, self.calmLit = nil, nil
 	self:Dull(false)
 	if held then self:Combat(true) end
+	self.idleState = nil
 	self:Idle()
 
 	-- The count's room: a two-digit tag, the boss and its inset. Chip widens
@@ -1009,14 +1010,18 @@ function Lightbringer:Rest()
 end
 
 -- The sun at rest: it turns, the glint crosses and the gem twinkles on Full
--- effects out of a fight, and all are stopped otherwise (stopped, not paused:
--- the rays stand as they are drawn, the lights park dark). The three layers
--- of the rays start and stop together, so they turn as one.
+-- effects out of a fight with the prompt up, and all are stopped otherwise
+-- (stopped, not paused: the rays stand as they are drawn, the lights park
+-- dark). The three layers of the rays start and stop together, so they turn as
+-- one. Asked at every scan, so an answer that has not changed does nothing.
 function Lightbringer:Idle()
-	local on = self.active and not self.combat and self.kit.FullEffects()
+	local on = self.active and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()
 	local sun = on and self.kit.icon:IsShown()
 	-- Under a painted frame its own rays are hidden: nothing of them turns.
 	if ns.Looks.Painted and ns.Looks.Painted.On(self) then sun = false end
+	local state = (on and 1 or 0) + (sun and 2 or 0) + (self.greetOK and 4 or 0)
+	if state == self.idleState then return end
+	self.idleState = state
 	if sun then
 		if not self.turns[1]:IsPlaying() then
 			for _, g in ipairs(self.turns) do
@@ -1057,8 +1062,12 @@ end
 -- panel is greeted, once. A favour arriving has its own lights, so the
 -- greeting is for a new face only.
 function Lightbringer:Painted(entry)
+	self:Idle()
 	local name = entry and entry.name
 	if name == self.greeted then return end
+	-- Not over a verdict, which this repaint may be the first of: the paint
+	-- after it greets them.
+	if self.kit.OutcomeLive() then return end
 	self.greeted = name
 	if name and not (entry.reason == "owed") then self:Greet() end
 end
@@ -1138,7 +1147,7 @@ function Lightbringer:Hide()
 	kit.textLayer:SetAlpha(1)
 	self.combat, self.hovered, self.outcomeOn, self.refused = nil, nil, nil, nil
 	self.listShown, self.countMode, self.keyUp = nil, nil, false
-	self.pulseSpent, self.calmLit = nil, nil
+	self.pulseSpent, self.calmLit, self.idleState = nil, nil, nil
 end
 
 ---------------------------------------------------------------------------
@@ -1617,6 +1626,9 @@ function Lightbringer:Attention(isNew, arrived, flashStyle)
 			self.calmLit = true
 			StopAll(self.pulse)
 			PlayAll(self.calm)
+		elseif not self.calm[1]:IsPlaying() then
+			-- A verdict put it out: back, for whoever is owed after it.
+			self:HoldPulse(true)
 		end
 		return
 	end
@@ -1663,6 +1675,8 @@ function Lightbringer:StopAttention()
 	self.halo:SetAlpha(0)
 	self.core:SetAlpha(CORE_REST)
 	self.calmLit = nil
+	-- The prompt taken down ends here: nothing of the sun runs under it.
+	if self.active then self:Idle() end
 end
 
 function Lightbringer:Flourish(kind)
@@ -1751,9 +1765,10 @@ function Lightbringer:PaintOutcome(kind, lead, sub, who, stamp)
 	self.outcomeOn = true
 	-- The owed breathing is about the favour, not the click: it stops.
 	-- Attention starts it again for the next person owed.
-	self:HoldPulse()
+	-- The fades first: one stopped on its way up parks at its held light.
 	StopAll(self.calm)
 	StopAll(self.once)
+	self:HoldPulse()
 	Colour(self.core, o[1], o[2], o[3])
 	self.refused = kind == "failed"
 	if self.refused then self:Spend() end

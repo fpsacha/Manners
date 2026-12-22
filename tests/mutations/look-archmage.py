@@ -177,14 +177,14 @@ mutate("tools/make_archmage_textures.py",
 # --- the crystal at rest ---
 
 mutate("Looks/Archmage.lua",
-       "\tlocal on = self.active and self.idleOK and not self.combat and self.kit.FullEffects()\n",
-       "\tlocal on = self.active and self.idleOK and not self.combat\n",
+       "\tlocal on = self.active and self.idleOK and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()\n",
+       "\tlocal on = self.active and self.idleOK and not self.combat and self.kit.button:IsShown()\n",
        "archmage: the crystal sparkles on Calm",
        expect="on Calm, light", script=S)
 
 mutate("Looks/Archmage.lua",
-       "\tlocal on = self.active and self.idleOK and not self.combat and self.kit.FullEffects()\n",
-       "\tlocal on = self.active and self.idleOK and self.kit.FullEffects()\n",
+       "\tlocal on = self.active and self.idleOK and not self.combat and self.kit.FullEffects() and self.kit.button:IsShown()\n",
+       "\tlocal on = self.active and self.idleOK and self.kit.FullEffects() and self.kit.button:IsShown()\n",
        "archmage: the crystal sparkles in a fight",
        expect="in a fight, light", script=S)
 
