@@ -1140,6 +1140,15 @@ end
 -- (Fight.lua), so the panel names who the next press is for. A list row and
 -- the bar macro step nothing.
 local function OnPromptPostClick(self, mouseButton, down)
+	-- One the step before it held back (Fight.lua, ROTA_PRE) ran nothing, so
+	-- there is nothing to file.
+	if down ~= false and (mouseButton == nil or mouseButton == "LeftButton") and InCombatLockdown()
+		and Prompt:FightPressHeld() then
+		if ns.db and ns.db.profile.debugClicks then
+			ns.addon:Print("|cffffd100CLICK|r " .. L["held back -- the cooldown was still running"])
+		end
+		return
+	end
 	OnPostClick(self, mouseButton, down)
 	if down ~= false and InCombatLockdown() then Prompt:SyncFightRota() end
 end

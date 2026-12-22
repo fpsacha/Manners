@@ -288,7 +288,10 @@ function Prompt:RefreshPanel()
 		end
 		-- A click still works in combat, so its outcome wins over the held
 		-- line. Art only: a panel the fight found hidden stays hidden.
-		if self:OutcomeLive() then
+		local verdict = self:OutcomeLive()
+		-- The round over, the panel steps back once the last verdict is read.
+		if self:FightRotaDone() then self:ReapplyCombatDim() end
+		if verdict then
 			self:PaintOutcome()
 		else
 			-- Repainted from `current`, the frozen macro's identity, so an

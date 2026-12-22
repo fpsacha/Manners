@@ -294,12 +294,18 @@ with("fight-rota: a rota never holds more than its most, nor a macro that would 
 end, {
 	people = (function()
 		local t = {}
-		for i = 1, 16 do t["nameplate" .. i] = { "Person" .. string.char(64 + i), "Of" .. string.char(64 + i) } end
+		for i = 1, 44 do
+			local letters = string.char(65 + math.floor(i / 26)) .. string.char(65 + i % 26)
+			t["nameplate" .. i] = { "Person" .. letters, "Of" .. letters }
+		end
 		return t
 	end)(),
 	owed = (function()
 		local t = {}
-		for i = 1, 16 do t[i] = "Person" .. string.char(64 + i) .. " Of" .. string.char(64 + i) end
+		for i = 1, 44 do
+			local letters = string.char(65 + math.floor(i / 26)) .. string.char(65 + i % 26)
+			t[i] = "Person" .. letters .. " Of" .. letters
+		end
 		return t
 	end)(),
 })

@@ -373,6 +373,13 @@ with("hide-in-combat: a combat flag that outlasts the fight hides nothing after 
 	if button:GetAttribute("type1") ~= "macro" then fail(scenario, "the late combat flag disarmed the prompt after the fight") end
 	Mock.affectingCombat = nil
 	Mock.runTimers(0.5)
+	-- And the flag up again before the pull has reached the addon: this fight's
+	-- verdict is not in yet, and the last one's no longer stands.
+	Mock.affectingCombat = true
+	Mock.runTimers(0.5)
+	if not button:IsShown() then fail(scenario, "the combat flag ahead of the next pull took the prompt off the screen") end
+	Mock.affectingCombat = nil
+	Mock.runTimers(0.5)
 end)
 
 -- ------------------------------------------------------------------ 8

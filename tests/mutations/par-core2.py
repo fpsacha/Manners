@@ -109,8 +109,8 @@ mutate(FIGHT,
        expect="after the rota's last press the second line reads", script=S)
 
 mutate(FIGHT,
-       "\t\tS.current, S.frozenEntry, S.armed = nil, nil, nil\n\t\tns.lastMacro",
-       "\t\tS.frozenEntry, S.armed = nil, nil\n\t\tns.lastMacro",
+       "\t\tS.current, S.frozenEntry, S.armed = nil, nil, nil\n\t\tS.heldEntry = nil\n",
+       "\t\tS.frozenEntry, S.armed = nil, nil\n\t\tS.heldEntry = nil\n",
        "par-core2: the done rota leaves the last person as current",
        expect="after the rota's last press the second line reads", script=S)
 

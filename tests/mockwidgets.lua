@@ -628,6 +628,8 @@ widen(UIParent)
 --   registration is.
 
 local drivers, driverOrder, driverTimer = {}, {}, 0
+-- Whether the frame being resolved wrote any attribute.
+local driverWrote
 local DRIVER_THROTTLE = 0.2
 local DRIVER_EVENTS = {
 	MODIFIER_STATE_CHANGED = true, ACTIONBAR_PAGE_CHANGED = true, UPDATE_BONUS_ACTIONBAR = true,
@@ -707,6 +709,10 @@ function HANDLE:Hide(skipAttr)
 	local f = handleFrame(self)
 	secure(f.Hide, f)
 	if not skipAttr then secure(f.SetAttribute, f, "statehidden", true) end
+end
+function HANDLE:EnableMouse(on)
+	local f = handleFrame(self)
+	secure(f.EnableMouse, f, on and true or false)
 end
 
 -- What a snippet may call: none of the addon's globals, nor print, nor the
@@ -798,6 +804,7 @@ function Mock.wrapClick(frame, which, down, action)
 	local wrap = frame._wraps and frame._wraps.OnClick
 	local newbutton, message
 	if wrap then
+		Mock.stateDriverCatchUp()
 		newbutton, message = runWrap(wrap.header, frame, wrap.pre, "self, button, down", which, down)
 		if newbutton == false then return end
 		if newbutton then which = tostring(newbutton) end
@@ -820,7 +827,10 @@ local function resolveDriver(frame, attribute, values)
 		end
 	elseif newValue then
 		if newValue == "nil" then newValue = nil else newValue = tonumber(newValue) or newValue end
-		if newValue ~= frame:GetAttribute(attribute) then secure(frame.SetAttribute, frame, attribute, newValue) end
+		if newValue ~= frame:GetAttribute(attribute) then
+			driverWrote = true
+			secure(frame.SetAttribute, frame, attribute, newValue)
+		end
 	end
 end
 
@@ -861,10 +871,12 @@ function Mock.driverFor(frame, attribute)
 end
 
 -- One frame of the manager's OnUpdate, `elapsed` seconds after the last.
+-- Answers whether it wrote anything.
 function Mock.stateDriverFrame(elapsed)
 	driverTimer = driverTimer - (elapsed or 0)
 	if driverTimer > 0 then return false end
 	driverTimer = DRIVER_THROTTLE
+	driverWrote = false
 	for _, frame in ipairs(driverOrder) do
 		local list = drivers[frame]
 		if list then
@@ -876,13 +888,32 @@ function Mock.stateDriverFrame(elapsed)
 			end
 		end
 	end
-	return true
+	return driverWrote
+end
+
+-- The frames the clock has moved past since the last (Mock.advance alone draws
+-- none), so a snippet that puts its own state back is run again every 0.2 s of
+-- them. Run before a wrapped click and with the timers. Once a frame writes
+-- nothing, the ones after it would write nothing either.
+local driverClock
+function Mock.stateDriverCatchUp()
+	local now = Mock.now
+	if not driverClock or driverClock > now then driverClock = now end
+	local wrote = true
+	-- An event puts the timer to 0, so the very next frame answers.
+	if now > driverClock and driverTimer <= 0 then Mock.stateDriverFrame(0) end
+	while wrote and driverClock + DRIVER_THROTTLE <= now + 1e-6 do
+		driverClock = driverClock + DRIVER_THROTTLE
+		wrote = Mock.stateDriverFrame(DRIVER_THROTTLE)
+	end
+	if not wrote then driverClock = now end
 end
 
 do
 	local runTimers = Mock.runTimers
 	function Mock.runTimers(seconds)
 		local done = runTimers(seconds)
+		Mock.stateDriverCatchUp()
 		Mock.stateDriverFrame(seconds or 0)
 		return done
 	end

@@ -14,9 +14,9 @@
 -- override away. The prompt, its macro, the hold, the hide snippet, the rota
 -- and the bar macro are all left as they are, and a click on the prompt still
 -- buffs and steps the rota. The button is never shown: nothing of this is on
--- the screen, ever. No override is set or cleared under the lockdown, and a
--- /reload or a login inside a fight never fires the pull, so that fight's key
--- keeps to buffs.
+-- the screen, ever. No override is set or cleared under the lockdown. After a
+-- /reload inside a fight the client sends the pull again before its lockdown
+-- (.claude/docs/hard-rules.md), and the key is taken then, as at any pull.
 --
 -- Three spells, each with its own target: the key itself, and the key with
 -- Shift or Ctrl held (the game hands the button the modifier, and the button
