@@ -159,7 +159,7 @@ function Mock.reset()
 	Mock.macroSpellCalls, Mock.macroItemCalls = nil, nil
 	Mock.cursor = nil
 	Mock.bar = {}
-	Mock.actionPage = nil
+	Mock.actionPage, Mock.bonusPage, Mock.vehicleBar = nil, nil, nil
 	-- AceDBOptions' table of controls, shared by every addon in a session.
 	Mock.dbOptionsArgs = nil
 	Mock.allSecret = false
@@ -1869,12 +1869,13 @@ end
 -- Mock.reset; Mock.pressKey (tests/mockwidgets.lua) reads it before the
 -- bindings.
 function SetOverrideBindingClick(owner, prio, key, name, mouse)
-	if InCombatLockdown() then error("ADDON_ACTION_BLOCKED: SetOverrideBindingClick()", 2) end
+	-- (A secure snippet's own, through a handle, is let through.)
+	if InCombatLockdown() and not Mock.secureCode then error("ADDON_ACTION_BLOCKED: SetOverrideBindingClick()", 2) end
 	Mock.overrides = Mock.overrides or {}
 	Mock.overrides[key] = { owner = owner, command = "CLICK " .. tostring(name) .. ":" .. tostring(mouse or "LeftButton") }
 end
 function ClearOverrideBindings(owner)
-	if InCombatLockdown() then error("ADDON_ACTION_BLOCKED: ClearOverrideBindings()", 2) end
+	if InCombatLockdown() and not Mock.secureCode then error("ADDON_ACTION_BLOCKED: ClearOverrideBindings()", 2) end
 	for key, over in pairs(Mock.overrides or {}) do
 		if over.owner == owner then Mock.overrides[key] = nil end
 	end

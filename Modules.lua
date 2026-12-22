@@ -173,7 +173,7 @@ local COMBAT_KEYS = {
 	-- The window itself, for a button that goes to another page (read only).
 	OptionsWindow = true, WindowUI = true,
 	ContextDecision = true, ContextTarget = true,
-	ModuleActive = true, PromptKeys = true,
+	ModuleActive = true, PromptKeys = true, KeyLoan = true,
 	-- Your own self-buff families, for the cards that light when one is gone (read only).
 	OWN_BUFFS = true, OWN_BY_ID = true, OwnPick = true,
 	-- Which classes have a mana bar, for a racial that gives mana back (read only).

@@ -13,7 +13,7 @@ mutate(FK,
        expect="fightkey: no binding is touched under the lockdown", script=S)
 
 mutate(FK,
-       "\tif owner then _G.ClearOverrideBindings(owner) end\n\ttaken = nil\nend\n",
+       "\tif owner then owner:Clear() end\n\ttaken = nil\nend\n",
        "\ttaken = nil\nend\n",
        "fightkey: the end of the fight leaves the key where it was lent",
        expect="fightkey: out of a fight the key buffs again", script=S)
@@ -127,7 +127,7 @@ mutate(FK,
        expect="fightkey: a second key that holds Shift leaves Shift's pick on the plain key", script=S)
 
 mutate(FK,
-       "\t\t\t\t\t_G.SetOverrideBindingClick(owner, false, combo, NAME, MOD_CLICK[slot])\n",
+       "\t\t\t\t\towner:Bind(combo, NAME, MOD_CLICK[slot], paged[key])\n",
        "",
        "fightkey: Shift with the key is left to the player's own binding",
        expect="fightkey: Shift with the key casts Shift's pick over the player's own binding", script=S)
@@ -190,8 +190,8 @@ mutate("Modules/Combat/Moments.lua",
 CK = "Clicks.lua"
 
 mutate(FK,
-       "\tlocal keys = ns.PromptKeys()\n\tfor _, key in ipairs(keys) do\n\t\t_G.SetOverrideBindingClick(owner,",
-       "\tlocal keys = { _G.GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }\n\tfor _, key in ipairs(keys) do\n\t\t_G.SetOverrideBindingClick(owner,",
+       "\tlocal keys, paged = ns.PromptKeys()\n\tfor _, key in ipairs(keys) do\n\t\towner:Bind(key",
+       "\tlocal keys, paged = { _G.GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }, {}\n\tfor _, key in ipairs(keys) do\n\t\towner:Bind(key",
        "fightkey: the pull takes only the prompt's own key, not a bar button's",
        expect="fightkey: bar key: the macro on slot 3 gives its key (ACTIONBUTTON3) to the fight key", script=S)
 
@@ -250,8 +250,8 @@ mutate(CK,
        expect="fightkey: bar key: the macro on no slot leaves every key alone", script=S)
 
 mutate(FK,
-       "\t\t\t\t\t_G.SetOverrideBindingClick(owner, false, combo, NAME, MOD_CLICK[slot])\n",
-       "\t\t\t\t\t_G.SetOverrideBindingClick(owner, false, combo, NAME, \"LeftButton\")\n",
+       "\t\t\t\t\towner:Bind(combo, NAME, MOD_CLICK[slot], paged[key])\n",
+       "\t\t\t\t\towner:Bind(combo, NAME, \"LeftButton\", paged[key])\n",
        "fightkey: Shift and Ctrl combinations click as the plain key",
        expect="fightkey: Shift and Ctrl with the key cast their picks however the client reports the modifier", script=S)
 

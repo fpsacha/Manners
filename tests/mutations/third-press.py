@@ -206,3 +206,46 @@ mutate("Prompt/Move.lua",
        "\tdo\n\t\tMover.Close(true)\n",
        "third-press: every pull says that the moving stopped",
        expect="prompt-move: a fight with no move up says nothing of one", script=S)
+
+# ------------------------------------------------ the keys lent for a fight
+PAGE = "fightkey: bar key: the key is the bar's while it shows another page"
+mutate("Modules/Combat/FightKey.lua",
+       "HoldsModifier(key) and PLAIN_CLICK or \"LeftButton\", paged[key])\n",
+       "HoldsModifier(key) and PLAIN_CLICK or \"LeftButton\")\n",
+       "third-press: the fight key keeps the main bar's key whatever the bar shows",
+       expect=PAGE, script=S)
+mutate("Modules/Combat/FightKey.lua",
+       "\t\t\t\t\towner:Bind(combo, NAME, MOD_CLICK[slot], paged[key])\n",
+       "\t\t\t\t\towner:Bind(combo, NAME, MOD_CLICK[slot])\n",
+       "third-press: the fight key keeps Shift with the main bar's key",
+       expect=PAGE, script=S)
+mutate("Modules/Combat/CureFight.lua",
+       "\"LeftButton\", paged[keys[i]])\n",
+       "\"LeftButton\")\n",
+       "third-press: the cure keeps the main bar's key whatever the bar shows",
+       expect="curefight-promptkey: bar key: the key is the bar's while it shows another page", script=S)
+mutate(C,
+       "\t\tif page == 1 and HasBonusActionBar() then page = GetBonusBarIndex() end\n",
+       "",
+       "third-press: a form's own bar is not seen",
+       expect=PAGE, script=S)
+mutate(C,
+       "\t\tif HasVehicleActionBar() or HasOverrideActionBar() or HasTempShapeshiftActionBar() then page = 0 end\n",
+       "",
+       "third-press: a vehicle's bar is not seen",
+       expect=PAGE, script=S)
+mutate(C,
+       "\t\tself:SetAttribute(\"state-mannerspage\", 0)\n",
+       "",
+       "third-press: the bar is looked at once a fight",
+       expect=PAGE, script=S)
+mutate(C,
+       "\t\tfor i = own + 1, #keys do paged[keys[i]] = main end\n",
+       "\t\tfor i = 1, #keys do paged[keys[i]] = main end\n",
+       "third-press: the prompt's own key goes with the main bar's page",
+       expect="fightkey: bar key: the prompt's own key stays taken whatever the bar shows", script=S)
+mutate(C,
+       "\t\t\theader:SetAttribute(\"manners-n\", 0)\n\t\t\t_G.ClearOverrideBindings(header)\n",
+       "\t\t\theader:SetAttribute(\"manners-n\", 0)\n",
+       "third-press: a main bar key is not given back at the end",
+       expect=PAGE, script=S)

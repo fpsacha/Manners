@@ -881,6 +881,63 @@ each("fightkey: bar key: only the main bar's page on show counts for ACTIONBUTTO
 	release(ns)
 end, { picks = { plain = "shield" }, key = false, edit = function() Mock.bindings = { ["1"] = "ACTIONBUTTON1" } end })
 
+-- A druid's bear form, a warrior's stance, a page turned or a vehicle: another
+-- button is under the key, and it is that button's until the bar is back.
+each("fightkey: bar key: the key is the bar's while it shows another page", function(ns, scenario)
+	if not onSlot(ns, scenario, 3) then return end
+	pull(ns)
+	local function where(key) return Mock.overrides[key] and Mock.overrides[key].command or "the bar" end
+	local function look() Mock.advance(0.5) Mock.runTimers(0) end
+	local SHIFTED = "CLICK MannersFightKey:shift"
+	if where("3") ~= FIGHT_KEY then fail(scenario, "SKIPPED -- key 3 was not taken at the pull") release(ns) return end
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "with the bar as it was, key 3 is " .. where("3")) end
+	Mock.actionPage = 2
+	look()
+	if where("3") ~= "the bar" then fail(scenario, "with page 2 on the bar key 3 is still " .. where("3")) end
+	if where("SHIFT-3") ~= "the bar" then fail(scenario, "with page 2 on the bar SHIFT-3 is still " .. where("SHIFT-3")) end
+	-- A key of its own is the same button whatever the main bar shows.
+	if where("N") ~= FIGHT_KEY then fail(scenario, "a side bar's key went with the main bar's page: " .. where("N")) end
+	Mock.actionPage = 1
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "the page back, key 3 is " .. where("3")) end
+	if where("SHIFT-3") ~= SHIFTED then fail(scenario, "the page back, SHIFT-3 is " .. where("SHIFT-3")) end
+	-- A form's own bar, over page 1.
+	Mock.bonusPage = 9
+	look()
+	if where("3") ~= "the bar" then fail(scenario, "in a form with a bar of its own key 3 is still " .. where("3")) end
+	Mock.bonusPage = nil
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "out of the form key 3 is " .. where("3")) end
+	Mock.vehicleBar = true
+	look()
+	if where("3") ~= "the bar" then fail(scenario, "in a vehicle key 3 is still " .. where("3")) end
+	release(ns)
+	Mock.vehicleBar = nil
+	look()
+	if overridden() > 0 then fail(scenario, "a key was left taken after the fight") end
+	-- The next pull starts afresh, on the bar as it is then.
+	pull(ns)
+	look()
+	if where("3") ~= FIGHT_KEY then fail(scenario, "at the next pull key 3 is " .. where("3")) end
+	release(ns)
+	if overridden() > 0 then fail(scenario, "a key was left taken after the second fight") end
+end, { picks = { plain = "shield", shift = "renew" }, owed = false, book = true, key = false, edit = function(_, ns)
+	Mock.bindings = { ["3"] = "ACTIONBUTTON3", N = "MULTIACTIONBAR3BUTTON6" }
+	ns.CreateClickMacro()
+	Mock.dropOnBar(30)
+end })
+
+each("fightkey: bar key: the prompt's own key stays taken whatever the bar shows", function(ns, scenario)
+	if not onSlot(ns, scenario, 3) then return end
+	pull(ns)
+	Mock.actionPage = 2
+	Mock.advance(0.5)
+	Mock.runTimers(0)
+	if not (Mock.overrides.F and Mock.overrides.F.command == FIGHT_KEY) then fail(scenario, "the prompt's key went with the bar's page") end
+	release(ns)
+end, { picks = { plain = "shield" } })
+
 each("fightkey: bar key: the macro on no slot leaves every key alone", function(ns, scenario)
 	ns.CreateClickMacro()
 	Mock.cursor = nil

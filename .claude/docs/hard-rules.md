@@ -112,9 +112,12 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   (`FightKey:Take`, `PLAYER_REGEN_DISABLED`, before the cure's `ArmPromptKey`)
   the prompt's keys get an override binding onto MannersFightKey, a button never
   shown whose Shift and Ctrl attributes hold the other two picks, whatever the
-  prompt holds; `FightKey:Release` clears it at the release; nothing is set,
-  cleared or written under the lockdown, and while a spell is picked the cure's
-  route stands aside (`FightKey.Applies`) and keeps its own key. "Me" is a
+  prompt holds; `FightKey:Release` clears it at the release; Lua sets, clears
+  and writes nothing under the lockdown (a main bar button's key, with the
+  Manners macro on it, is bound on a secure header, `ns.KeyLoan` in Clicks.lua,
+  whose snippet lets it go while that bar shows another page than at the pull:
+  a form, a stance, a page turned, a vehicle; the cure's route the same), and
+  while a spell is picked the cure's route stands aside (`FightKey.Applies`) and keeps its own key. "Me" is a
   secure `unit = "player"` (no `[@player]` on Forever). Where the client withholds auras (Forever, retail) the
   contents of every aura are passed over, but the game's own list of the
   harmful auras you can remove (`C_UnitAuras.GetUnitAuraInstanceIDs(unit,

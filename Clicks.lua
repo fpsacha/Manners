@@ -1693,6 +1693,8 @@ end
 -- classic, classic_anniversary, forever): the bars by their page, and the main
 -- bar's ACTIONBUTTONn on the page it shows now (the bonus bar's page when it
 -- shows one on page 1). The vehicle, override and shapeshift pages are left.
+-- The second answer is the page of each key that is the main bar's ([key] =
+-- page): its button is another on every other page (ns.KeyLoan, below).
 do
 	local PROMPT_COMMAND = "CLICK MannersPrompt:LeftButton"
 	local BAR_COMMANDS = {
@@ -1753,18 +1755,94 @@ do
 	end
 
 	function ns.PromptKeys()
-		local keys, seen = {}, {}
-		if type(_G.GetBindingKey) ~= "function" then return keys end
+		local keys, seen, paged = {}, {}, {}
+		if type(_G.GetBindingKey) ~= "function" then return keys, paged end
 		Add(keys, seen, PROMPT_COMMAND)
 		if InCombatLockdown() or type(_G.GetActionInfo) ~= "function" or type(_G.GetMacroIndexByName) ~= "function" then
-			return keys
+			return keys, paged
 		end
 		local index = ns.BarMacroIndex(true)
-		if index <= 0 then return keys end
-		local main = MainPage()
+		if index <= 0 then return keys, paged end
+		local own, main = #keys, MainPage()
 		if main then Page(keys, seen, main, "ACTIONBUTTON", index) end
+		for i = own + 1, #keys do paged[keys[i]] = main end
 		for _, page in ipairs(BAR_PAGES) do Page(keys, seen, page, BAR_COMMANDS[page], index) end
-		return keys
+		return keys, paged
+	end
+
+	-- THE KEYS LENT FOR A FIGHT. One loan for each button of Manners' that takes
+	-- the prompt's keys at the pull (Combat's FightKey.lua and CureFight.lua),
+	-- as override bindings a fight can neither set nor clear from Lua. The
+	-- prompt's own key and a side bar's are the same key all fight. The main
+	-- bar's is whatever that bar shows: a druid's bear form, a warrior's
+	-- stance, a page turned or a vehicle puts another button under it, and an
+	-- override held to the end of the fight kept that button from its key. So
+	-- those are bound on a secure header, whose snippet looks at the bar five
+	-- times a second (the driver writes a state it did not read, so one that
+	-- puts its own back runs again: Fight.lua, the round's clock), lets the
+	-- keys go while the bar shows another page than at the pull, and takes them
+	-- again when it is back. What the bar shows is asked as MainPage asks it;
+	-- the restricted environment has these six on every client
+	-- (RestrictedEnvironment.lua, read on all five).
+	local PAGE_SNIPPET = [=[
+		if newstate ~= 1 or (self:GetAttribute("manners-n") or 0) < 1 then return end
+		self:SetAttribute("state-mannerspage", 0)
+		local page = GetActionBarPage()
+		if page == 1 and HasBonusActionBar() then page = GetBonusBarIndex() end
+		if HasVehicleActionBar() or HasOverrideActionBar() or HasTempShapeshiftActionBar() then page = 0 end
+		local ours = page == self:GetAttribute("manners-page")
+		if ours == self:GetAttribute("manners-ours") then return end
+		self:SetAttribute("manners-ours", ours)
+		self:ClearBindings()
+		if not ours then return end
+		for i = 1, self:GetAttribute("manners-n") do
+			self:SetBindingClick(self:GetAttribute("manners-first"), self:GetAttribute("manners-key" .. i),
+				self:GetAttribute("manners-name" .. i), self:GetAttribute("manners-click" .. i))
+		end
+	]=]
+
+	-- `first`: whether the loan's bindings are priority ones. Made out of a
+	-- fight, and Bind and Clear are called out of one. A client without the
+	-- secure handlers holds every key to the end of the fight.
+	function ns.KeyLoan(first)
+		local owner, header, n = CreateFrame("Frame"), nil, 0
+		if type(_G.RegisterStateDriver) == "function" then
+			local ok, made = pcall(CreateFrame, "Frame", nil, UIParent, "SecureHandlerStateTemplate")
+			if ok and type(made) == "table" then
+				header = made
+				header:SetAttribute("manners-first", first)
+				header:SetAttribute("_onstate-mannerspage", PAGE_SNIPPET)
+				_G.RegisterStateDriver(header, "mannerspage", "[combat] 1; 2")
+			end
+		end
+		local loan = {}
+		-- `page`: the main bar's page the key belongs to, nil for one that is
+		-- the same whatever the bar shows.
+		function loan:Bind(key, name, click, page)
+			if not (page and header) then
+				_G.SetOverrideBindingClick(owner, first, key, name, click)
+				return
+			end
+			_G.SetOverrideBindingClick(header, first, key, name, click)
+			n = n + 1
+			header:SetAttribute("manners-key" .. n, key)
+			header:SetAttribute("manners-name" .. n, name)
+			header:SetAttribute("manners-click" .. n, click)
+			header:SetAttribute("manners-n", n)
+			header:SetAttribute("manners-page", page)
+			header:SetAttribute("manners-ours", true)
+			-- The driver's next look is a change, which starts the snippet's.
+			header:SetAttribute("state-mannerspage", 0)
+		end
+		function loan:Clear()
+			if type(_G.ClearOverrideBindings) ~= "function" then return end
+			_G.ClearOverrideBindings(owner)
+			if n < 1 then return end
+			n = 0
+			header:SetAttribute("manners-n", 0)
+			_G.ClearOverrideBindings(header)
+		end
+		return loan
 	end
 end
 

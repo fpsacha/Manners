@@ -714,6 +714,12 @@ function HANDLE:EnableMouse(on)
 	local f = handleFrame(self)
 	secure(f.EnableMouse, f, on and true or false)
 end
+function HANDLE:SetBindingClick(priority, key, name, button)
+	if type(name) ~= "string" or name:find(":", 1, true) then error("Invalid click target name", 2) end
+	if button ~= nil and type(button) ~= "string" then error("Invalid button name", 2) end
+	secure(SetOverrideBindingClick, handleFrame(self), priority, key, name, button)
+end
+function HANDLE:ClearBindings() secure(ClearOverrideBindings, handleFrame(self)) end
 
 -- What a snippet may call: none of the addon's globals, nor print, nor the
 -- frames by name.
@@ -723,6 +729,12 @@ local RESTRICTED = {
 	format = string.format, strmatch = string.match, strfind = string.find,
 	newtable = function(...) return { ... } end,
 	SecureCmdOptionParse = function(...) return SecureCmdOptionParse(...) end,
+	GetActionBarPage = function() return GetActionBarPage() end,
+	HasBonusActionBar = function() return HasBonusActionBar() end,
+	GetBonusBarIndex = function() return GetBonusBarIndex() end,
+	HasVehicleActionBar = function() return HasVehicleActionBar() end,
+	HasOverrideActionBar = function() return HasOverrideActionBar() end,
+	HasTempShapeshiftActionBar = function() return HasTempShapeshiftActionBar() end,
 }
 
 local function runSnippet(header, body, names, ...)

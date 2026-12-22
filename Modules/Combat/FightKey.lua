@@ -14,9 +14,12 @@
 -- override away. The prompt, its macro, the hold, the hide snippet, the rota
 -- and the bar macro are all left as they are, and a click on the prompt still
 -- buffs and steps the rota. The button is never shown: nothing of this is on
--- the screen, ever. No override is set or cleared under the lockdown. After a
--- /reload inside a fight the client sends the pull again before its lockdown
--- (.claude/docs/hard-rules.md), and the key is taken then, as at any pull.
+-- the screen, ever. Lua sets and clears no override under the lockdown; the one
+-- key that moves in a fight is a main bar button's holding the Manners macro,
+-- which a secure snippet lets go while the bar shows another page (Clicks.lua,
+-- ns.KeyLoan). After a /reload inside a fight the client sends the pull again
+-- before its lockdown (.claude/docs/hard-rules.md), and the key is taken then,
+-- as at any pull.
 --
 -- Three spells, each with its own target: the key itself, and the key with
 -- Shift or Ctrl held (the game hands the button the modifier, and the button
@@ -382,7 +385,7 @@ function FightKey:Create()
 	end
 	button:SetScript("PreClick", PreClick)
 	button:Hide()
-	owner = CreateFrame("Frame")
+	owner = ns.KeyLoan(false)
 end
 
 local function Write(prefix, action, suffix)
@@ -441,7 +444,7 @@ end
 -- At the end of a fight (out of the lockdown): the prompt has its keys back.
 function FightKey:Release()
 	if InCombatLockdown() then return end
-	if owner then _G.ClearOverrideBindings(owner) end
+	if owner then owner:Clear() end
 	taken = nil
 end
 
@@ -503,10 +506,11 @@ function FightKey:Take()
 	local entry = db and FightKey.Applies(db) and Entry(db, "plain")
 	if not (entry and owner and button and armedSig) then return end
 	local set, bound = 0, {}
-	-- The prompt's own keys and those of a bar button holding the Manners macro.
-	local keys = ns.PromptKeys()
+	-- The prompt's own keys and those of a bar button holding the Manners macro,
+	-- the main bar's for as long as that bar shows it (Clicks.lua, KeyLoan).
+	local keys, paged = ns.PromptKeys()
 	for _, key in ipairs(keys) do
-		_G.SetOverrideBindingClick(owner, false, key, NAME, HoldsModifier(key) and PLAIN_CLICK or "LeftButton")
+		owner:Bind(key, NAME, HoldsModifier(key) and PLAIN_CLICK or "LeftButton", paged[key])
 		bound[key:upper()] = true
 		set = set + 1
 	end
@@ -518,7 +522,7 @@ function FightKey:Take()
 				local combo = mod .. "-" .. key
 				local slot = mod == "SHIFT" and "shift" or "ctrl"
 				if armedSlots and armedSlots[slot] and not bound[combo:upper()] then
-					_G.SetOverrideBindingClick(owner, false, combo, NAME, MOD_CLICK[slot])
+					owner:Bind(combo, NAME, MOD_CLICK[slot], paged[key])
 					bound[combo:upper()] = true
 				end
 			end

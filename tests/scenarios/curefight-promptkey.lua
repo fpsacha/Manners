@@ -344,6 +344,27 @@ do
 end
 
 do
+	local s = "curefight-promptkey: bar key: the key is the bar's while it shows another page"
+	with(s, { key = false }, function(ns)
+		Mock.bindings["3"] = "ACTIONBUTTON3"
+		if not onSlot(ns, s, 3) then return end
+		pull(ns)
+		drain()
+		if overrideOf("3") ~= CURE then fail(s, "SKIPPED -- key 3 is " .. tostring(overrideOf("3"))) return end
+		Mock.bonusPage = 9
+		Mock.advance(0.5)
+		Mock.runTimers(0)
+		if overrideOf("3") ~= "ACTIONBUTTON3" then fail(s, "in a form with a bar of its own key 3 is " .. tostring(overrideOf("3"))) end
+		Mock.bonusPage = nil
+		Mock.advance(0.5)
+		Mock.runTimers(0)
+		if overrideOf("3") ~= CURE then fail(s, "out of the form key 3 is " .. tostring(overrideOf("3"))) end
+		release(ns)
+		if next(Mock.overrides or {}) then fail(s, "an override outlived the fight") end
+	end)
+end
+
+do
 	local s = "curefight-promptkey: bar key: the macro on a MULTIACTIONBAR slot gives its key to the cure"
 	with(s, { key = false }, function(ns)
 		Mock.bindings["N"] = "MULTIACTIONBAR3BUTTON6"

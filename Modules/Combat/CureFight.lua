@@ -213,8 +213,8 @@ local armedRanks = {}
 -- and the choice they were armed from.
 local armedShift, armedCtrl, placedChoice, placedPromptKey
 local modOf = {}
--- The prompt's key onto the cure (ArmPromptKey): a plain frame that owns the
--- override bindings, made out of a fight (the keys: ns.PromptKeys, Clicks.lua).
+-- The prompt's key onto the cure (ArmPromptKey): what owns the override
+-- bindings, made out of a fight (ns.KeyLoan; the keys: ns.PromptKeys, Clicks.lua).
 local keyOwner
 local function PromptKeyOn(db)
 	return db ~= nil and db.prompt ~= nil and db.prompt.cureFightPromptKey == true
@@ -227,9 +227,7 @@ end
 local function ClearPromptKey()
 	if InCombatLockdown() then return end
 	slots[1].routedKey = nil
-	if keyOwner and type(_G.ClearOverrideBindings) == "function" then
-		_G.ClearOverrideBindings(keyOwner)
-	end
+	if keyOwner then keyOwner:Clear() end
 end
 local placedBeside, placedEach, placedPeople = false, false, false
 local dirtyRefresh, settledOn, placedIcon, placedScale = true, nil, nil, nil
@@ -1581,11 +1579,11 @@ function CureFight:ArmPromptKey()
 	local armed = R.button and R.button:GetAttribute("macrotext1")
 	local holdsNothing = hid or not (type(armed) == "string" and armed ~= "")
 	if not holdsNothing then return end
-	keyOwner = keyOwner or CreateFrame("Frame")
+	keyOwner = keyOwner or ns.KeyLoan(true)
 	-- The prompt's own keys and those of a bar button holding the Manners macro.
-	local keys = ns.PromptKeys()
+	local keys, paged = ns.PromptKeys()
 	for i = 1, #keys do
-		_G.SetOverrideBindingClick(keyOwner, true, keys[i], "MannersCureFight", "LeftButton")
+		keyOwner:Bind(keys[i], "MannersCureFight", "LeftButton", paged[keys[i]])
 		slots[1].routedKey = slots[1].routedKey or keys[i]
 	end
 	if slots[1].routedKey then
