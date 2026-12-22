@@ -7183,11 +7183,11 @@ if ns then
 				.. tostring(entry.checked) .. ") while the options say to check")
 		end
 		local said = tooltipFor(entry)
-		if said:find("set by your options", 1, true) then
+		if said:find("as you chose under", 1, true) then
 			fail(scenario, "the tooltip blamed the user's options for a reading nobody could"
 				.. " have taken -- there is no unit token on this path at all")
 		end
-		if not said:find("unreadable", 1, true) then
+		if not said:find("The game is hiding their buffs", 1, true) then
 			fail(scenario, "the tooltip says nothing at all about not knowing: " .. said)
 		end
 
@@ -7200,7 +7200,7 @@ if ns then
 		elseif off.checked ~= false then
 			fail(scenario, "checking is switched off and the entry does not say so: "
 				.. tostring(off.checked))
-		elseif not tooltipFor(off):find("set by your options", 1, true) then
+		elseif not tooltipFor(off):find("as you chose under", 1, true) then
 			fail(scenario, "the user switched the checking off and the tooltip stopped saying"
 				.. " so, which is the same untruth told the other way round")
 		end
