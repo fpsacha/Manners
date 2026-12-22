@@ -479,7 +479,9 @@ local function StopOf(kind)
 		broken = { 1, "bad", L["Something keeps failing"], L["Failing"] },
 		unlocked = { 1, "warn", L["Unlocked to be moved"], L["Unlocked"] },
 		snoozed = { 1, "warn", L["Snoozed"], L["Snoozed"] },
-		ownoff = { 2, "warn", L["Your own buffs are switched off"], L["All switched off"] },
+		-- Its switch on, and no reminder under it.
+		ownoff = { 2, "warn", ns.db.profile.sources.self == true and L["No reminder picked"]
+			or L["Your own buffs are switched off"], L["All switched off"] },
 		unlearned = { 2, "warn", L["Nothing learned to cast yet"], L["None learned yet"] },
 		blocked = { 2, "bad", L["Nothing will be offered"], L["All switched off"] },
 		noclass = { 2, "warn", L["Nothing to give"], L["Nothing to give"] },
@@ -769,16 +771,17 @@ function Page.BuildDiagnosticsTab()
 					return table.concat(lines, "\n")
 				end,
 			},
-			-- "Myself": what holds it back and each of your own buffs, in
-			-- the words /manners debug uses (ns.MyselfLines), since "why am I
-			-- not reminded" is asked here as often as there.
+			-- "Right now", at the foot of My reminders: what holds them back and
+			-- each reminder that is on, in the words /manners debug uses
+			-- (ns.MyselfLines), since "why am I not reminded" is asked here as
+			-- often as there.
 			ownDiag = {
 				type = "description",
 				order = 11.7,
 				fontSize = "medium",
-				hidden = function() return #ns.MyselfLines(GetTime()) == 0 end,
+				hidden = function() return #ns.MyselfLines(GetTime(), true) == 0 end,
 				name = function()
-					return "|cffffffff" .. L["Myself"] .. "|r\n" .. table.concat(ns.MyselfLines(GetTime()), "\n")
+					return "|cffffffff" .. L["Right now"] .. "|r\n" .. table.concat(ns.MyselfLines(GetTime(), true), "\n")
 				end,
 			},
 			-- How long each of your buffs lasts and when a top-up of it is due,

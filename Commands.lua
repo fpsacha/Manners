@@ -160,7 +160,9 @@ do
 		return L["%s: the game will not say whether it is up, so it is not offered."]:format(label)
 	end
 
-	function ns.MyselfLines(now)
+	-- `onOnly`: the page's own box (Options/Diagnostics.lua, ownDiag), under the
+	-- switches themselves: what is switched off is said by its switch already.
+	function ns.MyselfLines(now, onOnly)
 		local db = addon.db and addon.db.profile
 		local out = {}
 		if not db then return out end
@@ -181,6 +183,13 @@ do
 		local families = ns.KnownOwnFamilies()
 		-- Every scroll switched off at once (Who to buff, Scrolls), said last.
 		local scrollsOff = db.ownBuffs.scrolls == false and ns.HasScrollFamilies()
+		if onOnly then
+			local on = {}
+			for _, family in ipairs(families) do
+				if ns.OwnPick(family) ~= "off" then on[#on + 1] = family end
+			end
+			families, scrollsOff = on, false
+		end
 		if #families == 0 and #ns.SelfBuffs() == 0 and not scrollsOff then return out end
 		local held = ns.MyselfHeldBack(db, now)
 		if held == "resting" then
