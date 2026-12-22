@@ -2621,7 +2621,7 @@ setmetatable(_G, { __index = function(_, key)
 			local out = {}
 			for slot = 0, 2 do
 				local listed = Mock.weaponEnchants and Mock.weaponEnchants[slot]
-				if listed == SECRET then return SECRET end
+				if issecretvalue(listed) then return secretOf("table") end
 				local found
 				for _, e in ipairs(listed or {}) do
 					if e.hasEnchant and (e.enchantType == 2 or e.enchantType == 3) then
@@ -2660,7 +2660,7 @@ setmetatable(_G, { __index = function(_, key)
 		return ns_or_nil({
 			GetWeaponEnchantInfo = Mock.weaponEnchantList ~= false and function(slot)
 				local listed = Mock.weaponEnchants and Mock.weaponEnchants[slot]
-				if listed == SECRET then return SECRET end
+				if issecretvalue(listed) then return secretOf("table") end
 				local list = {}
 				for i, e in ipairs(listed or {}) do list[i] = e end
 				return list

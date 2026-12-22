@@ -85,7 +85,7 @@ local function install()
 	rawset(_G, "C_UnitAuras", setmetatable({
 		GetUnitAuraBySpellID = function(unit, id)
 			if unit ~= "player" then return nil end
-			if world.refuse then return Mock.SECRET end
+			if world.refuse then return Mock.secretOf("table") end
 			if world.throws == id then error("aura read refused for " .. id) end
 			local expires = world.auras[id]
 			if expires == nil then return nil end

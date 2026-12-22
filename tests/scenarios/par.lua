@@ -278,8 +278,9 @@ do
 	local scenario = "par: a buff with nobody to name is quiet in a fight"
 	session(scenario, "0", function(ns)
 		primed(ns)
-		Mock.inCombat = true
+		-- It landed a moment before the fight, and the wait for a name runs out inside it.
 		land(ns, 3501, nil)
+		Mock.inCombat = true
 		Mock.runTimers(2)
 		Mock.inCombat = false
 		if said(UNNAMED) then fail(scenario, "said in a fight, where a withheld caster looks the same") end

@@ -79,7 +79,7 @@ mutate("Ledger.lua",
        "\tif Secret(name) or type(name) ~= \"string\" then return nil end\n",
        "\tif type(name) ~= \"string\" then return nil end\n",
        "ledger: a secret name is kept",
-       expect="the ledger never keeps a secret name", script=S)
+       expect="a secret value was looked at", script=S)
 
 # Today is the calendar day, and the summary reaches the tooltip.
 mutate("Ledger.lua",

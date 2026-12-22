@@ -64,7 +64,7 @@ local function with(scenario, env, body)
 			GetAuraDataByIndex = function(unit, index, filter)
 				if filter ~= "HARMFUL" then return baseAuras.GetAuraDataByIndex(unit, index, filter) end
 				-- Forever in a fight: every harmful aura withheld.
-				if Mock.inCombat then return Mock.SECRET end
+				if Mock.inCombat then return Mock.secretOf("table") end
 				local d = world.debuffs[canon(unit)] and world.debuffs[canon(unit)][index]
 				if not d then return nil end
 				return { name = "Bad thing", spellId = 90000, dispelName = d.kind, expirationTime = Mock.now + 30,

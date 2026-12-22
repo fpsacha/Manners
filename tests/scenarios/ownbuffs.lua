@@ -92,12 +92,12 @@ local function wear(ns, auras, withheld)
 	end
 	rawset(_G, "C_UnitAuras", setmetatable({
 		GetUnitAuraBySpellID = function(unit, id)
-			if unit == "player" and withheld and ns.OWN_BY_ID[id] then return Mock.SECRET end
+			if unit == "player" and withheld and ns.OWN_BY_ID[id] then return Mock.secretOf("table") end
 			if unit == "player" and (ns.OWN_BY_ID[id] or byId[id]) then return byId[id] end
 			return base.GetUnitAuraBySpellID(unit, id)
 		end,
 		GetAuraDataBySpellName = function(unit, name)
-			if unit == "player" and withheld then return Mock.SECRET end
+			if unit == "player" and withheld then return Mock.secretOf("table") end
 			if unit == "player" then return byName[name] end
 			return nil
 		end,
@@ -644,7 +644,8 @@ end
 Mock.reset()
 do
 	local scenario = "own: not reminded in combat"
-	with(scenario, { known = MAGE }, function(ns)
+	-- Classic Era, where what you wear can be read then: elsewhere the reading alone would hold it.
+	with(scenario, { flavour = "vanilla", known = MAGE }, function(ns)
 		if not mine(ns) then
 			fail(scenario, "SKIPPED -- not offered an armor out of a fight")
 			return

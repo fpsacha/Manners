@@ -61,7 +61,7 @@ local function install(ns)
 	rawset(_G, "C_UnitAuras", setmetatable({
 		GetAuraDataBySpellName = function(unit, name)
 			if unit ~= "player" then return nil end
-			if world.refuse then return Mock.SECRET end
+			if world.refuse then return Mock.secretOf("table") end
 			local expires = world.auras[name]
 			if expires == nil then return nil end
 			return { name = name, expirationTime = expires, sourceUnit = "player" }

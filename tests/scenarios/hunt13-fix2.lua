@@ -272,6 +272,8 @@ for _, case in ipairs({
 		-- Past the ten seconds one passer-by's buffs share a line for.
 		Mock.advance(20)
 
+		-- One field refused on its own, which is the subject: the list itself stays open.
+		Mock.fightHides = false
 		Mock.inCombat = true
 		withholding(case.fields)
 		-- A buff that lands in the fight, under a number of its own; its

@@ -79,7 +79,7 @@ local function with(scenario, env, body)
 				if world.throws and world.throws[unit] then error("the aura list is refused") end
 				local d = world.debuffs[unit] and world.debuffs[unit][index]
 				if not d then return nil end
-				if d == "secret" then return Mock.SECRET end
+				if d == "secret" then return Mock.secretOf("table") end
 				return {
 					name = d.name, spellId = d.id, dispelName = d.kind,
 					expirationTime = d.left and (Mock.now + d.left) or 0,

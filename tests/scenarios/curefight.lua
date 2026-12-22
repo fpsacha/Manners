@@ -124,7 +124,7 @@ local function with(scenario, env, body)
 				local reads = world.reads
 				reads.n = reads.n + 1
 				reads[unit] = (reads[unit] or 0) + 1
-				if world.secret then return Mock.SECRET end
+				if world.secret then return Mock.secretOf("table") end
 				local list = world.debuffs[canon(unit)]
 				local d = list and list[index]
 				if not d then return nil end
@@ -138,7 +138,7 @@ local function with(scenario, env, body)
 			stub.GetUnitAuraInstanceIDs = function(unit, filter)
 				world.listReads[unit] = (world.listReads[unit] or 0) + 1
 				world.listFilter = filter
-				if world.listSecret then return Mock.SECRET end
+				if world.listSecret then return Mock.secretOf("table") end
 				local out = {}
 				for i, d in ipairs(world.debuffs[canon(unit)] or {}) do
 					if d.kind and d.can ~= false then out[#out + 1] = 9000 + i end

@@ -1316,9 +1316,9 @@ do
 		if not withheld(ns) then fail(scenario, "with hasEnchant secret, the weapon was read: " .. told(ns)) end
 		world.enchants = { hiding("enchantType", Mock.SECRET) }
 		if not withheld(ns) then fail(scenario, "with the enchant's kind secret, the weapon was read: " .. told(ns)) end
-		world.enchants = { Mock.SECRET }
+		world.enchants = { Mock.secretOf("table") }
 		if not withheld(ns) then fail(scenario, "with the entry secret, the weapon was read: " .. told(ns)) end
-		world.enchants = Mock.SECRET
+		world.enchants = Mock.secretOf("table")
 		if not withheld(ns) then fail(scenario, "with the whole list secret, the weapon was read: " .. told(ns)) end
 		world.enchants = { hiding("hasEnchant", nil) }
 		if not withheld(ns) then fail(scenario, "with hasEnchant missing, the weapon was read: " .. told(ns)) end
