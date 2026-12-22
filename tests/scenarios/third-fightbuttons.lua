@@ -283,6 +283,7 @@ do
 		if ns.CureFight:Wanted() then fail(scenario, "every idle scan arms the buttons again") end
 		if ns.db.profile.prompt.cureFightPeople ~= true then fail(scenario, "the player's choice was changed") end
 		if H.findOption(ns.optionsTable, "cureFightPeople").hidden() ~= true then fail(scenario, "the switch is offered where it does nothing") end
+		if ns.WindowLayout.parentsIf["appearance.cureFightPeople"]() then fail(scenario, "the search box promises it once the cure is switched on") end
 	end)
 	with("classic era: a party member's button is there and lights", {}, function(ns, world, scenario)
 		pull(ns)
@@ -290,6 +291,7 @@ do
 		if people() ~= 6 then fail(scenario, people() .. " buttons of party members are there, not six") end
 		if person(1, 2):GetAlpha() ~= 1 then fail(scenario, "Gwen's button is not lit") end
 		if H.findOption(ns.optionsTable, "cureFightPeople").hidden() == true then fail(scenario, "the switch is not offered") end
+		if not ns.WindowLayout.parentsIf["appearance.cureFightPeople"]() then fail(scenario, "the search box never says how to get it") end
 		release(ns)
 	end)
 end

@@ -1629,8 +1629,9 @@ ns.WindowLayout = {
 		["appearance.cureFightPromptKey"] = function()
 			return ns.CureLearned and ns.CureLearned()
 		end,
+		-- Hidden too where only the game's own display knows who needs a cure.
 		["appearance.cureFightPeople"] = function()
-			return ns.CureLearned and ns.CureLearned()
+			return ns.CureLearned and ns.CureLearned() and not ns.CureNeed.TwoClicks()
 		end,
 		["appearance.cureFightEach"] = function()
 			local l = ns.CureFightSpells and ns.CureFightSpells()

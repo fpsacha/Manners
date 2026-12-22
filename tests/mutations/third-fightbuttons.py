@@ -33,6 +33,8 @@ _m(CF, "\treturn db.prompt.cureFightPeople == true and not (CureNeed ~= nil and 
    "party buttons that can never light swallow clicks", COVERS)
 _m("Options/Look.lua", " or (ns.CureNeed ~= nil and ns.CureNeed.Has(1))\n", "\n",
    "the party buttons' switch is offered where it does nothing", COVERS)
+_m("Options/Window/Layout.lua", "ns.CureLearned() and not ns.CureNeed.TwoClicks()\n", "ns.CureLearned()\n",
+   "the search box promises the party buttons' switch where it never comes", COVERS)
 _m(CF, "\treturn db.prompt.cureFightPeople == true and not (CureNeed ~= nil and CureNeed.Has(1))\n",
    "\treturn false\n",
    "no client has a button for each person", "classic era: a party member's button is there and lights")
