@@ -161,3 +161,37 @@ mutate("Options/Advanced.lua",
        "\t\treturn true\n",
        "third-tools-pages: a reset that puts nothing back is offered",
        expect=P + "a page whose module is off offers no reset", script=S)
+
+# ------------------------------------------------ Profiles
+A = "AutoProfile.lua"
+MADE = P + "a new profile's name typed lights the button that makes it"
+mutate("Options/Window/WidgetsEntry.lua",
+       "\tif typed then typed(box:GetText() or \"\") end\n",
+       "",
+       "third-tools-pages: a new profile's name never reaches its button",
+       expect=MADE, script=S)
+mutate("Options/Window/WidgetsEntry.lua",
+       " and (text == \"\" or not TypingOnly(row)) then return true end\n",
+       " then return true end\n",
+       "third-tools-pages: Enter makes no profile",
+       expect=MADE, script=S)
+mutate(A,
+       "\tpage.newName = \"\"\n",
+       "",
+       "third-tools-pages: the name stays in the box once the profile is made",
+       expect=MADE, script=S)
+mutate(A,
+       "\t\tif why and st.rules[st.chose.at] == name then why = nil end\n",
+       "",
+       "third-tools-pages: where a profile is used is said twice",
+       expect=P + "the profile in use says where it is used once", script=S)
+mutate(A,
+       "\t\tif why and st.rules[st.chose.at] == name then why = nil end\n",
+       "\t\twhy = nil\n",
+       "third-tools-pages: why a profile is in use is never said",
+       expect=P + "the profile in use says where it is used once", script=S)
+mutate(A,
+       "\targs.delete.hidden = InUse\n",
+       "",
+       "third-tools-pages: Delete is drawn dead for the profile in use",
+       expect="profiles-qol: the window draws the manager", script=S)

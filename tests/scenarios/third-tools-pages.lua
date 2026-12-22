@@ -376,3 +376,71 @@ do
 		if not ok then error(err, 0) end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- Profiles
+---------------------------------------------------------------------------
+
+-- The two calls of the library's the mock's database has not.
+local function database(ns)
+	local function current() return Mock.sv.profileName or "Default" end
+	ns.db.GetCurrentProfile = current
+	ns.db.GetProfiles = function(_, out)
+		out = out or {}
+		out[1] = current()
+		for name in pairs(Mock.sv.profiles or {}) do
+			if name ~= out[1] then out[#out + 1] = name end
+		end
+		return out, #out
+	end
+end
+
+do
+	local scenario = "third-tools-pages: a new profile's name typed lights the button that makes it"
+	with(scenario, function(ns)
+		local c, UI = ns.optionsTable.args.profiles.args, ns.WindowUI
+		database(ns)
+		ns.OpenOptions("profiles")
+		local row, button = UI.RowFor("profiles.new"), UI.RowFor("profiles.create")
+		if not (row and row.box and button) then fail(scenario, "SKIPPED -- no New profile box with its button") return end
+		if c.create.disabled() ~= true then fail(scenario, "the button is lit with no name") end
+		Mock.type(row.box, "Raid")
+		if c.create.disabled() then fail(scenario, "a name typed with no Enter leaves the button dead") end
+		if (ns.db:GetCurrentProfile()) == "Raid" then fail(scenario, "typing alone made the profile") end
+		-- Clicked away and painted again, the name stays.
+		row.box:ClearFocus()
+		ns.RepaintOptions()
+		if row.box:GetText() ~= "Raid" then fail(scenario, "clicking away threw the name away: " .. tostring(row.box:GetText())) end
+		Mock.type(row.box, ("x"):rep(51))
+		if c.create.disabled() ~= true then fail(scenario, "the button is lit for a name that will not do") end
+		Mock.type(row.box, "Raid")
+		c.create.func()
+		if ns.db:GetCurrentProfile() ~= "Raid" then fail(scenario, "the button did not make the profile") end
+		row.box:ClearFocus()
+		ns.RepaintOptions()
+		if row.box:GetText() ~= "" or c.create.disabled() ~= true then fail(scenario, "the name stays in the box once it is made") end
+		-- And Enter still does.
+		Mock.type(row.box, "Solo")
+		Mock.press(row.box, "ENTER")
+		if ns.db:GetCurrentProfile() ~= "Solo" then fail(scenario, "Enter no longer makes the profile") end
+		UI.Close()
+	end)
+end
+
+do
+	local scenario = "third-tools-pages: the profile in use says where it is used once"
+	with(scenario, function(ns)
+		local c, P = ns.optionsTable.args.profiles.args, ns.Profiles
+		database(ns)
+		c.autoEnabled.set(nil, true)
+		local st, name = ns.db.char.autoProfile, P.Current()
+		st.rules.world, st.chose = name, { profile = name, at = "world" }
+		local text = tostring(c.current.name())
+		if not has(text, "Used in the open world.") then fail(scenario, "where it is used is not said: " .. text) end
+		if has(text, "Chosen automatically") then fail(scenario, "it is said twice: " .. text) end
+		-- The choice changed since: why this one is in use is news again.
+		st.rules.world = nil
+		text = tostring(c.current.name())
+		if not has(text, "Chosen automatically: in the open world.") then fail(scenario, "why it is in use is not said: " .. text) end
+	end)
+end

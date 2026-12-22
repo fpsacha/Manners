@@ -195,30 +195,30 @@ do
 			return ""
 		end
 		local raid = lineFor("Raid")
-		if not raid:find("3 characters: Ann, Bo, Cy - Elsewhere", 1, true) then
+		if not raid:find("3 characters (Ann, Bo, Cy - Elsewhere)", 1, true) then
 			fail(scenario, "Raid does not name its three characters: " .. raid)
 		end
-		if not raid:find("Switched to in dungeons, raids.", 1, true) then
+		if not raid:find("Used in dungeons, raids.", 1, true) then
 			fail(scenario, "Raid does not say where automatic switching sends this character: " .. raid)
 		end
-		if lineFor("Default"):find("Switched to", 1, true) then
+		if lineFor("Default"):find("Used in", 1, true) then
 			fail(scenario, "Default says switching sends this character there: " .. lineFor("Default"))
 		end
 		if not lineFor("Solo"):find(": nobody.", 1, true) then
 			fail(scenario, "a profile nobody is on does not say nobody: " .. lineFor("Solo"))
 		end
 		local crowd = lineFor("Crowd")
-		if not (crowd:find("8 characters: ", 1, true) and crowd:find("3 more", 1, true)) then
+		if not (crowd:find("8 characters (", 1, true) and crowd:find("3 more", 1, true)) then
 			fail(scenario, "eight characters are not counted, five named and the rest summed: " .. crowd)
 		end
 		-- With the switch off, nothing is said of where it would send anybody.
 		c.autoEnabled.set(nil, false)
-		if tostring(c.current.name()):find("Switched to", 1, true) then
+		if tostring(c.current.name()):find("Used in", 1, true) then
 			fail(scenario, "the overview speaks of switching while it is off")
 		end
 		-- Another character on the profile in use.
 		keys["Dee - Mockrealm"] = "Default"
-		if not tostring(c.current.name()):find("2 characters: this character, Dee", 1, true) then
+		if not tostring(c.current.name()):find("2 characters (this character, Dee)", 1, true) then
 			fail(scenario, "the profile in use does not name this character and the other: " .. tostring(c.current.name()))
 		end
 	end)
@@ -242,6 +242,10 @@ do
 			fail(scenario, "the reason Delete is greyed is not shown")
 		end
 		c.choose.set(nil, "Raid")
+		if not tostring(c.pickNote.name()):find("Type a new name", 1, true) then
+			fail(scenario, "what wakes Duplicate and Rename is not said: " .. tostring(c.pickNote.name()))
+		end
+		named(ns, "Raid copy")
 		if c.use.disabled() or c.delete.disabled() or c.copyfrom.disabled() then
 			fail(scenario, "Use, Delete or Copy into is greyed for another profile")
 		end
@@ -630,11 +634,22 @@ do
 			fail(scenario, "SKIPPED -- the options window did not open")
 			return
 		end
-		for _, path in ipairs({ "profiles.current", "profiles.choose", "profiles.name", "profiles.use", "profiles.duplicate",
-			"profiles.rename", "profiles.delete", "profiles.copyfrom", "profiles.new", "profiles.newCharacters",
+		for _, path in ipairs({ "profiles.current", "profiles.choose", "profiles.name", "profiles.duplicate",
+			"profiles.rename", "profiles.new", "profiles.create", "profiles.newCharacters",
 			"profiles.resetProfile", "profiles.pasteInto", "profiles.sharePaste" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Profiles") end
 		end
+		-- Use, Delete and Copy into come up with another profile picked.
+		for _, path in ipairs({ "profiles.use", "profiles.delete", "profiles.copyfrom" }) do
+			c.choose.set(nil, "Default")
+			ns.RepaintOptions()
+			if UI.RowShown(path) then fail(scenario, path .. " is drawn dead for the profile in use") end
+			c.choose.set(nil, "Raid")
+			ns.RepaintOptions()
+			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn for another profile") end
+		end
+		c.choose.set(nil, "Default")
+		ns.RepaintOptions()
 		if UI.RowShown("profiles.undo") or UI.RowShown("profiles.undoNote") then fail(scenario, "Undo is drawn with nothing to undo") end
 		if UI.RowShown("profiles.pasteName") then fail(scenario, "the new profile's name is drawn for a paste into the one in use") end
 		act(ns, "Raid", "delete")

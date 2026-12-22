@@ -1134,11 +1134,11 @@ ns.WindowLayout = {
 					{ "profiles.undo", buttons = true },
 					"general.ownProfile",
 				} },
-				-- Pick, then act: the dropdown and the name Duplicate and Rename
-				-- take side by side, the buttons that act on the picked profile
-				-- in one row, and why some are greyed under them.
+				-- Pick, then act: the dropdown, the name Duplicate and Rename
+				-- take, the buttons that act on the picked profile in one row,
+				-- and what wakes the greyed ones under them.
 				{ key = "profiles.pick", title = L["Pick a profile"], items = {
-					{ "profiles.choose", pair = true },
+					"profiles.choose",
 					"profiles.name",
 					{ "profiles.use", buttons = true },
 					{ "profiles.duplicate", buttons = true },
@@ -1152,7 +1152,8 @@ ns.WindowLayout = {
 				-- A new profile from the defaults, where a new character starts,
 				-- and the profile in use back to the defaults.
 				{ key = "profiles.start", title = L["Start afresh"], items = {
-					{ "profiles.new", pair = true },
+					"profiles.new",
+					{ "profiles.create", buttons = true },
 					"profiles.newCharacters",
 					"profiles.resetProfile",
 				} },
@@ -1166,8 +1167,7 @@ ns.WindowLayout = {
 					{ "profiles.auto_raid", indent = true, match = "auto" },
 					{ "profiles.auto_battle", indent = true, match = "auto" },
 					{ "profiles.autoSay", indent = true },
-					-- When a switch happens, in one line: last, so the rows above
-					-- are the switch's own and the note stays while it is off.
+					-- When a switch happens, in one line.
 					"profiles.switchNote",
 				} },
 				{ key = "profiles.share", header = "profiles.shareHeader", items = {

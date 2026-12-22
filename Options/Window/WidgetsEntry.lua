@@ -532,7 +532,9 @@ end
 local function Submit(row)
 	if W.Off(row) then return false end
 	local text = row.box:GetText() or ""
-	if text == Current(row) and not row.error then return true end
+	-- A command waits in its box as typed (a new profile's name): Enter is what
+	-- gives it, though the box already holds what it shows.
+	if text == Current(row) and not row.error and (text == "" or not TypingOnly(row)) then return true end
 	row.busy = true
 	local ok, msg = W.Commit(row, text)
 	row.busy = false
@@ -571,10 +573,15 @@ end
 -- profile), since a click on a button leaves the box holding the focus and
 -- nothing typed would reach them otherwise.
 local LIVE = { ["profiles.name"] = true, ["profiles.pasteName"] = true }
+-- The same for a box whose Enter is the command itself, so typing cannot go
+-- through its set: what is typed so far is handed to this instead.
+local TYPED = { ["profiles.new"] = function(text) ns.Profiles.Typed(text) end }
 
 local function InputTyped(box, userInput)
 	local row = box.row
 	if userInput and row.error then HideError(row) end
+	local typed = userInput and not row.busy and not W.Off(row) and TYPED[row.item.path]
+	if typed then typed(box:GetText() or "") end
 	if userInput and LIVE[row.item.path] and not row.busy and not W.Off(row) then
 		row.busy = true
 		W.Commit(row, box:GetText() or "")

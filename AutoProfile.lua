@@ -115,7 +115,7 @@ local NONE = ""
 -- What the page holds for the session: the profile picked, the name typed
 -- for Duplicate and Rename, where a paste goes and the new profile's name,
 -- and the last action's line (with what Undo needs to take it back).
-local page = { pick = nil, draft = "", into = "mine", pasteName = "", last = nil, pasting = false }
+local page = { pick = nil, draft = "", newName = "", into = "mine", pasteName = "", last = nil, pasting = false }
 
 ---------------------------------------------------------------------------
 -- the library's calls
@@ -307,9 +307,17 @@ function P.Create(name)
 	if not db then return false end
 	local fault = P.NameFault(name)
 	if fault then return false, fault end
+	page.newName = ""
 	db:SetProfile(name)
 	Remember({ text = L["Made %s, with every setting at its default."]:format(Gold(name)) })
 	return true
+end
+
+-- The name being typed for a new profile, with no Enter: what lights the
+-- button beside the box and what it makes.
+function P.Typed(name)
+	page.newName = tostring(name or "")
+	Repaint()
 end
 
 -- A copy of `from` (the one in use when not given) under `name`. Nobody is
@@ -639,8 +647,8 @@ local function Short(key, realm)
 	return key
 end
 
--- Who is on a profile: "this character", "1 character: A", "3 characters: A,
--- B, C", "nobody".
+-- Who is on a profile: "this character", "1 character (A)", "3 characters
+-- (A, B, C)", "nobody".
 local function Who(name)
 	local me = CharKey()
 	local realm = me and me:match(" %- (.+)$")
@@ -651,14 +659,14 @@ local function Who(name)
 	local count = #others + (mine and 1 or 0)
 	if count == 0 then return L["nobody"] end
 	if count == 1 and mine then return L["this character"] end
-	if count == 1 then return L["1 character: %s"]:format(others[1]) end
+	if count == 1 then return L["1 character (%s)"]:format(others[1]) end
 	if mine then table.insert(others, 1, L["this character"]) end
 	if #others > NAMED + 1 then
 		local more = #others - NAMED
 		for i = #others, NAMED + 1, -1 do others[i] = nil end
 		others[#others + 1] = L["%d more"]:format(more)
 	end
-	return L["%d characters: %s"]:format(count, table.concat(others, ", "))
+	return L["%d characters (%s)"]:format(count, table.concat(others, ", "))
 end
 
 -- Where automatic switching sends this character to `name`, or nil.
@@ -691,10 +699,13 @@ function P.Overview()
 		if name == current then head = L["%s (in use)"]:format(head) end
 		local text = head .. ": " .. Who(name) .. "."
 		local where = Where(name)
-		if where then text = text .. " " .. L["Switched to in %s."]:format(where) end
+		if where then text = text .. " " .. L["Used in %s."]:format(where) end
 		if name == start and start ~= DEFAULT then text = text .. " " .. L["New characters start here."] end
 		lines[#lines + 1] = text
+		-- Why it is the one in use, unless the line above has just said so.
+		local st = Store()
 		local why = name == current and P.Why()
+		if why and st.rules[st.chose.at] == name then why = nil end
 		if why then lines[#lines + 1] = "    " .. GREY .. why .. "|r" end
 	end
 	return table.concat(lines, "\n")
@@ -875,6 +886,7 @@ end
 local function Busy() return Ready() == nil end
 -- The picked profile is the one in use: nothing to use, delete or copy.
 local function PickedInUse() return Busy() or P.Picked() == P.Current() end
+local function InUse() return P.Picked() == P.Current() end
 -- The name typed for Duplicate and Rename will not do.
 local function NameOff() return Busy() or P.NameFault(page.draft) ~= nil end
 
@@ -926,13 +938,18 @@ local function RuleOption(at, order)
 	}
 end
 
--- What the grey line under the buttons says: why some are greyed.
+-- What the grey line under the buttons says: what wakes the greyed ones, and
+-- what brings the hidden ones, while there is another profile to pick.
 local function PickNote()
 	local parts = {}
-	if P.Picked() == P.Current() then
+	if InUse() and next(Choices(true)) ~= nil then
 		parts[1] = L["This is the profile in use: pick another to use, delete or copy it."]
 	end
-	if Trim(page.draft) ~= "" then parts[#parts + 1] = P.NameFault(page.draft) end
+	if Trim(page.draft) == "" then
+		parts[#parts + 1] = L["Type a new name to duplicate or rename this profile."]
+	else
+		parts[#parts + 1] = P.NameFault(page.draft)
+	end
 	if #parts == 0 then return nil end
 	return table.concat(parts, " ")
 end
@@ -976,13 +993,14 @@ local function AddManager(args)
 	args.name = {
 		type = "input",
 		order = 21,
-		name = L["Name"],
+		name = L["New name"],
 		desc = L["The name Duplicate and Rename give the profile."],
 		get = function() return page.draft end,
 		set = function(_, value) page.draft = tostring(value or "") end,
 	}
 	args.use = Button(22, L["Use"], L["Switches this character to the profile picked above."],
 		function() P.Use(P.Picked()) end, PickedInUse)
+	args.use.hidden = InUse
 	args.duplicate = Button(23, L["Duplicate"],
 		L["Makes a copy of the profile picked above under the name in the box. No character is moved onto it."],
 		function() P.Duplicate(page.draft, P.Picked()) end, NameOff)
@@ -991,10 +1009,12 @@ local function AddManager(args)
 		function() P.Rename(page.draft, P.Picked()) end, NameOff)
 	args.delete = Button(25, L["Delete"], L["Deletes the profile picked above, after asking. Undo puts it back."],
 		function() P.Delete(P.Picked()) end, PickedInUse)
+	args.delete.hidden = InUse
 	args.delete.confirm = function() return P.DeleteQuestion(P.Picked()) end
 	args.copyfrom = Button(26, L["Copy into the profile in use"],
 		L["Replaces every setting of the profile in use with the ones of the profile picked above, after asking. Undo puts them back."],
 		function() P.CopyFrom(P.Picked()) end, PickedInUse)
+	args.copyfrom.hidden = InUse
 	args.copyfrom.confirm = function()
 		return L["Replace every setting of %s, the profile in use, with the ones of %s?"]
 			:format(tostring(P.Current()), tostring(P.Picked()))
@@ -1020,11 +1040,16 @@ local function AddStarts(args)
 		order = 30,
 		name = L["New profile"],
 		desc = L["Type a name and press Enter: a new profile with every setting at its default."],
-		get = function() return "" end,
+		-- What is typed is kept as it is typed (P.Typed), for the button.
+		get = function() return page.newName end,
 		validate = function(_, value) return P.NameFault(value) or true end,
 		set = function(_, value) P.Create(value) end,
 		disabled = Busy,
 	}
+	args.create = Button(30.5, L["Make it"],
+		L["Makes a new profile under the name in the box, with every setting at its default, and switches this character to it."],
+		function() P.Create(page.newName) end,
+		function() return Busy() or P.NameFault(page.newName) ~= nil end)
 	args.newCharacters = {
 		type = "select",
 		order = 31,
@@ -1073,7 +1098,8 @@ local function AddAuto(args)
 	args.switchNote = {
 		type = "description",
 		order = 98,
-		name = L["On arriving somewhere, this character switches to the profile picked for it, once any fight is over. Do not switch keeps the profile in use, and so does a profile you pick yourself, until you next arrive somewhere else."],
+		name = L["Switches when you arrive somewhere, after any fight. A profile you pick yourself stays until you go somewhere else."],
+		hidden = AutoOff,
 	}
 	for i, at in ipairs(SITUATIONS) do
 		args["auto_" .. at] = RuleOption(at, 92 + i)

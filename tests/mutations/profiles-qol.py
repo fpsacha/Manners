@@ -72,7 +72,7 @@ mutate(A, "local function PickedInUse() return Busy() or P.Picked() == P.Current
        "profiles-qol: Delete is offered for the profile in use",
        expect=PICK, script=S)
 
-mutate(A, "\tif P.Picked() == P.Current() then\n\t\tparts[1] =",
+mutate(A, "\tif InUse() and next(Choices(true)) ~= nil then\n\t\tparts[1] =",
        "\tif false then\n\t\tparts[1] =",
        "profiles-qol: no reason given for the greyed buttons",
        expect=PICK, script=S)
@@ -82,7 +82,7 @@ mutate(A, "local function NameOff() return Busy() or P.NameFault(page.draft) ~= 
        "profiles-qol: Duplicate and Rename lit for a name that will not do",
        expect=PICK, script=S)
 
-mutate(A, "\tif Trim(page.draft) ~= \"\" then parts[#parts + 1] = P.NameFault(page.draft) end\n",
+mutate(A, "\t\tparts[#parts + 1] = P.NameFault(page.draft)\n",
        "",
        "profiles-qol: a wrong name is not said to be wrong",
        expect=PICK, script=S)
