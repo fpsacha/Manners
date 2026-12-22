@@ -561,7 +561,7 @@ do
 		if not applied then fail(scenario, "SKIPPED -- the string was refused: " .. tostring(message)) return end
 		if db.prompt.thankUnseen ~= false then
 			fail(scenario, "a pasted line switched it on; the import said: " .. tostring(message))
-		elseif not tostring(message):find("even when you can't see who it was", 1, true) then
+		elseif not tostring(message):find("Thank them even when I can't see who it was|r", 1, true) then
 			fail(scenario, "the import held it off without a word: " .. tostring(message))
 		end
 	end)

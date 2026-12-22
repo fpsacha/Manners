@@ -340,8 +340,8 @@ mutate("Prompt/Button.lua",
        expect="the tooltip under your own buff says", script=S)
 
 mutate("Commands.lua",
-       "\t\t\tself:Print((kept == \"askedself\"\n",
-       "\t\t\tself:Print((false\n",
+       "\t\tself:Print((kept == \"askedself\"\n",
+       "\t\tself:Print((false\n",
        "self: saving-mana debug leaves you out",
        expect="/manners debug while saving mana leaves your own buff out", script=S)
 

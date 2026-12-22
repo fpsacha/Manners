@@ -25,7 +25,7 @@ local PEOPLE = {
 -- them, and several are read through the mock's own fallback when absent.
 local TOUCHED = { "IsInInstance", "DoEmote", "C_ChatInfo", "C_InstanceEncounter",
 	"IsEncounterInProgress", "C_RestrictedActions", "Enum", "UnitGUID", "UnitName",
-	"UnitPowerMax", "IsSpellKnown", "IsPlayerSpell" }
+	"UnitPowerMax", "IsSpellKnown", "IsPlayerSpell", "issecretvalue" }
 local original = {}
 for _, name in ipairs(TOUCHED) do original[name] = rawget(_G, name) end
 
@@ -156,7 +156,7 @@ do
 			fail(scenario, "/manners debug does not say the emote is on: " .. said())
 		end
 		if not said():find("last thanked: |cffffffff" .. bo
-			.. "|r, 7s ago (the game answered nil)", 1, true) then
+			.. "|r, 7s ago (the game has not said whether it went out)", 1, true) then
 			fail(scenario, "/manners debug does not name the last thank: " .. said())
 		end
 	end)
@@ -603,25 +603,31 @@ do
 		Mock.printed = {}
 		ns.addon:HandleSlash("debug")
 		if not said():find("last thanked: |cffffffff" .. ns.UnitFullName("nameplate3")
-			.. "|r, 2s ago (the game answered false)", 1, true) then
-			fail(scenario, "/manners debug does not show what the game answered: " .. said())
+			.. "|r, 2s ago (the game has not said whether it went out)", 1, true) then
+			fail(scenario, "/manners debug does not show the last thank: " .. said())
 		end
 	end)
 end
 
--- A secret answer is no answer, so not true: counted as went, shown as nil.
+-- A secret answer is no answer, so not true: counted as went. The client
+-- throws at comparing one, so it is asked about first.
 do
 	local scenario = "thank: a secret answer is read safely"
-	with(scenario, { globals = { C_ChatInfo = { PerformEmote = function(emote, target)
-		record(emote, target)
-		return Mock.SECRET
-	end } } }, function(ns)
+	local asked
+	with(scenario, { globals = {
+		C_ChatInfo = { PerformEmote = function(emote, target)
+			record(emote, target)
+			asked = false
+			return Mock.SECRET
+		end },
+		issecretvalue = function(v)
+			if v == Mock.SECRET then asked = true end
+			return v == Mock.SECRET
+		end,
+	} }, function(ns)
 		if not noticed(scenario, ns, "nameplate1", favour(ns, "nameplate1")) then return end
-		local log = ns.thankLog.thanked
-		if not (log and log.answer == "nil") then
-			fail(scenario, "a secret answer was not read through plain: "
-				.. tostring(log and log.answer))
-		end
+		if not ns.thankLog.thanked then fail(scenario, "a secret answer read as an emote that did not go") end
+		if not asked then fail(scenario, "a secret answer was not read through plain") end
 	end)
 end
 
@@ -810,6 +816,12 @@ do
 		local trail = table.concat(lines, " / ")
 		if not trail:find("echoed 2 emote(s) of yours in 3 s, 2 naming them", 1, true) then
 			fail(scenario, "two echoes of your own, one stranger's, and the trail reads: " .. trail)
+		end
+		Mock.printed = {}
+		ns.addon:HandleSlash("debug")
+		if not said():find("last thanked: |cffffffff" .. bo, 1, true)
+			or not said():find("(it showed in the game's chat)", 1, true) then
+			fail(scenario, "/manners debug does not show what the game wrote in chat: " .. said())
 		end
 	end)
 end

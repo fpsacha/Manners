@@ -106,7 +106,7 @@ mutate("Prompt/Press.lua",
        expect=P + "a press out in the world names Only in cities and inns", script=S)
 
 mutate("Commands.lua",
-       "\t\tif place then self:Print(place) end\n",
+       "\tif place then self:Print(place) end\n",
        "",
        "par-clarity: /manners debug leaves the place rule out",
        expect="/manners debug does not name the rule", script=S)
@@ -120,8 +120,8 @@ mutate("Options/Window/Layout.lua",
 # ------------------------------------------------------------ the greeting (Commands.lua)
 
 mutate("Commands.lua",
-       "\tif not force and not nothingToGive and not ownOnly and caps.hasClassBuffs and not caps.anyKnown\n",
-       "\tif false and not nothingToGive and not ownOnly and caps.hasClassBuffs and not caps.anyKnown\n",
+       "\tif learn then\n",
+       "\tif false then\n",
        "par-clarity: the tour spent on a character that can cast nothing",
        expect="the tour is spent on a character that can cast nothing", script=S)
 
@@ -132,8 +132,8 @@ mutate("Commands.lua",
        expect="the spell is learned and nothing is said", script=S)
 
 mutate("Commands.lua",
-       "\t\tif not store.welcomeWaits then\n\t\t\tstore.welcomeWaits = true\n",
-       "\t\tif true then\n\t\t\tstore.welcomeWaits = true\n",
+       "\t\tif not store.welcomeWaits then\n",
+       "\t\tif true then\n",
        "par-clarity: the trainer line said at every login",
        expect="the trainer line said at every login", script=S)
 

@@ -10,7 +10,7 @@ local api = {}
 local callbacks, options, loaded, optionExtensions, ledgerTabs = {}, {}, {}, {}, {}
 local lifecycles = {}
 local moduleContexts = {}
-local attached, coreReady = {}, false
+local coreReady = false
 local pendingReload = {}
 local moduleWelcomeOpen = false
 local moduleWelcomeToken
@@ -382,12 +382,6 @@ function api:RegisterOptionsPage(id, build, layout, sidebarGroup)
 				end
 			end
 		end
-		if event == "CoreReady" then
-			-- The core's initial ProbeCapabilities just ran after every early-loaded
-			-- module installed its wrappers. Mark those attachments without probing
-			-- a second time; late addons take the probe branch in RegisterModule.
-			for id in pairs(loaded) do attached[id] = true end
-		end
 	end
 	if ns.RefreshModuleOptions then ns.RefreshModuleOptions() end
 	-- The page's controls are placed now: a pointer made before (Page.TabOf)
@@ -601,11 +595,11 @@ function api:RegisterModule(id, title)
 	if loaded[id] then return true end
 	loaded[id] = title
 	if pendingReload[id] == true then pendingReload[id] = nil end
-	if coreReady and not attached[id] then
-		attached[id] = true
+	if coreReady then
 		-- Modules load after Manners' own dependency. Re-run the capability
 		-- pass once, so wrappers installed by the module (own spells and
 		-- break-free) and newly registered service buffs are visible to caps.
+		-- One loaded before the core was ready is seen by the core's own pass.
 		if ns.db then
 			ns.Guard("module attach " .. id, ns.ProbeCapabilities)
 			api:Fire("ModuleAttached", id, title)
@@ -717,6 +711,21 @@ local function MarkMigration(profile, marker, character)
 		profile[marker] = characters
 	end
 	characters[character] = true
+end
+
+-- A profile put back to its defaults, or filled with another's settings, has
+-- lost the marks of every character on it. The ones it had (`before`, a copy
+-- of what it was) are made again: nobody is carried over twice, or a folder
+-- switched off since would be back on at their next login. One who had none has
+-- not logged in since the folders came, and gets what is hers when she does.
+function ns.KeepMigrated(before)
+	local profile = api:GetProfile()
+	if type(profile) ~= "table" then return end
+	for _, marker in ipairs({ "optionalModulesMigratedCharacters", "optionalCombatMigratedCharacters" }) do
+		for character, done in pairs(type(before[marker]) == "table" and before[marker] or {}) do
+			if done == true then MarkMigration(profile, marker, character) end
+		end
+	end
 end
 
 -- A folder's game-level addon state is separate from an AceDB profile. Do this

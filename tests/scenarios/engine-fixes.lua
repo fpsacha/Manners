@@ -229,7 +229,7 @@ do
 			Mock.printed = {}
 			ns.Welcome(true)
 			local text = table.concat(Mock.printed, "\n")
-			if text:find("puts anybody in your group who is missing", 1, true) then
+			if text:find("when somebody in your group is missing your", 1, true) then
 				fail(scenario, case[1] .. " " .. case[2]:lower() .. ": the greeting promises it to anybody in the"
 					.. " group missing it, or who buffs you, though only the tank is offered it: " .. text)
 			end

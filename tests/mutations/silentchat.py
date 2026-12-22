@@ -47,7 +47,7 @@ mutate("Options/Window/Layout.lua",
        expect="silentChat", script=S)
 
 mutate("Commands.lua",
-       "\t\tdb.silentChat = not db.silentChat\n",
+       "\t\tdb.silentChat = Wanted(rest, db.silentChat)\n",
        "",
        "silentchat: /manners quiet changes nothing",
        expect="silentchat: /manners quiet turns the silence on and off from chat", script=S)

@@ -11092,17 +11092,14 @@ if ns then
 		if not said:find("/manners macro", 1, true) then
 			fail(scenario, "never named the command that makes the macro: " .. said)
 		end
-		-- By the name the button really has, so the two cannot drift apart.
-		local button = findOption(ns.optionsTable, "makeMacro")
-		local buttonName = button and (type(button.name) == "function" and button.name() or button.name)
-		if type(buttonName) ~= "string" then
-			fail(scenario, "SKIPPED -- no Make a macro button on the options page")
-		elseif not said:find(buttonName, 1, true) then
-			fail(scenario, "never named the button on the options page that does"
-				.. " the same thing (" .. buttonName .. "): " .. said)
-		end
-		if not said:find("Keybindings", 1, true) then
-			fail(scenario, "never mentioned the keybinding: " .. said)
+		-- By the name the box really has, so the two cannot drift apart.
+		local box = findOption(ns.optionsTable, "bindKey")
+		local boxName = box and (type(box.name) == "function" and box.name() or box.name)
+		if type(boxName) ~= "string" then
+			fail(scenario, "SKIPPED -- no box for the prompt's key on the options page")
+		elseif not said:find(boxName, 1, true) then
+			fail(scenario, "never named the box on the options page that takes"
+				.. " a key (" .. boxName .. "): " .. said)
 		end
 
 		-- And it is shown, not only described. Where the prompt sits is the
@@ -11125,7 +11122,7 @@ if ns then
 		local saidAgain = firstLogin(again)
 		if not saidAgain then
 			fail(scenario, "the second session would not start")
-		elseif saidAgain:find("For a key instead", 1, true) then
+		elseif saidAgain:find("To use a key instead", 1, true) then
 			fail(scenario, "greeted all over again after a reload: " .. saidAgain)
 		elseif again.Prompt:InTest() then
 			fail(scenario, "put a preview up again after a reload")
@@ -11232,7 +11229,7 @@ ns = load("the greeting waits for the fight to end")
 if ns then
 	local scenario = "the greeting waits for the fight to end"
 	local said = firstLogin(ns) or ""
-	if said:find("For a key instead", 1, true) then
+	if said:find("To use a key instead", 1, true) then
 		fail(scenario, "greeted in the middle of a fight, where the prompt cannot be"
 			.. " put on screen at all: " .. said)
 	end
@@ -11254,7 +11251,7 @@ if ns then
 	Mock.printed = {}
 	withEmptyPrompt(function() ns.addon:PLAYER_REGEN_ENABLED() end)
 	local after = table.concat(Mock.printed, "\n")
-	if not after:find("For a key instead", 1, true) then
+	if not after:find("To use a key instead", 1, true) then
 		fail(scenario, "never came back for it once the fight ended: " .. after)
 	end
 	if not ns.Prompt:InTest() then
@@ -11331,7 +11328,7 @@ if ns then
 	Mock.printed = {}
 	withEmptyPrompt(function() ns.addon:HandleSlash("welcome") end)
 	local said = table.concat(Mock.printed, "\n")
-	if not said:find("For a key instead", 1, true) then
+	if not said:find("To use a key instead", 1, true) then
 		fail(scenario, "would not play for somebody who has seen it before: " .. said)
 	end
 	if not ns.Prompt:InTest() then
@@ -11363,7 +11360,7 @@ ns = load("an alt on the same account is greeted too")
 if ns then
 	local scenario = "an alt on the same account is greeted too"
 	local first = firstLogin(ns) or ""
-	if not first:find("For a key instead", 1, true) then
+	if not first:find("To use a key instead", 1, true) then
 		fail(scenario, "SKIPPED -- the first character was not greeted, so nothing"
 			.. " below is about the second: " .. first)
 	else
@@ -11380,7 +11377,7 @@ if ns then
 			if alt.db.profile ~= ns.db.profile then
 				fail(scenario, "SKIPPED -- the alt was handed a profile of its own, so"
 					.. " nothing here says where the flag is kept")
-			elseif not said:find("For a key instead", 1, true) then
+			elseif not said:find("To use a key instead", 1, true) then
 				fail(scenario, "an alt sharing the account's one profile was never"
 					.. " greeted at all: " .. said)
 			end
@@ -14930,7 +14927,7 @@ if ns then
 	ns.addon:HandleSlash("help")
 	local said = table.concat(Mock.printed, "\n")
 	for _, word in ipairs({ "restore", "verbose" }) do
-		local line = said:match("/manners " .. word .. "|r[^\n]*")
+		local line = said:match("/manners " .. word .. " [^\n]*")
 		if not line then
 			fail(scenario, "SKIPPED -- the help has no line for " .. word)
 		elseif not line:find("on or off", 1, true) then
@@ -17396,7 +17393,8 @@ Mock.reset()
 -- ------------------------------------------------------------------ 266
 -- The key binding is where the greeting says it is.
 --
--- The first-run greeting and the General tab both sent the player to "Game
+-- The greeting names the box on Home that takes a key, which needs no path. It
+-- was the game's own bindings before: the first-run greeting and the General tab both sent the player to "Game
 -- Menu > Key Bindings > Manners". This client's game menu has no Key Bindings
 -- entry: bindings are the Keybindings page of Options. And Bindings.xml filed
 -- the binding under the shared ADDONS category, so there was no section called
@@ -17424,15 +17422,16 @@ if ns then
 		fail(scenario, "Bindings.xml files the binding under " .. tostring(category)
 			.. ", so the Keybindings page has no section called Manners")
 	else
-		local texts = { greeting = said, ["Open key bindings tooltip"] = optionText(how.desc) }
-		for where, text in pairs(texts) do
-			if text:find("Game Menu", 1, true) then
-				fail(scenario, "the " .. where .. " sends the player to a Game Menu entry"
-					.. " this client does not have: " .. text)
-			elseif not text:find("Keybindings > " .. category, 1, true) then
-				fail(scenario, "the " .. where .. " does not name the Keybindings section"
-					.. " the binding is in: " .. text)
-			end
+		if not said:find("The prompt's key|r on " .. ns.TabName("general.bindKey"), 1, true) or ns.TabName("general.bindKey") == "" then
+			fail(scenario, "the greeting does not name the key's box and its page: " .. said)
+		end
+		local text = optionText(how.desc)
+		if text:find("Game Menu", 1, true) then
+			fail(scenario, "the Open key bindings tooltip sends the player to a Game Menu entry"
+				.. " this client does not have: " .. text)
+		elseif not text:find("Keybindings > " .. category, 1, true) then
+			fail(scenario, "the Open key bindings tooltip does not name the Keybindings section"
+				.. " the binding is in: " .. text)
 		end
 	end
 end

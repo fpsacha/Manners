@@ -101,7 +101,7 @@ do
 	local scenario = "par: the greeting says the nameplates are off"
 	session(scenario, "0", function(ns)
 		firstLogin(ns)
-		if not said("puts anybody who buffs you") then
+		if not said("shows a small prompt when somebody buffs you") then
 			fail(scenario, "no greeting at the first login")
 			return
 		end

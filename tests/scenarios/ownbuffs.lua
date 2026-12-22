@@ -1259,7 +1259,7 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again, true))
-		if not login:find("watching your own buffs; nothing is offered to anybody else: you have not learned a buff yet.", 1, true) then
+		if not login:find("reminding you of your own buffs until you learn |cffffd100Unending Breath|r.", 1, true) then
 			fail(scenario, "the login line tells a warlock with only Demon Skin " .. flat(login))
 		end
 	end)
@@ -1283,7 +1283,8 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again))
-		if not login:find("puts your own buffs on a small prompt when none of them is up; " .. off, 1, true)
+		if not login:find("reminds you of your own buffs: when one is missing, a small prompt offers it", 1, true)
+			or not login:find("Nothing is offered to anybody else: every spell you know is switched off", 1, true)
 			or login:find("nothing will be offered to anybody", 1, true) then
 			fail(scenario, "the greeting tells a mage with her Intellect switched off " .. flat(login))
 		end
@@ -1296,7 +1297,7 @@ do
 		end
 	end)
 	-- A hunter on a profile where Myself was switched off (by another character):
-	-- nothing will ever be offered, so the greeting says that and shows no preview.
+	-- no prompt comes up, so the greeting names the pages instead and shows no preview.
 	with(scenario, { class = "HUNTER", known = { HAWK, MONKEY } }, function(ns)
 		Mock.sv = {}
 		if not H.savedProfile(scenario, function(profile) profile.sources.self = false end) then return end
@@ -1304,7 +1305,7 @@ do
 		if not again then return end
 		wear(again, {})
 		local login = tostring(H.firstLogin(again))
-		if not login:find("Nothing to do: your own buffs are switched off under My own buffs.", 1, true)
+		if not login:find("remind you of your own buffs (|cffffd100My own buffs|r)", 1, true)
 			or login:find("small prompt", 1, true) or again.Prompt:InTest() then
 			fail(scenario, "the greeting tells a hunter with Myself switched off " .. flat(login))
 		end

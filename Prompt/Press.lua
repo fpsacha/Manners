@@ -216,9 +216,9 @@ local function ExplainEmpty(now)
 			-- button, so the line names a button that is there, and not while
 			-- the city rule turns passers-by down whatever the nameplates say.
 			local plates = ns.FriendlyPlatesOff() == "fights"
-				and L["nobody to buff right now -- your nameplates only show in a fight, and passers-by are seen through them. %s (%s) shows them all the time."]
-				or L["nobody to buff right now -- friendly nameplates are off, and passers-by are seen through them. %s (%s) turns them on."]
-			ns.addon:Print(plates:format("|cffffd100" .. ns.PlatesButton() .. "|r", ns.TabName("who.strangersShowPlates")))
+				and L["nobody to buff right now -- your nameplates only show in a fight, and passers-by are seen through them."]
+				or L["nobody to buff right now -- friendly nameplates are off, and passers-by are seen through them."]
+			ns.addon:Print(plates .. " " .. ns.PlatesHow("who.strangersShowPlates"))
 		else
 			ns.addon:Print(L["nobody to buff right now."])
 		end

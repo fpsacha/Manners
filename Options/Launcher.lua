@@ -432,10 +432,12 @@ local function LauncherState()
 		-- install has them: the group is watched, but a stranger has no token
 		-- to be seen or named by (Who.lua, Page.PlatesWanted; Favours.lua,
 		-- Sight). Amber, not green, so "watching" does not promise strangers.
+		-- The window's strip has the button beside it, so how to turn them on is
+		-- the tooltip's to add.
 		local line = ns.FriendlyPlatesOff() == "fights"
-			and L["Watching your group -- your nameplates only show in a fight, so Manners sees almost no passers-by out of one. %s on %s shows them all the time."]
-			or L["Watching your group -- friendly nameplates are off, so Manners sees almost no passers-by. %s on %s turns them on."]
-		return true, line:format("|cffffd100" .. ns.PlatesButton() .. "|r", Page.TabOf("general.startShowPlates") or ""), 1, 0.82, 0, true, nil, "plates"
+			and L["Watching your group -- your nameplates only show in a fight, so Manners sees almost no passers-by out of one."]
+			or L["Watching your group -- friendly nameplates are off, so Manners sees almost no passers-by."]
+		return true, line, 1, 0.82, 0, true, nil, "plates"
 	end
 	return true, L["Watching for people to buff."], 0.4, 0.9, 0.4, nil, nil, "watching"
 end
@@ -466,7 +468,8 @@ local function FillLauncherTooltip(tooltip)
 	tooltip:AddLine("Manners")
 	-- The state, said here as well as in the text, because a broker display is
 	-- free to show the icon on its own.
-	local watching, line, r, g, b, wrap, heldOnly = LauncherState()
+	local watching, line, r, g, b, wrap, heldOnly, kind = LauncherState()
+	if kind == "plates" then line = line .. " " .. ns.PlatesHow("general.startShowPlates") end
 	tooltip:AddLine(line, r, g, b, wrap)
 
 	-- Who is waiting, while there is a prompt to wait on.

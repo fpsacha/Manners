@@ -218,7 +218,7 @@ do
 		local ns, restoreUnits = ready(scenario)
 		if not ns then return end
 		local db = ns.db.profile
-		local KEPT = ns.L["How you ask for a buff, and where, is kept as you had it, because you have asking switched on."]
+		local KEPT = "How you ask for a buff, and where, stays as you had it"
 		-- Somebody else's string: /say, in cities too, another line.
 		db.sources.ask = false
 		db.ask.channel, db.ask.inTowns, db.ask.line = "SAY", true, "mind"

@@ -542,7 +542,7 @@ do
 			fail(scenario, "SKIPPED -- a string with asking on was refused: " .. message)
 		elseif db.sources.ask ~= false then
 			fail(scenario, "an imported string switched on asking other players for buffs")
-		elseif not message:find(ns.L["The string had asking people for a buff switched on. That is left off, because it talks to other players: switch it on under Words and emotes if you want it."], 1, true) then
+		elseif not message:find("other players would see it: |cffffd100Ask people for a buff I'm missing|r.", 1, true) then
 			fail(scenario, "the import left asking off without saying so: " .. message)
 		end
 		noErrors(scenario, ns)

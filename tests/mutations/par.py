@@ -10,18 +10,14 @@ S = "runscenarios.py"
 # ------------------------------------------------------------------ greeting
 
 mutate("Commands.lua",
-       "\t\tif plates then\n"
-       "\t\t\tlocal line = plates == \"fights\"\n",
-       "\t\tif false then\n"
-       "\t\t\tlocal line = plates == \"fights\"\n",
+       "\t\tif plates then\n\t\t\tns.platesPointed",
+       "\t\tif false then\n\t\t\tns.platesPointed",
        "par: the greeting silent on the nameplates",
        expect="the greeting promises strangers and says nothing of the nameplates", script=S)
 
 mutate("Commands.lua",
-       "\t\tif plates then\n"
-       "\t\t\tlocal line = plates == \"fights\"\n",
-       "\t\tif true then\n"
-       "\t\t\tlocal line = plates == \"fights\"\n",
+       "\t\tif plates then\n\t\t\tns.platesPointed",
+       "\t\tif true then\n\t\t\tns.platesPointed",
        "par: the greeting blames nameplates that are on",
        expect="the nameplates are on and the greeting says off", script=S)
 
@@ -54,14 +50,14 @@ mutate("Options/Launcher.lua",
        expect="nameplates off reads as", script=S)
 
 mutate("Options/Launcher.lua",
-       "or \"\"), 1, 0.82, 0, true, nil, \"plates\"\n",
-       "or \"\"), 0.4, 0.9, 0.4, true, nil, \"plates\"\n",
+       "\t\treturn true, line, 1, 0.82, 0, true, nil, \"plates\"\n",
+       "\t\treturn true, line, 0.4, 0.9, 0.4, true, nil, \"plates\"\n",
        "par: the launcher's nameplates line green",
        expect="the line is not amber", script=S)
 
 mutate("Options/Launcher.lua",
-       "\t\treturn true, line:format(\"|cffffd100\" .. ns.PlatesButton()",
-       "\t\treturn false, line:format(\"|cffffd100\" .. ns.PlatesButton()",
+       "\t\treturn true, line, 1, 0.82, 0, true, nil, \"plates\"\n",
+       "\t\treturn false, line, 1, 0.82, 0, true, nil, \"plates\"\n",
        "par: the launcher stops watching the group",
        expect="the group is still watched", script=S)
 

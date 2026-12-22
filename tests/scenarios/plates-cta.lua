@@ -247,7 +247,10 @@ do
 		box.values[ALWAYS] = "0"
 		ns.db.profile.verbose = true
 		local _, line = ns.LauncherState()
-		check("the launcher", line)
+		if not tostring(line):find(WORDS, 1, true) then fail(scenario, "the launcher says " .. tostring(line)) end
+		local tip = {}
+		Mock.broker.OnTooltipShow({ AddLine = function(_, one) tip[#tip + 1] = tostring(one) end })
+		check("the launcher's tooltip", table.concat(tip, "\n"))
 		if ns.OptionsPage.FixOf("plates") ~= BUTTON then
 			fail(scenario, "the fix button reads " .. tostring((ns.OptionsPage.FixOf("plates"))))
 		end
@@ -272,7 +275,7 @@ do
 		-- The greeting.
 		Mock.printed = {}
 		ns.addon:HandleSlash("welcome")
-		check("the greeting", printed("cannot tell who a stranger is"))
+		check("the greeting", printed("cannot see who passes by"))
 	end)
 	restoreUnits()
 end

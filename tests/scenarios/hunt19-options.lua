@@ -441,7 +441,7 @@ do
 		end
 		if p.prompt.thankEmote ~= false then
 			fail(scenario, "an imported string switched on /thank people who buff me, which everybody near sees")
-		elseif not message:find("everybody near you sees it", 1, true) then
+		elseif not message:find("/thank people who buff me|r. Switch it on yourself", 1, true) then
 			fail(scenario, "the import left the /thank off without saying so: " .. message)
 		end
 		-- The player's own, on, stays on, and nothing is said about it.
@@ -449,7 +449,7 @@ do
 		ok, message = ns.ImportSettings(ns.ExportSettings())
 		if p.prompt.thankEmote ~= true then
 			fail(scenario, "an import turned off the player's own /thank")
-		elseif tostring(message):find("everybody near you sees it", 1, true) then
+		elseif tostring(message):find("Left off, although the string has it on", 1, true) then
 			fail(scenario, "the import said it held back a /thank the player already had on: " .. tostring(message))
 		end
 		-- The undo puts back exactly what the player had.

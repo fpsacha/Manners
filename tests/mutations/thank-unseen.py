@@ -26,7 +26,7 @@ mutate("Favours.lua",
        expect="thank-unseen: on, the emote goes out with nobody targeted", script=S)
 
 mutate("Favours.lua",
-       "\t\tns.thankLog.unseen = { key = seen.key, at = now, answer = tostring(answer) }\n",
+       "\t\tns.thankLog.unseen = { key = seen.key, at = now }\n",
        "",
        "thank-unseen: the thank is not written down",
        expect="thank-unseen: on, the emote goes out with nobody targeted", script=S)

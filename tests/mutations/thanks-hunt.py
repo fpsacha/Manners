@@ -25,8 +25,8 @@ mutate("Commands.lua",
        expect="thanks-hunt: a pasted line does not switch the whispered thank-you on", script=S)
 
 mutate("Commands.lua",
-       "\t\tif kept.whisper then\n",
-       "\t\tif false then\n",
+       "\t\t\t{ kept.whisper, L[",
+       "\t\t\t{ false, L[",
        "thanks-hunt: the whisper held off by a paste without a word",
        expect="thanks-hunt: a pasted line does not switch the whispered thank-you on", script=S)
 

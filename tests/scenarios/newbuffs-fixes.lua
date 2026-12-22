@@ -547,7 +547,7 @@ do
 		Mock.printed = {}
 		ns.Welcome(true)
 		local text = table.concat(Mock.printed, "\n")
-		if text:find("puts anybody in your group who is missing", 1, true) then
+		if text:find("when somebody in your group is missing your", 1, true) then
 			fail(scenario, "a shaman with Earth Shield alone is told anybody in the group missing it is offered: "
 				.. (text:gsub("\n", " / ")))
 		elseif not text:find("goes to a tank of your group", 1, true) then

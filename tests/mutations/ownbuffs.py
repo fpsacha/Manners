@@ -555,7 +555,7 @@ mutate("Core.lua",
        "\t\telseif ownLive then\n",
        "\t\telseif false then\n",
        "own: the login line says nothing to a warlock with Demon Skin",
-       expect="the login line tells a warlock with only Demon Skin", script=S)
+       expect="the login line tells a mage with her Intellect switched off", script=S)
 
 mutate("Commands.lua",
        "\tif othersOff and not ownLive then\n",

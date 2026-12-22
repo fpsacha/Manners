@@ -341,7 +341,7 @@ do
 					fail(scenario, label .. ": a pasted string switched off Say nothing in a raid")
 				end
 				-- Said only for somebody who speaks: the string had it off.
-				local note = tostring(said):find("is kept as you had it", 1, true) ~= nil
+				local note = tostring(said):find("stays as you had it", 1, true) ~= nil
 				if note ~= speaking then
 					fail(scenario, ("%s: the import %s that a switch was kept: %s"):format(label,
 						speaking and "does not say" or "says", tostring(said)))

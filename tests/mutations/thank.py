@@ -82,8 +82,8 @@ mutate("Favours.lua",
        "thank: an emote call that throws is not caught",
        expect="thank: DoEmote throws is skipped silently", script=S)
 mutate("Favours.lua",
-       "\t\tns.thankLog.thanked = { name = name, at = now, answer = tostring(answer) }\n",
-       "",
+       "\t\tns.thankLog.thanked = { name = name, at = now, echo = ns.WatchThankEcho(name, token) }\n",
+       "\t\tns.WatchThankEcho(name, token)\n",
        "thank: the thank is not written down",
        expect="the thank was not written down for /manners debug", script=S)
 
@@ -120,10 +120,10 @@ mutate("Favours.lua",
        "thank: a restricted answer does not hold the limits",
        expect="a restricted answer did not hold the gap", script=S)
 mutate("Commands.lua",
-       "\t\t\tthanks.thanked.name, math.floor(now - thanks.thanked.at), thanks.thanked.answer))\n",
-       "\t\t\tthanks.thanked.name, math.floor(now - thanks.thanked.at), \"?\"))\n",
-       "thank: debug does not show the game's answer",
-       expect="/manners debug does not show what the game answered", script=S)
+       "\t\tif echo and echo.named > 0 then\n",
+       "\t\tif false then\n",
+       "thank: debug does not show that the game wrote it in chat",
+       expect="/manners debug does not show what the game wrote in chat", script=S)
 mutate("Favours.lua",
        "\t\tns.thankLog.skipped = { name = name, at = now, why = why }\n",
        "\t\tns.thankLog.skipped = { name = name, at = now }\n",
@@ -266,8 +266,8 @@ mutate("Commands.lua",
        "thank: debug always says on",
        expect="/manners debug does not say the emote is off", script=S)
 mutate("Commands.lua",
-       "\t\t\tthanks.thanked.name, math.floor(now - thanks.thanked.at), thanks.thanked.answer))\n",
-       "\t\t\tthanks.thanked.name, math.floor(thanks.thanked.at), thanks.thanked.answer))\n",
+       "format(thanks.thanked.name, math.floor(now - thanks.thanked.at)))\n",
+       "format(thanks.thanked.name, math.floor(thanks.thanked.at)))\n",
        "thank: debug gives the wrong age",
        expect="/manners debug does not name the last thank", script=S)
 mutate("Commands.lua",
@@ -327,13 +327,13 @@ mutate("Favours.lua",
 
 # ------------------------------------------------ the echo (GitHub issue 112)
 mutate("Favours.lua",
-       "\t\tns.WatchThankEcho(name, token)\n",
-       "",
+       ", echo = ns.WatchThankEcho(name, token) }\n",
+       " }\n",
        "thank: the echo of a thank is not watched",
        expect="two echoes of your own, one stranger's", script=S)
 mutate("Favours.lua",
-       "\t\tns.WatchThankEcho(name, token)\n",
-       "\t\tns.WatchThankEcho(name, \"THANK\")\n",
+       "echo = ns.WatchThankEcho(name, token) }\n",
+       "echo = ns.WatchThankEcho(name, \"THANK\") }\n",
        "thank: the trail forgets the chosen emote",
        expect="the trail did not identify the emote tried", script=S)
 mutate("Favours.lua",
