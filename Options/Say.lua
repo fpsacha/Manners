@@ -50,7 +50,7 @@ function Page.BuildSpeechTab()
 		SP().presetChoice = value
 		SP().phrases = ns.PhraseSetText(value) or SP().phrases
 		ns.Prompt:InvalidateMacro()
-		ns.addon:Reply(L["loaded the %s lines."]:format(
+		ns.addon:Reply(L["line set loaded: %s."]:format(
 			ns.PHRASE_SETS[value] and ns.PHRASE_SETS[value].label or value))
 	end
 	local function speechOff() return not SP().enabled end
@@ -376,16 +376,17 @@ function Page.BuildSpeechTab()
 			},
 			-- Asked for on CurseForge by a player on a roleplay realm: {name} as
 			-- the first word only (Speech.lua, ns.SaidName), in the line said
-			-- with a cast and in the whispered thank-you alike, so live while
-			-- either is on. Who a whisper goes to keeps the whole name.
+			-- with a cast, in the whispered thank-you and in a line that asks for
+			-- a buff (Ask.lua), so live while any of the three is on. Who a
+			-- whisper goes to keeps the whole name.
 			firstNameOnly = {
 				type = "toggle",
 				name = L["First name only"],
-				desc = L["For the line said with a buff and the whispered thank-you alike."] .. " "
+				desc = L["For the line said with a buff, the whispered thank-you and asking for a buff."] .. " "
 					.. L["{name} says only the first word of a name: Petra Stonewell is called Petra. A one-word name is said whole, and a whisper still goes to the whole name."],
 				order = 14.3,
 				width = "full",
-				disabled = function() return speechOff() and not P().thankWhisper end,
+				disabled = function() return speechOff() and not P().thankWhisper and not ns.AskLive() end,
 				get = spGet,
 				set = spSet,
 			},
@@ -435,7 +436,7 @@ function Page.BuildSpeechTab()
 				hidden = speechOff,
 				-- It overwrites hand-written lines with no undo.
 				confirm = function(_, value)
-					return L["Replace everything in the box below with the %s lines?"]:format(
+					return L["Replace everything in the box below with this line set: %s?"]:format(
 						(ns.PHRASE_SETS[value] and ns.PHRASE_SETS[value].label)
 							or tostring(value))
 				end,

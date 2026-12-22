@@ -116,7 +116,7 @@ mutate("Favours.lua",
 mutate("Favours.lua",
        "\t\tif not ok and not whispered then\n",
        "\t\tif (not ok and not whispered) or plain(answer) == true then\n"
-       "\t\t\tif ok then return Skip(name, now, L[\"the game said it was restricted\"]) end\n",
+       "\t\t\tif ok then return Skip(name, now, L[\"the game did not allow it\"]) end\n",
        "thank: a restricted answer does not hold the limits",
        expect="a restricted answer did not hold the gap", script=S)
 mutate("Commands.lua",

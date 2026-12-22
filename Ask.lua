@@ -84,24 +84,15 @@ function Ask.Choices()
 		own = L["My own words"] }
 end
 
--- A token written loosely ([buff], {buff], (Buff), < name >) is read as the
--- token: any of { [ ( < before it, any of } ] ) > after, any case, blanks
--- inside. A bare word is left alone: "a buff" in a sentence is no token.
-local LOOSE_TOKENS = {
-	{ "[%{%[%(<] *[bB][uU][fF][fF] *[%}%]%)>]", "{buff}" },
-	{ "[%{%[%(<] *[nN][aA][mM][eE] *[%}%]%)>]", "{name}" },
-	{ "[%{%[%(<] *[cC][lL][aA][sS][sS] *[%}%]%)>]", "{class}" },
-}
-
 -- The own words as they may go into a macro: one line, no |, trimmed, and a
--- loosely written token read as {buff}, {name} or {class}. Only
+-- loosely written token read as {buff}, {name} or {class} (Speech.lua). Only
 -- ASCII blanks count as space: a character whose last byte is 0xA0 (the
 -- Chinese for you, say) is no space, whatever a machine's locale says of
 -- that byte.
 function Ask.CleanOwn(text)
 	if type(text) ~= "string" then return "" end
 	text = text:gsub("|", ""):gsub("[\r\n]", " "):gsub("[ \t\f\v]+", " "):match("^ *(.-) *$")
-	for _, pair in ipairs(LOOSE_TOKENS) do text = text:gsub(pair[1], pair[2]) end
+	text = ns.ReadTokens(text)
 	if #text > Ask.OWN_MAX then
 		text = text:sub(1, Ask.OWN_MAX)
 		-- Back up to a whole character: a cut in the middle of one would
@@ -186,7 +177,7 @@ end
 
 local function Sanitize(text)
 	if type(text) ~= "string" then return nil end
-	text = text:gsub("[\r\n]", " "):gsub("%s+", " "):match("^%s*(.-)%s*$")
+	text = text:gsub("[ \t\r\n]+", " "):match("^ *(.-) *$")
 	if text == "" then return nil end
 	return text
 end
@@ -698,9 +689,16 @@ local function Compose(db, entry, room, avoid)
 		local text = Fill(Ask.CleanOwn(db.ask.own), true)
 		if text and #text <= room then return text end
 	end
-	-- The line to any of their class names nobody, and every line in character
-	-- does: chosen, it is said as it is.
-	local rp = db.ask.line ~= "any" and ns.InCharacter
+	-- The line to any of their class is for the people who hear it: whispered,
+	-- "Could any Mage here ..." reaches one person, who gets the first line
+	-- instead. The choice stays for /say and an emote.
+	local key = db.ask.line
+	if key == "any" and (db.ask.channel == "WHISPER" or not Ask.CHANNELS[db.ask.channel]) then
+		key = Ask.LINE_ORDER[1]
+	end
+	-- It names nobody, and every line in character does: chosen, it is said as
+	-- it is.
+	local rp = key ~= "any" and ns.InCharacter
 	if rp and rp.Active and rp.Active(db.speech) then
 		local fits, others = {}, {}
 		for _, template in ipairs(Ask.POOL) do
@@ -716,7 +714,7 @@ local function Compose(db, entry, room, avoid)
 			return pick[1], pick[2]
 		end
 	end
-	local text = Fill(Ask.LINES[db.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]])
+	local text = Fill(Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]])
 	if text and #text <= room then return text end
 	return nil
 end

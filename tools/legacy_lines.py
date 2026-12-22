@@ -27,8 +27,9 @@ first lines of a pool (the ones the box holds): --check says what is missing,
 --lua prints what to add. Needs git and lupa; nothing is written.
 
 The same tool keeps the other table in Phrases.lua, RP.OTHER_KEYS and
-RP.OTHER_HASH: every line of a ready-made set and of an "In character" example,
-in every language the addon is translated into, as a hash of its text pointing
+RP.OTHER_HASH: every line of a ready-made set, as it reads now or read before the
+set was rewritten (Speech.lua, FORMER), and of an "In character" example, in every
+language the addon is translated into, as a hash of its text pointing
 at the English key of the line. A box filled in one language is read on a client
 in another by turning each of its lines into that client's own reading (a line
 that is not in the table stays as it is), and it counts as untouched when the
@@ -109,9 +110,26 @@ def lua_string(text):
     return '"' + "".join(out_) + '"'
 
 
+def former_set_keys():
+    """The English keys of the ready-made sets as they read before they were
+    rewritten (Speech.lua, FORMER)."""
+    text = open(os.path.join(ROOT, "Speech.lua"), encoding="utf-8").read()
+    i = text.find("\tlocal FORMER = {")
+    j = text.find("\n\t}\n", i)
+    return {m.group(1).replace('\\"', '"').replace("\\\\", "\\")
+            for m in re.finditer(r'L\["((?:[^"\\]|\\.)*)"\]', text[i:j])}
+
+
+def set_keys(races, classes):
+    """The English keys of the ready-made sets as they read now."""
+    rows = (row.split("\t") for row in boxes.run(ROOT, "enUS", "sets", None, races, classes))
+    return {parts[2] for parts in rows if parts[0] == "SET"}
+
+
 def collect(tags, files, races, classes, base):
     """{file code: {English key: [old line, ...]}}, and the lines no key was found for."""
     found, unknown = {}, {}
+    sets = set_keys(races, classes) | former_set_keys()
     for code in files:
         now_tr = translations(ROOT, code)
         now_texts = set(now_tr.values())
@@ -123,6 +141,13 @@ def collect(tags, files, races, classes, base):
             by_text = {}
             for key, text in old_tr.items():
                 by_text.setdefault(text, []).append(key)
+            # A ready-made set's lines need no box made: they are the same for everybody.
+            for key in sorted(sets & old_tr.keys() & now_tr.keys()):
+                olds = found.setdefault(code, {}).setdefault(key, [])
+                if old_tr[key] != now_tr[key] and old_tr[key] not in olds:
+                    olds.append(old_tr[key])
+                if not olds:
+                    del found[code][key]
             for line in sorted(saved_lines(tree, code, races, classes)):
                 if line in now_texts:
                     continue
@@ -197,18 +222,14 @@ def reworded_keys():
 def other_table(races, classes):
     """(English keys, {hash: key index, 1-based}, conflicts) for every ready-made set
     line and every example line the addon has, in all its languages."""
-    keys = set()
-    for row in boxes.run(ROOT, "enUS", "sets", None, races, classes):
-        parts = row.split("\t")
-        if parts[0] == "SET":
-            keys.add(parts[2])
-    keys |= saved_lines(ROOT, "enUS", races, classes)
-    current = set(keys)
-    # The example lines as they read before RP.LEGACY.reworded and reworded2:
-    # a box saved with them in one language is read on a client in another
-    # too. They only fill hashes nobody else has, so a text an old line and a
-    # current one share keeps pointing at the current one.
-    older = reworded_keys() - current
+    sets, former = set_keys(races, classes), former_set_keys()
+    current = sets | saved_lines(ROOT, "enUS", races, classes)
+    # The example lines as they read before RP.LEGACY.reworded and reworded2,
+    # and the sets before they were rewritten: a box saved with them in one
+    # language is read on a client in another too. They only fill hashes nobody
+    # else has, so a text an old line and a current one share keeps pointing at
+    # the current one.
+    older = (reworded_keys() | former) - current
     keys = sorted(current | older)
     index = {key: i + 1 for i, key in enumerate(keys)}
     hashes, texts, conflicts = {}, {}, []
@@ -223,6 +244,12 @@ def other_table(races, classes):
             else:
                 hashes[h] = index[key]
                 texts[h] = text
+    # A set's lines as an earlier release translated them (RP.LEGACY_TRANSLATED;
+    # RP.Active reads the examples' own from there): nobody else's hashes, again.
+    for entries in table_in_source().values():
+        for key in sorted((sets | former) & entries.keys()):
+            for text in sorted(entries[key]):
+                hashes.setdefault(line_hash(text), index[key])
     # A text two keys share is not told apart, so it is left out for both.
     for text, first, second in conflicts:
         hashes.pop(line_hash(text), None)

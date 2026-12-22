@@ -963,7 +963,7 @@ do
 		Mock.printed = {}
 		pressButton(ns)
 		if #emotes ~= 1 then fail(scenario, ("SKIPPED -- %d emote calls"):format(#emotes)) return end
-		local line = ns.L["not thanked: %s."]:format(ns.L["the game said it was restricted"])
+		local line = ns.L["not thanked: %s."]:format(ns.L["the game did not allow it"])
 		if not said():find(line, 1, true) then fail(scenario, "the press did not say the game refused it: " .. said()) end
 	end)
 end

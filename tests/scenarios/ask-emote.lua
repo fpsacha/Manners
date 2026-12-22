@@ -211,7 +211,8 @@ do
 	two("the line to any of the class, by emote", { line = "any", channel = "EMOTE" }, false)
 	two("my own words with no name, in /say", { line = "own", own = "Any {class} about with {buff}?", channel = "SAY" }, false)
 	two("a line with her name, in /say", { line = "moment", channel = "SAY" }, true)
-	two("a whisper", { line = "any", channel = "WHISPER" }, true)
+	-- Her name is in every whisper but one of the player's own words: still one person asked.
+	two("a whisper", { line = "own", own = "Any {class} about with {buff}?", channel = "WHISPER" }, true)
 end
 
 do

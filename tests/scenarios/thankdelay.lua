@@ -200,7 +200,7 @@ do
 		Mock.advance(0.3)
 		favour(ns, "nameplate1")
 		log = ns.thankLog.skipped
-		if not (log and log.why == "thanked them a moment ago") then
+		if not (log and log.why == "you thanked them not long ago") then
 			fail(scenario, "a second favour from the same giver was not passed over: " .. tostring(log and log.why))
 		end
 		Mock.runTimers(3)

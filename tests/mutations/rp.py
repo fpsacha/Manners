@@ -294,23 +294,23 @@ mutate("Queue.lua",
 
 # Every buff of one favour counted as another meeting.
 mutate("Phrases.lua",
-       "\t\t\tif not waiting[name] then Count(name, 1) end\n",
-       "\t\t\tCount(name, 1)\n",
+       "\t\t\tif not waiting[name] and not SameVisit(name) then Count(name, 1) end\n",
+       "\t\t\tif not SameVisit(name) then Count(name, 1) end\n",
        "rp one favour counted per buff",
        expect="rp: meeting the same person again",
        script="runscenarios.py")
 
 # A favour returned counted as a second exchange.
 mutate("Phrases.lua",
-       "\t\t\tif gift or not waiting[a] then Count(a, 1) end\n",
-       "\t\t\tCount(a, 1)\n",
+       "\t\t\tlocal counted = (gift or not waiting[a]) and not SameVisit(a)\n",
+       "\t\t\tlocal counted = not SameVisit(a)\n",
        "rp a return counted again",
        expect="rp: meeting the same person again",
        script="runscenarios.py")
 
 # A refused gift still counted.
 mutate("Phrases.lua",
-       "\t\t\tif undo.gift then Count(a, -1) else waiting[a] = true end\n",
+       "\t\t\tif not undo.gift then waiting[a] = true elseif undo.counted then Count(a, -1) end\n",
        "",
        "rp a refused gift still counted",
        expect="rp: meeting the same person again",
@@ -318,8 +318,8 @@ mutate("Phrases.lua",
 
 # A thank-you counts the favour it thanks for a second time.
 mutate("Phrases.lua",
-       '\t\t\tif not (kind == "thanks" and waiting[name]) then n = n + 1 end\n',
-       "\t\t\tn = n + 1\n",
+       '\t\t\tif not (kind == "thanks" and waiting[name]) and not SameVisit(name) then n = n + 1 end\n',
+       "\t\t\tif not SameVisit(name) then n = n + 1 end\n",
        "rp a thank-you counted twice",
        expect="rp: meeting the same person again",
        script="runscenarios.py")
@@ -412,10 +412,10 @@ mutate("Phrases.lua",
        expect="rp: lines for the class being helped",
        script="runscenarios.py")
 
-# Two mages meeting hear what any two of a kind would.
+# Two mages meeting hear only what any two of a kind would.
 mutate("Phrases.lua",
-       '\t\tlocal them = helped == "sameclass" and RP.SAME[class] or RP.TARGET[helped]\n',
-       '\t\tlocal them = RP.TARGET[helped]\n',
+       '\t\tif helped == "sameclass" then them = Both(RP.SAME[class], them) end\n',
+       "",
        "rp same class not by class",
        expect="rp: lines for the class being helped",
        script="runscenarios.py")

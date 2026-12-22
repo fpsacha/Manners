@@ -401,14 +401,14 @@ end
 -- and its new digest goes here. The same goes for new first lines in a pool,
 -- which change the examples of the people who have it.
 local EXAMPLES = {
-	deDE = { 1445941679, 359 },
-	esES = { 253034628, 359 },
-	frFR = { 3202931423, 359 },
-	itIT = { 1062310644, 359 },
-	koKR = { 3467854034, 359 },
-	ptBR = { 3047086975, 359 },
-	zhCN = { 2354354892, 359 },
-	zhTW = { 3911186025, 359 },
+	deDE = { 915900768, 359 },
+	esES = { 754165135, 359 },
+	frFR = { 3814859604, 359 },
+	itIT = { 4090552331, 359 },
+	koKR = { 3608063588, 359 },
+	ptBR = { 3209558230, 359 },
+	zhCN = { 772987058, 359 },
+	zhTW = { 1958337673, 359 },
 }
 
 local function examplesDigest(RP)

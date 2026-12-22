@@ -27,8 +27,8 @@ mutate("Speech.lua",
        expect=MIXED, script=S)
 
 mutate("Speech.lua",
-       "\t\t\trow = WithClass(row:gsub(\"|\", \"\"):match(\"^%s*(.-)%s*$\"), seen) or \"\"\n",
-       "\t\t\trow = row:gsub(\"|\", \"\"):match(\"^%s*(.-)%s*$\")\n",
+       "\t\t\trow = WithClass(row:gsub(\"|\", \"\"):match(\"^[ \\t]*(.-)[ \\t]*$\"), seen) or \"\"\n",
+       "\t\t\trow = row:gsub(\"|\", \"\"):match(\"^[ \\t]*(.-)[ \\t]*$\")\n",
        "class-lines: {class} said as written in a thank-you",
        expect=THANKS, script=S)
 

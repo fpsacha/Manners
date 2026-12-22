@@ -9,25 +9,9 @@ mutate("Ask.lua",
        expect="askown: my own words are what the ask says", script=S)
 
 mutate("Ask.lua",
-       "\t-- My own words, ahead of the In character set: the player wrote them.\n"
-       "\tif db.ask.line == \"own\" then\n"
-       "\t\t-- Empty, Fill gives nil and the plain line below is said.\n"
-       "\t\tlocal text = Fill(Ask.CleanOwn(db.ask.own), true)\n"
-       "\t\tif text and #text <= room then return text end\n"
-       "\tend\n"
-       "\t-- The line to any of their class names nobody, and every line in character\n"
-       "\t-- does: chosen, it is said as it is.\n"
-       "\tlocal rp = db.ask.line ~= \"any\" and ns.InCharacter\n"
-       "\tif rp and rp.Active and rp.Active(db.speech) then\n",
-       "\tlocal rp = db.ask.line ~= \"any\" and ns.InCharacter\n"
-       "\tif rp and rp.Active and rp.Active(db.speech) then\n"
-       "\t\tlocal own = db.ask.line == \"own\" and Fill(Ask.CleanOwn(db.ask.own)) or nil\n"
-       "\t\tif false and own then return own end\n"
-       "\telseif db.ask.line == \"own\" then\n"
-       "\t\tlocal text = Fill(Ask.CleanOwn(db.ask.own))\n"
-       "\t\tif text and #text <= room then return text end\n"
-       "\tend\n"
-       "\tif rp and rp.Active and rp.Active(db.speech) then\n",
+       "\tif db.ask.line == \"own\" then\n\t\t-- Empty, Fill gives nil",
+       "\tif db.ask.line == \"own\" and not (ns.InCharacter and ns.InCharacter.Active(db.speech)) then\n"
+       "\t\t-- Empty, Fill gives nil",
        "askown: In character talks over my own words",
        expect="with In character the ask is", script=S)
 
@@ -78,12 +62,12 @@ mutate("Ask.lua",
        expect="What the ask says has no My own words", script=S)
 
 mutate("Ask.lua",
-       "\tfor _, pair in ipairs(LOOSE_TOKENS) do text = text:gsub(pair[1], pair[2]) end\n",
+       "\ttext = ns.ReadTokens(text)\n",
        "",
        "askown: a loose token said as written",
        expect="askown: a token written loosely", script=S)
 
-mutate("Ask.lua",
+mutate("Speech.lua",
        "[%{%[%(<] *[bB][uU][fF][fF] *[%}%]%)>]",
        "%{ *[bB][uU][fF][fF] *%}",
        "askown: only curly brackets read",

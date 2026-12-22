@@ -475,10 +475,13 @@ function TP.Summary(entry)
 		whisper = false
 	elseif emote then
 		local first = ns.THANK_EMOTE_SET[p.thankEmoteToken] and p.thankEmoteToken or "THANK"
+		-- As ns.ThankEmoteToken picks: /thank for one that needs somebody to aim at.
+		local aimed = item.unseen and ns.THANK_EMOTE_AIMED
+		if aimed and aimed[first] then first = "THANK" end
 		local more = false
 		if type(p.thankEmoteMore) == "table" then
 			for token, on in pairs(p.thankEmoteMore) do
-				if on == true and token ~= first and ns.THANK_EMOTE_SET[token] then
+				if on == true and token ~= first and ns.THANK_EMOTE_SET[token] and not (aimed and aimed[token]) then
 					more = true
 					break
 				end

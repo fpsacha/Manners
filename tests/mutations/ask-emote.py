@@ -9,7 +9,7 @@ ROOM = "ask-emote: the quotes count against the macro's room"
 PRESS = "ask-emote: the press runs the emote"
 
 mutate("Ask.lua",
-       "\tlocal rp = db.ask.line ~= \"any\" and ns.InCharacter\n",
+       "\tlocal rp = key ~= \"any\" and ns.InCharacter\n",
        "\tlocal rp = ns.InCharacter\n",
        "ask-emote: In character talks over the line to a class",
        expect=ANY, script=S)
@@ -32,8 +32,8 @@ mutate("Ask.lua",
        "ask-emote: the class not named as the client names it",
        expect=CLASS, script=S)
 
-mutate("Ask.lua",
-       "\t{ \"[%{%[%(<] *[cC][lL][aA][sS][sS] *[%}%]%)>]\", \"{class}\" },\n",
+mutate("Speech.lua",
+       "\t\t{ \"[%{%[%(<] *[cC][lL][aA][sS][sS] *[%}%]%)>]\", \"{class}\" },\n",
        "",
        "ask-emote: a loose class token said as written",
        expect=CLASS, script=S)
@@ -64,9 +64,9 @@ mutate("Core.lua",
 
 # The quotes put on after the line was measured.
 mutate("Ask.lua",
-       "\tlocal text = Fill(Ask.LINES[db.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]])\n"
+       "\tlocal text = Fill(Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]])\n"
        "\tif text and #text <= room then return text end\n",
-       "\tlocal text = Fill(Ask.LINES[db.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]], true)\n"
+       "\tlocal text = Fill(Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]], true)\n"
        "\tif text and #text <= room then return quote and quote:format(text) or text end\n",
        "ask-emote: the quotes not counted",
        expect=ROOM, script=S)

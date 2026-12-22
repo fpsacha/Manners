@@ -76,8 +76,8 @@ mutate("Favours.lua",
        expect="thankdelay: a pause whose timer never came back holds nothing for long", script=S)
 
 mutate("Favours.lua",
-       "\t\t\treturn Skip(name, now, waiting.name == name and L[\"thanked them a moment ago\"]\n",
-       "\t\t\treturn Skip(name, now, waiting.name ~= name and L[\"thanked them a moment ago\"]\n",
+       "\t\t\treturn Skip(name, now, waiting.name == name and L[\"you thanked them not long ago\"]\n",
+       "\t\t\treturn Skip(name, now, waiting.name ~= name and L[\"you thanked them not long ago\"]\n",
        "thankdelay: the skip during the pause gives the wrong reason",
        expect="thankdelay: a burst of favours during the pause is one thank", script=S)
 

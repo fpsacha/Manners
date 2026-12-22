@@ -27,16 +27,16 @@ ns.PHRASE_SETS = {
 			L["The Titans shaped this world, {name}. Keeping it whole falls to the likes of us."],
 			L["The Scourge is always recruiting, {name}. Don't give them the satisfaction."],
 			L["The Legion's been at this world for ten thousand years, {name}. It hasn't won yet."],
-			L["If something whispers to you in the dark, {name}, don't answer."],
-			L["Some of Deathwing's brood wear human faces, {name}. Mind who you trust."],
+			L["Keep this with you, {name}, and if something whispers in the dark, don't answer."],
+			L["No dragon in disguise, {name}. Just a traveller with {buff} to share."],
 			L["Ley lines run under all of Azeroth, {name}. Today a little runs your way."],
-			L["Watch the long grass in Stranglethorn, {name}. The panthers are watching you."],
-			L["Careful by the shore, {name}. Where there's one murloc, there are nine."],
+			L["This should help against Stranglethorn's panthers, {name}. The ones you see, anyway."],
+			L["With this you could face a murloc, {name}. Not the nine behind it."],
 			L["No charge, {name}. They'd call me mad in Booty Bay."],
 			L["May the Barrens be kinder to you than they were to me, {name}."],
-			L["Stay out of the Plaguelands if you can, {name}. Go well armed if you can't."],
+			L["If your road runs through the Plaguelands, {name}, you'll be glad of this."],
 			L["One good turn, {name}. Azeroth could use a few more of those."],
-			L["Ragnaros still burns under Blackrock Mountain, {name}. Let's keep him down there."],
+			L["Take this into Blackrock Mountain, {name}, and come back to tell the tale."],
 			L["From Kalimdor to the Eastern Kingdoms, {name}, may every road bring you home."],
 			L["From one wanderer of Azeroth to another."],
 		},
@@ -44,13 +44,20 @@ ns.PHRASE_SETS = {
 	polite = {
 		label = L["Polite"],
 		summary = L["a polite line"],
+		-- "Least I could do" stands before "Cheers", where it once closed the set:
+		-- in the old order, a player who took out the two newest lines was left
+		-- with the former set to the letter (FORMER, below), and an untouched
+		-- former set is filled again at every login. So for any set rewritten: no
+		-- lines taken out of it may leave the text it had before.
 		lines = {
 			L["Thanks for the buff, {name}!"],
 			L["Returning the favour, {name}."],
 			L["Have some {buff}, {name}."],
+			L["Least I could do, {name}."],
 			L["Cheers, {name}!"],
 			L["One good buff deserves another, {name}."],
-			L["Least I could do, {name}."],
+			L["Here, {name}, some {buff} to help you along."],
+			L["This should help, {name}. Take care out there."],
 		},
 	},
 	cheeky = {
@@ -105,6 +112,16 @@ local RETURN_ONLY = {
 	["Consider us even, {name}."] = true,
 }
 
+-- And two that read as thanks, or as an answer to some, but are no return in so
+-- many words: to somebody owed nothing they are said only when nothing else in
+-- the box can be (Roll), so a box with this one line still speaks.
+local RETURN_FIRST = {
+	[L["Cheers, {name}!"]] = true,
+	[L["Least I could do, {name}."]] = true,
+	["Cheers, {name}!"] = true,
+	["Least I could do, {name}."] = true,
+}
+
 do
 	local PHRASE_SETS_ENGLISH = {
 		roleplay = {
@@ -112,16 +129,16 @@ do
 			"The Titans shaped this world, {name}. Keeping it whole falls to the likes of us.",
 			"The Scourge is always recruiting, {name}. Don't give them the satisfaction.",
 			"The Legion's been at this world for ten thousand years, {name}. It hasn't won yet.",
-			"If something whispers to you in the dark, {name}, don't answer.",
-			"Some of Deathwing's brood wear human faces, {name}. Mind who you trust.",
+			"Keep this with you, {name}, and if something whispers in the dark, don't answer.",
+			"No dragon in disguise, {name}. Just a traveller with {buff} to share.",
 			"Ley lines run under all of Azeroth, {name}. Today a little runs your way.",
-			"Watch the long grass in Stranglethorn, {name}. The panthers are watching you.",
-			"Careful by the shore, {name}. Where there's one murloc, there are nine.",
+			"This should help against Stranglethorn's panthers, {name}. The ones you see, anyway.",
+			"With this you could face a murloc, {name}. Not the nine behind it.",
 			"No charge, {name}. They'd call me mad in Booty Bay.",
 			"May the Barrens be kinder to you than they were to me, {name}.",
-			"Stay out of the Plaguelands if you can, {name}. Go well armed if you can't.",
+			"If your road runs through the Plaguelands, {name}, you'll be glad of this.",
 			"One good turn, {name}. Azeroth could use a few more of those.",
-			"Ragnaros still burns under Blackrock Mountain, {name}. Let's keep him down there.",
+			"Take this into Blackrock Mountain, {name}, and come back to tell the tale.",
 			"From Kalimdor to the Eastern Kingdoms, {name}, may every road bring you home.",
 			"From one wanderer of Azeroth to another.",
 		},
@@ -129,9 +146,11 @@ do
 			"Thanks for the buff, {name}!",
 			"Returning the favour, {name}.",
 			"Have some {buff}, {name}.",
+			"Least I could do, {name}.",
 			"Cheers, {name}!",
 			"One good buff deserves another, {name}.",
-			"Least I could do, {name}.",
+			"Here, {name}, some {buff} to help you along.",
+			"This should help, {name}. Take care out there.",
 		},
 		cheeky = {
 			"You dropped this, {name}.",
@@ -146,39 +165,100 @@ do
 
 	-- Sets as they read before they were rewritten, under the key of the set
 	-- that took their place, since a box filled with one then still holds it:
-	-- the Fantasy set, which became Azeroth after 1.6.4. Each in English, as
-	-- above, and as L[...], whose keys keep the old translations in the
-	-- locale files, so a box filled in another language is known too. Never
+	-- the Fantasy set, which became Azeroth after 1.6.4; Azeroth with the six
+	-- lines that spoke of no gift; and Polite with nothing but thanks. Each in
+	-- English, as above, and as L[...], whose keys keep the old translations in
+	-- the locale files, so a box filled in another language is known too. Never
 	-- said.
 	local FORMER = {
 		roleplay = {
-			english = {
-				"May the Light watch over you, {name}.",
-				"The arcane favours you, {name}.",
-				"Strength to your arm, {name}.",
-				"A boon for the road, {name}.",
-				"Safe travels, {name}. The roads are not kind.",
-				"Winds at your back, {name}.",
-				"May your blade stay keen, {name}.",
-				"Fortune favour you, {name}.",
-				"Go well, {name}. You will need it.",
-				"Take this with you, {name}.",
-				"A gift, freely given.",
-				"Stay sharp out there, {name}.",
+			{
+				english = {
+					"May the Light watch over you, {name}.",
+					"The arcane favours you, {name}.",
+					"Strength to your arm, {name}.",
+					"A boon for the road, {name}.",
+					"Safe travels, {name}. The roads are not kind.",
+					"Winds at your back, {name}.",
+					"May your blade stay keen, {name}.",
+					"Fortune favour you, {name}.",
+					"Go well, {name}. You will need it.",
+					"Take this with you, {name}.",
+					"A gift, freely given.",
+					"Stay sharp out there, {name}.",
+				},
+				translated = {
+					L["May the Light watch over you, {name}."],
+					L["The arcane favours you, {name}."],
+					L["Strength to your arm, {name}."],
+					L["A boon for the road, {name}."],
+					L["Safe travels, {name}. The roads are not kind."],
+					L["Winds at your back, {name}."],
+					L["May your blade stay keen, {name}."],
+					L["Fortune favour you, {name}."],
+					L["Go well, {name}. You will need it."],
+					L["Take this with you, {name}."],
+					L["A gift, freely given."],
+					L["Stay sharp out there, {name}."],
+				},
 			},
-			translated = {
-				L["May the Light watch over you, {name}."],
-				L["The arcane favours you, {name}."],
-				L["Strength to your arm, {name}."],
-				L["A boon for the road, {name}."],
-				L["Safe travels, {name}. The roads are not kind."],
-				L["Winds at your back, {name}."],
-				L["May your blade stay keen, {name}."],
-				L["Fortune favour you, {name}."],
-				L["Go well, {name}. You will need it."],
-				L["Take this with you, {name}."],
-				L["A gift, freely given."],
-				L["Stay sharp out there, {name}."],
+			{
+				english = {
+					"Azeroth needs you on your feet, {name}.",
+					"The Titans shaped this world, {name}. Keeping it whole falls to the likes of us.",
+					"The Scourge is always recruiting, {name}. Don't give them the satisfaction.",
+					"The Legion's been at this world for ten thousand years, {name}. It hasn't won yet.",
+					"If something whispers to you in the dark, {name}, don't answer.",
+					"Some of Deathwing's brood wear human faces, {name}. Mind who you trust.",
+					"Ley lines run under all of Azeroth, {name}. Today a little runs your way.",
+					"Watch the long grass in Stranglethorn, {name}. The panthers are watching you.",
+					"Careful by the shore, {name}. Where there's one murloc, there are nine.",
+					"No charge, {name}. They'd call me mad in Booty Bay.",
+					"May the Barrens be kinder to you than they were to me, {name}.",
+					"Stay out of the Plaguelands if you can, {name}. Go well armed if you can't.",
+					"One good turn, {name}. Azeroth could use a few more of those.",
+					"Ragnaros still burns under Blackrock Mountain, {name}. Let's keep him down there.",
+					"From Kalimdor to the Eastern Kingdoms, {name}, may every road bring you home.",
+					"From one wanderer of Azeroth to another.",
+				},
+				translated = {
+					L["Azeroth needs you on your feet, {name}."],
+					L["The Titans shaped this world, {name}. Keeping it whole falls to the likes of us."],
+					L["The Scourge is always recruiting, {name}. Don't give them the satisfaction."],
+					L["The Legion's been at this world for ten thousand years, {name}. It hasn't won yet."],
+					L["If something whispers to you in the dark, {name}, don't answer."],
+					L["Some of Deathwing's brood wear human faces, {name}. Mind who you trust."],
+					L["Ley lines run under all of Azeroth, {name}. Today a little runs your way."],
+					L["Watch the long grass in Stranglethorn, {name}. The panthers are watching you."],
+					L["Careful by the shore, {name}. Where there's one murloc, there are nine."],
+					L["No charge, {name}. They'd call me mad in Booty Bay."],
+					L["May the Barrens be kinder to you than they were to me, {name}."],
+					L["Stay out of the Plaguelands if you can, {name}. Go well armed if you can't."],
+					L["One good turn, {name}. Azeroth could use a few more of those."],
+					L["Ragnaros still burns under Blackrock Mountain, {name}. Let's keep him down there."],
+					L["From Kalimdor to the Eastern Kingdoms, {name}, may every road bring you home."],
+					L["From one wanderer of Azeroth to another."],
+				},
+			},
+		},
+		polite = {
+			{
+				english = {
+					"Thanks for the buff, {name}!",
+					"Returning the favour, {name}.",
+					"Have some {buff}, {name}.",
+					"Cheers, {name}!",
+					"One good buff deserves another, {name}.",
+					"Least I could do, {name}.",
+				},
+				translated = {
+					L["Thanks for the buff, {name}!"],
+					L["Returning the favour, {name}."],
+					L["Have some {buff}, {name}."],
+					L["Cheers, {name}!"],
+					L["One good buff deserves another, {name}."],
+					L["Least I could do, {name}."],
+				},
 			},
 		},
 	}
@@ -189,8 +269,7 @@ do
 	for key, set in pairs(ns.PHRASE_SETS) do
 		Ship(set.lines)
 		Ship(PHRASE_SETS_ENGLISH[key])
-		local former = FORMER[key]
-		if former then
+		for _, former in ipairs(FORMER[key] or {}) do
 			Ship(former.english)
 			Ship(former.translated)
 		end
@@ -200,16 +279,19 @@ do
 		return lines ~= nil and text == table.concat(lines, "\n")
 	end
 
+	local function HoldsFormer(text, key)
+		for _, former in ipairs(FORMER[key] or {}) do
+			if Holds(text, former.english) or Holds(text, former.translated) then return true end
+		end
+		return false
+	end
+
 	-- The set whose text this is, when it is the addon's and not the
 	-- player's: a set in English, or a former set in English or as translated.
 	function EnglishPhraseSet(text)
 		if type(text) ~= "string" then return nil end
 		for _, key in ipairs(ns.PHRASE_SET_ORDER) do
-			local former = FORMER[key]
-			if Holds(text, PHRASE_SETS_ENGLISH[key])
-				or former and (Holds(text, former.english) or Holds(text, former.translated)) then
-				return key
-			end
+			if Holds(text, PHRASE_SETS_ENGLISH[key]) or HoldsFormer(text, key) then return key end
 		end
 		-- A set a client in another language filled the box with: once each line is
 		-- this client's own reading (Phrases.lua, RP.OTHER_HASH) it is a set's text.
@@ -219,7 +301,7 @@ do
 		if now and now ~= text then
 			for _, key in ipairs(ns.PHRASE_SET_ORDER) do
 				local set = ns.PHRASE_SETS[key]
-				if set and set.lines and Holds(now, set.lines) then return key end
+				if set and set.lines and (Holds(now, set.lines) or HoldsFormer(now, key)) then return key end
 			end
 		end
 		return nil
@@ -386,9 +468,26 @@ ns.MACRO_LIMIT = 255
 -- per person: ns.PhraseBudget in Prompt/Macro.lua answers it. A block of its
 -- own for the main chunk's 200 locals.
 do
+	-- A token written loosely ([buff], {buff], (Buff), < name >) is read as the
+	-- token: any of { [ ( < before it, any of } ] ) > after, any case, blanks
+	-- inside. A bare word is left alone: "a buff" in a sentence is no token. Read
+	-- as a line is said, in every line of the player's own (WithClass below, and
+	-- Ask.lua's CleanOwn); the box keeps what was typed.
+	local LOOSE_TOKENS = {
+		{ "[%{%[%(<] *[bB][uU][fF][fF] *[%}%]%)>]", "{buff}" },
+		{ "[%{%[%(<] *[nN][aA][mM][eE] *[%}%]%)>]", "{name}" },
+		{ "[%{%[%(<] *[cC][lL][aA][sS][sS] *[%}%]%)>]", "{class}" },
+	}
+	function ns.ReadTokens(text)
+		for _, pair in ipairs(LOOSE_TOKENS) do text = text:gsub(pair[1], pair[2]) end
+		return text
+	end
+
+	-- Only ASCII blanks are space here, as in CleanOwn: %s asks the C library,
+	-- which on some code pages calls the last byte of an accented letter one.
 	local function SanitizePhrase(text)
 		if type(text) ~= "string" then return nil end
-		text = text:gsub("[\r\n]", " "):gsub("%s+", " "):match("^%s*(.-)%s*$")
+		text = text:gsub("[ \t\r\n]+", " "):match("^ *(.-) *$")
 		if text == "" then return nil end
 		return text
 	end
@@ -516,6 +615,7 @@ do
 	-- `sampleClass`, which only this reads: `class` would change what In
 	-- character picks for it.
 	local function WithClass(text, who)
+		text = text and ns.ReadTokens(text)
 		if not (text and text:find("{class}", 1, true)) then return text end
 		local class = ns.ClassName(who.class or who.sampleClass)
 		return class and ns.Swap(text, "{class}", class) or nil
@@ -567,11 +667,12 @@ do
 
 		-- Each line is built and measured before the roll, so one too long for the
 		-- macro leaves the others to choose from instead of a press that says
-		-- nothing (as In character's pick does).
+		-- nothing (as In character's pick does). The two thank-yous (RETURN_FIRST)
+		-- wait aside for somebody owed nothing, until no other line fits.
 		-- The spell that goes out: a group cast's own name (GroupBuffs.lua).
 		local spell = entry.groupCast and entry.groupCast.spellName
 		spell = spell or (entry.buff and ns.BuffName(entry.buff))
-		local fits = {}
+		local fits, thanks = {}, {}
 		for _, raw in ipairs(pool) do
 			local phrase = ns.Swap(raw, "{name}", ns.SaidName(entry.short or entry.name))
 			phrase = ns.Swap(phrase, "{buff}", spell)
@@ -579,9 +680,11 @@ do
 			if phrase then
 				if quote and SHIPPED[raw] then phrase = quote:format(phrase) end
 				local line = "/" .. command .. " " .. phrase
-				if #line <= budget then fits[#fits + 1] = line end
+				local to = not returning and RETURN_FIRST[raw] and thanks or fits
+				if #line <= budget then to[#to + 1] = line end
 			end
 		end
+		if #fits == 0 then fits = thanks end
 		if #fits == 0 then return nil end
 		return fits[math.random(#fits)]
 	end
@@ -655,13 +758,13 @@ do
 	function ns.OwnThankLine(seen)
 		local speech = addon.db and addon.db.profile and addon.db.profile.speech
 		local raw = speech and speech.thankOwn
-		if type(raw) ~= "string" or raw:match("^%s*$") then return nil end
+		if type(raw) ~= "string" or raw:match("^[ \t\r\n]*$") then return nil end
 		local spell = type(seen.key) == "number" and ns.SpellNameFor(seen.key) or nil
 		-- "First name only" (ns.SaidName) holds for these lines as for the fixed ones.
 		local first = ns.SaidName(ns.ShortName(seen.name))
 		local choices = {}
 		for row in raw:gmatch("[^\r\n]+") do
-			row = WithClass(row:gsub("|", ""):match("^%s*(.-)%s*$"), seen) or ""
+			row = WithClass(row:gsub("|", ""):match("^[ \t]*(.-)[ \t]*$"), seen) or ""
 			if row ~= "" and not (row:find("{buff}", 1, true) and not spell) then
 				row = row:gsub("{name}", function() return first end):gsub("{buff}", function() return spell end)
 				if #row > 250 then
@@ -702,7 +805,8 @@ do
 		if not to then return false end
 		local spell = type(seen.key) == "number" and seen.key or nil
 		local buff = spell and ns.BUFF_BY_ID and ns.BUFF_BY_ID[spell] or nil
-		local entry = { name = seen.name, short = ns.ShortName(seen.name), reason = "owed", unit = unit,
+		-- nothingBack: none of the lines that say something is given back.
+		local entry = { name = seen.name, short = ns.ShortName(seen.name), reason = "owed", unit = unit, nothingBack = true,
 			inGroup = seen.inGroup == true, gift = spell and ns.SpellNameFor(spell) or nil,
 			giftKey = buff and (buff.gift or buff.key) or nil }
 		local command = ns.CHANNEL_COMMANDS.WHISPER .. " " .. to

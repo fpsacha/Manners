@@ -27,8 +27,21 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
   "Power Word: Fortitude"; no `|`, `[`, `]` or line break, no leading `/`; no
   line equal to another once reduced to its letters; only the `{name}`,
   `{buff}`, `{gift}` tokens, `{gift}` only in TRADE and GIFT; never the word
-  "buff" (the set is in character). A buff key only another client has goes
+  "buff" (the set is in character), nor "a" straight before `{buff}` or
+  `{gift}` ("a Arcane Intellect"). A buff key only another client has goes
   in `rp.lua`'s `elsewhere` list.
+- A line true only of some moments is marked where it stands, never moved:
+  `About("<buff key>", L[...])` for one that speaks of one of the class's
+  spells (a shaman's storms are Skyfury's), `Back(L[...])` for a thank-you that
+  says something is given back, `Mana(L[...])` for the speaker's own mana or
+  spells, `Swing(L[...])` for telling somebody to hit harder. `RP.Pick` leaves a marked
+  line out where it would be untrue: every new line of thanks that says "here",
+  "returned" or "we're even" is a `Back`, since the whispered thank-you to
+  somebody you can't buff back (`nothingBack`) gives nothing; that whisper
+  draws from the pools of thanks alone. A line that tells its people's life
+  story goes into `RP.NOT_SAID_BY` for the allied races it is not true of.
+- What is true on one client may not be on another: the same pools are said on
+  all five, so no living king, standing town or spell a later version took away.
 - Pool sizes (`rp: every moment the set knows has lines`): at least
   `RP.SPREAD` (three) lines in every race kind, FACTION, GENERAL, CLASS kind,
   SPELL, SAME, TRADE, HISTORY, PLACE, TIME and TARGET pool; two in a GIFT
@@ -36,6 +49,16 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
   turns `rp.lua` red, and `add_phrases.py` refuses it.
 - Each line is a player-facing string: all eight translations before it lands.
   On other languages an untranslated line is dropped at load.
+- A line reworded without saying anything else (a word mended) goes into
+  `RP.RESPELLED`, old English to new: a player who left the line out does not
+  hear it again. A ready-made set rewritten (Speech.lua) keeps its old lines in
+  `FORMER`, one more version in the set's list, so untouched boxes follow. No
+  lines taken out of the new set may leave the old one's text (change the order
+  if they do): that box is the player's edit, and would be filled again at every
+  login.
+- Two buffs in a row to one person are one meeting: what follows within
+  `RP.VISIT` seconds adds nothing to `RP.HISTORY`'s count, and only the first
+  buff of a visit draws from it.
 - **Examples caveat**: the first lines of the pools are the phrase box's
   examples, and a player's saved box is recognised by matching them exactly.
   Never reword or reorder the first lines of a pool; append. A reworded
@@ -51,7 +74,8 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
   own, and In character stops for that player (1.6.6's 750 translation fixes did
   this until 1.7.6). The earlier translations are kept in `RP.LEGACY_TRANSLATED`
   (`tools/legacy_lines.py` builds and checks it): record the old text there
-  whenever such a translation changes. `python tools/audit_saved_boxes.py` saves
+  whenever such a translation changes (the ready-made sets' lines too, which
+  `--check` compares for every tag). `python tools/audit_saved_boxes.py` saves
   a box with every released tag in every language and checks the current
   addon still recognises it (its tag list is read from the repository's own
   tags). A box filled in one language and opened by a client in another is
