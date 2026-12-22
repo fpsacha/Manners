@@ -23,32 +23,17 @@ ns.WhatsNew = {
 			"|cffffffffKey and what a press does|r wears a key, |cffffffffDungeons, raids and battlegrounds|r a banner and |cffffffffWhile I'm busy|r a horse.",
 		} },
 		{ title = "Fixes", accent = "ff9a52", entries = {
-			"|cffff9a52Combat prompt:|r no more |cfffffffftried to call the protected function|r errors in a fight.",
+			"|cffff9a52Combat prompt:|r its shared key from 1.16.1 is gone, as it brought |cfffffffftried to call the protected function|r errors in a fight: click the card, or pick a spell in |cffffffffIn a fight, my key casts|r.",
 		} },
 	} },
 	{ version = "1.16.2", date = "19 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
 			"|cffffd100/thank people who buff me:|r on WoW Forever, Manners now addresses the emote to the full name of the person who buffed you.",
 		} },
-		{ title = "Fixes", accent = "ff9a52", entries = {
-			"|cffff9a52Clicks:|r a name under the cursor keeps its place as the queue grows, a changed action moves aside instead of sending the old click, and queue rows leave the screen before combat locks them.",
-			"|cffff9a52Requests and group buffs:|r people covered by a group cast are not asked as well, qualified names are kept separate, and pinned buffs are the only ones shared or advertised.",
-			"|cffff9a52Buff selection:|r an active blessing of your own is not replaced when |cffffffffOffer to|r narrows who can receive it.",
-			"|cffff9a52Combat actions:|r cure modifiers survive when the fight key owns the prompt, the resource threshold is honoured, reactive wards do not cover the cure button, and Flash Heal keeps each learned variant.",
-			"|cffff9a52Thank-yous:|r a thank waiting for a press, a pause or the gap between thanks no longer goes to someone you have since ignored.",
-			"|cffff9a52Thank-yous:|r when the game shows a surname or realm, thanking someone else with the same first name no longer counts against the giver.",
-			"|cffff9a52Modules:|r Services no longer consumes unrelated requests or refreshment settings, consumables disarm immediately, first companion summons greet correctly, and achievement resets clear their session history.",
-			"|cffff9a52Options and diagnostics:|r custom thanks survive pasted settings, painted looks honour |cffffffffIcon size|r, Move's |cffffffffReset all|r is undoable, and the always-on ledger count follows the local day.",
-			"|cffff9a52Only /thank people who buff me:|r choosing it switches off whispered thanks too.",
-			"|cffff9a52Only class buffs count as favours:|r you can change this filter even if you only whisper thanks.",
-			"|cffff9a52Quick setup:|r a buff set to |cffffffffOnly me|r no longer counts towards the group buffs in the summary.",
-			"|cffff9a52Report a bug:|r the trail says which emote Manners tried and how many the game echoed, even when none came back.",
-			"|cffff9a52Release tools:|r release tags name the commit CI checked, mutation baselines include the release gates, and incomplete client data cannot replace the combat catalog.",
-		} },
 	} },
 	{ version = "1.16.1", date = "19 December 2026", sections = {
 		{ title = "Highlights", accent = "ffd100", entries = {
-			"|cffffd100A key for the combat prompt:|r bind one key or controller button on |cffffffffIn a fight|r or in the game's Manners: Combat key bindings.",
+			"|cffffd100A key for the combat prompt|r (taken out again in 1.16.3): one key or controller button for the most urgent action.",
 		} },
 	} },
 	{ version = "1.16.0", date = "18 December 2026", sections = {
@@ -56,56 +41,6 @@ ns.WhatsNew = {
 			"|cffffd100Prompt look|r shows every look at once: point at one to try it, click to wear it.",
 			"|cffffd100The menu, put in order:|r every setting beside the switch it belongs to, an icon on every section.",
 			"|cffffd100Achievements, made over:|r painted shields, twelve ranks and weekly goals, with nothing you earned lost.",
-		} },
-		{ title = "Prompt look", accent = "7cc4ff", entries = {
-			"|cff7cc4ffOne big preview,|r and under it all thirty looks, your class's first.",
-		} },
-		{ title = "The menu, put in order", accent = "7cc4ff", entries = {
-			"|cff7cc4ffWhen I hold back|r (was |cffffffffPlaces|r) is four short cards: cities and inns, dungeons and battlegrounds, while I'm busy, low on mana.",
-			"|cff7cc4ffEvery setting sits with the switch it belongs to,|r and every section has an icon.",
-			"|cff7cc4ffThank people while grouped|r is one choice on Words and emotes, in place of two switches.",
-			"|cff7cc4ffOffer nothing in dungeons and raids|r no longer turns off |cffffffffBuff my team in battlegrounds and arenas|r.",
-			"|cff7cc4ffHome and Diagnostics|r have a button that fixes an empty prompt, and |cffffffffReset this page|r resets only that page.",
-			"|cff7cc4ffSimple view|r holds a few more settings, |cffffffffTop-ups and favours|r among them.",
-		} },
-		{ title = "Achievements, made over", accent = "7cc4ff", entries = {
-			"|cff7cc4ffA painted page:|r your rank's crest, a shield for each achievement in bronze, silver or gold, what is closest to done, a journal and statistics.",
-			"|cff7cc4ffFifty-three achievements|r (were thirty-one) and two for your own class.",
-			"|cff7cc4ffTwelve ranks,|r set by what your own character can earn.",
-			"|cff7cc4ffWeekly goals:|r three small ones, with a seal for each season.",
-			"|cff7cc4ffOff until you pick them:|r a painted banner when you reach a goal, and your pinned goals on screen.",
-			"|cff7cc4ffIt starts off|r on a new install.",
-		} },
-		{ title = "Buffs I give", accent = "7cc4ff", entries = {
-			"|cff7cc4ffOffer to, under each buff:|r |cffffffffEveryone|r, |cffffffffMy group|r or |cffffffffOnly me|r.",
-			"|cff7cc4ffGroup buffs:|r |cffffffffWhen this many need it|r goes down to 1, for a group version that costs you no reagent.",
-			"|cff7cc4ffCure in a fight too:|r a button under |cffffffffCure my party and raid|r that opens the fight's own cure button.",
-		} },
-		{ title = "People", accent = "7cc4ff", entries = {
-			"|cff7cc4ffLevels above mine that are still fine|r (0), under |cffffffffSkip passers-by above my level|r.",
-			"|cff7cc4ffGive passers-by the lowest rank|r (off): somebody only passing by gets your first rank, to save mana.",
-		} },
-		{ title = "My own buffs", accent = "7cc4ff", entries = {
-			"|cff7cc4ffSleeping bag before my consumables|r (was |cffffffffbefore food and elixirs|r) holds back weapon stones, oils and poisons too.",
-			"|cff7cc4ffRighteous Fury only when I'm in a group|r (off).",
-		} },
-		{ title = "Also new", accent = "7cc4ff", entries = {
-			"|cff7cc4ffFavour ledger:|r |cffffffffCopy names|r opens the names on the tab you are reading, ready for Ctrl+C.",
-			"|cff7cc4ffQuick setup:|r |cffffffffOnly /thank people who buff me|r waits a moment before the /thank.",
-			"|cff7cc4ffMinimap menu:|r |cffffffffMove|r under |cffffffffPrompt|r, and |cffffffffHide the minimap button|r.",
-		} },
-		{ title = "Fixes", accent = "ff9a52", entries = {
-			"|cffff9a52Cleanse, Purify and Remove Corruption:|r taking off a poison or a disease is no longer told as another spell.",
-			"|cffff9a52Dragonbreath Chili|r no longer counts as a meal: your food is offered with it on.",
-			"|cffff9a52A warrior's shout|r on the prompt when a fight starts casts on every press of that fight, not only the first.",
-			"|cffff9a52Only me and Tanks and me|r are not offered while Manners: My Buffs is off, as they need it.",
-			"|cffff9a52Gold marks and What I changed|r no longer miss a switch, and settings that could do nothing are hidden.",
-			"|cffff9a52Quick setup|r no longer turns off your own-buff reminders while Manners: My Buffs is off.",
-			"|cffff9a52My own thank-you lines|r follow |cffffffffFirst name only|r, and a very long one is no longer cut inside a letter.",
-			"|cffff9a52Mend Pet in a fight|r is no longer greyed while Manners: Pets is off.",
-			"|cffff9a52Edit Mode:|r closing it locks the prompt on the profile it was unlocked on.",
-			"|cffff9a52Classic Era, TBC and Mists:|r a buff cast again over one you still wear counts as a favour.",
-			"|cffff9a52Names in Cyrillic|r no longer show as empty boxes on a client in a Latin-letter language.",
 		} },
 	} },
 }

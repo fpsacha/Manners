@@ -8,7 +8,8 @@
 The fold at the foot of Start here shows the newest release's notes in short
 -- each `###` section's title in the changelog's own order (Highlights first),
 and under it each entry's bold lead with its first sentence -- and under them
-the RELEASES - 1 releases before it, a few lines each. The newest release is
+the RELEASES - 1 releases before it, the highlights of each alone (its first
+section where it has none). The newest release is
 the first `## ` section of CHANGELOG.md that holds an entry and has a version:
 "Unreleased" is passed over, and tests/setversion.py runs this tool once it has
 given that heading its version.
@@ -42,14 +43,19 @@ LONGEST = 220
 WHITE, END = "|cffffffff", "|r"
 # A section's accent, by what it holds: its title and its entries' leads are
 # drawn in it (Options/Start.lua, News). The highlights in the window's gold,
-# the fixes in amber, everything else -- what is new or changed -- in a pale
-# blue, so a glance down the fold tells the three apart.
+# the fixes ("Fixes in a fight" too) in amber, everything else -- what is new or
+# changed -- in a pale blue, so a glance down the fold tells the three apart.
 ACCENTS = {"highlights": "ffd100", "fixes": "ff9a52"}
 ACCENT = "7cc4ff"
+# What is ours and no player's: an entry about it does not belong in the notes.
+OURS = re.compile(r"\bCI\b|\bmutations?\b|\bbaselines?\b", re.I)
 
 
 def accent(title):
-    return ACCENTS.get(title.strip().lower(), ACCENT)
+    words = title.lower().split()
+    return ACCENTS.get(words[0] if words else "", ACCENT)
+
+
 MONTHS = ("January February March April May June July August September October"
           " November December").split()
 DATE_LINE = re.compile(r"^\*(\d{1,2} [A-Z][a-z]+ \d{4})\*$")
@@ -118,16 +124,17 @@ def short(entry, tint):
     sentence, in the game's colour codes."""
     GOLD = "|cff" + tint
     lead, rest = "", entry
-    m = re.match(r"\*\*(.+?)\*\*\s*(.*)$", entry)
+    gap = ""
+    m = re.match(r"\*\*(.+?)\*\*(\s*)(.*)$", entry)
     if m:
-        lead, rest = m.group(1), m.group(2)
+        lead, gap, rest = m.groups()
     first = re.match(r"(.+?[.!?])(\s|$)", rest)
     body = clip(first.group(1) if first else rest).replace("`", "")
     body = re.sub(r"\*\*(.+?)\*\*", lambda x: WHITE + x.group(1) + END, body)
     body = re.sub(r"\*(.+?)\*", lambda x: WHITE + x.group(1) + END, body)
     lead = lead.replace("*", "").replace("`", "")
     if lead and body:
-        return GOLD + lead + END + " " + body
+        return GOLD + lead + END + (" " if gap else "") + body
     return (GOLD + lead + END) if lead else body
 
 
@@ -144,10 +151,13 @@ def build():
            "local _, ns = ...",
            "",
            "ns.WhatsNew = {"]
-    for release in releases(text):
+    for i, release in enumerate(releases(text)):
+        sections = release["sections"]
+        if i:
+            sections = [s for s in sections if s[0].lower() == "highlights"] or sections[:1]
         out.append("\t{ version = %s, date = %s, sections = {" % (
             quote(release["version"]), quote(release["date"]) if release["date"] else "nil"))
-        for title, entries in release["sections"]:
+        for title, entries in sections:
             out.append("\t\t{ title = %s, accent = %s, entries = {" % (quote(title), quote(accent(title))))
             for e in entries:
                 out.append("\t\t\t%s," % quote(short(e, accent(title))))
@@ -175,12 +185,23 @@ def selftest():
         drawn = short(body, ACCENT)
         if "*" in drawn or drawn.count("|c") != drawn.count(END):
             missed.append(what + ": " + drawn[-60:])
+    for body, bad in (("**A thing**, such as this.", END + " ,"), ("**A thing**: this.", END + " :")):
+        if bad in short(body, ACCENT):
+            missed.append("a gap before the point: " + short(body, ACCENT))
+    if accent("Fixes in a fight") != ACCENTS["fixes"] or accent("In a fight") != ACCENT:
+        missed.append("the fixes are not told from what is new")
     text = io.open(CHANGELOG, encoding="utf-8").read()
+    for release in releases(text):
+        for title, entries in release["sections"]:
+            missed += ["%s: an entry about our own tools: %s" % (release["version"], e)
+                       for e in entries if OURS.search(e)]
     text = re.sub(r"(?mi)^## unreleased[ \t]*$", "## 0.0.0", text, count=1)
     for release in releases(text, 1):
         for title, entries in release["sections"]:
             for entry in entries:
                 drawn = short(entry, accent(title))
+                if OURS.search(entry):
+                    missed.append("%s: an entry about our own tools: %s" % (title, entry))
                 if "*" in drawn or "`" in drawn:
                     missed.append("%s: an entry still holds Markdown: %s" % (title, drawn))
     if missed:
