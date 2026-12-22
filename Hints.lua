@@ -51,7 +51,7 @@ function ns.RestingHint(now)
 		db.char.hints = hints
 	end
 	hints.resting = true
-	ns.addon:Print(L["Your own buffs wait while you rest in a city or an inn, and come up when you leave. To be reminded in town too, tick %s on %s."]:format(
+	ns.addon:Print(L["Your own buffs wait while you rest in a city or an inn, and come up when you leave. To be reminded there too, switch on %s (%s)."]:format(
 		"|cffffd100" .. L["Remind me of my own buffs in cities and inns"] .. "|r", "|cffffd100" .. ns.TabName("who.ownCities") .. "|r"))
 	return true
 end

@@ -20,11 +20,13 @@ local plain, ShortName, FirstName, SameName = ns.plain, ns.ShortName, ns.FirstNa
 -- "asked for it", for a minute. Nothing is ever said back. The rules are kept
 -- simple enough to say on the options page, and err towards silence:
 --
---   * eight words at most; anything longer is a conversation.
+--   * eight words at most, a hello and a thank-you not counted; anything
+--     longer is a conversation.
 --   * it names the buff in whole words, by a name players use (ASK_NAMES) or
---     the spell's own name on this client, which covers other languages.
---     "buff" or "buffs" names every buff you have.
---   * nothing in it says no.
+--     the spell's own name on this client, which covers other languages,
+--     with or without its accents. "buff" or "buffs" names every buff you
+--     have, unless a class that is not yours is called ("priest buff pls").
+--   * nothing in it says no, or names a potion, a scroll or a book.
 --   * it reads as a request: a please or "need" anywhere, an opener (can, any,
 --     anyone...), or nothing but the name and filler ("int me"). A buff's name
 --     (not a looser word, not "buff") is also asked for by a closing question
@@ -32,8 +34,13 @@ local plain, ShortName, FirstName, SameName = ns.plain, ns.ShortName, ns.FirstNa
 --
 -- A one-word nickname and "buff" are everyday words too ("int" is an
 -- interrupt), so beside one every other word must be a small one. The looser
--- words (might, mark, shout...) need a please or to stand alone, and never
--- count in group chat, where "mark pls" is about raid markers.
+-- words (might, wisdom, spirit) need a please, a "can I" or, outside your
+-- group's chat, to stand alone. The ones that are tactics (mark, shout,
+-- horn...) need a please or to stand alone, and never count in group chat,
+-- where "mark pls" is about raid markers.
+--
+-- The polite lines Manners itself asks with (Ask.lua) are known whole, ahead
+-- of all this: they are longer than eight words, and name the buff in full.
 --
 -- Chat text and senders can be secret values (Forever, retail); a secret is
 -- never compared, matched or kept, so an unreadable message is no request.
@@ -55,8 +62,9 @@ do
 
 	-- The names players type for each buff, lower case, by the buff's key in
 	-- Buffs.lua; only the buffs this character knows are looked up. A leading ~
-	-- marks a looser word; a one-word name is a nickname. "pw f" is how "pw:f"
-	-- reads once punctuation is gone.
+	-- marks a looser word, a leading ! one that is tactics in a group ("shadow"
+	-- is a priest's calling there: "need shadow priest"); any other one-word
+	-- name is a nickname. "pw f" is how "pw:f" reads once punctuation is gone.
 	local ASK_NAMES = {
 		intellect = { "int", "intellect", "ai", "arcane intellect", "brilliance",
 			"arcane brilliance" },
@@ -64,8 +72,8 @@ do
 			"power word fortitude", "prayer of fortitude" },
 		spirit = { "divine spirit", "prayer of spirit", "~spirit" },
 		shadow = { "shadow prot", "shadow protection", "sprot",
-			"prayer of shadow protection", "~shadow" },
-		motw = { "motw", "gotw", "mark of the wild", "gift of the wild", "~mark" },
+			"prayer of shadow protection", "!shadow" },
+		motw = { "motw", "gotw", "mark of the wild", "gift of the wild", "!mark" },
 		thorns = { "thorns" },
 		wisdom = { "bow", "blessing of wisdom", "~wisdom" },
 		might = { "bom", "blessing of might", "~might" },
@@ -73,23 +81,23 @@ do
 		salvation = { "salv", "salvation", "blessing of salvation" },
 		light = { "bol", "blessing of light" },
 		sanctuary = { "sanc", "sanctuary", "blessing of sanctuary" },
-		breath = { "unending breath", "water breathing", "ub", "~breath" },
+		breath = { "unending breath", "water breathing", "ub", "!breath" },
 		-- Your group's alone (Buffs.lua, membersOnly): a passer-by asking is not
 		-- answered. Classic Era names its first and last ranks for what they see.
 		detectgroup = { "detect invisibility", "detect invis", "detect lesser invisibility",
 			"detect greater invisibility" },
-		battleshout = { "battle shout", "~shout" },
-		emperor = { "legacy of the emperor", "~emperor" },
+		battleshout = { "battle shout", "!shout" },
+		emperor = { "legacy of the emperor", "!emperor" },
 		whitetiger = { "legacy of the white tiger", "white tiger" },
 		darkintent = { "dark intent" },
-		hornofwinter = { "horn of winter", "~horn" },
+		hornofwinter = { "horn of winter", "!horn" },
 		skyfury = { "skyfury" },
 		bronze = { "blessing of the bronze", "bronze" },
 		sourceofmagic = { "source of magic" },
 		-- The buffs for one target at a time (Buffs.lua, oneTarget), asked for
 		-- by name only: "buff pls" names none of them (AskedFor).
 		earthshieldtank = { "earth shield" },
-		beacon = { "beacon of light", "~beacon" },
+		beacon = { "beacon of light", "!beacon" },
 		oathoflight = { "oath of light" },
 		symbiosis = { "symbiosis" },
 		blisteringscales = { "blistering scales" },
@@ -106,7 +114,7 @@ do
 	-- Apostrophes are dropped before any lookup, so "don't" is "dont".
 	local ASK = {
 		-- Any of every buff you cast.
-		generic = Set({ "buff", "buffs" }),
+		generic = Set({ "buff", "buffs", "버프", "버프좀", "增益" }),
 		please = Set({ "please", "pls", "plz", "plx", "plox", "pl0x", "plis", "pliz",
 			"plez", "plse", "pleas", "plss", "plzz", "need", "gimme",
 			"bitte", "svp", "stp", "porfa", "favor", "favore",
@@ -117,7 +125,21 @@ do
 		pleasePhrases = { { "por", "favor" }, { "per", "favore" }, { "sil", "vous", "plait" },
 			{ "sil", "vous", "plaît" }, { "sil", "te", "plait" }, { "sil", "te", "plaît" } },
 		opener = Set({ "can", "could", "may", "any", "anyone", "anybody", "someone",
-			"somebody", "got", "mind" }),
+			"somebody", "mind" }),
+		-- Openers that ask for yourself, as whole phrases, the shipped languages'
+		-- too: "someone might" asks for no Might, and "je peux int" is somebody
+		-- taking the interrupt.
+		openPhrases = { { "can", "i" }, { "can", "you" }, { "can", "u" }, { "could", "i" }, { "could", "you" },
+			{ "could", "u" }, { "may", "i" }, { "give", "me" }, { "give", "us" },
+			{ "kann", "ich" }, { "könnte", "ich" }, { "darf", "ich" },
+			{ "puis", "je" }, { "pourrais", "je" }, { "je", "peux", "avoir" }, { "je", "pourrais", "avoir" },
+			{ "puedo", "tener" }, { "puedes", "darme" }, { "posso", "avere" }, { "puoi", "darmi" },
+			{ "posso", "ter" }, { "pode", "me", "dar" } },
+		-- What a message may start with before any of it counts, and stand on its
+		-- own beside a nickname: "hey man, can I get..." opens with "can".
+		greeting = Set({ "hi", "hey", "hello", "hiya", "heya", "yo", "hallo", "salut", "bonjour", "hola",
+			"ciao", "olá", "ola", "oi", "你好", "您好", "안녕하세요",
+			"sir", "mate", "man", "bro", "friend", "guys" }),
 		-- Opening a question about the buff rather than one asking for it. "who
 		-- has int?" is looking for a mage; "who needs int?" and "needs int?" are
 		-- a mage offering it. The same openers in the shipped languages follow.
@@ -142,6 +164,14 @@ do
 		never = Set({ "no", "not", "dont", "stop", "nvm", "never", "cant", "wont",
 			"nicht", "kein", "keine", "keinen", "keiner", "nein", "pas", "non",
 			"não", "nao", "нет", "не" }),
+		-- Things with a buff's name on them, begged for before a hard fight:
+		-- "any shadow protection potion?", "need tome of arcane brilliance".
+		thing = Set({ "potion", "potions", "pot", "pots", "elixir", "elixirs", "draught", "scroll", "scrolls",
+			"recipe", "tome", "tomes", "codex", "libram", "book", "glyph",
+			"trank", "tränke", "elixier", "schriftrolle", "élixir", "parchemin", "poción", "pocion",
+			"pociones", "pergamino", "pozione", "pozioni", "poção", "pocao", "poções", "물약", "영약" }),
+		-- Chinese writes them into the name.
+		thingInside = { "药水", "藥水", "药剂", "藥劑", "卷轴", "卷軸" },
 		-- Chinese and Korean write "don't" inside a word, so these are looked
 		-- for anywhere. 别 only before the verbs a buff takes: alone it is also
 		-- part of 特别 (especially), 别人 (others) and 区别.
@@ -152,20 +182,48 @@ do
 		mostChars = 12,
 		-- What may stand beside a buff's name in a message that is nothing but
 		-- the name: "int me", "mage int", "for the kings".
-		filler = Set({ "me", "us", "i", "a", "an", "the", "some", "for", "to",
-			"mage", "mages", "priest", "priests", "druid", "druids", "paladin",
-			"paladins", "pala", "pally", "pallys", "warrior", "warlock", "lock" }),
+		filler = Set({ "me", "us", "i", "a", "an", "the", "some", "for", "to" }),
+		-- The classes stand there too, each with the class it calls; yours goes
+		-- by this client's name for it as well (YourClass).
+		classes = { mage = "MAGE", mages = "MAGE", priest = "PRIEST", priests = "PRIEST",
+			druid = "DRUID", druids = "DRUID", paladin = "PALADIN", paladins = "PALADIN",
+			pala = "PALADIN", pally = "PALADIN", pallys = "PALADIN",
+			warrior = "WARRIOR", warlock = "WARLOCK", lock = "WARLOCK" },
+		classNames = { "LOCALIZED_CLASS_NAMES_MALE", "LOCALIZED_CLASS_NAMES_FEMALE" },
 		-- What else may stand beside a nickname or "buff": "can I get int",
-		-- "int pls ty". Not filler, since "thanks for the int" asks for nothing.
-		aside = Set({ "get", "have", "give", "can", "you", "u", "ty", "thx", "thanks",
-			"again", "too", "also", "谢谢", "謝謝" }),
-		-- Where the looser words are tactics, not buffs: raid markers, a shout
+		-- "int pls again". Not filler, since "got the int" asks for nothing; nor
+		-- are the articles of the other languages, since "j'ai le buff" and
+		-- "der Buff" say nothing of wanting one.
+		aside = Set({ "get", "got", "have", "give", "can", "would", "you", "u",
+			"again", "too", "also", "xd",
+			"ein", "eine", "einen", "der", "die", "das", "den", "mir", "mich", "uns", "haben", "bekommen",
+			"noch", "auch", "un", "une", "le", "la", "les", "moi", "nous", "avoir", "aussi", "encore",
+			"una", "uno", "el", "los", "nos", "tener", "también", "tambien", "il", "lo", "gli", "avere", "anche",
+			"um", "uma", "os", "ter", "dar", "também", "tambem", "좀" }),
+		-- A thank-you: beside a request it is small talk, and by itself it asks
+		-- for nothing ("thanks for the int").
+		thanks = Set({ "ty", "thx", "thanks", "thank", "tyvm", "tysm", "cheers", "danke", "merci", "gracias",
+			"grazie", "obrigado", "obrigada", "valeu", "谢谢", "謝謝" }),
+		-- Small only as a whole: "you on int?" is about the interrupt, and "int
+		-- up?" asks whether it is there.
+		asidePhrases = { { "on", "me" }, { "on", "us" }, { "me", "up" }, { "us", "up" }, { "je", "peux" } },
+		-- What joins two things asked for at once, after a buff's name, a class
+		-- or a please: "motw and thorns pls", "fort pls and ty".
+		joiner = Set({ "and", "or", "n", "und", "oder", "et", "ou", "y", "o", "e" }),
+		-- Where the tactical words are tactics, not buffs: raid markers, a shout
 		-- to pull.
 		group = Set({ "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "INSTANCE_CHAT",
 			"INSTANCE_CHAT_LEADER" }),
 		-- Chinese and Korean write "please" as part of a word, so these are
 		-- looked for anywhere.
 		pleaseInside = { "请", "請", "부탁", "주세요" },
+		-- What a Chinese "word" may be made of and still be a small one ("麻烦给个"
+		-- before "buff"), the longer ones first: `true` for one that begs, "buff"
+		-- for the buff itself.
+		pieces = { { "麻烦", true }, { "麻煩", true }, { "来个", true }, { "來個", true }, { "给个", true },
+			{ "給個", true }, { "加个", true }, { "加個", true }, { "上个", true }, { "上個", true },
+			{ "给我", true }, { "給我", true }, { "增益", "buff" }, { "你好" }, { "大佬" },
+			{ "求" }, { "请" }, { "請" }, { "我" }, { "个" }, { "個" } },
 		-- 求 is a please too ("法师求奥术智慧"), but also the end of 要求, 需求,
 		-- 追求, 寻求 and 供求, so it counts unless one of these stands just
 		-- before it.
@@ -175,9 +233,27 @@ do
 		slash = { SAY = "/say", YELL = "/yell", PARTY = "/party", PARTY_LEADER = "/party",
 			RAID = "/raid", RAID_LEADER = "/raid", INSTANCE_CHAT = "/instance",
 			INSTANCE_CHAT_LEADER = "/instance", WHISPER = "/whisper" },
+		-- What makes a bow in group chat the one that dropped, not the Blessing
+		-- of Wisdom: "need bow", "can I have the bow pls".
+		prize = Set({ "need", "the", "that", "this", "a" }),
+		-- Nicknames that are everyday words where the client speaks one of these
+		-- languages: "bom" is good, "ai" ouch or there, "fort" strong. Said
+		-- alone they ask for nothing.
+		everyday = { ptBR = Set({ "bom", "ai" }), frFR = Set({ "fort", "ai" }), itIT = Set({ "ai" }),
+			esES = Set({ "ai" }), esMX = Set({ "ai" }) },
 		-- Every buff you have, as a request for "buff pls".
 		ANY = {},
 	}
+
+	-- Every one-word name in ASK_NAMES, whoever casts it: true, or false for the
+	-- tactical ones and for "bow", which is a weapon as well.
+	local NICKNAMES = {}
+	for _, list in pairs(ASK_NAMES) do
+		for _, entry in ipairs(list) do
+			local mark, word = entry:match("^([~!]?)(%a+)$")
+			if word then NICKNAMES[word] = mark ~= "!" and word ~= "bow" end
+		end
+	end
 
 	-- Standing requests, oldest first: { name, short, guid, keys, at, expires,
 	-- channel, fight, held, full }. `fight` is held through the one going on;
@@ -189,6 +265,17 @@ do
 	-- were not requests were set aside where that is worth knowing.
 	ns.askScan = { heard = 0, unreadable = 0, own = 0, fight = 0, noted = 0 }
 
+	-- A word without its accents, for the names, which many people type that
+	-- way. U+00C0 to U+00FF are two bytes, a capital 32 below its small letter.
+	local LATIN = "aaaaaaaceeeeiiiidnooooo-ouuuuyty"
+	local function Fold(word)
+		if not word:find("\195", 1, true) then return word end
+		return (word:gsub("\195\159", "ss"):gsub("\195([\128-\191])", function(second)
+			local at = second:byte() % 32 + 1
+			return LATIN:sub(at, at)
+		end))
+	end
+
 	-- A message as words, lower case, with the chat frame's escapes out of the
 	-- way (a linked spell keeps its bracketed name). Letters, digits and every
 	-- byte of a multibyte character make words; everything else separates them.
@@ -199,28 +286,37 @@ do
 	--
 	-- The common punctuation outside ASCII separates words too: ¡ ¿ « », the
 	-- dashes, curly quotes and the ellipsis, the full-width ！ ， ？ and 、 。,
-	-- and a curly apostrophe is an apostrophe ("s’il"). Not the full-width
-	-- colon, which stands inside a spell's name (真言术：韧). The text handed
-	-- back is the message as typed, which the Chinese names and the trailing
-	-- question mark are read from.
+	-- the no-break spaces (three of the French clients have one in "Mot de
+	-- pouvoir : Robustesse"), and a curly apostrophe is an apostrophe ("s’il").
+	-- Not the full-width colon, which stands inside a spell's name (真言术：韧).
+	-- The text handed back is the message as typed, which the Chinese names
+	-- and the trailing question mark are read from.
+	--
+	-- A face (":D", "<3") is no word. Latin letters are parted from the Chinese
+	-- and Korean they are typed against: "求buff" is 求 and buff.
 	--
 	-- The apostrophe is dropped, so "s'il" is "sil" and "don't" is "dont". An
 	-- article elided before a vowel ("l'intelligence", "qu'est") glues itself
 	-- to the word that way, so the list also holds, as `bare` by position, the
-	-- word without it, for the names and openers to be found by.
+	-- word without it, for the names and openers to be found by; the j of
+	-- "j'ai" is no article. And as `fold`, each word without its accents.
 	local function Words(text)
 		text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 			:gsub("|H.-|h(.-)|h", "%1"):gsub("|T.-|t", ""):gsub("[A-Z]", string.lower)
-		local split = text:gsub("\194[\161\171\187\191]", " "):gsub("\226\128[\147\148\156\157\166]", " ")
+		local split = text:gsub("\194[\160\161\171\187\191]", " "):gsub("\226\128[\147\148\156\157\166\175]", " ")
 			:gsub("\239\188[\129\140\159]", " "):gsub("\227\128[\129\130]", " ")
 			:gsub("\226\128[\152\153]", "'")
-		local words, bare = {}, {}
-		words.bare = bare
+			:gsub("[:;=]%-?[dpo3]%f[^a-z0-9\128-\255]", " "):gsub("<3+", " ")
+			:gsub("([\228-\237][\128-\191][\128-\191])([A-Za-z0-9])", "%1 %2")
+			:gsub("([A-Za-z0-9])([\228-\237])", "%1 %2")
+		local words, bare, fold = {}, {}, {}
+		words.bare, words.fold = bare, fold
 		for found in split:gmatch("[A-Za-z0-9\128-\255']+") do
 			local word = found:gsub("'", "")
 			if word ~= "" then
 				words[#words + 1] = word
-				local rest = found:match("^[a-z][a-z]?'([aeiouh\128-\255].*)$")
+				fold[#words] = Fold(word)
+				local rest = found:sub(1, 2) ~= "j'" and found:match("^[a-z][a-z]?'([aeiouh\128-\255].*)$")
 				if rest then bare[#words] = rest:gsub("'", "") end
 			end
 		end
@@ -232,10 +328,12 @@ do
 	-- own strcmputf8i where there is one, as SameName folds names. Only when
 	-- both are in another script: an English word is already folded, so it
 	-- matches by equality alone, and asking strcmputf8i of every English word
-	-- on every list cost a Russian line seven hundred calls.
+	-- on every list cost a Russian line seven hundred calls. Nor of a Chinese or
+	-- a Korean one (lead bytes 227 and up), which have no capitals.
 	local function SameWord(a, b)
 		if a == b then return true end
 		if not a:find("[\128-\255]") or not b:find("[\128-\255]") then return false end
+		if a:find("[\227-\239]") or b:find("[\227-\239]") then return false end
 		local caseless = _G.strcmputf8i
 		if type(caseless) ~= "function" then return false end
 		local ok, cmp = pcall(caseless, a, b)
@@ -254,6 +352,22 @@ do
 		return false
 	end
 
+	-- Whether `word`, `fold` without its accents, is word `j` of a name: as it
+	-- is written, without accents, or with a German umlaut typed as two letters.
+	-- The phrases of ASK hold no folded words and match as they stand there.
+	local function Alike(word, fold, name, j)
+		return SameWord(word, name[j]) or (name.fold ~= nil and fold == name.fold[j])
+			or (name.umlaut ~= nil and word == name.umlaut[j])
+	end
+
+	-- Whether word `j` of `name` stands at `at` in the message, by itself or
+	-- with an article glued to it.
+	local function Stands(words, at, name, j)
+		if Alike(words[at], words.fold[at], name, j) then return true end
+		local bare = words.bare[at]
+		return bare ~= nil and Alike(bare, Fold(bare), name, j)
+	end
+
 	-- Marks every place `name` (already words) stands in `words`, in `covered`,
 	-- and says whether it was found at all.
 	local function Mark(words, name, covered)
@@ -263,9 +377,7 @@ do
 		for i = 1, #words - n + 1 do
 			local all = true
 			for j = 1, n do
-				local at = i + j - 1
-				if not (SameWord(words[at], name[j])
-					or (words.bare[at] and SameWord(words.bare[at], name[j]))) then
+				if not Stands(words, i + j - 1, name, j) then
 					all = false
 					break
 				end
@@ -278,19 +390,51 @@ do
 		return found
 	end
 
+	-- A name as words, kept by the name. With each word as German is typed on a
+	-- keyboard without umlauts, and as `nicknames` what players make of a
+	-- client's own name in any language: what follows its colon ("Machtwort:
+	-- Seelenstärke" is asked for as Seelenstärke) and the initials of three
+	-- words or more (mdw, Mal der Wildnis). Not a single Chinese character after
+	-- the colon; and not initials that spell a word of the rules above (Horn of
+	-- Winter is no "how") or that ASK_NAMES holds with a rule of its own ("bow").
+	local spelled = {}
+	local function Spelled(name)
+		local known = spelled[name]
+		if known then return known end
+		known = Words(name)
+		known.umlaut, known.nicknames = {}, {}
+		local initials = ""
+		for i, word in ipairs(known) do
+			known.umlaut[i] = word:gsub("\195[\132\164]", "ae"):gsub("\195[\150\182]", "oe")
+				:gsub("\195[\156\188]", "ue"):gsub("\195\159", "ss")
+			initials = initials .. (known.bare[i] or word):match("^.[\128-\191]*")
+		end
+		spelled[name] = known
+		local rest = name:gsub("\239\188\154", ":"):match(": *([^:]+)$")
+		if rest and #rest >= 6 then known.nicknames[1] = Spelled(rest) end
+		if #known >= 3 and NICKNAMES[initials] == nil and not (ASK.question[initials] or ASK.never[initials]
+			or ASK.filler[initials] or ASK.aside[initials]) then
+			known.nicknames[#known.nicknames + 1] = Spelled(initials)
+		end
+		return known
+	end
+
 	-- How strongly a message names this buff: "strict" for its own name or a
-	-- plain name of more than one word, "short" for a one-word nickname, "loose"
-	-- for one of the ~ words, nil for not at all. The strongest wins. Every
-	-- place a strict name stands goes into `strict` as well, and a looser
-	-- word's places come back second, for Asks to tell a loose word inside
-	-- another buff's whole name ("beacon of faith") from one said on its own.
-	local STRENGTH = { loose = 1, short = 2, strict = 3 }
+	-- plain name of more than one word, "short" for a one-word nickname,
+	-- "everyday" for one that is a word of this client's language as well,
+	-- "loot" for the bow, "loose" for one of the ~ words, "tactic" for one of
+	-- the ! ones, nil for not at all. The strongest wins. Every place a strict
+	-- name stands goes into `strict` as well, and a looser word's places come
+	-- back second, for Asks to tell a loose word inside another buff's whole
+	-- name ("beacon of faith") from one said on its own.
+	local STRENGTH = { tactic = 1, loose = 1, loot = 2, everyday = 2, short = 3, strict = 4 }
+	local LOOSER = { ["~"] = "loose", ["!"] = "tactic" }
 	local function Names(words, lowered, buff, covered, strict)
 		local strength, looseAt
 		local own = ns.BuffInfo(buff)
 		own = own and own.name
 		if type(own) == "string" and own ~= "" then
-			local ownWords = Words(own)
+			local ownWords = Spelled(own)
 			if Mark(words, ownWords, covered) then
 				Mark(words, ownWords, strict)
 				strength = "strict"
@@ -306,14 +450,19 @@ do
 				-- the same syllables.
 				strength = "strict"
 			end
+			for _, name in ipairs(ownWords.nicknames) do
+				if Mark(words, name, covered) then strength = strength or "short" end
+			end
 		end
+		local everyday = ASK.everyday[ns.LOCALE]
 		for _, entry in ipairs(ASK_NAMES[buff.key] or {}) do
-			local loose = entry:sub(1, 1) == "~"
-			local name = Words(loose and entry:sub(2) or entry)
+			local looser = LOOSER[entry:sub(1, 1)]
+			local name = Spelled(looser and entry:sub(2) or entry)
 			if Mark(words, name, covered) then
-				local this = loose and "loose" or (#name == 1 and "short" or "strict")
+				local this = looser or (#name > 1 and "strict") or (entry == "bow" and "loot")
+					or (everyday and everyday[entry] and "everyday") or "short"
 				if this == "strict" then Mark(words, name, strict) end
-				if loose then
+				if looser then
 					looseAt = looseAt or {}
 					Mark(words, name, looseAt)
 				end
@@ -323,9 +472,6 @@ do
 		return strength, looseAt
 	end
 
-	-- The buffs a message asks for, as a set of keys (ASK.ANY for "buff pls"),
-	-- or nil: the rules at the top of this section, in order. `channel` decides
-	-- whether the looser words count at all.
 	-- Whether a word is one of the pleases written inside a word
 	-- (ASK.pleaseInside), standing by itself: the Chinese one alone, a Korean
 	-- one with its ending ("부탁해요"). A small word beside a nickname, as
@@ -337,12 +483,81 @@ do
 		return false
 	end
 
+	-- Your class as this client names it, a man of it or a woman, or nil.
+	local function ClassNamed(list)
+		local names = _G[list]
+		local name = type(names) == "table" and plain(names[ns.PlayerClass()]) or nil
+		return type(name) == "string" and name ~= "" and name:gsub("[A-Z]", string.lower) or nil
+	end
+	local function YourClass(word)
+		for _, list in ipairs(ASK.classNames) do
+			local name = ClassNamed(list)
+			if name and Fold(name) == Fold(word) then return true end
+		end
+		return false
+	end
+
+	-- A Chinese "word" taken apart from its start, your class first and then
+	-- ASK.pieces: whether nothing else is in it, whether one of them begs, and
+	-- whether one is the word for a buff.
+	local function Pieces(word)
+		if not word:find("[\228-\233]") then return false end
+		local begs, buff, found = false, false, true
+		local own = ClassNamed(ASK.classNames[1])
+		if own and word:sub(1, #own) == own then word = word:sub(#own + 1) end
+		while word ~= "" and found do
+			found = false
+			for _, piece in ipairs(ASK.pieces) do
+				if word:sub(1, #piece[1]) == piece[1] then
+					word, found = word:sub(#piece[1] + 1), true
+					begs, buff = begs or piece[2] == true, buff or piece[2] == "buff"
+					break
+				end
+			end
+		end
+		return word == "", begs, buff
+	end
+
+	-- The buffs you know that `name` is the whole name of, as a set of keys, or
+	-- nil: what one of Manners' own lines asks for.
+	local function Called(name)
+		local words, lowered = Words(name)
+		local keys
+		for _, buff in ipairs(ns.GetClassBuffs(ns.PlayerClass()) or {}) do
+			local covered = {}
+			local whole = ns.IsBuffKnown(buff) and Names(words, lowered, buff, covered, {}) ~= nil
+			for i = 1, #words do whole = whole and covered[i] == true end
+			if whole then
+				keys = keys or {}
+				keys[buff.key] = true
+			end
+		end
+		return keys
+	end
+
+	-- The buffs a message asks for, as a set of keys (ASK.ANY for "buff pls"),
+	-- or nil: the rules at the top of this section, in order. `channel` decides
+	-- whether the looser words count at all.
 	local function Asks(text, channel)
+		-- Another Manners asking. A line that names whom it asks is for them
+		-- alone: aloud, that is you only where the name is yours.
+		local wanted, whom = ns.AskLineBuff(text)
+		if wanted and (channel == "WHISPER" or whom == nil
+			or SameName(FirstName(whom) or whom, plain(UnitName("player")))) then
+			local keys = Called(wanted)
+			if keys then return keys end
+		end
+
 		local words, lowered = Words(text)
-		if #words == 0 or #words > ASK_MOST_WORDS then return nil end
+		-- Room for a hello and a thank-you, and a longer line costs nothing.
+		if #words == 0 or #words > ASK_MOST_WORDS + 4 then return nil end
+		local length = 0
 		for _, word in ipairs(words) do
 			if Among(ASK.never, word) then return nil end
+			if Among(ASK.thing, word) then return nil end
+			if not (Among(ASK.greeting, word) or Among(ASK.thanks, word)) then length = length + 1 end
 		end
+		if length > ASK_MOST_WORDS then return nil end
 		-- A run holding Chinese ideographs (lead bytes 228-233) is capped by its
 		-- characters, counted by their lead bytes. Read off the message as
 		-- typed: a sentence is no shorter for the commas Words splits it at.
@@ -352,6 +567,9 @@ do
 			end
 		end
 		for _, inside in ipairs(ASK.neverInside) do
+			if lowered:find(inside, 1, true) then return nil end
+		end
+		for _, inside in ipairs(ASK.thingInside) do
 			if lowered:find(inside, 1, true) then return nil end
 		end
 
@@ -369,7 +587,6 @@ do
 				if lowered:find(inside, 1, true) then pleased = true break end
 			end
 		end
-		local opens = Among(ASK.opener, words[1])
 		-- A trailing question mark, and what stands before it. The full-width
 		-- one is the one Chinese and Japanese type.
 		local stem, marked = lowered:gsub("%s+$", ""), false
@@ -379,25 +596,49 @@ do
 			stem, marked = stem:sub(1, -4), true
 		end
 		stem = stem:gsub("%s+$", "")
+		-- What it opens with, past a hello. "Got int?" asks; "got int, ty" says
+		-- it is there.
+		local first = 1
+		while words[first + 1] and Among(ASK.greeting, words[first]) do first = first + 1 end
+		local opens = Among(ASK.opener, words[first]) or (words[first] == "got" and marked)
 		-- Not a question about the buff: no opener that asks about it, no
 		-- Chinese question particle, and no Hangul (lead bytes 234-237), since
 		-- Korean asks about a thing and for it with the same question mark.
-		local questioned = marked and not Among(ASK.question, words[1])
-			and not (words.bare[1] and Among(ASK.question, words.bare[1]))
+		local questioned = marked and not Among(ASK.question, words[first])
+			and not (words.bare[first] and Among(ASK.question, words.bare[first]))
 			and not ASK.questionEnds[stem:sub(-3)] and not lowered:find("[\234-\237]")
 
 		local covered, found, generic = {}, {}, false
+		-- The places of the words that are small only as a whole phrase, and of
+		-- the Chinese ones made of nothing but small pieces.
+		local beside, forYou = {}, false
+		for _, phrase in ipairs(ASK.asidePhrases) do Mark(words, phrase, beside) end
+		for _, phrase in ipairs(ASK.openPhrases) do
+			local at = {}
+			if Mark(words, phrase, at) then
+				for i in pairs(at) do beside[i] = true end
+				if at[first] then opens, forYou = true, true end
+			end
+		end
+		for i, word in ipairs(words) do
+			local whole, begs, buff = Pieces(word)
+			if whole then beside[i], generic = true, generic or buff end
+			-- "给我奥术智慧了" tells of one that was given.
+			if begs and not lowered:find("了", 1, true) then pleased = true end
+		end
 		-- A please of more than one word ("por favor", "s'il vous plaît"),
 		-- covered as a whole so that none of its words stands alone.
 		for _, phrase in ipairs(ASK.pleasePhrases) do
 			if Mark(words, phrase, covered) then pleased = true end
 		end
 		local strict, loose = {}, nil
+		-- A linked item with a buff's name on it is a potion, a book or a ring.
+		local item = text:find("|Hitem:", 1, true) ~= nil
 		for _, buff in ipairs(ns.GetClassBuffs(ns.PlayerClass()) or {}) do
-			if ns.IsBuffKnown(buff) then
+			if ns.IsBuffKnown(buff) and not item then
 				local strength, at = Names(words, lowered, buff, covered, strict)
 				found[buff.key] = strength
-				if strength == "loose" then
+				if strength == "loose" or strength == "tactic" then
 					loose = loose or {}
 					loose[buff.key] = at
 				end
@@ -409,38 +650,65 @@ do
 		end
 		-- A looser word standing only inside another buff's whole name names
 		-- that one, not its own: "beacon of faith pls" is no ask for Beacon of
-		-- Light.
+		-- Light. Nor does it name one just before "need": "I might need a sec".
 		for key, at in pairs(loose or {}) do
 			local alone = false
 			for i in pairs(at) do
-				if not strict[i] then alone = true break end
+				if not strict[i] and words[i + 1] ~= "need" then alone = true break end
 			end
 			if not alone then found[key] = nil end
 		end
+		-- "Buff" names all of yours, unless another class is the one called; not
+		-- the one it is for ("buff for the warrior pls").
+		local called, yours = false, false
 		for i, word in ipairs(words) do
 			if ASK.generic[word] then generic, covered[i] = true, true end
+			local class = ASK.classes[word]
+			if class and words[i - 1] ~= "for" and words[i - 2] ~= "for" then
+				called, yours = true, yours or class == ns.PlayerClass()
+			end
 		end
 		-- Nothing but names and filler; and nothing but names and small words,
 		-- which is what a nickname, "buff" or a looser word may stand beside.
+		-- Another class's nickname is small in a message that asks ("int and
+		-- fort pls"), and so is what joins it to the one before.
 		local only, small = true, true
 		for i, word in ipairs(words) do
-			if not covered[i] and not Among(ASK.filler, word) then
+			if not covered[i] and not Among(ASK.filler, word) and not ASK.classes[word] and not YourClass(word) then
 				only = false
-				if not (Among(ASK.please, word) or Among(ASK.opener, word)
-					or Among(ASK.aside, word) or PleaseWord(word)) then
+				local before = words[i - 1]
+				if not (beside[i] or Among(ASK.please, word) or Among(ASK.opener, word)
+					or Among(ASK.aside, word) or PleaseWord(word)
+					or Among(ASK.thanks, word) or Among(ASK.greeting, word)
+					or ((pleased or opens) and NICKNAMES[word])
+					or (ASK.joiner[word] and before
+						and (covered[i - 1] or NICKNAMES[before] or ASK.classes[before] or Among(ASK.please, before)))) then
 					small = false
 				end
 			end
 		end
+		-- "Would you" asks only among small words: "would you like arcane
+		-- intellect?" offers it.
 		local asking = pleased or opens or only
+			or (small and words[first] == "would" and words[first + 1] == "you")
 
 		local keys
 		for key, strength in pairs(found) do
 			local counts
 			if strength == "strict" then
 				counts = asking or questioned
-			elseif strength == "short" then
+			elseif strength == "short" or (strength == "loot" and not ASK.group[channel]) then
 				counts = small and (asking or questioned)
+			elseif strength == "everyday" then
+				-- "Bom?" asks whether all is well.
+				counts = small and (pleased or opens or (questioned and ns.LOCALE ~= "ptBR"))
+			elseif strength == "loot" then
+				counts = small and pleased
+				for _, word in ipairs(words) do
+					if ASK.prize[word] then counts = false end
+				end
+			elseif strength == "loose" then
+				counts = small and (pleased or forYou or (only and not ASK.group[channel]))
 			else
 				counts = small and (pleased or only) and not ASK.group[channel]
 			end
@@ -449,7 +717,7 @@ do
 				keys[key] = true
 			end
 		end
-		if not keys and generic and small and asking then keys = ASK.ANY end
+		if not keys and generic and small and asking and (yours or not called) then keys = ASK.ANY end
 		return keys
 	end
 

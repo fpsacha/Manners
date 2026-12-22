@@ -130,14 +130,14 @@ mutate("Requests.lua",
        expect="core22: a request in esES with its own please and punctuation is heard", script=S)
 
 mutate("Requests.lua",
-       "\t\tlocal split = text:gsub(\"\\194[\\161\\171\\187\\191]\", \" \"):gsub(",
-       "\t\tlocal split = text:gsub(\"\\194[\\171\\187]\", \" \"):gsub(",
+       "\t\tlocal split = text:gsub(\"\\194[\\160\\161\\171\\187\\191]\", \" \"):gsub(",
+       "\t\tlocal split = text:gsub(\"\\194[\\160\\171\\187]\", \" \"):gsub(",
        "hunt22-core: inverted marks stick to the word",
        expect="core22: a request in enUS with its own please and punctuation is heard", script=S)
 
 mutate("Requests.lua",
-       ":gsub(\"\\226\\128[\\147\\148\\156\\157\\166]\", \" \")\n",
-       ":gsub(\"\\226\\128[\\156\\157]\", \" \")\n",
+       ":gsub(\"\\226\\128[\\147\\148\\156\\157\\166\\175]\", \" \")\n",
+       ":gsub(\"\\226\\128[\\156\\157\\175]\", \" \")\n",
        "hunt22-core: the ellipsis and dashes stick to the word",
        expect="core22: a request in enUS with its own please and punctuation is heard", script=S)
 
@@ -162,14 +162,13 @@ mutate("Requests.lua",
 # An elided article ("l'intelligence") left glued to the name, which is then
 # nowhere in the message; and to the opener of a question ("qu'est-ce que").
 mutate("Requests.lua",
-       "\t\t\t\tif not (SameWord(words[at], name[j])\n"
-       "\t\t\t\t\tor (words.bare[at] and SameWord(words.bare[at], name[j]))) then\n",
-       "\t\t\t\tif not SameWord(words[at], name[j]) then\n",
+       "\t\treturn bare ~= nil and Alike(bare, Fold(bare), name, j)\n",
+       "\t\treturn false\n",
        "hunt22-core: an elided article glued to the spell's name",
        expect="core22: a request in frFR with its own please and punctuation is heard", script=S)
 
 mutate("Requests.lua",
-       "\t\t\tand not (words.bare[1] and Among(ASK.question, words.bare[1]))\n",
+       "\t\t\tand not (words.bare[first] and Among(ASK.question, words.bare[first]))\n",
        "\n",
        "hunt22-core: a question opened qu'est taken for a request",
        expect="core22: a request in frFR with its own please and punctuation is heard", script=S)

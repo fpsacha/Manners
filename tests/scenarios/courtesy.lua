@@ -275,7 +275,7 @@ do
 			{ "can i get a port to org", "courtesy:portal:11417" }, { "org portal pls", "courtesy:portal:11417" },
 			{ "Portal: Undercity please", "courtesy:portal:11418" },
 			-- Two at once: both are kept, and the first is offered first.
-			{ "water and food pls", "courtesy:water" },
+			{ "water and food pls", "courtesy:water" }, { "water and food", "courtesy:water" },
 		}
 		for _, ask in ipairs(asks) do
 			hear(ns, "CHAT_MSG_PARTY", ask[1], "Anna Aim", "Player-1-party1")

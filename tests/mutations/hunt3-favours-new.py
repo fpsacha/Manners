@@ -48,8 +48,8 @@ mutate("Share.lua",
 
 # A please written inside a word is no small word beside a nickname.
 mutate("Requests.lua",
-       "\t\t\t\t\tor Among(ASK.aside, word) or PleaseWord(word)) then\n",
-       "\t\t\t\t\tor Among(ASK.aside, word)) then\n",
+       "\t\t\t\t\tor Among(ASK.aside, word) or PleaseWord(word)\n",
+       "\t\t\t\t\tor Among(ASK.aside, word)\n",
        "hunt3-favours-new: a Korean please beside a nickname drops it",
        expect="hunt3-favours-new: a Korean or Chinese please beside a one-word name is read", script=S)
 
@@ -61,8 +61,8 @@ mutate("Requests.lua",
        expect="hunt3-favours-new: a Korean or Chinese please beside a one-word name is read", script=S)
 
 mutate("Requests.lua",
-       "\t\t\t\"again\", \"too\", \"also\", \"谢谢\", \"謝謝\" }),\n",
-       "\t\t\t\"again\", \"too\", \"also\" }),\n",
+       "\"obrigado\", \"obrigada\", \"valeu\", \"谢谢\", \"謝謝\" }),\n",
+       "\"obrigado\", \"obrigada\", \"valeu\" }),\n",
        "hunt3-favours-new: a Chinese thanks beside a nickname drops it",
        expect="hunt3-favours-new: a Chinese thanks beside a one-word name is read", script=S)
 

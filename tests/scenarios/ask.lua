@@ -954,11 +954,11 @@ do
 		end
 		has(L["asking for buffs: |cffffffff%s|r can be asked for %s."], "with somebody to ask")
 		ns.db.profile.sources.ask = false
-		has(L["asking for buffs: off -- %s is not ticked."], "switched off")
+		has(L["asking for buffs: off -- %s is switched off."], "switched off")
 		ns.db.profile.sources.ask = true
 		ns.Ask.ARRIVE_SECONDS = 0
 		rawset(_G, "IsResting", function() return true end)
-		has(L["asking for buffs: held back in a city or an inn -- tick %s to ask there too."], "in a city")
+		has(L["asking for buffs: held back in a city or an inn -- switch on %s to ask there too."], "in a city")
 		rawset(_G, "IsResting", function() return false end)
 		rawset(_G, "IsInInstance", function() return true, "pvp" end)
 		has(L["asking for buffs: held back -- nobody is asked in a battleground or an arena."], "in a battleground")

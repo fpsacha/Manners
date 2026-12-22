@@ -33,8 +33,8 @@ mutate("Ask.lua",
        expect=DEFAULTS, script=S)
 
 mutate("Ask.lua",
-       "\t\tif resting and not pointed then return false end\n",
-       "",
+       "\t\tif settled or held or (resting and not pointed) then\n",
+       "\t\tif settled or held then\n",
        "ask-pace: somebody not targeted passes the rest",
        expect=NEAR, script=S)
 
@@ -75,8 +75,8 @@ mutate("Ask.lua",
        expect=LEVEL, script=S)
 
 mutate("Ask.lua",
-       "\t\tif resting and not pointed then return false end\n",
-       "\t\tif resting then return false end\n",
+       "\t\tif settled or held or (resting and not pointed) then\n",
+       "\t\tif settled or resting then\n",
        "ask-pace: the target is held by the rest in the scan",
        expect=THROUGH, script=S)
 
