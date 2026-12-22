@@ -10,7 +10,9 @@ local dir, H = ...
 local fail, load = H.fail, H.load
 local strangers, freshPrompt, pressButton, owe = H.strangers, H.freshPrompt, H.pressButton, H.owe
 
-local ANNA, BERT, CARA = "Anna Aim", "Bert Beside", "Cara Close"
+-- As the client of the session files them: with a surname on Forever alone.
+local ANNA, BERT, CARA, YARA
+local function filed(first, last) return Mock.surnames and (first .. " " .. last) or first end
 
 local function flat(text) return (tostring(text):gsub("\n", " / ")) end
 local function said() return table.concat(Mock.printed, "\n") end
@@ -23,6 +25,7 @@ local function said() return table.concat(Mock.printed, "\n") end
 local function with(scenario, opts, body)
 	Mock.reset()
 	if opts.flavour then Mock.setFlavour(opts.flavour) end
+	ANNA, BERT, CARA, YARA = filed("Anna", "Aim"), filed("Bert", "Beside"), filed("Cara", "Close"), filed("Yara", "Yew")
 	if opts.class then Mock.class = opts.class end
 	if opts.group then Mock.groupSize = opts.group end
 	if opts.known then
@@ -258,7 +261,7 @@ do
 	local INTELLECT, STRONGER = 1459, "A more powerful spell is already active"
 	local scenario = "third-queue: a team-mate who died before a stronger one was told of is covered too"
 	local dead = {}
-	with(scenario, { group = 4, known = { INTELLECT }, wearing = {},
+	with(scenario, { flavour = "camelot", group = 4, known = { INTELLECT }, wearing = {},
 		units = { party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" }, party3 = { "Cara", "Close" } },
 		globals = { SPELL_FAILED_AURA_BOUNCED = STRONGER,
 			UnitIsDeadOrGhost = function(unit) return dead[unit] == true end } }, function(ns)
@@ -410,7 +413,7 @@ do
 	local scenario = "third-queue: the consumables button goes with the prompt when you can use nothing"
 	local state = {}
 	local bags = {}
-	with(scenario, { class = "WARRIOR", units = {}, wearing = {}, known = {}, globals = {
+	with(scenario, { flavour = "camelot", class = "WARRIOR", units = {}, wearing = {}, known = {}, globals = {
 		C_Item = {
 			GetItemCount = function(id) return bags[id] or 0 end,
 			GetItemNameByID = function(id) return "Food " .. id end,
@@ -585,7 +588,7 @@ do
 	local scenario = "third-queue: your target gets your best rank with passers-by on the lowest"
 	local worn = nil
 	local ranks = { [1243] = 1, [1244] = 2, [1245] = 3 }
-	with(scenario, { class = "PRIEST", known = { 1243, 1244, 1245 }, units = { target = { "Anna", "Aim" } } }, function(ns, units)
+	with(scenario, { flavour = "camelot", class = "PRIEST", known = { 1243, 1244, 1245 }, units = { target = { "Anna", "Aim" } } }, function(ns, units)
 		local base = C_Spell
 		rawset(_G, "C_Spell", setmetatable({
 			GetSpellName = function(id) return ranks[id] and "Power Word: Fortitude" or base.GetSpellName(id) end,
@@ -722,7 +725,7 @@ do
 			return table.concat(out, ", ")
 		end
 		local got = order()
-		if got ~= "Yara Yew, Anna Aim, Bert Beside" then fail(scenario, "the dead are offered in this order: " .. got) end
+		if got ~= YARA .. ", " .. ANNA .. ", " .. BERT then fail(scenario, "the dead are offered in this order: " .. got) end
 		-- Out of reach she waits like anybody.
 		Mock.rangeByUnit = { party3 = false }
 		Mock.advance(1)
@@ -735,7 +738,7 @@ end
 do
 	local LANTERN, LANTERN_SPELL, EGG_SPELL = 269615, 1282626, 23428
 	local scenario = "third-queue: a quest's lantern is no companion pet"
-	with(scenario, { units = {}, wearing = {} }, function(ns)
+	with(scenario, { flavour = "camelot", units = {}, wearing = {} }, function(ns)
 		for client, rows in pairs(ns.PETS) do
 			for _, row in ipairs(rows) do
 				-- Forever's three lanterns, the Moro'gai gems, and Burning Crusade's
