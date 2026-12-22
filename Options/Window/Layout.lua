@@ -1435,6 +1435,17 @@ ns.WindowLayout = {
 			return L["Only Glass, Framed and Minimal draw this."]
 		end,
 		["appearance.textShadow"] = L["Only Glass, Framed and Minimal draw this."],
+		-- Pets, a hunter's: the care goes by the switch of your own reminders, on
+		-- another page, or with the module that holds it off, that page to turn on.
+		-- The first of the four rows that grey with it says it for all of them; the
+		-- sub-menu they are in speaks for Everything for my pet.
+		["who.beastCall"] = function()
+			if ns.db.profile.beast.all == false then return nil end
+			local page = ns.OptionsPage.TabOf("who.self")
+			return L["Turn on %s first"]:format(page and ("%s (%s)"):format(NameOf("who.self"), page)
+				or "|cffffd100" .. L["My own buffs"] .. "|r")
+		end,
+		["who.beastBond"] = function() return L["Turn on %s first"]:format(NameOf("who.beastAll")) end,
 	},
 
 	-- The unit a slider's box shows (see the header comment).

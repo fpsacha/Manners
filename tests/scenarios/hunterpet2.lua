@@ -1068,7 +1068,8 @@ do
 		ns.BuildQueue()
 		ns.InCity = function() return false end
 		P.resting = true
-		event("PLAYER_LOGOUT")
+		Mock.logout()
+		Mock.advance(5 * 3600)
 		local again = relog(scenario, {})
 		if not again then return end
 		if again.db.char.beastNight ~= nil then fail(scenario, "a night at the inn was kept with its switch off") end
@@ -1081,7 +1082,8 @@ do
 		ns.BuildQueue()
 		ns.InCity = function() return false end
 		P.resting = true
-		event("PLAYER_LOGOUT")
+		Mock.logout()
+		Mock.advance(5 * 3600)
 		local again = relog(scenario, {})
 		if not again then return end
 		again.db.profile.beast.morning = false

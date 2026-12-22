@@ -24,9 +24,11 @@ local function noErrors(scenario, ns)
 	end
 end
 
--- One session with the options window open on `page`, as `class`.
-local function session(scenario, class, page, body)
+-- One session with the options window open on `page`, as `class`, on `client`
+-- (nil: the one the run is for).
+local function session(scenario, class, page, body, client)
 	Mock.reset()
+	if client then Mock.setFlavour(client) end
 	Mock.class = class or "MAGE"
 	FT.install()
 	local savedKnown, savedPlayer = rawget(_G, "IsSpellKnown"), rawget(_G, "IsPlayerSpell")
@@ -234,38 +236,52 @@ do
 		if menu.summary:GetText() ~= wait then
 			fail(scenario, "the sub-menu says " .. tostring(menu.summary:GetText()) .. " with its switch off")
 		end
+		-- Its switch is in the card over it, so the reason names it.
 		local bond = UI.RowFor("who.beastBond")
 		if not (UI.RowShown("who.beastBond") and bond.off) then
 			fail(scenario, "Bond with my pet is not drawn greyed under a switch that is off")
 			return
 		end
-		if not (bond.offNote and bond.offNote:IsShown() and bond.offNote:GetText() == wait) then
-			fail(scenario, "Bond with my pet is greyed with no reason beside it")
+		local why = bond.offNote and bond.offNote:IsShown() and tostring(bond.offNote:GetText()) or ""
+		if not why:find(ns.L["Everything for my pet"], 1, true) then
+			fail(scenario, "Bond with my pet is greyed and does not name its switch: |" .. why .. "|")
 		end
+		if UI.RowShown("who.beastPace") then fail(scenario, "How often moments come is drawn under a bond that cannot be") end
 		-- Open, the sub-menu says it beside its buttons, and its buttons do nothing.
 		menu.hit:GetScript("OnClick")(menu.hit)
 		if menu.allOn:IsEnabled() or menu.allOff:IsEnabled() then fail(scenario, "All on and All off are live under a master that is off") end
 		if not menu.wait:IsShown() then fail(scenario, "the open sub-menu gives no reason for its greyed rows") end
+		if not UI.RowShown("who.beastCall") then fail(scenario, "the open sub-menu's rows are taken away under a master that is off") end
 		local before = ns.db.profile.beast.call
 		menu.allOff:GetScript("OnClick")(menu.allOff)
 		menu.allOn:GetScript("OnClick")(menu.allOn)
 		if ns.db.profile.beast.call ~= before then fail(scenario, "All on changed a switch under a master that is off") end
-		-- A switch with its own switches under it keeps them where they are,
-		-- greyed: My companion, off.
-		_G.C_PetJournal = { GetSummonedPetGUID = function() end }
-		ns.db.profile.beast.companion = false
-		ns.RefreshOptionsDisplay()
-		local mode = UI.RowFor("who.beastCompanionMode")
-		if not (mode and UI.RowShown("who.beastCompanionMode") and mode.off) then
-			fail(scenario, "How a moment comes is taken away, not greyed, under My companion off")
-		elseif not (mode.offNote and mode.offNote:IsShown() and mode.offNote:GetText() == wait) then
-			fail(scenario, "How a moment comes is greyed with no reason beside it")
-		end
-		_G.C_PetJournal = nil
 		-- Back on: the reason goes.
 		ns.db.profile.beast.all = true
 		ns.RefreshOptionsDisplay()
 		if bond.offNote and bond.offNote:IsShown() then fail(scenario, "the reason stayed with its switch on") end
 		if menu.wait:IsShown() then fail(scenario, "the sub-menu's reason stayed with its switch on") end
 	end)
+end
+
+-- ------------------------------------------------------------------ 7
+-- A sub-menu under a switch goes with it while that switch is off, and so do
+-- the switches of one that was left open.
+do
+	local scenario = P .. "an open sub-menu goes with the switch it is under"
+	local journal = rawget(_G, "C_PetJournal")
+	rawset(_G, "C_PetJournal", { GetSummonedPetGUID = function() end })
+	session(scenario, "MAGE", "pet", function(ns, UI)
+		ns.db.profile.beast.companion = true
+		UI.State().open[ns.WindowWidgets.SubKey("who.beastCompanionMenu")] = true
+		ns.RefreshOptionsDisplay()
+		if not UI.RowShown("who.beastCompanionQuest") then fail(scenario, "SKIPPED -- the open sub-menu's switches are not drawn") return end
+		ns.db.profile.beast.companion = false
+		ns.RefreshOptionsDisplay()
+		if UI.RowShown("who.beastCompanionMenu") then fail(scenario, "the sub-menu stays under a switch that is off") end
+		if UI.RowShown("who.beastCompanionQuest") then fail(scenario, "its switches stay on the page without it") end
+		local first = UI.SwitchFor("who.beastCompanionQuest")
+		if not (first and first.path == "who.beastCompanion") then fail(scenario, "a search for one does not name the switch to turn on first") end
+	end, "camelot") -- a client with a pet journal
+	rawset(_G, "C_PetJournal", journal)
 end

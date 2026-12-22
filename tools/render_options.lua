@@ -158,6 +158,9 @@ local function fresh()
 	FT.uninstall()
 	FT.install()
 	FT.measure, FT.wrap, FT.screen = readable(measure), readable(wrap), SCREEN
+	-- In the function lists of all five clients (Ketho's BlizzardInterfaceResources):
+	-- without it Pets was drawn empty for every class but the hunter. No pet out.
+	rawset(_G, "C_PetJournal", { GetSummonedPetGUID = function() end, GetNumPets = function() return 0, 0 end })
 	profileOptions()
 end
 

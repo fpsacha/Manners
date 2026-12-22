@@ -36,8 +36,8 @@ mutate(
 
 mutate(
     "Modules/Pets/Companion.lua",
-    "if char then char.companionBondAt = time() end\n\t\t\tAfter(C.SHOW",
-    "local _ = char\n\t\t\tAfter(C.SHOW",
+    "\t\t\tSpend(m.shownAt)\n",
+    "",
     "companion: no gap between two moments",
     expect="a second moment came inside the gap",
     script="runscenarios.py",
@@ -79,8 +79,8 @@ mutate(
 )
 mutate(
     "Modules/Pets/Companion.lua",
-    "\t\tif resting and clock.resting == false and clock.leftRest and now - clock.leftRest >= C.AWAY_FROM_REST then",
-    "\t\tif false then",
+    "\tif resting and clock.resting == false and clock.leftRest and now - clock.leftRest >= C.AWAY_FROM_REST then",
+    "\tif false then",
     "companion: an inn brings no moment",
     expect="companion: a level, a quest, an inn, a return, a pause and a summon each bring a moment",
     script="runscenarios.py",
@@ -153,7 +153,7 @@ mutate("Modules/Pets/Companion.lua",
        "companion: by itself sends from the scan",
        expect="the scan sent the emote by itself", script="runscenarios.py")
 mutate("Modules/Pets/Companion.lua",
-       "\tif char then char.companionBondAt = time() end\n\tns.Trail(\"pet\", \"a moment with the companion, by itself\"",
+       "\tSpend(now)\n\tns.Trail(\"pet\", \"a moment with the companion, by itself\"",
        "\tns.Trail(\"pet\", \"a moment with the companion, by itself\"",
        "companion: by itself, the gap never starts",
        expect="a second moment was parked inside the gap", script="runscenarios.py")

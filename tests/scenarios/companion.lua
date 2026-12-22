@@ -46,6 +46,8 @@ end
 local random = math.random
 local function with(scenario, fn)
 	Mock.reset()
+	-- A client with a pet journal, whatever client the run is for.
+	Mock.setFlavour("camelot")
 	Mock.class = "ROGUE"
 	install()
 	math.random = function(n) if n then return 1 end return 0.5 end
@@ -249,7 +251,7 @@ do
 		rawset(_G, "IsResting", function() return true end)
 		Mock.frameEvent("PLAYER_UPDATE_RESTING")
 		Mock.runTimers(4)
-		expect("home", "/cuddle", ns.L["makes a cozy spot for %s to curl up in."])
+		expect("home", "/cuddle", ns.L["makes a cosy spot for %s to curl up in."])
 		rawset(_G, "IsResting", function() return false end)
 		Mock.frameEvent("PLAYER_DEAD")
 		Mock.frameEvent("PLAYER_UNGHOST")

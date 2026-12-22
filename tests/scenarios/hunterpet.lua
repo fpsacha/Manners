@@ -775,8 +775,9 @@ do
 		P.resting = true
 		Mock.advance(1300)
 		if pets(ns).bond and pets(ns).bond.bond ~= "road" then fail(scenario, "arriving at an inn gave a moment") end
-		event("PLAYER_LOGOUT")
+		Mock.logout()
 		ns.InCity = real
+		Mock.advance(5 * 3600)
 		local again = relog(scenario, {})
 		if not again then return end
 		again.InCity = function() return false end
@@ -790,7 +791,8 @@ do
 		-- A reload after a logout at the inn: no night, no line.
 		again.db.char.beastBondAt = nil
 		P.resting = true
-		event("PLAYER_LOGOUT")
+		Mock.logout()
+		Mock.advance(5 * 3600)
 		local third = relog(scenario, {})
 		if not third then return end
 		event("PLAYER_ENTERING_WORLD", false, true)
@@ -798,7 +800,7 @@ do
 		if third.db.char.beastNight ~= nil then fail(scenario, "a reload kept the night for the next login") end
 		-- A logout in a city is no night at an inn.
 		third.InCity = function() return true end
-		event("PLAYER_LOGOUT")
+		Mock.logout()
 		if third.db.char.beastNight ~= nil then fail(scenario, "a logout in a city was kept as a night at the inn") end
 	end)
 end

@@ -87,6 +87,8 @@ local K = {
 	-- a quiet road's wait before one. Sometimes is the spacing it always had.
 	PACE = { rarely = { gap = 3600, road = 1800 }, sometimes = { gap = 1200, road = 900 }, often = { gap = 600, road = 600 } },
 	TAME = 1515, TAME_WINDOW = 60, MISSED_AFTER = 3 * 86400, SAVED_BELOW = 0.2,
+	-- A logout at an inn this long ago was a night there: a word with the bank is none.
+	NIGHT = 4 * 3600,
 	ANNIVERSARY = { 7, 30, 100, 365 }, MEAL_MAX = 35, FOOD_SPELL = 433, DRINK_SPELL = 430,
 	SHOW = 45,
 	EXPIRE = { praise = 60, comfort = 60, welcome = 60, hello = 180, morning = 180, road = 30, share = 90, family = 600,
@@ -272,8 +274,8 @@ local press = {}
 local fedAt
 -- The moment waiting (bond), or nil: { kind, at, name, shownAt, line, source }.
 local moment
--- Set in the moments section below; ReadPet calls it.
-local Arrived
+-- Set below, in the moments section and beside the events; ReadPet calls them.
+local Arrived, Greet
 -- A meal on you ended? (the moments section); the frame handler asks.
 local MealCheck
 -- This session's pet levels and loyalty by name, to hear a rise; kept nowhere.
@@ -366,6 +368,8 @@ local function ReadPet(now)
 	local exists = Ask(_G.UnitExists, "pet") == true
 	local dead = exists and Ask(_G.UnitIsDead, "pet") == true
 	st.exists, st.out = exists, exists and not dead
+	-- The name met since it came out: a pet just out may be "Unknown" at its first reads.
+	if not st.out then st.met = nil end
 	local name = exists and Ask(_G.UnitName, "pet") or nil
 	if type(name) ~= "string" or name == "" or name == _G.UNKNOWNOBJECT or name == _G.UNKNOWN then name = nil end
 	st.name = name
@@ -387,10 +391,16 @@ local function ReadPet(now)
 		if name then
 			if renamed.from then Rename(char, name, st.family, now) end
 			char.beastLast = name
+			local come = st.met == nil
+			st.met = name
 			-- A pet just tamed starts a record of its own, whatever name an earlier one had.
-			if not wasOut and clock.tamedAt and now - clock.tamedAt <= K.TAME_WINDOW then char.beasts[name] = nil end
+			if come and clock.tamedAt and now - clock.tamedAt <= K.TAME_WINDOW then char.beasts[name] = nil end
 			local rec, fresh, before = Record(char, name, st.family)
-			if not wasOut and rec and Arrived then Arrived(rec, fresh, before, now) end
+			if come and rec and Arrived then Arrived(rec, fresh, before, now) end
+			-- Called out after a login, or named only now: the greeting the login's
+			-- own look, HELLO_AFTER seconds in, had nobody to give to.
+			local since = come and clock.loginAt and now - clock.loginAt
+			if since and since >= K.HELLO_AFTER and since < K.HELLO_WINDOW then Greet(now) end
 		end
 	end
 end
@@ -454,15 +464,19 @@ local function Diets()
 	return eats
 end
 
--- An item that is eaten (its use is the "Food" spell, never "Drink") and is
--- no quest item: one the table does not know, tried once.
-local function Edible(item)
-	local info = _G.GetItemInfoInstant
-	if type(info) == "function" then
-		local _, _, _, _, _, classID = info(item)
-		classID = plain(classID)
-		if classID ~= nil and classID ~= 0 then return false end
-	end
+-- What kind of item it is (Enum.ItemClass: 0 a consumable, 12 a quest item),
+-- or nil. The old global is only a shim behind loadDeprecationFallbacks.
+local QUEST = 12
+local function ItemClass(item)
+	local info = _G.C_Item and _G.C_Item.GetItemInfoInstant or _G.GetItemInfoInstant
+	if type(info) ~= "function" then return nil end
+	return plain((select(6, info(item))))
+end
+
+-- An item that is eaten (its use is the "Food" spell, never "Drink"): one the
+-- table does not know, tried once.
+local function Edible(item, class)
+	if class ~= nil and class ~= 0 then return false end
 	local spell = _G.GetItemSpell or (_G.C_Item and _G.C_Item.GetItemSpell)
 	if type(spell) ~= "function" then return false end
 	local name = plain((spell(item)))
@@ -495,13 +509,16 @@ local function WellFedItems()
 	return set
 end
 
--- The lowest at or above the pet's level less fifteen, else the highest.
+-- The lowest at or above the pet's level less fifteen, else the highest. Raw
+-- meat and fish, a cook's or an alchemist's (`raw`), come after any food that
+-- is only food.
 local function Choose(list, petLevel)
 	local best, top
 	local floor = type(petLevel) == "number" and petLevel - 15 or 0
 	for _, c in ipairs(list) do
 		local level = c.level or 0
-		if level >= floor and (not best or level < (best.level or 0)) then best = c end
+		if level >= floor and (not best or (best.raw and not c.raw)
+			or (best.raw == c.raw and level < (best.level or 0))) then best = c end
 		if not top or level > (top.level or 0) then top = c end
 	end
 	return best or top
@@ -528,8 +545,11 @@ function Beast.Food(now)
 	for item in pairs(Bags()) do
 		local row = rows[item]
 		local level = row and row[2] or nil
+		local class = ItemClass(item)
 		local tier
-		if mine[item] == false then
+		-- A quest item is never given away, whatever says the pet eats it: the
+		-- table and the game both name a few (Chillwind Meat, Speckled Tastyfish).
+		if mine[item] == false or class == QUEST then
 			tier = nil
 		elseif tooLow[item] ~= nil and tooLow[item] == (petLevel or 0) then
 			tier = nil
@@ -539,14 +559,14 @@ function Beast.Food(now)
 			tier = 1
 		elseif mine[item] == true then
 			tier = 2
-		elseif not row and Edible(item) then
+		elseif not row and Edible(item, class) then
 			tier = 3
 		end
 		if tier then
 			-- Food that makes you Well Fed is kept for you while anything else will do.
 			if wellFed[item] then tier = 4 end
 			local list = tiers[tier]
-			list[#list + 1] = { item = item, level = level }
+			list[#list + 1] = { item = item, level = level, raw = class ~= nil and class ~= 0 }
 		end
 	end
 	for tier, list in ipairs(tiers) do
@@ -572,7 +592,7 @@ function Beast.Eater()
 	local learned = addon.db and addon.db.global and addon.db.global.beastFood
 	local mine = st.family and type(learned) == "table" and learned[tostring(st.family)] or nil
 	return function(item)
-		if type(item) ~= "number" or wellFed[item] then return false end
+		if type(item) ~= "number" or wellFed[item] or ItemClass(item) == QUEST then return false end
 		if type(mine) == "table" and mine[item] == false then return false end
 		if canEat then return Ask(canEat, item) == true end
 		local row = rows[item]
@@ -775,6 +795,14 @@ local function Trigger(kind, now, extra)
 	After((K.EXPIRE[kind] or 60) + 0.05, RepaintNow)
 end
 
+-- A boss fight under way, for somebody out of it too. The old global is only a
+-- shim behind loadDeprecationFallbacks.
+local function InEncounter()
+	local encounter = _G.C_InstanceEncounter
+	return Ask(encounter and encounter.IsEncounterInProgress or _G.IsEncounterInProgress) == true
+end
+Beast.InEncounter = InEncounter
+
 -- Why no moment may be offered now, or nil.
 local function BondHeld(now)
 	if InCombatLockdown() or Ask(_G.UnitAffectingCombat, "player") == true then return "fight" end
@@ -782,7 +810,7 @@ local function BondHeld(now)
 	if not (st.out and st.name) then return "no pet" end
 	if Ask(_G.UnitIsFeignDeath, "player") == true then return "feigning" end
 	if ns.InBattleground and ns.InBattleground() then return "battle" end
-	if Ask(_G.IsEncounterInProgress) == true then return "encounter" end
+	if InEncounter() then return "encounter" end
 	-- Dead, on a taxi or in a vehicle never gets here (Unable, below).
 	if clock.mealUntil and now < clock.mealUntil then return "eating" end -- moments
 	return nil
@@ -792,6 +820,28 @@ local function Lapsed(now)
 	if not moment then return false end
 	if moment.shownAt then return now - moment.shownAt >= K.SHOW end
 	return now - moment.at >= (K.EXPIRE[moment.kind] or 60)
+end
+
+-- A moment seen, pressed or let go: the gap and the quiet stretch start again,
+-- and an anniversary is told once.
+local function Spend(m, now)
+	clock.quietSince = now
+	local char = Char()
+	if not char then return end
+	char.beastBondAt = time()
+	if m.kind ~= "anniversary" or not m.days then return end
+	local rec = char.beasts[m.name or st.name]
+	if type(rec) ~= "table" or type(rec.said) ~= "table" then return end
+	for _, at in ipairs(K.ANNIVERSARY) do
+		if at <= m.days then rec.said["days" .. at] = true end
+	end
+end
+
+-- The moment answered, by a press or a "not now". One that stood only in the
+-- list spends the gap here, as the prompt's did when it was first shown.
+local function Answered()
+	if moment and not moment.shownAt then Spend(moment, GetTime()) end
+	moment = nil
 end
 
 -- A quiet stretch on the road: no fight and no moment for ROAD_AFTER, out in
@@ -1008,7 +1058,12 @@ local function Offer(queue, verdicts, now)
 	last.care, last.held = nil, nil
 	-- A waiting share suppresses Feed Pet, so withdraw stale gestures
 	-- before considering care, including after a change of profile.
-	if moment and (beast.bond ~= true or beast[moment.kind] == false or Lapsed(now)) then moment = nil end
+	if moment and (beast.bond ~= true or beast[moment.kind] == false or Lapsed(now)) then
+		-- A pat or a game nobody saw spends no gap, but waits for a quiet stretch
+		-- of its own: behind somebody else it came back every half minute.
+		if not moment.shownAt and (moment.kind == "road" or moment.kind == "play") then clock.quietSince = now end
+		moment = nil
+	end
 	-- Food fixed when the meal began may be gone, or the pet may have
 	-- changed or been fed in the meantime.
 	if moment and moment.kind == "share" and (not st.out or (st.happy or 3) >= 3
@@ -1126,11 +1181,11 @@ end
 local CLEARED = { "type1", "macrotext1", "spell1", "unit1", "type", "macrotext", "spell", "unit",
 	"type2", "type3", "type4", "type5" }
 
--- The /say a moment may carry: only with lines going in /say, In character
--- on, a line not kept for a favour returned, and nothing holding the voice.
-local function SayOpen()
+-- The /say a moment may carry, the hunter's or a companion's: only with lines
+-- going in /say, In character on, a line not kept for a favour returned, and
+-- nothing holding the voice.
+function Beast.VoiceOpen()
 	local db = Profile()
-	if not On(Switches(db), "words") then return false end
 	local speech = db and db.speech
 	if not (type(speech) == "table" and speech.enabled == true and speech.channel == "SAY") then return false end
 	if speech.onlyWhenReturning == true then return false end
@@ -1140,7 +1195,7 @@ local function SayOpen()
 	if ns.GroupQuiet and ns.GroupQuiet() ~= nil then return false end
 	return true
 end
-Beast.SayOpen = SayOpen
+local function SayOpen() return On(Switches(Profile()), "words") and Beast.VoiceOpen() end
 
 -- A line from the hunter's people to the pet, and the line as written; nil
 -- when the people has none, every one is left out, or none fits.
@@ -1288,17 +1343,7 @@ function ns.BeastArm(R, S, entry)
 		if m and m == moment and not m.shownAt and macro then
 			local now = GetTime()
 			m.shownAt = now
-			clock.quietSince = now
-			local char = Char()
-			if char then char.beastBondAt = time() end
-			if m.kind == "anniversary" and m.days and char then
-				local rec = char.beasts[m.name or st.name]
-				if type(rec) == "table" and type(rec.said) == "table" then
-					for _, at in ipairs(K.ANNIVERSARY) do
-						if at <= m.days then rec.said["days" .. at] = true end
-					end
-				end
-			end
+			Spend(m, now)
 			After(K.SHOW + 0.05, RepaintNow)
 		end
 		ns.lastMacro = macro or "[pet, not armed]"
@@ -1328,7 +1373,7 @@ function Beast.Pressed(S, ran)
 			lastWords[K.WORDS[m and m.kind or "road"] or "pet"] = S.beastSource
 			if ns.InCharacter and ns.InCharacter.Remember then ns.InCharacter.Remember(S.beastSource) end
 		end
-		if moment == m then moment = nil end
+		if moment == m then Answered() end
 		ns.Trail("pet", "a moment with the pet, from " .. (S.isRow and "the list" or "the prompt"), entry.petName)
 		Milestones(entry.petName)
 	end
@@ -1353,7 +1398,7 @@ function Beast.DismissEntry(entry, fromRow)
 		if moment == entry.moment then
 			-- A "not now" to a shared meal is one to the feeding too, not a second ask at once.
 			if moment and moment.kind == "share" then ns.MarkAttempted("?pet:feed", "beast:feed", K.NOT_NOW.feed) end
-			moment = nil
+			Answered()
 		end
 	end
 	local db = Profile()
@@ -1372,7 +1417,7 @@ function Beast.DismissName(name, S)
 	local kind = type(name) == "string" and name:match("^%?pet:(%a+)$")
 	if kind == "bond" then
 		if moment and moment.kind == "share" then ns.MarkAttempted("?pet:feed", "beast:feed", K.NOT_NOW.feed) end
-		moment = nil
+		Answered()
 	elseif kind then
 		return Beast.DismissEntry({ care = kind }, S and S.isRow)
 	end
@@ -1498,7 +1543,7 @@ end
 -- The game's words after a press of ours, by their global string.
 local REFUSED = {
 	ERR_PET_SPELL_DEAD = "dead", PETTAME_DEAD = "dead", PETTAME_NOTDEAD = "alive",
-	ERR_NO_PET = "nopet", SPELL_FAILED_NO_PET = "nopet",
+	ERR_NO_PET = "nopet", SPELL_FAILED_NO_PET = "nopet", PETTAME_NOPETAVAILABLE = "nopet",
 	-- Too low for the pet is the pet's level, not the food: never learned.
 	SPELL_FAILED_WRONG_PET_FOOD = "food", SPELL_FAILED_FOOD_LOWLEVEL = "lowlevel",
 	SPELL_FAILED_ALREADY_HAVE_SUMMON = "summoned", SPELL_FAILED_ALREADY_HAVE_PET = "summoned",
@@ -1530,6 +1575,10 @@ local function Refused(errorType, message)
 		char.beastDead = nil
 	elseif what == "nopet" and press.kind == "call" then
 		char.beastAway = "nopet"
+	elseif what == "nopet" and press.kind == "revive" then
+		-- Nothing to revive. Call is offered in its place: the game answers that
+		-- one with the pet, with "dead" (Revive again) or with no pet at all.
+		char.beastDead = nil
 	elseif what == "food" and press.kind == "feed" then
 		Learn(press.item, false)
 		press.item = nil
@@ -1597,8 +1646,11 @@ local PET_UNIT = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true, UNIT_FLAGS = true,
 local PLAYER_UNIT = { UNIT_PET = true, UNIT_SPELLCAST_SUCCEEDED = true, UNIT_SPELLCAST_FAILED = true,
 	UNIT_SPELLCAST_INTERRUPTED = true, UNIT_EXITED_VEHICLE = true }
 
-local function Greet(now)
-	if not st.out or clock.greeted then return end
+-- Once a login: from the look at the pet HELLO_AFTER seconds in, or from the
+-- first read after that one that finds it out and named (ReadPet). Until then
+-- the greeting is not spent.
+Greet = function(now)
+	if not (st.out and st.name) or clock.greeted then return end
 	clock.greeted = true
 	local char = Char()
 	local rec = char and st.name and char.beasts[st.name]
@@ -1623,7 +1675,6 @@ local function OnEvent(event, ...)
 		-- Gone: back in a moment by itself after a loading screen or a mount.
 		-- (Gone dead was heard at its last UNIT_HEALTH, below.)
 		if was and not st.exists then clock.settleUntil = now + K.SETTLE end
-		if clock.loginAt and now - clock.loginAt < K.HELLO_WINDOW then Greet(now) end
 		return
 	end
 	if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
@@ -1669,6 +1720,8 @@ local function OnEvent(event, ...)
 	end
 	if event == "PLAYER_ENTERING_WORLD" then
 		clock.settleUntil = now + K.SETTLE
+		-- After a reload the quiet stretch has no other start.
+		clock.quietSince = clock.quietSince or now
 		st.dirty, st.auraDirty = true, true
 		known = {}
 		local char = Char()
@@ -1676,7 +1729,9 @@ local function OnEvent(event, ...)
 		if char then char.beastNight = nil end
 		if a == true then
 			clock.loginAt, clock.greeted, clock.quietSince = now, false, now
-			clock.morning = type(night) == "table" and type(night.name) == "string" and night.name or nil
+			-- A clock set back since is no night either.
+			clock.morning = type(night) == "table" and type(night.name) == "string" and type(night.at) == "number"
+				and time() - night.at >= K.NIGHT and night.name or nil
 			if clock.morning and Profile() and Profile().enabled == true and On(Switches(Profile()), "morning") and Switches(Profile()).bond == true then addon:Print(L["%s slept by the fire at the inn."]:format(clock.morning)) end
 			After(K.HELLO_AFTER, function()
 				ns.Guard("pet hello", function()
@@ -1687,13 +1742,6 @@ local function OnEvent(event, ...)
 			end)
 		end
 		After(K.SETTLE + 0.05, RepaintNow)
-		return
-	end
-	if event == "PLAYER_LOGOUT" then
-		local char = Char()
-		if char and st.out and st.name and On(Switches(Profile()), "morning") and ns.Resting() == true and ns.InCity() == false then
-			char.beastNight = { name = st.name, at = time() }
-		end
 		return
 	end
 	if event == "PLAYER_MOUNT_DISPLAY_CHANGED" or event == "PLAYER_CONTROL_GAINED" or event == "UNIT_EXITED_VEHICLE" then
@@ -1726,11 +1774,23 @@ local function OnEvent(event, ...)
 	end
 end
 
+-- The night at an inn, noted at the logout. By the settings library's own word
+-- of it (Queue.lua, SaveAtLogout) and not at PLAYER_LOGOUT, which reaches this
+-- file after the library has taken every setting left at its default out of
+-- the profile: with the pet's switches as they ship, there were none left to ask.
+api:RegisterCallback("Logout", function()
+	if not (ns.ModuleActive("pets") and IsHunter()) then return end
+	local char = Char()
+	if char and st.out and st.name and On(Switches(Profile()), "morning") and ns.Resting() == true and ns.InCity() == false then
+		char.beastNight = { name = st.name, at = time() }
+	end
+end)
+
 local EVENTS = {
 	"UNIT_PET", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_FLAGS", "UNIT_AURA",
 	"PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 	"ENCOUNTER_END", "BOSS_KILL", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
-	"PET_DISMISS_START", "LOCALPLAYER_PET_RENAMED", "BAG_UPDATE_DELAYED", "UI_ERROR_MESSAGE", "PLAYER_LOGOUT",
+	"PET_DISMISS_START", "LOCALPLAYER_PET_RENAMED", "BAG_UPDATE_DELAYED", "UI_ERROR_MESSAGE",
 	"PLAYER_CONTROL_GAINED", "UNIT_EXITED_VEHICLE", "SPELLS_CHANGED", "UNIT_LEVEL",
 }
 

@@ -1047,6 +1047,16 @@ local function ModuleControls(args)
 	end
 end
 
+-- What the Pets module holds. A moment with a companion needs a pet journal to say
+-- which one is out (Buffs.lua, the companion pet's `journal`): Classic Era and
+-- Burning Crusade have none, and there it is for hunters alone.
+local function PetsHelp()
+	local companion = ns.OWN_FAMILY_BY_KEY.pet
+	return companion and companion.journal
+		and L["Hunter pet care and moments, and moments with a companion pet for every class."]
+		or L["Hunter pet care and moments."]
+end
+
 function Page.BuildStartTab()
 	-- The steps and the snooze are about a prompt; a class with nothing to
 	-- cast gets the noBuffs text instead.
@@ -1723,13 +1733,13 @@ function Page.BuildStartTab()
 			},
 			modulesPets = {
 				type = "toggle", name = L["Manners: Pets"], order = 68.5, width = "full",
-				desc = L["Hunter pet care and moments, and moments with a companion pet for every class."],
+				desc = PetsHelp,
 				disabled = function() return not MannersAPI:CanToggleModule("pets") end,
 				get = function() local api = _G.MannersAPI return api and api:IsModuleEnabled("pets") == true end,
 				set = function(_, value) local api = _G.MannersAPI if api then api:SetModuleEnabled("pets", value == true) end end,
 			},
 			modulesPetsHelp = {
-				type = "description", name = L["Hunter pet care and moments, and moments with a companion pet for every class."], order = 68.51,
+				type = "description", name = PetsHelp, order = 68.51,
 			},
 			modulesMyBuffs = {
 				type = "toggle", name = L["Manners: My Buffs"], order = 68.3, width = "full",

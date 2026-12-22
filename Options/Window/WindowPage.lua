@@ -207,9 +207,6 @@ end
 -- with its switch.
 local function UnderOff(e)
 	if not e.parent or e.subs then return nil end
-	-- A row the layout draws greyed while its switch is off ("Waiting for the
-	-- switch above"), and a row inside a submenu, stay where they are.
-	if e.layout.waiting or e.layout.submenu then return nil end
 	if e.isControl and not UI.Disabled(e.item) then return nil end
 	local p = e.parent
 	while p do

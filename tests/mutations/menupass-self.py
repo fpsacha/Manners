@@ -35,8 +35,8 @@ mutate("Modules/Pets/Options.lua",
        "menupass-self: the Mend Pet fight switch is moved away from Mend Pet",
        expect="menupass-self: Mend Pet's two switches", script=S)
 
-mutate("Modules/Pets/Options.lua",
-       "coreLayout.renamedFolds[\"who.myselfPetMoments\"] = \"pet.moments\"",
-       "coreLayout.renamedFolds[\"who.myselfPetMoments\"] = nil",
+mutate("Options/Window/Layout.lua",
+       "[\"who.first\"] = \"people.first\",",
+       "",
        "menupass-self: a fold's saved state is lost when it moves page",
-       expect="menupass-self: an open pet fold stays open", script=S)
+       expect="menupass-self: an open fold stays open under its new key", script=S)

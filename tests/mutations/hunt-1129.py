@@ -54,7 +54,7 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunt-1129: Revive is not offered to a Lone Wolf hunter", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\t\tif not wasOut and clock.tamedAt and now - clock.tamedAt <= K.TAME_WINDOW then char.beasts[name] = nil end\n",
+       "\t\t\tif come and clock.tamedAt and now - clock.tamedAt <= K.TAME_WINDOW then char.beasts[name] = nil end\n",
        "",
        "hunt-1129: a new pet takes an old one's record",
        expect="hunt-1129: a pet tamed under an abandoned pet's name is new", script=S)

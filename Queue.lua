@@ -286,10 +286,18 @@ local function RestoreDebts()
 end
 ns.RestoreDebts = RestoreDebts
 
--- AceDB fires this from its PLAYER_LOGOUT handler, before it strips the
--- defaults, so writing here is safe.
+-- Run at the logout (below) and by two settings (Options/Advanced.lua: Keep
+-- favours through a /reload, and Reset this page).
 function addon:SaveDebts()
 	ns.Guard("SaveDebts", SaveDebts)
+end
+
+-- AceDB fires this from its PLAYER_LOGOUT handler, before it strips the
+-- defaults, so writing here is safe: the modules' last moment with the settings
+-- whole, too. Only here are they told of a logout.
+function addon:SaveAtLogout()
+	self:SaveDebts()
+	ns.TellModules("Logout")
 end
 
 -- The only writers and reader of the two key shapes in `tried`, in a block of

@@ -39,7 +39,7 @@ local lastVerdict
 
 local TEXT = {
 	ADDED = L["Added %s. Manners reminds you of it when it is not on you."],
-	EMPTY = L["Type a spell's name or its spell id."],
+	EMPTY = L["Type the name or the id of a spell or an item."],
 	NOT_FOUND = L["Manners found no spell or item called %s. Type a spell as your spellbook shows it, an item as your bags show it, or its spell or item id. Shift-click a toy from your toy box into the box."],
 	ITEM_NO_USE = L["%s casts nothing when used, so there is no buff of it to remind you of."],
 	NOT_IN_BAGS = L["%s (not in your bags now)"],
@@ -51,7 +51,7 @@ local TEXT = {
 	COVERED_OWN = L["Manners already reminds you of %s: look for %s on My own buffs."],
 	COVERED_BUFF = L["%s is a buff Manners already offers: its switch is on Buffs I give, under What to cast."],
 	TWICE = L["%s is on your list already."],
-	FULL = L["Your list is full: ten spells at most. Remove one first."],
+	FULL = L["Your list is full: ten at most. Remove one first."],
 	NO_AURA = L["%s left no aura on you that Manners could find after you cast it on yourself, so Manners cannot tell when it is up. It is off your list."],
 	IN_FIGHT = L["Not in a fight: add or remove a spell once the fight is over."],
 	REMOVED = L["Removed %s."],
