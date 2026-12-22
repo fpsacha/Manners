@@ -540,14 +540,19 @@ end
 
 -- A stronger buff on them, said after the third refusal: that one buff is held
 -- off them, and no line says the game keeps refusing them.
-do
-	local scenario = "refusal-backoff: a stronger buff said after the third refusal is no person refused"
-	local ns, restore = session(scenario)
+-- The third of three buffs of a priest's, and the third time of one buff of a mage's.
+for _, keys in ipairs({ { "fortitude", "spirit", "shadow" }, { "intellect", "intellect", "intellect" } }) do
+	local class = keys[1] == "intellect" and "MAGE" or "PRIEST"
+	local scenario = "refusal-backoff: a stronger buff said after the third refusal is no person refused (a " .. class:lower() .. ")"
+	local ns, restore = session(scenario, class == "PRIEST" and class or nil)
 	if ns then
 		local saved = rawget(_G, "SPELL_FAILED_AURA_BOUNCED")
 		rawset(_G, "SPELL_FAILED_AURA_BOUNCED", "A more powerful spell is already active")
 		for i = 1, 3 do
-			refusedPress(ns, nil, i == 3 and "A more powerful spell is already active" or nil, "after")
+			if not refusedPress(ns, nil, i == 3 and "A more powerful spell is already active" or nil, "after",
+				ns.FindBuff(class, keys[i])) then
+				fail(scenario, "SKIPPED -- press " .. i .. " parked nothing")
+			end
 			Mock.advance(i == 1 and 3 or 31)
 		end
 		if #told() > 0 then fail(scenario, "it says the game keeps refusing: " .. told()[1]) end

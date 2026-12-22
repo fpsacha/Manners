@@ -40,6 +40,11 @@ mutate("Queue.lua",
        "third-queue: out of range said late stays one of the three",
        expect=T + "a third refusal that was about the place holds nothing", script=S)
 mutate("Queue.lua",
+       "\t\t\tTakeBack(name, r, late.key)\n",
+       "",
+       "third-queue: a stronger buff said late stays one of the three",
+       expect="refusal-backoff: a stronger buff said after the third refusal is no person refused", script=S)
+mutate("Queue.lua",
        "\t\t\tif quietOnly and buffKey and not members then CameToNothing(name, r, buffKey, now) end\n",
        "",
        "third-queue: a press never answered counts for nothing",

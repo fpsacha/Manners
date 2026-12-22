@@ -145,6 +145,32 @@ do
 	end
 end
 
+-- And once it has held and a cast on them landed since, the next refusal is a
+-- first one again: nothing is said for it.
+do
+	local scenario = "refused: a target refused twice with no reason has that buff held off, said once (a cast landed since)"
+	local ns, restore = session(scenario)
+	if ns then
+		refusedPress(ns)
+		refusedPress(ns)
+		Mock.advance(2)
+		ns.pendingClick = nil
+		ns.Prompt:ApplyTarget(entryFor(ns))
+		pcall(ns.Prompt:GetButton().scripts.PostClick, ns.Prompt:GetButton(), "LeftButton", true)
+		if #told() ~= 1 or not ns.pendingClick then
+			fail(scenario, "SKIPPED -- two refusals said nothing, or the landing press parked nothing")
+		else
+			ns.addon:UNIT_SPELLCAST_SENT(nil, "player", EJP, "Cast-landed", 1460)
+			Mock.advance(2.5)
+			ns.addon:Tick()
+			refusedPress(ns)
+			if #told() ~= 1 then fail(scenario, "one refusal after a cast that landed was said as two running") end
+		end
+		guarded(scenario, ns)
+		restore()
+	end
+end
+
 -- ------------------------------------------------------------------ refused-2
 -- "A more powerful spell is already active" holds it at once, whether the words
 -- come before the refusal (as before) or after it (Forever), and whether the
