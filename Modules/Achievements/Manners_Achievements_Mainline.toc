@@ -2,7 +2,7 @@
 # Mainline client. Everything but the interface number comes from Modules/Achievements/Manners_Achievements.toc.
 ## Interface: 120107
 ## Title: Manners: Achievements
-## Notes: Optional quiet manners achievements for Manners.
+## Notes: Optional, off until you turn it on. Quiet achievements for good manners.
 ## Author: Sacha
 ## Version: 1.16.3
 ## Dependencies: Manners

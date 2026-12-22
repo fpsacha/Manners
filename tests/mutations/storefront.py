@@ -12,8 +12,8 @@
 V = "validate.py"
 MS = "tools/make-screenshots.py"
 HERO_ALT = ("Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on "
-            "it and a key under it; one press, and the same prompt reads buffed Mort Defrette, the game "
-            "confirmed it")
+            "it and a key under it; one press, and the same prompt reads buffed Mort Defrette, favour "
+            "returned")
 
 # ---- the moment first: one order, the hero before and after the press
 
@@ -116,11 +116,9 @@ mutate("README.md",
        expect="README.md's opening does not mention a blessing for each class", script=V)
 
 mutate(".github/curseforge-summary.txt",
-       "One secure press buffs them back, helps your group and passers-by, resurrects and cures, and "
-       "keeps your own buffs up.",
-       "One secure press buffs them back, helps every member of your group and every passer-by, "
-       "resurrects the dead, cures them, and keeps every one of your own armors, auras, aspects, "
-       "poisons, flasks and foods up.",
+       "Also buffs your group and passers-by, resurrects, cures, and keeps your own buffs up.",
+       "Also buffs every member of your group and every passer-by, resurrects the dead, cures them, "
+       "and keeps every one of your own armors, auras, aspects, poisons, flasks and foods up.",
        "storefront: the summary grows past one short line",
        expect="curseforge-summary.txt is", script=V)
 

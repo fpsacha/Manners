@@ -9,7 +9,7 @@ in one press.**
 [![Discord](https://img.shields.io/badge/Discord-Manners-5865f2)](https://discord.gg/JHc8YSDvur)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-<img src=".github/media/manners-prompt.png" alt="Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and a key under it; one press, and the same prompt reads buffed Mort Defrette, the game confirmed it" width="640">
+<img src=".github/media/manners-prompt.png" alt="Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and a key under it; one press, and the same prompt reads buffed Mort Defrette, favour returned" width="640">
 
 A priest buffs you in passing. By the time you find them among a dozen
 nameplates, they are gone. Manners saw who it was and put them on one button,
@@ -27,9 +27,9 @@ of Pandaria Classic** and **retail**, in nine languages.
 - **Your group and passers-by.** Group members missing your buff first, then
   passers-by within reach, with one group cast when you carry the reagent and top-ups
   timed to each buff.
-- **Resurrection and cures** on the same button, and **courtesies** on request
-  (water, portals, summons) with **Manners: Services**.
-- **Asking.** If you tick it, a press whispers one polite line to somebody who
+- **Resurrection and cures** on the same button (cures once you switch them on), and
+  **courtesies** on request (water, portals, summons) with **Manners: Services**.
+- **Asking.** If you switch it on, a press whispers one polite line to somebody who
   could give you a buff you lack, or asks aloud or by emote.
 - **A blessing for each class.** A paladin picks the blessing each class is
   offered first.
@@ -43,17 +43,21 @@ of Pandaria Classic** and **retail**, in nine languages.
 Optional modules, each with its own switch (Achievements starts off): **Combat** (one prompt that
 lights up in a fight when an action you picked is needed), **My Buffs** (your
 own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
-**Pets** (pet care, and moments with your companion).
+**Pets** (a hunter's pet care, and small moments with your pets).
 
 <img src=".github/media/manners-reasons.png" alt="Five prompts, each a different colour: your target, somebody who buffed you, somebody who asked in chat, a group member and a passer-by" width="640">
 
 ## New lately
 
-- **Combat prompt** (with **Manners: Combat**): interrupts, defensives, dispels and heals, each lit only when needed; one click casts.
-- **Spells and items of my own**: add any buff spell, or an item, a toy or a worn trinket
-  whose use gives a buff, and Manners reminds you of it.
-- **Achievements** that say what to do, with a goal count.
-- **Offer to, under each buff**: *Everyone*, *My group* or *Only me*.
+- **Ask a whole class**: a line that names nobody ("Could any Priest here spare me
+  Power Word: Fortitude?"), by whisper, `/say` or emote.
+- **More on the combat prompt** (with **Manners: Combat**): your race's own abilities, a health
+  line for each defensive, and a tooltip that says why a card lit up.
+- **People who ask in chat** (off) are understood in all nine languages, with or without accents.
+- **Cures before everything else** (off): a cure ahead of your target and of
+  anybody you owe.
+- **Every look at once** on *Prompt look*: point at one to try it, click to wear it.
+- **Achievements**, made over: painted shields, twelve ranks and weekly goals.
 
 ## Installing
 
@@ -67,92 +71,76 @@ The optional modules come in the same zip and are switched on in the sidebar, un
 
 ## The first minute
 
-1. **See the prompt.** `/manners` opens the options on **Home**; *Show the
-   prompt* previews it and *Move* lets you drag it where you want.
+1. **Answer two questions.** `/manners` opens the options on **Home**: who you
+   buff, and whether your character talks. Press *Use these*.
 2. **Put it on a key.** Set a key on Home (**Options > Keybindings >
    Manners**), or press *Put Manners on an action bar* (`/manners macro`).
-   A controller button works too.
-3. **Stay in the Simple view** until you want more: the search box finds any
-   setting.
+   A controller button works too, and so does a click on the prompt.
+3. **Turn on friendly nameplates.** If they are off, Home has a button for it,
+   *Show friendly nameplates*. Manners sees passers-by mostly through them, and on WoW
+   Forever and retail the game needs them to say which stranger buffed you.
+4. **Put it where you like.** *Show the prompt* previews it and *Move* lets you
+   drag it.
 
-<img src=".github/media/manners-actionbar.png" alt="The prompt with a key on its chip, a row of action bar slots with the Manners macro on one showing the spell a press would cast with its cooldown sweep, and the prompt with a controller button's picture on its chip" width="640">
+Stay in the *Simple view* until you want more: the search box finds any setting.
 
 <img src=".github/media/manners-options.png" alt="The options window on Home in the Simple view: the prompt as it is now, two questions and a key for the prompt, with the Simple view switch and the Move button ringed" width="640">
 
 ## How it works
 
-**Who comes first.** Your target, somebody who buffed you, somebody who asked
-in chat, your group, then passers-by, each in its own colour; a buff you are
-missing yourself comes after those who buffed you or asked, or right after your
-target with *Myself first in line* (People, off). Click a name in
-the prompt's list to buff that person, right-click to skip them,
-shift-right-click to never offer them again. The name under your cursor keeps
-its screen position while the queue changes, and a press is stopped if the
-action on screen no longer matches what is ready to run.
+**Who comes first.** A dead group member you can raise, your target, your group
+at a ready check, somebody who buffed you, somebody who asked in chat, you, your
+group, then passers-by. *Myself first in line* (People, off) puts your own buffs right
+after your target. Each reason has its own colour.
+
+**The waiting list.** Turn on *List the next few below* (Prompt look, *Waiting list*) to see who is next.
+Click a name to buff that person, right-click to skip them, shift-right-click to
+never offer them again. The name under your cursor keeps its place while the queue
+changes, and a press is stopped if the action on screen no longer matches what is
+ready to run.
 
 <img src=".github/media/manners-list.png" alt="Click any name in the list: left-click buffs that person, right-click skips them, shift-right-click never offers them again" width="640">
 
 **The tooltip** says who, what and why in one line; hold Shift for everything.
 
-<img src=".github/media/manners-tooltip.png" alt="The prompt twice with its tooltip above it: the Short one with the name, the spell, why they are offered and Hold Shift for more; the Full one with Shift held, saying what the press and each click do" width="640">
+<img src=".github/media/manners-tooltip.png" alt="The prompt twice with its tooltip above it: the Short one with the name, the spell, why they are offered, Click to cast and Hold Shift for more; the Full one with Shift held, saying what the press and each click do" width="640">
 
 **Keys, bars and controllers.** The action bar macro's first line is
 `/click MannersBar`; under it Manners writes what a press would cast, so the
 slot shows its icon, cooldown and range. With **Manners: Pets**, the same
 macro also handles your hunter pet's care and gestures outside a fight.
 
-**In a fight** the game freezes secure buttons, so the prompt keeps what it
-held at the pull and casts nothing new. The fight's own buttons (cures, Will
-of the Forsaken, Mend Pet, the combat prompt) come with **Manners: Combat**.
-Break free, Mend Pet, both cures and the mage's Fire Ward and Frost Ward each take a key
-or a controller button in **Options > Keybindings > Manners: Combat**.
-With the cure button on, each person in your party who needs your cure gets a
-small button of their own with their name above the cure button (below the
-second cure's), and a click on it cures that person; *A button for each person
-in my party* turns that off. In a raid, and on your own, there are none.
-For a single cure button, also turn off *A button for each cure* under
-*In a fight* > *Fight buttons*. Target the person before clicking that button.
-By default, hold Shift for your second cure. A bound key can use mouseover
-where the game supports it.
-With *In a fight where the prompt holds nothing, its key casts my cure* on (off
-by default), the prompt's own key casts your cure in a fight that starts with
-nobody to buff.
-With *In a fight, my key casts* set to a spell (Nothing by default; in the Combat
-module), the prompt's own key casts that spell for the whole fight instead of
-buffing: a shield on yourself, a heal on your target, anything you can cast,
-chosen from a list of suggestions and then your spells, helpful ones first, with
-*Who it lands on* beside it (you, your target if it is a friend, else you, or
-where the game allows the player under your mouse). The key with Shift or Ctrl
-held has a spell of its own. A click on the prompt still buffs, the choices are
-kept for each class, and the cure button keeps its own key (its option to use
-the prompt's key stands aside while a spell is picked here). If you press the
-Manners macro from an action bar button instead of binding a key to the prompt,
-the key of that button counts as the prompt's key for both.
+<img src=".github/media/manners-actionbar.png" alt="The prompt with a key on its chip, a row of action bar slots with the Manners macro on one showing the spell a press would cast with its cooldown sweep, and the prompt with a controller button's picture on its chip" width="640">
+
+**In a fight** the game locks the prompt, so Manners hands it everybody who still
+needed a buff as the fight began, and each press casts at the next of them, your group's tanks first, once
+round (*In a fight, each press buffs the next person in line*, on). The Manners macro on an
+action bar keeps to the one the prompt was on. The cure button, the combat prompt and
+the other fight buttons come with **Manners: Combat**: see [In a fight](#in-a-fight).
 
 ## Your own buffs
 
-With **Manners: My Buffs**: your armor, aura, aspect, shield or form, weapon
-enhancements, food, flasks, elixirs, scrolls, tracking, the sleeping bag, a
-companion pet, a mage's mana gem to conjure (*Make a mana gem*, off until you tick it; it
-reminds you outside a fight when the best gem you know is not in your bags) and a warlock's
-Soulstone to make (*Make a Soulstone*, off until you tick it; it only makes the stone), each with its own switch.
-Under a paladin's *Aura*, *Change my aura when another paladin has the same one* (off) offers the next aura you
-know when another paladin's copy of yours is on you too. Add any other buff spell, or an item
-whose use gives a buff, under *Add a spell or an item*.
+With **Manners: My Buffs**, your own buffs come up on the prompt as "You", each with its own switch:
+
+- your armor, aura, aspect, shield or form, and tracking;
+- weapon enhancements, food, flasks, elixirs and scrolls;
+- the sleeping bag and a companion pet;
+- *Make a mana gem* (off): a mage is reminded outside a fight when the best gem they know is not in their bags;
+- *Make a Soulstone* (off): for a warlock; it only makes the stone;
+- *Change my aura when another paladin has the same one* (off, under *Aura*): the next aura you
+  know, when another paladin's copy of yours is on you too;
+- any other buff spell, or an item, a toy or a worn trinket whose use gives a buff, under *Add a spell or an item*.
 
 <img src=".github/media/manners-yourself.png" alt="Your own buffs on the prompt: a mage's armor, a rogue's poison for the main hand, your own Arcane Intellect" width="640">
 
 ## The favour ledger
 
-Who buffed you, what you gave back, and who you buffed first: the last
-10,000 buffs you gave, and every favour. Drag the purple scroll bar, click
-beside it to jump there, or use the arrow buttons at the foot of the window to
-go to the top or the bottom of a long list. *Copy names*, at the foot, opens the
-names on the tab you are reading in a box, one per line with the class: press
-Ctrl+C and paste them where you like.
+Who buffed you, what you gave back, and who you buffed first: every favour, and the
+last 10,000 buffs you gave. *Copy names*, at the foot, opens the names on the tab you are
+reading in a box, one per line with the class: press Ctrl+C and paste them where you like.
 
-For the count without the window, turn on *Show a small box with my buffs
-given* (Home, under Favour ledger, or the minimap button's menu): a small
+For the count without the window, turn on *Show a small box counting the
+buffs I give* (Home, or the minimap button's menu, under *Favour ledger*): a small
 box, always on screen, with today's buffs given and the count in all. Drag it
 where you like; a click opens the ledger.
 
@@ -175,122 +163,172 @@ The sidebar reads, top to bottom: *Home*; *Buffing* (Buffs I give, People,
 Top-ups and favours, When I hold back); *The prompt* (Words and emotes, Prompt look);
 *Optional modules* (My own buffs, In a fight, Services, Pets, Achievements),
 each with its own switch at the right of its row; and Profiles and Diagnostics
-at the foot. The old page names (Start here, Who to buff, Who to skip, When to
-offer, Favours and top-ups, Quiet times, Places, What I say, Look, Combat, Choose modules) still find their
-new page in the search box.
+at the foot. A page's name from an older version still finds its new page in the search box.
+
+Below, "off" means off until you turn it on.
 
 ### Home
-Two questions for a new profile, a key for the prompt and what a press does to your target, the bar macro, the
-favour ledger, the minimap button and chat lines, and the game's friendly
-nameplates. *Offer held-back buffs again* is there while the game has refused a buff on somebody. A module's switch, its *Reload pending* state, *Cancel change* and
-*Reload now* are on the module's own page: nothing reloads by itself.
-*Move* opens one move for everything you can place: the prompt, each combat card,
-the break-free and cure buttons and the consumables button, each with an outline
-and a name on a light grid. Drag one, nudge with the arrow keys (Shift: ten),
-right-click to type a place; *Done* or Escape locks everything and brings you
-back to the page you started from. A fight's start ends the move.
+A new profile starts with two questions. Then the prompt as it is now, or why it is empty, a key and what a
+press does to your target, the bar macro, the favour ledger, the minimap button and chat lines, and the
+game's friendly nameplates.
+
+- *Offer held-back buffs again* is there while the game has refused a buff on somebody.
+- *Move* opens one move for everything you can place: the prompt, each combat card, the fight
+  buttons and the consumables button, each with an outline and a name on a light grid. Drag one,
+  nudge with the arrow keys (Shift: ten), right-click to type a place. *Save and close* or Escape locks
+  everything and brings you back. A fight's start ends the move.
+- *Show a line in my chat window when I log in* (on) is under *Chat and minimap*.
+- A module's switch, with *Cancel change* and *Reload now* while a change waits, is on the module's
+  own page: nothing reloads by itself.
 
 ### Buffs I give
-What to cast: the buff, a paladin's blessing for each class, the order they are tried in, group buffs
-(*Warn when this many reagents are left* sets the heads-up, and *Also remind me in a town or an inn* repeats it
-when you arrive), resurrections and cures (*Cures before everything else*, off, puts a cure ahead of your target and
-of anybody you owe a buff; *Only when it has at least this long left* goes second by second), and Battle Shout for melee and tanks only. The page opens with who is
-on the prompt right now, and says what is done about somebody who already has the buff. Each buff has its own tick box under
-*What to cast* (a warrior's Battle Shout and a warlock's Unending Breath too): untick one and it is
-never offered. Under a ticked buff, *Offer to* picks who gets it: *Everyone*, *My group* (your party
-or raid and you, no passers-by) or *Only me*; somebody who asks for it by name still gets it. *Take my shout off the prompt when a fight starts* (off) leaves nothing of your shout
-on screen in a fight; its card under *In a fight* lights if it drops. Under Thorns' *Offer to*, *Not to hunters
-and warlocks with their pet out* (off) leaves a group's hunters and warlocks alone while their
-pet takes the hits; a request by name, or your target under *Also offer to my target*, still gets it.
-*Fear Ward* (off until you tick it) goes to one tank of your group at a time, only while none of yours is
-on anybody in it and never while it cools down; a member of your group who asks for it by name gets it too.
+What to cast, in what order, and what is done about somebody who already has it. The page opens with
+who is on the prompt right now.
+
+- **Each buff has its own switch** under *What to cast*: switch one off and it is never offered. Under a
+  buff that is on, *Offer it to* picks who gets it: *Everyone*, *My group* or *Only me*. Somebody who asks for
+  it by name still gets it.
+- **Paladins:** a blessing for each class, and the order they are tried in.
+- **Group buffs:** *Warn when this many reagents are left* sets the heads-up, and *Also remind me in a
+  city or an inn* repeats it when you arrive.
+- **Resurrection and cures:** *Cures before everything else* (off) puts a cure ahead of your target and
+  of anybody you owe. *Only when it has at least this long left* goes second by second.
+- **Battle Shout:** for melee and tanks only if you like. *Take my shout off the prompt when a fight
+  starts* (off) leaves nothing of your shout on screen in a fight; its card under *In a fight* lights if it drops.
+- **Thorns:** *Not to hunters and warlocks with their pet out* (off) leaves a group's hunters and
+  warlocks alone while their pet takes the hits. A request by name, or your target under *Also offer
+  it to my target*, still gets it.
+- **Fear Ward** (off) goes to one tank of your group at a time, only while none of yours is on anybody
+  in it. A member of your group who asks for it by name gets it too.
 
 ### People
 Who gets your buffs: favours, your group, passers-by, yourself, who comes first,
 the people left alone, the never-offer list, and how long a right-click skips.
-*Skip passers-by above my level* (off) follows your level as you gain it.
-It leaves your group, favours, requests, target and focus alone.
-*My group's pets too* (off) adds the pets of your party and raid; *Passers-by's pets too* (off, under
-*Passers-by*) adds a hunter's beast or a warlock's demon outside your group, when you
-target or focus it or its nameplate shows. A pet is reached by its name, so one that
-shares its name with anything near you is left out.
+
+- *Skip passers-by above my level* (off) follows your level as you gain it. It leaves your group,
+  favours, requests, target and focus alone.
+- *My group's pets too* (off) adds the pets of your party and raid.
+- *Passers-by's pets too* (off, under *Passers-by*) adds a hunter's beast or a warlock's demon outside
+  your group, when you target or focus it or its nameplate shows. A pet is reached by its name, so one
+  that shares its name with anything near you is left out.
 
 ### Top-ups and favours
 When somebody who already has your buff is offered it again, how favours are
 returned, and how long Manners waits before it tries again.
 
 ### When I hold back
-Where and when nothing is offered: cities and inns; dungeons, raids and battlegrounds; while you are busy;
-and low on mana (snooze is at the top of the window). *Offer nothing in dungeons and raids* and *Buff my team in
-battlegrounds and arenas* are two switches of their own. Somebody you target or focus is still offered, until
-*These rules hold back my target and focus too* is ticked. *Hide the prompt
-while I'm fishing* (off) keeps every offer away while a fishing pole is in your main
-hand, so a press never ends a cast; a lure for the pole still comes up.
-*Hide the prompt while I'm crafting* (off) does the same while a profession window is
-open or something is being made, so a press never gets in the way of the next make;
-it never holds anything back in a fight.
-In a battleground on WoW Forever the game hides your team's buffs: a group version
-that costs no reagent (Gift of the Wild, Arcane Brilliance) is offered for the team
-all the same, and once the game says a stronger one is on a team-mate, the single
-buff is left off everybody that group version reaches for ten minutes.
+Where and when nothing is offered. Snooze is at the top of the window.
+
+- **Places:** cities and inns; *Offer nothing in dungeons and raids*; *Offer nothing in battlegrounds
+  and arenas* (each off). Somebody you target or focus is still offered, until *These places hold back my
+  target and focus too* is switched on.
+- *Hide the prompt while I'm mounted* (off).
+- *Hide the prompt while I'm fishing* (off): a press never ends a cast. A lure for the pole still comes up.
+- *Hide the prompt while I'm crafting* (off): a press never gets in the way of the next make. It holds
+  nothing back in a fight.
+- *Hide the prompt in a fight* (off), the same switch as on *In a fight*.
+- *Save mana below* a share of your mana you pick, with what is still offered under it.
+- **In a battleground on WoW Forever** the game hides your team's buffs. A group version that costs no
+  reagent (Gift of the Wild, Arcane Brilliance) is offered for the team all the same. Once the game
+  says a stronger one is on a team-mate, the single buff is left off everybody that group version
+  reaches for ten minutes.
 
 ### Words and emotes
-A quick choice that sets the rest, thanks, the line said when you buff, In
-character, whispers, and asking for a buff (with the order of the blessings
-to ask a paladin for). On WoW Forever, */thank people who buff me* uses the giver's full name
-while Manners can still see who it belongs to. Choosing *Only /thank people who buff me*
-turns off whispered thanks. *Only class buffs count as favours* under *Top-ups and favours*
-applies to both emotes and whispered thanks. A pending thank is skipped if you ignore the giver.
-*Look puzzled at a buff that does nothing for me* (off) answers Blessing of
-Might on a caster, or Arcane Intellect on a warrior or rogue, with a puzzled emote instead of thanks.
-*How often I say a line* (with every buff by default) can say a line with only one buff in two, three or five; the others are cast without a word, and a thank-you whisper or an ask is never held back.
-*Thank people while grouped* keeps the thanks out of a raid, or out of a party too; *Thank people in battlegrounds
-and arenas* (on) decides there. Under *Say a line when I buff someone*, *Say nothing in a party*, *Say nothing in a raid*
-and *Say my line in battlegrounds and arenas* (off) say where it goes. *Say a line in chat when I log in* can be unticked.
-*My own thank-you lines* (under the whispered thank-you) are the words that whisper says, one per line, with `{name}`, `{class}` and `{buff}`.
-The lines you say with a buff take `{class}` too; a line is left out while their class is not known.
-Pasting a settings string keeps those words when whispered thanks are already on.
-Asking for a buff you lack: *Ask in* picks a whisper (the default), `/say` or an emote. *What the ask says* has a line to
-any of their class that names nobody, and your own words take `{class}` beside `{name}` and `{buff}`. *Wait between asks* (two minutes by default, 0 for
-none), *Someone I target can be asked at once* and *Lowest level to ask* set the
-pace; *Ask for my missing buffs now* (here, and the minimap menu) puts an ask
-first for a minute, in a city too, one person a press, even with asking off.
+A quick choice that sets the rest, then three parts.
+
+**Thank-yous**
+- */thank people who buff me*. On WoW Forever it uses the giver's full name while Manners can
+  still see who it belongs to. A pending thank is skipped if you ignore the giver.
+- *Whisper a thank-you to people I can't buff back*, with *My own thank-you lines*, one per line,
+  with `{name}`, `{class}` and `{buff}`. Choosing *Only /thank people who buff me* turns whispers off.
+- *Look puzzled at a buff that does nothing for me* (off) answers Blessing of Might on a caster, or
+  Arcane Intellect on a warrior or rogue, with a puzzled emote instead.
+- *Thank people while grouped* keeps the thanks out of a raid, or out of a party too. *Thank people in
+  battlegrounds and arenas* (on) decides there.
+- *Only class buffs count as favours*, on *Top-ups and favours*, applies to both the emote and the whisper.
+
+**A line when I buff**
+- *Say a line when I buff someone* (off), from a line set, the In character lines or your own. Your
+  lines take `{class}` too; a line is left out while their class is not known.
+- *How often I say a line* can say one with only one buff in two, three or five. A thank-you whisper or
+  an ask is never held back.
+- *Say it while grouped* can keep your line out of a party, a raid or both, and *Say my line in
+  battlegrounds and arenas* (off) is for those.
+
+**Asking for a buff** (off)
+- *Ask in* picks a whisper (the default), `/say` or an emote. *What the ask says* has a line to any of
+  their class that names nobody, and your own words take `{class}` beside `{name}` and `{buff}`.
+- *Wait between asks* (two minutes, 0 for none), *Someone I target can be asked at once* and *Lowest
+  level to ask* set the pace. A paladin is asked for blessings in the order you pick.
+- *Ask for my missing buffs now* (here, and the minimap menu) puts an ask first for a minute, in a city
+  too, one person a press, even with asking off.
 
 ### In a fight
-What the prompt does when a fight starts. *Hide the prompt in a fight* (off)
-takes it and its list off the screen until the fight ends; nothing casts from
-it meanwhile. In the Combat module, *My own buffs* on the Combat page (in *Actions
-to offer*) has one switch for each of Inner Fire, Lightning or Water Shield, your
-armor, Demon Skin or Armor and Shadowguard: switched on, its card lights in a fight
-only once that buff is found gone, and one click casts it again; a warrior's Battle Shout has one too.
-Off until you turn it on. *Let my clicks through the combat prompt* (Combat page, off) makes the
-cards take no click in a fight, so whatever is under them stays clickable; a card then only shows
-what to press. An interrupt card stays dark for a creature your interrupt did nothing to twice in
-that fight.
-For a hunter, *Warn me in a fight while my Aspect of the Pack is on* (Combat page, Actions to offer, Warnings) flashes a card whenever your own Pack is up in a fight; one click switches you to Aspect of the Hawk, or the aspect you picked in My own buffs. Off until you turn it on.
-*Racial abilities* (Combat page, Actions to offer) has a switch for your race's own, where your client has it: Stoneform lights when a poison or disease is on you, Escape Artist when you are slowed or rooted, Will to Survive when you are stunned (on Mists, any loss of control), Gift of the Naaru when your health is low, a Skyborne's Read Leyline when your mana is below half (*Read Leyline: mana below*, under *When an action is needed*, sets the share; not for a warrior or a rogue); each off until you turn it on, and dark wherever the game hides what it would need to read.
+**The prompt**
+- *In a fight, each press buffs the next person in line* (on). Off, every press casts at the one person
+  the prompt was on.
+- *Hide the prompt in a fight* (off) takes it and its list off the screen until the fight ends; nothing
+  casts from it meanwhile.
+
+The rest comes with **Manners: Combat**, and each card and button is off until you turn it on.
+
+**The combat prompt**, under *Actions to offer*: a card lights up only when an action you picked is needed,
+one click casts it, and its tooltip says why it lit up.
+- **Interrupts, dispels, defensives and heals.** A defensive can wait for a health line of its own. An
+  interrupt card stays dark for a creature your interrupt did nothing to twice in that fight.
+- **Your own buffs**: Inner Fire, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
+  a warrior's Battle Shout. A card lights only once that buff is found gone.
+- **Your race's abilities**, where your client has them: Stoneform for a poison or disease on you, Escape Artist
+  when you are slowed or rooted, Will to Survive when you are stunned (on Mists, any loss of control), Gift
+  of the Naaru when your health is low, a Skyborne's Read Leyline when your mana is below half (*Read
+  Leyline: mana below* sets the share).
+- *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
+  of the Hawk, or the aspect you picked in My own buffs.
+- *Let my clicks through the cards*, under *Place and look*: whatever is under a card stays
+  clickable, and the card only shows what to press.
+- A card stays dark wherever the game hides what it would need to read.
+
+**The fight buttons**, beside the prompt
+- **Cure:** a button that appears while somebody needs your cure. A class with two cures gets
+  a button for each (*A button for each cure*). With that off there is one button, and Shift casts the second.
+  A bound key can use mouseover where the game supports it.
+- *A button for each person in my party*, on Classic Era, Burning Crusade and Mists: a small button with
+  their name beside the cure button for each one who needs it. In a raid, and on your own, there are none.
+- **On WoW Forever and retail** the game hides who needs a cure, so without a key the button takes two
+  clicks: the first wakes it, a second one right after casts. A key casts at once. Target the person first;
+  with no friend targeted, it cures you.
+- **Will of the Forsaken**, **Mend Pet**, and on Classic Era and Burning Crusade a mage's **Fire Ward or
+  Frost Ward** when fire or frost hits you.
+- Each takes a key or a controller button in **Options > Keybindings > Manners: Combat**.
+
+**The prompt's own key in a fight**
+- *In a fight, my key casts* set to a spell (Nothing by default) makes the key cast that spell for the whole
+  fight instead of buffing: a shield on yourself, a heal on your target, anything you can cast. *Who it
+  lands on* is beside it, and the key with Shift or Ctrl has a spell of its own. A click on the prompt
+  still buffs, and the choices are kept for each class.
+- *In a fight where the prompt holds nothing, its key casts my cure*: for a fight that starts with nobody
+  to buff. It stands aside while a spell is picked above.
+- Using the Manners macro from an action bar button? The key of that button counts as the prompt's key for both.
 
 ### Prompt look
-A preview of the prompt stays at the top, with the moments it can show (*Buffed
-you*, *Your group*, *A passer-by*, *Others waiting*), *Show it on my screen* and
-*Move it*. Under it, eight short tabs: *Look*, *Colour*, *Text and words*, *Icon
-and key*, *Size and place*, *Alerts* (flash, sound), *Waiting list* and
-*Tooltip*. *Look* shows every look at once, *For my class* first, then each
-shelf: point at a card to try it on the prompt and see its name and description
-on the preview, click to keep it. *Use my class's look on each character* sits
-over the cards, the chosen look's own settings under them. Every
-on/off setting in the window is a small switch. *Font* lists every font your
-game has, and on English, German, French, Spanish, Italian and Portuguese
-clients four that come with Manners: Cinzel, Alegreya, MedievalSharp and
-IM Fell English.
+A preview stays at the top, with the moments it can show (*Buffed me*, *My group*, *A passer-by*,
+*Others waiting*), *Show the prompt* and *Move*. It follows your size, icon and key. Under it, eight short
+tabs: *Look*, *Colour*, *Text and words*, *Icon and key*, *Size and place*, *Alerts* (flash, sound), *Waiting list* and *Tooltip*.
+
+- *Look* shows every look at once, *For my class* first: point at a card to try it on the preview, click
+  to keep it. *Use my class's look on each character* sits over the cards, and what holds for
+  every look under them.
+- *Font* lists every font your game has, and on English, German, French, Spanish, Italian and Portuguese
+  clients four that come with Manners: Cinzel, Alegreya, MedievalSharp and IM Fell English.
 
 ### Profiles
-Profiles that switch by themselves, and the profile manager with *Undo*.
+Profiles that switch by themselves, and the profile manager with *Undo*. A settings string carries your choices
+on *Services* too, and pasting one keeps your own thank-you words when whispered thanks are already on.
 
 ### Diagnostics
-Why the prompt is empty, with a button that mends it where there is one (Home has the same), the check-up,
-*Mark this moment* and *Report a bug*. The small links
-button at the foot of the window has Discord, CurseForge and GitHub to copy.
+Why the prompt is empty, with a button that mends it where there is one (Home has the same), *Mark this moment*,
+*Report a bug*, and *Run a full check-up* on the tab *The report*. The small links button at the foot of
+the window has Discord, CurseForge and GitHub to copy.
 
 ### My own buffs
 Each of your own buffs, consumables and spells or items of your own, when the
@@ -299,20 +337,20 @@ reminders appear and where: cities and inns, dungeons, battlegrounds
 
 ### Services
 Water, food, portals, stones and the other courtesies you give on request
-(Manners: Services).
+(Manners: Services), each with its own switch, all off until you turn them on. *People who ask me in chat* is
+the one they wait for. A mage's Slow Fall and a priest's Levitate are there on Mists and retail.
 
 ### Pets
-Your companion pet, and moments with it: on the prompt, or by themselves as
-an /emote; for a hunter also Feed Pet, Mend Pet and pet care (Manners: Pets).
+For a hunter, Call Pet, Feed Pet, Mend Pet and small moments with your pet. On WoW Forever, Mists and
+retail, also moments with your companion pet (off): on the prompt, or by themselves as an /emote (Manners: Pets).
 
 ### Achievements
 Quiet achievements for good manners (Manners: Achievements, off until you turn it on): your rank
 and what comes next, a card for each achievement with a star to pin it, a journal of what you
 reached, and your statistics.
 - **Telling you:** nothing by default. Under *When you reach a goal* pick a painted banner or one
-  line in chat, and a sound if you want one. They wait until a fight ends. *Move* puts the banner
-  where you like it.
-- **Pinned goals on screen** (off): a small list of up to three goals with how far each is. The
+  line in chat, and a sound if you want one. They wait until a fight ends.
+- *Show pinned goals on screen* (off): a small list of up to three goals with how far each is. The
   spyglass on a card pins it and turns the list on. It is gone in a fight.
 - **This week:** three small goals, new every Monday. All three done keeps the week, and eight weeks
   of a season earn its seal. A week missed costs nothing; *Weekly goals* hides them.
@@ -332,6 +370,9 @@ reached, and your statistics.
 /manners ledger             the favour ledger
 /manners spell [add|remove] your own spells and items
 /manners never | allow      the never-offer list
+/manners restore [on|off]   hand your target back after a buff, or not
+/manners verbose [on|off]   chat lines about who buffed you
+/manners quiet [on|off]     hide every message of Manners' in your chat window
 /manners export | import    share your settings
 /manners debug | errors     what Manners sees, and what broke
 /manners bug | mark         report a bug, or mark this moment for one
@@ -356,22 +397,23 @@ Simplified and Traditional Chinese.
 | Classic Era, Season of Discovery included | 1.15.9 |
 | Burning Crusade Classic (Anniversary) | 2.5.6 |
 | Mists of Pandaria Classic | 5.5.4 |
-| Retail (Midnight) | 12.1.5 |
+| Retail (Midnight) | 12.1.7 |
 
 One download holds all five, and each offers what its own game gives.
 
-## What it cannot do, and why
+## Within the game's rules
 
-- **It cannot cast by itself.** Only a key press or a click casts; Manners
-  decides who and parks it on a secure button.
-- **A fight freezes the button**: whoever it held at the pull stays until the
-  fight ends.
+- **Every cast is your press.** The game casts for a key press or a click only;
+  Manners decides who and parks it on a secure button.
+- **A fight locks the button**: it works through the people who still needed a
+  buff when the fight began, and looks for new ones when the fight ends.
 - **Targeting is by name**, then your target comes back. `/target` matches the
   start of a name, so offering Mort could find Mortimer beside him; where the
   game does not say who received the spell, the favour is counted as repaid
   on the strength of the `/target` line alone.
-- **It cannot see line of sight**, and sees passers-by mostly through the
-  game's friendly nameplates. On WoW Forever turn those on to thank strangers. If the
+- **Line of sight** is not something the game tells addons, so somebody behind a
+  wall can still come up.
+- **Friendly nameplates** are how Manners sees most passers-by. If the
   game's *Always Show Nameplates* is off, they show only in a fight: the *Always show
   nameplates* button on *Home* turns it on.
 
@@ -379,13 +421,14 @@ One download holds all five, and each offers what its own game gives.
 
 Press your key on the empty prompt, or read the first line of *Diagnostics*:
 both say what holds it back. `/manners debug` says what Manners sees.
-To report a bug press **Report a bug** (`/manners bug`): it fills in a GitHub
-issue and a report to paste, with every name left out. Questions:
+To report a bug press **Report a bug** (`/manners bug`): it gives you a link to a GitHub
+form that is already filled in and a report to paste, with every player's name left out. Questions:
 [Discord](https://discord.gg/JHc8YSDvur).
 
 ## For developers
 
-Start with [CLAUDE.md](CLAUDE.md) and [.claude/docs/](.claude/docs/);
+Start with [CONTRIBUTING](.github/CONTRIBUTING.md), a page long, for a bug, a translation or a
+change. [CLAUDE.md](CLAUDE.md) and [.claude/docs/](.claude/docs/) hold the design;
 [tests/README.md](tests/README.md) and [tools/README.md](tools/README.md)
 explain the suites and the tools.
 

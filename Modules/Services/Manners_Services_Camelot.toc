@@ -2,7 +2,7 @@
 # Camelot client. Everything but the interface number comes from Modules/Services/Manners_Services.toc.
 ## Interface: 16001
 ## Title: Manners: Services
-## Notes: Optional class services for clear, secure requests across all five clients.
+## Notes: Optional. Water, food, portals, stones and summons for people who ask you, one press each.
 ## Author: Sacha
 ## Version: 1.16.3
 ## Dependencies: Manners

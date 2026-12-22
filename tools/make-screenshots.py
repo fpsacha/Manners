@@ -3336,9 +3336,9 @@ def picture_tooltips(snaps):
 GALLERY = [
     ("manners-prompt.png", "Somebody buffed you. One press.",
      "Somebody buffed you in passing, and Manners puts them on the prompt. Click it or press your key: "
-     "they get your buff back, your own target comes straight back, and the game confirms it.",
+     "they get your buff back, your own target comes straight back, and the favour is returned.",
      "Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and "
-     "a key under it; one press, and the same prompt reads buffed Mort Defrette, the game confirmed it"),
+     "a key under it; one press, and the same prompt reads buffed Mort Defrette, favour returned"),
     ("manners-actionbar.png", "On a key, a bar or a controller",
      "Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot "
      "shows the spell a press would cast, with its cooldown. A controller button bound the same way works "
@@ -3347,14 +3347,14 @@ GALLERY = [
      "the spell a press would cast with its cooldown sweep, and the prompt with a controller button's "
      "picture on its chip"),
     ("manners-reasons.png", "Why somebody is on the prompt",
-     "Your target, somebody who buffed you, somebody who asked in chat, your group, and passers-by missing "
-     "your buff -- each in its own colour, offered in that order.",
+     "Your target, somebody who buffed you, somebody who asked in chat (if you switch it on), your group, and "
+     "passers-by missing your buff -- each in its own colour, offered in that order.",
      "Five prompts, each a different colour: your target, somebody who buffed you, somebody who asked in "
      "chat, a group member and a passer-by"),
     ("manners-more.png", "More than buffs",
      "A resurrection for a dead member of your group, a cure for a poison, disease, curse or harmful spell, "
      "water, food or a portal for whoever asks a mage or a warlock in chat, and one polite whisper asking "
-     "for a buff you are missing. Each has its own switch.",
+     "for a buff you are missing. Each has its own switch, and only the resurrection starts on.",
      "Four more prompts: a dead member of your group offered a resurrection, a poisoned one a cure, "
      "somebody who asked for water, and a priest you could ask for Power Word: Fortitude"),
     ("manners-yourself.png", "Your own buffs too",
@@ -3373,7 +3373,7 @@ GALLERY = [
      "the Full one, which says what the press and each click do. Short, Full, Shift only or Off, and where "
      "it shows, under Prompt look > Tooltip.",
      "The prompt twice with its tooltip above it: the Short one with the name, the spell, why they are "
-     "offered and Hold Shift for more; the Full one with Shift held, saying what the press and each click do"),
+     "offered, Click to cast and Hold Shift for more; the Full one with Shift held, saying what the press and each click do"),
     ("manners-looks.png", "Thirty looks to choose from",
      "Glass, the default, then every other look on its shelf, Classic, Minimal, Themed and Class, the "
      "same favour drawn in each; click a card under Prompt look to switch.",
@@ -3398,7 +3398,7 @@ GALLERY = [
      "of favours still owed, returned and let go, and buffs given to the group and to strangers"),
     ("manners-options.png", "Set it up in one window",
      "Open it with /manners or the minimap button. Shown on Home in the Simple view, just the "
-     "essentials: the prompt as it is now, two questions and one key. Untick Simple view for everything; "
+     "essentials: the prompt as it is now, two questions and one key. Switch Simple view off for everything; "
      "Move is one click away on Home.",
      "The options window on Home in the Simple view: the prompt as it is now, two questions and a key for the prompt, "
      "with the Simple view switch and the Move button ringed"),
