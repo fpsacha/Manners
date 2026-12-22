@@ -868,3 +868,26 @@ do
 		ns.db.profile.prompt.locked = true
 	end)
 end
+
+-- ------------------------------------------------ the mark of a choice a look cannot show
+do
+	local scenario = "third-window: Put the colour on has no mark while its box shows the default"
+	with(scenario, { page = "appearance" }, function(ns, UI)
+		local seen, marked = 0, 0
+		for _, key in ipairs(H.looks()) do
+			ns.db.profile.prompt.style = key
+			ns.db.profile.prompt.accentMode = "stripe"
+			local item = UI.Item("appearance.accentMode")
+			local shows = ns.WindowBind.Value(item)
+			ns.db.profile.prompt.accentMode = nil
+			local usual = ns.WindowBind.Value(item)
+			ns.db.profile.prompt.accentMode = "stripe"
+			seen = seen + 1
+			if (shows ~= usual) ~= (UI.IsChanged("appearance.accentMode", item) == true) then
+				fail(scenario, ("%s: the box shows %s, usually %s, and the mark says otherwise"):format(key, tostring(shows), tostring(usual)))
+			end
+			if shows ~= usual then marked = marked + 1 end
+		end
+		if seen < 10 or marked == 0 or marked == seen then fail(scenario, ("SKIPPED -- %d of %d looks differ"):format(marked, seen)) end
+	end)
+end

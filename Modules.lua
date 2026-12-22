@@ -190,6 +190,7 @@ local COMBAT_WRITES = {
 	CombatLayout = true, ReactiveWards = true,
 	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
 	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true,
+	MOMENT_MOVED = true,
 	CAST_SCHOOLS = true, CAST_SCHOOLS_BY_CLIENT = true, MomentLines = true,
 	IMPAIRING = true, IMPAIRING_BY_CLIENT = true,
 	UNINTERRUPTIBLE = true, UNINTERRUPTIBLE_BY_CLIENT = true, UNINTERRUPTIBLE_NAMES = true,

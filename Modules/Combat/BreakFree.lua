@@ -302,7 +302,8 @@ local function Read(eventIndex)
 		local full
 		if type(_G.HasFullControl) == "function" then full = plain(_G.HasFullControl()) end
 		local age = GetTime() - lostAt
-		if age <= UNSURE_SECONDS then
+		-- Plainly without control, the need lasts as long as that does.
+		if full == false or age <= UNSURE_SECONDS then
 			retrying = true
 		else
 			lostAt = nil

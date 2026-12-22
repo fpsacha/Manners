@@ -6754,7 +6754,8 @@ RP.RECENT = 12
 -- Lines reworded without saying anything else (a word mended, a "Take this" less),
 -- each English reading they had to the one they have: a line the player left out
 -- (speech.leftOut) stays out under its new words (RP.Now). Not the box's
--- examples, which RP.LEGACY keeps. A translation that did not change needs none.
+-- examples, which RP.LEGACY keeps. A mended translation needs no row here:
+-- tools/respelled_lines.py writes those.
 RP.RESPELLED = {
 	["The Naaru smile on us, {name}. Rest a moment with me."] =
 		"The naaru smile on us, {name}. Rest a moment with me.",
@@ -7224,8 +7225,13 @@ do
 
 	-- A row of Lines left out as the line reads now, for the load-time repair
 	-- (Core's ClampSettings): RP.RESPELLED's, and the trolls', whose every "the"
-	-- became "da". Any other row as it is.
+	-- became "da". In another language, by the line's earlier readings there
+	-- (Locales/Respelled). Any other row as it is.
 	function RP.Now(text)
+		local key = ns.RESPELLED and ns.RESPELLED[text]
+		local translated = ns.L
+		local mended = key and translated[key]
+		if mended and ENGLISH[mended] then return mended end
 		local now = RP.RESPELLED[text] or text:gsub("^The ", "Da "):gsub(" ([Tt])he ", function(t)
 			return t == "T" and " Da " or " da "
 		end)

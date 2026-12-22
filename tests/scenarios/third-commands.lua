@@ -427,6 +427,24 @@ do
 end
 
 do
+	-- Up to 1.16.3 a string could not hold them: one's own backup took them away.
+	local scenario = "third-commands: a string that says nothing of Services leaves what was chosen there"
+	swapped(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		local p = ns.db.profile
+		p.services = { water = { enabled = true }, food = { where = "outside" }, portal = { destinations = { [11417] = false } } }
+		local mine = flat(p.services)
+		if not ns.ImportSettings(signed("prompt.width=260")) then fail(scenario, "SKIPPED -- the string was refused") return end
+		if p.prompt.width ~= 260 then fail(scenario, "SKIPPED -- nothing was imported") end
+		if flat(p.services) ~= mine then fail(scenario, ("%s became %s"):format(mine, flat(p.services))) end
+		ns.UndoImport()
+		if flat(p.services) ~= mine then fail(scenario, "the undo left " .. flat(p.services)) end
+	end)
+end
+
+do
 	local scenario = "third-commands: a string from an older release says nothing of a newer one, and its enemy switch is carried over"
 	swapped(scenario, {}, function()
 		local ns = load(scenario)

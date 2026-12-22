@@ -53,6 +53,9 @@ local C = {
 	PLAY_AFTER = 75,
 	-- After a level, a resurrection or an inn: a breath before the moment.
 	SETTLE = 3,
+	-- How much later the game may bring a companion back after a loading screen
+	-- (Modules/MyBuffs/Companion.lua waits as long, ARRIVE).
+	BACK = 8,
 	-- An inn or a city counts once you have been out of one this long: walking
 	-- in and out at a city's edge brings nothing.
 	AWAY_FROM_REST = 600,
@@ -299,13 +302,15 @@ local function Idle(now)
 	end
 end
 
--- A companion called out after login: hello. The first one seen is login's.
+-- A companion called out after login: hello. The first one seen is login's, and one
+-- back within C.BACK of a loading screen is the game's doing, not a call.
 local function Called(now)
 	local guid = OutGuid()
 	if clock.seen and guid == clock.guid then return end
 	local was = clock.guid
 	clock.guid = guid
-	if guid and clock.seen and was == nil then Trigger("hello", now) end
+	local returned = clock.enteredAt and now - clock.enteredAt < C.SETTLE + C.BACK
+	if guid and clock.seen and was == nil and not returned then Trigger("hello", now) end
 	clock.seen = true
 end
 
@@ -690,7 +695,12 @@ end
 -- long enough out of one brings the cuddle, on foot or by a loading screen.
 local function Rested(resting, now)
 	if resting and clock.resting == false and clock.leftRest and now - clock.leftRest >= C.AWAY_FROM_REST then
-		After(C.SETTLE, function() ns.Guard("companion home", Trigger, "home", GetTime()) end)
+		-- The game brings the companion back a moment after a loading screen: asked
+		-- once more where it is not out yet.
+		After(C.SETTLE, function()
+			ns.Guard("companion home", Trigger, "home", GetTime())
+			if not Out() then After(C.BACK, function() ns.Guard("companion home", Trigger, "home", GetTime()) end) end
+		end)
 	end
 	if not resting and clock.resting ~= false then clock.leftRest = now end
 	clock.resting = resting
@@ -717,7 +727,7 @@ local function OnEvent(_, event, first, second)
 		clock.pullAt, clock.outAtPull = nil, nil
 		After(C.AFTER_FIGHT + 0.05, RepaintNow)
 	elseif event == "PLAYER_ENTERING_WORLD" then
-		clock.quietSince, clock.stillSince = now, nil
+		clock.quietSince, clock.stillSince, clock.enteredAt = now, nil, now
 		-- Where a login or a reload finds you is where you were.
 		if first == true or second == true then clock.resting = nil end
 		Rested(Ask("IsResting") == true, now)

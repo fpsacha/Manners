@@ -301,6 +301,7 @@ def release_steps(jobs):
     """The steps --release adds: (the short ones, the fuzzer, the contrast)."""
     short = [
         Step("locales", ["tools/locale_keys.py"], verdict=locales_line),
+        Step("respelled lines", ["tools/respelled_lines.py", "--check"]),
         Step("previews", ["tools/make_look_previews.py", "--check"]),
         Step("bughunt", ["tests/bughunt.py"], verdict=bughunt_counts),
         Step("read_report", ["tools/read_report.py", "--selftest"]),

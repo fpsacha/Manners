@@ -266,7 +266,9 @@ reads("third-chat: need said of those it is said to offers a buff", MAGE, {
 reads("third-chat: a buff asked for with its article (deDE)", on(MAGE, "deDE"), {
 	{ "SAY", "any", "ein buff bitte", "einen buff bitte", "hallo, kann ich einen buff haben?", "buff mich bitte" },
 	{ "SAY", "intellect", "int bitte danke", "hallo int bitte", "kann ich int haben bitte", "int und fort bitte" },
-	{ "PARTY", "nothing", "der buff", "danke für den buff", "ich kann int", "hallo, wer hat Arkane Intelligenz?" },
+	{ "SAY", "intellect", "kann ich int haben", "darf ich int bekommen" },
+	{ "PARTY", "nothing", "der buff", "danke für den buff", "ich kann int", "hallo, wer hat Arkane Intelligenz?",
+		"kann ich int", "könnte ich int" },
 })
 reads("third-chat: a buff asked for with its article (frFR)", on(MAGE, "frFR"), {
 	{ "SAY", "any", "un buff svp", "bonjour, un buff svp", "je peux avoir un buff ?" },

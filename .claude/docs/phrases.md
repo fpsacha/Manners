@@ -86,6 +86,11 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
   tools/legacy_lines.py --write-other` (`--check-other` says whether it is
   current; `--check` runs it too), and `python tools/audit_saved_boxes.py --tags
   HEAD --saved-as deDE` (any language) reads the current boxes on every client.
+- **Lines left out** (`speech.leftOut`) are saved as the player read them. A mended
+  translation of ANY line of `Phrases.lua` would bring such a line back, so `python
+  tools/respelled_lines.py` writes every earlier reading into `Locales/Respelled/<code>.lua`
+  (`--check` is a step of `tools/check.py --release`); mended English goes into
+  `RP.RESPELLED` by hand.
 - Race file names are the client's `ChrRaces.ClientFileString`, not the race's
   name: `Scourge` (Forsaken), `EarthenDwarf`, `Harronir` (the Haranir). 1.7.2's
   Haranir lines never played because the key was guessed. Look it up.

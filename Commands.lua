@@ -1730,6 +1730,13 @@ do
 					-- Another game client's own buff (an Omen of Clarity pick
 					-- read on Forever): the same version made it, so nothing
 					-- newer exists to send the player looking for.
+				elseif ns.MOMENT_MOVED and ns.MOMENT_MOVED[name:match("^moments%.([%w_%-]+)$") or ""] then
+					-- An action filed under another name since (Combat's Init.lua): its
+					-- switch goes along, as a saved profile's does at login.
+					local now = "moments." .. ns.MOMENT_MOVED[name:match("^moments%.(.+)$")]
+					if byName[now] and raw == "1" and values[now] == nil then
+						values[now], count = true, count + 1
+					end
 				elseif name:find("^moments%.[%w_%-]+$") then
 					-- An action in a fight: its switch exists only with Manners:
 					-- Combat loaded, and each client has its own list of them.
@@ -1809,6 +1816,12 @@ do
 		local asking = type(profile.sources) == "table" and profile.sources.ask == true
 		local automatic = profile.beast and profile.beast.companionMode == "auto"
 		local kept = { switch = false, thank = false, words = false }
+		-- No string up to 1.16.3 could speak of Services: one that names none of
+		-- them leaves the player's own choices there as they are.
+		local ofServices = own == true
+		for name in pairs(parsed.values) do
+			if name:find("^services%.") then ofServices = true break end
+		end
 		for _, field in ipairs(ShareFields()) do
 			local holder = Holder(profile, field.path, true)
 			local value = parsed.values[field.name]
@@ -1817,6 +1830,8 @@ do
 				if value == true and holder[field.key] ~= true then kept[SHARE_KEEP_MINE[field.name]] = true end
 			elseif not own and automatic and field.name:find("^beast%.companion") then
 				-- Preserve the selected gestures and their frequency too.
+			elseif not ofServices and field.path[1] == "services" then
+				-- Said nothing of them, as above.
 			elseif not own and SHARE_QUIET[field.name] then
 				-- Kept on where the player has it on; said with the words when
 				-- the string had it off for somebody who speaks.

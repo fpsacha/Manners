@@ -131,10 +131,13 @@ do
 		-- taking the interrupt.
 		openPhrases = { { "can", "i" }, { "can", "you" }, { "can", "u" }, { "could", "i" }, { "could", "you" },
 			{ "could", "u" }, { "may", "i" }, { "give", "me" }, { "give", "us" },
-			{ "kann", "ich" }, { "könnte", "ich" }, { "darf", "ich" },
+			-- German puts its verb last: "kann ich essen" is a meal, and "kann ich int"
+			-- somebody taking the interrupt, until "haben" says otherwise.
+			{ "kann", "ich", verb = true }, { "könnte", "ich", verb = true }, { "darf", "ich", verb = true },
 			{ "puis", "je" }, { "pourrais", "je" }, { "je", "peux", "avoir" }, { "je", "pourrais", "avoir" },
 			{ "puedo", "tener" }, { "puedes", "darme" }, { "posso", "avere" }, { "puoi", "darmi" },
 			{ "posso", "ter" }, { "pode", "me", "dar" } },
+		openVerbs = Set({ "haben", "bekommen", "kriegen" }),
 		-- What a message may start with before any of it counts, and stand on its
 		-- own beside a nickname: "hey man, can I get..." opens with "can".
 		greeting = Set({ "hi", "hey", "hello", "hiya", "heya", "yo", "hallo", "salut", "bonjour", "hola",
@@ -640,9 +643,11 @@ do
 		-- the Chinese ones made of nothing but small pieces.
 		local beside, forYou = {}, false
 		for _, phrase in ipairs(ASK.asidePhrases) do Mark(words, phrase, beside) end
+		local verb = false
+		for _, word in ipairs(words) do verb = verb or Among(ASK.openVerbs, word) end
 		for _, phrase in ipairs(ASK.openPhrases) do
 			local at = {}
-			if Mark(words, phrase, at) then
+			if (verb or not phrase.verb) and Mark(words, phrase, at) then
 				for i in pairs(at) do beside[i] = true end
 				if at[first] then opens, forYou = true, true end
 			end

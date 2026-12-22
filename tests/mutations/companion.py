@@ -103,7 +103,7 @@ mutate(
 )
 mutate(
     "Modules/Pets/Companion.lua",
-    "\tif guid and clock.seen and was == nil then Trigger(\"hello\", now) end",
+    "\tif guid and clock.seen and was == nil and not returned then Trigger(\"hello\", now) end",
     "\tlocal _ = was",
     "companion: calling it out says no hello",
     expect="companion: a level, a quest, an inn, a return, a pause and a summon each bring a moment",

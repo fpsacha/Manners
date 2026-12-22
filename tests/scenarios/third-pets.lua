@@ -644,6 +644,31 @@ do
 	end
 end
 
+do
+	-- The game puts the companion back a moment after the world is up.
+	local scenario = "third-pets: a companion back late from a loading screen still gets its cuddle"
+	for _, late in ipairs({ 2, 5 }) do
+		with(scenario, { class = "ROGUE" }, function(ns)
+			findOption(ns.optionsTable, "beastCompanion").set(nil, true)
+			event("PLAYER_ENTERING_WORLD", false, true)
+			P.speed = 7
+			Mock.runTimers(1)
+			ns.BuildQueue()
+			Mock.advance(800)
+			local critter = P.critter
+			P.resting, P.critter = true, nil
+			event("PLAYER_ENTERING_WORLD", false, false)
+			for second = 1, 14 do
+				if second > late then P.critter = critter end
+				ns.BuildQueue()
+				Mock.runTimers(1)
+			end
+			local moment = ns.Beast.Companion.State().moment
+			if moment ~= "home" then fail(scenario, ("back after %d seconds: %s"):format(late, tostring(moment))) end
+		end)
+	end
+end
+
 -- ------------------------------------------------------------------ the night
 do
 	local scenario = "third-pets: a night at the inn, with the switches as they ship"

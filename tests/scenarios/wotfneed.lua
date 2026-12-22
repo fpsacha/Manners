@@ -311,3 +311,22 @@ with("wotfneed: the added event index exposes sleep before the active count", fu
 	regain()
 	release(ns)
 end, { nobody = true, people = {} })
+
+-- ------------------------------------------------------------------ 15
+-- A withheld kind, and control plainly gone all along: a long fear, or the spell on
+-- its cooldown. The button stays for as long as that lasts, not for ten seconds.
+with("wotfneed: a withheld fear keeps the button while control is plainly gone", function(ns, scenario)
+	pull(ns)
+	Mock.lossOfControl = { { locType = Mock.SECRET } }
+	Mock.frameEvent("PLAYER_CONTROL_LOST")
+	Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
+	if not lit(ns) then fail(scenario, "SKIPPED -- not lit") return end
+	for second = 1, 14 do
+		Mock.advance(1)
+		Mock.runTimers(1)
+		if not lit(ns) then fail(scenario, "given up after " .. second .. " seconds, still without control") break end
+	end
+	regain()
+	if not away(ns) then fail(scenario, "still in sight once control was back") end
+	release(ns)
+end, { nobody = true, people = {}, control = false })

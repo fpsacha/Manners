@@ -421,7 +421,9 @@ for _, key in ipairs({ "font", "fontSize", "fontColor", "classColor", "showSub",
 	FIELDS["appearance." .. key] = { { "prompt", key } }
 end
 -- Look's colours (Style), a fold too: its dot says a colour is not the look's own.
-for _, key in ipairs({ "bgColor", "accentByReason", "accentMode", "accentColor" }) do
+-- Not accentMode: on a look with one place for the colour its box shows that one
+-- whatever is saved, so its own getter says whether it differs (UI.IsChanged).
+for _, key in ipairs({ "bgColor", "accentByReason", "accentColor" }) do
 	FIELDS["appearance." .. key] = { { "prompt", key } }
 end
 -- The pane's width and height, in Exact position's fold with where it sits.

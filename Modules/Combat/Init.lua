@@ -30,6 +30,7 @@ local MOVED = {
 	["combat-self_resource-vanish"] = "combat-self_defense-vanish",
 	["combat-self_resource-feint"] = "combat-self_defense-feint",
 }
+ns.MOMENT_MOVED = MOVED -- for a settings string that names the old one (Commands.lua, Parse)
 local function CarryMoved(moments)
 	local here = {}
 	for _, rows in pairs(ns.MOMENTS or {}) do

@@ -7,7 +7,7 @@ S = "runscenarios.py"
 BF = "Modules/Combat/BreakFree.lua"
 P = "wotfneed: "
 GUESS = '\tif not hit and lostAt and (how == "secret" or how == "empty" or how == "no API") then\n'
-WINDOW = "\t\tif age <= UNSURE_SECONDS then\n"
+WINDOW = "\t\tif full == false or age <= UNSURE_SECONDS then\n"
 GUESSED = '\t\tif lostAt and how ~= "empty" and (full == false or full == nil) then\n'
 
 # --- 1. a fear by mechanic is a fear

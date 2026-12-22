@@ -966,6 +966,26 @@ do
 end
 
 do
+	-- 1.16.3 wrote the old name into its strings.
+	local scenario = "third-moments: an action's old name in a settings string switches the action on"
+	local function signed(body)
+		local h, text = 0, "MNR1:" .. body
+		for i = 1, #text do h = (h * 31 + text:byte(i)) % 16777213 end
+		return ("%s:%06x"):format(text, h)
+	end
+	run(scenario, { flavour = "mainline", class = "ROGUE", known = { 1856 } }, function(ns, w)
+		local old, new = "combat-self_resource-vanish", "combat-self_defense-vanish"
+		if not w.entry(new) then fail(scenario, "SKIPPED -- no Vanish") return end
+		-- As Combat starts: its actions are settings from then on.
+		MannersAPI:Fire("ProfileChanged")
+		if not ns.ImportSettings(signed("moments." .. old .. "=1")) then fail(scenario, "SKIPPED -- refused") return end
+		if ns.db.profile.moments[new] ~= true then fail(scenario, "Vanish's switch is lost") end
+		ns.ImportSettings(signed("moments." .. old .. "=0"))
+		if ns.db.profile.moments[new] == true then fail(scenario, "a switch that was off came on") end
+	end)
+end
+
+do
 	local scenario = "third-moments: a rogue is offered Vanish on every client, for low health"
 	for _, flavour in ipairs({ "camelot", "vanilla", "tbc", "mists", "mainline" }) do
 		run(scenario, { flavour = flavour, class = "ROGUE", known = { 1856 } }, function(ns, w)

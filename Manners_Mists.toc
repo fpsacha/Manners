@@ -28,13 +28,21 @@ embeds.xml
 
 Locales\Init.lua
 Locales\deDE.lua [AllowLoadTextLocale deDE]
+Locales\Respelled\deDE.lua [AllowLoadTextLocale deDE]
 Locales\esES.lua [AllowLoadTextLocale esES, esMX]
+Locales\Respelled\esES.lua [AllowLoadTextLocale esES, esMX]
 Locales\frFR.lua [AllowLoadTextLocale frFR]
+Locales\Respelled\frFR.lua [AllowLoadTextLocale frFR]
 Locales\itIT.lua [AllowLoadTextLocale itIT]
+Locales\Respelled\itIT.lua [AllowLoadTextLocale itIT]
 Locales\koKR.lua [AllowLoadTextLocale koKR]
+Locales\Respelled\koKR.lua [AllowLoadTextLocale koKR]
 Locales\ptBR.lua [AllowLoadTextLocale ptBR]
+Locales\Respelled\ptBR.lua [AllowLoadTextLocale ptBR]
 Locales\zhCN.lua [AllowLoadTextLocale zhCN]
+Locales\Respelled\zhCN.lua [AllowLoadTextLocale zhCN]
 Locales\zhTW.lua [AllowLoadTextLocale zhTW]
+Locales\Respelled\zhTW.lua [AllowLoadTextLocale zhTW]
 
 Flavour.lua
 Foods.lua

@@ -2088,6 +2088,18 @@ python tools/audit_saved_boxes.py --head DIR            # ...or by a copy of the
 
 `python tools/audit_saved_boxes.py -h` has the rest. Not part of `tools/check.py`; it downloads what it needs into a cache outside the repo.
 
+## respelled_lines.py
+
+Every earlier translation of an In character line, read from the release tags since
+v1.11.27, written into `Locales/Respelled/<code>.lua`: a line a player left out
+(`speech.leftOut`) stays out when its translation is mended (`Phrases.lua`, `RP.Now`).
+Run it after changing a translation of a line of `Phrases.lua`.
+
+```
+python tools/respelled_lines.py            # write the eight files
+python tools/respelled_lines.py --check    # whether they are current (exit 1 if not); a step of check.py --release
+```
+
 ## legacy_lines.py
 
 The earlier translations of the "In character" example lines, for Phrases.lua.
