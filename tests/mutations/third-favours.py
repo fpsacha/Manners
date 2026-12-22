@@ -53,6 +53,12 @@ mutate("Favours.lua",
        "third-favours: a refused list walked every tick for good",
        expect=N + "a list refused after a fight is asked for a while and then left alone", script=S)
 
+mutate("Favours.lua",
+       "and not ((blind or doubt) and AurasHidden()) then\n",
+       "and not (blind and AurasHidden()) then\n",
+       "third-favours: an empty list is believed while the client hides your buffs",
+       expect=N + "an empty list is not believed while the client says your buffs are withheld", script=S)
+
 # -------------------------------------------------------- one landing, seen twice
 mutate("Favours.lua",
        "\t\tif not source and ns.ALL_BUFF_IDS[key] and not ns.combatLogArmed\n"

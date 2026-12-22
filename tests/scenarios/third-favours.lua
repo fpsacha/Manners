@@ -231,6 +231,31 @@ do
 end
 
 do
+	-- A withheld list can come as an empty one: right after the fight, with the client
+	-- still saying that your buffs are hidden, it does not mean that you wear none.
+	local scenario = "third-favours: an empty list is not believed while the client says your buffs are withheld"
+	with(scenario, { thank = true }, function(ns)
+		local secret = true
+		rawset(_G, "C_Secrets", setmetatable({ ShouldAurasBeSecret = function() return secret end },
+			{ __index = original.C_Secrets or C_Secrets }))
+		Mock.inCombat = true
+		Mock.auraBlackout = true
+		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 15904, 10938, "nameplate1"
+		ns.addon:UNIT_AURA(nil, "player")
+		run(ns, 1)
+		-- One more change to them as the fight ends, which has the walk made at once.
+		ns.addon:UNIT_AURA(nil, "player")
+		Mock.inCombat = false
+		Mock.auraBlackout, Mock.noAuras, Mock.extraAura = false, true, nil
+		ns.addon:PLAYER_REGEN_ENABLED()
+		if ns.auraScan.doubt ~= "empty" then fail(scenario, "SKIPPED -- the list did not read as empty: " .. tostring(ns.auraScan.doubt)) end
+		secret, Mock.noAuras, Mock.extraAura = false, false, 15904
+		run(ns, 1)
+		if not ns.owed["Anna Aim"] then fail(scenario, "nobody was owed once the client let go") end
+	end)
+end
+
+do
 	-- The client lets go between two ticks, and says so with a change to your own
 	-- buffs: what that walk finds is the fight's all the same, owed and not thanked.
 	local scenario = "third-favours: a change to your buffs right after a hidden fight thanks nobody for the fight's"

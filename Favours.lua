@@ -2737,7 +2737,7 @@ do
 		-- is believed, and by nothing left to read (you died in it).
 		if InCombatLockdown() then
 			if doubt or blind then missedInFight = MISSED_TRIES end
-		elseif primed and (not doubt or doubt == "empty") and not (blind and AurasHidden()) then
+		elseif primed and (not doubt or doubt == "empty") and not ((blind or doubt) and AurasHidden()) then
 			missedInFight = 0
 		end
 
