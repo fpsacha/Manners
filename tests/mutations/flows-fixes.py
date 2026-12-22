@@ -116,7 +116,7 @@ mutate("Core.lua",
 # ------------------------------------------------------------ one cast, the whole party
 # The press on one party member settling them alone.
 mutate("Prompt/Press.lua",
-       "\t\tns.pendingClick.wideMembers = names\n",
+       "\t\tns.pendingClick.wideMembers, ns.pendingClick.widePets = names, pets\n",
        "",
        "flows-fix: a party-wide cast settling one",
        expect="one cast on a party member returns every favour in the party",

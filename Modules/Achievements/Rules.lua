@@ -767,11 +767,16 @@ end
 -- returned to on any day before it. `at` is for what the ledger remembers, which
 -- is told to nobody. Answers whether the day before made a clean one.
 local CLEAN_RETURNS = 3
+-- While the ledger is read (Seed): how many the record itself saw returned on each
+-- day, by its caps. The rows add the rest of the day, and with enough of its own
+-- the record judges it, or has.
+local own = {}
 local function ScoreDay(st, at)
 	local day, score, clean = Day(at), st.score, false
 	if type(score) ~= "table" then score = nil end
 	if score and score.day ~= day then
-		if (score.returns or 0) >= CLEAN_RETURNS and (score.expired or 0) == 0 then
+		if (score.returns or 0) >= CLEAN_RETURNS and (score.expired or 0) == 0
+			and not (at and (own[score.day] or 0) >= CLEAN_RETURNS) then
 			st.metrics.cleanDays, clean = (st.metrics.cleanDays or 0) + 1, true
 			-- On that day, whenever it is found out; a rank it brings comes with
 			-- the next Recheck.
@@ -780,7 +785,7 @@ local function ScoreDay(st, at)
 		score = nil
 	end
 	if not score then
-		score = { day = day, returns = 0, expired = 0, before = st.metrics.differentDaily or 0 }
+		score = { day = day, returns = at and own[day] or 0, expired = 0, before = st.metrics.differentDaily or 0 }
 		st.score = score
 	end
 	score.at = at or time()
@@ -1000,13 +1005,13 @@ end
 
 -- Everybody else one cast reached: the group version's members, a shout's
 -- hearers, or the rest of the group where any buff lands on all of it. Never
--- you, whom it covers too.
+-- you, whom it covers too, nor a pet.
 local function Others(pending)
 	local group = type(pending.group) == "table" and pending.group or nil
 	local names = group and group.members or pending.shoutMembers or pending.wideMembers
-	local out = {}
+	local out, pets = {}, type(pending.widePets) == "table" and pending.widePets or {}
 	for _, name in ipairs(type(names) == "table" and names or {}) do
-		if Named(name) and not Mine(name) then out[#out + 1] = name end
+		if Named(name) and not Mine(name) and not pets[name] then out[#out + 1] = name end
 	end
 	return out, group
 end
@@ -1195,7 +1200,9 @@ local function SeedRow(st, row)
 			Gave(st, name, row.key, at)
 			Returned(st, name, row.class, type(row.doneAt) == "number" and type(row.at) == "number"
 				and row.doneAt - row.at <= QUICK_SECONDS, at)
-		elseif row.state == "letgo" and row.why == "expired" then
+		elseif row.state == "letgo" and row.why == "expired" and A.CanDo("open") then
+			-- With nothing for a passer-by, a warrior's row does not say whether the
+			-- shout could reach them (`beyond`): it is held against nobody.
 			local score = ScoreDay(st, at)
 			score.expired = score.expired + 1
 		elseif row.state == "back" then
@@ -1238,11 +1245,18 @@ end
 -- 1.16.3 no character but the account's first did, so such a record may have
 -- counts of its own: the caps of all its days are there still, and what it has
 -- already is not counted again. Its last day, the runs that end with it and that
--- day's score stay as they stand.
+-- day's score stay as they stand, and are set aside while the rows are counted, or
+-- the day before it would be taken for another time zone's (Showed).
 local function Seed(st)
 	local last, gift, score = st.lastDay, st.firstGift, st.score
 	local streak, weeks = st.metrics.streak or 0, st.weeks.run or 0
-	if last then st.score = nil end
+	if last then st.score, st.lastDay = nil, nil end
+	own = {}
+	for day in pairs(st.capped) do
+		for key in pairs(Capped(st, day)) do
+			if key:match("^(%Z+)") == "returns" then own[day] = (own[day] or 0) + 1 end
+		end
+	end
 	-- Oldest first, or a run of days is never longer than the one day each
 	-- row finds nothing before.
 	local rows = {}
@@ -1263,6 +1277,14 @@ local function Seed(st)
 	ScoreDay(st, time())
 	st.seeded = true
 	if not last then return end
+	if type(score) == "table" then
+		-- The day under way has what the ledger adds to it, and no older day's count goes
+		-- back for it.
+		local whole = score.day == st.score.day and st.score or score
+		score.returns = math.max(score.returns or 0, whole.returns or 0)
+		score.expired = math.max(score.expired or 0, whole.expired or 0)
+		score.before = math.max(score.before or 0, st.metrics.differentDaily or 0)
+	end
 	st.lastDay, st.daysLast, st.firstGift, st.score = last, last, gift, score
 	local run, weekRun = Runs(st, last)
 	st.metrics.streak, st.weeks = math.max(streak, run), { last = WeekNumber(last), run = math.max(weeks, weekRun) }

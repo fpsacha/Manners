@@ -183,7 +183,9 @@ local SWITCHES = {
 	cure = { "who.cures", { "sources", "cures" }, { "sources", "curesStrangers" }, { "prompt", "cureFight" } },
 	ask = { "who.ask", { "sources", "ask" } },
 	asked = { "who.asked", { "sources", "asked" } },
-	serve = { "who.asked", { "sources", "asked" }, { "sources", "courtesyTarget" } },
+	-- The same setting as `asked`, on Services: each service's own switch is there, and
+	-- a class with no buff for others is not shown the one on People.
+	serve = { "who.servicesAsked", { "sources", "asked" }, { "sources", "courtesyTarget" } },
 	thank = { "click.thankEmote", { "prompt", "thankEmote" }, { "prompt", "thankWhisper" } },
 	answer = { "who.owed", { "sources", "owed" }, { "prompt", "thankEmote" }, { "prompt", "thankWhisper" } },
 }

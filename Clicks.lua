@@ -470,10 +470,10 @@ end
 
 -- A press on yourself ([@player]): nobody else can have been reached, so our
 -- spell going out is the whole answer. A buff on yourself is no favour and no
--- gift, so the ledger (and with it In character's memory),
--- the debts and the requests are not told; the retry cooldown and the rotation
--- pointer are. Kept for a late refusal like any settle, which backs you off as
--- it would anybody.
+-- gift, so the ledger (and with it In character's memory), the debts and the
+-- requests are not told -- but for a buff that lands on the whole party -- and
+-- the retry cooldown and the rotation pointer are. Kept for a late refusal like
+-- any settle, which backs you off as it would anybody.
 local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	ns.pendingClick = nil
 	if not SpellIsOurs(spellId, pending.buffKey, boundToPress) then
@@ -492,14 +492,16 @@ local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	-- Where a buff on anybody lands on the whole party (Mists, retail), yours
 	-- reached everybody the press's scan offered it (Prompt/Press.lua). That is one
 	-- buff given, whoever it was aimed at: filed under the first of them who was
-	-- owed nothing, as a group cast's is (SettleGroup).
+	-- owed nothing, as a group cast's is (SettleGroup). Never under a pet.
 	local members, givenAs
 	if pending.wideMembers then
 		members = SettleShout(pending, spellId, pending.wideMembers)
-		local others = {}
+		local others, pets = {}, pending.widePets or {}
 		for _, record in ipairs(members) do
-			if not givenAs and not record.owed then givenAs = record.name
-			else others[#others + 1] = record.name end
+			if not pets[record.name] then
+				if not givenAs and not record.owed then givenAs = record.name
+				else others[#others + 1] = record.name end
+			end
 		end
 		if givenAs then
 			TellLedger("Settled", givenAs, nil, { buffKey = pending.buffKey, inGroup = true, reason = "group",

@@ -37,7 +37,7 @@ _m(RULES, 'if has.about[key] then Collect(st, "gifts", key, "gifts") end', 'Coll
    "a service is one of the class's buffs", _BLESS)
 _m(RULES, 'if size >= 3 and not (group and group.class) then', "if size >= 3 then", "a class is a whole group", _BLESS)
 _WIDE = U + "one cast's width, and a whole group of three or more once a day"
-_m(RULES, "if Named(name) and not Mine(name) then out[#out + 1] = name end", "if Named(name) then out[#out + 1] = name end",
+_m(RULES, "if Named(name) and not Mine(name) and not pets[name] then", "if Named(name) and not pets[name] then",
    "you are one of those you reached", _WIDE)
 _m(RULES, "if st.metrics[metric] == value then st.metrics[metric] = before end", "local _ = before",
    "a refused cast stays the widest", _WIDE)
