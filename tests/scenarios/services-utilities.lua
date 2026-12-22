@@ -287,6 +287,23 @@ do
 end
 
 do
+	-- "neighborhood" and "interior": Blizzard's InstanceDifficulty.lua.
+	local scenario = "services-utilities: a service kept out of dungeons is still given in player housing"
+	scene(scenario, { flavour = "mainline", class = "SHAMAN", known = { 546 } }, function(ns)
+		enable(ns, "waterwalking")
+		ns.Courtesy.SetServiceSetting("waterwalking", "where", "outside")
+		hear(ns, "PARTY", "water walking pls", "Anna Aim", "party1")
+		for _, case in ipairs({ { "none", false, true }, { "neighborhood", true, true }, { "interior", true, true }, { "party", true, false } }) do
+			rawset(_G, "IsInInstance", function() return case[2], case[1] end)
+			Mock.advance(1)
+			if (entry(ns, "Anna Aim") ~= nil) ~= case[3] then
+				fail(scenario, ("in a place of kind %s it is %s"):format(case[1], case[3] and "not offered" or "offered"))
+			end
+		end
+	end)
+end
+
+do
 	local scenario = "services-utilities: outside-only services fail closed when the instance is unknown"
 	scene(scenario, { flavour = "camelot", class = "SHAMAN", known = { 546 }, bags = { [17058] = 1 } },
 		function(ns)

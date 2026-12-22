@@ -269,7 +269,7 @@ local SERVICE_KEYS = {
 	SpellKnown = true, SpellNameFor = true, TargetName = true,
 	UnitFullName = true, standingRequests = true, WindowLayout = true,
 	IsPlayerName = true, SavingMana = true, UnitHasMana = true, Courtesy = true,
-	ContextDecision = true, ContextTarget = true, caps = true,
+	ContextDecision = true, ContextTarget = true, caps = true, HousingKind = true,
 }
 local SERVICE_WRITES = { Courtesy = true }
 

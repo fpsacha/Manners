@@ -128,10 +128,17 @@ mutate("Modules/Services/Courtesy.lua",
        script=S)
 
 mutate("Modules/Services/Courtesy.lua",
-       "\treturn inside == false\n",
-       "\treturn inside ~= true\n",
+       "\treturn plain(inside) == false\n",
+       "\treturn plain(inside) ~= true\n",
        "services-utilities: unknown instance state is trusted as outdoors",
        expect="services-utilities: outside-only services fail closed when the instance is unknown",
+       script=S)
+
+mutate("Modules/Services/Courtesy.lua",
+       "\tif ns.HousingKind(plain(kind)) then return true end\n",
+       "",
+       "services-utilities: a housing neighbourhood is taken for a dungeon",
+       expect="services-utilities: a service kept out of dungeons is still given in player housing",
        script=S)
 
 FAR = "services-utilities: a summon is offered to a group member who is far away"

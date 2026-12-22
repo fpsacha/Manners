@@ -1031,9 +1031,11 @@ end
 
 local function InstanceAllowed(name)
 	if Courtesy.ServiceSetting(name, "where", "anywhere") ~= "outside" then return true end
-	local inside
-	if type(_G.IsInInstance) == "function" then inside = plain(_G.IsInInstance()) end
-	return inside == false
+	if type(_G.IsInInstance) ~= "function" then return false end
+	local inside, kind = _G.IsInInstance()
+	-- Player housing answers as an instance too, and is a place to meet people in.
+	if ns.HousingKind(plain(kind)) then return true end
+	return plain(inside) == false
 end
 
 -- The source, instance and switch policy is checked for every key in a mixed
