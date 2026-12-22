@@ -9662,12 +9662,16 @@ for _, order in ipairs({ "log first", "aura scan first" }) do
 			ns.ScanOwnBuffs()
 		end
 
+		-- The second source late, as the scan is while its baseline settles, and past the
+		-- ten seconds one person's buffs share a line for: only the claim keeps it to one.
 		Mock.printed = {}
 		if order == "log first" then
 			fromTheLog()
+			Mock.advance(11)
 			fromTheScan()
 		else
 			fromTheScan()
+			Mock.advance(11)
 			fromTheLog()
 		end
 
@@ -9728,8 +9732,10 @@ if ns then
 		fail(scenario, "the pair was announced " .. announced() .. " times")
 	end
 
-	-- Now the same person casts the same buff again, with no clock moved at
-	-- all. Nothing is left to suppress it, so it is a favour and is said.
+	-- Now the same person casts the same buff again, well inside the time a mark is
+	-- kept and past the ten seconds one person's buffs share a line for (LINE_BURST).
+	-- Nothing is left to suppress it, so it is a favour and is said.
+	Mock.advance(11)
 	wipe(ns.owed)
 	Mock.printed = {}
 	ns.addon:COMBAT_LOG_EVENT_UNFILTERED()

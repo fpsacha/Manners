@@ -859,6 +859,11 @@ do
 		if not first:find("was thanked twice", 1, true) or not first:find("/thank people who buff me", 1, true) then
 			fail(scenario, "two thanks for Anna and nothing said: " .. first)
 		end
+		-- By the name the window has for the page, not one typed into the line.
+		local page = ns.TabName("click.thankEmote")
+		if not first:find(page, 1, true) or first:find("What I say", 1, true) then
+			fail(scenario, "the line does not send you to " .. tostring(page) .. ": " .. first)
+		end
 		Mock.advance(20)
 		favour(ns, "nameplate2")
 		Mock.printed = {}

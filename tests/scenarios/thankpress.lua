@@ -38,6 +38,7 @@ local function with(scenario, opts, body)
 	table.sort(plates)
 	Mock.nameplates = plates
 	Mock.class = opts.class or "ROGUE"
+	if opts.unitClass then Mock.unitClass = opts.unitClass end
 	if opts.group then Mock.groupSize = opts.group end
 	if opts.held then Mock.held = opts.held end
 	emotes, whispers, place = {}, {}, false
@@ -604,8 +605,9 @@ do
 end
 
 do
+	-- A warrior in sight here and below: with one priest the thank would wait for her name.
 	local scenario = "thankpress: unseen, no line left out is said at the press"
-	with(scenario, { unseen = true, platesOff = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+	with(scenario, { unitClass = "WARRIOR", unseen = true, platesOff = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		local speech = ns.db.profile.speech
 		speech.enabled, speech.onlyWhenReturning, speech.channel = true, false, "SAY"
 		ns.db.profile.verbose = true
@@ -982,7 +984,7 @@ end
 
 do
 	local scenario = "thankpress: the full check-up names nobody for an unseen thank"
-	with(scenario, { unseen = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+	with(scenario, { unitClass = "WARRIOR", unseen = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		favour(ns, nil)
 		if #thanks(ns) ~= 1 then fail(scenario, "SKIPPED -- no thank waits") return end
 		local report = ns.FullReport()
@@ -1009,7 +1011,7 @@ end
 
 do
 	local scenario = "thankpress: unseen, two spells let go are both held back"
-	with(scenario, { unseen = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+	with(scenario, { unitClass = "WARRIOR", unseen = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		local int = ns.FindBuff("MAGE", "intellect")
 		local fort, intellect = fortitude(ns), ns.BUFF_BY_ID[10157] and 10157 or (int and int.ranks[1])
 		if not (intellect and ns.BUFF_BY_ID[intellect]) then fail(scenario, "SKIPPED -- no Arcane Intellect here") return end

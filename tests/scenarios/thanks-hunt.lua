@@ -264,7 +264,7 @@ do
 		favourFrom(ns, "nameplate2", spell, 9702)
 		-- Anna rides off: her nameplate goes to somebody else.
 		Mock.unitNames.nameplate1 = { "Zed", "Gone" }
-		Mock.runTimers(3)
+		-- As that pause ends, and not after a second one of Bo's own.
 		Mock.runTimers(3)
 		local log = ns.thankLog.skipped
 		if #emotes == 0 then

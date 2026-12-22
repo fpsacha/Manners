@@ -26,6 +26,20 @@ local playerGUID
 -- as it would have been had the walk been made there.
 local walkAfterFight = false
 
+-- How many more walks of your own buffs may be made for a fight that hid them (the list
+-- refused, or a spell withheld: Forever and retail withhold both): what landed in it is
+-- looked for as it ends, and again each tick until one reading is believed
+-- (ns.FlushOwnScan). 0 with nothing missed.
+local MISSED_TRIES = 30
+local missedInFight = 0
+
+-- The client saying plainly that auras are withheld now: in a fight, and on retail
+-- between the fights of a keystone or a match too. A walk could only be refused.
+local function AurasHidden()
+	local ask = _G.C_Secrets and _G.C_Secrets.ShouldAurasBeSecret
+	return type(ask) == "function" and plain(ask()) == true
+end
+
 -- The cast watch's counters, for /manners debug and the full check-up (the code is
 -- below, after ClaimFavour): `armed` where it listens at all, `seen` casts kept,
 -- `named` landings named from a cast, `late` of them after the window, `several`
@@ -67,29 +81,45 @@ do
 	local function Letter(b)
 		return b ~= nil and (b >= 128 or (b >= 65 and b <= 90) or (b >= 97 and b <= 122))
 	end
+	-- Hangul, Han and their punctuation, by a character's first byte (three bytes each
+	-- in UTF-8). Korean and Chinese write no space between a name and the word beside it
+	-- (EmotesTextData row 505, wago.tools, Forever 1.60.1.71542: koKR "당신은 %s에게 감사해
+	-- 합니다.", zhCN "你对%s表示感谢。"), so one of these beside a name ends it, and a word
+	-- of them is no surname. For a name in the same script that cannot be told, and the
+	-- whole name found is taken as theirs.
+	local function Wide(b)
+		return b ~= nil and b >= 226 and b <= 239
+	end
+	local function LetterBefore(text, at)
+		return Letter(text:byte(at - 1)) and not (at > 3 and Wide(text:byte(at - 3)))
+	end
+	local function LetterAfter(text, at)
+		return Letter(text:byte(at + 1)) and not Wide(text:byte(at + 1))
+	end
 	local function Names(text, name)
 		local short = ns.FirstName(name) or name
 		if short == "" then return false end
 		local function capitalBefore(at)
+			-- A plain space, never "%s": that can take a byte inside a character for one.
 			local last = at - 1
-			while last > 0 and text:sub(last, last):match("%s") do last = last - 1 end
+			while last > 0 and text:byte(last) == 32 do last = last - 1 end
 			local first = last
-			while first > 0 and not text:sub(first, first):match("%s") do first = first - 1 end
+			while first > 0 and text:byte(first) ~= 32 do first = first - 1 end
 			local b = text:byte(first + 1)
-			return first > 0 and b ~= nil and (b >= 128 or (b >= 65 and b <= 90))
+			return first > 0 and b ~= nil and ((b >= 128 and not Wide(b)) or (b >= 65 and b <= 90))
 		end
 		local from = 1
 		while true do
 			local s, e = text:find(short, from, true)
 			if not s then return false end
-			if not Letter(text:byte(s - 1)) and not Letter(text:byte(e + 1)) then
+			if not LetterBefore(text, s) and not LetterAfter(text, e) then
 				-- A dash introduces a realm; on Forever a capitalised word can
 				-- be a surname. Keep ordinary prose such as "Anna warmly".
 				local qualified = text:sub(e + 1, e + 1) == "-"
-					or (ns.caps.unitNameIsSurname and text:find("^ [A-Z\128-\255]", e + 1))
+					or (ns.caps.unitNameIsSurname and text:find("^ [A-Z\128-\225]", e + 1))
 				if not qualified and not capitalBefore(s) then return true end
 				if name ~= short and text:sub(s, s + #name - 1) == name
-					and not Letter(text:byte(s + #name)) then return true end
+					and not LetterAfter(text, s + #name - 1) then return true end
 			end
 			from = s + 1
 		end
@@ -173,8 +203,9 @@ do
 					:format(mine.token:lower(), mine.echoes, mine.named), mine.name)
 				if mine.named >= 2 and not warned then
 					warned = true
-					addon:Print(L["|cffffd100%s was thanked twice|r -- something besides Manners also thanks people who buff you. Switch one of them off (Manners: What I say, \"/thank people who buff me\")."]
-						:format(mine.name))
+					addon:Print(L["|cffffd100%s was thanked twice|r -- something besides Manners also thanks people who buff you. Switch one of them off: in Manners it is %s on %s."]
+						:format(mine.name, "|cffffd100" .. L["/thank people who buff me"] .. "|r",
+							"|cffffd100" .. ns.TabName("click.thankEmote") .. "|r"))
 				end
 				return
 			end
@@ -246,7 +277,10 @@ do
 		if plain(_G.UnitIsFeignDeath and _G.UnitIsFeignDeath("player")) == true then
 			return L["in a fight"]
 		end
-		local inside = Answer(_G.IsInInstance)
+		local answered, inside, kind = pcall(_G.IsInInstance)
+		if answered then inside, kind = plain(inside), plain(kind) else inside, kind = nil, nil end
+		-- Player housing is a place to meet people in, not a dungeon (Queue.lua, Inside).
+		if ns.HousingKind(kind) then inside = false end
 		-- A battleground or an arena has a switch of its own (Battle.lua, Thank
 		-- people there): somebody of your own team is thanked there, and
 		-- nobody else. The checks below still hold it where chat is held.
@@ -506,8 +540,9 @@ do
 	-- (Blocked): the giver may have ridden on, a fight begun or the nameplate
 	-- gone to somebody else, and then nothing goes and the skip says why. One
 	-- thank waits at a time; meanwhile every other favour is passed over as the
-	-- gap passes it, so a burst of buffs during the pause is one thank, not a
-	-- queue of them, and a second favour from the same person adds nothing.
+	-- gap passes it, the newest of them kept for later (Behind), so a burst of buffs
+	-- during the pause is two thanks at most, not a queue of them, and a second favour
+	-- from the same person adds nothing.
 	local PAUSE_MIN, PAUSE_MAX = 1, 3
 	-- The thank waiting out its pause, { name, at }, or nil. One whose timer
 	-- never came back (a guard only: C_Timer always calls) holds nothing once it
@@ -532,16 +567,19 @@ do
 		Send(seen, emote, whisper, unit, now)
 	end
 
-	-- What a thank that waited out its pause leaves behind it when it never
+	-- What a thank that waited out its pause leaves behind it. When it never
 	-- went (they rode off, a fight began, the whisper by name was refused):
 	-- the newest named favour passed over meanwhile, then the newest landing
 	-- with nobody behind it (ThankUnseen), each only while nothing has gone
-	-- since `sent`, so a burst is one thank, not none, and never two.
+	-- since `sent`. When it went, that named favour is asked again, and waits for
+	-- the gap after it as it would without the pause (ThankFavour, issue 124).
 	local PausedUnseen
 	local function Behind(mine, sent)
 		local behind = mine.behind
 		if behind and lastAt == sent then
 			ns.Guard("thank after a pause", Paused, behind.seen, behind.emote, behind.whisper)
+		elseif behind then
+			ns.Guard("thank after the gap", ThankFavour, behind.seen, behind.emote, behind.whisper)
 		end
 		local unseen = mine.unseen
 		if unseen and lastAt == sent then
@@ -605,8 +643,8 @@ do
 			if ns.thankLog.waiting == mine then ns.thankLog.waiting = nil end
 			local sent = lastAt
 			ns.Guard("thank after a pause", Paused, seen, emote, whisper)
-			-- Nothing went (they rode off, a fight began): the favour passed over
-			-- during the pause is thanked instead, so a burst is one thank, not none.
+			-- The favour passed over during the pause: thanked instead where nothing
+			-- went (they rode off, a fight began), else once the gap is over.
 			Behind(mine, sent)
 		end)
 	end
@@ -910,6 +948,7 @@ do
 		wipe(cw.casts) wipe(cw.waiting) cw.floor = GetTime() cw.epoch = cw.epoch + 1
 		wipe(cw.recent)
 		wipe(cw.claims)
+		cw.since = GetTime()
 		haveLastScan = false
 		auraScanPrimed = false
 		settleTries = 0
@@ -923,6 +962,17 @@ do
 		if not who then return false end
 		return (plain(UnitInParty and UnitInParty(who)) or plain(UnitInRaid and UnitInRaid(who))) and true
 			or false
+	end
+
+	-- Whether the whisper by name is on, for somebody no token holds (ThankByName).
+	local function ByName(db)
+		return db.prompt.thankUnseen == true and db.prompt.thankWhisper == true
+	end
+
+	-- Whether a favour's line in the combat log is read at all, where the client gives
+	-- one: for the debt, or for the whisper by name (ReadCombatLogFavour).
+	local function LogReads(db)
+		return db.sources.owed or ByName(db)
 	end
 
 	-- A class buff that landed with nobody to name, for the full check-up's
@@ -1037,9 +1087,18 @@ do
 		-- for it, but the trail keeps it, and the player is told why once
 		-- (Hints.lua, which says it only when the nameplates are the reason). Not for a
 		-- landing waiting on its window: the cast watch says it from Unmatched, so it is
-		-- said only when nobody was named.
-		if not source and ns.ALL_BUFF_IDS[key] and not seen.name and not seen.claimIgnored and not seen.awaitCast then
-			Unnamed(key, seen.unseen)
+		-- said only when nobody was named. Nor where the combat log reads it (LogReads):
+		-- that names a stranger no token reaches, for the debt, the line and the ask. A class
+		-- with nothing to give is told nothing by it, though (OweFavour), and no token means no
+		-- thank either unless it went by name: there the line about the nameplates is still due.
+		if not source and ns.ALL_BUFF_IDS[key]
+			and not seen.name and not seen.claimIgnored and not seen.awaitCast then
+			local db = addon.db.profile
+			if not (ns.combatLogArmed and LogReads(db)) then
+				Unnamed(key, seen.unseen)
+			elseif #ns.CastableBuffs() == 0 and not ByName(db) and ns.UnnamedBuffHint then
+				ns.UnnamedBuffHint(seen.unseen == true)
+			end
 		end
 		-- For /manners debug: a landing nobody could be named for (one waiting on its
 		-- window files its own fate, Unmatched; an NPC's is no favour; and where the
@@ -1139,9 +1198,11 @@ do
 	-- When the "buffed you" line was last said about each group member: a
 	-- warrior's three-minute shout lapses between pulls and lands again on the
 	-- next, a new favour each time, and the line came with every one. Once in
-	-- half an hour per member; nobody outside your group meets this. Capped as
-	-- ns.lastGave is.
+	-- half an hour per member. Somebody outside your group gets it at every favour,
+	-- but once for the two or three buffs a priest or a druid gives in a row
+	-- (LINE_BURST). Capped as ns.lastGave is.
 	local LINE_AGAIN = 1800
+	local LINE_BURST = 10
 	local lineAt, lineCount = {}, 0
 
 	-- Whether this favour is a buff back: somebody you buffed first returning
@@ -1231,6 +1292,24 @@ do
 		return true
 	end
 
+	-- Whether a rule of your own holds offers back from them now: a place (Offer nothing
+	-- in cities and inns, or in dungeons and raids; your team in a battleground), the mana
+	-- you keep, or Skip players below level. The debt stays and waits for the rule, as the
+	-- queue has it (Queue.lua, inTown and manaHoldsAsked; IsBuffableUnit), so no line may
+	-- promise the prompt meanwhile, and a whispered thank-you is due.
+	local function HeldHere(db, seen)
+		local f = db.filters
+		local place = ns.PlaceHold(GetTime())
+		-- "world" leaves passers-by alone and nobody else. Somebody you target or focus is
+		-- offered in any place, unless that switch says otherwise.
+		if place and place ~= "world" and (f.quietTargets == true
+			or (ns.UnitFullName("target") ~= seen.name and ns.UnitFullName("focus") ~= seen.name)) then
+			return true
+		end
+		if ns.SavingMana() and ns.ManaFloorKeeps(db) ~= "asked" then return true end
+		return type(seen.level) == "number" and seen.level < (tonumber(f.minLevel) or 1)
+	end
+
 	-- The debt a favour leaves, and the chat line about it, while People who buff
 	-- me is on (NoteFavour asks). `seen` comes from Sight and nothing is
 	-- re-derived from the aura here: by now the token may mean somebody else.
@@ -1272,11 +1351,11 @@ do
 		-- Whether a "buffed you" line is said here at all, asked once for both
 		-- kinds of favour: a raid's shouts at every pull are no more news than
 		-- its Fortitude.
-		local speak = db.verbose and not QuietHere()
-		if speak and seen.inGroup then
+		local speak, burst = db.verbose and not QuietHere(), false
+		if speak then
 			local now, last = GetTime(), lineAt[seen.name]
-			if last and now - last < LINE_AGAIN then
-				speak = false
+			if last and now - last < (seen.inGroup and LINE_AGAIN or LINE_BURST) then
+				speak, burst = false, now - last < LINE_BURST
 			else
 				if not last then
 					lineCount = lineCount + 1
@@ -1341,8 +1420,9 @@ do
 		Remember(seen, "owed")
 		-- Whether a line was said about it, in memory only: the queue's own
 		-- line, should it find them covered and let the favour go, follows one
-		-- that promised the prompt and nothing else (Queue.lua, LetGoCovered).
-		if speak then owed[seen.name].said = true end
+		-- that promised the prompt and nothing else (Queue.lua, LetGoCovered). The
+		-- line of a moment ago stands for this buff too.
+		if speak or burst then owed[seen.name].said = true end
 		-- Whether only a buff that reaches your own party could return it: asked
 		-- as if they were outside it, about classes rather than where they stand,
 		-- so the ledger's row stays true after they join or leave.
@@ -1373,6 +1453,9 @@ do
 				-- after the last fight, longer than a favour is kept by
 				-- default, so the return is a maybe, not a promise.
 				addon:Print(L["|cff80ff80%s buffed you|r -- they are flagged for PvP, and buffing them would flag you, so returning it is offered only if their flag drops before the favour runs out"]
+					:format(seen.name))
+			elseif reachable and HeldHere(db, seen) then
+				addon:Print(L["|cff80ff80%s buffed you|r -- your own settings hold offers back for now, so returning it is offered only if that changes before the favour runs out"]
 					:format(seen.name))
 			elseif snoozeEnds then
 				addon:Print(L["|cff80ff80%s buffed you|r -- the prompt is snoozed %s, so returning it is offered only if the snooze ends before the favour runs out"]
@@ -1413,9 +1496,10 @@ do
 	-- Whether something of yours goes back to them now: a debt the queue can
 	-- offer where they stand, asked as OweFavour's line asks it. Not one kept
 	-- only for if they join your group (a warrior's shout to a stranger), held
-	-- by a buff for one target that is on somebody else, or by a PvP flag.
-	local function GoesBack(seen)
-		if owed[seen.name] == nil then return false end
+	-- by a buff for one target that is on somebody else, by a rule of your own
+	-- (HeldHere), or by a PvP flag.
+	local function GoesBack(db, seen)
+		if owed[seen.name] == nil or HeldHere(db, seen) then return false end
 		judging = seen.name
 		local hasMana = seen.hasMana
 		if hasMana == nil and seen.class then hasMana = MANA_CLASSES[seen.class] == true end
@@ -1472,6 +1556,12 @@ do
 			seen.ignoredCaster = true
 			return
 		end
+		-- One player in sight could have cast it: the cast watch is about to name them, or
+		-- to find them on your ignore list, so the thank waits for that (ThankLate).
+		if seen.awaitCast and not seen.decided and seen.candidateCount == 1 and not seen.candidateAmbiguous then
+			seen.nobodyLater = true
+			return
+		end
 		-- ThankUnseen marks `seen.thankedNobody` where a thank to nobody went, was
 		-- parked or was queued behind a pause, so a caster the cast watch names after
 		-- the window is not thanked a second time (NoteFavour, noThank), and is
@@ -1488,11 +1578,23 @@ do
 	-- never doubled; and a whisper that went keeps the scan's reading of the
 	-- same landing, with nobody in it, from thanking again (unseenAt).
 	local function ThankByName(db, seen)
-		if not (db.prompt.thankUnseen == true and db.prompt.thankWhisper == true) then return end
+		if not ByName(db) then return end
 		if type(seen.name) ~= "string" or ns.UnitFor(seen.name) then return end
-		if Shout(seen.key) or GoesBack(seen) then return end
+		if Shout(seen.key) or GoesBack(db, seen) then return end
 		seen.byName = true
 		ns.Guard("thank emote", ThankFavour, seen, false, true)
+	end
+
+	-- The thank ThankNobody held for a name, once the landing is decided and no name can
+	-- be thanked: nobody was named, or no token holds them any more. Under the rules of the
+	-- moment the buff landed, a fight's included.
+	local function ThankLate(seen)
+		if not seen.nobodyLater then return end
+		seen.nobodyLater = nil
+		local was = walkAfterFight
+		walkAfterFight = seen.afterFight or was
+		ThankNobody(seen)
+		walkAfterFight = was
 	end
 
 	-- One favour, filed against the person who was holding the token when the aura
@@ -1543,7 +1645,7 @@ do
 		-- of yours is owed them (a warrior, a class with nothing for them, or
 		-- People who buff me off), or a debt that cannot go back to them now
 		-- (GoesBack). A favour you return is thanked by that.
-		local whisper = db.prompt.thankWhisper == true and not GoesBack(seen)
+		local whisper = db.prompt.thankWhisper == true and not GoesBack(db, seen)
 		if db.prompt.thankEmote or whisper then
 			ns.Guard("thank emote", ThankFavour, seen, db.prompt.thankEmote == true, whisper)
 		end
@@ -1916,6 +2018,7 @@ do
 					seen.nobodyCancelled = true
 					seen.thankedNobody = nil
 				end
+				if not ns.UnitFor(seen.name, seen.unit) then ThankLate(seen) end
 				seen.noThank = seen.thankedNobody
 				seen.filed = true
 				-- Replayed as it was the moment it landed, as Decide does: a favour
@@ -2069,6 +2172,7 @@ do
 			-- leaves both to here for a landing that waited on its window).
 			Unnamed(seen.key, seen.unseen)
 			if ns.UnmatchedBuffHint then ns.UnmatchedBuffHint(why, seen) end
+			ThankLate(seen)
 		end
 
 		-- The window has closed: one decision, seeing every cast in it.
@@ -2152,11 +2256,9 @@ do
 					seen.nobodyCancelled = true
 					seen.thankedNobody = nil
 				end
-				-- Unless they were only remembered and no token holds them now: no thank
-				-- can name them, so the thank to nobody still goes.
-				if seen.nobodyCancelled and hit.remembered and not ns.UnitFor(caster.name, caster.unit) then
-					seen.nobodyCancelled, seen.thankedNobody = nil, true
-				end
+				-- Only remembered, or gone since, with no token to thank them at: the thank
+				-- held for the name goes at nobody.
+				if not ns.UnitFor(caster.name, caster.unit) then ThankLate(seen) end
 				seen.noThank = seen.thankedNobody
 				local stat = ns.castWatch
 				stat.named = stat.named + 1
@@ -2490,6 +2592,17 @@ do
 		ns.Trail("favour", ("a new buff on you (spell %s) from another player is not a class buff, so it is no favour (Only class buffs count as favours is on)"):format(tostring(id)))
 	end
 
+	-- Whether a buff was on you before the last loading screen, login or /reload, by its
+	-- own timer: the end less the length is when it landed. The client can hand your
+	-- buffs over seconds late, after two empty readings have agreed, and everything in
+	-- that list then reads as new. One without a timer cannot be told. A second of slack:
+	-- the timer comes from the server.
+	local function Carried(aura, ends)
+		local length = plain(aura.duration)
+		return cw.since ~= nil and type(ends) == "number" and type(length) == "number"
+			and ends > 0 and length > 0 and ends - length < cw.since - 1
+	end
+
 	-- `asked` is UNIT_AURA out of a fight, where a change to your auras walks at
 	-- once; the walk a fight's changes left due (ns.FlushOwnScan) is theirs too.
 	-- A login's walk and the settle timer's ask for none.
@@ -2538,6 +2651,7 @@ do
 		local refused = false  -- a slot said outright that it would not answer
 		local silence = false  -- a slot handed back nothing, with the walk still going
 		local hole = false     -- ...and an aura was found behind it
+		local blind = false    -- an aura was read with its spell withheld
 		-- The instance ids the baseline has not filed, judged after the walk once
 		-- the scan is known to be believable. Fresh each time, unlike `present`,
 		-- because NoteFavour can re-enter the scan while this is walked; allocated
@@ -2568,6 +2682,7 @@ do
 				if instanceId then
 					-- The spell is half of the aura's identity, not only a filter.
 					local spellId = plain(aura.spellId)
+					if spellId == nil then blind = true end
 					-- A spell withheld keeps the identity the aura was filed
 					-- under: filed as `true` in a fight, the real id afterwards
 					-- read as a new aura, and the buff as a new favour. One first
@@ -2600,11 +2715,14 @@ do
 						-- in no family (retail's paladin auras, a druid's
 						-- Leader of the Pack) are NOT_FAVOUR_IDS. An Earth
 						-- Shield cast on you is no aura (Buffs.lua, IsOwnAura).
-						if watching and spellId and not ns.IsOwnAura(spellId)
+						-- And one you already had before the loading screen is
+						-- filed below with nobody behind it (Carried).
+						local judged = watching and spellId and not Carried(aura, expires)
+						if judged and not ns.IsOwnAura(spellId)
 							and not ns.NOT_FAVOUR_IDS[spellId]
 							and (not classOnly or ns.ALL_BUFF_IDS[spellId]) then
 							Sight(instanceId, key, aura)
-						elseif watching and spellId and classOnly then
+						elseif judged and classOnly then
 							NotClassBuff(spellId, aura)
 						end
 					end
@@ -2630,6 +2748,17 @@ do
 		-- Recorded either way, including the clear, for /manners debug.
 		scan.read, scan.held, scan.doubt = read, held, doubt
 		scan.primed = auraScanPrimed
+
+		-- A fight that hides what is on you hides a favour with it: marked, so the walk
+		-- is made again once it is over (ns.FlushOwnScan), not at the next change to your
+		-- own buffs, which may be minutes off. Settled by a reading out of the fight that
+		-- is believed, and by nothing left to read (you died in it).
+		if InCombatLockdown() then
+			if doubt or blind then missedInFight = MISSED_TRIES end
+		elseif primed and (not doubt or doubt == "empty") and not ((blind or doubt) and AurasHidden()) then
+			missedInFight = 0
+		end
+
 		if doubt then
 			-- A doubted reading settles nothing, so an unsettled baseline asks for
 			-- another reading rather than waiting on the client.
@@ -2788,9 +2917,7 @@ do
 		-- Thank them even when I can't see who it was on beside it.
 		local db = addon.db and addon.db.profile
 		if not db or not db.enabled then return end
-		if not db.sources.owed and not (db.prompt.thankUnseen == true and db.prompt.thankWhisper == true) then
-			return
-		end
+		if not LogReads(db) then return end
 
 		spellId = plain(spellId)
 		if spellId == nil then return end
@@ -2816,13 +2943,23 @@ do
 		-- this source has where Sight has a token; ahead of the claim, so the
 		-- scan, which drops them too, is not left a mark to consume.
 		if ns.Ignored(full, sourceGUID) then return end
-		if not full then return end
+		-- Nobody the client can name: whoever gave the last one did not give this (Ask.lua, GiverOf).
+		if not full then return ns.AskNoteGiver and ns.AskNoteGiver(nil, spellId) end
 
 		if not ClaimFavour(full, spellId) then return end
 		ns.logScan.noted = ns.logScan.noted + 1
 		-- The shape Sight produces, so NoteFavour has one kind of record; with
 		-- no token in it, it is never thanked from here.
-		NoteFavour({ key = spellId, name = full, guid = sourceGUID, class = plain(class) }, true)
+		local seen = { key = spellId, name = full, guid = sourceGUID, class = plain(class) }
+		-- What a token that holds them says all the same (a nameplate, your target): their
+		-- PvP flag and level, which the line about the favour has to know (OweFavour).
+		local unit = ns.UnitFor(full)
+		if unit then
+			local level = plain(UnitLevel(unit))
+			seen.level = type(level) == "number" and level >= 1 and level or nil
+			seen.pvp = ns.PvPFlag(unit)
+		end
+		NoteFavour(seen, true)
 	end
 
 	function addon:COMBAT_LOG_EVENT_UNFILTERED()
@@ -2848,14 +2985,21 @@ ns.ownScanDue = false
 
 -- The walk a fight's aura events left due, made now: on the tick (Core.lua,
 -- TickBody), ahead of what Automatic remembers and the repaint, and when the
--- fight ends, ahead of the repaint that takes the combat hold off.
+-- fight ends, ahead of the repaint that takes the combat hold off. And the walk for
+-- what a fight hid (missedInFight), once it is over and the client lets go of it.
 function ns.FlushOwnScan()
-	if not ns.ownScanDue then return end
+	-- Every tick comes here: an idle one asks the client nothing.
+	if not ns.ownScanDue and missedInFight == 0 then return end
+	local fighting = InCombatLockdown()
+	if not ns.ownScanDue then
+		if fighting or AurasHidden() then return end
+		missedInFight = missedInFight - 1
+	end
 	-- Only a fight marks the walk due, or the secret aura events a keystone or a
 	-- PvP match sends between its fights (UNIT_AURA, below), so out of lockdown
 	-- this is a fight's end or a lull in one of those, and what the walk finds
 	-- is kept as quiet as the fight's (walkAfterFight, above).
-	walkAfterFight = not InCombatLockdown()
+	walkAfterFight = not fighting
 	ns.Guard("ScanOwnBuffs", ns.ScanOwnBuffs)
 	walkAfterFight = false
 end
@@ -2884,6 +3028,10 @@ function addon:UNIT_AURA(_, unit, info)
 			-- interval, 0.4 s by default), so a burst costs one. A favour that lands in
 			-- the fight is said up to that much later, and filed all the same.
 			ns.ownScanDue = true
+		elseif missedInFight > 0 then
+			-- Your buffs not read since the fight: what this finds may have landed in it.
+			ns.ownScanDue = true
+			ns.FlushOwnScan()
 		else
 			-- Out of a fight at once: the events are few, and a favour's line
 			-- comes as the buff lands. Asked for by this change, so counted.

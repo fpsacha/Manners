@@ -264,8 +264,8 @@ mutate("Favours.lua",
        expect="thank-unseen: classic: a stranger the log names and no token holds is whispered by name", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not db.sources.owed and not (db.prompt.thankUnseen == true and db.prompt.thankWhisper == true) then\n",
-       "\t\tif not db.sources.owed then\n",
+       "\t\treturn db.sources.owed or ByName(db)\n",
+       "\t\treturn db.sources.owed\n",
        "thank-unseen: classic: the log read only for People who buff me",
        expect="thank-unseen: classic: a stranger the log names and no token holds is whispered by name", script=S)
 
@@ -290,13 +290,13 @@ mutate("Speech.lua",
        expect="thank-unseen: classic: a stranger the log names and no token holds is whispered by name", script=S)
 
 mutate("Favours.lua",
-       "\t\tif not (db.prompt.thankUnseen == true and db.prompt.thankWhisper == true) then return end\n",
+       "\t\tif not ByName(db) then return end\n",
        "\t\tif not (db.prompt.thankWhisper == true) then return end\n",
        "thank-unseen: classic: whispered by name with the switch off",
        expect="thank-unseen: classic: off, the log whispers nobody", script=S)
 
 mutate("Favours.lua",
-       "\t\tif Shout(seen.key) or GoesBack(seen) then return end\n",
+       "\t\tif Shout(seen.key) or GoesBack(db, seen) then return end\n",
        "\t\tif Shout(seen.key) then return end\n",
        "thank-unseen: classic: a favour you return whispered too",
        expect="thank-unseen: classic: somebody you will buff back is not whispered", script=S)

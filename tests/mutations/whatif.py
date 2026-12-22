@@ -145,14 +145,14 @@ mutate("Core.lua",
        expect="wearing your Might with forty minutes left, was offered", script=S)
 
 mutate("Favours.lua",
-       "\t\tif speak and seen.inGroup then\n",
-       "\t\tif false then\n",
+       "\t\t\tif last and now - last < (seen.inGroup and LINE_AGAIN or LINE_BURST) then\n",
+       "\t\t\tif last and now - last < LINE_BURST then\n",
        "whatif: a line at every lapsed shout",
        expect="\"buffed you\" lines", script=S)
 
 mutate("Favours.lua",
-       "\t\tif speak and seen.inGroup then\n",
-       "\t\tif speak then\n",
+       "\t\t\tif last and now - last < (seen.inGroup and LINE_AGAIN or LINE_BURST) then\n",
+       "\t\t\tif last and now - last < LINE_AGAIN then\n",
        "whatif: a stranger's line held for half an hour",
        expect="two favours from a stranger seven minutes apart", script=S)
 
@@ -211,8 +211,8 @@ mutate("Queue.lua",
 # --- a party aura with heals counted (Favours.lua) ---
 
 mutate("Favours.lua",
-       "\t\t\t\t\t\tif watching and spellId and not ns.IsOwnAura(spellId)\n",
-       "\t\t\t\t\t\tif watching and spellId\n",
+       "\t\t\t\t\t\tif judged and not ns.IsOwnAura(spellId)\n",
+       "\t\t\t\t\t\tif judged\n",
        "whatif: a party aura taken for a favour",
        expect="a paladin's aura and a hunter's aspect and Trueshot with heals counted", script=S)
 

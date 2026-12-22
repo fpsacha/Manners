@@ -267,6 +267,8 @@ for _, case in ipairs({
 		end
 		wipe(ns.owed)
 		Mock.printed = {}
+		-- Past the ten seconds one passer-by's buffs share a line for.
+		Mock.advance(20)
 
 		Mock.inCombat = true
 		withholding(case.fields)
