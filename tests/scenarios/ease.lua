@@ -1043,7 +1043,7 @@ do
 
 		-- Nothing about speech in the string: nothing kept, nothing said.
 		ok, message = ns.ImportSettings(signed("prompt.width=240"))
-		if tostring(message):find("kept as you had it", 1, true) then
+		if tostring(message):find("stays as you had it", 1, true) then
 			fail(scenario, "a string with no words in it was said to have had some kept: "
 				.. tostring(message))
 		end
