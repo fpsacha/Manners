@@ -69,6 +69,19 @@ UNSEEN_DEFENCES = {"Vanish": "ROGUE"}
 # Forbearance and Weakened Soul. A spell's own text names the one it meets
 # ("$25771d", its length, Spell.Description_lang).
 LOCKOUTS = (25771, 6788)
+# What lets one spell through its lockout: a talent you know (Light's Revocation) or an
+# aura on you (Divine Insight). By the lowest rank of the spell.
+LOCK_FREE = {642: 146956}
+LOCK_BUFF = {17: 123266}
+# The talents that take seconds off one, by their effect on how long a spell lasts (aura
+# 107, 1; Sacred Duty's other is a cooldown's): Sacred Duty and Holy Reprieve.
+LOCK_SHORTER = {25771: (1224697, 469445)}
+# The heals that take time off Weakened Soul on the one they land on: Divine Grace all of
+# it; those Renewed Hope names what its second effect says (Classic Era's has none).
+SOUL = 6788
+SOUL_ENDED_BY = ("Divine Grace",)
+RENEWED_HOPE = 425280
+RENEWED_HEALS = ("Flash Heal", "Lesser Heal", "Heal", "Greater Heal", "Penance")
 # How long the prompt itself takes a hidden aura to be on you after your own cast
 # (MomentsSense.lua, HELD_SECONDS): a shorter one is written down.
 HELD_SECONDS = 30
@@ -281,12 +294,51 @@ def action_rows(flavour, cache, sister=None):
         return max([0] + [num(family.get("ChargeRecoveryTime")) for row in categories.get(spell, ())
                           for family in families.get(num(row.get("ChargeCategory")), ())])
 
+    def names_lock(spell, aura):
+        """Whether the spell is this client's and its text speaks of the lockout: an id
+        may be another spell, or an empty one, on another."""
+        return spell in names and any(names[aura] in (row.get("Description_lang") or "")
+                                      for row in texts.get(spell, ()))
+
+    def cut(spell, kind):
+        """The seconds an effect of a talent takes off (counted in milliseconds), of the
+        effects with this (aura, misc)."""
+        return max([0] + [-value / 1000 for effect in client.effects.get(spell, ())
+                          if (num(effect.get("aura")), num(effect.get("misc0"))) == kind
+                          for value in (effect.get("base") or 0, effect.get("basef") or 0) if value <= -1000])
+
+    def cast_by_name(wanted):
+        """The spells of those names a skill line teaches, without what they trigger
+        (Penance's bolts cost nothing and wait for nothing)."""
+        return sorted(spell for spell in client.sla if names.get(spell) in wanted
+                      and (powers.get(spell) or cooldowns.get(spell)))
+
     def lockout(ranks):
-        """The aura every rank's own text says forbids it, or None."""
+        """The aura every rank's own text says forbids it, with what lets the spell
+        through or ends the aura early on this client, or None."""
         for aura in LOCKOUTS:
-            if ranks and all(any("$%dd" % aura in (row.get("Description_lang") or "")
-                                 for row in texts.get(spell, ())) for spell in ranks):
-                return {"aura": aura, "seconds": seconds(aura)}
+            if not (ranks and all(any("$%dd" % aura in (row.get("Description_lang") or "")
+                                      for row in texts.get(spell, ())) for spell in ranks)):
+                continue
+            lock = {"aura": aura, "seconds": seconds(aura)}
+            free, buff = LOCK_FREE.get(min(ranks)), LOCK_BUFF.get(min(ranks))
+            if names_lock(free, aura):
+                lock["free"] = free
+            if names_lock(buff, aura):
+                lock["buff"] = buff
+            shorter = {talent: cut(talent, (107, 1)) for talent in LOCK_SHORTER.get(aura, ())
+                       if names_lock(talent, aura)}
+            if shorter:
+                lock["shorter"] = shorter
+            eased = []
+            if aura == SOUL and cast_by_name(SOUL_ENDED_BY):
+                eased.append({"ranks": cast_by_name(SOUL_ENDED_BY), "seconds": seconds(aura)})
+            if aura == SOUL and cut(RENEWED_HOPE, (4, 0)):
+                eased.append({"known": RENEWED_HOPE, "ranks": cast_by_name(RENEWED_HEALS),
+                              "seconds": cut(RENEWED_HOPE, (4, 0))})
+            if eased:
+                lock["eased"] = eased
+            return lock
         return None
 
     # The spells a class is taught, by the wait they share.
@@ -419,7 +471,8 @@ def lua(value, depth=0):
             return "{}"
         parts = []
         for key in sorted(value):
-            parts.append(("%s = %s" % (key, lua(value[key], depth + 1))))
+            name = key if isinstance(key, str) else "[%d]" % key
+            parts.append(("%s = %s" % (name, lua(value[key], depth + 1))))
         return "{ " + ", ".join(parts) + " }"
     raise TypeError(type(value))
 

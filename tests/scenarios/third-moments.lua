@@ -11,12 +11,13 @@ local fail, load, drive = H.fail, H.load, H.drive
 
 local GLOBALS = { "type", "PlaySound", "IsFalling", "UnitExists", "UnitCanAssist", "UnitCanAttack", "UnitIsDeadOrGhost",
 	"UnitIsUnit", "UnitInParty", "UnitInRaid", "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "UnitPowerPercent",
-	"UnitCastingInfo", "UnitChannelInfo", "UnitIsPlayer", "UnitGUID", "C_CurveUtil", "C_Spell", "C_UnitAuras", "C_Secrets",
+	"UnitCastingInfo", "UnitChannelInfo", "UnitIsPlayer", "UnitGUID", "UnitName", "C_CurveUtil", "C_Spell", "C_UnitAuras", "C_Secrets",
 	"Enum", "GetNumGlyphSockets", "GetGlyphSocketInfo", "GameTooltip" }
 
 -- A character of `o.class` who knows `o.known` on `o.flavour`, in a world the
 -- scenario sets: w.hp and w.targetHp (shares of 100), w.target ("friend", "enemy",
--- "me"; nil is none), w.group (the target is in it), w.casting, w.hideHealth,
+-- "me"; nil is none), w.who (the friend's name; "Mage" and "Druid" are your party),
+-- w.group (the target is in it), w.casting, w.hideHealth,
 -- w.hideAuras (an aura read answers nothing and the client calls every aura
 -- secret), w.auras[unit][id], w.cd[id] (a cooldown record), w.sounds (what
 -- PlaySound was handed). body(ns, w).
@@ -33,7 +34,7 @@ local function run(scenario, o, body)
 	local saved = {}
 	for _, name in ipairs(GLOBALS) do saved[name] = rawget(_G, name) end
 	local savedName, realType = ns.SpellNameFor, type
-	local w = { hp = 100, targetHp = 100, group = true, auras = { player = {}, target = {} }, cd = {}, sounds = {} }
+	local w = { hp = 100, targetHp = 100, group = true, who = "Mage", party = { "Mage", "Druid" }, auras = { player = {}, target = {} }, cd = {}, sounds = {} }
 	-- The mock names many spells alike, which would make one row of several.
 	ns.SpellNameFor = function(id) return "Spell " .. tostring(id) end
 	local ok, err = pcall(function()
@@ -51,6 +52,19 @@ local function run(scenario, o, body)
 		rawset(_G, "UnitIsUnit", function(a, b)
 			if a == b then return true end
 			return w.target == "me" and ((a == "target" and b == "player") or (a == "player" and b == "target"))
+		end)
+		-- Anybody's name, with the surname Forever adds; a mob's is hidden there.
+		rawset(_G, "UnitName", function(unit)
+			if unit == "player" or (unit == "target" and w.target == "me") then return saved.UnitName("player") end
+			if unit == "target" and w.target == "enemy" then return secret, secret end
+			local name = unit == "target" and w.target == "friend" and w.who
+				or w.party[tonumber(tostring(unit):match("^party(%d)$"))]
+			if name then return name, ns.Flavour.flavour == "camelot" and "Smith" or nil end
+		end)
+		rawset(_G, "UnitGUID", function(unit)
+			if unit == "target" and w.target == "enemy" then return secret end
+			local name = UnitName(unit)
+			return name and "Player-1-" .. name
 		end)
 		rawset(_G, "UnitInParty", function(unit) return unit == "target" and w.group == true end)
 		rawset(_G, "UnitInRaid", function() return nil end)
@@ -111,8 +125,20 @@ local function run(scenario, o, body)
 			ns.addon:PLAYER_REGEN_ENABLED()
 		end
 		w.event = function(...) Mock.deliver(ns.Moments:Frame(), ...) end
-		w.cast = function(id)
-			w.event("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-guid", id)
+		-- A cast of yours, told as the game does: sent at somebody by name (`to`, else
+		-- your target or yourself; false, and the game says nothing of it), then done.
+		local casts = 0
+		w.cast = function(id, to)
+			casts = casts + 1
+			local guid = "cast-" .. casts
+			if to == nil then to = w.target == "friend" and w.who or (UnitName("player")) end
+			if to then w.event("UNIT_SPELLCAST_SENT", "player", to, guid, id) end
+			w.event("UNIT_SPELLCAST_SUCCEEDED", "player", guid, id)
+			w.look()
+		end
+		w.aim = function(target, who)
+			w.target, w.who = target, who or w.who
+			w.event("PLAYER_TARGET_CHANGED")
 			w.look()
 		end
 		-- The client hides health from addons: the numbers are secret, and the
@@ -563,9 +589,12 @@ do
 		w.cast(10901)
 		w.look(5)
 		if slot.state ~= "dark" then fail(scenario, "hidden, five seconds after your own shield it is " .. state(slot)) end
-		w.event("PLAYER_TARGET_CHANGED")
-		w.look()
+		w.aim("friend", "Druid")
 		if slot.state ~= "lit" then fail(scenario, "for another friend it is " .. state(slot)) end
+		w.aim("friend", "Mage")
+		if slot.state ~= "dark" then fail(scenario, "back at the one you shielded it is " .. state(slot)) end
+		w.look(10)
+		if slot.state ~= "lit" then fail(scenario, "Weakened Soul over, back at them it is " .. state(slot)) end
 		w.release()
 	end)
 	run(scenario, { class = "PRIEST", known = { 10901 } }, function(ns, w)
@@ -608,8 +637,9 @@ do
 end
 
 do
-	-- Off Forever a macro may aim at somebody else than your target: a cast that no
-	-- press of the card made says nothing of the target you have.
+	-- Whom a spell went to is the name the game sent it with, never your target: a macro, a
+	-- raid frame or "/target ... /targetlasttarget" gives it to somebody else. A cast it
+	-- names nobody for counts when the card was pressed.
 	local scenario = "third-moments: a cast that may have gone elsewhere forbids nothing for your target"
 	run(scenario, { flavour = "mainline", class = "PALADIN", known = { 633, 1022 } }, function(ns, w)
 		local hands = "combat-target_heal-lay-on-hands"
@@ -617,15 +647,152 @@ do
 		w.hideAuras, w.target, w.targetHp = true, "friend", 10
 		w.pull()
 		local blessing = w.slot(BLESSING)
-		w.cast(633)
-		if ns.Sense.nolockout(blessing, GetTime()) ~= "yes" then
-			fail(scenario, "Lay on Hands, on nobody knows whom, forbids Blessing of Protection for your target")
-		end
+		local function free() return ns.Sense.nolockout(blessing, GetTime()) end
+		w.cast(633, "Druid")
+		if free() ~= "yes" then fail(scenario, "Lay on Hands on the druid forbids Blessing of Protection for the mage") end
+		w.aim("friend", "Druid")
+		if free() ~= "no" then fail(scenario, "the druid, who had Lay on Hands, is offered Blessing of Protection") end
+		w.aim("friend", "Mage")
+		w.cast(633, "")
+		w.cast(633, false)
+		if free() ~= "yes" then fail(scenario, "Lay on Hands, on nobody knows whom, forbids it for your target") end
 		w.slot(hands).waitUntil = GetTime() + 1
-		w.cast(633)
-		if ns.Sense.nolockout(blessing, GetTime()) ~= "no" then
-			fail(scenario, "Lay on Hands pressed on the card leaves Blessing of Protection to be refused")
+		w.cast(633, false)
+		if free() ~= "no" then fail(scenario, "Lay on Hands pressed on the card leaves Blessing of Protection to be refused") end
+		w.release()
+	end)
+end
+
+do
+	-- Forever: "/target Mage", "/cast Blessing of Protection", "/targetlasttarget", or a
+	-- click on a raid frame. The mob is your target when the cast is told.
+	local scenario = "third-moments: a blessing you give somebody else leaves your own Divine Shield alone"
+	run(scenario, { class = "PALADIN", known = { 642, 1022 } }, function(ns, w)
+		w.on(SHIELD)
+		w.hideAuras, w.target, w.hp = true, "enemy", 10
+		w.pull()
+		local shield = w.slot(SHIELD)
+		if shield.state ~= "lit" then fail(scenario, "before it, Divine Shield is " .. state(shield)) return end
+		w.cast(1022, "Mage")
+		if shield.state ~= "lit" then fail(scenario, "after a blessing on the mage it is " .. state(shield)) end
+		w.cast(1022, "Mage Smith")
+		if shield.state ~= "lit" then fail(scenario, "after one on the mage by the whole name it is " .. state(shield)) end
+		w.cast(1022, "Mort Defrette")
+		if shield.state ~= "dark" then fail(scenario, "after a blessing on yourself it is " .. state(shield)) end
+		w.release()
+	end)
+end
+
+do
+	-- Shielded on the way in, and somebody else is your target as the fight begins.
+	local scenario = "third-moments: a shield given before the pull is remembered for the one who got it"
+	run(scenario, { class = "PRIEST", known = { 10901 } }, function(ns, w)
+		w.on(WARD)
+		w.hideAuras, w.target, w.targetHp = true, "friend", 10
+		w.cast(10901)
+		w.target, w.who = "friend", "Druid"
+		w.look(5)
+		w.pull()
+		local slot = w.slot(WARD)
+		if slot.state ~= "lit" then fail(scenario, "for the druid, who had none, it is " .. state(slot)) end
+		w.aim("friend", "Mage")
+		if slot.state ~= "dark" then fail(scenario, "for the mage, shielded five seconds ago, it is " .. state(slot)) end
+		w.release()
+	end)
+end
+
+do
+	-- Mists 5.5.4.71317, 123266: "Your next Power Word: Shield both ignores and will not
+	-- cause the Weakened Soul effect". Retail 12.1.7.71586, 146956: "Divine Shield may now
+	-- be cast while Forbearance is active".
+	local scenario = "third-moments: a talent that lets a spell through its lockout keeps the card"
+	run(scenario, { flavour = "mists", class = "PRIEST", known = { 17 } }, function(ns, w)
+		w.on(WARD)
+		w.target, w.targetHp = "friend", 10
+		w.auras.target[6788] = true
+		w.pull()
+		local slot = w.slot(WARD)
+		if slot.state ~= "dark" then fail(scenario, "under Weakened Soul the shield is " .. state(slot)) end
+		w.auras.player[123266] = true
+		w.look(1)
+		if slot.state ~= "lit" then fail(scenario, "with Divine Insight up it is " .. state(slot)) end
+		w.release()
+	end)
+	for _, talent in ipairs({ false, 146956 }) do
+		run(scenario, { flavour = "mainline", class = "PALADIN", known = { 642, 1022, talent or 642 } }, function(ns, w)
+			local own = "combat-self_heal-divine-shield"
+			w.on(own, BLESSING)
+			w.hideAuras, w.target, w.hp, w.targetHp = true, "me", 10, 10
+			w.pull()
+			w.cast(1022)
+			w.look(3)
+			local shield, blessing = w.slot(own), w.slot(BLESSING)
+			if (shield.state == "lit") ~= (talent ~= false) then
+				fail(scenario, "under Forbearance, " .. (talent and "with" or "without") .. " the talent, Divine Shield is " .. state(shield))
+			end
+			if ns.Sense.nolockout(blessing, GetTime()) ~= "no" then
+				fail(scenario, "Blessing of Protection, which no talent lets through, is offered under Forbearance")
+			end
+			w.release()
+		end)
+	end
+end
+
+do
+	-- Where the aura is hidden its length is all there is to go by. Forever 1.60.1.71542:
+	-- Sacred Duty 1224697, Divine Grace, Renewed Hope 425280; retail 12.1.7.71586: Holy
+	-- Reprieve 469445, Frost Conditioning 1250315 (SpellEffect: 10, 10, 10 and 5 seconds).
+	local scenario = "third-moments: a lockout your own talents and heals cut short ends when it does"
+	for _, o in ipairs({ { "camelot", "PALADIN", 642, BULWARK, 1311015, 1224697, 60 },
+		{ "mainline", "PALADIN", 1022, "combat-self_heal-divine-shield", 642, 469445, 30 },
+		{ "mainline", "MAGE", 45438, "iceblock", 45438, 1250315, 30 } }) do
+		for _, talent in ipairs({ false, o[6] }) do
+			run(scenario, { flavour = o[1], class = o[2], known = { o[3], o[5], talent or o[3] } }, function(ns, w)
+				w.on(o[4])
+				w.hideAuras, w.target, w.hp = true, "me", 10
+				w.pull()
+				w.cast(o[3])
+				local slot, at = w.slot(o[4]), GetTime()
+				local function free() return ns.Sense.nolockout(slot, GetTime()) end
+				Mock.advance(o[7] - 11)
+				if free() ~= "no" then fail(scenario, ("%s is free %d s after %d"):format(o[4], GetTime() - at, o[3])) end
+				Mock.advance(2)
+				if (free() == "yes") ~= (talent ~= false) then
+					fail(scenario, ("%s talent %d, %d s on, %s says %s"):format(talent and "with" or "without", o[6],
+						GetTime() - at, o[4], free()))
+				end
+				w.release()
+			end)
 		end
+	end
+	run(scenario, { class = "PRIEST", known = { 10901, 1277378, 2061 } }, function(ns, w)
+		w.on(WARD)
+		w.hideAuras, w.target, w.targetHp = true, "friend", 10
+		w.pull()
+		local slot = w.slot(WARD)
+		w.cast(10901)
+		w.look(4)
+		w.cast(1277378, "Druid")
+		if slot.state ~= "dark" then fail(scenario, "Divine Grace on the druid frees the mage: " .. state(slot)) end
+		w.cast(2061)
+		w.look(6)
+		if slot.state ~= "dark" then fail(scenario, "a Flash Heal without Renewed Hope shortens it: " .. state(slot)) end
+		w.cast(1277378)
+		if slot.state ~= "lit" then fail(scenario, "after Divine Grace on the same friend the shield is " .. state(slot)) end
+		w.release()
+	end)
+	run(scenario, { class = "PRIEST", known = { 10901, 2061, 402174, 425280 } }, function(ns, w)
+		w.on(WARD)
+		w.hideAuras, w.target, w.targetHp = true, "friend", 10
+		w.pull()
+		local slot = w.slot(WARD)
+		w.cast(10901)
+		w.cast(2061)
+		w.look(4)
+		if slot.state ~= "dark" then fail(scenario, "one Flash Heal ends it at once: " .. state(slot)) end
+		w.cast(402174)
+		w.look(1)
+		if slot.state ~= "lit" then fail(scenario, "with Renewed Hope, a Flash Heal and Penance later, it is " .. state(slot)) end
 		w.release()
 	end)
 end
@@ -649,6 +816,10 @@ do
 		w.cd[10414] = { isActive = false }
 		w.look()
 		if slot.state ~= "lit" then fail(scenario, "called ready by the game it is " .. state(slot)) end
+		w.cd[10414] = { startTime = secret, duration = secret, isActive = true, isOnGCD = false }
+		w.event("SPELL_UPDATE_COOLDOWN")
+		w.cast(8042)
+		if slot.state ~= "dark" then fail(scenario, "just after its own first rank it is " .. state(slot)) end
 		w.release()
 	end)
 	-- A row written by hand learns its family from the generated twin.
@@ -714,6 +885,26 @@ do
 	end
 end
 
+do
+	-- It costs the paladin's life.
+	local scenario = "third-moments: Divine Intervention is never offered for a pet"
+	run(scenario, { class = "PALADIN", known = { 6940, 19752 } }, function(ns, w)
+		local pet = rawget(_G, "UnitPlayerOrPetInParty")
+		w.on("sacrifice", "intervention")
+		w.target, w.targetHp, w.group = "friend", 10, false
+		rawset(_G, "UnitPlayerOrPetInParty", function() return true end)
+		w.pull()
+		local sacrifice, intervention = w.slot("sacrifice"), w.slot("intervention")
+		if sacrifice.state ~= "lit" then fail(scenario, "Sacrifice for a member's pet is " .. state(sacrifice)) end
+		if intervention.state ~= "dark" then fail(scenario, "Intervention for a member's pet is " .. state(intervention)) end
+		w.group = true
+		w.aim("friend")
+		if intervention.state ~= "lit" then fail(scenario, "Intervention for a member is " .. state(intervention)) end
+		rawset(_G, "UnitPlayerOrPetInParty", pet)
+		w.release()
+	end)
+end
+
 ---------------------------------------------------------------------------
 -- the generated list
 ---------------------------------------------------------------------------
@@ -751,6 +942,27 @@ do
 		MannersAPI:Fire("ProfileChanged")
 		if ns.db.profile.moments[old] ~= true then fail(scenario, "Classic Era's switch was carried off") end
 	end)
+end
+
+do
+	-- What a player set for an action that is filed under another key now is theirs.
+	local scenario = "third-moments: every action that moved takes all of its settings along"
+	for _, o in ipairs({ { "camelot", "PRIEST", 596, "combat-party_heal-prayer-of-healing", "combat-target_heal-prayer-of-healing" },
+		{ "mists", "PRIEST", 32546, "combat-self_heal-binding-heal", "combat-target_heal-binding-heal" },
+		{ "mainline", "ROGUE", 1856, "combat-self_resource-vanish", "combat-self_defense-vanish" },
+		{ "mainline", "ROGUE", 1966, "combat-self_resource-feint", "combat-self_defense-feint" } }) do
+		run(scenario, { flavour = o[1], class = o[2], known = { o[3] } }, function(ns, w)
+			local old, new, m = o[4], o[5], ns.db.profile.moments
+			if not w.entry(new) then fail(scenario, o[1] .. " has no " .. new) return end
+			m[old], m.healthBy[old], m.placesMigrated = true, 45, true
+			m.places, m.attach = { [old] = { x = 10, y = 200 } }, { [old] = "left" }
+			MannersAPI:Fire("ProfileChanged")
+			if m[new] ~= true or m[old] == true then fail(scenario, new .. " lost its switch") end
+			if m.healthBy[new] ~= 45 then fail(scenario, new .. " lost its health line") end
+			if not (m.places and m.places[new] and m.places[new].x == 10) then fail(scenario, new .. " lost its place") end
+			if not (m.attach and m.attach[new] == "left") then fail(scenario, new .. " is no longer beside the prompt") end
+		end)
+	end
 end
 
 do

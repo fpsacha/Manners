@@ -1064,13 +1064,41 @@ end
 -- (row.lockout): Hypothermia and Forbearance on you, Forbearance and Weakened Soul
 -- on your target (lock.on). Read plainly where the client gives it; where it may
 -- hide it, a nil is never read as absent on its own: kept from the last plain read
--- and from your own casts (NoteLock, from Moments.lua's OwnCast).
+-- and from your own casts (LockCast, from Moments.lua's OwnCast), by the person.
 local LOCK_NAMES = { [25771] = "Forbearance", [6788] = "Weakened Soul", [41425] = "Hypothermia" }
--- Aura -> { mine = until when it is on you, theirs = until when on your target,
--- targets = which target that was, cast = when a cast of yours last brought it }.
+-- Aura -> { mine = until when it is on you, on = { [GUID] = until when on somebody
+-- else }, cast = when a cast of yours last brought it }.
 Sense.locks = {}
 -- The aura lands a moment after the cast that brings it.
 local LOCK_LANDS = 1
+-- Spell id -> what a cast of it does to one, for every rank of the class's rows,
+-- switched on or not (Divine Shield forbids Blessing of Protection): { lock }, or
+-- { lock, ease } for a heal that takes seconds off it (lock.eased).
+local lockCasts = {}
+-- Who the game says such a cast was sent at, by cast. Wiped past 30 entries.
+local sentTo, sentCount = {}, 0
+
+function Sense.LearnLocks(rows)
+	wipe(lockCasts)
+	for _, row in ipairs(rows) do
+		local lock = row.lockout
+		if lock then
+			for _, id in ipairs(row.ranks or {}) do lockCasts[id] = { lock = lock } end
+			for _, ease in ipairs(lock.eased or {}) do
+				for _, id in ipairs(ease.ranks) do lockCasts[id] = { lock = lock, ease = ease } end
+			end
+		end
+	end
+end
+
+-- UNIT_SPELLCAST_SENT, whose name is plain for your own casts on every client (only
+-- those of units neither you nor your pet are hidden: SecretPredicatesDocumentation.lua,
+-- SecretWhenUnitSpellCastRestricted).
+function Sense.LockSent(name, cast, id)
+	if id == nil or cast == nil or not lockCasts[id] then return end
+	if sentCount >= 30 then sentTo, sentCount = {}, 0 end
+	sentTo[cast], sentCount = name, sentCount + 1
+end
 
 -- Whether a helpful spell cast now lands on you: you are the target, or nobody
 -- it could go to is.
@@ -1079,48 +1107,92 @@ local function OnYou()
 	return type(UnitIsUnit) == "function" and plain(UnitIsUnit("target", "player")) == true
 end
 
-local function KeepLock(lock, theirs, ends)
-	local at = Sense.locks[lock.aura] or {}
-	Sense.locks[lock.aura] = at
-	if theirs then at.theirs, at.targets = ends, Sense.targets else at.mine = ends end
+-- Who a cast went to, by the name it was sent with (a first name alone, or the whole
+-- one: Clicks.lua takes either): true for you, else the GUID of your target or of one
+-- of your group. Never your target for its own sake: a macro or a raid frame casts at
+-- others. Where the game named nobody, a press of the card (`pressed`) says so.
+local function CastWentTo(name, pressed)
+	if name == nil or name == "" then
+		return pressed and (OnYou() or plain(UnitGUID("target"))) or nil
+	end
+	for i = 0, #GROUP_UNITS do
+		local unit = GROUP_UNITS[i] or "target"
+		if plain(UnitName(unit)) == name or ns.UnitFullName(unit) == name then
+			local guid = plain(UnitGUID(unit))
+			return guid ~= nil and (guid == plain(UnitGUID("player")) or guid)
+		end
+	end
 end
 
--- Your own cast of a spell that brings one. `aimed`: it surely went to your target.
-function Sense.NoteLock(lock, now, aimed)
-	if lock.on == "target" and not aimed then return end
-	KeepLock(lock, lock.on == "target" and not OnYou(), now + lock.seconds)
+local function KeepLock(aura, whom, ends, now)
+	local at = Sense.locks[aura] or { on = {} }
+	Sense.locks[aura] = at
+	if whom == true then
+		at.mine = ends
+		return
+	end
+	for guid, over in pairs(at.on) do
+		if over <= now then at.on[guid] = nil end
+	end
+	at.on[whom] = ends
+end
+
+-- Your own cast of a spell that brings a lockout, or takes time off one.
+function Sense.LockCast(id, cast, now, pressed)
+	local does = lockCasts[id]
+	if not does then return end
+	local lock, ease, whom = does.lock, does.ease, true
+	if lock.on == "target" then whom = CastWentTo(cast and sentTo[cast], pressed) end
+	if not whom then return end
+	local at = Sense.locks[lock.aura]
+	if ease then
+		local ends = at and (whom == true and at.mine or at.on[whom])
+		if ends and (ease.known == nil or ns.SpellKnown(ease.known)) then
+			KeepLock(lock.aura, whom, ends - ease.seconds, now)
+		end
+		return
+	end
+	local ends = now + lock.seconds
+	for talent, seconds in pairs(lock.shorter or {}) do
+		if ns.SpellKnown(talent) then ends = ends - seconds end
+	end
+	KeepLock(lock.aura, whom, ends, now)
 	Sense.locks[lock.aura].cast = now
 end
 
--- The pull: the target may be another than the one your last shield went to
--- (nobody counts targets out of a fight), and it is read again there.
-function Sense.ForgetLocks()
-	for _, at in pairs(Sense.locks) do at.theirs = nil end
+-- The pull: whether a talent lets the spell through is asked, and what forbids it
+-- read, while both may be.
+function Sense.TakeLock(slot, now)
+	local lock = slot.row.lockout
+	if not lock then return end
+	slot.unbound = lock.free ~= nil and ns.SpellKnown(lock.free)
+	Sense.nolockout(slot, now)
 end
 
 function Sense.nolockout(slot, now)
 	local lock = slot.row.lockout
-	if not lock then return "yes" end
-	local why = LOCK_NAMES[lock.aura] or "a lockout"
-	local theirs = lock.on == "target" and not OnYou()
+	if not lock or slot.unbound then return "yes" end
 	local auras = _G.C_UnitAuras
+	local mine = type(auras) == "table" and auras.GetPlayerAuraBySpellID or nil
+	if type(mine) ~= "function" then mine = nil end
+	-- An aura on you that lets the next one through (Mists' Divine Insight).
+	if lock.buff and mine and type(plain(mine(lock.buff))) == "table" then return "yes" end
+	local why = LOCK_NAMES[lock.aura] or "a lockout"
+	local whom = lock.on ~= "target" or OnYou() or plain(UnitGUID("target"))
 	local aura
-	if theirs then
-		if type(auras) == "table" and type(auras.GetUnitAuraBySpellID) == "function" then
-			local ok, found = ns.safecallok(auras.GetUnitAuraBySpellID, "target", lock.aura)
-			if ok then aura = plain(found) end
-		end
-	elseif type(auras) == "table" and type(auras.GetPlayerAuraBySpellID) == "function" then
-		aura = plain(auras.GetPlayerAuraBySpellID(lock.aura))
+	if whom == true then
+		if mine then aura = plain(mine(lock.aura)) end
+	elseif type(auras) == "table" and type(auras.GetUnitAuraBySpellID) == "function" then
+		local ok, found = ns.safecallok(auras.GetUnitAuraBySpellID, "target", lock.aura)
+		if ok then aura = plain(found) end
 	end
 	if type(aura) == "table" then
 		local ends = plain(aura.expirationTime)
-		if type(ends) == "number" and ends > now then KeepLock(lock, theirs, ends) end
+		if whom and type(ends) == "number" and ends > now then KeepLock(lock.aura, whom, ends, now) end
 		return "no", why
 	end
 	local at = Sense.locks[lock.aura]
-	local ends = at and at.mine
-	if at and theirs then ends = at.targets == Sense.targets and at.theirs or nil end
+	local ends = at and whom and (whom == true and at.mine or at.on[whom])
 	-- A client that hides nothing says when it is gone: you died, or it never landed.
 	if ends and now < ends and (Sense.MaybeHidden(lock.aura) or now - (at.cast or 0) < LOCK_LANDS) then
 		return "no", why

@@ -106,15 +106,12 @@ local CAST_STOP = { UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = tr
 local ALL_EVENTS = { "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNIT_MAXPOWER",
 	"LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE", "SPELL_UPDATE_COOLDOWN", "PLAYER_CONTROL_LOST",
 	"PLAYER_CONTROL_GAINED", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING",
-	"BAG_UPDATE_DELAYED", "UNIT_COMBAT", "UNIT_AURA", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+	"UNIT_SPELLCAST_SENT", "BAG_UPDATE_DELAYED", "UNIT_COMBAT", "UNIT_AURA", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
 	"PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE" }
 for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 
 -- Made slots by number, the ones armed now, and what the last Refresh settled.
 local slots, byId = {}, {}
--- Spell id -> the lockout it brings (MomentsData.lua, `lockout`), every rank of the
--- class's rows, switched on or not: Divine Shield forbids Blessing of Protection.
-local lockedBy = {}
 local header, ev, fader, anchor
 local Priority, SELECTED_LEVEL = nil, 500
 -- The layer the preview is drawn on: over the options window it is opened from
@@ -1762,9 +1759,11 @@ local function SetRegistered(on)
 	end
 	if wantOwn and not ownCastOn and Sense.accepted.UNIT_SPELLCAST_SUCCEEDED then
 		ev:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "pet")
+		if Sense.accepted.UNIT_SPELLCAST_SENT then ev:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player") end
 		ownCastOn = true
 	elseif ownCastOn and not wantOwn then
 		ev:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+		ev:UnregisterEvent("UNIT_SPELLCAST_SENT")
 		ownCastOn = false
 	end
 	if wantControl and not controlOn then
@@ -1881,12 +1880,7 @@ function Moments:Refresh(keepLit)
 		end
 	end
 	wipe(byId)
-	wipe(lockedBy)
-	if next(wanted) ~= nil then
-		for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
-			for _, id in ipairs(row.lockout and row.ranks or {}) do lockedBy[id] = row.lockout end
-		end
-	end
+	Sense.LearnLocks(next(wanted) ~= nil and ns.MOMENTS[caps.class] or {})
 	wipe(settledOn)
 	if mine then
 		for _, entry in ipairs(mine.list) do settledOn[entry.row.key] = switches[entry.row.key] == true end
@@ -1902,7 +1896,11 @@ function Moments:Refresh(keepLit)
 				slot.armed = true
 				SetIcon(slot, entry.icon)
 				-- An own-buff row shares its spell with no clock: its casts are OwnCast's own loop.
-				if entry.id and not entry.row.own and not entry.row.watch then byId[entry.id] = slot end
+				-- A cheaper rank, cast from a bar or a macro, is a cast of the row all the same.
+				if entry.id and not entry.row.own and not entry.row.watch then
+					for _, id in ipairs(entry.row.ranks or {}) do byId[id] = byId[id] or slot end
+					byId[entry.id] = slot
+				end
 				if entry.row.own or entry.row.watch then Sense.OwnArm(slot, now) end
 				if entry.row.watch and not InCombatLockdown() then slot.watchName = ns.SpellNameFor(entry.row.watch[1]) end
 				ReadKey(slot)
@@ -2335,14 +2333,13 @@ function Moments:Take()
 		if moving then Say(L["A fight began, so moving the cards stopped. Every place you set is kept."]) end
 		Moments:Refresh()
 	end
-	Sense.ForgetLocks()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then
 			ReadKey(slot)
 			SetMouse(slot, true)
 			-- What forbids the spell for a while (Forbearance) is read while it may be.
-			if slot.row.lockout then Sense.nolockout(slot, GetTime()) end
+			Sense.TakeLock(slot, GetTime())
 			if slot.row.items then
 				Sense.CountItems(slot)
 				Arm(slot)
@@ -2501,18 +2498,13 @@ local function OwnRecast(id, now)
 	end
 end
 
-local function OwnCast(spellId)
+local function OwnCast(spellId, cast)
 	local id = plain(spellId)
 	local now = GetTime()
 	OwnRecast(type(id) == "number" and id or nil, now)
 	if type(id) ~= "number" then return end
 	local slot = byId[id]
-	if lockedBy[id] then
-		-- Where macros can aim at somebody who is not your target, only a press of the
-		-- card says where the spell went.
-		Sense.NoteLock(lockedBy[id], now, caps.conditionalTargeting ~= true
-			or slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil)
-	end
+	Sense.LockCast(id, plain(cast), now, slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil)
 	-- A spell sharing its wait with others (`with`: the shocks) starts theirs.
 	for n = 1, MAX do
 		local other = slots[n]
@@ -2576,8 +2568,9 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		if tried and tried.needs and (plain(unit) == "player" or plain(unit) == "pet") and Sense.fighting and tried.needs.interruptible then
 			Sense.InterruptTried(GetTime())
 		end
-		return OwnCast(b)
+		return OwnCast(b, a)
 	end
+	if event == "UNIT_SPELLCAST_SENT" then return Sense.LockSent(plain(a), plain(b), plain(c)) end
 	if event == "PLAYER_STARTED_MOVING" then
 		Sense.moving = true
 		-- Moving stands you up: a drink's own clock ends.

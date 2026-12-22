@@ -50,7 +50,10 @@
 --              purged by you) counts too, and carries the hidden route
 --   glyph      the glyph the spell does it with, for `glyphed`
 --   lockout    { aura, seconds, on }: what forbids the spell for a while, on you or
---              (on = "target") on your target, for `nolockout`
+--              (on = "target") on your target, for `nolockout`; `free` a talent and
+--              `buff` an aura of yours that let the spell through it, `shorter` the
+--              seconds a talent takes off it, `eased` the heals that take some off:
+--              { ranks, seconds, known = the talent it takes }
 --   with       { [spell id] = seconds }: the spells whose cast starts its wait too
 --   lasts      seconds, for `missingown` where the aura is hidden: under HELD_SECONDS
 --   players    `ingroup` takes no pet
@@ -185,7 +188,8 @@ local MAINLINE = {
 			breaks = { STUN = true, STUN_MECHANIC = true, ROOT = true },
 			needs = { "fight", "stuck", "ready", "usable" } },
 		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 240,
-			lockout = { aura = 41425, seconds = 30 },
+			-- 12.1.7.71586: Frost Conditioning takes 10 s off Hypothermia (SpellEffect).
+			lockout = { aura = 41425, seconds = 30, shorter = { [1250315] = 10 } },
 			needs = { "fight", "ready", "usable", "lowhealth", "nolockout" } },
 		Row { key = "slowfall", slot = 6, ranks = { 130 }, peace = true, self = true, seconds = 30,
 			needs = { "falling", "usable" } },
