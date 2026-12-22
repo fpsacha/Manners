@@ -29,19 +29,27 @@ The addon's own words, the same in every string: "passer-by" (never "nearby")
 for somebody near you who is not in your group; "buff back" and *Buffing back*
 for returning a favour; *Favour ledger* stays the ledger's name. A retired
 string is removed from every locale by hand before `locale_add.py`, which
-refuses to drop a line.
+refuses to drop a line. A new line in `Ask.LINES` or `Ask.POOL` holds `{buff}` once and
+`{name}` at most once, in every translation too, or the other side's Manners does not
+understand it (`tests/scenarios/third-chat.lua`). A line that says the nameplates are off
+is followed by `ns.PlatesHow(path)` (Speech.lua), a sentence of its own that names the
+button and its page.
 
 The options window's layout (`Options/Window/Layout.lua`, documented in its
 header) gives every page a `blurb = L[...]` (one line, 120 characters at most,
 drawn under the title by `PaintBlurb` in `WindowPage.lua`;
 `tests/scenarios/menupass-blurb.lua` holds it) and has, since round 37: `buttons` (a run of buttons left to right),
 `match` (two fields of one width), `offNotes` (path -> why a greyed row is
-greyed, drawn by `W.OffNote`), `units` (path -> `{ kind, zero }`: the unit a slider's box shows and parses; `kind` is `seconds` (12 s, 5 min, 1 min 30 s), `minutes` (45 min, 2 h, 1 h 30 min), `percent` or `times`, `zero` the word for 0; a typed 5m or 1h is converted into the setting's own unit), `keywords` (search words) and `parents` (a
+greyed, drawn by `W.OffNote`), `units` (path -> `{ kind, zero }`: the unit a slider's box shows and parses; `kind` is `seconds` (12 s, 5 min, 1 min 30 s), `minutes` (45 min, 2 h, 1 h 30 min), `percent`, `times` or `number` (a plain number, for the word its 0 has), `zero` the word for 0; a typed 5m or 1h is converted into the setting's own unit), `keywords` (search words), `answers` (path -> the button of a control's question; the other is always the game's Cancel) and `parents` (a
 hidden control found by search, with the switch to turn on first: only while
 that switch is off, and only where `parentsIf`, path -> function, does not
 say the switch would show nothing, as for a courtesy another class has). A
 fold marked `plain = true` holds no setting and gets no fine-print caption
-over it (What's new). One marked `simpleOpen = true` is drawn open under its title
+over it (What's new). An item may carry `short` (its words under the buff it is
+about), `needs` (the switches it belongs to when more than one) and `lines` (a text box's
+fewest and most rows). A page's heading and kicker may be functions, `blurbNow` answering
+`""` draws no line, a fold's summary may answer a second, shorter text, and a dropdown may
+stand in `columns` and wear an icon through its definition's `icon`. One marked `simpleOpen = true` is drawn open under its title
 in the simple view (Services: one switch each there). A page of more than three titled sections
 (but `quiet`, four short cards read in one go) names its sub-divisions in `subpages` (lists of its section keys, seven at
 most, an optional `title`; `tests/scenarios/subpages.lua` holds the shape):

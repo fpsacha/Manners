@@ -16,9 +16,9 @@ CLAUDE.md's *Housekeeping* section asks:
   - the tests' scratch, in the temporary folder and in SCRATCH, once it is large;
   - with --github: a nightly workflow that is red or has not been green for
     NIGHT_DAYS (what goes red there is fixed the next day, if somebody is told),
-    a remote branch merged into master, and an issue labelled
-    `waiting` with no activity for WAITING_DAYS (close it with a comment that
-    invites the player back).
+    a remote branch merged into master, a player's issue nobody has answered or
+    that has no `player` label, and an issue labelled `waiting` with no activity
+    for WAITING_DAYS (close it with a comment that invites the player back).
 
 The owner's hand-drawn look (branch `hand-drawn`) is never reported.
 """
@@ -34,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STALE_DAYS = 14
 WAITING_DAYS = 7
 NEVER = {"master", "hand-drawn"}
+OWNER = "fpsacha"  # who answers the issues, on GitHub
 NIGHTS = ("nightly.yml", "selftest.yml")
 NIGHT_DAYS = 2
 # Where the suites are pointed on the owner's machine (TMP), beside the checkouts.
@@ -115,6 +116,29 @@ def nights():
             words = "gh could not list the runs of %s: %s" % (workflow, error)
         if words:
             out.append(words)
+    return out
+
+
+def issue_words(issues, now):
+    """What is left to do about the open issues, a line each. `issues` as
+    `gh issue list --json number,title,updatedAt,labels,author,comments` gives them.
+    One the owner opened is a note of his own, and waits for no answer."""
+    out = []
+    for issue in issues:
+        number, title = issue["number"], issue["title"][:60]
+        labels = {label["name"] for label in issue["labels"]}
+        updated = datetime.datetime.fromisoformat(issue["updatedAt"].replace("Z", "+00:00"))
+        days = (now - updated).days
+        if "waiting" in labels:
+            if days >= WAITING_DAYS:
+                out.append("issue #%d waiting %d days with no word: close it, inviting the player back (%s)"
+                           % (number, days, title))
+        elif (issue.get("author") or {}).get("login") == OWNER:
+            continue
+        elif not any((c.get("author") or {}).get("login") == OWNER for c in issue["comments"]):
+            out.append("issue #%d has no answer yet: read it and answer (%s)" % (number, title))
+        elif "player" not in labels:
+            out.append("issue #%d has no player label (%s)" % (number, title))
     return out
 
 
@@ -221,17 +245,11 @@ def main():
             if ref in ("origin", "origin/master", "origin/HEAD") or name in NEVER:
                 continue
             todo.append("remote branch %s is merged: git push origin --delete %s" % (name, name))
-        done = subprocess.run(["gh", "issue", "list", "--state", "open", "--label", "waiting", "--limit", "100",
-                               "--json", "number,title,updatedAt"], cwd=ROOT, capture_output=True, text=True,
+        done = subprocess.run(["gh", "issue", "list", "--state", "open", "--limit", "100",
+                               "--json", "number,title,updatedAt,labels,author,comments"], cwd=ROOT, capture_output=True, text=True,
                               encoding="utf-8")
         if done.returncode == 0:
-            now = datetime.datetime.now(datetime.timezone.utc)
-            for issue in json.loads(done.stdout or "[]"):
-                updated = datetime.datetime.fromisoformat(issue["updatedAt"].replace("Z", "+00:00"))
-                days = (now - updated).days
-                if days >= WAITING_DAYS:
-                    todo.append("issue #%d waiting %d days with no word: close it, inviting the player back (%s)"
-                                % (issue["number"], days, issue["title"][:60]))
+            todo.extend(issue_words(json.loads(done.stdout or "[]"), datetime.datetime.now(datetime.timezone.utc)))
         else:
             todo.append("gh could not list the issues: %s" % (done.stderr.strip() or "no answer"))
 

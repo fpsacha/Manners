@@ -44,8 +44,10 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
   person twice running with no reason and no aura added to or taken off them
   between is held off them as THIS_BUFF holds it, target or not
   (`RefusedAgain`; lifted by such an aura, `ns.AuraChangedOn` from Favours.lua's
-  UNIT_AURA while `ns.refusalWatch`, or by Who to buff's `heldRetry`,
-  `ns.OfferHeldAgain`). `ns.LEVEL_GATED` (the vanilla
+  UNIT_AURA while `ns.refusalWatch`, or by Home's `heldRetry`,
+  `ns.OfferHeldAgain`). A third press of one buff on one person to come to nothing in a
+  row (no reason, a passing one, or no answer at all) holds it for ten minutes whatever
+  changes on them (`CameToNothing`, taken back by `TakeBack`, gone once a cast lands). `ns.LEVEL_GATED` (the vanilla
   set's `levelGated`, read by Forever's and Burning Crusade's) says a cast
   lands only within ten levels of its rank: a buff's `lowLevel`, worked out in
   the lookups, keeps it off anybody too low for every rank (`Castable`), and
@@ -81,7 +83,7 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
 - **Unasked, by default**: `optIn` buffs are off until ticked (Detect
   Invisibility for the group; Shadow Protection on Classic Era, Forever and
   TBC; Fear Ward on every client but retail, `fearward`: `optIn`, `oneTarget`,
-  `neverSelf`, `cooldown`), and Detect Invisibility stays the group's alone (`membersOnly`) until
+  `neverSelf`, `cooldown`; Classic Era's is a dwarf's alone, the field `onlyRace`), and Detect Invisibility stays the group's alone (`membersOnly`) until
   *Offer Detect Invisibility to passers-by too* under it is ticked
   (`buff.detectPassers`, off; `ns.PassersToo`, asked by `Castable`,
   `ns.OnlyReachesGroup` and the buff's label); a `returnOnly` buff (Unending Breath there) goes only to a favour's
@@ -103,7 +105,9 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
   `throughDeath` buffs, those that outlast death, are exempt). A cast of yours
   that landed on a team-mate covers a refusal of theirs for the buff's single
   length (`ns.CoveredByCast`, its own clock, no top-up), until they are seen
-  dead or the game takes the cast back.
+  dead or the game takes the cast back. A stronger buff a refusal spreads to the team
+  (`SpreadBounce`) holds ten minutes, ended by a death after it and not by one before;
+  `ns.DropSpread` takes them all back.
 - **Client-specific behaviour** (grep `ns.Flavour.flavour` / `.family`):
   - Forever only: surnames joined with a space (`caps.unitNameIsSurname`);
     the mage's scrolls (Familiar, Weapon imbue: `CAMELOT_OWN`, used with
@@ -136,21 +140,30 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
   - modern family, and a classic client whose log was refused: the cast watch
     (`ns.castWatch.armed`, Favours.lua) listens to every unit's
     `UNIT_SPELLCAST_SUCCEEDED`, filtered by a table lookup, to name a favour's
-    caster when the aura names nobody (GitHub issue 26). Questions only the game
-    can settle: (1) whether Forever 1.60.1 fires it for other players' nameplateN,
-    target, mouseover, focus and party tokens at all, with spellID and castGUID
-    plain (if not, nothing is named, as before; `/manners debug`'s "casts by other
-    players: N seen" tells); (2) whether `nameplateNtarget` resolves (if not,
-    every cast has an unknown aim: named only after the window, only with the
-    friendly nameplates on, and only when the caster plainly does not freshly wear
-    the buff; a client that withholds the answer names nobody, and every landing
-    waits for its window, your own casts of the buff counting as another player); (3) the order and gap between the
-    caster's cast and UNIT_AURA on you (the 1 s window either side is an
-    estimate); (4) whether `expirationTime - duration` is the landing time on
-    GetTime's clock; (5) whether one cast's castGUID is the same under every
-    token; (6) why Forever's `sourceUnit` is nil with a nameplate up at all (the
-    trail lines and the last-favour line show which case); (7) retail 12.x:
-    whether a stranger's spellID or GUID is secret in the open world.
+    caster when the aura names nobody (GitHub issue 26). On Forever it names
+    nobody: the event comes with its spell id and cast id withheld (the owner's
+    check-up, 10 of 10; `lessons.md`). A giver is named there by the caster's own
+    Manners (`B1:<spell id>`, `BuffClaimHeard`), else by being the one player in sight
+    who could have cast it (`OnlyPossibleCaster`), else not at all. Still open, for
+    retail and for a classic client whose log was refused: (1) whether
+    `nameplateNtarget` resolves (if not, every cast has an unknown aim: named only
+    after the window, only with the friendly nameplates on, and only when the caster
+    plainly does not freshly wear the buff; a client that withholds the answer names
+    nobody, and every landing waits for its window, your own casts of the buff counting
+    as another player); (2) the order and gap between the caster's cast and UNIT_AURA
+    on you (the 1 s window either side is an estimate); (3) whether `expirationTime -
+    duration` is the landing time on GetTime's clock; (4) retail 12.x: whether a
+    stranger's spellID or GUID is secret in the open world.
+  - Forever and retail: a fight that hid your own buffs is read again as it ends
+    (Favours.lua, `missedInFight`, `ns.FlushOwnScan`), up to thirty ticks and not while
+    `C_Secrets.ShouldAurasBeSecret()` is plainly true; what it finds is owed and not
+    thanked. `UNIT_SPELLCAST_SENT` names the target plainly for your own casts there (the
+    combat prompt reads whom a lockout went to from it, as Clicks.lua does).
+  - Every client: a buff whose own timer puts its landing before the last loading screen
+    is filed as one you had (Favours.lua, `Carried`). Retail's housing ("neighborhood",
+    "interior") is no instance for the place rule or the thank (`ns.HousingKind`).
+  - Forever: the cure button's need comes from the game's own aura display
+    (`Modules/Combat/CureNeed.lua`; `hard-rules.md`, Combat).
   - Battle Shout's opt-in recipient filter (`buff.recipientMelee`) takes a
     tank role, a class whose every spec is melee (warrior, rogue, death knight,
     demon hunter), or a plainly returned inspect spec. The supported hybrid
@@ -175,8 +188,8 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
     scan), then to a top-up of the one wearing it; a request by name always
     reaches it, "buff pls" never. A paladin's Beacon or Oath is picked apart
     from his `exclusive` blessings (`PickBuffFor`). `ns.OnlyTalentBuffs` tells
-    a class whose every buff for others is a talent (the Welcome's "no buff
-    learned"; `ns.OnlyOneTarget` gives the greeting its one-target line, and
+    a class whose every buff for others is a talent (the Welcome's "you have
+    not learned a buff yet"; `ns.OnlyOneTarget` gives the greeting its one-target line, and
     `ns.OneTargetLine` the sentence for each buff). `cooldown` (Fear Ward): a cooldown of its
     own, so `Queue.lua` `Affordable` leaves it out while `ns.CoolingDown` says so, a request
     by name included; an own-spell Fear Ward is not "covered" by it (`neverSelf`,

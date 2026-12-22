@@ -42,8 +42,8 @@ horizontal page insets. The header identifies the character and profile. Keep
 Snooze (every existing duration and resume), the master switch and Close there.
 Home has one current prompt, why it is there, the next press, the binding, Show
 and Move or Lock. When empty, replace them with the reason and the useful next
-action. Do not show an empty explanation on a ready prompt. Keep first-run
-presets staged, with Use these and Not now. Put infrequent tools below.
+action. Do not show an empty explanation on a ready prompt. On a first run
+it opens with the questions, their presets staged, with Use these and Not now. Put infrequent tools below.
 
 - Rail: Find a setting, Home; Buffing (Buffs I give, People, Top-ups
   and favours, When I hold back); The prompt (Words and emotes, Prompt look); Optional
@@ -102,6 +102,8 @@ wrap, let the content scroll. Keep navigation, status and Close accessible.
 - Prompt samples are non-secure, non-casting renderers using the same layout
   and textures as the prompt. Previewing a line must not speak in chat. Never
   reparent, move or edit the secure live button to produce a preview in combat.
+
+The favour ledger, Copy names, Report a bug and Manners links wear this window's theme.
 
 ## Implementation and checks
 

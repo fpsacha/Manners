@@ -13,7 +13,7 @@ contract, concrete refutation probes and repeatable commands, read
 `.claude/docs/audits.md`. A smoke check is only the baseline for that work.
 
 **Setup (you, before the script).** `N` = the round number (`git branch` shows the
-last `rN/...`). Per area: `git worktree add <scratchpad>/wtN-<area> -b rN/<area> master`.
+last `rN/...`). Per area: `git worktree add D:/Projects/WOW_Addons/Manners-wt-rN-<area> -b rN/<area> master`.
 Cores: `--jobs 2` for every agent, five areas at once (cores less two, shared).
 
 **1. Find** (read-only; 2 to 4 finders per area, each with its own lens: a flow

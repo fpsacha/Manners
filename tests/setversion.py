@@ -17,11 +17,12 @@ is what keeps them equal -- editing each Version line with its own substitution
 would be the same hand-maintenance this script exists to replace, one file
 deeper.
 """
-import os, re, sys
+import datetime, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import maketocs
+import make_whatsnew
 
 # A pre-release suffix is allowed, because the honest version of this addon
 # for some time will be "1.0.0-beta.N": the code is ready, one class on one
@@ -81,7 +82,13 @@ if current is None:
 if current.group(1) == version:
     pass
 elif current.group(1).lower() == "unreleased":
-    s = s.replace("## " + current.group(1), "## " + version, 1)
+    # The day goes under the heading, unless the notes were written with one: What's
+    # new shows it, and tests/scenarios/whatsnew.lua is red without it.
+    rest = s[current.end():]
+    day = datetime.date.today()
+    dated = re.match(r"\s*\*\d{1,2} [A-Z][a-z]+ \d{4}\*[ \t]*\n", rest)
+    s = s[:current.start()] + "## " + version + ("" if dated else "\n\n*%d %s %d*" % (
+        day.day, make_whatsnew.MONTHS[day.month - 1], day.year)) + rest
     open(p, "w", encoding="utf-8", newline="\n").write(s)
     print("changelog: Unreleased -> %s" % version)
 else:

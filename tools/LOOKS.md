@@ -1,10 +1,14 @@
 # Building a look
 
-A look is how the prompt is drawn: `Looks/<Name>.lua`, its art in
-`Textures/<Name>/`, and the generator that writes that art,
-`tools/make_<name>_textures.py`. `Looks/Looks.lua` documents the interface a
+A look is how the prompt is drawn. Since 15 November 2026 every new one is a PAINTING
+made through the Gemini image API: `art/looks/<key>/` (`final-empty.jpg`, `meta.json`),
+cut by `tools/make_painted_look.py`, and a row in `Looks/Plain.lua`. `INTEGRATION.md` is
+that recipe: follow it. Nothing is drawn in code any more; the
+`make_<name>_textures.py` scripts only rebuild the older looks' earlier art.
+`Looks/Looks.lua` documents the interface a
 look answers (Build, Apply, Hide, PaintReason, Attention, Flourish, ...) and
-the kit it is handed. This file is the recipe and the rules of taste.
+the kit it is handed. This file holds the taste, the measures and
+the lists every look joins.
 
 ## What the author asks of a look
 
@@ -40,7 +44,7 @@ the kit it is handed. This file is the recipe and the rules of taste.
   (`Looks/Looks.lua`, ONE ALPHA). A light's strength is its animation's
   alpha, never its colour's. The shared icon is the one thing left on
   `SetVertexColor`: it is every look's, at full alpha wherever it is
-  coloured. `tests/scenarios/looks-alpha.lua` takes all nineteen looks through
+  coloured. `tests/scenarios/looks-alpha.lua` takes the looks with art of their own through
   their states on a mock that keeps one alpha, and fails on any texture that
   differs.
 - **The words are measured.** `python tools/audit_look_contrast.py` draws
@@ -57,8 +61,8 @@ the kit it is handed. This file is the recipe and the rules of taste.
 
 | Tool | For |
 |---|---|
-| `tools/materials.py` | height field to lit material: `shade(material, height, alpha, seed, tpu)`, the SDF helpers, `save` (32-bit TGA, powers of two up to 256) |
-| `tools/figures.py` | a hero piece from drawn outlines: `curve`, `blade`, `Figure.part` (rolled relief), `Figure.facet` (cut relief, a ridge down a feather; needs scipy), `cut`, `line` |
+| `tools/materials.py` | the older looks only: height field to lit material: `shade(material, height, alpha, seed, tpu)`, the SDF helpers, `save` (32-bit TGA, powers of two up to 256) |
+| `tools/figures.py` | the older looks only: a hero piece from drawn outlines: `curve`, `blade`, `Figure.part` (rolled relief), `Figure.facet` (cut relief, a ridge down a feather; needs scipy), `cut`, `line` |
 | `Looks/Flow.lua` | art that moves by its texture coordinates: `flow:Scroll(tex, du, dv, uSpan, vSpan, turn)` for a REPEAT texture (lava, caustics, a border run round a box with `turn`), `flow:Sheet(tex, cols, rows, frames, fps, loop)` for a drawn animation. The one OnUpdate a look may run |
 | `tools/render_prompt.py` | the prompt as a picture: `--style KEY --states owed,stranger,queue,success,refused --at T --size large --out DIR` |
 | `tools/look_gif.py` | an animation as a GIF: `STYLE STATE OUT.gif [--start --end --step --box]`, or `--all STYLE DIR`. Look at the frames: a GIF you have not looked at proves nothing |
@@ -91,12 +95,12 @@ prompt is down. Flow handles are not animation groups: stop them yourself.
 
 ## The checklist for a new look `<key>`
 
-1. `tools/make_<key>_textures.py` (model: `make_lightbringer_textures.py`,
-   `make_glass_textures.py`), writing `Textures/<Key>/`. Deterministic seeds.
-2. `Looks/<Key>.lua` (model: `Lightbringer.lua` for a look, `Glass.lua` for a
+1. The painting and its cut: `INTEGRATION.md`, "Adding a plain look".
+2. Its row in `Looks/Plain.lua`'s `PLAIN` and its key in `Looks/Looks.lua`'s
+   `SHELVES`. A look with moving parts of its own gets a `Looks/<Key>.lua` too (model: `Lightbringer.lua` for a look, `Glass.lua` for a
    dressing over a built-in one), registered with `ns.Looks.Register`, with
    `name`, `title`, `description` (all `L["..."]`), `order`.
-3. `Manners.toc`: the file after the other looks, then `python
+3. Only with a file of its own: `Manners.toc`, the file after the other looks, then `python
    tools/maketocs.py`.
 4. The strings in all eight locales: `python tools/locale_todo.py --out DIR`,
    translate, `python tools/locale_add.py <code> <file>`
@@ -113,7 +117,7 @@ prompt is down. Flow handles are not animation groups: stop them yourself.
 7. `python tools/make_look_previews.py`.
 8. Docs: `CHANGELOG.md` under `## Unreleased` (for players, naming the Warcraft
    source), the README's list of looks, `STATUS.md` (what only the game can
-   say), the file map (`.claude/docs/file-map.md`), `tools/README.md` (the generator), the
+   say), the file map (`.claude/docs/file-map.md`), the
    listings in `.github/` (the count of looks and the new one's line).
 9. Checks, sparing the machine (`--jobs 2`, one suite at a time): the look's
    own scenario file, `looks-alpha.lua` and `looks-read.lua` (add the key to

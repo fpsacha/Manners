@@ -53,6 +53,22 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
   in; the line said once in town, twelve): take those off first
   (`ns.KeyNudge = nil`, as `hunt24-favours.lua` does) or look for your own
   timer by what it does, not by its place in the list.
+- **A logout** is `Mock.logout()`: the library's shutdown callback, the defaults
+  stripped, PLAYER_LOGOUT, the defaults filled again. Never
+  `Mock.frameEvent("PLAYER_LOGOUT")` alone for anything saved at a logout.
+- **A module's saved variables** are put back after its files (`loadModule`), as the
+  client does; what Achievements does at a login is there after `Mock.runTimers(0)`.
+  `tests/achievements_clock.lua` has `learnAll` and `allOn`.
+- **The first login** says two lines and greets; `firstLogin(ns, true)`
+  (`tests/scenarios.lua`) is a character greeted on an earlier one.
+- **A thank to nobody** needs nobody in sight who could have cast the buff
+  (`Mock.unitClass` WARRIOR) or two who could: with one priest there the thank waits
+  1.1 s for the name. "buffed you" is said once in ten seconds for each person: move the
+  clock on between two favours from one giver.
+- **A companion's moments** need a client with a pet journal: name one
+  (`Mock.setFlavour("camelot")`), as Classic Era and Burning Crusade have none.
+- **Every client's lists are kept** by the scenario loader; `Mock.ownClientOnly` lets
+  `ns.KeepOwnClient` drop the others', as in the game.
 - **Nothing on `ns` for the tests alone.** `tests/validate.py` fails a symbol
   put on `ns` that only `tests/scenarios/*.lua` read ("WRITE-ONLY"): a
   scenario sees a module's memory by what the addon then does (the queue, the

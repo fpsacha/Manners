@@ -1,6 +1,6 @@
 name: Something misbehaved
 description: The prompt did the wrong thing, or nothing
-labels: [bug]
+labels: [bug, player]
 body:
   - type: markdown
     attributes:
@@ -85,7 +85,9 @@ body:
       label: Addon version
       description: >
         The last line of /manners debug, or the version on the CurseForge file
-        you installed.
+        you installed. If CurseForge or Wago has a newer one, update first: what
+        you saw may be fixed already. Still there after the update? Then please
+        send it.
       placeholder: Filled in by the Report a bug button
     validations:
       required: true

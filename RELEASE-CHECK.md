@@ -10,16 +10,13 @@ only the game can say. Not shipped (`.pkgmeta` ignores it).
 Copy the tree to be released into `Interface/AddOns/Manners` (with `Libs/`),
 log in on WoW Forever, out of combat, and `/reload`.
 
-These are the first steps of the whole in-game checklist, the first item
-under *Open* in `STATUS.md` (numbered, most trust-critical first, each with
-what to do and what to look for). Before a release, do the five below; in
-your own play sessions, work down the rest of that list.
+The report first, then four things to do.
 
-## 1. The report (checklist step 1)
+## 1. The report
 
     /manners selftest launch
 
-Chat prints two lines, and the report opens in the box under *Reporting a bug*:
+Chat prints two lines, and the report opens in its box on *Diagnostics*:
 
     launch checks: N passed, N to check, 0 failed -- the report starts with them.
     self-test: N passed, N warnings, 0 failed -- ...
@@ -35,19 +32,19 @@ caught.
 
 ## 2. Four things to do
 
-1. **A real favour** (checklist step 2). Have somebody buff you (or buff an
+1. **A real favour**. Have somebody buff you (or buff an
    alt in a group): the prompt names them, one press buffs them back and your
    target comes back, the ledger (`/manners ledger`) has the line, and the
    spoken line, if on, is said once.
-2. **A fight** (step 5). Pull a mob with the prompt up: no "action blocked"
+2. **A fight**. Pull a mob with the prompt up: no "action blocked"
    message, no error; with *Hide the prompt in a fight* on it hides and comes
    back after. The action bar's Manners macro, if you use it, still casts out
    of combat.
-3. **The options window** (step 22). Open every tab: no empty page, no
+3. **The options window**. Open every tab: no empty page, no
    control on top of another, the search box finds "emote". Change one
    setting, `/reload`, it stuck.
-4. **The prompt and the looks** (step 25). `/manners test`: where you left
-   it, readable, nothing poking out of the frame; *Look*: every card has its
+4. **The prompt and the looks**. `/manners test`: where you left
+   it, readable, nothing poking out of the frame; *Prompt look*: every card has its
    picture with your own buff icon; three looks, the newest first, whole and
    animating once.
 

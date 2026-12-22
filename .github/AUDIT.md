@@ -1,3 +1,6 @@
+**History. Nothing here is a task:** the code has moved on, and several of these were
+decided the other way.
+
 # Audit, 2026-09-21
 
 Produced by 37 agents: five lenses over UX, the options page, code, bugs and

@@ -64,7 +64,9 @@ jobs:
                 title: ("Manners " + (.release.name // .release.tag_name))[0:250],
                 url: .release.html_url,
                 color: 13938487,
-                description: ((.release.body // "") | if length > 3900 then .[0:3900] + "\n..." else . end),
+                description: (.release.html_url as $url | (.release.body // "") | if length > 3900
+                  then (.[0:3900] | split("\n") | .[:-1] | join("\n")) + "\n\n[Read the rest on GitHub](" + $url + ")"
+                  else . end),
                 footer: {text: "Download: CurseForge, Wago or GitHub"}
               }]}' "$ev")
           else

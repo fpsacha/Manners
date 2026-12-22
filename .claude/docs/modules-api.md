@@ -18,7 +18,8 @@ raw `ns` table.
 - `RegisterOptionsExtension`, `RegisterOptionsPage`, `InsertLayoutItems` and
   `AddLayoutSection`: model and layout ownership for loaded modules only.
 - `ModuleContext(id)`: a scoped allow-list used by moved code. Combat, Pets,
-  My Buffs and Services each have separate read/write sets.
+  My Buffs and Services each have separate read/write sets (`KeyLoan` is on Combat's,
+  `caps` on My Buffs', `KeepOwnClient` on Combat's and Pets').
 - `RecentLedgerEntries`: a bounded copy of at most 200 ledger rows, not the
   mutable store, with `asked`, `res` (told by the spell), `gave` and `key` (the
   family of the buff given, or given back).
@@ -26,10 +27,12 @@ raw `ns` table.
 - `GiftFamilies`: the keys of the buffs this class has for others on this
   client (Buffs.lua), a set of the ones learned, and what each is (`reach`
   `anyone`, `group` or `one` at a time; `group` `party`, `raid` or `class` where
-  one cast can land on several; `shout`, `talent`, `pets`). `CanRevive` and
-  `CanCure`: whether the class has a resurrection, and a cure while Combat is
-  on. `ServiceKinds`: the kinds of service the class has, as `Service.Given`
-  names them, nil without Services.
+  one cast can land on several; `groupKnown` once that cast is learned; `shout`,
+  `talent`, `pets`, `mana` where it only gives mana; `otherRace` where this character's race can never learn it).
+  `CanRevive` and `CanCure`: whether the class has a resurrection, and a cure while
+  Combat is on, and second whether it is learned.
+  `ServiceKinds`: the kinds of service the class has, as `Service.Given` names them, nil
+  without Services, and second whether any of them is learned and switched on.
 - `RegisterServiceBuff` / `UnregisterServiceBuff` are restricted to Services
   and rebuild the buff lookups. Fire Shield uses them lazily so its buff and
   pet events exist only while that service is on. `NotePetBuffCast` settles
@@ -41,15 +44,16 @@ The events, each with one place it is fired from:
 
 | event | arguments | when |
 |---|---|---|
-| `Favour.Received` | seen, useless, partyOnly, back | somebody buffed you; `back`: you had buffed them first. Told to a class with nothing to give back as well |
-| `Favour.Settled` | name, debt, pending, spell id | a buff, or a resurrection (`pending.res`), went out; `debt` is nil when nothing was owed |
+| `Favour.Received` | seen, useless, partyOnly, back, out of reach | somebody buffed you; `back`: you had buffed them first; the last: nothing of yours reaches them where they stand. Told with *People who buff me* off too. Told to a class with nothing to give back as well |
+| `Favour.Settled` | name, debt, pending, spell id | a buff, or a resurrection (`pending.res`), went out; told once for a press on yourself that buffs the party; `debt` is nil when nothing was owed |
 | `Favour.Refused` | name, clock | the server refused a cast already told, a cure's too: take back what the event at that `GetTime()` counted |
 | `Favour.LetGo` | name, why | a favour let go: nil when its time ran out, else `covered` or `never` |
 | `Thanked` | name, clock | a /thank or a whispered thank-you went |
 | `Thanked.Echo` | name | somebody Manners thanked thanked you back within two minutes |
 | `Cure.Given` | name, in your group | a cure went out, from the prompt or the Combat module's cure button; never yourself |
 | `Service.Given` | kind, name | `water`, `food` or `healthstone` once the trade goes through; `portal`, `summon`, `soulstone`, `slowfall`, `levitate`, `waterwalking` or a Soulwell's `healthstone` once the cast has gone out |
-| `Ask.Sent` | name | a polite ask went out |
+| `Ask.Sent` | name, class | a polite ask went out; the class where the line named nobody |
+| `Logout` | none | the last moment the profile still holds its defaults (`addon:SaveAtLogout`, Queue.lua, from the settings library's shutdown): `PLAYER_LOGOUT` reaches a module after they are stripped |
 | `Share.Heard` | name | another Manners user, once a session: a hello in the group or their word of a buff |
 
 `pending` (`Prompt/Press.lua`) says `reason`, `inGroup`, `buffKey`, `class`, `pet`,
@@ -57,7 +61,8 @@ The events, each with one place it is fired from:
 group cast, `group` with `members`, `asked` (all of them did) and `size` (how many it is
 for, you among them). `askedAt` and `size` are read only while `Favour.Settled` has a
 listener. A shout and a buff that lands on the whole group name the others in
-`shoutMembers` and `wideMembers`.
+`shoutMembers` and `wideMembers`; `widePets` is the set of those names that are group
+members' pets (nil for none), and a listener counts none of them as a person.
 
 Pets reads `ns.HiddenWhileMounted()`, `ns.HiddenWhileFishing()` and `ns.HiddenWhileCrafting()` (all in its
 allow-list, `PET_KEYS` in `Modules.lua`): pet care and companion moments wait while the

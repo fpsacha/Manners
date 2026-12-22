@@ -8,28 +8,28 @@ the index, read first.
 
 | Command | What | Time |
 |---|---|---|
-| `python tools/lint.py` | every Lua file (Lua 5.1) and Python file compiles, the generated tocs are current; `file:line: what` per problem | under 1 s |
+| `python tools/lint.py` | every Lua file (Lua 5.1) and Python file compiles, the generated tocs are current; `file:line: what` per problem | a few seconds |
 | `python tools/check.py` | validate, runharness, runscenarios (Forever); one summary line per step, non-zero on any failure | minutes |
 | `python tools/check.py --lint` | lint first, and nothing else runs if it fails | |
 | `python tools/check.py --flavours` | also each client's own scenario file as that client (era.lua as vanilla, tbc.lua, mists.lua, mainline.lua), every `tests/scenarios/*-fixes.lua` as each client, and `unverified.lua`, `hunt23-queue.lua` and `hunt23-favours.lua` as mainline (retail hides auras in a fight as Forever does) | longer |
 | `python tools/check.py --anchors` | also `tests/selftest.py --anchors` | seconds more |
 | `python tools/check.py --baselines` | also the WHOLE suite as each of vanilla, tbc, mists and mainline, in 8 pieces a client (`runscenarios.py --flavour X --baseline --part I/8 --jobs 1`), red on any failure not written down in that piece's section of `tests/baselines/<X>.txt` | about 95 min of two cores, some 32 min at `--jobs 6` |
-| `python tools/check.py --release` | **everything before a release, one command**: `--baselines` too; lint, then validate, harness, anchors, `tools/locale_keys.py`, `tools/make_look_previews.py --check`, `tools/make_whatsnew.py --selftest` and `tests/bughunt.py` (counted, never red) side by side, the scenarios on Forever, `tools/fuzz.py --quick` on five clients, then each other client's files with `tools/audit_look_contrast.py --check`; one line per step, each red step followed by the command that shows it alone, and the wall time | 10 min 39 s at `--jobs 6` (105 steps) |
+| `python tools/check.py --release` | **everything before a release, one command**: `--baselines` too; lint, then validate, harness, anchors, `tools/locale_keys.py`, `tools/make_look_previews.py --check`, `tools/make_whatsnew.py --selftest` and `tests/bughunt.py` (counted, never red) side by side, the scenarios on Forever, `tools/fuzz.py --quick` on five clients, then each other client's files with `tools/audit_look_contrast.py --check`; one line per step, each red step followed by the command that shows it alone, and the wall time | about 40 min at `--jobs 6` (229 steps), 44 on GitHub at `--jobs 3` |
 | `python tools/prove.py "<label text>"` or `--file tests/mutations/<topic>.py` | **the proof of a new mutation while building**: its topic's scenario file and every scenario file holding its `expect`, green on the clean tree, then with the mutation in a throwaway copy. CAUGHT, MISSED, WRONG CHECK, ANCHOR GONE, RED BEFORE, NO FILE. No trace, no whole suite | 2 to 25 s a scenario file; `thank.py`'s 56 mutations in 41 s at `--jobs 6` |
 | `python tests/selftest.py --changed master --jobs 4 --minutes 55` | Select mutations affected by the changes from master. Collect load sites during clean checks when there is no saved trace. Reuse confirmed catches on the same inputs. | Stops at the time limit plus cleanup. Exit 2 means incomplete. |
 | `python tests/selftest.py --only "<label>"` | the same for the mutations whose label or file holds the text | as above: 3 mutations in 17 s where it used to trace the suite first |
-| `python tests/selftest.py` | every mutation (about 6,000), each judged by the check it names; `--part I/N` one share of them | hours locally; on GitHub `selftest.yml` runs it in 48 parts |
+| `python tests/selftest.py` | every mutation (more than 9,000), each judged by the check it names; `--part I/N` one share of them | hours locally; on GitHub `selftest.yml` runs it in 48 parts |
 
 `--jobs N` on check.py, prove.py, fuzz.py, runscenarios.py and selftest.py
 defaults to `tools/jobs.py`'s number: the cores less two, fewer when free
 memory is short (0.75 GB a job), and never more than `MANNERS_JOBS` when that
 is set (`python tools/jobs.py` prints it and why). Set `MANNERS_JOBS=6` once
 while other agents share the machine rather than `--jobs` on every command.
-While building, prove each new mutation with `tools/prove.py`; before handing
-work back, `check.py --lint --flavours --anchors` and `selftest.py --changed master --jobs 4 --minutes 55`.
+While building, prove each new mutation with `tools/prove.py`; when the test pass is
+called, not after each piece, `check.py --lint --flavours --anchors` and `selftest.py --changed master --jobs 4 --minutes 55`.
 Timed checks save progress outside the checkout. Report an incomplete run.
-The full selftest runs on GitHub (`selftest.yml`) and the release tool reads
-it. Before a release, `check.py --release`; `RELEASE-CHECK.md` (five
+The full selftest (`selftest.yml`) and `check.py --release` (`nightly.yml`) run at
+night on GitHub, and a release does not wait for them (`release.md`); `RELEASE-CHECK.md` (five
 minutes in the game) is optional.
 
 `tests/runscenarios.py` flags: `--scenario NAME` and `--file FILE`
@@ -75,7 +75,7 @@ runscenarios (`--jobs 4`), and the listing images drawn with `--strict`.
 selftest is `selftest.yml`: 48 runners, 17 at a time (three of the account's 20 left for CI and a release), one `--part I/48` each, nightly and
 on `gh workflow run selftest.yml`; `gh workflow run
 selftest.yml --ref <branch>` proves a branch before it is merged, and the
-release tool counts that run once the branch is in master. One job runs
+release tool's `--full` counts that run once the branch is in master. One job runs
 the clean suite and its trace first (`--plan`); each part takes the pieces it
 found green when its own tree hashes the same (`--clean-kept`). Each part runs
 `--jobs 2` (three or four starved the runner), its step under
@@ -96,7 +96,7 @@ Quick helpers for working in a worktree (`tools/README.md` has the details):
 - `python tools/lint.py [FILE ...]`: Lua 5.1 syntax of every file the toc loads
   plus `tests/*.lua`, `tests/scenarios/*.lua` and `tools/*.lua`, every `.py`
   under `tools/` and `tests/` compiled, and the generated tocs current. One
-  `file:line: what` per problem, exit 1. Under a second. It does not count
+  `file:line: what` per problem, exit 1. A few seconds. It does not count
   upvalues or locals: `tests/validate.py` does. `--quick` is the hook's form.
 - `python tools/anchors_for.py FILE[:LINE[-LINE]|:FUNCTION]` **before** editing
   a line: the mutations whose `old` text sits there (within 3 lines, `--near N`),
@@ -134,7 +134,8 @@ Quick helpers for working in a worktree (`tools/README.md` has the details):
   `tools/lint.py --quick` (from `$CLAUDE_PROJECT_DIR`, so a `cd` does not break
   it) after every Edit or Write: it is silent when the file compiles and prints
   the problem (exit 2) when it does not. Slash commands in `.claude/commands/`:
-  `/check`, `/release`, `/bughunt`, `/translate`, `/phrases`.
+  `/check`, `/release`, `/bughunt`, `/translate`, `/phrases`, `/answer-comments`,
+  `/handoff`.
 - `python tools/perf_probe.py [--flavour X] [--compare before.json]`: pcalls,
   client calls and allocations per scan in idle, city, dungeon, raid, raidgc
   and citynever, as any of the five clients. Measure before and after a change

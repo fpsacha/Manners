@@ -123,8 +123,8 @@ with a name is offered (kept on `caps.fightKey`, emptied by every probe). At
 prompt is bound to at the button with `SetOverrideBindingClick` (the owner is a
 plain frame); `PLAYER_REGEN_ENABLED` clears them. Nothing is set or cleared
 under the lockdown, a change made in a fight counts from the next pull, and a
-reload or login in a fight never fires the pull, so that fight's key keeps to
-buffs. The prompt, its macro, the hold, `armedForFight`, the hide snippet and
+reload or login in a fight fires the pull after the loading screen, before the
+lockdown (`hard-rules.md`), so that fight's key is lent too. The prompt, its macro, the hold, `armedForFight`, the hide snippet and
 the rota are untouched: a click on the prompt still buffs and steps the rota;
 the panel's line says "a click moves on" while the key is lent. The macro is
 `/cast <spell>` for a spell only for yourself, `/cast [@mouseover,help,nodead]
@@ -1727,7 +1727,7 @@ that lands on the pet (`ns.ServeRequest` goes by name).
 **The fight's rota (Unreleased), after a player wrote that Manners "retargets
 the same person when they are buffed and does not notice party members that
 are unbuffed".** `Prompt/Fight.lua`: at the pull the header is handed the
-macro of everybody in the queue (`manners-rota-1..n`, twelve at most), and a
+macro of everybody in the queue (`manners-rota-1..n`, twelve at most then, forty now), and a
 `SecureHandlerWrapScript` round the prompt's OnClick steps `macrotext1` to the
 next on every left press; `SyncFightRota` (from the prompt's PostClick) points
 `S.current` there. `prompt.fightRota`, on. Read against Blizzard's own

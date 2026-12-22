@@ -32,9 +32,8 @@ for word; `CLAUDE.md` is the index, read first.
   reader for it.
 - **API and globals per client**: `Ketho/BlizzardInterfaceResources` (API
   dumps, GlobalStrings, CVars) per branch.
-- **Addons known to work on Forever**: the installed ones under
-  `D:\wow\World of Warcraft\_classic_beta_\Interface\AddOns` (EnhanceQoL,
-  QuestieDB with its Camelot data, ...). Grep them when the API misbehaves.
+- **A glyph worn on Mists**: `GetGlyphSocketInfo`, its fourth answer the glyph's spell
+  (Blizzard_GlyphUI.lua, `classic` branch).
 - Never guess a client string (race file, CVar, class token): the Haranir's
   race file is `Harronir` (ChrRaces 86 and 91), and friendly nameplates are
   `nameplateShowFriendlyPlayers` on Forever and retail but

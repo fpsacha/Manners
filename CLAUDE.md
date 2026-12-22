@@ -15,8 +15,8 @@ from GitHub, see `.claude/docs/release.md`) that returns buffs. It notices who b
 you, works out what you owe, and puts one secure button (the prompt) on screen;
 a press targets them by name, casts, and hands your target back. It also offers
 your group, people who ask in chat, and passers-by missing your buff, reminds
-you of your own self-buffs when **Manners: My Buffs** is enabled, keeps a favour ledger, and can say a line when it
-casts (fixed sets or the "In character" set). Since 1.11.25 the same button
+you of your own self-buffs while **Manners: My Buffs** is on, keeps a favour
+ledger, and can say a line when it casts (fixed sets or the "In character" set). Since 1.11.25 the same button
 also offers a resurrection, a cure and a polite ask for a buff you lack
 ("Entry kinds" in `.claude/docs/clients.md`); courtesies are in
 **Manners: Services**. Addons
@@ -58,33 +58,32 @@ function, switch and test named. Change both together.
   `Core.lua`'s secret-safe section; `tests/scenarios/perf-budget.lua` caps
   pcalls, client calls and KB per scan on each client. No file keeps its own
   copy of `pcall`.
-- **Combat.** The secure button's attributes cannot change in combat: what is
-  on the prompt when a fight starts stays until it ends, and Lua writes nothing
-  on the button in a fight. The exception is secure code set at
-  the pull (`PLAYER_REGEN_DISABLED`, before the lockdown), never under it:
-  the fight's rota (`Prompt/Fight.lua`: the header steps the button once round
-  the queue the fight began with, then casts nothing; never armed from a
-  passer-by offered from memory alone), and *Hide the prompt in a fight*
-  (off; the same header disarms the prompt and its rows, then hides it, only
-  when the pull left the bar macro holding no cast).     The break-free, Mend Pet, cure, reactive ward and detected combat-action buttons have
-  their own state drivers and sit at alpha 0; in a fight Lua paints only their
-  regions and alpha. Reactive wards use only a plain `UNIT_COMBAT` player
-  `WOUND` read with a single fire or frost school mask, then reveal a ward
-  still known, usable with enough mana and ready off cooldown;   clients that
-  make combat values secret offer no ward button. Detected class actions are
-  individually off and armed before the pull, but only one combat prompt is
-  visible: its own look, size and alert can be picked in In a fight, and the
-  whole panel clicks. Interrupts take one click on a detected cast; an explicit uninterruptible cast is still dark, and on Forever so is one the client's spell data (`UninterruptibleData.lua`) says no interrupt stops, read by its plain spell id or English name; never a reveal click; other
-  secret-only needs keep their guarded path, and an own-buff card (off) lights only
-  on a plain read or a kept record of the buff gone, and the Pack warning only on one of your own Pack. Nothing Manners chooses may keep break-free from showing
-  and being pressed when needed; the cure button is the other way round,
-  nothing of it on screen for nothing (its optional route of the prompt's key, and of the key of a bar button holding the Manners macro, is
-  an override binding set at the pull only when the prompt holds nothing, cleared at the release;
-  the fight key, *In a fight, my key casts*, off, is the same route for a spell of the
-  player's choosing, alone and with Shift or Ctrl, taken at the pull for the whole fight whatever
-  the prompt holds, never under the lockdown, and the cure's route stands aside while a spell is picked). Never hide the prompt by any route that
-  leaves it, a row or the bar macro able to cast: a hidden secure button still
-  fires from its binding and `/click`.
+- **Combat.** What is on a secure button when a fight starts stays until it ends.
+  In a fight Lua writes nothing on one, on its parent or on its anchor: all of it
+  is set at the pull (`PLAYER_REGEN_DISABLED`, before the lockdown).
+  - *The prompt:* the fight's rota (`Prompt/Fight.lua`, on) steps it once round the
+    queue the fight began with, forty at most, the group's tanks first, then casts
+    nothing; never armed from a passer-by offered from memory alone. A press within a
+    little over a second of the last step is held back whole. *Hide the prompt in a
+    fight* (off) disarms the prompt and its rows first, and only when the pull left
+    the bar macro holding no cast.
+  - *The other fight buttons* (break free, Mend Pet, the cure, the wards, the combat
+    prompt) have a state driver each and sit at alpha 0. Lua paints only their regions
+    and alpha, and only once a read in the fight has found the need. Nothing Manners
+    chooses may keep the break-free button from being pressed; nothing of the cure
+    button shows for nothing.
+  - *Wards:* a plain `UNIT_COMBAT` `WOUND` on you with one fire or frost school, the
+    ward known, affordable and ready. No ward button where combat values are secret.
+  - *The combat prompt:* each action has its own switch, off; one shows at a time and
+    the whole panel clicks. An interrupt takes one click on a detected cast, dark for a
+    cast no interrupt stops (`UninterruptibleData.lua` on Forever); never a click that
+    only reveals. Own-buff cards and the Pack warning need a plain read or a kept record.
+  - *Keys:* *In a fight, my key casts* and the cure's use of the prompt's key (both off)
+    are override bindings set at the pull and cleared at the release; the cure's stands
+    aside while a spell is picked. A main bar button's key is lent on a secure header
+    (`ns.KeyLoan`, Clicks.lua), only while the bar shows the page that holds the macro.
+  - Never hide the prompt by a route that leaves it, a row or the bar macro able to
+    cast: a hidden secure button still fires from its binding and `/click`.
 - **Secure frames never anchor to a region.** The client refuses a protected
   frame's `SetPoint` onto a font string or texture ("Cannot anchor protected
   frames to regions"; 1.8.0 threw at every login). Anchor secure buttons to
@@ -96,7 +95,7 @@ function, switch and test named. Change both together.
 - **Macro.** 255 characters (`ns.MACRO_LIMIT`); the spoken line gets what the
   cast lines leave (`ns.PhraseBudget`). A press is `/target <name>`,
   `/cast <spell>` (`/cast [help] <spell>` for somebody outside your group, so a
-  `/target` that found nobody casts nothing), and `/targetlasttarget` when your
+  `/target` that found nobody casts nothing; `/use [help] item:<id>` for a Soulstone), and `/targetlasttarget` when your
   target is handed back (`Prompt/Macro.lua`, `STRATEGIES`). No `[@player]` or any `[@unit]`
   conditional on Forever, where they do not resolve (the fight's cure button,
   off Forever, is the one exception). Secure buttons register `"AnyDown"`;
@@ -105,8 +104,8 @@ function, switch and test named. Change both together.
   the bar macro is `/click MannersBar` and the prompt's macro, written out of
   combat only, only into the macro named Manners while its body is Manners'
   own (Clicks.lua `Shaped`). Hunter care and gestures also use the bar out
-  of combat. Their special command sequences must exactly match the last
-  pet macro Manners wrote. `tests/validate.py` fails a `"/click
+  of combat, and so does a Soulstone used on whoever asked for it. Their special
+  command sequences must exactly match the last one Manners wrote (`global.petBarText`). `tests/validate.py` fails a `"/click
   MannersPrompt` literal anywhere but Clicks.lua's `LEGACY_BODIES`.
 - **Auras.** `C_UnitAuras` on every client; never `UnitBuff`/`UnitAura`.
 - **Public text** (README's player sections, CHANGELOG, listings, toc Notes):
@@ -179,12 +178,11 @@ function, switch and test named. Change both together.
 - Looks start from named Warcraft art and go bold on art and animation, each
   one unique; show animations as GIFs. All art is painted through the Gemini
   image API, never drawn in code.
-- Releases are the owner's call (the nightly feedback task's own release
-  apart) and go out from this PC, never a cloud session; a feature asked for
+- Releases go out from this PC, never a cloud session, without asking, once the
+  whole suite is green on the exact commit (the owner, 21 November). Fixes are
+  gathered first: no release for one small pass (7 December). A feature asked for
   before a release ships goes in that release.
 - Do the obvious next step and report after; ask only before a deletion.
-  Releases go out without asking once the whole suite is green on the exact
-  commit (the owner, 21 November: "stop asking me to release").
 - No in-game testing by the owner: assume the code works once the suites pass,
   never ask the owner to check something in the game, and let players' reports
   find what the simulator could not (ask the player for `/manners debug`).
@@ -192,7 +190,7 @@ function, switch and test named. Change both together.
 ## Housekeeping
 
 Leave the folders and GitHub as you found them, or tidier. `python tools/housekeeping.py`
-(`--github` for the remote branches and the waiting issues) reports what is left lying
+(`--github` for the remote branches and the open issues) reports what is left lying
 around; it changes nothing.
 
 - **Worktrees** live at `D:/Projects/WOW_Addons/Manners-wt-<name>`, one per piece of work,
@@ -213,7 +211,7 @@ around; it changes nothing.
 ## Everyday commands
 
 - `python tools/lint.py`: every Lua (5.1) and Python file compiles and the
-  generated tocs are current, under a second (the Edit hook runs `--quick`).
+  generated tocs are current, in a few seconds (the Edit hook runs `--quick`).
 - `python tools/anchors_for.py FILE:LINE` **before** editing a line (the
   mutations whose text sits there); `--check-after` **after** (only the gone
   ones: re-aim them in the same change, never delete them).
@@ -223,7 +221,7 @@ around; it changes nothing.
   (no scenarios, a minute or two), `--lint` (lint first, stop on a fault),
   `--flavours` (each client's own files), `--anchors`, `--release` (all of it).
 - `python tests/selftest.py --changed [REF]`: the mutations of every file that
-  differs from REF (default master). Before handing work back:
+  differs from REF (default master). When the test pass is called, not after each piece:
   `check.py --lint --flavours --anchors` and `selftest.py --changed master --jobs 4 --minutes 55`.
   Timed runs save progress. Exit 2 at the limit means incomplete. Report
   the remaining work and respect any cancellation.
@@ -231,7 +229,7 @@ around; it changes nothing.
 ## Start of a session
 
 1. Read `STATUS.md`'s *Where I left off*.
-2. `gh issue list --label player --state open`: what players are waiting on.
+2. `gh issue list --state open`: what players are waiting on.
 3. `git worktree list`: the worktrees already out, and whose they are
    (`AGENTS.md` says where each folder on this machine lives and what to keep).
 4. `git branch --list "feedback-*"`: feedback branches not yet merged.
@@ -258,12 +256,14 @@ Under `.claude/docs/`, each standing alone. Open the one your task touches.
   adding or changing a line.
 - `data-sources.md`: the builds per client (the audits read them here), Wowhead,
   Blizzard's UI source, client strings. Before reading or citing client data.
-- `plan-modules.md`: how the extras were split into optional addon folders
-  that ship disabled (Combat, Achievements, Pets, My Buffs, Services). Done;
-  read it before moving code between the core and a module.
-- `lessons.md`: what 21 to 24 November taught (the 1.11.41 rollback, what
-  Forever hides, releasing fast, agents and budget, answering players, what
-  is open). Read it first in a new session.
+- `plan-modules.md`: which feature belongs in which optional addon folder. Combat,
+  My Buffs, Services and Pets ship on (since 1.12.5), Achievements off, so a new
+  switch inside any of them still ships off. Before moving code between the core
+  and a module.
+- `lessons.md`: the 1.11.41 rollback, what Forever hides, releasing, answering
+  players. Read it first in a new session.
+- `tools/LOOKS.md` and `INTEGRATION.md` (not in this folder): what the author asks of
+  a look, and how a painting becomes one. Before any look.
 - `status-history.md`: the long notes on every feature up to 1.11.36 and the
   questions only the game can answer. When a player reports something about
   one of them, or a code comment says "(STATUS.md)" about a game-only question.

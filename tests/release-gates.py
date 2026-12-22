@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +22,9 @@ import clean_pieces
 import housekeeping
 import install_package
 import jobs
+import make_whatsnew
 import project_rules
+import read_report
 import release
 import make_combat_actions
 import unused_lua
@@ -255,6 +258,63 @@ def night(*runs):
     return housekeeping.night_words("nightly.yml", made, now) or ""
 
 
+def issues(**one):
+    """What housekeeping says of one open issue, a player's unless it says otherwise."""
+    made = {"number": 7, "title": "Bug", "updatedAt": "2026-12-01T00:00:00Z", "labels": [],
+            "author": {"login": "somebody"}, "comments": []}
+    made.update(one)
+    made["labels"] = [{"name": name} for name in made["labels"]]
+    made["comments"] = [{"author": {"login": name}} for name in made["comments"]]
+    return " | ".join(housekeeping.issue_words([made], datetime.datetime(2026, 12, 20, tzinfo=datetime.timezone.utc)))
+
+
+def new_version(notes):
+    """(the changelog's top after tests/setversion.py 9.9.9 in a copy of what it writes,
+    whether release.py then reads the change as the version's alone, and the same once a
+    line of code has changed too)."""
+    with tempfile.TemporaryDirectory(prefix="manners-setversion-", ignore_cleanup_errors=True) as folder:
+        here = Path(folder)
+        for name in ["CHANGELOG.md", "WhatsNew.lua", "Prompt/Prompt.lua", "tests/setversion.py", "tools/maketocs.py",
+                     "tools/make_whatsnew.py"] + [str(p.relative_to(ROOT)) for p in ROOT.glob("*.toc")] \
+                + [str(p.relative_to(ROOT)) for p in ROOT.glob("Modules/*/*.toc")]:
+            (here / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, here / name)
+        log = here / "CHANGELOG.md"
+        old = release.toc_version()
+        log.write_text("# Changelog\n\n## Unreleased\n\n" + notes + "\n## %s\n\n*1 December 2026*\n\n"
+                       "### Highlights\n- **Before:** this.\n" % old, encoding="utf-8", newline="\n")
+        made = subprocess.run([sys.executable, str(here / "tools" / "make_whatsnew.py")], capture_output=True, text=True)
+
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a", "-c", "commit.gpgsign=false",
+                                   "-c", "core.autocrlf=false", *args], cwd=folder, capture_output=True, text=True).stdout.strip()
+
+        def commit():
+            git("add", "-A")
+            git("commit", "-q", "-m", "x")
+            return git("rev-parse", "HEAD")
+
+        git("init", "-q")
+        base = commit()
+        done = subprocess.run([sys.executable, str(here / "tests" / "setversion.py"), "9.9.9"],
+                              capture_output=True, text=True)
+        if made.returncode or done.returncode:
+            return made.stderr + done.stdout + done.stderr, None, None
+        top = log.read_text(encoding="utf-8").partition("## " + old)[0]
+        sha = commit()
+        real = release.run
+        release.run = lambda args, **kwargs: subprocess.run(args, cwd=folder, capture_output=True, text=True,
+                                                            encoding="utf-8")
+        try:
+            alone = release.version_only(base, sha, old, "9.9.9")
+            with open(here / "Prompt" / "Prompt.lua", "a", encoding="utf-8", newline="\n") as f:
+                f.write("local more = true\n")
+            more = release.version_only(base, commit(), old, "9.9.9")
+        finally:
+            release.run = real
+        return top, alone, more
+
+
 def off_every_branch():
     """What housekeeping says of a worktree on no branch: with a commit of its own, and
     with none."""
@@ -340,6 +400,32 @@ if "last green on 2026-12-17" not in night("running", None, "cancelled", "succes
 if night("success", "failure") or night("running", "success", "failure"):
     failures.append("a workflow green last night was called red")
 
+if "no answer yet" not in issues(labels=["bug"]) or "no answer yet" not in issues(labels=["bug", "player"]):
+    failures.append("an issue nobody has answered was passed over")
+if "no player label" not in issues(labels=["bug"], comments=["fpsacha"]):
+    failures.append("an answered issue with no player label was passed over")
+if "waiting 19 days" not in issues(labels=["player", "waiting"], comments=["fpsacha"]):
+    failures.append("a player's silence of weeks was passed over")
+if issues(labels=["player"], comments=["fpsacha"]) or issues(author={"login": "fpsacha"}):
+    failures.append("an answered issue, or one the owner opened, was called open work")
+
+today = datetime.date.today()
+today = "*%d %s %d*" % (today.day, make_whatsnew.MONTHS[today.month - 1], today.year)
+notes = "### Highlights\n- **A thing:** it works.\n"
+top, alone, more = new_version(notes)
+if "## 9.9.9\n\n%s\n\n### Highlights" % today not in top:
+    failures.append("setversion.py left a release with no day under its heading: " + top)
+if not alone:
+    failures.append("release.py waits for CI again on a commit that only sets the version")
+if more:
+    failures.append("release.py took a changed line of code for the version alone")
+top = new_version("*2 December 2026*\n\n" + notes)[0]
+if "*2 December 2026*" not in top or top.count("2026*") != 1:
+    failures.append("setversion.py wrote a second day over the one in the notes: " + top)
+many = "## Unreleased\n\n### Fixes\n" + "- **A thing:** it works.\n" * 21
+if not make_whatsnew.too_long(many + "\n## 1.0.0\n") or make_whatsnew.too_long(many.replace("- ", "", 1) + "## 1.0.0\n"):
+    failures.append("release notes of more than twenty entries were let through")
+
 own, bare = off_every_branch()
 if "holds 1 commit(s) nothing else has" not in own or "holds nothing of its own" not in bare:
     failures.append("a worktree on no branch with commits of its own was passed over: %s | %s" % (own, bare))
@@ -419,6 +505,10 @@ if not missing_combat_tables_are_refused():
     failures.append("missing combat tables generated a partial action catalog")
 if not generated_rows_keep_distinct_heal_variants():
     failures.append("generated combat rows collapsed distinct heal or duplicate defense variants")
+
+report = read_report.read(Path(read_report.SAMPLE).read_text(encoding="utf-8"))[0]
+if not any(" MARK held back: " in line for line in report["why"]):
+    failures.append("read_report.py leaves out what held the prompt back when a player marked the moment")
 
 if failures:
     for failure in failures:

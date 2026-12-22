@@ -5,8 +5,8 @@ follow CLAUDE.md and the owner's standing word (the nightly task's, or theirs in
 the session).
 
 1. **See what is already in hand, before anything else.**
-   - `gh issue list --state open --label player` (every player report is an
-     issue: step 3).
+   - `gh issue list --state open` (every player report is an issue: step 3; one
+     without the `player` label gets it).
    - `git branch --list "feedback-*" "fixes-*" "pass-*"` and `git log master
      -15`: the nightly pass (11 PM, `feedback-YYYYMMDD`) or another session may
      have built the fix already. Merge such a branch; never build it twice.
@@ -28,7 +28,8 @@ the session).
    "<short>" --body "<the comment verbatim, the author, the date, a link>"`.
    A question answered from the settings needs no issue. A pasted check-up (the
    Report a bug window makes one) is triaged with `python tools/read_report.py
-   <issue>`.
+   <issue>`. Never close a report as not reproduced before every line of its block
+   *why nothing was offered* has been answered.
 4. **Investigate and build** with the saved workflow:
    `git worktree add D:/Projects/WOW_Addons/Manners-wt-<name> -b <name> master`,
    then the Workflow tool with `name: "player-reports"` and `args: { worktree,

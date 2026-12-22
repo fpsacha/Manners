@@ -9,17 +9,22 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
 release with new features; the owner wants small numbers (28 November 2026).
 
 1. Documentation first, in the same change as the code: notes under
-   `## Unreleased` at the top of `CHANGELOG.md`, for players, with the date in
-   italics on a line of its own under the heading, `### Highlights` first
-   (the few things that matter most, a line or two each) and `### Fixes` last
-   (`tests/setversion.py` writes WhatsNew.lua from them at the release); the README's
+   `## Unreleased` at the top of `CHANGELOG.md`, for players: `### Highlights` first,
+   one line or two; a section named after each page with something new; `### Fixes`
+   last. Twenty entries and 3,900 characters at most (the Discord post stops there;
+   `tools/make_whatsnew.py --selftest` fails more). A fix gets a line when a player
+   would have noticed the fault; the others share one last line. An entry's first
+   sentence says it all, since What's new in the game shows no more, and the bold lead
+   holds its own colon or comma (`**Offer to:**`). `tests/setversion.py` writes the day
+   and WhatsNew.lua at the release; the README's
    player sections for every new or changed setting; `STATUS.md` (version,
    open items, what only the live game can say); the three listing files in
    `.github/` where a feature is new; `CLAUDE.md`, `.claude/docs/`, `tools/README.md` and
    `tests/README.md` where a file, tool or rule changed.
-2. The full selftest is `selftest.yml` on GitHub; `release.py` reads its last
-   green run of master and runs only the mutations changed since. Nothing by
-   hand unless GitHub cannot run it (then the full run and `--skip-selftest`).
+2. The full selftest (`selftest.yml`, 48 parts) and the other clients' whole suites
+   (`nightly.yml`) run at night on GitHub; a release does not wait for them.
+   `release.py --full` does: it reads `selftest.yml`'s last green run and runs the
+   mutations changed since.
 3. `python tools/release.py X.Y.Z` (`--dry-run` prints the steps). It checks
    master, a clean tree, the notes and `tools/check.py`; runs
    `tests/setversion.py`; commits "Manners X.Y.Z" with the Co-Authored-By line
@@ -38,7 +43,8 @@ issue goes to #bug-reports, or #suggestions when it carries `enhancement`; an
 issue labelled `enhancement` later goes to #suggestions. The three webhook URLs
 are the secrets `DISCORD_RELEASES_WEBHOOK`, `DISCORD_BUGS_WEBHOOK`,
 `DISCORD_SUGGESTIONS_WEBHOOK`; never print or commit them. A missing secret
-skips its post. "Run workflow" on the Discord workflow posts the latest release
+skips its post. Notes too long for one post end on a whole line, with a link to the
+rest. "Run workflow" on the Discord workflow posts the latest release
 again, or the one named in its *tag* input (`gh workflow run discord.yml -f
 tag=vX.Y.Z`). Renaming the `enhancement` label, or deleting a webhook in Discord,
 breaks the pipe silently. Player questions arrive in the #help forum, and since

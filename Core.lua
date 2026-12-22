@@ -7088,8 +7088,8 @@ function ns.ClampSettings()
 		end
 	end
 	-- Gone in 1.12, when Manners went back to its essentials: In a fight, my
-	-- key casts (and Cast it on), No flashes in a fight (whose field kept the
-	-- old name hideInCombat) and Dim the prompt in combat. Whatever a profile
+	-- key casts in its first form (today's is fightKeyPicks, kept), No flashes in a
+	-- fight (whose field kept the old name hideInCombat) and Dim the prompt in combat. Whatever a profile
 	-- saved of them is let go, so nothing of them is read or travels in a
 	-- settings string. Hide the prompt in a fight (hideInFight) is back, off
 	-- by default.
