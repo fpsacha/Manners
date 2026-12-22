@@ -144,10 +144,15 @@ mutate("Modules/MyBuffs/Companion.lua",
 # A login or a loading screen, after which the game brings your pet back itself.
 ARRIVAL = "journalpet: after a loading screen the game is left the time to bring your own pet back"
 mutate("Modules/MyBuffs/Companion.lua",
-       "\t\t\tself:Gone(Journal() and ARRIVE or SETTLE)\n",
+       "\t\t\tself:Gone(family and family.journal and Journal() and ARRIVE or SETTLE)\n",
        "\t\t\tself:Gone(SETTLE)\n",
        "journalpet: a summon in the moment the game brings the pet back",
        expect=ARRIVAL, script=S)
+mutate("Modules/MyBuffs/Companion.lua",
+       "\t\t\tself:Gone(family and family.journal and Journal() and ARRIVE or SETTLE)\n",
+       "\t\t\tself:Gone(Journal() and ARRIVE or SETTLE)\n",
+       "journalpet: a carrier waits for a journal the client only has the calls of",
+       expect="journalpet: a carrier in the bags does not wait for a journal the client only has the calls of", script=S)
 mutate("Modules/MyBuffs/Companion.lua",
        "\tsession.quietUntil = math.max(session.quietUntil, GetTime() + seconds)\n",
        "\tsession.quietUntil = GetTime() + seconds\n",

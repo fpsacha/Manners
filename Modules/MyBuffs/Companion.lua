@@ -47,9 +47,9 @@ ns.Pet = Pet
 -- Seconds between two journal summons; how long a summon has to bring a pet
 -- out before it counts as refused; how many refusals in a row leave the
 -- journal to the player; the wait after a landing or a resurrection; and the
--- longer one after a login or a loading screen where there is a journal, whose
--- pet the game brings back itself: a summon in that moment puts it away again
--- (12 of the 20 over five weeks of one player's needed a second).
+-- longer one after a login or a loading screen where the pets live in the journal
+-- (family.journal), whose pet the game brings back itself: a summon in that moment
+-- puts it away again (12 of the 20 over five weeks of one player's needed a second).
 local TRY_EVERY, CHECK_AFTER, GIVE_UP, SETTLE, ARRIVE = 10, 3, 3, 2, 8
 Pet.TRY_EVERY, Pet.CHECK_AFTER, Pet.GIVE_UP, Pet.SETTLE = TRY_EVERY, CHECK_AFTER, GIVE_UP, SETTLE
 
@@ -480,7 +480,10 @@ function Pet:OnEvent(event, ...)
 		if reload == true then
 			Quiet(SETTLE)
 		else
-			self:Gone(Journal() and ARRIVE or SETTLE)
+			-- The family's word: Classic Era and Burning Crusade have the journal's calls too,
+			-- over pets that are items in the bags, and bring none back.
+			local family = Family()
+			self:Gone(family and family.journal and Journal() and ARRIVE or SETTLE)
 			session.judging, session.failures = nil, 0
 		end
 	elseif event == "PLAYER_DEAD" then

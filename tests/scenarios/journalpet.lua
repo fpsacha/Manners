@@ -450,6 +450,29 @@ do
 	end
 end
 
+do
+	-- Classic Era and Burning Crusade have the journal's calls and no journal: the pets
+	-- are items in the bags there, and the game brings none back.
+	local scenario = "journalpet: a carrier in the bags does not wait for a journal the client only has the calls of"
+	local CAT = 8485
+	for _, client in ipairs({ "vanilla", "tbc" }) do
+		local realItem = rawget(_G, "C_Item")
+		with(scenario, client, "WARRIOR", { on = true, journal = { owned = 0 } }, function(ns)
+			rawset(_G, "C_Item", setmetatable({ GetItemCount = function(id) return id == CAT and 1 or 0 end },
+				{ __index = realItem or {} }))
+			ns.ForgetScrolls()
+			ns.Pet:OnEvent("PLAYER_ENTERING_WORLD", false, false)
+			tick(ns, 1)
+			if mine(ns) then fail(scenario, client .. ": offered a moment after a loading screen") end
+			tick(ns, ns.Pet.SETTLE)
+			if key(mine(ns)) ~= "pet" .. CAT then
+				fail(scenario, client .. ": three seconds after a loading screen, and offered " .. key(mine(ns)))
+			end
+		end)
+		rawset(_G, "C_Item", realItem)
+	end
+end
+
 -- ------------------------------------------------------------------ put away
 
 do
