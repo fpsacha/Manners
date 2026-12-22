@@ -131,3 +131,21 @@ mutate("Modules/MyBuffs/Options.lua",
        "\t\tif true then return text end\n",
        "third-own: Magical Awareness waits for a dungeon and no switch says so",
        expect="third-own: a switch over your consumables names Magical Awareness where there is one", script=S)
+
+# ------------------------------------------------ the saved file's diagnostic trails
+TRAILS = "third-own: another character's trail goes a week after its last line"
+mutate("Core.lua",
+       "\tns.Guard(\"old trails\", ns.DropOldTrails, self.db)\n",
+       "",
+       "third-own: every character's trail is kept for ever",
+       expect=TRAILS, script=S)
+mutate("Core.lua",
+       "\t\tlocal trail = key ~= mine and type(char) == \"table\" and char.trail\n",
+       "\t\tlocal trail = type(char) == \"table\" and char.trail\n",
+       "third-own: this character's own trail goes with the old ones",
+       expect=TRAILS, script=S)
+mutate("Core.lua",
+       "\t\t\tif not at or time() - at > TRAIL_KEPT then char.trail = nil end\n",
+       "\t\t\tchar.trail = nil\n",
+       "third-own: a trail of last week goes too",
+       expect=TRAILS, script=S)

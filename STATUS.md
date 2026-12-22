@@ -107,10 +107,10 @@ stands now. Keep it short: what ships goes to the history file or away.
 Code comments point here (`STATUS.md`) for these. They are decisions rather
 than code; do not undo them.
 
-- **`verbose` stays on by default** (decided 2026-10-17). Every player gets
-  "X buffed you" and the line saying why a cast failed: a new player sees the
-  addon notice favours. AceDB stores no value equal to its default, so changing
-  the default would flip everybody who never touched the setting.
+- **`verbose` is off by default since 1.12.1** (it was on, decided 2026-10-17;
+  players' chat filled up running past a crowd). AceDB stores no value equal to
+  its default, so moving it again would flip everybody who never touched the
+  setting.
 - **The real player names in git history stay** (decided 2026-10-17): nine
   names in two commits from before the v0.9.5 scrub, plus the pre-scrub
   screenshots as blobs. All of it was public long before, a rewrite would

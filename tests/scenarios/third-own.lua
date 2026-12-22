@@ -430,3 +430,39 @@ for _, case in ipairs({ { "camelot", true }, { "vanilla", false } }) do
 	end
 	Mock.reset()
 end
+
+-- ------------------------------------------- the saved file's diagnostic trails
+do
+	local scenario = "third-own: another character's trail goes a week after its last line"
+	Mock.reset()
+	local day = 86400
+	local function trail(daysAgo) return { { at = time() - daysAgo * day - 60, kind = "press", text = "a line" } } end
+	-- The mock's database has no file of its own, so it is given one as AceDB keeps it.
+	local sv = { char = {
+		["Old - Realm"] = { trail = trail(8), welcomed = true },
+		["New - Realm"] = { trail = trail(6) },
+		["Odd - Realm"] = { trail = { "junk" } },
+		["Me - Realm"] = { trail = trail(30) },
+		["None - Realm"] = "junk",
+	} }
+	local realDB = LibStub("AceDB-3.0")
+	local realNew = realDB.New
+	realDB.New = function(...)
+		local db = realNew(...)
+		db.sv = db.sv or {}
+		db.sv.char, db.keys = sv.char, { char = "Me - Realm" }
+		return db
+	end
+	local ns = load(scenario)
+	if ns then
+		drive(scenario, ns)
+		if sv.char["Old - Realm"].trail then fail(scenario, "a trail eight days old is kept") end
+		if sv.char["Old - Realm"].welcomed ~= true then fail(scenario, "more than the trail went") end
+		if not sv.char["New - Realm"].trail then fail(scenario, "a trail six days old is gone") end
+		if sv.char["Odd - Realm"].trail then fail(scenario, "a trail nobody can date is kept") end
+		if not sv.char["Me - Realm"].trail then fail(scenario, "this character's own trail is gone") end
+		for _, e in ipairs(ns.errors or {}) do fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err)) end
+	end
+	realDB.New = realNew
+	Mock.reset()
+end

@@ -230,6 +230,21 @@ function ns.Trail(kind, text, who)
 		who = type(who) == "string" and who or nil }
 	while #trail > TRAIL_MAX do table.remove(trail, 1) end
 end
+-- Only the character logged in has its trail read, and every character's is kept in the
+-- file: another one's goes a week after its last line, at a login (OnInitialize).
+local TRAIL_KEPT = 7 * 86400
+function ns.DropOldTrails(db)
+	local mine = type(db.keys) == "table" and db.keys.char
+	local chars = type(db.sv) == "table" and db.sv.char
+	for key, char in pairs(mine and type(chars) == "table" and chars or {}) do
+		local trail = key ~= mine and type(char) == "table" and char.trail
+		if type(trail) == "table" then
+			local last = trail[#trail]
+			local at = type(last) == "table" and tonumber(last.at)
+			if not at or time() - at > TRAIL_KEPT then char.trail = nil end
+		end
+	end
+end
 end
 
 -- The last thirty failures (Guard wraps the tick, so one can repeat 2.5 times a
@@ -7185,6 +7200,7 @@ function addon:OnInitialize()
 	self.db = LibStub("AceDB-3.0"):New("MannersDB", defaults, true)
 	ns.db = self.db
 	self.legacyModuleDatabase = SavedProfileExisted(self.db, saved)
+	ns.Guard("old trails", ns.DropOldTrails, self.db)
 
 
 	self.db.RegisterCallback(self, "OnProfileChanged", "RefreshConfig")
