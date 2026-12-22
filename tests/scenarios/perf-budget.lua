@@ -10,7 +10,7 @@
 -- situations (tools/perf_world.lua, loaded here, so the crowd is the one the
 -- probe measured), the scan warmed up ten times and counted fifty.
 --
--- Three things are counted, each on all five clients (Forever, Classic Era,
+-- Four things are counted, each on all five clients (Forever, Classic Era,
 -- Burning Crusade, Mists, retail), in each of six places (idle, city, dungeon,
 -- raid, the city with a never-offer list, the raid with group casts):
 --   pcalls   _G.pcall swapped for a counter around each addon:Tick. No addon
@@ -20,10 +20,14 @@
 --            world's), by a call hook around each addon:Tick, as the probe
 --            counts them: issecretvalue not among them, calls the mock makes
 --            of itself not either.
+--   own      the addon's own Lua functions, by the same hook: a walk over two or
+--            three hundred items nobody has switched on asks the client nothing
+--            and allocates nothing, and doubled an idle scan with the other
+--            three as they were.
 --   KB       what addon:Tick allocates, the collector held off.
 -- The budgets are in BUDGET, one line per client and place, each a quarter
 -- above what that client measured when the budget was set (pcalls to the
--- nearest whole pcall, calls and KB rounded up, KB moving a little with the
+-- nearest whole pcall, the rest rounded up, KB moving a little with the
 -- Lua build), so an ordinary change passes and a hot-path pcall put back, a
 -- question asked twice of each person or a table built per person does not:
 -- PvPFlag on safecall again is 80 more pcalls per raid scan. To see what a
@@ -55,22 +59,22 @@ local API_FLOOR, KB_FLOOR = 10, 0.5
 local CLIENTS = { "camelot", "vanilla", "tbc", "mists", "mainline" }
 local PLACES = { "idle", "city", "dungeon", "raid", "citynever", "raidgc" }
 
--- pcalls, client calls and KB allocated per scan, for each client in each
+-- pcalls, client calls, KB allocated and calls of its own per scan, for each client in each
 -- place, as the probe measured them (python tools/perf_probe.py --flavour X)
 -- and this file counts them, plus a quarter (see above). The raid with group
 -- casts is every client's but Mists' and retail's, whose one cast lands
 -- party-wide and has no group version to fold a party into.
 local BUDGET = {
-	camelot  = { idle = { 10, 40, 5 }, city = { 13, 448, 8 }, dungeon = { 12, 150, 8 },
-	             raid = { 18, 1039, 21 }, citynever = { 13, 448, 8 }, raidgc = { 20, 1242, 27 } },
-	vanilla  = { idle = { 10, 40, 5 }, city = { 13, 448, 8 }, dungeon = { 12, 150, 8 },
-	             raid = { 18, 1039, 21 }, citynever = { 13, 448, 8 }, raidgc = { 20, 1667, 40 } },
-	tbc      = { idle = { 10, 40, 5 }, city = { 13, 449, 8 }, dungeon = { 12, 152, 8 },
-	             raid = { 18, 1049, 21 }, citynever = { 13, 449, 8 }, raidgc = { 20, 1679, 41 } },
-	mists    = { idle = { 10, 40, 5 }, city = { 13, 449, 9 }, dungeon = { 12, 177, 9 },
-	             raid = { 20, 1258, 29 }, citynever = { 13, 449, 9 } },
-	mainline = { idle = { 10, 40, 5 }, city = { 13, 444, 8 }, dungeon = { 12, 170, 8 },
-	             raid = { 18, 1215, 22 }, citynever = { 13, 444, 8 } },
+	camelot  = { idle = { 10, 40, 5, 600 }, city = { 13, 448, 8, 1470 }, dungeon = { 12, 150, 8, 1010 },
+	             raid = { 18, 1039, 21, 3710 }, citynever = { 13, 448, 8, 1470 }, raidgc = { 20, 1242, 27, 4260 } },
+	vanilla  = { idle = { 10, 40, 5, 510 }, city = { 13, 448, 8, 1440 }, dungeon = { 12, 150, 8, 920 },
+	             raid = { 18, 1039, 21, 3570 }, citynever = { 13, 448, 8, 1440 }, raidgc = { 20, 1667, 40, 4960 } },
+	tbc      = { idle = { 10, 40, 5, 510 }, city = { 13, 449, 8, 1440 }, dungeon = { 12, 152, 8, 920 },
+	             raid = { 18, 1049, 21, 3570 }, citynever = { 13, 449, 8, 1440 }, raidgc = { 20, 1679, 41, 4990 } },
+	mists    = { idle = { 10, 40, 5, 500 }, city = { 13, 449, 9, 1490 }, dungeon = { 12, 177, 9, 970 },
+	             raid = { 20, 1258, 29, 4250 }, citynever = { 13, 449, 9, 1490 } },
+	mainline = { idle = { 10, 40, 5, 450 }, city = { 13, 444, 8, 1440 }, dungeon = { 12, 170, 8, 870 },
+	             raid = { 18, 1215, 22, 3810 }, citynever = { 13, 444, 8, 1440 } },
 }
 
 -- file:line of the caller `level` frames up, the file named without its path.
@@ -222,11 +226,20 @@ local function measure(scenario, situation, check, prepare, client, what)
 		end
 
 		if what.calls then
-			local names, asked = clientFunctions(world), 0
+			local names, asked, own = clientFunctions(world), 0, 0
+			-- Of each function met: the addon's own, or not.
+			local ours = {}
 			local getinfo = debug.getinfo
 			local function onCall()
 				local info = getinfo(2, "f")
-				local name = info and names[info.func]
+				local fn = info and info.func
+				if not fn then return end
+				if ours[fn] == nil then
+					local def = getinfo(fn, "S")
+					ours[fn] = def.what ~= "C" and not fromDoubles(def.source)
+				end
+				if ours[fn] then own = own + 1 return end
+				local name = names[fn]
 				if not name or name == "issecretvalue" then return end
 				local from = getinfo(3, "S")
 				if from and fromDoubles(from.source) then return end
@@ -237,7 +250,7 @@ local function measure(scenario, situation, check, prepare, client, what)
 				addon:Tick()
 				debug.sethook(priorHook, priorMask, priorCount)
 			end)
-			result.calls = asked / COUNTED
+			result.calls, result.own = asked / COUNTED, own / COUNTED
 		end
 
 		if what.kb then
@@ -267,9 +280,10 @@ local function measure(scenario, situation, check, prepare, client, what)
 		return nil
 	end
 	if REPORT and result then
-		print(("perf-budget %-8s %-9s pcalls %s  calls %s  kb %s"):format(client or "camelot", situation,
+		print(("perf-budget %-8s %-9s pcalls %s  calls %s  own %s  kb %s"):format(client or "camelot", situation,
 			result.perScan and ("%.1f"):format(result.perScan) or "-",
 			result.calls and ("%.0f"):format(result.calls) or "-",
+			result.own and ("%.0f"):format(result.own) or "-",
 			result.kb and ("%.2f"):format(result.kb) or "-"))
 	end
 	return result
@@ -328,7 +342,7 @@ local function eachPlace(scenario, what, column, judgeIt)
 			if budget then
 				local check = CHECKS[place] and CHECKS[place](scenario)
 				local result = measure(scenario, place, check, nil, client, what)
-				judgeIt(result, budget[column], client .. ", " .. place)
+				judgeIt(result, budget[column], client .. ", " .. place, budget)
 			end
 		end
 	end
@@ -434,13 +448,19 @@ end
 -- nobody, shows here: a forty-player raid is about 830 on Forever.
 do
 	local scenario = "perf-budget: a scan stays inside its client call budget on every client"
-	eachPlace(scenario, { calls = true }, 2, function(result, ceiling, label)
+	eachPlace(scenario, { calls = true }, 2, function(result, ceiling, label, budget)
 		if not result then return end
 		local asked = result.calls
 		if asked < API_FLOOR then
 			fail(scenario, ("%s: the hook saw %.1f client calls per scan: it is not counting"):format(label, asked))
 		elseif asked > ceiling then
 			fail(scenario, ("%s: %.0f client calls per scan, over the budget of %d"):format(label, asked, ceiling))
+		end
+		local own, most = result.own, budget[4]
+		if own < API_FLOOR then
+			fail(scenario, ("%s: the hook saw %.1f calls of the addon's own: it is not counting"):format(label, own))
+		elseif own > most then
+			fail(scenario, ("%s: %.0f calls of the addon's own functions per scan, over the budget of %d"):format(label, own, most))
 		end
 	end)
 end

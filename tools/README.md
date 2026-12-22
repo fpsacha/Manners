@@ -1580,8 +1580,8 @@ at it.
 
 ## profile_scan.py
 
-What the scan costs in a crowd. It loads the addon on the mock client from
-`tests/` (Lua 5.1, through lupa), stands the player in the worst place there is
+What the scan costs in a crowd. It loads the addon and its five modules
+(`--core`: the addon alone) on the mock client from `tests/` (Lua 5.1, through lupa), stands the player in the worst place there is
 — forty nameplates, a forty-player raid, forty buffs on the player, a hundred
 favours outstanding, a two-hundred-name never-offer list, a hundred friends —
 and reports, per call of `BuildQueue`, `Tick`, the prompt's repaint, the
@@ -1612,7 +1612,8 @@ paths, so that the answer is a count rather than an opinion either way.
 
 It loads the addon on the mock client the way the test runners do (Lua 5.1
 through lupa, `tests/mockapi.lua`, the files `tests/addonfiles.lua` reads from
-`Manners.toc`), with `pcall` and `xpcall` replaced by counting versions before
+`Manners.toc` and the five modules' tocs; `--core` leaves the modules out, and a
+figure taken before December 2026 is the core's), with `pcall` and `xpcall` replaced by counting versions before
 the first file loads, and stands the player in six places, each in a fresh
 Lua state:
 

@@ -10,7 +10,8 @@
 
 Loads the addon on the mock client from tests/ (Lua 5.1 through lupa, the way
 tests/runharness.py and tests/runscenarios.py do: tests/mockapi.lua, then the
-files tests/addonfiles.lua reads out of Manners.toc) and stands the player in
+files tests/addonfiles.lua reads out of Manners.toc and the five modules' own
+tocs; --core leaves the modules out) and stands the player in
 six situations, each in a fresh Lua state. --flavour says which of the five
 clients the mock stands in for (camelot, vanilla, tbc, mists, mainline; the
 default is MANNERS_MOCK_FLAVOUR, else camelot): the same crowds, answered the
@@ -162,7 +163,7 @@ def probe(addon, situation, mode, args):
         "world": WORLD.replace("\\", "/"),
         "mode": mode, "ticks": args.ticks, "blocks": args.blocks, "minSeconds": args.min_seconds,
         "class": args.klass, "benchN": args.bench_n, "never": args.never,
-        "flavour": args.flavour,
+        "flavour": args.flavour, "core": args.core,
     })
     return to_python(chunk(cfg))
 
@@ -539,6 +540,7 @@ def main():
     parser.add_argument("--class", dest="klass", default="MAGE")
     parser.add_argument("--flavour", default=os.environ.get("MANNERS_MOCK_FLAVOUR") or "camelot",
                         help="the client to stand in for: camelot (default), vanilla, tbc, mists or mainline")
+    parser.add_argument("--core", action="store_true", help="the addon without its five modules")
     parser.add_argument("--never", type=int, default=50,
                         help="names on the never-offer list in citynever (default 50)")
     parser.add_argument("--bench-n", type=int, default=1000000, help="calls per loop in the call-cost bench")

@@ -107,3 +107,10 @@ mutate("tools/lint.py",
        "    sources = [maketocs.SOURCE]\n",
        "third-suite: the audits read the core alone",
        expect="release-gates: audit_api.py does not read the modules", script=G)
+
+# ------------------------------------------------ what a scan does in Lua alone
+mutate("Core.lua",
+       "\t\tif family.bagged and not auto then\n",
+       "\t\tif false then\n",
+       "third-suite: every scan walks the hundreds of things a bag may hold",
+       expect="calls of the addon's own functions per scan, over the budget", script=S)

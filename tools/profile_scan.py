@@ -9,7 +9,8 @@
 Builds the worst place to stand on the mock client -- forty nameplates, a
 forty-player raid, forty buffs on the player, a hundred favours outstanding, a
 two-hundred-name never-offer list and a hundred friends -- and reports, per call
-of each piece of per-tick work, the time in microseconds and the memory
+of each piece of per-tick work (the five modules loaded, as players run it; --core
+leaves them out), the time in microseconds and the memory
 allocated in kilobytes; then, per tick, how often each client API was asked and
 which of the addon's own functions ran most often. See tools/profile_scan.lua.
 
@@ -32,10 +33,10 @@ ADDON_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROBE = os.path.join(ADDON_DIR, "tools", "profile_scan.lua")
 
 # The addon's own files, each with a table of its busiest functions: every .lua
-# Manners.toc names directly, so a file split out of another is counted too.
-with open(os.path.join(ADDON_DIR, "Manners.toc"), encoding="utf-8") as _toc:
-    ADDON_FILES = tuple(l.strip().replace("\\", "/") for l in _toc
-                        if not l.startswith("#") and l.strip().lower().endswith(".lua"))
+# Manners.toc and the modules' tocs load, so a file split out of another is counted too.
+sys.path.insert(0, os.path.join(ADDON_DIR, "tools"))
+import lint  # noqa: E402
+ADDON_FILES = tuple(f for f in lint.toc_files()[0] if not f.startswith("Locales/"))
 _sources = {}
 
 
@@ -58,7 +59,7 @@ def run(mode, args):
     L.globals().print = lambda *a: None
     chunk = L.eval("function(path) local f, err = loadfile(path) "
                    "if not f then error(err) end return f end")(PROBE)
-    out = chunk(ADDON_DIR.replace("\\", "/"), mode, args.klass, args.friends, args.owed, args.never)
+    out = chunk(ADDON_DIR.replace("\\", "/"), mode, args.klass, args.friends, args.owed, args.never, args.core)
     return str(out).splitlines()
 
 
@@ -70,6 +71,7 @@ def main():
                         help="favours outstanding from people not in the crowd")
     parser.add_argument("--never", type=int, default=200,
                         help="names on the never-offer list; 0 for none, as most players have")
+    parser.add_argument("--core", action="store_true", help="the addon without its five modules")
     parser.add_argument("--top", type=int, default=25, help="how many API and function rows")
     args = parser.parse_args()
 
