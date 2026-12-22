@@ -290,6 +290,8 @@ def line_problems(text, pool_path):
         out.append("a token the set does not swap (only {name}, {buff} and {gift})")
     if "buff" in bare.lower():
         out.append('says "buff" out of character')
+    if re.search(r"\ban? \{(buff|gift)\}", text, re.I):
+        out.append('"a" straight before a spell\'s name, which may begin with a vowel')
     if "{gift}" in text and pool_path.split(".")[0] not in ("TRADE", "GIFT"):
         out.append("{gift} outside TRADE and GIFT, where nothing fills it")
     return out

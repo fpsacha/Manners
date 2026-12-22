@@ -4506,7 +4506,7 @@ RP.SAME = {
 		L["My ancestors and yours have met by now, {name}. They'd want you to have this."],
 		About("skyfury", L["Two shamans, one sky, {name}. I asked first, so this storm is mine to give."]),
 		L["Folk stare when we talk to rocks, {name}. Let them. The rocks gave you this."],
-		L["Between two shamans, {name}, a storm is just a conversation. Here's my half."],
+		About("skyfury", L["Between two shamans, {name}, a storm is just a conversation. Here's my half."]),
 		L["The elements could go quiet any day, {name}. Today they answered: this."],
 		L["Ever tried to stop listening, {name}? I did. Everything got louder. Here."],
 		About("skyfury", L["People want storms stopped or started, {name}. I ask the sky; it gave you this."]),

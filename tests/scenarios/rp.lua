@@ -766,6 +766,10 @@ do
 			if bare:lower():find("buff", 1, true) then
 				fail(scenario, "says \"buff\" out of character: " .. text)
 			end
+			-- "a Arcane Intellect": the spell's name is not known here.
+			if (" " .. text:lower()):find("[^%a]an? {[bg]") then
+				fail(scenario, "\"a\" straight before a spell's name: " .. text)
+			end
 			if text:find("{gift}", 1, true) and not trade[text] then
 				fail(scenario, "{gift} outside the trade and gift lines, where nothing fills it: " .. text)
 			end
@@ -1362,6 +1366,8 @@ do
 		is("offer", nil, "never met")
 		RP.Heard("Settled", A.name, nil)
 		is("offer", nil, "a second gift in the same visit")
+		RP.Heard("Settled", A.name, nil)
+		RP.Heard("Settled", A.name, nil)
 		RP.Heard("Received", { name = A.name, key = 1459 })
 		is("thanks", nil, "a favour back a moment after the gift")
 		RP.Heard("Settled", A.name, { at = 1 })
