@@ -15,7 +15,9 @@
 --     as it draws;
 --   * on a dark ground both lines carry a dark shadow or an outline;
 --   * a short name beside the key's tag and the count is drawn at the size the
---     player set: the tags give way before the name is drawn smaller.
+--     player set: the tags give way before the name is drawn smaller. (On the
+--     painting, where the key takes no room of the name's, a long name is drawn
+--     a little smaller beside the count, whole: third-looks-class.lua.)
 --
 -- Each look twice, in its painting and in its earlier art.
 
@@ -38,7 +40,7 @@ local FLOOR = 4.5
 -- and not on the prompt.
 local GROUND = { ribbon = 0.10, leather = 0.10, forge = 0.08, letter = 0.60, gearworks = 0.007 }
 -- The looks that hang the key's tag and the count beside the name, where a
--- long name is still drawn at the size set.
+-- long name is still drawn at the size set in the earlier art.
 local LONG = { fel = true, lightbringer = true, wild = true, frost = true }
 -- The class colours a name is written in, the hard ones among them: the mock
 -- has the mage's and the priest's.
@@ -164,9 +166,9 @@ local function readOn(style, classic)
 			elseif drawn < base then
 				fail(scenario, ("\"Anna Aim\" is drawn at %s beside the tags, not at the %s it is set in"):format(tostring(drawn), tostring(base)))
 			end
-			-- And a long one, on the looks that hang two tags beside the
-			-- name: it is drawn at its size too, a tag giving way.
-			if LONG[style] and base then
+			-- And a long one, on the looks that hang two tags of their own
+			-- beside the name: it is drawn at its size too, a tag giving way.
+			if LONG[style] and base and not painted then
 				local long = { name = "Elowen Thistledown", short = "Elowen Thistledown", reason = "owed", buff = ns.ResolveBuff(true) }
 				P:Paint(long, 2)
 				P:Paint(long, 2)

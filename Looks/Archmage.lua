@@ -1417,7 +1417,7 @@ function Archmage:PaintedPlace(g, p, above)
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.9) + self.chipRight + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list from under the painting's one point to under the other, clear
 	-- of the socket's points that hang under (or over) the bar.
 	local deepest = (p.queueRows or 3) * self.pitch + 6
@@ -1490,13 +1490,20 @@ end
 function Archmage:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1526,6 +1533,8 @@ function Archmage:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1538,7 +1547,9 @@ end
 -- The room the lines leave at the right for the key's tag with the count's
 -- beside it.
 function Archmage:PairRoom()
-	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or 8) + 3
+	-- (The painted keycap's room has the words' margin in it already.)
+	local margin = ns.Looks.Painted.On(self) and -3 or 3
+	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - (self.chipRight or 8) + margin
 end
 
 -- Run on every repaint. The count's tag at the right, or, with the key's tag
@@ -1586,7 +1597,10 @@ function Archmage:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.9, (kit.TextWidth(count) or self.sub) + 14)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.9, 14
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
 		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + 7 + (self.chipRight or 8))
 	end
@@ -1941,7 +1955,7 @@ function Archmage:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()

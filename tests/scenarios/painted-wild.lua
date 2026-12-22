@@ -266,11 +266,11 @@ withTree("painted-wild: the water, the count's tag and the list still say what t
 		fail(scenario, "the water round the icon is not in the reason's colour")
 	end
 	if sameColour(look.water[1]._color, SILVER) then fail(scenario, "the water round the icon is moonlight's silver, not the reason's colour") end
-	-- The count's tag, left of the keycap.
+	-- The count's tag, left of the keycap, or in its place with none up.
 	if not (FT.visible(r.count) and FT.visible(look.chip[2])) then fail(scenario, "the count's tag is not drawn on the painting") end
 	local a, cb = box(look.kit.art), box(look.chipBox)
 	local g = art.g
-	if a and cb and cb.x1 - a.x0 > g.keyX - g.keyW / 2 + 0.5 then fail(scenario, "the count's tag runs under the keycap") end
+	if a and cb and cb.x1 - a.x0 > g.keyX + (look.keyUp and -g.keyW or g.keyW) / 2 + 0.5 then fail(scenario, "the count's tag runs under the keycap") end
 	-- The list: its rows and their leaves, clear of the bar's bark.
 	local shown = 0
 	for i, row in ipairs(look.kit.rows) do

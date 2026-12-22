@@ -745,6 +745,7 @@ function Forge:Apply(p, above)
 	self.core:SetTexture(ART .. "SlotCore")
 	self.keyText:SetParent(kit.textLayer)
 	self.chipInset, self.lineFloor, self.listGap, self.listX0, self.listX1 = CHIP_INSET, 10, 0, 0, W
+	self.chipRight, self.chipDy, self.keyAside = CHIP_INSET, 0, nil
 	-- How far apart the list's rows are, which is also how tall each name's
 	-- click area is (Prompt/Rows.lua), and how far left of the text it starts.
 	self.pitch = sub + 7
@@ -1248,12 +1249,14 @@ function Forge:PaintedPlace(g, p, above)
 	-- the lines and the count's tag keep left of it. The letter is part of the
 	-- keycap: a fight's dim of the words would leave it grey on the steel.
 	self.chipInset = math.ceil(W - keyL) + 3
-	self.lineFloor = self.chipInset
+	-- With no keycap on it (no key bound, no room for one, a verdict) the place is
+	-- the words', and the count's tag stands there.
+	self.lineFloor, self.chipRight, self.chipDy = math.ceil(W - keyR) + 3, math.ceil(W - keyR), H / 2 - g.keyY
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
 	self.keyText:SetParent(self.chipFrame)
-	self.roomBase = math.ceil(self.chipH * 1.75) + self.chipInset + 7
+	self.roomBase = math.ceil(self.chipH * 1.2) + self.chipRight + 7
 	-- The list's plate from the socket's frame to the keycap's far side, hung
 	-- clear of what the painting hangs past the bar.
 	self.listX0 = math.max(0, g.socketX - frame)
@@ -1322,13 +1325,20 @@ end
 function Forge:Fitted(fs)
 	local kit = self.kit
 	if fs ~= kit.sub or not self.lineRoom then return end
-	local glyph = self.glyphOn and self:ShowsVerdict()
+	local glyph = self.glyphOn and self:ShowsVerdict() and self.markless ~= self.lineRoom
 	local lead = glyph and self.glyphRoom or 0
 	local room = self.lineRoom - lead
 	if kit.fit.room[fs] ~= room then
 		-- Fitted again at the room the glyph leaves, which lands back here.
 		kit.fit.room[fs] = room
 		return kit.FitLine(fs)
+	end
+	-- A verdict still cut at its smallest beside its mark has the mark's room as
+	-- well: its colour says the same, and why nothing happened is said nowhere
+	-- else.
+	if glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then
+		self.markless = self.lineRoom
+		return self:Fitted(fs)
 	end
 	if self.subLead ~= lead then
 		self.subLead = lead
@@ -1358,6 +1368,8 @@ function Forge:KeyLabel()
 	if not ns.Looks.KeyActs(self.kit) then return nil end
 	-- Show my key on the prompt (prompt.keycap): the player's choice, else the look's.
 	if not ns.Looks.KeyWanted(self) then return nil end
+	-- The painted keycap stepped aside for the words: its letter with it.
+	if ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end
 	local key = GetBindingKey(COMMAND)
 	if type(key) ~= "string" or key == "" then return nil end
 	if type(GetBindingText) == "function" then
@@ -1372,7 +1384,7 @@ end
 function Forge:PairRoom()
 	-- On the painted keycap the count's tag stands just left of it: the room
 	-- of a tag at the right is the room of both.
-	if ns.Looks.Painted.On(self) then return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipInset end
+	if ns.Looks.Painted.On(self) then return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - self.chipRight - 3 end
 	return (self.keyRoom or 0) + (self.kit.fit.chipRoom or 0) - 5
 end
 
@@ -1421,8 +1433,11 @@ function Forge:Chip(on)
 			-- lines again, beside it.
 			kit.fit.right = nil
 		end
-		keyUp = self:NameFits(self.keyRoom)
+		-- The painted keycap is there whatever the name: its letter with it. A label
+		-- too long for it needs room of its own, and with none the keycap goes too.
+		keyUp = (ns.Looks.Painted.On(self) and not self.keyWide) or self:NameFits(self.keyRoom)
 	end
+	self.keyAside = key ~= nil and not keyUp
 	if keyUp ~= self.keyUp then
 		self.keyUp = keyUp
 		kit.fit.right = nil
@@ -1440,9 +1455,12 @@ function Forge:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.countW = math.max(self.chipH * 1.75, (kit.TextWidth(count) or self.sub) + 10)
+			-- On the painting the tag hugs its number: its room is the name's.
+			local least, pad = 1.75, 10
+			if ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end
+			self.countW = math.max(self.chipH * least, (kit.TextWidth(count) or self.sub) + pad)
 		end
-		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipInset + 7)
+		kit.fit.chipRoom = math.max(self.roomBase or 0, math.ceil(self.countW) + self.chipRight + 7)
 	end
 	local mode
 	if on then
@@ -1461,7 +1479,7 @@ function Forge:Chip(on)
 			if mode == "pair" then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -4, 0)
 			else
-				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipInset, 0)
+				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -self.chipRight, self.chipDy)
 			end
 			PlaceThree(self.chip, self.chipBox, h)
 			count:ClearAllPoints()
@@ -1752,7 +1770,7 @@ function Forge:PaintOutcome(kind, lead, sub, who, stamp)
 	Colour(self.glyph, vr, vg, vb)
 	kit.icon:SetDesaturated(self.refused or self.combat or false)
 	self.glyph:SetTexture(ART .. (kind == "failed" and "Cross" or "Check"))
-	self.glyphOn = kind ~= "sent"
+	self.glyphOn, self.markless = kind ~= "sent", nil
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
 		self.verdict = kit.sub:GetText()

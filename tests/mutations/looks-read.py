@@ -72,8 +72,7 @@ mutate("Looks/Fel.lua",
 
 for look in ("Wild", "Frost", "Fel", "Lightbringer"):
     mutate("Looks/%s.lua" % look,
-           "\treturn width * base / size <= self.W - self.textX - math.max(room, self.chipInset or 18) + 0.5\n",
-           "\treturn width * math.max(7, math.floor(base * 0.8 + 0.5)) / size <= self.W - self.textX"
-           " - math.max(room, self.chipInset or 18) + 0.5\n",
+           "\tif ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end\n",
+           "\tbase = math.max(7, math.floor(base * 0.8 + 0.5))\n",
            "looks-read: %s: the name drawn smaller so both tags can stay" % look.lower(),
            expect="looks-read: %s:" % look.lower(), script=S)

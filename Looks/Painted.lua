@@ -233,11 +233,12 @@ local KEY_ROOM_EMS = 4
 
 -- Whether the painted keycap is up: the painting up, a key bound to the prompt,
 -- and Show my key on the prompt (Looks.KeyWanted) asking for it; and not over
--- an outcome, which the look's own letter leaves too.
+-- an outcome, which the look's own letter leaves too, nor where the look found no
+-- room for the key's label (keyAside, the Warrior's).
 function Painted.KeyShown(look)
 	local art = look and look.paintedArt
 	return art ~= nil and art.on == true and art.keyFits ~= false and Looks.KeyWanted(look)
-		and Looks.BoundKey() ~= nil and not look.outcomeOn
+		and Looks.BoundKey() ~= nil and not look.outcomeOn and not look.keyAside
 end
 
 -- Whether the words keep KEY_ROOM_EMS beside the keycap where they start at

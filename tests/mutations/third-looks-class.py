@@ -57,3 +57,33 @@ for _file in ("Archmage", "Forge", "Lightbringer"):
        _file.lower() + " runs on under a prompt that is down", _file.lower() + " runs nothing under a prompt that is down")
     _m(_file, "\tif self.active then self:Idle() end\nend\n", "end\n",
        _file.lower() + " never hears the prompt go down", _file.lower() + " runs nothing under a prompt that is down")
+
+# ------------------------------------------------ the words' room on the painting
+for _file in _TEN:
+    _look = _file.lower()
+    _m(_file, "\t\t\tif ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end\n", "",
+       _look + "'s count is a wide tag again", _look + " says how many wait")
+    _m(_file, "\tif glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then\n", "\tif false then\n",
+       _look + "'s mark cuts the reason of a refusal", _look + " says why a buff was refused")
+    _m(_file, "\tself.glyphOn, self.markless = kind ~= \"sent\", nil\n", "\tself.glyphOn = kind ~= \"sent\"\n",
+       _look + "'s mark stays away after one long reason", _look + " says why a buff was refused")
+    _m(_file, "\tif ns.Looks.Painted.On(self) and self.paintedArt.keyFits == false then return nil end\n", "",
+       _look + "'s key stays where its keycap stepped aside", _look + " gives the name the keycap's place")
+for _file in ("Ebon", "Fel", "Frost", "Gearworks", "Lightbringer", "Stormcaller", "Warchief", "Wild"):
+    _look = _file.lower()
+    _m(_file, "\tif ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end\n", "",
+       _look + "'s count gives way to a name that would fit beside it", _look + " says how many wait")
+    _m(_file, "-(self.chipRight or self.chipInset), self.chipDy or ", "-self.chipInset, self.chipDy or ",
+       _look + "'s count stands left of an empty place", _look + " gives an empty keycap's place")
+    _m(_file, "\tlocal inset = math.max(right, self.lineFloor or self.chipInset or 18)\n",
+       "\tlocal inset = math.max(right, self.chipInset or 18)\n",
+       _look + "'s words stop at an empty place", _look + " gives an empty keycap's place")
+_m("Forge", "-self.chipRight, self.chipDy)\n", "-self.chipInset, 0)\n",
+   "the forge's count stands left of an empty place", "forge gives an empty keycap's place")
+_m("Archmage", "Painted.On(self) and -3 or 3\n", "Painted.On(self) and 9 or 3\n",
+   "archmage's count beside its key asks too much of the name", "archmage says how many wait")
+_m("Forge", "\t\tkeyUp = (ns.Looks.Painted.On(self) and not self.keyWide) or self:NameFits(self.keyRoom)\n",
+   "\t\tkeyUp = self:NameFits(self.keyRoom)\n",
+   "a long name takes the letter off the forge's keycap", "forge never shows an empty keycap")
+_m("Forge", "\tself.keyAside = key ~= nil and not keyUp\n", "",
+   "the forge's keycap stands blank where its label found no room", "forge never shows an empty keycap")

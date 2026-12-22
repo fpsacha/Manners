@@ -344,3 +344,178 @@ for _, style in ipairs({ "archmage", "forge", "lightbringer" }) do
 		end)
 	end
 end
+
+-- ------------------------------------------------------------------ 6
+-- The words' room on the painted frame: the count, the verdict, the key.
+
+local COMMAND = "CLICK MannersPrompt:LeftButton"
+
+-- The prompt as it comes, with `key` bound to it (nil: none) and somebody owed.
+local function plain(ns, scenario, style, key, edit)
+	Mock.bindings = key and { [key] = COMMAND } or {}
+	local look, p = dress(ns, scenario, style, function(p)
+		p.width, p.height, p.fontSize = 220, 44, 13
+		if edit then edit(p) end
+	end)
+	if not look then return nil end
+	owe(ns, "Anna Aim")
+	tick(ns)
+	rest(ns)
+	return look, p, ns.Prompt:Regions()
+end
+
+-- Somebody of that name on top, `extra` waiting behind them: painted twice, as
+-- the second scan finds what the first one laid.
+local function face(ns, name, extra)
+	local entry = { name = name, short = name, reason = "owed", class = "PRIEST", buff = ns.ResolveBuff(true) }
+	ns.Prompt:Paint(entry, extra)
+	ns.Prompt:Paint(entry, extra)
+	FT.settle()
+end
+
+-- Whether a line is whole in the room the look keeps for it.
+local function whole(ns, fs)
+	local room = ns.Prompt.lib.fit.room[fs]
+	local w = ns.Prompt.lib.TextWidth(fs)
+	return w and room and w <= room + 0.5, w, room
+end
+
+local NAMES = { "Gwen Hollow", "Corwin Ashford", "Brannoc Highmoor", "Elowen Thistledown", "Magnhild Ravenhold" }
+
+for _, style in ipairs(TEN) do
+	local scenario = "third-looks-class: " .. style .. " says how many wait beside a name with a surname"
+	withTree(scenario, ANNA, function(ns)
+		for _, key in ipairs({ "", "F" }) do
+			local look, _, r = plain(ns, scenario, style, key ~= "" and key or nil)
+			if not look then return end
+			if key ~= "" and not look.keyUp then fail(scenario, "SKIPPED -- the bound key is not on the keycap") return end
+			for _, name in ipairs(NAMES) do
+				face(ns, name, 3)
+				local how = key ~= "" and "with a key" or "with no key"
+				if not (r.count:IsShown() and r.count:GetText() == "+3") then
+					fail(scenario, ("%s, %s: nothing says that three more wait"):format(name, how))
+				end
+				local ok, w, room = whole(ns, r.name)
+				if not ok then fail(scenario, ("%s, %s: the name is %s wide in %s"):format(name, how, tostring(w), tostring(room))) end
+			end
+		end
+	end)
+end
+
+-- Where a region stands on the prompt: its two sides and its middle, from the
+-- art's left edge and down from its top.
+local function placed(look, t)
+	local art = look.kit.art
+	local ax = FT.span(art, "x")
+	local a0, a1 = FT.span(art, "y")
+	local x0, x1 = FT.span(t, "x")
+	local y0, y1 = FT.span(t, "y")
+	return { x0 = x0 - ax, x1 = x1 - ax, cy = look.H / 2 + (a0 + a1) / 2 - (y0 + y1) / 2 }
+end
+
+-- With no key on the keycap's place, the words and the count have it.
+for _, style in ipairs(TEN) do
+	local scenario = "third-looks-class: " .. style .. " gives an empty keycap's place to the words"
+	withTree(scenario, ANNA, function(ns)
+		local look, _, r = plain(ns, scenario, style)
+		if not look then return end
+		local g = look.paintedArt.g
+		local far = g.keyX + g.keyW / 2
+		face(ns, "Anna Aim", 0)
+		local room = ns.Prompt.lib.fit.room[r.name]
+		if g.textX + room < far - 5 then
+			fail(scenario, ("with no key bound the name ends at %.0f, the empty place at %.0f"):format(g.textX + room, far))
+		end
+		face(ns, "Anna Aim", 3)
+		local box = placed(look, look.chipBox)
+		local x, y = box.x1, box.cy
+		if math.abs(x - far) > 1.5 or math.abs(y - g.keyY) > 1 then
+			fail(scenario, ("the count ends at %.0f, %.0f, the empty place at %.0f, %.0f"):format(x, y, far, g.keyY))
+		end
+	end)
+end
+
+-- Why nothing happened is said whole, beside its mark or in its place. Letters
+-- as wide as the prompt's own font draws them on average, not the mock's half of
+-- their height. (`em`: wider ones, for a look whose room holds the longest of
+-- them beside its mark.)
+local function lettered(body, em)
+	return function(ns)
+		local was = FT.measure
+		FT.measure = function(text, size) return #text * size * (em or 0.415) end
+		local ok, err = pcall(body, ns)
+		FT.measure = was
+		if not ok then error(err, 0) end
+	end
+end
+for _, style in ipairs(TEN) do
+	local scenario = "third-looks-class: " .. style .. " says why a buff was refused, whole"
+	withTree(scenario, ANNA, lettered(function(ns)
+		local look, _, r = plain(ns, scenario, style, "F")
+		if not look then return end
+		for _, why in ipairs({ "Out of range.", "Target needs to be in front of you.", "A more powerful spell is already active" }) do
+			ns.Prompt:ShowOutcome("failed", "Anna Aim", why)
+			-- And at the next scan under it.
+			for _, when in ipairs({ "at once", "at the next scan" }) do
+				if r.sub:GetText() ~= why then fail(scenario, ("%s: the line says %s"):format(when, tostring(r.sub:GetText()))) end
+				local ok, w, room = whole(ns, r.sub)
+				if not ok then fail(scenario, ("%s: \"%s\" is %s wide in %s"):format(when, why, tostring(w), tostring(room))) end
+				local mark = look.glyph:IsShown()
+				if why == "Out of range." and not mark then fail(scenario, when .. ": a short one has lost its mark") end
+				if when == "at once" then
+					Mock.advance(0.2)
+					ns.addon:Tick()
+				end
+			end
+			rest(ns)
+			rest(ns)
+		end
+		-- The next one starts with its mark again.
+		ns.Prompt:ShowOutcome("cast", "Anna Aim")
+		if not look.glyph:IsShown() then fail(scenario, "the buff that lands next has no mark") end
+	end, style == "forge" and 0.44 or nil))
+end
+
+-- A prompt too narrow for the keycap: its place is the name's, and nothing of
+-- the key is left there.
+for _, style in ipairs(TEN) do
+	local scenario = "third-looks-class: " .. style .. " gives the name the keycap's place on a narrow prompt"
+	withTree(scenario, ANNA, function(ns)
+		local look, _, r = plain(ns, scenario, style, "F", function(p) p.width = 110 end)
+		if not look then return end
+		local g = look.paintedArt.g
+		if look.paintedArt.keyFits then fail(scenario, "SKIPPED -- the keycap fits") return end
+		face(ns, "Anna Aim", 0)
+		if look.keyText:IsShown() then fail(scenario, "the key's letter is left without its keycap") end
+		for _, t in ipairs(look.keyChip) do
+			if t:IsShown() then fail(scenario, "an empty key's tag stands beside the name") break end
+		end
+		local far, ends = g.keyX + g.keyW / 2, g.textX + ns.Prompt.lib.fit.room[r.name]
+		-- (Prompt keeps ten units of its own at the right of any line.)
+		if ends < math.min(far - 5, look.W - 11) then fail(scenario, ("the name ends at %.0f, the keycap's place at %.0f"):format(ends, far)) end
+	end)
+end
+
+-- The Warrior's keycap and its letter come and go together.
+do
+	local scenario = "third-looks-class: forge never shows an empty keycap"
+	withTree(scenario, ANNA, function(ns)
+		local seen = {}
+		for _, key in ipairs({ "F", "CTRL-SHIFT-F" }) do
+			local look = plain(ns, scenario, "forge", key, function(p) p.width = 170 end)
+			if not look then return end
+			for _, name in ipairs({ "Anna Aim", "Bartholomew Thistlewhisker the Elder" }) do
+				face(ns, name, 0)
+				local cap, letter = look.paintedArt.keycap:IsShown(), look.keyText:IsShown()
+				seen[key .. name] = letter
+				if cap ~= letter then
+					fail(scenario, ("%s, %s: the keycap is %s, its letter %s"):format(key, name, cap and "there" or "away", letter and "there" or "away"))
+				end
+			end
+		end
+		if not seen["FBartholomew Thistlewhisker the Elder"] then fail(scenario, "a long name takes a letter off the keycap it has no use for") end
+		if seen["CTRL-SHIFT-FBartholomew Thistlewhisker the Elder"] then
+			fail(scenario, "SKIPPED -- a label too long for its keycap found room beside the long name")
+		end
+	end)
+end

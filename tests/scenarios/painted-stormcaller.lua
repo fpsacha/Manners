@@ -286,10 +286,11 @@ withTree("painted-stormcaller: what it keeps still tells the reason over the pai
 			a.y1 - sheet.y1, a.y1 - row.y1, g.y1))
 	end
 	if not FT.visible(look.beads[1]) then fail(scenario, "the list's rows wear no pebble") end
-	-- The count's tag left of the keycap, its number on it.
+	-- The count's tag left of the keycap, or in its place with none up, its
+	-- number on it.
 	if FT.visible(r.count) then
 		local cb = box(look.chipBox)
-		if cb and cb.x1 - a.x0 > g.keyX - g.keyW / 2 + 0.5 then fail(scenario, "the count's tag runs under the keycap") end
+		if cb and cb.x1 - a.x0 > g.keyX + (look.keyUp and -g.keyW or g.keyW) / 2 + 0.5 then fail(scenario, "the count's tag runs under the keycap") end
 		if not FT.visible(look.chip[2]) then fail(scenario, "the count's number has no tag under it") end
 	end
 	-- Another reason wakes another sigil: your target wakes air.
