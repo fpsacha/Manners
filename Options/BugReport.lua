@@ -291,7 +291,9 @@ function ns.NoteHold()
 	local _, line, _, _, _, _, _, kind = ns.LauncherState()
 	if kind ~= lastKind then
 		lastKind = kind
-		ns.Trail("hold", tostring(kind) .. ": " .. ns.PlainText(line))
+		-- The shared group's line names another player: a report never does.
+		ns.Trail("hold", kind == "shared" and "shared: your group's buffs are left to another Manners user"
+			or tostring(kind) .. ": " .. ns.PlainText(line))
 	end
 end
 

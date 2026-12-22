@@ -492,7 +492,16 @@ function Page.BuildAdvancedTab()
 				type = "description",
 				order = 0.6,
 				hidden = function() return not InCombatLockdown() end,
-				name = "|cffffd100" .. L["In combat: targeting changes apply once the fight ends."] .. "|r\n",
+				-- Home's line in a fight, where the prompt's buttons and its key are
+				-- greyed; a change to the switch it names is taken, and waits too.
+				name = function()
+					local text = L["In a fight: what is greyed here comes back when it ends."]
+					local UI = ns.WindowUI
+					if ns.OptionsFallback() or UI and UI.OnScreen and UI.OnScreen("advanced.restoreTarget") then
+						text = text .. " " .. L["A change to %s waits until then."]:format("|cffffd100" .. L["Hand my target back afterwards"] .. "|r")
+					end
+					return text .. "\n"
+				end,
 			},
 			-- The footer's reset, for whichever page is open; hidden on a
 			-- page with nothing to put back.

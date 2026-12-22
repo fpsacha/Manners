@@ -316,6 +316,16 @@ function Battle.Shared(profile)
 		and type(filters) == "table" and filters.quietInInstances == true
 end
 
+-- Whether the match hides your team's buffs and Don't offer when the game hides
+-- their buffs leaves the whole team out for it. Forever does so from the first
+-- minute to the last (clients.md; GitHub issues 115, 123 and 154).
+function Battle.HidesTeam(now)
+	local db = addon.db and addon.db.profile
+	if not (db and ns.caps and ns.caps.secretRestrictions == true and Battle.State(now)) then return false end
+	local f = db.filters
+	return Battle.On("team") and db.sources.group == true and f.verifiedOnly == true and f.whenBuffed ~= "always"
+end
+
 -- For /manners debug and the check-up: nothing outside a battleground or an
 -- arena; there the state, and each switch that is holding something back.
 function Battle.Lines(now)
@@ -339,11 +349,9 @@ function Battle.Lines(now)
 	else
 		out[#out + 1] = L["|cffffd100battleground|r -- your team is offered while you are out of combat, and only within reach"]
 	end
-	-- Forever hides the team's buffs for the whole match (clients.md): with this
+	-- Forever hides the team's buffs for the whole match (HidesTeam): with this
 	-- switch on, nobody of the team is offered, and the player is told why.
-	local f = db.filters
-	if Battle.On("team") and ns.caps and ns.caps.secretRestrictions == true and type(f) == "table"
-		and f.verifiedOnly == true and f.whenBuffed ~= "always" then
+	if Battle.HidesTeam(now) then
 		out[#out + 1] = L["|cffffd100battleground|r -- the game hides your team's buffs here, and %s is on: nobody of your team is offered"]
 			:format(name(L["Don't offer when the game hides their buffs"]))
 	end

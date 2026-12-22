@@ -9,21 +9,18 @@ local C = UI.C
 
 -- The strip says the launcher's state line only for these: the states that
 -- keep the prompt from doing what the player expects. Start here and Who to
--- buff say the rest in full. A place rule holding everybody back and the mana
--- floor (`placeheld`, `mana`) are among them: a prompt that stays empty in a
--- city is the one a player without a key has no other way to ask about.
+-- buff say the rest in full. A place rule holding everybody back, a match that
+-- hides the team's buffs and the mana floor (`placeheld`, `teamhidden`, `mana`)
+-- are among them: a prompt that stays empty in a city is the one a player without
+-- a key has no other way to ask about.
 local STRIP_KINDS = { off = true, broken = true, unlocked = true, snoozed = true, ownoff = true, blocked = true, mounted = true,
-	plates = true, placeheld = true, mana = true }
+	plates = true, placeheld = true, teamhidden = true, mana = true }
 
 -- The friendly nameplates off (the launcher's `plates`): the strip carries
 -- the same button as Start here and Who to buff, which say it themselves with
 -- that button under their passers-by, so the strip leaves those two pages be.
 local PLATES_BUTTON = "general.startShowPlates"
 local PLATES_SAID_ON = { general = true, people = true }
-
--- Home's combat line is about Hand my target back afterwards, so it shows
--- only while that is on screen, the key's fold open.
-local COMBAT_NEEDS = { general = "advanced.restoreTarget" }
 
 -- Snooze's chevron, saying it opens a menu: the dropdowns' own arrow, with 6
 -- between it and the words.
@@ -348,10 +345,10 @@ function UI.StripSays()
 	return line ~= nil and kind ~= "plates"
 end
 
--- Whether the control a combat line is about is on screen: shown by its own
--- rules, on the short list while the simple view is on, and its fold open,
--- so the line never speaks of something shut away.
-local function NeedShown(path)
+-- Whether a control a combat line names is on screen: shown by its own rules,
+-- on the short list while the simple view is on, and its fold open, so the line
+-- never speaks of something shut away (Home's, Options/Advanced.lua).
+function UI.OnScreen(path)
 	local needs = UI.Item(path)
 	if not needs or UI.Hidden(needs) then return false end
 	if UI.HiddenBySimple(path) then return false end
@@ -366,7 +363,6 @@ local function CombatLine()
 	local B = ns.WindowBind
 	local item = UI.Item((UI.Layout().strip.combat or {})[UI.page])
 	if not item or UI.Hidden(item) then return nil end
-	if COMBAT_NEEDS[UI.page] and not NeedShown(COMBAT_NEEDS[UI.page]) then return nil end
 	local text = B.Text(item, "name")
 	if not text then return nil end
 	-- Not %s, which under a Western locale takes the last byte of "加".
@@ -376,8 +372,9 @@ end
 -- Lays the strip out and answers its height: none at all when nothing needs
 -- saying.
 function UI.PaintStrip()
-	local s, width = strip, UI.WIDTH - UI.SIDEBAR - 1 - 56
-	local line, r, g, b, kind = StateLine()
+	-- Its right edge is the page's own, the scroll bar's 13 and the page's 28 in.
+	local s, width = strip, UI.WIDTH - UI.SIDEBAR - 1 - 28 - 41
+	local line, _, g, _, kind = StateLine()
 	local home = HomeSaysIt()
 	local lockShown = strip.lockItem ~= nil and not UI.Hidden(strip.lockItem) and not (home and home.action == "lock")
 	strip.kind = line and kind or nil
@@ -405,8 +402,12 @@ function UI.PaintStrip()
 		local lineH = 0
 		if line then
 			s.line1:SetWidth(room)
-			s.line1:SetText(line)
-			s.line1:SetTextColor(r, g, b, 1)
+			-- The launcher's colours are its tooltip's. Here the words are the
+			-- window's softer ink with the switch they name in the brighter one,
+			-- and only a fault has a colour.
+			s.line1:SetText((line:gsub("|cffffd100", "|cfff3ede1")))
+			local ink = g <= 0.5 and C.red or C.nav
+			s.line1:SetTextColor(ink[1], ink[2], ink[3], 1)
 			lineH = UI.TextHeight(s.line1)
 			-- One row with Lock it, as the mock-up has it: a line shorter
 			-- than the button sits level with its middle.
@@ -420,7 +421,7 @@ function UI.PaintStrip()
 		if side then
 			side:SetSize(sideWidth, 30)
 			side:ClearAllPoints()
-			side:SetPoint("TOPRIGHT", s.frame, "TOPRIGHT", -28, -(y + math.max(0, (lineH - 30) / 2)))
+			side:SetPoint("TOPRIGHT", s.frame, "TOPRIGHT", -41, -(y + math.max(0, (lineH - 30) / 2)))
 			lineH = math.max(lineH, 30)
 		end
 		y = y + lineH + 3
@@ -430,7 +431,7 @@ function UI.PaintStrip()
 	if combat then
 		s.line2:SetWidth(width)
 		s.line2:SetText(combat)
-		s.line2:SetTextColor(C.gold[1], C.gold[2], C.gold[3], 1)
+		s.line2:SetTextColor(C.nav[1], C.nav[2], C.nav[3], 1)
 		s.line2:ClearAllPoints()
 		s.line2:SetPoint("TOPLEFT", s.frame, "TOPLEFT", 28, -y)
 		s.line2:Show()

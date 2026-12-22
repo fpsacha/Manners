@@ -31,6 +31,15 @@ local function SomethingOfYours(profile, now)
 	return ns.SelfBuffFirst(profile, now, true) ~= nil
 end
 
+-- Whether something of yours is missing and only the city or the inn holds it
+-- back. The line below is said once in a character's life; the launcher's
+-- tooltip, Home and Diagnostics ask this for as long as it is so (GitHub
+-- issues 94 and 132). The hold is asked first, so nothing is read elsewhere.
+function ns.OwnWaitsInTown(now)
+	local profile = ns.db and ns.db.profile
+	return profile ~= nil and ns.MyselfHeldBack(profile, now) == "resting" and SomethingOfYours(profile, now)
+end
+
 -- Says it, when it applies and has not been said to this character; true when
 -- it was said. Never in a fight, never with Myself off (MyselfHeldBack
 -- answers something else then), never with nothing of yours missing. Nor with
@@ -45,8 +54,7 @@ function ns.RestingHint(now)
 	-- Nor with Hide all Manners messages on: the line would be dropped
 	-- (Core.lua, addon:Print), and must not be counted as said.
 	if db.profile.silentChat == true then return false end
-	if ns.MyselfHeldBack(db.profile, now) ~= "resting" then return false end
-	if not SomethingOfYours(db.profile, now) then return false end
+	if not ns.OwnWaitsInTown(now) then return false end
 	if type(hints) ~= "table" then
 		hints = {}
 		db.char.hints = hints

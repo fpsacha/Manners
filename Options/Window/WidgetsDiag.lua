@@ -148,7 +148,7 @@ KIND.diaghero = {
 			row.steps[#row.steps + 1] = s
 			return s
 		end
-		row.markStep = Step(L["Mark the moment"],
+		row.markStep = Step(L["Mark this moment"],
 			L["Press your key the instant it happens, even in a fight. The report keeps what Manners saw then."])
 		row.checkStep = Step(L["Run a full check-up"],
 			L["Every check, what this game allows, your settings and anything that broke, in one box. Nothing is cast or said."])
@@ -212,7 +212,7 @@ KIND.diaghero = {
 		local fix = S.label ~= nil and S.run ~= nil
 		row.fixBox:SetShown(fix)
 		if fix then
-			row.fixText:SetText(S.stop > 0 and L["Step %d (%s) stops the prompt."]:format(S.stop, S.steps[S.stop]) or "")
+			row.fixText:SetText(S.note or S.stop > 0 and L["Step %d (%s) stops the prompt."]:format(S.stop, S.steps[S.stop]) or "")
 			W.ButtonLabel(row.fix, S.label)
 			W.ButtonLook(row.fix)
 		end

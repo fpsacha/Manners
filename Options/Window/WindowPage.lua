@@ -1160,10 +1160,11 @@ UI.SectionText = SectionText
 -- What a fold says of itself at its right: how many of its settings differ
 -- from the default, else how many it holds.
 local function FoldSummary(sec)
-	-- A fold with words of its own says them (Home's: the key, the version).
-	local own = sec.def.summary
-	if type(own) == "function" then own = own() end
-	if type(own) == "string" and own ~= "" then return own end
+	-- A fold with words of its own says them (Home's: the key, the version), and
+	-- may bring shorter ones, for when the first take over half its width.
+	local own, short = sec.def.summary, nil
+	if type(own) == "function" then own, short = own() end
+	if type(own) == "string" and own ~= "" then return own, short end
 	local count, changed = 0, 0
 	for _, e in ipairs(sec.entries) do
 		if e.isControl and e.visible then
@@ -1181,7 +1182,9 @@ local function PlaceFold(sec, y)
 	local b = sec.button
 	b:SetWidth(COLUMN_W + 4)
 	b.label:SetText(SectionText(sec))
-	b.summary:SetText(FoldSummary(sec))
+	local summary, short = FoldSummary(sec)
+	b.summary:SetText(summary)
+	if short and UI.TextWidth(b.summary, 13) > COLUMN_W / 2 then b.summary:SetText(short) end
 	-- The section's icon after the caret, the title moved over for it.
 	local shift = sec.iconTex and FOLD_ICON_SHIFT or 0
 	b.icon:SetShown(sec.iconTex ~= nil)
@@ -1382,10 +1385,9 @@ end
 ---------------------------------------------------------------------------
 
 -- Two sections of the window's own, on no page of the layout and so drawn on
--- whichever is open (Layout.lua, `menu`): over the page, the line offering
--- the simple view with its two buttons; under it, how many settings the short
--- list leaves out and Show everything. Built once, with the rows of any page,
--- and shown by their own rules (Options/Start.lua).
+-- whichever is open (Layout.lua, `menu`): under the page, the line that says
+-- the simple view leaves settings of it out. Built once, with the rows of any
+-- page, and shown by its own rule (Options/Start.lua).
 local menu
 
 local function MenuSection(key, raws)
@@ -1406,7 +1408,7 @@ local function MenuSections()
 	if menu then return menu end
 	local slots = UI.Layout().menu or {}
 	menu = {
-		more = MenuSection("menu.more", { { slots.more, notice = true, block = true } }),
+		more = MenuSection("menu.more", { { slots.more } }),
 	}
 	return menu
 end
@@ -1580,6 +1582,16 @@ local function FlowSpan(sec, y)
 	return y + h
 end
 
+-- Whether the simple view leaves out something this page would show.
+local function LeavesOut(m)
+	for _, sec in ipairs(m.sections) do
+		for _, e in ipairs(sec.entries) do
+			if e.isControl and SimpleHides(e) and ShownByModel(e) then return true end
+		end
+	end
+	return false
+end
+
 -- One of the view's own sections, across the page at y while its rules show
 -- it. Answers the y under it.
 local function PaintChrome(sec, y, mode)
@@ -1606,12 +1618,12 @@ end
 -- The line under the page's title, saying what the page is for; answers the
 -- y under it.
 local function PaintBlurb(m, y)
-	-- A page may say it by a function as well (Home: what the next press does,
-	-- while there is a prompt to press).
+	-- A page may say it by a function instead (Home: what the next press does,
+	-- while there is a prompt to press; "" for no line at all). Its `blurb` is
+	-- then the search's alone.
 	local blurb = m.page.blurb
-	local now = m.page.blurbNow and m.page.blurbNow()
-	if type(now) == "string" and now ~= "" then blurb = now end
-	if blurb then
+	if m.page.blurbNow then blurb = m.page.blurbNow() end
+	if blurb and blurb ~= "" then
 		m.blurb:SetText(blurb)
 		m.blurb:SetWidth(CONTENT_W)
 		m.blurb:SetWordWrap(true)
@@ -1627,15 +1639,18 @@ end
 -- Over the sections: the group the page is in, its title, and its line.
 -- Answers the y under them.
 local function PaintHead(m, y)
-	-- The group the page is in, small and grey over its title.
-	local kicker = m.page.kicker or UI.GroupLabelOf(m.id)
+	-- The group the page is in, small and grey over its title. Home answers both
+	-- by a function (Layout.lua).
+	local kicker, heading = m.page.kicker or UI.GroupLabelOf(m.id), m.page.heading
+	if type(kicker) == "function" then kicker = kicker() end
+	if type(heading) == "function" then heading = heading() end
 	m.kicker:SetText(kicker or "")
 	m.kicker:ClearAllPoints()
 	m.kicker:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
 	m.kicker:SetShown(kicker ~= nil)
 	if kicker then y = y + UI.TextHeight(m.kicker, 13) + 4 end
 	-- Home is titled by what it shows (heading), the page's name over it.
-	m.title:SetText(m.page.heading or m.page.title or "")
+	m.title:SetText(heading or m.page.title or "")
 	m.title:SetWidth(CONTENT_W)
 	m.title:ClearAllPoints()
 	m.title:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
@@ -1666,9 +1681,6 @@ function UI.PaintPage(mode)
 	else
 		y = PaintHead(m, y)
 	end
-	local chrome = MenuSections()
-	-- Over the page, in the simple view: more is in the full view.
-	y = PaintChrome(chrome.more, y, mode)
 	-- Which sections show, all of them, before any is placed: the sidebar's
 	-- sub-divisions are the ones with a section shown.
 	for _, sec in ipairs(m.sections) do
@@ -1729,6 +1741,10 @@ function UI.PaintPage(mode)
 		end
 	end
 	Flush()
+	-- Under the page, in the simple view: that it has more settings, where it has.
+	local more = MenuSections().more
+	if mode ~= "reflow" then m.leavesOut = LeavesOut(m) end
+	if m.leavesOut then y = PaintChrome(more, y, mode) else HideSection(more) end
 	if flat or not captioned then UI.ShowCaption(m, false) end
 	UI.SetContentHeight(y + PAD_BOTTOM)
 end

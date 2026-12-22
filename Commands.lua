@@ -854,9 +854,12 @@ function ns.SnoozeEndsAt()
 	return L["until %s"]:format(SnoozeClock(left))
 end
 
--- Translators: "1 minute" is a whole string of its own, not an "s" glued on.
+-- Translators: "1 minute" and "1 hour" are whole strings of their own, not an
+-- "s" glued on. An hour or more is counted in hours when it comes out even.
 function ns.MinutesText(minutes)
 	if minutes == 1 then return L["1 minute"] end
+	if minutes == 60 then return L["1 hour"] end
+	if minutes > 60 and minutes % 60 == 0 then return L["%d hours"]:format(minutes / 60) end
 	return L["%d minutes"]:format(minutes)
 end
 
@@ -2474,7 +2477,7 @@ function addon:HandleSlash(rawInput)
 		local button = InCombatLockdown() and ns.Prompt:GetButton()
 		local armed = button and button:GetAttribute("macrotext1")
 		if type(armed) == "string" and armed ~= "" then
-			self:Print(L["Switched off -- the prompt this fight froze stays up until it ends, and a press still casts it."])
+			self:Print(L["Switched off -- the prompt stays as it is until this fight ends, and a press still casts it."])
 		else
 			self:Print(L["disabled."])
 		end

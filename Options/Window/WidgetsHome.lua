@@ -1,10 +1,11 @@
 -- Manners -- options window: Home's card, "On your prompt". The layout puts
 -- it on general.promptNow with widget = "promptnow". It shows who the prompt is on
--- right now with the spell's own icon, the key that presses it and why (Return
--- buff, Buffed you), or, with nobody on it, the reason the launcher gives and
--- the one button that helps (Turn Manners on, Resume, Lock it, the setting or
--- the module that holds offers back, Why is it empty?). Everything it says is read off Page.PromptNow (Options/Shared.lua),
--- which asks what the last scan left. It is a plain sample drawn in the
+-- right now with the spell's own icon, the key that presses it, when there is
+-- one, and why in the prompt's own words, or, with nobody on it, the reason the
+-- launcher gives and the one button that helps (Turn Manners on, Resume, Lock it,
+-- the setting or the module that holds offers back, Why is it empty?). Everything
+-- it says is read off Page.PromptNow (Options/Shared.lua), which asks what the
+-- last scan left. It is a plain sample drawn in the
 -- window's own frames: never the prompt's secure button, and a press on it
 -- does nothing. The buttons under it (Show the prompt, Move) are the layout's
 -- own rows, general.previewStart and general.moveToggle.
@@ -16,16 +17,28 @@ local T, KIND = W.Theme, W.KIND
 
 local function Bind() return ns.WindowBind end
 
--- The card's measures: the sample's box, its icon, and the room round them.
-local PAD, BOX_W, BOX_H, ICON = 16, 310, 64, 50
+-- The card's measures: the sample's box, its icon, and the room round them. Its
+-- face stands OUT past the row on both sides, as the folds' panels under it do
+-- (WindowPage.lua, CARD_PAD), so what is on it stands PAD in from the face.
+local PAD, OUT, BOX_W, BOX_H, ICON = 16, 10, 310, 64, 50
+local SIDE = PAD - OUT
 local KEY = 30
 
--- The key that presses the prompt, as the game writes it, or nothing.
+-- The key that presses the prompt, as the game writes it, or nil: without one
+-- the box says nothing of it, and the name has the room (the fold under the card
+-- says there is none).
 local function KeyText()
 	local setup = ns.Setup
 	local key = setup and setup.Key and setup.Key()
-	if not key then return L["No key"] end
-	return type(GetBindingText) == "function" and GetBindingText(key) or key
+	return key and (type(GetBindingText) == "function" and GetBindingText(key) or key)
+end
+
+-- The launcher's line in the window's colours: its words a step softer, so that
+-- the setting it names is the bright part of it.
+local function PutLine(fs, text, plain)
+	text = text or ""
+	fs:SetText((text:gsub("|cffffd100", "|cfff3ede1")))
+	W.TextColour(fs, text:find("|cffffd100", 1, true) and T.inkSoft or plain)
 end
 
 -- The one button an empty card carries: what it says and what it does.
@@ -57,9 +70,13 @@ end
 KIND.promptnow = {
 	Build = function(row)
 		local f = row.frame
-		row.well = W.Solid(f, "BACKGROUND", -1, T.well)
-		row.well:SetAllPoints(f)
-		row.edges = W.Border(f, T.rule)
+		row.face = CreateFrame("Frame", nil, f)
+		row.face:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
+		row.face:SetPoint("TOPLEFT", f, "TOPLEFT", -OUT, 0)
+		row.face:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", OUT, 0)
+		row.well = W.Solid(row.face, "BACKGROUND", -1, T.well)
+		row.well:SetAllPoints(row.face)
+		row.edges = W.Border(row.face, T.rule)
 		-- The sample prompt: a dark box in a light rule.
 		row.box = CreateFrame("Frame", nil, f)
 		row.box:SetSize(BOX_W, BOX_H)
@@ -81,44 +98,45 @@ KIND.promptnow = {
 		row.keyText = W.Text(row.chip, T.fonts.small, T.ink)
 		row.keyText:SetPoint("CENTER", row.chip, "CENTER", 0, 0)
 		row.keyText:SetJustifyH("CENTER")
-		-- Why, to the right of the box.
-		row.eyebrow = W.Text(f, T.fonts.normalSmall, T.hint)
-		row.eyebrow:SetWordWrap(false)
-		row.head = W.Text(f, T.fonts.label, T.ink)
-		row.head:SetWordWrap(false)
+		-- Why, to the right of the box and level with its middle.
+		row.why = W.Wrapping(W.Text(f, T.fonts.label, T.ink))
+		if row.why.SetJustifyV then row.why:SetJustifyV("MIDDLE") end
 		-- An empty prompt: the reason, what to know, the one button.
 		row.reason = W.Wrapping(W.Text(f, T.fonts.label, T.ink))
 		row.hint = W.Wrapping(W.Text(f, T.fonts.small, T.hint))
 		row.action = W.Button(f, "", function()
 			if row.doAction then row.doAction() end
 		end)
-		row.action.primary = true
 	end,
 	Refresh = function(row)
 		local s = ns.OptionsPage.PromptNow()
 		row.state = s
 		local entry = s.kind ~= "empty"
 		row.box:SetShown(entry)
-		row.eyebrow:SetShown(entry)
-		row.head:SetShown(entry)
+		row.why:SetShown(entry)
 		row.reason:SetShown(not entry)
 		row.hint:SetShown(not entry and s.hint ~= nil)
-		row.action:SetShown(not entry)
+		row.action:SetShown(not entry and s.action ~= nil)
 		if entry then
+			local key = KeyText()
 			row.icon:SetTexture(s.icon)
 			row.who:SetText(s.who or "")
 			row.spell:SetText(s.spell or "")
-			row.keyText:SetText(KeyText())
+			row.keyText:SetText(key or "")
+			row.chip:SetShown(key ~= nil)
 			row.chip:SetWidth(math.max(KEY, math.ceil(W.Measure(row.keyText)) + 16))
-			row.eyebrow:SetText(s.eyebrow or "")
-			row.head:SetText(s.head or "")
+			row.why:SetText(s.why or "")
 		else
-			row.reason:SetText(s.reason or "")
-			row.hint:SetText(s.hint or "")
-			local label, run = ActionOf(row, s.action, s.stop)
-			row.doAction = run
-			W.ButtonLabel(row.action, label)
-			W.ButtonLook(row.action)
+			PutLine(row.reason, s.reason, T.ink)
+			PutLine(row.hint, s.hint, T.hint)
+			if s.action then
+				local label, run = ActionOf(row, s.action, s.stop)
+				row.doAction = run
+				-- Gold for a press that mends something; a look at why is no more than that.
+				row.action.primary = s.action ~= "why"
+				W.ButtonLabel(row.action, label)
+				W.ButtonLook(row.action)
+			end
 		end
 	end,
 	Layout = function(row, width)
@@ -127,36 +145,39 @@ KIND.promptnow = {
 		if s.kind ~= "empty" then
 			local h = BOX_H + 2 * PAD
 			row.box:ClearAllPoints()
-			row.box:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD)
-			row.box:SetWidth(math.min(BOX_W, math.max(160, width - 2 * PAD)))
-			local x = PAD + row.box:GetWidth() + 18
-			local room = math.max(40, width - x - PAD)
-			row.eyebrow:ClearAllPoints()
-			row.eyebrow:SetPoint("TOPLEFT", f, "TOPLEFT", x, -(PAD + 12))
-			row.eyebrow:SetWidth(room)
-			row.head:ClearAllPoints()
-			row.head:SetPoint("TOPLEFT", row.eyebrow, "BOTTOMLEFT", 0, -4)
-			row.head:SetWidth(room)
-			row.who:SetWidth(math.max(40, row.box:GetWidth() - ICON - 7 - row.chip:GetWidth() - 10 - 10 - 10))
-			row.spell:SetWidth(math.max(40, row.box:GetWidth() - ICON - 7 - row.chip:GetWidth() - 10 - 10 - 10))
+			row.box:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -PAD)
+			row.box:SetWidth(math.min(BOX_W, math.max(160, width - 2 * SIDE)))
+			local x = SIDE + row.box:GetWidth() + 18
+			row.why:ClearAllPoints()
+			row.why:SetPoint("LEFT", f, "TOPLEFT", x, -(PAD + BOX_H / 2))
+			row.why:SetWidth(math.max(40, width - x - SIDE))
+			local chip = row.chip:IsShown() and row.chip:GetWidth() + 10 or 0
+			local words = math.max(40, row.box:GetWidth() - ICON - 7 - chip - 10 - 10)
+			row.who:SetWidth(words)
+			row.spell:SetWidth(words)
 			return h
 		end
-		local inner = math.max(40, width - 2 * PAD)
+		local inner = math.max(40, width - 2 * SIDE)
 		local y = PAD
 		row.reason:ClearAllPoints()
-		row.reason:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -y)
+		row.reason:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
 		row.reason:SetWidth(inner)
-		y = y + math.ceil(W.TextHeight(row.reason)) + 6
+		y = y + math.ceil(W.TextHeight(row.reason))
 		if s.hint then
+			y = y + 6
 			row.hint:ClearAllPoints()
-			row.hint:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -y)
+			row.hint:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
 			row.hint:SetWidth(inner)
-			y = y + math.ceil(W.TextHeight(row.hint)) + 8
+			y = y + math.ceil(W.TextHeight(row.hint)) + 2
 		end
-		row.action:ClearAllPoints()
-		row.action:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -y)
-		row.action:SetWidth(math.min(inner, row.action:GetWidth()))
-		return y + (row.action.height or 32) + PAD
+		if s.action then
+			y = y + (s.hint and 6 or 12)
+			row.action:ClearAllPoints()
+			row.action:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+			row.action:SetWidth(math.min(inner, row.action:GetWidth()))
+			y = y + (row.action.height or 32)
+		end
+		return y + PAD
 	end,
-	Natural = function() return BOX_W + 2 * PAD end,
+	Natural = function() return BOX_W + 2 * SIDE end,
 }

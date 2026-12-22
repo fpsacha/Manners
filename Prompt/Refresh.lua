@@ -24,13 +24,30 @@ local ARRIVAL_SECONDS = 3
 local SOUND_FLOOR_SECONDS = 3
 local lastSoundAt
 
+-- The spell a sample shows, and why it would be up: the one you would give; for
+-- somebody with none, his own (a hunter's aspect); before anything is learned,
+-- the first his class will. Home's card shows the same (Options/Shared.lua).
+function ns.SampleBuff()
+	local buff = ns.ResolveBuff(true)
+	if buff then return buff, "owed" end
+	for _, family in ipairs(ns.KnownOwnFamilies()) do
+		if not ns.ItemFamily(family) then
+			for _, spell in ipairs(family.spells) do
+				if ns.OwnSpellKnown(spell) then return spell, "self" end
+			end
+		end
+	end
+	return (ns.GetClassBuffs(ns.caps.class) or {})[1], "owed"
+end
+
 local function TestEntry()
+	local buff, reason = ns.SampleBuff()
 	return {
 		name = "Preview",
 		short = "|cffffd100" .. L["PREVIEW"] .. "|r",
 		class = "PRIEST",
-		reason = "owed",
-		buff = ns.ResolveBuff(true),
+		reason = reason,
+		buff = buff,
 		known = false,
 	}
 end

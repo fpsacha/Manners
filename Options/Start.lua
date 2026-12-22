@@ -92,7 +92,9 @@ function Setup.OpenBindings()
 	ns.CloseOptions()
 	if type(Settings) == "table" and type(Settings.OpenToCategory) == "function"
 		and Settings.KEYBINDINGS_CATEGORY_ID ~= nil
-		and pcall(Settings.OpenToCategory, Settings.KEYBINDINGS_CATEGORY_ID) then
+		-- The second argument scrolls to a section by its name: the category in
+		-- Bindings.xml, which no language changes. Ours is some twenty down.
+		and pcall(Settings.OpenToCategory, Settings.KEYBINDINGS_CATEGORY_ID, "Manners") then
 		return true
 	end
 	if type(KeyBindingFrame_LoadUI) == "function" then
@@ -564,6 +566,7 @@ function Quick.Order(list)
 	return keys
 end
 
+-- Nothing in chat: the page shows the pick, and the sentence under it what it does.
 function Quick.Apply(list, key)
 	return ns.Guard("quick setup", function()
 		local entry = Quick.Find(list, key)
@@ -589,7 +592,6 @@ function Quick.Apply(list, key)
 			-- The hooks the individual setters run; both hold off in combat.
 			ns.Prompt:InvalidateMacro()
 			ns.Prompt:ApplyStyle()
-			ns.addon:Print(L["Set up: %s."]:format(entry.name))
 		end
 		-- The broker text too: the favour count follows People who buff me.
 		ns.RepaintOptions()
@@ -889,8 +891,37 @@ function Quick.FinishFirstRun(answered)
 	if answered then
 		if who then Quick.Apply(Quick.WHO, who) end
 		if voice then Quick.Apply(Quick.VOICE, voice) end
+		ns.addon:Print(L["All set. The prompt comes up by itself when there is somebody to buff."])
+	else
+		ns.addon:Print(L["Nothing changed. The same choices are on %s and %s."]:format(TAB.people, TAB.click))
 	end
 	ns.RefreshOptionsDisplay()
+end
+
+-- What the pick in each dropdown does, said under it before it is applied: one
+-- of them has the character talk in public, another ends the reminders of
+-- your own buffs.
+local FIRST_NOTES = {
+	who = {
+		favours = L["Nobody else is offered, and you are not reminded of your own buffs."],
+		group = L["Also anybody in your party or raid who is missing your buff."],
+		nearby = L["Also your group, and passers-by who are missing your buff."],
+		raid = L["Your group is buffed again before the buff runs out. Passers-by are left alone."],
+	},
+	voice = {
+		silent = L["Your character says nothing."],
+		thank = L["Your character does /thank to whoever buffs you."],
+		incharacter = L["Said aloud in /say with every buff, in words that fit your race and class."],
+	},
+}
+
+function Quick.FirstNote(list)
+	local pick = Quick.FirstPick(list)
+	if pick == "polite" then
+		return L["Said aloud in /say when you buff somebody back, such as: %s"]
+			:format(ns.Swap(ns.PHRASE_SETS.polite.lines[1], "{name}", L["Somebody"]))
+	end
+	return FIRST_NOTES[FirstSlot(list)][pick] or ""
 end
 
 -- The Start here group: switching Manners on, the numbered steps (who to buff,
@@ -926,18 +957,12 @@ function News.Title()
 	return L["What's new in %s"]:format(tostring(ns.BUILD or ""))
 end
 
--- A section's accent (WhatsNew.lua: gold for the highlights, amber for the
--- fixes, a pale blue for the rest), as a colour code.
-local function Accent(section)
-	local hex = type(section.accent) == "string" and section.accent:match("^%x%x%x%x%x%x$")
-	return "|cff" .. (hex or "ffd100")
-end
-
--- An entry a line, behind a marker in its section's accent.
+-- An entry a line, behind a marker. Marker, titles and leads are one colour, the
+-- one the window draws as its own ink (Window/Bind.lua): gold there is for
+-- what is chosen, and three hues said nothing the titles do not say.
 local function Entries(lines, section)
-	local mark = Accent(section) .. "\194\187|r "
 	for _, entry in ipairs(section.entries or {}) do
-		lines[#lines + 1] = mark .. tostring(entry)
+		lines[#lines + 1] = "|cffffd100\194\187|r " .. tostring(entry)
 	end
 end
 
@@ -945,18 +970,22 @@ end
 -- the head drawn larger than the body (the layout's `lead`), as a heading
 -- is. The newest release: its version and date alone, the fold's title line
 -- (the first note, drawn largest, with no body); then a note a section, the
--- section's title in capitals and in its accent over its entries, the first
--- of them (the highlights) in a well. Each release before it: one note, its
--- version and date over every entry it has. Never more than SLOTS: the
--- oldest go first.
+-- section's title in capitals over its entries, the first of them (the
+-- highlights) in a well. Each release before it: one note, its version and
+-- date over every entry it has. Never more than SLOTS: the oldest go first.
+-- Kept until the notes or the build change, which in the game is never: Home
+-- asks for them thirty times at every repaint, and is painted again whenever
+-- the prompt moves to somebody else.
+local built, builtFrom, builtAs
 function News.Blocks()
+	if built and builtFrom == ns.WhatsNew and builtAs == ns.BUILD then return built end
 	local blocks = {}
 	for r, release in ipairs(News.Releases()) do
 		local head = "|cffffd100" .. News.Version(release) .. "|r"
 		if release.date then head = head .. "  |cff9d9d9d" .. tostring(release.date) .. "|r" end
 		if r == 1 then
 			for s, section in ipairs(release.sections or {}) do
-				local title = Accent(section) .. tostring(section.title):upper() .. "|r"
+				local title = "|cffffd100" .. tostring(section.title):upper() .. "|r"
 				local lines = {}
 				Entries(lines, section)
 				if s == 1 then blocks[#blocks + 1] = { head = head, body = "", title = true } end
@@ -970,6 +999,7 @@ function News.Blocks()
 		if #blocks >= News.SLOTS then break end
 	end
 	for i = #blocks, News.SLOTS + 1, -1 do blocks[i] = nil end
+	built, builtFrom, builtAs = blocks, ns.WhatsNew, ns.BUILD
 	return blocks
 end
 
@@ -999,13 +1029,12 @@ local function ModuleState(id)
 	local api = _G.MannersAPI
 	local state = api and api:ModuleState(id) or "off"
 	if state == "enabling" then
-		return L["Reload pending: this module turns on at the next Reload UI."]
+		return L["Reload to start it."]
 	elseif state == "disabling" then
-		return L["Reload pending: this module turns off at the next Reload UI."]
-	elseif state == "on" then
-		return L["Module on"]
+		-- Switched off, it stops there and then (Modules.lua, SetModuleActive).
+		return L["It has stopped. A reload finishes turning it off."]
 	end
-	return L["Module off. Your choices are kept; it runs again once you turn it on and reload."]
+	return L["Turn it on, then reload to start it. Your choices are kept."]
 end
 
 local function ModuleControls(args)
@@ -1053,8 +1082,8 @@ end
 local function PetsHelp()
 	local companion = ns.OWN_FAMILY_BY_KEY.pet
 	return companion and companion.journal
-		and L["Hunter pet care and moments, and moments with a companion pet for every class."]
-		or L["Hunter pet care and moments."]
+		and L["Care for a hunter's pet, and small moments with it or, for every class, with a companion pet."]
+		or L["Care for a hunter's pet, and small moments with it."]
 end
 
 function Page.BuildStartTab()
@@ -1075,6 +1104,8 @@ function Page.BuildStartTab()
 	-- class that reaches its group alone: never sent to a button that is not there.
 	local function platesHidden()
 		if ns.platesPointed and ns.FriendlyPlatesOff() then return false end
+		-- A hunter has nothing for a passer-by, unless he asks them for theirs.
+		if not HasClassBuffs() and not (ns.AskLive and ns.AskLive()) then return true end
 		if noPrompt() or not (Page.PlatesWanted and Page.PlatesWanted()) then return true end
 		return Quick.Asking() and not Quick.FirstPassersBy()
 	end
@@ -1104,6 +1135,12 @@ function Page.BuildStartTab()
 				get = function() return Quick.FirstPick(Quick.WHO) end,
 				set = function(_, v) Quick.SetFirstPick(Quick.WHO, v) end,
 			},
+			firstWhoNote = {
+				type = "description",
+				order = 0.25,
+				hidden = notAsking,
+				name = function() return Quick.FirstNote(Quick.WHO) end,
+			},
 			firstVoice = {
 				type = "select",
 				name = L["Should your character talk?"],
@@ -1114,6 +1151,12 @@ function Page.BuildStartTab()
 				sorting = function() return Quick.FirstOrder(Quick.VOICE) end,
 				get = function() return Quick.FirstPick(Quick.VOICE) end,
 				set = function(_, v) Quick.SetFirstPick(Quick.VOICE, v) end,
+			},
+			firstVoiceNote = {
+				type = "description",
+				order = 0.35,
+				hidden = notAsking,
+				name = function() return Quick.FirstNote(Quick.VOICE) end,
 			},
 			firstDone = {
 				type = "execute",
@@ -1165,26 +1208,17 @@ function Page.BuildStartTab()
 						-- buff is shown for it (Page.OwnSwitchWaiting).
 						local bags = ""
 						if Page.OwnSwitchWaiting() then
-							bags = "\n\n" .. L["It can also remind you to use what is in your bags on yourself: %s."]
+							bags = " " .. L["It can also remind you to use what is in your bags on yourself: %s."]
 								:format(RefTo(L["Remind me when my own buff is missing"], "who.self"))
 						end
-						-- Grey: it is how the class is, not something wrong.
-						return "\n|cff888888"
-							.. L["Your class has no buffs it can cast on another player."]
-							.. "|r\n\n"
-							.. L["Manners can still answer a buff with a /thank: %s. And it is worth keeping installed on an alt that has buffs."]
+						return L["Your class has no buff to give other players, so there is no prompt. Manners can still thank whoever buffs you: %s."]
 								:format(RefTo(L["/thank people who buff me"], "click.thankEmote"))
 							.. bags
-							.. "\n"
 					end
-					-- The command is handed in rather than written into the
-					-- sentence, so no translation can turn it into a word the
-					-- slash handler does not know.
-					return "\n|cffff8080" .. L["Manners could not work out what you can cast."]
-						.. "|r\n\n"
-						.. L["Either your class has nothing for other players, or the spell probe came back empty -- %s says which."]
-							:format(RefTo(L["What Manners can see"], "diagnostics.diag"))
-						.. "\n"
+					return "|cffff8080" .. L["Manners could not work out what you can cast."]
+						.. "|r\n"
+						.. L["Your class has no buff for other players, or your spells could not be read: %s says which. A /reload often helps."]
+							:format(RefTo(L["What Manners sees"], "diagnostics.diag"))
 				end,
 			},
 			-- Asking for buffs (Ask.lua), shown here to a class with nothing
@@ -1194,7 +1228,7 @@ function Page.BuildStartTab()
 			startAsk = {
 				type = "toggle",
 				name = L["Ask people for a buff I'm missing"],
-				desc = L["Your class has nothing to cast on other players, so this is what the prompt can do with them: ask for theirs, one short polite line at a press. How it is said, and where, is on %s."]
+				desc = L["Your class has nothing to cast on other players, so the prompt can ask them for theirs instead, one short polite line at a press. The words are on %s."]
 					:format(TabOf("who.askChannel") .. " > " .. L["Asking for a buff"]),
 				order = 2.5,
 				width = "full",
@@ -1208,14 +1242,14 @@ function Page.BuildStartTab()
 				end,
 			},
 			-- One definition of the word every other tab uses. Putting it on
-			-- a key is step 2's job, not a paragraph's.
+			-- a key is step 2's job, not a paragraph's. While Quick setup asks,
+			-- the window says it under Home's title (Page.PressLine).
 			howItWorks = {
 				type = "description",
 				order = 3,
 				fontSize = "medium",
-				hidden = noClassBuffs,
-				name = L["Manners shows a small button, the prompt, with the next person to buff. Click it, or press your key, and it casts on them; the game does not let addons cast by themselves."]
-					.. "\n",
+				hidden = function() return noClassBuffs() or Quick.Asking() and not ns.OptionsFallback() end,
+				name = Page.HOW_IT_WORKS .. "\n",
 			},
 			-- ApplyStyle holds off in a fight and catches up when it ends, so
 			-- this never touches the secure button in combat.
@@ -1374,11 +1408,11 @@ function Page.BuildStartTab()
 					if p and p.hideInFight then
 						fight = L["In a fight it casts nothing, as the prompt hidden for the fight does."]
 					elseif p and p.fightRota ~= false then
-						fight = L["In a fight it casts at the one person the fight began with: only the prompt and its key move on to the others."]
+						fight = L["In a fight it stays with the person the fight began with; the prompt and its key move on to the others."]
 					else
 						fight = L["In a fight it casts at the one person the fight began with, as the prompt does."]
 					end
-					return L["Makes the Manners macro and puts it on your cursor: drop it on any action bar slot. The slot then shows the spell a press would cast."]
+					return L["Puts the Manners macro on your cursor: drop it on any action bar slot, which then shows the spell a press would cast."]
 						.. " " .. fight
 				end,
 				order = 23,
@@ -1409,16 +1443,12 @@ function Page.BuildStartTab()
 						return "|cffffd100" .. L["Your Manners macro is made: open the macro window (/macro) and drag it onto an action bar."] .. "|r"
 					end
 					-- Gold, not red: a key is a convenience, and clicking the
-					-- prompt works without one.
-					local optional = "|cffffd100" .. L["Optional: pick a key or put Manners on a bar, or just click the prompt."] .. "|r"
-					-- With a box to set one in, the state first, as the state it is
-					-- (the step's first line), and what to do about it.
+					-- prompt works without one, which is said first.
 					if Setup.CanBind() then
 						return "|cffffd100" .. L["No key yet."] .. "|r "
-							.. L["Click the box below and press the key you want: one press then buffs whoever the prompt shows."]
-							.. "\n" .. optional
+							.. L["Clicking the prompt is enough. For a key, click the box below and press the one you want."]
 					end
-					return optional
+					return L["Clicking the prompt is enough. You can also put Manners on an action bar."]
 				end,
 			},
 
@@ -1487,7 +1517,8 @@ function Page.BuildStartTab()
 				type = "description",
 				order = 32.5,
 				fontSize = "medium",
-				hidden = noPrompt,
+				-- Gone with nobody behind the one on the prompt.
+				hidden = function() return noPrompt() or Page.NextLine() == nil end,
 				name = function() return Page.NextLine() or "" end,
 			},
 			-- Home's jump to the bug report, which Diagnostics holds.
@@ -1658,7 +1689,7 @@ function Page.BuildStartTab()
 			-- The small box of buffs given, always on screen (LedgerBox.lua).
 			givenBox = {
 				type = "toggle",
-				name = L["Show a small box with my buffs given"],
+				name = L["Show a small box counting the buffs I give"],
 				desc = L["Today's count and the count in all, always on screen. Drag it to move it; a click opens the ledger."],
 				order = 63,
 				width = "full",
@@ -1709,15 +1740,30 @@ function Page.BuildStartTab()
 					if api then api:DismissModuleWelcome() end
 				end,
 			},
+			-- Which modules the reload is for, over the button that asks for it.
+			modulesPendingNote = {
+				type = "description", order = 68.69,
+				hidden = function() local api = _G.MannersAPI return not (api and api:ModuleReloadPending()) end,
+				name = function()
+					local api, layout, names = _G.MannersAPI, ns.WindowLayout, {}
+					for _, group in ipairs(layout.groups) do
+						for _, page in ipairs(group) do
+							local module = layout.modules[page]
+							if module and api and api:ModulePending(module.id) then names[#names + 1] = layout.pages[page].title end
+						end
+					end
+					return L["Waiting for a reload: %s."]:format(table.concat(names, ", "))
+				end,
+			},
 			modulesCombat = {
 				type = "toggle", name = L["Manners: Combat"], order = 68.2, width = "full",
-				desc = L["One combat prompt for interrupts, defensives and other actions, and the cure, Will of the Forsaken and Mend Pet buttons."],
+				desc = L["Cards that light up when an interrupt, a defensive or another action you picked is needed, and buttons for cures, Will of the Forsaken and Mend Pet."],
 				disabled = function() return not MannersAPI:CanToggleModule("combat") end,
 				get = function() local api = _G.MannersAPI return api and api:IsModuleEnabled("combat") == true end,
 				set = function(_, value) local api = _G.MannersAPI if api then api:SetModuleEnabled("combat", value == true) end end,
 			},
 			modulesCombatHelp = {
-				type = "description", name = L["One combat prompt for interrupts, defensives and other actions, and the cure, Will of the Forsaken and Mend Pet buttons."],
+				type = "description", name = L["Cards that light up when an interrupt, a defensive or another action you picked is needed, and buttons for cures, Will of the Forsaken and Mend Pet."],
 				order = 68.21,
 			},
 			modulesAchievements = {
@@ -1743,24 +1789,24 @@ function Page.BuildStartTab()
 			},
 			modulesMyBuffs = {
 				type = "toggle", name = L["Manners: My Buffs"], order = 68.3, width = "full",
-				desc = L["Own buffs, consumables and companion-pet reminders."],
+				desc = L["Reminders for your own buffs, food, flasks, weapon oils and companion pet."],
 				disabled = function() return not MannersAPI:CanToggleModule("mybuffs") end,
 				get = function() local api = _G.MannersAPI return api and api:IsModuleEnabled("mybuffs") == true end,
 				set = function(_, value) local api = _G.MannersAPI if api then api:SetModuleEnabled("mybuffs", value == true) end end,
 			},
 			modulesMyBuffsHelp = {
-				type = "description", name = L["Own buffs, consumables and companion-pet reminders."],
+				type = "description", name = L["Reminders for your own buffs, food, flasks, weapon oils and companion pet."],
 				order = 68.31,
 			},
 			modulesServices = {
 				type = "toggle", name = L["Manners: Services"], order = 68.4, width = "full",
-				desc = L["Mage, priest, shaman and warlock services on explicit request."],
+				desc = L["For people who ask: a mage's food, water and portals, a warlock's stones and summons, a shaman's Water Walking."],
 				disabled = function() return not MannersAPI:CanToggleModule("services") end,
 				get = function() local api = _G.MannersAPI return api and api:IsModuleEnabled("services") == true end,
 				set = function(_, value) local api = _G.MannersAPI if api then api:SetModuleEnabled("services", value == true) end end,
 			},
 			modulesServicesHelp = {
-				type = "description", name = L["Mage, priest, shaman and warlock services on explicit request."],
+				type = "description", name = L["For people who ask: a mage's food, water and portals, a warlock's stones and summons, a shaman's Water Walking."],
 				order = 68.41,
 			},
 			modulesReload = {
@@ -1813,9 +1859,8 @@ function Page.BuildStartTab()
 				-- What it prints first: a cast that worked prints only
 				-- "repaid", and somebody who switched it on to watch
 				-- their casts took the silence for a broken switch.
-				desc = L["A line when somebody buffs you, when a favour is counted as repaid, and when a click fails, is skipped, or leaves somebody owed."]
-					.. "\n\n"
-					.. L["Only you see these; they show whether a buff was missed or someone could not be reached."],
+				desc = L["A line when somebody buffs you, when you have returned a favour, and when a click fails, is skipped, or leaves somebody owed."]
+					.. " " .. L["Only you see them."],
 				order = 71,
 				width = "full",
 				get = function() return ns.db.profile.verbose end,
@@ -1826,8 +1871,8 @@ function Page.BuildStartTab()
 			},
 			loginLine = {
 				type = "toggle",
-				name = L["Say a line in chat when I log in"],
-				desc = L["One line at login saying what Manners is ready to cast. Unticked, you are only told when Manners is switched off."],
+				name = L["Show a line in my chat window when I log in"],
+				desc = L["It says what Manners is ready to cast, and only you see it. Off: you are only told when Manners is switched off."],
 				order = 71.5,
 				width = "full",
 				disabled = function() return ns.db.profile.silentChat == true end,
@@ -1838,14 +1883,8 @@ function Page.BuildStartTab()
 			silentChat = {
 				type = "toggle",
 				name = L["Hide all Manners messages in my chat window"],
-				-- Both switches named, so a move of either is followed; and the
-				-- whispered thank-you, which this does not stop (it names this).
-				desc = function()
-					return L["Not even the few lines Manners keeps when %s is off: the game refusing somebody, a skip in a fight, something it could not write. What you type after /manners is still answered."]
-							:format(RefTo(L["Show what Manners is doing in my chat window"], "general.verbose"))
-						.. "\n\n" .. L["What Manners says or whispers to other players is not hidden: %s is its own switch."]
-							:format(RefTo(L["Whisper a thank-you to people I can't buff back"], "click.thankWhisper"))
-				end,
+				desc = L["Hides the last few too, such as the game refusing somebody or a skip in a fight. What you type after /manners is still answered."]
+					.. "\n\n" .. L["What your character says or whispers to other players still goes out."],
 				order = 72,
 				width = "full",
 				get = function() return ns.db.profile.silentChat == true end,
@@ -1858,7 +1897,7 @@ function Page.BuildStartTab()
 			chatFrame = {
 				type = "select",
 				name = L["Send Manners messages to"],
-				desc = L["The chat window Manners' own lines go to: the default one, or one of your chat tabs. If that tab is closed or renamed, they go to the default window."],
+				desc = L["The default window, or one of your chat tabs. If the tab is closed or renamed, they go to the default window."],
 				order = 73,
 				width = "full",
 				values = function()
@@ -1901,7 +1940,7 @@ function Page.BuildStartTab()
 				type = "description",
 				order = 91,
 				hidden = function() return ns.OptionsFallback() or ns.MenuView() ~= "simple" end,
-				name = L["More options are in the full view: untick Simple view under the search box."],
+				name = L["This page has more settings: turn Simple view off, under the search box."],
 			},
 			-- /manners welcome as a button, last on the page people land on.
 			welcomeAgain = {
@@ -1916,6 +1955,12 @@ function Page.BuildStartTab()
 			newsHeader = {
 				type = "header", name = function() return News.Title() end, order = 97,
 				hidden = function() return #News.Blocks() == 0 end,
+			},
+			-- Under the oldest of them.
+			newsMore = {
+				type = "description", order = 97.2,
+				hidden = function() return #News.Blocks() == 0 end,
+				name = L["Every note is on the CurseForge page."],
 			},
 			newsHead1 = {
 				type = "description", order = 97.01, fontSize = "medium",

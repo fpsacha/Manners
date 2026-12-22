@@ -941,6 +941,30 @@ local function White(name)
 	return "|cffffffff" .. tostring(name) .. "|r"
 end
 
+-- How many of your group the last scan left to another Manners user, and the
+-- name of the one most of them were left to: why the prompt is empty with
+-- people in front of you still missing the buff. 0 in a fight, where nobody is
+-- left to anybody, and once no scan has walked the group for a moment.
+function ns.ShareLeft()
+	local at = walk.at
+	if next(users) == nil or not at or InCombatLockdown() or GetTime() - at > LAPSE then return 0 end
+	local count, by, most = 0, {}, nil
+	for name, scan in pairs(held) do
+		for key, timers in pairs(scan == at and grace or {}) do
+			-- A pet goes by its owner's share, and is not in the plan by name.
+			local plan = timers.last[name] == at and plans[key]
+			local whose = plan and plan.owner[name]
+			if whose and not whose.me then
+				count = count + 1
+				by[whose.name] = (by[whose.name] or 0) + 1
+				if not most or by[whose.name] > by[most] then most = whose.name end
+				break
+			end
+		end
+	end
+	return count, most
+end
+
 -- For /manners debug and the full check-up: who you share the group with,
 -- which share is yours, and what the last scan left to somebody else. Nothing
 -- while no other Manners user has said hello. `scan` scans first.
