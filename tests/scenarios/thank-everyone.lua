@@ -683,7 +683,9 @@ do
 			"click.phrases", "click.roll", "click.limits" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is missing from a mage's What I say") end
 		end
-		if UI.RowShown("click.linesOff") then
+		-- What to tick for the lines is the old dialog's note: the window has the switch.
+		local note = H.findOption(ns.optionsTable, "linesOff")
+		if note.hidden({ "click", "linesOff" }) ~= true then
 			fail(scenario, "a mage saying lines is told to tick Say a line")
 		end
 		if not live(UI, "click.thankEmote") then
@@ -691,7 +693,7 @@ do
 		end
 		ns.db.profile.speech.enabled = false
 		ns.RefreshOptionsDisplay()
-		if not UI.RowShown("click.enabled") or UI.RowShown("click.phrases") then
+		if not UI.RowShown("click.enabled") or UI.RowShown("click.phrases") or note.hidden({ "click", "linesOff" }) ~= false then
 			fail(scenario, "a mage's Lines section does not follow Say a line")
 		end
 		if not live(UI, "click.thankEmote") then
