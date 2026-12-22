@@ -121,7 +121,7 @@ do
 		local ok, message = ns.ImportSettings(pasted)
 		message = tostring(message)
 		if not ok then fail(scenario, "refused: " .. message) end
-		if message:find("speaking switched on", 1, true) then fail(scenario, "with speaking off it says " .. message) end
-		if not message:find("thank-you lines you wrote are kept", 1, true) then fail(scenario, "it does not say what was kept: " .. message) end
+		if message:find("What you say when you buff", 1, true) then fail(scenario, "with speaking off it says " .. message) end
+		if not message:find("thank-you lines you wrote stay", 1, true) then fail(scenario, "it does not say what was kept: " .. message) end
 	end)
 end

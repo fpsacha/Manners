@@ -304,3 +304,97 @@ do
 		end
 	end)
 end
+
+---------------------------------------------------------------------------
+-- settings strings
+---------------------------------------------------------------------------
+
+-- A string as another version of Manners would sign it.
+local function signed(body)
+	local h, text = 0, "MNR1:" .. body
+	for i = 1, #text do h = (h * 31 + text:byte(i)) % 16777213 end
+	return ("%s:%06x"):format(text, h)
+end
+
+-- What a table holds, sorted, as one line; an empty table inside it is left out.
+local function flat(t, path)
+	local out = {}
+	for k, v in pairs(type(t) == "table" and t or {}) do
+		local at = (path or "") .. tostring(k)
+		if type(v) ~= "table" then
+			out[#out + 1] = at .. "=" .. tostring(v)
+		elseif next(v) == nil and k == "scopes" then
+			out[#out + 1] = at .. "={}"
+		else
+			local inner = flat(v, at .. ".")
+			if inner ~= "" then out[#out + 1] = inner end
+		end
+	end
+	table.sort(out)
+	return table.concat(out, " ")
+end
+
+do
+	local scenario = "third-commands: a settings string carries what was chosen on Services, and its undo puts it back"
+	swapped(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		local p = ns.db.profile
+		local plain = ns.ExportSettings()
+		if plain:find("services", 1, true) then fail(scenario, "an untouched profile names Services: " .. plain) end
+		p.services = {
+			water = { enabled = true, combat = "ignore", where = "outside", matching = "strict" },
+			portal = { enabled = false, destinations = { [11417] = false, [32266] = false }, scopes = { group = true } },
+			-- All three boxes taken away: nobody may ask.
+			healthstone = { scopes = {} },
+		}
+		local chosen = flat(p.services)
+		local text = ns.ExportSettings()
+		p.services = { food = { enabled = true } }
+		local old = flat(p.services)
+		local ok, message = ns.ImportSettings(text)
+		if not ok then fail(scenario, "the string was refused: " .. tostring(message)) return end
+		if flat(p.services) ~= chosen then
+			fail(scenario, ("%s arrived as %s"):format(chosen, flat(p.services)))
+		end
+		if type(p.services.portal.scopes) ~= "table" or p.services.water.scopes ~= nil then
+			fail(scenario, "who may ask arrived changed")
+		end
+		ns.UndoImport()
+		if flat(p.services) ~= old then fail(scenario, ("undo left %s, not %s"):format(flat(p.services), old)) end
+		-- A string of an untouched profile takes them away, making no table.
+		p.services = nil
+		ns.ImportSettings(plain)
+		if p.services ~= nil then fail(scenario, "a string that names no service made a table for them") end
+		-- A word that is none of the choices is refused, as a wrong value is.
+		if ns.ParseSettings(signed("services.water.combat=sideways")) then fail(scenario, "a choice there is not was taken") end
+		if ns.ParseSettings(signed("services.portal.destinations=11417,x")) then fail(scenario, "a destination that is no number was taken") end
+	end)
+end
+
+do
+	local scenario = "third-commands: a string from an older release says nothing of a newer one, and its enemy switch is carried over"
+	swapped(scenario, {}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		H.freshPrompt(ns, scenario)
+		for _, name in ipairs({ "prompt.hideInCombat", "prompt.dimInCombat", "prompt.fightKeyOn", "prompt.fightKeySpell",
+			"milestones.enabled", "milestones.toast", "milestones.sound", "buff.swimOnly", "ownBuffs.leave.food12217",
+			"ownBuffs.foeOnly" }) do
+			local parsed = ns.ParseSettings(signed(name .. "=1"))
+			if not parsed or parsed.unknown ~= 0 or parsed.count ~= 0 then
+				fail(scenario, name .. (parsed and " reads as a newer version's setting" or " is refused"))
+			end
+		end
+		local own = ns.db.profile.ownBuffs
+		local ok, message = ns.ImportSettings(signed("ownBuffs.foeOnly=0"))
+		if not ok or own.dampenFoe ~= false or own.amplifyFoe ~= false or own.barrierFoe ~= false then
+			fail(scenario, "Only when an enemy is near, off in the string, is on: " .. tostring(message))
+		end
+		if tostring(message):find("newer version", 1, true) then fail(scenario, "it says: " .. message) end
+		-- One that is really newer is still told.
+		local parsed = ns.ParseSettings(signed("prompt.fromNextYear=1"))
+		if not parsed or parsed.unknown ~= 1 then fail(scenario, "a newer version's setting is not counted") end
+	end)
+end

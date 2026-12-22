@@ -1008,6 +1008,30 @@ do
 		["speech.leftOut"] = true,
 	}
 
+	-- Settings an earlier release had and this one has not, every one named by the
+	-- defaults of the releases themselves: dropped from an old string without a
+	-- word, since no newer version of Manners has them to offer.
+	local SHARE_RETIRED = {
+		["prompt.hideInCombat"] = true, ["prompt.dimInCombat"] = true,
+		["prompt.fightKeyOn"] = true, ["prompt.fightKeySpell"] = true,
+		["milestones.enabled"] = true, ["milestones.toast"] = true, ["milestones.sound"] = true,
+		["buff.swimOnly"] = true, ["ownBuffs.leave.food12217"] = true,
+	}
+
+	-- Manners: Services keeps its choices in profile.services, one table for
+	-- each service (Modules/Services/Courtesy.lua) with nothing in it until the
+	-- player chooses, so there is no default to find them by. An absent one means
+	-- something of its own (the switch the service had before, all who ask), and
+	-- stays absent on the way in. Known here, so that a string is read the same
+	-- whether the module is on or not.
+	local SERVICES = { "water", "food", "portal", "healthstone", "summon", "soulstone", "slowfall", "levitate",
+		"waterwalking" }
+	local SERVICE_CHOICES = {
+		combat = { hold = true, ignore = true },
+		where = { anywhere = true, outside = true },
+		matching = { strict = true, aliases = true },
+	}
+
 	-- Imported only when the player already has it on: a pasted string must never
 	-- switch on speaking to other players, nor the /thank everybody near sees
 	-- (off by default for that reason). Each names what the import then says.
@@ -1182,6 +1206,18 @@ do
 			path = { "ask" }, key = "blessingOrder" }
 		fields[#fields + 1] = { name = "ask.blessing", kind = "string",
 			path = { "ask" }, key = "blessing" }
+		for _, service in ipairs(SERVICES) do
+			local function add(key, kind, choices, none)
+				fields[#fields + 1] = { name = "services." .. service .. "." .. key, kind = kind,
+					path = { "services", service }, key = key, choices = choices, none = none }
+			end
+			add("enabled", "boolean")
+			for key, choices in pairs(SERVICE_CHOICES) do add(key, "string", choices) end
+			-- Who may ask: with all three taken away nobody may, which is not the
+			-- same as never having chosen.
+			add("scopes", "set", nil, "none")
+			if service == "portal" then add("destinations", "offids") end
+		end
 		table.sort(fields, function(a, b) return a.name < b.name end)
 		shareFields = fields
 		return fields
@@ -1288,9 +1324,20 @@ do
 					keys[#keys + 1] = key
 				end
 			end
-			if #keys == 0 then return nil end
+			if #keys == 0 then return field.none end
 			table.sort(keys)
 			return table.concat(keys, ",")
+		elseif kind == "offids" then
+			-- The numbers switched off, joined by commas: 11417,32266.
+			if type(value) ~= "table" then return nil end
+			local ids = {}
+			for id, on in pairs(value) do
+				if on == false and Finite(id) and id > 0 then ids[#ids + 1] = id end
+			end
+			if #ids == 0 then return nil end
+			table.sort(ids)
+			for i, id in ipairs(ids) do ids[i] = NumberText(id) end
+			return table.concat(ids, ",")
 		elseif kind == "byclass" then
 			-- CLASS=key, the classes joined by commas: MAGE=wisdom,ROGUE=might.
 			if type(value) ~= "table" then return nil end
@@ -1382,7 +1429,9 @@ do
 		elseif kind == "number" then
 			return ReadNumber(raw)
 		elseif kind == "string" then
-			return DecodeText(raw)
+			local text = DecodeText(raw)
+			if field.choices and not field.choices[text or ""] then return nil end
+			return text
 		elseif kind == "colour" then
 			local out = {}
 			for part in (raw .. ","):gmatch("([^,]*),") do
@@ -1392,8 +1441,17 @@ do
 			end
 			if #out < 3 then return nil end
 			return out
+		elseif kind == "offids" then
+			local out, count = {}, 0
+			for part in (raw .. ","):gmatch("([^,]*),") do
+				count = count + 1
+				if not part:match("^%d+$") or count > 200 then return nil end
+				out[tonumber(part)] = false
+			end
+			return out
 		elseif kind == "set" then
 			local out, count = {}, 0
+			if raw == field.none then return out end
 			for part in (raw .. ","):gmatch("([^,]*),") do
 				if not part:match("^[%w_]+$") then return nil end
 				count = count + 1
@@ -1587,6 +1645,16 @@ do
 					-- dropped without a word: 1.4.0 wrote verbose=0 into its
 					-- strings, and calling that a newer version's setting is
 					-- a sentence the player can do nothing about.
+				elseif SHARE_RETIRED[name] then
+					-- An older release's: the same.
+				elseif name == "ownBuffs.foeOnly" then
+					-- One switch for three spells up to 1.15.18: what a saved
+					-- profile's becomes at login (Core.lua, ns.SplitFoeOnly).
+					for _, now in ipairs(raw == "0" and { "dampenFoe", "amplifyFoe", "barrierFoe" } or {}) do
+						if values["ownBuffs." .. now] == nil then
+							values["ownBuffs." .. now], count = false, count + 1
+						end
+					end
 				elseif SHARE_SKIP_NAMES[name:match("^(.+)%.%d+$") or ""] then
 					-- A row of a list kept out of a paste (speech.leftOut.1):
 					-- the same, dropped without a word.
@@ -1675,7 +1743,8 @@ do
 		local automatic = profile.beast and profile.beast.companionMode == "auto"
 		local kept = { switch = false, thank = false, words = false }
 		for _, field in ipairs(ShareFields()) do
-			local holder = Holder(profile, field.path, true)
+			-- No table is made to hold nothing (a service never chosen).
+			local holder = Holder(profile, field.path, parsed.values[field.name] ~= nil or field.default ~= nil) or {}
 			local value = parsed.values[field.name]
 			if value == nil then value = CopyValue(field.default) end
 			if not own and SHARE_KEEP_MINE[field.name] then
@@ -1763,29 +1832,32 @@ do
 			lines[#lines + 1] = L["%d settings from a newer version of Manners were left out."]
 				:format(parsed.unknown)
 		end
-		if kept.switch then
-			lines[#lines + 1] = L["The string had speaking a line when you buff switched on. That is left off, because it talks to other players: switch it on under Words and emotes if you want it."]
+		-- The switches by the names they have in the window, in one line.
+		local off = {}
+		for _, one in ipairs({
+			{ kept.switch, L["Say a line when I buff someone"] },
+			{ kept.thank, L["/thank people who buff me"] },
+			{ kept.whisper, L["Whisper a thank-you to people I can't buff back"] },
+			{ kept.unseen, L["Thank them even when I can't see who it was"] },
+			{ kept.ask, L["Ask people for a buff I'm missing"] },
+		}) do
+			if one[1] then off[#off + 1] = "|cffffd100" .. one[2] .. "|r" end
 		end
-		if kept.thank then
-			lines[#lines + 1] = L["The string had /thank people who buff me switched on. That is left off, because everybody near you sees it: switch it on under Words and emotes if you want it."]
-		end
-		if kept.whisper then
-			lines[#lines + 1] = L["The string had whispering a thank-you to people you can't buff back switched on. That is left off, because it talks to other players: switch it on under Words and emotes if you want it."]
-		end
-		if kept.unseen then
-			lines[#lines + 1] = L["The string had thanking people even when you can't see who it was switched on. That is left off, because everybody near you sees it: switch it on under Words and emotes if you want it."]
-		end
-		if kept.ask then
-			lines[#lines + 1] = L["The string had asking people for a buff switched on. That is left off, because it talks to other players: switch it on under Words and emotes if you want it."]
+		if #off > 0 then
+			lines[#lines + 1] = L["Left off, although the string has it on, because other players would see it: %s. Switch it on yourself (%s) if you want it."]
+				:format(table.concat(off, ", "), ns.TabName("click.enabled"))
 		end
 		if kept.words then
-			lines[#lines + 1] = L["What you say when you buff, and where, is kept as you had it, because you have speaking switched on."]
+			lines[#lines + 1] = L["What you say when you buff, and where, stays as you had it, because you have %s on."]
+				:format("|cffffd100" .. L["Say a line when I buff someone"] .. "|r")
 		end
 		if kept.thanks then
-			lines[#lines + 1] = L["The thank-you lines you wrote are kept as you had them, because you have whispering a thank-you switched on."]
+			lines[#lines + 1] = L["The thank-you lines you wrote stay as you had them, because you have %s on."]
+				:format("|cffffd100" .. L["Whisper a thank-you to people I can't buff back"] .. "|r")
 		end
 		if kept.asking then
-			lines[#lines + 1] = L["How you ask for a buff, and where, is kept as you had it, because you have asking switched on."]
+			lines[#lines + 1] = L["How you ask for a buff, and where, stays as you had it, because you have %s on."]
+				:format("|cffffd100" .. L["Ask people for a buff I'm missing"] .. "|r")
 		end
 		if InCombatLockdown() then
 			lines[#lines + 1] = L["The prompt's look changes when this fight ends."]

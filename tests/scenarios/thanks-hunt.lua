@@ -121,7 +121,7 @@ do
 		if db.prompt.thankWhisper ~= false then
 			fail(scenario, "a pasted line switched the whispered thank-you on; the import said: "
 				.. tostring(message))
-		elseif not tostring(message):find("whispering a thank-you", 1, true) then
+		elseif not tostring(message):find("other players would see it: |cffffd100Whisper a thank-you to people I can't buff back|r.", 1, true) then
 			fail(scenario, "the import held the whispered thank-you off without a word: " .. tostring(message))
 		end
 	end)

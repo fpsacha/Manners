@@ -905,7 +905,7 @@ do
 			fail(scenario, "a string with speech on was refused: " .. tostring(message))
 		elseif p.speech.enabled then
 			fail(scenario, "an imported string switched on speaking to other players")
-		elseif not tostring(message):find("talks to other players", 1, true) then
+		elseif not tostring(message):find("other players would see it: |cffffd100Say a line when I buff someone|r.", 1, true) then
 			fail(scenario, "the import left speech off without saying so: " .. tostring(message))
 		end
 
@@ -1035,7 +1035,7 @@ do
 					.. " phrases %q, only when returning %s"):format(tostring(s.channel),
 					tostring(s.phrases), tostring(s.onlyWhenReturning)))
 			end
-			if not tostring(message):find("kept as you had it", 1, true) then
+			if not tostring(message):find("stays as you had it", 1, true) then
 				fail(scenario, "the import kept the player's words without saying so: "
 					.. tostring(message))
 			end

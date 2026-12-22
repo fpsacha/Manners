@@ -85,3 +85,35 @@ mutate(C, "args = \" [add||remove <name or id>]\"",
        "args = \" [add|remove <name or id>]\"",
        "third-commands: the help loses a letter to a colour's end",
        expect="third-commands: the help writes every |", script=S)
+
+# -------------------------------------------------------- settings strings
+SERVICES = "third-commands: a settings string carries what was chosen on Services"
+mutate(C, "\t\tfor _, service in ipairs(SERVICES) do\n",
+       "\t\tfor _, service in ipairs({}) do\n",
+       "third-commands: a settings string leaves the Services page out",
+       expect=SERVICES, script=S)
+mutate(C, "\t\t\tadd(\"scopes\", \"set\", nil, \"none\")\n",
+       "\t\t\tadd(\"scopes\", \"set\")\n",
+       "third-commands: nobody may ask travels as everybody may",
+       expect=SERVICES, script=S)
+mutate(C, "\t\t\tif service == \"portal\" then add(\"destinations\", \"offids\") end\n",
+       "",
+       "third-commands: the portals switched off do not travel",
+       expect=SERVICES, script=S)
+mutate(C, "\t\t\tif field.choices and not field.choices[text or \"\"] then return nil end\n",
+       "",
+       "third-commands: a service is given a choice there is not",
+       expect=SERVICES, script=S)
+mutate(C, "\t\t\tlocal holder = Holder(profile, field.path, parsed.values[field.name] ~= nil or field.default ~= nil) or {}\n",
+       "\t\t\tlocal holder = Holder(profile, field.path, true)\n",
+       "third-commands: a paste makes a table for every service",
+       expect=SERVICES, script=S)
+OLDER = "third-commands: a string from an older release"
+mutate(C, "\t\t\t\telseif SHARE_RETIRED[name] then\n",
+       "\t\t\t\telseif false then\n",
+       "third-commands: a retired setting is called a newer version's",
+       expect=OLDER, script=S)
+mutate(C, "ipairs(raw == \"0\" and { \"dampenFoe\", \"amplifyFoe\", \"barrierFoe\" } or {}) do\n",
+       "ipairs({}) do\n",
+       "third-commands: an older string's enemy switch is lost",
+       expect=OLDER, script=S)
