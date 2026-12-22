@@ -177,8 +177,11 @@ function BR.CountMarks()
 	return n
 end
 
+-- As typed: ns.FullReport swaps the names in it, everybody's at once and the
+-- longest first. Yours alone, taken out before that, would break the name of
+-- somebody who shares your first one, and leave their surname in.
 local function InTheirWords(words)
-	words = BR.Scrub(words or "", nil)
+	words = tostring(words or "")
 	return words ~= "" and words or "(none)"
 end
 

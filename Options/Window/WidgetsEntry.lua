@@ -577,6 +577,11 @@ local LIVE = { ["profiles.name"] = true, ["profiles.pasteName"] = true }
 -- through its set: what is typed so far is handed to this instead.
 local TYPED = { ["profiles.new"] = function(text) ns.Profiles.Typed(text) end }
 
+-- Either kind: the model holds what the box does, letter by letter.
+local function Kept(row)
+	return LIVE[row.item.path] or TYPED[row.item.path] ~= nil
+end
+
 local function InputTyped(box, userInput)
 	local row = box.row
 	if userInput and row.error then HideError(row) end
@@ -608,6 +613,11 @@ KIND.input = {
 		TextColour(row.label, row.off and T.dim or T.ink)
 		local box = row.box
 		if row.off and box:HasFocus() then Leave(row) end
+		-- A kept name that differs from the model's was used by a button since
+		-- (the profile is made): it goes, though the box still has the focus.
+		if Kept(row) and box:HasFocus() and not row.busy and not row.error and box:GetText() ~= Current(row) then
+			box:SetText(Current(row))
+		end
 		if not box:HasFocus() and not row.error then box:SetText(Current(row)) end
 		box:EnableMouse(not row.off)
 		TextColour(box, row.off and T.dim or T.ink)

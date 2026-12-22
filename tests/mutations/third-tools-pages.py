@@ -26,6 +26,11 @@ mutate(BR,
        "\t\t\tlocal to = Add(name, alias[full])\n",
        "third-tools-pages: somebody with your first name is taken for you",
        expect=OWN, script=S)
+mutate(BR,
+       "\twords = tostring(words or \"\")\n",
+       "\twords = BR.Scrub(words or \"\", nil)\n",
+       "third-tools-pages: your first name is taken out of somebody else's in the words",
+       expect=OWN, script=S)
 MARKS = P + "a name ends at a Chinese mark, not at an accented letter"
 mutate(DIAG,
        "\treturn b >= 195 and b <= 225\n",
@@ -180,6 +185,16 @@ mutate(A,
        "",
        "third-tools-pages: the name stays in the box once the profile is made",
        expect=MADE, script=S)
+mutate("Options/Window/WidgetsEntry.lua",
+       "\t\tif Kept(row) and box:HasFocus() and",
+       "\t\tif false and",
+       "third-tools-pages: a name used by the button stays in the box that holds the focus",
+       expect=MADE, script=S)
+mutate("Options/Window/WidgetsEntry.lua",
+       "\treturn LIVE[row.item.path] or TYPED[row.item.path] ~= nil\n",
+       "\treturn TYPED[row.item.path] ~= nil\n",
+       "third-tools-pages: a name used by Duplicate stays in its box",
+       expect=P + "a name used by Duplicate leaves its box", script=S)
 mutate(A,
        "\t\tif why and st.rules[st.chose.at] == name then why = nil end\n",
        "",

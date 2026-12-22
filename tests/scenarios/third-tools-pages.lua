@@ -99,6 +99,13 @@ do
 		if not window.boxB:GetText():find("In their words: Person %d+ buffed %(me%)") then
 			fail(scenario, "in a fight: " .. tostring(window.boxB:GetText():match("In their words: [^\n]*")))
 		end
+		-- And in the full report, made out of one.
+		window:Hide()
+		text = make(ns, 1, first .. " Oakheart buffed " .. first).boxB:GetText()
+		if not has(text, "== Self-test ==") then fail(scenario, "SKIPPED -- no full report was made") end
+		if not text:find("In their words: Person %d+ buffed %(me%)") then
+			fail(scenario, "in the words: " .. tostring(text:match("In their words: [^\n]*")))
+		end
 	end)
 end
 
@@ -381,9 +388,12 @@ end
 -- Profiles
 ---------------------------------------------------------------------------
 
--- The two calls of the library's the mock's database has not.
+-- The two calls of the library's the mock's database has not, and the saved
+-- file it keeps.
 local function database(ns)
 	local function current() return Mock.sv.profileName or "Default" end
+	Mock.sv.profiles = Mock.sv.profiles or {}
+	ns.db.sv = Mock.sv
 	ns.db.GetCurrentProfile = current
 	ns.db.GetProfiles = function(_, out)
 		out = out or {}
@@ -414,15 +424,39 @@ do
 		Mock.type(row.box, ("x"):rep(51))
 		if c.create.disabled() ~= true then fail(scenario, "the button is lit for a name that will not do") end
 		Mock.type(row.box, "Raid")
+		-- A click on a button leaves the box holding the focus.
 		c.create.func()
 		if ns.db:GetCurrentProfile() ~= "Raid" then fail(scenario, "the button did not make the profile") end
-		row.box:ClearFocus()
 		ns.RepaintOptions()
+		if not row.box:HasFocus() then fail(scenario, "SKIPPED -- the box let go by itself") end
 		if row.box:GetText() ~= "" or c.create.disabled() ~= true then fail(scenario, "the name stays in the box once it is made") end
+		Mock.press(row.box, "ENTER")
+		if row.error then fail(scenario, "Enter after the button is refused: " .. tostring(row.error)) end
 		-- And Enter still does.
 		Mock.type(row.box, "Solo")
 		Mock.press(row.box, "ENTER")
 		if ns.db:GetCurrentProfile() ~= "Solo" then fail(scenario, "Enter no longer makes the profile") end
+		UI.Close()
+	end)
+end
+
+do
+	local scenario = "third-tools-pages: a name used by Duplicate leaves its box"
+	with(scenario, function(ns)
+		local c, UI = ns.optionsTable.args.profiles.args, ns.WindowUI
+		database(ns)
+		ns.OpenOptions("profiles")
+		local row = UI.RowFor("profiles.name")
+		if not (row and row.box) then fail(scenario, "SKIPPED -- no New name box") return end
+		Mock.type(row.box, "Copy")
+		ns.RepaintOptions()
+		if row.box:GetText() ~= "Copy" then fail(scenario, "a repaint threw away what is being typed") end
+		c.duplicate.func()
+		if not Mock.sv.profiles.Copy then fail(scenario, "SKIPPED -- no copy was made") end
+		ns.RepaintOptions()
+		if row.box:GetText() ~= "" then fail(scenario, "the name stays in the box once the copy is made") end
+		row.box:ClearFocus()
+		if c.name.get() ~= "" then fail(scenario, "leaving the box brings the used name back") end
 		UI.Close()
 	end)
 end
