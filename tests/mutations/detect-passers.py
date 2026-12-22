@@ -70,7 +70,7 @@ mutate("Options/Who.lua",
        expect=P + "only where the class and the client have the buff", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\titems[#items + 1] = { \"who.passers_\" .. tostring(buff.key), indent = true }\n",
+       "\t\t\t\t\titems[#items + 1] = { \"who.passers_\" .. tostring(buff.key), indent = true, short = L[\"Offer it to passers-by too\"] }\n",
        "\t\t\t\t\titems[#items + 1] = \"who.passers_\" .. tostring(buff.key)\n",
        "detect-passers: the switch level with its buff",
        expect=P + "the switch shows only once the buff is ticked", script=S)

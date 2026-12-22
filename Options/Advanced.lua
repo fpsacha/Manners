@@ -629,10 +629,13 @@ function Page.BuildAdvancedTab()
 			skipSeconds = {
 				type = "range",
 				name = L["A right-click skips someone for"],
-				desc = L["In seconds: how long right-clicking the prompt, or Skip for now in its menu, leaves that person, or your own buff, alone."],
+				desc = L["In seconds: how long right-clicking the prompt, or Skip for now in its menu, leaves that person, or your own buff, alone."]
+					.. " " .. L["For longer, up to 30 minutes, type it in the box."],
 				order = 21.5,
 				width = "double",
 				min = 3,
+				-- The slider covers what people use; its box takes the rest.
+				softMax = 600,
 				max = 1800,
 				step = 1,
 				get = tGet,

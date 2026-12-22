@@ -11,9 +11,9 @@ S = "runscenarios.py"
 
 # Ready check back under the group heading it used to share with the raid.
 mutate("Options/Who.lua",
-       "\t\t\t\tdesc = L[\"From a ready check until the pull, group members missing your buff go first.\"],\n"
+       "\t\t\t\tdesc = L[\"From a ready check until the pull, or for a minute once it is over, group members missing your buff go first.\"],\n"
        "\t\t\t\torder = 33,\n",
-       "\t\t\t\tdesc = L[\"From a ready check until the pull, group members missing your buff go first.\"],\n"
+       "\t\t\t\tdesc = L[\"From a ready check until the pull, or for a minute once it is over, group members missing your buff go first.\"],\n"
        "\t\t\t\torder = 24,\n",
        "who tab: ready check out of Who comes first",
        expect="readyCheck is not under Who comes first", script=S)
@@ -64,7 +64,7 @@ mutate("Options/Who.lua",
 
 # The switch's tooltip back to the long one.
 mutate("Options/Who.lua",
-       "\t\t\tdesc = L[\"Untick to never offer this buff.\"],\n",
+       "\t\t\tdesc = L[\"Off: this buff is never offered.\"],\n",
        "\t\t\tdesc = L[\"Switched off.\"],\n",
        "who tab: the per-spell switch unexplained",
        expect="a per-spell switch does not say what unticking it does", script=S)
@@ -236,8 +236,8 @@ mutate("Options/Who.lua",
        expect="a priest is not offered Buff to offer", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\tif OneBuff() and #castable == 1 then\n",
-       "\t\t\t\tif false then\n",
+       "\tif #castable == 1 then\n",
+       "\tif false then\n",
        "who tab: one spell described as Automatic",
        expect="a mage is not told the one spell they offer", script=S)
 
@@ -249,7 +249,7 @@ mutate("Options/Who.lua",
        expect="a mage's tooltip reads", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\thidden = function() return #ManaOnlyNames() == 0 end,\n",
+       "\t\t\t\t\tif #ManaOnlyNames() == 0 then return true end\n",
        "",
        "who tab: mana-only switch for a warrior",
        expect="a warrior is shown Skip players it does nothing for", script=S)

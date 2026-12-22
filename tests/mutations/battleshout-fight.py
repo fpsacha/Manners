@@ -53,7 +53,7 @@ mutate("Prompt/Fight.lua",
        expect="battleshout-fight: off the prompt: not with reminders kept for dungeon fights", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\titems[#items + 1] = \"who.shoutOffFight\"\n",
+       "\t\t\t\t\titems[#items + 1] = { \"who.shoutOffFight\", indent = true }\n",
        "",
        "battleshout-fight: off the prompt: the switch not placed",
        expect="battleshout-fight: off the prompt: not with reminders kept for dungeon fights", script=S)

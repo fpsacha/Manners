@@ -779,7 +779,7 @@ local defaults = {
 			atLeast = 3,
 			-- The count a group cast's heads-up is said at (five).
 			lowStock = 5,
-			-- Also say it on arriving somewhere you rest (a town or an inn). Off.
+			-- Also say it on arriving somewhere you rest (a city or an inn). Off.
 			restNote = false,
 		},
 
@@ -7316,7 +7316,7 @@ function addon:OnEnable()
 		"PLAYER_UNGHOST",
 		"PLAYER_ALIVE",
 		"PLAYER_DEAD",
-		-- Entering a town or an inn: the reagent reminder (GroupBuffs.lua, groupBuffs.restNote).
+		-- Entering a city or an inn: the reagent reminder (GroupBuffs.lua, groupBuffs.restNote).
 		"PLAYER_UPDATE_RESTING",
 		-- People asking for a buff. Registered whether that source is on or
 		-- not: the handler asks the switch first.

@@ -29,6 +29,9 @@ api:RegisterOptionsExtension("who", function(_, args)
 	local function CuresOff()
 		return not (Source("cures") or Source("curesStrangers") or Source("curesSelf"))
 	end
+	-- What is about every cure is there while there is one: greyed at the foot of
+	-- the card, it never said what it waited for.
+	local function NothingCured() return NoCures() or CuresOff() end
 	args.curesHeader = { type = "header", name = L["Cures"], order = 14.9, hidden = NoCures }
 	args.curesNote = {
 		type = "description",
@@ -61,7 +64,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 		type = "toggle",
 		name = L["Cures before everything else"],
 		desc = L["Off: a cure waits behind your target and anybody you owe a buff. On: it comes first, for them too. Only somebody to resurrect goes ahead of it."],
-		order = 14.937, width = "full", hidden = NoCures, disabled = CuresOff,
+		order = 14.945, width = "full", hidden = NothingCured, disabled = CuresOff,
 		get = function() return ns.db.profile.priority.cures == true end,
 		set = function(_, value) ns.db.profile.priority.cures = value == true end,
 	}
@@ -71,7 +74,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 		desc = L["In seconds."] .. " " .. L["A poison, disease, curse or spell about to run out on its own is left alone. One with no timer is never offered."]
 			.. " " .. L["10 by default. At 0, one about to run out is offered too."],
 		order = 14.94, min = 0, max = 120, step = 1,
-		hidden = NoCures, disabled = CuresOff,
+		hidden = NothingCured, disabled = CuresOff,
 		get = Page.fGet, set = Page.fSet,
 	}
 	-- The cure button for a fight has its own switch, on In a fight, off: how it
@@ -98,7 +101,8 @@ end)
 
 api:InsertLayoutItems("who", "who.resStrangers", {
 	"who.curesNote", "who.cures", { "who.curesFight", indent = true }, "who.curesStrangers", "who.curesSelf",
-	"who.curesFirst", { "who.cureSeconds", indent = true },
+	-- About all three, so under none of them.
+	"who.cureSeconds", "who.curesFirst",
 })
 
 local GROUPS = {

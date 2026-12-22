@@ -27,7 +27,9 @@
 -- that is itself in), pair (may share a row with the item after it; pairs
 -- that follow one another are one run, whose shown items go two to a row),
 -- standIn (a note that keeps its section while the controls it stands in for
--- are hidden), lead, columns, widget, big (a button that leads its page: taller,
+-- are hidden), short (the words of a row that stands under the buff it is about:
+-- that buff's name and icon are not said again; the model keeps the whole name,
+-- for the search and the chat lines), lead, columns, widget, big (a button that leads its page: taller,
 -- in the large font), buttons (buttons that follow one another are one run, laid
 -- left to right at their own widths), match (dropdowns sharing the same match
 -- draw their fields at one width), dense (the look gallery: every look at
@@ -217,7 +219,7 @@ end
 -- priest's Divine Spirit, a paladin's Wisdom), the blessing no caster wants.
 -- `placed` is told which of those two went under a buff; the class is asked
 -- of the client as the file loads, and where it will not say they keep their
--- place under the list.
+-- place under the list. A warrior's shout has its reminders under it the same way.
 local function OwnClass()
 	if type(UnitClass) ~= "function" then return nil end
 	local ok, _, class = pcall(UnitClass, "player")
@@ -234,12 +236,17 @@ local function LastWith(buffs, flag)
 	return last, count == 1
 end
 
+-- The buff such a rule is about, by the rule's path: the rule goes when its buff
+-- is switched off, and the search then points at that switch (parents, below).
+local ruleOf = {}
+
 local function OfferItems(placed)
 	local items, seen, classes = {}, {}, {}
 	local own = OwnClass()
 	local ownBuffs = own and type(ns.BUFFS) == "table" and type(ns.BUFFS[own]) == "table" and ns.BUFFS[own] or nil
 	local mana, manaAlone = LastWith(ownBuffs, "manaOnly")
 	local melee, meleeAlone = LastWith(ownBuffs, "meleeOnly")
+	local shout, shoutAlone = LastWith(ownBuffs, "selfCast")
 	for class, buffs in pairs(ns.BUFFS or {}) do
 		if type(buffs) == "table" and (#buffs > 1 or (#buffs == 1 and buffs[1].switchable)) then
 			classes[#classes + 1] = class
@@ -253,30 +260,44 @@ local function OfferItems(placed)
 				seen[path] = true
 				items[#items + 1] = path
 				-- Thorns, held to the tanks (Buffs.lua, tankChoice), under its switch.
-				if buff.tankChoice then items[#items + 1] = { "who.tank_" .. tostring(buff.key), indent = true } end
+				if buff.tankChoice then items[#items + 1] = { "who.tank_" .. tostring(buff.key), indent = true, short = L["Offer it to"] } end
 				-- Held to your group or to yourself (Buffs.lua, meChoice).
-				if buff.meChoice then items[#items + 1] = { "who.me_" .. tostring(buff.key), indent = true } end
+				if buff.meChoice then items[#items + 1] = { "who.me_" .. tostring(buff.key), indent = true, short = L["Offer it to"] } end
 				-- And its second switch: not on you in a dungeon or a raid (notMeInside).
 				if buff.tankChoice then items[#items + 1] = { "who.notMeInside_" .. tostring(buff.key), indent = true } end
 				if buff.tankChoice then items[#items + 1] = { "who.notPetOut_" .. tostring(buff.key), indent = true } end
 				-- And its third: your target, whatever Offer to says (toTarget).
-				if buff.tankChoice then items[#items + 1] = { "who.toTarget_" .. tostring(buff.key), indent = true } end
+				if buff.tankChoice then items[#items + 1] = { "who.toTarget_" .. tostring(buff.key), indent = true, short = L["Also offer it to my target"] } end
 				-- A buff kept for favours and requests (Buffs.lua, returnOnly), to everybody.
-				if buff.returnOnly then items[#items + 1] = { "who.everyone_" .. tostring(buff.key), indent = true } end
+				if buff.returnOnly then items[#items + 1] = { "who.everyone_" .. tostring(buff.key), indent = true, short = L["Offer it to everybody near me"] } end
 				-- A buff held to your group by choice (Buffs.lua, membersOnly), to passers-by too.
 				if buff.membersOnly and not (buff.partyOnly or buff.groupOnly or buff.oneTarget) then
-					items[#items + 1] = { "who.passers_" .. tostring(buff.key), indent = true }
+					items[#items + 1] = { "who.passers_" .. tostring(buff.key), indent = true, short = L["Offer it to passers-by too"] }
 				end
 				-- Only to players with mana, under the buff it names: indented
 				-- when that is the one buff it is about.
 				if class == own and buff == mana then
-					items[#items + 1] = { "who.relevantOnly", indent = manaAlone or nil }
-					placed["who.relevantOnly"] = true
+					items[#items + 1] = { "who.relevantOnly", indent = manaAlone or nil,
+						short = manaAlone and L["Only to players with mana"] or nil }
+					placed["who.relevantOnly"], ruleOf["who.relevantOnly"] = true, buff
 				end
 				-- Not to mages, warlocks and priests, under the blessing it names.
 				if class == own and buff == melee then
-					items[#items + 1] = { "who.skipCasters", indent = meleeAlone or nil }
-					placed["who.skipCasters"] = true
+					items[#items + 1] = { "who.skipCasters", indent = meleeAlone or nil,
+						short = meleeAlone and L["Not to mages, warlocks and priests"] or nil }
+					placed["who.skipCasters"], ruleOf["who.skipCasters"] = true, buff
+				end
+				-- When a warrior is reminded of Battle Shout, under it.
+				if class == own and buff.recipientMelee then
+					items[#items + 1] = { "who.shoutMelee", indent = true }
+					items[#items + 1] = { "who.shoutCombatInstances", indent = true }
+					placed["who.shoutMelee"], placed["who.shoutCombatInstances"] = true, true
+				end
+				-- The prompt lets go of any shout: under the shout there is, for a
+				-- class with one.
+				if class == own and buff == shout and shoutAlone then
+					items[#items + 1] = { "who.shoutOffFight", indent = true }
+					placed["who.shoutOffFight"] = true
 				end
 			end
 		end
@@ -310,11 +331,9 @@ local function CastItems()
 	for _, item in ipairs(OfferItems(placed)) do items[#items + 1] = item end
 	-- The model is built before the class probe; the controls hide themselves
 	-- from classes without Battle Shout.
-	items[#items + 1] = "who.shoutMelee"
-	items[#items + 1] = "who.shoutCombatInstances"
-	items[#items + 1] = "who.shoutOffFight"
-	if not placed["who.skipCasters"] then items[#items + 1] = "who.skipCasters" end
-	if not placed["who.relevantOnly"] then items[#items + 1] = "who.relevantOnly" end
+	for _, path in ipairs({ "who.shoutMelee", "who.shoutCombatInstances", "who.shoutOffFight", "who.skipCasters", "who.relevantOnly" }) do
+		if not placed[path] then items[#items + 1] = path end
+	end
 	items[#items + 1] = { "who.autoNote", standIn = true }
 	items[#items + 1] = "who.pinNote"
 	-- Somebody who already has it: what is done, and where that is chosen.
@@ -563,13 +582,15 @@ ns.WindowLayout = {
 				} },
 				{ key = "who.groupBuffs", title = L["Group buffs"], items = {
 					"who.groupBuffsUse",
+					-- What is in the bags, or that no group version is learned yet:
+					-- read before the settings about it, which are gone with none.
+					{ "who.reagentNote", indent = true },
 					{ "who.groupBuffsAtLeast", indent = true },
 					{ "who.groupBuffsLowStock", indent = true },
 					{ "who.groupBuffsRestNote", indent = true },
 					-- They are cast on your party and raid, whose switch is on
 					-- People: the one press that turns it on, while it is off.
 					{ "who.groupBuffsFix", buttons = true },
-					"who.reagentNote",
 				} },
 				-- HOME: what a class does for people beyond its buffs:
 				-- resurrection and cures. Their switches go here, a row each
@@ -650,13 +671,6 @@ ns.WindowLayout = {
 					-- Out in the world none of them.
 					{ "who.restingOnly", indent = true },
 				} },
-				{ key = "people.first", header = "who.firstHeader", fold = true, items = {
-					"who.target",
-					"who.friends",
-					"who.readyCheck",
-					"who.revived",
-					"who.selfFirst",
-				} },
 				-- How long a right-click leaves someone alone (it was a fold on When
 				-- to offer). Your own buffs' two are here for Combat alone, whose cure
 				-- for yourself a right-click skips too: My Buffs takes them to its own
@@ -680,7 +694,7 @@ ns.WindowLayout = {
 					"who.minLevel",
 					"who.minLevelNote",
 				} },
-				{ key = "people.never", title = L["Never buff"], items = {
+				{ key = "people.never", title = L["Never offer"], items = {
 					-- One list with a remove button per name, built from five
 					-- model entries (Widgets.lua).
 					{ composite = "never", ids = {
@@ -688,12 +702,27 @@ ns.WindowLayout = {
 					} },
 					"who.neverPaste",
 				} },
+				-- Last, as the page's one fold: the line about the defaults is drawn
+				-- over it, and none of the cards above is fine print.
+				{ key = "people.first", header = "who.firstHeader", fold = true, items = {
+					"who.target",
+					"who.friends",
+					"who.readyCheck",
+					"who.revived",
+					"who.selfFirst",
+				} },
 			},
 			subpages = {
-				{ "people.sources", "people.passers" },
-				{ "people.first" },
-				{ "people.rightClick", "people.skip" },
+				{ "people.sources" },
+				{ "people.passers" },
+				-- By the switches it holds, not by the slider over them; a hunter
+				-- has that slider alone, and its own title.
+				{ "people.rightClick", "people.skip", title = function()
+					local at = ns.WindowUI.Where("who.skipPvP")
+					return at and at.sec.visible and L["Players to skip"] or nil
+				end },
 				{ "people.never" },
+				{ "people.first" },
 			},
 		},
 
@@ -1405,28 +1434,33 @@ ns.WindowLayout = {
 			return nil
 		end,
 		-- Where my own reminders come up, greyed with the reminders.
-		["who.ownCities"] = function() return L["Needs %s ticked."]:format(NameOf("who.self")) end,
-		["who.ownDungeons"] = function() return L["Needs %s ticked."]:format(NameOf("who.self")) end,
+		["who.ownCities"] = function() return L["Turn on %s first"]:format(NameOf("who.self")) end,
+		["who.ownDungeons"] = function() return L["Turn on %s first"]:format(NameOf("who.self")) end,
+		-- Reminders kept for a fight in a dungeon want the shout on the prompt there.
+		["who.shoutOffFight"] = function()
+			if ns.db.profile.buff.shoutCombatInstances ~= true then return nil end
+			return L["Off while %s is on."]:format(NameOf("who.shoutCombatInstances"))
+		end,
 		["general.loginLine"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		["general.keyReminder"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		-- The pause before a thank, greyed while both thanks are off, else while
 		-- they wait for a press. The first of the five rows that grey with both
-		-- off, it says what to tick for all of them.
+		-- off, it says what to turn on for all of them.
 		["click.thankDelay"] = function()
 			local p = ns.db and ns.db.profile and ns.db.profile.prompt
 			local thanks = p and (p.thankEmote or p.thankWhisper)
 			if thanks and p.thankAsk == true then return L["Off while %s is on."]:format(NameOf("click.thankAsk")) end
-			return L["Needs %s or %s ticked."]:format(NameOf("click.thankEmote"), NameOf("click.thankWhisper"))
+			return L["Turn on %s or %s first"]:format(NameOf("click.thankEmote"), NameOf("click.thankWhisper"))
 		end,
 		["appearance.flashStyle"] = L["Needs the spell icon, the colour marker or Full animations."],
-		["appearance.fightButtons"] = L["Needs the Will of the Forsaken or Mend Pet button ticked."],
+		["appearance.fightButtons"] = L["Turn on the Will of the Forsaken or Mend Pet button first"],
 		-- Greyed where the look rounds its icon itself, or with the icon off.
 		["appearance.roundIcon"] = function()
 			local p = ns.db and ns.db.profile and ns.db.profile.prompt
 			if p and ns.Looks.RoundAlways(p.style) then
 				return L["%s always rounds its icon."]:format((ns.Looks.Card(p.style)))
 			end
-			return L["Needs %s ticked."]:format(NameOf("appearance.showIcon"))
+			return L["Turn on %s first"]:format(NameOf("appearance.showIcon"))
 		end,
 		-- What only the three built-in looks draw.
 		["appearance.iconFrame"] = function()
@@ -1578,6 +1612,9 @@ ns.WindowLayout = {
 		-- A class's courtesies, shown only while People who ask me in chat is on.
 		-- Dead passers-by too, shown only while My group's dead is on.
 		["who.resStrangers"] = "who.res",
+		-- When a cure is offered, shown only while somebody is cured at all.
+		["who.cureSeconds"] = "who.cures",
+		["who.curesFirst"] = "who.cures",
 		-- How an ask is said, shown only while asking is on.
 		["who.askChannel"] = "who.ask",
 		["who.askLine"] = "who.ask",
@@ -1632,6 +1669,8 @@ ns.WindowLayout = {
 	-- nothing. A courtesy is its class's alone, and the lines mixed in belong
 	-- to the In character set.
 	parentsIf = {
+		["who.cureSeconds"] = function() return ns.ClassHasCures ~= nil and ns.ClassHasCures() end,
+		["who.curesFirst"] = function() return ns.ClassHasCures ~= nil and ns.ClassHasCures() end,
 		-- Only for a character with the ability: the switch shows nothing else.
 		["appearance.breakFreeKey"] = function() return ns.caps.breakFree ~= nil end,
 		["appearance.cureFightKey"] = function()
@@ -1782,6 +1821,13 @@ do
 			end
 		end
 	end
+end
+
+-- A rule about one buff is found while that buff's switch is off, and only once
+-- the buff is learned: the switch is greyed until then.
+for path, buff in pairs(ruleOf) do
+	ns.WindowLayout.parents[path] = "who.offer_" .. tostring(buff.key)
+	ns.WindowLayout.parentsIf[path] = function() return ns.IsBuffKnown(buff) == true end
 end
 
 -- Each titled section its icon (SECTION_ICONS), What to cast its live one.

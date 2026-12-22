@@ -899,13 +899,17 @@ KIND.multiline = {
 -- layout's ids): neverNote is the caption and the empty state; each name of
 -- neverPick's values is a row with an X that does what picking it and
 -- pressing neverRemove did, chat line included; neverAdd is the box under the
--- list and neverClear the button beside it, with its confirm.
+-- list and neverClear the button beside it, with its confirm, while somebody
+-- is on the list to be cleared off it.
 ---------------------------------------------------------------------------
 
 local NEVER_PARTS = { neverNote = "note", neverPick = "pick", neverRemove = "remove",
 	neverAdd = "add", neverClear = "clear" }
 local NEVER_ORDER = { "note", "pick", "remove", "add", "clear" }
 local LIST_WIDTH, ADD_WIDTH, LINE = 360, 280, 28
+-- A list longer than this goes into columns, each at least so wide: a guild
+-- pasted into the box under it made a page several windows tall.
+local ONE_COLUMN, COLUMN_WIDTH = 8, 250
 
 local function RemoveClicked(x)
 	local row = x.row
@@ -960,16 +964,20 @@ local function PlaceList(row, width, y)
 	local n = row.count or 0
 	row.list:SetShown(n > 0)
 	if n == 0 then return y end
-	local w = math.min(width, W.Grow(LIST_WIDTH, width))
-	local h = 6 + n * LINE + (n - 1) * 2
+	local w, columns = math.min(width, W.Grow(LIST_WIDTH, width)), 1
+	if n > ONE_COLUMN then w, columns = width, math.max(1, math.floor(width / COLUMN_WIDTH)) end
+	-- Down the first column, then the next, as the names are sorted.
+	local rows, cell = math.ceil(n / columns), (w - 6) / columns
+	local h = 6 + rows * LINE + (rows - 1) * 2
 	row.list:ClearAllPoints()
 	row.list:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	row.list:SetSize(w, h)
 	for i = 1, n do
 		local line = row.lines[i]
 		line:ClearAllPoints()
-		line:SetPoint("TOPLEFT", row.list, "TOPLEFT", 3, -(3 + (i - 1) * (LINE + 2)))
-		line:SetWidth(w - 6)
+		line:SetPoint("TOPLEFT", row.list, "TOPLEFT", 3 + math.floor((i - 1) / rows) * cell,
+			-(3 + ((i - 1) % rows) * (LINE + 2)))
+		line:SetWidth(cell)
 	end
 	return y + h + 8
 end
@@ -984,7 +992,7 @@ local function PlaceAdd(row, width, y)
 		row.add.frame:ClearAllPoints()
 		row.add.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	end
-	if row.clear then
+	if row.clear and (row.count or 0) > 0 then
 		local cw = row.clear:NaturalWidth()
 		row.clear:Layout(cw)
 		row.clear.frame:ClearAllPoints()
@@ -1030,6 +1038,7 @@ KIND.never = {
 		local was = row.count
 		row.count = #names
 		row.list:SetShown(#names > 0)
+		if row.clear then row.clear.frame:SetShown(#names > 0) end
 		if was and was ~= row.count then W.Relayout(row) end
 	end,
 	Layout = function(row, width)

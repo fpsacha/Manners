@@ -1709,7 +1709,7 @@ do
 	-- The typed list as a set of lower-case names, parsed again only when the
 	-- text changes; nil for an empty list, so the walk asks nobody anything.
 	-- A name with a * in it is a pattern instead (asked for on Discord):
-	-- *Gankers* any guild with Gankers in its name, Olympus* any that starts
+	-- *Gankers* any guild with Gankers in its name, Gank* any that starts
 	-- so, in any case; `wild` holds them as Lua patterns, every other
 	-- character taken as itself.
 	local parsedText, parsed, wild = nil, {}, {}
@@ -3639,13 +3639,13 @@ function ns.StopOfferingSelf(entry)
 	-- A cure on you (Cures.lua): its own switch goes off, not Myself's.
 	if entry and entry.cure then
 		db.sources.curesSelf = false
-		addon:Print(L["curing you will not be offered any more -- tick %s (%s) to have it back."]
+		addon:Print(L["curing you will not be offered any more -- switch on %s (%s) to have it back."]
 			:format("|cffffd100" .. L["Cure myself too"] .. "|r", ns.TabName("who.curesSelf")))
 		ns.RepaintOptions()
 		return
 	end
 	db.sources.self = false
-	addon:Print(L["your own buff will not be offered to you any more -- tick %s (%s) to have it back."]
+	addon:Print(L["your own buff will not be offered to you any more -- switch on %s (%s) to have it back."]
 		:format("|cffffd100" .. L["Remind me when my own buff is missing"] .. "|r", ns.TabName("who.self")))
 	ns.RepaintOptions()
 end

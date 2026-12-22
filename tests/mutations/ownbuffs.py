@@ -398,7 +398,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="the armor dropdown stays live with Myself off", script=S)
 
 mutate("Options/Who.lua",
-       "\t\t\t\tif not HasClassBuffs() then return true end\n\t\t\t\tif type(was) == \"function\" then",
+       "\t\t\t\tif not HasClassBuffs() and not (still and still()) then return true end\n\t\t\t\tif type(was) == \"function\" then",
        "\t\t\t\tif type(was) == \"function\" then",
        "own: a hunter shown everybody else's settings",
        expect="is shown to a hunter", script=S)

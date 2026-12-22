@@ -179,7 +179,7 @@ end
 local function Paint(line, rank, last, key, label, usable, first, moved, class)
 	line.key = key
 	line.num:SetText(tostring(rank))
-	line.text:SetText(label)
+	line.text:SetText(usable and label or W.Dimmed(tostring(label)))
 	line.icon:SetTexture(IconOf(key, class))
 	line.icon:SetDesaturated(not usable)
 	line.icon:SetAlpha(usable and 1 or 0.5)
