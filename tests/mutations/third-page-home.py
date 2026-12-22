@@ -80,9 +80,24 @@ mutate("Prompt/Refresh.lua",
        "third-page-home: a hunter's preview is Arcane Intellect's icon over nothing",
        expect=SAMPLE, script=S)
 mutate("Prompt/Refresh.lua",
-       "\treturn (ns.GetClassBuffs(ns.caps.class) or {})[1], \"owed\"\n",
+       "\tif first then return first, \"owed\" end\n",
+       "",
+       "third-page-home: before anything is learned the preview is not the class's own",
+       expect=SAMPLE, script=S)
+mutate("Prompt/Refresh.lua",
+       "\treturn ns.Ask.Sample(), ns.AskLive() and \"ask\" or \"nearby\"\n",
        "\treturn nil, \"owed\"\n",
-       "third-page-home: before anything is learned the preview has no spell",
+       "third-page-home: a rogue's preview is Arcane Intellect's icon over nothing",
+       expect=SAMPLE, script=S)
+mutate("Prompt/Refresh.lua",
+       "\treturn ns.Ask.Sample(), ns.AskLive() and \"ask\" or \"nearby\"\n",
+       "\treturn ns.FindBuff(\"PRIEST\", \"fortitude\"), ns.AskLive() and \"ask\" or \"nearby\"\n",
+       "third-page-home: another class's buff shown by its key, with no icon of its own",
+       expect=SAMPLE, script=S)
+mutate("Prompt/Refresh.lua",
+       "\t\task = reason == \"ask\" or nil,\n",
+       "",
+       "third-page-home: the preview has a rogue giving a priest's buff",
        expect=SAMPLE, script=S)
 mutate(START,
        "\t\tif not HasClassBuffs() and not (ns.AskLive and ns.AskLive()) then return true end\n",
@@ -176,6 +191,22 @@ mutate("Share.lua",
        "or not at or InCombatLockdown() then return 0 end\n",
        "third-page-home: people are left to him half a minute after the last scan",
        expect=SPLIT, script=S)
+NUMBER = "raidsplit: the one an empty prompt names is given his own number, not everybody's"
+mutate("Share.lua",
+       "\treturn most and by[most] or 0, most\nend",
+       "\tlocal all = 0\n\tfor _, n in pairs(by) do all = all + n end\n\treturn all, most\nend",
+       "third-page-home: one Manners user is credited with everybody's share",
+       expect=NUMBER, script=S)
+mutate("Share.lua",
+       "(his == by[most] and whose.name < most)",
+       "(his == by[most] and whose.name > most)",
+       "third-page-home: of two with as many the last by name is said",
+       expect=NUMBER, script=S)
+mutate(LAUNCHER,
+       "\tif kind == \"placeheld\" or kind == \"teamhidden\" then\n",
+       "\tif kind == \"placeheld\" then\n",
+       "third-page-home: in a match Diagnostics keeps quiet about the mana being saved",
+       expect=TEAM, script=S)
 mutate("Options/BugReport.lua",
        "kind == \"shared\" and \"shared: your group's buffs are left to another Manners user\"\n\t\t\tor tostring(kind)",
        "tostring(kind)",

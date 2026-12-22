@@ -44,18 +44,19 @@ local function with(scenario, opts, body)
 			return realCVar and realCVar(name)
 		end)
 	end
+	-- The mock gives every spell one icon, Intellect's: here each has its own, from
+	-- before the first preview (an icon read once is kept).
+	if opts.icons then
+		rawset(_G, "C_Spell", setmetatable({
+			GetSpellTexture = function(id) return 900000 + (tonumber(id) or 0) end,
+		}, { __index = _G.C_Spell }))
+	end
 	local restore = H.strangers(opts.people or {})
 	local ns = load(scenario)
 	local ok, err = true, nil
 	if ns then
 		ok, err = pcall(function()
 			H.freshPrompt(ns, scenario)
-			-- The mock gives every spell one icon, Intellect's: here each has its own.
-			if opts.icons then
-				rawset(_G, "C_Spell", setmetatable({
-					GetSpellTexture = function(id) return 900000 + (tonumber(id) or 0) end,
-				}, { __index = _G.C_Spell }))
-			end
 			ns.Guard("probe", ns.ProbeCapabilities)
 			if not opts.asking then ns.db.profile.firstRun = "answered" end
 			ns.OpenOptions("general", true)
@@ -228,22 +229,34 @@ do
 		{ class = "HUNTER", known = { [13165] = true }, reason = "self", icons = true },
 		{ class = "PALADIN", known = {}, reason = "owed", icons = true },
 		{ class = "MAGE", reason = "owed", icons = true },
+		-- A rogue has nothing to give: he asks for theirs, and the sample does.
+		{ class = "ROGUE", known = {}, reason = "ask", icons = true, ask = true },
+		-- A class here for something else (a retail monk's resurrection).
+		{ class = "ROGUE", known = {}, reason = "nearby", icons = true },
 	}) do
 		with(scenario, case, function(ns, UI)
+			ns.db.profile.sources.ask = case.ask == true
 			ns.Prompt:ToggleTest(true)
 			ns.RefreshOptionsDisplay()
 			if not ns.Prompt:InTest() then fail(scenario, "SKIPPED -- " .. case.class .. ": no preview") return end
 			local card = ns.OptionsPage.PromptNow()
 			local row = UI.RowFor("general.promptNow")
-			if (text(row.spell) or "") == "" then fail(scenario, case.class .. ": the sample has no spell under Preview") end
+			-- (The card is on Home for whoever has a prompt; the prompt's preview is anybody's.)
+			local spell = ns.OptionsPage.HasPrompt() and text(row.spell) or card.spell
+			if (spell or "") == "" then fail(scenario, case.class .. ": the sample has no spell under Preview") end
 			if card.icon == INTELLECT_ICON then fail(scenario, case.class .. ": the sample wears Arcane Intellect's icon") end
 			-- The prompt's own preview is the same spell, for the same reason.
 			local buff, reason = ns.SampleBuff()
 			if reason ~= case.reason then fail(scenario, case.class .. ": the sample is up for " .. tostring(reason)) end
 			local shown = text(ns.Prompt:Regions().sub) or ""
-			if case.reason == "self" and not shown:find(ns.BuffName(buff), 1, true) then
+			if case.reason ~= "owed" and not shown:find(ns.BuffName(buff), 1, true) then
 				fail(scenario, case.class .. ": the preview's second line reads " .. shown)
 			end
+			if case.ask and shown ~= ns.L["ask for %s"]:format(ns.BuffName(buff)) then
+				fail(scenario, "a rogue who asks for buffs is shown giving one: " .. shown)
+			end
+			-- The game's name for it, never the table's own word.
+			if case.class == "ROGUE" and card.spell == "fortitude" then fail(scenario, "the sample is named by its key") end
 		end)
 	end
 end

@@ -26,7 +26,9 @@ local lastSoundAt
 
 -- The spell a sample shows, and why it would be up: the one you would give; for
 -- somebody with none, his own (a hunter's aspect); before anything is learned,
--- the first his class will. Home's card shows the same (Options/Shared.lua).
+-- the first his class will; for a class with none at all (a rogue who asks
+-- people for theirs), one to ask for. Home's card shows the same
+-- (Options/Shared.lua).
 function ns.SampleBuff()
 	local buff = ns.ResolveBuff(true)
 	if buff then return buff, "owed" end
@@ -37,7 +39,9 @@ function ns.SampleBuff()
 			end
 		end
 	end
-	return (ns.GetClassBuffs(ns.caps.class) or {})[1], "owed"
+	local first = (ns.GetClassBuffs(ns.caps.class) or {})[1]
+	if first then return first, "owed" end
+	return ns.Ask.Sample(), ns.AskLive() and "ask" or "nearby"
 end
 
 local function TestEntry()
@@ -47,6 +51,7 @@ local function TestEntry()
 		short = "|cffffd100" .. L["PREVIEW"] .. "|r",
 		class = "PRIEST",
 		reason = reason,
+		ask = reason == "ask" or nil,
 		buff = buff,
 		known = false,
 	}

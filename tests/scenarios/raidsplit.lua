@@ -964,6 +964,36 @@ do
 	end)
 end
 
+-- Two other users with a party each: the one named has his own five, not both
+-- parties, and it is the same one scan after scan.
+do
+	local scenario = "raidsplit: the one an empty prompt names is given his own number, not everybody's"
+	local chars, subgroups = raid(15, 5, 3)
+	with(scenario, { chars = chars, raid = subgroups }, function(ns, ctx)
+		ns.db.profile.sources.share = true
+		for i = 1, 5 do ctx.held["raid" .. i] = { [10157] = true } end
+		hello(ns, chars[6])
+		hello(ns, chars[11])
+		local _, list = queue(ns)
+		if #list > 0 then fail(scenario, "SKIPPED -- Anna is still offered " .. table.concat(list, ", ")) return end
+		ns.Prompt:ExitTest()
+		ns.Prompt:ApplyTarget(nil)
+		ns.Prompt:GetButton():Hide()
+		local whose, shares = owners(ns, chars), {}
+		for _, name in pairs(whose) do shares[name] = (shares[name] or 0) + 1 end
+		if shares[filed(chars[6])] ~= 5 or shares[filed(chars[11])] ~= 5 then
+			fail(scenario, "SKIPPED -- the split is not five each")
+			return
+		end
+		local count, who = ns.ShareLeft()
+		if count ~= 5 or who ~= filed(chars[6]) then
+			fail(scenario, ("%s left to %s, not five to %s"):format(tostring(count), tostring(who), filed(chars[6])))
+		end
+		local line = tostring(select(2, ns.LauncherState()))
+		if not line:find(": 5.", 1, true) then fail(scenario, "the launcher says " .. line) end
+	end)
+end
+
 -- ------------------------------------------------------------- raidsplit 10
 -- A raid group you do not buff (Who to buff, Raid groups I buff) is not dealt
 -- to you: the split goes by what each user says they take.

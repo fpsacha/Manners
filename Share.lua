@@ -941,28 +941,30 @@ local function White(name)
 	return "|cffffffff" .. tostring(name) .. "|r"
 end
 
--- How many of your group the last scan left to another Manners user, and the
--- name of the one most of them were left to: why the prompt is empty with
--- people in front of you still missing the buff. 0 in a fight, where nobody is
--- left to anybody, and once no scan has walked the group for a moment.
+-- The other Manners user the last scan left most of your group to: how many are
+-- his, and his name. It is why the prompt is empty with people in front of you
+-- still missing the buff. His own number, never everybody's: the line names him
+-- alone. 0 in a fight, where nobody is left to anybody, and once no scan has
+-- walked the group for a moment.
 function ns.ShareLeft()
 	local at = walk.at
 	if next(users) == nil or not at or InCombatLockdown() or GetTime() - at > LAPSE then return 0 end
-	local count, by, most = 0, {}, nil
+	local by, most = {}, nil
 	for name, scan in pairs(held) do
 		for key, timers in pairs(scan == at and grace or {}) do
 			-- A pet goes by its owner's share, and is not in the plan by name.
 			local plan = timers.last[name] == at and plans[key]
 			local whose = plan and plan.owner[name]
 			if whose and not whose.me then
-				count = count + 1
-				by[whose.name] = (by[whose.name] or 0) + 1
-				if not most or by[whose.name] > by[most] then most = whose.name end
+				local his = (by[whose.name] or 0) + 1
+				by[whose.name] = his
+				-- Two with as many: the first by name, so the line keeps to one.
+				if not most or his > by[most] or (his == by[most] and whose.name < most) then most = whose.name end
 				break
 			end
 		end
 	end
-	return count, most
+	return most and by[most] or 0, most
 end
 
 -- For /manners debug and the full check-up: who you share the group with,

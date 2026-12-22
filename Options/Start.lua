@@ -905,7 +905,7 @@ local FIRST_NOTES = {
 	who = {
 		favours = L["Nobody else is offered, and you are not reminded of your own buffs."],
 		group = L["Also anybody in your party or raid who is missing your buff."],
-		nearby = L["Also your group, and passers-by who are missing your buff."],
+		nearby = L["People who buff you, your group, and passers-by who are missing your buff."],
 		raid = L["Your group is buffed again before the buff runs out. Passers-by are left alone."],
 	},
 	voice = {

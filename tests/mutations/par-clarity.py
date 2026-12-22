@@ -74,8 +74,8 @@ mutate("Options/Launcher.lua",
        expect="Only in cities and inns out in the world reads as", script=S)
 
 mutate("Options/Launcher.lua",
-       "\tif kind == \"placeheld\" then\n\t\tlocal mana = SavingManaLine()\n",
-       "\tif false then\n\t\tlocal mana = SavingManaLine()\n",
+       "\tif kind == \"placeheld\" or kind == \"teamhidden\" then\n\t\tlocal mana = SavingManaLine()\n",
+       "\tif kind == \"teamhidden\" then\n\t\tlocal mana = SavingManaLine()\n",
        "par-clarity: Diagnostics says one hold where two stand",
        expect="a city rule and the mana floor at once", script=S)
 

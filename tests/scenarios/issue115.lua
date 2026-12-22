@@ -175,6 +175,16 @@ do
 		if not tostring(desc):find(L["In a battleground or an arena that is the whole match: nobody on your team is offered there."], 1, true) then
 			fail(scenario, "the switch's tooltip says nothing of a match")
 		end
+		-- Mana being saved at the same time is said as well: with the switch off
+		-- less would still be offered.
+		local saving, Page = ns.SavingMana, ns.OptionsPage
+		if #Page.HoldLines() ~= 1 then fail(scenario, "SKIPPED -- " .. #Page.HoldLines() .. " lines hold the prompt back, not one") end
+		ns.SavingMana = function() return true, 40 end
+		local holds = Page.HoldLines()
+		ns.SavingMana = saving
+		if #holds ~= 2 or not holds[1]:find(setting, 1, true) or not holds[2]:find("40", 1, true) then
+			fail(scenario, "with mana saved too, Diagnostics lists " .. table.concat(holds, " / "))
+		end
 		-- My party and raid off: nobody of the team is offered for that, not for this.
 		ns.db.profile.sources.group = false
 		if select(8, ns.LauncherState()) == "teamhidden" then fail(scenario, "with the group off this switch is still named") end

@@ -506,9 +506,10 @@ function Page.HoldLines()
 	local out = {}
 	local watching, line, _, _, _, _, _, kind = LauncherState()
 	if type(line) == "string" and not WATCHING[kind] then out[1] = line end
-	-- The launcher's line names the first; a place rule and the mana floor can
-	-- both hold at once, and then the floor is said too.
-	if kind == "placeheld" then
+	-- The launcher's line names the first; a place rule, or a match that hides
+	-- the team's buffs, and the mana floor can both hold at once, and then the
+	-- floor is said too.
+	if kind == "placeheld" or kind == "teamhidden" then
 		local mana = SavingManaLine()
 		if mana then out[#out + 1] = mana end
 	end

@@ -514,6 +514,13 @@ local function Wrap(class, buff)
 	return made
 end
 
+-- The buff a sample shows for a class with nothing of its own to give
+-- (Prompt/Refresh.lua, ns.SampleBuff): a priest's, whom the sample is anyway.
+function Ask.Sample()
+	local buff = ns.FindBuff("PRIEST", "fortitude")
+	return buff and Wrap("PRIEST", buff)
+end
+
 -- The probe runs again when the spell data arrives (SPELLS_CHANGED): a name
 -- the client had not loaded yet is asked for again.
 function Ask.Forget()
