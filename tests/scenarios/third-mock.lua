@@ -135,6 +135,19 @@ do
 		if not keeps.disabled() then fail(scenario, "who is still offered is live though the floor holds nothing") end
 		purse.mana = 10
 		if ns.SavingMana() ~= nil then fail(scenario, "it holds back all the same") end
+		-- A dear one with no reagent tells nothing: the next one down is where it stops.
+		f.manaFloor, purse.mana = 40, 1000
+		Mock.knownSpells = { [RANK1] = true, [RANK3] = true, [GROUP] = true }
+		ns.Guard("probe", ns.ProbeCapabilities)
+		purse.mute = { [RANK3] = true }
+		if not text(note):find("below about 6%", 1, true) then fail(scenario, "with no reagent it says " .. text(note)) end
+		purse.mana = 100
+		if ns.SavingMana() ~= nil then fail(scenario, "with no reagent it holds back at 10%") end
+		purse.mana = 50
+		if ns.SavingMana() == nil then fail(scenario, "with no reagent it holds nothing back at 5%") end
+		-- In a form nothing answers: the floor is still said, by the dearest.
+		purse.mute = { all = true }
+		if not text(note):find("below about 35%", 1, true) then fail(scenario, "in a form it says " .. text(note)) end
 	end)
 	-- Where your mana is shown, the words are the old ones.
 	with(scenario, "vanilla", {}, { party1 = { "Anna", "Aim" } }, function(ns)

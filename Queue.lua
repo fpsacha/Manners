@@ -2453,14 +2453,23 @@ do
 
 	-- The percent of your mana the floor really stops at where the client hides it, 0
 	-- where no spell of yours is cheap enough to tell; nil where your mana is shown.
+	-- A spell that will not say (a group buff with no reagent) is passed over, as in
+	-- UnderByCost; where none will (a form), the dearest stands.
 	function ns.ManaFloorByCost(floor)
 		if plain(UnitPower("player", MANA)) ~= nil then return nil end
 		local most = plain(UnitPowerMax("player", MANA))
 		if type(most) ~= "number" or most <= 0 then return 0 end
+		local check, dearest = C_Spell and C_Spell.IsSpellUsable, nil
 		for _, one in ipairs(Costs()) do
-			if one.cost * 100 <= floor * most then return math.max(1, math.floor(one.cost * 100 / most + 0.5)) end
+			if one.cost * 100 <= floor * most then
+				local at = math.max(1, math.floor(one.cost * 100 / most + 0.5))
+				local usable, noMana
+				if type(check) == "function" then usable, noMana = check(one.id) end
+				if plain(usable) == true or plain(noMana) == true then return at end
+				dearest = dearest or at
+			end
 		end
-		return 0
+		return dearest or 0
 	end
 end
 

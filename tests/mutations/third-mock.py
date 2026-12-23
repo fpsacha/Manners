@@ -46,6 +46,17 @@ mutate("Options/When.lua",
        "third-mock: who is still offered live under a floor that holds nothing",
        expect=SAYS, script=S)
 
+mutate("Queue.lua",
+       "\t\t\t\tif plain(usable) == true or plain(noMana) == true then return at end\n",
+       "\t\t\t\tif true then return at end\n",
+       "third-mock: the note names a group buff with no reagent",
+       expect=SAYS, script=S)
+mutate("Queue.lua",
+       "\t\treturn dearest or 0\n",
+       "\t\treturn 0\n",
+       "third-mock: in a form the note says nothing is held back",
+       expect=SAYS, script=S)
+
 # ------------------------------------------------ two units the game does not compare
 mutate("Resurrect.lua",
        "\tlocal chosen = unit == \"target\" or unit == \"focus\"\n\t\tor plain",
