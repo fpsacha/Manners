@@ -7232,7 +7232,7 @@ L["Reminds you to use the item in your bags that gives it, when it is not on you
 L["Reminds you to drink an elixir when none is on you and one is in your bags. The best you can use comes first."] = "身上沒有藥劑效果、且背包裡有藥劑時提醒你飲用。優先用你能用的最好的。"
 L["Reminds you to use a scroll on yourself when its buff is missing and one is in your bags. The best you can use comes first."] = "身上缺少卷軸的增益、且背包裡有該卷軸時，提醒你對自己使用。優先用你能用的最好的。"
 L["Not while a class buff of the same stat is on you."] = "身上已有同屬性的職業增益時不提示。"
-L["On: it is offered only when your target is an enemy you can attack, or an enemy's nameplate is on screen. Against nobody it only costs mana."] = "開啟：只有當你的目標是可攻擊的敵人，或螢幕上有敵人的名條時才會提示。沒有對手時，它只會浪費法力。"
+L["On: it is offered only when your target is an enemy you can attack, or an enemy with a nameplate is within about 20 yards of you. Against nobody it only costs mana."] = "開啟：只有當你的目標是可攻擊的敵人，或約20碼內有顯示名條的敵人時才會提示。沒有對手時，它只會浪費法力。"
 L["Automatic reminds you while your group role is tank, or, when you are alone, while your talents are a tank's; Always reminds you whenever it is not up."] = "「自動」在你的角色類型為坦克時提醒你，獨自一人時則在你的天賦屬於坦克時提醒你；「總是」則只要沒有生效就會提醒你。"
 L["Reminds you when no ward is on you, outside a fight only. Automatic takes the one you had up last, or the first you know."] = "身上沒有結界時提醒你，僅在戰鬥之外。「自動」會選你上次用的那個，否則選你學會的第一個。"
 L["Reminds you when the weapon in your %s has nothing on it and a poison in your bags fits. Automatic takes the kind you had on it last, at the best rank for your level; pick one by name to keep to it."] = "你的%s武器上什麼都沒有、且背包裡有適用的毒藥時提醒你。「自動」會選它上次用的那一種，用你的等級能用的最高等級；按名字選一個即可一直用它。"

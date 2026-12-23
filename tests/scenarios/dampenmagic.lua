@@ -316,6 +316,33 @@ do
 	end)
 end
 
+-- Near is 20 yards, not on screen: the client draws a nameplate out to 45 yards
+-- on Forever, so with any on screen the switch held nothing back (the owner,
+-- 23 December 2026). Fire Blast's range says it, the reading a shout goes by
+-- where that says nothing; a target counts however far.
+do
+	local scenario = "dampenmagic: an enemy's nameplate far off is no enemy near, one within 20 yards is, and a target counts at any distance"
+	with(scenario, { known = { 10174, 8412 }, pick = "dampenmagic", noEnemy = true }, function(ns)
+		Mock.enemies = { nameplate1 = true, nameplate2 = true }
+		ns.nameplateUnits.nameplate1 = true
+		Mock.rangeByUnit = { nameplate1 = false, nameplate2 = true, target = false }
+		if mine(ns, "dampenmagic") then fail(scenario, "offered for an enemy whose nameplate is out of Fire Blast's reach") end
+		ns.nameplateUnits.nameplate2 = true
+		if not mine(ns, "dampenmagic") then fail(scenario, "a second enemy within 20 yards, and not offered") end
+		ns.nameplateUnits.nameplate2 = nil
+		Mock.enemies.target = true
+		if not mine(ns, "dampenmagic") then fail(scenario, "a far enemy targeted, and not offered") end
+		Mock.enemies.target = nil
+		-- Fire Blast says nothing, or is not known: the shout's own reading.
+		Mock.rangeless = { [8412] = true }
+		Mock.rangeCheck = { buckets = { 40, 20, 8 } }
+		Mock.yards = { nameplate1 = 35 }
+		if mine(ns, "dampenmagic") then fail(scenario, "Fire Blast silent, offered for an enemy 35 yards off") end
+		Mock.yards.nameplate1 = 15
+		if not mine(ns, "dampenmagic") then fail(scenario, "Fire Blast silent, and an enemy 15 yards off brings nothing") end
+	end)
+end
+
 -- One spell's switch is its own: Dampen Magic's off lets Dampen Magic come
 -- with nobody near, while Amplify Magic still waits for an enemy.
 do

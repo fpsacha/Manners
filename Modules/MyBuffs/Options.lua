@@ -125,7 +125,7 @@ local function OwnFoeSwitch(spellKey, familyKey, key, name, order)
 	return {
 		type = "toggle",
 		name = name,
-		desc = L["On: it is offered only when your target is an enemy you can attack, or an enemy's nameplate is on screen. Against nobody it only costs mana."],
+		desc = L["On: it is offered only when your target is an enemy you can attack, or an enemy with a nameplate is within about 20 yards of you. Against nobody it only costs mana."],
 		order = order,
 		width = "full",
 		image = NoIcon,

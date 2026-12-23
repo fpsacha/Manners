@@ -695,7 +695,7 @@ local defaults = {
 			-- OwnVerdict; asked for on CurseForge). Off, as it was.
 			auraSwap = false,
 			-- On: Dampen Magic is offered only with an enemy near: your target
-			-- one you can attack, or a hostile nameplate shown (ns.EnemyNear).
+			-- one you can attack, or a hostile nameplate within 20 yards (ns.EnemyNear).
 			-- Asked for by the owner. Each spell has its own (Buffs.lua, `foe`);
 			-- up to 1.15.18 one switch, foeOnly, held all three (ns.SplitFoeOnly).
 			dampenFoe = true,
@@ -1629,6 +1629,15 @@ do
 		end
 
 		caps.hasClassBuffs = ns.GetClassBuffs(playerClass) ~= nil
+
+		-- A mage's highest Fire Blast, whose range says whether an enemy is near
+		-- (Favours.lua, ns.EnemyNear): found here, never on a scan.
+		caps.fireBlast = nil
+		if playerClass == "MAGE" then
+			for _, id in ipairs({ 27079, 27078, 10199, 10197, 8413, 8412, 2138, 2137, 2136 }) do
+				if SpellKnown(id) then caps.fireBlast = id break end
+			end
+		end
 
 		-- The class's own buffs (Buffs.lua, VANILLA_OWN), probed the same way but kept
 		-- apart: caps.buffs stays the list of what you can give. Known only by a rank

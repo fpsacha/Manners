@@ -3096,8 +3096,12 @@ function addon:PLAYER_ENTERING_WORLD(_, isInitialLogin, isReloadingUi)
 end
 
 -- An enemy near (Core.lua, OwnVerdict, Buffs.lua `foe`): your target one you
--- can attack, alive, or a hostile, attackable, living unit on a nameplate on
--- screen. A withheld answer is no; nothing here is compared but plain values.
+-- can attack, alive, at any distance (you are about to pull it), or a hostile,
+-- attackable, living unit on a nameplate within some 20 yards. On screen alone
+-- is not near: the client draws nameplates out to 45 yards on Forever and 60 on
+-- retail (nameplateMaxDistance, BlizzardInterfaceResources' CVars.lua, read 23
+-- December 2026), so out in the world there was nearly always one.
+-- A withheld answer is no; nothing here is compared but plain values.
 local function Foe(unit, chosen)
 	local plain = ns.plain
 	if plain(UnitExists(unit)) ~= true then return false end
@@ -3106,10 +3110,24 @@ local function Foe(unit, chosen)
 	if chosen then return true end
 	return type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true
 end
+-- Within 20 yards: Fire Blast's range, the same at every rank on the three
+-- clients with these spells (SpellMisc's RangeIndex, SpellRange; Forever
+-- 1.60.1.71619, Era 1.15.9.71313, Burning Crusade 2.5.6.71321), asked directly
+-- of the rank the probe found (caps.fireBlast); where it says nothing, what a
+-- shout's reach goes by (Core.lua, ns.ShoutSure).
+local function Close(unit)
+	local spells, id = _G.C_Spell, ns.caps.fireBlast
+	local ask = type(spells) == "table" and spells.IsSpellInRange or _G.IsSpellInRange
+	if id and type(ask) == "function" then
+		local near = ns.plain(ask(id, unit))
+		if near ~= nil then return near == true or near == 1 end
+	end
+	return ns.ShoutSure(unit)
+end
 function ns.EnemyNear()
 	if Foe("target", true) then return true end
 	for token in pairs(ns.nameplateUnits) do
-		if Foe(token) then return true end
+		if Foe(token) and Close(token) then return true end
 	end
 	return false
 end

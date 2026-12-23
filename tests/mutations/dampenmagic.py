@@ -123,10 +123,31 @@ mutate("Core.lua",
 
 # An enemy on a nameplate never counts.
 mutate("Favours.lua",
-       "\tfor token in pairs(ns.nameplateUnits) do\n\t\tif Foe(token) then return true end\n\tend\n",
+       "\tfor token in pairs(ns.nameplateUnits) do\n\t\tif Foe(token) and Close(token) then return true end\n\tend\n",
        "",
        "dampenmagic: an enemy's nameplate never counts",
        expect="an enemy on a nameplate, and not offered", script=S)
+
+# Any nameplate on screen counts as near, 45 yards off.
+mutate("Favours.lua",
+       "\t\tif Foe(token) and Close(token) then return true end\n",
+       "\t\tif Foe(token) then return true end\n",
+       "dampenmagic: an enemy far off counts as near",
+       expect="offered for an enemy whose nameplate is out of Fire Blast's reach", script=S)
+
+# With Fire Blast silent, nobody is near.
+mutate("Favours.lua",
+       "\treturn ns.ShoutSure(unit)\nend\nfunction ns.EnemyNear()\n",
+       "\treturn false\nend\nfunction ns.EnemyNear()\n",
+       "dampenmagic: with Fire Blast silent nobody is near",
+       expect="Fire Blast silent, and an enemy 15 yards off brings nothing", script=S)
+
+# With Fire Blast silent, everybody is near.
+mutate("Favours.lua",
+       "\treturn ns.ShoutSure(unit)\nend\nfunction ns.EnemyNear()\n",
+       "\treturn true\nend\nfunction ns.EnemyNear()\n",
+       "dampenmagic: with Fire Blast silent everybody is near",
+       expect="Fire Blast silent, offered for an enemy 35 yards off", script=S)
 
 # A targeted enemy never counts.
 mutate("Favours.lua",
