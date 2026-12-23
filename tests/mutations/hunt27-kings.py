@@ -221,7 +221,7 @@ mutate("Options/Window/Layout.lua",
 
 # ------------------------------------------- Kings with nobody named as caster
 LEARN = ("\t\t\t\t\tif same == true and plain(UnitIsUnit(unit, \"player\")) == false"
-         " then ns.namesYourCasts = true end\n")
+         " then ns.NamesYourCasts(true) end\n")
 UNNAMED = ("\t\t\t\telseif ns.namesYourCasts and ns.EXCLUSIVE_BUFFS[playerClass]\n"
            "\t\t\t\t\tand not (issecretvalue and issecretvalue(aura.sourceUnit)) then\n")
 
@@ -232,7 +232,7 @@ mutate("Core.lua", LEARN, "",
        script=S)
 # Named on yourself counted: says nothing about a cast on somebody else.
 mutate("Core.lua", LEARN,
-       "\t\t\t\t\tif same == true then ns.namesYourCasts = true end\n",
+       "\t\t\t\t\tif same == true then ns.NamesYourCasts(true) end\n",
        "kings-unnamed: named on yourself taken as proof",
        expect="being named on yourself proves nothing",
        script=S)
@@ -248,4 +248,37 @@ mutate("Core.lua", UNNAMED,
        "\t\t\t\telseif ns.namesYourCasts and ns.EXCLUSIVE_BUFFS[playerClass] then\n",
        "kings-unnamed: a hidden caster read as nobody",
        expect="a caster the client hides is not read as nobody",
+       script=S)
+
+# ------------------------------------------- what is kept, and what covers (issue 157)
+# Learned afresh at every login: until yours is read on somebody, everybody in
+# another paladin's blessing is offered nothing.
+mutate("Core.lua",
+       "\t\t\tif global then global.namesYourCasts = client end\n",
+       "",
+       "kings-unnamed: the naming forgotten at the next login",
+       expect="the client naming you is remembered at the next login",
+       script=S)
+# Kept past a new client build, which may name nobody.
+mutate("Core.lua",
+       "\t\telseif global and global.namesYourCasts == client then\n",
+       "\t\telseif global and global.namesYourCasts then\n",
+       "kings-unnamed: the naming trusted on another build",
+       expect="another client build starts over",
+       script=S)
+# A blessing he is never offered, naming nobody, covers a warrior.
+mutate("Core.lua",
+       "\t\t\t\t\tif held == true and (mine == true or mine == nil\n"
+       "\t\t\t\t\t\tand ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then\n",
+       "\t\t\t\t\tif held == true and mine ~= false then\n",
+       "kings-unnamed: another's Wisdom hides a warrior",
+       expect="a warrior in Wisdom naming nobody is offered a blessing",
+       script=S)
+# And yours, seen to land, no longer covers him.
+mutate("Core.lua",
+       "\t\t\t\t\tif held == true and (mine == true or mine == nil\n"
+       "\t\t\t\t\t\tand ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then\n",
+       "\t\t\t\t\tif held == true and mine == true then\n",
+       "kings-unnamed: your own Wisdom on a warrior walked over",
+       expect="your own Wisdom, seen to land, still covers a warrior",
        script=S)

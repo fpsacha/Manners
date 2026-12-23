@@ -19,8 +19,11 @@ S = "runscenarios.py"
 # be cast is asked after first, whatever it is, and Salvation again for a pin.
 mutate("Core.lua",
        "\t\t\t\tif not castable and not pinned then\n"
-       "\t\t\t\t\tlocal held, _, mine = has(buff, opts)\n"
-       "\t\t\t\t\tif held == true and mine ~= false then return nil, true end\n"
+       "\t\t\t\t\tlocal held, remaining, mine, _, seconds = has(buff, opts)\n"
+       "\t\t\t\t\tif held == true and (mine == true or mine == nil\n"
+       "\t\t\t\t\t\tand ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then\n"
+       "\t\t\t\t\t\treturn nil, true\n"
+       "\t\t\t\t\tend\n"
        "\t\t\t\tend\n"
        "\t\t\t\tif castable or buff.groupOnly then\n",
        "\t\t\t\tif castable then\n",

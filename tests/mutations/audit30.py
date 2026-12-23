@@ -89,8 +89,11 @@ mutate("Ledger.lua",
        expect="given-box: an old same-day ledger keeps its previous cast count", script=S)
 mutate("Core.lua",
        "\t\t\t\tif not castable and not pinned then\n"
-       "\t\t\t\t\tlocal held, _, mine = has(buff, opts)\n"
-       "\t\t\t\t\tif held == true and mine ~= false then return nil, true end\n"
+       "\t\t\t\t\tlocal held, remaining, mine, _, seconds = has(buff, opts)\n"
+       "\t\t\t\t\tif held == true and (mine == true or mine == nil\n"
+       "\t\t\t\t\t\tand ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then\n"
+       "\t\t\t\t\t\treturn nil, true\n"
+       "\t\t\t\t\tend\n"
        "\t\t\t\tend\n",
        "",
        "audit30: narrowing Offer to stops an active blessing from covering",

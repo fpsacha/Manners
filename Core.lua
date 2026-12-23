@@ -1532,7 +1532,26 @@ do
 		return ok
 	end
 
+	-- Whether this client names you as the caster of your own blessings on other
+	-- people (UnitHasBuff): noted once it has, and kept for the account as long as
+	-- the client's build stands. Learned afresh at every login, anybody in another
+	-- paladin's blessing was offered nothing until yours had been read on somebody
+	-- (GitHub issue 157).
+	function ns.NamesYourCasts(seen)
+		if ns.namesYourCasts then return end
+		local global = addon.db and addon.db.global
+		local version, build = GetBuildInfo()
+		local client = tostring(version) .. "." .. tostring(build)
+		if seen then
+			ns.namesYourCasts = true
+			if global then global.namesYourCasts = client end
+		elseif global and global.namesYourCasts == client then
+			ns.namesYourCasts = true
+		end
+	end
+
 	function ns.ProbeCapabilities()
+		ns.NamesYourCasts()
 		wipe(caps)
 		caps.buffs = {}
 
@@ -2917,10 +2936,16 @@ do
 				-- A Salvation we cannot cast on them (no longer in our group) is
 				-- read too: ours still on them covers them, and the walk would
 				-- otherwise offer a blessing that replaces it.
+				-- One naming nobody is taken as ours here only where Manners saw
+				-- it land: a warrior in another paladin's Wisdom, which he is never
+				-- offered, was offered nothing at all (1.16.2; GitHub issue 157).
 				local castable = Castable(opts, buff)
 				if not castable and not pinned then
-					local held, _, mine = has(buff, opts)
-					if held == true and mine ~= false then return nil, true end
+					local held, remaining, mine, _, seconds = has(buff, opts)
+					if held == true and (mine == true or mine == nil
+						and ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then
+						return nil, true
+					end
 				end
 				if castable or buff.groupOnly then
 					-- One they could give themselves is still read: ours on them
@@ -5829,7 +5854,7 @@ local function UnitHasBuff(unit, buff, guid)
 					if same == false and buff.pet and source == "pet" then mine = true end
 					-- Named as the caster on somebody else: this client says so
 					-- for your casts, as WoW Forever does.
-					if same == true and plain(UnitIsUnit(unit, "player")) == false then ns.namesYourCasts = true end
+					if same == true and plain(UnitIsUnit(unit, "player")) == false then ns.NamesYourCasts(true) end
 				elseif ns.namesYourCasts and ns.EXCLUSIVE_BUFFS[playerClass]
 					and not (issecretvalue and issecretvalue(aura.sourceUnit)) then
 					-- A client that names you on your casts and names nobody on

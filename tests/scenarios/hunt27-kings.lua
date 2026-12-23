@@ -704,3 +704,63 @@ for _, client in ipairs(CLIENTS) do
 	end
 end
 Mock.reset()
+
+-- GitHub issue 157: what the client was seen to name is kept for its build, and a
+-- blessing somebody is never offered hides him only when it is yours.
+for _, client in ipairs(CLIENTS) do
+	local CLASSES = { party1 = "WARRIOR", party2 = "WARRIOR" }
+
+	do
+		local scenario = "hunt27-kings: " .. client .. ": the client naming you is remembered at the next login"
+		local env = { client = client, classes = CLASSES }
+		session(scenario, env, function(ns)
+			local might, kings = ids(ns, "might")[1], ids(ns, "kings")[1]
+			env.wears.party1 = { [might] = OURS }
+			offers(ns, env)
+			-- The next login: what the session learned is gone, what was saved is not.
+			ns.namesYourCasts = nil
+			ns.ProbeCapabilities()
+			env.wears.party1 = {}
+			env.wears.party2 = { [kings] = NOBODY }
+			local out = offers(ns, env)
+			if out.party2 ~= "might" then
+				fail(scenario, "their Kings hides Might again after a login: " .. said(out))
+			end
+		end)
+	end
+
+	do
+		local scenario = "hunt27-kings: " .. client .. ": another client build starts over"
+		local env = { client = client, classes = CLASSES }
+		session(scenario, env, function(ns)
+			ns.db.global.namesYourCasts = "0.0.0.1"
+			ns.namesYourCasts = nil
+			ns.ProbeCapabilities()
+			env.wears.party2 = { [ids(ns, "kings")[1]] = NOBODY }
+			local out = offers(ns, env)
+			if out.party2 ~= false then fail(scenario, "an old build's word was taken: " .. said(out)) end
+		end)
+	end
+
+	do
+		local scenario = "hunt27-kings: " .. client .. ": a warrior in Wisdom naming nobody is offered a blessing"
+		local env = { client = client, classes = CLASSES }
+		session(scenario, env, function(ns)
+			env.wears.party1 = { [ids(ns, "wisdom")[1]] = NOBODY }
+			local out = offers(ns, env)
+			if not out.party1 then fail(scenario, "offered nothing: " .. said(out)) end
+		end)
+	end
+
+	do
+		local scenario = "hunt27-kings: " .. client .. ": your own Wisdom, seen to land, still covers a warrior"
+		local env = { client = client, classes = CLASSES }
+		session(scenario, env, function(ns)
+			ns.NoteGave(filed("party1"), "wisdom")
+			env.wears.party1 = { [ids(ns, "wisdom")[1]] = NOBODY }
+			env.left.party1 = 3000
+			local out = offers(ns, env)
+			if out.party1 ~= false then fail(scenario, "your Wisdom on him is walked over: " .. said(out)) end
+		end)
+	end
+end
