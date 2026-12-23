@@ -947,10 +947,17 @@ do
 		if not ns then return end
 		local L = ns.L
 		local function line() return table.concat(ns.AskLines(GetTime()), "\n") end
+		-- Every piece of the sentence round its %s, in order: they all open with
+		-- the same words.
 		local function has(text, what)
-			local head = text:match("^(.-)%%s") or text
-			if not line():find(head, 1, true) then
-				fail(scenario, what .. ": the lines read |" .. line() .. "|")
+			local said, at = line(), 1
+			for piece in (text .. "%s"):gmatch("(.-)%%s") do
+				local _, stop = said:find(piece, at, true)
+				if not stop then
+					fail(scenario, what .. ": the lines read |" .. said .. "|")
+					return
+				end
+				at = stop + 1
 			end
 		end
 		has(L["asking for buffs: |cffffffff%s|r can be asked for %s."], "with somebody to ask")

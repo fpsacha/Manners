@@ -490,6 +490,29 @@ withTree("look-gearworks: a landing lets the steam off and spins the cogs on", A
 	end
 end)
 
+-- The queue empties in the same scan an outcome runs out: the panel stays up on
+-- its fuse, for whoever it named, and nothing repaints it, so what the outcome
+-- put away comes back by the look's own ClearOutcome or not at all.
+withTree("look-gearworks: the needle climbs back as an outcome ends on an emptied queue", ANNA, function(ns, scenario)
+	local _, _, look = upIn(ns, scenario)
+	if skipped(scenario, look) then return end
+	pass(ns, 1)
+	ns.Prompt:ShowOutcome("cast", "Anna Aim", "x")
+	if look.needleAt ~= MARK.nearby then fail(scenario, "a landing did not drop the needle: " .. tostring(look.needleAt)) end
+	Mock.advance(look.kit.OUTCOME_SECONDS + 1)
+	local build = ns.BuildQueue
+	ns.BuildQueue = function() return {}, {} end
+	tick(ns)
+	ns.BuildQueue = build
+	if not ns.Prompt:GetButton():IsShown() or ns.Prompt:OutcomeLive() then
+		fail(scenario, "SKIPPED -- the panel is not on its fuse with the outcome over")
+		return
+	end
+	if look.needleAt ~= MARK.owed then
+		fail(scenario, "the outcome over on the fuse, the needle did not climb back: " .. tostring(look.needleAt))
+	end
+end)
+
 -- ------------------------------------------------------------------ 9
 -- A refusal: a spark jumps the terminals, the dial blinks and is left grey,
 -- the cogs kick back and jam, the icon greys; the next person frees them.

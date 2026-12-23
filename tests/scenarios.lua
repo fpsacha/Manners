@@ -6817,7 +6817,7 @@ if ns then
 			-- And the claim underneath it is about this macro rather than the
 			-- targeted one's. There is no /target here to not be confirmed.
 			local sub = tostring(regions.sub:GetText() or "")
-			if sub:find("confirmed", 1, true) then
+			if sub:find("confirmed", 1, true) or not sub:find(ns.L["your spell went out"], 1, true) then
 				fail(scenario, "the panel confirmed a buff that nothing ties to the person"
 					.. " named: " .. sub)
 			end

@@ -40,7 +40,7 @@ mutate("Prompt/Press.lua",
        "\t\t\tlocal buff = ownKey and (ns.FindBuff(ns.caps.class, ownKey) or ns.FindOwnSpell(ownKey))\n",
        "\t\t\tlocal buff = nil\n",
        "ownskip: the skip line names no buff",
-       expect="ownskip: a right-click skips that buff of yours alone, and the next comes up: the skip reads", script=S)
+       expect="ownskip: under the flash of a press on yourself the skip is of the buff pressed: the skip reads", script=S)
 
 mutate("Prompt/Button.lua",
        "\t\t\tor ownBuff and L[\"Right-click to skip this buff",

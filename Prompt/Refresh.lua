@@ -287,10 +287,10 @@ function Prompt:RefreshPanel()
 		end
 		self:Paint(test, math.max(2, #mock))
 		self:StartAttention(false)
-		-- Not in a fight: the list's lines are what each name's button is
-		-- anchored to (Rows.lua), and the client will not have a frame that a
-		-- secure frame hangs from moved in combat.
-		if not InCombatLockdown() then self:PaintQueue(mock) end
+		-- Never in a fight, where the list's lines may not move (each name's
+		-- button is anchored to one, Rows.lua): the pull ended the preview above,
+		-- and ToggleTest starts none in a fight.
+		self:PaintQueue(mock)
 		return
 	end
 

@@ -196,10 +196,10 @@ mutate("Prompt/Button.lua",
        expect="hunt25-rows: a click on a name in a fight does nothing at all",
        script=S)
 
-# The preview painting the list's lines in a fight.
+# The preview painting the list's lines in a fight: the pull ends it.
 mutate("Prompt/Refresh.lua",
-       "\t\tif not InCombatLockdown() then self:PaintQueue(mock) end\n",
-       "\t\tself:PaintQueue(mock)\n",
+       "\tif S.testMode and ArmingForFight() then self:ExitTest(nil, true) end\n",
+       "",
        "hunt25-rows: the preview places the list in a fight",
        expect="hunt25-rows: the list's lines stay where they are in a fight",
        script=S)

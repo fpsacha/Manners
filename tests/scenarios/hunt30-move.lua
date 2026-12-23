@@ -155,9 +155,11 @@ do
 	local scenario = "hunt30-move: unlocking leaves the prompt on screen to drag, a preview out of its way"
 	with(scenario, "MAGE", function(ns, UI)
 		local R = ns.Prompt.regions
-		-- Opening onto Look starts a preview; one started by hand does the same.
+		-- Opening onto Look starts a preview, which ends without a line whoever
+		-- ends it; one started by hand says when it ends, so that is the one here.
 		ns.OpenOptions("appearance", true)
-		if not ns.Prompt:InTest() then ns.Prompt:ToggleTest() end
+		if ns.Prompt:InTest() then ns.Prompt:ExitTest(nil, true) end
+		ns.Prompt:ToggleTest()
 		local move = homeButton(ns, UI, "general.moveToggle")
 		if not ns.Prompt:InTest() then
 			fail(scenario, "SKIPPED -- the preview did not start")

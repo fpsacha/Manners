@@ -297,16 +297,17 @@ mutate("tools/make-glow.py",
        "hunt35: Glow.tga differs between runs",
        expect="Glow.tga differs between two runs", script=S)
 
-# A parameter changed and the art not redrawn.
+# A parameter changed and the art not redrawn. Changed by enough to show: the
+# check lets one step of colour through (sameArt, tests/scenarios.lua).
 mutate("tools/make_luxe_textures.py",
        "SPINE_SHADE, SPINE_LOWER = 0.76, 0.10\n",
-       "SPINE_SHADE, SPINE_LOWER = 0.77, 0.10\n",
+       "SPINE_SHADE, SPINE_LOWER = 0.80, 0.10\n",
        "hunt35: the spine's parameters moved and the art did not",
        expect="Luxe_Spine.tga does not match the file that ships", script=S)
 
 mutate("tools/make_toast_textures.py",
        "GOLD_LIT, ENAMEL_LIT = 0.17, 0.15\n",
-       "GOLD_LIT, ENAMEL_LIT = 0.18, 0.15\n",
+       "GOLD_LIT, ENAMEL_LIT = 0.22, 0.15\n",
        "hunt35: the gold's parameters moved and the art did not",
        expect="Toast_Gold.tga does not match the file that ships", script=S)
 

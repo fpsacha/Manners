@@ -364,3 +364,26 @@ withTree("painted-arcane: an outcome takes the painted keycap down and gives it 
 	tick(ns)
 	if not FT.visible(art.keycap) then fail(scenario, "after the outcome the painted keycap is not back") end
 end)
+
+-- ------------------------------------------------------------------ 8
+-- The queue empties in the same scan an outcome runs out: the panel stays up on
+-- its fuse, for whoever it named, and nothing repaints it, so what the outcome
+-- put away comes back by the look's own ClearOutcome or not at all.
+withTree("painted-arcane: the painted keycap is back as an outcome ends on an emptied queue", function(ns, scenario)
+	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
+	local _, _, look = upIn(ns, scenario, function(pp) pp.keycap = "show" end)
+	local art = look and look.paintedArt
+	if not (art and FT.visible(art.keycap)) then fail(scenario, "SKIPPED -- the keycap is not up") return end
+	ns.Prompt:ShowOutcome("cast", "Anna Aim")
+	if FT.visible(art.keycap) then fail(scenario, "the painted keycap stayed up over an outcome") end
+	Mock.advance(look.kit.OUTCOME_SECONDS + 1)
+	local build = ns.BuildQueue
+	ns.BuildQueue = function() return {}, {} end
+	tick(ns)
+	ns.BuildQueue = build
+	if not ns.Prompt:GetButton():IsShown() or ns.Prompt:OutcomeLive() then
+		fail(scenario, "SKIPPED -- the panel is not on its fuse with the outcome over")
+		return
+	end
+	if not FT.visible(art.keycap) then fail(scenario, "after the outcome the painted keycap is not back on the fuse") end
+end)

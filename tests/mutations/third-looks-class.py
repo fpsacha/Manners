@@ -132,8 +132,10 @@ _m("Leather", "\t\tif capped and self.pawRoom and self.countTextW + 4 <= self.pa
    "the hunter's count lies on the ends of the words", "leather keeps its count on the paw print")
 _m("Leather", " and self.countMode ~= \"paw\"\n", "\n",
    "the paw print smokes through the count", "leather keeps its count on the paw print")
-_m("Leather", "\t\t\tkit.count:SetText(\"+\" .. text)\n", "",
-   "the hunter's count is a bare number", "leather keeps its count on the paw print")
+# The plus is Prompt's, for every look (Prompt/Paint.lua).
+mutate("Prompt/Paint.lua", "\tR.countText:SetText(showCount and \"+\" .. extra or \"\")\n",
+       "\tR.countText:SetText(showCount and tostring(extra) or \"\")\n",
+       T + "the hunter's count is a bare number", expect=T + "leather keeps its count on the paw print", script=S)
 _m("Leather", "\tif out then\n\t\tlocal ink = kit.ink\n", "\tif false then\n\t\tlocal ink = kit.ink\n",
    "the hunter's verdicts are all in the reason's cream", "leather writes each verdict")
 _m("Leather", "\tself.keyText:SetAlpha((on and not ns.Looks.Painted.On(self)) and TEXT_COMBAT or 1)\n",

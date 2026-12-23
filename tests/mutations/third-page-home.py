@@ -99,14 +99,15 @@ mutate("Prompt/Refresh.lua",
        "",
        "third-page-home: the preview has a rogue giving a priest's buff",
        expect=SAMPLE, script=S)
-mutate(START,
-       "\t\tif not HasClassBuffs() and not (ns.AskLive and ns.AskLive()) then return true end\n",
+# Start here asks Who to buff's answer (Page.PlatesWanted).
+mutate("Options/Who.lua",
+       "\tif ns.caps.anyKnown ~= true and not (ns.AskLive and ns.AskLive()) then return true end\n",
        "",
        "third-page-home: a hunter is told in red to turn the nameplates on",
        expect=P + "a class with nothing for passers-by is not told to turn the nameplates on", script=S)
-mutate(START,
-       "\t\tif not HasClassBuffs() and not (ns.AskLive and ns.AskLive()) then return true end\n",
-       "\t\tif not HasClassBuffs() then return true end\n",
+mutate("Options/Who.lua",
+       "\tif ns.caps.anyKnown ~= true and not (ns.AskLive and ns.AskLive()) then return true end\n",
+       "\tif ns.caps.anyKnown ~= true then return true end\n",
        "third-page-home: a hunter who asks passers-by is not told that he sees none",
        expect=P + "a class with nothing for passers-by is not told to turn the nameplates on", script=S)
 mutate(CARD,

@@ -1108,8 +1108,6 @@ function Page.BuildStartTab()
 	-- class that reaches its group alone: never sent to a button that is not there.
 	local function platesHidden()
 		if ns.platesPointed and ns.FriendlyPlatesOff() then return false end
-		-- A hunter has nothing for a passer-by, unless he asks them for theirs.
-		if not HasClassBuffs() and not (ns.AskLive and ns.AskLive()) then return true end
 		if noPrompt() or not (Page.PlatesWanted and Page.PlatesWanted()) then return true end
 		return Quick.Asking() and not Quick.FirstPassersBy()
 	end

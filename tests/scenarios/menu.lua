@@ -216,7 +216,7 @@ end
 
 do
 	local scenario = "menu: what comes under the columns starts under the tallest, and the page scrolls to its end"
-	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
+	with(scenario, { page = "who", class = "PRIEST", screen = 2400 }, function(ns, UI)
 		UI.SetWindowSize(1320, 620)
 		-- Where each column of the sections before the folds ends, where the
 		-- folds under them begin, and the last thing on the page.
@@ -225,8 +225,16 @@ do
 		-- its place: the page must outrun the window for "the page scrolls
 		-- to its end" to mean anything. (Look and Combat are tabs now, with
 		-- no All and no folds under columns: What I say takes their place.)
-		-- People too: its first column is the taller, Buffs I give's the second.
-		for _, id in ipairs({ "who", "people" }) do
+		-- People too; and Buffs I give in three columns, where the first is the
+		-- tallest: with the last one tallest, "under the last" passes as well. On
+		-- Forever alone: the page is shorter elsewhere and fits the window.
+		local forever = ns.Flavour.flavour == "camelot"
+		local early = not forever
+		local cases = { { "who", 1320 }, { "people", 1320 } }
+		if forever then cases[3] = { "who", 1700 } end
+		for _, case in ipairs(cases) do
+			local id = case[1]
+			UI.SetWindowSize(case[2], 620)
 			ns.OpenOptions(id)
 			local bottoms, foldTop, last = {}, nil, 0
 			for _, sec in ipairs(drawn(UI)) do
@@ -247,7 +255,8 @@ do
 			else
 				-- The folds' caption stands between the columns and the folds: a
 				-- line of small text and its room, 24 at the least.
-				local tallest = math.max(bottoms[1], bottoms[2])
+				local tallest = math.max(bottoms[1], bottoms[2], bottoms[3] or 0)
+				early = early or tallest - (bottoms[3] or bottoms[2]) > 24
 				if foldTop < tallest + 24 then
 					fail(scenario, ("%s: the folds start at %s, over a column or its caption (the columns end at %s and %s)"):format(id,
 						tostring(foldTop), tostring(bottoms[1]), tostring(bottoms[2])))
@@ -263,6 +272,8 @@ do
 				fail(scenario, ("%s is %s tall and the last thing on it ends at %s"):format(id, tostring(total), tostring(last)))
 			end
 		end
+		if not early then fail(scenario, "SKIPPED -- every page's last column is its tallest: the scenario proves nothing") end
+		UI.SetWindowSize(1320, 620)
 		-- The folds are flowed the same way, and the page ends under the taller
 		-- of them: Home's Key open in the first column, the last fold shut in the second.
 		ns.OpenOptions("general")

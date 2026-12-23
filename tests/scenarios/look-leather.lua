@@ -2537,13 +2537,17 @@ withTree("look-leather: a landing strikes the brand and raises smoke, a refusal 
 		or plays(look.stirs.failed[1]) ~= before.shudder then
 		fail(scenario, "a cast nobody confirmed struck the brand or flung the feathers")
 	end
-	-- In a fight nothing is flung.
+	-- In a fight nothing is flung. A prompt wide enough for the brand beside the
+	-- fight's own line: with no brand drawn there is none to light.
+	p.width = 420
+	ns.Prompt:ApplyStyle()
 	Mock.advance(look.kit.OUTCOME_SECONDS + 1)
 	Mock.runTimers(1)
 	tick(ns)
 	Mock.inCombat = true
 	ns.addon:PLAYER_REGEN_DISABLED()
 	tick(ns)
+	if not (look.brandLit and look.combat) then fail(scenario, "SKIPPED -- no brand is drawn in the fight") end
 	before = { kick = plays(look.stirs.cast[1]), cool = plays(look.cool), smoke = plays(look.smokeFade) }
 	ns.Prompt:ShowOutcome("cast", "Anna Aim")
 	if plays(look.stirs.cast[1]) ~= before.kick then fail(scenario, "the feathers are flung in a fight") end

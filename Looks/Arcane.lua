@@ -1103,13 +1103,9 @@ function Arcane:Chip(on)
 	self:Clock()
 	on = on and not self.outcome and true or false
 	if on then
-		local text = kit.count:GetText()
-		if type(text) == "string" and text ~= "" and text:sub(1, 1) ~= "+" then
-			kit.count:SetText("+" .. text)
-		end
 		-- Measured only when its words change (Styled forgets them with the
 		-- font): every repaint shows the count, and a measure is a pcall.
-		text = kit.count:GetText()
+		local text = kit.count:GetText()
 		if text ~= self.countText or not self.countW then
 			self.countText = text
 			self.countW = math.floor(math.max(self.badgeH, (kit.TextWidth(kit.count) or self.sub) + 8) + 0.5)

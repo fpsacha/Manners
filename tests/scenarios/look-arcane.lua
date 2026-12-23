@@ -617,6 +617,27 @@ withTree("Arcane keeps the favour's clock through a click in a fight", ANNA, fun
 	if ns.addon.PLAYER_REGEN_ENABLED then ns.addon:PLAYER_REGEN_ENABLED() end
 end)
 
+-- ------------------------------------------------------------------ 17a
+-- The queue empties in the same scan an outcome runs out: the panel stays up on
+-- its fuse, for whoever it named, and nothing repaints it, so what the outcome
+-- put away comes back by the look's own ClearOutcome or not at all.
+withTree("Arcane's clock is back as an outcome ends on an emptied queue", ANNA, function(ns, scenario)
+	local _, _, look = upIn(ns, scenario)
+	if not isArcane(look) then fail(scenario, "SKIPPED -- Arcane is not the look in use") return end
+	ns.Prompt:ShowOutcome("cast", "Anna Aim")
+	if shown(look.drain) then fail(scenario, "the clock stayed up over a landed buff") end
+	Mock.advance(look.kit.OUTCOME_SECONDS + 1)
+	local build = ns.BuildQueue
+	ns.BuildQueue = function() return {}, {} end
+	ns.addon:Tick()
+	ns.BuildQueue = build
+	if not ns.Prompt:GetButton():IsShown() or ns.Prompt:OutcomeLive() then
+		fail(scenario, "SKIPPED -- the panel is not on its fuse with the outcome over")
+		return
+	end
+	if not shown(look.drain) then fail(scenario, "the clock did not come back on the fuse") end
+end)
+
 -- ------------------------------------------------------------------ 17b
 -- The held panel in a fight keeps the favour's clock on the time, and a press
 -- (Prompt:StopAttention, then the game's refusal) leaves it be: Anna is still

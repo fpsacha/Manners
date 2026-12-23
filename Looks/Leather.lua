@@ -1852,10 +1852,6 @@ function Leather:Chip(on)
 	-- for it is too, so the name never runs under a count of three digits.
 	if on then
 		local text = kit.count:GetText()
-		if type(text) == "string" and text:match("^%d+$") then
-			kit.count:SetText("+" .. text)
-			text = kit.count:GetText()
-		end
 		if text ~= self.countText then
 			self.countText = text
 			self.countTextW = kit.TextWidth(kit.count) or self.sub

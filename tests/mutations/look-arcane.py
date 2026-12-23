@@ -165,7 +165,9 @@ mutate(A, "\tif kind ~= \"cast\" then return end\n", "",
 
 # --- settings -------------------------------------------------------------
 
-mutate(A, "\t\t\tkit.count:SetText(\"+\" .. text)\n", "",
+# The plus is Prompt's, for every look (Prompt/Paint.lua).
+mutate("Prompt/Paint.lua", "\tR.countText:SetText(showCount and \"+\" .. extra or \"\")\n",
+       "\tR.countText:SetText(showCount and tostring(extra) or \"\")\n",
        "Arcane's count without its plus",
        expect="no \"+N\" on the lens", script=S)
 

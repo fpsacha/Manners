@@ -422,6 +422,7 @@ do
 		if not tostring(c.current.name()):find("Used in raids.", 1, true) then
 			fail(scenario, "the page does not say why Raid is in use: " .. tostring(c.current.name()))
 		end
+		if P.Why() == nil then fail(scenario, "in the raid, Raid does not read as chosen automatically") end
 		act(ns, "Mine", "use")
 		uses(scenario, ns, "Mine", "after picking Mine on the page")
 		if P.Why() ~= nil then fail(scenario, "the page still says automatic switching chose it: " .. tostring(P.Why())) end

@@ -146,7 +146,11 @@ do
 			return
 		end
 		local nextKey = key(under)
+		Mock.printed = {}
 		H.pressButton(ns, "RightButton")
+		if not said():find("skipping your |cffffffff" .. ns.BuffName(buff) .. "|r for now.", 1, true) then
+			fail(scenario, "the skip reads " .. flat(said()))
+		end
 		if ns.IsBlocked(ME, nextKey) then
 			fail(scenario, "a right-click under the flash skipped " .. nextKey .. ", the buff armed under it")
 		end
