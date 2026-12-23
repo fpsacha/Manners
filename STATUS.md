@@ -8,14 +8,14 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*22 December 2026. Latest release: v1.16.3 (21 December), on GitHub, CurseForge and Wago and in the game folder.*
+*22 December 2026. Latest release: v1.17.0 (22 December), on GitHub, CurseForge and Wago and in the game folder.*
 
-- **In flight:** nothing. The "fix everything" pass (branch `everything`, about 700 changes) goes out as 1.17.0, one release
-  for all of it. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
+- **In flight:** nothing. The "fix everything" pass (about 700 changes) went out as 1.17.0. Ten mutations of that night's
+  Selftest (run 51220247948) miss their fault and wait to be aimed again. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
 - **Waiting on the owner:** a CurseForge ask for the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking):
   `Modules/Combat/Racials.lua` leaves them out, since a fight shows no need for them to read. The CurseForge gallery, page and
   summary, to be pasted and uploaded by hand from `.github/`.
-- **Owed a reply once this is out** (drafts in the owner's session, posted on his word): on CurseForge the ask for `{class}`
+- **Owed a reply** (drafts in the owner's session, posted on his word): on CurseForge the ask for `{class}`
   and an ask by emote, Read Leyline, a top-up offered too early (the setting exists), passers-by only by target; on Discord
   the #help post about prompts missing beside other addons (their check-up is needed). Issue 155 is another addon's error.
 - **Next:** players' first reports on 1.17.0. Look hardest at: the options window's own scale, *Save mana below* on
@@ -25,7 +25,7 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## State
 
-- **Released:** 1.16.3 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
+- **Released:** 1.17.0 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
 - **The owner does not test in the game** (21 November). The code is taken as
   working once the suites pass; players' reports find the rest, with
   `/manners debug`, `/manners errors` and the full check-up as their evidence.
