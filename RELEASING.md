@@ -201,8 +201,12 @@ The pictures `.github/media/UPLOAD.md` lists, screenshots and animated GIFs of a
 as a buff lands, go into the CurseForge and Wago
 galleries by hand; neither upload in the release workflow carries images.
 That file is the checklist: every file in order, with its title
-and description (the same table as `.github/gallery.md`). When they are
-regenerated, replace the gallery copies too.
+and description (the same table as `.github/gallery.md`).
+
+Draw them again (`python tools/make-screenshots.py --strict`) and look at each
+before a release that changed how anything in `Prompt/`, `Looks/`, `Options/` or
+`Ledger.lua` looks: `tests/validate.py` notices a change of the tool, the
+backdrops and the icons, not of the addon. Then replace the gallery copies too.
 
 ## Moderation
 

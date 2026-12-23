@@ -7,10 +7,10 @@ did: the panel they showed was an older look. Now nothing about the prompt, the
 ledger or the options window is drawn here. tools/render_prompt.py,
 tools/render_ledger.py and tools/render_options.py load the addon on the mock
 client, put it into a state and draw the frame tree it built; this file only
-chooses the states, lays the results out on a painted backdrop and writes the
-captions. Five things are laid on afterwards, none of them the addon's to
-draw: a tooltip's box and a mouse pointer (the words in the box are what the
-addon told GameTooltip, with its colours), a ring round a control of the
+chooses the states, lays the results out on a painted scene (tools/backdrops)
+or a plain dark tone and writes the captions. Five things are laid on
+afterwards, none of them the addon's to draw: a mouse pointer and a key, a
+mouse with a button lit, a ring round a control of the
 window (found in the frame tree), a row of action bar slots (the game's, not
 the addon's; the Manners slot shows the spell the prompt would cast, which is
 the prompt's own icon), and a controller button's glyph where the prompt's key
@@ -25,22 +25,23 @@ What it writes, in the gallery's order (GALLERY below, which .github/gallery.md
 and .github/media/UPLOAD.md follow), the stills 1280 pixels wide and the
 animated ones 800. The order tells the story a browsing player needs: the
 moment the addon is for, who it offers, the looks, the ledger, the window.
+A full run into .github/media also writes drawn.json (tools/drawn_record.py),
+which tests/validate.py holds this file, the backdrops and the icons to.
 
-    manners-prompt.png        the moment: somebody buffed you, one press, your buff lands
-    manners-actionbar.png     the prompt on a key, the Manners macro on an action bar, and on a controller button
-    manners-reasons.png       the five reasons somebody is offered, each in its colour
-    manners-more.png          a resurrection, a cure, water asked for, asking for a buff
-    manners-yourself.png      three prompts for the player's own buffs
-    manners-list.png          the list under the prompt, a name lit and its tooltip up
-    manners-tooltip.png       the prompt's Short tooltip above it, and the Full one with Shift held
-    manners-looks.png         the same favour in each of the looks, named
-    manners-look-STYLE.gif    a buff landing in a look, animated (FILMS: Stormcaller, Lightbringer)
-    manners-moment.png        film strips: they buffed you, it lands, it is refused
-    manners-ledger.png        the favour ledger with a day of ordinary play in it
-    manners-options.png       the options window on Home, in the Simple view
-    manners-options-wide.png  the window dragged wide on Buffs I give, in two columns
-    manners-languages.png     the prompt in German, French and Chinese
-    manners-palette.png       the standard and the colour-blind reason colours
+    manners-prompt.png             the moment: somebody buffed you, one press, your buff lands
+    manners-reasons.png            the five reasons somebody is offered, each in its colour
+    manners-looks.png              eight of the thirty looks, nothing alike
+    manners-looks-class.png        a look for every class
+    manners-look-STYLE.gif         a buff landing in a look, animated (FILMS: Glass, Lightbringer, Stormcaller)
+    manners-more.png               a resurrection, a cure, water asked for, asking for a buff
+    manners-yourself.png           three prompts for the player's own buffs
+    manners-ledger.png             the favour ledger with a day of ordinary play in it
+    manners-list.png               the list under the prompt, a name lit, and what each click does
+    manners-options.png            the options window on Home, what a new player sets ringed
+    manners-actionbar.png          the Manners macro on an action bar, the prompt on a key and on a controller
+    manners-languages.png          the prompt in each of the eight translations
+    manners-looks-simple.png       the quiet looks
+    manners-palette.png            the standard and the colour-blind reason colours
 
 Every player name is invented. Real names from a live session once reached a
 draft of these images; they belong to real people and were scrubbed. Keep it
@@ -54,16 +55,18 @@ is not about, a tooltip that no longer says what each click does, a
 resurrection, cure, courtesy or ask that is a plain buff under that caption,
 an options window that fails render_options' own checks (text cut, rows
 overlapping, a control off the window, contrast under 4.5:1), that is not on
-the page or in the view its picture names or not in two columns where the
-picture says so, a ledger row the queue would never have produced, an animated picture whose frames do not move, a line the client
+the page its picture names or lacks a setting it rings, an icon neither
+tools/icons nor its painted stand-ins have, a look on none of the three
+pictures of looks, a ledger row the queue would never have produced, an animated picture whose frames do not move, a line the client
 would cut with an ellipsis, a translated picture still in English, a character
 the font cannot draw (a Chinese line in a Latin face comes out as boxes), or no
 TrueType face at all. Without it the same
 problems are printed and the images are written anyway, so a local run still
 shows what went wrong. CI runs it strictly.
 
-Needs lupa, Pillow and numpy, as the renderers do. The Chinese picture needs a
-CJK face: Microsoft YaHei on Windows, Noto Sans CJK on Linux (fonts-noto-cjk).
+Needs lupa, Pillow and numpy, as the renderers do. The picture of the languages
+needs Chinese and Korean faces: Microsoft YaHei, JhengHei and Malgun Gothic on
+Windows, Noto Sans CJK on Linux (fonts-noto-cjk).
 """
 import argparse
 import os
@@ -74,6 +77,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drawn_record  # noqa: E402 - what the pictures were drawn from
 import fonts  # noqa: E402 - the caption faces
 import render_prompt as rp  # noqa: E402 - the prompt's drawing code
 
@@ -96,14 +100,21 @@ SS = rp.SUPER
 # The client language each translated picture is drawn in, and the name the
 # picture gives it. The spell name is what that client calls Arcane Intellect:
 # the mock answers in English for every client, and a German prompt offering
-# "Arcane Intellect" is a picture of a client that does not exist.
+# "Arcane Intellect" is a picture of a client that does not exist. The names are
+# those of spell 10157 in SpellName, Forever 1.60.1.71542, each locale's own
+# table on wago.tools; the Italian one gives it in English.
 LANGUAGES = [
     ("deDE", "Deutsch", "Arkane Intelligenz"),
-    ("frFR", "Français", "Intelligence des Arcanes"),
+    ("esES", "Español", "Intelecto Arcano"),
+    ("frFR", "Français", "Intelligence des arcanes"),
+    ("itIT", "Italiano", "Arcane Intellect"),
+    ("koKR", "한국어", "신비한 지능"),
+    ("ptBR", "Português (Brasil)", "Intelecto Arcano"),
     ("zhCN", "简体中文", "奥术智慧"),
+    ("zhTW", "繁體中文", "秘法智慧"),
 ]
 
-# Faces with the Chinese glyphs in, by platform. Latin text drawn with them is
+# Faces with the Chinese and Korean glyphs in, by platform. Latin text drawn with them is
 # still text; the Latin faces render_prompt prefers have no Chinese at all.
 CJK_REGULAR = [
     r"C:\Windows\Fonts\msyh.ttc",
@@ -119,6 +130,12 @@ CJK_BOLD = [
     "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc",
     "/System/Library/Fonts/PingFang.ttc",
 ] + CJK_REGULAR
+# Windows keeps a face to a script: these stand before YaHei for the two it
+# does not draw, or draws in mainland shapes. Noto Sans CJK has all of them.
+CJK_OWN = {
+    "koKR": (r"C:\Windows\Fonts\malgun.ttf", r"C:\Windows\Fonts\malgunbd.ttf"),
+    "zhTW": (r"C:\Windows\Fonts\msjh.ttc", r"C:\Windows\Fonts\msjhbd.ttc"),
+}
 CJK_LOCALES = ("zhCN", "zhTW", "koKR")
 LATIN_REGULAR = list(rp.FONT_CANDIDATES)
 LATIN_BOLD = list(rp.BOLD_CANDIDATES)
@@ -131,6 +148,7 @@ IN_PUBLISHED_FACE = os.path.exists(LATIN_REGULAR[0])
 # picture gives it and the line under it. Named here because the states below
 # are made from them.
 FILMS = [
+    ("glass", "Glass", "The look you start with."),
     ("stormcaller", "Shaman", "Chain lightning arcs when your buff lands."),
     ("lightbringer", "Paladin", "The sun of the Light flares when your buff lands."),
 ]
@@ -320,9 +338,19 @@ local function boot(ns, names)
 	return ns
 end
 
+-- The player a paladin, who gives a fighter another blessing than a caster:
+-- the five reasons side by side are then not five times one icon.
+local function blessings(ns, names, map)
+	Mock.class = "PALADIN"
+	classes(map)
+	know(ns, "PALADIN", { "wisdom", "might", "kings" })
+	boot(ns, names)
+	ns.MoveBuff("wisdom", -1)
+end
+
 -- The panel a little wider than the default, for the moments that name
 -- Mort Defrette in full: "could not buff Mort Defrette" is cut at
--- 220 with the fonts CI draws with, and the strip's rows keep one size.
+-- 220 with the fonts CI draws with, and the hero's steps keep one size.
 local function roomy(ns)
 	ns.db.profile.prompt.width = 260
 end
@@ -361,12 +389,7 @@ local BRAM = { "Bram", "Cinderfell" }
 local MARIBEL = { "Maribel", "Quickwater" }
 local OSKAR = { "Oskar", "Fenwick" }
 local SABLE = { "Sable", "Harrow" }
--- Short names for the rows under a translated prompt. A row has a fixed width
--- and German and French need most of it for the reason, so a long name there
--- only shows the reason being cut.
 local MIRA = { "Mira", "Holt" }
-local IVO = { "Rowan", "Lark" }
-local TAM = { "Tam", "Rook" }
 
 -- The mouse on a name in the list, as the client does it: the row's own
 -- OnEnter lights it and puts the tooltip up (Prompt/Button.lua).
@@ -376,41 +399,6 @@ local function hover(ns, n)
 	onEnter(button)
 	FrameTree.settle()
 	ShotHover = { id = button._serial, row = n }
-end
-
--- The mouse on the prompt itself: its own OnEnter puts its tooltip up, as
--- deep as the setting and Shift allow (Prompt/Button.lua TooltipDepth).
-local function hoverPrompt(ns)
-	local button = ns.Prompt:GetButton()
-	local onEnter = button:GetScript("OnEnter")
-	onEnter(button)
-	FrameTree.settle()
-	ShotHover = { id = button._serial }
-end
-
--- The tooltip's choices as the options model offers them, for the picture
--- that names them: what each is called and the order they are listed in, and
--- the two places it can go.
-local function tipChoices(ns)
-	local look = ns.optionsTable and ns.optionsTable.args.appearance
-	local tip = look and look.args.tooltip
-	local where = look and look.args.tooltipPosition
-	ShotTipChoices = tip and where and {
-		values = tip.values, sorting = tip.sorting, desc = tip.desc,
-		positions = where.values, positionsDesc = where.desc,
-	} or false
-end
-
--- The prompt with its tooltip up: Short, the default, which Shift held turns
--- into the full one. The client's own Shift is asked; the mock has none.
-local function tipped(ns, shift)
-	boot(ns, { nameplate1 = ELOWEN })
-	recordTooltip()
-	rawset(_G, "IsShiftKeyDown", function() return shift end)
-	owe(ns, "Mort Defrette")
-	settle(ns)
-	tipChoices(ns)
-	hoverPrompt(ns)
 end
 
 -- A key or a controller button bound to the prompt, in a look that shows the
@@ -490,7 +478,7 @@ local function landing(style, landed)
 		ns.ClampSettings()
 		ShotStyle = ns.db.profile.prompt.style
 		if landed then
-			ns.Prompt:ShowOutcome("cast", "Mort Defrette")
+			ns.Prompt:ShowOutcome("cast", "Mort Defrette", ns.L["favour returned"])
 			FrameTree.settle()
 		end
 	end
@@ -559,8 +547,15 @@ local added = {
 		if ns.Ask then ns.Ask.ARRIVE_SECONDS = 0 end
 		settleKind(ns)
 	end },
-	-- The hero: a favour to return, the pulse near its brightest.
+	-- A favour to return, the pulse near its brightest: one of the five
+	-- reasons, from a druid; and the prompt each translated picture shows.
+	{ key = "shot-favour", at = 0.85, setup = function(ns)
+		blessings(ns, { nameplate1 = ELOWEN }, { nameplate1 = "DRUID" })
+		owe(ns, "Mort Defrette", "DRUID")
+		settle(ns)
+	end },
 	{ key = "shot-owed", at = 0.85, setup = function(ns)
+		Mock.playerName = { "Tamsin", "Alder" }
 		boot(ns, { nameplate1 = ELOWEN })
 		owe(ns, "Mort Defrette")
 		settle(ns)
@@ -576,65 +571,35 @@ local added = {
 		roomy(ns)
 		owe(ns, "Mort Defrette")
 		settle(ns)
-		ns.Prompt:ShowOutcome("cast", "Mort Defrette")
+		ns.Prompt:ShowOutcome("cast", "Mort Defrette", ns.L["favour returned"])
 		FrameTree.settle()
 	end },
-	-- The three moments of the film strip, each from the one favour: it
-	-- arrives, the buff lands, the game refuses it. Which frame is taken is
-	-- the picture's choice (`--at`), not the state's.
+	-- The same favour as it arrives: which frame is taken is the picture's
+	-- choice (`--at`), not the state's.
 	{ key = "shot-moment-arrival", at = 0.05, setup = function(ns)
 		boot(ns, { nameplate1 = ELOWEN })
 		roomy(ns)
 		owe(ns, "Mort Defrette")
 		settle(ns)
 	end },
-	{ key = "shot-moment-refused", at = 0.15, setup = function(ns)
-		boot(ns, { nameplate1 = ELOWEN })
-		roomy(ns)
-		owe(ns, "Mort Defrette")
-		settle(ns)
-		ns.Prompt:ShowOutcome("failed", "Mort Defrette", "Out of range.")
-		FrameTree.settle()
-	end },
 	{ key = "shot-target", at = 0.85, setup = function(ns)
-		boot(ns, { target = BRAM })
+		blessings(ns, { target = BRAM }, { target = "WARRIOR" })
 		settle(ns)
 	end },
 	{ key = "shot-asked", at = 0.85, setup = function(ns)
-		boot(ns, { nameplate1 = MARIBEL })
+		blessings(ns, { nameplate1 = MARIBEL }, { nameplate1 = "ROGUE" })
 		ns.db.profile.sources.asked = true
-		ask(ns, "Maribel Quickwater", "nameplate1")
+		ask(ns, "Maribel Quickwater", "nameplate1", "kings pls?")
 		settle(ns)
 	end },
 	{ key = "shot-group", at = 0.85, setup = function(ns)
 		Mock.groupSize = 2
 		partyIsParty()
-		boot(ns, { party1 = OSKAR })
+		blessings(ns, { party1 = OSKAR }, { party1 = "PALADIN" })
 		settle(ns)
 	end },
 	{ key = "shot-nearby", at = 0.85, setup = function(ns)
-		boot(ns, { nameplate1 = SABLE })
-		settle(ns)
-	end },
-	-- A favour on top and three more behind it, each a sentence the
-	-- translation had to say: what the translated pictures show. The third is
-	-- a second favour rather than a passer-by, because a passer-by's line
-	-- names the spell, and a long translation of "needs Arcane Intellect" does not
-	-- fit a row at the default width -- the addon cuts it with an ellipsis,
-	-- which is true and not what a picture of the translation is for.
-	{ key = "shot-list", at = 0.85, setup = function(ns)
-		-- The translated pictures boot through render_prompt.lua's own boot, so
-		-- the player's other name is given here as well.
-		Mock.playerName = { "Tamsin", "Alder" }
-		Mock.groupSize = 2
-		partyIsParty()
-		boot(ns, { nameplate1 = ELOWEN, nameplate2 = MIRA, party1 = TAM, nameplate3 = IVO })
-		ns.db.profile.sources.asked = true
-		list(ns, 3)
-		owe(ns, "Rowan Lark", "DRUID")
-		Mock.advance(20)
-		owe(ns, "Mort Defrette")
-		ask(ns, "Mira Holt", "nameplate2")
+		blessings(ns, { nameplate1 = SABLE }, { nameplate1 = "ROGUE" })
 		settle(ns)
 	end },
 	-- The list with a name under the cursor. A paladin on Forever, with the
@@ -696,29 +661,29 @@ local added = {
 		ns.ForgetUnitAuras(ns.plain(UnitGUID("player")))
 		settle(ns)
 	end },
-	-- The prompt's own tooltip, Short and, with Shift held, Full.
-	{ key = "shot-tip-short", at = 0.85, setup = function(ns) tipped(ns, false) end },
-	{ key = "shot-tip-full", at = 0.85, setup = function(ns) tipped(ns, true) end },
 	-- A key on the prompt, and a controller's first face button.
 	{ key = "shot-key", at = 0.85, setup = function(ns) keyed(ns, "F") end },
 	{ key = "shot-pad", at = 0.85, setup = function(ns) keyed(ns, "PAD1") end },
-	-- Four of the reasons on screen at once, in either palette: the four the
-	-- caption names.
+	-- All five reasons on screen at once, in either palette.
 	{ key = "shot-palette-standard", at = 0.85, setup = function(ns)
 		Mock.groupSize = 2
 		partyIsParty()
-		boot(ns, { target = BRAM, nameplate1 = ELOWEN, party1 = OSKAR, nameplate2 = SABLE })
-		list(ns, 3)
+		boot(ns, { target = BRAM, nameplate1 = ELOWEN, party1 = OSKAR, nameplate2 = SABLE, nameplate3 = MARIBEL })
+		ns.db.profile.sources.asked = true
+		list(ns, 4)
 		owe(ns, "Mort Defrette")
+		ask(ns, "Maribel Quickwater", "nameplate3")
 		settle(ns)
 	end },
 	{ key = "shot-palette-colourblind", at = 0.85, setup = function(ns)
 		Mock.groupSize = 2
 		partyIsParty()
-		boot(ns, { target = BRAM, nameplate1 = ELOWEN, party1 = OSKAR, nameplate2 = SABLE })
-		list(ns, 3)
+		boot(ns, { target = BRAM, nameplate1 = ELOWEN, party1 = OSKAR, nameplate2 = SABLE, nameplate3 = MARIBEL })
+		ns.db.profile.sources.asked = true
+		list(ns, 4)
 		ns.db.profile.prompt.reasonPalette = "colourblind"
 		owe(ns, "Mort Defrette")
+		ask(ns, "Maribel Quickwater", "nameplate3")
 		settle(ns)
 	end },
 }
@@ -775,9 +740,7 @@ PROMPT_STATES = PROMPT_STATES.replace("--GIFS\n", ", ".join('"%s"' % f[0] for f 
 
 # The options window's, added to render_options.lua's in the same way: the
 # spell icons put in front of the mock's one for all (re-read by the probe,
-# which asked for them at login), and, once the window is open, where the buff
-# order's rows and arrows are, and in what order the rows stand, so the run
-# can check the picture shows the order it says.
+# which asked for them at login).
 OPTIONS_STATES = r"""
 local R = ...
 --SPELLS
@@ -785,6 +748,14 @@ local R = ...
 R.BEFORE.icons = function(ns)
 	rawset(_G, "C_Spell", spellApi(nil))
 	ns.Guard("probe", ns.ProbeCapabilities)
+	-- No version in the footer: a store picture outlives the release it was drawn on.
+	ns.BUILD = ""
+	-- The modules as they ship: Achievements is off until it is switched on
+	-- (## DefaultState in its toc).
+	local base = C_AddOns
+	rawset(_G, "C_AddOns", setmetatable({
+		GetAddOnEnableState = function(folder) return folder == "Manners_Achievements" and 0 or 2 end,
+	}, { __index = base }))
 end
 
 -- A key on the prompt, as most players who use it have: without one the Start
@@ -793,19 +764,6 @@ R.BEFORE.keybound = function()
 	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
 end
 
--- The window dragged wide, as far as a 1280 picture shows it whole at the
--- game's own size: two columns of sections.
-R.AFTER.twocolumns = function(ns)
-	ns.WindowUI.SetWindowSize(1236, 720)
-end
-
-R.AFTER.locate = function(ns)
-	local row = ns.WindowUI.RowFor("who.orderPick")
-	ShotOrder = { list = row.list._serial, lines = {} }
-	for i, line in ipairs(row.lines) do
-		ShotOrder.lines[i] = { key = line.key, up = line.up._serial, down = line.down._serial }
-	end
-end
 """
 OPTIONS_STATES = OPTIONS_STATES.replace("--SPELLS\n", SPELL_LUA)
 
@@ -964,8 +922,9 @@ def options_states(addon_dir, cls):
 def use_faces(locale):
     """Point render_prompt at a face that has the language's script in it."""
     if locale in CJK_LOCALES:
-        rp.FONT_CANDIDATES[:] = CJK_REGULAR + LATIN_REGULAR
-        rp.BOLD_CANDIDATES[:] = CJK_BOLD + LATIN_BOLD
+        regular, bold = [[f] for f in CJK_OWN[locale]] if locale in CJK_OWN else ([], [])
+        rp.FONT_CANDIDATES[:] = regular + CJK_REGULAR + LATIN_REGULAR
+        rp.BOLD_CANDIDATES[:] = bold + CJK_BOLD + LATIN_BOLD
     else:
         rp.FONT_CANDIDATES[:] = LATIN_REGULAR
         rp.BOLD_CANDIDATES[:] = LATIN_BOLD
@@ -1187,6 +1146,23 @@ class Layer:
         """Width and height in output pixels."""
         return self.add.shape[1] / SS, self.add.shape[0] / SS
 
+    def scaled(self, k):
+        """This layer at `k` times its size. The renderer draws at whole
+        scales only (see `pixels`); what it adds and what it lets through are
+        both linear, so a drawn layer may be brought down to any size."""
+        h, w = self.add.shape[:2]
+        size = (max(1, int(round(w * k))), max(1, int(round(h * k))))
+
+        def fit(a):
+            return np.stack([np.asarray(Image.fromarray(a[..., c].astype(np.float32), "F").resize(size, Image.LANCZOS))
+                             for c in range(3)], axis=-1)
+        out = object.__new__(Layer)
+        out.add, out.through = np.clip(fit(self.add), 0, None), np.clip(fit(self.through), 0, 1)
+        out.atlases, out.crop = self.atlases, (self.crop[0] * k, self.crop[1] * k)
+        left, top, px = self.frame
+        out.frame = (left, top, px * k)
+        return out
+
     def at(self, x, y):
         """Where the screen point (x, y), in UI units with y up, is on this
         layer, in output pixels from its top left."""
@@ -1286,89 +1262,14 @@ def measure_line(raw, size, bold=False):
     return rp.get_font(size * SS * 2, bold).getlength(rp.plain_text(raw)) / (SS * 2)
 
 
-def wrap_line(raw, size, width):
-    """`raw` broken at its spaces to lines no wider than `width`. A colour code
-    open at a break is closed there and opened again on the next line."""
-    out, line, open_code = [], "", ""
-    for word in raw.split(" "):
-        trial = word if not line else line + " " + word
-        if line and measure_line(trial, size) > width:
-            out.append(line + ("|r" if open_code else ""))
-            line = open_code + word
-        else:
-            line = trial
-        for m in rp.COLOR_CODE.finditer(word):
-            open_code = "" if m.group(0) == "|r" else m.group(0) if m.group(0).startswith("|c") else open_code
-    out.append(line)
-    return out
-
-
-def tooltip_sheet(tip, zoom):
-    """The tooltip the addon put up, as the game draws one: a dark box, the
-    first line larger, the others in the colours the addon gave them, a line
-    set to wrap broken at the box's width, a pair of lines (a name and the
-    spell) with the second pushed to the right. The words and colours are the
-    addon's own, recorded as it called AddLine; the box and the type are
-    stood in for here."""
-    u = zoom
-    body, head = 12 * u, 14 * u
-    pad, gap = 10 * u, 3 * u
-    rows = []   # (kind, size, bold, payload)
-    natural = 0
-    first = True
-    for line in tip["lines"]:
-        # The game sets a tooltip's first line, single or double, in its
-        # larger header face.
-        size, bold = (head, True) if first else (body, False)
-        if "text" in line:
-            colour = (line.get("r") or 1, line.get("g") or 1, line.get("b") or 1)
-            if line.get("wrap") and not first:
-                rows.append(("wrap", body, False, (line["text"], colour)))
-            else:
-                rows.append(("one", size, bold, (line["text"], colour)))
-                natural = max(natural, measure_line(line["text"], size, bold))
-        else:
-            left = (line.get("lr") or 1, line.get("lg") or 1, line.get("lb") or 1)
-            right = (line.get("rr") or 1, line.get("rg") or 1, line.get("rb") or 1)
-            rows.append(("two", size, bold, (line["left"], left, line["right"], right)))
-            natural = max(natural, measure_line(line["left"], size, bold) + 24 * u
-                          + measure_line(line["right"], size, bold))
-        first = False
-    # Wrapped lines break at the box's width, which is the widest line that
-    # does not wrap, so the box is no wider than its widest unwrapped line.
-    inner = max(natural, 190 * u)
-    laid = []
-    for kind, size, bold, payload in rows:
-        if kind == "wrap":
-            for piece in wrap_line(payload[0], size, inner):
-                laid.append(("one", size, bold, (piece, payload[1])))
-        else:
-            laid.append((kind, size, bold, payload))
-    height = pad * 2 + sum(r[1] + gap for r in laid) - gap
-    sheet = Sheet(inner + pad * 2 + 2, height + 2)
-    box = [1, 1, 1 + inner + pad * 2, 1 + height]
-
-    def rim(d, k):
-        d.rounded_rectangle([v * k for v in box], radius=4 * u * k, fill=255)
-
-    def fill(d, k):
-        edge = 1.5 * u
-        d.rounded_rectangle([(box[0] + edge) * k, (box[1] + edge) * k,
-                             (box[2] - edge) * k, (box[3] - edge) * k],
-                            radius=3 * u * k, fill=255)
-    # A rim in the border's colour with the dark laid over all but its edge.
-    sheet.paint(rim, (0.55, 0.57, 0.66))
-    sheet.paint(fill, (0.035, 0.035, 0.06))
-    y = 1 + pad
-    for kind, size, bold, payload in laid:
-        x = 1 + pad
-        if kind == "two":
-            sheet.text(x, y, payload[0], size, payload[1], bold)
-            w = measure_line(payload[2], size, bold)
-            sheet.text(1 + pad + inner - w, y, payload[2], size, payload[3], bold)
-        else:
-            sheet.text(x, y, payload[0], size, payload[1], bold)
-        y += size + gap
+def art_sheet(path, size):
+    """A picture of ours with its own transparency, `size` output pixels
+    across."""
+    im = Image.open(path).convert("RGBA").resize((size * SS, size * SS), Image.LANCZOS)
+    a = np.asarray(im, np.float32) / 255
+    sheet = Sheet(size, size)
+    sheet.alpha = a[..., 3]
+    sheet.add = a[..., :3] * a[..., 3:]
     return sheet
 
 
@@ -1430,10 +1331,14 @@ def actionbar_sheet(zoom, slots):
             sheet.paint(edge, (1.0, 0.92, 0.70), 0.85)
         # The key, top right, and the macro's name along the bottom, both in
         # the small white the game uses.
-        ks = 10 * u
-        kw = measure_line(key, ks)
-        sheet.text(x1 - 3 * u - kw + 0.7 * u, y0 + 2 * u + 1.2 * u, key, ks, (0.0, 0.0, 0.0))
-        sheet.text(x1 - 3 * u - kw, y0 + 2 * u, key, ks, (1.0, 1.0, 1.0))
+        # Outlined, as the game does it, or a digit runs into a pale icon.
+        ks = 11 * u
+        kw = measure_line(key, ks, True)
+
+        def digit(d, k, stroke=0, x=x1 - 3 * u - kw, y=y0 + 2 * u, key=key):
+            d.text((x * k, y * k), key, font=rp.get_font(ks * k, True), fill=255, stroke_width=int(stroke * k))
+        sheet.paint(lambda d, k: digit(d, k, 2), (0.0, 0.0, 0.0))
+        sheet.paint(digit, (1.0, 1.0, 1.0))
         if name:
             ns_ = 8.5 * u
             nw = measure_line(name, ns_)
@@ -1447,8 +1352,7 @@ def gamepad_sheet(size):
     """A controller's face button, `size` output pixels across: a round dark
     button with a pale rim and its letter, drawn where the prompt's key chip
     holds the client's atlas for the button (which the renderer cannot
-    draw). A stand-in for the game's own glyph, as the emblems are for
-    icons it does not keep."""
+    draw). A stand-in for the game's own glyph."""
     sheet = Sheet(size + 4, size + 4)
     cx = cy = 2 + size / 2
     r = size / 2
@@ -1483,9 +1387,9 @@ def pointer_sheet(zoom):
     return sheet
 
 
-def keycap_sheet(size, letter):
-    """A keyboard key, `size` output pixels across, with `letter` on it: the
-    player's own key, beside the pointer in the hero. The keyboard's, not
+def keycap_sheet(size, letter, down=False):
+    """A keyboard key, `size` output pixels across, with `letter` on it, up or
+    pressed: the player's own key, in the hero and the animated pictures. The keyboard's, not
     the addon's (Glass, the default, shows no key on the prompt)."""
     sheet = Sheet(size + 6, size + 8)
     r = size * 0.16
@@ -1493,12 +1397,15 @@ def keycap_sheet(size, letter):
     def cap(d, k, dx=0, dy=0, grow=0):
         d.rounded_rectangle([(3 + dx - grow) * k, (3 + dy - grow) * k, (3 + size + dx + grow) * k,
                              (3 + size + dy + grow) * k], radius=r * k, fill=255)
-    sheet.paint(lambda d, k: cap(d, k, 0, 4), (0.02, 0.02, 0.03), 0.85)
-    sheet.paint(lambda d, k: cap(d, k, 0, 0, 0.6), (0.78, 0.74, 0.66))
-    sheet.paint(lambda d, k: cap(d, k, 0, 0, -size * 0.07), (0.16, 0.15, 0.18))
+    # Pressed, it stands where its shadow was.
+    dip = 4 if down else 0
+    if not down:
+        sheet.paint(lambda d, k: cap(d, k, 0, 4), (0.02, 0.02, 0.03), 0.85)
+    sheet.paint(lambda d, k: cap(d, k, 0, dip, 0.6), (1.0, 0.82, 0.25) if down else (0.78, 0.74, 0.66))
+    sheet.paint(lambda d, k: cap(d, k, 0, dip, -size * 0.07), (0.16, 0.15, 0.18))
 
     def face(d, k):
-        d.text(((3 + size / 2) * k, (3 + size * 0.47) * k), letter,
+        d.text(((3 + size / 2) * k, (3 + dip + size * 0.47) * k), letter,
                font=rp.get_font(size * 0.5 * k, True), fill=255, anchor="mm")
     sheet.paint(face, (0.97, 0.94, 0.86))
     return sheet
@@ -1514,279 +1421,9 @@ def keycap_sheet(size, letter):
 # So the pictures draw the game's own icons, as a player sees them: each one
 # the pictures use is kept in tools/icons (from the game's icon art as Wowhead
 # serves it, 56 pixels; the packager leaves tools/ out, so none ships in the
-# addon). A painted emblem in the renderers' colours stands in for any icon
-# not kept there.
-
-def _emblem(kind, n):
-    """The emblem's shape as an n-by-n mask, drawn in fractions of the tile."""
-    m = Image.new("L", (n, n), 0)
-    d = ImageDraw.Draw(m)
-
-    def pts(seq):
-        return [(x * n, y * n) for x, y in seq]
-
-    def disc(cx, cy, rx, ry=None, fill=255):
-        ry = rx if ry is None else ry
-        d.ellipse([(cx - rx) * n, (cy - ry) * n, (cx + rx) * n, (cy + ry) * n], fill=fill)
-
-    if kind == "arcane":
-        # An eight-pointed star in a thin ring: the arcane school's mark.
-        star = []
-        for i in range(16):
-            a = i * np.pi / 8 - np.pi / 2
-            r = 0.40 if i % 4 == 0 else (0.21 if i % 2 == 0 else 0.075)
-            star.append((0.5 + r * np.cos(a), 0.5 + r * np.sin(a)))
-        d.polygon(pts(star), fill=255)
-        w = max(1, int(n * 0.025))
-        d.ellipse([0.19 * n, 0.19 * n, 0.81 * n, 0.81 * n], outline=255, width=w)
-    elif kind == "sun":
-        disc(0.5, 0.5, 0.15)
-        for i in range(12):
-            a = i * np.pi / 6
-            tip = (0.5 + 0.40 * np.cos(a), 0.5 + 0.40 * np.sin(a))
-            l = (0.5 + 0.19 * np.cos(a - 0.13), 0.5 + 0.19 * np.sin(a - 0.13))
-            r = (0.5 + 0.19 * np.cos(a + 0.13), 0.5 + 0.19 * np.sin(a + 0.13))
-            d.polygon(pts([l, tip, r]), fill=255)
-    elif kind == "flame":
-        t = np.linspace(0, 2 * np.pi, 90)
-        xs = 0.5 + 0.22 * np.sin(t) * np.abs(np.sin(t / 2))
-        ys = 0.52 - 0.32 * np.cos(t)
-        d.polygon(pts(zip(xs, ys)), fill=255)
-        inner = zip(0.5 + 0.10 * np.sin(t) * np.abs(np.sin(t / 2)), 0.64 - 0.15 * np.cos(t))
-        d.polygon(pts(inner), fill=110)
-    elif kind == "moon":
-        disc(0.48, 0.52, 0.32)
-        disc(0.62, 0.42, 0.27, fill=0)
-    elif kind == "paw":
-        disc(0.5, 0.63, 0.17, 0.14)
-        for cx, cy in ((0.28, 0.43), (0.41, 0.30), (0.59, 0.30), (0.72, 0.43)):
-            disc(cx, cy, 0.075, 0.09)
-    elif kind == "crown":
-        d.polygon(pts([(0.20, 0.70), (0.20, 0.36), (0.35, 0.52), (0.5, 0.26), (0.65, 0.52),
-                       (0.80, 0.36), (0.80, 0.70)]), fill=255)
-        d.rectangle([0.20 * n, 0.73 * n, 0.80 * n, 0.79 * n], fill=255)
-        for cx, cy in ((0.20, 0.34), (0.5, 0.24), (0.80, 0.34)):
-            disc(cx, cy, 0.045)
-    elif kind == "shout":
-        # Sound spreading from a horn's mouth.
-        d.polygon(pts([(0.16, 0.44), (0.32, 0.34), (0.32, 0.66), (0.16, 0.56)]), fill=255)
-        w = max(1, int(n * 0.055))
-        for r in (0.16, 0.28, 0.40):
-            d.arc([(0.30 - r) * n, (0.5 - r) * n, (0.30 + r) * n, (0.5 + r) * n],
-                  -48, 48, fill=255, width=w)
-    elif kind == "sword":
-        d.polygon(pts([(0.5, 0.14), (0.565, 0.25), (0.565, 0.62), (0.435, 0.62),
-                       (0.435, 0.25)]), fill=255)
-        d.rectangle([0.31 * n, 0.62 * n, 0.69 * n, 0.68 * n], fill=255)
-        d.rectangle([0.47 * n, 0.68 * n, 0.53 * n, 0.80 * n], fill=255)
-        disc(0.5, 0.84, 0.045)
-    elif kind == "question":
-        f = rp.get_font(n * 0.62, bold=True)
-        d.text((n / 2, n * 0.54), "?", font=f, fill=255, anchor="mm")
-    elif kind == "book":
-        # An open book, its pages tilted toward the spine, a few lines on each.
-        d.polygon(pts([(0.12, 0.30), (0.47, 0.37), (0.47, 0.78), (0.12, 0.71)]), fill=255)
-        d.polygon(pts([(0.88, 0.30), (0.53, 0.37), (0.53, 0.78), (0.88, 0.71)]), fill=255)
-        w = max(1, int(n * 0.025))
-        for y in (0.46, 0.55, 0.64):
-            d.line(pts([(0.19, y - 0.005), (0.41, y + 0.025)]), fill=0, width=w)
-            d.line(pts([(0.59, y + 0.025), (0.81, y - 0.005)]), fill=0, width=w)
-    elif kind == "feather":
-        # A feather laid on the diagonal, its quill cut out of it.
-        t = np.linspace(0, 1, 40)
-        ax, ay = 0.20 + 0.62 * t, 0.82 - 0.64 * t
-        nx, ny = 0.717, 0.697
-        half = 0.145 * np.sin(np.pi * t) ** 0.8
-        top = list(zip(ax + nx * half, ay + ny * half))
-        low = list(zip(ax - nx * half, ay - ny * half))
-        d.polygon(pts(top + low[::-1]), fill=255)
-        d.line(pts([(0.12, 0.90), (0.76, 0.24)]), fill=0, width=max(1, int(n * 0.03)))
-        d.line(pts([(0.12, 0.90), (0.30, 0.72)]), fill=255, width=max(1, int(n * 0.03)))
-    elif kind == "cross":
-        d.rectangle([0.41 * n, 0.16 * n, 0.59 * n, 0.84 * n], fill=255)
-        d.rectangle([0.16 * n, 0.41 * n, 0.84 * n, 0.59 * n], fill=255)
-        for cx, cy in ((0.5, 0.16), (0.5, 0.84), (0.16, 0.5), (0.84, 0.5)):
-            disc(cx, cy, 0.05)
-    elif kind == "snowflake":
-        w = max(1, int(n * 0.05))
-        for i in range(6):
-            a = i * np.pi / 3
-            ux, uy = np.cos(a), np.sin(a)
-            d.line(pts([(0.5, 0.5), (0.5 + 0.38 * ux, 0.5 + 0.38 * uy)]), fill=255, width=w)
-            for dist, size in ((0.22, 0.12), (0.31, 0.08)):
-                for side in (-1, 1):
-                    b = a + side * np.pi / 4
-                    px, py = 0.5 + dist * ux, 0.5 + dist * uy
-                    d.line(pts([(px, py), (px + size * np.cos(b), py + size * np.sin(b))]),
-                           fill=255, width=w)
-        disc(0.5, 0.5, 0.06)
-    elif kind == "flask":
-        # A round flask with its cork and the line the liquid stands at, and a
-        # drop to one side.
-        d.rectangle([0.43 * n, 0.20 * n, 0.57 * n, 0.44 * n], fill=255)
-        d.rectangle([0.39 * n, 0.15 * n, 0.61 * n, 0.22 * n], fill=255)
-        disc(0.5, 0.63, 0.25)
-        d.line(pts([(0.27, 0.60), (0.73, 0.60)]), fill=0, width=max(1, int(n * 0.03)))
-        disc(0.84, 0.30, 0.04, 0.055)
-    elif kind == "map":
-        d.polygon(pts([(0.12, 0.25), (0.37, 0.20), (0.63, 0.27), (0.88, 0.21), (0.88, 0.75),
-                       (0.63, 0.81), (0.37, 0.74), (0.12, 0.80)]), fill=255)
-        w = max(1, int(n * 0.025))
-        d.line(pts([(0.37, 0.20), (0.37, 0.74)]), fill=0, width=w)
-        d.line(pts([(0.63, 0.27), (0.63, 0.81)]), fill=0, width=w)
-    elif kind == "mask":
-        disc(0.5, 0.5, 0.34, 0.27)
-        disc(0.37, 0.46, 0.085, 0.045, fill=0)
-        disc(0.63, 0.46, 0.085, 0.045, fill=0)
-        d.line(pts([(0.40, 0.64), (0.5, 0.67), (0.60, 0.64)]), fill=0, width=max(1, int(n * 0.03)))
-    elif kind == "clock":
-        w = max(1, int(n * 0.06))
-        d.ellipse([0.16 * n, 0.16 * n, 0.84 * n, 0.84 * n], outline=255, width=w)
-        d.line(pts([(0.5, 0.5), (0.5, 0.27)]), fill=255, width=w)
-        d.line(pts([(0.5, 0.5), (0.65, 0.58)]), fill=255, width=w)
-        disc(0.5, 0.5, 0.05)
-    elif kind == "note":
-        d.rectangle([0.22 * n, 0.14 * n, 0.78 * n, 0.86 * n], fill=255)
-        for y in (0.30, 0.42, 0.54, 0.66):
-            d.line(pts([(0.30, y), (0.70, y)]), fill=0, width=max(1, int(n * 0.03)))
-    elif kind == "eye":
-        xs = np.linspace(0.10, 0.90, 30)
-        lid = 0.24 * (1 - ((xs - 0.5) / 0.4) ** 2)
-        d.polygon(pts(list(zip(xs, 0.5 - lid)) + list(zip(xs[::-1], 0.5 + lid[::-1]))), fill=255)
-        disc(0.5, 0.5, 0.14, fill=0)
-        disc(0.5, 0.5, 0.065)
-    elif kind == "head":
-        disc(0.5, 0.36, 0.17)
-        d.ellipse([0.20 * n, 0.60 * n, 0.80 * n, 1.08 * n], fill=255)
-    elif kind == "spyglass":
-        w = max(1, int(n * 0.07))
-        d.ellipse([0.18 * n, 0.18 * n, 0.62 * n, 0.62 * n], outline=255, width=w)
-        d.line(pts([(0.58, 0.58), (0.82, 0.82)]), fill=255, width=int(w * 1.4))
-    elif kind == "ankh":
-        # A looped cross: life given back.
-        w = max(1, int(n * 0.085))
-        d.ellipse([0.37 * n, 0.12 * n, 0.63 * n, 0.44 * n], outline=255, width=w)
-        d.rectangle([0.455 * n, 0.42 * n, 0.545 * n, 0.86 * n], fill=255)
-        d.rectangle([0.25 * n, 0.47 * n, 0.75 * n, 0.56 * n], fill=255)
-    elif kind == "drop":
-        # A drop of water, a glint cut out of it.
-        d.polygon(pts([(0.5, 0.12), (0.71, 0.52), (0.29, 0.52)]), fill=255)
-        disc(0.5, 0.60, 0.225)
-        d.arc([0.36 * n, 0.46 * n, 0.64 * n, 0.74 * n], 100, 170, fill=0, width=max(1, int(n * 0.035)))
-    elif kind == "leaf":
-        # A leaf on the diagonal, its midrib cut out of it: a herb for a cure.
-        t = np.linspace(0, 1, 40)
-        ax, ay = 0.22 + 0.58 * t, 0.80 - 0.60 * t
-        nx, ny = 0.72, 0.69
-        half = 0.20 * np.sin(np.pi * t) ** 0.7 * (1 - 0.35 * t)
-        top = list(zip(ax + nx * half, ay + ny * half))
-        low = list(zip(ax - nx * half, ay - ny * half))
-        d.polygon(pts(top + low[::-1]), fill=255)
-        d.line(pts([(0.14, 0.88), (0.74, 0.26)]), fill=0, width=max(1, int(n * 0.03)))
-        d.line(pts([(0.14, 0.88), (0.26, 0.76)]), fill=255, width=max(1, int(n * 0.035)))
-    elif kind == "gift":
-        # A box tied with a ribbon and a bow.
-        d.rectangle([0.20 * n, 0.44 * n, 0.80 * n, 0.84 * n], fill=255)
-        d.rectangle([0.16 * n, 0.34 * n, 0.84 * n, 0.44 * n], fill=255)
-        w = max(1, int(n * 0.035))
-        d.line(pts([(0.5, 0.34), (0.5, 0.84)]), fill=0, width=w)
-        d.line(pts([(0.16, 0.445), (0.84, 0.445)]), fill=0, width=w)
-        disc(0.41, 0.25, 0.085, 0.07)
-        disc(0.59, 0.25, 0.085, 0.07)
-    elif kind == "letter":
-        # A sealed envelope.
-        d.rectangle([0.14 * n, 0.28 * n, 0.86 * n, 0.74 * n], fill=255)
-        w = max(1, int(n * 0.03))
-        d.line(pts([(0.14, 0.28), (0.5, 0.56), (0.86, 0.28)]), fill=0, width=w)
-        disc(0.5, 0.56, 0.05, fill=0)
-    elif kind == "heart":
-        disc(0.38, 0.38, 0.17)
-        disc(0.62, 0.38, 0.17)
-        d.polygon(pts([(0.225, 0.45), (0.775, 0.45), (0.5, 0.82)]), fill=255)
-    return m
-
-
-# Each icon file id the states hand back, and its emblem. The options window
-# names the icons it takes from the client by file, and those are here too.
-EMBLEMS = {
-    135932: "arcane",    # Arcane Intellect
-    135987: "sun",       # Power Word: Fortitude
-    135898: "flame",     # Divine Spirit
-    136121: "moon",      # Shadow Protection
-    136078: "paw",       # Mark of the Wild
-    135995: "crown",     # Blessing of Kings
-    132333: "shout",     # Battle Shout
-    135906: "sword",     # Blessing of Might
-    134400: "question",  # the client's unknown-spell icon
-    135970: "book",      # Blessing of Wisdom
-    135969: "feather",   # Blessing of Salvation
-    135944: "cross",     # Blessing of Light
-    135843: "snowflake",  # Frost Armor
-    132273: "flask",     # a rogue's poison
-    135955: "ankh",      # Resurrection
-    136067: "leaf",      # Cure Poison
-    132794: "drop",      # Conjure Water
-    134141: "gift",      # a gift
-    134327: "note",      # You Only Had to Ask
-    135946: "flame",     # All Walks of Life
-    133471: "letter",    # Thank You, Everyone
-    135453: "heart",     # Old Acquaintance
-    135908: "crown",     # A Hundred Thank-Yous
-    135949: "leaf",      # A Clean Bill of Health
-    134376: "clock",     # Quick to Thank
-    135941: "sun",       # Nobody Left Out
-    133743: "book",      # A Week Without a Debt
-    "INV_Misc_Map_01": "map",                # Home
-    "Ability_Vanish": "mask",                # People
-    "INV_Misc_PocketWatch_01": "clock",      # Top-ups and favours
-    "INV_Misc_Note_01": "note",              # Words and emotes
-    "Spell_Holy_MindVision": "eye",          # Look
-    "INV_Misc_Head_Human_01": "head",        # Profiles
-    "INV_Misc_Spyglass_03": "spyglass",      # Diagnostics
-    "UI-Searchbox-Icon": "spyglass",         # the sidebar's search box
-}
-
-# The colours each spell's tile is drawn in, dark and light, where the
-# renderers have none for the icon; the window's pages share one tile colour.
-TILES = {
-    135970: ((0.08, 0.14, 0.42), (0.55, 0.82, 1.00)),
-    135995: ((0.30, 0.10, 0.36), (1.00, 0.84, 0.38)),
-    135906: ((0.36, 0.08, 0.06), (1.00, 0.58, 0.36)),
-    135969: ((0.16, 0.18, 0.36), (1.00, 0.98, 0.84)),
-    135944: ((0.34, 0.24, 0.05), (1.00, 0.95, 0.60)),
-    135987: ((0.30, 0.20, 0.05), (1.00, 0.90, 0.55)),
-    135843: ((0.04, 0.16, 0.36), (0.72, 0.96, 1.00)),
-    132273: ((0.04, 0.20, 0.07), (0.62, 1.00, 0.42)),
-    135955: ((0.30, 0.26, 0.10), (1.00, 0.95, 0.60)),
-    136067: ((0.05, 0.22, 0.10), (0.66, 1.00, 0.52)),
-    132794: ((0.06, 0.16, 0.36), (0.62, 0.86, 1.00)),
-}
-PAGE_TILE = ((0.16, 0.15, 0.24), (0.84, 0.76, 0.62))
-for _file, _tile in TILES.items():
-    rp.SPELL_ICONS.setdefault(_file, (str(_file),) + _tile)
-
-
-def emblem_tile(file, w, h):
-    """render_prompt.icon_tile's replacement: the same tile, the same colours,
-    a painted emblem where the initials were."""
-    _, dark, light = rp.SPELL_ICONS.get(file, (None, (0.25, 0.25, 0.25), (0.8, 0.8, 0.8)))
-    kind = EMBLEMS.get(file)
-    n = max(8, max(w, h) * 4)
-    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
-    dist = np.sqrt((xx - 0.5) ** 2 + (yy - 0.46) ** 2)
-    t = np.clip(1 - dist * 1.9, 0, 1)[..., None] ** 1.3
-    dark, light = np.array(dark, np.float32), np.array(light, np.float32)
-    rgb = dark * (1 - t) + (light * 0.55 + dark * 0.45) * t
-    if kind:
-        mask = _emblem(kind, n)
-        glow = np.asarray(mask.filter(ImageFilter.GaussianBlur(n * 0.06)), np.float32)[..., None]
-        core = np.asarray(mask, np.float32)[..., None] / 255
-        rgb = rgb + (glow / 255) * light * 0.9
-        rgb = rgb * (1 - core) + (light * 0.35 + 0.65) * core
-    img = Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
-    img = img.resize((max(1, w), max(1, h)), Image.LANCZOS)
-    return np.asarray(img).astype(np.float32) / 255
-
+# addon). Four are not kept there yet, and a painting stands in for each
+# (tools/icons/painted, through tools/gemini.py) until the game's own is put
+# beside the others under the same name.
 
 # Each icon the pictures draw, by the file id a state hands back or the name
 # the options window asks for, and its file in tools/icons.
@@ -1806,6 +1443,10 @@ ICON_FILES = {
     135944: "spell_holy_prayerofmendingtga",  # Blessing of Light
     135843: "spell_frost_frostarmor02",       # Frost Armor
     132273: "ability_poisons",                # a rogue's poison
+    # The names of these three from ManifestInterfaceData, Forever 1.60.1.71542.
+    135955: "spell_holy_resurrection",        # Resurrection
+    136067: "spell_nature_nullifypoison",     # Cure Poison
+    132794: "inv_drink_07",                   # Conjure Water
 }
 # The prompt cuts an icon's baked border off (SetTexCoord 0.08 to 0.92).
 ICON_CROP = 0.08
@@ -1813,16 +1454,24 @@ ICON_CROP = 0.08
 
 def icon_file(file):
     name = ICON_FILES.get(file) if not isinstance(file, str) else file.lower()
-    path = name and os.path.join(ICON_DIR, name + ".jpg")
-    return path if path and os.path.exists(path) else None
+    for folder in (ICON_DIR, os.path.join(ICON_DIR, "painted")) if name else ():
+        path = os.path.join(folder, name + ".jpg")
+        if os.path.exists(path):
+            return path
+    return None
 
 
 def game_tile(file, w, h):
-    """The game's own icon where tools/icons keeps it, cut as the prompt cuts
-    it; the painted emblem where it does not."""
+    """The game's own icon, or the painting that stands in for it, cut as the
+    prompt cuts it. One with neither would be a blank square on a store page,
+    which reads as a missing texture."""
     path = icon_file(file)
     if not path:
-        return emblem_tile(file, w, h)
+        # The window asks for those of every section, the ones below the fold
+        # too: build_options holds it to the ones in sight.
+        if not isinstance(file, str):
+            problem("no icon for %s in tools/icons" % file)
+        return np.full((max(1, h), max(1, w), 3), 0.2, np.float32)
     img = Image.open(path).convert("RGB")
     iw, ih = img.size
     img = img.crop((ICON_CROP * iw, ICON_CROP * ih, (1 - ICON_CROP) * iw, (1 - ICON_CROP) * ih))
@@ -1832,138 +1481,81 @@ def game_tile(file, w, h):
 
 rp.icon_tile = game_tile
 
-# The options window takes its page icons from the client's own files, and
-# draws them as tiles in a colour made from the file's name. Here they are the
-# window's pages' emblems in one colour, so the sidebar reads as a set; the
-# search box's magnifier too, which is a file of its own.
-_icon_colours = ro.icon_colours
+# The search box's magnifier, one of the client's small pieces of interface art,
+# is drawn plainly, as render_options draws its ticks and arrows.
 _standin = ro.standin
 
 
-def _page_colours(name):
-    return PAGE_TILE if name in EMBLEMS else _icon_colours(name)
-
-
 def _page_art(file, w, h):
-    base = file.replace("/", "\\").rsplit("\\", 1)[-1]
-    if "searchbox" in base.lower():
-        return ro.icon_art("UI-Searchbox-Icon", w, h)
-    return _standin(file, w, h)
+    if "searchbox" not in file.lower():
+        return _standin(file, w, h)
+    k = 4
+    img = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    line = max(2, int(w * k * 0.12))
+    d.ellipse([w * k * 0.10, h * k * 0.10, w * k * 0.66, h * k * 0.66], outline=(200, 190, 160, 255), width=line)
+    d.line([(w * k * 0.60, h * k * 0.60), (w * k * 0.88, h * k * 0.88)], fill=(200, 190, 160, 255), width=line)
+    return np.asarray(img.resize((max(1, w), max(1, h)), Image.LANCZOS)).astype(np.float32) / 255
 
 
-ro.icon_colours = _page_colours
 ro.standin = _page_art
 
 
-# ---------------------------------------------------------------- the world
+# ---------------------------------------------------------------- the ground
 
-def ridge(w, base, amp, seed, octaves=5, rough=0.55):
-    """A skyline across the picture, as fractions of its height from the top."""
-    rng = np.random.default_rng(seed)
-    x = np.linspace(0, 1, w)
-    h = np.zeros(w)
-    scale = 1.0
-    for o in range(octaves):
-        n = 3 * 2 ** o + 1
-        pts = rng.uniform(-1, 1, n)
-        h += np.interp(x, np.linspace(0, 1, n), pts) * scale
-        scale *= rough
-    return base - amp * h / 1.6
+# The scenes behind the pictures, painted (tools/backdrops, through
+# tools/gemini.py): a priest buffing somebody on a village road, an inn at
+# night, a camp at dusk. Each has its light on the right and its left half
+# dark, where the words go. The looks, the languages, the palette and the
+# animated ones stand on one plain dark tone instead, so what is compared
+# there is the only colour on them.
+SCENE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backdrops")
+PLAIN = (0.052, 0.054, 0.076)
+# The captions' colours: the words, the quieter line under them, the numbers.
+WORDS, QUIET, GOLD = (240, 236, 228), (206, 200, 210), (255, 209, 64)
 
 
-def world(w, h, seed=11, sun=(0.72, 0.50)):
-    """A dusk over hills, painted: a sky warming to the horizon, a low sun, four
-    ranges of hills fading into the haze, pines on the near ridge and a few
-    fireflies, softly out of focus the way the world is behind a UI you are
-    reading. Dark enough at the top and bottom for a dark panel to sit on, and
-    in the same family of colours for every picture so they read as a set."""
-    rng = np.random.default_rng(seed)
-    y = np.linspace(0, 1, h, dtype=np.float32)[:, None]
-    x = np.linspace(0, 1, w, dtype=np.float32)[None, :]
-    stops = [(0.00, (0.05, 0.07, 0.15)), (0.28, (0.13, 0.15, 0.30)),
-             (0.44, (0.40, 0.30, 0.42)), (0.54, (0.86, 0.55, 0.38)),
-             (0.62, (0.98, 0.76, 0.48))]
-    pos = [s[0] for s in stops]
-    sky = np.stack([np.interp(y[:, 0], pos, [s[1][c] for s in stops]) for c in range(3)],
-                   axis=-1)[:, None, :].repeat(w, axis=1).astype(np.float32)
-    aspect = w / h
-    d2 = ((x - sun[0]) * aspect) ** 2 + (y - sun[1]) ** 2
-    sky += np.exp(-d2 / 0.004)[..., None] * np.array([1.0, 0.85, 0.60], np.float32) * 0.9
-    sky += np.exp(-d2 / 0.08)[..., None] * np.array([0.55, 0.30, 0.15], np.float32) * 0.45
-    img = sky
-
-    ranges = [
-        # base, amplitude, colour, haze
-        (0.585, 0.050, (0.47, 0.36, 0.48), 0.55),
-        (0.655, 0.060, (0.28, 0.23, 0.33), 0.35),
-        (0.735, 0.055, (0.14, 0.14, 0.20), 0.18),
-        (0.850, 0.040, (0.05, 0.07, 0.09), 0.05),
-    ]
-    sun_row = np.exp(-((x - sun[0]) * aspect) ** 2 / 0.35)[0]
-    for i, (base, amp, colour, haze) in enumerate(ranges):
-        top = ridge(w, base, amp, seed + 17 * i)
-        layer = np.zeros((h, w), np.float32)
-        rows = np.arange(h, dtype=np.float32)[:, None] / h
-        layer[:] = np.clip((rows - top[None, :]) * h / 1.5, 0, 1)
-        if i == 2:
-            # Pines along the near-middle ridge, which is what makes it a
-            # place rather than a gradient.
-            trees = Image.new("L", (w, h), 0)
-            d = ImageDraw.Draw(trees)
-            n = int(w / 26)
-            for _ in range(n):
-                tx = rng.uniform(0, w)
-                ty = np.interp(tx, np.arange(w), top) * h + 2
-                th = rng.uniform(0.018, 0.05) * h
-                tw = th * rng.uniform(0.28, 0.36)
-                d.polygon([(tx, ty - th), (tx - tw, ty + 2), (tx + tw, ty + 2)], fill=255)
-            layer = np.maximum(layer, np.asarray(trees, np.float32) / 255)
-        c = np.array(colour, np.float32)
-        # Lit from the sun's side along its top edge, and darker further down.
-        depth = np.clip((y - top[None, :].astype(np.float32)) * 4, 0, 1)
-        shade = c * (1 - 0.35 * depth[..., None])
-        rim = (np.clip(1 - (y - top[None, :]) * h / (0.01 * h), 0, 1) * sun_row[None, :]
-               * (1 - i / 4))[..., None] * np.array([0.35, 0.20, 0.10], np.float32)
-        shade = shade + rim * (layer[..., None] > 0)
-        img = img * (1 - layer[..., None]) + shade * layer[..., None]
-        # Haze in front of the further ranges, strongest near the horizon.
-        mist = np.exp(-((y - base) / 0.03) ** 2) * haze * 0.35
-        img = img + (mist[..., None] * np.array([0.90, 0.62, 0.45], np.float32)) * (1 - i / 4)
-
-    im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
-    im = im.filter(ImageFilter.GaussianBlur(w / 900))
-    img = np.asarray(im).astype(np.float32) / 255
-
-    # Fireflies over the dark foreground, blurred into points of light.
-    flies = Image.new("L", (w, h), 0)
-    d = ImageDraw.Draw(flies)
-    for _ in range(26):
-        fx, fy = rng.uniform(0, w), rng.uniform(0.74, 0.98) * h
-        r = rng.uniform(0.0015, 0.004) * w
-        d.ellipse((fx - r, fy - r, fx + r, fy + r), fill=int(rng.uniform(90, 220)))
-    flies = np.asarray(flies.filter(ImageFilter.GaussianBlur(w / 700)), np.float32) / 255
-    img = img + flies[..., None] * np.array([1.0, 0.85, 0.45], np.float32) * 0.8
-
-    # A vignette, so the corners fall away and the eye stays on the middle.
-    v = ((x - 0.5) * 1.1) ** 2 + ((y - 0.5) * 1.3) ** 2
-    img = img * (1 - np.clip(v, 0, 1)[..., None] * 0.55)
-    return img.astype(np.float32)
+def ground(w, h, scene, mean, words, flat):
+    """The board's ground, `w` by `h`: a scene cut to cover it and darkened to
+    `mean`, or the plain tone. `words`: the captions stand on the left, so the
+    left is darkened over the whole height, from black at 0.72 at the edge to
+    nothing at three fifths of the width. One slope and no box: a box behind
+    each caption showed its edges."""
+    y = np.linspace(-0.5, 0.5, h, dtype=np.float32)[:, None]
+    x = np.linspace(-0.5, 0.5, w, dtype=np.float32)[None, :]
+    if scene:
+        im = Image.open(os.path.join(SCENE_DIR, scene + ".jpg")).convert("RGB")
+        k = max(w / im.width, h / im.height)
+        im = im.resize((int(np.ceil(im.width * k)), int(np.ceil(im.height * k))), Image.LANCZOS)
+        # From the right, where the light is: a tall board keeps it.
+        left, top = im.width - w, (im.height - h) // 2
+        rgb = np.asarray(im.crop((left, top, left + w, top + h)), np.float32) / 255
+        rgb = rgb * min(1, mean / float(rgb.mean()))
+    else:
+        rgb = np.zeros((h, w, 3), np.float32) + np.array(PLAIN, np.float32)
+        if flat:
+            return rgb
+        rgb = rgb * (1.5 - 1.6 * np.clip(x ** 2 + y ** 2, 0, 0.5))[..., None]
+    rgb = rgb * (1 - np.clip(x ** 2 * 1.1 + y ** 2 * 1.3, 0, 1) * 0.7)[..., None]
+    if words:
+        rgb = rgb * (1 - 0.72 * np.clip(1 - (x + 0.5) / 0.6, 0, 1))[..., None]
+    return rgb
 
 
 class Board:
-    """One listing picture: the world, the UI laid over it, then captions."""
+    """One listing picture: the ground, the UI laid over it, then captions."""
 
-    # The world behind a board is the same for the same size, seed and sun:
-    # an animated picture has twenty boards of one world.
-    _worlds = {}
+    # The ground is the same for the same size and scene: an animated picture
+    # has twenty boards of one.
+    _grounds = {}
 
-    def __init__(self, height, seed=11, sun=(0.72, 0.50), width=None):
+    def __init__(self, height, scene=None, mean=0.18, words=True, width=None, flat=False):
         self.w, self.h = int(width or WIDTH), int(height)
-        key = (self.w, self.h, seed, sun)
-        if key not in Board._worlds:
-            Board._worlds.clear()
-            Board._worlds[key] = world(self.w * SS, self.h * SS, seed, sun)
-        self.rgb = Board._worlds[key].copy()
+        key = (self.w, self.h, scene, mean, words, flat)
+        if key not in Board._grounds:
+            Board._grounds.clear()
+            Board._grounds[key] = ground(self.w * SS, self.h * SS, scene, mean, words and bool(scene), flat)
+        self.rgb = Board._grounds[key].copy()
         self.texts = []
 
     def place(self, layer, x, y):
@@ -1983,25 +1575,7 @@ class Board:
         w, h = layer.size
         self.place(layer, cx - w / 2, cy - h / 2)
 
-    def shade(self, x0, y0, x1, y1, strength=0.45, cap=0.26):
-        """Darken a soft-edged band so a caption reads over the bright sky.
-
-        An even darkening was not enough where the horizon's glow crosses the
-        band: a caption over it measured 3.4:1 against 12:1 for the rest. So
-        on top of it, nothing inside the band is left brighter than `cap` in
-        any channel, which pulls the glow down to the sky's level and leaves
-        the already-dark sky as it was."""
-        mask = Image.new("L", (self.w * SS, self.h * SS), 0)
-        ImageDraw.Draw(mask).rounded_rectangle(
-            [x0 * SS, y0 * SS, x1 * SS, y1 * SS], radius=18 * SS, fill=255)
-        mask = mask.filter(ImageFilter.GaussianBlur(22 * SS))
-        m = np.asarray(mask, np.float32)[..., None] / 255
-        self.rgb *= 1 - m * strength
-        peak = self.rgb.max(axis=2, keepdims=True)
-        limit = np.minimum(1, cap / np.maximum(peak, 1e-6))
-        self.rgb *= 1 - m * (1 - limit)
-
-    def text(self, xy, text, size, bold=False, fill=(240, 236, 228), anchor="la"):
+    def text(self, xy, text, size, bold=False, fill=WORDS, anchor="la"):
         self.texts.append((xy, text, size, bold, fill, anchor))
 
     def image(self):
@@ -2010,7 +1584,7 @@ class Board:
         d = ImageDraw.Draw(im)
         for (x, y), text, size, bold, fill, anchor in self.texts:
             f = caption_face(text, size, bold)
-            # A soft shadow under every caption, so none depends on the sky
+            # A soft shadow under every caption, so none depends on the scene
             # behind it being dark.
             d.text((x + 1, y + 2), text, font=f, fill=(0, 0, 0), anchor=anchor)
             d.text((x, y), text, font=f, fill=fill, anchor=anchor)
@@ -2021,9 +1595,14 @@ def is_cjk(text):
     return any(0x2E80 <= ord(c) <= 0x9FFF or 0xAC00 <= ord(c) <= 0xD7AF for c in text)
 
 
+def cjk_faces(text, bold):
+    korean = any(0xAC00 <= ord(c) <= 0xD7AF for c in text)
+    return ([CJK_OWN["koKR"][1 if bold else 0]] if korean else []) + (CJK_BOLD if bold else CJK_REGULAR)
+
+
 def caption_face(text, size, bold=False):
     if is_cjk(text):
-        for path in (CJK_BOLD if bold else CJK_REGULAR):
+        for path in cjk_faces(text, bold):
             if os.path.exists(path):
                 return ImageFont.truetype(path, size)
     return fonts.face("bold" if bold else "regular", size)
@@ -2032,7 +1611,7 @@ def caption_face(text, size, bold=False):
 def caption_path(text, bold=False):
     """The file caption_face would open for `text`, for the glyph check."""
     if is_cjk(text):
-        for path in (CJK_BOLD if bold else CJK_REGULAR):
+        for path in cjk_faces(text, bold):
             if os.path.exists(path):
                 return path
         return None
@@ -2073,9 +1652,8 @@ class Film:
 
 
 def heading(board, title, sub):
-    board.shade(20, 12, 20 + 760, 112, 0.35)
-    board.text((56, 44), title, 34, bold=True)
-    board.text((58, 90), sub, 19, fill=(214, 206, 214))
+    board.text((56, 36), title, 38, bold=True)
+    board.text((58, 86), sub, 21, fill=QUIET)
 
 
 # ---------------------------------------------------------------- pictures
@@ -2083,16 +1661,11 @@ def heading(board, title, sub):
 # Each reason's state, the person it puts on top, and the caption beside it --
 # in the order the addon ranks them, which is the order the captions give.
 REASONS = [
-    ("shot-target", "Bram Cinderfell", "target", "Your target",
-     "Whoever you have selected, if they are missing your buff."),
-    ("shot-owed", "Mort Defrette", "owed", "Buffed you",
-     "Somebody who buffed you first: a favour to return."),
-    ("shot-asked", "Maribel Quickwater", "asked", "Asked for it",
-     "Somebody who asked for your buff in chat, if you turn it on."),
-    ("shot-group", "Oskar Fenwick", "group", "In your group",
-     "A party or raid member who is missing it."),
-    ("shot-nearby", "Sable Harrow", "nearby", "Passing by",
-     "A stranger close enough to buff, missing yours."),
+    ("shot-target", "Bram Cinderfell", "target", "Your target", "Whoever you have selected."),
+    ("shot-favour", "Mort Defrette", "owed", "Buffed you", "They buffed you first."),
+    ("shot-asked", "Maribel Quickwater", "asked", "Asked for it", "They asked in chat. Off until you switch it on."),
+    ("shot-group", "Oskar Fenwick", "group", "In your group", "In your party or raid."),
+    ("shot-nearby", "Sable Harrow", "nearby", "Passing by", "A stranger missing your buff."),
 ]
 # More than buffs: the state, who it puts on top and why, what the entry has
 # to be (ShotKind), the words the prompt has to carry, and the caption.
@@ -2112,7 +1685,7 @@ MORE = [
 # An animated picture's frames: the favour waiting, held, then the landing at
 # these moments, the last held.
 FILM_TIMES = tuple(round(0.04 * i, 2) for i in range(21))
-FILM_WAIT, FILM_HOLD = 900, 1100
+FILM_WAIT, FILM_PRESS, FILM_HOLD = 1200, 120, 1800
 
 # The landing: the favour returned, the cast confirmed, at the frame where it
 # reads best (the rings off the icon spread into two, the wave of light
@@ -2129,7 +1702,7 @@ LANDED_WORDS = ["buffed Mort Defrette", "favour returned"]
 # your buff landing on them. A picture of the landing alone showed what
 # happens after the press and never the press. Each step is the title and the
 # line beside it; the first and last are held to the words the prompt has to
-# be saying, and must not say, like the film strip's rows.
+# be saying, and the words it must not.
 HERO_BEFORE = ("shot-moment-arrival", 0.60)
 HERO_KEY = "F"
 HERO_STEPS = [
@@ -2137,66 +1710,40 @@ HERO_STEPS = [
      ["Mort Defrette", "buffed you"], ["buffed Mort", "could not buff"]),
     ("Click it, or press your key", "One press casts it and hands your target back.",
      None, None),
-    ("They have yours back", "The game confirms it. You are even.",
+    ("They have yours back", "You are even.",
      LANDED_WORDS, ["buffed you", "could not buff"]),
 ]
 
-# The film strip: one favour, three moments, four frames of each. A row is the
-# state, the title and caption it carries, and the two lines the prompt has to
-# be saying -- and the words it must not, which would make the row's title
-# untrue. The frames are the renderer's, taken at these times (--at).
-MOMENT_TIMES = (0.05, 0.15, 0.30, 0.60)
-MOMENTS = [
-    ("shot-moment-arrival", "They buffed you",
-     "Light runs along the edges, the icon's glow wakes.",
-     ["Mort Defrette", "buffed you"], ["buffed Mort", "could not buff"]),
-    ("shot-landed", "Your buff lands",
-     "Rings off the icon, a wave across the panel.",
-     LANDED_WORDS, ["buffed you", "could not buff"]),
-    ("shot-moment-refused", "The game refused it",
-     "The panel says why, in a few words.",
-     ["could not buff Mort Defrette", "Out of range."], ["buffed Mort", "confirmed"]),
-]
-
-# Who the translated pictures' list rows name, as PROMPT_STATES' shot-list puts
-# them there.
-LIST_ROWS = ["Mira Holt", "Tam Rook", "Rowan Lark"]
-
-# The looks the Look tab offers, each with the name and the few words its
-# card gives it: Glass, the default, first and on its own at the top of the
-# board, then the others, two to a row.
-LOOKS = [
-    ("glass", "Glass", "dark glass in gilt rails, a gryphon at each end"),
-    ("framed", "Framed", "a riveted steel frame round dark glass"),
-    ("toast", "Toast", "warm banner, gilded medallion"),
-    ("arcane", "Arcane", "smoked glass, a rim lit by the reason"),
-    ("minimal", "Minimal", "a thin rim, a soft pane, one fine line"),
-    ("ghost", "Ghost", "a pane of smoked glass, a thin rim"),
-    ("hairline", "Hairline", "a framed icon and one fine line"),
-    ("pill", "Pill", "a rounded pane, a pale rim"),
-    ("slate", "Slate", "a dark pane in a steel edge"),
-    ("outline", "Outline", "a clean dark bar in a black outline"),
-    ("luxe", "Luxe", "slim dark card, a spine in the reason colour"),
-    ("ribbon", "Ribbon", "a crimson ribbon and a gold medallion"),
-    ("letter", "Letter", "parchment and a red wax seal"),
-    ("warchief", "Warchief", "black iron and tusks, the Horde's crest"),
-    ("gearworks", "Gearworks", "riveted brass, a pressure gauge and cogs"),
-    ("frost", "Frost Mage", "glacial ice, a frozen ring and icicles"),
-    ("firemage", "Fire Mage", "bronze and embers, a molten gem"),
-    ("archmage", "Arcane Mage", "a violet crystal, six arcane charges"),
-    ("fel", "Warlock", "felsteel and fel fire, a summoning circle"),
-    ("wild", "Druid", "living wood, a wreath and a moonwell"),
-    ("lightbringer", "Paladin", "gold and enamel, a sun of the Light"),
-    ("stormcaller", "Shaman", "a totem, stone and the four elements"),
-    ("ebon", "Death Knight", "a runeblade of saronite, a skull"),
-    ("leather", "Hunter", "tooled hide, a brass ring and feathers"),
-    ("forge", "Warrior", "forged iron, a riveted band"),
-    ("priest", "Priest", "ivory and gold, a halo round the icon"),
-    ("rogue", "Rogue", "black leather and brass, a poisoned blade"),
-    ("monk", "Monk", "red lacquer and jade, an endless knot"),
-    ("demonhunter", "Demon Hunter", "dark leather and fel steel"),
-    ("evoker", "Evoker", "scaled bronze, a dragon round the icon"),
-]
+# The looks, each under the name its card gives it, and the class whose
+# colour a class look's name is written in.
+LOOK_NAMES = {
+    "glass": "Glass", "framed": "Framed", "toast": "Toast", "arcane": "Arcane", "minimal": "Minimal",
+    "ghost": "Ghost", "hairline": "Hairline", "pill": "Pill", "slate": "Slate", "outline": "Outline",
+    "luxe": "Luxe", "ribbon": "Ribbon", "letter": "Letter", "warchief": "Warchief", "gearworks": "Gearworks",
+    "frost": "Frost Mage", "firemage": "Fire Mage", "archmage": "Arcane Mage", "fel": "Warlock", "wild": "Druid",
+    "lightbringer": "Paladin", "stormcaller": "Shaman", "ebon": "Death Knight", "leather": "Hunter",
+    "forge": "Warrior", "priest": "Priest", "rogue": "Rogue", "monk": "Monk", "demonhunter": "Demon Hunter",
+    "evoker": "Evoker",
+}
+LOOK_CLASS = {
+    "frost": "MAGE", "firemage": "MAGE", "archmage": "MAGE", "fel": "WARLOCK", "wild": "DRUID",
+    "lightbringer": "PALADIN", "stormcaller": "SHAMAN", "ebon": "DEATHKNIGHT", "leather": "HUNTER",
+    "forge": "WARRIOR", "priest": "PRIEST", "rogue": "ROGUE", "monk": "MONK", "demonhunter": "DEMONHUNTER",
+    "evoker": "EVOKER",
+}
+# Three pictures of them: eight that are nothing alike, one for every class,
+# the quiet ones. One strip of all thirty was a grey line in a gallery. Every
+# look is on one of them (main), and beside another of its own height.
+LOOKS_BEST = ["glass", "letter", "ribbon", "warchief", "gearworks", "frost", "wild", "lightbringer"]
+LOOKS_CLASS = ["frost", "firemage", "archmage", "fel", "priest", "wild", "rogue", "monk", "demonhunter",
+               "leather", "stormcaller", "evoker", "forge", "lightbringer", "ebon"]
+LOOKS_SIMPLE = ["framed", "toast", "arcane", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe"]
+# The game's class colours: ChrClasses, retail 12.1.7.71586 (wago.tools).
+CLASS_COLOURS = {
+    "WARRIOR": "c69b6d", "PALADIN": "f48cba", "HUNTER": "aad372", "ROGUE": "fff468", "PRIEST": "ffffff",
+    "SHAMAN": "0070dd", "MAGE": "3fc7eb", "WARLOCK": "8788ee", "DRUID": "ff7c0a",
+    "DEATHKNIGHT": "c41e3a", "MONK": "00ff98", "DEMONHUNTER": "a330c9", "EVOKER": "33937f",
+}
 
 
 # The list picture: who the addon puts on the panel and in the list, in order,
@@ -2221,30 +1768,13 @@ SELF_SHOTS = [
      "Arcane Intellect"),
 ]
 
-# The buff order the options picture shows, which the window's own Buff order
-# list has to stand in: Wisdom moved up one place.
-ORDER_KEYS = ["wisdom", "kings", "might"]
-
-# The tooltip picture: the two states, what each tooltip has to say and what
-# it must not, and the title and line under each. Short is the default and
-# says why and no more; Shift held opens the full one, which says what the
-# press and the clicks do.
-TIPS = [
-    ("shot-tip-short", "Short, the default",
-     "The name and the spell, why they are offered, and a hint.",
-     ["Mort Defrette", "Buffed you -- return the favour.", "Hold Shift for more"],
-     ["Click to cast", "Right-click"]),
-    ("shot-tip-full", "Hold Shift for the full one",
-     "What the press will do, and what each click does.",
-     ["Manners", "Mort Defrette", "Buffed you -- return the favour.", "Click to cast",
-      "Right-click to skip", "Shift-right-click"],
-     ["Hold Shift for more"]),
+# The options picture: what a new player sets, each by its label on Home, and
+# the words under the window.
+OPTION_RINGS = [
+    ("Who do you want to buff?", ("Pick who.", "Everyone near you, or only some.")),
+    ("Should your character talk?", ("Pick whether you speak.", "Silent until you say otherwise.")),
+    ("The prompt's key", ("Press the key you want.", "Then one press buffs whoever is shown.")),
 ]
-# The setting's four choices, by key, in the order the options list them, and
-# the two places: the caption names them from the options model, so it can
-# never list a choice the window does not offer.
-TIP_KEYS = ["short", "full", "shift", "off"]
-TIP_PLACES = ["beside", "game"]
 
 # The keys picture: the prompt on a key, the Manners macro on a bar, and on a
 # controller button. The bar's slots: the icon file (a real one from
@@ -2254,22 +1784,17 @@ TIP_PLACES = ["beside", "game"]
 # cast, which is what the slot shows in the game.
 BAR_SLOTS = [
     ("spell_frost_frostarmor02", "1", None, 0),
-    (None, "2", None, 0),
+    ("spell_holy_mindvision", "2", None, 0),
     ("MANNERS", "3", "Manners", 0.42),
-    ("inv_misc_map_01", "4", None, 0),
-    ("inv_misc_pocketwatch_01", "5", None, 0),
-    (None, "6", None, 0),
+    ("spell_shadow_antishadow", "4", None, 0),
+    (None, "5", None, 0),
+    ("ability_vanish", "6", None, 0),
 ]
+# The slot's words, the key's and the controller button's.
 KEY_COLUMNS = [
-    ("A key of your own",
-     ["Bind Buff the prompted player under",
-      "Options > Keybindings > Manners."]),
-    ("The same press on any action bar slot",
-     ["Drop the Manners macro on any slot of any bar.",
-      "The slot shows the spell a press would cast."]),
-    ("Or a controller button",
-     ["Bound like a key, with the game's own controller",
-      "support; the prompt shows the button's picture."]),
+    ("On any action bar slot", "Drop the Manners macro on it: it shows the spell a press would cast."),
+    ("On a key of your own", "Options > Keybindings > Manners, or on Home."),
+    ("On a controller button", "The prompt shows the button's own picture."),
 ]
 
 
@@ -2341,60 +1866,6 @@ def build_yourself(addon_dir, snaps):
         snaps[key] = snap
 
 
-def tip_said(tip):
-    """Every word a recorded tooltip shows, one line to a row."""
-    return "\n".join(rp.plain_text(line.get("text") or (line.get("left") or "") + "  " + (line.get("right") or ""))
-                     for line in tip.get("lines", []))
-
-
-def build_tips(addon_dir, snaps):
-    """The prompt with its tooltip up, Short and Full, each held to what its
-    caption says of it, and the setting's choices read from the options model
-    for the caption that names them."""
-    use_faces("enUS")
-    lua, R = prompt_states(addon_dir)
-    for key, _, _, words, never in TIPS:
-        snap, top = snap_of(R, lua, key)
-        if not snap:
-            continue
-        expect_top(key, top, "Mort Defrette", "owed")
-        texts = shown_texts(snap, PromptTree)
-        expect_names(key, texts, ["Mort Defrette"])
-        check_glyphs(key, texts)
-        got = shot_extras(lua)
-        hover, tip = got["hover"], got["tip"]
-        if not hover or not tip or tip.get("owner") != hover.get("id"):
-            problem("%s: the prompt has no tooltip up" % key)
-            continue
-        if tip.get("anchor") != "ANCHOR_NONE":
-            problem("%s: the tooltip is anchored %s; the picture sets it over the prompt, as "
-                    "Prompt/Button.lua PlaceTooltip does" % (key, tip.get("anchor")))
-        said = tip_said(tip)
-        for want in words:
-            if want not in said:
-                problem("%s: the tooltip no longer says %r, which the picture's caption rests on" % (key, want))
-        for gone in never:
-            if gone in said:
-                problem("%s: the tooltip says %r, which is not this tooltip" % (key, gone))
-        choices = rp.to_py(lua.globals().ShotTipChoices)
-        if not isinstance(choices, dict):
-            problem("%s: the options model has no Tooltip on the prompt control to name the choices from" % key)
-            continue
-        values, sorting = choices.get("values") or {}, choices.get("sorting") or []
-        if list(sorting) != TIP_KEYS or sorted(values) != sorted(TIP_KEYS):
-            problem("%s: the tooltip setting offers %s in the order %s, not %s" % (key, sorted(values), list(sorting), TIP_KEYS))
-        places = choices.get("positions") or {}
-        if sorted(places) != sorted(TIP_PLACES):
-            problem("%s: the tooltip's places are %s, not %s" % (key, sorted(places), TIP_PLACES))
-        # The caption's claim about the place: the option's own words.
-        if "clear of the prompt and its list" not in str(choices.get("positionsDesc") or ""):
-            problem("%s: the position's description no longer says the tooltip keeps clear of the prompt and its list" % key)
-        snap["shot"] = {"tip": tip, "hover": hover,
-                        "choices": [values[k] for k in TIP_KEYS if k in values],
-                        "places": [places[k] for k in TIP_PLACES if k in places]}
-        snaps[key] = snap
-
-
 def atlas_lines(snap):
     """The shown lines of a snapshot that hold an inline atlas: a controller
     button's glyph on a key chip."""
@@ -2451,13 +1922,12 @@ def build_keys(addon_dir, snaps):
         snaps[key] = snap
 
 
-def options_scene(addon_dir, key, cls, page, states, names, move=False):
+def options_scene(addon_dir, key, cls, page, states, names):
     """The options window as `cls` on `page` in `states`, drawn and held to
     render_options' own checks and to the words the picture needs on it.
     Returns the scene and the Lua it was built in, or nothing."""
     ro.use_faces(None)
     lua, R = options_states(addon_dir, cls)
-    lua.globals().ShotOrder = None
     try:
         snap = rp.to_py(R["page"](page, "\n".join(states)))
     except Exception as e:  # noqa: BLE001 - a Lua error is a window that cannot be built
@@ -2473,9 +1943,6 @@ def options_scene(addon_dir, key, cls, page, states, names, move=False):
     scene = ro.Scene(snap)
     for finding in ro.check(scene):
         problem("%s: (%s) %s" % (key, finding["kind"], finding["message"]))
-    if move and find_button(scene, "Move") is None:
-        problem("%s: there is no Move button on the page" % key)
-        return None, None
     texts = [ro.plain(r["text"]).strip() for r in scene.regions.values()
              if r["kind"] == "FontString" and r.get("text") and scene.visible(r)
              and scene.alpha(r) > 0.01]
@@ -2496,34 +1963,64 @@ def find_text(scene, label):
 
 
 def build_options(addon_dir, snaps):
-    """The two pictures of the options window. Home in the Simple view,
-    for a mage with a key bound: the page a new player sees. And Buffs I give
-    for a paladin, the window dragged wide enough for two columns."""
+    """Home in the Simple view, for a mage with a key bound: the page a new
+    player sees, and where on it the three things they set are."""
     key = "options"
-    scene, lua = options_scene(addon_dir, key, "MAGE", "general",
-                               ["icons", "keybound", "returning", "simple"],
-                               ["Home", "Quick setup", "Key and what a press does"], move=True)
-    if scene:
-        switch = find_text(scene, "Simple view")
-        if switch is None:
-            problem("%s: there is no Simple view switch under the search box" % key)
-        else:
-            snaps[key] = {"scene": scene, "switch": switch}
-    key = "options-wide"
-    scene, lua = options_scene(addon_dir, key, "PALADIN", "who",
-                               ["icons", "keybound", "order", "returning", "twocolumns"],
-                               ["Buffs I give", "What to cast", "Buff order", "Blessing of Wisdom", "Blessing of Kings"])
-    if scene:
-        # Two columns: Buff order heads the second, beside What to cast.
-        first = find_text(scene, "What to cast")
-        second = find_text(scene, "Buff order")
-        if first is None or second is None:
-            problem("%s: the page's sections are not all there" % key)
-            return
-        a, b = scene.geo.rect(first), scene.geo.rect(second)
-        if not (b[0] > a[0] + 300 and abs(b[3] - a[3]) < 4):
-            problem("%s: the page is not in two columns: Buff order is not beside What to cast" % key)
-        snaps[key] = {"scene": scene}
+    scene, _ = options_scene(addon_dir, key, "MAGE", "general",
+                             ["icons", "keybound", "returning", "simple"],
+                             ["Mage \u00b7 Default", "Home", "Quick setup", "Key and what a press does"])
+    if not scene:
+        return
+    rings = []
+    for label, words in OPTION_RINGS:
+        rid = find_text(scene, label)
+        if rid is None:
+            problem("%s: there is no %r on the page" % (key, label))
+            continue
+        # The whole setting: its label's row, from the words to the control.
+        at = scene.geo.rect(rid)
+        row = scene.regions[rid]
+        while row and scene.geo.rect(row["id"])[2] - scene.geo.rect(row["id"])[0] < 500:
+            row = scene.regions.get(row.get("parent"))
+        wide = scene.geo.rect(row["id"])
+        middle = (at[1] + at[3]) / 2
+        rings.append((label, (at[0] - 8, middle - 19, wide[2] + 4, middle + 19), words))
+    # Every ring as wide as the widest: a key's button stands past its row.
+    reach = max([box[2] for _, box, _ in rings] or [0])
+    rings = [(label, (box[0], box[1], reach, box[3]), words) for label, box, words in rings]
+    for r in scene.regions.values():
+        file = str(r.get("file") or "")
+        if "\\icons\\" not in file.lower().replace("/", "\\") or not scene.visible(r):
+            continue
+        box, clip = scene.geo.rect(r["id"]), scene.clip_box(r)
+        if clip and (box[1] >= clip[3] or box[3] <= clip[1]):
+            continue
+        name = file.replace("/", "\\").rsplit("\\", 1)[-1]
+        if not icon_file(name):
+            problem("%s: no icon for %s in tools/icons, and it is in sight" % (key, name))
+    snaps[key] = {"scene": scene, "rings": rings}
+
+
+def reason_colours(addon_dir):
+    """The reasons' colours in both sets, read off the tree drawn
+    (Prompt/Prompt.lua), so no picture keeps a copy of them."""
+    with open(os.path.join(addon_dir, "Prompt", "Prompt.lua"), encoding="utf-8") as f:
+        source = f.read()
+    out = {}
+    for table in ("REASON_COLOR", "REASON_COLOR_CVD"):
+        body = re.search(r"^local %s = \{(.*?)^\}" % table, source, re.M | re.S)
+        out[table] = {m.group(1): tuple(float(v) for v in m.group(2, 3, 4)) for m in re.finditer(
+            r"^\t(\w+) = \{ ([\d.]+), ([\d.]+), ([\d.]+) \}", body.group(1) if body else "", re.M)}
+        for _, _, reason, _, _ in REASONS:
+            if reason not in out[table]:
+                problem("Prompt/Prompt.lua's %s has no colour for %s" % (table, reason))
+                out[table][reason] = (0.5, 0.5, 0.5)
+    return out
+
+
+def build_colours(addon_dir, snaps):
+    snaps["colours"] = dict(reason_colours(addon_dir), **{"class": {
+        name: tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for name, c in CLASS_COLOURS.items()}})
 
 
 def build_reasons(addon_dir, snaps):
@@ -2540,10 +2037,7 @@ def build_reasons(addon_dir, snaps):
 
 
 def build_moments(addon_dir, snaps):
-    """The hero and the film strip: the same favour at the moments the
-    pictures show. Every frame is held to what its row's title says, so a
-    frame that shows the arrival under "Your buff lands" is caught rather
-    than drawn."""
+    """The hero: one favour before the press and after it."""
     use_faces("enUS")
     lua, R = prompt_states(addon_dir)
     # The hero's two prompts: before the press and after it, each held to
@@ -2563,21 +2057,6 @@ def build_moments(addon_dir, snaps):
                 problem("%s: the prompt says %r, which is not its step of the hero" % (name, gone))
         check_glyphs(name, texts)
         snaps[name] = snap
-    for key, _, _, words, never in MOMENTS:
-        for t in MOMENT_TIMES:
-            frame = "%s@%.2f" % (key, t)
-            snap, top = snap_of(R, lua, key, t)
-            if not snap:
-                continue
-            expect_top(frame, top, "Mort Defrette", "owed")
-            texts = shown_texts(snap, PromptTree)
-            expect_names(frame, texts, words)
-            joined = "\n".join(texts)
-            for gone in never:
-                if gone in joined:
-                    problem("%s: the prompt says %r, which is not this moment" % (frame, gone))
-            check_glyphs(frame, texts)
-            snaps[frame] = snap
 
 
 def build_more(addon_dir, snaps):
@@ -2640,8 +2119,8 @@ def build_palette(addon_dir, snaps):
         if snap:
             expect_top(key, top, "Bram Cinderfell", "target")
             texts = shown_texts(snap, PromptTree)
-            expect_names(key, texts, ["Bram Cinderfell", "Mort Defrette", "Oskar Fenwick",
-                                      "Sable Harrow"])
+            expect_names(key, texts, ["Bram Cinderfell", "Mort Defrette", "Maribel Quickwater",
+                                      "Oskar Fenwick", "Sable Harrow"])
             check_glyphs(key, texts)
             snaps[key] = snap
 
@@ -2649,7 +2128,7 @@ def build_palette(addon_dir, snaps):
 def build_looks(addon_dir, snaps):
     use_faces("enUS")
     lua, R = prompt_states(addon_dir)
-    for style, _, _ in LOOKS:
+    for style in LOOK_NAMES:
         key = "shot-look-" + style
         lua.globals().ShotStyle = None
         snap, top = snap_of(R, lua, key)
@@ -2665,33 +2144,33 @@ def build_looks(addon_dir, snaps):
 
 
 def build_languages(addon_dir, snaps):
-    # The list in English, drawn nowhere: what each translated one is held
+    # The prompt in English, drawn nowhere: what each translated one is held
     # against, line by line.
     use_faces("enUS")
     lua, R = prompt_states(addon_dir)
-    snap, top = snap_of(R, lua, "shot-list")
+    snap, top = snap_of(R, lua, "shot-owed")
     english = set(shown_texts(snap, PromptTree)) if snap else set()
-    list_names = ["Mort Defrette"] + LIST_ROWS
+    names = ["Mort Defrette"]
 
     for loc, _, spell in LANGUAGES:
         use_faces(loc)
         lua, R = prompt_states(addon_dir, loc, spell)
-        key = "shot-list-" + loc
-        snap, top = snap_of(R, lua, "shot-list")
+        key = "shot-owed-" + loc
+        snap, top = snap_of(R, lua, "shot-owed")
         if not snap:
             continue
         expect_top(key, top, "Mort Defrette", "owed")
         texts = shown_texts(snap, PromptTree)
-        expect_names(key, texts, list_names)
+        expect_names(key, texts, names)
         check_glyphs(key, texts)
         # A line still in English is a translation that did not load, or a
         # string the translation does not have yet: either way not a picture
         # of the addon in that language. Names and numbers are the same in
         # every language and are left out.
         untranslated = [t for t in texts if t in english and any(ch.isalpha() for ch in t)
-                        and t not in list_names]
+                        and t not in names]
         if not english:
-            problem("%s: there is no English list to hold it against" % key)
+            problem("%s: there is no English prompt to hold it against" % key)
         if untranslated:
             problem("%s: still in English: %s" % (key, "; ".join(untranslated)))
         snaps[key] = snap
@@ -2717,8 +2196,8 @@ def build_ledger(addon_dir, snaps):
 BUILDERS = {
     "reasons": build_reasons, "moments": build_moments, "more": build_more, "films": build_films,
     "palette": build_palette, "looks": build_looks, "languages": build_languages,
-    "click": build_click, "yourself": build_yourself, "tips": build_tips, "keys": build_keys,
-    "options": build_options, "ledger": build_ledger,
+    "click": build_click, "yourself": build_yourself, "keys": build_keys,
+    "options": build_options, "ledger": build_ledger, "colours": build_colours,
 }
 
 
@@ -2733,141 +2212,112 @@ def build(addon_dir, wanted=None):
     return snaps
 
 
+def row_board(rows, scene, title, sub, height=720):
+    """One prompt to a row on the right, what it is on the left: `rows` is the
+    layer, the title, the line, the title's colour and the number before it."""
+    layers = [r[0] for r in rows]
+    top = 128
+    row = (height - top - 12) / len(rows)
+    # A favour's sparkles may reach into the next row; a panel may not.
+    if max(l.size[1] for l in layers) > row + 12:
+        problem("%s: its prompts are taller than their rows" % title)
+    board = Board(height, scene)
+    heading(board, title, sub)
+    x = WIDTH - 64 - max(l.size[0] for l in layers)
+    for i, (layer, name, line, colour, number) in enumerate(rows):
+        cy = top + row * i + row / 2
+        board.place(layer, x, cy - layer.size[1] / 2)
+        tx = 58
+        if number:
+            disc = Sheet(46, 46)
+            disc.paint(lambda d, k: d.ellipse([1 * k, 1 * k, 45 * k, 45 * k], fill=255), colour)
+
+            def digit(d, k, number=number):
+                d.text((23 * k, 23.5 * k), str(number), font=rp.get_font(27 * k, True), fill=255, anchor="mm")
+            disc.paint(digit, (0.05, 0.05, 0.08))
+            board.place(disc, tx, cy - 23)
+            tx += 66
+        width = x - 24 - tx
+        board.text((tx, cy - 15), name, fit_caption([name], 30, width, bold=True), bold=True,
+                   fill=tuple(int(round(c * 255)) for c in colour) if colour else WORDS, anchor="lm")
+        board.text((tx, cy + 18), line, fit_caption([line], 20, width), fill=QUIET, anchor="lm")
+    return board
+
+
 def picture_prompt(snaps):
     """The first picture on the page, so the moment the addon is for, in three
     steps down it (HERO_STEPS): the prompt as somebody who buffed you comes
-    up, a pointer on it and your key beside it, then the same prompt as your
-    buff lands on them. The two prompts stand by their button's top left, one
-    over the other, so the panel stays put and only what it says changes.
-    Each step's title is large enough to read at the 640 pixels the README
-    and the listings show it at."""
-    zoom = 2.5
+    up, the same prompt under the pointer with your key going down beside it,
+    then the prompt as your buff lands on them. The panel stands at one place
+    in every row, so only what it says changes. Beside them, the painted
+    scene of one player buffing another."""
+    zoom = 2.0
     before = prompt_layer("shot-hero-before", snaps["shot-hero-before"], zoom)
     after = prompt_layer("shot-landed", snaps["shot-landed"], zoom)
     rects = [PromptTree(snaps[k]).rect(snaps[k]["button"]) for k in ("shot-hero-before", "shot-landed")]
     bw = (rects[0][2] - rects[0][0]) * zoom
     bh = (rects[0][3] - rects[0][1]) * zoom
-    px = WIDTH - 70 - bw
-    if px < 470:
-        problem("manners-prompt.png: the prompt is %d wide, leaving the steps' words %d" % (bw, px - 60))
-    gap = 150
-    tops = [64, 64 + bh + gap]
-    board = Board(tops[1] + bh + 64, seed=11, sun=(0.90, 0.52))
-    for layer, (left, _, _, top), y in zip((before, after), rects, tops):
-        ax, ay = layer.at(left, top)
-        board.place(layer, px - ax, y - ay)
-    # The pointer on the button, past the words; the key in the gap under it.
-    left, bottom, right, top = rects[0]
-    tx, ty = before.at(left + (right - left) * 0.82, (top + bottom) / 2 - (top - bottom) * 0.1)
-    board.place(pointer_sheet(zoom), px - before.at(left, top)[0] + tx - 1, tops[0] - before.at(left, top)[1] + ty - 1)
-    cap = keycap_sheet(64, HERO_KEY)
-    mid = tops[0] + bh + gap / 2
-    board.place(cap, px + bw / 2 - cap.w / 2, mid - cap.h / 2)
-    # The steps, by the prompt they belong to; the press's in the gap.
-    for n, ((title, line, _, _), cy) in enumerate(zip(HERO_STEPS, (tops[0] + bh / 2, mid, tops[1] + bh / 2))):
-        width = px - 60 - 40
-        tsize = fit_caption([title], 32, width - 52, bold=True)
-        lsize = fit_caption([line], 19, width)
-        board.shade(34, cy - 50, px - 30, cy + 50, 0.45)
-        board.text((56, cy - 10), str(n + 1), 40, bold=True, fill=(255, 209, 64), anchor="lm")
-        board.text((100, cy - 12), title, tsize, bold=True, anchor="lm")
-        board.text((100, cy + 24), line, lsize, fill=(214, 206, 214), anchor="lm")
-    return board
+    board = Board(720, "village", mean=0.22)
+    icon = art_sheet(os.path.join(ROOT, ".github", "media", "icon-512.png"), 56)
+    board.place(icon, 40, 26)
+    board.text((112, 54), "Manners", 34, bold=True, anchor="lm")
+    first, row, px = 116, 200, 128
+    # The thread down the steps' numbers.
+    thread = Sheet(16, row * 2)
 
-
-def picture_moment(snaps):
-    """Three moments of one favour, a row of four frames each: the real
-    renderer's output at 0.05, 0.15, 0.30 and 0.60 s after the moment. Drawn
-    at the game's own size, because four panels at twice that do not fit the
-    page's width; each row's title and caption stand above its frames."""
-    zoom = 1.0
-    rows = []
-    for key, *_ in MOMENTS:
-        rows.append([prompt_layer("%s@%.2f" % (key, t), snaps["%s@%.2f" % (key, t)], zoom)
-                     for t in MOMENT_TIMES])
-    # A strip whose frames are all alike is one that ignored its times.
-    for (key, *_), frames in zip(MOMENTS, rows):
-        for i, a in enumerate(frames):
-            for j in range(i + 1, len(frames)):
-                if a.add.shape == frames[j].add.shape and np.array_equal(a.add, frames[j].add):
-                    problem("manners-moment.png: %s is the same at %.2f s and %.2f s"
-                            % (key, MOMENT_TIMES[i], MOMENT_TIMES[j]))
-    fw = max(l.size[0] for frames in rows for l in frames)
-    fh = max(l.size[1] for frames in rows for l in frames)
-    gap = 4
-    left = (WIDTH - 4 * fw - 3 * gap) / 2
-    top = 150
-    above = 34
-    row = above + fh + 36
-    board = Board(top + row * len(rows) + 14, seed=19, sun=(0.50, 0.55))
-    heading(board, "Three moments",
-            "One favour, four frames of each: 0.05, 0.15, 0.30 and 0.60 seconds in.")
-    for n, ((_, title, line, _, _), frames) in enumerate(zip(MOMENTS, rows)):
-        board.shade(18, top + row * n - 6, WIDTH - 12, top + row * n + above + fh + 30, 0.4)
-        board.text((30, top + row * n + 4), title, 21, bold=True)
-        board.text((30 + caption_face(title, 21, True).getlength(title) + 16, top + row * n + 9), line, 16,
-                   fill=(214, 206, 214))
-        y = top + row * n + above
-        for i, (t, layer) in enumerate(zip(MOMENT_TIMES, frames)):
-            x = left + i * (fw + gap)
-            # Every frame by the button's top left, so the panel stands still
-            # on the page and only what the addon animates moves: the layer
-            # is wider on the side a ring has spread to.
-            snap = snaps["%s@%.2f" % (MOMENTS[n][0], t)]
-            left_, _, _, top_ = PromptTree(snap).rect(snap["button"])
-            ax, ay = layer.at(left_, top_)
-            board.place(layer, x + 14 - ax, y + 14 - ay)
-            board.text((x + fw / 2, y + fh + 6), "%.2f s" % t, 14, fill=(190, 184, 196), anchor="mm")
+    def line(d, k):
+        for i in range(2):
+            y0, y1 = i * row + 26, (i + 1) * row - 28
+            d.line([(8 * k, y0 * k), (8 * k, y1 * k)], fill=255, width=2 * k)
+            d.polygon([(2 * k, (y1 - 2) * k), (14 * k, (y1 - 2) * k), (8 * k, (y1 + 8) * k)], fill=255)
+    thread.paint(line, (1.0, 0.82, 0.25), 0.55)
+    board.place(thread, 68 - 8, first + 16)
+    for n, ((title, words, _, _), layer, rect) in enumerate(
+            zip(HERO_STEPS, (before, before, after), (rects[0], rects[0], rects[1]))):
+        y = first + n * row
+        board.text((68, y + 16), str(n + 1), 36, bold=True, fill=GOLD, anchor="mm")
+        board.text((102, y + 14), title, 30, bold=True, anchor="lm")
+        board.text((102, y + 46), words, 20, fill=QUIET, anchor="lm")
+        ax, ay = layer.at(rect[0], rect[3])
+        board.place(layer, px - ax, y + 76 - ay)
+    # The press: the pointer past the prompt's words, the key at its end.
+    y = first + row + 76
+    board.place(pointer_sheet(zoom), px + bw * 0.80, y + bh * 0.42)
+    cap = keycap_sheet(66, HERO_KEY, down=True)
+    board.place(cap, px + bw + 34, y + bh / 2 - cap.h / 2)
     return board
 
 
 def picture_reasons(snaps):
-    layers = [prompt_layer(key, snaps[key], 2.0) for key, *_ in REASONS]
-    row = max(l.size[1] for l in layers) + 4
-    top = 150
-    # The sun low on the left, behind the prompts, so the captions on the
-    # right sit on sky dark enough to read.
-    board = Board(top + row * len(layers) + 36, seed=5, sun=(0.16, 0.50))
-    heading(board, "Why somebody is on the prompt",
-            "Five reasons, each with its own colour, offered in this order.")
-    lx = 96
-    board.shade(lx + max(l.size[0] for l in layers) + 8, top - 6, WIDTH - 40,
-                top + row * len(layers) + 6, 0.45)
-    for i, ((key, _, _, title, line), layer) in enumerate(zip(REASONS, layers)):
-        cy = top + row * i + row / 2
-        board.place(layer, lx, cy - layer.size[1] / 2)
-        tx = lx + layer.size[0] + 40
-        board.text((tx, cy - 14), "%d  %s" % (i + 1, title), 24, bold=True, anchor="lm")
-        board.text((tx + 26, cy + 16), line, 18, fill=(214, 206, 214), anchor="lm")
-    return board
+    colours = snaps["colours"]["REASON_COLOR"]
+    rows = [(prompt_layer(key, snaps[key], 2.0), title, line, colours[reason], i + 1)
+            for i, (key, _, reason, title, line) in enumerate(REASONS)]
+    return row_board(rows, "camp", "Why somebody is on the prompt",
+                     "Five reasons, each with its own colour, offered in this order.")
 
 
 def picture_more(snaps):
     """The newer kinds of entry, one prompt each with what it is beside it,
     laid out as the reasons are."""
-    layers = [prompt_layer(key, snaps[key], 2.0) for key, *_ in MORE]
-    row = max(l.size[1] for l in layers) + 4
-    top = 150
-    board = Board(top + row * len(layers) + 36, seed=13, sun=(0.18, 0.52))
-    heading(board, "Resurrection and cures",
-            "The prompt offers what the moment needs. Each has a switch of its own.")
-    lx = 96
-    board.shade(lx + max(l.size[0] for l in layers) + 8, top - 6, WIDTH - 40,
-                top + row * len(layers) + 6, 0.45)
-    for i, ((key, _, _, _, _, title, line), layer) in enumerate(zip(MORE, layers)):
-        cy = top + row * i + row / 2
-        board.place(layer, lx, cy - layer.size[1] / 2)
-        tx = lx + layer.size[0] + 40
-        board.text((tx, cy - 14), title, 24, bold=True, anchor="lm")
-        board.text((tx, cy + 16), line, fit_caption([line], 18, WIDTH - 60 - tx), fill=(214, 206, 214),
-                   anchor="lm")
-    return board
+    rows = [(prompt_layer(key, snaps[key], 2.0), title, line, None, None)
+            for key, _, _, _, _, title, line in MORE]
+    return row_board(rows, "camp", "More than buffs",
+                     "Each has a switch of its own. Only the resurrection starts on.", 640)
+
+
+def picture_yourself(snaps):
+    """Three prompts for the player: what each is, in a word and a line."""
+    rows = [(prompt_layer(key, snaps[key], 2.0), title, line, None, None) for key, title, line, _ in SELF_SHOTS]
+    return row_board(rows, "camp", "Your own buffs too",
+                     "Whatever you are missing comes up as You. Poisons, oils and food once you switch them on.", 560)
 
 
 def picture_film(style, title, line):
-    """A buff landing in one look, animated: the favour waiting, the press,
-    the landing. Every frame is placed by the button's corner, so the panel
-    stands still and only what the look animates moves."""
+    """A buff landing in one look, animated: the favour waiting under the
+    pointer, the key going down, the landing. Every frame is placed by the
+    button's corner, so the panel stands still and only what the look
+    animates moves. On one flat tone: the file has 256 colours for every
+    frame together, and the look needs them."""
     def make(snaps):
         zoom = 2.0
         keys = ["shot-wait-" + style] + ["shot-land-%s@%.2f" % (style, t) for t in FILM_TIMES]
@@ -2890,216 +2340,223 @@ def picture_film(style, title, line):
         pad_r, pad_b = max(r[2] for r in reach), max(r[3] for r in reach)
         bw, bh = reach[0][4], reach[0][5]
         width = 800
-        head = 62
-        height = int(head + pad_t + bh + pad_b + 26)
+        head, foot = 70, 84
+        height = int(head + pad_t + bh + pad_b + foot)
         if pad_l + bw + pad_r > width - 20:
             problem("manners-look-%s.gif: the prompt and its light are wider than the picture" % style)
         x0 = (width - bw) / 2 + (pad_l - pad_r) / 4
         y0 = head + pad_t
-        boards = []
-        for (ax, ay, *_), layer in zip(reach, layers):
-            board = Board(height, seed=29, sun=(0.80, 0.46), width=width)
-            board.shade(10, 6, width - 10, head, 0.4)
-            board.text((26, 22), title, 24, bold=True, anchor="lm")
-            board.text((26 + caption_face(title, 24, True).getlength(title) + 16, 24), line,
-                       fit_caption([line], 17, width - 80 - caption_face(title, 24, True).getlength(title)),
-                       fill=(214, 206, 214), anchor="lm")
-            board.place(layer, x0 - ax, y0 - ay)
-            boards.append(board)
+        pointer = pointer_sheet(1.6)
+        tw = caption_face(title, 26, True).getlength(title)
+
+        def frame(n, down):
+            board = Board(height, width=width, flat=True)
+            board.text((28, 34), title, 26, bold=True, anchor="lm")
+            board.text((28 + tw + 18, 36), line, fit_caption([line], 19, width - 74 - tw), fill=QUIET, anchor="lm")
+            ax, ay = reach[n][:2]
+            board.place(layers[n], x0 - ax, y0 - ay)
+            board.place(pointer, x0 + bw * 0.80, y0 + bh * 0.46)
+            cap = keycap_sheet(52, HERO_KEY, down=down)
+            board.place(cap, width / 2 - cap.w / 2, height - foot + 10)
+            return board
         step = int(round((FILM_TIMES[1] - FILM_TIMES[0]) * 1000))
-        return Film(boards, [FILM_WAIT] + [step] * (len(FILM_TIMES) - 1) + [FILM_HOLD])
+        # The key goes down on the waiting prompt, and is still down as the
+        # first of the landing shows.
+        boards = [frame(0, False), frame(0, True)] + [frame(n, n <= 2) for n in range(1, len(layers))]
+        return Film(boards, [FILM_WAIT, FILM_PRESS] + [step] * (len(FILM_TIMES) - 1) + [FILM_HOLD])
     return make
 
 
 def picture_ledger(snaps):
     layer = ledger_layer("shot-ledger", snaps["shot-ledger"], 2.0)
     w, h = layer.size
-    board = Board(h + 80, seed=23, sun=(0.22, 0.56))
-    x = WIDTH - w - 80
+    board = Board(h + 80, "inn")
+    x = WIDTH - w - 56
     board.place(layer, x, 40)
-    # The words sit left of the window, on the side the sun is not.
-    lines = ["Who buffed you, whether you returned it,", "and who you buffed without being asked.",
-             "", "/manners ledger"]
-    if 72 + max(caption_face(line, 20).getlength(line) for line in lines) > x:
+    lines = ["Who buffed you, whether you", "returned it, and who you buffed", "without being asked."]
+    ways = ["Home, Open the ledger", "or Shift-click the minimap button"]
+    if 72 + max(caption_face(line, 24).getlength(line) for line in lines + ways) > x:
         problem("manners-ledger.png: the caption lies across the window")
-    board.shade(30, 60, x - 30, 330, 0.35)
-    board.text((70, 110), "The favour ledger", 36, bold=True)
+    board.text((70, 96), "The favour ledger", 44, bold=True)
     for i, line in enumerate(lines):
-        board.text((72, 170 + i * 30), line, 20, fill=(214, 206, 214))
+        board.text((72, 174 + i * 36), line, 24, fill=QUIET)
+    for i, line in enumerate(ways):
+        board.text((72, 312 + i * 34), line, 22, fill=GOLD if i == 0 else QUIET, bold=i == 0)
     return board
 
 
 def picture_languages(snaps):
-    # One language to a row, and large. Three side by side left the list's
-    # lines -- the sentences the picture exists to show -- about thirteen
-    # pixels tall, and six once the README shows it at half width.
+    """One prompt in each of the eight translations, under the language's own
+    name for itself: whoever looks for their language finds it."""
     layers = []
     for loc, _, _ in LANGUAGES:
         use_faces(loc)
-        layers.append(prompt_layer("shot-list-" + loc, snaps["shot-list-" + loc], 2.5))
+        layers.append(prompt_layer("shot-owed-" + loc, snaps["shot-owed-" + loc], 2.0))
     use_faces("enUS")
-    row = max(l.size[1] for l in layers) + 16
-    top = 150
-    board = Board(top + row * len(layers) + 24, seed=31, sun=(0.86, 0.50))
-    heading(board, "In your language",
-            "English and eight translations, chosen by your game client.")
-    w = max(l.size[0] for l in layers)
-    x = WIDTH - w - 70
-    board.shade(20, top, x - 20, top + row * len(layers), 0.45)
-    for i, ((loc, label, _), layer) in enumerate(zip(LANGUAGES, layers)):
-        cy = top + row * i + row / 2
-        board.place(layer, x, cy - layer.size[1] / 2)
-        board.text((x - 60, cy - 12), label, 34, bold=True, anchor="rm")
-        board.text((x - 60, cy + 26), "%s client" % loc, 18, fill=(214, 206, 214), anchor="rm")
+    board = Board(720)
+    heading(board, "In your language", "English and these eight, chosen by your game client.")
+    top, row, cell = 132, 143, WIDTH / 2
+    for i, ((_, label, _), layer) in enumerate(zip(LANGUAGES, layers)):
+        cx, y = cell * (i % 2) + cell / 2, top + row * (i // 2)
+        w, h = layer.size
+        board.text((cx, y + 16), label, 26, bold=True, anchor="mm")
+        board.place(layer, cx - w / 2, y + 36 + (row - 36 - h) / 2)
     return board
 
 
 def picture_palette(snaps):
-    layers = [prompt_layer(k, snaps[k], 2.0)
+    """The same prompt and list in both sets, and between them each reason's
+    colour in the one and the other, large enough to judge by."""
+    layers = [prompt_layer(k, snaps[k], 2.0).scaled(0.86)
               for k in ("shot-palette-standard", "shot-palette-colourblind")]
-    h = max(l.size[1] for l in layers)
     top = 196
-    board = Board(top + h + 50, seed=41, sun=(0.62, 0.52))
-    heading(board, "A palette for colour blindness",
-            "Target, favour, group and passer-by, redrawn for red-green colour blindness.")
-    gap = (WIDTH - sum(l.size[0] for l in layers)) / 3
-    x = gap
-    for label, layer in zip(("Standard", "Colour-blind friendly"), layers):
-        w = layer.size[0]
-        board.text((x + w / 2, top - 24), label, 24, bold=True, anchor="mm")
+    names = [(reason, title) for _, _, reason, title, _ in REASONS]
+    row = 66
+    board = Board(top + max(max(l.size[1] for l in layers), row * len(names)) + 56)
+    heading(board, "A palette for colour blindness", "Five colours, redrawn for red-green colour blindness.")
+    xs = (36, WIDTH - 36 - layers[1].size[0])
+    for x, label, layer in zip(xs, ("Standard", "Colour-blind friendly"), layers):
+        board.text((x + layer.size[0] / 2, top - 30), label, 26, bold=True, anchor="mm")
         board.place(layer, x, top)
-        x += w + gap
+    left, right = xs[0] + layers[0].size[0] + 14, xs[1] - 14
+    sw, sh = 84, 46
+    for i, (reason, title) in enumerate(names):
+        y = top + 4 + i * row
+        for x, table in ((left, "REASON_COLOR"), (right - sw, "REASON_COLOR_CVD")):
+            swatch = Sheet(sw, sh)
+            swatch.paint(lambda d, k: d.rounded_rectangle([0, 0, sw * k - 1, sh * k - 1], radius=7 * k, fill=255),
+                         snaps["colours"][table][reason])
+            board.place(swatch, x, y)
+        board.text(((left + right) / 2, y + sh / 2), title, fit_caption([title], 21, right - left - 2 * sw - 14),
+                   anchor="mm")
     return board
 
 
-def wrap_caption(text, size, width, bold=False):
-    """`text` in as few lines as fit `width`, broken at its spaces."""
-    face = caption_face(text, size, bold)
-    lines, line = [], ""
-    for word in text.split():
-        trial = (line + " " + word).strip()
-        if line and face.getlength(trial) > width:
-            lines.append(line)
-            line = word
-        else:
-            line = trial
-    return lines + [line] if line else lines
+def readable(colour):
+    """A class colour, lightened where it is too dark to read on the plain
+    tone: a shaman's blue, a demon hunter's violet, a death knight's red."""
+    while 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2] < 120:
+        colour = tuple(int(c + (255 - c) * 0.1 + 0.5) for c in colour)
+    return colour
+
+
+def looks_board(snaps, keys, title, sub, cols, name_size, height=720):
+    """Some of the looks, the same favour in each, `cols` to a row, each under
+    its name: the same zoom and moment throughout, so what differs is the
+    look and nothing else. As large as the picture holds them."""
+    layers = [prompt_layer("shot-look-" + key, snaps["shot-look-" + key], 2.0) for key in keys]
+    rows = (len(keys) + cols - 1) // cols
+    board = Board(height)
+    heading(board, title, sub)
+    top, foot, label, gap = 122, 6, name_size + 9, 7
+    cell = WIDTH / cols
+    most = sum(max(l.size[1] for l in layers[r * cols:(r + 1) * cols]) for r in range(rows))
+    scale = min((height - top - foot - rows * (label + gap)) / most, (cell - 14) / max(l.size[0] for l in layers))
+    layers = [layer.scaled(scale) for layer in layers]
+    # What a row's prompts leave free is shared out: Druid's antlers stand
+    # twice as tall as a plain look.
+    tall = [max(l.size[1] for l in layers[r * cols:(r + 1) * cols]) + label for r in range(rows)]
+    spare = (height - top - foot - sum(tall)) / rows
+    if scale < 0.5:
+        problem("%s: its prompts are down to %.2f of twice their size, too small to read" % (title, scale))
+    for i, (key, layer) in enumerate(zip(keys, layers)):
+        r = i // cols
+        # A last row that is not full stands in the middle.
+        short = cols - len(keys[r * cols:(r + 1) * cols])
+        cx = cell * (i % cols + short / 2) + cell / 2
+        y = top + sum(tall[:r]) + spare * r
+        colour = snaps["colours"]["class"].get(LOOK_CLASS.get(key))
+        board.text((cx, y + name_size / 2 + 2), LOOK_NAMES[key], name_size, bold=True, fill=readable(colour or WORDS),
+                   anchor="mm")
+        w, h = layer.size
+        board.place(layer, cx - w / 2, y + label + (tall[r] - label - h) / 2)
+    return board
 
 
 def picture_looks(snaps):
-    """Every look, the same favour in each. Glass, the default, stands first
-    and larger at the top; the others follow two to a row,
-    each named over its panel. Those are all drawn at the same zoom from the
-    same moment, so what differs between them is the look and nothing else."""
-    hero = prompt_layer("shot-look-" + LOOKS[0][0], snaps["shot-look-" + LOOKS[0][0]], 2.0)
-    rest = LOOKS[1:]
-    layers = [prompt_layer("shot-look-" + style, snaps["shot-look-" + style], 1.5)
-              for style, _, _ in rest]
-    # Two to a row: a painted look hangs its ends past the prompt, and three
-    # of them touched across a row.
-    cols = 2
-    rows = (len(layers) + cols - 1) // cols
-    cell_w = WIDTH / cols
-    label_h = 78
-    # A gap under each name: Wild's antlers stand as tall as its row, and
-    # would touch the words over them.
-    gap = 8
-    # A row is as tall as its tallest panel: the plain looks of the first
-    # rows do not wait under their names for room only Wild's antlers need.
-    heights = [max(l.size[1] for l in layers[r * cols:(r + 1) * cols]) + label_h + gap + 14
-               for r in range(rows)]
-    hero_top = 136
-    hero_h = hero.size[1] + 24
-    top = hero_top + hero_h + 6
-    board = Board(top + sum(heights) + 10, seed=17, sun=(0.50, 0.53))
-    heading(board, "Thirty looks to choose from",
-            "The same favour in each. Pick one from the cards under Prompt look.")
-    # Glass and its words side by side, in the middle of the page.
-    _, name, words = LOOKS[0]
-    hx = WIDTH / 2 - hero.size[0] - 10
-    board.place(hero, hx, hero_top + 12)
-    tx = WIDTH / 2 + 30
-    board.shade(tx - 24, hero_top + 14, tx + 420, hero_top + hero_h - 10, 0.4)
-    cy = hero_top + 12 + hero.size[1] / 2
-    board.text((tx, cy - 16), name, 30, bold=True, anchor="lm")
-    board.text((tx, cy + 20), words + ": the default", 19, fill=(214, 206, 214), anchor="lm")
-    for i, ((_, name, words), layer) in enumerate(zip(rest, layers)):
-        cx = cell_w * (i % cols) + cell_w / 2
-        row = heights[i // cols]
-        y = top + sum(heights[:i // cols])
-        board.shade(cx - cell_w / 2 + 12, y + 2, cx + cell_w / 2 - 12, y + label_h, 0.4)
-        board.text((cx, y + 18), name, 26, bold=True, anchor="mm")
-        lines = wrap_caption(words, 16, cell_w - 44)
-        if len(lines) > 2:
-            problem("manners-looks.png: %s's words do not fit two lines" % name)
-        for n, line in enumerate(lines):
-            board.text((cx, y + 44 + n * 20), line, 16, fill=(214, 206, 214), anchor="mm")
-        w, h = layer.size
-        board.place(layer, cx - w / 2, y + label_h + gap + (row - label_h - gap - 14 - h) / 2)
-    return board
+    return looks_board(snaps, LOOKS_BEST, "Thirty looks to choose from",
+                       "Every one has an animation of its own.", 2, 24)
+
+
+def picture_looks_class(snaps):
+    return looks_board(snaps, LOOKS_CLASS, "A look for every class", "Three of them for mages. Wear whichever you like.",
+                       3, 20)
+
+
+def picture_looks_simple(snaps):
+    return looks_board(snaps, LOOKS_SIMPLE, "Or keep it plain",
+                       "The quieter ones, for a screen that is busy enough.", 2, 21)
+
+
+def mouse_sheet(size, button, shift=False):
+    """A mouse with one button lit, `size` output pixels tall: which click a
+    line is about, for whoever reads no line."""
+    w = size * 0.68
+    sheet = Sheet(w + 4, size + 4)
+    r = w / 2
+
+    def body(d, k, less=0):
+        d.rounded_rectangle([(2 + less) * k, (2 + less) * k, (2 + w - less) * k, (2 + size - less) * k],
+                            radius=(r - less) * k, fill=255)
+
+    def lit(d, k):
+        body(d, k, 3)
+        d.rectangle([0, (2 + size * 0.42) * k, sheet.w * k, sheet.h * k], fill=0)
+        half = (2 + w / 2) * k
+        d.rectangle([half - k, 0, sheet.w * k, sheet.h * k] if button == "left" else [0, 0, half + k, sheet.h * k],
+                    fill=0)
+    sheet.paint(body, (0.86, 0.84, 0.80))
+    sheet.paint(lambda d, k: body(d, k, 3), (0.13, 0.13, 0.17))
+    sheet.paint(lit, (1.0, 0.82, 0.25))
+
+    def seams(d, k):
+        d.line([(2 * k, (2 + size * 0.42) * k), ((2 + w) * k, (2 + size * 0.42) * k)], fill=255, width=2 * k)
+        d.line([((2 + w / 2) * k, 2 * k), ((2 + w / 2) * k, (2 + size * 0.42) * k)], fill=255, width=2 * k)
+    sheet.paint(seams, (0.86, 0.84, 0.80))
+    return sheet
 
 
 def picture_click(snaps):
-    """The prompt with its list, the cursor on the second name: that name lit,
-    the tooltip the addon puts up over it, and what each click does beneath."""
+    """The prompt with its list, large, the cursor on the second name, which is
+    lit; and beside it what each click on a name does. The words are held to
+    the addon's own tooltip (build_click), which is not drawn: it covered the
+    names the picture is about."""
     key = "shot-click"
     snap = snaps[key]
-    zoom = 2.0
+    zoom = 3.0
     layer = prompt_layer(key, snap, zoom)
-    lw, lh = layer.size
-    shot = snap["shot"]
-    tip = tooltip_sheet(shot["tip"], zoom)
-    pointer = pointer_sheet(zoom)
-    # The name's button, in screen units, for the pointer. The tooltip stands
-    # over the prompt's own button, centred, TIP_GAP above it: where
-    # Prompt/Button.lua PlaceTooltip puts it for a prompt low on the screen
-    # with its list below, so it never covers the prompt or the list.
-    left, bottom, right, top = PromptTree(snap).rect(shot["hover"]["id"])
-    bl, bb, br, bt = PromptTree(snap).rect(snap["button"])
-    foot = layer.at((bl + br) / 2, bt + 6)
-    first = 128
-    # The layer sits low enough that the tooltip over it clears the heading,
-    # and wide enough in that the tooltip clears the edges.
-    ly = max(first + 20, first + tip.h - foot[1] + 12)
-    lx = (WIDTH - lw) / 2
-    lx = min(max(lx, 40 + tip.w / 2 - foot[0]), WIDTH - 40 - tip.w / 2 - foot[0])
-    caption = 130
-    board = Board(ly + lh + caption, seed=47, sun=(0.84, 0.52))
-    heading(board, "Click any name", "Every name under the prompt is a button of its own.")
-    board.place(layer, lx, ly)
-    board.place(tip, lx + foot[0] - tip.w / 2, ly + foot[1] - tip.h)
+    w, h = layer.size
+    left, bottom, right, top = PromptTree(snap).rect(snap["shot"]["hover"]["id"])
+    board = Board(max(600, h + 150), "inn")
+    heading(board, "Click any name", "Off until you want it: Prompt look, Waiting list.")
+    x, y = WIDTH - 36 - w, (board.h - h) / 2 + 30
+    if x < 400:
+        problem("manners-list.png: the list leaves its words %d wide" % x)
+    board.place(layer, x, y)
     # The pointer rests at the end of the name's line, past its words, so
     # the names stay legible.
-    tx, ty = layer.at(right - 8, (top + bottom) / 2)
-    board.place(pointer, lx + tx - 1, ly + ty - 1)
-    base = ly + lh + 26
-    board.shade(60, base - 12, WIDTH - 60, base + 92, 0.45)
-    for i, (word, line) in enumerate((
-            ("Left-click", "Buffs that person."),
-            ("Right-click", "Skips them for now."),
-            ("Shift-right-click", "Never offers them again."))):
-        cx = WIDTH * (2 * i + 1) / 6
-        board.text((cx, base + 20), word, 26, bold=True, anchor="mm")
-        board.text((cx, base + 56), line, 20, fill=(214, 206, 214), anchor="mm")
+    tx, ty = layer.at(right - 12, (top + bottom) / 2)
+    board.place(pointer_sheet(2.4), x + tx - 1, y + ty - 1)
+    first, row = 176, (board.h - 176 - 40) / 3
+    for i, (button, word, line) in enumerate((
+            ("left", "Left-click", "Buffs them"),
+            ("right", "Right-click", "Skips them for now"),
+            ("right", "Shift-right-click", "Never offers them again"))):
+        cy = first + row * i + row / 2
+        mouse = mouse_sheet(76, button)
+        board.place(mouse, 58, cy - mouse.h / 2)
+        width = x - 134 - 8
+        board.text((134, cy - 17), word, fit_caption([word], 30, width, bold=True), bold=True, anchor="lm")
+        board.text((134, cy + 19), line, fit_caption([line], 22, width), fill=QUIET, anchor="lm")
     return board
 
 
-def find_button(scene, label):
-    """The shown button whose first words are `label`, as render_options sees
-    the tree."""
-    for rid, r in scene.regions.items():
-        if r["kind"] == "Button" and scene.visible(r):
-            text = ro.first_text(scene, rid)
-            if text and ro.plain(text).strip() == label:
-                return rid
-    return None
-
-
-def ring(sheet, layer, rect, grow, zoom, number=None):
+def ring(sheet, layer, rect, grow, over, number):
     """A gold ring round a rectangle of the window, in screen units, and a
-    numbered badge on its corner."""
+    numbered badge on its corner; `over`: how far the sheet reaches past the
+    window on each side."""
     (x0, y0), (x1, y1) = layer.at(rect[0], rect[3]), layer.at(rect[2], rect[1])
-    x0, y0, x1, y1 = x0 - grow, y0 - grow, x1 + grow, y1 + grow
+    x0, y0, x1, y1 = x0 - grow + over, y0 - grow + over, x1 + grow + over, y1 + grow + over
     width = 3
 
     def outline(d, k, extra=0):
@@ -3107,91 +2564,48 @@ def ring(sheet, layer, rect, grow, zoom, number=None):
                             radius=(6 + extra) * k, outline=255, width=int((width + 2 * extra) * k))
     sheet.paint(lambda d, k: outline(d, k, 1.5), (0.0, 0.0, 0.0), 0.55)
     sheet.paint(outline, (1.0, 0.82, 0.25))
-    if number is not None:
-        r = 13
-        cx, cy = x0 - 2, y0 - 2
+    r = 13
+    cx, cy = x0 - 2, y0 - 2
 
-        def disc(d, k, extra=0):
-            d.ellipse([(cx - r - extra) * k, (cy - r - extra) * k, (cx + r + extra) * k, (cy + r + extra) * k],
-                      fill=255)
-        sheet.paint(lambda d, k: disc(d, k, 2), (0.0, 0.0, 0.0), 0.55)
-        sheet.paint(disc, (1.0, 0.82, 0.25))
+    def disc(d, k, extra=0):
+        d.ellipse([(cx - r - extra) * k, (cy - r - extra) * k, (cx + r + extra) * k, (cy + r + extra) * k],
+                  fill=255)
+    sheet.paint(lambda d, k: disc(d, k, 2), (0.0, 0.0, 0.0), 0.55)
+    sheet.paint(disc, (1.0, 0.82, 0.25))
 
-        def digit(d, k):
-            d.text((cx * k, (cy + 0.5) * k), str(number), font=rp.get_font(17 * k, True), fill=255,
-                   anchor="mm")
-        sheet.paint(digit, (0.10, 0.07, 0.02))
+    def digit(d, k):
+        d.text((cx * k, (cy + 0.5) * k), str(number), font=rp.get_font(17 * k, True), fill=255,
+               anchor="mm")
+    sheet.paint(digit, (0.10, 0.07, 0.02))
 
 
 def picture_options(snaps):
-    """The options window on Home in the Simple view, a ring on the
-    view's switch and one on Move, and a line under
-    for each."""
+    """The options window on Home in the Simple view, with the three things a
+    new player sets ringed and a line under for each."""
     got = snaps["options"]
     scene = got["scene"]
     zoom = 1.0
     layer = options_layer("options", scene, zoom)
     w, h = layer.size
     geo = scene.geo
-    top = 132
-    caption = 128
-    board = Board(top + h + caption, seed=61, sun=(0.80, 0.50))
+    top = 126
+    board = Board(top + h + 122, "inn", mean=0.15, words=False)
     heading(board, "Set it up in one window", "Open it with /manners or the minimap button.")
     x = (WIDTH - w) / 2
     board.place(layer, x, top)
-    sheet = Sheet(w, h)
-    ring(sheet, layer, geo.rect(find_button(scene, "Move")), 3, zoom, 2)
-    # The switch: its words and its switch, which are one row of the sidebar.
-    label = geo.rect(got["switch"])
-    ring(sheet, layer, (label[0] - 8, label[1] - 5, label[2] + 60, label[3] + 5), 2, zoom, 1)
-    board.place(sheet, x, top)
-    base = top + h + 20
-    board.shade(40, base - 8, WIDTH - 40, base + 96, 0.45)
-    for i, (word, line) in enumerate((
-            ("Simple view", "Just the essentials. Untick it for everything."),
-            ("Move", "One click on Home, then drag it where you like."))):
-        x0 = 100 + i * 610
-        board.text((x0, base + 24), str(i + 1), 26, bold=True, fill=(255, 209, 64), anchor="mm")
-        board.text((x0 + 26, base + 24), word, 26, bold=True, anchor="lm")
-        board.text((x0 + 26, base + 62), line, fit_caption([line], 20, 530), fill=(214, 206, 214),
-                   anchor="lm")
-    return board
-
-
-def picture_options_wide(snaps):
-    """The window dragged wide on Buffs I give, at the game's own size: the
-    page's sections in two columns."""
-    scene = snaps["options-wide"]["scene"]
-    layer = options_layer("options-wide", scene, 1.0)
-    w, h = layer.size
-    if w > WIDTH:
-        problem("manners-options-wide.png: the window is %d wide, wider than the picture" % w)
-    top = 132
-    board = Board(top + h + 24, seed=67, sun=(0.78, 0.50))
-    heading(board, "Drag it wide", "A page flows into two columns, and three on an ultrawide screen.")
-    board.place(layer, (WIDTH - w) / 2, top)
-    return board
-
-
-def picture_yourself(snaps):
-    """Three prompts for the player: what each is, in a word and a line."""
-    zoom = 1.5
-    layers = [prompt_layer(key, snaps[key], zoom) for key, *_ in SELF_SHOTS]
-    h = max(l.size[1] for l in layers)
-    top = 156
-    board = Board(top + h + 130, seed=71, sun=(0.50, 0.55))
-    heading(board, "Your own buffs too",
-            "When your own armor, poison or buff is missing, you come up like anybody else.")
-    gap = (WIDTH - sum(l.size[0] for l in layers)) / (len(layers) + 1)
-    x = gap
-    for (_, word, line, _), layer in zip(SELF_SHOTS, layers):
-        w = layer.size[0]
-        board.place(layer, x, top + (h - layer.size[1]) / 2)
-        base = top + h + 34
-        board.shade(x - 20, base - 24, x + w + 20, base + 62, 0.4)
-        board.text((x + w / 2, base), word, 26, bold=True, anchor="mm")
-        board.text((x + w / 2, base + 36), line, 17, fill=(214, 206, 214), anchor="mm")
-        x += w + gap
+    # Wider than the window, so a badge at its edge is drawn whole.
+    over = 20
+    sheet = Sheet(w + 2 * over, h + 2 * over)
+    for n, (label, box, _) in enumerate(got["rings"]):
+        ring(sheet, layer, box, 3, over, n + 1)
+    board.place(sheet, x - over, top - over)
+    base = top + h + 26
+    for i, (_, _, (word, line)) in enumerate(got["rings"]):
+        x0 = 66 + i * 408
+        width = 408 - 46
+        board.text((x0, base + 16), str(i + 1), 28, bold=True, fill=GOLD, anchor="mm")
+        board.text((x0 + 24, base + 16), word, fit_caption([word], 25, width, bold=True), bold=True, anchor="lm")
+        board.text((x0 + 24, base + 50), line, fit_caption([line], 20, width), fill=QUIET, anchor="lm")
     return board
 
 
@@ -3206,11 +2620,11 @@ def fit_caption(lines, size, width, bold=False, least=13):
 
 
 def picture_keys(snaps):
-    """Three columns: the prompt with a key bound, a row of the game's action
-    bar slots with the Manners macro on one (showing the spell the prompt
-    would cast, part way through a cooldown), and the prompt with a
-    controller button bound, its chip holding the button's glyph."""
-    zoom = 1.5
+    """A row of the game's action bar slots with the Manners macro on one,
+    ringed (the spell the prompt would cast, part way through a cooldown);
+    under it the prompt with a key bound, and with a controller button bound,
+    its chip holding the button's glyph."""
+    zoom = 2.0
     key_layer = prompt_layer("shot-key", snaps["shot-key"], zoom)
     pad_snap = snaps["shot-pad"]
     pad_layer = prompt_layer("shot-pad", pad_snap, zoom)
@@ -3218,24 +2632,34 @@ def picture_keys(snaps):
         problem("manners-actionbar.png: the controller glyph's line was drawn as letters")
     icon = snaps["shot-key"]["shot"]["icon"]
     slots = [(icon if file == "MANNERS" else file, key, name, left) for file, key, name, left in BAR_SLOTS]
-    # The bar at the game's own proportion to the prompt: its slots are
-    # bigger than the prompt's icon, and the key and the macro's name on
-    # them have to read on a phone.
-    bar = actionbar_sheet(2.0, slots)
+    bar = actionbar_sheet(2.8, slots)
     glyph = gamepad_sheet(pad_snap["shot"]["height"] * zoom * 1.15)
-    widths = [370, 540, 370]
-    panels = [key_layer, bar, pad_layer]
-    h = max(p.size[1] for p in panels)
-    top = 160
-    caption = 150
-    board = Board(top + h + caption, seed=53, sun=(0.50, 0.52))
-    heading(board, "On a key, a bar or a controller",
-            "Bind Buff the prompted player, drop the Manners macro on a bar, or bind a controller button.")
-    x = 0
-    for (title, lines), panel, width in zip(KEY_COLUMNS, panels, widths):
-        cx = x + width / 2
+    board = Board(700, "inn", mean=0.07, words=False)
+    heading(board, "On a key, a bar or a controller", "One press, from wherever your fingers are.")
+
+    def words(cx, y, title, line, width):
+        board.text((cx, y), title, fit_caption([title], 28, width, bold=True), bold=True, anchor="mm")
+        board.text((cx, y + 36), line, fit_caption([line], 20, width), fill=QUIET, anchor="mm")
+    top = 148
+    bx = (WIDTH - bar.w) / 2
+    board.place(bar, bx, top)
+    at = [s[0] for s in BAR_SLOTS].index("MANNERS")
+    u, slot = 2.8, 36 * 2.8
+    mark = Sheet(slot + 24, slot + 24)
+    mark.paint(lambda d, k: d.rounded_rectangle([3 * k, 3 * k, (slot + 21) * k, (slot + 21) * k], radius=12 * k,
+                                                outline=255, width=4 * k), (1.0, 0.82, 0.25))
+    board.place(mark, bx + 5 * u + at * (slot + 6 * u) - 12, top + 5 * u - 12)
+    (title, line), key_words, pad_words = KEY_COLUMNS
+    words(WIDTH / 2, top + bar.h + 38, title, line, WIDTH - 200)
+    y = 418
+    h = max(key_layer.size[1], pad_layer.size[1])
+    for i, (panel, (title, line)) in enumerate(((key_layer, key_words), (pad_layer, pad_words))):
         w, ph = panel.size
-        px, py = cx - w / 2, top + (h - ph) / 2
+        # Sixty pixels from the edge at least, however wide the look's ends are.
+        cx = WIDTH * (0.26 if i == 0 else 0.74)
+        if cx - w / 2 < 36 or cx + w / 2 > WIDTH - 36:
+            problem("manners-actionbar.png: a prompt runs to the picture's edge")
+        px, py = cx - w / 2, y + (h - ph) / 2
         board.place(panel, px, py)
         if panel is pad_layer:
             # The glyph on the chip, where the client's atlas sits: the line
@@ -3243,91 +2667,14 @@ def picture_keys(snaps):
             left, bottom, right, gtop = PromptTree(pad_snap).rect(pad_snap["shot"]["glyph"])
             gx, gy = pad_layer.at((left + right) / 2, (gtop + bottom) / 2)
             board.place(glyph, px + gx - glyph.w / 2, py + gy - glyph.h / 2)
-        base = top + h + 34
-        board.shade(x + 10, base - 22, x + width - 10, base + 96, 0.42)
-        tsize = fit_caption([title], 24, width - 30, bold=True)
-        board.text((cx, base), title, tsize, bold=True, anchor="mm")
-        lsize = fit_caption(lines, 17, width - 30)
-        for i, line in enumerate(lines):
-            board.text((cx, base + 34 + i * (lsize + 7)), line, lsize, fill=(214, 206, 214), anchor="mm")
-        x += width
+        words(cx, y + h + 40, title, line, 560)
     return board
 
 
-def picture_tooltips(snaps):
-    """The prompt twice, low on the page with its tooltip above it: Short, the
-    default, and with Shift held, the full one. Under them, the setting's
-    four choices and two places, named from the options model. The zoom is
-    the largest at which the two tooltips sit side by side in the faces CI
-    draws with, which are wider than these."""
-    zoom = 1.5
-    cols = []
-    for key, title, line, _, _ in TIPS:
-        snap = snaps[key]
-        layer = prompt_layer(key, snap, zoom)
-        cols.append((snap, layer, tooltip_sheet(snap["shot"]["tip"], zoom), title, line))
-    pointer = pointer_sheet(zoom)
-    # Each tooltip hangs TIP_GAP above the prompt's button, centred on it, as
-    # Prompt/Button.lua PlaceTooltip puts it for a prompt low on the screen.
-    feet = []
-    for snap, layer, tip, _, _ in cols:
-        bl, bb, br, bt = PromptTree(snap).rect(snap["button"])
-        feet.append(layer.at((bl + br) / 2, bt + 6))
-    first = 136
-    ly = max(first + tip.h - foot[1] + 10 for (_, _, tip, _, _), foot in zip(cols, feet))
-    lh = max(layer.size[1] for _, layer, _, _, _ in cols)
-    caption = 128
-    foot_lines = 92
-    board = Board(ly + lh + caption + foot_lines, seed=59, sun=(0.14, 0.52))
-    heading(board, "A tooltip that stays out of the way",
-            "Above or below the prompt, on the side with more room, clear of the prompt and its list.")
-    # The two tooltips side by side, each centred over its prompt as the addon
-    # centres it, and the room the page has left shared out round them: the
-    # faces CI draws with are wider than these, and the full tooltip's longest
-    # line is set on one line, as the game sets it.
-    edge = 16
-    free = WIDTH - 2 * edge - sum(tip.w for _, _, tip, _, _ in cols)
-    if free < 3 * 4:
-        problem("manners-tooltip.png: the two tooltips do not fit side by side (%d px over)" % -free)
-    gap = free / 3
-    tip_x = []
-    x = edge + gap
-    for _, _, tip, _, _ in cols:
-        tip_x.append(x)
-        x += tip.w + gap
-    centres = [tx + tip.w / 2 for tx, (_, _, tip, _, _) in zip(tip_x, cols)]
-    split = (centres[0] + centres[1]) / 2
-    for i, ((snap, layer, tip, title, line), foot, tx) in enumerate(zip(cols, feet, tip_x)):
-        cx = centres[i]
-        lx = cx - foot[0]
-        board.place(layer, lx, ly)
-        board.place(tip, tx, ly + foot[1] - tip.h)
-        # The pointer rests on the panel, past the words.
-        bl, bb, br, bt = PromptTree(snap).rect(snap["button"])
-        px, py = layer.at(br - 14, (bt + bb) / 2 - 4)
-        board.place(pointer, lx + px - 1, ly + py - 1)
-        base = ly + lh + 26
-        left, right = (20, split - 10) if i == 0 else (split + 10, WIDTH - 20)
-        board.shade(left, base - 14, right, base + 70, 0.42)
-        board.text((cx, base + 6), title, 24, bold=True, anchor="mm")
-        board.text((cx, base + 42), line, fit_caption([line], 17, right - left - 40), fill=(214, 206, 214),
-                   anchor="mm")
-    shot = cols[0][0]["shot"]
-    choices, places = shot["choices"], shot["places"]
-    lines = ["Tooltip on the prompt: %s or %s." % (", ".join(choices[:-1]), choices[-1]),
-             "%s, or %s." % (places[0], places[1][0].lower() + places[1][1:])]
-    base = ly + lh + caption
-    board.shade(120, base - 10, WIDTH - 120, base + 66, 0.42)
-    size = fit_caption(lines, 19, WIDTH - 200)
-    for i, line in enumerate(lines):
-        board.text((WIDTH / 2, base + 12 + i * (size + 10)), line, size, fill=(228, 222, 226), anchor="mm")
-    return board
-
-
-# The gallery, in the order it tells the story: the moment the addon is for
-# (and the press, on a key, a bar or a controller), who it offers, the looks,
-# the ledger, the options window, then languages and the
-# colour-blind palette. Each picture's file, its title and description (pasted
+# The gallery, in the order it tells the story: the moment the addon is for,
+# who it offers, the looks still and moving, what else it does, the ledger, the
+# list, the options window, the keys, then languages, the plain looks and the
+# colour-blind palette. Most visitors see the first three or four. Each picture's file, its title and description (pasted
 # beside it in the CurseForge and Wago galleries) and the alt text every page
 # that shows it gives it (README.md, the two descriptions). This is the one
 # copy: tests/validate.py holds .github/gallery.md, .github/media/UPLOAD.md and
@@ -3337,20 +2684,32 @@ GALLERY = [
     ("manners-prompt.png", "Somebody buffed you. One press.",
      "Somebody buffed you in passing, and Manners puts them on the prompt. Click it or press your key: "
      "they get your buff back, your own target comes straight back, and the favour is returned.",
-     "Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and "
-     "a key under it; one press, and the same prompt reads buffed Mort Defrette, favour returned"),
-    ("manners-actionbar.png", "On a key, a bar or a controller",
-     "Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot "
-     "shows the spell a press would cast, with its cooldown. A controller button bound the same way works "
-     "too, and the prompt shows the button's picture.",
-     "The prompt with a key on its chip, a row of action bar slots with the Manners macro on one showing "
-     "the spell a press would cast with its cooldown sweep, and the prompt with a controller button's "
-     "picture on its chip"),
+     "Somebody buffed you: the prompt names Mort Defrette, who buffed you; the same prompt with a mouse pointer "
+     "on it and a key beside it; one press, and it reads buffed Mort Defrette, favour returned"),
     ("manners-reasons.png", "Why somebody is on the prompt",
      "Your target, somebody who buffed you, somebody who asked in chat (if you switch it on), your group, and "
-     "passers-by missing your buff -- each in its own colour, offered in that order.",
+     "passers-by missing your buff: each in its own colour, offered in that order.",
      "Five prompts, each a different colour: your target, somebody who buffed you, somebody who asked in "
      "chat, a group member and a passer-by"),
+    ("manners-looks.png", "Thirty looks to choose from",
+     "Eight of the thirty, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, "
+     "Gearworks, Frost Mage, Druid and Paladin. Click a card under Prompt look to switch.",
+     "Eight of the thirty looks for the prompt, the same favour drawn in each: Glass, the default, Letter, "
+     "Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin"),
+    ("manners-looks-class.png", "A look for every class",
+     "One for each class, and three for mages. Any character can wear any of them.",
+     "The fifteen class looks: Frost Mage, Fire Mage, Arcane Mage, Warlock, Priest, Druid, Rogue, Monk, "
+     "Demon Hunter, Hunter, Shaman, Evoker, Warrior, Paladin and Death Knight"),
+    ("manners-look-glass.gif", "The look you start with",
+     "Animated: somebody buffed you, you press, and light runs across the glass as your buff lands.",
+     "The Glass look as a buff lands: light runs across the glass"),
+    ("manners-look-lightbringer.gif", "The Paladin look, as a buff lands",
+     "Animated: somebody buffed you, you press, and the sun of the Light flares round your spell.",
+     "The Paladin look as a buff lands: the sun of the Light flares round the spell"),
+    ("manners-look-stormcaller.gif", "The Shaman look, as a buff lands",
+     "Animated: somebody buffed you, you press, and chain lightning arcs from the totem to the standing "
+     "stone.",
+     "The Shaman look as a buff lands: chain lightning arcs from the totem to the standing stone"),
     ("manners-more.png", "More than buffs",
      "A resurrection for a dead member of your group, a cure for a poison, disease, curse or harmful spell, "
      "water, food or a portal for whoever asks a mage or a warlock in chat, and one polite whisper asking "
@@ -3358,80 +2717,62 @@ GALLERY = [
      "Four more prompts: a dead member of your group offered a resurrection, a poisoned one a cure, "
      "somebody who asked for water, and a priest you could ask for Power Word: Fortitude"),
     ("manners-yourself.png", "Your own buffs too",
-     "When your own armor, poison or buff is missing, you come up on the prompt as \"You\": a mage's "
-     "armor, a rogue's poison for the main hand, your own Arcane Intellect.",
+     "When your own armor or buff is missing, you come up on the prompt as \"You\": a mage's armor, your own "
+     "Arcane Intellect, and a rogue's poison for the main hand once you switch it on.",
      "Your own buffs on the prompt: a mage's armor, a rogue's poison for the main hand, your own Arcane "
      "Intellect"),
+    ("manners-ledger.png", "The favour ledger",
+     "Who buffed you, whether you returned it, and who you buffed without being asked. Open it from Home, or "
+     "Shift-click the minimap button.",
+     "The favour ledger: today's count and all-time totals, then rows "
+     "of favours still owed, returned and let go, and buffs given to the group and to strangers"),
     ("manners-list.png", "Click any name",
      "Switch on List the next few below (Prompt look, Waiting list) and every name under the prompt is a button, with the icon "
      "of the buff they would get. Left-click buffs that person, right-click skips them for now, "
      "shift-right-click never offers them again.",
      "Click any name in the list: left-click buffs that person, right-click skips them, "
      "shift-right-click never offers them again"),
-    ("manners-tooltip.png", "A tooltip that stays out of the way",
-     "Hover the prompt for the Short tooltip: the name, the spell and why they are offered. Hold Shift for "
-     "the Full one, which says what the press and each click do. Short, Full, Shift only or Off, and where "
-     "it shows, under Prompt look > Tooltip.",
-     "The prompt twice with its tooltip above it: the Short one with the name, the spell, why they are "
-     "offered, Click to cast and Hold Shift for more; the Full one with Shift held, saying what the press and each click do"),
-    ("manners-looks.png", "Thirty looks to choose from",
-     "Glass, the default, then every other look on its shelf, Classic, Minimal, Themed and Class, the "
-     "same favour drawn in each; click a card under Prompt look to switch.",
-     "The thirty looks for the prompt, the same favour drawn in each: Glass, the default, then "
-     "Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline, Luxe, Ribbon, Letter, Warchief, Gearworks, Frost Mage, Fire Mage, Arcane Mage, Warlock, Druid, Paladin, Shaman, Death Knight, Hunter, Warrior, Priest, Rogue, Monk, Demon Hunter and Evoker"),
-    ("manners-look-stormcaller.gif", "The Shaman look, as a buff lands",
-     "Animated: somebody buffed you, you press, and chain lightning arcs from the totem to the standing "
-     "stone.",
-     "The Shaman look as a buff lands: chain lightning arcs from the totem to the standing stone"),
-    ("manners-look-lightbringer.gif", "The Paladin look, as a buff lands",
-     "Animated: somebody buffed you, you press, and the sun of the Light flares round your spell.",
-     "The Paladin look as a buff lands: the sun of the Light flares round the spell"),
-    ("manners-moment.png", "Three moments",
-     "Film strips of one favour, four frames each: somebody buffs you, your buff lands, the game refuses "
-     "it. Frames at 0.05, 0.15, 0.30 and 0.60 seconds.",
-     "Three film strips of the prompt, four frames each: somebody buffed you, your buff lands, the game "
-     "refuses it"),
-    ("manners-ledger.png", "The favour ledger",
-     "Who buffed you, whether you returned it, and who you buffed without being asked. Open it with "
-     "/manners ledger.",
-     "The favour ledger: today's count and all-time totals, then rows "
-     "of favours still owed, returned and let go, and buffs given to the group and to strangers"),
     ("manners-options.png", "Set it up in one window",
-     "Open it with /manners or the minimap button. Shown on Home in the Simple view, just the "
-     "essentials: the prompt as it is now, two questions and one key. Switch Simple view off for everything; "
-     "Move is one click away on Home.",
-     "The options window on Home in the Simple view: the prompt as it is now, two questions and a key for the prompt, "
-     "with the Simple view switch and the Move button ringed"),
-    ("manners-options-wide.png", "Drag it wide",
-     "Drag the corner and a page flows into two columns, three on an ultrawide screen. Shown on Buffs I give "
-     "for a paladin: what to cast and the order it is tried in, side by side.",
-     "The options window dragged wide on Buffs I give, its sections in two columns: what to cast and "
-     "the buff order"),
+     "Open it with /manners or the minimap button. Shown on Home in the Simple view: pick who to buff, pick "
+     "whether your character speaks, and press the key you want. Switch Simple view off for everything.",
+     "The options window on Home in the Simple view, with three things ringed: who you want to buff, whether "
+     "your character talks, and the prompt's key"),
+    ("manners-actionbar.png", "On a key, a bar or a controller",
+     "Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot "
+     "shows the spell a press would cast, with its cooldown. A controller button bound the same way works "
+     "too, and the prompt shows the button's picture.",
+     "A row of action bar slots with the Manners macro on one, showing the spell a press would cast with its "
+     "cooldown sweep; under it the prompt with a key on its chip, and with a controller button's picture"),
     ("manners-languages.png", "In your language",
-     "English and eight translations, chosen by your game client. Shown here in German, French and "
-     "Simplified Chinese.",
-     "The prompt and its list in German, French and Simplified Chinese"),
+     "English and eight translations, chosen by your game client: German, Spanish, French, Italian, Korean, "
+     "Brazilian Portuguese, Simplified and Traditional Chinese.",
+     "The prompt in German, Spanish, French, Italian, Korean, Brazilian Portuguese, Simplified Chinese and "
+     "Traditional Chinese"),
+    ("manners-looks-simple.png", "Or keep it plain",
+     "The quieter looks: Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe.",
+     "Ten quieter looks for the prompt: Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline "
+     "and Luxe"),
     ("manners-palette.png", "A palette for colour blindness",
      "The five reason colours redrawn for red-green colour blindness, one setting away under Prompt look > Colour.",
-     "The same prompt and list in the standard reason colours and in the colour-blind friendly set"),
+     "The same prompt and list in the standard reason colours and in the colour-blind friendly set, with the "
+     "five colours of each side by side"),
 ]
 
 # What draws each picture, and the builders it needs.
 DRAWN = {
     "manners-prompt.png": (picture_prompt, ("moments",)),
-    "manners-moment.png": (picture_moment, ("moments",)),
-    "manners-reasons.png": (picture_reasons, ("reasons",)),
+    "manners-reasons.png": (picture_reasons, ("reasons", "colours")),
+    "manners-looks.png": (picture_looks, ("looks", "colours")),
+    "manners-looks-class.png": (picture_looks_class, ("looks", "colours")),
+    "manners-looks-simple.png": (picture_looks_simple, ("looks", "colours")),
     "manners-more.png": (picture_more, ("more",)),
-    "manners-list.png": (picture_click, ("click",)),
-    "manners-tooltip.png": (picture_tooltips, ("tips",)),
-    "manners-actionbar.png": (picture_keys, ("keys",)),
     "manners-yourself.png": (picture_yourself, ("yourself",)),
-    "manners-options.png": (picture_options, ("options",)),
-    "manners-options-wide.png": (picture_options_wide, ("options",)),
-    "manners-looks.png": (picture_looks, ("looks",)),
     "manners-ledger.png": (picture_ledger, ("ledger",)),
+    "manners-list.png": (picture_click, ("click",)),
+    "manners-options.png": (picture_options, ("options",)),
+    "manners-actionbar.png": (picture_keys, ("keys",)),
     "manners-languages.png": (picture_languages, ("languages",)),
-    "manners-palette.png": (picture_palette, ("palette",)),
+    "manners-palette.png": (picture_palette, ("palette", "colours")),
 }
 DRAWN.update({
     "manners-look-%s.gif" % style: (picture_film(style, title, line), ("films",))
@@ -3465,6 +2806,10 @@ def main():
         problem("%s: drawn, but not in GALLERY, so no page shows it in its place" % name)
     for name in sorted(set(listed) - set(DRAWN)):
         problem("%s: in GALLERY, but nothing here draws it" % name)
+    # Every look the tree has is on one of the three pictures of them.
+    on = set(LOOKS_BEST + LOOKS_CLASS + LOOKS_SIMPLE)
+    for key in sorted(on ^ set(LOOK_NAMES)):
+        problem("the look %s is not both named and on a picture of the looks" % key)
     pictures = PICTURES
     wanted = None
     if args.only:
@@ -3498,6 +2843,8 @@ def main():
         im = board.image()
         im.save(path, optimize=True)
         print("  %-28s %dx%d" % (name, im.width, im.height))
+    if not args.only and not problems and os.path.samefile(args.out, OUT):
+        drawn_record.write(ROOT, [name for name, _ in boards])
     if problems:
         print("%d problem(s); the pictures above may not show what they claim" % len(problems),
               file=sys.stderr)

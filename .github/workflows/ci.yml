@@ -89,8 +89,8 @@ jobs:
 
       - run: pip install -r .github/requirements-images.txt
 
-      # The listing images draw a Chinese prompt, and nothing on the runner has
-      # the glyphs for it; make-screenshots.py --strict refuses rather than draw
+      # The listing images draw Chinese and Korean prompts, and nothing on the runner has
+      # the glyphs for them; make-screenshots.py --strict refuses rather than draw
       # boxes. DejaVu is named because the renderers fall back to it.
       - name: Fonts for the listing images
         run: |
@@ -143,13 +143,12 @@ jobs:
           python tools/make-screenshots.py --strict
           python - <<'EOF'
           from PIL import Image
-          for name in ("prompt", "moment", "reasons", "more", "list", "tooltip", "actionbar",
-                       "yourself", "options", "options-wide", "looks", "ledger",
-                       "languages", "palette"):
+          for name in ("prompt", "reasons", "looks", "looks-class", "more", "yourself", "ledger",
+                       "list", "options", "actionbar", "languages", "looks-simple", "palette"):
               im = Image.open(".github/media/manners-%s.png" % name)
               assert im.width == 1280 and im.height >= 300, (name, im.size)
               print("ok", name, im.size)
-          for name in ("stormcaller", "lightbringer"):
+          for name in ("glass", "lightbringer", "stormcaller"):
               im = Image.open(".github/media/manners-look-%s.gif" % name)
               assert im.width == 800 and im.n_frames >= 10, (name, im.size, im.n_frames)
               print("ok", name, im.size, im.n_frames)

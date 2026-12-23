@@ -704,8 +704,9 @@ re-runs this, which is what keeps them all agreeing.
 
 `make-icon.py` needs [Pillow](https://pypi.org/project/Pillow/).
 `make-screenshots.py` draws with the renderers below, so it needs what they
-need -- lupa, Pillow and numpy -- and a face with Chinese in it for the
-Chinese panel: Microsoft YaHei on Windows, `fonts-noto-cjk` on Linux. The
+need -- lupa, Pillow and numpy -- and faces with Chinese and Korean in them for
+the languages: YaHei, JhengHei and Malgun Gothic on Windows, `fonts-noto-cjk` on
+Linux. The
 renderers (`render_prompt.py`, `render_ledger.py`, `render_options.py`) need
 lupa, Pillow and numpy and nothing else.
 
@@ -727,25 +728,27 @@ them at a release). The stills are 1280 wide, the animated ones 800:
 
 | File | Shows |
 |---|---|
-| `manners-prompt.png` | the moment your buff lands: the confirmed prompt 0.20 s in, rings off the icon and the wave crossing the panel |
-| `manners-moment.png` | film strips of one favour in Glass, four frames each (0.05, 0.15, 0.30, 0.60 s): they buffed you, your buff lands, the game refused it |
-| `manners-reasons.png` | the five reasons somebody is offered, each in its colour, in the order they rank |
+| `manners-prompt.png` | the moment the addon is for in three steps: somebody buffed you, one press, your buff lands; beside them a painted scene of it |
+| `manners-reasons.png` | the five reasons somebody is offered, each numbered and named in its own colour, in the order they rank |
+| `manners-looks.png` | eight of the thirty looks, nothing alike, the same favour in each |
+| `manners-looks-class.png` | the fifteen class looks, their names in the class colours |
+| `manners-look-glass.gif`, `manners-look-lightbringer.gif`, `manners-look-stormcaller.gif` | a buff landing in a look (`FILMS`): the favour waiting under the pointer, a key going down, then the landing every 0.04 s to 0.80 s, the last frame held; loops |
 | `manners-more.png` | the newer kinds of entry, a prompt each: a priest's resurrection for a dead party member, a druid's cure for a poisoned one, water asked of a mage in /say, a warrior's ask of a priest beside him |
-| `manners-list.png` | the prompt with the next four under it, the cursor on the second name: its wash lit and its tooltip up, and what each click does |
-| `manners-tooltip.png` | the prompt twice with its tooltip above it: Short, the default, and the Full one with Shift held; the setting's choices and places named from the options model |
-| `manners-actionbar.png` | the prompt (Arcane) with a key on its chip, a row of the game's action bar slots with the Manners macro on one -- the spell the prompt would cast, part way through a cooldown -- and the prompt with a controller button's glyph on its chip |
 | `manners-yourself.png` | three prompts for "You": a mage's armor, a rogue's poison for the main hand, a mage's own Arcane Intellect |
-| `manners-options.png` | the options window on Home in the Simple view, for a mage with a key bound, with a ring on the Simple view switch and on Move |
-| `manners-options-wide.png` | the window dragged to 1236 x 720 on Buffs I give for a paladin, at the game's own size: What to cast and Buff order in two columns |
-| `manners-looks.png` | the same favour in each of the thirty looks, named: Glass, the default, larger at the top, the others shelf by shelf |
-| `manners-look-stormcaller.gif`, `manners-look-lightbringer.gif` | a buff landing in a look (`FILMS`): the favour waiting, held, then the landing every 0.04 s to 0.80 s, the last frame held; loops |
 | `manners-ledger.png` | the favour ledger with a day of ordinary play in it |
-| `manners-languages.png` | the prompt and its list in German, French and Simplified Chinese |
-| `manners-palette.png` | the standard reason colours beside the colour-blind set |
+| `manners-list.png` | the prompt with the next four under it, the cursor on the second name and its wash lit, and what each click does |
+| `manners-options.png` | the options window on Home in the Simple view, for a mage with a key bound, the three things a new player sets ringed; the modules as they ship, no version in the footer |
+| `manners-actionbar.png` | a row of the game's action bar slots with the Manners macro on one -- the spell the prompt would cast, part way through a cooldown -- and the prompt (Arcane) with a key on its chip and with a controller button's glyph |
+| `manners-languages.png` | the prompt in each of the eight translations, under the language's own name |
+| `manners-looks-simple.png` | the ten quiet looks |
+| `manners-palette.png` | the standard reason colours beside the colour-blind set, on the prompt and as swatches |
 
 `--only looks,options` (words out of the file names; `gif` for the animated
 ones) builds and draws only those, for a look at one picture while working on
-it; everything, strictly, is about two and a half minutes.
+it; everything, strictly, is about four minutes. Only that full run writes
+`.github/media/drawn.json` (`drawn_record.py`): a hash of this script without
+`GALLERY`, the backdrops and the icons, which `tests/validate.py` works out
+again. After any change to those, draw them all again and look at them.
 
 These are **renders of the addon, not captures from the game**, and nothing
 about the prompt, the ledger or the options window is drawn in this script. It
@@ -754,21 +757,20 @@ adds listing states to the lists in `render_prompt.lua`, `render_ledger.lua` and
 own entry points (a debt, a line in /say, a party token, the ledger's Received and
 Settled, the buff order's own move, the row's own `OnEnter`), draws them with
 `render_prompt.py`, `render_ledger.py` and `render_options.py`, and lays the
-result over a painted dusk. When the addon's look changes, re-run this and commit
+result over a painted scene (`tools/backdrops`, painted with `gemini.py`; the
+looks, languages, palette and GIFs stand on a plain dark tone). When the addon's look changes, re-run this and commit
 the images.
 
-Four things are its own. The spell icons are the game's own where `tools/icons`
-keeps them and painted emblems elsewhere, rather than the renderers' initials
-(Arcane Intellect's initials read as "AI"), the page icons of the options
-window's sidebar likewise, and the backdrop and captions are painted here. And
-five things are laid over the addon's drawing from what it said and where it put
-things: the tooltip's box (its words and colours are what the addon handed
-`GameTooltip`, recorded as it called `AddLine`; it stands over the prompt's
-button, as `PlaceTooltip` puts it), a mouse pointer, the gold rings and numbers
-on the options window, placed from the frame tree, a row of the game's action bar
-slots (the Manners slot's icon is the prompt's own, the spell a press would
-cast), and a controller button's glyph where the prompt's key chip holds the
-client's inline atlas for it, which the renderer has no art for.
+Its own are the captions and the spell icons: the game's own from `tools/icons`
+rather than the renderers' initials (Arcane Intellect's read as "AI"). Four are
+not kept there yet, and a painting under the game's file name stands in for each
+in `tools/icons/painted`; the game's own, put in `tools/icons`, takes its place.
+Laid over the addon's drawing are a mouse pointer, a key, a mouse with a button
+lit, the gold rings and numbers on the options window (placed from the frame
+tree), a row of the game's action bar slots (the Manners slot's icon is the
+prompt's own, the spell a press would cast), and a controller button's glyph
+where the prompt's key chip holds the client's inline atlas for it, which the
+renderer has no art for.
 
 `--strict` writes nothing if any picture would show something other than what
 it claims:
@@ -784,16 +786,15 @@ it claims:
 - an options window that fails `render_options.py --check` (text cut, rows
   overlapping, a control off the window, contrast under 4.5:1, a glyph the face
   lacks), that is not on the page its picture names, lacks the Simple view
-  switch, is not in two columns where the picture says so, whose header reads
-  Stop preview or lacks Move;
+  switch or a setting the picture rings, or whose header reads Stop preview;
+- an icon in sight that `tools/icons` has neither of the game nor painted;
+- a look of `Looks/` on none of the three pictures of them;
 - an animated picture whose frames are mostly alike, drawn in another look
   than it names, or still saying "buffed you" after the press;
 - a ledger row the queue disagrees with -- a buff given to a class it would
   never offer one to, or a favour called beyond anything you cast when it is
   not;
-- a prompt tooltip that no longer says what its caption claims (the Short one
-  its hint, the Full one what the clicks do), a setting whose choices are not
-  the four the caption names, a key chip that does not read the bound key or
+- a key chip that does not read the bound key or
   hold the controller button's glyph, or a bar slot whose icon is not one
   `tools/icons` keeps;
 - a line the client would cut with an ellipsis (one exception: a ledger
