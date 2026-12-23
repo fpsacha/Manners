@@ -10,15 +10,16 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *22 December 2026. Latest release: v1.16.3 (21 December), on GitHub, CurseForge and Wago and in the game folder.*
 
-- **In flight:** the "fix everything" pass, on branch `everything` (worktree `Manners-wt-everything`), not on master
-  yet. Its builders work on branches `b-<package>` in `Manners-wt-b-<package>`, merged into `everything` one at a
-  time and removed then. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
-- **For the next release:** see `## Unreleased` in `CHANGELOG.md`. One release for the whole pass.
+- **In flight:** nothing. The "fix everything" pass (branch `everything`, about 700 changes) goes out as 1.17.0, one release
+  for all of it. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
 - **Waiting on the owner:** a CurseForge ask for the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking):
-  `Modules/Combat/Racials.lua` leaves them out, since a fight shows no need for them to read.
-- **Owed a reply:** the CurseForge comment that asked for `{class}`, the line that names nobody and the ask by emote,
-  once this is out. Issue 155 is open: another addon's error, no line of it from Manners. 140 and 156 are closed.
-- **Next:** merge what is left of the pass, `python tools/check.py --release`, the Selftest on GitHub, the release.
+  `Modules/Combat/Racials.lua` leaves them out, since a fight shows no need for them to read. The CurseForge gallery, page and
+  summary, to be pasted and uploaded by hand from `.github/`.
+- **Owed a reply once this is out** (drafts in the owner's session, posted on his word): on CurseForge the ask for `{class}`
+  and an ask by emote, Read Leyline, a top-up offered too early (the setting exists), passers-by only by target; on Discord
+  the #help post about prompts missing beside other addons (their check-up is needed). Issue 155 is another addon's error.
+- **Next:** players' first reports on 1.17.0. Look hardest at: the options window's own scale, *Save mana below* on
+  Forever and retail (it acts there for the first time), the fight's round of forty.
 - **Watch out:** never build the dead-player map marker (issue 140: outside Manners' core). Look for a reply before
   posting one.
 

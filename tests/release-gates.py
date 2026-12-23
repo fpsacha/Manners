@@ -283,7 +283,8 @@ def new_version(notes):
         old = release.toc_version()
         log.write_text("# Changelog\n\n## Unreleased\n\n" + notes + "\n## %s\n\n*1 December 2026*\n\n"
                        "### Highlights\n- **Before:** this.\n" % old, encoding="utf-8", newline="\n")
-        made = subprocess.run([sys.executable, str(here / "tools" / "make_whatsnew.py")], capture_output=True, text=True)
+        # -B: a __pycache__ left in the copy would be a change of its own in its commits.
+        made = subprocess.run([sys.executable, "-B", str(here / "tools" / "make_whatsnew.py")], capture_output=True, text=True)
 
         def git(*args):
             return subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a", "-c", "commit.gpgsign=false",
@@ -296,7 +297,7 @@ def new_version(notes):
 
         git("init", "-q")
         base = commit()
-        done = subprocess.run([sys.executable, str(here / "tests" / "setversion.py"), "9.9.9"],
+        done = subprocess.run([sys.executable, "-B", str(here / "tests" / "setversion.py"), "9.9.9"],
                               capture_output=True, text=True)
         if made.returncode or done.returncode:
             return made.stderr + done.stdout + done.stderr, None, None

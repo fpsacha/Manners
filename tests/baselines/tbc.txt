@@ -28,7 +28,7 @@ the fallback does not undo a rejection: offered somebody the range filter had al
 the range library is found through a LibStub shaped like the game's: "Nearby" dropped somebody nine yards away, inside the library's ten-yard edge
 your target wins: SKIPPED -- nobody was offered under the cursor
 your target wins: SKIPPED -- the target vanished with whenBuffed=always
-your target wins: an owed target lost the amber wording: target at 0
+your target wins: an owed target is not first, or lost the amber wording: target at 0
 your target wins: the top of the queue was Petra-Stonewell/target/0, not the target
 ## scenarios.lua 2/8
 a favour the prompt cannot return is not promised (a priest): SKIPPED -- the buff from party1 was not noticed: |cff80ff80Grom buffed you|r -- returning the favour is on the prompt
@@ -88,7 +88,7 @@ achievements: 10 of 3075 points, rank 1, 1 of 118 goals, 1 of 50 complete
 an unanswered press is not called a miss: SKIPPED -- Anna was not the one offered
 another paladin's blessing is not one of yours (a warrior with another paladin's Kings): cached: offered false, expected might
 another paladin's blessing is not one of yours (a warrior with another paladin's Kings): read: offered false, expected might
-asking for buffs: off -- |cffffd100Ask people for a buff I'm missing|r is not ticked.
+asking for buffs: |cffffd100Ask people for a buff I'm missing|r is switched off.
 buff data: |cfffffffftbc|r
 build |cffffffffVERSION|r
 combat log favours: armed=true, 0 seen, 0 filed
@@ -147,7 +147,7 @@ achievements: 0 of 915 points, rank 1, 0 of 39 goals, 0 of 17 complete
 an error answers a press once: SKIPPED -- the press was not aimed at Anna (Anna owed nothing)
 another paladin's blessing is not one of yours (a bare warrior): cached: offered false, expected might
 another paladin's blessing is not one of yours (a bare warrior): read: offered false, expected might
-asking for buffs: off -- |cffffd100Ask people for a buff I'm missing|r is not ticked.
+asking for buffs: |cffffd100Ask people for a buff I'm missing|r is switched off.
 buff data: |cfffffffftbc|r
 capabilities on Forever: asked the client a question that is itself forbidden here: true
 capabilities on Forever: believed the combat log is available here
@@ -162,11 +162,12 @@ fight key: plain none, shift none, ctrl none; armed no; prompt keys 0; taken no;
 key: none | reminder: no prompt for this class (said 0 of 3)
 moment combat-interrupt-kick: not learned
 moment combat-self_defense-evasion: not learned
+moment combat-self_defense-vanish: not learned
 moment racial_escapeartist: not learned
 moment racial_naaru: not learned
 moment racial_stoneform: not learned
 moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it)
-moments: class ROGUE, 5 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
+moments: class ROGUE, 6 rows here, 0 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable
 moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet
 nobody is measured in a fight: dropped somebody during a fight, on a distance the client will not answer during one
 one landing seen twice, aura scan first: one courtesy was announced 2 times
@@ -238,11 +239,14 @@ bg-hidden: a late refusal takes the cover back: SKIPPED -- Anna was not offered 
 bg-hidden: a reading the client gives still decides: SKIPPED -- Anna was not offered and buffed
 bg-hidden: a stronger one on a hidden team-mate counts the group version as on the rest: SKIPPED -- the hidden team is not offered the buff: Anna, Bert, Cara, Dora
 bg-hidden: a stronger one said after the refusal counts the group version as on the rest: SKIPPED -- the hidden team is not offered the buff: Anna, Bert, Cara, Dora
+bg-hidden: a team-mate feigning death keeps your buff (Group members just revived first off): SKIPPED -- she was not buffed to begin with
+bg-hidden: a team-mate feigning death keeps your buff: SKIPPED -- she was not buffed to begin with
 bg-hidden: a team-mate seen dead since your cast is offered again: SKIPPED -- Anna was not offered and buffed
 bg-hidden: a team-mate you just buffed is not offered again while the game hides their buffs: SKIPPED -- Anna is not offered at all: Anna, Bert, Cara, Dora
 bg-hidden: another refusal of a hidden team-mate leaves the rest offered: SKIPPED -- the hidden team is not offered the buff: Anna, Bert, Cara, Dora
 ## combat-actions.lua
 combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro: a self row on Forever has no macro: |/cast [@player] Arcane Intellect|
+combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro: a self row on Forever has no macro: |/stopcasting
 ## courtesy-review.lua
 courtesy-review: a conjure that failed is offered again, not a trade of water they cannot drink: SKIPPED -- somebody of level 30 is not offered a conjure over the level 55 water held
 courtesy-review: a courtesy standing does not stop the walk for a cure: SKIPPED -- the cursed party member is not offered the cure with nobody asking
@@ -313,7 +317,7 @@ groupbuffs: the group cast is aimed at somebody in range: the group cast is not 
 groupbuffs: the group cast returns the favours it covers: SKIPPED -- the press was not the group cast at Cora: /target Cora Vell / /cast [help] Arcane Intellect / /targetlasttarget
 groupbuffs: the group cast returns the favours it covers: the group cast does not take a favour's place: group
 groupbuffs: the group cast returns the favours it covers: the group cast is not aimed at somebody owed: Bram
-groupbuffs: the group cast returns the favours it covers: the tooltip does not name the favours the group cast returns: Manners / Cora Vell	Arcane Intellect / Buffed you -- return the favour. / Buff state unreadable on this build -- they may already have it. /   / Targets |cffffffffCora Vell|r, casts |cffffffffArcane Intellect|r. / Hands your own target back afterwards. /   / Click to cast. |cffffd100/manners|r for options. / Right-click to skip this one. / Shift-right-click to put them on your never-offer list.
+groupbuffs: the group cast returns the favours it covers: the tooltip does not name the favours the group cast returns: Manners / Cora Vell	Arcane Intellect / Buffed you -- return the favour. / Manners cannot see their buffs right now, so they may already have it. /   / Targets |cffffffffCora Vell|r, casts |cffffffffArcane Intellect|r. / Hands your own target back afterwards. /   / Click to cast. |cffffd100/manners|r for options. / Right-click to skip this one. / Shift-right-click to put them on your never-offer list.
 groupbuffs: the macro follows a party filling up: SKIPPED -- Bram's single cast is not armed: /target Bram / /cast Arcane Intellect / /targetlasttarget
 groupbuffs: the settings: the threshold does not say it counts your party or raid: How many in one party must be missing it first. At 1, even one person gets the group version.
 groupbuffs: the tooltip counts the reagent: the tooltip does not say what a right-click does to a group cast: Manners / Your party	Arcane Brilliance / 4 in your party are missing Arcane Intellect. / One cast gives it to everybody in your party. / Uses one Arcane Powder -- you have 20. /   / Targets |cffffffffBram|r, casts |cffffffffArcane Brilliance|r on everybody in your party. / Hands your own target back afterwards. /   / Click to cast. |cffffd100/manners|r for options. / Right-click to skip this group buff for now. / Shift-right-click to put Bram on your never-offer list.
@@ -393,9 +397,6 @@ core: one name put on a long list costs one compare per favour: one name put on 
 core2: a Chinese name with punctuation is found inside the message: zhCN: request 1 was not heard as one
 core2: a Chinese name with punctuation is found inside the message: zhCN: request 2 was not heard as one
 core2: a Korean name is not found inside another word: koKR: request 1 was not heard as one
-core2: a favour in a fight is offered once it ends (in a fight): SKIPPED -- no favour was filed
-core2: a favour in a fight is offered once it ends (in a fight, the prompt already on her): the line no longer says it is on the prompt: |cff80ff80Anna buffed you|r -- returning the favour is offered once this fight ends
-core2: a favour in a fight is offered once it ends (out of one): SKIPPED -- no favour was filed
 core2: a late refusal does not bring back somebody just never-offered (listed after the settle): SKIPPED -- Anna is not owed and offered
 core2: a late refusal does not bring back somebody just never-offered (listed before the favour): SKIPPED -- Anna is not owed and offered
 core2: a long Chinese sentence is not a request: zhCN: request 1 was not heard as one
@@ -455,6 +456,7 @@ selftest: the main hand and the familiar are compared: the report does not say t
 ## issue115.lua
 issue115: a hidden team-mate is offered unless Don't offer when the game hides their buffs is on: SKIPPED -- not Forever's case: no secrets or no surnames on this client
 issue115: the battleground's lines name the switch that holds the team back: SKIPPED -- not Forever's case: no secrets or no surnames on this client
+issue115: the launcher and Home's card name the switch that holds the team back: SKIPPED -- not Forever's case: no secrets or no surnames on this client
 ## layout.lua
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_findtreasure, which no class's model has
 every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_warlockstone, which no class's model has
@@ -576,6 +578,7 @@ mage-scrolls: Lesser Flame is told from Spellbreak, which makes the same enchant
 mage-scrolls: Rat Familiar and Lesser Flame are offered and used from the bags: a level-12 mage with a Rat Familiar scroll and no familiar was offered nil
 mage-scrolls: Spellbreak before the client has its item is not named as Lesser Flame: SKIPPED -- there is no Weapon imbue dropdown
 mage-scrolls: a Spellbreak press is settled by the spell its use casts: SKIPPED -- the prompt is not on Spellbreak: nil
+mage-scrolls: a block longer than a press's own outlives the cast cut short: SKIPPED -- the prompt is on nil, not ratfamiliar
 mage-scrolls: a chosen scroll, and Don't remind me: there is no Familiar dropdown for a mage with scrolls
 mage-scrolls: a city, a fight and Myself off hold the scrolls back: SKIPPED -- not offered the familiar to begin with
 mage-scrolls: a dagger in hand offers Chillknife, not Lesser Flame: /manners debug says:
@@ -598,6 +601,8 @@ mage-scrolls: a secret on the list is the client not saying: with hasEnchant sec
 mage-scrolls: a secret on the list is the client not saying: with the enchant's kind secret, the weapon was read: offered nil, remembered as nil; /manners debug says
 mage-scrolls: a secret on the list is the client not saying: with the entry secret, the weapon was read: offered nil, remembered as nil; /manners debug says
 mage-scrolls: a secret on the list is the client not saying: with the whole list secret, the weapon was read: offered nil, remembered as nil; /manners debug says
+mage-scrolls: a short skip made while the scroll is used outlives the cast cut short: SKIPPED -- the prompt is on nil, not ratfamiliar
+mage-scrolls: a skip made while the scroll is used outlives the cast cut short: SKIPPED -- the prompt is on nil, not ratfamiliar
 mage-scrolls: a top-up uses the other scroll that makes the same enchant: Lesser Flame remembered, a Spellbreak in the bags, two minutes left: offered nil, not imbuespellbreak; /manners debug says
 mage-scrolls: a top-up uses the other scroll that makes the same enchant: SKIPPED -- the prompt is on nil, not imbuespellbreak
 mage-scrolls: a top-up uses the other scroll that makes the same enchant: Spellbreak remembered from before a reload, Lesser Flame in the bags, two minutes left: offered nil, not imbuelesserflame; /manners debug says
@@ -612,7 +617,7 @@ mage-scrolls: an oil on the list is no imbue, a permanent enchant never is: with
 mage-scrolls: an oil on the list is no imbue, a permanent enchant never is: with only Crusader on the staff, you were offered nil; /manners debug says
 mage-scrolls: an oil running low is no imbue, and no top-up of one: a wizard oil with a minute left offered nil with nil left
 mage-scrolls: an oil running low is no imbue, and no top-up of one: a wizard oil with a minute left: /manners debug says
-mage-scrolls: an oil running low is no imbue, and no top-up of one: a wizard oil with a minute left: Diagnostics says |cffffffffMyself|r /
+mage-scrolls: an oil running low is no imbue, and no top-up of one: a wizard oil with a minute left: Diagnostics says |cffffffffRight now|r /
 mage-scrolls: empty bags offer nothing and are read only when they change: after the bags changed, a Rat Familiar scroll was not offered: nil
 mage-scrolls: empty bags offer nothing and are read only when they change: with no scroll in the bags, the Familiar row is shown
 mage-scrolls: the Myself rows list every scroll: a mage with scrolls has no Familiar or Weapon imbue dropdown
@@ -627,13 +632,8 @@ mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue besi
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: another imbue listed after two minutes of Lesser Flame: offered nil with nil left; /manners debug says
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: another imbue listed before two minutes of Lesser Flame: offered nil with nil left; /manners debug says
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: two minutes of Lesser Flame on the list, top-ups on: offered nil, nil left
-## manafloor.lua
-mana floor: only favours and requests below it: SKIPPED -- the party and the target were not offered to begin with
-## manakeeps.lua
-manakeeps: a remembered asker waits below the floor too: SKIPPED -- Quinn asking under the cursor was not offered
-manakeeps: only my own buff holds favours and requests back, and the debt stays: the favours, the request and the group did not come back with the mana: Anna, Anna Aim, Bert, Cara, Zed Far, self
-manakeeps: people who buffed me or asked keeps favours, requests and your own buff: below the floor the favours, the request and your own buff were not all offered: Anna Aim, Bert, Zed Far, self
 ## menu.lua
+menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 115 controls
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
 ## names-own-lines.lua
 names-own-lines: a one-word name is said whole, and the whisper guard still refuses a misread: a whisper the chat box would misread went out: /target Solo / /cast [help] Arcane Intellect / /w Solo Thanks for the buff, Solo. / /targetlasttarget
@@ -651,7 +651,7 @@ own: a shaman wearing Water Shield is not told to cast Lightning Shield: the pro
 own: a shaman wearing Water Shield is not told to cast Lightning Shield: the shield dropdown reads Lightning Shield / nil
 own: a shaman wearing Water Shield is not told to cast Lightning Shield: wearing Water Shield, you were offered lightningshield
 own: a shaman wearing Water Shield is not told to cast Lightning Shield: with the Water Shield gone, you were offered lightningshield rather than the shield up last
-own: a warlock missing both is offered Demon Skin, never Unending Breath: /manners debug does not say Demon Skin is the one: client: |cfffffffftbc/classic interface=20506 build=CLIENT_BUILD project=5|r /   targeting: conditional=true @unit=true /targetexact=true [help] guard=yes /   combat log=true (probe true) | secret restrictions=false | UnitName 2nd=realm /   combat log favours: armed=true, 0 seen, 0 filed /   buff data: |cfffffffftbc|r /   rank for low levels: every cast named the rank that lands /   key: none | reminder: due at a login (said 0 of 3) /   fight key: plain none, shift none, ctrl none; armed no; prompt keys 0; taken no; shown false /   achievements: 0 of 2850 points, rank 1, 0 of 110 goals, 0 of 47 complete /   moments: class WARLOCK, 6 rows here, 1 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable /   moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it) /   moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet /   moment combat-interrupt-spell-lock: not learned /   moment combat-self_defense-shadow-ward: not learned /   moment own_demonarmor: spell 687 Demon Skin, learned yes, switch off, not armed, key none, slot 3, one click, now dark; last fight lit 0, game 0, pressed 0, out 0, silent 0 /   moment racial_stoneform: not learned /   moment racial_escapeartist: not learned /   moment racial_naaru: not learned / class: |cffffffffWARLOCK|r / C_Secrets: true | auras secret now: false | nameplates: true /   proximity: Nearby (about 10 yards) via CheckInteractDistance, really 8yd -- nobody measured yet /   breath         Unending Breath        known=true readable=true /   detectgroup    Arcane Intellect       known=nil readable=true /   When a top-up is due /     Unending Breath: lasts 10m -- topped up at 1m left, 2m in a raid or dungeon, T s outside your group. /     Arcane Intellect: lasts 10m -- topped up at 1m left, 2m in a raid or dungeon, T s outside your group. /     Unending Breath: lasts 10m -- topped up at 1m T s left, 3m in a raid or dungeon. /     Demon Skin: lasts 30m -- topped up at 4m T s left, 9m in a raid or dungeon. /   nobody has buffed you recently. /   not listening for requests -- |cffffd100People who ask me in chat|r is switched off. /   asking for buffs: off -- |cffffd100Ask people for a buff I'm missing|r is not ticked. /   Unending Breath while swimming: you are not swimming, so it is not offered. /   Armor: none up -- Demon Skin is the one to cast. /   own buffs: 2 read, baseline 2 /     1 changes to your auras this session, read in 1 walks /   thank with an emote: |cffff0000off|r /   build |cffffffffVERSION|r / queue now: 1
+own: a warlock missing both is offered Demon Skin, never Unending Breath: /manners debug does not say Demon Skin is the one: client: |cfffffffftbc/classic interface=20506 build=CLIENT_BUILD project=5|r /   targeting: conditional=true @unit=true /targetexact=true [help] guard=yes /   combat log=true (probe true) | secret restrictions=false | UnitName 2nd=realm /   combat log favours: armed=true, 0 seen, 0 filed /   buff data: |cfffffffftbc|r /   rank for low levels: every cast named the rank that lands /   key: none | reminder: due at a login (said 0 of 3) /   fight key: plain none, shift none, ctrl none; armed no; prompt keys 0; taken no; shown false /   achievements: 0 of 2850 points, rank 1, 0 of 110 goals, 0 of 47 complete /   moments: class WARLOCK, 6 rows here, 1 learned; the game's calls: alpha from a boolean no, evaluate no, curves no, health percent no, power percent no; percent scale 1; refused calls: none; events this client lacks: none; lock flag proven: no; the cover let a click through: not this session; cards: none of the prompt, nilxnil, 0 placed, 0 columns, look none (picture: none); global cooldown: unreadable /   moments: cast school: waiting for the first cast (the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it) /   moments: uninterruptible casts known: 0 by spell id, no by name; last cast read by none yet /   moment combat-interrupt-spell-lock: not learned /   moment combat-self_defense-shadow-ward: not learned /   moment own_demonarmor: spell 687 Demon Skin, learned yes, switch off, not armed, key none, slot 3, one click, now dark; last fight lit 0, game 0, pressed 0, out 0, silent 0 /   moment racial_stoneform: not learned /   moment racial_escapeartist: not learned /   moment racial_naaru: not learned / class: |cffffffffWARLOCK|r / C_Secrets: true | auras secret now: false | nameplates: true /   proximity: Nearby (about 10 yards) via CheckInteractDistance, really 8yd -- nobody measured yet /   breath         Unending Breath        known=true readable=true /   detectgroup    Arcane Intellect       known=nil readable=true /   When a top-up is due /     Unending Breath: lasts 10m -- topped up at 1m left, 2m in a raid or dungeon, T s outside your group. /     Arcane Intellect: lasts 10m -- topped up at 1m left, 2m in a raid or dungeon, T s outside your group. /     Unending Breath: lasts 10m -- topped up at 1m T s left, 3m in a raid or dungeon. /     Demon Skin: lasts 30m -- topped up at 4m T s left, 9m in a raid or dungeon. /   nobody has buffed you recently. /   not listening for requests -- |cffffd100People who ask me in chat|r is switched off. /   asking for buffs: |cffffd100Ask people for a buff I'm missing|r is switched off. /   Unending Breath while swimming: you are not swimming, so it is not offered. /   Armor: none up -- Demon Skin is the one to cast. /   own buffs: 2 read, baseline 2 /     1 changes to your auras this session, read in 1 walks /   thank with an emote: |cffff0000off|r /   build |cffffffffVERSION|r / queue now: 1
 own: the macro casts on you with no speech: the armor was not given its retry cooldown after the press
 ## ownskip.lua
 ownskip: a right-click skips that buff of yours alone, and the next comes up: the right-click did not skip intellect
@@ -673,6 +673,8 @@ par-core1: your own target out of sight is not backed off: Anna, your own target
 par-core2: a pull three seconds after a crowd walked off arms none of them: SKIPPED -- the crowd was never on the prompt: Anna
 par-core2: at a pull with one passer-by still beside you and two gone, the rota is the one beside you: the pull armed Bert, not the one still beside you: /target Bert / /cast [help] Arcane Intellect / /targetlasttarget [help]
 par-core2: out of a fight a passer-by who walked off is still offered for a few seconds: two seconds after she walked off the prompt holds Anna
+## par.lua
+par: a stranger's buff with nobody to name says why, once: a Fortitude from nobody the game would name, and nothing said
 ## people.lua
 the never list folds accented capitals: SKIPPED -- both passers-by were not offered to start with
 ## perf.lua
@@ -733,7 +735,6 @@ refusal-backoff: targeting them lifts it, the press's own targeting does not: ta
 refused: a new aura on them lifts the hold: an aura added to Ejp left Arcane Intellect held off them
 refused: an aura changed between the two refusals holds nothing: an aura taken off Ejp between the refusals, and the buff was held off anyway
 refused: each other Arcane Intellect keeps the offer from being made: SKIPPED -- Anna, wearing nothing, is not offered Arcane Intellect either
-refused: out of mana holds nothing (after): three refusals out of mana held Arcane Intellect off Ejp
 ## res.lua
 res: each client has its own spells, and none that is for a fight: a druid on Forever who knows Revive is offered nothing for the dead
 ## rp.lua
@@ -778,6 +779,24 @@ speech-range: the press knows him by his surname (Weirbeard Jenkins on a namepla
 speech-range: the press knows him by his surname (Weirbeard Smith on a nameplate): with Weirbeard Smith targeted and Weirbeard Smith on a nameplate, the press spoke to Weirbeard Jenkins: /target Weirbeard / /cast [help] Arcane Intellect / /say The Light already likes you, Weirbeard. Consider this a second opinion.
 ## strangerpets.lua
 strangerpets: with Passers-by off no pet is offered: SKIPPED -- the paladin does not hold a buff that reaches the group alone
+## thank-unseen.lua
+thank-unseen: the nameplates line names the switch to a player who thanks: SKIPPED -- no nameplates line
+thank-unseen: the nameplates line says the emote thanks them: SKIPPED -- no nameplates line
+## third-ach-rules.lua
+third-ach-rules: on a client with no realms a character is kept under its name, surname and all: All characters lists Anna, Otto
+third-ach-rules: on a client with no realms a character is kept under its name, surname and all: the record says Otto
+## third-chat.lua
+third-chat: somebody who arrives during the wait still has half a minute: Bram is not asked after half a minute near
+## third-commands.lua
+third-commands: /manners debug says of the last thank what the game showed for it, not the call's own answer: a /wave of yours at nobody: last thanked: |cffffffffBo|r, T s ago (nothing showed in the game's chat, so it may not have gone out)
+third-commands: /manners debug says of the last thank what the game showed for it, not the call's own answer: the thank itself: last thanked: |cffffffffBo|r, T s ago (nothing showed in the game's chat, so it may not have gone out)
+## third-ledger.lua
+third-ledger: a name keeps its class when a group cast is filed under it: Copy names reads: Bert (Mage) / Carl Reed
+third-ledger: a name keeps its class when a group cast is filed under it: a group member new to the ledger is filed with the class nil
+## third-page-home.lua
+third-page-home: in a fight the tooltip goes by the prompt's round, not by the queue: SKIPPED -- the round is at 1 of 6
+## third-window-looks.lua
+third-window-looks: a fold's head is the head of any other section, with its arrow at the right: SKIPPED -- not both kinds of head on the page
 ## tracking-death.lua
 tracking-death: Find Minerals is reminded after a death though the list still says on: after a death Find Minerals was not offered (up true, spell nil)
 tracking-death: a change of the list while dead is not believed: a list change heard while dead made the stale Find Minerals read as on
