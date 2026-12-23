@@ -69,7 +69,7 @@ mutate("Core.lua",
        "conjuregem: every kind on by default",
        expect=EVERY, script=S)
 mutate("Core.lua",
-       "\t\t\t\t\t\t\t\tif index and addon.db and addon.db.profile.ownBuffs.everyGem == true then\n",
+       "\t\t\t\t\t\t\t\tif index and ns.EveryGem() then\n",
        "\t\t\t\t\t\t\t\tif false then\n",
        "conjuregem: every kind does nothing",
        expect=EVERY, script=S)
@@ -84,7 +84,7 @@ mutate("Core.lua",
        "conjuregem: the best kind forgotten once a lesser one was asked for",
        expect=EVERY, script=S)
 mutate("Core.lua",
-       "\t\t\t\t\tor addon.db and addon.db.profile.ownBuffs.everyGem == true) then\n",
+       "\t\t\t\t\tor ns.EveryGem()) then\n",
        "\t\t\t\t\tor false) then\n",
        "conjuregem: a probe loses the kind that is missing",
        expect="conjuregem: every kind on, a probe does not lose the kind that is missing", script=S)

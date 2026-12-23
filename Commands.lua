@@ -55,7 +55,7 @@ do
 		elseif why == "up" and family.makes then
 			-- A stone to make (Buffs.lua, makes): one is in the bags or on the weapon.
 			return L["%s: a stone is in your bags or on your weapon already."]:format(label)
-		elseif why == "up" and family.bestItem and ns.db.profile.ownBuffs.everyGem == true then
+		elseif why == "up" and family.bestItem and ns.EveryGem() then
 			return L["%s: every mana gem you can make is in your bags already."]:format(label)
 		elseif why == "up" and family.holds and family.bestItem then
 			return L["%s: your best mana gem is in your bags already."]:format(label)

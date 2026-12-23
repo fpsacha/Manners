@@ -1535,6 +1535,14 @@ do
 		return ok
 	end
 
+	-- "Every kind of mana gem I can make". A profile still being carried over has no
+	-- ownBuffs yet when a probe runs.
+	function ns.EveryGem()
+		local profile = addon.db and addon.db.profile
+		local own = profile and profile.ownBuffs
+		return type(own) == "table" and own.everyGem == true
+	end
+
 	-- Whether this client names you as the caster of your own blessings on other
 	-- people (UnitHasBuff): noted once it has, and kept for the account as long as
 	-- the client's build stands. Learned afresh at every login, anybody in another
@@ -1685,7 +1693,7 @@ do
 				-- A rank learned changes which mana gem counts (Buffs.lua, bestItem): the
 				-- bags are read again, then only, never at every rebuild.
 				if family.bestItem and (ns.bestTop ~= info.topRank
-					or addon.db and addon.db.profile.ownBuffs.everyGem == true) then
+					or ns.EveryGem()) then
 					ns.bestTop = info.topRank
 					if ns.ForgetScrolls then ns.ForgetScrolls() end
 				end
@@ -3264,7 +3272,7 @@ do
 								-- "Every kind of mana gem I can make" (ownBuffs.everyGem): the best
 								-- kind missing is the one that counts and the one the press casts.
 								-- The bags hold one of each kind (ItemSparse, MaxCount 1).
-								if index and addon.db and addon.db.profile.ownBuffs.everyGem == true then
+								if index and ns.EveryGem() then
 									for i = index, #spell.ranks do
 										if info.ranksKnown and info.ranksKnown[spell.ranks[i]]
 											and plain(count(spell.items[i])) == 0 then index = i break end
