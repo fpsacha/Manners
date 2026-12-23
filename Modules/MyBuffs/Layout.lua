@@ -48,6 +48,7 @@ local layout = {
 					{ "who.ownBriefNote", indent = true },
 					-- A mage's mana gem to conjure, when the best one known is not in the bags.
 					{ "who.own_makemanagem", indent = true },
+					{ "who.ownEveryGem", indent = 2 },
 					{ "who.own_aura", indent = true },
 					{ "who.ownAuraSwap", indent = 2 },
 					{ "who.own_righteousfury", indent = true },

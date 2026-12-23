@@ -238,7 +238,7 @@ Page.RESET.self = {
 	"sources.self", "ownBuffs.pick", "ownBuffs.leave", "ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside", "ownBuffs.itemsLast",
 	"ownBuffs.shoutRage",
 	"ownBuffs.auraSwap",
-	"ownBuffs.shoutAlone", "ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast",
+	"ownBuffs.shoutAlone", "ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.everyGem", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast",
 	"ownBuffs.restedEarly", "ownBuffs.scrolls", "ownBuffs.elixirKeep", "ownBuffs.apart", "ownBuffs.apartName", "ownBuffs.holdMoving",
 	"filters.selfTopUp", "filters.selfLead",
 	-- Consumables in a battleground too, under the dungeon switch.

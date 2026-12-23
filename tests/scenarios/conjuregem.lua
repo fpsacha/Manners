@@ -290,3 +290,73 @@ do
 		end
 	end)
 end
+
+-- ------------------------------------------------------------------ every kind
+-- GitHub issue 158: a mage who can make a Citrine keeps a Jade and an Agate too,
+-- one of each being all the bags hold. Its own switch, off.
+do
+	local scenario = "conjuregem: every kind on, the best one missing is offered, down to the last"
+	with(scenario, {}, function(ns)
+		if ns.defaults.profile.ownBuffs.everyGem ~= false then fail(scenario, "on in a new profile") end
+		local own = findOption(ns.optionsTable, "ownEveryGem")
+		if not own or own.hidden() then fail(scenario, "no switch for a mage who can make four") return end
+		restock(ns, { [GEM_RUBY] = 1 })
+		if mine(ns) then fail(scenario, "off, a Ruby in the bags, offered " .. key(mine(ns))) end
+		own.set(nil, true)
+		if ns.db.profile.ownBuffs.everyGem ~= true then fail(scenario, "turning it on wrote nothing") end
+		local bags = {}
+		for _, step in ipairs({ { "Ruby", GEM_RUBY }, { "Citrine", GEM_CITRINE }, { "Jade", GEM_JADE }, { "Agate", GEM_AGATE } }) do
+			restock(ns, bags)
+			local entry = mine(ns)
+			if key(entry) ~= "conjuremanagem" then fail(scenario, step[1] .. " missing, offered " .. key(entry)) return end
+			ns.Prompt:ApplyTarget(entry)
+			if not macro(ns):find("/cast Conjure Mana " .. step[1], 1, true) then
+				fail(scenario, step[1] .. " missing, the press is " .. macro(ns))
+			end
+			-- Made: the next kind does not wait out this one's press.
+			ns.MarkAttempted(ns.UnitFullName("player"), "conjuremanagem")
+			bags = { [GEM_RUBY] = bags[GEM_RUBY], [GEM_CITRINE] = bags[GEM_CITRINE], [GEM_JADE] = bags[GEM_JADE] }
+			bags[step[2]] = 1
+		end
+		restock(ns, bags)
+		if mine(ns) then fail(scenario, "one of each in the bags, offered " .. key(mine(ns))) end
+		if not said(ns):find("every mana gem you can make is in your bags already", 1, true) then
+			fail(scenario, "/manners debug says " .. said(ns))
+		end
+		-- The best one used up comes first again, after a probe too.
+		bags[GEM_RUBY] = nil
+		restock(ns, bags)
+		ns.ProbeCapabilities()
+		local entry = mine(ns)
+		if entry then ns.Prompt:ApplyTarget(entry) end
+		if not (entry and macro(ns):find("/cast Conjure Mana Ruby", 1, true)) then fail(scenario, "the Ruby used up, offered " .. key(entry)) end
+		-- Off again: only the best one counts.
+		bags = { [GEM_RUBY] = 1 }
+		restock(ns, bags)
+		own.set(nil, false)
+		if mine(ns) then fail(scenario, "off again, offered " .. key(mine(ns))) end
+	end)
+end
+
+do
+	local scenario = "conjuregem: every kind on, a probe does not lose the kind that is missing"
+	with(scenario, { bags = { [GEM_RUBY] = 1 } }, function(ns)
+		ns.db.profile.ownBuffs.everyGem = true
+		restock(ns, { [GEM_RUBY] = 1 })
+		mine(ns)
+		ns.ProbeCapabilities()
+		local entry = mine(ns)
+		if entry then ns.Prompt:ApplyTarget(entry) end
+		if not (entry and macro(ns):find("/cast Conjure Mana Citrine", 1, true)) then
+			fail(scenario, "a Citrine missing after a probe, the press is " .. macro(ns))
+		end
+	end)
+end
+
+do
+	local scenario = "conjuregem: the switch for every kind is hidden from a mage who can make only one"
+	with(scenario, { known = { AGATE } }, function(ns)
+		local own = findOption(ns.optionsTable, "ownEveryGem")
+		if own and not own.hidden() then fail(scenario, "shown with one gem known") end
+	end)
+end

@@ -125,7 +125,8 @@ With **Manners: My Buffs**, your own buffs come up on the prompt as "You", each 
 - your armor, aura, aspect, shield or form, and tracking;
 - weapon enhancements, food, flasks, elixirs and scrolls;
 - the sleeping bag and a companion pet;
-- *Make a mana gem* (off): a mage is reminded outside a fight when the best gem they know is not in their bags;
+- *Make a mana gem* (off): a mage is reminded outside a fight when the best gem they know is not in their bags,
+  or with *Every kind of mana gem I can make* (off) when any kind is missing;
 - *Make a Soulstone* (off): for a warlock; it only makes the stone;
 - *Change my aura when another paladin has the same one* (off, under *Aura*): the next aura you
   know, when another paladin's copy of yours is on you too;

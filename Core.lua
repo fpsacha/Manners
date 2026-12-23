@@ -690,6 +690,9 @@ local defaults = {
 			-- On: Automatic reminds you of Righteous Fury in a group only, never
 			-- alone, whatever your talents (Core.lua, Tanking).
 			furyGroup = false,
+			-- On: Make a mana gem keeps one of every kind you can make in the bags,
+			-- the best first, and not only the best (ScrollCount; GitHub issue 158).
+			everyGem = false,
 			-- A paladin's aura up while another paladin's copy of it is on you
 			-- too: Automatic offers the next aura nobody gives you (Core.lua,
 			-- OwnVerdict; asked for on CurseForge). Off, as it was.
@@ -1681,7 +1684,8 @@ do
 				if info.known then caps.anyOwnKnown = true end
 				-- A rank learned changes which mana gem counts (Buffs.lua, bestItem): the
 				-- bags are read again, then only, never at every rebuild.
-				if family.bestItem and ns.bestTop ~= info.topRank then
+				if family.bestItem and (ns.bestTop ~= info.topRank
+					or addon.db and addon.db.profile.ownBuffs.everyGem == true) then
 					ns.bestTop = info.topRank
 					if ns.ForgetScrolls then ns.ForgetScrolls() end
 				end
@@ -3254,9 +3258,26 @@ do
 							local items = spell.items or {}
 							if family.bestItem then
 								local info = caps.own and caps.own[spell.key]
-								local top = info and info.topRank
+								local top = info and (info.bestRank or info.topRank)
 								local index
 								for i, id in ipairs(spell.ranks) do if id == top then index = i break end end
+								-- "Every kind of mana gem I can make" (ownBuffs.everyGem): the best
+								-- kind missing is the one that counts and the one the press casts.
+								-- The bags hold one of each kind (ItemSparse, MaxCount 1).
+								if index and addon.db and addon.db.profile.ownBuffs.everyGem == true then
+									for i = index, #spell.ranks do
+										if info.ranksKnown and info.ranksKnown[spell.ranks[i]]
+											and plain(count(spell.items[i])) == 0 then index = i break end
+									end
+								end
+								local cast = index and spell.ranks[index]
+								if cast and cast ~= info.topRank then
+									info.bestRank, info.topRank = top, cast
+									info.name = SpellNameFor(cast)
+									info.icon = safecall(C_Spell and C_Spell.GetSpellTexture, cast)
+									-- Another kind than the one just made: its wait is not this one's.
+									if ns.ReleaseRetry then ns.ReleaseRetry(ns.UnitFullName("player"), spell.key) end
+								end
 								items = { index and spell.items[index] or nil }
 							end
 							for _, item in ipairs(items) do

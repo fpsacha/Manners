@@ -367,6 +367,31 @@ local function AddOwnControls(args)
 					end,
 				}
 			end
+			-- A mana gem's own switch, right under it: one of every kind, for whoever
+			-- can make more than one (GitHub issue 158).
+			if family.bestItem and #family.spells[1].ranks > 1 then
+				local gem = family.spells[1]
+				args.ownEveryGem = {
+					type = "toggle",
+					name = L["Every kind of mana gem I can make"],
+					desc = L["On: it keeps one mana gem of each kind you can make in your bags, the best first. Off: only the best one."],
+					order = order + 0.0005,
+					width = "full",
+					image = NoIcon,
+					hidden = function()
+						if Moot(gem.key, family.key) or pick() == "off" then return true end
+						local known = (ns.BuffInfo(gem) or {}).ranksKnown
+						return not known or next(known, next(known)) == nil
+					end,
+					disabled = function() return not S().self end,
+					get = function() return ns.db.profile.ownBuffs.everyGem == true end,
+					set = function(_, value)
+						ns.db.profile.ownBuffs.everyGem = value == true
+						if ns.ForgetScrolls then ns.ForgetScrolls() end
+						ns.Guard("own buff repaint", ns.Prompt.Refresh, ns.Prompt)
+					end,
+				}
+			end
 			-- Righteous Fury's own switch, right under it: no reminder alone.
 			if family.tank then
 				args.ownFuryGroup = {

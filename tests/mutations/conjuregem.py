@@ -60,3 +60,36 @@ mutate("Modules/MyBuffs/Options.lua",
        "\t\t\t\t\tor family.holds and family.bestItem and false\n",
        "conjuregem: the description is the healthstone's",
        expect="conjuregem: off in a new profile; ticked it is offered, unticked nothing is", script=S)
+
+# --- every kind of gem (ownBuffs.everyGem; issue 158) ---
+EVERY = "conjuregem: every kind on, the best one missing is offered, down to the last"
+mutate("Core.lua",
+       "\t\t\teveryGem = false,\n",
+       "\t\t\teveryGem = true,\n",
+       "conjuregem: every kind on by default",
+       expect=EVERY, script=S)
+mutate("Core.lua",
+       "\t\t\t\t\t\t\t\tif index and addon.db and addon.db.profile.ownBuffs.everyGem == true then\n",
+       "\t\t\t\t\t\t\t\tif false then\n",
+       "conjuregem: every kind does nothing",
+       expect=EVERY, script=S)
+mutate("Core.lua",
+       "\t\t\t\t\t\t\t\t\tif ns.ReleaseRetry then ns.ReleaseRetry(ns.UnitFullName(\"player\"), spell.key) end\n",
+       "",
+       "conjuregem: the next kind waits out the last one's press",
+       expect=EVERY, script=S)
+mutate("Core.lua",
+       "\t\t\t\t\t\t\t\tlocal top = info and (info.bestRank or info.topRank)\n",
+       "\t\t\t\t\t\t\t\tlocal top = info and info.topRank\n",
+       "conjuregem: the best kind forgotten once a lesser one was asked for",
+       expect=EVERY, script=S)
+mutate("Core.lua",
+       "\t\t\t\t\tor addon.db and addon.db.profile.ownBuffs.everyGem == true) then\n",
+       "\t\t\t\t\tor false) then\n",
+       "conjuregem: a probe loses the kind that is missing",
+       expect="conjuregem: every kind on, a probe does not lose the kind that is missing", script=S)
+mutate("Modules/MyBuffs/Options.lua",
+       "\t\t\t\t\t\treturn not known or next(known, next(known)) == nil\n",
+       "\t\t\t\t\t\treturn false\n",
+       "conjuregem: the every kind switch shown with one gem known",
+       expect="conjuregem: the switch for every kind is hidden from a mage who can make only one", script=S)

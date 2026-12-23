@@ -408,7 +408,7 @@ local EXPECTED = {
 	-- up are tests/scenarios/elixir-pair.lua's).
 	self = {
 		"sources.self", "ownBuffs.pick", "ownBuffs.leave", "ownBuffs.inCities", "ownBuffs.itemsInDungeons", "ownBuffs.foodOutside", "ownBuffs.itemsLast", "ownBuffs.auraSwap", "ownBuffs.shoutRage", "ownBuffs.shoutAlone",
-		"ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast", "ownBuffs.restedEarly",
+		"ownBuffs.foodOrder", "ownBuffs.dampenAlone", "ownBuffs.amplifyAlone", "ownBuffs.furyGroup", "ownBuffs.everyGem", "ownBuffs.dampenFoe", "ownBuffs.amplifyFoe", "ownBuffs.barrierFoe", "ownBuffs.imbueFirst", "ownBuffs.foodLast", "ownBuffs.restedEarly",
 		"ownBuffs.scrolls", "ownBuffs.elixirKeep", "ownBuffs.apart", "ownBuffs.apartName", "ownBuffs.holdMoving", "filters.selfTopUp", "filters.selfLead",
 		-- The sleeping bag before food and elixirs (tests/scenarios/restedfirst.lua).
 		"ownBuffs.restedFirst",
