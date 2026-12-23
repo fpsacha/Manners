@@ -11,21 +11,20 @@
 
 V = "validate.py"
 MS = "tools/make-screenshots.py"
-HERO_ALT = ("Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on "
-            "it and a key under it; one press, and the same prompt reads buffed Mort Defrette, favour "
-            "returned")
+HERO_ALT = ("Somebody buffed you: the prompt names Mort Defrette, who buffed you; the same prompt with a mouse "
+            "pointer on it and a key beside it; one press, and it reads buffed Mort Defrette, favour returned")
 
 # ---- the moment first: one order, the hero before and after the press
 
 mutate(".github/gallery.md",
        "| `manners-prompt.png` | Somebody buffed you. One press. |",
-       "| `manners-moment.png` | Somebody buffed you. One press. |",
+       "| `manners-reasons.png` | Somebody buffed you. One press. |",
        "storefront: gallery.md leaves GALLERY's order",
        expect="gallery.md lists the pictures as", script=V)
 
 mutate(".github/media/UPLOAD.md",
        "| 1 | `manners-prompt.png` |",
-       "| 1 | `manners-moment.png` |",
+       "| 1 | `manners-reasons.png` |",
        "storefront: UPLOAD.md leaves GALLERY's order",
        expect="UPLOAD.md lists the pictures as", script=V)
 
@@ -37,30 +36,30 @@ mutate(".github/media/UPLOAD.md",
 
 mutate(MS,
        '    ("manners-prompt.png", "Somebody buffed you. One press.",',
-       '    ("manners-moment.png", "Somebody buffed you. One press.",',
-       "storefront: GALLERY opens on the film strip, the pages do not follow",
+       '    ("manners-reasons.png", "Somebody buffed you. One press.",',
+       "storefront: GALLERY opens on the five reasons, the pages do not follow",
        expect="GALLERY's order is", script=V)
 
 mutate("README.md",
        '<img src=".github/media/manners-prompt.png" alt="',
-       '<img src=".github/media/manners-moment.png" alt="Three film strips" width="640">\n\n'
+       '<img src=".github/media/manners-reasons.png" alt="Five prompts" width="640">\n\n'
        '<img src=".github/media/manners-prompt.png" alt="',
-       "storefront: the README opens on the film strip again",
-       expect="README.md's first picture is manners-moment.png", script=V)
+       "storefront: the README opens on the five reasons again",
+       expect="README.md's first picture is manners-reasons.png", script=V)
 
 mutate(".github/curseforge-description.md",
        "![" + HERO_ALT + "]",
-       "![Three film strips](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/"
-       "manners-moment.png)\n\n![" + HERO_ALT + "]",
-       "storefront: the CurseForge description opens on the film strip again",
-       expect="curseforge-description.md's first picture is manners-moment.png", script=V)
+       "![Five prompts](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/"
+       "manners-reasons.png)\n\n![" + HERO_ALT + "]",
+       "storefront: the CurseForge description opens on the five reasons again",
+       expect="curseforge-description.md's first picture is manners-reasons.png", script=V)
 
 mutate(".github/wago-description.md",
        "![" + HERO_ALT + "]",
-       "![Three film strips](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/"
-       "manners-moment.png)\n\n![" + HERO_ALT + "]",
-       "storefront: the Wago description opens on the film strip again",
-       expect="wago-description.md's first picture is manners-moment.png", script=V)
+       "![Five prompts](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/"
+       "manners-reasons.png)\n\n![" + HERO_ALT + "]",
+       "storefront: the Wago description opens on the five reasons again",
+       expect="wago-description.md's first picture is manners-reasons.png", script=V)
 
 mutate(".github/curseforge-description.md",
        "manners-prompt.png)\n",
@@ -132,7 +131,7 @@ mutate(".github/curseforge-summary.txt",
 
 mutate("README.md",
        'manners-options.png" alt="The options window on Home in the Simple view',
-       'manners-options.png" alt="The options window on Who to buff, with the pages on the left',
+       'manners-options.png" alt="The options window on Who to buff',
        "storefront: the README describes the options picture as another page",
        expect="README.md describes manners-options.png", script=V)
 
@@ -153,3 +152,17 @@ mutate(".github/wago-description.md",
        "over two thousand lines picked",
        "storefront: the Wago page counts the In character lines as before the Forsaken's",
        expect="wago-description.md says over two thousand In character lines", script=V)
+
+# ---- the pictures in the folder are the ones today's tool draws
+
+mutate(MS,
+       "WIDTH = 1280\n",
+       "WIDTH = 1281\n",
+       "storefront: the tool changes and the store pictures are not drawn again",
+       expect="changed since .github/media was drawn", script=V)
+
+mutate(".github/media/drawn.json",
+       '"manners-prompt.png"',
+       '"manners-moment.png"',
+       "storefront: the record of the store pictures names one GALLERY has not",
+       expect="drawn.json records other pictures than GALLERY has", script=V)

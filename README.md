@@ -9,7 +9,7 @@ in one press.**
 [![Discord](https://img.shields.io/badge/Discord-Manners-5865f2)](https://discord.gg/JHc8YSDvur)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-<img src=".github/media/manners-prompt.png" alt="Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and a key under it; one press, and the same prompt reads buffed Mort Defrette, favour returned" width="640">
+<img src=".github/media/manners-prompt.png" alt="Somebody buffed you: the prompt names Mort Defrette, who buffed you; the same prompt with a mouse pointer on it and a key beside it; one press, and it reads buffed Mort Defrette, favour returned" width="640">
 
 A priest buffs you in passing. By the time you find them among a dozen
 nameplates, they are gone. Manners saw who it was and put them on one button,
@@ -86,7 +86,7 @@ The optional modules come in the same zip and are switched on in the sidebar, un
 
 Stay in the *Simple view* until you want more: the search box finds any setting.
 
-<img src=".github/media/manners-options.png" alt="The options window on Home in the Simple view: the prompt as it is now, two questions and a key for the prompt, with the Simple view switch and the Move button ringed" width="640">
+<img src=".github/media/manners-options.png" alt="The options window on Home in the Simple view, with three things ringed: who you want to buff, whether your character talks, and the prompt's key" width="640">
 
 ## How it works
 
@@ -105,14 +105,12 @@ ready to run.
 
 **The tooltip** says who, what and why in one line; hold Shift for everything.
 
-<img src=".github/media/manners-tooltip.png" alt="The prompt twice with its tooltip above it: the Short one with the name, the spell, why they are offered, Click to cast and Hold Shift for more; the Full one with Shift held, saying what the press and each click do" width="640">
-
 **Keys, bars and controllers.** The action bar macro's first line is
 `/click MannersBar`; under it Manners writes what a press would cast, so the
 slot shows its icon, cooldown and range. With **Manners: Pets**, the same
 macro also handles your hunter pet's care and gestures outside a fight.
 
-<img src=".github/media/manners-actionbar.png" alt="The prompt with a key on its chip, a row of action bar slots with the Manners macro on one showing the spell a press would cast with its cooldown sweep, and the prompt with a controller button's picture on its chip" width="640">
+<img src=".github/media/manners-actionbar.png" alt="A row of action bar slots with the Manners macro on one, showing the spell a press would cast with its cooldown sweep; under it the prompt with a key on its chip, and with a controller button's picture" width="640">
 
 **In a fight** the game locks the prompt, so Manners hands it everybody who still
 needed a buff as the fight began, and each press casts at the next of them, your group's tanks first, once
@@ -153,11 +151,13 @@ where you like; a click opens the ledger.
 Thirty looks, from dark glass to a death knight's runeblade, each with its
 own animation, picked from a gallery of cards.
 
-<img src=".github/media/manners-looks.png" alt="The thirty looks for the prompt, the same favour drawn in each: Glass, the default, then Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline, Luxe, Ribbon, Letter, Warchief, Gearworks, Frost Mage, Fire Mage, Arcane Mage, Warlock, Druid, Paladin, Shaman, Death Knight, Hunter, Warrior, Priest, Rogue, Monk, Demon Hunter and Evoker" width="640">
+<img src=".github/media/manners-looks.png" alt="Eight of the thirty looks for the prompt, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin" width="640">
 
-<img src=".github/media/manners-moment.png" alt="Three film strips of the prompt, four frames each: somebody buffed you, your buff lands, the game refuses it" width="640">
+<img src=".github/media/manners-looks-class.png" alt="The fifteen class looks: Frost Mage, Fire Mage, Arcane Mage, Warlock, Priest, Druid, Rogue, Monk, Demon Hunter, Hunter, Shaman, Evoker, Warrior, Paladin and Death Knight" width="640">
 
-<img src=".github/media/manners-palette.png" alt="The same prompt and list in the standard reason colours and in the colour-blind friendly set" width="640">
+<img src=".github/media/manners-look-glass.gif" alt="The Glass look as a buff lands: light runs across the glass" width="640">
+
+<img src=".github/media/manners-palette.png" alt="The same prompt and list in the standard reason colours and in the colour-blind friendly set, with the five colours of each side by side" width="640">
 
 ## The options window
 
@@ -387,7 +387,7 @@ reached, and your statistics.
 
 ## Languages
 
-<img src=".github/media/manners-languages.png" alt="The prompt and its list in German, French and Simplified Chinese" width="640">
+<img src=".github/media/manners-languages.png" alt="The prompt in German, Spanish, French, Italian, Korean, Brazilian Portuguese, Simplified Chinese and Traditional Chinese" width="640">
 
 English, German, Spanish, French, Italian, Korean, Brazilian Portuguese,
 Simplified and Traditional Chinese.

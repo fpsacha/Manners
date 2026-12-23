@@ -1075,6 +1075,31 @@ if not _lf_bad:
     print("  ok  %d pictures in one order on the gallery and the upload list,"
           " the moment first on every page" % len(_gallery))
 
+print("\n== the store pictures were drawn by today's tool ==")
+# Ten of the sixteen were five weeks old and two printed a version four
+# releases behind (21 December 2026): CI draws them, checks their size and
+# throws them away. A full run of tools/make-screenshots.py writes what it drew
+# from to .github/media/drawn.json; anything it draws with that changed since
+# is a picture to draw again.
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import drawn_record as _drawn  # noqa: E402
+_dr_bad = 0
+_rec = _drawn.read(ROOT)
+if _rec.get("source") != _drawn.source_hash(ROOT):
+    print("  tools/make-screenshots.py, a backdrop or an icon changed since .github/media was drawn:"
+          " run python tools/make-screenshots.py --strict and look at the pictures")
+    _dr_bad += 1
+if _rec.get("pictures") != [g[0] for g in _gallery]:
+    print("  .github/media/drawn.json records other pictures than GALLERY has")
+    _dr_bad += 1
+for _g in _gallery:
+    if not os.path.exists(os.path.join(_GH, "media", _g[0])):
+        print("  %s is in GALLERY and not in .github/media" % _g[0])
+        _dr_bad += 1
+fail += _dr_bad
+if not _dr_bad:
+    print("  ok  %d pictures, drawn from the tool, the backdrops and the icons as they are" % len(_gallery))
+
 print("\n== the listings name what ships ==")
 # 1.11.25 shipped with profiles that switch by themselves as its highlight,
 # and neither listing said so (the 2026-11-15 review). What a player deciding

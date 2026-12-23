@@ -4,7 +4,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 
 **WoW Forever, Classic Era, Burning Crusade Classic, Mists of Pandaria Classic and retail, in nine languages.**
 
-![Somebody buffed you: the prompt names Mort Defrette, who buffed you, with a mouse pointer on it and a key under it; one press, and the same prompt reads buffed Mort Defrette, favour returned](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-prompt.png)
+![Somebody buffed you: the prompt names Mort Defrette, who buffed you; the same prompt with a mouse pointer on it and a key beside it; one press, and it reads buffed Mort Defrette, favour returned](https://raw.githubusercontent.com/fpsacha/Manners/master/.github/media/manners-prompt.png)
 
 **Help, ideas and every new version: [join the Manners Discord](https://discord.gg/JHc8YSDvur).**
 
