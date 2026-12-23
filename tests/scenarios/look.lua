@@ -27,8 +27,9 @@ local FT = FrameTree
 
 -- Loaded on the recording CreateFrame, and put back afterwards whatever
 -- happens, so the files after this one get the mock exactly as it was.
-local function withTree(scenario, names, body)
+local function withTree(scenario, names, body, flavour)
 	Mock.reset()
+	if flavour then Mock.setFlavour(flavour) end
 	FT.install()
 	local restore = strangers(names or {})
 	local ns = load(scenario)
@@ -384,12 +385,13 @@ end)
 -- And the sweep over the icon is read again at a fight's two edges
 -- (SetCombatHold), for a global cooldown the client told nothing of: no cast
 -- of yours sent here, and no word that the cooldowns changed.
+-- Classic Era: WoW Forever and retail hide how long a cooldown is while a fight lasts.
 withTree("the sweep is read again at a fight's edges",
 	{ nameplate1 = { "Anna", "Aim" } }, function(ns)
 	local scenario = "the sweep is read again at a fight's edges"
 	freshPrompt(ns, scenario)
 	ns.db.profile.prompt.showCooldown = true
-	owe(ns, "Anna Aim")
+	owe(ns, H.full("Anna Aim"))
 	ns.addon:Tick()
 	local cd = ns.Prompt:Regions().cooldown
 	if not (cd and ns.Prompt:GetButton():IsShown()) then
@@ -411,7 +413,7 @@ withTree("the sweep is read again at a fight's edges",
 	end
 	Mock.inCombat = false
 	Mock.spellCooldowns = nil
-end)
+end, "vanilla")
 
 -- ------------------------------------------------------------------ look 7
 -- Nothing new runs while nothing is happening.

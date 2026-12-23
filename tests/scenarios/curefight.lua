@@ -124,7 +124,7 @@ local function with(scenario, env, body)
 				local reads = world.reads
 				reads.n = reads.n + 1
 				reads[unit] = (reads[unit] or 0) + 1
-				if world.secret then return Mock.SECRET end
+				if world.secret then return Mock.secretOf("table") end
 				local list = world.debuffs[canon(unit)]
 				local d = list and list[index]
 				if not d then return nil end
@@ -138,7 +138,7 @@ local function with(scenario, env, body)
 			stub.GetUnitAuraInstanceIDs = function(unit, filter)
 				world.listReads[unit] = (world.listReads[unit] or 0) + 1
 				world.listFilter = filter
-				if world.listSecret then return Mock.SECRET end
+				if world.listSecret then return Mock.secretOf("table") end
 				local out = {}
 				for i, d in ipairs(world.debuffs[canon(unit)] or {}) do
 					if d.kind and d.can ~= false then out[#out + 1] = 9000 + i end
@@ -176,10 +176,11 @@ local function with(scenario, env, body)
 		-- the client in them (a call to a mock made by its Wanted or Refresh).
 		if env.watchLoad then
 			debug.sethook(function()
-				local callee, caller = debug.getinfo(2, "nS"), debug.getinfo(3, "nS")
+				local callee, caller = debug.getinfo(2, "nSf"), debug.getinfo(3, "nS")
 				if callee and caller and tostring(callee.source):find("tests[/\\]mock")
 					and tostring(caller.source):find("Modules[/\\]Combat[/\\]CureFight")
-					and (caller.name == "Wanted" or caller.name == "Refresh") and callee.name ~= "issecretvalue" then
+					and (caller.name == "Wanted" or caller.name == "Refresh") and callee.name ~= "issecretvalue"
+					and callee.func ~= Mock.luaType then
 					world.loadAsked[#world.loadAsked + 1] = tostring(callee.name)
 				end
 			end, "c")
@@ -844,8 +845,9 @@ with("curefight: out of a fight it listens to nothing", {}, function(ns, world)
 	local asked = {}
 	local hook, mask, count = debug.gethook()
 	debug.sethook(function()
-		local info = debug.getinfo(2, "nS")
-		if info and tostring(info.source):find("tests[/\\]mock") and info.name ~= "issecretvalue" then
+		local info = debug.getinfo(2, "nSf")
+		if info and tostring(info.source):find("tests[/\\]mock") and info.func ~= Mock.luaType
+			and info.name ~= "issecretvalue" then
 			asked[#asked + 1] = tostring(info.name)
 		end
 	end, "c")
@@ -862,8 +864,9 @@ with("curefight: switched off, a scan pays nothing for it", { keep = true, off =
 	local asked = {}
 	local hook, mask, count = debug.gethook()
 	debug.sethook(function()
-		local info = debug.getinfo(2, "nS")
-		if info and tostring(info.source):find("tests[/\\]mock") and info.name ~= "issecretvalue" then
+		local info = debug.getinfo(2, "nSf")
+		if info and tostring(info.source):find("tests[/\\]mock") and info.func ~= Mock.luaType
+			and info.name ~= "issecretvalue" then
 			asked[#asked + 1] = tostring(info.name)
 		end
 	end, "c")
@@ -892,8 +895,9 @@ for _, row in ipairs({
 		local asked = {}
 		local hook, mask, count = debug.gethook()
 		debug.sethook(function()
-			local info = debug.getinfo(2, "nS")
-			if info and tostring(info.source):find("tests[/\\]mock") and info.name ~= "issecretvalue" then
+			local info = debug.getinfo(2, "nSf")
+			if info and tostring(info.source):find("tests[/\\]mock") and info.func ~= Mock.luaType
+			and info.name ~= "issecretvalue" then
 				asked[#asked + 1] = tostring(info.name)
 			end
 		end, "c")

@@ -341,7 +341,8 @@ for _, case in ipairs({
 		off = function(ns) ns.db.profile.sources.strangers = false end,
 		on = function(ns) ns.db.profile.sources.strangers = true end },
 	{ label = "saving mana",
-		off = function(ns) ns.db.profile.filters.manaFloor = 60 end,
+		-- Your mana shown, though this client hides it: what the floor does is the subject, not how it is told (third-mock.lua).
+		off = function(ns) Mock.manaPlain = true ns.db.profile.filters.manaFloor = 60 end,
 		on = function(ns) ns.db.profile.filters.manaFloor = 0 end },
 	{ label = "out of the city",
 		off = function(ns, state) state.resting = false end,
@@ -1069,6 +1070,7 @@ for _, case in ipairs({
 		elseif case.dies then
 			dead.party1 = true
 		else
+			Mock.manaPlain = true
 			ns.db.profile.filters.manaFloor = 60
 		end
 		scan(ns, 2)

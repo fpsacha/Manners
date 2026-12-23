@@ -75,7 +75,7 @@ local function with(scenario, opts, body)
 		rawset(_G, "C_UnitAuras", setmetatable({
 			GetUnitAuraBySpellID = function(unit, id)
 				if unit ~= "player" then return nil end
-				if world.refuse[id] == "secret" then return Mock.SECRET end
+				if world.refuse[id] == "secret" then return Mock.secretOf("table") end
 				if world.auras[id] == nil then return nil end
 				return aura(id)
 			end,
@@ -83,7 +83,7 @@ local function with(scenario, opts, body)
 				if unit ~= "player" then return nil end
 				for id, source in pairs(world.auras) do
 					if world.names[id] == name and (not filter or not filter:find("PLAYER", 1, true) or source == "player") then
-						if world.refuse[id] == "secret" then return Mock.SECRET end
+						if world.refuse[id] == "secret" then return Mock.secretOf("table") end
 						return aura(id)
 					end
 				end
@@ -570,7 +570,8 @@ end
 
 do
 	local scenario = "ownspell: no verdict in a fight, on a withheld read, or once seen"
-	with(scenario, { names = PRIEST_NAMES, known = { FEAR }, helpful = { [FEAR] = true } }, function(ns)
+	-- Classic Era, where the buff can be read in a fight and still no verdict is given.
+	with(scenario, { flavour = "vanilla", names = PRIEST_NAMES, known = { FEAR }, helpful = { [FEAR] = true } }, function(ns)
 		add(ns, "Fear Ward")
 		Mock.inCombat = true
 		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", me(ns), "Cast-own-1", FEAR)

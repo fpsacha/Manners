@@ -118,7 +118,7 @@ mutate("Queue.lua",
 
 # Your own pet offered as one of the raid's.
 mutate("Context.lua",
-       "UnitIsUnit(unit, pet and \"pet\" or \"player\")",
+       "UnitIsUnit(pet and owner or unit, mine)",
        "UnitIsUnit(unit, \"player\")",
        "grouppets: your own pet is one of the raid's",
        expect="grouppets: your own pet in a raid is not offered", script=S)

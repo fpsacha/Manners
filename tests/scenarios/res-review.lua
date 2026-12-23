@@ -263,6 +263,8 @@ do
 			fail(scenario, "SKIPPED -- no resurrection offered with no floor")
 			return
 		end
+		-- Shown, though this client hides it: what the floor does is the subject, not how it is told (third-mock.lua).
+		Mock.manaPlain = true
 		f.manaFloor, f.manaFloorKeeps = 60, "none"
 		if not ns.SavingMana() then
 			fail(scenario, "SKIPPED -- the floor is not holding anything back")

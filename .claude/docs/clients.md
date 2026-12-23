@@ -96,6 +96,10 @@ and the entry kinds on the prompt. Moved out of `CLAUDE.md`, word for word;
   "may be yours". `UnitIsUnit` answers nothing for two tokens with neither you nor your
   target among them, one token with itself too: compare the strings first. A hidden
   aura asked for by spell id is answered with nothing, not with a secret.
+  `UnitPower` of your own mana too, in a fight or out of it: *Save mana below* goes there by
+  the dearest buff at or under it that the game says you can pay for (`ns.ManaFloorByCost`).
+  A cast of anybody but you or your pet comes with its whole payload hidden, the unit's
+  token too, even where the frame registered for that one unit.
 - **A refused reading in a battleground match** (Forever and retail keep auras
   secret there, even out of a fight; GitHub issue 29): a refusal says nothing,
   so the walk offers nothing on it. Two things stand in for the reading, both

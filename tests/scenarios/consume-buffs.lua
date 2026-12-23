@@ -85,7 +85,7 @@ local function install()
 	rawset(_G, "C_UnitAuras", setmetatable({
 		GetUnitAuraBySpellID = function(unit, id)
 			if unit ~= "player" then return nil end
-			if world.refuse then return Mock.SECRET end
+			if world.refuse == true or world.refuse == id then return Mock.secretOf("table") end
 			if world.throws == id then error("aura read refused for " .. id) end
 			local expires = world.auras[id]
 			if expires == nil then return nil end
@@ -421,6 +421,16 @@ do
 		if mine(ns) then fail(scenario, "the aura read refused, and offered " .. key(mine(ns))) end
 		if not lines(ns):find("will not say whether it is up", 1, true) then
 			fail(scenario, "a refused aura read is not said to be unread: " .. lines(ns))
+		end
+		-- One id refused is no word on the rest: another flask that can be read counts.
+		for _, pair in ipairs({ { best[3], other[3] }, { other[3], best[3] } }) do
+			world.refuse = pair[1]
+			wear(ns, pair[2])
+			Mock.advance(1)
+			if select(2, verdict(ns, ns.FindOwnFamily("flask"))) ~= true then
+				fail(scenario, "a flask on you went unread because another aura is hidden")
+			end
+			world.auras[pair[2]] = nil
 		end
 		-- An empty read the client says may be hiding one: no answer either.
 		world.refuse = false

@@ -348,6 +348,9 @@ for _, case in ipairs({
 	{ label = "in a fight, the prompt already on her", fighting = true, frozen = true },
 }) do
 	Mock.reset()
+	-- Classic Era, where a favour can be read while the fight lasts.
+	Mock.setFlavour("vanilla")
+	local ANNA = H.full("Anna Aim")
 	local scenario = "core2: a favour in a fight is offered once it ends (" .. case.label .. ")"
 	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
 	local ns = load(scenario)

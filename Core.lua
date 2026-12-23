@@ -5816,7 +5816,8 @@ local function UnitHasBuff(unit, buff, guid)
 					-- Direct: a client-written token, which UnitIsUnit never throws on.
 					local same = plain(UnitIsUnit(source, "player"))
 					if same ~= nil then mine = same == true end
-					if same == false and buff.pet and plain(UnitIsUnit(source, "pet")) == true then mine = true end
+					-- The token itself: the game compares nothing with "pet", "pet" included.
+					if same == false and buff.pet and source == "pet" then mine = true end
 					-- Named as the caster on somebody else: this client says so
 					-- for your casts, as WoW Forever does.
 					if same == true and plain(UnitIsUnit(unit, "player")) == false then ns.namesYourCasts = true end

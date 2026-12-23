@@ -84,9 +84,23 @@ function run.enter(scenario)
 		run.left[scenario] = true
 		return nil
 	end
-	run.ran[scenario] = true
+	run.refused()
+	run.ran[scenario], run.current = true, scenario
 	return true
 end
+
+-- What the last scenario's addon did to a protected frame in a fight, which the client
+-- refuses and reports to the player as an action blocked: a failure of that scenario,
+-- asked for or not (1.16.1 shipped one on every repaint of a fight). Asked as the next
+-- begins, at every Mock.reset and at the end of the run.
+function run.refused()
+	local calls = Mock.refusedCalls or {}
+	if run.current and #calls > 0 and not Mock.expectProtected then
+		fail(run.current, "a protected call in a fight: " .. calls[1] .. (#calls > 1 and (" and %d more"):format(#calls - 1) or ""))
+	end
+	Mock.refusedCalls = {}
+end
+Mock.reportRefused = run.refused
 
 local function load(scenario, coreOnly)
 	if not run.enter(scenario) then return nil end
@@ -133,6 +147,17 @@ local function load(scenario, coreOnly)
 			"Modules/Services/Manners_Services.toc",
 		}) do
 			if not loadModule(scenario, toc) then return nil end
+		end
+	end
+	-- The login apart (Mock.loggingIn).
+	for _, name in ipairs({ "OnInitialize", "OnEnable" }) do
+		local inner = ns.addon and ns.addon[name]
+		if inner then
+			ns.addon[name] = function(...)
+				Mock.loggingIn = true
+				inner(...)
+				Mock.loggingIn = nil
+			end
 		end
 	end
 	return ns
@@ -15290,7 +15315,7 @@ if ns then
 	-- And in a fight: the press after a healthstone is filed, so the cast it
 	-- sends settles it.
 	clearClicks(ns)
-	Mock.spellCooldowns = { [61304] = idle, [6262] = 0 }
+	Mock.spellCooldowns = { [61304] = idle, [6262] = { duration = 0, isOnGCD = false } }
 	owe(ns, "Anna Aim")
 	ns.addon:Tick()
 	local entry = ns.BuildQueue()[1]
@@ -15300,6 +15325,8 @@ if ns then
 		fail(scenario, "SKIPPED -- Anna was not the one offered")
 	else
 		ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, "Cast-hand", 6262)
+		-- How long is hidden in a fight; that it is off the global cooldown is not.
+		ns.addon:SPELL_UPDATE_COOLDOWN()
 		Mock.advance(0.3)
 		pressButton(ns)
 		if not ns.pendingClick then
@@ -18106,6 +18133,7 @@ if extras then
 end
 
 -- ------------------------------------------------------------------ report
+run.refused()
 print("=== scenarios ===")
 if #failures == 0 then
 	print("all scenarios clean")

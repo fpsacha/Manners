@@ -441,10 +441,20 @@ function Mock.reset()
 	-- secure while the fight was on, or on a frame holding or anchoring one
 	-- (Mock.isProtected). In the game each is refused and reported as
 	-- ADDON_ACTION_BLOCKED; here they are a list.
+	if Mock.reportRefused then Mock.reportRefused() end
 	Mock.protectedCalls = {}
-	-- On, every frame made from a secure template counts as marked, as the
-	-- client counts it: a scenario about what a fight may touch turns it on.
-	Mock.protectSecure = false
+	-- Every frame made from a secure template counts as marked, as the client counts it.
+	Mock.protectSecure = true
+	-- The same calls with who made them, the addon's alone: a scenario that ends with
+	-- one here fails (tests/scenarios.lua, run.refused) unless it says that is its subject.
+	Mock.refusedCalls = {}
+	Mock.expectProtected = nil
+	-- Set while the addon logs in: a prompt built at a login in a fight is another matter
+	-- (STATUS.md), and the client lets some of it through.
+	Mock.loggingIn = nil
+	-- A fight hides auras and cooldowns on WoW Forever and retail (fightHides, below).
+	-- Off for a scenario about one reading refused on its own.
+	Mock.fightHides = true
 	-- Spell ids this client has never heard of, e.g. { [462854] = true }. A
 	-- name that will not resolve is the only evidence an addon has that its own
 	-- data is wrong for the client it is running on, and four of the five
@@ -492,6 +502,13 @@ function Mock.reset()
 	-- fallback exactly as before this existed.
 	Mock.spellCooldowns = nil
 	Mock.spellUsable = nil
+	-- Chat held back, as WoW Forever and retail do in a dungeon, a raid or a fight with a
+	-- boss (Blizzard's SecretPredicatesDocumentation.lua, SecretInChatMessagingLockdown):
+	-- what a line says and who said it (Mock.chatLine), who is away or busy, and a ready
+	-- check's words are hidden, and C_ChatInfo says so.
+	Mock.chatHidden = nil
+	-- Your own mana readable on WoW Forever and retail, which the game never allows (UnitPower).
+	Mock.manaPlain = nil
 	-- Whether the client loads Blizzard_Deprecated*'s shims, the
 	-- loadDeprecationFallbacks setting. With it off, CombatLogGetCurrentEventInfo
 	-- is gone from every client that has a combat log: all three Classic
@@ -516,7 +533,44 @@ Mock.reset()
 -- line with no source GUID, which is one of the shapes the addon has to survive.
 Mock.NONE = setmetatable({}, { __tostring = function() return "<none>" end })
 
-local SECRET = setmetatable({}, { __tostring = function() return "<secret>" end })
+-- A value the client hides, as addon code meets it (Warcraft Wiki, Secret Values, read
+-- 21 December 2026): type() gives the kind it is of, and arithmetic, an order comparison,
+-- its length, indexing and calling it raise an error. Two things Lua 5.1 cannot show: ==
+-- and a test for true raise there too, and pass here.
+-- One value a kind; Mock.secretOf makes them.
+local made, kindOfSecret = {}, {}
+local function secretOf(kind)
+	if not made[kind] then
+		local value = newproxy(true)
+		local meta = getmetatable(value)
+		local function refused() error("a secret value was looked at", 2) end
+		for _, event in ipairs({ "__index", "__newindex", "__call", "__len", "__lt", "__le", "__add", "__sub",
+			"__mul", "__div", "__mod", "__pow", "__unm" }) do meta[event] = refused end
+		meta.__concat = function(a, b) return tostring(a) .. tostring(b) end
+		meta.__tostring = function() return "<secret>" end
+		made[kind], kindOfSecret[value] = value, kind
+	end
+	return made[kind]
+end
+Mock.secretOf = secretOf
+do
+	local real = type
+	function type(value)
+		local kind = real(value)
+		if kind == "userdata" then return kindOfSecret[value] or kind end
+		return kind
+	end
+	-- Lua's own to anybody who counts what the client is asked.
+	Mock.luaType = type
+end
+local SECRET = secretOf("string")
+-- A chat event's payload as the client hands it over: every part of it hidden while
+-- Mock.chatHidden is on, else the words, the sender and, twelfth, the GUID.
+function Mock.chatLine(text, sender, guid)
+	local function part(v) if Mock.chatHidden then return SECRET end return v end
+	return part(text), part(sender), part("Common"), part(""), part(""), part(""), part(0), part(0), part(""),
+		part(0), part(1), part(guid)
+end
 -- Exposed so a scenario can withhold one value rather than all of them. Turning
 -- Mock.allSecret on to hide a single answer hides UnitExists with it, and the
 -- unit is then rejected before the code under test is ever reached.
@@ -525,8 +579,15 @@ Mock.SECRET = SECRET
 -- A secret value is returned in place of the real one; the addon is expected
 -- to route everything it branches on through its own plain() first.
 local function maybeSecret(value)
-	if Mock.allSecret then return SECRET end
+	if Mock.allSecret then return value == nil and SECRET or secretOf(type(value)) end
 	return value
+end
+
+-- Whether a fight hides what a unit wears and what is cooling down: on WoW Forever and
+-- retail (Blizzard's SecretPredicatesDocumentation.lua, SecretWhenUnitAuraRestricted and
+-- SecretWhenCooldownsRestricted), for the whole of it.
+local function fightHides()
+	return Mock.fightHides and Mock.inCombat and (Mock.flavour == "camelot" or Mock.flavour == "mainline")
 end
 
 -- The client declining to answer, in whichever shape the scenario asked for.
@@ -535,7 +596,7 @@ end
 -- also exactly what an empty slot looks like, which is the whole difficulty.
 local function refuseAura()
 	if Mock.refuseWith == "nil" then return nil end
-	return SECRET
+	return secretOf("table")
 end
 
 local frameMethods = {
@@ -641,7 +702,6 @@ for _, e in ipairs({
 	"PLAYER_LEVEL_UP", "QUEST_TURNED_IN", "PLAYER_UPDATE_RESTING",
 }) do KNOWN_EVENTS[e] = true end
 Mock.KNOWN_EVENTS = KNOWN_EVENTS
-Mock.badEvents = {}
 
 -- The methods Blizzard refuses on a protected frame while the player is in
 -- combat. Nothing about a refused call is visible from Lua -- it does not
@@ -669,7 +729,60 @@ local PROTECTED_METHODS = {
 	-- prompt once raised the needed action's button that way, and the click
 	-- went to whatever sat on top when the fight began.
 	"SetFrameLevel",
+	-- And the rest the addon uses that Blizzard's documentation of the frames'
+	-- methods (Simple*API, FrameAPICooldown, forever branch) marks IsProtectedFunction.
+	"SetEnabled", "Enable", "Disable", "EnableKeyboard", "EnableGamePadButton", "EnableMouseWheel",
+	"Raise", "Lower", "SetToplevel", "SetClampedToScreen", "SetHitRectInsets", "SetPassThroughButtons",
+	"StartSizing", "SetScrollChild", "SetVerticalScroll", "SetHorizontalScroll", "SetCooldown", "Clear",
 }
+
+-- Who called, past the mock's own files: nil for a scenario, whose hands on a frame are
+-- the client's or the player's and refused nothing.
+local OURS = { ["mockapi.lua"] = true, ["mockwidgets.lua"] = true, ["mockwindow.lua"] = true,
+	["mockmacros.lua"] = true, ["frametree.lua"] = true }
+local function addonCaller()
+	for level = 4, 40 do
+		local info = debug.getinfo(level, "Sl")
+		if not info then return nil end
+		if info.what ~= "C" and info.what ~= "tail" then
+			local source = info.source:gsub("\\", "/")
+			local file = source:match("[^/]*$")
+			if not OURS[file] then
+				if source:find("/tests/", 1, true) then return nil end
+				return file .. ":" .. tostring(info.currentline)
+			end
+		end
+	end
+end
+
+local function refuse(self, name)
+	Mock.protectedCalls[#Mock.protectedCalls + 1] = name
+	if Mock.loggingIn then return end
+	local by = addonCaller()
+	if by then
+		Mock.refusedCalls[#Mock.refusedCalls + 1] = ("%s on %s at %s"):format(name, tostring(self._name or self._frameType), by)
+	end
+end
+
+-- Wraps each of these methods of `f`, once.
+local function guard(f, name, always)
+	local inner = f[name]
+	if not inner then return end
+	f[name] = function(self, ...)
+		if Mock.inCombat and not Mock.secureCode and (always or Mock.isProtected(self)) then refuse(self, name) end
+		return inner(self, ...)
+	end
+end
+-- The ones mockwidgets.lua gives a frame anew, after this file's were wrapped. And in a
+-- fight an addon may not say whether a key goes on to the game, on any frame at all
+-- (SetPropagateKeyboardInput, HasRestrictions).
+local GIVEN_LATER = { "SetEnabled", "Enable", "Disable", "EnableKeyboard", "EnableGamePadButton", "Raise", "Lower",
+	"SetToplevel", "SetHitRectInsets", "SetPassThroughButtons", "SetScrollChild", "SetVerticalScroll",
+	"SetHorizontalScroll" }
+function Mock.guardLater(f)
+	for _, name in ipairs(GIVEN_LATER) do guard(f, name) end
+	guard(f, "SetPropagateKeyboardInput", true)
+end
 
 -- Which frame is the secure one is the addon's business, not the mock's, so a
 -- scenario says: Mock.protect(ns.Prompt:GetButton()).
@@ -885,7 +998,8 @@ local function newFrame()
 	f.CreateAnimation = function() return newFrame() end
 	f.CreateMaskTexture = function() return newFrame() end
 	f.RegisterEvent = function(self, event)
-		if not KNOWN_EVENTS[event] then Mock.badEvents[#Mock.badEvents + 1] = event end
+		-- As the client under test refuses an event it does not know (Mock.sendsEvent, its own list).
+		if Mock.sendsEvent and not Mock.sendsEvent(event) then error("Attempt to register unknown event \"" .. tostring(event) .. "\"", 2) end
 		-- A client with no loss-of-control API has none of its events either,
 		-- and refuses them as the client refuses an unknown event.
 		if Mock.lossOfControlShape == "none" and tostring(event):match("^LOSS_OF_CONTROL") then
@@ -929,15 +1043,7 @@ local function newFrame()
 	-- being overwritten by them. A call made by secure code (a state driver, a
 	-- restricted snippet: tests/mockwidgets.lua, "secure handlers") is allowed
 	-- in a fight, as the client allows it, and is not one of the addon's.
-	for _, name in ipairs(PROTECTED_METHODS) do
-		local inner = f[name]
-		f[name] = function(self, ...)
-			if Mock.inCombat and not Mock.secureCode and Mock.isProtected(self) then
-				Mock.protectedCalls[#Mock.protectedCalls + 1] = name
-			end
-			return inner(self, ...)
-		end
-	end
+	for _, name in ipairs(PROTECTED_METHODS) do guard(f, name) end
 	return f
 end
 Mock.newFrame = newFrame
@@ -1374,7 +1480,9 @@ LibStub = setmetatable({ libs = libs, minors = {}, minor = 2 }, {
 function LibStub:GetLibrary(name, silent) return getLibrary(name, silent) end
 function LibStub:IterateLibraries() return pairs(libs) end
 
-function issecretvalue(v) return v == SECRET end
+function issecretvalue(v)
+	return v ~= nil and kindOfSecret[v] ~= nil
+end
 function InCombatLockdown() return Mock.inCombat end
 -- A frozen clock silently broke several scenarios: PostClick puts a candidate
 -- into the retry cooldown, and with time standing still that cooldown never
@@ -1469,7 +1577,13 @@ local function canonicalUnit(u)
 	if Mock.raid and u == "raidpet" .. tostring(Mock.raid.player or 1) then return "pet" end
 	return u
 end
-function UnitIsUnit(a, b) return canonicalUnit(a) == canonicalUnit(b) end
+-- On every client nothing at all for a pair with neither you nor your target in it, one
+-- token with itself too (Blizzard's UnitDocumentation.lua, RequiresComparableUnitTokens).
+local COMPARED = { player = true, target = true }
+function UnitIsUnit(a, b)
+	if not (COMPARED[a] or COMPARED[b]) then return nil end
+	return canonicalUnit(a) == canonicalUnit(b)
+end
 function UnitIsDeadOrGhost(u)
 	if u == "player" then return Mock.dead end
 	return maybeSecret(false)
@@ -1532,9 +1646,13 @@ function UnitPowerMax(unit)
 	return maybeSecret(1000)
 end
 
-function UnitPower(unit)
+function UnitPower(unit, kind)
 	if unit == "player" and not MANA_CLASSES[Mock.class] then return 0 end
 	if petToken(unit) and not (Mock.petMana and Mock.petMana[unit]) then return 0 end
+	-- WoW Forever and retail hide yours for good (UnitDocumentation.lua, SecretWhenUnitPowerRestricted;
+	-- players' check-ups say so out of a fight too). Mock.manaPlain shows it, for a scenario about something else.
+	if unit == "player" and (kind == nil or kind == 0) and not Mock.manaPlain
+		and (Mock.flavour == "camelot" or Mock.flavour == "mainline") then return secretOf("number") end
 	return maybeSecret(500)
 end
 -- Party membership drives the partyOnly buffs -- Battle Shout reaches your
@@ -2354,7 +2472,7 @@ setmetatable(_G, { __index = function(_, key)
 				local e = at(i)
 				if not e then return nil end
 				-- A record the client hands back secret as a whole.
-				if e == SECRET then return SECRET end
+				if e == SECRET then return secretOf("table") end
 				return { locType = e.locType, spellID = e.spellID, displayText = e.text, startTime = 0,
 					timeRemaining = 5, duration = 8, priority = 5, displayType = 1 }
 			end,
@@ -2378,6 +2496,15 @@ setmetatable(_G, { __index = function(_, key)
 			GetSpellCooldown = function(id)
 				local entry = Mock.spellCooldowns and Mock.spellCooldowns[id]
 				if not entry then return nil end
+				-- When it ends is hidden; whether one runs, and whether it is the
+				-- global one, is not (SpellSharedDocumentation.lua, NeverSecret).
+				if fightHides() then
+					local e = type(entry) == "table" and entry or { duration = entry }
+					local hidden, active = secretOf("number"), e.isActive
+					if active == nil then active = (e.duration or 0) > 0 end
+					return { startTime = hidden, duration = hidden, modRate = hidden, isEnabled = true,
+						isActive = active, isOnGCD = e.isOnGCD }
+				end
 				if type(entry) ~= "table" then
 					return { startTime = Mock.now, duration = entry, isEnabled = true, modRate = 1 }
 				end
@@ -2393,7 +2520,9 @@ setmetatable(_G, { __index = function(_, key)
 				Mock.counts.auraRead = Mock.counts.auraRead + 1
 				local refuse = Mock.auraReadRefuse and Mock.auraReadRefuse[spellId]
 				if refuse == "throw" then error("aura read refused for " .. tostring(spellId)) end
-				if refuse == "secret" then return SECRET end
+				if refuse == "secret" then return secretOf("table") end
+				-- A hidden aura is answered with nothing (RequiresNonSecretAura).
+				if fightHides() then return nil end
 				-- The player's own, apart from everybody else's: see
 				-- Mock.playerHeld.
 				if unit == "player" then
@@ -2414,6 +2543,8 @@ setmetatable(_G, { __index = function(_, key)
 				return nil
 			end,
 			GetAuraDataByIndex = function(_, i)
+				-- RequiresUnitAuraAccess, whose failure is an error.
+				if fightHides() then error("Auras cannot be accessed when secret while tainted", 2) end
 				-- A loading screen hands back a list that is not readable yet,
 				-- which is not the same as an empty one. Whether this client
 				-- says so with a value you are not allowed to look at or with
@@ -2459,14 +2590,18 @@ setmetatable(_G, { __index = function(_, key)
 		return ns_or_nil(api)
 	elseif key == "C_Secrets" then
 		return ns_or_nil({
-			ShouldAurasBeSecret = function() return Mock.allSecret end,
+			ShouldAurasBeSecret = function() return Mock.allSecret or fightHides() end,
 			ShouldSpellAuraBeSecret = function(spellId)
-				if Mock.allSecret then return true end
+				if Mock.allSecret or fightHides() then return true end
 				return (Mock.secretAuraIds and Mock.secretAuraIds[spellId]) == true
 			end,
 			GetSpellAuraSecrecy = function() return 0 end,
 			HasSecretRestrictions = function() return Mock.secretRestrictions end,
 		})
+	elseif key == "C_ChatInfo" and Mock.chatHidden then
+		return { InChatMessagingLockdown = function() return true end }
+	elseif (key == "UnitIsAFK" or key == "UnitIsDND") and Mock.chatHidden then
+		return function() return SECRET end
 	elseif key == "CombatLogGetCurrentEventInfo" then
 		if Mock.deprecationFallbacks == false then return nil end
 		return combatLogEvent
@@ -2486,7 +2621,7 @@ setmetatable(_G, { __index = function(_, key)
 			local out = {}
 			for slot = 0, 2 do
 				local listed = Mock.weaponEnchants and Mock.weaponEnchants[slot]
-				if listed == SECRET then return SECRET end
+				if issecretvalue(listed) then return secretOf("table") end
 				local found
 				for _, e in ipairs(listed or {}) do
 					if e.hasEnchant and (e.enchantType == 2 or e.enchantType == 3) then
@@ -2525,7 +2660,7 @@ setmetatable(_G, { __index = function(_, key)
 		return ns_or_nil({
 			GetWeaponEnchantInfo = Mock.weaponEnchantList ~= false and function(slot)
 				local listed = Mock.weaponEnchants and Mock.weaponEnchants[slot]
-				if listed == SECRET then return SECRET end
+				if issecretvalue(listed) then return secretOf("table") end
 				local list = {}
 				for i, e in ipairs(listed or {}) do list[i] = e end
 				return list

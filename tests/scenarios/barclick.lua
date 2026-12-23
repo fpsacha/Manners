@@ -532,7 +532,9 @@ with("barclick: in a fight the macro keeps what it held at the pull", function(n
 	-- Early in a cooldown, in the fight: the lines go out, nothing is filed.
 	ns.pendingClick = nil
 	Mock.advance(1)
+	-- WoW Forever hides how long is left in a fight: the cast going out is what begins it.
 	Mock.spellCooldowns = { [GCD] = { startTime = Mock.now, duration = 1.5, isActive = true } }
+	ns.addon:UNIT_SPELLCAST_SENT(nil, "player", nil, "Cast-hand", 116)
 	ns.db.profile.debugClicks = true
 	Mock.printed = {}
 	casts = Mock.pressBar(2)

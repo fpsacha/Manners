@@ -123,7 +123,7 @@ mutate("Ask.lua",
        expect="mutelist: nobody muted is asked for a buff", script=S)
 
 mutate("Resurrect.lua",
-       "\tif ns.MuteListed(name, unit, now)\n\t\tand not (plain(UnitIsUnit(unit, \"target\")) or plain(UnitIsUnit(unit, \"focus\"))) then return nil end\n",
+       "\tif ns.MuteListed(name, unit, now)\n\t\tand not chosen then return nil end\n",
        "",
        "mutelist: a muted player is offered a resurrection",
        expect="mutelist: nobody muted is offered a resurrection", script=S)

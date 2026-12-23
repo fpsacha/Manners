@@ -176,7 +176,8 @@ end
 -- walk a fight's event asks for reads nothing; nothing asked again as it ended.
 for _, case in ipairs({
 	{ "the whole list withheld", function(on) Mock.auraBlackout = on end },
-	{ "its spell withheld", function(on) Mock.extraAuraSpell = on and Mock.SECRET or 10938 end },
+	-- That one alone, the list itself open.
+	{ "its spell withheld", function(on) Mock.fightHides = false Mock.extraAuraSpell = on and Mock.SECRET or 10938 end },
 }) do
 	local scenario = "third-favours: a buff given to you in a fight is noticed as the fight ends (" .. case[1] .. ")"
 	with(scenario, { thank = true }, function(ns)

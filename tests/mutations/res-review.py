@@ -21,7 +21,7 @@ mutate("Queue.lua",
 
 # Your dead target held back with everybody else.
 mutate("Resurrect.lua",
-       "\t\tor not (plain(UnitIsUnit(unit, \"target\")) or plain(UnitIsUnit(unit, \"focus\")))) then\n",
+       "\t\tor not chosen) then\n",
        "\t\tor true) then\n",
        "res-review: a dead target held back inside",
        expect=QUIET, script=S)

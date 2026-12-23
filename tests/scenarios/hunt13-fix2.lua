@@ -61,6 +61,7 @@ end
 -- Everything is put back and the mock reset, whether it finished or threw.
 local function with(scenario, opts, body)
 	Mock.reset()
+	if opts.flavour then Mock.setFlavour(opts.flavour) end
 	if opts.class then Mock.class = opts.class end
 	if opts.groupSize then Mock.groupSize = opts.groupSize end
 	local saved = {}
@@ -271,6 +272,8 @@ for _, case in ipairs({
 		-- Past the ten seconds one passer-by's buffs share a line for.
 		Mock.advance(20)
 
+		-- One field refused on its own, which is the subject: the list itself stays open.
+		Mock.fightHides = false
 		Mock.inCombat = true
 		withholding(case.fields)
 		-- A buff that lands in the fight, under a number of its own; its
@@ -601,7 +604,8 @@ for _, case in ipairs({
 }) do
 	local scenario = "fix2 quiet: a useless favour is quiet where the rest are (" .. case.label .. ")"
 	local realPowerMax = UnitPowerMax
-	with(scenario, { people = { party1 = { "Grom", "Hale" } }, groupSize = 3, globals = {
+	-- Classic Era, where a favour can be read while the fight lasts.
+	with(scenario, { flavour = "vanilla", people = { party1 = { "Grom", "Hale" } }, groupSize = 3, globals = {
 		IsInInstance = function() return case.inside, case.kind end,
 		UnitPowerMax = function(unit, ...)
 			if unit ~= "player" then return 0 end

@@ -317,17 +317,14 @@ function Page.BuildWhenTab()
 				desc = function()
 					local kept = ns.ManaFloorKept()
 					local says = L["In percent of your mana."] .. " "
-					-- A reading the client withholds offers as before (Queue.lua,
-					-- ns.SavingMana): said, so a floor that cannot hold is no surprise.
-					local hidden = " " .. L["When the game does not show Manners your mana, buffs are offered as if this were off."]
 					if kept == "askedself" then
-						return says .. L["Below this, only your own buff and people who buffed you or asked are offered."] .. hidden
+						return says .. L["Below this, only your own buff and people who buffed you or asked are offered."]
 					elseif kept == "asked" then
-						return says .. L["Below this, only people who buffed you or asked are offered."] .. hidden
+						return says .. L["Below this, only people who buffed you or asked are offered."]
 					elseif kept == "self" then
-						return says .. L["Below this, only your own buff is offered."] .. hidden
+						return says .. L["Below this, only your own buff is offered."]
 					end
-					return says .. L["Below this, nothing is offered."] .. hidden
+					return says .. L["Below this, nothing is offered."]
 				end,
 				order = 13,
 				min = 0,
@@ -341,7 +338,7 @@ function Page.BuildWhenTab()
 			-- WoW Forever most offers are favours, so a floor that kept them
 			-- cast the mana away all the same). Read by BuildQueue
 			-- (ns.ManaFloorKeeps); a favour held back stays owed and waits.
-			-- Greyed while the floor is off, as Where is under its switch.
+			-- Greyed while the floor is off, as Where is under its switch, or can hold nothing.
 			manaFloorKeeps = {
 				type = "select",
 				name = L["While saving mana, still offer"],
@@ -354,14 +351,18 @@ function Page.BuildWhenTab()
 				},
 				sorting = { "asked", "self", "none" },
 				hidden = floorHidden,
-				disabled = function() return not ((tonumber(F().manaFloor) or 0) > 0) end,
+				disabled = function()
+					local floor = tonumber(F().manaFloor) or 0
+					return not (floor > 0) or ns.ManaFloorByCost(floor) == 0
+				end,
 				get = fGet,
 				set = fSet,
 			},
 			-- What the floor does at its current value, said under it: off
 			-- at 0, otherwise where it stops, what it still offers (the
 			-- choice above, ns.ManaFloorKept) and where the rest resume
-			-- (SavingMana lets go 5 points above the floor).
+			-- (SavingMana lets go 5 points above the floor). Where the game hides
+			-- your mana, the share it really stops at instead (ns.ManaFloorByCost).
 			manaNote = {
 				type = "description",
 				order = 13.5,
@@ -369,9 +370,15 @@ function Page.BuildWhenTab()
 				name = function()
 					local floor = tonumber(F().manaFloor) or 0
 					local kept = ns.ManaFloorKept()
+					local at = floor > 0 and ns.ManaFloorByCost(floor) or nil
 					local text
 					if floor <= 0 then
 						text = L["Off: buffs are offered at any mana."]
+					elseif at == 0 then
+						text = L["The game hides your mana from Manners, and no buff of yours is cheap enough to tell it by, so this holds nothing back. A higher number may."]
+					elseif at then
+						text = L["The game hides your mana from Manners, so it goes by what your buffs cost: this holds back below about %d%%."]
+							:format(at)
 					elseif kept == "askedself" then
 						-- Your own buff is kept as well (see the slider's desc).
 						text = L["Below %d%% only favours, requests and your own buff are offered; the rest come back at %d%%."]

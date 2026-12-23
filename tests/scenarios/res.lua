@@ -973,16 +973,8 @@ end
 do
 	local scenario = "res: a dead passer-by under the cursor is offered where the game compares no such pair"
 	with(scenario, { names = { mouseover = { "Dora", "Deep" } } }, function(ns, world)
-		-- WoW Forever and retail answer nothing for two tokens with neither you nor your
-		-- target among them (Blizzard's UnitDocumentation.lua, RequiresComparableUnitTokens).
-		local realUnit = UnitIsUnit
-		rawset(_G, "UnitIsUnit", function(a, b)
-			if a ~= "player" and b ~= "player" and a ~= "target" and b ~= "target" then return nil end
-			return realUnit(a, b)
-		end)
 		ns.db.profile.sources.res, ns.db.profile.sources.resStrangers = true, true
 		world.dead.mouseover = true
 		if not resFor(queue(ns), filed({ "Dora", "Deep" })) then fail(scenario, "she is not offered") end
-		rawset(_G, "UnitIsUnit", realUnit)
 	end)
 end

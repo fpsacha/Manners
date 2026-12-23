@@ -1849,7 +1849,13 @@ function Page.BuildWhoTab()
 			asked = {
 				type = "toggle",
 				name = L["People who ask me in chat"],
-				desc = L["For a minute, offer your buff to someone who asks for it (\"fort pls\"); off by default because chat is guesswork."],
+				-- Chat reaches an addon hidden wherever the game restricts it: Blizzard's
+				-- ChatInfoDocumentation.lua, SecretInChatMessagingLockdown, on WoW Forever and retail.
+				desc = function()
+					local text = L["For a minute, offer your buff to someone who asks for it (\"fort pls\"); off by default because chat is guesswork."]
+					if ns.caps.family ~= "modern" then return text end
+					return text .. " " .. L["In dungeons and raids the game hides chat from Manners, so a request there is not heard."]
+				end,
 				order = 14,
 				width = "full",
 				get = sGet,

@@ -123,7 +123,7 @@ end
 do
 	local scenario = "battleshout-fight: a secret read leaves the held face as it was"
 	held(scenario, function(ns, ctx)
-		ctx.worn[ctx.ids[1]] = Mock.SECRET
+		ctx.worn[ctx.ids[1]] = Mock.secretOf("table")
 		ns.Prompt:Refresh()
 		local grey, line = face(ns)
 		if grey or line:find(UP, 1, true) then fail(scenario, "a secret read painted the shout as up: " .. line) end
@@ -182,7 +182,7 @@ do
 		ctx.worn[6673] = { spellId = 6673 }
 		verdict = ns.Sense.owngone(slot, GetTime())
 		if verdict ~= "no" then fail(scenario, "with the shout on you the card said " .. tostring(verdict)) end
-		ctx.worn[6673] = Mock.SECRET
+		ctx.worn[6673] = Mock.secretOf("table")
 		verdict = ns.Sense.owngone(slot, GetTime())
 		if verdict == "yes" then fail(scenario, "a secret read lit the shout card") end
 	end)

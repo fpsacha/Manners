@@ -7,6 +7,9 @@
 -- Called by scenarios.lua with the addon directory and its helpers. The
 -- player's mana and who is in the party are set here for the length of one
 -- scenario and put back after it, rather than changed in mockapi.lua.
+--
+-- Run as Classic Era: WoW Forever and retail never show an addon the player's own
+-- mana, and there the floor goes by what your buffs cost (third-mock.lua).
 
 local dir, H = ...
 local fail, load = H.fail, H.load
@@ -35,7 +38,7 @@ local function offered(ns)
 	return names
 end
 
-local ANNA, BERT, CARA, TESS, ZED = "Anna Aim", "Bert Beside", "Cara Close", "Tess Target", "Zed Far"
+local ANNA, BERT, CARA, TESS, ZED = "Anna", "Bert", "Cara", "Tess", "Zed"
 
 -- The player's mana out of a thousand, as the scenario sets it; the rest of
 -- the world's answers are the mock's.
@@ -61,6 +64,7 @@ end
 
 -- ------------------------------------------------------------------ mana 1
 Mock.reset()
+Mock.setFlavour("vanilla")
 do
 	local scenario = "mana floor: only favours and requests below it"
 	local restoreUnits = strangers({ party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" },
@@ -192,6 +196,7 @@ Mock.reset()
 -- A press on the prompt emptied by the mana floor says so rather than
 -- "nobody to buff".
 Mock.reset()
+Mock.setFlavour("vanilla")
 do
 	local scenario = "mana floor: an empty press says mana is being saved"
 	local restoreUnits = strangers({ party1 = { "Anna", "Aim" } })
@@ -228,6 +233,7 @@ Mock.reset()
 -- A class with no mana bar has nothing to keep: the floor does nothing, and
 -- the slider is not on its page.
 Mock.reset()
+Mock.setFlavour("vanilla")
 do
 	local scenario = "mana floor: a class with no mana bar is unaffected"
 	local restoreUnits = strangers({ party1 = { "Anna", "Aim" } })
@@ -267,6 +273,7 @@ Mock.reset()
 -- The floor is repaired like every number: a share past 90 comes down to 90,
 -- below 0 goes up to 0, and something that is not a number goes back to off.
 Mock.reset()
+Mock.setFlavour("vanilla")
 do
 	local scenario = "mana floor: a broken setting is repaired"
 	local ns = load(scenario)

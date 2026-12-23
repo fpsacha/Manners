@@ -106,7 +106,10 @@ function ns.ContextTarget(kind, unit, allowSelf, pet, owner, minLevel)
 	if exists ~= true then
 		return RejectTarget(kind, unit, exists == nil and "read" or "unseen")
 	end
-	local self = plain(UnitIsUnit and UnitIsUnit(unit, pet and "pet" or "player"))
+	-- A pet of the group by its owner, "raidpet1" yours where raid1 is you: the game
+	-- answers nothing for "raidpet1" and "pet" (Resurrect.lua, Consider).
+	local mine = pet and not owner and "pet" or "player"
+	local self = plain(UnitIsUnit and UnitIsUnit(pet and owner or unit, mine))
 	if self == true and not allowSelf then
 		return RejectTarget(kind, unit, "self")
 	end

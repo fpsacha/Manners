@@ -329,9 +329,10 @@ local function Consider(unit, db, now, strangers, single)
 	-- The token itself first: WoW Forever and retail answer nothing for a pair with
 	-- neither you nor your target in it (UnitDocumentation.lua, RequiresComparableUnitTokens),
 	-- "mouseover" with "mouseover" too.
-	local pointed = unit == "target" or unit == "focus" or unit == "mouseover"
+	local chosen = unit == "target" or unit == "focus"
 		or plain(UnitIsUnit(unit, "target")) == true
 		or plain(UnitIsUnit(unit, "focus")) == true
+	local pointed = chosen or unit == "mouseover"
 		or plain(UnitIsUnit(unit, "mouseover")) == true
 	if not inGroup and not (strangers and pointed) then return nil end
 	-- A hunter lying in Feign Death reads as dead (Queue.lua, WatchGroupDeaths).
@@ -347,7 +348,7 @@ local function Consider(unit, db, now, strangers, single)
 	-- Offer nothing in cities and inns, or in dungeons and raids
 	-- (Queue.lua, inTown): nobody, the dead included, but your target or focus.
 	if scan.quiet and (db.filters.quietTargets == true
-		or not (plain(UnitIsUnit(unit, "target")) or plain(UnitIsUnit(unit, "focus")))) then
+		or not chosen) then
 		return nil
 	end
 	-- The never-offer list is of people you offer nothing, and nobody you
@@ -357,11 +358,11 @@ local function Consider(unit, db, now, strangers, single)
 	-- The mute list (Who to skip), as the never-offer list.
 	-- Your target and focus stay offered, as with the other skip switches.
 	if ns.MuteListed(name, unit, now)
-		and not (plain(UnitIsUnit(unit, "target")) or plain(UnitIsUnit(unit, "focus"))) then return nil end
+		and not chosen then return nil end
 	-- Skip these guilds (filters.skipGuilds), as the walk skips them: nothing
 	-- offered in the group or as passers-by, your target and focus apart.
 	if ns.GuildLeftOut(db, nil, unit, name, now)
-		and not (plain(UnitIsUnit(unit, "target")) or plain(UnitIsUnit(unit, "focus"))) then return nil end
+		and not chosen then return nil end
 
 	-- Released: the spirit is what the client reads, and the body is elsewhere.
 	local ghost = Client("UnitIsGhost")

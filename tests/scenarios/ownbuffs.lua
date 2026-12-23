@@ -92,12 +92,12 @@ local function wear(ns, auras, withheld)
 	end
 	rawset(_G, "C_UnitAuras", setmetatable({
 		GetUnitAuraBySpellID = function(unit, id)
-			if unit == "player" and withheld and ns.OWN_BY_ID[id] then return Mock.SECRET end
+			if unit == "player" and withheld and ns.OWN_BY_ID[id] then return Mock.secretOf("table") end
 			if unit == "player" and (ns.OWN_BY_ID[id] or byId[id]) then return byId[id] end
 			return base.GetUnitAuraBySpellID(unit, id)
 		end,
 		GetAuraDataBySpellName = function(unit, name)
-			if unit == "player" and withheld then return Mock.SECRET end
+			if unit == "player" and withheld then return Mock.secretOf("table") end
 			if unit == "player" then return byName[name] end
 			return nil
 		end,
@@ -644,7 +644,8 @@ end
 Mock.reset()
 do
 	local scenario = "own: not reminded in combat"
-	with(scenario, { known = MAGE }, function(ns)
+	-- Classic Era, where what you wear can be read then: elsewhere the reading alone would hold it.
+	with(scenario, { flavour = "vanilla", known = MAGE }, function(ns)
 		if not mine(ns) then
 			fail(scenario, "SKIPPED -- not offered an armor out of a fight")
 			return
@@ -1473,7 +1474,8 @@ end
 Mock.reset()
 do
 	local scenario = "own: four aura events in a fight and a tick walk your buffs once"
-	with(scenario, { people = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+	-- Classic Era: WoW Forever and retail refuse the walk (retail-fixes.lua, third-favours.lua).
+	with(scenario, { flavour = "vanilla", people = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		local anna, reads = fightFavour(scenario, ns)
 		if not anna then return end
 		local events, walks = ns.auraScan.events, ns.auraScan.walks
@@ -1611,7 +1613,7 @@ for _, case in ipairs({
 }) do
 	local scenario = "own: a buff that runs out and is recast between two fight ticks is a favour ("
 		.. case.label .. ")"
-	with(scenario, { people = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+	with(scenario, { flavour = "vanilla", people = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		-- Anna's Fortitude, on you before the fight and filed as carried.
 		Mock.auraCount = case.others
 		Mock.extraAura, Mock.extraAuraSpell, Mock.extraAuraSource = 4001, 10938, "nameplate1"

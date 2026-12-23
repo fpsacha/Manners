@@ -213,9 +213,9 @@ do
 			{ { { expirationTime = Mock.now + 10 } }, "dark", "a debuff of no kind" },
 			{ { { dispelName = "Poison", expirationTime = Mock.now + 1 } }, "dark", "a poison about to run out" },
 			{ { { dispelName = "Poison", expirationTime = 0 } }, "dark", "a poison with no timer" },
-			{ { Mock.SECRET }, "dark", "a debuff the game withholds" },
+			{ { Mock.secretOf("table") }, "dark", "a debuff the game withholds" },
 			{ { { dispelName = Mock.SECRET, expirationTime = Mock.now + 10 } }, "dark", "a debuff whose kind is withheld" },
-			{ { Mock.SECRET, { dispelName = "Poison", expirationTime = Mock.now + 10 } }, "lit",
+			{ { Mock.secretOf("table"), { dispelName = "Poison", expirationTime = Mock.now + 10 } }, "lit",
 				"a plain poison after a withheld debuff" },
 		}
 		for _, case in ipairs(cases) do
@@ -226,7 +226,7 @@ do
 			end
 		end
 		-- Withheld is never read as nothing: the check-up says it was hidden.
-		ctx.debuffs = { Mock.SECRET }
+		ctx.debuffs = { Mock.secretOf("table") }
 		local _, why = ctx.judge(STONE)
 		if not tostring(why):find("hidden", 1, true) then fail(scenario, "a withheld debuff reads as none: " .. tostring(why)) end
 		-- A read the game refuses (Forever in a fight, GitHub issue 85) is dark, not an error.
@@ -273,7 +273,7 @@ do
 		ctx.debuffs = { { spellId = 999999999 } }
 		ctx.pull()
 		if slot.state ~= "dark" then fail(scenario, "Escape Artist lit with no slow or root on the gnome") end
-		ctx.debuffs = { Mock.SECRET }
+		ctx.debuffs = { Mock.secretOf("table") }
 		if ctx.judge(ESCAPE) ~= "dark" then fail(scenario, "a withheld debuff lit Escape Artist") end
 		ctx.refuse = true
 		if ctx.judge(ESCAPE) ~= "dark" then fail(scenario, "a refused read of your debuffs lit Escape Artist") end

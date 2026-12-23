@@ -82,6 +82,7 @@ end
 local function with(scenario, opts, body)
 	Mock.reset()
 	Mock.nameplates = { "nameplate1", "nameplate2", "nameplate3" }
+	if opts.flavour then Mock.setFlavour(opts.flavour) end
 	become(opts)
 	emotes = {}
 	rawset(_G, "IsInInstance", outdoors)
@@ -282,7 +283,8 @@ for _, case in ipairs({
 	{ class = "ROGUE", label = "a rogue" },
 }) do
 	local scenario = "thank-everyone: " .. case.label .. " with only the /thank reads no caster in a fight"
-	with(scenario, { class = case.class }, function(ns)
+	-- Classic Era: a client that hides what you wear in a fight shows it only once the fight is over (third-favours.lua).
+	with(scenario, { class = case.class, flavour = "vanilla" }, function(ns)
 		Mock.inCombat = true
 		local seen = lookups("nameplate1", function() favour(ns, "nameplate1") end)
 		Mock.inCombat = false
@@ -337,7 +339,7 @@ end
 
 do
 	local scenario = "thank-everyone: a rogue does not thank in a fight"
-	with(scenario, { class = "ROGUE" }, function(ns)
+	with(scenario, { class = "ROGUE", flavour = "vanilla" }, function(ns)
 		Mock.inCombat = true
 		favour(ns, "nameplate1")
 		local log = ns.thankLog and ns.thankLog.skipped

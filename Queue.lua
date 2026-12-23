@@ -2135,7 +2135,8 @@ function ns.GroupNames()
 		local pets = inRaid and GROUP_TOKENS.raidpet or GROUP_TOKENS.partypet
 		for i = 1, inRaid and n or (n - 1) do
 			local token = pets[i]
-			if token and plain(UnitExists(token)) and not plain(UnitIsUnit(token, "pet")) then
+			-- Your own by its owner, as Context.lua (ns.ContextTarget) has it.
+			if token and plain(UnitExists(token)) and not plain(UnitIsUnit(tokens[i], "player")) then
 				local name = ns.UnitFullName(token)
 				if name then
 					if once[name] then names[name] = true else once[name] = true end
@@ -2393,10 +2394,89 @@ function ns.BuffedRaidGroups()
 	return table.concat(ticked, ", ")
 end
 
+-- WoW Forever and retail never show an addon your mana, in a fight or out of it
+-- (Blizzard's UnitDocumentation.lua, SecretWhenUnitPowerRestricted), but they say
+-- plainly whether you can pay for a spell, and what it costs. So there the floor is
+-- judged by the dearest spell of yours that costs no more than it: at or under the
+-- floor, never above it, or a full bar might never be enough.
+do
+	-- Your buffs' known ranks, { id, cost }, the dearest first. Made again with each
+	-- capability probe (a rank, a talent), and until the client names a cost.
+	local costs = {}
+	local function CostOf(id)
+		local ask = C_Spell and C_Spell.GetSpellPowerCost
+		local list = type(ask) == "function" and plain(ask(id))
+		if type(list) ~= "table" then return nil end
+		for _, one in ipairs(list) do
+			if type(one) == "table" and plain(one.type) == MANA then return plain(one.cost) end
+		end
+		return nil
+	end
+	local function Costs()
+		if costs.of == caps.buffs then return costs end
+		wipe(costs)
+		local seen = {}
+		local function add(id)
+			if not id or seen[id] or not ns.SpellKnown(id) then return end
+			seen[id] = true
+			local cost = CostOf(id)
+			if type(cost) == "number" and cost > 0 then costs[#costs + 1] = { id = id, cost = cost } end
+		end
+		for _, infos in ipairs({ caps.buffs or {}, caps.own or {} }) do
+			for _, info in pairs(infos) do
+				for _, id in ipairs(info.buff and info.buff.ranks or {}) do add(id) end
+				add(info.groupRank)
+			end
+		end
+		table.sort(costs, function(a, b)
+			if a.cost ~= b.cost then return a.cost > b.cost end
+			return a.id < b.id
+		end)
+		if #costs > 0 then costs.of = caps.buffs end
+		return costs
+	end
+
+	-- Whether you are under `limit` percent of `most`, and the percent it was judged at.
+	-- nil for the first where no spell answers: a form, say, where none can be cast.
+	function sweep.UnderByCost(limit, most)
+		local check = C_Spell and C_Spell.IsSpellUsable
+		if type(check) ~= "function" then return nil end
+		for _, one in ipairs(Costs()) do
+			if one.cost * 100 <= limit * most then
+				local usable, noMana = check(one.id)
+				if plain(noMana) == true then return true, one.cost * 100 / most end
+				if plain(usable) == true then return false, one.cost * 100 / most end
+			end
+		end
+		return nil
+	end
+
+	-- The percent of your mana the floor really stops at where the client hides it, 0
+	-- where no spell of yours is cheap enough to tell; nil where your mana is shown.
+	-- A spell that will not say (a group buff with no reagent) is passed over, as in
+	-- UnderByCost; where none will (a form), the dearest stands.
+	function ns.ManaFloorByCost(floor)
+		if plain(UnitPower("player", MANA)) ~= nil then return nil end
+		local most = plain(UnitPowerMax("player", MANA))
+		if type(most) ~= "number" or most <= 0 then return 0 end
+		local check, dearest = C_Spell and C_Spell.IsSpellUsable, nil
+		for _, one in ipairs(Costs()) do
+			if one.cost * 100 <= floor * most then
+				local at = math.max(1, math.floor(one.cost * 100 / most + 0.5))
+				local usable, noMana
+				if type(check) == "function" then usable, noMana = check(one.id) end
+				if plain(usable) == true or plain(noMana) == true then return at end
+				dearest = dearest or at
+			end
+		end
+		return dearest or 0
+	end
+end
+
 -- While the mana floor is holding back offers nobody asked for: the floor, and
 -- the share of your mana at which the group comes back. nil when it is not
--- (off, a class with no mana bar, or a reading the client withheld, which
--- offers as before). Saving starts under the floor and lasts until
+-- (off, a class with no mana bar, or a client that hides your mana and no spell to
+-- tell it by, which offers as before). Saving starts under the floor and lasts until
 -- MANA_MARGIN past it.
 function ns.SavingMana()
 	local db = addon.db and addon.db.profile
@@ -2413,12 +2493,20 @@ function ns.SavingMana()
 	end
 	local most = plain(UnitPowerMax("player", MANA))
 	local mana = plain(UnitPower("player", MANA))
-	if type(most) ~= "number" or most <= 0 or type(mana) ~= "number" then
+	if type(most) ~= "number" or most <= 0 then
 		sweep.saving = nil
 		return nil
 	end
 	local resume = math.min(floor + MANA_MARGIN, 100)
 	local limit = sweep.saving and resume or floor
+	if type(mana) ~= "number" then
+		local under, at = sweep.UnderByCost(limit, most)
+		-- No spell answering says nothing new: what was so stays so.
+		if under == nil and ns.ManaFloorByCost(floor) == 0 then under = false end
+		if under ~= nil then sweep.saving, sweep.resume = under or nil, at and math.ceil(at) end
+		if sweep.saving then return floor, sweep.resume or resume end
+		return nil
+	end
 	sweep.saving = mana * 100 < limit * most or nil
 	if sweep.saving then return floor, resume end
 	return nil

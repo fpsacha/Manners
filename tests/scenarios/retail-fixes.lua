@@ -173,10 +173,10 @@ end
 -- ------------------------------------------------------------------ fix 1, the favour
 -- What the walk is for: Anna buffs you in a retail fight, where every
 -- UNIT_AURA is secret. Five of them mark one walk, which the tick makes and
--- nothing before it does, and her favour is filed. /manners debug never shows
--- more walks than changes.
+-- nothing before it does. The game refuses that walk, and her favour is filed as the
+-- fight ends. /manners debug never shows more walks than changes.
 do
-	local scenario = "retail-fix: a favour landing in a retail fight, every UNIT_AURA secret, is walked on the tick and filed"
+	local scenario = "retail-fix: a favour landing in a retail fight, every UNIT_AURA secret, is walked on the tick and filed as it ends"
 	retail(scenario, { nameplate1 = { "Anna" } }, function(ns)
 		H.primeAuras(ns)
 		if not ns.auraScan.primed then
@@ -207,12 +207,10 @@ do
 				:format(reads))
 		end
 		ns.addon:Tick()
-		if reads ~= 40 then
-			fail(scenario, ("five secret aura events and a tick read %d slots of your aura list, not one walk's 40")
+		-- The first slot asked for is refused, and with it the walk.
+		if reads < 1 or reads > 40 then
+			fail(scenario, ("five secret aura events and a tick read %d slots of your aura list, not one walk's")
 				:format(reads))
-		end
-		if not ns.owed[anna] then
-			fail(scenario, "Anna's Fortitude, landing in a retail fight, was never filed as a favour")
 		end
 		local madeEvents, madeWalks = ns.auraScan.events - events, ns.auraScan.walks - walks
 		if madeWalks ~= 1 or madeEvents < madeWalks then
@@ -221,6 +219,11 @@ do
 		end
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
+		Mock.runTimers(1)
+		ns.addon:Tick()
+		if not ns.owed[anna] then
+			fail(scenario, "Anna's Fortitude, landing in a retail fight, was never filed as a favour")
+		end
 	end)
 end
 

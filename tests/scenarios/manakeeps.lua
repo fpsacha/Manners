@@ -8,6 +8,9 @@
 --
 -- Every scenario name starts with "manakeeps:" so the mutations in
 -- tests/mutations/manakeeps.py can name the one that has to catch them.
+--
+-- Run as Classic Era: WoW Forever and retail never show an addon the player's own
+-- mana, and there the floor goes by what your buffs cost (third-mock.lua).
 
 local dir, H = ...
 local fail, load = H.fail, H.load
@@ -17,7 +20,7 @@ local TOUCHED = { "UnitPower", "UnitPowerMax", "UnitInParty" }
 local original = {}
 for _, name in ipairs(TOUCHED) do original[name] = rawget(_G, name) end
 
-local ANNA, BERT, CARA, ZED = "Anna Aim", "Bert Beside", "Cara Close", "Zed Far"
+local ANNA, BERT, CARA, ZED = "Anna", "Bert", "Cara", "Zed"
 
 -- The player's mana out of a thousand, as the scenario sets it.
 local mana = 200
@@ -64,6 +67,7 @@ end
 -- or takes away a token as it goes.
 local function with(scenario, keeps, body)
 	Mock.reset()
+	Mock.setFlavour("vanilla")
 	Mock.groupSize = 4
 	mana = 200
 	local names = { party1 = { "Anna", "Aim" }, party2 = { "Bert", "Beside" }, party3 = { "Cara", "Close" } }
@@ -163,7 +167,7 @@ end
 do
 	local scenario = "manakeeps: a remembered asker waits below the floor too"
 	with(scenario, "self", function(ns, names)
-		local QUINN = "Quinn Quiet"
+		local QUINN = "Quinn"
 		mana = 900
 		names.mouseover = { "Quinn", "Quiet" }
 		hear(ns, "CHAT_MSG_SAY", "int pls", QUINN, "Player-1-mouseover")

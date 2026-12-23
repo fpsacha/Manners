@@ -47,8 +47,10 @@ do
 			if ns.Sense.impaired(slot) ~= "no" then fail(scenario, "a debuff that does not slow lights it") end
 			debuffs = { { spellId = 999999999 }, { spellId = snare } }
 			if ns.Sense.impaired(slot) ~= "yes" then fail(scenario, "a slowing debuff was missed") end
-			debuffs = { Mock.SECRET }
+			debuffs = { Mock.secretOf("table") }
 			if ns.Sense.impaired(slot) ~= "blind" then fail(scenario, "a withheld debuff was taken as none") end
+			debuffs = { { spellId = Mock.SECRET } }
+			if ns.Sense.impaired(slot) ~= "blind" then fail(scenario, "a debuff with its spell withheld was taken as none") end
 		end)
 		rawset(_G, "C_UnitAuras", saved)
 		if not ok then fail(scenario, "threw: " .. tostring(err)) end

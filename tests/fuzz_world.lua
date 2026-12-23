@@ -1297,6 +1297,8 @@ function X.setup(opts)
 	W.flaky = (seed % 7 == 3)
 	W.cvars.SpellQueueWindow = tostring(({ 0, 150, 400, 400, 800, 1000 })[1 + seed % 6])
 	Mock.reset()
+	-- The run marks the prompt itself (below) and counts every call on it, its own included.
+	Mock.protectSecure = false
 	Mock.setFlavour(flavour)
 	Mock.sv = {}
 	Mock.now = 5000 + (seed % 1000)
@@ -1407,6 +1409,8 @@ local function play(opts)
 	local failure = W.failure
 	W.restoreFns()
 	Mock.reset()
+	-- The run marks the prompt itself (below) and counts every call on it, its own included.
+	Mock.protectSecure = false
 	Mock.setFlavour(flavour)
 	Mock.protectedCalls = {}
 	if failure then

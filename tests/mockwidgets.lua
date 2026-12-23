@@ -424,6 +424,7 @@ widen = function(f, frameType, parent)
 	f.SetHighlightTexture = function(self, texture) self._highlightTexture = texture or true return self end
 	addSlider(f)
 	addScroll(f)
+	Mock.guardLater(f)
 	-- The client refuses to anchor a protected frame (one made from a secure
 	-- template) to a region, a font string or a texture: "Action[SetPoint]
 	-- failed because[Cannot anchor protected frames to regions]". 1.8.0 hung
@@ -455,14 +456,83 @@ local methods = {}
 for key, value in pairs(widen(base())) do
 	if type(value) == "function" then methods[key] = value end
 end
+
+-- What each kind of frame has on the client under test (tests/fixtures/widgetapi.lua,
+-- which tools/make_widget_api.py writes from the clients' own lists): a method of
+-- another kind, or of another client, is not on it, so a call of one fails here as it
+-- does for a player. A method no list knows is the mock's own or a template's
+-- (SetBackdrop), and stays.
+local WIDGETS = dofile((debug.getinfo(1, "S").source:match("^@(.-)[^/\\]*$") or "") .. "fixtures/widgetapi.lua")
+local EVENTS = WIDGETS.EVENTS
+WIDGETS.EVENTS = nil
+local sent = {}
+function Mock.sendsEvent(event)
+	local flavour = Mock.flavour or "camelot"
+	if not sent[flavour] then
+		sent[flavour] = {}
+		for name in (EVENTS.all .. " " .. EVENTS[flavour]):gmatch("%S+") do sent[flavour][name] = true end
+	end
+	return sent[flavour][event] == true
+end
+local known, kinds = {}, {}
+for _, entry in pairs(WIDGETS) do
+	for _, names in pairs(entry.methods or {}) do
+		for name in names:gmatch("%S+") do known[name] = true end
+	end
+end
+-- The mock's methods a frame of this kind has, and the scripts it takes; nil for a kind
+-- nobody named, which keeps them all.
+local function kindHere(frameType)
+	local flavour = Mock.flavour or "camelot"
+	local key = tostring(frameType) .. " " .. flavour
+	if kinds[key] ~= nil then return kinds[key] or nil end
+	kinds[key] = false
+	if not WIDGETS[frameType] then return nil end
+	local has, takes, todo, seen = {}, {}, { frameType }, {}
+	while #todo > 0 do
+		local kind = table.remove(todo)
+		local entry = WIDGETS[kind]
+		if entry and not seen[kind] then
+			seen[kind] = true
+			for part, into in pairs({ methods = has, handlers = takes, inherits = todo }) do
+				for _, names in ipairs({ entry[part] and entry[part].all or "", entry[part] and entry[part][flavour] or "" }) do
+					for name in names:gmatch("%S+") do
+						if into == todo then todo[#todo + 1] = name else into[name] = true end
+					end
+				end
+			end
+		end
+	end
+	local own = {}
+	for name, method in pairs(methods) do
+		if has[name] or not known[name] then own[name] = method end
+	end
+	kinds[key] = { methods = own, scripts = takes }
+	return kinds[key]
+end
+for _, name in ipairs({ "SetScript", "HookScript" }) do
+	local inner = methods[name]
+	methods[name] = function(self, which, ...)
+		local here = kindHere(self._frameType)
+		if here and not here.scripts[which] then
+			error(("%s has no script %s on %s"):format(self._frameType, tostring(which), Mock.flavour), 2)
+		end
+		return inner(self, which, ...)
+	end
+end
+
 local function widget(frameType, parent)
 	local f = { scripts = {}, attributes = {}, points = {}, _widened = true }
-	for key, method in pairs(methods) do f[key] = method end
+	local here = kindHere(frameType)
+	for key, method in pairs(here and here.methods or methods) do f[key] = method end
 	attach(f, frameType, parent)
 	return f
 end
 methods.CreateTexture = function(self) return widget("Texture", self) end
 methods.CreateFontString = function(self) return widget("FontString", self) end
+methods.CreateMaskTexture = function(self) return widget("MaskTexture", self) end
+methods.CreateAnimationGroup = function(self) return widget("AnimationGroup", self) end
+methods.CreateAnimation = function(self, kind) return widget(kind or "Animation", self) end
 
 -- tests/frametree.lua takes its frames from here when it is installed, so
 -- the recording frames carry all of the above as well.
@@ -1040,6 +1110,20 @@ function Mock.frameEvent(event, ...)
 	return heard
 end
 
+-- What the client hands a frame of an event about somebody else on WoW Forever and retail:
+-- everybody's casts but your own and your pet's come with the whole payload hidden, the
+-- token too, though the frame asked for that one unit alone (UnitDocumentation.lua,
+-- SecretWhenUnitSpellCastRestricted).
+local function handed(event, unit, ...)
+	local modern = Mock.flavour == "camelot" or Mock.flavour == "mainline"
+	if not (modern and event:find("^UNIT_SPELLCAST_") and unit ~= "player" and unit ~= "pet") then return unit, ... end
+	local out, n = { unit, ... }, select("#", ...) + 1
+	for i = 1, n do
+		if out[i] ~= nil then out[i] = Mock.secretOf(type(out[i])) end
+	end
+	return unpack(out, 1, n)
+end
+
 function Mock.deliver(frame, event, unit, ...)
 	local plainReg = frame.events and frame.events[event]
 	local units = frame.unitEvents and frame.unitEvents[event]
@@ -1051,7 +1135,7 @@ function Mock.deliver(frame, event, unit, ...)
 	end
 	local fn = frame.scripts and frame.scripts.OnEvent
 	if not fn then return false end
-	fn(frame, event, unit, ...)
+	fn(frame, event, handed(event, unit, ...))
 	return true
 end
 

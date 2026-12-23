@@ -680,7 +680,7 @@ for _, client in ipairs(CLIENTS) do
 		session(scenario, env, function(ns)
 			local might, kings = ids(ns, "might")[1], ids(ns, "kings")[1]
 			env.wears.party1 = { [might] = OURS }
-			env.wears.party2 = { [kings] = Mock.SECRET }
+			env.wears.party2 = { [kings] = Mock.secretOf("table") }
 			local out = offers(ns, env)
 			if out.party2 ~= false then
 				fail(scenario, "a hidden caster was read as somebody else: " .. said(out))
