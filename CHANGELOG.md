@@ -6,6 +6,7 @@
 - **Only when an enemy is near** (Dampen Magic, Amplify Magic, Ice Barrier): near now means within 20 yards. Any enemy with a nameplate on screen counted before, as far as 45 yards off, so the reminder came up nearly anywhere. An enemy you target still counts at any distance.
 - **Paladins:** somebody wearing another paladin's blessing is offered yours from the moment you log in. Until Manners had seen one of your own blessings on somebody, they were passed over. And a warrior or rogue wearing somebody's Wisdom is offered a blessing again.
 - **Pill, Ghost and Slate:** the small "+2" that counts who else is waiting has a dark shadow now, so it reads over a bright sky or snow.
+- **Say names of** (Everyone), on Words and emotes: your lines can name everyone, only your friends and guildmates, or nobody. For a stranger, "Safe travels, Anna." is said as "Safe travels."
 - **Every kind of mana gem I can make** (off), on My own buffs under *Make a mana gem*: keeps one of each in your bags, the best first, not only the best.
 
 ## 1.17.0

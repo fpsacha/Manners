@@ -456,6 +456,24 @@ function Page.BuildSpeechTab()
 				set = spSet,
 			},
 
+			-- Whose name a line says (Speech.lua, ns.SaysNameOf; asked for on
+			-- CurseForge by a roleplayer).
+			nameWho = {
+				type = "select",
+				name = L["Say names of"],
+				desc = L["Whose name is said when a line has one, in whispered thank-yous too. For anybody else the line leaves it out: \"Safe travels, Anna.\" becomes \"Safe travels.\" In your own lines, put a comma before {name}; a line that cannot do without the name is not said. Friends are the ones on your friends list."],
+				order = 14.31,
+				values = {
+					all = L["Everyone"],
+					known = L["Friends and guildmates"],
+					none = L["Nobody"],
+				},
+				sorting = { "all", "known", "none" },
+				disabled = function() return speechOff() and not P().thankWhisper end,
+				get = spGet,
+				set = spSet,
+			},
+
 			-- A line goes out only to somebody a token names (Press.lua,
 			-- HoldLine), and with the game's friendly nameplates off most
 			-- passers-by have none, so their lines are held back unseen. Said

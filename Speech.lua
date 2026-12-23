@@ -444,6 +444,70 @@ function ns.SaidName(name)
 	return ns.FirstName(name) or name
 end
 
+-- Say names of (What I say; speech.nameWho, "all"): whose name a line says.
+-- "known" is your friends list, Battle.net included, and your guild; somebody no
+-- token holds is a stranger. For somebody whose name is not said the line goes
+-- without it: "Safe travels, {name}. The roads are not kind." is "Safe travels.
+-- The roads are not kind." Only a name set off by a comma can go, or one the line
+-- opens on; a line that is nothing without it ("bows to {name}.") is not said.
+-- Asked by the fixed sets and the lines mixed in (Roll, MixedIn), the In character
+-- pick (Phrases.lua) and the whispered thank-yous. Not by an ask (Ask.lua), which
+-- is put to one person.
+do
+	local function OneOfStart(text, marks)
+		for _, mark in ipairs(marks) do
+			if text:sub(1, #mark) == mark then return mark end
+		end
+		return nil
+	end
+	local COMMAS = { ",", "\239\188\140", "\227\128\129" } -- , and its full-width and list forms
+	-- What may follow the name: the end of a clause.
+	local CLOSES = { ".", "!", "?", ",", ":", ";", "\226\128\166", "\227\128\130", "\239\188\129", "\239\188\159",
+		"\239\188\140", "\227\128\129", "\239\188\154", "\239\188\155" }
+	local HONORIFIC = "\235\139\152" -- Korean, straight after a name
+
+	local function Strip(text)
+		local s, e = text:find("{name}", 1, true)
+		if not s or text:find("{name}", e + 1, true) then return nil end
+		local before, after = text:sub(1, s - 1), text:sub(e + 1)
+		if after:sub(1, #HONORIFIC) == HONORIFIC then after = after:sub(#HONORIFIC + 1) end
+		local rest = after:match("^ *(.*)$")
+		if before:match("^ *$") then
+			local comma = OneOfStart(rest, COMMAS)
+			local said = comma and rest:sub(#comma + 1):match("^ *(.-) *$")
+			if not said or said == "" then return nil end
+			return (said:gsub("^[a-z]", string.upper))
+		end
+		if rest ~= "" and not OneOfStart(rest, CLOSES) then return nil end
+		local kept = before:match("^(.-) *$")
+		for _, comma in ipairs(COMMAS) do
+			if #kept > #comma and kept:sub(-#comma) == comma then return kept:sub(1, -#comma - 1) .. after end
+		end
+		return nil
+	end
+
+	-- Each line once: the In character pick asks of every line it weighs.
+	local bare = {}
+	function ns.WithoutName(text)
+		if type(text) ~= "string" or not text:find("{name}", 1, true) then return text end
+		local got = bare[text]
+		if got == nil then
+			got = Strip(text) or false
+			bare[text] = got
+		end
+		return got or nil
+	end
+
+	function ns.SaysNameOf(who)
+		local db = addon.db and addon.db.profile
+		local whose = db and type(db.speech) == "table" and db.speech.nameWho
+		if whose == "none" then return false end
+		if whose ~= "known" then return true end
+		if type(who) ~= "table" or not who.unit or type(who.name) ~= "string" then return false end
+		return ns.Closeness(who.unit, who.name, GetTime()) ~= nil
+	end
+end
+
 -- How often I say a line (What I say; speech.lineEvery, 1): only one buff in 2, 3 or 5 carries
 -- its line. The count moves only on presses that would have spoken -- one that
 -- carried the line, or one this held it from (Press.lua, OnPostClick) -- so the
@@ -626,9 +690,10 @@ do
 		if type(text) ~= "string" or text == "" then return nil end
 		local spell = entry.groupCast and entry.groupCast.spellName
 		spell = spell or (entry.buff and ns.BuffName(entry.buff))
-		local fits = {}
+		local fits, named = {}, ns.SaysNameOf(entry)
 		for raw in text:gmatch("[^\r\n]+") do
 			local clean = WithClass(SanitizePhrase(raw), entry)
+			if clean and not named then clean = ns.WithoutName(clean) end
 			if clean then
 				local phrase = ns.Swap(clean, "{name}", ns.SaidName(entry.short or entry.name))
 				phrase = SanitizePhrase(ns.Swap(phrase, "{buff}", spell))
@@ -672,11 +737,13 @@ do
 		-- The spell that goes out: a group cast's own name (GroupBuffs.lua).
 		local spell = entry.groupCast and entry.groupCast.spellName
 		spell = spell or (entry.buff and ns.BuffName(entry.buff))
-		local fits, thanks = {}, {}
+		local fits, thanks, named = {}, {}, ns.SaysNameOf(entry)
 		for _, raw in ipairs(pool) do
-			local phrase = ns.Swap(raw, "{name}", ns.SaidName(entry.short or entry.name))
-			phrase = ns.Swap(phrase, "{buff}", spell)
-			phrase = SanitizePhrase(phrase)
+			local phrase = named and raw or ns.WithoutName(raw)
+			if phrase then
+				phrase = ns.Swap(phrase, "{name}", ns.SaidName(entry.short or entry.name))
+				phrase = SanitizePhrase(ns.Swap(phrase, "{buff}", spell))
+			end
 			if phrase then
 				if quote and SHIPPED[raw] then phrase = quote:format(phrase) end
 				local line = "/" .. command .. " " .. phrase
@@ -755,16 +822,17 @@ do
 	-- {buff} what they gave. A line that needs the buff's name or their class
 	-- goes unsaid where it is not known.
 	local lastOwnThank
-	function ns.OwnThankLine(seen)
+	function ns.OwnThankLine(seen, unit)
 		local speech = addon.db and addon.db.profile and addon.db.profile.speech
 		local raw = speech and speech.thankOwn
 		if type(raw) ~= "string" or raw:match("^[ \t\r\n]*$") then return nil end
 		local spell = type(seen.key) == "number" and ns.SpellNameFor(seen.key) or nil
 		-- "First name only" (ns.SaidName) holds for these lines as for the fixed ones.
 		local first = ns.SaidName(ns.ShortName(seen.name))
-		local choices = {}
+		local choices, named = {}, ns.SaysNameOf({ name = seen.name, unit = unit })
 		for row in raw:gmatch("[^\r\n]+") do
 			row = WithClass(row:gsub("|", ""):match("^[ \t]*(.-)[ \t]*$"), seen) or ""
+			if not named then row = ns.WithoutName(row) or "" end
 			if row ~= "" and not (row:find("{buff}", 1, true) and not spell) then
 				row = row:gsub("{name}", function() return first end):gsub("{buff}", function() return spell end)
 				if #row > 250 then
@@ -788,7 +856,7 @@ do
 	end
 
 	function ns.ThankWhisper(seen, unit)
-		local own = ns.OwnThankLine(seen)
+		local own = ns.OwnThankLine(seen, unit)
 		if own then
 			local to = WhisperName({ name = seen.name, unit = unit,
 				targetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })

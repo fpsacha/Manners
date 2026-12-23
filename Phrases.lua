@@ -7259,6 +7259,8 @@ do
 		local name = entry.short or entry.name
 		-- First name only (Speech.lua, ns.SaidName): the words, never the whisper's address.
 		if ns.SaidName then name = ns.SaidName(name) end
+		-- Say names of (Speech.lua, ns.SaysNameOf): the line without it, for a stranger.
+		local named = ns.SaysNameOf(entry)
 		local single = entry.buff and ns.BuffName(entry.buff)
 		local key = type(entry.buff) == "table" and entry.buff.key
 		-- {buff} is the spell that goes out: a group cast's own name
@@ -7305,6 +7307,7 @@ do
 				-- not said with a hole in it.
 				local usable = type(text) == "string"
 					and (name or not text:find("{name}", 1, true))
+					and (named or ns.WithoutName(text))
 					and (buff or not text:find("{buff}", 1, true))
 					and (gift or not text:find("{gift}", 1, true))
 					and not (notSaying and text:find(notSaying, 1, true))
@@ -7317,7 +7320,8 @@ do
 					-- Nor one the player left out.
 					and not (out and out[text])
 				if usable then
-					local said = ns.Swap(ns.Swap(ns.Swap(text, "{name}", name), "{buff}", buff), "{gift}", gift)
+					local said = named and text or ns.WithoutName(text)
+					said = ns.Swap(ns.Swap(ns.Swap(said, "{name}", name), "{buff}", buff), "{gift}", gift)
 					said = said:gsub("[ \t\r\n]+", " "):match("^ *(.-) *$")
 					local line = "/" .. command .. " " .. said
 					if said ~= "" and #line <= budget then

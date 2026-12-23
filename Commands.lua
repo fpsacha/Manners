@@ -2825,6 +2825,10 @@ function addon:HandleSlash(rawInput)
 		if db.speech.firstNameOnly == true then
 			self:Print(L["|cffffd100first name only|r -- a line says only the first word of a name"])
 		end
+		if db.speech.nameWho ~= "all" then
+			self:Print(L["|cffffd100names|r -- %s: %s"]:format(L["Say names of"],
+				db.speech.nameWho == "none" and L["Nobody"] or L["Friends and guildmates"]))
+		end
 		local leftOut = type(db.speech.leftOut) == "table" and #db.speech.leftOut or 0
 		if leftOut > 0 then
 			self:Print(L["|cffffd100lines left out|r -- In character never says %d of its lines"]:format(leftOut))

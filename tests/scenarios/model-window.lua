@@ -451,7 +451,7 @@ local EXPECTED = {
 		"battle.team",
 	},
 	click = { "prompt.thankEmote", "prompt.thankEmoteToken", "prompt.thankEmoteMore", "prompt.thankOdd", "speech.enabled", "speech.channel",
-		"speech.onlyWhenReturning", "speech.firstNameOnly", "speech.mixedShare", "speech.lineEvery", "prompt.thankWhisper", "prompt.thankDelay",
+		"speech.onlyWhenReturning", "speech.firstNameOnly", "speech.nameWho", "speech.mixedShare", "speech.lineEvery", "prompt.thankWhisper", "prompt.thankDelay",
 			"prompt.thankUnseen", "prompt.thankAsk",
 		-- Where the thanks go and the line is said: grouped, and in battlegrounds and arenas.
 		"prompt.thankNotInGroup", "prompt.thankNotInRaid", "battle.thank",

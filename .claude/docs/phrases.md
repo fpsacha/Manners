@@ -47,6 +47,8 @@ only; `{gift}` is the spell they gave you), `RP.TRADE`, `RP.HISTORY`,
   SPELL, SAME, TRADE, HISTORY, PLACE, TIME and TARGET pool; two in a GIFT
   pool, a people's `outsider` pools and an ONTO pool. A new pool below that
   turns `rp.lua` red, and `add_phrases.py` refuses it.
+- Set `{name}` off with a comma ("Safe travels, {name}."): *Say names of* (Speech.lua, `ns.WithoutName`) says
+  the line without it to a stranger, and drops a line that cannot do without it.
 - Each line is a player-facing string: all eight translations before it lands.
   On other languages an untranslated line is dropped at load.
 - A line reworded without saying anything else (a word mended) goes into

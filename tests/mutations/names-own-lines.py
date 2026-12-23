@@ -32,8 +32,8 @@ mutate("Speech.lua",
        expect="names-own-lines: first name only reaches In character, the lines mixed in and the whispered thank-you", script=S)
 
 mutate("Speech.lua",
-       "\t\t\tlocal phrase = ns.Swap(raw, \"{name}\", ns.SaidName(entry.short or entry.name))\n",
-       "\t\t\tlocal phrase = ns.Swap(raw, \"{name}\", entry.short or entry.name)\n",
+       "\t\t\t\tphrase = ns.Swap(phrase, \"{name}\", ns.SaidName(entry.short or entry.name))\n",
+       "\t\t\t\tphrase = ns.Swap(phrase, \"{name}\", entry.short or entry.name)\n",
        "names-own-lines: a fixed set says the whole name",
        expect="names-own-lines: first name only reaches In character, the lines mixed in and the whispered thank-you", script=S)
 
@@ -68,8 +68,8 @@ mutate("Commands.lua",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)
 
 mutate("Selftest.lua",
-       "\t\tspeech.firstNameOnly == true and \"on\" or \"off\", tostring(speech.mixedShare),\n",
-       "\t\t\"off\", tostring(speech.mixedShare),\n",
+       "\t\tspeech.firstNameOnly == true and \"on\" or \"off\", tostring(speech.nameWho), tostring(speech.mixedShare),\n",
+       "\t\t\"off\", tostring(speech.nameWho), tostring(speech.mixedShare),\n",
        "names-own-lines: the check-up says nothing of first name only",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)
 
@@ -232,21 +232,21 @@ mutate("Commands.lua",
 
 # What I say's reset puts both back (Options/Advanced.lua, Page.RESET).
 mutate("Options/Advanced.lua",
-       "\t\t\"speech.firstNameOnly\", \"speech.mixedShare\", \"speech.lineEvery\",\n",
-       "\t\t\"speech.mixedShare\", \"speech.lineEvery\",\n",
+       "\t\t\"speech.firstNameOnly\", \"speech.nameWho\", \"speech.mixedShare\", \"speech.lineEvery\",\n",
+       "\t\t\"speech.nameWho\", \"speech.mixedShare\", \"speech.lineEvery\",\n",
        "names-own-lines: the reset keeps first name only",
        expect="names-own-lines: the reset puts the switch and the share back and keeps the lines left out", script=S)
 
 mutate("Options/Advanced.lua",
-       "\t\t\"speech.firstNameOnly\", \"speech.mixedShare\", \"speech.lineEvery\",\n",
-       "\t\t\"speech.firstNameOnly\", \"speech.lineEvery\",\n",
+       "\t\t\"speech.firstNameOnly\", \"speech.nameWho\", \"speech.mixedShare\", \"speech.lineEvery\",\n",
+       "\t\t\"speech.firstNameOnly\", \"speech.nameWho\", \"speech.lineEvery\",\n",
        "names-own-lines: the reset keeps the share",
        expect="names-own-lines: the reset puts the switch and the share back and keeps the lines left out", script=S)
 
 # The check-up says the share and counts the lines left out.
 mutate("Selftest.lua",
-       "\t\tspeech.firstNameOnly == true and \"on\" or \"off\", tostring(speech.mixedShare),\n",
-       "\t\tspeech.firstNameOnly == true and \"on\" or \"off\", \"third\",\n",
+       "\t\tspeech.firstNameOnly == true and \"on\" or \"off\", tostring(speech.nameWho), tostring(speech.mixedShare),\n",
+       "\t\tspeech.firstNameOnly == true and \"on\" or \"off\", tostring(speech.nameWho), \"third\",\n",
        "names-own-lines: the check-up says nothing of the share",
        expect="names-own-lines: First name only is a switch on What I say, off by default", script=S)
 

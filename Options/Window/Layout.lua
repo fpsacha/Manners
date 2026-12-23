@@ -892,6 +892,7 @@ ns.WindowLayout = {
 					-- {name} as the first word, in the line, the whispered thank-you
 					-- and an ask alike.
 					{ "click.firstNameOnly", needs = { "click.enabled", "click.thankWhisper", "who.ask" } },
+					{ "click.nameWho", needs = { "click.enabled", "click.thankWhisper" } },
 				} },
 				{ key = "click.lines", title = L["Line sets and my own words"], items = {
 					"click.preset",

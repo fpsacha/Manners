@@ -254,6 +254,8 @@ A quick choice that sets the rest, then three parts.
 **A line when I buff**
 - *Say a line when I buff someone* (off), from a line set, the In character lines or your own. Your
   lines take `{class}` too; a line is left out while their class is not known.
+- *Say names of* (Everyone): your lines name everyone, only your friends and guildmates, or nobody. For
+  anybody else a line leaves the name out.
 - *How often I say a line* can say one with only one buff in two, three or five. A thank-you whisper or
   an ask is never held back.
 - *Say it while grouped* can keep your line out of a party, a raid or both, and *Say my line in

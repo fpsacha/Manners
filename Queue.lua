@@ -1631,6 +1631,8 @@ do
 		closeCache[full] = { at = now, kind = kind or false }
 		return kind
 	end
+	-- For whose names a line says (Speech.lua, ns.SaysNameOf).
+	ns.Closeness = Closeness
 end
 
 ---------------------------------------------------------------------------

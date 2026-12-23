@@ -1168,6 +1168,10 @@ local defaults = {
 			-- written, never chosen. Asked for on CurseForge by a player on a
 			-- roleplay realm.
 			firstNameOnly = false,
+			-- Whose name a line says (Speech.lua, ns.SaysNameOf): "all", "known"
+			-- (your friends and your guild) or "none". Asked for on CurseForge by a
+			-- roleplayer whose character cannot know a stranger's name.
+			nameWho = "all",
 			mixedShare = "third",
 			-- How often I say a line (Speech.lua, ns.LineTurn): 1 says a line with every buff, 2, 3 or 5 one buff in that many; the others are cast without a word. Asked for on Discord (issue 109).
 			lineEvery = 1,
@@ -6919,6 +6923,7 @@ function ns.ClampSettings()
 	oneOf(profile.filters, "manaFloorKeeps", { asked = true, self = true, none = true }, "asked")
 	oneOf(profile.sources, "courtesyAmount", { fill = true, one = true }, "fill")
 	-- How often my own lines are said (Speech.lua, OwnTurn).
+	oneOf(profile.speech, "nameWho", { all = true, known = true, none = true }, "all")
 	oneOf(profile.speech, "mixedShare", { third = true, half = true, twothirds = true, always = true }, "third")
 	do
 		local every = profile.speech.lineEvery
