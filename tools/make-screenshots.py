@@ -2710,9 +2710,9 @@ GALLERY = [
      "stone.",
      "The Shaman look as a buff lands: chain lightning arcs from the totem to the standing stone"),
     ("manners-more.png", "More than buffs",
-     "A resurrection for a dead member of your group, a cure for a poison, disease, curse or harmful spell, "
-     "water, food or a portal for whoever asks a mage or a warlock in chat, and one polite whisper asking "
-     "for a buff you are missing. Each has its own switch, and only the resurrection starts on.",
+     "A resurrection for your group's dead, a cure for a poison, disease, curse or harmful spell, "
+     "water, food or a portal for whoever asks in chat, and one polite whisper for a buff you are "
+     "missing. Each has its own switch, and only the resurrection starts on.",
      "Four more prompts: a dead member of your group offered a resurrection, a poisoned one a cure, "
      "somebody who asked for water, and a priest you could ask for Power Word: Fortitude"),
     ("manners-yourself.png", "Your own buffs too",

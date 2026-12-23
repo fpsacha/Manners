@@ -11,10 +11,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 *22 December 2026. Latest release: v1.17.0 (22 December), on GitHub, CurseForge and Wago and in the game folder.*
 
 - **In flight:** nothing. The "fix everything" pass (about 700 changes) went out as 1.17.0. The mutations its
-  Selftest missed (run 51220247948) are aimed again, and Forever's tables are read at 1.60.1.71619. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
-- **Waiting on the owner:** a CurseForge ask for the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking):
-  `Modules/Combat/Racials.lua` leaves them out, since a fight shows no need for them to read. The CurseForge gallery, page and
-  summary, to be pasted and uploaded by hand from `.github/`.
+  Selftest missed (run 51220247948) are aimed again, and Forever's tables are read at 1.60.1.71619. `hand-drawn` is his own look: never touch it.
+- **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
+  a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client
+  does; du stays in what is said to another player or a pet.
+- **CurseForge page:** the text, the summary and the 16 pictures of 1.17.0 went up on 23 December. The 16 old pictures
+  still stand before the new ones until the owner says to delete them.
 - **Owed a reply** (the text is in the owner's session, posted on his word): on Discord the #help post about prompts
   missing beside other addons (their check-up is needed).
 - **Next:** players' first reports on 1.17.0. Look hardest at: the options window's own scale, *Save mana below* on
