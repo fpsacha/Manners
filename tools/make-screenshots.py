@@ -177,8 +177,8 @@ def problem(msg):
 # both chunks: the mock names every spell it does not know Arcane Intellect and
 # gives every spell the same icon. These are the names the pictures need
 # besides its own (a mage's armor), and the icon each spell is shown with,
-# keyed by the name the client gives it. An icon is a file id the pictures
-# paint an emblem for (EMBLEMS, below): the id is the client's, the art is ours.
+# keyed by the name the client gives it. An icon is the client's file id, drawn
+# from its file in tools/icons (ICON_FILES, below).
 SPELL_LUA = r"""
 local OWN_NAMES = {}
 for _, id in ipairs({ 10220, 10219, 7320, 7302, 7301, 7300, 168 }) do OWN_NAMES[id] = "Frost Armor" end
@@ -723,7 +723,7 @@ local function restore()
 	rawset(_G, "GetBindingText", realBindingText)
 	for _, name in ipairs(WORLD) do rawset(_G, name, realWorld[name]) end
 	GameTooltip.SetOwner, GameTooltip.AddLine, GameTooltip.AddDoubleLine = realTip[1], realTip[2], realTip[3]
-	ShotTip, ShotHover, ShotQueue, ShotTipChoices, ShotKind = nil, nil, nil, nil, nil
+	ShotTip, ShotHover, ShotQueue, ShotKind = nil, nil, nil, nil
 end
 for _, state in ipairs(added) do
 	local setup = state.setup
@@ -937,7 +937,6 @@ def snap_of(R, lua, key, *args):
     lua.globals().ShotQueue = None
     lua.globals().ShotHover = None
     lua.globals().ShotTip = None
-    lua.globals().ShotTipChoices = None
     try:
         snap = R["run"](key, *args)
     except Exception as e:  # noqa: BLE001 - a Lua error is a state that cannot be built
@@ -2488,7 +2487,7 @@ def picture_looks_simple(snaps):
                        "The quieter ones, for a screen that is busy enough.", 2, 21)
 
 
-def mouse_sheet(size, button, shift=False):
+def mouse_sheet(size, button):
     """A mouse with one button lit, `size` output pixels tall: which click a
     line is about, for whoever reads no line."""
     w = size * 0.68
