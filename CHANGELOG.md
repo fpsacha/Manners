@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### Fixes
+### Highlights
 - **Pill, Ghost and Slate:** the small "+2" that counts who else is waiting has a dark shadow now, so it reads over a bright sky or snow.
 
 ## 1.17.0
