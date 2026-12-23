@@ -20,11 +20,12 @@
 --            watches, and a target or focus only while it is a friend. Lua
 --            never shows, hides or asks anything of the game's frames below.
 --   box      CreateFrame("AuraContainer", nil, wrap, "CustomAuraContainerTemplate"),
---            SetUnit(unit), one aura slot ("need", filter "HARMFUL|RAID": the
---            harmful auras you can remove, the filter Blizzard's own dispel
---            displays use), narrowed to the button's kinds by
---            SetAuraSlotCandidateFilters({ includeDispelTypes = ... }) where the
---            button is for some kinds alone. The slot's frame (an AuraButton)
+--            SetUnit(unit), one aura slot ("need", filter "HARMFUL"), told the
+--            kinds the button's cures take off by
+--            SetAuraSlotCandidateFilters({ includeDispelTypes = ... }), and none
+--            until then. Not "HARMFUL|RAID" (the harmful auras the client counts
+--            as yours to remove): that leaves out a debuff whose cure it does not
+--            count, and your spellbook knows better. The slot's frame (an AuraButton)
 --            shows the debuff's icon and a border of its kind's colour; the game
 --            shows and hides it, and Lua may not even ask it whether it is shown
 --            in a fight (DenyTaintedAccessWhenAurasAreSecret).
@@ -51,7 +52,7 @@ local plain = ns.plain
 local CureNeed = {}
 ns.CureNeed = CureNeed
 
-local FILTER = "HARMFUL|RAID"
+local FILTER = "HARMFUL"
 local SLOT = "need"
 local RING = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 
@@ -104,7 +105,8 @@ local function MakeBox(parent, unit)
 	end
 	box:SetAllPoints(parent)
 	box:SetUnit(unit)
-	box:AddAuraSlot(SLOT, FILTER, { initializeFrame = function(frame) Dress(frame, box) end })
+	box:AddAuraSlot(SLOT, FILTER, { initializeFrame = function(frame) Dress(frame, box) end,
+		candidateFilters = { includeDispelTypes = {} } })
 	return box
 end
 

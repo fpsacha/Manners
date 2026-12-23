@@ -439,13 +439,13 @@ end
 do
 	local scenario = "cures: what the client says you cannot remove is left alone"
 	with(scenario, {}, function(ns, world)
-		world.debuffs.party1 = { debuff("Poison", 60, nil, false) }
-		if queue(ns)[filed(GWEN)] then
-			fail(scenario, "a poison the client says you cannot remove was offered a cure")
-		end
 		world.debuffs.party1 = { debuff("Poison", 60, nil, true) }
 		if not (queue(ns)[filed(GWEN)] or {}).cure then
 			fail(scenario, "a poison the client says you can remove was not offered a cure")
+		end
+		world.debuffs.party1 = { debuff("Poison", 60, nil, false) }
+		if queue(ns)[filed(GWEN)] then
+			fail(scenario, "a poison the client says you cannot remove was offered a cure")
 		end
 		-- A debuff the client will not show, and a list it refuses: nothing is
 		-- offered on either, and nothing throws.
@@ -454,6 +454,16 @@ do
 		world.debuffs.party1 = { debuff("Poison", 60) }
 		world.throws = { party1 = true }
 		if queue(ns)[filed(GWEN)] then fail(scenario, "a list the client refused was read as a poison") end
+	end)
+end
+
+-- A client that has never said yes to a kind you have the spell for does not count that
+-- spell: its no says nothing (the owner's mage on WoW Forever, December 2026).
+do
+	local scenario = "cures: a client that never counts your cure does not keep it from you"
+	with(scenario, {}, function(ns, world)
+		world.debuffs.party1 = { debuff("Poison", 60, nil, false) }
+		if not (queue(ns)[filed(GWEN)] or {}).cure then fail(scenario, "the poison was not offered a cure") end
 	end)
 end
 

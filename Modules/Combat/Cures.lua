@@ -12,9 +12,9 @@
 -- What is offered:
 --   - only a kind your class has a spell for on this client, and knows (the
 --     tables below, each client's own spell data);
---   - only a debuff the client says is of that kind (the aura's dispelName)
---     and, where the client says so, one you can remove
---     (canActivePlayerDispel);
+--   - only a debuff the client says is of that kind (the aura's dispelName),
+--     and not one it says you cannot remove (canActivePlayerDispel) -- once it
+--     has said of any of that kind that you can (Removable, below);
 --   - only with more than filters.cureSeconds left (10), so the press is worth
 --     it; a debuff with no timer is never offered, since nothing says it has
 --     any left and an area's aura comes straight back;
@@ -575,6 +575,18 @@ local function Spares(cure, lifts)
 	return true
 end
 
+-- The client's own word on whether you can remove a debuff. Your spellbook already says
+-- which kinds you can, and a client that does not count the spell you know answers no to
+-- every one of them (a mage's Remove Lesser Curse on WoW Forever: his curses were never
+-- offered, in a fight or out of one). So its no counts for a kind only once it has
+-- said yes to one of that kind.
+local vouched = {}
+local function Removable(kind, can)
+	can = plain(can)
+	if can == true then vouched[kind] = true end
+	return can ~= false or not vouched[kind]
+end
+
 local function ReadInto(record, unit)
 	local list = record.list
 	for i = #list, 1, -1 do list[i] = nil end
@@ -590,7 +602,7 @@ local function ReadInto(record, unit)
 			local kind = plain(aura.dispelName)
 			local cure = type(kind) == "string" and byKind[kind] or nil
 			-- false is the client saying no; nil, a client that says nothing.
-			if cure and plain(aura.canActivePlayerDispel) ~= false then
+			if cure and Removable(kind, aura.canActivePlayerDispel) then
 				local id, expires = plain(aura.spellId), plain(aura.expirationTime)
 				local name = plain(aura.name)
 				if type(name) ~= "string" or name == "" then name = KIND_LABEL[kind] end
@@ -793,14 +805,14 @@ do
 					secret, blind = true, true
 				elseif type(id) == "number" and DENIED[id] then
 					if type(kind) == "string" then deniedKind[kind] = true else blind = true end
-				elseif type(kind) == "string" and byKind[kind] and plain(aura.canActivePlayerDispel) ~= false
+				elseif type(kind) == "string" and byKind[kind] and Removable(kind, aura.canActivePlayerDispel)
 					and type(expires) == "number" and expires - now > FIGHT_SECONDS
 					and (untilOf[kind] == nil or expires > untilOf[kind]) then
 					local name = plain(aura.name)
 					untilOf[kind] = expires
 					nameOf[kind] = (type(name) == "string" and name ~= "") and name or KIND_LABEL[kind]
 				elseif type(kind) == "string" and byKind[kind] and type(expires) == "number"
-					and (not allowed or allowed[kind]) and plain(aura.canActivePlayerDispel) ~= false
+					and (not allowed or allowed[kind]) and Removable(kind, aura.canActivePlayerDispel)
 					and expires > now and expires - now <= FIGHT_SECONDS then
 					-- The same instance can be extended with an update alone.
 					-- Keep listening for it without showing a nearly ended aura.

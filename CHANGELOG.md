@@ -21,7 +21,7 @@
 - **In character:** about 150 lines mended, so that each makes sense when it is said. `{class}` in a line you write is the other person's class.
 
 ### In a fight
-- **The cure button** names who needs it, the debuff, and what to press.
+- **Cures:** a debuff your spell takes off is offered even where the game does not count that spell as a cure, such as a mage's Remove Lesser Curse on WoW Forever. The button in a fight names who needs it, the debuff, and what to press.
 - **The combat prompt** says why each card lit, and shows none for a spell the game would refuse. Its cards for low mana, rage or energy offer only spells that fill that bar: Holy Shock's, on retail, is gone.
 - **Read Leyline** (WoW Forever, off), under *Racial abilities*: a Skyborne with a mana bar sees it below half mana.
 

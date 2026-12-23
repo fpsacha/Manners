@@ -436,7 +436,7 @@ end)
 
 with("curefight: a short curse refreshed in place becomes curable", {}, function(ns, world)
 	local scenario = "curefight: a short curse refreshed in place becomes curable"
-	world.debuffs.party1 = { debuff("Curse", 1) }
+	world.debuffs.party1 = { debuff("Curse", 1, nil, true) }
 	world.debuffs.party2 = { debuff("Curse", 1, 90001, false) }
 	pull(ns)
 	settle()
@@ -545,6 +545,9 @@ do
 	local scenario = "curefight: what the cure cannot take off, a debuff never removed, one about to end or one the client says no to is never shown"
 	local function never(label, env, debuffs)
 		with(scenario, env, function(ns, world)
+			-- The client counts your cures, so its no is worth something.
+			world.debuffs.party1 = { debuff("Curse", 30, nil, true) }
+			ns.CureFightRead("party1", GetTime())
 			world.debuffs.party1 = debuffs()
 			pull(ns)
 			drain(2)

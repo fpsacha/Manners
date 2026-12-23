@@ -14,3 +14,9 @@ mutate("Modules/Combat/CureFight.lua",
        "if true then",
        "audit December: Ctrl duplicates a poison hint on a curse button",
        expect="curefight-container: a second poison cure", script=S)
+
+mutate("Modules/Combat/CureNeed.lua",
+       "local FILTER = \"HARMFUL\"\n",
+       "local FILTER = \"HARMFUL|RAID\"\n",
+       "curefight-container: the client's count of your cures decides again",
+       expect="curefight-container: forever: a curse the client does not count as yours to remove still shows", script="runscenarios.py")

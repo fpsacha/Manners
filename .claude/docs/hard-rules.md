@@ -136,7 +136,7 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     cannot read who needs a cure. On Forever even the game's list of the auras you can
     remove throws for an addon, so `Modules/Combat/CureNeed.lua` lays the game's own
     aura display (`CustomAuraContainerTemplate`, made out of combat, one box a unit,
-    filter `HARMFUL|RAID`) under each cure button: the game shows and hides it, and Lua
+    filter `HARMFUL` and the kinds your cures take off; `|RAID` asks the client, which may not count your spell) under each cure button: the game shows and hides it, and Lua
     never touches or asks it in a fight. Without it the button is blind there: it is a
     fix, never an extra to drop. Where every read of a fight throws and that display
     shows the need, no aura is read again until the next pull. Where the game's list

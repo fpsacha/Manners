@@ -278,6 +278,9 @@ do
 		local denied = ({ tbc = 30108, mists = 30108, mainline = 1259790 })[Mock.flavour] or 427717
 		world.debuffs.player = { debuff("Poison", 60, denied, nil, "Unstable Affliction") }
 		if (queue(ns)[me(ns)] or {}).cure then fail(scenario, "a poison on the deny list was offered") end
+		-- The client's no counts once it has said yes to that kind.
+		world.debuffs.player = { debuff("Poison", 60, nil, true) }
+		if not (queue(ns)[me(ns)] or {}).cure then fail(scenario, "SKIPPED -- a poison it says you can remove was not offered") end
 		world.debuffs.player = { debuff("Poison", 60, nil, false, "Stuck Venom") }
 		if (queue(ns)[me(ns)] or {}).cure then fail(scenario, "a poison the client says you cannot remove was offered") end
 	end)

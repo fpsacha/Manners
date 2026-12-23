@@ -186,6 +186,22 @@ do
 end
 
 do
+	-- A client that does not count Remove Lesser Curse as a cure of yours: the kinds the
+	-- button's spells take off decide, not its word. Another kind stays out.
+	local s = "curefight-container: forever: a curse the client does not count as yours to remove still shows"
+	with(s, {}, function(ns, world)
+		world.debuffs.player = { { kind = "Poison", can = false }, { kind = "Curse", can = false } }
+		pull(ns)
+		drain()
+		if not showingOn(ns, 1):find("player", 1, true) then fail(s, "your own curse shows nothing: '" .. showingOn(ns, 1) .. "'") end
+		world.debuffs.player = { { kind = "Magic" } }
+		Mock.frameEvent("UNIT_AURA", "player")
+		if showingOn(ns, 1) ~= "" then fail(s, "a kind the spell does not take off shows: " .. showingOn(ns, 1)) end
+		release(ns)
+	end)
+end
+
+do
 	local s = "curefight-container: forever: paladin self poison and disease visibly reach the cure button"
 	with(s, { class = "PALADIN", known = { 4987, 1152 } }, function(ns, world)
 		world.debuffs.player = { { kind = "Poison" }, { kind = "Disease" } }

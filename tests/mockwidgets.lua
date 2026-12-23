@@ -579,10 +579,12 @@ function Mock.auraEvent(unit)
 end
 
 local function slotAura(box, slot)
-	if box._filter ~= "HARMFUL|RAID" then return nil end
+	-- "HARMFUL": every harmful aura; "|RAID": the ones the client counts as yours to remove.
+	if box._filter ~= "HARMFUL" and box._filter ~= "HARMFUL|RAID" then return nil end
+	local counted = box._filter == "HARMFUL|RAID"
 	local include = slot.filters and slot.filters.includeDispelTypes
 	for _, debuff in ipairs(box._drawn or {}) do
-		if debuff.can ~= false and (include == nil or include[debuff.kind]) then return debuff end
+		if (debuff.can ~= false or not counted) and (include == nil or include[debuff.kind]) then return debuff end
 	end
 	return nil
 end

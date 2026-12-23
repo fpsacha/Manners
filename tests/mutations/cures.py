@@ -113,7 +113,7 @@ mutate("Modules/Combat/Cures.lua",
 
 # The client's own no ignored.
 mutate("Modules/Combat/Cures.lua",
-       "\t\t\tif cure and plain(aura.canActivePlayerDispel) ~= false then\n",
+       "\t\t\tif cure and Removable(kind, aura.canActivePlayerDispel) then\n",
        "\t\t\tif cure then\n",
        "cures: the client's no is ignored",
        expect="cures: what the client says you cannot remove is left alone", script=S)
@@ -383,3 +383,10 @@ mutate("Modules/Combat/Options.lua",
        "order = 14.94, min = 0, max = 120, step = 5,\n",
        "cures: the seconds go by fives again",
        expect="cures: the seconds left can be any whole number, down to none", script=S)
+
+# The client's no believed though it never counted the spell (Forever's mage, December 2026).
+mutate("Modules/Combat/Cures.lua",
+       "\treturn can ~= false or not vouched[kind]\n",
+       "\treturn can ~= false\n",
+       "cures: a client that never counts your cure keeps it from you",
+       expect="cures: a client that never counts your cure does not keep it from you", script="runscenarios.py")

@@ -42,7 +42,7 @@ mutate(CF,
 # --- 2. what the cure may be offered for
 
 mutate(CU,
-       " and plain(aura.canActivePlayerDispel) ~= false\n\t\t\t\t\tand type(expires)",
+       " and Removable(kind, aura.canActivePlayerDispel)\n\t\t\t\t\tand type(expires)",
        "\n\t\t\t\t\tand type(expires)",
        "curefight: offered for a debuff the client says you cannot remove",
        expect="curefight: what the cure cannot take off", script=S)
@@ -399,7 +399,7 @@ mutate(CF,
        expect="curefight: returning to the group after an offline pull", script=S)
 
 mutate(CU,
-       "and (not allowed or allowed[kind]) and plain(aura.canActivePlayerDispel) ~= false",
+       "and (not allowed or allowed[kind]) and Removable(kind, aura.canActivePlayerDispel)",
        "",
        "follow-up: an unremovable short curse triggers repeated scans",
        expect="curefight: a short curse refreshed in place", script=S)
