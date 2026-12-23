@@ -7,8 +7,9 @@
 - **A whole raid in a fight:** *In a fight, each press buffs the next person in line* now holds up to forty people, the tanks first, and a quick second press no longer uses up somebody's turn.
 
 ### The options window
-- **Every page is shorter and plainer:** each thing is said once, and a choice shows only when it does something.
+- **Every page is shorter and lines up:** each thing is said once, a slider sits beside its name, and the window fits any screen.
 - **Home** asks a new character two questions first, and says why the prompt is empty.
+- **The looks** were repainted where a drawn piece still showed, and the combat prompt's pictures are sharp again.
 - **The battleground switch** on When I hold back is turned round: it reads *Offer nothing in battlegrounds and arenas*, like the switches beside it. Your setting has not changed.
 
 ### Who gets a buff
@@ -21,17 +22,16 @@
 
 ### In a fight
 - **The cure button** names who needs it, the debuff, and what to press.
-- **The combat prompt** says why each card lit, and shows none for a spell the game would refuse.
-- **Cards for low mana, rage or energy** offer only spells that fill that bar. The ones for spells that give something else, such as Holy Shock's holy power on retail, are gone.
+- **The combat prompt** says why each card lit, and shows none for a spell the game would refuse. Its cards for low mana, rage or energy offer only spells that fill that bar: Holy Shock's, on retail, is gone.
 - **Read Leyline** (WoW Forever, off), under *Racial abilities*: a Skyborne with a mana bar sees it below half mana.
 
 ### Fixes
 - **Loading screens:** a buff you already had is no longer taken for a new favour, and Manners loads less at login.
 - **Never landing:** somebody your buff keeps failing on stays off the prompt for ten minutes, instead of coming straight back.
+- **Save mana below** works on WoW Forever and retail, where it held nothing back.
 - **Friendly nameplates that only show in a fight** hid passers-by: Manners says so now, and one button turns on the game's *Always Show Nameplates*.
 - **Fire Ward and Frost Ward buttons** (Classic Era, Burning Crusade) light up when fire or frost hits you. They never did before.
-- **Slow Fall and Levitate** are off the Services page on WoW Forever, Classic Era and Burning Crusade, where the game casts both on yourself.
-- **Share as text** carries your Services choices, and settings with fight actions switched on can be pasted back.
+- **Services:** Slow Fall and Levitate are off its page where the game casts both on yourself, and *Share as text* carries your choices there.
 - **Hundreds of smaller faults** are fixed too, from the favour ledger's letters to a hunter's Feed Pet.
 
 ## 1.16.3
