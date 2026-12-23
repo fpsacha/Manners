@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.17.0
+
+*22 December 2026*
 
 ### Highlights
 - **Buffs you get in a fight count:** on WoW Forever and retail, Manners now offers one back as soon as the fight ends.

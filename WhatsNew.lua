@@ -5,25 +5,43 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.17.0", date = "22 December 2026", sections = {
+		{ title = "Highlights", entries = {
+			"|cffffd100Buffs you get in a fight count:|r on WoW Forever and retail, Manners now offers one back as soon as the fight ends.",
+			"|cffffd100A whole raid in a fight:|r |cffffffffIn a fight, each press buffs the next person in line|r now holds up to forty people, the tanks first, and a quick second press no longer uses up somebody's turn.",
+		} },
+		{ title = "The options window", entries = {
+			"|cffffd100Every page is shorter and lines up:|r each thing is said once, a slider sits beside its name, and the window fits any screen.",
+			"|cffffd100Home|r asks a new character two questions first, and says why the prompt is empty.",
+			"|cffffd100The looks|r were repainted where a drawn piece still showed, and the combat prompt's pictures are sharp again.",
+			"|cffffd100The battleground switch|r on When I hold back is turned round: it reads |cffffffffOffer nothing in battlegrounds and arenas|r, like the switches beside it.",
+		} },
+		{ title = "Who gets a buff", entries = {
+			"|cffffd100Only passers-by I target|r (off), on People, under |cffffffffPassers-by|r: nobody is offered just for being near, only your target or focus.",
+		} },
+		{ title = "Words and emotes", entries = {
+			"|cffffd100Ask a whole class:|r |cffffffffWhat the ask says|r has a line that names nobody: \"Could any Priest here spare me Power Word: Fortitude?\" |cffffffffAsk in|r has an emote too.",
+			"|cffffd100People who ask me in chat|r understands far more of what people type, in every language Manners speaks.",
+			"|cffffd100In character:|r about 150 lines mended, so that each makes sense when it is said.",
+		} },
+		{ title = "In a fight", entries = {
+			"|cffffd100Cures:|r a debuff your spell takes off is offered even where the game does not count that spell as a cure, such as a mage's Remove Lesser Curse on WoW Forever.",
+			"|cffffd100The combat prompt|r says why each card lit, and shows none for a spell the game would refuse.",
+			"|cffffd100Read Leyline|r (WoW Forever, off), under |cffffffffRacial abilities|r: a Skyborne with a mana bar sees it below half mana.",
+		} },
+		{ title = "Fixes", entries = {
+			"|cffffd100Loading screens:|r a buff you already had is no longer taken for a new favour, and Manners loads less at login.",
+			"|cffffd100Never landing:|r somebody your buff keeps failing on stays off the prompt for ten minutes, instead of coming straight back.",
+			"|cffffd100Save mana below|r works on WoW Forever and retail, where it held nothing back.",
+			"|cffffd100Friendly nameplates that only show in a fight|r hid passers-by: Manners says so now, and one button turns on the game's |cffffffffAlways Show Nameplates|r.",
+			"|cffffd100Fire Ward and Frost Ward buttons|r (Classic Era, Burning Crusade) light up when fire or frost hits you.",
+			"|cffffd100Services:|r Slow Fall and Levitate are off its page where the game casts both on yourself, and |cffffffffShare as text|r carries your choices there.",
+			"|cffffd100Hundreds of smaller faults|r are fixed too, from the favour ledger's letters to a hunter's Feed Pet.",
+		} },
+	} },
 	{ version = "1.16.3", date = "21 December 2026", sections = {
 		{ title = "Highlights", entries = {
 			"|cffffd100Cures before everything else|r (off), on Buffs I give: a cure comes ahead of your target and of anybody you owe a buff.",
-		} },
-		{ title = "Cures", entries = {
-			"|cffffd100Only when it has at least this long left|r goes second by second.",
-		} },
-		{ title = "My own buffs", entries = {
-			"|cffffd100Change my aura when another paladin has the same one|r (off), under |cffffffffAura|r: with Automatic, Manners offers the next aura nobody gives you.",
-			"|cffffd100Only with the rage for it|r (off), under |cffffffffRemind me of my shout when I'm alone|r: the reminder waits until you can cast the shout.",
-		} },
-		{ title = "In a fight", entries = {
-			"|cffffd100Racial abilities|r (each off), on |cffffffffIn a fight|r: |cffffffffStoneform|r for a poison or disease on you, |cffffffffEscape Artist|r for a slow or root, |cffffffffWill to Survive|r for a stun (on Mists, any loss of control), |cffffffffGift of the Naaru|r at low health.",
-		} },
-		{ title = "Options window", entries = {
-			"|cffffffffKey and what a press does|r wears a key, |cffffffffDungeons, raids and battlegrounds|r a banner and |cffffffffWhile I'm busy|r a horse.",
-		} },
-		{ title = "Fixes", entries = {
-			"|cffffd100Combat prompt:|r its shared key from 1.16.1 is gone, as it brought |cfffffffftried to call the protected function|r errors in a fight: click the card, or pick a spell in |cffffffffIn a fight, my key casts|r.",
 		} },
 	} },
 	{ version = "1.16.2", date = "19 December 2026", sections = {
@@ -34,13 +52,6 @@ ns.WhatsNew = {
 	{ version = "1.16.1", date = "19 December 2026", sections = {
 		{ title = "Highlights", entries = {
 			"|cffffd100A key for the combat prompt|r (taken out again in 1.16.3): one key or controller button for the most urgent action.",
-		} },
-	} },
-	{ version = "1.16.0", date = "18 December 2026", sections = {
-		{ title = "Highlights", entries = {
-			"|cffffd100Prompt look|r shows every look at once: point at one to try it, click to wear it.",
-			"|cffffd100The menu, put in order:|r every setting beside the switch it belongs to, an icon on every section.",
-			"|cffffd100Achievements, made over:|r painted shields, twelve ranks and weekly goals, with nothing you earned lost.",
 		} },
 	} },
 }

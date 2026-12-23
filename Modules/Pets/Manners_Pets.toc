@@ -2,7 +2,7 @@
 ## Title: Manners: Pets
 ## Notes: Optional. Looks after your hunter pet, with small moments on the way. On WoW Forever, Mists and retail, your companion pet has moments too.
 ## Author: Sacha
-## Version: 1.16.3
+## Version: 1.17.0
 ## Dependencies: Manners
 ## DefaultState: enabled
 ## IconTexture: Interface\AddOns\Manners\Textures\Manners64
