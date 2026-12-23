@@ -529,3 +529,26 @@ withTree("third-looks-plain: a new favour flashes the socket first, and it breat
 	FT.settle()
 	if look.flash:IsPlaying() or look.breathe:IsPlaying() then fail(scenario, "the socket breathes with nobody owed") end
 end)
+
+-- A see-through pane lets a bright world come up behind the words: the count
+-- needs the dark shadow the name and the reason have there.
+withTree("third-looks-plain: the count on a see-through pane has the shadow the name has", CROWD, function(ns, scenario)
+	local seen = 0
+	for _, style in ipairs(select(2, ns.Looks.Choices())) do
+		local _, look = wear(ns, style, { "Anna Aim", "Brannoc Vale", "Corwin Ash" })
+		local art = look and look.paintedArt
+		if art and art.data.pane then
+			local count = look.kit.count
+			if not FT.visible(count) then
+				fail(scenario, "SKIPPED -- " .. style .. " shows no count")
+			else
+				seen = seen + 1
+				local o, c = count._shadowOffset or { 0, 0 }, count._shadowColor or { 0, 0, 0, 0 }
+				if o[1] == 0 and o[2] == 0 or (c[4] or 1) < 0.9 then
+					fail(scenario, style .. ": the count stands on the pane with no shadow")
+				end
+			end
+		end
+	end
+	if seen == 0 then fail(scenario, "SKIPPED -- no look has a see-through pane") end
+end)

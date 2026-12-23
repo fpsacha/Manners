@@ -220,3 +220,8 @@ mutate(PLAIN,
        "",
        "third-looks-plain: after the flash nothing breathes",
        expect=BREATH, script=S)
+mutate(PLAIN,
+       "\tlocal flat = dark or not (d.bare or d.pane)\n",
+       "\tlocal flat = dark or not d.bare\n",
+       "third-looks-plain: the count on a pane has no shadow",
+       expect="third-looks-plain: the count on a see-through pane has the shadow the name has", script=S)
