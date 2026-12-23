@@ -13,7 +13,7 @@ for word; `CLAUDE.md` is the index, read first.
   (`https://wago.tools/db2/<Table>/csv?build=<build>`): SpellName, Spell,
   SpellEffect, SpellLevels, SpellReagents, SpellMisc, SkillLineAbility,
   ItemSparse, ChrRaces, ... The builds cited in the code: Forever
-  1.60.1.71542 (read at 1.60.1.70178 until hunt 34, and checked through the current build), Classic Era 1.15.9.71313, TBC 2.5.6.71321, Mists
+  1.60.1.71619 (read at 1.60.1.70178 until hunt 34, and checked through the current build), Classic Era 1.15.9.71313, TBC 2.5.6.71321, Mists
   5.5.4.71317, retail 12.1.7.71586. Forever's 1.60.1.70450 added three weapon
   items (`since` in `Buffs.lua`'s `ENHANCEMENTS`), changed Battle Shout's target
   from the caster's party (20) to the caster's raid (56, the radius unchanged),

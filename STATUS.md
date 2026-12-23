@@ -10,14 +10,13 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *22 December 2026. Latest release: v1.17.0 (22 December), on GitHub, CurseForge and Wago and in the game folder.*
 
-- **In flight:** nothing. The "fix everything" pass (about 700 changes) went out as 1.17.0. Ten mutations of that night's
-  Selftest (run 51220247948) miss their fault and wait to be aimed again. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
+- **In flight:** nothing. The "fix everything" pass (about 700 changes) went out as 1.17.0. The mutations its
+  Selftest missed (run 51220247948) are aimed again, and Forever's tables are read at 1.60.1.71619. `german-address` (German wording) waits for the owner; `hand-drawn` is his own look: never touch it.
 - **Waiting on the owner:** a CurseForge ask for the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking):
   `Modules/Combat/Racials.lua` leaves them out, since a fight shows no need for them to read. The CurseForge gallery, page and
   summary, to be pasted and uploaded by hand from `.github/`.
-- **Owed a reply** (drafts in the owner's session, posted on his word): on CurseForge the ask for `{class}`
-  and an ask by emote, Read Leyline, a top-up offered too early (the setting exists), passers-by only by target; on Discord
-  the #help post about prompts missing beside other addons (their check-up is needed). Issue 155 is another addon's error.
+- **Owed a reply** (the text is in the owner's session, posted on his word): on Discord the #help post about prompts
+  missing beside other addons (their check-up is needed).
 - **Next:** players' first reports on 1.17.0. Look hardest at: the options window's own scale, *Save mana below* on
   Forever and retail (it acts there for the first time), the fight's round of forty.
 - **Watch out:** never build the dead-player map marker (issue 140: outside Manners' core). Look for a reply before

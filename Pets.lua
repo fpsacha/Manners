@@ -4,7 +4,7 @@
 -- (wago.tools): never edited by hand. Every row is { item, the level it asks
 -- of the player, the spell its use casts }, by item id, and where a summon uses
 -- something up, that item. Builds:
---   camelot  1.60.1.71542, 11 pets
+--   camelot  1.60.1.71619, 11 pets
 --   vanilla  1.15.9.71313, 69 pets
 --   tbc      2.5.6.71321, 120 pets
 

@@ -3,7 +3,7 @@
 -- the client's SpellMisc, SpellCastTimes, SpellCategories, SpellInterrupts
 -- (InterruptFlags, ChannelInterruptFlags), SpellEffect and SpellName tables;
 -- never edited by hand. Builds:
---   camelot  1.60.1.71542, 2703 spells, 1901 names
+--   camelot  1.60.1.71619, 2703 spells, 1901 names
 
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 

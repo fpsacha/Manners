@@ -10,7 +10,7 @@
 -- (Burning Crusade, Mists) an elixir row has a fourth value, "battle" or
 -- "guardian": the slot its spell's own text names. The tool's docstring says
 -- what counts. Builds:
---   camelot  1.60.1.71542, 8 flasks, 66 elixirs, 24 scrolls
+--   camelot  1.60.1.71619, 8 flasks, 66 elixirs, 24 scrolls
 --   vanilla  1.15.9.71313, 10 flasks, 37 elixirs, 24 scrolls
 --   tbc      2.5.6.71321, 26 flasks, 42 elixirs, 30 scrolls
 --   mists    5.5.4.71317, 45 flasks, 81 elixirs, 54 scrolls
