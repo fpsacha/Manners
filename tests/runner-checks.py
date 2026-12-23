@@ -26,19 +26,19 @@ class RunnerChecks(unittest.TestCase):
             a:SetScript("OnShow", function() end)
             a:SetAttribute("x", 42)
             a:SetPoint("CENTER")
-            a.GetText = nil
-            assert(a.GetText == nil and type(rawget(b, "GetText")) == "function")
+            a.SetScale = nil
+            assert(a.SetScale == nil and type(b.SetScale) == "function")
             assert(b:GetScript("OnShow") == nil and b:GetAttribute("x") == nil)
             assert(#a.points == 1 and #b.points == 0)
             local t, s = a:CreateTexture(), b:CreateFontString()
             assert(t:GetParent() == a and s:GetParent() == b)
             assert(a._kids[1] == t and b._kids[1] == s)
             assert(t._frameType == "Texture" and s._frameType == "FontString")
-            Mock.protect(t)
+            Mock.protect(a)
             Mock.inCombat, Mock.protectedCalls = true, {}
-            t:SetAttribute("x", 1)
-            s:SetAttribute("x", 2)
-            assert(t:GetAttribute("x") == 1 and s:GetAttribute("x") == 2)
+            a:SetAttribute("x", 1)
+            b:SetAttribute("x", 2)
+            assert(a:GetAttribute("x") == 1 and b:GetAttribute("x") == 2)
             assert(#Mock.protectedCalls == 1 and Mock.protectedCalls[1] == "SetAttribute")
         """, str(TESTS / "mockapi.lua"))
 

@@ -223,7 +223,7 @@ ns.PaintedData = {
 		well = { top = -0.0599, bottom = 0.9557 },
 		ink = { light = true, lo = 0, hi = 0.0732 },
 		wellColour = { 0.05, 0.05, 0.06 },
-		bare = 0.7,
+		bare = 0.8,
 		keyInk = { 0.92, 0.95, 1 },
 	},
 	leather = {

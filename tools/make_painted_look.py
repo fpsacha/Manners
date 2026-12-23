@@ -142,6 +142,10 @@ PANE_ALPHA, PANE_TOL, PANE_RAMP = 0.80, 10.0, 18.0
 # backing under them at this strength, so a white world under them is 76 of 255
 # (white 8.7:1, gold 5.8:1).
 BACKING = 0.70
+# How dark the look draws it. More than the inks are reckoned on: its edges are soft, so
+# over a bright world the ground beside a letter is lighter than the middle, and inks
+# reckoned on the darker figure were let go too dark to read.
+BACKING_DRAWN = 0.80
 # A well darker than this (linear luminance, its brightest) wears light words.
 LIGHT_BELOW = 0.18
 # The keycap's piece: how much of the well round it is cut with it (of its own
@@ -885,7 +889,7 @@ def build(key):
         "ink": {"light": "ink" not in meta and hi < LIGHT_BELOW, "lo": lo, "hi": hi,
                 "name": meta.get("ink", {}).get("name"), "reason": meta.get("ink", {}).get("reason")},
         "pane": PANE_ALPHA if meta["see_through"] else None,
-        "bare": BACKING if meta["bare"] else None,
+        "bare": BACKING_DRAWN if meta["bare"] else None,
         "band": meta["band"],
         "wellColour": well_colour,
         "keyInk": key_ink,

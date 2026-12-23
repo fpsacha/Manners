@@ -17943,7 +17943,9 @@ Mock.reset()
 -- square roots round a last bit differently from one machine's maths library
 -- to another's (GitHub's Linux runners drew 1 to 84 pixels of four files one
 -- step off the Windows-made files that ship, and the nightly mutation run's
--- baseline was red for it); a change to the art moves far more than a step.
+-- baseline was red for it); a change to the art moves far more than a step. A
+-- colour is rounded to steps of up to four as it is saved (tools/tga.py), so that
+-- last bit can move it by one of those; alpha is saved as drawn.
 local function sameArt(one, two)
 	if one == two then return true end
 	if type(one) ~= "string" or type(two) ~= "string" or #one ~= #two then return false end
@@ -17954,8 +17956,9 @@ local function sameArt(one, two)
 		local last = math.min(i + 4095, #one)
 		if one:sub(i, last) ~= two:sub(i, last) then
 			for k = i, last do
-				local d = byte(one, k) - byte(two, k)
-				if d > 1 or d < -1 then return false end
+				-- Blue, green, red, alpha from byte 19 on.
+				local d, most = byte(one, k) - byte(two, k), (k - 18) % 4 == 0 and 1 or 4
+				if d > most or d < -most then return false end
 			end
 		end
 	end

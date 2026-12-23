@@ -13,7 +13,7 @@ local dir, H = ...
 local fail = H.fail
 
 do
-	local scenario = "sameart: one step off is the same art, two steps or another size is not"
+	local scenario = "sameart: one step off is the same art, more or another size is not"
 	-- Register even this helper-only case. Otherwise a run of this file
 	-- alone admits no scenario and disables the mutation runner's shards.
 	Mock.reset()
@@ -28,10 +28,14 @@ do
 	local at = #header + 10
 	local was = art:byte(at)
 	if not H.sameArt(art, art) then fail(scenario, "a file is not the same art as itself") end
-	if not H.sameArt(art, with(at, was + 1)) then fail(scenario, "one channel one step up is another art") end
-	if not H.sameArt(art, with(at, was - 1)) then fail(scenario, "one channel one step down is another art") end
-	if H.sameArt(art, with(at, was + 2)) then fail(scenario, "one channel two steps up is the same art") end
-	if H.sameArt(art, with(at, was - 2)) then fail(scenario, "one channel two steps down is the same art") end
+	-- A colour is saved in steps of up to four (tools/tga.py), alpha as it is.
+	if not H.sameArt(art, with(at, was + 4)) then fail(scenario, "a colour one step up is another art") end
+	if not H.sameArt(art, with(at, was - 4)) then fail(scenario, "a colour one step down is another art") end
+	if H.sameArt(art, with(at, was + 5)) then fail(scenario, "a colour past one step up is the same art") end
+	if H.sameArt(art, with(at, was - 5)) then fail(scenario, "a colour past one step down is the same art") end
+	local alpha = #header + 12
+	if not H.sameArt(art, with(alpha, art:byte(alpha) + 1)) then fail(scenario, "alpha one off is another art") end
+	if H.sameArt(art, with(alpha, art:byte(alpha) + 2)) then fail(scenario, "alpha two off is the same art") end
 	if H.sameArt(art, art .. string.char(0)) then fail(scenario, "a longer file is the same art") end
 	-- The header is the picture's size and depth: to the byte.
 	if H.sameArt(art, with(13, 5)) then fail(scenario, "a file of another width is the same art") end

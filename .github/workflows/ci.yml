@@ -32,6 +32,10 @@ jobs:
       - name: Structure and syntax
         run: python tests/validate.py
 
+      # Seconds, and the self-test's first gate: red there, its 48 parts never start.
+      - name: The release and project tools
+        run: python tests/release-gates.py
+
       - name: Load the addon against a mock client
         run: python tests/runharness.py
 

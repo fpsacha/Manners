@@ -23,6 +23,8 @@ local ELEVEN = { "archmage", "ebon", "fel", "forge", "frost", "gearworks", "leat
 
 local function withTree(scenario, names, body)
 	Mock.reset()
+	-- A look is drawn alike on every client; people have two names on this one.
+	Mock.setFlavour("camelot")
 	FT.install()
 	local restore = strangers(names or {})
 	local ns = load(scenario)

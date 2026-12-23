@@ -64,7 +64,8 @@ end
 -- stands asking for, joined, "any" for a plain "buff", or "nothing".
 local function listening(scenario, world, body)
 	Mock.reset()
-	if world.flavour then Mock.setFlavour(world.flavour) end
+	-- The buffs asked for here are WoW Forever's, unless a case names its client.
+	Mock.setFlavour(world.flavour or "camelot")
 	Mock.locale = world.locale
 	local known, named = {}, {}
 	local names = NAMES[world.names or world.locale or "enUS"]
@@ -74,7 +75,7 @@ local function listening(scenario, world, body)
 		end
 	end
 	Mock.reset()
-	if world.flavour then Mock.setFlavour(world.flavour) end
+	Mock.setFlavour(world.flavour or "camelot")
 	Mock.locale = world.locale
 	Mock.class = world.class
 	Mock.unitClass = "WARRIOR"

@@ -621,9 +621,11 @@ do
 		api:Fire("Favour.Refused", "Walter", at)
 		over()
 		want("strangers", 1)
-		-- Fear Ward's own goal is a priest's where he has the spell (not retail's).
+		-- Fear Ward's own goal is a priest's where he has the spell (not retail's, and on
+		-- Classic Era a dwarf's alone).
 		local _, _, about = api:GiftFamilies()
-		if st.earned.kind ~= 1 or st.earned.call_priest_h ~= (about.fearward and 1 or nil) or st.earned.early ~= 1 then fail(scenario, "the cast that landed earned nothing") end
+		local ward = about.fearward and not about.fearward.otherRace
+		if st.earned.kind ~= 1 or st.earned.call_priest_h ~= (ward and 1 or nil) or st.earned.early ~= 1 then fail(scenario, "the cast that landed earned nothing") end
 		if not st.when.kind or st.when.kind < began or st.when.kind > began + 2 then
 			fail(scenario, "dated " .. tostring(st.when.kind) .. ", not when it was cast, " .. began)
 		end
