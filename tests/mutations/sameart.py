@@ -14,13 +14,13 @@ mutate("tests/scenarios.lua",
        "\t\t\t\tif d > most or d < -most then return false end\n",
        "\t\t\t\tif d > most then return false end\n",
        "sameart: any step up is let through",
-       expect="a colour past one step down is the same art", script=S)
+       expect="a colour past one step up is the same art", script=S)
 
 mutate("tests/scenarios.lua",
        "\t\t\t\tif d > most or d < -most then return false end\n",
        "\t\t\t\tif d < -most then return false end\n",
        "sameart: any step down is let through",
-       expect="a colour past one step up is the same art", script=S)
+       expect="a colour past one step down is the same art", script=S)
 
 mutate("tests/scenarios.lua",
        "\tif type(one) ~= \"string\" or type(two) ~= \"string\" or #one ~= #two then return false end\n",

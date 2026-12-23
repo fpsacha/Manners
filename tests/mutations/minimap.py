@@ -178,7 +178,7 @@ mutate("Options/Launcher.lua",
 
 mutate("Options/Launcher.lua",
        "\tif not showing then return list, nil end\n",
-       "\tif not showing then return list, nil, L[\"Held in combat -- the prompt moves on once the fight ends.\"] end\n",
+       "\tif not showing then return list, nil, L[\"Held for this fight -- the prompt moves on once it ends.\"] end\n",
        "minimap: held in combat with no prompt up",
        expect="the tooltip says a prompt is held in a fight with no prompt up", script=S)
 
