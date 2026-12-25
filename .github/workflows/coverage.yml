@@ -1,0 +1,44 @@
+name: Coverage
+
+# Which of the addon's lines no scenario runs (tools/coverage.py), in parts, on
+# demand: gh workflow run coverage.yml --ref <branch>. No gate: it lists places
+# to look for a missing scenario. Read it with
+#
+#   gh run download <id> --dir DIR && python tools/coverage.py --merge DIR
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['coverage-*']
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 17
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements-selftest.txt
+
+      - run: pip install -r .github/requirements-selftest.txt
+
+      - name: Part ${{ matrix.part }} of 17
+        run: python tools/coverage.py --part ${{ matrix.part }}/17 --out coverage --jobs 3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.part }}
+          path: coverage

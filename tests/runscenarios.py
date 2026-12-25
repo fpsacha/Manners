@@ -12,6 +12,9 @@ mutation by the scenarios its check lives in rather than by the whole suite:
   --shard I/K       only names that hash to I of K (tracing in parallel)
   --trace PATH      write which scenario was running on each line of the
                     scenario files, and which file each name is loaded in
+  --coverage PATH   write the addon's lines this run never reached, as
+                    {file: [lines]} (tools/coverage.py runs the whole suite
+                    this way, a scenario file at a time, and adds it up)
   --catalog PATH    record the call sites and names of admitted loads in a
                     --file run, without tracing every Lua instruction
   --jobs N          how many processes the whole suite is spread over (1: one
@@ -60,7 +63,7 @@ ADDON_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCENARIOS = os.path.join(ADDON_DIR, "tests", "scenarios.lua")
 BASELINES = os.path.join(ADDON_DIR, "tests", "baselines")
 
-names = files = shard = trace_path = catalog_path = baseline = part = None
+names = files = shard = trace_path = catalog_path = coverage_path = baseline = part = None
 args = sys.argv[1:]
 while args:
     flag = args.pop(0)
@@ -87,6 +90,8 @@ while args:
         trace_path = value
     elif flag == "--catalog":
         catalog_path = value
+    elif flag == "--coverage":
+        coverage_path = value
     elif flag == "--part":
         i, k = value.split("/")
         part = (int(i), int(k))
@@ -102,6 +107,8 @@ while args:
 FLAVOUR = os.environ.get("MANNERS_MOCK_FLAVOUR") or "camelot"
 if catalog_path and (not files or trace_path or baseline):
     sys.exit("runscenarios.py: --catalog requires --file and cannot be combined with --trace or a baseline")
+if coverage_path and (trace_path or catalog_path or baseline):
+    sys.exit("runscenarios.py: --coverage goes with no --trace, --catalog or baseline: one hook at a time")
 if baseline and (names is not None or shard is not None or trace_path or (files is not None and part)):
     # A narrowed run would read every baseline entry it did not run as fixed.
     sys.exit("runscenarios.py: --%s compares whole pieces of the suite, so it takes no"
@@ -291,7 +298,7 @@ sys.path.pop(0)
 
 JOBS = int(os.environ.get("MANNERS_SCENARIO_JOBS") or 0) or jobs.default_jobs()
 if (JOBS > 1 or baseline) and names is None and (files is None or baseline) and shard is None \
-        and trace_path is None:
+        and trace_path is None and coverage_path is None:
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
     here = os.path.abspath(__file__)
@@ -568,6 +575,78 @@ if trace_path:
         L.globals().SCENARIO_RUN = L.eval("{}")
     trace = trace(L.globals().SCENARIO_RUN)
 
+# The coverage: which of the addon's lines this run reached. A line hook on
+# every line costs too much for the whole suite, so a function is watched only
+# until each of its lines has run once: `left` is what one prototype (a file and
+# the line it starts on) has not run yet, counted down, and at nothing left its
+# calls cost a lookup and its lines nothing. The call and return hook decides
+# whose lines are watched, as the trace's does above (and for its reasons).
+coverage = None
+if coverage_path:
+    coverage = L.eval(r"""function(root)
+		local getinfo, sethook = debug.getinfo, debug.sethook
+		local protos, kind = {}, setmetatable({}, { __mode = "k" })
+		root = root:gsub("\\", "/"):lower()
+		local now, hook = nil, nil
+		local function Kind(fn)
+			local s = getinfo(fn, "S")
+			if s.what == "C" then return 0 end
+			local path = s.source:gsub("^@", ""):gsub("\\", "/")
+			if path:sub(1, #root):lower() ~= root then return false end
+			path = path:sub(#root + 1):gsub("^/", "")
+			if path:find("^tests/") or path:find("^tools/") or path:find("^Libs/") then return false end
+			local key = path .. ":" .. s.linedefined
+			local proto = protos[key]
+			if not proto then
+				proto = { path = path, first = s.linedefined, left = {}, n = 0 }
+				for line in pairs(getinfo(fn, "L").activelines or {}) do
+					proto.left[line] = true
+					proto.n = proto.n + 1
+				end
+				protos[key] = proto
+			end
+			return proto
+		end
+		hook = function(event, line)
+			if event == "line" then
+				if now.left[line] then
+					now.left[line] = nil
+					now.n = now.n - 1
+					if now.n == 0 then
+						now = nil
+						sethook(hook, "cr")
+					end
+				end
+				return
+			end
+			local info
+			if event == "call" then
+				info = getinfo(2, "f")
+			elseif event == "return" or event == "tail return" then
+				info = getinfo(3, "f")
+			else
+				return
+			end
+			local fn = info and info.func
+			if not fn then return end
+			local k = kind[fn]
+			if k == nil then
+				k = Kind(fn)
+				kind[fn] = k
+			end
+			if k == 0 then return end
+			if k and k.n > 0 then
+				if not now then sethook(hook, "crl") end
+				now = k
+			elseif now then
+				now = nil
+				sethook(hook, "cr")
+			end
+		end
+		sethook(hook, "cr")
+		return protos
+	end""")(ADDON_DIR.rstrip("/\\"))
+
 # Scenarios kept in files of their own, one per topic, so that two pieces of
 # work adding scenarios do not both append to the end of scenarios.lua. They
 # run after the main file, in name order, with its helpers handed to them.
@@ -588,6 +667,14 @@ if trace is not None:
             for f, t in trace.hits.items() for n, seen in t.items()}
     json.dump({"lines": hits, "names": as_lists(trace.names)},
               open(trace_path, "w", encoding="utf-8"))
+
+if coverage is not None:
+    L.execute("debug.sethook()")
+    # The lines each prototype that ran has left, and which prototypes ran at
+    # all: one that never did is not here, and tools/coverage.py knows it from
+    # the file's own bytecode.
+    json.dump({key: sorted(proto.left.keys()) for key, proto in coverage.items()},
+              open(coverage_path, "w", encoding="utf-8"))
 
 # The bytecode kept above stands for the file as it was when first loaded.
 stale = sorted(p for p in compiled.keys()
