@@ -65,6 +65,13 @@ local function HideError(row)
 	W.Relayout(row)
 end
 
+-- What the box held as the cursor went into it. Left with that text still in it,
+-- nothing was typed, and a value changed meanwhile (a line set, a reset, the gold
+-- mark) stands: the old text is never written back over it.
+local function Untouched(row)
+	return row.given ~= nil and row.box:GetText() == row.given
+end
+
 local function ErrorText(parent)
 	local fs = W.Wrapping(W.Text(parent, T.fonts.small, T.red))
 	fs:Hide()
@@ -83,7 +90,7 @@ end
 
 local function ValueLeft(box)
 	local row = box.row
-	if not row.leaving and not W.Off(row) then
+	if not row.leaving and not Untouched(row) and not W.Off(row) then
 		local v = row.parse(row, box:GetText() or "")
 		if v ~= nil and v ~= Number(Bind().Value(row.item)) then W.Commit(row, v) end
 	end
@@ -101,6 +108,7 @@ local function ValueEscape(box)
 end
 
 local function ValueFocused(box)
+	box.row.given = box:GetText()
 	box:HighlightText()
 	BoxLook(box.row)
 end
@@ -604,7 +612,7 @@ local function InputLeft(box)
 	local row = box.row
 	BoxLook(row)
 	if row.leaving or row.busy or row.error or W.Waiting(row) or TypingOnly(row) then return end
-	if Submit(row) then W.Settle(row) end
+	if Untouched(row) or Submit(row) then W.Settle(row) end
 end
 
 -- Boxes whose text is kept as it is typed, with no Enter: a name the
@@ -641,6 +649,7 @@ local linkRow
 
 local function InputEntered(box)
 	local row = box.row
+	row.given = box:GetText()
 	if LINKS[row.item.path] then linkRow = row end
 	BoxLook(row)
 end
@@ -838,6 +847,7 @@ end
 
 local function MultiFocus(box, on)
 	local row = box.row
+	if on then row.given = box:GetText() end
 	W.FieldLook(row.scroll.look, row.off and "off" or (on and "focus" or nil))
 	if ReadOnly(row) then
 		if on then box:HighlightText() else box:HighlightText(0, 0) end
@@ -853,9 +863,9 @@ local function MultiLeft(box)
 	local row = box.row
 	MultiFocus(box, false)
 	if row.leaving or row.busy or row.error or ReadOnly(row) or W.Waiting(row) or TypingOnly(row) then return end
-	if Submit(row) then
-		AcceptState(row)
+	if Untouched(row) or Submit(row) then
 		W.Settle(row)
+		AcceptState(row)
 	end
 end
 

@@ -116,8 +116,8 @@ mutate("Options/Window/WindowPage.lua",
        expect=N + "a repaint asks no getter of the defaults again", script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "api:RegisterCallback(\"ProfileChanged\", function() UI.ForgetDefaults() end)",
-       "api:RegisterCallback(\"ProfileChanged\", function() end)",
+       "api:RegisterCallback(\"ProfileChanged\", function()\n\t\tUI.ForgetDefaults()\n",
+       "api:RegisterCallback(\"ProfileChanged\", function()\n",
        "menu-review-fixes: a profile change keeps the defaults asked before",
        expect=N + "a repaint asks no getter of the defaults again", script=S)
 

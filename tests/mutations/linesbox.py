@@ -17,7 +17,7 @@ mutate("Options/Window/WidgetsEntry.lua",
        expect="linesbox: a box for typing into waits for Accept", script=S)
 
 mutate("Options/Window/WidgetsEntry.lua",
-       "\tif Submit(row) then\n\t\tAcceptState(row)\n\t\tW.Settle(row)\n\tend\n",
+       "\tif Untouched(row) or Submit(row) then\n\t\tW.Settle(row)\n\t\tAcceptState(row)\n\tend\n",
        "\tSubmit(row)\n",
        "linesbox: Accept stays lit after the lines were kept",
        expect="linesbox: leaving the box keeps the lines typed", script=S)

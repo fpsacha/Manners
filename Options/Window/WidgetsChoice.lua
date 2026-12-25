@@ -623,9 +623,10 @@ KIND.color = {
 local MODIFIER_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true,
 	RALT = true, LMETA = true, RMETA = true, UNKNOWN = true }
 
--- The mouse buttons as the game spells them in a binding, as AceGUI's key
--- control took them.
-local MOUSE_KEYS = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON5" }
+-- The mouse buttons as the game spells them in a binding, up to the 31 its own
+-- key bindings take (Blizzard's BindingUtil.lua).
+local MOUSE_KEYS = { MiddleButton = "BUTTON3" }
+for n = 4, 31 do MOUSE_KEYS["Button" .. n] = "BUTTON" .. n end
 
 local capturing
 local StopCapture

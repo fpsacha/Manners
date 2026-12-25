@@ -673,6 +673,16 @@ function UI.Refit()
 	UI.Resized(true)
 end
 
+-- The grip let go: the button came up on it, or the window was shut under it and it
+-- never hears that. As a move is: where it now sits kept in the window's own state.
+local function LetGrip()
+	if not UI.sizing then return end
+	UI.sizing = false
+	UI.grip.face:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+	UI.Dropped()
+	UI.SetWindowSize(UI.frame:GetWidth(), UI.frame:GetHeight())
+end
+
 local function BuildGrip(f)
 	if f.SetResizable then f:SetResizable(true) end
 	Bounds(f)
@@ -699,12 +709,7 @@ local function BuildGrip(f)
 		f:StartSizing("BOTTOMRIGHT")
 	end))
 	grip:SetScript("OnMouseUp", UI.Guarded(function(_, button)
-		face:SetTexture(GRAB .. "Up")
-		if button ~= "LeftButton" or not UI.sizing then return end
-		UI.sizing = false
-		-- As a move is: where it now sits kept in the window's own state.
-		UI.Dropped()
-		UI.SetWindowSize(f:GetWidth(), f:GetHeight())
+		if button == "LeftButton" then LetGrip() end
 	end))
 	grip:SetScript("OnClick", UI.Guarded(function() UI.SetWindowSize(UI.MIN_W, UI.MIN_H) end))
 	grip:SetScript("OnEnter", function(self)
@@ -765,6 +770,7 @@ end
 
 local function Hidden()
 	ReleaseKeyboard()
+	LetGrip()
 	-- The window takes keys (Ctrl F) only while it is shown.
 	if UI.frame then UI.frame:EnableKeyboard(false) end
 	ns.OptionsPage.reportOpen = false

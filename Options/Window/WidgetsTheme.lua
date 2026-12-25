@@ -334,7 +334,10 @@ local function EndTrial(redraw)
 	end
 	-- The table the look was tried on, which a profile switch since may have left.
 	local p = t.p
-	if p and p.style == t.key then p.style = t.was end
+	-- The library strips a value equal to its default before the logout, and on the
+	-- profile a switch leaves: the default look tried is then no look at all.
+	local now = p and p.style or ns.defaults.profile.prompt.style
+	if p and now == t.key then p.style = t.was end
 	if redraw and p == PromptSettings() then Restyle() end
 end
 

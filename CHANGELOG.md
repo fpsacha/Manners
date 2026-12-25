@@ -28,6 +28,7 @@
 - **Water and food for somebody:** both are conjured when both are asked for, and so are a healthstone and a Soulstone.
 - **Shamans on WoW Forever and monks on retail** are shown the rules on *When I hold back* that hold back their cures and resurrections.
 - **Why the prompt is empty:** Home, Diagnostics and the minimap button now say so when *Hold back short buffs in cities and inns* holds everything, or when every kind of person is switched off.
+- **The options window:** a line set you pick, or a reset, is no longer undone by the box the cursor was in, and pointing at the Glass look as you log out no longer makes it yours. Mouse buttons past the fifth can be set as a key.
 - **A hunter's moment with the pet** leaves your target as it was.
 - **My own thank-you lines:** when none of your lines fits, nothing is whispered, instead of an In character line. *Say names of* has a control for classes with no buff to give.
 

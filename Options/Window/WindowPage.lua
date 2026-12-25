@@ -563,7 +563,11 @@ end
 -- getters (Core.lua, RefreshConfig).
 do
 	local api = _G.MannersAPI
-	if api and api.RegisterCallback then api:RegisterCallback("ProfileChanged", function() UI.ForgetDefaults() end) end
+	if api and api.RegisterCallback then api:RegisterCallback("ProfileChanged", function()
+		UI.ForgetDefaults()
+		-- A colour picker left up belongs to the profile it opened on.
+		if ns.WindowWidgets.PickerUp() then _G.ColorPickerFrame:Hide() end
+	end) end
 end
 
 -- A colour comes back as four numbers: kept as one table, as a default is.
