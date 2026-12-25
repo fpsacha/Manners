@@ -2467,6 +2467,16 @@ local function Went(slot)
 	return false
 end
 
+-- Whether a cast of yours is one of these spells; a press is settled by it. A cast the
+-- game will not name is the press's own; a named one that is another spell is a cast
+-- begun before a press the game refused, and says nothing of the card.
+local function Answers(slot, ids, id)
+	if id == nil then return Went(slot) end
+	if not Listed(ids, id) then return false end
+	Went(slot)
+	return true
+end
+
 -- Your own cast of an own-buff family, or a press the game saw go out: the
 -- clock begins again and "gone" is cleared (Sense.OwnRecast).
 local function OwnRecast(id, now)
@@ -2479,12 +2489,12 @@ local function OwnRecast(id, now)
 					WakeOwn(slot, now)
 					Schedule()
 				end
-			elseif (id ~= nil and Listed(slot.row.others, id)) or Went(slot) then
+			elseif Answers(slot, slot.row.others, id) then
 				Sense.OwnDropped(slot)
 				if Sense.fighting then Schedule() end
 			end
 		elseif slot and slot.armed and slot.ownIds then
-			if (id ~= nil and Listed(slot.ownIds, id)) or Went(slot) then
+			if Answers(slot, slot.ownIds, id) then
 				Sense.OwnRecast(slot, now)
 				if Sense.fighting then
 					WakeOwn(slot, now)

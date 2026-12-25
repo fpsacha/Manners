@@ -681,7 +681,8 @@ function Sense.partylowhealth(slot)
 		elseif raid and i > 5 and i - 5 > wanted then
 			break
 		end
-		if unit and plain(UnitExists(unit)) == true and plain(UnitIsDeadOrGhost(unit)) ~= true then
+		if unit and plain(UnitExists(unit)) == true and plain(UnitIsDeadOrGhost(unit)) ~= true
+			and plain(UnitIsConnected(unit)) ~= false then
 			local guid = plain(UnitGUID(unit))
 			if type(guid) ~= "string" or not seen[guid] then
 				if type(guid) == "string" then seen[guid] = true end
@@ -732,7 +733,8 @@ Sense.HELD_SECONDS = 30
 --          the pull's read was plainly empty, when a player UNIT_AURA's removed
 --          list (never a secret one) names the kept instance, or when the clock
 --          reaches the end time. With no record it is blind.
---   recast your own cast of a rank, or a press the game saw go out (Went), starts
+--   recast your own cast of a rank, or one the game will not name just after a
+--          press (Moments.lua, Answers), starts
 --          the clock again and clears "gone" (Sense.OwnRecast). The game says what
 --          became of the instance, just before the cast or just after: an update
 --          keeps it, a removal with a new one replaces it.
@@ -911,7 +913,7 @@ function Sense.OwnAura(slot, info, now)
 	end
 end
 
--- Your own cast of this family went out (or a press of the card did): it is up
+-- Your own cast of this family went out (or a press of the card did, unnamed): it is up
 -- for as long as it was last seen to last.
 function Sense.OwnRecast(slot, now)
 	local own = slot.own

@@ -232,8 +232,8 @@ do
 		if ctx.state() ~= "lit" then fail(scenario, "not lit with the Pack up") return end
 		local button = ctx.slot.button
 		button:GetScript("PreClick")(button, "LeftButton")
-		-- Whatever the game reports, a press the game saw go out is the click's cast.
-		ctx.cast(12345)
+		-- A cast the game will not name, just after the press, is the click's.
+		ctx.cast(nil)
 		settle()
 		if ctx.state() ~= "dark" then fail(scenario, "still lit after the card was pressed") end
 		release(ns)

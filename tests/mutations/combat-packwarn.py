@@ -36,12 +36,12 @@ mutate("Modules/Combat/Moments.lua",
        "combat-packwarn: a cast of the Pack does not light the card",
        expect=CAST, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\t\telseif (id ~= nil and Listed(slot.row.others, id)) or Went(slot) then",
+       "\t\t\telseif Answers(slot, slot.row.others, id) then",
        "\t\t\telseif Went(slot) then",
        "combat-packwarn: a cast of another aspect leaves the card lit",
        expect=DROP, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\t\telseif (id ~= nil and Listed(slot.row.others, id)) or Went(slot) then",
+       "\t\t\telseif Answers(slot, slot.row.others, id) then",
        "\t\t\telseif (id ~= nil and Listed(slot.row.others, id)) then",
        "combat-packwarn: a press of the card leaves it lit",
        expect=PRESS, script=S)
