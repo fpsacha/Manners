@@ -1239,7 +1239,16 @@ end
 
 -- The bond's macro, its spoken line and that line as written: the emote at
 -- the pet, the gesture and the answer, the line when it may go and fits.
+-- The room kept for the hand-back, the longest it can be: what is said never
+-- depends on what is targeted.
 local BACK = "/targetlasttarget"
+-- The pet your target already: there is nothing to hand back.
+local function PetTargeted()
+	local guid = _G.UnitGUID
+	if type(guid) ~= "function" then return false end
+	local pet = plain(guid("pet"))
+	return pet ~= nil and plain(guid("target")) == pet
+end
 local function BondMacro(entry, limit)
 	limit = limit or ns.MACRO_LIMIT
 	local m = entry.moment
@@ -1282,7 +1291,7 @@ local function BondMacro(entry, limit)
 			lines[n + 2] = say .. said
 		end
 	end
-	lines[#lines + 1] = BACK
+	if not PetTargeted() then lines[#lines + 1] = ns.Prompt.lib.HandBack() end
 	return table.concat(lines, "\n"), said, source
 end
 

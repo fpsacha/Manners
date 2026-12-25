@@ -82,7 +82,7 @@ mutate("Queue.lua",
 
 # A cast that lands forgetting nothing.
 mutate("Clicks.lua",
-       "\t\t\tif record.landed then ns.NoteLanded(record.name) end\n",
+       "\t\t\tif record.landed then ns.NoteLanded(record.name, record.at) end\n",
        "",
        "landed cast does not clear the hold",
        expect="speech-range: a refusal holds the line until a cast that lands",

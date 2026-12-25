@@ -381,10 +381,10 @@ mutate("Queue.lua",
        expect="linger: under the cursor the prompt still goes for your own state (charmed)", script=S)
 
 mutate("Queue.lua",
-       "return ns.AskInto(own and { own } or {}, own and {} or true) end\n"
-       "\t\tif own then return { own }, {} end\n\t\treturn {}, true\n",
-       "return ns.AskInto(own and { own } or {}, own and {} or true) end\n"
-       "\t\tif own then return { own }, {} end\n\t\treturn {}\n",
+       "return ns.AskInto(own and { own } or {}, true) end\n"
+       "\t\tif own then return { own }, true end\n\t\treturn {}, true\n",
+       "return ns.AskInto(own and { own } or {}, true) end\n"
+       "\t\tif own then return { own }, true end\n\t\treturn {}\n",
        "linger: nothing to cast is no verdict",
        expect="linger: under the cursor the prompt still goes for your own state (with nothing left to cast)", script=S)
 

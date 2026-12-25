@@ -19,11 +19,15 @@ S = "runscenarios.py"
 # be cast is asked after first, whatever it is, and Salvation again for a pin.
 mutate("Core.lua",
        "\t\t\t\tif not castable and not pinned then\n"
-       "\t\t\t\t\tlocal held, remaining, mine, _, seconds = has(buff, opts)\n"
+       "\t\t\t\t\tlocal held, remaining, mine, _, seconds, caster = has(buff, opts)\n"
+       "\t\t\t\t\tif held == false and caster == true then return nil, true end\n"
        "\t\t\t\t\tif held == true and (mine == true or mine == nil\n"
        "\t\t\t\t\t\tand ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then\n"
        "\t\t\t\t\t\treturn nil, true\n"
        "\t\t\t\t\tend\n"
+       "\t\t\t\t\t-- \"Skip players another paladin has blessed\": one naming nobody\n"
+       "\t\t\t\t\t-- that Manners did not see land is taken as theirs.\n"
+       "\t\t\t\t\tif held == true and mine == nil and db.buff.leaveBlessed == true and not opts.asked then return nil, true end\n"
        "\t\t\t\tend\n"
        "\t\t\t\tif castable or buff.groupOnly then\n",
        "\t\t\t\tif castable then\n",
@@ -98,8 +102,8 @@ mutate("GroupBuffs.lua",
        expect="core22: a flagged raider somebody whose visibility the client will not give holds", script=S)
 
 mutate("GroupBuffs.lua",
-       "\t\t\tif inside and Asked(memo, \"flag\", unit, Flag) == true and Reached(unit) then\n",
-       "\t\t\tif inside and Asked(memo, \"flag\", unit, Flag) == true then\n",
+       "\t\t\tif inside and Asked(memo, kind or \"flag\", unit, read or Flag) == true and Reached(unit) then\n",
+       "\t\t\tif inside and Asked(memo, kind or \"flag\", unit, read or Flag) == true then\n",
        "hunt22-core: the PvP hold asks nobody's reach",
        expect="core22: a flagged raider dead does not hold the raid's group cast", script=S)
 

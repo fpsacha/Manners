@@ -183,7 +183,7 @@ do
 	session(scenario, env, function(ns)
 		local kings, might = ns.FindBuff("PALADIN", "kings"), ns.FindBuff("PALADIN", "might")
 		local function has(buff)
-			if buff.key == "might" then return true, 3000, false end
+			if buff.key == "might" then return true, 3000, false, nil, nil, false end
 			return false
 		end
 		local candidates = { kings, might }

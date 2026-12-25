@@ -272,6 +272,7 @@ local SERVICE_KEYS = {
 	UnitFullName = true, standingRequests = true, WindowLayout = true,
 	IsPlayerName = true, SavingMana = true, UnitHasMana = true, Courtesy = true,
 	ContextDecision = true, ContextTarget = true, caps = true, HousingKind = true,
+	PvPFlag = true, PvPHoldsBack = true,
 }
 local SERVICE_WRITES = { Courtesy = true }
 

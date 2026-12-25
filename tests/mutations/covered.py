@@ -102,7 +102,7 @@ mutate("Core.lua", THEIRS,
 
 # ...and the walk's end never says so.
 mutate("Core.lua",
-       "\t\t\tif not pick and spared then return nil, true, true end\n",
+       "\t\t\tif not pick and spared then return nil, true, not UnpaidGap(opts, has) or nil end\n",
        "",
        "covered: a paladin's walk never says a favour's giver is covered",
        expect=PALADIN + "another paladin's Might, the only blessing you know", script=S)

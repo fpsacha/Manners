@@ -28,7 +28,7 @@ mutate("Queue.lua",
 
 # The refusal that repeats (after the cast was sent) not counted.
 mutate("Clicks.lua",
-       "\tns.NoteRefusal(settled.name, nil, nil, settled.spoke, settled.buffKey,\n\t\tsettled.group and settled.group.members, settled.passer)\n",
+       "\tns.NoteRefusal(settled.name, nil, nil, settled.spoke, settled.buffKey,\n\t\tsettled.group and settled.group.members, settled.passer, settled.at)\n",
        "",
        "late refusal not counted",
        expect="refusal-backoff: refusals in a row back off further each time",
@@ -52,7 +52,7 @@ mutate("Queue.lua",
 
 # An error line just before the refusal not taken as its reason.
 mutate("Queue.lua",
-       "\t\tif why == nil and lastError and now - lastErrorAt <= ERROR_SECONDS then why = lastError end\n",
+       "\t\tif why == nil and lastError and now - lastErrorAt <= ERROR_SECONDS\n\t\t\tand (sentAt == nil or lastErrorAt >= sentAt) then why = lastError end\n",
        "",
        "earlier error not the reason",
        expect="refusal-backoff: the line gives the game's reason (before)",
@@ -68,7 +68,7 @@ mutate("Clicks.lua",
 
 # A cast that lands forgetting nothing.
 mutate("Queue.lua",
-       "\t\tif name then refusals[name] = nil end\n",
+       "\t\tif r and (at == nil or r.last <= at) then refusals[name] = nil end\n",
        "",
        "landing does not reset the count",
        expect="refusal-backoff: a cast that lands starts the count again",

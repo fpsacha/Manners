@@ -179,6 +179,7 @@ Page.RESET = {
 			if path == "sources.ask" or path:find("^ask%.") then return false end
 			-- First name only is drawn for every class: the whispered thank-you says it.
 			if path == "speech.firstNameOnly" then return false end
+			if path == "speech.nameWho" then return false end
 			return path ~= "prompt.thankEmote" and path ~= "prompt.thankEmoteToken" and not HasClassBuffs()
 			and path ~= "prompt.thankWhisper" and path ~= "prompt.thankDelay" and path ~= "prompt.thankEmoteMore"
 			and path ~= "prompt.thankUnseen" and path ~= "prompt.thankAsk" and path ~= "prompt.thankOdd"

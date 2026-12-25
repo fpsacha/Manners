@@ -47,8 +47,8 @@ mutate("Prompt/Press.lua",
 # The favour kept when an owed person is shift-right-clicked, so they come
 # straight back.
 mutate("Queue.lua",
-       "\t\tif SameName(listed, key) then\n\t\t\tbyRealm = false\n\t\t\towed[key] = nil\n",
-       "\t\tif SameName(listed, key) then\n\t\t\tbyRealm = false\n",
+       "\t\tif SameName(other and who or listed, key) then\n\t\t\tbyRealm = false\n\t\t\towed[key] = nil\n",
+       "\t\tif SameName(other and who or listed, key) then\n\t\t\tbyRealm = false\n",
        "owed person shift-right-clicked keeps the debt",
        expect="a never-listed person who buffs you is still offered",
        script="runscenarios.py")

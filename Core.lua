@@ -2783,8 +2783,12 @@ do
 	-- Whoever cast it, for a favour with "Refresh a buff they already have, to
 	-- return a favour" off (opts.spareCovered): a refresh of what they wear with
 	-- time to spare is mana spent on nothing, and a thank-you is enough (a
-	-- priest's report).
+	-- priest's report). A buff with no timer at all (BuffSeconds 0: a Beacon of
+	-- Light) never runs down, so a copy on them is as fresh as one can be.
 	local function Fresh(opts, mine, remaining, buff, seconds)
+		if remaining == nil and ns.BuffSeconds(buff) == 0 then
+			return opts.spareCovered == true or (opts.paidUp ~= nil and mine == true)
+		end
 		if opts.spareCovered then
 			return type(remaining) == "number" and remaining > (ns.LeadFor(opts, Length(buff, seconds)))
 		end
@@ -2792,6 +2796,24 @@ do
 		local length = Length(buff, seconds)
 		if mine == nil and not ns.GaveSince(opts.name, buff.key, remaining, length) then return false end
 		return remaining > (ns.LeadFor(opts, length))
+	end
+
+	-- Whether a buff left out of the list because you cannot pay for it now
+	-- (opts.unpaid) is one they lack or are about to: a favour still to return
+	-- once the mana is back, so nobody missing one is covered. Not under a pin,
+	-- which is the only buff that counts.
+	local function UnpaidGap(opts, has)
+		local unpaid = opts.unpaid
+		if not unpaid or ns.PinnedBuff() then return false end
+		for i = 1, #unpaid do
+			local buff = unpaid[i]
+			if Castable(opts, buff) and not Skipped(opts, buff) then
+				local held, remaining, mine, _, seconds = has(buff, opts)
+				if held ~= true or not Fresh(opts, mine, remaining, buff, seconds)
+					or ns.ReadingSource(opts.guid, buff.key) == "kept" then return true end
+			end
+		end
+		return false
 	end
 
 	-- Whether a favour's giver who is offered nothing (opts.spareCovered) is
@@ -2812,7 +2834,7 @@ do
 				any = true
 			end
 		end
-		return any
+		return any and not UnpaidGap(opts, has)
 	end
 
 	-- The candidate list a pin reduces the walk to, reused for every call.
@@ -2889,6 +2911,12 @@ do
 					if Eligible(opts, buff) then
 						local held, remaining, _, over, seconds = has(buff, opts)
 						if held == false then return buff, false end
+						-- "Always offer" reads nobody: the holder known from the
+						-- group's own readings (oneHeld) is the one left alone.
+						if held == nil and opts.whenBuffed == "always"
+							and not (opts.oneHeld and opts.oneHeld[buff.key] == opts.name) then
+							return buff, nil
+						end
 						if held == true and not over and opts.whenBuffed == "refresh" and remaining then
 							seconds = Length(buff, seconds)
 							local lead, kind = ns.LeadFor(opts, seconds)
@@ -2911,8 +2939,8 @@ do
 			if db.buff.leaveBlessed == true and not opts.asked then
 				local all = ns.GetClassBuffs(playerClass) or candidates
 				for i = 1, #all do
-					local held, _, mine = has(all[i], opts)
-					if held == true and mine == false and not all[i].oneTarget then return nil, true end
+					local _, _, _, _, _, caster = has(all[i], opts)
+					if caster == false and not all[i].oneTarget then return nil, true end
 				end
 			end
 			-- "A blessing for each class" (buff.forClass): the one chosen for
@@ -2957,17 +2985,27 @@ do
 				-- offered, was offered nothing at all (1.16.2; GitHub issue 157).
 				local castable = Castable(opts, buff)
 				if not castable and not pinned then
-					local held, remaining, mine, _, seconds = has(buff, opts)
+					local held, remaining, mine, _, seconds, caster = has(buff, opts)
+					if held == false and caster == true then return nil, true end
 					if held == true and (mine == true or mine == nil
 						and ns.GaveSince(opts.name, buff.key, remaining, Length(buff, seconds))) then
 						return nil, true
 					end
+					-- "Skip players another paladin has blessed": one naming nobody
+					-- that Manners did not see land is taken as theirs.
+					if held == true and mine == nil and db.buff.leaveBlessed == true and not opts.asked then return nil, true end
 				end
 				if castable or buff.groupOnly then
 					-- One they could give themselves is still read: ours on them
 					-- covers them like any other, but it is never what they get.
 					local skipped = Skipped(opts, buff)
-					local held, remaining, mine, over, seconds = has(buff, opts)
+					local held, remaining, mine, over, seconds, caster = has(buff, opts)
+					-- Yours at a rank under the one you cast now: any other blessing
+					-- would replace it, so they get that one again or nothing.
+					if held == false and caster == true then
+						if skipped or not castable or Blocked(opts, buff) then return nil, true end
+						return buff, false
+					end
 					if held == true and mine == false then
 						-- Another paladin's: ours of the same kind would only
 						-- replace it, so move on to a kind they lack -- unless we
@@ -3088,7 +3126,7 @@ do
 			-- another paladin: offer anyway, as the debt policy does for every class.
 			if not pick and opts.offerAnyway and theirs then return theirs, true end
 			-- ...unless each has time to spare and the refresh is switched off.
-			if not pick and spared then return nil, true, true end
+			if not pick and spared then return nil, true, not UnpaidGap(opts, has) or nil end
 			-- Kings alone was left for them, and the Fish Bowl keeps it off.
 			if not pick and bowled then return nil, true end
 			-- Spelled out: `allRead and false or nil` is always nil.
@@ -3287,8 +3325,12 @@ do
 									info.bestRank, info.topRank = top, cast
 									info.name = SpellNameFor(cast)
 									info.icon = safecall(C_Spell and C_Spell.GetSpellTexture, cast)
-									-- Another kind than the one just made: its wait is not this one's.
-									if ns.ReleaseRetry then ns.ReleaseRetry(ns.UnitFullName("player"), spell.key) end
+								end
+								-- Another kind than the one just made: its wait is not this one's.
+								-- Kept outside `info`, which every probe builds afresh.
+								if cast and cast ~= ns.gemCast then
+									if ns.gemCast and ns.ReleaseRetry then ns.ReleaseRetry(ns.UnitFullName("player"), spell.key) end
+									ns.gemCast = cast
 								end
 								items = { index and spell.items[index] or nil }
 							end
@@ -5799,7 +5841,7 @@ function ns.CampWorth(tiers, top, aura, level)
 	return top
 end
 
--- Returns has, secondsRemaining, mine, over, seconds. `has` is nil when the client
+-- Returns has, secondsRemaining, mine, over, seconds, caster. `has` is nil when the client
 -- refuses any one of the buff's ids (the hidden one may be the one they wear);
 -- `secondsRemaining` is nil when the timer is unreadable, not "about to expire";
 -- `mine` is nil when the aura names nobody we can read; `over` is true when
@@ -5808,7 +5850,9 @@ end
 -- `blockers`: then `has` is true with no timer, `mine` false); `seconds` is how
 -- long that aura lasts in all, the aura's own `duration` where the client says
 -- it, else the table's for the id found (Buffs.lua), nil when neither does:
--- what a top-up's lead is worked out from.
+-- what a top-up's lead is worked out from; `caster` is whose cast one of the
+-- buff's OWN ids is, whatever its rank (true yours, false somebody else's), nil
+-- when it names nobody or is only something as good (`alikeIds`, `blockers`).
 local function UnitHasBuff(unit, buff, guid)
 	local info = ns.BuffInfo(buff)
 	-- A buff nothing can read gives no answer. One a probe made in a fight took
@@ -5820,7 +5864,7 @@ local function UnitHasBuff(unit, buff, guid)
 	local perUnit = guid and auraCache[guid]
 	local cached = perUnit and perUnit[buff.key]
 	if cached and now < cached.trustedTo then
-		return cached.has, cached.expires and (cached.expires - now) or nil, cached.mine, cached.over, cached.duration
+		return cached.has, cached.expires and (cached.expires - now) or nil, cached.mine, cached.over, cached.duration, cached.caster
 	end
 
 	-- Refusals (an id declared secret, a read that throws or comes back secret,
@@ -5838,7 +5882,7 @@ local function UnitHasBuff(unit, buff, guid)
 	-- Held off by a campsite's Boosted buff under "Leave a campsite's Boosted
 	-- buffs alone": `src` "camp", which GroupBuffs.lua's CampSafe asks.
 	local camped = false
-	local duration
+	local duration, caster
 	local threw = not pcall(PrefetchAuras, unit, buff.readIds or buff.auraIds, info.secrecy)
 	for index, id in ipairs(buff.auraIds) do
 		if info.secrecy[id] == true then
@@ -5900,7 +5944,7 @@ local function UnitHasBuff(unit, buff, guid)
 				-- Another class's of the same kind (Buffs.lua, alike) is never
 				-- our cast, whoever the client names or does not: a paladin
 				-- walks on to Might, not stopping at Kings as if it were his.
-				if buff.alikeIds and buff.alikeIds[id] then mine = false end
+				if buff.alikeIds and buff.alikeIds[id] then mine = false else caster = mine end
 				-- A rank below the one your cast would land on them covers
 				-- nothing: a level-60 wearing a low player's +10 Stamina for an
 				-- hour, never offered the +70. The game lands the best rank you
@@ -6094,6 +6138,7 @@ local function UnitHasBuff(unit, buff, guid)
 					local listed = ns.SPELL_SECONDS[kept.id]
 					duration = listed and listed > 0 and listed or nil
 					src = "kept"
+					if not (buff.alikeIds and buff.alikeIds[kept.id]) then caster = kept.mine end
 				end
 			else
 				ForgetWorn(guid, buff.key)
@@ -6126,14 +6171,15 @@ local function UnitHasBuff(unit, buff, guid)
 			cached.at, cached.has, cached.expires, cached.mine = now, has, expires, mine
 			cached.over = over
 			cached.duration = duration
+			cached.caster = caster
 			cached.src = src
 			cached.trustedTo = trustedTo
 		else
 			perUnit[buff.key] = { at = now, has = has, expires = expires, mine = mine, over = over, src = src,
-				trustedTo = trustedTo, duration = duration }
+				trustedTo = trustedTo, duration = duration, caster = caster }
 		end
 	end
-	return has, expires and (expires - now) or nil, mine, over, duration
+	return has, expires and (expires - now) or nil, mine, over, duration, caster
 end
 ns.UnitHasBuff = UnitHasBuff
 
@@ -7601,6 +7647,7 @@ function addon:TickBody()
 	-- The walk of your own buffs a fight's aura events left due (Favours.lua,
 	-- UNIT_AURA): one a tick however many came, and a favour filed first.
 	ns.FlushOwnScan()
+	if ns.NoteHeldTarget then ns.NoteHeldTarget(now) end
 	-- Your own auras changed since the last tick: what Automatic remembers,
 	-- in a fight and in town too (see RememberOwnBuffs), ahead of the repaint.
 	if ns.ownAurasChanged then ns.Guard("remember own buffs", ns.RememberOwnBuffs) end

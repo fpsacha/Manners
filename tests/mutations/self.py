@@ -197,7 +197,7 @@ mutate("Favours.lua",
 
 # A different spell going out taken for your buff.
 mutate("Clicks.lua",
-       "\tif not SpellIsOurs(spellId, pending.buffKey, boundToPress) then\n\t\tlocal why = L[\"|cffffffff%s|r went out instead\"]:format(SpellLabel(spellId))\n\t\tSayStillOwed(pending.name, why)\n",
+       "\tif not SpellIsOurs(spellId, pending.buffKey, boundToPress) then\n\t\tif pending.answered then return end\n\t\tlocal why = L[\"|cffffffff%s|r went out instead\"]:format(SpellLabel(spellId))\n\t\tSayStillOwed(pending.name, why)\n",
        "\tif false then\n\t\tlocal why = L[\"|cffffffff%s|r went out instead\"]:format(SpellLabel(spellId))\n\t\tSayStillOwed(pending.name, why)\n",
        "self: any spell counts as yours",
        expect="a Frostbolt was taken for your buff", script=S)
@@ -399,7 +399,7 @@ mutate("Options/Start.lua",
 # --- the other lines about a press on you ---
 
 mutate("Prompt/Paint.lua",
-       "\tif top.reason == \"self\" then\n",
+       "\tif top.reason == \"self\" and not top.cure then\n",
        "\tif false then\n",
        "self: moved-on names you like a stranger",
        expect="the moved-on line reads", script=S)

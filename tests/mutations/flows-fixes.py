@@ -159,9 +159,9 @@ mutate("Queue.lua",
 
 # Your own entry kept out of the hold, as it was: added after it.
 mutate("Queue.lua",
-       "\t\tqueue, held = HoldShoutsForPvP(queue, rejected, inRaid)\n",
+       "\t\t\tqueue, held = HoldShouts(queue, rejected, inRaid, pass == 1 and ns.ShoutFlagged or ns.ShoutFighting, pass == 1)\n",
        "\t\tif mine then table.remove(queue) end\n"
-       "\t\tqueue, held = HoldShoutsForPvP(queue, rejected, inRaid)\n"
+       "\t\t\tqueue, held = HoldShouts(queue, rejected, inRaid, pass == 1 and ns.ShoutFlagged or ns.ShoutFighting, pass == 1)\n"
        "\t\tif mine then queue[#queue + 1] = mine end\n",
        "flows-fix: your own party-wide buff over a flagged member",
        expect="flows-fix: mists: your own buff is held back while it would land on a flagged party member",
@@ -219,8 +219,8 @@ mutate("Queue.lua",
 
 # /manners debug telling you your armor waits behind a group buff held back.
 mutate("Queue.lua",
-       "\tif buff and LandsOnParty({ buff = buff, inGroup = inGroup }) and PvPRuleStands(db)\n",
-       "\tif false and buff and LandsOnParty({ buff = buff, inGroup = inGroup }) and PvPRuleStands(db)\n",
+       "\t\tif PvPRuleStands(db) and ns.ShoutFlagged() ~= nil then return nil end\n",
+       "",
        "flows-fix: debug's armor line waiting behind a held group buff",
        expect="flows-fix: mists: your armor is offered while your own Brilliance is held back for a flagged party member",
        script=S)

@@ -439,6 +439,7 @@ do
 		-- A group cast is skipped whole, and "never" lists only the person it
 		-- is aimed at (OnPostClick), which the lines say rather than leave to
 		-- a guess.
+		-- The group's one resurrection lists the person it is aimed at too.
 		local group = many
 		-- Your own buff: a right-click skips that buff alone, ctrl-right-click
 		-- all of yours (OnPostClick).
@@ -451,7 +452,7 @@ do
 		-- own name on the list takes your own buff off (Queue.lua).
 		if ns.IsNeverOffered and ns.IsNeverOffered(S.current.name) then
 			GameTooltip:AddLine(L["Shift-right-click to let this favour go."], 0.5, 0.5, 0.5)
-		elseif group then
+		elseif group or S.current.resNames then
 			GameTooltip:AddLine(L["Shift-right-click to put %s on your never-offer list."]
 				:format(S.current.short or S.current.name or "?"), 0.5, 0.5, 0.5)
 		elseif S.current.reason == "self" and S.current.cure then

@@ -74,7 +74,7 @@ mutate("Core.lua",
        "conjuregem: every kind does nothing",
        expect=EVERY, script=S)
 mutate("Core.lua",
-       "\t\t\t\t\t\t\t\t\tif ns.ReleaseRetry then ns.ReleaseRetry(ns.UnitFullName(\"player\"), spell.key) end\n",
+       "\t\t\t\t\t\t\t\t\tif ns.gemCast and ns.ReleaseRetry then ns.ReleaseRetry(ns.UnitFullName(\"player\"), spell.key) end\n",
        "",
        "conjuregem: the next kind waits out the last one's press",
        expect=EVERY, script=S)

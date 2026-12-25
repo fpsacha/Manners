@@ -24,7 +24,7 @@ mutate("Queue.lua",
 
 # The debt walk matching through the realm whatever the entry is.
 mutate("Queue.lua",
-       "\tlocal byRealm = NeverSet()[listed] == true\n",
+       "\tlocal byRealm = not other and NeverSet()[listed] == true\n",
        "\tlocal byRealm = true\n",
        "never list: a filed Anna lets go Anna-Aim's favour",
        expect="hunt33-never: listing a same-realm Anna keeps the favour",

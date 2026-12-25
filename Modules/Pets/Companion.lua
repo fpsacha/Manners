@@ -114,6 +114,7 @@ local RACE_WORDS = { road = "pet", hello = "pet", play = "pet", home = "pet", pr
 -- The emote done at it: the hunter's own, matched to the moment.
 local EMOTE = { road = "road", hello = "hello", praise = "praise", play = "play", levelup = "grown",
 	home = "anniversary", back = "missed", quest = "praise" }
+-- The room kept for the hand-back, the longest it can be.
 local BACK = "/targetlasttarget"
 local CLEARED = { "type1", "macrotext1", "spell1", "unit1", "type", "macrotext", "spell", "unit",
 	"type2", "type3", "type4", "type5" }
@@ -567,7 +568,10 @@ local function Macro(made)
 			lines[n + 2] = say .. said
 		end
 	end
-	lines[#lines + 1] = BACK
+	-- With the companion your target already, there is nothing to hand back.
+	if not (plain(UnitName("target")) == name and plain(UnitIsPlayer("target")) == false) then
+		lines[#lines + 1] = ns.Prompt.lib.HandBack()
+	end
 	return table.concat(lines, "\n"), said, source
 end
 Companion.Macro = Macro

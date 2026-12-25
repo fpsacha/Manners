@@ -54,8 +54,8 @@ mutate("Favours.lua",
        expect=N + "a list refused after a fight is asked for a while and then left alone", script=S)
 
 mutate("Favours.lua",
-       "and not ((blind or doubt) and AurasHidden()) then\n",
-       "and not (blind and AurasHidden()) then\n",
+       "\t\telseif primed and (doubt or blind) and AurasHidden() then\n",
+       "\t\telseif primed and blind and AurasHidden() then\n",
        "third-favours: an empty list is believed while the client hides your buffs",
        expect=N + "an empty list is not believed while the client says your buffs are withheld", script=S)
 

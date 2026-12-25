@@ -38,7 +38,7 @@ mutate("Core.lua",
 
 # A class with nothing to give never reaches the queue's end: its own way out.
 mutate("Queue.lua",
-       "\t\tif ns.AskWanted and ns.AskWanted() and ns.AskInto then return ns.AskInto(own and { own } or {}, own and {} or true) end\n",
+       "\t\tif ns.AskWanted and ns.AskWanted() and ns.AskInto then return ns.AskInto(own and { own } or {}, true) end\n",
        "",
        "ask: nobody asked by a class with nothing to cast",
        expect=OFF, script=S)

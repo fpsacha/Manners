@@ -109,8 +109,8 @@ mutate("Prompt/Paint.lua",
 
 # ------------------------------------------------ the list
 mutate("Prompt/Rows.lua",
-       "\t\tif row.held and type(row.heldListed) == \"number\" then last = math.max(last, row.heldListed) end\n",
-       "\t\tif row.held and S.queueAbove and type(row.heldListed) == \"number\" then last = math.max(last, row.heldListed) end\n",
+       "\t\t\tlast = math.max(last, row.heldListed)\n",
+       "\t\t\tif S.queueAbove then last = math.max(last, row.heldListed) end\n",
        "third-prompt: a blank line under the cursor costs the list its last name",
        expect="third-prompt: the list keeps everybody waiting while the cursor holds a line whose person left", script=S)
 

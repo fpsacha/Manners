@@ -876,6 +876,7 @@ ns.WindowLayout = {
 					-- {name} as the first word, for a class that says no line with a
 					-- buff: the whispered thank-you's and an ask's.
 					{ "click.thankFirstName", needs = { "click.thankWhisper", "who.ask" } },
+					{ "click.thankNameWho", needs = { "click.thankWhisper" } },
 				} },
 				{ key = "click.said", title = L["A line when I buff"], items = {
 					"click.enabled",

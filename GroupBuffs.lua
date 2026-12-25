@@ -178,7 +178,7 @@ end
 -- two hundred roster reads a scan. Nothing changes inside one call, so the
 -- first bucket's answers serve the rest, by token. Wiped at the start of every
 -- call; the prompt's hold and its press hand in none and read afresh.
-local groupMemo = { subgroup = {}, class = {}, flag = {}, level = {} }
+local groupMemo = { subgroup = {}, class = {}, flag = {}, fight = {}, level = {} }
 
 -- nil kept as an answer of its own, so "cannot tell" is not asked again.
 local NOTHING = {}
@@ -394,8 +394,9 @@ end
 -- cannot be read is no reason to (cannot tell); you are never counted, and
 -- nor is somebody the spell cannot reach (Reached), asked only of the flagged
 -- so a raid with nobody flagged pays nothing for it. `memo` is GroupCasts',
--- nil for a question asked afresh.
-local function FlaggedAmong(where, byClass, inRaid, memo)
+-- nil for a question asked afresh. `kind` and `read` ask another question of
+-- them the same way (Fighting, below).
+local function FlaggedAmong(where, byClass, inRaid, memo, kind, read)
 	local n = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
 	local tokens = inRaid and TOKENS.raid or TOKENS.party
 	-- The party's other four, or the whole raid, whose tokens hold you too.
@@ -409,7 +410,7 @@ local function FlaggedAmong(where, byClass, inRaid, memo)
 			elseif inRaid and where ~= "raid" then
 				inside = RaidSubgroup(unit, memo) == where
 			end
-			if inside and Asked(memo, "flag", unit, Flag) == true and Reached(unit) then
+			if inside and Asked(memo, kind or "flag", unit, read or Flag) == true and Reached(unit) then
 				return ns.UnitFullName(unit) or "?"
 			end
 		end
@@ -431,13 +432,32 @@ end
 -- your own subgroup -- nobody when that cannot be read, since cannot tell
 -- offers. Asked of your subgroup alone on a raid-wide client, a raider
 -- flagged in another one was left out while the shout was offered to all.
-function ns.ShoutFlagged(inRaid)
+local function ShoutLands(inRaid, kind, read)
 	if inRaid == nil then inRaid = plain(IsInRaid and IsInRaid()) == true end
-	if not inRaid then return FlaggedAmong("party", false, false) end
-	if not ns.PARTY_IS_SUBGROUP then return FlaggedAmong("raid", false, true) end
+	if not inRaid then return FlaggedAmong("party", false, false, nil, kind, read) end
+	if not ns.PARTY_IS_SUBGROUP then return FlaggedAmong("raid", false, true, nil, kind, read) end
 	local own = RaidSubgroup("player")
 	if not own then return nil end
-	return FlaggedAmong(own, false, true)
+	return FlaggedAmong(own, false, true, nil, kind, read)
+end
+function ns.ShoutFlagged(inRaid) return ShoutLands(inRaid) end
+
+-- The same for "Skip players in a fight" (Queue.lua, visit): a cast on the whole
+-- party lands on the one who is fighting too. Your target and focus are exempt,
+-- as they are there.
+local function Fighting(unit)
+	if type(_G.UnitAffectingCombat) ~= "function" then return false end
+	return plain(_G.UnitAffectingCombat(unit)) == true
+		and plain(UnitIsUnit(unit, "target")) ~= true and plain(UnitIsUnit(unit, "focus")) ~= true
+end
+function ns.ShoutFighting(inRaid) return ShoutLands(inRaid, "fight", Fighting) end
+
+-- Whether that rule stands now. Not once you are in the fight yourself, nor at
+-- the pull: the shout and the group cast are then your own fight's.
+function ns.HoldsForFight(db)
+	if db.filters.skipFighting ~= true or type(_G.UnitAffectingCombat) ~= "function" then return false end
+	return plain(_G.UnitAffectingCombat("player")) ~= true and not InCombatLockdown()
+		and not (ns.Prompt and ns.Prompt.armedForFight == true)
 end
 
 -- Core's, so "every Warrior" and {class} on the prompt spell it alike.
@@ -513,7 +533,7 @@ end
 -- this one the same way. `pvp` is Queue.lua's record of the scan while the
 -- PvP rule stands, nil while it does not; `memo` is GroupCasts' reading of
 -- the group, shared by every bucket.
-local function Build(bucket, byClass, inRaid, ownSubgroup, pvp, memo)
+local function Build(bucket, byClass, inRaid, ownSubgroup, pvp, memo, fight)
 	local anchor
 	for _, entry in ipairs(Aimable(bucket)) do
 		-- Somebody measured out of reach cannot be the target; the cast still
@@ -538,6 +558,8 @@ local function Build(bucket, byClass, inRaid, ownSubgroup, pvp, memo)
 			return nil
 		end
 	end
+	-- Somebody in a fight under "Skip players in a fight": held the same way.
+	if fight and FlaggedAmong(bucket.where, byClass, inRaid, memo, "fight", Fighting) then return nil end
 
 	if byClass then
 		local offered = {}
@@ -630,6 +652,7 @@ function ns.GroupCasts(queue, db, candidates, inRaid)
 	if next(memo.subgroup) then wipe(memo.subgroup) end
 	if next(memo.class) then wipe(memo.class) end
 	if next(memo.flag) then wipe(memo.flag) end
+	if next(memo.fight) then wipe(memo.fight) end
 	if next(memo.level) then wipe(memo.level) end
 
 	local settings = db.groupBuffs
@@ -699,6 +722,7 @@ function ns.GroupCasts(queue, db, candidates, inRaid)
 	-- The scan's PvP record while the rule stands in it (Queue.lua), which
 	-- a group cast held back for a flagged member is written into.
 	local pvp = ns.PvPRecord()
+	local fight = ns.HoldsForFight(db)
 	-- The player's own subgroup, so theirs is "your group" and not a number.
 	local ownSubgroup = inRaid and not byClass and not ns.GROUP_IS_RAID and RaidSubgroup("player", memo) or nil
 	local absorbed, made
@@ -706,7 +730,7 @@ function ns.GroupCasts(queue, db, candidates, inRaid)
 		if bucket.missing + bucket.low >= atLeast then
 			-- Not one that is another Manners user's to cast (Share.lua).
 			local group = not (ns.ShareLeavesCast and ns.ShareLeavesCast(bucket))
-				and Build(bucket, byClass, inRaid, ownSubgroup, pvp, memo)
+				and Build(bucket, byClass, inRaid, ownSubgroup, pvp, memo, fight)
 			if group then
 				absorbed = absorbed or {}
 				made = made or {}

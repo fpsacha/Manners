@@ -129,8 +129,8 @@ mutate("Requests.lua",
 # ------------------------------------------------ a paladin's (Core.lua, PickBuffFor)
 
 mutate("Core.lua",
-       "\t\t\t\t\t\tif held == false then return buff, false end\n\t\t\t\t\t\tif held == true and not over and opts.whenBuffed == \"refresh\" and remaining then\n",
-       "\t\t\t\t\t\tif held == true and not over and opts.whenBuffed == \"refresh\" and remaining then\n",
+       "\t\t\t\t\t\tif held == false then return buff, false end\n\t\t\t\t\t\t-- \"Always offer\"",
+       "\t\t\t\t\t\t-- \"Always offer\"",
        "others-buffs: a paladin's Beacon never offered ahead of his blessings",
        expect=P + "vanilla: beacon and the blessings are apart", script=S)
 
@@ -141,8 +141,8 @@ mutate("Core.lua",
        expect=P + "mists: beacon and the blessings are apart", script=S)
 
 mutate("Core.lua",
-       "\t\t\t\t\tif held == true and mine == false and not all[i].oneTarget then return nil, true end\n",
-       "\t\t\t\t\tif held == true and mine == false then return nil, true end\n",
+       "\t\t\t\t\tif caster == false and not all[i].oneTarget then return nil, true end\n",
+       "\t\t\t\t\tif caster == false then return nil, true end\n",
        "others-buffs: another paladin's Oath read as a blessing",
        expect=P + "camelot: another paladin's oathoflight is no blessing to leave alone", script=S)
 

@@ -528,7 +528,7 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunterpet: the pet's auras are read only when care could be offered", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\tlines[#lines + 1] = BACK\n",
+       "\tif not PetTargeted() then lines[#lines + 1] = ns.Prompt.lib.HandBack() end\n",
        "",
        "hunterpet: a moment leaves the pet targeted",
        expect="hunterpet: a press on a moment does the emote and is remembered", script=S)

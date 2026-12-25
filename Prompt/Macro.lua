@@ -741,6 +741,8 @@ end
 
 -- A list row silences itself the same way when it is made (Rows.lua).
 lib.SilenceOtherButtons = SilenceOtherButtons
+-- And the pets' gestures give the target back as the prompt does (Modules/Pets).
+lib.HandBack = HandBack
 
 -- The macro for one of your own items on the consumables button
 -- (Modules/MyBuffs/Supplies.lua): the prompt's own shape for it (STRATEGIES.scroll, or

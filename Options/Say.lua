@@ -29,6 +29,8 @@ THANKS_ONLY.battleThank = true
 -- And First name only, which the whispered thank-you says too: a twin of the
 -- one under the line said with a buff, a card this class has nothing on.
 THANKS_ONLY.thankFirstName = true
+-- And whose name is said, which that whisper goes by: a twin of the same kind.
+THANKS_ONLY.thankNameWho = true
 -- And My own thank-you lines, which that whisper says.
 THANKS_ONLY.thankOwn = true
 
@@ -67,7 +69,8 @@ function Page.BuildSpeechTab()
 	-- which are the old dialog's.
 	local function windowShown() return ns.OptionsWindow ~= nil and ns.OptionsWindow:IsShown() end
 	-- First name only's tooltip, on whichever card the class has it.
-	local FIRST_NAME = L["{name} says only the first word of a name, wherever Manners says one: Petra Stonewell is called Petra."]
+	local NAME_WHO = L["Whose name is said when a line has one, in whispered thank-yous too. For anybody else the line leaves it out: \"Safe travels, Anna.\" becomes \"Safe travels.\" In your own lines, put a comma before {name}; a line that cannot do without the name is not said. Friends are the ones on your friends list."]
+local FIRST_NAME = L["{name} says only the first word of a name, wherever Manners says one: Petra Stonewell is called Petra."]
 	local function inCharacter() return ns.InCharacter and ns.InCharacter.Active(SP()) end
 	-- Shown to every class: a hunter or a rogue has the /thank alone on it
 	-- (THANKS_ONLY, below).
@@ -333,6 +336,23 @@ function Page.BuildSpeechTab()
 				get = function() return SP().firstNameOnly == true end,
 				set = function(_, v) spSet({ "firstNameOnly" }, v) end,
 			},
+			-- And the switch under Say a line for whose name is said (nameWho).
+			thankNameWho = {
+				type = "select",
+				name = L["Say names of"],
+				desc = NAME_WHO,
+				order = 11.73,
+				values = {
+					all = L["Everyone"],
+					known = L["Friends and guildmates"],
+					none = L["Nobody"],
+				},
+				sorting = { "all", "known", "none" },
+				hidden = function() return HasClassBuffs() end,
+				disabled = function() return not P().thankWhisper end,
+				get = function() return SP().nameWho end,
+				set = function(_, v) spSet({ "nameWho" }, v) end,
+			},
 			-- Asked for on CurseForge by a player who keeps the game's friendly
 			-- nameplates off: a buff from somebody the game names to nobody is
 			-- thanked all the same, with the emote at nobody (Favours.lua,
@@ -461,7 +481,7 @@ function Page.BuildSpeechTab()
 			nameWho = {
 				type = "select",
 				name = L["Say names of"],
-				desc = L["Whose name is said when a line has one, in whispered thank-yous too. For anybody else the line leaves it out: \"Safe travels, Anna.\" becomes \"Safe travels.\" In your own lines, put a comma before {name}; a line that cannot do without the name is not said. Friends are the ones on your friends list."],
+				desc = NAME_WHO,
 				order = 14.31,
 				values = {
 					all = L["Everyone"],

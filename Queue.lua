@@ -844,7 +844,7 @@ do
 			if r.count < TELL_AT then r.said = nil end
 			local what = late.members and (late.key .. ns.GROUP_HOLD) or late.key
 			ns.MarkAttempted(name, what, THIS_BUFF_SECONDS, true)
-			if not late.members then HoldOff(name, late.key, now + THIS_BUFF_SECONDS) end
+			HoldOff(name, what, now + THIS_BUFF_SECONDS)
 			-- A stronger one on you ends the death's guess here too (NoteRefusal).
 			if not late.members and ns.IsPlayerName(name) and OneOf(message, BOUNCED) then ns.NoteCastSinceDeath(late.key) end
 			-- A group version on them is on everybody it reaches (SpreadBounce).
@@ -853,7 +853,7 @@ do
 			return
 		end
 		-- About the caster or the place after all: nothing about them to hold.
-		if not OneOf(message, AGAIN) then
+		if not OneOf(message, AGAIN) and (OneOf(message, OWN_STATE) or not AboutTheCaster(message)) then
 			firstRefusal[name] = nil
 			if late.again then LiftAgain(name, late.key) end
 		end
@@ -958,12 +958,13 @@ do
 		local r = newest and refusals[newest]
 		if r and r.why == nil and now - r.last <= ERROR_SECONDS and not AboutTheCaster(message) then
 			local undo = r.undo
+			local unsaid = undo and undo.at == r.last and undo.silentQuiet and OneOf(message, RECHECKED)
 			if undo and undo.at == r.last and OneOf(message, WHERE) then
 				r.undo = nil
 				r.count = r.count - 1
-				r.blockUntil, r.quietUntil = undo.blockUntil, undo.quietUntil
+				r.blockUntil, r.quietUntil = undo.blockUntil, unsaid and undo.silentQuiet or undo.quietUntil
 				if r.count < TELL_AT then r.said = nil end
-				StoodAway(newest, r, message, now, undo.hold)
+				StoodAway(newest, r, message, now, undo.hold and not unsaid)
 				ns.Trail("refused", ("the game's reason came after the refusal: %s -- where they stand, held %ds")
 					:format(tostring(lastErrorId or "an error with no id"), math.max(0, math.ceil(r.blockUntil - now))), newest)
 				-- Nor does it count towards the same buff refused twice (LateReason).
@@ -976,13 +977,15 @@ do
 				end
 				return
 			end
+			if unsaid then r.quietUntil = undo.silentQuiet end
 			r.why = message
 		elseif r and r.why == nil and now - r.last <= ERROR_SECONDS and r.undo and r.undo.at == r.last
 			and OneOf(message, OWN_STATE) then
 			-- Your own state after all: no step of theirs, as when the reason
 			-- comes first (NoteRefusal, AboutTheCaster). The line stays held.
 			r.count = r.count - 1
-			r.blockUntil, r.quietUntil = r.undo.blockUntil, r.undo.quietUntil
+			r.blockUntil = r.undo.blockUntil
+			r.quietUntil = OneOf(message, RECHECKED) and r.undo.silentQuiet or r.undo.quietUntil
 			if r.count < TELL_AT then r.said = nil end
 			r.undo = nil
 		end
@@ -1006,12 +1009,14 @@ do
 	-- the press that lands once they are back in reach would go out silent
 	-- too. The back-off stands either way. `passer` is true when the press was
 	-- offered as a passer-by (entry reason "nearby"): out of sight holds longer.
-	function ns.NoteRefusal(name, why, quietOnly, spoke, buffKey, members, passer)
+	function ns.NoteRefusal(name, why, quietOnly, spoke, buffKey, members, passer, sentAt)
 		if not name then return end
 		local now = GetTime()
-		if why == nil and lastError and now - lastErrorAt <= ERROR_SECONDS then why = lastError end
+		if why == nil and lastError and now - lastErrorAt <= ERROR_SECONDS
+			and (sentAt == nil or lastErrorAt >= sentAt) then why = lastError end
 		ns.Trail("refused", "the game refused: " .. tostring(why or "no reason given"), name)
 		local r = Record(name, now)
+		local quietWas = r.quietUntil
 		local hold = spoke ~= false or (not quietOnly and not OneOf(why, RECHECKED))
 		-- Never shortened: a quiet note must not cut the longer hold a back-off
 		-- below wrote.
@@ -1038,7 +1043,7 @@ do
 			-- And told to the walk as the wrong buff for them, not as a press to
 			-- wait out (Core.lua, Castable): a paladin's walk goes on to the
 			-- next blessing.
-			if not members then HoldOff(name, buffKey, now + THIS_BUFF_SECONDS) end
+			HoldOff(name, held, now + THIS_BUFF_SECONDS)
 			-- The game says a stronger one is on you: a death no longer leaves it guessed gone (Core.lua, GoneWithDeath), a team druid's Gift you could not see.
 			if not members and ns.IsPlayerName(name) and OneOf(why, BOUNCED) then ns.NoteCastSinceDeath(buffKey) end
 			-- And a group version on them most likely reached the rest too (SpreadBounce).
@@ -1055,7 +1060,8 @@ do
 		end
 		-- What this step is about to write, for an error line just after it
 		-- saying where they stand (NoteGameError). Only with no reason yet.
-		r.undo = why == nil and { at = now, blockUntil = r.blockUntil, quietUntil = r.quietUntil, hold = hold } or nil
+		r.undo = why == nil and { at = now, blockUntil = r.blockUntil, quietUntil = r.quietUntil, hold = hold,
+			silentQuiet = spoke == false and quietWas or nil } or nil
 		r.count = r.count + 1
 		r.why = type(why) == "string" and why or nil
 		-- What a reason arriving after this refusal acts on (LateReason): the
@@ -1098,9 +1104,11 @@ do
 		end
 	end
 
-	-- A cast on them landed: nothing the game refused before stands.
-	function ns.NoteLanded(name)
-		if name then refusals[name] = nil end
+	-- A cast on them landed: nothing the game refused before that cast (`at`)
+	-- stands; a refusal since does.
+	function ns.NoteLanded(name, at)
+		local r = name and refusals[name]
+		if r and (at == nil or r.last <= at) then refusals[name] = nil end
 	end
 
 	function ns.SpeechHeld(name, now)
@@ -1136,7 +1144,7 @@ do
 			for key, lifts in pairs(held) do
 				if lifts > now then
 					out[#out + 1] = L["%s held off for %ds more: |cffffffff%s|r -- the game refused it on them"]
-						:format(key, math.ceil(lifts - now), name)
+						:format((key:gsub(ns.GROUP_HOLD, " (group)")), math.ceil(lifts - now), name)
 				end
 			end
 		end
@@ -1358,7 +1366,10 @@ function ns.NeverOffer(name, typed)
 	local bare = typed and OwnRealmOff(name)
 	if bare then name, typed = bare, nil end
 	local already = ListedAs(name)
-	if already then return already, true end
+	if already then
+		if typed and never[already] == NEVER_FILED then never[already] = true end
+		return already, true
+	end
 	never[name] = typed and true or NEVER_FILED
 	return name, false
 end
@@ -1404,10 +1415,13 @@ function ns.PutOnNeverList(name, typed)
 	-- the player typed also the same name with the realm taken off the favour's
 	-- key -- but only when no favour is filed under exactly the typed name, which
 	-- is then the one meant.
-	local byRealm = NeverSet()[listed] == true
+	local who = CleanName(name)
+	who = typed and OwnRealmOff(who) or who
+	local other = not SameName(listed, who)
+	local byRealm = not other and NeverSet()[listed] == true
 	local viaRealm
 	for key in pairs(owed) do
-		if SameName(listed, key) then
+		if SameName(other and who or listed, key) then
 			byRealm = false
 			owed[key] = nil
 			forgiven = true
@@ -2802,8 +2816,9 @@ end
 -- group cast, each a verdict. So does a buff that lands on the whole party
 -- however it is aimed (LandsOnParty), yours included. The party is walked
 -- only when one is queued. Returns what is kept, and the flagged member's
--- name when it held anything back.
-local function HoldShoutsForPvP(queue, rejected, inRaid)
+-- name when it held anything back. `among` says who holds it back: ShoutFlagged,
+-- written down for the PvP lines (`record`), or ShoutFighting.
+local function HoldShouts(queue, rejected, inRaid, among, record)
 	local shout
 	for _, entry in ipairs(queue) do
 		if LandsOnParty(entry) then
@@ -2811,11 +2826,13 @@ local function HoldShoutsForPvP(queue, rejected, inRaid)
 			break
 		end
 	end
-	local flagged = shout and ns.ShoutFlagged(inRaid)
+	local flagged = shout and among(inRaid)
 	if not flagged then return queue end
-	local label = not inRaid and L["your party"]
-		or ns.PARTY_IS_SUBGROUP and L["your group"] or L["your raid"]
-	pvpScan.groups[#pvpScan.groups + 1] = { spell = ns.BuffName(shout), label = label, name = flagged }
+	if record then
+		local label = not inRaid and L["your party"]
+			or ns.PARTY_IS_SUBGROUP and L["your group"] or L["your raid"]
+		pvpScan.groups[#pvpScan.groups + 1] = { spell = ns.BuffName(shout), label = label, name = flagged }
+	end
 	local kept = {}
 	for _, entry in ipairs(queue) do
 		if LandsOnParty(entry) then
@@ -3162,13 +3179,17 @@ end
 -- false, since the walk stops at the first definite gap.
 local function ReadAura(buff, opts)
 	if not opts.checked then return nil end
-	local has, remaining, mine, over, seconds = UnitHasBuff(opts.unit, buff, opts.guid)
+	local has, remaining, mine, over, seconds, caster = UnitHasBuff(opts.unit, buff, opts.guid)
 	-- The game hides their buffs and our cast landed: it stands, no timer.
 	if has == nil and ns.CoveredByCast(opts.name, buff, opts.now, opts.guid) then return true, nil, true end
 	-- "Give passers-by the lowest rank": a passer-by wearing any rank of it is covered, and the lowest is refused under a stronger one.
-	if has == false and opts.lowRank and ns.ReadingSource(opts.guid, buff.key, opts.now) == "below" then return true, nil, nil, true end
-	return has, remaining, mine, over, seconds
+	if has == false and opts.lowRank and ns.ReadingSource(opts.guid, buff.key, opts.now) == "below" then return true, nil, caster, true, nil, caster end
+	return has, remaining, mine, over, seconds, caster
 end
+
+-- The one buff the last reading of a favour's giver picked (visit, `pick`), as
+-- the list the walk without a token is given.
+local LAST_PICK = {}
 
 local function NoReading()
 	return nil
@@ -3489,7 +3510,12 @@ local function Affordable(candidates, unpaid)
 			out[#out + 1] = buff
 		elseif pinned and pinned.key == buff.key then
 			-- A pin is "only ever this one": PickBuffFor swaps whatever list
-			-- it is handed for the pin, so one that is left would offer it.
+			-- it is handed for the pin, so one that is left would offer it. It is
+			-- then the only one left out that matters (RageShout).
+			if unpaid then
+				for i = #unpaid, 1, -1 do unpaid[i] = nil end
+				unpaid[1] = buff
+			end
 			return {}
 		elseif buff.oneTarget then
 			-- Not kept for a paladin's walk: a Beacon of Light is no blessing
@@ -3565,9 +3591,9 @@ function ns.SelfBuffFirst(db, now, pastResting)
 	if #mine == 0 then return nil end
 	local buff = SelfBuff(db, mine, full, now)
 	local inGroup = (plain(GetNumGroupMembers and GetNumGroupMembers()) or 0) > 0
-	if buff and LandsOnParty({ buff = buff, inGroup = inGroup }) and PvPRuleStands(db)
-		and ns.ShoutFlagged() ~= nil then
-		return nil
+	if buff and LandsOnParty({ buff = buff, inGroup = inGroup }) then
+		if PvPRuleStands(db) and ns.ShoutFlagged() ~= nil then return nil end
+		if ns.HoldsForFight(db) and ns.ShoutFighting() ~= nil then return nil end
 	end
 	return buff
 end
@@ -3933,9 +3959,11 @@ function ns.BuildQueue(watch)
 	-- so a fight, where it hands back nothing, is no walk for a class with no buff.
 	-- A fishing pole in the main hand with "Hide the prompt while I'm fishing" on:
 	-- nobody is offered, and of your own buffs only a lure for the pole.
+	-- `true` beside an entry, here and below: nobody but you, so the cursor on the
+	-- prompt does not hold somebody the whole scan turned down.
 	if ns.HiddenWhileFishing() then
 		local own = SelfEntry(db, candidates, now, neverVerdict, true, "lure")
-		if own then return { own }, {} end
+		if own then return { own }, true end
 		return {}, true
 	end
 
@@ -3950,8 +3978,8 @@ function ns.BuildQueue(watch)
 	if #candidates == 0 and not (askOnly and #askOnly > 0 and ns.RequestStanding(now)) and not curesScanned then
 		local own = SelfEntry(db, candidates, now, neverVerdict)
 		-- Somebody to ask for a buff instead (Ask.lua), behind your own.
-		if ns.AskWanted and ns.AskWanted() and ns.AskInto then return ns.AskInto(own and { own } or {}, own and {} or true) end
-		if own then return { own }, {} end
+		if ns.AskWanted and ns.AskWanted() and ns.AskInto then return ns.AskInto(own and { own } or {}, true) end
+		if own then return { own }, true end
 		return {}, true
 	end
 
@@ -3961,7 +3989,7 @@ function ns.BuildQueue(watch)
 	-- SelfEntry's to judge, as in any fight.
 	if battle == "fight" then
 		local own = SelfEntry(db, candidates, now, neverVerdict)
-		if own then return { own }, {} end
+		if own then return { own }, true end
 		return {}, true
 	end
 
@@ -4486,6 +4514,15 @@ function ns.BuildQueue(watch)
 			-- is `remaining` when there is a buff): marked on the debt, and let
 			-- go once the walk is over (LetGoCovered).
 			if remaining == true and isOwed then owed[full].covered = guid or true end
+			-- Read, and nothing to give: nor is anything once their token is gone.
+			-- Not over a pick only waiting out its last press, but where a worn
+			-- blessing is what stands in the way.
+			if isOwed and not asked and has == true then
+				local pick = owed[full].pick
+				if not pick or ns.EXCLUSIVE_BUFFS[caps.class] or not ns.IsBlocked(full, pick.key, now) then
+					owed[full].pick = false
+				end
+			end
 			-- Covered for what they asked -- somebody else answered first -- is
 			-- no reason to offer them nothing. They are walked again as if they
 			-- had not asked, through every rule the request let them past: they
@@ -4502,6 +4539,16 @@ function ns.BuildQueue(watch)
 			return
 		end
 		if not checked then has = nil end
+		-- What this reading found to give them, for when their token is gone: the
+		-- walk without one reads nobody, and would name the first buff in the
+		-- order, worn or not. A refused reading leaves an earlier pick standing.
+		if isOwed and not asked then
+			if has ~= nil then
+				owed[full].pick = buff
+			elseif owed[full].pick == false then
+				owed[full].pick = nil
+			end
+		end
 
 		-- A reading the client refused, for somebody offered on it alone: never
 		-- with "Only offer people whose buffs can be read" on, and not in the
@@ -4710,7 +4757,8 @@ function ns.BuildQueue(watch)
 			inParty = false,
 			relevantOnly = f.relevantOnly,
 			-- No aura reading either, so never rotate past what they may
-			-- already be carrying.
+			-- already be carrying; what the last one found is the debt's own
+			-- (`pick`, below).
 			whenBuffed = "skip",
 			rotate = false,
 			-- A buff held to you alone is nobody else's, a favour's included.
@@ -4773,7 +4821,15 @@ function ns.BuildQueue(watch)
 					tokenless.casterOnly = skipCasters and ns.CASTER_CLASSES[entry.class] or nil
 					tokenless.theirClass = classHeld and entry.class or nil
 					tokenless.name = full
-					local buff = ns.PickBuffFor(candidates, tokenless, NoReading)
+					local list = candidates
+					if entry.pick ~= nil then
+						list = LAST_PICK
+						list[1] = nil
+						for i = 1, #candidates do
+							if candidates[i] == entry.pick then list[1] = entry.pick break end
+						end
+					end
+					local buff = ns.PickBuffFor(list, tokenless, NoReading)
 
 					-- One buff per favour: nothing here can verify the first landed. Not a shout:
 					-- it is judged repaid on whether the press measured them in reach, and with no
@@ -4863,14 +4919,17 @@ function ns.BuildQueue(watch)
 	-- and retail so does a buff on any of you, yourself included: after you
 	-- are in. Your group buff held back, your class's own come in its place,
 	-- as they would once it was cast: they land on you alone.
-	if pvpHeld then
-		local held
-		queue, held = HoldShoutsForPvP(queue, rejected, inRaid)
-		if held and mine and LandsOnParty(mine) then
-			mine = SelfEntry(db, candidates, now, neverVerdict, true)
-			if mine then
-				queue[#queue + 1] = mine
-				rejected[mine.name] = nil
+	-- "Skip players in a fight" holds them the same way for a member in one.
+	for pass = 1, 2 do
+		if pass == 1 and pvpHeld or pass == 2 and ns.HoldsForFight(db) then
+			local held
+			queue, held = HoldShouts(queue, rejected, inRaid, pass == 1 and ns.ShoutFlagged or ns.ShoutFighting, pass == 1)
+			if held and mine and LandsOnParty(mine) then
+				mine = SelfEntry(db, candidates, now, neverVerdict, true)
+				if mine then
+					queue[#queue + 1] = mine
+					rejected[mine.name] = nil
+				end
 			end
 		end
 	end

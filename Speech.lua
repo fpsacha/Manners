@@ -844,7 +844,9 @@ do
 				choices[#choices + 1] = row
 			end
 		end
-		if #choices == 0 then return nil end
+		-- Written, and none can be said to them: the second value keeps the whisper
+		-- from saying an In character line nobody wrote in its place.
+		if #choices == 0 then return nil, true end
 		local pick = choices[math.random(#choices)]
 		if #choices > 1 and pick == lastOwnThank then
 			for _, text in ipairs(choices) do
@@ -856,7 +858,8 @@ do
 	end
 
 	function ns.ThankWhisper(seen, unit)
-		local own = ns.OwnThankLine(seen, unit)
+		local own, unsaid = ns.OwnThankLine(seen, unit)
+		if unsaid then return false end
 		if own then
 			local to = WhisperName({ name = seen.name, unit = unit,
 				targetName = not unit and seen.name or nil, guid = not unit and seen.guid or nil })

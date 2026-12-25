@@ -91,7 +91,7 @@ mutate("Buffs.lua",
 # Another class's of the kind read as nobody's, so as the paladin's own when
 # its caster has no token: Kings covered, and Might never reached.
 mutate("Core.lua",
-       "\t\t\t\tif buff.alikeIds and buff.alikeIds[id] then mine = false end\n",
+       "\t\t\t\tif buff.alikeIds and buff.alikeIds[id] then mine = false else caster = mine end\n",
        "",
        "clients-fix: another class's of the kind read as ours",
        expect="clients-fix: a Mists paladin is not offered a second +5% stats buff over Mark of the Wild from somebody unnamed",

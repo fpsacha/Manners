@@ -30,7 +30,7 @@ mutate("Queue.lua",
 
 # core-4: every favour checked against the whole list again.
 mutate("Queue.lua",
-       "\t\tif SameName(listed, key) then\n\t\t\tbyRealm = false\n",
+       "\t\tif SameName(other and who or listed, key) then\n\t\t\tbyRealm = false\n",
        "\t\tif ListedAs(key) == listed then\n\t\t\tbyRealm = false\n",
        "never-offer walks the list once per favour",
        expect="core: one name put on a long list costs one compare per favour",

@@ -300,7 +300,7 @@ mutate("GroupBuffs.lua",
 
 # A shout offered over a flagged party member.
 mutate("Queue.lua",
-       "\t\tqueue, held = HoldShoutsForPvP(queue, rejected, inRaid)\n",
+       "\t\t\tqueue, held = HoldShouts(queue, rejected, inRaid, pass == 1 and ns.ShoutFlagged or ns.ShoutFighting, pass == 1)\n",
        "",
        "pvp: shout over a flagged member",
        expect="Anna was offered a shout that would land on Bert", script=S)
@@ -308,7 +308,7 @@ mutate("Queue.lua",
 # A raid-wide shout (Mists, retail) asked of your own subgroup alone, so a
 # raider flagged in another one is shouted over.
 mutate("GroupBuffs.lua",
-       "\tif not ns.PARTY_IS_SUBGROUP then return FlaggedAmong(\"raid\", false, true) end\n",
+       "\tif not ns.PARTY_IS_SUBGROUP then return FlaggedAmong(\"raid\", false, true, nil, kind, read) end\n",
        "",
        "pvp: a raid-wide shout asks your subgroup",
        expect="though it would land on raider8 stone", script=S)
@@ -322,7 +322,7 @@ mutate("GroupBuffs.lua",
 
 # A shout for your subgroup (vanilla, Camelot) asking nobody.
 mutate("GroupBuffs.lua",
-       "\treturn FlaggedAmong(own, false, true)\n",
+       "\treturn FlaggedAmong(own, false, true, nil, kind, read)\n",
        "\treturn nil\n",
        "pvp: a subgroup shout asks nobody",
        expect="though it would land on raider3 stone", script=S)

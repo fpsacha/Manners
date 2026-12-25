@@ -1483,6 +1483,18 @@ function Courtesy.Queue(queue, rejected, now, inTown, manaHeld)
 					else
 						made, whyNot, what = Plan(each, set, unit, inGroup, st)
 					end
+					-- A spell put on them goes by the rules any buff does (Queue.lua,
+					-- visit): not on somebody flagged while you are not, nor on
+					-- somebody in a fight with that switch on, your target aside. A
+					-- trade or a portal puts none on them.
+					if made and (made.stage == "targetcast" or made.stage == "item") then
+						if ns.PvPHoldsBack(ns.PvPFlag(unit)) then
+							made, whyNot, what = nil, "flagged", nil
+						elseif db.filters.skipFighting == true and not st.pointed
+							and type(_G.UnitAffectingCombat) == "function" and plain(_G.UnitAffectingCombat(unit)) == true then
+							made, whyNot, what = nil, "fighting", nil
+						end
+					end
 					if made then
 						local buffKey = each .. ":" .. made.stage .. (made.stage == "conjure" and (":" .. made.spell) or "")
 						if ns.IsBlocked(full, buffKey, now) then
@@ -1513,6 +1525,8 @@ function Courtesy.Queue(queue, rejected, now, inTown, manaHeld)
 				end
 				if not plan then
 					st.verdict, st.detail = why or "off", detail
+					-- Turned down, so the cursor on the prompt does not hold them.
+					if (why == "flagged" or why == "fighting") and type(rejected) == "table" then rejected[full] = true end
 				else
 					-- One entry a person: theirs for a buff stays ahead when it
 					-- outranks a request, or is a group cast aimed at them.
@@ -2223,6 +2237,10 @@ function Courtesy.Lines(lines)
 				why = L["on the prompt"]
 			elseif verdict == "fight" then
 				why = L["never in a fight"]
+			elseif verdict == "flagged" then
+				why = L["they are flagged for PvP, and casting on them would flag you"]
+			elseif verdict == "fighting" then
+				why = L["they are in a fight, and Skip players in a fight is on"]
 			elseif verdict == "mana" then
 				why = L["held back while you save mana"]
 			elseif verdict == "town" then

@@ -248,7 +248,7 @@ function Prompt:MovedOn(top)
 	self:ApplyTarget(nil)
 	-- Your own buff by what it is: your name in the third person reads as
 	-- somebody else who shares it.
-	if top.reason == "self" then
+	if top.reason == "self" and not top.cure then
 		ns.addon:Print(L["the prompt has moved on to your own buff -- press again to buff yourself."])
 		return
 	end
@@ -270,6 +270,14 @@ function Prompt:MovedOn(top)
 	end
 	-- A hunter's pet's care or moment (HunterPet.lua): by what it is.
 	if top.care or top.bond then return ns.Beast.MovedOn(top) end
+	-- An ask, a resurrection, a cure or a service gives them no buff. The spell's
+	-- name for the group's resurrection, which is about more than the one it is
+	-- aimed at, and for a cure on yourself.
+	if top.ask or top.res or top.cure or top.courtesy then
+		local what = (top.resNames or top.reason == "self") and ns.EntrySpellName(top) or tostring(top.short or top.name)
+		ns.addon:Print(L["the prompt has moved on to |cffffffff%s|r -- press again."]:format(what))
+		return
+	end
 	ns.addon:Print(L["the prompt has moved on to |cffffffff%s|r -- press again to buff them."]
 		:format(tostring(top.short or top.name)))
 end

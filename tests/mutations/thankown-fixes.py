@@ -15,7 +15,7 @@ mutate("Speech.lua",
        expect="thankown-fix: two lines never repeat back to back", script=S)
 
 mutate("Speech.lua",
-       "		local own = ns.OwnThankLine(seen, unit)\n		if own then\n",
+       "		local own, unsaid = ns.OwnThankLine(seen, unit)\n		if unsaid then return false end\n		if own then\n",
        "		local own = nil\n		if own then\n",
        "thankown-fix: the player's line is never whispered",
        expect="thankown-fix: the whispered thank-you says the player's line to the giver", script=S)

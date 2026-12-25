@@ -2097,9 +2097,9 @@ mutate("Clicks.lua",
 #     its first line: no red flash, no chat line, and a tick left standing over
 #     a cast that was thrown away.
 mutate("Clicks.lua",
-       """	if not ns.pendingClick then
+       """	do
 		local late, lateKey = UnsettleLateRefusal(castGUID)
-		if late then ShowOutcome("failed", late, L["the game refused the cast"], lateKey) end
+		if late and not ns.pendingClick then ShowOutcome("failed", late, L["the game refused the cast"], lateKey) end
 	end
 """,
        "",
@@ -2220,8 +2220,8 @@ mutate("Core.lua",
 #     branch -- so the refresh mode was switched on, described in the options,
 #     and dead for the one class it is safest on.
 mutate("Core.lua",
-       "\t\t\t\t\tlocal held, remaining, mine, over, seconds = has(buff, opts)\n",
-       "\t\t\t\t\tlocal held, _, mine, over, seconds = has(buff, opts)\n",
+       "\t\t\t\t\tlocal held, remaining, mine, over, seconds, caster = has(buff, opts)\n",
+       "\t\t\t\t\tlocal held, _, mine, over, seconds, caster = has(buff, opts)\n",
        "a top-up with the timer thrown away",
        expect="was offered no top-up at all",
        script="runscenarios.py")
@@ -3441,7 +3441,7 @@ mutate("Clicks.lua",
 # The cooldown asked after the fight is: in combat the macro cannot be disarmed,
 # and a press inside the cooldown was filed against the frozen person.
 mutate("Prompt/Press.lua",
-       "\tcooldownPressAt = (not ready) and now or nil\n\tif InCombatLockdown() then\n\t\tpressStale = nil\n\t\treturn\n\tend\n",
+       "\tcooldownPressAt = (not ready) and now or nil\n\tif InCombatLockdown() then\n\t\tif not ready then ns.barHeldAt = now end\n\t\tpressStale = nil\n\t\treturn\n\tend\n",
        "\tif InCombatLockdown() then cooldownPressAt = nil pressStale = nil return end\n\tcooldownPressAt = (not ready) and now or nil\n",
        "a press in the cooldown filed during a fight",
        expect="in a fight, a press inside the cooldown is not filed",
@@ -3730,8 +3730,8 @@ mutate("Core.lua",
 # The same, three seconds later: the cache remembering that there was a
 # blessing and forgetting whose it was.
 mutate("Core.lua",
-       "\t\treturn cached.has, cached.expires and (cached.expires - now) or nil, cached.mine, cached.over, cached.duration\n",
-       "\t\treturn cached.has, cached.expires and (cached.expires - now) or nil, nil, cached.over, cached.duration\n",
+       "\t\treturn cached.has, cached.expires and (cached.expires - now) or nil, cached.mine, cached.over, cached.duration, cached.caster\n",
+       "\t\treturn cached.has, cached.expires and (cached.expires - now) or nil, nil, cached.over, cached.duration, cached.caster\n",
        "the aura cache forgetting whose blessing it was",
        expect="(a warrior with another paladin's Kings): cached: offered false",
        script="runscenarios.py")

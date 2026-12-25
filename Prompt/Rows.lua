@@ -222,11 +222,14 @@ function Prompt:HoldRows(rows)
 		if row.held then any = true end
 	end
 	if not (any and rows) then return rows end
-	local out, used, last = {}, {}, #rows
+	local out, used, last, keep = {}, {}, #rows, 0
 	-- As many lines as there were when the cursor came: a held line left blank
 	-- takes one, and somebody still waiting fell off the end of the list.
 	for _, row in ipairs(slots) do
-		if row.held and type(row.heldListed) == "number" then last = math.max(last, row.heldListed) end
+		if row.held and type(row.heldListed) == "number" then
+			last = math.max(last, row.heldListed)
+			if S.queueAbove then keep = math.max(keep, row.heldListed) end
+		end
 	end
 	for i, row in ipairs(slots) do
 		local name = row.held
@@ -251,15 +254,17 @@ function Prompt:HoldRows(rows)
 			while used[j] do j = j + 1 end
 			if rows[j] then
 				out[i], used[j] = rows[j], true
-			elseif i < last then
+			elseif i < last or i <= keep then
 				-- A gap above a held line: the line keeps its place.
 				out[i] = Blank(nil)
 			end
 		end
 	end
 	-- Trailing lines nobody filled are dropped, a gap's blank with them: a
-	-- sequence, as PaintQueue reads, no longer than it has to be.
-	while last > 0 and (out[last] == nil or (out[last].text == "" and out[last].held == nil)) do
+	-- sequence, as PaintQueue reads, no longer than it has to be. Not above the
+	-- prompt, where the lines are placed from the last one up: one line fewer
+	-- would move every other under the cursor. Those go once it leaves.
+	while last > keep and (out[last] == nil or (out[last].text == "" and out[last].held == nil)) do
 		out[last] = nil
 		last = last - 1
 	end

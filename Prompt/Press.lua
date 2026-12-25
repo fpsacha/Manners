@@ -282,6 +282,7 @@ local function OnPreClick(self, mouseButton, down)
 	-- line (range, a refusal) is looked at again until the fight ends.
 	cooldownPressAt = (not ready) and now or nil
 	if InCombatLockdown() then
+		if not ready then ns.barHeldAt = now end
 		pressStale = nil
 		return
 	end

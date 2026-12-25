@@ -26,7 +26,8 @@ local playerGUID
 -- as it would have been had the walk been made there.
 local walkAfterFight = false
 
--- How many more walks of your own buffs may be made for a fight that hid them (the list
+-- How many more walks of your own buffs may be made for a fight, or a restriction
+-- outside one, that hid them (the list
 -- refused, or a spell withheld: Forever and retail withhold both): what landed in it is
 -- looked for as it ends, and again each tick until one reading is believed
 -- (ns.FlushOwnScan). 0 with nothing missed.
@@ -893,7 +894,7 @@ do
 	-- the ring is not known to hold every cast, so nothing before it is vouched for) and
 	-- `epoch` (a zone change moves it on, which ends the waiting timers' work).
 	local cw = { casts = {}, waiting = {}, floor = 0, epoch = 0 }
-	cw.recent, cw.claims = {}, {}
+	cw.recent, cw.claims, cw.named = {}, {}, {}
 
 	-- A baseline settles on two readings that agree, and the second is asked for
 	-- on a timer rather than waited for: on a character standing still the next
@@ -957,6 +958,7 @@ do
 		wipe(cw.casts) wipe(cw.waiting) cw.floor = GetTime() cw.epoch = cw.epoch + 1
 		wipe(cw.recent)
 		wipe(cw.claims)
+		wipe(cw.named)
 		cw.since = GetTime()
 		haveLastScan = false
 		auraScanPrimed = false
@@ -1423,7 +1425,10 @@ do
 
 		-- The spell rides along for "In character" (Phrases.lua), which thanks
 		-- them by it; the newest favour's, like the class. In memory only.
+		local before = owed[seen.name]
 		owed[seen.name] = { expires = GetTime() + db.timing.reciprocateWindow, at = GetTime(),
+			-- What was last read on them stands for a second favour too (Queue.lua).
+			pick = before and before.pick,
 			guid = seen.guid, class = seen.class, pvp = seen.pvp, level = seen.level,
 			spell = type(seen.key) == "number" and seen.key or nil }
 		Remember(seen, "owed")
@@ -1819,7 +1824,8 @@ do
 		-- nameplates off). Filled where a token is read anyway: your target changing
 		-- (Core.lua, PLAYER_TARGET_CHANGED, a press's own /target among them), a
 		-- nameplate going away, and the walk at each landing. Plain values only,
-		-- keyed by GUID, else by full name. Kept RECENT_KEEP seconds, at most
+		-- keyed by GUID, else by full name. A target you keep is noted again every
+		-- few seconds (NoteHeldTarget). Kept RECENT_KEEP seconds, at most
 		-- RECENT_MAX of them; one counts as in sight for RECENT_COUNTS seconds.
 		local RECENT_KEEP, RECENT_COUNTS, RECENT_MAX = 20, 15, 40
 		local recent = cw.recent
@@ -1849,11 +1855,18 @@ do
 		-- they make a landing ambiguous as they would in sight.
 		function ns.NoteSeenPlayer(unit)
 			if type(unit) ~= "string" then return end
+			if unit == "target" then cw.held = false end
 			if plain(UnitExists(unit)) ~= true then return end
 			if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return end
 			if plain(UnitIsUnit(unit, "player")) == true then return end
 			local isPlayer = plain(UnitIsPlayer(unit))
 			if isPlayer == false then return end
+			-- A target may outlast sight (a group member's); a nameplate just taken
+			-- away is somebody who was there a moment ago, so it is not asked.
+			if unit == "target" then
+				cw.held = true
+				if plain(UnitIsVisible and UnitIsVisible(unit)) == false then return end
+			end
 			local dead = plain(UnitIsDeadOrGhost(unit))
 			local connected = plain(UnitIsConnected(unit))
 			if dead == true or connected == false then return end
@@ -1876,6 +1889,16 @@ do
 			KeepRecent(id, e, GetTime())
 		end
 
+		-- A target kept longer than the memory lasts would be forgotten the moment
+		-- it is let go. Asked every tick, and of the client only while the target is
+		-- a player (`held`) and the watch is on.
+		local HELD_EVERY, heldAt = 5, 0
+		function ns.NoteHeldTarget(now)
+			if not cw.held or not ns.castWatch.armed or now - heldAt < HELD_EVERY then return end
+			heldAt = now
+			ns.NoteSeenPlayer("target")
+		end
+
 		-- At the landing, not at the delayed decision: one player in sight whose
 		-- class can cast this rank. A token that moves in the meantime must never
 		-- change who is named. A player seen a moment ago (`recent`) whom no token
@@ -1892,6 +1915,13 @@ do
 				-- Whoever a token reaches is judged on what it says now, never on memory.
 				local seenGuid = plain(UnitGUID(unit))
 				if type(seenGuid) == "string" then walked[seenGuid] = true end
+				-- Only the group's tokens outlast sight: a member in another zone
+				-- cannot have cast it, and is not brought back from memory either.
+				if plain(UnitIsVisible and UnitIsVisible(unit)) == false then
+					local far = ns.UnitFullName(unit)
+					if type(far) == "string" then walked[far] = true end
+					return
+				end
 				if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return end
 				local class = plain(select(2, UnitClass(unit)))
 				-- Withheld class: this player might be one who gives the buff.
@@ -1985,13 +2015,30 @@ do
 			return now, db and db.timing and db.timing.scanInterval or 0.4
 		end
 
+		-- Who was just named without their message: it is about that landing, and
+		-- must not name them for the next person's. Not one replayed after a fight,
+		-- which may be minutes old.
+		cw.NoteNamed = function(seen)
+			if seen.fromMessage or walkAfterFight then return end
+			local now = GetTime()
+			for name, n in pairs(cw.named) do
+				if now - n.at > CLAIM_KEEP then cw.named[name] = nil end
+			end
+			cw.named[seen.name] = { key = seen.key, at = now }
+		end
+
+		local function Spent(claim)
+			local n = cw.named[claim.sender]
+			return n ~= nil and SameBuff(n.key, claim.spell) and math.abs(claim.at - n.at) <= CLAIM_KEEP
+		end
+
 		local function ClaimFor(seen, landed)
 			local now, found = GetTime(), nil
 			for i = #claims, 1, -1 do
 				local claim = claims[i]
 				if now - claim.at > CLAIM_KEEP then
 					table.remove(claims, i)
-				elseif not claim.used and SameBuff(claim.spell, seen.key)
+				elseif not claim.used and not Spent(claim) and SameBuff(claim.spell, seen.key)
 					and math.abs(claim.at - landed) <= CLAIM_KEEP then
 					if found and found.sender ~= claim.sender then return "ambiguous" end
 					found = claim
@@ -2074,6 +2121,7 @@ do
 			local claim = { spell = spell, sender = sender, at = now }
 			claims[#claims + 1] = claim
 			if #claims > 24 then table.remove(claims, 1) end
+			if Spent(claim) then return true end
 			for i = 1, #cw.waiting do
 				local seen = cw.waiting[i]
 				if not seen.decided and math.abs(now - seen.landedAt) <= CLAIM_KEEP
@@ -2248,6 +2296,7 @@ do
 					return
 				end
 				CopyCaster(caster, seen)
+			cw.NoteNamed(seen)
 				hit.used = true
 				-- The same cast heard under another token (one person, one buff, the same
 				-- moment) is spent with it, even with every id withheld: one cast names one
@@ -2498,6 +2547,12 @@ do
 	-- TellLedger tells this first. Only a favour left owed moves on.
 	function ns.FavourFate(event, name, arg)
 		local last = ns.lastFavour
+		if event == "Refused" then
+			if last and last.fate == "returned" and last.name == name and arg and last.endedAt >= arg then
+				last.fate, last.endedAt = "owed", nil
+			end
+			return
+		end
 		if not last or last.fate ~= "owed" or type(name) ~= "string" or last.name ~= name then return end
 		if event == "Settled" and arg then
 			last.fate = "returned"
@@ -2764,11 +2819,15 @@ do
 
 		-- A fight that hides what is on you hides a favour with it: marked, so the walk
 		-- is made again once it is over (ns.FlushOwnScan), not at the next change to your
-		-- own buffs, which may be minutes off. Settled by a reading out of the fight that
-		-- is believed, and by nothing left to read (you died in it).
+		-- own buffs, which may be minutes off. So is one refused out of a fight while the
+		-- client says auras are withheld (the fight's last moment, a keystone's pauses):
+		-- what that finds is owed, and not thanked, as after a fight. Settled by a reading
+		-- out of the fight that is believed, and by nothing left to read (you died in it).
 		if InCombatLockdown() then
 			if doubt or blind then missedInFight = MISSED_TRIES end
-		elseif primed and (not doubt or doubt == "empty") and not ((blind or doubt) and AurasHidden()) then
+		elseif primed and (doubt or blind) and AurasHidden() then
+			missedInFight = MISSED_TRIES
+		elseif primed and (not doubt or doubt == "empty") then
 			missedInFight = 0
 		end
 
@@ -2835,6 +2894,7 @@ do
 						-- then the debt is the log's, and the /thank still this one's.
 						if seen and seen.key == key and seen.name and not seen.filed then
 							seen.filed = true
+							cw.NoteNamed(seen)
 							NoteFavour(seen, ClaimFavour(seen.name, key))
 						elseif seen and seen.key == key and seen.unseen and not seen.filed then
 							-- Plainly nobody behind it: no debt and no line, and a

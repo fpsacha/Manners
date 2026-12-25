@@ -302,7 +302,7 @@ local function PruneSettled(now)
 			-- game refused on this person before is over. Not at the settle
 			-- itself: SENT is the client sending, and the refusal that repeats
 			-- comes after it.
-			if record.landed then ns.NoteLanded(record.name) end
+			if record.landed then ns.NoteLanded(record.name, record.at) end
 		end
 	end
 end
@@ -496,6 +496,7 @@ end
 local function SettleSelf(pending, spellId, castGUID, boundToPress)
 	ns.pendingClick = nil
 	if not SpellIsOurs(spellId, pending.buffKey, boundToPress) then
+		if pending.answered then return end
 		local why = L["|cffffffff%s|r went out instead"]:format(SpellLabel(spellId))
 		SayStillOwed(pending.name, why)
 		RewindClick(pending)
@@ -814,6 +815,10 @@ local function SettlePendingClick(landedOn, spellId, castGUID, boundToPress)
 	end
 
 	if why then
+		if pending.answered and not ours then
+			ns.pendingClick = nil
+			return
+		end
 		SayStillOwed(pending.name, why)
 		RewindClick(pending)
 		-- The macro's line thanked them for a buff that went elsewhere or never
@@ -981,7 +986,7 @@ local function UnsettleLateRefusal(castGUID)
 	-- This is the refusal that repeats for somebody the game will never let
 	-- you buff (beta.8): every press settles on SENT and comes back here.
 	ns.NoteRefusal(settled.name, nil, nil, settled.spoke, settled.buffKey,
-		settled.group and settled.group.members, settled.passer)
+		settled.group and settled.group.members, settled.passer, settled.at)
 	SayStillOwed(settled.name, L["the game refused the cast after sending it"])
 	return settled.name, settled.buffKey
 end
@@ -1433,12 +1438,12 @@ function addon:UNIT_SPELLCAST_FAILED(_, unit, castGUID, spellId)
 	SyncSweep()
 	spellId = plain(spellId)
 	castGUID = plain(castGUID)
-	-- The server refusing a cast the client already reported sending. Only
-	-- with no record parked: a parked one is UI_ERROR_MESSAGE's to answer. This
-	-- event names the cast, which is why only it may undo a settle.
-	if not ns.pendingClick then
+	-- The server refusing a cast the client already reported sending. The guid
+	-- names that cast, so a press parked since is not at risk: it stays
+	-- UI_ERROR_MESSAGE's to answer, and the panel goes on speaking of it.
+	do
 		local late, lateKey = UnsettleLateRefusal(castGUID)
-		if late then ShowOutcome("failed", late, L["the game refused the cast"], lateKey) end
+		if late and not ns.pendingClick then ShowOutcome("failed", late, L["the game refused the cast"], lateKey) end
 	end
 	-- A scroll's cast failing after the settle's window: nothing was used up
 	-- either. By the guid alone, as a refusal is: the same scroll pressed
@@ -1447,7 +1452,8 @@ function addon:UNIT_SPELLCAST_FAILED(_, unit, castGUID, spellId)
 		local stopped, stoppedKey = ScrollCastStopped(castGUID, nil, L["the game refused the cast"])
 		if stopped then ShowOutcome("failed", stopped, L["the game refused the cast"], stoppedKey) end
 	end
-	-- Not the refusal of a bar press the cooldown held back (UI_ERROR_MESSAGE,
+	-- Not the refusal of a bar press, or one on the prompt in a fight, that the
+	-- cooldown held back (UI_ERROR_MESSAGE,
 	-- below): nothing was filed for it, and the press before it may have landed.
 	-- Nor another spell's: back in your own rotation while the cooldown runs,
 	-- its keys fail too, and none of that is the press's. By the name the macro
@@ -1474,7 +1480,8 @@ function addon:UI_ERROR_MESSAGE(_, errorType, message)
 	if type(id) ~= "string" then id = nil end
 	if message == nil and id and type(plain(_G[id])) == "string" then message = plain(_G[id]) end
 	TrailAfterPress("UI_ERROR_MESSAGE", ("type %s (%s), id %s"):format(tostring(errorType), kinds, tostring(id)))
-	-- A bar press the cooldown held back (Press.lua, OnBarClick) still sends
+	-- A bar press the cooldown held back (Press.lua, OnBarClick), or one on the
+	-- prompt in a fight (OnPreClick), still sends
 	-- its /cast, which the game refuses in the same frame. That refusal is
 	-- about a press nothing was filed for: not a reason to doubt the press
 	-- before it, not the reason for the next refusal, and not "after our cast".
@@ -1626,7 +1633,7 @@ do
 	-- the slot ("" for nobody; nil while nothing has been armed yet). shown:
 	-- what was last handed to the client. set: which of the two calls the
 	-- client may hold something from.
-	local slot = { index = nil, want = nil, shown = nil, spell = true, item = true }
+	local slot = { index = nil, want = nil, shown = nil, spell = true, item = true, given = false, ours = nil }
 
 	local function Want(entry)
 		if not (entry and entry.buff) then return "" end
@@ -1643,7 +1650,19 @@ do
 		if slot.want == nil or slot.want == slot.shown or InCombatLockdown() then return end
 		if slot.index == nil then slot.index = safecall(_G.GetMacroIndexByName, MACRO_NAME) or 0 end
 		if slot.index == 0 then return end
+		slot.ours = ns.BarMacroIndex(true) > 0
+		if not slot.ours then
+			slot.shown = slot.want
+			if slot.given then
+				slot.given = false
+				if type(_G.SetMacroSpell) == "function" then pcall(_G.SetMacroSpell, slot.index, "") end
+				if type(_G.SetMacroItem) == "function" then pcall(_G.SetMacroItem, slot.index, "") end
+				slot.spell, slot.item = false, false
+			end
+			return
+		end
 		local kind, value = slot.want:match("^(%a+):(.*)$")
+		if kind then slot.given = true end
 		local setSpell, setItem = _G.SetMacroSpell, _G.SetMacroItem
 		-- The kind that is not wanted is cleared when the client may hold it.
 		if kind ~= "spell" and slot.spell and type(setSpell) == "function" then
@@ -1706,6 +1725,10 @@ do
 		-- answers with it reads back as what was written, and is left there.
 		-- Guarded: the look makes client calls, and this is an event.
 		if ns.SyncMacroBody then ns.Guard("bar macro", LookAgain) end
+		if index > 0 and slot.ours ~= nil and (ns.BarMacroIndex(true) > 0) ~= slot.ours then
+			slot.shown = nil
+			Settle()
+		end
 	end
 end
 
