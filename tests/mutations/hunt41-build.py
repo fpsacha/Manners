@@ -11,14 +11,6 @@ mutate('Core.lua',
        expect='hunt41-build: a favour waits while the ', script=S)
 
 mutate('Queue.lua',
-       ('\t\t\t\tif not pick or ns.EXCLUSIVE_BUFFS[caps.class] or not ns.IsBlocked(full, pick.key, now) then\n'
-        '\t\t\t\t\towed[full].pick = false\n'
-        '\t\t\t\tend\n'),
-       "",
-       'hunt41-build: a debt never says there was nothing to give',
-       expect='hunt41-decide: vanilla: your own Kings, unticked, is not replaced once their token is gone', script=S)
-
-mutate('Queue.lua',
        ('\t\t\t\t\tif entry.pick ~= nil then\n'),
        ('\t\t\t\t\tif false then\n'),
        'hunt41-build: the fallback names the first buff, worn or not',

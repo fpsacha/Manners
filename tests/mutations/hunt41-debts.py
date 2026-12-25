@@ -29,8 +29,8 @@ mutate('Queue.lua',
        expect='hunt41-debts: a typed name covers the namesake though the prompt filed that spelling', script=S)
 
 mutate('Queue.lua',
-       ('\t\t\tHoldOff(name, held, now + THIS_BUFF_SECONDS)\n'),
-       ('\t\t\tif not members then HoldOff(name, held, now + THIS_BUFF_SECONDS) end\n'),
+       ('\t\t\tHoldOff(name, what, now + THIS_BUFF_SECONDS)\n'),
+       ('\t\t\tif not late.members then HoldOff(name, what, now + THIS_BUFF_SECONDS) end\n'),
        'hunt41-debts: a held group version is not on the list',
        expect='hunt41-debts: a group version the game refused can be offered again from Home', script=S)
 

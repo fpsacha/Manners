@@ -4,6 +4,14 @@
 
 S = "runscenarios.py"
 
+mutate('Queue.lua',
+       ('\t\t\t\tif not pick or ns.EXCLUSIVE_BUFFS[caps.class] or not ns.IsBlocked(full, pick.key, now) then\n'
+        '\t\t\t\t\towed[full].pick = false\n'
+        '\t\t\t\tend\n'),
+       "",
+       'hunt41-decide: a debt never says there was nothing to give',
+       expect='hunt41-decide: vanilla: your own Kings, unticked, is not replaced once their token is gone', script=S)
+
 mutate('Core.lua',
        ('alikeIds[id] then mine = false else caster = mine end'),
        ('alikeIds[id] then mine = false caster = false else caster = mine end'),
