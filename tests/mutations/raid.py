@@ -380,7 +380,7 @@ mutate("Prompt/Press.lua",
 
 # The page shows the slider to a warrior.
 mutate("Options/When.lua",
-       "\t\treturn (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not HasClassBuffs()\n",
+       "\t\treturn (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not (HasClassBuffs() or ns.HelpsOthers())\n",
        "\t\treturn not HasClassBuffs()\n",
        "mana floor on a warrior's page",
        expect="the mana floor is on a warrior's page",

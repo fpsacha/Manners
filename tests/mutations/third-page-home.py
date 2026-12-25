@@ -204,7 +204,7 @@ mutate("Share.lua",
        "third-page-home: of two with as many the last by name is said",
        expect=NUMBER, script=S)
 mutate(LAUNCHER,
-       "\tif kind == \"placeheld\" or kind == \"teamhidden\" then\n",
+       "\tif kind == \"placeheld\" or kind == \"shortheld\" or kind == \"teamhidden\" then\n",
        "\tif kind == \"placeheld\" then\n",
        "third-page-home: in a match Diagnostics keeps quiet about the mana being saved",
        expect=TEAM, script=S)

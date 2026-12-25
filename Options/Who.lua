@@ -536,6 +536,8 @@ local function Reaches()
 		or ns.Courtesy ~= nil and ns.Courtesy.Active ~= nil and ns.Courtesy.Active() == true
 end
 local STILL_READ = {
+	quietInTowns = ns.HelpsOthers, quietInTownsWhere = ns.HelpsOthers, quietInInstances = ns.HelpsOthers,
+	quietTargets = ns.HelpsOthers, restingOnly = Cures,
 	neverHeader = Reaches, neverNote = Reaches, neverAdd = Reaches, neverPaste = Reaches,
 	neverPick = Reaches, neverRemove = Reaches, neverClear = Reaches, skipMuted = Reaches,
 	skipHeader = Helps, skipPvP = Helps, skipGuilds = Helps, skipFighting = Cures, requireInRange = Cures,
@@ -1746,7 +1748,10 @@ function Page.BuildWhoTab()
 				-- back), which leaves it nobody to narrow to. Not while it is ticked: it
 				-- still leaves passers-by alone out in the world, and must come off. Nor
 				-- with that rule for cities or for inns alone, the other half being left.
-				disabled = function() return not S().strangers or Page.TownsQuiet() end,
+				disabled = function()
+					-- A passer-by's cure keeps to it too, with a switch of its own.
+					return not (S().strangers or S().curesStrangers) or Page.TownsQuiet()
+				end,
 				get = fGet,
 				set = fSet,
 			},

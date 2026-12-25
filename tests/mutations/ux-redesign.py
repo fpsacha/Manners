@@ -95,8 +95,8 @@ mutate("Options/Start.lua",
        "ux-redesign: both chat switches can be on",
        expect="ux-redesign: the chat switch greys while all Manners lines are hidden", script=S)
 
-mutate("Options/Who.lua", "disabled = function() return not S().strangers or Page.TownsQuiet() end,",
-       "disabled = function() return not S().strangers end,",
+mutate("Options/Who.lua", "return not (S().strangers or S().curesStrangers) or Page.TownsQuiet()",
+       "return not (S().strangers or S().curesStrangers)",
        "ux-redesign: Only in cities and inns live under Offer nothing in cities and inns",
        expect="ux-redesign: Only in cities and inns greys under Offer nothing", script=S)
 

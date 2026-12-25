@@ -239,6 +239,21 @@ local function PlaceHeldLine(now)
 end
 ns.PlaceHeldLine = PlaceHeldLine
 
+-- Hold back short buffs in cities and inns, where every buff in hand is a short one: nobody
+-- but a target or focus is offered. Nil where one of them lasts longer.
+local function ShortHeldLine()
+	local f = ns.db.profile.filters
+	if f.quietShortInTowns ~= true or ns.Resting() ~= true then return nil end
+	local limit, castable = (tonumber(f.quietShortMinutes) or 15) * 60, ns.CastableBuffs()
+	for _, buff in ipairs(castable) do
+		local seconds = ns.BuffSeconds(buff)
+		if not (seconds and seconds > 0 and seconds <= limit) then return nil end
+	end
+	if #castable == 0 then return nil end
+	return L["Nothing is offered %s but to your target or focus: %s (%s)."]:format(PLACE_WORDS.both,
+		Gold(L["Hold back short buffs in cities and inns"]), Page.TabOf("who.quietShortInTowns") or "")
+end
+
 -- Out in the world with Only in cities and inns on: passers-by are left alone,
 -- the group still watched. Only while passers-by could be offered at all.
 local function PassersHeld(now)
@@ -318,7 +333,7 @@ end
 --
 -- An eighth, `kind`, names the branch the line came from -- off, unlocked,
 -- snoozed, otherwatch, ownoff, mounted, fishing, crafting, ownwatch, askwatch, noclass, nothing, blocked,
--- unlearned, placeheld, teamhidden, mana, shared, passersheld, plates, watching -- so the options
+-- unlearned, nosources, placeheld, shortheld, teamhidden, mana, shared, passersheld, plates, watching -- so the options
 -- window's status strip can show only the states
 -- that keep the prompt from doing what the player expects. The tooltip and
 -- the menu ignore it.
@@ -424,6 +439,13 @@ local function LauncherState()
 			return false, L["Kept away while you craft: %s (%s)."]
 				:format(L["Hide the prompt while I'm crafting"], Page.TabOf("when.hideCrafting") or ""), 1, 0.82, 0, true, nil, "crafting"
 		end
+		-- A shaman's cures and resurrections are held back by the place and the floor,
+		-- and with "Nothing" under it the floor holds his own buffs too.
+		local work = OtherWork()
+		local place = work and PlaceHeldLine()
+		if place then return true, place, 1, 0.82, 0, true, nil, "placeheld" end
+		local mana = (work or ns.ManaFloorKeeps() == "none") and SavingManaLine()
+		if mana then return true, mana, 1, 0.82, 0, true, nil, "mana" end
 		if ownOnly then return true, L["Watching your own buffs."], 0.4, 0.9, 0.4, nil, nil, "ownwatch" end
 		return true, L["Watching your own buffs; nothing is offered to anybody else: %s."]
 			:format(ns.NothingToCast()), 0.4, 0.9, 0.4, true, nil, "ownwatch"
@@ -459,12 +481,19 @@ local function LauncherState()
 		return false, L["Kept away while you craft: %s (%s)."]
 			:format(L["Hide the prompt while I'm crafting"], Page.TabOf("when.hideCrafting") or ""), 1, 0.82, 0, true, nil, "crafting"
 	end
+	-- Every kind of person switched off, as People's red line says.
+	if HasClassBuffs() and Page.NoSources() and not OtherWork() and not (ns.AskLive and ns.AskLive()) then
+		return false, L["Offering to: %s."]:format(L["nobody"]) .. " " .. Page.RefTo(L["Offer my buff to"], "who.owed"),
+			1, 0.5, 0.5, true, nil, "nosources"
+	end
 	-- A place rule holding everybody back (Queue.lua, ns.PlaceHold), then the
 	-- mana floor: amber, and still watching, since your target or focus and
 	-- your own buffs can still come up. Named with the switch and its tab, so
 	-- "Watching" in green does not promise what the rule turns down.
 	local place = PlaceHeldLine()
 	if place then return true, place, 1, 0.82, 0, true, nil, "placeheld" end
+	local short = ShortHeldLine()
+	if short then return true, short, 1, 0.82, 0, true, nil, "shortheld" end
 	local team = TeamHiddenLine()
 	if team then return true, team, 1, 0.82, 0, true, nil, "teamhidden" end
 	local mana = SavingManaLine()
@@ -509,7 +538,7 @@ function Page.HoldLines()
 	-- The launcher's line names the first; a place rule, or a match that hides
 	-- the team's buffs, and the mana floor can both hold at once, and then the
 	-- floor is said too.
-	if kind == "placeheld" or kind == "teamhidden" then
+	if kind == "placeheld" or kind == "shortheld" or kind == "teamhidden" then
 		local mana = SavingManaLine()
 		if mana then out[#out + 1] = mana end
 	end
@@ -737,6 +766,8 @@ local function SkipFromMenu(entry)
 	else
 		ns.BlockPerson(entry.name, ns.SkipSeconds())
 	end
+	-- A target refreshment rests as long as after a right-press (Press.lua).
+	if ns.Courtesy and ns.Courtesy.Skipped then ns.Courtesy.Skipped(entry.name) end
 	-- A group cast is skipped whole, as a right-press on it is.
 	if ns.SkipGroupCast then ns.SkipGroupCast(entry) end
 	local showing = ns.Prompt.Showing and ns.Prompt:Showing()

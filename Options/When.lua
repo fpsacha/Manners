@@ -28,7 +28,7 @@ function Page.BuildWhenTab()
 	-- (a hunter, a shaman), whose prompt is for its own buffs alone.
 	local function noManaBar()
 		local class = ns.caps and ns.caps.class
-		return (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not HasClassBuffs()
+		return (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not (HasClassBuffs() or ns.HelpsOthers())
 	end
 	-- In the window, whose slider says Off itself, nothing is drawn under a floor
 	-- that is off; the old dialog has the choice greyed and the note.
@@ -216,7 +216,7 @@ function Page.BuildWhenTab()
 				order = 14.2,
 				width = "full",
 				-- About other people, which a class with nothing for them has none of.
-				hidden = function() return not HasClassBuffs() end,
+				hidden = function() return not (HasClassBuffs() or ns.HelpsOthers()) end,
 				get = function() return ns.db.profile.battle.team ~= true end,
 				set = function(_, value)
 					ns.db.profile.battle.team = value ~= true

@@ -14,7 +14,7 @@ local C = UI.C
 -- are among them: a prompt that stays empty in a city is the one a player without
 -- a key has no other way to ask about.
 local STRIP_KINDS = { off = true, broken = true, unlocked = true, snoozed = true, ownoff = true, blocked = true, mounted = true,
-	plates = true, placeheld = true, teamhidden = true, mana = true }
+	plates = true, placeheld = true, shortheld = true, nosources = true, teamhidden = true, mana = true }
 
 -- The friendly nameplates off (the launcher's `plates`): the strip carries
 -- the same button as Start here and Who to buff, which say it themselves with

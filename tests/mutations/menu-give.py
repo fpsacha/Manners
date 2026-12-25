@@ -91,8 +91,8 @@ mutate(DIAG, "\t\t\t\treturn ns.OwnPick(family) == \"off\" and path or \"who.own
 mutate(DIAG, "\t\tif not api:CanToggleModule(\"mybuffs\") then return nil end\n", "",
        "menu-give: in a fight a Turn on that does nothing", expect=OWNOFF, script=S)
 
-mutate(SHARED, "\telseif kind == \"blocked\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", nil\n",
-       "\telseif kind == \"blocked\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", L[\"Your settings are kept.\"]\n",
+mutate(SHARED, "\telseif kind == \"blocked\" or kind == \"nosources\" or kind == \"shortheld\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", nil\n",
+       "\telseif kind == \"blocked\" or kind == \"nosources\" or kind == \"shortheld\" or kind == \"teamhidden\" then\n\t\taction, hint = \"fix\", L[\"Your settings are kept.\"]\n",
        "menu-give: every buff off and Home's card says the settings are kept", expect=BLOCKED, script=S)
 
 mutate("Modules/Services/Options.lua", "\tsection.simpleOpen = section.fold\n", "",

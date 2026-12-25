@@ -460,7 +460,7 @@ end
 
 -- The launcher still watches under these three, for a target and your own buffs,
 -- but they are why nobody else is on the prompt.
-local HOLDS = { placeheld = true, teamhidden = true, mana = true }
+local HOLDS = { placeheld = true, shortheld = true, teamhidden = true, mana = true }
 -- What the launcher watches for whoever is about: with nobody on the prompt the
 -- card says that nobody needs anything. The other watching states say what
 -- they watch for themselves.
@@ -515,7 +515,7 @@ function Page.PromptNow()
 		action, hint = "resume", L["Your settings are kept."]
 	elseif kind == "unlocked" then
 		action, hint = "lock", nil
-	elseif kind == "blocked" or kind == "teamhidden" then
+	elseif kind == "blocked" or kind == "nosources" or kind == "shortheld" or kind == "teamhidden" then
 		action, hint = "fix", nil
 	elseif kind == "ownoff" then
 		action, hint = "fix", Page.FixLine(kind, L["Your settings are kept."])

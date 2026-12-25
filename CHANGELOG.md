@@ -26,6 +26,8 @@
 - **Greater Blessings:** a class member far away wearing your other blessing no longer holds one back.
 - **Moving the prompt:** a place typed past the edge of the screen no longer throws the combat cards about, and a profile that changes in the middle of a move is left locked.
 - **Water and food for somebody:** both are conjured when both are asked for, and so are a healthstone and a Soulstone.
+- **Shamans on WoW Forever and monks on retail** are shown the rules on *When I hold back* that hold back their cures and resurrections.
+- **Why the prompt is empty:** Home, Diagnostics and the minimap button now say so when *Hold back short buffs in cities and inns* holds everything, or when every kind of person is switched off.
 - **A hunter's moment with the pet** leaves your target as it was.
 - **My own thank-you lines:** when none of your lines fits, nothing is whispered, instead of an In character line. *Say names of* has a control for classes with no buff to give.
 

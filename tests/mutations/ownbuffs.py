@@ -746,7 +746,7 @@ mutate("Options/When.lua",
        expect="When to offer is hidden from a hunter", script=S)
 
 mutate("Options/When.lua",
-       "\t\treturn (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not HasClassBuffs()\n",
+       "\t\treturn (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not (HasClassBuffs() or ns.HelpsOthers())\n",
        "\t\treturn (class ~= nil and ns.MANA_CLASSES[class] ~= true)\n",
        "own: a hunter shown the mana floor",
        expect="manaFloor is shown to a hunter", script=S)

@@ -2489,6 +2489,15 @@ do
 	end
 end
 
+-- What a class with no buff for anybody else still does for them: the rules of
+-- When I hold back stop these, so its pages show the rules (Options/Who.lua,
+-- STILL_READ; Options/When.lua).
+function ns.HelpsOthers()
+	return (ns.Resurrect ~= nil and ns.Resurrect.Has() and true)
+		or (ns.ClassHasCures ~= nil and ns.ClassHasCures() == true)
+		or (ns.Courtesy ~= nil and ns.Courtesy.Active ~= nil and ns.Courtesy.Active() == true)
+end
+
 -- While the mana floor is holding back offers nobody asked for: the floor, and
 -- the share of your mana at which the group comes back. nil when it is not
 -- (off, a class with no mana bar, or a client that hides your mana and no spell to
@@ -2496,6 +2505,11 @@ end
 -- MANA_MARGIN past it.
 function ns.SavingMana()
 	local db = addon.db and addon.db.profile
+	-- A hunter's pages have no floor (another character's, on a shared profile).
+	if caps.hasClassBuffs ~= true and not ns.HelpsOthers() then
+		sweep.saving = nil
+		return nil
+	end
 	local floor = db and db.filters and db.filters.manaFloor
 	if type(floor) ~= "number" or floor <= 0 then
 		sweep.saving = nil

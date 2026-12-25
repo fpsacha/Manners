@@ -104,7 +104,10 @@ mutate("Options/Who.lua",
        "\t\t\t\t-- back), which leaves it nobody to narrow to. Not while it is ticked: it\n"
        "\t\t\t\t-- still leaves passers-by alone out in the world, and must come off. Nor\n"
        "\t\t\t\t-- with that rule for cities or for inns alone, the other half being left.\n"
-       "\t\t\t\tdisabled = function() return not S().strangers or Page.TownsQuiet() end,\n",
+       "\t\t\t\tdisabled = function()\n"
+       "\t\t\t\t\t-- A passer-by's cure keeps to it too, with a switch of its own.\n"
+       "\t\t\t\t\treturn not (S().strangers or S().curesStrangers) or Page.TownsQuiet()\n"
+       "\t\t\t\tend,\n",
        "\t\t\t\torder = 13.3,\n"
        "\t\t\t\twidth = \"full\",\n"
        "\t\t\t\thidden = OnlyReachesGroup,\n",

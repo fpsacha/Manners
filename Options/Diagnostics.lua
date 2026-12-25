@@ -506,12 +506,14 @@ local function StopOf(kind)
 			or L["Your own buffs are switched off"], L["All switched off"] },
 		unlearned = { 2, "warn", L["Nothing learned to cast yet"], L["None learned yet"] },
 		blocked = { 2, "bad", L["Nothing will be offered"], L["All switched off"] },
+		nosources = { 2, "bad", L["Nothing will be offered"], L["All switched off"] },
 		noclass = { 2, "warn", L["Nothing to give"], L["Nothing to give"] },
 		nothing = { 2, "warn", L["Nothing to cast"], L["Nothing to cast"] },
 		mounted = { 3, "warn", L["Kept away while you are mounted"], L["Mounted"] },
 		fishing = { 3, "warn", L["Kept away while you fish"], L["Fishing"] },
 		crafting = { 3, "warn", L["Kept away while you craft"], L["Crafting"] },
 		placeheld = { 3, "warn", L["Holding back here"], L["Held here"] },
+		shortheld = { 3, "warn", L["Holding back here"], L["Held here"] },
 		teamhidden = { 3, "warn", L["Holding back here"], L["Held here"] },
 		mana = { 3, "warn", L["Saving mana"], L["Saving mana"] },
 		passersheld = { 4, "warn", L["Watching your group only"], L["Group only"] },
@@ -628,6 +630,10 @@ local function FixOf(kind)
 		local place = ns.PlaceHold and ns.PlaceHold()
 		return Setting(place == "battle" and "when.battleTeam" or place == "instances" and "who.quietInInstances"
 			or "who.quietInTowns")
+	elseif kind == "nosources" then
+		return Setting("who.owed")
+	elseif kind == "shortheld" then
+		return Setting("who.quietShortInTowns")
 	elseif kind == "teamhidden" then
 		return Setting("when.verifiedOnly")
 	elseif kind == "ownresting" then
