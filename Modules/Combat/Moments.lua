@@ -2260,7 +2260,7 @@ local function RegisterFight()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then
-			health = health or slot.needs.lowhealth or slot.needs.friendlowhealth
+			health = health or slot.needs.lowhealth or slot.needs.friendlowhealth or slot.needs.healthabove
 			groupHealth = groupHealth or slot.needs.partylowhealth
 		end
 	end
@@ -2740,7 +2740,9 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 			local slot = slots[n]
 			if slot and slot.armed then slot.flip = event == "UNIT_SPELLCAST_INTERRUPTIBLE" end
 		end
-		return JudgeAll("interruptible")
+		-- And looked at again: whoever walks into range, or out, is told by no event.
+		JudgeAll("interruptible")
+		return Schedule()
 	elseif event == "UNIT_SPELLCAST_FAILED" then
 		return JudgeAll("casting")
 	end

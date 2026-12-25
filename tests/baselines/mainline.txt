@@ -575,6 +575,22 @@ hunt33-settings: the buff order travels in a settings string: SKIPPED -- the ord
 ## hunt39-press.lua
 hunt39-press: the spoken line gets the room the shorter hand-back leaves: the line that fits exactly (target false) was left out: /target Anna Aim / /cast [help] Arcane Intellect / /cleartarget
 hunt39-press: the spoken line gets the room the shorter hand-back leaves: the line that fits exactly (target true) was left out: /target Anna Aim / /cast [help] Arcane Intellect / /targetlasttarget
+## hunt41-group.lua
+hunt41-group: X 300 typed for the buff prompt moves no combat card: SKIPPED -- both interrupts were not learned
+hunt41-group: X 5000 typed for the buff prompt moves no combat card: SKIPPED -- both interrupts were not learned
+hunt41-group: a dungeon shared with a user who offers there (yes): Dain, in Bert's share, is offered to both
+hunt41-group: a profile changed after a move comes back locked: SKIPPED -- both interrupts were not learned
+hunt41-group: a profile changed during a move comes back locked: SKIPPED -- both interrupts were not learned
+hunt41-group: one mage casts for the raid (nobody far off): the mage whose it is to cast is offered no group cast
+hunt41-group: one mage casts for the raid (one raider out of reach): the mage whose it is to cast is offered no group cast
+## hunt41-opts.lua
+hunt41-opts: a floor a class is not shown does not hold its own buffs back (a hunter): SKIPPED -- his own buff is not offered
+## hunt41-thank.lua
+hunt41-thank: Ask me before thanking offers no thank that a press cannot send, names said to all: SKIPPED -- no thank is offered
+hunt41-thank: ask now with the prompt ready does not say nobody here has the buff: SKIPPED -- she is not found: Your next press of the prompt asks Anna for Power Word: Fortitude.
+hunt41-thank: the priest you target is the one asked, with another already on the prompt: SKIPPED -- Anna is not asked to begin with
+hunt41-thank: the priest you target is the one asked, with another already on the prompt: you target Bram, and the prompt asks Bram
+hunt41-thank: the priest you target is the one asked: you target Bram, and the prompt asks Bram
 ## hunt5-core.lua
 core: a long Cyrillic name and surname is a person: a 49-byte name and surname was not a name: \208\144\208\187\208\181\208\186\209\129\208\176\208\189\208\180\209\128\208\184\208\189\208\176
 core: a long Cyrillic name and surname is a person: a 98-byte name was let through

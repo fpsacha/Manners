@@ -2158,7 +2158,7 @@ What only the live game can say about them:
 was never offered Might or Wisdom beside a third party's Kings where the aura
 names nobody as its caster, as Forever is noted to do (see "Written against the
 mock" below), since nobody named counted as yours. Once the client has named you
-on somebody else (`ns.namesYourCasts`, Core.lua's aura read, per session), an
+on somebody else (`ns.namesYourCasts`, Core.lua's aura read, kept for the account per client build), an
 aura naming nobody, and not hidden, is another paladin's. Read on Forever
 1.60.1.70862: your own cast on another player says `caster=player` (`/manners
 look target`). What a third party's says with nobody near them to name has not

@@ -83,6 +83,18 @@ Three more from the second pass of the same day:
 - **Read a tooltip against the code it describes**, number by number, and a greyed control
   against the code that obeys its setting: greyed is a promise that it changes nothing.
 
+And from 25 December (hunt 41), on code that had been audited four days before:
+
+- **Look where no test looks.** `tools/mutants.py` breaks the code at random and `tools/coverage.py` lists what never
+  runs. Its list overcounts (a fault is tried on 24 scenario files at most), but it says where a reviewer should start.
+- **Three hands a finding:** one finds it, another tries to refute it and has to leave a red scenario, a third asks whether
+  the real client can be there and whether it is on purpose.
+- **Two fixes can undo each other.** One kept a debt, another forgot what it was for, and a third threw in a raid off
+  Forever. Only a reviewer handed the whole diff saw any of it: do that before the merge, every time.
+- **A random game that fails is the checker's fault more often than the addon's** (about 20 of 23): shrink it, find the
+  setting, and teach `tests/fuzz_check.lua` the rule. Seeds with `seed % 7 == 3` play a client that sometimes says nothing.
+- **Run reviewers a few at a time.** Fourteen at once met a usage limit together and all were lost.
+
 ## Fix only what the case proves
 
 Before each edit:

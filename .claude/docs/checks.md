@@ -171,6 +171,7 @@ Quick helpers for working in a worktree (`tools/README.md` has the details):
   with `--minimize`, which prints a quoted `--play '<steps>'` line. 10,000 runs
   of 200 steps found no addon fault at 1.7.4 beyond one the reviewer caught; run
   it after any change to the queue, the aura or event handlers, or the macro.
+  `fuzz.yml` plays 1,200 new seeds on every client each night (a branch `fuzz-*` plays 5,600).
 - Edit nothing under `tests/` or the addon while `check.py` or `selftest.py`
   runs: each scenario process keeps a compiled copy of every file, and a change
   mid-run fails the step with "changed during the run" while still printing

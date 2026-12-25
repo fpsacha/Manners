@@ -8,10 +8,14 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*22 December 2026. Latest release: v1.17.0 (22 December), on GitHub, CurseForge and Wago and in the game folder.*
+*25 December 2026. Latest release: v1.17.0 (22 December), on GitHub, CurseForge and Wago and in the game folder.*
 
-- **In flight:** nothing. The "fix everything" pass (about 700 changes) went out as 1.17.0. The mutations its
-  Selftest missed (run 51220247948) are aimed again, and Forever's tables are read at 1.60.1.71619. `hand-drawn` is his own look: never touch it.
+- **In flight:** nothing. On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
+  with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Not released yet: 1.17.0 has the
+  hunters' error (a hidden caster compared, Forever and retail), so do not let it wait. `hand-drawn` is his own look: never touch it.
+- **Seen by hunt 41 and left:** dead code in `Modules/Combat/MomentsSense.lua` and `Moments.lua` (the out-of-fight drink, and
+  a ward card told by the spell being cast, whose table went with the 1.11.40 rollback): no row on any client reaches it. Mark
+  of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
   a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client
   does; du stays in what is said to another player or a pet.
