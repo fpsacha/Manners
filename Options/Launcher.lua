@@ -493,7 +493,13 @@ local function LauncherState()
 	local place = PlaceHeldLine()
 	if place then return true, place, 1, 0.82, 0, true, nil, "placeheld" end
 	local short = ShortHeldLine()
-	if short then return true, short, 1, 0.82, 0, true, nil, "shortheld" end
+	if short then
+		-- A cure, a resurrection and a service are no short buffs, and still come up.
+		if OtherWork() then
+			short = L["No buff of yours to offer, but the prompt still comes up for what else you do here: a resurrection, a cure or a service."]
+		end
+		return true, short, 1, 0.82, 0, true, nil, "shortheld"
+	end
 	local team = TeamHiddenLine()
 	if team then return true, team, 1, 0.82, 0, true, nil, "teamhidden" end
 	local mana = SavingManaLine()

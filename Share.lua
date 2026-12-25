@@ -157,11 +157,15 @@ local function Payload()
 		-- Able to cast it now, the reagent in the bags (GroupBuffs.lua): a `+`
 		-- names you the group's caster on every side.
 		local ready = ns.GroupStocked and ns.GroupStocked(db, castable)
+		-- Nor a short one while those are held back in cities and inns (Queue.lua, townShort).
+		local f = db.filters
+		local short = f.quietShortInTowns == true and ns.Resting() == true and (tonumber(f.quietShortMinutes) or 15) * 60 or nil
 		for _, buff in ipairs(castable) do
 			-- Nor one held to yourself (Offer to: Only me): said here, the others
 			-- of your class would leave you a share that never gets it.
 			if (not pinned or pinned.key == buff.key) and not buff.oneTarget
-				and not (db.buff.meOnly and db.buff.meOnly[buff.key]) then
+				and not (db.buff.meOnly and db.buff.meOnly[buff.key])
+				and not (short and (ns.BuffSeconds(buff) or 0) > 0 and ns.BuffSeconds(buff) <= short) then
 				me.keys[buff.key] = (ready and ready[buff.key]) and "group" or "single"
 			end
 		end
@@ -893,7 +897,8 @@ function ns.ShareHoldsSelf(entry, queue, now)
 	if next(users) == nil or not me.name then return false end
 	local buff = entry and entry.reason == "self" and not entry.groupCast and not entry.cure and entry.buff or nil
 	if buff and (buff.selfCast or buff.own or buff.alone) then buff = nil end
-	own.name, own.now = me.name, now
+	-- The unit is asked its reach and its subgroup once it has waited (ShareHolds).
+	own.name, own.unit, own.now = me.name, "player", now
 	return ns.ShareHolds(own, buff, nil, nil, nil, queue)
 end
 

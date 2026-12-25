@@ -4866,7 +4866,18 @@ function ns.BuildQueue(watch)
 					tokenless.casterOnly = skipCasters and ns.CASTER_CLASSES[entry.class] or nil
 					tokenless.theirClass = classHeld and entry.class or nil
 					tokenless.name = full
-					local buff = PickUnread(candidates, entry.pick, tokenless)
+					-- What they asked for by name goes back first, by a request's
+					-- rules, as where a token shows them (visit).
+					local buff
+					local wished = ns.EXCLUSIVE_BUFFS[caps.class] and ns.NamedUnseen(full, candidates, now)
+					if wished then
+						tokenless.asked, tokenless.relevantOnly = true, false
+						tokenless.meOnly, tokenless.groupHeld, tokenless.tanksOnly = nil, nil, nil
+						buff = PickUnread(wished, nil, tokenless)
+						tokenless.asked, tokenless.relevantOnly = nil, f.relevantOnly
+						tokenless.meOnly, tokenless.groupHeld, tokenless.tanksOnly = meHeld, db.buff.groupHeld, tanksHeld
+					end
+					buff = buff or PickUnread(candidates, entry.pick, tokenless)
 
 					-- One buff per favour: nothing here can verify the first landed. Not a shout:
 					-- it is judged repaid on whether the press measured them in reach, and with no

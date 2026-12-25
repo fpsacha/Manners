@@ -10,7 +10,8 @@ local C = UI.C
 -- The strip says the launcher's state line only for these: the states that
 -- keep the prompt from doing what the player expects. Start here and Who to
 -- buff say the rest in full. A place rule holding everybody back, a match that
--- hides the team's buffs and the mana floor (`placeheld`, `teamhidden`, `mana`)
+-- hides the team's buffs and the mana floor (`placeheld`, `shortheld`,
+-- `teamhidden`, `mana`), and every kind of person switched off (`nosources`),
 -- are among them: a prompt that stays empty in a city is the one a player without
 -- a key has no other way to ask about.
 local STRIP_KINDS = { off = true, broken = true, unlocked = true, snoozed = true, ownoff = true, blocked = true, mounted = true,

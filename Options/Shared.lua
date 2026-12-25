@@ -458,7 +458,7 @@ local function IconOf(entry)
 	return 135932
 end
 
--- The launcher still watches under these three, for a target and your own buffs,
+-- The launcher still watches under these, for a target and your own buffs,
 -- but they are why nobody else is on the prompt.
 local HOLDS = { placeheld = true, shortheld = true, teamhidden = true, mana = true }
 -- What the launcher watches for whoever is about: with nobody on the prompt the

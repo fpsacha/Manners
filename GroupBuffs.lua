@@ -322,8 +322,8 @@ local function ClassSafe(class, key, offered, inRaid)
 			and plain(select(2, UnitClass(unit))) == class then
 			local name = ns.UnitFullName(unit)
 			if not (name and offered[name]) and CarriesAnother(unit, key, mine) and Reached(unit) then return false end
-			if bowl and not (name and offered[name]) and ByFishBowl(unit) then return false end
-			if own and ns.CampHolds(unit, own) then return false end
+			if bowl and not (name and offered[name]) and ByFishBowl(unit) and Reached(unit) then return false end
+			if own and ns.CampHolds(unit, own) and Reached(unit) then return false end
 		end
 	end
 	-- You, when it is your own class: the Greater Blessing lands on the

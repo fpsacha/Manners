@@ -485,6 +485,8 @@ local function ArrowKey(box, key)
 	if key ~= "UP" and key ~= "DOWN" then return end
 	Nudge(row, key == "UP" and 1 or -1)
 	box:SetText(NumberText(row, Number(Bind().Value(row.item))))
+	-- What the box holds now, for Untouched: the number it began with may be typed again.
+	row.given = box:GetText()
 end
 
 local function Arrow(row, step, file)

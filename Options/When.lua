@@ -25,7 +25,8 @@ function Page.BuildWhenTab()
 	-- under it go together. An unknown class (before the probe) shows both.
 	-- The floor keeps mana back from other people, and the favours are other
 	-- people's too: neither means anything to a class with nothing for them
-	-- (a hunter, a shaman), whose prompt is for its own buffs alone.
+	-- (a hunter), whose prompt is for its own buffs alone. A cure, a resurrection or a
+	-- service is something for them (ns.HelpsOthers: Forever's shaman, retail's monk).
 	local function noManaBar()
 		local class = ns.caps and ns.caps.class
 		return (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not (HasClassBuffs() or ns.HelpsOthers())

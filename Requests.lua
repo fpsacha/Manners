@@ -932,6 +932,21 @@ do
 		return false
 	end
 
+	-- What of `candidates` somebody no token reaches asked for by name, or nil: for a
+	-- favour owed by a class whose buffs replace one another (Queue.lua).
+	function ns.NamedUnseen(full, candidates, now)
+		if #requests == 0 then return nil end
+		local pool
+		for _, buff in ipairs(candidates) do
+			local standing, byName = ns.StillAsked(full, buff.key, now)
+			if standing and byName then
+				pool = pool or {}
+				pool[#pool + 1] = buff
+			end
+		end
+		return pool
+	end
+
 	-- When somebody asked for what a press is about to give them, for the press's
 	-- own record (Prompt/Press.lua): the settle answers the request before anybody
 	-- is told of it. Only while a module listens for the settle.
@@ -964,6 +979,7 @@ do
 				-- "buff pls" never asked for it (AskedFor), and named here it
 				-- would be a request by name, which takes yours off the tank
 				-- or off whoever wears it.
+				local answers = request.keys == ASK.ANY or buffKey ~= nil and request.keys[buffKey] == true
 				if buffKey and request.keys == ASK.ANY then
 					-- The remaining keys record progress. None was asked for by name.
 					request.generic = true
@@ -974,8 +990,9 @@ do
 				end
 				if buffKey then request.keys[buffKey] = nil end
 				-- A class whose buffs replace one another has answered with the first: the
-				-- others it may stand for would each take the last one off again.
-				local given = buffKey and ns.EXCLUSIVE_BUFFS[ns.PlayerClass()]
+				-- others it may stand for would each take the last one off again. Not by one
+				-- they did not ask for, pressed as the request came: that one still stands.
+				local given = answers and buffKey and ns.EXCLUSIVE_BUFFS[ns.PlayerClass()]
 					and ns.FindBuff(ns.PlayerClass(), buffKey)
 				if given and not given.oneTarget then
 					for _, buff in ipairs(ns.GetClassBuffs(ns.PlayerClass()) or {}) do

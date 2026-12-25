@@ -51,7 +51,7 @@ mutate("Options/Who.lua",
 # (buff.neverFishBowl).
 
 mutate("GroupBuffs.lua",
-       "\t\t\tif bowl and not (name and offered[name]) and ByFishBowl(unit) then return false end\n",
+       "\t\t\tif bowl and not (name and offered[name]) and ByFishBowl(unit) and Reached(unit) then return false end\n",
        "",
        "fishbowl: a Greater Blessing of Kings over a member by a Fish Bowl",
        expect="fishbowl: on, no Greater Blessing of Kings for a class with somebody by a Fish Bowl", script=S)
