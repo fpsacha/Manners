@@ -5,11 +5,25 @@ name: Coverage
 # to look for a missing scenario. Read it with
 #
 #   gh run download <id> --dir DIR && python tools/coverage.py --merge DIR
+#
+# With a sample asked for (or on a branch mutants-*), it then breaks the addon in
+# that many places of its own choosing and says which no scenario noticed
+# (tools/mutants.py):
+#
+#   gh run download <id> --dir DIR --pattern 'mutants-*'
+#   python tools/mutants.py --show DIR/*/mutants.json
 
 on:
   workflow_dispatch:
+    inputs:
+      sample:
+        description: 'How many made-up faults to try as well (0: none)'
+        default: '0'
+      seed:
+        description: 'Which of them'
+        default: '41'
   push:
-    branches: ['coverage-*']
+    branches: ['coverage-*', 'mutants-*']
 
 concurrency:
   group: coverage-${{ github.ref }}
@@ -38,7 +52,47 @@ jobs:
       - name: Part ${{ matrix.part }} of 17
         run: python tools/coverage.py --part ${{ matrix.part }}/17 --out coverage --jobs 3
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-${{ matrix.part }}
           path: coverage
+
+  mutants:
+    needs: part
+    if: startsWith(github.ref_name, 'mutants-') || (inputs.sample != '' && inputs.sample != '0')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 17
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements-selftest.txt
+
+      - run: pip install -r .github/requirements-selftest.txt
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: coverage-*
+          path: cover
+
+      - name: Part ${{ matrix.part }} of 17
+        env:
+          SAMPLE: ${{ inputs.sample || '4000' }}
+          SEED: ${{ inputs.seed || '41' }}
+        run: >-
+          python tools/mutants.py --cover cover --sample "$SAMPLE" --seed "$SEED"
+          --part ${{ matrix.part }}/17 --jobs 4 --out mutants.json
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mutants-${{ matrix.part }}
+          path: mutants.json
