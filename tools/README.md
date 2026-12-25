@@ -1652,6 +1652,50 @@ allocations carry over. The crowd itself is in `profile_scan.lua`. To compare
 against an older version, `git archive` it into a scratch folder, copy both
 `profile_scan` files into its `tools/`, and run it there.
 
+## coverage.py
+
+Which of the addon's lines no scenario ever runs. `tests/runscenarios.py
+--coverage OUT.json` watches every function until each of its lines has run once
+(about seven times slower than without) and writes the lines left; this runs the
+suite a piece at a time that way, a share of `scenarios.lua` or one topic file,
+and adds the answers up: a line is left only if no piece reached it. What counts
+as a line comes from the compiled bytecode (`lua51_limits.py`), so a comment or
+the inside of a long table is none.
+
+```
+python tools/coverage.py --file ask.lua --file asked.lua --only Ask.lua
+python tools/coverage.py --merge DIR                       # what a run kept, file by file
+python tools/coverage.py --merge DIR --lines Queue.lua     # the lines, with their text
+python tools/coverage.py --merge DIR --who Queue.lua:4084  # the pieces that run a line
+```
+
+The whole suite is some three hours of one core, so GitHub does it, in 17 parts:
+`gh workflow run coverage.yml --ref <branch>` (or push a branch `coverage-*`), then
+`gh run download <id> --dir DIR --pattern 'coverage-*'`.
+
+A line that runs is not a line that is checked; that is the self-test's question,
+and the next tool's.
+
+## mutants.py
+
+Breaks the addon in small ways nobody chose, on lines some scenario runs, and says
+which no scenario noticed. `tests/mutations/` puts back the faults somebody thought
+of; this looks for the checks nobody missed yet: one part of a condition that stops
+counting, `<` for `<=`, a call or a write to a field left out, `true` for `false`.
+
+```
+python tools/mutants.py --cover DIR --sites                        # how many places there are
+python tools/mutants.py --cover DIR --sample 40 --files Queue.lua --jobs 2
+python tools/mutants.py --show mutants.json                        # the ones that got by
+```
+
+`DIR` is what `coverage.py` kept, for the same revision. Each fault is judged by the
+scenario files that run its line, the likeliest first, 24 files or 150 seconds at
+most, so "unnoticed" means by those. One that got by is a missing check, a line that
+does nothing, or a change that makes no difference: a reader has to tell which, and
+nothing here fails a build. `coverage.yml` does a sample of them on GitHub (its
+`sample` input, or a branch `mutants-*`).
+
 ## perf_probe.py
 
 How many protected calls a scan makes, where from, and what they cost. Written

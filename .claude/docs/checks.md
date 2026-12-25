@@ -158,6 +158,10 @@ Quick helpers for working in a worktree (`tools/README.md` has the details):
   `tools/audit_saved_boxes.py` and `tools/legacy_lines.py` the In character
   phrase box across releases and languages; `tools/audit_i18n_*.py` lead lists
   for translators (formats, widths, gender, terms, references).
+- `python tools/coverage.py --merge DIR`: the addon's lines no scenario runs, and
+  `python tools/mutants.py --show FILE`: faults made up at random that no scenario
+  noticed. Both run on GitHub (`coverage.yml`, or a branch `coverage-*` / `mutants-*`);
+  neither fails a build. Use them to find where a check is missing.
 - `python tools/fuzz.py --quick --jobs 2`: a seeded random game (rosters, auras,
   deaths, fights, chat, presses, withheld values, settings, reloads) played on
   every client with invariants checked after each step: 24 seeds x 5 clients x
