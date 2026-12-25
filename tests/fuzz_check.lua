@@ -554,6 +554,7 @@ function X.checkComplete(W, queue, standing)
 					or (f.minLevel > 1 and p.level < f.minLevel)
 					or listed(db, name)
 					or (not p.grouped and p.ignored)
+					or (not p.grouped and not pointed and (f.skipNearbyClasses or {})[p.class])
 					or (not p.grouped and not pointed and f.skipHigherPassers == true
 						and p.level > W.me.level + (tonumber(f.higherPassersBy) or 0))
 					or (standing and (p.pvp or p.ffa))
@@ -796,7 +797,8 @@ local function checkAsk(W, e, i, queue)
 	end
 	if e.reason ~= "ask" then return fail(W, "queue", e.name .. "'s ask has the reason " .. tostring(e.reason)) end
 	if Mock.inCombat then return fail(W, "forbidden", e.name .. " is asked for a buff in a fight") end
-	if (W.inInstance == "pvp" or W.inInstance == "arena") and (Mock.now - (W.instanceAt or -100)) > 2 then
+	-- Not where the client now and then says nothing, of where you are too.
+	if not W.flaky and (W.inInstance == "pvp" or W.inInstance == "arena") and (Mock.now - (W.instanceAt or -100)) > 2 then
 		return fail(W, "forbidden", e.name .. " is asked for a buff in a battleground or an arena")
 	end
 	if i ~= #queue and not askNow(ns) then
@@ -979,17 +981,19 @@ function X.checkQueue(W, queue)
 			and reason ~= "self" and reason ~= "asked" then
 			return fail(W, "forbidden", ("%s offered %s, which is held to you alone"):format(e.name, buff.key))
 		end
+		-- Your own target is offered it all the same with Also offer to my target.
+		local toTarget = reason == "target" and (db.buff.toTarget or {})[buff.key] == true
 		-- Held to the tanks of the group: the fuzz world gives nobody a tank role,
 		-- so no group member but one who asked.
 		if not buff.own and buff.tankChoice and db.buff.tanksOnly and db.buff.tanksOnly[buff.key]
-			and e.inGroup and reason ~= "asked" and reason ~= "self" then
+			and e.inGroup and reason ~= "asked" and reason ~= "self" and not toTarget then
 			return fail(W, "forbidden", ("%s, in the group and no tank, offered %s, which is held to tanks"):format(e.name, buff.key))
 		end
 		-- And nobody outside the group either, a favour's giver included, unless
 		-- the choice is the looser one (Tanks, and anyone outside my group).
 		if not buff.own and buff.tankChoice and db.buff.tanksOnly and db.buff.tanksOnly[buff.key]
 			and not (db.buff.tanksOutside and db.buff.tanksOutside[buff.key])
-			and not e.inGroup and reason ~= "asked" and reason ~= "self" then
+			and not e.inGroup and reason ~= "asked" and reason ~= "self" and not toTarget then
 			return fail(W, "forbidden", ("%s, outside the group, offered %s, which is held to the group's tanks"):format(e.name, buff.key))
 		end
 		-- One for one target at a time (Buffs.lua, oneTarget) goes to your group
