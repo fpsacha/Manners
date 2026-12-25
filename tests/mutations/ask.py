@@ -144,8 +144,8 @@ mutate("Ask.lua",
        expect=NEVER, script=S)
 
 mutate("Ask.lua",
-       "\tif type(fighting) == \"function\" and plain(fighting(unit)) ~= false then return nil end\n",
-       "",
+       "\tif type(fighting) == \"function\" and plain(fighting(unit)) ~= false then\n",
+       "\tif false then\n",
        "ask: somebody in a fight asked",
        expect=NEVER, script=S)
 

@@ -19,6 +19,8 @@
 - **Refused casts:** each is judged by its own reason, never by the last person's.
 - **Never offer** on somebody from another realm lets go their favour, not that of the player of the same name on yours.
 - **Services** (Water Walking, Slow Fall, Soulstones) are held back for somebody flagged for PvP, and *Skip players in a fight* covers them and group casts too.
+- **People who ask a paladin:** "buff pls" is answered with one blessing, not a second over the first, and somebody you owe who asks for Might by name gets Might.
+- **Ask people for a buff I'm missing:** somebody you target is the one asked, and *Ask for my missing buffs now* says so when the prompt is snoozed, unlocked or off.
 - **Sharing a group with another Manners user:** no more second group cast because one far-off member waited, a share is no longer kept where your place rules offer nobody anything, and switching it on in a standing group works at once.
 - **Greater Blessings:** a class member far away wearing your other blessing no longer holds one back.
 - **Moving the prompt:** a place typed past the edge of the screen no longer throws the combat cards about, and a profile that changes in the middle of a move is left locked.

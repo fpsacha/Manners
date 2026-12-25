@@ -952,6 +952,7 @@ end
 -- Start a snooze of `minutes`, replacing any snooze already running rather
 -- than adding to it: "snooze 5" means five minutes from now.
 function ns.StartSnooze(minutes)
+	if ns.Ask and ns.Ask.ForgetNear then ns.Ask.ForgetNear() end
 	if minutes == ns.SNOOZE_SESSION then
 		snoozeUntil = math.huge
 		ns.Guard("snooze", ns.Prompt.Refresh, ns.Prompt)

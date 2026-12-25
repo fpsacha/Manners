@@ -101,6 +101,7 @@ local function ItemChannels(item, p)
 	if item.seen.byName and p.thankUnseen ~= true then return false, false, false end
 	local emote = item.emote == true and p.thankEmote == true
 	local whisper = item.whisper == true and p.thankWhisper == true
+		and ns.CanThankWhisper(item.seen, ns.UnitFor(item.seen.name, item.seen.unit))
 	return emote, whisper, emote or whisper
 end
 

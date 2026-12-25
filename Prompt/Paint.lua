@@ -423,15 +423,16 @@ end
 
 -- Whether the shout is on you by a plain read: true when a rank of it is found,
 -- false when the read is plain and finds none, nil when the client withholds the
--- read (secret) or has none. Asked straight, no pcall, on the held repaint.
+-- read (secret, or refused with an error) or has none. Protected, as every read of a
+-- restricted aura is; only a held shout asks.
 local function ShoutOnMe(buff)
 	local auras = _G.C_UnitAuras
 	local read = type(auras) == "table" and auras.GetUnitAuraBySpellID or nil
 	if type(read) ~= "function" then return nil end
 	local isSecret = _G.issecretvalue
 	for _, id in ipairs(buff.ranks or {}) do
-		local aura = read("player", id)
-		if isSecret and isSecret(aura) then return nil end
+		local ok, aura = pcall(read, "player", id)
+		if not ok or (isSecret and isSecret(aura)) then return nil end
 		if type(aura) == "table" then return true end
 	end
 	return false

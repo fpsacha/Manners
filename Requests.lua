@@ -973,6 +973,15 @@ do
 					end
 				end
 				if buffKey then request.keys[buffKey] = nil end
+				-- A class whose buffs replace one another has answered with the first: the
+				-- others it may stand for would each take the last one off again.
+				local given = buffKey and ns.EXCLUSIVE_BUFFS[ns.PlayerClass()]
+					and ns.FindBuff(ns.PlayerClass(), buffKey)
+				if given and not given.oneTarget then
+					for _, buff in ipairs(ns.GetClassBuffs(ns.PlayerClass()) or {}) do
+						if not buff.oneTarget then request.keys[buff.key] = nil end
+					end
+				end
 				if not buffKey or next(request.keys) == nil then table.remove(requests, i) end
 			end
 		end

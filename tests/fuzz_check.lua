@@ -554,12 +554,14 @@ function X.checkComplete(W, queue, standing)
 					or (f.minLevel > 1 and p.level < f.minLevel)
 					or listed(db, name)
 					or (not p.grouped and p.ignored)
+					or (not p.grouped and not pointed and f.skipHigherPassers == true
+						and p.level > W.me.level + (tonumber(f.higherPassersBy) or 0))
 					or (standing and (p.pvp or p.ffa))
 					or ns.IsBlocked(name, nil, now)
 				if p.grouped then
 					skip = skip or not src.group
 				else
-					skip = skip or not src.strangers or (f.proximity ~= "cast" and not pointed)
+					skip = skip or not src.strangers or ((f.proximity ~= "cast" or f.passersPicked == true) and not pointed)
 				end
 				if f.requireInRange and not (p.visible and p.yards <= 30) then skip = true end
 				if not skip then
@@ -611,7 +613,8 @@ function X.checkComplete(W, queue, standing)
 						and f.whenBuffed ~= "always" and e.inGroup and e.known == false
 						and now - back.at < 110 then
 						W.stats.cmpRevived = (W.stats.cmpRevived or 0) + 1
-						if e.sweep == nil then
+						-- Your target is ahead of everybody as it is (Queue.lua, visit).
+						if e.sweep == nil and e.reason ~= "target" then
 							return fail(W, "revived", ("%s was raised %d seconds ago in the group and is not put first"):format(
 								name, now - back.at))
 						end
@@ -658,6 +661,8 @@ function X.checkComplete(W, queue, standing)
 				-- is not offered, nor one that is off until it is switched on.
 				or (buff.lowLevel and p.level + 10 < buff.lowLevel)
 				or ns.OptedOut(buff, db.buff)
+				-- Nor one a cast of yours gave them, while the game hides what they wear.
+				or ns.CoveredByCast(name, buff, now, p.guid)
 				-- A buff no longer learned (a respec, a spellbook change) cannot be cast.
 				or not ns.IsBuffKnown(buff)
 			if not skip then

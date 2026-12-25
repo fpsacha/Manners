@@ -4502,7 +4502,22 @@ function ns.BuildQueue(watch)
 			opts.casterOnly, opts.sameClass, opts.level = nil, false, nil
 			opts.isTank, opts.class = nil, nil
 		end
-		local buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(asked or candidates, opts, ReadAura)
+		local buff, has, remaining, seconds, lead, leadKind
+		-- Somebody owed who asked for a blessing by name: the favour goes back with that
+		-- one, under a request's rules, since a second would take the first off again.
+		-- Buffs that stack come one after the other, the favour's first.
+		if isOwed and not unasked and ns.EXCLUSIVE_BUFFS[caps.class] then
+			local wished, byName = ns.AskedFor(unit, full, now, candidates, askOnly)
+			if wished and byName then
+				local relevant, tanks, mine, group = opts.relevantOnly, opts.tanksOnly, opts.meOnly, opts.groupHeld
+				opts.asked, opts.relevantOnly, opts.tanksOnly, opts.meOnly, opts.groupHeld = true, false, nil, nil, nil
+				buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(wished, opts, ReadAura)
+				opts.asked, opts.relevantOnly, opts.tanksOnly, opts.meOnly, opts.groupHeld = false, relevant, tanks, mine, group
+			end
+		end
+		if not buff then
+			buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(asked or candidates, opts, ReadAura)
+		end
 		-- In another Manners user's share of the group for that buff (Share.lua):
 		-- theirs to offer, unless you picked this one out. What is offered is
 		-- another of yours that is in your own share, and nothing with none.

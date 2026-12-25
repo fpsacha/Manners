@@ -857,6 +857,15 @@ do
 		return pick
 	end
 
+	-- Whether any line can be said to them: false where every one of the player's
+	-- own needs a name, a class or a spell that cannot be said.
+	function ns.CanThankWhisper(seen, unit)
+		local last = lastOwnThank
+		local _, unsaid = ns.OwnThankLine(seen, unit)
+		lastOwnThank = last
+		return not unsaid
+	end
+
 	function ns.ThankWhisper(seen, unit)
 		local own, unsaid = ns.OwnThankLine(seen, unit)
 		if unsaid then return false end

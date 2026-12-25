@@ -6649,6 +6649,10 @@ local LIMITS = {
 	{ "prompt", "queueRows", 1, 5 },
 	{ "filters", "selfLead", 0, 10 },
 	{ "supplies", "size", 24, 80 },
+	{ "moments", "cardSize", 75, 200 },
+	{ "moments", "health", 5, 90 },
+	{ "moments", "mana", 5, 90 },
+	{ "moments", "perLine", 0, 16 },
 	-- One, for a group version that costs nothing and lasts longer (GitHub
 	-- issue 150: Forever's Reagent Economy); five is a whole party.
 	{ "groupBuffs", "atLeast", 1, 5 },
@@ -7296,6 +7300,13 @@ function ns.ClampSettings()
 		local d = ns.defaults.profile.prompt
 		p.point, p.relPoint, p.x, p.y = d.point, d.relPoint, d.x, d.y
 	end
+	-- And the consumables button's (Modules/MyBuffs/Supplies.lua).
+	local s = profile.supplies
+	if not (VALID_ANCHORS[s.point] and VALID_ANCHORS[s.relPoint] and offset(s.x) and offset(s.y)) then
+		local d = ns.defaults.profile.supplies
+		fixed("supplies.point", s.point)
+		s.point, s.relPoint, s.x, s.y = d.point, d.relPoint, d.x, d.y
+	end
 
 	-- Only a sound key that is not a string is repaired: a sound pack loading
 	-- after this addon has not registered its sounds yet. PlayPromptSound
@@ -7334,6 +7345,8 @@ function ns.ClampSettings()
 	-- their default, whatever the repairs above did not reach. Types only: a
 	-- valid value, off its default or not, is left as it is.
 	repair(false)
+	-- An icon size put back to its default there may be over the panel's limit.
+	p.iconSize = math.min(p.iconSize, ns.IconCeiling(p))
 end
 
 -- The line for a prompt the anchor carry-over has just moved. Not said by the

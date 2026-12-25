@@ -57,3 +57,10 @@ mutate("Options/Window/Layout.lua",
        "",
        "battleshout-fight: off the prompt: the switch not placed",
        expect="battleshout-fight: off the prompt: not with reminders kept for dungeon fights", script=S)
+
+# A read the client refuses with an error gets out of the repaint.
+mutate("Prompt/Paint.lua",
+       "\t\tlocal ok, aura = pcall(read, \"player\", id)\n",
+       "\t\tlocal ok, aura = true, read(\"player\", id)\n",
+       "battleshout-fight: a refused read of the shout throws",
+       expect="battleshout-fight: a refused read leaves the held face as it was", script="runscenarios.py")

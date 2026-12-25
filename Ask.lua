@@ -783,6 +783,11 @@ Ask.probe = {}
 -- scan after scan; whoever a scan does not find there starts again.
 local nearSince, nearNow = {}, {}
 
+-- Nobody is looked for through a snooze, so nobody can be said to have stayed.
+function Ask.ForgetNear()
+	wipe(nearSince)
+end
+
 -- Nearness as a passer-by's is measured (Range.lua). With Anywhere I can cast nothing is
 -- (NearEnough says nil for everybody): somebody in sight, on a nameplate or your target,
 -- is within reach of a line, as of a buff.
@@ -805,7 +810,12 @@ local function Consider(unit, grouped, pointed, taken, db, now, watch)
 	if plain(UnitCanAssist("player", unit)) ~= true then return nil end
 	if plain(UnitIsConnected(unit)) == false then return nil end
 	local fighting = _G.UnitAffectingCombat
-	if type(fighting) == "function" and plain(fighting(unit)) ~= false then return nil end
+	if type(fighting) == "function" and plain(fighting(unit)) ~= false then
+		-- A member's fight ends a moment after yours: they keep their time.
+		local member = grouped and ns.UnitFullName(unit)
+		if member then nearNow[member] = nearSince[member] end
+		return nil
+	end
 	local away, busy = _G.UnitIsAFK, _G.UnitIsDND
 	if type(away) == "function" and plain(away(unit)) == true then return nil end
 	if type(busy) == "function" and plain(busy(unit)) == true then return nil end
@@ -940,13 +950,15 @@ function Ask.Find(queue, db, now)
 		local entry = Consider(unit, grouped, pointed, taken, db, now)
 		if not entry then return end
 		taken[entry.name] = true
-		if entry.name == Ask.lastName then
+		-- Your own target is the choice, whoever was found before.
+		if pointed or entry.name == Ask.lastName then
 			first, settled = entry, true
 		else
 			first, settled = first or entry, Ask.lastName == nil
 		end
 	end
 
+	Take("target", false, true)
 	local n = plain(GetNumGroupMembers and GetNumGroupMembers()) or 0
 	if n > 0 then
 		local inRaid = plain(IsInRaid and IsInRaid()) == true
@@ -955,7 +967,6 @@ function Ask.Find(queue, db, now)
 			if tokens[i] then Take(tokens[i], true) end
 		end
 	end
-	Take("target", false, true)
 	for token in pairs(ns.nameplateUnits) do Take(token, false) end
 	Ask.lastName = first and first.name or nil
 	-- Whoever this scan found within reach keeps their time; the rest start again.
@@ -1006,6 +1017,15 @@ function Ask.Now()
 	local found = type(showing) == "table" and showing.ask and showing or nil
 	if found then
 		addon:Print(L["Your next press of the prompt asks %s for %s."]:format(found.short or found.name, ns.BuffName(found.buff)))
+	elseif not Profile().enabled then
+		addon:Print(L["|cffff8080It is switched off on this profile|r, so no prompt will appear -- |cffffd100/manners on|r when you want it."])
+	elseif not Profile().prompt.locked then
+		addon:Print(L["Unlocked -- the prompt is up to be dragged and casts nothing until you press %s."]
+			:format("|cffffd100" .. L["Lock it"] .. "|r"))
+	elseif ns.SnoozeLeft() then
+		addon:Print(ns.SnoozeSession() and L["Snoozed until you log out or reload -- no prompt until then."]
+			or L["Snoozed %s, %s from now -- no prompt until then."]
+				:format(ns.SnoozeEndsAt(), ns.MinutesText(math.ceil(ns.SnoozeLeft() / 60))))
 	elseif Ask.heldAsked then
 		addon:Print(L["Everybody here who could give you a buff you are missing was asked in the last ten minutes. Manners keeps looking for a minute."])
 	else

@@ -2248,11 +2248,14 @@ function X.watchDeaths(W)
 			if not q.feign then seen[q] = token end
 		else
 			if seen[q] == token then
-				W.revived[q] = { at = Mock.now, tick = W.tickCount }
+				-- No later than the last look: the clock jumps by half a minute at a
+				-- time in a long wait, and the addon may have seen it as it began.
+				W.revived[q] = { at = W.deathsSeenAt or Mock.now, tick = W.tickCount }
 			end
 			seen[q] = nil
 		end
 	end
+	W.deathsSeenAt = Mock.now
 end
 
 -- The clock moves by `seconds`, the timers fall due and the addon's scan and

@@ -71,6 +71,7 @@ local function held(scenario, body, edit)
 		rawset(_G, "C_UnitAuras", setmetatable({
 			GetUnitAuraBySpellID = function(unit, id)
 				if unit ~= "player" then return nil end
+				if ctx.refused then error("aura read refused", 0) end
 				return ctx.worn[id]
 			end,
 		}, { __index = savedAuras }))
@@ -238,5 +239,17 @@ do
 	end, function(ns)
 		ns.db.profile.buff.shoutOffFight = true
 		ns.db.profile.buff.shoutCombatInstances = true
+	end)
+end
+
+-- The client may refuse the read with an error, which reached the frame (random game 8123355).
+do
+	local scenario = "battleshout-fight: a refused read leaves the held face as it was"
+	held(scenario, function(ns, ctx)
+		ctx.refused = true
+		local ok, err = pcall(ns.Prompt.PaintShoutDone, ns.Prompt, ns.Prompt.state.current)
+		if not ok then fail(scenario, "the read got out: " .. tostring(err)) return end
+		local grey, line = face(ns)
+		if grey or line:find(UP, 1, true) then fail(scenario, "a read that says nothing greyed it: " .. line) end
 	end)
 end
