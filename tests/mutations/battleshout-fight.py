@@ -15,7 +15,7 @@ mutate("Prompt/Paint.lua",
        expect="battleshout-fight: the shout gone again is a ready prompt again", script=S)
 
 mutate("Prompt/Paint.lua",
-       "\t\tif isSecret and isSecret(aura) then return nil end\n",
+       "\t\tif not ok or (isSecret and isSecret(aura)) then return nil end\n",
        "\t\tif isSecret and isSecret(aura) then return true end\n",
        "battleshout-fight: a secret read counts as up",
        expect="battleshout-fight: a secret read leaves the held face as it was", script=S)
