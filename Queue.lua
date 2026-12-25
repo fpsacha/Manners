@@ -4535,7 +4535,7 @@ function ns.BuildQueue(watch)
 			if isOwed and not asked and has == true then
 				local pick = owed[full].pick
 				if not pick or ns.EXCLUSIVE_BUFFS[caps.class] or not ns.IsBlocked(full, pick.key, now) then
-					owed[full].pick = false
+					owed[full].pick = not ns.EXCLUSIVE_BUFFS[caps.class] and ns.UnpaidGap(opts, ReadAura)
 				end
 			end
 			-- Covered for what they asked -- somebody else answered first -- is

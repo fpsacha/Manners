@@ -12,6 +12,7 @@
 ### Fixes
 - **Who buffed you:** a group member far away is no longer named for a stranger's buff, and no longer hides the player beside you who gave it.
 - **Favours:** one stays owed while the buff they lack is only out of mana, and once they leave your sight you are no longer offered a buff they already wear.
+- **Elixirs to keep up:** a loading screen no longer makes Manners think two elixirs do not stack. If it said so about a pair that does, untick one and tick it again.
 - **Paladins:** *Skip players another paladin has blessed* counts a lower rank too, and no longer a campsite's buff or a Mark of the Wild. With *Always offer*, Oath of Light and Beacon of Light are offered to a tank again.
 - **A macro of your own named Manners** keeps its icon.
 - **The list above the prompt** holds still under the cursor when somebody leaves it.

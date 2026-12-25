@@ -2296,7 +2296,7 @@ do
 					return
 				end
 				CopyCaster(caster, seen)
-			cw.NoteNamed(seen)
+				cw.NoteNamed(seen)
 				hit.used = true
 				-- The same cast heard under another token (one person, one buff, the same
 				-- moment) is spent with it, even with every id withheld: one cast names one

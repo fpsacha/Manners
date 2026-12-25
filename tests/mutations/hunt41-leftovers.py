@@ -122,7 +122,7 @@ mutate("Core.lua",
 
 # Another paladin's Kings counts as ours.
 mutate("Core.lua",
-       "\t\t\t\t\tlocal held, _, mine = has(unpaid[i], opts)\n\t\t\t\t\tif held == true and mine ~= false then return nil, true end\n",
+       "\t\t\t\t\tlocal held, _, mine, _, _, caster = has(unpaid[i], opts)\n\t\t\t\t\tif held == true and mine ~= false or caster == true then return nil, true end\n",
        "\t\t\t\t\tlocal held, _, mine = has(unpaid[i], opts)\n\t\t\t\t\tif held == true then return nil, true end\n",
        "hunt41-leftovers: another paladin's blessing out of mana covers them",
        expect=P + "camelot: another paladin's Kings is no reason to leave them", script=S)

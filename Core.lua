@@ -2810,11 +2810,12 @@ do
 			if Castable(opts, buff) and not Skipped(opts, buff) then
 				local held, remaining, mine, _, seconds = has(buff, opts)
 				if held ~= true or not Fresh(opts, mine, remaining, buff, seconds)
-					or ns.ReadingSource(opts.guid, buff.key) == "kept" then return true end
+					or ns.ReadingSource(opts.guid, buff.key) == "kept" then return buff end
 			end
 		end
 		return false
 	end
+	ns.UnpaidGap = UnpaidGap
 
 	-- Whether a favour's giver who is offered nothing (opts.spareCovered) is
 	-- covered: every buff they could be given was read on them with more than
@@ -3086,8 +3087,8 @@ do
 			if not pinned and not opts.asked and skip and next(skip) ~= nil then
 				for _, buff in ipairs(ns.GetClassBuffs(playerClass) or {}) do
 					if skip[buff.key] and ns.IsBuffKnown(buff) and not buff.oneTarget then
-						local held, _, mine = has(buff, opts)
-						if held == true and mine ~= false then return nil, true end
+						local held, _, mine, _, _, caster = has(buff, opts)
+						if held == true and mine ~= false or caster == true then return nil, true end
 					end
 				end
 			end
@@ -3100,8 +3101,8 @@ do
 			if opts.casterOnly and not opts.asked then
 				for _, buff in ipairs(candidates) do
 					if buff.meleeOnly then
-						local held, _, mine = has(buff, opts)
-						if held == true and mine ~= false then return nil, true end
+						local held, _, mine, _, _, caster = has(buff, opts)
+						if held == true and mine ~= false or caster == true then return nil, true end
 					end
 				end
 			end
@@ -3113,8 +3114,8 @@ do
 			local unpaid = opts.unpaid
 			if not pinned and not opts.asked and unpaid then
 				for i = 1, #unpaid do
-					local held, _, mine = has(unpaid[i], opts)
-					if held == true and mine ~= false then return nil, true end
+					local held, _, mine, _, _, caster = has(unpaid[i], opts)
+					if held == true and mine ~= false or caster == true then return nil, true end
 				end
 			end
 			-- A blessing on cooldown means this person was just offered one: leave
@@ -3450,13 +3451,18 @@ do
 		local ok, n = pcall(count)
 		n = ok and plain(n) or nil
 		if not want or type(n) ~= "number" or n < 1 then return nil end
+		-- A folded header's lines are left out of the list (SkillFrame.lua): Fishing
+		-- may be among them, so not finding it says nothing.
+		local folded = false
 		for i = 1, n do
-			local okLine, name, header, _, rank = pcall(line, i)
+			local okLine, name, header, expanded, rank = pcall(line, i)
+			if okLine and plain(header) and not plain(expanded) then folded = true end
 			if okLine and not plain(header) and plain(name) == want then
 				rank = plain(rank)
 				return type(rank) == "number" and rank or nil
 			end
 		end
+		if folded then return nil, true end
 		return 0
 	end
 
@@ -3470,8 +3476,9 @@ do
 		if fishing == nil then
 			-- The profession list can omit Fishing even when it lists another
 			-- profession. Prefer a rank the skill list can still give us.
-			local skill = SkillLineFishing()
+			local skill, folded = SkillLineFishing()
 			if skill ~= nil then return skill end
+			if folded then return nil end
 			if plain(first) == nil and ns.Flavour and ns.Flavour.family == "classic" then return nil end
 			return 0
 		end
@@ -4921,7 +4928,9 @@ do
 		-- The pair: one came on now and another went within a moment of it.
 		local a, b
 		for _, spell in ipairs(ticks) do
-			if came and spell ~= came and keptGone[spell.key] and now - keptGone[spell.key] <= CLASH_SECONDS then
+			-- Still off: a loading screen reads every aura gone and, a moment on, back.
+			if came and spell ~= came and keptGone[spell.key] and now - keptGone[spell.key] <= CLASH_SECONDS
+				and keptLeft[spell.key] == false then
 				a, b = came, spell
 			elseif gone and spell ~= gone and keptCame[spell.key] and now - keptCame[spell.key] <= CLASH_SECONDS
 				and keptLeft[spell.key] then

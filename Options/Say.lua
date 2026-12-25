@@ -70,7 +70,7 @@ function Page.BuildSpeechTab()
 	local function windowShown() return ns.OptionsWindow ~= nil and ns.OptionsWindow:IsShown() end
 	-- First name only's tooltip, on whichever card the class has it.
 	local NAME_WHO = L["Whose name is said when a line has one, in whispered thank-yous too. For anybody else the line leaves it out: \"Safe travels, Anna.\" becomes \"Safe travels.\" In your own lines, put a comma before {name}; a line that cannot do without the name is not said. Friends are the ones on your friends list."]
-local FIRST_NAME = L["{name} says only the first word of a name, wherever Manners says one: Petra Stonewell is called Petra."]
+	local FIRST_NAME = L["{name} says only the first word of a name, wherever Manners says one: Petra Stonewell is called Petra."]
 	local function inCharacter() return ns.InCharacter and ns.InCharacter.Active(SP()) end
 	-- Shown to every class: a hunter or a rogue has the /thank alone on it
 	-- (THANKS_ONLY, below).
