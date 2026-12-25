@@ -11,8 +11,10 @@ mutate('Core.lua',
        expect='hunt41-build: a favour waits while the ', script=S)
 
 mutate('Queue.lua',
-       ('\t\t\t\t\tif entry.pick ~= nil then\n'),
-       ('\t\t\t\t\tif false then\n'),
+       ('\tif pick ~= nil then\n'
+        '\t\tlist = LAST_PICK\n'),
+       ('\tif false then\n'
+        '\t\tlist = LAST_PICK\n'),
        'hunt41-build: the fallback names the first buff, worn or not',
        expect="hunt41-build: the cursor leaving a favour's giver keeps the buff they lack", script=S)
 

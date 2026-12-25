@@ -3194,6 +3194,21 @@ local LAST_PICK = {}
 local function NoReading()
 	return nil
 end
+
+-- What a favour's giver no token reaches is offered: `pick` when a reading left
+-- one (false: nothing to give), and never the bare walk then, which could only
+-- name a buff they were just read wearing.
+local function PickUnread(candidates, pick, opts)
+	local list = candidates
+	if pick ~= nil then
+		list = LAST_PICK
+		list[1] = nil
+		for i = 1, #candidates do
+			if candidates[i] == pick then list[1] = pick break end
+		end
+	end
+	return ns.PickBuffFor(list, opts, NoReading)
+end
 ns.NoReading = NoReading
 
 -- Who in your group wears one of yours of a buff for one target at a time
@@ -4821,15 +4836,7 @@ function ns.BuildQueue(watch)
 					tokenless.casterOnly = skipCasters and ns.CASTER_CLASSES[entry.class] or nil
 					tokenless.theirClass = classHeld and entry.class or nil
 					tokenless.name = full
-					local list = candidates
-					if entry.pick ~= nil then
-						list = LAST_PICK
-						list[1] = nil
-						for i = 1, #candidates do
-							if candidates[i] == entry.pick then list[1] = entry.pick break end
-						end
-					end
-					local buff = ns.PickBuffFor(list, tokenless, NoReading)
+					local buff = PickUnread(candidates, entry.pick, tokenless)
 
 					-- One buff per favour: nothing here can verify the first landed. Not a shout:
 					-- it is judged repaid on whether the press measured them in reach, and with no

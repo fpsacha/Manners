@@ -154,6 +154,8 @@ do
 				or key == "thankOwn"
 					-- First name only, which the whispered thank-you says too.
 					or key == "thankFirstName"
+					-- And whose name is said, which that whisper goes by.
+					or key == "thankNameWho"
 				if keep and not shown(control) then
 					fail(scenario, key .. " is hidden from a rogue")
 				elseif not keep and shown(control) then
