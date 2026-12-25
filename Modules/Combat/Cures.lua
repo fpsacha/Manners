@@ -189,12 +189,17 @@ local DENY = {
 		-- wearer carries to Ragged John in Burning Steppes for the quest of that
 		-- name (4866), so it is wanted. SpellCategories DispelType 4, Poison.
 		[16468] = true,
+		-- What each does the moment it goes, by the client's own words. Umbral Mark:
+		-- "Any player that touches the Void is instantly killed"; Lunar Mark: "a
+		-- collapsing star forms"; Noxious Poison: "Leaves behind a pool".
+		[1271352] = true, [1271351] = true, [1233901] = true,
 	},
 	vanilla = {
 		[427717] = true, -- Unstable Affliction (Season of Discovery's rune), as above
 		[28169] = true, -- Mutating Injection, as above
 		[24306] = true, -- Delusions of Jin'do, as above
 		[16468] = true, -- Mother's Milk, as above
+		[1233901] = true, -- Noxious Poison, as above
 	},
 	tbc = {
 		-- Unstable Affliction, ranks 1 to 3: damage and a silence for whoever
@@ -219,6 +224,7 @@ local DENY = {
 		[89421] = true, [89435] = true,
 		[133597] = true, -- Dark Parasite: "will morph into a Dark Plague"
 		[138609] = true, -- Matter Swap: "swaps places with its most distant ally", and hurts both
+		[138732] = true, -- Ionization: "Upon removal, inflicts ... Nature damage to players within" its yards
 		[139822] = true, -- Cinders: "a pool of flames is created at the target's location"
 		-- Vampiric Touch: with Sin and Punishment (131556) "the dispeller is
 		-- instantly feared in horror".

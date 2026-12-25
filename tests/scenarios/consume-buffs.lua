@@ -170,7 +170,8 @@ do
 		local SLOTS = { tbc = { battle = 20, guardian = 15 }, mists = { battle = 50, guardian = 20 } }
 		-- Shattrath's flasks (Tempest Keep to the Sunwell only) and Season of
 		-- Discovery's nightmare flasks work in their areas only: after the rest.
-		local AREA = { [32898] = true, [32899] = true, [32900] = true, [32901] = true, [35716] = true,
+		local AREA = { [32596] = true, [32597] = true, [32598] = true, [32599] = true, [32600] = true, [32601] = true,
+			[32898] = true, [32899] = true, [32900] = true, [32901] = true, [35716] = true,
 			[35717] = true, [221024] = true, [222952] = true }
 		local function inOrder(where, rows, minimum)
 			if type(rows) ~= "table" or #rows < minimum then

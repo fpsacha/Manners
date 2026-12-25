@@ -3203,7 +3203,7 @@ local MISTS_SET = {
 	-- them (target 118, radius 100: Arcane Brilliance, Dark Intent, the
 	-- Legacies), so the press on one returns the others' favours too
 	-- (Prompt/Press.lua, PostClick). A buff marked `alone` is the exception.
-	wideCasts = true,
+	wideCasts = true, levelTaught = true,
 	-- Still one blessing per paladin in 5.5, so the walk would take away what
 	-- the last click gave.
 	exclusive = { PALADIN = true },
@@ -3614,7 +3614,7 @@ local MAINLINE_SET = {
 	-- Battle Shout's reach, and the casts that land on your whole party and
 	-- raid (target 118), as on Mists.
 	shoutYards = 100,
-	wideCasts = true,
+	wideCasts = true, levelTaught = true,
 	-- Nothing overwrites anything, and nothing depends on who is there.
 	exclusive = {},
 	auto = {},
@@ -4056,6 +4056,9 @@ if chosen then
 	ns.LEVEL_GATED = chosen.levelGated == true
 	ns.SHOUT_YARDS = chosen.shoutYards
 	ns.WIDE_CASTS = chosen.wideCasts == true
+	-- Class spells come with the level, from no trainer (SkillLineAbility.AcquireMethod 2
+	-- on Mists 5.5.4.71317 and retail 12.1.7.71586, 0 on the other three; wago.tools).
+	ns.LEVEL_TAUGHT = chosen.levelTaught == true
 	ns.GROUP_BY_CLASS = chosen.groupByClass
 	ns.OWN_BUFFS = chosen.own
 	ns.FAVOUR_ONLY_IDS = chosen.favourOnly

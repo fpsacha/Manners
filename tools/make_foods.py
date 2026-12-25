@@ -59,6 +59,10 @@ EATING_AURAS = {"84", "85"}
 PINNED = {}
 
 
+# A food's own words for a buff that works in one place alone (Sweetpaw Jam, Westfall Stew).
+PLACE_ONLY = re.compile(r"you will become well fed and gain [^.]* while in ")
+
+
 def header_builds(text):
     """{client: build} from the "Builds:" lines of a Foods.lua header."""
     return dict(re.findall(r"^--\s+(\w+)\s+([0-9][0-9.]*), \d+ foods$", text, re.M))
@@ -142,7 +146,9 @@ def foods(cache, client):
             if aura is not None:
                 out.append((int(item), levels[item], int(s), aura))
                 break
-    out.sort(key=lambda row: (-row[1], row[0]))
+    # A food whose buff is for one place ("movement speed while in Hyjal") after every other.
+    said = {r["ID"]: r.get("Description_lang") or "" for r in rows(cache, client, "Spell")[0]}
+    out.sort(key=lambda row: (bool(PLACE_ONLY.search(said.get(str(row[2]), ""))), -row[1], row[0]))
     fed = PREFERRED_WELL_FED if str(PREFERRED_WELL_FED) in well_fed else min(int(i) for i in well_fed)
     return out, fed, build_of(names_file)
 

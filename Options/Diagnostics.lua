@@ -734,7 +734,7 @@ function Page.ClientFacts()
 		{ L["Manners"], tostring(ns.BUILD) },
 		{ L["Client"], ok and version and ("%s (%s)"):format(tostring(version), tostring(build)) or "?" },
 		{ L["Interface"], ok and tostring(toc) or "?" },
-		{ L["The game hides some buffs"], ns.caps.hasSecrets and L["yes"] or L["no"] },
+		{ L["The game hides some buffs"], ns.caps.secretRestrictions == true and L["yes"] or L["no"] },
 		{ L["Friendly nameplates"], plates == "fights" and L["on, but only in a fight"] or plates and L["off"] or L["on"] },
 	}
 end

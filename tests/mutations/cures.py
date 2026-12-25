@@ -92,8 +92,8 @@ mutate("Modules/Combat/Cures.lua",
 
 # Mother's Milk off Forever's deny list: the quest's poison is cleansed away.
 mutate("Modules/Combat/Cures.lua",
-       "\t\t[16468] = true,\n\t},\n",
-       "\t},\n",
+       "\t\t[16468] = true,\n\t\t-- What each does",
+       "\t\t-- What each does",
        "cures: Mother's Milk is not on the deny list",
        expect="cures: Mother's Milk is left for its quest", script=S)
 

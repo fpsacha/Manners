@@ -466,9 +466,12 @@ function ns.Welcome(force, offSaid)
 			-- long answered when the spell comes, and a new install's first
 			-- character would read as one more on settings already made.
 			store.welcomeWaits = addon.db.profile.firstRun == "pending" or "short"
+			local trained = not ns.LEVEL_TAUGHT
 			addon:Print((ns.OwnBuffsLive()
-				and L["|cffffd100Manners|r reminds you of your own buffs for now, on a small prompt you click. It starts returning buffs once you learn |cffffd100%s|r from your class trainer, and says hello then."]
-				or L["|cffffd100Manners|r is installed. It starts once you learn |cffffd100%s|r from your class trainer, and says hello properly then."])
+				and (trained and L["|cffffd100Manners|r reminds you of your own buffs for now, on a small prompt you click. It starts returning buffs once you learn |cffffd100%s|r from your class trainer, and says hello then."]
+					or L["|cffffd100Manners|r reminds you of your own buffs for now, on a small prompt you click. It starts returning buffs once you learn |cffffd100%s|r, and says hello then."])
+				or (trained and L["|cffffd100Manners|r is installed. It starts once you learn |cffffd100%s|r from your class trainer, and says hello properly then."]
+					or L["|cffffd100Manners|r is installed. It starts once you learn |cffffd100%s|r, and says hello properly then."]))
 				:format(learn))
 		end
 		return true

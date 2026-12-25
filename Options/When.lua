@@ -190,7 +190,10 @@ function Page.BuildWhenTab()
 				end,
 				order = 5,
 				width = "full",
-				hidden = function() return F().whenBuffed == "always" or not HasClassBuffs() end,
+				-- A client without the restrictions hides nobody's (C_Secrets.HasSecretRestrictions).
+				hidden = function()
+					return ns.caps.secretRestrictions == false or F().whenBuffed == "always" or not HasClassBuffs()
+				end,
 				get = fGet,
 				set = fSet,
 			},

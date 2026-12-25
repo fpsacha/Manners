@@ -155,7 +155,8 @@ local function AutoExplanation()
 			-- Grey, and what is to come: a new character has nothing to put right.
 			local learn = ns.FirstBuffToLearn()
 			return "|cff888888"
-				.. (learn and L["You start giving buffs once your class trainer has taught you %s."]:format(learn)
+				.. (learn and (not ns.LEVEL_TAUGHT and L["You start giving buffs once your class trainer has taught you %s."]
+						or L["You start giving buffs once you have learned %s."]):format(learn)
 					or L["You have not learned any of these yet, so nobody will be offered anything."])
 				.. "|r"
 		end

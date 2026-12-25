@@ -7608,7 +7608,8 @@ function addon:OnEnable()
 		elseif ns.FirstBuffToLearn() then
 			-- A new character: what it waits for, not that it has nothing.
 			self:Print((ownLive and L["version |cffffd100%s|r -- reminding you of your own buffs until you learn |cffffd100%s|r."]
-				or L["version |cffffd100%s|r -- waiting until you learn |cffffd100%s|r from your class trainer."])
+				or not ns.LEVEL_TAUGHT and L["version |cffffd100%s|r -- waiting until you learn |cffffd100%s|r from your class trainer."]
+				or L["version |cffffd100%s|r -- waiting until you learn |cffffd100%s|r."])
 				:format(tostring(ns.BUILD), ns.FirstBuffToLearn()))
 		elseif ownLive and nothingToGive then
 			self:Print(L["version |cffffd100%s|r -- this class has no buffs for other players, so Manners reminds you of your own."]

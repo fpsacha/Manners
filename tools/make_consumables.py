@@ -111,7 +111,7 @@ SCROLL_NAME = re.compile(r"Scroll of (Agility|Strength|Protection|Intellect|Stam
 STATS = (("agility", 1), ("strength", 0), ("protection", None), ("intellect", 3), ("stamina", 2), ("spirit", 4))
 MOD_STAT, ARMOR_AURAS = 29, {22, 674}
 # What a spell's own text says about where it works, what it raises and which slot it takes.
-AREA_ONLY = re.compile(r"Only active in|only apply in")
+AREA_ONLY = re.compile(r"Only active in|only apply in|only works in")
 EXPERIENCE = re.compile(r"Experience gained")
 SLOT_TEXT = re.compile(r"[Cc]ounts as an? (Battle|Guardian) [Ee]lixir")
 BOTH_TEXT = re.compile(r"[Cc]ounts as both a Battle and Guardian [Ee]lixir")
