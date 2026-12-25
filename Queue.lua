@@ -4786,7 +4786,8 @@ function ns.BuildQueue(watch)
 	-- line still reaches them ([@Name] would not: it resolves only for group
 	-- members), and buffing you proved they were in range, so they are offered
 	-- for a short grace window and then let go.
-	if db.sources.owed then
+	-- With nobody owed there is nobody to walk, and nothing is built for it.
+	if db.sources.owed and next(owed) ~= nil then
 		local grace = db.timing.graceSeconds or 45
 		-- One table for every favour below; only what differs between two
 		-- people is written inside the loop.

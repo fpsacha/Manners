@@ -35,7 +35,7 @@ STALE_DAYS = 14
 WAITING_DAYS = 7
 NEVER = {"master", "hand-drawn"}
 OWNER = "fpsacha"  # who answers the issues, on GitHub
-NIGHTS = ("nightly.yml", "selftest.yml")
+NIGHTS = ("nightly.yml", "selftest.yml", "fuzz.yml")
 NIGHT_DAYS = 2
 # Where the suites are pointed on the owner's machine (TMP), beside the checkouts.
 SCRATCH = os.path.join(os.path.dirname(ROOT), ".manners-selftest-tmp")

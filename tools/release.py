@@ -247,7 +247,7 @@ def preflight(version, dry_run, skip_selftest=False, full=False):
                 say("  warn  " + words)
             if not red:
                 result(True, "the full selftest and the other clients' whole suites were green in their last"
-                             " nightly runs (selftest.yml, nightly.yml); this commit is not waited for; --full waits")
+                             " nightly runs (selftest.yml, nightly.yml, fuzz.yml); this commit is not waited for; --full waits")
         else:
             green = last_green_selftest()
             did("gh", "run", "list", "--workflow", "selftest.yml", "--status", "success", "--limit", "30")
@@ -389,26 +389,53 @@ def find_run(workflow, sha, branch):
         time.sleep(10)
 
 
+def ended(run_id):
+    """How a run ended: its conclusion, "" while it is still running, None when
+    GitHub did not say."""
+    import json
+    r = run(["gh", "run", "view", str(run_id), "--json", "status,conclusion"])
+    try:
+        said = json.loads(r.stdout) if r.returncode == 0 else {}
+    except ValueError:
+        said = {}
+    if not said.get("status"):
+        return None
+    return (said.get("conclusion") or "unknown") if said["status"] == "completed" else ""
+
+
 def watch(run_id, what):
-    """gh run watch until the run ends; True if it passed. Its output goes to a
-    file, with a line here each minute, since it redraws its table every few
-    seconds."""
+    """gh run watch until the run ends; True if it passed, False if it did not,
+    None when it could not be told. gh leaves with an error for a dropped
+    connection as for a red run, so the run itself is asked which it was, and
+    watched again while it is still going. Its output goes to a file, with a line
+    here each minute, since it redraws its table every few seconds."""
     log = os.path.join(tempfile.gettempdir(), "manners-release-watch-%s.txt" % run_id)
     with open(log, "w", encoding="utf-8", newline="") as f:
-        p = subprocess.Popen(["gh", "run", "watch", str(run_id), "--exit-status", "--compact",
-                              "--interval", "20"], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
+        def follow():
+            return subprocess.Popen(["gh", "run", "watch", str(run_id), "--exit-status", "--compact",
+                                     "--interval", "20"], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
+        p = follow()
         start = time.time()
         while True:
             try:
                 code = p.wait(timeout=HEARTBEAT)
-                break
+                how = "success" if code == 0 else ended(run_id)
+                if how:
+                    code = 0 if how == "success" else 1
+                    break
+                if time.time() - start > WATCH_SECONDS:
+                    say("    GitHub did not say how %s ended (gh run watch %s)" % (what, run_id))
+                    return None
+                say("    %s: the connection dropped; watching again" % what)
+                time.sleep(20)
+                p = follow()
             except subprocess.TimeoutExpired:
                 minutes = (time.time() - start) / 60
                 if time.time() - start > WATCH_SECONDS:
                     p.kill()
                     say("    %s is still running after %.0f minutes; stopped waiting (gh run watch %s)"
                         % (what, minutes, run_id))
-                    return False
+                    return None
                 say("    %s: still running (%.0f min)" % (what, minutes))
     if code != 0:
         with open(log, encoding="utf-8", errors="replace") as f:
@@ -640,7 +667,12 @@ def main(argv=None):
             " version, or tag by hand (RELEASING.md)." % (sha[:10], FIND_RUN_SECONDS))
         return 1
     say("    %s" % url)
-    if not watch(run_id, "CI"):
+    passed = watch(run_id, "CI")
+    if passed is None:
+        say("Stopped: GitHub did not say how CI ended on %s. Nothing is tagged. Once it is green"
+            " (gh run watch %s), run this again with the same version." % (sha[:10], run_id))
+        return 1
+    if not passed:
         say("Stopped: CI is red on %s. Nothing is tagged. See it: gh run view %s --log-failed;"
             " here: python tools/check.py --release. Fix, commit, push, and run"
             " python tools/release.py %s again." % (sha[:10], run_id, version))
@@ -681,6 +713,11 @@ def tag_and_release(version, tag, title, sha, total, head):
         return 1
     say("    %s" % url)
     passed = watch(run_id, "release")
+
+    if passed is None:
+        say("Stopped waiting: %s is on origin and its build may still be going. Leave the tag"
+            " alone; see how it ends: gh run watch %s" % (tag, run_id))
+        return 1
 
     head(8)
     # The log is the one read that matters after the uploads, and a dropped

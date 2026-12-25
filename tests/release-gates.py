@@ -172,6 +172,48 @@ def tag_targets_checked_commit():
     return len(tags) == 1 and tags[0][-1] == sha and ["git", "rev-parse", "v9.9.9^{commit}"] in calls
 
 
+def a_dropped_watch_is_not_a_red_run():
+    """gh run watch leaves with an error for a lost connection as for a red run."""
+    old = release.run, release.say, release.subprocess, release.time
+
+    class Watch:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def wait(self, timeout=None):
+            return 1
+
+    def ended(answers, step=0):
+        left, clock = iter(answers), [0]
+
+        def run(args, **kwargs):
+            if "status,conclusion" not in args:
+                return SimpleNamespace(returncode=0, stdout='{"jobs":[]}', stderr="")
+            said = next(left)
+            if said is None:
+                return SimpleNamespace(returncode=1, stdout="", stderr="no network")
+            return SimpleNamespace(returncode=0, stdout='{"status":"%s","conclusion":"%s"}' % said, stderr="")
+
+        def now():
+            clock[0] += step
+            return clock[0]
+
+        release.run = run
+        release.time = SimpleNamespace(time=now, sleep=lambda seconds: None)
+        return release.watch(7, "release")
+
+    release.say = lambda text="": None
+    release.subprocess = SimpleNamespace(Popen=Watch, STDOUT=-2, TimeoutExpired=TimeoutError)
+    try:
+        going = ("in_progress", "")
+        return (ended([going, ("completed", "success")]) is True
+                and ended([going, ("completed", "failure")]) is False
+                and ended([("completed", "failure")]) is False
+                and ended([None] * 9, 2000) is None)
+    finally:
+        release.run, release.say, release.subprocess, release.time = old
+
+
 def missing_combat_tables_are_refused():
     old_client, old_index, old_owners = (
         make_combat_actions.Client, make_combat_actions.index_rows, make_combat_actions.owners)
@@ -498,6 +540,8 @@ if status == 0 or "Released " in output:
     failures.append("release success was claimed without Package and publish")
 elif "without the '%s' step" % release.PACKAGE_STEP not in output:
     failures.append("the release stopped before its missing step was looked for: " + output)
+if not a_dropped_watch_is_not_a_red_run():
+    failures.append("a dropped watch of the release build was read as a red run")
 if not tag_targets_checked_commit():
     failures.append("the release tag did not target and verify the checked commit")
 if "release-gates.py" not in (ROOT / "tests" / "selftest.py").read_text(encoding="utf-8"):

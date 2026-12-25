@@ -105,6 +105,11 @@ while args:
         sys.exit("runscenarios.py: unknown argument %s" % flag)
 
 FLAVOUR = os.environ.get("MANNERS_MOCK_FLAVOUR") or "camelot"
+# A name spelt wrong beside a right one ran the right one alone and came back green.
+_absent = sorted(f for f in files or () if f != "scenarios.lua"
+                 and not os.path.exists(os.path.join(ADDON_DIR, "tests", "scenarios", f)))
+if _absent:
+    sys.exit("runscenarios.py: no such scenario file: " + ", ".join(_absent))
 if catalog_path and (not files or trace_path or baseline):
     sys.exit("runscenarios.py: --catalog requires --file and cannot be combined with --trace or a baseline")
 if coverage_path and (trace_path or catalog_path or baseline):
