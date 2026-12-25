@@ -4824,9 +4824,8 @@ function ns.BuildQueue(watch)
 			-- A token nobody pointed at found them a moment ago (`near`, written
 			-- by the walk): as good a sign they are about as a fresh favour, so
 			-- the cursor leaving them for the prompt does not take an older one
-			-- off it (see "passers-by, remembered"). A token turning them down
-			-- since takes it back.
-			if rejected[full] == true then entry.near = nil end
+			-- off it (see "passers-by, remembered"). What a token found since that
+			-- turns them down is on the debt itself (`gone`, `pvp`, `pick`).
 			-- Found dead, out of reach or in a fight they are left out of
 			-- (`gone`, written by the walk), or no press found them by name
 			-- (Clicks.lua): the debt waits for a token to offer them again.

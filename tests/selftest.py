@@ -1749,7 +1749,7 @@ mutate("Prompt/Panel.lua",
 # 29. an icon larger than the panel it sits in. The slider ran to 64 against a
 #     height that runs down to 20.
 mutate("Core.lua",
-       "	if p.iconSize > iconMax then p.iconSize = iconMax end",
+       "	p.iconSize = math.min(p.iconSize, ns.IconCeiling(p))\n",
        "",
        "an icon taller than the prompt",
        expect="the icon cannot be bigger than the panel",

@@ -915,13 +915,13 @@ names-own-lines: first name only says the first word, the whisper keeps the whol
 presets: the Who summary says what favours and the group bring: the group buffs and their reagent are not said: Offering to: people who buff me, my group, myself (outside cities and inns). Already buffed: topped up when low. People who buff me are offered one back unless they already have it. Group buffs when 3 of a party need it (17020: 5 in bags). Ready checks and the just-revived go first.
 ## options-who.lua
 who tab: a priest still chooses between spells: a priest is not offered Buff to offer
-who tab: a priest still chooses between spells: a priest is not told what Automatic offers: |cff888888You start giving buffs once your class trainer has taught you Power Word: Fortitude.|r
+who tab: a priest still chooses between spells: a priest is not told what Automatic offers: |cff888888You start giving buffs once you have learned Power Word: Fortitude.|r
 who tab: an unlearned pick points back at Buff to offer: SKIPPED -- no pin to explain
 who tab: every control sits under the question it answers: offer_spirit is not on the tab
 who tab: one line per reagent: the candles are not said once: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
 who tab: the buff dropdown is in the switches' order: SKIPPED -- no per-spell switch
 who tab: the buff dropdown is in the switches' order: the dropdown's order is auto,fortitude, not Automatic then the switches' order
-who tab: the buff dropdown is in the switches' order: the note under the dropdown does not open with what Automatic may offer: |cff888888You start giving buffs once your class trainer has taught you Power Word: Fortitude.|r
+who tab: the buff dropdown is in the switches' order: the note under the dropdown does not open with what Automatic may offer: |cff888888You start giving buffs once you have learned Power Word: Fortitude.|r
 who tab: the reagent line counts the bags: a reagent the client has not named yet is not given by its id: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
 who tab: the reagent line counts the bags: an empty bag is not said in red: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
 who tab: the reagent line counts the bags: the reagent line does not count the bags: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
@@ -1279,6 +1279,7 @@ third-ledger: a name keeps its class when a group cast is filed under it: a grou
 third-own: Fire Shield joins a warlock's own buff order as it is switched on: SKIPPED -- the order read
 third-own: Fire Shield's place in the order and a pin on it outlive a login: after a login the walk is
 third-own: Fire Shield's place in the order and a pin on it outlive a login: moved up, the walk is
+third-own: a character with nothing learned is told so in a sentence: it said: version |cffffd100VERSION|r -- waiting until you learn |cffffd100Power Word: Fortitude|r.
 ## third-page-home.lua
 third-page-home: a class with nothing for passers-by is not told to turn the nameplates on: SKIPPED -- the hunter has no prompt
 third-page-home: an empty card looks for a fault only where there is one: SKIPPED -- a hunter's launcher says noclass

@@ -37,8 +37,8 @@ mutate("Core.lua",
 # Yours on them, owed: the debt repaid with a Salvation the game refuses. Under
 # a pin: without one the read ahead of this has already found them covered.
 mutate("Core.lua",
-       "\t\t\t\t\t\tif skipped or not castable or Blocked(opts, buff) then return nil, true end\n",
-       "\t\t\t\t\t\tif skipped or Blocked(opts, buff) then return nil, true end\n",
+       "\t\t\t\t\t\tif skipped or not castable or Blocked(opts, buff) then return nil, true end\n\t\t\t\t\t\t-- A favour",
+       "\t\t\t\t\t\tif skipped or Blocked(opts, buff) then return nil, true end\n\t\t\t\t\t\t-- A favour",
        "hunt22-core: a debt repaid with Salvation outside the group",
        expect="core22: a passer-by wearing your Salvation, owed, Salvation pinned is offered nothing", script=S)
 

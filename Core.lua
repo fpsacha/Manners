@@ -6894,11 +6894,6 @@ function ns.ClampSettings()
 	local char = addon.db.char
 	if type(char) == "table" then char.milestones = nil end
 
-	-- The icon is bound to the panel by both dimensions, or it overhangs it
-	-- and pushes the name off; clamped here as well as in the slider, since a
-	-- profile written under a taller prompt survives the height being lowered.
-	local iconMax = ns.IconCeiling(p)
-	if p.iconSize > iconMax then p.iconSize = iconMax end
 	if not ns.CHANNEL_COMMANDS[profile.speech.channel] then profile.speech.channel = "SAY" end
 	-- An ask's channel and line (Ask.lua), each one of a few.
 	if ns.AskClamp then ns.AskClamp(profile) end
@@ -7345,7 +7340,10 @@ function ns.ClampSettings()
 	-- their default, whatever the repairs above did not reach. Types only: a
 	-- valid value, off its default or not, is left as it is.
 	repair(false)
-	-- An icon size put back to its default there may be over the panel's limit.
+	-- The icon is bound to the panel by both dimensions, or it overhangs it and
+	-- pushes the name off; clamped here as well as in the slider, since a profile
+	-- written under a taller prompt survives the height being lowered. After the
+	-- repair: a size put back to its default may be over the limit too.
 	p.iconSize = math.min(p.iconSize, ns.IconCeiling(p))
 end
 

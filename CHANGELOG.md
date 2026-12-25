@@ -4,40 +4,31 @@
 
 ### Highlights
 - **Only when an enemy is near** (Dampen Magic, Amplify Magic, Ice Barrier): near now means within 20 yards. Any enemy with a nameplate on screen counted before, as far as 45 yards off, so the reminder came up nearly anywhere. An enemy you target still counts at any distance.
-- **Paladins:** somebody wearing another paladin's blessing is offered yours. Manners has to see one of your own blessings on somebody first, and now remembers that between logins instead of starting over each time; a game patch makes it look once more. And a warrior or rogue wearing somebody's Wisdom is offered a blessing again.
+- **Paladins:** somebody wearing another paladin's blessing is offered yours. Manners has to see one of your own blessings on somebody first, and now remembers that between logins; a game patch makes it look once more. A warrior or rogue wearing somebody's Wisdom is offered a blessing again.
 - **Pill, Ghost and Slate:** the small "+2" that counts who else is waiting has a dark shadow now, so it reads over a bright sky or snow.
 - **Say names of** (Everyone), on Words and emotes: your lines can name everyone, only your friends and guildmates, or nobody. For a stranger, "Safe travels, Anna." is said as "Safe travels."
 - **Every kind of mana gem I can make** (off), on My own buffs under *Make a mana gem*: keeps one of each in your bags, the best first, not only the best.
 
-### Fixes
-- **Hunters** on WoW Forever and retail: no more errors when somebody nearby casts a spell.
-- **Battle Shout:** no more error in a fight when the game will not say what is on you.
-
 ### Who gets a buff
 - **Who buffed you:** a group member far away is no longer named for a stranger's buff, and no longer hides the player beside you who gave it.
-- **Favours:** one stays owed while the buff they lack is only out of mana, and somebody out of sight is no longer offered a buff they already wear.
-- **Paladins:** *Skip players another paladin has blessed* counts a lower rank too, and no longer a campsite's buff or a Mark of the Wild. With *Always offer*, Oath of Light and Beacon of Light are offered to a tank again. "Buff pls" is answered with one blessing, and somebody you owe who asks for Might gets Might.
-- **Greater Blessings:** a class member far away no longer holds one back.
-- **Refused casts:** each is judged by its own reason, never by the last person's.
-- **Never offer** on somebody from another realm lets go their favour, not that of the player of the same name on yours.
-- **Sharing a group with another Manners user:** no more two group casts at once, and it starts as soon as you switch it on.
+- **Favours:** one stays owed while the buff they lack is only out of mana, and nobody out of sight is offered a buff they already wear.
+- **Paladins:** *Skip players another paladin has blessed* counts a lower rank too, and no longer a campsite's buff. With *Always offer*, a tank is offered Oath of Light or Beacon of Light again. "Buff pls" is answered with one blessing, and somebody you owe who asks for Might gets Might.
+- **Sharing a group with another Manners user:** no more two group casts at once, and a class member far away holds no Greater Blessing back.
+- **Never offer** and refused casts no longer mix up two people.
 - **Ask people for a buff I'm missing:** somebody you target is the one asked.
 
 ### Services, cures and your own buffs
-- **Water and food for somebody:** both are conjured when both are asked for, and so are a healthstone and a Soulstone.
-- **Water Walking, Slow Fall and Soulstones** wait for somebody flagged for PvP, and *Skip players in a fight* covers them and group casts too.
+- **Services:** asked for water and food, or for a healthstone and a Soulstone, both are made. Water Walking and the like wait for somebody flagged for PvP.
 - **Cures** leave alone a few more debuffs that hurt people when they are lifted, such as Umbral Mark.
 - **Elixirs to keep up:** a loading screen no longer makes Manners think two elixirs do not stack. If it said so about a pair that does, untick one and tick it again.
 - **Food and flasks** that work in one place only are offered last.
 
-### The prompt and the options
+### Fixes
+- **Hunters** on WoW Forever and retail: no more errors when somebody nearby casts a spell.
 - **Why the prompt is empty:** Home, Diagnostics and the minimap button name more of the settings that hold everything back.
-- **Shamans on WoW Forever and monks on retail** are shown the rules on *When I hold back* that hold back their cures and resurrections.
 - **The options window:** a line set you pick, or a reset, is no longer undone by the box the cursor was in. Pointing at the Glass look as you log out no longer makes it yours.
-- **The list above the prompt** holds still under the cursor when somebody leaves it, and a place typed past the edge of the screen no longer throws the combat cards about.
 - **The combat prompt:** a press the game refuses leaves the card lit, and an interrupt lights as you walk into range.
 - **A macro of your own named Manners** keeps its icon.
-- **My own thank-you lines:** when none of your lines fits, nothing is whispered, instead of an In character line.
 
 ## 1.17.0
 

@@ -479,12 +479,6 @@ mutate("Queue.lua",
        expect="an older favour no token had reached for ten seconds was still offered", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tif rejected[full] == true then entry.near = nil end\n",
-       "",
-       "linger: a token's verdict on an older favour is forgotten",
-       expect="linger: an older favour found under the cursor is let go after a token finds her wearing your buff", script=S)
-
-mutate("Queue.lua",
        "\t\t\t\tand not (ns.zonedAt and entry.near < ns.zonedAt)\n",
        "",
        "linger: a loading screen keeps an older favour found",

@@ -50,7 +50,7 @@ mutate("Queue.lua",
 # ------------------------------------------------- the launcher (Options/Launcher.lua)
 
 mutate("Options/Launcher.lua",
-       "\tif place then return true, place, 1, 0.82, 0, true, nil, \"placeheld\" end\n",
+       "\tlocal place = PlaceHeldLine()\n\tif place then return true, place, 1, 0.82, 0, true, nil, \"placeheld\" end\n",
        "",
        "par-clarity: the launcher reads a city rule as watching",
        expect="Offer nothing in cities and inns, resting, reads as", script=S)
@@ -62,7 +62,7 @@ mutate("Options/Launcher.lua",
        expect="with the target held too, the line says", script=S)
 
 mutate("Options/Launcher.lua",
-       "\tif mana then return true, mana, 1, 0.82, 0, true, nil, \"mana\" end\n",
+       "\tlocal mana = SavingManaLine()\n\tif mana then return true, mana, 1, 0.82, 0, true, nil, \"mana\" end\n",
        "",
        "par-clarity: the launcher reads the mana floor as watching",
        expect="under the mana floor the launcher reads", script=S)

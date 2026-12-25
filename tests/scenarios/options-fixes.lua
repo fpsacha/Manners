@@ -452,12 +452,13 @@ end
 
 -- A slider box read back in the client's own language: zhCN shows 120 s as
 -- 2分钟, koKR 90 s as 1분 30초, deDE 60 min as 1 Std. Clicking into the box
--- and out again, typing nothing, must leave the setting where it was.
+-- and out again, typing nothing, must leave the setting where it was, and those
+-- words typed must be read back.
 do
 	local scenario = "options-fix: a slider box left untouched keeps its value in the client's language"
 	local CASES = {
-		{ "zhCN", "advanced.reciprocateWindow", "timing", "reciprocateWindow", 120 },
-		{ "koKR", "advanced.reciprocateWindow", "timing", "reciprocateWindow", 90 },
+		{ "zhCN", "advanced.reciprocateWindow", "timing", "reciprocateWindow", 120, "3分钟", 180 },
+		{ "koKR", "advanced.reciprocateWindow", "timing", "reciprocateWindow", 90, "2분", 120 },
 		{ "deDE", "when.refreshUnder", "filters", "refreshUnder", 60 },
 	}
 	for _, case in ipairs(CASES) do
@@ -491,6 +492,14 @@ do
 			if now ~= start then
 				fail(scenario, ("%s: %s at %s showed %q; clicking in and out made it %s"):format(
 					locale, path, tostring(start), tostring(shown), tostring(now)))
+			end
+			if not case[6] then return end
+			row.box:SetFocus()
+			row.box:SetText(case[6])
+			row.box:ClearFocus()
+			now = ns.db.profile[store][field]
+			if now ~= case[7] then
+				fail(scenario, ("%s: %s typed into %s made it %s"):format(locale, case[6], path, tostring(now)))
 			end
 			noErrors(scenario, ns)
 			ns.CloseOptions()

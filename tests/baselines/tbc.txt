@@ -641,7 +641,7 @@ mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue besi
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: another imbue listed before two minutes of Lesser Flame: offered nil with nil left; /manners debug says
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: two minutes of Lesser Flame on the list, top-ups on: offered nil, nil left
 ## menu.lua
-menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 115 controls
+menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 114 controls
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
 ## names-own-lines.lua
 names-own-lines: a one-word name is said whole, and the whisper guard still refuses a misread: a whisper the chat box would misread went out: /target Solo / /cast [help] Arcane Intellect / /w Solo Thanks for the buff, Solo. / /targetlasttarget
@@ -653,6 +653,9 @@ names-own-lines: first name only says the first word, the whisper keeps the whol
 names-own-lines: first name only says the first word, the whisper keeps the whole name: with the switch off the line was nil
 ## options-presets.lua
 presets: the Who summary says what favours and the group bring: the group buffs and their reagent are not said: Offering to: people who buff me, my group, myself (outside cities and inns). Already buffed: topped up when low. People who buff me are offered one back unless they already have it. Group buffs when 3 of a party need it (17020: 5 in bags). Ready checks and the just-revived go first.
+## options-when.lua
+when tab: the already-buffed choices and what follows them: with refresh chosen, Only offer people whose buffs can be read is hidden
+when tab: the already-buffed choices and what follows them: with skip chosen, Only offer people whose buffs can be read is hidden
 ## ownbuffs.lua
 own: a mage with no armor is offered their Automatic armor: offered frostarmor as self (Mort), known false
 own: a shaman wearing Water Shield is not told to cast Lightning Shield: the prompt arms /target Mort / /cast Lightning Shield / /targetlasttarget

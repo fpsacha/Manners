@@ -810,7 +810,7 @@ menu-icons: a switch naming your spell wears its icon, one naming none wears not
 ## menu.lua
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a paladin's switches are not placed
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a priest's switches are not placed
-menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 114 controls
+menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 113 controls
 menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: a priest's Divine Spirit is off the short list
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: SKIPPED -- who fits the window on this client
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
@@ -852,15 +852,18 @@ names-own-lines: first name only says the first word, the whisper keeps the whol
 names-own-lines: first name only says the first word, the whisper keeps the whole name: with the switch off the line was nil
 ## options-presets.lua
 presets: the Who summary says what favours and the group bring: the group buffs and their reagent are not said: Offering to: people who buff me, my group, myself (outside cities and inns). Already buffed: topped up when low. People who buff me are offered one back unless they already have it. Group buffs when 3 of a party need it (17020: 5 in bags). Ready checks and the just-revived go first.
+## options-when.lua
+when tab: the already-buffed choices and what follows them: with refresh chosen, Only offer people whose buffs can be read is hidden
+when tab: the already-buffed choices and what follows them: with skip chosen, Only offer people whose buffs can be read is hidden
 ## options-who.lua
 who tab: Skip players it does nothing for names this class's spells: a mage's tooltip reads  are not offered to players without mana, such as warriors and rogues.
-who tab: a priest still chooses between spells: a priest is not told what Automatic offers: |cff888888You start giving buffs once your class trainer has taught you Power Word: Fortitude.|r
+who tab: a priest still chooses between spells: a priest is not told what Automatic offers: |cff888888You start giving buffs once you have learned Power Word: Fortitude.|r
 who tab: an unlearned pick points back at Buff to offer: SKIPPED -- no pin to explain
 who tab: every control sits under the question it answers: offer_spirit is not on the tab
 who tab: one line per reagent: the candles are not said once: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
 who tab: the buff dropdown is in the switches' order: SKIPPED -- no per-spell switch
 who tab: the buff dropdown is in the switches' order: the dropdown's order is auto,fortitude,fearward, not Automatic then the switches' order
-who tab: the buff dropdown is in the switches' order: the note under the dropdown does not open with what Automatic may offer: |cff888888You start giving buffs once your class trainer has taught you Power Word: Fortitude.|r
+who tab: the buff dropdown is in the switches' order: the note under the dropdown does not open with what Automatic may offer: |cff888888You start giving buffs once you have learned Power Word: Fortitude.|r
 who tab: the reagent line counts the bags: a reagent the client has not named yet is not given by its id: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
 who tab: the reagent line counts the bags: an empty bag is not said in red: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
 who tab: the reagent line counts the bags: the reagent line does not count the bags: |cff9d9d9dYou have not learned a group version of your buffs yet.|r
@@ -1192,6 +1195,7 @@ third-ledger: a name keeps its class when a group cast is filed under it: a grou
 third-own: Fire Shield joins a warlock's own buff order as it is switched on: SKIPPED -- the order read breath darkintent
 third-own: Fire Shield's place in the order and a pin on it outlive a login: after a login the walk is breath darkintent
 third-own: Fire Shield's place in the order and a pin on it outlive a login: moved up, the walk is breath darkintent
+third-own: a character with nothing learned is told so in a sentence: it said: version |cffffd100VERSION|r -- waiting until you learn |cffffd100Power Word: Fortitude|r.
 ## third-page-home.lua
 third-page-home: in a fight the tooltip goes by the prompt's round, not by the queue: SKIPPED -- the round is at 1 of 6
 ## third-window-looks.lua
