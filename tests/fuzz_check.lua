@@ -509,15 +509,18 @@ function X.checkComplete(W, queue, standing)
 		if not ns.IsBuffKnown(pinned) then return end
 		candidates = { pinned }
 	end
-	-- A buff held to tanks or to you alone (Offer to) is not what everybody who
-	-- lacks it is plainly owed: left out of the candidates, the rest judged as ever.
+	-- A buff held to tanks, to you alone or to your group (Offer to) is not what
+	-- everybody who lacks it is plainly owed: left out of the candidates, the rest
+	-- judged as ever.
 	local held, kept = db.buff, {}
 	for _, buff in ipairs(candidates) do
 		-- Nor one for one target at a time (Buffs.lua, oneTarget: Earth Shield on
 		-- the tank, Symbiosis), which goes to one member of the group.
 		-- Nor one kept for a favour returned and a request by name (returnOnly:
 		-- Unending Breath), which nobody is plainly worth unasked.
-		if not (buff.tankChoice and ((held.tanksOnly or {})[buff.key] or (held.meOnly or {})[buff.key]))
+		if not (buff.tankChoice and (held.tanksOnly or {})[buff.key])
+			and not ((buff.tankChoice or buff.meChoice) and (held.meOnly or {})[buff.key])
+			and not (buff.meChoice and (held.groupHeld or {})[buff.key])
 			and not buff.oneTarget and not buff.returnOnly then
 			kept[#kept + 1] = buff
 		end
@@ -1109,7 +1112,9 @@ function X.checkQueue(W, queue)
 						e.name, p.level, need, buff.key))
 				end
 			end
-			if f.quietInTowns == true and W.resting and not pointed then
+			-- Nor in a battleground, resting or not: its own switch decides there.
+			if f.quietInTowns == true and W.resting and not pointed
+				and not battleNow(W) and not placeSettling(W) then
 				return fail(W, "forbidden", e.name .. " offered in a city with Never in cities and inns on")
 			end
 			-- Not a battleground or an arena, where Buff my team there decides
