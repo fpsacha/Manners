@@ -167,7 +167,7 @@ mutate("Modules/Pets/HunterPet.lua",
        expect=H2 + "grown", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\tif event == \"UNIT_LEVEL\" and unit ~= \"pet\" then return end\n",
+       "\t\tif event == \"UNIT_LEVEL\" and plain(unit) ~= \"pet\" then return end\n",
        "",
        "hunterpet2: anybody's level moves the pet",
        expect=H2 + "grown", script=S)
