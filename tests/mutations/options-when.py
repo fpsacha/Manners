@@ -48,31 +48,31 @@ mutate("Options/When.lua",
 # The switch shown whatever is chosen: Always offer reads nobody's buffs, so
 # nothing is refused there and the box would change nothing.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = function() return F().whenBuffed == \"always\" or not HasClassBuffs() end,\n",
-       "\t\t\t\thidden = function() return false end,\n",
+       "\t\t\t\t\treturn ns.caps.secretRestrictions == false or F().whenBuffed == \"always\" or not HasClassBuffs()\n",
+       "\t\t\t\t\treturn false\n",
        "when tab: verified-only switch always shown",
        expect="always chosen, Only offer people whose buffs can be read is shown", script=S)
 
 # The same with only the hunter's half of the rule left.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = function() return F().whenBuffed == \"always\" or not HasClassBuffs() end,\n",
-       "\t\t\t\thidden = function() return not HasClassBuffs() end,\n",
+       "\t\t\t\t\treturn ns.caps.secretRestrictions == false or F().whenBuffed == \"always\" or not HasClassBuffs()\n",
+       "\t\t\t\t\treturn not HasClassBuffs()\n",
        "when tab: verified-only switch with Always offer",
        expect="always chosen, Only offer people whose buffs can be read is shown", script=S)
 
 # And with only Always offer's half: the switch on a hunter's page, whose own
 # buffs are always read. Caught by own 24 in tests/scenarios/ownbuffs.lua.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = function() return F().whenBuffed == \"always\" or not HasClassBuffs() end,\n",
-       "\t\t\t\thidden = function() return F().whenBuffed == \"always\" end,\n",
+       "\t\t\t\t\treturn ns.caps.secretRestrictions == false or F().whenBuffed == \"always\" or not HasClassBuffs()\n",
+       "\t\t\t\t\treturn F().whenBuffed == \"always\"\n",
        "when tab: verified-only switch on a hunter's page",
        expect="verifiedOnly is shown to a hunter (skip chosen)", script=S)
 
 # The rule turned round: the switch only under Always offer, gone from the
 # two choices where somebody can be refused.
 mutate("Options/When.lua",
-       "\t\t\t\thidden = function() return F().whenBuffed == \"always\" or not HasClassBuffs() end,\n",
-       "\t\t\t\thidden = function() return F().whenBuffed ~= \"always\" or not HasClassBuffs() end,\n",
+       "\t\t\t\t\treturn ns.caps.secretRestrictions == false or F().whenBuffed == \"always\" or not HasClassBuffs()\n",
+       "\t\t\t\t\treturn F().whenBuffed ~= \"always\" or not HasClassBuffs()\n",
        "when tab: verified-only switch only with Always offer",
        expect="skip chosen, Only offer people whose buffs can be read is hidden", script=S)
 
