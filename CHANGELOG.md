@@ -10,6 +10,7 @@
 - **Every kind of mana gem I can make** (off), on My own buffs under *Make a mana gem*: keeps one of each in your bags, the best first, not only the best.
 
 ### Fixes
+- **Hunters** on WoW Forever and retail: no more errors when somebody nearby casts a spell.
 - **Who buffed you:** a group member far away is no longer named for a stranger's buff, and no longer hides the player beside you who gave it.
 - **Favours:** one stays owed while the buff they lack is only out of mana, and once they leave your sight you are no longer offered a buff they already wear.
 - **Elixirs to keep up:** a loading screen no longer makes Manners think two elixirs do not stack. If it said so about a pair that does, untick one and tick it again.

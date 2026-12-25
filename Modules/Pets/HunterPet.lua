@@ -1874,8 +1874,10 @@ local function Listen()
 			end
 			return
 		end
-		if event == "UNIT_LEVEL" and unit ~= "pet" then return end
-		if PLAYER_UNIT[event] and unit ~= "player" then return end
+		-- Somebody else's cast hides its caster (SecretWhenUnitSpellCastRestricted), and
+		-- comparing a hidden value is an error.
+		if event == "UNIT_LEVEL" and plain(unit) ~= "pet" then return end
+		if PLAYER_UNIT[event] and plain(unit) ~= "player" then return end
 		if event == "UNIT_HAPPINESS" then
 			st.dirty = true
 			return
