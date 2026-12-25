@@ -1,0 +1,54 @@
+name: Random games
+
+# The fuzzer (tools/fuzz.py) on seeds nobody has played yet, on all five clients:
+# check.py --release plays the same 24 every time, which says that what was mended
+# stays mended and nothing about what was never met. Each night takes the next
+# 1,200 seeds, by the date; a failure prints the seed to replay it here with
+#
+#   python tools/fuzz.py --flavour <client> --seed <seed> --minimize
+#
+# More at once: gh workflow run fuzz.yml --ref <branch> -f seeds=1000, or a
+# branch fuzz-*.
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: 'Seeds for each of the eight parts'
+        default: '150'
+  push:
+    branches: ['fuzz-*']
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/requirements-selftest.txt
+
+      - run: pip install -r .github/requirements-selftest.txt
+
+      - name: Part ${{ matrix.part }} of 8
+        env:
+          SEEDS: ${{ inputs.seeds || (github.event_name == 'push' && '700') || '150' }}
+          PART: ${{ matrix.part }}
+        run: |
+          first=$(( ($(date -u +%s) / 86400 - 20000) * 10000 + (PART - 1) * SEEDS + 1 ))
+          echo "seeds $first to $(( first + SEEDS - 1 ))"
+          python tools/fuzz.py --first "$first" --seeds "$SEEDS" --jobs 4
