@@ -57,8 +57,8 @@ mutate("Modules/Services/Courtesy.lua",
 
 # Conjured for them at the press, whatever became of the cast.
 mutate("Modules/Services/Courtesy.lua",
-       "\t\twaiting.conjure = { request = request, spell = plan.spell, at = now }\n",
-       "\t\tState(request).conjured = true\n",
+       "\t\twaiting.conjure = { request = request, key = plan.key, spell = plan.spell, at = now }\n",
+       "\t\tState(request).conjured = { [plan.key] = true }\n",
        "courtesy-review: a conjure counts as made at the press",
        expect=FAILED, script=S)
 

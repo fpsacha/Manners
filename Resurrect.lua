@@ -556,10 +556,15 @@ local function Tend(now)
 	for name, unit in pairs(rested) do
 		if not ns.IsBlocked(name, KEY, now) then
 			rested[name] = nil
-		elseif plain(UnitExists(unit)) and ns.UnitFullName(unit) == name
-			and plain(UnitIsDeadOrGhost(unit)) == false then
-			ns.MarkAttempted(name, KEY, 0)
-			rested[name] = nil
+		else
+			-- Pressed through your target or the cursor, which have moved on since:
+			-- whichever token names them now.
+			local held = ns.UnitFor(name, unit)
+			if held then rested[name] = held end
+			if held and plain(UnitIsDeadOrGhost(held)) == false then
+				ns.MarkAttempted(name, KEY, 0)
+				rested[name] = nil
+			end
 		end
 	end
 end

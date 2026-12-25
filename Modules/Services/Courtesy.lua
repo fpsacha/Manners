@@ -1284,7 +1284,7 @@ local function Plan(key, set, unit, inGroup, st)
 			if Known(row.spell) then conjure = row break end
 		end
 		if not conjure then return nil, "off" end
-		if st.conjured then return nil, "unusable" end
+		if st.conjured and st.conjured[key] then return nil, "unusable" end
 		if Lacks(kind.reagent, conjure.spell) then return nil, "reagent", kind.reagent end
 		if Cooling(conjure.spell) then return nil, "cooldown" end
 		if not Usable(conjure.spell) then return nil, "unusable" end
@@ -1334,7 +1334,7 @@ local function Plan(key, set, unit, inGroup, st)
 	end
 	-- Conjured for them already and still nothing that suits them: what the
 	-- bags hold is what there is, rather than a conjure asked for again.
-	if st.conjured then
+	if st.conjured and st.conjured[key] then
 		for _, row in ipairs(kind.rows) do
 			local count, item = Held(row, st.targeted and level or nil)
 			if count > 0 then return { stage = "trade", spell = row.spell, item = item, level = level } end
@@ -1715,7 +1715,7 @@ function Courtesy.Pressed(entry, S, now)
 		ns.MarkAttempted(entry.name, plan.buffKey, 4)
 		-- Conjured for them once the cast is seen to go out (CastWentOut), not
 		-- at the press: one that failed has made nothing.
-		waiting.conjure = { request = request, spell = plan.spell, at = now }
+		waiting.conjure = { request = request, key = plan.key, spell = plan.spell, at = now }
 	else
 		ns.MarkAttempted(entry.name, plan.buffKey, 12)
 		waiting.cast = { request = request, key = plan.key, spell = plan.spell, at = now, name = entry.name }
@@ -2111,7 +2111,11 @@ function Courtesy.CastWentOut(spellId)
 			waiting.conjure = nil
 		elseif plain(spellId) == made.spell then
 			waiting.conjure = nil
-			if type(made.request) == "table" then State(made.request).conjured = true end
+			if type(made.request) == "table" then
+				local st = State(made.request)
+				st.conjured = st.conjured or {}
+				st.conjured[made.key] = true
+			end
 		end
 	end
 	local press = waiting.cast
