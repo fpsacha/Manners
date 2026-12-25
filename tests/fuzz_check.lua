@@ -982,7 +982,7 @@ function X.checkQueue(W, queue)
 			return fail(W, "forbidden", ("%s offered %s, which is held to you alone"):format(e.name, buff.key))
 		end
 		-- Your own target is offered it all the same with Also offer to my target.
-		local toTarget = reason == "target" and (db.buff.toTarget or {})[buff.key] == true
+		local toTarget = (reason == "target" or e.unit == "target") and (db.buff.toTarget or {})[buff.key] == true
 		-- Held to the tanks of the group: the fuzz world gives nobody a tank role,
 		-- so no group member but one who asked.
 		if not buff.own and buff.tankChoice and db.buff.tanksOnly and db.buff.tanksOnly[buff.key]
