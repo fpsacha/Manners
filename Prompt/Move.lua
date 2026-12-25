@@ -1106,6 +1106,12 @@ end
 -- prompt always keeps it (point, relPoint, x, y). Out of a fight only.
 function SPEC.save(x, y)
 	if InCombatLockdown() or type(x) ~= "number" or type(y) ~= "number" then return false end
+	-- On the screen, where the client would keep it: the followers are told how far it went.
+	local screen, W, H = Limit(), SPEC.size()
+	if screen and W then
+		x = math.max(screen[1] + W / 2, math.min(screen[2] - W / 2, x))
+		y = math.max(screen[3] + H / 2, math.min(screen[4] - H / 2, y))
+	end
 	Keep(function()
 		local p = ns.db.profile.prompt
 		p.point, p.relPoint = "CENTER", "CENTER"
@@ -1215,6 +1221,8 @@ PromptMove.RegisterPartner = PromptMove.RegisterProvider
 function PromptMove.Active() return Mover.IsOpen(HOST) end
 
 local joining = false
+-- The profile's prompt settings the move was opened on.
+local moved
 
 -- Everything's part of the move ended, the prompt first locked where it stands.
 local function StopAll()
@@ -1347,6 +1355,16 @@ end
 -- provider's movers up with them, once.
 function PromptMove.Sync()
 	if joining then return end
+	-- Another profile in the middle of a move: the move ends, and the profile left is
+	-- locked, as at a fight's start. Its undo is not the new profile's.
+	local now = ns.db and ns.db.profile.prompt
+	if Mover.IsOpen(HOST) and moved and moved ~= now then
+		local left = moved
+		moved, returnPage = nil, nil
+		Mover.Close()
+		StopAll()
+		left.locked = true
+	end
 	PromptMove.SnapAnchor()
 	if not Wanted() then
 		local db = ns.db and ns.db.profile
@@ -1362,6 +1380,7 @@ function PromptMove.Sync()
 	end
 	local opening = not Mover.IsOpen(HOST)
 	Mover.Open(HOST)
+	moved = now
 	local h = Handle()
 	h:EnableMouse(true)
 	h:Show()

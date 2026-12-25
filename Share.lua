@@ -41,7 +41,7 @@
 --       them without the gap. Your own entry for a buff that lands on the
 --       whole party goes by the same rule, and so does a group cast left to
 --       another user: it is yours again once it has waited that long, or
---       once anybody it would cover has. A user who leaves,
+--       once anybody within reach it would cover has. A user who leaves,
 --       goes offline or dies is out of the split at the next scan; one that
 --       never said hello was never in it.
 --   group casts    one user casts: in a raid whose group version reaches one
@@ -125,12 +125,19 @@ local function SafeGuid(guid)
 	return guid
 end
 
+-- Whether a place rule offers nobody of the group here ("world" is about
+-- passers-by alone): a share kept there is one nobody buffs.
+local function HeldHere()
+	local rule = ns.PlaceHold and ns.PlaceHold()
+	return rule ~= nil and rule ~= "world"
+end
+
 -- Whether this Manners shares its group now: not while it is off or snoozed,
 -- nor with the group switch off, nor with sharing off.
 local function Sharing()
 	local db = addon.db and addon.db.profile
 	return db ~= nil and db.enabled == true and db.sources.group == true and db.sources.share == true
-		and not (ns.SnoozeLeft and ns.SnoozeLeft())
+		and not (ns.SnoozeLeft and ns.SnoozeLeft()) and not HeldHere()
 end
 
 -- What this Manners would say now, written into `me`: no key while it does
@@ -671,6 +678,8 @@ function Share:Tick(now)
 	-- raid's changes every few seconds, and there is nobody to tell.
 	if next(users) == nil and (self.said == nil or (me.on == false and self.said == self.sig)) and not Sharing() then
 		self.newcomer, self.reply = false, false
+		-- Looked at again: nothing else says when it is switched on.
+		self.due = now + POLL
 		return
 	end
 	-- A setting of your own changed since the splits were made: made again.
@@ -842,7 +851,11 @@ function ns.ShareHolds(opts, buff, petOwner, has, remaining, queue)
 	timers.last[name] = now
 	if now - timers.since[name] >= GRACE then
 		-- And the group cast left to that user is yours too (ShareLeavesCast).
-		over[buff.key] = now
+		-- Only the cast that would cover them, and only somebody within reach.
+		if not petOwner and ns.ReachNow(opts.unit, buff) ~= false then
+			local where = Bucket(opts.unit, plan.inRaid)
+			if where then over[buff.key .. "\0" .. tostring(where)] = now end
+		end
 		return false
 	end
 
@@ -927,7 +940,7 @@ function ns.ShareLeavesCast(bucket)
 	local now = GetTime()
 	cast.since = Since(cast.since, cast.last, now, cast.last ~= nil and cast.last < (walk.prev or 0))
 	cast.last = now
-	if over[bucket.buff.key] == now or now - cast.since >= GRACE then return false end
+	if over[id] == now or now - cast.since >= GRACE then return false end
 	local info = bucket.ready and bucket.ready.info
 	cast.at, cast.who, cast.spell = now, who.name, info and info.groupName or ns.BuffName(bucket.buff)
 	return true

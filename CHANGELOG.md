@@ -19,6 +19,9 @@
 - **Refused casts:** each is judged by its own reason, never by the last person's.
 - **Never offer** on somebody from another realm lets go their favour, not that of the player of the same name on yours.
 - **Services** (Water Walking, Slow Fall, Soulstones) are held back for somebody flagged for PvP, and *Skip players in a fight* covers them and group casts too.
+- **Sharing a group with another Manners user:** no more second group cast because one far-off member waited, a share is no longer kept where your place rules offer nobody anything, and switching it on in a standing group works at once.
+- **Greater Blessings:** a class member far away wearing your other blessing no longer holds one back.
+- **Moving the prompt:** a place typed past the edge of the screen no longer throws the combat cards about, and a profile that changes in the middle of a move is left locked.
 - **A hunter's moment with the pet** leaves your target as it was.
 - **My own thank-you lines:** when none of your lines fits, nothing is whispered, instead of an In character line. *Say names of* has a control for classes with no buff to give.
 

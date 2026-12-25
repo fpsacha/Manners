@@ -16,8 +16,8 @@ ONE = N + "Move the prompt and Move the cards are one move, shown together, clos
 M = "Prompt/Move.lua"
 
 mutate("Prompt/Move.lua",
-       "\tMover.Open(HOST)\n\tlocal h = Handle()\n",
-       "\tlocal h = Handle()\n",
+       "\tMover.Open(HOST)\n\tmoved = now\n\tlocal h = Handle()\n",
+       "\tmoved = now\n\tlocal h = Handle()\n",
        "prompt-move: unlocking opens no move",
        expect=OPEN, script=S)
 mutate(M,

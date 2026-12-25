@@ -276,6 +276,21 @@ local function ByFishBowl(unit)
 	return ns.SparesFishBowl(BOWL_ASK) == true
 end
 
+-- Whether a group spell or shout can land on `unit` at all: not one the
+-- client says is out of sight (beyond any group spell's 100 yards, as
+-- BuildQueue reads it), nor one lying dead. A hunter's Feign Death is no
+-- death, and the spell lands on them. An unclear answer counts as reached.
+-- Called directly, as Queue.lua calls them: a group token never throws.
+local function Reached(unit)
+	if plain(UnitIsVisible and UnitIsVisible(unit)) == false then return false end
+	if plain(UnitIsDeadOrGhost(unit)) == true then
+		local feigning = _G.UnitIsFeignDeath
+		if type(feigning) ~= "function" then return true end
+		return plain(feigning(unit)) ~= false
+	end
+	return true
+end
+
 -- Whether a Greater Blessing for everybody of `class` takes nothing of ours
 -- away. Blessings from one paladin replace one another, and the Greater one
 -- lands on the whole class, the people the queue never offered included --
@@ -306,7 +321,7 @@ local function ClassSafe(class, key, offered, inRaid)
 		if plain(UnitExists(unit)) and plain(UnitIsUnit(unit, "player")) ~= true
 			and plain(select(2, UnitClass(unit))) == class then
 			local name = ns.UnitFullName(unit)
-			if not (name and offered[name]) and CarriesAnother(unit, key, mine) then return false end
+			if not (name and offered[name]) and CarriesAnother(unit, key, mine) and Reached(unit) then return false end
 			if bowl and not (name and offered[name]) and ByFishBowl(unit) then return false end
 			if own and ns.CampHolds(unit, own) then return false end
 		end
@@ -322,21 +337,6 @@ local function ClassSafe(class, key, offered, inRaid)
 		if not (name and offered[name]) and CarriesAnother("player", key, mine) then return false end
 		if bowl and not (name and offered[name]) and ByFishBowl("player") then return false end
 		if own and ns.CampHolds("player", own) then return false end
-	end
-	return true
-end
-
--- Whether a group spell or shout can land on `unit` at all: not one the
--- client says is out of sight (beyond any group spell's 100 yards, as
--- BuildQueue reads it), nor one lying dead. A hunter's Feign Death is no
--- death, and the spell lands on them. An unclear answer counts as reached.
--- Called directly, as Queue.lua calls them: a group token never throws.
-local function Reached(unit)
-	if plain(UnitIsVisible and UnitIsVisible(unit)) == false then return false end
-	if plain(UnitIsDeadOrGhost(unit)) == true then
-		local feigning = _G.UnitIsFeignDeath
-		if type(feigning) ~= "function" then return true end
-		return plain(feigning(unit)) ~= false
 	end
 	return true
 end

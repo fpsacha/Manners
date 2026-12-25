@@ -147,7 +147,7 @@ mutate("Core.lua",
 
 # The Greater Blessing of Kings landing on a class with a Might of ours among it.
 mutate("GroupBuffs.lua",
-       "\t\t\tif not (name and offered[name]) and CarriesAnother(unit, key, mine) then return false end\n",
+       "\t\t\tif not (name and offered[name]) and CarriesAnother(unit, key, mine) and Reached(unit) then return false end\n",
        "\t\t\tif false then return false end\n",
        "hunt27-kings: a Greater Blessing of Kings over a Might of ours",
        expect="hunt27-kings: vanilla: a Greater Blessing of Kings never replaces a Might of yours",

@@ -50,7 +50,7 @@ mutate("Share.lua",
 
 # Left to the other user for good.
 mutate("Share.lua",
-       "\tif over[bucket.buff.key] == now or now - cast.since >= GRACE then return false end\n",
+       "\tif over[id] == now or now - cast.since >= GRACE then return false end\n",
        "",
        "raidsplit-review: a group cast left to another user never comes back",
        expect="left to Anna for 46 seconds and never cast, the group cast is still not offered to Bert", script=S)
