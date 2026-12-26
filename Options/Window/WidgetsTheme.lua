@@ -847,6 +847,13 @@ local function Hint(row)
 	if InCombatLockdown() then
 		return "|cffffd100" .. L["In a fight a look cannot change: the one you click goes on when the fight ends."] .. "|r"
 	end
+	-- The cards' own gallery (the layout's `trials`, OwnTry): the pointer tries
+	-- the look on the combat cards, and a click is that setting's, whatever the
+	-- prompt wears.
+	local trials = ns.WindowLayout and ns.WindowLayout.trials
+	if row.item and type(trials) == "table" and trials[row.item.path] ~= nil then
+		return L["Point at a look to try it on the cards; click to keep it."]
+	end
 	local p = PromptSettings()
 	local text = L["Point at a look to try it on the prompt; click to keep it."]
 	if p and p.classLook == true then

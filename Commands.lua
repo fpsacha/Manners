@@ -2536,16 +2536,17 @@ function addon:HandleSlash(rawInput)
 		db.verbose = Wanted(rest, db.verbose)
 		-- It prints to your own chat frame only, and covers more than the favour
 		-- line: failed clicks and people left owed above all.
-		self:Print(db.verbose
-			and L["verbose: |cff00ff00on|r -- a line in your own chat when somebody buffs you, when a favour is counted as repaid, and when a click fails, is skipped, or leaves somebody owed"]
-			or L["verbose: |cffff0000off|r"])
+		-- Named as the options name it, so the reply and the switch are one thing.
+		self:Print((db.verbose
+			and L["%s: |cff00ff00on|r -- a line in your own chat when somebody buffs you, when a favour is counted as repaid, and when a click fails, is skipped, or leaves somebody owed"]
+			or L["%s: |cffff0000off|r"]):format(L["Show what Manners is doing in my chat window"]))
 	elseif input == "quiet" then
 		-- Hide all Manners messages (Start here), from chat: the answer to this
 		-- command is the last line said, and typing it again brings them back.
 		db.silentChat = Wanted(rest, db.silentChat)
-		self:Print(db.silentChat
-			and L["quiet: |cff00ff00on|r -- Manners says nothing in chat now, but answers what you type after /manners. |cffffd100/manners quiet|r again to hear it."]
-			or L["quiet: |cffff0000off|r -- Manners talks in chat again."])
+		self:Print((db.silentChat
+			and L["%s: |cff00ff00on|r -- Manners says nothing in chat now, but answers what you type after /manners. |cffffd100/manners quiet|r again to hear it."]
+			or L["%s: |cffff0000off|r -- Manners talks in chat again."]):format(L["Hide all Manners messages in my chat window"]))
 		ns.RepaintOptions()
 	elseif input == "on" then
 		db.enabled = true
@@ -2594,7 +2595,9 @@ function addon:HandleSlash(rawInput)
 			ns.OwnSpells.Slash(rest)
 		else
 			-- The list is Manners: My Buffs', and nothing on it is offered without it.
-			self:Print(L["Needs the %s module."]:format(L["My own buffs"]))
+			local where = ns.TabName("general.modulesMyBuffs")
+			self:Print(L["Turn on %s first (%s)."]:format("|cffffd100" .. L["Manners: My Buffs"] .. "|r",
+				where ~= "" and where or L["My own buffs"]))
 		end
 	elseif input == "snooze" then
 		local arg = rest:lower()

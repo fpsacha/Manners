@@ -528,7 +528,7 @@ function Page.BuildLookTab()
 			hideInFight = {
 				type = "toggle",
 				name = L["Hide the prompt in a fight"],
-				desc = L["It is off the screen and casts nothing for the whole fight: not by its key, not by a name in its list, not by the Manners macro on your bar. It comes back when the fight ends."],
+				desc = L["Off the screen for the whole fight, and nothing casts from it meanwhile: not its key, not a name in its list, not the Manners macro on your bar. It comes back when the fight ends. A change made in a fight counts from the next one."],
 				order = 32.4,
 				width = "full",
 				get = pGet,

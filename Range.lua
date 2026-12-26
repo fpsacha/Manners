@@ -471,7 +471,7 @@ do
 
 		-- Nothing is measured during a fight, which overrides everything below.
 		if InCombatLockdown() then
-			return L["%s |cffffd100-- stood down while in combat, so distance is not being measured|r"]:format(out)
+			return L["%s |cffffd100-- stood down while in a fight, so distance is not being measured|r"]:format(out)
 		end
 
 		ProxLadder(tier.yards)

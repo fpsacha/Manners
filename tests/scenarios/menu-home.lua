@@ -325,12 +325,12 @@ do
 		UI.State().open["general.minimap"] = true
 		ns.db.profile.silentChat = true
 		ns.RefreshOptionsDisplay()
+		-- The lines it hides stand over it, each on its own (sweep 42: under
+		-- it, indented, they read as parts of a switch that is off).
 		local silent = UI.Where("general.silentChat")
-		if silent.sec.entries[1] ~= silent.e then fail(scenario, "the switch that hides every line does not come first") end
 		local name = ns.WindowBind.Text(silent.e.item, "name")
 		for _, path in ipairs({ "general.verbose", "general.loginLine", "general.keyReminder" }) do
 			local w = UI.Where(path)
-			if w.e.parent ~= silent.e then fail(scenario, path .. " does not stand under it") end
 			local row = w.e.row
 			local note = row and row.offNote and row.offNote:IsShown() and row.offNote:GetText() or ""
 			if not (UI.RowShown(path) and row.off and note:find(name, 1, true)) then

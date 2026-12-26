@@ -378,7 +378,7 @@ for _, case in ipairs({
 		end
 		if want then
 			local text = UI.RowFor("click.platesNote") and ns.WindowBind.Text(UI.RowFor("click.platesNote").item, "name")
-			if not (text and text:find("Turn on friendly nameplates so Manners can tell when strangers are in range to hear you", 1, true)) then
+			if not (text and text:find("Turn on friendly nameplates so Manners can tell when passers-by are in range to hear you", 1, true)) then
 				fail(scenario, "the note says " .. tostring(text))
 			end
 		end

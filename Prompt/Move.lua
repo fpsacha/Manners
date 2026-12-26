@@ -1351,13 +1351,20 @@ function PromptMove.Frames()
 			for _, e in ipairs(p.frames()) do out[#out + 1] = e end
 		end
 	end
+	-- A module's own switch and the page it is on, read now: the options load
+	-- after this file.
+	local function Needs(label, path, page)
+		local where = ns.TabName(path)
+		return L["Turn on %s first (%s)."]:format(label, where ~= "" and where or page)
+	end
 	if not have.combat then
-		local why = L["Needs the %s module."]:format(L["In a fight"])
-		out[#out + 1] = { name = L["Combat prompt"], on = false, why = why }
+		local why = Needs(L["Manners: Combat"], "general.modulesCombat", L["In a fight"])
+		out[#out + 1] = { name = L["Combat cards"], on = false, why = why }
 		out[#out + 1] = { name = L["Fight buttons"], on = false, why = why }
 	end
 	if not have.mybuffs then
-		out[#out + 1] = { name = L["Consumables button"], on = false, why = L["Needs the %s module."]:format(L["My own buffs"]) }
+		out[#out + 1] = { name = L["Consumables button"], on = false,
+			why = Needs(L["Manners: My Buffs"], "general.modulesMyBuffs", L["My own buffs"]) }
 	end
 	for _, e in ipairs(out) do
 		e.pick = e.pick or function()

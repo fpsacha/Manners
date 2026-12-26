@@ -877,7 +877,7 @@ do
 		end
 		go(place, "pvp")
 		local text = debug()
-		if not text:find("out of combat, and only within reach", 1, true) then
+		if not text:find("out of a fight, and only within reach", 1, true) then
 			fail(scenario, "/manners debug does not say the gates are open: " .. text)
 		end
 		wear({ [INTELLECT] = true, [PREPARATION] = true })

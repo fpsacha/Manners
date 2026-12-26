@@ -26,9 +26,9 @@ mutate("Options/Profiles.lua",
 # The intro under the library's own paragraph rather than above it.
 mutate("Options/Profiles.lua",
        "\t\t\torder = 0.5,\n\t\t\tfontSize = \"medium\",\n"
-       "\t\t\tname = L[\"Every character uses the Default profile",
+       "\t\t\tname = L[\"Characters share one profile unless",
        "\t\t\torder = 1.5,\n\t\t\tfontSize = \"medium\",\n"
-       "\t\t\tname = L[\"Every character uses the Default profile",
+       "\t\t\tname = L[\"Characters share one profile unless",
        "profiles: intro below the library's paragraph",
        expect="sits below the library's own paragraph", script=S)
 

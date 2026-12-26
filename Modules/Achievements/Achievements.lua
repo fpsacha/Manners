@@ -561,7 +561,7 @@ api:RegisterOptionsPage("achievements", function()
 	return { type = "group", name = L["Achievements"], args = args }
 end, {
 	title = L["Achievements"],
-	blurb = L["Quiet rewards for good manners: returning favours, helping strangers, answering and thanking."],
+	blurb = L["Quiet rewards for good manners: returning favours, helping passers-by, answering and thanking."],
 	-- In the interface files of all five clients, which the rest are not.
 	icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Achievements",
 	-- Where you stand is drawn over every tab but the settings (Standing.lua); the

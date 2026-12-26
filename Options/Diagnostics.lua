@@ -619,7 +619,7 @@ local function FixOf(kind)
 			api:SetModuleEnabled("mybuffs", true)
 		end
 	elseif kind == "passersheld" then
-		return Setting("who.restingOnly", L["Show Passers-by"])
+		return Setting("who.restingOnly")
 	elseif kind == "mounted" then
 		return Setting("when.hideMounted")
 	elseif kind == "fishing" then

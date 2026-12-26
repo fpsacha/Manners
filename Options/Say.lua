@@ -49,7 +49,7 @@ function Page.BuildSpeechTab()
 		incharacter = L["In character (fits your race and class)"],
 	}
 	-- Loading a set: what picking it in the dropdown does, and what Go back to
-	-- In character does without asking.
+	-- In character does, each once its question is answered.
 	local function loadSet(value)
 		SP().presetChoice = value
 		SP().phrases = ns.PhraseSetText(value) or SP().phrases
@@ -363,6 +363,8 @@ function Page.BuildSpeechTab()
 				name = L["Thank them even when I can't see who it was"],
 				desc = function()
 					local text = L["With friendly nameplates off, the game often does not say who buffed you. Then your thank emote goes out with nobody targeted (/thank, where yours would say something else, as /hug does). Never while you have a target, or for somebody who may be in your group."]
+						-- What Favours.lua asks before it goes (UnseenLive, Held).
+						.. " " .. L["Only with your thank emote on, and never in a fight, while stealthed or inside a dungeon or raid."]
 					-- Only a client whose combat log an addon may read (Favours.lua, ThankByName).
 					if not ns.caps.combatLog then return text end
 					return text .. " " .. L["Where the combat log names them, the whispered thank-you goes too."]
@@ -506,7 +508,7 @@ function Page.BuildSpeechTab()
 				hidden = function() return speechOff() or not ns.FriendlyPlatesOff() or not ns.ChannelOpen({}) end,
 				name = function()
 					return "|cff888888"
-						.. ns.PlatesNote(L["Turn on friendly nameplates so Manners can tell when strangers are in range to hear you."])
+						.. ns.PlatesNote(L["Turn on friendly nameplates so Manners can tell when passers-by are in range to hear you."])
 						.. "|r"
 				end,
 			},
@@ -757,6 +759,11 @@ function Page.BuildSpeechTab()
 				order = 23.5,
 				hidden = function()
 					return speechOff() or SP().presetChoice ~= "incharacter" or inCharacter()
+				end,
+				-- It overwrites hand-written lines with no undo, as the dropdown does.
+				confirm = function()
+					return L["Replace everything in the box below with this line set: %s?"]:format(
+						ns.PHRASE_SETS.incharacter and ns.PHRASE_SETS.incharacter.label or "incharacter")
 				end,
 				func = function() loadSet("incharacter") end,
 			},

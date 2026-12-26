@@ -269,7 +269,7 @@ do
 		ns.db.profile.filters.restingOnly = true
 		local back = state(ns, "passersheld")
 		local ok, err = pcall(function()
-			local row = bothFixes(scenario, ns, UI, ns.L["Show Passers-by"])
+			local row = bothFixes(scenario, ns, UI, ns.L["Open the setting"])
 			if not tostring(text(row.hint)):find("left alone", 1, true) then
 				fail(scenario, "Home's card does not say why: " .. tostring(text(row.hint)))
 			end

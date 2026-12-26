@@ -56,7 +56,7 @@ local TEXT = {
 	-- fifteen buffs and still five players.
 	GAVE_ONE = L["You gave 1 buff without being asked today."],
 	GAVE_MANY = L["You gave %d buffs without being asked today."],
-	LIFETIME = L["All time -- received: %d, returned: %d, given to your group: %d, to strangers: %d"],
+	LIFETIME = L["All time -- received: %d, returned: %d, given to your group: %d, to passers-by: %d"],
 
 	-- The same four numbers as tiles across the window, each with its label
 	-- underneath, and the caption over them.
@@ -64,7 +64,7 @@ local TEXT = {
 	STAT_RECEIVED = L["received"],
 	STAT_RETURNED = L["returned"],
 	STAT_GROUP = L["to your group"],
-	STAT_STRANGERS = L["to strangers"],
+	STAT_STRANGERS = L["to passers-by"],
 	-- Where the rows on screen sit in the list: "1-8 of 42".
 	SHOWING = L["%d-%d of %d"],
 
@@ -125,7 +125,7 @@ local TEXT = {
 	LETGO_COVERED = L["they already have your buff"],
 	-- After "Gave": %s is the spell you gave the row's player.
 	GAVE_GROUP = L["%s, in your group"],
-	GAVE_STRANGER = L["%s, to a stranger"],
+	GAVE_STRANGER = L["%s, to a passer-by"],
 	-- A group cast: %s is the spell, %d how many the queue had lined up for it,
 	-- which is not everybody in the party, only those who needed it.
 	GAVE_COVERED = L["%s, to %d who needed it"],
@@ -151,18 +151,18 @@ local TEXT = {
 	TIP_LETGO_HELD = L["Let go: \"Offer it to\" keeps your buffs from them."],
 	-- The setting's own name and place, through the options page's keys, so a
 	-- translation names what the player will find there; a scenario holds it to.
-	-- Keep favours through a /reload is on When to offer, under Favours. Built
+	-- Keep favours through a /reload is on Top-ups and favours, under Returning favours. Built
 	-- when the tip is shown: the page's name comes from Options/Shared.lua,
 	-- which loads after this file.
 	TIP_LETGO_NOTKEPT = function()
 		return L["Let go: \"%s\" (%s, under %s) is off, so it was forgotten when you logged out or reloaded."]
-			:format(L["Keep favours through a /reload"], ns.TabName("advanced.keepDebts"), L["Favours"])
+			:format(L["Keep favours through a /reload"], ns.TabName("advanced.keepDebts"), L["Returning favours"])
 	end,
 	TIP_LETGO_NEVER = L["Let go: you put them on your never-offer list."],
 	-- The setting's own name, through the options page's key, as above.
 	TIP_LETGO_COVERED = function()
 		return L["Let go: they already had everything you could give them, with time to spare, so there was nothing to return. \"%s\" (%s, under %s) refreshes it anyway."]
-			:format(L["Buff them back even when they already have my buff"], ns.TabName("advanced.repayCovered"), L["Buffing back"])
+			:format(L["Buff them back even when they already have my buff"], ns.TabName("advanced.repayCovered"), L["Returning favours"])
 	end,
 	-- In place of TIP_OWED while the prompt cannot offer them, the rule Quiet()
 	-- below keeps for the empty list: the window never promises what cannot
