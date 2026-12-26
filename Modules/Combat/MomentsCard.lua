@@ -151,13 +151,34 @@ Card.GLOWS = {
 local KIND_GLOW = { interrupt = "gold", enemy_dispel = "blue", strip = "blue", self_heal = "green", party_heal = "green",
 	target_heal = "green", target_freedom = "green", self_defense = "red", enemy_self_heal = "red",
 	self_resource = "violet", self_buff = "white", self_warning = "red" }
+
+-- What kind of action a row is: its category, or for a row written by hand (MomentsData.lua:
+-- the mage's, the spells that strip a buff) what its needs say. One reading for the box a
+-- switch stands in (Options.lua, ActionGroup) and for the glow's colour, so the two agree.
+local KINDS = { control = true, racial = true, other = true }
+for kind in pairs(KIND_GLOW) do KINDS[kind] = true end
+function Card.Kind(row)
+	if row.key == "coldsnap" then return "self_defense" end
+	if row.category and KINDS[row.category] then return row.category end
+	local needs = {}
+	for _, need in ipairs(row.needs or {}) do needs[need] = true end
+	if needs.casting or needs.interruptible then return "interrupt" end
+	if needs.removable or needs.stealable then return "enemy_dispel" end
+	if needs.lowmana or needs.lowpower or needs.itemready or needs.partnercooling then return "self_resource" end
+	if needs.friendlowhealth or needs.partylowhealth then return "party_heal" end
+	if needs.lowhealth then return "self_defense" end
+	if row.school then return "self_defense" end
+	if needs.stuck or needs.falling or needs.schoolhit then return "control" end
+	return "other"
+end
+
 function Card.Glow(slot)
 	local m = ns.db and ns.db.profile and ns.db.profile.moments
 	local glow = type(m) == "table" and m.glow or "own"
 	if glow == "kind" then
-		local row, needs = slot.row, slot.needs or {}
-		local kind = KIND_GLOW[row.category] or row.key == "counterspell" and "gold"
-			or (needs.lowhealth or needs.schoolhit) and "red" or (needs.lowmana or needs.itemready) and "violet" or "gold"
+		-- As the options say it: gold to interrupt, green to heal, red to defend yourself,
+		-- blue to dispel (a buff purged or stolen), violet for mana, rage or energy.
+		local kind = KIND_GLOW[Card.Kind(slot.row)] or "gold"
 		return Card.GLOWS[kind], true
 	end
 	if Card.GLOWS[glow] then return Card.GLOWS[glow], true end
@@ -342,6 +363,14 @@ function Card.Build(slot)
 	turn:SetDegrees(-360)
 	turn:SetDuration(10)
 	slot.spin, slot.turn = spin, turn
+	-- The bright copy of a solid frame turns with it: started together, at one pace, or
+	-- the copy would stand still over a frame that turns (Clockwork).
+	local flareSpin = flare:CreateAnimationGroup()
+	if type(flareSpin.SetLooping) == "function" then flareSpin:SetLooping("REPEAT") end
+	local flareTurn = flareSpin:CreateAnimation("Rotation")
+	flareTurn:SetDegrees(-360)
+	flareTurn:SetDuration(10)
+	slot.flareSpin, slot.flareTurn = flareSpin, flareTurn
 	slot.flare, slot.pulse, slot.pulseFade = flare, pulse, fade
 	slot.hover, slot.keyText, slot.tag = hover, keyText, tag
 	slot.glow = flare
@@ -477,7 +506,10 @@ function Card.DressFrame(slot, key, w, h)
 	halo:ClearAllPoints()
 	halo:SetPoint("TOPLEFT", slot.inner, "TOPLEFT", x - reach, -y + reach)
 	halo:SetPoint("BOTTOMRIGHT", slot.inner, "TOPLEFT", x + side + reach, -y - side - reach)
-	if sq.turn then slot.turn:SetDuration(sq.turn) end
+	if sq.turn then
+		slot.turn:SetDuration(sq.turn)
+		slot.flareTurn:SetDuration(sq.turn)
+	end
 	local k = side / 50
 	slot.keyText:ClearAllPoints()
 	slot.keyText:SetPoint("BOTTOMRIGHT", slot.inner, "TOPLEFT", x + side - 4 * k, -y - side + 3 * k)
@@ -503,6 +535,7 @@ function Card.Still(slot)
 	slot.breath:Stop()
 	slot.pop:Stop()
 	slot.spin:Stop()
+	slot.flareSpin:Stop()
 	slot.halo:Hide()
 	slot.neonLevel = nil
 end
@@ -610,6 +643,9 @@ local function PulseIcon(slot, on, level, steady)
 		breath:Stop()
 		pulse:Stop()
 		flare:Hide()
+		-- The two turns start again together below.
+		slot.spin:Stop()
+		slot.flareSpin:Stop()
 		frame:SetAlpha(1)
 		halo:SetAlpha(quiet and (level == "none" and 0.35 or 0.7) or 1)
 		if not quiet then
@@ -631,6 +667,7 @@ local function PulseIcon(slot, on, level, steady)
 	halo:Show()
 	if quiet then
 		slot.spin:Stop()
+		slot.flareSpin:Stop()
 		return
 	end
 	if sq.light then
@@ -640,7 +677,13 @@ local function PulseIcon(slot, on, level, steady)
 		if not pulse:IsPlaying() then pulse:Play() end
 	end
 	if not breath:IsPlaying() then breath:Play() end
-	if sq.turn and not slot.spin:IsPlaying() then slot.spin:Play() end
+	if sq.turn and not slot.spin:IsPlaying() then
+		slot.flareSpin:Stop()
+		slot.spin:Play()
+		if not sq.light then slot.flareSpin:Play() end
+		-- The copy under the pointer has no turn of its own: not over a frame that turns.
+		slot.hover:Hide()
+	end
 end
 
 -- The flare's breath while a card is lit or left to the game; stopped and hidden

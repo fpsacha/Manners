@@ -63,7 +63,7 @@ mutate(CARD, "\t\tlocal lands = not quiet and (slot.neonLevel == nil or slot.neo
        P + "a frame does not land", expect=MOVES, script=S)
 mutate(CARD, "\tlocal steady = lib and lib.FullEffects and not lib.FullEffects()\n\tif slot.neon", "\tlocal steady = false\n\tif slot.neon",
        P + "calm effects do not still an icon card", expect=MOVES, script=S)
-mutate(CARD, "\tslot.spin:Stop()\n\tslot.halo:Hide()\n", "\tslot.halo:Hide()\n",
+mutate(CARD, "\tslot.spin:Stop()\n\tslot.flareSpin:Stop()\n\tslot.halo:Hide()\n", "\tslot.flareSpin:Stop()\n\tslot.halo:Hide()\n",
        P + "a dark frame goes on turning", expect=MOVES, script=S)
 mutate(CARD, "\tif sq.light then\n\t\tif not neon:IsPlaying()", "\tif true then\n\t\tif not neon:IsPlaying()",
        P + "a solid frame fades as it breathes", expect=MOVES, script=S)

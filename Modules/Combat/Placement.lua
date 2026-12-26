@@ -76,7 +76,7 @@ Move.Targets = Targets
 ---------------------------------------------------------------------------
 
 local function Name(slot)
-	return slot and tostring(slot.name or slot.row.key) or L["Combat prompt"]
+	return slot and tostring(slot.name or slot.row.key) or L["Combat cards"]
 end
 
 -- Whether a box at x, y of this size stays on the screen: nil when it does.
@@ -108,7 +108,9 @@ local function SpecFor(frame, slot)
 	-- The size: a card's own beside the others' (Moments.SaveCardSize), the spot's the size of
 	-- the cards.
 	if slot then
-		spec.scaleMin, spec.scaleMax = Moments.SIZE_MIN, Moments.SIZE_MAX
+		-- The least is where the card stops shrinking (Moments.SizeFloor), read again at
+		-- every Place (Move.Show): the wheel and the slider stop there.
+		spec.scaleMin, spec.scaleMax = Moments.SizeFloor(), Moments.SIZE_MAX
 		function spec.scaleGet() return Moments.SizeOf(slot.row.key) end
 		function spec.scaleSet(value) return Moments.SaveCardSize(slot, value) end
 	else
@@ -516,7 +518,7 @@ PromptMove.RegisterProvider({
 	frames = function()
 		local card, fight = CardFrame(), FightFrame()
 		return {
-			{ name = L["Combat prompt"], on = card ~= nil, frame = function() return CardFrame() end,
+			{ name = L["Combat cards"], on = card ~= nil, frame = function() return CardFrame() end,
 				why = L["Turn on an action in In a fight to see its card here."] },
 			{ name = L["Fight buttons"], on = fight ~= nil, frame = function() return FightFrame() end,
 				why = L["Turn on a fight button in In a fight."] },
@@ -587,6 +589,7 @@ function Move.Show(on, isStacked)
 		local slot = frame.moverSlot
 		local shown = frame:IsShown() and frame:IsMouseEnabled() and (slot ~= nil) == (not stacked)
 		frame.moverArt:SetShown(shown)
+		if slot and frame.mover then frame.mover.scaleMin = Moments.SizeFloor() end
 		if shown then
 			frame.moverArt.name:SetText(Name(slot))
 			Mover.Paint(frame)

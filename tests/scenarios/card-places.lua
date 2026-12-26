@@ -92,6 +92,124 @@ do
 	if tried - crowded < 40 then fail(scenario, "SKIPPED -- only " .. (tried - crowded) .. " of " .. tried .. " places had room to judge") end
 end
 
+-- Each card may have a size of its own (the move's wheel: half to twice the others'). The
+-- row's cell is the biggest card's, so a line that has no room is asked for again with the
+-- card's own size, anywhere on the screen: no mix of sizes puts a card off it, and none
+-- puts one on another or on the buff prompt while the screen has a clear place left (two
+-- cards of twice the size beside a small one can leave none on 1366 x 768: `full`).
+do
+	local scenario = "card-places: cards of mixed sizes cover nothing and stay on the screen, wherever the prompt is"
+	local tried = 0
+	local function overlap2(a, b)
+		return math.abs(a.placedAt[1] - b.placedAt[1]) < (a.placedSize[1] + b.placedSize[1]) / 2 - 0.01
+			and math.abs(a.placedAt[2] - b.placedAt[2]) < (a.placedSize[2] + b.placedSize[2]) / 2 - 0.01
+	end
+	for _, screen in ipairs({ { 2000, 1125 }, { 1366, 768 } }) do
+		local sw, sh = screen[1], screen[2]
+		local ns = ready(scenario, sw, sh)
+		if ns then
+			local m = ns.db.profile.moments
+			m.layout, m.places, m.promptX, m.promptY, m.cardSize = "row", nil, nil, nil, 150
+			local prompt = ns.Prompt:GetButton()
+			local px, py
+			prompt.GetCenter = function() return px, py end
+			local slots = arm(ns, 4)
+			if #slots < 4 then fail(scenario, "SKIPPED -- fewer than four cards") Mock.reset() return end
+			for _, look in ipairs({ "frost", "steel", "dragon" }) do
+				for _, words in ipairs({ false, true }) do
+					for _, mult in ipairs({ { 1, 2, 1, 1 }, { 0.5, 2, 1, 1.5 }, { 2, 0.5, 2, 1, full = true } }) do
+						for _, at in ipairs({ { 0.5, 0.2 }, { 0.12, 0.5 }, { 0.88, 0.5 }, { 0.5, 0.92 }, { 0.12, 0.06 } }) do
+							px, py = math.floor(sw * at[1]), math.floor(sh * at[2])
+							for _, grow in ipairs({ "right", "left", "up", "down" }) do
+								for _, cap in ipairs({ 0, 2 }) do
+									m.grow, m.perLine, m.look, m.neonText = grow, cap, look, words
+									m.sizes = {}
+									for i, slot in ipairs(slots) do m.sizes[slot.row.key] = mult[i] ~= 1 and mult[i] or nil end
+									ns.Moments:Refresh()
+									tried = tried + 1
+									local where = ("%dx%d, the prompt at %d %d, %s, words %s, sizes %s, %s, %d a line"):format(sw, sh, px, py,
+										look, tostring(words), table.concat(mult, "/"), grow, cap)
+									local hw, hh, box = ns.Moments.Around()
+									for i, slot in ipairs(slots) do
+										local p, sz = slot.placedAt, slot.placedSize
+										if p[1] - sz[1] / 2 < box[1] - 0.01 or p[1] + sz[1] / 2 > box[2] + 0.01
+											or p[2] - sz[2] / 2 < box[3] - 0.01 or p[2] + sz[2] / 2 > box[4] + 0.01 then
+											fail(scenario, ("%s (%d x %d) is off the screen at %d, %d: %s"):format(slot.row.key, sz[1], sz[2], p[1], p[2], where))
+											Mock.reset()
+											return
+										end
+										if not mult.full and math.abs(p[1]) < hw + sz[1] / 2 - 0.01 and math.abs(p[2]) < hh + sz[2] / 2 - 0.01 then
+											fail(scenario, ("%s covers the buff prompt: %s"):format(slot.row.key, where))
+											Mock.reset()
+											return
+										end
+										for j = 1, i - 1 do
+											if not mult.full and overlap2(slot, slots[j]) then
+												fail(scenario, ("%s sits on %s: %s"):format(slot.row.key, slots[j].row.key, where))
+												Mock.reset()
+												return
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		Mock.reset()
+	end
+	if tried > 0 and tried < 1000 then fail(scenario, "SKIPPED -- only " .. tried .. " places tried") end
+end
+
+-- A screen with no clear place left at all (four big cards on 640 x 400): a card is put on
+-- another, the player's own doing, but never off the screen where nobody can click it.
+do
+	local scenario = "card-places: with no clear place left a card is still on the screen"
+	local ns = ready(scenario, 640, 400)
+	if ns then
+		local m = ns.db.profile.moments
+		m.layout, m.places, m.promptX, m.promptY, m.cardSize, m.look = "row", nil, nil, nil, 200, "frost"
+		local prompt = ns.Prompt:GetButton()
+		local px, py
+		prompt.GetCenter = function() return px, py end
+		local slots = arm(ns, 4)
+		if #slots < 4 then
+			fail(scenario, "SKIPPED -- fewer than four cards")
+		else
+			local crowded = 0
+			for _, at in ipairs({ { 320, 60 }, { 320, 340 }, { 120, 200 }, { 520, 200 } }) do
+				px, py = at[1], at[2]
+				for _, grow in ipairs({ "right", "left", "up", "down" }) do
+					m.grow = grow
+					m.sizes = {}
+					for _, slot in ipairs(slots) do m.sizes[slot.row.key] = 1.5 end
+					ns.Moments:Refresh()
+					local _, _, box = ns.Moments.Around()
+					local shared = false
+					for i, slot in ipairs(slots) do
+						local p, sz = slot.placedAt, slot.placedSize
+						if sz[1] <= 640 and sz[2] <= 400 and (p[1] - sz[1] / 2 < box[1] - 0.01 or p[1] + sz[1] / 2 > box[2] + 0.01
+							or p[2] - sz[2] / 2 < box[3] - 0.01 or p[2] + sz[2] / 2 > box[4] + 0.01) then
+							fail(scenario, ("%s (%d x %d) is off the screen at %d, %d: the prompt at %d %d, %s"):format(slot.row.key,
+								sz[1], sz[2], p[1], p[2], px, py, grow))
+						end
+						for j = 1, i - 1 do
+							local o = slots[j]
+							if math.abs(p[1] - o.placedAt[1]) < (sz[1] + o.placedSize[1]) / 2 - 0.01
+								and math.abs(p[2] - o.placedAt[2]) < (sz[2] + o.placedSize[2]) / 2 - 0.01 then shared = true end
+						end
+					end
+					if shared then crowded = crowded + 1 end
+				end
+			end
+			if crowded == 0 then fail(scenario, "SKIPPED -- every card found a clear place, so the last resort was never asked") end
+		end
+	end
+	Mock.reset()
+end
+
 -- The two wards hang in a column at the right of the cure's button, of break free, or of the
 -- prompt (Layout.WardsBeside), wherever the player put those: a ward under another button's
 -- cover takes no click for the whole fight.

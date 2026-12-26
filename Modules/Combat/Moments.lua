@@ -799,7 +799,8 @@ end
 
 local function OnEnter(slot, self)
 	if slot.state == "dark" then return end
-	slot.hover:Show()
+	-- Not over a frame that is turning (Clockwork, lit): the copy would stand still on it.
+	if not (slot.spin and slot.spin:IsPlaying()) then slot.hover:Show() end
 	if slot.state ~= "lit" then return end
 	local tip = _G.GameTooltip
 	if not tip then return end
@@ -1097,11 +1098,42 @@ end
 -- and slider): 1 is the size the options give them all.
 local SIZE_MIN, SIZE_MAX = 0.5, 2
 Moments.SIZE_MIN, Moments.SIZE_MAX = SIZE_MIN, SIZE_MAX
+-- The smallest a card is drawn: under it a bar's width stopped at 120 while its height went
+-- on down, squeezing the picture. So the size itself stops there, the shape kept.
+local MIN_W, MIN_H = 120, 24
+
+-- The look the cards wear for their shape: one under the pointer in the gallery counts.
+local function Wears()
+	local db = Profile()
+	return Moments.tried or (type(db) == "table" and type(db.moments) == "table" and db.moments.look or nil)
+end
+
+-- The smallest size (of the prompt's own, 1) a card keeps its shape at: an icon look is
+-- measured from its height alone.
+local function Least(p)
+	local least = MIN_H / math.max(1, tonumber(p.height) or 44)
+	if not Card.IsSquare(Wears()) then least = math.max(least, MIN_W / math.max(1, tonumber(p.width) or 220)) end
+	return least
+end
+
+-- The smallest size of its own a card can have: 50%, or where it stops shrinking (the
+-- options' size counted), in the wheel's steps of 5%. Never over 100%.
+function Moments.SizeFloor()
+	local db = Profile()
+	local p = db and db.prompt
+	if type(p) ~= "table" then return SIZE_MIN end
+	local percent = type(db.moments) == "table" and tonumber(db.moments.cardSize) or 150
+	local all = percent / 100 * (tonumber(p.scale) or 1)
+	if all <= 0 then return SIZE_MIN end
+	local floor = math.ceil(Least(p) / all * 20 - 0.0001) / 20
+	return math.max(SIZE_MIN, math.min(1, floor))
+end
+
 function Moments.SizeOf(key)
 	local db = Profile()
 	local sizes = db and type(db.moments) == "table" and db.moments.sizes
 	local own = type(sizes) == "table" and tonumber(sizes[key]) or 1
-	return math.max(SIZE_MIN, math.min(SIZE_MAX, own))
+	return math.max(Moments.SizeFloor(), math.min(SIZE_MAX, own))
 end
 
 -- A card is the normal prompt's size at 100%, each in its own place (Place). `key`: that
@@ -1111,12 +1143,13 @@ function Moments.CardSize(p, key)
 	local percent = db and type(db.moments) == "table" and tonumber(db.moments.cardSize) or 150
 	if key ~= nil then percent = percent * Moments.SizeOf(key) end
 	local scale = tonumber(p.scale) or 1
-	local w = math.max(120, math.floor((tonumber(p.width) or 220) * percent / 100 * scale + 0.5))
-	local h = math.max(24, math.floor((tonumber(p.height) or 44) * percent / 100 * scale + 0.5))
+	-- Never under the smallest, and both sides stop together: the shape is the prompt's.
+	local all = math.max(Least(p), percent / 100 * scale)
+	local w = math.max(MIN_W, math.floor((tonumber(p.width) or 220) * all + 0.5))
+	local h = math.max(MIN_H, math.floor((tonumber(p.height) or 44) * all + 0.5))
 	-- An icon look's card is measured from that height (Card.Shape: the frame, and the words
 	-- beside it). A look tried in the gallery counts: one under the pointer is shown square.
-	local tried = Moments.tried
-	local wears = tried or (type(db) == "table" and type(db.moments) == "table" and db.moments.look or nil)
+	local wears = Wears()
 	if Card.IsSquare(wears) then
 		local iw, ih = Card.IconSize(wears, h)
 		return iw, ih, scale
@@ -1151,7 +1184,10 @@ function Moments.Pin(dx, dy)
 	-- A row attached to the buff prompt moves with it (its start is read from the side).
 	if not Layout.AttachGet("@row") then
 		m.promptX = Round((tonumber(m.promptX) or 0) - dx)
-		m.promptY = Round((tonumber(m.promptY) or DefaultY(H)) - dy)
+		-- A row never moved starts where Place last put it: above the prompt by the row's
+		-- cell, which is the biggest card's height, not the options' size alone.
+		local at = Moments.rowAt
+		m.promptY = Round((tonumber(m.promptY) or at and tonumber(at[2]) or DefaultY(H)) - dy)
 	end
 	for _, at in pairs(type(m.places) == "table" and m.places or {}) do
 		if type(at) == "table" and tonumber(at.x) and tonumber(at.y) then
@@ -1309,18 +1345,49 @@ local function Clear(x, y, W, H, hw, hh, screen, taken)
 	return true
 end
 
--- The clear spot nearest to ax, ay on a grid of whole cards round it, or nil.
-local function Nearest(ax, ay, W, H, hw, hh, screen, taken, n)
+-- The clear spot nearest to ax, ay for a card of its own size w, h, or nil. Looked for
+-- every few points over the whole screen, and flush against each of its edges: a card
+-- bigger or smaller than the row's cell fits where a grid of whole cells finds nothing.
+-- Where the client cannot say the screen, round the anchor as far as n cells (W, H).
+local NEAR_STEP = 8
+local function Nearest(ax, ay, w, h, W, H, hw, hh, screen, taken, n)
 	local bestX, bestY, bestD
+	local function Try(x, y)
+		local d = (x - ax) * (x - ax) + (y - ay) * (y - ay)
+		if (not bestD or d < bestD) and Clear(x, y, w, h, hw, hh, screen, taken) then bestX, bestY, bestD = x, y, d end
+	end
 	local gap = Gap()
-	for i = -n, n do
-		for j = -2 * n, 2 * n do
-			local x, y = ax + i * (W + gap), ay + j * (H + gap)
-			local d = (x - ax) * (x - ax) + (y - ay) * (y - ay)
-			if (not bestD or d < bestD) and Clear(x, y, W, H, hw, hh, screen, taken) then bestX, bestY, bestD = x, y, d end
+	local x1, x2, y1, y2 = ax - n * (W + gap), ax + n * (W + gap), ay - 2 * n * (H + gap), ay + 2 * n * (H + gap)
+	if screen then
+		x1, x2, y1, y2 = screen[1] + w / 2, screen[2] - w / 2, screen[3] + h / 2, screen[4] - h / 2
+		if x1 > x2 or y1 > y2 then return nil end
+	end
+	local i1, i2 = math.ceil((x1 - ax) / NEAR_STEP), math.floor((x2 - ax) / NEAR_STEP)
+	local j1, j2 = math.ceil((y1 - ay) / NEAR_STEP), math.floor((y2 - ay) / NEAR_STEP)
+	for i = i1, i2 do
+		local x = ax + i * NEAR_STEP
+		for j = j1, j2 do Try(x, ay + j * NEAR_STEP) end
+		if screen then
+			Try(x, y1)
+			Try(x, y2)
 		end
 	end
+	if screen then
+		for j = j1, j2 do
+			Try(x1, ay + j * NEAR_STEP)
+			Try(x2, ay + j * NEAR_STEP)
+		end
+		Try(x1, y1) Try(x1, y2) Try(x2, y1) Try(x2, y2)
+	end
 	return bestX, bestY
+end
+
+-- x, y brought onto the screen for a card w by h: the spot on it nearest to x, y.
+local function OnScreen(x, y, w, h, screen)
+	if not screen then return x, y end
+	if screen[2] - screen[1] >= w then x = math.max(screen[1] + w / 2, math.min(screen[2] - w / 2, x)) end
+	if screen[4] - screen[3] >= h then y = math.max(screen[3] + h / 2, math.min(screen[4] - h / 2, y)) end
+	return x, y
 end
 
 -- Every card's place: { own = true, x, y } for a dragged card kept where it was
@@ -1386,13 +1453,16 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
 			-- No line of the row has room (one growing up from a prompt at the top of the
 			-- screen): the nearest clear spot any way from the anchor.
 			if not ok then
-				local cx, cy = Nearest(ax, ay, W, H, hw, hh, screen, taken, n)
+				local cx, cy = Nearest(ax, ay, w, h, W, H, hw, hh, screen, taken, n)
 				if cx then x, y, ox, oy, ok = cx, cy, cx - ax, cy - ay, true end
 			end
-			-- Nowhere clear at all: the row's own spot, as before.
+			-- Nowhere clear at all: the row's own spot, brought onto the screen (a card off
+			-- it can be neither seen nor clicked).
 			if not ok then
 				x, y, ox, oy = spot(nextK)
 				k = nextK
+				x, y = OnScreen(x, y, w, h, screen)
+				ox, oy = x - ax, y - ay
 			end
 			fit.ox, fit.oy = ox, oy
 			fits[slot] = fit
@@ -1482,7 +1552,8 @@ function Moments.SaveCardSize(slot, factor)
 	factor = tonumber(factor)
 	if InCombatLockdown() or not (factor and db and type(db.moments) == "table" and slot and slot.row) then return false end
 	local m, key = db.moments, slot.row.key
-	factor = math.max(SIZE_MIN, math.min(SIZE_MAX, math.floor(factor * 20 + 0.5) / 20))
+	-- Not under where the card stops shrinking: the size kept is the size seen.
+	factor = math.max(Moments.SizeFloor(), math.min(SIZE_MAX, math.floor(factor * 20 + 0.5) / 20))
 	m.sizes = type(m.sizes) == "table" and m.sizes or {}
 	m.sizes[key] = factor ~= 1 and factor or nil
 	if next(m.sizes) == nil then m.sizes = nil end
@@ -1514,6 +1585,44 @@ function Moments.SaveCardSize(slot, factor)
 		if moved then Place(db.prompt) end
 	end
 	return true
+end
+
+-- A card attached to a side of the buff prompt, at x, y, against the attached cards placed
+-- before it (`held`: x, y, half width, half height): two on adjoining sides (right and
+-- above) share a corner of the screen once a card is wider or taller than the prompt, and
+-- a level cannot change in a fight. The later one slides along its side, the shortest way
+-- that leaves it clear and on the screen; it stays against the prompt.
+local function AttachClear(x, y, w, h, side, held, screen)
+	local function Hits(cx, cy)
+		for _, t in ipairs(held) do
+			if math.abs(cx - t[1]) < w / 2 + t[3] and math.abs(cy - t[2]) < h / 2 + t[4] then return true end
+		end
+		return false
+	end
+	if not Hits(x, y) then return x, y end
+	local level = side == "above" or side == "under"
+	local bestX, bestY, bestD, bestOn
+	for _, t in ipairs(held) do
+		for sign = -1, 1, 2 do
+			local cx, cy = x, y
+			if level then
+				cx = t[1] + sign * (t[3] + w / 2 + DROP_GAP)
+				cx = sign < 0 and math.floor(cx) or math.ceil(cx)
+			else
+				cy = t[2] + sign * (t[4] + h / 2 + DROP_GAP)
+				cy = sign < 0 and math.floor(cy) or math.ceil(cy)
+			end
+			if not Hits(cx, cy) then
+				local on = not OffScreen(cx, cy, w, h, screen)
+				local d = math.abs(cx - x) + math.abs(cy - y)
+				if not bestD or (on and not bestOn) or (on == bestOn and d < bestD) then
+					bestX, bestY, bestD, bestOn = cx, cy, d, on
+				end
+			end
+		end
+	end
+	if not bestD then return x, y end
+	return bestX, bestY
 end
 
 -- The row's cell: as big as the biggest of the cards that sit in it (every armed one's; a
@@ -1593,11 +1702,18 @@ Place = function(p)
 	if free and type(moments.attach) == "table" then
 		local own = {}
 		for k, v in pairs(places) do own[k] = v end
+		local held, _, _, screen = {}, Around()
 		for _, slot in ipairs(order) do
 			local side = Layout.AttachGet(slot.row.key)
 			if side then
-				local x, y = PromptMove.AttachOffset(side, sizes[slot][1], sizes[slot][2])
+				local w, h = sizes[slot][1], sizes[slot][2]
+				local x, y = PromptMove.AttachOffset(side, w, h)
 				if x then own[slot.row.key] = { x = Round(x), y = Round(y) } end
+				if x then
+					local at = own[slot.row.key]
+					at.x, at.y = AttachClear(at.x, at.y, w, h, side, held, screen)
+					held[#held + 1] = { at.x, at.y, w / 2, h / 2 }
+				end
 			end
 		end
 		places = own
@@ -2156,7 +2272,7 @@ function Moments.Preview(quiet, move)
 	end
 	if not quiet then
 		Say(move and L["Moving the combat cards: drag them, nudge one with the arrow keys or right-click it to type its place. Press Save and close when you are finished. Nothing casts from the preview."]
-			or L["Showing the combat prompt. Drag it to move it, and right-click it or press Done moving when you are finished. Nothing casts from the preview."])
+			or L["Showing the cards. Drag one to move it, and right-click it or press Done moving when you are finished. Nothing casts from the preview."])
 	end
 	moving = move == true
 	previewing = true

@@ -1192,11 +1192,15 @@ do
 			if not desc:find("with two or more on, the cards sit in a row", 1, true) then
 				fail(scenario, "the layout text does not say two or more cards sit in a row")
 			end
-			-- The owner: say plainly that it is Blizzard who blocks it, here and under the choice.
+			-- Here and under the choice: what the cards do (two or more sit in a row from the
+			-- spot), never what cannot be done.
 			local hint = H.findOption(ns.optionsTable, "combatActionPlaceHint")
 			for _, text in ipairs({ desc, hint and hint.name or "" }) do
-				if not text:find("Blizzard does not let an addon change which card is on top during a fight", 1, true) then
-					fail(scenario, "the one-spot text does not say Blizzard blocks a card on top in a fight: " .. text)
+				if not text:find("sit in a row from it", 1, true) then
+					fail(scenario, "the one-spot text does not say two or more cards sit in a row from the spot: " .. text)
+				end
+				if text:find("does not let", 1, true) then
+					fail(scenario, "the one-spot text tells the player what cannot be done: " .. text)
 				end
 			end
 		end

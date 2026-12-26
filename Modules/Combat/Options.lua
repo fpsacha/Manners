@@ -42,7 +42,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 	args.cures = {
 		type = "toggle",
 		name = L["Cure my party and raid"],
-		desc = L["Out of combat, offer to take a poison, a disease, a curse or a harmful spell off someone in your party or raid, with the spell your class has for it. A cure comes before a buff for the same person, and after a favour you owe."],
+		desc = L["Out of a fight, offer to take a poison, a disease, a curse or a harmful spell off someone in your party or raid, with the spell your class has for it. A cure comes before a buff for the same person, and after a favour you owe."],
 		order = 14.92, width = "full", hidden = NoCures,
 		get = Page.sGet, set = Page.sSet,
 	}
@@ -56,7 +56,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 	args.curesSelf = {
 		type = "toggle",
 		name = L["Cure myself too"],
-		desc = L["Out of combat, offer to take a poison, a disease, a curse or a harmful spell off yourself, with the spell your class has for it. It comes before your own buffs."],
+		desc = L["Out of a fight, offer to take a poison, a disease, a curse or a harmful spell off yourself, with the spell your class has for it. It comes before your own buffs."],
 		order = 14.935, width = "full", hidden = NoCures,
 		get = Page.sGet, set = Page.sSet,
 	}
@@ -133,20 +133,11 @@ local SECTION_ICONS = {
 	["combat.other"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
 }
 
+-- The kind is read in one place (MomentsCard.lua, Card.Kind): the glow's colour goes by it too.
 local function ActionGroup(row)
 	if row.race then return "racial" end
-	if row.key == "coldsnap" then return "self_defense" end
-	if row.category and GROUPS[row.category] then return row.category end
-	local needs = {}
-	for _, need in ipairs(row.needs or {}) do needs[need] = true end
-	if needs.casting or needs.interruptible then return "interrupt" end
-	if needs.removable or needs.stealable then return "enemy_dispel" end
-	if needs.lowmana or needs.lowpower or needs.itemready or needs.partnercooling then return "self_resource" end
-	if needs.friendlowhealth or needs.partylowhealth then return "party_heal" end
-	if needs.lowhealth then return "self_defense" end
-	if row.school then return "self_defense" end
-	if needs.stuck or needs.falling or needs.schoolhit then return "control" end
-	return "other"
+	local kind = ns.MomentCard.Kind(row)
+	return GROUPS[kind] and kind or "other"
 end
 
 -- A kind of action's icon, asked as the page is painted: what this character
@@ -291,7 +282,7 @@ end
 api:RegisterOptionsExtension("appearance", function(_, args)
 	args.reactiveWards = {
 		type = "toggle",
-		name = L["Show a matching ward button when fire or frost hits me in a fight"],
+		name = L["Ward button when fire or frost hits me"],
 		desc = L["When fire or frost hits you in a fight, a button with the right ward comes up and one click casts it. It goes away once you cast a ward, while one is on you, and when the fight ends."],
 		order = 32.493,
 		width = "full",
@@ -370,13 +361,17 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	-- Shown only once something was moved: a greyed reset beside the move read
 	-- as a second, unclear way to place the prompt.
+	-- A card sized by the wheel, or attached beside the buff prompt, counts: the reset
+	-- undoes those too.
 	local function Moved()
 		local m = ns.db.profile.moments
 		return m.promptX ~= nil or m.promptY ~= nil or next(m.places or {}) ~= nil
+			or next(type(m.sizes) == "table" and m.sizes or {}) ~= nil
+			or next(type(m.attach) == "table" and m.attach or {}) ~= nil
 	end
 	args.combatActionReset = {
 		type = "execute", name = L["Reset position"], order = 32.4997,
-		desc = L["Returns the combat prompt to the normal Manners prompt's place."],
+		desc = L["Puts the cards back beside the buff prompt, and each card back to the size of the others."],
 		disabled = function() return InCombatLockdown() end,
 		hidden = function() return Off() or #Learned() == 0 or not Moved() end,
 		func = function() ns.Guard("reset combat prompt place", ns.Moments.ResetPosition, ns.Moments) end,
@@ -569,7 +564,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "range", name = L["Space between the cards"], order = 32.50366,
 		desc = L["How far apart the cards of the row stand, in points."],
 		min = 0, max = 60, step = 1, width = "full",
-		hidden = function() return Off() or ns.db.profile.moments.layout == "stack" end,
+		-- In one spot too once two actions are on: they sit in a row from it, by this space.
+		hidden = function() return Off() or ns.db.profile.moments.layout == "stack" and (CountOn()) <= 1 end,
 		get = function() return tonumber(ns.db.profile.moments.gap) or 6 end,
 		set = function(_, value)
 			ns.db.profile.moments.gap = math.max(0, math.min(60, math.floor((tonumber(value) or 6) + 0.5)))
@@ -592,7 +588,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	args.combatActionLayout = {
 		type = "select", name = L["How the cards are placed"], order = 32.50362,
-		desc = L["A row gives each action its own place, so a click always casts the card you see. One spot holds a single action: Blizzard does not let an addon change which card is on top during a fight, so with two or more on, the cards sit in a row."],
+		desc = L["A row gives each action its own place, so a click always casts the card you see. One spot holds a single action; with two or more on, the cards sit in a row from it."],
 		values = { row = L["In a row"], stack = L["All in one spot"] },
 		sorting = { "row", "stack" },
 		width = "full",
@@ -646,7 +642,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionPlaceHint = {
 		type = "description", order = 32.50363, width = "full", fontSize = "medium",
 		hidden = function() return Off() or ns.db.profile.moments.layout ~= "stack" end,
-		name = L["Drag the card: a single action shows on that spot. Blizzard does not let an addon change which card is on top during a fight, so two or more sit in a row from it."],
+		name = L["Drag the card: a single action shows on that spot. With two or more on, they sit in a row from it."],
 	}
 	args.combatActionAlert = {
 		type = "select", name = L["How a lit card glows"], order = 32.5037,
@@ -675,7 +671,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 
 	args.combatActionClickThrough = {
 		type = "toggle", name = L["Let my clicks through the cards"], order = 32.5039,
-		desc = L["Off: the cards' place takes your clicks for the whole fight, even while it is empty, so a card can be clicked the moment it lights up. On: clicks go through to whatever is behind; a card only shows you the action, and you press the spell yourself. Counts from the next fight."],
+		desc = L["Off: the cards' place takes your clicks all fight, even while empty, so a lit card can be clicked at once. On: clicks go through to what is behind; a card only shows the action and you press the spell yourself. From the next fight."],
 		width = "full",
 		hidden = Off,
 		get = function() return ns.db.profile.moments.clickThrough == true end,
