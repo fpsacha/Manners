@@ -3129,6 +3129,12 @@ end
 function addon:PLAYER_ENTERING_WORLD(_, isInitialLogin, isReloadingUi)
 	playerGUID = plain(UnitGUID("player"))
 	wipe(ns.nameplateUnits)
+	-- Whoever still has a plate: the client does not always announce again the
+	-- ones that stood through a /reload or were up before this event.
+	for i = 1, 40 do
+		local token = "nameplate" .. i
+		if plain(UnitExists(token)) then ns.nameplateUnits[token] = true end
+	end
 	-- A loading screen, where anybody not grouped was left behind: a favour
 	-- from before it no longer proves they are in range. Not a login or a
 	-- /reload, where the player has not moved, nor arguments that cannot be
