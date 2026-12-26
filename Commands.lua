@@ -755,6 +755,46 @@ function ns.InspectUnit(unit)
 	-- answers.
 	say("  %s", show("nearEnough", true, ns.NearEnough(unit, true)))
 	say("  proximity: %s", tostring(ns.ProximitySummary()))
+	ns.SayHeldBack(unit)
+end
+
+-- Which of the scan's rules stand in this person's way (Queue.lua, visit, in its
+-- order): the reads above say what the client answered, this what Manners makes
+-- of it. A report of "no prompt for my target" is settled by this line more often
+-- than by any read. A favour owed passes some of them, which the line says.
+function ns.SayHeldBack(unit)
+	local db = addon.db and addon.db.profile
+	local full = ns.UnitFullName(unit)
+	if not db or not full or plain(UnitIsUnit(unit, "player")) == true then return end
+	local f, why = db.filters, {}
+	local grouped = plain(UnitInParty and UnitInParty(unit)) or plain(UnitInRaid and UnitInRaid(unit))
+	local pointed = unit == "target" or unit == "focus"
+	if ns.IsBlocked(full) then why[#why + 1] = "skipped or refused a moment ago" end
+	if ns.IsNeverOffered(full) then why[#why + 1] = "on the never-offer list" end
+	if not grouped and ns.Ignored(unit) then why[#why + 1] = "on your ignore list" end
+	if grouped and not db.sources.group then why[#why + 1] = "your group is not offered" end
+	if not grouped and not db.sources.strangers then
+		why[#why + 1] = "passers-by are not offered, a target included"
+	end
+	if not grouped and f.passersPicked == true and not pointed then why[#why + 1] = "only passers-by you target" end
+	if ns.SavingMana() ~= nil then why[#why + 1] = "saving mana" end
+	if f.quietInTowns == true and plain(IsResting and IsResting()) == true
+		and (not pointed or f.quietTargets == true) then
+		why[#why + 1] = "nothing offered in cities and inns"
+	end
+	if f.restingOnly == true and not grouped and not pointed and plain(IsResting and IsResting()) == false then
+		why[#why + 1] = "passers-by only in cities and inns"
+	end
+	if f.skipPvP == true and (plain(UnitIsPVP(unit)) == true or plain(UnitIsPVPFreeForAll(unit)) == true) then
+		why[#why + 1] = "flagged for PvP (unless you are too)"
+	end
+	if f.requireInRange and ns.NearEnough(unit, true) == false then why[#why + 1] = "out of range" end
+	say("  held back by: %s", #why > 0 and table.concat(why, "; ")
+		or "no rule of the list (see hasBuff and caster above: somebody wearing the buff is offered nothing)")
+	if ns.EXCLUSIVE_BUFFS and ns.EXCLUSIVE_BUFFS[plain(select(2, UnitClass("player"))) or ""] then
+		say("  this client has named your blessings as yours: %s", ns.namesYourCasts and "yes"
+			or "not yet -- until it does, a blessing naming nobody counts as yours and its wearer is left alone")
+	end
 end
 
 -- Tokens so a test can name the current candidate without typing its name.
