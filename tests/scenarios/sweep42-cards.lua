@@ -228,7 +228,8 @@ do
 				end
 			end
 		end
-		if seen == 0 then fail(scenario, "SKIPPED -- this warrior has no card that takes a buff off") end
+		-- Retail's warrior has none; the rows above are judged there all the same.
+		if seen == 0 and Mock.flavour ~= "mainline" then fail(scenario, "SKIPPED -- this warrior has no card that takes a buff off") end
 	end
 	FT.uninstall()
 	Mock.reset()

@@ -1415,8 +1415,9 @@ end
 -- Every card's place: { own = true, x, y } for a dragged card kept where it was
 -- dropped, else { ox, oy } from the anchor at ax, ay; `moved` names what its
 -- own place, or its row spot, would have sat on. Also how many go on a line. W and H are
--- the row's cell, as big as the biggest card in it; `sizes` each card's own.
-local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
+-- the row's cell, as big as the biggest card in it; `sizes` each card's own. The last
+-- answer is the first card no clear place was left for, or nil.
+local function FitOnce(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
 	local hw, hh, screen = Around()
 	local n = #order
 	local perLine = n
@@ -1441,6 +1442,7 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
 		return ax + ox, ay + oy, ox, oy
 	end
 	local fits, taken, nextK, limit = {}, {}, 0, math.max(1, perLine) * (2 * n + 1)
+	local crowded
 	-- A card the player dragged keeps the place they chose, always (the owner: "I
 	-- should be able to place each card where I decide"): a drop onto another card
 	-- or the buff prompt is put just clear of it when it lands (SaveCard), never
@@ -1485,6 +1487,7 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
 				k = nextK
 				x, y = OnScreen(x, y, w, h, screen)
 				ox, oy = x - ax, y - ay
+				crowded = crowded or slot
 			end
 			fit.ox, fit.oy = ox, oy
 			fits[slot] = fit
@@ -1492,7 +1495,23 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
 			nextK = k + 1
 		end
 	end
-	return fits, math.min(perLine, math.max(1, n)), math.ceil(n / math.max(1, perLine))
+	return fits, math.min(perLine, math.max(1, n)), math.ceil(n / math.max(1, perLine)), crowded
+end
+
+-- The row in its order; where a card is left with no clear place (one of twice the size
+-- after small ones that took the room), once more with that card placed first. The row
+-- keeps its order where that finds no more room.
+local function Fit(order, ...)
+	local fits, perLine, lines, crowded = FitOnce(order, ...)
+	if crowded and #order > 1 and order[1] ~= crowded then
+		local first = { crowded }
+		for _, slot in ipairs(order) do
+			if slot ~= crowded then first[#first + 1] = slot end
+		end
+		local again, per, count, still = FitOnce(first, ...)
+		if not still then return again, per, count end
+	end
+	return fits, perLine, lines
 end
 
 -- Where a card dropped at x, y (from the buff prompt's centre) goes: there, when

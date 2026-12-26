@@ -7,6 +7,7 @@ S = "runscenarios.py"
 CARDS = "card-places: no card covers another, the buff prompt or the screen's edge, wherever the prompt is"
 MIXED = "card-places: cards of mixed sizes cover nothing and stay on the screen, wherever the prompt is"
 FULL = "card-places: with no clear place left a card is still on the screen"
+BIGLAST = "card-places: a card of twice the size after small ones finds a clear place"
 WARDS = "card-places: the wards cover neither the cure, nor break free, nor the prompt, wherever those are"
 
 mutate("Modules/Combat/Moments.lua",
@@ -46,3 +47,8 @@ mutate("Modules/Combat/Moments.lua",
        "",
        "card-places: with no clear place a card goes off the screen",
        expect=FULL, script=S)
+mutate("Modules/Combat/Moments.lua",
+       "\t\tif not still then return again, per, count end\n",
+       "",
+       "card-places: a big card left without room is not placed first",
+       expect=BIGLAST, script=S)

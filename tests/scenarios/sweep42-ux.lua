@@ -104,6 +104,11 @@ do
 	with(scenario, "MAGE", "who", function(ns, UI)
 		local p = ns.db.profile
 		p.sources.group, p.groupBuffs.use = true, true
+		-- A client whose mage has no group buff to spend a reagent on has no such lines.
+		if not ns.ClassHasGroupBuffs() then
+			if Mock.flavour ~= "mainline" and Mock.flavour ~= "mists" then fail(scenario, "SKIPPED -- no group buffs") end
+			return
+		end
 		local name = ns.L["Hide all Manners messages in my chat window"]
 		for _, path in ipairs({ "who.groupBuffsLowStock", "who.groupBuffsRestNote" }) do
 			p.silentChat = false
@@ -161,6 +166,11 @@ do
 	local scenario = "sweep42-ux: Clear every class's blessing asks first"
 	with(scenario, "PALADIN", "who", function(ns, UI, W)
 		local L, B = ns.L, ns.db.profile.buff
+		-- A client whose paladin has no two blessings to choose from has no such list.
+		if #ns.ClassBlessings() < 2 then
+			if Mock.flavour ~= "mainline" then fail(scenario, "SKIPPED -- no blessings to choose from") end
+			return
+		end
 		B.forClass = { MAGE = "wisdom", ROGUE = "might" }
 		ns.RefreshOptionsDisplay()
 		local row = rowOf(scenario, UI, "who.classReset")
