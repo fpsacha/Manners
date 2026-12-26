@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Highlights
+- **The combat prompt:** with the buff prompt near the edge of the screen, every card finds a place on it. Some could land off the screen before.
+
 ## 1.17.1
 
 *25 December 2026*

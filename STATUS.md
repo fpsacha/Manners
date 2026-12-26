@@ -12,9 +12,9 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 - **In flight:** nothing. On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
-- **Seen by hunt 41 and left:** dead code in `Modules/Combat/MomentsSense.lua` and `Moments.lua` (the out-of-fight drink, and
-  a ward card told by the spell being cast, whose table went with the 1.11.40 rollback): no row on any client reaches it. Mark
-  of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
+- **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
+  clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
+- **Left on purpose:** Mark of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
   a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client
   does; du stays in what is said to another player or a pet.
