@@ -1267,7 +1267,7 @@ Check("fight.cure", "fight", L["cure in a fight"], function(add)
 	add(PASS, "cure need: " .. (ns.CureNeed and ns.CureNeed.Words() or "from the auras"))
 end)
 
-Check("fight.moments", "fight", L["Combat prompt"], function(add)
+Check("fight.moments", "fight", L["Combat cards"], function(add)
 	if not (ns.Moments and ns.ModuleActive("combat")) then
 		add(PASS, "Manners: Combat is off")
 		return

@@ -109,7 +109,7 @@ do
 	with(scenario, function(ns)
 		ns.addon:HandleSlash("quiet")
 		if ns.db.profile.silentChat ~= true then fail(scenario, "/manners quiet did not turn the silence on") end
-		if not said():find("quiet:", 1, true) then fail(scenario, "/manners quiet said nothing: " .. said()) end
+		if not said():find(ns.L["Hide all Manners messages in my chat window"] .. ":", 1, true) then fail(scenario, "/manners quiet said nothing: " .. said()) end
 		Mock.printed = {}
 		ns.addon:Print("an automatic line")
 		if said() ~= "" then fail(scenario, "after /manners quiet a line still printed: " .. said()) end

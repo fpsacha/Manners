@@ -67,7 +67,7 @@ do
 					.. tostring(intro.order) .. ")")
 			end
 			local text = optionText(intro.name)
-			for _, want in ipairs({ "Default profile", "per character" }) do
+			for _, want in ipairs({ "share one profile", "per character" }) do
 				if not tostring(text):find(want, 1, true) then
 					fail(scenario, "the profiles intro does not say " .. want .. ": " .. tostring(text))
 				end

@@ -71,7 +71,7 @@ function Page.BuildProfilesTab()
 			type = "description",
 			order = 0.5,
 			fontSize = "medium",
-			name = L["Every character uses the Default profile unless you pick another here; make one per character for different settings."]
+			name = L["Characters share one profile unless you pick another here; make one per character for different settings."]
 				.. "\n",
 		},
 		-- Two boxes rather than one that does both: a box that shows

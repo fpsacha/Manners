@@ -688,7 +688,7 @@ local function AddSelfControls(args)
 			ownHoldMoving = {
 				type = "toggle",
 				name = L["Hold my consumables while I move"],
-				desc = L["On: food, a weapon stone or oil, and anything else of your own that takes a cast leave the prompt while you move, and come back a moment after you stand still. Off: they stay on the prompt while you move, but the game may refuse a press on the run or cut it short, and food may be used up for nothing."],
+				desc = L["On: food, a weapon stone or oil and anything else of yours that takes a cast leave the prompt while you move, and come back a moment after you stop. Off: they stay, but the game may refuse or cut short a press on the run, and food may be wasted."],
 				order = 15.9506,
 				width = "full",
 				hidden = NothingForSelf,
@@ -807,7 +807,7 @@ local function AddSelfControls(args)
 			ownApart = {
 				type = "toggle",
 				name = L["Put consumables on a button of their own"],
-				desc = L["Food, flasks, elixirs, scrolls and your weapon's oils, stones and poisons come up on a button of their own instead of on the prompt, with the item's name under it. Move, just below, puts it where you want it; its key is set below too, and a right-click skips that item for now. It is never shown in a fight."],
+				desc = L["Food, flasks, elixirs, scrolls and weapon oils, stones and poisons come up on a button of their own, named under it, instead of on the prompt. Move and its key are just below; a right-click skips the item for now. Never shown in a fight."],
 				order = 15.955,
 				width = "full",
 				hidden = NothingForSelf,

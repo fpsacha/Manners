@@ -322,7 +322,7 @@ do
 		Mock.runTimers(15)
 		local line
 		for _, text in ipairs(Mock.printed) do
-			if tostring(text):find("combat prompt's key", 1, true) then line = text end
+			if tostring(text):find("combat cards' key", 1, true) then line = text end
 		end
 		return line, ns.db.char, bound and Mock.bindings[bound]
 	end

@@ -86,15 +86,18 @@ local function AddBeastControls(args)
 			ns.db.profile.beast.fightMend = value == true
 			if ns.MendPet then ns.Guard("mend pet", ns.MendPet.Refresh, ns.MendPet) end
 		end }
+	-- The three hints are chat lines and nothing else (HunterPetHints.lua): no say
+	-- while every Manners line is hidden.
+	local function ChatHidden() return ns.db.profile.silentChat == true end
 	Toggle("beastLeaveFood", "leaveFood", L["Tell me at a vendor when my pet is low on food"],
 		L["At a vendor who sells a food your pet eats, a line in chat when your bags hold fewer than five meals for it. Each vendor is mentioned once a session. Manners never buys anything."],
-		15.9844, function() return NotHunter() or not ns.Beast.Feeds() end)
+		15.9844, function() return NotHunter() or not ns.Beast.Feeds() end, ChatHidden)
 	Toggle("beastGrowl", "growl", L["Remind me about Growl in groups and alone"],
 		L["A line in chat when Growl is on autocast in a dungeon or raid with a tank in your group (once a zone), or off while you are alone in the open world (once a session). Manners never changes it for you. Off by default: the game does not always say who the tank is."],
-		15.9845)
+		15.9845, nil, ChatHidden)
 	Toggle("beastTraining", "training", L["Tell me when my pet has training points to spend"],
 		L["A line in chat when your pet has training points left unspent: once a session, and again when there are more, at most once in fifteen minutes."],
-		15.9846, function() return NotHunter() or not ns.Beast.Trains() end)
+		15.9846, function() return NotHunter() or not ns.Beast.Trains() end, ChatHidden)
 	Toggle("beastBond", "bond", L["Bond with my pet"],
 		L["Now and then offers a moment with your pet: after a hard fight or a revive, at login, or on a quiet road. A press does an emote for it, and your target stays as it is. Never in a fight; letting it pass costs nothing."],
 		15.985)
@@ -240,7 +243,7 @@ local function AddCompanionTips(layout)
 			what = L["You crouch beside it, or greet it with a soft whistle."] },
 		["who.beastCompanionPraise"] = { when = L["A fight of 45 seconds or more ends with your companion out from start to end."],
 			what = L["You tell it well done."] },
-		["who.beastCompanionRoad"] = { when = L["A quarter of an hour on the move without a fight, out of towns and dungeons, not away. The wait is set by How often moments come with my companion."],
+		["who.beastCompanionRoad"] = { when = L["Time on the move without a fight, out of towns and dungeons, not away: half an hour, a quarter of an hour or ten minutes, as How often moments come with my companion says."],
 			what = L["A scratch behind the ears or a pat on the head."] },
 		["who.beastCompanionPlay"] = { when = L["About a minute and a quarter standing still, not away, out of a fight."],
 			what = L["A little game together."] },
@@ -266,7 +269,7 @@ local function AddBeastTips(layout)
 			what = L["You welcome it home."] },
 		["who.beastHello"] = { when = L["A few seconds after you log in with your pet out."],
 			what = L["/greet at your pet."] },
-		["who.beastRoad"] = { when = L["A quarter of an hour on the move without a fight, out of towns and dungeons. The wait is set by How often moments come with my pet."],
+		["who.beastRoad"] = { when = L["Time on the move without a fight, out of towns and dungeons: half an hour, a quarter of an hour or ten minutes, as How often moments come with my pet says."],
 			what = L["/pet, a scratch behind the ears."] },
 		["who.beastMissed"] = { when = L["Your pet comes out after three days or more without it."],
 			what = L["/hug; you hold it close after the days apart."] },
@@ -374,6 +377,15 @@ end
 		coreLayout.keywords["who.beastMendFight"] = L["hunter pet mend fight button key"]
 		coreLayout.keywords["who.beastBond"] = L["hunter pet bond emote memory"]
 		coreLayout.keywords["who.beastPace"] = L["hunter pet moments often rarely"]
+		-- Why a hint is greyed, while it is the hidden chat that greys it; with
+		-- everything for the pet off, the sub-menu speaks for them.
+		for _, path in ipairs(HINTS) do
+			coreLayout.offNotes[path] = function()
+				local db = ns.db.profile
+				if db.silentChat ~= true or db.beast.all == false then return nil end
+				return L["Off while %s is on."]:format("|cffffd100" .. L["Hide all Manners messages in my chat window"] .. "|r")
+			end
+		end
 		coreLayout.keywords["who.beastLeaveFood"] = L["hunter pet vendor food buy"]
 		coreLayout.keywords["who.beastGrowl"] = L["hunter pet growl autocast tank"]
 		coreLayout.keywords["who.beastTraining"] = L["hunter pet training points"]

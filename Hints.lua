@@ -179,16 +179,16 @@ function ns.UnnamedBuffHint(unseen)
 	end
 	-- With Ask me before thanking on (ThankPress.lua) the emote waits for a press.
 	if prompt.thankEmote == true and prompt.thankUnseen == true and unseen == true and prompt.thankAsk == true then
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. The prompt offers to thank them with your emote, but Manners cannot buff them back."] .. how)
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. The prompt offers to thank them with your emote, but nobody is offered a buff back this time."] .. how)
 	elseif prompt.thankEmote == true and prompt.thankUnseen == true and unseen == true then
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. Manners thanks them with your emote where it may, but cannot buff them back."] .. how)
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who. Manners thanks them with your emote where it may, but nobody is offered a buff back this time."] .. how)
 	elseif prompt.thankEmote == true and prompt.thankUnseen ~= true then
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so Manners cannot buff them back or thank them."] .. how
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so nobody is offered a buff back or thanked this time."] .. how
 			.. " " .. L["To thank them all the same, switch on %s (%s)."]:format(
 			"|cffffd100" .. L["Thank them even when I can't see who it was"] .. "|r",
 			"|cffffd100" .. ns.TabName("click.thankUnseen") .. "|r"))
 	else
-		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so Manners cannot buff them back."] .. how)
+		ns.addon:Print(L["Somebody just buffed you, but with friendly nameplates off the game would not say who, so nobody is offered a buff back this time."] .. how)
 	end
 	return true
 end
@@ -252,7 +252,7 @@ function ns.LostKeyHint()
 	end
 	hints.momentKey = true
 	local text = type(GetBindingText) == "function" and ns.plain(GetBindingText(key)) or nil
-	ns.addon:Print(L["%s was the combat prompt's key and does nothing now: the prompt is clicked. For a spell on a key in a fight, see %s on %s (|cffffd100/manners|r)."]:format(
+	ns.addon:Print(L["%s was the combat cards' key and does nothing now: the cards are clicked. For a spell on a key in a fight, see %s on %s (|cffffd100/manners|r)."]:format(
 		"|cffffd100" .. (type(text) == "string" and text ~= "" and text or key) .. "|r",
 		"|cffffd100" .. L["In a fight, my key casts"] .. "|r", "|cffffd100" .. page .. "|r"))
 	return true

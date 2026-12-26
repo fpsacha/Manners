@@ -1523,12 +1523,14 @@ function Page.BuildStartTab()
 				hidden = function() return noPrompt() or Page.NextLine() == nil end,
 				name = function() return Page.NextLine() or "" end,
 			},
-			-- Home's jump to the bug report, which Diagnostics holds.
+			-- Home's way to the bug report: the window itself, as the label opens
+			-- everywhere else (Diagnostics, the footer, the minimap menu).
 			reportJump = {
 				type = "execute",
 				name = L["Report a bug"],
+				desc = L["Opens a window that walks you through it: what went wrong, a link that opens the issue on GitHub filled in, and the report to paste."],
 				order = 32.6,
-				func = function() ns.OpenOptions("diagnostics") end,
+				func = function() ns.BugReport.Show() end,
 			},
 
 			-- Step 4. What is said, as a preset; the words are on What I say.

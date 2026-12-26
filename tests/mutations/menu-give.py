@@ -70,7 +70,7 @@ mutate(SHARED, "\tif InCombatLockdown() and (kind == nil or watching) then\n\t\t
        "\tif InCombatLockdown() and (kind == nil or watching) and kind ~= \"passersheld\" then\n\t\treturn { kind = \"empty\"",
        "menu-give: in a fight Home's card still sends to People", expect=PASSERS, script=S)
 
-mutate(DIAG, "\t\treturn Setting(\"who.restingOnly\", L[\"Show Passers-by\"])\n", "\t\treturn nil\n",
+mutate(DIAG, "\t\treturn Setting(\"who.restingOnly\")\n", "\t\treturn nil\n",
        "menu-give: Diagnostics has no fix for passers-by left alone", expect=PASSERS, script=S)
 
 mutate(DIAG, "\t\tif api:ModuleState(\"mybuffs\") == \"enabling\" then\n", "\t\tif false then\n",

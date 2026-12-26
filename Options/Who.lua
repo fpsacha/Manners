@@ -1558,6 +1558,9 @@ function Page.BuildWhoTab()
 				name = L["Clear every class's blessing"],
 				order = 6.9,
 				hidden = function() return ClassHidden() or next(B().forClass) == nil end,
+				-- Every class's pick goes at once, as Clear the list asks for its own.
+				confirm = true,
+				confirmText = L["Clear the blessing picked for every class?"],
 				func = function()
 					wipe(B().forClass)
 					restyleAndMacro()
@@ -1913,7 +1916,10 @@ function Page.BuildWhoTab()
 				max = 20,
 				step = 1,
 				hidden = function() return NoGroupBuffs() or GroupUnlearned() end,
-				disabled = function() return not (S().group and ns.db.profile.groupBuffs.use) end,
+				-- Its lines are chat lines: nothing to set while every one is hidden.
+				disabled = function()
+					return not (S().group and ns.db.profile.groupBuffs.use) or ns.db.profile.silentChat == true
+				end,
 				get = function() return ns.db.profile.groupBuffs.lowStock end,
 				set = function(_, v) ns.db.profile.groupBuffs.lowStock = math.floor(v) end,
 			},
@@ -1924,7 +1930,9 @@ function Page.BuildWhoTab()
 				order = 22.3,
 				width = "full",
 				hidden = function() return NoGroupBuffs() or GroupUnlearned() end,
-				disabled = function() return not (S().group and ns.db.profile.groupBuffs.use) end,
+				disabled = function()
+					return not (S().group and ns.db.profile.groupBuffs.use) or ns.db.profile.silentChat == true
+				end,
 				get = function() return ns.db.profile.groupBuffs.restNote end,
 				set = function(_, v) ns.db.profile.groupBuffs.restNote = v end,
 			},

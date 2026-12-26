@@ -147,10 +147,10 @@ local START_PAGE = {
 	"general.bindStatus", "general.bindKey", "general.makeMacro", "general.openBindings",
 	"advanced.restoreTarget", "advanced.noTargetNote",
 	"general.ledgerSummary", "general.ledgerOpen", "general.givenBox",
-	-- Every chat line off first, and the ones it hides under it.
-	"general.silentChat", "general.verbose", "general.loginLine", "general.keyReminder",
-	-- Which chat window the lines go to (tests/scenarios/chatframe.lua).
-	"general.chatFrame", "general.minimap",
+	-- The chat lines and which chat window they go to (tests/scenarios/chatframe.lua),
+	-- then the switch that hides them all (tests/scenarios/sweep42-ux.lua).
+	"general.verbose", "general.loginLine", "general.keyReminder",
+	"general.chatFrame", "general.silentChat", "general.minimap",
 	-- Release notes and support: the welcome again, the way to the bug report.
 	"general.welcomeAgain", "general.reportJump",
 	-- What's new, in the same fold (tests/scenarios/whatsnew.lua).

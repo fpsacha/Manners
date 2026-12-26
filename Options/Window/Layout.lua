@@ -538,17 +538,18 @@ ns.WindowLayout = {
 					"general.ledgerOpen",
 					"general.givenBox",
 				} },
-				-- The chat lines are what people look for when they annoy them: the
-				-- switch that hides them all first, and under it the ones it hides.
+				-- The chat lines, each on its own, then the switch that hides them
+				-- all: it turns the four over it off, so none of them is drawn under
+				-- it as a part of it, which an indent would say.
 				{ key = "general.minimap", title = L["Chat and minimap"], fold = true,
 					reset = { "silentChat", "verbose", "loginLine", "keyReminder", "minimap.hide", "chat.frame" }, items = {
-					"general.silentChat",
-					{ "general.verbose", indent = true },
-					{ "general.loginLine", indent = true },
+					"general.verbose",
+					"general.loginLine",
 					-- The line that says how to set a key, while there is none.
-					{ "general.keyReminder", indent = true },
+					"general.keyReminder",
 					-- And which chat window they go to (chat.frame).
-					{ "general.chatFrame", indent = true },
+					"general.chatFrame",
+					"general.silentChat",
 					"general.minimap",
 				} },
 				-- What /manners welcome says, again, for somebody who skipped it;
@@ -1018,7 +1019,7 @@ ns.WindowLayout = {
 
 		achievements = {
 			title = L["Achievements"],
-			blurb = L["Quiet rewards for good manners: returning favours, helping strangers, answering and thanking."],
+			blurb = L["Quiet rewards for good manners: returning favours, helping passers-by, answering and thanking."],
 			icon = ICONS.achievements,
 			sections = {
 				ModuleLead("achievements"),
@@ -1475,6 +1476,16 @@ ns.WindowLayout = {
 			return L["Off while %s is on."]:format(NameOf("who.shoutCombatInstances"))
 		end,
 		["general.loginLine"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
+		-- The reagent lines are chat lines too (GroupBuffs.lua): greyed with the
+		-- switch that hides them, and only then is this the reason.
+		["who.groupBuffsLowStock"] = function()
+			if ns.db.profile.silentChat ~= true then return nil end
+			return L["Off while %s is on."]:format(NameOf("general.silentChat"))
+		end,
+		["who.groupBuffsRestNote"] = function()
+			if ns.db.profile.silentChat ~= true then return nil end
+			return L["Off while %s is on."]:format(NameOf("general.silentChat"))
+		end,
 		["general.keyReminder"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		-- The pause before a thank, greyed while the thanks wait for a press; with
 		-- both thanks off it is not drawn at all.
@@ -1527,6 +1538,8 @@ ns.WindowLayout = {
 		["advanced.resetAdvanced"] = L["Reset"],
 		["who.neverClear"] = L["Clear"],
 		["click.preset"] = L["Replace"],
+		["click.backToInCharacter"] = L["Replace"],
+		["who.classReset"] = L["Clear"],
 		["achievements.achievementReset"] = L["Clear"],
 	},
 
@@ -1868,9 +1881,21 @@ ns.WindowLayout = {
 -- of a module's page (the sidebar lists the page, and its switch).
 do
 	local keep, words = ns.WindowLayout.simple.items, ns.WindowLayout.keywords
+	-- What a module does, in the words somebody types looking for it: with the
+	-- module off its own controls are not there to be found, its switch is.
+	local MODULE_WORDS = {
+		Combat = L["cure dispel decurse cleanse interrupt kick ward fear break free"],
+		MyBuffs = L["food flask elixir scroll oil stone poison aspect tracking consumables"],
+		Services = L["water food portal healthstone soulstone summon levitate slow fall"],
+		Pets = L["hunter feed revive mend growl companion"],
+	}
 	for _, name in pairs(MODULE_OF) do
 		-- "modules", the word over them in the sidebar, finds each one's switch.
 		words["general.modules" .. name] = L["Optional modules"] .. " " .. L["Choose modules"]
+		if MODULE_WORDS[name] then
+			local key = "general.modules" .. name
+			words[key] = (words[key] and (words[key] .. " ") or "") .. MODULE_WORDS[name]
+		end
 		for _, suffix in ipairs({ "", "State", "Help", "Cancel", "Reload" }) do
 			keep["general.modules" .. name .. suffix] = true
 		end

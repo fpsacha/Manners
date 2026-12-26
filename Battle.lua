@@ -347,7 +347,7 @@ function Battle.Lines(now)
 	elseif state == "fight" then
 		out[#out + 1] = L["|cffffd100battleground|r -- you are in a fight: nobody else is offered until it ends"]
 	else
-		out[#out + 1] = L["|cffffd100battleground|r -- your team is offered while you are out of combat, and only within reach"]
+		out[#out + 1] = L["|cffffd100battleground|r -- your team is offered while you are out of a fight, and only within reach"]
 	end
 	-- Forever hides the team's buffs for the whole match (HidesTeam): with this
 	-- switch on, nobody of the team is offered, and the player is told why.

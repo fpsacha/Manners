@@ -653,7 +653,7 @@ function Page.BuildAdvancedTab()
 			skipSeconds = {
 				type = "range",
 				name = L["A right-click skips someone for"],
-				desc = L["In seconds: how long right-clicking the prompt, or Skip for now in its menu, leaves that person, or your own buff, alone."]
+				desc = L["In seconds: how long right-clicking the prompt, or Skip for now under Who's next in the minimap button's menu, leaves that person, or your own buff, alone."]
 					.. " " .. L["For longer, up to 30 minutes, type it in the box."],
 				order = 21.5,
 				width = "double",
@@ -671,7 +671,7 @@ function Page.BuildAdvancedTab()
 				-- The other length's page is named, read when the tooltip is: with
 				-- Manners: My Buffs on, this slider is on My own buffs.
 				desc = function()
-					return L["In minutes: how long one of your own buffs is left alone after a right-click, or Skip for now in the menu. Skipping one food skips them all. At 0 it follows %s."]
+					return L["In minutes: how long one of your own buffs is left alone after a right-click, or Skip for now under Who's next in the minimap button's menu. Skipping one food skips them all. At 0 it follows %s."]
 						:format(Page.RefTo(L["A right-click skips someone for"], "advanced.skipSeconds"))
 				end,
 				order = 21.6,
