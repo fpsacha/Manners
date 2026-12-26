@@ -3130,10 +3130,16 @@ function addon:PLAYER_ENTERING_WORLD(_, isInitialLogin, isReloadingUi)
 	playerGUID = plain(UnitGUID("player"))
 	wipe(ns.nameplateUnits)
 	-- Whoever still has a plate: the client does not always announce again the
-	-- ones that stood through a /reload or were up before this event.
-	for i = 1, 40 do
-		local token = "nameplate" .. i
-		if plain(UnitExists(token)) then ns.nameplateUnits[token] = true end
+	-- ones that stood through a /reload or were up before this event. Asked of
+	-- the client plate by plate (NamePlateDocumentation, GetNamePlateForUnit: a
+	-- frame, or nothing for a token nobody holds).
+	local plateOf = type(_G.C_NamePlate) == "table" and _G.C_NamePlate.GetNamePlateForUnit
+	if type(plateOf) == "function" then
+		for i = 1, 40 do
+			local token = "nameplate" .. i
+			local ok, plate = pcall(plateOf, token)
+			if ok and plate ~= nil and plain(UnitExists(token)) then ns.nameplateUnits[token] = true end
+		end
 	end
 	-- A loading screen, where anybody not grouped was left behind: a favour
 	-- from before it no longer proves they are in range. Not a login or a

@@ -8,18 +8,23 @@ local fail = H.fail
 
 do
 	local scenario = "sweep42: a plate that stood through a loading screen is still known"
-	local saved = rawget(_G, "UnitExists")
+	local saved, plates = rawget(_G, "UnitExists"), rawget(_G, "C_NamePlate")
 	local ok, err = pcall(function()
 		local ns = H.load(scenario)
 		if not ns then return end
-		rawset(_G, "UnitExists", function(u) return u == "player" or u == "nameplate3" end)
+		rawset(_G, "UnitExists", function(u) return u == "player" or u == "nameplate3" or u == "nameplate9" end)
+		-- nameplate9 answers as a unit and holds no plate: not one of them.
+		rawset(_G, "C_NamePlate", setmetatable({ GetNamePlateForUnit = function(u)
+			if u == "nameplate3" then return {} end
+		end }, { __index = plates }))
 		ns.nameplateUnits.nameplate7 = true
 		ns.addon:PLAYER_ENTERING_WORLD(nil, false, true)
 		if ns.nameplateUnits.nameplate3 ~= true then fail(scenario, "nameplate3 stands and is not on the list") end
 		if ns.nameplateUnits.nameplate7 then fail(scenario, "a plate that is gone was kept") end
-		if ns.nameplateUnits.nameplate4 then fail(scenario, "a plate nobody holds was listed") end
+		if ns.nameplateUnits.nameplate4 or ns.nameplateUnits.nameplate9 then fail(scenario, "a plate nobody holds was listed") end
 	end)
 	rawset(_G, "UnitExists", saved)
+	rawset(_G, "C_NamePlate", plates)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 

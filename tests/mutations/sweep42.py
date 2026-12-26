@@ -5,8 +5,8 @@
 S = "runscenarios.py"
 
 mutate('Favours.lua',
-       ('\t\tif plain(UnitExists(token)) then ns.nameplateUnits[token] = true end\n'),
-       ('\t\tif false then ns.nameplateUnits[token] = true end\n'),
+       ('\t\t\tif ok and plate ~= nil and plain(UnitExists(token)) then ns.nameplateUnits[token] = true end\n'),
+       ('\t\t\tif false then ns.nameplateUnits[token] = true end\n'),
        'sweep42: plates are not read again after a loading screen',
        expect='sweep42: a plate that stood through a loading screen is still known', script=S)
 
@@ -33,3 +33,9 @@ mutate('Commands.lua',
        ('\t\tthen\n\t\twhy[#why + 1] = "nothing offered in cities and inns"\n'),
        'sweep42: debug calls a target held by the city rule',
        expect='sweep42: debug says a target is exempt from the city rule unless it is held too', script=S)
+
+mutate('Favours.lua',
+       ('\t\t\tif ok and plate ~= nil and plain(UnitExists(token)) then ns.nameplateUnits[token] = true end\n'),
+       ('\t\t\tif ok and plain(UnitExists(token)) then ns.nameplateUnits[token] = true end\n'),
+       'sweep42: a token with no plate is listed after a loading screen',
+       expect='sweep42: a plate that stood through a loading screen is still known', script=S)
