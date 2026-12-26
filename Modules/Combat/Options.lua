@@ -588,7 +588,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	args.combatActionLayout = {
 		type = "select", name = L["How the cards are placed"], order = 32.50362,
-		desc = L["A row gives each action its own place, so a click always casts the card you see. One spot holds a single action; with two or more on, the cards sit in a row from it."],
+		desc = L["A row gives each action its own place, so a click always casts the card you see. One spot holds a single action: Blizzard does not let an addon change which card is on top during a fight, so with two or more on, the cards sit in a row."],
 		values = { row = L["In a row"], stack = L["All in one spot"] },
 		sorting = { "row", "stack" },
 		width = "full",
@@ -642,7 +642,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionPlaceHint = {
 		type = "description", order = 32.50363, width = "full", fontSize = "medium",
 		hidden = function() return Off() or ns.db.profile.moments.layout ~= "stack" end,
-		name = L["Drag the card: a single action shows on that spot. With two or more on, they sit in a row from it."],
+		name = L["Drag the card: a single action shows on that spot. Blizzard does not let an addon change which card is on top during a fight, so two or more sit in a row from it."],
 	}
 	args.combatActionAlert = {
 		type = "select", name = L["How a lit card glows"], order = 32.5037,

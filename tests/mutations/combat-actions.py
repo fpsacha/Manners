@@ -305,7 +305,7 @@ mutate("Prompt/Macro.lua",
        expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
 
 mutate("Modules/Combat/Options.lua",
-       "One spot holds a single action; with two or more on, the cards sit in a row from it.",
+       "One spot holds a single action: Blizzard does not let an addon change which card is on top during a fight, so with two or more on, the cards sit in a row.",
        "One spot shows every card in the same place; the most urgent one sits on top and takes the click, and each action's own key casts any of them.",
        "combat actions: the one-spot text promises a key the cards never had",
        expect=N + "one spot promises no key", script=S)
