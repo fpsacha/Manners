@@ -15,7 +15,7 @@
 - A card made bigger by the wheel no longer pushes another off the screen, and the row stays put when you drag the buff prompt.
 - Two cards attached to adjoining sides of the buff prompt no longer overlap.
 - *Colour of the glow*, by kind of action: a card that strips or steals a buff glows blue, as its tooltip says.
-- A card stops shrinking with its shape kept, and *Space between the cards* shows for *All in one spot* too.
+- A card stops shrinking with its shape kept, and *Space between the cards* shows for *All in one spot* too, once two actions are on.
 
 ### Fixes
 - After a loading screen or a reload, players whose nameplates were already up are seen at once.
@@ -26,7 +26,7 @@
 ### Options
 - Searching the options for what a module does (dispel, flask, healthstone, growl) finds its switch.
 - Clearer wording in about twenty places: passers-by, the combat cards and the buff prompt are called the same thing everywhere.
-- `/manners debug target` ends with what holds your target back, when something does.
+- `/manners debug target` ends with the rules that hold your target back, or says none of them does.
 
 ## 1.17.1
 

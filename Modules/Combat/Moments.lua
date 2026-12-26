@@ -1364,13 +1364,35 @@ local function Nearest(ax, ay, w, h, W, H, hw, hh, screen, taken, n)
 	end
 	local i1, i2 = math.ceil((x1 - ax) / NEAR_STEP), math.floor((x2 - ax) / NEAR_STEP)
 	local j1, j2 = math.ceil((y1 - ay) / NEAR_STEP), math.floor((y2 - ay) / NEAR_STEP)
-	for i = i1, i2 do
+	-- Outward from the anchor, column by column and up and down each: once a clear
+	-- spot is found nothing farther is tried, so the whole screen is walked only
+	-- when it holds none (a 4K screen is some 116,000 spots a card).
+	local i0, j0 = math.max(i1, math.min(i2, 0)), math.max(j1, math.min(j2, 0))
+	local function Column(i)
 		local x = ax + i * NEAR_STEP
-		for j = j1, j2 do Try(x, ay + j * NEAR_STEP) end
+		local dx = (x - ax) * (x - ax)
+		for k = 0, math.max(j2 - j0, j0 - j1) do
+			local up, down = j0 + k, j0 - k
+			local least = math.huge
+			if up <= j2 then least = math.abs(up) end
+			if down >= j1 then least = math.min(least, math.abs(down)) end
+			if bestD and dx + (least * NEAR_STEP) * (least * NEAR_STEP) >= bestD then break end
+			if up <= j2 then Try(x, ay + up * NEAR_STEP) end
+			if k > 0 and down >= j1 then Try(x, ay + down * NEAR_STEP) end
+		end
 		if screen then
 			Try(x, y1)
 			Try(x, y2)
 		end
+	end
+	for k = 0, math.max(i2 - i0, i0 - i1) do
+		local right, left = i0 + k, i0 - k
+		local least = math.huge
+		if right <= i2 then least = math.abs(right) end
+		if left >= i1 then least = math.min(least, math.abs(left)) end
+		if bestD and (least * NEAR_STEP) * (least * NEAR_STEP) >= bestD then break end
+		if right <= i2 then Column(right) end
+		if k > 0 and left >= i1 then Column(left) end
 	end
 	if screen then
 		for j = j1, j2 do
@@ -1795,6 +1817,7 @@ function Moments:ResetPosition()
 	db.moments.places = nil
 	db.moments.sizes = nil
 	db.moments.attach = nil
+	Moments.rowAt = nil
 	self:Refresh()
 	return true
 end
@@ -2075,6 +2098,9 @@ function Moments:Refresh(keepLit)
 	if any then
 		Place(db.prompt)
 		Sense.ReadScale()
+	else
+		-- No row stands: Pin has no place of it to keep (the default is above the prompt).
+		Moments.rowAt = nil
 	end
 	-- What Wanted compares against, kept even with nothing armed so an idle scan
 	-- sees no change.

@@ -157,9 +157,7 @@ local KIND_GLOW = { interrupt = "gold", enemy_dispel = "blue", strip = "blue", s
 -- switch stands in (Options.lua, ActionGroup) and for the glow's colour, so the two agree.
 local KINDS = { control = true, racial = true, other = true }
 for kind in pairs(KIND_GLOW) do KINDS[kind] = true end
-function Card.Kind(row)
-	if row.key == "coldsnap" then return "self_defense" end
-	if row.category and KINDS[row.category] then return row.category end
+local function KindByNeeds(row)
 	local needs = {}
 	for _, need in ipairs(row.needs or {}) do needs[need] = true end
 	if needs.casting or needs.interruptible then return "interrupt" end
@@ -170,6 +168,13 @@ function Card.Kind(row)
 	if row.school then return "self_defense" end
 	if needs.stuck or needs.falling or needs.schoolhit then return "control" end
 	return "other"
+end
+-- Read once a row: the glow asks at every change of a card in a fight.
+function Card.Kind(row)
+	if row.key == "coldsnap" then return "self_defense" end
+	if row.category and KINDS[row.category] then return row.category end
+	if not row.glowKind then row.glowKind = KindByNeeds(row) end
+	return row.glowKind
 end
 
 function Card.Glow(slot)

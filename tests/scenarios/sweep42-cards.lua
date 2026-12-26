@@ -92,6 +92,45 @@ do
 	end
 end
 
+-- A place the row had before a reset is not brought back by the next drag of the prompt.
+do
+	local scenario = "sweep42-cards: after Reset position a drag of the buff prompt pins the row from where it stands"
+	local ns, slots, m = ready(scenario, "frost")
+	if ns then
+		m.promptX, m.promptY = 300, 250
+		ns.Moments:Refresh()
+		local old = ns.Moments.rowAt and ns.Moments.rowAt[2]
+		ns.Moments:ResetPosition()
+		local now = ns.Moments.rowAt and ns.Moments.rowAt[2]
+		if old == nil or now == nil then
+			fail(scenario, "SKIPPED -- no row place kept")
+		elseif old == now then
+			fail(scenario, "SKIPPED -- the reset left the row where it was")
+		end
+		-- With no action on, no row stands, and none is remembered.
+		for _, entry in ipairs(ns.caps.moments.list) do m[entry.row.key] = false end
+		ns.Moments:Refresh()
+		if ns.Moments.rowAt ~= nil then fail(scenario, "a row's place is remembered with no action on") end
+	end
+	FT.uninstall()
+	Mock.reset()
+end
+
+-- The glow's kind is worked out once a row, not at every change of a card.
+do
+	local scenario = "sweep42-cards: a row's kind is read once and kept"
+	local ns = ready(scenario, "frost")
+	if ns then
+		local row = { key = "sweep42-test", needs = { "removable" } }
+		local first = ns.MomentCard.Kind(row)
+		row.needs = { "lowhealth" }
+		if first ~= "enemy_dispel" then fail(scenario, "a row that strips a buff reads " .. tostring(first)) end
+		if ns.MomentCard.Kind(row) ~= first then fail(scenario, "the kind was worked out again") end
+	end
+	FT.uninstall()
+	Mock.reset()
+end
+
 -- Right of the prompt and above it: a card wider and taller than the prompt reaches the
 -- corner from both sides. The later one slides along its side, still against the prompt.
 do

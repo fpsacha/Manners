@@ -39,7 +39,7 @@ do
 			local ns = H.load(scenario)
 			if not ns then return end
 			H.freshPrompt(ns, scenario)
-			local w = { pvp = false, resting = false, party = false }
+			local w = { pvp = false, resting = false, party = false, ns = ns }
 			rawset(_G, "UnitExists", function(u) return u == "player" or u == "target" end)
 			rawset(_G, "UnitName", function(u) if u == "target" then return "Anna" end return "Mort" end)
 			rawset(_G, "UnitIsUnit", function(a, b) return a == b end)
@@ -51,10 +51,14 @@ do
 			local db = ns.db.profile
 			db.sources.strangers, db.sources.group = true, true
 			db.filters.skipPvP, db.filters.quietInTowns, db.filters.passersPicked = false, false, false
+			local near = ns.NearEnough
 			set(db, w)
 			Mock.printed = {}
 			ns.SayHeldBack("target")
-			body(table.concat(Mock.printed, "\n"))
+			local text = table.concat(Mock.printed, "\n")
+			ns.NearEnough = near
+			ns.owed["Anna"] = nil
+			body(text)
 		end)
 		for _, name in ipairs(NAMES) do rawset(_G, name, saved[name]) end
 		if not ok then fail(scenario, "threw: " .. tostring(err)) end
@@ -84,6 +88,20 @@ do
 		function(text)
 			if not text:find("nothing offered in cities and inns", 1, true) then fail(town, "not said: " .. text) end
 		end)
+
+	local owedCase = "sweep42: debug does not blame the passers-by switch for somebody owed a favour"
+	held(owedCase, function(db, w)
+		db.sources.strangers, db.sources.owed = false, true
+		w.ns.owed["Anna"] = { expires = GetTime() + 200, at = GetTime(), class = "MAGE", said = true }
+	end, function(text)
+		if text:find("passers-by are not offered", 1, true) then fail(owedCase, "said of a favour: " .. text) end
+		if not text:find("a favour is owed them", 1, true) then fail(owedCase, "the favour is not named: " .. text) end
+	end)
+
+	local far = "sweep42: debug never calls a target too far for a passer-by"
+	held(far, function(db, w) w.ns.NearEnough = function() return false end end, function(text)
+		if text:find("too far for a passer-by", 1, true) then fail(far, "said of a target: " .. text) end
+	end)
 
 	local grouped = "sweep42: debug does not call a group member a passer-by"
 	held(grouped, function(db, w) db.sources.strangers, w.party = false, true end, function(text)

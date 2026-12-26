@@ -246,7 +246,7 @@ mutate("Modules/Combat/Moments.lua",
        "move-editor: moving the prompt pins an attached spot",
        expect=SPOT, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\tdb.moments.attach = nil\n\tself:Refresh()",
-       "\tself:Refresh()",
+       "\tdb.moments.attach = nil\n\tMoments.rowAt = nil\n",
+       "\tMoments.rowAt = nil\n",
        "move-editor: Reset all keeps what is attached",
        expect=SPOT, script=S)

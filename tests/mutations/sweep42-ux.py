@@ -60,8 +60,9 @@ mutate("Options/Who.lua",
 
 mutate(LAYOUT,
        "\t\t[\"who.groupBuffsRestNote\"] = function()\n"
-       "\t\t\tif ns.db.profile.silentChat ~= true then return nil end\n",
+       "\t\t\tlocal p = ns.db.profile\n",
        "\t\t[\"who.groupBuffsRestNote\"] = function()\n"
+       "\t\t\tlocal p = ns.db.profile\n"
        "\t\t\tdo return nil end\n",
        "sweep42-ux: the reminder in a city greyed with no word of why",
        expect=REAGENT, script=S)
@@ -118,3 +119,9 @@ mutate("Options/Window/WidgetsTheme.lua",
        "\t\treturn L[\"Point at a look to try it on the cards; click to keep it.\"]\n",
        "sweep42-ux: the cards' gallery says its looks go on the prompt",
        expect=N + "the cards' gallery says its looks go on the cards", script=S)
+
+mutate('Options/Window/Layout.lua',
+       ('\t\t\tif p.silentChat ~= true or not (p.sources.group and p.groupBuffs.use) then return nil end\n'),
+       ('\t\t\tif p.silentChat ~= true then return nil end\n'),
+       'sweep42-ux: the reagent lines blame the hidden chat with the group buffs off',
+       expect='sweep42-ux: the reagent lines grey while every Manners message is hidden, and say why', script=S)

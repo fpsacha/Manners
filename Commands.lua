@@ -761,7 +761,9 @@ end
 -- Which of the scan's rules stand in this person's way (Queue.lua, visit, in its
 -- order): the reads above say what the client answered, this what Manners makes
 -- of it. A report of "no prompt for my target" is settled by this line more often
--- than by any read. A favour owed passes some of them, which the line says.
+-- than by any read. Each rule as the scan applies it: a favour owed is no group's
+-- or passer-by's offer, so those switches and the never-offer list pass it by; a
+-- target or focus is exempt from the place rules unless they are held too.
 function ns.SayHeldBack(unit)
 	local db = addon.db and addon.db.profile
 	local full = ns.UnitFullName(unit)
@@ -769,28 +771,40 @@ function ns.SayHeldBack(unit)
 	local f, why = db.filters, {}
 	local grouped = plain(UnitInParty and UnitInParty(unit)) or plain(UnitInRaid and UnitInRaid(unit))
 	local pointed = unit == "target" or unit == "focus"
+	local favour = db.sources.owed and type(ns.owed) == "table" and ns.owed[full] ~= nil
 	if ns.IsBlocked(full) then why[#why + 1] = "skipped or refused a moment ago" end
-	if ns.IsNeverOffered(full) then why[#why + 1] = "on the never-offer list" end
 	if not grouped and ns.Ignored(unit) then why[#why + 1] = "on your ignore list" end
-	if grouped and not db.sources.group then why[#why + 1] = "your group is not offered" end
-	if not grouped and not db.sources.strangers then
-		why[#why + 1] = "passers-by are not offered, a target included"
+	if not favour then
+		if ns.IsNeverOffered(full) then why[#why + 1] = "on the never-offer list" end
+		if grouped and not db.sources.group then why[#why + 1] = "your group is not offered" end
+		if not grouped and not db.sources.strangers then
+			why[#why + 1] = "passers-by are not offered, a target included"
+		end
+		if not grouped and f.passersPicked == true and not pointed then why[#why + 1] = "only passers-by you target" end
 	end
-	if not grouped and f.passersPicked == true and not pointed then why[#why + 1] = "only passers-by you target" end
-	if ns.SavingMana() ~= nil then why[#why + 1] = "saving mana" end
-	if f.quietInTowns == true and plain(IsResting and IsResting()) == true
-		and (not pointed or f.quietTargets == true) then
-		why[#why + 1] = "nothing offered in cities and inns"
+	if ns.SavingMana() ~= nil and (not favour or ns.ManaFloorKeeps(db) ~= "asked") then
+		why[#why + 1] = "saving mana"
 	end
-	if f.restingOnly == true and not grouped and not pointed and plain(IsResting and IsResting()) == false then
-		why[#why + 1] = "passers-by only in cities and inns"
+	local place = ns.PlaceHold()
+	if place == "world" then
+		if not grouped and not pointed and not favour then why[#why + 1] = "passers-by only in cities and inns" end
+	elseif place and (not pointed or f.quietTargets == true) then
+		why[#why + 1] = place == "instances" and "nothing offered in dungeons and raids"
+			or place == "battle" and "nothing offered in battlegrounds and arenas"
+			or "nothing offered in cities and inns"
 	end
 	if f.skipPvP == true and (plain(UnitIsPVP(unit)) == true or plain(UnitIsPVPFreeForAll(unit)) == true) then
 		why[#why + 1] = "flagged for PvP (unless you are too)"
 	end
-	if f.requireInRange and ns.NearEnough(unit, true) == false then why[#why + 1] = "out of range" end
+	if not grouped and not pointed and not favour and ns.NearEnough(unit, true) == false then
+		why[#why + 1] = "too far for a passer-by"
+	end
 	say("  held back by: %s", #why > 0 and table.concat(why, "; ")
-		or "no rule of the list (see hasBuff and caster above: somebody wearing the buff is offered nothing)")
+		or "none of the rules checked here (a skip or refusal, the never-offer and ignore lists, the group and "
+			.. "passers-by switches, saving mana, the place rules, PvP, nearness). Not checked: the mute list, guilds, "
+			.. "classes and raid groups left out, level, players in a fight, the spell's range (inRangeById above); "
+			.. "and somebody wearing the buff is offered nothing (hasBuff above)")
+	if favour then say("  a favour is owed them: the group and passers-by switches and the never-offer list pass it by") end
 	if ns.EXCLUSIVE_BUFFS and ns.EXCLUSIVE_BUFFS[plain(select(2, UnitClass("player"))) or ""] then
 		say("  this client has named your blessings as yours: %s", ns.namesYourCasts and "yes"
 			or "not yet -- until it does, a blessing naming nobody counts as yours and its wearer is left alone")

@@ -57,3 +57,15 @@ mutate(PLACE, "\t\tif slot and frame.mover then frame.mover.scaleMin = Moments.S
 mutate(OPT, "\t\thidden = function() return Off() or ns.db.profile.moments.layout == \"stack\" and (CountOn()) <= 1 end,\n",
        "\t\thidden = function() return Off() or ns.db.profile.moments.layout == \"stack\" end,\n",
        P + "the space is hidden in one spot", expect=SPACE, script=S)
+
+mutate('Modules/Combat/Moments.lua',
+       ('\telse\n\t\t-- No row stands: Pin has no place of it to keep (the default is above the prompt).\n\t\tMoments.rowAt = nil\n'),
+       ('\telse\n\t\t-- No row stands: Pin has no place of it to keep (the default is above the prompt).\n'),
+       'sweep42-cards: a row gone is still remembered where it stood',
+       expect='sweep42-cards: after Reset position a drag of the buff prompt pins the row from where it stands', script=S)
+
+mutate('Modules/Combat/MomentsCard.lua',
+       ('\tif not row.glowKind then row.glowKind = KindByNeeds(row) end\n\treturn row.glowKind\n'),
+       ('\treturn KindByNeeds(row)\n'),
+       'sweep42-cards: a row\'s kind is worked out at every glow',
+       expect='sweep42-cards: a row\'s kind is read once and kept', script=S)

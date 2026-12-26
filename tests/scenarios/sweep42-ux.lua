@@ -117,6 +117,15 @@ do
 			if not (row.off and noteOf(row):find(name, 1, true)) then
 				fail(scenario, path .. " prints nothing now and is not greyed with the reason under it: " .. noteOf(row))
 			end
+			-- Greyed by the group's buffs being off as well: the hidden chat is not what to undo.
+			p.groupBuffs.use = false
+			ns.RefreshOptionsDisplay()
+			row = UI.RowFor(path)
+			row:Layout(row.width)
+			if row and row.off and noteOf(row):find(name, 1, true) then
+				fail(scenario, path .. " blames the hidden chat while the group's buffs are off: " .. noteOf(row))
+			end
+			p.groupBuffs.use = true
 		end
 	end)
 end

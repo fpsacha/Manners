@@ -1479,11 +1479,13 @@ ns.WindowLayout = {
 		-- The reagent lines are chat lines too (GroupBuffs.lua): greyed with the
 		-- switch that hides them, and only then is this the reason.
 		["who.groupBuffsLowStock"] = function()
-			if ns.db.profile.silentChat ~= true then return nil end
+			local p = ns.db.profile
+			if p.silentChat ~= true or not (p.sources.group and p.groupBuffs.use) then return nil end
 			return L["Off while %s is on."]:format(NameOf("general.silentChat"))
 		end,
 		["who.groupBuffsRestNote"] = function()
-			if ns.db.profile.silentChat ~= true then return nil end
+			local p = ns.db.profile
+			if p.silentChat ~= true or not (p.sources.group and p.groupBuffs.use) then return nil end
 			return L["Off while %s is on."]:format(NameOf("general.silentChat"))
 		end,
 		["general.keyReminder"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
