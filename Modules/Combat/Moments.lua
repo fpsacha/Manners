@@ -1287,6 +1287,19 @@ local function Clear(x, y, W, H, hw, hh, screen, taken)
 	return true
 end
 
+-- The clear spot nearest to ax, ay on a grid of whole cards round it, or nil.
+local function Nearest(ax, ay, W, H, hw, hh, screen, taken, n)
+	local bestX, bestY, bestD
+	for i = -n, n do
+		for j = -2 * n, 2 * n do
+			local x, y = ax + i * (W + ROW_GAP), ay + j * (H + ROW_GAP)
+			local d = (x - ax) * (x - ax) + (y - ay) * (y - ay)
+			if (not bestD or d < bestD) and Clear(x, y, W, H, hw, hh, screen, taken) then bestX, bestY, bestD = x, y, d end
+		end
+	end
+	return bestX, bestY
+end
+
 -- Every card's place: { own = true, x, y } for a dragged card kept where it was
 -- dropped, else { ox, oy } from the anchor at ax, ay; `moved` names what its
 -- own place, or its row spot, would have sat on. Also how many go on a line.
@@ -1343,6 +1356,12 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap)
 						break
 					end
 				end
+			end
+			-- No line of the row has room (one growing up from a prompt at the top of the
+			-- screen): the nearest clear spot any way from the anchor.
+			if not ok then
+				local cx, cy = Nearest(ax, ay, W, H, hw, hh, screen, taken, n)
+				if cx then x, y, ox, oy, ok = cx, cy, cx - ax, cy - ay, true end
 			end
 			-- Nowhere clear at all: the row's own spot, as before.
 			if not ok then
