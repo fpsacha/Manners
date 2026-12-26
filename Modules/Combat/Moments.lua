@@ -51,6 +51,7 @@
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L
 local Prompt = ns.Prompt
+local Mover = assert(ns.Mover, "the core's move tools load first")
 local PromptMove = assert(ns.PromptMove, "the core's move tools load first")
 local Layout = assert(ns.CombatLayout, "Layout.lua loads first")
 local R = Prompt.regions
@@ -1488,10 +1489,30 @@ function Moments.SaveCardSize(slot, factor)
 	local own = type(m.places) == "table" and m.places[key]
 	if type(own) == "table" and tonumber(own.x) and tonumber(own.y) then
 		slot.placedSize = { Moments.CardSize(db.prompt, key) }
-		local x, y = JustClear(slot, own.x, own.y)
+		-- Pushed aside as it grew, and not moved since: it goes from where it was, so made
+		-- small again it is back.
+		local from, ox, oy = slot.grewFrom, own.x, own.y
+		if from and from.px == own.x and from.py == own.y then ox, oy = from.x, from.y end
+		local x, y = JustClear(slot, ox, oy)
 		m.places[key] = { x = Round(x), y = Round(y) }
+		slot.grewFrom = { x = ox, y = oy, px = Round(x), py = Round(y) }
 	end
 	Place(db.prompt)
+	-- Attached to the buff prompt it cannot give way itself: a card dragged beside it does.
+	if Layout.AttachGet(key) and type(m.places) == "table" then
+		local moved
+		for n = 1, MAX do
+			local other = slots[n]
+			local at = other and other ~= slot and other.armed and other.placedAt and not Layout.AttachGet(other.row.key)
+				and m.places[other.row.key]
+			if at and (Hitter(other))(other.placedAt[1], other.placedAt[2]) then
+				local x, y = JustClear(other, other.placedAt[1], other.placedAt[2])
+				m.places[other.row.key] = { x = Round(x), y = Round(y) }
+				other.placedAt, moved = { x, y }, true
+			end
+		end
+		if moved then Place(db.prompt) end
+	end
 	return true
 end
 
@@ -1543,7 +1564,7 @@ Place = function(p)
 	-- shows a look or a size only shows, whoever asked for it. In a row each card's own
 	-- handle takes the drag; in one spot the spot's box does.
 	local dragging = previewing == true and moving == true
-	at:EnableMouse(dragging and stacked)
+	Mover.Mouse(at, dragging and stacked)
 	-- "stack": one spot, for a single card. A level cannot change in a fight, so on a
 	-- shared spot only the card on top at the pull could ever take a click: a lit card
 	-- under a dark one was dead (the owner's Blink under Counterspell, 29 November).
@@ -1617,10 +1638,10 @@ Place = function(p)
 				handle:ClearAllPoints()
 				handle:SetPoint("CENTER", b, "CENTER", 0, 0)
 				handle:SetSize(w, h)
-				handle:EnableMouse(true)
+				Mover.Mouse(handle, true)
 				handle:Show()
 			elseif slot.handle then
-				slot.handle:EnableMouse(false)
+				Mover.Mouse(slot.handle, false)
 				slot.handle:Hide()
 			end
 			-- Over the buff prompt, under it: where the two share the screen the
@@ -1640,6 +1661,9 @@ Place = function(p)
 	-- The bar and a mover on each card only while the cards are being moved; a look
 	-- tried or a setting shown has the grid alone (Modules/Combat/Placement.lua).
 	if Moments.Move then Moments.Move.Show(previewing == true and moving == true, stacked) end
+	-- The size they were placed at, so the next scan sees nothing new (Wanted): a refresh
+	-- would end the move they were sized in.
+	placedSize = moments.cardSize
 	local baseW, baseH = Moments.CardSize(p)
 	Moments.placed = { side = stack and "stack" or (grow or "right"), w = baseW, h = baseH, look = CombatStyle(p),
 		cols = stack and 1 or perLine, perCol = stack and 1 or lines, n = placedN, rightwards = grow ~= "left" }
@@ -1817,7 +1841,7 @@ local function ClosePreview()
 	previewing, moving = false, false
 	previewSerial = previewSerial + 1
 	if anchor then
-		anchor:EnableMouse(false)
+		Mover.Mouse(anchor, false)
 		if Moments.Move then Moments.Move.Close() end
 	end
 	-- The grid a look shown had behind it goes with it.
@@ -1825,7 +1849,7 @@ local function ClosePreview()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.handle then
-			slot.handle:EnableMouse(false)
+			Mover.Mouse(slot.handle, false)
 			slot.handle:Hide()
 		end
 	end

@@ -438,9 +438,12 @@ local function PlaceIcon(card)
 	local at, w, h = card.at, card.picW, card.picH
 	if not (at and w and h) then return end
 	local icon = card.icon
+	-- An icon look's picture is square, in the middle of the ground (Layout).
+	local x = 0
+	if ns.Looks.COMBAT_ONLY[card.key] then x, w = (w - h) / 2, h end
 	icon:ClearAllPoints()
-	icon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", at.l * w, -at.t * h)
-	icon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", at.r * w, -at.b * h)
+	icon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", x + at.l * w, -at.t * h)
+	icon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", x + at.r * w, -at.b * h)
 end
 
 -- The icon's shape: the look's own round mask on the overlay of a round look,
@@ -1160,12 +1163,6 @@ KIND.themes = {
 					card.shot:SetSize(s.shotH, s.shotH)
 				end
 				card.picW, card.picH = s.inner, s.shotH
-				-- The icon of a square picture: its place on that, in the middle of the ground.
-				local frame = ns.Looks.COMBAT_ONLY[card.key] and ns.Looks.ICON_FRAMES[card.key]
-				if frame and card.at then
-					local k, x = s.shotH / s.inner, (s.inner - s.shotH) / 2 / s.inner
-					card.at.l, card.at.r = x + frame.lo * k, x + frame.hi * k
-				end
 				PlaceIcon(card)
 				PlaceText(card)
 				card.title:ClearAllPoints()

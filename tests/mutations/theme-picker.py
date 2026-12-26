@@ -197,13 +197,13 @@ GREY = "theme-picker: a greyed-out control greys the icons too, and a look with 
 DATA = "theme-picker: the icon data covers every registered look, and is held current by the hash"
 HASH = "theme-picker: the pictures were drawn from the looks as they are now"
 
-mutate(T, '\ticon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", at.l * w, -at.t * h)\n',
-       '\ticon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", at.l * w, -at.t * w)\n',
+mutate(T, '\ticon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", x + at.l * w, -at.t * h)\n',
+       '\ticon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", x + at.l * w, -at.t * w)\n',
        "theme-picker: the icon's top edge is measured in the picture's width",
        expect=PLACE, script=S)
 
-mutate(T, '\ticon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", at.r * w, -at.b * h)\n',
-       '\ticon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", at.r * w, -at.t * h)\n',
+mutate(T, '\ticon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", x + at.r * w, -at.b * h)\n',
+       '\ticon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", x + at.r * w, -at.t * h)\n',
        "theme-picker: the icon is as short as its top edge",
        expect=PLACE, script=S)
 
@@ -284,8 +284,8 @@ mutate(T, "\tcard.iconFile = file\n\ticon:SetTexture(file)\n",
        "theme-picker: painting a card parks a timer",
        expect=SET, script=S)
 
-mutate(T, '\ticon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", at.l * w, -at.t * h)\n',
-       '\ticon:SetPoint("TOPLEFT", ns.Prompt:GetButton(), "TOPLEFT", at.l * w, -at.t * h)\n',
+mutate(T, '\ticon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", x + at.l * w, -at.t * h)\n',
+       '\ticon:SetPoint("TOPLEFT", ns.Prompt:GetButton(), "TOPLEFT", x + at.l * w, -at.t * h)\n',
        "theme-picker: the icon is anchored to the prompt",
        expect="theme-picker: nothing in the picker is secure, runs on a timer, or hangs off the prompt", script=S)
 

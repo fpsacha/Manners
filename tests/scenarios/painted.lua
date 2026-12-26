@@ -720,7 +720,7 @@ end)
 -- exactly one, the gallery a heading over each; a renamed look keeps its key.
 withTree("painted: the looks are in categories, in order, each in exactly one", function(ns, scenario)
 	local Looks = ns.Looks
-	local want = { "minimal", "classic", "themed", "class" }
+	local want = { "icon", "minimal", "classic", "themed", "class" }
 	for i, c in ipairs(want) do
 		if Looks.CATEGORIES[i] ~= c then fail(scenario, "category " .. i .. " is " .. tostring(Looks.CATEGORIES[i])) end
 		if type(Looks.CATEGORY_TITLE[c]) ~= "string" then fail(scenario, c .. " has no heading") end

@@ -31,7 +31,7 @@ mutate(MOM, "\tif key ~= nil then percent = percent * Moments.SizeOf(key) end\n"
        P + "a card's own size does nothing", expect=SIZE, script=S)
 mutate(MOM, "\t\t\tW, H = math.max(W or 0, size[1]), math.max(H or 0, size[2])\n", "\t\t\tW, H = W or size[1], H or size[2]\n",
        P + "the row makes no room for a bigger card", expect=SIZE, script=S)
-mutate(MOM, "\t\tlocal x, y = JustClear(slot, own.x, own.y)\n", "\t\tlocal x, y = own.x, own.y\n",
+mutate(MOM, "\t\tlocal x, y = JustClear(slot, ox, oy)\n", "\t\tlocal x, y = ox, oy\n",
        P + "a dragged card grows over its neighbour", expect=SIZE, script=S)
 mutate(MOM, "\tif InCombatLockdown() or not (factor and db and", "\tif not (factor and db and",
        P + "a card is resized in a fight", expect=SIZE, script=S)
@@ -77,3 +77,19 @@ mutate("Core.lua", "\t{ \"moments\", \"gap\", 0, 60 },\n", "",
        P + "a gap off the slider is kept", expect=MENDED, script=S)
 mutate(INIT, "if type(key) ~= \"string\" or type(size) ~= \"number\" or size ~= size then moments.sizes[key] = nil end", "",
        P + "a size that is no number is kept", expect=MENDED, script=S)
+
+# --- what the review found ---
+mutate("Prompt/Move.lua", "EnableMouseWheel(on and frame.mover ~= nil and", "EnableMouseWheel(frame.mover ~= nil and",
+       P + "the cards' spot keeps the wheel from the camera", expect=P + "out of the move mode", script=S)
+mutate(MOM, "\tplacedSize = moments.cardSize\n", "",
+       P + "sizing the one spot ends its move", expect=P + "the box of one spot", script=S)
+mutate(MOM, "from.py == own.y then ox, oy = from.x, from.y end\n", "from.py == own.y then end\n",
+       P + "a card grown and shrunk stays pushed aside", expect=P + "a card grown and shrunk", script=S)
+mutate(MOM, "\tif Layout.AttachGet(key) and type(m.places) == \"table\" then\n", "\tif false then\n",
+       P + "an attached card grows over its neighbour", expect=P + "a card grown and shrunk", script=S)
+mutate("Prompt/MoveBar.lua", "\t\tlocal at = spec.where()\n\t\tpanel.x:SetText", "\t\tlocal at = { 0, 0 }\n\t\tpanel.x:SetText",
+       P + "the place beside the slider goes stale", expect=P + "the size slider", script=S)
+mutate("Prompt/MoveBar.lua", "\tif type(left) == \"number\" and type(top) == \"number\" then\n", "\tif false then\n",
+       P + "the panel moves with the card it sizes", expect=P + "the size slider", script=S)
+mutate("Options/Window/WidgetsTheme.lua", "\tif ns.Looks.COMBAT_ONLY[card.key] then x, w = (w - h) / 2, h end\n", "",
+       P + "a gallery icon spills out of its frame", expect=P + "the gallery's icon", script=S)

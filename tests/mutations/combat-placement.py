@@ -169,7 +169,7 @@ mutate("Modules/Combat/Moments.lua",
        "combat-placement: a row ignores the places cards were dragged to",
        expect="the row lost the place a card was dragged to", script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\tat:EnableMouse(dragging and stacked)\n",
-       "\tat:EnableMouse(false)\n",
+       "\tMover.Mouse(at, dragging and stacked)\n",
+       "\tMover.Mouse(at, false)\n",
        "combat-placement: the spot's box takes no drag in one spot",
        expect="no box for the spot in the move", script=S)

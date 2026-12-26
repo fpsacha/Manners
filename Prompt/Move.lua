@@ -816,6 +816,13 @@ end
 -- the movers and the mode
 ---------------------------------------------------------------------------
 
+-- A mover's mouse and wheel, on while it can be moved. Out of a fight only, as every
+-- change to a mover is.
+function Mover.Mouse(frame, on)
+	frame:EnableMouse(on)
+	frame:EnableMouseWheel(on and frame.mover ~= nil and frame.mover.scaleSet ~= nil)
+end
+
 -- A mover made bigger or smaller, by `steps` twentieths; true when it could be.
 function Mover.Resize(frame, steps)
 	local spec = frame and frame.mover
@@ -854,9 +861,11 @@ function Mover.Dress(frame, spec)
 		end
 	end)
 	if spec.scaleSet then
-		frame:EnableMouseWheel(true)
 		frame:SetScript("OnMouseWheel", function(self, delta) ns.Guard(GUARD, Mover.Resize, self, delta) end)
 	end
+	-- Off until the host turns the frame's mouse on (Mover.Mouse): a frame that stays up
+	-- outside the move (the combat cards' spot) would keep the wheel from the camera.
+	frame:EnableMouseWheel(false)
 	frame:SetScript("OnEnter", function(self)
 		hovered = self
 		Paint(self)
@@ -1361,7 +1370,7 @@ end
 
 function HOST.closed()
 	if handle then
-		handle:EnableMouse(false)
+		Mover.Mouse(handle, false)
 		handle:Hide()
 	end
 end
@@ -1408,7 +1417,7 @@ function PromptMove.Sync()
 	Mover.Open(HOST)
 	moved = now
 	local h = Handle()
-	h:EnableMouse(true)
+	Mover.Mouse(h, true)
 	h:Show()
 	h.moverArt:Show()
 	h.moverArt.name:SetText(SPEC.name())

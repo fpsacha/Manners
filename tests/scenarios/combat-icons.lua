@@ -370,3 +370,131 @@ do
 	end
 	done()
 end
+
+do
+	local scenario = "combat-icons: out of the move mode nothing of the cards keeps the wheel from the camera"
+	for _, layout in ipairs({ "row", "stack" }) do
+		local ns, slots = ready(scenario, "steel", function(m) m.layout = layout end)
+		if ns then
+			local anchor = ns.Moments.Anchor()
+			-- What the last call of each said: the client keeps them apart.
+			local wheel = {}
+			for _, frame in ipairs({ anchor, slots[1].handle }) do
+				local set = frame.EnableMouseWheel
+				frame.EnableMouseWheel = function(self, on) wheel[self] = on == true return set(self, on) end
+			end
+			if anchor._wheel == true then fail(scenario, layout .. ": the cards' spot takes the wheel before any move") end
+			ns.PromptMove.Begin()
+			local mover = layout == "stack" and anchor or slots[1].handle
+			if not mover or mover._wheel ~= true and #slots == 1 then fail(scenario, layout .. ": the wheel is off in the move") end
+			ns.PromptMove.Off()
+			for _, frame in ipairs({ anchor, slots[1].handle, ns.PromptMove.Handle() }) do
+				if frame._wheel == true then fail(scenario, layout .. ": the wheel stays on after the move") end
+			end
+		end
+		done()
+	end
+end
+
+do
+	local scenario = "combat-icons: the box of one spot is sized by the wheel, and the move goes on"
+	local ns, slots, m = ready(scenario, "steel", function(m, ns)
+		for i, key in ipairs(KEYS) do m[key] = i == 1 end
+		m.layout = "stack"
+	end)
+	if ns then
+		ns.PromptMove.Begin()
+		local anchor = ns.Moments.Anchor()
+		if anchor._wheel ~= true then fail(scenario, "the box takes no wheel in the move") end
+		local was = slots[1].placedSize[1]
+		anchor:GetScript("OnMouseWheel")(anchor, 1)
+		if m.cardSize ~= 155 then fail(scenario, "a notch makes the cards " .. tostring(m.cardSize)) end
+		if slots[1].placedSize[1] <= was then fail(scenario, "the card did not grow") end
+		if ns.Moments:Wanted() then fail(scenario, "the next scan refreshes the cards") end
+		ns.addon:Tick()
+		if not ns.Moments.Moving() then fail(scenario, "the move of the cards ended at the next scan") end
+		ns.PromptMove.Off()
+	end
+	done()
+end
+
+do
+	local scenario = "combat-icons: a card grown and shrunk again is back; one attached to the prompt pushes its neighbour clear"
+	local ns, slots, m = ready(scenario, "steel")
+	if ns then
+		local Moments = ns.Moments
+		Moments.SaveCardAt(slots[1], 0, 250)
+		Moments.SaveCardAt(slots[2], slots[1].placedSize[1] + 6, 250)
+		local x = m.places[KEYS[2]].x
+		Moments.SaveCardSize(slots[2], 1.5)
+		if m.places[KEYS[2]].x <= x then fail(scenario, "the card grew over its neighbour") end
+		Moments.SaveCardSize(slots[2], 1)
+		if m.places[KEYS[2]].x ~= x then fail(scenario, "made small again the card is not back where it was") end
+		-- Attached to the right of the buff prompt, with a dragged card just beside it.
+		ns.PromptMove.Begin()
+		slots[1].handle.mover.attachSet("right")
+		local at, size = slots[1].placedAt, slots[1].placedSize
+		Moments.SaveCardAt(slots[2], at[1] + size[1] + 6, at[2])
+		Moments.SaveCardSize(slots[1], 2)
+		if apart(slots[1], slots[2]) < 0 then fail(scenario, "a card attached to the prompt grew over the one beside it") end
+		ns.PromptMove.Off()
+	end
+	done()
+end
+
+do
+	local scenario = "combat-icons: the size slider keeps the place beside it true, and the panel stays under the pointer"
+	local ns, slots = ready(scenario, "steel")
+	if ns then
+		ns.PromptMove.Begin()
+		local handle = slots[2].handle
+		ns.Mover.OpenPanel(handle)
+		local panel = ns.Mover.Panel()
+		panel.scale:GetScript("OnValueChanged")(panel.scale, 1.5)
+		if tonumber(panel.x:GetText()) ~= math.floor(slots[2].placedAt[1] + 0.5) then
+			fail(scenario, ("the box says %s, the card is at %s"):format(tostring(panel.x:GetText()), tostring(slots[2].placedAt[1])))
+		end
+		for _, p in ipairs(panel.points or {}) do
+			if p[2] == handle then fail(scenario, "the panel hangs on the card it sizes") end
+		end
+		ns.PromptMove.Off()
+	end
+	done()
+end
+
+do
+	local scenario = "combat-icons: the gallery's icon stays in its frame as another look is picked"
+	local ns, _, m = ready(scenario, "onyx")
+	if ns and ns.OptionsWindow == nil and not ns.OpenOptions then
+		fail(scenario, "SKIPPED -- no options window")
+	elseif ns then
+		ns.OpenOptions("combat", true)
+		local UI = ns.WindowUI
+		UI.Reveal("appearance.combatActionLook")
+		local row = UI.RowFor("appearance.combatActionLook")
+		local tab = row and row.tabs and row.tabs.icon
+		if tab then tab:GetScript("OnClick")(tab, "LeftButton", false) end
+		if not (row and row.cards and row.count and row.count > 0) then
+			fail(scenario, "the gallery of the combat looks is not built")
+		else
+			local function check(when)
+				local seen = 0
+				for i = 1, row.count do
+					local card = row.cards[i]
+					if ns.Looks.COMBAT_ONLY[card.key] and card.picW then
+						seen = seen + 1
+						local l, t, r, b = box(card.icon)
+						if math.abs((r - l) - (b - t)) > 0.5 then fail(scenario, when .. ": " .. card.key .. "'s icon is stretched") end
+						if math.abs((l + r) / 2 - card.picW / 2) > 0.5 then fail(scenario, when .. ": " .. card.key .. "'s icon is off its frame") end
+					end
+				end
+				if seen == 0 then fail(scenario, when .. ": no icon look was laid out") end
+			end
+			check("as opened")
+			m.look = "dragon"
+			row:Refresh()
+			check("after a pick")
+		end
+	end
+	done()
+end

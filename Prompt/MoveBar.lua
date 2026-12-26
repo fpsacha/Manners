@@ -702,6 +702,10 @@ local function MakePanel()
 		Mover.Checkpoint(true)
 		spec.scaleSet(value)
 		panel.scaleValue:SetText(("%d%%"):format(Round(value * 100)))
+		-- Where it is now: a card of the row steps along as it grows.
+		local at = spec.where()
+		panel.x:SetText(at and tostring(Round(at[1])) or "")
+		panel.y:SetText(at and tostring(Round(at[2])) or "")
 		Mover.Paint(frame)
 	end)
 	panel.scale:SetMinMaxValues(0.5, 3)
@@ -895,5 +899,12 @@ function Mover.OpenPanel(frame)
 	if type(right) == "number" and type(sw) == "number" and right > sw - 4 then
 		p:ClearAllPoints()
 		p:SetPoint("TOPRIGHT", frame, "TOPLEFT", -14, 0)
+	end
+	-- Left where it came up: hung on the frame, the size slider would slide away from the
+	-- pointer as the frame it sizes grows.
+	local left, top = p:GetLeft(), p:GetTop()
+	if type(left) == "number" and type(top) == "number" then
+		p:ClearAllPoints()
+		p:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 	end
 end
