@@ -14,6 +14,9 @@ stands now. Keep it short: what ships goes to the history file or away.
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
 - **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
   clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
+- **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
+  `tools/make_icon_frames.py`), words on any side, the glow's colour, the gap, a size a card by the wheel in the move mode.
+  `tools/render_cards.py` draws the cards. Not released yet.
 - **Left on purpose:** Mark of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
   a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client

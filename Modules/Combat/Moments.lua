@@ -1085,19 +1085,40 @@ Priority = function(slot)
 	return 50
 end
 
--- A card is the normal prompt's size at 100%, each in its own place (Place).
-function Moments.CardSize(p)
+-- The space between two cards of the row, the player's.
+local function Gap()
+	local db = Profile()
+	local gap = db and type(db.moments) == "table" and tonumber(db.moments.gap) or ROW_GAP
+	return math.max(0, math.min(60, math.floor(gap + 0.5)))
+end
+
+-- A card's own size beside the others' (moments.sizes, by its key; the move mode's wheel
+-- and slider): 1 is the size the options give them all.
+local SIZE_MIN, SIZE_MAX = 0.5, 2
+Moments.SIZE_MIN, Moments.SIZE_MAX = SIZE_MIN, SIZE_MAX
+function Moments.SizeOf(key)
+	local db = Profile()
+	local sizes = db and type(db.moments) == "table" and db.moments.sizes
+	local own = type(sizes) == "table" and tonumber(sizes[key]) or 1
+	return math.max(SIZE_MIN, math.min(SIZE_MAX, own))
+end
+
+-- A card is the normal prompt's size at 100%, each in its own place (Place). `key`: that
+-- card's, with its own size counted.
+function Moments.CardSize(p, key)
 	local db = Profile()
 	local percent = db and type(db.moments) == "table" and tonumber(db.moments.cardSize) or 150
+	if key ~= nil then percent = percent * Moments.SizeOf(key) end
 	local scale = tonumber(p.scale) or 1
 	local w = math.max(120, math.floor((tonumber(p.width) or 220) * percent / 100 * scale + 0.5))
 	local h = math.max(24, math.floor((tonumber(p.height) or 44) * percent / 100 * scale + 0.5))
-	-- A square look (Neon, Halo) is a square of that height (the words beside it widen the card,
-	-- never the square). A look tried in the gallery counts: one under the pointer is shown square.
+	-- An icon look's card is measured from that height (Card.Shape: the frame, and the words
+	-- beside it). A look tried in the gallery counts: one under the pointer is shown square.
 	local tried = Moments.tried
 	local wears = tried or (type(db) == "table" and type(db.moments) == "table" and db.moments.look or nil)
 	if Card.IsSquare(wears) then
-		return Card.NeonWidth(h), h, scale
+		local iw, ih = Card.IconSize(wears, h)
+		return iw, ih, scale
 	end
 	return w, h, scale
 end
@@ -1281,7 +1302,7 @@ end
 local function Clear(x, y, W, H, hw, hh, screen, taken)
 	if hw and math.abs(x) < hw + W / 2 and math.abs(y) < hh + H / 2 then return false, "the buff prompt" end
 	for _, t in ipairs(taken) do
-		if math.abs(x - t[1]) < W and math.abs(y - t[2]) < H then return false, "another card" end
+		if math.abs(x - t[1]) < W / 2 + t[3] and math.abs(y - t[2]) < H / 2 + t[4] then return false, "another card" end
 	end
 	if OffScreen(x, y, W, H, screen) then return false, "the edge of the screen" end
 	return true
@@ -1290,9 +1311,10 @@ end
 -- The clear spot nearest to ax, ay on a grid of whole cards round it, or nil.
 local function Nearest(ax, ay, W, H, hw, hh, screen, taken, n)
 	local bestX, bestY, bestD
+	local gap = Gap()
 	for i = -n, n do
 		for j = -2 * n, 2 * n do
-			local x, y = ax + i * (W + ROW_GAP), ay + j * (H + ROW_GAP)
+			local x, y = ax + i * (W + gap), ay + j * (H + gap)
 			local d = (x - ax) * (x - ax) + (y - ay) * (y - ay)
 			if (not bestD or d < bestD) and Clear(x, y, W, H, hw, hh, screen, taken) then bestX, bestY, bestD = x, y, d end
 		end
@@ -1302,8 +1324,9 @@ end
 
 -- Every card's place: { own = true, x, y } for a dragged card kept where it was
 -- dropped, else { ox, oy } from the anchor at ax, ay; `moved` names what its
--- own place, or its row spot, would have sat on. Also how many go on a line.
-local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap)
+-- own place, or its row spot, would have sat on. Also how many go on a line. W and H are
+-- the row's cell, as big as the biggest card in it; `sizes` each card's own.
+local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
 	local hw, hh, screen = Around()
 	local n = #order
 	local perLine = n
@@ -1318,8 +1341,9 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap)
 	-- Cards per line, the player's grid: never more than the screen holds.
 	if (dx ~= 0 or dy ~= 0) and type(cap) == "number" and cap >= 1 then perLine = math.min(perLine, math.floor(cap)) end
 	-- The next line, away from the buff prompt; the other side once those run out.
-	local lx, ly = 0, (ay >= 0 and 1 or -1) * (H + ROW_GAP)
-	if dy ~= 0 then lx, ly = (ax >= 0 and 1 or -1) * (W + ROW_GAP), 0 end
+	local gap = Gap()
+	local lx, ly = 0, (ay >= 0 and 1 or -1) * (H + gap)
+	if dy ~= 0 then lx, ly = (ax >= 0 and 1 or -1) * (W + gap), 0 end
 	local function spot(k)
 		local line, col = math.floor(k / perLine), k % perLine
 		local m = line <= n and line or (n - line)
@@ -1337,21 +1361,22 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap)
 			local x, y = own and tonumber(own.x), own and tonumber(own.y)
 			if x and y then
 				fits[slot] = { own = true, x = x, y = y }
-				taken[#taken + 1] = { x, y }
+				taken[#taken + 1] = { x, y, sizes[slot][1] / 2, sizes[slot][2] / 2 }
 			end
 		end
 	end
 	for _, slot in ipairs(order) do
 		local fit = fits[slot] or {}
 		if not fit.own then
+			local w, h = sizes[slot][1], sizes[slot][2]
 			local x, y, ox, oy = spot(nextK)
-			local ok, what = Clear(x, y, W, H, hw, hh, screen, taken)
+			local ok, what = Clear(x, y, w, h, hw, hh, screen, taken)
 			local k = nextK
 			if not ok then
 				fit.moved = fit.moved or what
 				for j = nextK + 1, limit - 1 do
 					local jx, jy, jox, joy = spot(j)
-					if Clear(jx, jy, W, H, hw, hh, screen, taken) then
+					if Clear(jx, jy, w, h, hw, hh, screen, taken) then
 						x, y, ox, oy, k, ok = jx, jy, jox, joy, j, true
 						break
 					end
@@ -1370,7 +1395,7 @@ local function Fit(order, free, places, ax, ay, dx, dy, W, H, cap)
 			end
 			fit.ox, fit.oy = ox, oy
 			fits[slot] = fit
-			taken[#taken + 1] = { x, y }
+			taken[#taken + 1] = { x, y, w / 2, h / 2 }
 			nextK = k + 1
 		end
 	end
@@ -1388,19 +1413,21 @@ local DROP_GAP = 4
 Hitter = function(slot)
 	local size = slot.placedSize
 	local W, H = size and size[1], size and size[2]
-	if not (W and H) then W, H = Moments.CardSize(Profile().prompt) end
+	if not (W and H) then W, H = Moments.CardSize(Profile().prompt, slot.row.key) end
 	local hw, hh, screen = Around()
 	local others = {}
 	for n = 1, MAX do
 		local other = slots[n]
 		if other and other ~= slot and other.armed and other.placedAt then
-			others[#others + 1] = { other.placedAt[1], other.placedAt[2], tostring(other.name or other.row.key) }
+			local its = other.placedSize or { W, H }
+			others[#others + 1] = { other.placedAt[1], other.placedAt[2], tostring(other.name or other.row.key),
+				its[1] / 2, its[2] / 2 }
 		end
 	end
 	local function Hit(cx, cy)
 		if hw and math.abs(cx) < hw + W / 2 and math.abs(cy) < hh + H / 2 then return L["the buff prompt"] end
 		for _, o in ipairs(others) do
-			if math.abs(cx - o[1]) < W and math.abs(cy - o[2]) < H then return o[3] end
+			if math.abs(cx - o[1]) < W / 2 + o[4] and math.abs(cy - o[2]) < H / 2 + o[5] then return o[3] end
 		end
 		if OffScreen(cx, cy, W, H, screen) then return false end
 		return nil
@@ -1423,7 +1450,7 @@ JustClear = function(slot, x, y)
 	-- Pushed out past each side of everything it could sit beside, nearest first.
 	local boxes = {}
 	if hw then boxes[1] = { 0, 0, hw, hh } end
-	for _, o in ipairs(others) do boxes[#boxes + 1] = { o[1], o[2], W / 2, H / 2 } end
+	for _, o in ipairs(others) do boxes[#boxes + 1] = { o[1], o[2], o[4], o[5] } end
 	for _, box in ipairs(boxes) do
 		local gx, gy = box[3] + W / 2 + DROP_GAP, box[4] + H / 2 + DROP_GAP
 		Try(box[1] - gx, y)
@@ -1446,11 +1473,61 @@ JustClear = function(slot, x, y)
 	return best[1], best[2], onto or nil
 end
 
+-- One card's own size (1: the others'), kept and applied. A card with a place of its own
+-- grows round its middle, and is put just clear of what it then would cover; the row makes
+-- room by itself. Out of a fight only.
+function Moments.SaveCardSize(slot, factor)
+	local db = Profile()
+	factor = tonumber(factor)
+	if InCombatLockdown() or not (factor and db and type(db.moments) == "table" and slot and slot.row) then return false end
+	local m, key = db.moments, slot.row.key
+	factor = math.max(SIZE_MIN, math.min(SIZE_MAX, math.floor(factor * 20 + 0.5) / 20))
+	m.sizes = type(m.sizes) == "table" and m.sizes or {}
+	m.sizes[key] = factor ~= 1 and factor or nil
+	if next(m.sizes) == nil then m.sizes = nil end
+	local own = type(m.places) == "table" and m.places[key]
+	if type(own) == "table" and tonumber(own.x) and tonumber(own.y) then
+		slot.placedSize = { Moments.CardSize(db.prompt, key) }
+		local x, y = JustClear(slot, own.x, own.y)
+		m.places[key] = { x = Round(x), y = Round(y) }
+	end
+	Place(db.prompt)
+	return true
+end
+
+-- The row's cell: as big as the biggest of the cards that sit in it (every armed one's; a
+-- card with a place of its own is left out by the caller).
+local function Cell(p, order, sizes, places)
+	local W, H
+	for _, slot in ipairs(order) do
+		if not places[slot.row.key] and not Layout.AttachGet(slot.row.key) then
+			local size = sizes[slot]
+			W, H = math.max(W or 0, size[1]), math.max(H or 0, size[2])
+		end
+	end
+	if not W then W, H = Moments.CardSize(p) end
+	return W, H
+end
+
 Place = function(p)
-	local W, H = Moments.CardSize(p)
 	local at = Anchor()
 	local db = Profile()
 	local moments = db and type(db.moments) == "table" and db.moments or {}
+	-- A place each, in a row from the anchor, the most urgent first: the order is
+	-- fixed out of a fight, so a card always appears where it appeared before.
+	local order = {}
+	for n = 1, MAX do
+		local slot = slots[n]
+		if slot and slot.armed then order[#order + 1] = slot end
+	end
+	table.sort(order, function(a, b)
+		local pa, pb = Priority(a), Priority(b)
+		if pa ~= pb then return pa < pb end
+		return a.n < b.n
+	end)
+	local sizes = {}
+	for _, slot in ipairs(order) do sizes[slot] = { Moments.CardSize(p, slot.row.key) } end
+	local W, H = Cell(p, order, sizes, moments.layout ~= "stack" and type(moments.places) == "table" and moments.places or {})
 	at:ClearAllPoints()
 	-- The prompt's spot (PromptMove.Anchor), not the prompt itself: a drag of the prompt
 	-- moves no card.
@@ -1467,18 +1544,6 @@ Place = function(p)
 	-- handle takes the drag; in one spot the spot's box does.
 	local dragging = previewing == true and moving == true
 	at:EnableMouse(dragging and stacked)
-	-- A place each, in a row from the anchor, the most urgent first: the order is
-	-- fixed out of a fight, so a card always appears where it appeared before.
-	local order = {}
-	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.armed then order[#order + 1] = slot end
-	end
-	table.sort(order, function(a, b)
-		local pa, pb = Priority(a), Priority(b)
-		if pa ~= pb then return pa < pb end
-		return a.n < b.n
-	end)
 	-- "stack": one spot, for a single card. A level cannot change in a fight, so on a
 	-- shared spot only the card on top at the pull could ever take a click: a lit card
 	-- under a dark one was dead (the owner's Blink under Counterspell, 29 November).
@@ -1486,10 +1551,11 @@ Place = function(p)
 	-- clickable. Otherwise a row growing `grow`-wards.
 	local stack = stacked and #order <= 1
 	local grow = moments.grow
-	local dx, dy = W + ROW_GAP, 0
+	local gap = Gap()
+	local dx, dy = W + gap, 0
 	if grow == "left" then dx = -dx
-	elseif grow == "up" then dx, dy = 0, H + ROW_GAP
-	elseif grow == "down" then dx, dy = 0, -(H + ROW_GAP) end
+	elseif grow == "up" then dx, dy = 0, H + gap
+	elseif grow == "down" then dx, dy = 0, -(H + gap) end
 	local ax, ay = tonumber(moments.promptX) or 0, tonumber(moments.promptY) or DefaultY(H)
 	-- Attached beside the buff prompt (the move's place panel, a drop in the slot): the
 	-- row starts there, and follows the prompt.
@@ -1509,7 +1575,7 @@ Place = function(p)
 		for _, slot in ipairs(order) do
 			local side = Layout.AttachGet(slot.row.key)
 			if side then
-				local x, y = PromptMove.AttachOffset(side, W, H)
+				local x, y = PromptMove.AttachOffset(side, sizes[slot][1], sizes[slot][2])
 				if x then own[slot.row.key] = { x = Round(x), y = Round(y) } end
 			end
 		end
@@ -1518,11 +1584,12 @@ Place = function(p)
 	-- In one spot with two or more cards they sit one after another from the spot, in a
 	-- single line.
 	local fits, perLine, lines = Fit(order, free, places, ax, ay, dx, dy, W, H,
-		(not stacked) and tonumber(moments.perLine) or nil)
+		(not stacked) and tonumber(moments.perLine) or nil, sizes)
 	local placedN = 0
 	for i, slot in ipairs(order) do
 		do
 			local b = slot.button
+			local w, h = sizes[slot][1], sizes[slot][2]
 			b:ClearAllPoints()
 			local own = free and places[slot.row.key]
 			local spot = fits[slot]
@@ -1534,7 +1601,7 @@ Place = function(p)
 				b:SetPoint("CENTER", at, "CENTER", spot.ox, spot.oy)
 				slot.placedAt = { ax + spot.ox, ay + spot.oy }
 			end
-			slot.placedSize = { W, H }
+			slot.placedSize = { w, h }
 			-- Said once each time a card's place is taken from it, so a check-up
 			-- shows why a card is not where it was dragged.
 			if spot.moved ~= slot.movedOff then
@@ -1544,14 +1611,14 @@ Place = function(p)
 						spot.moved))
 				end
 			end
-			b:SetSize(W, H)
+			b:SetSize(w, h)
 			if free and dragging then
-				local h = Handle(slot)
-				h:ClearAllPoints()
-				h:SetPoint("CENTER", b, "CENTER", 0, 0)
-				h:SetSize(W, H)
-				h:EnableMouse(true)
-				h:Show()
+				local handle = Handle(slot)
+				handle:ClearAllPoints()
+				handle:SetPoint("CENTER", b, "CENTER", 0, 0)
+				handle:SetSize(w, h)
+				handle:EnableMouse(true)
+				handle:Show()
 			elseif slot.handle then
 				slot.handle:EnableMouse(false)
 				slot.handle:Hide()
@@ -1562,9 +1629,9 @@ Place = function(p)
 			Levels(slot, (OverPrompt(slot) and 0 or SELECTED_LEVEL))
 			placedN = placedN + 1
 			local key = CombatStyle(p)
-			local sig = Card.Signature(slot, key, W, H)
+			local sig = Card.Signature(slot, key, w, h)
 			if sig ~= slot.dressSig then
-				Card.Dress(slot, key, W, H)
+				Card.Dress(slot, key, w, h)
 				slot.dressSig = sig
 			end
 		end
@@ -1573,7 +1640,8 @@ Place = function(p)
 	-- The bar and a mover on each card only while the cards are being moved; a look
 	-- tried or a setting shown has the grid alone (Modules/Combat/Placement.lua).
 	if Moments.Move then Moments.Move.Show(previewing == true and moving == true, stacked) end
-	Moments.placed = { side = stack and "stack" or (grow or "right"), w = W, h = H, look = CombatStyle(p),
+	local baseW, baseH = Moments.CardSize(p)
+	Moments.placed = { side = stack and "stack" or (grow or "right"), w = baseW, h = baseH, look = CombatStyle(p),
 		cols = stack and 1 or perLine, perCol = stack and 1 or lines, n = placedN, rightwards = grow ~= "left" }
 	return "prompt"
 end
@@ -1585,6 +1653,7 @@ function Moments:ResetPosition()
 	if InCombatLockdown() or not db or type(db.moments) ~= "table" then return false end
 	db.moments.promptX, db.moments.promptY = nil, nil
 	db.moments.places = nil
+	db.moments.sizes = nil
 	db.moments.attach = nil
 	self:Refresh()
 	return true

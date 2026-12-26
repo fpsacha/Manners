@@ -16,8 +16,8 @@ WHAT IT DOES.
   3. Black stays black: the floor taken off and the last EDGE of the crop faded to
      nothing (the game draws it with ADD blending). Alpha is opaque.
   4. Scales to SIZE x SIZE and writes the 32-bit TGA.
-  5. Prints the inner square as fractions of the texture: MomentsCard.lua's
-     Card.SQUARE.halo.inner holds them, the spell's icon fills that square.
+  5. Prints the inner square as fractions of the texture: Looks/IconFrames.lua's
+     halo row holds them, the spell's icon fills that square.
 
 --check rebuilds the texture in memory and compares it with the file on disk and the
 numbers with the ones the Lua holds. Needs Pillow and numpy.
@@ -35,7 +35,7 @@ import tga
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "looks", "halo-card", "final.jpg")
 OUT = os.path.join(ROOT, "Textures", "Cards", "Card_halo.tga")
-LUA = os.path.join(ROOT, "Modules", "Combat", "MomentsCard.lua")
+LUA = os.path.join(ROOT, "Looks", "IconFrames.lua")
 
 SIZE = 256
 # A luminance this bright (of 255) is the line itself, not its glow.
@@ -121,9 +121,10 @@ def main():
             bad.append("Textures/Cards/Card_halo.tga is not what the painting makes")
         with open(LUA, encoding="utf-8") as f:
             text = f.read()
-        found = re.search(r"halo = \{.*?inner = (\{[^}]*\})", text, re.S)
-        if not found or found.group(1) != fmt(nums["inner"]):
-            bad.append("MomentsCard.lua's halo inner is not " + fmt(nums["inner"]))
+        found = re.search(r"\thalo = \{.*?lo = ([0-9.]+), hi = ([0-9.]+)", text)
+        want = ("%.4f" % nums["inner"][0], "%.4f" % nums["inner"][2])
+        if not found or found.groups() != want:
+            bad.append("IconFrames.lua's halo is not lo = %s, hi = %s (make_icon_frames.py's HEAD holds it)" % want)
         for line in bad:
             print("stale: " + line)
         if bad:

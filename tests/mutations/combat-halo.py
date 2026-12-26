@@ -1,6 +1,6 @@
 # Mutations for the Halo look of the combat cards, the second square look
 # (Modules/Combat/MomentsCard.lua's SQUARE table and DressFrame, Moments.lua's
-# CardSize, Looks/Looks.lua's Alarm shelf). Caught by tests/scenarios/combat-halo.lua;
+# CardSize, Looks/Looks.lua's Icons shelf). Caught by tests/scenarios/combat-halo.lua;
 # each undoes one rule. Neon's are in combat-neon.py.
 
 S = "runscenarios.py"
@@ -21,25 +21,25 @@ mutate(MOM,
        expect="combat-halo: a valid look, a square", script=S)
 
 mutate(CARD,
-       "\tlocal text = Card.NeonText()\n\tlocal at =",
-       "\tlocal text = true\n\tlocal at =",
+       "\tif not Card.NeonText() then return { w = box, h = box, x = edge",
+       "\tif false then return { w = box, h = box, x = edge",
        "combat-halo: Halo shows its words without the switch",
        expect="combat-halo: a valid look, a square", script=S)
 
 mutate(CARD,
-       "\tif Card.NeonText() then return math.floor(h * TEXT_WIDE + 0.5) end\n\treturn h\n",
-       "\treturn h\n",
+       "\t\tlocal w = box + WORDS_WIDE\n",
+       "\t\tlocal w = box\n",
        "combat-halo: Halo is not wider with its words",
        expect="combat-halo: a valid look, a square", script=S)
 
-mutate(CARD,
-       "\t\tfile = \"Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Cards\\\\Card_halo\",\n",
-       "\t\tfile = \"Interface\\\\AddOns\\\\Manners\\\\Textures\\\\Cards\\\\Card_neon\",\n",
+mutate("Looks/IconFrames.lua",
+       "file = \"Card_halo\"",
+       "file = \"Card_neon\"",
        "combat-halo: Halo wears Neon's picture",
        expect="combat-halo: the painted frame is the halo texture", script=S)
 
 mutate(CARD,
-       "\tcard.shot:SetBlendMode(\"ADD\")\n",
+       "\tcard.shot:SetBlendMode(sq.light and \"ADD\" or \"BLEND\")\n",
        "\tcard.shot:SetBlendMode(\"BLEND\")\n",
        "combat-halo: Halo's frame is not ADD blended",
        expect="combat-halo: the painted frame is the halo texture", script=S)
@@ -69,20 +69,20 @@ mutate(CARD,
        expect="combat-halo: the frame's alpha, dark, steady", script=S)
 
 mutate(CARD,
-       "\t\tif level == \"none\" or steady then\n\t\t\tneon:Stop()\n",
-       "\t\tif steady then\n\t\t\tneon:Stop()\n",
+       "\tlocal quiet = level == \"none\" or steady\n",
+       "\tlocal quiet = steady\n",
        "combat-halo: Halo breathes with the alert off",
        expect="combat-halo: the frame's alpha, dark, steady", script=S)
 
 mutate(LOOKS,
-       "\talarm = { \"neon\", \"halo\" },\n",
-       "\talarm = { \"neon\" },\n",
+       "\ticon = { \"neon\", \"halo\", ",
+       "\ticon = { \"neon\", ",
        "combat-halo: Halo is on no shelf",
        expect="combat-halo: never a buff prompt's look", script=S)
 
 mutate(LOOKS,
-       "\talarm = { \"neon\", \"halo\" },\n",
-       "\talarm = { \"halo\", \"neon\" },\n",
+       "\ticon = { \"neon\", \"halo\", ",
+       "\ticon = { \"halo\", \"neon\", ",
        "combat-halo: Halo comes before Neon on the shelf",
        expect="combat-halo: never a buff prompt's look", script=S)
 
@@ -93,8 +93,8 @@ mutate(LOOKS,
        expect="combat-halo: never a buff prompt's look", script=S)
 
 mutate("Options/Window/WidgetsTheme.lua",
-       "file = COMBAT_PICTURE[key] end",
-       "file = COMBAT_PICTURE.neon end",
+       "file, light, iconAt = ns.Looks.IconPicture(key) end",
+       "file, light, iconAt = ns.Looks.IconPicture(\"neon\") end",
        "combat-halo: the Halo card in the window shows Neon's painting",
        expect="combat-halo: never a buff prompt's look", script=S)
 
@@ -106,19 +106,19 @@ mutate("Modules/Combat/Options.lua",
 
 # --- it scales with the card ---
 mutate(CARD,
-       "\tlocal side = h / (inner.r - inner.l)\n",
-       "\tlocal side = 50 / (inner.r - inner.l)\n",
+       "\tlocal u = h / shape.h\n",
+       "\tlocal u = 50 / shape.h\n",
        "combat-halo: the frame keeps one size whatever the card's",
        expect="combat-halo: the frame spans the square's side", script=S)
 
 mutate(CARD,
-       "\tOver(slot.hover, slot.inner, inner, side)\n",
+       "\tOver(slot.hover, slot.inner, inner, side, x, y)\n",
        "\tslot.hover:SetAllPoints(slot.inner)\n",
        "combat-halo: the hover does not follow the card's size",
        expect="combat-halo: the frame spans the square's side", script=S)
 
 mutate(CARD,
-       "\tOver(slot.flare, slot.inner, inner, side)\n",
+       "\tOver(slot.flare, slot.inner, inner, side, x, y)\n",
        "\tslot.flare:SetAllPoints(slot.inner)\n",
        "combat-halo: the flare does not follow the card's size",
        expect="combat-halo: the frame spans the square's side", script=S)

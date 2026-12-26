@@ -3,7 +3,15 @@
 ## Unreleased
 
 ### Highlights
-- **The combat prompt:** with the buff prompt near the edge of the screen, every card finds a place on it. Some could land off the screen before.
+- **Icon looks for the combat cards:** sixteen new painted frames, square and round, from a slim black square to a dragon curled round your spell. Turn *Same look as the buff prompt* off under *In a fight*, *Place and look*, and open the *Icons* tab.
+- **A size for each card:** in the move mode, the mouse wheel makes the card under the pointer bigger or smaller, and the buff prompt too. A right-click has a slider for it.
+
+### Combat cards
+- *Where the words go*: right, left, above or under an icon look.
+- *Colour of the glow*: the look's own, one you pick, or by kind of action (gold to interrupt, green to heal, red to defend yourself).
+- *Space between the cards* sets how far apart they stand.
+- A lit card no longer shows a faint second icon over your spell's.
+- With the buff prompt near the edge of the screen, every card finds a place on it. Some could land off the screen before.
 
 ## 1.17.1
 

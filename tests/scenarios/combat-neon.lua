@@ -176,14 +176,14 @@ do
 			if type(text.desc) ~= "string" or text.desc == "" then fail(scenario, "the name toggle has no tooltip") end
 			local m = ns.db.profile.moments
 			if not text.hidden() then fail(scenario, "the name toggle shows with the look the Manners prompt's") end
-			-- Neon is on a shelf of its own, Alarm, in the combat prompt's gallery only.
+			-- Neon is on a shelf of its own, Icons, in the combat prompt's gallery only.
 			local Looks = ns.Looks
 			if not (gallery.values.neon and select(2, ns.Looks.Choices(true))) then fail(scenario, "Neon is not in the gallery") end
 			local _, sorting = Looks.Choices(true)
 			local found
 			for _, key in ipairs(sorting) do if key == "neon" then found = true end end
 			if not found then fail(scenario, "the combat prompt's gallery does not list Neon") end
-			if Looks.Category("neon") ~= "alarm" then fail(scenario, "Neon is not on the Alarm shelf: " .. tostring(Looks.Category("neon"))) end
+			if Looks.Category("neon") ~= "icon" then fail(scenario, "Neon is not on the Icons shelf: " .. tostring(Looks.Category("neon"))) end
 			local _, plain = Looks.Choices()
 			for _, key in ipairs(plain) do if key == "neon" then fail(scenario, "the Manners prompt's gallery lists Neon") end end
 			if Looks.Allowed().neon then fail(scenario, "the Manners prompt could wear Neon") end
@@ -199,7 +199,7 @@ do
 			if not text.hidden() then fail(scenario, "the name toggle shows with another look") end
 			local title, line = ns.Looks.Card("neon")
 			if title ~= "Neon" or (line or "") == "" then fail(scenario, "the Neon card has no name or line") end
-			-- The window's gallery has its card, on the Alarm shelf's tab.
+			-- The window's gallery has its card, on the Icons shelf's tab.
 			ns.OpenOptions("combat", true)
 			local UI = ns.WindowUI
 			UI.Reveal("appearance.combatActionLook")
@@ -210,15 +210,15 @@ do
 			end
 			if not card then
 				fail(scenario, "the combat prompt's gallery has no Neon card")
-			elseif card.category ~= "alarm" then
+			elseif card.category ~= "icon" then
 				fail(scenario, "the Neon card is on the " .. tostring(card.category) .. " shelf")
 			end
-			if gallery and not (gallery.tabs.alarm and gallery.tabs.alarm.shown) then fail(scenario, "no Alarm tab over the cards") end
+			if gallery and not (gallery.tabs.icon and gallery.tabs.icon.shown) then fail(scenario, "no Icons tab over the cards") end
 			ns.CloseOptions()
 			-- Tried under the pointer, Neon is shown square, then put away.
 			ns.Moments.TryLook("neon")
 			local w, h = ns.Moments.CardSize(ns.db.profile.prompt)
-			if w ~= h and w ~= ns.MomentCard.NeonWidth(h) then fail(scenario, "Neon tried is not shown as the neon card") end
+			if w ~= h and w ~= (ns.MomentCard.IconSize("neon", sliderHeight(ns))) then fail(scenario, "Neon tried is not shown as the neon card") end
 			ns.Moments.TryLook(nil)
 			local want = { ["appearance.combatActionNeonText"] = true }
 			for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do

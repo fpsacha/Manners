@@ -39,7 +39,7 @@ local function CarryMoved(moments)
 	for old, new in pairs(MOVED) do
 		if here[new] and not here[old] then
 			if moments[old] == true then moments[new], moments[old] = true, false end
-			for _, field in ipairs({ "healthBy", "places", "attach" }) do
+			for _, field in ipairs({ "healthBy", "places", "attach", "sizes" }) do
 				local kept = moments[field]
 				if type(kept) == "table" and kept[old] ~= nil then
 					if kept[new] == nil then kept[new] = kept[old] end
@@ -62,6 +62,19 @@ local function Refresh()
 			moments.look = "same"
 		end
 		if type(moments.neonText) ~= "boolean" then moments.neonText = false end
+		local Card = ns.MomentCard
+		if Card and not Card.SIDES[moments.wordsSide] then moments.wordsSide = "right" end
+		if Card and moments.glow ~= "own" and moments.glow ~= "kind" and not Card.GLOWS[moments.glow] then
+			moments.glow = "own"
+		end
+		if type(moments.sizes) == "table" then
+			for key, size in pairs(moments.sizes) do
+				if type(key) ~= "string" or type(size) ~= "number" or size ~= size then moments.sizes[key] = nil end
+			end
+			if next(moments.sizes) == nil then moments.sizes = nil end
+		elseif moments.sizes ~= nil then
+			moments.sizes = nil
+		end
 		-- "Each where I drag it" is gone: the row keeps every card's own place, so those who
 		-- chose it keep every position they set. Neon, once a switch, is the look "neon".
 		-- Once, so every card stays exactly where it was: a row never read the places a

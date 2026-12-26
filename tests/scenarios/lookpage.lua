@@ -19,12 +19,12 @@
 
 local dir, H = ...
 
--- The Manners prompt's gallery holds every shelf but Alarm, which is the combat card's
+-- The Manners prompt's gallery holds every shelf but Icons, which is the combat card's
 -- own (Looks.COMBAT_ONLY, tests/scenarios/combat-neon.lua).
 local function PROMPT_SHELVES(Looks)
 	local out = {}
 	for _, cat in ipairs(Looks.CATEGORIES) do
-		if cat ~= "alarm" then out[#out + 1] = cat end
+		if cat ~= "icon" then out[#out + 1] = cat end
 	end
 	return out
 end

@@ -77,7 +77,7 @@ MIN_RATIO = 4.5
 TOL = 0.5
 STATES = ("combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
-          "platesoff", "learned", "firstrun", "look", "earlier", "tab", "submenus", "record", "pick", "banner", "strip",
+          "platesoff", "learned", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
           "small")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
@@ -1316,7 +1316,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "record", "pick", "banner", "small"):
+        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the sub-division's key, e.g. who.myself"))
@@ -1464,7 +1464,7 @@ def main():
                          "pick FIELD=VALUE (the Achievements board's choice: theme, filter, sort, search, others, account, or pin=ID), "
                          "banner SIZE (the achievements' notice over the window, small, large, or rank), "
                          "strip (three pinned goals on screen, over the window), "
-                         "tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
+                         "cards KEY (the combat cards in that look, their gallery on Icons), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
                          "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
     ap.add_argument("--tabs", action="store_true", help="every tab of a page, not only the one it opens on")

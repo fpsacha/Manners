@@ -158,8 +158,8 @@ mutate("Modules/Combat/Options.lua",
        "combat-placement: the placement choice still offers Each where I drag it",
        expect="the placement choice still offers Each where I drag it", script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\t(not stacked) and tonumber(moments.perLine) or nil)",
-       "\t\ttonumber(moments.perLine) or nil)",
+       "\t\t(not stacked) and tonumber(moments.perLine) or nil, sizes)",
+       "\t\ttonumber(moments.perLine) or nil, sizes)",
        "combat-placement: one spot lines its cards up in columns by Cards per line",
        expect="the cards are not one after another in a line in one spot", script=S)
 

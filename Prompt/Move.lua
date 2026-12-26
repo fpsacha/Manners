@@ -24,6 +24,8 @@
 --            the bar away; Escape asks to keep the new places once something moved,
 --            else ends the move. Only those keys are taken, and only while the move is
 --            up: every other key goes on to the game.
+--   size     the mouse wheel over a mover whose spec has a size (scaleGet, scaleSet)
+--            makes it bigger or smaller, a twentieth a notch; the panel has its slider.
 --   panel    a right-click on a mover: its place typed in, its own choices.
 --
 -- A HOST is the mode using the tools: { title, how(), done(), discard(), guard,
@@ -31,7 +33,8 @@
 -- to Dress, is { name(), where() -> {x, y}, size() -> W, H, origin() -> px, py,
 -- targets() -> boxes, screen, centre, canDrag(), hit() -> fn, nudgeHit() -> fn,
 -- save(x, y) -> ok, onto, restore(), back(), backLabel, hint, place(frame, x, y),
--- follow(frame), closeClick(), id, attachGet() -> side, attachSet(side),
+-- follow(frame), closeClick(), id, attachGet() -> side, attachSet(side), scaleGet(),
+-- scaleSet(value), scaleMin, scaleMax,
 -- promptBox() -> { cx, cy, hw, hh } }: places are in points from origin(), a box is
 -- { cx, cy, hw, hh, name }. The grid and snap switches are moments.moveGrid (with
 -- moments.moveGridBright) and moments.moveSnap, shared by every host. What a host
@@ -813,7 +816,23 @@ end
 -- the movers and the mode
 ---------------------------------------------------------------------------
 
--- A frame made a mover by its spec: outlined, dragged, clicked, nudged.
+-- A mover made bigger or smaller, by `steps` twentieths; true when it could be.
+function Mover.Resize(frame, steps)
+	local spec = frame and frame.mover
+	if not (spec and spec.scaleSet) or not open or drag or InCombatLockdown() then return false end
+	local now = tonumber(spec.scaleGet()) or 1
+	local value = math.max(spec.scaleMin, math.min(spec.scaleMax, Round((now + steps * 0.05) * 20) / 20))
+	if value == now then return false end
+	Mover.Checkpoint(true)
+	spec.scaleSet(value)
+	Mover.Say(L["%s: size %d%%"]:format(spec.name(), Round(value * 100)))
+	local panel = Mover.Panel()
+	if panel and panel:IsShown() then Mover.FillPanel() end
+	Paint(frame)
+	return true
+end
+
+-- A frame made a mover by its spec: outlined, dragged, clicked, nudged, resized.
 function Mover.Dress(frame, spec)
 	if frame.moverArt then return end
 	frame.mover = spec
@@ -834,6 +853,10 @@ function Mover.Dress(frame, spec)
 			ns.Guard(GUARD, spec.closeClick)
 		end
 	end)
+	if spec.scaleSet then
+		frame:EnableMouseWheel(true)
+		frame:SetScript("OnMouseWheel", function(self, delta) ns.Guard(GUARD, Mover.Resize, self, delta) end)
+	end
 	frame:SetScript("OnEnter", function(self)
 		hovered = self
 		Paint(self)
@@ -1083,6 +1106,9 @@ function SPEC.origin()
 	return sw / 2, sh / 2
 end
 function SPEC.canDrag() return Mover.IsOpen(PromptMove.host) and not fighting end
+SPEC.scaleMin, SPEC.scaleMax = 0.5, 3
+function SPEC.scaleGet() return tonumber(ns.db and ns.db.profile.prompt.scale) or 1 end
+function SPEC.scaleSet(value) PromptMove.SetScale(value) end
 
 -- The middle of the screen. The cards and the fight buttons are placed from the
 -- anchor, so they stay where they are: the prompt snaps to the screen only.

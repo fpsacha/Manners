@@ -39,7 +39,7 @@ import tga
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "looks", "neon-card", "final.jpg")
 OUT = os.path.join(ROOT, "Textures", "Cards", "Card_neon.tga")
-LUA = os.path.join(ROOT, "Modules", "Combat", "MomentsCard.lua")
+LUA = os.path.join(ROOT, "Looks", "IconFrames.lua")
 
 SIZE = 256
 # A red value this bright is the line's own light, not its bloom.
@@ -130,9 +130,10 @@ def main():
             bad.append("Textures/Cards/Card_neon.tga is not what the painting makes")
         with open(LUA, encoding="utf-8") as f:
             text = f.read()
-        found = re.search(r"neon = \{.*?inner = (\{[^}]*\})", text, re.S)
-        if not found or found.group(1) != fmt(nums["inner"]):
-            bad.append("MomentsCard.lua's neon inner is not " + fmt(nums["inner"]))
+        found = re.search(r"\tneon = \{.*?lo = ([0-9.]+), hi = ([0-9.]+)", text)
+        want = ("%.4f" % nums["inner"][0], "%.4f" % nums["inner"][2])
+        if not found or found.groups() != want:
+            bad.append("IconFrames.lua's neon is not lo = %s, hi = %s (make_icon_frames.py's HEAD holds it)" % want)
         for line in bad:
             print("stale: " + line)
         if bad:

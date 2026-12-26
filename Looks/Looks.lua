@@ -281,28 +281,59 @@ local NATIVE = {
 -- `category` wins; one with none takes it from CATEGORY here, so a look of
 -- its own Lua needs no line for it. tests/scenarios/painted.lua holds every
 -- look to exactly one.
--- "alarm" holds the combat card's own looks (Looks.COMBAT_ONLY): shown on the combat
+-- "icon" holds the combat card's own looks (Looks.COMBAT_ONLY): shown on the combat
 -- prompt's gallery only, never on the Manners prompt's.
-Looks.CATEGORIES = { "minimal", "classic", "themed", "class", "alarm" }
+Looks.CATEGORIES = { "icon", "minimal", "classic", "themed", "class" }
 Looks.CATEGORY_TITLE = { minimal = L["Minimal"], classic = L["Classic"], themed = L["Themed"], class = L["Class"],
-	alarm = L["Alarm"] }
+	icon = L["Icons"] }
 local SHELVES = {
 	minimal = { "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe" },
 	classic = { "glass", "framed", "toast", "arcane" },
 	themed = { "ribbon", "letter", "warchief", "gearworks" },
 	class = { "frost", "archmage", "firemage", "fel", "wild", "lightbringer", "stormcaller", "ebon", "leather",
 		"forge", "priest", "rogue", "monk", "demonhunter", "evoker" },
-	alarm = { "neon", "halo" },
+	icon = { "neon", "halo", "onyx", "steel", "gilded", "sunburst", "iron", "bone", "frostbite", "crystal",
+		"dragon", "thornwood", "runestone", "clockwork", "flamering", "felfire", "arcanecircle", "lightning" },
 }
--- Looks of the combat card alone, not a buff prompt's: Neon, a square in a glowing red
--- frame, and Halo, a square in a thin gold one (Modules/Combat/MomentsCard.lua, SQUARE). It is no entry of Looks.list, so the Manners
--- prompt can never wear it; the combat prompt's gallery lists it (Looks.Choices(true)).
+-- THE ICON LOOKS, of the combat card alone, not a buff prompt's: the spell's icon in a
+-- painted frame, square or round (Modules/Combat/MomentsCard.lua, SQUARE; their measures
+-- are Looks/IconFrames.lua's). None is an entry of Looks.list, so the Manners prompt can
+-- never wear one; the combat prompt's gallery lists them (Looks.Choices(true)).
 Looks.COMBAT_ONLY = {
 	neon = { name = L["Neon -- a square in a glowing red frame, like an alarm light"], title = L["Neon"],
 		description = L["a square in a glowing red frame, like an alarm light"] },
 	halo = { name = L["Halo -- a square in a thin gold frame that breathes softly"], title = L["Halo"],
 		description = L["a square in a thin gold frame that breathes softly"] },
 }
+for key, words in pairs({
+	onyx = { L["Onyx"], L["a slim square of polished black stone"] },
+	steel = { L["Steel"], L["a slim round ring of brushed steel"] },
+	gilded = { L["Gilded"], L["a square of heavy gold with a ruby, Stormwind's finest"] },
+	sunburst = { L["Sunburst"], L["a round golden sun, fit for a paladin"] },
+	iron = { L["Iron"], L["a square of riveted iron with spikes, from Orgrimmar"] },
+	bone = { L["Bone"], L["a square of lashed bones with a small skull"] },
+	frostbite = { L["Frostbite"], L["a square of jagged ice from Icecrown"] },
+	crystal = { L["Crystal"], L["a square with violet crystals, from Dalaran"] },
+	dragon = { L["Dragon"], L["a bronze dragon curled round your spell"] },
+	thornwood = { L["Thornwood"], L["a round wreath of living branches"] },
+	runestone = { L["Runestone"], L["a round standing stone with glowing runes"] },
+	clockwork = { L["Clockwork"], L["a round brass gear that turns while it is lit"] },
+	flamering = { L["Ring of fire"], L["a round ring of fire that turns while it is lit"] },
+	felfire = { L["Fel fire"], L["a round ring of green fire that turns while it is lit"] },
+	arcanecircle = { L["Arcane circle"], L["a round circle of violet runes that turns while it is lit"] },
+	lightning = { L["Lightning"], L["a square of crackling lightning"] },
+}) do
+	Looks.COMBAT_ONLY[key] = { name = words[1] .. " -- " .. words[2], title = words[1], description = words[2] }
+end
+-- An icon look's picture, whether it is light (ADD blended), and where the icon sits in
+-- it with its shape: for the gallery's cards.
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+function Looks.IconPicture(key)
+	local frame = Looks.ICON_FRAMES and Looks.ICON_FRAMES[key]
+	if not (Looks.COMBAT_ONLY[key] and frame) then return nil end
+	return "Interface\\AddOns\\Manners\\Textures\\Cards\\" .. (frame.file or "Icon_" .. key), frame.light == true,
+		{ l = frame.lo, t = frame.lo, r = frame.hi, b = frame.hi, round = frame.round, mask = frame.round and ROUND_MASK or nil }
+end
 -- THE CLASS a class look was made for, as UnitClass names it: the picker's "For
 -- my class" tab holds the player's class's, and opens first where there are any.
 -- A class with none has no such tab. Every look here is on the class shelf

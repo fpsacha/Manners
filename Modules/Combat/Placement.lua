@@ -105,6 +105,26 @@ local function SpecFor(frame, slot)
 	-- Only in the move mode: a look shown or a setting tried never drags.
 	function spec.canDrag() return Moments.Moving() end
 	function spec.targets() return Targets(slot) end
+	-- The size: a card's own beside the others' (Moments.SaveCardSize), the spot's the size of
+	-- the cards.
+	if slot then
+		spec.scaleMin, spec.scaleMax = Moments.SIZE_MIN, Moments.SIZE_MAX
+		function spec.scaleGet() return Moments.SizeOf(slot.row.key) end
+		function spec.scaleSet(value) return Moments.SaveCardSize(slot, value) end
+	else
+		spec.scaleMin, spec.scaleMax = 0.75, 2
+		function spec.scaleGet()
+			local db = Profile()
+			return (db and type(db.moments) == "table" and tonumber(db.moments.cardSize) or 150) / 100
+		end
+		function spec.scaleSet(value)
+			local db = Profile()
+			if InCombatLockdown() or not (db and type(db.moments) == "table") then return false end
+			db.moments.cardSize, db.moments.combatPromptSizeSet = Round(value * 100), true
+			Moments.Place(db.prompt)
+			return true
+		end
+	end
 	if slot then
 		-- Built once for a drag: what a card would sit on there.
 		function spec.hit() return (Moments.Hitter(slot)) end
@@ -335,7 +355,7 @@ local function FightHandle(def)
 	f:SetAllPoints(h)
 	f:SetFrameLevel(h:GetFrameLevel() + 1)
 	h.moverArt:SetFrameLevel(h:GetFrameLevel() + 3)
-	h.face = { frame = f, shot = f:CreateTexture(nil, "ARTWORK", nil, 0), icon = f:CreateTexture(nil, "ARTWORK", nil, 3) }
+	h.face = { frame = f, owner = f, shot = f:CreateTexture(nil, "ARTWORK", nil, 0), icon = f:CreateTexture(nil, "ARTWORK", nil, 3) }
 	h.face.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 	h.face.name = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	h.face.name:SetPoint("TOP", f, "BOTTOM", 0, -3)
@@ -477,13 +497,15 @@ Mover.Track({
 		local db = Profile()
 		local m = db and db.moments
 		if type(m) ~= "table" then return {} end
-		return { promptX = m.promptX, promptY = m.promptY, places = CopyPlaces(m.places), attach = CopyFlat(m.attach) }
+		return { promptX = m.promptX, promptY = m.promptY, places = CopyPlaces(m.places), attach = CopyFlat(m.attach),
+			sizes = CopyFlat(m.sizes), cardSize = m.cardSize }
 	end,
 	set = function(d)
 		local db = Profile()
 		local m = db and db.moments
 		if InCombatLockdown() or type(m) ~= "table" then return end
 		m.promptX, m.promptY, m.places, m.attach = d.promptX, d.promptY, CopyPlaces(d.places), CopyFlat(d.attach)
+		m.sizes, m.cardSize = CopyFlat(d.sizes), d.cardSize
 		Moments.Place(db.prompt)
 		ReplaceFight()
 	end,

@@ -1343,13 +1343,29 @@ the well under the words if it is too light, cuts it into `Left`, `Middle` and
 backing of that strength under the lines. INTEGRATION.md is the recipe for wiring a
 look to it.
 
+## make_icon_frames.py
+
+The combat cards' other icon looks: `art/looks/icon-frames/<key>.jpg` (not shipped; painted
+by `prompts.py` beside them) cut out of their flat ground, squared on their opening and
+written to `Textures/Cards/Icon_<key>.tga`, with one row each in `Looks/IconFrames.lua`
+(where the opening is, round or square, light or solid, its glow's colour, whether it
+turns). Neon's and Halo's rows are in its `HEAD`. `--check` says whether the files are
+current. A new frame: a line in `prompts.py`, one in `FRAMES`, its name and line in
+`Looks.COMBAT_ONLY` and its key in `SHELVES.icon` (`Looks/Looks.lua`).
+
+## render_cards.py
+
+The combat cards drawn from the addon's own code, a sheet of looks:
+`python tools/render_cards.py OUT.png --looks dragon,frost --set neonText=true,wordsSide=below`.
+`--at 0.05,0.4` is a film strip, `--addon` draws another tree's. `render_cards.lua` lights them.
+
 ## make_neon_card.py
 
 The Neon combat card's texture: `art/looks/neon-card/final.jpg` (not shipped) cut
 square round the frame's two red lines with the bloom kept, black kept black (the
 game draws it ADD blended), 256 x 256 into `Textures/Cards/Card_neon.tga`. It
-prints the inner square's fractions of the texture, which the `neon` entry of `Card.SQUARE` in
-`Modules/Combat/MomentsCard.lua` holds. `--check` says whether the file and the
+prints the inner square's fractions of the texture, which the `neon` row of
+`Looks/IconFrames.lua` holds. `--check` says whether the file and the
 constant are current. Needs Pillow and numpy.
 
 ## make_halo_card.py
@@ -1359,7 +1375,7 @@ through Gemini, `prompt.py` beside it) holds ONE thin gold rounded-square line. 
 tool finds it by luminance along the middle row and column, crops round it with the
 glow kept, black kept black (drawn ADD blended), 256 x 256 into
 `Textures/Cards/Card_halo.tga`, and prints the inner square's fractions, which the
-`halo` entry of `Card.SQUARE` in `Modules/Combat/MomentsCard.lua` holds. `--check`
+`halo` row of `Looks/IconFrames.lua` holds. `--check`
 says whether the file and the numbers are current (run it, and
 `make_neon_card.py --check`, after touching either painting). Needs Pillow and numpy.
 

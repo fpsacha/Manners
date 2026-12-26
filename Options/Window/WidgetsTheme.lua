@@ -126,12 +126,10 @@ local DENSE_MIN, DENSE_COLUMNS = 150, 4
 -- two tabs, and under the row of them and under the line that follows.
 local TAB_H, TAB_PAD, TAB_GAP, TABS_GAP, HINT_GAP = 22, 9, 6, 7, 10
 -- In their order: For my class first, then All, then a shelf each.
--- The paintings of the combat card's own looks (Looks.COMBAT_ONLY), square, ADD blended.
-local COMBAT_PICTURE = {
-	neon = "Interface\\AddOns\\Manners\\Textures\\Cards\\Card_neon",
-	halo = "Interface\\AddOns\\Manners\\Textures\\Cards\\Card_halo",
-}
-local TABS = { "mine", "all", "minimal", "classic", "themed", "class", "alarm" }
+local TABS = { "mine", "all", "icon", "minimal", "classic", "themed", "class" }
+-- The icon looks (Looks.COMBAT_ONLY) have a square picture this tall, and stand up to five to
+-- a row, from this wide a card.
+local ICON_TALL, ICON_COLUMNS, ICON_MIN = 84, 5, 140
 -- The small New on a card: its height and the room either side of the word.
 local TAG_H, TAG_PAD = 14, 5
 -- Textures/Previews are 512 x 128.
@@ -1062,9 +1060,12 @@ KIND.themes = {
 			-- The picture of the art the prompt draws now: the earlier art's
 			-- while Earlier art is on.
 			local file = ns.Looks.PreviewFile(key)
-			-- A look of the combat card alone shows the card's own painting.
-			if not file and ns.Looks.COMBAT_ONLY[key] then file = COMBAT_PICTURE[key] end
-			card.shot:SetBlendMode(ns.Looks.COMBAT_ONLY[key] and "ADD" or "BLEND")
+			-- A look of the combat card alone shows the card's own painting round the icon.
+			local light, iconAt = false, file and ns.Looks.PreviewIcon(key)
+			if not file and ns.Looks.COMBAT_ONLY[key] then file, light, iconAt = ns.Looks.IconPicture(key) end
+			card.shot:SetBlendMode(light and "ADD" or "BLEND")
+			-- A frame lies over its icon; a bar's icon over its picture.
+			if ns.Looks.COMBAT_ONLY[key] then card.shot:SetDrawLayer("OVERLAY", 0) else card.shot:SetDrawLayer("ARTWORK", 1) end
 			-- Kept for the tests: the client has no call that reads a texture's
 			-- file back.
 			card.file = file
@@ -1076,7 +1077,7 @@ KIND.themes = {
 				card.shot:Hide()
 				card.mark:Show()
 			end
-			DressIcon(card, file and ns.Looks.PreviewIcon(key), spell)
+			DressIcon(card, iconAt, spell)
 			DressText(card, file and ns.Looks.PreviewText(key))
 			Look(card)
 			card.inTab = Under(row.tab, key, mine)
@@ -1107,18 +1108,23 @@ KIND.themes = {
 		local cols = math.max(1, math.min(MAX_COLUMNS, math.floor((width + GAP) / (MIN_WIDTH + GAP))))
 		if row.dense then cols = math.max(1, math.min(DENSE_COLUMNS, math.floor((width + GAP) / (DENSE_MIN + GAP)))) end
 		row.cols = cols
-		local base = math.floor((width - (cols - 1) * GAP) / cols)
-		local extra = (width - (cols - 1) * GAP) - base * cols
+		local barCols, barBase = cols, math.floor((width - (cols - 1) * GAP) / cols)
 		-- One height for every picture, so the names line up across a row.
-		local shotH = math.floor((base - 2 * PAD) / SHOT_RATIO + 0.5)
+		local barH = math.floor((barBase - 2 * PAD) / SHOT_RATIO + 0.5)
 		-- All under a heading a shelf, each shelf's cards starting a row.
 		local heads = row.tab == "all"
 		local i = 1
 		while i <= count do
 			local cat = list[i].shelf
 			if heads and (i == 1 or list[i - 1].shelf ~= cat) then y = PlaceHead(row, cat, y, width) end
+			local square = ns.Looks.COMBAT_ONLY[list[i].key] ~= nil
+			cols = square and math.max(1, math.min(ICON_COLUMNS, math.floor((width + GAP) / (ICON_MIN + GAP)))) or barCols
+			local base = math.floor((width - (cols - 1) * GAP) / cols)
+			local extra = (width - (cols - 1) * GAP) - base * cols
+			local shotH = square and math.min(ICON_TALL, base - 2 * PAD) or barH
 			local last = math.min(count, i + cols - 1)
-			while heads and last > i and list[last].shelf ~= cat do last = last - 1 end
+			while last > i and (heads and list[last].shelf ~= cat
+				or (ns.Looks.COMBAT_ONLY[list[last].key] ~= nil) ~= square) do last = last - 1 end
 			local x, tallest = 0, 0
 			-- Every card of the row, the first few a unit wider where the
 			-- width does not divide, so the row runs the whole width.
@@ -1154,6 +1160,12 @@ KIND.themes = {
 					card.shot:SetSize(s.shotH, s.shotH)
 				end
 				card.picW, card.picH = s.inner, s.shotH
+				-- The icon of a square picture: its place on that, in the middle of the ground.
+				local frame = ns.Looks.COMBAT_ONLY[card.key] and ns.Looks.ICON_FRAMES[card.key]
+				if frame and card.at then
+					local k, x = s.shotH / s.inner, (s.inner - s.shotH) / 2 / s.inner
+					card.at.l, card.at.r = x + frame.lo * k, x + frame.hi * k
+				end
 				PlaceIcon(card)
 				PlaceText(card)
 				card.title:ClearAllPoints()

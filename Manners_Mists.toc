@@ -75,6 +75,7 @@ AutoProfile.lua
 WhatsNew.lua
 Looks\Looks.lua
 Looks\Flow.lua
+Looks\IconFrames.lua
 Looks\Previews.lua
 Looks\Luxe.lua
 Looks\Toast.lua

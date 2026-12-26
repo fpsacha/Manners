@@ -290,6 +290,11 @@ one click casts it, and its tooltip says why it lit up.
   Leyline: mana below* sets the share).
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
+- The cards wear your prompt's look, or one of their own under *Place and look*: the *Icons* tab has eighteen
+  painted frames, square and round, that go round the spell's icon alone. *Show the name beside the icon* and
+  *Where the words go* write its name and the reason on the side you like, *Colour of the glow* can say what
+  kind of action it is, and *Space between the cards* sets them apart.
+- *Move* places each card where you want it; the mouse wheel over one makes that one bigger or smaller.
 - *Let my clicks through the cards*, under *Place and look*: whatever is under a card stays
   clickable, and the card only shows what to press.
 - A card stays dark wherever the game hides what it would need to read.

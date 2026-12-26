@@ -1196,6 +1196,8 @@ local defaults = {
 		-- Manners: Combat's one detected-action prompt. Every action is off until
 		-- the player enables its own switch.
 		moments = { health = 20, mana = 20, cardSize = 150, look = "same", alert = "pulse", alertSound = false, neonText = false,
+			-- An icon look's words: which side of the icon; a lit card's glow; the space between cards.
+			wordsSide = "right", glow = "own", gap = 6,
 			-- On: the cards take no click in a fight, so a dark one never stands
 			-- between you and the world (the owner's report); press the spell yourself.
 			clickThrough = false,
@@ -6650,6 +6652,7 @@ local LIMITS = {
 	{ "filters", "selfLead", 0, 10 },
 	{ "supplies", "size", 24, 80 },
 	{ "moments", "cardSize", 75, 200 },
+	{ "moments", "gap", 0, 60 },
 	{ "moments", "health", 5, 90 },
 	{ "moments", "mana", 5, 90 },
 	{ "moments", "perLine", 0, 16 },

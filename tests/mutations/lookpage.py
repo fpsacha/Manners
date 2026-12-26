@@ -14,8 +14,8 @@ S = "runscenarios.py"
 # --- the tabs ---------------------------------------------------------------
 
 mutate("Options/Window/WidgetsTheme.lua",
-       "local TABS = { \"mine\", \"all\", \"minimal\", \"classic\", \"themed\", \"class\", \"alarm\" }\n",
-       "local TABS = { \"all\", \"mine\", \"minimal\", \"classic\", \"themed\", \"class\", \"alarm\" }\n",
+       "local TABS = { \"mine\", \"all\", \"icon\", \"minimal\", \"classic\", \"themed\", \"class\" }\n",
+       "local TABS = { \"all\", \"mine\", \"icon\", \"minimal\", \"classic\", \"themed\", \"class\" }\n",
        "lookpage: For my class is not the first tab",
        expect="lookpage: a mage's tabs", script=S)
 

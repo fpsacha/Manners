@@ -335,8 +335,8 @@ for line, what in ((
         "\t[\"combat-self_resource-feint\"] = \"combat-self_defense-feint\",\n", "Feint")):
     mutate(INIT, line, "", "third-moments: %s loses its switch as it moves" % what, expect=MOVES, script=S)
 mutate(INIT,
-       "{ \"healthBy\", \"places\", \"attach\" }",
-       "{ \"healthBy\", \"places\" }",
+       "{ \"healthBy\", \"places\", \"attach\", \"sizes\" }",
+       "{ \"healthBy\", \"places\", \"sizes\" }",
        "third-moments: a card beside the prompt comes loose as its action moves",
        expect=MOVES, script=S)
 mutate(ACTIONS,

@@ -10,68 +10,68 @@ OPT = "Modules/Combat/Options.lua"
 INIT = "Modules/Combat/Init.lua"
 
 mutate(MOM,
-       "\t\treturn Card.NeonWidth(h), h, scale\n",
+       "\t\treturn iw, ih, scale\n",
        "\t\treturn w, h, scale\n",
        "combat-neon: the card is not a square",
        expect="combat-neon: the card is a square of the slider's height", script=S)
 
 mutate(CARD,
-       "\tcard.shot:SetBlendMode(\"ADD\")\n",
+       "\tcard.shot:SetBlendMode(sq.light and \"ADD\" or \"BLEND\")\n",
        "\tcard.shot:SetBlendMode(\"BLEND\")\n",
        "combat-neon: the frame is not ADD blended",
        expect="combat-neon: the painted frame is the neon texture", script=S)
 
 mutate(CARD,
-       "\tOver(card.shot, card.anchor, inner, side)\n",
+       "\tOver(card.shot, card.anchor, inner, side, x, y)\n",
        "\tcard.shot:SetAllPoints(card.anchor)\n",
        "combat-neon: the frame stops at the square, its bloom cut",
        expect="combat-neon: the painted frame is the neon texture", script=S)
 
 mutate(CARD,
-       "\tlocal at = { l = 0, t = 0, r = h / w, b = 1 }\n",
-       "\tlocal at = { l = 0, t = 0, r = 0.5, b = 1 }\n",
+       "r = (x + side) / w, b = (y + side) / h,",
+       "r = 0.5, b = (y + side) / h,",
        "combat-neon: the icon does not fill the square",
        expect="combat-neon: the painted frame is the neon texture", script=S)
 
 mutate(CARD,
-       "\tlocal text = Card.NeonText()\n\tlocal at =",
-       "\tlocal text = true\n\tlocal at =",
+       "\tif not Card.NeonText() then return { w = box, h = box, x = edge",
+       "\tif false then return { w = box, h = box, x = edge",
        "combat-neon: the words show without the toggle",
        expect="combat-neon: the name and reason sit beside the square only with the toggle", script=S)
 
 mutate(CARD,
-       "\tif Card.NeonText() then return math.floor(h * TEXT_WIDE + 0.5) end\n\treturn h\n",
-       "\treturn h\n",
+       "\t\tlocal w = box + WORDS_WIDE\n",
+       "\t\tlocal w = box\n",
        "combat-neon: the card is not wider with the words",
        expect="combat-neon: the name and reason sit beside the square only with the toggle", script=S)
 
 mutate(MOM,
-       "\tlocal dx, dy = W + ROW_GAP, 0\n",
-       "\tlocal dx, dy = H + ROW_GAP, 0\n",
+       "\tlocal dx, dy = W + gap, 0\n",
+       "\tlocal dx, dy = H + gap, 0\n",
        "combat-neon: the row steps by the card's height, not its width",
        expect="combat-neon: the row's spacing uses the square's width", script=S)
 
 mutate(CARD,
-       "\t\tif not on then\n\t\t\tneon:Stop()\n",
-       "\t\tif false then\n\t\t\tneon:Stop()\n",
+       "\tif slot.neon then return PulseIcon(slot, on, level, steady) end\n",
+       "\tif slot.neon then return PulseIcon(slot, true, level, steady) end\n",
        "combat-neon: the glow pulses on a dark card",
        expect="combat-neon: the glow pulses only while the card is lit", script=S)
 
 mutate(CARD,
-       "\t\tif level == \"none\" or steady then\n\t\t\tneon:Stop()\n",
-       "\t\tif steady then\n\t\t\tneon:Stop()\n",
+       "\tlocal quiet = level == \"none\" or steady\n",
+       "\tlocal quiet = steady\n",
        "combat-neon: the glow pulses with the alert off",
        expect="combat-neon: the glow pulses only while the card is lit", script=S)
 
 mutate(CARD,
-       "\t\t\t\tfade:SetToAlpha(sq.low)\n\t\t\t\tfade:SetDuration(sq.half)\n\t\t\tend\n\t\t\tslot.neonLevel = level",
-       "\t\t\t\tfade:SetToAlpha(0.1)\n\t\t\t\tfade:SetDuration(sq.half)\n\t\t\tend\n\t\t\tslot.neonLevel = level",
+       "strong and sq.strongLow or sq.low, strong",
+       "strong and sq.strongLow or 0.1, strong",
        "combat-neon: the pulse dips to near nothing",
        expect="combat-neon: the glow pulses only while the card is lit", script=S)
 
 mutate(CARD,
-       "\t\tpulse:Stop()\n\t\tflare:Hide()\n\t\tif not on then\n\t\t\tneon:Stop()",
-       "\t\tpulse:Stop()\n\t\tflare:Hide()\n\t\tslot.button:SetAttribute(\"type1\", nil)\n\t\tif not on then\n\t\t\tneon:Stop()",
+       "\tlocal quiet = level == \"none\" or steady\n",
+       "\tlocal quiet = level == \"none\" or steady\n\tslot.button:SetAttribute(\"type1\", nil)\n",
        "combat-neon: the glow writes on the secure button in a fight",
        expect="combat-neon: the glow pulses only while the card is lit", script=S)
 
@@ -105,7 +105,7 @@ mutate("Modules/Combat/Options.lua",
        "combat-neon: choosing Neon in the gallery sets nothing",
        expect="choosing Neon in the gallery did not set the look", script=S)
 
-# --- Neon is a look of the gallery, on the Alarm shelf, and never the Manners prompt's ---
+# --- Neon is a look of the gallery, on the Icons shelf, and never the Manners prompt's ---
 LOOKS = "Looks/Looks.lua"
 CARD = "Modules/Combat/MomentsCard.lua"
 
@@ -125,7 +125,7 @@ mutate("Options/Window/WidgetsTheme.lua",
        "combat-neon: the window's combat gallery draws no Neon card",
        expect="the combat prompt's gallery has no Neon card", script=S)
 mutate(CARD,
-       "\tslot.tag:SetPoint(\"TOPRIGHT\", mark, \"TOPLEFT\", h - 4 * k, -3 * k)\n",
+       "\tslot.tag:SetPoint(\"TOPRIGHT\", mark, \"TOPLEFT\", x + side - 4 * k, -y - 3 * k)\n",
        "",
        "combat-neon: the PREVIEW tag floats at the card's far right",
        expect="the tag is not pinned to the icon square", script=S)
@@ -135,7 +135,7 @@ mutate(CARD,
        "combat-neon: the PREVIEW tag stays on the square with another look",
        expect="the tag did not go back to the card's right", script=S)
 mutate(LOOKS,
-       "\talarm = { \"neon\", \"halo\" },\n",
-       "\talarm = {},\n",
+       "\ticon = { \"neon\", \"halo\", ",
+       "\ticon = { \"halo\", ",
        "combat-neon: Neon is on no shelf of its own",
-       expect="Neon is not on the Alarm shelf", script=S)
+       expect="Neon is not on the Icons shelf", script=S)

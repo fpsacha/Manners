@@ -1,6 +1,6 @@
 -- The Halo look of the combat cards, the second of the square looks
 -- (Modules/Combat/MomentsCard.lua, SQUARE and DressFrame; Moments.lua's CardSize; the
--- Alarm shelf in Looks/Looks.lua): a square card, the spell's icon in a thin painted
+-- Icons shelf in Looks/Looks.lua): a square card, the spell's icon in a thin painted
 -- gold frame drawn with ADD blending, its words beside the square with the same switch
 -- as Neon's, a frame that breathes between 1 and 0.6 (0.4 strong) and stays
 -- put at any card size. Neon's own rules are in combat-neon.lua.
@@ -153,7 +153,7 @@ do
 end
 
 do
-	local scenario = "combat-halo: never a buff prompt's look, on the Alarm shelf after Neon, in the gallery"
+	local scenario = "combat-halo: never a buff prompt's look, on the Icons shelf after Neon, in the gallery"
 	local ns = ready(scenario, "same")
 	if ns then
 		local Looks = ns.Looks
@@ -167,7 +167,7 @@ do
 		for i, key in ipairs(sorting) do at[key] = i end
 		if not (gallery and gallery.values.halo and at.halo) then fail(scenario, "Halo is not in the combat prompt's gallery") end
 		if at.halo and at.neon and at.halo ~= at.neon + 1 then fail(scenario, "Halo does not follow Neon on the shelf") end
-		if Looks.Category("halo") ~= "alarm" then fail(scenario, "Halo is not on the Alarm shelf: " .. tostring(Looks.Category("halo"))) end
+		if Looks.Category("halo") ~= "icon" then fail(scenario, "Halo is not on the Icons shelf: " .. tostring(Looks.Category("halo"))) end
 		local title, line = Looks.Card("halo")
 		if title ~= "Halo" or (line or "") == "" then fail(scenario, "the Halo card has no name or line") end
 		if gallery and text then
@@ -190,13 +190,13 @@ do
 		if not card then
 			fail(scenario, "the window's gallery has no Halo card")
 		else
-			if card.category ~= "alarm" then fail(scenario, "the Halo card is on the " .. tostring(card.category) .. " shelf") end
+			if card.category ~= "icon" then fail(scenario, "the Halo card is on the " .. tostring(card.category) .. " shelf") end
 			if not tostring(card.file):find("Card_halo", 1, true) then fail(scenario, "the Halo card's picture is " .. tostring(card.file)) end
 		end
 		ns.CloseOptions()
 		ns.Moments.TryLook("halo")
 		local w, h = ns.Moments.CardSize(ns.db.profile.prompt)
-		if w ~= h and w ~= ns.MomentCard.NeonWidth(h) then fail(scenario, "Halo tried is not shown as a square card") end
+		if w ~= h and w ~= (ns.MomentCard.IconSize("halo", sliderHeight(ns))) then fail(scenario, "Halo tried is not shown as a square card") end
 		ns.Moments.TryLook(nil)
 	end
 	Mock.reset()

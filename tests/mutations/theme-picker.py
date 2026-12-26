@@ -207,8 +207,8 @@ mutate(T, '\ticon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", at.r * w, -at.
        "theme-picker: the icon is as short as its top edge",
        expect=PLACE, script=S)
 
-mutate(T, "\t\t\t\tcard.picW, card.picH = s.inner, s.shotH\n\t\t\t\tPlaceIcon(card)\n",
-       "\t\t\t\tcard.picW, card.picH = s.inner, s.shotH\n",
+mutate(T, "\t\t\t\tPlaceIcon(card)\n\t\t\t\tPlaceText(card)\n",
+       "\t\t\t\tPlaceText(card)\n",
        "theme-picker: the icon is not placed again when the cards are laid out at another width",
        expect=PLACE, script=S)
 

@@ -183,8 +183,8 @@ local function Legend()
 		{ Key(shift) .. plus .. Key(L["Drag"]), L["One way only"] },
 		{ Key(alt) .. plus .. Key(L["Drag"]), L["No snapping"] },
 		{ Key(L["Right-click"]), L["Type its place"] },
-		{ Key(L["Arrow keys"]), L["Nudge a point"] },
-		{ Key(shift) .. plus .. Key(L["Arrow keys"]), L["Ten points"] },
+		{ Key(L["Mouse wheel"]), L["Bigger or smaller"] },
+		{ Key(L["Arrow keys"]), L["Nudge a point, ten with Shift"] },
 		{ Key(ctrl) .. plus .. Key("Z"), L["Undo"] },
 		{ Key(esc), L["Close, asking to save"] },
 	}
@@ -696,9 +696,13 @@ local function MakePanel()
 	panel.scaleLabel:SetText(L["Scale"])
 	panel.scaleValue = Text(panel, "GameFontHighlightSmall", INK, "RIGHT")
 	panel.scale = Slider(panel, function(value)
+		local frame = panel.frame
+		local spec = frame and frame.mover
+		if not (spec and spec.scaleSet) then return end
 		Mover.Checkpoint(true)
-		if ns.PromptMove then ns.PromptMove.SetScale(value) end
-		panel.scaleValue:SetText(("%.2f"):format(value))
+		spec.scaleSet(value)
+		panel.scaleValue:SetText(("%d%%"):format(Round(value * 100)))
+		Mover.Paint(frame)
 	end)
 	panel.scale:SetMinMaxValues(0.5, 3)
 	panel.scale:SetValueStep(0.05)
@@ -770,9 +774,10 @@ function Mover.FillPanel()
 	y = y - 52
 	local isPrompt = spec.presets == true
 	panel.whereLabel:SetShown(isPrompt)
-	panel.scaleLabel:SetShown(isPrompt)
-	panel.scaleValue:SetShown(isPrompt)
-	panel.scale:SetShown(isPrompt)
+	local sized = spec.scaleSet ~= nil
+	panel.scaleLabel:SetShown(sized)
+	panel.scaleValue:SetShown(sized)
+	panel.scale:SetShown(sized)
 	for _, b in ipairs(panel.presets) do b:SetShown(isPrompt) end
 	panel.attachLabel:SetShown(spec.attachSet ~= nil)
 	for _, b in pairs(panel.attach) do b:SetShown(spec.attachSet ~= nil) end
@@ -782,6 +787,9 @@ function Mover.FillPanel()
 		local now = ns.CurrentPositionPreset and ns.CurrentPositionPreset() or nil
 		for _, b in ipairs(panel.presets) do b:SetPicked(b.key == now) end
 		y = Row(panel.presets, 14, y - 18, 292) - 2
+	end
+	if sized then
+		panel.scaleLabel:SetText(isPrompt and L["Scale"] or L["Size"])
 		panel.scaleLabel:ClearAllPoints()
 		panel.scaleLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, y)
 		panel.scaleValue:ClearAllPoints()
@@ -789,11 +797,13 @@ function Mover.FillPanel()
 		panel.scale:ClearAllPoints()
 		panel.scale:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, y - 18)
 		panel.scale:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, y - 18)
-		local scale = tonumber(ns.db and ns.db.profile.prompt.scale) or 1
+		local scale = tonumber(spec.scaleGet()) or 1
+		panel.scale:SetMinMaxValues(spec.scaleMin, spec.scaleMax)
 		panel.scale:SetValue(scale)
-		panel.scaleValue:SetText(("%.2f"):format(scale))
+		panel.scaleValue:SetText(("%d%%"):format(Round(scale * 100)))
 		y = y - 44
-	elseif spec.attachSet then
+	end
+	if spec.attachSet then
 		panel.attachLabel:ClearAllPoints()
 		panel.attachLabel:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, y)
 		local list = { panel.attach.none }

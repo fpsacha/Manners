@@ -520,15 +520,28 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			Restyle()
 		end,
 	}
-	-- Neon and Halo are looks of the gallery (the Alarm shelf, Looks.COMBAT_ONLY): their
-	-- words are a choice only while one of them is the look worn.
+	-- The icon looks (the gallery's Icons shelf, Looks.COMBAT_ONLY): their words are a
+	-- choice only while one of them is the look worn.
 	args.combatActionNeonText = {
 		type = "toggle", name = L["Show the name beside the icon"], order = 32.50346,
-		desc = L["Write the action's name and why it is lit to the right of the square. Off, the card is the square alone."],
+		desc = L["Write the action's name and why it is lit beside the icon. Off, the card is the icon alone."],
 		width = "full", hidden = function() return Off() or not SquareLook() end,
 		get = function() return ns.db.profile.moments.neonText == true end,
 		set = function(_, value)
 			ns.db.profile.moments.neonText = value == true
+			Restyle()
+		end,
+	}
+	args.combatActionWordsSide = {
+		type = "select", name = L["Where the words go"], order = 32.50347,
+		desc = L["Which side of the icon the name and the reason are written on."],
+		values = { right = L["Right"], left = L["Left"], above = L["Above"], below = L["Under"] },
+		sorting = { "right", "left", "above", "below" },
+		width = "full",
+		hidden = function() return Off() or not SquareLook() or ns.db.profile.moments.neonText ~= true end,
+		get = function() return ns.MomentCard.WordsSide() end,
+		set = function(_, value)
+			ns.db.profile.moments.wordsSide = ns.MomentCard.SIDES[value] and value or "right"
 			Restyle()
 		end,
 	}
@@ -549,6 +562,31 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		set = function(_, value)
 			ns.db.profile.moments.cardSize = value
 			ns.db.profile.moments.combatPromptSizeSet = true
+			Restyle()
+		end,
+	}
+	args.combatActionGap = {
+		type = "range", name = L["Space between the cards"], order = 32.50366,
+		desc = L["How far apart the cards of the row stand, in points."],
+		min = 0, max = 60, step = 1, width = "full",
+		hidden = function() return Off() or ns.db.profile.moments.layout == "stack" end,
+		get = function() return tonumber(ns.db.profile.moments.gap) or 6 end,
+		set = function(_, value)
+			ns.db.profile.moments.gap = math.max(0, math.min(60, math.floor((tonumber(value) or 6) + 0.5)))
+			Restyle()
+		end,
+	}
+	args.combatActionGlow = {
+		type = "select", name = L["Colour of the glow"], order = 32.50375,
+		desc = L["The light round a lit card. By kind of action: gold to interrupt, green to heal, red to defend yourself, blue to dispel, violet for mana, rage or energy."],
+		values = { own = L["The look's own"], kind = L["By kind of action"], gold = L["Gold"], red = L["Red"], green = L["Green"],
+			blue = L["Blue"], violet = L["Violet"], white = L["White"] },
+		sorting = { "own", "kind", "gold", "red", "green", "blue", "violet", "white" },
+		width = "full",
+		hidden = function() return Off() or ns.db.profile.moments.alert == "none" and not SquareLook() end,
+		get = function() return ns.db.profile.moments.glow or "own" end,
+		set = function(_, value)
+			ns.db.profile.moments.glow = (value == "kind" or ns.MomentCard.GLOWS[value]) and value or "own"
 			Restyle()
 		end,
 	}
@@ -800,11 +838,13 @@ do
 		{ "appearance.combatActionPlaceHint", indent = true },
 		{ "appearance.combatActionGrow", indent = true },
 		{ "appearance.combatActionPerLine", indent = true },
+		{ "appearance.combatActionGap", indent = true },
 	} }
 	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
 		"appearance.combatActionLookSame",
-		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText", "appearance.combatActionSize",
-		"appearance.combatActionAlert", "appearance.combatActionSound", "appearance.combatActionClickThrough",
+		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText",
+		{ "appearance.combatActionWordsSide", indent = true }, "appearance.combatActionSize",
+		"appearance.combatActionAlert", "appearance.combatActionGlow", "appearance.combatActionSound", "appearance.combatActionClickThrough",
 	} }
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
@@ -869,7 +909,7 @@ do
 			layout.keywords["appearance.combatActionPerLine"] = L["grid columns rows wrap line cards per row"]
 			layout.keywords["appearance.momentPackwarn"] = L["pack aspect daze dazed stun warning hunter"]
 			-- What the cards were called up to 1.16.3.
-			for _, name in ipairs({ "Move", "Layout", "LookSame", "Look", "Size", "Alert", "Sound", "ClickThrough" }) do
+			for _, name in ipairs({ "Move", "Layout", "LookSame", "Look", "Size", "Alert", "Sound", "ClickThrough", "WordsSide", "Glow", "Gap" }) do
 				layout.keywords["appearance.combatAction" .. name] = L["Combat prompt"]
 			end
 			-- "Health below" is found by the words of its new name; this one is not.
@@ -892,6 +932,7 @@ do
 	if type(reset) == "table" then
 		local list = {
 			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.cardSize", "moments.look", "moments.neonText",
+			"moments.wordsSide", "moments.glow", "moments.gap", "moments.sizes",
 			"moments.alert", "moments.alertSound", "moments.clickThrough", "moments.layout", "moments.grow", "moments.perLine",
 			"moments.moveGrid", "moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and

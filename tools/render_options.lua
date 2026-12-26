@@ -485,6 +485,19 @@ function AFTER.tab(ns, _, key, notes)
 	notes[#notes + 1] = "tab: " .. tostring(key) .. " chosen"
 end
 
+-- The combat cards in a look of their own (`cards dragon`), so their gallery shows, on the
+-- Icons tab.
+function AFTER.cards(ns, _, key, notes)
+	local m = ns.db.profile.moments
+	m.look, m.neonText = key, true
+	ns.WindowUI.Refresh()
+	local row = ns.WindowUI.RowFor("appearance.combatActionLook")
+	local b = row and row.tabs and row.tabs.icon
+	assert(b and b:IsShown(), "no Icons tab over the combat looks")
+	b:GetScript("OnClick")(b, "LeftButton", false)
+	notes[#notes + 1] = "cards: " .. tostring(key)
+end
+
 -- One of the small windows, drawn in the options window's place: `small bug`
 -- (Report a bug as it opens), `made` (its report made, and Select all pressed),
 -- `fight` (asked for in a fight), `links`, or `names` (the ledger's Copy names).
@@ -783,7 +796,7 @@ function R.page(page, spec)
 		assert(win, "ns.OptionsWindow is not built: this tree does not have the new options window")
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
-			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "banner"
+			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
 				or s.name == "small"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end

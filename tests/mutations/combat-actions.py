@@ -294,8 +294,8 @@ mutate("Modules/Combat/Moments.lua",
        "combat actions: a card over the buff prompt takes its click",
        expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
 mutate("Modules/Combat/Moments.lua",
-       "elseif grow == \"up\" then dx, dy = 0, H + ROW_GAP",
-       "elseif grow == \"up\" then dx, dy = W + ROW_GAP, 0",
+       "elseif grow == \"up\" then dx, dy = 0, H + gap",
+       "elseif grow == \"up\" then dx, dy = W + gap, 0",
        "combat actions: a row set to grow up still grows right",
        expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
 mutate("Prompt/Macro.lua",
@@ -411,7 +411,7 @@ mutate("Modules/Combat/Options.lua",
        "combat actions: Cards per line has no place on the Combat page",
        expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\t\tlocal ok, what = Clear(x, y, W, H, hw, hh, screen, taken)\n\t\t\tlocal k = nextK\n",
+       "\t\t\tlocal ok, what = Clear(x, y, w, h, hw, hh, screen, taken)\n\t\t\tlocal k = nextK\n",
        "\t\t\tlocal ok, what = true, nil\n\t\t\tlocal k = nextK\n",
        "combat actions: a row grows over the buff prompt or off the screen",
        expect=PLACED, script=S)
@@ -421,7 +421,7 @@ mutate("Modules/Combat/Moments.lua",
        "combat actions: a card may sit on the buff prompt, which takes its click",
        expect=PLACED, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\tif math.abs(x - t[1]) < W and math.abs(y - t[2]) < H then return false, \"another card\" end\n",
+       "\t\tif math.abs(x - t[1]) < W / 2 + t[3] and math.abs(y - t[2]) < H / 2 + t[4] then return false, \"another card\" end\n",
        "",
        "combat actions: a card may sit on another card",
        expect=PLACED, script=S)

@@ -13,7 +13,7 @@ mutate("Modules/Combat/Moments.lua",
        "card-places: a row with no room on its side goes off the screen",
        expect=CARDS, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\tif math.abs(x - t[1]) < W and math.abs(y - t[2]) < H then return false, \"another card\" end\n",
+       "\t\tif math.abs(x - t[1]) < W / 2 + t[3] and math.abs(y - t[2]) < H / 2 + t[4] then return false, \"another card\" end\n",
        "",
        "card-places: a card is put on another",
        expect=CARDS, script=S)
