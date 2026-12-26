@@ -2,7 +2,7 @@
 ## Title: Manners: My Buffs
 ## Notes: Optional. Reminds you of your own buffs, food, flasks, scrolls and weapon oils on the same prompt.
 ## Author: Sacha
-## Version: 1.17.0
+## Version: 1.17.1
 ## Dependencies: Manners
 ## DefaultState: enabled
 ## IconTexture: Interface\AddOns\Manners\Textures\Manners64

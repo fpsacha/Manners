@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.17.1
+
+*25 December 2026*
 
 ### Highlights
 - **Only when an enemy is near** (Dampen Magic, Amplify Magic, Ice Barrier): near now means within 20 yards. Any enemy with a nameplate on screen counted before, as far as 45 yards off, so the reminder came up nearly anywhere. An enemy you target still counts at any distance.

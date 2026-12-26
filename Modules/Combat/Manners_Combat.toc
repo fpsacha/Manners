@@ -2,7 +2,7 @@
 ## Title: Manners: Combat
 ## Notes: Optional. Cards that light up in a fight when an action you picked is needed, and buttons for your cure, breaking free and Mend Pet.
 ## Author: Sacha
-## Version: 1.17.0
+## Version: 1.17.1
 ## Dependencies: Manners
 ## DefaultState: enabled
 ## IconTexture: Interface\AddOns\Manners\Textures\Manners64

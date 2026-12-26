@@ -2,7 +2,7 @@
 ## Title: Manners: Services
 ## Notes: Optional. Water, food, portals, stones and summons for people who ask you, one press each.
 ## Author: Sacha
-## Version: 1.17.0
+## Version: 1.17.1
 ## Dependencies: Manners
 ## DefaultState: enabled
 ## IconTexture: Interface\AddOns\Manners\Textures\Manners64

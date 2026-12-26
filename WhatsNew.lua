@@ -5,38 +5,40 @@
 local _, ns = ...
 
 ns.WhatsNew = {
+	{ version = "1.17.1", date = "25 December 2026", sections = {
+		{ title = "Highlights", entries = {
+			"|cffffd100Only when an enemy is near|r (Dampen Magic, Amplify Magic, Ice Barrier): near now means within 20 yards.",
+			"|cffffd100Paladins:|r somebody wearing another paladin's blessing is offered yours.",
+			"|cffffd100Pill, Ghost and Slate:|r the small \"+2\" that counts who else is waiting has a dark shadow now, so it reads over a bright sky or snow.",
+			"|cffffd100Say names of|r (Everyone), on Words and emotes: your lines can name everyone, only your friends and guildmates, or nobody.",
+			"|cffffd100Every kind of mana gem I can make|r (off), on My own buffs under |cffffffffMake a mana gem|r: keeps one of each in your bags, the best first, not only the best.",
+		} },
+		{ title = "Who gets a buff", entries = {
+			"|cffffd100Who buffed you:|r a group member far away is no longer named for a stranger's buff, and no longer hides the player beside you who gave it.",
+			"|cffffd100Favours:|r one stays owed while the buff they lack is only out of mana, and nobody out of sight is offered a buff they already wear.",
+			"|cffffd100Paladins:|r |cffffffffSkip players another paladin has blessed|r counts a lower rank too, and no longer a campsite's buff.",
+			"|cffffd100Sharing a group with another Manners user:|r no more two group casts at once, and a class member far away holds no Greater Blessing back.",
+			"|cffffd100Never offer|r and refused casts no longer mix up two people.",
+			"|cffffd100Ask people for a buff I'm missing:|r somebody you target is the one asked.",
+		} },
+		{ title = "Services, cures and your own buffs", entries = {
+			"|cffffd100Services:|r asked for water and food, or for a healthstone and a Soulstone, both are made.",
+			"|cffffd100Cures|r leave alone a few more debuffs that hurt people when they are lifted, such as Umbral Mark.",
+			"|cffffd100Elixirs to keep up:|r a loading screen no longer makes Manners think two elixirs do not stack.",
+			"|cffffd100Food and flasks|r that work in one place only are offered last.",
+		} },
+		{ title = "Fixes", entries = {
+			"|cffffd100Hunters|r on WoW Forever and retail: no more errors when somebody nearby casts a spell.",
+			"|cffffd100Why the prompt is empty:|r Home, Diagnostics and the minimap button name more of the settings that hold everything back.",
+			"|cffffd100The options window:|r a line set you pick, or a reset, is no longer undone by the box the cursor was in.",
+			"|cffffd100The combat prompt:|r a press the game refuses leaves the card lit, and an interrupt lights as you walk into range.",
+			"|cffffd100A macro of your own named Manners|r keeps its icon.",
+		} },
+	} },
 	{ version = "1.17.0", date = "22 December 2026", sections = {
 		{ title = "Highlights", entries = {
 			"|cffffd100Buffs you get in a fight count:|r on WoW Forever and retail, Manners now offers one back as soon as the fight ends.",
 			"|cffffd100A whole raid in a fight:|r |cffffffffIn a fight, each press buffs the next person in line|r now holds up to forty people, the tanks first, and a quick second press no longer uses up somebody's turn.",
-		} },
-		{ title = "The options window", entries = {
-			"|cffffd100Every page is shorter and lines up:|r each thing is said once, a slider sits beside its name, and the window fits any screen.",
-			"|cffffd100Home|r asks a new character two questions first, and says why the prompt is empty.",
-			"|cffffd100The looks|r were repainted where a drawn piece still showed, and the combat prompt's pictures are sharp again.",
-			"|cffffd100The battleground switch|r on When I hold back is turned round: it reads |cffffffffOffer nothing in battlegrounds and arenas|r, like the switches beside it.",
-		} },
-		{ title = "Who gets a buff", entries = {
-			"|cffffd100Only passers-by I target|r (off), on People, under |cffffffffPassers-by|r: nobody is offered just for being near, only your target or focus.",
-		} },
-		{ title = "Words and emotes", entries = {
-			"|cffffd100Ask a whole class:|r |cffffffffWhat the ask says|r has a line that names nobody: \"Could any Priest here spare me Power Word: Fortitude?\" |cffffffffAsk in|r has an emote too.",
-			"|cffffd100People who ask me in chat|r understands far more of what people type, in every language Manners speaks.",
-			"|cffffd100In character:|r about 150 lines mended, so that each makes sense when it is said.",
-		} },
-		{ title = "In a fight", entries = {
-			"|cffffd100Cures:|r a debuff your spell takes off is offered even where the game does not count that spell as a cure, such as a mage's Remove Lesser Curse on WoW Forever.",
-			"|cffffd100The combat prompt|r says why each card lit, and shows none for a spell the game would refuse.",
-			"|cffffd100Read Leyline|r (WoW Forever, off), under |cffffffffRacial abilities|r: a Skyborne with a mana bar sees it below half mana.",
-		} },
-		{ title = "Fixes", entries = {
-			"|cffffd100Loading screens:|r a buff you already had is no longer taken for a new favour, and Manners loads less at login.",
-			"|cffffd100Never landing:|r somebody your buff keeps failing on stays off the prompt for ten minutes, instead of coming straight back.",
-			"|cffffd100Save mana below|r works on WoW Forever and retail, where it held nothing back.",
-			"|cffffd100Friendly nameplates that only show in a fight|r hid passers-by: Manners says so now, and one button turns on the game's |cffffffffAlways Show Nameplates|r.",
-			"|cffffd100Fire Ward and Frost Ward buttons|r (Classic Era, Burning Crusade) light up when fire or frost hits you.",
-			"|cffffd100Services:|r Slow Fall and Levitate are off its page where the game casts both on yourself, and |cffffffffShare as text|r carries your choices there.",
-			"|cffffd100Hundreds of smaller faults|r are fixed too, from the favour ledger's letters to a hunter's Feed Pet.",
 		} },
 	} },
 	{ version = "1.16.3", date = "21 December 2026", sections = {
@@ -47,11 +49,6 @@ ns.WhatsNew = {
 	{ version = "1.16.2", date = "19 December 2026", sections = {
 		{ title = "Highlights", entries = {
 			"|cffffd100/thank people who buff me:|r on WoW Forever, Manners now addresses the emote to the full name of the person who buffed you.",
-		} },
-	} },
-	{ version = "1.16.1", date = "19 December 2026", sections = {
-		{ title = "Highlights", entries = {
-			"|cffffd100A key for the combat prompt|r (taken out again in 1.16.3): one key or controller button for the most urgent action.",
 		} },
 	} },
 }

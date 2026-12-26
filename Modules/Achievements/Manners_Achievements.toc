@@ -2,7 +2,7 @@
 ## Title: Manners: Achievements
 ## Notes: Optional, off until you turn it on. Quiet achievements for good manners.
 ## Author: Sacha
-## Version: 1.17.0
+## Version: 1.17.1
 ## Dependencies: Manners
 ## DefaultState: disabled
 ## IconTexture: Interface\AddOns\Manners\Textures\Manners64
