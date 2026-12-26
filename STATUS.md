@@ -17,6 +17,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), words on any side, the glow's colour, the gap, a size a card by the wheel in the move mode.
   `tools/render_cards.py` draws the cards. Not released yet.
+- **Sweep 42 (26 December, his ask):** three reviewers, then fixes: eight faults in the new cards (mixed sizes off the screen,
+  a sized row jumping with the prompt, attached cards overlapping, the glow's blue), about twenty of the options' wording
+  and feedback (two buttons that replaced without asking, greyed chat switches, module search words), plates read again
+  after a loading screen, and `/manners debug target` naming the rule that holds a target back (issue 157's question).
+  Left: the build-keyed memory of whether the client names your blessings starts over at every client patch, on purpose;
+  seven long labels (60-70 characters) kept, their keys being named in tests and pages. Not released yet.
 - **Left on purpose:** Mark of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
   a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client

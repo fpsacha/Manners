@@ -12,6 +12,21 @@
 - *Space between the cards* sets how far apart they stand.
 - A lit card no longer shows a faint second icon over your spell's.
 - With the buff prompt near the edge of the screen, every card finds a place on it. Some could land off the screen before.
+- A card made bigger by the wheel no longer pushes another off the screen, and the row stays put when you drag the buff prompt.
+- Two cards attached to adjoining sides of the buff prompt no longer overlap.
+- *Colour of the glow*, by kind of action: a card that strips or steals a buff glows blue, as its tooltip says.
+- A card stops shrinking with its shape kept, and *Space between the cards* shows for *All in one spot* too.
+
+### Fixes
+- After a loading screen or a reload, players whose nameplates were already up are seen at once.
+- *Go back to In character* and *Clear every class's blessing* ask before they replace what you set.
+- Home's *Report a bug* opens the report window, as that button does everywhere else.
+- Chat settings that do nothing while *Hide all Manners messages in my chat window* is on are greyed, and say why.
+
+### Options
+- Searching the options for what a module does (dispel, flask, healthstone, growl) finds its switch.
+- Clearer wording in about twenty places: passers-by, the combat cards and the buff prompt are called the same thing everywhere.
+- `/manners debug target` ends with what holds your target back, when something does.
 
 ## 1.17.1
 
