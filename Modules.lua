@@ -143,7 +143,7 @@ local COMBAT_KEYS = {
 	CastReady = true, CastMs = true,
 	AddSettingsLine = true, MACRO_LIMIT = true, InRange = true,
 	IsTankUnit = true, ShortName = true, UnitFullName = true,
-	BuffInfo = true, CanCastAnything = true, DebtExpiry = true,
+	DebtExpiry = true,
 	Ignored = true, IsBlocked = true, IsNeverOffered = true,
 	MuteListed = true, PastFollowReach = true, PvPHoldsBack = true,
 	SafeForMacro = true, TargetName = true, TimeText = true,
@@ -161,7 +161,6 @@ local COMBAT_KEYS = {
 	-- Lets the other clients' rows of a list go (Flavour.lua).
 	KeepOwnClient = true,
 	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true,
-	CAST_SCHOOLS = true, CAST_SCHOOLS_BY_CLIENT = true, Setup = true,
 	IMPAIRING = true, IMPAIRING_BY_CLIENT = true,
 	UNINTERRUPTIBLE = true, UNINTERRUPTIBLE_BY_CLIENT = true, UNINTERRUPTIBLE_NAMES = true,
 	BreakFreeLines = true, MendPetLines = true, CureFightLines = true,
@@ -171,14 +170,13 @@ local COMBAT_KEYS = {
 	Mover = true, PromptMove = true,
 	-- The combat prompt's move: the settings put away while it is moved, and
 	-- opened again on its page after; repainted as the preview starts and ends.
-	RefreshOptionsDisplay = true, OpenOptions = true, CloseOptions = true,
-	OptionsOpen = true, OptionsTab = true,
+	RefreshOptionsDisplay = true,
 	-- The window itself, for a button that goes to another page (read only).
 	OptionsWindow = true, WindowUI = true,
 	ContextDecision = true, ContextTarget = true,
 	ModuleActive = true, PromptKeys = true, KeyLoan = true,
 	-- Your own self-buff families, for the cards that light when one is gone (read only).
-	OWN_BUFFS = true, OWN_BY_ID = true, OwnPick = true,
+	OWN_BUFFS = true, OwnPick = true,
 	-- Which classes have a mana bar, for a racial that gives mana back (read only).
 	MANA_CLASSES = true,
 	-- Your class's group buffs, for the shout cards (read only).
@@ -191,7 +189,7 @@ local COMBAT_WRITES = {
 	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
 	MOMENTS = true, MOMENT_KEYS = true, MOMENT_DEFAULTS = true, MOMENT_SETS = true, MOMENT_RACIALS = true,
 	MOMENT_MOVED = true,
-	CAST_SCHOOLS = true, CAST_SCHOOLS_BY_CLIENT = true, MomentLines = true,
+	MomentLines = true,
 	IMPAIRING = true, IMPAIRING_BY_CLIENT = true,
 	UNINTERRUPTIBLE = true, UNINTERRUPTIBLE_BY_CLIENT = true, UNINTERRUPTIBLE_NAMES = true,
 	BreakFreeLines = true, MendPetLines = true, CureFightLines = true,
@@ -215,7 +213,7 @@ local PET_KEYS = {
 	HiddenWhileMounted = true, HiddenWhileFishing = true, HiddenWhileCrafting = true, SnoozeLeft = true, GroupQuiet = true,
 	IsBlocked = true, MarkAttempted = true, TimeText = true,
 	CHANNEL_COMMANDS = true, MACRO_LIMIT = true, BAR_LINE = true, SyncMacroSlot = true,
-	lastMacro = true, CanCastAnything = true, LOCALE = true,
+	lastMacro = true, LOCALE = true,
 	Battle = true, Beast = true, WindowLayout = true,
 	ModuleActive = true, BeastArm = true, BeastLines = true, UnitFullName = true,
 }
@@ -249,10 +247,9 @@ local MYBUFF_KEYS = {
 	OwnSpells = true, OwnSpellLines = true, Pet = true,
 	ModuleActive = true,
 	ReadPet = true, PetHold = true, PetFromJournal = true,
-	PetJournalOwned = true, Supplies = true, RefreshOptionsDisplay = true,
+	PetJournalOwned = true, Supplies = true,
 	-- The one move mode the consumables button joins (Prompt/Move.lua).
 	Mover = true, PromptMove = true,
-	ContextDecision = true, ContextTarget = true,
 }
 local MYBUFF_WRITES = {
 	OwnSpells = true, OwnSpellLines = true, Pet = true,
@@ -261,9 +258,9 @@ local MYBUFF_WRITES = {
 }
 
 local SERVICE_KEYS = {
-	L = true, addon = true, db = true, plain = true, safecall = true,
+	L = true, addon = true, plain = true, safecall = true,
 	Guard = true, Trail = true, Flavour = true, Prompt = true,
-	BuffInfo = true, EntrySpellName = true, FirstName = true,
+	EntrySpellName = true, FirstName = true,
 	ShortName = true, SameName = true, Ignored = true, IsBlocked = true,
 	IsNeverOffered = true, MuteListed = true, IterateUnits = true,
 	MarkAttempted = true, PRIORITY = true, PlayerClass = true,

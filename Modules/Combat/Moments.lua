@@ -181,7 +181,7 @@ end
 
 -- Whether two learned lists name the same rows, spells, names and icons: a probe
 -- that learned nothing new must not make the next scan refresh the buttons (a
--- refresh hides every button that is not lit and closes the first of two clicks).
+-- refresh hides every button that is not lit).
 local function SameList(a, b)
 	if a.n ~= b.n then return false end
 	for i, x in ipairs(a.list) do
@@ -876,13 +876,11 @@ local function Create(n)
 	face:SetAllPoints(button)
 	face:SetFrameLevel(level + 1)
 	face:SetAlpha(0)
-	-- Under inner: the dim card Lua shows where the game has painted inner away.
 	local inner = CreateFrame("Frame", nil, face)
 	inner:SetAllPoints(face)
 	inner:SetFrameLevel(level + 3)
 	inner:SetAlpha(1)
-	-- On a frame of Lua's own above inner, not on inner: where the game paints inner
-	-- away the first of two clicks still shows, so the second is a choice the player sees.
+	-- On a frame of Lua's own above inner, not on inner, which the game may paint away.
 	local mark = CreateFrame("Frame", nil, face)
 	mark:SetAllPoints(face)
 	mark:SetFrameLevel(level + 4)
