@@ -504,6 +504,8 @@ ICONS_CHECKED = {
     "INV_Misc_Key_03", "INV_BannerPVP_02", "Ability_Mount_RidingHorse",
     # 22 December 2026: the same table and builds.
     "INV_Drink_18", "INV_Letter_15",
+    # 25 December 2026: the same table and builds.
+    "INV_Drink_07",
 }
 _icon_table = re.compile(r"local SECTION_ICONS = \{.*?\n\}", re.S)
 # A name after Interface\Icons\ is read whatever it begins with; one written
