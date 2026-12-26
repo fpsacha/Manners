@@ -8,11 +8,10 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*25 December 2026. Latest release: v1.17.0 (22 December), on GitHub, CurseForge and Wago and in the game folder.*
+*25 December 2026. Latest release: v1.17.1 (25 December), on GitHub, CurseForge and Wago and in the game folder.*
 
 - **In flight:** nothing. On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
-  with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Not released yet: 1.17.0 has the
-  hunters' error (a hidden caster compared, Forever and retail), so do not let it wait. `hand-drawn` is his own look: never touch it.
+  with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
 - **Seen by hunt 41 and left:** dead code in `Modules/Combat/MomentsSense.lua` and `Moments.lua` (the out-of-fight drink, and
   a ward card told by the spell being cast, whose table went with the 1.11.40 rollback): no row on any client reaches it. Mark
   of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
@@ -23,14 +22,14 @@ stands now. Keep it short: what ships goes to the history file or away.
   built-in browser, which is signed in there; the old pictures are deleted.
 - **Owed a reply** (the text is in the owner's session, posted on his word): on Discord the #help post about prompts
   missing beside other addons (their check-up is needed).
-- **Next:** players' first reports on 1.17.0. Look hardest at: the options window's own scale, *Save mana below* on
+- **Next:** players' first reports on 1.17.0 and 1.17.1; tell Meta1337 on Discord (#help) that the paladin fixes are out. Look hardest at: the options window's own scale, *Save mana below* on
   Forever and retail (it acts there for the first time), the fight's round of forty.
 - **Watch out:** never build the dead-player map marker (issue 140: outside Manners' core). Look for a reply before
   posting one.
 
 ## State
 
-- **Released:** 1.17.0 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
+- **Released:** 1.17.1 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
 - **The owner does not test in the game** (21 November). The code is taken as
   working once the suites pass; players' reports find the rest, with
   `/manners debug`, `/manners errors` and the full check-up as their evidence.
