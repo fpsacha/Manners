@@ -406,15 +406,15 @@ do
 		local list = PM.Frames()
 		local by = {}
 		for _, e in ipairs(list) do by[e.name] = e end
-		for _, name in ipairs({ ns.L["Buff prompt"], ns.L["Combat prompt"], ns.L["Fight buttons"], ns.L["Consumables button"] }) do
+		for _, name in ipairs({ ns.L["Buff prompt"], ns.L["Combat cards"], ns.L["Fight buttons"], ns.L["Consumables button"] }) do
 			if not by[name] then fail(scenario, "no chip for " .. name) end
 		end
 		if not (by[ns.L["Buff prompt"]] and by[ns.L["Buff prompt"]].on) then fail(scenario, "the buff prompt is not on") end
-		if not (by[ns.L["Combat prompt"]] and by[ns.L["Combat prompt"]].on) then fail(scenario, "the combat prompt is off with cards armed") end
+		if not (by[ns.L["Combat cards"]] and by[ns.L["Combat cards"]].on) then fail(scenario, "the combat prompt is off with cards armed") end
 		local off = by[ns.L["Consumables button"]]
 		if not (off and not off.on and (off.why or "") ~= "") then fail(scenario, "a frame that is off gives no reason") end
 		-- A chip picks its frame.
-		by[ns.L["Combat prompt"]].pick()
+		by[ns.L["Combat cards"]].pick()
 		if not Mover.Selected() then fail(scenario, "a chip did not pick its frame") end
 		ns.addon:HandleSlash("lock")
 	end
