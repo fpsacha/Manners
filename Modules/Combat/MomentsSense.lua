@@ -170,12 +170,6 @@ local function PaintCall(inner, kind, rawA, held, count)
 	elseif kind == "num" then
 		if type(rawA) ~= "number" then error("not a number", 0) end
 		inner:SetAlpha(rawA)
-	elseif kind == "school" then
-		-- A curve over spell ids evaluated at a hidden id (Sense.CastSchool): 1 at a
-		-- spell of the ward's school. Its own kind, so a game that refuses it leaves
-		-- the health and mana paints alone.
-		if type(rawA) ~= "number" then error("not a number", 0) end
-		inner:SetAlpha(rawA)
 	elseif kind == "any" then
 		local acc = 0
 		for i = 1, count or 0 do
@@ -224,13 +218,6 @@ end
 function Sense.fight()
 	if Sense.fighting or InCombatLockdown() then return "yes" end
 	return "no", "not in a fight"
-end
-
--- Out of a fight only (Moments.lua says so at the pull, before the lockdown
--- answers): the reverse of `fight`, for the drink.
-function Sense.calm()
-	if Sense.fighting or InCombatLockdown() then return "no", "in a fight" end
-	return "yes"
 end
 
 -- A spell's cooldown, by the client's own figures: isActive (a plain boolean or
@@ -1274,198 +1261,6 @@ function Sense.itemready(slot, now)
 end
 
 ---------------------------------------------------------------------------
--- the drink: out of a fight only, so every call here may be a plain one
----------------------------------------------------------------------------
-
-local drinkNames, drinkSpell, drinkItem = {}, {}, {}
-
--- The client's name for the row's drink spell ("Drink"), kept; a name the client
--- has not loaded yet is not kept.
-function Sense.DrinkName(slot)
-	local id = slot.row.drink
-	local name = drinkNames[id]
-	if name == nil then
-		name = ns.SpellNameFor(id)
-		if type(name) ~= "string" or name == "" then return nil end
-		drinkNames[id] = name
-	end
-	return name
-end
-
--- Whether an own cast's spell id is a drink (a drink item casts its own spell
--- of the same name), kept per id like the pet's meals are.
-function Sense.DrinkSpell(slot, id)
-	if type(id) ~= "number" then return false end
-	local known = drinkSpell[id]
-	if known ~= nil then return known end
-	local drink = Sense.DrinkName(slot)
-	if not drink then return false end
-	local name = ns.SpellNameFor(id)
-	if type(name) ~= "string" then return false end
-	known = name == drink
-	drinkSpell[id] = known
-	return known
-end
-
-local function Usable(id)
-	local api = _G.C_Item
-	local call = type(api) == "table" and api.IsUsableItem or _G.IsUsableItem
-	if type(call) ~= "function" then return true end
-	return plain(call(id)) ~= false
-end
-
--- Whether the item's use spell is a drink: its use spell's name against the
--- client's "Drink". A name the client has not loaded is not kept, so the next
--- count asks again. Food's use spell is "Food", never a drink. Honest limit: on
--- Mists and retail a drink whose spell is "Refreshment" or "Food & Drink" is not
--- recognised here (a conjured one still is, from the mage's own list).
-local function IsDrinkItem(slot, id)
-	local known = drinkItem[id]
-	if known ~= nil then return known end
-	local api = _G.C_Item
-	local call = type(api) == "table" and api.GetItemSpell or _G.GetItemSpell
-	local drink = Sense.DrinkName(slot)
-	if type(call) ~= "function" or not drink then return false end
-	local name = plain(call(id))
-	if type(name) ~= "string" or name == "" then return false end
-	known = name == drink
-	drinkItem[id] = known
-	return known
-end
-
--- The level an item asks of whoever uses it.
-local function MinLevel(id)
-	local api = _G.C_Item
-	local call = type(api) == "table" and api.GetItemInfo or _G.GetItemInfo
-	if type(call) ~= "function" then return 0 end
-	local level = plain((select(5, call(id))))
-	return type(level) == "number" and level or 0
-end
-
--- Walks the bags once, out of a fight (a refresh, or the flush after a bag
--- event; never at the pull, never in a fight, never per mana event): the best
--- drink there. Your conjured water first, the best your level allows (the
--- mage's own list, best first), then any other drink the bags hold, the highest
--- level it asks first. An item the client calls unusable is passed over. Direct
--- calls after type() checks, no pcall. True when the pick changed.
-function Sense.CountDrinks(slot)
-	local held = {}
-	local container = _G.C_Container
-	local slotsIn = type(container) == "table" and container.GetContainerNumSlots or _G.GetContainerNumSlots
-	local itemIn = type(container) == "table" and container.GetContainerItemID or _G.GetContainerItemID
-	if type(slotsIn) == "function" and type(itemIn) == "function" then
-		for bag = 0, 4 do
-			local n = plain(slotsIn(bag))
-			if type(n) == "number" then
-				for i = 1, n do
-					local id = plain(itemIn(bag, i))
-					if type(id) == "number" then held[id] = true end
-				end
-			end
-		end
-	end
-	local level = type(_G.UnitLevel) == "function" and plain(_G.UnitLevel("player")) or nil
-	if type(level) ~= "number" then level = nil end
-	local pick
-	local conjured = {}
-	local courtesy = ns.Courtesy
-	local rows = courtesy and courtesy.WaterRows and courtesy.WaterRows() or {}
-	for _, row in ipairs(rows) do
-		for _, item in ipairs(row.items) do conjured[item] = true end
-	end
-	for _, row in ipairs(rows) do
-		if not pick and (row.level == nil or level == nil or row.level <= level) then
-			for _, item in ipairs(row.items) do
-				if held[item] and (level == nil or ((row.needs and row.needs[item]) or 0) <= level) and Usable(item) then
-					pick = item
-					break
-				end
-			end
-		end
-	end
-	if not pick then
-		local best
-		for id in pairs(held) do
-			if not conjured[id] and IsDrinkItem(slot, id) then
-				local need = MinLevel(id)
-				if (level == nil or need <= level) and Usable(id)
-					and (not best or need > best.need or (need == best.need and id < best.id)) then
-					best = { id = id, need = need }
-				end
-			end
-		end
-		pick = best and best.id
-	end
-	local changed = slot.drinkPick ~= pick
-	slot.drinkPick = pick
-	slot.drinkIcon = nil
-	if pick then
-		local api = _G.C_Item
-		local icon = type(api) == "table" and type(api.GetItemIconByID) == "function" and api.GetItemIconByID(pick)
-		if not icon and type(_G.GetItemIcon) == "function" then icon = _G.GetItemIcon(pick) end
-		slot.drinkIcon = icon or nil
-	end
-	return changed
-end
-
--- A drink is in the bags (a field: the bags are walked by CountDrinks, never here).
-function Sense.drinkheld(slot)
-	if not slot.drinkPick then return "no", "no drink in your bags" end
-	return "yes"
-end
-
--- Standing still, alive, on your feet: a few plain calls, an unreadable answer
--- counts as "not".
-function Sense.still(slot)
-	if plain(UnitIsDeadOrGhost("player")) == true then return "no", "you are dead" end
-	if Sense.moving then return "no", "you are moving" end
-	if type(_G.IsMounted) == "function" and plain(_G.IsMounted()) == true then return "no", "you are mounted" end
-	if type(_G.IsSwimming) == "function" and plain(_G.IsSwimming()) == true then return "no", "you are swimming" end
-	if (type(_G.UnitOnTaxi) == "function" and plain(_G.UnitOnTaxi("player")) == true)
-		or (type(_G.IsFlying) == "function" and plain(_G.IsFlying()) == true) then
-		return "no", "you are on a taxi"
-	end
-	if slot.row.forms and type(_G.GetShapeshiftForm) == "function" then
-		local form = plain(_G.GetShapeshiftForm())
-		if type(form) == "number" and form > 0 then return "no", "you are shapeshifted" end
-	end
-	return "yes"
-end
-
--- Not drinking already, whichever shape the Drink aura comes back in. Plain: a
--- table says you are drinking, and a plain absence ends the clock early (you
--- drank to full). Hidden or thrown: the clock of your own drink (a cast of the
--- drink spell, a press of the button), ended by moving.
-function Sense.notdrinking(slot, now)
-	local name = Sense.DrinkName(slot)
-	local auras = _G.C_UnitAuras
-	if type(auras) == "table" then
-		-- Restricted reads: a throw is told from a plain nil. A plain absence ends the
-		-- clock only once this drink's aura has been seen (the cast comes before the
-		-- aura lands, and a conjured refreshment has an aura of its own name), read by
-		-- the name of the Drink spell and by the id of the cast that began the clock.
-		local absent = false
-		if name and type(auras.GetAuraDataBySpellName) == "function" then
-			local ok, rawAura = pcall(auras.GetAuraDataBySpellName, "player", name, "HELPFUL")
-			if ok and not Secret(rawAura) then
-				if type(rawAura) == "table" then slot.auraSeen = true return "no", "you are drinking" end
-				absent = true
-			end
-		end
-		if slot.drinkCast and type(auras.GetPlayerAuraBySpellID) == "function" then
-			local ok, rawById = pcall(auras.GetPlayerAuraBySpellID, slot.drinkCast)
-			if ok and not Secret(rawById) then
-				if type(rawById) == "table" then slot.auraSeen = true return "no", "you are drinking" end
-				absent = true
-			end
-		end
-		if absent and slot.auraSeen then slot.castAt, slot.auraSeen = nil, nil end
-	end
-	if slot.castAt and now - slot.castAt < (slot.row.seconds or 0) then return "no", "you are drinking" end
-	return "yes"
-end
-
----------------------------------------------------------------------------
 -- falling: no event says so on any client, so a watch asks IsFalling (Moments.lua)
 ---------------------------------------------------------------------------
 
@@ -1510,28 +1305,6 @@ end
 -- the wards: what the target casts, and what has just hit you, by school
 ---------------------------------------------------------------------------
 
--- What the target's cast tells of its school, by the route this client has
--- (asked once at setup, Sense.ProbeSchool, and shown by /manners debug and the
--- self-test as "cast school: ..."):
---   exact            the spell id is plain: CastSchools.lua (generated from the
---                    client's own spell data) says whether it burns or freezes
---   from the game    the id is hidden, and the game takes it: a curve over spell
---                    ids is evaluated at the hidden id and the hidden answer
---                    paints the ward's art ("school"), so the game itself lights
---                    the ward and Lua never learns the id
---   by what hit you  neither: the rule further down, the last school to hit you
--- On the first two routes a ward is only ever lit from the id itself, never from
--- a guess. Where the game refuses a route (a pcall at setup, or at the first use
--- when nothing hidden was at hand to try) the fallback takes over silently.
-local castRoute = { size = 0, exact = false, evaluated = false, refused = nil, probed = false }
-Sense.castRoute = castRoute
-
--- Whether a value the client hides is this one (a client without hidden values
--- has no issecretvalue, and nothing there is hidden).
-local function Hidden(raw)
-	return Secret(raw)
-end
-
 local HIT_SECONDS = 10
 -- The schools a ward answers (Fire 4, Frost 16), when each last hit you.
 Sense.lastHit = {}
@@ -1539,84 +1312,6 @@ local WARD_SCHOOLS = { 4, 16 }
 
 -- Whether a school mask holds a school (the schools are powers of two).
 local function HasSchool(mask, bit) return mask % (bit * 2) >= bit end
-
--- A curve over spell ids that answers 1 at a spell of the school and 0 at any
--- other id: a Linear curve with a narrow triangle round each id, so nothing
--- depends on how the client's Step type snaps.
-local function BuildSchoolCurve(bit)
-	local ids = {}
-	for id, mask in pairs(ns.CAST_SCHOOLS or {}) do
-		if HasSchool(mask, bit) then ids[#ids + 1] = id end
-	end
-	if #ids == 0 then return nil end
-	table.sort(ids)
-	local curve = _G.C_CurveUtil.CreateCurve()
-	curve:SetType(Enum.LuaCurveType.Linear)
-	for _, id in ipairs(ids) do
-		curve:AddPoint(id - 0.25, 0)
-		curve:AddPoint(id, 1)
-		curve:AddPoint(id + 0.25, 0)
-	end
-	return curve
-end
-
--- Setup, out of a fight, once (Modules/Combat/Moments.lua, with Sense.Probe): sizes the
--- client's table and, where the client keeps values from addons and has curves,
--- builds the two curves and tries them on a hidden number if one is at hand
--- (your own mana, hidden on Forever even out of a fight): the curve evaluated
--- at it, the answer painted on a frame of the probe's own. Whatever refuses is
--- written down and the fallback takes over; nothing here runs per event.
-function Sense.ProbeSchool()
-	castRoute.size, castRoute.exact, castRoute.evaluated, castRoute.refused, castRoute.curves = 0, false, false, nil, nil
-	castRoute.probed = true
-	for _ in pairs(ns.CAST_SCHOOLS or {}) do castRoute.size = castRoute.size + 1 end
-	if castRoute.size == 0 then
-		castRoute.refused = "no table of spells for this client"
-		return
-	end
-	if issecretvalue == nil then return end
-	if not can.curve then
-		castRoute.refused = "this client has no curves"
-		return
-	end
-	local ok, fire, frost = pcall(function() return BuildSchoolCurve(4), BuildSchoolCurve(16) end)
-	if not ok or not fire or not frost then
-		castRoute.refused = ok and "no spells of one school" or ("the game would not build the curve: " .. tostring(fire))
-		return
-	end
-	castRoute.curves = { [4] = fire, [16] = frost }
-	local rawProbe
-	if type(_G.UnitPower) == "function" then rawProbe = _G.UnitPower("player", MANA) end
-	if not (type(rawProbe) == "number" and Hidden(rawProbe)) then return end
-	local rawLit
-	ok, rawLit = pcall(fire.Evaluate, fire, rawProbe)
-	if not ok then
-		castRoute.refused = "Curve:Evaluate refused a hidden number: " .. tostring(rawLit)
-		ns.Trail("fight", "the game refused a hidden spell id in a curve: " .. tostring(rawLit))
-		return
-	end
-	castRoute.evaluated = true
-	local scratch = _G.CreateFrame("Frame")
-	if not Sense.Paint(scratch, "school", rawLit) then
-		castRoute.refused = "the game would not paint from the curve's answer: " .. tostring(refused.school)
-	end
-end
-
--- How this client names a cast's school, for /manners debug and the self-test:
--- the route and, where it is the fallback or not yet settled, why.
-function Sense.SchoolRoute()
-	if castRoute.exact then
-		return "exact", ("the game names the spell and CastSchools.lua knows %d"):format(castRoute.size)
-	end
-	if castRoute.refused or refused.school then
-		return "by what hit you", castRoute.refused or ("the game would not paint from it: " .. tostring(refused.school))
-	end
-	if castRoute.evaluated and tried.school then
-		return "from the game", "a curve over spell ids, evaluated at the hidden id by the game"
-	end
-	return "waiting for the first cast",
-		"the first cast decides it: exact when its spell id is plain, from the game when the id is hidden and the game takes it"
-end
 
 -- UNIT_COMBAT on you: a wound of a school the game states plainly. A hidden
 -- mask is ignored.
@@ -1629,65 +1324,19 @@ function Sense.Hit(action, rawMask, now)
 	end
 end
 
--- The target's cast and what the route says of it, the spell id read in one
--- place (a cast's returns put the id eighth on Classic Era and ninth elsewhere;
--- a channel's seventh or eighth):
---   "none"          nothing is being cast
---   "exact", mask   a plain id, and the table's mask of it (0: not fire or frost)
---   "game"          a hidden id the game takes: slot.castLit holds the hidden
---                   answer for this ward's school, for the game to paint
---   "unknown"       a cast whose school this client does not give
-function Sense.CastSchool(slot, bit)
-	if slot.castOn == false then return "none" end
-	local rawName, _, _, _, _, _, _, rawEighth, rawNinth = UnitCastingInfo("target")
-	local rawId
-	if type(rawName) == "nil" then
-		local rawSeventh
-		rawName, _, _, _, _, _, rawSeventh, rawEighth = UnitChannelInfo("target")
-		if type(rawEighth) == "number" then
-			rawId = rawEighth
-		elseif type(rawSeventh) == "number" then
-			rawId = rawSeventh
-		end
-	elseif type(rawNinth) == "number" then
-		rawId = rawNinth
-	elseif type(rawEighth) == "number" then
-		rawId = rawEighth
-	end
-	if type(rawName) == "nil" then return "none" end
-	if type(rawId) ~= "number" then return "unknown" end
-	if not Hidden(rawId) then
-		local id = plain(rawId)
-		local known = ns.CAST_SCHOOLS
-		if type(id) ~= "number" or not known or castRoute.size == 0 then return "unknown" end
-		castRoute.exact = true
-		return "exact", known[id] or 0
-	end
-	local curve = castRoute.curves and castRoute.curves[bit]
-	if not curve or castRoute.refused or refused.school then return "unknown" end
-	local rawLit
-	if castRoute.evaluated then
-		rawLit = curve:Evaluate(rawId)
-	else
-		-- Nothing hidden was at hand at setup: the first hidden id is the trial.
-		local ok
-		ok, rawLit = pcall(curve.Evaluate, curve, rawId)
-		if not ok then
-			castRoute.refused = "Curve:Evaluate refused a hidden spell id: " .. tostring(rawLit)
-			ns.Trail("fight", "the game refused a hidden spell id in a curve: " .. tostring(rawLit))
-			return "unknown"
-		end
-		castRoute.evaluated = true
-	end
-	if type(rawLit) ~= "number" then return "unknown" end
-	slot.castLit = { "school", rawLit }
-	return "game"
+-- Whether your target is casting or channelling now. Of what school, no client says
+-- in a way an addon can read, so a cast only backs the guess below.
+local function TargetCasting(slot)
+	if slot.castOn == false then return false end
+	local rawName = UnitCastingInfo("target")
+	if type(rawName) ~= "nil" then return true end
+	rawName = UnitChannelInfo("target")
+	return type(rawName) ~= "nil"
 end
 
 -- Damage of the row's school hit you in the last ten seconds, and no other
--- ward school hit more recently. Or your target is casting now, its school is
--- not given by this client (`guess`) and, this fight, the last ward school to
--- hit you was this one: the guess the owner asked for while the enemy casts.
+-- ward school hit more recently. Or your target is casting now
+-- (`guess`) and, this fight, the last ward school to hit you was this one: the guess the owner asked for while the enemy casts.
 -- Nothing hit yet: dark. The third answer says which branch said yes: a hit
 -- within HIT_SECONDS (true), or the guess alone (false).
 local function ByHit(slot, now, guess)
@@ -1705,25 +1354,13 @@ local function ByHit(slot, now, guess)
 	return "no", "your target is not casting and nothing of that kind hit you lately"
 end
 
--- A ward lights when the cast itself is of its school (exact; or from the game,
--- before the hit lands), or by what hit you.
+-- A ward lights by what hit you (ByHit).
 function Sense.schoolhit(slot, now)
-	local bit = slot.row.school
-	if not bit then return "no", "nothing of that kind has hit you" end
-	local route, mask = Sense.CastSchool(slot, bit)
-	-- Which route lit it, for the card's reason line: the cast itself, or the hit.
-	slot.wardRoute = "cast"
-	if route == "exact" and HasSchool(mask, bit) then return "yes" end
-	local verdict, why, recent = ByHit(slot, now, route == "unknown")
-	-- "Just hit you" only for a hit within the last HIT_SECONDS: what lit a ward on
-	-- the guess is the target's cast, whenever the last hit was.
+	if not slot.row.school then return "no", "nothing of that kind has hit you" end
+	local verdict, why, recent = ByHit(slot, now, TargetCasting(slot))
+	-- For the card's reason line: "just hit you" only for a hit within the last
+	-- HIT_SECONDS; a ward lit on the guess is lit by the target's cast.
 	slot.wardRoute = (verdict == "yes" and recent == true) and "hit" or "cast"
-	if verdict == "yes" then return "yes" end
-	if route == "game" then
-		slot.game = slot.castLit
-		return "game", "whether your target casts a spell of that kind"
-	end
-	if route == "exact" then return "no", "your target is casting something that is not of that kind" end
 	return verdict, why
 end
 
@@ -2011,8 +1648,7 @@ Sense.WORDS = {
 	nolockout = "nothing on it that forbids the spell", itemready = "a gem in your bags, ready", falling = "you have been falling for a second",
 	partnercooling = "the spell it brings back is cooling down", stealable = "a buff you can steal",
 	removable = "a buff you can remove", impaired = "your friendly target is slowed or rooted",
-	schoolhit = "your target casts that kind, or that kind of damage just hit you", calm = "out of a fight", drinkheld = "a drink in your bags",
-	still = "standing still", notdrinking = "not drinking already", owngone = "your own buff is gone",
+	schoolhit = "your target casts that kind, or that kind of damage just hit you", owngone = "your own buff is gone",
 	packup = "your Aspect of the Pack is on",
 	selfcleanse = "a poison, disease or bleed is on you", selfimpaired = "you are slowed or rooted",
 }

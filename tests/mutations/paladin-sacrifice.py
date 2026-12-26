@@ -86,8 +86,8 @@ mutate("Modules/Combat/MomentsSense.lua",
        expect=OWN, script=S)
 
 mutate("Modules/Combat/Options.lua",
-       "\t\t\t\t\thidden = function() return not OwnHealth.Shown(row) end,\n",
-       "\t\t\t\t\thidden = function() return false end,\n",
+       "\t\t\t\thidden = function() return not OwnHealth.Shown(row) end,\n",
+       "\t\t\t\thidden = function() return false end,\n",
        "paladin-sacrifice: the health line of its own shows for an action that is off",
        expect=OWN_PAGE, script=S)
 

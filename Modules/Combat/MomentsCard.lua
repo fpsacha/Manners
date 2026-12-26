@@ -14,16 +14,13 @@
 -- THE FRAMES (built by Moments.lua's Create, the regions here), over the secure
 -- button, which has no region of its own and whose alpha is never written:
 --   face   a plain gate, alpha 0 at rest, Lua's own
---   hint   on face, dim (alpha 0.4), under inner: the dim card Lua shows where the
---          game has painted inner away (the first of two clicks: picture, icon and
---          name; the drink out of a fight: its icon alone)
 --   inner  on face. THE GAME paints its alpha from a hidden value. The lit card
 --          (CardArt on it), the flare and the hover are regions of it, and the key
 --          label; so every card region the game decides about is on inner
---   mark   on face above inner, Lua's own: the ring of the first of two clicks and
---          the PREVIEW tag, which the game never paints away
+--   mark   on face above inner, Lua's own: the PREVIEW tag, which the game never
+--          paints away
 --
--- WHAT LUA MAY DO IN A FIGHT: show and hide hint, ring, flare, hover and tag, play
+-- WHAT LUA MAY DO IN A FIGHT: show and hide flare, hover and tag, play
 -- and stop the flare's animation, write the reason's text (no refit) and set the
 -- alpha of face and inner. Everything that changes a texture, a font or a point
 -- (Dress, SetIcon) is for out of a fight, from Refresh and Place.
@@ -41,7 +38,6 @@ local InCombatLockdown = _G.InCombatLockdown
 local Card = {}
 ns.MomentCard = Card
 
-local RING = "Interface\\AddOns\\Manners\\Textures\\Ring"
 local RING_SQUARE = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 -- A look with no picture of its own wears the one of a look that is always drawn.
 local FALLBACK_LOOK = "framed"
@@ -213,11 +209,9 @@ local function Tint(card)
 end
 
 function Card.Build(slot)
-	local inner, hint, mark = slot.inner, slot.hint, slot.mark
+	local inner, mark = slot.inner, slot.mark
 	slot.card = CardArt.New(inner, { "name", "reason" })
 	slot.card.onPill = Tint
-	slot.hintCard = CardArt.New(hint, { "name" })
-	slot.hintCard.onPill = Tint
 	-- The pulse: an ADD copy of the picture, over the card.
 	local flare = inner:CreateTexture(nil, "OVERLAY", nil, 1)
 	flare:SetBlendMode("ADD")
@@ -238,13 +232,7 @@ function Card.Build(slot)
 	local keyText = inner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	keyText:SetPoint("BOTTOMRIGHT", inner, "BOTTOMRIGHT", -4, 3)
 	keyText:SetText("")
-	-- Lua's own layer: the prompt's own light round the icon (the first click of two)
-	-- and the mark of a preview.
-	local ring = mark:CreateTexture(nil, "OVERLAY")
-	ring:SetTexture(RING_SQUARE)
-	ring:SetAllPoints(mark)
-	ring:SetVertexColor(1, 0.82, 0.2, 0.95)
-	ring:Hide()
+	-- Lua's own layer: the mark of a preview.
 	local tag = mark:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 	tag:SetPoint("TOPRIGHT", mark, "TOPRIGHT", -4, -3)
 	tag:SetText(L["PREVIEW"])
@@ -259,7 +247,7 @@ function Card.Build(slot)
 	neonFade:SetDuration(SQUARE.neon.half)
 	slot.neonPulse, slot.neonFade = neon, neonFade
 	slot.flare, slot.pulse, slot.pulseFade = flare, pulse, fade
-	slot.hover, slot.keyText, slot.ring, slot.tag = hover, keyText, ring, tag
+	slot.hover, slot.keyText, slot.tag = hover, keyText, tag
 	slot.glow = flare
 end
 
@@ -267,15 +255,13 @@ end
 -- dressing: out of a fight only
 ---------------------------------------------------------------------------
 
--- A change of the spell's icon (the drink's best drink, a gem): on every
--- region that wears it.
+-- A change of the spell's icon (a gem).
 function Card.SetIcon(slot, file)
 	slot.iconFile = file
-	for _, card in ipairs({ slot.card, slot.hintCard }) do
-		if card and card.at then
-			card.iconFile = file
-			card.icon:SetTexture(file)
-		end
+	local card = slot.card
+	if card and card.at then
+		card.iconFile = file
+		card.icon:SetTexture(file)
 	end
 end
 
@@ -316,27 +302,13 @@ function Card.Dress(slot, key, w, h)
 	slot.cardW, slot.cardH, slot.cardLook = w, h, key
 	local words = Longest(slot)
 	CardArt.Dress(slot.card, file, at, textAt, slot.iconFile, { name = slot.name, reason = words }, w, h)
-	CardArt.Dress(slot.hintCard, file, at, textAt, slot.iconFile, { name = slot.name }, w, h)
 	slot.reasonText = words
 	Tint(slot.card)
-	Tint(slot.hintCard)
 	slot.flare:SetTexture(file)
 	slot.hover:SetTexture(file)
 	local k = h / 50
 	slot.keyText:ClearAllPoints()
 	slot.keyText:SetPoint("BOTTOMRIGHT", slot.inner, "BOTTOMRIGHT", -4 * k, 3 * k)
-	-- The ring round the icon's rectangle, three units (of fifty) outside it.
-	local ring, mark = slot.ring, slot.mark
-	ring:ClearAllPoints()
-	if at then
-		local out = 3 * k
-		ring:SetTexture(at.round and RING or RING_SQUARE)
-		ring:SetPoint("TOPLEFT", mark, "TOPLEFT", at.l * w - out, -at.t * h + out)
-		ring:SetPoint("BOTTOMRIGHT", mark, "TOPLEFT", at.r * w + out, -at.b * h - out)
-	else
-		ring:SetTexture(RING_SQUARE)
-		ring:SetAllPoints(mark)
-	end
 	-- This is the one visible combat prompt: the whole panel is its click target,
 	-- including the text and empty space, never only the spell icon.
 	local button, cover = slot.button, slot.cover
@@ -376,15 +348,12 @@ function Card.DressFrame(slot, key, w, h)
 	local fresh = not slot.neonOn or slot.sq ~= sq
 	slot.sq = sq
 	CardArt.Dress(slot.card, file, at, textAt, slot.iconFile, text and { name = slot.name, reason = words } or {}, w, h)
-	CardArt.Dress(slot.hintCard, file, at, textAt, slot.iconFile, text and { name = slot.name } or {}, w, h)
-	for _, card in ipairs({ slot.card, slot.hintCard }) do
-		card.shot:SetBlendMode("ADD")
-		card.shot:SetDrawLayer("OVERLAY", 0)
-		Over(card.shot, card.anchor, inner, side)
-	end
+	local card = slot.card
+	card.shot:SetBlendMode("ADD")
+	card.shot:SetDrawLayer("OVERLAY", 0)
+	Over(card.shot, card.anchor, inner, side)
 	slot.reasonText = text and words or nil
 	Tint(slot.card)
-	Tint(slot.hintCard)
 	slot.neonOn = true
 	slot.flare:SetTexture(file)
 	slot.hover:SetTexture(file)
@@ -393,11 +362,7 @@ function Card.DressFrame(slot, key, w, h)
 	local k = h / 50
 	slot.keyText:ClearAllPoints()
 	slot.keyText:SetPoint("BOTTOMRIGHT", slot.inner, "BOTTOMLEFT", h - 4 * k, 3 * k)
-	local ring, mark = slot.ring, slot.mark
-	ring:ClearAllPoints()
-	ring:SetTexture(RING_SQUARE)
-	ring:SetPoint("TOPLEFT", mark, "TOPLEFT", -3 * k, 3 * k)
-	ring:SetPoint("BOTTOMRIGHT", mark, "TOPLEFT", h + 3 * k, -h - 3 * k)
+	local mark = slot.mark
 	-- The PREVIEW tag on the icon square, not at the card's far right (words beside
 	-- the square widen the card).
 	slot.tag:ClearAllPoints()
@@ -463,11 +428,10 @@ function Card.UndressFrame(slot)
 	slot.neonOn, slot.neon, slot.sq = nil, nil, nil
 	slot.neonPulse:Stop()
 	slot.neonLevel = nil
-	for _, card in ipairs({ slot.card, slot.hintCard }) do
-		card.shot:SetBlendMode("BLEND")
-		card.shot:SetDrawLayer("ARTWORK", 0)
-		card.shot:SetAlpha(1)
-	end
+	local card = slot.card
+	card.shot:SetBlendMode("BLEND")
+	card.shot:SetDrawLayer("ARTWORK", 0)
+	card.shot:SetAlpha(1)
 	slot.hover:ClearAllPoints()
 	slot.hover:SetAllPoints(slot.inner)
 	slot.flare:ClearAllPoints()
@@ -479,26 +443,6 @@ end
 ---------------------------------------------------------------------------
 -- what Lua may show in a fight
 ---------------------------------------------------------------------------
-
--- The dim card on the hint frame: "full" the first of two clicks (the picture, the
--- icon and the name), "icon" the drink out of a fight while only the game knows
--- (the icon alone, at its spot), nil hidden.
-function Card.Hint(slot, mode)
-	local hint, card = slot.hint, slot.hintCard
-	if not mode then
-		hint:Hide()
-		return
-	end
-	local full = mode == "full"
-	-- A look whose picture records no icon has nothing else to show of a dim card.
-	card.shot:SetShown(full or not card.at)
-	card.lines.name:SetShown(full and card.lineSize.name ~= nil)
-	hint:Show()
-end
-
-function Card.Ring(slot, on)
-	slot.ring:SetShown(on and true or false)
-end
 
 function Card.Tag(slot, on)
 	slot.tag:SetShown(on and true or false)

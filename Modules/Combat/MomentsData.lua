@@ -7,8 +7,7 @@
 -- ns.MOMENTS is the chosen set: CLASS -> rows in stable priority order.
 -- The mage's rows and a few of other classes are written here; ActionsData.lua adds
 -- what each client's own spell tables show (Kick, Pummel, Earth Shock ...), then
--- OwnBuffs.lua and Racials.lua theirs, and the same code builds them all. No set
--- has a drink row (`drink`, `calm`) since the prompt became one for the fight.
+-- OwnBuffs.lua and Racials.lua theirs, and the same code builds them all.
 --
 -- One row:
 --   key        the profile field moments.<key> and the options key's suffix
@@ -27,10 +26,6 @@
 --              cooldown alone: a spell whose only wait is the global cooldown counts as ready)
 --              (Blink, Counterspell, Ice Block, Cold Snap: the need passes fast)
 --   peace      works out of a fight too
---   calm       the reverse: out of a fight only (the driver hides it at the
---              pull and the pull clears its macro)
---   drink      the client's "Drink" spell id: its name is how a drink item, a
---              drink cast and the Drink aura are recognised (the drink row)
 --   forms      not while shapeshifted (a druid, a shaman's Ghost Wolf)
 --   blind      "weak" or "dark": what a needed value the game hides and no call
 --              takes does to the button (default dark). Never "weak" on a row
@@ -383,11 +378,6 @@ local flavour = ns.Flavour and ns.Flavour.flavour
 ns.MOMENTS = SETS[flavour] or {}
 -- This client's racial rows, for Racials.lua to put on every class's list.
 ns.MOMENT_RACIALS = RACIALS[SETS[flavour] or false] or {}
--- The spells of this client with a cast bar that burn (4) or freeze (16), or
--- both (20): CastSchools.lua, generated from the client's own spell data. The
--- wards read it (Modules/Combat/MomentsSense.lua); the other clients' tables are let go.
-ns.CAST_SCHOOLS = (ns.CAST_SCHOOLS_BY_CLIENT or {})[flavour] or {}
-ns.CAST_SCHOOLS_BY_CLIENT = nil
 -- The sets, for ActionsData.lua to add each client's generated rows to; it lets
 -- the other clients' go.
 ns.MOMENT_SETS = SETS

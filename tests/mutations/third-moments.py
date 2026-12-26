@@ -45,8 +45,8 @@ mutate("Modules/Achievements/Banner.lua",
 
 # ------------------------------------------------ Slow Fall and the row's order
 mutate(MOMENTS,
-       "\t\t\tand (slot.row.peace == true or (Sense.fighting",
-       "\t\t\tand ((Sense.fighting",
+       "\t\t\tand (slot.row.peace == true or Sense.fighting) then",
+       "\t\t\tand Sense.fighting then",
        "third-moments: Slow Fall is not drawn out of a fight, and its cover takes the clicks",
        expect=N + "Slow Fall shows while you fall out of a fight, and takes the click", script=S)
 ROW = N + "a ward and Slow Fall come before the reminder of your own buff"

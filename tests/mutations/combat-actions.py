@@ -72,8 +72,8 @@ mutate("Modules/Combat/Moments.lua",
 # A secure frame hung under a piece of the card Lua paints in a fight (1.16.1's
 # route gate did this): the client counts the piece as protected and refuses it.
 mutate("Modules/Combat/Moments.lua",
-       'local hint = CreateFrame("Frame", nil, face)',
-       'local hint = CreateFrame("Button", nil, face, "SecureActionButtonTemplate")',
+       'local mark = CreateFrame("Frame", nil, face)',
+       'local mark = CreateFrame("Button", nil, face, "SecureActionButtonTemplate")',
        "combat actions: a piece of the card Lua paints in a fight holds a secure frame",
        expect=N + "a fight's repaints touch no frame the client counts as protected", script=S)
 
@@ -230,7 +230,7 @@ mutate("Modules/Combat/Moments.lua",
 # A learned spell's icon is found by its name as well (Widgets.lua,
 # W.SpellIcon); a mana gem, no spell, has only this.
 mutate("Modules/Combat/Options.lua",
-       "\t\t\t\timage = function() return ns.Moments.IconOf(row.key) end,\n",
+       "\t\t\timage = function() return ns.Moments.IconOf(row.key) end,\n",
        "",
        "combat actions: a combat action's switch has no spell icon",
        expect=N + "a combat action's switch wears its spell's icon", script=S)

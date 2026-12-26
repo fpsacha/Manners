@@ -219,15 +219,9 @@ do
 				if math.abs(-tl[4] - 0.1171 * side) > 0.01 then fail(scenario, what .. " is not placed on the inner square at size " .. size) end
 			end
 			span(a.card.shot, "the frame")
-			span(a.hintCard.shot, "the hint frame")
 			span(a.hover, "the hover")
 			span(a.flare, "the flare")
 			if not (a.cardH == h and a.button:GetHeight() == h) then fail(scenario, "the card is not " .. h .. " high at size " .. size) end
-			local k = h / 50
-			local r1, r2 = a.ring.points[1], a.ring.points[2]
-			if not (r1 and r2 and math.abs(r2[4] - (h + 3 * k)) < 0.01 and math.abs(r1[4] + 3 * k) < 0.01) then
-				fail(scenario, "the ring does not follow the square at card size " .. size)
-			end
 		end
 		Mock.reset()
 	end

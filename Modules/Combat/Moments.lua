@@ -17,16 +17,13 @@
 --            alpha is never changed. Place sizes it to the card and sets its point.
 --   face     a plain frame over it, alpha 0 at rest. Lua fades it (0.2 s), or sets
 --            it at once for a fast row: the plain gate, never handed a hidden value.
---   hint     on face, dim, under inner: Lua's dim card, the picture, icon and name
---            for the first of two clicks, the icon alone for the drink out of a
---            fight while only the game knows, so an armed button is never invisible.
 --   inner    on face. THE GAME paints its alpha from a hidden value
 --            (SetAlphaFromBoolean, a curve evaluated by UnitHealthPercent): where
 --            the client hides a value from Lua in a fight the button still lights
 --            from it. The card, the flare, the hover and the key are regions of
 --            inner, so what shows is face x inner.
---   mark     on face above inner, Lua's own: the ring of the first of two clicks
---            and the PREVIEW tag, which the game never paints away.
+--   mark     on face above inner, Lua's own: the PREVIEW tag, which the game never
+--            paints away.
 --   cover    an unprotected, mouse-enabled frame over the button. While the
 --            button is dark it swallows the click, so a click casts only while
 --            the button is lit. A frame that is not protected can be shown and
@@ -41,14 +38,6 @@
 -- protected button over another in a fight (SetFrameLevel, patch 11.1.7), so a
 -- shared spot only ever clicks what was on top at the pull. A secure action,
 -- point, size, level or mouse setting never changes in a fight.
---
--- THE DRINK is the one row that works out of a fight only (row.calm): lit while
--- your mana is under Mana below, you stand still and a drink is in your bags. The
--- driver hides it at the pull and the pull clears its macro, so a press in a
--- fight does nothing; out of a fight Lua writes its macro whenever the bags change
--- and shows and hides the button itself. Where the game alone knows the mana
--- (Forever hides it even out of a fight) one click casts, and a dim icon from
--- Lua shows that a button sits there.
 --
 -- The normal prompt binding retains its normal buffing job. The combat prompt is
 -- deliberately clicked, and no learned action adds a binding to Key Bindings.
@@ -91,7 +80,7 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 -- so it has no button, no switch and no binding name of a spell (a class's new
 -- row stays out of sight until its signals are written).
 local BUILT = { counterspell = true, iceblock = true, blink = true, evocation = true, managem = true,
-	slowfall = true, coldsnap = true, spellsteal = true, fireward = true, frostward = true, drink = true,
+	slowfall = true, coldsnap = true, spellsteal = true, fireward = true, frostward = true,
 	purge = true, dispel = true, tranq = true, shieldslam = true }
 for key in pairs(ns.MOMENT_DEFAULTS) do BUILT[key] = true end
 
@@ -289,18 +278,6 @@ function Moments.Learn()
 				out.byKey[row.key] = entry
 				out.n = out.n + 1
 			end
-		elseif BUILT[row.key] and row.drink and not out.byKey[row.key] then
-			-- The drink: named by the client's own "Drink" spell. No `items`, no id
-			-- (the gem's paths and the spell lookup key on those).
-			local name = ns.SpellNameFor(row.drink)
-			if type(name) == "string" and name ~= "" then
-				local icon = ns.safecall(C_Spell and C_Spell.GetSpellTexture, row.drink)
-					or ns.safecall(_G.GetSpellTexture, row.drink) or "Interface\\Icons\\INV_Drink_07"
-				local entry = { row = row, id = nil, name = name, icon = icon }
-				out.list[#out.list + 1] = entry
-				out.byKey[row.key] = entry
-				out.n = out.n + 1
-			end
 		elseif BUILT[row.key] and row.ranks and not out.byKey[row.key]
 			and (row.race == nil or row.race == race)
 			and (not row.watch or WatchKnown(row)) then
@@ -434,20 +411,6 @@ local function SetIcon(slot, texture)
 	Card.SetIcon(slot, texture)
 end
 
--- The dim card: the whole of it for the first of two clicks, the icon alone for a
--- calm button the game paints, and nothing otherwise.
-local function PaintHint(slot)
-	local mode
-	if slot.state == "game" then
-		if slot.openUntil ~= nil then
-			mode = "full"
-		elseif slot.row.calm == true then
-			mode = "icon"
-		end
-	end
-	Card.Hint(slot, mode)
-end
-
 local function FadeTo(slot, to)
 	local from = slot.face:GetAlpha()
 	if from == to then
@@ -500,11 +463,8 @@ local function Apply(slot, state)
 	local was = slot.state
 	if state == "dark" then
 		slot.state = "dark"
-		slot.openUntil, slot.openFrom = nil, nil
 		slot.cover:SetShown(CoverWanted(slot, now))
 		GlowOn(slot, false)
-		slot.ring:Hide()
-		Card.Hint(slot, nil)
 		if was == "game" then
 			-- Lua does not know whether anything was visible: nothing may linger.
 			slot.face:SetAlpha(0)
@@ -517,7 +477,6 @@ local function Apply(slot, state)
 	if state == "lit" then
 		slot.inner:SetAlpha(1)
 		slot.state = "lit"
-		Card.Hint(slot, nil)
 		Appear(slot)
 		GlowOn(slot, true)
 		slot.cover:SetShown(CoverWanted(slot, now))
@@ -533,7 +492,6 @@ local function Apply(slot, state)
 	slot.state = "game"
 	Appear(slot)
 	GlowOn(slot, true)
-	PaintHint(slot)
 	slot.cover:SetShown(CoverWanted(slot, now))
 end
 
@@ -558,8 +516,7 @@ Moments.OverPrompt = OverPrompt
 
 -- The buff prompt keeps its place while it offers somebody a buff, over a card
 -- only the game can see (Lua cannot tell whether it shows, and an invisible card
--- on top would take the click meant for the buff) and over the drink out of a
--- fight. A card Lua knows is needed in a fight still takes the top.
+-- on top would take the click meant for the buff). A card Lua knows is needed in a fight still takes the top.
 local function GivesWay(slot, busy)
 	if not busy then return false end
 	if Sense.fighting and slot.state ~= "game" then return false end
@@ -585,8 +542,7 @@ local function Route()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed and slot.state ~= "dark"
-			and (slot.row.peace == true or (Sense.fighting and slot.row.calm ~= true)
-				or (not Sense.fighting and slot.row.calm == true)) then
+			and (slot.row.peace == true or Sense.fighting) then
 			if GivesWay(slot, busy) then
 				yielded = true
 			else
@@ -617,7 +573,6 @@ local function Route()
 				slot.face:SetAlpha(0)
 				slot.fading = false
 				GlowOn(slot, false)
-				slot.ring:Hide()
 			end
 		end
 	end
@@ -816,14 +771,6 @@ local function PreClick(slot, mouse)
 		slot.leakTotal = (slot.leakTotal or 0) + 1
 		Trail(slot, "the cover let a click through", true)
 	end
-	-- One press of a drink is one press: the opening the first of two clicks made
-	-- ends here and the cover goes back, so a third click inside the window cannot drink again.
-	if slot.row.calm then
-		slot.openUntil = nil
-		slot.ring:Hide()
-		PaintHint(slot)
-		slot.cover:SetShown(CoverWanted(slot, now))
-	end
 	if state == "lit" then
 		tally.pressedLit = tally.pressedLit + 1
 		Trail(slot, "pressed: lit", true)
@@ -863,9 +810,7 @@ local function OnEnter(slot, self)
 			break
 		end
 	end
-	if slot.row.drink and slot.drinkPick and type(tip.SetItemByID) == "function" then
-		tip:SetItemByID(slot.drinkPick)
-	elseif slot.id and type(tip.SetSpellByID) == "function" then
+	if slot.id and type(tip.SetSpellByID) == "function" then
 		tip:SetSpellByID(slot.id)
 	elseif held and type(tip.SetItemByID) == "function" then
 		tip:SetItemByID(held)
@@ -891,15 +836,14 @@ local function OnLeave(slot)
 end
 
 -- Runs in the restricted environment: every armed button shown for the fight,
--- hidden after, except a button that keeps its own show out of a fight. A calm
--- button (the drink) is hidden for the fight too.
+-- hidden after, except a button that keeps its own show out of a fight.
 local SNIPPET = [=[
 	for i = 1, 64 do
 		local b = self:GetFrameRef("m" .. i)
 		if b then
 			local on = self:GetAttribute("manners-on-" .. i)
 			if newstate == "fight" then
-				if on and not self:GetAttribute("manners-calm-" .. i) then b:Show(true) else b:Hide(true) end
+				if on then b:Show(true) else b:Hide(true) end
 			elseif not (on and self:GetAttribute("manners-keep-" .. i)) then
 				b:Hide(true)
 			end
@@ -933,11 +877,6 @@ local function Create(n)
 	face:SetFrameLevel(level + 1)
 	face:SetAlpha(0)
 	-- Under inner: the dim card Lua shows where the game has painted inner away.
-	local hint = CreateFrame("Frame", nil, face)
-	hint:SetAllPoints(face)
-	hint:SetFrameLevel(level + 2)
-	hint:SetAlpha(0.4)
-	hint:Hide()
 	local inner = CreateFrame("Frame", nil, face)
 	inner:SetAllPoints(face)
 	inner:SetFrameLevel(level + 3)
@@ -962,7 +901,7 @@ local function Create(n)
 	button:SetScript("OnEnter", function(self) OnEnter(slot, self) end)
 	button:SetScript("OnLeave", function() OnLeave(slot) end)
 	button:Hide()
-	slot.button, slot.face, slot.hint, slot.inner, slot.mark, slot.cover = button, face, hint, inner, mark, cover
+	slot.button, slot.face, slot.inner, slot.mark, slot.cover = button, face, inner, mark, cover
 	-- The buff prompt coming and going out of a fight decides whether a card gives
 	-- way to it (Route); a hook on its scripts, so the prompt's code is untouched.
 	if not Moments.promptHooked and R.button and type(R.button.HookScript) == "function" then
@@ -1016,13 +955,6 @@ end
 -- asking for a target, and no /cleartarget, which would drop a friend for good.
 local function MacroFor(slot)
 	local row = slot.row
-	-- The drink: one line (two would drink twice), the best drink in the bags,
-	-- no conditional. Written out of a fight, so it is rewritten whenever the
-	-- bags change.
-	if row.drink then
-		if not slot.drinkPick then return nil end
-		return "/use item:" .. slot.drinkPick
-	end
 	if row.items then
 		local lines, counts = {}, slot.count or {}
 		for _, id in ipairs(row.items) do
@@ -1120,7 +1052,6 @@ local function Levels(slot, level)
 	if slot.button:GetFrameLevel() == level and slot.routeLevel == level then return end
 	slot.button:SetFrameLevel(level)
 	slot.face:SetFrameLevel(level + 1)
-	slot.hint:SetFrameLevel(level + 2)
 	slot.inner:SetFrameLevel(level + 3)
 	slot.mark:SetFrameLevel(level + 4)
 	slot.cover:SetFrameLevel(level + 10)
@@ -1153,7 +1084,7 @@ Priority = function(slot)
 	if category == "enemy_dispel" or needs.removable or needs.stealable then return 5 end
 	if category == "self_resource" or needs.lowmana or needs.lowpower or needs.itemready then return 6 end
 	if category == "self_buff" then return 7 end
-	return row and row.calm == true and 90 or 50
+	return 50
 end
 
 -- A card is the normal prompt's size at 100%, each in its own place (Place).
@@ -1701,7 +1632,6 @@ local function SetRegistered(on)
 	local wantOwn = false
 	local wantControl = false
 	local wantMove = false
-	local wantStill, wantCalm, wantCalmMana = false, false, false
 	local wantOwnAura = false
 	for n = 1, MAX do
 		local slot = slots[n]
@@ -1711,21 +1641,9 @@ local function SetRegistered(on)
 			if slot.needs.falling then wantMove = true end
 			-- An own buff kept by its record is read again when your auras change.
 			if (slot.needs.owngone or slot.needs.packup) and slot.ownRoute == "watch" then wantOwnAura = true end
-			if slot.row.calm then
-				-- The drink hears the bags always; the mana, movement and death events only
-				-- while a drink is in the bags (with none it is dark whatever they say).
-				wantCalm = true
-				if slot.drinkPick then
-					wantCalmMana = true
-					if slot.needs.still then wantStill = true end
-				end
-			end
 		end
 	end
-	-- The fall watch is for a fall alone; the movement events also serve the drink.
-	local wantFall = wantMove
-	wantMove = wantMove or wantStill
-	if wantFall then
+	if wantMove then
 		if not watch then
 			watch = CreateFrame("Frame")
 			watch:Hide()
@@ -1779,24 +1697,11 @@ local function SetRegistered(on)
 	end
 	-- The out-of-a-fight set: never in a fight (the pull drops it).
 	local peace = not Sense.fighting
-	PeaceSet("BAG_UPDATE_DELAYED", wantCalm and peace)
-	local mana = wantCalmMana and peace
-	PeaceSet("UNIT_POWER_UPDATE", mana, "player")
-	PeaceSet("UNIT_MAXPOWER", mana, "player")
-	PeaceSet("PLAYER_DEAD", mana)
 	PeaceSet("UNIT_AURA", wantOwnAura and peace, "player")
-	-- The pick's own inputs: your level and being alive (an item the game calls
-	-- unusable while you are dead). Heard with no pick too, so a level-up or a
-	-- rising lights a drink the bags already hold.
-	local pickInputs = wantCalm and peace
-	PeaceSet("PLAYER_ALIVE", pickInputs)
-	PeaceSet("PLAYER_UNGHOST", pickInputs)
-	PeaceSet("PLAYER_LEVEL_UP", pickInputs)
 end
 
--- The out-of-a-fight pass, coalesced like the fight's flush: the bags recounted
--- if a bag event came (a new pick re-arms the macro, the icon and the events),
--- then every calm button judged. Never in a fight, never under the lockdown.
+-- The out-of-a-fight pass, coalesced like the fight's flush: an own buff kept by its
+-- record is read again. Never in a fight, never under the lockdown.
 local function PeaceFlush()
 	peaceDue = false
 	if Sense.fighting or InCombatLockdown() or previewing then return end
@@ -1806,17 +1711,6 @@ local function PeaceFlush()
 		if slot and slot.armed and slot.ownDirty then
 			slot.ownDirty = false
 			Sense.OwnWatch(slot, now)
-		end
-		if slot and slot.armed and slot.row.calm then
-			if slot.bagsDirty then
-				slot.bagsDirty = false
-				if Sense.CountDrinks(slot) then
-					Arm(slot)
-					if slot.drinkIcon then SetIcon(slot, slot.drinkIcon) end
-					SetRegistered()
-				end
-			end
-			Judge(slot, now)
 		end
 	end
 	Route()
@@ -1874,8 +1768,6 @@ function Moments:Refresh(keepLit)
 			if switches[entry.row.key] == true then
 				wanted[entry.row.slot] = entry
 				if not slots[entry.row.slot] then Create(entry.row.slot) end
-				-- The wards' route to a cast's school is tried once, with the first ward.
-				if entry.row.school and not Sense.castRoute.probed then Sense.ProbeSchool() end
 			end
 		end
 	end
@@ -1906,24 +1798,18 @@ function Moments:Refresh(keepLit)
 				ReadKey(slot)
 				SetMouse(slot)
 				if entry.row.items then Sense.CountItems(slot) end
-				if entry.row.drink then
-					Sense.CountDrinks(slot)
-					if slot.drinkIcon then SetIcon(slot, slot.drinkIcon) end
-				end
 				Arm(slot)
 				Seed(slot, now)
 				if header then
 					header:SetFrameRef("m" .. n, slot.button)
 					header:SetAttribute("manners-on-" .. n, true)
 					header:SetAttribute("manners-keep-" .. n, entry.row.peace == true)
-					header:SetAttribute("manners-calm-" .. n, entry.row.calm == true)
 				end
 			else
 				slot.armed = false
 				Disarm(slot)
 				if header then
 					header:SetAttribute("manners-on-" .. n, false)
-					header:SetAttribute("manners-calm-" .. n, false)
 				end
 				if slot.button:IsShown() then slot.button:Hide() end
 			end
@@ -1979,10 +1865,8 @@ function Moments:Refresh(keepLit)
 			if not stays then
 				slot.state, slot.why = "dark", (slot.row and slot.row.peace == true) and "no need yet" or "not in a fight"
 				slot.face:SetAlpha(0)
-				slot.fading, slot.fadeTo, slot.openUntil = false, 0, nil
+				slot.fading, slot.fadeTo = false, 0
 				slot.cover:Hide()
-				slot.ring:Hide()
-				Card.Hint(slot, nil)
 				Card.Tag(slot, false)
 				slot.hover:Hide()
 				GlowOn(slot, false)
@@ -1995,14 +1879,6 @@ function Moments:Refresh(keepLit)
 	SetRegistered()
 	Route()
 	settledEnabled, settledCaps, dirtyRefresh = on, mine, false
-	-- A drink lights at once after a fight, a reload or a change in the options,
-	-- without waiting for a mana tick.
-	for n = 1, MAX do
-		if slots[n] and slots[n].armed and slots[n].row.calm then
-			SchedulePeace()
-			break
-		end
-	end
 end
 
 -- Whether the cards still have the size and the look they were placed with.
@@ -2074,12 +1950,11 @@ local function Say(text)
 	if ns.addon and ns.addon.Print then ns.addon:Print(text) end
 end
 
--- The armed slots, calm ones (the drink) or fight ones.
-local function ArmedGroup(calm)
+-- The armed slots.
+local function Armed()
 	local out = {}
 	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.armed and (slot.row.calm == true) == calm then out[#out + 1] = slot end
+		if slots[n] and slots[n].armed then out[#out + 1] = slots[n] end
 	end
 	return out
 end
@@ -2139,7 +2014,7 @@ end
 local function EndPreview()
 	if not previewing then return end
 	ClosePreview()
-	-- Every macro armed again, every card dark and out of sight, the drink judged.
+	-- Every macro armed again, every card dark and out of sight.
 	Moments:Refresh()
 	if ns.RefreshOptionsDisplay then ns.Guard("options repaint", ns.RefreshOptionsDisplay) end
 end
@@ -2164,8 +2039,8 @@ function Moments.Preview(quiet, move)
 	end
 	if previewing then ClosePreview() end
 	if Moments:Wanted() then Moments:Refresh() end
-	local fightCards, calmCards = ArmedGroup(false), ArmedGroup(true)
-	if #fightCards + #calmCards == 0 then
+	local cards = Armed()
+	if #cards == 0 then
 		if not quiet then Say(L["No combat actions are enabled for this character."]) end
 		return false
 	end
@@ -2185,7 +2060,7 @@ function Moments.Preview(quiet, move)
 		end
 	end
 	Place(Profile().prompt)
-	PreviewShow(#fightCards > 0 and fightCards or calmCards)
+	PreviewShow(cards)
 	if ns.RefreshOptionsDisplay then ns.Guard("options repaint", ns.RefreshOptionsDisplay) end
 	local timer = _G.C_Timer
 	if type(timer) ~= "table" or type(timer.After) ~= "function" then return true end
@@ -2275,8 +2150,7 @@ local function RegisterFight()
 	end
 	for n = 1, MAX do
 		local slot = slots[n]
-		-- A calm button (the drink) is dark in a fight and wants nothing from it.
-		if slot and slot.armed and not slot.row.calm then
+		if slot and slot.armed then
 			local needs = slot.needs
 			if needs.casting or needs.interruptible then
 				for _, name in ipairs(TARGET_CAST) do Register(name, "target") end
@@ -2298,7 +2172,7 @@ local function RegisterFight()
 			if needs.ready or needs.itemready then Register("SPELL_UPDATE_COOLDOWN") end
 			if needs.itemready then Register("BAG_UPDATE_DELAYED") end
 			if needs.schoolhit then Register("UNIT_COMBAT", "player") end
-			-- A ward lights on the target's cast too, once the fight has shown its school.
+			-- A ward lights on the target's cast too, once the fight has shown its school (Sense.schoolhit).
 			if needs.schoolhit then
 				for _, name in ipairs(TARGET_CAST) do Register(name, "target") end
 			end
@@ -2343,8 +2217,6 @@ function Moments:Take()
 			end
 			-- An own buff kept by its record is read one last time, before the lockdown.
 			if slot.ownRoute == "watch" then Sense.OwnWatch(slot, GetTime()) end
-			-- A calm button has no macro in a fight, so a key bound to it does nothing.
-			if slot.row.calm then Disarm(slot) end
 		end
 	end
 end
@@ -2365,10 +2237,8 @@ local function Pull()
 			slot.tally = NewTally()
 			slot.trailAt, slot.trailCount, slot.heldCount = nil, 0, 0
 			slot.onGCD, slot.flip, slot.castOn, slot.castInfo = nil, nil, nil, nil
-			slot.state, slot.why, slot.openUntil, slot.heldWhy = "dark", nil, nil, nil
+			slot.state, slot.why, slot.heldWhy = "dark", nil, nil
 			slot.rang = nil
-			slot.ring:Hide()
-			Card.Hint(slot, nil)
 			Seed(slot, now)
 			slot.cover:SetShown(slot.mouseOn == true)
 		end
@@ -2413,9 +2283,6 @@ function Moments:Release()
 		if slot then
 			lastFight[n] = { key = slot.row and slot.row.key, tally = slot.tally, why = slot.why, state = slot.state, armed = slot.armed }
 			slot.cover:Hide()
-			slot.ring:Hide()
-			Card.Hint(slot, nil)
-			slot.openUntil = nil
 			if slot.armed and slot.row.peace == true and slot.state == "lit" then
 				-- A fight ending mid-fall: the button stays up until a read says you landed.
 				keepLit = true
@@ -2545,21 +2412,6 @@ local function OwnCast(spellId, cast)
 		Judge(slot, now)
 		Route()
 	end
-	-- A drink's own clock begins with a cast of the drink spell, or with any cast
-	-- inside the window of a press (which also covers a "Refreshment").
-	for n = 1, MAX do
-		local calm = slots[n]
-		if calm and calm.armed and calm.row.drink then
-			local went = Went(calm)
-			if went or Sense.DrinkSpell(calm, id) then
-				-- The clock begins; the aura of this drink is not yet seen, and its
-				-- spell is read by id too (a conjured refreshment is no "Drink").
-				calm.castAt, calm.drinkCast, calm.auraSeen = now, id, nil
-			end
-		end
-	end
-	-- Mounting and shapeshifting are own casts too: the calm buttons look again.
-	if not Sense.fighting then JudgeAll("calm") end
 end
 
 function Moments.OnEvent(event, unit, a, b, c, d)
@@ -2580,17 +2432,11 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 	if event == "UNIT_SPELLCAST_SENT" then return Sense.LockSent(plain(a), plain(b), plain(c)) end
 	if event == "PLAYER_STARTED_MOVING" then
 		Sense.moving = true
-		-- Moving stands you up: a drink's own clock ends.
-		for n = 1, MAX do
-			local slot = slots[n]
-			if slot and slot.armed and slot.row.calm then slot.castAt = nil end
-		end
-		JudgeAll("still")
 		return WatchShow(GetTime())
 	elseif event == "PLAYER_STOPPED_MOVING" then
 		Sense.moving = false
 		watchHold = GetTime() + WATCH_HOLD
-		return JudgeAll("still")
+		return
 	end
 	if event == "PLAYER_CONTROL_LOST" then
 		Sense.lostAt = GetTime()
@@ -2602,30 +2448,7 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		return Schedule()
 	end
 	if not Sense.fighting then
-		-- Out of a fight: the calm buttons' events, each only a nudge to the flush.
-		if event == "BAG_UPDATE_DELAYED" then
-			for n = 1, MAX do
-				local slot = slots[n]
-				if slot and slot.armed and slot.row.calm then slot.bagsDirty = true end
-			end
-			return SchedulePeace()
-		end
-		if event == "UNIT_POWER_UPDATE" then
-			local kind = plain(a)
-			if type(kind) == "string" and kind ~= "MANA" then return end
-			return SchedulePeace()
-		end
-		if event == "PLAYER_LEVEL_UP" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
-			-- Level and life are inputs of the pick: the bags are counted again.
-			for n = 1, MAX do
-				local slot = slots[n]
-				if slot and slot.armed and slot.row.calm then slot.bagsDirty = true end
-			end
-			return SchedulePeace()
-		end
-		if event == "UNIT_MAXPOWER" or event == "PLAYER_DEAD" then
-			return SchedulePeace()
-		end
+		-- Out of a fight: your own auras, a nudge to the flush.
 		if event == "UNIT_AURA" then
 			for n = 1, MAX do
 				local slot = slots[n]
@@ -2752,14 +2575,6 @@ end
 -- for the fight summary, the mark, /manners debug and the self-test
 ---------------------------------------------------------------------------
 
-local function Armed()
-	local out = {}
-	for n = 1, MAX do
-		if slots[n] and slots[n].armed then out[#out + 1] = slots[n] end
-	end
-	return out
-end
-
 local function TallyWords(slot, tally)
 	if tally.lit + tally.game + tally.pressedLit + tally.pressedGame + tally.pressedDark + tally.cover == 0 then
 		return ("%s dark (%s)"):format(slot.row.key, tostring(slot.why or "no need"))
@@ -2774,11 +2589,7 @@ function Moments.FightWords()
 	local armed = Armed()
 	if #armed == 0 then return nil end
 	local parts = {}
-	-- A calm button is dark in every fight: it would only say so.
-	for _, slot in ipairs(armed) do
-		if not slot.row.calm then parts[#parts + 1] = TallyWords(slot, slot.tally) end
-	end
-	if #parts == 0 then return nil end
+	for _, slot in ipairs(armed) do parts[#parts + 1] = TallyWords(slot, slot.tally) end
 	return table.concat(parts, "; ")
 end
 
@@ -2836,9 +2647,6 @@ function ns.MomentLines()
 				tostring(placed and placed.n or 0), tostring(placed and placed.cols or 0), tostring(lookKey or "none"),
 				tostring(picture or "none"), Sense.GcdWord())
 	end
-	-- The wards' route to the school of a cast (Sense.CastSchool).
-	local route, routeWhy = Sense.SchoolRoute()
-	out[#out + 1] = ("moments: cast school: %s (%s)"):format(route, routeWhy)
 	local known = 0
 	for _ in pairs(ns.UNINTERRUPTIBLE or {}) do known = known + 1 end
 	out[#out + 1] = ("moments: uninterruptible casts known: %d by spell id, %s by name; last cast read by %s")
@@ -2857,10 +2665,6 @@ function ns.MomentLines()
 			if armed then armed = tostring(armed):gsub("^/target [^\n]*", "/target <you>") end
 			local what = entry.id and "spell" or "items"
 			local ident = tostring(entry.id or table.concat(row.items or {}, "/"))
-			if row.drink then
-				what = "drink"
-				ident = slot and slot.drinkPick and ("item:" .. slot.drinkPick) or "no drink in your bags"
-			end
 			local shape = slot and slot.armed and slot.shape and (" [" .. slot.shape .. "]") or ""
 			out[#out + 1] = ("moment %s: %s %s %s, learned yes, switch %s, %s, key %s, slot %d, %s, now %s; last fight lit %d, game %d, pressed %d, out %d, silent %d"):format(
 				row.key, what, ident, tostring(entry.name),
@@ -2909,10 +2713,6 @@ function Moments.SelfRows()
 			text, warn = "switched on, but the button was never made", true
 		elseif slot.tooLong then
 			text, warn = "the armed macro does not fit in 255 characters", true
-		elseif row.drink and not slot.armedMacro and not slot.drinkPick then
-			text = "switched on; no drink in your bags"
-		elseif row.drink and not slot.armedMacro and (Sense.fighting or InCombatLockdown()) then
-			text = "switched on; a fight clears its macro until the fight ends"
 		elseif not slot.armedMacro then
 			text, warn = "the button has no macro armed", true
 		else
@@ -2947,8 +2747,8 @@ function Moments:Look(n)
 	local slot = slots[n]
 	if not slot then return nil end
 	return { icon = slot.card.icon, glow = slot.flare, key = slot.keyText, face = slot.face, inner = slot.inner,
-		ring = slot.ring, hint = slot.hint, alpha = slot.fadeTo, fader = fader, card = slot.card,
-		hintCard = slot.hintCard, flare = slot.flare, tag = slot.tag, mark = slot.mark, hover = slot.hover,
+		alpha = slot.fadeTo, fader = fader, card = slot.card,
+		flare = slot.flare, tag = slot.tag, mark = slot.mark, hover = slot.hover,
 		reason = slot.card.lines.reason, name = slot.card.lines.name, w = slot.cardW, h = slot.cardH,
 		neon = slot.card.shot, neonPulse = slot.neonPulse }
 end

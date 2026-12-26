@@ -154,7 +154,7 @@ end
 local function KindIcon(key)
 	return function()
 		for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
-			if not row.calm and (GROUPS[ActionGroup(row)] or GROUPS.other).key == key and ns.Moments.Has(row.key) then
+			if (GROUPS[ActionGroup(row)] or GROUPS.other).key == key and ns.Moments.Has(row.key) then
 				return ns.plain(ns.Moments.IconOf(row.key)) or SECTION_ICONS[key]
 			end
 		end
@@ -314,7 +314,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	local function Learned()
 		local out = {}
 		for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do
-			if not row.calm and ns.Moments.Has(row.key) then out[#out + 1] = row end
+			if ns.Moments.Has(row.key) then out[#out + 1] = row end
 		end
 		return out
 	end
@@ -654,88 +654,86 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	local grouped = {}
 	local simple = ns.WindowLayout and ns.WindowLayout.simple
 	for _, row in ipairs(rows) do
-		if not row.calm then
-			local suffix = row.key:sub(1, 1):upper() .. row.key:sub(2)
-			-- The window's paths are tab.key with letters, digits and _ only.
-			local toggle = "moment" .. suffix:gsub("[^%w_]", "_")
-			local category = ActionGroup(row)
-			local path = "appearance." .. toggle
-			local definition = GROUPS[category] or GROUPS.other
-			grouped[definition.key] = grouped[definition.key] or { definition = definition, items = {} }
-			grouped[definition.key].items[#grouped[definition.key].items + 1] = path
-			-- In the simple view too, or a new player could turn on all of them or none.
-			if simple and type(simple.items) == "table" then simple.items[path] = true end
-			-- Found by its old box's name too, and by a shared line's while that line
-			-- waits for an action that reads it: turning this one on brings it up.
-			if ns.WindowLayout and type(ns.WindowLayout.keywords) == "table" and not row.packWarn then
-				ns.WindowLayout.keywords[path] = function()
-					local words = { OLD_BOXES[category] }
-					if ReadsShared(row, "health") and not Needs("health") then words[#words + 1] = L["Health below"] end
-					if ReadsShared(row, "resource") and not Needs("resource") then words[#words + 1] = L["Resource below"] end
-					return table.concat(words, " ")
-				end
+		local suffix = row.key:sub(1, 1):upper() .. row.key:sub(2)
+		-- The window's paths are tab.key with letters, digits and _ only.
+		local toggle = "moment" .. suffix:gsub("[^%w_]", "_")
+		local category = ActionGroup(row)
+		local path = "appearance." .. toggle
+		local definition = GROUPS[category] or GROUPS.other
+		grouped[definition.key] = grouped[definition.key] or { definition = definition, items = {} }
+		grouped[definition.key].items[#grouped[definition.key].items + 1] = path
+		-- In the simple view too, or a new player could turn on all of them or none.
+		if simple and type(simple.items) == "table" then simple.items[path] = true end
+		-- Found by its old box's name too, and by a shared line's while that line
+		-- waits for an action that reads it: turning this one on brings it up.
+		if ns.WindowLayout and type(ns.WindowLayout.keywords) == "table" and not row.packWarn then
+			ns.WindowLayout.keywords[path] = function()
+				local words = { OLD_BOXES[category] }
+				if ReadsShared(row, "health") and not Needs("health") then words[#words + 1] = L["Health below"] end
+				if ReadsShared(row, "resource") and not Needs("resource") then words[#words + 1] = L["Resource below"] end
+				return table.concat(words, " ")
 			end
-			args[toggle] = {
-				type = "toggle",
-				name = function()
-					if row.packWarn then
-						return L["Warn me while my %s is on"]:format(ns.SpellNameFor(13159) or row.key)
-					end
-					return ns.Moments.NameOf(row.key) or row.key
-				end,
-				image = function() return ns.Moments.IconOf(row.key) end,
-				desc = function() return ActionDescription(row) .. "\n\n" .. L["Click the card to cast it."] end,
-				order = 32.55 + (row.slot or 0) * .001,
+		end
+		args[toggle] = {
+			type = "toggle",
+			name = function()
+				if row.packWarn then
+					return L["Warn me while my %s is on"]:format(ns.SpellNameFor(13159) or row.key)
+				end
+				return ns.Moments.NameOf(row.key) or row.key
+			end,
+			image = function() return ns.Moments.IconOf(row.key) end,
+			desc = function() return ActionDescription(row) .. "\n\n" .. L["Click the card to cast it."] end,
+			order = 32.55 + (row.slot or 0) * .001,
+			width = "full",
+			hidden = function() return Off() or not ns.Moments.Has(row.key) end,
+			get = function() return ns.db.profile.moments[row.key] == true end,
+			set = function(_, value)
+				ns.db.profile.moments[row.key] = value == true
+				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
+			end,
+		}
+		if OwnHealth.Reads(row) then
+			OwnHealth.paths[#OwnHealth.paths + 1] = path .. "Health"
+			args[toggle .. "Health"] = {
+				type = "select",
+				name = function() return ns.Moments.NameOf(row.key) or row.key end,
+				desc = L["The action lights up below this much health: yours, or your friendly target's if it is cast on them. The first choice follows the shared setting above."],
+				values = OwnHealth.Values, sorting = OwnHealth.sorting,
+				order = 32.5012 + (row.slot or 0) * .00001,
 				width = "full",
-				hidden = function() return Off() or not ns.Moments.Has(row.key) end,
-				get = function() return ns.db.profile.moments[row.key] == true end,
+				hidden = function() return not OwnHealth.Shown(row) end,
+				get = function()
+					local own = type(ns.db.profile.moments.healthBy) == "table"
+						and tonumber(ns.db.profile.moments.healthBy[row.key])
+					return own and tostring(own) or "shared"
+				end,
 				set = function(_, value)
-					ns.db.profile.moments[row.key] = value == true
-					ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
+					local m = ns.db.profile.moments
+					if type(m.healthBy) ~= "table" then m.healthBy = {} end
+					m.healthBy[row.key] = tonumber(value)
+					ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
 				end,
 			}
-			if OwnHealth.Reads(row) then
-				OwnHealth.paths[#OwnHealth.paths + 1] = path .. "Health"
-				args[toggle .. "Health"] = {
-					type = "select",
-					name = function() return ns.Moments.NameOf(row.key) or row.key end,
-					desc = L["The action lights up below this much health: yours, or your friendly target's if it is cast on them. The first choice follows the shared setting above."],
-					values = OwnHealth.Values, sorting = OwnHealth.sorting,
-					order = 32.5012 + (row.slot or 0) * .00001,
-					width = "full",
-					hidden = function() return not OwnHealth.Shown(row) end,
-					get = function()
-						local own = type(ns.db.profile.moments.healthBy) == "table"
-							and tonumber(ns.db.profile.moments.healthBy[row.key])
-						return own and tostring(own) or "shared"
-					end,
-					set = function(_, value)
-						local m = ns.db.profile.moments
-						if type(m.healthBy) ~= "table" then m.healthBy = {} end
-						m.healthBy[row.key] = tonumber(value)
-						ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
-					end,
-				}
-			end
-			if row.manaLine then
-				OwnMana.paths[#OwnMana.paths + 1] = path .. "Mana"
-				args[toggle .. "Mana"] = {
-					type = "select",
-					name = function() return L["%s: mana below"]:format(ns.Moments.NameOf(row.key) or row.key) end,
-					desc = L["The action lights up in a fight once your mana is below this."],
-					values = OwnMana.values, sorting = OwnMana.sorting,
-					order = 32.503 + (row.slot or 0) * .00001,
-					width = "full",
-					hidden = function() return not OwnHealth.Shown(row) end,
-					get = function() return tostring(ns.Sense.ManaLine(row)) end,
-					set = function(_, value)
-						local m = ns.db.profile.moments
-						if type(m.manaBy) ~= "table" then m.manaBy = {} end
-						m.manaBy[row.key] = tonumber(value)
-						ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
-					end,
-				}
-			end
+		end
+		if row.manaLine then
+			OwnMana.paths[#OwnMana.paths + 1] = path .. "Mana"
+			args[toggle .. "Mana"] = {
+				type = "select",
+				name = function() return L["%s: mana below"]:format(ns.Moments.NameOf(row.key) or row.key) end,
+				desc = L["The action lights up in a fight once your mana is below this."],
+				values = OwnMana.values, sorting = OwnMana.sorting,
+				order = 32.503 + (row.slot or 0) * .00001,
+				width = "full",
+				hidden = function() return not OwnHealth.Shown(row) end,
+				get = function() return tostring(ns.Sense.ManaLine(row)) end,
+				set = function(_, value)
+					local m = ns.db.profile.moments
+					if type(m.manaBy) ~= "table" then m.manaBy = {} end
+					m.manaBy[row.key] = tonumber(value)
+					ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
+				end,
+			}
 		end
 	end
 

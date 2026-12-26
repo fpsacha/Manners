@@ -39,8 +39,8 @@ mutate(CARD,
        expect="combat-halo: the painted frame is the halo texture", script=S)
 
 mutate(CARD,
-       "\t\tcard.shot:SetBlendMode(\"ADD\")\n",
-       "\t\tcard.shot:SetBlendMode(\"BLEND\")\n",
+       "\tcard.shot:SetBlendMode(\"ADD\")\n",
+       "\tcard.shot:SetBlendMode(\"BLEND\")\n",
        "combat-halo: Halo's frame is not ADD blended",
        expect="combat-halo: the painted frame is the halo texture", script=S)
 
@@ -121,10 +121,4 @@ mutate(CARD,
        "\tOver(slot.flare, slot.inner, inner, side)\n",
        "\tslot.flare:SetAllPoints(slot.inner)\n",
        "combat-halo: the flare does not follow the card's size",
-       expect="combat-halo: the frame spans the square's side", script=S)
-
-mutate(CARD,
-       "\tring:SetPoint(\"BOTTOMRIGHT\", mark, \"TOPLEFT\", h + 3 * k, -h - 3 * k)\n",
-       "\tring:SetPoint(\"BOTTOMRIGHT\", mark, \"TOPLEFT\", 50 + 3 * k, -50 - 3 * k)\n",
-       "combat-halo: the ring keeps one size whatever the card's",
        expect="combat-halo: the frame spans the square's side", script=S)

@@ -937,8 +937,8 @@ end
 
 do
 	-- The combat prompt sits on Manners by default. A card only the game can see
-	-- (a hidden health) must not take the click meant for the buff prompt, nor may
-	-- the drink out of a fight; a card Lua knows is needed in a fight still wins,
+	-- (a hidden health) must not take the click meant for the buff prompt; a card Lua
+	-- knows is needed in a fight still wins,
 	-- and a combat prompt moved off the buff prompt never gives way.
 	local scenario = "combat-actions: the buff prompt keeps its clicks over a card only the game sees"
 	Mock.reset()
@@ -992,14 +992,6 @@ do
 		end
 		rect(slot.button, 80, 340, 80, 160)
 
-		ns.Sense.fighting = false
-		slot.row = setmetatable({ calm = true }, { __index = slot.row })
-		slot.state = "lit"
-		ns.Moments.Route()
-		if ns.Moments.selected == slot then fail(scenario, "the drink took the top over a buff prompt out of a fight") end
-		showing = nil
-		ns.Moments.Route()
-		if ns.Moments.selected ~= slot then fail(scenario, "the drink did not come back once the buff prompt went") end
 		ns.Prompt.Showing = was
 	end
 	Mock.reset()

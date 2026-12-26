@@ -117,7 +117,7 @@ mutate("Options/Window/WidgetsEntry.lua",
 # ------------------------------------------------ In a fight
 CHOOSE = "third-page-fight: the simple view of In a fight has a switch for each action"
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tif simple and type(simple.items) == \"table\" then simple.items[path] = true end\n",
+       "\t\tif simple and type(simple.items) == \"table\" then simple.items[path] = true end\n",
        "",
        "third-page-fight: the simple view of In a fight turns on every action or none",
        expect=CHOOSE, script=S)

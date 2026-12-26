@@ -16,14 +16,14 @@ mutate(MOM,
        expect="combat-neon: the card is a square of the slider's height", script=S)
 
 mutate(CARD,
-       "\t\tcard.shot:SetBlendMode(\"ADD\")\n",
-       "\t\tcard.shot:SetBlendMode(\"BLEND\")\n",
+       "\tcard.shot:SetBlendMode(\"ADD\")\n",
+       "\tcard.shot:SetBlendMode(\"BLEND\")\n",
        "combat-neon: the frame is not ADD blended",
        expect="combat-neon: the painted frame is the neon texture", script=S)
 
 mutate(CARD,
-       "\t\tOver(card.shot, card.anchor, inner, side)\n",
-       "\t\tcard.shot:SetAllPoints(card.anchor)\n",
+       "\tOver(card.shot, card.anchor, inner, side)\n",
+       "\tcard.shot:SetAllPoints(card.anchor)\n",
        "combat-neon: the frame stops at the square, its bloom cut",
        expect="combat-neon: the painted frame is the neon texture", script=S)
 
