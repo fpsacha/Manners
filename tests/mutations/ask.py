@@ -200,7 +200,7 @@ mutate("Ask.lua",
        expect=TALENT, script=S)
 
 mutate("Ask.lua",
-       "\t\t\t\t\tif giver == nil and not AskedByOtherPaladin(name, buff.key, now) then return nil end\n",
+       "\t\t\t\t\tif giver == nil and not AskedByOtherPaladin(name, buff.key, now, Ask.PERSON_SECONDS) then return nil end\n",
        "",
        "ask: a second blessing asked for over the one worn",
        expect=PALADIN, script=S)

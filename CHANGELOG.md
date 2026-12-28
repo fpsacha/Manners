@@ -11,26 +11,24 @@
 ### Combat cards
 - **In a fight** says which cards are for enemies (*Dispel Magic*, *Purge*, *Spellsteal*), with a button beside them to the cure for your own group.
 - *Where the words go*: right, left, above or under an icon look.
-- *Colour of the glow*: the look's own, one you pick, or by kind of action (gold to interrupt, green to heal, red to defend yourself).
+- *Colour of the glow*: the look's own, one you pick, or by kind of action (gold to interrupt, green to heal, red to defend yourself, blue to dispel).
 - *Space between the cards* sets how far apart they stand.
-- A lit card no longer shows a faint second icon over your spell's.
 - With the buff prompt near the edge of the screen, every card finds a place on it. Some could land off the screen before.
 - A card made bigger by the wheel no longer pushes another off the screen, and the row stays put when you drag the buff prompt.
-- Two cards attached to adjoining sides of the buff prompt no longer overlap.
-- *Colour of the glow*, by kind of action: a card that strips or steals a buff glows blue, as its tooltip says.
+- Two cards attached to the buff prompt no longer overlap, and a lit card shows no faint second icon.
 - A card stops shrinking with its shape kept, and *Space between the cards* shows for *All in one spot* too, once two actions are on.
 
 ### Fixes
 - *Thank them even when I can't see who it was*: with somebody targeted, the thank-you waits up to half a minute for you to let the target go. It was dropped before.
+- *Ask people for a buff I'm missing*: a blessing one paladin did not cast within half a minute is asked of the next one. Only another blessing was, for ten minutes.
 - *Add a spell or an item* sends a group buff (Gift of the Wild, Prayer of Fortitude) to its own switch, *Use group buffs*, and says when Manners casts it.
 - After a loading screen or a reload, players whose nameplates were already up are seen at once.
 - *Go back to In character* and *Clear every class's blessing* ask before they replace what you set.
 - Home's *Report a bug* opens the report window, as that button does everywhere else.
-- Chat settings that do nothing while *Hide all Manners messages in my chat window* is on are greyed, and say why.
 
 ### Options
 - Searching the options for what a module does (dispel, flask, healthstone, growl) finds its switch.
-- Clearer wording in about twenty places: passers-by, the combat cards and the buff prompt are called the same thing everywhere.
+- Chat settings that do nothing while *Hide all Manners messages in my chat window* is on are greyed. Clearer wording in about twenty places: passers-by, the combat cards and the buff prompt are called the same thing everywhere.
 - `/manners debug target` ends with the rules that hold your target back, or says none of them does.
 
 ## 1.17.1

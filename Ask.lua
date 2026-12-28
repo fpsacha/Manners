@@ -52,6 +52,10 @@ Ask.ARRIVE_SECONDS = 30
 -- How long a reading of your own auras stands, so a scan with somebody to ask
 -- beside you does not read them all again 2.5 times a second.
 Ask.READ_SECONDS = 1
+-- A blessing asked of one paladin is left to them this long before another is
+-- asked for it. It was the ten minutes above: a paladin who never answered kept
+-- Might from being asked of anybody else, and only Kings was (Discord, 28 December).
+Ask.ANSWER_SECONDS = 30
 -- "Ask for my missing buffs now": the window it opens, and its place on the
 -- prompt (ahead of your target, which is 0). Session only, never saved.
 Ask.NOW_SECONDS = 60
@@ -437,10 +441,11 @@ end
 
 -- A key recently requested from another Paladin. An Automatic ask may move on
 -- to a different blessing rather than asking every Paladin for the same one.
-local function AskedByOtherPaladin(name, key, now)
+-- `within`: how long ago at most, in seconds.
+local function AskedByOtherPaladin(name, key, now, within)
 	for id, at in pairs(asked) do
 		local who, askedKey = id:match("^(.-)%z(.*)$")
-		if who ~= name and askedKey == key and now - at < Ask.PERSON_SECONDS then return true end
+		if who ~= name and askedKey == key and now - at < within then return true end
 	end
 	return false
 end
@@ -632,7 +637,7 @@ local function Want(name, class, unit, grouped, level, me, now)
 				elseif worn == true then
 					local giver = GiverOf(buff, now)
 					if giver == name then return nil end
-					if giver == nil and not AskedByOtherPaladin(name, buff.key, now) then return nil end
+					if giver == nil and not AskedByOtherPaladin(name, buff.key, now, Ask.PERSON_SECONDS) then return nil end
 				end
 			end
 		end
@@ -645,7 +650,7 @@ local function Want(name, class, unit, grouped, level, me, now)
 			for i, key in ipairs(Ask.BlessingOrder(me.hasMana == true)) do
 				local buff = ns.FindBuff(class, key)
 				if buff and Suits(buff, me, unit, grouped, level, own and i == 1)
-					and Wearing(buff, now) == false and (me.bypass or not AskedByOtherPaladin(name, key, now))
+					and Wearing(buff, now) == false and (me.bypass or not AskedByOtherPaladin(name, key, now, Ask.ANSWER_SECONDS))
 					and not AskedLately(name, class, buff, now, me.bypass) then
 					return buff
 				end
@@ -656,7 +661,7 @@ local function Want(name, class, unit, grouped, level, me, now)
 		local preferred = auto and (me.hasMana and auto.mana or auto.other)
 		local first = preferred and ns.FindBuff(class, preferred)
 		if first and Suits(first, me, unit, grouped, level) and Wearing(first, now) == false
-			and (me.bypass or not AskedByOtherPaladin(name, first.key, now))
+			and (me.bypass or not AskedByOtherPaladin(name, first.key, now, Ask.ANSWER_SECONDS))
 			and not AskedLately(name, class, first, now, me.bypass) then
 			return first
 		end

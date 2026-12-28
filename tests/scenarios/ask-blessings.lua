@@ -169,3 +169,43 @@ do
 	restore()
 	Mock.reset()
 end
+
+do
+	-- A warrior asked for all he could get: the first paladin never cast Might, and every
+	-- other was asked for Kings alone.
+	local scenario = "ask-blessings: a blessing one paladin never cast is asked of the next"
+	local ns, done = ready(scenario)
+	if ns then
+		-- World buffs hold nothing back (Rallying Cry of the Dragonslayer, Forever's ids).
+		Mock.playerHeld = { [22888] = true, [355363] = true, [1304452] = true }
+		ns.Ask.ForgetWorn()
+		local db = ns.db.profile
+		db.ask.rest = 0
+		local first = asking(ns)
+		if not first or first.buff.wanted.key ~= "might" then
+			fail(scenario, "SKIPPED -- the first ask is not for Might")
+		else
+			ns.Prompt:Refresh()
+			pressButton(ns)
+			Mock.advance(10)
+			local soon = asking(ns)
+			if not soon or soon.name == first.name or soon.buff.wanted.key ~= "kings" then
+				fail(scenario, "ten seconds on, the next is asked for " .. tostring(soon and soon.buff.wanted.key))
+			end
+			Mock.advance(25)
+			local later = asking(ns)
+			if not later or later.name == first.name or later.buff.wanted.key ~= "might" then
+				fail(scenario, "with no Might after half a minute, the next is asked for " .. tostring(later and later.buff.wanted.key))
+			end
+			-- It landed, from the one asked: the next is asked for the other, minutes later too.
+			Mock.playerHeld = { [first.buff.wanted.ranks[1]] = true }
+			ns.Ask.ForgetWorn()
+			Mock.advance(200)
+			local other = asking(ns)
+			if not other or other.name == first.name or other.buff.wanted.key ~= "kings" then
+				fail(scenario, "with Might on, the next is asked for " .. tostring(other and other.buff.wanted.key))
+			end
+		end
+		done()
+	end
+end

@@ -17,7 +17,7 @@ mutate("Ask.lua",
        script=S)
 
 mutate("Ask.lua",
-       "\t\t\t\t\tif giver == nil and not AskedByOtherPaladin(name, buff.key, now) then return nil end\n",
+       "\t\t\t\t\tif giver == nil and not AskedByOtherPaladin(name, buff.key, now, Ask.PERSON_SECONDS) then return nil end\n",
        "\t\t\t\t\tif giver == nil then return nil end\n",
        "ask-blessings: the second Paladin repeats the first blessing",
        expect="ask-blessings: Automatic asks another reachable Paladin for a different blessing",
@@ -29,3 +29,15 @@ mutate("Options/Who.lua",
        "ask-blessings: the Paladin choice has no own control",
        expect="ask-blessings: a chosen Paladin blessing is the one Manners asks for: the blessing control does not list this client's blessings",
        script=S)
+
+NEXT = "ask-blessings: a blessing one paladin never cast is asked of the next"
+mutate("Ask.lua",
+       "Ask.ANSWER_SECONDS = 30\n",
+       "Ask.ANSWER_SECONDS = 600\n",
+       "ask-blessings: Might asked of one paladin is asked of nobody else for ten minutes",
+       expect=NEXT, script=S)
+mutate("Ask.lua",
+       "buff.key, now, Ask.PERSON_SECONDS) then return nil end\n",
+       "buff.key, now, Ask.ANSWER_SECONDS) then return nil end\n",
+       "ask-blessings: with Might on, nobody is asked for Kings half a minute later",
+       expect=NEXT, script=S)
