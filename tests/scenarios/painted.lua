@@ -888,7 +888,11 @@ withTree("painted: Player frame's lines stand on its two bars", function(ns, sce
 end)
 
 withTree("painted: Player frame's count is in the badge, which is there only while somebody waits", function(ns, scenario)
-	local r, p, look = upIn(ns, scenario, "playerframe", function(pp) pp.showCount, pp.showQueue = true, false end)
+	local r, p, look = upIn(ns, scenario, "playerframe", function(pp)
+		pp.showCount, pp.showQueue = true, false
+		-- Off Forever her nameplate reads "Anna-Aim", a passer-by beside the Anna Aim owed.
+		ns.db.profile.sources.strangers = false
+	end)
 	if not (look and look.badge) then fail(scenario, "no badge") return end
 	if FT.visible(look.badge) then fail(scenario, "a badge with nobody waiting") end
 	owe(ns, "Brannoc Vale")
