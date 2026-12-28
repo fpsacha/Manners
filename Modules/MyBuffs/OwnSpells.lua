@@ -50,6 +50,7 @@ local TEXT = {
 	HARMFUL = L["%s is cast on an enemy, so it cannot go on you."],
 	COVERED_OWN = L["Manners already reminds you of %s: look for %s on My own buffs."],
 	COVERED_BUFF = L["%s is a buff Manners already offers: its switch is on Buffs I give, under What to cast."],
+	COVERED_GROUP = L["%s is the group version of %s, and Manners casts it for you: once enough of your group need it, with the reagent in your bags. See Use group buffs, on Buffs I give."],
 	TWICE = L["%s is on your list already."],
 	FULL = L["Your list is full: ten at most. Remove one first."],
 	NO_AURA = L["%s left no aura on you that Manners could find after you cast it on yourself, so Manners cannot tell when it is up. It is off your list."],
@@ -185,8 +186,23 @@ local function Names(class)
 	return own, buffs
 end
 
+-- The group version of a buff (Gift of the Wild): its switch is another one than
+-- the buff's own (issue 161). Answers the single buff's name, or nil.
+local function GroupVersionOf(id, name)
+	local key = name:lower()
+	for _, buff in ipairs(ns.GetClassBuffs(ns.plain(select(2, UnitClass("player")))) or {}) do
+		for _, rank in ipairs(buff.groupCast or {}) do
+			local its = ns.SpellNameFor(rank.id)
+			if rank.id == id or type(its) == "string" and its:lower() == key then return ns.BuffName(buff) end
+		end
+	end
+	return nil
+end
+
 -- Where Manners' own switch for it is, or nil when Manners does not cover it.
 local function Covered(id, name, own, buffs)
+	local single = GroupVersionOf(id, name)
+	if single then return TEXT.COVERED_GROUP:format(name, single) end
 	local spell = ns.OWN_BY_ID[id]
 	if spell and not spell.custom then return TEXT.COVERED_OWN:format(name, ns.OwnFamilyLabel(spell.family)) end
 	-- A buff for others that Manners never offers you (neverSelf: Fear Ward)

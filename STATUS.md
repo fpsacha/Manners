@@ -8,7 +8,7 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*25 December 2026. Latest release: v1.17.1 (25 December), on GitHub, CurseForge and Wago and in the game folder.*
+*28 December 2026. Latest release: v1.17.1 (25 December), on GitHub, CurseForge and Wago and in the game folder.*
 
 - **In flight:** nothing. On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
@@ -23,15 +23,16 @@ stands now. Keep it short: what ships goes to the history file or away.
   after a loading screen, and `/manners debug target` naming the rule that holds a target back (issue 157's question).
   Left: the build-keyed memory of whether the client names your blessings starts over at every client patch, on purpose;
   seven long labels (60-70 characters) kept, their keys being named in tests and pages. Not released yet.
+- **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
+  on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
+  to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160). Not released yet.
 - **Left on purpose:** Mark of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
   a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client
   does; du stays in what is said to another player or a pet.
 - **CurseForge page:** the text, the summary and the 16 pictures of 1.17.0 went up on 23 December, through the
   built-in browser, which is signed in there; the old pictures are deleted.
-- **Owed a reply** (the text is in the owner's session, posted on his word): on Discord the #help post about prompts
-  missing beside other addons (their check-up is needed).
-- **Next:** players' first reports on 1.17.0 and 1.17.1; tell Meta1337 on Discord (#help) that the paladin fixes are out. Look hardest at: the options window's own scale, *Save mana below* on
+- **Next:** players' first reports on 1.17.0 and 1.17.1. Look hardest at: the options window's own scale, *Save mana below* on
   Forever and retail (it acts there for the first time), the fight's round of forty.
 - **Watch out:** never build the dead-player map marker (issue 140: outside Manners' core). Look for a reply before
   posting one.

@@ -14,7 +14,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 - **Your own buffs too.** Your armor, aura, aspect or shield comes up as "You" when it lapses, and poisons, oils, food, flasks and scrolls once you switch them on.
 - **In a fight, only what you pick.** A combat prompt that stays dark until an interrupt, a defensive, a dispel or a heal you picked is needed. One click casts it.
 - **Good manners, kept.** A favour ledger of who buffed you, what you gave back and who you buffed first. If your character should speak: over three thousand In character lines for your race and class, about a hundred of them the Forsaken's own.
-- **Yours to arrange.** Thirty looks, a blessing for each class for paladins, profiles that switch by themselves in a dungeon, a raid or a battleground, a profile manager with *Undo*, and options that start short, each page under a painted icon.
+- **Yours to arrange.** Thirty-one looks, a blessing for each class for paladins, profiles that switch by themselves in a dungeon, a raid or a battleground, a profile manager with *Undo*, and options that start short, each page under a painted icon.
 
 ### What you see
 
@@ -47,7 +47,7 @@ Mage intellect and portals, priest Fortitude and cures, druid Mark and Thorns, p
 - **Ask a whole class:** a line that names nobody ("Could any Priest here spare me Power Word: Fortitude?"), by whisper, `/say` or emote. Off until you switch it on.
 - **More on the combat prompt** (Manners: Combat, each action off until you switch it on): your race's own abilities such as Stoneform and Escape Artist, *Blessing of Freedom* on a slowed friend, and a health line for each defensive, say Lay on Hands at 20%. Point at a card and it says why it lit up.
 - **Asked in nine languages:** switch on *People who ask me in chat*, and "un buff svp" or "fort bitte" is understood as well as "fort pls". A spell's full name is understood in your own game's language.
-- **Every look at a glance:** *Prompt look* shows all thirty at once under one big preview. Point at one to try it, click to wear it.
+- **Every look at a glance:** *Prompt look* shows all thirty-one at once under one big preview. Point at one to try it, click to wear it.
 - **Achievements for good manners** (Manners: Achievements, off until you turn it on): painted shields in bronze, silver and gold, twelve ranks, three small goals a week, and a journal.
 
 > *"Most kind, Mort. You've lifted me from 'deceased' to 'mildly deceased'."* -- a Forsaken, returning a favour

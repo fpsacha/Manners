@@ -627,7 +627,7 @@ end)
 
 -- ------------------------------------------------------------------ 11
 -- The plain looks (Looks/Plain.lua): the whole interface, from data alone.
-local PLAIN = { "firemage", "priest", "rogue", "monk", "demonhunter", "evoker", "ghost", "hairline", "pill", "slate", "outline" }
+local PLAIN = { "firemage", "priest", "rogue", "monk", "demonhunter", "evoker", "ghost", "hairline", "pill", "slate", "outline", "playerframe" }
 local METHODS = { "Build", "Apply", "Hide", "PlaceLines", "Fitted", "PaintReason", "Chip", "Attention",
 	"StopAttention", "Flourish", "StopFlourishes", "PaintOutcome", "ClearOutcome", "Combat", "Hover", "PaintQueue" }
 
@@ -738,7 +738,7 @@ withTree("painted: the looks are in categories, in order, each in exactly one", 
 	local n = 0
 	for _ in pairs(Looks.list) do n = n + 1 end
 	if count ~= n then fail(scenario, "the dropdown lists " .. count .. " of " .. n .. " looks") end
-	local where = { glass = "classic", framed = "classic", toast = "classic", arcane = "classic", minimal = "minimal",
+	local where = { glass = "classic", framed = "classic", playerframe = "classic", toast = "classic", arcane = "classic", minimal = "minimal",
 		luxe = "minimal", ghost = "minimal", hairline = "minimal", pill = "minimal", slate = "minimal", ribbon = "themed",
 		letter = "themed", warchief = "themed", gearworks = "themed", frost = "class", archmage = "class", firemage = "class",
 		fel = "class", wild = "class", lightbringer = "class", stormcaller = "class", ebon = "class", leather = "class",

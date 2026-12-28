@@ -1789,3 +1789,26 @@ do
 		end)
 	end
 end
+
+do
+	-- The thank to nobody waits for your target to go; the caster is named and thanked
+	-- by name meanwhile, so it is dropped.
+	local scenario = "favour-caster: a thank kept behind your target is dropped once the caster is named"
+	local names = { nameplate1 = { "Anna", "Aim" }, target = { "Tara", "Target" } }
+	with(scenario, { names = names, thank = true, unseen = true, fromPlayer = true }, function(ns)
+		local anna = ns.UnitFullName("nameplate1")
+		land(ns, nil)
+		Mock.advance(0.5)
+		cast("nameplate1")
+		Mock.runTimers(3)
+		if not owedBy(ns, anna) or #emotes ~= 1 then
+			fail(scenario, "SKIPPED -- the caster was not named and thanked once: " .. said())
+			return
+		end
+		Mock.advance(20)
+		names.target = nil
+		ns.addon:PLAYER_TARGET_CHANGED()
+		Mock.runTimers(1)
+		if #emotes ~= 1 then fail(scenario, "nobody was thanked too, for the same buff") end
+	end)
+end

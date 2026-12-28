@@ -348,3 +348,36 @@ mutate("Favours.lua",
        "",
        "follow-up: retry ignores the unseen setting",
        expect="thank-unseen: a whisper waiting for the gap", script="runscenarios.py")
+
+# ------------------------------------------------ kept behind your target
+KEPT = "thank-unseen: held by your target, "
+mutate("Favours.lua",
+       "\t\tif why == L[\"you have somebody targeted\"] then kept = { seen = seen, till = now + KEEP } end\n",
+       "",
+       "thank-unseen: a thank held by your target is dropped",
+       expect=KEPT + "it goes once you have none", script=S)
+mutate("Favours.lua",
+       "\t\t\tif Answer(UnitExists, \"target\") ~= false then return end\n\t\t\tkept = nil\n",
+       "\t\t\tkept = nil\n",
+       "thank-unseen: a new target loses the thank kept",
+       expect=KEPT + "a new target within the half second keeps it", script=S)
+mutate("Favours.lua",
+       "\t\tif now >= mine.till then kept = nil return end\n",
+       "",
+       "thank-unseen: a kept thank goes however late",
+       expect=KEPT + "it is let go of after half a minute", script=S)
+mutate("Favours.lua",
+       "\t\tns.ForgetKeptThank()\n",
+       "",
+       "thank-unseen: a kept thank outlives a loading screen",
+       expect=KEPT + "it is let go of after half a minute", script=S)
+mutate("Core.lua",
+       "\tif ns.ThankOnceUntargeted then ns.ThankOnceUntargeted() end\n",
+       "",
+       "thank-unseen: nobody hears the target go",
+       expect=KEPT + "it goes once you have none", script=S)
+mutate("Favours.lua",
+       "\t\t\tif seen.name ~= nil then return end\n",
+       "",
+       "thank-unseen: nobody is thanked for a buff whose caster was named",
+       expect="favour-caster: a thank kept behind your target is dropped once the caster is named", script=S)

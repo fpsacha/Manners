@@ -462,3 +462,33 @@ do
 		if row.box:GetText() ~= "4" then fail(scenario, "at 4 its box reads " .. tostring(row.box:GetText())) end
 	end)
 end
+
+do
+	-- A priest had the Dispel Magic card on and waited for it to light for the group.
+	local scenario = "third-page-fight: a card that strips an enemy's buff says so, with the way to the cure for friends"
+	local note, open = "appearance.combatActionCureNote", "appearance.combatActionCureOpen"
+	for _, view in ipairs({ "full", "simple" }) do
+		with(scenario, { class = "PRIEST", globals = named(), view = view }, function(ns, UI)
+			ns.OpenOptions("combat")
+			if not (drawn(UI, note) and drawn(UI, open)) then fail(scenario, view .. ": nothing beside the card") return end
+			local tip = say(UI.Item("appearance.momentDispel").def, "desc")
+			if not has(tip, "For enemies") then fail(scenario, "the card's tooltip reads " .. tostring(tip)) end
+			local control = UI.Item(open).def
+			ns.db.profile.prompt.cureFight = false
+			if not has(control.name(), ns.L["Off"]) then fail(scenario, "off, the button reads " .. control.name()) end
+			ns.db.profile.prompt.cureFight = true
+			if not has(control.name(), ns.L["On"]) then fail(scenario, "on, the button reads " .. control.name()) end
+			if not has(say(control, "desc"), ns.L["Show my cure on a button in a fight, only while somebody needs it"]) then
+				fail(scenario, "its tooltip does not name the switch")
+			end
+			control.func()
+			if not UI.RowShown("appearance.cureFight") then fail(scenario, view .. ": the button does not lead to the cure's switch") end
+		end)
+	end
+	-- A hunter strips an enemy's buff and cures nobody; a druid cures and strips nothing.
+	for _, class in ipairs({ "HUNTER", "DRUID" }) do
+		with(scenario, { class = class, globals = named() }, function(ns)
+			if not findOption(ns.optionsTable, "combatActionCureOpen").hidden() then fail(scenario, class .. " is shown it") end
+		end)
+	end
+end

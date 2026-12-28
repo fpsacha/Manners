@@ -288,7 +288,7 @@ Looks.CATEGORY_TITLE = { minimal = L["Minimal"], classic = L["Classic"], themed 
 	icon = L["Icons"] }
 local SHELVES = {
 	minimal = { "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe" },
-	classic = { "glass", "framed", "toast", "arcane" },
+	classic = { "glass", "framed", "playerframe", "toast", "arcane" },
 	themed = { "ribbon", "letter", "warchief", "gearworks" },
 	class = { "frost", "archmage", "firemage", "fel", "wild", "lightbringer", "stormcaller", "ebon", "leather",
 		"forge", "priest", "rogue", "monk", "demonhunter", "evoker" },

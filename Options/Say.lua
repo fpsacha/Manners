@@ -362,7 +362,7 @@ function Page.BuildSpeechTab()
 				type = "toggle",
 				name = L["Thank them even when I can't see who it was"],
 				desc = function()
-					local text = L["With friendly nameplates off, the game often does not say who buffed you. Then your thank emote goes out with nobody targeted (/thank, where yours would say something else, as /hug does). Never while you have a target, or for somebody who may be in your group."]
+					local text = L["With friendly nameplates off, the game often does not say who buffed you. Then your thank emote goes out with nobody targeted (/thank, where yours would say something else, as /hug does). While you have a target it waits, half a minute at most, until you have none. Never for somebody who may be in your group."]
 						-- What Favours.lua asks before it goes (UnseenLive, Held).
 						.. " " .. L["Only with your thank emote on, and never in a fight, while stealthed or inside a dungeon or raid."]
 					-- Only a client whose combat log an addon may read (Favours.lua, ThankByName).

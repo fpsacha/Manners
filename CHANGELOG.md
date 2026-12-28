@@ -6,7 +6,10 @@
 - **Icon looks for the combat cards:** sixteen new painted frames, square and round, from a slim black square to a dragon curled round your spell. Turn *Same look as the buff prompt* off under *In a fight*, *Place and look*, and open the *Icons* tab.
 - **A size for each card:** in the move mode, the mouse wheel makes the card under the pointer bigger or smaller, and the buff prompt too. A right-click has a slider for it.
 
+- **Player frame**, a new look for the prompt: a portrait's ring on a bar of worn bronze, like the game's own player frame. Under *Prompt look*, *Classic*.
+
 ### Combat cards
+- **In a fight** says which cards are for enemies (*Dispel Magic*, *Purge*, *Spellsteal*), with a button beside them to the cure for your own group.
 - *Where the words go*: right, left, above or under an icon look.
 - *Colour of the glow*: the look's own, one you pick, or by kind of action (gold to interrupt, green to heal, red to defend yourself).
 - *Space between the cards* sets how far apart they stand.
@@ -18,6 +21,8 @@
 - A card stops shrinking with its shape kept, and *Space between the cards* shows for *All in one spot* too, once two actions are on.
 
 ### Fixes
+- *Thank them even when I can't see who it was*: with somebody targeted, the thank-you waits up to half a minute for you to let the target go. It was dropped before.
+- *Add a spell or an item* sends a group buff (Gift of the Wild, Prayer of Fortitude) to its own switch, *Use group buffs*, and says when Manners casts it.
 - After a loading screen or a reload, players whose nameplates were already up are seen at once.
 - *Go back to In character* and *Clear every class's blessing* ask before they replace what you set.
 - Home's *Report a bug* opens the report window, as that button does everywhere else.

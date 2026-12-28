@@ -258,3 +258,9 @@ mutate("Core.lua",
        "\t\t\t\tlocal byName = nil\n",
        "ownspell: an item offered again and again with its buff on",
        expect=NAMED, script=S)
+
+mutate("Modules/MyBuffs/OwnSpells.lua",
+       "\tif single then return TEXT.COVERED_GROUP:format(name, single) end\n",
+       "",
+       "ownspell: Gift of the Wild sent to What to cast",
+       expect="ownspell: a group version is sent to the switch for group buffs", script=S)

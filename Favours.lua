@@ -718,6 +718,15 @@ do
 		ns.Trail("thank", ("thanked somebody unseen with an emote (spell %s)"):format(tostring(seen.key)))
 	end
 
+	-- The newest thank to nobody held back by your target alone: it goes once you have
+	-- none, within KEEP seconds, every rule read again (PausedUnseen). It was dropped for
+	-- good before, and players who keep somebody targeted thanked nobody (issues 157, 159).
+	local KEEP, SETTLE = 30, 0.5
+	local kept
+	local function Keep(seen, now, why)
+		if why == L["you have somebody targeted"] then kept = { seen = seen, till = now + KEEP } end
+	end
+
 	PausedUnseen = function(seen)
 		local db = ns.db and ns.db.profile
 		-- The cast watch found the caster on your ignore list: nobody is thanked.
@@ -737,10 +746,38 @@ do
 		local why = UnseenBlocked(seen, now)
 		if why then
 			seen.thankedNobody = nil
+			Keep(seen, now, why)
 			return SkipUnseen(seen.key, now, why)
 		end
-		if SendUnseen(seen, now) ~= nil then seen.thankedNobody = nil end
+		seen.thankedNobody = SendUnseen(seen, now) == nil or nil
 	end
+
+	-- Your target changed (Core.lua). Asked again half a second on, so a press's own
+	-- /target and hand-back, or a Tab to the next one, is not taken for having none.
+	function ns.ThankOnceUntargeted()
+		local mine = kept
+		if not mine then return end
+		local now, timer = GetTime(), _G.C_Timer
+		if now >= mine.till then kept = nil return end
+		if mine.asked or type(timer) ~= "table" or type(timer.After) ~= "function" then return end
+		if Answer(UnitExists, "target") ~= false then return end
+		mine.asked = true
+		-- Nor before the cast watch has decided who it was: they are thanked by name then.
+		local seen = mine.seen
+		local pause = SETTLE
+		if seen.awaitCast and seen.high then pause = math.max(pause, seen.high + 0.2 - now) end
+		timer.After(pause, function()
+			mine.asked = nil
+			if kept ~= mine then return end
+			if Answer(UnitExists, "target") ~= false then return end
+			kept = nil
+			if seen.name ~= nil then return end
+			ns.Guard("thank once untargeted", PausedUnseen, seen)
+		end)
+	end
+
+	-- A loading screen: whoever it was is not here any more.
+	function ns.ForgetKeptThank() kept = nil end
 
 	ThankUnseen = function(seen)
 		local db = ns.db and ns.db.profile
@@ -763,7 +800,10 @@ do
 		end
 		waiting = nil
 		local why = UnseenBlocked(seen, now)
-		if why then return SkipUnseen(seen.key, now, why) end
+		if why then
+			Keep(seen, now, why)
+			return SkipUnseen(seen.key, now, why)
+		end
 		local timer = _G.C_Timer
 		if not (db.prompt.thankDelay == true and type(timer) == "table" and type(timer.After) == "function") then
 			if SendUnseen(seen, now) == nil then seen.thankedNobody = true end
@@ -955,6 +995,7 @@ do
 		wipe(sighted)
 		-- The casts seen and the sightings waiting on them mean nothing after a zone
 		-- change either; a timer set before it does nothing (epoch).
+		ns.ForgetKeptThank()
 		wipe(cw.casts) wipe(cw.waiting) cw.floor = GetTime() cw.epoch = cw.epoch + 1
 		wipe(cw.recent)
 		wipe(cw.claims)

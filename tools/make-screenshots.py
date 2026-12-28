@@ -30,7 +30,7 @@ which tests/validate.py holds this file, the backdrops and the icons to.
 
     manners-prompt.png             the moment: somebody buffed you, one press, your buff lands
     manners-reasons.png            the five reasons somebody is offered, each in its colour
-    manners-looks.png              eight of the thirty looks, nothing alike
+    manners-looks.png              eight of the thirty-one looks, nothing alike
     manners-looks-class.png        a look for every class
     manners-look-STYLE.gif         a buff landing in a look, animated (FILMS: Glass, Lightbringer, Stormcaller)
     manners-more.png               a resurrection, a cure, water asked for, asking for a buff
@@ -692,7 +692,7 @@ local added = {
 -- most players who use it have -- the looks that show the key only show it
 -- with one bound. ShotStyle is the look the profile ends up on, so a look the
 -- addon refused or put back is caught rather than drawn under another's name.
-for _, style in ipairs({ "glass", "framed", "toast", "arcane", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe", "ribbon", "letter", "warchief", "gearworks", "frost", "firemage", "archmage", "fel", "wild", "lightbringer", "stormcaller", "ebon", "leather", "forge", "priest", "rogue", "monk", "demonhunter", "evoker" }) do
+for _, style in ipairs({ "glass", "framed", "playerframe", "toast", "arcane", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe", "ribbon", "letter", "warchief", "gearworks", "frost", "firemage", "archmage", "fel", "wild", "lightbringer", "stormcaller", "ebon", "leather", "forge", "priest", "rogue", "monk", "demonhunter", "evoker" }) do
 	added[#added + 1] = { key = "shot-look-" .. style, at = 0.85, setup = function(ns)
 		Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
 		boot(ns, { nameplate1 = ELOWEN, nameplate2 = SABLE, nameplate3 = MIRA })
@@ -1716,7 +1716,7 @@ HERO_STEPS = [
 # The looks, each under the name its card gives it, and the class whose
 # colour a class look's name is written in.
 LOOK_NAMES = {
-    "glass": "Glass", "framed": "Framed", "toast": "Toast", "arcane": "Arcane", "minimal": "Minimal",
+    "glass": "Glass", "framed": "Framed", "playerframe": "Player frame", "toast": "Toast", "arcane": "Arcane", "minimal": "Minimal",
     "ghost": "Ghost", "hairline": "Hairline", "pill": "Pill", "slate": "Slate", "outline": "Outline",
     "luxe": "Luxe", "ribbon": "Ribbon", "letter": "Letter", "warchief": "Warchief", "gearworks": "Gearworks",
     "frost": "Frost Mage", "firemage": "Fire Mage", "archmage": "Arcane Mage", "fel": "Warlock", "wild": "Druid",
@@ -1731,12 +1731,12 @@ LOOK_CLASS = {
     "evoker": "EVOKER",
 }
 # Three pictures of them: eight that are nothing alike, one for every class,
-# the quiet ones. One strip of all thirty was a grey line in a gallery. Every
+# the quiet ones. One strip of all of them was a grey line in a gallery. Every
 # look is on one of them (main), and beside another of its own height.
 LOOKS_BEST = ["glass", "letter", "ribbon", "warchief", "gearworks", "frost", "wild", "lightbringer"]
 LOOKS_CLASS = ["frost", "firemage", "archmage", "fel", "priest", "wild", "rogue", "monk", "demonhunter",
                "leather", "stormcaller", "evoker", "forge", "lightbringer", "ebon"]
-LOOKS_SIMPLE = ["framed", "toast", "arcane", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe"]
+LOOKS_SIMPLE = ["framed", "playerframe", "toast", "arcane", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe"]
 # The game's class colours: ChrClasses, retail 12.1.7.71586 (wago.tools).
 CLASS_COLOURS = {
     "WARRIOR": "c69b6d", "PALADIN": "f48cba", "HUNTER": "aad372", "ROGUE": "fff468", "PRIEST": "ffffff",
@@ -2473,7 +2473,7 @@ def looks_board(snaps, keys, title, sub, cols, name_size, height=720):
 
 
 def picture_looks(snaps):
-    return looks_board(snaps, LOOKS_BEST, "Thirty looks to choose from",
+    return looks_board(snaps, LOOKS_BEST, "Thirty-one looks to choose from",
                        "Every one has an animation of its own.", 2, 24)
 
 
@@ -2690,10 +2690,10 @@ GALLERY = [
      "passers-by missing your buff: each in its own colour, offered in that order.",
      "Five prompts, each a different colour: your target, somebody who buffed you, somebody who asked in "
      "chat, a group member and a passer-by"),
-    ("manners-looks.png", "Thirty looks to choose from",
-     "Eight of the thirty, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, "
+    ("manners-looks.png", "Thirty-one looks to choose from",
+     "Eight of the thirty-one, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, "
      "Gearworks, Frost Mage, Druid and Paladin. Click a card under Prompt look to switch.",
-     "Eight of the thirty looks for the prompt, the same favour drawn in each: Glass, the default, Letter, "
+     "Eight of the thirty-one looks for the prompt, the same favour drawn in each: Glass, the default, Letter, "
      "Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin"),
     ("manners-looks-class.png", "A look for every class",
      "One for each class, and three for mages. Any character can wear any of them.",
@@ -2748,8 +2748,8 @@ GALLERY = [
      "The prompt in German, Spanish, French, Italian, Korean, Brazilian Portuguese, Simplified Chinese and "
      "Traditional Chinese"),
     ("manners-looks-simple.png", "Or keep it plain",
-     "The quieter looks: Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe.",
-     "Ten quieter looks for the prompt: Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline "
+     "The quieter looks: Framed, Player frame, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe.",
+     "Eleven quieter looks for the prompt: Framed, Player frame, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline "
      "and Luxe"),
     ("manners-palette.png", "A palette for colour blindness",
      "The five reason colours redrawn for red-green colour blindness, one setting away under Prompt look > Colour.",

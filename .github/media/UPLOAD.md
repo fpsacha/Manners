@@ -44,7 +44,7 @@ one in the README.
 |---|---|---|---|
 | 1 | `manners-prompt.png` | Somebody buffed you. One press. | Somebody buffed you in passing, and Manners puts them on the prompt. Click it or press your key: they get your buff back, your own target comes straight back, and the favour is returned. |
 | 2 | `manners-reasons.png` | Why somebody is on the prompt | Your target, somebody who buffed you, somebody who asked in chat (if you switch it on), your group, and passers-by missing your buff: each in its own colour, offered in that order. |
-| 3 | `manners-looks.png` | Thirty looks to choose from | Eight of the thirty, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin. Click a card under Prompt look to switch. |
+| 3 | `manners-looks.png` | Thirty-one looks to choose from | Eight of the thirty-one, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin. Click a card under Prompt look to switch. |
 | 4 | `manners-looks-class.png` | A look for every class | One for each class, and three for mages. Any character can wear any of them. |
 | 5 | `manners-look-glass.gif` | The look you start with | Animated: somebody buffed you, you press, and light runs across the glass as your buff lands. |
 | 6 | `manners-look-lightbringer.gif` | The Paladin look, as a buff lands | Animated: somebody buffed you, you press, and the sun of the Light flares round your spell. |
@@ -56,7 +56,7 @@ one in the README.
 | 12 | `manners-options.png` | Set it up in one window | Open it with /manners or the minimap button. Shown on Home in the Simple view: pick who to buff, pick whether your character speaks, and press the key you want. Switch Simple view off for everything. |
 | 13 | `manners-actionbar.png` | On a key, a bar or a controller | Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot shows the spell a press would cast, with its cooldown. A controller button bound the same way works too, and the prompt shows the button's picture. |
 | 14 | `manners-languages.png` | In your language | English and eight translations, chosen by your game client: German, Spanish, French, Italian, Korean, Brazilian Portuguese, Simplified and Traditional Chinese. |
-| 15 | `manners-looks-simple.png` | Or keep it plain | The quieter looks: Framed, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe. |
+| 15 | `manners-looks-simple.png` | Or keep it plain | The quieter looks: Framed, Player frame, Toast, Arcane, Minimal, Ghost, Hairline, Pill, Slate, Outline and Luxe. |
 | 16 | `manners-palette.png` | A palette for colour blindness | The five reason colours redrawn for red-green colour blindness, one setting away under Prompt look > Colour. |
 
 ## After

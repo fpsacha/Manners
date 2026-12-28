@@ -35,7 +35,7 @@ of Pandaria Classic** and **retail**, in nine languages.
   offered first.
 - **Profiles that switch by themselves** for the world, dungeons, raids and
   battlegrounds, with a profile manager and *Undo*.
-- **Thirty looks**, and options that start short: a Simple view and a
+- **Thirty-one looks**, and options that start short: a Simple view and a
   painted icon for each page.
 - **In character, if you like.** A line when you buff somebody, fitted to your
   race and class: the Forsaken alone have about a hundred.
@@ -149,10 +149,10 @@ where you like; a click opens the ledger.
 
 ## The prompt's look
 
-Thirty looks, from dark glass to a death knight's runeblade, each with its
+Thirty-one looks, from dark glass to a death knight's runeblade, each with its
 own animation, picked from a gallery of cards.
 
-<img src=".github/media/manners-looks.png" alt="Eight of the thirty looks for the prompt, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin" width="640">
+<img src=".github/media/manners-looks.png" alt="Eight of the thirty-one looks for the prompt, the same favour drawn in each: Glass, the default, Letter, Ribbon, Warchief, Gearworks, Frost Mage, Druid and Paladin" width="640">
 
 <img src=".github/media/manners-looks-class.png" alt="The fifteen class looks: Frost Mage, Fire Mage, Arcane Mage, Warlock, Priest, Druid, Rogue, Monk, Demon Hunter, Hunter, Shaman, Evoker, Warrior, Paladin and Death Knight" width="640">
 

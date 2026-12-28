@@ -1,0 +1,12 @@
+{
+  "key": "playerframe",
+  "socket": {"shape": "round", "cx": 376, "cy": 676, "r": 207},
+  "name_xy": [735, 590],
+  "reason_xy": [735, 690],
+  "keycap": {"cx": 2896, "cy": 674, "w": 184, "h": 184},
+  "keycap_shown": false,
+  "bar": [96, 505, 3074, 838],
+  "stretch": [900, 2600],
+  "text_colour_ok": true,
+  "notes": "The player frame of the original game: a portrait ring, its level badge, one long bar. Asked for by a player (issue 160). A quiet look: only the socket's light moves."
+}

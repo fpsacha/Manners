@@ -844,3 +844,22 @@ do
 		ns.ModuleActive = real
 	end)
 end
+
+do
+	-- Issue 161: a druid adding Gift of the Wild was sent to What to cast, where there is
+	-- no such switch.
+	local scenario = "ownspell: a group version is sent to the switch for group buffs"
+	local names = { [21849] = "Gift of the Wild", [9884] = "Mark of the Wild" }
+	with(scenario, { class = "DRUID", names = names, known = { 21849, 9884 } }, function(ns)
+		for _, typed in ipairs({ "Gift of the Wild", "21849" }) do
+			local text = add(ns, typed)
+			if not has(text, "group version of Mark of the Wild") or not has(text, "Use group buffs") then
+				fail(scenario, typed .. " answers: " .. tostring(text))
+			end
+		end
+		if #list(ns) ~= 0 then fail(scenario, "it went on the list") end
+		if not findOption(ns.optionsTable, "groupBuffsUse") then fail(scenario, "there is no such switch") end
+		local text = add(ns, "Mark of the Wild")
+		if not has(text, "What to cast") then fail(scenario, "the single buff answers: " .. tostring(text)) end
+	end)
+end

@@ -25,6 +25,14 @@ local function Source(key)
 	return profile and profile.sources[key] == true
 end
 
+-- Where the cure button for a fight is set, for the two buttons that lead there.
+local function CureFightDesc()
+	return L["The cure button for a fight is set on its own page: %s, with its key and which cure Shift and Ctrl cast."]
+		:format(Page.RefTo(
+			L["Show my cure on a button in a fight, only while somebody needs it"],
+			"appearance.cureFight"))
+end
+
 api:RegisterOptionsExtension("who", function(_, args)
 	local function CuresOff()
 		return not (Source("cures") or Source("curesStrangers") or Source("curesSelf"))
@@ -85,12 +93,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 		name = function()
 			return L["Cure in a fight too: %s"]:format(Page.P().cureFight == true and L["On"] or L["Off"])
 		end,
-		desc = function()
-			return L["The cure button for a fight is set on its own page: %s, with its key and which cure Shift and Ctrl cast."]
-				:format(Page.RefTo(
-					L["Show my cure on a button in a fight, only while somebody needs it"],
-					"appearance.cureFight"))
-		end,
+		desc = CureFightDesc,
 		order = 14.925,
 		hidden = function() return NoCures() or not ns.CureFight or not ns.CureLearned() end,
 		func = function()
@@ -167,7 +170,7 @@ local function ActionDescription(row)
 		return L["Lights up when your target is casting something you can stop."]
 	end
 	if category == "enemy_dispel" or ActionGroup(row) == "enemy_dispel" then
-		return Hides(L["Lights up when your target has a buff this can remove."])
+		return Hides(L["For enemies: lights up when your enemy target has a buff this can remove."])
 	end
 	if category == "self_warning" then
 		return L["Lights up while your own Aspect of the Pack is on in a fight. One click puts your fighting aspect on instead."]
@@ -441,6 +444,30 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		desc = function() return args.fightKeySpell.desc end,
 		hidden = NoFightKey,
 		func = function() ns.WindowUI.Choose({ path = "appearance.fightKeySpell" }) end,
+	}
+	-- "Dispel Magic is on and never shows for my group" (Discord): a card that strips a
+	-- buff is for enemies, the cure for friends has a button of its own on another tab.
+	local function NoCureHere()
+		local cure = args.cureFight
+		if Off() or not cure or not ns.CureLearned() then return true end
+		for _, row in ipairs(Learned()) do
+			if ActionGroup(row) == "enemy_dispel" then return false end
+		end
+		return true
+	end
+	args.combatActionCureNote = {
+		type = "description", order = 32.5501, width = "full", fontSize = "medium",
+		hidden = NoCureHere,
+		name = "|cff888888" .. L["These are for enemies. To dispel or cure your own group in a fight, use the cure button."] .. "|r",
+	}
+	args.combatActionCureOpen = {
+		type = "execute", order = 32.5502,
+		name = function()
+			return L["Cure in a fight too: %s"]:format(Page.P().cureFight == true and L["On"] or L["Off"])
+		end,
+		desc = CureFightDesc,
+		hidden = NoCureHere,
+		func = function() ns.WindowUI.Choose({ path = "appearance.cureFight" }) end,
 	}
 	args.combatActionHealth = {
 		type = "range", name = L["Lights up when health is below"], order = 32.501,
@@ -780,6 +807,10 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			wipe(section.items)
 			local group = grouped[section.key]
 			for i, path in ipairs(group and group.items or {}) do section.items[i] = { path, columns = 2 } end
+			if section.key == INTERRUPT.key then
+				section.items[#section.items + 1] = "appearance.combatActionCureNote"
+				section.items[#section.items + 1] = "appearance.combatActionCureOpen"
+			end
 		elseif section.key == "combat.thresholds" then
 			wipe(section.items)
 			section.items[1] = "appearance.combatActionHealth"
@@ -894,7 +925,8 @@ do
 		if layout.simple and type(layout.simple.items) == "table" then
 			for _, path in ipairs({ "appearance.combatActionStatus", "appearance.combatActionMove",
 				"appearance.combatActionAllOn", "appearance.combatActionAllOff", "appearance.combatActionHealth",
-				"appearance.combatActionKeyNote", "appearance.combatActionKeyOpen" }) do
+				"appearance.combatActionKeyNote", "appearance.combatActionKeyOpen",
+				"appearance.combatActionCureNote", "appearance.combatActionCureOpen" }) do
 				layout.simple.items[path] = true
 			end
 		end

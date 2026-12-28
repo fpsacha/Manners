@@ -707,3 +707,91 @@ do
 		if atNobody() ~= 1 then fail(scenario, ("%d emotes: one landing, and nobody thanked"):format(atNobody())) end
 	end)
 end
+
+-- ------------------------------------------------ a target that is let go of (issues 157, 159)
+local function aimed(scenario, opts, body)
+	local names = { nameplate1 = { "Anna", "Aim" }, target = { "Bo", "Brisk" } }
+	opts.unseen, opts.names = true, names
+	with(scenario, opts, function(ns)
+		land(ns, nil)
+		-- Past the second the cast watch takes to decide who it was.
+		Mock.runTimers(5)
+		if #emotes ~= 0 then fail(scenario, "the emote went with somebody targeted") return end
+		body(ns, names, function()
+			names.target = nil
+			ns.addon:PLAYER_TARGET_CHANGED()
+		end)
+	end)
+end
+
+do
+	local scenario = "thank-unseen: held by your target, it goes once you have none"
+	for _, delay in ipairs({ false, true }) do
+		aimed(scenario, { delay = delay }, function(ns, _, clear)
+			clear()
+			if #emotes ~= 0 then fail(scenario, "it went the instant the target was gone: a press's own hand-back looks the same") end
+			Mock.runTimers(1)
+			if atNobody() ~= 1 or #emotes ~= 1 then fail(scenario, ("%d thanks went, not one"):format(#emotes)) return end
+			ns.addon:PLAYER_TARGET_CHANGED()
+			Mock.runTimers(1)
+			if #emotes ~= 1 then fail(scenario, "it was said twice") end
+		end)
+	end
+end
+
+do
+	local scenario = "thank-unseen: held by your target, a new target within the half second keeps it"
+	aimed(scenario, {}, function(ns, names, clear)
+		clear()
+		names.target = { "Cy", "Calm" }
+		ns.addon:PLAYER_TARGET_CHANGED()
+		Mock.runTimers(1)
+		if #emotes ~= 0 then fail(scenario, "it went at the next target") return end
+		clear()
+		Mock.runTimers(1)
+		if atNobody() ~= 1 then fail(scenario, "it was lost with the first try") end
+	end)
+	-- Nor does the next target start the half minute again.
+	aimed(scenario, {}, function(ns, names, clear)
+		clear()
+		names.target = { "Cy", "Calm" }
+		ns.addon:PLAYER_TARGET_CHANGED()
+		Mock.runTimers(26)
+		clear()
+		Mock.runTimers(1)
+		if #emotes ~= 0 then fail(scenario, "one target after another keeps it past its half minute") end
+	end)
+end
+
+do
+	local scenario = "thank-unseen: held by your target, it is let go of after half a minute, at a loading screen, or switched off"
+	aimed(scenario, {}, function(_, _, clear)
+		Mock.runTimers(31)
+		clear()
+		Mock.runTimers(1)
+		if #emotes ~= 0 then fail(scenario, "a thank of half a minute ago went") end
+	end)
+	aimed(scenario, {}, function(ns, _, clear)
+		ns.ResetAuraBaseline()
+		clear()
+		Mock.runTimers(1)
+		if #emotes ~= 0 then fail(scenario, "it went on the other side of a loading screen") end
+	end)
+	aimed(scenario, {}, function(ns, _, clear)
+		ns.db.profile.prompt.thankUnseen = false
+		clear()
+		Mock.runTimers(1)
+		if #emotes ~= 0 then fail(scenario, "it went with the switch off") end
+	end)
+end
+
+do
+	local scenario = "thank-unseen: held by your target, a fight that began meanwhile stops it"
+	aimed(scenario, {}, function(_, _, clear)
+		Mock.inCombat = true
+		clear()
+		Mock.runTimers(1)
+		Mock.inCombat = false
+		if #emotes ~= 0 then fail(scenario, "it went in a fight") end
+	end)
+end

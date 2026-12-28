@@ -191,8 +191,8 @@ mutate("Modules/Combat/Options.lua",
        "third-page-fight: a client that hides nothing is told a card stays dark",
        expect=TIPS, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\treturn Hides(L[\"Lights up when your target has a buff this can remove.\"])\n",
-       "\t\treturn L[\"Lights up when your target has a buff this can remove.\"]\n",
+       "\t\treturn Hides(L[\"For enemies: lights up when your enemy target has a buff this can remove.\"])\n",
+       "\t\treturn L[\"For enemies: lights up when your enemy target has a buff this can remove.\"]\n",
        "third-page-fight: a shaman on Forever waits for a Purge that never lights",
        expect=TIPS, script=S)
 mutate("Modules/Combat/Options.lua",
@@ -210,3 +210,20 @@ mutate("Modules/Combat/Options.lua",
        "{ kind = \"count\" }",
        "third-page-fight: Cards per line reads 0",
        expect="third-page-fight: Cards per line at 0 says what 0 is", script=S)
+
+CURE = "third-page-fight: a card that strips an enemy's buff says so, with the way to the cure for friends"
+mutate("Modules/Combat/Options.lua",
+       "\t\t\t\tsection.items[#section.items + 1] = \"appearance.combatActionCureOpen\"\n",
+       "",
+       "third-page-fight: no way from the strip card to the cure button",
+       expect=CURE, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\t\tif Off() or not cure or not ns.CureLearned() then return true end\n",
+       "\t\tif Off() or not cure then return true end\n",
+       "third-page-fight: a hunter is sent to a cure it has not",
+       expect=CURE, script=S)
+mutate("Modules/Combat/Options.lua",
+       "\t\t\tif ActionGroup(row) == \"enemy_dispel\" then return false end\n",
+       "\t\t\tif row then return false end\n",
+       "third-page-fight: a druid with no strip card is told about one",
+       expect=CURE, script=S)
