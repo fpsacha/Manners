@@ -237,7 +237,7 @@ mutate("Looks/Painted.lua",
        expect="Earlier art takes its painting away", script=S)
 
 mutate("Looks/Plain.lua",
-       "\tLooks.Painted.Tone(self, paint, paint, paint, on)\n",
+       "\tself:Paint(paint, on)\n",
        "",
        "painted: a plain look's fight leaves its painting alone",
        expect="a fight does not grey the painting", script=S)
@@ -361,3 +361,8 @@ mutate("Looks/Plain.lua",
        "\t\tself:PlayBars(\"full\")\n",
        "painted: Player frame's bars fill on Calm",
        expect=MOVES, script=S)
+mutate("Looks/Plain.lua",
+       "\t\tself.badge:SetDesaturated(grey)\n",
+       "\t\tif grey then self.badge:SetDesaturated(grey) end\n",
+       "painted: Player frame's badge stays grey after a fight in another look",
+       expect="hunt38-picker: switching playerframe", script=S)

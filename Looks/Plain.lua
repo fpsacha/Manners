@@ -355,7 +355,7 @@ function Plain:PaintedPlace(g, p, above)
 	self:PaintedEnd(self.paintedArt.lineEnd)
 	-- The art is painted afresh here either way: a look taken down in a fight was
 	-- left in the fight's grey, and nothing tells it the fight is over.
-	if self.heldCombat then self:Combat(true) else Looks.Painted.Tone(self, 1, 1, 1, false) end
+	if self.heldCombat then self:Combat(true) else self:Paint(1, false) end
 	self.heldCombat = nil
 	return g.textX, self.roomBase
 end
@@ -643,6 +643,15 @@ function Plain:PaintReason(r, g, b, _, mode)
 	self.kit.icon:SetDesaturated(self.combat and true or false)
 end
 
+-- The painting and its badge at this strength, greyed or not.
+function Plain:Paint(strength, grey)
+	Looks.Painted.Tone(self, strength, strength, strength, grey)
+	if self.badge then
+		self.badge:SetDesaturated(grey)
+		Dim(self.badge, strength)
+	end
+end
+
 function Plain:Combat(on)
 	on = on and true or false
 	if self.combat == on then return end
@@ -654,11 +663,7 @@ function Plain:Combat(on)
 	kit.icon:SetVertexColor(v, v, v)
 	if kit.cooldown then kit.cooldown:SetAlpha(on and ICON_COMBAT or 1) end
 	local paint = on and PAINT_COMBAT or 1
-	Looks.Painted.Tone(self, paint, paint, paint, on)
-	if self.badge then
-		self.badge:SetDesaturated(on)
-		Dim(self.badge, paint)
-	end
+	self:Paint(paint, on)
 	Dim(self.sheet, on and TEXT_COMBAT or 1)
 	if on then
 		self:StopAttention()

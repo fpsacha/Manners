@@ -61,7 +61,7 @@ mutate("Looks/Luxe.lua",
 
 # A look of Looks/Plain.lua taken down in a fight kept its art grey for good.
 mutate("Looks/Plain.lua",
-       "\tif self.heldCombat then self:Combat(true) else Looks.Painted.Tone(self, 1, 1, 1, false) end\n",
+       "\tif self.heldCombat then self:Combat(true) else self:Paint(1, false) end\n",
        "\tif self.heldCombat then self:Combat(true) end\n",
        "hunt38-picker: a plain look taken down in a fight comes back in the fight's grey",
        expect="hunt38-picker: switching rogue -> minimal -> rogue (outcome, fight, pick) leaves nothing behind",
