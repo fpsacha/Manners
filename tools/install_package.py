@@ -31,8 +31,9 @@ PKGMETA = ROOT / ".pkgmeta"
 
 # The largest archive a release may send out, in bytes: growth is a decision, made by
 # raising this number. It was 3.4 MB in October 2026 and 21.4 in December, when the
-# paintings' grain was rounded away (tools/tga.py) and left about 16.
-ZIP_BUDGET = 19000000
+# paintings' grain was rounded away (tools/tga.py) and left about 16. The sixteen icon
+# looks and Player frame took it to 19.6 (28 December).
+ZIP_BUDGET = 21000000
 # Pictures the client does not draw: ours are TGA, so one of these is a stray.
 STRAY_PICTURES = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".psd")
 
