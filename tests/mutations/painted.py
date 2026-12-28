@@ -365,4 +365,9 @@ mutate("Looks/Plain.lua",
        "\t\tself.badge:SetDesaturated(grey)\n",
        "\t\tif grey then self.badge:SetDesaturated(grey) end\n",
        "painted: Player frame's badge stays grey after a fight in another look",
-       expect="hunt38-picker: switching playerframe", script=S)
+       expect=BADGE, script=S)
+mutate("Looks/Plain.lua",
+       "\t\tif self.badgeX + self.countW / 2 > self.textX - 1 then\n",
+       "\t\tif false then\n",
+       "painted: Player frame's count over the name on a tiny prompt",
+       expect=BADGE, script=S)

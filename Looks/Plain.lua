@@ -411,8 +411,11 @@ function Plain:PaintedEnd(x)
 		-- The count in the badge, as a level is. Never smaller than its number needs.
 		local cx, cy = g.left + badge.x * g.unit, g.top + badge.y * g.unit
 		local r = math.max(badge.r * g.unit, self.sub * 0.95)
+		-- Nor past the prompt's own left edge, where a small prompt has the ring hang.
+		cx = math.max(cx, r)
 		Box(self.badge, kit.art, cx - r, cy - r, cx + r, cy + r)
 		kit.count:SetPoint("CENTER", kit.art, "TOPLEFT", cx, -cy)
+		self.badgeX, self.countText = cx, nil
 		self.roomBase = self.chipInset
 	else
 		kit.count:SetPoint("RIGHT", kit.art, "TOPLEFT", x - 5, -(self.paintedArt.data.bare and g.textY or g.keyY))
@@ -599,6 +602,16 @@ function Plain:Chip(on)
 	if self.badge then
 		if type(text) == "string" and text:match("^%+%d+$") then count:SetText(text:sub(2)) end
 		kit.fit.chipRoom = self.chipInset or 0
+		text = count:GetText()
+		if text ~= self.countText then
+			self.countText, self.countW = text, kit.TextWidth(count) or self.sub
+		end
+		-- Big letters on a tiny prompt: a number that would reach the name is left out.
+		if self.badgeX + self.countW / 2 > self.textX - 1 then
+			self.badge:Hide()
+			count:Hide()
+			return false
+		end
 		count:Show()
 		return true
 	end

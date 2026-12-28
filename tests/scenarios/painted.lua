@@ -888,7 +888,7 @@ withTree("painted: Player frame's lines stand on its two bars", function(ns, sce
 end)
 
 withTree("painted: Player frame's count is in the badge, which is there only while somebody waits", function(ns, scenario)
-	local r, _, look = upIn(ns, scenario, "playerframe", function(pp) pp.showCount, pp.showQueue = true, false end)
+	local r, p, look = upIn(ns, scenario, "playerframe", function(pp) pp.showCount, pp.showQueue = true, false end)
 	if not (look and look.badge) then fail(scenario, "no badge") return end
 	if FT.visible(look.badge) then fail(scenario, "a badge with nobody waiting") end
 	owe(ns, "Brannoc Vale")
@@ -901,6 +901,21 @@ withTree("painted: Player frame's count is in the badge, which is there only whi
 		fail(scenario, "the number is not in the badge")
 	end
 	if look.chipFrame:GetFrameLevel() >= look.kit.textLayer:GetFrameLevel() then fail(scenario, "the badge covers its number") end
+	-- Grey in a fight with the painting, and not after it, though another look was worn meanwhile.
+	look:Combat(true)
+	if not look.badge._desaturated then fail(scenario, "a fight leaves the badge in colour") end
+	p.style = "glass"
+	restyle(ns)
+	look.heldCombat, look.combat = nil, nil
+	p.style = "playerframe"
+	restyle(ns)
+	if look.badge._desaturated then fail(scenario, "the badge stays grey after the fight") end
+	-- A number wider than its place, on the smallest prompt: left out, never over the name.
+	p.width, p.height, p.fontSize = 160, 20, 24
+	restyle(ns)
+	r.count:SetText("999")
+	look:Chip(true)
+	if r.count:IsShown() and box(r.count).x1 > box(r.name).x0 then fail(scenario, "the number stands on the name") end
 end)
 
 withTree("painted: Player frame's bars gleam for a favour, fill for a landing, and rest on Calm", function(ns, scenario)
