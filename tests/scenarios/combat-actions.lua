@@ -301,7 +301,9 @@ do
 			for _, section in ipairs(pages.combat and pages.combat.sections or {}) do
 				if section.home then
 					for _, item in ipairs(section.items) do
-						if type(item) ~= "table" or item.columns ~= 2 then
+						-- The note under the strip cards and its button are rows of their own.
+						local own = item == "appearance.combatActionCureNote" or item == "appearance.combatActionCureOpen"
+						if not own and (type(item) ~= "table" or item.columns ~= 2) then
 							fail(scenario, section.key .. " lists an action one to a row")
 							break
 						end

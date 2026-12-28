@@ -142,7 +142,7 @@ mutate(".github/curseforge-summary.txt",
        expect="curseforge-summary.txt says", script=V)
 
 mutate(".github/curseforge-description.md",
-       "**Yours to arrange.** Thirty looks,",
+       "**Yours to arrange.** Thirty-one looks,",
        "**Yours to arrange.** Eighteen looks,",
        "storefront: the CurseForge page counts the looks wrong",
        expect="curseforge-description.md says Eighteen looks", script=V)
