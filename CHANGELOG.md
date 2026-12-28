@@ -5,7 +5,6 @@
 ### Highlights
 - **Icon looks for the combat cards:** sixteen new painted frames, square and round, from a slim black square to a dragon curled round your spell. Turn *Same look as the buff prompt* off under *In a fight*, *Place and look*, and open the *Icons* tab.
 - **A size for each card:** in the move mode, the mouse wheel makes the card under the pointer bigger or smaller, and the buff prompt too. A right-click has a slider for it.
-
 - **Player frame**, a new look for the prompt, like the game's own: your spell in the portrait, the name on the health bar, why on the mana bar, and how many wait in the level badge. Both bars light up when your buff lands. Under *Prompt look*, *Classic*.
 
 ### Combat cards

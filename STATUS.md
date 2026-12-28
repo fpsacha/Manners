@@ -8,7 +8,7 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*28 December 2026. Latest release: v1.17.1 (25 December), on GitHub, CurseForge and Wago and in the game folder.*
+*28 December 2026. Latest release: v1.17.2 (28 December), on GitHub, CurseForge and Wago and in the game folder.*
 
 - **In flight:** nothing. On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
@@ -16,31 +16,31 @@ stands now. Keep it short: what ships goes to the history file or away.
   clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), words on any side, the glow's colour, the gap, a size a card by the wheel in the move mode.
-  `tools/render_cards.py` draws the cards. Not released yet.
+  `tools/render_cards.py` draws the cards. Out in 1.17.2.
 - **Sweep 42 (26 December, his ask):** three reviewers, then fixes: eight faults in the new cards (mixed sizes off the screen,
   a sized row jumping with the prompt, attached cards overlapping, the glow's blue), about twenty of the options' wording
   and feedback (two buttons that replaced without asking, greyed chat switches, module search words), plates read again
   after a loading screen, and `/manners debug target` naming the rule that holds a target back (issue 157's question).
   Left: the build-keyed memory of whether the client names your blessings starts over at every client patch, on purpose;
-  seven long labels (60-70 characters) kept, their keys being named in tests and pages. Not released yet.
+  seven long labels (60-70 characters) kept, their keys being named in tests and pages. Out in 1.17.2.
 - **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
   on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
   to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160: two bars for the lines, a level badge for the count); a blessing one paladin did not
-  cast is asked of the next after half a minute (Oxah on Discord, who took it for Rallying Cry). Not released yet.
+  cast is asked of the next after half a minute (Oxah on Discord, who took it for Rallying Cry). Out in 1.17.2.
 - **Left on purpose:** Mark of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:
   a fight shows no need for them to read (the asker is answered). German says Ihr to its user, as the game's own client
   does; du stays in what is said to another player or a pet.
 - **CurseForge page:** the text, the summary and the 16 pictures of 1.17.0 went up on 23 December, through the
   built-in browser, which is signed in there; the old pictures are deleted.
-- **Next:** players' first reports on 1.17.0 and 1.17.1. Look hardest at: the options window's own scale, *Save mana below* on
+- **Next:** players' first reports on 1.17.1 and 1.17.2; xh43k (CurseForge) is not told that the Player frame look is out. Look hardest at: the options window's own scale, *Save mana below* on
   Forever and retail (it acts there for the first time), the fight's round of forty.
 - **Watch out:** never build the dead-player map marker (issue 140: outside Manners' core). Look for a reply before
   posting one.
 
 ## State
 
-- **Released:** 1.17.1 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
+- **Released:** 1.17.2 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
 - **The owner does not test in the game** (21 November). The code is taken as
   working once the suites pass; players' reports find the rest, with
   `/manners debug`, `/manners errors` and the full check-up as their evidence.
