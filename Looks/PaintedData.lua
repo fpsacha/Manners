@@ -21,6 +21,9 @@
 -- sheet. pane: a see-through pane's opacity (baked into the pieces); bare: words on
 -- nothing, the strength of the backing laid under them; band: a well whose flat
 -- dark ends before its keycap, the strength of the backing laid under the words there.
+-- channels: two bars in the well, the name in one and the reason in the other (tops and
+-- bottoms; left from the bar's left, right from its right). badge: a round badge of its
+-- own over the socket's rim, for the count (its middle and radius).
 
 local _, ns = ...
 
@@ -342,17 +345,19 @@ ns.PaintedData = {
 		keyInk = { 0.92, 0.95, 1 },
 	},
 	playerframe = {
-		left = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Left", r = 0.5938, b = 0.8789, w = 2.375 },
-		middle = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Middle", r = 0.6201, b = 0.8789, w = 4.9609 },
-		right = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Right", r = 0.707, b = 0.8789, w = 1.4141 },
-		above = 0.3644, below = 0.3907, leftMin = 2.375, rightMin = 1.1229, hangLeft = 0.2449, hangRight = 0.1864,
-		socket = { shape = "round", x = 0.8484, y = 0.5073, r = 0.6035 },
-		textX = 1.895, textY = 0.5106,
-		keycap = { x = 0.5547, y = 0.5015, w = 0.5364, h = 0.5364, file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Keycap", r = 0.625, b = 0.625, pw = 0.625, ph = 0.625, dx = -0, dy = 0.0013, shown = false },
-		ornament = { x = 0.1432, y = 0.5015 },
-		well = { top = 0.1746, bottom = 0.8465 },
-		ink = { light = true, lo = 0.0068, hi = 0.0078 },
-		wellColour = { 0.083, 0.077, 0.115 },
+		left = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Left", r = 0.5859, b = 0.9297, w = 2.3438 },
+		middle = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Middle", r = 0.5068, b = 0.9297, w = 4.0547 },
+		right = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Right", r = 0.6484, b = 0.9297, w = 1.2969 },
+		above = 0.4152, below = 0.443, leftMin = 2.3438, rightMin = 1.0991, hangLeft = 0.3646, hangRight = 0.2282,
+		socket = { shape = "round", x = 0.9114, y = 0.5139, r = 0.5468 },
+		textX = 2.1114, textY = 0.5089,
+		keycap = { x = 0.5637, y = 0.4911, w = 0.4709, h = 0.4709, file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Keycap", r = 0.5547, b = 0.5469, pw = 0.5547, ph = 0.5469, dx = -0.0027, dy = -0.0001, shown = false },
+		ornament = { x = 0.1641, y = 0.4911 },
+		well = { top = 0.1707, bottom = 0.8426 },
+		ink = { light = true, lo = 0.0063, hi = 0.017 },
+		wellColour = { 0.051, 0.102, 0.127 },
+		channels = { name = { 0.1772, 0.4835 }, reason = { 0.5367, 0.838 }, left = 1.919, right = 0.2573 },
+		badge = { file = "Interface\\AddOns\\Manners\\Textures\\Painted\\Playerframe\\Badge", x = 0.3519, y = 1.0734, r = 0.2835 },
 		keyInk = { 0.92, 0.95, 1 },
 	},
 	priest = {

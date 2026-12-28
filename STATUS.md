@@ -25,7 +25,7 @@ stands now. Keep it short: what ships goes to the history file or away.
   seven long labels (60-70 characters) kept, their keys being named in tests and pages. Not released yet.
 - **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
   on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
-  to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160); a blessing one paladin did not
+  to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160: two bars for the lines, a level badge for the count); a blessing one paladin did not
   cast is asked of the next after half a minute (Oxah on Discord, who took it for Rallying Cry). Not released yet.
 - **Left on purpose:** Mark of Doom (Forever) is still offered a cure: lifted it hurts those beside, left on it kills the wearer.
 - **Decided 23 December:** the racials that boost a fight (Eureka!, Elune's Light, Blood Fury, Berserking) stay out:

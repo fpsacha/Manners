@@ -63,7 +63,7 @@ ns.Looks.previewIcon = {
 	monk = { l = 0.0575, t = 0.29448, r = 0.16026, b = 0.70552, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	outline = { l = 0.17953, t = 0.33074, r = 0.26584, b = 0.67601, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	pill = { l = 0.08338, t = 0.23797, r = 0.21521, b = 0.76529, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
-	playerframe = { l = 0.17416, t = 0.18335, r = 0.33092, b = 0.81041, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
+	playerframe = { l = 0.17916, t = 0.21595, r = 0.3212, b = 0.78409, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	priest = { l = 0.06974, t = 0.27617, r = 0.17594, b = 0.70097, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	ribbon = { l = 0.13794, t = 0.25228, r = 0.26181, b = 0.74776, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Ribbon\\Ribbon_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	rogue = { l = 0.05782, t = 0.22783, r = 0.18985, b = 0.75598, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
@@ -172,8 +172,8 @@ ns.Looks.previewText = {
 		reason = { l = 0.23758, t = 0.53631, r = 0.89113, b = 0.6976, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.94775, 0.80218, 0.48866, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 1 } } },
 	},
 	playerframe = {
-		name = { l = 0.39125, t = 0.34152, r = 0.80509, b = 0.49815, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.9 } } },
-		reason = { l = 0.39125, t = 0.52321, r = 0.80509, b = 0.64369, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 1 } } },
+		name = { l = 0.40921, t = 0.3244, r = 0.81024, b = 0.48103, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.9 } } },
+		reason = { l = 0.40921, t = 0.53173, r = 0.81024, b = 0.65221, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 1 } } },
 	},
 	priest = {
 		name = { l = 0.235, t = 0.29145, r = 0.79032, b = 0.50113, h = "LEFT", v = "MIDDLE", size = 0.20968, color = { 1, 1, 1, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.9 } } },
@@ -331,4 +331,4 @@ ns.Looks.previewTextEarlier = {
 		reason = { l = 0.30242, t = 0.53226, r = 0.77823, b = 0.69355, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.812, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
 	},
 }
-ns.Looks.previewHash = "d6626007589e651a86bf29c03b235423dbb9ee96a1ca73df2ddb31da4cf9d083"
+ns.Looks.previewHash = "a18b5b66f0f404e59d78149c9bdb7922e872853894a713ce408f7e5837fdeabf"

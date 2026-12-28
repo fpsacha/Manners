@@ -326,3 +326,38 @@ mutate("Looks/Painted.lua",
        "",
        "painted: a see-through pane's middle drawn over its ends again",
        expect="painted: a see-through pane's pieces meet edge to edge, never one over another", script="runscenarios.py")
+
+# --- the player frame ---
+BARS = "painted: Player frame's lines stand on its two bars"
+BADGE = "painted: Player frame's count is in the badge"
+MOVES = "painted: Player frame's bars gleam for a favour"
+mutate("Looks/Plain.lua",
+       "then self.nameY, self.subY = name, reason end\n",
+       "then self.nameY, self.subY = reason, name end\n",
+       "painted: Player frame's lines on each other's bar",
+       expect=BARS, script=S)
+mutate("Looks/Plain.lua",
+       "\tif name - reason >= (self.fontSize + self.sub) / 2 + 1 then ",
+       "\tif true then ",
+       "painted: Player frame's big letters stand on one another",
+       expect=BARS, script=S)
+mutate("Looks/Plain.lua",
+       "\tif self.badge then self.badge:SetShown(on and true or false) end\n",
+       "\tif self.badge then self.badge:SetShown(true) end\n",
+       "painted: Player frame's badge with nobody waiting",
+       expect=BADGE, script=S)
+mutate("Looks/Plain.lua",
+       "then count:SetText(text:sub(2)) end\n",
+       "then count:SetText(text) end\n",
+       "painted: Player frame's badge reads +2",
+       expect=BADGE, script=S)
+mutate("Looks/Plain.lua",
+       "\t\tself:PlayBars(\"run\")\n",
+       "",
+       "painted: Player frame's bars never gleam",
+       expect=MOVES, script=S)
+mutate("Looks/Plain.lua",
+       "\t\tif self.kit.FullEffects() then self:PlayBars(\"full\") end\n",
+       "\t\tself:PlayBars(\"full\")\n",
+       "painted: Player frame's bars fill on Calm",
+       expect=MOVES, script=S)

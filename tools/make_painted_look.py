@@ -170,6 +170,7 @@ SMOKE_BLUR, SMOKE_SOLID, SMOKE_FEATHER = 6.0, 6.0, 1.0
 KEYCAP_HIDDEN = {"glass", "framed", "toast", "arcane", "luxe", "minimal", "ghost", "hairline", "pill", "slate",
                  "outline"}
 # The round mask's side, in texels.
+BADGE_PX = 128
 MASK_PX = 128
 # The largest texture side written.
 LARGEST = 1024
@@ -451,6 +452,19 @@ def read_meta(key, src):
     band = raw.get("band")
     need(band is None or (isinstance(band, (int, float)) and 0 < band <= 1), "band must be a strength over 0")
     meta["band"] = band
+    # Two bars in the well, a line of words in each: [top, bottom] of both, and the
+    # x they start and end at. The ground under the words is read in them alone.
+    ch = raw.get("channels")
+    need(ch is None or (isinstance(ch, dict) and all(len(ch.get(f) or []) == 2 for f in ("name", "reason", "x"))),
+         "channels must be { name: [top, bottom], reason: [top, bottom], x: [left, right] }")
+    meta["channels"] = ch
+    # A round badge of its own, laid over the socket's rim for the count: its picture,
+    # the circle cut out of it, and where it lies on the painting.
+    badge = raw.get("badge")
+    need(badge is None or (isinstance(badge, dict) and isinstance(badge.get("file"), str)
+                           and len(badge.get("circle") or []) == 3 and len(badge.get("at") or []) == 3),
+         "badge must be { file, circle: [cx, cy, r], at: [cx, cy, r] }")
+    meta["badge"] = badge
     # The key's own tolerance where a bar's edge is painted near the slate's
     # colour (keying: { lo, ramp }), and `clip` to keep nothing outside `bar`.
     tune = raw.get("keying") or {}
@@ -698,8 +712,13 @@ def build(key):
         the same two."""
         if meta["bare"]:
             return 0.0, float(luminance(np.full((1, 3), 1 - BACKING))[0])
-        patch = straight[wy0:wy1, wx0:wx1] / 255.0
-        cover = a[wy0:wy1, wx0:wx1, None]
+        rows = np.arange(wy0, wy1)
+        if meta["channels"]:
+            # Two texels in from each end, clear of the line between the bars.
+            rows = np.concatenate([np.arange(int(py(meta["channels"][f][0])) + 2, int(py(meta["channels"][f][1])) - 1)
+                                   for f in ("name", "reason")])
+        patch = straight[rows, wx0:wx1] / 255.0
+        cover = a[rows, wx0:wx1, None]
         dark = luminance(patch * cover)
         light = luminance(patch * cover + (1 - cover))
         return float(np.percentile(dark, 5)), float(np.percentile(light, 95))
@@ -856,6 +875,11 @@ def build(key):
         textures[name] = canvas
         tex[name] = {"w": pw / C, "r": pw / tw, "b": ph / th, "size": [tw, th]}
 
+    if meta["channels"]:
+        up, down = int(py(meta["channels"]["name"][0])), int(py(meta["channels"]["reason"][1]))
+        words_mid = (sum(meta["channels"]["name"]) + sum(meta["channels"]["reason"])) / 4
+    if meta["badge"]:
+        textures["Badge"] = badge_piece(src, meta["badge"])
     right_edge = x0 + W / k  # the bar's right, in picture pixels
     sock = meta["socket"]
     ornament = meta.get("end") or {"cx": (key_cap["cx"] + key_cap["w"] / 2 + right_edge) / 2, "cy": key_cap["cy"]}
@@ -891,6 +915,10 @@ def build(key):
         "pane": PANE_ALPHA if meta["see_through"] else None,
         "bare": BACKING_DRAWN if meta["bare"] else None,
         "band": meta["band"],
+        "channels": meta["channels"] and [(v - core_top) / core_h for f in ("name", "reason") for v in meta["channels"][f]]
+        + [(meta["channels"]["x"][0] - x0) / core_h, (right_edge - meta["channels"]["x"][1]) / core_h],
+        "badge": meta["badge"] and [(meta["badge"]["at"][0] - x0) / core_h, (meta["badge"]["at"][1] - core_top) / core_h,
+                                    meta["badge"]["at"][2] / core_h],
         "wellColour": well_colour,
         "keyInk": key_ink,
         "keyOutline": key_outline,
@@ -932,6 +960,9 @@ def lua_data(all_data):
            "-- sheet. pane: a see-through pane's opacity (baked into the pieces); bare: words on",
            "-- nothing, the strength of the backing laid under them; band: a well whose flat",
            "-- dark ends before its keycap, the strength of the backing laid under the words there.",
+           "-- channels: two bars in the well, the name in one and the reason in the other (tops and",
+           "-- bottoms; left from the bar's left, right from its right). badge: a round badge of its",
+           "-- own over the socket's rim, for the count (its middle and radius).",
            "",
            "local _, ns = ...",
            "",
@@ -972,6 +1003,12 @@ def lua_data(all_data):
             out.append("\t\tbare = %s," % num(d["bare"]))
         if d["band"]:
             out.append("\t\tband = %s," % num(d["band"]))
+        if d["channels"]:
+            c = [num(v) for v in d["channels"]]
+            out.append("\t\tchannels = { name = { %s, %s }, reason = { %s, %s }, left = %s, right = %s }," % tuple(c))
+        if d["badge"]:
+            b = [num(v) for v in d["badge"]]
+            out.append('\t\tbadge = { file = "%sBadge", x = %s, y = %s, r = %s },' % ((folder,) + tuple(b)))
         out.append("\t\tkeyInk = { %s }," % ", ".join(num(v) for v in d["keyInk"]))
         if d["keyOutline"]:
             out.append("\t\tkeyOutline = true,")
@@ -980,6 +1017,17 @@ def lua_data(all_data):
         out.append("\t},")
     out.append("}")
     return "\n".join(out) + "\n"
+
+
+def badge_piece(src, badge, n=BADGE_PX):
+    """A painted badge cut round along its own rim, filling n x n."""
+    cx, cy, r = badge["circle"]
+    with Image.open(os.path.join(src, badge["file"])) as im:
+        im = im.convert("RGB").crop((int(cx - r), int(cy - r), int(cx + r), int(cy + r))).resize((n, n), Image.LANCZOS)
+    rgb = np.asarray(im, np.uint8)
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    alpha = np.clip(n / 2 - np.hypot(xx - n / 2, yy - n / 2), 0, 1)
+    return np.concatenate([rgb, np.round(alpha * 255).astype(np.uint8)[..., None]], -1)
 
 
 def round_mask(n=MASK_PX):

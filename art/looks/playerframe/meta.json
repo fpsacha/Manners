@@ -1,12 +1,14 @@
 {
   "key": "playerframe",
-  "socket": {"shape": "round", "cx": 376, "cy": 676, "r": 207},
-  "name_xy": [735, 590],
-  "reason_xy": [735, 690],
-  "keycap": {"cx": 2896, "cy": 674, "w": 184, "h": 184},
+  "socket": {"shape": "round", "cx": 434, "cy": 685, "r": 216},
+  "name_xy": [908, 575],
+  "reason_xy": [908, 720],
+  "keycap": {"cx": 2891, "cy": 676, "w": 186, "h": 186},
   "keycap_shown": false,
-  "bar": [96, 505, 3074, 838],
-  "stretch": [900, 2600],
+  "bar": [86, 487, 3094, 872],
+  "stretch": [1000, 2600],
   "text_colour_ok": true,
-  "notes": "The player frame of the original game: a portrait ring, its level badge, one long bar. Asked for by a player (issue 160). A quiet look: only the socket's light moves."
+  "channels": {"name": [552, 673], "reason": [694, 813], "x": [832, 3012]},
+  "badge": {"file": "badge.jpg", "circle": [512, 511, 480], "at": [213, 906, 112]},
+  "notes": "The player frame of the original game: a portrait ring, a health channel and a mana channel, a line of words in each. badge.jpg is the level badge, laid over the ring for the count of people waiting (Looks/Plain.lua). Asked for by a player (issue 160)."
 }

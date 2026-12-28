@@ -861,3 +861,67 @@ withTree("painted: the keycap goes with its letter where a press does nothing", 
 	end
 	Mock.bindings = nil
 end)
+
+-- ------------------------------------------------------------------ the player frame
+-- Issue 160: the name on the health bar, the reason on the mana bar, the count in
+-- the level badge.
+withTree("painted: Player frame's lines stand on its two bars", function(ns, scenario)
+	local r, p, look = upIn(ns, scenario, "playerframe", function(pp) pp.height, pp.fontSize = 44, 13 end)
+	local c = ns.PaintedData.playerframe.channels
+	if not (look and look.bars and c) then fail(scenario, "no bars") return end
+	local g = look.paintedArt.g
+	local function on(fs, line)
+		local a, b = box(look.kit.art), box(fs)
+		local y = a.y1 - (b.y0 + b.y1) / 2
+		return y > g.top + c[line][1] * g.unit and y < g.top + c[line][2] * g.unit
+	end
+	if not on(r.name, "name") then fail(scenario, "the name is off the health bar") end
+	if not on(r.sub, "reason") then fail(scenario, "the reason is off the mana bar") end
+	local fill, a = box(look.bars.name.fill), box(look.kit.art)
+	if not (near(a.y1 - fill.y1, g.top + c.name[1] * g.unit, 0.6) and fill.x1 < a.x1 and fill.x0 > a.x0 + g.socketX) then
+		fail(scenario, "the health bar's light is not on the health bar")
+	end
+	-- Letters too big for the bars keep apart, as on any look.
+	p.height, p.fontSize = 34, 20
+	restyle(ns)
+	if look.nameY - look.subY < (look.fontSize + look.sub) / 2 then fail(scenario, "big letters stand on one another") end
+end)
+
+withTree("painted: Player frame's count is in the badge, which is there only while somebody waits", function(ns, scenario)
+	local r, _, look = upIn(ns, scenario, "playerframe", function(pp) pp.showCount, pp.showQueue = true, false end)
+	if not (look and look.badge) then fail(scenario, "no badge") return end
+	if FT.visible(look.badge) then fail(scenario, "a badge with nobody waiting") end
+	owe(ns, "Brannoc Vale")
+	owe(ns, "Corwin Ash")
+	tick(ns)
+	if not FT.visible(look.badge) then fail(scenario, "two wait and there is no badge") return end
+	if r.count:GetText() ~= "2" then fail(scenario, "the badge reads " .. tostring(r.count:GetText())) end
+	local b, n = box(look.badge), box(r.count)
+	if not (near((b.x0 + b.x1) / 2, (n.x0 + n.x1) / 2, 1) and near((b.y0 + b.y1) / 2, (n.y0 + n.y1) / 2, 1)) then
+		fail(scenario, "the number is not in the badge")
+	end
+	if look.chipFrame:GetFrameLevel() >= look.kit.textLayer:GetFrameLevel() then fail(scenario, "the badge covers its number") end
+end)
+
+withTree("painted: Player frame's bars gleam for a favour, fill for a landing, and rest on Calm", function(ns, scenario)
+	local _, p, look = upIn(ns, scenario, "playerframe")
+	if not (look and look.bars) then fail(scenario, "no bars") return end
+	local function playing(what)
+		return look.bars.name[what]:IsPlaying() and look.bars.reason[what]:IsPlaying()
+	end
+	look:StopBars()
+	look:Attention(true, true, "pulse")
+	if not playing("run") then fail(scenario, "no gleam as a favour arrives") end
+	look:Flourish("cast")
+	if not playing("full") then fail(scenario, "the bars do not fill as a buff lands") end
+	look:Combat(true)
+	if playing("run") or playing("full") then fail(scenario, "a fight leaves the bars moving") end
+	look:Combat(false)
+	look:Flourish("failed")
+	if playing("full") then fail(scenario, "a refusal fills the bars") end
+	p.effects = "calm"
+	restyle(ns)
+	look:Attention(true, true, "pulse")
+	look:Flourish("cast")
+	if playing("run") or playing("full") then fail(scenario, "on Calm the bars move") end
+end)

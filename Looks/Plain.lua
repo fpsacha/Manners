@@ -23,6 +23,12 @@
 --   PaintQueue    the list under (or over) the bar on a plain dark sheet in the
 --                 well's own colour, a mark in each row's reason colour
 --
+-- A painting may have two bars in its well (the data's `channels`: Player frame's
+-- health and mana): the name stands in one and the reason in the other, a gleam
+-- runs along both as a favour arrives, and they fill with light as a buff lands.
+-- And a badge of its own (`badge`): the count is written in it, as a level is, and
+-- the badge is there only while somebody waits.
+--
 -- The icon is round in a round socket (Looks.roundAlways) and follows *Round
 -- the icon off* in a square one. Plain looks have no earlier art: *Earlier art*
 -- leaves them as they are (paintedOnly). Everything colours through
@@ -48,6 +54,7 @@ local ROUND_MASK = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask"
 -- its middle is this opaque.
 local SOFT = "Interface\\AddOns\\Manners\\Textures\\Warchief\\Warchief_Soot"
 local SOFT_FULL = 0.84
+local GLOW = "Interface\\AddOns\\Manners\\Textures\\Glow"
 local COMMAND = Looks.COMMAND
 
 -- The looks, in the picker's order within their category.
@@ -62,7 +69,7 @@ local PLAIN = {
 	{ key = "hairline", title = L["Hairline"], description = L["a framed icon and one fine line, no panel"], order = 1.4, category = "minimal" },
 	{ key = "pill", title = L["Pill"], description = L["a rounded pane, a pale rim"], order = 1.5, category = "minimal" },
 	{ key = "slate", title = L["Slate"], description = L["a dark pane in a steel edge"], order = 1.6, category = "minimal" },
-	{ key = "playerframe", title = L["Player frame"], description = L["a portrait's ring on a bar of worn bronze, like your own player frame"], order = 9.87, category = "classic" },
+	{ key = "playerframe", title = L["Player frame"], description = L["a portrait in knotted bronze, a health bar and a mana bar, like your own player frame"], order = 9.87, category = "classic" },
 	{ key = "outline", title = L["Outline"], description = L["a clean dark bar in a black outline"], order = 1.7, category = "minimal" },
 }
 
@@ -81,6 +88,11 @@ local OUTCOME = {
 	failed = { 1.00, 0.40, 0.34 },
 	sent = { 0.91, 0.86, 0.60 },
 }
+-- Two bars: how bright they fill for a landing, up and down in how long; the gleam's
+-- width against the bar's height, its strength and how long it runs.
+local FILL_PEAK, FILL_UP, FILL_DOWN = 0.6, 0.12, 0.75
+local FILLS = { name = { 0.10, 0.62, 0.16 }, reason = { 0.12, 0.36, 0.85 } }
+local GLEAM_W, GLEAM_PEAK, GLEAM_RUN = 1.6, 0.42, 0.9
 -- The words on a dark well and on a light one, when the data names none.
 local LIGHT_NAME, LIGHT_REASON = { 1, 0.98, 0.94 }, { 0.86, 0.80, 0.68 }
 -- The list's sheet: how opaque, and how far round the rows it reaches.
@@ -177,6 +189,43 @@ function Plain:Build(kit)
 	self.keyText:SetJustifyH("CENTER")
 	self.keyText:SetWordWrap(false)
 	self.keyText:SetPoint("CENTER", self.keyBox, "CENTER", 0, 0)
+	local data = ns.PaintedData and ns.PaintedData[self.key] or {}
+	if data.channels then
+		self.bars = {}
+		for _, line in ipairs({ "name", "reason" }) do
+			local fill = keep(art:CreateTexture(nil, "BACKGROUND", nil, -3))
+			fill:SetTexture(WHITE)
+			fill:SetAlpha(0)
+			local full = fill:CreateAnimationGroup()
+			local up = full:CreateAnimation("Alpha")
+			up:SetFromAlpha(0) up:SetToAlpha(FILL_PEAK) up:SetDuration(FILL_UP) up:SetOrder(1)
+			local down = full:CreateAnimation("Alpha")
+			down:SetFromAlpha(FILL_PEAK) down:SetToAlpha(0) down:SetDuration(FILL_DOWN) down:SetOrder(2)
+			full:SetScript("OnFinished", function() fill:SetAlpha(0) end)
+			full:SetScript("OnStop", function() fill:SetAlpha(0) end)
+			local gleam = keep(art:CreateTexture(nil, "BACKGROUND", nil, -2))
+			-- The soft white spot's middle rows: light at its ends, even from top to bottom.
+			gleam:SetTexture(GLOW)
+			gleam:SetTexCoord(0, 1, 0.4, 0.6)
+			gleam:SetAlpha(0)
+			local run = gleam:CreateAnimationGroup()
+			local move = run:CreateAnimation("Translation")
+			move:SetDuration(GLEAM_RUN) move:SetOrder(1)
+			local on = run:CreateAnimation("Alpha")
+			on:SetFromAlpha(0) on:SetToAlpha(GLEAM_PEAK) on:SetDuration(GLEAM_RUN * 0.4) on:SetOrder(1)
+			local off = run:CreateAnimation("Alpha")
+			off:SetFromAlpha(GLEAM_PEAK) off:SetToAlpha(0) off:SetDuration(GLEAM_RUN * 0.4)
+			off:SetStartDelay(GLEAM_RUN * 0.6) off:SetOrder(1)
+			run:SetScript("OnFinished", function() gleam:SetAlpha(0) end)
+			run:SetScript("OnStop", function() gleam:SetAlpha(0) end)
+			self.bars[line] = { fill = fill, full = full, gleam = gleam, run = run, move = move }
+		end
+	end
+	if data.badge then
+		-- Over the icon, under the count's own words (kit.TEXT_LEVEL).
+		self.badge = keep(self.chipFrame:CreateTexture(nil, "ARTWORK"))
+		self.badge:SetTexture(data.badge.file)
+	end
 	-- The icon's shape in a round socket; taken off in Hide, so not in `own`.
 	self.mask = art:CreateMaskTexture()
 	self.mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -199,10 +248,12 @@ function Plain:Apply(p, above)
 	self.breathe:Stop()
 	self.flash:Stop()
 	self.glow:SetAlpha(0)
+	self:StopBars()
 	self.sheet:Hide()
 	for _, t in ipairs(self.marks) do t:Hide() end
 	self.keyText:Hide()
 	kit.count:Hide()
+	if self.badge then self.badge:Hide() end
 	local held = self.combat
 	self.combat, self.hovered, self.outcomeOn, self.refused = nil, nil, nil, nil
 	self.listShown, self.listAt, self.keyLabel, self.keyUp, self.countText, self.countUp = nil, nil, nil, false, nil, nil
@@ -226,6 +277,7 @@ function Plain:PaintedPlace(g, p, above)
 	self.nameY = block / 2 - fs / 2 + 0.5 + dy
 	self.subY = -(block / 2 - sub / 2) + 0.5 + dy
 	self.oneY = dy
+	self:PlaceBars(g)
 	-- The icon: round in a round socket, else as the switch says.
 	icon:SetShown(showIcon)
 	if g.round and showIcon then
@@ -308,6 +360,44 @@ function Plain:PaintedPlace(g, p, above)
 	return g.textX, self.roomBase
 end
 
+-- The two bars, and a line's middle on each, while they stand far enough apart for the
+-- two lines at the player's size; else the lines keep to the middle of the well.
+function Plain:PlaceBars(g)
+	if not self.bars then return end
+	local c, u, art = self.paintedArt.data.channels, g.unit, self.kit.art
+	local x0, x1 = g.left + c.left * u, g.right - c.right * u
+	local function middle(at) return self.H / 2 - (g.top + (at[1] + at[2]) / 2 * u) end
+	local name, reason = middle(c.name), middle(c.reason)
+	if name - reason >= (self.fontSize + self.sub) / 2 + 1 then self.nameY, self.subY = name, reason end
+	if self.fontSize <= (c.name[2] - c.name[1]) * u * 1.25 then self.oneY = name end
+	for line, bar in pairs(self.bars) do
+		local y0, y1 = g.top + c[line][1] * u, g.top + c[line][2] * u
+		Box(bar.fill, art, x0, y0, x1, y1)
+		Colour(bar.fill, FILLS[line][1], FILLS[line][2], FILLS[line][3])
+		local w = math.min(GLEAM_W * u, (x1 - x0) / 2)
+		Box(bar.gleam, art, x0, y0, x0 + w, y1)
+		Colour(bar.gleam, 1, 1, 1)
+		bar.move:SetOffset(x1 - x0 - w, 0)
+	end
+end
+
+function Plain:StopBars()
+	for _, bar in pairs(self.bars or {}) do
+		bar.full:Stop()
+		bar.run:Stop()
+		bar.fill:SetAlpha(0)
+		bar.gleam:SetAlpha(0)
+	end
+end
+
+-- "run", the gleam along both; "full", both filled with light and let go.
+function Plain:PlayBars(what)
+	for _, bar in pairs(self.bars or {}) do
+		bar[what]:Stop()
+		bar[what]:Play()
+	end
+end
+
 -- The lines and the count end at `x` (Painted.LineEnd): the count's words there,
 -- as high as the key's letter beside them (with words on nothing, whose keycap
 -- stands on the line below, as high as the words).
@@ -316,7 +406,17 @@ function Plain:PaintedEnd(x)
 	self.chipInset = math.ceil(self.W - x) + 3
 	self.roomBase = self.chipInset + math.ceil(self.sub * 2.2)
 	kit.count:ClearAllPoints()
-	kit.count:SetPoint("RIGHT", kit.art, "TOPLEFT", x - 5, -(self.paintedArt.data.bare and g.textY or g.keyY))
+	local badge = self.badge and self.paintedArt.data.badge
+	if badge then
+		-- The count in the badge, as a level is. Never smaller than its number needs.
+		local cx, cy = g.left + badge.x * g.unit, g.top + badge.y * g.unit
+		local r = math.max(badge.r * g.unit, self.sub * 0.95)
+		Box(self.badge, kit.art, cx - r, cy - r, cx + r, cy + r)
+		kit.count:SetPoint("CENTER", kit.art, "TOPLEFT", cx, -cy)
+		self.roomBase = self.chipInset
+	else
+		kit.count:SetPoint("RIGHT", kit.art, "TOPLEFT", x - 5, -(self.paintedArt.data.bare and g.textY or g.keyY))
+	end
 	self.backMost = x - 2
 	if self.backed then self:PlaceBacking(self.backWords or self.backMost) end
 end
@@ -393,6 +493,7 @@ function Plain:Hide()
 	self.breathe:Stop()
 	self.flash:Stop()
 	self.fx:Stop()
+	self:StopBars()
 	self.glow:SetAlpha(0)
 	for _, x in ipairs(self.own) do x:Hide() end
 	self.pulseGen = (self.pulseGen or 0) + 1
@@ -488,12 +589,19 @@ function Plain:Chip(on)
 	-- the lines are placed again (Fitted).
 	self.countUp = on
 	if self.backed and on then self:PlaceBacking(self.backMost) end
+	if self.badge then self.badge:SetShown(on and true or false) end
 	if not on then
 		kit.count:Hide()
 		return false
 	end
 	local count = kit.count
 	local text = count:GetText()
+	if self.badge then
+		if type(text) == "string" and text:match("^%+%d+$") then count:SetText(text:sub(2)) end
+		kit.fit.chipRoom = self.chipInset or 0
+		count:Show()
+		return true
+	end
 	if type(text) == "string" and text:match("^%d+$") then count:SetText("+" .. text) end
 	text = count:GetText()
 	if text ~= self.countText then
@@ -547,6 +655,10 @@ function Plain:Combat(on)
 	if kit.cooldown then kit.cooldown:SetAlpha(on and ICON_COMBAT or 1) end
 	local paint = on and PAINT_COMBAT or 1
 	Looks.Painted.Tone(self, paint, paint, paint, on)
+	if self.badge then
+		self.badge:SetDesaturated(on)
+		Dim(self.badge, paint)
+	end
 	Dim(self.sheet, on and TEXT_COMBAT or 1)
 	if on then
 		self:StopAttention()
@@ -603,6 +715,7 @@ function Plain:Attention(isNew, arrived, flashStyle)
 		self.breathe:Stop()
 		self.flash:Stop()
 		self.flash:Play()
+		self:PlayBars("run")
 	end
 	-- The breath follows the flash, never with it: two groups on one alpha
 	-- fight, and the breath's slow start put the flash out.
@@ -626,6 +739,7 @@ function Plain:Flourish(kind)
 	elseif kind == "cast" then
 		local o = OUTCOME.cast
 		self.fx:Land(o[1], o[2], o[3], 0.7)
+		if self.kit.FullEffects() then self:PlayBars("full") end
 	end
 end
 
@@ -633,6 +747,7 @@ function Plain:StopFlourishes()
 	self.fx:Stop()
 	self.breathNext = nil
 	self.flash:Stop()
+	self:StopBars()
 end
 
 ---------------------------------------------------------------------------
