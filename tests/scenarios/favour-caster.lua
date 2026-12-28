@@ -1812,3 +1812,20 @@ do
 		if #emotes ~= 1 then fail(scenario, "nobody was thanked too, for the same buff") end
 	end)
 end
+
+do
+	-- The target let go of before the cast watch has decided: the thank waits for it.
+	local scenario = "favour-caster: a thank kept behind your target waits for the caster to be named"
+	local names = { nameplate1 = { "Anna", "Aim" }, target = { "Tara", "Target" } }
+	with(scenario, { names = names, thank = true, unseen = true, fromPlayer = true }, function(ns)
+		local anna = ns.UnitFullName("nameplate1")
+		land(ns, nil)
+		names.target = nil
+		ns.addon:PLAYER_TARGET_CHANGED()
+		Mock.runTimers(0.7)
+		cast("nameplate1")
+		Mock.runTimers(3)
+		if not owedBy(ns, anna) then fail(scenario, "SKIPPED -- the late cast named nobody: " .. said()) return end
+		if #emotes ~= 1 or emotes[1][2] == nil then fail(scenario, ("%d thanks went, the first %s"):format(#emotes, emotes[1] and emotes[1][2] and "by name" or "at nobody")) end
+	end)
+end

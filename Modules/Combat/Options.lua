@@ -25,7 +25,10 @@ local function Source(key)
 	return profile and profile.sources[key] == true
 end
 
--- Where the cure button for a fight is set, for the two buttons that lead there.
+-- The label and the tooltip of the two buttons that lead to the cure button for a fight.
+local function CureFightName()
+	return L["Cure in a fight too: %s"]:format(Page.P().cureFight == true and L["On"] or L["Off"])
+end
 local function CureFightDesc()
 	return L["The cure button for a fight is set on its own page: %s, with its key and which cure Shift and Ctrl cast."]
 		:format(Page.RefTo(
@@ -90,9 +93,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 	-- CurseForge report: the switch here was on, and nothing came in a fight).
 	args.curesFight = {
 		type = "execute",
-		name = function()
-			return L["Cure in a fight too: %s"]:format(Page.P().cureFight == true and L["On"] or L["Off"])
-		end,
+		name = CureFightName,
 		desc = CureFightDesc,
 		order = 14.925,
 		hidden = function() return NoCures() or not ns.CureFight or not ns.CureLearned() end,
@@ -462,9 +463,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	}
 	args.combatActionCureOpen = {
 		type = "execute", order = 32.5502,
-		name = function()
-			return L["Cure in a fight too: %s"]:format(Page.P().cureFight == true and L["On"] or L["Off"])
-		end,
+		name = CureFightName,
 		desc = CureFightDesc,
 		hidden = NoCureHere,
 		func = function() ns.WindowUI.Choose({ path = "appearance.cureFight" }) end,

@@ -381,3 +381,8 @@ mutate("Favours.lua",
        "",
        "thank-unseen: nobody is thanked for a buff whose caster was named",
        expect="favour-caster: a thank kept behind your target is dropped once the caster is named", script=S)
+mutate("Favours.lua",
+       "\t\tif seen.awaitCast and seen.high then wait = math.max(wait, seen.high + 0.2 - now) end\n",
+       "",
+       "thank-unseen: a kept thank goes before its caster could be named",
+       expect="favour-caster: a thank kept behind your target waits for the caster to be named", script=S)

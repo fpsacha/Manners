@@ -764,9 +764,9 @@ do
 		mine.asked = true
 		-- Nor before the cast watch has decided who it was: they are thanked by name then.
 		local seen = mine.seen
-		local pause = SETTLE
-		if seen.awaitCast and seen.high then pause = math.max(pause, seen.high + 0.2 - now) end
-		timer.After(pause, function()
+		local wait = SETTLE
+		if seen.awaitCast and seen.high then wait = math.max(wait, seen.high + 0.2 - now) end
+		timer.After(wait, function()
 			mine.asked = nil
 			if kept ~= mine then return end
 			if Answer(UnitExists, "target") ~= false then return end
