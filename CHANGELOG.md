@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.17.3
+
+*28 December 2026*
 
 ### Highlights
 - **Icon looks for the combat cards:** sixteen new painted frames, square and round, from a slim black square to a dragon curled round your spell. Turn *Same look as the buff prompt* off under *In a fight*, *Place and look*, and open the *Icons* tab.
