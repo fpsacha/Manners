@@ -5,36 +5,6 @@
 local _, ns = ...
 
 ns.WhatsNew = {
-	{ version = "1.17.2", date = "28 December 2026", sections = {
-		{ title = "Highlights", entries = {
-			"|cffffd100Icon looks for the combat cards:|r sixteen new painted frames, square and round, from a slim black square to a dragon curled round your spell.",
-			"|cffffd100A size for each card:|r in the move mode, the mouse wheel makes the card under the pointer bigger or smaller, and the buff prompt too.",
-			"|cffffd100Player frame|r, a new look for the prompt, like the game's own: your spell in the portrait, the name on the health bar, why on the mana bar, and how many wait in the level badge.",
-		} },
-		{ title = "Combat cards", entries = {
-			"|cffffd100In a fight|r says which cards are for enemies (|cffffffffDispel Magic|r, |cffffffffPurge|r, |cffffffffSpellsteal|r), with a button beside them to the cure for your own group.",
-			"|cffffffffWhere the words go|r: right, left, above or under an icon look.",
-			"|cffffffffColour of the glow|r: the look's own, one you pick, or by kind of action (gold to interrupt, green to heal, red to defend yourself, blue to dispel).",
-			"|cffffffffSpace between the cards|r sets how far apart they stand.",
-			"With the buff prompt near the edge of the screen, every card finds a place on it.",
-			"A card made bigger by the wheel no longer pushes another off the screen, and the row stays put when you drag the buff prompt.",
-			"Two cards attached to the buff prompt no longer overlap, and a lit card shows no faint second icon.",
-			"A card stops shrinking with its shape kept, and |cffffffffSpace between the cards|r shows for |cffffffffAll in one spot|r too, once two actions are on.",
-		} },
-		{ title = "Fixes", entries = {
-			"|cffffffffThank them even when I can't see who it was|r: with somebody targeted, the thank-you waits up to half a minute for you to let the target go.",
-			"|cffffffffAsk people for a buff I'm missing|r: a blessing one paladin did not cast within half a minute is asked of the next one.",
-			"|cffffffffAdd a spell or an item|r sends a group buff (Gift of the Wild, Prayer of Fortitude) to its own switch, |cffffffffUse group buffs|r, and says when Manners casts it.",
-			"After a loading screen or a reload, players whose nameplates were already up are seen at once.",
-			"|cffffffffGo back to In character|r and |cffffffffClear every class's blessing|r ask before they replace what you set.",
-			"Home's |cffffffffReport a bug|r opens the report window, as that button does everywhere else.",
-		} },
-		{ title = "Options", entries = {
-			"Searching the options for what a module does (dispel, flask, healthstone, growl) finds its switch.",
-			"Chat settings that do nothing while |cffffffffHide all Manners messages in my chat window|r is on are greyed.",
-			"/manners debug target ends with the rules that hold your target back, or says none of them does.",
-		} },
-	} },
 	{ version = "1.17.1", date = "25 December 2026", sections = {
 		{ title = "Highlights", entries = {
 			"|cffffd100Only when an enemy is near|r (Dampen Magic, Amplify Magic, Ice Barrier): near now means within 20 yards.",
@@ -42,6 +12,27 @@ ns.WhatsNew = {
 			"|cffffd100Pill, Ghost and Slate:|r the small \"+2\" that counts who else is waiting has a dark shadow now, so it reads over a bright sky or snow.",
 			"|cffffd100Say names of|r (Everyone), on Words and emotes: your lines can name everyone, only your friends and guildmates, or nobody.",
 			"|cffffd100Every kind of mana gem I can make|r (off), on My own buffs under |cffffffffMake a mana gem|r: keeps one of each in your bags, the best first, not only the best.",
+		} },
+		{ title = "Who gets a buff", entries = {
+			"|cffffd100Who buffed you:|r a group member far away is no longer named for a stranger's buff, and no longer hides the player beside you who gave it.",
+			"|cffffd100Favours:|r one stays owed while the buff they lack is only out of mana, and nobody out of sight is offered a buff they already wear.",
+			"|cffffd100Paladins:|r |cffffffffSkip players another paladin has blessed|r counts a lower rank too, and no longer a campsite's buff.",
+			"|cffffd100Sharing a group with another Manners user:|r no more two group casts at once, and a class member far away holds no Greater Blessing back.",
+			"|cffffd100Never offer|r and refused casts no longer mix up two people.",
+			"|cffffd100Ask people for a buff I'm missing:|r somebody you target is the one asked.",
+		} },
+		{ title = "Services, cures and your own buffs", entries = {
+			"|cffffd100Services:|r asked for water and food, or for a healthstone and a Soulstone, both are made.",
+			"|cffffd100Cures|r leave alone a few more debuffs that hurt people when they are lifted, such as Umbral Mark.",
+			"|cffffd100Elixirs to keep up:|r a loading screen no longer makes Manners think two elixirs do not stack.",
+			"|cffffd100Food and flasks|r that work in one place only are offered last.",
+		} },
+		{ title = "Fixes", entries = {
+			"|cffffd100Hunters|r on WoW Forever and retail: no more errors when somebody nearby casts a spell.",
+			"|cffffd100Why the prompt is empty:|r Home, Diagnostics and the minimap button name more of the settings that hold everything back.",
+			"|cffffd100The options window:|r a line set you pick, or a reset, is no longer undone by the box the cursor was in.",
+			"|cffffd100The combat prompt:|r a press the game refuses leaves the card lit, and an interrupt lights as you walk into range.",
+			"|cffffd100A macro of your own named Manners|r keeps its icon.",
 		} },
 	} },
 	{ version = "1.17.0", date = "22 December 2026", sections = {
@@ -53,6 +44,11 @@ ns.WhatsNew = {
 	{ version = "1.16.3", date = "21 December 2026", sections = {
 		{ title = "Highlights", entries = {
 			"|cffffd100Cures before everything else|r (off), on Buffs I give: a cure comes ahead of your target and of anybody you owe a buff.",
+		} },
+	} },
+	{ version = "1.16.2", date = "19 December 2026", sections = {
+		{ title = "Highlights", entries = {
+			"|cffffd100/thank people who buff me:|r on WoW Forever, Manners now addresses the emote to the full name of the person who buffed you.",
 		} },
 	} },
 }
