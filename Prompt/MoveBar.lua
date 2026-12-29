@@ -22,17 +22,18 @@ local InCombatLockdown = _G.InCombatLockdown
 local GUARD = "move tools"
 
 -- DESIGN.md's palette: ground, field, rule, ink, secondary, hint, gold.
-local GROUND = { 0.106, 0.098, 0.082 }
-local FIELD = { 0.102, 0.094, 0.078 }
-local RULE = { 0.286, 0.263, 0.216 }
+local GROUND = { 0.039, 0.059, 0.102 }
+local FIELD = { 0.118, 0.157, 0.243 }
+local RULE = { 0.200, 0.247, 0.357 }
 local INK = { 0.953, 0.929, 0.882 }
 local SECOND = { 0.82, 0.78, 0.71 }
 local HINT = { 0.70, 0.667, 0.60 }
-local GOLD = { 0.937, 0.776, 0.424 }
+local GOLD = { 0.941, 0.761, 0.341 }
 local DARK = { 0.13, 0.10, 0.06 }
 
 local bar, panel, ask
-local mini, help = false, true
+-- The keys and what is not turned on are a click away: most who come here move one thing.
+local mini, help, others = false, false, false
 local toastToken = 0
 
 local function Host() return Mover.Host() end
@@ -385,7 +386,16 @@ local function Pill(i)
 end
 
 local function PaintPills(top, taken)
-	local entries = ns.PromptMove and ns.PromptMove.Frames and ns.PromptMove.Frames() or {}
+	local entries, off = {}, {}
+	for _, e in ipairs(ns.PromptMove and ns.PromptMove.Frames and ns.PromptMove.Frames() or {}) do
+		local to = e.on and entries or off
+		to[#to + 1] = e
+	end
+	if #off > 0 then
+		entries[#entries + 1] = { on = true, name = others and L["Hide what is off"] or L["%d more, not turned on"]:format(#off),
+			pick = function() others = not others Mover.PaintBar() end }
+		if others then for _, e in ipairs(off) do entries[#entries + 1] = e end end
+	end
 	local selected = Mover.Selected()
 	local width = bar:GetWidth() - 24
 	local x, y, rowH = 12, top, 28
@@ -426,7 +436,7 @@ function Mover.SetNow(frame, at)
 	if not bar then return end
 	local spec = frame and frame.mover
 	if not spec then
-		bar.coords:SetText(L["Click something to move it"])
+		bar.coords:SetText(L["Drag it where you want it. The mouse wheel makes it bigger or smaller."])
 		return
 	end
 	if at then
@@ -454,10 +464,25 @@ function Mover.PaintBar()
 	local dirty = Mover.Dirty()
 	bar.undo:SetOff(not Mover.CanUndo())
 	bar.redo:SetOff(not Mover.CanRedo())
-	bar.discard:SetText(dirty and L["Close without saving"] or L["Close"])
-	bar.done:SetOff(not dirty)
-	-- Nothing moved: Save and close has nothing to save (Escape and Close just close).
+	-- One way out until something moved; then also the way that puts it back.
+	bar.discard:SetText(L["Close without saving"])
+	bar.done:SetText(dirty and L["Save and close"] or L["Close"])
+	bar.done:SetOff(false)
 	bar.help:SetPicked(help)
+	-- From the first setup: the one thing to do, and the way back.
+	if ns.FirstSetup and ns.FirstSetup.dragging then
+		bar:SetSize(math.min(620, UIParent:GetWidth() - 30), 60)
+		bar.title:SetText(L["Drag the button where you want it"])
+		bar.coords:SetWidth(420)
+		bar.coords:SetText(L["The mouse wheel makes it bigger or smaller."])
+		for _, b in ipairs({ bar.grid, bar.snap, bar.undo, bar.redo, bar.help, bar.hide, bar.legend, bar.discard, bar.show }) do b:Hide() end
+		for _, p in ipairs(bar.pills) do p:Hide() end
+		for _, b in pairs(bar.extras) do b:Hide() end
+		bar.done:SetText(L["Done"])
+		bar.done:Show()
+		return
+	end
+	bar.coords:SetWidth(240)
 	if mini then
 		bar:SetSize(math.min(760, UIParent:GetWidth() - 30), 56)
 		bar.title:ClearAllPoints()
@@ -475,7 +500,8 @@ function Mover.PaintBar()
 	local screen = UIParent:GetWidth()
 	bar:SetWidth(math.min(1000, (type(screen) == "number" and screen or 1000) - 30))
 	bar.show:Hide()
-	for _, b in ipairs({ bar.grid, bar.snap, bar.undo, bar.redo, bar.help, bar.hide, bar.discard, bar.done }) do b:Show() end
+	for _, b in ipairs({ bar.grid, bar.snap, bar.undo, bar.redo, bar.help, bar.hide, bar.done }) do b:Show() end
+	bar.discard:SetShown(dirty)
 	local bottom = PaintPills(-56, LayoutExtras(-56))
 	if help then
 		bar.legend:ClearAllPoints()

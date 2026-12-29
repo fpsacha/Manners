@@ -1972,6 +1972,13 @@ function Page.BuildStartTab()
 				hidden = function() return not HasClassBuffs() end,
 				func = function() ns.FirstSetup.Open(true) end,
 			},
+			setupHelp = {
+				type = "execute",
+				name = L["Run the guided setup"],
+				order = 79.1,
+				hidden = function() return not HasClassBuffs() end,
+				func = function() ns.FirstSetup.Open(true) end,
+			},
 			nextSteps = {
 				type = "description",
 				order = 0.6,

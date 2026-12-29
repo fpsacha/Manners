@@ -620,7 +620,10 @@ function ns.Welcome(force, offSaid)
 			if ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end
 		end)
 	end
-	addon:Print(brief and L["Close the window to see where the prompt will be. |cffffd100/manners welcome|r explains the rest."] or where)
+	local guided = brief and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh())
+	if not guided then
+		addon:Print(brief and L["Close the window to see where the prompt will be. |cffffd100/manners welcome|r explains the rest."] or where)
+	end
 	return true
 end
 
@@ -2485,8 +2488,8 @@ function addon:HandleSlash(rawInput)
 		-- Start here when the reminder to set a key has just sent the player
 		-- to it (Options/Start.lua), the page last open otherwise.
 		-- The first setup, while it waits to be finished.
-		if ns.FirstSetup and ns.FirstSetup.Waiting() and not ns.FirstSetup.IsOpen() then
-			ns.FirstSetup.Open()
+		if ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Waiting()) then
+			if not ns.FirstSetup.IsOpen() then ns.FirstSetup.Open() end
 			return
 		end
 		ns.OpenOptions(ns.Setup and ns.Setup.ReminderPage and ns.Setup.ReminderPage() or nil)
@@ -2528,7 +2531,10 @@ function addon:HandleSlash(rawInput)
 				self:Print(L["unlocked -- drag it once this fight ends, then |cffffd100/manners lock|r. Until then a press does nothing."])
 			end
 		elseif db.enabled then
-			self:Print(L["unlocked -- drag the prompt, then |cffffd100/manners lock|r."])
+			-- With the move's bar up, that says how it ends.
+			if not (ns.PromptMove and ns.PromptMove.Active()) then
+				self:Print(L["unlocked -- drag the prompt, then |cffffd100/manners lock|r."])
+			end
 		else
 			self:Print(L["unlocked, but the addon is |cffff8080off|r so there is no prompt to drag -- |cffffd100/manners on|r first."])
 		end

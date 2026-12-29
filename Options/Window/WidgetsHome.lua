@@ -87,16 +87,16 @@ KIND.promptnow = {
 		local s = ns.OptionsPage.PromptNow()
 		row.state = s
 		local entry = s.kind ~= "empty"
-		row.box:SetShown(entry)
+		row.box:Show()
 		row.why:SetShown(entry)
-		row.look:SetShown(entry)
+		row.look:SetShown(true)
 		row.reason:SetShown(not entry)
 		row.hint:SetShown(not entry and s.hint ~= nil)
 		row.action:SetShown(not entry and s.action ~= nil)
 		if entry then
 			row.entry = s.entry
 			row.look:Show()
-			W.SetName(row.why, s.why or "")
+			W.SetName(row.why, s.kind == "entry" and L["This is on your screen now."] or s.why or "")
 		else
 			PutLine(row.reason, s.reason, T.ink)
 			PutLine(row.hint, s.hint, T.hint)
@@ -128,26 +128,37 @@ KIND.promptnow = {
 			row.look:SetPoint("TOPLEFT", f, "TOPLEFT", x, -(h / 2 + 4))
 			return h
 		end
-		local inner = math.max(40, width - 2 * SIDE)
+		-- Nobody on it: the look worn all the same, and why it is empty beside it.
+		local w, tall = ns.WindowStage.Lay(row.box, ns.db.profile.prompt.style, math.min(BOX_W, math.max(160, width - 2 * SIDE)))
+		local left = SIDE + math.max(w, BOX_W) + 22
+		local inner = math.max(40, width - left - SIDE)
 		local y = PAD
 		row.reason:ClearAllPoints()
-		row.reason:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+		row.reason:SetPoint("TOPLEFT", f, "TOPLEFT", left, -y)
 		row.reason:SetWidth(inner)
 		y = y + math.ceil(W.TextHeight(row.reason))
 		if s.hint then
 			y = y + 6
 			row.hint:ClearAllPoints()
-			row.hint:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
+			row.hint:SetPoint("TOPLEFT", f, "TOPLEFT", left, -y)
 			row.hint:SetWidth(inner)
 			y = y + math.ceil(W.TextHeight(row.hint)) + 2
 		end
+		y = y + 8
+		row.look:ClearAllPoints()
+		row.look:SetPoint("TOPLEFT", f, "TOPLEFT", left, -y)
 		if s.action then
-			y = y + (s.hint and 6 or 12)
 			row.action:ClearAllPoints()
-			row.action:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -y)
-			row.action:SetWidth(math.min(inner, row.action:GetWidth()))
-			y = y + (row.action.height or 32)
+			row.action:SetPoint("LEFT", row.look, "RIGHT", 8, 0)
+			if row.look:GetWidth() + 8 + row.action:GetWidth() > inner then
+				row.action:ClearAllPoints()
+				row.action:SetPoint("TOPLEFT", row.look, "BOTTOMLEFT", 0, -6)
+				y = y + 38
+			end
 		end
+		y = math.max(y + 32, tall + PAD)
+		row.box:ClearAllPoints()
+		row.box:SetPoint("LEFT", f, "TOPLEFT", SIDE, -(y + PAD) / 2)
 		return y + PAD
 	end,
 	Natural = function() return BOX_W + 2 * SIDE end,
@@ -160,18 +171,41 @@ KIND.promptnow = {
 
 local function Prompt() return ns.db.profile.prompt end
 
+-- How many fight cards are picked, and whether this class has something to give who asks.
+local function CardsOn()
+	local on = 0
+	local usual = ns.defaults.profile.moments or {}
+	for key, v in pairs(type(ns.db.profile.moments) == "table" and ns.db.profile.moments or {}) do
+		if v == true and usual[key] ~= true then on = on + 1 end
+	end
+	return on
+end
+
+local function Serves()
+	local none = ns.WindowUI.Item("who.servicesNone")
+	return none ~= nil and ns.WindowUI.Hidden(none) and ns.ModuleActive("services")
+end
+
 local STEPS = {
 	{ name = L["Put it on a key"], line = L["Quicker than a click."], done = function() return ns.Setup.Key() ~= nil end,
-		go = function() ns.WindowUI.Reveal("general.bindKey") end, button = L["Set a key"] },
+		go = function()
+			local e = ns.WindowUI.Reveal("general.bindKey")
+			if e and e.row then W.WaitForKey(e.row) end
+		end, button = L["Set a key"] },
 	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."],
 		done = function() return ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
 	{ name = L["Your own buffs"], line = function()
 			return ns.OwnBuffsLive() and L["Reminders are on: food, oils and flasks can join them."] or L["Be reminded when one of yours runs out."]
 		end, done = function() return ns.OwnBuffsLive() == true end,
-		go = function() ns.WindowUI.ShowPage("self") end, button = L["Look"] },
-	{ name = L["In a fight"], line = L["A card lights up when an interrupt, a cure or a defensive is needed. You pick which."],
-		done = function() return false end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
+		go = function() ns.WindowUI.ShowPage("self") end, button = L["See the reminders"] },
+	{ name = L["In a fight"], line = function()
+			local on = CardsOn()
+			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick the spells whose card lights up when you need them."]
+		end, done = function() return CardsOn() > 0 end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
+	{ name = L["For people who ask"], line = L["Water, portals, healthstones: what your class can give, offered when somebody asks in chat."],
+		shown = Serves, done = function() return ns.db.profile.sources.asked == true end,
+		go = function() ns.WindowUI.ShowPage("services") end, button = L["See the services"] },
 }
 
 KIND.nextsteps = {
@@ -200,8 +234,10 @@ KIND.nextsteps = {
 	Refresh = function(row)
 		for i, step in ipairs(STEPS) do
 			local r, done = row.lines[i], step.done()
-			r.tick:SetShown(done)
-			r.mark:SetShown(not done)
+			r.here = not step.shown or step.shown() == true
+			for _, part in ipairs({ r.name, r.line, r.button }) do part:SetShown(r.here) end
+			r.tick:SetShown(r.here and done)
+			r.mark:SetShown(r.here and not done)
 			r.line:SetText(type(step.line) == "function" and step.line() or step.line)
 			W.TextColour(r.name, done and T.inkSoft or T.ink)
 		end
@@ -210,6 +246,7 @@ KIND.nextsteps = {
 		local y, wide = 4, 0
 		for _, r in ipairs(row.lines) do wide = math.max(wide, r.button:GetWidth()) end
 		for _, r in ipairs(row.lines) do
+			if r.here then
 			r.button:ClearAllPoints()
 			r.button:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -y)
 			r.button:SetWidth(wide)
@@ -223,6 +260,7 @@ KIND.nextsteps = {
 			r.line:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
 			r.line:SetWidth(math.max(60, width - 28 - wide - 16))
 			y = y + math.max(38, 20 + math.ceil(W.TextHeight(r.line)) + 8)
+			end
 		end
 		row.away:ClearAllPoints()
 		row.away:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + 4))

@@ -72,7 +72,9 @@ KIND.cards = {
 			local on = Bind().Value(card.item) == true
 			card.name:SetText(card.short or Bind().Text(card.item, "name") or "")
 			local waits = card.waits and ns.WindowUI.ModuleWaits(card.page) and Bind().Text(card.waits, "name")
-			card.line:SetText(waits or card.says or "")
+			local says = card.says
+			if type(says) == "function" then says = says() end
+			card.line:SetText(waits or says or "")
 			W.SwitchLook(card.box, on, card.off)
 			-- A switch that is off dims its picture: the page is read at a glance.
 			local v = (on and not card.off) and 1 or 0.45

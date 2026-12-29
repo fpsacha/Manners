@@ -121,9 +121,8 @@ end
 
 -- The picture whole at the card's top, its dark foot running into the words under it.
 local SHAPE = 0.92
-local function LayPick(card, x, y, w, words)
+local function LayPick(card, x, y, w, h)
 	local tall = math.floor(w * SHAPE + 0.5)
-	local h = tall + words
 	card:ClearAllPoints()
 	card:SetPoint("TOPLEFT", card:GetParent(), "TOPLEFT", x, -y)
 	card:SetSize(w, h)
@@ -137,7 +136,19 @@ local function LayPick(card, x, y, w, words)
 	card.line:ClearAllPoints()
 	card.line:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -5)
 	card.line:SetWidth(w - 28)
-	return h
+	card.chip:ClearAllPoints()
+	card.chip:SetPoint("RIGHT", card, "TOPRIGHT", -10, -(math.floor(tall * 0.80) + 9))
+end
+
+-- A row of them, all as tall as the one with the most to say.
+local function LayRow(cards, x, y, w, gap)
+	local h, tall = 0, math.floor(w * SHAPE + 0.5)
+	for _, card in ipairs(cards) do
+		card.name:SetWidth(w - 28)
+		card.line:SetWidth(w - 28)
+		h = math.max(h, math.floor(tall * 0.80) + math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)) + 16)
+	end
+	for i, card in ipairs(cards) do LayPick(card, x + (i - 1) * (w + gap), y, w, math.max(h, tall)) end
 end
 
 -- Where a scene stands on a step: at the right, over the whole height or a part of it.
@@ -175,17 +186,25 @@ local function Step(key, def)
 	steps[#steps + 1], steps[key] = def, def
 end
 
-local picked = {}
+-- Whether somebody set up already is looking at it again (/manners setup).
+local function Again() return not Quick().Pending() end
 
 Step("welcome", {
 	Build = function(page)
 		Scene(page, "Setup_Hero", WIDE, WIDE / 2)
-		page.title = Words(page, 32, T.gold, T.display)
-		At(page.title, IN, 52, 400)
-		page.title:SetText(L["Somebody buffs you. Press once, and you buff them back."])
+		page.mark = page:CreateTexture(nil, "ARTWORK")
+		page.mark:SetTexture(ns.WindowUI.ICON)
+		page.mark:SetSize(34, 34)
+		page.mark:SetPoint("TOPLEFT", page, "TOPLEFT", IN, -34)
+		page.brand = Words(page, 20, T.ink, T.display)
+		page.brand:SetPoint("LEFT", page.mark, "RIGHT", 10, 0)
+		page.brand:SetText("Manners")
+		page.title = Words(page, 30, T.gold, T.display)
+		At(page.title, IN, 88, 420)
+		page.title:SetText(L["Somebody buffs you."] .. "\n" .. L["One press buffs them back."])
 		page.line = Words(page, 15, T.ink)
 		page.line:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -16)
-		page.line:SetWidth(370)
+		page.line:SetWidth(350)
 		page.line:SetText(L["Manners puts a small button on your screen when somebody needs your buff. You press it and your character casts. It never casts by itself."])
 		page.pic = Sample(page)
 		page.under = Words(page, 13, T.inkSoft)
@@ -200,13 +219,13 @@ Step("welcome", {
 		page.under:SetText(L["This is the button: who, why, and your spell."])
 		return h
 	end,
-	next = function() return L["Set it up"] end,
-	skip = function() return L["Skip, use the usual settings"] end,
+	next = function() return Again() and L["Change something"] or L["Set it up"] end,
+	skip = function() return Again() and L["Keep my settings"] or L["Skip, use the usual settings"] end,
 })
 
 -- Who gets the buffs: the cards of People, one of which is picked.
 local WHO = {
-	{ key = "favours", art = "Card_Friend", name = L["People who buff me"], line = L["You buff them back. Nobody else."] },
+	{ key = "favours", art = "Card_Friend", name = L["People who buff me"], line = L["You buff them back, and anyone you target."] },
 	{ key = "group", art = "Card_Party", name = L["My group too"], line = L["And anybody in my party or raid who is missing my buff."] },
 	{ key = "nearby", art = "Card_Passer", name = L["Everyone near me"], line = L["And passers-by who are missing my buff."] },
 }
@@ -224,19 +243,27 @@ local function PaintPicks(page, now, list)
 	end
 end
 
+-- What is picked: what a new profile starts with until something was, then what is set.
 local function Now(list, slot)
 	local q = Quick()
-	if picked[slot] then return picked[slot] end
-	if q.Pending() then return q.FirstPick(list) end
+	if q.Pending() and not (type(Store().setupChose) == "table" and Store().setupChose[slot]) then return q.FirstPick(list) end
 	return q.Match(list)
+end
+
+-- Written down as it is picked, so closing the window half way loses nothing.
+local function Choose(list, slot, key)
+	Quick().Apply(list, key)
+	if type(Store().setupChose) ~= "table" then Store().setupChose = {} end
+	Store().setupChose[slot] = true
+	FS.Paint()
 end
 
 Step("who", {
 	Build = function(page)
-		Heading(page, L["Who do you want to buff?"], L["Pick one. You can change it any time, person by person."], 800)
+		Heading(page, L["Who do you want to buff?"], L["Pick one. You can change this later."], 800)
 		page.cards = {}
 		for i, def in ipairs(WHO) do
-			local card = Pick(page, def.art, function(self) picked.who = self.key FS.Paint() end)
+			local card = Pick(page, def.art, function(self) Choose(Quick().WHO, "who", self.key) end)
 			card.key = def.key
 			card.name:SetText(def.name)
 			card.line:SetText(def.line)
@@ -252,12 +279,11 @@ Step("who", {
 		local gap, y = 18, 128
 		local w = math.min(290, math.floor((WIDE - 2 * IN - (#shown - 1) * gap) / #shown))
 		local x = math.floor((WIDE - #shown * w - (#shown - 1) * gap) / 2)
-		for i, card in ipairs(shown) do LayPick(card, x + (i - 1) * (w + gap), y, w, 48) end
+		LayRow(shown, x, y, w, gap)
 		PaintPicks(page, Now(Quick().WHO, "who"), "who")
 	end,
 	Leave = function()
-		local now = Now(Quick().WHO, "who")
-		if now and now ~= "custom" and (picked.who or Quick().Pending()) then Quick().Apply(Quick().WHO, now) end
+		if Quick().Pending() then Quick().Apply(Quick().WHO, Now(Quick().WHO, "who")) end
 	end,
 })
 
@@ -282,58 +308,69 @@ end
 
 Step("key", {
 	Build = function(page)
-		Scene(page, "Setup_Key", 820, 410, 0)
-		Heading(page, L["How do you want to press it?"], L["A click with the mouse always works. A key is quicker."], 470)
+		Scene(page, "Setup_Key", WIDE, WIDE / 2, 0)
+		Heading(page, L["How do you want to press it?"], L["A click with the mouse always works. A key is quicker."], 420)
 		page.box = CreateFrame("Frame", nil, page)
-		page.box:SetSize(420, 150)
-		page.box:SetPoint("TOPLEFT", page, "TOPLEFT", IN, -176)
-		W.Solid(page.box, "BACKGROUND", 2, { T.panel[1], T.panel[2], T.panel[3], 0.88 }):SetAllPoints(page.box)
+		page.box:SetSize(420, 214)
+		page.box:SetPoint("TOPLEFT", page, "TOPLEFT", IN, -196)
+		W.Solid(page.box, "BACKGROUND", 2, { T.panel[1], T.panel[2], T.panel[3], 0.90 }):SetAllPoints(page.box)
 		W.Border(page.box, T.fieldEdge)
 		page.item = ns.WindowUI.Item("general.bindKey")
 		if page.item then
-			local item = setmetatable({ ctx = { Window = window } }, { __index = page.item })
+			local item = setmetatable({ ctx = { Window = window, Repaint = function() FS.Paint() end } }, { __index = page.item })
 			page.row = W.Build("keybinding", page.box, item)
 			page.row.divides = false
+			page.row.label:SetText(L["Your key"])
 		end
 		page.state = Words(page.box, 14, T.inkSoft)
-		page.free = Words(page, 14, T.inkSoft)
+		page.free = Words(page.box, 13, T.hint)
 		page.free:SetText(L["Keys you are not using:"])
 		page.keys = {}
-		for i = 1, 3 do
-			local b = W.Button(page, "", function(self) if page.row then W.Apply(page.row, self.key) end FS.Paint() end)
-			page.keys[i] = b
+		for i = 1, 4 do
+			page.keys[i] = W.Button(page.box, "", function(self)
+				if self.key == "" then ns.Setup.SetKey("") elseif page.row then W.Apply(page.row, self.key) end
+				FS.Paint()
+			end)
 		end
 	end,
 	Paint = function(page)
 		local key = ns.Setup.Key()
+		local y = 14
 		if page.row then
 			page.row:Refresh()
+			page.row.label:SetText(L["Your key"])
 			page.row.frame:ClearAllPoints()
-			page.row.frame:SetPoint("TOPLEFT", page.box, "TOPLEFT", 18, -16)
+			page.row.frame:SetPoint("TOPLEFT", page.box, "TOPLEFT", 18, -y)
 			local h = page.row:Layout(384) or 40
 			page.row.frame:SetSize(384, h)
+			y = y + h + 12
 		end
-		page.state:ClearAllPoints()
-		page.state:SetPoint("BOTTOMLEFT", page.box, "BOTTOMLEFT", 18, 18)
-		page.state:SetWidth(384)
+		At(page.state, 18, y, 384)
 		page.state:SetText(key and L["%s is your key. Press it when the button is up."]:format(KeyName(key))
 			or L["Click the box, then press the key you want. No key is fine too: you click the button."])
 		W.TextColour(page.state, key and GREEN or T.inkSoft)
+		y = y + math.max(38, math.ceil(W.TextHeight(page.state))) + 16
 		local free = FreeKeys()
-		page.free:ClearAllPoints()
-		page.free:SetPoint("TOPLEFT", page.box, "BOTTOMLEFT", 2, -20)
-		page.free:SetShown(#free > 0 and not key)
-		local x = math.ceil(W.Measure(page.free)) + 12
+		-- The way back to none, with the keys to change to.
+		if key then free[#free + 1] = "" end
+		At(page.free, 18, y)
+		page.free:SetShown(#free > 0)
+		local x = 18
 		for i, b in ipairs(page.keys) do
-			b:SetShown(free[i] ~= nil and not key)
+			b:SetShown(free[i] ~= nil)
 			if free[i] then
 				b.key = free[i]
-				local w = W.ButtonLabel(b, KeyName(free[i]), 28)
+				local w = W.ButtonLabel(b, free[i] == "" and L["No key"] or KeyName(free[i]), 30)
 				b:ClearAllPoints()
-				b:SetPoint("LEFT", page.free, "LEFT", x, 0)
+				b:SetPoint("TOPLEFT", page.box, "TOPLEFT", x, -(y + 22))
 				x = x + w + 8
 			end
 		end
+		page.box:SetHeight(y + 22 + 30 + 16)
+	end,
+	-- A key set here is shown on the button, whatever the look does by itself.
+	Leave = function()
+		if ns.Setup.Key() and Prof().prompt.keycap ~= "hide" then Prof().prompt.keycap = "show" ns.Prompt:ApplyStyle() end
 	end,
 	next = function() return ns.Setup.Key() and L["Next"] or L["I will click it"] end,
 })
@@ -341,6 +378,7 @@ Step("key", {
 -- A few looks: this class's own first, then the ones furthest apart.
 local LOOKS = { "glass", "ribbon", "letter", "arcane", "playerframe", "minimal", "ebon" }
 
+local first
 local function LookKeys()
 	local out, have = {}, {}
 	local function Add(key)
@@ -348,7 +386,7 @@ local function LookKeys()
 			out[#out + 1], have[key] = key, true
 		end
 	end
-	Add(picked.look0 or Prof().prompt.style)
+	Add(first)
 	for key, class in pairs(ns.Looks.FOR_CLASS) do
 		if class == ns.caps.class and (class ~= "MAGE" or key == "frost") then Add(key) end
 	end
@@ -375,7 +413,7 @@ Step("look", {
 	end,
 	Leave = function() Store().setupLook = true end,
 	Paint = function(page)
-		picked.look0 = picked.look0 or Prof().prompt.style
+		first = first or Prof().prompt.style
 		local keys, gap = LookKeys(), 16
 		local w = math.floor((WIDE - 2 * IN - 2 * gap) / 3)
 		for i, card in ipairs(page.cards) do
@@ -399,6 +437,8 @@ Step("look", {
 				card.pic:Show_(key, w - 28)
 				card.pic:ClearAllPoints()
 				card.pic:SetPoint("CENTER", card, "CENTER", 0, 14)
+				card.chip:ClearAllPoints()
+				card.chip:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -10, 10)
 				Tag(card, ns.Looks.FOR_CLASS[key] == ns.caps.class and L["Your class"] or "")
 			end
 		end
@@ -424,7 +464,7 @@ Step("voice", {
 		Heading(page, L["Should your character say something?"], L["Other players hear it. Silence is fine: most people start with it."], 800)
 		page.cards = {}
 		for i, def in ipairs(VOICE) do
-			local card = Pick(page, def.art, function(self) picked.voice = self.key FS.Paint() end)
+			local card = Pick(page, def.art, function(self) Choose(Quick().VOICE, "voice", self.key) end)
 			card.key = def.key
 			card.name:SetText(def.name)
 			card.says = def.line()
@@ -439,75 +479,70 @@ Step("voice", {
 		end
 		local gap = 14
 		local w = math.floor((WIDE - 2 * IN - (#shown - 1) * gap) / #shown)
-		for i, card in ipairs(shown) do
-			card.line:SetText(card.says)
-			LayPick(card, IN + (i - 1) * (w + gap), 138, w, 92)
-		end
+		for _, card in ipairs(shown) do card.line:SetText(card.says) end
+		LayRow(shown, IN, 138, w, gap)
 		PaintPicks(page, Now(Quick().VOICE, "voice"), "voice")
 	end,
 	Leave = function()
-		local now = Now(Quick().VOICE, "voice")
-		if now and now ~= "custom" and (picked.voice or Quick().Pending()) then Quick().Apply(Quick().VOICE, now) end
+		if Quick().Pending() then Quick().Apply(Quick().VOICE, Now(Quick().VOICE, "voice")) end
 	end,
 })
 
--- Where it stands: the three places on a small screen, or dragged by hand.
+-- Where it stands. The window makes way: a strip at the top of the screen, and the button
+-- itself up in its place under it (the prompt's own preview), moving as a place is picked.
 Step("place", {
+	small = 292,
 	Build = function(page)
-		Scene(page, "Setup_Where", 820, 410, 0)
-		Heading(page, L["Where should it stand?"], L["Click a place on the little screen."], 440)
-		page.map = CreateFrame("Frame", nil, page)
-		page.map:SetSize(480, 270)
-		page.map:SetPoint("TOPLEFT", page, "TOPLEFT", IN, -142)
-		W.Solid(page.map, "BACKGROUND", 2, { 0.10, 0.13, 0.12, 0.96 }):SetAllPoints(page.map)
-		W.Border(page.map, T.fieldEdge)
-		-- The screen as a player knows it: portrait, chat, minimap, action bars, themselves.
-		for _, d in ipairs({ { 0.02, 0.03, 0.17, 0.09 }, { 0.02, 0.66, 0.26, 0.29 }, { 0.86, 0.04, 0.12, 0.20 },
-			{ 0.30, 0.90, 0.40, 0.07 }, { 0.485, 0.42, 0.03, 0.16 } }) do
-			local t = W.Solid(page.map, "BACKGROUND", 3, { 0.20, 0.24, 0.23, 1 })
-			t:SetPoint("TOPLEFT", page.map, "TOPLEFT", d[1] * 480, -d[2] * 270)
-			t:SetSize(d[3] * 480, d[4] * 270)
-		end
+		Scene(page, "Setup_Where", 520, 260, 0)
+		Heading(page, L["Where should it stand?"], L["Look at your screen: the button is there now. Pick a place and it moves."], 470)
 		page.spots = {}
-		for i, place in ipairs({ { "centre", 0.5, 0.67 }, { "bars", 0.5, 0.81 }, { "minimap", 0.88, 0.33 } }) do
-			local b = CreateFrame("Button", nil, page.map)
-			b:RegisterForClicks("LeftButtonUp")
-			b.key = place[1]
-			b.face = W.Solid(b, "BACKGROUND", 4, { 0.12, 0.15, 0.22, 1 })
-			b.face:SetAllPoints(b)
-			b.edges = W.Border(b, T.fieldEdge)
-			b.label = Words(b, 12, T.ink)
-			b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
-			b.label:SetWordWrap(false)
-			for _, preset in ipairs(ns.POSITION_PRESETS) do
-				if preset.key == b.key then b.label:SetText(preset.name) end
-			end
-			b:SetSize(math.ceil(W.Measure(b.label)) + 20, 26)
-			local x = math.min(480 - b:GetWidth() / 2 - 6, place[2] * 480)
-			b:SetPoint("CENTER", page.map, "TOPLEFT", x, -place[3] * 270)
-			b:SetScript("OnClick", function(self) ns.Guard("first setup", function()
-				ns.ApplyPositionPreset(self.key)
-				FS.Paint()
-			end) end)
+		for i, preset in ipairs(ns.POSITION_PRESETS) do
+			local b = W.Button(page, preset.name, function(self) ns.ApplyPositionPreset(self.key) FS.Paint() end)
+			b.key = preset.key
+			W.ButtonLabel(b, preset.name, 34)
+			W.ChipWash(b, 3)
 			page.spots[i] = b
 		end
 		page.drag = W.Button(page, L["Drag it myself"], function() FS.Drag() end)
-		W.ButtonLabel(page.drag, L["Drag it myself"], 30)
-		page.drag:SetPoint("TOPLEFT", page.map, "BOTTOMLEFT", 0, -14)
-		page.own = Words(page, 13, GREEN)
-		page.own:SetPoint("LEFT", page.drag, "RIGHT", 14, 0)
+		W.ButtonLabel(page.drag, L["Drag it myself"], 34)
 	end,
 	Paint = function(page)
-		local here = ns.CurrentPositionPreset()
-		for _, b in ipairs(page.spots) do
-			local on = b.key == here
-			W.BorderColour(b.edges, on and GOLD or T.fieldEdge)
-			W.TextColour(b.label, on and GOLD or T.ink)
+		local here, x, y = ns.CurrentPositionPreset(), IN, 128
+		local all = {}
+		for _, b in ipairs(page.spots) do all[#all + 1] = b end
+		all[#all + 1] = page.drag
+		for _, b in ipairs(all) do
+			if x > IN and x + b:GetWidth() > 520 then x, y = IN, y + 42 end
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
+			x = x + b:GetWidth() + 8
+			b.chosen = b.key == here
+			W.ButtonLook(b)
 		end
-		page.own:SetText(here == nil and L["It stands where you dragged it."] or "")
 		page.drag:SetEnabled(not InCombatLockdown())
+		if not InCombatLockdown() and Prof().enabled and not ns.Prompt:InTest() then
+			FS.previewing = true
+			ns.Prompt:ToggleTest(true)
+		end
 	end,
 })
+
+-- What a place is called, for the last step.
+local function PlaceName()
+	local here = ns.CurrentPositionPreset()
+	for _, preset in ipairs(ns.POSITION_PRESETS) do
+		if preset.key == here then return preset.name end
+	end
+	return L["Where I dragged it"]
+end
+
+-- The name on the card that is picked.
+local function CardName(list, key, other)
+	for _, def in ipairs(list) do
+		if def.key == key then return def.name end
+	end
+	return other or ""
+end
 
 -- What it all came to, and a press to practise on. Nothing is cast.
 local practised
@@ -526,9 +561,9 @@ Step("ready", {
 		fade:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", 230, 0)
 		ns.WindowUI.Gradient(fade, "HORIZONTAL", dark, { dark[1], dark[2], dark[3], 0 })
 		page.rows = {}
-		for i = 1, 5 do
+		for i = 1, 6 do
 			local r = Words(page, 14, T.ink)
-			r:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -14 - (i - 1) * 26)
+			r:SetPoint("TOPLEFT", page.title, "BOTTOMLEFT", 0, -12 - (i - 1) * 24)
 			r:SetWidth(350)
 			r:SetWordWrap(false)
 			page.rows[i] = r
@@ -542,6 +577,10 @@ Step("ready", {
 		page.try:SetScript("OnClick", function() ns.Guard("first setup", FS.Practise) end)
 		page.pic = Sample(page.try)
 		page.pic:EnableMouse(false)
+		page.done = page.try:CreateTexture(nil, "ARTWORK")
+		page.done:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+		page.done:SetSize(72, 72)
+		page.done:SetPoint("LEFT", page.try, "LEFT", 150, 0)
 		page.say = Words(page.try, 20, T.gold, T.display)
 		page.hint = Words(page.try, 14, T.inkSoft)
 	end,
@@ -549,14 +588,15 @@ Step("ready", {
 		local q, p = Quick(), Prof()
 		local key = ns.Setup.Key()
 		local function row(i, what, value) page.rows[i]:SetText("|cffb3aa99" .. what .. "|r  " .. value) end
-		row(1, L["Buffs:"], ns.WindowUI.PageState("people") or "")
-		row(2, L["Press:"], key and KeyName(key) .. " " .. L["or a click"] or L["a click"])
+		row(1, L["Buffs:"], CardName(WHO, q.Match(q.WHO), ns.WindowUI.PageState("people")))
+		row(2, L["Press:"], key and L["%s, or a click"]:format(KeyName(key)) or L["Click"])
 		row(3, L["Look:"], (ns.Looks.Card(p.prompt.style)))
 		local voice = q.Find(q.VOICE, q.Match(q.VOICE))
-		row(4, L["Says:"], voice and voice.name or q.VoiceSummary())
-		page.rows[5]:SetText(L["The button shows itself when somebody needs your buff, and hides when nobody does."])
-		W.TextColour(page.rows[5], T.inkSoft)
-		page.rows[5]:SetWordWrap(true)
+		row(4, L["Says:"], CardName(VOICE, q.Match(q.VOICE), voice and voice.name or q.VoiceSummary()))
+		row(5, L["Place:"], PlaceName())
+		page.rows[6]:SetText(L["The button shows itself when somebody needs your buff, and hides when nobody does."])
+		W.TextColour(page.rows[6], T.inkSoft)
+		page.rows[6]:SetWordWrap(true)
 		page.pic:Show_(p.prompt.style, 330)
 		page.pic:ClearAllPoints()
 		page.pic:SetPoint("LEFT", page.try, "LEFT", 26, 0)
@@ -566,6 +606,9 @@ Step("ready", {
 		page.hint:ClearAllPoints()
 		page.hint:SetPoint("TOPLEFT", page.try, "LEFT", 390, -6)
 		page.hint:SetWidth(400)
+		-- Pressed, it goes, as it does in the game: a tick stands where it was.
+		page.pic:SetShown(not practised)
+		page.done:SetShown(practised == true)
 		if practised then
 			page.say:SetText(L["Buffed! That is all there is to it."])
 			W.TextColour(page.say, GREEN)
@@ -624,6 +667,7 @@ end
 
 local function Skip()
 	if at == #steps then return Finish(true) end
+	if Again() then window:Hide() return end
 	-- The usual settings are what a new profile has: straight to the practice press.
 	Go(#steps)
 end
@@ -631,8 +675,8 @@ end
 -- The prompt dragged by hand: this window away, and back when the move is over.
 function FS.Drag()
 	if InCombatLockdown() then return end
-	window:Hide()
 	FS.dragging = true
+	window:Hide()
 	if not ns.PromptMove.Begin(false) then
 		FS.dragging = nil
 		window:Show()
@@ -699,18 +743,41 @@ local function Build()
 	window:SetScript("OnHide", function()
 		if not InCombatLockdown() then window:EnableKeyboard(false) end
 		if W.StopCapture then W.StopCapture() end
+		FS.EndPreview()
 		if FS.dragging or not Quick().Asking() then return end
 		if not FS.said then
 			FS.said = true
-			ns.addon:Print(L["Manners works with the usual settings meanwhile. |cffffd100/manners|r goes on with the setup."])
+			ns.addon:Print(L["Your choices so far are kept. |cffffd100/manners|r goes on with the setup."])
 		end
 		ns.RefreshOptionsDisplay()
 	end)
 end
 
+-- The button put up on the screen for the place step, taken down with it.
+function FS.EndPreview()
+	if not FS.previewing then return end
+	FS.previewing = nil
+	if ns.Prompt:InTest() then ns.Prompt:ExitTest(nil, true) ns.Prompt:Refresh() end
+end
+
+-- Whether that step is up: the preview stays for as long as it is.
+function FS.Placing() return FS.IsOpen() and steps[at].key == "place" end
+
+-- In the middle of the screen, or for a step that shows the screen itself a strip at its top.
+local function Size(step)
+	local small = step.small ~= nil
+	if window.small == small then return end
+	window.small = small
+	window:SetHeight(step.small or HIGH)
+	window:ClearAllPoints()
+	if small then window:SetPoint("TOP", UIParent, "TOP", 0, -16) else window:SetPoint("CENTER", UIParent, "CENTER", 0, 20) end
+end
+
 function FS.Paint()
 	if not window then return end
 	local step = steps[at]
+	Size(step)
+	if step.key ~= "place" then FS.EndPreview() end
 	if not step.page then
 		step.page = CreateFrame("Frame", nil, window)
 		step.page:SetPoint("TOPLEFT", window, "TOPLEFT", 1, -1)
@@ -741,11 +808,11 @@ end
 
 -- Opens it, where it was left or at the start. For anyone: with settings of their own it
 -- shows them, and changes only what is picked.
-function FS.Open(first)
+function FS.Open(fromStart)
 	if not (ns.db and Quick() and ns.OptionsPage.HasClassBuffs()) then return false end
 	if not window then Build() end
-	if first then at = 1 elseif Quick().Pending() then at = tonumber(Store().setupStep) or 1 end
-	picked, practised = {}, nil
+	if fromStart then at = 1 elseif Quick().Pending() then at = tonumber(Store().setupStep) or 1 end
+	practised, first = nil, nil
 	at = math.max(1, math.min(#steps, at))
 	if ns.OptionsOpen and ns.OptionsOpen() then ns.CloseOptions() end
 	Store().setupSeen = true

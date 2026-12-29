@@ -6563,13 +6563,13 @@ local VALID_ANCHORS = {
 -- anchored to its own screen edge so it stays put at any resolution. A list,
 -- because the dropdown needs an order.
 ns.POSITION_PRESETS = {
-	{ key = "bars", name = L["Above the action bars"],
+	{ key = "bars", name = L["Below my character"],
 		point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 300 },
 	{ key = "minimap", name = L["Under the minimap"],
 		point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -20, y = -220 },
-	-- Under the middle of the screen, which is where your character stands: it was
-	-- called the middle, and lay lower than the place over the bars.
-	{ key = "centre", name = L["Below my character"],
+	-- Lower than the first, nearer the bars: each is called by where it is (the two
+	-- names stood the wrong way round until the first setup drew them on a screen).
+	{ key = "centre", name = L["Above the action bars"],
 		point = "CENTER", relPoint = "CENTER", x = 0, y = -140 },
 }
 

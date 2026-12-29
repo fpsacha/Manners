@@ -729,6 +729,11 @@ local function StartCapture(row)
 	KeyWaits(row)
 end
 
+-- A key box asked to wait for its key at once (Home's Set a key).
+function W.WaitForKey(row)
+	if row and row.kind == "keybinding" and not W.Off(row) then StartCapture(row) end
+end
+
 -- The chord as the game spells a binding: ALT-, CTRL-, SHIFT- (and META- on
 -- a Mac), in that order, before the key.
 local function Chord(key)

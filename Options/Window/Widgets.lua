@@ -618,7 +618,8 @@ end
 -- The confirm, over `parent` (the window): text, a button that does it, named
 -- for what it does where the layout says (`answers`; YES otherwise), and Cancel.
 -- Asking again while one is open answers the first one No.
-function W.Modal(parent, text, onYes, onNo, yesLabel)
+-- `noLabel`: the way out named, and gold, where the other answer costs something.
+function W.Modal(parent, text, onYes, onNo, yesLabel, noLabel)
 	parent = parent or UIParent
 	if asking then Answer(asking, false) end
 	local m = modals[parent]
@@ -628,7 +629,9 @@ function W.Modal(parent, text, onYes, onNo, yesLabel)
 	end
 	m.answered, m.onYes, m.onNo, m.row = false, onYes, onNo, pending
 	W.SetName(m.text, text or "")
-	local width = math.max(90, W.ButtonLabel(m.yes, yesLabel or YES), W.ButtonLabel(m.no, NoLabel()))
+	local width = math.max(90, W.ButtonLabel(m.yes, yesLabel or YES), W.ButtonLabel(m.no, noLabel or NoLabel()))
+	m.no.primary = noLabel ~= nil
+	W.ButtonLook(m.no)
 	m.yes:SetWidth(width)
 	m.no:SetWidth(width)
 	m.yes:ClearAllPoints()

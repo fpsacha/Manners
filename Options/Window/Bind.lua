@@ -295,12 +295,14 @@ function B.Commit(item, ...)
 	end
 	local W, ctx = ns.WindowWidgets, item.ctx
 	local answers = ns.WindowLayout and ns.WindowLayout.answers
+	local yes, no = answers and answers[item.path], nil
+	if type(yes) == "function" then yes, no = yes(...) end
 	W.Modal(ctx and ctx.Window, text, function()
 		Apply(item, n, unpack(args, 1, n))
 	end, function()
 		-- NO: the control goes back to what the setting still says.
 		if ctx and ctx.Repaint then ctx.Repaint(item) end
-	end, answers and answers[item.path])
+	end, yes, no)
 	return true
 end
 

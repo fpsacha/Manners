@@ -25,6 +25,7 @@ function Prompt:EditUnlocked() return editUnlocked == true end
 -- What locks an unlocked prompt again, for its second line and its tooltip: the
 -- game's Edit Mode closing, or the move's own button (MoveBar.lua).
 function Prompt:LocksLine()
+	if ns.FirstSetup and ns.FirstSetup.dragging then return L["Done keeps it here"] end
 	return editUnlocked and L["It locks when Edit Mode closes"] or L["Save and close locks it"]
 end
 

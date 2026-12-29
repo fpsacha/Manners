@@ -200,7 +200,7 @@ function Page.BuildLookTab()
 			posPreset = {
 				type = "select",
 				name = L["Where it sits"],
-				desc = L["Pick Above the action bars to put it back where it started."]
+				desc = L["Pick Below my character to put it back where it started."]
 					.. " " .. L["Dragging the prompt afterwards sets this to Where I dragged it."],
 				order = 3,
 				-- "custom" only while the prompt is on none of the presets,
@@ -209,7 +209,7 @@ function Page.BuildLookTab()
 					local out = {}
 					for _, preset in ipairs(ns.POSITION_PRESETS) do
 						out[preset.key] = preset.key == "bars"
-							and L["Above the action bars (default)"] or preset.name
+							and L["Below my character (default)"] or preset.name
 					end
 					if not ns.CurrentPositionPreset() then out.custom = L["Where I dragged it"] end
 					return out

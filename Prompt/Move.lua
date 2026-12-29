@@ -1432,7 +1432,8 @@ function PromptMove.Sync()
 	h.moverArt.name:SetText(SPEC.name())
 	Paint(h)
 	for _, p in ipairs(providers) do
-		if not p.active() then
+		-- From the first setup only the prompt is moved.
+		if not p.active() and not (ns.FirstSetup and ns.FirstSetup.dragging) then
 			joining = true
 			ns.Guard("prompt move providers", p.start)
 			joining = false

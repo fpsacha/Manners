@@ -965,7 +965,7 @@ local function PaintPageButton(b, page, y, compact)
 	local height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
 	-- Under the name, how the page is set (UI.PageState); a module's row has its switch.
 	local waiting = b.moduleSwitch and b.moduleSwitch.pending
-	local profile = b.id == "profiles" and ProfileName() or not (compact or b.moduleSwitch) and UI.PageState(b.id) or nil
+	local profile = b.id == "profiles" and ProfileName() or not compact and (b.lead or not b.moduleSwitch) and not (b.lead and UI.ModuleOff(b.id)) and UI.PageState(b.id) or nil
 	b.state = not waiting and profile or nil
 	if profile then
 		ns.WindowWidgets.SetName(b.sub, profile)

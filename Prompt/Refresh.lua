@@ -106,7 +106,7 @@ function Prompt:ToggleTest(quiet)
 	-- Except while snoozed: nobody real is on a snoozed prompt, so a preview
 	-- there stands in front of nobody. Refresh makes the same exception.
 	if db and db.enabled and db.prompt.locked and not InCombatLockdown()
-		and not ns.SnoozeLeft() and not (ns.OptionsOpen and ns.OptionsOpen())
+		and not ns.SnoozeLeft() and not (ns.OptionsOpen and ns.OptionsOpen()) and not (ns.FirstSetup and ns.FirstSetup.Placing())
 		and #ns.BuildQueue() > 0 then
 		ns.addon:Print(L["somebody real is on the prompt, so there is nothing to preview -- open |cffffd100/manners|r to style it; a preview holds while that window is open."])
 		return
@@ -250,7 +250,7 @@ function Prompt:RefreshPanel()
 	if S.testMode then
 		-- While the options window is open the clock is pushed on and somebody
 		-- real does not end it, so the prompt can be styled in a city.
-		local styling = ns.OptionsOpen and ns.OptionsOpen()
+		local styling = ns.OptionsOpen and ns.OptionsOpen() or ns.FirstSetup and ns.FirstSetup.Placing()
 		if styling then
 			S.testExpiry = now + TEST_SECONDS
 		elseif S.testExpiry and now > S.testExpiry then

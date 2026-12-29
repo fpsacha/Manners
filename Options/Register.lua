@@ -64,8 +64,8 @@ end
 -- Buttons and dropdowns sized to their words. AceConfigDialog gives a control
 -- 170 pixels unless told otherwise. AceGUI keeps 15 of them clear either side
 -- of a button's label, so "Put these back to default" was cut to "Put these
--- back to de..."; a dropdown's text gets 36 fewer than the control, so "Above
--- the action bars (default)" showed as "Above the action bars (d...". The
+-- back to de..."; a dropdown's text gets 36 fewer than the control, so "Below
+-- my character (default)" showed cut short. The
 -- German for most of these runs a third longer. Every button and dropdown
 -- without a width of its own is measured when the options are built and again
 -- each time they are opened -- a button against the label it shows then, a

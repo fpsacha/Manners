@@ -458,6 +458,14 @@ ns.WindowLayout = {
 		end,
 		appearance = function() return (ns.Looks.Card(ns.db.profile.prompt.style)) end,
 		click = "general.quickVoice",
+		combat = function()
+			local on = 0
+			local usual = ns.defaults.profile.moments or {}
+			for key, v in pairs(type(ns.db.profile.moments) == "table" and ns.db.profile.moments or {}) do
+				if v == true and usual[key] ~= true then on = on + 1 end
+			end
+			return on > 0 and L["Cards on: %d"]:format(on) or L["No card picked yet"]
+		end,
 		diagnostics = function() return L["Check-up"] end,
 	},
 	-- A page that is gone, and the page that has its controls now: what asks
@@ -502,7 +510,7 @@ ns.WindowLayout = {
 			-- without one just its name.
 			heading = function()
 				if ns.QuickSetup.Asking() then return L["Welcome to Manners"] end
-				return ns.OptionsPage.HasPrompt() and L["On your prompt"] or L["Home"]
+				return ns.OptionsPage.HasPrompt() and L["Your prompt"] or L["Home"]
 			end,
 			-- For the search; the page itself says what the next press does, while
 			-- there is a prompt to press, and nothing else.
@@ -641,7 +649,10 @@ ns.WindowLayout = {
 						pages = { "services", "pet", "achievements" },
 						pictures = { "Card_Services", "Card_Pets", "Card_Achievements" },
 						names = { L["Services"], L["Pets"], L["Achievements"] },
-						says = { L["Water, portals, summons."], L["Feed, mend and call your pet."], L["Small goals for good manners."] } },
+						says = { function()
+							local none = ns.WindowUI.Item("who.servicesNone")
+							return none and not ns.WindowUI.Hidden(none) and L["Nothing for your class."] or L["Water, portals, summons."]
+						end, L["Feed, mend and call your pet."], L["Small goals for good manners."] } },
 				} },
 			},
 		},
@@ -1353,6 +1364,7 @@ ns.WindowLayout = {
 					"diagnostics.reportHint",
 				} },
 				{ key = "diagnostics.tools", items = {
+					{ "general.setupHelp", buttons = true },
 					{ "diagnostics.launchCheck", buttons = true },
 					"diagnostics.selftest",
 					"diagnostics.debugClicks",
@@ -1385,7 +1397,7 @@ ns.WindowLayout = {
 			["general.modulesWelcome"] = true, ["general.modulesWelcomeDone"] = true, ["general.modulesReload"] = true,
 			["general.modulesPendingNote"] = true,
 			["who.heldRetry"] = true, ["general.startAsk"] = true,
-			["general.nextSteps"] = true, ["general.setupAgain"] = true,
+			["general.nextSteps"] = true, ["general.setupAgain"] = true, ["general.setupHelp"] = true,
 			["general.ledgerSummary"] = true, ["general.ledgerOpen"] = true,
 			["general.noBuffs"] = true,
 			["general.promptNow"] = true, ["general.nextNote"] = true, ["general.previewStart"] = true, ["general.moveToggle"] = true,
@@ -1607,6 +1619,10 @@ ns.WindowLayout = {
 	-- does, so nobody has to read the question again to know which one is safe
 	-- (Bind.lua; the other always says Cancel).
 	answers = {
+		["general.bindKey"] = function(key)
+			local shown = type(GetBindingText) == "function" and GetBindingText(key) or key
+			return L["Use %s anyway"]:format(shown), L["Keep %s as it is"]:format(shown)
+		end,
 		["profiles.delete"] = L["Delete"],
 		["profiles.copyfrom"] = L["Replace"],
 		["profiles.resetProfile"] = L["Reset"],
