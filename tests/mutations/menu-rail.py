@@ -1,4 +1,4 @@
-# The options window's rail, short list, painted cards and scenes:
+# The options window's rail, short list, picture cards:
 # tests/scenarios/menu-rail.lua. Run by tests/selftest.py with mutate() in scope.
 
 S = "runscenarios.py"
@@ -28,16 +28,10 @@ mutate("Options/Window/WindowPage.lua",
        expect='menu-overhaul: disabled modules keep their descriptions visible', script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       '\tview.scene:SetDesaturated(off)\n',
-       '\tview.scene:SetDesaturated(false)\n',
+       '\tns.WindowPictures.Grey(view.scene, UI.ModuleOff(m.id))\n',
+       '',
        "menu-rail: a module that is off keeps its scene's colours",
        expect='menu-rail: a module that is off is grey', script=S)
-
-mutate("Options/Window/WindowPage.lua",
-       '\t\tif UI.view.scene then UI.view.scene:Hide() end\n',
-       '',
-       'menu-rail: a scene stays behind Prompt look',
-       expect='menu-rail: each scene is a file and a page', script=S)
 
 mutate("Options/Window/WindowRail.lua",
        'gsub("%s*%b()", "")',

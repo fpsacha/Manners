@@ -5,8 +5,8 @@
 ### Highlights
 - **A guided first setup.** A new player is asked one thing at a time: who to buff, which key, a look, what to say, where the button stands. It ends on a press to practise. Rogues, hunters and others with no buff to give have a page of their own.
 - Anybody else can take it with *Run the guided setup*, under *Help*. It shows what you have set and changes only what you pick.
-- **A new options window.** Big icons at the left, from *Home* to *Help*, a short list beside them, and a painted scene on most pages that shows what the page is for.
-- **People** opens on three painted cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
+- **A new options window.** Big icons at the left, from *Home* to *Help*, a short list beside them, and a small example at the top of most pages that shows what it does as you have set it.
+- **People** opens on three picture cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
 - **Extras** puts *Services*, *Achievements* and *My companion* on one page, a card and a switch each. Each says when nothing is picked inside it.
 - **Moved, so that it is where you look:** *Top-ups and favours* is gone. When somebody is offered your buff again is on *Buffs I give*, favours are on *People*, and so are group buffs, beside your raid groups. *Words* and *Profiles* have an icon of their own. The search still knows the old names.
 

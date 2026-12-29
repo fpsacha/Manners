@@ -129,6 +129,7 @@ Options\Window\Widgets.lua
 Options\Window\WidgetsChoice.lua
 Options\Window\WidgetsEntry.lua
 Options\Window\WidgetsOrder.lua
+Options\Window\WidgetsPictures.lua
 Options\Window\WidgetsCards.lua
 Options\Window\WidgetsHome.lua
 Options\Window\WidgetsTheme.lua

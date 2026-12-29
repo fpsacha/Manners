@@ -100,26 +100,25 @@
 local _, ns = ...
 local L = ns.L
 
--- One picture a page, painted for it (Textures/Menu, tools/make_menu_icons.py):
--- the addon's own files, so every client has them. Never an atlas: one this
--- client lacks draws as a green square.
-local MENU = "Interface\\AddOns\\Manners\\Textures\\Menu\\"
+-- One of the game's own icons a page, each on all five clients
+-- (ManifestInterfaceData). Never an atlas: one a client lacks draws as a green square.
+local GAME = "Interface\\Icons\\"
 local ICONS = {
-	general = MENU .. "Start",
-	extras = MENU .. "Extras",
-	who = MENU .. "Who",
-	people = MENU .. "People",
-	self = MENU .. "Self",
-	pet = MENU .. "Pet",
-	when = MENU .. "When",
-	click = MENU .. "Say",
-	combat = MENU .. "Fight",
-	services = MENU .. "Services",
-	achievements = MENU .. "Achievements",
-	quiet = MENU .. "Quiet",
-	appearance = MENU .. "Look",
-	profiles = MENU .. "Profiles",
-	diagnostics = MENU .. "Diagnostics",
+	general = GAME .. "INV_Misc_Rune_01",
+	extras = GAME .. "INV_Misc_Bag_08",
+	who = GAME .. "Spell_Holy_MagicalSentry",
+	people = GAME .. "Spell_Holy_PrayerOfSpirit",
+	self = GAME .. "Spell_Holy_DivineSpirit",
+	pet = GAME .. "INV_Box_PetCarrier_01",
+	when = GAME .. "INV_Misc_PocketWatch_01",
+	click = GAME .. "INV_Letter_15",
+	combat = GAME .. "Ability_DualWield",
+	services = GAME .. "INV_Drink_18",
+	achievements = GAME .. "INV_Misc_Ribbon_01",
+	quiet = GAME .. "Spell_Nature_Sleep",
+	appearance = GAME .. "Spell_Holy_LayOnHands",
+	profiles = GAME .. "INV_Misc_Book_09",
+	diagnostics = GAME .. "INV_Misc_QuestionMark",
 }
 
 -- A titled section's icon, by its key: 20 px beside its title, 16 on a fold's
@@ -439,13 +438,12 @@ ns.WindowLayout = {
 		{ key = "profiles", title = L["Profiles"], icon = ICONS.profiles, pages = { "profiles" }, foot = true },
 		{ key = "help", title = L["Help"], icon = ICONS.diagnostics, pages = { "diagnostics" }, foot = true },
 	},
-	-- What is painted behind each page's title (tools/make_scenes.py): the thing the page
-	-- decides, done by somebody. Prompt look has its stage there instead, People and Extras their
-	-- painted cards, Achievements its standing.
+	-- The example beside each page's title (WidgetsPictures.lua): what the page decides, as it
+	-- is set. Prompt look has its stage there instead, Home the prompt itself, People and
+	-- Extras their cards, Achievements its standing; Help shows nothing.
 	scenes = {
-		general = "General", who = "Who", quiet = "Quiet", click = "Click",
-		self = "Self", combat = "Combat", services = "Services", pet = OwnClass() == "HUNTER" and "Pet" or "Companion",
-		profiles = "Profiles", diagnostics = "Diagnostics",
+		who = "who", quiet = "quiet", click = "click", self = "self", combat = "combat", services = "services",
+		pet = OwnClass() == "HUNTER" and "pet" or "companion", profiles = "profiles",
 	},
 	-- The line under a page's name in the short list: how it is set now. A path is a
 	-- dropdown's, read as it reads on its page; a function answers the words, nil for none.
@@ -675,7 +673,7 @@ ns.WindowLayout = {
 					{ composite = "cards", again = true, ids = OwnClass() == "HUNTER" and { "general.modulesServices", "general.modulesAchievements" }
 							or { "general.modulesServices", "general.modulesAchievements", "general.modulesPets" },
 						pages = OwnClass() == "HUNTER" and { "services", "achievements" } or { "services", "achievements", "pet" },
-						pictures = { "Card_Services", "Card_Achievements", "Card_Companion" },
+						pictures = { "services", "achievements", "companion" },
 						names = { L["Services"], L["Achievements"], L["My companion"] },
 						says = { L["Water, portals, summons."], L["Small goals for good manners."], L["Moments with your companion."] } },
 				} },
@@ -768,7 +766,7 @@ ns.WindowLayout = {
 				-- crowd, have the next section to themselves.
 				{ key = "people.sources", items = {
 					{ composite = "cards", ids = { "who.owed", "who.group", "who.strangers" },
-						pictures = { "Card_Friend", "Card_Party", "Card_Passer" },
+						pictures = { "friend", "party", "passer" },
 						names = { nil, nil, L["Passers-by"] },
 						says = { L["You buff them back."], L["Whoever is missing your buff."], L["Players near me, not in my group."] } },
 					"who.emptyWarning",

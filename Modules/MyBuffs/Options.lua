@@ -210,7 +210,7 @@ local function AddOwnControls(args)
 					local info = spell and ns.BuffInfo(spell)
 					local icon = info and ns.plain(info.icon)
 					if not icon and spell and spell.item then icon = ns.plain(ns.safecall(C_Item and C_Item.GetItemIconByID, spell.item)) end
-					return icon or family.pet and "Interface\\AddOns\\Manners\\Textures\\Menu\\Pet" or nil
+					return icon or family.pet and "Interface\\Icons\\INV_Box_PetCarrier_01" or nil
 				end,
 			}
 			if (#family.spells > 1 or family.tank) and not family.bagged then

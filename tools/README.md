@@ -2251,13 +2251,11 @@ find which function a line of a scenario file sits in.
   one, the kinds' emblems, the notice's banner, the pin), from the paintings in `art/achievements/`.
   `--check` says whether the textures are current, `--sheet FILE` writes a contact sheet. Needs scipy.
   Its `SHIPS` names every file, which `tests/validate.py` holds the folder to.
-- `make_scenes.py`: the options window's paintings, `Textures/Scenes/`: the scene beside each page's title
-  and the pictures on the cards, from `art/scenes/` (its `prompts-*.py` say how each was asked for).
-  `--check` says whether they are current. Colours are rounded hard, or they would be 6 MB of the download.
+- `game_art.py DIR`: the game's own icons and portraits, read off the install on this PC, for
+  `render_options.py` and `walk_options.py` to draw with instead of their lettered tiles
+  (`MANNERS_GAME_ART=DIR`). They are Blizzard's: the folder stays outside the repository.
 - `walk_options.py`: goes through the first setup and the options step by step, as a player does (`--class
   ROGUE --out DIR login "click Next" open`), with a picture and the chat lines of each step.
-- `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
-  sources in `art/menu-icons/`.
 - `gemini.py`: a painting from words through the Gemini image API (`--out DIR --prefix NAME
   --count 3 --aspect 1:1 --size 2K --prompt "..." [--ref picture.png]`). The key is
   `GEMINI_API_KEY` in the environment, never printed.

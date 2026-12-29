@@ -673,9 +673,29 @@ def drawn_art(kind, w, h):
     return np.asarray(img).astype(np.float32) / 255
 
 
+GAME_ART = os.environ.get("MANNERS_GAME_ART")
+
+
+def game_art(low, w, h):
+    """The client's own file, where MANNERS_GAME_ART names a folder tools/game_art.py filled
+    from the game on this PC; None without it. Those files are never committed."""
+    if not GAME_ART:
+        return None
+    if low.isdigit():
+        low = "icon~" + low
+    path = os.path.join(GAME_ART, low.rsplit(".", 1)[0].replace("\\", "~") + ".png")
+    if not os.path.exists(path):
+        return None
+    img = Image.open(path).convert("RGBA").resize((max(1, w), max(1, h)), Image.LANCZOS)
+    return np.asarray(img).astype(np.float32) / 255
+
+
 def standin(file, w, h):
     """The art a client file stands for, or None for a flat tile."""
     low = file.replace("/", "\\").lower()
+    real = game_art(low, w, h)
+    if real is not None:
+        return real
     base = low.rsplit("\\", 1)[-1]
     if "\\icons\\" in low:
         return icon_art(file.replace("/", "\\").rsplit("\\", 1)[-1], w, h)
@@ -687,7 +707,7 @@ def standin(file, w, h):
         return drawn_art("close", w, h)
     if "grouploot-pass" in base:
         return drawn_art("cross", w, h)
-    if "portraitalphamask" in base:
+    if "portraitalphamask" in base or "temporaryportrait" in base:
         return drawn_art("disc", w, h)
     if "sizegrabber" in base:
         return drawn_art("grip", w, h)
@@ -909,6 +929,8 @@ def texture_art(canvas, geo, r, box, alpha, px, to_px, place):
     """render_prompt's textures, with the client's own art files -- which are
     not here to load -- drawn as stand-ins rather than flat tiles."""
     file = r.get("file")
+    if isinstance(file, (int, float)) and game_art(str(int(file)), 1, 1) is not None:
+        file = str(int(file))
     if isinstance(file, str) and "WHITE8X8" not in file.upper() and rp.load_image_file(file) is None:
         x0f, y0f, x1f, y1f = box
         ix0, iy0, cov = rp.coverage(x0f, y0f, x1f, y1f)

@@ -1172,6 +1172,13 @@ local function Box(point, relPoint, x, y, w, h, scale)
 	return left / sw, top / sh, w / sw, h / sh
 end
 
+-- Where the prompt itself falls, for the first setup's small screen (WidgetsPictures.lua).
+function ns.WindowPictures.PromptBox()
+	local p = P() or {}
+	local scale = tonumber(p.scale) or 1
+	return Box(p.point or "CENTER", p.relPoint or "CENTER", p.x, p.y, (tonumber(p.width) or 220) * scale, (tonumber(p.height) or 44) * scale, scale)
+end
+
 local MAP_W = 300
 
 local function MapClicked(b)

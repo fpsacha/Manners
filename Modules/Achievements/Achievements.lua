@@ -563,7 +563,7 @@ end, {
 	title = L["Achievements"],
 	blurb = L["Quiet rewards for good manners: returning favours, helping passers-by, answering and thanking."],
 	-- In the interface files of all five clients, which the rest are not.
-	icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Achievements",
+	icon = "Interface\\Icons\\INV_Misc_Ribbon_01",
 	-- Where you stand is drawn over every tab but the settings (Standing.lua); the
 	-- tabs are the board, the journal, the statistics and the settings.
 	sections = {

@@ -1,5 +1,5 @@
--- The options window's rail of icons, the short list beside it, the painted cards and
--- the scene behind a page's title (WindowRail.lua, WindowChrome.lua, WidgetsCards.lua).
+-- The options window's rail of icons, the short list beside it, and the picture cards
+-- (WindowRail.lua, WindowChrome.lua, WidgetsCards.lua). The pictures: menu-pictures.lua.
 --
 -- Called by scenarios.lua with the addon directory and its helpers.
 
@@ -90,7 +90,7 @@ do
 		if not (UI.RowShown("general.modulesCombat") and UI.RowShown("general.modulesCombatReload")) then
 			fail(scenario, "off, its page has no switch or no Reload now")
 		end
-		if not UI.view.scene:IsDesaturated() then fail(scenario, "off, its scene keeps its colours") end
+		if not UI.view.scene.grey then fail(scenario, "off, its scene keeps its colours") end
 		if UI.side.buttons.combat.name:GetText() ~= "Turned off" then
 			fail(scenario, "off, the list says " .. tostring(UI.side.buttons.combat.name:GetText()))
 		end
@@ -173,34 +173,6 @@ do
 		if not _G.MannersAPI:ModulePending("pets") then fail(scenario, "the card asked for no change") return end
 		if not (card.line:GetText() or ""):find("reload", 1, true) then
 			fail(scenario, "a change waits and Pets says " .. tostring(card.line:GetText()))
-		end
-	end)
-end
-
-do
-	local scenario = "menu-rail: each scene is a file and a page, and is put away on a page without one"
-	with(scenario, "MAGE", function(ns, UI)
-		local layout = ns.WindowLayout
-		for id, name in pairs(layout.scenes) do
-			if not layout.pages[id] then fail(scenario, "a scene for no page: " .. id) end
-			local file = io.open(dir .. "/Textures/Scenes/" .. name .. ".tga", "rb")
-			if file then file:close() else fail(scenario, id .. " has no Textures/Scenes/" .. name .. ".tga") end
-		end
-		for _, id in ipairs({ "people", "extras" }) do
-			for _, sec in ipairs(layout.pages[id].sections) do
-				for _, item in ipairs(sec.items) do
-					for _, name in ipairs(type(item) == "table" and item.pictures or {}) do
-						local file = io.open(dir .. "/Textures/Scenes/" .. name .. ".tga", "rb")
-						if file then file:close() else fail(scenario, "no Textures/Scenes/" .. name .. ".tga") end
-					end
-				end
-			end
-		end
-		for _, id in ipairs({ "people", "appearance", "achievements" }) do
-			ns.OpenOptions("quiet")
-			if not UI.view.scene:IsShown() then fail(scenario, "When I hold back has no scene") end
-			ns.OpenOptions(id)
-			if UI.page == id and UI.view.scene:IsShown() then fail(scenario, id .. " keeps the scene of the page before") end
 		end
 	end)
 end

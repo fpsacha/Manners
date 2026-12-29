@@ -17,7 +17,7 @@ local SECTION_ICONS = {
 local layout = {
 			title = L["My own buffs"],
 			blurb = L["Reminders for your own buffs, weapon oils, food, flasks and scrolls."],
-			icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Self",
+			icon = "Interface\\Icons\\Spell_Holy_DivineSpirit",
 			sections = {
 				{ key = "self.myself", title = L["My reminders"], items = {
 					"who.self",

@@ -24,8 +24,8 @@ stands now. Keep it short: what ships goes to the history file or away.
   Left: the build-keyed memory of whether the client names your blessings starts over at every client patch, on purpose;
   seven long labels (60-70 characters) kept, their keys being named in tests and pages. Out in 1.17.3.
 - **The options window made over (28 December, on master, not released):** a rail of seven icons, a short list that says how
-  each page is set, painted cards on People and Extras, a scene a page, search and Simple view in the title bar
-  (`WindowRail.lua`, `WidgetsCards.lua`, `tools/make_scenes.py`; the owner judged each round of pictures). The candidate
+  each page is set, picture cards on People and Extras, search and Simple view in the title bar
+  (`WindowRail.lua`, `WidgetsCards.lua`). The candidate
   paintings are on the local branch
   `looks44` in `art/ideas/`: 124 MB, never to be merged or pushed.
 - **Held (29 December, his word):** nothing goes out to players until he says so, the nightly release included. Merging
@@ -38,7 +38,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   and Snooze from whoever had nothing to cast yet (`OptionsPage.HasPrompt`). Gone, but for the key reminder and the fight's
   line. A script went through every setting of 1.17.3's menu for nine classes, trained and not: none is lost. Services stays
   off the list for a class with none. `later` in `ActionsData.lua` says what a class is taught (`tests/scenarios/every-page.lua`).
-  All the menu's pictures painted again: lit faces, plain colours (`art/scenes/prompts-lit.py`).
+- **The menu's pictures explain it (29 December, his yes to the drawing):** painted people were "ai slop", the game's loading
+  screens "mean nothing in the context". Now each is a small example laid live from the game's own icons and portraits
+  (`WidgetsPictures.lua`), following the settings, the class and the side; the page icons are the game's too. The
+  paintings (46 MB) are out of the addon. `tools/game_art.py` reads the real icons for our drawings.
 - **The menu rearranged (29 December, his ask):** four sub-agents judged it (7 of 10 each), a fifth weighed what they said, two
   judged the result (7.5) and the rest of their points went in. The page Top-ups and favours is gone, Words and Profiles are
   on the rail, group buffs and favours on People. A class with nothing for others (`WindowLayout.gives`) has its leftovers

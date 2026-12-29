@@ -19,8 +19,9 @@ local FS = {}
 ns.FirstSetup = FS
 
 local WIDE, HIGH, FOOT, IN = 900, 580, 64, 44
-local ART = "Interface\\AddOns\\Manners\\Textures\\Scenes\\"
 local GOLD = { T.gold[1], T.gold[2], T.gold[3], 1 }
+-- A card's ground, and one under the pointer or picked.
+local GROUND, LIFTED = { T.panel[1] * 1.5, T.panel[2] * 1.5, T.panel[3] * 1.5, 1 }, { T.panel[1] * 1.9, T.panel[2] * 1.9, T.panel[3] * 1.9, 1 }
 local GREEN = { 0.45, 0.86, 0.45, 1 }
 
 local window
@@ -77,13 +78,13 @@ local function At(fs, x, y, width)
 	if width then fs:SetWidth(width) end
 end
 
--- A choice drawn as a painted card: picked, it has a gold edge and a tick.
+-- A choice drawn as a picture card (WidgetsPictures.lua): picked, it has a gold edge and a tick.
 local function Pick(parent, picture, onPick)
 	local card = CreateFrame("Button", nil, parent)
 	card:RegisterForClicks("LeftButtonUp")
-	card.art = card:CreateTexture(nil, "ARTWORK")
-	W.Solid(card, "BACKGROUND", 0, { 0.035, 0.051, 0.090, 1 }):SetAllPoints(card)
-	if picture then card.art:SetTexture(ART .. picture) end
+	card.ground = W.Solid(card, "BACKGROUND", 0, GROUND)
+	card.ground:SetAllPoints(card)
+	if picture then card.art, card.picture = ns.WindowPictures.New(card), picture end
 	card.name = Words(card, 17, T.ink, T.display)
 	card.line = Words(card, 13, T.inkSoft)
 	if card.line.SetSpacing then card.line:SetSpacing(1) end
@@ -111,8 +112,8 @@ local function Tag(card, text)
 	card.chip:SetSize(math.ceil(W.Measure(card.tag)) + 14, 20)
 end
 
--- A card that is a switch of its own has the window's switch, on the picture's dark foot
--- over the name: clear of the heads, and the name keeps its whole line (LayPick).
+-- A card that is a switch of its own has the window's switch, under the picture and over the
+-- name, which keeps its whole line (LayPick).
 local function Switched(card)
 	card.switch = W.Switch(card)
 	card.switch.word:SetShadowColor(0, 0, 0, 1)
@@ -122,58 +123,56 @@ function FS.Look(card)
 	local on = card.picked
 	W.BorderColour(card.edges, on and GOLD or (card.over and T.fieldHi or T.fieldEdge))
 	for _, t in ipairs(card.inner) do t:SetShown(on == true) end
-	local v = on and 1 or (card.over and 0.92 or 0.72)
-	if card.ground then W.Colour(card.art, card.ground) else card.art:SetVertexColor(v, v, v) end
+	W.Colour(card.ground, (on or card.over) and LIFTED or GROUND)
+	if card.art then card.art:SetAlpha(on and 1 or (card.over and 0.95 or 0.72)) end
 	W.TextColour(card.name, on and GOLD or T.ink)
 end
 
--- The picture whole at the card's top, its dark foot running into the words under it.
-local SHAPE = 0.92
-local function LayPick(card, x, y, w, h)
-	local tall = math.floor(w * SHAPE + 0.5)
+-- The picture at the card's top, the switch or the word in its corner under it, then the name.
+local function LayPick(card, x, y, w, h, tall)
 	card:ClearAllPoints()
 	card:SetPoint("TOPLEFT", card:GetParent(), "TOPLEFT", x, -y)
 	card:SetSize(w, h)
 	card.art:ClearAllPoints()
 	card.art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
-	card.art:SetSize(w, tall)
-	card.art:SetTexCoord(0, 1, 1 - SHAPE, 1)
+	if card.switch then tall = tall + 28 end
 	card.name:ClearAllPoints()
-	card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -math.floor(tall * 0.80))
+	card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -(tall + 8))
 	card.line:ClearAllPoints()
 	card.line:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -5)
 	card.line:SetWidth(w - 28)
 	if card.switch then
 		card.switch:ClearAllPoints()
-		card.switch:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", -12, 8 - math.floor(tall * 0.80))
+		card.switch:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", -12, -tall)
 	end
 	card.chip:ClearAllPoints()
-	card.chip:SetPoint("RIGHT", card, "TOPRIGHT", -10, -(math.floor(tall * 0.80) + 9))
+	card.chip:SetPoint("RIGHT", card, "TOPRIGHT", -10, -(tall + 17))
 end
 
 -- A row of them, all as tall as the one with the most to say.
 local function LayRow(cards, x, y, w, gap)
-	local h, tall = 0, math.floor(w * SHAPE + 0.5)
+	local h, tall = 0, 0
 	for _, card in ipairs(cards) do
+		tall = math.max(tall, math.floor(card.art:Draw(card.picture, w) or 0))
 		-- Clear of the word in its corner.
 		card.name:SetWidth(w - 28 - (card.chip:IsShown() and card.chip:GetWidth() + 2 or 0))
 		card.line:SetWidth(w - 28)
-		h = math.max(h, math.floor(tall * 0.80) + math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)) + 16)
+		h = math.max(h, (card.switch and 28 or 0) + 8 + math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)) + 18)
 	end
-	h = math.max(h, tall)
+	h = h + tall
 	-- A third of what is left under them goes over them.
 	y = y + math.max(0, math.floor((HIGH - FOOT - y - h) / 3))
-	for i, card in ipairs(cards) do LayPick(card, x + (i - 1) * (w + gap), y, w, h) end
+	for i, card in ipairs(cards) do LayPick(card, x + (i - 1) * (w + gap), y, w, h, tall) end
 end
 
--- Where a scene stands on a step: at the right, over the whole height or a part of it.
-local function Scene(page, file, w, h, dy)
-	local t = page:CreateTexture(nil, "BACKGROUND", nil, 1)
-	t:SetTexture(ART .. file)
-	t:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -(dy or 0))
-	t:SetSize(w, h or w / 2)
-	return t
+-- An example standing on a step by itself, `x` and `y` in from its top right corner.
+local function Scene(page, name, w, x, y)
+	page.scene = ns.WindowPictures.New(page)
+	page.scene:SetPoint("TOPRIGHT", page, "TOPRIGHT", -x, -y)
+	page.sceneName, page.sceneWide = name, w
 end
+
+local function PaintScene(page) page.scene:Draw(page.sceneName, page.sceneWide) end
 
 local function Heading(page, title, line, width)
 	page.title = Words(page, 30, T.gold, T.display)
@@ -219,7 +218,7 @@ end
 
 Step("welcome", {
 	Build = function(page)
-		Scene(page, "Setup_Hero", WIDE, WIDE / 2)
+		Scene(page, "hero", 416, 34, 76)
 		page.mark = page:CreateTexture(nil, "ARTWORK")
 		page.mark:SetTexture(ns.WindowUI.ICON)
 		page.mark:SetSize(34, 34)
@@ -238,6 +237,7 @@ Step("welcome", {
 		page.under = Words(page, 13, T.inkSoft)
 	end,
 	Paint = function(page)
+		PaintScene(page)
 		local _, h = page.pic:Show_(Prof().prompt.style, 330)
 		page.pic:ClearAllPoints()
 		page.pic:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", IN, 44)
@@ -253,9 +253,9 @@ Step("welcome", {
 
 -- Who gets the buffs: the cards of People, one of which is picked.
 local WHO = {
-	{ key = "favours", art = "Card_Friend", name = L["People who buff me"], line = L["You buff them back, and anyone you target."] },
-	{ key = "group", art = "Card_Party", name = L["My group too"], line = L["And anybody in my party or raid who is missing my buff."] },
-	{ key = "nearby", art = "Card_Passer", name = L["Everyone near me"], line = L["And passers-by who are missing my buff."] },
+	{ key = "favours", art = "friend", name = L["People who buff me"], line = L["You buff them back, and anyone you target."] },
+	{ key = "group", art = "party", name = L["My group too"], line = L["And anybody in my party or raid who is missing my buff."] },
+	{ key = "nearby", art = "passer", name = L["Everyone near me"], line = L["And passers-by who are missing my buff."] },
 }
 
 local function Usual(list, value)
@@ -336,7 +336,7 @@ end
 
 Step("key", {
 	Build = function(page)
-		Scene(page, "Setup_Key", WIDE, WIDE / 2, 0)
+		Scene(page, "press", 350, 34, 150)
 		Heading(page, L["How do you want to press it?"], L["A click with the mouse always works. A key is quicker."], 420)
 		page.box = CreateFrame("Frame", nil, page)
 		page.box:SetSize(420, 214)
@@ -362,6 +362,7 @@ Step("key", {
 		end
 	end,
 	Paint = function(page)
+		PaintScene(page)
 		local key = ns.Setup.Key()
 		local y = 14
 		if page.row then
@@ -432,7 +433,6 @@ Step("look", {
 				ns.Prompt:ApplyStyle()
 				FS.Paint()
 			end)
-			card.art:SetTexture("Interface\\Buttons\\WHITE8X8")
 			card.pic = Sample(card)
 			card.pic:EnableMouse(false)
 			page.cards[i] = card
@@ -453,13 +453,11 @@ Step("look", {
 				card:ClearAllPoints()
 				card:SetPoint("TOPLEFT", page, "TOPLEFT", IN + ((i - 1) % 3) * (w + gap), -(128 + math.floor((i - 1) / 3) * 184))
 				card:SetSize(w, 168)
-				card.art:SetAllPoints(card)
 				card.name:ClearAllPoints()
 				card.name:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 12)
 				card.name:SetWidth(w - 28)
 				card.name:SetText(title)
 				card.line:SetText("")
-				card.ground = { T.panel[1] * 1.5, T.panel[2] * 1.5, T.panel[3] * 1.5, 1 }
 				FS.Look(card)
 				card.pic:Show_(key, w - 28)
 				card.pic:ClearAllPoints()
@@ -474,18 +472,11 @@ Step("look", {
 
 -- What the character says, each with a taste of it.
 local VOICE = {
-	{ key = "silent", art = "Setup_Silent", name = L["Nothing"], line = function() return L["You buff in silence."] end },
-	{ key = "thank", art = "Setup_Thank", name = L["A /thank"], line = function() return L["Your character bows to whoever buffs you."] end },
-	{ key = "polite", art = "Setup_Polite", name = L["A polite line"], line = function()
-		return ("\"%s\""):format(ns.Swap(ns.PHRASE_SETS.polite.lines[1], "{name}", "Anna"))
-	end },
-	{ key = "incharacter", art = "Setup_Character", name = L["In character"], line = function()
-		-- One of the class's own, where it has some: the first is the one it opens with.
-		local own = ns.InCharacter and ns.InCharacter.CLASS and ns.InCharacter.CLASS[ns.caps.class]
-		if own and own.thanks and own.thanks[1] then return ("\"%s\""):format(ns.Swap(own.thanks[1], "{name}", "Anna")) end
-		local said = ns.InCharacter and ns.safecall(ns.InCharacter.Pick, { short = "Anna", name = "Anna", reason = "owed",
-			buff = ns.ResolveBuff(true), sampleClass = ns.caps.class }, "/say", 90)
-		return type(said) == "string" and said ~= "" and ("\"%s\""):format((said:gsub("^/+%a+%s+", ""))) or L["Said aloud in /say with every buff, in words that fit your race and class."]
+	{ key = "silent", art = "silent", name = L["Nothing"], line = function() return L["You buff in silence."] end },
+	{ key = "thank", art = "thank", name = L["A /thank"], line = function() return L["Your character bows to whoever buffs you."] end },
+	{ key = "polite", art = "polite", name = L["A polite line"], line = function() return L["Said aloud in /say when you buff somebody back."] end },
+	{ key = "incharacter", art = "character", name = L["In character"], line = function()
+		return L["Said aloud in /say with every buff, in words that fit your race and class."]
 	end },
 }
 
@@ -500,10 +491,10 @@ end
 
 -- For a class with no buff to give: what is left, each card a switch of its own.
 local FOR_ME = {
-	{ path = "click.thankEmote", art = "Setup_Thank", name = L["Say thank you"], says = L["A /thank for whoever buffs you."] },
-	{ path = "who.self", art = "Card_Mirror", name = L["My own buffs"], says = L["A button when one of yours is missing: food, oils, what your class has."] },
-	{ path = "who.beastAll", art = "Card_Pets", name = L["My pet"], says = L["A button to feed, mend or call it, and a kind word now and then."] },
-	{ path = "general.startAsk", art = "Card_Ask", name = L["Ask for a buff"], says = L["A button that politely asks somebody near you for a buff you are missing."] },
+	{ path = "click.thankEmote", art = "thank", name = L["Say thank you"], says = L["A /thank for whoever buffs you."] },
+	{ path = "who.self", art = "mirror", name = L["My own buffs"], says = L["A button when one of yours is missing: food, oils, what your class has."] },
+	{ path = "who.beastAll", art = "pets", name = L["My pet"], says = L["A button to feed, mend or call it, and a kind word now and then."] },
+	{ path = "general.startAsk", art = "ask", name = L["Ask for a buff"], says = L["A button that politely asks somebody near you for a buff you are missing."] },
 }
 
 -- The cards this character has: settled as the setup opens, so none comes or goes under
@@ -606,7 +597,7 @@ Step("place", {
 	small = 250,
 	wide = 740,
 	Build = function(page)
-		Scene(page, "Setup_Where", 380, 190, 0)
+		Scene(page, "where", 156, 56, 16)
 		Heading(page, L["Where should it stand?"], L["Look at your screen: the button is there now. Pick a place and it moves."], 470)
 		page.spots = {}
 		for i, preset in ipairs(ns.POSITION_PRESETS) do
@@ -620,6 +611,7 @@ Step("place", {
 		W.ButtonLabel(page.drag, L["Drag it myself"], 34)
 	end,
 	Paint = function(page)
+		PaintScene(page)
 		local here, x, y = ns.CurrentPositionPreset(), IN, 128
 		local all = {}
 		for _, b in ipairs(page.spots) do all[#all + 1] = b end
@@ -662,17 +654,8 @@ local practised
 
 Step("ready", {
 	Build = function(page)
-		Scene(page, "Setup_Ready", WIDE, WIDE / 2)
+		Scene(page, "hero", 400, 34, 60)
 		Heading(page, L["You are ready"], nil, 400)
-		-- The words on a dark ground that falls away over the picture.
-		local dark = { T.panel[1], T.panel[2], T.panel[3], 0.94 }
-		local back = W.Solid(page, "BACKGROUND", 2, dark)
-		back:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
-		back:SetPoint("BOTTOMRIGHT", page, "TOPLEFT", 330, -450)
-		local fade = page:CreateTexture(nil, "BACKGROUND", nil, 2)
-		fade:SetPoint("TOPLEFT", back, "TOPRIGHT", 0, 0)
-		fade:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", 230, 0)
-		ns.WindowUI.Gradient(fade, "HORIZONTAL", dark, { dark[1], dark[2], dark[3], 0 })
 		page.rows = {}
 		for i = 1, 6 do
 			local r = Words(page, 14, T.ink)
@@ -698,6 +681,7 @@ Step("ready", {
 		page.hint = Words(page.try, 14, T.inkSoft)
 	end,
 	Paint = function(page)
+		PaintScene(page)
 		local q, p = Quick(), Prof()
 		local key = ns.Setup.Key()
 		local function row(i, what, value) page.rows[i]:SetText("|cffb3aa99" .. what .. "|r  " .. value) end

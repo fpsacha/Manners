@@ -1,12 +1,11 @@
--- Manners -- options window: painted cards. A few switches drawn as pictures side
--- by side, each a scene with its setting's name, a switch and a line under it: the
+-- Manners -- options window: picture cards. A few switches drawn as pictures side
+-- by side, each an example of what it does with its setting's name, a switch and a line under it: the
 -- composite "cards" of the layout, built from the toggles it names. Added to the
 -- kinds Widgets.lua started; see there for what a row is.
 --
--- A card is a Button with one texture (Textures/Scenes: a painting with
--- round corners and a dark foot of its own, where the words lie), two font
--- strings and the window's own switch. No template, nothing secure, no OnUpdate but
--- the switch's own slide.
+-- A card is a Button with an example at its top (WidgetsPictures.lua), two font strings
+-- and the window's own switch. No template, nothing secure, no OnUpdate but the switch's
+-- own slide.
 
 local _, ns = ...
 local W = ns.WindowWidgets
@@ -14,10 +13,9 @@ local T, KIND = W.Theme, W.KIND
 
 local function Bind() return ns.WindowBind end
 
-local ART = "Interface\\AddOns\\Manners\\Textures\\Scenes\\"
--- A card is a little taller than it is wide, its picture square at the top; the words lie on
--- the picture's own dark foot.
-local GAP, SHAPE, WIDEST = 16, 0.92, 360
+-- The words stand under the picture; every card is as tall as the one with the most to say.
+local GAP, WIDEST, FOOT = 16, 360, 13
+local GROUND, OVER = { T.panel[1] * 1.5, T.panel[2] * 1.5, T.panel[3] * 1.5, 1 }, { T.panel[1] * 1.9, T.panel[2] * 1.9, T.panel[3] * 1.9, 1 }
 
 local function IsOn(card) return Bind().Value(card.item) == true end
 
@@ -31,9 +29,12 @@ local function Card(row, item, picture)
 	local card = CreateFrame("Button", nil, row.frame)
 	card:RegisterForClicks("LeftButtonUp")
 	card.row, card.item = row, item
-	card.art = card:CreateTexture(nil, "ARTWORK")
-	card.art:SetTexture(ART .. picture)
-	card.art:SetPoint("TOPLEFT")
+	card.ground = W.Solid(card, "BACKGROUND", 0, GROUND)
+	card.ground:SetAllPoints(card)
+	card.edges = W.Border(card, T.fieldEdge)
+	card.art = ns.WindowPictures.New(card)
+	card.art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
+	card.picture = picture
 	card.name = W.Text(card, T.fonts.large, T.ink)
 	card.name:SetFont(T.display, 17, "")
 	W.Wrapping(card.name)
@@ -42,8 +43,8 @@ local function Card(row, item, picture)
 	card.box = W.Switch(card)
 	card.box.word:Hide()
 	card:SetScript("OnClick", function(self) ns.Guard("options card", Clicked, self) end)
-	card:SetScript("OnEnter", function(self) if not self.off then self.art:SetVertexColor(1.12, 1.12, 1.12) end end)
-	card:SetScript("OnLeave", function(self) ns.Guard("options card", row.Refresh, row) end)
+	card:SetScript("OnEnter", function(self) if not self.off then W.Colour(self.ground, OVER) end end)
+	card:SetScript("OnLeave", function(self) W.Colour(self.ground, GROUND) end)
 	return card
 end
 
@@ -83,28 +84,30 @@ KIND.cards = {
 			card.line:SetText(waits or state or says or "")
 			W.SwitchLook(card.box, on, card.off)
 			-- A switch that is off dims its picture: the page is read at a glance.
-			local v = (on and not card.off) and 1 or 0.45
-			card.art:SetVertexColor(v, v, v)
+			ns.WindowPictures.Grey(card.art, not on or card.off)
 		end
 	end,
 	Layout = function(row, width)
 		local n = #row.cards -- the width of a full row, whoever is missing
 		local w = math.min(WIDEST, math.floor((width - (n - 1) * GAP) / math.max(1, n)))
-		local h = math.floor(w * SHAPE)
+		local tall, said = 0, 0
+		for _, card in ipairs(row.shown or row.cards) do
+			tall = math.floor(card.art:Draw(card.picture, w) or 0)
+			card.name:SetWidth(w - 2 * FOOT - 42)
+			card.line:SetWidth(w - 2 * FOOT)
+			said = math.max(said, math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)))
+		end
+		local h = tall + 6 + said + 12
 		for i, card in ipairs(row.shown or row.cards) do
 			card:ClearAllPoints()
 			card:SetPoint("TOPLEFT", row.frame, "TOPLEFT", (i - 1) * (w + GAP), 0)
 			card:SetSize(w, h)
-			card.art:SetSize(w, h)
-			card.art:SetTexCoord(0, 1, 1 - SHAPE, 1)
-			card.line:ClearAllPoints()
-			card.line:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 13, 11)
-			card.line:SetWidth(w - 26)
 			card.name:ClearAllPoints()
-			card.name:SetPoint("BOTTOMLEFT", card.line, "TOPLEFT", 0, 5)
-			card.name:SetWidth(w - 26 - 42)
+			card.name:SetPoint("TOPLEFT", card, "TOPLEFT", FOOT, -(tall + 6))
+			card.line:ClearAllPoints()
+			card.line:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -5)
 			card.box:ClearAllPoints()
-			card.box:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", -12, 11 + math.ceil(W.TextHeight(card.line)) + 4)
+			card.box:SetPoint("TOPRIGHT", card, "TOPRIGHT", -12, -(tall + 4))
 		end
 		return h
 	end,

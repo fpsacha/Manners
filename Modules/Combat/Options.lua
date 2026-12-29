@@ -128,10 +128,10 @@ local GROUPS = {
 -- action wears its first learned one's, and these while none is learned.
 -- combat.rota and combat.buttons bring the ones the core gave them.
 local SECTION_ICONS = {
-	["combat.start"] = "Interface\\AddOns\\Manners\\Textures\\Menu\\Fight",
+	["combat.start"] = "Interface\\Icons\\Ability_DualWield",
 	["combat.choose"] = "Interface\\Icons\\Spell_Holy_HolySmite",
 	["combat.thresholds"] = "Interface\\Icons\\Spell_Holy_GreaterHeal",
-	["combat.look"] = "Interface\\AddOns\\Manners\\Textures\\Menu\\Look",
+	["combat.look"] = "Interface\\Icons\\Spell_Holy_LayOnHands",
 	["combat.interrupt"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
 	["combat.defense"] = "Interface\\Icons\\Spell_Holy_PowerWordShield",
 	["combat.other"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
@@ -943,7 +943,7 @@ do
 	end, {
 		title = L["In a fight"],
 		blurb = L["Cards for the actions you pick, and what the buff prompt does once a fight starts."],
-		icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Fight",
+		icon = "Interface\\Icons\\Ability_DualWield",
 		sections = sections,
 		subpages = {
 			actions,

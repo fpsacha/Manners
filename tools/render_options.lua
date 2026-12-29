@@ -28,6 +28,32 @@ dofile(dir .. "/tests/mockapi.lua")
 dofile(dir .. "/tests/frametree.lua")
 local FT = FrameTree
 
+-- The player's own portrait: a gnome's.
+function _G.SetPortraitTexture(texture, unit)
+	texture:SetTexture("Interface\\CharacterFrame\\TemporaryPortrait-" .. (unit == "pet" and "Pet" or "Male-Gnome"))
+end
+
+-- What the client has and the mock does without: the classes' colours and names, the short
+-- minutes, and, with MANNERS_GAME_ART, each spell's own icon (tools/game_art.py).
+_G.RAID_CLASS_COLORS = {
+	WARRIOR = { r = 0.78, g = 0.61, b = 0.43 }, PALADIN = { r = 0.96, g = 0.55, b = 0.73 }, HUNTER = { r = 0.67, g = 0.83, b = 0.45 },
+	ROGUE = { r = 1, g = 0.96, b = 0.41 }, PRIEST = { r = 1, g = 1, b = 1 }, SHAMAN = { r = 0, g = 0.44, b = 0.87 },
+	MAGE = { r = 0.25, g = 0.78, b = 0.92 }, WARLOCK = { r = 0.53, g = 0.53, b = 0.93 }, DRUID = { r = 1, g = 0.49, b = 0.04 },
+}
+for _, c in pairs(_G.RAID_CLASS_COLORS) do c.colorStr = ("ff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255) end
+_G.LOCALIZED_CLASS_NAMES_MALE = { PRIEST = "Priest", DRUID = "Druid", WARRIOR = "Warrior", SHAMAN = "Shaman", WARLOCK = "Warlock" }
+_G.MINUTE_ONELETTER_ABBR = _G.MINUTE_ONELETTER_ABBR or "%d m"
+local spellIcons = {}
+do
+	local art = os.getenv("MANNERS_GAME_ART")
+	local list = art and io.open(art .. "/spells.txt")
+	for line in list and list:lines() or function() end do
+		local spell, icon = line:match("^(%d+) (%d+)$")
+		if spell then spellIcons[tonumber(spell)] = tonumber(icon) end
+	end
+	if list then list:close() end
+end
+
 local R = {}
 local FILES = dofile(dir .. "/tests/addonfiles.lua")(addonDir)
 
@@ -154,6 +180,12 @@ end
 
 local function fresh()
 	Mock.reset()
+	if next(spellIcons) then
+		local spells = {}
+		for name, value in pairs(_G.C_Spell) do spells[name] = value end
+		spells.GetSpellTexture = function(id) return spellIcons[id] or 135932 end
+		rawset(_G, "C_Spell", spells)
+	end
 	Mock.screenHeight = SCREEN.height
 	FT.uninstall()
 	FT.install()

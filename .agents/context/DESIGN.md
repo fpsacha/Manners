@@ -45,9 +45,10 @@ and Move or Lock. When empty, replace them with the reason and the useful next
 action. Do not show an empty explanation on a ready prompt. On a first run
 it opens with the questions, their presets staged, with Use these and Not now. Put infrequent tools below.
 
-- A picture shows the setting being used: one action, big silhouettes on a lighter ground,
-  a rune in the hand for a buff, its own colours for each page, nothing glossy
-  (`art/scenes/prompts-pages.py`). It never runs behind a setting.
+- A picture is a small worked example of its setting, laid live from the game's own icons and
+  portraits (`WidgetsPictures.lua`), by how it is set and for this character: who buffs whom, who is
+  missing it, what is crossed out. No scenery, nothing painted (the owner, 29 December). It never
+  runs behind a setting, and a title keeps clear of it.
 - Rail: Home; Buffing (People, Buffs I give, Top-ups and favours, When I hold back); Myself; The
   prompt (Prompt look, Words and emotes); Fight; Extras (Services, Pets, Achievements); Help
   (Diagnostics, Profiles) at the foot. Under a page's name the list says how it is set. Find a

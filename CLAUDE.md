@@ -176,8 +176,9 @@ function, switch and test named. Change both together.
 - An In character line is said while giving a buff: it must make sense to the
   one who just felt it land (`.claude/docs/phrases.md`).
 - Looks start from named Warcraft art and go bold on art and animation, each
-  one unique; show animations as GIFs. All art is painted through the Gemini
-  image API, never drawn in code.
+  one unique; show animations as GIFs. All of a look's art is painted through the
+  Gemini image API, never drawn in code. The options menu has none: its pictures
+  explain the setting with the game's own icons (`WidgetsPictures.lua`).
 - Releases go out from this PC, never a cloud session, without asking, once the
   whole suite is green on the exact commit (the owner, 21 November). Fixes are
   gathered first: no release for one small pass (7 December). A feature asked for

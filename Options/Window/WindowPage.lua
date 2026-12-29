@@ -902,38 +902,32 @@ function UI.ShowCaption(m, on)
 	cap.right:SetShown(on)
 end
 
--- The painting beside a page's title (Layout.lua, `scenes`): the right half of the page's head,
--- its left and its foot fading into the page by themselves. SCENE_HEAD is how much of its height
--- stands clear over the first section.
-local SCENE_WIDE, SCENE_MAX, SCENE_MIN, SCENE_HEAD = 0.52, 340, 320, 0.86
+-- The example beside a page's title (Layout.lua, `scenes`; WidgetsPictures.lua): what the
+-- page's settings do, as they stand. The title and its line keep clear of it.
+local SCENE_WIDE, SCENE_SMALL, SCENE_TOP, SCENE_GAP = 340, 250, 10, 16
 -- How far down the title stands beside one, the same on every page that has one.
 local SCENE_TITLE = 24
-local SCENE_HOME = 260
 
 -- Puts it there; answers how far down that moves the title, 0 without one.
 local function PlaceScene(m)
 	local view = UI.view
-	local file = (UI.Layout().scenes or {})[m.id]
-	if not file then
+	local name = (UI.Layout().scenes or {})[m.id]
+	view.sceneUsed, view.sceneFoot = 0, 0
+	if not name then
 		if view.scene then view.scene:Hide() end
 		return 0
 	end
-	if not view.scene then view.scene = view.child:CreateTexture(nil, "BACKGROUND", nil, 1) end
-	local w = math.max(SCENE_MIN, math.min(SCENE_MAX, math.floor((UI.WIDTH - UI.SIDEBAR - 13) * SCENE_WIDE)))
-	-- Home has the most to show: its picture gives way once a new profile is set up.
-	-- So does a page's in a part of it other than the first, which repeats the head.
+	if not view.scene then view.scene = ns.WindowPictures.New(view.child) end
+	-- Smaller in a part of the page other than the first, which repeats the head.
 	local part, first = UI.SubInView(m.id), UI.SubsShown(m.id)[1]
-	local small = m.id == "general" and not ns.QuickSetup.Asking() or part ~= nil and part ~= first
-	if small then w = SCENE_HOME end
-	view.scene:SetTexture("Interface\\AddOns\\Manners\\Textures\\Scenes\\" .. file)
-	view.scene:SetPoint("TOPRIGHT", view.child, "TOPRIGHT", 0, 0)
-	view.scene:SetSize(w, w / 2)
-	view.sceneWide = w
-	-- Without colour while the page's module is off, as its icon in the rail is.
-	local off = UI.ModuleOff(m.id)
-	view.scene:SetDesaturated(off)
-	view.scene:SetAlpha(off and 0.5 or 1)
-	view.scene:Show()
+	local small = part ~= nil and part ~= first
+	local h, used = view.scene:Draw(name, small and SCENE_SMALL or SCENE_WIDE)
+	if not h then return 0 end
+	view.scene:ClearAllPoints()
+	view.scene:SetPoint("TOPRIGHT", view.child, "TOPLEFT", PAD_LEFT + CONTENT_W, -SCENE_TOP)
+	view.sceneUsed, view.sceneFoot = used + SCENE_GAP, SCENE_TOP + h
+	-- Faint while the page's module is off, as its icon in the rail is.
+	ns.WindowPictures.Grey(view.scene, UI.ModuleOff(m.id))
 	return small and 14 or SCENE_TITLE
 end
 
@@ -1740,8 +1734,8 @@ local function PaintBlurb(m, y)
 	if m.page.blurbNow then blurb = m.page.blurbNow() end
 	if blurb and blurb ~= "" then
 		m.blurb:SetText(blurb)
-		-- Beside a scene, no further than its dark side.
-		m.blurb:SetWidth(UI.view.scene and UI.view.scene:IsShown() and math.floor(CONTENT_W - UI.view.sceneWide * 0.58) or CONTENT_W)
+		-- Beside an example, no further than where it starts.
+		m.blurb:SetWidth(math.floor(CONTENT_W - UI.view.sceneUsed))
 		m.blurb:SetWordWrap(true)
 		m.blurb:ClearAllPoints()
 		m.blurb:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
@@ -1761,14 +1755,13 @@ local function PaintHead(m, y)
 	if type(heading) == "function" then heading = heading() end
 	m.title:SetText(heading or m.page.title or "")
 	y = y + PlaceScene(m)
-	m.title:SetWidth(CONTENT_W)
+	m.title:SetWidth(math.floor(CONTENT_W - UI.view.sceneUsed))
 	m.title:ClearAllPoints()
 	m.title:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
 	m.title:Show()
 	y = y + UI.TextHeight(m.title, 24) + 8
 	y = PaintBlurb(m, y)
-	local scene = UI.view.scene
-	return scene and scene:IsShown() and math.max(y, math.floor(UI.view.sceneWide / 2 * SCENE_HEAD)) or y
+	return math.max(y, math.floor(UI.view.sceneFoot))
 end
 
 -- mode: nil reads every row again and lays the page out; "layout" places the
