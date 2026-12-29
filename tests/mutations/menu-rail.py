@@ -73,4 +73,4 @@ mutate("Options/Window/WindowPage.lua",
        "\tif lead and not any and not lead.visible then\n",
        "\tif false then\n",
        "menu-rail: a module's page is empty for a class it has nothing for",
-       expect="window: every page builds (enUS, ROGUE)", script=S)
+       expect="menu-rail: a module with nothing for the class still says what it is", script=S)

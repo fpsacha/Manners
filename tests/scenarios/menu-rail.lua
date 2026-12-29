@@ -188,3 +188,22 @@ do
 		end
 	end)
 end
+
+do
+	local scenario = "menu-rail: a module with nothing for the class still says what it is"
+	with(scenario, "ROGUE", function(ns, UI)
+		ns.OpenOptions("combat")
+		local others
+		for _, sec in ipairs(UI.Model("combat").sections) do others = others or (sec.visible and not sec.def.lead) end
+		if others then return end -- an action of its own, on another client
+		if not UI.RowShown("general.modulesCombat") then fail(scenario, "In a fight is an empty page for a rogue") end
+	end)
+	with(scenario, "ROGUE", function(ns, UI)
+		-- Every other section taken away, so the rule is held on every client.
+		for _, sec in ipairs(ns.WindowLayout.pages.combat.sections) do
+			if not sec.lead then sec.items = {} end
+		end
+		ns.OpenOptions("combat")
+		if not UI.RowShown("general.modulesCombat") then fail(scenario, "with nothing on it, In a fight is an empty page") end
+	end)
+end
