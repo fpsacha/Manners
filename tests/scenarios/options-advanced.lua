@@ -1,6 +1,6 @@
 -- The Advanced group (Options/Advanced.lua, BuildAdvancedTab): the tuning
 -- knobs -- favours, timing, targeting, the exact position and the prompt's
--- wording -- that the options window draws on When to offer and Look, with its
+-- wording -- that the options window draws on People, Buffs I give and Look, with its
 -- intro (the window's fold caption), its combat notice (the status strip) and
 -- "Put these back to default", which is now the window's per-page reset
 -- (Page.RESET, Page.ResetPage).
@@ -70,14 +70,11 @@ local MODEL = {
 	{ "reasonUnknown", 59, "When the game hides their buffs" },
 }
 
--- Where the window draws them, top to bottom: Top-ups and favours' Favours,
--- then its Timing fold; Home's Key fold; Look's Exact position and Prompt wording
+-- Where the window draws them, top to bottom: People's Returning favours fold,
+-- Buffs I give's Timing fold; Home's Key fold; Look's Exact position and Prompt wording
 -- folds. Folded or not, by section.
 local PLACED = {
-	when = {
-		{ "advanced.owedClassBuffsOnly" }, { "advanced.repayCovered" },
-		{ "advanced.reciprocateWindow" },
-		{ "advanced.reachableOnly" }, { "advanced.graceSeconds" }, { "advanced.keepDebts" },
+	who = {
 		{ "advanced.retryCooldown", folded = true },
 		{ "advanced.scanInterval", folded = true },
 	},
@@ -85,9 +82,14 @@ local PLACED = {
 	general = {
 		{ "advanced.restoreTarget", folded = true }, { "advanced.noTargetNote", folded = true },
 	},
-	-- People: how long a right-click skips, open under its own heading.
+	-- People: how long a right-click skips, open under its own heading, then
+	-- the fine print of People who buff me.
 	people = {
 		{ "advanced.skipSeconds" },
+		{ "advanced.owedClassBuffsOnly", folded = true }, { "advanced.repayCovered", folded = true },
+		{ "advanced.reciprocateWindow", folded = true },
+		{ "advanced.reachableOnly", folded = true }, { "advanced.graceSeconds", folded = true },
+		{ "advanced.keepDebts", folded = true },
 	},
 	-- ...and your own buffs' with the reminders.
 	self = {
@@ -130,16 +132,19 @@ local FIELDS = {
 	{ "reasonUnknown", "prompt", "reasonUnknown" },
 }
 
--- When to offer's reset (the place rules, mounted and mana went to Quiet
--- times, the target handed back to Home and the hidden buffs to People,
--- tests/scenarios/model-window.lua): its own, and the old Advanced reset's favour and
--- timing fields, which now sit on this page.
+-- The top-ups and retries go back with Buffs I give, the favours with People,
+-- each page's reset leaving the other's (the rest of the two lists:
+-- tests/scenarios/model-window.lua).
 local WHEN_RESET = {
-	{ "filters", "whenBuffed" }, { "filters", "refreshUnder" }, { "filters", "refreshRaid" },
-	{ "timing", "reciprocateWindow" }, { "sources", "owedClassBuffsOnly" },
-	{ "filters", "reachableOnly" }, { "timing", "graceSeconds" }, { "timing", "keepDebts" },
-	{ "timing", "retryCooldown" }, { "timing", "scanInterval" },
-	{ "filters", "repayCovered" },
+	who = {
+		{ "filters", "whenBuffed" }, { "filters", "refreshUnder" }, { "filters", "refreshRaid" },
+		{ "timing", "retryCooldown" }, { "timing", "scanInterval" },
+	},
+	people = {
+		{ "timing", "reciprocateWindow" }, { "sources", "owedClassBuffsOnly" },
+		{ "filters", "reachableOnly" }, { "timing", "graceSeconds" }, { "timing", "keepDebts" },
+		{ "filters", "repayCovered" },
+	},
 }
 
 -- Look's reset: everything about the prompt itself, the old Advanced reset's
@@ -274,8 +279,8 @@ do
 end
 
 -- ------------------------------------------------------------------ 1b
--- Drawn where the layout spec puts them: no Advanced page, the favours open on
--- When to offer, the rest in folds; the intro, the combat notice and the reset
+-- Drawn where the layout spec puts them: no Advanced page, the favours in a
+-- fold on People, the retries in one on Buffs I give; the intro, the combat notice and the reset
 -- in the window's own frame.
 do
 	local scenario = "advanced: drawn on When to offer and Look as laid out"
@@ -456,25 +461,23 @@ end
 Mock.reset()
 
 -- ------------------------------------------------------------------ 6
--- Put these back to default, on When to offer: its thirteen fields, the old
--- Advanced reset's eight favour, timing and targeting fields among them, and
--- nothing from another page -- not Look's wording, which the old reset took
--- with it. Kept favours written the way the switch writes them, and the page
+-- Put these back to default, on Buffs I give and on People: the top-ups and
+-- retries with the one, the favours with the other, and nothing from another
+-- page -- not Look's wording, which the old reset took with it. Kept favours written the way the switch writes them, and the page
 -- redrawn.
 do
-	local scenario = "advanced: put these back to default on When to offer"
+	local scenario = "advanced: put these back to default on Buffs I give and People"
 	local ns = session(scenario)
 	local reset = ns and findOption(ns.optionsTable, "resetAdvanced")
 	if ns and not (reset and reset.func) then
 		fail(scenario, "there is no Put these back to default button")
 	elseif ns then
 		local profile, defaults = ns.db.profile, ns.defaults.profile
-		for _, f in ipairs(WHEN_RESET) do
-			profile[f[1]][f[2]] = other(defaults[f[1]][f[2]], f[2])
+		for _, list in pairs(WHEN_RESET) do
+			for _, f in ipairs(list) do profile[f[1]][f[2]] = other(defaults[f[1]][f[2]], f[2]) end
 		end
 		-- Settings from other pages, which must be left as they are.
 		profile.prompt.scale = 1.25
-		profile.sources.owed = false
 		profile.prompt.format = "changed {name}"
 
 		-- A favour kept with the switch off is on nobody's disk.
@@ -483,34 +486,44 @@ do
 		ns.addon:SaveDebts()
 		local wasWritten = Mock.sv.char and Mock.sv.char.debts
 
-		local calls = { scan = 0, save = 0, style = 0, macro = 0, redraw = 0, clamp = 0 }
-		local ok, err = pressReset(ns, "when", calls)
-		if not ok then fail(scenario, "the reset threw -> " .. tostring(err)) end
-
-		for _, f in ipairs(WHEN_RESET) do
-			if not same(profile[f[1]][f[2]], defaults[f[1]][f[2]]) then
-				fail(scenario, ("when reset: %s.%s was not put back (%s, default %s)")
-					:format(f[1], f[2], show(profile[f[1]][f[2]]), show(defaults[f[1]][f[2]])))
+		-- One page, then the other: `left` is what the first must not have touched.
+		local function press(pageId, left)
+			local calls = { scan = 0, save = 0, style = 0, macro = 0, redraw = 0, clamp = 0 }
+			local ok, err = pressReset(ns, pageId, calls)
+			if not ok then fail(scenario, "the reset threw -> " .. tostring(err)) end
+			for _, f in ipairs(WHEN_RESET[pageId]) do
+				if not same(profile[f[1]][f[2]], defaults[f[1]][f[2]]) then
+					fail(scenario, ("%s reset: %s.%s was not put back (%s, default %s)")
+						:format(pageId, f[1], f[2], show(profile[f[1]][f[2]]), show(defaults[f[1]][f[2]])))
+				end
 			end
+			local moved = profile.prompt.scale ~= 1.25 or profile.prompt.format ~= "changed {name}"
+			for _, f in ipairs(left or {}) do
+				moved = moved or same(profile[f[1]][f[2]], defaults[f[1]][f[2]])
+			end
+			if moved then fail(scenario, pageId .. " reset: put back a setting from another page") end
+			if calls.style == 0 or calls.macro == 0 then
+				fail(scenario, pageId .. " reset: the prompt was not restyled and its macro rebuilt")
+			end
+			if calls.redraw == 0 then
+				fail(scenario, pageId .. " reset: the page still shows the old values")
+			end
+			return calls
 		end
-		if profile.prompt.scale ~= 1.25 or profile.sources.owed ~= false
-			or profile.prompt.format ~= "changed {name}" then
-			fail(scenario, "when reset: put back a setting from another page")
-		end
+		local who = press("who", WHEN_RESET.people)
+		profile.filters.whenBuffed = "always"
+		local people = press("people", { { "filters", "whenBuffed" } })
 		if wasWritten then
 			fail(scenario, "SKIPPED -- a favour was written with the switch off")
 		elseif not (Mock.sv.char and Mock.sv.char.debts and Mock.sv.char.debts["Yorick Vane"]) then
-			fail(scenario, "when reset: switched keeping favours back on without saving them,"
+			fail(scenario, "people reset: switched keeping favours back on without saving them,"
 				.. " the way the switch itself does")
 		end
-		if calls.scan == 0 then
-			fail(scenario, "when reset: the new timings were not handed to the scanner")
+		if who.scan == 0 then
+			fail(scenario, "who reset: the new timings were not handed to the scanner")
 		end
-		if calls.style == 0 or calls.macro == 0 then
-			fail(scenario, "when reset: the prompt was not restyled and its macro rebuilt")
-		end
-		if calls.redraw == 0 then
-			fail(scenario, "when reset: the page still shows the old values")
+		if people.scan == 0 then
+			fail(scenario, "people reset: the new timings were not handed to the scanner")
 		end
 		noErrors(scenario, ns)
 	end
@@ -630,7 +643,7 @@ do
 			ns.OptionsTab = realTab
 			return hidden and true or false
 		end
-		for _, pageId in ipairs({ "general", "who", "people", "when", "click", "appearance" }) do
+		for _, pageId in ipairs({ "general", "who", "people", "click", "appearance" }) do
 			if hiddenOn(pageId) then fail(scenario, "the reset is hidden on " .. pageId) end
 		end
 		for _, pageId in ipairs({ "profiles", "diagnostics" }) do
@@ -638,15 +651,15 @@ do
 				fail(scenario, "the reset is offered on " .. pageId .. ", which has nothing to put back")
 			end
 		end
-		-- Who to skip open: its four go back, When to offer's stay.
+		-- People open: its own go back, Buffs I give's stay.
 		local f = ns.db.profile.filters
 		f.minLevel, f.whenBuffed = 40, "always"
 		pressReset(ns, "people", { scan = 0, save = 0, style = 0, macro = 0, redraw = 0, clamp = 0 })
 		if f.minLevel ~= ns.defaults.profile.filters.minLevel then
-			fail(scenario, "with Who to skip open, the reset did not put Skip players below level back")
+			fail(scenario, "with People open, the reset did not put Skip players below level back")
 		end
 		if f.whenBuffed ~= "always" then
-			fail(scenario, "with Who to skip open, the reset put back When to offer's setting")
+			fail(scenario, "with People open, the reset put back Buffs I give's setting")
 		end
 		noErrors(scenario, ns)
 	end
@@ -672,7 +685,8 @@ do
 		Mock.protectedCalls = {}
 		local calls = { scan = 0, save = 0, style = 0, macro = 0, redraw = 0, clamp = 0 }
 		pressReset(ns, "general", calls)
-		pressReset(ns, "when", calls)
+		pressReset(ns, "who", calls)
+		pressReset(ns, "people", calls)
 		pressReset(ns, "appearance", calls)
 		if #Mock.protectedCalls > 0 then
 			fail(scenario, "reset in a fight called " .. table.concat(Mock.protectedCalls, ", ")

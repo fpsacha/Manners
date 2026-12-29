@@ -157,7 +157,7 @@ mutate(LAYOUT, "[\"appearance.style\"] = true, [\"appearance.classLook\"] = true
        "classlook: the simple view leaves it out",
        expect="classlook: the switch is over the cards", script=S)
 
-mutate(LAYOUT, "\t\t[\"appearance.classLook\"] = L[\"class character alt alts each per own\"],\n",
+mutate(LAYOUT, "\t\t[\"appearance.classLook\"] = L[\"class character each per own\"],\n",
        "",
        "classlook: no search words",
        expect="classlook: the switch is over the cards", script=S)

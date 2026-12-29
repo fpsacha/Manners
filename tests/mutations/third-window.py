@@ -40,8 +40,8 @@ mutate(CHROME,
        "third-window: the author's whisper rests on the client's retired name",
        expect=P + "a click on the author's name opens the whisper without the client's retired names", script=S)
 mutate(LAYOUT,
-       "{ \"diagnostics.see\", title = L[\"What Manners sees\"] },",
-       "{ \"diagnostics.see\" },",
+       "{ \"diagnostics.now\", \"diagnostics.see\", title = L[\"Check-up\"] },",
+       "{ \"diagnostics.now\", \"diagnostics.see\" },",
        "third-window: a tab with no title and no titled section",
        expect=P + "every tab over a page has a name", script=S)
 
@@ -302,9 +302,9 @@ mutate(CHROME,
        "third-window: the top of the window draws empty boxes for the profile",
        expect=CYRILLIC, script=S)
 mutate(CHROME,
-       "\t\tns.WindowWidgets.SetName(b.sub, profile)\n",
-       "\t\tb.sub:SetText(profile)\n",
-       "third-window: the sidebar draws empty boxes for the profile",
+       "\t\tif not alone or b.lead then y = y",
+       "\t\tif true then y = y",
+       "third-window: the sidebar has a row for the one page of Profiles",
        expect=CYRILLIC, script=S)
 mutate(CHOICE,
        "\t\tW.SetName(row.value, W.WithIcon(ChoiceLabel(row)))\n",

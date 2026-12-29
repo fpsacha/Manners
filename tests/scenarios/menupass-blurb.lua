@@ -143,7 +143,7 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("who")
 		local m = UI.Model("who")
-		ns.OpenOptions("when")
-		if m.blurb:IsShown() then fail(scenario, "Who to buff's line is still drawn on When to offer") end
+		ns.OpenOptions("quiet")
+		if UI.page ~= "quiet" or m.blurb:IsShown() then fail(scenario, "Buffs I give's line is still drawn on When I hold back") end
 	end)
 end

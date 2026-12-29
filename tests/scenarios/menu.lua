@@ -49,7 +49,7 @@ local function with(scenario, opts, body)
 		if KNOWS[opts.class or ""] then ns.Guard("probe", ns.ProbeCapabilities) end
 		ns.Prompt:ExitTest()
 		if opts.before then opts.before(ns) end
-		ns.OpenOptions(opts.page or "when")
+		ns.OpenOptions(opts.page or "who")
 		ns.Prompt:ExitTest()
 		body(ns, ns.WindowUI)
 		for _, e in ipairs(ns.errors or {}) do
@@ -97,7 +97,7 @@ local function contentWidth(UI) return UI.WIDTH - UI.SIDEBAR - 13 - PAD_LEFT - 2
 
 do
 	local scenario = "menu: a window dragged wide flows a page's sections into two columns, and three when very wide"
-	-- Who to buff: When to offer is short now, too short to fill three columns.
+	-- Buffs I give: long enough to fill three columns.
 	with(scenario, { screen = 1792, page = "who", class = "PRIEST" }, function(ns, UI)
 		if UI.Columns() ~= 1 then fail(scenario, "the usual window has " .. tostring(UI.Columns()) .. " columns") end
 		for _, sec in ipairs(drawn(UI)) do
@@ -361,7 +361,7 @@ end
 
 do
 	local scenario = "menu: a field grows with a row wider than the usual page, and is as it was in a column"
-	with(scenario, { page = "when" }, function(ns, UI)
+	with(scenario, { page = "who" }, function(ns, UI)
 		local W = ns.WindowWidgets
 		if type(W.Grow) ~= "function" then fail(scenario, "no W.Grow") return end
 		for _, case in ipairs({ { 300, 400, 300 }, { 300, 500, 300 }, { 300, 612, 300 }, { 300, 712, 350 }, { 300, 2000, 450 }, { 360, 772, 440 } }) do
@@ -375,7 +375,7 @@ do
 			return row and row.field and row.field:GetWidth()
 		end
 		local usual = field()
-		if not usual then fail(scenario, "no dropdown to measure on When to offer") return end
+		if not usual then fail(scenario, "no dropdown to measure on Buffs I give") return end
 		-- Two columns of about 500: no wider than in the one column.
 		UI.SetWindowSize(1320, 720)
 		local narrow = field()
@@ -501,7 +501,7 @@ do
 		if found.first ~= name then
 			fail(scenario, ("the result does not say to turn %s on first: %s"):format(tostring(name), tostring(found.first)))
 		end
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		local e = UI.Reveal("appearance.soundFile")
 		if not (e and e.path == "appearance.soundEnabled") then
 			fail(scenario, "asked for Sound, the window showed " .. tostring(e and e.path) .. ", not Play a sound")
@@ -513,11 +513,13 @@ end
 do
 	local scenario = "menu: Who to buff asks who before what, and every section has a heading"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		-- People says who (the sources, passers-by, who is skipped, who is never
-		-- offered, and, folded, who comes first); Buffs I give says what: the buff, its order, the group's casts.
+		-- People says who (the sources, the group and its casts, passers-by, who is never
+		-- offered, who is skipped, for how long, and, folded, favours and who comes first);
+		-- Buffs I give says what: the buff, its order, topping it up, and the fine print.
 		for _, pair in ipairs({
-			{ "people", { "people.now", "people.sources", "people.group", "people.passers", "people.rightClick", "people.skip", "people.never", "people.first" } },
-			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.groupBuffs", "who.beyond", "who.castFine" } },
+			{ "people", { "people.now", "people.sources", "people.group", "people.groupBuffs", "people.passers",
+				"people.never", "people.rightClick", "people.skip", "people.favours", "people.first" } },
+			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.topUps", "who.beyond", "who.castFine", "who.timing" } },
 		}) do
 			local at = {}
 			for i, sec in ipairs(UI.Model(pair[1]).sections) do at[sec.key] = i end
@@ -531,11 +533,11 @@ do
 				end
 			end
 		end
-		-- My own buffs: the reminders, when they come up, then what is carried,
-		-- weapons first, and how that is offered.
+		-- My own buffs: the reminders, what is carried, weapons first, then when they
+		-- come up and how what is carried is offered.
 		local own = {}
 		for i, sec in ipairs(UI.Model("self").sections) do own[sec.key] = i end
-		local want = { "self.myself", "self.when", "self.weapons", "self.items", "self.use", "self.custom" }
+		local want = { "self.myself", "self.weapons", "self.items", "self.when", "self.use", "self.custom" }
 		for i = 1, #want do
 			if not own[want[i]] then fail(scenario, "My own buffs has no section " .. want[i])
 			elseif i > 1 and own[want[i - 1]] and own[want[i - 1]] > own[want[i]] then
@@ -557,9 +559,7 @@ do
 					-- stands over it only while it asks.
 					and section.key ~= "general.now"
 					-- The painted cards say what they are.
-					and section.key ~= "people.sources"
-					-- One row under the cards it goes for, with nothing to head.
-					and section.key ~= "quiet.after" then
+					and section.key ~= "people.sources" then
 					fail(scenario, ("%s, section %d (%s) has no heading"):format(id, i, tostring(section.key)))
 				end
 			end
@@ -635,7 +635,7 @@ end
 do
 	local scenario = "menu: the homes for what is coming are in the layout, titled, and not drawn while empty"
 	with(scenario, { page = "who", class = "PRIEST" }, function(ns, UI)
-		local homes = { ["who.beyond"] = "who", ["click.asking"] = "click", ["quiet.instances"] = "quiet" }
+		local homes = { ["who.beyond"] = "who", ["click.asking"] = "click", ["quiet.towns"] = "quiet" }
 		for key, pageId in pairs(homes) do
 			local def
 			for _, section in ipairs(ns.WindowLayout.pages[pageId].sections) do
@@ -685,6 +685,19 @@ local function controlsDrawn(UI)
 			if e.isControl then n = n + 1 end
 		end
 	end
+	return n
+end
+
+-- The same over every tab of a page that has tabs only (no All); any other is drawn whole.
+local function controlsOf(UI, id)
+	local tabs = UI.NoAll(id) and UI.SubsShown(id) or {}
+	if #tabs == 0 then return controlsDrawn(UI) end
+	local n = 0
+	for _, sub in ipairs(tabs) do
+		UI.ShowSub(id, sub.key)
+		n = n + controlsDrawn(UI)
+	end
+	UI.ShowSub(id, nil)
 	return n
 end
 
@@ -764,7 +777,7 @@ do
 							end
 						end
 						ns.RefreshOptionsDisplay()
-						full[id] = controlsDrawn(UI)
+						full[id] = controlsOf(UI, id)
 						total = total + full[id]
 					end
 				end
@@ -780,7 +793,7 @@ do
 			for id in pairs(full) do
 				local listed = UI.PageListed(id)
 				ns.OpenOptions(id)
-				local now = listed and controlsDrawn(UI) or 0
+				local now = listed and controlsOf(UI, id) or 0
 				-- The fight's list of what is still to be learned stands in for a new character's
 				-- actions (every-page.lua), and is no setting of theirs yet.
 				if id == "combat" then
@@ -790,11 +803,12 @@ do
 				end
 				shown = shown + now
 				if listed and now == 0 and not ns.WindowLayout.modules[id] and id ~= "extras" then fail(scenario, ("%s: %s stays in the sidebar with nothing on it"):format(class, id)) end
-				-- Said where something is left out, and nowhere else.
+				-- Said where something the full view would draw is left out, and nowhere else:
+				-- not for a row under a switch that is off.
 				local less = false
 				for _, sec in ipairs(UI.Model(id).sections) do
 					for _, e in ipairs(sec.entries) do
-						if e.isControl and UI.HiddenBySimple(e.path) then less = true end
+						if e.isControl and UI.HiddenBySimple(e.path) and not UI.SwitchFor(e.path) then less = true end
 					end
 				end
 				if listed and shownRow(UI.MenuRow("more")) ~= less then
@@ -807,12 +821,21 @@ do
 			if shown > 45 or shown * 3 > total then
 				fail(scenario, ("%s: the simple view draws %d of %d controls"):format(class, shown, total))
 			end
-			-- The sidebar as drawn: the pages left with nothing are not on it.
+			-- The sidebar as drawn: a page left with nothing is not on it. Every page has
+			-- something on the short list, so Profiles' own few are taken off it.
 			ns.OpenOptions("who")
-			for _, gone in ipairs({ "profiles" }) do
-				if UI.PageListed(gone) or (UI.visiblePages or {})[gone] then
-					fail(scenario, class .. ": " .. gone .. " is in the sidebar of the simple view")
+			if not (UI.visiblePages or {}).profiles then fail(scenario, class .. ": Profiles is not in the sidebar with its few") end
+			do
+				local items, was = ns.WindowLayout.simple.items, {}
+				for _, sec in ipairs(UI.Model("profiles").sections) do
+					for _, e in ipairs(sec.entries) do was[e.path], items[e.path] = items[e.path], nil end
 				end
+				ns.RefreshOptionsDisplay()
+				if UI.PageListed("profiles") or (UI.visiblePages or {}).profiles then
+					fail(scenario, class .. ": profiles, with nothing to show, is in the sidebar of the simple view")
+				end
+				for path, kept in pairs(was) do items[path] = kept end
+				ns.RefreshOptionsDisplay()
 			end
 			if not (UI.visiblePages or {}).who then fail(scenario, class .. ": Who to buff is not in the sidebar") end
 			if class == "PRIEST" and not UI.RowShown("who.offer_spirit") then
@@ -820,7 +843,7 @@ do
 			end
 			-- What it keeps.
 			for page, paths in pairs({ general = { "general.bindKey" }, people = { "who.owed", "who.group", "who.strangers", "who.neverAdd" },
-				when = { "when.whenBuffed" },
+				who = { "when.whenBuffed" }, profiles = { "profiles.choose" },
 				self = { "who.self" }, quiet = { "who.quietInTowns", "who.quietInInstances", "when.battleTeam", "when.hideMounted" },
 				click = { "click.thankEmote", "click.thankWhisper", "click.enabled", "who.ask", "who.askNow", "general.quickVoice" }, appearance = { "appearance.style", "appearance.scale" },
 				diagnostics = { "diagnostics.reportBug" } }) do
@@ -852,8 +875,9 @@ do
 			if ns.MenuView() ~= "full" then fail(scenario, class .. ": unticking left the view at " .. ns.MenuView()) end
 			ns.OpenOptions("who")
 			if controlsDrawn(UI) ~= shut.who then fail(scenario, class .. ": unticking did not bring Who to buff back") end
-			local back = UI.MenuRow("more")
-			if not shownRow(back) or back.button.label:GetText() ~= ns.L["Show fewer settings"] then fail(scenario, class .. ": the full view has no way back to the few") end
+			-- The way back is that switch, there still.
+			if shownRow(UI.MenuRow("more")) then fail(scenario, class .. ": the full view offers more settings, and has none") end
+			if not shownRow(UI.side.view) then fail(scenario, class .. ": the full view has no way back to the few") end
 		end)
 	end
 end
@@ -877,12 +901,12 @@ do
 		end
 		-- One the short list leaves out, in a fold of another page.
 		if UI.RowShown("advanced.retryCooldown") then fail(scenario, "Timing's slider is on a short list") end
-		e = UI.Choose({ path = "advanced.retryCooldown", page = "when" })
+		e = UI.Choose({ path = "advanced.retryCooldown", page = "who" })
 		if not (e and e.path == "advanced.retryCooldown") then
 			fail(scenario, "the search did not land on the setting it found: " .. tostring(e and e.path))
 		end
 		if ns.MenuView() ~= "full" then fail(scenario, "the view stayed " .. ns.MenuView() .. " on a setting the short list leaves out") end
-		if not UI.RowShown("advanced.retryCooldown") or UI.page ~= "when" then
+		if not UI.RowShown("advanced.retryCooldown") or UI.page ~= "who" then
 			fail(scenario, "the setting found is not on screen")
 		end
 	end)
@@ -890,7 +914,7 @@ end
 
 do
 	local scenario = "menu: the view is the profile's own, kept through a reload and out of a string of settings"
-	with(scenario, { page = "when" }, function(ns, UI)
+	with(scenario, { page = "who" }, function(ns, UI)
 		ns.SetMenuView("simple")
 		if Mock.sv.profile.menuView ~= "simple" then fail(scenario, "the view is not kept in the profile") end
 		if (Mock.sv.global or {}).menuView ~= nil then fail(scenario, "the view went into the account's state") end
@@ -1058,15 +1082,18 @@ end
 
 
 do
-	local scenario = "menu: the button under the page shows the rest of its settings, and the few again"
+	local scenario = "menu: the button under the page shows the rest of its settings, and the switch the few again"
 	with(scenario, { page = "who", newProfile = true }, function(ns, UI)
 		local row = UI.MenuRow("more")
 		if not shownRow(row) then fail(scenario, "the simple view's button is not shown") return end
 		row.button:Click("LeftButton")
 		if ns.MenuView() ~= "full" then fail(scenario, "Show more settings left the view at " .. ns.MenuView()) end
-		row = UI.MenuRow("more")
-		if not shownRow(row) then fail(scenario, "the full view has no way back") return end
-		row.button:Click("LeftButton")
-		if ns.MenuView() ~= "simple" then fail(scenario, "Show fewer settings left the view at " .. ns.MenuView()) end
+		-- With everything drawn there is no more to show: the way back is the switch in the title bar.
+		if shownRow(UI.MenuRow("more")) then fail(scenario, "the button is still under the page of the full view") end
+		local hit = UI.side and UI.side.view and shownRow(UI.side.view) and UI.side.view.hit
+		if not hit then fail(scenario, "the full view has no way back") return end
+		hit:GetScript("OnClick")(hit, "LeftButton")
+		if ns.MenuView() ~= "simple" then fail(scenario, "the switch left the view at " .. ns.MenuView()) end
+		if not shownRow(UI.MenuRow("more")) then fail(scenario, "the button is not back under the page of the few") end
 	end)
 end

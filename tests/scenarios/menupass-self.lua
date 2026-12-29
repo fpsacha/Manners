@@ -116,7 +116,7 @@ do
 				fail(scenario, path .. " is on " .. tostring(UI.PageOf(path)) .. ", not My own buffs")
 			end
 		end
-		for _, id in ipairs({ "who", "when" }) do
+		for _, id in ipairs({ "who", "people" }) do
 			local held = placed(ns, id)
 			for _, path in ipairs(want) do
 				if held[path] then fail(scenario, id .. " still holds " .. path) end
@@ -179,12 +179,20 @@ end
 -- hunter has no aspect): the pet's pages are his, on every client.
 do
 	local scenario = "menupass-self: a hunter who knows only Call and Revive Pet is shown the pet's pages"
+	-- He has nothing for anybody else: with My Buffs, People is not his, and what is his of
+	-- it (how long a right-click skips) is on My own buffs.
 	with(scenario, { class = "HUNTER", known = { CALL_PET, REVIVE_PET } }, function(ns, UI)
 		if not ns.Beast.KnowsCare() then fail(scenario, "Beast.KnowsCare is false for a hunter who knows Call Pet") end
 		if not ns.OptionsPage.HasPrompt() then fail(scenario, "the options say a hunter with Call and Revive Pet has no prompt") end
 		ns.OpenOptions()
-		for _, id in ipairs({ "pet", "people", "appearance" }) do
-			if not UI.visiblePages[id] then fail(scenario, "the sidebar has no " .. id .. " page for him") end
+		for _, id in ipairs({ "pet", "self", "appearance" }) do
+			if not UI.PageListed(id) then fail(scenario, "the sidebar has no " .. id .. " page for him") end
+		end
+		for _, id in ipairs({ "people", "who" }) do
+			if UI.PageListed(id) or UI.visiblePages[id] then fail(scenario, "the sidebar has a " .. id .. " page for him, who buffs nobody") end
+		end
+		if UI.PageOf("advanced.skipSeconds") ~= "self" then
+			fail(scenario, "how long a right-click skips is on " .. tostring(UI.PageOf("advanced.skipSeconds")) .. ", not My own buffs")
 		end
 	end)
 	-- With the pet's switch off the pages stay: it is turned back on there.
@@ -289,8 +297,8 @@ do
 end
 
 -- Classic Era's and Burning Crusade's paladin has six blessings to Forever's three:
--- Resurrection and cures, the last of the page and a tab of it, is shut under
--- them. Open on its tab, and for nobody else shut.
+-- Resurrection and cures, in the second of the page's two parts, is shut under
+-- them. Open on its part; for nobody else shut, on a page with no parts.
 do
 	local scenario = "menupass-self: six blessings shut Resurrection and cures on Buffs I give, and no fewer do"
 	for _, case in ipairs({ { "vanilla", "PALADIN", true }, { "tbc", "PALADIN", true }, { "tbc", "PRIEST" },
@@ -304,7 +312,11 @@ do
 			if UI.RowShown("who.res") ~= (case[3] == nil) then
 				fail(scenario, label .. ": the section is " .. (case[3] and "open" or "shut") .. " on the whole page")
 			end
-			UI.ShowSub("who", UI.Where("who.res").sec.sub.key)
+			local sub = UI.Where("who.res").sec.sub
+			if (sub ~= nil) ~= (case[3] ~= nil) then
+				fail(scenario, label .. ": the page has " .. (sub and "parts" or "no parts"))
+			end
+			if sub then UI.ShowSub("who", sub.key) end
 			if not UI.RowShown("who.res") then fail(scenario, label .. ": its tab does not show it") end
 		end)
 	end

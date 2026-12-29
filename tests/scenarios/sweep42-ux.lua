@@ -196,7 +196,7 @@ end
 
 -- ------------------------------------------------------------------ 12
 do
-	local scenario = "sweep42-ux: the chat lines stand on their own, over the switch that hides them all"
+	local scenario = "sweep42-ux: the chat lines stand on their own, under the switch that hides them all"
 	with(scenario, "MAGE", "general", function(ns, UI)
 		UI.State().open["general.minimap"] = true
 		ns.RefreshOptionsDisplay()
@@ -211,7 +211,7 @@ do
 			else
 				if w.e.parent ~= nil then fail(scenario, path .. " is drawn as a part of another switch") end
 				if (w.e.layout.indent or false) ~= false then fail(scenario, path .. " is indented") end
-				if at[w.e] > at[silent.e] then fail(scenario, path .. " comes after the switch that hides it") end
+				if at[w.e] < at[silent.e] then fail(scenario, path .. " comes before the switch that hides it") end
 			end
 		end
 	end)

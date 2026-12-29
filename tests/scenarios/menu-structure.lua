@@ -1,8 +1,7 @@
--- The options menu's structure (1.15.19, phase 1): Home; Buffing (Buffs I give,
--- People, Top-ups and favours, Places); The prompt (Words and emotes, Prompt
--- look); Optional modules, each with its own switch at the right of its row;
--- Profiles and Diagnostics fixed at the foot. The page ids of pages that went
--- (skip, modules, fight) open the page that has their controls now, and the
+-- The options menu's structure: Home; Buffing (Buffs I give, People, When I hold
+-- back); Words and emotes, Prompt look; the optional modules, each with its own
+-- switch at the right of its row; Profiles and Diagnostics fixed at the foot. The
+-- page ids of pages that went (skip, modules, fight, when) open the page that has their controls now, and the
 -- old names stay search words. A module's switch, Reload pending, Cancel change
 -- and Reload now are on its own page and in the sidebar; nothing reloads by
 -- itself, and a loaded module waits for a fight's end.
@@ -58,17 +57,17 @@ do
 	local scenario = "menu-structure: the sidebar's groups and the pages' names"
 	with(scenario, "MAGE", function(ns)
 		local layout = ns.WindowLayout
-		local want = { "general", "who people when quiet", "click appearance", "extras self combat services pet achievements", "profiles diagnostics" }
+		local want = { "general", "who people quiet", "click appearance", "extras self combat services pet achievements", "profiles diagnostics" }
 		for g, group in ipairs(layout.groups) do
 			if table.concat(group, " ") ~= want[g] then
 				fail(scenario, ("group %d is %s, not %s"):format(g, table.concat(group, " "), tostring(want[g])))
 			end
 		end
 		local titles = {}
-		for _, id in ipairs({ "general", "who", "people", "when", "quiet", "click", "appearance", "self", "combat", "services", "pet", "achievements" }) do
+		for _, id in ipairs({ "general", "who", "people", "quiet", "click", "appearance", "self", "combat", "services", "pet", "achievements" }) do
 			titles[#titles + 1] = layout.pages[id].title
 		end
-		local expected = "Home, Buffs I give, People, Top-ups and favours, When I hold back, Words and emotes, Prompt look, My own buffs, In a fight, Services, My companion, Achievements"
+		local expected = "Home, Buffs I give, People, When I hold back, Words and emotes, Prompt look, My own buffs, In a fight, Services, My companion, Achievements"
 		if table.concat(titles, ", ") ~= expected then fail(scenario, "the titles read " .. table.concat(titles, ", ")) end
 	end)
 end
@@ -76,7 +75,7 @@ end
 do
 	local scenario = "menu-structure: a page that went opens the page that has its controls"
 	with(scenario, "MAGE", function(ns)
-		for old, new in pairs({ skip = "people", modules = "general", fight = "combat" }) do
+		for old, new in pairs({ skip = "people", modules = "general", fight = "combat", when = "who" }) do
 			ns.OpenOptions(old)
 			if ns.OptionsTab() ~= new then
 				fail(scenario, ("OpenOptions(%q) opened %s, not %s"):format(old, tostring(ns.OptionsTab()), new))
@@ -90,8 +89,8 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("people")
 		local entries = UI.SearchEntries()
-		for query, page in pairs({ ["who to skip"] = "people", ["quiet times"] = "quiet", ["places"] = "quiet", ["what i say"] = "click", ["when to offer"] = "when",
-			["favours and top-ups"] = "when" }) do
+		for query, page in pairs({ ["who to skip"] = "people", ["quiet times"] = "quiet", ["places"] = "quiet", ["what i say"] = "click", ["when to offer"] = "who",
+			["favours and top-ups"] = "who", ["top-ups and favours"] = "people", ["never offer"] = "people" }) do
 			local found = ns.WindowSearch.Find(query, entries, 50)
 			local any = false
 			for _, hit in ipairs(found) do
@@ -159,8 +158,12 @@ do
 			return points[#points]
 		end
 		if at("help")[1] ~= "BOTTOM" then fail(scenario, "Help hangs from " .. tostring(at("help")[1])) end
+		-- Profiles is at the foot too, over Help.
+		if at("profiles")[1] ~= "BOTTOM" or at("profiles")[5] <= at("help")[5] then
+			fail(scenario, "Profiles is not at the foot, over Help")
+		end
 		local last
-		for _, key in ipairs({ "home", "buffing", "myself", "prompt", "fight", "extras" }) do
+		for _, key in ipairs({ "home", "buffing", "myself", "prompt", "words", "fight", "extras" }) do
 			local p = at(key)
 			if p[1] ~= "TOP" or last and p[5] >= last then fail(scenario, key .. " is not under the section before it") end
 			last = p[5]

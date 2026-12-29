@@ -246,21 +246,24 @@ do
 		-- Set up already: a new profile opens on its two questions instead
 		-- (tests/scenarios/quick-setup.lua).
 		ns.db.profile.firstRun = "answered"
+		ns.OpenOptions("quiet")
+		if ns.OptionsTab() ~= "quiet" then fail(scenario, "OpenOptions(\"quiet\") opened " .. tostring(ns.OptionsTab())) end
+		-- Top-ups and favours has gone: its id opens the page that has its top-ups.
 		ns.OpenOptions("when")
-		if ns.OptionsTab() ~= "when" then fail(scenario, "OpenOptions(\"when\") opened " .. tostring(ns.OptionsTab())) end
+		if ns.OptionsTab() ~= "who" then fail(scenario, "OpenOptions(\"when\") opened " .. tostring(ns.OptionsTab())) end
 		shut(ns)
 		if ns.OptionsOpen() then fail(scenario, "CloseOptions left the window reading as open") end
 		ns.OpenOptions()
-		if ns.OptionsTab() ~= "when" then fail(scenario, "reopened on " .. tostring(ns.OptionsTab()) .. ", not the last page") end
+		if ns.OptionsTab() ~= "who" then fail(scenario, "reopened on " .. tostring(ns.OptionsTab()) .. ", not the last page") end
 		-- Advanced is model, not a page.
 		ns.OpenOptions("advanced")
-		if ns.OptionsTab() ~= "when" then fail(scenario, "OpenOptions(\"advanced\") went to " .. tostring(ns.OptionsTab())) end
+		if ns.OptionsTab() ~= "who" then fail(scenario, "OpenOptions(\"advanced\") went to " .. tostring(ns.OptionsTab())) end
 		local ids = {}
 		for _, group in ipairs(ns.WindowLayout.groups) do
 			for _, id in ipairs(group) do ids[#ids + 1] = id end
 		end
 		-- Every module has its page, loaded or not (Layout.lua, ModuleLead).
-		if table.concat(ids, " ") ~= "general who people when quiet click appearance extras self combat services pet achievements profiles diagnostics" then
+		if table.concat(ids, " ") ~= "general who people quiet click appearance extras self combat services pet achievements profiles diagnostics" then
 			fail(scenario, "the page ids are " .. table.concat(ids, " "))
 		end
 
@@ -386,8 +389,8 @@ do
 		-- (window-polish.lua holds it to the fold).
 		local targeting = UI.Where("advanced.restoreTarget")
 		if targeting and targeting.sec.fold then UI.State().open[targeting.sec.key] = true end
-		ns.OpenOptions("when")
-		if strip() then fail(scenario, "Top-ups and favours has a combat line: " .. strip()) end
+		ns.OpenOptions("self")
+		if strip() then fail(scenario, "My own buffs has a combat line: " .. strip()) end
 		-- Who gets a buff, and which: a change counts after the fight.
 		for _, pageId in ipairs({ "who", "people" }) do
 			ns.OpenOptions(pageId)
@@ -478,11 +481,11 @@ end
 do
 	local scenario = "window: a fold remembers being open, across a reopen and a profile switch"
 	with(scenario, {}, function(ns, UI)
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		ns.Prompt:ExitTest()
 		local w = UI.Where("advanced.retryCooldown")
 		if not (w and w.sec.fold and w.sec.button) then
-			fail(scenario, "SKIPPED -- Retry cooldown is not in a fold on When to offer")
+			fail(scenario, "SKIPPED -- Retry cooldown is not in a fold on Buffs I give")
 			return
 		end
 		if UI.RowShown("advanced.retryCooldown") then fail(scenario, "Timing starts open") end
@@ -493,7 +496,7 @@ do
 			fail(scenario, "the open fold is not kept in ns.db.global.window.open")
 		end
 		shut(ns)
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		if not UI.RowShown("advanced.retryCooldown") then fail(scenario, "Timing shut itself when the window was reopened") end
 		ns.db:SetProfile("Somebody Else")
 		ns.RefreshOptionsDisplay()
@@ -540,12 +543,12 @@ end
 do
 	local scenario = "window: a search result opens its page and fold, scrolls to the row and flashes it"
 	with(scenario, {}, function(ns, UI)
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		ns.OpenOptions("general")
 		local row = UI.RowFor("advanced.scanInterval")
 		local w = UI.Where("advanced.scanInterval")
 		if not (row and w and w.sec.fold) then
-			fail(scenario, "SKIPPED -- Look for people every is not in a fold on When to offer")
+			fail(scenario, "SKIPPED -- Look for people every is not in a fold on Buffs I give")
 			return
 		end
 		local flashed = 0
@@ -565,7 +568,7 @@ do
 		if not shown(UI.search.results) then fail(scenario, "the results are not on screen") end
 		box:GetScript("OnEnterPressed")(box)
 		row.Flash = realFlash
-		if ns.OptionsTab() ~= "when" then fail(scenario, "Enter went to " .. tostring(ns.OptionsTab())) end
+		if ns.OptionsTab() ~= "who" then fail(scenario, "Enter went to " .. tostring(ns.OptionsTab())) end
 		if not UI.State().open[w.sec.key] then fail(scenario, "Enter did not open (and keep open) the Timing fold") end
 		if not UI.RowShown("advanced.scanInterval") then fail(scenario, "the row is not shown after the jump") end
 		if flashed ~= 1 then fail(scenario, ("the row flashed %d times"):format(flashed)) end
@@ -675,7 +678,7 @@ do
 		end
 
 		-- It asks first, in the window's own box, with the item's words.
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		local W, B = ns.WindowWidgets, ns.WindowBind
 		local realModal, asked = W.Modal, nil
 		W.Modal = function(_, text, yes, no) asked = { text = text, yes = yes, no = no } end
@@ -688,7 +691,7 @@ do
 		end
 		-- One question, with the name of what goes back in it.
 		local own = ns.L["Reset every setting on %s to its default? Where the prompt sits, the lines you wrote and the never-offer list are kept."]
-		if asked.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") ~= own:format(ns.WindowLayout.pages.when.title) then
+		if asked.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") ~= own:format(ns.WindowLayout.pages.who.title) then
 			fail(scenario, "the reset does not say what it puts back: " .. tostring(asked.text))
 		end
 		if ns.db.profile.timing.scanInterval ~= 1.5 then fail(scenario, "the reset ran before YES") end
@@ -951,7 +954,7 @@ do
 		Mock.geometry = { width = 1365, height = 768 }
 		-- Set up already, as above.
 		ns.db.profile.firstRun = "answered"
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		ns.Prompt:ExitTest()
 		local f = ns.OptionsWindow
 		local header = UI.header.frame
@@ -969,7 +972,7 @@ do
 		if saved.point ~= "TOPLEFT" or saved.x ~= 100 or saved.y ~= -50 then
 			fail(scenario, ("kept the place as %s %s %s"):format(tostring(saved.point), tostring(saved.x), tostring(saved.y)))
 		end
-		if saved.page ~= "when" then fail(scenario, "kept the page as " .. tostring(saved.page)) end
+		if saved.page ~= "who" then fail(scenario, "kept the page as " .. tostring(saved.page)) end
 		if not saved.previewShown then fail(scenario, "previewShown was not kept") end
 		for key in pairs(Mock.sv.profile) do
 			if key == "window" then fail(scenario, "the profile holds the window's state") end
@@ -985,7 +988,7 @@ do
 		if not (point and point[1] == "TOPLEFT" and point[4] == 100 and point[5] == -50) then
 			fail(scenario, "after a reload the window is not where it was left")
 		end
-		if again.OptionsTab() ~= "when" then fail(scenario, "after a reload it opened on " .. tostring(again.OptionsTab())) end
+		if again.OptionsTab() ~= "who" then fail(scenario, "after a reload it opened on " .. tostring(again.OptionsTab())) end
 		if w and not again.WindowUI.RowShown("advanced.retryCooldown") then fail(scenario, "after a reload the Timing fold is shut") end
 		again.Prompt:ExitTest()
 		noErrors(scenario, again)

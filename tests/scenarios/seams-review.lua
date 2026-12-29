@@ -300,8 +300,8 @@ end
 
 -- ------------------------------------------------------------ seams-review 4
 -- In the options window Share the group sits with the group's own rows (its
--- section of Who to buff, with the group casts and the raid groups), never
--- among the resurrection's switches, which keep to More than buffs: My group's
+-- section of People, with the raid groups and the group's pets), never among the
+-- resurrection's switches, which keep to Buffs I give: My group's
 -- dead, and Dead passers-by too right under it.
 do
 	local scenario = "seams-review: the group's own switches sit together, ahead of the resurrection's"
@@ -316,9 +316,10 @@ do
 			fail(scenario, "SKIPPED -- one of the group's switches has no place in the window")
 			return
 		end
-		if petsSection.under ~= "who.group" or pets ~= 1 then
-			fail(scenario, ("My group's pets too is not right under My party and raid (group %d, pets %d)")
-				:format(group, pets))
+		-- Under the card, the raid's groups first, then the share and the pets.
+		if petsSection.under ~= "who.group" or pets ~= share + 1 then
+			fail(scenario, ("My group's pets too is not under My party and raid, right after the share (group %d, share %d, pets %d)")
+				:format(group, share, pets))
 		end
 		if sharePage ~= page or shareSection ~= petsSection then
 			fail(scenario, "Share the group is not in the group's own section: " .. tostring(shareSection.key))

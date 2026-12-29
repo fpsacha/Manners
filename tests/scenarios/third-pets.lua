@@ -720,7 +720,7 @@ do
 		if ns.db.char.beastNight ~= nil then fail(scenario, "Keep favours through a /reload, switched off at an inn, was a night there") end
 		ns.db.char.beastNight = nil
 		local tab = ns.OptionsTab
-		ns.OptionsTab = function() return "when" end
+		ns.OptionsTab = function() return "people" end
 		findOption(ns.optionsTable, "resetAdvanced").func({ "resetAdvanced" })
 		ns.OptionsTab = tab
 		if ns.db.profile.timing.keepDebts ~= true then fail(scenario, "SKIPPED -- the page was not reset") end

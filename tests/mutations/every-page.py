@@ -14,7 +14,7 @@ mutate("Options/Look.lua",
 mutate("Options/When.lua",
        "\t\tname = TAB.when,\n\t\torder = 3,\n",
        "\t\tname = TAB.when,\n\t\torder = 3,\n\t\thidden = " + NOPROMPT + ",\n",
-       "every-page: Top-ups and When I hold back go from a character with nothing to cast",
+       "every-page: When I hold back goes from a character with nothing to cast",
        expect=ALL, script=S)
 mutate("Options/Shared.lua",
        "\t\thidden = function() return also ~= nil and not also() end,\n",
@@ -95,14 +95,14 @@ mutate("Options/Window/WindowRail.lua",
        expect=P + "Simple view leaves a page it empties, for one that has something", script=S)
 STATE = P + "a line under a page's name says only what is on the page"
 mutate("Options/Window/Layout.lua",
-       "if item and not ns.WindowBind.Hidden(item) and ns.WindowBind.Value(item) == true then",
-       "if item and ns.WindowBind.Value(item) == true then",
+       "\"when.hideFishing\", \"when.hideCrafting\", \"when.hideInFight\" }) do\n\t\t\t\tlocal item = ns.WindowBind.Item(path)\n\t\t\t\tif item and not ns.WindowBind.Hidden(item) and ns.WindowBind.Value(item) == true then",
+       "\"when.hideFishing\", \"when.hideCrafting\", \"when.hideInFight\" }) do\n\t\t\t\tlocal item = ns.WindowBind.Item(path)\n\t\t\t\tif item and ns.WindowBind.Value(item) == true then",
        "every-page: rules nobody can see are counted",
        expect=STATE, script=S)
 mutate("Options/Window/Layout.lua",
-       "\t\twhen = function()\n\t\t\tif not ns.OptionsPage.HasClassBuffs() then return nil end\n",
-       "\t\twhen = function()\n",
-       "every-page: Top-ups says what a hunter's page does not have",
+       "\t\t\tif not ns.OptionsPage.HasClassBuffs() then return nil end\n\t\t\tlocal sources, on",
+       "\t\t\tlocal sources, on",
+       "every-page: People says what a hunter's page does not have",
        expect=STATE, script=S)
 mutate("Options/Window/Layout.lua",
        "\t\t\treturn OwnClass() ~= \"HUNTER\" and ns.ModuleActive(\"pets\") == true and (not small or ns.WindowUI.Hidden(small))\n",

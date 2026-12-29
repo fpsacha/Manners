@@ -114,6 +114,8 @@ Page.RESET = {
 		"buff.optIn",
 		keep = ModuleKeeps,
 		after = function()
+			-- The scan's own pace is on this page.
+			rescan()
 			restyleAndMacro()
 			-- What is offered, and the favour count, follow at once (People's
 			-- reset runs these too: it has People who buff me).
@@ -145,7 +147,6 @@ Page.RESET = {
 			-- nothing; SaveDebts is still what its setter runs, so the two
 			-- ways of switching it on leave the file the same.
 			ns.addon:SaveDebts()
-			rescan()
 		end,
 	},
 	-- Your lines and the line set are kept. So is the rest of the list for a

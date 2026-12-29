@@ -37,11 +37,14 @@ mutate("Options/Who.lua",
        "raidsplit: the switch is shown with the group switch off",
        expect="raidsplit: the switch sits under My party and raid, and is reset and repaired", script=S)
 
-# Placed with the passers-by, whose card says nothing of it.
+# Placed with the group buffs, which are under no switch.
 mutate("Options/Window/Layout.lua",
-       '\t\t\t\t\t"who.share",\n\t\t\t\t} },\n\t\t\t\t-- Everything about passers-by, under the switch that offers them.\n\t\t\t\t{ key = "people.passers", title = L["Passers-by"], under = "who.strangers", items = {\n',
-       '\t\t\t\t} },\n\t\t\t\t-- Everything about passers-by, under the switch that offers them.\n\t\t\t\t{ key = "people.passers", title = L["Passers-by"], under = "who.strangers", items = {\n\t\t\t\t\t"who.share",\n',
-       "raidsplit: the switch is among the passers-by's",
+       '\t\t\t\t\t"who.share",\n\t\t\t\t\t-- HOME: the group\'s pets (anything more about them goes here).\n\t\t\t\t\t"who.pets",\n\t\t\t\t} },\n'
+       '\t\t\t\t-- The casts that reach a whole party: under no switch, so they are found with\n\t\t\t\t-- the one above off, and turn it on.\n'
+       '\t\t\t\t{ key = "people.groupBuffs", title = L["Group buffs"], items = {\n',
+       '\t\t\t\t\t"who.pets",\n\t\t\t\t} },\n'
+       '\t\t\t\t{ key = "people.groupBuffs", title = L["Group buffs"], items = {\n\t\t\t\t\t"who.share",\n',
+       "raidsplit: the switch is among the group buffs",
        expect='raidsplit: the switch sits under My party and raid', script=S)
 
 # Search finds the hidden switch and cannot say what to turn on first.

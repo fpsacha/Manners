@@ -89,20 +89,29 @@ do
 		emptyPrompt(ns)
 		ns.RefreshOptionsDisplay()
 		if not UI.RowShown("who.rightNow") then fail(scenario, "the Right now line is not drawn") end
-		-- The choice as it stands, and the page it is on.
-		for _, choice in ipairs({ "skip", "refresh", "always" }) do
+		-- The choice itself, as it stands, and how early under it: no pointer to a page.
+		for choice, want in pairs({ skip = L["Skip them (default)"], refresh = L["Offer a top-up when it runs low"],
+			always = L["Always offer (costs a lot of mana)"] }) do
 			ns.db.profile.filters.whenBuffed = choice
 			ns.RefreshOptionsDisplay()
-			local line = nameOf(ns, "who.topUpHint")
-			local want = ns.OptionsPage.WhenBuffedChoices()[choice]
-			if not line:find(want, 1, true) then fail(scenario, choice .. " reads " .. line) end
-			if not line:find(L["Top-ups and favours"], 1, true) then fail(scenario, "the hint names no page: " .. line) end
+			if not UI.RowShown("when.whenBuffed") then
+				fail(scenario, "the choice is not drawn")
+			else
+				local says = tostring(text(UI.RowFor("when.whenBuffed").value))
+				if not says:find(want, 1, true) then fail(scenario, choice .. " reads " .. says) end
+			end
+			if UI.RowShown("when.refreshUnder") ~= (choice == "refresh") then
+				fail(scenario, "how early is " .. (choice == "refresh" and "not drawn" or "drawn") .. " with " .. choice)
+			end
 		end
-		if not UI.RowShown("who.topUpHint") then fail(scenario, "the hint is not drawn") end
-		if not ns.WindowLayout.notes["who.topUpHint"].hint then fail(scenario, "the hint is not grey") end
+		local at = UI.Where("when.whenBuffed")
+		if not (at and at.page == "who" and at.sec.key == "who.topUps") then fail(scenario, "the choice is not under Top-ups") end
+		if UI.RowShown("who.topUpHint") then fail(scenario, "the page points at itself") end
 	end)
-	with(scenario, "MAGE", "who", function(ns, UI)
-		if not UI.RowShown("who.topUpHint") then fail(scenario, "the hint is not in the simple view") end
+	with(scenario, "MAGE", "who", function(_, UI)
+		if not UI.RowShown("when.whenBuffed") then fail(scenario, "the choice is not in the simple view") end
+	end, "simple")
+	with(scenario, "MAGE", "people", function(_, UI)
 		if UI.RowShown("who.groupBuffsUse") then fail(scenario, "the simple view draws the group buffs") end
 	end, "simple")
 end
@@ -129,12 +138,19 @@ end
 -- ------------------------------------------------------------------ 3
 do
 	local scenario = "menu-give: Group buffs turn on My party and raid in one press while it is off"
-	with(scenario, "MAGE", "who", function(ns, UI)
+	with(scenario, "MAGE", "people", function(ns, UI)
 		local s = ns.db.profile.sources
-		if section(ns, "who", "who.group") or not section(ns, "who", "who.groupBuffs") then
-			fail(scenario, "the section still has the key of the switch on People")
+		-- Beside the switch they follow, under a key of their own and no switch.
+		local sec, at = section(ns, "people", "people.groupBuffs")
+		local _, group = section(ns, "people", "people.group")
+		if not sec or section(ns, "who", "who.groupBuffs") then
+			fail(scenario, "Group buffs are not on People alone")
+			return
 		end
-		if ns.WindowLayout.renamedFolds["who.group"] ~= "who.groupBuffs" then fail(scenario, "the old key is forgotten") end
+		if at ~= group + 1 or sec.under then fail(scenario, "Group buffs do not stand by themselves after My party and raid") end
+		for _, old in ipairs({ "who.group", "who.groupBuffs" }) do
+			if ns.WindowLayout.renamedFolds[old] ~= "people.groupBuffs" then fail(scenario, "the old key " .. old .. " is forgotten") end
+		end
 		if UI.RowShown("who.groupBuffsFix") then fail(scenario, "the button shows with My party and raid on") end
 		s.group = false
 		ns.RefreshOptionsDisplay()
@@ -169,14 +185,20 @@ do
 		p.prompt.cureFight = not d.prompt.cureFight
 		p.groupBuffs.use = not d.groupBuffs.use
 		p.sources.res = not d.sources.res
+		p.filters.whenBuffed = "always"
+		p.timing.retryCooldown = d.timing.retryCooldown + 1
 		if ns.OptionsPage.ResetPage("who") ~= true then fail(scenario, "the reset did not run") return end
 		if p.sources.strangers == d.sources.strangers or p.priority.target == d.priority.target
-			or p.filters.restingOnly == d.filters.restingOnly then
+			or p.filters.restingOnly == d.filters.restingOnly or p.groupBuffs.use == d.groupBuffs.use then
 			fail(scenario, "the reset put back a setting of People")
 		end
 		if p.prompt.cureFight == d.prompt.cureFight then fail(scenario, "the reset put back a setting of In a fight") end
-		if p.groupBuffs.use ~= d.groupBuffs.use or p.sources.res ~= d.sources.res then
+		if p.sources.res ~= d.sources.res or p.filters.whenBuffed ~= d.filters.whenBuffed
+			or p.timing.retryCooldown ~= d.timing.retryCooldown then
 			fail(scenario, "the reset left a setting of its own page")
+		end
+		if ns.OptionsPage.ResetPage("people") ~= true or p.groupBuffs.use ~= d.groupBuffs.use then
+			fail(scenario, "People's reset left its Group buffs")
 		end
 	end)
 end

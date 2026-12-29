@@ -293,7 +293,6 @@ local TITLE = {
 	people = function() return L["People"] end,
 	self = function() return L["My own buffs"] end,
 	pet = PetsName,
-	when = function() return L["Top-ups and favours"] end,
 	click = function() return L["Words and emotes"] end,
 	quiet = function() return L["When I hold back"] end,
 	combat = function() return L["In a fight"] end,
@@ -660,20 +659,16 @@ end
 -- Start here has none: a key is optional (clicking the prompt works), so no
 -- key is said in gold under step 2, never as a fault.
 Page.Warn = {
-	-- pinNote, autoNote.
+	-- pinNote, autoNote; alwaysNote.
 	who = function()
 		if not HasClassBuffs() then return false end
-		return PinUnlearned() or NothingCastable()
+		return PinUnlearned() or NothingCastable() or F().whenBuffed == "always"
 	end,
 	-- emptyWarning; strangersPlatesNote (Who.lua, Page.PlatesWanted: passers-by
 	-- on and the friendly nameplates off).
 	people = function()
 		if not HasClassBuffs() then return false end
 		return NoSources() or (Page.PlatesWanted ~= nil and Page.PlatesWanted())
-	end,
-	-- when.alwaysNote.
-	when = function()
-		return HasClassBuffs() and F().whenBuffed == "always"
 	end,
 	-- appearance.noSound, appearance.accentDead.
 	appearance = function()

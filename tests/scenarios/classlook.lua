@@ -360,7 +360,7 @@ do
 		end
 		local name = ns.WindowBind.Text(UI.Item("appearance.classLook"), "name")
 		if name ~= "Use my class's look on each character" then fail(scenario, "the name is " .. tostring(name)) end
-		if not has(ns.WindowLayout.keywords["appearance.classLook"], "alt") then fail(scenario, "no search words") end
+		if not has(ns.WindowLayout.keywords["appearance.classLook"], "class character each") then fail(scenario, "no search words") end
 		local seen
 		for _, entry in ipairs(UI.SearchEntries()) do
 			if entry.ref and entry.ref.path == "appearance.classLook" then seen = true end

@@ -31,11 +31,13 @@ mutate(LAYOUT, "\t\t\t\t{ key = \"who.now\", items = { \"who.rightNow\" } },\n",
        "\t\t\t\t{ key = \"who.now\", items = {} },\n",
        "menu-give: no Right now line over Buffs I give", expect=OPENS, script=S)
 
-mutate(WHO, "tostring(Page.WhenBuffedChoices()[choice] or choice)", "tostring(Page.WhenBuffedChoices().skip)",
-       "menu-give: the hint always says Skip them", expect=OPENS, script=S)
+mutate("Options/When.lua", "\t\trefresh = L[\"Offer a top-up when it runs low\"],\n",
+       "\t\trefresh = L[\"Skip them (default)\"],\n",
+       "menu-give: a top-up reads as skipping them", expect=OPENS, script=S)
 
-mutate(LAYOUT, "\t\t\t[\"who.topUpHint\"] = true,\n", "",
-       "menu-give: the hint left out of the simple view", expect=OPENS, script=S)
+mutate(LAYOUT, "\t\t\t[\"when.whenBuffed\"] = true, [\"when.refreshUnder\"] = true,",
+       "\t\t\t[\"when.refreshUnder\"] = true,",
+       "menu-give: the choice left out of the simple view", expect=OPENS, script=S)
 
 mutate(LAYOUT, "{ key = \"who.orderClass\", title = L[\"A blessing for each class\"], items = {",
        "{ key = \"who.orderClass\", title = L[\"A blessing for each class\"], fold = true, items = {",
@@ -47,8 +49,8 @@ mutate(LAYOUT, "\t\t\t\t\t{ \"who.groupBuffsFix\", buttons = true },\n", "",
 mutate(WHO, "hidden = function() return NoGroupBuffs() or S().group == true end,", "hidden = NoGroupBuffs,",
        "menu-give: the button that turns it on stays once it is on", expect=GROUP, script=S)
 
-mutate("Options/Advanced.lua", "\t\t\"groupBuffs.use\", \"groupBuffs.atLeast\",",
-       "\t\t\"sources.strangers\", \"groupBuffs.use\", \"groupBuffs.atLeast\",",
+mutate("Options/Advanced.lua", "\t\t\"sources.res\", \"sources.resStrangers\",\n",
+       "\t\t\"sources.strangers\", \"sources.res\", \"sources.resStrangers\",\n",
        "menu-give: Buffs I give's reset takes a switch of People", expect=RESET, script=S)
 
 mutate(DIAG, "\t\t\t\tfirst = first or \"who.offer_\" .. tostring(buff.key)\n", "",

@@ -151,7 +151,8 @@ end
 -- ------------------------------------------------------------ the bars
 do
 	local scenario = "menupass-say: Who to buff and What I say list their sub-divisions"
-	local function check(ns, UI, id)
+	-- `whole`: the page is read in one go, with no sub-division.
+	local function check(ns, UI, id, whole)
 		ns.OpenOptions(id)
 		local want = {}
 		local m = UI.Model(id)
@@ -163,15 +164,15 @@ do
 				if want[#want] == def[1] then break end
 			end
 		end
-		if #want < 2 then
+		if (#want < 2) ~= (whole == true) then
 			fail(scenario, id .. " lists " .. #want .. " sub-divisions")
 			return
 		end
 		local got = {}
-		if UI.subbar.frame:IsShown() then
-			for _, b in ipairs(UI.subbar.chips) do
-				if b:IsShown() and b.key then got[#got + 1] = b.key end
-			end
+		-- In the short list where the page is its section's only one, else over it.
+		local bar = UI.SubsInList(id) and UI.side.subs or UI.subbar.frame:IsShown() and UI.subbar.chips or {}
+		for _, b in ipairs(bar) do
+			if b:IsShown() and b.key then got[#got + 1] = b.key end
 		end
 		if table.concat(got, ",") ~= table.concat(want, ",") then
 			fail(scenario, ("%s's bar shows %s, not %s"):format(id, table.concat(got, ","), table.concat(want, ",")))
@@ -179,7 +180,9 @@ do
 	end
 	for _, class in ipairs({ "PRIEST", "PALADIN" }) do
 		with(scenario, { class = class }, function(ns, UI)
-			check(ns, UI, "who")
+			-- One page, but for a class with more than five buffs.
+			check(ns, UI, "who", #ns.GetClassBuffs(class) <= 5)
+			check(ns, UI, "people")
 			check(ns, UI, "click")
 			-- Asking for a buff is its own chip on What I say.
 			local saw = false
@@ -187,8 +190,8 @@ do
 				if def[1] == "click.asking" then saw = true end
 			end
 			if not saw then fail(scenario, "What I say has no Asking for a buff sub-division") end
-			for _, def in ipairs(ns.WindowLayout.pages.who.subpages) do
-				if def[1] == "who.asking" then fail(scenario, "Who to buff still lists who.asking") end
+			for _, def in ipairs(ns.WindowLayout.pages.who.sections) do
+				if def.key == "who.asking" then fail(scenario, "Who to buff still lists who.asking") end
 			end
 		end)
 	end

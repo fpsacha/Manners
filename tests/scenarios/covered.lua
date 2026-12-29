@@ -441,7 +441,7 @@ end
 
 -- ------------------------------------------------- the switch on its page
 do
-	local scenario = "covered: the switch is on When to offer, off by default, repaired and reset"
+	local scenario = "covered: the switch is on People, off by default, repaired and reset"
 	with(scenario, "camelot", function(ns)
 		local f = ns.db.profile.filters
 		if f.repayCovered ~= false then fail(scenario, "the default is " .. tostring(f.repayCovered)) end
@@ -457,6 +457,8 @@ do
 		if not H.optionText(control.desc):find("with time to spare, is let go", 1, true) then
 			fail(scenario, "the description does not say what off does: " .. H.optionText(control.desc))
 		end
+		local page = H.placedOn(ns, "advanced.repayCovered")
+		if page ~= "people" then fail(scenario, "the switch is on " .. tostring(page)) end
 		control.set(info, true)
 		if f.repayCovered ~= true then fail(scenario, "ticking it wrote " .. tostring(f.repayCovered)) end
 		-- With People who buff me off there is nothing for it to act on.
@@ -464,8 +466,8 @@ do
 		if control.disabled() ~= true then fail(scenario, "live with People who buff me off") end
 		ns.db.profile.sources.owed = true
 		if control.disabled() ~= false then fail(scenario, "greyed with People who buff me on") end
-		if ns.OptionsPage.ResetPage("when") ~= true or f.repayCovered ~= false then
-			fail(scenario, "When to offer's reset leaves it " .. tostring(f.repayCovered))
+		if ns.OptionsPage.ResetPage("people") ~= true or f.repayCovered ~= false then
+			fail(scenario, "People's reset leaves it " .. tostring(f.repayCovered))
 		end
 		f.repayCovered = true
 		if ns.OptionsPage.ResetPage("advanced") ~= true or f.repayCovered ~= false then

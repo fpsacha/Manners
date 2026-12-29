@@ -89,20 +89,20 @@ mutate("Options/Who.lua",
 
 # 12. The chat lines indented under the switch that hides them.
 mutate(LAYOUT,
+       "\t\t\t\t\t\"general.silentChat\",\n"
        "\t\t\t\t\t\"general.verbose\",\n"
        "\t\t\t\t\t\"general.loginLine\",\n"
        "\t\t\t\t\t-- The line that says how to set a key, while there is none.\n"
        "\t\t\t\t\t\"general.keyReminder\",\n"
        "\t\t\t\t\t-- And which chat window they go to (chat.frame).\n"
-       "\t\t\t\t\t\"general.chatFrame\",\n"
-       "\t\t\t\t\t\"general.silentChat\",\n",
+       "\t\t\t\t\t\"general.chatFrame\",\n",
        "\t\t\t\t\t\"general.silentChat\",\n"
        "\t\t\t\t\t{ \"general.verbose\", indent = true },\n"
        "\t\t\t\t\t{ \"general.loginLine\", indent = true },\n"
        "\t\t\t\t\t{ \"general.keyReminder\", indent = true },\n"
        "\t\t\t\t\t{ \"general.chatFrame\", indent = true },\n",
        "sweep42-ux: the chat lines drawn as parts of the switch that hides them",
-       expect=N + "the chat lines stand on their own, over the switch that hides them all", script=S)
+       expect=N + "the chat lines stand on their own, under the switch that hides them all", script=S)
 
 # 13. A module's switch found by no word for what it does.
 mutate(LAYOUT,

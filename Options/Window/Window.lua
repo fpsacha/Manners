@@ -860,6 +860,8 @@ local function PageToOpen(id)
 	local alias = UI.Layout().pageAliases or {}
 	id = alias[id] or id
 	if id and pages[id] and UI.PageVisible(id) then return id end
+	-- What the pages about others would have, for a class with nothing for them.
+	if (id == "who" or id == "people") and UI.Layout().gives == false and UI.PageVisible("self") then return "self" end
 	local last = UI.State().page
 	last = alias[last] or last
 	if last and pages[last] and UI.PageVisible(last) then return last end

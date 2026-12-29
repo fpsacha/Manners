@@ -169,7 +169,7 @@ mutate(PAGE,
        expect="asked for Sound, the window showed", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"people.skip\", title = L[\"Players to skip\"], items = {\n",
+       "\t\t\t\t{ key = \"people.skip\", title = L[\"Players to skip\"], fold = true, items = {\n",
        "\t\t\t\t{ key = \"people.skip\", items = {\n",
        "menu: Who to skip's switches under no heading",
        expect="menu: Who to buff asks who before what, and every section has a heading", script=S)
@@ -217,10 +217,10 @@ mutate(PAGE,
        expect="Tooltip's dot stays dark", script=S)
 
 mutate(LAYOUT,
-       "\t\t\t\t{ key = \"quiet.instances\", title = L[\"Dungeons, raids and battlegrounds\"], home = true, items = {\n",
-       "\t\t\t\t{ key = \"quiet.instances\", title = L[\"Dungeons, raids and battlegrounds\"], items = {\n",
-       "menu: the home for battlegrounds not marked as one",
-       expect="quiet.instances is not marked as a home", script=S)
+       "\t\t\t\t{ key = \"quiet.towns\", title = L[\"Places\"], home = true, items = {\n",
+       "\t\t\t\t{ key = \"quiet.towns\", title = L[\"Places\"], items = {\n",
+       "menu: the home for places not marked as one",
+       expect="quiet.towns is not marked as a home", script=S)
 
 mutate(LAYOUT,
        "\t\t\t\t\t-- HOME: sharing a group with other Manners users (who buffs\n",
@@ -391,8 +391,14 @@ mutate("Commands.lua",
        expect="/manners debug does not say why the reminder keeps quiet", script=S)
 
 mutate("Options/Start.lua",
-       "ns.SetMenuView(ns.MenuView() == \"simple\" and \"full\" or \"simple\")",
-       "ns.SetMenuView(\"full\")",
-       "menu: Show fewer settings shows no fewer",
-       expect="menu: the button under the page shows the rest of its settings, and the few again", script=S)
+       "func = function() ns.SetMenuView(\"full\") end,",
+       "func = function() ns.SetMenuView(\"simple\") end,",
+       "menu: Show more settings shows no more",
+       expect="Show more settings left the view at simple", script=S)
+
+mutate("Options/Start.lua",
+       "hidden = function() return ns.OptionsFallback() or ns.MenuView() ~= \"simple\" end,",
+       "hidden = function() return ns.OptionsFallback() end,",
+       "menu: Show more settings offered under a page that shows them all",
+       expect="the button is still under the page of the full view", script=S)
 

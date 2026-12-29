@@ -39,6 +39,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   line. A script went through every setting of 1.17.3's menu for nine classes, trained and not: none is lost. Services stays
   off the list for a class with none. `later` in `ActionsData.lua` says what a class is taught (`tests/scenarios/every-page.lua`).
   All the menu's pictures painted again: lit faces, plain colours (`art/scenes/prompts-lit.py`).
+- **The menu rearranged (29 December, his ask):** four sub-agents judged it (7 of 10 each), a fifth weighed what they said, two
+  judged the result (7.5) and the rest of their points went in. The page Top-ups and favours is gone, Words and Profiles are
+  on the rail, group buffs and favours on People. A class with nothing for others (`WindowLayout.gives`) has its leftovers
+  on My own buffs. Compared with 1.17.3 setting by setting, for nine classes: none is lost.
 - **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
   on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
   to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160: two bars for the lines, a level badge for the count); a blessing one paladin did not

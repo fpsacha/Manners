@@ -156,28 +156,28 @@ do
 	end)
 end
 
--- When to offer: Always offer.
+-- Buffs I give, which has the top-ups: Always offer.
 do
-	local scenario = "model: When to offer's red dot is Always offer"
+	local scenario = "model: Buffs I give's red dot is Always offer too"
 	with(scenario, nil, nil, function(ns)
 		local f = ns.db.profile.filters
-		if warn(ns, "when") ~= false then
-			fail(scenario, "Skip them has a red dot on When to offer")
+		if warn(ns, "who") ~= false then
+			fail(scenario, "Skip them has a red dot on Buffs I give")
 		end
 		f.whenBuffed = "always"
-		if warn(ns, "when") ~= true then
-			fail(scenario, "Always offer is chosen and When to offer has no red dot")
+		if warn(ns, "who") ~= true then
+			fail(scenario, "Always offer is chosen and Buffs I give has no red dot")
 		elseif not shown(findOption(ns.optionsTable, "alwaysNote")) then
 			fail(scenario, "the red dot shows over no warning: alwaysNote is hidden")
 		end
 		ns.caps.hasClassBuffs = false
-		if warn(ns, "when") ~= false then
+		if warn(ns, "who") ~= false then
 			fail(scenario, "a character with nothing for anybody gets the Always offer dot")
 		end
 		ns.caps.hasClassBuffs = true
 		f.whenBuffed = "refresh"
-		if warn(ns, "when") ~= false then
-			fail(scenario, "Offer a top-up has a red dot on When to offer")
+		if warn(ns, "who") ~= false then
+			fail(scenario, "Offer a top-up has a red dot on Buffs I give")
 		end
 		noErrors(scenario, ns)
 	end)
@@ -395,7 +395,8 @@ local EXPECTED = {
 		-- Resurrection and cures stay here; the cure button for a fight is In a
 		-- fight's, whom you buff People's.
 		"sources.res", "sources.resStrangers", "sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds", "priority.cures",
-		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
+		-- Somebody who already has it, and the retries.
+		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid", "timing.retryCooldown", "timing.scanInterval",
 		"buff.leaveBlessed", "buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances", "buff.spareFishBowl", "buff.neverFishBowl", "buff.spareCamp", "buff.tanksMe", "buff.notMeInside", "buff.notPetOut", "buff.toTarget", "buff.optIn",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
 		"buff.groupHeld",
@@ -437,13 +438,11 @@ local EXPECTED = {
 		"filters.proximity", "filters.skipRaidGroups", "priority.target", "priority.friends", "priority.readyCheck", "priority.revived", "priority.self",
 		"filters.skipPvP", "filters.skipFighting", "filters.skipSameClass", "filters.skipGuilds", "filters.skipMuted", "filters.skipNearbyClasses", "filters.passersPicked", "filters.requireInRange", "filters.minLevel",
 		"filters.skipHigherPassers", "filters.higherPassersBy", "filters.lowRankPassers", "filters.restingOnly", "filters.verifiedOnly",
-		"timing.skipSeconds" },
-	when = {
-		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",
+		"timing.skipSeconds",
+		-- How a favour is returned, and the group's own casts.
 		"timing.reciprocateWindow", "sources.owedClassBuffsOnly", "filters.reachableOnly",
-		"timing.graceSeconds", "timing.keepDebts", "timing.retryCooldown", "timing.scanInterval",
-		"filters.repayCovered",
-	},
+		"timing.graceSeconds", "timing.keepDebts", "filters.repayCovered",
+		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote" },
 	-- When I hold back: where and when Manners offers nothing.
 	quiet = {
 		"filters.quietInTowns", "filters.quietInInstances", "filters.quietTargets", "filters.quietInTownsWhere", "filters.quietShortInTowns", "filters.quietShortMinutes",
@@ -482,7 +481,7 @@ local EXPECTED = {
 	},
 	-- Not a page of the window: the old dialog's Advanced tab, which the
 	-- window falls back to (Register.lua). Its reset is the old one's
-	-- seventeen, When to offer's favours, timings and targeting and Look's
+	-- seventeen, the favours, timings and targeting and Look's
 	-- wording, and never the exact position drawn on the same tab.
 	advanced = {
 		"sources.owedClassBuffsOnly", "timing.reciprocateWindow", "filters.reachableOnly",
@@ -497,9 +496,8 @@ local EXPECTED = {
 local KEPT = {
 	general = { { "enabled", false }, { "minimap.minimapPos", 10 } },
 	who = { { "enabled", false }, { "sources.strangers", "mine" }, { "priority.target", "mine" }, { "filters.restingOnly", "mine" },
-		{ "prompt.cureFight", "mine" } },
-	people = { { "never", { ["Petra Stonewell"] = true } } },
-	when = { { "prompt.scale", 1.25 } },
+		{ "prompt.cureFight", "mine" }, { "prompt.scale", 1.25 } },
+	people = { { "never", { ["Petra Stonewell"] = true } }, { "prompt.scale", 1.25 } },
 	self = { { "enabled", false } },
 	pet = { { "enabled", false } },
 	services = { { "enabled", false } },
@@ -514,9 +512,8 @@ local KEPT = {
 -- The hooks each page's fields' own setters run, which its reset must run too.
 local HOOKS = {
 	general = { "style", "macro" },
-	who = { "style", "macro", "refresh", "broker" },
-	people = { "scan", "style", "macro", "refresh", "broker" },
-	when = { "save", "scan", "style", "macro" },
+	who = { "scan", "style", "macro", "refresh", "broker" },
+	people = { "save", "scan", "style", "macro", "refresh", "broker" },
 	self = { "style", "macro", "refresh", "broker" },
 	pet = { "style", "macro", "refresh" },
 	services = { "refresh" },
@@ -533,7 +530,7 @@ local function field(profile, path)
 	return profile, path
 end
 
-for _, pageId in ipairs({ "general", "who", "people", "when", "self", "pet", "services", "quiet", "click", "combat", "appearance", "advanced" }) do
+for _, pageId in ipairs({ "general", "who", "people", "self", "pet", "services", "quiet", "click", "combat", "appearance", "advanced" }) do
 	local scenario = "model: the reset puts " .. pageId .. " back"
 	with(scenario, pageId == "pet" and "HUNTER" or nil, nil, function(ns)
 		local Page = ns.OptionsPage
@@ -555,9 +552,8 @@ for _, pageId in ipairs({ "general", "who", "people", "when", "self", "pet", "se
 		for _, path in ipairs(list) do listed[path] = true end
 		-- The People page reports "people reset: the list leaves out filters.minLevel"
 		-- (or "people reset: the list leaves out filters.verifiedOnly") for a
-		-- missing filter, "model: the reset puts when back" being the scenario of
-		-- Top-ups and favours, and "people reset: the list reaches never.list"
-		-- for a reset that erases the player's personal list.
+		-- missing filter, and "people reset: the list reaches never.list" for a
+		-- reset that erases the player's personal list.
 		for _, path in ipairs(EXPECTED[pageId]) do
 			if not listed[path] then fail(scenario, pageId .. " reset: the list leaves out " .. path) end
 			listed[path] = nil
@@ -633,6 +629,45 @@ for _, pageId in ipairs({ "general", "who", "people", "when", "self", "pet", "se
 	end)
 end
 
+-- Top-ups and favours has gone: its id resets the page that has its top-ups now.
+do
+	local scenario = "model: the reset of the page that went is Buffs I give's"
+	with(scenario, nil, nil, function(ns)
+		local Page, profile, defaults = ns.OptionsPage, ns.db.profile, ns.defaults.profile
+		if Page.RESET.when ~= nil then fail(scenario, "the page that went has a reset list of its own") end
+		profile.filters.whenBuffed, profile.timing.keepDebts = "always", false
+		if Page.ResetPage("when") ~= true then fail(scenario, "its id resets nothing") end
+		if profile.filters.whenBuffed ~= defaults.filters.whenBuffed then fail(scenario, "its id left If they already have it") end
+		if profile.timing.keepDebts ~= false then fail(scenario, "its id put back a favour's setting, which is on People") end
+		noErrors(scenario, ns)
+	end)
+end
+
+-- A class with nothing for others has the top-ups, the right-click and the retries on
+-- My own buffs, and that page's reset puts them back; for any other class it leaves them.
+do
+	local scenario = "model: My own buffs' reset puts back what stands there for a class with nothing for others"
+	local MOVED = { "filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",
+		"timing.retryCooldown", "timing.scanInterval", "timing.skipSeconds" }
+	for class, own in pairs({ ROGUE = true, MAGE = false }) do
+		with(scenario, class, nil, function(ns)
+			local profile, defaults = ns.db.profile, ns.defaults.profile
+			for _, path in ipairs(MOVED) do
+				local into, name = field(profile, path)
+				unsettle(into, name, field(defaults, path)[name])
+			end
+			if ns.OptionsPage.ResetPage("self") ~= true then fail(scenario, class .. ": the reset did not run") end
+			for _, path in ipairs(MOVED) do
+				local into, name = field(profile, path)
+				if same(into[name], field(defaults, path)[name]) ~= own then
+					fail(scenario, class .. ": " .. path .. (own and " was not put back" or " was put back from a page that has it not"))
+				end
+			end
+			noErrors(scenario, ns)
+		end)
+	end
+end
+
 do
 	local scenario = "model: the reset leaves a page with no list alone"
 	with(scenario, nil, nil, function(ns)
@@ -666,7 +701,7 @@ do
 		local timing, prompt = ns.db.profile.timing, ns.db.profile.prompt
 		local defaults = ns.defaults.profile
 		local function ask()
-			ns.OpenOptions("when")
+			ns.OpenOptions("who")
 			ns.Prompt:ExitTest()
 			timing.scanInterval, prompt.scale = 1.5, 2
 			press(UI.footer.reset)
@@ -681,18 +716,18 @@ do
 		ns.OpenOptions("appearance")
 		press(box.yes)
 		if timing.scanInterval ~= defaults.timing.scanInterval then
-			fail(scenario, "asked on When to offer, YES with Look opened under the box left Look for people every at "
+			fail(scenario, "asked on Buffs I give, YES with Look opened under the box left Look for people every at "
 				.. tostring(timing.scanInterval))
 		end
 		if prompt.scale ~= 2 then
-			fail(scenario, "asked on When to offer, YES put back Look's scale, the page opened under the box")
+			fail(scenario, "asked on Buffs I give, YES put back Look's scale, the page opened under the box")
 		end
 
 		box = ask()
 		ns.ShowShareBox("export")
 		if box then press(box.yes) end
 		if timing.scanInterval ~= defaults.timing.scanInterval then
-			fail(scenario, "asked on When to offer, YES with Profiles opened under the box put nothing back")
+			fail(scenario, "asked on Buffs I give, YES with Profiles opened under the box put nothing back")
 		end
 		if W.Asking() then fail(scenario, "the box is still asking after YES") end
 		noErrors(scenario, ns)
@@ -720,7 +755,7 @@ do
 		end
 		UI.Open = function() error("no window today", 0) end
 		local ok, err = pcall(function()
-			ns.OpenOptions("when")
+			ns.OpenOptions("who")
 			if ns.OptionsTab() ~= "advanced" then
 				fail(scenario, "SKIPPED -- the fallback reads its tab as " .. tostring(ns.OptionsTab()))
 				return
@@ -779,6 +814,8 @@ do
 		H.strangers({ nameplate1 = { "Flagga", "Bearer" } })
 		H.clearClicks(ns)
 		Mock.pvp = { nameplate1 = true }
+		-- (Players to skip is a fold of People.)
+		UI.State().open["people.skip"] = true
 		ns.OpenOptions("skip")
 		ns.Prompt:ExitTest()
 		local real, built = ns.BuildQueue, 0

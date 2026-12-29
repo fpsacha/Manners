@@ -77,8 +77,8 @@ mutate("Options/Window/Layout.lua",
        expect=N + "every section that is to wear an icon has one", script=S)
 
 mutate("Options/Window/Layout.lua",
-       '\t["when.timing"] = "Interface\\\\Icons\\\\INV_Misc_PocketWatch_01",\n',
-       '\t["when.timing"] = "Interface\\\\Icons\\\\INV_Misc_Coin_01",\n',
+       '\t["who.timing"] = "Interface\\\\Icons\\\\INV_Misc_PocketWatch_01",\n',
+       '\t["who.timing"] = "Interface\\\\Icons\\\\INV_Misc_Coin_01",\n',
        "section-icons: timing wears the favours' coin",
        expect=N + "every section that is to wear an icon has one", script=S)
 

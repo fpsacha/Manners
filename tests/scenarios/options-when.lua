@@ -1,8 +1,8 @@
 -- The When to offer tab (Options/When.lua, BuildWhenTab): "when does the
 -- prompt offer, and when does it hold back". Two sections, Already buffed and
 -- Hold back; the favours, timings and targeting are defined in the Advanced
--- group, and the options window draws them on this page, so no note points
--- there. The combat switch and the mana floor moved here from other tabs
+-- group. The options window draws the top-ups and the timings on Buffs I give and
+-- the favours on People. The combat switch and the mana floor moved here from other tabs
 -- without changing the keys they save under, and the floor says under itself
 -- what it does at the value it is set to.
 --
@@ -79,12 +79,16 @@ do
 		if tab.order ~= 3 then
 			fail(scenario, "the tab is at order " .. tostring(tab.order) .. " rather than third")
 		end
-		-- How long a favour waits is asked here first, and answered by the
-		-- control itself: the window draws Favours on this page, open.
+		-- The window's old page for these leads to Buffs I give, which has the top-ups
+		-- open; how long a favour waits stands on People, under People who buff me.
 		if ns.WindowLayout then
-			local pageId, section = H.placedOn(ns, "advanced.reciprocateWindow")
-			if pageId ~= "when" or (section and section.fold) then
-				fail(scenario, "When to offer does not show how long a favour waits")
+			local pageId, section = H.placedOn(ns, "when.whenBuffed")
+			if ns.WindowLayout.pages.when or ns.WindowLayout.pageAliases.when ~= "who" or pageId ~= "who" or (section and section.fold) then
+				fail(scenario, "the page asked for as When to offer does not show who already has it")
+			end
+			pageId, section = H.placedOn(ns, "advanced.reciprocateWindow")
+			if pageId ~= "people" or not (section and section.under == "who.owed") then
+				fail(scenario, "People does not show how long a favour waits under People who buff me")
 			end
 		end
 		noErrors(scenario, ns)

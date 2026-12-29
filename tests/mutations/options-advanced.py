@@ -8,14 +8,14 @@ S = "runscenarios.py"
 # --- put these back to default ---
 #
 # Re-anchored on the per-page reset (Page.RESET, Page.ResetPage): the old
-# Advanced reset's seventeen fields are on When to offer's and Look's lists.
+# Advanced reset's seventeen fields are on People's, Buffs I give's and Look's lists.
 
 # The loop that copies the defaults skipped.
 mutate("Options/Advanced.lua",
        "\t\t\tif not (list.keep and list.keep(path)) then ResetField(path) end\n",
        "",
        "advanced: the reset puts nothing back",
-       expect="when reset: filters.whenBuffed was not put back", script=S)
+       expect="who reset: filters.whenBuffed was not put back", script=S)
 
 # One field left off the list.
 mutate("Options/Advanced.lua",
@@ -33,10 +33,10 @@ mutate("Options/Advanced.lua",
 
 # A setting from another page swept up with this one.
 mutate("Options/Advanced.lua",
-       "\t\t\"filters.whenBuffed\", \"filters.refreshUnder\", \"filters.refreshRaid\",\n",
-       "\t\t\"filters.whenBuffed\", \"filters.refreshUnder\", \"filters.refreshRaid\", \"prompt.scale\",\n",
+       "\t\t\"filters.whenBuffed\", \"filters.refreshUnder\", \"filters.refreshRaid\", \"timing.retryCooldown\",",
+       "\t\t\"filters.whenBuffed\", \"filters.refreshUnder\", \"filters.refreshRaid\", \"prompt.scale\", \"timing.retryCooldown\",",
        "advanced: the reset reaches another tab",
-       expect="when reset: put back a setting from another page", script=S)
+       expect="who reset: put back a setting from another page", script=S)
 
 # A colour put back as the defaults' own table, which the picker then writes.
 mutate("Options/Advanced.lua",
@@ -50,27 +50,27 @@ mutate("Options/Advanced.lua",
        "\t\t\t-- ways of switching it on leave the file the same.\n\t\t\tns.addon:SaveDebts()\n",
        "\t\t\t-- ways of switching it on leave the file the same.\n",
        "advanced: the reset skips the favour save",
-       expect="when reset: switched keeping favours back on without saving them", script=S)
+       expect="people reset: switched keeping favours back on without saving them", script=S)
 
 # The scanner left on the old timings.
 mutate("Options/Advanced.lua",
-       "\t\t\tns.addon:SaveDebts()\n\t\t\trescan()\n",
-       "\t\t\tns.addon:SaveDebts()\n",
+       "local rescan, restyleAndMacro, P, S, F = Page.rescan,",
+       "local rescan, restyleAndMacro, P, S, F = function() end,",
        "advanced: the reset does not rescan",
-       expect="when reset: the new timings were not handed to the scanner", script=S)
+       expect="people reset: the new timings were not handed to the scanner", script=S)
 
 # The prompt left in the old wording and place.
 mutate("Options/Advanced.lua",
-       "\t\t\t-- this never touches the secure button mid-fight.\n\t\t\trestyleAndMacro()\n",
-       "\t\t\t-- this never touches the secure button mid-fight.\n",
+       "\t\t\trestyleAndMacro()\n\t\t\t-- What is offered, and the favour count,",
+       "\t\t\t-- What is offered, and the favour count,",
        "advanced: the reset does not restyle",
-       expect="when reset: the prompt was not restyled and its macro rebuilt", script=S)
+       expect="who reset: the prompt was not restyled and its macro rebuilt", script=S)
 
 # ...or placed by hand, which moves the secure button in a fight.
 mutate("Options/Advanced.lua",
-       "\t\t\t-- this never touches the secure button mid-fight.\n\t\t\trestyleAndMacro()\n",
-       "\t\t\t-- this never touches the secure button mid-fight.\n\t\t\trestyleAndMacro()\n"
-       "\t\t\tns.Prompt:GetButton():ClearAllPoints()\n",
+       "\t\t\trestyleAndMacro()\n\t\t\t-- What is offered, and the favour count,",
+       "\t\t\trestyleAndMacro()\n\t\t\tns.Prompt:GetButton():ClearAllPoints()\n"
+       "\t\t\t-- What is offered, and the favour count,",
        "advanced: the reset moves the button in a fight",
        expect="reset in a fight called", script=S)
 
@@ -86,7 +86,7 @@ mutate("Options/Advanced.lua",
        "\t\tif list.after then list.after() end\n\t\tns.RefreshOptionsDisplay()\n",
        "\t\tif list.after then list.after() end\n",
        "advanced: the reset does not redraw",
-       expect="when reset: the page still shows the old values", script=S)
+       expect="who reset: the page still shows the old values", script=S)
 
 # No question before resetting.
 mutate("Options/Advanced.lua",
@@ -112,9 +112,9 @@ mutate("Options/Advanced.lua",
 # The button putting back a page other than the one in view.
 mutate("Options/Advanced.lua",
        "\t\t\t\t\tlocal pageId = askedFor or ns.OptionsTab()\n",
-       "\t\t\t\t\tlocal pageId = \"when\"\n",
+       "\t\t\t\t\tlocal pageId = \"who\"\n",
        "advanced: the reset ignores the page in view",
-       expect="with Who to skip open, the reset did not put Skip players below level back", script=S)
+       expect="with People open, the reset did not put Skip players below level back", script=S)
 
 # --- what greys out and hides ---
 

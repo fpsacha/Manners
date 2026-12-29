@@ -621,7 +621,7 @@ function Quick.Confirm(list, key)
 	if not entry then return false end
 	if list == Quick.WHO then
 		if Quick.Match(list) == "custom" then
-			return L["This replaces your own choices on %s and %s. Continue?"]:format(TAB.people, TAB.when)
+			return L["This replaces your own choices on %s and %s. Continue?"]:format(TAB.people, TAB.who)
 		end
 		return false
 	end

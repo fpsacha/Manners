@@ -176,7 +176,8 @@ do
 				for _, id in ipairs(group) do
 					if UI.PageVisible(id) then
 						ns.OpenOptions(id)
-						for _, chip in ipairs(UI.subbar.chips) do
+						-- Over the page, or in the short list where it is its section's only one.
+						for _, chip in ipairs(UI.SubsInList(id) and UI.side.subs or UI.subbar.chips) do
 							if chip:IsShown() and plain(chip.label:GetText()):gsub("%s", "") == "" then
 								fail(scenario, class .. ": a tab on " .. id .. " has no name")
 							end
@@ -200,13 +201,15 @@ do
 			fail(scenario, "the tab does not hold the PvP switch and the right-click's length")
 		end
 	end)
-	-- A class with nobody to buff has the right-click alone there.
-	with(scenario, { class = "HUNTER", page = "people" }, function(ns, UI)
-		for _, sub in ipairs(UI.Model("people").subs) do
-			if UI.Where("advanced.skipSeconds").sec.sub == sub and UI.SubLabel(sub) ~= ns.L["After a right-click"] then
-				fail(scenario, "a hunter's right-click section is called " .. tostring(UI.SubLabel(sub)))
-			end
+	-- A class with nobody to buff has the right-click with its own buffs, and no People.
+	with(scenario, { class = "HUNTER", page = "self" }, function(ns, UI)
+		local at = UI.Where("advanced.skipSeconds")
+		if not (at and at.page == "self" and UI.RowShown("advanced.skipSeconds")) then
+			fail(scenario, "a hunter's right-click is on " .. tostring(at and at.page))
+		elseif ns.WindowBind.Text(UI.Item("advanced.skipSeconds"), "name") ~= ns.L["A right-click skips something for"] then
+			fail(scenario, "a hunter's right-click skips someone")
 		end
+		if UI.PageListed("people") then fail(scenario, "a hunter has a page of people to skip") end
 	end)
 end
 
@@ -307,6 +310,7 @@ do
 	local scenario = "third-window: What I changed is put away by a second press, a click on the page and Escape"
 	with(scenario, { page = "people" }, function(ns, UI)
 		ns.db.profile.timing.skipSeconds = 95
+		UI.State().open["people.skip"] = true
 		ns.RefreshOptionsDisplay()
 		local results, f = UI.search.results, UI.frame
 		press(UI.footer.changed)
@@ -453,6 +457,9 @@ do
 	with(scenario, { page = "people" }, function(ns, UI)
 		local W = ns.WindowWidgets
 		local path = "who.skipSameClass"
+		-- (In the fold Players to skip.)
+		UI.State().open["people.skip"] = true
+		UI.Refresh()
 		local row = UI.RowFor(path)
 		if not UI.RowShown(path) then fail(scenario, "SKIPPED -- the switch is not drawn") return end
 		-- One line at first, then a column too narrow for it.
@@ -550,6 +557,7 @@ do
 	with(scenario, { page = "people" }, function(ns, UI)
 		ns.db.profile.filters.skipSameClass = not UI.DefaultOf("who.skipSameClass", UI.Item("who.skipSameClass"))
 		ns.db.profile.timing.skipSeconds = 95
+		UI.State().open["people.skip"] = true
 		ns.RefreshOptionsDisplay()
 		local row = UI.RowFor("who.skipSameClass")
 		if not (row.mark and row.mark:IsShown()) then fail(scenario, "SKIPPED -- the switch is not marked") return end
@@ -758,15 +766,22 @@ do
 		note:Refresh()
 		if face(card.box.lines.name) ~= FRIZ or face(note.text) ~= FRIZ then fail(scenario, "the next Latin name keeps the Cyrillic cut") end
 		Page.PromptNow, Page.RightNow = real, now
-		-- A profile named so: at the top, in the sidebar, in its list, and in
-		-- what is asked before it goes.
+		-- A profile named so: at the top, on its page, in its list, and in
+		-- what is asked before it goes. The sidebar has no row that writes it.
 		ns.db.GetCurrentProfile = function() return ANNA end
 		ns.OpenOptions("profiles", true)
 		UI.Refresh()
 		local pick = UI.RowFor("profiles.choose")
 		if face(UI.header.who) ~= FRIZ_CYR then fail(scenario, "the top of the window draws the profile in " .. tostring(face(UI.header.who))) end
-		if face(UI.side.buttons.profiles.sub) ~= FRIZ_CYR then
-			fail(scenario, "the sidebar draws the profile in " .. tostring(face(UI.side.buttons.profiles.sub)))
+		if UI.side.buttons.profiles:IsShown() then fail(scenario, "the sidebar has a row for the one page of Profiles") end
+		if UI.side.state:IsShown() and (UI.side.state:GetText() or ""):find(ANNA, 1, true) and face(UI.side.state) ~= FRIZ_CYR then
+			fail(scenario, "the sidebar draws the profile in " .. tostring(face(UI.side.state)))
+		end
+		local current = UI.RowFor("profiles.current")
+		if not (current and (current.text:GetText() or ""):find(ANNA, 1, true)) then
+			fail(scenario, "SKIPPED -- the page says " .. tostring(current and current.text:GetText()))
+		elseif face(current.text) ~= FRIZ_CYR then
+			fail(scenario, "the page draws the profile in " .. tostring(face(current.text)))
 		end
 		if not pick then
 			fail(scenario, "SKIPPED -- no list of profiles")
@@ -849,6 +864,10 @@ do
 	with(scenario, { page = "general" }, function(ns, UI)
 		ns.SetMenuView("simple")
 		ns.OpenOptions("diagnostics", true)
+		-- A part of its own in the short list, there in the simple view.
+		for _, sub in ipairs(UI.side.subs) do
+			if sub:IsShown() and sub.key == "diagnostics.report" then press(sub) break end
+		end
 		local row = UI.RowFor("diagnostics.fullReport")
 		if not (row and row.run and UI.RowShown("diagnostics.fullReport")) then
 			fail(scenario, "the simple view has no Run a full check-up")

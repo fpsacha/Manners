@@ -13,18 +13,18 @@ CURES = "Modules/Combat/Options.lua"
 # ------------------------------------------------ People
 TABS = P + "the tab with the skip switches is called Players to skip"
 mutate(LAYOUT,
-       'return at and at.sec.visible and L["Players to skip"] or L["After a right-click"]',
-       'return L["After a right-click"]',
+       '{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },',
+       '{ "people.never", "people.skip", "people.rightClick", title = L["After a right-click"] },',
        "third-page-give: the skip switches behind a tab called After a right-click",
        expect=TABS, script=S)
 mutate(LAYOUT,
-       'return at and at.sec.visible and L["Players to skip"] or L["After a right-click"]',
-       'return L["Players to skip"]',
-       "third-page-give: a hunter's one slider behind a tab called Players to skip",
+       '{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },',
+       '{ "people.never" },\n\t\t\t\t{ "people.skip", "people.rightClick", title = L["Players to skip"] },',
+       "third-page-give: the never-offer list behind a tab of its own",
        expect=TABS, script=S)
 mutate(LAYOUT,
-       '\t\t\t\t{ "people.never" },\n\t\t\t\t{ "people.first" },\n',
-       '\t\t\t\t{ "people.first" },\n\t\t\t\t{ "people.never" },\n',
+       '\t\t\t\t{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },\n\t\t\t\t{ "people.first" },\n',
+       '\t\t\t\t{ "people.first" },\n\t\t\t\t{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },\n',
        "third-page-give: who comes first ahead of the never-offer list's tab",
        expect=TABS, script=S)
 

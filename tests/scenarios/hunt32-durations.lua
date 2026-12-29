@@ -771,7 +771,7 @@ end
 
 -- ------------------------------------------------------------ the settings
 -- The raid multiplier is repaired like every slider, reset with its page and
--- on the When to offer page beside the one it works on.
+-- on Buffs I give (a hunter's on My own buffs) beside the one it works on.
 do
 	local scenario = "hunt32-durations: the raid setting is repaired, reset and on the page"
 	run(scenario, "camelot", "PRIEST", nil, function(ns)
@@ -818,19 +818,36 @@ do
 		if node.hidden() then fail(scenario, "the raid slider is hidden with top-ups on") end
 		local pageId, section, index = H.placedOn(ns, "when.refreshRaid")
 		local _, otherSection, otherIndex = H.placedOn(ns, "when.refreshUnder")
-		if pageId ~= "when" or section ~= otherSection or index ~= otherIndex + 1 then
+		if pageId ~= "who" or section ~= otherSection or index ~= otherIndex + 1 then
 			fail(scenario, "the raid slider is not placed directly under the ceiling")
 		end
 		-- Reset with the page.
 		f.refreshRaid, f.refreshUnder = 3.5, 17
 		local realTab = ns.OptionsTab
-		ns.OptionsTab = function() return "when" end
+		ns.OptionsTab = function() return "who" end
 		local reset = H.findOption(ns.optionsTable, "resetAdvanced")
 		local ok, err = pcall(reset.func, { "resetAdvanced" })
 		ns.OptionsTab = realTab
 		if not ok then fail(scenario, "the reset threw: " .. tostring(err)) end
 		if f.refreshRaid ~= 2 or f.refreshUnder ~= 5 then
 			fail(scenario, ("the reset left refreshRaid %s and refreshUnder %s"):format(tostring(f.refreshRaid),
+				tostring(f.refreshUnder)))
+		end
+	end)
+	run(scenario, "camelot", "HUNTER", nil, function(ns)
+		local pageId, section, index = H.placedOn(ns, "when.refreshRaid")
+		local _, otherSection, otherIndex = H.placedOn(ns, "when.refreshUnder")
+		if pageId ~= "self" or section ~= otherSection or index ~= otherIndex + 1 then
+			fail(scenario, "a hunter's raid slider is not placed directly under the ceiling on My own buffs")
+		end
+		local f, realTab = ns.db.profile.filters, ns.OptionsTab
+		f.refreshRaid, f.refreshUnder = 3.5, 17
+		ns.OptionsTab = function() return "self" end
+		local ok, err = pcall(H.findOption(ns.optionsTable, "resetAdvanced").func, { "resetAdvanced" })
+		ns.OptionsTab = realTab
+		if not ok then fail(scenario, "a hunter's reset threw: " .. tostring(err)) end
+		if f.refreshRaid ~= 2 or f.refreshUnder ~= 5 then
+			fail(scenario, ("a hunter's reset left refreshRaid %s and refreshUnder %s"):format(tostring(f.refreshRaid),
 				tostring(f.refreshUnder)))
 		end
 	end)

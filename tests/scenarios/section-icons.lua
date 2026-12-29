@@ -16,24 +16,23 @@ local FT = FrameTree
 -- The shared icons by what they mean, as the sections must wear them.
 local ICON = "Interface\\Icons\\"
 local WANT = {
-	["general.ledger"] = "INV_Misc_Coin_01", ["when.favours"] = "INV_Misc_Coin_01",
-	["people.rightClick"] = "INV_Misc_PocketWatch_01", ["when.timing"] = "INV_Misc_PocketWatch_01",
+	["general.ledger"] = "INV_Misc_Coin_01", ["people.favours"] = "INV_Misc_Coin_01",
+	["people.rightClick"] = "INV_Misc_PocketWatch_01", ["who.timing"] = "INV_Misc_PocketWatch_01",
 	["self.when"] = "INV_Misc_PocketWatch_01",
 	["general.minimap"] = "INV_Letter_15", ["profiles.share"] = "INV_Letter_15",
 	["click.asking"] = "INV_Letter_15",
 	["who.order"] = "Spell_Holy_SurgeOfLight", ["people.first"] = "Spell_Holy_SurgeOfLight",
 	["general.key"] = "INV_Misc_Key_03", ["combat.rota"] = "INV_Misc_Key_03",
-	["quiet.instances"] = "INV_BannerPVP_02", ["quiet.busy"] = "Ability_Mount_RidingHorse",
+	["quiet.towns"] = "Spell_Arcane_PortalStormWind", ["quiet.busy"] = "Ability_Mount_RidingHorse",
 	["combat.buttons"] = "Spell_Shadow_RaiseDead",
 	["people.skip"] = "Spell_Nature_Sleep",
 }
 -- Every titled section that wears one whatever the class and client.
 local WORN = {
 	general = { "firstRun", "key", "ledger", "minimap", "support" },
-	who = { "cast", "order", "orderClass", "beyond", "castFine" },
-	people = { "group", "first", "rightClick", "skip", "never" },
-	when = { "buffed", "favours", "timing" },
-	quiet = { "towns" },
+	who = { "cast", "order", "orderClass", "topUps", "beyond", "castFine", "timing" },
+	people = { "group", "groupBuffs", "first", "rightClick", "skip", "never", "favours" },
+	quiet = { "towns", "busy" },
 	click = { "speech", "said", "lines", "asking" },
 	profiles = { "pick", "start", "auto", "share" },
 	combat = { "choose", "thresholds", "start", "look", "rota", "buttons", "interrupt", "defense", "other" },
@@ -247,7 +246,7 @@ do
 		if open.icon:IsShown() then fail(scenario, "the icon stayed over another sub-division") end
 		local never = built(UI, "people.never")
 		if not (never.icon and never.icon:IsShown()) then fail(scenario, "the sub-division in view has no icon") end
-		UI.ShowPage("when")
+		UI.ShowPage("quiet")
 		if never.icon:IsShown() then fail(scenario, "the icon stayed over another page") end
 		-- A fold drawn open under its title in a sub-division wears it there.
 		UI.ShowSub("people", built(UI, "people.first").sub.key)

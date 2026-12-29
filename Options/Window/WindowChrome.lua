@@ -1099,7 +1099,7 @@ local function LaySidebar(side, layout, compact)
 	local state = alone and not (layout.modules or {})[UI.page] and #UI.SubsShown(UI.page) > 0 and UI.PageState(UI.page) or nil
 	side.state:SetShown(state ~= nil)
 	if state then
-		side.state:SetText(state)
+		ns.WindowWidgets.SetName(side.state, state)
 		side.state:ClearAllPoints()
 		side.state:SetPoint("TOPLEFT", side.title, "BOTTOMLEFT", 0, -1)
 		y = y + 12

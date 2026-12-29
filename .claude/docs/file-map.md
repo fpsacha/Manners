@@ -94,8 +94,8 @@ is over about three screens with its folds shut (`menu.lua` holds each to
 3.1): fold fine print rather than raise that.
 
 Which page a new setting goes on is the subject it is about, never the file
-it is written in: what is cast (*Buffs I give*), other people (*People*), when
-somebody is offered it again (*Top-ups and favours*), where and when Manners
+it is written in: what is cast and when it is offered again (*Buffs I give*), other
+people and their favours (*People*), where and when Manners
 offers nothing (*When I hold back*), what you say or ask (*Words and emotes*), how
 it looks (*Prompt look*), your own buffs (*My own buffs*), a fight (*In a
 fight*), your pets (*Pets*). A rule that only narrows one switch goes under that

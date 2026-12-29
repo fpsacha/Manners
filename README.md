@@ -53,7 +53,7 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
   Power Word: Fortitude?"), by whisper, `/say` or emote.
 - **More on the combat prompt** (with **Manners: Combat**): your race's own abilities, a health
   line for each defensive, and a tooltip that says why a card lit up.
-- **Requests in chat** (*People who ask me in chat*, off) are understood in all nine languages, with
+- **Requests in chat** (*Answer people who ask me in chat*, off) are understood in all nine languages, with
   or without accents; a spell's full name in your own game's language.
 - **Cures before everything else** (off): a cure ahead of your target and of
   anybody you owe.
@@ -164,10 +164,10 @@ own animation, picked from a gallery of cards.
 
 ## The options window
 
-Seven icons at the left: *Home*; *Buffing* (People, Buffs I give, Top-ups and
-favours, When I hold back); *Myself* (My own buffs); *The prompt* (Prompt look, Words and
-emotes); *Fight* (In a fight); *Extras* (Services, Pets, Achievements); and *Help*
-(Diagnostics, Profiles) at the foot. A short list beside them names the pages, with how each is
+Icons at the left: *Home*; *Buffing* (People, Buffs I give, When I hold back); *Myself* (My own
+buffs, and a hunter's Pets); *The prompt* (Prompt look); *Words* (Words and emotes); *Fight* (In a
+fight); *Extras* (Services, My companion, Achievements); and at the foot *Profiles* and *Help*
+(Diagnostics). A short list beside them names the pages, or the parts of a page that stands alone, with how each is
 set under its name, and has the switch of an optional module: *Fight*, *Myself* and the three
 extras. The search box, *Simple view* and *Snooze* are in the title bar on every page. A page's name from an older version still finds its new page in the search box.
 
@@ -189,15 +189,14 @@ game's friendly nameplates.
   own page while it is off or waiting: nothing reloads by itself.
 
 ### Buffs I give
-What to cast, in what order, and what is done about somebody who already has it. The page opens with
-who is on the prompt right now.
+What to cast, in what order, and, under *Top-ups*, when somebody who already has your buff is offered
+it again. The page opens with who is on the prompt right now. How long Manners waits before it tries
+again is in *Timing and retries*. A class with nothing for others has these on *My own buffs*.
 
 - **Each buff has its own switch** under *What to cast*: switch one off and it is never offered. Under a
   buff that is on, *Offer it to* picks who gets it: *Everyone*, *My group* or *Only me*. Somebody who asks for
   it by name still gets it.
 - **Paladins:** a blessing for each class, and the order they are tried in.
-- **Group buffs:** *Warn when this many reagents are left* sets the heads-up, and *Also remind me in a
-  city or an inn* repeats it when you arrive.
 - **Resurrection and cures:** *Cures before everything else* (off) puts a cure ahead of your target and
   of anybody you owe. *Only when it has at least this long left* goes second by second.
 - **Battle Shout:** for melee and tanks only if you like. *Take my shout off the prompt when a fight
@@ -212,16 +211,16 @@ who is on the prompt right now.
 Who gets your buffs: favours, your group, passers-by, yourself, who comes first,
 the people left alone, the never-offer list, and how long a right-click skips.
 
+- **Group buffs:** *Warn when this many reagents are left* sets the heads-up, and *Also remind me in a
+  city or an inn* repeats it when you arrive.
+- **Returning favours:** what counts as one and how long it is kept.
+- **Players to skip:** *Never buff these people* takes names; the rest skips by kind.
 - *Skip passers-by above my level* (off) follows your level as you gain it. It leaves your group,
   favours, requests, target and focus alone.
 - *My group's pets too* (off) adds the pets of your party and raid.
 - *Passers-by's pets too* (off, under *Passers-by*) adds a hunter's beast or a warlock's demon outside
   your group, when you target or focus it or its nameplate shows. A pet is reached by its name, so one
   that shares its name with anything near you is left out.
-
-### Top-ups and favours
-When somebody who already has your buff is offered it again, how favours are
-returned, and how long Manners waits before it tries again.
 
 ### When I hold back
 Where and when nothing is offered. Snooze is at the top of the window.
@@ -252,7 +251,7 @@ A quick choice that sets the rest, then three parts.
   Arcane Intellect on a warrior or rogue, with a puzzled emote instead.
 - *Thank people while grouped* keeps the thanks out of a raid, or out of a party too. *Thank people in
   battlegrounds and arenas* (on) decides there.
-- *Only class buffs count as favours*, on *Top-ups and favours*, applies to both the emote and the whisper.
+- *Only class buffs count as favours*, on *People*, applies to both the emote and the whisper.
 
 **A line when I buff**
 - *Say a line when I buff someone* (off), from a line set, the In character lines or your own. Your
@@ -354,7 +353,7 @@ reminders appear and where: cities and inns, dungeons, battlegrounds
 
 ### Services
 Water, food, portals, stones and the other courtesies you give on request
-(Manners: Services), each with its own switch, all off until you turn them on. *People who ask me in chat* is
+(Manners: Services), each with its own switch, all off until you turn them on. *Answer people who ask me in chat* is
 the one they wait for. A mage's Slow Fall and a priest's Levitate are there on Mists and retail.
 
 ### Pets

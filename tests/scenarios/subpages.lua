@@ -17,12 +17,13 @@ local KNOWS = {
 	PALADIN = { "wisdom", "might", "kings" },
 }
 
--- opts: class, page, before(ns).
+-- opts: class, client, page, before(ns).
 local function with(scenario, opts, body)
 	Mock.reset()
 	FT.install()
 	local known, playerSpell = rawget(_G, "IsSpellKnown"), rawget(_G, "IsPlayerSpell")
 	local ok, err = pcall(function()
+		if opts.client then Mock.setFlavour(opts.client) end
 		if opts.class then Mock.class = opts.class end
 		local ns = load(scenario)
 		if not ns then return end
@@ -116,8 +117,10 @@ do
 			end
 			local subs = page.subpages
 			-- Home is a card over folds, which are its own way of putting fine print away.
-			-- When I hold back is four short cards, read in one go.
-			if titled > 3 and type(subs) ~= "table" and not page.noCaption and id ~= "quiet" then
+			-- When I hold back is a few short cards, and Buffs I give is read in one go
+			-- too, for a class without a long list of buffs.
+			local whole = id == "quiet" or id == "who" and #ns.GetClassBuffs(Mock.class) <= 5
+			if titled > 3 and type(subs) ~= "table" and not page.noCaption and not whole then
 				fail(scenario, id .. " has " .. titled .. " sections with a title and no sub-divisions")
 			end
 			if subs ~= nil then
@@ -191,16 +194,21 @@ end
 do
 	local scenario = "subpages: a mage's pages list their sub-divisions from the layout, on the first paint"
 	with(scenario, { class = "MAGE" }, function(ns, UI)
-		local got = CheckBar(scenario, ns, UI, "who")
-		if got and #got == 0 then fail(scenario, "a mage's Who to buff has no sub-divisions bar") end
-		-- "What to cast" for the buffs and their order, in one.
-		local cast
+		local got = CheckBar(scenario, ns, UI, "people")
+		if got and #got == 0 then fail(scenario, "a mage's People has no sub-divisions bar") end
+		-- "Who I buff" for the cards and how a favour is returned, in one.
+		local who
 		for _, c in ipairs(got or {}) do
-			if c.key == "who.cast" then cast = c end
+			if c.key == "people.sources" then who = c end
 		end
-		if not cast then fail(scenario, "a mage's Who to buff has no What to cast")
-		elseif cast.label ~= ns.L["What to cast"] then fail(scenario, "What to cast reads " .. tostring(cast.label)) end
-		for _, id in ipairs({ "general", "when", "self", "appearance", "click" }) do CheckBar(scenario, ns, UI, id) end
+		if not who then fail(scenario, "a mage's People has no Who I buff")
+		elseif who.label ~= ns.L["Who I buff"] then fail(scenario, "Who I buff reads " .. tostring(who.label)) end
+		-- A few buffs: Buffs I give is one page.
+		got = CheckBar(scenario, ns, UI, "who")
+		if got and #got > 0 then fail(scenario, "a mage's Buffs I give is cut in " .. keysOf(got)) end
+		for _, id in ipairs({ "general", "quiet", "self", "appearance", "click", "combat", "profiles", "diagnostics" }) do
+			CheckBar(scenario, ns, UI, id)
+		end
 		-- A page of few sections has no bar, and the page sits under the strip.
 		-- (Services, with its module off, is a page of its module's lead alone.)
 		ns.OpenOptions("pet")
@@ -211,32 +219,38 @@ end
 
 do
 	local scenario = "subpages: a paladin's Who to buff puts Buff order with What to cast"
-	with(scenario, { class = "PALADIN" }, function(ns, UI)
-		CheckBar(scenario, ns, UI, "who")
+	-- Classic Era's six blessings; with Forever's three the page has no parts.
+	with(scenario, { class = "PALADIN", client = "vanilla" }, function(ns, UI)
+		local got = CheckBar(scenario, ns, UI, "who")
+		if got and #got == 0 then fail(scenario, "a paladin's six blessings leave Buffs I give no sub-divisions bar") end
+		for _, c in ipairs(got or {}) do
+			if c.key == "who.cast" and c.label ~= ns.L["What to cast"] then fail(scenario, "What to cast reads " .. tostring(c.label)) end
+		end
 		local order = UI.Where("who.orderPick")
 		if not (order and order.sec.sub and order.sec.sub.key == "who.cast") then
 			fail(scenario, "Buff order is not in What to cast's sub-division")
 		end
-		for _, id in ipairs({ "general", "when", "self", "appearance" }) do CheckBar(scenario, ns, UI, id) end
+		for _, id in ipairs({ "general", "people", "self", "appearance" }) do CheckBar(scenario, ns, UI, id) end
 	end)
 end
 
 do
-	-- A warrior gives nobody a buff: the sections about other people are
-	-- hidden for him, and none of them is a sub-division.
+	-- A rogue gives nobody a buff: the section about the line said with one is
+	-- hidden for him, and is no sub-division.
 	local scenario = "subpages: a section hidden for this class gives no sub-division"
-	with(scenario, { class = "WARRIOR" }, function(ns, UI)
-		local m = UI.Model("who")
+	with(scenario, { class = "ROGUE", page = "click" }, function(ns, UI)
+		local m = UI.Model("click")
 		local hidden = {}
 		for _, sub in ipairs(m.subs) do
 			local any = false
 			for _, sec in ipairs(sub.secs) do any = any or sec.visible end
 			if not any then hidden[#hidden + 1] = sub.key end
 		end
-		if #hidden == 0 then fail(scenario, "SKIPPED -- every sub-division of Who to buff has something for a warrior") return end
+		if #hidden == 0 then fail(scenario, "SKIPPED -- every sub-division of Words and emotes has something for a rogue") return end
+		if #chips(UI) == 0 then fail(scenario, "a rogue's Words and emotes has no sub-divisions bar") end
 		for _, c in ipairs(chips(UI)) do
 			for _, key in ipairs(hidden) do
-				if c.key == key then fail(scenario, "the bar lists " .. key .. ", which has nothing for a warrior") end
+				if c.key == key then fail(scenario, "the bar lists " .. key .. ", which has nothing for a rogue") end
 			end
 		end
 	end)
@@ -377,13 +391,14 @@ end
 
 do
 	local scenario = "subpages: the simple view lists no sub-division with nothing to show"
-	with(scenario, { class = "PALADIN", page = "people" }, function(ns, UI)
-		choose(UI, "people.first")
+	with(scenario, { class = "PALADIN", page = "self" }, function(ns, UI)
+		if not choose(UI, "self.custom") then fail(scenario, "SKIPPED -- no chip for a spell of my own") return end
 		ns.SetMenuView("simple")
+		if #chips(UI) == 0 then fail(scenario, "the simple view draws My own buffs whole") return end
 		for _, c in ipairs(chips(UI)) do
 			if c.key then
 				local any = false
-				for _, sub in ipairs(UI.SubsShown("people")) do
+				for _, sub in ipairs(UI.SubsShown("self")) do
 					if sub.key == c.key then
 						for _, s in ipairs(sub.secs) do any = any or s.visible end
 					end
@@ -392,15 +407,29 @@ do
 			end
 		end
 		for _, c in ipairs(chips(UI)) do
-			if c.key == "people.first" then fail(scenario, "the simple view lists Who comes first, none of it on the short list") end
+			if c.key == "self.custom" then fail(scenario, "the simple view lists a spell of my own, none of it on the short list") end
 		end
 		-- The one chosen has nothing now: the page is drawn whole, All marked.
-		if UI.SubInView("people") ~= nil then fail(scenario, "the simple view keeps an empty sub-division in view") end
+		if UI.SubInView("self") ~= nil then fail(scenario, "the simple view keeps an empty sub-division in view") end
 		local all = chips(UI)[1]
 		if not (all and all.key == nil and all.chip.mark:IsShown()) then fail(scenario, "All is not marked in the simple view") end
 		-- Back to the full view, the sub-division chosen first returns.
 		ns.SetMenuView("full")
+		local sub = UI.SubInView("self")
+		if not (sub and sub.key == "self.custom") then fail(scenario, "the full view does not go back to the spell of my own") end
+	end)
+	-- People and In a fight have few enough there to stand on one page.
+	with(scenario, { class = "PALADIN", page = "people" }, function(ns, UI)
 		choose(UI, "people.first")
+		ns.SetMenuView("simple")
+		for _, id in ipairs({ "people", "combat" }) do
+			ns.OpenOptions(id)
+			if #chips(UI) > 0 then fail(scenario, "the simple view cuts " .. id .. " in " .. keysOf(chips(UI))) end
+			if UI.SubInView(id) ~= nil then fail(scenario, "the simple view draws a sub-division of " .. id .. " alone") end
+		end
+		ns.OpenOptions("people")
+		if not UI.RowShown("who.owed") then fail(scenario, "the simple view of People has no People who buff me") end
+		ns.SetMenuView("full")
 		local sub = UI.SubInView("people")
 		if not (sub and sub.key == "people.first") then fail(scenario, "the full view does not offer Who comes first again") end
 	end)

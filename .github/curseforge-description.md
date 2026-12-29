@@ -46,7 +46,7 @@ Mage intellect and portals, priest Fortitude and cures, druid Mark and Thorns, p
 
 - **Ask a whole class:** a line that names nobody ("Could any Priest here spare me Power Word: Fortitude?"), by whisper, `/say` or emote. Off until you switch it on.
 - **More on the combat prompt** (Manners: Combat, each action off until you switch it on): your race's own abilities such as Stoneform and Escape Artist, *Blessing of Freedom* on a slowed friend, and a health line for each defensive, say Lay on Hands at 20%. Point at a card and it says why it lit up.
-- **Asked in nine languages:** switch on *People who ask me in chat*, and "un buff svp" or "fort bitte" is understood as well as "fort pls". A spell's full name is understood in your own game's language.
+- **Asked in nine languages:** switch on *Answer people who ask me in chat*, and "un buff svp" or "fort bitte" is understood as well as "fort pls". A spell's full name is understood in your own game's language.
 - **Every look at a glance:** *Prompt look* shows all thirty-one at once under one big preview. Point at one to try it, click to wear it.
 - **Achievements for good manners** (Manners: Achievements, off until you turn it on): painted shields in bronze, silver and gold, twelve ranks, three small goals a week, and a journal.
 

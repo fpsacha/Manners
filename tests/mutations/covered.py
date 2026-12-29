@@ -1,7 +1,7 @@
 # Mutations for a favour that is not returned with a buff its giver already
 # wears (filters.repayCovered; Core.lua Fresh, Covered and PickBuffFor's third
 # value, Queue.lua's spareCovered and LetGoCovered, Favours.lua CoveredAlready,
-# Ledger.lua's "covered", the switch on When to offer and the lines that said
+# Ledger.lua's "covered", the switch on People and the lines that said
 # "always"). Each is caught by the scenario in tests/scenarios/covered.lua that
 # names it.
 
@@ -19,7 +19,7 @@ SWITCH_RETAIL = P + "retail: with the switch on, the buff they wear is offered a
 ALWAYS = P + "Forever: with Always offer nobody is read, so nothing is let go"
 PRESSED = P + "Forever: a buff pressed a moment ago is not read as covered"
 KEPT = P + "Forever: a reading kept from before a fight lets no favour go"
-PAGE = P + "the switch is on When to offer, off by default, repaired and reset"
+PAGE = P + "the switch is on People, off by default, repaired and reset"
 WORDS = P + "the pages say a favour is always returned only with the switch on"
 CHECKUP = P + "the full check-up names the switch when it is on, and only then"
 PALADIN = P + "vanilla: a paladin lets go a favour whose giver wears "
@@ -270,10 +270,10 @@ mutate("Ledger.lua",
 
 # ------------------------------------------------------------- the options
 mutate("Options/Advanced.lua",
-       "\"timing.scanInterval\",\n\t\t\"filters.repayCovered\",\n",
-       "\"timing.scanInterval\",\n",
-       "covered: When to offer's reset leaves the switch",
-       expect="model: the reset puts when back", script=S)
+       "\"timing.keepDebts\", \"filters.repayCovered\",\n",
+       "\"timing.keepDebts\",\n",
+       "covered: People's reset leaves the switch",
+       expect="model: the reset puts people back", script=S)
 
 mutate("Options/Advanced.lua",
        "\t\"prompt.reasonRefresh\", \"prompt.reasonUnknown\",\n\t\"filters.repayCovered\",\n",

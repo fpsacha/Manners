@@ -7,14 +7,14 @@
 S = "runscenarios.py"
 
 mutate("Options/Window/Layout.lua",
-       "\t\t{ \"who\", \"people\", \"when\", \"quiet\" },\n",
-       "\t\t{ \"people\", \"who\", \"when\", \"quiet\" },\n",
+       "\t\t{ \"who\", \"people\", \"quiet\" },\n",
+       "\t\t{ \"people\", \"who\", \"quiet\" },\n",
        "menu-structure: People comes before Buffs I give",
        expect="menu-structure: the sidebar's groups", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "pageAliases = { skip = \"people\", modules = \"general\", fight = \"combat\" },",
-       "pageAliases = { modules = \"general\", fight = \"combat\" },",
+       "pageAliases = { skip = \"people\", modules = \"general\", fight = \"combat\", when = \"who\" },",
+       "pageAliases = { modules = \"general\", fight = \"combat\", when = \"who\" },",
        "menu-structure: the old Who to skip id opens nothing",
        expect="menu-structure: a page that went", script=S)
 

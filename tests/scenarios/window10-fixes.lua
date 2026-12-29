@@ -54,7 +54,8 @@ local function held(ns) ns.db.profile.filters.quietInTowns = true end
 -- the page's paint hides it, and a click on the switch must not bring it back.
 do
 	local scenario = "window10-fix: the last switch of a panel keeps no hairline after a click"
-	local path = "when.battleTeam"
+	-- The last row of Places, there while a place holds back.
+	local path = "who.quietTargets"
 	session(scenario, path, function(ns, UI)
 		local row = UI.RowFor(path)
 		local at = UI.Where(path)
@@ -74,7 +75,7 @@ do
 		if shown(row.rule) then
 			fail(scenario, "after a second click the hairline is drawn over the panel's edge")
 		end
-	end)
+	end, held)
 end
 
 -- ------------------------------------------------------------------ W2

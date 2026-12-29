@@ -25,6 +25,13 @@ mutate(PAGE,
        "subpages: the layout's sub-divisions never read",
        expect=P + "a mage's pages list their sub-divisions from the layout", script=S)
 
+# The few settings of the simple view cut in parts again.
+mutate(PAGE,
+       "\tif m.page.simpleWhole and ns.MenuView() == \"simple\" then return {} end\n",
+       "",
+       "subpages: the simple view cuts People in parts",
+       expect=P + "the simple view lists no sub-division with nothing to show", script=S)
+
 # A sub-division chosen, the whole page still drawn.
 mutate(PAGE,
        "\t\tsec.away = sub ~= nil and sec.sub ~= nil and sec.sub ~= sub\n",

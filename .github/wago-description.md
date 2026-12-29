@@ -16,7 +16,7 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 - **Good manners, kept:** a favour ledger of who buffed you, what you gave back and who you buffed first.
 - **Something to say,** if you like: **In character**, over three thousand lines picked for your race, class and the moment (about a hundred of them the Forsaken's own), or a quiet `/thank`.
 - **Yours to arrange:** thirty-one looks and four fonts of its own, **profiles that switch by themselves** as you enter a dungeon, a raid or a battleground, a profile manager with *Undo*, and options that start short, each page under a painted icon.
-- **Kept out of the way,** as you choose: a *Never offer* list, *Skip players in a fight*, *Skip passers-by above my level*, nothing in cities and inns, nor while you are mounted, fishing or crafting, and `/manners snooze`.
+- **Kept out of the way,** as you choose: a *Never buff these people* list, *Skip players in a fight*, *Skip passers-by above my level*, nothing in cities and inns, nor while you are mounted, fishing or crafting, and `/manners snooze`.
 
 **Set up in one minute:** follow the guided setup at your first login (who you buff, the key, a look, what you say, where the button stands), and turn on friendly nameplates if they are off, in the game's own options or with *Show friendly nameplates* on **Home** while passers-by are offered. Manners sees passers-by mostly through them, and on WoW Forever and retail the game needs them to say which stranger buffed you.
 

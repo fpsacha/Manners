@@ -1,4 +1,4 @@
-# Mutations for the right-click lengths on Who to skip:
+# Mutations for the right-click lengths on People:
 # tests/scenarios/menupass-skip.lua.
 #
 # Run by tests/selftest.py with mutate() in scope. Each puts one rule back and
@@ -19,7 +19,7 @@ mutate("Options/Window/WidgetsEntry.lua",
        expect="menupass-skip: a length typed", script=S)
 
 mutate("Options/Advanced.lua",
-       "\t\t\"timing.skipSeconds\",\n\t\tafter = function() rescan() end,",
-       "\t\tafter = function() rescan() end,",
-       "menupass-skip: RESET.skip loses timing.skipSeconds",
+       "\t\t\"timing.skipSeconds\",\n\t\t-- How a favour is returned, and the group's own casts.\n",
+       "\t\t-- How a favour is returned, and the group's own casts.\n",
+       "menupass-skip: RESET.people loses timing.skipSeconds",
        expect="menupass-skip: Who to skip's reset", script=S)

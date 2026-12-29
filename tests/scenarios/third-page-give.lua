@@ -95,20 +95,23 @@ end
 -- ================================================================ People
 
 -- The switches about whom to skip stood behind a tab called "After a
--- right-click". A hunter has that slider and nothing to skip by.
+-- right-click". The never-offer list is with them, and all a hunter has there.
 do
 	local scenario = P .. "the tab with the skip switches is called Players to skip"
 	window(scenario, "PALADIN", "people", {}, function(_, UI)
 		local bar = tabs(UI)
-		if bar ~= "All, Who I buff, My party and raid, Passers-by, Players to skip, Never offer, Who comes first" then
+		if bar ~= "All, Who I buff, My group, Passers-by, Players to skip, Who comes first" then
 			fail(scenario, "a paladin's tabs read: " .. bar)
 		end
 	end)
 	window(scenario, "HUNTER", "people", { before = function(ns) ns.db.profile.sources.ask = true end }, function(_, UI)
 		local bar = tabs(UI)
-		if bar:find("Players to skip", 1, true) or not bar:find("After a right-click", 1, true) then
-			fail(scenario, "a hunter, with no skip switch, has the tabs: " .. bar)
+		if bar:find("After a right-click", 1, true) or not bar:find("Players to skip", 1, true) then
+			fail(scenario, "a hunter, with a never-offer list, has the tabs: " .. bar)
 		end
+		UI.ShowSub("people", "people.never")
+		if not UI.RowShown("who.neverAdd") then fail(scenario, "a hunter's Players to skip has no never-offer list") end
+		if UI.RowShown("who.skipPvP") then fail(scenario, "a hunter is shown a skip switch nothing of his goes by") end
 	end)
 end
 
@@ -403,7 +406,7 @@ end
 do
 	local scenario = P .. "Group buffs is one switch and one line until a group version is learned"
 	local ROWS = { "who.groupBuffsAtLeast", "who.groupBuffsLowStock", "who.groupBuffsRestNote" }
-	window(scenario, "PALADIN", "who", { known = { 19740 } }, function(ns, UI, known)
+	window(scenario, "PALADIN", "people", { known = { 19740 } }, function(ns, UI, known)
 		if not UI.RowShown("who.groupBuffsUse") then fail(scenario, "SKIPPED -- no Group buffs for a paladin") return end
 		for _, path in ipairs(ROWS) do
 			if UI.RowShown(path) then fail(scenario, path .. " is shown with no group version learned") end
@@ -426,7 +429,7 @@ do
 	local scenario = P .. "a group version learned is not called unlearned with its buff off"
 	local ROWS = { "who.groupBuffsAtLeast", "who.groupBuffsLowStock", "who.groupBuffsRestNote" }
 	for _, flavour in ipairs({ "vanilla", "tbc", "camelot" }) do
-		window(scenario, "PRIEST", "who", { flavour = flavour }, function(ns, UI)
+		window(scenario, "PRIEST", "people", { flavour = flavour }, function(ns, UI)
 			if not UI.RowShown("who.reagentNote") then fail(scenario, "SKIPPED -- no line about the candles on " .. flavour) return end
 			for _, buff in ipairs(ns.GetClassBuffs("PRIEST")) do ns.db.profile.buff.skip[buff.key] = true end
 			ns.RefreshOptionsDisplay()

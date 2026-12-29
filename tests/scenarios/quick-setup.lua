@@ -122,7 +122,7 @@ do
 		if ns.db.profile.firstRun ~= "pending" then
 			fail(scenario, "a new profile's firstRun is " .. tostring(ns.db.profile.firstRun) .. ", not pending")
 		end
-		UI.State().page = "when"
+		UI.State().page = "who"
 		ns.OpenOptions()
 		if ns.OptionsTab() ~= "general" then
 			fail(scenario, "the first open landed on " .. tostring(ns.OptionsTab()) .. ", not Start here")
@@ -204,10 +204,10 @@ for i = 1, 4 do
 			local left = anyShown(UI)
 			if left then fail(scenario, left .. " is still shown after Done") end
 			shut(ns)
-			UI.State().page = "when"
+			UI.State().page = "who"
 			ns.OpenOptions()
 			left = anyShown(UI)
-			if left or ns.OptionsTab() ~= "when" then
+			if left or ns.OptionsTab() ~= "who" then
 				fail(scenario, "reopened, the questions came back (" .. tostring(left) .. ", on " .. tostring(ns.OptionsTab()) .. ")")
 			end
 			shut(ns)
@@ -289,9 +289,10 @@ for _, case in ipairs({ { "saved by 1.6.5", nil }, { "a damaged value", "maybe" 
 			if ns.db.profile.firstRun ~= "existing" then
 				fail(scenario, "firstRun reads " .. tostring(ns.db.profile.firstRun) .. ", not existing")
 			end
+			-- Left on Top-ups and favours, by a version that had it: the page its top-ups went to.
 			ns.WindowUI.State().page = "when"
 			ns.OpenOptions()
-			if ns.OptionsTab() ~= "when" then
+			if ns.OptionsTab() ~= "who" then
 				fail(scenario, "the window opened on " .. tostring(ns.OptionsTab()) .. ", not where it was left")
 			end
 			ns.OpenOptions("general")

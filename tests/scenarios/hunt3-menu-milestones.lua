@@ -166,11 +166,11 @@ do
 			fail(scenario, "Start here draws over What's new: " .. tostring(cap.text:GetText()))
 		end
 	end)
-	-- (Look is tabs with no caption now: When to offer holds fine print.)
-	session(scenario, "MAGE", "when", function(ns, UI)
-		local cap = UI.Model("when").caption
+	-- (Look is tabs with no caption: Buffs I give holds fine print.)
+	session(scenario, "MAGE", "who", function(ns, UI)
+		local cap = UI.Model("who").caption
 		if not (cap and cap.text:IsShown()) then
-			fail(scenario, "SKIPPED -- When to offer draws no caption over its folds")
+			fail(scenario, "SKIPPED -- Buffs I give draws no caption over its folds")
 		end
 	end)
 end

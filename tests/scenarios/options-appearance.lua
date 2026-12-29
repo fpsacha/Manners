@@ -61,7 +61,7 @@ end
 local ORDER = {
 	"combatNotice", "fightCombatNotice", "move", "locked", "posPreset", "moveInEditMode",
 	"posHeader", "scale", "alpha", "width", "height",
-	"styleHeader", "classLook", "style", "lookHeader", "classicArt", "classicArtNote", "keycap", "bgColor", "accentByReason", "reasonPalette", "accentColor",
+	"styleHeader", "classLook", "style", "lookHeader", "classicArt", "classicArtNote", "keycap", "keyStatus", "keyOpen", "bgColor", "accentByReason", "reasonPalette", "accentColor",
 	"accentMode", "accentDead",
 	"attentionHeader", "flashStyle", "effects", "hideInFight", "fightRota", "fightKeySpell", "fightKeyWho", "fightKeyShift", "fightKeyShiftWho", "fightKeyCtrl", "fightKeyCtrlWho", "breakFree", "breakFreeKey", "mendInFight", "mendInFightKey", "fightButtons", "cureFight", "cureFightPeople", "cureFightEach", "cureFightKey", "cureFightPromptKey", "cureFightKey2", "cureFightPlain", "cureFightShift", "cureFightCtrl", "reactiveWards", "soundHeader", "soundEnabled", "soundFile",
 	"soundOwedOnly", "noSound", "peekOnChange",

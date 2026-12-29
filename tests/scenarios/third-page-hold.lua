@@ -1,4 +1,4 @@
--- The third pass over Words and emotes, When I hold back and Top-ups and
+-- The third pass over Words and emotes, When I hold back, top-ups and
 -- favours: only what does something is drawn, two switches over one question
 -- are one choice, the boxes fit their words, and each class is shown its own.
 --
@@ -262,7 +262,7 @@ end
 -- ------------------------------------------------------------------ top-ups
 do
 	local scenario = "third-page-hold: a hunter's Top-ups has what moves his own, not a choice about people"
-	with(scenario, "HUNTER", "when", function(ns, UI, B)
+	with(scenario, "HUNTER", "self", function(ns, UI, B)
 		if ns.caps.hasClassBuffs then fail(scenario, "SKIPPED -- this hunter has buffs for others") return end
 		local f = ns.db.profile.filters
 		if UI.RowShown("when.whenBuffed") then fail(scenario, "the choice about other people is drawn, and changes nothing") end
@@ -280,7 +280,7 @@ end
 
 do
 	local scenario = "third-page-hold: a hunter with My Buffs off has no Top-ups card at all"
-	with(scenario, "HUNTER", "when", function(ns, UI, B)
+	with(scenario, "HUNTER", "self", function(ns, UI, B)
 		if ns.caps.hasClassBuffs then fail(scenario, "SKIPPED -- this hunter has buffs for others") return end
 		local f, active = ns.db.profile.filters, ns.ModuleActive
 		ns.ModuleActive = function(id) return id ~= "mybuffs" and active(id) end
@@ -301,8 +301,15 @@ end
 
 do
 	local scenario = "third-page-hold: Top-ups and favours is read in one go, what counts before how long"
-	with(scenario, "MAGE", "when", function(_, UI)
-		if UI.subbar.frame:IsShown() then fail(scenario, "the page has a row of sub-divisions") end
+	-- Top-ups stand on Buffs I give, which has no parts.
+	with(scenario, "MAGE", "who", function(_, UI)
+		if UI.subbar.frame:IsShown() or #UI.SubsShown("who") > 0 then fail(scenario, "the page has a row of sub-divisions") end
+		if not UI.RowShown("when.whenBuffed") then fail(scenario, "the choice about top-ups is not on it") end
+	end)
+	-- Favours are one fold on People, under the switch they belong to.
+	with(scenario, "MAGE", "people", function(ns, UI)
+		UI.State().open["people.favours"] = true
+		ns.RefreshOptionsDisplay()
 		local last = 0
 		for _, path in ipairs({ "advanced.owedClassBuffsOnly", "advanced.repayCovered", "advanced.reciprocateWindow",
 			"advanced.reachableOnly", "advanced.graceSeconds", "advanced.keepDebts" }) do

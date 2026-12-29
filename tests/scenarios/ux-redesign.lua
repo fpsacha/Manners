@@ -148,7 +148,7 @@ do
 	session(scenario, { page = "quiet" }, function(ns, UI)
 		for _, path in ipairs({ "who.quietInTowns", "who.quietInInstances" }) do
 			local page, sec = placed(UI, path)
-			local want = path == "who.quietInTowns" and "quiet.towns" or "quiet.instances"
+			local want = "quiet.towns"
 			if page ~= "quiet" or sec ~= want then
 				fail(scenario, ("%s is on %s, %s, not under %s on When I hold back"):format(path, tostring(page), tostring(sec), want))
 			elseif not UI.RowShown(path) then
@@ -165,7 +165,7 @@ do
 			return false
 		end
 		for _, field in ipairs({ "filters.quietInTowns", "filters.quietInInstances" }) do
-			if not has("quiet", field) or has("when", field) or has("who", field) then
+			if not has("quiet", field) or has("people", field) or has("who", field) then
 				fail(scenario, field .. " is not put back by Quiet times' reset alone")
 			end
 		end
@@ -204,8 +204,8 @@ do
 		end
 		before(UI, scenario, "when.selfTopUp", "when.selfLead")
 		before(UI, scenario, "when.selfLead", "when.selfLeadNote")
-		local _, other = placed(UI, "when.whenBuffed")
-		if other ~= "when.buffed" then fail(scenario, "If they already have it left its section") end
+		local at, other = placed(UI, "when.whenBuffed")
+		if at ~= "who" or other ~= "who.topUps" then fail(scenario, "If they already have it left Top-ups on Buffs I give") end
 		local args = ns.optionsTable.args.when.args
 		local head = args.selfHeader
 		if not (head and head.type == "header" and head.name == ns.L["Topping up early"]) then

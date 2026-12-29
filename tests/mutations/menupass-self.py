@@ -6,8 +6,8 @@
 S = "runscenarios.py"
 
 mutate("Options/Advanced.lua",
-       "\"groupBuffs.use\", \"groupBuffs.atLeast\",",
-       "\"ownBuffs.pick\", \"groupBuffs.use\", \"groupBuffs.atLeast\",",
+       "\t\t\"buff.leaveBlessed\",\n",
+       "\t\t\"ownBuffs.pick\", \"buff.leaveBlessed\",\n",
        "menupass-self: Who to buff's reset wipes the own-buff picks again",
        expect="menupass-self: Who to buff's reset leaves", script=S)
 

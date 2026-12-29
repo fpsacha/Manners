@@ -93,9 +93,9 @@ do
 		-- Each fold's summary.
 		local summaries = {
 			["general.firstRun"] = ns.L["Who I buff and what I say"], ["general.key"] = ns.L["No key set"],
-			-- Today's favours, not the title again in other words, and how many
-			-- settings a plain list of them holds.
-			["general.ledger"] = ns.Ledger.Headline(), ["general.minimap"] = ns.L["%d settings"]:format(6),
+			-- Today's favours, not the title again in other words, and whether Manners
+			-- writes in the chat.
+			["general.ledger"] = ns.Ledger.Headline(), ["general.minimap"] = ns.L["Messages on"],
 			["general.support"] = ns.L["Version %s"]:format(tostring(ns.BUILD)),
 		}
 		for key, want in pairs(summaries) do
@@ -106,6 +106,14 @@ do
 				end
 			end
 		end
+		ns.db.profile.silentChat = true
+		ns.RefreshOptionsDisplay()
+		for _, s in ipairs(UI.Model("general").sections) do
+			if s.key == "general.minimap" and text(s.button.summary) ~= ns.L["Messages hidden"] then
+				fail(scenario, "silenced, the chat's fold says " .. tostring(text(s.button.summary)))
+			end
+		end
+		ns.db.profile.silentChat = false
 		-- Answered: the page is titled by what it shows.
 		ns.QuickSetup.FinishFirstRun(false)
 		if head() ~= ns.L["Your prompt"] then fail(scenario, "set up, Home is headed " .. head()) end

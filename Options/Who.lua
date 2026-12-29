@@ -1194,19 +1194,6 @@ function Page.BuildWhoTab()
 				hidden = function() return ns.PinnedBuff() ~= nil or AutoNote() == "" end,
 				name = AutoNote,
 			},
-			-- Asked for here and set on another page: what is done about somebody
-			-- who already has the buff.
-			topUpHint = {
-				type = "description",
-				order = 5.9,
-				hidden = function() return not HasClassBuffs() end,
-				name = function()
-					local choice = F().whenBuffed
-					return L["Someone who already has it: %s. Change it on %s."]
-						:format("|cffffffff" .. tostring(Page.WhenBuffedChoices()[choice] or choice) .. "|r",
-							TabOf("when.whenBuffed"))
-				end,
-			},
 			-- After the per-spell switches (4.1, 4.2, ...) and ahead of the mana
 			-- switch: all of them decide what is cast. Only for a class whose list
 			-- has a strongest buff to put first (a paladin's Kings on Classic Era,

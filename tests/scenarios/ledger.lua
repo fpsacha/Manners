@@ -936,8 +936,8 @@ do
 					fail(scenario, "the row names a setting the options do not have: " .. tip)
 				end
 				-- And the page the window draws it on, by that page's own
-				-- name: Keep favours through a /reload is on When to offer.
-				local page = second.OptionsPage.TAB.when
+				-- name: Keep favours through a /reload is on People.
+				local page = second.OptionsPage.TAB.people
 				if not tip:find("(" .. page .. ", under", 1, true) then
 					fail(scenario, "the row sends the player to a page the setting is not on: " .. tip)
 				end

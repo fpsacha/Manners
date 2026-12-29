@@ -809,6 +809,14 @@ do
 	with(scenario, { class = "MAGE" }, function(ns, UI, row)
 		local bar = UI.subbar
 		local split = bar.split
+		local parts = 0
+		for _, b in ipairs(UI.side.subs) do if b:IsShown() and b.page == "appearance" then parts = parts + 1 end end
+		if parts ~= #UI.SubsShown("appearance") then fail(scenario, ("%d rows in the short list for %d parts"):format(parts, #UI.SubsShown("appearance"))) end
+		if split:IsShown() then fail(scenario, "a hairline with the parts in the short list") end
+		-- As tabs, which they are beside another page in the section.
+		local inList = UI.SubsInList
+		UI.SubsInList = function(id) return id ~= "appearance" and inList(id) end
+		ns.RefreshOptionsDisplay()
 		local shown = 0
 		for _, c in ipairs(bar.chips) do
 			if c:IsShown() then shown = shown + 1 end
@@ -830,6 +838,7 @@ do
 		ns.RefreshOptionsDisplay()
 		UI.SubsShown = real
 		if split:IsShown() then fail(scenario, "a hairline after the only tab") end
+		UI.SubsInList = inList
 		ns.RefreshOptionsDisplay()
 		-- Any other page with tabs: none.
 		for id, page in pairs(ns.WindowLayout.pages) do

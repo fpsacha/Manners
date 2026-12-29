@@ -21,9 +21,9 @@ mutate(LAYOUT, "{ \"appearance.hover\", title = L[\"Tooltip\"] },",
 
 mutate(LAYOUT,
        "\t\t\t\t{ \"appearance.colour\", \"appearance.panel\", title = L[\"Colour\"] },\n"
-       "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", title = L[\"Text and words\"] },\n",
+       "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", title = L[\"Text on the prompt\"] },\n",
        "\t\t\t\t{ \"appearance.colour\", title = L[\"Colour\"] },\n"
-       "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", \"appearance.panel\", title = L[\"Text and words\"] },\n",
+       "\t\t\t\t{ \"appearance.text\", \"appearance.wording\", \"appearance.panel\", title = L[\"Text on the prompt\"] },\n",
        "look-studio: the panel colour is on the Text tab",
        expect=P + "eight tabs, each with its own controls, in the mock-up's order", script=S)
 
@@ -31,12 +31,12 @@ mutate(LAYOUT,
 mutate(CHROME, "\telseif stage then\n\t\tstage.Hide()\n",
        "\telseif stage then\n\t\t-- kept\n",
        "look-studio: the stage stays over the other pages",
-       expect=P + "the stage is pinned over the tabs, on Prompt look alone", script=S)
+       expect=P + "the stage is pinned over the page and its parts are in the short list, on Prompt look alone", script=S)
 
 mutate(CHROME, "\t\tlocal x, y = BAR_LEFT, BAR_PAD + pre\n",
        "\t\tlocal x, y = BAR_LEFT, BAR_PAD\n",
        "look-studio: the tabs start under the top of the stage",
-       expect=P + "the stage is pinned over the tabs, on Prompt look alone", script=S)
+       expect=P + "the stage is pinned over the page and its parts are in the short list, on Prompt look alone", script=S)
 
 # --- the sample
 mutate(STAGE, "\tlocal showSub = p.showSub ~= false\n",
@@ -83,7 +83,7 @@ mutate("Options/Window/WidgetsTheme.lua", "\tW.Apply(row, card.key)\nend\n", "en
 
 mutate(CHROME, "\t\t\t\tsplit:Show()\n", "",
        "look-studio: no hairline after the first tab",
-       expect=P + "the stage is pinned over the tabs, on Prompt look alone", script=S)
+       expect=P + "the stage is pinned over the page and its parts are in the short list, on Prompt look alone", script=S)
 
 mutate(STAGE, "\treturn t ~= nil and t.p == p and t.key == (p and p.style) and not t.own\n",
        "\treturn false\n",

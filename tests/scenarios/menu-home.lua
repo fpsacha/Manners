@@ -151,7 +151,7 @@ do
 		-- The rule's name is in gold, and the grey comes back after it.
 		if line:find("|r[^|]") then fail(scenario, "the line loses its grey after the gold: " .. line) end
 		-- In the window the strip says it, so the pages' own line does not.
-		for page, path in pairs({ people = "who.rightNowSkip", when = "when.rightNow" }) do
+		for page, path in pairs({ people = "who.rightNowSkip", who = "who.rightNow" }) do
 			ns.db.profile.filters.quietInTowns = false
 			ns.OpenOptions(page)
 			ns.Prompt:ExitTest()
@@ -195,10 +195,10 @@ do
 		-- The nameplates' line in the strip holds nobody back: both are said.
 		local real = ns.LauncherState
 		ns.LauncherState = function() return true, "plates off", 1, 0.82, 0, nil, nil, "plates" end
-		ns.OpenOptions("when")
+		ns.OpenOptions("who")
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
-		local kind, shown, says = UI.strip.kind, UI.RowShown("when.rightNow"), UI.StripSays()
+		local kind, shown, says = UI.strip.kind, UI.RowShown("who.rightNow"), UI.StripSays()
 		ns.LauncherState = real
 		if kind ~= "plates" then fail(scenario, "SKIPPED -- the strip says " .. tostring(kind)) end
 		if says or not shown then fail(scenario, "the nameplates' line took the Right now line with it") end

@@ -10,12 +10,13 @@ local fail, load, drive = H.fail, H.load, H.drive
 
 local P = "every-page: "
 
-local function with(scenario, class, known, body)
+-- `coreOnly`: without the optional modules, My Buffs among them.
+local function with(scenario, class, known, body, coreOnly)
 	Mock.reset()
 	Mock.class = class
 	Mock.knownSpells = known
 	local ok, err = pcall(function()
-		local ns = load(scenario)
+		local ns = load(scenario, coreOnly)
 		if not ns then return end
 		drive(scenario, ns)
 		ns.Guard("probe", ns.ProbeCapabilities)
@@ -44,9 +45,24 @@ end
 for _, class in ipairs({ "HUNTER", "ROGUE", "SHAMAN", "WARRIOR", "MAGE" }) do
 	local scenario = P .. "a character who knows nothing yet has every page and its controls (" .. class .. ")"
 	with(scenario, class, {}, function(ns, UI)
-		for _, id in ipairs({ "general", "people", "when", "quiet", "appearance", "click", "self", "combat",
+		for _, id in ipairs({ "general", "quiet", "appearance", "click", "self", "combat",
 			"achievements", "profiles", "diagnostics" }) do
 			if not listed(UI, id) then fail(scenario, id .. " is not in the menu") end
+		end
+		-- The two about other people are there for a class with a buff for them; what they
+		-- would hold for the rest is on My own buffs. A shaman has them for whom he
+		-- resurrects and cures.
+		local gives = #(ns.GetClassBuffs(class) or {}) > 0
+		for _, id in ipairs({ "people", "who" }) do
+			local there = gives or class == "SHAMAN"
+			if listed(UI, id) ~= there then fail(scenario, id .. " is " .. (there and "not " or "") .. "in the menu") end
+		end
+		for path, page in pairs({ ["advanced.skipSeconds"] = "people", ["advanced.retryCooldown"] = "who", ["when.refreshUnder"] = "who" }) do
+			local w = UI.Where(path)
+			local want = gives and page or "self"
+			if not w or w.sec.key:match("^%a+") ~= want then
+				fail(scenario, path .. " is on " .. tostring(w and w.sec.key) .. ", not " .. want)
+			end
 		end
 		-- A pet to look after is a hunter's; nobody else has more than a small one, from a journal.
 		if listed(UI, "pet") ~= (class == "HUNTER") then fail(scenario, "Pets is " .. (listed(UI, "pet") and "" or "not ") .. "in the menu") end
@@ -194,13 +210,14 @@ end
 
 do
 	local scenario = P .. "Simple view leaves a page it empties, for one that has something"
+	-- People, for a class with nothing for others and no My Buffs: one slider, off the short list.
 	with(scenario, "ROGUE", {}, function(ns, UI)
 		ns.OpenOptions("people")
 		if UI.page ~= "people" then return fail(scenario, "SKIPPED -- People did not open") end
 		ns.SetMenuView("simple")
 		if UI.page == "people" or not UI.PageListed(UI.page) then fail(scenario, "left on " .. tostring(UI.page)) end
 		if UI.page == "general" then fail(scenario, "thrown onto Home, with pages beside it") end
-	end)
+	end, true)
 end
 
 do
@@ -209,8 +226,18 @@ do
 		-- A profile shared with a mage.
 		ns.db.profile.filters.quietInTowns = true
 		if UI.PageState("quiet") ~= ns.L["Never"] then fail(scenario, "When I hold back says " .. tostring(UI.PageState("quiet"))) end
-		for _, id in ipairs({ "when", "people" }) do
-			if UI.PageState(id) ~= nil then fail(scenario, id .. " says " .. tostring(UI.PageState(id))) end
-		end
-	end)
+		-- There without My Buffs, and names nobody.
+		if not listed(UI, "people") then fail(scenario, "SKIPPED -- People is not in the menu") end
+		if UI.PageState("people") ~= nil then fail(scenario, "people says " .. tostring(UI.PageState("people"))) end
+	end, true)
+end
+
+do
+	local scenario = P .. "Buffs I give names no pick for a class with nothing to give"
+	local function check(ns, UI)
+		if listed(UI, "who") and UI.PageState("who") ~= nil then fail(scenario, ns.caps.class .. "'s says " .. tostring(UI.PageState("who"))) end
+	end
+	-- A shaman's page holds resurrection and cures, a hunter's without My Buffs the retries.
+	with(scenario, "SHAMAN", {}, check)
+	with(scenario, "HUNTER", {}, check, true)
 end

@@ -489,6 +489,7 @@ ns.WindowLayout = {
 		end,
 		appearance = function() return (ns.Looks.Card(ns.db.profile.prompt.style)) end,
 		click = "general.quickVoice",
+		profiles = function() return ns.db.GetCurrentProfile and ns.db:GetCurrentProfile() or nil end,
 		combat = function()
 			local on = ns.OptionsPage.CardsOn()
 			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick a card below"]
@@ -684,6 +685,10 @@ ns.WindowLayout = {
 		who = {
 			title = L["Buffs I give"],
 			blurb = L["Which buff you give, in what order, and when to give it again."],
+			blurbNow = function()
+				return ns.OptionsPage.HasClassBuffs() and L["Which buff you give, in what order, and when to give it again."]
+					or L["What your class does for others beyond buffs, and how often Manners tries again."]
+			end,
 			icon = ICONS.who,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
@@ -750,6 +755,11 @@ ns.WindowLayout = {
 		people = {
 			title = L["People"],
 			blurb = L["Who you buff, how you return a favour, and who is left alone."],
+			-- Without My Buffs a class with nothing for others has what a right-click does here.
+			blurbNow = function()
+				return ns.OptionsPage.HasClassBuffs() and L["Who you buff, how you return a favour, and who is left alone."]
+					or L["How long a right-click keeps something off the prompt."]
+			end,
 			icon = ICONS.people,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
@@ -818,7 +828,7 @@ ns.WindowLayout = {
 					-- Out in the world none of them.
 					"who.restingOnly",
 				} },
-				-- Who is left alone: by name, by kind, then for a while.
+				-- Who is left alone: by name, for a while, then by kind.
 				{ key = "people.never", title = L["Never buff these people"], items = {
 					-- One list with a remove button per name, built from five
 					-- model entries (Widgets.lua).
@@ -827,7 +837,17 @@ ns.WindowLayout = {
 					} },
 					"who.neverPaste",
 				} },
-				{ key = "people.skip", title = L["Players to skip"], items = {
+				-- How long a right-click leaves someone alone (it was a fold on When
+				-- to offer). Your own buffs' two are here for Combat alone, whose cure
+				-- for yourself a right-click skips too: My Buffs takes them to its own
+				-- page (Modules/MyBuffs/Layout.lua).
+				{ key = "people.rightClick", title = L["After a right-click"], items = {
+					"advanced.skipSeconds",
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
+				} },
+				-- By kind: a longer list, shut on the page and open in its part.
+				{ key = "people.skip", title = L["Players to skip"], fold = true, items = {
 					"who.skipPvP",
 					-- Who that switch holds back right now, under it.
 					{ "diagnostics.pvpDiag", indent = true },
@@ -840,15 +860,6 @@ ns.WindowLayout = {
 					"who.requireInRange",
 					"who.minLevel",
 					"who.minLevelNote",
-				} },
-				-- How long a right-click leaves someone alone (it was a fold on When
-				-- to offer). Your own buffs' two are here for Combat alone, whose cure
-				-- for yourself a right-click skips too: My Buffs takes them to its own
-				-- page (Modules/MyBuffs/Layout.lua).
-				{ key = "people.rightClick", title = L["After a right-click"], items = {
-					"advanced.skipSeconds",
-					"advanced.ownSkipMinutes",
-					"advanced.ownSkipChoices",
 				} },
 				-- The fine print of People who buff me: what counts as a favour, how long it is kept.
 				{ key = "people.favours", title = L["Returning favours"], under = "who.owed", fold = true, items = {
@@ -1965,8 +1976,8 @@ ns.WindowLayout = {
 		["who.askHeader"] = true,
 		["when.battleHeader"] = true,
 		-- The two halves of the page these stood on have the line of the page they went to,
-		-- and the title there says what this heading and this pointer did.
-		["when.rightNow"] = true, ["when.buffedHeader"] = true, ["who.topUpHint"] = true,
+		-- and the title there says what this heading did.
+		["when.rightNow"] = true, ["when.buffedHeader"] = true,
 		-- Its string is the Who to skip page's title.
 		["who.skipHeader"] = true,
 		-- "Icon and waiting list": the window gives the icon's fold and the

@@ -4,8 +4,8 @@ S = "runscenarios.py"
 N = "menu-overhaul: "
 
 mutate("Options/Window/Layout.lua",
-       'pages = { "people", "who", "when", "quiet" } }',
-       'pages = { "people", "who", "when" } }',
+       'pages = { "people", "who", "quiet" } }',
+       'pages = { "people", "who" } }',
        'menu-overhaul: a page of Buffing falls among the extras',
        expect='menu-overhaul: sidebar categories group pages by task', script=S)
 

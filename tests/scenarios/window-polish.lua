@@ -179,7 +179,7 @@ do
 		-- Typing not yet settled when the page is chosen: the search waiting on
 		-- it does not open the results over the new page afterwards.
 		Mock.type(box, "whisper")
-		press(UI.side.buttons.when)
+		press(UI.side.buttons.people)
 		Mock.runTimers(0.3)
 		if shown(results) then fail(scenario, "a search still waiting opened over the page chosen") end
 	end)

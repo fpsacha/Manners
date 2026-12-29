@@ -1,5 +1,5 @@
--- The options menu's task-based hierarchy: Home, Buffing, The prompt, Optional
--- modules, and Profiles and Diagnostics fixed at the foot. Each module has its
+-- The options menu's task-based hierarchy: Home, Buffing, Myself, The prompt, Words,
+-- Fight and Extras, and Profiles and Help fixed at the foot. Each module has its
 -- page in the sidebar, loaded or not, leading with its own switch, and the
 -- short view still exposes the switches with their explanations.
 
@@ -25,18 +25,23 @@ do
 			for _, id in ipairs(group) do ids[#ids + 1] = id end
 		end
 		local got = table.concat(ids, " ")
-		local want = "general who people when quiet click appearance extras self combat services pet achievements profiles diagnostics"
+		local want = "general who people quiet click appearance extras self combat services pet achievements profiles diagnostics"
 		if got ~= want then fail(scenario, "the sidebar reads " .. got) end
-		-- The rail: six sections and Help at the foot, every page in one of them.
-		local rail, foot = {}, nil
+		-- The rail: seven sections, Profiles and Help at the foot, every page in one of them.
+		local rail, foot = {}, {}
 		for _, sec in ipairs(ns.WindowLayout.rail) do
 			rail[#rail + 1] = sec.title .. ": " .. table.concat(ns.WindowUI.SectionPages(sec), " ")
-			if sec.foot then foot = sec.key end
+			if sec.foot then foot[#foot + 1] = sec.key end
 		end
-		local expected = "Home: general / Buffing: people who when quiet / Myself: self / The prompt: appearance click / Fight: combat"
-			.. " / Extras: extras services pet achievements / Help: diagnostics profiles"
+		local expected = "Home: general / Buffing: people who quiet / Myself: self pet / The prompt: appearance / Words: click / Fight: combat"
+			.. " / Extras: extras services achievements / Profiles: profiles / Help: diagnostics"
 		if table.concat(rail, " / ") ~= expected then fail(scenario, "the rail reads " .. table.concat(rail, " / ")) end
-		if foot ~= "help" then fail(scenario, "Help is not the section at the foot: " .. tostring(foot)) end
+		if table.concat(foot, " ") ~= "profiles help" then fail(scenario, "at the foot are " .. table.concat(foot, " ")) end
+	end
+	-- Only a hunter's pet is under Myself; anybody else's companion is an extra.
+	ns = session(scenario, "MAGE")
+	if ns and ns.WindowUI.SectionOf("pet").key ~= "extras" then
+		fail(scenario, "a mage's companion is under " .. tostring(ns.WindowUI.SectionOf("pet").key))
 	end
 end
 
@@ -124,7 +129,8 @@ do
 	if ns then
 		local UI = ns.WindowUI
 		ns.SetMenuView("full")
-		for page, title in pairs({ who = "Buffing", self = "Myself", click = "The prompt", combat = "Fight", pet = "Extras", profiles = "Help" }) do
+		for page, title in pairs({ who = "Buffing", self = "Myself", appearance = "The prompt", click = "Words", combat = "Fight", pet = "Extras",
+			profiles = "Profiles", diagnostics = "Help" }) do
 			ns.OpenOptions(page)
 			if not (UI.side.frame:IsShown() and UI.side.title:GetText() == title) then
 				fail(scenario, ("on %s the list is headed %s, not %s"):format(page, tostring(UI.side.title:GetText()), title))

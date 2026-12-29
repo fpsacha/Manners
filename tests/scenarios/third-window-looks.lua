@@ -229,7 +229,7 @@ end
 do
 	local scenario = P .. "every control ends at the right edge of its row, one line high, and the fields of a column start together"
 	local seen = {}
-	for _, case in ipairs({ { "PALADIN", "who" }, { "MAGE", "when" }, { "MAGE", "general" }, { "HUNTER", "pet" },
+	for _, case in ipairs({ { "PALADIN", "who" }, { "MAGE", "who" }, { "MAGE", "people" }, { "MAGE", "general" }, { "HUNTER", "pet" },
 		{ "HUNTER", "combat", "combat.start" }, { "PALADIN", "profiles" }, { "MAGE", "appearance", "appearance.colour" },
 		{ "MAGE", "appearance", "appearance.where" } }) do
 		with(scenario, { class = case[1], page = case[2], before = function(ns)
@@ -299,9 +299,8 @@ end
 
 do
 	local scenario = P .. "words too long for one line stand over their control, whole"
-	with(scenario, { page = "when" }, function(_, UI, W)
-		local row = UI.RowFor("when.skipSeconds") or UI.RowFor("advanced.owedMinutes")
-		rows(UI, function(e) if e.kind == "range" and not row then row = e.row end end)
+	with(scenario, { page = "people" }, function(_, UI, W)
+		local row = UI.RowShown("advanced.skipSeconds") and UI.RowFor("advanced.skipSeconds")
 		if not row then fail(scenario, "SKIPPED -- no slider on the page") return end
 		if row.low:IsShown() then fail(scenario, "on one line the words for the rail's ends are drawn") end
 		row:Layout(220)

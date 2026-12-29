@@ -1,8 +1,8 @@
 -- The Diagnostics page (Options/Window/WidgetsDiag.lua, Options/Diagnostics.lua's
--- Page.DiagState, Layout.lua's diagnostics page): a hero over four tabs. The
--- hero says whether Manners is working (a lamp, a headline, the five things a
+-- Page.DiagState, Layout.lua's diagnostics page): four parts, a hero over the
+-- first. The hero says whether Manners is working (a lamp, a headline, the five things a
 -- prompt needs with the one that stops it lit, one fix) and gives the two
--- steps to a bug report; the tabs are What Manners sees (the client, a table
+-- steps to a bug report; the tabs are Check-up (the client, a table
 -- of every buff, how far a passer-by can be), Errors, The report (Full
 -- check-up or Short summary over one box) and Tools.
 --
@@ -56,11 +56,11 @@ end
 
 -- ------------------------------------------------------------------ the tabs
 do
-	local scenario = P .. "four tabs in the mock-up's order, the hero over every one"
+	local scenario = P .. "four tabs in the mock-up's order, the hero over every one" -- over the first, Check-up, since
 	with(scenario, "MAGE", function(ns, UI, hero)
 		local page = ns.WindowLayout.pages.diagnostics
 		if page.noAll ~= true then fail(scenario, "Diagnostics has an All tab") end
-		local want = { ns.L["What Manners sees"], ns.L["Errors"], ns.L["The report"], ns.L["Tools"] }
+		local want = { ns.L["Check-up"], ns.L["Errors"], ns.L["The report"], ns.L["Tools"] }
 		local shown = UI.SubsShown("diagnostics")
 		if #shown ~= 4 then
 			fail(scenario, "Diagnostics has " .. #shown .. " tabs")
@@ -69,15 +69,21 @@ do
 		for i, sub in ipairs(shown) do
 			if UI.SubLabel(sub) ~= want[i] then fail(scenario, "tab " .. i .. " is " .. tostring(UI.SubLabel(sub))) end
 			UI.ShowSub("diagnostics", sub.key)
-			if not UI.RowShown("diagnostics.holdDiag") then fail(scenario, "the hero is not over tab " .. i) end
-			if not UI.RowShown("diagnostics.reportBug") then fail(scenario, "tab " .. i .. " has no bug button") end
+			-- The first part's own: the others do not repeat it.
+			if UI.RowShown("diagnostics.holdDiag") ~= (i == 1) then
+				fail(scenario, "the hero is " .. (i == 1 and "not over tab " or "over tab ") .. i)
+			end
+			if UI.RowShown("diagnostics.reportBug") ~= (i == 1) then
+				fail(scenario, "tab " .. i .. (i == 1 and " has no bug button" or " has the bug button"))
+			end
 		end
 		-- Where each old control went.
 		local tabOf = {
+			["diagnostics.holdDiag"] = 1, ["diagnostics.reportBug"] = 1, ["diagnostics.markNow"] = 1, ["diagnostics.markKey"] = 1,
 			["diagnostics.facts"] = 1, ["diagnostics.diag"] = 1, ["diagnostics.leadDiag"] = 1, ["diagnostics.proximityDiag"] = 1,
 			["diagnostics.errorList"] = 2, ["diagnostics.noErrors"] = 2, ["diagnostics.allErrors"] = 2,
 			["diagnostics.fullReport"] = 3, ["diagnostics.copyReport"] = 3, ["diagnostics.report"] = 3, ["diagnostics.reportHint"] = 3,
-			["diagnostics.launchCheck"] = 4, ["diagnostics.selftest"] = 4, ["diagnostics.debugClicks"] = 4,
+			["general.setupHelp"] = 4, ["diagnostics.launchCheck"] = 4, ["diagnostics.selftest"] = 4, ["diagnostics.debugClicks"] = 4,
 		}
 		for path, n in pairs(tabOf) do
 			local w = UI.Where(path)

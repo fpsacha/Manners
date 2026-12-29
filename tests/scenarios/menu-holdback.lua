@@ -1,5 +1,5 @@
 -- When I hold back, Words and emotes and My own buffs as their place rules were
--- shared out: four short cards with no row of sub-divisions, the target and
+-- shared out: three short cards with no row of sub-divisions, the target and
 -- focus switch under them only while it has something to widen, a fight's
 -- own switch drawn here too, the thanks while grouped as one choice over the two old
 -- settings, asking open to every class, and the reminders' places with the
@@ -59,7 +59,7 @@ do
 	with(scenario, "MAGE", "quiet", function(ns, UI)
 		local order = {}
 		for _, sec in ipairs(UI.Model("quiet").sections) do order[#order + 1] = sec.key end
-		local want = "quiet.now quiet.towns quiet.instances quiet.after quiet.busy quiet.mana"
+		local want = "quiet.now quiet.towns quiet.busy quiet.mana"
 		if table.concat(order, " ") ~= want then fail(scenario, "the sections are " .. table.concat(order, " ")) end
 		if UI.subbar.frame:IsShown() then fail(scenario, "the page has a row of sub-divisions") end
 		for _, path in ipairs({ "when.rightNowPlaces", "who.quietInTowns", "who.quietInInstances", "when.battleTeam",
@@ -72,6 +72,8 @@ do
 		if team.sec ~= dungeon.sec or team.e.x ~= dungeon.e.x then
 			fail(scenario, "the battleground switch does not stand level with the dungeon one")
 		end
+		-- And the target and focus switch, for all the places, ends their card.
+		if UI.Where("who.quietTargets").sec ~= dungeon.sec then fail(scenario, "the target and focus switch is not with the places") end
 		-- What holds everybody back is the strip's to say, once.
 		rawset(_G, "IsResting", function() return true end)
 		ns.db.profile.filters.quietInTowns = true
@@ -186,9 +188,18 @@ do
 	local scenario = "menu-holdback: a rogue has asking and the thanks, and nothing of Buffs I give"
 	with(scenario, "ROGUE", "click", function(ns, UI)
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- this rogue has a prompt") return end
-		if UI.PageVisible("who") then fail(scenario, "Buffs I give is in a rogue's sidebar") end
-		for _, id in ipairs({ "people", "when", "quiet" }) do
+		for _, id in ipairs({ "who", "people" }) do
+			if UI.PageVisible(id) then fail(scenario, id .. " is in a rogue's sidebar") end
+		end
+		for _, id in ipairs({ "self", "quiet" }) do
 			if not UI.PageVisible(id) then fail(scenario, id .. " is not in a rogue's sidebar") end
+		end
+		-- What those pages had for him is on My own buffs.
+		for path, key in pairs({ ["when.whenBuffed"] = "self.when", ["when.refreshUnder"] = "self.when", ["when.refreshRaid"] = "self.when",
+			["when.alwaysNote"] = "self.when", ["advanced.skipSeconds"] = "self.when",
+			["advanced.retryCooldown"] = "self.timing", ["advanced.scanInterval"] = "self.timing" }) do
+			local at = UI.Where(path)
+			if not (at and at.sec.key == key) then fail(scenario, path .. " is in " .. tostring(at and at.sec.key) .. ", not " .. key) end
 		end
 		ns.db.profile.prompt.thankEmote = true
 		ns.RefreshOptionsDisplay()

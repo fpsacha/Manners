@@ -10,7 +10,7 @@
 --     line, a reason, timings and a place like anybody's, while Look sent him
 --     there. It follows the prompt now; what is about other people inside it
 --     does not show for him. Advanced is no longer a page: the options window
---     draws its timings on When to offer and its wording on Look, which point
+--     draws its timings on My own buffs and its wording on Look, which point
 --     at nothing, and a rogue has no Look page at all.
 --   * A paste reset "Tell me in chat", which the Profiles tab promises a paste
 --     keeps. It is kept, and a 1.4.0 string that carries it is read without
@@ -257,14 +257,14 @@ end
 -- ------------------------------------------------------------------ Advanced
 -- A hunter with his aspects learned has a prompt and so the Advanced knobs:
 -- the wording of his own line, the timings and the exact place are his, drawn
--- on When to offer (Timing) and Look (Exact position, Prompt wording). The
+-- on My own buffs (Timing and retries) and Look (Exact position, Prompt wording). The
 -- favours, the other people's reason lines and handing a target back are not.
 -- A rogue has no prompt, no Look page, and nothing points him anywhere.
 local HUNTER_SHOWN = { "reasonSelf", "retryCooldown", "scanInterval", "x", "y", "format",
 	"reasonRefresh", "timingHeader", "exactPosHeader", "wordingHeader" }
 -- Where the window draws the hunter's, page by page.
 local HUNTER_PLACED = {
-	["advanced.retryCooldown"] = "when", ["advanced.scanInterval"] = "when",
+	["advanced.retryCooldown"] = "self", ["advanced.scanInterval"] = "self",
 	["advanced.x"] = "appearance", ["advanced.y"] = "appearance",
 	["advanced.format"] = "appearance", ["advanced.reasonSelf"] = "appearance",
 	["advanced.reasonRefresh"] = "appearance",
@@ -296,12 +296,18 @@ do
 				fail(scenario, "the " .. pageId .. " page is hidden from a hunter, whose knobs it draws")
 			end
 		end
-		-- The footer's reset, with When to offer open: his timings go back.
+		-- The footer's reset, with My own buffs open: his timings go back.
 		local realTab = ns.OptionsTab
-		ns.OptionsTab = function() return "when" end
+		ns.OptionsTab = function() return "self" end
 		local resetShown = shown(adv.args.resetAdvanced)
+		local timing, defaults = ns.db.profile.timing, ns.defaults.profile.timing
+		timing.retryCooldown, timing.scanInterval = defaults.retryCooldown + 1, defaults.scanInterval + 1
+		adv.args.resetAdvanced.func({ "resetAdvanced" })
 		ns.OptionsTab = realTab
-		if not resetShown then fail(scenario, "resetAdvanced is hidden from a hunter on When to offer") end
+		if not resetShown then fail(scenario, "resetAdvanced is hidden from a hunter on My own buffs") end
+		if timing.retryCooldown ~= defaults.retryCooldown or timing.scanInterval ~= defaults.scanInterval then
+			fail(scenario, "the reset on My own buffs leaves a hunter's timings")
+		end
 		if ns.WindowLayout then
 			for path, pageId in pairs(HUNTER_PLACED) do
 				if H.placedOn(ns, path) ~= pageId then

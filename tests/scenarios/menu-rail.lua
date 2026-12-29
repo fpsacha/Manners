@@ -102,25 +102,35 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		local p = ns.db.profile
 		p.sources.owed, p.sources.group, p.sources.strangers = true, true, true
-		p.filters.whenBuffed = "skip"
 		ns.OpenOptions("who")
 		local function says(id) return UI.side.buttons[id].sub:IsShown() and UI.side.buttons[id].sub:GetText() or nil end
 		local function want(id, text)
 			if says(id) ~= text then fail(scenario, ("%s says %s, not %s"):format(id, tostring(says(id)), text)) end
 		end
 		want("people", "Everyone near me")
-		want("when", "Once it has run out")
 		want("quiet", "Never")
-		p.sources.strangers, p.filters.whenBuffed, p.filters.quietInTowns, p.filters.quietInInstances = false, "refresh", true, true
+		p.sources.strangers, p.filters.quietInTowns, p.filters.quietInInstances = false, true, true
 		UI.Refresh()
 		want("people", "Buffed me, My group")
-		want("when", "Before it runs out")
 		want("quiet", "Rules on: 2")
 		p.sources.owed, p.sources.group = false, false
 		UI.Refresh()
 		want("people", "Nobody")
+		-- A dropdown's page says what is picked, in its own words.
+		local first = UI.PageState("who")
+		local pick
+		for _, choice in ipairs(ns.WindowBind.Values(UI.Item("who.choice"))) do
+			if choice[1] ~= ns.WindowBind.Value(UI.Item("who.choice")) then pick = choice[1] end
+		end
+		if first == nil or pick == nil then fail(scenario, "SKIPPED -- Buffs I give says nothing, or has one choice") return end
+		want("who", first)
+		p.buff.choice = pick
+		UI.Refresh()
+		if says("who") == first or says("who") == nil then fail(scenario, "another buff picked, Buffs I give still says " .. tostring(says("who"))) end
 		-- A choice's words in brackets are for its own page.
-		if (UI.PageState("who") or ""):find("(", 1, true) then fail(scenario, "Buffs I give says " .. UI.PageState("who")) end
+		for _, text in ipairs({ first, says("who") }) do
+			if text:find("(", 1, true) then fail(scenario, "Buffs I give says " .. text) end
+		end
 	end)
 end
 
@@ -150,8 +160,14 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("extras")
 		local row = UI.Model("extras").sections[1].entries[1].row
-		local card = row.cards[2]
-		if card.line:GetText() ~= "Moments with your companion." then fail(scenario, "Pets says " .. tostring(card.line:GetText())) end
+		local card, plain
+		for _, c in ipairs(row.cards) do
+			if c.page == "pet" then card = c elseif c.page == "achievements" then plain = c end
+		end
+		if not (card and plain) then fail(scenario, "Extras has no card for the companion or the achievements") return end
+		-- On, how it is set; without a setting to name, what it is.
+		if card.line:GetText() ~= "Nothing picked yet" then fail(scenario, "Pets says " .. tostring(card.line:GetText())) end
+		if plain.line:GetText() ~= "Small goals for good manners." then fail(scenario, "Achievements says " .. tostring(plain.line:GetText())) end
 		card:GetScript("OnClick")(card)
 		UI.Refresh()
 		if not _G.MannersAPI:ModulePending("pets") then fail(scenario, "the card asked for no change") return end

@@ -164,7 +164,7 @@ mutate("Options/Advanced.lua",
 
 # The two rows left on People with My Buffs loaded: placed twice.
 mutate("Modules/MyBuffs/Layout.lua",
-       "\t\t\tif mine[section.items[i]] then table.remove(section.items, i) end\n",
+       "\t\t\t\tif mine[type(item) == \"table\" and item[1] or item] then table.remove(section.items, i) end\n",
        "",
        "menu-home: your own buffs' skip drawn on two pages",
        expect="every control has one place in the options window", script=S)

@@ -9,9 +9,9 @@ local RefTo = Page.RefTo
 
 -- When to offer, and when the prompt holds back. The favour, timing and
 -- targeting controls are defined in Advanced.lua; the options window draws
--- them on this page, under these sections (Options/Window/Layout.lua).
--- What When they already have my buff can say, for its own box and for the line
--- on Buffs I give that names the choice (Who.lua, topUpHint).
+-- all of it on People, Buffs I give and When I hold back (Options/Window/Layout.lua);
+-- only the fallback dialog has this as a page.
+-- What When they already have my buff can say.
 function Page.WhenBuffedChoices()
 	return {
 		skip = L["Skip them (default)"],

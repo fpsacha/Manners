@@ -365,9 +365,9 @@ end
 -- ------------------------------------------------------------ panels and columns
 do
 	local scenario = "window-style: a fold stands on a panel from its row to under its last row"
-	with(scenario, { page = "when" }, function(ns, UI)
+	with(scenario, { page = "who" }, function(ns, UI)
 		local seen = 0
-		for _, sec in ipairs(UI.Model("when").sections) do
+		for _, sec in ipairs(UI.Model("who").sections) do
 			if sec.fold and sec.visible and sec.button and sec.button:IsShown() then
 				seen = seen + 1
 				local card = sec.card
@@ -378,14 +378,14 @@ do
 				end
 			end
 		end
-		if seen == 0 then fail(scenario, "SKIPPED -- no fold drawn on Favours and top-ups") end
+		if seen == 0 then fail(scenario, "SKIPPED -- no fold drawn on Buffs I give") end
 	end)
 end
 
 do
 	local scenario = "window-style: the dropdowns of one section share a width, so their left edges line up"
 	local pairsSeen = 0
-	for _, page in ipairs({ "who", "people", "when", "quiet", "click", "appearance", "self", "combat", "services", "pet" }) do
+	for _, page in ipairs({ "who", "people", "quiet", "click", "appearance", "self", "combat", "services", "pet" }) do
 		with(scenario, { page = page }, function(ns, UI)
 			local m = UI.Model(page)
 			if not m then return end

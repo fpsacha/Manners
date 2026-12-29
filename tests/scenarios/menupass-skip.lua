@@ -1,7 +1,7 @@
--- How long a right-click skips is on People, under After a right-click, and for
--- your own buffs on My own buffs, with the reminders; the two boxes read seconds and minutes ("12 s", "5 min", "1 h 30 min")
+-- How long a right-click skips is on People, under After a right-click (on My own
+-- buffs for a class with nothing for others), and for your own buffs on My own buffs, with the reminders; the two boxes read seconds and minutes ("12 s", "5 min", "1 h 30 min")
 -- and take a typed unit ("5m", "1h"). Each page's reset puts its own back,
--- People's with a rescan; Top-ups and favours' leaves them.
+-- People's with a rescan; Buffs I give's leaves them.
 --
 -- Called by scenarios.lua with the addon directory and its helpers.
 
@@ -45,12 +45,15 @@ local function type_(row, text)
 end
 
 -- ------------------------------------------------------------------ 1
-local scenario = "menupass-skip: the right-click lengths lead Who to skip, open"
+local scenario = "menupass-skip: the right-click lengths follow Players to skip, open"
 for _, class in ipairs({ "MAGE", "HUNTER" }) do
-	with(scenario, class, "people", function(ns, UI)
+	-- A hunter buffs nobody else: his is with the reminders it quiets.
+	local home, section = "people", "people.rightClick"
+	if class == "HUNTER" then home, section = "self", "self.when" end
+	with(scenario, class, home, function(ns, UI)
 		local layout = ns.WindowLayout
 		local spot = {}
-		for i, sec in ipairs(layout.pages.people.sections) do
+		for i, sec in ipairs(layout.pages[home].sections) do
 			for _, item in ipairs(sec.items or {}) do
 				local path = type(item) == "table" and item[1] or item
 				spot[path] = { index = i, sec = sec }
@@ -60,17 +63,17 @@ for _, class in ipairs({ "MAGE", "HUNTER" }) do
 		for _, path in ipairs({ "advanced.skipSeconds" }) do
 			local at = spot[path]
 			if not at then
-				fail(scenario, class .. ": " .. path .. " is not on Who to skip")
+				fail(scenario, class .. ": " .. path .. " is not on " .. home)
 			else
-				if at.sec.key ~= "people.rightClick" then fail(scenario, class .. ": " .. path .. " is in " .. tostring(at.sec.key)) end
+				if at.sec.key ~= section then fail(scenario, class .. ": " .. path .. " is in " .. tostring(at.sec.key)) end
 				if at.sec.fold then fail(scenario, class .. ": " .. path .. " is in a fold") end
-				if not (spot["people.skip"] and at.index < spot["people.skip"].index) then
-					fail(scenario, class .. ": After a right-click does not come before Players to skip")
+				if home == "people" and not (spot["people.skip"] and at.index == spot["people.skip"].index - 1) then
+					fail(scenario, class .. ": After a right-click does not come right before Players to skip")
 				end
 			end
 			-- 1.12.1: the Simple view keeps only the essentials; the lengths are in the full view.
-			if UI.PageOf(path) ~= "people" then fail(scenario, class .. ": " .. path .. " is on the page " .. tostring(UI.PageOf(path))) end
-			if not UI.RowShown(path) then fail(scenario, class .. ": " .. path .. " is not drawn on Who to skip") end
+			if UI.PageOf(path) ~= home then fail(scenario, class .. ": " .. path .. " is on the page " .. tostring(UI.PageOf(path))) end
+			if not UI.RowShown(path) then fail(scenario, class .. ": " .. path .. " is not drawn on " .. home) end
 		end
 		-- My own buffs' own length, and the choices after it, are with the
 		-- reminders they quiet.
@@ -170,7 +173,7 @@ with(scenario, "MAGE", "who", function(ns, UI)
 end)
 
 -- ------------------------------------------------------------------ 5
-scenario = "menupass-skip: Who to skip's reset puts the lengths back and rescans, When to offer's leaves them"
+scenario = "menupass-skip: Who to skip's reset puts the lengths back and rescans, Buffs I give's leaves them"
 with(scenario, "MAGE", "people", function(ns, UI)
 	local Page = ns.OptionsPage
 	local timing, defaults = ns.db.profile.timing, ns.defaults.profile.timing
@@ -182,9 +185,14 @@ with(scenario, "MAGE", "people", function(ns, UI)
 		if not ok or answer ~= true then fail(scenario, pageId .. " reset did not run: " .. tostring(answer)) end
 	end
 	timing.skipSeconds, timing.ownSkipMinutes = 600, 45
-	press("when")
+	timing.scanInterval = 1.5
+	press("who")
+	-- How often Manners looks is on that page: the scanner is started again at the default.
+	if timing.scanInterval ~= defaults.scanInterval then fail(scenario, "Buffs I give's reset left scanInterval at " .. tostring(timing.scanInterval)) end
+	if scans == 0 then fail(scenario, "Buffs I give's reset put the scan interval back and left the scanner at the old one") end
+	scans = 0
 	if timing.skipSeconds ~= 600 or timing.ownSkipMinutes ~= 45 then
-		fail(scenario, "When to offer's reset put the right-click lengths back")
+		fail(scenario, "Buffs I give's reset put the right-click lengths back")
 	end
 	press("people")
 	ns.addon.StartScanner = real

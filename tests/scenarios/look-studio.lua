@@ -72,7 +72,7 @@ local TABS = {
 		"appearance.peekOnChange", "appearance.classicArtNote", "appearance.style" } },
 	{ "appearance.colour", "Colour", { "appearance.accentByReason", "appearance.reasonPalette", "appearance.accentMode",
 		"appearance.accentColor", "appearance.accentDead", "appearance.bgColor", "appearance.legend" } },
-	{ "appearance.text", "Text and words", { "appearance.font", "appearance.fontSize", "appearance.fontColor",
+	{ "appearance.text", "Text on the prompt", { "appearance.font", "appearance.fontSize", "appearance.fontColor",
 		"appearance.classColor", "appearance.textShadow", "appearance.showSub", "appearance.showGuild",
 		"advanced.formatHelp", "advanced.format", "advanced.reasonOwed", "advanced.reasonTarget",
 		"advanced.reasonGroup", "advanced.reasonNearby", "advanced.reasonAsked", "advanced.reasonSelf",
@@ -118,9 +118,24 @@ end
 
 -- ------------------------------------------------------------------ the stage
 do
-	local scenario = P .. "the stage is pinned over the tabs, on Prompt look alone"
+	local scenario = P .. "the stage is pinned over the page and its parts are in the short list, on Prompt look alone"
 	with(scenario, "MAGE", function(ns, UI, stage)
 		if not stage:IsShown() then fail(scenario, "the stage is not shown on Look") end
+		-- The page is its section's only one: the list names its parts, and the bar holds
+		-- the stage alone.
+		local rows = 0
+		for _, b in ipairs(UI.side.subs) do if b:IsShown() and b.page == "appearance" then rows = rows + 1 end end
+		if rows ~= #TABS then fail(scenario, ("%d parts in the short list, not %d"):format(rows, #TABS)) end
+		for _, c in ipairs(UI.subbar.chips) do
+			if c:IsShown() then fail(scenario, "a tab over the page as well: " .. text(c.label)) end
+		end
+		if UI.subbar.height ~= stage:GetHeight() then fail(scenario, "the bar is not the stage's own height") end
+		if UI.subbar.split:IsShown() then fail(scenario, "a hairline with no tabs") end
+		if UI.view.top < UI.HEADER + UI.subbar.height then fail(scenario, "the page starts over the stage") end
+		-- Beside another page in the section the parts would be tabs, under the stage.
+		local real = UI.SubsInList
+		UI.SubsInList = function(id) return id ~= "appearance" and real(id) end
+		ns.RefreshOptionsDisplay()
 		local first = UI.subbar.chips[1]
 		local at = first and first.points and first.points[1]
 		if not (at and -at[5] >= stage:GetHeight()) then fail(scenario, "the first tab is not under the stage") end
@@ -139,6 +154,8 @@ do
 		for _, c in ipairs(UI.subbar.chips) do
 			if c == split then fail(scenario, "the hairline is one of the tabs") end
 		end
+		UI.SubsInList = real
+		ns.RefreshOptionsDisplay()
 		-- Pinned: the page scrolls inside the room under the bar.
 		if UI.view.top < UI.HEADER + UI.subbar.height then fail(scenario, "the page starts over the stage") end
 		ns.OpenOptions("who", true)
@@ -482,7 +499,7 @@ do
 	with(scenario, "MAGE", function(ns, UI, stage)
 		UI.ShowSub("appearance", "appearance.text")
 		local row = UI.RowFor("appearance.font")
-		if not (row and row.field) then fail(scenario, "no Font list on Text and words") return end
+		if not (row and row.field) then fail(scenario, "no Font list on Text on the prompt") return end
 		local saved = rawget(_G, "MenuUtil")
 		MenuUtil = nil
 		local fn = row.field:GetScript("OnClick")

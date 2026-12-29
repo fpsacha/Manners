@@ -21,24 +21,30 @@ mutate("Options/Shared.lua",
 
 # Who to buff's dot blind to a pin nobody learned.
 mutate("Options/Shared.lua",
-       "return PinUnlearned() or NothingCastable()\n",
-       "return NothingCastable()\n",
+       "return PinUnlearned() or NothingCastable() or F()",
+       "return NothingCastable() or F()",
        "model: Who to buff's dot ignores the pin",
        expect="a pinned spell not learned offers nobody, and Who to buff has no red dot", script=S)
 
 # ...and to Automatic with nothing it can cast.
 mutate("Options/Shared.lua",
-       "return PinUnlearned() or NothingCastable()\n",
-       "return PinUnlearned()\n",
+       "return PinUnlearned() or NothingCastable() or F()",
+       "return PinUnlearned() or F()",
        "model: Who to buff's dot ignores nothing castable",
        expect="nothing can be cast and Who to buff has no red dot", script=S)
 
 # When to offer's dot for a character with nobody to offer to.
 mutate("Options/Shared.lua",
-       "\t\treturn HasClassBuffs() and F().whenBuffed == \"always\"\n",
-       "\t\treturn F().whenBuffed == \"always\"\n",
+       "\t\tif not HasClassBuffs() then return false end\n\t\treturn PinUnlearned() or",
+       "\t\treturn PinUnlearned() or",
        "model: Always offer dot without class buffs",
        expect="a character with nothing for anybody gets the Always offer dot", script=S)
+
+mutate("Options/Shared.lua",
+       "NothingCastable() or F().whenBuffed == \"always\"\n",
+       "NothingCastable()\n",
+       "model: no dot for Always offer on Buffs I give",
+       expect="Always offer is chosen and Buffs I give has no red dot", script=S)
 
 # Look's dot blind to a dead marker.
 mutate("Options/Shared.lua",

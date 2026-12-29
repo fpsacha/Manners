@@ -33,13 +33,14 @@ local CLASSES = {
 	ROGUE = {},
 }
 
-local function with(scenario, class, locale, body)
+-- `coreOnly`: without the optional modules, My Buffs among them.
+local function with(scenario, class, locale, body, coreOnly)
 	Mock.reset()
 	Mock.class, Mock.locale = class, locale
 	local saved = {}
 	for _, name in ipairs(TOUCHED) do saved[name] = rawget(_G, name) end
 	local ok, err = pcall(function()
-		local ns = load(scenario)
+		local ns = load(scenario, coreOnly)
 		if not ns then return end
 		local spec = CLASSES[class] or {}
 		if spec.buffs or spec.known then
@@ -86,7 +87,7 @@ local function unfold(ns, path)
 	ns.RefreshOptionsDisplay()
 end
 
-local ALL = "general who people when quiet click appearance extras self combat services pet achievements profiles diagnostics"
+local ALL = "general who people quiet click appearance extras self combat services pet achievements profiles diagnostics"
 
 -- ------------------------------------------------------------ class table
 local TABLE = {
@@ -95,7 +96,7 @@ local TABLE = {
 		if UI.Where("who.offer_fortitude") then fail(scenario, "a mage has per-spell switches") end
 		if not UI.RowShown("who.relevantOnly") then fail(scenario, "a mage has no Skip players it does nothing for") end
 		if not UI.RowShown("who.autoNote") then fail(scenario, "a mage is not told what she offers") end
-		for page, path in pairs({ when = "advanced.retryCooldown", general = "advanced.restoreTarget" }) do
+		for page, path in pairs({ who = "advanced.retryCooldown", general = "advanced.restoreTarget" }) do
 			ns.OpenOptions(page)
 			unfold(ns, path)
 			if not UI.RowShown(path) then fail(scenario, path .. " is not on " .. page .. " for a mage") end
@@ -138,13 +139,18 @@ local TABLE = {
 	end },
 	-- A hunter and a rogue have What I say for the /thank alone (Options/Say.lua,
 	-- THANKS_ONLY): somebody buffing them is thanked like anybody.
-	{ "HUNTER", "general people when quiet click appearance extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
-		ns.OpenOptions("people")
-		if UI.RowShown("general.quickWho") or not UI.RowShown("general.quickWhoSummary") then
-			fail(scenario, "a hunter's step 1 is not the own-buff sentence standing in")
+	{ "HUNTER", "general quiet click appearance extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
+		-- Nothing for others: his own switch is asked on My own buffs, never who to buff,
+		-- and what he has of People and Buffs I give is there with it.
+		ns.OpenOptions("self")
+		if UI.RowShown("general.quickWho") or not UI.RowShown("who.self") then
+			fail(scenario, "a hunter's My own buffs does not lead with his own switch")
 		end
-		ns.OpenOptions("when")
-		if UI.RowShown("advanced.reciprocateWindow") then fail(scenario, "a hunter has Favours") end
+		local favours = UI.Where("advanced.reciprocateWindow")
+		if favours and UI.EntryShown(favours.e) then fail(scenario, "a hunter has Favours") end
+		for _, path in ipairs({ "when.refreshUnder", "advanced.skipSeconds" }) do
+			if not UI.RowShown(path) then fail(scenario, "a hunter's My own buffs lacks " .. path) end
+		end
 		local targeting = UI.Where("advanced.restoreTarget")
 		if targeting and UI.EntryShown(targeting.e) then fail(scenario, "a hunter has Hand my target back") end
 		unfold(ns, "advanced.retryCooldown")
@@ -154,7 +160,7 @@ local TABLE = {
 			fail(scenario, "a hunter lacks Home's preview or the header's Snooze")
 		end
 	end },
-	{ "ROGUE", "general people when quiet click appearance extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
+	{ "ROGUE", "general quiet click appearance extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
 		ns.OpenOptions("general")
 		if not UI.RowShown("general.noBuffs") then fail(scenario, "a rogue's Start here does not lead with noBuffs") end
 		if not (UI.RowShown("general.previewStart") and shown(UI.header.snooze)) then fail(scenario, "a rogue lacks the sample or Snooze") end
@@ -197,18 +203,14 @@ do
 	local scenario = "window: a note keeps its section only when it stands in or the section has no controls"
 	with(scenario, "HUNTER", nil, function(ns, UI)
 		ns.OpenOptions("general")
-		-- Start here's lead holds no controls, so its notes keep it; Who to
-		-- skip's PvP lines are attached: a hunter's Who to skip is After a
-		-- right-click alone, and no section is kept by a note.
-		ns.OpenOptions("people")
-		for _, sec in ipairs(UI.Model("people").sections) do
-			if sec.visible and sec.key ~= "people.rightClick" and sec.key ~= "people.sources" then
-				fail(scenario, "a hunter's Who to skip is kept by " .. tostring(sec.key))
-			end
-		end
+		-- Start here's lead holds no controls, so its notes keep it. How long a
+		-- right-click skips is on My own buffs for a hunter, and People, whose PvP
+		-- lines and own-buff sentence are notes, is kept by none of them.
+		if (UI.visiblePages or {}).people ~= nil then fail(scenario, "a hunter's sidebar has People") end
+		ns.OpenOptions("self")
 		local lengths = UI.Where("advanced.skipSeconds")
-		if not (lengths and lengths.sec.visible and lengths.sec.key == "people.rightClick") then
-			fail(scenario, "a hunter's Who to skip does not show After a right-click")
+		if not (lengths and lengths.sec.visible and lengths.sec.key == "self.when") then
+			fail(scenario, "a hunter's My own buffs does not show how long a right-click skips")
 		end
 		ns.OpenOptions("general")
 		local w = UI.Where("general.howItWorks")
@@ -238,6 +240,21 @@ do
 			fail(scenario, "a hunter's What I say does not show Asking for a buff")
 		end
 	end)
+	-- Without My Buffs that slider stays on People, whose PvP lines are attached: the
+	-- page is After a right-click alone, and no section of it is kept by a note.
+	with(scenario, "HUNTER", nil, function(ns, UI)
+		ns.OpenOptions("people")
+		if UI.page ~= "people" then fail(scenario, "without My Buffs a hunter has no People") return end
+		for _, sec in ipairs(UI.Model("people").sections) do
+			if sec.visible and sec.key ~= "people.rightClick" then
+				fail(scenario, "a hunter's People is kept by " .. tostring(sec.key))
+			end
+		end
+		local lengths = UI.Where("advanced.skipSeconds")
+		if not (lengths and lengths.sec.visible and lengths.sec.key == "people.rightClick") then
+			fail(scenario, "a hunter's People does not show After a right-click")
+		end
+	end, true)
 end
 
 -- A page made up for the purpose, so each rule is met head on: an attached
@@ -413,7 +430,7 @@ do
 		end
 		local on = { who = true }
 		Page.Warn = {}
-		for _, id in ipairs({ "general", "who", "when", "appearance", "diagnostics" }) do
+		for _, id in ipairs({ "general", "who", "quiet", "appearance", "diagnostics" }) do
 			Page.Warn[id] = function() return on[id] end
 		end
 		ns.RefreshOptionsDisplay()
@@ -421,7 +438,7 @@ do
 		on.who, on.general = nil, true
 		ns.RefreshOptionsDisplay()
 		if shown(buttons.who.dot) or not shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots did not move with the warnings") end
-		Page.Warn.when = function() error("warning broke", 0) end
+		Page.Warn.quiet = function() error("warning broke", 0) end
 		local ok = pcall(ns.RefreshOptionsDisplay)
 		Page.Warn = real
 		if not ok then fail(scenario, "a warning that throws took the repaint down") end

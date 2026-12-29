@@ -511,8 +511,8 @@ do
 end
 
 -- ----------------------------------------------------------- grouppets 14
--- The switch is on Who to buff, right under My party and raid and a step in,
--- shown only while that one is on (search still finds it), and it writes the
+-- The switch is on People, in the card under My party and raid, after the raid's
+-- groups and the sharing, shown only while that one is on (search still finds it), and it writes the
 -- setting.
 do
 	local scenario = "grouppets: the switch sits under My party and raid, and is hidden with it off"
@@ -550,8 +550,8 @@ do
 		local groupPage, groupSection, groupIndex = H.placedOn(ns, "who.group")
 		if not page then
 			fail(scenario, "the window places it on no page")
-		elseif page ~= groupPage or section.under ~= "who.group" or index ~= 1 then
-			fail(scenario, "the window does not draw it right under My party and raid")
+		elseif page ~= groupPage or section.key ~= "people.group" or section.under ~= "who.group" or index ~= #section.items then
+			fail(scenario, "the window does not draw it last in the card under My party and raid")
 		end
 		local parents = ns.WindowLayout.parents or {}
 		if parents["who.pets"] ~= "who.group" then

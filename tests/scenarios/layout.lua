@@ -92,7 +92,7 @@ local function ExpectedGroups()
 	-- Every optional module has its page in the sidebar, loaded or not: it
 	-- leads with the module's own switch (Layout.lua, ModuleLead).
 	return {
-		{ "general" }, { "who", "people", "when", "quiet" }, { "click", "appearance" },
+		{ "general" }, { "who", "people", "quiet" }, { "click", "appearance" },
 		{ "extras", "self", "combat", "services", "pet", "achievements" }, { "profiles", "diagnostics" },
 	}
 end
