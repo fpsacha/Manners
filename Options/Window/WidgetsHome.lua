@@ -207,7 +207,7 @@ local STEPS = {
 			if e and e.row then W.WaitForKey(e.row) end
 		end, button = L["Set a key"] },
 	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."], shown = Pressed,
-		done = function() return ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
+		done = function() return ns.db.global ~= nil and ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
 	{ name = L["Say thank you"], line = L["A /thank for whoever buffs you, or a line of your own."],
 		done = function() return ns.db.profile.prompt.thankEmote == true or ns.db.profile.prompt.thankWhisper == true or Prof().speech.enabled == true end,
