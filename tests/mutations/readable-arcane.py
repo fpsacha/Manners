@@ -62,7 +62,7 @@ mutate(A, "\t\tself:Whiten(fs)\n", "",
 
 # --- the text in a fight ------------------------------------------------------
 
-mutate(A, "local FIGHT_LEAST = 4.5 / (COMBAT.text * COMBAT.text)\n", "local FIGHT_LEAST = 4.5\n",
+mutate(A, "local FIGHT_LEAST = LEAST / (COMBAT.text * COMBAT.text)\n", "local FIGHT_LEAST = 4.5\n",
        "Arcane's reason line dimmed below 4.5:1 in a fight",
        expect="Arcane's text has a dark ground:", script=S)
 
@@ -70,7 +70,7 @@ mutate(A, "\tif not self.outcome then self:Retint() end\n", "",
        "Arcane's reason line not brought up when a fight starts",
        expect="Arcane's reason line reads as a fight starts: the marker colour's reason line", script=S)
 
-mutate(A, "kit.Legible(o[1], o[2], o[3], self.combat and FIGHT_LEAST or 4.5)",
+mutate(A, "kit.Legible(o[1], o[2], o[3], self.combat and FIGHT_LEAST or LEAST)",
        "kit.Legible(o[1], o[2], o[3], 4.5)",
        "Arcane's verdict dimmed below 4.5:1 in a fight",
        expect="Arcane's verdict reads on its wash:", script=S)

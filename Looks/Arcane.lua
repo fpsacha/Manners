@@ -116,7 +116,9 @@ local RUNE_ALPHA = 0.6
 local COMBAT = { ink = 0.62, text = 0.80, runes = 0.35, drain = 0.60 }
 -- The contrast the reason line is held to in a fight, before the text dims:
 -- dimmed to COMBAT.text it still reads at 4.5:1 on the dark glass.
-local FIGHT_LEAST = 4.5 / (COMBAT.text * COMBAT.text)
+-- A little over what is asked, for a screen that rounds the other way.
+local LEAST = 4.9
+local FIGHT_LEAST = LEAST / (COMBAT.text * COMBAT.text)
 -- How much deeper the reason is drawn on a light panel, where it is laid
 -- over rather than added.
 local DEEP = 0.7
@@ -1193,7 +1195,7 @@ function Arcane:SubColor(r, g, b, plain)
 	local base = kit.ink.sub or { 0.60, 0.61, 0.68 }
 	local mix = plain and 0 or (kit.ink.light and 0.75 or 0.35)
 	local sr, sg, sb = kit.Legible(base[1] + (r - base[1]) * mix, base[2] + (g - base[2]) * mix,
-		base[3] + (b - base[3]) * mix, self.combat and FIGHT_LEAST or 4.5)
+		base[3] + (b - base[3]) * mix, self.combat and FIGHT_LEAST or LEAST)
 	kit.sub:SetTextColor(sr, sg, sb, 1)
 end
 
@@ -1468,7 +1470,7 @@ function Arcane:PaintOutcome(kind, lead, sub, who, stamp)
 	self.check:SetShown(kind == "cast" and self.showIcon)
 	if kit.sub:IsShown() then
 		kit.SetLine(kit.sub, word)
-		local r, g, b = kit.Legible(o[1], o[2], o[3], self.combat and FIGHT_LEAST or 4.5)
+		local r, g, b = kit.Legible(o[1], o[2], o[3], self.combat and FIGHT_LEAST or LEAST)
 		kit.sub:SetTextColor(r, g, b, 1)
 	end
 	-- The wash, once per click: a repaint during the outcome leaves it be.
