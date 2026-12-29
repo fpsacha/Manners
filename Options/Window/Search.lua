@@ -189,11 +189,12 @@ local function PhraseRank(entry, words)
 end
 
 local function Collect(entries, rankOf, limit)
-	local ranks, found = { {}, {}, {}, {} }, {}
+	-- Within a rank, what the view in use leaves out (`far`) comes after what it shows.
+	local ranks, found = { {}, {}, {}, {}, {}, {}, {}, {} }, {}
 	for _, entry in ipairs(entries) do
 		local rank = rankOf(entry)
 		if rank then
-			local list = ranks[rank + 1]
+			local list = ranks[rank * 2 + (entry.far and 2 or 1)]
 			list[#list + 1] = entry
 		end
 	end

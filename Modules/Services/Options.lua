@@ -157,7 +157,7 @@ api:RegisterOptionsExtension("who", function(_, args)
 		end,
 	}
 	args.servicesAsked = {
-		type = "toggle", name = L["People who ask me in chat"],
+		type = "toggle", name = L["Answer people who ask me in chat"],
 		desc = L["Somebody who asks in chat for your buff, or for a service you switch on below, is offered it for a minute. Off by default, because chat is guesswork."],
 		order = 13.983, width = "full",
 		-- With nothing to give here it is about buffs alone, and stands on People.

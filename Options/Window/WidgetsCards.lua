@@ -19,6 +19,8 @@ local ART = "Interface\\AddOns\\Manners\\Textures\\Scenes\\"
 -- the picture's own dark foot.
 local GAP, SHAPE, WIDEST = 16, 0.92, 300
 
+local function IsOn(card) return Bind().Value(card.item) == true end
+
 local function Clicked(card)
 	if card.off then return end
 	Bind().Commit(card.item, not (Bind().Value(card.item) == true))
@@ -76,7 +78,9 @@ KIND.cards = {
 			local waits = card.waits and ns.WindowUI.ModuleWaits(card.page) and Bind().Text(card.waits, "name")
 			local says = card.says
 			if type(says) == "function" then says = says() end
-			card.line:SetText(waits or says or "")
+			-- An extra that is there says how it is set, as its row in the list does.
+			local state = card.page and IsOn(card) and ns.WindowUI.PageState(card.page) or nil
+			card.line:SetText(waits or state or says or "")
 			W.SwitchLook(card.box, on, card.off)
 			-- A switch that is off dims its picture: the page is read at a glance.
 			local v = (on and not card.off) and 1 or 0.45

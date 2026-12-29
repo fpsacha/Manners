@@ -86,19 +86,6 @@ local layout = {
 					-- The spells of those families you know, to leave out one by one.
 					"who.own_leave",
 				} },
-				-- Where, how early, and how long a right-click holds one back.
-				{ key = "self.when", title = L["When reminders appear"], items = {
-					"who.ownCities",
-					"when.selfTopUp",
-					{ "when.selfLead", indent = true },
-					{ "when.selfLeadNote", indent = true },
-					-- How long a right-click leaves one alone (Options/Advanced.lua),
-					-- and the choices under the prompt after it.
-					"advanced.ownSkipMinutes",
-					"advanced.ownSkipChoices",
-					-- Why a buff of your own is not being offered, under the switches.
-					"diagnostics.ownDiag",
-				} },
 				{ key = "self.weapons", title = L["Weapons"], items = {
 					-- A shaman's weapon imbues, spells: one a hand at a time.
 					"who.own_shamanimbue",
@@ -170,6 +157,19 @@ local layout = {
 					-- shown while one is in the bags (Buffs.lua, CONSUME).
 					"who.own_awareness",
 				} },
+				-- Where, how early, and how long a right-click holds one back.
+				{ key = "self.when", title = L["When reminders appear"], items = {
+					"who.ownCities",
+					"when.selfTopUp",
+					{ "when.selfLead", indent = true },
+					{ "when.selfLeadNote", indent = true },
+					-- How long a right-click leaves one alone (Options/Advanced.lua),
+					-- and the choices under the prompt after it.
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
+					-- Why a buff of your own is not being offered, under the switches.
+					"diagnostics.ownDiag",
+				} },
 				-- How what your bags hold comes up, whichever of the two boxes above it
 				-- is from, one box beside them.
 				{ key = "self.use", title = L["How my consumables are offered"], items = {
@@ -212,10 +212,40 @@ for _, section in ipairs(layout.sections) do section.icon = SECTION_ICONS[sectio
 -- off People, which keeps them for a character without this module.
 do
 	local mine = { ["advanced.ownSkipMinutes"] = true, ["advanced.ownSkipChoices"] = true }
-	local people = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages.people
-	for _, section in ipairs(people and people.sections or {}) do
-		for i = #section.items, 1, -1 do
-			if mine[section.items[i]] then table.remove(section.items, i) end
+	-- A class with nothing for others has no use for the pages about them: how early a
+	-- buff of its own is offered again, how long a right-click holds it back and how often
+	-- Manners tries stand here with the rest.
+	if ns.WindowLayout and ns.WindowLayout.gives == false then
+		for _, path in ipairs({ "when.whenBuffed", "when.refreshUnder", "when.refreshRaid", "when.alwaysNote",
+			"advanced.skipSeconds", "advanced.retryCooldown", "advanced.scanInterval" }) do mine[path] = true end
+		for _, section in ipairs(layout.sections) do
+			if section.key == "self.when" then
+				local items = {}
+				for _, item in ipairs(section.items) do
+					if item == "advanced.ownSkipMinutes" then
+						items[#items + 1] = "when.whenBuffed"
+						for _, path in ipairs({ "when.refreshUnder", "when.refreshRaid" }) do
+							items[#items + 1] = { path, needs = { "when.selfTopUp", "when.whenBuffed" } }
+						end
+						items[#items + 1] = "when.alwaysNote"
+						items[#items + 1] = "advanced.skipSeconds"
+					end
+					items[#items + 1] = item
+				end
+				section.items = items
+			end
+		end
+		layout.sections[#layout.sections + 1] = { key = "self.timing", title = L["Timing and retries"], fold = true,
+			icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", items = { "advanced.retryCooldown", "advanced.scanInterval" } }
+		layout.subpages[1][#layout.subpages[1] + 1] = "self.timing"
+	end
+	local pages = ns.WindowLayout and ns.WindowLayout.pages or {}
+	for _, page in ipairs({ pages.people, pages.who }) do
+		for _, section in ipairs(page.sections) do
+			for i = #section.items, 1, -1 do
+				local item = section.items[i]
+				if mine[type(item) == "table" and item[1] or item] then table.remove(section.items, i) end
+			end
 		end
 	end
 end

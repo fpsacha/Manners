@@ -159,7 +159,12 @@ end
 function UI.PaintRail()
 	local open = UI.SectionOf(UI.page)
 	if open then rail.last[open.key] = UI.page end
-	local y = TOP
+	local y, foot, all = TOP, 0, 0
+	for _, sec in ipairs(Sections()) do if #UI.SectionListed(sec) > 0 then all = all + 1 end end
+	-- Closer together in the smallest window.
+	local step = math.min(ROW, math.floor((UI.HEIGHT - UI.HEADER - UI.FOOTER - TOP - 8) / math.max(1, all)))
+	-- The foot's from the bottom up, in the order they are named.
+	for _, sec in ipairs(Sections()) do if sec.foot and #UI.SectionListed(sec) > 0 then foot = foot + 1 end end
 	for _, sec in ipairs(Sections()) do
 		local b = rail.buttons[sec.key]
 		local pages = UI.SectionListed(sec)
@@ -178,10 +183,11 @@ function UI.PaintRail()
 			b.dot:SetShown(warned)
 			b:ClearAllPoints()
 			if sec.foot then
-				b:SetPoint("BOTTOM", rail.frame, "BOTTOM", 0, 8)
+				foot = foot - 1
+				b:SetPoint("BOTTOM", rail.frame, "BOTTOM", 0, 8 + foot * step)
 			else
 				b:SetPoint("TOP", rail.frame, "TOP", 0, -y)
-				y = y + ROW
+				y = y + step
 			end
 		end
 	end

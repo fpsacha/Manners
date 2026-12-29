@@ -105,7 +105,8 @@ Page.RESET = {
 		"sources.res", "sources.resStrangers",
 		"sources.cures", "sources.curesStrangers", "sources.curesSelf", "filters.cureSeconds",
 		"priority.cures",
-		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
+		-- Somebody who already has it, and the retries.
+		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid", "timing.retryCooldown", "timing.scanInterval",
 		"buff.leaveBlessed",
 		"buff.detectPassers",
 		"buff.skipCasters", "buff.shoutOffFight", "buff.shoutMelee", "buff.shoutCombatInstances",
@@ -135,22 +136,16 @@ Page.RESET = {
 		"filters.higherPassersBy",
 		-- How long a right-click skips (People > After a right-click).
 		"timing.skipSeconds",
-		after = function() rescan() end,
-	},
-	when = {
-		"filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",
+		-- How a favour is returned, and the group's own casts.
 		"timing.reciprocateWindow", "sources.owedClassBuffsOnly", "filters.reachableOnly",
-		"timing.graceSeconds", "timing.keepDebts", "timing.retryCooldown", "timing.scanInterval",
-		"filters.repayCovered",
+		"timing.graceSeconds", "timing.keepDebts", "filters.repayCovered",
+		"groupBuffs.use", "groupBuffs.atLeast", "groupBuffs.lowStock", "groupBuffs.restNote",
 		after = function()
 			-- keepDebts can only go from off to on here, which deletes
 			-- nothing; SaveDebts is still what its setter runs, so the two
 			-- ways of switching it on leave the file the same.
 			ns.addon:SaveDebts()
 			rescan()
-			-- Both hold off in combat and catch up when the fight ends, so
-			-- this never touches the secure button mid-fight.
-			restyleAndMacro()
 		end,
 	},
 	-- Your lines and the line set are kept. So is the rest of the list for a
@@ -226,8 +221,9 @@ Page.RESET = {
 -- People's reset refreshes what Buffs I give's does, and rescans for the skips.
 do
 	local people, who = Page.RESET.people, Page.RESET.who
+	local own = people.after
 	people.after = function()
-		rescan()
+		own()
 		who.after()
 	end
 end
@@ -370,7 +366,7 @@ Page.RESET.advanced = {
 	"prompt.reasonAsked", "prompt.reasonSelf", "prompt.reasonGroup", "prompt.reasonNearby",
 	"prompt.reasonRefresh", "prompt.reasonUnknown",
 	"filters.repayCovered",
-	after = Page.RESET.when.after,
+	after = Page.RESET.people.after,
 }
 
 -- The page the reset's question was asked on. The box stays up while the
@@ -421,6 +417,16 @@ do
 			ResetField("timing.ownSkipChoices")
 		end
 		after()
+	end
+	-- And My own buffs' has what a class with nothing for others finds there.
+	local mine = Page.RESET.self
+	local mineAfter = mine.after
+	mine.after = function()
+		if ModuleActive("mybuffs") and not HasClassBuffs() then
+			for _, path in ipairs({ "filters.whenBuffed", "filters.refreshUnder", "filters.refreshRaid",
+				"timing.retryCooldown", "timing.scanInterval", "timing.skipSeconds" }) do ResetField(path) end
+		end
+		mineAfter()
 	end
 end
 
@@ -648,7 +654,7 @@ function Page.BuildAdvancedTab()
 			},
 			skipSeconds = {
 				type = "range",
-				name = L["A right-click skips someone for"],
+				name = function() return HasClassBuffs() and L["A right-click skips someone for"] or L["A right-click skips something for"] end,
 				desc = L["In seconds: how long right-clicking the prompt, or Skip for now under Who's next in the minimap button's menu, leaves that person, or your own buff, alone."]
 					.. " " .. L["For longer, up to 30 minutes, type it in the box."],
 				order = 21.5,

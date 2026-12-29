@@ -347,6 +347,24 @@ function Page.BuildLookTab()
 				get = pGet,
 				set = pSet,
 			},
+			-- Which key it is, and the way to where it is set (Home).
+			keyStatus = {
+				type = "description",
+				order = 21.4,
+				hidden = function() return ns.OptionsFallback() or not ns.Setup.CanBind() end,
+				name = function()
+					local key = ns.Setup.Key()
+					if not key then return L["No key set"] end
+					return L["Key: %s"]:format(type(GetBindingText) == "function" and GetBindingText(key) or key)
+				end,
+			},
+			keyOpen = {
+				type = "execute",
+				name = L["Set the key"],
+				order = 21.5,
+				hidden = function() return ns.OptionsFallback() or not ns.Setup.CanBind() end,
+				func = function() ns.WindowUI.Choose({ path = "general.bindKey" }) end,
+			},
 			bgColor = {
 				type = "color",
 				name = L["Panel colour"],

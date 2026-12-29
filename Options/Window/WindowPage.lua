@@ -905,9 +905,9 @@ end
 -- The painting beside a page's title (Layout.lua, `scenes`): the right half of the page's head,
 -- its left and its foot fading into the page by themselves. SCENE_HEAD is how much of its height
 -- stands clear over the first section.
-local SCENE_WIDE, SCENE_MAX, SCENE_MIN, SCENE_HEAD = 0.52, 440, 420, 0.86
+local SCENE_WIDE, SCENE_MAX, SCENE_MIN, SCENE_HEAD = 0.52, 340, 320, 0.86
 -- How far down the title stands beside one, the same on every page that has one.
-local SCENE_TITLE = 44
+local SCENE_TITLE = 24
 local SCENE_HOME = 260
 
 -- Puts it there; answers how far down that moves the title, 0 without one.
@@ -921,7 +921,9 @@ local function PlaceScene(m)
 	if not view.scene then view.scene = view.child:CreateTexture(nil, "BACKGROUND", nil, 1) end
 	local w = math.max(SCENE_MIN, math.min(SCENE_MAX, math.floor((UI.WIDTH - UI.SIDEBAR - 13) * SCENE_WIDE)))
 	-- Home has the most to show: its picture gives way once a new profile is set up.
-	local small = m.id == "general" and not ns.QuickSetup.Asking()
+	-- So does a page's in a part of it other than the first, which repeats the head.
+	local part, first = UI.SubInView(m.id), UI.SubsShown(m.id)[1]
+	local small = m.id == "general" and not ns.QuickSetup.Asking() or part ~= nil and part ~= first
 	if small then w = SCENE_HOME end
 	view.scene:SetTexture("Interface\\AddOns\\Manners\\Textures\\Scenes\\" .. file)
 	view.scene:SetPoint("TOPRIGHT", view.child, "TOPRIGHT", 0, 0)
@@ -1124,6 +1126,8 @@ local function PlaceColumns(list, i, y, above)
 			list[k].row.frame:Hide()
 		end
 	end
+	-- One switch alone has its box at the page's edge, as every other row has.
+	if #run == 1 and run[1].row.kind == "toggle" then cols = 1 end
 	local x, width = PAD_LEFT + Indent(e), COLUMN_W - Indent(e)
 	local colW = math.floor((width - (cols - 1) * GAP) / cols)
 	local fits = true
@@ -1564,6 +1568,8 @@ function UI.SubsShown(id)
 		end
 	end
 	if #out < 2 then return {} end
+	-- The few of the simple view on one page, where the layout says so (Fight).
+	if m.page.simpleWhole and ns.MenuView() == "simple" then return {} end
 	return out
 end
 
@@ -1672,8 +1678,9 @@ local function FlowRun(run, y, columns)
 	local n = math.min(columns, #run)
 	if n < 1 then return y end
 	local width = math.floor((CONTENT_W - (n - 1) * COLUMN_GAP) / n)
-	-- Fewer sections than the page has columns for: not stretched across it.
-	if columns > 1 then width = math.min(width, MAX_COLUMN) end
+	-- Fewer sections than the page has columns for: not stretched across it, but for one
+	-- alone, which ends where the rows over and under it do.
+	if columns > 1 and n > 1 then width = math.min(width, MAX_COLUMN) end
 	COLUMN_W = width
 	local heights = {}
 	for i, sec in ipairs(run) do heights[i] = LayoutSection(sec) end
@@ -1705,7 +1712,8 @@ end
 local function LeavesOut(m)
 	for _, sec in ipairs(m.sections) do
 		for _, e in ipairs(sec.entries) do
-			if e.isControl and SimpleHides(e, true) and ShownByModel(e) then return true end
+			-- One under a switch that is off would not be drawn in the full view either.
+			if e.isControl and SimpleHides(e, true) and ShownByModel(e) and not UnderOff(e) then return true end
 		end
 	end
 	return false

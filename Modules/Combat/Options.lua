@@ -951,7 +951,9 @@ do
 			{ "combat.rota", title = L["The buff prompt"] },
 			{ "combat.buttons", title = L["Fight buttons"] },
 		},
-		-- Short tabs, no All: every section sits in exactly one.
+		-- Short tabs, no All: every section sits in exactly one. The few of the simple view
+		-- stand on one page.
+		simpleWhole = true,
 		noAll = true,
 	}, "modules")
 	local layout = ns.WindowLayout

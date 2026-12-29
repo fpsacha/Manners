@@ -88,6 +88,8 @@ local function Add(out, item, sec, id, title)
 		label = Ask(B.Text, item, "name") or "", desc = Ask(B.Text, item, "desc"), choices = choices,
 		keywords = Keywords(item.path), first = first,
 		section = UI.SectionText(sec), page = title, aliases = Aliases(id), ref = ref,
+		-- What the simple view leaves out is found after what it shows.
+		far = UI.OffShortList(item.path) == true,
 	}
 end
 

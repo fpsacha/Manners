@@ -743,7 +743,7 @@ Step("ready", {
 		W.BorderColour(page.try.edges, practised and GREEN or GOLD)
 	end,
 	next = function() return L["Start playing"] end,
-	skip = function() return L["See all the settings"] end,
+	skip = function() return L["Open the settings"] end,
 })
 
 ---------------------------------------------------------------------------

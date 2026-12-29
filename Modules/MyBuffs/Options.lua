@@ -215,7 +215,7 @@ local function AddOwnControls(args)
 			}
 			if (#family.spells > 1 or family.tank) and not family.bagged then
 				control.type = "select"
-				control.name = function() return ns.OwnFamilyLabel(family) end
+				control.name = function() return family.food and L["Food (Well Fed)"] or ns.OwnFamilyLabel(family) end
 				control.desc = function()
 					if family.tank then
 						return L["Automatic reminds you while your group role is tank, or, when you are alone, while your talents are a tank's; Always reminds you whenever it is not up."]
@@ -298,7 +298,7 @@ local function AddOwnControls(args)
 				control.set = write
 			else
 				control.type = "toggle"
-				control.name = function() return ns.OwnFamilyLabel(family) end
+				control.name = function() return family.food and L["Food (Well Fed)"] or ns.OwnFamilyLabel(family) end
 				control.desc = family.consumable and function() return Consumable.Desc(family) end
 					or family.food
 					and L["Reminds you to eat when Well Fed is not on you and food that gives it is in your bags. A food you keep for something else, a fishing food say, can be ticked under %s."]

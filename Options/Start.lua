@@ -1943,10 +1943,11 @@ function Page.BuildStartTab()
 			simpleMore = {
 				type = "execute",
 				order = 91,
-				hidden = function() return ns.OptionsFallback() end,
-				name = function() return ns.MenuView() == "simple" and L["Show more settings"] or L["Show fewer settings"] end,
+				-- The way back is the switch at the top of the window.
+				hidden = function() return ns.OptionsFallback() or ns.MenuView() ~= "simple" end,
+				name = L["Show more settings"],
 				desc = L["Simple view shows the essentials, the full view all there is. Nothing is switched off by either, and the same switch is at the top of the window."],
-				func = function() ns.SetMenuView(ns.MenuView() == "simple" and "full" or "simple") ns.RefreshOptionsDisplay() end,
+				func = function() ns.SetMenuView("full") end,
 			},
 			-- The guided setup again (Window/FirstSetup.lua), and what is worth doing after it.
 			setupAgain = {
