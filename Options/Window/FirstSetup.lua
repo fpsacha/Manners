@@ -133,7 +133,6 @@ local function LayPick(card, x, y, w, h)
 	card.art:SetTexCoord(0, 1, 1 - SHAPE, 1)
 	card.name:ClearAllPoints()
 	card.name:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -math.floor(tall * 0.80))
-	card.name:SetWidth(w - 28)
 	card.line:ClearAllPoints()
 	card.line:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -5)
 	card.line:SetWidth(w - 28)
@@ -145,7 +144,8 @@ end
 local function LayRow(cards, x, y, w, gap)
 	local h, tall = 0, math.floor(w * SHAPE + 0.5)
 	for _, card in ipairs(cards) do
-		card.name:SetWidth(w - 28)
+		-- Clear of the word in its corner.
+		card.name:SetWidth(w - 28 - (card.chip:IsShown() and card.chip:GetWidth() + 2 or 0))
 		card.line:SetWidth(w - 28)
 		h = math.max(h, math.floor(tall * 0.80) + math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)) + 16)
 	end
@@ -296,8 +296,8 @@ Step("who", {
 		local gap, y = 18, 128
 		local w = math.min(290, math.floor((WIDE - 2 * IN - (#shown - 1) * gap) / #shown))
 		local x = math.floor((WIDE - #shown * w - (#shown - 1) * gap) / 2)
-		LayRow(shown, x, y, w, gap)
 		PaintPicks(page, Now(Quick().WHO, "who"), "who")
+		LayRow(shown, x, y, w, gap)
 	end,
 	Leave = function()
 		if Quick().Pending() then Quick().Apply(Quick().WHO, Now(Quick().WHO, "who")) end
@@ -580,8 +580,8 @@ Step("voice", {
 		local gap = 14
 		local w = math.floor((WIDE - 2 * IN - (#shown - 1) * gap) / #shown)
 		for _, card in ipairs(shown) do card.line:SetText(card.says) end
-		LayRow(shown, IN, 138, w, gap)
 		PaintPicks(page, Now(Quick().VOICE, "voice"), "voice")
+		LayRow(shown, IN, 138, w, gap)
 	end,
 	Leave = function()
 		if Quick().Pending() then Quick().Apply(Quick().VOICE, Now(Quick().VOICE, "voice")) end

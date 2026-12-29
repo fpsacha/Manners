@@ -1741,7 +1741,7 @@ LOOK_CLASS = {
 LOOKS_BEST = ["glass", "letter", "ribbon", "warchief", "gearworks", "frost", "wild", "lightbringer"]
 LOOKS_CLASS = ["frost", "firemage", "archmage", "fel", "priest", "wild", "rogue", "monk", "demonhunter",
                "leather", "stormcaller", "evoker", "forge", "lightbringer", "ebon"]
-LOOKS_SIMPLE = ["framed", "playerframe", "toast", "arcane", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe"]
+LOOKS_SIMPLE = ["playerframe", "arcane", "toast", "framed", "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe"]
 # The game's class colours: ChrClasses, retail 12.1.7.71586 (wago.tools).
 CLASS_COLOURS = {
     "WARRIOR": "c69b6d", "PALADIN": "f48cba", "HUNTER": "aad372", "ROGUE": "fff468", "PRIEST": "ffffff",
