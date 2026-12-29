@@ -73,6 +73,15 @@ function Setup.SetKey(key, command, said)
 	end)
 end
 
+-- What a key does in the game now, in the game's words, when that is something of its own
+-- and not Manners', or nil: asked before it is taken.
+function Setup.KeyTaken(key, command)
+	if type(key) ~= "string" or key == "" or type(GetBindingAction) ~= "function" then return nil end
+	local was = ns.plain(GetBindingAction(key))
+	if type(was) ~= "string" or was == "" or was == (command or Setup.COMMAND) then return nil end
+	return tostring(_G["BINDING_NAME_" .. was] or was)
+end
+
 -- Unverified on the Camelot client: whether Settings.KEYBINDINGS_CATEGORY_ID
 -- exists there. Without either route the button hides itself, and the key
 -- control on Start here still does the job.
@@ -1387,6 +1396,12 @@ function Page.BuildStartTab()
 				-- SetBinding is refused in a fight.
 				disabled = function() return InCombatLockdown() end,
 				get = function() return Setup.Key() or "" end,
+				confirm = function(_, v)
+					local does = Setup.KeyTaken(v)
+					if not does then return false end
+					local shown = type(GetBindingText) == "function" and GetBindingText(v) or v
+					return L["%s is %s in your game. Use it for Manners instead?"]:format(shown, does)
+				end,
 				set = function(_, v) Setup.SetKey(v) end,
 			},
 			openBindings = {
@@ -1941,10 +1956,30 @@ function Page.BuildStartTab()
 				set = function(_, v) ns.SetMenuView(v and "simple" or "full") end,
 			},
 			simpleMore = {
-				type = "description",
+				type = "execute",
 				order = 91,
 				hidden = function() return ns.OptionsFallback() or ns.MenuView() ~= "simple" end,
-				name = L["This page has more settings: turn Simple view off, at the top of the window."],
+				name = L["Show more settings"],
+				desc = L["Turns Simple view off: every page shows all it has. The switch is at the top of the window."],
+				func = function() ns.SetMenuView("full") ns.RefreshOptionsDisplay() end,
+			},
+			-- The guided setup again (Window/FirstSetup.lua), and what is worth doing after it.
+			setupAgain = {
+				type = "execute",
+				name = L["Run the guided setup"],
+				desc = L["Who you buff, the key, the look, what your character says and where the button stands, one question at a time. It shows what is set now and changes only what you pick."],
+				order = 79,
+				hidden = function() return not HasClassBuffs() end,
+				func = function() ns.FirstSetup.Open(true) end,
+			},
+			nextSteps = {
+				type = "description",
+				order = 0.6,
+				hidden = function()
+					local store = ns.db and ns.db.global
+					return not (store and store.nextSteps == true) or Quick.Asking() or ns.OptionsFallback()
+				end,
+				name = L["Next steps"],
 			},
 			-- /manners welcome as a button, last on the page people land on.
 			welcomeAgain = {

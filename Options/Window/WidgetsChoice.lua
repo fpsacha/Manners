@@ -658,7 +658,7 @@ local function KeyWords(row)
 		return
 	end
 	local text = KeyText(Bind().Value(row.item))
-	fs:SetText(text or NOT_BOUND or "")
+	fs:SetText(text or ns.L["Click to set a key"])
 	TextColour(fs, row.off and T.dim or (text and T.white or T.hint))
 end
 

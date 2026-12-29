@@ -1,7 +1,7 @@
 -- Manners -- options window: Home's card, "On your prompt". The layout puts
 -- it on general.promptNow with widget = "promptnow". It shows who the prompt is on
--- right now with the spell's own icon, the key that presses it, when there is
--- one, and why in the prompt's own words, or, with nobody on it, the reason the
+-- right now as the prompt draws it (WidgetsStage.lua, Stage.Lay: the look worn, the key on
+-- it) and why in the prompt's own words, or, with nobody on it, the reason the
 -- launcher gives and the one button that helps (Turn Manners on, Resume, Lock it,
 -- the setting or the module that holds offers back, Why is it empty?). Everything
 -- it says is read off Page.PromptNow (Options/Shared.lua), which asks what the
@@ -20,18 +20,8 @@ local function Bind() return ns.WindowBind end
 -- The card's measures: the sample's box, its icon, and the room round them. Its
 -- face stands OUT past the row on both sides, as the folds' panels under it do
 -- (WindowPage.lua, CARD_PAD), so what is on it stands PAD in from the face.
-local PAD, OUT, BOX_W, BOX_H, ICON = 16, 10, 310, 64, 50
+local PAD, OUT, BOX_W, BOX_H = 16, 10, 330, 64
 local SIDE = PAD - OUT
-local KEY = 30
-
--- The key that presses the prompt, as the game writes it, or nil: without one
--- the box says nothing of it, and the name has the room (the fold under the card
--- says there is none).
-local function KeyText()
-	local setup = ns.Setup
-	local key = setup and setup.Key and setup.Key()
-	return key and (type(GetBindingText) == "function" and GetBindingText(key) or key)
-end
 
 -- The launcher's line in the window's colours: its words a step softer, so that
 -- the setting it names is the bright part of it.
@@ -77,27 +67,12 @@ KIND.promptnow = {
 		row.well = W.Solid(row.face, "BACKGROUND", -1, T.well)
 		row.well:SetAllPoints(row.face)
 		row.edges = W.Border(row.face, T.rule)
-		-- The sample prompt: a dark box in a light rule.
-		row.box = CreateFrame("Frame", nil, f)
-		row.box:SetSize(BOX_W, BOX_H)
-		W.Field(row.box)
-		row.icon = row.box:CreateTexture(nil, "ARTWORK")
-		row.icon:SetSize(ICON, ICON)
-		row.icon:SetPoint("LEFT", row.box, "LEFT", 7, 0)
-		row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-		row.who = W.Text(row.box, T.fonts.large, T.ink)
-		row.who:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, -3)
-		row.who:SetWordWrap(false)
-		row.spell = W.Text(row.box, T.fonts.small, T.inkSoft)
-		row.spell:SetPoint("TOPLEFT", row.who, "BOTTOMLEFT", 0, -2)
-		row.spell:SetWordWrap(false)
-		row.chip = CreateFrame("Frame", nil, row.box)
-		row.chip:SetSize(KEY, KEY)
-		row.chip:SetPoint("RIGHT", row.box, "RIGHT", -10, 0)
-		W.Border(row.chip, T.fieldEdge)
-		row.keyText = W.Text(row.chip, T.fonts.small, T.ink)
-		row.keyText:SetPoint("CENTER", row.chip, "CENTER", 0, 0)
-		row.keyText:SetJustifyH("CENTER")
+		-- The prompt itself, drawn: the look worn, who and why, the key on it.
+		row.box = ns.WindowStage.Picture(f)
+		row.box:EnableMouse(false)
+		-- Three things done with it, beside it.
+		row.look = W.Button(f, L["Change the look"], function() ns.WindowUI.ShowPage("appearance") end)
+		W.ButtonLabel(row.look, L["Change the look"])
 		-- Why, to the right of the box and level with its middle.
 		row.why = W.Wrapping(W.Text(f, T.fonts.label, T.ink))
 		if row.why.SetJustifyV then row.why:SetJustifyV("MIDDLE") end
@@ -114,17 +89,13 @@ KIND.promptnow = {
 		local entry = s.kind ~= "empty"
 		row.box:SetShown(entry)
 		row.why:SetShown(entry)
+		row.look:SetShown(entry)
 		row.reason:SetShown(not entry)
 		row.hint:SetShown(not entry and s.hint ~= nil)
 		row.action:SetShown(not entry and s.action ~= nil)
 		if entry then
-			local key = KeyText()
-			row.icon:SetTexture(s.icon)
-			W.SetName(row.who, s.who or "")
-			row.spell:SetText(s.spell or "")
-			row.keyText:SetText(key or "")
-			row.chip:SetShown(key ~= nil)
-			row.chip:SetWidth(math.max(KEY, math.ceil(W.Measure(row.keyText)) + 16))
+			row.entry = s.entry
+			row.look:Show()
 			W.SetName(row.why, s.why or "")
 		else
 			PutLine(row.reason, s.reason, T.ink)
@@ -143,18 +114,18 @@ KIND.promptnow = {
 		local s = row.state or ns.OptionsPage.PromptNow()
 		local f = row.frame
 		if s.kind ~= "empty" then
-			local h = BOX_H + 2 * PAD
+			local room = math.min(BOX_W, math.max(160, width - 2 * SIDE))
+			local w, tall = ns.WindowStage.Lay(row.box, ns.db.profile.prompt.style, room, row.entry)
+			local h = math.max(BOX_H, tall) + 2 * PAD
 			row.box:ClearAllPoints()
-			row.box:SetPoint("TOPLEFT", f, "TOPLEFT", SIDE, -PAD)
-			row.box:SetWidth(math.min(BOX_W, math.max(160, width - 2 * SIDE)))
-			local x = SIDE + row.box:GetWidth() + 18
+			row.box:SetPoint("LEFT", f, "TOPLEFT", SIDE, -h / 2)
+			local x = SIDE + math.max(w, BOX_W) + 22
+			local words = math.max(40, width - x - SIDE)
 			row.why:ClearAllPoints()
-			row.why:SetPoint("LEFT", f, "TOPLEFT", x, -(PAD + BOX_H / 2))
-			row.why:SetWidth(math.max(40, width - x - SIDE))
-			local chip = row.chip:IsShown() and row.chip:GetWidth() + 10 or 0
-			local words = math.max(40, row.box:GetWidth() - ICON - 7 - chip - 10 - 10)
-			row.who:SetWidth(words)
-			row.spell:SetWidth(words)
+			row.why:SetWidth(words)
+			row.why:SetPoint("BOTTOMLEFT", f, "TOPLEFT", x, -(h / 2 - 4))
+			row.look:ClearAllPoints()
+			row.look:SetPoint("TOPLEFT", f, "TOPLEFT", x, -(h / 2 + 4))
 			return h
 		end
 		local inner = math.max(40, width - 2 * SIDE)
@@ -180,4 +151,82 @@ KIND.promptnow = {
 		return y + PAD
 	end,
 	Natural = function() return BOX_W + 2 * SIDE end,
+}
+
+---------------------------------------------------------------------------
+-- after the guided setup: what else is worth a look, a line each with a tick once it is
+-- done and a button that goes there; the list goes for good at a press
+---------------------------------------------------------------------------
+
+local function Prompt() return ns.db.profile.prompt end
+
+local STEPS = {
+	{ name = L["Put it on a key"], line = L["Quicker than a click."], done = function() return ns.Setup.Key() ~= nil end,
+		go = function() ns.WindowUI.Reveal("general.bindKey") end, button = L["Set a key"] },
+	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."],
+		done = function() return ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
+		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
+	{ name = L["Your own buffs"], line = function()
+			return ns.OwnBuffsLive() and L["Reminders are on: food, oils and flasks can join them."] or L["Be reminded when one of yours runs out."]
+		end, done = function() return ns.OwnBuffsLive() == true end,
+		go = function() ns.WindowUI.ShowPage("self") end, button = L["Look"] },
+	{ name = L["In a fight"], line = L["A card lights up when an interrupt, a cure or a defensive is needed. You pick which."],
+		done = function() return false end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
+}
+
+KIND.nextsteps = {
+	Build = function(row)
+		row.lines = {}
+		for i, step in ipairs(STEPS) do
+			local r = {}
+			r.tick = row.frame:CreateTexture(nil, "ARTWORK")
+			r.tick:SetSize(18, 18)
+			r.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+			r.mark = W.Text(row.frame, T.fonts.label, T.gold)
+			r.mark:SetText(tostring(i))
+			r.name = W.Text(row.frame, T.fonts.label, T.ink)
+			r.name:SetText(step.name)
+			r.line = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
+			r.button = W.Button(row.frame, step.button, function() step.go() end)
+			W.ButtonLabel(r.button, step.button, 28)
+			row.lines[i] = r
+		end
+		row.away = W.Button(row.frame, L["Hide this list"], function()
+			ns.db.global.nextSteps = nil
+			ns.WindowUI.Refresh()
+		end)
+		W.ButtonLabel(row.away, L["Hide this list"], 28)
+	end,
+	Refresh = function(row)
+		for i, step in ipairs(STEPS) do
+			local r, done = row.lines[i], step.done()
+			r.tick:SetShown(done)
+			r.mark:SetShown(not done)
+			r.line:SetText(type(step.line) == "function" and step.line() or step.line)
+			W.TextColour(r.name, done and T.inkSoft or T.ink)
+		end
+	end,
+	Layout = function(row, width)
+		local y, wide = 4, 0
+		for _, r in ipairs(row.lines) do wide = math.max(wide, r.button:GetWidth()) end
+		for _, r in ipairs(row.lines) do
+			r.button:ClearAllPoints()
+			r.button:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", 0, -y)
+			r.button:SetWidth(wide)
+			r.tick:ClearAllPoints()
+			r.tick:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + 2))
+			r.mark:ClearAllPoints()
+			r.mark:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 5, -(y + 3))
+			r.name:ClearAllPoints()
+			r.name:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 28, -(y + 1))
+			r.line:ClearAllPoints()
+			r.line:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+			r.line:SetWidth(math.max(60, width - 28 - wide - 16))
+			y = y + math.max(38, 20 + math.ceil(W.TextHeight(r.line)) + 8)
+		end
+		row.away:ClearAllPoints()
+		row.away:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -(y + 4))
+		return y + 36
+	end,
+	Natural = function() return 400 end,
 }

@@ -940,6 +940,15 @@ do
 			token.presented, token.profile.moduleWelcome1125 = true, true
 			return true
 		end
+		-- Somebody with no Manners settings at all: the first setup, not a page of settings.
+		local first = ns.FirstSetup
+		if first and first.Fresh() then
+			local shown = false
+			if ns.Guard("first setup", function() shown = first.Open(true) end) and shown then
+				token.presented, token.profile.moduleWelcome1125 = true, true
+				return true
+			end
+		end
 		local opened = type(ns.OpenOptions) == "function"
 		moduleWelcomeOpen = true
 		opened = opened and ns.Guard("module chooser", ns.OpenOptions, "general", true)

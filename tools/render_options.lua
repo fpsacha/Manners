@@ -967,7 +967,21 @@ function R.step(kind, arg)
 			-- Exactly what a new install finds: the view and the questions of a new profile.
 			walkNs = load()
 			Mock.newMenu = true
-			boot(walkNs)
+			know(walkNs)
+			-- Keys the game comes with.
+			Mock.bindings = { W = "MOVEFORWARD", A = "TURNLEFT", S = "MOVEBACKWARD", D = "TURNRIGHT", SPACE = "JUMP", F = "INTERACTTARGET",
+				["1"] = "ACTIONBUTTON1", ["2"] = "ACTIONBUTTON2", ["3"] = "ACTIONBUTTON3", G = "", R = "REPLY", Z = "TOGGLESHEATH", X = "SITORSTAND" }
+			for name, said in pairs({ MOVEFORWARD = "Move Forward", TURNLEFT = "Turn Left", MOVEBACKWARD = "Move Backward", TURNRIGHT = "Turn Right",
+				JUMP = "Jump", INTERACTTARGET = "Interact with Target", ACTIONBUTTON1 = "Action Button 1", ACTIONBUTTON2 = "Action Button 2",
+				ACTIONBUTTON3 = "Action Button 3", REPLY = "Reply", TOGGLESHEATH = "Sheath/Unsheath Weapon", SITORSTAND = "Sit/Move Down" }) do
+				rawset(_G, "BINDING_NAME_" .. name, said)
+			end
+			walkNs.addon:OnInitialize()
+			walkNs.addon:OnEnable()
+			-- The login as the client tells it, which the modules' own frames hear too.
+			Mock.frameEvent("PLAYER_ENTERING_WORLD", true, false)
+			walkNs.addon:PLAYER_ENTERING_WORLD()
+			for _ = 1, 24 do Mock.advance(0.5) end
 		else
 			said = assert(STEPS[kind], "no such step: " .. tostring(kind))(arg)
 		end
@@ -975,12 +989,13 @@ function R.step(kind, arg)
 		local win = walkNs.OptionsWindow
 		if win then frames(win, 1) else FT.settle() end
 	end)
-	local win = walkNs and walkNs.OptionsWindow
+	local setup = walkNs and walkNs.FirstSetup and walkNs.FirstSetup.window
+	local win = setup and setup:IsShown() and setup or walkNs and walkNs.OptionsWindow
 	local open = win and win:IsShown()
 	return {
 		tree = FT.snapshot(UIParent), window = open and win._serial or nil, screen = FT.screen or SCREEN, now = Mock.now,
 		chat = table.concat(Mock.printed or {}, "\n"), said = said, failed = not ok and tostring(err) or nil,
-		page = open and walkNs.OptionsTab() or nil,
+		page = open and (win == setup and "the guided setup" or walkNs.OptionsTab()) or nil,
 		errors = walkNs and walkNs.errors and #walkNs.errors or 0,
 		firstError = walkNs and walkNs.errors and walkNs.errors[1] and tostring(walkNs.errors[1].err) or nil,
 	}

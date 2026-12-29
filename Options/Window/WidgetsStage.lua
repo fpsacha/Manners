@@ -174,8 +174,12 @@ local function SampleBuff()
 	return list[1]
 end
 
+-- Somebody real in the made-up one's place, while Stage.Lay draws them.
+local given
+
 -- A made-up person for the prompt's own renderer.
 local function Person(situation)
+	if given then return given end
 	local who = PEOPLE[situation] or PEOPLE.owed
 	local p = P()
 	return {
@@ -570,6 +574,23 @@ local function MakePicture(parent)
 	pic.count:Hide()
 	pic.row = { off = false }
 	return pic
+end
+
+-- The same sample for another window (FirstSetup.lua, Home's card): `key`'s look with
+-- this player's settings and somebody who has just buffed them, no wider than `room`.
+-- Answers its size.
+function Stage.Picture(parent) return MakePicture(parent) end
+
+-- `entry`: who the prompt is on, instead of the made-up one.
+function Stage.Lay(pic, key, room, entry)
+	local was = state.situation
+	state.situation, given = "owed", entry
+	local d = Painting(key)
+	local k = d and Fit(P(), d, room) or 1
+	local ok, err = pcall(Dress, pic, key, k, math.min(room, SAMPLE_W))
+	state.situation, given = was, nil
+	if not ok then error(err, 0) end
+	return pic:GetWidth(), pic:GetHeight()
 end
 
 ---------------------------------------------------------------------------

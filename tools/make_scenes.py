@@ -23,8 +23,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART, OUT = os.path.join(ROOT, "art", "scenes"), os.path.join(ROOT, "Textures", "Scenes")
 # Each page's scene, and how far down the painting its strip starts (0 the top, 1 the foot).
 SCENES = {"general": 0.7, "who": 0.5, "when": 0.8, "quiet": 0.5, "click": 0.8, "self": 0.9, "combat": 0.3,
-          "services": 0.9, "pet": 0.9, "profiles": 0.9, "diagnostics": 0.7}
+          "services": 0.9, "pet": 0.9, "profiles": 0.9, "diagnostics": 0.7,
+          # The first setup's (Options/Window/FirstSetup.lua).
+          "setup-hero": 0.7, "setup-key": 0.5, "setup-where": 0.9, "setup-ready": 0.8}
 CARDS = ("friend", "party", "passer", "services", "pets", "achievements")
+# The cards of the first setup's question about speaking.
+SETUP = ("silent", "thank", "polite", "character")
 WIDE, TALL, FILE = 1024, 512, 512
 # The card: its corners' radius, where its darkening starts, how dark its foot is, on what.
 RADIUS, DARK_FROM, DARK_FULL, DARK, PAPER = 22, 0.52, 0.74, 0.93, np.array([9, 13, 23], np.float32)
@@ -78,8 +82,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--check", action="store_true", help="say whether the shipped files are current")
     args = ap.parse_args()
-    files = {n.capitalize(): scene(n) for n in SCENES}
+    files = {"_".join(w.capitalize() for w in n.split("-")): scene(n) for n in SCENES}
     files.update({"Card_" + n.capitalize(): card(n) for n in CARDS})
+    files.update({"Setup_" + n.capitalize(): card("setup-" + n) for n in SETUP})
     stale = []
     os.makedirs(OUT, exist_ok=True)
     for name, picture in files.items():

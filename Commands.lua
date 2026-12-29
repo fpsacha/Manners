@@ -530,7 +530,8 @@ function ns.Welcome(force, offSaid)
 	-- (Modules.lua), over the spot the prompt starts at, and its first page has
 	-- the nameplates, the key and the sample with a button each. What the
 	-- prompt is, then, and where to look for it once the window is shut.
-	local brief = not force and addon.db.profile.enabled and ns.OptionsOpen and ns.OptionsOpen()
+	local brief = not force and addon.db.profile.enabled and (ns.OptionsOpen and ns.OptionsOpen()
+		or ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh()))
 
 	-- A class whose buffs reach only the party has no passer-by to offer to,
 	-- and one with nothing for anybody else has only itself.
@@ -2068,6 +2069,7 @@ ns.COMMANDS = {
 	-- "ledger", not "log" (still taken), which reads like the click log.
 	{ word = "ledger", group = "everyday",
 		help = L["the favour ledger: who buffed you, what you gave back, and who you buffed"] },
+	{ word = "setup", group = "setup", help = L["the guided setup, from the start"] },
 	{ word = "welcome", group = "setup",
 		help = L["what Manners does, and where the prompt is"] },
 	{ word = "macro", group = "setup", help = L["put the macro for your action bar on your cursor"] },
@@ -2482,7 +2484,15 @@ function addon:HandleSlash(rawInput)
 	if input == "" or input == "config" or input == "options" then
 		-- Start here when the reminder to set a key has just sent the player
 		-- to it (Options/Start.lua), the page last open otherwise.
+		-- The first setup, while it waits to be finished.
+		if ns.FirstSetup and ns.FirstSetup.Waiting() and not ns.FirstSetup.IsOpen() then
+			ns.FirstSetup.Open()
+			return
+		end
 		ns.OpenOptions(ns.Setup and ns.Setup.ReminderPage and ns.Setup.ReminderPage() or nil)
+	elseif input == "setup" then
+		-- For anyone: it shows what is set and changes only what is picked.
+		if not (ns.FirstSetup and ns.FirstSetup.Open(true)) then ns.OpenOptions("general") end
 	elseif input == "welcome" then
 		-- Forced, so it plays for somebody who has already seen it.
 		ns.Guard("welcome", ns.Welcome, true)

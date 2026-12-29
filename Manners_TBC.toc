@@ -140,6 +140,7 @@ Options\Window\WindowRail.lua
 Options\Window\WindowChrome.lua
 Options\Window\WindowPage.lua
 Options\Window\WindowSearch.lua
+Options\Window\FirstSetup.lua
 Options\Register.lua
 Options\BugReport.lua
 Options\Links.lua

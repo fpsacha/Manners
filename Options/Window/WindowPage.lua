@@ -904,6 +904,7 @@ end
 local SCENE_WIDE, SCENE_MAX, SCENE_MIN, SCENE_HEAD = 0.52, 440, 420, 0.86
 -- How far down the title stands beside one, the same on every page that has one.
 local SCENE_TITLE = 44
+local SCENE_HOME = 260
 
 -- Puts it there; answers how far down that moves the title, 0 without one.
 local function PlaceScene(m)
@@ -915,6 +916,9 @@ local function PlaceScene(m)
 	end
 	if not view.scene then view.scene = view.child:CreateTexture(nil, "BACKGROUND", nil, 1) end
 	local w = math.max(SCENE_MIN, math.min(SCENE_MAX, math.floor((UI.WIDTH - UI.SIDEBAR - 13) * SCENE_WIDE)))
+	-- Home has the most to show: its picture gives way once a new profile is set up.
+	local small = m.id == "general" and not ns.QuickSetup.Asking()
+	if small then w = SCENE_HOME end
 	view.scene:SetTexture("Interface\\AddOns\\Manners\\Textures\\Scenes\\" .. file)
 	view.scene:SetPoint("TOPRIGHT", view.child, "TOPRIGHT", 0, 0)
 	view.scene:SetSize(w, w / 2)
@@ -924,7 +928,7 @@ local function PlaceScene(m)
 	view.scene:SetDesaturated(off)
 	view.scene:SetAlpha(off and 0.5 or 1)
 	view.scene:Show()
-	return SCENE_TITLE
+	return small and 14 or SCENE_TITLE
 end
 
 local function BuildFrames(m)

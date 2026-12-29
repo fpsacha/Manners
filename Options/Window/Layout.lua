@@ -538,6 +538,9 @@ ns.WindowLayout = {
 					-- (Queue.lua), shown only while there is one.
 					{ "who.heldRetry", buttons = true },
 				} },
+				-- After the guided setup: what else is worth a look, ticked off as it is done
+				-- (WidgetsHome.lua, KIND.nextsteps).
+				{ key = "general.next", title = L["Next steps"], items = { { "general.nextSteps", widget = "nextsteps", standIn = true } } },
 				-- What the prompt is, in the body's own size, so it does not read as
 				-- a heading; or that this class has none.
 				{ key = "general.lead", items = {
@@ -602,6 +605,7 @@ ns.WindowLayout = {
 				-- (`lead`).
 				{ key = "general.support", title = L["Release notes and support"], fold = true,
 					summary = function() return L["Version %s"]:format(tostring(ns.BUILD)) end, items = {
+					{ "general.setupAgain", buttons = true, primary = true },
 					{ "general.welcomeAgain", buttons = true },
 					{ "general.reportJump", buttons = true },
 					{ "general.newsHead1", lead = 8 }, "general.newsNote1",
@@ -1381,6 +1385,7 @@ ns.WindowLayout = {
 			["general.modulesWelcome"] = true, ["general.modulesWelcomeDone"] = true, ["general.modulesReload"] = true,
 			["general.modulesPendingNote"] = true,
 			["who.heldRetry"] = true, ["general.startAsk"] = true,
+			["general.nextSteps"] = true, ["general.setupAgain"] = true,
 			["general.ledgerSummary"] = true, ["general.ledgerOpen"] = true,
 			["general.noBuffs"] = true,
 			["general.promptNow"] = true, ["general.nextNote"] = true, ["general.previewStart"] = true, ["general.moveToggle"] = true,
@@ -1430,7 +1435,7 @@ ns.WindowLayout = {
 	spans = {
 		-- The painted cards, a row of pictures.
 		["people.sources"] = true, ["extras.cards"] = true,
-		["general.firstRun"] = true,
+		["general.firstRun"] = true, ["general.next"] = true,
 		["general.lead"] = true,
 		["general.now"] = true,
 		["general.press"] = true,
@@ -1450,7 +1455,6 @@ ns.WindowLayout = {
 	-- looks.
 	notes = {
 		["general.firstWhoNote"] = { hint = true }, ["general.firstVoiceNote"] = { hint = true },
-		["general.simpleMore"] = { hint = true },
 		["general.newsMore"] = { hint = true },
 		["general.modulesCombatHelp"] = { hint = true },
 		["general.modulesAchievementsHelp"] = { hint = true },
@@ -1730,6 +1734,8 @@ ns.WindowLayout = {
 		-- Everyday words for a control that goes by another name.
 		["appearance.alpha"] = L["transparency transparent alpha see through"],
 		["general.moveToggle"] = L["unlock lock drag position place"],
+		["general.setupAgain"] = L["wizard guide start first setup"],
+		["who.strangers"] = L["stranger strangers random people"],
 		["appearance.move"] = L["unlock lock drag position place"],
 		["appearance.soundFile"] = L["volume alert noise"],
 		["click.preset"] = L["role play roleplay character"],

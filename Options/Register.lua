@@ -280,6 +280,8 @@ function ns.RefreshOptionsDisplay()
 	end
 	local UI = ns.WindowUI
 	if UI and not broken and UI.Shown() then UI.Refresh() end
+	local setup = ns.FirstSetup
+	if setup and setup.IsOpen() then ns.Guard("first setup", setup.Paint) end
 end
 
 -- Whether the window somebody would be styling the prompt from is on screen.

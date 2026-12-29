@@ -1289,6 +1289,8 @@ function HOST.done()
 	if page and ns.OpenOptions and not InCombatLockdown() and not fighting then
 		ns.Guard("options reopen", ns.OpenOptions, page, true)
 	end
+	-- Dragged from the first setup: back to it.
+	if ns.FirstSetup and not InCombatLockdown() then ns.FirstSetup.Dragged() end
 end
 PromptMove.Finish = HOST.done
 
