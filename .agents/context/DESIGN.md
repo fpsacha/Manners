@@ -3,13 +3,13 @@
 This is a living guide written by an AI. Change it whenever it gets in the way.
 
 The options window only. The prompt and its thirty looks have their own art
-direction (painted through Gemini, `art/looks/`). Since the end of December 2026 the menu has
-paintings of its own, the owner's choice: a scene beside each title, cards for the main switches.
+direction (painted through Gemini, `art/looks/`). The menu has no art of its own: its pictures are
+small worked examples made of the game's icons and portraits (`WidgetsPictures.lua`).
 
 Scene: a player mid-session at night, in a dim room, opens the window between
 pulls to change one thing and close it. Dark, calm, scannable in seconds.
 
-Colour strategy: **Restrained** outside the paintings. Midnight blue neutrals, one accent (the
+Colour strategy: **Restrained**. Midnight blue neutrals, one accent (the
 game's gold) for selection, an on state and the one primary action. Gold
 covers well under a tenth of any screen.
 

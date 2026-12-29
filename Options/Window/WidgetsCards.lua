@@ -72,6 +72,7 @@ KIND.cards = {
 			-- One the model hides (a shout reaches no passer-by) is not drawn, and the rest close up.
 			local shown = not Bind().Hidden(card.item) and not (card.useless and card.useless())
 			card:SetShown(shown)
+			card.stale = true
 			if shown then row.shown[#row.shown + 1] = card end
 			card.off = Bind().Disabled(card.item)
 			local on = Bind().Value(card.item) == true
@@ -92,7 +93,12 @@ KIND.cards = {
 		local w = math.min(WIDEST, math.floor((width - (n - 1) * GAP) / math.max(1, n)))
 		local tall, said = 0, 0
 		for _, card in ipairs(row.shown or row.cards) do
-			tall = math.floor(card.art:Draw(card.picture, w) or 0)
+			-- Read again only after a Refresh: a drag of the window's grip scales the drawing.
+			if card.stale or not card.art.drawn then
+				tall, card.stale = math.floor(card.art:Draw(card.picture, w) or 0), nil
+			else
+				tall = math.floor(card.art:Fit(w))
+			end
 			card.name:SetWidth(w - 2 * FOOT - 42)
 			card.line:SetWidth(w - 2 * FOOT)
 			said = math.max(said, math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)))

@@ -909,8 +909,16 @@ local SCENE_WIDE, SCENE_SMALL, SCENE_TOP, SCENE_GAP = 340, 250, 10, 16
 local SCENE_TITLE = 24
 
 -- Puts it there; answers how far down that moves the title, 0 without one.
-local function PlaceScene(m)
+-- A reflow (the window being dragged) keeps the drawing and moves it alone.
+local function PlaceScene(m, mode)
 	local view = UI.view
+	if mode == "reflow" and view.scenePage == m.id then
+		if view.scene and view.scene:IsShown() then
+			view.scene:SetPoint("TOPRIGHT", view.child, "TOPLEFT", PAD_LEFT + CONTENT_W, -SCENE_TOP)
+		end
+		return view.sceneDown
+	end
+	view.scenePage, view.sceneDown = m.id, 0
 	local name = (UI.Layout().scenes or {})[m.id]
 	view.sceneUsed, view.sceneFoot = 0, 0
 	if not name then
@@ -921,14 +929,15 @@ local function PlaceScene(m)
 	-- Smaller in a part of the page other than the first, which repeats the head.
 	local part, first = UI.SubInView(m.id), UI.SubsShown(m.id)[1]
 	local small = part ~= nil and part ~= first
+	-- Faint while the page's module is off, as its icon in the rail is.
+	ns.WindowPictures.Grey(view.scene, UI.ModuleOff(m.id))
 	local h, used = view.scene:Draw(name, small and SCENE_SMALL or SCENE_WIDE)
 	if not h then return 0 end
 	view.scene:ClearAllPoints()
 	view.scene:SetPoint("TOPRIGHT", view.child, "TOPLEFT", PAD_LEFT + CONTENT_W, -SCENE_TOP)
 	view.sceneUsed, view.sceneFoot = used + SCENE_GAP, SCENE_TOP + h
-	-- Faint while the page's module is off, as its icon in the rail is.
-	ns.WindowPictures.Grey(view.scene, UI.ModuleOff(m.id))
-	return small and 14 or SCENE_TITLE
+	view.sceneDown = small and 14 or SCENE_TITLE
+	return view.sceneDown
 end
 
 local function BuildFrames(m)
@@ -1749,12 +1758,12 @@ end
 -- Over the sections: the page's title and its line, and nothing over the title: the
 -- sidebar beside it lights the page and names its group, and every title stands at
 -- one height. Answers the y under them.
-local function PaintHead(m, y)
+local function PaintHead(m, y, mode)
 	-- Home is titled by what it shows, by a function (Layout.lua).
 	local heading = m.page.heading
 	if type(heading) == "function" then heading = heading() end
 	m.title:SetText(heading or m.page.title or "")
-	y = y + PlaceScene(m)
+	y = y + PlaceScene(m, mode)
 	m.title:SetWidth(math.floor(CONTENT_W - UI.view.sceneUsed))
 	m.title:ClearAllPoints()
 	m.title:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
@@ -1784,7 +1793,7 @@ function UI.PaintPage(mode)
 		m.blurb:Hide()
 		if UI.view.scene then UI.view.scene:Hide() end
 	else
-		y = PaintHead(m, y)
+		y = PaintHead(m, y, mode)
 	end
 	-- Which sections show, all of them, before any is placed: the sidebar's
 	-- sub-divisions are the ones with a section shown.

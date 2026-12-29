@@ -60,7 +60,7 @@ local function words(pic)
 	return table.concat(out, " / ")
 end
 
-local NO, YES = "LeaveItem", "ReadyCheck-Ready"
+local NO = "LeaveItem"
 
 do
 	local scenario = P .. "every page and card names one there is, and none stays behind on a page without one"
@@ -69,6 +69,7 @@ do
 		for id, name in pairs(layout.scenes) do
 			if not layout.pages[id] then fail(scenario, "a picture for no page: " .. id) end
 			if not ns.WindowPictures.Has(name) then fail(scenario, id .. " asks for " .. name) end
+			if ns.WindowPictures.IsCard(name) then fail(scenario, id .. " wears the card's picture " .. name .. " beside its title") end
 		end
 		for _, id in ipairs({ "people", "extras" }) do
 			for _, sec in ipairs(layout.pages[id].sections) do
@@ -93,16 +94,11 @@ do
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("quiet")
 		local pic = UI.view.scene
-		if count(pic, NO) ~= 0 or count(pic, YES) ~= 5 then
-			fail(scenario, ("with no rule on: %d crosses and %d ticks"):format(count(pic, NO), count(pic, YES)))
-		end
-		ns.db.profile.prompt.hideWhileMounted = nil
+		if count(pic, NO) ~= 0 then fail(scenario, ("with no rule on: %d crosses"):format(count(pic, NO))) end
 		ns.WindowBind.Commit(UI.Item("when.hideMounted"), true)
 		ns.WindowBind.Commit(UI.Item("who.quietInTowns"), true)
 		UI.Refresh()
-		if count(pic, NO) ~= 2 or count(pic, YES) ~= 3 then
-			fail(scenario, ("with two rules on: %d crosses and %d ticks"):format(count(pic, NO), count(pic, YES)))
-		end
+		if count(pic, NO) ~= 2 then fail(scenario, ("with two rules on: %d crosses"):format(count(pic, NO))) end
 	end)
 end
 
@@ -132,6 +128,65 @@ do
 		ns.WindowBind.Commit(UI.Item("click.enabled"), true)
 		UI.Refresh()
 		if not words(pic):find("Anna", 1, true) then fail(scenario, "with a line on it says " .. words(pic)) end
+		-- The player's own line, not the set's.
+		ns.db.profile.speech.presetChoice, ns.db.profile.speech.phrases = "custom", "\nWell met, {name}!\nAnother"
+		UI.Refresh()
+		if words(pic) ~= "Well met, Anna!" then fail(scenario, "with a line of my own it says " .. words(pic)) end
+	end)
+end
+
+do
+	local scenario = P .. "every piece shown has a file, whatever was drawn before it"
+	with(scenario, "MAGE", function(ns, UI)
+		local pic = ns.WindowPictures.New(CreateFrame("Frame", nil, UIParent))
+		for round = 1, 2 do
+			for _, name in ipairs({ "where", "click", "who", "friend", "party", "press", "services", "combat", "self", "quiet" }) do
+				pic:Draw(name, 300)
+				for _, layer in ipairs({ "BACKGROUND", "BORDER", "ARTWORK", "OVERLAY" }) do
+					for _, t in ipairs(pic.kit.pool[layer]) do
+						if t:IsShown() and not t:GetTexture() then
+							fail(scenario, name .. " has a piece with no file, which the game does not draw")
+							return
+						end
+					end
+				end
+				-- A bubble's string is free of its box in the next picture.
+				if name == "who" then
+					for _, fs in ipairs(pic.kit.pool.words) do
+						if fs:IsShown() and (fs._height or 0) > 0 then fail(scenario, "round " .. round .. ": a name keeps the bubble's height") end
+					end
+				end
+			end
+		end
+	end)
+end
+
+do
+	local scenario = P .. "a class with no buff for others is not drawn giving one"
+	with(scenario, "HUNTER", function(ns)
+		if ns.caps.hasClassBuffs then return end -- another client's hunter has one
+		local pic = ns.WindowPictures.New(CreateFrame("Frame", nil, UIParent))
+		for _, name in ipairs({ "hero", "press" }) do
+			pic:Draw(name, 300)
+			if count(pic, "TemporaryPortrait") > 0 then fail(scenario, name .. " has somebody else in it") end
+			if count(pic, "MagicalSentry") > 0 then fail(scenario, name .. " has a mage's buff in it") end
+		end
+	end)
+end
+
+do
+	local scenario = P .. "a drag of the window's grip draws none of them again"
+	with(scenario, "MAGE", function(ns, UI)
+		for _, id in ipairs({ "quiet", "people" }) do
+			ns.OpenOptions(id)
+			local asked, real = 0, ns.WindowBind.Value
+			ns.WindowBind.Value = function(...) asked = asked + 1 return real(...) end
+			UI.frame:SetSize(1200, 760)
+			UI.WIDTH, UI.HEIGHT = 1200, 760
+			UI.Reflow()
+			ns.WindowBind.Value = real
+			if asked > 0 then fail(scenario, id .. " asks for " .. asked .. " values") end
+		end
 	end)
 end
 
@@ -216,7 +271,7 @@ do
 		local host = CreateFrame("Frame", nil, UIParent)
 		local pic = ns.WindowPictures.New(host)
 		for _, name in ipairs({ "friend", "party", "passer", "services", "achievements", "companion", "pets", "mirror", "ask", "silent",
-			"thank", "polite", "character", "who", "quiet", "click", "self", "combat", "pet", "profiles", "hero", "press", "where" }) do
+			"thank", "polite", "character", "who", "quiet", "click", "self", "combat", "pet", "give", "play", "profiles", "hero", "press", "where" }) do
 			if not ns.WindowPictures.Has(name) then fail(scenario, "no picture called " .. name) return end
 			pic:Draw(name, 300)
 			for _, file in ipairs(files(pic)) do

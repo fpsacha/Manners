@@ -199,7 +199,7 @@ end
 -- (Modules.lua, RegisterOptionsPage) takes its place and gets the same lead.
 local MODULE_OF = { self = "MyBuffs", combat = "Combat", services = "Services", pet = "Pets", achievements = "Achievements" }
 -- Modules.lua's id for each, and the switch the sidebar row carries.
-local MODULE_ID = { self = "mybuffs", combat = "combat", services = "services", pet = "pets", achievements = "achievements" }
+local MODULE_ID = { self = "mybuffs", combat = "combat", services = "give", pet = "pets", achievements = "achievements" }
 local MODULES = {}
 for page, name in pairs(MODULE_OF) do
 	MODULES[page] = { id = MODULE_ID[page], switch = "general.modules" .. name }
@@ -442,8 +442,8 @@ ns.WindowLayout = {
 	-- is set. Prompt look has its stage there instead, Home the prompt itself, People and
 	-- Extras their cards, Achievements its standing; Help shows nothing.
 	scenes = {
-		who = "who", quiet = "quiet", click = "click", self = "self", combat = "combat", services = "services",
-		pet = OwnClass() == "HUNTER" and "pet" or "companion", profiles = "profiles",
+		who = "who", quiet = "quiet", click = "click", self = "self", combat = "combat", services = "give",
+		pet = OwnClass() == "HUNTER" and "pet" or "play", profiles = "profiles",
 	},
 	-- The line under a page's name in the short list: how it is set now. A path is a
 	-- dropdown's, read as it reads on its page; a function answers the words, nil for none.

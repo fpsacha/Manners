@@ -54,13 +54,15 @@ local PEOPLE = {
 	Alliance = {
 		anna = { "Female-Human", "PRIEST" }, elowen = { "Female-NightElf", "DRUID" }, aldric = { "Male-Dwarf", "PALADIN" },
 		brannoc = { "Male-Human", "WARRIOR" }, mira = { "Female-Gnome", "WARLOCK" },
+		wren = { "Female-Dwarf", "HUNTER" }, tomas = { "Male-NightElf", "ROGUE" },
 	},
 	Horde = {
 		anna = { "Female-Scourge", "PRIEST" }, elowen = { "Female-Tauren", "DRUID" }, aldric = { "Male-Troll", "SHAMAN" },
 		brannoc = { "Male-Orc", "WARRIOR" }, mira = { "Female-Orc", "WARLOCK" },
+		wren = { "Female-Troll", "HUNTER" }, tomas = { "Male-Scourge", "ROGUE" },
 	},
 }
-local NAMES = { anna = "Anna", elowen = "Elowen", aldric = "Aldric", brannoc = "Brannoc", mira = "Mira" }
+local NAMES = { anna = "Anna", elowen = "Elowen", aldric = "Aldric", brannoc = "Brannoc", mira = "Mira", wren = "Wren", tomas = "Tomas" }
 
 local function Side()
 	local side = type(UnitFactionGroup) == "function" and ns.plain(UnitFactionGroup("player")) or nil
@@ -121,6 +123,8 @@ end
 
 function Kit:Fill(x, y, w, h, c, layer, sub)
 	local t = self:Put(self:Texture(layer or "BACKGROUND", sub), x, y, w, h)
+	-- A texture with no file draws nothing in the game, whatever its colour.
+	t:SetTexture("Interface\\Buttons\\WHITE8X8")
 	W.Colour(t, c)
 	return t
 end
@@ -134,22 +138,23 @@ function Kit:File(file, x, y, w, h, layer, sub, cut)
 end
 
 -- A spell's or an item's icon in the game's own cut. `state`: "lit" in gold, "off" without
--- colour, "dim" darker, "gone" an empty place that wants it.
-function Kit:Icon(file, x, y, s, state)
+-- colour, "gone" a place that wants it. `over`: laid over a portrait.
+function Kit:Icon(file, x, y, s, state, over)
 	local lit = state == "lit" or state == "gone"
-	self:Fill(x - 2.5, y - 2.5, s + 5, s + 5, lit and GOLD or EDGE, "BORDER", 0)
-	self:Fill(x - 1.2, y - 1.2, s + 2.4, s + 2.4, DARK, "BORDER", 1)
+	local layer, sub = over and "ARTWORK" or "BORDER", over and 3 or 0
+	self:Fill(x - 2.5, y - 2.5, s + 5, s + 5, lit and GOLD or EDGE, layer, sub)
+	self:Fill(x - 1.2, y - 1.2, s + 2.4, s + 2.4, DARK, layer, sub + 1)
 	if state == "lit" then
 		local glow = self:File("Interface\\Buttons\\UI-ActionButton-Border", x - s * 0.42, y - s * 0.42, s * 1.84, s * 1.84, "OVERLAY", 0)
 		glow:SetBlendMode("ADD")
 		glow:SetVertexColor(1, 0.82, 0.35, 0.75)
 	end
-	local t = self:File(file, x, y, s, s, "ARTWORK", 0, 0.07)
+	local t = self:File(file, x, y, s, s, "ARTWORK", over and 5 or 0, 0.07)
 	if state == "off" or state == "gone" then
 		t:SetDesaturated(true)
-		t:SetVertexColor(1, 1, 1, state == "gone" and 0.34 or 0.45)
+		t:SetVertexColor(1, 1, 1, state == "gone" and 0.55 or 0.45)
 	end
-	if state == "dim" then t:SetVertexColor(0.55, 0.55, 0.55, 1) end
+	if state == "gone" then self:Words("!", x, y + s * 0.12, s, s * 0.62, GOLD) end
 	return t
 end
 
@@ -194,6 +199,9 @@ function Kit:Words(text, x, y, w, size, colour, justify, wraps)
 	fs:ClearAllPoints()
 	fs:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x * self.k, -y * self.k)
 	fs:SetWidth(w * self.k)
+	-- Free of the box the last picture's bubble held it to (Kit:Says).
+	fs:SetHeight(0)
+	if fs.SetJustifyV then fs:SetJustifyV("TOP") end
 	W.SetName(fs, text)
 	fs:Show()
 	self.left = math.min(self.left, x)
@@ -209,8 +217,8 @@ end
 -- From x1 to x2, whichever way.
 function Kit:Arrow(x1, x2, y)
 	local right = x2 > x1
-	self:Fill(math.min(x1, x2) + (right and 0 or 7), y - 1, math.abs(x2 - x1) - 7, 2, GOLD, "BORDER", 2)
-	local head = self:File("Interface\\ChatFrame\\ChatFrameExpandArrow", right and x2 - 11 or x2 - 1, y - 6, 12, 12, "BORDER", 3)
+	self:Fill(math.min(x1, x2) + (right and 0 or 7), y - 1, math.abs(x2 - x1) - 7, 2, GOLD, "BACKGROUND", 4)
+	local head = self:File("Interface\\ChatFrame\\ChatFrameExpandArrow", right and x2 - 11 or x2 - 1, y - 6, 12, 12, "BACKGROUND", 5)
 	if not right then head:SetTexCoord(1, 0, 0, 1) end
 end
 
@@ -279,16 +287,16 @@ function CARD.party(kit)
 end
 
 function CARD.passer(kit)
-	kit:Face("aldric", 20, 58, 44)
-	kit:Words(NAMES.aldric, 0, 30, 84, 12, ColourOf("aldric"))
+	kit:Face("brannoc", 20, 58, 44)
+	kit:Words(NAMES.brannoc, 0, 30, 84, 12, ColourOf("brannoc"))
 	kit:Bar(20, 46, 44)
-	kit:Face("elowen", 84, 48, 62)
-	kit:Words(NAMES.elowen, 70, 18, 90, 13, ColourOf("elowen"))
+	kit:Face("wren", 84, 48, 62)
+	kit:Words(NAMES.wren, 70, 18, 90, 13, ColourOf("wren"))
 	kit:Bar(84, 36, 62)
-	kit:Face("mira", 168, 62, 42)
-	kit:Words(NAMES.mira, 148, 34, 82, 12, ColourOf("mira"))
+	kit:Face("tomas", 168, 62, 42)
+	kit:Words(NAMES.tomas, 148, 34, 82, 12, ColourOf("tomas"))
 	kit:Bar(168, 50, 42)
-	kit:Icon(Given(), 130, 92, 28, "lit")
+	kit:Icon(Given(), 128, 92, 28, "lit", true)
 end
 
 -- What this class can hand out, with whether it does.
@@ -305,7 +313,7 @@ local function Goods(kit, y, size, step, from)
 	for i, one in ipairs(goods) do
 		kit:Icon(ICONS .. one[2], x + (i - 1) * step, y, size, On("who.courtesy" .. one[1]) and "lit" or nil)
 	end
-	return ICONS .. goods[1][2]
+	return ICONS .. goods[1][2], x
 end
 
 function CARD.services(kit)
@@ -322,7 +330,7 @@ function CARD.achievements(kit)
 		local st = A.State and A.State()
 		if n < 8 and def.icon and not (st and A.Secret(st, def)) then
 			local tier = st and A.TierOf(st, def) or 0
-			kit:Icon(A.ICONS .. def.icon, 29 + (n % 4) * 46, 22 + math.floor(n / 4) * 50, 34, tier > 0 and "lit" or "dim")
+			kit:Icon(A.ICONS .. def.icon, 29 + (n % 4) * 46, 22 + math.floor(n / 4) * 50, 34, tier > 0 and "lit" or nil)
 			n = n + 1
 		end
 	end
@@ -345,17 +353,33 @@ function CARD.pets(kit)
 	end
 end
 
--- The character's own buffs: up to `most` of them, the last thing on the list the one missing.
-local FOOD = ICONS .. "Spell_Misc_Food"
+-- What the character is reminded of, as it is set: up to `most` of them, the first one the one
+-- missing. Without a reminder on, what its class has.
+local FOOD, FLASK = ICONS .. "Spell_Misc_Food", ICONS .. "INV_Potion_32"
 local function Mine(most)
-	local out, families = {}, ns.KnownOwnFamilies()
-	if #families == 0 then families = ns.GetOwnFamilies(ns.caps.class) or {} end
-	for _, family in ipairs(families) do
-		local icon = #out < most - 2 and not family.tracking and not ns.ItemFamily(family) and Icon(family.spells[1])
-		if icon then out[#out + 1] = icon end
+	local out, have = {}, {}
+	local function Add(icon)
+		if icon and not have[icon] and #out < most then out[#out + 1], have[icon] = icon, true end
 	end
-	out[#out + 1] = FOOD
-	out[#out + 1] = ICONS .. "INV_Potion_32"
+	for _, family in ipairs(ns.KnownOwnFamilies()) do
+		if not family.tracking and ns.OwnReminds(family) then
+			if ns.ItemFamily(family) then
+				Add(family.food and FOOD or family.consumable and FLASK or nil)
+			else
+				local _, spell = ns.OwnPick(family)
+				for _, each in ipairs(family.spells) do
+					if not spell and ns.OwnSpellKnown(each) then spell = each end
+				end
+				Add(Icon(spell or family.spells[1]))
+			end
+		end
+	end
+	if #out == 0 then
+		for _, family in ipairs(ns.GetOwnFamilies(ns.caps.class) or {}) do
+			if not family.tracking and not ns.ItemFamily(family) and #out < 3 then Add(Icon(family.spells[1])) end
+		end
+		Add(FOOD)
+	end
 	return out
 end
 
@@ -435,7 +459,7 @@ function HEAD.who(kit)
 	end
 end
 
--- Where and when nothing is offered: a cross on each that is asked for.
+-- Where and when nothing is offered: each that is asked for loses its colour and is crossed out.
 function HEAD.quiet(kit)
 	for i, one in ipairs({
 		{ "who.quietInTowns", "INV_Drink_04" }, { "who.quietInInstances", "INV_Misc_Key_03" }, { "when.hideMounted", "Ability_Mount_RidingHorse" },
@@ -443,21 +467,35 @@ function HEAD.quiet(kit)
 	}) do
 		local x, held = 40 + (i - 1) * 61, On(one[1])
 		kit:Icon(ICONS .. one[2], x, 34, 46, held and "off" or nil)
-		kit:Mark(not held, x + 24, 58, 26)
+		if held then kit:Mark(false, x + 24, 58, 26) end
 	end
+end
+
+-- The first line of a box of the player's own, said to Anna; nil for an empty one.
+local function FirstOf(box)
+	for row in (type(box) == "string" and box or ""):gmatch("[^\r\n]+") do
+		row = row:match("^%s*(.-)%s*$")
+		if row ~= "" then
+			local _, buff = Given()
+			row = ns.Swap(row, "{name}", "Anna")
+			row = ns.Swap(row, "{class}", ClassName(Side().anna[2]))
+			return (ns.Swap(row, "{buff}", buff and ns.BuffName(buff) or ""))
+		end
+	end
+	return nil
 end
 
 -- What is said now, or nothing at all.
 function HEAD.click(kit)
-	local speech = ns.db.profile.speech
+	local p = ns.db.profile
 	kit:Face("me", 70, 30, 62)
 	if On("click.enabled") then
-		local set = speech.phrases == ns.PhraseSetText("incharacter") and "incharacter" or "polite"
-		kit:Says(Pictures.Line(set), 148, 14, 184, 78)
+		local own = ns.InCharacter and ns.InCharacter.Active and ns.InCharacter.Active(p.speech)
+		kit:Says(own and Pictures.Line("incharacter") or FirstOf(p.speech.phrases) or Pictures.Line("polite"), 148, 14, 184, 78)
 	elseif On("click.thankWhisper") then
-		kit:Says(Pictures.Line("polite"), 148, 14, 184, 78, { 1, 0.50, 1, 1 })
+		kit:Says(FirstOf(p.speech.thankOwn) or Pictures.Line("incharacter"), 148, 14, 184, 78, { 1, 0.50, 1, 1 })
 	elseif On("click.thankEmote") then
-		kit:Says("/thank", 148, 28, 96, 42, SAY)
+		kit:Says("/" .. tostring(p.prompt.thankEmoteToken or "THANK"):lower(), 148, 28, 96, 42, SAY)
 	else
 		-- Silent: what is not said.
 		kit:Says(Pictures.Line("polite"), 148, 14, 184, 78, T.hint)
@@ -466,17 +504,15 @@ function HEAD.click(kit)
 end
 
 function HEAD.self(kit)
-	local minutes = _G.MINUTE_ONELETTER_ABBR
-	local mine = Mine(5)
-	local x = 336 - #mine * 58 + 12
-	for i, icon in ipairs(mine) do
-		local at = x + (i - 1) * 58
-		kit:Icon(icon, at, 26, 44, i == 1 and "gone" or nil)
-		if i > 1 and type(minutes) == "string" then kit:Words(minutes:format(({ 0, 28, 14, 51, 9 })[i]), at - 8, 78, 60, 13) end
-	end
+	-- The ones that are up, and the missing one on its way to the character.
+	local mine = Mine(4)
+	kit:Face("me", 278, 30, 56)
+	kit:Arrow(238, 268, 58)
+	kit:Icon(mine[1], 180, 34, 48, "lit")
+	for i = 2, #mine do kit:Icon(mine[i], 180 - (i - 1) * 46, 40, 36) end
 end
 
--- The actions picked, else the first ones there are to pick, without colour.
+-- A fight, and the cards it lights: the actions picked, else the first there are to pick.
 function HEAD.combat(kit)
 	local moments = ns.Moments
 	if not moments then return false end
@@ -484,26 +520,31 @@ function HEAD.combat(kit)
 	for _, want in ipairs({ true, false }) do
 		for _, entry in ipairs(rows) do
 			local on = ns.db.profile.moments[entry.row.key] == true
-			if on == want and #picked < 3 and entry.icon then picked[#picked + 1] = { entry, on } end
+			if on == want and #picked < 2 and entry.icon then picked[#picked + 1] = { entry, on } end
 		end
 	end
 	if #picked == 0 then return false end
+	local from = 336 - #picked * 86 + 14
 	for i, one in ipairs(picked) do
-		local x = 336 - (#picked - i + 1) * 88 + 14
-		kit:Icon(one[1].icon, x, 16, 60, one[2] and "lit" or "dim")
-		kit:Words(one[1].name, x - 13, 84, 86, 12, one[2] and T.ink or T.hint)
+		local x = from + (i - 1) * 86
+		kit:Icon(one[1].icon, x, 18, 56, one[2] and "lit" or nil)
+		kit:Words(one[1].name, x - 14, 82, 84, 12)
 	end
+	kit:Arrow(from - 46, from - 12, 46)
+	kit:Icon(ICONS .. "Ability_DualWield", from - 104, 24, 44)
 end
 
-function HEAD.services(kit)
+function HEAD.give(kit)
 	-- The page itself says so to a class with none.
 	if ns.WindowLayout.useless.services() then return false end
-	local first = Goods(kit, 64, 38, 50, 228)
-	kit:Face("aldric", 160, 6, 42)
-	kit:Asks(first, 218, 8)
+	local goods = GOODS[ns.caps.class] or GOODS.MAGE
+	local first, x = Goods(kit, 38, 34, 41, 336 - (#goods * 41 - 7) / 2)
+	kit:Arrow(x - 40, x - 10, 55)
+	kit:Asks(first, x - 114, 36)
+	kit:Face("aldric", x - 172, 32, 46)
 end
 
-function HEAD.companion(kit)
+function HEAD.play(kit)
 	kit:Face("me", 128, 26, 60)
 	kit:Arrow(198, 262, 56)
 	kit:Icon(ICONS .. "INV_Misc_PetBiscuit_01", 214, 40, 32, "lit")
@@ -533,6 +574,15 @@ end
 
 -- What Manners is for, large: 440 by 250.
 function HEAD.hero(kit)
+	local gives, buff = Given()
+	if not buff then
+		-- A class with nothing for others: its own missing buff, and the press that puts it back.
+		kit:Icon(Icon((ns.SampleBuff())) or FOOD, 96, 92, 84, "lit")
+		kit:Arrow(200, 280, 134)
+		kit:Face("me", 298, 74, 118)
+		kit:Words(MyName(), 277, 206, 160, 22, ClassColour(ns.caps.class))
+		return
+	end
 	kit:Face("anna", 24, 74, 118)
 	kit:Words(NAMES.anna, 3, 206, 160, 22, ColourOf("anna"))
 	kit:Face("me", 298, 74, 118)
@@ -540,7 +590,7 @@ function HEAD.hero(kit)
 	kit:Arrow(152, 288, 78)
 	kit:Icon(Theirs(), 192, 50, 56)
 	kit:Arrow(288, 152, 178)
-	kit:Icon(Given(), 188, 146, 64, "lit")
+	kit:Icon(gives, 188, 146, 64, "lit")
 end
 
 -- A press, and where the buff goes: 340 by 300.
@@ -555,20 +605,24 @@ function HEAD.press(kit)
 		kit:File("Interface\\Cursor\\Point", 42, 118, 48, 48, "ARTWORK", 0)
 	end
 	kit:Arrow(110, 142, 141)
-	kit:Icon(Given(), 150, 112, 58, "lit")
+	local gives, buff = Given()
+	kit:Icon(buff and gives or Icon((ns.SampleBuff())) or FOOD, 150, 112, 58, "lit")
 	kit:Arrow(220, 252, 141)
-	kit:Face("anna", 262, 102, 76)
-	kit:Words(NAMES.anna, 246, 188, 108, 16, ColourOf("anna"))
+	kit:Face(buff and "anna" or "me", 262, 102, 76)
+	kit:Words(buff and NAMES.anna or MyName(), 246, 188, 108, 16, buff and ColourOf("anna") or ClassColour(ns.caps.class))
 end
 
 -- The screen with the button on it, by the prompt's own place: 380 by 214.
 function HEAD.where(kit)
 	local x, y, w, h = Pictures.PromptBox()
 	kit:Panel(0, 0, 380, 214)
-	for _, d in ipairs({ { 0.02, 0.03, 0.13, 0.06 }, { 0.02, 0.66, 0.20, 0.28 }, { 0.30, 0.92, 0.40, 0.06 }, { 0.88, 0.03, 0.10, 0.17 } }) do
-		kit:Fill(d[1] * 380, d[2] * 214, d[3] * 380, d[4] * 214, { 0.10, 0.125, 0.18, 1 }, "BACKGROUND", 3)
+	for _, d in ipairs({ { 0.02, 0.03, 0.13, 0.06 }, { 0.02, 0.66, 0.20, 0.28 }, { 0.30, 0.92, 0.40, 0.06 } }) do
+		kit:Fill(d[1] * 380, d[2] * 214, d[3] * 380, d[4] * 214, { 0.22, 0.27, 0.37, 1 }, "BACKGROUND", 3)
 	end
-	kit:Face("me", 178, 92, 24)
+	-- The minimap, and the character in the middle of the screen.
+	W.SetDisc(kit:Put(kit:Texture("BACKGROUND", 3), 330, 8, 42, 42), 42 * kit.k)
+	kit.pool.BACKGROUND[kit.used.BACKGROUND]:SetVertexColor(0.22, 0.27, 0.37, 1)
+	kit:Face("me", 170, 70, 40)
 	kit:Fill(x * 380, y * 214, math.max(26, w * 380), math.max(8, h * 214), GOLD, "OVERLAY", 1)
 end
 
@@ -601,20 +655,29 @@ function Picture:Draw(name, width)
 	self.name = name
 	self:SetShown(there)
 	if not there then return nil end
+	self:SetScale(1)
+	self.drawn, self.high = width, h * kit.k
 	self:SetSize(width, h * kit.k)
 	if self.grey then Pictures.Grey(self, true) end
 	return h * kit.k, (w - kit.left) * kit.k
+end
+
+-- As last drawn, at another width: what a drag of the window's grip may cost. Its height.
+function Picture:Fit(width)
+	self:SetScale(width / self.drawn)
+	return self.high * width / self.drawn
 end
 
 function Pictures.New(parent)
 	local f = CreateFrame("Frame", nil, parent)
 	f.kit = setmetatable({ frame = f, k = 1, left = 0, used = {},
 		pool = { BACKGROUND = {}, BORDER = {}, ARTWORK = {}, OVERLAY = {}, words = {} } }, Kit)
-	f.Draw = Picture.Draw
+	f.Draw, f.Fit = Picture.Draw, Picture.Fit
 	return f
 end
 
 function Pictures.Has(name) return CARD[name] ~= nil or HEAD[name] ~= nil end
+function Pictures.IsCard(name) return CARD[name] ~= nil end
 
 -- Without colour as a whole, for a card or a module that is off. Asked after or before a Draw.
 function Pictures.Grey(pic, off)

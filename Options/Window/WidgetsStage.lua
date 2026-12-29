@@ -87,7 +87,7 @@ local SITUATIONS = {
 	{ "queue", function() return L["Others waiting"] end },
 }
 local PEOPLE = {
-	owed = { "Anna Aim", "DRUID", "owed", "Wardens of Dawn" },
+	owed = { "Anna Aim", "PRIEST", "owed", "Wardens of Dawn" },
 	group = { "Gwen Hollow", "PALADIN", "group", "Silver Vigil" },
 	stranger = { "Brannoc Vale", "WARRIOR", "nearby", "Ironvow" },
 }
