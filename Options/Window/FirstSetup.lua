@@ -24,7 +24,8 @@ local GOLD = { T.gold[1], T.gold[2], T.gold[3], 1 }
 local GREEN = { 0.45, 0.86, 0.45, 1 }
 
 local window
-local steps = {}
+-- Every step by its key, and those this character goes through (Flow).
+local every, steps = {}, {}
 
 local function Quick() return ns.QuickSetup end
 local function Prof() return ns.db and ns.db.profile end
@@ -38,7 +39,7 @@ local function Store() return ns.db and ns.db.global end
 -- and no other profile was ever answered, skipped or in use.
 function FS.Fresh()
 	local db = ns.db
-	if not (db and Quick() and Quick().Asking()) then return false end
+	if not (db and Quick() and Quick().Pending()) then return false end
 	local store = Store()
 	if type(store) ~= "table" or store.setupSeen == true then return false end
 	local current = type(db.GetCurrentProfile) == "function" and db:GetCurrentProfile()
@@ -54,7 +55,7 @@ end
 
 -- Whether it was begun, or would begin, and is still to finish: /manners goes on with it.
 function FS.Waiting()
-	if not (Quick() and Quick().Asking()) then return false end
+	if not (Quick() and Quick().Pending()) then return false end
 	return FS.Fresh() or (Store() ~= nil and Store().setupStep ~= nil)
 end
 
@@ -183,11 +184,23 @@ end
 
 local function Step(key, def)
 	def.key = key
-	steps[#steps + 1], steps[key] = def, def
+	every[#every + 1], every[key] = def, def
 end
 
 -- Whether somebody set up already is looking at it again (/manners setup).
 local function Again() return not Quick().Pending() end
+
+-- A class with a buff for other people is asked about them; one without picks what else
+-- Manners does for it, and sets the button up only where that gives it one.
+local ALONG, ALONE = { "welcome", "who", "key", "look", "voice", "place", "ready" }, { "alone", "key", "look", "place", "ready" }
+local function Alone() return ns.OptionsPage.HasClassBuffs() ~= true end
+
+local function Flow()
+	steps = {}
+	for _, key in ipairs(Alone() and ALONE or ALONG) do
+		if key == "alone" or not Alone() or ns.OptionsPage.HasPrompt() then steps[#steps + 1] = every[key] end
+	end
+end
 
 Step("welcome", {
 	Build = function(page)
@@ -317,10 +330,10 @@ Step("key", {
 		W.Border(page.box, T.fieldEdge)
 		page.item = ns.WindowUI.Item("general.bindKey")
 		if page.item then
-			local item = setmetatable({ ctx = { Window = window, Repaint = function() FS.Paint() end } }, { __index = page.item })
+			local def = setmetatable({ name = L["Your key"] }, { __index = page.item.def })
+			local item = setmetatable({ def = def, ctx = { Window = window, Repaint = function() FS.Paint() end } }, { __index = page.item })
 			page.row = W.Build("keybinding", page.box, item)
 			page.row.divides = false
-			page.row.label:SetText(L["Your key"])
 		end
 		page.state = Words(page.box, 14, T.inkSoft)
 		page.free = Words(page.box, 13, T.hint)
@@ -338,7 +351,6 @@ Step("key", {
 		local y = 14
 		if page.row then
 			page.row:Refresh()
-			page.row.label:SetText(L["Your key"])
 			page.row.frame:ClearAllPoints()
 			page.row.frame:SetPoint("TOPLEFT", page.box, "TOPLEFT", 18, -y)
 			local h = page.row:Layout(384) or 40
@@ -397,7 +409,7 @@ end
 
 Step("look", {
 	Build = function(page)
-		Heading(page, L["Pick a look"], L["There are thirty-one. Here are six to start with; the rest are under Prompt look."], 800)
+		Heading(page, L["Pick a look"], L["There are thirty-one. Here are six to start with; you can see them all later."], 800)
 		page.cards = {}
 		for i = 1, 6 do
 			local card = Pick(page, nil, function(self)
@@ -453,11 +465,54 @@ local VOICE = {
 		return ("\"%s\""):format(ns.Swap(ns.PHRASE_SETS.polite.lines[1], "{name}", "Anna"))
 	end },
 	{ key = "incharacter", art = "Setup_Character", name = L["In character"], line = function()
+		-- One of the class's own, where it has some: the first is the one it opens with.
+		local own = ns.InCharacter and ns.InCharacter.CLASS and ns.InCharacter.CLASS[ns.caps.class]
+		if own and own.thanks and own.thanks[1] then return ("\"%s\""):format(ns.Swap(own.thanks[1], "{name}", "Anna")) end
 		local said = ns.InCharacter and ns.safecall(ns.InCharacter.Pick, { short = "Anna", name = "Anna", reason = "owed",
 			buff = ns.ResolveBuff(true), sampleClass = ns.caps.class }, "/say", 90)
 		return type(said) == "string" and said ~= "" and ("\"%s\""):format((said:gsub("^/+%a+%s+", ""))) or L["Said aloud in /say with every buff, in words that fit your race and class."]
 	end },
 }
+
+-- For a class with no buff to give: what is left, each card a switch of its own.
+local FOR_ME = {
+	{ path = "click.thankEmote", art = "Setup_Thank", name = L["Say thank you"], says = L["A /thank for whoever buffs you."] },
+	{ path = "who.self", art = "Card_Mirror", name = L["My own buffs"], says = L["A button when one of yours is missing: food, oils, what your class has."] },
+	{ path = "general.startAsk", art = "Card_Friend", name = L["Ask for a buff"], says = L["A button that politely asks somebody near you for a buff you are missing."] },
+}
+
+Step("alone", {
+	Build = function(page)
+		Heading(page, L["What should Manners do for you?"], L["Your class has no buff to give other players, but there is more to good manners. Pick as many as you like."], 800)
+		page.cards = {}
+		for i, def in ipairs(FOR_ME) do
+			local card = Pick(page, def.art, function(self)
+				ns.WindowBind.Commit(self.item, ns.WindowBind.Value(self.item) ~= true)
+				FS.Paint()
+			end)
+			card.key, card.item = def.path, ns.WindowUI.Item(def.path)
+			card.name:SetText(def.name)
+			card.line:SetText(def.says)
+			page.cards[i] = card
+		end
+	end,
+	Paint = function(page)
+		local shown = {}
+		for _, card in ipairs(page.cards) do
+			local there = card.item ~= nil and not ns.WindowUI.Hidden(card.item)
+			card:SetShown(there)
+			if there then
+				shown[#shown + 1] = card
+				card.picked = ns.WindowBind.Value(card.item) == true
+				Tag(card, card.picked and L["On"] or L["Off"])
+				FS.Look(card)
+			end
+		end
+		LayRow(shown, IN, 138, math.floor((WIDE - 2 * IN - 36) / 3), 18)
+	end,
+	next = function() return #steps > 1 and L["Next"] or L["Start playing"] end,
+	skip = function() return Again() and L["Keep my settings"] or L["Skip, use the usual settings"] end,
+})
 
 Step("voice", {
 	Build = function(page)
@@ -491,9 +546,10 @@ Step("voice", {
 -- Where it stands. The window makes way: a strip at the top of the screen, and the button
 -- itself up in its place under it (the prompt's own preview), moving as a place is picked.
 Step("place", {
-	small = 292,
+	small = 250,
+	wide = 740,
 	Build = function(page)
-		Scene(page, "Setup_Where", 520, 260, 0)
+		Scene(page, "Setup_Where", 380, 190, 0)
 		Heading(page, L["Where should it stand?"], L["Look at your screen: the button is there now. Pick a place and it moves."], 470)
 		page.spots = {}
 		for i, preset in ipairs(ns.POSITION_PRESETS) do
@@ -512,7 +568,7 @@ Step("place", {
 		for _, b in ipairs(page.spots) do all[#all + 1] = b end
 		all[#all + 1] = page.drag
 		for _, b in ipairs(all) do
-			if x > IN and x + b:GetWidth() > 520 then x, y = IN, y + 42 end
+			if x > IN and x + b:GetWidth() > 740 - IN then x, y = IN, y + 42 end
 			b:ClearAllPoints()
 			b:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y)
 			x = x + b:GetWidth() + 8
@@ -588,13 +644,23 @@ Step("ready", {
 		local q, p = Quick(), Prof()
 		local key = ns.Setup.Key()
 		local function row(i, what, value) page.rows[i]:SetText("|cffb3aa99" .. what .. "|r  " .. value) end
-		row(1, L["Buffs:"], CardName(WHO, q.Match(q.WHO), ns.WindowUI.PageState("people")))
+		if Alone() then
+			local on = {}
+			for _, def in ipairs(FOR_ME) do
+				local item = ns.WindowUI.Item(def.path)
+				if item and not ns.WindowUI.Hidden(item) and ns.WindowBind.Value(item) == true then on[#on + 1] = def.name end
+			end
+			row(1, L["Does:"], table.concat(on, ", "))
+		else
+			row(1, L["Buffs:"], CardName(WHO, q.Match(q.WHO), ns.WindowUI.PageState("people")))
+		end
 		row(2, L["Press:"], key and L["%s, or a click"]:format(KeyName(key)) or L["Click"])
 		row(3, L["Look:"], (ns.Looks.Card(p.prompt.style)))
 		local voice = q.Find(q.VOICE, q.Match(q.VOICE))
 		row(4, L["Says:"], CardName(VOICE, q.Match(q.VOICE), voice and voice.name or q.VoiceSummary()))
 		row(5, L["Place:"], PlaceName())
-		page.rows[6]:SetText(L["The button shows itself when somebody needs your buff, and hides when nobody does."])
+		page.rows[6]:SetText(Alone() and L["The button shows itself when there is something to press, and hides when there is not."]
+			or L["The button shows itself when somebody needs your buff, and hides when nobody does."])
 		W.TextColour(page.rows[6], T.inkSoft)
 		page.rows[6]:SetWordWrap(true)
 		page.pic:Show_(p.prompt.style, 330)
@@ -610,11 +676,11 @@ Step("ready", {
 		page.pic:SetShown(not practised)
 		page.done:SetShown(practised == true)
 		if practised then
-			page.say:SetText(L["Buffed! That is all there is to it."])
+			page.say:SetText(Alone() and L["Done! That is all there is to it."] or L["Buffed! That is all there is to it."])
 			W.TextColour(page.say, GREEN)
 			page.hint:SetText(L["Practice only: nothing was cast."])
 		else
-			page.say:SetText(L["Try it: Anna has just buffed you."])
+			page.say:SetText(Alone() and L["Try it: this is your button."] or L["Try it: Anna has just buffed you."])
 			W.TextColour(page.say, GOLD)
 			page.hint:SetText(key and L["Press %s, or click the button."]:format(KeyName(key)) or L["Click the button."])
 		end
@@ -647,7 +713,15 @@ local function Finish(open)
 	Store().setupSeen, Store().setupStep, Store().nextSteps = true, nil, true
 	window:Hide()
 	ns.Prompt:Refresh()
-	if open then ns.OpenOptions("general", true) else ns.addon:Print(L["All set. The button comes up by itself when there is somebody to buff. |cffffd100/manners|r opens the settings."]) end
+	if open then
+		ns.OpenOptions("general", true)
+	elseif not ns.OptionsPage.HasPrompt() then
+		ns.addon:Print(L["All set. |cffffd100/manners|r opens the settings."])
+	elseif Alone() then
+		ns.addon:Print(L["All set. The button comes up by itself when there is something to press. |cffffd100/manners|r opens the settings."])
+	else
+		ns.addon:Print(L["All set. The button comes up by itself when there is somebody to buff. |cffffd100/manners|r opens the settings."])
+	end
 	ns.RefreshOptionsDisplay()
 end
 
@@ -666,8 +740,9 @@ local function Next()
 end
 
 local function Skip()
-	if at == #steps then return Finish(true) end
+	if at == #steps and steps[at].key ~= "alone" then return Finish(true) end
 	if Again() then window:Hide() return end
+	if Alone() then return Finish(false) end
 	-- The usual settings are what a new profile has: straight to the practice press.
 	Go(#steps)
 end
@@ -723,7 +798,7 @@ local function Build()
 	window.skip = W.Button(foot, "", Skip)
 	window.skip:SetPoint("RIGHT", window.next, "LEFT", -12, 0)
 	window.dots = {}
-	for i = 1, #steps do
+	for i = 1, #every do
 		local dot = W.Solid(foot, "ARTWORK", 0, T.hint)
 		dot:SetSize(18, 4)
 		dot:SetPoint("LEFT", window.back, "RIGHT", 22 + (i - 1) * 24, 0)
@@ -744,7 +819,10 @@ local function Build()
 		if not InCombatLockdown() then window:EnableKeyboard(false) end
 		if W.StopCapture then W.StopCapture() end
 		FS.EndPreview()
-		if FS.dragging or not Quick().Asking() then return end
+		-- Hidden with the whole screen's art (Alt-Z): it comes back with it.
+		if window:IsShown() or FS.dragging or not Quick().Pending() then return end
+		-- Everything answered: shut there is the same as Start playing.
+		if steps[at].key == "ready" then return Finish(false) end
 		if not FS.said then
 			FS.said = true
 			ns.addon:Print(L["Your choices so far are kept. |cffffd100/manners|r goes on with the setup."])
@@ -755,9 +833,8 @@ end
 
 -- The button put up on the screen for the place step, taken down with it.
 function FS.EndPreview()
-	if not FS.previewing then return end
 	FS.previewing = nil
-	if ns.Prompt:InTest() then ns.Prompt:ExitTest(nil, true) ns.Prompt:Refresh() end
+	if ns.Prompt and ns.Prompt:InTest() then ns.Prompt:ExitTest(nil, true) ns.Prompt:Refresh() end
 end
 
 -- Whether that step is up: the preview stays for as long as it is.
@@ -768,13 +845,15 @@ local function Size(step)
 	local small = step.small ~= nil
 	if window.small == small then return end
 	window.small = small
-	window:SetHeight(step.small or HIGH)
+	window:SetSize(step.wide or WIDE, step.small or HIGH)
 	window:ClearAllPoints()
 	if small then window:SetPoint("TOP", UIParent, "TOP", 0, -16) else window:SetPoint("CENTER", UIParent, "CENTER", 0, 20) end
 end
 
 function FS.Paint()
 	if not window then return end
+	Flow()
+	at = math.min(at, #steps)
 	local step = steps[at]
 	Size(step)
 	if step.key ~= "place" then FS.EndPreview() end
@@ -784,14 +863,14 @@ function FS.Paint()
 		step.page:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -1, FOOT + 1)
 		step.Build(step.page)
 	end
-	for _, other in ipairs(steps) do
+	for _, other in ipairs(every) do
 		if other.page then other.page:SetShown(other == step) end
 	end
 	step.Paint(step.page)
 	window.back:SetShown(at > 1)
 	for i, dot in ipairs(window.dots) do
 		W.Colour(dot, i == at and GOLD or (i < at and T.inkSoft or T.fieldEdge))
-		dot:SetShown(at > 1)
+		dot:SetShown(at > 1 and i <= #steps)
 	end
 	W.ButtonLabel(window.next, step.next and step.next() or L["Next"], 34)
 	W.ButtonLook(window.next)
@@ -809,7 +888,8 @@ end
 -- Opens it, where it was left or at the start. For anyone: with settings of their own it
 -- shows them, and changes only what is picked.
 function FS.Open(fromStart)
-	if not (ns.db and Quick() and ns.OptionsPage.HasClassBuffs()) then return false end
+	if not (ns.db and Quick()) then return false end
+	Flow()
 	if not window then Build() end
 	if fromStart then at = 1 elseif Quick().Pending() then at = tonumber(Store().setupStep) or 1 end
 	practised, first = nil, nil

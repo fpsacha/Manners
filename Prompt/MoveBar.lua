@@ -311,7 +311,7 @@ function Mover.Bar(onlyMade)
 	bar.status:SetPoint("RIGHT", bar.toast, "RIGHT", -14, 0)
 	bar.toast:Hide()
 
-	bar.done = Flat(bar, L["Save and close"], 110, function() local h = Host() if h and h.done then h.done() end end, true)
+	bar.done = Flat(bar, L["Done"], 110, function() local h = Host() if h and h.done then h.done() end end, true)
 	bar.done:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -12, -10)
 	bar.discard = Flat(bar, L["Close"], 70, function() local h = Host() if h and h.discard then h.discard() end end)
 	bar.discard:SetPoint("RIGHT", bar.done, "LEFT", -6, 0)
@@ -466,7 +466,7 @@ function Mover.PaintBar()
 	bar.redo:SetOff(not Mover.CanRedo())
 	-- One way out until something moved; then also the way that puts it back.
 	bar.discard:SetText(L["Close without saving"])
-	bar.done:SetText(dirty and L["Save and close"] or L["Close"])
+	bar.done:SetText(L["Done"])
 	bar.done:SetOff(false)
 	bar.help:SetPicked(help)
 	-- From the first setup: the one thing to do, and the way back.
@@ -482,7 +482,7 @@ function Mover.PaintBar()
 		bar.done:Show()
 		return
 	end
-	bar.coords:SetWidth(240)
+	bar.coords:SetWidth(mini and 240 or 430)
 	if mini then
 		bar:SetSize(math.min(760, UIParent:GetWidth() - 30), 56)
 		bar.title:ClearAllPoints()

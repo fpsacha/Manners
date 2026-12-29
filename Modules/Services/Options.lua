@@ -19,19 +19,28 @@ local function Waits()
 		or not (profile and profile.sources.asked)
 end
 
+-- A service's own switch waits for no other: turned on with nobody listened to, it turns
+-- the listening on with it.
+local function Shut() return InCombatLockdown() or api:ModuleActive("services") ~= true end
+local function Listen(value)
+	local profile = Profile()
+	if value and profile then profile.sources.asked = true end
+end
+
 -- Portals, healthstones and summons keep their switch in the profile's
 -- `sources`, where it was before the services had settings of their own.
 local function SourceToggle(key, label, desc, order)
 	return {
 		type = "toggle", name = label, desc = desc, order = order, width = "full",
 		hidden = function() return not Courtesy.Has(key) end,
-		disabled = Waits,
+		disabled = Shut,
 		get = function()
 			local profile = Profile()
-			return profile and profile.sources[key] == true
+			return profile and profile.sources.asked == true and profile.sources[key] == true
 		end,
 		set = function(_, value)
 			local profile = Profile()
+			Listen(value)
 			if profile then profile.sources[key] = value == true end
 			Courtesy.Forget()
 			Courtesy.Sync()
@@ -44,9 +53,9 @@ local function ServiceToggle(args, key, service, setting, label, desc, order)
 	args[key] = {
 		type = "toggle", name = label, desc = desc, order = order, width = "full",
 		hidden = function() return not Courtesy.Has(setting) end,
-		disabled = Waits,
-		get = function() return Courtesy.ServiceOn(service) end,
-		set = function(_, value) Courtesy.SetServiceOn(service, value) end,
+		disabled = Shut,
+		get = function() return Profile() ~= nil and Profile().sources.asked == true and Courtesy.ServiceOn(service) end,
+		set = function(_, value) Listen(value) Courtesy.SetServiceOn(service, value) end,
 	}
 end
 
@@ -447,10 +456,6 @@ if ns.WindowLayout and ns.WindowLayout.parents then
 		-- Why it is greyed (Waits, above).
 		offNotes[parent] = function()
 			if InCombatLockdown() then return L["Available after the fight."] end
-			local profile = Profile()
-			if profile and not profile.sources.asked then
-				return L["Turn on %s first"]:format(L["People who ask me in chat"])
-			end
 		end
 		local setting = prefix == "courtesyPortal" and "courtesyPortals"
 			or prefix == "courtesyHealthstone" and "courtesyHealthstones"

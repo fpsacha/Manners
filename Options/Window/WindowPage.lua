@@ -1852,7 +1852,7 @@ function UI.PaintPage(mode)
 	-- Under the page, in the simple view: that it has more settings, where it has.
 	local more = MenuSections().more
 	if mode ~= "reflow" then m.leavesOut = LeavesOut(m) end
-	if m.leavesOut then y = PaintChrome(more, y, mode) else HideSection(more) end
+	if m.leavesOut or ns.MenuView() ~= "simple" and UI.page == "general" then y = PaintChrome(more, y, mode) else HideSection(more) end
 	if flat or not captioned then UI.ShowCaption(m, false) end
 	UI.SetContentHeight(y + PAD_BOTTOM)
 end

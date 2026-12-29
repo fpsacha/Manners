@@ -52,11 +52,17 @@ end
 -- the prompt's unless named, and `said(key, was)` the line for a key taken
 -- from another binding (each command its own: the break-free key casts a
 -- spell, it buffs nobody).
+-- What a key did before Manners took it this session, by the key: given back when it lets go.
+local tookFrom = {}
+
 function Setup.SetKey(key, command, said)
 	if InCombatLockdown() or not Setup.CanBind() then return false end
 	command = command or Setup.COMMAND
 	return ns.Guard("key binding", function()
-		for _, old in ipairs(Setup.Keys(command)) do SetBinding(old) end
+		for _, old in ipairs(Setup.Keys(command)) do
+			if old ~= key and tookFrom[old] then SetBinding(old, tookFrom[old]) elseif old ~= key then SetBinding(old) end
+			if old ~= key then tookFrom[old] = nil end
+		end
 		if type(key) == "string" and key ~= "" then
 			local was = type(GetBindingAction) == "function" and GetBindingAction(key) or ""
 			if type(was) == "string" and was ~= "" and was ~= command then
@@ -65,6 +71,7 @@ function Setup.SetKey(key, command, said)
 				local line = said and said(key, name)
 					or L["%s was bound to %s; it now buffs the prompted player."]:format(key, name)
 				if line ~= "" then ns.addon:Print(line) end
+				tookFrom[key] = was
 			end
 			SetBinding(key, command)
 		end
@@ -1495,7 +1502,7 @@ function Page.BuildStartTab()
 			previewStart = {
 				type = "execute",
 				name = function()
-					return ns.Prompt:InTest() and L["Hide preview"] or L["Show the prompt"]
+					return ns.Prompt:InTest() and L["Hide the sample"] or L["Show a sample"]
 				end,
 				desc = L["Shows a sample prompt so you can see it and put it where you want."],
 				order = 31,
@@ -1958,10 +1965,10 @@ function Page.BuildStartTab()
 			simpleMore = {
 				type = "execute",
 				order = 91,
-				hidden = function() return ns.OptionsFallback() or ns.MenuView() ~= "simple" end,
-				name = L["Show more settings"],
-				desc = L["Turns Simple view off: every page shows all it has. The switch is at the top of the window."],
-				func = function() ns.SetMenuView("full") ns.RefreshOptionsDisplay() end,
+				hidden = function() return ns.OptionsFallback() end,
+				name = function() return ns.MenuView() == "simple" and L["Show more settings"] or L["Show fewer settings"] end,
+				desc = L["Simple view shows the essentials, the full view all there is. Nothing is switched off by either, and the same switch is at the top of the window."],
+				func = function() ns.SetMenuView(ns.MenuView() == "simple" and "full" or "simple") ns.RefreshOptionsDisplay() end,
 			},
 			-- The guided setup again (Window/FirstSetup.lua), and what is worth doing after it.
 			setupAgain = {
@@ -1969,14 +1976,12 @@ function Page.BuildStartTab()
 				name = L["Run the guided setup"],
 				desc = L["Who you buff, the key, the look, what your character says and where the button stands, one question at a time. It shows what is set now and changes only what you pick."],
 				order = 79,
-				hidden = function() return not HasClassBuffs() end,
 				func = function() ns.FirstSetup.Open(true) end,
 			},
 			setupHelp = {
 				type = "execute",
 				name = L["Run the guided setup"],
 				order = 79.1,
-				hidden = function() return not HasClassBuffs() end,
 				func = function() ns.FirstSetup.Open(true) end,
 			},
 			nextSteps = {

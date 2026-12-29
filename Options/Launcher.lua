@@ -1068,7 +1068,7 @@ local function FillLauncherMenu(root)
 	-- preview can time out under it while /manners test is a toggle.
 	local preview
 	if inTest then
-		preview = root:CreateButton(L["Hide preview"], Act(function()
+		preview = root:CreateButton(L["Hide the sample"], Act(function()
 			if ns.Prompt:InTest() then
 				ns.addon:HandleSlash("test")
 			else
@@ -1076,7 +1076,7 @@ local function FillLauncherMenu(root)
 			end
 		end))
 	else
-		preview = root:CreateButton(FightLabel(L["Show the prompt"], fight), Act(function()
+		preview = root:CreateButton(FightLabel(L["Show a sample"], fight), Act(function()
 			if not ns.Prompt:InTest() then ns.addon:HandleSlash("test") end
 		end))
 	end

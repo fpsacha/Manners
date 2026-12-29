@@ -540,7 +540,7 @@ ns.WindowLayout = {
 				-- Under it: what waits behind it, and the two buttons for it.
 				{ key = "general.press", items = {
 					{ "general.nextNote", buttons = true },
-					{ "general.previewStart", buttons = true, right = true, primary = "card", hoverPreview = true },
+					{ "general.previewStart", buttons = true, right = true, hoverPreview = true },
 					{ "general.moveToggle", buttons = true, right = true },
 					-- The buffs held off somebody the game refused them on
 					-- (Queue.lua), shown only while there is one.
@@ -649,10 +649,14 @@ ns.WindowLayout = {
 						pages = { "services", "pet", "achievements" },
 						pictures = { "Card_Services", "Card_Pets", "Card_Achievements" },
 						names = { L["Services"], L["Pets"], L["Achievements"] },
-						says = { function()
+						useless = { function()
 							local none = ns.WindowUI.Item("who.servicesNone")
-							return none and not ns.WindowUI.Hidden(none) and L["Nothing for your class."] or L["Water, portals, summons."]
-						end, L["Feed, mend and call your pet."], L["Small goals for good manners."] } },
+							return none ~= nil and not ns.WindowUI.Hidden(none)
+						end },
+						says = { L["Water, portals, summons."], function()
+							local cares = ns.Beast and ns.Beast.KnowsCare and ns.Beast.KnowsCare()
+							return cares and L["Feed, mend and call your pet."] or L["Moments with your companion."]
+						end, L["Small goals for good manners."] } },
 				} },
 			},
 		},
@@ -1338,6 +1342,7 @@ ns.WindowLayout = {
 				-- prompt back, Mark this moment with its key and Report a bug are
 				-- its controls.
 				{ key = "diagnostics.now", items = {
+					{ "general.setupHelp", buttons = true },
 					{ composite = "diaghero", ids = { "diagnostics.holdDiag",
 						"diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
 				} },
@@ -1364,7 +1369,6 @@ ns.WindowLayout = {
 					"diagnostics.reportHint",
 				} },
 				{ key = "diagnostics.tools", items = {
-					{ "general.setupHelp", buttons = true },
 					{ "diagnostics.launchCheck", buttons = true },
 					"diagnostics.selftest",
 					"diagnostics.debugClicks",

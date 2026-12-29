@@ -862,7 +862,7 @@ local function Hint(row)
 	local prompt = ns.Prompt
 	local button = prompt and prompt.GetButton and prompt:GetButton()
 	if row.dense and prompt and not prompt:InTest() and not (button and button:IsShown()) then
-		text = text .. " " .. L["The prompt is not on screen now: press Show the prompt, above."]
+		text = text .. " " .. L["The prompt is not on screen now: press Show a sample, above."]
 	end
 	return text
 end

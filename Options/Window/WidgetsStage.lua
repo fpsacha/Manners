@@ -182,6 +182,17 @@ local function Person(situation)
 	if given then return given end
 	local who = PEOPLE[situation] or PEOPLE.owed
 	local p = P()
+	-- A class with nothing for anybody else is shown what its own button says: a buff
+	-- of its own run out, or somebody to ask.
+	if ns.caps.hasClassBuffs ~= true and situation == "owed" then
+		local buff, reason = ns.SampleBuff()
+		if reason == "self" then
+			local name = ns.plain(UnitName("player")) or who[1]
+			return { name = name, short = name, class = ns.caps.class, reason = reason, buff = buff }
+		elseif reason == "ask" then
+			return { name = who[1], short = who[1], class = "PRIEST", reason = reason, ask = true, buff = buff }
+		end
+	end
 	return {
 		name = who[1], short = who[1], class = who[2], reason = who[3],
 		buff = SampleBuff(), guild = p and p.showGuild == true and who[4] or nil,
@@ -894,7 +905,7 @@ function Stage.Paint(bar, width)
 		moments = moments + b.w + JOINED
 	end
 	moments = moments - JOINED
-	s.show.label:SetText(ns.Prompt:InTest() and L["Hide preview"] or L["Show the prompt"])
+	s.show.label:SetText(ns.Prompt:InTest() and L["Hide the sample"] or L["Show a sample"])
 	s.move.label:SetText(L["Move"])
 	local showW, moveW = math.ceil(W.Measure(s.show.label)) + 22, math.ceil(W.Measure(s.move.label)) + 22
 	local actions = showW + moveW + GAP

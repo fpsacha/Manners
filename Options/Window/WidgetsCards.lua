@@ -56,6 +56,8 @@ KIND.cards = {
 				card.says, card.short = layout.says[i], (layout.names or {})[i]
 				-- A module's card: what its page says while a change waits for a reload.
 				card.page = (layout.pages or {})[i]
+				-- Nothing in it for this class: not drawn.
+				card.useless = (layout.useless or {})[i]
 				card.waits = card.page and Bind().Item(path .. "State", {}, row.ctx) or nil
 				row.cards[#row.cards + 1] = card
 			end
@@ -65,7 +67,7 @@ KIND.cards = {
 		row.shown = {}
 		for _, card in ipairs(row.cards) do
 			-- One the model hides (a shout reaches no passer-by) is not drawn, and the rest close up.
-			local shown = not Bind().Hidden(card.item)
+			local shown = not Bind().Hidden(card.item) and not (card.useless and card.useless())
 			card:SetShown(shown)
 			if shown then row.shown[#row.shown + 1] = card end
 			card.off = Bind().Disabled(card.item)

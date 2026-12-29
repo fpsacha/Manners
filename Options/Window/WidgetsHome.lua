@@ -181,29 +181,49 @@ local function CardsOn()
 	return on
 end
 
+-- Whether one of your own is reminded of; a warrior's shout for himself is its own switch.
+local function Reminded()
+	local p = ns.db.profile
+	return ns.OwnBuffsLive() == true or p.sources.self == true and p.ownBuffs.shoutAlone == true and ns.HasShout() == true
+end
+
+local function Prof() return ns.db.profile end
+
+local function Learned()
+	return ns.Moments ~= nil and #ns.Moments.Rows() > 0
+end
+
 local function Serves()
 	local none = ns.WindowUI.Item("who.servicesNone")
 	return none ~= nil and ns.WindowUI.Hidden(none) and ns.ModuleActive("services")
 end
 
+local function Pressed() return ns.OptionsPage.HasPrompt() == true end
+
 local STEPS = {
-	{ name = L["Put it on a key"], line = L["Quicker than a click."], done = function() return ns.Setup.Key() ~= nil end,
+	{ name = L["Put it on a key"], line = L["Quicker than a click."], shown = Pressed, done = function() return ns.Setup.Key() ~= nil end,
 		go = function()
 			local e = ns.WindowUI.Reveal("general.bindKey")
 			if e and e.row then W.WaitForKey(e.row) end
 		end, button = L["Set a key"] },
-	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."],
+	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."], shown = Pressed,
 		done = function() return ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
+	{ name = L["Say thank you"], line = L["A /thank for whoever buffs you, or a line of your own."],
+		done = function() return Prof().thankEmote == true or Prof().speech.enabled == true end,
+		go = function() ns.WindowUI.ShowPage("click") end, button = L["See the words"] },
 	{ name = L["Your own buffs"], line = function()
-			return ns.OwnBuffsLive() and L["Reminders are on: food, oils and flasks can join them."] or L["Be reminded when one of yours runs out."]
-		end, done = function() return ns.OwnBuffsLive() == true end,
+			return Reminded() and L["Reminders are on: food, oils and flasks can join them."] or L["Be reminded when one of yours runs out."]
+		end, shown = function()
+			local mine = ns.WindowUI.Item("who.self")
+			return mine ~= nil and not ns.WindowUI.Hidden(mine)
+		end, done = Reminded,
 		go = function() ns.WindowUI.ShowPage("self") end, button = L["See the reminders"] },
 	{ name = L["In a fight"], line = function()
 			local on = CardsOn()
 			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick the spells whose card lights up when you need them."]
-		end, done = function() return CardsOn() > 0 end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
-	{ name = L["For people who ask"], line = L["Water, portals, healthstones: what your class can give, offered when somebody asks in chat."],
+		end, shown = Learned, done = function() return CardsOn() > 0 end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
+	{ name = L["For people who ask"], line = L["What your class can make or cast for somebody who asks in chat."],
 		shown = Serves, done = function() return ns.db.profile.sources.asked == true end,
 		go = function() ns.WindowUI.ShowPage("services") end, button = L["See the services"] },
 }
@@ -217,7 +237,6 @@ KIND.nextsteps = {
 			r.tick:SetSize(18, 18)
 			r.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
 			r.mark = W.Text(row.frame, T.fonts.label, T.gold)
-			r.mark:SetText(tostring(i))
 			r.name = W.Text(row.frame, T.fonts.label, T.ink)
 			r.name:SetText(step.name)
 			r.line = W.Wrapping(W.Text(row.frame, T.fonts.small, T.hint))
@@ -232,9 +251,12 @@ KIND.nextsteps = {
 		W.ButtonLabel(row.away, L["Hide this list"], 28)
 	end,
 	Refresh = function(row)
+		local n = 0
 		for i, step in ipairs(STEPS) do
 			local r, done = row.lines[i], step.done()
 			r.here = not step.shown or step.shown() == true
+			if r.here then n = n + 1 end
+			r.mark:SetText(tostring(n))
 			for _, part in ipairs({ r.name, r.line, r.button }) do part:SetShown(r.here) end
 			r.tick:SetShown(r.here and done)
 			r.mark:SetShown(r.here and not done)

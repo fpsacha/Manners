@@ -49,9 +49,11 @@ end
 
 local function TestEntry()
 	local buff, reason = ns.SampleBuff()
+	-- The first setup shows the same made-up person on every page, this one too.
+	local anna = ns.FirstSetup and ns.FirstSetup.Placing()
 	return {
 		name = "Preview",
-		short = "|cffffd100" .. L["PREVIEW"] .. "|r",
+		short = anna and "Anna Aim" or "|cffffd100" .. L["PREVIEW"] .. "|r",
 		class = "PRIEST",
 		reason = reason,
 		ask = reason == "ask" or nil,
@@ -285,7 +287,7 @@ function Prompt:RefreshPanel()
 		for i = 1, (p.showQueue and p.queueRows or 0) do
 			mock[i] = { text = L["Someone %d"]:format(i), reason = reasons[i], icon = icon }
 		end
-		self:Paint(test, math.max(2, #mock))
+		self:Paint(test, ns.FirstSetup and ns.FirstSetup.Placing() and 0 or math.max(2, #mock))
 		self:StartAttention(false)
 		-- Never in a fight, where the list's lines may not move (each name's
 		-- button is anchored to one, Rows.lua): the pull ended the preview above,

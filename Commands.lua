@@ -491,6 +491,8 @@ function ns.Welcome(force, offSaid)
 	end
 
 	if nothingToGive then
+		-- The first setup says all of it, with a switch for each.
+		if not force and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh()) then return true end
 		-- No preview and no macro for a class that can never fill the prompt.
 		addon:Print(L["|cffffd100Manners|r is installed, but this class has no buffs to cast on other players."])
 		addon:Print(L["It can still thank people who buff you (%s) and remind you of your own buffs (%s): both are pages in the options, |cffffd100/manners|r."]
@@ -609,6 +611,7 @@ function ns.Welcome(force, offSaid)
 	end
 
 	local where = L["That is the prompt, with a pretend name on it. |cffffd100/manners welcome|r brings this back."]
+	local guided = brief and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh())
 	if queued > 0 then
 		where = L["The prompt is on screen now, with somebody real on it already. |cffffd100/manners welcome|r brings this back."]
 	else
@@ -617,10 +620,9 @@ function ns.Welcome(force, offSaid)
 		-- guard: ns.Prompt is nil when Prompt/Prompt.lua did not load.
 		-- Behind the open window it waits, and stands twenty seconds after it.
 		ns.Guard("welcome preview", function()
-			if ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end
+			if not guided and ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end
 		end)
 	end
-	local guided = brief and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh())
 	if not guided then
 		addon:Print(brief and L["Close the window to see where the prompt will be. |cffffd100/manners welcome|r explains the rest."] or where)
 	end
