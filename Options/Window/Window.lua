@@ -969,13 +969,18 @@ local function PaintAll()
 	-- show; the bar over it lists them, so when that changed the bar is
 	-- painted again and the page placed under it (its rows not read again).
 	if UI.SubsStale() then
+		-- A page never painted before did not say it has parts: the list gets its room now,
+		-- and the page is laid out again beside it.
+		local room = UI.SIDEBAR
+		UI.FitList()
+		local wider = UI.SIDEBAR ~= room
 		-- In the short list where the page is its section's only one.
 		if UI.SubsInList(UI.page) then
 			UI.PaintSidebar()
 			UI.FitSidebar(UI.HEADER)
 		end
 		PlaceBody(top, UI.PaintSubBar(top))
-		UI.PaintPage("layout")
+		if wider then UI.PaintPage() else UI.PaintPage("layout") end
 	end
 	UI.PaintFooter()
 	-- What the page's Right now line was painted from (see below).

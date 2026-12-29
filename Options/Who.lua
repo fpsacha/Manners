@@ -558,7 +558,7 @@ local function ForOthersOnly(args)
 			-- Which pet stands under the companion pet's switch, which is every
 			-- class's own (a retail death knight has nothing else on this page).
 			or key == "ownScrolls" or key == "ownShout" or key == "ownShoutRage" or key == "ownAuraSwap" or key == "ownImbueFirst" or key == "ownFoodLast" or key == "ownPetChoice"
-			or key == "openOwn" or key == "ownRestedEarly" or key == "ownHoldMoving"
+			or key == "ownRestedEarly" or key == "ownHoldMoving"
 			-- The consumables button and its key, Which food and own items last
 			-- are your own buffs too: a rogue's poisons and food.
 			or key == "ownApart" or key == "ownApartKey" or key == "ownFoodChoice" or key == "ownItemsLast"
@@ -1821,14 +1821,6 @@ function Page.BuildWhoTab()
 				end,
 				get = fGet,
 				set = fSet,
-			},
-			-- A class with nothing for others: where its own buffs are.
-			openOwn = {
-				type = "execute",
-				name = L["Open My own buffs"],
-				order = 8.9,
-				hidden = function() return HasClassBuffs() or ns.OptionsFallback() end,
-				func = function() ns.OpenOptions("self") end,
 			},
 			-- The source that reads chat. The full rule for what counts as
 			-- asking lives in Requests.lua, which is the rule in code.

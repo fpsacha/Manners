@@ -143,7 +143,7 @@ local SECTION_ICONS = {
 	["who.cast"] = "Interface\\Icons\\Spell_Holy_WordFortitude",
 	["who.orderClass"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
 	["who.order"] = "Interface\\Icons\\Spell_Holy_SurgeOfLight",
-	["who.groupBuffs"] = "Interface\\Icons\\Spell_Holy_PrayerOfFortitude",
+	["people.groupBuffs"] = "Interface\\Icons\\Spell_Holy_PrayerOfFortitude",
 	["who.beyond"] = "Interface\\Icons\\Spell_Holy_Resurrection",
 	["who.castFine"] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
 	["people.sources"] = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02",
@@ -153,9 +153,9 @@ local SECTION_ICONS = {
 	["people.rightClick"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
 	["people.skip"] = "Interface\\Icons\\Spell_Nature_Sleep",
 	["people.never"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
-	["when.buffed"] = "Interface\\Icons\\Spell_Holy_Renew",
-	["when.favours"] = "Interface\\Icons\\INV_Misc_Coin_01",
-	["when.timing"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+	["who.topUps"] = "Interface\\Icons\\Spell_Holy_Renew",
+	["people.favours"] = "Interface\\Icons\\INV_Misc_Coin_01",
+	["who.timing"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
 	["quiet.towns"] = "Interface\\Icons\\Spell_Arcane_PortalStormWind",
 	["quiet.instances"] = "Interface\\Icons\\INV_BannerPVP_02",
 	["quiet.busy"] = "Interface\\Icons\\Ability_Mount_RidingHorse",
@@ -493,7 +493,6 @@ ns.WindowLayout = {
 			local on = ns.OptionsPage.CardsOn()
 			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick a card below"]
 		end,
-		diagnostics = function() return L["Check-up"] end,
 	},
 	-- A page that is gone, and the page that has its controls now: what asks
 	-- for it by its old id (a bug report, a link, ns.OpenOptions) lands there.
@@ -520,7 +519,8 @@ ns.WindowLayout = {
 		["people.raid"] = "people.sources", ["when.targeting"] = "general.key",
 		["quiet.battle"] = "quiet.towns", ["quiet.targets"] = "quiet.towns", ["quiet.instances"] = "quiet.towns", ["quiet.consumables"] = "self.use",
 		["quiet.group"] = "click.speech", ["quiet.mounted"] = "quiet.busy",
-		["who.group"] = "who.groupBuffs",
+		["who.group"] = "people.groupBuffs", ["who.groupBuffs"] = "people.groupBuffs",
+		["when.timing"] = "who.timing", ["when.favours"] = "people.favours",
 	},
 
 	ModuleLead = ModuleLead,
@@ -670,14 +670,13 @@ ns.WindowLayout = {
 			icon = ICONS.extras,
 			sections = {
 				{ key = "extras.cards", items = {
-					{ composite = "cards", again = true, ids = { "general.modulesServices", "general.modulesPets", "general.modulesAchievements" },
-						pages = { "services", "pet", "achievements" },
-						pictures = { "Card_Services", OwnClass() == "HUNTER" and "Card_Pets" or "Card_Companion", "Card_Achievements" },
-						names = { L["Services"], ns.OptionsPage.PetsName(), L["Achievements"] },
-						says = { L["Water, portals, summons."], function()
-							local cares = ns.Beast and ns.Beast.KnowsCare and ns.Beast.KnowsCare()
-							return cares and L["Feed, mend and call your pet."] or L["Moments with your companion."]
-						end, L["Small goals for good manners."] } },
+					-- A hunter's pet is under Myself, with its switch.
+					{ composite = "cards", again = true, ids = OwnClass() == "HUNTER" and { "general.modulesServices", "general.modulesAchievements" }
+							or { "general.modulesServices", "general.modulesAchievements", "general.modulesPets" },
+						pages = OwnClass() == "HUNTER" and { "services", "achievements" } or { "services", "achievements", "pet" },
+						pictures = { "Card_Services", "Card_Achievements", "Card_Companion" },
+						names = { L["Services"], L["Achievements"], L["My companion"] },
+						says = { L["Water, portals, summons."], L["Small goals for good manners."], L["Moments with your companion."] } },
 				} },
 			},
 		},
@@ -714,7 +713,7 @@ ns.WindowLayout = {
 					} },
 				} },
 				-- Somebody who already has it, and how early they are offered it again.
-				{ key = "when.buffed", title = L["Top-ups"], items = {
+				{ key = "who.topUps", title = L["Top-ups"], items = {
 					"when.whenBuffed",
 					{ "when.refreshUnder", indent = true },
 					{ "when.refreshRaid", indent = true },
@@ -734,15 +733,15 @@ ns.WindowLayout = {
 				-- The fine print about buffs other people have given: Paladin's
 				-- blessed, Fish Bowl, campsite. Shut, as it is rarely touched.
 				{ key = "who.castFine", title = L["Other people's buffs"], fold = true, items = FineItems() },
-				{ key = "when.timing", title = L["Timing and retries"], fold = true, items = {
+				{ key = "who.timing", title = L["Timing and retries"], fold = true, items = {
 					"advanced.retryCooldown",
 					"advanced.scanInterval",
 				} },
 			},
 			-- One page, read in one go; two parts for the class with a long list of buffs.
 			subpages = ManyBuffs() and {
-				{ "who.cast", "who.orderClass", "who.order", "when.buffed" },
-				{ "who.beyond", "who.castFine", "when.timing", title = L["Everything else"] },
+				{ "who.cast", "who.orderClass", "who.order", "who.topUps" },
+				{ "who.beyond", "who.castFine", "who.timing", title = L["Everything else"] },
 			} or nil,
 		},
 
@@ -751,9 +750,6 @@ ns.WindowLayout = {
 		people = {
 			title = L["People"],
 			blurb = L["Who you buff, how you return a favour, and who is left alone."],
-			-- A class with nothing for others is told where its own are (openOwn below).
-			blurbNow = function() return ns.OptionsPage.HasClassBuffs() and L["Who you buff, how you return a favour, and who is left alone."]
-				or L["Your own buffs are under Myself."] end,
 			icon = ICONS.people,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
@@ -774,17 +770,6 @@ ns.WindowLayout = {
 					-- What a class hands out to whoever asks (Courtesy.lua: a mage's
 					-- water and portals, a warlock's healthstones and summons) is
 					-- on Services.
-					{ "who.openOwn", buttons = true },
-				} },
-				{ key = "when.favours", title = L["Returning favours"], under = "who.owed", items = {
-					-- What counts, then how long it is kept.
-					"advanced.owedClassBuffsOnly",
-					-- A favour from somebody who already has your buff.
-					"advanced.repayCovered",
-					"advanced.reciprocateWindow",
-					"advanced.reachableOnly",
-					{ "advanced.graceSeconds", indent = true },
-					"advanced.keepDebts",
 				} },
 				{ key = "people.group", title = L["My party and raid"], under = "who.group", items = {
 					-- The raid's own groups.
@@ -801,7 +786,7 @@ ns.WindowLayout = {
 				} },
 				-- The casts that reach a whole party: under no switch, so they are found with
 				-- the one above off, and turn it on.
-				{ key = "who.groupBuffs", title = L["Group buffs"], items = {
+				{ key = "people.groupBuffs", title = L["Group buffs"], items = {
 					"who.groupBuffsUse",
 					-- What is in the bags, or that no group version is learned yet:
 					-- read before the settings about it, which are gone with none.
@@ -833,14 +818,14 @@ ns.WindowLayout = {
 					-- Out in the world none of them.
 					"who.restingOnly",
 				} },
-				-- How long a right-click leaves someone alone (it was a fold on When
-				-- to offer). Your own buffs' two are here for Combat alone, whose cure
-				-- for yourself a right-click skips too: My Buffs takes them to its own
-				-- page (Modules/MyBuffs/Layout.lua).
-				{ key = "people.rightClick", title = L["After a right-click"], items = {
-					"advanced.skipSeconds",
-					"advanced.ownSkipMinutes",
-					"advanced.ownSkipChoices",
+				-- Who is left alone: by name, by kind, then for a while.
+				{ key = "people.never", title = L["Never buff these people"], items = {
+					-- One list with a remove button per name, built from five
+					-- model entries (Widgets.lua).
+					{ composite = "never", ids = {
+						"who.neverNote", "who.neverPick", "who.neverRemove", "who.neverAdd", "who.neverClear",
+					} },
+					"who.neverPaste",
 				} },
 				{ key = "people.skip", title = L["Players to skip"], items = {
 					"who.skipPvP",
@@ -856,16 +841,27 @@ ns.WindowLayout = {
 					"who.minLevel",
 					"who.minLevelNote",
 				} },
-				{ key = "people.never", title = L["Never buff these people"], items = {
-					-- One list with a remove button per name, built from five
-					-- model entries (Widgets.lua).
-					{ composite = "never", ids = {
-						"who.neverNote", "who.neverPick", "who.neverRemove", "who.neverAdd", "who.neverClear",
-					} },
-					"who.neverPaste",
+				-- How long a right-click leaves someone alone (it was a fold on When
+				-- to offer). Your own buffs' two are here for Combat alone, whose cure
+				-- for yourself a right-click skips too: My Buffs takes them to its own
+				-- page (Modules/MyBuffs/Layout.lua).
+				{ key = "people.rightClick", title = L["After a right-click"], items = {
+					"advanced.skipSeconds",
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
 				} },
-				-- Last, as the page's one fold: the line about the defaults is drawn
-				-- over it, and none of the cards above is fine print.
+				-- The fine print of People who buff me: what counts as a favour, how long it is kept.
+				{ key = "people.favours", title = L["Returning favours"], under = "who.owed", fold = true, items = {
+					-- What counts, then how long it is kept.
+					"advanced.owedClassBuffsOnly",
+					-- A favour from somebody who already has your buff.
+					"advanced.repayCovered",
+					"advanced.reciprocateWindow",
+					"advanced.reachableOnly",
+					{ "advanced.graceSeconds", indent = true },
+					"advanced.keepDebts",
+				} },
+				-- The page's last fold.
 				{ key = "people.first", header = "who.firstHeader", fold = true, items = {
 					"who.target",
 					"who.friends",
@@ -875,12 +871,14 @@ ns.WindowLayout = {
 				} },
 			},
 			subpages = {
-				{ "people.sources", "when.favours", title = L["Who I buff"] },
-				{ "people.group", "who.groupBuffs", title = L["My group"] },
+				{ "people.sources", "people.favours", title = L["Who I buff"] },
+				{ "people.group", "people.groupBuffs", title = L["My group"] },
 				{ "people.passers" },
 				{ "people.never", "people.skip", "people.rightClick", title = L["Players to skip"] },
 				{ "people.first" },
 			},
+			-- The few of the simple view stand on one page.
+			simpleWhole = true,
 		},
 
 		-- Where and when Manners offers nothing: the place rules, a battleground
@@ -1419,7 +1417,8 @@ ns.WindowLayout = {
 			["general.keyReminder"] = true,
 			["general.minimap"] = true, ["general.loginLine"] = true, ["general.silentChat"] = true, ["general.verbose"] = true,
 			-- A character of its own settings, and the prompt out of a fight's way.
-			["profiles.choose"] = true, ["profiles.use"] = true, ["who.openOwn"] = true,
+			["profiles.choose"] = true, ["profiles.use"] = true,
+			["appearance.keyStatus"] = true, ["appearance.keyOpen"] = true,
 			["profiles.profilesIntro"] = true, ["profiles.current"] = true, ["general.ownProfile"] = true,
 			["appearance.hideInFight"] = true,
 			-- People and Buffs I give: who gets it and which buff.
@@ -1435,7 +1434,7 @@ ns.WindowLayout = {
 			["when.whenBuffed"] = true, ["when.refreshUnder"] = true, ["when.alwaysNote"] = true,
 			-- Where and when nothing is offered, the everyday ones.
 			["when.rightNowPlaces"] = true, ["who.quietInTowns"] = true, ["who.quietInInstances"] = true,
-			["when.battleTeam"] = true, ["when.hideMounted"] = true,
+			["when.battleTeam"] = true, ["when.hideMounted"] = true, ["when.hideInFight"] = true,
 			-- The thanks, the line, asking and the voice: each one's own switch.
 			["general.quickVoice"] = true, ["general.quickVoiceHelp"] = true, ["general.quickVoiceSummary"] = true, ["click.thankEmote"] = true,
 			["click.thankWhisper"] = true, ["click.enabled"] = true, ["who.ask"] = true, ["who.askNow"] = true,
@@ -1454,6 +1453,8 @@ ns.WindowLayout = {
 	spans = {
 		-- The painted cards, a row of pictures.
 		["people.sources"] = true, ["extras.cards"] = true,
+		-- What sets the switches in the cards under it, or stands for the whole page.
+		["click.lead"] = true, ["profiles.lead"] = true, ["services.module"] = true, ["diagnostics.see"] = true,
 		["general.firstRun"] = true, ["general.next"] = true,
 		["general.lead"] = true,
 		["general.now"] = true,

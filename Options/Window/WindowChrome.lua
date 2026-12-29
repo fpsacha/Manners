@@ -908,6 +908,9 @@ function UI.BuildSidebar()
 	side.title:SetFont(ns.WindowWidgets.Theme.display, 20, "")
 	side.title:SetWordWrap(false)
 	side.title:SetWidth(UI.LIST - 2 * UI.RAIL_IN)
+	side.state = UI.Text(side.frame, GameFontDisableSmall, C.hint)
+	side.state:SetWordWrap(false)
+	side.state:SetWidth(UI.LIST - 2 * UI.RAIL_IN)
 	for _, group in ipairs(layout.groups) do
 		for _, id in ipairs(group) do PageButton(id) end
 	end
@@ -1092,6 +1095,15 @@ local function LaySidebar(side, layout, compact)
 	y = y + math.ceil(UI.TextHeight(side.title, 20)) + 8
 	local listed = UI.SectionListed(sec)
 	local alone = UI.SubsInList(UI.page)
+	-- A page whose parts are the list has no row of its own to say how it is set.
+	local state = alone and not (layout.modules or {})[UI.page] and #UI.SubsShown(UI.page) > 0 and UI.PageState(UI.page) or nil
+	side.state:SetShown(state ~= nil)
+	if state then
+		side.state:SetText(state)
+		side.state:ClearAllPoints()
+		side.state:SetPoint("TOPLEFT", side.title, "BOTTOMLEFT", 0, -1)
+		y = y + 12
+	end
 	for _, id in ipairs(listed) do
 		local b = side.buttons[id]
 		b.lead = alone and b.moduleSwitch ~= nil

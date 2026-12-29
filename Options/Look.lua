@@ -350,7 +350,7 @@ function Page.BuildLookTab()
 			-- Which key it is, and the way to where it is set (Home).
 			keyStatus = {
 				type = "description",
-				order = 21.4,
+				order = 21.62,
 				hidden = function() return ns.OptionsFallback() or not ns.Setup.CanBind() end,
 				name = function()
 					local key = ns.Setup.Key()
@@ -361,7 +361,7 @@ function Page.BuildLookTab()
 			keyOpen = {
 				type = "execute",
 				name = L["Set the key"],
-				order = 21.5,
+				order = 21.64,
 				hidden = function() return ns.OptionsFallback() or not ns.Setup.CanBind() end,
 				func = function() ns.WindowUI.Choose({ path = "general.bindKey" }) end,
 			},

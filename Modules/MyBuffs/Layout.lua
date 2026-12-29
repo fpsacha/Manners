@@ -239,12 +239,26 @@ do
 			icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", items = { "advanced.retryCooldown", "advanced.scanInterval" } }
 		layout.subpages[1][#layout.subpages[1] + 1] = "self.timing"
 	end
+	-- Their own switch is not on the simple view's short list, and they are nothing alone.
+	if ns.WindowLayout and ns.WindowLayout.gives == false then
+		for _, path in ipairs({ "when.whenBuffed", "when.refreshUnder", "when.alwaysNote" }) do ns.WindowLayout.simple.items[path] = nil end
+	end
 	local pages = ns.WindowLayout and ns.WindowLayout.pages or {}
 	for _, page in ipairs({ pages.people, pages.who }) do
 		for _, section in ipairs(page.sections) do
 			for i = #section.items, 1, -1 do
 				local item = section.items[i]
 				if mine[type(item) == "table" and item[1] or item] then table.remove(section.items, i) end
+			end
+		end
+		-- A section left with nothing goes, from the parts that name it too.
+		for k = #page.sections, 1, -1 do
+			local section = page.sections[k]
+			if #section.items == 0 and not section.home then
+				table.remove(page.sections, k)
+				for _, part in ipairs(page.subpages or {}) do
+					for i = #part, 1, -1 do if part[i] == section.key then table.remove(part, i) end end
+				end
 			end
 		end
 	end

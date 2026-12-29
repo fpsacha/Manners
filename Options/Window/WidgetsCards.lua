@@ -17,7 +17,7 @@ local function Bind() return ns.WindowBind end
 local ART = "Interface\\AddOns\\Manners\\Textures\\Scenes\\"
 -- A card is a little taller than it is wide, its picture square at the top; the words lie on
 -- the picture's own dark foot.
-local GAP, SHAPE, WIDEST = 16, 0.92, 300
+local GAP, SHAPE, WIDEST = 16, 0.92, 360
 
 local function IsOn(card) return Bind().Value(card.item) == true end
 
