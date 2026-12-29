@@ -530,6 +530,8 @@ function Page.BuildLookTab()
 				desc = L["Everybody who still needs a buff as a fight starts is lined up: each press casts at the next of them, once round, then at nobody until the fight ends. Off: every press casts at the one person it began with, as the Manners macro always does."],
 				order = 32.45,
 				width = "full",
+				-- Nobody is ever in line for a class with nothing to give.
+				hidden = function() return not Page.HasClassBuffs() and not Page.HasPrompt() end,
 				disabled = function() return P().hideInFight == true end,
 				get = pGet,
 				set = pSet,

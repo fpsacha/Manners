@@ -28,7 +28,7 @@ local lastSoundAt
 -- The spell a sample shows, and why it would be up: the one you would give; for
 -- somebody with none, his own (a hunter's aspect); before anything is learned,
 -- the first his class will; for a class with none at all (a rogue who asks
--- people for theirs), one to ask for. Home's card shows the same
+-- people for theirs), one to ask for, or one of its own. Home's card shows the same
 -- (Options/Shared.lua).
 function ns.SampleBuff()
 	local buff = ns.ResolveBuff(true)
@@ -42,9 +42,17 @@ function ns.SampleBuff()
 	end
 	local first = (ns.GetClassBuffs(ns.caps.class) or {})[1]
 	if first then return first, "owed" end
-	-- Without Flavour.lua there is no asking to show (Ask.lua needs it).
-	if not (ns.Ask and ns.Ask.Sample and ns.AskLive) then return nil, "nearby" end
-	return ns.Ask.Sample(), ns.AskLive() and "ask" or "nearby"
+	-- Asking for one, where that is on (Ask.lua; without Flavour.lua there is none to show).
+	if ns.Ask and ns.Ask.Sample and ns.AskLive and ns.AskLive() then return ns.Ask.Sample(), "ask" end
+	-- Else the first of its own it will learn, or, with only things from the bags, the first
+	-- of those: never somebody who buffed it, which would ask for a buff it has not got.
+	local bagged
+	for _, family in ipairs(ns.GetOwnFamilies(ns.caps.class) or {}) do
+		if not ns.ItemFamily(family) and not family.tracking and family.spells[1] then return family.spells[1], "self" end
+		if not family.tracking then bagged = bagged or family.spells[1] end
+	end
+	if bagged then return bagged, "self" end
+	return ns.Ask and ns.Ask.Sample and ns.Ask.Sample() or nil, "nearby"
 end
 
 local function TestEntry()

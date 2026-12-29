@@ -480,7 +480,7 @@ end
 -- options window draws these on When to offer and Look, and the intro, the
 -- combat notice and the reset in its frame.
 function Page.BuildAdvancedTab()
-	-- The group is there for every class with a prompt; the knobs about other
+	-- The group is there for every class; the knobs about other
 	-- people -- favours, their reason lines, handing a target back -- are
 	-- hidden from a class that only ever offers you your own buff (a hunter's
 	-- aspect), where they would be switches that change nothing.

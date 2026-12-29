@@ -957,6 +957,7 @@ do
 		ns.addon:RefreshConfig("OnProfileReset")
 		Mock.runTimers(2)
 		if ns.WindowUI.page ~= "profiles" then fail(scenario, "a reset threw the window onto " .. tostring(ns.WindowUI.page)) end
+		if not ns.OptionsOpen() then fail(scenario, "a reset shut the window the player was in") end
 		if ns.db.profile.moduleWelcome1125 ~= true then fail(scenario, "it would do so at the next login") end
 	end
 	Mock.reset()

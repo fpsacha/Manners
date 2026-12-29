@@ -68,7 +68,16 @@ end
 local function EntryIcon(entry)
 	local info = ns.BuffInfo(entry.buff)
 	local groupIcon = entry.groupCast and entry.groupCast.icon
-	return groupIcon or (info and info.icon) or 135932
+	local icon = groupIcon or (info and info.icon)
+	if icon or not entry.buff then return icon or 135932 end
+	-- One of your own that is not learned or carried yet (the sample's): the game's for it.
+	local buff = entry.buff
+	if buff.item then
+		icon = ns.safecall(C_Item and C_Item.GetItemIconByID or _G.GetItemIcon, buff.item)
+	elseif buff.ranks and buff.ranks[1] then
+		icon = ns.safecall(C_Spell and C_Spell.GetSpellTexture or _G.GetSpellTexture, buff.ranks[1])
+	end
+	return ns.plain(icon) or 135932
 end
 
 function Prompt:ReasonText(entry)

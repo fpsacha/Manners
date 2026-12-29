@@ -397,6 +397,11 @@ ns.WindowLayout = {
 	-- A page with nothing in it for this class: neither in the short list nor a card among
 	-- the extras. The search still finds it, and it says why it is empty.
 	useless = {
+		-- No pet of the class's, and no small one either where the client has no journal.
+		pet = function()
+			local small = ns.WindowUI.Item("who.beastCompanion")
+			return OwnClass() ~= "HUNTER" and ns.ModuleActive("pets") == true and (not small or ns.WindowUI.Hidden(small))
+		end,
 		services = function()
 			local none = ns.WindowUI.Item("who.servicesNone")
 			return none ~= nil and not ns.WindowUI.Hidden(none)
@@ -454,6 +459,7 @@ ns.WindowLayout = {
 		end,
 		who = "who.choice",
 		when = function()
+			if not ns.OptionsPage.HasClassBuffs() then return nil end
 			local how = ns.db.profile.filters.whenBuffed
 			return how == "always" and L["Always"] or how == "refresh" and L["Before it runs out"] or L["Once it has run out"]
 		end,
@@ -462,7 +468,7 @@ ns.WindowLayout = {
 			for _, path in ipairs({ "who.quietInTowns", "who.quietShortInTowns", "who.quietInInstances", "when.hideMounted",
 				"when.hideFishing", "when.hideCrafting", "when.hideInFight" }) do
 				local item = ns.WindowBind.Item(path)
-				if item and ns.WindowBind.Value(item) == true then on = on + 1 end
+				if item and not ns.WindowBind.Hidden(item) and ns.WindowBind.Value(item) == true then on = on + 1 end
 			end
 			return on > 0 and L["Rules on: %d"]:format(on) or L["Never"]
 		end,
@@ -733,6 +739,8 @@ ns.WindowLayout = {
 		people = {
 			title = L["People"],
 			blurb = L["Who you buff, who comes first, and who is left alone."],
+			-- A class with nothing for others has a note that says so instead (Who.lua).
+			blurbNow = function() return ns.OptionsPage.HasClassBuffs() and L["Who you buff, who comes first, and who is left alone."] or "" end,
 			icon = ICONS.people,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.
@@ -847,6 +855,10 @@ ns.WindowLayout = {
 		when = {
 			title = L["Top-ups and favours"],
 			blurb = L["When someone is offered your buff again, and how favours are returned."],
+			blurbNow = function()
+				if ns.OptionsPage.HasClassBuffs() then return L["When someone is offered your buff again, and how favours are returned."] end
+				return L["When a buff of your own is offered again before it runs out."]
+			end,
 			icon = ICONS.when,
 			sections = {
 				-- Who the prompt is on right now.
@@ -1547,7 +1559,7 @@ ns.WindowLayout = {
 		["who.ownApartMove"] = L["Available after the fight."],
 		["appearance.combatActionMove"] = function()
 			if InCombatLockdown() then return L["Available after the fight."] end
-			return L["Turn on at least one action first, so there is a card to move."]
+			return ns.OptionsPage.NoCardToMove and ns.OptionsPage.NoCardToMove() or nil
 		end,
 		["general.verbose"] = function() return L["Off while %s is on."]:format(NameOf("general.silentChat")) end,
 		["who.restingOnly"] = function()

@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 from audit_combat import owners, index_rows
-from audit_ids import Client, FLAVOURS, build_for, num
+from audit_ids import CLASS_BIT, Client, FLAVOURS, build_for, num, rows as table_rows
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Modules", "Combat", "ActionsData.lua")
@@ -258,6 +258,29 @@ def category_row(key, name, ranks, category, effects, cooldown, extra):
     return row
 
 
+CLASS_SKILLS = 7   # SkillLine.CategoryID: a class's own; 9 is a race's
+FROM_A_RUNE = 3    # SkillLineAbility.AcquireMethod: Season of Discovery's
+
+
+def still_to_learn(client, class_name, ranks):
+    """Whether the class is taught any of these as it levels, or has it as a talent: True, the races that are (a
+    mask), or None. A rune's, a race's, an item's and a creature's are not."""
+    own = {num(row["ID"]) for row in table_rows(client.path("SkillLine"))
+           if num(row["CategoryID"]) == CLASS_SKILLS}
+    races = [ability["race"] for spell in ranks for ability in client.sla.get(spell, ())
+             if ability["class"] & CLASS_BIT[class_name] and ability["line"] in own
+             and ability["acquire"] != FROM_A_RUNE]
+    # A talent is no class's by its skill line, only by its tree.
+    if 0 in races or client.talent_spells.intersection(ranks):
+        return True
+    if not races:
+        return None
+    mask = 0
+    for race in races:
+        mask |= race
+    return mask if mask > 0 else True
+
+
 def action_rows(flavour, cache, sister=None):
     """Each class's rows on one client. `sister`: {spell: (name, category)} of the other
     old-world client (sisters), for a spell this one has under the same name and
@@ -432,6 +455,11 @@ def action_rows(flavour, cache, sister=None):
         rows[:] = [row for row in rows if row["category"] not in ("self_defense", "target_heal")
                    or first[row["name"]] in row["ranks"]]
         rows.sort(key=lambda row: (order[row["category"]], row["name"]))
+    for class_name, rows in by_class.items():
+        for row in rows:
+            learned = still_to_learn(client, class_name, row["ranks"])
+            if learned:
+                row["later"] = learned
     if any(len(rows) + 11 > 64 for rows in by_class.values()):
         raise ValueError("%s has a class with more than 64 combat action slots" % flavour)
     if client.missing:

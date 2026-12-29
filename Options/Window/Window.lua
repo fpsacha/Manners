@@ -882,7 +882,7 @@ function UI.Open(pageId, quiet)
 	UI.ShowPage(id)
 	-- Opening the window onto Look is opening Look.
 	if id == "appearance" and was == id and not wasShown then UI.LookOpened() end
-	-- The very first time, out of a fight and with a prompt, the preview
+	-- The very first time, out of a fight, the preview
 	-- starts by itself once.
 	local s = UI.State()
 	if not quiet and not s.previewShown and not InCombatLockdown() then

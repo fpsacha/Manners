@@ -827,7 +827,8 @@ do
 				ns.OpenOptions(page)
 				for _, path in ipairs(paths) do
 					if page == "appearance" then UI.Reveal(path) end
-					if not UI.RowShown(path) then fail(scenario, class .. ": " .. path .. " is off the simple view") end
+					-- (A warrior's shout reaches no passer-by, learned or not.)
+					if not UI.RowShown(path) and not (class == "WARRIOR" and path == "who.strangers") then fail(scenario, class .. ": " .. path .. " is off the simple view") end
 				end
 			end
 			ns.OpenOptions("general")

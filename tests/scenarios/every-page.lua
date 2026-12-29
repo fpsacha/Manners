@@ -44,10 +44,12 @@ end
 for _, class in ipairs({ "HUNTER", "ROGUE", "SHAMAN", "WARRIOR", "MAGE" }) do
 	local scenario = P .. "a character who knows nothing yet has every page and its controls (" .. class .. ")"
 	with(scenario, class, {}, function(ns, UI)
-		for _, id in ipairs({ "general", "people", "when", "quiet", "appearance", "click", "self", "combat", "pet",
+		for _, id in ipairs({ "general", "people", "when", "quiet", "appearance", "click", "self", "combat",
 			"achievements", "profiles", "diagnostics" }) do
 			if not listed(UI, id) then fail(scenario, id .. " is not in the menu") end
 		end
+		-- A pet to look after is a hunter's; nobody else has more than a small one, from a journal.
+		if listed(UI, "pet") ~= (class == "HUNTER") then fail(scenario, "Pets is " .. (listed(UI, "pet") and "" or "not ") .. "in the menu") end
 		-- What they came for: the looks, the place, the key, the snooze.
 		for page, paths in pairs({ appearance = { "appearance.style" }, quiet = { "when.hideMounted" },
 			general = { "general.bindKey", "general.previewStart", "general.moveToggle" },
@@ -58,6 +60,10 @@ for _, class in ipairs({ "HUNTER", "ROGUE", "SHAMAN", "WARRIOR", "MAGE" }) do
 				if not item or ns.WindowBind.Hidden(item) then fail(scenario, path .. " is not there") end
 			end
 		end
+		-- The sample is its own button, in its own name.
+		local _, why = ns.SampleBuff()
+		local own = class == "HUNTER" or class == "ROGUE" or class == "SHAMAN"
+		if own and why ~= "self" then fail(scenario, "the sample is up for " .. tostring(why)) end
 		if not UI.header.snooze:IsShown() then fail(scenario, "no Snooze in the title bar") end
 		if ns.OptionsPage.CardsOn() ~= 0 then fail(scenario, "the menu counts " .. ns.OptionsPage.CardsOn() .. " cards on") end
 	end)
@@ -77,6 +83,8 @@ do
 	local known = {}
 	with(scenario, "ROGUE", known, function(ns, UI)
 		local early, item
+		-- (The mock gives most spells one name; the page lists a name once.)
+		ns.Moments.NameOf = function(key) return key end
 		for _, row in ipairs(ns.MOMENTS.ROGUE or {}) do
 			if ns.Moments.Later(row.key) then
 				early = row
@@ -113,6 +121,17 @@ do
 			end
 		end
 		if rest == 0 then fail(scenario, "SKIPPED -- nothing else to learn") end
+		-- One of the rest switched on: it stays on the short list, and Turn all off is for it too.
+		for _, row in ipairs(ns.MOMENTS.ROGUE) do
+			if ns.Moments.Later(row.key) then
+				local path = "appearance.moment" .. (row.key:sub(1, 1):upper() .. row.key:sub(2)):gsub("[^%w_]", "_") .. "Later"
+				ns.WindowBind.Commit(UI.Item(path), true)
+				if UI.HiddenBySimple(path) then fail(scenario, "the simple view hides " .. path .. " while it is on") end
+				ns.optionsTable.args.appearance.args.combatActionAllOff.func()
+				if ns.OptionsPage.CardsOn() ~= 0 then fail(scenario, "Turn all off left " .. ns.OptionsPage.CardsOn() .. " on") end
+				break
+			end
+		end
 	end)
 end
 
@@ -129,5 +148,69 @@ do
 		b.primary = nil
 		W.ButtonLook(b)
 		if said ~= 1 then fail(scenario, "light words lost their shadow") end
+	end)
+end
+
+do
+	local scenario = P .. "only what the class is taught is to be learned, each spell once"
+	with(scenario, "PRIEST", {}, function(ns)
+		local later, names, twin = 0, {}, nil
+		-- The mock names most spells alike: each row its own name, two of them one.
+		local rows, real = ns.MOMENTS.PRIEST, ns.Moments.NameOf
+		local first, second
+		for _, row in ipairs(rows) do
+			if row.later == true then
+				if not first then first = row elseif not second then second = row end
+			end
+		end
+		if not second then return fail(scenario, "SKIPPED -- no two rows a priest is taught") end
+		ns.Moments.NameOf = function(key) return key == second.key and first.key or key end
+		for _, row in ipairs(rows) do
+			if ns.Moments.Later(row.key) then
+				later = later + 1
+				if row.category and row.later == nil then fail(scenario, row.key .. " is promised, and no priest is taught it") end
+				local name = ns.Moments.NameOf(row.key)
+				if names[name] then fail(scenario, name .. " is there twice") end
+				names[name] = true
+			end
+		end
+		if later == 0 then fail(scenario, "SKIPPED -- nothing to learn") end
+		ns.Moments.SetLater(first.key, true)
+		if ns.db.profile.moments[second.key] ~= true then fail(scenario, "the spell's other row stays off") end
+		ns.Moments.NameOf = real
+	end)
+end
+
+do
+	local scenario = P .. "a new warrior is not asked about passers-by"
+	with(scenario, "WARRIOR", {}, function(ns)
+		if not ns.OnlyReachesGroup() then fail(scenario, "his shout is taken to reach passers-by") end
+		if ns.QuickSetup.FirstValues(ns.QuickSetup.WHO).nearby then fail(scenario, "Everyone near me is offered") end
+	end)
+	with(scenario, "MAGE", {}, function(ns)
+		if ns.OnlyReachesGroup() then fail(scenario, "a new mage's buff is taken to stay in the group") end
+	end)
+end
+
+do
+	local scenario = P .. "Simple view leaves a page it empties, for one that has something"
+	with(scenario, "ROGUE", {}, function(ns, UI)
+		ns.OpenOptions("people")
+		if UI.page ~= "people" then return fail(scenario, "SKIPPED -- People did not open") end
+		ns.SetMenuView("simple")
+		if UI.page == "people" or not UI.PageListed(UI.page) then fail(scenario, "left on " .. tostring(UI.page)) end
+		if UI.page == "general" then fail(scenario, "thrown onto Home, with pages beside it") end
+	end)
+end
+
+do
+	local scenario = P .. "a line under a page's name says only what is on the page"
+	with(scenario, "HUNTER", {}, function(ns, UI)
+		-- A profile shared with a mage.
+		ns.db.profile.filters.quietInTowns = true
+		if UI.PageState("quiet") ~= ns.L["Never"] then fail(scenario, "When I hold back says " .. tostring(UI.PageState("quiet"))) end
+		for _, id in ipairs({ "when", "people" }) do
+			if UI.PageState(id) ~= nil then fail(scenario, id .. " says " .. tostring(UI.PageState(id))) end
+		end
 	end)
 end

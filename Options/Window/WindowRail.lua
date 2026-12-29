@@ -96,6 +96,17 @@ function UI.PageState(id)
 	return short ~= "" and short or text
 end
 
+-- Off a page the view just chosen leaves nothing of: to the first of its section that is
+-- listed, else Home.
+function UI.LeaveEmptyPage()
+	if not UI.Shown() or UI.PageListed(UI.page) or (UI.Layout().modules or {})[UI.page] then return end
+	local sec = UI.SectionOf(UI.page)
+	for _, id in ipairs(sec and UI.SectionListed(sec) or {}) do
+		if id ~= UI.page and UI.PageListed(id) then return UI.ShowPage(id) end
+	end
+	UI.ShowPage("general")
+end
+
 -- The page a press opens: the section's last, while it is still listed.
 local function Open(b)
 	local listed = UI.SectionListed(b.sec)

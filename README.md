@@ -273,6 +273,9 @@ A quick choice that sets the rest, then three parts.
   too, one person a press, even with asking off.
 
 ### In a fight
+Every page of the options is there from level one. Actions your class can still learn are under
+*Not learned yet*: turn one on, and its card is ready the day you learn it.
+
 **The prompt**
 - *In a fight, each press buffs the next person in line* (on). Off, every press casts at the one person
   the prompt was on.
@@ -355,8 +358,12 @@ Water, food, portals, stones and the other courtesies you give on request
 the one they wait for. A mage's Slow Fall and a priest's Levitate are there on Mists and retail.
 
 ### Pets
-For a hunter, Call Pet, Feed Pet, Mend Pet and small moments with your pet. On WoW Forever, Mists and
-retail, also moments with your companion pet (off): on the prompt, or by themselves as an /emote (Manners: Pets).
+For a hunter: Call Pet, Feed Pet, Mend Pet and small moments with your pet (Manners: Pets), and what
+*My companion* has.
+
+### My companion
+The same page for every other class, on WoW Forever, Mists and retail: moments with the companion pet
+that follows you (off), on the prompt, or by themselves as an /emote.
 
 ### Achievements
 Quiet achievements for good manners (Manners: Achievements, off until you turn it on): your rank

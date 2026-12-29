@@ -1226,13 +1226,6 @@ KIND.execute = {
 	Refresh = function(row)
 		W.ButtonLabel(row.button, W.Trim(W.Name(row)))
 		row.button:SetEnabled(not row.off)
-		-- `primary = "card"`: gold over somebody real on Home's card. An empty card
-		-- has its own button, Quick setup has Use these, and putting a preview away
-		-- is nobody's reason to open the page.
-		if (row.item.layout or {}).primary == "card" then
-			row.button.primary = ns.OptionsPage.PromptNow().kind == "entry" and not ns.QuickSetup.Asking()
-			ButtonLook(row.button)
-		end
 	end,
 	Layout = function(row, width)
 		local w = W.ButtonLabel(row.button, row.button.label:GetText())

@@ -68,7 +68,7 @@ do
 		for _, id in ipairs({ "general", "who", "people", "when", "quiet", "click", "appearance", "self", "combat", "services", "pet", "achievements" }) do
 			titles[#titles + 1] = layout.pages[id].title
 		end
-		local expected = "Home, Buffs I give, People, Top-ups and favours, When I hold back, Words and emotes, Prompt look, My own buffs, In a fight, Services, Pets, Achievements"
+		local expected = "Home, Buffs I give, People, Top-ups and favours, When I hold back, Words and emotes, Prompt look, My own buffs, In a fight, Services, My companion, Achievements"
 		if table.concat(titles, ", ") ~= expected then fail(scenario, "the titles read " .. table.concat(titles, ", ")) end
 	end)
 end

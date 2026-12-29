@@ -2052,7 +2052,8 @@ cost and conservative trigger for each row. `make_combat_actions.py` uses the
 same tables to write `Modules/Combat/ActionsData.lua`: only active learned
 spells with a concrete runtime signal are included. Passives, internal test
 spells, proc/rotation-only rows and context-only effects do not reach the
-options menu. Rank chains are kept separate when the same display name has
+options menu. `later` on a row says the class is taught it as it levels, or has it as a talent
+(true, or the mask of the races that are): what the page offers under *Not learned yet*. Rank chains are kept separate when the same display name has
 different triggers. The self-heal and target-heal variants of one spell remain
 separate when their learned ranks differ, while equivalent defensive rows
 deduplicate by name. The generator refuses to write if any required client

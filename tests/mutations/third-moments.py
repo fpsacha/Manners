@@ -215,9 +215,9 @@ mutate(SENSE,
        expect=THROUGH, script=S)
 mutate(ACTIONS,
        "ranks = {642}, needs = {\"fight\", \"ready\", \"usable\", \"nolockout\", \"lowhealth\"}, cooldown = 300, "
-       "fast = true, guard = \"twice\", lockout = { aura = 25771, free = 146956,",
+       "fast = true, guard = \"twice\", later = true, lockout = { aura = 25771, free = 146956,",
        "ranks = {642}, needs = {\"fight\", \"ready\", \"usable\", \"nolockout\", \"lowhealth\"}, cooldown = 300, "
-       "fast = true, guard = \"twice\", lockout = { aura = 25771, free = 642,",
+       "fast = true, guard = \"twice\", later = true, lockout = { aura = 25771, free = 642,",
        "third-moments: Divine Shield is offered under Forbearance without the talent",
        expect=THROUGH, script=S)
 SHORTER = N + "a lockout your own talents and heals cut short ends when it does"

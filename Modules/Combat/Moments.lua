@@ -317,24 +317,40 @@ function Moments.Has(key)
 	return mine ~= nil and mine.byKey[key] ~= nil
 end
 
--- Whether a row is this character's to learn still: a spell of the class (or of its race)
--- that this client has and the character does not. An item, a warning and your own buffs
--- wait for what they are about.
+-- Whether a row is this character's to learn still: a spell its class is taught (`later`,
+-- ActionsData.lua: true, or the mask of the races that are) and it does not know. A rune's,
+-- an item's, a warning and your own buffs wait for what they are about, and a race has its
+-- own from the first day. Two rows of one
+-- spell, on yourself and on a friend, are on the page once: the first.
 function Moments.Later(key)
 	if Moments.Has(key) then return false end
 	local unitRace = _G.UnitRace
-	local race = type(unitRace) == "function" and plain(select(2, unitRace("player"))) or nil
+	local id = type(unitRace) == "function" and plain(select(3, unitRace("player"))) or nil
+	local mine, seen = caps.moments, {}
 	for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
-		if row.key == key then
-			if not (BUILT[key] and row.ranks) or row.own or row.watch or row.packWarn then return false end
-			if row.race ~= nil and row.race ~= race then return false end
-			local name = Moments.NameOf(key)
-			-- A spell two rows share is on the page once.
-			local mine = caps.moments
-			return name ~= nil and not (mine and mine.byName[name])
+		local ours = BUILT[row.key] and row.ranks and not (row.own or row.watch or row.packWarn)
+			and row.race == nil and (row.category == nil or row.later ~= nil)
+		if ours and type(row.later) == "number" then
+			ours = type(id) == "number" and math.floor(row.later / 2 ^ (id - 1)) % 2 == 1
+		end
+		local name = ours and Moments.NameOf(row.key)
+		if name then
+			if row.key == key then return not seen[name] and not (mine and mine.byName[name]) end
+			seen[name] = true
 		end
 	end
 	return false
+end
+
+-- The switch of a spell still to be learned, for every row of it: which of the two is learned
+-- is not known yet.
+function Moments.SetLater(key, on)
+	local name = Moments.NameOf(key)
+	for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
+		if row.key == key or name and row.later ~= nil and Moments.NameOf(row.key) == name then
+			ns.db.profile.moments[row.key] = on == true
+		end
+	end
 end
 
 -- The name the client gives a row's spell, for the options page: the learned

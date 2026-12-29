@@ -324,6 +324,14 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 		return on, #learned
 	end
+	-- How many are on ahead of being learned.
+	local function Waiting()
+		local waiting = 0
+		for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do
+			if ns.db.profile.moments[row.key] == true and ns.Moments.Later(row.key) then waiting = waiting + 1 end
+		end
+		return waiting
+	end
 	-- Whether an action that is on goes by this shared line.
 	local function Needs(line)
 		for _, row in ipairs(Learned()) do
@@ -341,13 +349,15 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		hidden = Off,
 		name = function()
 			local on, learned = CountOn()
+			local waiting = Waiting()
+			local ahead = waiting > 0 and "\n" .. L["On, and ready the day you learn them: %d."]:format(waiting) or ""
 			if learned == 0 then
-				return L["This character has not learned an action Manners can offer in a fight yet. Turn on the ones you want below: each card is ready the day you learn it."]
+				return L["This character has not learned an action Manners can offer in a fight yet. Turn on the ones you want below: each card is ready the day you learn it."] .. ahead
 			end
-			if on == 0 then
+			if on == 0 and waiting == 0 then
 				return L["Nothing is on yet. Turn on an action below: its card lights up in a fight only when you need it."]
 			end
-			return L["%d of %d on. A card lights up in a fight only when you need it; click it to cast."]:format(on, learned)
+			return L["%d of %d on. A card lights up in a fight only when you need it; click it to cast."]:format(on, learned) .. ahead
 		end,
 	}
 	args.combatActionMove = {
@@ -357,15 +367,18 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			return L["Move"]
 		end,
 		desc = function()
-			if not ns.Moments.AnyArmed() then
-				return L["Turn on at least one action first, so there is a card to move."]
-			end
+			if not ns.Moments.AnyArmed() then return Page.NoCardToMove() end
 			return Page.MoveDesc()
 		end,
 		disabled = function() return InCombatLockdown() or not ns.Moments.AnyArmed() end,
 		hidden = Off,
 		func = function() ns.Guard("move combat prompt", ns.Moments.TogglePreview) end,
 	}
+	-- Why Move is greyed, on its tip and beside it (Window/Layout.lua).
+	function Page.NoCardToMove()
+		if Waiting() > 0 and (CountOn()) == 0 then return L["A card can be moved once you have learned its spell."] end
+		return L["Turn on at least one action first, so there is a card to move."]
+	end
 	-- Shown only once something was moved: a greyed reset beside the move read
 	-- as a second, unclear way to place the prompt.
 	-- A card sized by the wheel, or attached beside the buff prompt, counts: the reset
@@ -421,9 +434,14 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionAllOff = {
 		type = "execute", name = L["Turn all off"], order = 32.4999,
 		desc = L["Turn off every action. No card then lights up in a fight."],
-		disabled = function() return InCombatLockdown() or (CountOn()) == 0 end,
-		hidden = function() return Off() or #Learned() < 2 end,
-		func = function() SetEvery(false) end,
+		disabled = function() return InCombatLockdown() or (CountOn()) + Waiting() == 0 end,
+		hidden = function() return Off() or #Learned() < 2 and Waiting() < 2 end,
+		func = function()
+			for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do
+				if ns.db.profile.moments[row.key] == true then ns.db.profile.moments[row.key] = false end
+			end
+			SetEvery(false)
+		end,
 	}
 	-- "Can one key do it?", asked again and again: what the prompt's key does in a
 	-- fight is a choice on another tab (Options/Look.lua, fightKeySpell), said here
@@ -759,12 +777,18 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		-- The same switch while the spell is still to be learned, in a section of its own.
 		if row.ranks and not (row.own or row.watch or row.packWarn) then
 			LATER[#LATER + 1] = path .. "Later"
-			-- On the short list while there is nothing else to pick there.
-			if simple and type(simple.items) == "table" then simple.items[path .. "Later"] = function() return #Learned() == 0 end end
+			-- On the short list while there is nothing else to pick there, and while it is on.
+			if simple and type(simple.items) == "table" then 
+				simple.items[path .. "Later"] = function() return #Learned() == 0 or ns.db.profile.moments[row.key] == true end
+			end
 			local later = {}
 			for field, value in pairs(args[toggle]) do later[field] = value end
 			later.order = 32.7 + (row.slot or 0) * .001
 			later.hidden = function() return Off() or not ns.Moments.Later(row.key) end
+			later.set = function(_, value)
+				ns.Moments.SetLater(row.key, value)
+				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
+			end
 			args[toggle .. "Later"] = later
 		end
 		if OwnHealth.Reads(row) then

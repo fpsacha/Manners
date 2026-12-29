@@ -147,12 +147,12 @@ end
 
 -- How many fight cards of this character's class are switched on, for the line under In a
 -- fight. By its own rows: a shared profile holds the other classes' as well, and what else
--- is kept beside them is no card.
+-- is kept beside them is no card. Learned, or to be learned: one of a spell's two rows.
 function Page.CardsOn()
 	local on, m, usual = 0, ns.db.profile.moments, ns.defaults.profile.moments or {}
-	if type(m) ~= "table" then return 0 end
+	if type(m) ~= "table" or not ns.Moments then return 0 end
 	for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
-		if m[row.key] == true and usual[row.key] ~= true then on = on + 1 end
+		if m[row.key] == true and usual[row.key] ~= true and (ns.Moments.Has(row.key) or ns.Moments.Later(row.key)) then on = on + 1 end
 	end
 	return on
 end
@@ -195,15 +195,9 @@ function Page.BaggedSwitchShown()
 	return false
 end
 
--- Whether a character with no prompt has a switch under Myself that would
--- give it one: a retail death knight with a flask in the bags, which is off
--- until it is turned on and so counts for nothing until then (Core's
--- OwnItemsHeld reads the families switched on). Who to buff is shown for it,
--- Myself and that switch alone, as a hunter's is; Start here's steps still
--- follow HasPrompt, since there is no prompt until the switch is on.
---
--- Food counts here only while it is on or in the bags, as the rest do: a
--- rogue with nothing in his bags still has no page about a prompt.
+-- Whether a character with no prompt has a switch under Myself that would give it one: a
+-- retail death knight with a flask in the bags, which is off until it is turned on. Home's
+-- note names the switch then (Start.lua, noBuffs). Food counts while it is on or in the bags.
 function Page.OwnSwitchWaiting()
 	if HasPrompt() then return false end
 	for _, family in ipairs(ns.GetOwnFamilies() or {}) do
@@ -383,6 +377,8 @@ function ns.SetMenuView(view)
 	if type(profile) ~= "table" then return end
 	profile.menuView = view == "simple" and "simple" or "full"
 	if ns.RefreshOptionsDisplay then ns.RefreshOptionsDisplay() end
+	-- The open page may have nothing on the short list: on to one that has.
+	if ns.WindowUI and ns.WindowUI.LeaveEmptyPage then ns.WindowUI.LeaveEmptyPage() end
 end
 
 ---------------------------------------------------------------------------

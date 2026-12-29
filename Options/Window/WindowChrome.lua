@@ -969,6 +969,8 @@ local function PaintPageButton(b, page, y, compact)
 	b.state = not waiting and profile or nil
 	if profile then
 		ns.WindowWidgets.SetName(b.sub, profile)
+		-- Clear of a module's switch at the right of the row.
+		b.sub:SetWidth(UI.LIST - 16 - (b.lead and 12 + 50 or NAME_X + 2))
 		b.sub:Show()
 		height = height + math.ceil(UI.TextHeight(b.sub, 13)) + 1
 	else
@@ -1305,8 +1307,7 @@ function UI.FooterRoom()
 end
 
 -- The reset's own hidden rule answers for the page in view (ns.OptionsTab),
--- and its tab's does not: Advanced is hidden for a class with no prompt (a
--- rogue), whose What I say still has a reset.
+-- and its tab's does not: Advanced is no page of the window.
 function UI.PaintFooter()
 	local B = ns.WindowBind
 	local item = footer.resetItem

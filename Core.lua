@@ -2156,6 +2156,9 @@ end
 -- answer when the caller already has it.
 function ns.OnlyReachesGroup(castable)
 	castable = castable or ns.CastableBuffs()
+	-- Nothing learned yet: by what the class will have, or a new warrior is asked whether
+	-- to buff passers-by with a shout that never reaches them.
+	if #castable == 0 and caps.anyKnown ~= true then castable = ns.GetClassBuffs(playerClass) or {} end
 	if #castable == 0 then return false end
 	for _, buff in ipairs(castable) do
 		-- A buff for one target at a time goes to your group alone (Buffs.lua,

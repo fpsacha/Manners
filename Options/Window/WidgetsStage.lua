@@ -913,6 +913,9 @@ function Stage.Paint(bar, width)
 		moments = moments + b.w + JOINED
 	end
 	moments = moments - JOINED
+	-- A class with nothing for others has the one sample, its own button.
+	local alone = ns.caps.hasClassBuffs ~= true
+	if alone then state.situation, moments = "owed", 0 end
 	s.show.label:SetText(ns.Prompt:InTest() and L["Hide the sample"] or L["Show a sample"])
 	s.move.label:SetText(L["Move"])
 	local showW, moveW = math.ceil(W.Measure(s.show.label)) + 22, math.ceil(W.Measure(s.move.label)) + 22
@@ -971,7 +974,7 @@ function Stage.Paint(bar, width)
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", s, "TOPLEFT", mx, -my)
 		ChipLook(b)
-		b:Show()
+		b:SetShown(not alone)
 		mx = mx + b.w + JOINED
 	end
 	PlaceChip(s.show, s.show.label:GetText(), ax, ay, showW)

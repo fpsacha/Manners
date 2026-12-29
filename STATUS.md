@@ -34,6 +34,11 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **The guided first setup (29 December, his ask):** `Options/Window/FirstSetup.lua`, judged by two test players over five
   rounds (4 and 5.5 out of 10 at first, 9.3 and 9.4 at the last). A new install meets it, nobody with settings does. Home's
   card draws the prompt as worn, and *Next steps* follows the setup. The two place names were swapped, the places were not.
+- **Every page for every character (29 December, his screenshots of a low hunter):** the menu hid Prompt look, Buffing, Move
+  and Snooze from whoever had nothing to cast yet (`OptionsPage.HasPrompt`). Gone, but for the key reminder and the fight's
+  line. A script went through every setting of 1.17.3's menu for nine classes, trained and not: none is lost. Services stays
+  off the list for a class with none. `later` in `ActionsData.lua` says what a class is taught (`tests/scenarios/every-page.lua`).
+  All the menu's pictures painted again: lit faces, plain colours (`art/scenes/prompts-lit.py`).
 - **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
   on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
   to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160: two bars for the lines, a level badge for the count); a blessing one paladin did not

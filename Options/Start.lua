@@ -1107,8 +1107,7 @@ local function PetsHelp()
 end
 
 function Page.BuildStartTab()
-	-- The steps and the snooze are about a prompt; a class with nothing to
-	-- cast gets the noBuffs text instead.
+	-- What is about buffing others; a class with nothing to cast has the noBuffs text.
 	local function noClassBuffs() return not HasClassBuffs() end
 	local function grey(text) return "|cff888888" .. text .. "|r" end
 	local function notAsking() return not Quick.Asking() end
@@ -1477,7 +1476,7 @@ function Page.BuildStartTab()
 				desc = L["One line a little after you log in, never in a fight, on three logins at most. It stops by itself once a key is set or Manners is on an action bar."],
 				order = 24.5,
 				width = "full",
-				hidden = function() return not Setup.CanBind() end,
+				hidden = function() return not HasPrompt() or not Setup.CanBind() end,
 				-- A line in chat too: not said while they are all hidden
 				-- (Setup.ReminderHeld).
 				disabled = function() return ns.db.profile.silentChat == true end,

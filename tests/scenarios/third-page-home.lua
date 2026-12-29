@@ -26,7 +26,7 @@ local function press(button)
 end
 
 local realKnown, realPlayer, realCVar = rawget(_G, "IsSpellKnown"), rawget(_G, "IsPlayerSpell"), rawget(_G, "GetCVar")
-local realResting, realSpell = rawget(_G, "IsResting"), rawget(_G, "C_Spell")
+local realResting, realSpell, realItem = rawget(_G, "IsResting"), rawget(_G, "C_Spell"), rawget(_G, "C_Item")
 
 -- One session with the window open on Home: `opts.class`, `opts.known` (spell ids
 -- known, nothing else is), `opts.asking` for a profile never set up, `opts.plates`
@@ -50,6 +50,9 @@ local function with(scenario, opts, body)
 		rawset(_G, "C_Spell", setmetatable({
 			GetSpellTexture = function(id) return 900000 + (tonumber(id) or 0) end,
 		}, { __index = _G.C_Spell }))
+		rawset(_G, "C_Item", setmetatable({
+			GetItemIconByID = function(id) return 800000 + (tonumber(id) or 0) end,
+		}, { __index = _G.C_Item }))
 	end
 	local restore = H.strangers(opts.people or {})
 	local ns = load(scenario)
@@ -73,6 +76,7 @@ local function with(scenario, opts, body)
 	end
 	restore()
 	rawset(_G, "C_Spell", realSpell)
+	rawset(_G, "C_Item", realItem)
 	rawset(_G, "IsSpellKnown", realKnown)
 	rawset(_G, "IsPlayerSpell", realPlayer)
 	rawset(_G, "GetCVar", realCVar)
@@ -232,7 +236,7 @@ do
 		-- A rogue has nothing to give: he asks for theirs, and the sample does.
 		{ class = "ROGUE", known = {}, reason = "ask", icons = true, ask = true },
 		-- A class here for something else (a retail monk's resurrection).
-		{ class = "ROGUE", known = {}, reason = "nearby", icons = true },
+		{ class = "ROGUE", known = {}, reason = "self", icons = true },
 	}) do
 		with(scenario, case, function(ns, UI)
 			ns.db.profile.sources.ask = case.ask == true
