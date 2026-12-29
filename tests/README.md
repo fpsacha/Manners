@@ -399,8 +399,8 @@ The menu pass has a scenario file of its own for each step, `menupass-search`,
 `GROUPS` and `window-classes.lua`'s `TABLE`.
 
 The 1.15.19 menu has a scenario file for each part, with its mutation file of the
-same name: `menu-structure.lua` (the sidebar, the pages and their old names as
-search words), `window-style.lua` (the flat frame, its palette and sizes; the
+same name: `menu-structure.lua` (the pages' groups, the rail and the pages' old names as
+search words), `menu-rail.lua` (the rail's icons, the short list, the painted cards and the scenes), `window-style.lua` (the flat frame, its palette and sizes; the
 gilt `window-dress.lua` is gone), `menu-tooltips.lua` (the delayed tooltip and
 the sub-menus), `look-studio.lua` (the Prompt look's eight tabs and its sample)
 and `move-editor.lua` (the move bar, Attach and the place panel). Home,

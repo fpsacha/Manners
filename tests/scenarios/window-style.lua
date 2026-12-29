@@ -51,9 +51,9 @@ do
 	with(scenario, {}, function(ns, UI)
 		local C, T = UI.C, ns.WindowWidgets.Theme
 		local want = {
-			win = { 0.129, 0.122, 0.102 }, side = { 0.098, 0.090, 0.075 }, field = { 0.102, 0.094, 0.078 },
-			line = { 0.286, 0.263, 0.216 }, ink = { 0.953, 0.929, 0.882 }, nav = { 0.820, 0.780, 0.710 },
-			hint = { 0.702, 0.667, 0.600 }, gold = { 0.937, 0.776, 0.424 },
+			win = { 0.055, 0.078, 0.133 }, side = { 0.039, 0.059, 0.102 }, field = { 0.118, 0.157, 0.243 },
+			line = { 0.125, 0.165, 0.247 }, ink = { 0.953, 0.929, 0.882 }, nav = { 0.820, 0.780, 0.710 },
+			hint = { 0.702, 0.667, 0.600 }, gold = { 0.941, 0.761, 0.341 },
 		}
 		for key, colour in pairs(want) do
 			if not same(C[key], colour) then fail(scenario, "the window's " .. key .. " is not the design's") end
@@ -67,11 +67,11 @@ end
 
 -- ------------------------------------------------------------ the frame
 do
-	local scenario = "window-style: the frame is 1100 x 720 with a 54 header, a 216 rail and 28 insets"
+	local scenario = "window-style: the frame is 1100 x 720 with a 54 header, an 86 rail, a 204 list and 28 insets"
 	with(scenario, {}, function(ns, UI)
 		if UI.WIDTH ~= 1100 or UI.HEIGHT ~= 720 then fail(scenario, ("the frame is %s x %s"):format(UI.WIDTH, UI.HEIGHT)) end
 		if UI.HEADER ~= 54 then fail(scenario, "the header is " .. tostring(UI.HEADER) .. " high") end
-		if UI.SIDEBAR ~= 216 then fail(scenario, "the rail is " .. tostring(UI.SIDEBAR) .. " wide") end
+		if UI.RAIL ~= 86 or UI.LIST ~= 204 then fail(scenario, ("the rail is %s wide, the list %s"):format(UI.RAIL, UI.LIST)) end
 		local m = UI.Model(UI.page)
 		local p = m.title.points and m.title.points[1]
 		if not (p and p[4] == 28) then fail(scenario, "the page title is not 28 in from the left: " .. tostring(p and p[4])) end
@@ -90,17 +90,17 @@ end
 
 -- ------------------------------------------------------------ type
 do
-	local scenario = "window-style: a page title is 24, a section 18, a label 14 and an explanation 13"
+	local scenario = "window-style: a page title is 32, a section 18, a label 14 and an explanation 13"
 	with(scenario, { page = "people" }, function(ns, UI)
 		local m = UI.Model(UI.page)
-		if fontSize(m.title) ~= 24 then fail(scenario, "the page title is " .. tostring(fontSize(m.title))) end
-		-- The first is the untitled Right now line.
-		local sec = m.sections[2]
+		if fontSize(m.title) ~= 32 then fail(scenario, "the page title is " .. tostring(fontSize(m.title))) end
+		-- After the untitled Right now line and the cards.
+		local sec = m.sections[3]
 		if not (sec and sec.title and fontSize(sec.title) == 18) then
 			fail(scenario, "a section title is " .. tostring(sec and sec.title and fontSize(sec.title)))
 		end
-		local row = UI.RowFor("people.sources") or UI.RowFor("who.group")
-		local toggle = UI.RowFor("who.group") or UI.RowFor("who.targetFirst")
+		local row = UI.RowFor("who.emptyWarning")
+		local toggle = UI.RowFor("who.asked")
 		if not (toggle and toggle.label) then fail(scenario, "SKIPPED -- no switch to measure") return end
 		if fontSize(toggle.label) ~= 14 then fail(scenario, "a switch's label is " .. tostring(fontSize(toggle.label))) end
 		if row and row.kind == "description" and fontSize(row.text) ~= 13 then
@@ -156,7 +156,7 @@ end
 -- ------------------------------------------------------------ the rail
 do
 	local scenario = "window-style: every rail row is 29 high at least, and a module's switch says Reload while it waits"
-	with(scenario, { page = "who" }, function(ns, UI)
+	with(scenario, { page = "extras" }, function(ns, UI)
 		local seen = 0
 		for id, b in pairs(UI.side.buttons) do
 			if b:IsShown() then
@@ -164,10 +164,11 @@ do
 				if b:GetHeight() < 29 then fail(scenario, id .. " is " .. tostring(b:GetHeight()) .. " high in the rail") end
 			end
 		end
-		if seen < 5 then fail(scenario, "SKIPPED -- only " .. seen .. " rail rows") end
+		if seen < 4 then fail(scenario, "SKIPPED -- only " .. seen .. " rail rows") end
 		local b = UI.side.buttons.self
 		local sw = b and b.moduleSwitch
 		if not sw then fail(scenario, "SKIPPED -- no module switch on My own buffs") return end
+		ns.OpenOptions("self")
 		if sw.state:IsShown() then fail(scenario, "the module switch says " .. tostring(sw.state:GetText()) .. " with nothing waiting") end
 		sw:Click()
 		UI.Refresh()

@@ -982,6 +982,7 @@ and can be given more than once:
 | `order` | a paladin's, priest's or druid's buffs put in an order of the player's own before the window opens, by `ns.MoveBuff` (Wisdom, Spirit or Thorns up a place): Buffs I give then shows the Buff order list with Back to Automatic |
 | `returning` | a player who has had the window open before, before it opens: the first open of all starts the prompt's preview by itself, which turns the header's Show me the prompt into Stop preview |
 | `folds-open` | every folded section in the layout written open in `ns.db.global.window.open`, the window shut and opened again |
+| `modulesoff` | Combat and Pets switched off once it is open, the reload still to come |
 | `scrolled` | the page scrolled to its end (`ns.WindowUI.ScrollTo`), for what a long page holds below the first screen |
 | `modal` | the footer's "Put these back to default" pressed; on a page without one, `ns.WindowWidgets.Modal` opened with its words |
 | `record SHARE` | the Achievements record of somebody who has done about that share of it (0 to 1), with dates, a journal, a week's counts and goals, weeks kept, regulars and two more characters |
@@ -989,7 +990,7 @@ and can be given more than once:
 | `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
 | `small NAME` | one of the small windows drawn in the options window's place: `bug` (Report a bug as it opens), `made` (its report made), `fight` (asked for in a fight), `links`, `names` (the ledger's Copy names) |
 | `strip` | three pinned achievements on screen, over the window's middle |
-| `search WORDS` | the words typed into the sidebar's search box (`window.search`, else the topmost edit box in the sidebar), with the 0.15 s wait let run |
+| `search WORDS` | the words typed into the search box in the title bar (`window.search`, else the topmost edit box in the sidebar), with the 0.15 s wait let run |
 | `sub KEY` | the page's sub-division KEY (its first section's key, `who.myself`) chosen as a click on its chip in the bar over the page chooses it |
 
 Before the picture is taken, every shown frame of the window gets a second of
@@ -2249,6 +2250,9 @@ find which function a line of a scenario file sits in.
   one, the kinds' emblems, the notice's banner, the pin), from the paintings in `art/achievements/`.
   `--check` says whether the textures are current, `--sheet FILE` writes a contact sheet. Needs scipy.
   Its `SHIPS` names every file, which `tests/validate.py` holds the folder to.
+- `make_scenes.py`: the options window's paintings, `Textures/Scenes/`: the scene beside each page's title
+  and the pictures on the cards, from `art/scenes/` (its `prompts-*.py` say how each was asked for).
+  `--check` says whether they are current. Colours are rounded hard, or they would be 6 MB of the download.
 - `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
   sources in `art/menu-icons/`.
 - `gemini.py`: a painting from words through the Gemini image API (`--out DIR --prefix NAME

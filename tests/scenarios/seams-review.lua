@@ -316,11 +316,11 @@ do
 			fail(scenario, "SKIPPED -- one of the group's switches has no place in the window")
 			return
 		end
-		if petsSection ~= section or pets ~= group + 1 then
+		if petsSection.under ~= "who.group" or pets ~= 1 then
 			fail(scenario, ("My group's pets too is not right under My party and raid (group %d, pets %d)")
 				:format(group, pets))
 		end
-		if sharePage ~= page or shareSection ~= section then
+		if sharePage ~= page or shareSection ~= petsSection then
 			fail(scenario, "Share the group is not in the group's own section: " .. tostring(shareSection.key))
 		end
 		if shareSection == resSection then
@@ -336,7 +336,7 @@ do
 		if order[shareSection] and order[resSection] and order[shareSection] > order[resSection] then
 			fail(scenario, "the group's own section is drawn after the resurrection's")
 		end
-		for _, pair in ipairs({ { section, pets }, { resSection, too } }) do
+		for _, pair in ipairs({ { resSection, too } }) do
 			local item = pair[1].items[pair[2]]
 			if not (type(item) == "table" and item.indent == true) then
 				fail(scenario, "item " .. pair[2] .. " of its section is not a step in")

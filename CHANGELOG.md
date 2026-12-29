@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Highlights
+- **A new options window.** Six big icons and *Help* at the left, a short list beside them, and a painted scene on most pages that shows what the page is for.
+- **People** opens on three painted cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
+- **Extras** puts *Services*, *Pets* and *Achievements* on one page, a card and a switch each.
+
+### Options
+- The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear.
+- The search box, *Simple view* and *Snooze* are in the title bar, on every page.
+- *Fight* and *Myself* have their on and off switch at the top of the list. A module that is off is grey, and its page has *Reload now* and *Cancel change*.
+- Nothing you set has changed, and every setting is still on the page of the same name.
+
 ## 1.17.3
 
 *28 December 2026*

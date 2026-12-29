@@ -6,8 +6,8 @@
 
 S = "runscenarios.py"
 COLOURS = "window-style: the window wears the design's colours, gold only for selection"
-FRAME = "window-style: the frame is 1100 x 720 with a 54 header, a 216 rail and 28 insets"
-TYPE = "window-style: a page title is 24, a section 18, a label 14 and an explanation 13"
+FRAME = "window-style: the frame is 1100 x 720 with a 54 header, an 86 rail, a 204 list and 28 insets"
+TYPE = "window-style: a page title is 32, a section 18, a label 14 and an explanation 13"
 SWITCH = "window-style: a switch row is 40 high at least, its words left and its track right"
 HEADER = "window-style: the header says the class and the profile, and has Snooze, the switch and Close"
 RAIL = "window-style: every rail row is 29 high at least, and a module's switch says Reload while it waits"
@@ -18,13 +18,13 @@ RESULT = "window-style: a search result naming a spell of yours wears its icon"
 GREYS = "window-style: the model's quiet grey and yellow are the window's lighter grey and ink"
 
 mutate("Options/Window/Window.lua",
-       "\twin = { 0.129, 0.122, 0.102, 1 },\n",
+       "\twin = { 0.055, 0.078, 0.133, 1 },\n",
        "\twin = { 0.059, 0.059, 0.075, 0.97 },\n",
        "window-style: the old blue-black ground",
        expect=COLOURS, script=S)
 
 mutate("Options/Window/Widgets.lua",
-       "\tgold = { 0.937, 0.776, 0.424 },\n\tgoldSoft",
+       "\tgold = { 0.941, 0.761, 0.341 },\n\tgoldSoft",
        "\tgold = { 1, 0.82, 0 },\n\tgoldSoft",
        "window-style: the widgets' gold is Blizzard yellow again",
        expect=COLOURS, script=S)
@@ -36,15 +36,15 @@ mutate("Options/Window/Window.lua",
        expect=COLOURS, script=S)
 
 mutate("Options/Window/Window.lua",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 216\n",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 44, 40, 216\n",
+       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, UI.RAIL + UI.LIST\n",
+       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 44, 40, UI.RAIL + UI.LIST\n",
        "window-style: the header is 44 high",
        expect=FRAME, script=S)
 
 mutate("Options/Window/Window.lua",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 216\n",
-       "UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 176\n",
-       "window-style: the rail is 176 wide",
+       "UI.RAIL, UI.LIST = 86, 204\n",
+       "UI.RAIL, UI.LIST = 86, 176\n",
+       "window-style: the short list is 176 wide",
        expect=FRAME, script=S)
 
 mutate("Options/Window/WindowPage.lua",
@@ -54,8 +54,8 @@ mutate("Options/Window/WindowPage.lua",
        expect=FRAME, script=S)
 
 mutate("Options/Window/WindowPage.lua",
-       "\tm.title = UI.Text(child, 24, C.ink)\n",
-       "\tm.title = UI.Text(child, 20, C.ink)\n",
+       "\tm.title:SetFont(ns.WindowWidgets.Theme.display, 32, \"\")\n",
+       "\tm.title:SetFont(ns.WindowWidgets.Theme.display, 20, \"\")\n",
        "window-style: the page title is 20",
        expect=TYPE, script=S)
 

@@ -52,12 +52,12 @@ mutate("Options/Who.lua",
        "grouppets: the switch is shown with the group switch off",
        expect="grouppets: the switch sits under My party and raid, and is hidden with it off", script=S)
 
-# Drawn level with My party and raid, as a source of its own.
+# Its section not told whose it is.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"who.pets\", indent = true },\n",
-       "\t\t\t\t\t{ \"who.pets\" },\n",
-       "grouppets: the switch is not a step in under the group switch",
-       expect="grouppets: the switch sits under My party and raid, and is hidden with it off", script=S)
+       'title = L["My party and raid"], under = "who.group", items',
+       'title = L["My party and raid"], items',
+       "grouppets: the switch does not go with the group's card",
+       expect='grouppets: the switch sits under My party and raid, and is hidden with it off', script=S)
 
 # Search cannot say which switch shows it.
 mutate("Options/Window/Layout.lua",

@@ -23,6 +23,11 @@ stands now. Keep it short: what ships goes to the history file or away.
   after a loading screen, and `/manners debug target` naming the rule that holds a target back (issue 157's question).
   Left: the build-keyed memory of whether the client names your blessings starts over at every client patch, on purpose;
   seven long labels (60-70 characters) kept, their keys being named in tests and pages. Out in 1.17.3.
+- **The options window made over (28 December, on master, not released):** a rail of seven icons, a short list that says how
+  each page is set, painted cards on People and Extras, a scene a page, search and Simple view in the title bar
+  (`WindowRail.lua`, `WidgetsCards.lua`, `tools/make_scenes.py`; the owner judged each round of pictures). The candidate
+  paintings, and those for five looks to redo (Warchief, Letter, Ribbon, Leather, Arcane), are on the local branch
+  `looks44` in `art/ideas/`: 124 MB, never to be merged or pushed.
 - **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
   on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
   to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160: two bars for the lines, a level badge for the count); a blessing one paladin did not

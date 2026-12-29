@@ -550,13 +550,8 @@ do
 		local groupPage, groupSection, groupIndex = H.placedOn(ns, "who.group")
 		if not page then
 			fail(scenario, "the window places it on no page")
-		elseif page ~= groupPage or section ~= groupSection or index ~= groupIndex + 1 then
+		elseif page ~= groupPage or section.under ~= "who.group" or index ~= 1 then
 			fail(scenario, "the window does not draw it right under My party and raid")
-		else
-			local item = section.items[index]
-			if type(item) ~= "table" or item.indent ~= true then
-				fail(scenario, "it is not a step in under My party and raid")
-			end
 		end
 		local parents = ns.WindowLayout.parents or {}
 		if parents["who.pets"] ~= "who.group" then

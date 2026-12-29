@@ -37,13 +37,12 @@ mutate("Options/Who.lua",
        "raidsplit: the switch is shown with the group switch off",
        expect="raidsplit: the switch sits under My party and raid, and is reset and repaired", script=S)
 
-# Drawn level with My party and raid, which is its switch: gone with it, it
-# would read as a source of its own.
+# Placed with the passers-by, whose card says nothing of it.
 mutate("Options/Window/Layout.lua",
-       "\t\t\t\t\t{ \"who.share\", indent = true },\n",
-       "\t\t\t\t\t\"who.share\",\n",
-       "raidsplit: the switch is not a step in under its own switch",
-       expect="the switch is not a step in under My party and raid", script=S)
+       '\t\t\t\t\t"who.share",\n\t\t\t\t} },\n\t\t\t\t-- Everything about passers-by, under the switch that offers them.\n\t\t\t\t{ key = "people.passers", title = L["Passers-by"], under = "who.strangers", items = {\n',
+       '\t\t\t\t} },\n\t\t\t\t-- Everything about passers-by, under the switch that offers them.\n\t\t\t\t{ key = "people.passers", title = L["Passers-by"], under = "who.strangers", items = {\n\t\t\t\t\t"who.share",\n',
+       "raidsplit: the switch is among the passers-by's",
+       expect='raidsplit: the switch sits under My party and raid', script=S)
 
 # Search finds the hidden switch and cannot say what to turn on first.
 mutate("Options/Window/Layout.lua",

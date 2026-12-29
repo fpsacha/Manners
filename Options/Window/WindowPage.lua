@@ -148,12 +148,17 @@ function UI.Model(id)
 			entries = {}, hasControls = false, page = id }
 		sec.span = (UI.Layout().spans or {})[sec.key] and true or false
 		sec.headerItem = UI.Item(s.header)
+		-- A section of settings that belong to a switch drawn as a card over it (`under`):
+		-- its rows go with that switch, as rows indented under one do.
+		local owner = s.under and UI.Item(s.under)
+		if owner then sec.owner = { path = s.under, item = owner, kind = "toggle", level = -1, sec = sec, layout = {} } end
 		for _, raw in ipairs(s.items or {}) do
 			local e = Entry(raw, sec)
 			if e then
 				-- What the row is indented under: the nearest row above it that
 				-- is further out (UnderOff).
 				e.level = Level(e)
+				e.parent = sec.owner
 				for k = #sec.entries, 1, -1 do
 					if e.level == 0 then break end
 					if sec.entries[k].level < e.level then
@@ -163,8 +168,10 @@ function UI.Model(id)
 				end
 				sec.entries[#sec.entries + 1] = e
 				sec.hasControls = sec.hasControls or e.isControl
-				where[e.path] = { page = id, sec = sec, e = e }
-				for _, sub in ipairs(e.subs or {}) do
+				-- A second drawing of switches that have their own page (`again`, the Extras
+				-- cards): that page is where they are.
+				if not e.layout.again then where[e.path] = { page = id, sec = sec, e = e } end
+				for _, sub in ipairs(not e.layout.again and e.subs or {}) do
 					where[sub.path] = where[sub.path] or { page = id, sec = sec, e = e }
 				end
 			end
@@ -373,6 +380,10 @@ local function Judge(sec)
 		end
 	end
 	sec.visible = control or standIn or (note and not sec.hasControls)
+	-- A module's switch stands in the short list, at one place for all of them. Its page
+	-- shows it too only while the module is off, its change waits for a reload, or the
+	-- search was asked for it (UI.Reveal), until the page is left.
+	if sec.def.lead and UI.leadSought ~= sec.def.lead and not UI.ModuleOff(sec.def.lead) and not UI.ModuleWaits(sec.def.lead) then sec.visible = false end
 	-- Its icon, read with the rows, so a reflow asks nothing again.
 	sec.iconTex = sec.visible and sec.def.icon ~= nil and SectionIcon(sec.def) or nil
 	sec.iconDim = sec.iconTex ~= nil and SectionOff(sec)
@@ -887,10 +898,40 @@ function UI.ShowCaption(m, on)
 	cap.right:SetShown(on)
 end
 
+-- The painting beside a page's title (Layout.lua, `scenes`): the right half of the page's head,
+-- its left and its foot fading into the page by themselves. SCENE_HEAD is how much of its height
+-- stands clear over the first section.
+local SCENE_WIDE, SCENE_MAX, SCENE_MIN, SCENE_HEAD = 0.52, 440, 420, 0.86
+-- How far down the title stands beside one, the same on every page that has one.
+local SCENE_TITLE = 44
+
+-- Puts it there; answers how far down that moves the title, 0 without one.
+local function PlaceScene(m)
+	local view = UI.view
+	local file = (UI.Layout().scenes or {})[m.id]
+	if not file then
+		if view.scene then view.scene:Hide() end
+		return 0
+	end
+	if not view.scene then view.scene = view.child:CreateTexture(nil, "BACKGROUND", nil, 1) end
+	local w = math.max(SCENE_MIN, math.min(SCENE_MAX, math.floor((UI.WIDTH - UI.SIDEBAR - 13) * SCENE_WIDE)))
+	view.scene:SetTexture("Interface\\AddOns\\Manners\\Textures\\Scenes\\" .. file)
+	view.scene:SetPoint("TOPRIGHT", view.child, "TOPRIGHT", 0, 0)
+	view.scene:SetSize(w, w / 2)
+	view.sceneWide = w
+	-- Without colour while the page's module is off, as its icon in the rail is.
+	local off = UI.ModuleOff(m.id)
+	view.scene:SetDesaturated(off)
+	view.scene:SetAlpha(off and 0.5 or 1)
+	view.scene:Show()
+	return SCENE_TITLE
+end
+
 local function BuildFrames(m)
 	if m.built then return end
 	local child = UI.view.child
-	m.title = UI.Text(child, 24, C.ink)
+	m.title = UI.Text(child, 24, C.gold)
+	m.title:SetFont(ns.WindowWidgets.Theme.display, 32, "")
 	m.title:Hide()
 	m.blurb = UI.Text(child, GameFontHighlightSmall, C.nav)
 	m.blurb:Hide()
@@ -1683,7 +1724,8 @@ local function PaintBlurb(m, y)
 	if m.page.blurbNow then blurb = m.page.blurbNow() end
 	if blurb and blurb ~= "" then
 		m.blurb:SetText(blurb)
-		m.blurb:SetWidth(CONTENT_W)
+		-- Beside a scene, no further than its dark side.
+		m.blurb:SetWidth(UI.view.scene and UI.view.scene:IsShown() and math.floor(CONTENT_W - UI.view.sceneWide * 0.58) or CONTENT_W)
 		m.blurb:SetWordWrap(true)
 		m.blurb:ClearAllPoints()
 		m.blurb:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
@@ -1702,12 +1744,15 @@ local function PaintHead(m, y)
 	local heading = m.page.heading
 	if type(heading) == "function" then heading = heading() end
 	m.title:SetText(heading or m.page.title or "")
+	y = y + PlaceScene(m)
 	m.title:SetWidth(CONTENT_W)
 	m.title:ClearAllPoints()
 	m.title:SetPoint("TOPLEFT", UI.view.child, "TOPLEFT", PAD_LEFT, -y)
 	m.title:Show()
 	y = y + UI.TextHeight(m.title, 24) + 8
-	return PaintBlurb(m, y)
+	y = PaintBlurb(m, y)
+	local scene = UI.view.scene
+	return scene and scene:IsShown() and math.max(y, math.floor(UI.view.sceneWide / 2 * SCENE_HEAD)) or y
 end
 
 -- mode: nil reads every row again and lays the page out; "layout" places the
@@ -1728,6 +1773,7 @@ function UI.PaintPage(mode)
 		-- sections start at the top (Layout.lua, `noHead`).
 		m.title:Hide()
 		m.blurb:Hide()
+		if UI.view.scene then UI.view.scene:Hide() end
 	else
 		y = PaintHead(m, y)
 	end
@@ -1739,6 +1785,14 @@ function UI.PaintPage(mode)
 		end
 	end
 	m.judged = true
+	-- A module's page with nothing for this character still says what it is, with its switch.
+	local lead, any
+	for _, sec in ipairs(m.sections) do
+		if sec.def.lead then lead = sec else any = any or sec.visible end
+	end
+	if lead and not any and not lead.visible then
+		for _, e in ipairs(lead.entries) do lead.visible = lead.visible or e.visible end
+	end
 	-- The sub-division in view, nil for the whole page: only its sections are
 	-- placed, each fold of them open, and no caption is drawn over them.
 	local sub = UI.SubInView(m.id)
@@ -1811,6 +1865,7 @@ function UI.Reveal(path)
 	-- The sub-division that holds it, chosen and remembered as a click would.
 	if w.sec.sub then UI.subOf[w.page] = w.sec.sub.key end
 	if UI.page ~= w.page then UI.ShowPage(w.page) end
+	UI.leadSought = w.sec.def.lead
 	if w.sec.fold then UI.State().open[w.sec.key] = true end
 	if w.e.layout.submenu then UI.State().open[ns.WindowWidgets.SubKey(w.e.layout.submenu)] = true end
 	UI.Refresh()
@@ -1840,5 +1895,9 @@ end
 function UI.RowShown(path)
 	local w = UI.Where(path)
 	if not (w and w.page == UI.page and w.e.row and w.e.visible and w.sec.visible) then return false end
+	-- One of several drawn as one row: its own rule too (a card a class has no use for).
+	for _, sub in ipairs(w.e.subs or {}) do
+		if sub.path == path and UI.Hidden(sub) then return false end
+	end
 	return UI.SectionOpen(w.sec)
 end

@@ -267,10 +267,10 @@ mutate(PAGE,
        expect="does not say more is in the full view", script=S)
 
 mutate("Options/Window/WindowChrome.lua",
-       "\t\tif page and UI.PageListed(id) then\n",
-       "\t\tif page and UI.PageVisible(id) then\n",
-       "menu: a page with nothing on the short list stays in the sidebar",
-       expect="is in the sidebar of the simple view", script=S)
+       'layout.pages[id] and UI.PageListed(id)\n',
+       'layout.pages[id] and UI.PageVisible(id)\n',
+       'menu: a page with nothing on the short list stays in the sidebar',
+       expect='is in the sidebar of the simple view', script=S)
 
 mutate(PAGE,
        "\tif not UI.RowShown(path) and UI.HiddenBySimple(path) then\n\t\tns.SetMenuView(\"full\")\n\t\tUI.Refresh()\n\tend\n",
@@ -279,16 +279,16 @@ mutate(PAGE,
        expect="menu: search finds a setting the simple view leaves out", script=S)
 
 mutate("Options/Window/WindowChrome.lua",
-       "\tif side.viewItem then\n\t\tside.view = ns.WindowWidgets.Build(\"toggle\", side.mask, side.viewItem)\n\t\tside.view.compact = true\n\t\t-- The track says the state in the rail, as the module switches' do.\n\t\tside.view.wordless = true\n\tend\n",
-       "",
-       "menu: no Simple view switch in the window",
-       expect="no Simple view switch under the search box", script=S)
+       '\t\tside.view = ns.WindowWidgets.Build("toggle", header.frame, side.viewItem)\n',
+       '\t\tside.view = nil\n\t\tif true then return end\n',
+       'menu: no Simple view switch in the window',
+       expect='no Simple view switch in the title bar', script=S)
 
 mutate("Options/Window/WindowChrome.lua",
-       "\tlocal y, placed = side.top + PaintView(side) + 4, false\n",
-       "\tlocal y, placed = side.top + 4, false\n",
-       "menu: the Simple view switch built and never drawn",
-       expect="the Simple view switch is not drawn under the search box", script=S)
+       '\trow.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right - w,',
+       '\trow.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right,',
+       "menu: the Simple view switch lies under Snooze",
+       expect="the Simple view switch is not drawn between the search box and Snooze", script=S)
 
 mutate("Options/Window/Layout.lua",
        "\t\t\t\t\tkeep[path] = true\n",

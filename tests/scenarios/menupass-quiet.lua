@@ -73,7 +73,7 @@ do
 		for _, group in ipairs(ns.WindowLayout.groups) do
 			for _, id in ipairs(group) do sidebar[#sidebar + 1] = id end
 		end
-		if not table.concat(sidebar, " "):find("who people when quiet click appearance self ", 1, true) then
+		if not table.concat(sidebar, " "):find("who people when quiet click appearance extras self ", 1, true) then
 			fail(scenario, "the sidebar is " .. table.concat(sidebar, " "))
 		end
 	end)

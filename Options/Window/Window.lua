@@ -20,7 +20,9 @@ ns.WindowUI = UI
 -- stands, never less than the usual one (UI.MIN_W, UI.MIN_H).
 UI.WIDTH, UI.HEIGHT = 1100, 720
 UI.MIN_W, UI.MIN_H = UI.WIDTH, UI.HEIGHT
-UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, 216
+-- The rail of icons, the short list beside it, and the two together.
+UI.RAIL, UI.LIST = 86, 204
+UI.HEADER, UI.FOOTER, UI.SIDEBAR = 54, 40, UI.RAIL + UI.LIST
 -- The sidebar's one inset, for everything in it, over it and under it; and the lit
 -- row's, which goes round it like a frame.
 UI.RAIL_IN, UI.RAIL_ROW_IN = 16, 8
@@ -30,32 +32,34 @@ UI.ICON = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 -- ground, a darker rail, ink and two greys for words, one gold for the
 -- selection, an on state and the one primary action.
 local C = {
-	win = { 0.129, 0.122, 0.102, 1 },
-	headTop = { 0.098, 0.090, 0.075, 1 },
-	headBottom = { 0.098, 0.090, 0.075, 1 },
-	side = { 0.098, 0.090, 0.075, 1 },
-	content = { 0.129, 0.122, 0.102, 1 },
-	edge = { 0.286, 0.263, 0.216, 1 },
-	line = { 0.286, 0.263, 0.216, 1 },
-	faint = { 0.286, 0.263, 0.216, 0.55 },
-	gold = { 0.937, 0.776, 0.424, 1 },
-	goldSoft = { 0.937, 0.776, 0.424, 1 },
-	goldRule = { 0.286, 0.263, 0.216, 1 },
+	win = { 0.055, 0.078, 0.133, 1 },
+	headTop = { 0.039, 0.059, 0.102, 1 },
+	headBottom = { 0.039, 0.059, 0.102, 1 },
+	side = { 0.039, 0.059, 0.102, 1 },
+	content = { 0.055, 0.078, 0.133, 1 },
+	-- The rail of icons, a step darker than the list beside it.
+	rail = { 0.024, 0.039, 0.071, 1 },
+	edge = { 0.125, 0.165, 0.247, 1 },
+	line = { 0.125, 0.165, 0.247, 1 },
+	faint = { 0.125, 0.165, 0.247, 0 },
+	gold = { 0.941, 0.761, 0.341, 1 },
+	goldSoft = { 0.941, 0.761, 0.341, 1 },
+	goldRule = { 0.125, 0.165, 0.247, 1 },
 	ink = { 0.953, 0.929, 0.882, 1 },
 	nav = { 0.820, 0.780, 0.710, 1 },
 	hint = { 0.702, 0.667, 0.600, 1 },
 	red = { 1, 0.5, 0.5, 1 },
 	dot = { 1, 0.29, 0.227, 1 },
-	strip = { 0.937, 0.776, 0.424, 0.07 },
-	stripEdge = { 0.937, 0.776, 0.424, 0.30 },
-	select = { 0.937, 0.776, 0.424, 0.14 },
+	strip = { 0.941, 0.761, 0.341, 0.07 },
+	stripEdge = { 0.941, 0.761, 0.341, 0.30 },
+	select = { 0.941, 0.761, 0.341, 0.14 },
 	hover = { 1, 1, 1, 0.07 },
 	-- A panel: a well a little darker than the page, so its words keep their
 	-- contrast, under a head as light as the page.
-	card = { 0, 0, 0, 0.16 },
-	cardHead = { 1, 1, 1, 0.045 },
-	field = { 0.102, 0.094, 0.078, 1 },
-	fieldEdge = { 0.541, 0.498, 0.420, 1 },
+	card = { 1, 1, 1, 0.035 },
+	cardHead = { 1, 1, 1, 0.035 },
+	field = { 0.118, 0.157, 0.243, 1 },
+	fieldEdge = { 0.200, 0.247, 0.357, 1 },
 }
 UI.C = C
 
@@ -396,9 +400,13 @@ local function PlaceBody(top, below)
 	local side, view = UI.side, UI.view
 	side.frame:ClearAllPoints()
 	-- The rail starts under the header whatever the strip over the page says.
-	side.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -UI.HEADER)
-	side.frame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, UI.FOOTER)
-	side.frame:SetWidth(UI.SIDEBAR)
+	side.frame:SetPoint("TOPLEFT", f, "TOPLEFT", UI.RAIL, -UI.HEADER)
+	side.frame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", UI.RAIL, UI.FOOTER)
+	side.frame:SetWidth(UI.LIST)
+	side.frame:SetShown(UI.SIDEBAR > UI.RAIL)
+	UI.rail.frame:ClearAllPoints()
+	UI.rail.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -UI.HEADER)
+	UI.rail.frame:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, UI.FOOTER)
 	top = top + (below or 0)
 	view.scroll:ClearAllPoints()
 	view.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", UI.SIDEBAR + 1, -top)
@@ -412,6 +420,7 @@ local function PlaceBody(top, below)
 end
 
 local function BuildBody(f)
+	UI.BuildRail(f)
 	local side = { buttons = {} }
 	UI.side = side
 	side.frame = CreateFrame("Frame", nil, f)
@@ -905,7 +914,7 @@ function UI.ShowPage(id)
 	-- this page, not draw the old one's rows back over it.
 	UI.page = id
 	UI.State().page = id
-	if was ~= id then UI.view.scrollY = 0 end
+	if was ~= id then UI.view.scrollY, UI.leadSought = 0, nil end
 	if was and was ~= id then UI.HidePage(was) end
 	-- ...and ends when its page is left.
 	if was and was ~= id and ns.PromptMove then ns.PromptMove.OptionsLeft() end
@@ -925,10 +934,17 @@ end
 -- Diagnostics' verdict.
 local RIGHT_NOW_PAGES = { general = true, who = true, people = true, when = true, quiet = true, diagnostics = true }
 
+-- The short list's room goes to the page while the section has nothing to list.
+function UI.FitList()
+	UI.SIDEBAR = UI.RAIL + (UI.ListShown() and UI.LIST or 0)
+	UI.view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 13)
+end
+
 -- Everything on screen from the values as they stand. Re-entered from a
 -- repaint a model function asks for while this one runs: that one is
 -- dropped, since this one is reading the same values.
 local function PaintAll()
+	UI.FitList()
 	UI.PaintSidebar()
 	-- The page in view lost its last control (a profile switched, a spell
 	-- unlearned): the window moves to one that has some.
@@ -941,6 +957,7 @@ local function PaintAll()
 			UI.State().page = to
 			UI.view.scrollY = 0
 			if was then UI.HidePage(was) end
+			UI.FitList()
 			UI.PaintSidebar()
 		end
 	end
@@ -953,6 +970,11 @@ local function PaintAll()
 	-- show; the bar over it lists them, so when that changed the bar is
 	-- painted again and the page placed under it (its rows not read again).
 	if UI.SubsStale() then
+		-- In the short list where the page is its section's only one.
+		if UI.SubsInList(UI.page) then
+			UI.PaintSidebar()
+			UI.FitSidebar(UI.HEADER)
+		end
 		PlaceBody(top, UI.PaintSubBar(top))
 		UI.PaintPage("layout")
 	end

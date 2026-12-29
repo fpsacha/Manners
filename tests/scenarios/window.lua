@@ -260,7 +260,7 @@ do
 			for _, id in ipairs(group) do ids[#ids + 1] = id end
 		end
 		-- Every module has its page, loaded or not (Layout.lua, ModuleLead).
-		if table.concat(ids, " ") ~= "general who people when quiet click appearance self combat services pet achievements profiles diagnostics" then
+		if table.concat(ids, " ") ~= "general who people when quiet click appearance extras self combat services pet achievements profiles diagnostics" then
 			fail(scenario, "the page ids are " .. table.concat(ids, " "))
 		end
 
@@ -619,7 +619,7 @@ end
 do
 	local scenario = "window: the reset button is hidden on Profiles and Diagnostics"
 	with(scenario, {}, function(ns, UI)
-		local want = { general = true, who = true, people = true, when = true, click = true, quiet = true, appearance = true,
+		local want = { general = true, who = true, people = true, when = true, click = true, quiet = true, appearance = true, extras = false,
 			combat = true, achievements = false, self = true, pet = true, services = true,
 			profiles = false, diagnostics = false }
 		for _, group in ipairs(ns.WindowLayout.groups) do

@@ -764,6 +764,11 @@ R.BEFORE.keybound = function()
 	Mock.bindings = { F = "CLICK MannersPrompt:LeftButton" }
 end
 
+-- A turn of the wheel down Home, so the box that sets the key is in sight too.
+R.AFTER.down = function(ns)
+	ns.WindowUI.ScrollTo(56)
+end
+
 """
 OPTIONS_STATES = OPTIONS_STATES.replace("--SPELLS\n", SPELL_LUA)
 
@@ -1420,7 +1425,7 @@ def keycap_sheet(size, letter, down=False):
 # So the pictures draw the game's own icons, as a player sees them: each one
 # the pictures use is kept in tools/icons (from the game's icon art as Wowhead
 # serves it, 56 pixels; the packager leaves tools/ out, so none ships in the
-# addon). Four are not kept there yet, and a painting stands in for each
+# addon). Six are not kept there yet, and a painting stands in for each
 # (tools/icons/painted, through tools/gemini.py) until the game's own is put
 # beside the others under the same name.
 
@@ -1966,7 +1971,7 @@ def build_options(addon_dir, snaps):
     player sees, and where on it the three things they set are."""
     key = "options"
     scene, _ = options_scene(addon_dir, key, "MAGE", "general",
-                             ["icons", "keybound", "returning", "simple"],
+                             ["icons", "keybound", "returning", "simple", "big", "down"],
                              ["Mage \u00b7 Default", "Home", "Quick setup", "Key and what a press does"])
     if not scene:
         return

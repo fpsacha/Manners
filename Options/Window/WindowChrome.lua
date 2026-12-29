@@ -161,6 +161,7 @@ function UI.BuildHeader(f)
 	title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
 	title:SetText("Manners")
 	header.title = title
+	header.whoX = 16 + 34 + 10 + math.ceil(UI.TextWidth(title)) + 14 + 1 + 14
 	-- A hairline, then the class and the profile it plays on: "<Class> · <Profile>".
 	local sep = UI.Solid(h, "ARTWORK", C.edge)
 	sep:SetSize(1, 26)
@@ -235,7 +236,27 @@ local function PaintWho()
 	end
 end
 
--- Placed from the right edge in: the X, the switch, Snooze.
+-- The search box's least and most width, and the most the profile's name takes.
+local SEARCH_MIN, SEARCH_MAX, WHO_MAX = 170, 320, 150
+
+-- The simple view's switch (Layout.lua, `menu`), beside Snooze on every page: the model's
+-- control, drawn and run as the window runs any. Answers the x its left side leaves.
+local function PlaceView(h, right)
+	local row, item = UI.side.view, UI.side.viewItem
+	if not row then return right end
+	local shown = not UI.Hidden(item)
+	row.frame:SetShown(shown)
+	if not shown then return right end
+	row.Refresh(row)
+	local w = math.min(220, math.ceil(row.NaturalWidth(row) or 130) + 4)
+	local height = row.Layout(row, w) or 28
+	row.frame:ClearAllPoints()
+	row.frame:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -math.floor((UI.HEADER - height) / 2))
+	row.frame:SetSize(w, height)
+	return right - w - 18
+end
+
+-- Placed from the right edge in: the X, the switch, Snooze, Simple view, the search.
 function UI.PaintHeader()
 	local B = ns.WindowBind
 	PaintWho()
@@ -270,8 +291,23 @@ function UI.PaintHeader()
 		snooze:SetSize(w, HEAD_H)
 		snooze:ClearAllPoints()
 		snooze:SetPoint("TOPLEFT", h, "TOPLEFT", right - w, -(UI.HEADER - HEAD_H) / 2)
-		right = right - w - 10
+		right = right - w - 18
 	end
+	right = PlaceView(h, right)
+	-- The search box: from the page's own left edge, or where the profile's name ends.
+	local words = header.classIcon:IsShown() and header.whoX + 32 or header.whoX
+	local left = UI.RAIL + UI.LIST + 28
+	header.who:SetWidth(math.max(40, math.min(WHO_MAX, math.ceil(UI.TextWidth(header.who)) + 2)))
+	left = math.max(left, words + header.who:GetWidth() + 18)
+	-- No room for both: the name goes, never the box.
+	local fits = right - left >= SEARCH_MIN
+	header.who:SetShown(fits)
+	if not fits then
+		left = math.min(left, words)
+		header.classIcon:Hide()
+	end
+	header.sep:SetShown(fits)
+	UI.PlaceSearch(h, left, math.min(SEARCH_MAX, right - left), (UI.HEADER - HEAD_H) / 2)
 end
 
 ---------------------------------------------------------------------------
@@ -622,7 +658,8 @@ end
 -- another row where the width runs out. Answers its height, 0 when hidden.
 function UI.PaintSubBar(top)
 	local bar, id = subbar.frame, UI.page
-	local subs = id and UI.SubsShown(id) or {}
+	-- In the short list where the page is its section's only one (UI.SubsInList).
+	local subs = id and not UI.SubsInList(id) and UI.SubsShown(id) or {}
 	subbar.sig = Signature(id)
 	local used, height = 0, 0
 	local split = subbar.split
@@ -696,6 +733,12 @@ local function ProfileName()
 end
 
 local function PageTip(button)
+	-- A line cut short in the list is whole in the tip.
+	if button.state and button.id ~= "profiles" and UI.Measure(button.state, GameFontDisableSmall) > button.sub:GetWidth() then
+		GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+		GameTooltip:AddLine(button.state, 1, 1, 1, true)
+		GameTooltip:Show()
+	end
 	if button.id ~= "profiles" then return end
 	local item = UI.Item("profiles.current")
 	local text = item and ns.WindowBind.Text(item, "name")
@@ -703,6 +746,12 @@ local function PageTip(button)
 	GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
 	GameTooltip:AddLine(text, 1, 1, 1, true)
 	GameTooltip:Show()
+end
+
+-- Whether a module's change waits for a reload.
+function UI.ModuleWaits(id)
+	local module, api = (UI.Layout().modules or {})[id], _G.MannersAPI
+	return module ~= nil and api ~= nil and api:ModulePending(module.id) == true
 end
 
 -- An optional module's row carries its own switch at the right (Layout.lua,
@@ -786,11 +835,14 @@ local function PageButton(id)
 	local side = UI.side
 	local b = CreateFrame("Button", nil, side.frame)
 	b.id = id
-	b:SetWidth(UI.SIDEBAR - 16)
+	b:SetWidth(UI.LIST - 16)
 	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
 	b.hover:SetAllPoints()
 	b.hover:Hide()
 	-- The open page's wash: gold by its bar, falling away to the right.
+	b.lit = UI.Solid(b, "BACKGROUND", C.field)
+	b.lit:SetAllPoints()
+	b.lit:Hide()
 	b.selected = b:CreateTexture(nil, "BACKGROUND", nil, 1)
 	b.selected:SetAllPoints()
 	UI.Gradient(b.selected, "HORIZONTAL", { C.gold[1], C.gold[2], C.gold[3], 0.26 }, { C.gold[1], C.gold[2], C.gold[3], 0.05 })
@@ -802,10 +854,10 @@ local function PageButton(id)
 	b.icon:SetSize(20, 20)
 	b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", ICON_X, -5)
 	b.name = UI.Text(b, GameFontHighlightSmall, C.nav)
-	b.name:SetWidth(UI.SIDEBAR - 16 - 40 - 8)
+	b.name:SetWidth(UI.LIST - 16 - 40 - 8)
 	b.name:SetPoint("TOPLEFT", b, "TOPLEFT", NAME_X, -6)
 	b.sub = UI.Text(b, GameFontDisableSmall, C.hint)
-	b.sub:SetWidth(UI.SIDEBAR - 16 - 40 - 6)
+	b.sub:SetWidth(UI.LIST - 16 - NAME_X - 2)
 	b.sub:SetWordWrap(false)
 	b.dot = UI.Dot(b, C.dot)
 	b.dot:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -12)
@@ -813,7 +865,7 @@ local function PageButton(id)
 	if module then
 		ModuleSwitch(b, id, module)
 		-- The name leaves room for the switch.
-		b.name:SetWidth(UI.SIDEBAR - 16 - NAME_X - 8 - 44)
+		b.name:SetWidth(UI.LIST - 16 - NAME_X - 8 - 44)
 	end
 	b:SetScript("OnClick", UI.Guarded(function() UI.ShowPage(id) end))
 	b:SetScript("OnEnter", UI.Guarded(function(self)
@@ -828,19 +880,6 @@ local function PageButton(id)
 	return b
 end
 
-local function Hairline(parent)
-	local t = UI.Solid(parent, "ARTWORK", C.line)
-	t:SetHeight(1)
-	return t
-end
-
-local function GroupLabel(parent)
-	local text = UI.Text(parent, GameFontDisableSmall, C.hint)
-	text:SetWordWrap(false)
-	text:Hide()
-	return text
-end
-
 -- The wheel over the rail, while it has more than it shows.
 local function RailWheel(_, delta)
 	local side = UI.side
@@ -851,32 +890,25 @@ end
 
 function UI.BuildSidebar()
 	local side, layout = UI.side, UI.Layout()
-	-- What scrolls under the search box and the simple view's switch is hidden
-	-- by a block of the rail's own colour over the pages, which holds both.
 	if side.frame.SetClipsChildren then side.frame:SetClipsChildren(true) end
-	side.mask = CreateFrame("Frame", nil, side.frame)
-	side.mask:SetPoint("TOPLEFT", side.frame, "TOPLEFT", 0, 0)
-	side.mask:SetPoint("TOPRIGHT", side.frame, "TOPRIGHT", -1, 0)
-	side.mask:SetFrameLevel(side.frame:GetFrameLevel() + 8)
-	UI.Solid(side.mask, "BACKGROUND", C.side):SetAllPoints()
-	side.top = UI.BuildSearch(side.mask)
-	side.mask:SetHeight(side.top)
+	-- The room over the section's name.
+	side.top = 14
+	UI.BuildSearch(header.frame)
 	side.frame:EnableMouseWheel(true)
 	side.frame:SetScript("OnMouseWheel", UI.Guarded(RailWheel))
-	-- The simple view's switch, under the search box on every page (Layout.lua,
-	-- `menu`): the model's control, drawn and run as the window runs any.
 	side.viewItem = UI.Item((layout.menu or {}).simple)
 	if side.viewItem then
-		side.view = ns.WindowWidgets.Build("toggle", side.mask, side.viewItem)
+		side.view = ns.WindowWidgets.Build("toggle", header.frame, side.viewItem)
 		side.view.compact = true
-		-- The track says the state in the rail, as the module switches' do.
+		-- The track says the state, as the module switches' do.
 		side.view.wordless = true
 	end
-	side.lines = {}
-	side.labels = {}
-	for gi, group in ipairs(layout.groups) do
-		if gi > 1 then side.lines[gi] = Hairline(side.frame) end
-		if (layout.groupLabels or {})[gi] then side.labels[gi] = GroupLabel(side.frame) end
+	side.subs = {}
+	side.title = UI.Text(side.frame, 20, C.gold)
+	side.title:SetFont(ns.WindowWidgets.Theme.display, 20, "")
+	side.title:SetWordWrap(false)
+	side.title:SetWidth(UI.LIST - 2 * UI.RAIL_IN)
+	for _, group in ipairs(layout.groups) do
 		for _, id in ipairs(group) do PageButton(id) end
 	end
 end
@@ -896,7 +928,7 @@ end
 UI.PageWarned = Warned
 
 -- `compact`: the sidebar did not fit at its normal size (UI.PaintSidebar), so
--- a name of two lines has less air round it. The icon keeps its size.
+-- how it is set is left out and a name of two lines has less air round it. The icon keeps its size.
 local function PaintPageButton(b, page, y, compact)
 	local icon = page.icon
 	if type(icon) == "function" then icon = icon() end
@@ -909,7 +941,14 @@ local function PaintPageButton(b, page, y, compact)
 		b.icon:SetTexCoord(0, 1, 0, 1)
 	end
 	b.name:SetText(page.title or b.id)
-	local selected = b.id == UI.page
+	-- The one page of its section: the row is the module's switch, and says how it stands.
+	if b.lead then
+		local item = UI.Item(b.moduleSwitch.switch)
+		b.name:SetText(item and ns.WindowBind.Value(item) == true and L["Turned on"] or L["Turned off"])
+	end
+	b.icon:SetShown(not b.lead)
+	local selected = b.id == UI.page and not b.lead
+	b.lit:SetShown(b.lead == true)
 	b.selected:SetShown(selected)
 	b.bar:SetShown(selected)
 	-- The open page reads in ink, the others a step down; its second line (the
@@ -924,11 +963,14 @@ local function PaintPageButton(b, page, y, compact)
 	b.name:ClearAllPoints()
 	local text = math.ceil(UI.TextHeight(b.name))
 	local height = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
-	local profile = b.id == "profiles" and ProfileName() or nil
+	-- Under the name, how the page is set (UI.PageState); a module's row has its switch.
+	local waiting = b.moduleSwitch and b.moduleSwitch.pending
+	local profile = b.id == "profiles" and ProfileName() or not (compact or b.moduleSwitch) and UI.PageState(b.id) or nil
+	b.state = not waiting and profile or nil
 	if profile then
 		ns.WindowWidgets.SetName(b.sub, profile)
 		b.sub:Show()
-		height = height + math.ceil(UI.TextHeight(b.sub, 13)) - 2
+		height = height + math.ceil(UI.TextHeight(b.sub, 13)) + 1
 	else
 		b.sub:Hide()
 	end
@@ -940,7 +982,7 @@ local function PaintPageButton(b, page, y, compact)
 	-- The icon and the name centred on the row's first line.
 	local first = math.max(compact and 29 or RAIL_ROW, text + (compact and 6 or 10))
 	b.icon:SetPoint("LEFT", b, "TOPLEFT", ICON_X, -first / 2)
-	b.name:SetPoint("LEFT", b, "TOPLEFT", NAME_X, -first / 2)
+	b.name:SetPoint("LEFT", b, "TOPLEFT", b.lead and 12 or NAME_X, -first / 2)
 	if profile then
 		b.sub:ClearAllPoints()
 		b.sub:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -1)
@@ -950,7 +992,7 @@ local function PaintPageButton(b, page, y, compact)
 		b.icon:ClearAllPoints()
 		b.icon:SetPoint("LEFT", b, "LEFT", ICON_X, 0)
 		b.name:ClearAllPoints()
-		b.name:SetPoint("TOPLEFT", b, "TOPLEFT", NAME_X, -math.floor((height - lines) / 2))
+		b.name:SetPoint("TOPLEFT", b, "TOPLEFT", b.lead and 12 or NAME_X, -math.floor((height - lines) / 2))
 		waits:ClearAllPoints()
 		waits:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, 0)
 	end
@@ -961,96 +1003,99 @@ local function PaintPageButton(b, page, y, compact)
 	return height
 end
 
--- The simple view's switch under the search box, read again and laid out at
--- the sidebar's width; answers the room it takes, none while its rule hides it.
-local function PaintView(side)
-	local row, item = side.view, side.viewItem
-	if not row then return 0 end
-	local shown = not UI.Hidden(item)
-	row.frame:SetShown(shown)
-	if not shown then return 0 end
-	row.Refresh(row)
-	local width = UI.SIDEBAR - 2 * UI.RAIL_IN
-	local height = row.Layout(row, width) or 28
-	row.frame:ClearAllPoints()
-	row.frame:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -(side.top + 2))
-	row.frame:SetSize(width, height)
-	-- The block over what scrolls reaches down past the switch.
-	side.mask:SetHeight(side.top + height + 6)
-	return height + 8
+-- A row of the short list for a sub-division of the section's one page, made the first
+-- time the list needs one more. `key` nil is All.
+local function SubRow(side, i)
+	local b = side.subs[i]
+	if b then return b end
+	b = CreateFrame("Button", nil, side.frame)
+	b:SetSize(UI.LIST - 16, RAIL_ROW)
+	b.hover = UI.Solid(b, "BACKGROUND", C.hover)
+	b.hover:SetAllPoints()
+	b.hover:Hide()
+	b.wash = UI.Solid(b, "BACKGROUND", { C.gold[1], C.gold[2], C.gold[3], 0.18 })
+	b.wash:SetAllPoints()
+	b.bar = UI.Solid(b, "ARTWORK", C.gold)
+	b.bar:SetPoint("TOPLEFT")
+	b.bar:SetPoint("BOTTOMLEFT")
+	b.bar:SetWidth(3)
+	b.name = UI.Text(b, GameFontHighlightSmall, C.nav)
+	b.name:SetPoint("LEFT", b, "LEFT", 12, 0)
+	b.name:SetWidth(UI.LIST - 16 - 24)
+	-- By the names a tab has over a page: the same thing in the other place.
+	b.label, b.mark = b.name, b.bar
+	b.dot = UI.Dot(b, C.dot)
+	b.dot:SetPoint("RIGHT", b, "RIGHT", -6, 0)
+	b:SetScript("OnClick", UI.Guarded(function(self) UI.ShowSub(self.page, self.key) end))
+	b:SetScript("OnEnter", function(self) self.hover:Show() end)
+	b:SetScript("OnLeave", function(self) self.hover:Hide() end)
+	side.subs[i] = b
+	return b
 end
 
--- One group's hairline, label and page buttons from `y`; answers the y under
--- the last button, and whether the group had a page to show. `placed`: a group
--- above it showed, so a hairline goes between them.
-local function LayGroup(side, layout, gi, y, placed, compact)
-	local gap, lineAt = compact and 7 or 10, compact and 3 or 4
-	local group = layout.groups[gi]
-	local line, label, any = side.lines[gi], side.labels[gi], false
-	local shown = {}
-	for _, id in ipairs(group) do
-		local b, page = side.buttons[id], layout.pages[id]
-		if page and UI.PageListed(id) then
-			any = true
-			UI.visiblePages[id] = true
-			shown[#shown + 1] = id
-		elseif b then
-			b:Hide()
-		end
-	end
-	if not any then
-		if line then line:Hide() end
-		if label then label:Hide() end
-		return y, false
-	end
-	if placed and line then
-		line:ClearAllPoints()
-		local at = y + lineAt - (side.scrollY or 0)
-		line:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -at)
-		line:SetPoint("TOPRIGHT", side.frame, "TOPRIGHT", -UI.RAIL_IN, -at)
-		line:Show()
-		y = y + gap
-	elseif line then
-		line:Hide()
-	end
-	if label then
-		label:SetText((layout.groupLabels or {})[gi] or "")
-		label:ClearAllPoints()
-		label:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -(y - (side.scrollY or 0)))
-		label:Show()
-		y = y + math.ceil(UI.TextHeight(label, 13)) + 4
-	end
-	for _, id in ipairs(shown) do
-		y = y + PaintPageButton(side.buttons[id], layout.pages[id], y, compact) + 1
-	end
-	return y, true
+-- Whether a page's sub-divisions are in the short list, not in tabs over it: the page
+-- is its section's only one, so the list has nothing else to name.
+function UI.SubsInList(id)
+	local sec = UI.SectionOf(id)
+	return sec ~= nil and #UI.SectionPages(sec) == 1
 end
 
--- The page buttons and the hairlines between the groups, top to bottom, at the
--- usual size or `compact`; answers the y under the last button. The fixed
--- group (Profiles and Diagnostics) goes to the foot of the sidebar when there
--- is room (`room`: the sidebar's height), else follows the list.
-local function LaySidebar(side, layout, compact, room)
-	local y, placed = side.top + PaintView(side) + 4, false
-	UI.visiblePages = {}
-	local fixed = layout.fixedGroup
-	for gi in ipairs(layout.groups) do
-		if gi ~= fixed then
-			local any
-			y, any = LayGroup(side, layout, gi, y, placed, compact)
-			placed = placed or any
+local function LaySubs(side, id, y)
+	local used = 0
+	local subs = UI.SubsShown(id)
+	if #subs > 0 then
+		local current, warned = UI.SubInView(id), SubWarnings(id)
+		local function Add(key, label, selected, dot)
+			used = used + 1
+			local b = SubRow(side, used)
+			b.page, b.key = id, key
+			b.name:SetText(label)
+			b.wash:SetShown(selected)
+			b.bar:SetShown(selected)
+			local c = selected and C.ink or C.nav
+			b.name:SetTextColor(c[1], c[2], c[3], 1)
+			b.dot:SetShown(dot)
+			local h = math.max(RAIL_ROW, math.ceil(UI.TextHeight(b.name)) + 10)
+			b:SetHeight(h)
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_ROW_IN, -(y - (side.scrollY or 0)))
+			b:Show()
+			y = y + h + 1
 		end
+		if not UI.NoAll(id) then Add(nil, L["All"], current == nil, false) end
+		for _, sub in ipairs(subs) do Add(sub.key, UI.Plain(UI.SubLabel(sub)), current == sub, warned[sub] == true) end
 	end
-	if fixed and layout.groups[fixed] then
-		local from = y
-		local after, any = LayGroup(side, layout, fixed, y, placed, compact)
-		if any and room and after < room then
-			y = LayGroup(side, layout, fixed, room - (after - from), placed, compact)
-		else
-			y = after
-		end
-	end
+	for i = used + 1, #side.subs do side.subs[i]:Hide() end
 	return y
+end
+
+-- The short list of the section in view: its name, then its pages, each a row with its
+-- module's switch where it has one; or, where it is a single page, that module's switch
+-- and the page's own sub-divisions. Answers the y under the last row.
+local function LaySidebar(side, layout, compact)
+	local y = side.top
+	UI.visiblePages = {}
+	for _, group in ipairs(layout.groups) do
+		for _, id in ipairs(group) do
+			local listed = layout.pages[id] and UI.PageListed(id)
+			UI.visiblePages[id] = listed and true or nil
+			if side.buttons[id] then side.buttons[id]:Hide() end
+		end
+	end
+	local sec = UI.SectionOf(UI.page)
+	if not sec then return y end
+	side.title:SetText(sec.title)
+	side.title:ClearAllPoints()
+	side.title:SetPoint("TOPLEFT", side.frame, "TOPLEFT", UI.RAIL_IN, -(y - (side.scrollY or 0)))
+	y = y + math.ceil(UI.TextHeight(side.title, 20)) + 8
+	local listed = UI.SectionListed(sec)
+	local alone = UI.SubsInList(UI.page)
+	for _, id in ipairs(listed) do
+		local b = side.buttons[id]
+		b.lead = alone and b.moduleSwitch ~= nil
+		if not alone or b.lead then y = y + PaintPageButton(b, layout.pages[id], y, compact) + (b.lead and 8 or 1) end
+	end
+	return LaySubs(side, alone and listed[1] or nil, y)
 end
 
 -- Pages with no control for this character leave the sidebar; a hairline
@@ -1059,6 +1104,7 @@ end
 function UI.PaintSidebar()
 	local side = UI.side
 	side.bottom = LaySidebar(side, UI.Layout(), false) - 1
+	UI.PaintRail()
 end
 
 -- The sidebar does not scroll, so a list that runs past the room under the
@@ -1073,20 +1119,15 @@ function UI.FitSidebar(top)
 	local room = UI.HEIGHT - UI.FOOTER - top - 8
 	local bottom = side.bottom
 	if bottom and bottom > room then
-		bottom = LaySidebar(side, UI.Layout(), true, room) - 1
-	elseif UI.Layout().fixedGroup then
-		-- Laid out again now that the room is known: the fixed group drops to
-		-- the foot of the sidebar.
-		LaySidebar(side, UI.Layout(), false, room)
+		bottom = LaySidebar(side, UI.Layout(), true) - 1
 	end
-	-- What still does not fit scrolls under the search box and the simple
-	-- view's switch, by the wheel (the rail scrolls by itself, DESIGN.md).
+	-- What still does not fit scrolls, by the wheel (the rail scrolls by itself, DESIGN.md).
 	side.bottom = bottom
 	side.range = math.max(0, (bottom or 0) - room)
 	local was = side.scrollY or 0
 	side.scrollY = math.max(0, math.min(was, side.range))
 	if side.range > 0 and side.scrollY ~= was or side.scrollY > 0 then
-		LaySidebar(side, UI.Layout(), true, room)
+		LaySidebar(side, UI.Layout(), true)
 	end
 end
 

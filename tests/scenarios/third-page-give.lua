@@ -100,7 +100,7 @@ do
 	local scenario = P .. "the tab with the skip switches is called Players to skip"
 	window(scenario, "PALADIN", "people", {}, function(_, UI)
 		local bar = tabs(UI)
-		if bar ~= "All, Who I buff, Passers-by, Players to skip, Never offer, Who comes first" then
+		if bar ~= "All, Who I buff, My party and raid, Passers-by, Players to skip, Never offer, Who comes first" then
 			fail(scenario, "a paladin's tabs read: " .. bar)
 		end
 	end)

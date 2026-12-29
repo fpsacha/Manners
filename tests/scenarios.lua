@@ -18047,6 +18047,8 @@ local H = {
 			for _, section in ipairs(page.sections or {}) do
 				for index, item in ipairs(section.items or {}) do
 					local ids = type(item) == "table" and (item.ids or { item[1] }) or { item }
+					-- A second drawing of a switch (the Extras cards) is not its place.
+					if type(item) == "table" and item.again then ids = {} end
 					for _, id in ipairs(ids) do
 						if id == path then return pageId, section, index end
 					end

@@ -55,10 +55,10 @@ local function with(scenario, class, body)
 end
 
 do
-	local scenario = "menu-structure: the sidebar's groups, their labels and the fixed foot"
+	local scenario = "menu-structure: the sidebar's groups and the pages' names"
 	with(scenario, "MAGE", function(ns)
 		local layout = ns.WindowLayout
-		local want = { "general", "who people when quiet", "click appearance", "self combat services pet achievements", "profiles diagnostics" }
+		local want = { "general", "who people when quiet", "click appearance", "extras self combat services pet achievements", "profiles diagnostics" }
 		for g, group in ipairs(layout.groups) do
 			if table.concat(group, " ") ~= want[g] then
 				fail(scenario, ("group %d is %s, not %s"):format(g, table.concat(group, " "), tostring(want[g])))
@@ -70,11 +70,6 @@ do
 		end
 		local expected = "Home, Buffs I give, People, Top-ups and favours, When I hold back, Words and emotes, Prompt look, My own buffs, In a fight, Services, Pets, Achievements"
 		if table.concat(titles, ", ") ~= expected then fail(scenario, "the titles read " .. table.concat(titles, ", ")) end
-		local labels = layout.groupLabels
-		if not (labels[2] == "Buffing" and labels[3] == "The prompt" and labels[4] == "Optional modules") then
-			fail(scenario, "the group labels are wrong")
-		end
-		if layout.fixedGroup ~= 5 then fail(scenario, "Profiles and Diagnostics are not the fixed group") end
 	end)
 end
 
@@ -156,20 +151,19 @@ do
 end
 
 do
-	local scenario = "menu-structure: Profiles and Diagnostics sit last in the sidebar"
+	local scenario = "menu-structure: Help stands at the foot of the rail, the rest from the top"
 	with(scenario, "MAGE", function(ns, UI)
 		UI.Refresh()
-		local function y(id)
-			local points = UI.side.buttons[id].points or {}
-			local at = points[#points]
-			return at and at[5] or nil
+		local function at(key)
+			local points = UI.rail.buttons[key].points or {}
+			return points[#points]
 		end
-		local last = y("achievements")
-		local profiles, diagnostics = y("profiles"), y("diagnostics")
-		if not (last and profiles and diagnostics) then fail(scenario, "SKIPPED -- the rows are not placed") return end
-		-- With room to spare the foot is set down at the bottom, not under the list.
-		if not (profiles < last - 50 and diagnostics < profiles) then
-			fail(scenario, ("the foot is at %s and %s, the list ends at %s"):format(tostring(profiles), tostring(diagnostics), tostring(last)))
+		if at("help")[1] ~= "BOTTOM" then fail(scenario, "Help hangs from " .. tostring(at("help")[1])) end
+		local last
+		for _, key in ipairs({ "home", "buffing", "myself", "prompt", "fight", "extras" }) do
+			local p = at(key)
+			if p[1] ~= "TOP" or last and p[5] >= last then fail(scenario, key .. " is not under the section before it") end
+			last = p[5]
 		end
 	end)
 end

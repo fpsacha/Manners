@@ -59,13 +59,13 @@ it opens on its first tab, every section sits in exactly one tab, and
 `UI.SubInView` falls back to the first tab for a nil or stale choice. They live
 in the layout, not the AceConfig definition, which rejects unknown keys.
 
-The pages, in the sidebar's order (page ids; titles in brackets): `general`
-(Home); Buffing: `who` (Buffs I give), `people` (People: who gets your buffs, who
-comes first, who is skipped, the never-offer list), `when` (Top-ups and favours),
-`quiet` (When I hold back); The prompt: `click` (Words and emotes), `appearance` (Prompt
-look); Optional modules, each with its own switch at the right of its row: `self`
-(My own buffs), `combat` (In a fight), `services`, `pet` (Pets), `achievements`;
-and fixed at the foot `profiles`, `diagnostics`. Every module page exists
+The pages, by the rail's sections (page ids; titles in brackets): `general`
+(Home); Buffing: `people` (People: who gets your buffs, who
+comes first, who is skipped, the never-offer list), `who` (Buffs I give), `when` (Top-ups and favours),
+`quiet` (When I hold back); The prompt: `appearance` (Prompt look), `click` (Words
+and emotes); Myself: `self` (My own buffs); Fight: `combat` (In a fight); Extras: `extras`,
+`services`, `pet` (Pets), `achievements`; and Help at the foot: `diagnostics`, `profiles`.
+An optional module's row in the short list has its switch. Every module page exists
 whether the module is loaded or not and leads with the module's own controls
 (`ModuleLead`: its switch, state, Cancel change and Reload now, never reloading by
 itself); a loaded module's own layout replaces the page's body

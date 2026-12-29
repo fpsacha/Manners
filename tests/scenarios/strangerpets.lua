@@ -505,11 +505,8 @@ do
 			local parentPage, parentSection, parentIndex = H.placedOn(ns, "who.strangers")
 			if not page then
 				fail(scenario, "the window places it on no page")
-			elseif page ~= parentPage or section ~= parentSection or index <= parentIndex then
+			elseif page ~= parentPage or section.under ~= "who.strangers" then
 				fail(scenario, "the window does not draw it under Passers-by")
-			else
-				local item = section.items[index]
-				if type(item) ~= "table" or item.indent ~= true then fail(scenario, "it is not a step in") end
 			end
 			local parents = ns.WindowLayout.parents or {}
 			if parents["who.strangerPets"] ~= "who.strangers" then

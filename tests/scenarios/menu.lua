@@ -513,7 +513,7 @@ do
 		-- People says who (the sources, passers-by, who is skipped, who is never
 		-- offered, and, folded, who comes first); Buffs I give says what: the buff, its order, the group's casts.
 		for _, pair in ipairs({
-			{ "people", { "people.now", "people.sources", "people.passers", "people.rightClick", "people.skip", "people.never", "people.first" } },
+			{ "people", { "people.now", "people.sources", "people.group", "people.passers", "people.rightClick", "people.skip", "people.never", "people.first" } },
 			{ "who", { "who.now", "who.cast", "who.orderClass", "who.order", "who.groupBuffs", "who.beyond", "who.castFine" } },
 		}) do
 			local at = {}
@@ -553,6 +553,8 @@ do
 					-- Home's card is what the page's own title names; Quick setup
 					-- stands over it only while it asks.
 					and section.key ~= "general.now"
+					-- The painted cards say what they are.
+					and section.key ~= "people.sources"
 					-- One row under the cards it goes for, with nothing to head.
 					and section.key ~= "quiet.after" then
 					fail(scenario, ("%s, section %d (%s) has no heading"):format(id, i, tostring(section.key)))
@@ -618,7 +620,7 @@ do
 					local screens = (UI.view.range + UI.view.height) / room
 					-- The Achievements board is a catalogue of cards, filtered by kind: its
 					-- length is the list's (as in menupass-self.lua).
-					if screens > 3.1 and id ~= "achievements" then
+					if screens > (id == "people" and 3.3 or 3.1) and id ~= "achievements" then -- People opens on its cards
 						fail(scenario, ("%s is %.1f screens of the usual window with its folds shut"):format(id, screens))
 					end
 				end
@@ -735,15 +737,13 @@ do
 	local scenario = "menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar"
 	for _, class in ipairs({ "PRIEST", "WARRIOR" }) do
 		with(scenario, { page = "who", class = class }, function(ns, UI)
-			if not (UI.side and UI.side.view) then fail(scenario, "no Simple view switch under the search box") return end
-			-- Under the search box, with the pages under it (y runs up the screen).
-			local _, boxBottom = nil, FT.span(UI.search.box, "y")
-			local low, high = FT.span(UI.side.view.frame, "y")
-			local _, firstTop = FT.span(UI.side.buttons.general, "y")
-			if not shownRow(UI.side.view) or not (low and high and boxBottom and high <= boxBottom) then
-				fail(scenario, "the Simple view switch is not drawn under the search box")
-			elseif not (firstTop and firstTop <= low) then
-				fail(scenario, ("the first page starts at %s, over the Simple view switch, which ends at %s"):format(tostring(firstTop), tostring(low)))
+			if not (UI.side and UI.side.view) then fail(scenario, "no Simple view switch in the title bar") return end
+			-- In the title bar, between the search box and Snooze.
+			local _, boxEnd = FT.span(UI.search.box, "x")
+			local left, right = FT.span(UI.side.view.frame, "x")
+			local snooze = FT.span(UI.header.snooze, "x")
+			if not shownRow(UI.side.view) or not (left and boxEnd and snooze and boxEnd <= left and right <= snooze) then
+				fail(scenario, "the Simple view switch is not drawn between the search box and Snooze")
 			end
 			local full, shut, total = {}, {}, 0
 			local opened = {}
@@ -779,7 +779,7 @@ do
 				ns.OpenOptions(id)
 				local now = listed and controlsDrawn(UI) or 0
 				shown = shown + now
-				if listed and now == 0 then fail(scenario, ("%s: %s stays in the sidebar with nothing on it"):format(class, id)) end
+				if listed and now == 0 and not ns.WindowLayout.modules[id] and id ~= "extras" then fail(scenario, ("%s: %s stays in the sidebar with nothing on it"):format(class, id)) end
 				-- Said where something is left out, and nowhere else.
 				local less = false
 				for _, sec in ipairs(UI.Model(id).sections) do

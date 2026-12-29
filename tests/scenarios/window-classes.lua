@@ -86,7 +86,7 @@ local function unfold(ns, path)
 	ns.RefreshOptionsDisplay()
 end
 
-local ALL = "general who people when quiet click appearance self combat services pet achievements profiles diagnostics"
+local ALL = "general who people when quiet click appearance extras self combat services pet achievements profiles diagnostics"
 
 -- ------------------------------------------------------------ class table
 local TABLE = {
@@ -138,7 +138,7 @@ local TABLE = {
 	end },
 	-- A hunter and a rogue have What I say for the /thank alone (Options/Say.lua,
 	-- THANKS_ONLY): somebody buffing them is thanked like anybody.
-	{ "HUNTER", "general people when quiet click appearance self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
+	{ "HUNTER", "general people when quiet click appearance extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
 		ns.OpenOptions("people")
 		if UI.RowShown("general.quickWho") or not UI.RowShown("general.quickWhoSummary") then
 			fail(scenario, "a hunter's step 1 is not the own-buff sentence standing in")
@@ -154,7 +154,7 @@ local TABLE = {
 			fail(scenario, "a hunter lacks Home's preview or the header's Snooze")
 		end
 	end },
-	{ "ROGUE", "general click self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
+	{ "ROGUE", "general click extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
 		ns.OpenOptions("general")
 		if not UI.RowShown("general.noBuffs") then fail(scenario, "a rogue's Start here does not lead with noBuffs") end
 		if UI.RowShown("general.previewStart") or shown(UI.header.snooze) then fail(scenario, "a rogue has a preview or Snooze") end
@@ -312,6 +312,8 @@ do
 	end)
 	with(scenario, "HUNTER", nil, function(ns, UI)
 		ns.OpenOptions("appearance")
+		-- Two boxes and their labels fit side by side in a window a little wider.
+		UI.SetWindowSize(1200, 720)
 		unfold(ns, "advanced.reasonSelf")
 		local mine, topUp = UI.Where("advanced.reasonSelf"), UI.Where("advanced.reasonRefresh")
 		if not (UI.RowShown("advanced.reasonSelf") and UI.RowShown("advanced.reasonRefresh")) then
@@ -403,11 +405,11 @@ do
 	with(scenario, "MAGE", nil, function(ns, UI)
 		local Page = ns.OptionsPage
 		local real = Page.Warn
-		ns.OpenOptions()
+		ns.OpenOptions("who")
 		local buttons = UI.side.buttons
 		-- With the model's own: no key and no macro is Start here's warning.
 		if real and real.general then
-			if not shown(buttons.general.dot) then fail(scenario, "no key and no macro, and Start here has no red dot") end
+			if not shown(UI.rail.buttons.home.dot) then fail(scenario, "no key and no macro, and Start here has no red dot") end
 		end
 		local on = { who = true }
 		Page.Warn = {}
@@ -415,10 +417,10 @@ do
 			Page.Warn[id] = function() return on[id] end
 		end
 		ns.RefreshOptionsDisplay()
-		if not shown(buttons.who.dot) or shown(buttons.general.dot) then fail(scenario, "the red dots do not follow Page.Warn") end
+		if not shown(buttons.who.dot) or shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots do not follow Page.Warn") end
 		on.who, on.general = nil, true
 		ns.RefreshOptionsDisplay()
-		if shown(buttons.who.dot) or not shown(buttons.general.dot) then fail(scenario, "the red dots did not move with the warnings") end
+		if shown(buttons.who.dot) or not shown(UI.rail.buttons.home.dot) then fail(scenario, "the red dots did not move with the warnings") end
 		Page.Warn.when = function() error("warning broke", 0) end
 		local ok = pcall(ns.RefreshOptionsDisplay)
 		Page.Warn = real
@@ -454,7 +456,10 @@ for _, locale in ipairs({ "enUS", "deDE" }) do
 						pages = pages + 1
 						local drawn = false
 						for _, sec in ipairs(UI.Model(id).sections) do
-							for _, e in ipairs(sec.entries) do drawn = drawn or UI.RowShown(e.path) end
+							for _, e in ipairs(sec.entries) do
+								-- The Extras cards are a second drawing: their rows are not what a path leads to.
+								drawn = drawn or UI.RowShown(e.path) or (e.layout.again and sec.visible and e.row.frame:IsShown())
+							end
 						end
 						if not drawn then fail(scenario, id .. " is in the sidebar and draws no row") end
 					end

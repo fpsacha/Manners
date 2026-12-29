@@ -412,21 +412,23 @@ do
 end
 
 do
-	local scenario = P .. "the title stands at one height on every page"
+	local scenario = P .. "the title stands at one height on every page with a scene, and at one on the rest"
 	with(scenario, { class = "PRIEST" }, function(_, UI)
-		local at, from
+		local seen = {}
 		for _, group in ipairs(UI.Layout().groups) do
 			for _, id in ipairs(group) do
 				UI.ShowPage(id)
 				local m = UI.Model(id)
 				if UI.page == id and m.title:IsShown() then
 					local y = m.title.points[#m.title.points][5]
+					local scene = UI.Layout().scenes[id] ~= nil
+					local at, from = (seen[scene] or {})[1], (seen[scene] or {})[2]
 					if at and y ~= at then fail(scenario, ("%s's title is %s down, %s's %s"):format(id, -y, from, -at)) end
-					at, from = y, id
+					seen[scene] = { y, id }
 				end
 			end
 		end
-		if not at then fail(scenario, "SKIPPED -- no page has a title") end
+		if not (seen[true] and seen[false]) then fail(scenario, "SKIPPED -- no page has a title") end
 	end)
 end
 
@@ -444,12 +446,10 @@ do
 			local _, x = FT.span(region, "x")
 			if not near(railEnd - x, 16) then fail(scenario, ("%s ends %s from the edge"):format(what, tostring(railEnd - x))) end
 		end
-		inset(UI.search.box, "the search box")
-		ends(UI.search.box, "the search box")
-		inset(side.view.label, "Simple view")
-		ends(side.view.box.track, "Simple view's switch")
-		inset(UI.footer.changed, "the footer's first button")
 		local listed = 0
+		for _, page in ipairs({ "people", "extras" }) do
+		UI.ShowPage(page)
+		inset(side.title, "the section's name")
 		for id, b in pairs(side.buttons) do
 			if b:IsShown() then
 				listed = listed + 1
@@ -459,13 +459,8 @@ do
 				if b.moduleSwitch then ends(b.moduleSwitch.track, id .. "'s switch") end
 			end
 		end
-		for gi, line in pairs(side.lines) do
-			if line:IsShown() then
-				inset(line, "line " .. gi)
-				ends(line, "line " .. gi)
-			end
 		end
-		if listed < 13 then fail(scenario, "SKIPPED -- only " .. listed .. " pages listed") end
+		if listed < 8 then fail(scenario, "SKIPPED -- only " .. listed .. " pages listed") end
 	end)
 end
 

@@ -65,7 +65,7 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
 Install from **[Wago](https://addons.wago.io/addons/rNkgzlNa)** (and WowUp),
 **[CurseForge](https://www.curseforge.com/wow/addons/manners)**, or unzip a
 [release](https://github.com/fpsacha/Manners/releases) into `Interface/AddOns`.
-The optional modules come in the same zip and are switched on in the sidebar, under *Optional modules*.
+The optional modules come in the same zip and are switched on at the left of the options: *Fight*, *Myself*, and *Extras* for the other three.
 
 > **Do not install from a clone of this repository.** `Libs/` is fetched at
 > build time, so a zip made from a checkout will not load. Use a release.
@@ -162,11 +162,12 @@ own animation, picked from a gallery of cards.
 
 ## The options window
 
-The sidebar reads, top to bottom: *Home*; *Buffing* (Buffs I give, People,
-Top-ups and favours, When I hold back); *The prompt* (Words and emotes, Prompt look);
-*Optional modules* (My own buffs, In a fight, Services, Pets, Achievements),
-each with its own switch at the right of its row; and Profiles and Diagnostics
-at the foot. A page's name from an older version still finds its new page in the search box.
+Seven icons at the left: *Home*; *Buffing* (People, Buffs I give, Top-ups and
+favours, When I hold back); *Myself* (My own buffs); *The prompt* (Prompt look, Words and
+emotes); *Fight* (In a fight); *Extras* (Services, Pets, Achievements); and *Help*
+(Diagnostics, Profiles) at the foot. A short list beside them names the pages, with how each is
+set under its name, and has the switch of an optional module: *Fight*, *Myself* and the three
+extras. The search box, *Simple view* and *Snooze* are in the title bar on every page. A page's name from an older version still finds its new page in the search box.
 
 Below, "off" means off until you turn it on.
 
@@ -183,7 +184,7 @@ game's friendly nameplates.
   if you moved something. A fight's start ends the move.
 - *Show a line in my chat window when I log in* (on) is under *Chat and minimap*.
 - A module's switch, with *Cancel change* and *Reload now* while a change waits, is on the module's
-  own page: nothing reloads by itself.
+  own page while it is off or waiting: nothing reloads by itself.
 
 ### Buffs I give
 What to cast, in what order, and what is done about somebody who already has it. The page opens with

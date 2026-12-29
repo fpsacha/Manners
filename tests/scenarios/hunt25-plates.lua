@@ -146,9 +146,9 @@ do
 		local buttonPage, buttonSection, buttonAt = H.placedOn(ns, BUTTON)
 		if not (page and notePage and buttonPage) then
 			fail(scenario, ("not all placed: %s %s %s"):format(tostring(page), tostring(notePage), tostring(buttonPage)))
-		elseif not (notePage == page and buttonPage == page and noteSection == section and buttonSection == section) then
+		elseif not (notePage == page and buttonPage == page and noteSection == buttonSection and noteSection.under == "who.strangers") then
 			fail(scenario, "the note or the button is on another page or in another section than the passers-by switch")
-		elseif not (noteAt == at + 1 and buttonAt == at + 2) then
+		elseif not (noteAt <= 2 and buttonAt == noteAt + 1) then
 			fail(scenario, ("the switch is item %d, the note %d and the button %d"):format(at, noteAt, buttonAt))
 		end
 	end)

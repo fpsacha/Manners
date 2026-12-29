@@ -69,8 +69,8 @@ mutate("Modules/Services/FireShield.lua",
 # the group a module asks for as it registers (RegisterOptionsPage) is read only
 # for a page that list does not name.
 mutate("Options/Window/Layout.lua",
-       "\t\t{ \"self\", \"combat\", \"services\", \"pet\", \"achievements\" },\n",
-       "\t\t{ \"self\", \"combat\", \"pet\", \"achievements\" },\n",
+       "\t\t{ \"extras\", \"self\", \"combat\", \"services\", \"pet\", \"achievements\" },\n",
+       "\t\t{ \"extras\", \"self\", \"combat\", \"pet\", \"achievements\" },\n",
        "services-utilities: the Services options page leaves its module group",
        expect="Services is outside the Optional modules group",
        script=S)

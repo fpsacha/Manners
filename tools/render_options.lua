@@ -441,6 +441,18 @@ function BEFORE.record(ns, _, arg)
 	copy("WARRIOR", "Orrin Vale-Mockrealm", 5, 4, 265)
 end
 
+-- Two of the optional modules just switched off, the reload still to come.
+function AFTER.modulesoff(ns)
+	local off = {}
+	rawset(_G, "C_AddOns", setmetatable({
+		GetAddOnEnableState = function(folder) return off[folder] and 0 or 2 end,
+		DisableAddOn = function(folder) off[folder] = true end,
+	}, { __index = _G.C_AddOns }))
+	_G.MannersAPI:SetModuleEnabled("combat", false)
+	_G.MannersAPI:SetModuleEnabled("pets", false)
+	ns.WindowUI.Refresh()
+end
+
 -- The notice's banner over the window, a second in: `banner small`, `large`, or
 -- `rank` for a new rank's.
 function AFTER.banner(ns, _, size)

@@ -75,18 +75,17 @@ mutate("Options/Window/Window.lua",
        "menu-home: People's Right now line painted once and left",
        expect=N + "the Right now line on People follows the prompt", script=S)
 
-# A note between the switch and its rows, which then take it for their parent
-# and stay, greyed, with passers-by off.
+# The rows of a card's own section, which stay, greyed, with the card off.
 mutate(LAYOUT,
-       "\t\t\t\t\t{ \"who.strangersNote\", standIn = true },\n\t\t\t\t\t\"who.strangers\",\n",
-       "\t\t\t\t\t\"who.strangers\",\n\t\t\t\t\t{ \"who.strangersNote\", standIn = true },\n",
-       "menu-home: a note between Passers-by and its own rows",
+       'title = L["Passers-by"], under = "who.strangers", items',
+       'title = L["Passers-by"], items',
+       'menu-home: the passers-by rows stand under nothing',
        expect=UNDER, script=S)
 
-mutate(LAYOUT,
-       "\t\t\t\t\t{ \"who.skipRaidGroups\", indent = true, columns = 4 },\n",
-       "\t\t\t\t\t{ \"who.skipRaidGroups\", columns = 4 },\n",
-       "menu-home: the raid groups level with My party and raid",
+mutate("Options/Window/WindowPage.lua",
+       '\t\t\t\te.parent = sec.owner\n',
+       '',
+       "menu-home: a section's owner is read and never used",
        expect=UNDER, script=S)
 
 # Reset on a fold's head: always there; on a click that is the whole page's;

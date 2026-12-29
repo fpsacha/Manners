@@ -41,8 +41,9 @@ end
 -- The chips of the bar, in order: { key, label }.
 local function chips(UI)
 	local out = {}
-	if not UI.subbar.frame:IsShown() then return out end
-	for _, b in ipairs(UI.subbar.chips) do
+	-- Over the page, or in the short list where the page is its section's only one.
+	local bar = UI.SubsInList(UI.page) and UI.side.subs or UI.subbar.frame:IsShown() and UI.subbar.chips or {}
+	for _, b in ipairs(bar) do
 		if b:IsShown() then out[#out + 1] = { key = b.key, label = b.label:GetText() } end
 	end
 	return out

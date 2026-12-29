@@ -99,9 +99,9 @@ mutate(PAGE, "\ty = y + UI.TextHeight(m.title, 24) + 8\n",
 RAIL = P + "the sidebar has one inset and one right edge"
 mutate(CHROME, "local ICON_X, NAME_X = UI.RAIL_IN - UI.RAIL_ROW_IN, 36\n", "local ICON_X, NAME_X = 10, 36\n",
        P + "the icons stand two in from everything else", expect=RAIL, script=S)
-mutate(CHROME, "\tlocal width = UI.SIDEBAR - 2 * UI.RAIL_IN\n", "\tlocal width = UI.SIDEBAR - 30\n",
-       P + "Simple view's switch is two off the others", expect=RAIL, script=S)
-mutate(CHROME, "local RAIL_ROW = 29\n", "local RAIL_ROW = 32\n",
+mutate(CHROME, "\tside.title:SetPoint(\"TOPLEFT\", side.frame, \"TOPLEFT\", UI.RAIL_IN,", "\tside.title:SetPoint(\"TOPLEFT\", side.frame, \"TOPLEFT\", UI.RAIL_IN + 2,",
+       P + "the section's name is two off the pages", expect=RAIL, script=S)
+mutate(CHROME, "\tif bottom and bottom > room then\n", "\tif bottom then\n",
        P + "the usual window's sidebar is squeezed", expect=RAIL, script=S)
 mutate(CHROME, "\tmid:SetPoint(\"TOPLEFT\", footer.reset, \"TOPRIGHT\", FOOT_GAP, 0)\n",
        "\tmid:SetPoint(\"TOPLEFT\", footer.links, \"TOPRIGHT\", FOOT_GAP, 0)\n",

@@ -20,7 +20,8 @@ plain coloured ground that runs to every edge. `python tools/make_menu_icons.py`
 | icon-quiet.jpg | When I hold back | a snuffed candle with a brass snuffer |
 | icon-self.jpg | My own buffs | a hand mirror with a star in its glass |
 | icon-pet.jpg | Pets | a leather collar with a paw-print tag |
-| icon-services.jpg | Services | a satchel with a loaf and a flask |
+| icon-services.jpg | Services | a loaf against a blue jug |
+| icon-extras.jpg | Extras | a satchel with a loaf and a flask |
 | icon-achievements.jpg | Achievements | a crimson shield with a laurel and a star |
 | icon-links.jpg | the Manners links button | a sealed letter |
 

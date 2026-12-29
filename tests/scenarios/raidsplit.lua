@@ -1135,22 +1135,13 @@ do
 		if type(option.hidden) == "function" and option.hidden() then fail(scenario, "hidden with My party and raid on") end
 		if H.layoutInToc() then
 			local page, section, index = H.placedOn(ns, "who.share")
-			local groupPage, groupSection, groupIndex = H.placedOn(ns, "who.group")
+			local groupPage = H.placedOn(ns, "who.group")
 			if not page then
 				fail(scenario, "the switch is on no page of the window")
-			elseif page ~= groupPage or section ~= groupSection or index < groupIndex then
+			elseif page ~= groupPage or section.under ~= "who.group" then
 				-- The menu's home for it: under My party and raid, after the
 				-- raid groups.
 				fail(scenario, "the switch is not under My party and raid on People")
-			else
-				-- A step in, as everything that switch governs.
-				for i = groupIndex + 1, index do
-					local item = section.items[i]
-					if not (type(item) == "table" and item.indent) then
-						fail(scenario, "the switch is not a step in under My party and raid")
-						break
-					end
-				end
 			end
 			if ns.WindowLayout.parents["who.share"] ~= "who.group" then
 				fail(scenario, "search is not told the switch's parent")

@@ -25,25 +25,18 @@ do
 			for _, id in ipairs(group) do ids[#ids + 1] = id end
 		end
 		local got = table.concat(ids, " ")
-		local want = "general who people when quiet click appearance self combat services pet achievements profiles diagnostics"
+		local want = "general who people when quiet click appearance extras self combat services pet achievements profiles diagnostics"
 		if got ~= want then fail(scenario, "the sidebar reads " .. got) end
-		local labels = ns.WindowLayout.groupLabels or {}
-		local expected = {
-			[2] = "Buffing", [3] = "The prompt", [4] = "Optional modules",
-		}
-		for group, text in pairs(expected) do
-			if labels[group] ~= text then
-				fail(scenario, ("group %d reads %s, not %s"):format(group, tostring(labels[group]), text))
-			end
+		-- The rail: six sections and Help at the foot, every page in one of them.
+		local rail, foot = {}, nil
+		for _, sec in ipairs(ns.WindowLayout.rail) do
+			rail[#rail + 1] = sec.title .. ": " .. table.concat(ns.WindowUI.SectionPages(sec), " ")
+			if sec.foot then foot = sec.key end
 		end
-		local modules = ns.WindowLayout.groups[4] or {}
-		if table.concat(modules, " ") ~= "self combat services pet achievements" then
-			fail(scenario, "module pages are outside the Optional modules group: " .. table.concat(modules, " "))
-		end
-		local fixed = ns.WindowLayout.groups[ns.WindowLayout.fixedGroup or 0] or {}
-		if table.concat(fixed, " ") ~= "profiles diagnostics" then
-			fail(scenario, "Profiles and Diagnostics are not the fixed group at the foot: " .. table.concat(fixed, " "))
-		end
+		local expected = "Home: general / Buffing: people who when quiet / Myself: self / The prompt: appearance click / Fight: combat"
+			.. " / Extras: extras services pet achievements / Help: diagnostics profiles"
+		if table.concat(rail, " / ") ~= expected then fail(scenario, "the rail reads " .. table.concat(rail, " / ")) end
+		if foot ~= "help" then fail(scenario, "Help is not the section at the foot: " .. tostring(foot)) end
 	end
 end
 
@@ -60,7 +53,17 @@ do
 			if UI.PageOf(switch) ~= page then
 				fail(scenario, switch .. " is not mapped to the " .. page .. " page")
 			end
-			if not UI.RowShown(switch) then fail(scenario, switch .. " is not visible on " .. page) end
+			-- On, it stands in the short list alone; the search brings it out on the page.
+			local row = UI.side.buttons[page]
+			if not (row and row:IsShown() and row.moduleSwitch and row.moduleSwitch:IsShown()) then
+				fail(scenario, switch .. " is not in the short list on " .. page)
+			end
+			-- Alone there, it says what the page is for a class the module has nothing for.
+			local more = false
+			for _, sec in ipairs(UI.Model(page).sections) do more = more or (sec.visible and not sec.def.lead) end
+			if more and UI.RowShown(switch) then fail(scenario, switch .. " stands on " .. page .. " as well, with nothing to say") end
+			if not UI.Reveal(switch) then fail(scenario, switch .. " is not visible on " .. page .. " when it is asked for") end
+			ns.OpenOptions("general")
 			local module = ns.WindowLayout.modules and ns.WindowLayout.modules[page]
 			if not (module and module.switch == switch) then
 				fail(scenario, page .. "'s sidebar row has no switch for " .. switch)
@@ -105,37 +108,32 @@ do
 				fail(scenario, page .. " leaves the sidebar in Simple view")
 			end
 		end
-		if not UI.RowShown("general.modulesCombat") then
+		if not UI.side.buttons.combat.moduleSwitch:IsVisible() then
 			fail(scenario, "the Combat module's switch is hidden in Simple view")
 		end
 		ns.OpenOptions("services")
-		if not UI.RowShown("general.modulesServices") then
+		if not UI.side.buttons.services.moduleSwitch:IsVisible() then
 			fail(scenario, "Services is hidden in Simple view")
 		end
 	end
 end
 
 do
-	local scenario = "menu-overhaul: sidebar category labels paint above their groups"
+	local scenario = "menu-overhaul: the short list is headed by its section, and shut on Home"
 	local ns = session(scenario, "MAGE")
 	if ns then
 		local UI = ns.WindowUI
 		ns.SetMenuView("full")
-		ns.OpenOptions("general")
-		local labels = UI.side and UI.side.labels or {}
-		for _, group in ipairs({ 2, 3, 4 }) do
-			local label = labels[group]
-			if not (label and label:IsShown() and (label:GetText() or "") ~= "") then
-				local visible = {}
-				for _, id in ipairs(ns.WindowLayout.groups[group] or {}) do
-					visible[#visible + 1] = id .. "=" .. tostring((UI.visiblePages or {})[id])
-				end
-				fail(scenario, ("category label %d is not painted (exists=%s, shown=%s, text=%s, pages=%s)")
-					:format(group, tostring(label ~= nil), tostring(label and label:IsShown()),
-						tostring(label and label:GetText()),
-						table.concat(visible, ",")))
+		for page, title in pairs({ who = "Buffing", self = "Myself", click = "The prompt", combat = "Fight", pet = "Extras", profiles = "Help" }) do
+			ns.OpenOptions(page)
+			if not (UI.side.frame:IsShown() and UI.side.title:GetText() == title) then
+				fail(scenario, ("on %s the list is headed %s, not %s"):format(page, tostring(UI.side.title:GetText()), title))
 			end
 		end
+		local wide = UI.view.child:GetWidth()
+		ns.OpenOptions("general")
+		if UI.side.frame:IsShown() then fail(scenario, "Home has an empty list beside it") end
+		if UI.view.child:GetWidth() ~= wide + UI.LIST then fail(scenario, "Home is not given the list's room") end
 
 		do
 			local scenario = "menu-overhaul: disabled modules keep their descriptions visible"

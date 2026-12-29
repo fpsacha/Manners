@@ -59,8 +59,9 @@ end
 -- The chips the bar shows, in order: { key (nil for All), label, chip }.
 local function chips(UI)
 	local out = {}
-	if not UI.subbar.frame:IsShown() then return out end
-	for _, b in ipairs(UI.subbar.chips) do
+	-- Over the page, or in the short list where the page is its section's only one.
+	local bar = UI.SubsInList(UI.page) and UI.side.subs or UI.subbar.frame:IsShown() and UI.subbar.chips or {}
+	for _, b in ipairs(bar) do
 		if b:IsShown() then out[#out + 1] = { key = b.key, label = b.label:GetText(), chip = b } end
 	end
 	return out
@@ -271,7 +272,7 @@ do
 			-- Its first row right under the page's title, where the page's first
 			-- section stands on All.
 			local self = UI.Where("who.self").e
-			if not (self.y and self.y < 210) then fail(scenario, "Myself's first row is " .. tostring(self.y) .. " down the page") end
+			if not (self.y and self.y < 240) then fail(scenario, "Myself's first row is " .. tostring(self.y) .. " down the page") end
 		end
 		-- A fold of fine print, chosen: its rows drawn with the fold never
 		-- opened, under its title, with no fold button and no caption.

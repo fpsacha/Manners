@@ -106,8 +106,8 @@ end
 -- ------------------------------------------------------------ the sidebar
 do
 	local scenario = "third-window: a module waiting for its reload says Reload under its name, not across it"
-	with(scenario, { page = "general" }, function(ns, UI)
-		local b = UI.side.buttons.self
+	with(scenario, { page = "services" }, function(ns, UI)
+		local b = UI.side.buttons.services
 		local sw = b.moduleSwitch
 		local before = b:GetHeight()
 		sw:Click()
@@ -130,7 +130,7 @@ end
 
 do
 	local scenario = "third-window: in a fight a greyed module switch says why under the mouse"
-	with(scenario, { page = "general" }, function(ns, UI)
+	with(scenario, { page = "services" }, function(ns, UI)
 		Mock.inCombat = true
 		UI.Refresh()
 		local seen = 0

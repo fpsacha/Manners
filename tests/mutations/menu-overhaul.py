@@ -4,10 +4,10 @@ S = "runscenarios.py"
 N = "menu-overhaul: "
 
 mutate("Options/Window/Layout.lua",
-       '\t\t[2] = L["Buffing"],\n',
-       "",
-       "menu-overhaul: the sidebar has no Buffing category",
-       expect=N + "sidebar categories group pages by task", script=S)
+       'pages = { "people", "who", "when", "quiet" } }',
+       'pages = { "people", "who", "when" } }',
+       'menu-overhaul: a page of Buffing falls among the extras',
+       expect='menu-overhaul: sidebar categories group pages by task', script=S)
 
 mutate("Options/Window/Layout.lua",
        "\t\t\tkeep[\"general.modules\" .. name .. suffix] = true\n",
@@ -16,10 +16,10 @@ mutate("Options/Window/Layout.lua",
        expect=N + "the module pages stay available in Simple view", script=S)
 
 mutate("Options/Window/Layout.lua",
-       "\t\t{ \"self\", \"combat\", \"services\", \"pet\", \"achievements\" },\n",
-       "",
-       "menu-overhaul: the modules have no sidebar group",
-       expect=N + "sidebar categories group pages by task", script=S)
+       '\t\t{ "extras", "self", "combat", "services", "pet", "achievements" },\n',
+       '',
+       'menu-overhaul: the modules have no sidebar group',
+       expect='menu-overhaul: sidebar categories group pages by task', script=S)
 
 mutate("Modules.lua",
        "\t\ttable.insert(layout.sections, 1, lead)\n",
@@ -28,10 +28,10 @@ mutate("Modules.lua",
        expect=N + "a module's state, Cancel change and Reload now lead its own page", script=S)
 
 mutate("Options/Window/WindowChrome.lua",
-       "\tif label then\n\t\tlabel:SetText((layout.groupLabels or {})[gi] or \"\")\n",
-       "\tif label then\n\t\tlabel:SetText(\"\")\n",
-       "menu-overhaul: category labels are built but never named",
-       expect=N + "sidebar category labels paint above their groups", script=S)
+       '\tside.title:SetText(sec.title)\n',
+       '\tside.title:SetText("")\n',
+       'menu-overhaul: the short list has no name over it',
+       expect='menu-overhaul: the short list is headed by its section', script=S)
 
 mutate("Options/Window/Layout.lua",
        '\tlocal items = { base }\n',
@@ -51,11 +51,8 @@ mutate("Options/Window/Layout.lua",
        "menu-overhaul: what a module does comes after how it stands",
        expect=N + "a module's state, Cancel change and Reload now lead its own page", script=S)
 
-mutate(
-    "Options/Window/Layout.lua",
-    '\t\t[4] = L["Optional modules"],\n',
-    "",
-    "menu-overhaul: the modules' pages fall in whatever order they load",
-    expect="menu-overhaul: sidebar categories group pages by task",
-    script="runscenarios.py",
-)
+mutate("Options/Window/WindowRail.lua",
+       '\treturn #UI.SectionListed(sec) > 1 or',
+       '\treturn true or',
+       'menu-overhaul: Home has an empty list beside it',
+       expect='menu-overhaul: the short list is headed by its section, and shut on Home', script=S)

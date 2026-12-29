@@ -31,7 +31,7 @@ local WANT = {
 local WORN = {
 	general = { "firstRun", "key", "ledger", "minimap", "support" },
 	who = { "cast", "order", "orderClass", "beyond", "castFine" },
-	people = { "sources", "first", "rightClick", "skip", "never" },
+	people = { "group", "first", "rightClick", "skip", "never" },
 	when = { "buffed", "favours", "timing" },
 	quiet = { "towns" },
 	click = { "speech", "said", "lines", "asking" },
@@ -117,13 +117,13 @@ end
 do
 	local scenario = "section-icons: an icon sits beside an open title and on a fold's head, the title moved over for it"
 	with(scenario, {}, function(ns, UI)
-		local open, fold = built(UI, "people.sources"), built(UI, "people.first")
+		local open, fold = built(UI, "people.group"), built(UI, "people.first")
 		local icon = open.icon
 		if not (icon and icon:IsShown()) then
-			fail(scenario, "Who I buff has no icon beside its title")
+			fail(scenario, "My party and raid has no icon beside its title")
 		else
-			if icon:GetTexture() ~= layoutSection(ns, "people.sources").icon then
-				fail(scenario, "Who I buff wears " .. tostring(icon:GetTexture()))
+			if icon:GetTexture() ~= layoutSection(ns, "people.group").icon then
+				fail(scenario, "My party and raid wears " .. tostring(icon:GetTexture()))
 			end
 			local ix = at(icon)
 			local tx = at(open.title)
@@ -172,7 +172,7 @@ do
 		end
 		want("combat.look", "0 1 0 1")
 		UI.ShowPage("people")
-		want("people.sources", "0.08 0.92 0.08 0.92")
+		want("people.group", "0.08 0.92 0.08 0.92")
 		want("people.first", "0.08 0.92 0.08 0.92")
 		want("people.skip", "0.08 0.92 0.08 0.92")
 		want("people.never", "0.08 0.92 0.08 0.92")
@@ -182,11 +182,11 @@ end
 do
 	local scenario = "section-icons: a section with no icon, or whose function gives none, is laid out as before"
 	with(scenario, { before = function(ns)
-		layoutSection(ns, "people.sources").icon = nil
+		layoutSection(ns, "people.group").icon = nil
 		layoutSection(ns, "people.first").icon = nil
 		layoutSection(ns, "people.never").icon = function() error("no such spell") end
 	end }, function(_, UI)
-		local open, never, fold = built(UI, "people.sources"), built(UI, "people.never"), built(UI, "people.first")
+		local open, never, fold = built(UI, "people.group"), built(UI, "people.never"), built(UI, "people.first")
 		for _, sec in ipairs({ open, never }) do
 			if sec.icon and sec.icon:IsShown() then fail(scenario, sec.key .. " still shows an icon") end
 			if sec.title:GetWidth() ~= sec.width then fail(scenario, sec.key .. " keeps room for an icon it has not") end
@@ -211,7 +211,7 @@ do
 			if off[item.path:match("^%w+%.[%w_]+$") or ""] then return true end
 			return real(item)
 		end
-		local open, fold = built(UI, "people.sources"), built(UI, "people.first")
+		local open, fold = built(UI, "people.group"), built(UI, "people.first")
 		local ok, err = pcall(function()
 			local function dimmed(tex) return tex._desaturated == true and tex:GetAlpha() == 0.55 end
 			local function bright(tex) return not tex._desaturated and tex:GetAlpha() == 1 end
@@ -240,7 +240,7 @@ end
 do
 	local scenario = "section-icons: an icon goes with its section, and with its page"
 	with(scenario, {}, function(_, UI)
-		local open = built(UI, "people.sources")
+		local open = built(UI, "people.group")
 		if not open.icon:IsShown() then fail(scenario, "no icon to begin with") end
 		-- Another sub-division of the page, then another page.
 		UI.ShowSub("people", built(UI, "people.never").sub.key)

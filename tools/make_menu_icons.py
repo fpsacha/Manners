@@ -37,6 +37,7 @@ ICONS = [
     ("profiles", "icon-profiles.jpg", "Profiles"),
     ("diagnostics", "icon-diagnostics.jpg", "Diagnostics"),
     ("services", "icon-services.jpg", "Services"),
+    ("extras", "icon-extras.jpg", "Extras"),
     ("achievements", "icon-achievements.jpg", "Achievements"),
     # The footer's Manners links button, not a page.
     ("links", "icon-links.jpg", "Links"),

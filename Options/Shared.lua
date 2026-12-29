@@ -305,7 +305,7 @@ local function MakePageOf()
 					out[raw] = out[raw] or id
 				elseif type(raw) == "table" then
 					if type(raw[1]) == "string" then out[raw[1]] = out[raw[1]] or id end
-					for _, path in ipairs(raw.ids or {}) do out[path] = out[path] or id end
+					for _, path in ipairs(not raw.again and raw.ids or {}) do out[path] = out[path] or id end
 				end
 			end
 		end

@@ -296,7 +296,7 @@ end
 do
 	local scenario = "menupass-fight: the sidebar fits when the room runs short"
 	with(scenario, nil, function(ns, UI)
-		ns.OpenOptions("fight")
+		ns.OpenOptions("who")
 		ns.RefreshOptionsDisplay()
 		local normal = UI.side.bottom
 		if not normal then

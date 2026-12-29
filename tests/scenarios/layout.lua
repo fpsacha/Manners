@@ -91,7 +91,7 @@ local function ExpectedGroups()
 	-- leads with the module's own switch (Layout.lua, ModuleLead).
 	return {
 		{ "general" }, { "who", "people", "when", "quiet" }, { "click", "appearance" },
-		{ "self", "combat", "services", "pet", "achievements" }, { "profiles", "diagnostics" },
+		{ "extras", "self", "combat", "services", "pet", "achievements" }, { "profiles", "diagnostics" },
 	}
 end
 local FLAGS = { indent = true, pair = true, standIn = true, short = true, lead = true, columns = true, widget = true,
@@ -155,6 +155,14 @@ local function Collect(layout, problem)
 			for _, item in ipairs(section.items or {}) do
 				if type(item) == "string" then
 					use(item, where, "item")
+				elseif type(item) == "table" and item.again then
+					-- The Extras cards: the module switches drawn once more, each placed on its
+					-- own page, which every card names.
+					for i, path in ipairs(item.ids or {}) do
+						local page = (layout.pages or {})[(item.pages or {})[i]]
+						local lead = page and page.sections[1].items[1]
+						if lead ~= path then problem(where .. "'s card for " .. path .. " is not its page's own switch") end
+					end
 				elseif type(item) == "table" and item.composite then
 					for _, path in ipairs(item.ids or {}) do use(path, where, "item", item) end
 				elseif type(item) == "table" then

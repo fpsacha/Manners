@@ -362,7 +362,7 @@ do
 		-- A section title's rule runs under the title, across its column.
 		ns.OpenOptions("people")
 		ns.Prompt:ExitTest()
-		local w = UI.Where("who.owed")
+		local w = UI.Where("who.share")
 		local sec = w and w.sec
 		if sec and sec.title and sec.rule and shown(sec.rule) then
 			-- Its first point, the left end.
@@ -373,7 +373,7 @@ do
 				fail(scenario, ("the rule starts at %s %d,%d, not under the title across its column"):format(tostring(point), x, -y))
 			end
 		else
-			fail(scenario, "SKIPPED -- Who I buff has no title")
+			fail(scenario, "SKIPPED -- My party and raid has no title")
 		end
 
 		-- Snooze says it opens a menu.

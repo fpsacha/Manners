@@ -147,7 +147,9 @@ local function Entries(withoutHeader)
 			if page and UI.PageVisible(id) then
 				for _, sec in ipairs(UI.Model(id).sections) do
 					for _, e in ipairs(sec.entries) do
-						if e.subs then
+						if e.layout.again then
+							-- Found on the pages they are of.
+						elseif e.subs then
 							for _, sub in ipairs(e.subs) do
 								if sub.def.type ~= "description" and not DRAWN_AS_ARROWS[sub.path] then
 									Add(out, sub, sec, id, page.title)
@@ -512,9 +514,8 @@ local function BuildResults()
 	more:SetScript("OnLeave", function(self) self.hover:Hide() end)
 	more:Hide()
 	search.changedMore = more
-	-- Under the box, so it moves with the sidebar when the strip shows, and
-	-- level with the page list's left edge, over the open page's gold bar.
-	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", UI.RAIL_ROW_IN - UI.RAIL_IN, -4)
+	-- Under the box, over the open page.
+	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", 0, -4)
 	panel:Hide()
 	-- A click on the page beside the list puts the list away, as a click beside
 	-- a dropdown's does: over the page and under the list, there while it is.
@@ -529,11 +530,10 @@ local function BuildResults()
 	UI.results = panel
 end
 
--- Built into the top of the sidebar; answers how much of it the box takes.
+-- Built into the title bar.
 function UI.BuildSearch(parent)
 	local box = CreateFrame("EditBox", nil, parent)
-	box:SetSize(UI.SIDEBAR - 2 * UI.RAIL_IN, ns.WindowWidgets.Theme.controlHead)
-	box:SetPoint("TOPLEFT", parent, "TOPLEFT", UI.RAIL_IN, -12)
+	box:SetSize(200, ns.WindowWidgets.Theme.controlHead)
 	box:SetAutoFocus(false)
 	box:SetFontObject(GameFontHighlight)
 	-- The size of the words it stands in for.
@@ -563,10 +563,6 @@ function UI.BuildSearch(parent)
 	search.chip = UI.Text(box, GameFontDisableSmall, C.hint)
 	search.chip:SetPoint("RIGHT", box, "RIGHT", -8, 0)
 	search.chip:SetText(L["Ctrl F"])
-	-- Only where the words and the chip both fit the box (a longer language
-	-- leaves the chip out).
-	local room = UI.SIDEBAR - 2 * UI.RAIL_IN - 28 - 8
-	if UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 13) + 4 > room then search.chip:Hide() end
 	-- The client's own words where it has them; the classic clients do not.
 	search.none = type(SETTINGS_SEARCH_NOTHING_FOUND) == "string" and SETTINGS_SEARCH_NOTHING_FOUND
 		or L["Nothing matches."]
@@ -581,7 +577,16 @@ function UI.BuildSearch(parent)
 	end)
 	search.box = box
 	BuildResults()
-	return 12 + 32 + 6
+end
+
+-- The box in the title bar (WindowChrome.lua, PaintHeader). The key's chip only where the
+-- words and the chip both fit it (a longer language leaves the chip out).
+function UI.PlaceSearch(h, x, width, y)
+	local box = search.box
+	box:SetWidth(width)
+	box:ClearAllPoints()
+	box:SetPoint("TOPLEFT", h, "TOPLEFT", x, -y)
+	search.chip:SetShown(UI.TextWidth(search.placeholder, 16) + UI.TextWidth(search.chip, 13) + 4 <= width - 28 - 8)
 end
 
 ---------------------------------------------------------------------------

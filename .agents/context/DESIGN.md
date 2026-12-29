@@ -3,28 +3,28 @@
 This is a living guide written by an AI. Change it whenever it gets in the way.
 
 The options window only. The prompt and its thirty looks have their own art
-direction (painted through Gemini, `art/looks/`); the menu stays quiet so the
-looks are the colour.
+direction (painted through Gemini, `art/looks/`). Since the end of December 2026 the menu has
+paintings of its own, the owner's choice: a scene beside each title, cards for the main switches.
 
 Scene: a player mid-session at night, in a dim room, opens the window between
 pulls to change one thing and close it. Dark, calm, scannable in seconds.
 
-Colour strategy: **Restrained.** Warm near-black neutrals, one accent (the
+Colour strategy: **Restrained** outside the paintings. Midnight blue neutrals, one accent (the
 game's gold) for selection, an on state and the one primary action. Gold
 covers well under a tenth of any screen.
 
 ## Colour and type
 
-Use warm neutrals for surfaces, fine rules and text. The mockup uses ground
-`#211f1a`, rail `#191713`, field `#1a1814`, rule `#494337`, ink `#f3ede1`,
-secondary ink `#d1c7b5` and hint `#b3aa99`. Gold `#efc66c` marks a checked
+Use dark blues for surfaces and fine rules, warm neutrals for text: ground
+`#0e1422`, list `#0a0f1a`, rail `#060a12`, field `#1e283e`, rule `#202a3f`, ink `#f3ede1`,
+secondary ink `#d1c7b5` and hint `#b3aa99`. Gold `#f0c257` marks a checked
 control, current selection or one primary action. A status reads *Ready*,
 *Off*, *Waiting for reload* or *Changed*: it does not need its own hue.
 A pale two-pixel focus outline is not a selection. Keep spell art in colour.
 Check body text at 4.5:1, control boundaries and focus at 3:1 where needed.
 
 One family: Friz Quadrata in game, Candara in the mockup, the client's font
-for Korean and Chinese. At default scale use 24 for a page title, 18 for a
+for Korean and Chinese. At default scale use 32 for a page title (Cinzel, the client's own face in Korean and Chinese), 18 for a
 section or selected item, 14 for labels, 13 for explanations, 12 for
 secondary navigation or metadata (the owner found 30, 21, 16 and 15 too large,
 6 December 2026). A fold stands on a panel of its own, the dropdowns of one
@@ -37,22 +37,25 @@ height. Consequences, dependencies and recovery never live only in a tooltip.
 
 ## Window and navigation
 
-The frame is 1100 by 720. Use a 54-pixel title bar, a 216-pixel rail, 28-pixel
-horizontal page insets. The header identifies the character and profile. Keep
+The frame is 1100 by 720. Use a 54-pixel title bar, an 86-pixel rail of icons, a 204-pixel
+list beside it (none on Home), 28-pixel horizontal page insets. The header identifies the character and profile. Keep
 Snooze (every existing duration and resume), the master switch and Close there.
 Home has one current prompt, why it is there, the next press, the binding, Show
 and Move or Lock. When empty, replace them with the reason and the useful next
 action. Do not show an empty explanation on a ready prompt. On a first run
 it opens with the questions, their presets staged, with Use these and Not now. Put infrequent tools below.
 
-- Rail: Find a setting, Home; Buffing (Buffs I give, People, Top-ups
-  and favours, When I hold back); The prompt (Words and emotes, Prompt look); Optional
-  modules (My own buffs, In a fight, Services, Pets, Achievements). Profiles
-  and Diagnostics keep a fixed place. Pets includes hunter pet care,
+- A picture shows the setting being used: one action, big silhouettes on a lighter ground,
+  a rune in the hand for a buff, its own colours for each page, nothing glossy
+  (`art/scenes/prompts-pages.py`). It never runs behind a setting.
+- Rail: Home; Buffing (People, Buffs I give, Top-ups and favours, When I hold back); Myself; The
+  prompt (Prompt look, Words and emotes); Fight; Extras (Services, Pets, Achievements); Help
+  (Diagnostics, Profiles) at the foot. Under a page's name the list says how it is set. Find a
+  setting, Simple view and Snooze stand in the title bar. Pets includes hunter pet care,
   not only companions. Combat is a search alias for In a fight, not a second
   destination. Voice, Look and the previous page names remain search aliases.
 - The page link only navigates. An optional module has a separate switch
-  at its right; switching requests a change and marks Reload pending without
+  in the list; switching requests a change and marks Reload pending without
   selecting the page. A quiet Off or Pending label still has full text contrast. Explain a module on its destination; request the change explicitly,
   distinguish active from requested, keep Cancel and Reload here. Respect the
   actual loaded module's combat gate. Never reload automatically. Show one module action.

@@ -453,6 +453,8 @@ local function drawn(ns, UI, path)
 	ns.RefreshOptionsDisplay()
 	local w = UI.Where(path)
 	if not (w and w.e and w.e.row and w.e.visible and w.sec.visible) then return false, page end
+	-- One card of several, for a class it means nothing to.
+	if UI.Hidden(UI.Item(path)) then return false, page end
 	return true, page, w.e.row
 end
 

@@ -1944,7 +1944,7 @@ function Page.BuildStartTab()
 				type = "description",
 				order = 91,
 				hidden = function() return ns.OptionsFallback() or ns.MenuView() ~= "simple" end,
-				name = L["This page has more settings: turn Simple view off, under the search box."],
+				name = L["This page has more settings: turn Simple view off, at the top of the window."],
 			},
 			-- /manners welcome as a button, last on the page people land on.
 			welcomeAgain = {

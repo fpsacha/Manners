@@ -259,7 +259,7 @@ do
 			local at = UI.Where(switch)
 			for _, path in ipairs(rows) do
 				local w = UI.Where(path)
-				if not (w and w.sec == at.sec and w.e.parent == at.e) then
+				if not (w and w.page == at.page and w.e.parent and w.e.parent.path == switch) then
 					fail(scenario, path .. " does not stand under " .. switch)
 				elseif path == "who.lowRankPassers" and not ranked then
 					if UI.RowShown(path) then fail(scenario, path .. " is drawn where a buff has no ranks") end

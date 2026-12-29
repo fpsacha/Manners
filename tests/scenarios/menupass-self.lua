@@ -278,7 +278,7 @@ do
 						local screens = Screens(UI)
 						-- The Achievements board is a catalogue of thirty-one cards, filtered
 						-- by kind and by what to show; its length is the list's.
-						if screens > Limit(ns, class) and id ~= "achievements" then
+						if screens > Limit(ns, class) + (id == "people" and 0.2 or 0) and id ~= "achievements" then -- its cards
 							fail(scenario, ("%s: %s is %.2f screens of the usual window with its folds shut"):format(class, id, screens))
 						end
 					end

@@ -42,8 +42,8 @@ mutate("Options/Window/WindowChrome.lua",
        "menu-structure: the module's switch reloads by itself",
        expect="menu-structure: a module's switch asks", script=S)
 
-mutate("Options/Window/WindowChrome.lua",
-       "\t\t\ty = LayGroup(side, layout, fixed, room - (after - from), placed, compact)",
-       "\t\t\ty = after",
-       "menu-structure: Profiles and Diagnostics follow the list",
-       expect="menu-structure: Profiles and Diagnostics sit last", script=S)
+mutate("Options/Window/WindowRail.lua",
+       '\t\t\tif sec.foot then\n',
+       '\t\t\tif false then\n',
+       'menu-structure: Help follows the list',
+       expect='menu-structure: Help stands at the foot of the rail', script=S)

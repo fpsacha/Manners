@@ -106,6 +106,7 @@ local L = ns.L
 local MENU = "Interface\\AddOns\\Manners\\Textures\\Menu\\"
 local ICONS = {
 	general = MENU .. "Start",
+	extras = MENU .. "Extras",
 	who = MENU .. "Who",
 	people = MENU .. "People",
 	self = MENU .. "Self",
@@ -146,6 +147,7 @@ local SECTION_ICONS = {
 	["who.beyond"] = "Interface\\Icons\\Spell_Holy_Resurrection",
 	["who.castFine"] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
 	["people.sources"] = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02",
+	["people.group"] = "Interface\\Icons\\Spell_Holy_PrayerofFortitude",
 	["people.passers"] = "Interface\\Icons\\Spell_Holy_HolyBolt",
 	["people.first"] = "Interface\\Icons\\Spell_Holy_SurgeOfLight",
 	["people.rightClick"] = "Interface\\Icons\\INV_Misc_PocketWatch_01",
@@ -215,7 +217,7 @@ local function ModuleLead(page)
 	items[#items + 1] = base .. "State"
 	items[#items + 1] = { base .. "Cancel", buttons = true }
 	items[#items + 1] = { base .. "Reload", buttons = true }
-	return { key = page .. ".switch", items = items }
+	return { key = page .. ".switch", lead = page, items = items }
 end
 
 -- The per-spell switches under Buff to offer (Who.lua's AddBuffToggles): one
@@ -406,16 +408,58 @@ ns.WindowLayout = {
 		{ "general" },
 		{ "who", "people", "when", "quiet" },
 		{ "click", "appearance" },
-		{ "self", "combat", "services", "pet", "achievements" },
+		{ "extras", "self", "combat", "services", "pet", "achievements" },
 		{ "profiles", "diagnostics" },
 	},
-	groupLabels = {
-		[2] = L["Buffing"],
-		[3] = L["The prompt"],
-		[4] = L["Optional modules"],
+
+	-- The rail (WindowRail.lua): the sections of the window, an icon each, and the pages in
+	-- them. `rest` takes a page no other section names; `foot` stands at the bottom.
+	rail = {
+		{ key = "home", title = L["Home"], icon = ICONS.general, pages = { "general" } },
+		{ key = "buffing", title = L["Buffing"], icon = ICONS.people, pages = { "people", "who", "when", "quiet" } },
+		{ key = "myself", title = L["Myself"], icon = ICONS.self, pages = { "self" } },
+		{ key = "prompt", title = L["The prompt"], icon = ICONS.appearance, pages = { "appearance", "click" } },
+		{ key = "fight", title = L["Fight"], icon = ICONS.combat, pages = { "combat" } },
+		{ key = "extras", title = L["Extras"], icon = ICONS.extras, pages = { "extras" }, rest = true },
+		{ key = "help", title = L["Help"], icon = ICONS.diagnostics, pages = { "diagnostics", "profiles" }, foot = true },
 	},
-	-- The pages of the sidebar that sit below the list, whatever its length.
-	fixedGroup = 5,
+	-- What is painted behind each page's title (tools/make_scenes.py): the thing the page
+	-- decides, done by somebody. Prompt look has its stage there instead, People and Extras their
+	-- painted cards, Achievements its standing.
+	scenes = {
+		general = "General", who = "Who", when = "When", quiet = "Quiet", click = "Click",
+		self = "Self", combat = "Combat", services = "Services", pet = "Pet",
+		profiles = "Profiles", diagnostics = "Diagnostics",
+	},
+	-- The line under a page's name in the short list: how it is set now. A path is a
+	-- dropdown's, read as it reads on its page; a function answers the words, nil for none.
+	states = {
+		people = function()
+			local sources, on = ns.db.profile.sources, {}
+			if sources.owed then on[#on + 1] = L["Buffed me"] end
+			if sources.group then on[#on + 1] = L["My group"] end
+			if sources.strangers and not ns.OnlyReachesGroup() then on[#on + 1] = L["Passers-by"] end
+			if #on == 3 then return L["Everyone near me"] end
+			return #on > 0 and table.concat(on, ", ") or L["Nobody"]
+		end,
+		who = "who.choice",
+		when = function()
+			local how = ns.db.profile.filters.whenBuffed
+			return how == "always" and L["Always"] or how == "refresh" and L["Before it runs out"] or L["Once it has run out"]
+		end,
+		quiet = function()
+			local on = 0
+			for _, path in ipairs({ "who.quietInTowns", "who.quietShortInTowns", "who.quietInInstances", "when.hideMounted",
+				"when.hideFishing", "when.hideCrafting", "when.hideInFight" }) do
+				local item = ns.WindowBind.Item(path)
+				if item and ns.WindowBind.Value(item) == true then on = on + 1 end
+			end
+			return on > 0 and L["Rules on: %d"]:format(on) or L["Never"]
+		end,
+		appearance = function() return (ns.Looks.Card(ns.db.profile.prompt.style)) end,
+		click = "general.quickVoice",
+		diagnostics = function() return L["Check-up"] end,
+	},
 	-- A page that is gone, and the page that has its controls now: what asks
 	-- for it by its old id (a bug report, a link, ns.OpenOptions) lands there.
 	pageAliases = { skip = "people", modules = "general", fight = "combat" },
@@ -581,6 +625,23 @@ ns.WindowLayout = {
 			},
 		},
 
+		-- The modules that are extras, a card each with its switch (WidgetsCards.lua).
+		extras = {
+			title = L["All extras"],
+			heading = L["Extras"],
+			blurb = L["Turn on what you use. The rest stays out of your way."],
+			icon = ICONS.extras,
+			sections = {
+				{ key = "extras.cards", items = {
+					{ composite = "cards", again = true, ids = { "general.modulesServices", "general.modulesPets", "general.modulesAchievements" },
+						pages = { "services", "pet", "achievements" },
+						pictures = { "Card_Services", "Card_Pets", "Card_Achievements" },
+						names = { L["Services"], L["Pets"], L["Achievements"] },
+						says = { L["Water, portals, summons."], L["Feed, mend and call your pet."], L["Small goals for good manners."] } },
+				} },
+			},
+		},
+
 		who = {
 			title = L["Buffs I give"],
 			blurb = L["Which buff you give, in what order, and what is left alone."],
@@ -658,51 +719,54 @@ ns.WindowLayout = {
 				{ key = "people.now", items = { "who.rightNowSkip" } },
 				-- Your group and the people who come to you; passers-by, the
 				-- crowd, have the next section to themselves.
-				{ key = "people.sources", title = L["Who I buff"], items = {
+				{ key = "people.sources", items = {
+					{ composite = "cards", ids = { "who.owed", "who.group", "who.strangers" },
+						pictures = { "Card_Friend", "Card_Party", "Card_Passer" },
+						names = { nil, nil, L["Passers-by"] },
+						says = { L["You buff them back."], L["Whoever is missing your buff."], L["Players near me, not in my group."] } },
 					"who.emptyWarning",
 					-- A new profile's first question (Start.lua, Quick.Asking), and a hunter's
 					-- own-buff sentence in its place.
 					"general.quickWho",
 					{ "general.quickWhoSummary", standIn = true },
-					"who.owed",
-					"who.group",
-					-- The pets of the people in it, under the switch it widens.
-					-- HOME: the group's pets (anything more about them goes here).
-					{ "who.pets", indent = true },
-					-- The raid's own groups.
-					{ "who.skipRaidGroups", indent = true, columns = 4 },
-					-- A shout cannot be aimed at a group: what the ticks do for it.
-					{ "who.skipRaidGroupsNote", indent = 2 },
-					-- HOME: sharing a group with other Manners users (who buffs
-					-- whom when two of you are in it) goes here. The split with
-					-- the others of your class in it (Share.lua); the model shows
-					-- it only while My party and raid is on.
-					{ "who.share", indent = true },
 					"who.asked",
 					-- What a class hands out to whoever asks (Courtesy.lua: a mage's
 					-- water and portals, a warlock's healthstones and summons) is
 					-- on Services.
 				} },
+				{ key = "people.group", title = L["My party and raid"], under = "who.group", items = {
+					-- The pets of the people in it.
+					-- HOME: the group's pets (anything more about them goes here).
+					"who.pets",
+					-- The raid's own groups.
+					{ "who.skipRaidGroups", columns = 4 },
+					-- A shout cannot be aimed at a group: what the ticks do for it.
+					{ "who.skipRaidGroupsNote", indent = true },
+					-- HOME: sharing a group with other Manners users (who buffs
+					-- whom when two of you are in it) goes here. The split with
+					-- the others of your class in it (Share.lua); the model shows
+					-- it only while My party and raid is on.
+					"who.share",
+				} },
 				-- Everything about passers-by, under the switch that offers them.
-				{ key = "people.passers", title = L["Passers-by"], items = {
+				{ key = "people.passers", title = L["Passers-by"], under = "who.strangers", items = {
 					-- In the switch's place, for a class whose buffs never reach them;
 					-- ahead of it, as a row between would be taken for theirs.
 					{ "who.strangersNote", standIn = true },
-					"who.strangers",
 					-- While passers-by are on and the game's nameplates are off.
-					{ "who.strangersPlatesNote", indent = true },
-					{ "who.strangersShowPlates", indent = true },
-					{ "who.passersPicked", indent = true },
-					{ "who.proximity", indent = true },
+					"who.strangersPlatesNote",
+					"who.strangersShowPlates",
+					"who.passersPicked",
+					"who.proximity",
 					-- Their pets, under the switch it widens (issue 98)
-					{ "who.strangerPets", indent = true },
+					"who.strangerPets",
 					-- What they cost in mana, under the switch that spends it.
-					{ "who.lowRankPassers", indent = true },
-					{ "who.skipNearbyClasses", indent = true, columns = 3 },
-					{ "who.skipHigherPassers", indent = true },
-					{ "who.higherPassersBy", indent = 2 },
+					"who.lowRankPassers",
+					{ "who.skipNearbyClasses", columns = 3 },
+					"who.skipHigherPassers",
+					{ "who.higherPassersBy", indent = true },
 					-- Out in the world none of them.
-					{ "who.restingOnly", indent = true },
+					"who.restingOnly",
 				} },
 				-- How long a right-click leaves someone alone (it was a fold on When
 				-- to offer). Your own buffs' two are here for Combat alone, whose cure
@@ -746,7 +810,8 @@ ns.WindowLayout = {
 				} },
 			},
 			subpages = {
-				{ "people.sources" },
+				{ "people.sources", title = L["Who I buff"] },
+				{ "people.group" },
 				{ "people.passers" },
 				-- By the switches it holds, not by the slider over them: a hunter has
 				-- that slider alone, and its title.
@@ -1027,6 +1092,8 @@ ns.WindowLayout = {
 		},
 
 		appearance = {
+			-- Its preview stands where a scene would.
+			sceneless = true,
 			title = L["Prompt look"],
 			blurb = L["Pick a look, then adjust it. The preview shows every change."],
 			icon = ICONS.appearance,
@@ -1361,6 +1428,8 @@ ns.WindowLayout = {
 	-- The sections that run the page's whole width when it has columns: what
 	-- a page opens with, read before the columns under it.
 	spans = {
+		-- The painted cards, a row of pictures.
+		["people.sources"] = true, ["extras.cards"] = true,
 		["general.firstRun"] = true,
 		["general.lead"] = true,
 		["general.now"] = true,
