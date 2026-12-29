@@ -46,7 +46,7 @@ mutate("Looks/Gearworks.lua", "\tlocal gz = 2 * g.socketR * PAINT.dial / DIAL_OU
 _ROUND = "the Hunter's icon is round in its painted porthole"
 _t("Looks/Leather.lua", "(p.roundIcon or ns.Looks.Painted.On(self)) and true or false", "p.roundIcon and true or false",
    "a square icon in the porthole", _ROUND)
-_t("Looks/Looks.lua", "Looks.roundPainted = { leather = true }", "Looks.roundPainted = {}",
+_t("Looks/Looks.lua", "Looks.roundPainted = { leather = true, warchief = true }", "Looks.roundPainted = { warchief = true }",
    "Round the icon off live where it changes nothing", _ROUND)
 _t("Looks/Looks.lua", " and not Looks.EarlierShown(look.key))", ")", "the switch greyed in Earlier art", _ROUND)
 _t("Looks/Painted.lua", "2 * g.socketR * (reach or 1), size * scale", "2 * g.socketR, size * scale",

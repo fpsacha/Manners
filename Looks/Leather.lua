@@ -92,7 +92,7 @@ local Leather = ns.Looks.Register("leather", {
 	-- The class it is for (the picker's Class shelf); the key, and so a saved
 	-- choice, is the look's old name.
 	title = L["Hunter"],
-	description = L["a stitched leather tag with a brass ring"],
+	description = L["saddle leather, antlers and a bronze arrowhead"],
 	order = 6,
 	-- The tag holds in a fight; the look dims its own parts.
 	combatArtAlpha = 1,
@@ -101,15 +101,15 @@ local Leather = ns.Looks.Register("leather", {
 	inkOnDark = true,
 	-- The painted frame (Looks/Painted.lua, art/looks/leather): what of this
 	-- file's own art it replaces. The painting has its own hide, stitching,
-	-- brass porthole, paw print, keycap, brass loop and feathers; the thread
+	-- laced hoop and antlers, the keycap, the arrowhead; the thread
 	-- round the icon (the reason's mark), the count's patch, the list's tags,
 	-- the lights, the embers and the smoke stay this file's.
 	paintedHides = { "shadow", "body", "sheen", "threadParts", "glowParts", "eyelet", "enamel", "gloss",
 		"studs", "buckle", "feathers", "brand", "keyChip" },
 	paintedIconFill = 0.92,
-	-- The words end with the well (PAINT.wellEnd and its margin), short of the paw
-	-- print and the keycap.
-	paintedWordsEnd = 1.715,
+	-- The words end with the well (PAINT.wellEnd and its margin), short of the
+	-- keycap.
+	paintedWordsEnd = 1.73,
 })
 
 -- The art is drawn 128 texels tall and shown at the prompt's height: one unit
@@ -222,13 +222,14 @@ local LATIN = { enUS = true, enGB = true, deDE = true, esES = true, esMX = true,
 -- top; where it ends from the art's right edge; the stitching's two lines from
 -- the core's top, where it starts past the porthole's centre and where each line
 -- ends from the right edge; the brass ring's middle from the porthole's centre;
--- the paw print's centre from the right edge and the core's top, and its size.
+-- the arrowhead's socket, where the embers glow: its middle from the right edge and
+-- the core's top, and its size.
 -- A fight dims the painting this much (less than the old leather: the keycap's
 -- pale letter keeps its ground).
 local PAINT = {
-	wellTop = 0.220, wellBottom = 0.799, wellEnd = 1.595,
-	stitchTop = 0.0965, stitchBottom = 0.920, stitchFrom = 0.50, topEnd = 0.433, bottomEnd = 0.71,
-	ring = 0.418, pawX = 1.237, pawY = 0.497, pawW = 0.33, pawH = 0.43,
+	wellTop = 0.228, wellBottom = 0.761, wellEnd = 1.61,
+	stitchTop = 0.147, stitchBottom = 0.850, stitchFrom = 1.20, topEnd = 1.19, bottomEnd = 1.19,
+	ring = 0.78, headX = 0.50, headY = 0.50, headW = 0.40, headH = 0.36,
 	combat = 0.80,
 }
 
@@ -1480,29 +1481,25 @@ function Leather:Unpaint()
 	self.keyText:SetParent(self.kit.textLayer)
 end
 
--- The embers, the strike's flash and the smoke on the painting's paw print:
--- a warm glow over it while somebody is owed, the strike's light, the smoke
--- rising off it. Not where the right end was cut back over the print, nor under
--- the count, whose patch lies on it (Chip).
+-- The embers, the strike's flash and the smoke on the painting's arrowhead: a warm
+-- glow in its socket while somebody is owed, the strike's light, the smoke rising
+-- off it.
 function Leather:PaintedBrand()
 	local g = self.paintedArt and self.paintedArt.g
 	local up, cx = false, nil
 	if g then
 		local u = g.unit
-		cx = g.right - PAINT.pawX * u
-		up = self.pawRoom ~= nil and self.countMode ~= "paw"
+		cx, up = g.right - PAINT.headX * u, true
 	end
 	if cx == self.brandRight and up == self.brandUp then return end
-	-- Lit all the same under the count: a verdict takes the count off the print
-	-- just after its landing has struck (Strike), and the smoke is there.
-	self.brandRight, self.brandUp, self.brandLit = cx, up, self.pawRoom ~= nil
+	self.brandRight, self.brandUp, self.brandLit = cx, up, up
 	self.ember:SetShown(up)
 	self.brandFlash:SetShown(up)
 	self.smoke:SetShown(up)
 	if not up then return end
 	local art, u = self.kit.art, g.unit
-	local cy = g.top + PAINT.pawY * u
-	local w, h = PAINT.pawW * 1.6 * u, PAINT.pawH * 1.5 * u
+	local cy = g.top + PAINT.headY * u
+	local w, h = PAINT.headW * 1.6 * u, PAINT.headH * 1.5 * u
 	Box(self.ember, art, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 	Box(self.brandFlash, art, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
 	local sw, sh = SMOKE[1] * u, SMOKE[2] * u
@@ -1529,19 +1526,10 @@ function Leather:PaintedPlace(g, p, above)
 	self.nameY, self.subY, self.oneY = H / 2 - nameC, H / 2 - subC, H / 2 - g.textY
 	self.nameC = self.twoLine and nameC or g.textY
 	self.textX = g.textX
-	-- They end where the well does: past it are the paw print and the keycap.
+	-- They end where the well does: past it is the keycap.
 	local wellRight = math.max(g.x2, g.right - PAINT.wellEnd * u)
 	local inset = math.ceil(W - wellRight + 0.12 * u)
 	self.ringInset, self.baseInset, self.chipRight = inset, inset, inset
-	-- The count's patch over the paw print, between the well and the keycap, as
-	-- wide as lies clear of both: in the well it lay on the ends of the words. Not
-	-- where the right end was cut back over the print: there it is at the end of a
-	-- line, inside the well.
-	self.pawX, self.pawY = g.right - PAINT.pawX * u, g.top + PAINT.pawY * u
-	self.pawRoom = nil
-	if self.pawX - PAINT.pawW / 2 * u >= g.x2 - 0.5 then
-		self.pawRoom = 2 * math.min(self.pawX - wellRight, g.keyX - g.keyW / 2 - self.pawX) - 2
-	end
 	self.chipTop = Clamp(self.nameC - self.chipH / 2, wellTop, math.max(wellTop, wellBottom - self.chipH))
 	self.subChipTop = self.twoLine and Clamp(subC - self.subChipH / 2, wellTop,
 		math.max(wellTop, wellBottom - self.subChipH)) or nil
@@ -1865,10 +1853,7 @@ function Leather:Chip(on)
 	end
 	local mode
 	if on then
-		if capped and self.pawRoom and self.countTextW + 4 <= self.pawRoom then
-			-- Its own place, off the lines.
-			mode = "paw"
-		elseif two then
+		if two then
 			self.subWidth = fit.drawn[kit.sub] or kit.TextWidth(kit.sub)
 			if self:SubFits(lane == "sub" and self:PairRoom() or self:CountRoom()) then
 				mode = "sub"
@@ -1887,12 +1872,9 @@ function Leather:Chip(on)
 		local count = kit.count
 		local h = mode == "sub" and self.subChipH or self.chipH
 		local w = math.floor(self.countW + 0.5)
-		if mode == "paw" then w = math.floor(math.min(w, self.pawRoom)) end
 		if mode ~= self.countMode or lane ~= self.countLane then
 			self.chipBox:ClearAllPoints()
-			if mode == "paw" then
-				self.chipBox:SetPoint("CENTER", kit.art, "TOPLEFT", self.pawX, -self.pawY)
-			elseif mode == "pair" or (mode == "sub" and lane == "sub") then
+			if mode == "pair" or (mode == "sub" and lane == "sub") then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -3, 0)
 			else
 				self.chipBox:SetPoint("TOPRIGHT", kit.art, "TOPRIGHT", -self.chipRight,

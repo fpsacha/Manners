@@ -36,7 +36,7 @@ mutate(LEATHER,
 mutate(LEATHER,
        "\tlocal wellRight = math.max(g.x2, g.right - PAINT.wellEnd * u)\n",
        "\tlocal wellRight = g.keyX - g.keyW / 2\n",
-       "painted-leather: the words run over the paw print to the keycap",
+       "painted-leather: the words run on to the keycap",
        expect="painted-leather: the icon sits in the porthole, the words stay in the well", script=S)
 
 mutate(LEATHER,
@@ -78,7 +78,7 @@ mutate(LEATHER,
 mutate(LEATHER,
        "\tif ns.Looks.Painted.On(self) then return self:PaintedBrand() end\n",
        "",
-       "painted-leather: the embers on the old brand's place, not the paw print",
+       "painted-leather: the embers on the old brand's place, not the arrowhead",
        expect="painted-leather: what it keeps still tells", script=S)
 
 mutate(LEATHER,
@@ -88,9 +88,9 @@ mutate(LEATHER,
        expect="painted-leather: what it keeps still tells", script=S)
 
 mutate(LEATHER,
-       "\tself.pawX, self.pawY = g.right - PAINT.pawX * u, g.top + PAINT.pawY * u\n",
-       "\tself.pawX, self.pawY = wellRight - 14, g.top + PAINT.pawY * u\n",
-       "painted-leather: the count's patch in the well, over the words",
+       "\tself.ringInset, self.baseInset, self.chipRight = inset, inset, inset\n",
+       "\tself.ringInset, self.baseInset, self.chipRight = inset, inset, 0\n",
+       "painted-leather: the count's patch over the keycap",
        expect="painted-leather: what it keeps still tells", script=S)
 
 mutate(LEATHER,

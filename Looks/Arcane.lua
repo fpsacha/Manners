@@ -68,7 +68,7 @@ local COMMAND = "CLICK MannersPrompt:LeftButton"
 local Arcane = ns.Looks.Register("arcane", {
 	name = L["Arcane -- a violet frame, a crystal at its end"],
 	title = L["Arcane"],
-	description = L["a violet frame, a crystal at its end"],
+	description = L["Dalaran's silver and violet, crystals in a claw"],
 	order = 3,
 	-- The glass holds in a fight; the ink dims itself (Combat).
 	combatArtAlpha = 1,
@@ -130,8 +130,8 @@ local ICON_FIT = 0.69
 -- left, from its right, from the core's top) and the bar's body without the
 -- crystal at its end. Measured on the painting; the reason's rim is laid on
 -- the painted one.
-local PAINT_RIM = { left = 1.115, right = 0.657, top = 0.0935, bottom = 0.915 }
-local PAINT_BODY = { left = 0.026, right = 0.587, top = 0.017, bottom = 0.996 }
+local PAINT_RIM = { left = 1.985, right = 1.065, top = 0.187, bottom = 0.803 }
+local PAINT_BODY = { left = 1.80, right = 0.95, top = 0.010, bottom = 0.99 }
 -- A fight greys the painted frame and dims it a little (the rim holds).
 local PAINT_COMBAT = 0.86
 
@@ -873,6 +873,10 @@ function Arcane:PaintedPlace(g, p, above)
 
 	-- The two lines centred on the well.
 	local dy = H / 2 - g.textY
+	-- Closer together than on the earlier art's higher glass.
+	local near = math.min(1, (g.wellBottom - g.wellTop - 2) / math.max(1, self.nameY - self.subY + self.sub + p.fontSize * 0.5))
+	local middle = (self.nameY + self.subY) / 2
+	self.nameY, self.subY = middle + (self.nameY - middle) * near, middle + (self.subY - middle) * near
 	self.nameY, self.subY, self.lineDY = self.nameY + dy, self.subY + dy, dy
 
 	-- The count's coin and the lines stop inside the rim; the key's letter on

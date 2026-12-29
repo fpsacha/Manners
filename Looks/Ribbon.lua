@@ -71,7 +71,7 @@ local ART = "Interface\\AddOns\\Manners\\Textures\\Ribbon\\Ribbon_"
 local Ribbon = ns.Looks.Register("ribbon", {
 	name = L["Ribbon -- a crimson ribbon and a gold medallion"],
 	title = L["Ribbon"],
-	description = L["a crimson ribbon and a gold medallion"],
+	description = L["crimson velvet and a gold laurel with rubies"],
 	order = 4,
 	-- The ribbon holds in a fight; the look dims its own parts.
 	combatArtAlpha = 1,
@@ -1344,8 +1344,8 @@ end
 ---------------------------------------------------------------------------
 
 -- The painted medallion against its glass (the socket): its gold ring reaches
--- this many of the glass's radii (art/looks/ribbon/meta.json's notes: 225 of
--- 152), the enamel's file is drawn this many across so its channel lines the
+-- this many of the glass's radii (art/looks/ribbon/final-empty.jpg: the wreath's 300 of
+-- 206), the enamel's file is drawn this many across so its channel lines the
 -- glass inside the gold, and the gleam's so it runs round the ring's middle.
 local RING_OF_GLASS, ENAMEL_OF_GLASS, ARC_OF_GLASS = 1.48, 1.38, 1.47
 -- With the icon off, the jewel fills this much of the glass.
@@ -1409,6 +1409,8 @@ function Ribbon:PaintedPlace(g, p, above)
 		t:SetPoint("CENTER", art, "TOPLEFT", from, -coreMid)
 		t:SetSize(sweepW, sweepH)
 	end
+	-- Softer than on the cloth: the words stand on the dark well it crosses.
+	Colour(self.sweep, 0.74, 0.66, 0.46)
 	self.travelMove:SetOffset(by, 0)
 	self.wakeAnim.move:SetOffset(by, 0)
 	local railFrom = showIcon and (cx + R) or (cx + g.socketR)
@@ -1422,8 +1424,8 @@ function Ribbon:PaintedPlace(g, p, above)
 	self.idleRailAnim.move:SetOffset(railBy, 0)
 	-- The glints on the painted fork's two tips.
 	local tip = Clamp(band * 0.62, 10, 26)
-	Disc(self.tips[1], art, g.right - band * 0.04, coreTop + band * 0.04, tip)
-	Disc(self.tips[2], art, g.right - band * 0.04, coreBottom - band * 0.04, tip)
+	Disc(self.tips[1], art, g.right - band * 0.12, coreTop + band * 0.05, tip)
+	Disc(self.tips[2], art, g.right - band * 0.12, coreBottom - band * 0.05, tip)
 	-- The list's small ribbons hang from the painted cloth's cord, right of the
 	-- medallion (which hangs below the cloth only near its middle), on under
 	-- the fork as far as the old ribbon's reached (never short of the keycap's
@@ -1668,7 +1670,8 @@ function Ribbon:Chip(on)
 	end
 	local mode
 	if on then
-		if self.medalOK then
+		-- On the ring only where it stands clear of the words (a tiny prompt with a huge font).
+		if self.medalOK and self.wordsW <= self.textX - 3 then
 			mode = "medal"
 		elseif lane == "name" then
 			if self:NameFits(self:PairRoom()) then mode = "pair" end
@@ -1687,7 +1690,7 @@ function Ribbon:Chip(on)
 				-- On the rim, at the lower right: as far round as keeps the badge
 				-- off the lines, and in the panel.
 				local g = self.rim or self.g
-				local dx = math.min(0.6 * g.R, g.R + 3 - w / 2)
+				local dx = math.max(w / 2 - g.cx, math.min(0.6 * g.R, g.R + 3 - w / 2))
 				local dy = math.min(math.sqrt(math.max(0, g.R * g.R - dx * dx)), self.H / 2 - 1 - h / 2)
 				self.chipBox:SetPoint("CENTER", kit.art, "TOPLEFT", g.cx + dx, -(g.cy + dy))
 			elseif mode == "pair" then

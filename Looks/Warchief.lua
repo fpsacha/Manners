@@ -82,7 +82,7 @@ local Warchief = ns.Looks.Register("warchief", {
 	-- key's tag (the painted keycap). The brand, the paint, the glow, the
 	-- coals, the sparks, the soot, the count's tag and the list stay.
 	paintedHides = { "shadow", "body", "frame", "tusks", "spikes", "banner", "crest", "keyChip" },
-	paintedIconFill = 0.96,
+	paintedIconFill = 0.84,
 })
 
 -- MUST AGREE with tools/make_warchief_textures.py
@@ -794,6 +794,9 @@ function Warchief:Apply(p, above)
 	icon:SetSize(iconSize, iconSize)
 	icon:SetPoint("CENTER", art, "TOPLEFT", cx, -cy)
 	At(self.frame, art, cx, cy, bz)
+	-- The slab's own, which the painted wheel had round (PaintedPlace).
+	for _, t in ipairs({ self.brand, self.brandHot, self.brandBeat }) do t:SetTexture(ART .. "Brand") end
+	self.mask:SetTexture(ART .. "Mask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	At(self.brand, art, cx, cy, bz)
 	At(self.brandHot, art, cx, cy, bz)
 	At(self.brandBeat, art, cx, cy, bz)
@@ -1188,13 +1191,16 @@ end
 ---------------------------------------------------------------------------
 
 -- The painting's well and rims, as parts of its core from its top
--- (art/looks/warchief/meta.json's notes: core y 312-746, well 372-686): the
+-- (art/looks/warchief/final-empty.jpg: core y 472-890, well 548-817): the
 -- well's top, middle and bottom, the upper rim's middle, and how far out the
 -- iron frame round the socket reaches against the socket's own half-width.
-local P_WELL_TOP, P_WELL_MID, P_WELL_BOT, P_RIM = 0.138, 0.50, 0.862, 0.07
-local P_FRAME = 1.70
+local P_WELL_TOP, P_WELL_MID, P_WELL_BOT, P_RIM = 0.182, 0.503, 0.825, 0.045
+local P_FRAME = 1.72
+-- The painted wheel's hole is round: the reason's ring and the icon's mask with it.
+local P_RING, P_RING_AT = ART .. "RingRd", 0.76
+local P_MASK = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask"
 -- The crest, lit, as a part of the core, and how thick the paint is.
-local P_CREST, P_PAINT = 0.74, 0.07
+local P_CREST, P_PAINT = 0.62, 0.07
 
 function Warchief:PaintedPlace(g, p, above)
 	local kit = self.kit
@@ -1207,10 +1213,12 @@ function Warchief:PaintedPlace(g, p, above)
 	-- The socket is the frame: the brand in its bed round the icon, the halo
 	-- behind, the rings and the sparks from it.
 	local iconSize = g.iconSize
-	local bz = iconSize / ICON_FRAME
+	local bz = iconSize / P_RING_AT
 	local cx = g.socketX
 	local frameRight = cx + g.socketR * P_FRAME
 	self.iconSize, self.cx, self.bz, self.frameRight, self.textX = iconSize, cx, bz, frameRight, g.textX
+	for _, t in ipairs({ self.brand, self.brandHot, self.brandBeat }) do t:SetTexture(P_RING) end
+	self.mask:SetTexture(P_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 	At(self.brand, art, cx, g.socketY, bz)
 	At(self.brandHot, art, cx, g.socketY, bz)
 	At(self.brandBeat, art, cx, g.socketY, bz)
@@ -1219,6 +1227,8 @@ function Warchief:PaintedPlace(g, p, above)
 	At(self.haloHot, art, cx, g.socketY, bloom)
 	if showIcon then
 		self.fx:Place(icon, self.fx.ThinPad(iconSize, bz / 2 - iconSize / 2 + 1), iconSize)
+		self.fx:Shape(true, P_RING, P_RING, P_MASK)
+		if kit.cooldown and kit.cooldown.SetSwipeTexture then kit.cooldown:SetSwipeTexture(P_MASK) end
 		local limitH = math.min(g.textX - cx - kit.TEXT_MARGIN, cx - kit.EDGE_MARGIN)
 		-- The socket sits a little above the middle: the rings keep inside the
 		-- nearer of the panel's top and bottom.

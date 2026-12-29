@@ -66,6 +66,7 @@ import argparse
 import json
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -1094,8 +1095,10 @@ def main():
         raise SystemExit("no painting in art/looks/ for: " + ", ".join(unknown))
     write = set(keys) if (args.all or args.check) else set(args.keys)
     built, problems = [], []
-    for key in keys:
-        textures, data, measured = build(key)
+    # Four at once: the data file holds every look, so every painting is read on each run.
+    with ProcessPoolExecutor(4) as pool:
+        made = list(pool.map(build, keys))
+    for key, (textures, data, measured) in zip(keys, made):
         built.append(data)
         folder = os.path.join(OUT, key[:1].upper() + key[1:])
         for name, arr in textures.items():

@@ -1,35 +1,35 @@
 {
  "key": "arcane",
+ "text_colour_ok": true,
  "socket": {
   "shape": "square",
-  "cx": 548,
-  "cy": 525,
-  "half": 172
+  "cx": 467,
+  "cy": 688,
+  "half": 196
  },
  "name_xy": [
-  887,
-  413
+  925,
+  600
  ],
  "reason_xy": [
-  892,
-  567
+  925,
+  695
  ],
  "keycap": {
-  "cx": 3472,
-  "cy": 527,
-  "w": 200,
-  "h": 203
+  "cx": 2624,
+  "cy": 686,
+  "w": 156,
+  "h": 154
  },
  "bar": [
-  285,
-  302,
-  3962,
-  755
+  165,
+  383,
+  3092,
+  995
  ],
  "stretch": [
-  2300,
-  2900
+  1000,
+  2150
  ],
- "text_colour_ok": true,
- "notes": "Well luminance ~0.015 (99th pct): white text about 16:1, gold about 5.9:1. Animatable layers: the thin arcane rim around the well (a slow light pulse or a glint travelling along it, tinted by the game), the amethyst crystal tip at the right (soft breathing glow), the four tiny corner facets of the socket (staggered twinkle), and the specular streak on the top bevel (a slow sheen sweep). Stretch run chosen right of the top-edge highlight and bottom reflection, which fade over x 800-2400."
+ "notes": "Dalaran: silver and violet enamel, gold filigree, a violet crystal at each corner of the socket and three in a claw at the end (29 December 2026)."
 }

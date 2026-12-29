@@ -20,9 +20,9 @@ local FT = FrameTree
 local ANNA = { nameplate1 = { "Anna", "Aim" } }
 -- The rim round the painted well, in units of the core from the bar's ends
 -- (Looks/Arcane.lua's PAINT_RIM, measured on the painting).
-local RIM_LEFT, RIM_RIGHT = 1.115, 0.657
+local RIM_LEFT, RIM_RIGHT = 1.985, 1.065
 -- Where the bar's body ends, short of the crystal (PAINT_BODY.right).
-local BODY_RIGHT = 0.587
+local BODY_RIGHT = 0.95
 
 local function withTree(scenario, body)
 	Mock.reset()

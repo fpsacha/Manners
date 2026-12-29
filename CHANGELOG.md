@@ -7,6 +7,9 @@
 - **People** opens on three painted cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
 - **Extras** puts *Services*, *Pets* and *Achievements* on one page, a card and a switch each.
 
+### Looks
+- **Five looks painted again:** *Warrior* (an iron wheel of short thorns and tusks, an axe blade at its end), *Letter* (a great wax seal, vellum in walnut and gold, a pen nib), *Ribbon* (a gold laurel with rubies on crimson velvet), *Hunter* (antlers, saddle leather, a bronze arrowhead) and *Arcane* (Dalaran's silver and violet, crystals in a claw). *Earlier art* still has the old drawings.
+
 ### Options
 - The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear.
 - The search box, *Simple view* and *Snooze* are in the title bar, on every page.

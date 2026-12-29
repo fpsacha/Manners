@@ -123,12 +123,14 @@ local Letter = ns.Looks.Register("letter", {
 	-- count's slip, the list on a sheet of its own, the quill and the cover
 	-- stay.
 	paintedHides = { "sheetL", "sheetR", "folds", "rodL", "rodR", "body", "gloss", "shadow", "keySlip", "coverPaper", "foldsC" },
-	paintedIconFill = 0.76,
+	paintedIconFill = 0.84,
 })
 
 -- The painted seal's wax reaches this far round its socket, in the socket's
 -- radii (the painter's note: the poured rim at r 275 round a hole of 165).
 local PAINTED_WAX = 1.6
+-- The reason's ring on it (a plain round one), and where in its file the icon's edge falls.
+local PAINTED_RING_AT = 0.76
 -- The list's sheet under a painted frame is the painting's own parchment: the
 -- middle piece's inside (from LIST_IN to LIST_OUT of the core) stretched over
 -- the rows, and its torn edge, the last LIST_EDGE of the core and what hangs
@@ -2448,9 +2450,9 @@ function Letter:PaintedPlace(g, p, above)
 	-- recess is ICON_AT of the wax, which is SEAL_R of the file), and the
 	-- mark pressed in the wax where there is no icon.
 	local lip = g.iconSize / (ICON_AT * SEAL_R)
-	-- No further than a unit inside the prompt's top and bottom (the socket
-	-- may sit a little off its middle).
-	lip = math.min(lip, 2 * (math.min(cy, H - cy) - 1) / SEAL_EDGE)
+	-- On the painted seal, whose rim is gold, the reason is a thin ring round the icon.
+	lip = g.iconSize / PAINTED_RING_AT
+	self.rim:SetTexture(ART .. "Ring")
 	self.rim:ClearAllPoints()
 	self.rim:SetPoint("CENTER", art, "TOPLEFT", cx, -cy)
 	self.rim:SetSize(lip, lip)

@@ -432,8 +432,8 @@ function Looks.Dress(key)
 end
 
 -- And one that is round while its painting is up, whose own earlier art follows the
--- switch: the Hunter's brass porthole.
-Looks.roundPainted = { leather = true }
+-- switch: the Hunter's hoop; and the Warrior's wheel, whose earlier art is a slab.
+Looks.roundPainted = { leather = true, warchief = true }
 
 -- Whether the style's look is round whatever the switch says.
 function Looks.RoundAlways(key)

@@ -41,7 +41,7 @@ ns.Looks.previews = {
 -- the 512 x 128 picture (l and t from its top left), the texcoord crop, and whether it
 -- is round, with the mask the look cuts it with. The window lays the live icon there.
 ns.Looks.previewIcon = {
-	arcane = { l = 0.07374, t = 0.30088, r = 0.17213, b = 0.69444, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
+	arcane = { l = 0.13755, t = 0.27367, r = 0.24996, b = 0.72331, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	archmage = { l = 0.1453, t = 0.32948, r = 0.23645, b = 0.69407, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	demonhunter = { l = 0.12113, t = 0.26375, r = 0.23051, b = 0.70127, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	ebon = { l = 0.12952, t = 0.40924, r = 0.20628, b = 0.71624, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
@@ -55,8 +55,8 @@ ns.Looks.previewIcon = {
 	ghost = { l = 0.08589, t = 0.23927, r = 0.21824, b = 0.76868, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	glass = { l = 0.12345, t = 0.26071, r = 0.24226, b = 0.73595, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	hairline = { l = 0.0807, t = 0.15226, r = 0.25458, b = 0.84774, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
-	leather = { l = 0.07637, t = 0.26171, r = 0.1829, b = 0.68783, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Leather\\Leather_IconMaskRd", crop = { 0.08, 0.92, 0.08, 0.92 } },
-	letter = { l = 0.13856, t = 0.31663, r = 0.22808, b = 0.67475, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Letter\\Letter_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
+	leather = { l = 0.14287, t = 0.17186, r = 0.28277, b = 0.73146, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Leather\\Leather_IconMaskRd", crop = { 0.08, 0.92, 0.08, 0.92 } },
+	letter = { l = 0.15758, t = 0.25742, r = 0.27851, b = 0.74111, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Letter\\Letter_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	lightbringer = { l = 0.14528, t = 0.32412, r = 0.23506, b = 0.68323, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Lightbringer\\Lightbringer_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	luxe = { l = 0.13497, t = 0.2778, r = 0.241, b = 0.7019, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	minimal = { l = 0.09824, t = 0.20294, r = 0.23783, b = 0.7613, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
@@ -65,12 +65,12 @@ ns.Looks.previewIcon = {
 	pill = { l = 0.08338, t = 0.23797, r = 0.21521, b = 0.76529, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	playerframe = { l = 0.17916, t = 0.21595, r = 0.3212, b = 0.78409, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	priest = { l = 0.06974, t = 0.27617, r = 0.17594, b = 0.70097, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
-	ribbon = { l = 0.13794, t = 0.25228, r = 0.26181, b = 0.74776, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Ribbon\\Ribbon_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
+	ribbon = { l = 0.1477, t = 0.22538, r = 0.27764, b = 0.74512, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Ribbon\\Ribbon_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	rogue = { l = 0.05782, t = 0.22783, r = 0.18985, b = 0.75598, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	slate = { l = 0.09012, t = 0.24139, r = 0.22032, b = 0.76216, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	stormcaller = { l = 0.06149, t = 0.36308, r = 0.14367, b = 0.69182, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
 	toast = { l = 0.09735, t = 0.24449, r = 0.22262, b = 0.74561, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Toast\\Toast_IconMask", crop = { 0.08, 0.92, 0.08, 0.92 } },
-	warchief = { l = 0.094, t = 0.25314, r = 0.20511, b = 0.69759, round = false, crop = { 0.08, 0.92, 0.08, 0.92 } },
+	warchief = { l = 0.18995, t = 0.26956, r = 0.31245, b = 0.75957, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 	wild = { l = 0.10702, t = 0.30141, r = 0.22077, b = 0.75641, round = true, mask = "Interface\\AddOns\\Manners\\Textures\\Wild\\Wild_Mask", crop = { 0.08, 0.92, 0.08, 0.92 } },
 }
 -- Where each look writes its two lines in its picture, and how: the rectangle as
@@ -84,8 +84,8 @@ ns.Looks.previewIcon = {
 -- draws it round the live words, as wide as they are.
 ns.Looks.previewText = {
 	arcane = {
-		name = { l = 0.25397, t = 0.29302, r = 0.84274, b = 0.5027, h = "LEFT", v = "MIDDLE", size = 0.20968, color = { 1, 1, 1, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.9 } } },
-		reason = { l = 0.25397, t = 0.55108, r = 0.84274, b = 0.71237, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.9, 0.7375, 0.395, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
+		name = { l = 0.37123, t = 0.36335, r = 0.75033, b = 0.51997, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.9 } } },
+		reason = { l = 0.37123, t = 0.50573, r = 0.75033, b = 0.62621, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.9, 0.7375, 0.395, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.8 } } },
 	},
 	archmage = {
 		name = { l = 0.3097, t = 0.36253, r = 0.83233, b = 0.5582, h = "LEFT", v = "MIDDLE", size = 0.19567, color = { 1, 1, 1, 1 }, shadow = { x = 0.01505, y = -0.01505, color = { 0.04, 0, 0.1, 0.9 } } },
@@ -140,12 +140,12 @@ ns.Looks.previewText = {
 		reason = { l = 0.31155, t = 0.5554, r = 0.90323, b = 0.71669, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 1 } } },
 	},
 	leather = {
-		name = { l = 0.26578, t = 0.28266, r = 0.68149, b = 0.50015, h = "LEFT", v = "MIDDLE", size = 0.21749, color = { 1, 1, 1, 1 }, shadow = { x = 0.01554, y = -0.01554, color = { 0.14, 0.07, 0.02, 0.95 } }, font = "Fonts\\MORPHEUS.TTF", latin = true },
-		reason = { l = 0.26578, t = 0.53122, r = 0.68149, b = 0.68657, h = "LEFT", v = "MIDDLE", size = 0.15535, color = { 1, 0.9056, 0.728, 1 }, shadow = { x = 0.01554, y = -0.01554, color = { 0.14, 0.07, 0.02, 0.9 } } },
+		name = { l = 0.38053, t = 0.29917, r = 0.70003, b = 0.46784, h = "LEFT", v = "MIDDLE", size = 0.16867, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.14, 0.07, 0.02, 0.95 } }, font = "Fonts\\MORPHEUS.TTF", latin = true },
+		reason = { l = 0.38053, t = 0.49194, r = 0.70003, b = 0.61242, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 1, 0.9056, 0.728, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.14, 0.07, 0.02, 0.9 } } },
 	},
 	letter = {
-		name = { l = 0.31826, t = 0.32206, r = 0.83706, b = 0.56244, h = "LEFT", v = "MIDDLE", size = 0.24038, color = { 0.30588, 0.27843, 0.25882, 1 }, font = "Fonts\\MORPHEUS.TTF", latin = true },
-		reason = { l = 0.31826, t = 0.58763, r = 0.83706, b = 0.73787, h = "LEFT", v = "MIDDLE", size = 0.15024, color = { 0.3529, 0.102, 0.0706, 1 } },
+		name = { l = 0.37513, t = 0.32604, r = 0.7834, b = 0.51881, h = "LEFT", v = "MIDDLE", size = 0.19277, color = { 0.2549, 0.23137, 0.21176, 1 }, font = "Fonts\\MORPHEUS.TTF", latin = true },
+		reason = { l = 0.37513, t = 0.53901, r = 0.7834, b = 0.65949, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.3529, 0.102, 0.0706, 1 } },
 	},
 	lightbringer = {
 		name = { l = 0.31114, t = 0.32602, r = 0.77606, b = 0.50113, h = "LEFT", v = "MIDDLE", size = 0.17511, color = { 1, 1, 1, 1 }, shadow = { x = 0.01347, y = -0.01347, color = { 0, 0.02, 0.1, 0.9 } } },
@@ -180,8 +180,8 @@ ns.Looks.previewText = {
 		reason = { l = 0.235, t = 0.53468, r = 0.79032, b = 0.69597, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.788, 0.452, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 1 } } },
 	},
 	ribbon = {
-		name = { l = 0.3347, t = 0.28918, r = 0.83376, b = 0.52123, h = "LEFT", v = "MIDDLE", size = 0.23205, color = { 1, 1, 1, 1 }, shadow = { x = 0.0145, y = -0.0145, color = { 0.16, 0.02, 0.03, 1 } }, font = "Fonts\\MORPHEUS.TTF", latin = true },
-		reason = { l = 0.3347, t = 0.54009, r = 0.83376, b = 0.68512, h = "LEFT", v = "MIDDLE", size = 0.14503, color = { 1, 0.88, 0.8, 1 }, shadow = { x = 0.0145, y = -0.0145, color = { 0.16, 0.02, 0.03, 0.95 } } },
+		name = { l = 0.38546, t = 0.30544, r = 0.77608, b = 0.49821, h = "LEFT", v = "MIDDLE", size = 0.19277, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.16, 0.02, 0.03, 1 } }, font = "Fonts\\MORPHEUS.TTF", latin = true },
+		reason = { l = 0.38546, t = 0.51387, r = 0.77608, b = 0.63436, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 1, 0.88, 0.8, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.16, 0.02, 0.03, 0.95 } } },
 	},
 	rogue = {
 		name = { l = 0.24375, t = 0.2862, r = 0.79839, b = 0.49588, h = "LEFT", v = "MIDDLE", size = 0.20968, color = { 1, 1, 1, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.9 } } },
@@ -200,8 +200,8 @@ ns.Looks.previewText = {
 		reason = { l = 0.31678, t = 0.54252, r = 0.84843, b = 0.69477, h = "LEFT", v = "MIDDLE", size = 0.15225, color = { 0.92, 0.768, 0.444, 1 }, shadow = { x = 0.01523, y = -0.01523, color = { 0, 0, 0, 0.8 } } },
 	},
 	warchief = {
-		name = { l = 0.2626, t = 0.28825, r = 0.78813, b = 0.48615, h = "LEFT", v = "MIDDLE", size = 0.1979, color = { 1, 1, 1, 1 }, shadow = { x = 0.01522, y = -0.01522, color = { 0.02, 0, 0, 1 } } },
-		reason = { l = 0.2626, t = 0.51659, r = 0.78813, b = 0.66882, h = "LEFT", v = "MIDDLE", size = 0.15223, color = { 0.952, 0.8, 0.484, 1 }, shadow = { x = 0.01522, y = -0.01522, color = { 0.02, 0, 0, 1 } } },
+		name = { l = 0.41702, t = 0.36207, r = 0.81081, b = 0.5187, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.02, 0, 0, 1 } } },
+		reason = { l = 0.41702, t = 0.5428, r = 0.81081, b = 0.66328, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.952, 0.8, 0.484, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0.02, 0, 0, 1 } } },
 	},
 	wild = {
 		name = { l = 0.32072, t = 0.35014, r = 0.79551, b = 0.52927, h = "LEFT", v = "MIDDLE", size = 0.17914, color = { 1, 1, 1, 1 }, shadow = { x = 0.01378, y = -0.01378, color = { 0.03, 0.02, 0, 0.95 } } },
@@ -331,4 +331,4 @@ ns.Looks.previewTextEarlier = {
 		reason = { l = 0.30242, t = 0.53226, r = 0.77823, b = 0.69355, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.812, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
 	},
 }
-ns.Looks.previewHash = "9b710e7797b03f601bdb4731a3936e23cf31cb32581df4fccfe9f3bb08c7df40"
+ns.Looks.previewHash = "4a9a4d58983ca570486d067232e0c070be447834c31e7a84b4ecedac629cf7f4"

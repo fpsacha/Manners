@@ -25,7 +25,7 @@ local ANNA = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Brannoc", "Vale" 
 local CREAM = { 0.93, 0.76, 0.54 }
 -- Where the painting's well ends, from its right edge, and its top and bottom,
 -- in units of its core (Looks/Leather.lua, PAINT).
-local WELL_END, WELL_TOP, WELL_BOTTOM = 1.595, 0.220, 0.799
+local WELL_END, WELL_TOP, WELL_BOTTOM = 1.61, 0.228, 0.761
 
 local function withTree(scenario, body)
 	Mock.reset()
@@ -274,17 +274,15 @@ withTree("painted-leather: what it keeps still tells: the reason's thread, the c
 	if not sameColour(look.iconRim._color, CREAM[1], CREAM[2], CREAM[3], 0.01) then fail(scenario, "with the marker off the thread round the icon is dyed") end
 	look:PaintReason(0.2, 0.9, 0.3, nil, "icon")
 	tick(ns)
-	-- The embers on the paw print while Anna is owed, but not under the count,
-	-- whose patch lies on it.
-	if FT.visible(r.count) and FT.visible(look.ember) then fail(scenario, "the embers burn under the count's patch") end
+	-- The embers in the arrowhead's socket while Anna is owed.
 	p.showCount = false
 	restyle(ns)
 	if not FT.visible(look.ember) then
-		fail(scenario, "somebody owed: no embers on the paw print")
+		fail(scenario, "somebody owed: no embers in the arrowhead")
 	else
 		local e = box(look.ember)
-		local px = g.right - 1.237 * g.unit
-		if not near((e.x0 + e.x1) / 2 - a.x0, px, 1) then fail(scenario, "the embers are not on the painted paw print") end
+		local px = g.right - 0.50 * g.unit
+		if not near((e.x0 + e.x1) / 2 - a.x0, px, 1) then fail(scenario, "the embers are not in the painted arrowhead") end
 	end
 	p.showCount = true
 	restyle(ns)
@@ -298,14 +296,13 @@ withTree("painted-leather: what it keeps still tells: the reason's thread, the c
 	end
 	local row = box(look.kit.rows[1])
 	if not (row and row.x1 - a.x0 <= g.keyX + 0.5) then fail(scenario, "the list's first name runs past the keycap's column") end
-	-- The count's patch, on the paw print: clear of the well and of the keycap.
+	-- The count's patch, at the end of a line: in the well, clear of the keycap.
 	p.showQueue = false
 	restyle(ns)
 	if FT.visible(r.count) then
 		local cb = box(look.chipBox)
-		local wellRight = math.max(g.x2, g.right - WELL_END * g.unit)
-		if not (cb and cb.x0 - a.x0 >= wellRight and cb.x1 - a.x0 <= g.keyX - g.keyW / 2) then
-			fail(scenario, "the count's patch is not between the well and the keycap")
+		if not (cb and cb.x0 - a.x0 > g.textX and cb.x1 - a.x0 <= g.keyX - g.keyW / 2) then
+			fail(scenario, "the count's patch is not in the well, short of the keycap")
 		end
 	else
 		fail(scenario, "two more waiting, and no count")
