@@ -478,7 +478,7 @@ local VOICE = {
 -- Whether what is on puts a button up: a thank-you alone has nothing to press.
 function Pressed()
 	if not ns.OptionsPage.HasPrompt() then return false end
-	for _, path in ipairs({ "who.self", "general.startAsk" }) do
+	for _, path in ipairs({ "who.self", "who.beastAll", "general.startAsk" }) do
 		local item = ns.WindowUI.Item(path)
 		if item and not ns.WindowUI.Hidden(item) and ns.WindowBind.Value(item) == true then return true end
 	end
@@ -489,6 +489,7 @@ end
 local FOR_ME = {
 	{ path = "click.thankEmote", art = "Setup_Thank", name = L["Say thank you"], says = L["A /thank for whoever buffs you."] },
 	{ path = "who.self", art = "Card_Mirror", name = L["My own buffs"], says = L["A button when one of yours is missing: food, oils, what your class has."] },
+	{ path = "who.beastAll", art = "Card_Pets", name = L["My pet"], says = L["A button to feed, mend or call it, and a kind word now and then."] },
 	{ path = "general.startAsk", art = "Card_Ask", name = L["Ask for a buff"], says = L["A button that politely asks somebody near you for a buff you are missing."] },
 }
 
@@ -539,7 +540,10 @@ Step("alone", {
 				FS.Look(card)
 			end
 		end
-		LayRow(shown, IN, 138, math.floor((WIDE - 2 * IN - 36) / 3), 18)
+		-- In the middle, never larger than three to a row.
+		local n, gap = math.max(3, #shown), 16
+		local w = math.floor((WIDE - 2 * IN - (n - 1) * gap) / n)
+		LayRow(shown, math.floor((WIDE - #shown * w - (#shown - 1) * gap) / 2), 138, w, gap)
 	end,
 	-- Nothing on would leave Manners with nothing to do: the button offers the first.
 	Leave = function()

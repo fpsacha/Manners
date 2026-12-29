@@ -467,7 +467,15 @@ local function Dress(pic, key, k, width)
 	end
 	local lines = { name = nil, reason = nil }
 	local count = state.situation == "queue" and #WAITING or 0
-	local nameText = Said(ns.Prompt.RenderPrimary, person, count)
+	-- A class colour is worked out for the look worn, on its own ground: on another one's
+	-- card the name keeps that look's ink (white on the Letter's paper else).
+	local named = person
+	if key ~= P().style then
+		named = {}
+		for k, v in pairs(person) do named[k] = v end
+		named.class = nil
+	end
+	local nameText = Said(ns.Prompt.RenderPrimary, named, count)
 	local reasonText = Said(ns.Prompt.ReasonText, person)
 	if spec and spec.name then
 		local shadow = p.textShadow ~= false
