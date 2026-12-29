@@ -624,12 +624,12 @@ every path in the options window's layout is in the model: self, section 2 (self
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_touchofweakness, which no class's model has
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_tracking, which no class's model has
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_trueshot, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_poisonmain, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_poisonoff, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_warlockstone, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_awareness, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_familiar, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_imbue, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_poisonmain, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_poisonoff, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_warlockstone, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_awareness, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_familiar, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_imbue, which no class's model has
 ## ledger.lua
 a favour appears in the ledger: SKIPPED -- no favour was filed, so there is nothing to record
 a favour forgotten at a reload names the setting: SKIPPED -- no favour was filed, so there is nothing to record
@@ -1196,8 +1196,6 @@ third-own: Fire Shield's place in the order and a pin on it outlive a login: mov
 third-own: a character with nothing learned is told so in a sentence: it said: version |cffffd100VERSION|r -- waiting until you learn |cffffd100Power Word: Fortitude|r.
 ## third-page-home.lua
 third-page-home: in a fight the tooltip goes by the prompt's round, not by the queue: SKIPPED -- the round is at 1 of 6
-## third-window-looks.lua
-third-window-looks: a fold's head is the head of any other section, with its arrow at the right: SKIPPED -- not both kinds of head on the page
 ## tracking-death.lua
 tracking-death: Find Minerals is reminded after a death though the list still says on: with Find Minerals known and on the minimap list, Tracking is not one of your own buffs
 tracking-death: a change of the list while dead is not believed: with Find Minerals known and on the minimap list, Tracking is not one of your own buffs

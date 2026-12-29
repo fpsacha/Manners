@@ -231,6 +231,8 @@ do
 	local scenario = P .. "the sample is the character's own spell, never a mage's icon with no name"
 	for _, case in ipairs({
 		{ class = "HUNTER", known = { [13165] = true }, reason = "self", icons = true },
+		-- What he has, not the first of what he will learn.
+		{ class = "HUNTER", known = { [19506] = true }, reason = "self", icons = true, buff = 19506 },
 		{ class = "PALADIN", known = {}, reason = "owed", icons = true },
 		{ class = "MAGE", reason = "owed", icons = true },
 		-- A rogue has nothing to give: he asks for theirs, and the sample does.
@@ -252,6 +254,11 @@ do
 			-- The prompt's own preview is the same spell, for the same reason.
 			local buff, reason = ns.SampleBuff()
 			if reason ~= case.reason then fail(scenario, case.class .. ": the sample is up for " .. tostring(reason)) end
+			local has = false
+			for _, family in ipairs(ns.KnownOwnFamilies()) do has = has or not ns.ItemFamily(family) end
+			if case.buff and has and not (buff and ns.OwnSpellKnown(buff)) then
+				fail(scenario, case.class .. ": the sample is " .. tostring(buff and buff.key) .. ", which is not learned")
+			end
 			local shown = text(ns.Prompt:Regions().sub) or ""
 			if case.reason ~= "owed" and not shown:find(ns.BuffName(buff), 1, true) then
 				fail(scenario, case.class .. ": the preview's second line reads " .. shown)

@@ -67,7 +67,7 @@ mutate("Prompt/Press.lua",
        "\t\t\tand #ns.CastableBuffs() > 0\n",
        "",
        "prompt-fix: nameplates blamed with nothing castable",
-       expect="prompt-fix: vanilla: a shaman with no Earth Shield is not told the nameplates hide passers-by",
+       expect="prompt-fix: a warlock with only Demon Skin is not told the nameplates hide passers-by",
        script="runscenarios.py")
 
 # The sound stays shut for a class that cannot be owed anything yet.

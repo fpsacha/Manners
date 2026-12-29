@@ -467,10 +467,10 @@ issue115: the battleground's lines name the switch that holds the team back: SKI
 issue115: the launcher and Home's card name the switch that holds the team back: SKIPPED -- not Forever's case: no secrets or no surnames on this client
 ## layout.lua
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_findtreasure, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_warlockstone, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_awareness, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_familiar, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_imbue, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_warlockstone, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_awareness, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_familiar, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_imbue, which no class's model has
 ## ledger.lua
 a favour appears in the ledger: SKIPPED -- no favour was filed, so there is nothing to record
 a favour forgotten at a reload names the setting: SKIPPED -- no favour was filed, so there is nothing to record
@@ -805,8 +805,6 @@ third-ledger: a name keeps its class when a group cast is filed under it: Copy n
 third-ledger: a name keeps its class when a group cast is filed under it: a group member new to the ledger is filed with the class nil
 ## third-page-home.lua
 third-page-home: in a fight the tooltip goes by the prompt's round, not by the queue: SKIPPED -- the round is at 1 of 6
-## third-window-looks.lua
-third-window-looks: a fold's head is the head of any other section, with its arrow at the right: SKIPPED -- not both kinds of head on the page
 ## tracking-death.lua
 tracking-death: Find Minerals is reminded after a death though the list still says on: after a death Find Minerals was not offered (up true, spell nil)
 tracking-death: a change of the list while dead is not believed: a list change heard while dead made the stale Find Minerals read as on

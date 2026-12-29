@@ -51,8 +51,8 @@ mutate("Looks/Arcane.lua",
        expect="looks-alpha: arcane: a fight's dim lies over each light's own alpha", script=S)
 
 mutate("Looks/Ribbon.lua",
-       "\tColour(self.sweep, 1, 0.90, 0.62)\n",
-       "\tself.sweep:SetVertexColor(1, 0.90, 0.62, 0.9)\n",
+       "\tColour(self.sweep, 0.74, 0.66, 0.46)\n",
+       "\tself.sweep:SetVertexColor(0.74, 0.66, 0.46, 0.9)\n",
        "looks-alpha: ribbon: the shine left lit by its colour",
        expect=NAME % "ribbon", script=S)
 

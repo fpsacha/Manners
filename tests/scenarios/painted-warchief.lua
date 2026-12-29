@@ -233,7 +233,11 @@ withTree("painted-warchief: the reason's marks, the count's tag and the list sti
 	local a, g = box(kit.art), art.g
 	local sheet = box(look.list[9])
 	if not (sheet and FT.visible(look.list[9])) then fail(scenario, "the list is not out over the painting") return end
-	if sheet.x1 - a.x0 > g.keyX + g.keyW / 2 + 12 then fail(scenario, "the list runs past the keycap, under the banner") end
+	if sheet.x1 - a.x0 > g.keyX + g.keyW / 2 then fail(scenario, "the list runs past the keycap, under the banner") end
+	-- (The sheet's art starts 8 units in from its box, which ends 3 past the keycap.)
+	if not near(sheet.x1 - a.x0, g.keyX + g.keyW / 2 + 3 - 8, 0.5) then
+		fail(scenario, ("the list ends at %.1f, not with the keycap"):format(sheet.x1 - a.x0))
+	end
 	for i = 1, 3 do
 		local row = box(kit.rows[i])
 		if not (row and FT.visible(kit.rows[i]) and FT.visible(look.beads[i])) then

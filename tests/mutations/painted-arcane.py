@@ -43,7 +43,7 @@ mutate(A,
        "\tself.minRight = self.edge + 2\n",
        "",
        "painted-arcane: with no keycap the lines run past the well's rim",
-       expect="with no keycap, the name may run to", script=S)
+       expect="the name runs to", script=S)
 
 mutate(A,
        "\tself.trayL, self.trayR = math.floor(bx0 + 1), math.floor(W - bx1 + 1)\n",

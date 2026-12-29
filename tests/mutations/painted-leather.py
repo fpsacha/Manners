@@ -35,7 +35,7 @@ mutate(LEATHER,
 
 mutate(LEATHER,
        "\tlocal wellRight = math.max(g.x2, g.right - PAINT.wellEnd * u)\n",
-       "\tlocal wellRight = g.keyX - g.keyW / 2\n",
+       "\tlocal wellRight = g.keyX + g.keyW / 2\n",
        "painted-leather: the words run on to the keycap",
        expect="painted-leather: the icon sits in the porthole, the words stay in the well", script=S)
 

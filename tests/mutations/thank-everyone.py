@@ -174,11 +174,7 @@ mutate("Options/Advanced.lua",
        "\t\t\t\thidden = NoOthers,\n",
        "thank-everyone: the whisper filter is hidden from a rogue",
        expect="a whisper alone lets me change the class buff filter as ROGUE", script=S)
-mutate("Options/Window/Bind.lua",
-       "\tif item.path == \"advanced.owedClassBuffsOnly\" then return false end\n",
-       "",
-       "thank-everyone: the old Advanced tab hides the whisper filter",
-       expect="a whisper alone lets me change the class buff filter as ROGUE", script=S)
+# Retired: "thank-everyone: the old Advanced tab hides the whisper filter": Advanced is there for every class now (every-page.py).
 mutate("Options/Advanced.lua",
        "\t\t\t\t\t.. \" \" .. L[\"The same goes for /thank people who buff me.\"],\n",
        ",\n",

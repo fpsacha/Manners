@@ -72,6 +72,13 @@ do
 			fail(scenario, ("a row laid out at %s before is %s after, not 40 wider"):format(tostring(before), tostring(after)))
 		end
 		if not near(UI.view.child:GetWidth(), 1140 - UI.SIDEBAR - 13) then fail(scenario, "the scrolled page is as narrow as before") end
+		-- And between two paints, while the grip is dragged.
+		f:SetSize(1160, 800)
+		UI.Resized()
+		f:SetSize(1180, 800)
+		UI.Resized()
+		if not near(UI.view.child:GetWidth(), 1180 - UI.SIDEBAR - 13) then fail(scenario, "dragged, the scrolled page is as narrow as before") end
+		UI.SetWindowSize(1140, 800)
 		if not near(Room() - tall, 80) then
 			fail(scenario, ("the page's room went from %s to %s"):format(tostring(tall), tostring(Room())))
 		end

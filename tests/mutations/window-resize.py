@@ -15,7 +15,7 @@ mutate("Options/Window/Window.lua",
        "\tUI.view.child:SetWidth(UI.WIDTH - UI.SIDEBAR - 13)\n",
        "",
        "window-resize: the scrolled page keeps its width",
-       expect="the scrolled page is as narrow as before", script=S)
+       expect="dragged, the scrolled page is as narrow as before", script=S)
 
 mutate("Options/Window/Window.lua",
        "\tview.height = UI.HEIGHT - top - UI.FOOTER\n",

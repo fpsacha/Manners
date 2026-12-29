@@ -47,8 +47,8 @@ mutate("Looks/Warchief.lua",
 mutate("Looks/Warchief.lua",
        "\tif self.listX0 then x0, x1 = self.listX0, self.listX1 end\n",
        "",
-       "painted-warchief: the list runs under the painted banner",
-       expect="the list runs past the keycap, under the banner", script=S)
+       "painted-warchief: the list does not end with the keycap",
+       expect="the list ends at", script=S)
 
 mutate("Looks/Warchief.lua",
        "\tns.Looks.Painted.Tone(self, pc[1] * f, pc[2] * f, pc[3] * f, on)\n",

@@ -327,6 +327,8 @@ do
 		-- The cards of a gallery without `dense`, large enough for the serif.
 		session(scenario, { locale = locale, undense = true }, function(ns, UI, row)
 			local latin = locale == "enUS" or locale == "deDE"
+			-- One to a row: large enough for the serif.
+			row:Layout(400)
 			local faces = 0
 			for _, key in ipairs(registry(ns)) do
 				local card = cardFor(row, key)
@@ -376,6 +378,7 @@ do
 		LSM:Register("font", "Hunt40 Face", "Interface\\AddOns\\Hunt40\\Face.ttf")
 		ns.db.profile.prompt.font = "Hunt40 Face"
 		ns.RefreshOptionsDisplay()
+		row:Layout(400)
 		for _, key in ipairs(registry(ns)) do
 			local card = cardFor(row, key)
 			for _, name in ipairs(NAMES) do
@@ -391,6 +394,7 @@ do
 		end
 		ns.db.profile.prompt.font = ns.defaults.profile.prompt.font
 		ns.RefreshOptionsDisplay()
+		row:Layout(400)
 		-- In its own face where the card is large enough for it (WidgetsTheme, SERIF_MIN).
 		local ribbon = cardFor(row, "ribbon")
 		local units = ribbon and math.floor(ns.Looks.previewText.ribbon.name.size * ribbon.ground._height + 0.5) or 0
@@ -407,6 +411,7 @@ do
 	session(scenario, { undense = true }, function(ns, UI, row)
 		Mock.badFonts = { ["Fonts\\MORPHEUS.TTF"] = true }
 		ns.RefreshOptionsDisplay()
+		row:Layout(400)
 		for _, key in ipairs({ "ribbon", "letter", "leather" }) do
 			local card = cardFor(row, key)
 			local font = card and card.lines.name._font

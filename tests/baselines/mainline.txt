@@ -678,17 +678,17 @@ every path in the options window's layout is in the model: self, section 2 (self
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_touchofweakness, which no class's model has
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_tracking, which no class's model has
 every path in the options window's layout is in the model: self, section 2 (self.myself) places who.own_trueshot, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_lure, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_oilmain, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_oiloff, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_poisonmain, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_poisonoff, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_stonemain, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_stoneoff, which no class's model has
-every path in the options window's layout is in the model: self, section 4 (self.weapons) places who.own_warlockstone, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_awareness, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_familiar, which no class's model has
-every path in the options window's layout is in the model: self, section 5 (self.items) places who.own_imbue, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_lure, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_oilmain, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_oiloff, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_poisonmain, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_poisonoff, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_stonemain, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_stoneoff, which no class's model has
+every path in the options window's layout is in the model: self, section 3 (self.weapons) places who.own_warlockstone, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_awareness, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_familiar, which no class's model has
+every path in the options window's layout is in the model: self, section 4 (self.items) places who.own_imbue, which no class's model has
 ## ledger.lua
 a favour appears in the ledger: SKIPPED -- no favour was filed, so there is nothing to record
 a favour forgotten at a reload names the setting: SKIPPED -- no favour was filed, so there is nothing to record
@@ -948,7 +948,6 @@ own: a favour from the fight's last moments is filed before the repaint after it
 own: a favour from the fight's last moments is filed before the repaint after it (out in the world): SKIPPED -- the favour was said 0 times out in the world:
 own: a favour from the fight's last moments is filed before the repaint after it (out in the world): after the fight the prompt shows Anna (nearby), not Anna as owed:
 own: a favour from the fight's last moments is filed before the repaint after it (out in the world): the repaint after the fight ran before the favour from its last moments was filed
-own: a hunter has the When to offer tab for his own prompt: When to offer is hidden from a hunter, whose launcher sends him there
 own: a hunter with Aspect of the Cheetah up is not reminded: a hunter with his aspects learned has nothing to cast
 own: a mage with no armor is offered their Automatic armor: a mage with no armor up was not offered one
 own: a paladin with any aura up is not reminded and with none is offered the last used: another paladin's aura counted as yours
@@ -1166,6 +1165,8 @@ seams-review: a class with no buff for others is shown the resurrection's switch
 seams-review: a courtesy is not offered to an asker who is dead or offline: SKIPPED -- the water is not offered while she lives
 seams-review: a resurrection learned and switched on is a prompt for Start here: SKIPPED -- the shaman has a prompt with the resurrection switched off
 seams-review: no passer-by is measured for a cure that is the group's alone: the cursed party member is no longer offered the cure
+## section-icons.lua
+section-icons: every section that is to wear an icon has one, the same meaning the same icon: threw: section-icons.lua:N: no section people.rightClick
 ## self.lua
 self: Top up my own buffs this long before they end moves your Thorns, up to half its length: four minutes asked for, Thorns with T s left was not topped up
 self: Top up my own buffs this long before they end moves your Thorns, up to half its length: ten minutes asked for, Thorns with T s left was not topped up
@@ -1211,6 +1212,8 @@ speech-range: the press knows him by his surname (Weirbeard Smith on a nameplate
 speech-range: the tooltip quotes no line for the held entry: SKIPPED -- the queue did not drop Weirbeard and keep Ejp
 ## strangerpets.lua
 strangerpets: with Passers-by off no pet is offered: SKIPPED -- the paladin does not hold a buff that reaches the group alone
+## subpages.lua
+subpages: the simple view lists no sub-division with nothing to show: the simple view draws My own buffs whole
 ## switches-fixes.lua
 switches-fix: the raid switch leaves a party's thanks alone: not thanked in a party: nil
 ## thankgap-fixes.lua
@@ -1289,9 +1292,6 @@ third-page-home: reminders switched off by somebody who has picks of his own are
 third-page-home: reminders switched off by somebody who has picks of his own are named where the prompt is empty: Why is it empty? does not name the switch
 third-page-home: reminders switched off by somebody who has picks of his own are named where the prompt is empty: the button went to diagnostics
 third-page-home: reminders switched off by somebody who has picks of his own are named where the prompt is empty: the minimap button's tooltip does not name the switch: Manners
-third-page-home: the sample is the character's own spell, never a mage's icon with no name: HUNTER: the sample is up for nearby
-## third-window-looks.lua
-third-window-looks: a fold's head is the head of any other section, with its arrow at the right: SKIPPED -- not both kinds of head on the page
 ## tracking-death.lua
 tracking-death: Find Minerals is reminded after a death though the list still says on: with Find Minerals known and on the minimap list, Tracking is not one of your own buffs
 tracking-death: a change of the list while dead is not believed: with Find Minerals known and on the minimap list, Tracking is not one of your own buffs
@@ -1343,6 +1343,7 @@ whisper: Camelot whispers name and surname, and nothing it would misread: Solo: 
 whisper: the client's regional-names answer decides the parse: Munin Hugins with regional names true: the spoken line is nil, wanted /w Munin Hugins Thanks for the buff, Munin Hugins.: /target Munin Hugins / /cast [help] Arcane Intellect / /targetlasttarget
 ## window-classes.lua
 window: a note keeps its section only when it stands in or the section has no controls: a hunter's Myself is gone
+window: the class table (HUNTER): a hunter's My own buffs does not lead with his own switch
 window: the class table (PALADIN): a paladin has no switch for kings
 window: the class table (PALADIN): a paladin has no switch for light
 window: the class table (PALADIN): a paladin has no switch for might

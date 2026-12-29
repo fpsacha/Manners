@@ -31,8 +31,7 @@ mutate(F, '\tif step.key ~= "place" then FS.EndPreview() end\n', "",
 mutate("Prompt/Refresh.lua", " or ns.FirstSetup and ns.FirstSetup.Placing()\n", "\n",
        "first-setup: the sample times out while it is placed", expect=PLACE, script=S)
 
-mutate(F, "\tif held then return held end\n", "",
-       "first-setup: a card comes up under the pointer", expect=ALONE, script=S)
+# Retired: "first-setup: a card comes up under the pointer": none of the cards' own rules asks another's switch any more.
 
 mutate(F, "\t\tif not AnyOn() then ns.WindowBind.Commit(", "\t\tif false then ns.WindowBind.Commit(",
        "first-setup: the button that turns the thanks on does not", expect=ALONE, script=S)

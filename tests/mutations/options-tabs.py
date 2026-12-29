@@ -6,8 +6,8 @@
 S = "runscenarios.py"
 
 mutate("Options/Window/WindowChrome.lua",
-       "\t\tif not UI.NoAll(id) then Add(nil, L[\"All\"], current == nil, false) end\n",
-       "\t\tAdd(nil, L[\"All\"], current == nil, false)\n",
+       "\t\tif not UI.NoAll(id) then Add(nil, L[\"All\"], current == nil, false) end\n\t\tfor _, sub",
+       "\t\tAdd(nil, L[\"All\"], current == nil, false)\n\t\tfor _, sub",
        "options-tabs: a noAll page still shows the All chip",
        expect="options-tabs: a noAll page shows no All chip and opens on its first tab", script=S)
 

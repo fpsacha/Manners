@@ -235,6 +235,8 @@ end
 do
 	local scenario = P .. "Buffs I give names no pick for a class with nothing to give"
 	local function check(ns, UI)
+		-- (On the other clients a shaman has Earth Shield to give.)
+		if ns.caps.hasClassBuffs then return end
 		if listed(UI, "who") and UI.PageState("who") ~= nil then fail(scenario, ns.caps.class .. "'s says " .. tostring(UI.PageState("who"))) end
 	end
 	-- A shaman's page holds resurrection and cures, a hunter's without My Buffs the retries.

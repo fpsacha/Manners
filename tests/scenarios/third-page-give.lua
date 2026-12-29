@@ -145,6 +145,8 @@ do
 	-- A rogue's prompt holds asks alone, and only while asking is on.
 	window(scenario, "ROGUE", "people", { before = function(ns) ns.db.profile.sources.ask = true end }, function(ns, UI)
 		if not UI.RowShown(NEVER) then fail(scenario, "a rogue who asks people has no list") end
+		UI.State().open["people.skip"] = true
+		UI.Refresh()
 		if UI.RowShown("who.skipPvP") then fail(scenario, "a rogue is shown a skip rule nothing of his goes by") end
 		ns.db.profile.sources.ask = false
 		ns.RefreshOptionsDisplay()

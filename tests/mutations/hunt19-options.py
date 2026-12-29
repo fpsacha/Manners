@@ -69,11 +69,7 @@ mutate("Options/Window/WidgetsChoice.lua",
        expect="entries never scrolls: past the screen's edge they cannot be picked", script=S)
 
 # The footer's reset judged by its tab as well, which a rogue does not have.
-mutate("Options/Window/WindowChrome.lua",
-       "\tlocal shown = item ~= nil and not UI.OwnHidden(item)\n",
-       "\tlocal shown = item ~= nil and not UI.Hidden(item)\n",
-       "hunt19-options: a rogue's What I say loses its reset",
-       expect="with a list to put back, has no Put these back to default", script=S)
+# Retired: "hunt19-options: a rogue's What I say loses its reset": Advanced is there for every class now (every-page.py).
 
 # The Profiles tab is the library's own group again: a newer copy of the
 # library loading later puts a fresh table of controls in it.

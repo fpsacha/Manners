@@ -21,12 +21,10 @@
 - **Every page from level one.** A hunter, rogue or shaman who had nothing to cast yet had no *Prompt look*, no *Move*, no *Snooze* and next to nothing under *Fight*. All of it is there now, for every class.
 - *Fight* lists what your class can still learn, under *Not learned yet*. Turn one on and its card is ready the day you learn it.
 - *Pets* is a hunter's page, under *Myself*. Other classes have *My companion*, for the small pet that follows them.
-- The sample on *Home* and *Prompt look* shows a class with no buff to give its own button, not somebody who buffed it.
+- *Prompt look* shows your key, with a button to set it, and a class with no buff to give sees its own button in the sample.
 - A new warrior is no longer asked about buffing passers-by: Battle Shout reaches the party only.
-- The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear.
-- The search box, *Simple view* and *Snooze* are in the title bar, on every page.
+- The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear. The search box, *Simple view* and *Snooze* are in the title bar.
 - *Fight* and *Myself* have their on and off switch at the top of the list. A module that is off is grey, and its page has *Reload now* and *Cancel change*.
-- *Prompt look* shows your key, with a button to set it.
 - Rogues, hunters and shamans find how early their own buffs come back, and how long a right-click holds one off, on *My own buffs*.
 - Nothing you set has changed, and every setting is still there.
 

@@ -444,6 +444,27 @@ do
 		end)
 	end
 
+	-- The same for a new warlock, whose first buff for passers-by is levels away.
+	do
+		local scenario = "prompt-fix: a warlock with only Demon Skin is not told the nameplates hide passers-by"
+		run(scenario, { client = "vanilla", class = "WARLOCK", known = { 687 }, plates = "0",
+			wears = { player = { [687] = "player" } } }, function(ns)
+			if ns.Prompt:GetButton():IsShown() then
+				fail(scenario, "SKIPPED -- the prompt is up with Demon Skin on: " .. describe(top(ns)))
+				return
+			end
+			if #ns.CastableBuffs() ~= 0 then fail(scenario, "SKIPPED -- something is castable on others") return end
+			Mock.printed = {}
+			H.pressButton(ns)
+			local text = said()
+			if text:find("nameplate", 1, true) then
+				fail(scenario, "nothing is castable on a passer-by, yet the press says: " .. flat(text))
+			elseif not text:find("nobody to buff right now.", 1, true) then
+				fail(scenario, "SKIPPED -- the press said: " .. flat(text))
+			end
+		end)
+	end
+
 	-- #3: "Only for people who buff me" (on by default) lets the sound through
 	-- for a class nobody can owe: Lightning Shield dropping sounds.
 	for _, client in ipairs({ "vanilla", "tbc", "mists" }) do

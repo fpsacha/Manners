@@ -70,8 +70,10 @@ for _file in ("Archmage", "Forge", "Lightbringer"):
 # ------------------------------------------------ the words' room on the painting
 for _file in _TEN:
     _look = _file.lower()
-    _m(_file, "\t\t\tif ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end\n", "",
-       _look + "'s count is a wide tag again", _look + " says how many wait")
+    # (Warchief's painting of December 2026 has room for the name beside either tag.)
+    if _file != "Warchief":
+        _m(_file, "\t\t\tif ns.Looks.Painted.On(self) then least, pad = 1.2, 8 end\n", "",
+           _look + "'s count is a wide tag again", _look + " says how many wait")
     _m(_file, "\tif glyph and not kit.fit.drawn[fs] and (kit.TextWidth(fs) or 0) > room + 0.5 then\n", "\tif false then\n",
        _look + "'s mark cuts the reason of a refusal", _look + " says why a buff was refused")
     _m(_file, "\tself.glyphOn, self.markless = kind ~= \"sent\", nil\n", "\tself.glyphOn = kind ~= \"sent\"\n",
@@ -80,8 +82,9 @@ for _file in _TEN:
        _look + "'s key stays where its keycap stepped aside", _look + " gives the name the keycap's place")
 for _file in ("Ebon", "Fel", "Frost", "Gearworks", "Lightbringer", "Stormcaller", "Warchief", "Wild"):
     _look = _file.lower()
-    _m(_file, "\tif ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end\n", "",
-       _look + "'s count gives way to a name that would fit beside it", _look + " says how many wait")
+    if _file != "Warchief":
+        _m(_file, "\tif ns.Looks.Painted.On(self) then base = math.max(7, math.floor(base * 0.8 + 0.5)) end\n", "",
+           _look + "'s count gives way to a name that would fit beside it", _look + " says how many wait")
     _m(_file, "-(self.chipRight or self.chipInset), self.chipDy or ", "-self.chipInset, self.chipDy or ",
        _look + "'s count stands left of an empty place", _look + " gives an empty keycap's place")
     _m(_file, "\tlocal inset = math.max(right, self.lineFloor or self.chipInset or 18)\n",
@@ -124,8 +127,7 @@ _m("Gearworks", "\tself.nameY = self.block / 2 - p.fontSize / 2 + dy\n", "\tself
    "gearworks writes the name on the brass", "gearworks writes in its window")
 
 # ------------------------------------------------ the Hunter's painted tag
-_m("Leather", "\tpaintedWordsEnd = 1.73,\n", "",
-   "the hunter's painting does not hang for the words", "leather writes a name with a surname whole")
+# Retired: "the hunter's painting does not hang for the words": the new painting's well is long enough as it is.
 _m("Leather", "\t\tif ns.Looks.Painted.On(self) then fit.least[kit.name] = math.max(7, math.floor(p.fontSize * 0.8 + 0.5)) end\n", "",
    "the hunter's serif stops shrinking at its own size", "leather writes a name with a surname whole")
 _m("Leather", "self.ringInset, self.baseInset, self.chipRight = inset, inset, inset\n", "self.ringInset, self.baseInset, self.chipRight = inset, inset, 0\n",
