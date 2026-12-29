@@ -130,7 +130,7 @@ mutate(".github/curseforge-summary.txt",
 # ---- the small facts: alt text, the addon's own words, the counts
 
 mutate("README.md",
-       'manners-options.png" alt="The options window on Home in the Simple view',
+       'manners-options.png" alt="The guided first setup asking who you want to buff',
        'manners-options.png" alt="The options window on Who to buff',
        "storefront: the README describes the options picture as another page",
        expect="README.md describes manners-options.png", script=V)
