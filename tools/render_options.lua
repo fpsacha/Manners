@@ -836,6 +836,156 @@ function R.page(page, spec)
 	}
 end
 
+-- ------------------------------------------------------------------ a player's steps
+
+-- One session taken step by step (tools/walk_options.py): a new install logs in, and
+-- each step is what a player does -- a click where the pointer is, a word typed, a key.
+local walkNs
+
+local function words(r)
+	local text = tostring(r._text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "")
+	return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function under(r, x, y)
+	local x0, x1 = FT.span(r, "x")
+	local y0, y1 = FT.span(r, "y")
+	return x0 and y0 and x >= x0 and x <= x1 and y >= y0 and y <= y1
+end
+
+-- Whether a point of a frame is not scrolled out of sight.
+local function inSight(r, x, y)
+	local p = r._parent
+	while p do
+		if p._kind == "ScrollFrame" and not under(p, x, y) then return false end
+		p = p._parent
+	end
+	return true
+end
+
+local function hitAt(x, y)
+	local best, level, depth
+	local function visit(r, d)
+		if r._shown == false then return end
+		local takes = r._kind == "EditBox" or r._kind == "Button" or r._kind == "CheckButton"
+			or (type(r.GetScript) == "function" and (r:GetScript("OnMouseDown") or r:GetScript("OnMouseUp")))
+		if takes and under(r, x, y) and inSight(r, x, y) and not (r.IsEnabled and r:IsEnabled() == false) then
+			local l = r.GetFrameLevel and r:GetFrameLevel() or 0
+			if not best or l > level or l == level and d >= depth then best, level, depth = r, l, d end
+		end
+		for _, child in ipairs(r._children or {}) do visit(child, d + 1) end
+	end
+	visit(UIParent, 0)
+	return best
+end
+
+local function press(x, y, button)
+	local r = hitAt(x, y)
+	if not r then return "nothing there takes a click" end
+	local enter = r:GetScript("OnEnter")
+	if enter then enter(r) end
+	if r._kind == "EditBox" then r:SetFocus() return nil end
+	local down, up, click = r:GetScript("OnMouseDown"), r:GetScript("OnMouseUp"), r:GetScript("OnClick")
+	if down then down(r, button) end
+	if up then up(r, button) end
+	if click then click(r, button, false) end
+	local leave = r:GetScript("OnLeave")
+	if leave and r._shown ~= false then leave(r) end
+	return nil
+end
+
+-- The middle of the words on screen: the whole of a label first, then a part of one.
+local function find(text)
+	local whole, part
+	local function visit(r)
+		if r._shown == false then return end
+		if r._kind == "FontString" and r._text then
+			local said = words(r)
+			local x0, x1 = FT.span(r, "x")
+			local y0, y1 = FT.span(r, "y")
+			if x0 and y0 and inSight(r, (x0 + x1) / 2, (y0 + y1) / 2) then
+				if said:lower() == text:lower() then
+					whole = whole or { (x0 + x1) / 2, (y0 + y1) / 2 }
+				elseif said:lower():find(text:lower(), 1, true) then
+					part = part or { (x0 + x1) / 2, (y0 + y1) / 2 }
+				end
+			end
+		end
+		for _, child in ipairs(r._children or {}) do visit(child) end
+	end
+	visit(UIParent)
+	return whole or part
+end
+
+local STEPS = {}
+function STEPS.open() walkNs.addon:HandleSlash("") end
+function STEPS.slash(arg) walkNs.addon:HandleSlash(arg) end
+function STEPS.click(arg)
+	local at = find(arg)
+	if not at then return "no such words on the screen" end
+	return press(at[1], at[2], "LeftButton")
+end
+function STEPS.at(arg)
+	local x, y = arg:match("([%d.]+)[ ,]+([%d.]+)")
+	return press(tonumber(x), tonumber(y), "LeftButton")
+end
+function STEPS.scroll(arg) walkNs.WindowUI.WheelBy(tonumber(arg) or 200) end
+function STEPS.wait(arg) Mock.advance(tonumber(arg) or 5) end
+function STEPS.type(arg)
+	local box
+	local function visit(r)
+		if r._kind == "EditBox" and r.HasFocus and r:HasFocus() then box = r end
+		for _, child in ipairs(r._children or {}) do visit(child) end
+	end
+	visit(UIParent)
+	if not box then return "no box has the cursor" end
+	box:SetText(arg)
+	local changed, enter = box:GetScript("OnTextChanged"), box:GetScript("OnEnterPressed")
+	if changed then changed(box, true) end
+	if enter then enter(box) end
+end
+function STEPS.key(arg)
+	local took
+	local function visit(r)
+		if r._shown == false then return end
+		local fn = type(r.GetScript) == "function" and r:GetScript("OnKeyDown")
+		if fn and r._keyboard ~= false then took = took or {} took[#took + 1] = { r, fn } end
+		for _, child in ipairs(r._children or {}) do visit(child) end
+	end
+	visit(UIParent)
+	if not took then return "nothing takes a key" end
+	for i = #took, 1, -1 do took[i][2](took[i][1], arg) end
+end
+
+-- A step taken; the first is "login". What the picture is of, what chat said since the
+-- step before, and why a step did nothing.
+function R.step(kind, arg)
+	Mock.printed = {}
+	local said
+	local ok, err = pcall(function()
+		if kind == "login" then
+			-- Exactly what a new install finds: the view and the questions of a new profile.
+			walkNs = load()
+			Mock.newMenu = true
+			boot(walkNs)
+		else
+			said = assert(STEPS[kind], "no such step: " .. tostring(kind))(arg)
+		end
+		Mock.runTimers()
+		local win = walkNs.OptionsWindow
+		if win then frames(win, 1) else FT.settle() end
+	end)
+	local win = walkNs and walkNs.OptionsWindow
+	local open = win and win:IsShown()
+	return {
+		tree = FT.snapshot(UIParent), window = open and win._serial or nil, screen = FT.screen or SCREEN, now = Mock.now,
+		chat = table.concat(Mock.printed or {}, "\n"), said = said, failed = not ok and tostring(err) or nil,
+		page = open and walkNs.OptionsTab() or nil,
+		errors = walkNs and walkNs.errors and #walkNs.errors or 0,
+		firstError = walkNs and walkNs.errors and walkNs.errors[1] and tostring(walkNs.errors[1].err) or nil,
+	}
+end
+
 -- ------------------------------------------------------------------ broken text
 
 -- A snapshot the renderer could not read, put right in place: every string

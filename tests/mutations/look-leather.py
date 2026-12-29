@@ -78,7 +78,7 @@ _m("Locales/deDE.lua",
    expect=S_TRANS)
 
 _m("Locales/zhTW.lua",
-   "L[\"a stitched leather tag with a brass ring\"] = \"附黃銅環的縫線皮革吊牌\"\n",
+   "L[\"saddle leather, antlers and a bronze arrowhead\"] = \"附黃銅環的縫線皮革吊牌\"\n",
    "",
    "a card's line missing in Traditional Chinese",
    expect=S_TRANS)

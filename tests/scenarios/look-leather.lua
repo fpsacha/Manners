@@ -58,7 +58,7 @@ local COMMAND = "CLICK MannersPrompt:LeftButton"
 local CLIENTS = { "camelot", "vanilla", "tbc", "mists", "mainline" }
 local REASONS = { "target", "owed", "asked", "group", "nearby", "self" }
 local LOCALES = { "deDE", "esES", "frFR", "itIT", "koKR", "ptBR", "zhCN", "zhTW" }
-local NAME_KEY = "Hunter -- a stitched leather tag with a brass ring"
+local NAME_KEY = "Hunter -- saddle leather, antlers and a bronze arrowhead"
 -- Every texture the look ships, as the generator writes them.
 local FILES = { "Leather_BodyL", "Leather_BodyM", "Leather_BodyR", "Leather_StitchL", "Leather_StitchM",
 	"Leather_StitchR", "Leather_IconRim", "Leather_IconRimRd", "Leather_IconMask", "Leather_IconMaskRd",
@@ -215,7 +215,7 @@ withTree("look-leather: it is registered, listed and loaded after the other look
 	if not at then fail(scenario, "the dropdown does not list it") end
 	if look.order ~= 6 then fail(scenario, "its place in the dropdown is " .. tostring(look.order) .. ", not 6") end
 	local title, line = ns.Looks.Card("leather")
-	if title ~= "Hunter" or line ~= "a stitched leather tag with a brass ring" then
+	if title ~= "Hunter" or line ~= "saddle leather, antlers and a bronze arrowhead" then
 		fail(scenario, "the picker's card says " .. tostring(title) .. " / " .. tostring(line))
 	end
 	-- The toc: after the last look, before the prompt that calls into it.
@@ -266,8 +266,8 @@ withTree("look-leather: the look it replaced is gone and a saved style of it fal
 end)
 
 withTree("look-leather: its name is translated into all eight languages", ANNA, function(_, scenario)
-	local keys = { 'L["Hunter -- a stitched leather tag with a brass ring"] = "', 'L["Hunter"] = "',
-		'L["a stitched leather tag with a brass ring"] = "' }
+	local keys = { 'L["Hunter -- saddle leather, antlers and a bronze arrowhead"] = "', 'L["Hunter"] = "',
+		'L["saddle leather, antlers and a bronze arrowhead"] = "' }
 	for _, code in ipairs(LOCALES) do
 		local text = slurp(dir .. "/Locales/" .. code .. ".lua") or ""
 		for _, key in ipairs(keys) do

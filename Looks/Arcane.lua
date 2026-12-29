@@ -66,7 +66,7 @@ local ART = "Interface\\AddOns\\Manners\\Textures\\Arcane\\Arcane_"
 local COMMAND = "CLICK MannersPrompt:LeftButton"
 
 local Arcane = ns.Looks.Register("arcane", {
-	name = L["Arcane -- a violet frame, a crystal at its end"],
+	name = L["Arcane -- Dalaran's silver and violet, crystals in a claw"],
 	title = L["Arcane"],
 	description = L["Dalaran's silver and violet, crystals in a claw"],
 	order = 3,

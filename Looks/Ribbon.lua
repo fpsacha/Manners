@@ -69,7 +69,7 @@ local L = ns.L
 local ART = "Interface\\AddOns\\Manners\\Textures\\Ribbon\\Ribbon_"
 
 local Ribbon = ns.Looks.Register("ribbon", {
-	name = L["Ribbon -- a crimson ribbon and a gold medallion"],
+	name = L["Ribbon -- crimson velvet and a gold laurel with rubies"],
 	title = L["Ribbon"],
 	description = L["crimson velvet and a gold laurel with rubies"],
 	order = 4,

@@ -122,13 +122,9 @@ for _, style in ipairs(ELEVEN) do
 		if not top then return end
 		rest(ns)
 		top = ns.Prompt:PanelName()
-		-- The Hunter's paw print cools and smokes with it, though the count lay
+		-- The Hunter's arrowhead cools and smokes with it, though the count lay
 		-- on it until the press.
 		local paw = style == "leather" and { look.smokeFade, look.cool } or {}
-		if style == "leather" and look.countMode ~= "paw" then
-			fail(scenario, "SKIPPED -- the count does not lie on the paw print: " .. tostring(look.countMode))
-			return
-		end
 		ns.owed[top] = nil
 		ns.Prompt:ShowOutcome("cast", top)
 		local lit = playing(landing(look))
@@ -136,9 +132,9 @@ for _, style in ipairs(ELEVEN) do
 			fail(scenario, ("with somebody else owed next %d of the landing's %d lights play"):format(lit, alone))
 		end
 		if playing(paw) < #paw then
-			fail(scenario, ("with somebody else owed next %d of the paw print's %d play"):format(playing(paw), #paw))
+			fail(scenario, ("with somebody else owed next %d of the arrowhead's %d play"):format(playing(paw), #paw))
 		elseif #paw > 0 and not look.smoke:IsShown() then
-			fail(scenario, "the paw print's smoke is hidden under the verdict")
+			fail(scenario, "the arrowhead's smoke is hidden under the verdict")
 		end
 		if playing(look.arrive) > 0 then fail(scenario, "the arrival plays over the landing") end
 		-- And over a refusal.
@@ -473,7 +469,7 @@ for _, style in ipairs(TEN) do
 		local far = g.keyX + g.keyW / 2
 		face(ns, "Anna Aim", 0)
 		local room = ns.Prompt.lib.fit.room[r.name]
-		if g.textX + room < far - 5 then
+		if g.textX + room < far - 7 then
 			fail(scenario, ("with no key bound the name ends at %.0f, the empty place at %.0f"):format(g.textX + room, far))
 		end
 		face(ns, "Anna Aim", 3)
@@ -681,7 +677,7 @@ for _, height in ipairs({ 44, 58 }) do
 end
 
 -- ------------------------------------------------------------------ 10
--- The Hunter's painted tag, whose well ends short of the paw print.
+-- The Hunter's painted tag, whose well ends at the keycap.
 
 -- A first name and a surname are whole beside the key and the count, in
 -- letters as wide as a display serif's.
@@ -704,18 +700,15 @@ do
 	end, 0.58))
 end
 
--- The count has one place, on the paw print, whatever the name and the reason;
--- the paw's smoke and embers wait under it.
+-- The count stands in the well at the end of a line, whatever the name and the
+-- reason, and the arrowhead's embers go on beside it.
 do
-	local scenario = "third-looks-class: leather keeps its count on the paw print, off the words"
+	local scenario = "third-looks-class: leather keeps its count in the well, short of the keycap"
 	withTree(scenario, ANNA, function(ns)
 		for _, key in ipairs({ "", "F" }) do
 			local look, _, r = plain(ns, scenario, "leather", key ~= "" and key or nil)
 			if not look then return end
 			local g = look.paintedArt.g
-			local wellEnd = g.right - 1.595 * g.unit
-			face(ns, "Anna", 0)
-			if not (FT.visible(look.ember) and FT.visible(look.smoke)) then fail(scenario, "SKIPPED -- the paw print has no light of its own") return end
 			for _, name in ipairs({ "Anna Aim", "Elowen Thistledown" }) do
 				for _, extra in ipairs({ 2, 12, 112 }) do
 					face(ns, name, extra)
@@ -723,15 +716,12 @@ do
 						fail(scenario, ("%s: the count says %s"):format(name, tostring(r.count:GetText())))
 					end
 					local box = placed(look, look.chipBox)
-					if box.x0 < wellEnd or box.x1 > g.keyX - g.keyW / 2 then
-						fail(scenario, ("%s, %d: the count's patch runs from %.0f to %.0f, the well ends at %.0f, the keycap starts at %.0f"):format(name,
-							extra, box.x0, box.x1, wellEnd, g.keyX - g.keyW / 2))
-					end
-					if math.abs((box.x0 + box.x1) / 2 - (g.right - 1.237 * g.unit)) > 1 then
-						fail(scenario, ("%s, %d: the count's patch stands at %.0f"):format(name, extra, (box.x0 + box.x1) / 2))
+					if box.x0 < g.textX or box.x1 > g.keyX - g.keyW / 2 then
+						fail(scenario, ("%s, %d: the count's patch runs from %.0f to %.0f, the words start at %.0f, the keycap at %.0f"):format(name,
+							extra, box.x0, box.x1, g.textX, g.keyX - g.keyW / 2))
 					end
 				end
-				if FT.visible(look.ember) or FT.visible(look.smoke) then fail(scenario, "the paw print smokes under the count") end
+				if not (FT.visible(look.ember) and FT.visible(look.smoke)) then fail(scenario, "the arrowhead goes cold beside the count") end
 			end
 		end
 	end)

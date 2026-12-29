@@ -88,7 +88,7 @@ local L = ns.L
 local ART = "Interface\\AddOns\\Manners\\Textures\\Leather\\Leather_"
 
 local Leather = ns.Looks.Register("leather", {
-	name = L["Hunter -- a stitched leather tag with a brass ring"],
+	name = L["Hunter -- saddle leather, antlers and a bronze arrowhead"],
 	-- The class it is for (the picker's Class shelf); the key, and so a saved
 	-- choice, is the look's old name.
 	title = L["Hunter"],

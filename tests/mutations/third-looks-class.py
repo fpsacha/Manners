@@ -28,8 +28,8 @@ _m("Frost", "\tif was and self.shedded and self.owed then\n", "\tif false then\n
 _m("Wild", "\tif was and self.shedded and self.owed then\n", "\tif false then\n",
    "the next one owed has a vine without its blossoms", "wild has its blossoms back")
 
-_m("Leather", "self.brandLit = cx, up, self.pawRoom ~= nil\n", "self.brandLit = cx, up, up\n",
-   "nothing rises off the paw print when somebody else waits", "leather keeps its landing")
+_m("Leather", "self.brandLit = cx, up, up\n", "self.brandLit = cx, up, false\n",
+   "nothing rises off the arrowhead when somebody else waits", "leather keeps its landing")
 
 # ------------------------------------------------ the first paint after a verdict
 mutate("Prompt/Paint.lua", "\tself:OutcomeLive()\n\n\tSetLine(R.nameText, self:RenderPrimary(entry, extra))\n",
@@ -124,18 +124,18 @@ _m("Gearworks", "\tself.nameY = self.block / 2 - p.fontSize / 2 + dy\n", "\tself
    "gearworks writes the name on the brass", "gearworks writes in its window")
 
 # ------------------------------------------------ the Hunter's painted tag
-_m("Leather", "\tpaintedWordsEnd = 1.715,\n", "",
+_m("Leather", "\tpaintedWordsEnd = 1.73,\n", "",
    "the hunter's painting does not hang for the words", "leather writes a name with a surname whole")
 _m("Leather", "\t\tif ns.Looks.Painted.On(self) then fit.least[kit.name] = math.max(7, math.floor(p.fontSize * 0.8 + 0.5)) end\n", "",
    "the hunter's serif stops shrinking at its own size", "leather writes a name with a surname whole")
-_m("Leather", "\t\tif capped and self.pawRoom and self.countTextW + 4 <= self.pawRoom then\n", "\t\tif false then\n",
-   "the hunter's count lies on the ends of the words", "leather keeps its count on the paw print")
-_m("Leather", " and self.countMode ~= \"paw\"\n", "\n",
-   "the paw print smokes through the count", "leather keeps its count on the paw print")
+_m("Leather", "self.ringInset, self.baseInset, self.chipRight = inset, inset, inset\n", "self.ringInset, self.baseInset, self.chipRight = inset, inset, 0\n",
+   "the hunter's count lies on the keycap", "leather keeps its count in the well")
+_m("Leather", "cx, up = g.right - PAINT.headX * u, true\n", "cx, up = g.right - PAINT.headX * u, self.countMode == nil\n",
+   "the arrowhead goes cold beside the count", "leather keeps its count in the well")
 # The plus is Prompt's, for every look (Prompt/Paint.lua).
 mutate("Prompt/Paint.lua", "\tR.countText:SetText(showCount and \"+\" .. extra or \"\")\n",
        "\tR.countText:SetText(showCount and tostring(extra) or \"\")\n",
-       T + "the hunter's count is a bare number", expect=T + "leather keeps its count on the paw print", script=S)
+       T + "the hunter's count is a bare number", expect=T + "leather keeps its count in the well", script=S)
 _m("Leather", "\tif out then\n\t\tlocal ink = kit.ink\n", "\tif false then\n\t\tlocal ink = kit.ink\n",
    "the hunter's verdicts are all in the reason's cream", "leather writes each verdict")
 _m("Leather", "\tself.keyText:SetAlpha((on and not ns.Looks.Painted.On(self)) and TEXT_COMBAT or 1)\n",

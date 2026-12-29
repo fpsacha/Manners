@@ -862,6 +862,7 @@ function Warchief:Apply(p, above)
 	local bannerY0 = plateIn - bannerH * BANNER_UP
 	Box(self.banner, art, bannerX1 - bannerW, bannerY0, bannerX1, bannerY0 + bannerH)
 	-- Under a painted frame the banner is the painting's own (PaintedPlace).
+	self.showWheel = nil
 	self.bannerOK = W - textX >= bannerW + 40 and not ns.Looks.Painted.On(self)
 	self.bannerRoom = self.bannerOK and math.ceil(W - (bannerX1 - bannerW) - bannerW * BANNER_CLEAR) or 6
 	self.chipInset = self.bannerRoom + 3
@@ -1196,6 +1197,8 @@ end
 -- iron frame round the socket reaches against the socket's own half-width.
 local P_WELL_TOP, P_WELL_MID, P_WELL_BOT, P_RIM = 0.182, 0.503, 0.825, 0.045
 local P_FRAME = 1.72
+-- And how far right of the hole's middle, and under it, the count hangs on it.
+local P_COUNT = 1.05
 -- The painted wheel's hole is round: the reason's ring and the icon's mask with it.
 local P_RING, P_RING_AT = ART .. "RingRd", 0.76
 local P_MASK = "Interface\\AddOns\\Manners\\Textures\\Painted\\Mask"
@@ -1238,6 +1241,7 @@ function Warchief:PaintedPlace(g, p, above)
 	-- The banner is the painting's own, and stands still: none of this look's
 	-- film over it (Apply's bannerOK said so), and no spikes.
 	self.spikesOK = false
+	self.showWheel = showIcon
 	-- The iron's edges, for the list's sheet and what lies on the rims.
 	self.plateIn, self.plateX, self.ph, self.su = top + 2, cx, unit, unit / DESIGN_H
 	-- The crest, lit only, in the well between the words' start and the
@@ -1284,7 +1288,7 @@ function Warchief:PaintedPlace(g, p, above)
 	self.chipInset = math.ceil(self.W - keyL) + 3
 	-- With no keycap on it (no key bound, no room for one, a verdict) the place is
 	-- the words', and the count's tag stands there.
-	self.lineFloor, self.chipRight, self.chipDy = math.ceil(self.W - keyR) + 3, math.ceil(self.W - keyR), self.H / 2 - g.keyY
+	self.lineFloor, self.chipRight, self.chipDy = math.ceil(self.W - keyR), math.ceil(self.W - keyR), self.H / 2 - g.keyY
 	self.keyBox:ClearAllPoints()
 	self.keyBox:SetPoint("CENTER", art, "TOPLEFT", g.keyX, -g.keyY)
 	self.keyBox:SetSize(g.keyW, g.keyH)
@@ -1546,6 +1550,11 @@ function Warchief:Chip(on)
 		elseif self:NameFits(kit.fit.chipRoom or 0) then
 			mode = "chip"
 		end
+		-- No room beside the words: on the painted wheel, at its lower right.
+		if not mode and self.showWheel then
+			local g = self.paintedArt.g
+			if g.socketX + P_COUNT * g.socketR + self.countW / 2 <= g.textX - 2 then mode = "wheel" end
+		end
 	end
 	if mode then
 		local count = kit.count
@@ -1555,6 +1564,10 @@ function Warchief:Chip(on)
 			self.chipBox:ClearAllPoints()
 			if mode == "pair" then
 				self.chipBox:SetPoint("RIGHT", self.keyBox, "LEFT", -4, 0)
+			elseif mode == "wheel" then
+				local g = self.paintedArt.g
+				local r = P_COUNT * g.socketR
+				self.chipBox:SetPoint("CENTER", kit.art, "TOPLEFT", g.socketX + r, -(g.socketY + r))
 			else
 				self.chipBox:SetPoint("RIGHT", kit.art, "RIGHT", -(self.chipRight or self.chipInset), self.chipDy or 0)
 			end
