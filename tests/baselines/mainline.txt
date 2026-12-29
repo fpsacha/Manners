@@ -1230,7 +1230,7 @@ thankwhisper: whispered with People who buff me off: 0 whispers went with People
 thankwhisper: with the /thank on too, both go: 0 emotes were made
 thankwhisper: with the /thank on too, both go: 0 whispers went
 ## theme-picker.lua
-theme-picker: a class with no buff for others wears its own learned buff, else the question mark (an aspect): SKIPPED -- the gallery is not on the Look page
+theme-picker: a class with no buff for others wears its own learned buff, else the question mark: SKIPPED -- the aspect is not known
 theme-picker: the icon is the player's own buff, cropped as the prompt crops it: SKIPPED -- the priest has 1 castable buffs
 ## third-ach-rules.lua
 third-ach-rules: a week asks for nothing switched off or not learned, while there are three others: a PRIEST of level 1 is asked for asked in week 10

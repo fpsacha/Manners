@@ -873,10 +873,12 @@ function Arcane:PaintedPlace(g, p, above)
 	self.shineFrame:SetSize(band, math.max(4, ry1 - ry0))
 	self.shineAnim.move:SetOffset(math.max(0, rx1 - band - from), 0)
 
-	-- The two lines centred on the well.
-	local dy = H / 2 - g.textY
+	-- The two lines centred on what the clock leaves of the well: the tails of the lower
+	-- one's letters stood on its gold line.
+	local foot = drainY - 1
+	local dy = H / 2 - (g.wellTop + foot) / 2
 	-- Closer together than on the earlier art's higher glass.
-	local near = math.min(1, (g.wellBottom - g.wellTop - 2) / math.max(1, self.nameY - self.subY + self.sub + p.fontSize * 0.5))
+	local near = math.min(1, (foot - g.wellTop) / math.max(1, self.nameY - self.subY + self.sub + p.fontSize * 0.5))
 	local middle = (self.nameY + self.subY) / 2
 	self.nameY, self.subY = middle + (self.nameY - middle) * near, middle + (self.subY - middle) * near
 	self.nameY, self.subY, self.lineDY = self.nameY + dy, self.subY + dy, dy

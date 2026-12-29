@@ -810,9 +810,7 @@ menu-icons: a switch naming your spell wears its icon, one naming none wears not
 ## menu.lua
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a paladin's switches are not placed
 menu: each buff has a row of its own, with that buff's own switch under it: SKIPPED -- a priest's switches are not placed
-menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 113 controls
 menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: a priest's Divine Spirit is off the short list
-menu: what comes under the columns starts under the tallest, and the page scrolls to its end: SKIPPED -- who fits the window on this client
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
 ## menupass-search.lua
 menupass-search: what players typed finds their setting: SKIPPED -- no Thorns for others on this client

@@ -84,8 +84,8 @@ ns.Looks.previewIcon = {
 -- draws it round the live words, as wide as they are.
 ns.Looks.previewText = {
 	arcane = {
-		name = { l = 0.37123, t = 0.36335, r = 0.75033, b = 0.51997, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.9 } } },
-		reason = { l = 0.37123, t = 0.50573, r = 0.75033, b = 0.62621, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.9, 0.7375, 0.395, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.8 } } },
+		name = { l = 0.37123, t = 0.34649, r = 0.75033, b = 0.50312, h = "LEFT", v = "MIDDLE", size = 0.15663, color = { 1, 1, 1, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.9 } } },
+		reason = { l = 0.37123, t = 0.48042, r = 0.75033, b = 0.6009, h = "LEFT", v = "MIDDLE", size = 0.12048, color = { 0.9, 0.7375, 0.395, 1 }, shadow = { x = 0.01205, y = -0.01205, color = { 0, 0, 0, 0.8 } } },
 	},
 	archmage = {
 		name = { l = 0.3097, t = 0.36253, r = 0.83233, b = 0.5582, h = "LEFT", v = "MIDDLE", size = 0.19567, color = { 1, 1, 1, 1 }, shadow = { x = 0.01505, y = -0.01505, color = { 0.04, 0, 0.1, 0.9 } } },
@@ -331,4 +331,4 @@ ns.Looks.previewTextEarlier = {
 		reason = { l = 0.30242, t = 0.53226, r = 0.77823, b = 0.69355, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.812, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
 	},
 }
-ns.Looks.previewHash = "9f62c2ab452d9569c2a853f6dcf74cfa4221464e2ebbac2be7ebccfbca78f40a"
+ns.Looks.previewHash = "ff8726d36ebd3c2f9d35e5aabde81947f155988d5525226afccd19f19f25ee62"

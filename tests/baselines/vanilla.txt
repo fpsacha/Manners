@@ -629,7 +629,6 @@ mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue besi
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: another imbue listed before two minutes of Lesser Flame: offered nil with nil left; /manners debug says
 mage-scrolls: the list's milliseconds drive a top-up, of the scroll's imbue beside an oil: two minutes of Lesser Flame on the list, top-ups on: offered nil, nil left
 ## menu.lua
-menu: the simple view draws only the essentials, and a page with none of them leaves the sidebar: WARRIOR: the simple view draws 39 of 114 controls
 menu: what comes under the columns starts under the tallest, and the page scrolls to its end: no fold under the columns of who
 ## names-own-lines.lua
 names-own-lines: a one-word name is said whole, and the whisper guard still refuses a misread: a whisper the chat box would misread went out: /target Solo / /cast [help] Arcane Intellect / /w Solo Thanks for the buff, Solo. / /targetlasttarget

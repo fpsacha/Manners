@@ -62,7 +62,7 @@ for _, class in ipairs({ "HUNTER", "ROGUE", "SHAMAN", "WARRIOR", "MAGE" }) do
 		end
 		-- The sample is its own button, in its own name.
 		local _, why = ns.SampleBuff()
-		local own = class == "HUNTER" or class == "ROGUE" or class == "SHAMAN"
+		local own = ns.caps.hasClassBuffs ~= true and #(ns.GetClassBuffs(class) or {}) == 0
 		if own and why ~= "self" then fail(scenario, "the sample is up for " .. tostring(why)) end
 		if not UI.header.snooze:IsShown() then fail(scenario, "no Snooze in the title bar") end
 		if ns.OptionsPage.CardsOn() ~= 0 then fail(scenario, "the menu counts " .. ns.OptionsPage.CardsOn() .. " cards on") end
