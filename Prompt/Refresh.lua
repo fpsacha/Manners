@@ -53,7 +53,7 @@ local function TestEntry()
 	local anna = ns.FirstSetup and ns.FirstSetup.Placing()
 	return {
 		name = "Preview",
-		short = anna and "Anna Aim" or "|cffffd100" .. L["PREVIEW"] .. "|r",
+		short = anna and (reason == "self" and ns.plain(UnitName("player")) or "Anna Aim") or "|cffffd100" .. L["PREVIEW"] .. "|r",
 		class = "PRIEST",
 		reason = reason,
 		ask = reason == "ask" or nil,

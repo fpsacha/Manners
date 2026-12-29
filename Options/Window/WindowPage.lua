@@ -263,8 +263,9 @@ end
 -- Whether the simple view leaves an entry out: on, the page not one drawn
 -- whole, and the entry (for a composite, every control of it) not on the
 -- short list (Layout.lua, `simple`). Never the view's own lines.
-local function SimpleHides(e)
-	if e.chrome or ns.MenuView() ~= "simple" then return false end
+-- `ever`: whether it would, whichever view is on.
+local function SimpleHides(e, ever)
+	if e.chrome or not ever and ns.MenuView() ~= "simple" then return false end
 	local simple = UI.Layout().simple
 	if type(simple) ~= "table" or (simple.pages or {})[e.sec.page] then return false end
 	local keep = simple.items or {}
@@ -1701,7 +1702,7 @@ end
 local function LeavesOut(m)
 	for _, sec in ipairs(m.sections) do
 		for _, e in ipairs(sec.entries) do
-			if e.isControl and SimpleHides(e) and ShownByModel(e) then return true end
+			if e.isControl and SimpleHides(e, true) and ShownByModel(e) then return true end
 		end
 	end
 	return false
@@ -1849,10 +1850,10 @@ function UI.PaintPage(mode)
 		end
 	end
 	Flush()
-	-- Under the page, in the simple view: that it has more settings, where it has.
+	-- Under the page: the way to the rest of its settings, or back to the few, where it has more.
 	local more = MenuSections().more
 	if mode ~= "reflow" then m.leavesOut = LeavesOut(m) end
-	if m.leavesOut or ns.MenuView() ~= "simple" and UI.page == "general" then y = PaintChrome(more, y, mode) else HideSection(more) end
+	if m.leavesOut then y = PaintChrome(more, y, mode) else HideSection(more) end
 	if flat or not captioned then UI.ShowCaption(m, false) end
 	UI.SetContentHeight(y + PAD_BOTTOM)
 end

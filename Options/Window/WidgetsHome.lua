@@ -210,7 +210,7 @@ local STEPS = {
 		done = function() return ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
 	{ name = L["Say thank you"], line = L["A /thank for whoever buffs you, or a line of your own."],
-		done = function() return Prof().thankEmote == true or Prof().speech.enabled == true end,
+		done = function() return ns.db.profile.prompt.thankEmote == true or Prof().speech.enabled == true end,
 		go = function() ns.WindowUI.ShowPage("click") end, button = L["See the words"] },
 	{ name = L["Your own buffs"], line = function()
 			return Reminded() and L["Reminders are on: food, oils and flasks can join them."] or L["Be reminded when one of yours runs out."]

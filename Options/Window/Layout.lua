@@ -394,6 +394,14 @@ ns.WindowLayout = {
 	foldCaption = "advanced.advIntro",
 	-- The simple view's own controls: the switch under the search box, and
 	-- under a page it leaves something out of, the line that says so.
+	-- A page with nothing in it for this class: neither in the short list nor a card among
+	-- the extras. The search still finds it, and it says why it is empty.
+	useless = {
+		services = function()
+			local none = ns.WindowUI.Item("who.servicesNone")
+			return none ~= nil and not ns.WindowUI.Hidden(none)
+		end,
+	},
 	menu = {
 		simple = "general.simpleView",
 		more = "general.simpleMore",
@@ -649,10 +657,6 @@ ns.WindowLayout = {
 						pages = { "services", "pet", "achievements" },
 						pictures = { "Card_Services", "Card_Pets", "Card_Achievements" },
 						names = { L["Services"], L["Pets"], L["Achievements"] },
-						useless = { function()
-							local none = ns.WindowUI.Item("who.servicesNone")
-							return none ~= nil and not ns.WindowUI.Hidden(none)
-						end },
 						says = { L["Water, portals, summons."], function()
 							local cares = ns.Beast and ns.Beast.KnowsCare and ns.Beast.KnowsCare()
 							return cares and L["Feed, mend and call your pet."] or L["Moments with your companion."]

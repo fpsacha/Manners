@@ -537,7 +537,10 @@ function ns.Welcome(force, offSaid)
 
 	-- A class whose buffs reach only the party has no passer-by to offer to,
 	-- and one with nothing for anybody else has only itself.
-	if ownOnly then
+	if ownOnly and brief and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh()) then
+		-- The first setup says the rest.
+		addon:Print(L["|cffffd100Manners|r is ready. |cffffd100/manners|r opens the settings."])
+	elseif ownOnly then
 		addon:Print(L["|cffffd100Manners|r reminds you of your own buffs: when one is missing, a small prompt offers it, and a click casts it on you. Your class has none for other players."])
 	elseif othersOff then
 		-- Your spells for others all switched off, and yours still offered.

@@ -57,7 +57,7 @@ KIND.cards = {
 				-- A module's card: what its page says while a change waits for a reload.
 				card.page = (layout.pages or {})[i]
 				-- Nothing in it for this class: not drawn.
-				card.useless = (layout.useless or {})[i]
+				card.useless = card.page and ns.WindowUI.Layout().useless[card.page]
 				card.waits = card.page and Bind().Item(path .. "State", {}, row.ctx) or nil
 				row.cards[#row.cards + 1] = card
 			end

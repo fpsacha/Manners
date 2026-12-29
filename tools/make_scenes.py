@@ -26,7 +26,7 @@ SCENES = {"general": 0.7, "who": 0.5, "when": 0.8, "quiet": 0.5, "click": 0.8, "
           "services": 0.9, "pet": 0.9, "profiles": 0.9, "diagnostics": 0.7,
           # The first setup's (Options/Window/FirstSetup.lua).
           "setup-hero": 0.7, "setup-key": 0.5, "setup-where": 0.9, "setup-ready": 0.8}
-CARDS = ("friend", "party", "passer", "services", "pets", "achievements", "mirror")
+CARDS = ("friend", "party", "passer", "services", "pets", "achievements", "mirror", "ask")
 # The cards of the first setup's question about speaking.
 SETUP = ("silent", "thank", "polite", "character")
 WIDE, TALL, FILE = 1024, 512, 512

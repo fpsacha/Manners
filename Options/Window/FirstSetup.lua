@@ -195,10 +195,11 @@ local function Again() return not Quick().Pending() end
 local ALONG, ALONE = { "welcome", "who", "key", "look", "voice", "place", "ready" }, { "alone", "key", "look", "place", "ready" }
 local function Alone() return ns.OptionsPage.HasClassBuffs() ~= true end
 
+local Pressed
 local function Flow()
 	steps = {}
 	for _, key in ipairs(Alone() and ALONE or ALONG) do
-		if key == "alone" or not Alone() or ns.OptionsPage.HasPrompt() then steps[#steps + 1] = every[key] end
+		if key == "alone" or not Alone() or Pressed() then steps[#steps + 1] = every[key] end
 	end
 end
 
@@ -474,12 +475,42 @@ local VOICE = {
 	end },
 }
 
+-- Whether what is on puts a button up: a thank-you alone has nothing to press.
+function Pressed()
+	if not ns.OptionsPage.HasPrompt() then return false end
+	for _, path in ipairs({ "who.self", "general.startAsk" }) do
+		local item = ns.WindowUI.Item(path)
+		if item and not ns.WindowUI.Hidden(item) and ns.WindowBind.Value(item) == true then return true end
+	end
+	return false
+end
+
 -- For a class with no buff to give: what is left, each card a switch of its own.
 local FOR_ME = {
 	{ path = "click.thankEmote", art = "Setup_Thank", name = L["Say thank you"], says = L["A /thank for whoever buffs you."] },
 	{ path = "who.self", art = "Card_Mirror", name = L["My own buffs"], says = L["A button when one of yours is missing: food, oils, what your class has."] },
-	{ path = "general.startAsk", art = "Card_Friend", name = L["Ask for a buff"], says = L["A button that politely asks somebody near you for a buff you are missing."] },
+	{ path = "general.startAsk", art = "Card_Ask", name = L["Ask for a buff"], says = L["A button that politely asks somebody near you for a buff you are missing."] },
 }
+
+-- The cards this character has: settled as the setup opens, so none comes or goes under
+-- the pointer as another is clicked.
+local held
+local function ForMe()
+	if held then return held end
+	held = {}
+	for _, def in ipairs(FOR_ME) do
+		local item = ns.WindowUI.Item(def.path)
+		if item and not ns.WindowUI.Hidden(item) then held[#held + 1] = def held[def.path] = true end
+	end
+	return held
+end
+
+local function Does(def) return ns.WindowBind.Value(ns.WindowUI.Item(def.path)) == true end
+
+local function AnyOn()
+	for _, def in ipairs(ForMe()) do if Does(def) then return true end end
+	return false
+end
 
 Step("alone", {
 	Build = function(page)
@@ -499,7 +530,7 @@ Step("alone", {
 	Paint = function(page)
 		local shown = {}
 		for _, card in ipairs(page.cards) do
-			local there = card.item ~= nil and not ns.WindowUI.Hidden(card.item)
+			local there = card.item ~= nil and ForMe()[card.key] == true
 			card:SetShown(there)
 			if there then
 				shown[#shown + 1] = card
@@ -510,7 +541,14 @@ Step("alone", {
 		end
 		LayRow(shown, IN, 138, math.floor((WIDE - 2 * IN - 36) / 3), 18)
 	end,
-	next = function() return #steps > 1 and L["Next"] or L["Start playing"] end,
+	-- Nothing on would leave Manners with nothing to do: the button offers the first.
+	Leave = function()
+		if not AnyOn() then ns.WindowBind.Commit(ns.WindowUI.Item(FOR_ME[1].path), true) end
+	end,
+	next = function()
+		if not AnyOn() then return L["Turn on %s"]:format(FOR_ME[1].name) end
+		return #steps > 1 and L["Next"] or L["Start playing"]
+	end,
 	skip = function() return Again() and L["Keep my settings"] or L["Skip, use the usual settings"] end,
 })
 
@@ -646,9 +684,8 @@ Step("ready", {
 		local function row(i, what, value) page.rows[i]:SetText("|cffb3aa99" .. what .. "|r  " .. value) end
 		if Alone() then
 			local on = {}
-			for _, def in ipairs(FOR_ME) do
-				local item = ns.WindowUI.Item(def.path)
-				if item and not ns.WindowUI.Hidden(item) and ns.WindowBind.Value(item) == true then on[#on + 1] = def.name end
+			for _, def in ipairs(ForMe()) do
+				if Does(def) then on[#on + 1] = def.name end
 			end
 			row(1, L["Does:"], table.concat(on, ", "))
 		else
@@ -792,6 +829,14 @@ local function Build()
 	window.back = W.Button(foot, L["Back"], function() Go(at - 1) end)
 	W.ButtonLabel(window.back, L["Back"], 34)
 	window.back:SetPoint("LEFT", foot, "LEFT", IN, 0)
+	-- Whose window it is, where the first page has no room of its own to say it.
+	window.mark = foot:CreateTexture(nil, "ARTWORK")
+	window.mark:SetTexture(ns.WindowUI.ICON)
+	window.mark:SetSize(28, 28)
+	window.mark:SetPoint("LEFT", foot, "LEFT", IN, 0)
+	window.brand = Words(foot, 17, T.ink, T.display)
+	window.brand:SetPoint("LEFT", window.mark, "RIGHT", 10, 0)
+	window.brand:SetText("Manners")
 	window.next = W.Button(foot, "", Next)
 	window.next.primary = true
 	window.next:SetPoint("RIGHT", foot, "RIGHT", -IN, 0)
@@ -868,6 +913,8 @@ function FS.Paint()
 	end
 	step.Paint(step.page)
 	window.back:SetShown(at > 1)
+	window.mark:SetShown(step.key == "alone")
+	window.brand:SetShown(step.key == "alone")
 	for i, dot in ipairs(window.dots) do
 		W.Colour(dot, i == at and GOLD or (i < at and T.inkSoft or T.fieldEdge))
 		dot:SetShown(at > 1 and i <= #steps)
@@ -892,7 +939,7 @@ function FS.Open(fromStart)
 	Flow()
 	if not window then Build() end
 	if fromStart then at = 1 elseif Quick().Pending() then at = tonumber(Store().setupStep) or 1 end
-	practised, first = nil, nil
+	practised, first, held = nil, nil, nil
 	at = math.max(1, math.min(#steps, at))
 	if ns.OptionsOpen and ns.OptionsOpen() then ns.CloseOptions() end
 	Store().setupSeen = true

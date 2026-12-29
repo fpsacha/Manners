@@ -51,7 +51,8 @@ end
 function UI.SectionListed(sec)
 	local out = {}
 	for _, id in ipairs(UI.SectionPages(sec)) do
-		if UI.Layout().pages[id] and UI.PageListed(id) then out[#out + 1] = id end
+		local useless = id ~= UI.page and (UI.Layout().useless or {})[id]
+		if UI.Layout().pages[id] and UI.PageListed(id) and not (useless and useless()) then out[#out + 1] = id end
 	end
 	return out
 end

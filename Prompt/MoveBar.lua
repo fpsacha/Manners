@@ -436,7 +436,7 @@ function Mover.SetNow(frame, at)
 	if not bar then return end
 	local spec = frame and frame.mover
 	if not spec then
-		bar.coords:SetText(L["Drag it where you want it. The mouse wheel makes it bigger or smaller."])
+		bar.coords:SetText(L["Drag to move it. Mouse wheel: bigger or smaller."])
 		return
 	end
 	if at then
@@ -482,7 +482,7 @@ function Mover.PaintBar()
 		bar.done:Show()
 		return
 	end
-	bar.coords:SetWidth(mini and 240 or 430)
+	bar.coords:SetWidth(mini and 240 or 330)
 	if mini then
 		bar:SetSize(math.min(760, UIParent:GetWidth() - 30), 56)
 		bar.title:ClearAllPoints()
