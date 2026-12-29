@@ -391,8 +391,11 @@ do
 		end
 		ns.db.profile.prompt.font = ns.defaults.profile.prompt.font
 		ns.RefreshOptionsDisplay()
+		-- In its own face where the card is large enough for it (WidgetsTheme, SERIF_MIN).
 		local ribbon = cardFor(row, "ribbon")
-		if ribbon and ribbon.lines.name._font.path ~= "Fonts\\MORPHEUS.TTF" then
+		local units = ribbon and math.floor(ns.Looks.previewText.ribbon.name.size * ribbon.ground._height + 0.5) or 0
+		local want = units < 12 and "font.ttf" or "Fonts\\MORPHEUS.TTF"
+		if ribbon and ribbon.lines.name._font.path ~= want then
 			fail(scenario, "the ribbon's face did not come back with the default font")
 		end
 	end)

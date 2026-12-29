@@ -1341,9 +1341,10 @@ do
 			fail(scenario, ("SKIPPED -- %d names in the serif and %d under the floor: both are needed"):format(inSerif, inPlain))
 		end
 		-- At the window's first size Ribbon's and Letter's cards show their look's
-		-- own face, larger than the name on a card in the standard face. (Not by
+		-- own face, no more than a unit under the name on a card in the standard face. (Not
+		-- larger by
 		-- the whole fifth the looks give it: a painting that hangs its ends past
-		-- the prompt has its picture drawn a little smaller, Ribbon's now.)
+		-- the prompt has its picture drawn a little smaller, both of theirs now.)
 		row:Layout(612)
 		local glass = cardFor(row, "glass")
 		local standard = glass and select(2, glass.lines.name:GetFont())
@@ -1351,7 +1352,7 @@ do
 			local card = cardFor(row, key)
 			local path, size = card.lines.name:GetFont()
 			if path ~= SERIF then fail(scenario, key .. "'s card is not in its look's serif at the window's first size") end
-			if type(standard) == "number" and size <= standard then
+			if type(standard) == "number" and size < standard - 1 then
 				fail(scenario, ("%s's serif name is %s units at the window's first size, beside %s in the standard face"):format(key,
 					tostring(size), tostring(standard)))
 			end
@@ -1419,10 +1420,15 @@ do
 	-- its view out the same way); less half a unit the picture may cut. The fire
 	-- on Ebon's skull stands over its painting.
 	local OVER = { ebon = 15 }
+	-- Warchief's wheel and the Hunter's wreath are taller than a card can show with its
+	-- words still readable (FRAME_MOST): the points of the spikes, and of the antlers and
+	-- feathers, may be cut by this much and no more.
+	local CUT = { warchief = 11.5, leather = 4.5 }
 	local function paintedRoom(look, key)
 		local g = look and look.paintedArt and look.paintedArt.on and look.paintedArt.g
 		if not g then return nil end
-		return { above = math.max(OVER[key] or 0, -g.y0 - 0.5), below = math.max(0, g.y1 - g.H - 0.5),
+		local cut = CUT[key] or 0
+		return { above = math.max(OVER[key] or 0, -g.y0 - 0.5 - cut), below = math.max(0, g.y1 - g.H - 0.5 - cut),
 			left = math.max(0, -g.left - 0.5), right = math.max(0, g.right - g.W - 0.5) }
 	end
 	Mock.reset()
