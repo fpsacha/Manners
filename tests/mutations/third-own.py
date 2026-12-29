@@ -21,8 +21,8 @@ mutate("Core.lua",
 # ------------------------------------------------ the first login
 SHORT = "third-own: the first login says two lines while the window it opened is over the prompt"
 mutate("Commands.lua",
-       "\tlocal brief = not force and addon.db.profile.enabled and ns.OptionsOpen and ns.OptionsOpen()\n",
-       "\tlocal brief = false\n",
+       "\tlocal brief = not force and addon.db.profile.enabled and (ns.OptionsOpen and ns.OptionsOpen()\n",
+       "\tlocal brief = false and (ns.OptionsOpen and ns.OptionsOpen()\n",
        "third-own: the whole tour is said under the open window",
        expect=SHORT, script=S)
 mutate("Core.lua",

@@ -209,7 +209,7 @@ do
 		Mock.closeColour(true)
 		if UI.PeekTarget() ~= 1 then fail(scenario, "shutting the picker left the window faded") end
 
-		-- Resting on Show the prompt (Home's) while a preview runs, and the preview
+		-- Resting on Show a sample (Home's) while a preview runs, and the preview
 		-- ended by something else (/manners test, a fight): no peek without one.
 		ns.OpenOptions("general")
 		local preview = UI.RowFor("general.previewStart").button

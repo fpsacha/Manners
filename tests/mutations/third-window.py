@@ -246,7 +246,7 @@ mutate(STAGE,
        expect=NOTE, script=S)
 ANSWER = P + "a question's button says what it does, and the other says Cancel"
 mutate("Options/Window/Bind.lua",
-       "\tend, answers and answers[item.path])\n",
+       "\tend, yes, no)\n",
        "\tend)\n",
        "third-window: every question is answered Yes",
        expect=ANSWER, script=S)
@@ -286,15 +286,10 @@ mutate(ENTRY,
        "\t\t\tline.text:SetText(v[2])\n",
        "third-window: the never-offer list draws empty boxes",
        expect=CYRILLIC, script=S)
-mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\tW.SetName(row.who, s.who or \"\")\n",
-       "\t\t\trow.who:SetText(s.who or \"\")\n",
+mutate("Options/Window/WidgetsTheme.lua",
+       "\tif lib and lib.FaceFor then path = lib.FaceFor(path, text) end\n",
+       "",
        "third-window: Home's card draws empty boxes for the name",
-       expect=CYRILLIC, script=S)
-mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\tW.SetName(row.why, s.why or \"\")\n",
-       "\t\t\trow.why:SetText(s.why or \"\")\n",
-       "third-window: Home's card draws empty boxes for the reason",
        expect=CYRILLIC, script=S)
 mutate(WIDGETS,
        "\t\tW.SetName(row.text, W.Trim(W.Name(row)))\n",

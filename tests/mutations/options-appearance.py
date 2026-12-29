@@ -15,7 +15,7 @@ mutate("Options/Look.lua",
        "\t\t\t\t\tlocal out = {}\n"
        "\t\t\t\t\tfor _, preset in ipairs(ns.POSITION_PRESETS) do\n"
        "\t\t\t\t\t\tout[preset.key] = preset.key == \"bars\"\n"
-       "\t\t\t\t\t\t\tand L[\"Above the action bars (default)\"] or preset.name\n",
+       "\t\t\t\t\t\t\tand L[\"Below my character (default)\"] or preset.name\n",
        "\t\t\t\t-- so it can be shown but never picked.\n"
        "\t\t\t\tvalues = function()\n"
        "\t\t\t\t\tlocal out = {}\n"
@@ -31,7 +31,7 @@ mutate("Options/Look.lua",
        "\t\t\t\t\tlocal out = {}\n"
        "\t\t\t\t\tfor _, preset in ipairs(ns.POSITION_PRESETS) do\n"
        "\t\t\t\t\t\tout[preset.key] = preset.key == \"bars\"\n"
-       "\t\t\t\t\t\t\tand L[\"Above the action bars (default)\"] or preset.name\n"
+       "\t\t\t\t\t\t\tand L[\"Below my character (default)\"] or preset.name\n"
        "\t\t\t\t\tend\n"
        "\t\t\t\t\tif not ns.CurrentPositionPreset() then out.custom = L[\"Where I dragged it\"] end\n",
        "\t\t\t\t-- so it can be shown but never picked.\n"
@@ -39,7 +39,7 @@ mutate("Options/Look.lua",
        "\t\t\t\t\tlocal out = {}\n"
        "\t\t\t\t\tfor _, preset in ipairs(ns.POSITION_PRESETS) do\n"
        "\t\t\t\t\t\tout[preset.key] = preset.key == \"bars\"\n"
-       "\t\t\t\t\t\t\tand L[\"Above the action bars (default)\"] or preset.name\n"
+       "\t\t\t\t\t\t\tand L[\"Below my character (default)\"] or preset.name\n"
        "\t\t\t\t\tend\n"
        "\t\t\t\t\tout.custom = L[\"Where I dragged it\"]\n",
        "look: Where I dragged it always offered",
@@ -162,7 +162,7 @@ mutate("Options/Look.lua",
 
 # Where it sits silent about how to put the prompt back.
 mutate("Options/Look.lua",
-       "\t\t\t\tdesc = L[\"Pick Above the action bars to put it back where it started.\"]\n"
+       "\t\t\t\tdesc = L[\"Pick Below my character to put it back where it started.\"]\n"
        "\t\t\t\t\t.. \" \" .. L[\"Dragging",
        "\t\t\t\tdesc = L[\"Dragging",
        "look: no way back named",

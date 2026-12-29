@@ -819,8 +819,8 @@ _m(LEATHER,
    expect=S_EMBER)
 
 _m(LEATHER,
-   "\tself.owed = true\n\tif isNew then\n",
-   "\tif isNew then\n",
+   "\tself.owed = true\n",
+   "",
    "somebody owed never told to the brand",
    expect=S_EMBER)
 

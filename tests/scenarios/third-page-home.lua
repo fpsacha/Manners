@@ -152,20 +152,20 @@ do
 end
 
 do
-	local scenario = P .. "one gold button at a time: Use these while Quick setup asks, never Hide preview or Why is it empty?"
+	local scenario = P .. "one gold button at a time: Use these while Quick setup asks, never Hide the sample or Why is it empty?"
 	with(scenario, { asking = true, people = { nameplate1 = { "Anna", "Aim" } } }, function(ns, UI)
 		local L = ns.L
 		local function gold(path) return UI.RowFor(path).button.primary == true end
 		ns.Prompt:ToggleTest(true)
 		ns.RefreshOptionsDisplay()
-		if text(UI.RowFor("general.previewStart").button.label) ~= L["Hide preview"] then
+		if text(UI.RowFor("general.previewStart").button.label) ~= L["Hide the sample"] then
 			fail(scenario, "SKIPPED -- no preview is up")
 		end
 		if not gold("general.firstDone") then fail(scenario, "asking, Use these is plain") end
 		if gold("general.previewStart") then fail(scenario, "asking, the button that puts the preview away is gold") end
 		ns.QuickSetup.FinishFirstRun(false)
 		ns.RefreshOptionsDisplay()
-		if gold("general.previewStart") then fail(scenario, "Hide preview is gold") end
+		if gold("general.previewStart") then fail(scenario, "Hide the sample is gold") end
 		ns.Prompt:ExitTest()
 		-- Nobody on it: a look at why is no more than that.
 		if not empty(ns) then fail(scenario, "SKIPPED -- the prompt would not empty") return end
@@ -293,12 +293,16 @@ do
 		ns.RefreshOptionsDisplay()
 		local row = UI.RowFor("general.promptNow")
 		if ns.Setup.Key() then fail(scenario, "SKIPPED -- a key is set") return end
-		if row.chip:IsShown() then fail(scenario, "with no key the card shows a key: " .. tostring(text(row.keyText))) end
-		local wide = row.who:GetWidth()
+		local lines, key = row.box.lines, row.box.bar.keycap
+		if key:IsShown() then fail(scenario, "with no key the card shows a key") end
+		local function ends() return lines.name.points[2][4] end
+		local wide = ends()
 		ns.Setup.SetKey("F")
 		ns.RefreshOptionsDisplay()
-		if not row.chip:IsShown() or text(row.keyText) ~= "F" then fail(scenario, "with a key set the card does not show it") end
-		if row.who:GetWidth() >= wide then fail(scenario, "the name has no more room without the key than with it") end
+		ns.db.profile.prompt.keycap = "show"
+		ns.RefreshOptionsDisplay()
+		if not key:IsShown() then fail(scenario, "with a key set the card does not show it") end
+		if ends() >= wide then fail(scenario, "the name has no more room without the key than with it") end
 		ns.Setup.SetKey(nil)
 	end)
 end

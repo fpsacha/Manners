@@ -660,7 +660,8 @@ do
 			fail(scenario, "a key was changed in combat")
 		end
 		setup.SetKey("")
-		if setup.Key() ~= nil or Mock.bindings.G ~= nil then
+		-- And G does again what it did before Manners took it.
+		if setup.Key() ~= nil or Mock.bindings.G ~= "JUMP" then
 			fail(scenario, "clearing the key left one bound")
 		end
 		noErrors(scenario, ns)

@@ -26,8 +26,14 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **The options window made over (28 December, on master, not released):** a rail of seven icons, a short list that says how
   each page is set, painted cards on People and Extras, a scene a page, search and Simple view in the title bar
   (`WindowRail.lua`, `WidgetsCards.lua`, `tools/make_scenes.py`; the owner judged each round of pictures). The candidate
-  paintings, and those for five looks to redo (Warchief, Letter, Ribbon, Leather, Arcane), are on the local branch
+  paintings are on the local branch
   `looks44` in `art/ideas/`: 124 MB, never to be merged or pushed.
+- **Held (29 December, his word):** nothing goes out to players until he says so, the nightly release included. Merging
+  and copying to his game folder are fine.
+- **Five looks painted again (29 December):** Warchief, Letter, Ribbon, Hunter, Arcane; not released.
+- **The guided first setup (29 December, his ask):** `Options/Window/FirstSetup.lua`, judged by two test players over five
+  rounds (4 and 5.5 out of 10 at first, 9.3 and 9.4 at the last). A new install meets it, nobody with settings does. Home's
+  card draws the prompt as worn, and *Next steps* follows the setup. The two place names were swapped, the places were not.
 - **Players' reports (28 December):** the cards that strip an enemy's buff say so and lead to the cure for friends (a priest
   on Discord); Gift of the Wild is sent to *Use group buffs* (issue 161); a thank to somebody unseen waits for your target
   to go (issues 157 and 159, a part of them); Player frame, a painted look (issue 160: two bars for the lines, a level badge for the count); a blessing one paladin did not

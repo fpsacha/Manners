@@ -53,10 +53,10 @@ function FS.Fresh()
 	return true
 end
 
--- Whether it was begun, or would begin, and is still to finish: /manners goes on with it.
+-- Whether it was begun and is still to finish: /manners goes on with it.
 function FS.Waiting()
 	if not (Quick() and Quick().Pending()) then return false end
-	return FS.Fresh() or (Store() ~= nil and Store().setupStep ~= nil)
+	return Store() ~= nil and Store().setupStep ~= nil
 end
 
 ---------------------------------------------------------------------------
@@ -149,7 +149,10 @@ local function LayRow(cards, x, y, w, gap)
 		card.line:SetWidth(w - 28)
 		h = math.max(h, math.floor(tall * 0.80) + math.ceil(W.TextHeight(card.name)) + 5 + math.ceil(W.TextHeight(card.line)) + 16)
 	end
-	for i, card in ipairs(cards) do LayPick(card, x + (i - 1) * (w + gap), y, w, math.max(h, tall)) end
+	h = math.max(h, tall)
+	-- A third of what is left under them goes over them.
+	y = y + math.max(0, math.floor((HIGH - FOOT - y - h) / 3))
+	for i, card in ipairs(cards) do LayPick(card, x + (i - 1) * (w + gap), y, w, h) end
 end
 
 -- Where a scene stands on a step: at the right, over the whole height or a part of it.
@@ -737,6 +740,9 @@ Step("ready", {
 
 local at = 1
 
+-- The step it is on and its page, for the tests.
+function FS.At() return steps[at] and steps[at].key, steps[at] and steps[at].page end
+
 function FS.Practise()
 	if practised or not (window and window:IsShown() and steps[at].key == "ready") then return false end
 	practised = true
@@ -882,6 +888,8 @@ end
 
 -- The button put up on the screen for the place step, taken down with it.
 function FS.EndPreview()
+	-- Only its own: one asked for with /manners test is left.
+	if not FS.previewing then return end
 	FS.previewing = nil
 	if ns.Prompt and ns.Prompt:InTest() then ns.Prompt:ExitTest(nil, true) ns.Prompt:Refresh() end
 end

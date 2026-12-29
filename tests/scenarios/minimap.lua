@@ -243,7 +243,7 @@ do
 				end
 				local enable = child(menu, "^Manners is on$")
 				local snooze = child(menu, "^Snooze$")
-				local preview = child(menu, "^Show the prompt")
+				local preview = child(menu, "^Show a sample")
 				local favours = child(menu, "^Favour ledger$")
 				local ledger = favours and child(favours, "^Open the ledger$")
 				local window = child(menu, "^Chat and minimap$")
@@ -272,7 +272,7 @@ do
 				end
 				shape = table.concat(shape, " / ")
 				local want = "Manners / Manners is on / Snooze / | / Who's next / Ask for my missing buffs now / Favour ledger / | / "
-					.. "Show the prompt / Prompt / Chat and minimap / Profiles / | / Report a bug / Mark this moment / Options"
+					.. "Show a sample / Prompt / Chat and minimap / Profiles / | / Report a bug / Mark this moment / Options"
 				if shape ~= want then
 					fail(scenario, "the menu is not grouped as it should be: " .. shape)
 				end
@@ -506,7 +506,7 @@ do
 				local held = {
 					["Locked"] = prompt and child(prompt, "^Locked"),
 					["Reset position"] = prompt and child(prompt, "^Reset position"),
-					["Show the prompt"] = child(menu, "^Show the prompt"),
+					["Show a sample"] = child(menu, "^Show a sample"),
 					["the Healer profile"] = child(child(menu, "^Profiles$"), "^Healer"),
 				}
 				for name, entry in pairs(held) do

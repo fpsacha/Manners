@@ -5524,7 +5524,7 @@ if ns then
 
 		local test = findOption(ns.optionsTable, "previewStart")
 		local label = test and (type(test.name) == "function" and test.name() or test.name)
-		if label ~= "Hide preview" then
+		if label ~= "Hide the sample" then
 			fail(scenario, "the button still reads " .. tostring(label)
 				.. " while a preview is running, so you press it to find out which it does")
 		end
@@ -16256,7 +16256,7 @@ Mock.reset()
 -- ------------------------------------------------------------------ 245
 -- /manners test and /manners welcome redraw the Preview button.
 --
--- The options page's button reads "Show the prompt" or "Hide preview" from
+-- The options page's button reads "Show a sample" or "Hide the sample" from
 -- whether one is running, and the page only asks while it is drawing. The
 -- slash commands that start and stop one never asked it to draw, so with the
 -- window open the button went on offering a preview over a running one -- and
@@ -16283,7 +16283,7 @@ if ns then
 		end
 		Mock.optionsOpen = true
 		local function check(what)
-			local want = ns.Prompt:InTest() and "Hide preview" or "Show the prompt"
+			local want = ns.Prompt:InTest() and "Hide the sample" or "Show a sample"
 			if drawn ~= want then
 				fail(scenario, ("after %s the open page's button reads %q with the preview %s")
 					:format(what, drawn, ns.Prompt:InTest() and "running" or "stopped"))

@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Highlights
+- **A guided first setup.** A new player is asked one thing at a time: who to buff, which key, a look, what to say, where the button stands. It ends on a press to practise. Rogues, hunters and others with no buff to give have a page of their own.
+- Anybody else can take it with *Run the guided setup*, under *Help*. It shows what you have set and changes only what you pick.
 - **A new options window.** Six big icons and *Help* at the left, a short list beside them, and a painted scene on most pages that shows what the page is for.
 - **People** opens on three painted cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
 - **Extras** puts *Services*, *Pets* and *Achievements* on one page, a card and a switch each.
@@ -11,6 +13,10 @@
 - **Five looks painted again:** *Warrior* (an iron wheel of short thorns and tusks, an axe blade at its end), *Letter* (a great wax seal, vellum in walnut and gold, a pen nib), *Ribbon* (a gold laurel with rubies on crimson velvet), *Hunter* (antlers, saddle leather, a bronze arrowhead) and *Arcane* (Dalaran's silver and violet, crystals in a claw). *Earlier art* still has the old drawings.
 
 ### Options
+- *Home* shows your prompt as you wear it. After the setup it lists what is left to try, each with a tick once it is on.
+- A key the game already uses is asked about before Manners takes it, and does its old job again when Manners lets it go.
+- *Move*: a shorter bar with one way out, *Done*. The names of two places, *Below my character* and *Above the action bars*, were the wrong way round; nothing has moved.
+- A service (water, portals, healthstones) turned on also turns on *People who ask me in chat*.
 - The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear.
 - The search box, *Simple view* and *Snooze* are in the title bar, on every page.
 - *Fight* and *Myself* have their on and off switch at the top of the list. A module that is off is grey, and its page has *Reload now* and *Cancel change*.

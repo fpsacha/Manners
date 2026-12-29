@@ -171,8 +171,8 @@ mutate("Options/Start.lua",
 # --- step 3 ---
 
 mutate("Options/Start.lua",
-       "\t\t\t\t\treturn ns.Prompt:InTest() and L[\"Hide preview\"] or L[\"Show the prompt\"]\n",
-       "\t\t\t\t\treturn L[\"Show the prompt\"]\n",
+       "\t\t\t\t\treturn ns.Prompt:InTest() and L[\"Hide the sample\"] or L[\"Show a sample\"]\n",
+       "\t\t\t\t\treturn L[\"Show a sample\"]\n",
        "start here: preview button never says stop",
        expect="with a preview up, the button reads", script=S)
 

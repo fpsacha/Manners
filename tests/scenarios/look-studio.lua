@@ -301,7 +301,7 @@ do
 end
 
 do
-	local scenario = P .. "Show the prompt and Move are the window's own buttons, by Home's own names"
+	local scenario = P .. "Show a sample and Move are the window's own buttons, by Home's own names"
 	with(scenario, "MAGE", function(ns, UI, stage)
 		local began = 0
 		local move = ns.PromptMove
@@ -309,7 +309,7 @@ do
 		move.Begin = function() began = began + 1 end
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
-		if text(stage.show.label) ~= ns.L["Show the prompt"] or text(stage.move.label) ~= ns.L["Move"] then fail(scenario, "the button reads " .. text(stage.show.label)) end
+		if text(stage.show.label) ~= ns.L["Show a sample"] or text(stage.move.label) ~= ns.L["Move"] then fail(scenario, "the button reads " .. text(stage.show.label)) end
 		-- Both at the right, under the well: Move ends where the well does.
 		local _, wellRight = FT.span(stage.well, "x")
 		local showLeft, showRight = FT.span(stage.show, "x")
@@ -317,19 +317,19 @@ do
 		if not (wellRight and moveRight and math.abs(moveRight - wellRight) < 1) then
 			fail(scenario, ("Move ends at %s, the well at %s"):format(tostring(moveRight), tostring(wellRight)))
 		end
-		if not (showRight and moveLeft and showRight < moveLeft and showLeft) then fail(scenario, "Show the prompt is not left of Move") end
+		if not (showRight and moveLeft and showRight < moveLeft and showLeft) then fail(scenario, "Show a sample is not left of Move") end
 		click(stage.show)
-		if not ns.Prompt:InTest() then fail(scenario, "Show the prompt did not show the prompt") end
-		if text(stage.show.label) ~= ns.L["Hide preview"] then fail(scenario, "the button then reads " .. text(stage.show.label)) end
+		if not ns.Prompt:InTest() then fail(scenario, "Show a sample did not show the prompt") end
+		if text(stage.show.label) ~= ns.L["Hide the sample"] then fail(scenario, "the button then reads " .. text(stage.show.label)) end
 		click(stage.show)
-		if ns.Prompt:InTest() then fail(scenario, "Hide preview left the prompt up") end
+		if ns.Prompt:InTest() then fail(scenario, "Hide the sample left the prompt up") end
 		click(stage.move)
 		if began ~= 1 then fail(scenario, "Move began the move mode " .. began .. " times") end
 		-- In a fight: nothing to show or move, and a click does nothing.
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
 		if stage.move:IsEnabled() then fail(scenario, "Move is live in a fight") end
-		if stage.show:IsEnabled() then fail(scenario, "Show the prompt is live in a fight") end
+		if stage.show:IsEnabled() then fail(scenario, "Show a sample is live in a fight") end
 		Mock.inCombat = false
 		move.Begin = was
 	end)

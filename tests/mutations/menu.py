@@ -255,7 +255,7 @@ mutate("Options/Shared.lua",
        expect="unticking left the view at simple", script=S)
 
 mutate(PAGE,
-       "\tif e.chrome or ns.MenuView() ~= \"simple\" then return false end\n",
+       "\tif e.chrome or not ever and ns.MenuView() ~= \"simple\" then return false end\n",
        "\tif true then return false end\n",
        "menu: the simple view draws everything",
        expect="menu: the simple view draws only the essentials", script=S)
@@ -390,20 +390,9 @@ mutate("Commands.lua",
        "menu: /manners debug silent about the key and its reminder",
        expect="/manners debug does not say why the reminder keeps quiet", script=S)
 
-mutate(WIDGETS,
-       "\tTextColour(row.text, layout.hint and T.hint or (up > 0 and T.ink or T.inkSoft))\n",
-       "\tTextColour(row.text, up > 0 and T.ink or T.inkSoft)\n",
-       "menu: the simple view's line as loud as the settings over it",
-       expect="menu: the simple view's line under the page is a quiet note in no box", script=S)
+mutate("Options/Start.lua",
+       "ns.SetMenuView(ns.MenuView() == \"simple\" and \"full\" or \"simple\")",
+       "ns.SetMenuView(\"full\")",
+       "menu: Show fewer settings shows no fewer",
+       expect="menu: the button under the page shows the rest of its settings, and the few again", script=S)
 
-mutate("Options/Window/Layout.lua",
-       "\t\t[\"general.simpleMore\"] = { hint = true },\n",
-       "",
-       "menu: the simple view's line is no hint",
-       expect="menu: the simple view's line under the page is a quiet note in no box", script=S)
-
-mutate(PAGE,
-       "{ { slots.more } }",
-       "{ { slots.more, block = true } }",
-       "menu: the simple view's line in a box of its own",
-       expect="menu: the simple view's line under the page is a quiet note in no box", script=S)

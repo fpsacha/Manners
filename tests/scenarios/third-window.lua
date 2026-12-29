@@ -731,20 +731,20 @@ do
 			if face(cyr.text) ~= FRIZ_CYR then fail(scenario, "the never-offer list draws it in " .. tostring(face(cyr.text))) end
 			if face(latin.text) ~= FRIZ then fail(scenario, "a Latin name in the list is drawn in " .. tostring(face(latin.text))) end
 		end
-		-- Home's card, and a page's line that names somebody.
+		-- Home's card, in the font the prompt is set in, and a page's line that names somebody.
+		LibStub("LibSharedMedia-3.0"):Register("font", "Friz", FRIZ)
+		ns.db.profile.prompt.font = "Friz"
 		local real = Page.PromptNow
 		local who = ANNA
 		Page.PromptNow = function()
-			return { kind = "preview", who = who, why = who .. " buffed you", spell = "Arcane Intellect", icon = 1 }
+			return { kind = "entry", entry = { name = who, short = who, reason = "owed" }, why = who .. " buffed you" }
 		end
 		local now = Page.RightNow
 		Page.RightNow = function() return "Right now: " .. who end
 		ns.OpenOptions("general")
 		local card = UI.RowFor("general.promptNow")
 		card:Refresh()
-		for _, part in ipairs({ "who", "why" }) do
-			if face(card[part]) ~= FRIZ_CYR then fail(scenario, "Home's card draws its " .. part .. " in " .. tostring(face(card[part]))) end
-		end
+		if face(card.box.lines.name) ~= FRIZ_CYR then fail(scenario, "Home's card draws the name in " .. tostring(face(card.box.lines.name))) end
 		local note = UI.RowFor("who.rightNowSkip")
 		note:Refresh()
 		if (note.text:GetText() or ""):find(ANNA, 1, true) and face(note.text) ~= FRIZ_CYR then
@@ -754,8 +754,9 @@ do
 		end
 		who = "Anna"
 		card:Refresh()
+		UI.Refresh()
 		note:Refresh()
-		if face(card.who) ~= FRIZ or face(note.text) ~= FRIZ then fail(scenario, "the next Latin name keeps the Cyrillic cut") end
+		if face(card.box.lines.name) ~= FRIZ or face(note.text) ~= FRIZ then fail(scenario, "the next Latin name keeps the Cyrillic cut") end
 		Page.PromptNow, Page.RightNow = real, now
 		-- A profile named so: at the top, in the sidebar, in its list, and in
 		-- what is asked before it goes.

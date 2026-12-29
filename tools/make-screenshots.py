@@ -37,7 +37,7 @@ which tests/validate.py holds this file, the backdrops and the icons to.
     manners-yourself.png           three prompts for the player's own buffs
     manners-ledger.png             the favour ledger with a day of ordinary play in it
     manners-list.png               the list under the prompt, a name lit, and what each click does
-    manners-options.png            the options window on Home, what a new player sets ringed
+    manners-options.png            the guided first setup, on its first question
     manners-actionbar.png          the Manners macro on an action bar, the prompt on a key and on a controller
     manners-languages.png          the prompt in each of the eight translations
     manners-looks-simple.png       the quiet looks
@@ -1774,10 +1774,10 @@ SELF_SHOTS = [
 
 # The options picture: what a new player sets, each by its label on Home, and
 # the words under the window.
-OPTION_RINGS = [
-    ("Who do you want to buff?", ("Pick who.", "Everyone near you, or only some.")),
-    ("Should your character talk?", ("Pick whether you speak.", "Silent until you say otherwise.")),
-    ("The prompt's key", ("Press the key you want.", "Then one press buffs whoever is shown.")),
+OPTION_WORDS = [
+    ("Pick who you buff.", "Everyone near you, or only some."),
+    ("A key and a look.", "Six looks to start with, of thirty-one."),
+    ("Say thanks, or stay silent.", "Then try the button once, for practice."),
 ]
 
 # The keys picture: the prompt on a key, the Manners macro on a bar, and on a
@@ -1926,83 +1926,28 @@ def build_keys(addon_dir, snaps):
         snaps[key] = snap
 
 
-def options_scene(addon_dir, key, cls, page, states, names):
-    """The options window as `cls` on `page` in `states`, drawn and held to
-    render_options' own checks and to the words the picture needs on it.
-    Returns the scene and the Lua it was built in, or nothing."""
-    ro.use_faces(None)
-    lua, R = options_states(addon_dir, cls)
-    try:
-        snap = rp.to_py(R["page"](page, "\n".join(states)))
-    except Exception as e:  # noqa: BLE001 - a Lua error is a window that cannot be built
-        problem("%s: the addon could not be put into this state: %s" % (key, e))
-        return None, None
-    if snap.get("failed"):
-        problem("%s: the window could not be drawn: %s" % (key, snap["failed"]))
-        return None, None
-    if snap.get("errors"):
-        problem("%s: %d guarded error(s), first %s" % (key, snap["errors"], snap.get("firstError")))
-    if snap.get("page") != page:
-        problem("%s: the window is on %s, not %s" % (key, snap.get("page"), page))
-    scene = ro.Scene(snap)
-    for finding in ro.check(scene):
-        problem("%s: (%s) %s" % (key, finding["kind"], finding["message"]))
-    texts = [ro.plain(r["text"]).strip() for r in scene.regions.values()
-             if r["kind"] == "FontString" and r.get("text") and scene.visible(r)
-             and scene.alpha(r) > 0.01]
-    expect_names(key, texts, ["Simple view"] + names)
-    if "Stop preview" in texts:
-        problem("%s: the header reads Stop preview: the window was opened for the first time" % key)
-    check_glyphs(key, texts)
-    return scene, lua
-
-
-def find_text(scene, label):
-    """The shown font string that reads `label`."""
-    for rid, r in scene.regions.items():
-        if (r["kind"] == "FontString" and r.get("text") and scene.visible(r) and scene.alpha(r) > 0.01
-                and ro.plain(r["text"]).strip() == label):
-            return rid
-    return None
-
-
 def build_options(addon_dir, snaps):
-    """Home in the Simple view, for a mage with a key bound: the page a new
-    player sees, and where on it the three things they set are."""
+    """The guided first setup on its first question, as a mage who has just
+    installed Manners meets it."""
     key = "options"
-    scene, _ = options_scene(addon_dir, key, "MAGE", "general",
-                             ["icons", "keybound", "returning", "simple", "big", "down"],
-                             ["Mage \u00b7 Default", "Home", "Quick setup", "Key and what a press does"])
-    if not scene:
+    ro.use_faces(None)
+    _, R = options_states(addon_dir, "MAGE")
+    snap = None
+    try:
+        for kind, arg in (("login", ""), ("click", "Set it up")):
+            snap = rp.to_py(R["step"](kind, arg))
+            if snap.get("failed") or snap.get("said"):
+                problem("%s: %s %s: %s" % (key, kind, arg, snap.get("failed") or snap.get("said")))
+                return
+    except Exception as e:  # noqa: BLE001 - a Lua error is a window that cannot be built
+        problem("%s: the first setup could not be drawn: %s" % (key, e))
         return
-    rings = []
-    for label, words in OPTION_RINGS:
-        rid = find_text(scene, label)
-        if rid is None:
-            problem("%s: there is no %r on the page" % (key, label))
-            continue
-        # The whole setting: its label's row, from the words to the control.
-        at = scene.geo.rect(rid)
-        row = scene.regions[rid]
-        while row and scene.geo.rect(row["id"])[2] - scene.geo.rect(row["id"])[0] < 500:
-            row = scene.regions.get(row.get("parent"))
-        wide = scene.geo.rect(row["id"])
-        middle = (at[1] + at[3]) / 2
-        rings.append((label, (at[0] - 8, middle - 19, wide[2] + 4, middle + 19), words))
-    # Every ring as wide as the widest: a key's button stands past its row.
-    reach = max([box[2] for _, box, _ in rings] or [0])
-    rings = [(label, (box[0], box[1], reach, box[3]), words) for label, box, words in rings]
-    for r in scene.regions.values():
-        file = str(r.get("file") or "")
-        if "\\icons\\" not in file.lower().replace("/", "\\") or not scene.visible(r):
-            continue
-        box, clip = scene.geo.rect(r["id"]), scene.clip_box(r)
-        if clip and (box[1] >= clip[3] or box[3] <= clip[1]):
-            continue
-        name = file.replace("/", "\\").rsplit("\\", 1)[-1]
-        if not icon_file(name):
-            problem("%s: no icon for %s in tools/icons, and it is in sight" % (key, name))
-    snaps[key] = {"scene": scene, "rings": rings}
+    scene = ro.Scene(snap)
+    texts = [ro.plain(r["text"]).strip() for r in scene.regions.values()
+             if r["kind"] == "FontString" and r.get("text") and scene.visible(r) and scene.alpha(r) > 0.01]
+    expect_names(key, texts, ["Who do you want to buff?", "People who buff me", "My group too", "Everyone near me"])
+    check_glyphs(key, texts)
+    snaps[key] = {"scene": scene}
 
 
 def reason_colours(addon_dir):
@@ -2555,56 +2500,18 @@ def picture_click(snaps):
     return board
 
 
-def ring(sheet, layer, rect, grow, over, number):
-    """A gold ring round a rectangle of the window, in screen units, and a
-    numbered badge on its corner; `over`: how far the sheet reaches past the
-    window on each side."""
-    (x0, y0), (x1, y1) = layer.at(rect[0], rect[3]), layer.at(rect[2], rect[1])
-    x0, y0, x1, y1 = x0 - grow + over, y0 - grow + over, x1 + grow + over, y1 + grow + over
-    width = 3
-
-    def outline(d, k, extra=0):
-        d.rounded_rectangle([(x0 - extra) * k, (y0 - extra) * k, (x1 + extra) * k, (y1 + extra) * k],
-                            radius=(6 + extra) * k, outline=255, width=int((width + 2 * extra) * k))
-    sheet.paint(lambda d, k: outline(d, k, 1.5), (0.0, 0.0, 0.0), 0.55)
-    sheet.paint(outline, (1.0, 0.82, 0.25))
-    r = 13
-    cx, cy = x0 - 2, y0 - 2
-
-    def disc(d, k, extra=0):
-        d.ellipse([(cx - r - extra) * k, (cy - r - extra) * k, (cx + r + extra) * k, (cy + r + extra) * k],
-                  fill=255)
-    sheet.paint(lambda d, k: disc(d, k, 2), (0.0, 0.0, 0.0), 0.55)
-    sheet.paint(disc, (1.0, 0.82, 0.25))
-
-    def digit(d, k):
-        d.text((cx * k, (cy + 0.5) * k), str(number), font=rp.get_font(17 * k, True), fill=255,
-               anchor="mm")
-    sheet.paint(digit, (0.10, 0.07, 0.02))
-
-
 def picture_options(snaps):
-    """The options window on Home in the Simple view, with the three things a
-    new player sets ringed and a line under for each."""
-    got = snaps["options"]
-    scene = got["scene"]
-    zoom = 1.0
-    layer = options_layer("options", scene, zoom)
+    """The guided first setup on its first question, and a line under for each
+    of the things it asks."""
+    scene = snaps["options"]["scene"]
+    layer = options_layer("options", scene, 1.0)
     w, h = layer.size
-    geo = scene.geo
     top = 126
     board = Board(top + h + 122, "inn", mean=0.15, words=False)
-    heading(board, "Set it up in one window", "Open it with /manners or the minimap button.")
-    x = (WIDTH - w) / 2
-    board.place(layer, x, top)
-    # Wider than the window, so a badge at its edge is drawn whole.
-    over = 20
-    sheet = Sheet(w + 2 * over, h + 2 * over)
-    for n, (label, box, _) in enumerate(got["rings"]):
-        ring(sheet, layer, box, 3, over, n + 1)
-    board.place(sheet, x - over, top - over)
+    heading(board, "Set up one question at a time", "It opens at your first login, and any time under Help.")
+    board.place(layer, (WIDTH - w) / 2, top)
     base = top + h + 26
-    for i, (_, _, (word, line)) in enumerate(got["rings"]):
+    for i, (word, line) in enumerate(OPTION_WORDS):
         x0 = 66 + i * 408
         width = 408 - 46
         board.text((x0, base + 16), str(i + 1), 28, bold=True, fill=GOLD, anchor="mm")
@@ -2736,11 +2643,11 @@ GALLERY = [
      "shift-right-click never offers them again.",
      "Click any name in the list: left-click buffs that person, right-click skips them, "
      "shift-right-click never offers them again"),
-    ("manners-options.png", "Set it up in one window",
-     "Open it with /manners or the minimap button. Shown on Home in the Simple view: pick who to buff, pick "
-     "whether your character speaks, and press the key you want. Switch Simple view off for everything.",
-     "The options window on Home in the Simple view, with three things ringed: who you want to buff, whether "
-     "your character talks, and the prompt's key"),
+    ("manners-options.png", "Set up one question at a time",
+     "A guided setup opens at your first login: who to buff, which key, a look, what your character says and "
+     "where the button stands, then a press to practise. It opens again under Help, and changes only what you pick.",
+     "The guided first setup asking who you want to buff, with three painted cards: people who buff me, my "
+     "group too, and everyone near me"),
     ("manners-actionbar.png", "On a key, a bar or a controller",
      "Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot "
      "shows the spell a press would cast, with its cooldown. A controller button bound the same way works "

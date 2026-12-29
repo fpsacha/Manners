@@ -45,8 +45,8 @@ mutate("Prompt/Paint.lua",
 
 # ------------------------------------------------ what locks it again
 mutate(BUTTON,
-       "\treturn editUnlocked and L[\"It locks when Edit Mode closes\"] or L[\"Save and close locks it\"]\n",
-       "\treturn L[\"Save and close locks it\"]\n",
+       "\treturn editUnlocked and L[\"It locks when Edit Mode closes\"] or L[\"Done keeps it here\"]\n",
+       "\treturn L[\"Done keeps it here\"]\n",
        "third-prompt: in Edit Mode the prompt names a button that is not there",
        expect="third-prompt: an unlocked prompt names what locks it, in Edit Mode too", script=S)
 

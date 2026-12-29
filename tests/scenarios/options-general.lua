@@ -134,6 +134,8 @@ local START_PAGE = {
 	"general.promptNow", "general.nextNote", "general.previewStart", "general.moveToggle",
 	-- The buffs the game refused, offered again: there while one is held.
 	"who.heldRetry",
+	-- After the first setup (tests/scenarios/first-setup.lua).
+	"general.nextSteps",
 	"general.noBuffs", "general.howItWorks",
 	-- Asking for buffs, for a class with nothing to give (tests/scenarios/ask.lua).
 	"general.startAsk",
@@ -152,7 +154,7 @@ local START_PAGE = {
 	"general.verbose", "general.loginLine", "general.keyReminder",
 	"general.chatFrame", "general.silentChat", "general.minimap",
 	-- Release notes and support: the welcome again, the way to the bug report.
-	"general.welcomeAgain", "general.reportJump",
+	"general.setupAgain", "general.welcomeAgain", "general.reportJump",
 	-- What's new, in the same fold (tests/scenarios/whatsnew.lua).
 	"general.newsHead1", "general.newsNote1", "general.newsHead2", "general.newsNote2", "general.newsHead3", "general.newsNote3", "general.newsHead4", "general.newsNote4", "general.newsHead5", "general.newsNote5", "general.newsHead6", "general.newsNote6", "general.newsHead7", "general.newsNote7", "general.newsHead8", "general.newsNote8", "general.newsHead9", "general.newsNote9", "general.newsHead10", "general.newsNote10", "general.newsHead11", "general.newsNote11", "general.newsHead12", "general.newsNote12", "general.newsHead13", "general.newsNote13", "general.newsHead14", "general.newsNote14", "general.newsHead15", "general.newsNote15", "general.newsHead16", "general.newsNote16",
 	"general.newsMore",
@@ -457,7 +459,7 @@ do
 	local ns, a = session(scenario)
 	if ns then
 		local preview = a.previewStart
-		if text(preview.name) ~= "Show the prompt" then
+		if text(preview.name) ~= "Show a sample" then
 			fail(scenario, "the preview button reads " .. text(preview.name))
 		end
 		Mock.inCombat = true
@@ -469,7 +471,7 @@ do
 		preview.func({ "previewStart" })
 		if not ns.Prompt:InTest() then
 			fail(scenario, "SKIPPED -- the preview did not start")
-		elseif text(preview.name) ~= "Hide preview" then
+		elseif text(preview.name) ~= "Hide the sample" then
 			fail(scenario, "with a preview up, the button reads " .. text(preview.name))
 		end
 		ns.Prompt:ExitTest()

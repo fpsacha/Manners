@@ -1774,7 +1774,7 @@ mutate("Core.lua",
 #     time it is any use -- and the reason the prompt could not be styled in a
 #     city at all.
 mutate("Prompt/Refresh.lua",
-       "		local styling = ns.OptionsOpen and ns.OptionsOpen()\n",
+       "		local styling = ns.OptionsOpen and ns.OptionsOpen() or ns.FirstSetup and ns.FirstSetup.Placing()\n",
        "		local styling = false\n",
        "preview dying while it is being used",
        expect="preview survives the options window being open",
@@ -3259,7 +3259,7 @@ mutate("Commands.lua",
 # the command twice then takes the picture away in the same breath as the line
 # promising it.
 mutate("Commands.lua",
-       "\t\t\tif ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end",
+       "\t\t\tif not guided and ns.Prompt and not ns.Prompt:InTest() then ns.Prompt:ToggleTest(true) end",
        "\t\t\tif ns.Prompt then ns.Prompt:ToggleTest(true) end",
        "the command undoing its own preview",
        expect="welcome can be asked for again",

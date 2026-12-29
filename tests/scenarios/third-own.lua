@@ -80,6 +80,8 @@ do
 		if not ns then return nil end
 		drive(scenario, ns)
 		ns.KeyNudge = nil
+		-- Settings made before the first setup came: the options open, as they did.
+		ns.db.global.setupSeen = true
 		Mock.frameEvent("PLAYER_ENTERING_WORLD", true, false)
 		Mock.printed = {}
 		H.withEmptyPrompt(function() Mock.runTimers(1) Mock.runTimers(1) end)

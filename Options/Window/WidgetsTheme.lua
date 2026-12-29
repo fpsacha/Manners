@@ -607,6 +607,9 @@ local function PlaceLine(card, name, spec, text)
 	end
 	local room = (spec.r - spec.l) * w
 	local size = base
+	-- A name in Cyrillic, in the font's own cut with its letters (Prompt/Text.lua).
+	local lib = ns.Prompt and ns.Prompt.lib
+	if lib and lib.FaceFor then path = lib.FaceFor(path, text) end
 	SetFace(fs, path, size, flags)
 	fs:SetText(text)
 	while size > least and W.Measure(fs) > room + 0.5 do

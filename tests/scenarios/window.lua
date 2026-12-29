@@ -375,7 +375,7 @@ do
 			end
 		end
 		ns.OpenOptions("general")
-		if UI.RowFor("general.previewStart").button:IsEnabled() then fail(scenario, "Show the prompt can be pressed in a fight") end
+		if UI.RowFor("general.previewStart").button:IsEnabled() then fail(scenario, "Show a sample can be pressed in a fight") end
 		ns.OpenOptions("appearance")
 		local function note(path) return UI.Plain(B.Text(item(ns, path), "name")) end
 		local function strip() return UI.strip.combat and UI.Plain(UI.strip.combat) or nil end
@@ -468,7 +468,7 @@ do
 		end
 		lockdown()
 		if not row.off then fail(scenario, "under lockdown the key row is not greyed out") end
-		if UI.RowFor("general.previewStart").button:IsEnabled() then fail(scenario, "under lockdown Show the prompt can still be pressed") end
+		if UI.RowFor("general.previewStart").button:IsEnabled() then fail(scenario, "under lockdown Show a sample can still be pressed") end
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
 	end)
@@ -795,7 +795,7 @@ do
 		settle(0.3)
 		if f:GetAlpha() ~= 1 then fail(scenario, "a hold whose release went missing left the window at " .. f:GetAlpha()) end
 
-		-- Resting on Show the prompt (Home's) while a preview runs.
+		-- Resting on Show a sample (Home's) while a preview runs.
 		ns.OpenOptions("general")
 		if not ns.Prompt:InTest() then ns.Prompt:ToggleTest() end
 		local preview = UI.RowFor("general.previewStart").button

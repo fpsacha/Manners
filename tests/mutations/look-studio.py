@@ -115,13 +115,13 @@ mutate(STAGE, "\tlocal shown = state.situation == \"queue\" and p.showQueue == t
 # --- the two buttons
 mutate(STAGE, "\ts.show = Chip(s, function() Press(\"general.previewStart\") end)\n",
        "\ts.show = Chip(s, function() end)\n",
-       "look-studio: Show the prompt does nothing",
-       expect=P + "Show the prompt and Move are the window's own buttons, by Home's own names", script=S)
+       "look-studio: Show a sample does nothing",
+       expect=P + "Show a sample and Move are the window's own buttons, by Home's own names", script=S)
 
 mutate(STAGE, "\ts.move:SetEnabled(moveItem ~= nil and not UI().Disabled(moveItem))\n",
        "\ts.move:SetEnabled(moveItem ~= nil)\n",
        "look-studio: Move is live in a fight",
-       expect=P + "Show the prompt and Move are the window's own buttons, by Home's own names", script=S)
+       expect=P + "Show a sample and Move are the window's own buttons, by Home's own names", script=S)
 
 # --- never the secure prompt, never the keyboard
 mutate(STAGE, "\tlocal pic = CreateFrame(\"Frame\", nil, parent)\n",

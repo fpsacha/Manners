@@ -28,8 +28,8 @@ A priest buffs you in passing. By the time you find them among a dozen nameplate
 
 ### Set up in one minute
 
-1. Type `/manners`. It opens on **Home**: answer the two questions under *Quick setup* and press *Use these*.
-2. Set a key under *Key and what a press does*, or press *Put Manners on an action bar*. A controller button works too, and so does a click on the prompt.
+1. Follow the **guided setup** that opens at your first login: who you buff, the key, a look, what your character says and where the button stands, then a press to practise. *Run the guided setup*, under **Help**, opens it again.
+2. No key to spare? *Put Manners on an action bar*, on **Home**. A controller button works too, and so does a click on the prompt.
 3. Turn on friendly nameplates, in the game's own options or with *Show friendly nameplates* on *Home* (the button is there while passers-by are offered and the nameplates are off). Manners sees passers-by mostly through them, and on WoW Forever and retail the game needs them to say which stranger buffed you.
 
 The *Simple view* shows just the essentials until you want more.

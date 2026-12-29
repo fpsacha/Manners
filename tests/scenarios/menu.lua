@@ -263,6 +263,9 @@ do
 				end
 			end
 			local total = UI.view.range + UI.view.height
+			-- The way to the few settings stands under all of it.
+			local more, moreAt = UI.MenuRow("more")
+			if more and more.frame:IsShown() then last = math.max(last, moreAt.y + moreAt.h) end
 			-- The last thing drawn, the gap under it, the padding under the page.
 			if UI.view.range == 0 then
 				-- A page that fits the window whole has no end to scroll to
@@ -695,11 +698,11 @@ do
 		end
 		-- The line under the page, naming the switch.
 		local row, note = UI.MenuRow("more")
-		local said = row and row.text and row.text:GetText() or ""
+		local said = row and row.button and row.button.label:GetText() or ""
 		if not shownRow(row) then
 			fail(scenario, "the simple view does not say more is in the full view")
-		elseif not said:find("Simple view", 1, true) then
-			fail(scenario, "the line under the page does not name the switch: " .. said)
+		elseif said ~= ns.L["Show more settings"] then
+			fail(scenario, "the button under the page says " .. said)
 		end
 		for _, sec in ipairs(UI.Model("people").sections) do
 			for _, e in ipairs(sec.entries) do
@@ -841,7 +844,8 @@ do
 			if ns.MenuView() ~= "full" then fail(scenario, class .. ": unticking left the view at " .. ns.MenuView()) end
 			ns.OpenOptions("who")
 			if controlsDrawn(UI) ~= shut.who then fail(scenario, class .. ": unticking did not bring Who to buff back") end
-			if shownRow(UI.MenuRow("more")) then fail(scenario, class .. ": the full view still says more is in the full view") end
+			local back = UI.MenuRow("more")
+			if not shownRow(back) or back.button.label:GetText() ~= ns.L["Show fewer settings"] then fail(scenario, class .. ": the full view has no way back to the few") end
 		end)
 	end
 end
@@ -1046,18 +1050,15 @@ end
 
 
 do
-	local scenario = "menu: the simple view's line under the page is a quiet note in no box"
+	local scenario = "menu: the button under the page shows the rest of its settings, and the few again"
 	with(scenario, { page = "who", newProfile = true }, function(ns, UI)
 		local row = UI.MenuRow("more")
-		if not shownRow(row) then fail(scenario, "the simple view's line is not shown") return end
-		local T = ns.WindowWidgets.Theme
-		local c = row.text and row.text._textColor
-		if not (c and math.abs(c[1] - T.hint[1]) < 0.01 and math.abs(c[2] - T.hint[2]) < 0.01 and math.abs(c[3] - T.hint[3]) < 0.01) then
-			fail(scenario, "the line is as loud as the settings over it")
-		end
-		if row.well or row.wellRule then fail(scenario, "the line stands in a box of its own") end
-		if row.frame:GetScript("OnClick") or row.frame:GetScript("OnMouseUp") then
-			fail(scenario, "the line became clickable; it stays a note")
-		end
+		if not shownRow(row) then fail(scenario, "the simple view's button is not shown") return end
+		row.button:Click("LeftButton")
+		if ns.MenuView() ~= "full" then fail(scenario, "Show more settings left the view at " .. ns.MenuView()) end
+		row = UI.MenuRow("more")
+		if not shownRow(row) then fail(scenario, "the full view has no way back") return end
+		row.button:Click("LeftButton")
+		if ns.MenuView() ~= "simple" then fail(scenario, "Show fewer settings left the view at " .. ns.MenuView()) end
 	end)
 end

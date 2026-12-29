@@ -492,7 +492,7 @@ function ns.Welcome(force, offSaid)
 
 	if nothingToGive then
 		-- The first setup says all of it, with a switch for each.
-		if not force and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh()) then return true end
+		if not force and ns.FirstSetup and ns.FirstSetup.IsOpen() then return true end
 		-- No preview and no macro for a class that can never fill the prompt.
 		addon:Print(L["|cffffd100Manners|r is installed, but this class has no buffs to cast on other players."])
 		addon:Print(L["It can still thank people who buff you (%s) and remind you of your own buffs (%s): both are pages in the options, |cffffd100/manners|r."]
@@ -533,11 +533,11 @@ function ns.Welcome(force, offSaid)
 	-- the nameplates, the key and the sample with a button each. What the
 	-- prompt is, then, and where to look for it once the window is shut.
 	local brief = not force and addon.db.profile.enabled and (ns.OptionsOpen and ns.OptionsOpen()
-		or ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh()))
+		or ns.FirstSetup and ns.FirstSetup.IsOpen())
 
 	-- A class whose buffs reach only the party has no passer-by to offer to,
 	-- and one with nothing for anybody else has only itself.
-	if ownOnly and brief and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh()) then
+	if ownOnly and brief and ns.FirstSetup and ns.FirstSetup.IsOpen() then
 		-- The first setup says the rest.
 		addon:Print(L["|cffffd100Manners|r is ready. |cffffd100/manners|r opens the settings."])
 	elseif ownOnly then
@@ -614,7 +614,7 @@ function ns.Welcome(force, offSaid)
 	end
 
 	local where = L["That is the prompt, with a pretend name on it. |cffffd100/manners welcome|r brings this back."]
-	local guided = brief and ns.FirstSetup and (ns.FirstSetup.IsOpen() or ns.FirstSetup.Fresh())
+	local guided = brief and ns.FirstSetup and ns.FirstSetup.IsOpen()
 	if queued > 0 then
 		where = L["The prompt is on screen now, with somebody real on it already. |cffffd100/manners welcome|r brings this back."]
 	else
@@ -2536,8 +2536,8 @@ function addon:HandleSlash(rawInput)
 				self:Print(L["unlocked -- drag it once this fight ends, then |cffffd100/manners lock|r. Until then a press does nothing."])
 			end
 		elseif db.enabled then
-			-- With the move's bar up, that says how it ends.
-			if not (ns.PromptMove and ns.PromptMove.Active()) then
+			-- The first setup's own drag says how it ends, on its bar.
+			if not (ns.FirstSetup and ns.FirstSetup.dragging) then
 				self:Print(L["unlocked -- drag the prompt, then |cffffd100/manners lock|r."])
 			end
 		else

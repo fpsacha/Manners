@@ -488,6 +488,11 @@ do
 		end
 		PM.Begin()
 		bar = Mover.Bar(true)
+		-- What is off waits behind one chip that counts it.
+		if chip("Achievement banner") ~= nil then fail(scenario, "what is off is listed before anybody asked") end
+		for _, p in ipairs(bar.pills) do
+			if p:IsShown() and (p.label:GetText() or ""):find("not turned on", 1, true) then p:GetScript("OnClick")(p, "LeftButton") break end
+		end
 		local off, why = chip("Achievement banner")
 		if off ~= true or why ~= "Choose Banner first." then fail(scenario, "with None chosen the banner's chip says: " .. tostring(why)) end
 		off, why = chip("Pinned goals")

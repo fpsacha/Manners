@@ -81,8 +81,8 @@ do
 		local keys = Mover.Keys()
 		local bar = Mover.Bar(true)
 		local x0, y0 = p.x, p.y
-		-- Nothing moved yet: Escape just ends the move, no question, and Save is greyed.
-		if bar.done:IsEnabled() then fail(scenario, "Save and close is lit with nothing moved") end
+		-- Nothing moved yet: Escape just ends the move, no question, and Done is the one way out.
+		if not bar.done:IsEnabled() or bar.discard:IsShown() then fail(scenario, "with nothing moved Done is not the one way out") end
 		Mover.KeyDown(keys, "ESCAPE")
 		if Mover.AskShown() or Mover.IsOpen() then fail(scenario, "Escape with nothing moved asked, or left the move up") end
 		-- Moved: Escape asks, Keep moving goes on, Close without saving puts it back.
@@ -92,8 +92,8 @@ do
 		Mover.KeyDown(keys, "RIGHT")
 		Mover.KeyDown(keys, "UP")
 		if p.x ~= -399 or p.y ~= -299 then fail(scenario, "the nudge was not made: " .. tostring(p.x)) end
-		if not bar.done:IsEnabled() then fail(scenario, "Save and close stays greyed once something moved") end
-		if (bar.discard.label:GetText() or "") == (ns.L["Close"]) then fail(scenario, "Close does not say it closes without saving") end
+		if not bar.done:IsEnabled() then fail(scenario, "Done is greyed once something moved") end
+		if not bar.discard:IsShown() or (bar.discard.label:GetText() or "") ~= ns.L["Close without saving"] then fail(scenario, "Close does not say it closes without saving") end
 		Mover.KeyDown(keys, "ESCAPE")
 		if not Mover.AskShown() then fail(scenario, "Escape did not ask Keep the new places?") end
 		if not (Mover.IsOpen(PM.host) and p.locked == false) then fail(scenario, "asking ended the move") end
@@ -382,7 +382,9 @@ do
 		h:GetScript("OnMouseDown")(h, "LeftButton")
 		if not art.name:IsShown() then fail(scenario, "the name is not shown on the picked frame") end
 		local bar, keys = Mover.Bar(true), Mover.Keys()
-		if not bar.legend:IsShown() then fail(scenario, "the keys are not shown") end
+		if bar.legend:IsShown() then fail(scenario, "the keys are out before anybody asked") end
+		click(bar.help)
+		if not bar.legend:IsShown() then fail(scenario, "? did not bring the keys") end
 		click(bar.help)
 		if bar.legend:IsShown() then fail(scenario, "? did not put the keys away") end
 		Mover.KeyDown(keys, "H")

@@ -151,7 +151,7 @@ do
 		ns.OpenOptions("extras")
 		local row = UI.Model("extras").sections[1].entries[1].row
 		local card = row.cards[2]
-		if card.line:GetText() ~= "Feed, mend and call your pet." then fail(scenario, "Pets says " .. tostring(card.line:GetText())) end
+		if card.line:GetText() ~= "Moments with your companion." then fail(scenario, "Pets says " .. tostring(card.line:GetText())) end
 		card:GetScript("OnClick")(card)
 		UI.Refresh()
 		if not _G.MannersAPI:ModulePending("pets") then fail(scenario, "the card asked for no change") return end

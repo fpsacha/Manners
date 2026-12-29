@@ -2253,6 +2253,8 @@ find which function a line of a scenario file sits in.
 - `make_scenes.py`: the options window's paintings, `Textures/Scenes/`: the scene beside each page's title
   and the pictures on the cards, from `art/scenes/` (its `prompts-*.py` say how each was asked for).
   `--check` says whether they are current. Colours are rounded hard, or they would be 6 MB of the download.
+- `walk_options.py`: goes through the first setup and the options step by step, as a player does (`--class
+  ROGUE --out DIR login "click Next" open`), with a picture and the chat lines of each step.
 - `make_menu_icons.py`: the options window's page icons, `Textures/Menu/<Name>.tga`, from the painted
   sources in `art/menu-icons/`.
 - `gemini.py`: a painting from words through the Gemini image API (`--out DIR --prefix NAME

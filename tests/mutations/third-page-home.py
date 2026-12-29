@@ -33,7 +33,7 @@ mutate(START,
        "",
        "third-page-home: Not now says nothing at all",
        expect=P + "Not now says that nothing changed and where the choices are", script=S)
-GOLD = P + "one gold button at a time: Use these while Quick setup asks, never Hide preview or Why is it empty?"
+GOLD = P + "one gold button at a time: Use these while Quick setup asks, never Hide the sample or Why is it empty?"
 mutate(LAYOUT,
        "{ \"general.firstDone\", buttons = true, primary = true },",
        "{ \"general.firstDone\", buttons = true },",
@@ -42,7 +42,7 @@ mutate(LAYOUT,
 mutate("Options/Window/Widgets.lua",
        "row.button.primary = ns.OptionsPage.PromptNow().kind == \"entry\" and not ns.QuickSetup.Asking()\n",
        "row.button.primary = ns.OptionsPage.PromptNow().kind ~= \"empty\"\n",
-       "third-page-home: Hide preview is the page's gold button",
+       "third-page-home: Hide the sample is the page's gold button",
        expect=GOLD, script=S)
 mutate(CARD,
        "\t\t\t\trow.action.primary = s.action ~= \"why\"\n",
@@ -110,9 +110,9 @@ mutate("Options/Who.lua",
        "\tif ns.caps.anyKnown ~= true then return true end\n",
        "third-page-home: a hunter who asks passers-by is not told that he sees none",
        expect=P + "a class with nothing for passers-by is not told to turn the nameplates on", script=S)
-mutate(CARD,
-       "\t\t\trow.chip:SetShown(key ~= nil)\n",
-       "\t\t\trow.chip:SetShown(true)\n",
+mutate("Options/Window/WidgetsStage.lua",
+       "\tbar.keycap:SetShown(text ~= nil)\n",
+       "\tbar.keycap:SetShown(true)\n",
        "third-page-home: a box for a key there is none of cuts the name",
        expect=P + "without a key the card leaves the name the room of the key", script=S)
 mutate(SHARED,
@@ -122,9 +122,9 @@ mutate(SHARED,
        expect=P + "the line under the card is there only while somebody waits behind the one on it", script=S)
 ROGUE = P + "a class with no prompt has a page headed Home, with no line under it"
 mutate(LAYOUT,
-       "\t\t\t\treturn ns.OptionsPage.HasPrompt() and L[\"On your prompt\"] or L[\"Home\"]\n",
-       "\t\t\t\treturn L[\"On your prompt\"]\n",
-       "third-page-home: a rogue reads On your prompt over a page with no prompt",
+       "\t\t\t\treturn ns.OptionsPage.HasPrompt() and L[\"Your prompt\"] or L[\"Home\"]\n",
+       "\t\t\t\treturn L[\"Your prompt\"]\n",
+       "third-page-home: a rogue reads Your prompt over a page with no prompt",
        expect=ROGUE, script=S)
 mutate(PAGE,
        "\tif m.page.blurbNow then blurb = m.page.blurbNow() end\n",

@@ -72,21 +72,23 @@ The optional modules come in the same zip and are switched on at the left of the
 
 ## The first minute
 
-1. **Answer two questions.** `/manners` opens the options on **Home**: who you
-   buff, and whether your character talks. Press *Use these*.
-2. **Put it on a key.** Set a key on Home (**Options > Keybindings >
-   Manners**), or press *Put Manners on an action bar* (`/manners macro`).
+1. **Follow the guided setup.** It opens at your first login: who you buff, the key, a
+   look, what your character says and where the button stands, then a press to practise.
+   A class with no buff to give is asked what else it would like. *Run the guided setup*,
+   under **Help**, opens it again.
+2. **Another way to press.** Besides a key (also under **Options > Keybindings >
+   Manners**), *Put Manners on an action bar* (`/manners macro`) makes a macro.
    A controller button works too, and so does a click on the prompt.
 3. **Turn on friendly nameplates**, in the game's own options or with *Show friendly
    nameplates* on Home (the button is there while passers-by are offered and the nameplates
    are off). Manners sees passers-by mostly through them, and on WoW Forever and retail the
    game needs them to say which stranger buffed you.
-4. **Put it where you like.** *Show the prompt* previews it and *Move* lets you
+4. **Put it where you like.** *Show a sample* previews it and *Move* lets you
    drag it.
 
 Stay in the *Simple view* until you want more: the search box finds any setting.
 
-<img src=".github/media/manners-options.png" alt="The options window on Home in the Simple view, with three things ringed: who you want to buff, whether your character talks, and the prompt's key" width="640">
+<img src=".github/media/manners-options.png" alt="The guided first setup asking who you want to buff, with three painted cards: people who buff me, my group too, and everyone near me" width="640">
 
 ## How it works
 

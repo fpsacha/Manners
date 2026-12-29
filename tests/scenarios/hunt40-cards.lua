@@ -294,7 +294,7 @@ do
 		local own = { ["buffed you"] = true, ["For my class"] = true, ["All"] = true, ["New"] = true,
 			["Point at a look to try it on the prompt; click to keep it."] = true,
 			["Point at a look to try it on the cards; click to keep it."] = true,
-			["The prompt is not on screen now: press Show the prompt, above."] = true,
+			["The prompt is not on screen now: press Show a sample, above."] = true,
 			["In a fight a look cannot change: the one you click goes on when the fight ends."] = true,
 			-- The lines of "Use my class's look on each character" (tests/scenarios/classlook.lua).
 			["In use: %s, the first of the looks made for your class."] = true,

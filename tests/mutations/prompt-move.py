@@ -66,8 +66,8 @@ mutate(M,
        "prompt-move: Done and Escape leave the prompt unlocked",
        expect=ESC, script=S)
 mutate("Prompt/MoveBar.lua",
-       "\tbar.done = Flat(bar, L[\"Save and close\"], 110, function() local h = Host() if h and h.done then h.done() end end, true)\n",
-       "\tbar.done = Flat(bar, L[\"Save and close\"], 110, function() end, true)\n",
+       "\tbar.done = Flat(bar, L[\"Done\"], 110, function() local h = Host() if h and h.done then h.done() end end, true)\n",
+       "\tbar.done = Flat(bar, L[\"Done\"], 110, function() end, true)\n",
        "prompt-move: the bar's Done does nothing",
        expect=ESC, script=S)
 mutate("Prompt/Move.lua",

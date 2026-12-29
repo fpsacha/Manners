@@ -495,7 +495,7 @@ do
 				end
 				local switch = findEntry(menu, "^Manners is on$")
 				local snooze15 = findEntry(menu, "15 minutes")
-				local preview = findEntry(menu, "^Show the prompt")
+				local preview = findEntry(menu, "^Show a sample")
 				local options = findEntry(menu, "^Options$")
 				if not (switch and snooze15 and preview and options) then
 					fail(scenario, ("the menu is missing entries -- switch %s, snooze %s,"
@@ -517,11 +517,11 @@ do
 
 					preview.fn()
 					if not ns.Prompt:InTest() then
-						fail(scenario, "the menu's Show the prompt started no preview")
+						fail(scenario, "the menu's Show a sample started no preview")
 					end
-					local stopPreview = findEntry(rightClick(), "^Hide preview")
+					local stopPreview = findEntry(rightClick(), "^Hide the sample")
 					if not stopPreview then
-						fail(scenario, "a running preview is not offered as Hide preview")
+						fail(scenario, "a running preview is not offered as Hide the sample")
 					end
 					ns.Prompt:ExitTest()
 

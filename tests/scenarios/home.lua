@@ -1,7 +1,7 @@
--- Home, "On your prompt" (Options/Window/Layout.lua's general page,
+-- Home, "Your prompt" (Options/Window/Layout.lua's general page,
 -- Options/Window/WidgetsHome.lua, Options/Shared.lua's PromptNow, NextLine and
 -- PressLine): the card of who the prompt is on with the spell's icon and why,
--- what waits behind it, Show the prompt and Move beside that line, and the
+-- what waits behind it, Show a sample and Move beside that line, and the
 -- folds under it. With nobody on the prompt the card says why and carries the
 -- one button that helps. The header keeps the switch and Snooze only. What it
 -- says of a first run, a fight, a city and a group shared with somebody is in
@@ -51,7 +51,7 @@ local function card(UI) return UI.RowFor("general.promptNow") end
 
 -- ------------------------------------------------------------------ the page
 do
-	local scenario = "home: the page is titled On your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
+	local scenario = "home: the page is titled Your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
 	with(scenario, "MAGE", function(ns, UI)
 		local layout = ns.WindowLayout
 		local page = layout.pages.general
@@ -65,19 +65,19 @@ do
 		if page.subpages then fail(scenario, "Home still has tabs over it") end
 		local keys = {}
 		for _, sec in ipairs(page.sections) do keys[#keys + 1] = sec.key end
-		if table.concat(keys, " ") ~= "general.firstRun general.now general.press general.lead general.moduleChooser general.key general.ledger general.minimap general.support" then
+		if table.concat(keys, " ") ~= "general.firstRun general.now general.press general.next general.lead general.moduleChooser general.key general.ledger general.minimap general.support" then
 			fail(scenario, "Home's sections are " .. table.concat(keys, " "))
 		end
 		for _, sec in ipairs(page.sections) do
 			-- The modules' chooser stands open: it is there only while it waits.
 			if sec.key == "general.moduleChooser" then
 				if sec.fold then fail(scenario, "the modules' chooser is shut in a fold") end
-			elseif sec.key ~= "general.now" and sec.key ~= "general.press" and sec.key ~= "general.lead" then
+			elseif sec.key ~= "general.now" and sec.key ~= "general.press" and sec.key ~= "general.next" and sec.key ~= "general.lead" then
 				if not sec.fold then fail(scenario, sec.key .. " is not a fold") end
 			end
 		end
-		if layout.header.preview or layout.header.move then fail(scenario, "the header still places Show the prompt or Move") end
-		if UI.header.preview or UI.header.move then fail(scenario, "the header still draws Show the prompt or Move") end
+		if layout.header.preview or layout.header.move then fail(scenario, "the header still places Show a sample or Move") end
+		if UI.header.preview or UI.header.move then fail(scenario, "the header still draws Show a sample or Move") end
 		for _, path in ipairs({ "general.previewStart", "general.moveToggle", "general.promptNow" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn on Home") end
 		end
@@ -108,7 +108,7 @@ do
 		end
 		-- Answered: the page is titled by what it shows.
 		ns.QuickSetup.FinishFirstRun(false)
-		if head() ~= ns.L["On your prompt"] then fail(scenario, "set up, Home is headed " .. head()) end
+		if head() ~= ns.L["Your prompt"] then fail(scenario, "set up, Home is headed " .. head()) end
 	end, true)
 end
 
@@ -125,25 +125,19 @@ do
 			return
 		end
 		local row = card(UI)
-		if not (row and row.who) then
+		if not (row and row.box) then
 			fail(scenario, "Home has no card")
 			return
 		end
 		local who = tostring(showing.display or showing.short or showing.name)
-		if text(row.who) ~= who then fail(scenario, "the card names " .. tostring(text(row.who)) .. ", the prompt is on " .. who) end
-		if text(row.spell) ~= ns.EntrySpellName(showing) then
-			fail(scenario, "the card's spell is " .. tostring(text(row.spell)))
+		-- The prompt itself, drawn as it is worn: the person, and why, in its own words.
+		local lines = row.box.lines
+		local function plain(fs) return (tostring(text(fs)):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+		if plain(lines.name) ~= who then fail(scenario, "the card names " .. plain(lines.name) .. ", the prompt is on " .. who) end
+		if plain(lines.reason) ~= ns.Prompt:ReasonText(showing) then
+			fail(scenario, "the card's reason reads " .. plain(lines.reason) .. " for " .. tostring(showing.reason))
 		end
-		local drawn
-		local was = row.icon.SetTexture
-		row.icon.SetTexture = function(self, file, ...) drawn = file return was(self, file, ...) end
-		row:Refresh()
-		row.icon.SetTexture = was
-		if not drawn then fail(scenario, "the card has no icon for the spell") end
-		-- Why, once, in the prompt's own words.
-		if text(row.why) ~= ns.Prompt:ReasonText(showing) then
-			fail(scenario, "the card's reason reads " .. tostring(text(row.why)) .. " for " .. tostring(showing.reason))
-		end
+		if text(row.why) ~= ns.L["This is on your screen now."] then fail(scenario, "the card says beside it " .. tostring(text(row.why))) end
 		if row.reason:IsShown() or row.action:IsShown() then fail(scenario, "the empty card's reason and button show over a person") end
 		local next = text(UI.RowFor("general.nextNote").text)
 		if not (next and next:find(ns.L["Next: %s"]:format(""), 1, true)) then
@@ -169,12 +163,12 @@ do
 		ns.Prompt:ToggleTest()
 		ns.RefreshOptionsDisplay()
 		if text(row.why) ~= ns.L["This is a sample; nothing is cast."] then fail(scenario, "a preview reads " .. tostring(text(row.why))) end
-		if text(UI.RowFor("general.previewStart").button.label) ~= ns.L["Hide preview"] then
+		if text(UI.RowFor("general.previewStart").button.label) ~= ns.L["Hide the sample"] then
 			fail(scenario, "with a preview up, the button reads " .. tostring(text(UI.RowFor("general.previewStart").button.label)))
 		end
 		ns.Prompt:ExitTest()
 		ns.RefreshOptionsDisplay()
-		if text(UI.RowFor("general.previewStart").button.label) ~= ns.L["Show the prompt"] then
+		if text(UI.RowFor("general.previewStart").button.label) ~= ns.L["Show a sample"] then
 			fail(scenario, "with no preview, the button reads " .. tostring(text(UI.RowFor("general.previewStart").button.label)))
 		end
 	end)

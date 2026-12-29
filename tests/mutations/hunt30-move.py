@@ -15,7 +15,7 @@ NOPROMPT = "hunt30-move: a class with no prompt has no Move the prompt button"
 SLASH = "hunt30-move: /manners move unlocks the prompt as /manners unlock does"
 LINES = "hunt30-move: the unlocked prompt says what happens next"
 TIP = "hunt30-move: the unlocked prompt's tooltip keeps the warning while there is something to drag"
-ROW = "hunt30-move: Home's buttons sit in a row at the right, Show the prompt left of Move"
+ROW = "hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move"
 
 # ------------------------------------------------ the control
 # The label stuck on its first word, so Lock it never shows.

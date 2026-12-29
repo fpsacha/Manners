@@ -1,4 +1,4 @@
-# Mutations for Home, "On your prompt": tests/scenarios/home.lua.
+# Mutations for Home, "Your prompt": tests/scenarios/home.lua.
 #
 # Run by tests/selftest.py with mutate() in scenario scope. Each puts one rule
 # back and names the scenario that objects.
@@ -6,14 +6,14 @@
 S = "runscenarios.py"
 P = "home: "
 
-PAGE = P + "the page is titled On your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
+PAGE = P + "the page is titled Your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
 CARD = P + "the card names who the prompt is on, their spell and why, and what waits behind"
 EMPTY = P + "with nobody on the prompt the card says why and has the one button that helps"
 STRIP = P + "the strip leaves the reason to the card on Home and says it on other pages"
 FIGHT = P + "in a fight the strip says why Move is greyed, and the combat pages say why theirs is"
 
 mutate("Options/Window/Layout.lua",
-       "return ns.OptionsPage.HasPrompt() and L[\"On your prompt\"] or L[\"Home\"]\n",
+       "return ns.OptionsPage.HasPrompt() and L[\"Your prompt\"] or L[\"Home\"]\n",
        "return L[\"Home\"]\n",
        "home: Home is titled Home over Home",
        expect=PAGE, script=S)
@@ -25,15 +25,9 @@ mutate("Options/Window/WindowPage.lua",
        expect=PAGE, script=S)
 
 mutate("Options/Window/WidgetsHome.lua",
-       "\t\t\tW.SetName(row.why, s.why or \"\")\n",
+       "\t\t\tW.SetName(row.why, s.kind == \"entry\" and L[\"This is on your screen now.\"] or s.why or \"\")\n",
        "\t\t\trow.why:SetText(\"\")\n",
        "home: the card does not say why",
-       expect=CARD, script=S)
-
-mutate("Options/Shared.lua",
-       "kind = \"entry\", entry = showing, who = who, spell = spell, icon = IconOf(showing),",
-       "kind = \"entry\", entry = showing, who = who, spell = spell, icon = nil,",
-       "home: the card has no icon",
        expect=CARD, script=S)
 
 mutate("Options/Shared.lua",
@@ -43,8 +37,8 @@ mutate("Options/Shared.lua",
        expect=CARD, script=S)
 
 mutate("Options/Start.lua",
-       "return ns.Prompt:InTest() and L[\"Hide preview\"] or L[\"Show the prompt\"]",
-       "return L[\"Show the prompt\"]",
+       "return ns.Prompt:InTest() and L[\"Hide the sample\"] or L[\"Show a sample\"]",
+       "return L[\"Show a sample\"]",
        "home: the preview button never says hide",
        expect=CARD, script=S)
 
@@ -87,5 +81,5 @@ mutate("Options/Window/Layout.lua",
 mutate("Options/Window/WindowPage.lua",
        "\t\t\tfar[e] = edge\n",
        "",
-       "home: Show the prompt and Move do not keep to the right",
-       expect="hunt30-move: Home's buttons sit in a row at the right, Show the prompt left of Move", script=S)
+       "home: Show a sample and Move do not keep to the right",
+       expect="hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move", script=S)

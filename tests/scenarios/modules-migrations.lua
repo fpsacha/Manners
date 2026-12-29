@@ -763,6 +763,8 @@ do
 	local ns = load(scenario)
 	if not ns then return end
 	drive(scenario, ns)
+	-- Somebody with settings of their own: a new install meets the first setup instead.
+	ns.db.global.setupSeen = true
 	local opened, marker = 0, ns.db.profile.moduleWelcome1125
 	local oldOpen = ns.OpenOptions
 	ns.OpenOptions = function(page, quiet)
@@ -792,6 +794,7 @@ do
 	local ns = load(scenario)
 	if not ns then return end
 	drive(scenario, ns)
+	ns.db.global.setupSeen = true -- not a new install, which meets the first setup
 	local opened = 0
 	local oldOpen = ns.OpenOptions
 	ns.OpenOptions = function(page, quiet)
@@ -823,6 +826,7 @@ do
 	local ns = load(scenario)
 	if not ns then return end
 	drive(scenario, ns)
+	ns.db.global.setupSeen = true -- not a new install, which meets the first setup
 	local opened, oldOpen = 0, ns.OpenOptions
 	Mock.frameEvent("PLAYER_ENTERING_WORLD", true, false)
 	ns.OpenOptions = nil
@@ -846,6 +850,7 @@ do
 	local ns = load(scenario)
 	if not ns then return end
 	drive(scenario, ns)
+	ns.db.global.setupSeen = true -- not a new install, which meets the first setup
 	local first, opened = ns.db.profile, 0
 	local oldOpen = ns.OpenOptions
 	ns.OpenOptions = function(page)

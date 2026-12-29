@@ -233,8 +233,8 @@ mutate("Options/Start.lua",
 # --- the key ---
 
 mutate("Options/Start.lua",
-       "\t\tfor _, old in ipairs(Setup.Keys(command)) do SetBinding(old) end\n",
-       "",
+       "\t\tfor _, old in ipairs(Setup.Keys(command)) do\n",
+       "\t\tfor _, old in ipairs({}) do\n",
        "setup: the old key kept",
        expect="the old key still buffs as well", script=S)
 

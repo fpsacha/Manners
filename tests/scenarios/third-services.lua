@@ -68,7 +68,7 @@ end
 
 -- With nobody listened to in chat, which is how a character starts, a warlock's
 -- stones and summons and a mage's portals showed four dead choices each and no
--- switch. Their switch is there, greyed, and says what to turn on.
+-- switch. Their switch is there, and turned on it turns the listening on with it.
 do
 	local scenario = P .. "each service shows its switch, and what it waits for, before anybody may ask"
 	for _, case in ipairs({
@@ -89,13 +89,15 @@ do
 			if UI.RowShown("who." .. case[4] .. "Scope") then
 				fail(scenario, case[3] .. " is off and still lists its choices")
 			end
-			if not row.off then fail(scenario, case[3] .. " can be turned on with nobody listened to") end
-			local want = ns.L["Turn on %s first"]:format(ns.L["People who ask me in chat"])
-			local said = row.offNote and row.offNote:IsShown() and row.offNote:GetText() or nil
-			if said ~= want then fail(scenario, case[3] .. " is greyed and says " .. tostring(said)) end
-			ns.db.profile.sources.asked = true
+			if row.off then fail(scenario, case[3] .. " is greyed until another switch is on") end
+			ns.db.profile.sources[case[3]] = true
+			if ns.WindowBind.Value(UI.Item(switch)) == true then fail(scenario, case[3] .. " reads on with nobody listened to") end
+			ns.WindowBind.Commit(UI.Item(switch), true)
+			if ns.db.profile.sources.asked ~= true or ns.WindowBind.Value(UI.Item(switch)) ~= true then
+				fail(scenario, case[3] .. " turned on, and nobody is listened to")
+			end
 			ns.RefreshOptionsDisplay()
-			if row.off then fail(scenario, case[3] .. " is still greyed with the chat switch on") end
+			local said
 			Mock.inCombat = true
 			ns.RefreshOptionsDisplay()
 			said = row.offNote and row.offNote:IsShown() and row.offNote:GetText() or nil

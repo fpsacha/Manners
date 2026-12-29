@@ -659,7 +659,7 @@ end
 --
 -- AceConfigDialog gives a control 170 pixels unless the option names a width,
 -- and none did: "Put these back to default" showed as "Put these back to
--- de..." and "Above the action bars (default)" as "Above the action bars
+-- de..." and "Below my character (default)" as "Above the action bars
 -- (d..." (a player's screenshots), and the German runs longer still. Every
 -- button and dropdown, in English and in German, is asked for its width the way
 -- AceConfigDialog asks, and has to hold its label (a button, with the 15

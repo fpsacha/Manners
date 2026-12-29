@@ -397,11 +397,11 @@ do
 			fail(scenario, "a mage is shown the warlock's switches")
 		end
 		db.sources.asked = false
-		if portals.hidden() or not portals.disabled() then
-			fail(scenario, "with People who ask me in chat off the switch is " .. (portals.hidden() and "gone" or "live"))
+		if portals.hidden() or portals.disabled() then
+			fail(scenario, "with People who ask me in chat off the switch is " .. (portals.hidden() and "gone" or "greyed"))
 		end
-		db.sources.asked = true
 		portals.set({ "courtesyPortals" }, true)
+		if db.sources.asked ~= true then fail(scenario, "turning the switch on listens to nobody") end
 		if db.sources.courtesyPortals ~= true then fail(scenario, "turning the switch on did not save") end
 		portals.set({ "courtesyPortals" }, false)
 		-- An old profile's one switch for water and food.

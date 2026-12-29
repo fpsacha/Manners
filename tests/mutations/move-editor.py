@@ -44,12 +44,12 @@ mutate(M,
        "move-editor: the start of the move is not remembered",
        expect=SAVE, script=S)
 mutate(B,
-       "\tbar.done:SetOff(not dirty)\n",
-       "",
-       "move-editor: Save and close is lit with nothing to save",
+       "\tbar.done:SetOff(false)\n",
+       "\tbar.done:SetOff(true)\n",
+       "move-editor: with nothing moved there is no way out but Escape",
        expect=SAVE, script=S)
 mutate(B,
-       "\tbar.discard:SetText(dirty and L[\"Close without saving\"] or L[\"Close\"])\n",
+       "\tbar.discard:SetText(L[\"Close without saving\"])\n",
        "\tbar.discard:SetText(L[\"Close\"])\n",
        "move-editor: Close does not say it closes without saving",
        expect=SAVE, script=S)

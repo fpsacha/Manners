@@ -72,6 +72,8 @@ local ACEDB = {
 -- in for are hidden (the information architecture, 1.5 rule 4). Every other
 -- note is attached and never does.
 local STAND_IN = {
+	-- What is left to look at after the first setup, a line each with its own button.
+	["general.nextSteps"] = true,
 	["general.noBuffs"] = true, ["general.quickWhoSummary"] = true, ["who.autoNote"] = true,
 	["who.strangersNote"] = true, ["advanced.noTargetNote"] = true,
 	-- Errors this session, with or without errors to list; the client's facts
@@ -114,7 +116,7 @@ local SLOT_TYPES = {
 	["footer.about"] = "description",
 	-- The simple view's own controls (Layout.lua, `menu`).
 	["menu.simple"] = "toggle", ["menu.offer"] = "description", ["menu.try"] = "execute",
-	["menu.dismiss"] = "execute", ["menu.more"] = "description", ["menu.everything"] = "execute",
+	["menu.dismiss"] = "execute", ["menu.more"] = "execute", ["menu.everything"] = "execute",
 }
 
 -- Every path the layout names, with where and as what. `uses[path]` is a list

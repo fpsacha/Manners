@@ -337,7 +337,7 @@ do
 		if desc:find("(Advanced)", 1, true) then
 			fail(scenario, "posPreset points a rogue at an Advanced tab he does not have: " .. desc)
 		end
-		if not desc:find("Pick Above the action bars to put it back where it started.", 1, true) then
+		if not desc:find("Pick Below my character to put it back where it started.", 1, true) then
 			fail(scenario, "posPreset lost its first sentence for a rogue: " .. desc)
 		end
 	end)

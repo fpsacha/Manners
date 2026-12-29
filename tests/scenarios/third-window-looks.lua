@@ -460,7 +460,7 @@ do
 			end
 		end
 		end
-		if listed < 8 then fail(scenario, "SKIPPED -- only " .. listed .. " pages listed") end
+		if listed < 7 then fail(scenario, "SKIPPED -- only " .. listed .. " pages listed") end
 	end)
 end
 

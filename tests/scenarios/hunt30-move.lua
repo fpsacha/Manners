@@ -1,6 +1,6 @@
 -- Moving the prompt (hunt 30). The switch for it was a small checkbox, second
 -- on the Look page, and people did not find it. Now Move the prompt is a button
--- on Home, beside Show the prompt (general.moveToggle, Options/Shared.lua's
+-- on Home, beside Show a sample (general.moveToggle, Options/Shared.lua's
 -- MoveControl, Options/Window/Layout.lua's general.press section), and the
 -- first thing on Look, with the ready-made places beside it
 -- (appearance.move); Lock position is no longer drawn, the button reads the
@@ -64,7 +64,7 @@ local function with(scenario, class, body)
 end
 
 -- ------------------------------------------------------------------ Home
--- Beside Show the prompt, on Home: Move the prompt unlocks the prompt. While
+-- Beside Show a sample, on Home: Move the prompt unlocks the prompt. While
 -- it is unlocked the button is not there, and Lock it takes its place (the
 -- status strip's, and the card's when nothing is on the prompt).
 -- The window steps out of the prompt's way when there is a prompt to drag.
@@ -116,10 +116,10 @@ do
 	end)
 end
 
--- Show the prompt and Move stand together at the right of their line on Home,
+-- Show a sample and Move stand together at the right of their line on Home,
 -- the note about what waits at the left, each button wide enough for its words.
 do
-	local scenario = "hunt30-move: Home's buttons sit in a row at the right, Show the prompt left of Move"
+	local scenario = "hunt30-move: Home's buttons sit in a row at the right, Show a sample left of Move"
 	with(scenario, "MAGE", function(ns, UI)
 		local preview = homeButton(ns, UI, "general.previewStart")
 		local move = homeButton(ns, UI, "general.moveToggle")
@@ -134,7 +134,7 @@ do
 		if not (a0 and b0) then
 			fail(scenario, "SKIPPED -- a button has no place")
 		elseif not (a1 <= b0) then
-			fail(scenario, ("Home's buttons overlap or are out of order: Show the prompt %d-%d, Move %d-%d"):format(a0, a1, b0, b1))
+			fail(scenario, ("Home's buttons overlap or are out of order: Show a sample %d-%d, Move %d-%d"):format(a0, a1, b0, b1))
 		elseif ay ~= by then
 			fail(scenario, ("Home's buttons are not on one line: %s and %s"):format(tostring(ay), tostring(by)))
 		elseif a0 < 300 then
@@ -187,7 +187,7 @@ do
 		if ns.Prompt:InTest() then
 			fail(scenario, "opening Look started a preview over the unlocked prompt")
 		end
-		-- Show the prompt still asks for one, which is its job.
+		-- Show a sample still asks for one, which is its job.
 		ns.addon:HandleSlash("lock")
 		ns.OpenOptions("appearance", true)
 		ns.OpenOptions("who", true)
@@ -457,7 +457,7 @@ for _, look in ipairs(LOOKS) do
 		if not name:find("Drag to move", 1, true) then fail(scenario, "the first line reads " .. name) end
 		-- Read as the eye does: a look that sets its second line in capitals,
 		-- letter-spaced or not, still says it.
-		if not sub:lower():gsub("%s+", ""):find("saveandcloselocksit", 1, true) then
+		if not sub:lower():gsub("%s+", ""):find("donekeepsithere", 1, true) then
 			fail(scenario, "the second line reads " .. sub)
 		end
 		if sub:find("not buffing", 1, true) or sub:lower():find("|cffff8080", 1, true) then
@@ -493,7 +493,7 @@ do
 			ns.addon:HandleSlash("unlock")
 			ns.addon:Tick()
 			button.scripts.OnEnter(button)
-			for _, want in ipairs({ "Drag to move", "Save and close locks it", "not buffing while unlocked" }) do
+			for _, want in ipairs({ "Drag to move", "Done keeps it here", "not buffing while unlocked" }) do
 				if not tip():find(want, 1, true) then
 					fail(scenario, ("the tooltip does not say %q: %s"):format(want, (tip():gsub("\n", " / "))))
 				end

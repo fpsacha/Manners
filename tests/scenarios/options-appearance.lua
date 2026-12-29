@@ -162,7 +162,7 @@ do
 		local option = args.posPreset
 		local p = ns.db.profile.prompt
 		local values = option.values()
-		if values.bars ~= "Above the action bars (default)" then
+		if values.bars ~= "Below my character (default)" then
 			fail(scenario, "the default place is not marked: " .. tostring(values.bars))
 		end
 		if option.get() ~= "bars" then
@@ -325,7 +325,7 @@ do
 			soundEnabled = "When a new person appears on the prompt.",
 			soundOwedOnly = "Off, every new person makes a sound, passers-by included.",
 			-- The exact numbers are a fold on this page: no pointer.
-			posPreset = "Pick Above the action bars to put it back where it started."
+			posPreset = "Pick Below my character to put it back where it started."
 				.. " Dragging the prompt afterwards sets this to Where I dragged it.",
 		}
 		for key, want in pairs(descs) do

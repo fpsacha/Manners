@@ -13,14 +13,14 @@ MODULE = "Modules/Services/Courtesy.lua"
 # ------------------------------------------------ the page
 SWITCH = P + "each service shows its switch, and what it waits for, before anybody may ask"
 mutate(PAGE,
-       "\t\thidden = function() return not Courtesy.Has(key) end,\n\t\tdisabled = Waits,\n",
-       "\t\thidden = function() return not (Profile().sources.asked and Courtesy.Has(key)) end,\n\t\tdisabled = Waits,\n",
+       "\t\thidden = function() return not Courtesy.Has(key) end,\n\t\tdisabled = Shut,\n",
+       "\t\thidden = function() return not (Profile().sources.asked and Courtesy.Has(key)) end,\n\t\tdisabled = Shut,\n",
        "third-services: portals, stones and summons have no switch until chat is listened to",
        expect=SWITCH, script=S)
 mutate(PAGE,
-       "\t\t\tif profile and not profile.sources.asked then\n",
-       "\t\t\tif false then\n",
-       "third-services: a greyed service does not say what to turn on",
+       "\tif value and profile then profile.sources.asked = true end\n",
+       "",
+       "third-services: a service turned on listens to nobody",
        expect=SWITCH, script=S)
 mutate(PAGE,
        "\t\t\tif InCombatLockdown() then return L[\"Available after the fight.\"] end\n",

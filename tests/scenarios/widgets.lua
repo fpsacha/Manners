@@ -492,7 +492,7 @@ run("widgets: a captured key reaches Setup.SetKey", function(scenario)
 		Mock.keyDown(row.button, "ESCAPE")
 		if W.Capturing() or Setup.Key() ~= "ALT-CTRL-K" then fail(scenario, "Escape did not cancel") end
 		row.button:Click("RightButton")
-		if Setup.Key() ~= nil or row.button.text:GetText() ~= NOT_BOUND then
+		if Setup.Key() ~= nil or row.button.text:GetText() ~= "Click to set a key" then
 			fail(scenario, "a right-click did not clear the key: " .. tostring(Setup.Key()))
 		end
 		-- In a fight the control is greyed out by its own disabled, and one

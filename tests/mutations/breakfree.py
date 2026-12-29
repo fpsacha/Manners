@@ -250,8 +250,8 @@ mutate("Options/Start.lua",
        expect="breakfree: its key control binds it and says what the key now does", script=S)
 
 mutate("Options/Start.lua",
-       "\t\tfor _, old in ipairs(Setup.Keys(command)) do SetBinding(old) end\n",
-       "\t\tfor _, old in ipairs(Setup.Keys()) do SetBinding(old) end\n",
+       "\t\tfor _, old in ipairs(Setup.Keys(command)) do\n",
+       "\t\tfor _, old in ipairs(Setup.Keys()) do\n",
        "breakfree: its old key kept",
        expect="breakfree: its key control binds it and says what the key now does", script=S)
 
