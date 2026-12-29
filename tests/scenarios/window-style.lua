@@ -157,6 +157,9 @@ end
 do
 	local scenario = "window-style: every rail row is 29 high at least, and a module's switch says Reload while it waits"
 	with(scenario, { page = "extras" }, function(ns, UI)
+		-- (Every page there is: the mock has no pet journal.)
+		ns.WindowLayout.useless = {}
+		UI.Refresh()
 		local seen = 0
 		for id, b in pairs(UI.side.buttons) do
 			if b:IsShown() then

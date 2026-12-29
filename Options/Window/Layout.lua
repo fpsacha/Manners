@@ -739,8 +739,8 @@ ns.WindowLayout = {
 		people = {
 			title = L["People"],
 			blurb = L["Who you buff, who comes first, and who is left alone."],
-			-- A class with nothing for others has a note that says so instead (Who.lua).
-			blurbNow = function() return ns.OptionsPage.HasClassBuffs() and L["Who you buff, who comes first, and who is left alone."] or "" end,
+			-- A class with nothing for others has only what a right-click does here.
+			blurbNow = function() return ns.OptionsPage.HasClassBuffs() and L["Who you buff, who comes first, and who is left alone."] or L["How long a right-click keeps something off the prompt."] end,
 			icon = ICONS.people,
 			sections = {
 				-- Who the prompt is on right now: what a change here does is seen.

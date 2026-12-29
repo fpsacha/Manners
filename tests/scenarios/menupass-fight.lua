@@ -333,10 +333,12 @@ do
 			"appearance.combatActionAlert" }) do
 			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
 		end
-		for _, path in ipairs({ "appearance.hideInFight", "appearance.fightRota" }) do
+		for _, path in ipairs({ "appearance.hideInFight" }) do
 			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
 		end
 		if not (UI.visiblePages or {}).appearance and not ns.WindowUI.PageListed("appearance") then fail(scenario, "Look is not in the sidebar") end
+		-- (Nobody is ever in line behind a rogue's press.)
+		if Shown(UI, "appearance.fightRota") then fail(scenario, "a rogue is asked about the next person in line") end
 		ns.OpenOptions("self")
 		if not Shown(UI, "who.ownSpellAdd") then fail(scenario, "Add a spell of my own is not reachable") end
 	end)

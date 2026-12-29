@@ -435,7 +435,7 @@ end
 -- ------------------------------------------------------------------ round the page
 do
 	local scenario = P .. "the sidebar has one inset and one right edge, and is not squeezed at the usual size"
-	with(scenario, { class = "PRIEST" }, function(_, UI)
+	with(scenario, { class = "PRIEST" }, function(ns, UI)
 		local side = UI.side
 		local rail, railEnd = FT.span(side.frame, "x")
 		local function inset(region, what)
@@ -447,6 +447,8 @@ do
 			if not near(railEnd - x, 16) then fail(scenario, ("%s ends %s from the edge"):format(what, tostring(railEnd - x))) end
 		end
 		local listed = 0
+		-- (Every page there is: the mock has no pet journal.)
+		ns.WindowLayout.useless = {}
 		for _, page in ipairs({ "people", "extras" }) do
 		UI.ShowPage(page)
 		inset(side.title, "the section's name")
