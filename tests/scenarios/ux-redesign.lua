@@ -629,6 +629,8 @@ do
 	local scenario = "ux-redesign: Skip players below level says what 1 means"
 	session(scenario, { page = "people" }, function(ns, UI)
 		ns.db.profile.filters.minLevel = 1
+		-- (In the fold Players to skip.)
+		UI.State().open["people.skip"] = true
 		ns.RefreshOptionsDisplay()
 		if not UI.RowShown("who.minLevelNote") then fail(scenario, "at 1 the slider's 1 is not explained") end
 		ns.db.profile.filters.minLevel = 20

@@ -83,8 +83,9 @@ function UI.PageState(id)
 		text = state()
 	elseif state then
 		local item = UI.Item(state)
-		-- One this class has not got says nothing of it.
-		if not item or ns.WindowBind.Hidden(item) then return nil end
+		-- A class with nothing for others has no pick to name; one buff alone is a pick, though
+		-- its page draws no dropdown for it.
+		if not item or ns.WindowBind.Hidden(item) and not ns.OptionsPage.HasClassBuffs() then return nil end
 		local value = ns.WindowBind.Value(item)
 		for _, choice in ipairs(ns.WindowBind.Values(item)) do
 			if choice[1] == value then text = choice[2] end

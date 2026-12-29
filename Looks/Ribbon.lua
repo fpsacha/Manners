@@ -1663,7 +1663,8 @@ function Ribbon:Chip(on)
 		text = count:GetText()
 		if text ~= self.countText then
 			self.countText = text
-			self.wordsW = (kit.TextWidth(count) or self.sub) + 8
+			-- Clear of the tag's round gold ends, which grow with it.
+			self.wordsW = (kit.TextWidth(count) or self.sub) + math.max(8, self.smallH * 0.7)
 		end
 		local beside = math.max((two and self.smallH or self.chipH) * 1.6, self.wordsW)
 		fit.chipRoom = math.max(self.roomBase or 0, math.floor(beside + 0.5) + 5 + self.rightBase)

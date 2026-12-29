@@ -132,7 +132,9 @@ do
 			if row.count ~= 1 then fail(scenario, "the list holds " .. tostring(row.count) .. " names, not the one put on it") return end
 			row.lines[1].x:GetScript("OnClick")(row.lines[1].x, "LeftButton")
 			if ns.IsNeverOffered("Aldric Vale") then fail(scenario, "the X does not take a name off") end
-			-- And the skip rules a resurrection and a cure go by, not the others.
+			-- And the skip rules a resurrection and a cure go by, not the others (in their fold).
+			UI.State().open["people.skip"] = true
+			UI.Refresh()
 			for _, path in ipairs({ "who.skipPvP", "who.skipGuilds" }) do
 				if not UI.RowShown(path) then fail(scenario, path .. " is not shown to a shaman, whose resurrection goes by it") end
 			end
