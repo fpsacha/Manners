@@ -199,7 +199,7 @@ end
 -- (Modules.lua, RegisterOptionsPage) takes its place and gets the same lead.
 local MODULE_OF = { self = "MyBuffs", combat = "Combat", services = "Services", pet = "Pets", achievements = "Achievements" }
 -- Modules.lua's id for each, and the switch the sidebar row carries.
-local MODULE_ID = { self = "mybuffs", combat = "combat", services = "give", pet = "pets", achievements = "achievements" }
+local MODULE_ID = { self = "mybuffs", combat = "combat", services = "services", pet = "pets", achievements = "achievements" }
 local MODULES = {}
 for page, name in pairs(MODULE_OF) do
 	MODULES[page] = { id = MODULE_ID[page], switch = "general.modules" .. name }

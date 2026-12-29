@@ -5,7 +5,7 @@ S = "runscenarios.py"
 F = "Options/Window/WidgetsPictures.lua"
 P = "menu-pictures: "
 
-mutate("Options/Window/WindowPage.lua", "\t\tif view.scene then view.scene:Hide() end\n\t\treturn 0\n", "\t\treturn 0\n",
+mutate("Options/Window/WindowPage.lua", "\t\tif view.scene then view.scene:Hide() end\n\t\tview.sceneDown = 0\n", "\t\tview.sceneDown = 0\n",
        P + "a picture stays on a page without one", expect=P + "every page and card names one there is", script=S)
 
 mutate(F, "\t\tif held then kit:Mark(false, x + 24, 58, 26) end\n", "",

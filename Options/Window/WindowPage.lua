@@ -918,11 +918,12 @@ local function PlaceScene(m, mode)
 		end
 		return view.sceneDown
 	end
-	view.scenePage, view.sceneDown = m.id, 0
+	view.scenePage = m.id
 	local name = (UI.Layout().scenes or {})[m.id]
 	view.sceneUsed, view.sceneFoot = 0, 0
 	if not name then
 		if view.scene then view.scene:Hide() end
+		view.sceneDown = 0
 		return 0
 	end
 	if not view.scene then view.scene = ns.WindowPictures.New(view.child) end
@@ -932,11 +933,12 @@ local function PlaceScene(m, mode)
 	-- Faint while the page's module is off, as its icon in the rail is.
 	ns.WindowPictures.Grey(view.scene, UI.ModuleOff(m.id))
 	local h, used = view.scene:Draw(name, small and SCENE_SMALL or SCENE_WIDE)
-	if not h then return 0 end
+	-- The title at the height of its neighbours', with nothing to show for this class.
+	view.sceneDown = small and 14 or SCENE_TITLE
+	if not h then return view.sceneDown end
 	view.scene:ClearAllPoints()
 	view.scene:SetPoint("TOPRIGHT", view.child, "TOPLEFT", PAD_LEFT + CONTENT_W, -SCENE_TOP)
 	view.sceneUsed, view.sceneFoot = used + SCENE_GAP, SCENE_TOP + h
-	view.sceneDown = small and 14 or SCENE_TITLE
 	return view.sceneDown
 end
 

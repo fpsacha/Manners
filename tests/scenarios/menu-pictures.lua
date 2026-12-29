@@ -177,7 +177,7 @@ end
 do
 	local scenario = P .. "a drag of the window's grip draws none of them again"
 	with(scenario, "MAGE", function(ns, UI)
-		for _, id in ipairs({ "quiet", "people" }) do
+		for _, id in ipairs({ "quiet", "people", "extras" }) do
 			ns.OpenOptions(id)
 			local asked, real = 0, ns.WindowBind.Value
 			ns.WindowBind.Value = function(...) asked = asked + 1 return real(...) end
