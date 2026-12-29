@@ -2027,6 +2027,8 @@ function Leather:Attention(isNew, arrived, flashStyle)
 		return
 	end
 	self.owed = true
+	-- Lit from the first paint, a look just put on included, not from the next breath's end.
+	if not self.pulse[1]:IsPlaying() then self:Smoulder() end
 	if isNew then
 		self.glowSpent = nil
 		-- The arrival: once per new favour, never over an outcome and never on
