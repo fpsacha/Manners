@@ -88,16 +88,8 @@ mutate(PAGE,
        "third-services: a class with no service finds an empty page",
        expect=NONE, script=S)
 ALONE = P + "a class with no prompt finds its services, or the word that it has none"
-mutate("Options/Who.lua",
-       " and key ~= \"servicesNone\" then\n",
-       " then\n",
-       "third-services: a rogue finds an empty page",
-       expect=ALONE, script=S)
-mutate("Options/Who.lua",
-       "\t\t\tand not key:find(\"^courtesy\") and key ~= \"servicesAsked\" and",
-       "\t\t\tand",
-       "third-services: a retail warlock without My Buffs finds no service to turn on",
-       expect=ALONE, script=S)
+# Retired: "third-services: a rogue finds an empty page": every page is there for every character now (every-page.py).
+# Retired: "third-services: a retail warlock without My Buffs finds no service to turn on": every page is there for every character now (every-page.py).
 RESET = P + "the page's reset leaves a switch that is not on it"
 mutate("Options/Advanced.lua",
        "\t\treturn path == \"sources.asked\" and #(_G.MannersAPI:ServiceKinds() or {}) == 0\n",

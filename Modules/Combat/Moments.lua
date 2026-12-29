@@ -317,6 +317,26 @@ function Moments.Has(key)
 	return mine ~= nil and mine.byKey[key] ~= nil
 end
 
+-- Whether a row is this character's to learn still: a spell of the class (or of its race)
+-- that this client has and the character does not. An item, a warning and your own buffs
+-- wait for what they are about.
+function Moments.Later(key)
+	if Moments.Has(key) then return false end
+	local unitRace = _G.UnitRace
+	local race = type(unitRace) == "function" and plain(select(2, unitRace("player"))) or nil
+	for _, row in ipairs(ns.MOMENTS[caps.class] or {}) do
+		if row.key == key then
+			if not (BUILT[key] and row.ranks) or row.own or row.watch or row.packWarn then return false end
+			if row.race ~= nil and row.race ~= race then return false end
+			local name = Moments.NameOf(key)
+			-- A spell two rows share is on the page once.
+			local mine = caps.moments
+			return name ~= nil and not (mine and mine.byName[name])
+		end
+	end
+	return false
+end
+
 -- The name the client gives a row's spell, for the options page: the learned
 -- one, or the client's name for the row's first rank (Ice Block, for the switch
 -- of Cold Snap, which brings it back, whether or not Ice Block is known).

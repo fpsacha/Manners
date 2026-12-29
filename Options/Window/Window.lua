@@ -376,7 +376,6 @@ UI.ctx = {
 
 local function StartPreview()
 	if InCombatLockdown() or not ns.Prompt or ns.Prompt:InTest() then return end
-	if not ns.OptionsPage.HasPrompt() then return end
 	-- Not over an unlocked prompt: the mock-up would stand where "Drag to move"
 	-- is, and Move the prompt put that there. Show the prompt still asks.
 	if not ns.db.profile.prompt.locked then return end
@@ -886,7 +885,7 @@ function UI.Open(pageId, quiet)
 	-- The very first time, out of a fight and with a prompt, the preview
 	-- starts by itself once.
 	local s = UI.State()
-	if not quiet and not s.previewShown and not InCombatLockdown() and ns.OptionsPage.HasPrompt() then
+	if not quiet and not s.previewShown and not InCombatLockdown() then
 		s.previewShown = true
 		StartPreview()
 	end

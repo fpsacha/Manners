@@ -11,7 +11,7 @@ FIGHT = "hunt30-move: Move the prompt is refused in a fight, and says why"
 WORDS = "hunt30-move: Move the prompt says what /manners unlock says"
 LOOK = "hunt30-move: Move stands over Look's tabs, once, and the places lead Size and place"
 MODEL = "hunt30-move: the model has the control as an ordinary button, for a class with a prompt"
-NOPROMPT = "hunt30-move: a class with no prompt has no Move the prompt button"
+NOPROMPT = "hunt30-move: a class with no prompt yet has the Move button too"
 SLASH = "hunt30-move: /manners move unlocks the prompt as /manners unlock does"
 LINES = "hunt30-move: the unlocked prompt says what happens next"
 TIP = "hunt30-move: the unlocked prompt's tooltip keeps the warning while there is something to drag"
@@ -64,12 +64,7 @@ mutate("Options/Shared.lua",
        expect=FIGHT,
        script=S)
 
-# Offered to a class with nothing for the prompt to show.
-mutate("Options/Shared.lua",
-       "\t\thidden = function() return not HasPrompt() or (also ~= nil and not also()) end,\n\t\tdisabled = function() return InCombatLockdown() end,\n",
-       "\t\thidden = function() return false end,\n\t\tdisabled = function() return InCombatLockdown() end,\n",
-       "hunt30-move: Move offered to a class with no prompt",
-       expect=NOPROMPT, script=S)
+# Retired: "hunt30-move: Move offered to a class with no prompt": every page is there for every character now (every-page.py).
 
 # ------------------------------------------------ the model
 mutate("Options/Start.lua",
@@ -102,13 +97,7 @@ mutate("Options/Window/Widgets.lua",
        expect=FIGHT,
        script=S)
 
-# Shown for a class with no prompt.
-mutate("Options/Shared.lua",
-       "\t\thidden = function() return not HasPrompt() or (also ~= nil and not also()) end,\n",
-       "\t\thidden = function() return also ~= nil and not also() end,\n",
-       "hunt30-move: Home's button shown to a class with no prompt",
-       expect=NOPROMPT,
-       script=S)
+# Retired: "hunt30-move: Home's button shown to a class with no prompt": every page is there for every character now (every-page.py).
 
 # Placed over the preview button.
 mutate("Options/Window/WindowPage.lua",

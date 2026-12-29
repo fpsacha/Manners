@@ -321,7 +321,7 @@ end
 -- ------------------------------------------------------------------ 2
 -- A class with nothing to give has nothing to tune.
 do
-	local scenario = "advanced: shown only to a class with buffs"
+	local scenario = "advanced: shown to every class"
 	local ns = session(scenario)
 	local adv = ns and group(ns)
 	if ns and not adv then
@@ -332,8 +332,8 @@ do
 		end
 		local rogue = session(scenario, "ROGUE")
 		local radv = rogue and group(rogue)
-		if rogue and not (radv and radv.hidden and radv.hidden()) then
-			fail(scenario, "the Advanced group is shown to a rogue, who has no buff to tune")
+		if rogue and (not radv or radv.hidden and radv.hidden()) then
+			fail(scenario, "the Advanced group is hidden from a rogue")
 		end
 	end
 end

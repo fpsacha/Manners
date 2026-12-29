@@ -855,7 +855,7 @@ do
 		end
 		local makeMacro = findOption(root, "makeMacro")
 		local summary = findOption(root, "quickWhoSummary")
-		if makeMacro.hidden() or summary.hidden() then
+		if makeMacro.hidden and makeMacro.hidden() or summary.hidden() then
 			fail(scenario, "Start here hides a hunter's prompt steps")
 		end
 		local text = tostring(summary.name())
@@ -1368,7 +1368,7 @@ do
 	local scenario = "own: a hunter has the When to offer tab for his own prompt"
 	with(scenario, { class = "HUNTER", known = { HAWK, MONKEY } }, function(ns)
 		local when = ns.optionsTable.args.when
-		if not when or when.hidden() then
+		if not when or when.hidden and when.hidden() then
 			fail(scenario, "When to offer is hidden from a hunter, whose launcher sends him there")
 			return
 		end

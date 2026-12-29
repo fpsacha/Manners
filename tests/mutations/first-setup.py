@@ -43,5 +43,9 @@ mutate("Options/Start.lua", "if old ~= key and tookFrom[old] then SetBinding(old
 mutate("Options/Window/WidgetsHome.lua", " or ns.db.profile.prompt.thankWhisper == true", "",
        "first-setup: a whispered thanks does not count", expect=STEPS, script=S)
 
-mutate("Options/Window/WidgetsHome.lua", 'L["Quicker than a click."], shown = Pressed,', 'L["Quicker than a click."],',
-       "first-setup: a class with no prompt is told to put it on a key", expect=STEPS, script=S)
+# Retired: "first-setup: a class with no prompt is told to put it on a key": every page is there for every character now (every-page.py).
+mutate("Options/Window/FirstSetup.lua",
+       "\t\t\t\tW.SwitchLook(card.switch, card.picked)\n",
+       "\t\t\t\tW.SwitchLook(card.switch, true)\n",
+       "first-setup: the setup's switch says On whatever its card is",
+       expect=ALONE, script=S)

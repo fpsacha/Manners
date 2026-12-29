@@ -5,7 +5,7 @@ local L = ns.L
 local Page = ns.OptionsPage
 local restyle, P, S, SND, pGet = Page.restyle, Page.P, Page.S, Page.SND, Page.pGet
 local pSet, pGetColor, pSetColor, HasClassBuffs = Page.pSet, Page.pGetColor, Page.pSetColor, Page.HasClassBuffs
-local HasPrompt, TAB = Page.HasPrompt, Page.TAB
+local TAB = Page.TAB
 
 local LSM = LibStub("LibSharedMedia-3.0")
 
@@ -131,21 +131,8 @@ function Page.BuildLookTab()
 		type = "group",
 		name = TAB.appearance,
 		order = 5,
-		-- Who to buff, Who to skip and When to offer already go for a
-		-- character with no prompt; a rogue has nothing here to look at or
-		-- preview either. Someone styling a shared profile does it from a
-		-- character that has one. The Will of the Forsaken and Mend Pet
-		-- switches and their keys are the exception, kept below: a Forsaken
-		-- rogue, or a hunter who knows Mend Pet, gets those buttons with no
-		-- prompt, so their switches must be reachable. So are the actions for a fight
-		-- (Manners: Combat, which adds its controls to this tab): they have a prompt of
-		-- their own, and a rogue's Kick is on it.
-		hidden = function()
-			local learned = ns.ModuleActive and ns.ModuleActive("combat") and ns.caps.moments
-			return not HasPrompt() and ns.caps.breakFree == nil
-				and not (ns.MendPet and ns.MendPet.KnowsMend())
-				and not (type(learned) == "table" and (learned.n or 0) > 0)
-		end,
+		-- For everybody, whatever is learned so far: a page that comes and goes with a
+		-- spell or an item in the bags is a page nobody finds again.
 		args = {
 			-- Everything on this tab is a secure attribute or a texture
 			-- on a secure frame, and ApplyStyle returns at once in combat;
@@ -957,14 +944,13 @@ function Page.BuildLookTab()
 			-- alert tried on the sample over the tabs. Each is only drawn by the
 			-- window, which gives it its widget; the fallback dialog has no use
 			-- for a note with no words.
-			legend = { type = "description", name = "", order = 39.1, hidden = function() return not HasPrompt() or not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end },
-			screenMap = { type = "description", name = "", order = 39.2, hidden = function() return not HasPrompt() or not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end },
+			legend = { type = "description", name = "", order = 39.1, hidden = function() return not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end },
+			screenMap = { type = "description", name = "", order = 39.2, hidden = function() return not (ns.WindowUI and ns.WindowUI.Shown and ns.WindowUI.Shown()) end },
 			tryAlert = {
 				type = "execute",
 				name = L["Try it on the preview"],
 				desc = L["Plays the flash and the sound you chose on the sample over the tabs, as they play when somebody buffs you."],
 				order = 39.3,
-				hidden = function() return not HasPrompt() end,
 				func = function()
 					if ns.WindowStage then ns.WindowStage.PlayAlert() end
 				end,
@@ -1286,19 +1272,6 @@ function Page.BuildLookTab()
 		args.fightKeyCtrl = Slot("ctrl", L["In a fight, Ctrl and my key casts"],
 			L["The same key with Ctrl held. Nothing: Ctrl does what the plain key does. Not used when the prompt's key already has Ctrl in it."], 32.455)
 		args.fightKeyCtrlWho = Who("ctrl", 32.456)
-	end
-	-- With the group open for the one button's sake, every other control
-	-- keeps the rule the group had: gone for a character with no prompt.
-	local function NoPrompt() return not HasPrompt() end
-	for key, def in pairs(tab.args) do
-		if key ~= "breakFree" and key ~= "breakFreeKey" and key ~= "mendInFight" and key ~= "mendInFightKey" then
-			local own = def.hidden
-			if own == nil then
-				def.hidden = NoPrompt
-			elseif type(own) == "function" then
-				def.hidden = function(...) return NoPrompt() or own(...) end
-			end
-		end
 	end
 	return tab
 end

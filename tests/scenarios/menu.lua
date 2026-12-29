@@ -781,6 +781,13 @@ do
 				local listed = UI.PageListed(id)
 				ns.OpenOptions(id)
 				local now = listed and controlsDrawn(UI) or 0
+				-- The fight's list of what is still to be learned stands in for a new character's
+				-- actions (every-page.lua), and is no setting of theirs yet.
+				if id == "combat" then
+					for _, row in ipairs(ns.MOMENTS[class] or {}) do
+						if ns.Moments.Later(row.key) then now = now - 1 end
+					end
+				end
 				shown = shown + now
 				if listed and now == 0 and not ns.WindowLayout.modules[id] and id ~= "extras" then fail(scenario, ("%s: %s stays in the sidebar with nothing on it"):format(class, id)) end
 				-- Said where something is left out, and nowhere else.

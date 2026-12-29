@@ -152,11 +152,7 @@ mutate("Options/Start.lua",
        "menu-home: no way to put another character's box away",
        expect=ROGUE, script=S)
 
-mutate("Options/Start.lua",
-       "\t\t\t\t\t\treturn L[\"Your class has no buff to give other players,",
-       "\t\t\t\t\t\treturn \"|cffff8080\" .. L[\"Your class has no buff to give other players,",
-       "menu-home: a rogue's class is shown as a fault",
-       expect=ROGUE, script=S)
+# Retired: "menu-home: a rogue's class is shown as a fault": every page is there for every character now (every-page.py).
 
 # My own buffs' skip put back from People while My own buffs draws it, and not
 # put back when People does.

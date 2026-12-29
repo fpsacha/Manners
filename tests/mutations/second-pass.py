@@ -226,21 +226,9 @@ mutate("Commands.lua",
        "second-pass: kept thank-you lines are told as kept speaking lines",
        expect="thankown-fix: a paste that keeps the thank-you lines says that, not that speaking is on", script=S)
 ROGUE = "menupass-fight: a rogue with no prompt can turn on Kick and set the combat prompt"
-mutate("Options/Look.lua",
-       "\t\t\t\tand not (type(learned) == \"table\" and (learned.n or 0) > 0)\n",
-       "",
-       "second-pass: a rogue has none of the fight's switches",
-       expect=ROGUE, script=S)
-mutate("Options/Who.lua",
-       " and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\")\n",
-       " and not key:find(\"^beastCompanion\")\n",
-       "second-pass: a rogue cannot add a spell of his own",
-       expect=ROGUE, script=S)
-mutate("Options/Who.lua",
-       " and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\")\n",
-       " and not key:find(\"^ownSpell\")\n",
-       "second-pass: a class with no prompt has no companion moments",
-       expect="companion: a class with no prompt reaches its switch on the Pets page", script=S)
+# Retired: "second-pass: a rogue has none of the fight's switches": every page is there for every character now (every-page.py).
+# Retired: "second-pass: a rogue cannot add a spell of his own": every page is there for every character now (every-page.py).
+# Retired: "second-pass: a class with no prompt has no companion moments": every page is there for every character now (every-page.py).
 TOWN = "townhold: Only in cities and inns stays live while it holds anybody back"
 mutate("Options/Shared.lua",
        "\treturn f.restingOnly ~= true and f.quietInTowns == true\n",

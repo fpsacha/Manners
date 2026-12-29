@@ -1110,10 +1110,6 @@ function Page.BuildStartTab()
 	-- The steps and the snooze are about a prompt; a class with nothing to
 	-- cast gets the noBuffs text instead.
 	local function noClassBuffs() return not HasClassBuffs() end
-	-- The steps about the prompt itself -- a key, seeing it, the snooze --
-	-- are for a hunter with an aspect learned too, whose prompt is for his
-	-- own buffs; the steps about other people are not.
-	local function noPrompt() return not HasPrompt() end
 	local function grey(text) return "|cff888888" .. text .. "|r" end
 	local function notAsking() return not Quick.Asking() end
 	-- Start here's call for the friendly nameplates (startPlatesNote and
@@ -1124,7 +1120,7 @@ function Page.BuildStartTab()
 	-- class that reaches its group alone: never sent to a button that is not there.
 	local function platesHidden()
 		if ns.platesPointed and ns.FriendlyPlatesOff() then return false end
-		if noPrompt() or not (Page.PlatesWanted and Page.PlatesWanted()) then return true end
+		if not HasPrompt() or not (Page.PlatesWanted and Page.PlatesWanted()) then return true end
 		return Quick.Asking() and not Quick.FirstPassersBy()
 	end
 
@@ -1229,7 +1225,7 @@ function Page.BuildStartTab()
 							bags = " " .. L["It can also remind you to use what is in your bags on yourself: %s."]
 								:format(RefTo(L["Remind me when my own buff is missing"], "who.self"))
 						end
-						return L["Your class has no buff to give other players, so there is no prompt. Manners can still thank whoever buffs you: %s."]
+						return L["Your class has no buff to give other players. Manners can still thank whoever buffs you: %s."]
 								:format(RefTo(L["/thank people who buff me"], "click.thankEmote"))
 							.. bags
 					end
@@ -1275,7 +1271,7 @@ function Page.BuildStartTab()
 				type = "execute",
 				name = L["Lock it"],
 				order = 4.1,
-				hidden = function() return P().locked or not HasPrompt() end,
+				hidden = function() return P().locked end,
 				func = function()
 					P().locked = true
 					ns.Prompt:ApplyStyle()
@@ -1333,7 +1329,7 @@ function Page.BuildStartTab()
 			whoHeader = {
 				type = "header", order = 10,
 				name = function() return Quick.Asking() and L["Seeing passers-by"] or L["1. Who to buff"] end,
-				hidden = function() return noPrompt() or Quick.Asking() end,
+				hidden = function() return not HasPrompt() or Quick.Asking() end,
 			},
 			quickWho = {
 				type = "select",
@@ -1353,7 +1349,7 @@ function Page.BuildStartTab()
 			quickWhoSummary = {
 				type = "description",
 				order = 12,
-				hidden = function() return noPrompt() or Quick.Asking() end,
+				hidden = function() return not HasPrompt() or Quick.Asking() end,
 				name = function()
 					if not HasClassBuffs() then return grey(Quick.OwnOnlySummary()) end
 					return grey(Quick.WhoSummary())
@@ -1392,14 +1388,13 @@ function Page.BuildStartTab()
 			-- saves it with the binding set, so it follows every profile.
 			keyHeader = {
 				type = "header", name = L["2. Put it on a key"], order = 20,
-				hidden = noPrompt,
 			},
 			bindKey = {
 				type = "keybinding",
 				name = L["The prompt's key"],
 				desc = L["Saved with your game key bindings, so it works on every profile."],
 				order = 21,
-				hidden = function() return not HasPrompt() or not Setup.CanBind() end,
+				hidden = function() return not Setup.CanBind() end,
 				-- SetBinding is refused in a fight.
 				disabled = function() return InCombatLockdown() end,
 				get = function() return Setup.Key() or "" end,
@@ -1416,7 +1411,7 @@ function Page.BuildStartTab()
 				name = L["Open key bindings"],
 				desc = L["Opens Options > Keybindings > Manners, the game's own key bindings."],
 				order = 22,
-				hidden = function() return not HasPrompt() or not Setup.CanOpenBindings() end,
+				hidden = function() return not Setup.CanOpenBindings() end,
 				disabled = function() return InCombatLockdown() end,
 				func = function() Setup.OpenBindings() end,
 			},
@@ -1440,7 +1435,6 @@ function Page.BuildStartTab()
 						.. " " .. fight
 				end,
 				order = 23,
-				hidden = noPrompt,
 				-- Not greyed in a fight: the press says why it does nothing.
 				-- Repainted so the line under it says where to drop it; where
 				-- the client would not carry it, the macro window is opened
@@ -1454,7 +1448,6 @@ function Page.BuildStartTab()
 				type = "description",
 				order = 24,
 				fontSize = "medium",
-				hidden = noPrompt,
 				name = function()
 					local key = Setup.Key()
 					if Setup.Carrying() then
@@ -1484,7 +1477,7 @@ function Page.BuildStartTab()
 				desc = L["One line a little after you log in, never in a fight, on three logins at most. It stops by itself once a key is set or Manners is on an action bar."],
 				order = 24.5,
 				width = "full",
-				hidden = function() return not HasPrompt() or not Setup.CanBind() end,
+				hidden = function() return not Setup.CanBind() end,
 				-- A line in chat too: not said while they are all hidden
 				-- (Setup.ReminderHeld).
 				disabled = function() return ns.db.profile.silentChat == true end,
@@ -1497,7 +1490,6 @@ function Page.BuildStartTab()
 			-- are on Look, once.
 			tryHeader = {
 				type = "header", name = L["3. See it"], order = 30,
-				hidden = noPrompt,
 			},
 			previewStart = {
 				type = "execute",
@@ -1506,7 +1498,6 @@ function Page.BuildStartTab()
 				end,
 				desc = L["Shows a sample prompt so you can see it and put it where you want."],
 				order = 31,
-				hidden = noPrompt,
 				-- ToggleTest refuses to start one in a fight, and one already
 				-- running can still be stopped.
 				disabled = function()
@@ -1532,7 +1523,6 @@ function Page.BuildStartTab()
 				type = "description",
 				order = 30.5,
 				fontSize = "medium",
-				hidden = noPrompt,
 				name = function() return Page.PromptNow().who or "" end,
 			},
 
@@ -1542,7 +1532,7 @@ function Page.BuildStartTab()
 				order = 32.5,
 				fontSize = "medium",
 				-- Gone with nobody behind the one on the prompt.
-				hidden = function() return noPrompt() or Page.NextLine() == nil end,
+				hidden = function() return Page.NextLine() == nil end,
 				name = function() return Page.NextLine() or "" end,
 			},
 			-- Home's way to the bug report: the window itself, as the label opens
@@ -1600,13 +1590,11 @@ function Page.BuildStartTab()
 			-- thing in chat.
 			snoozeHeader = {
 				type = "header", name = L["Snooze"], order = 50,
-				hidden = noPrompt,
 			},
 			snoozeNote = {
 				type = "description",
 				order = 50.5,
 				fontSize = "medium",
-				hidden = noPrompt,
 				name = function()
 					local ends = ns.SnoozeEndsAt()
 					-- The page is repainted at both ends of a fight, so this
@@ -1633,58 +1621,49 @@ function Page.BuildStartTab()
 				type = "execute",
 				name = function() return L["Snooze %s"]:format(ns.MinutesText(ns.SNOOZE_CHOICES[1])) end,
 				order = 51,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_CHOICES[1]) end,
 			},
 			snooze15 = {
 				type = "execute",
 				name = function() return L["Snooze %s"]:format(ns.MinutesText(ns.SNOOZE_CHOICES[2])) end,
 				order = 52,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_CHOICES[2]) end,
 			},
 			snooze30 = {
 				type = "execute",
 				name = function() return L["Snooze %s"]:format(ns.MinutesText(ns.SNOOZE_CHOICES[3])) end,
 				order = 53,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_CHOICES[3]) end,
 			},
 			snooze60 = {
 				type = "execute",
 				name = function() return L["Snooze %s"]:format(ns.MinutesText(ns.SNOOZE_CHOICES[4])) end,
 				order = 53.1,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_CHOICES[4]) end,
 			},
 			snooze120 = {
 				type = "execute",
 				name = function() return L["Snooze %s"]:format(ns.MinutesText(ns.SNOOZE_CHOICES[5])) end,
 				order = 53.2,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_CHOICES[5]) end,
 			},
 			snooze240 = {
 				type = "execute",
 				name = function() return L["Snooze %s"]:format(ns.MinutesText(ns.SNOOZE_CHOICES[6])) end,
 				order = 53.3,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_CHOICES[6]) end,
 			},
 			snoozeSession = {
 				type = "execute",
 				name = L["Until I log out"],
 				order = 53.4,
-				hidden = noPrompt,
 				func = function() ns.StartSnooze(ns.SNOOZE_SESSION) end,
 			},
 			snoozeStop = {
 				type = "execute",
 				name = L["Stop snoozing"],
 				order = 54,
-				-- With the other six: a snooze started from chat or the
-				-- minimap menu does not give a rogue a Snooze button.
-				hidden = function() return noPrompt() or not ns.SnoozeLeft() end,
+				hidden = function() return not ns.SnoozeLeft() end,
 				func = function() ns.StopSnooze() end,
 			},
 

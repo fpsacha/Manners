@@ -183,27 +183,23 @@ end
 
 -- ------------------------------------------------------------------ 5
 do
-	local scenario = "menu-holdback: a rogue has asking and the thanks, and nothing of Buffs I give or People"
+	local scenario = "menu-holdback: a rogue has asking and the thanks, and nothing of Buffs I give"
 	with(scenario, "ROGUE", "click", function(ns, UI)
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- this rogue has a prompt") return end
-		for _, id in ipairs({ "who", "people", "when", "quiet" }) do
-			if UI.PageVisible(id) then fail(scenario, id .. " is in a rogue's sidebar") end
+		if UI.PageVisible("who") then fail(scenario, "Buffs I give is in a rogue's sidebar") end
+		for _, id in ipairs({ "people", "when", "quiet" }) do
+			if not UI.PageVisible(id) then fail(scenario, id .. " is not in a rogue's sidebar") end
 		end
 		ns.db.profile.prompt.thankEmote = true
 		ns.RefreshOptionsDisplay()
 		for _, path in ipairs({ "who.ask", "who.askNow", "click.battleThank", "click.thankGrouped" }) do
 			if not UI.RowShown(path) then fail(scenario, path .. " is not drawn") end
 		end
-		-- Every control of the tab but asking is away, a module's own included, but for the
-		-- three that are every class's: a spell of your own, a companion pet's moments, and
-		-- the word that this class has no service to give.
+		-- Nothing about what is given to others.
 		local B = ns.WindowBind
-		for key, def in pairs(ns.optionsTable.args.who.args) do
-			local asks = key:find("^ask") and key ~= "asked" or key:find("^ownSpell") or key:find("^beastCompanion")
-				or key == "servicesNone"
-			if not asks and def.type ~= "header" and not B.Hidden(B.Item("who." .. key)) then
-				fail(scenario, "who." .. key .. " is shown to a rogue")
-			end
+		for _, path in ipairs({ "who.choice", "who.group", "who.strangers", "who.priority" }) do
+			local item = B.Item(path)
+			if item and not B.Hidden(item) then fail(scenario, path .. " is shown to a rogue") end
 		end
 		-- The one-minute ask works with the switch off: a button of its own.
 		if UI.Where("who.askNow").e.x ~= UI.Where("who.ask").e.x then

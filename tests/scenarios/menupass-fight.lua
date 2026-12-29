@@ -207,10 +207,10 @@ do
 	with(scenario, { class = "ROGUE", race = "Scourge" }, function(ns, UI)
 		ns.OpenOptions("combat")
 		if not (UI.visiblePages or {}).combat then fail(scenario, "Combat is not in the sidebar") end
-		if (UI.visiblePages or {}).appearance then fail(scenario, "Look is in the sidebar for a character with no prompt") end
+		if not (UI.visiblePages or {}).appearance and not ns.WindowUI.PageListed("appearance") then fail(scenario, "Look is not in the sidebar") end
 		if not Shown(UI, "appearance.breakFree") then fail(scenario, "the Will of the Forsaken switch is not shown") end
 		for _, path in ipairs({ "appearance.hideInFight", "appearance.fightButtons" }) do
-			if Shown(UI, path) then fail(scenario, path .. " is shown with no prompt") end
+			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
 		end
 		local lines = {}
 		local tip = { AddLine = function(_, text) lines[#lines + 1] = text end }
@@ -333,17 +333,17 @@ do
 			"appearance.combatActionAlert" }) do
 			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
 		end
-		for _, path in ipairs({ "appearance.hideInFight", "appearance.fightButtons", "appearance.fightRota", "appearance.fightKeySpell" }) do
-			if Shown(UI, path) then fail(scenario, path .. " is shown with no prompt") end
+		for _, path in ipairs({ "appearance.hideInFight", "appearance.fightRota" }) do
+			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
 		end
-		if (UI.visiblePages or {}).appearance then fail(scenario, "Look is in the sidebar for a character with no prompt") end
+		if not (UI.visiblePages or {}).appearance and not ns.WindowUI.PageListed("appearance") then fail(scenario, "Look is not in the sidebar") end
 		ns.OpenOptions("self")
 		if not Shown(UI, "who.ownSpellAdd") then fail(scenario, "Add a spell of my own is not reachable") end
 	end)
-	-- With nothing learned the page is as it was.
-	scenario = "menupass-fight: a rogue who knows no action keeps a fight page with nothing on it"
+	-- With nothing learned the page is there all the same (every-page.lua).
+	scenario = "menupass-fight: a rogue who knows no action has the cards' place and look"
 	with(scenario, { class = "ROGUE", race = "Human", known = {} }, function(ns, UI)
 		ns.OpenOptions("combat")
-		if Shown(UI, "appearance.combatActionAlert") then fail(scenario, "the look of a prompt that can offer nothing is shown") end
+		if not Shown(UI, "appearance.combatActionAlert") then fail(scenario, "the look of the cards is hidden until one is learned") end
 	end)
 end

@@ -321,7 +321,7 @@ end
 -- entry carries the prompt rule. A rogue can still snooze from chat or the
 -- minimap menu, and that gives him no button: the master switch only.
 do
-	local scenario = "model: a snoozed rogue gets no Snooze"
+	local scenario = "model: a snoozed rogue sees it and can stop it"
 	local ENTRIES = { "snoozeHeader", "snoozeNote", "snooze5", "snooze15", "snooze30", "snooze60", "snooze120", "snooze240", "snoozeSession", "snoozeStop" }
 	with(scenario, "ROGUE", nil, function(ns)
 		ns.addon:HandleSlash("snooze 15")
@@ -330,16 +330,16 @@ do
 			return
 		end
 		for _, key in ipairs(ENTRIES) do
-			if shown(findOption(ns.optionsTable, key)) then
-				fail(scenario, "a snoozed rogue, who has no prompt, is shown " .. key)
+			if not shown(findOption(ns.optionsTable, key)) then
+				fail(scenario, "a snoozed rogue is not shown " .. key)
 			end
 		end
 		ns.OpenOptions("general")
 		local header = ns.WindowUI and ns.WindowUI.header
 		if not (header and header.snooze) then
 			fail(scenario, "SKIPPED -- the window built no Snooze button")
-		elseif header.snooze:IsShown() then
-			fail(scenario, "a snoozed rogue has a Snooze button reading " .. tostring(header.snoozeLabel))
+		elseif not header.snooze:IsShown() then
+			fail(scenario, "a snoozed rogue has no Snooze button to stop it with")
 		end
 		ns.StopSnooze(true)
 		noErrors(scenario, ns)

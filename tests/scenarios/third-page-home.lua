@@ -326,11 +326,11 @@ do
 end
 
 do
-	local scenario = P .. "a class with no prompt has a page headed Home, with no line under it"
+	local scenario = P .. "a class with no prompt yet has the page headed as anybody's, with no line under it"
 	with(scenario, { class = "ROGUE", known = {} }, function(ns, UI)
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the rogue has a prompt") return end
 		local m = UI.Model("general")
-		if text(m.title) ~= ns.L["Home"] then fail(scenario, "the page is headed " .. tostring(text(m.title))) end
+		if text(m.title) ~= ns.L["Your prompt"] then fail(scenario, "the page is headed " .. tostring(text(m.title))) end
 		if m.blurb:IsShown() then fail(scenario, "the line under the title reads " .. tostring(text(m.blurb))) end
 	end)
 end

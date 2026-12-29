@@ -120,12 +120,8 @@ mutate(SHARED,
        "\tif #runs == 0 then return L[\"Next: %s\"]:format(\"\") end\n",
        "third-page-home: a line under the card with nobody to name",
        expect=P + "the line under the card is there only while somebody waits behind the one on it", script=S)
-ROGUE = P + "a class with no prompt has a page headed Home, with no line under it"
-mutate(LAYOUT,
-       "\t\t\t\treturn ns.OptionsPage.HasPrompt() and L[\"Your prompt\"] or L[\"Home\"]\n",
-       "\t\t\t\treturn L[\"Your prompt\"]\n",
-       "third-page-home: a rogue reads Your prompt over a page with no prompt",
-       expect=ROGUE, script=S)
+ROGUE = P + "a class with no prompt yet has the page headed as anybody's, with no line under it"
+# Retired: "third-page-home: a rogue reads Your prompt over a page with no prompt": every page is there for every character now (every-page.py).
 mutate(PAGE,
        "\tif m.page.blurbNow then blurb = m.page.blurbNow() end\n",
        "\tif m.page.blurbNow and m.page.blurbNow() ~= \"\" then blurb = m.page.blurbNow() end\n",

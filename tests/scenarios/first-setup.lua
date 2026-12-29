@@ -128,6 +128,16 @@ run("a class with no buff to give is asked what else it wants", function(scenari
 	local FS = ns.FirstSetup
 	local key, page = FS.At()
 	if not FS.IsOpen() or key ~= "alone" then return fail(scenario, "a rogue meets " .. tostring(FS.IsOpen() and key)) end
+	-- A switch as the menu has, saying what the card is, and none of a pet for a rogue.
+	for _, card in ipairs(page.cards) do
+		if card:IsShown() and card.switch.isOn ~= card.picked then fail(scenario, card.key .. "'s switch says something else than its card") end
+		if card.key == "who.beastAll" and card:IsShown() then fail(scenario, "a rogue is asked about a pet") end
+	end
+	local own = cardOf(page, "who.self")
+	if own:IsShown() and own.picked then
+		press(own)
+		if own.switch.isOn ~= false then fail(scenario, "the switch stays on with the card off") end
+	end
 	-- Nothing on: the button offers the first, and turns it on.
 	if not (FS.window.next.label:GetText() or ""):find("Say thank you", 1, true) then
 		fail(scenario, "with nothing on the button says " .. tostring(FS.window.next.label:GetText()))
@@ -170,7 +180,8 @@ run("Home's next steps tick what is on, and leave out what a class cannot do", f
 	local function find(name)
 		for _, r in ipairs(row.lines) do if r.name:GetText() == name then return r end end
 	end
-	if find("Put it on a key").button:IsShown() then fail(scenario, "a rogue with no prompt is told to put it on a key") end
+	if find("For people who ask").button:IsShown() then fail(scenario, "a rogue is told of services it does not have") end
+	if not find("Pick a look").button:IsShown() then fail(scenario, "a rogue is not told where the looks are") end
 	local thanks = find("Say thank you")
 	if thanks.tick:IsShown() then fail(scenario, "Say thank you is ticked with nothing on") end
 	for _, key in ipairs({ "thankEmote", "thankWhisper" }) do

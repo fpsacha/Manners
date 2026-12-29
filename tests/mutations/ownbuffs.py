@@ -403,17 +403,9 @@ mutate("Options/Who.lua",
        "own: a hunter shown everybody else's settings",
        expect="is shown to a hunter", script=S)
 
-mutate("Options/Who.lua",
-       "\t\treturn not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned()\n",
-       "\t\treturn not HasClassBuffs()\n",
-       "own: Who to buff hidden from a hunter",
-       expect="Who to buff is hidden from a hunter", script=S)
+# Retired: "own: Who to buff hidden from a hunter": every page is there for every character now (every-page.py).
 
-mutate("Options/Start.lua",
-       "\tlocal function noPrompt() return not HasPrompt() end\n",
-       "\tlocal function noPrompt() return not HasClassBuffs() end\n",
-       "own: Start here hides a hunter's prompt",
-       expect="Start here hides a hunter's prompt steps", script=S)
+# Retired: "own: Start here hides a hunter's prompt": every page is there for every character now (every-page.py).
 
 mutate("Options/Start.lua",
        "\t\t\t\t\tif not HasClassBuffs() then return grey(Quick.OwnOnlySummary()) end\n",
@@ -738,12 +730,7 @@ mutate("Modules/MyBuffs/Options.lua",
        "own: Also in cities and inns live with Myself off",
        expect="Also in cities and inns stays live with Myself off", script=S)
 
-# When to offer for a hunter: there, and only what is about him.
-mutate("Options/When.lua",
-       "topped up from here.\n\t\thidden = function() return not HasPrompt() end,\n",
-       "topped up from here.\n\t\thidden = function() return not HasClassBuffs() end,\n",
-       "own: When to offer hidden from a hunter",
-       expect="When to offer is hidden from a hunter", script=S)
+# Retired: "own: When to offer hidden from a hunter": every page is there for every character now (every-page.py).
 
 mutate("Options/When.lua",
        "\t\treturn (class ~= nil and ns.MANA_CLASSES[class] ~= true) or not (HasClassBuffs() or ns.HelpsOthers())\n",

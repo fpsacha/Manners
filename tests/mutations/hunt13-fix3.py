@@ -57,14 +57,7 @@ mutate("Options/Start.lua",
 
 # ------------------------------------------------ Advanced for a hunter
 
-# The tab back on the old rule.
-mutate("Options/Advanced.lua",
-       "\t\t-- other people is hidden inside (NoOthers).\n"
-       "\t\thidden = function() return not HasPrompt() end,\n",
-       "\t\t-- other people is hidden inside (NoOthers).\n"
-       "\t\thidden = function() return not HasClassBuffs() end,\n",
-       "hunt13-fix3: Advanced hidden from a hunter",
-       expect="the Advanced group is hidden from a hunter", script=S)
+# Retired: "hunt13-fix3: Advanced hidden from a hunter": every page is there for every character now (every-page.py).
 
 # Handing a target back offered where the switch changes nothing.
 mutate("Options/Advanced.lua",
@@ -87,13 +80,7 @@ mutate("Options/Advanced.lua",
        "hunt13-fix3: a hunter shown the favours",
        expect="favoursHeader is shown to a hunter", script=S)
 
-# Re-anchored: posPreset's pointer at Advanced is gone (the exact numbers are
-# a fold on Look), so the fault is now a rogue given the Look page itself.
-mutate("Options/Look.lua",
-       "\t\thidden = function()\n\t\t\tlocal learned = ns.ModuleActive and ns.ModuleActive(\"combat\") and ns.caps.moments\n\t\t\treturn not HasPrompt() and ns.caps.breakFree == nil\n\t\t\t\tand not (ns.MendPet and ns.MendPet.KnowsMend())\n\t\t\t\tand not (type(learned) == \"table\" and (learned.n or 0) > 0)\n\t\tend,\n\t\targs = {\n",
-       "\t\targs = {\n",
-       "hunt13-fix3: Look shown to a rogue",
-       expect="a rogue has a Look page", script=S)
+# Retired: "hunt13-fix3: Look shown to a rogue": every page is there for every character now (every-page.py).
 
 # Retired: "Look hides the wording pointer from a hunter". appearance.wordingNote
 # is gone; the wording is a fold on Look itself, so there is no pointer to hide.

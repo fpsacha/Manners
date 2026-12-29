@@ -101,13 +101,7 @@ mutate("Options/Launcher.lua",
 
 # --- the header's Snooze ---
 
-# Stop snoozing without the prompt rule the other entries carry: a rogue
-# snoozed from chat gets a Snooze button.
-mutate("Options/Start.lua",
-       "hidden = function() return noPrompt() or not ns.SnoozeLeft() end,\n",
-       "hidden = function() return not ns.SnoozeLeft() end,\n",
-       "model: Stop snoozing without a prompt",
-       expect="a snoozed rogue, who has no prompt, is shown snoozeStop", script=S)
+# Retired: "model: Stop snoozing without a prompt": every page is there for every character now (every-page.py).
 
 # --- the reset ---
 

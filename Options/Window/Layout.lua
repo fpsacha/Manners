@@ -436,13 +436,15 @@ ns.WindowLayout = {
 	-- painted cards, Achievements its standing.
 	scenes = {
 		general = "General", who = "Who", when = "When", quiet = "Quiet", click = "Click",
-		self = "Self", combat = "Combat", services = "Services", pet = "Pet",
+		self = "Self", combat = "Combat", services = "Services", pet = OwnClass() == "HUNTER" and "Pet" or "Companion",
 		profiles = "Profiles", diagnostics = "Diagnostics",
 	},
 	-- The line under a page's name in the short list: how it is set now. A path is a
 	-- dropdown's, read as it reads on its page; a function answers the words, nil for none.
 	states = {
 		people = function()
+			-- A class with nothing for others has nobody to name here.
+			if not ns.OptionsPage.HasClassBuffs() then return nil end
 			local sources, on = ns.db.profile.sources, {}
 			if sources.owed then on[#on + 1] = L["Buffed me"] end
 			if sources.group then on[#on + 1] = L["My group"] end
@@ -467,11 +469,7 @@ ns.WindowLayout = {
 		appearance = function() return (ns.Looks.Card(ns.db.profile.prompt.style)) end,
 		click = "general.quickVoice",
 		combat = function()
-			local on = 0
-			local usual = ns.defaults.profile.moments or {}
-			for key, v in pairs(type(ns.db.profile.moments) == "table" and ns.db.profile.moments or {}) do
-				if v == true and usual[key] ~= true then on = on + 1 end
-			end
+			local on = ns.OptionsPage.CardsOn()
 			return on > 0 and L["Cards on: %d"]:format(on) or L["No card picked yet"]
 		end,
 		diagnostics = function() return L["Check-up"] end,
@@ -514,11 +512,10 @@ ns.WindowLayout = {
 		general = {
 			title = L["Home"],
 			-- Home is titled by what it shows, the sidebar having its name: the welcome
-			-- while a new profile's questions wait, the prompt, or for a class
-			-- without one just its name.
+			-- while a new profile's questions wait, else the prompt.
 			heading = function()
 				if ns.QuickSetup.Asking() then return L["Welcome to Manners"] end
-				return ns.OptionsPage.HasPrompt() and L["Your prompt"] or L["Home"]
+				return L["Your prompt"]
 			end,
 			-- For the search; the page itself says what the next press does, while
 			-- there is a prompt to press, and nothing else.
@@ -655,8 +652,8 @@ ns.WindowLayout = {
 				{ key = "extras.cards", items = {
 					{ composite = "cards", again = true, ids = { "general.modulesServices", "general.modulesPets", "general.modulesAchievements" },
 						pages = { "services", "pet", "achievements" },
-						pictures = { "Card_Services", "Card_Pets", "Card_Achievements" },
-						names = { L["Services"], L["Pets"], L["Achievements"] },
+						pictures = { "Card_Services", OwnClass() == "HUNTER" and "Card_Pets" or "Card_Companion", "Card_Achievements" },
+						names = { L["Services"], ns.OptionsPage.PetsName(), L["Achievements"] },
 						says = { L["Water, portals, summons."], function()
 							local cares = ns.Beast and ns.Beast.KnowsCare and ns.Beast.KnowsCare()
 							return cares and L["Feed, mend and call your pet."] or L["Moments with your companion."]
@@ -1097,7 +1094,7 @@ ns.WindowLayout = {
 		-- HOME: companion pets (the journal's reminder and the moments with one) go
 		-- on Pets, with a hunter's own pet.
 		pet = {
-			title = L["Pets"],
+			title = ns.OptionsPage.PetsName(),
 			blurb = L["Looking after your pet, and the moments you share with it."],
 			icon = ICONS.pet,
 			sections = {

@@ -235,13 +235,14 @@ do
 	local ns, a = session(scenario)
 	if ns then
 		ns.caps.hasClassBuffs = false
-		for _, key in ipairs({ "howItWorks", "whoHeader", "quickWho", "quickWhoSummary",
-			"keyHeader", "bindKey", "openBindings", "makeMacro", "bindStatus",
-			"previewStart",
-			"snoozeNote", "snooze5", "snooze15", "snooze30", "snooze60", "snooze120", "snooze240", "lockNow" }) do
+		for _, key in ipairs({ "howItWorks", "whoHeader", "quickWho", "quickWhoSummary" }) do
 			if a[key] and shown(a[key]) then
 				fail(scenario, key .. " is shown to a class with nothing to cast")
 			end
+		end
+		-- The key, the sample and the snooze are every class's (every-page.lua).
+		for _, key in ipairs({ "bindKey", "makeMacro", "previewStart", "snooze5" }) do
+			if not shown(a[key]) then fail(scenario, key .. " is hidden from a class with nothing to cast") end
 		end
 		if not shown(a.noBuffs) then
 			fail(scenario, "the class with nothing to cast is not told so")

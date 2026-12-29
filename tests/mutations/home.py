@@ -12,11 +12,7 @@ EMPTY = P + "with nobody on the prompt the card says why and has the one button 
 STRIP = P + "the strip leaves the reason to the card on Home and says it on other pages"
 FIGHT = P + "in a fight the strip says why Move is greyed, and the combat pages say why theirs is"
 
-mutate("Options/Window/Layout.lua",
-       "return ns.OptionsPage.HasPrompt() and L[\"Your prompt\"] or L[\"Home\"]\n",
-       "return L[\"Home\"]\n",
-       "home: Home is titled Home over Home",
-       expect=PAGE, script=S)
+# Retired: "home: Home is titled Home over Home": every page is there for every character now (every-page.py).
 
 mutate("Options/Window/WindowPage.lua",
        "\t\tif sec.visible and sec.def.openOnce then\n",

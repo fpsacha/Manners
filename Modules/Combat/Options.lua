@@ -135,6 +135,7 @@ local SECTION_ICONS = {
 	["combat.interrupt"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
 	["combat.defense"] = "Interface\\Icons\\Spell_Holy_PowerWordShield",
 	["combat.other"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
+	["combat.later"] = "Interface\\Icons\\INV_Misc_Note_01",
 }
 
 -- The kind is read in one place (MomentsCard.lua, Card.Kind): the glow's colour goes by it too.
@@ -305,6 +306,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			end
 		end,
 	}
+	-- The switches of the rows still to be learned.
+	local LATER = {}
 	-- The rows this character has learned, and how many of them are switched on.
 	local function Learned()
 		local out = {}
@@ -339,7 +342,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		name = function()
 			local on, learned = CountOn()
 			if learned == 0 then
-				return L["This character has not learned an action Manners can offer in a fight yet."]
+				return L["This character has not learned an action Manners can offer in a fight yet. Turn on the ones you want below: each card is ready the day you learn it."]
 			end
 			if on == 0 then
 				return L["Nothing is on yet. Turn on an action below: its card lights up in a fight only when you need it."]
@@ -360,7 +363,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			return Page.MoveDesc()
 		end,
 		disabled = function() return InCombatLockdown() or not ns.Moments.AnyArmed() end,
-		hidden = function() return Off() or #Learned() == 0 end,
+		hidden = Off,
 		func = function() ns.Guard("move combat prompt", ns.Moments.TogglePreview) end,
 	}
 	-- Shown only once something was moved: a greyed reset beside the move read
@@ -753,6 +756,17 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
 			end,
 		}
+		-- The same switch while the spell is still to be learned, in a section of its own.
+		if row.ranks and not (row.own or row.watch or row.packWarn) then
+			LATER[#LATER + 1] = path .. "Later"
+			-- On the short list while there is nothing else to pick there.
+			if simple and type(simple.items) == "table" then simple.items[path .. "Later"] = function() return #Learned() == 0 end end
+			local later = {}
+			for field, value in pairs(args[toggle]) do later[field] = value end
+			later.order = 32.7 + (row.slot or 0) * .001
+			later.hidden = function() return Off() or not ns.Moments.Later(row.key) end
+			args[toggle .. "Later"] = later
+		end
 		if OwnHealth.Reads(row) then
 			OwnHealth.paths[#OwnHealth.paths + 1] = path .. "Health"
 			args[toggle .. "Health"] = {
@@ -802,7 +816,10 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	-- The health lines of their own go under the shared line.
 	local page = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages.combat
 	for _, section in ipairs(page and page.sections or {}) do
-		if section.home then
+		if section.key == "combat.later" then
+			wipe(section.items)
+			for i, path in ipairs(LATER) do section.items[i] = { path, columns = 2 } end
+		elseif section.home then
 			wipe(section.items)
 			local group = grouped[section.key]
 			for i, path in ipairs(group and group.items or {}) do section.items[i] = { path, columns = 2 } end
@@ -858,6 +875,10 @@ do
 		icon = SECTION_ICONS["combat.thresholds"], items = {
 		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
 	} }
+	-- What the class can still learn: switched on ahead, or only to see what is coming.
+	actions[#actions + 1] = "combat.later"
+	sections[#sections + 1] = { key = "combat.later", title = L["Not learned yet"],
+		icon = SECTION_ICONS["combat.later"], items = {}, home = true }
 	sections[#sections + 1] = { key = "combat.start", title = L["Where the cards sit"], icon = SECTION_ICONS["combat.start"], items = {
 		"appearance.combatActionMove",
 		"appearance.combatActionLayout",

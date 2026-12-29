@@ -47,8 +47,4 @@ mutate("Core.lua",
        "menupass-fight: a tooltip points at a control that is not shown",
        expect="menupass-fight: a tooltip points only at a control that is shown", script=S)
 
-mutate("Options/Look.lua",
-       "\t\thidden = function()\n\t\t\tlocal learned = ns.ModuleActive and ns.ModuleActive(\"combat\") and ns.caps.moments\n\t\t\treturn not HasPrompt() and ns.caps.breakFree == nil\n\t\t\t\tand not (ns.MendPet and ns.MendPet.KnowsMend())\n\t\t\t\tand not (type(learned) == \"table\" and (learned.n or 0) > 0)\n\t\tend,\n",
-       "\t\thidden = function() return not HasPrompt() end,\n",
-       "menupass-fight: Look is shut to a Forsaken character with no prompt",
-       expect="menupass-fight: a Forsaken rogue with no prompt can reach", script=S)
+# Retired: "menupass-fight: Look is shut to a Forsaken character with no prompt": every page is there for every character now (every-page.py).

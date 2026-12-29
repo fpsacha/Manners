@@ -7,7 +7,7 @@ local Page = ns.OptionsPage
 local rescan, restyleAndMacro, P, S, F = Page.rescan, Page.restyleAndMacro, Page.P, Page.S, Page.F
 local pGet, pSet, sGet, sSet = Page.pGet, Page.pSet, Page.sGet, Page.sSet
 local fGet, fSet, fGetMacro, fSetMacro = Page.fGet, Page.fSet, Page.fGetMacro, Page.fSetMacro
-local tGet, tSet, HasClassBuffs, HasPrompt = Page.tGet, Page.tSet, Page.HasClassBuffs, Page.HasPrompt
+local tGet, tSet, HasClassBuffs = Page.tGet, Page.tSet, Page.HasClassBuffs
 
 -- Whether nothing this character can offer takes a target at all -- a warrior,
 -- whose Battle Shout is cast on himself. CastLines builds no /target line for a
@@ -492,10 +492,6 @@ function Page.BuildAdvancedTab()
 		-- cannot be shown.
 		name = L["Advanced"],
 		order = 6,
-		-- The same rule as When to offer: a hunter's own prompt has a first
-		-- line, a reason, a place and timings like anybody's. What is about
-		-- other people is hidden inside (NoOthers).
-		hidden = function() return not HasPrompt() end,
 		args = {
 			advIntro = {
 				type = "description",

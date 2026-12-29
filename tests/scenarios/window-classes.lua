@@ -154,10 +154,10 @@ local TABLE = {
 			fail(scenario, "a hunter lacks Home's preview or the header's Snooze")
 		end
 	end },
-	{ "ROGUE", "general click extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
+	{ "ROGUE", "general people when quiet click appearance extras self combat services pet achievements profiles diagnostics", function(scenario, ns, UI)
 		ns.OpenOptions("general")
 		if not UI.RowShown("general.noBuffs") then fail(scenario, "a rogue's Start here does not lead with noBuffs") end
-		if UI.RowShown("general.previewStart") or shown(UI.header.snooze) then fail(scenario, "a rogue has a preview or Snooze") end
+		if not (UI.RowShown("general.previewStart") and shown(UI.header.snooze)) then fail(scenario, "a rogue lacks the sample or Snooze") end
 		if not shown(UI.header.enabled and UI.header.enabled.frame) then fail(scenario, "a rogue has no master switch") end
 		if (UI.strip.height or 0) > 0 then fail(scenario, "a rogue carries a strip: " .. tostring(UI.strip.line)) end
 		-- (Home's chat lines and minimap button are hers to put back too.)

@@ -4,7 +4,7 @@ local _, ns = ...
 local L = ns.L
 local Page = ns.OptionsPage
 local F, P, fGet, fSet = Page.F, Page.P, Page.fGet, Page.fSet
-local HasClassBuffs, HasPrompt, OffersSelf, TAB = Page.HasClassBuffs, Page.HasPrompt, Page.OffersSelf, Page.TAB
+local HasClassBuffs, OffersSelf, TAB = Page.HasClassBuffs, Page.OffersSelf, Page.TAB
 local RefTo = Page.RefTo
 
 -- When to offer, and when the prompt holds back. The favour, timing and
@@ -55,10 +55,6 @@ function Page.BuildWhenTab()
 		type = "group",
 		name = TAB.when,
 		order = 3,
-		-- A hunter's prompt too, for his own buffs: the mount is still where
-		-- it is hidden (the launcher and a press on a hidden prompt send him
-		-- here), and a shaman's Lightning Shield is topped up from here.
-		hidden = function() return not HasPrompt() end,
 		args = {
 			-- Who the prompt is on right now (Shared.lua).
 			rightNow = Page.RightNowNote(0.5),

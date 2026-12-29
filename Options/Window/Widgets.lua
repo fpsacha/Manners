@@ -673,7 +673,10 @@ end
 local function ButtonLook(b)
 	if b.wash then return W.ChipLook(b) end
 	local on = b:IsEnabled() and true or false
-	if b.primary and on then
+	-- The game's fonts throw a black shadow: under dark words on gold it doubles them.
+	local gold = b.primary and on
+	b.label:SetShadowColor(0, 0, 0, gold and 0 or 1)
+	if gold then
 		Colour(b.face, T.gold)
 		W.BorderColour(b.edges, T.gold)
 		TextColour(b.label, T.switchKnobOn)

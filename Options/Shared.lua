@@ -145,6 +145,18 @@ function Page.TownsQuiet()
 		and f.quietInTownsWhere ~= "cities" and f.quietInTownsWhere ~= "inns"
 end
 
+-- How many fight cards of this character's class are switched on, for the line under In a
+-- fight. By its own rows: a shared profile holds the other classes' as well, and what else
+-- is kept beside them is no card.
+function Page.CardsOn()
+	local on, m, usual = 0, ns.db.profile.moments, ns.defaults.profile.moments or {}
+	if type(m) ~= "table" then return 0 end
+	for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
+		if m[row.key] == true and usual[row.key] ~= true then on = on + 1 end
+	end
+	return on
+end
+
 Page.HasClassBuffs, Page.OnlyReachesGroup = HasClassBuffs, OnlyReachesGroup
 Page.HasPrompt, Page.OffersSelf, Page.NoSources = HasPrompt, OffersSelf, NoSources
 
@@ -229,7 +241,7 @@ local function MoveControl(order, also)
 			return text
 		end,
 		order = order,
-		hidden = function() return not HasPrompt() or (also ~= nil and not also()) end,
+		hidden = function() return also ~= nil and not also() end,
 		disabled = function() return InCombatLockdown() end,
 		func = function()
 			if InCombatLockdown() then return end
@@ -250,12 +262,19 @@ Page.shareOpen = false
 -- The keys are the page ids, which never change: Ledger.lua repaints by
 -- "general", and the tests and bug reports name pages by them. People is a page
 -- of the window built from Who to buff's controls, not a group.
+--
+-- Pets is a hunter's page; any other class has only the small pet that follows it there.
+local function PetsName()
+	local ok, _, class = pcall(UnitClass, "player")
+	return ok and ns.plain(class) == "HUNTER" and L["Pets"] or L["My companion"]
+end
+Page.PetsName = PetsName
 local TAB = {
 	general = L["Home"],
 	who = L["Buffs I give"],
 	people = L["People"],
 	self = L["My own buffs"],
-	pet = L["Pets"],
+	pet = PetsName(),
 	when = L["Top-ups and favours"],
 	click = L["Words and emotes"],
 	quiet = L["When I hold back"],
@@ -279,7 +298,7 @@ local TITLE = {
 	who = function() return L["Buffs I give"] end,
 	people = function() return L["People"] end,
 	self = function() return L["My own buffs"] end,
-	pet = function() return L["Pets"] end,
+	pet = PetsName,
 	when = function() return L["Top-ups and favours"] end,
 	click = function() return L["Words and emotes"] end,
 	quiet = function() return L["When I hold back"] end,
@@ -610,7 +629,6 @@ function Page.RightNowNote(order, windowOnly)
 		order = order,
 		fontSize = "medium",
 		hidden = function()
-			if not HasPrompt() then return true end
 			local line, held = Page.RightNow()
 			if line == nil then return true end
 			if not (ns.OptionsWindow and ns.OptionsWindow:IsShown()) then return windowOnly == true end

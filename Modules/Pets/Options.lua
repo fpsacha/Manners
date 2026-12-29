@@ -320,7 +320,7 @@ end
 		api:RegisterOptionsPage("pet", function()
 			return { type = "group", name = L["My companion"], args = {} }
 		end, {
-			title = L["Pets"],
+			title = L["My companion"],
 			blurb = L["Now and then, a moment with the companion pet that follows you."],
 			icon = "Interface\\AddOns\\Manners\\Textures\\Menu\\Pet",
 			sections = { COMPANION_SECTION },

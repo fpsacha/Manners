@@ -111,6 +111,13 @@ local function Tag(card, text)
 	card.chip:SetSize(math.ceil(W.Measure(card.tag)) + 14, 20)
 end
 
+-- A card that is a switch of its own has the window's switch, on the picture's dark foot
+-- over the name: clear of the heads, and the name keeps its whole line (LayPick).
+local function Switched(card)
+	card.switch = W.Switch(card)
+	card.switch.word:SetShadowColor(0, 0, 0, 1)
+end
+
 function FS.Look(card)
 	local on = card.picked
 	W.BorderColour(card.edges, on and GOLD or (card.over and T.fieldHi or T.fieldEdge))
@@ -136,6 +143,10 @@ local function LayPick(card, x, y, w, h)
 	card.line:ClearAllPoints()
 	card.line:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -5)
 	card.line:SetWidth(w - 28)
+	if card.switch then
+		card.switch:ClearAllPoints()
+		card.switch:SetPoint("BOTTOMRIGHT", card, "TOPRIGHT", -12, 8 - math.floor(tall * 0.80))
+	end
 	card.chip:ClearAllPoints()
 	card.chip:SetPoint("RIGHT", card, "TOPRIGHT", -10, -(math.floor(tall * 0.80) + 9))
 end
@@ -480,7 +491,6 @@ local VOICE = {
 
 -- Whether what is on puts a button up: a thank-you alone has nothing to press.
 function Pressed()
-	if not ns.OptionsPage.HasPrompt() then return false end
 	for _, path in ipairs({ "who.self", "who.beastAll", "general.startAsk" }) do
 		local item = ns.WindowUI.Item(path)
 		if item and not ns.WindowUI.Hidden(item) and ns.WindowBind.Value(item) == true then return true end
@@ -528,6 +538,7 @@ Step("alone", {
 			card.key, card.item = def.path, ns.WindowUI.Item(def.path)
 			card.name:SetText(def.name)
 			card.line:SetText(def.says)
+			Switched(card)
 			page.cards[i] = card
 		end
 	end,
@@ -539,7 +550,8 @@ Step("alone", {
 			if there then
 				shown[#shown + 1] = card
 				card.picked = ns.WindowBind.Value(card.item) == true
-				Tag(card, card.picked and L["On"] or L["Off"])
+				Tag(card, "")
+				W.SwitchLook(card.switch, card.picked)
 				FS.Look(card)
 			end
 		end

@@ -171,15 +171,7 @@ KIND.promptnow = {
 
 local function Prompt() return ns.db.profile.prompt end
 
--- How many fight cards are picked, and whether this class has something to give who asks.
-local function CardsOn()
-	local on = 0
-	local usual = ns.defaults.profile.moments or {}
-	for key, v in pairs(type(ns.db.profile.moments) == "table" and ns.db.profile.moments or {}) do
-		if v == true and usual[key] ~= true then on = on + 1 end
-	end
-	return on
-end
+local function CardsOn() return ns.OptionsPage.CardsOn() end
 
 -- Whether one of your own is reminded of; a warrior's shout for himself is its own switch.
 local function Reminded()
@@ -189,24 +181,20 @@ end
 
 local function Prof() return ns.db.profile end
 
-local function Learned()
-	return ns.Moments ~= nil and #ns.Moments.Rows() > 0
-end
+local function Fights() return ns.ModuleActive("combat") == true end
 
 local function Serves()
 	local none = ns.WindowUI.Item("who.servicesNone")
 	return none ~= nil and ns.WindowUI.Hidden(none) and ns.ModuleActive("services")
 end
 
-local function Pressed() return ns.OptionsPage.HasPrompt() == true end
-
 local STEPS = {
-	{ name = L["Put it on a key"], line = L["Quicker than a click."], shown = Pressed, done = function() return ns.Setup.Key() ~= nil end,
+	{ name = L["Put it on a key"], line = L["Quicker than a click."], done = function() return ns.Setup.Key() ~= nil end,
 		go = function()
 			local e = ns.WindowUI.Reveal("general.bindKey")
 			if e and e.row then W.WaitForKey(e.row) end
 		end, button = L["Set a key"] },
-	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."], shown = Pressed,
+	{ name = L["Pick a look"], line = L["Thirty-one of them, some made for your class."],
 		done = function() return ns.db.global ~= nil and ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
 	{ name = L["Say thank you"], line = L["A /thank for whoever buffs you, or a line of your own."],
@@ -222,7 +210,7 @@ local STEPS = {
 	{ name = L["In a fight"], line = function()
 			local on = CardsOn()
 			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick the spells whose card lights up when you need them."]
-		end, shown = Learned, done = function() return CardsOn() > 0 end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
+		end, shown = Fights, done = function() return CardsOn() > 0 end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
 	{ name = L["For people who ask"], line = L["What your class can make or cast for somebody who asks in chat."],
 		shown = Serves, done = function() return ns.db.profile.sources.asked == true end,
 		go = function() ns.WindowUI.ShowPage("services") end, button = L["See the services"] },

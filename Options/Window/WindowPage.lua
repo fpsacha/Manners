@@ -275,7 +275,10 @@ local function SimpleHides(e, ever)
 		end
 		return true
 	end
-	return not keep[e.path]
+	-- Or kept only while something is so: a function that says it.
+	local kept = keep[e.path]
+	if type(kept) == "function" then kept = kept() end
+	return not kept
 end
 
 -- ...and by the window's: on the short list while the simple view is on, and

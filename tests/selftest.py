@@ -3326,18 +3326,7 @@ mutate("Options/Start.lua",
        expect="on the page with no library behind it",
        script="runscenarios.py")
 
-# A heading with nothing under it. The Minimap header this was written for is
-# gone; options-headers.lua holds every header on the page to the same rule,
-# and a class with nothing to cast is where the Snooze heading would be alone.
-mutate("Options/Start.lua",
-       """				type = "header", name = L["Snooze"], order = 50,
-				hidden = noPrompt,
-""",
-       """				type = "header", name = L["Snooze"], order = 50,
-""",
-       "a Minimap header over an empty space",
-       expect="drawn over nothing at all",
-       script="runscenarios.py")
+# Retired: "a Minimap header over an empty space": every page is there for every character now (every-page.py).
 
 # And the same control hidden always, which satisfies everything the absence
 # scenario asks for while quietly taking the minimap button off everybody's page.

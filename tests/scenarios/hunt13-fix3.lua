@@ -318,20 +318,15 @@ do
 end
 
 do
-	local scenario = "hunt13-fix3: a rogue has no Advanced knobs and no Look page"
+	local scenario = "hunt13-fix3: a rogue has the Advanced knobs and the Look page"
 	with(scenario, "ROGUE", nil, function(ns)
 		if ns.OwnBuffsOnly() or ns.caps.hasClassBuffs then
 			fail(scenario, "SKIPPED -- the rogue has a prompt")
 			return
 		end
-		if shown(ns.optionsTable.args.advanced) then
-			fail(scenario, "the Advanced group is shown to a rogue, who has no prompt")
-		end
-		-- Nothing to look at or preview: the page goes, as Who to buff and
-		-- When to offer already do.
-		if shown(ns.optionsTable.args.appearance) then
-			fail(scenario, "a rogue has a Look page, with no prompt to style")
-		end
+		-- Before anything is learned too: a page that comes with a spell is never found.
+		if not shown(ns.optionsTable.args.advanced) then fail(scenario, "the Advanced group is hidden from a rogue") end
+		if not shown(ns.optionsTable.args.appearance) then fail(scenario, "a rogue has no Look page") end
 		local look = ns.optionsTable.args.appearance.args
 		local desc = optionText(look.posPreset.desc)
 		if desc:find("(Advanced)", 1, true) then

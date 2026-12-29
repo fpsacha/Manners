@@ -12,7 +12,7 @@ PAGE = N + "When I hold back is four cards read in one go, the battleground swit
 POINTED = N + "the target and focus switch is there while a rule it widens holds back"
 FIGHT = N + "the fight's switch stands with the other hides, the one of In a fight"
 GROUPED = N + "Thank people while grouped reads and writes the two old switches"
-ROGUE = N + "a rogue has asking and the thanks, and nothing of Buffs I give or People"
+ROGUE = N + "a rogue has asking and the thanks, and nothing of Buffs I give"
 SEARCH = N + "search finds the battleground switches by a player's own words"
 OWN = N + "where my own reminders appear is on My own buffs, what widens consumables under their switch"
 
@@ -89,19 +89,9 @@ mutate(LAYOUT,
        "menu-holdback: the old switch's words find nothing",
        expect=GROUPED, script=S)
 
-# A class with no prompt.
-mutate("Options/Who.lua",
-       "\tAskAlone(who.args, noPrompt)\n",
-       "",
-       "menu-holdback: a rogue shown the rest of Buffs I give",
-       expect=ROGUE, script=S)
+# Retired: "menu-holdback: a rogue shown the rest of Buffs I give": every page is there for every character now (every-page.py).
 
-mutate("Options/Who.lua",
-       "\t\tif (not key:find(\"^ask\") or key == \"asked\") and not key:find(\"^beastCompanion\") and not key:find(\"^ownSpell\")\n"
-       "\t\t\tand not key:find(\"^courtesy\") and key ~= \"servicesAsked\" and key ~= \"servicesNone\" then\n",
-       "\t\tif key then\n",
-       "menu-holdback: asking hidden from a rogue",
-       expect=ROGUE, script=S)
+# Retired: "menu-holdback: asking hidden from a rogue": every page is there for every character now (every-page.py).
 
 mutate("Options/Say.lua",
        "THANKS_ONLY.battleThank = true\n",

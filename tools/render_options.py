@@ -521,11 +521,12 @@ def text_colour(r, default):
 def shadow_of(r):
     """An explicit shadow, else the one the game's font objects carry."""
     so, sc = r.get("shadowOffset"), r.get("shadowColor")
-    if so and sc:
-        return as_list(so, 2), rgba(sc, (0, 0, 0, 1))
     if str(r.get("fontObject") or "").startswith("GameFont"):
-        return (1, -1), (0, 0, 0, 1)
-    return None
+        so, sc = so or (1, -1), sc or (0, 0, 0, 1)
+    if not (so and sc):
+        return None
+    colour = rgba(sc, (0, 0, 0, 1))
+    return (as_list(so, 2), colour) if colour[3] > 0 else None
 
 
 def place_lines(lay, lines, rect, jh, jv, spacing):

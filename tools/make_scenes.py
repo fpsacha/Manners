@@ -22,11 +22,11 @@ import tga
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART, OUT = os.path.join(ROOT, "art", "scenes"), os.path.join(ROOT, "Textures", "Scenes")
 # Each page's scene, and how far down the painting its strip starts (0 the top, 1 the foot).
-SCENES = {"general": 0.7, "who": 0.5, "when": 0.8, "quiet": 0.5, "click": 0.8, "self": 0.9, "combat": 0.3,
-          "services": 0.9, "pet": 0.9, "profiles": 0.9, "diagnostics": 0.7,
+SCENES = {"general": 0.0, "who": 0.1, "when": 0.4, "quiet": 0.4, "click": 0.2, "self": 0.4, "combat": 0.0,
+          "services": 0.4, "pet": 0.4, "companion": 0.5, "profiles": 0.0, "diagnostics": 0.0,
           # The first setup's (Options/Window/FirstSetup.lua).
-          "setup-hero": 0.7, "setup-key": 0.5, "setup-where": 0.9, "setup-ready": 0.8}
-CARDS = ("friend", "party", "passer", "services", "pets", "achievements", "mirror", "ask")
+          "setup-hero": 0.4, "setup-key": 0.2, "setup-where": 0.2, "setup-ready": 0.6}
+CARDS = ("friend", "party", "passer", "services", "pets", "achievements", "mirror", "ask", "companion")
 # The cards of the first setup's question about speaking.
 SETUP = ("silent", "thank", "polite", "character")
 WIDE, TALL, FILE = 1024, 512, 512

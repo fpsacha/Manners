@@ -87,11 +87,7 @@ mutate("Options/Diagnostics.lua",
 
 # --- B2: the flask switch -----------------------------------------------------
 
-mutate("Options/Who.lua",
-       "\t\treturn not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned()\n",
-       "\t\treturn not HasPrompt() and not ResLearned()\n",
-       "window-fixes38: Who to buff hidden from a death knight with a flask",
-       expect="window-fixes38: a retail death knight reaches the flask switch", script=S)
+# Retired: "window-fixes38: Who to buff hidden from a death knight with a flask": every page is there for every character now (every-page.py).
 
 mutate("Modules/MyBuffs/Options.lua",
        "\treturn #ns.SelfBuffs() == 0 and #ns.KnownOwnFamilies() == 0 and not Page.BaggedSwitchShown()\n",

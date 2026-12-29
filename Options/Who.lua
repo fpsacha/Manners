@@ -6,7 +6,7 @@ local Page = ns.OptionsPage
 local restyleAndMacro, S, F, B = Page.restyleAndMacro, Page.S, Page.F, Page.B
 local sGet, sSet, fGet, fSet = Page.sGet, Page.sSet, Page.fGet, Page.fSet
 local bSet, prGet, prSet, HasClassBuffs = Page.bSet, Page.prGet, Page.prSet, Page.HasClassBuffs
-local OnlyReachesGroup, HasPrompt, TAB = Page.OnlyReachesGroup, Page.HasPrompt, Page.TAB
+local OnlyReachesGroup, TAB = Page.OnlyReachesGroup, Page.TAB
 local function TabOf(path) return Page.TabOf(path) or "" end
 -- A resurrection this class has on this client (Resurrect.lua), on or off.
 local function ResLearned() return ns.Resurrect ~= nil and ns.Resurrect.Has() and true or false end
@@ -566,27 +566,6 @@ local function ForOthersOnly(args)
 			local was, still = arg.hidden, STILL_READ[key]
 			arg.hidden = function(...)
 				if not HasClassBuffs() and not (still and still()) then return true end
-				if type(was) == "function" then return was(...) end
-				return was
-			end
-		end
-	end
-end
-
--- For a class with no prompt (a rogue), only asking is left of this tab: every
--- other control, the modules' too, is hidden by `noPrompt`, its own rule under
--- it. Over the whole tab once it stands, so a control added later is in it. But for
--- three of the modules' that are for every class: the moments with a companion pet, and
--- the two such a class may get a prompt by, Add a spell of my own and the services (a
--- retail warlock without My Buffs has them alone). Those hide what a class has not got
--- themselves, and tell one with none.
-local function AskAlone(args, noPrompt)
-	for key, arg in pairs(args) do
-		if (not key:find("^ask") or key == "asked") and not key:find("^beastCompanion") and not key:find("^ownSpell")
-			and not key:find("^courtesy") and key ~= "servicesAsked" and key ~= "servicesNone" then
-			local was = arg.hidden
-			arg.hidden = function(...)
-				if noPrompt() then return true end
 				if type(was) == "function" then return was(...) end
 				return was
 			end
@@ -1171,16 +1150,6 @@ function Page.BuildWhoTab()
 	local function ReagentText()
 		local ok, text = pcall(ReagentLines)
 		return ok and text or ""
-	end
-
-	-- A hunter has "Myself" here and nothing else (ForOthersOnly); so
-	-- does a class whose only prompt waits on a switch here (a retail
-	-- death knight's flask), or that switch could never be reached. A
-	-- resurrection learned keeps it too: its switch (and the cures') is
-	-- here, and a retail monk with it off would have no way back. The rule of
-	-- every control here but asking (AskAlone, below).
-	local function noPrompt()
-		return not HasPrompt() and not Page.OwnSwitchWaiting() and not ResLearned()
 	end
 
 	local who = {
@@ -2326,7 +2295,6 @@ function Page.BuildWhoTab()
 			ns.Guard("module options extension who", build, modules, who.args)
 		end
 	end
-	AskAlone(who.args, noPrompt)
 	return who
 end
 

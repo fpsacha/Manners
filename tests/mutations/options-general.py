@@ -24,15 +24,7 @@ mutate("Options/Start.lua",
 
 # --- the lock ---
 
-# The warning up over a locked prompt. Re-anchored on Lock it: the warning
-# itself is the status strip's line now, the launcher's own.
-mutate("Options/Start.lua",
-       "\t\t\t\thidden = function() return P().locked or not HasPrompt() end,\n"
-       "\t\t\t\tfunc = function()\n",
-       "\t\t\t\thidden = function() return not HasPrompt() end,\n"
-       "\t\t\t\tfunc = function()\n",
-       "start here: lock warning over a locked prompt",
-       expect="the unlocked warning is up over a locked prompt", script=S)
+# Retired: "start here: lock warning over a locked prompt": every page is there for every character now (every-page.py).
 
 # Lock it that locks nothing.
 mutate("Options/Start.lua",

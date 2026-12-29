@@ -364,7 +364,7 @@ do
 			if option.hidden({}) then fail(scenario, "the control is hidden for a class with a prompt") end
 		end
 	end)
-	scenario = "hunt30-move: a class with no prompt has no Move the prompt button"
+	scenario = "hunt30-move: a class with no prompt yet has the Move button too"
 	with(scenario, "ROGUE", function(ns, UI)
 		if ns.caps.hasClassBuffs then
 			fail(scenario, "SKIPPED -- a rogue has class buffs here")
@@ -372,11 +372,11 @@ do
 		end
 		local B = ns.WindowBind
 		local item = B.Item("general.moveToggle", nil, UI.ctx)
-		if not (item and B.Hidden(item)) then fail(scenario, "a rogue is offered Move the prompt") end
+		if not item or B.Hidden(item) then fail(scenario, "a rogue is not offered Move") end
 		ns.OpenOptions("general", true)
 		local gone = UI.RowFor("general.moveToggle")
-		if gone and gone.frame:IsShown() then
-			fail(scenario, "Home shows Move the prompt to a class with nothing for the prompt to show")
+		if not (gone and gone.frame:IsShown()) then
+			fail(scenario, "Home has no Move for a rogue")
 		end
 	end)
 end

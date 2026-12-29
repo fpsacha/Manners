@@ -113,13 +113,7 @@ mutate("Modules/MyBuffs/Options.lua",
        expect="options-fix: a class with nothing for others still sees the consumables button",
        script=S)
 
-# Who to buff leaves the sidebar once a res-only class turns its res off.
-mutate("Options/Who.lua",
-       " and not Page.OwnSwitchWaiting() and not ResLearned()\n",
-       " and not Page.OwnSwitchWaiting()\n",
-       "options-fixes: Who to buff hidden with the res switch off",
-       expect="options-fix: a class with only its resurrection keeps Who to buff",
-       script=S)
+# Retired: "options-fixes: Who to buff hidden with the res switch off": every page is there for every character now (every-page.py).
 
 # My own buffs' reset leaves Which pet alone.
 mutate("Options/Advanced.lua",
