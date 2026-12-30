@@ -3,8 +3,7 @@
 ## Unreleased
 
 ### Highlights
-- **A guided first setup.** A new player is asked one thing at a time: who to buff, which key, a look, what to say, where the button stands. It ends on a press to practise. Rogues, hunters and others with no buff to give have a page of their own.
-- Anybody else can take it with *Run the guided setup*, under *Help*. It shows what you have set and changes only what you pick.
+- **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Classes with no buff to give have their own page. Existing players can choose *Run the guided setup* under *Help* and keep any setting they leave alone.
 - **A new options window.** Big icons at the left, from *Home* to *Help*, a short list beside them, and a small example at the top of most pages that shows what it does as you have set it.
 - **People** opens on three picture cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
 - **Extras** puts *Services*, *Achievements* and *My companion* on one page, a card and a switch each. Each says when nothing is picked inside it.
@@ -14,17 +13,18 @@
 - **Five looks painted again:** *Warrior* (an iron wheel of short thorns and tusks, an axe blade at its end), *Letter* (a great wax seal, vellum in walnut and gold, a pen nib), *Ribbon* (a gold laurel with rubies on crimson velvet), *Hunter* (antlers, saddle leather, a bronze arrowhead) and *Arcane* (Dalaran's silver and violet, crystals in a claw). *Earlier art* still has the old drawings.
 
 ### Options
+- **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
+- Pasting settings keeps your active speech and whisper naming choices. An unnamed thank-you now explains when it needs the emote.
 - *Home* shows your prompt as you wear it. After the setup it lists what is left to try, each with a tick once it is on.
 - A key the game already uses is asked about before Manners takes it, and does its old job again when Manners lets it go.
 - *Move*: a shorter bar with one way out, *Done*. The names of two places, *Below my character* and *Above the action bars*, were the wrong way round; nothing has moved.
 - A service (water, portals, healthstones) turned on also turns on *Answer people who ask me in chat* (it was called *People who ask me in chat*).
 - **Every page from level one.** A hunter, rogue or shaman who had nothing to cast yet had no *Prompt look*, no *Move*, no *Snooze* and next to nothing under *Fight*. All of it is there now, for every class.
-- *Fight* lists what your class can still learn, under *Not learned yet*. Turn one on and its card is ready the day you learn it.
+- *Fight* lists abilities under *Not learned yet*. Turn one on and its card is ready when you learn it. *Fight* and *Myself* have switches at the top of the list. Disabled modules appear in grey with *Reload now* and *Cancel change* on their pages.
 - *Pets* is a hunter's page, under *Myself*. Other classes have *My companion*, for the small pet that follows them.
 - *Prompt look* shows your key, with a button to set it, and a class with no buff to give sees its own button in the sample.
 - A new warrior is no longer asked about buffing passers-by: Battle Shout reaches the party only.
 - The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear. The search box, *Simple view* and *Snooze* are in the title bar.
-- *Fight* and *Myself* have their on and off switch at the top of the list. A module that is off is grey, and its page has *Reload now* and *Cancel change*.
 - Rogues, hunters and shamans find how early their own buffs come back, and how long a right-click holds one off, on *My own buffs*.
 - Nothing you set has changed, and every setting is still there.
 

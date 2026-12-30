@@ -400,7 +400,7 @@ The menu pass has a scenario file of its own for each step, `menupass-search`,
 
 The 1.15.19 menu has a scenario file for each part, with its mutation file of the
 same name: `menu-structure.lua` (the pages' groups, the rail and the pages' old names as
-search words), `menu-rail.lua` (the rail's icons, the short list, the painted cards and the scenes), `first-setup.lua` (the guided first setup: who meets it, what it keeps, a class
+search words), `menu-rail.lua` (the rail's icons, the short list and cards), `menu-pictures.lua` (live setting examples), `first-setup.lua` (the guided first setup: who meets it, what it keeps, a class
 with no buff to give, Home's next steps), `every-page.lua` (every page for a character who knows nothing yet, and what is still to be learned for a fight), `window-style.lua` (the flat frame, its palette and sizes; the
 gilt `window-dress.lua` is gone), `menu-tooltips.lua` (the delayed tooltip and
 the sub-menus), `look-studio.lua` (the Prompt look's eight tabs and its sample)
@@ -421,6 +421,9 @@ The features of 1.11.25 each have a file of their own too: `res.lua`,
 `cures.lua`, `courtesy.lua`, `services-utilities.lua`, `ask.lua`, `ask-now.lua`, `ask-emote.lua`, `class-lines.lua`, `raidsplit.lua`, `battleground.lua`,
 `battle-tracking.lua`, `bg-hidden.lua`, `grouppets.lua`, `journalpet.lua` and
 `resting-hint.lua`, with the mutation file of the same name.
+
+`buff-tags.lua` covers issue 162 in the two editable buff line boxes, private previews, name privacy
+on import, and the pressed macro after a spell changes name.
 
 ## `bughunt.py` — patterns
 

@@ -5,8 +5,8 @@
 
 # A ready-made thank-you to anybody, as before.
 mutate("Speech.lua",
-       "\t\t\tif clean and (returning or not RETURN_ONLY[clean]) then pool[#pool + 1] = clean end\n",
-       "\t\t\tif clean then pool[#pool + 1] = clean end\n",
+       "\t\t\tif clean and (returning or not RETURN_ONLY[clean]) then\n",
+       "\t\t\tif clean then\n",
        "ready-made thank-you to a passer-by",
        expect="speech-lines: a ready-made thank-you only to somebody owed",
        script="runscenarios.py")

@@ -255,7 +255,16 @@ A quick choice that sets the rest, then three parts.
 
 **A line when I buff**
 - *Say a line when I buff someone* (off), from a line set, the In character lines or your own. Your
-  lines take `{class}` too; a line is left out while their class is not known.
+  lines can include `{name}`, `{buff}` and `{class}`. By default a line that needs an unknown class is skipped.
+- *Use buff tags in my lines* (off) under *Words → Line sets and my own words* lets you reserve
+  a line for a spell. Try `[Might] Strength to your arm, {class}.` or
+  `[Might/Kings] The Light goes with you, {name}.` Use part of the spell's name in your game's
+  language. Matching ignores case and looks at the spell you cast, including a Greater Blessing.
+  Lines without tags still fit any buff. When a matching line fits, it gets at least half the
+  chances among your own lines, including those mixed into *In character*.
+  With tags on, `{class}` and `{race}` give “mage” and “night elf”, while `{Class}` and `{Race}`
+  keep the game's capitals. Unknown words become “friend”, or “friends” for a group.
+  *Try a few lines* shows matching examples privately.
 - *Say names of* (Everyone): your lines name everyone, only your friends and guildmates, or nobody. For
   anybody else a line leaves the name out.
 - *How often I say a line* can say one with only one buff in two, three or five. A thank-you whisper or

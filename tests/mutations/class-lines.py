@@ -9,7 +9,7 @@ THANKS = "class-lines: my own thank-you names their class"
 TRIED = "class-lines: Try a few lines shows a line with a class in it"
 
 mutate("Speech.lua",
-       "\t\t\tlocal clean = WithClass(SanitizePhrase(line), entry)\n",
+       "\t\t\tlocal clean, match = BuffLine(line, entry, ctx)\n",
        "\t\t\tlocal clean = SanitizePhrase(line)\n",
        "class-lines: {class} said as written with a buff",
        expect=SAID, script=S)
@@ -21,7 +21,7 @@ mutate("Speech.lua",
        expect=UNKNOWN, script=S)
 
 mutate("Speech.lua",
-       "\t\t\tlocal clean = WithClass(SanitizePhrase(raw), entry)\n",
+       "\t\t\tlocal clean, match = BuffLine(raw, entry, ctx)\n",
        "\t\t\tlocal clean = SanitizePhrase(raw)\n",
        "class-lines: {class} said as written in a line mixed in",
        expect=MIXED, script=S)

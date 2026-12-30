@@ -6,7 +6,7 @@
 S = "runscenarios.py"
 
 mutate("Speech.lua",
-       "\t\t\tlocal own = MixedIn(db, entry, command, budget)\n\t\t\tif own then return own end\n",
+       "\t\t\tlocal own, tagged = MixedIn(db, entry, command, budget)\n\t\t\tif own or entry.previewOwn then return own, tagged end\n",
        "",
        "mixedlines: the own lines never said",
        expect="the roll came up, and the line was", script=S)
@@ -18,14 +18,14 @@ mutate("Speech.lua",
        expect="in three said an own line", script=S)
 
 mutate("Speech.lua",
-       "\t\tif #fits == 0 or not OwnTurn(db.speech.mixedShare) then return nil end\n",
-       "\t\tif not OwnTurn(db.speech.mixedShare) then return nil end\n",
+       "\t\tif #fits == 0 or not (entry.previewOwn or OwnTurn(db.speech.mixedShare)) then return nil end\n",
+       "\t\tif not (entry.previewOwn or OwnTurn(db.speech.mixedShare)) then return nil end\n",
        "mixedlines: nothing said when no own line fits",
        expect="with only a line too long, the line was", script=S)
 
 mutate("Speech.lua",
-       "\t\t\t\t\tif #line <= budget then fits[#fits + 1] = line end\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\t\tif #fits == 0 or not OwnTurn(",
-       "\t\t\t\t\tfits[#fits + 1] = line\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\t\tif #fits == 0 or not OwnTurn(",
+       "\t\t\t\t\tif #line <= budget then\n\t\t\t\t\t\tfits[#fits + 1] = line\n",
+       "\t\t\t\t\tif true then\n\t\t\t\t\t\tfits[#fits + 1] = line\n",
        "mixedlines: an own line too long for the macro is said",
        expect="with one line too long, the line was", script=S)
 

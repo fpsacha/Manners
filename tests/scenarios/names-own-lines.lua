@@ -601,6 +601,9 @@ do
 		end
 		local text = ns.ExportSettings()
 		if tostring(text):find("leftOut", 1, true) then fail(scenario, "the string carries the lines left out") end
+		-- These settings travel while silent. Active speech keeps its own
+		-- names and mix (buff-tags.lua).
+		speech.enabled = false
 		speech.firstNameOnly, speech.mixedShare = false, "third"
 		speech.leftOut = { "Mine." }
 		local ok, said = ns.ImportSettings(text)

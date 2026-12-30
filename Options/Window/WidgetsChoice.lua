@@ -263,7 +263,7 @@ local function ChoiceLabel(row)
 	for _, v in ipairs(row.values or {}) do
 		if v[1] == now then return v[2] end
 	end
-	return ""
+	return row.item.layout and row.item.layout.placeholder or ""
 end
 
 local function Widest(row)

@@ -149,8 +149,10 @@ Page.RESET = {
 			ns.addon:SaveDebts()
 		end,
 	},
-	-- Your lines and the line set are kept. So is the rest of the list for a
-	-- class with nothing to give, whose page holds the /thank alone (Say.lua,
+	-- Your lines, the line set and how to read their buff tags are kept.
+	-- Otherwise a reset could make a written tag part of the line.
+	-- The rest of the list is also kept for a class with nothing to give,
+	-- whose page holds the /thank alone (Say.lua,
 	-- THANKS_ONLY): the line said with a cast is one it never says, and on a
 	-- shared profile it is an alt's.
 	click = {

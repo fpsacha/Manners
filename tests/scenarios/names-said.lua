@@ -83,6 +83,9 @@ do
 			end
 			-- With no token there is nobody to know.
 			if case[2] == "known" then
+				entry.name, entry.short = "Other", "Other"
+				if ns.PickPhrase(entry, 250) ~= BARE then fail(scenario, "a recycled nameplate names a stranger") end
+				entry.name, entry.short = WHO, WHO
 				entry.unit = nil
 				if ns.PickPhrase(entry, 250) ~= BARE then fail(scenario, "somebody no token holds is named") end
 			end

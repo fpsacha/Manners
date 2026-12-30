@@ -537,7 +537,12 @@ do
 		if not off() then fail(scenario, "live with the /thank and the whisper both off") end
 		prompt.thankWhisper = true
 		if off() then fail(scenario, "greyed with the whispered thank-you on") end
+		local note = findOption(ns.optionsTable, "unseenNote")
+		if not note or not note.hidden() then fail(scenario, "missing or premature emote hint") return end
+		option.set(nil, true)
+		if (not note.hidden()) ~= (not ns.caps.combatLog) then fail(scenario, "wrong emote hint with whisper alone") end
 		prompt.thankWhisper, prompt.thankEmote = false, true
+		if not note.hidden() then fail(scenario, "emote hint remains after enabling the emote") end
 		if off() then fail(scenario, "greyed with the /thank on") end
 		option.set(nil, true)
 		if prompt.thankUnseen ~= true or option.get() ~= true then fail(scenario, "turning it on was not stored") end

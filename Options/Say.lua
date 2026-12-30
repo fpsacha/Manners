@@ -18,6 +18,7 @@ THANKS_ONLY.thankOdd = true
 THANKS_ONLY.thankDelay = true
 -- And thanking somebody nobody could name.
 THANKS_ONLY.thankUnseen = true
+THANKS_ONLY.unseenNote = true
 -- And Ask me before thanking, which holds every thank for a press.
 THANKS_ONLY.thankAsk = true
 -- And Don't thank anybody while I'm in a party or a raid, which the window
@@ -375,6 +376,15 @@ function Page.BuildSpeechTab()
 				get = function() return P().thankUnseen end,
 				set = function(_, v) P().thankUnseen = v end,
 			},
+			unseenNote = {
+				type = "description",
+				order = 11.85,
+				name = L["Only with your thank emote on, and never in a fight, while stealthed or inside a dungeon or raid."],
+				hidden = function()
+					local p = P()
+					return ns.caps.combatLog or p.thankEmote or not (p.thankWhisper and p.thankUnseen)
+				end,
+			},
 			enabled = {
 				type = "toggle",
 				name = L["Say a line when I buff someone"],
@@ -571,14 +581,32 @@ function Page.BuildSpeechTab()
 				end,
 				set = function(_, value) loadSet(value) end,
 			},
+			buffTags = {
+				type = "toggle",
+				name = L["Use buff tags in my lines"],
+				desc = L["Start a line with part of a spell name in brackets. Matching lines get at least half the picks among your own lines. Leave the tag off to use a line with any buff."],
+				order = 21.5,
+				hidden = speechOff,
+				get = spGet,
+				set = spSet,
+			},
 			phrasesHelp = {
 				type = "description",
 				order = 22,
 				hidden = speechOff,
-				name = L["One line is picked at random. Placeholders: {name} their name, {class} their class, {buff} the spell."]
-					.. "\n|cff888888"
-					.. L["A line too long for a macro is skipped; Try a few lines shows what would go out."]
-					.. "|r",
+				name = function()
+					local text = L["One line is picked at random. Placeholders: {name} their name, {class} their class, {buff} the spell."]
+					if SP().buffTags then
+						local buff = ns.ResolveBuff(true)
+						local spell = buff and ns.BuffName(buff) or L["Spell"]
+						text = "|cffffd100" .. L["[%s] Safe travels, {class}."]:format(spell) .. "|r\n"
+							.. L["Separate alternatives with / inside the brackets. Untagged lines fit any buff."]
+							.. "\n" .. L["Use {class} and {race} for lowercase, {Class} and {Race} for capitals. {name} is their name and {buff} is the spell."]
+					end
+					return text .. "\n|cff888888"
+						.. L["A line too long for a macro is skipped; Try a few lines shows what would go out."]
+						.. "|r"
+				end,
 			},
 			inCharacterNote = {
 				type = "description",
@@ -791,6 +819,20 @@ function Page.BuildSpeechTab()
 				order = 24,
 				hidden = speechOff,
 				func = function()
+					-- Show which spell each tag matched, without waiting for
+					-- the random roll to choose one of the player's lines.
+					local text = inCharacter() and SP().mixedLines or SP().phrases
+					if SP().buffTags and ns.HasBuffTags(text) then
+						local race = ns.safecall(_G.UnitRace, "player")
+						local samples = ns.BuffLineSamples(L["Somebody"], ns.caps.class, race, 3)
+						if #samples == 0 then
+							ns.addon:Reply(L["No line fits. Check your tags against your enabled spells and try a shorter line."])
+						end
+						for _, sample in ipairs(samples) do
+							ns.addon:Reply("|cffffd100" .. sample.spell .. "|r  " .. sample.line)
+						end
+						return
+					end
 					-- In character speaks differently for each reason, so
 					-- it rolls one line per reason.
 					if ns.InCharacter and ns.InCharacter.Active(SP()) then

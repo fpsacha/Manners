@@ -1067,7 +1067,8 @@ end
 function W.ChangedMark(row)
 	if row.mark then return row.mark end
 	local b = CreateFrame("Button", nil, row.frame)
-	b:SetSize(12, 12)
+	-- Fit the ten-pixel gutter. The switch starts at the row's left edge.
+	b:SetSize(10, 12)
 	b.row = row
 	local dot = ns.WindowUI.Dot(b, T.gold)
 	dot:SetScale(0.7)

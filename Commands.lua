@@ -1187,6 +1187,10 @@ do
 		["speech.channel"] = true,
 		["speech.phrases"] = true,
 		["speech.mixedLines"] = true,
+		["speech.buffTags"] = true,
+		["speech.mixedShare"] = true,
+		["speech.nameWho"] = true,
+		["speech.firstNameOnly"] = true,
 		["speech.presetChoice"] = true,
 		["speech.onlyWhenReturning"] = true,
 		["speech.lineEvery"] = true,
@@ -1219,6 +1223,7 @@ do
 	-- asking is on, for the same reason: a paste must not turn a whisper outside
 	-- towns into a /say in a city. With asking off they travel.
 	local SHARE_ASK = {
+		["speech.firstNameOnly"] = true,
 		["ask.channel"] = true,
 		["ask.line"] = true,
 		["ask.blessingOrder"] = true,
@@ -1233,7 +1238,11 @@ do
 		["ask.minLevel"] = true,
 	}
 	-- My own thank-you lines are active independently of asking for a buff.
-	local SHARE_THANK = { ["speech.thankOwn"] = true }
+	local SHARE_THANK = {
+		["speech.thankOwn"] = true,
+		["speech.nameWho"] = true,
+		["speech.firstNameOnly"] = true,
+	}
 
 	-- Defaults that are not a constant: the phrase box is filled from the chosen
 	-- set at load.

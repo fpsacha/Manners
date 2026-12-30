@@ -31,7 +31,8 @@
 -- that buff's name and icon are not said again; the model keeps the whole name,
 -- for the search and the chat lines), lead, columns, widget, buttons (buttons that follow one another are one run, laid
 -- left to right at their own widths), match (dropdowns sharing the same match
--- draw their fields at one width), needs (the switches a row belongs to when
+-- draw their fields at one width), placeholder (text for a dropdown with no
+-- selected value), needs (the switches a row belongs to when
 -- it is more than one, so it cannot be indented under any: with all of them
 -- off and the row greyed for it, it is not drawn, as an indented one is not),
 -- lines (a text box sized to what it holds: { fewest, most } rows), dense (the look gallery: every look at
@@ -964,6 +965,7 @@ ns.WindowLayout = {
 					{ "click.thankAsk", needs = THANKS },
 					-- A thank for somebody nobody could name, the emote's or the whisper's.
 					{ "click.thankUnseen", needs = THANKS },
+					{ "click.unseenNote", indent = true },
 					-- Thanks while grouped, the party and raid rules in one choice;
 					-- a battleground has its own (Battle.lua).
 					{ "click.thankGrouped", needs = THANKS },
@@ -991,7 +993,8 @@ ns.WindowLayout = {
 					{ "click.nameWho", needs = { "click.enabled", "click.thankWhisper" } },
 				} },
 				{ key = "click.lines", title = L["Line sets and my own words"], items = {
-					"click.preset",
+					{ "click.preset", placeholder = L["Your lines"] },
+					"click.buffTags",
 					"click.phrasesHelp",
 					"click.inCharacterNote",
 					-- Beside the words they are about, above the long box.
@@ -1784,6 +1787,7 @@ ns.WindowLayout = {
 	parents = {
 		["click.preset"] = "click.enabled",
 		["click.phrases"] = "click.enabled",
+		["click.buffTags"] = "click.enabled",
 		["click.mixedLines"] = "click.enabled",
 		["click.mixedShare"] = "click.enabled",
 		["click.lineEvery"] = "click.enabled",

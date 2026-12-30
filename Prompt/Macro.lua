@@ -660,6 +660,8 @@ local function Arm(R, S, entry, silent)
 	-- The group spell too, as in the macro's key: the line names the spell, and
 	-- one kept from a single cast would name the wrong one under a group cast.
 	local phraseIdentity = table.concat({ entry.name, entry.buff.key, tostring(entry.reason),
+		-- The same key can acquire its real spell name after the first read.
+		ns.EntrySpellName(entry),
 		tostring(speaker.reason),
 		tostring(entry.groupCast and entry.groupCast.spell), tostring(ns.tryMacro), speaker.name }, "\1")
 	local budget = ns.PhraseBudget(entry)

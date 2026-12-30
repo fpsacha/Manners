@@ -105,7 +105,7 @@ local FLAGS = { indent = true, pair = true, standIn = true, short = true, lead =
 	dense = true,
 	-- The switches a row shares (WindowPage.lua, UnderOff), and a text box
 	-- sized to what it holds (WidgetsEntry.lua, Lines).
-	needs = true, lines = true }
+	needs = true, lines = true, placeholder = true }
 
 -- What each of the frame's own slots has to be in the model.
 local SLOT_TYPES = {
@@ -265,6 +265,9 @@ local function CheckShape(layout, problem, kinds)
 					end
 					if item.columns ~= nil and not (type(item.columns) == "number" and item.columns >= 2) then
 						problem(where .. ": " .. tostring(item[1]) .. " has columns = " .. tostring(item.columns))
+					end
+					if item.placeholder ~= nil and (type(item.placeholder) ~= "string" or item.placeholder == "") then
+						problem(where .. ": " .. tostring(item[1]) .. " needs a nonempty placeholder")
 					end
 					-- A widget is one the window has: its own (number, themes) or one a
 					-- module registered (Manners: Achievements' board).

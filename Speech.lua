@@ -504,6 +504,9 @@ do
 		if whose == "none" then return false end
 		if whose ~= "known" then return true end
 		if type(who) ~= "table" or not who.unit or type(who.name) ~= "string" then return false end
+		-- A recycled nameplate may now hold a friend. Do not cache their
+		-- friendship under the stranger's name or say that name aloud.
+		if ns.safecall(ns.UnitFullName, who.unit) ~= who.name then return false end
 		return ns.Closeness(who.unit, who.name, GetTime()) ~= nil
 	end
 end
@@ -685,26 +688,124 @@ do
 		return class and ns.Swap(text, "{class}", class) or nil
 	end
 
+	-- A tag belongs only to lines said with a buff. Leave loose placeholders
+	-- such as [ name ] to ReadTokens, and never treat a tag as a Lua pattern.
+	local RESERVED = { name = true, buff = true, class = true, race = true }
+	local function BuffTag(line)
+		if line:sub(1, 1) ~= "[" then return nil, line end
+		local token = line:match("^%[ *([a-zA-Z]+) *[%}%]%)>]")
+		if token and RESERVED[token:lower()] then return nil, line end
+		-- An unfinished tag must not turn into a line for every buff.
+		local tag, rest = line:match("^%[([^%[%]]*)%] *(.*)$")
+		return tag or "", rest or ""
+	end
+
+	function ns.HasBuffTags(text)
+		if type(text) ~= "string" then return false end
+		for line in text:gmatch("[^\r\n]+") do
+			if BuffTag(SanitizePhrase(line) or "") then return true end
+		end
+		return false
+	end
+
+	local function Matches(tag, spell)
+		if not spell then return false end
+		for part in tag:gmatch("[^/,]+") do
+			local word = part:match("^ *(.-) *$")
+			if word ~= "" and spell:find(ns.FoldCase(word), 1, true) then return true end
+		end
+		return false
+	end
+
+	-- Only ask for a word that occurs in a matching row, once per roll.
+	-- A roster slot or nameplate may belong to somebody else by now.
+	local function Word(ctx, kind)
+		if ctx[kind] then return ctx[kind] end
+		local entry = ctx.entry
+		local group = entry.groupCast and not Returning(entry)
+		local word
+		if not group then
+			if ctx.unit == nil then
+				local unit = ns.plain(entry.unit)
+				local name = ns.plain(entry.name)
+				ctx.unit = type(unit) == "string" and name ~= nil
+					and ns.safecall(ns.UnitFullName, unit) == name and unit or false
+			end
+			if kind == "class" then
+				local class = ns.plain(entry.class) or ns.plain(entry.sampleClass)
+				if ctx.unit then
+					local display, token = ns.safecall(_G.UnitClass, ctx.unit)
+					if not class or token == class then word = display end
+				end
+				if type(word) ~= "string" or word == "" then word = ns.ClassName(class) end
+			elseif ctx.unit then
+				word = ns.safecall(_G.UnitRace, ctx.unit)
+			else
+				word = entry.sampleRace
+				if not entry.previewOwn and entry.sampleClass then word = ns.safecall(_G.UnitRace, "player") end
+			end
+		end
+		-- Keep the client's capitalization (including multi-word names).
+		if type(word) ~= "string" or word == "" then word = group and L["Friends"] or L["Friend"] end
+		ctx[kind] = word
+		return word
+	end
+
+	local function LineContext(speech, entry, spell)
+		if speech.buffTags == true then
+			return { entry = entry, spell = spell and ns.FoldCase(spell) }
+		end
+	end
+
+	-- The old boxes keep their exact interpretation until the player opts in.
+	-- Resolve the capital forms before ReadTokens folds the loose ones.
+	local function BuffLine(line, entry, ctx)
+		line = SanitizePhrase(line)
+		if not ctx or not line then return WithClass(line, entry) end
+		local tag, text = BuffTag(line)
+		if tag and (text == "" or not Matches(tag, ctx.spell)) then return nil end
+		if text:find("{Class}", 1, true) then text = ns.Swap(text, "{Class}", Word(ctx, "class")) end
+		if text:find("{Race}", 1, true) then text = ns.Swap(text, "{Race}", Word(ctx, "race")) end
+		text = ns.ReadTokens(text):gsub("[%{%[%(<] *[rR][aA][cC][eE] *[%}%]%)>]", "{race}")
+		if text:find("{class}", 1, true) then text = ns.Swap(text, "{class}", ns.FoldCase(Word(ctx, "class"))) end
+		if text:find("{race}", 1, true) then text = ns.Swap(text, "{race}", ns.FoldCase(Word(ctx, "race"))) end
+		return text, tag ~= nil
+	end
+
+	-- Give matching lines at least half the picks, without penalising a
+	-- player whose box already contains mostly matching lines.
+	local function PickLine(fits, tagged, entry)
+		if entry.previewOwn then return tagged and tagged[1] or fits[1], tagged ~= nil end
+		if tagged and #tagged < #fits and math.random(2) == 1 then fits = tagged end
+		return fits[math.random(#fits)]
+	end
+
 	local function MixedIn(db, entry, command, budget)
 		local text = db.speech.mixedLines
 		if type(text) ~= "string" or text == "" then return nil end
-		local spell = entry.groupCast and entry.groupCast.spellName
-		spell = spell or (entry.buff and ns.BuffName(entry.buff))
+		local spell = (entry.buff or entry.groupCast) and ns.EntrySpellName(entry)
+		local ctx, tagged = LineContext(db.speech, entry, spell)
 		local fits, named = {}, ns.SaysNameOf(entry)
 		for raw in text:gmatch("[^\r\n]+") do
-			local clean = WithClass(SanitizePhrase(raw), entry)
+			local clean, match = BuffLine(raw, entry, ctx)
 			if clean and not named then clean = ns.WithoutName(clean) end
 			if clean then
 				local phrase = ns.Swap(clean, "{name}", ns.SaidName(entry.short or entry.name))
 				phrase = SanitizePhrase(ns.Swap(phrase, "{buff}", spell))
 				if phrase then
 					local line = "/" .. command .. " " .. phrase
-					if #line <= budget then fits[#fits + 1] = line end
+					if #line <= budget then
+						fits[#fits + 1] = line
+						if match then
+							tagged = tagged or {}
+							tagged[#tagged + 1] = line
+						end
+					end
 				end
 			end
 		end
-		if #fits == 0 or not OwnTurn(db.speech.mixedShare) then return nil end
-		return fits[math.random(#fits)]
+		if #fits == 0 or not (entry.previewOwn or OwnTurn(db.speech.mixedShare)) then return nil end
+		return PickLine(fits, tagged, entry)
 	end
 
 	local function Roll(db, entry, command, budget, quote)
@@ -712,8 +813,8 @@ do
 		local inCharacter = ns.InCharacter
 		if inCharacter and inCharacter.Active(db.speech) then
 			-- The player's own lines among them, now and then.
-			local own = MixedIn(db, entry, command, budget)
-			if own then return own end
+			local own, tagged = MixedIn(db, entry, command, budget)
+			if own or entry.previewOwn then return own, tagged end
 			if not quote then return inCharacter.Pick(entry, command, budget) end
 			local line, source = inCharacter.Pick(entry, command, budget - #quote:format(""))
 			if not line then return nil end
@@ -723,10 +824,15 @@ do
 		-- A ready-made thank-you only to somebody owed one; the player's own
 		-- lines are theirs to say to anybody.
 		local returning = Returning(entry)
+		local spell = (entry.buff or entry.groupCast) and ns.EntrySpellName(entry)
+		local ctx, tagged = LineContext(db.speech, entry, spell)
 		local pool = {}
 		for line in tostring(db.speech.phrases or ""):gmatch("[^\r\n]+") do
-			local clean = WithClass(SanitizePhrase(line), entry)
-			if clean and (returning or not RETURN_ONLY[clean]) then pool[#pool + 1] = clean end
+			local clean, match = BuffLine(line, entry, ctx)
+			if clean and (returning or not RETURN_ONLY[clean]) then
+				pool[#pool + 1] = clean
+				if match then ctx[#pool] = true end
+			end
 		end
 		if #pool == 0 then return nil end
 
@@ -734,11 +840,8 @@ do
 		-- macro leaves the others to choose from instead of a press that says
 		-- nothing (as In character's pick does). The two thank-yous (RETURN_FIRST)
 		-- wait aside for somebody owed nothing, until no other line fits.
-		-- The spell that goes out: a group cast's own name (GroupBuffs.lua).
-		local spell = entry.groupCast and entry.groupCast.spellName
-		spell = spell or (entry.buff and ns.BuffName(entry.buff))
 		local fits, thanks, named = {}, {}, ns.SaysNameOf(entry)
-		for _, raw in ipairs(pool) do
+		for i, raw in ipairs(pool) do
 			local phrase = named and raw or ns.WithoutName(raw)
 			if phrase then
 				phrase = ns.Swap(phrase, "{name}", ns.SaidName(entry.short or entry.name))
@@ -748,12 +851,18 @@ do
 				if quote and SHIPPED[raw] then phrase = quote:format(phrase) end
 				local line = "/" .. command .. " " .. phrase
 				local to = not returning and RETURN_FIRST[raw] and thanks or fits
-				if #line <= budget then to[#to + 1] = line end
+				if #line <= budget then
+					to[#to + 1] = line
+					if ctx and ctx[i] and to == fits then
+						tagged = tagged or {}
+						tagged[#tagged + 1] = line
+					end
+				end
 			end
 		end
 		if #fits == 0 then fits = thanks end
 		if #fits == 0 then return nil end
-		return fits[math.random(#fits)]
+		return PickLine(fits, tagged, entry)
 	end
 
 	-- The line with its channel command, and for "In character" the line as
@@ -805,6 +914,41 @@ do
 			return nil
 		end
 		return line, source
+	end
+
+	-- Private previews only. Try the player's actual spells, including the
+	-- learned group versions. Prefer a tagged example over a generic one.
+	-- No RNG, changes to the character's pin or In character history.
+	function ns.BuffLineSamples(name, class, race, limit)
+		local db = addon.db.profile
+		local first = ns.ResolveBuff(true)
+		local buffs = ns.PinnedBuff() and { first } or ns.CastableBuffs()
+		local samples, seen, fallback = {}, {}
+		local function sample(buff, group)
+			local fake = { name = name, short = name, reason = "owed", buff = buff,
+				groupCast = group, sampleClass = class, sampleRace = race, previewOwn = true }
+			local spell = ns.EntrySpellName(fake)
+			if seen[spell] then return end
+			seen[spell] = true
+			local line, tagged = ns.PickPhrase(fake, ns.PhraseBudget(fake))
+			if not line then return end
+			if tagged then
+				samples[#samples + 1] = { spell = spell, line = line }
+			elseif not fallback then
+				fallback = { spell = spell, line = line }
+			end
+		end
+		if first then sample(first) end
+		for _, buff in ipairs(buffs) do
+			if #samples >= limit then break end
+			if buff ~= first then sample(buff) end
+			local info = db.sources.group and db.groupBuffs.use and ns.GroupBuffInfo(db, buff)
+			if #samples < limit and info and info.groupName then
+				sample(buff, { spell = info.groupRank, spellName = info.groupName })
+			end
+		end
+		if #samples == 0 and fallback then samples[1] = fallback end
+		return samples
 	end
 
 	-- A thank-you whispered to somebody who buffed you and whom you will not buff

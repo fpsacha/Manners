@@ -491,7 +491,20 @@ function HEAD.click(kit)
 	kit:Face("me", 70, 30, 62)
 	if On("click.enabled") then
 		local own = ns.InCharacter and ns.InCharacter.Active and ns.InCharacter.Active(p.speech)
-		kit:Says(own and Pictures.Line("incharacter") or FirstOf(p.speech.phrases) or Pictures.Line("polite"), 148, 14, 184, 78)
+		local line
+		if p.speech.buffTags then
+			local sample = ns.BuffLineSamples("Anna", Side().anna[2], nil, 1)[1]
+			-- Anna is a one-word stand-in. A regional whisper parser would
+			-- take the first word of the phrase for her surname.
+			if sample and p.speech.channel == "WHISPER" then
+				line = sample.line:sub(#ns.CHANNEL_COMMANDS.WHISPER + #"/ Anna " + 1)
+			else
+				line = sample and ns.SpokenText(sample.line) or (own and Pictures.Line("incharacter") or "...")
+			end
+		else
+			line = own and Pictures.Line("incharacter") or FirstOf(p.speech.phrases) or Pictures.Line("polite")
+		end
+		kit:Says(line, 148, 14, 184, 78)
 	elseif On("click.thankWhisper") then
 		kit:Says(FirstOf(p.speech.thankOwn) or Pictures.Line("incharacter"), 148, 14, 184, 78, { 1, 0.50, 1, 1 })
 	elseif On("click.thankEmote") then

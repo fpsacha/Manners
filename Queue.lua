@@ -1721,6 +1721,8 @@ do
 		return (name:gsub("([\195-\208])([\128-\191])", SmallLetter))
 	end
 	ns.FoldGuild = FoldGuild
+	-- The same UTF-8 folding for spell tags and names in the player's lines.
+	ns.FoldCase = FoldGuild
 
 	-- The typed list as a set of lower-case names, parsed again only when the
 	-- text changes; nil for an empty list, so the walk asks nobody anything.

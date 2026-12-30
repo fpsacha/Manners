@@ -132,6 +132,16 @@ do
 		ns.db.profile.speech.presetChoice, ns.db.profile.speech.phrases = "custom", "\nWell met, {name}!\nAnother"
 		UI.Refresh()
 		if words(pic) ~= "Well met, Anna!" then fail(scenario, "with a line of my own it says " .. words(pic)) end
+		local sp = ns.db.profile.speech
+		sp.buffTags, sp.phrases = true, "[Other] Wrong.\n[" .. ns.BuffName(ns.ResolveBuff(true)) .. "] Hello, {class}."
+		UI.Refresh()
+		if words(pic) ~= "Hello, priest." then fail(scenario, "tagged bubble says " .. words(pic)) end
+		sp.channel, sp.phrases = "WHISPER", "Hello my friend!"
+		UI.Refresh()
+		if words(pic) ~= "Hello my friend!" then fail(scenario, "whisper bubble says " .. words(pic)) end
+		sp.phrases = "[Other] Wrong."
+		UI.Refresh()
+		if words(pic) ~= "..." then fail(scenario, "a mismatched line says " .. words(pic)) end
 	end)
 end
 

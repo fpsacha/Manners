@@ -567,6 +567,7 @@ do
 			fail(scenario, ("the mark is %s down a switch %d high"):format(tostring(-y), row.hit:GetHeight()))
 		end
 		-- The panel's edge is 10 left of the rows (WindowPage.lua, CARD_PAD).
+		if x + row.mark:GetWidth() / 2 > 0 then fail(scenario, "the reset mark overlaps the toggle") end
 		if not (x < 0 and x > -10) then fail(scenario, "the mark is " .. tostring(x) .. " from the row, over the panel's edge") end
 		-- A slider's words are level with it, or on its first line in a narrow column.
 		local slider = UI.RowFor("advanced.skipSeconds")

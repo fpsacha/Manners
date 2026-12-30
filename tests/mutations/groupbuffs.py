@@ -151,11 +151,8 @@ mutate("Prompt/Button.lua",
        expect="the tooltip does not name the favours the group cast returns", script=S)
 # Roll and MixedIn both look up the spell. This check uses the phrases pool.
 mutate("Speech.lua",
-       "\t\tlocal spell = entry.groupCast and entry.groupCast.spellName\n"
-       "\t\tspell = spell or (entry.buff and ns.BuffName(entry.buff))\n"
-       "\t\tlocal fits, thanks, named = {}, {}, ns.SaysNameOf(entry)\n\t\tfor _, raw in ipairs(pool) do\n",
-       "\t\tlocal spell = entry.buff and ns.BuffName(entry.buff)\n"
-       "\t\tlocal fits, thanks, named = {}, {}, ns.SaysNameOf(entry)\n\t\tfor _, raw in ipairs(pool) do\n",
+       "\t\tlocal returning = Returning(entry)\n\t\tlocal spell = (entry.buff or entry.groupCast) and ns.EntrySpellName(entry)\n",
+       "\t\tlocal returning = Returning(entry)\n\t\tlocal spell = entry.buff and ns.BuffName(entry.buff)\n",
        "groupbuffs: the spoken line names the single spell",
        expect="the spoken line does not name the group spell", script=S)
 
@@ -245,8 +242,9 @@ mutate("GroupBuffs.lua",
 
 # ------------------------------------------------ review round: the spell said
 mutate("Prompt/Macro.lua",
+       "\t\tns.EntrySpellName(entry),\n\t\ttostring(speaker.reason),\n"
        "\t\ttostring(entry.groupCast and entry.groupCast.spell), tostring(ns.tryMacro), speaker.name }, \"\\1\")\n",
-       "\t\ttostring(ns.tryMacro), speaker.name }, \"\\1\")\n",
+       "\t\ttostring(speaker.reason),\n\t\ttostring(ns.tryMacro), speaker.name }, \"\\1\")\n",
        "groupbuffs: the spoken line is kept across a change of spell",
        expect="the spoken line kept the group spell for a single cast", script=S)
 mutate("Phrases.lua",

@@ -10,7 +10,10 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *28 December 2026. Latest release: v1.17.3 (28 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
-- **In flight:** nothing. On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
+- **Unreleased, issue 162:** *Use buff tags in my lines* is off by default. It covers both buff line boxes,
+  group spell names, class and race words, and private previews. Imports protect active speech and whisper
+  privacy settings. The issue awaits a release and an owner-approved reply. The release hold still applies.
+- On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
 - **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
   clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
