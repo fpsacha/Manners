@@ -367,20 +367,23 @@ local function ReadPet(now)
 	end
 	local exists = Ask(_G.UnitExists, "pet") == true
 	local dead = exists and Ask(_G.UnitIsDead, "pet") == true
+	local health, most = Ask(_G.UnitHealth, "pet"), Ask(_G.UnitHealthMax, "pet")
+	st.health = exists and type(health) == "number" and type(most) == "number" and most > 0 and health / most or nil
+	-- The last health tick can arrive before the dead flag. Care and the
+	-- memory of a pet that vanished must agree on that tick.
+	dead = dead or st.health == 0
 	st.exists, st.out = exists, exists and not dead
 	-- The name met since it came out: a pet just out may be "Unknown" at its first reads.
 	if not st.out then st.met = nil end
 	local name = exists and Ask(_G.UnitName, "pet") or nil
 	if type(name) ~= "string" or name == "" or name == _G.UNKNOWNOBJECT or name == _G.UNKNOWN then name = nil end
 	st.name = name
-	local health, most = Ask(_G.UnitHealth, "pet"), Ask(_G.UnitHealthMax, "pet")
-	st.health = exists and type(health) == "number" and type(most) == "number" and most > 0 and health / most or nil
 	st.family = exists and Family() or nil
 	st.happy = st.out and Happiness() or nil
 	st.fighting = st.out and Ask(_G.UnitAffectingCombat, "pet") == true
 	local char = Char()
 	if not char then return end
-	if dead or (exists and st.health == 0) then
+	if dead then
 		char.beastDead = name or char.beastLast or true
 		if clock.pullAt or InCombatLockdown() then clock.diedInFight = true end
 	elseif st.out then
@@ -389,6 +392,7 @@ local function ReadPet(now)
 		-- is not: Dismiss Pet ends a moment before the client takes it away.)
 		if not wasOut then char.beastAway = nil end
 		if name then
+			if moment and moment.name and moment.name ~= name then moment = nil end
 			if renamed.from then Rename(char, name, st.family, now) end
 			char.beastLast = name
 			local come = st.met == nil
@@ -606,12 +610,12 @@ local function Learn(item, eats)
 	if not (db and type(item) == "number") then return end
 	food.at = nil
 	-- A pet of no known family: for this session only.
-	if not st.family then
+	if not press.family then
 		guessed[item] = eats == true
 		return
 	end
 	if type(db.beastFood) ~= "table" then db.beastFood = {} end
-	local key = tostring(st.family)
+	local key = tostring(press.family)
 	if type(db.beastFood[key]) ~= "table" then db.beastFood[key] = {} end
 	db.beastFood[key][item] = eats == true
 	food.at = nil
@@ -788,7 +792,9 @@ local function Trigger(kind, now, extra)
 	if not (beast and beast.all ~= false and beast.bond == true and beast[kind] ~= false and db.enabled == true) then return end
 	if GapLeft() > 0 then return end
 	if moment and K.RANK[moment.kind] >= K.RANK[kind] then return end
-	moment = { kind = kind, at = now }
+	-- A fight's praise waits a few seconds before its first offer. Remember
+	-- who earned it even if a different pet is out when the wait ends.
+	moment = { kind = kind, at = now, name = st.name }
 	if extra then for k, v in pairs(extra) do moment[k] = v end end
 	ns.Trail("pet", "a moment with the pet: " .. kind, nil)
 	After(0, RepaintNow)
@@ -962,7 +968,10 @@ local function Saved(now, again)
 		return
 	end
 	if again then return end
-	After(0.2, function() ns.Guard("pet saved", Saved, GetTime(), true) end)
+	local pet = st.name
+	After(0.2, function()
+		if st.out and st.name == pet then ns.Guard("pet saved", Saved, GetTime(), true) end
+	end)
 end
 local function Loyalty()
 	if not LOYAL[FLAVOUR] then return nil end
@@ -1369,6 +1378,9 @@ function Beast.Pressed(S, ran)
 	if type(ran) ~= "string" or ran ~= S.beastMacro then return end
 	local now = GetTime()
 	press.at, press.kind, press.item = now, entry.care or (entry.item and "feed") or "bond", entry.item
+	-- A food refusal may arrive after the player has switched pets.
+	press.family = st.family
+	press.level = entry.item and Ask(_G.UnitLevel, "pet") or 0
 	if entry.care then
 		ns.MarkAttempted(entry.name, entry.buff.key, K.HOLD[entry.care])
 		ns.Trail("pet", "pressed " .. entry.care .. ", from " .. (S.isRow and "the list" or "the prompt"), entry.petName)
@@ -1594,7 +1606,7 @@ local function Refused(errorType, message)
 		ns.MarkAttempted("?pet:feed", "beast:feed", 0)
 	elseif what == "lowlevel" and press.kind == "feed" then
 		if type(press.item) == "number" then
-			tooLow[press.item] = Ask(_G.UnitLevel, "pet") or 0
+			tooLow[press.item] = press.level
 			food.at = nil
 		end
 		press.item = nil
@@ -1672,12 +1684,14 @@ local function OnEvent(event, ...)
 	local a, b, c = ...
 	local now = GetTime()
 	if event == "UNIT_LEVEL" then
+		food.at = nil
 		ReadPet(now)
 		Grew(now)
 		return
 	end
 	if event == "UNIT_PET" then
 		local was = st.out
+		food.at = nil
 		st.auraDirty = true
 		ReadPet(now)
 		Grew(now)
