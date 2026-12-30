@@ -581,6 +581,8 @@ do
 	if api and api.RegisterCallback then api:RegisterCallback("ProfileChanged", function()
 		UI.ForgetDefaults()
 		ns.WindowWidgets.ForgetChoices()
+		ns.WindowWidgets.StopCapture()
+		ns.WindowWidgets.ForgetEdits()
 		-- A reset question and the list of changed settings both belong to
 		-- the old profile. Hiding the question answers No.
 		local question = ns.WindowWidgets.Asking()
