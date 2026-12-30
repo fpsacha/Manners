@@ -190,7 +190,7 @@ mutate("Modules/Combat/Moments.lua",
 CK = "Clicks.lua"
 
 mutate(FK,
-       "\tlocal keys, paged = ns.PromptKeys()\n\tfor _, key in ipairs(keys) do\n\t\towner:Bind(key",
+       "\tlocal keys, paged = owner:Keys()\n\tfor _, key in ipairs(keys) do\n\t\towner:Bind(key",
        "\tlocal keys, paged = { _G.GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }, {}\n\tfor _, key in ipairs(keys) do\n\t\towner:Bind(key",
        "fightkey: the pull takes only the prompt's own key, not a bar button's",
        expect="fightkey: bar key: the macro on slot 3 gives its key (ACTIONBUTTON3) to the fight key", script=S)

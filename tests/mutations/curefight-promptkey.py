@@ -22,7 +22,7 @@ mutate(F,
        expect="curefight-promptkey: the override is gone after the fight and never set or cleared under the lockdown", script=S)
 
 mutate(F,
-       "if slot.keyLabel == nil and slot.routedKey == nil and slot.cover",
+       "if slot.keyLabel == nil and RoutedKey(slot) == nil and slot.cover",
        "if slot.keyLabel == nil and slot.cover",
        "curefight-promptkey: a routed press counts as a leak",
        expect="curefight-promptkey: a press by the prompt's key is no cover leak", script=S)
@@ -40,13 +40,13 @@ mutate(F,
        expect="curefight-promptkey: a prompt key with Shift drops the Shift clause from the cure's macro", script=S)
 
 mutate(F,
-       "\t-- The prompt's own keys and those of a bar button holding the Manners macro.\n\tlocal keys, paged = ns.PromptKeys()\n\tfor i = 1, #keys do\n\t\tkeyOwner:Bind(",
-       "\tlocal keys, paged = { GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }, {}\n\tfor i = 1, #keys do\n\t\tkeyOwner:Bind(",
+       "\tlocal keys, paged = keyOwner:Keys()\n",
+       "\tlocal keys, paged = { GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }, {}\n",
        "curefight-promptkey: the cure takes only the prompt's own key, not a bar button's",
        expect="curefight-promptkey: bar key: the macro on slot 3 gives its key to the cure, given back at the release", script=S)
 
 mutate(F,
-       "\t\tlocal pkeys = ns.PromptKeys()\n",
+       "\t\tlocal pkeys = promptKeys or ns.PromptKeys(true)\n",
        "\t\tlocal pkeys = { GetBindingKey(\"CLICK MannersPrompt:LeftButton\") }\n",
        "curefight-promptkey: a bar key that holds Shift is not read for the Shift clause",
        expect="curefight-promptkey: bar key: a bar key with Shift drops the Shift clause from the cure's macro", script=S)

@@ -344,6 +344,55 @@ do
 end
 
 do
+	local s = "curefight-promptkey: bar key: the label follows the macro to another button"
+	with(s, { key = false }, function(ns, world)
+		Mock.bindings["3"], Mock.bindings["4"] = "ACTIONBUTTON3", "ACTIONBUTTON4"
+		if not onSlot(ns, s, 3) then return end
+		PickupMacro("Manners")
+		Mock.dropOnBar(16)
+		pull(ns)
+		drain()
+		world.debuffs.player = { { kind = "Poison", left = 30 } }
+		landed("player")
+		local function line() return tostring(ns.CureFight:Look().key:GetText()) end
+		Mock.actionPage = 2
+		drain()
+		if overrideOf("3") ~= "ACTIONBUTTON3" or overrideOf("4") ~= CURE then fail(s, "the new page needs key 4 alone") end
+		if not line():find("press %S*4") or not lineHas(ns, "casts the cure this fight (4)") then
+			fail(s, "the new page has a different shortcut from " .. line())
+		end
+		Mock.actionPage = 3
+		drain()
+		if not line():find("click", 1, true) or lineHas(ns, "casts the cure this fight") then
+			fail(s, "a page without the macro should say to click")
+		end
+		release(ns)
+		if next(Mock.overrides or {}) then fail(s, "an override outlived the fight") end
+	end)
+end
+
+do
+	local s = "curefight-promptkey: bar key: a side bar keeps a usable shortcut on the label"
+	with(s, { key = false }, function(ns, world)
+		Mock.bindings["3"], Mock.bindings.N = "ACTIONBUTTON3", "MULTIACTIONBAR3BUTTON6"
+		if not onSlot(ns, s, 3) then return end
+		PickupMacro("Manners")
+		Mock.dropOnBar(30)
+		pull(ns)
+		drain()
+		world.debuffs.player = { { kind = "Poison", left = 30 } }
+		landed("player")
+		Mock.bonusPage = 9
+		drain()
+		if overrideOf("N") ~= CURE or not tostring(ns.CureFight:Look().key:GetText()):find("press %S*N") then
+			fail(s, "the cure dropped the side bar's key from its label")
+		end
+		release(ns)
+		Mock.bonusPage = nil
+	end)
+end
+
+do
 	local s = "curefight-promptkey: bar key: the key is the bar's while it shows another page"
 	with(s, { key = false }, function(ns, world)
 		Mock.bindings["3"] = "ACTIONBUTTON3"
@@ -431,6 +480,22 @@ do
 		ns.CureFight:ArmPromptKey()
 		if next(Mock.overrides or {}) then fail(s, "a key was routed under the lockdown") end
 		Mock.inCombat = false
+	end)
+end
+
+do
+	local s = "curefight-promptkey: bar key: moving the macro to a Shift key before the pull changes the cure"
+	with(s, { key = false }, function(ns)
+		Mock.bindings["SHIFT-3"] = "ACTIONBUTTON3"
+		local button = ns.CureFight:Button()
+		if not button:GetAttribute("macrotext1"):find("mod:shift", 1, true) then fail(s, "missing Shift to start") return end
+		if not onSlot(ns, s, 15) then return end
+		pull(ns)
+		if button:GetAttribute("macrotext1"):find("mod:shift", 1, true) then fail(s, "Shift still selects a second cure") end
+		Mock.actionPage = 2
+		drain()
+		if overrideOf("SHIFT-3") ~= CURE then fail(s, "the Shift key didn't follow the macro") end
+		release(ns)
 	end)
 end
 

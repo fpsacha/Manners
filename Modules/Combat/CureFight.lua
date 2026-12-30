@@ -229,13 +229,11 @@ end
 -- The key lent to a button, while it is: a main bar's goes back to the bar when
 -- that shows another one under it.
 local function RoutedKey(slot)
-	local key = slot.routedKey
-	return key and keyOwner and keyOwner:Has(key) and key or nil
+	return slot.index == 1 and keyOwner and keyOwner:First() or nil
 end
 -- Out of a fight only: a binding is never set or cleared under the lockdown.
 local function ClearPromptKey()
 	if InCombatLockdown() then return end
-	slots[1].routedKey = nil
 	if keyOwner then keyOwner:Clear() end
 end
 local placedBeside, placedEach, placedPeople = false, false, false
@@ -1094,7 +1092,7 @@ local function PreClick(slot, mouse)
 	NoteCured(slot)
 	-- A click that reached the button while the cover stood over it, with no key
 	-- bound (so no key can have pressed it): the cover let it through.
-	if slot.keyLabel == nil and slot.routedKey == nil and slot.cover and slot.cover:IsShown() then
+	if slot.keyLabel == nil and RoutedKey(slot) == nil and slot.cover and slot.cover:IsShown() then
 		last.leaks = last.leaks + 1
 		local db = ns.db and ns.db.global
 		if db then db.cureCoverLeaks = (db.cureCoverLeaks or 0) + 1 end
@@ -1407,7 +1405,7 @@ end
 
 -- The key each button is bound to; read out of a fight and at every pull,
 -- before the lockdown.
-local function ReadKey(slot)
+local function ReadKey(slot, promptKeys)
 	local keys = type(GetBindingKey) == "function" and { GetBindingKey(slot.command) } or {}
 	local key = keys[1]
 	slot.keyLabel = type(key) == "string" and key ~= "" and key or nil
@@ -1423,7 +1421,7 @@ local function ReadKey(slot)
 	-- with Shift or Ctrl in it would hold that modifier on every press.
 	-- (With the keys of a bar button holding the Manners macro besides.)
 	if slot.index == 1 and PromptKeyForCure(Profile()) and type(GetBindingKey) == "function" then
-		local pkeys = ns.PromptKeys()
+		local pkeys = promptKeys or ns.PromptKeys(true)
 		for i = 1, #pkeys do
 			if pkeys[i]:upper():find("SHIFT%-") then slot.shiftKey = true end
 			if pkeys[i]:upper():find("CTRL%-") then slot.ctrlKey = true end
@@ -1689,13 +1687,21 @@ function CureFight:ArmPromptKey()
 	if not holdsNothing then return end
 	keyOwner = keyOwner or ns.KeyLoan(true)
 	-- The prompt's own keys and those of a bar button holding the Manners macro.
-	local keys, paged = ns.PromptKeys()
+	local keys, paged = keyOwner:Keys()
+	-- Moving the macro can add or remove a modifier without changing a
+	-- binding. Match the armed spell to the keys before lockdown starts.
+	local first = slots[1]
+	local shift, ctrl = first.shiftKey, first.ctrlKey
+	ReadKey(first, keys)
+	if shift ~= first.shiftKey or ctrl ~= first.ctrlKey then
+		self:Refresh()
+		if not first.armedMacro then return end
+	end
 	for i = 1, #keys do
 		keyOwner:Bind(keys[i], "MannersCureFight", "LeftButton", paged[keys[i]])
-		slots[1].routedKey = slots[1].routedKey or keys[i]
 	end
-	if slots[1].routedKey then
-		slots[1].paintedKey = nil
+	if RoutedKey(first) then
+		first.paintedKey = nil
 		ns.Trail("fight", "cure in a fight: the prompt's key casts the cure this fight")
 	end
 end
@@ -1839,9 +1845,10 @@ function ns.CureFightLines()
 		tostring(first.keyLabel or (type(GetBindingKey) == "function" and GetBindingKey(CureFight.COMMAND)) or "none"),
 		tostring(header and header:GetAttribute("state-" .. STATE) or "none"),
 		tostring(first.button ~= nil and first.button:IsShown()))
+	local routed = RoutedKey(first)
 	out[1] = out[1] .. ("; the prompt's key: %s"):format(
 		(db and db.prompt.cureFightPromptKey ~= true) and "off"
-		or first.routedKey and ("casts the cure this fight (" .. first.routedKey .. ")") or "keeps to buffs")
+		or routed and ("casts the cure this fight (" .. routed .. ")") or "keeps to buffs")
 	if second.armedMacro ~= nil then
 		out[1] = out[1] .. ("; second %s key %s"):format(tostring(second.list and second.list[1] and second.list[1].name),
 			tostring(second.keyLabel or (type(GetBindingKey) == "function" and GetBindingKey(CureFight.COMMAND2)) or "none"))

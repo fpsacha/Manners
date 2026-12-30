@@ -867,14 +867,66 @@ end, { picks = { plain = "shield" }, key = false, edit = function()
 		M = "MULTIACTIONBAR4BUTTON6", L = "ACTIONBUTTON9" }
 end })
 
+each("fightkey: bar key: finding the macro after the pull takes its picks with it", function(ns, scenario)
+	if not onSlot(ns, scenario, 3) then return end
+	Mock.actionPage = 2
+	pull(ns)
+	if overridden() > 0 or ns.FightKey:Taken() then fail(scenario, "an absent button took a key at the pull") end
+	Mock.actionPage = 1
+	Mock.advance(0.5)
+	Mock.runTimers(0)
+	if ns.FightKey:Taken() ~= SHIELD or GetBindingAction("3", true) ~= FIGHT_KEY then
+		fail(scenario, "the macro appeared without its fight key")
+	end
+	for _, pick in ipairs({ { "SHIFT-3", "Renew" }, { "CTRL-3", "Smite" } }) do
+		local before = #Mock.castLog
+		pressF(nil, pick[1])
+		one(scenario, before, pick[2], nil, pick[1])
+	end
+	Mock.bonusPage = 9
+	Mock.advance(0.5)
+	Mock.runTimers(0)
+	if overridden() > 0 or ns.FightKey:Taken() or not ns.FightKeyLines()[1]:find("taken no", 1, true) then
+		fail(scenario, "the form has every key back but the fight key still claims one")
+	end
+	release(ns)
+	Mock.bonusPage = nil
+end, { picks = { plain = "shield", shift = "renew", ctrl = "name:Smite" }, owed = false, book = true, key = false,
+	edit = function() Mock.bindings = { ["3"] = "ACTIONBUTTON3" } end })
+
+each("fightkey: bar key: a vehicle already up at the pull keeps its key immediately", function(ns, scenario)
+	if not onSlot(ns, scenario, 3) then return end
+	Mock.vehicleBar = true
+	ns.FightKey:Take()
+	if overridden() > 0 or #ns.PromptKeys() > 0 then fail(scenario, "the hidden bar took the vehicle's key") end
+	ns.FightKey:Release()
+	Mock.vehicleBar = nil
+end, { picks = { plain = "shield" }, key = false, edit = function() Mock.bindings = { ["3"] = "ACTIONBUTTON3" } end })
+
+each("fightkey: bar key: an explicit Shift binding wins only on its own page", function(ns, scenario)
+	if not onSlot(ns, scenario, 15) then return end
+	pull(ns)
+	for _, page in ipairs({ 1, 2, 1 }) do
+		Mock.actionPage = page
+		Mock.runTimers(0.5)
+		local before = #Mock.castLog
+		pressF("shift", "SHIFT-F")
+		one(scenario, before, page == 2 and SHIELD or "Renew", nil, "Shift-F on page " .. page)
+	end
+	release(ns)
+end, { picks = { plain = "shield", shift = "renew" }, owed = false, book = true, key = false,
+	edit = function() Mock.bindings = { F = PROMPT_KEY, ["SHIFT-F"] = "ACTIONBUTTON3" } end })
+
 each("fightkey: bar key: only the main bar's page on show counts for ACTIONBUTTON", function(ns, scenario)
 	if not onSlot(ns, scenario, 13) then return end
 	-- Slot 13 is the first button of page 2: its key is ACTIONBUTTON1 only while
 	-- the main bar shows page 2.
+	if #ns.PromptKeys() ~= 0 then fail(scenario, "the prompt names a hidden key") end
 	pull(ns)
 	if overridden() > 0 then fail(scenario, "key 1 was taken with the main bar on page 1") end
 	release(ns)
 	Mock.actionPage = 2
+	if ns.PromptKeys()[1] ~= "1" then fail(scenario, "the prompt lost the visible key") end
 	pull(ns)
 	local over = Mock.overrides["1"]
 	if not (over and over.command == FIGHT_KEY) then fail(scenario, "key 1 was not taken with the main bar on page 2") end

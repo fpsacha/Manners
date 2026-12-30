@@ -508,7 +508,7 @@ function FightKey:Take()
 	local set, bound = 0, {}
 	-- The prompt's own keys and those of a bar button holding the Manners macro,
 	-- the main bar's for as long as that bar shows it (Clicks.lua, KeyLoan).
-	local keys, paged = ns.PromptKeys()
+	local keys, paged = owner:Keys()
 	for _, key in ipairs(keys) do
 		owner:Bind(key, NAME, HoldsModifier(key) and PLAIN_CLICK or "LeftButton", paged[key])
 		bound[key:upper()] = true
@@ -524,13 +524,15 @@ function FightKey:Take()
 				if armedSlots and armedSlots[slot] and not bound[combo:upper()] then
 					owner:Bind(combo, NAME, MOD_CLICK[slot], paged[key])
 					bound[combo:upper()] = true
+				elseif armedSlots and armedSlots[slot] and paged[combo] then
+					owner:Bind(combo, NAME, MOD_CLICK[slot], paged[key], paged[combo])
 				end
 			end
 		end
 	end
 	if set > 0 then
 		taken = entry.name
-		ns.Trail("fight", "the prompt's key casts " .. entry.name .. " this fight")
+		if owner:First() then ns.Trail("fight", "the prompt's key casts " .. entry.name .. " this fight") end
 	end
 end
 
@@ -545,7 +547,7 @@ end
 -- The spell the prompt's key casts for this fight, only while the lockdown
 -- holds: the panel's line reads it (Prompt/Refresh.lua).
 function FightKey:Taken()
-	if InCombatLockdown() then return taken end
+	if InCombatLockdown() and taken and owner:First() then return taken end
 	return nil
 end
 
@@ -561,6 +563,6 @@ function ns.FightKeyLines()
 	end
 	local keys = ns.PromptKeys()
 	return { ("fight key: %s; armed %s; prompt keys %d; taken %s; shown %s"):format(
-		table.concat(names, ", "), tostring(armedSig or "no"), #keys, tostring(taken or "no"),
+		table.concat(names, ", "), tostring(armedSig or "no"), #keys, tostring(FightKey:Taken() or "no"),
 		tostring(button ~= nil and button:IsShown())) }
 end

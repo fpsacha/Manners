@@ -1759,21 +1759,19 @@ do
 	local BAR_PAGES = { 3, 4, 5, 6, 13, 14, 15 }
 	local BUTTONS, LAST_PAGE = 12, 15
 
-	-- The page the main bar shows now: a plain number or nil.
-	local function MainPage()
+	local function BarValue(name)
 		local bar = _G.C_ActionBar
-		local page = type(bar) == "table" and type(bar.GetActionBarPage) == "function" and bar.GetActionBarPage()
-			or type(_G.GetActionBarPage) == "function" and _G.GetActionBarPage() or nil
-		page = plain(page)
-		if page == 1 then
-			local has = type(bar) == "table" and type(bar.HasBonusActionBar) == "function" and bar.HasBonusActionBar()
-				or type(_G.HasBonusActionBar) == "function" and _G.HasBonusActionBar()
-			local index = type(bar) == "table" and type(bar.GetBonusBarIndex) == "function" and bar.GetBonusBarIndex()
-				or type(_G.GetBonusBarIndex) == "function" and _G.GetBonusBarIndex() or nil
-			index = plain(index)
-			if plain(has) == true and type(index) == "number" and index > 0 then page = index end
-		end
-		return type(page) == "number" and page or nil
+		local read = type(bar) == "table" and bar[name] or _G[name]
+		if type(read) == "function" then return plain(read()) end
+	end
+
+	-- Match the secure driver's first look, including a vehicle already up.
+	local function MainPage()
+		if BarValue("HasVehicleActionBar") == true or BarValue("HasOverrideActionBar") == true
+			or BarValue("HasTempShapeshiftActionBar") == true then return nil end
+		local page = BarValue("GetActionBarPage")
+		if page == 1 and BarValue("HasBonusActionBar") == true then page = BarValue("GetBonusBarIndex") end
+		return type(page) == "number" and page > 0 and page or nil
 	end
 
 	local function Add(keys, seen, command)
@@ -1821,7 +1819,7 @@ do
 		end
 	end
 
-	function ns.PromptKeys()
+	function ns.PromptKeys(allPages)
 		local keys, seen, paged = {}, {}, {}
 		if type(_G.GetBindingKey) ~= "function" then return keys, paged end
 		Add(keys, seen, PROMPT_COMMAND)
@@ -1833,7 +1831,20 @@ do
 		local main = MainPage()
 		if main then Page(keys, seen, main, "ACTIONBUTTON", index, paged) end
 		for _, page in ipairs(BAR_PAGES) do Page(keys, seen, page, BAR_COMMANDS[page], index) end
-		return keys, paged
+		-- Prepare the rest before lockdown. Only look through the pages for a
+		-- button with a binding, and keep the currently visible keys first.
+		if allPages then
+			for n = 1, BUTTONS do
+				local pages
+				for _, key in ipairs({ _G.GetBindingKey("ACTIONBUTTON" .. n) }) do
+					if type(key) == "string" and key ~= "" and not seen[key] then
+						pages = pages or Pages(n, index)
+						if pages ~= "," then seen[key], keys[#keys + 1], paged[key] = true, key, pages end
+					end
+				end
+			end
+		end
+		return keys, paged, main
 	end
 
 	-- THE KEYS LENT FOR A FIGHT. One loan for each button of Manners' that takes
@@ -1882,37 +1893,57 @@ do
 			end
 		end
 		local loan = {}
+		local order, initial = {}, 0
+		function loan:Keys()
+			local keys, paged, page = ns.PromptKeys(header ~= nil)
+			order, initial = keys, page or 0
+			return keys, paged
+		end
 		-- `pages`: those of the main bar the key belongs to (ns.PromptKeys), nil
-		-- for a key that is the same whatever the bar shows.
-		function loan:Bind(key, name, click, pages)
+		-- for a key that is the same whatever the bar shows. A generated Shift
+		-- or Ctrl pick yields to an explicit binding on that binding's pages.
+		function loan:Bind(key, name, click, pages, except)
+			if except then
+				if not header then return end
+				local keep = ","
+				for page = 0, LAST_PAGE do
+					local tag = "," .. page .. ","
+					if (not pages or pages:find(tag, 1, true)) and not except:find(tag, 1, true) then
+						keep = keep .. page .. ","
+					end
+				end
+				if keep == "," then return end
+				pages = keep
+			end
 			if not (pages and header) then
 				lent[key] = true
 				_G.SetOverrideBindingClick(owner, first, key, name, click)
 				return
 			end
-			lent[key] = pages
-			_G.SetOverrideBindingClick(header, first, key, name, click)
+			if not except then lent[key] = pages end
+			if pages:find("," .. initial .. ",", 1, true) then
+				_G.SetOverrideBindingClick(header, first, key, name, click)
+			end
 			n = n + 1
 			header:SetAttribute("manners-key" .. n, key)
 			header:SetAttribute("manners-name" .. n, name)
 			header:SetAttribute("manners-click" .. n, click)
 			header:SetAttribute("manners-n", n)
 			header:SetAttribute("manners-pages" .. n, pages)
-			-- No page read yet, and the driver's next look is a change, which
-			-- starts the snippet's.
-			header:SetAttribute("manners-page", nil)
+			header:SetAttribute("manners-page", initial)
 			header:SetAttribute("state-mannerspage", 0)
 		end
 		-- Whether the loan has the key now: Lua may read in a fight what the
 		-- snippet wrote.
-		function loan:Has(key)
-			local pages = lent[key]
-			if type(pages) ~= "string" then return pages == true end
-			local page = header:GetAttribute("manners-page")
-			return page == nil or pages:find("," .. page .. ",", 1, true) ~= nil
+		function loan:First()
+			local page = header and header:GetAttribute("manners-page")
+			for _, key in ipairs(order) do
+				local pages = lent[key]
+				if pages == true or (pages and page and pages:find("," .. page .. ",", 1, true)) then return key end
+			end
 		end
 		function loan:Clear()
-			lent = {}
+			lent, order = {}, {}
 			if type(_G.ClearOverrideBindings) ~= "function" then return end
 			_G.ClearOverrideBindings(owner)
 			if n < 1 then return end

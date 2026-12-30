@@ -302,9 +302,9 @@ mutate(C,
        "\t\tfor page = MainPage(), MainPage() do\n",
        "third-press: the fight key is given back in a form whose bar holds the macro too",
        expect=FORM, script=S)
-mutate("Modules/Combat/CureFight.lua",
-       "\treturn key and keyOwner and keyOwner:Has(key) and key or nil\n",
-       "\treturn key\n",
+mutate(C,
+       "if pages == true or (pages and page and pages:find(\",\" .. page .. \",\", 1, true)) then return key end",
+       "if pages then return key end",
        "third-press: the cure's button names a key the form's bar has back",
        expect="curefight-promptkey: bar key: the key is the bar's while it shows another page", script=S)
 mutate(C,
