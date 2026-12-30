@@ -63,6 +63,83 @@ local function inCharacter(ns)
 	return ns.InCharacter.Active(ns.db.profile.speech)
 end
 
+do
+	local s = "ask-emote: a paste cannot change an active request between plain and In character"
+	with(s, function(ns, ask)
+		local db, speech = ns.db.profile, ns.db.profile.speech
+		speech.enabled, ask.channel = false, "SAY"
+		local entry = asking(ns)
+		if not entry then fail(s, "no request before the paste") return end
+		local simple = ns.ExportSettings()
+		local plain = ns.Ask.MacroFor(entry, {})
+		if not inCharacter(ns) then fail(s, "no In character set") return end
+		local roleplay = ns.ExportSettings()
+		local ok, message = ns.ImportSettings(simple)
+		local _, _, source = ns.Ask.MacroFor(entry, {})
+		if not ok or not source or not ns.InCharacter.Active(speech) then fail(s, "the paste replaced an In character request") end
+		if not tostring(message):find("How you ask for a buff", 1, true) then fail(s, "the protected choice went unmentioned") end
+		speech.presetChoice, speech.phrases = nil, ns.PhraseSetText("roleplay")
+		if not ns.ImportSettings(roleplay) then fail(s, "could not read the second paste") end
+		same(s, "the plain request", ns.Ask.MacroFor(entry, {}), plain)
+		db.sources.ask = false
+		if not ns.ImportSettings(roleplay) or not ns.InCharacter.Active(speech) then fail(s, "an unused set no longer travels") end
+		if not ns.UndoImport() or ns.InCharacter.Active(speech) then fail(s, "undo left the imported set") end
+	end)
+end
+
+do
+	local s = "ask-emote: editing the examples changes a cached request without changing the dropdown"
+	with(s, function(ns, ask)
+		ask.channel = "SAY"
+		local entry, state = asking(ns), {}
+		if not entry or not inCharacter(ns) then fail(s, "no In character request") return end
+		local _, _, source = ns.Ask.MacroFor(entry, state)
+		if not source then fail(s, "the original line was plain") return end
+		ns.db.profile.speech.phrases = "Safe travels, {name}."
+		same(s, "the revised request", ns.Ask.MacroFor(entry, state), ns.Ask.MacroFor(entry, {}))
+		local _, _, plain = ns.Ask.MacroFor(entry, state)
+		if plain then fail(s, "an edited set kept the cached In character line") end
+		inCharacter(ns)
+		local _, _, restored = ns.Ask.MacroFor(entry, state)
+		if not restored then fail(s, "the plain line survived restoring the set") end
+	end)
+end
+
+do
+	local s = "ask-emote: Ask now keeps its own wording through a paste even with regular asking off"
+	with(s, function(ns, ask)
+		local db = ns.db.profile
+		db.sources.ask = false
+		ask.channel, ask.line, ask.own = "SAY", "own", "Another player's request"
+		local other = ns.ExportSettings()
+		ask.channel, ask.own = "WHISPER", "My request for {buff}."
+		ns.Ask.Now()
+		local before = macroFor(ns)
+		if not before or not before:find("^/w ") then fail(s, "no whispered request to start") return end
+		if not ns.ImportSettings(other) then fail(s, "paste failed") end
+		same(s, "the request in the open minute", macroFor(ns), before)
+		if db.sources.ask ~= false then fail(s, "the switch changed") end
+		Mock.advance(ns.Ask.NOW_SECONDS + 1)
+		if not ns.ImportSettings(other) or ask.channel ~= "SAY" then fail(s, "expired requests still blocked a paste") end
+	end)
+end
+
+do
+	local s = "ask-emote: a different profile never inherits the previous Ask now"
+	with(s, function(ns)
+		ns.db.profile.sources.ask = false
+		ns.Ask.ARRIVE_SECONDS = 30
+		ns.Ask.Now()
+		if not asking(ns) then fail(s, "no request on the first profile") return end
+		Mock.advance(32)
+		ns.db.profile.sources.ask = true
+		ns.addon:RefreshConfig("OnProfileChanged")
+		if ns.Ask.NowOpen() or asking(ns) then fail(s, "the old request or arrival followed a profile switch") end
+		Mock.advance(32)
+		if not asking(ns) then fail(s, "ordinary requests did not resume on the new profile") end
+	end)
+end
+
 -- ------------------------------------------------------------------ 1
 do
 	local scenario = "ask-emote: the line to any of a class names the class and nobody"

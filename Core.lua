@@ -7734,6 +7734,12 @@ end
 
 -- `event` is AceDB's, and nil when an import or its undo calls this itself.
 function addon:RefreshConfig(event)
+	-- A manual request belongs to the profile whose channel and words
+	-- the player picked. A different profile needs its own press.
+	if event and ns.Ask then
+		ns.Ask.nowUntil = nil
+		ns.Ask.ForgetNear()
+	end
 	ns.Guard("ClampSettings", ns.ClampSettings)
 	local modules = _G.MannersAPI
 	if modules and type(modules.MigrateOptionalModules) == "function" then

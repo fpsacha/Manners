@@ -9,8 +9,8 @@ ROOM = "ask-emote: the quotes count against the macro's room"
 PRESS = "ask-emote: the press runs the emote"
 
 mutate("Ask.lua",
-       "\tlocal rp = key ~= \"any\" and ns.InCharacter\n",
-       "\tlocal rp = ns.InCharacter\n",
+       "\tif key ~= \"any\" and inCharacter then\n",
+       "\tif inCharacter then\n",
        "ask-emote: In character talks over the line to a class",
        expect=ANY, script=S)
 

@@ -276,7 +276,7 @@ mutate("Core.lua",
        expect=LINES, script=S)
 
 mutate("Ask.lua",
-       "\tif rp and rp.Active and rp.Active(db.speech) then\n",
+       "\tif key ~= \"any\" and inCharacter then\n",
        "\tif false then\n",
        "ask: the In character set says a plain line",
        expect=POOL, script=S)

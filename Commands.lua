@@ -869,7 +869,7 @@ ns.SNOOZE_SESSION = "session"
 
 -- On GetTime's clock, like every other expiry here; the wall clock only
 -- where the player reads the answer.
-local snoozeUntil
+local snoozeUntil, snoozeRealmEnd
 
 function ns.SnoozeLeft(now)
 	if not snoozeUntil then return nil end
@@ -918,7 +918,11 @@ local function SnoozeClock(left)
 		local read, h, m = pcall(realm)
 		h, m = plain(h), plain(m)
 		if read and type(h) == "number" and type(m) == "number" then
-			local total = (h * 60 + m + math.floor(left / 60 + 0.5)) % 1440
+			-- The realm clock gives whole minutes. Rounding the remaining
+			-- seconds on every hover makes the end jump by a minute whenever
+			-- the clock ticks at a different point in the countdown.
+			snoozeRealmEnd = snoozeRealmEnd or (h * 60 + m + math.floor(left / 60 + 0.5)) % 1440
+			local total = snoozeRealmEnd
 			local hour, minute = math.floor(total / 60), total % 60
 			if TwelveHourClock() then return TwelveHourText(hour, minute) end
 			return ("%02d:%02d"):format(hour, minute)
@@ -1018,6 +1022,7 @@ end
 -- Start a snooze of `minutes`, replacing any snooze already running rather
 -- than adding to it: "snooze 5" means five minutes from now.
 function ns.StartSnooze(minutes)
+	snoozeRealmEnd = nil
 	if ns.Ask and ns.Ask.ForgetNear then ns.Ask.ForgetNear() end
 	if minutes == ns.SNOOZE_SESSION then
 		snoozeUntil = math.huge
@@ -1891,7 +1896,20 @@ do
 		local emotes = profile.prompt and profile.prompt.thankEmote == true
 		local whispering = profile.prompt and profile.prompt.thankWhisper == true
 		local thanks = emotes or whispering
-		local asking = type(profile.sources) == "table" and profile.sources.ask == true
+		-- Ask now can be active for a minute with the regular switch off.
+		local asking = ns.AskWanted()
+		-- Requests use the In character set even when buff speech is off.
+		-- Keep the two fields together only when a paste would change that
+		-- choice. Other inactive phrase sets may still travel.
+		local keepVoice = false
+		if not own and asking and not speaking and ns.InCharacter then
+			local preset = parsed.values["speech.presetChoice"]
+			local phrases = parsed.values["speech.phrases"]
+			if not phrases or phrases:match("^%s*$") then phrases = ns.PhraseSetText(preset) end
+			keepVoice = ns.InCharacter.Active(profile.speech) ~= ns.InCharacter.Active({
+				presetChoice = preset, phrases = phrases,
+			})
+		end
 		local automatic = profile.beast and profile.beast.companionMode == "auto"
 		local kept = { switch = false, thank = false, words = false }
 		-- No string up to 1.16.3 could speak of Services: one that names none of
@@ -1933,7 +1951,8 @@ do
 				-- A line that is sent automatically is kept as the player wrote it,
 				-- regardless of whether asking for buffs is on.
 				if not SameValue(value, holder[field.key]) then kept.thanks = true end
-			elseif not own and asking and SHARE_ASK[field.name] then
+			elseif not own and asking and (SHARE_ASK[field.name] or keepVoice
+				and (field.name == "speech.presetChoice" or field.name == "speech.phrases")) then
 				-- Kept whatever the string holds, one made before asking existed
 				-- too; said only when that differs from the player's.
 				if not SameValue(value, holder[field.key]) then kept.asking = true end

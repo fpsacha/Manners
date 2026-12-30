@@ -682,7 +682,7 @@ end
 -- The spoken line, the In character choice to avoid next time, and the
 -- template actually used. A short name can also occur inside an ordinary
 -- word, so the spoken text cannot tell us whether the line addressed them.
-local function Compose(db, entry, room, avoid)
+local function Compose(db, entry, room, avoid, inCharacter)
 	local spell = ns.BuffName(entry.buff)
 	-- In an emote the client writes your name first, so a line of the addon's
 	-- own is quoted: Mortimer asks, "Could I have ...?" (as Speech.lua's are).
@@ -711,8 +711,7 @@ local function Compose(db, entry, room, avoid)
 	end
 	-- It names nobody, and every line in character does: chosen, it is said as
 	-- it is.
-	local rp = key ~= "any" and ns.InCharacter
-	if rp and rp.Active and rp.Active(db.speech) then
+	if key ~= "any" and inCharacter then
 		local fits, others = {}, {}
 		for _, template in ipairs(Ask.POOL) do
 			local text = Fill(template)
@@ -752,14 +751,18 @@ function Ask.MacroFor(entry, state)
 		command = command .. " " .. to
 	end
 	local room = ns.MACRO_LIMIT - #command - 2
+	-- Editing the examples changes which lines are available without
+	-- changing the name of the selected set.
+	local rp = ns.InCharacter
+	local inCharacter = rp and rp.Active and rp.Active(db.speech)
 	local identity = table.concat({ entry.name, entry.buff.key, tostring(db.ask.channel), tostring(db.ask.line),
 		tostring(db.ask.own),
-		tostring(db.speech and db.speech.presetChoice), tostring(db.speech and db.speech.firstNameOnly) }, "\1")
+		tostring(inCharacter), tostring(db.speech and db.speech.firstNameOnly) }, "\1")
 	local line, source, template
 	if state and state.askKey == identity and state.askLine and #state.askLine <= room then
 		line, source, template = state.askLine, state.askSource, state.askTemplate
 	else
-		line, source, template = Compose(db, entry, room, Ask.lastSource)
+		line, source, template = Compose(db, entry, room, Ask.lastSource, inCharacter)
 		if state then state.askKey, state.askLine, state.askSource, state.askTemplate = identity, line, source, template end
 	end
 	if not line then return nil end

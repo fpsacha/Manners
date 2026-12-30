@@ -351,8 +351,9 @@ tabs: *Look*, *Colour*, *Text and words*, *Icon and key*, *Size and place*, *Ale
   clients four that come with Manners: Cinzel, Alegreya, MedievalSharp and IM Fell English.
 
 ### Profiles
-Profiles that switch by themselves, and the profile manager with *Undo*. A settings string carries your choices
-on *Services* too, and pasting one keeps your own thank-you words when whispered thanks are already on.
+Automatic profile switches wait while you edit a colour or move the prompt. A settings string includes your
+*Services* choices. Pasting keeps your active thank-you lines and the wording and channel of a buff request,
+including during *Ask now*. Changing profiles ends that one-minute request.
 
 ### Diagnostics
 Why the prompt is empty, with a button that mends it where there is one (Home has the same), *Mark this moment*,

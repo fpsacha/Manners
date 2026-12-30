@@ -12,14 +12,14 @@
 
 ### Options
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
-- Pasted settings stay put while you name a profile. Imports keep your speech and whisper choices. *Friends and guildmates* follows changes to your lists. An unnamed thank-you explains when it needs the emote.
+- Imports keep your speech and whisper choices, even during *Ask now*. *Friends and guildmates* follows your lists. An unnamed thank-you explains when it needs the emote.
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
 - *Move* has a shorter bar and a *Done* button. Arrows respect typed values. Presets match their labels. You can still move after interrupting setup.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
 - *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
 - Search, *Simple view* and *Snooze* are in the title bar. Browse every match with the wheel, arrows or buttons. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
-- Profile switches wait for setup and slider drags. Open menus and reset questions close on a switch. Text boxes let go of your keyboard when a question opens or combat begins.
+- Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 
 ### Fixes
 - Fight keys follow the macro across pages and forms. Disabled keys leave pending buffs alone. Reminders and tooltips clear on death. Mend Pet checks range. Wards drop old hits. Interrupts tell new casts apart when possible.

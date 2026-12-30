@@ -477,6 +477,43 @@ for _, case in ipairs({
 end
 Mock.reset()
 
+do
+	Mock.reset()
+	local scenario = "core2: the snooze end stays put between realm clock ticks"
+	local hour, minute = 23, 58
+	with(scenario, {
+		GetCVar = function(name)
+			if name == "timeMgrUseLocalTime" then return "0" end
+			if name == "timeMgrUseMilitaryTime" then return "1" end
+		end,
+		GetGameTime = function() return hour, minute end,
+	}, function()
+		local ns = load(scenario)
+		if not ns then return end
+		freshPrompt(ns, scenario)
+		local function check(at)
+			if ns.SnoozeEndsAt() ~= ns.L["until %s"]:format(at) then
+				fail(scenario, "expected " .. at .. ", got " .. tostring(ns.SnoozeEndsAt()))
+			end
+		end
+		ns.StartSnooze(5)
+		check("00:03")
+		-- The realm clock rolls over two seconds after the first reading.
+		Mock.advance(2)
+		minute = 59
+		check("00:03")
+		Mock.advance(31)
+		check("00:03")
+		ns.StartSnooze(1)
+		check("00:00")
+		Mock.advance(32)
+		hour, minute = 0, 0
+		check("00:00")
+		ns.StopSnooze(true)
+		guarded(scenario, ns)
+	end)
+end
+
 -- ------------------------------------------------------------------ core2-8
 -- A buff landing closed the whole request, whatever it was: an owed asker's
 -- favour took away what she asked for, and a request for two buffs was closed
