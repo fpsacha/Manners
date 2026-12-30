@@ -311,7 +311,7 @@ mutate("Queue.lua",
        "\t\t\tif isOwed then owed[full].gone = true end\n\t\t\trejected[full] = true\n",
        "\t\t\tand plain(UnitIsVisible and UnitIsVisible(unit)) == false then\n",
        "linger: out of sight is no verdict",
-       expect="linger: under the cursor a group member turned down yields the panel (offline)", script=S)
+       expect="linger: under the cursor a group member turned down yields the panel (out of sight)", script=S)
 
 mutate("Queue.lua",
        "\t\tif savingMana and (reason == \"group\" or reason == \"nearby\" or manaHoldsAsked) then\n\t\t\trejected[full] = true\n",
