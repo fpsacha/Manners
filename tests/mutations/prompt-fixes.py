@@ -56,7 +56,7 @@ mutate("Buffs.lua",
 
 # A scroll body left by another character is the player's own again.
 mutate("Clicks.lua",
-       "\t\telseif command == \"use\" and arg:match(\"^item:%d+$\") and OneOfMine(select(2, Command(rest[2]))) then\n\t\t\ti = i + 1\n",
+       "\t\telseif command == \"use\" and arg:match(\"^item:%d+$\") and OneOfMine(select(2, Command(rest[i - 1]))) then\n\t\t\ti = i + 1\n",
        "\t\telseif command == \"use\" and arg:match(\"^item:%d+$\") and select(2, Command(rest[2])) == OwnTarget() then\n\t\t\ti = i + 1\n",
        "prompt-fix: an alt's scroll body left as foreign",
        expect="prompt-fix: an alt's bar macro body is rewritten at login (a scroll used on another character)",

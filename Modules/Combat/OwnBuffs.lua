@@ -19,8 +19,9 @@
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 
 -- Inner Fire, the shaman's Lightning or Water Shield, the mage's armor, the
--- warlock's Demon Skin or Armor, and Shadowguard where the client has it.
-local FAMILIES = { "innerfire", "shield", "armor", "demonarmor", "shadowguard" }
+-- warlock's Demon Skin or Armor, and Shadowguard and Touch of Weakness where the client
+-- has them (the last asked for on Discord; at the end, so no row before it moves).
+local FAMILIES = { "innerfire", "shield", "armor", "demonarmor", "shadowguard", "touchofweakness" }
 local NEEDS = { "fight", "usable", "owngone" }
 local LAST_SLOT = 64
 

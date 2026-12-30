@@ -299,7 +299,7 @@ The rest comes with **Manners: Combat**, and each card and button is off until y
 one click casts it, and its tooltip says why it lit up.
 - **Interrupts, dispels, defensives and heals.** A defensive can wait for a health line of its own. An
   interrupt card stays dark for a creature your interrupt did nothing to twice in that fight.
-- **Your own buffs**: Inner Fire, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
+- **Your own buffs**: Inner Fire, Touch of Weakness, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
   a warrior's Battle Shout. A card lights only once that buff is found gone.
 - **Your race's abilities**, where your client has them: Stoneform for a poison or disease on you, Escape Artist
   when you are slowed or rooted, Will to Survive when you are stunned (on Mists, any loss of control), Gift

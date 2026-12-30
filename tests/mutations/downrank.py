@@ -5,8 +5,8 @@
 S = "runscenarios.py"
 
 mutate("Prompt/Macro.lua",
-       "\treturn STRATEGIES[StrategyFor(entry)](entry, ns.CastName(entry))\n",
-       "\treturn STRATEGIES[StrategyFor(entry)](entry, ns.EntrySpellName(entry))\n",
+       "\tlocal lines, restore, record = STRATEGIES[StrategyFor(entry)](entry, ns.CastName(entry))\n",
+       "\tlocal lines, restore, record = STRATEGIES[StrategyFor(entry)](entry, ns.EntrySpellName(entry))\n",
        "downrank: the macro never names a rank",
        expect="downrank: level 30 gets rank 3", script=S)
 

@@ -100,6 +100,7 @@ Page.RESET = {
 	-- fight's.
 	who = {
 		"buff.choice", "buff.skip", "buff.tanksOnly", "buff.meOnly", "buff.kingsFirst", "buff.order", "filters.relevantOnly",
+		"buff.leaveForm",
 		"buff.tanksOutside", "buff.keptBack", "buff.forClass",
 		"buff.groupHeld",
 		"sources.res", "sources.resStrangers",

@@ -2038,6 +2038,11 @@ do
 		if global and global.petBarText and table.concat(rest, "\n", 2) == global.petBarText then return true end
 		local command, arg = Command(rest[i])
 		local targeted = false
+		-- A druid's form left first (Prompt/Macro.lua, LeavesForm).
+		if command == "cancelform" and arg == "" and rest[i + 1] ~= nil then
+			i = i + 1
+			command, arg = Command(rest[i])
+		end
 		if command == "target" then
 			if arg == "" or arg:find("[", 1, true) then return false end
 			targeted, i = true, i + 1
@@ -2059,7 +2064,7 @@ do
 			i = i + 1
 			command, arg = Command(rest[i])
 			if command == "use" and (arg == "16" or arg == "17") then i = i + 1 end
-		elseif command == "use" and arg:match("^item:%d+$") and OneOfMine(select(2, Command(rest[2]))) then
+		elseif command == "use" and arg:match("^item:%d+$") and OneOfMine(select(2, Command(rest[i - 1]))) then
 			i = i + 1
 		elseif command == "use" and not targeted and (arg == "13" or arg == "14") and ns.OwnTrinketWorn and ns.OwnTrinketWorn(tonumber(arg)) then
 			i = i + 1

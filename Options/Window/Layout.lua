@@ -368,6 +368,8 @@ local function FineItems()
 	local items = {}
 	-- A paladin's: nobody another paladin has blessed.
 	items[#items + 1] = "who.leaveBlessed"
+	-- A druid's: out of a form that cannot cast it.
+	items[#items + 1] = "who.leaveForm"
 	items[#items + 1] = "who.spareFishBowl"
 	-- Never Kings over it at all, shown only while the switch above is on.
 	items[#items + 1] = { "who.neverFishBowl", indent = true }

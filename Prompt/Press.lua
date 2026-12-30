@@ -124,7 +124,7 @@ local function HoldLine(entry, verdicts)
 	local usable = C_Spell and C_Spell.IsSpellUsable
 	if type(usable) ~= "function" then usable = _G.IsUsableSpell end
 	-- Through safecall: the call's shape differs between client generations.
-	if spell and ns.safecall(usable, spell) == false then return true end
+	if spell and ns.safecall(usable, spell) == false and not ns.LeavesForm(entry) then return true end
 	if ns.FlyingCastFails() then return true end
 	return false
 end

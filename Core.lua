@@ -505,6 +505,10 @@ local defaults = {
 			-- blessing first is what was asked for, and somebody already carrying
 			-- one of yours, or Kings from another paladin, is handled as ever.
 			kingsFirst = true,
+			-- Off: a press in a form that cannot cast the buff casts nothing, as it
+			-- always has. On: the press leaves the form first (Prompt/Macro.lua,
+			-- LeavesForm), asked for on Discord by a druid.
+			leaveForm = false,
 			-- A paladin leaves alone anybody who carries a blessing from another
 			-- paladin (PickBuffFor's exclusive branch): in a group where the
 			-- blessings are shared out, theirs is the one they were given. Off,

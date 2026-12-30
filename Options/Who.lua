@@ -1220,6 +1220,17 @@ function Page.BuildWhoTab()
 			-- For a class whose buffs overwrite one another (a paladin's
 			-- blessings): leave alone whoever another paladin has blessed. Asked
 			-- for on CurseForge, by a player whose group shares out the blessings.
+			-- A druid's: the press leaves a form that cannot cast the buff.
+			leaveForm = {
+				type = "toggle",
+				name = L["Leave my form to buff"],
+				desc = L["In a form that cannot cast it, a press leaves the form first, then buffs. Never in a fight, and never while you fly."],
+				order = 4.84,
+				width = "full",
+				hidden = function() return ns.caps.class ~= "DRUID" end,
+				get = function() return B().leaveForm == true end,
+				set = bSet,
+			},
 			leaveBlessed = {
 				type = "toggle",
 				name = L["Skip players another paladin has blessed"],

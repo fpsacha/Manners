@@ -203,7 +203,7 @@ mutate("Clicks.lua",
 # press's own scan already turns everybody down (Affordable), so the case it
 # alone catches is a plain no the scan lets through.
 mutate("Prompt/Press.lua",
-       "\tif spell and ns.safecall(usable, spell) == false then return true end\n",
+       "\tif spell and ns.safecall(usable, spell) == false and not ns.LeavesForm(entry) then return true end\n",
        "",
        "line said without the mana",
        expect="speech-range: no line when the client says the spell cannot be cast",

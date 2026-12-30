@@ -352,9 +352,33 @@ end
 
 -- The cast half of the macro, as a list, so the room left for a spoken line can
 -- be measured.
+--
+-- *Leave my form to buff* (buff.leaveForm, off): a druid in a form the game will not
+-- cast the spell from gets a /cancelform first. The cast alone would drop the form too,
+-- but only after the target has been handed back, and the buff then finds nobody. Never
+-- in a fight, where the form is what keeps a bear or a cat alive, never in the air, and
+-- never out of a form the spell goes out from (Moonkin).
+local function LeavesForm(entry)
+	local b = ns.db and ns.db.profile.buff
+	if not (b and b.leaveForm == true) or ns.caps.class ~= "DRUID" then return false end
+	if Prompt.armedForFight == true or not (entry and entry.buff) or entry.buff.item or entry.ask or entry.thank then return false end
+	local form = _G.GetShapeshiftForm
+	local at = type(form) == "function" and ns.plain(form()) or 0
+	if type(at) ~= "number" or at < 1 or type(_G.IsFlying) == "function" and ns.plain(_G.IsFlying()) == true then return false end
+	local usable = C_Spell and C_Spell.IsSpellUsable
+	if type(usable) ~= "function" then usable = _G.IsUsableSpell end
+	local spell = ns.PressSpell(entry)
+	if not spell or type(usable) ~= "function" then return false end
+	local can, noMana = usable(spell)
+	return ns.plain(can) == false and ns.plain(noMana) ~= true
+end
+ns.LeavesForm = LeavesForm
+
 local function CastLines(entry)
 	-- A group cast is the same /target and /cast, with the group spell.
-	return STRATEGIES[StrategyFor(entry)](entry, ns.CastName(entry))
+	local lines, restore, record = STRATEGIES[StrategyFor(entry)](entry, ns.CastName(entry))
+	if LeavesForm(entry) then table.insert(lines, 1, "/cancelform") end
+	return lines, restore, record
 end
 
 -- How many characters a spoken line has left for this person. Asked by the
@@ -406,6 +430,7 @@ function Prompt:ClickSummary(entry, slot)
 
 	-- A courtesy says what its press does in its own words (Courtesy.lua).
 	if entry.courtesy then return ns.Courtesy.Summary(entry, out) end
+	if LeavesForm(entry) then out[#out + 1] = L["Leaves your form first."] end
 	if entry.reason == "self" and entry.buff.item then
 		-- A scroll: used from the bags (STRATEGIES.scroll; one cast at a friendly
 		-- target is aimed at you, STRATEGIES.allyscroll).
@@ -612,6 +637,7 @@ local function Arm(R, S, entry, silent)
 		tostring(entry.inGroup), speaker.name, tostring(speaker.reason),
 		tostring(turn),
 		tostring(nameAllowed),
+		tostring(LeavesForm(entry)),
 		-- The slot a worn trinket of your own is used from (STRATEGIES.scroll).
 		tostring(entry.buff.custom and ns.OwnItemHow and ns.OwnItemHow(entry.buff.item)) }, "\1")
 	if key == S.appliedKey then return end

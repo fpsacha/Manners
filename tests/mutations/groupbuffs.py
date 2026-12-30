@@ -127,8 +127,8 @@ mutate("Prompt/Paint.lua",
        "groupbuffs: the second line is a person's",
        expect="the panel does not name the party and the count", script=S)
 mutate("Prompt/Macro.lua",
-       "\treturn STRATEGIES[StrategyFor(entry)](entry, ns.CastName(entry))\n",
-       "\treturn STRATEGIES[StrategyFor(entry)](entry, ns.BuffName(entry.buff))\n",
+       "\tlocal lines, restore, record = STRATEGIES[StrategyFor(entry)](entry, ns.CastName(entry))\n",
+       "\tlocal lines, restore, record = STRATEGIES[StrategyFor(entry)](entry, ns.BuffName(entry.buff))\n",
        "groupbuffs: the macro casts the single spell",
        expect="the macro does not target one of them and cast Arcane Brilliance", script=S)
 # Both parts of the macro's key that follow the group spell: its id, and the

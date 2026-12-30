@@ -42,6 +42,7 @@
 - Mass resurrection is offered again when the same people die a second time.
 - *Skip players below level* also holds for somebody who buffed you and has gone out of sight, when their level is known.
 - *Save mana below* follows a new setting or another profile at once.
+- **Druids:** a press in an animal form can buff now. Turn on *Leave my form to buff* under *Buffs I give*: the press leaves the form first, never in a fight or while you fly.
 - Battleground and arena rules apply as you arrive, and a city map the game had not loaded is read again.
 
 ### Every fix: requests, trades and services
@@ -74,6 +75,7 @@
 - The cure button counts for the right person after the group changes and in the next fight.
 - The Mend Pet button follows your pet in and out of reach, even when its health does not change.
 - The ward button no longer lights up for a hit that is long past.
+- **Priests:** Touch of Weakness has a card of its own, beside Inner Fire's.
 - Cards for your target check range on the older clients too, and wait for a slow cast.
 
 ### Every fix: pets, your own buffs and items
