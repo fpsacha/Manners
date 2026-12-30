@@ -22,12 +22,12 @@
 - Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 
 ### Fixes
-- Fight keys follow the macro across pages and forms. Disabled keys leave pending buffs alone. Reminders and tooltips clear on death. Mend Pet checks range. Wards drop old hits. Interrupts tell new casts apart when possible.
+- Fight keys follow the macro across pages and forms. Disabled keys leave buffs alone. Reminders clear on death. Mend Pet checks range. Wards drop old hits. Interrupts tell casts apart. Battleground rules apply on arrival.
 - The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet.
 - Group buffs skip the dead. Sharing picks up newly enabled buffs and leaves out Unending Breath when reserved for requests. Mass resurrection returns if the same people die again.
-- A passer-by's request survives a buff back. Short names inside words no longer cause repeat requests. Trades recheck the recipient, request and skip lists. A full trade window leaves the request open.
+- Requests respect realms and surnames. Remembered players follow your filters. A buff back leaves other requests open. Trades recheck who asked and who to skip. Full trades leave requests open.
 - Delayed thanks stop at loading screens. Clearing your target can thank a giver who left sight. One press covers all unseen buffs. A target and nameplate count once. Late buff messages no longer take credit for the next giver.
-- Interruptions no longer remove custom buffs. A spell link leaves items with the same number alone. *Save mana below* follows profile changes. The consumables button follows a moved trinket. Tooltips update counts and expiry times.
+- Interruptions keep custom buffs. Spell links leave items with the same number alone. *Save mana below* follows profile changes. The consumables button tracks moved trinkets and repeated casts. Tooltips update counts and expiry.
 - A rejected *Ask now* stays closed after combat or an arena. Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
 
 ## 1.17.3

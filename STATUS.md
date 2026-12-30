@@ -10,6 +10,9 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *28 December 2026. Latest release: v1.17.3 (28 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
+- **Requests and filters, unreleased.** Checked chat namesakes, repeated requests, battleground
+  transitions and delayed thanks. Remembered players follow changes to filters. A missing map
+  reading is retried. The separate consumables button tracks the cast it started.
 - **Profiles, unreleased.** Checked delayed switches over reloads, renames and edits, module
   migration with a missing folder, and old edits and bindings across profile changes. Pasting
   keeps active requests private. The realm clock shows a steady snooze end time.

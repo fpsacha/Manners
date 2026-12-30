@@ -225,6 +225,9 @@ do
 		if heard(LINE:format("Bram Bold"), "SAY") ~= "nothing" then
 			fail(scenario, "a line to Bram put the one who said it on your prompt")
 		end
+		if heard(LINE:format("Bram"), "SAY") ~= "nothing" then
+			fail(scenario, "a first name alone asked the wrong person")
+		end
 		if heard("Could I have Power Word: Fortitude when you have a moment, Mort? Thank you.", "WHISPER") ~= "nothing" then
 			fail(scenario, "a mage was asked for Fortitude and heard Intellect")
 		end

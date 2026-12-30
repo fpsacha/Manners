@@ -53,8 +53,9 @@ own buffs, food, flasks, scrolls and items), **Services**, **Achievements** and
   Power Word: Fortitude?"), by whisper, `/say` or emote.
 - **More on the combat prompt** (with **Manners: Combat**): your race's own abilities, a health
   line for each defensive, and a tooltip that says why a card lit up.
-- **Requests in chat** (*Answer people who ask me in chat*, off) are understood in all nine languages, with
-  or without accents; a spell's full name in your own game's language.
+- **Requests in chat** (*Answer people who ask me in chat*, off) recognise spell names with or without
+  accents in all nine languages. A request that names a realm stays with that realm. On WoW Forever,
+  a public Manners request addressed to you by your full name checks your surname too.
 - **Cures before everything else** (off): a cure ahead of your target and of
   anybody you owe.
 - **Every look at once** on *Prompt look*: point at one to try it, click to wear it.
