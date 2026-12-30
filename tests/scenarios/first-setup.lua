@@ -339,12 +339,43 @@ run("Home's next steps tick what is on, and leave out what a class cannot do", f
 	if not find("Pick a look").button:IsShown() then fail(scenario, "a rogue is not told where the looks are") end
 	local thanks = find("Say thank you")
 	if thanks.tick:IsShown() then fail(scenario, "Say thank you is ticked with nothing on") end
+	ns.db.profile.speech.enabled = true
+	row:Refresh()
+	if thanks.tick:IsShown() then fail(scenario, "a rogue gets a tick for another class's buff lines") end
+	ns.db.profile.speech.enabled = false
 	for _, key in ipairs({ "thankEmote", "thankWhisper" }) do
 		ns.db.profile.prompt[key] = true
 		row:Refresh()
 		if not thanks.tick:IsShown() then fail(scenario, key .. " does not tick Say thank you") end
 		ns.db.profile.prompt[key] = false
 	end
+	ns.CloseOptions()
+	noErrors(scenario, ns)
+end)
+
+run("Home ticks a mage's self buff and only services that answer requests", function(scenario)
+	local ns = login(scenario, "MAGE", { global = { setupSeen = true, nextSteps = true } })
+	if not ns then return end
+	local p = ns.db.profile
+	p.firstRun, p.sources.self = "answered", true
+	for _, family in ipairs(ns.KnownOwnFamilies()) do p.ownBuffs.pick[family.key] = "off" end
+	if not ns.OffersSelf() or ns.OwnBuffsLive() then return fail(scenario, "SKIPPED -- expected only a group buff for the mage") end
+	p.sources.asked, p.sources.courtesyTarget = true, true
+	p.sources.courtesyRefresh, p.sources.courtesyPortals = false, false
+	ns.OpenOptions("general")
+	local row = ns.WindowUI.RowFor("general.nextSteps")
+	local function ticked(name)
+		for _, r in ipairs(row.lines) do if r.name:GetText() == name then return r.tick:IsShown() end end
+		fail(scenario, name .. " is missing")
+	end
+	if not ticked("Your own buffs") then fail(scenario, "the mage's own group buff does not count") end
+	if ticked("For people who ask") then fail(scenario, "listening and offering to my target counted as a service on request") end
+	p.services = { water = { enabled = true } }
+	row:Refresh()
+	if not ticked("For people who ask") then fail(scenario, "offering water on request did not count") end
+	p.sources.asked = false
+	row:Refresh()
+	if ticked("For people who ask") then fail(scenario, "water still counts with requests off") end
 	ns.CloseOptions()
 	noErrors(scenario, ns)
 end)

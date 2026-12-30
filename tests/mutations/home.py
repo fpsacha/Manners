@@ -6,6 +6,12 @@
 S = "runscenarios.py"
 P = "home: "
 
+ACTIONS = P + "pet care and thank you keep their names on the prompt and in the waiting line"
+mutate("Options/Shared.lua", "local label = ACTION[showing.reason]", "local label = nil",
+       "statuspass: Right now calls pet care and thanks a passer-by", expect=ACTIONS, script=S)
+mutate("Options/Shared.lua", "ACTION[entry.reason] or WAITING[entry.reason]", "WAITING[entry.reason]",
+       "statuspass: Next calls pet care and thanks passers-by", expect=ACTIONS, script=S)
+
 PAGE = P + "the page is titled Your prompt, with the folds under the card and nothing in the header but the switch and Snooze"
 CARD = P + "the card names who the prompt is on, their spell and why, and what waits behind"
 EMPTY = P + "with nobody on the prompt the card says why and has the one button that helps"

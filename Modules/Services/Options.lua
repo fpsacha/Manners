@@ -59,7 +59,11 @@ local function ServiceToggle(args, key, service, setting, label, desc, order)
 	}
 end
 
+-- Only services that answer requests have a policy. Keep the class check for
+-- each one so Home and Extras can count the picks even with listening off.
+local requestSettings = {}
 local function Policy(args, service, setting, prefix, order, words)
+	requestSettings[service] = setting
 	local function Available()
 		return Courtesy.Has(setting)
 	end
@@ -399,6 +403,20 @@ if type(Courtesy.SetFireShield) == "function" then
 		items = { "who.courtesyFireShield" },
 	}
 end
+-- My target and Fire Shield need no request. Count them separately so that
+-- switching off chat leaves both running and keeps the other picks waiting.
+function Courtesy.PickedServices()
+	local profile = Profile()
+	if not profile or not api:ModuleActive("services") then return 0, 0 end
+	local requests, other = 0, 0
+	for service, setting in pairs(requestSettings) do
+		if Courtesy.Has(setting) and Courtesy.ServiceOn(service) then requests = requests + 1 end
+	end
+	if Courtesy.Has("courtesyRefresh") and profile.sources.courtesyTarget then other = other + 1 end
+	if Courtesy.FireShieldOn and Courtesy.FireShieldOn() then other = other + 1 end
+	return requests, other
+end
+
 -- What a shut fold says at its right: whether its service is on, rather than
 -- how many settings it holds. The section's service by the name Courtesy.lua
 -- has for it; My target and Fire Shield are nobody's asking.

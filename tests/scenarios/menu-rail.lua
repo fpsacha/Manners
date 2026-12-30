@@ -156,6 +156,39 @@ do
 end
 
 do
+	local scenario = "menu-rail: Services counts independent offers even with chat off and remembers what is waiting"
+	with(scenario, "MAGE", function(ns, UI)
+		local p = ns.db.profile
+		p.sources.asked, p.sources.courtesyTarget = false, true
+		p.sources.courtesyRefresh, p.sources.courtesyPortals = false, false
+		p.services = { water = { enabled = true }, healthstone = { enabled = true } }
+		ns.OpenOptions("extras")
+		local row = UI.Model("extras").sections[1].entries[1].row
+		local card
+		for _, c in ipairs(row.cards) do if c.page == "services" then card = c end end
+		if not card then return fail(scenario, "Services has no card for a mage") end
+		local function check(want)
+			row:Refresh()
+			if card.line:GetText() ~= want then fail(scenario, "expected " .. want .. ", saw " .. tostring(card.line:GetText())) end
+		end
+		check("On: 1")
+		p.sources.courtesyTarget = false
+		check("Waiting for the switch at the top")
+		p.sources.asked = true
+		check("On: 1")
+		p.sources.courtesyTarget = true
+		check("On: 2")
+	end)
+	with(scenario, "WARLOCK", function(ns, UI)
+		if not ns.Courtesy.SetFireShield then return end
+		ns.db.profile.sources.asked = false
+		ns.Courtesy.SetFireShield(true)
+		ns.OpenOptions("extras")
+		if UI.PageState("services") ~= "On: 1" then fail(scenario, "Fire Shield alone did not count") end
+	end)
+end
+
+do
 	local scenario = "menu-rail: a module's card says when a reload waits"
 	with(scenario, "MAGE", function(ns, UI)
 		ns.OpenOptions("extras")

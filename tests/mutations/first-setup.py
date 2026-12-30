@@ -12,6 +12,16 @@ PLACE = P + "the button stands in its place while the place is picked, and goes 
 ALONE = P + "a class with no buff to give is asked what else it wants"
 KEY = P + "a key Manners lets go of does again what it did"
 STEPS = P + "Home's next steps tick what is on, and leave out what a class cannot do"
+MAGE = P + "Home ticks a mage's self buff and only services that answer requests"
+
+mutate("Options/Window/WidgetsHome.lua", "ns.OptionsPage.HasClassBuffs() and Prof().speech.enabled", "Prof().speech.enabled",
+       "statuspass: a rogue gets a tick for buff lines", expect=STEPS, script=S)
+mutate("Options/Window/WidgetsHome.lua", "return ns.OffersSelf() or", "return ns.OwnBuffsLive() or",
+       "statuspass: Home misses the mage's own group buff", expect=MAGE, script=S)
+mutate("Options/Window/WidgetsHome.lua", "and ns.Courtesy.PickedServices() > 0", "and true",
+       "statuspass: listening without a service ticks Home", expect=MAGE, script=S)
+mutate("Options/Window/WidgetsHome.lua", "ns.db.profile.sources.asked == true and ns.Courtesy", "ns.Courtesy",
+       "statuspass: a waiting service gets a tick", expect=MAGE, script=S)
 
 mutate(F, "\t\t\tif name ~= current and next(saved) ~= nil then return false end\n", "",
        "first-setup: it opens over a profile somebody made", expect=NEW, script=S)
