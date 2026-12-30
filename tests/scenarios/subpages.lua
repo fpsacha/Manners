@@ -129,7 +129,7 @@ do
 				for i, sub in ipairs(subs) do
 					if #sub == 0 then fail(scenario, id .. "'s sub-division " .. i .. " names no section") end
 					for k in pairs(sub) do
-						if type(k) ~= "number" and k ~= "title" then
+						if type(k) ~= "number" and k ~= "title" and k ~= "noHead" then
 							fail(scenario, id .. "'s sub-division " .. i .. " has a field the window does not know: " .. tostring(k))
 						end
 					end
