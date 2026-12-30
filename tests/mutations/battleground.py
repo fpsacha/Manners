@@ -301,7 +301,7 @@ mutate("Favours.lua",
        expect="battleground: thanks go to your own team (a team-mate is thanked)", script=S)
 
 mutate(B,
-       "\tif not (type(seen) == \"table\" and seen.inGroup == true) then\n",
+       "\tif not (type(seen) == \"table\" and seen.inGroup == true and StillOnTeam(seen)) then\n",
        "\tif false then\n",
        "battleground: somebody outside your team is thanked there",
        expect="battleground: thanks go to your own team (nobody outside your team)", script=S)

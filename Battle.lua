@@ -81,19 +81,19 @@ local PREPARATION = Battle.PREPARATION[ns.Flavour and ns.Flavour.flavour]
 -- where you are, and which of the three states
 ---------------------------------------------------------------------------
 
--- In a battleground or an arena, by the game's word, kept for HOLD seconds:
--- it changes only across a loading screen, and the scan asks every 0.4 s. A
--- client that will not say (a throw, a secret, no kind) is in none.
+-- In a battleground or an arena, by the game's word, kept for HOLD seconds
+-- or until the next zone. A client that will not say (a throw, a secret,
+-- no kind) is in none, and asked again on the next scan.
 -- Protected only until it has answered once: the game's own function takes
 -- nothing and, having answered, does not throw the next time, so a scan
 -- outside a battleground pays no protected call for this. Another function
 -- in its place (`answered` is the one that did) is protected afresh.
 local HOLD = 2
-local where = { at = nil, battle = false }
+local where = { at = nil, battle = false, known = false }
 local answered
 local function Where(now)
 	local at = where.at
-	if at and now >= at and now - at < HOLD then return where.battle end
+	if at and (at == now or (where.known and now > at and now - at < HOLD)) then return where.battle end
 	local ask = _G.IsInInstance
 	local inside, kind
 	if type(ask) ~= "function" then
@@ -107,14 +107,25 @@ local function Where(now)
 		if inside ~= nil or kind ~= nil then answered = ask end
 	end
 	where.at = now
+	where.known = inside == false or ((inside == true or inside == 1) and type(kind) == "string" and kind ~= "")
 	where.battle = (inside == true or inside == 1) and (kind == "pvp" or kind == "arena")
 	return where.battle
 end
 
+local prep = { at = nil, on = false }
+
+-- A short loading screen can finish before HOLD expires. Both the place
+-- and the gates belong to the previous zone, even within a single frame.
+local zones = CreateFrame("Frame")
+zones:RegisterEvent("PLAYER_ENTERING_WORLD")
+zones:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+zones:SetScript("OnEvent", function()
+	where.at, prep.at = nil, nil
+end)
+
 -- Whether the gates are still shut: the Preparation aura on you, read once
 -- for each moment asked about. A restricted read, so each has its pcall; a
 -- refusal is no aura, which leaves the stricter rules of the open gates.
-local prep = { at = nil, on = false }
 local function Preparing(now)
 	if prep.at == now then return prep.on end
 	prep.at, prep.on = now, false
@@ -258,6 +269,14 @@ function Battle.Quiet()
 	return Where(GetTime()) and not Battle.On("speak")
 end
 
+-- A thank may wait for a pause or a press. Find the same person again:
+-- a party token may have changed hands since the buff landed.
+local function StillOnTeam(seen)
+	local unit = ns.UnitFor(seen.name, seen.unit) or (seen.byName and seen.name)
+	if not unit then return false end
+	return plain(UnitInParty and UnitInParty(unit)) or plain(UnitInRaid and UnitInRaid(unit))
+end
+
 -- A /thank or a whispered thank-you for a favour there (Favours.lua, Held):
 -- nil anywhere else, which leaves the rule for an instance to answer; true
 -- when it may go; or why not, as the skip is written down. Asked afresh, a
@@ -268,7 +287,7 @@ function Battle.Thanks(seen)
 	local inside, kind = safecall(_G.IsInInstance)
 	if not ((inside == true or inside == 1) and (kind == "pvp" or kind == "arena")) then return nil end
 	if not Battle.On("thank") then return L["thanks are off in battlegrounds"] end
-	if not (type(seen) == "table" and seen.inGroup == true) then
+	if not (type(seen) == "table" and seen.inGroup == true and StillOnTeam(seen)) then
 		return L["not on your team, in a battleground"]
 	end
 	return true
