@@ -14,7 +14,7 @@ local STATE = "mannersreactivewards"
 local DRIVER = "[combat] fight; peace"
 local FALLBACK = "Interface\\Icons\\Spell_Fire_SealOfFire"
 local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
-local FIGHT_EVENTS = { "UNIT_COMBAT", "UNIT_AURA", "UNIT_SPELLCAST_SUCCEEDED" }
+local FIGHT_EVENTS = { "UNIT_COMBAT", "UNIT_AURA", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_DEAD" }
 local ROWS = {
 	fire = {
 		key = "fire", school = FIRE,
@@ -186,6 +186,7 @@ local function Judge(key, at)
 	local row = ROWS[key]
 	local worth = DUE_SECONDS - (GetTime() - at)
 	if not fightOn or not Wards.Applies() or WardAura() then return Hush() end
+	if plain(UnitIsDeadOrGhost("player")) == true then return Hush() end
 	-- A late timer may find the spell ready long after this hit expired.
 	if worth < 0 then due = nil return end
 	local ready, left = Usable(row)
@@ -353,6 +354,8 @@ local function EventFrame()
 				Hush()
 				for _, watched in ipairs(FIGHT_EVENTS) do frame:RegisterEvent(watched) end
 				if WardAura() then Hush() end
+			elseif event == "PLAYER_DEAD" then
+				Hush()
 			elseif event == "UNIT_COMBAT" then
 				local key = DamageSchool(unit, action, amount, school)
 				if key and fightOn then Judge(key, GetTime()) end

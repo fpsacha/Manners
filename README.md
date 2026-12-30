@@ -335,7 +335,9 @@ one click casts it, and its tooltip says why it lit up.
   still buffs, and the choices are kept for each class.
 - *In a fight where the prompt holds nothing, its key casts my cure*: for a fight that starts with nobody
   to buff. It stands aside while a spell is picked above.
-- Using the Manners macro from an action bar button? The key of that button counts as the prompt's key for both.
+- An action bar button with the Manners macro works for either choice. Turn the page or change form
+  and the shortcut follows the macro, even if it was on a hidden page when the fight began. A vehicle
+  keeps its own keys. A separate key bound directly to the prompt still works.
 
 ### Prompt look
 A preview stays at the top, with the moments it can show (*Buffed me*, *My group*, *A passer-by*,

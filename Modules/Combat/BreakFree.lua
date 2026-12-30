@@ -282,6 +282,11 @@ BreakFree.ReadLoss = ReadLoss
 -- Kept in `afflicted`; asked on the client's events, never per scan.
 local function Read(eventIndex)
 	local info = Known()
+	-- A loss record can outlast the player. A timer or a late event must
+	-- neither relight the button nor carry a guess into the next life.
+	if plain(UnitIsDeadOrGhost("player")) == true then
+		lostAt, lossEventIndex, info = nil, nil, nil
+	end
 	if not info then
 		afflicted, guessed, retrying = false, false, false
 		return nil, nil
@@ -626,7 +631,10 @@ function BreakFree:Refresh()
 	if not db then return end
 	local info = Known()
 	if not BreakFree.Applies(db) then
-		if BreakFree.frame then BreakFree.frame:UnregisterEvent("UPDATE_BINDINGS") end
+		if BreakFree.frame then
+			BreakFree.frame:UnregisterEvent("UPDATE_BINDINGS")
+			BreakFree.frame:UnregisterEvent("PLAYER_DEAD")
+		end
 		if button then
 			Disarm()
 			if header and header:GetAttribute("manners-on") then header:SetAttribute("manners-on", false) end
@@ -640,6 +648,7 @@ function BreakFree:Refresh()
 	local frame = BreakFree.frame
 	if frame then
 		frame:RegisterEvent("UPDATE_BINDINGS")
+		frame:RegisterEvent("PLAYER_DEAD")
 		frame:RegisterEvent("PLAYER_CONTROL_LOST")
 		frame:RegisterEvent("PLAYER_CONTROL_GAINED")
 		frame:RegisterEvent("PLAYER_REGEN_DISABLED")

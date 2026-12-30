@@ -117,6 +117,45 @@ local function wound(world, delay, school)
 	Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, school)
 end
 
+cycle("a hunter dies and revives with a hurt pet", "HUNTER", function(ns, world, fail)
+	pull()
+	local function bright() return ns.MendPet:Look().alpha == 1 end
+	if not bright() then fail("the pet never needed help") return end
+	Mock.dead = true
+	Mock.frameEvent("PLAYER_DEAD")
+	if bright() then fail("Mend Pet stayed bright after death") end
+	world.reads = 0
+	Mock.runTimers(0.6)
+	if bright() or world.reads > 0 then fail("a timer kept checking a dead hunter's pet") end
+	Mock.frameEvent("PLAYER_ALIVE")
+	if bright() then fail("the ghost was told to cast") end
+	Mock.dead = false
+	Mock.frameEvent("PLAYER_UNGHOST")
+	if not bright() then fail("the revived hunter missed a hurt pet") end
+end)
+
+cycle("death ends a break free reminder", "HUNTER", function(ns, world, fail)
+	pull()
+	local function fear()
+		Mock.lossOfControl = { { locType = "FEAR", spellID = 5782 } }
+		Mock.frameEvent("PLAYER_CONTROL_LOST")
+		Mock.frameEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
+	end
+	fear()
+	if not ns.BreakFree.State().lit then fail("a fear never lit the button") return end
+	Mock.dead = true
+	Mock.frameEvent("PLAYER_DEAD")
+	if ns.BreakFree.State().lit then fail("the button stayed lit through death") end
+	Mock.runTimers(1.1)
+	if ns.BreakFree.State().afflicted then fail("the old fear came back while dead") end
+	Mock.lossOfControl = {}
+	Mock.dead = false
+	Mock.frameEvent("PLAYER_ALIVE")
+	if ns.BreakFree.State().lit then fail("a stale fear returned on revival") end
+	fear()
+	if not ns.BreakFree.State().lit then fail("a fresh fear was missed") end
+end)
+
 cycle("a new ward need can come due sooner", "MAGE", function(ns, world, fail)
 	local wards = ns.ReactiveWards
 	pull()
@@ -129,6 +168,29 @@ cycle("a new ward need can come due sooner", "MAGE", function(ns, world, fail)
 	if not wards:Look("frost").visible then fail("the last fight's cast held the new ward back") end
 	Mock.runTimers(4)
 	if wards:Look("fire").visible then fail("the first fight brought its ward back") end
+end)
+
+cycle("death drops active and pending wards", "MAGE", function(ns, world, fail)
+	local wards = ns.ReactiveWards
+	pull()
+	wound(world, 0, 4)
+	if not wards:Look("fire").visible then fail("the first fire hit was missed") return end
+	Mock.dead = true
+	Mock.frameEvent("PLAYER_DEAD")
+	if wards:Look("fire").visible then fail("a dead mage was told to cast") end
+	wound(world, 0, 16)
+	if wards:Look("frost").visible then fail("a late hit revived the ward") end
+	Mock.dead = false
+	Mock.frameEvent("PLAYER_ALIVE")
+	wound(world, 1, 4)
+	Mock.dead = true
+	Mock.frameEvent("PLAYER_DEAD")
+	Mock.dead = false
+	Mock.frameEvent("PLAYER_UNGHOST")
+	Mock.runTimers(1.2)
+	if wards:Look("fire").visible then fail("a pending hit survived death") end
+	wound(world, 0, 16)
+	if not wards:Look("frost").visible then fail("no ward for a fresh hit after revival") end
 end)
 
 cycle("a delayed callback cannot revive a spent hit", "MAGE", function(ns, world, fail)

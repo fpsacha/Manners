@@ -4,8 +4,7 @@
 
 ### Highlights
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help* to change just the settings you choose.
-- **A new options window.** Icons run from *Home* to *Help*. Most pages show live examples. *Home* previews your prompt and tracks what you have tried.
-- **People** has cards for buffing back, groups and passers-by. **Extras** has *Services*, *Achievements* and *My companion*. Click a card to switch it on or off.
+- **A new options window.** *Home* previews your prompt and tracks what you've tried. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples.
 - Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
 
 ### Looks
@@ -15,7 +14,7 @@
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
 - Pasted settings stay put while you name a profile. Imports keep your speech and whisper choices. *Friends and guildmates* follows changes to your lists. An unnamed thank-you explains when it needs the emote.
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
-- *Move* has a shorter bar and a *Done* button. Arrows use the number you typed. Preset labels match their positions. Move tools stay available after an interrupted setup.
+- *Move* has a shorter bar and a *Done* button. Arrows respect typed values. Presets match their labels. You can still move after interrupting setup.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
 - *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
@@ -23,7 +22,8 @@
 - Profile switches wait for setup and slider drags. Open menus and reset questions close on a switch. Text boxes let go of your keyboard when a question opens or combat begins.
 
 ### Fixes
-- The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet. Mend waits for a living pet.
+- Fight shortcuts follow the macro across pages and forms. Reminders follow deaths, revivals and group changes. Mend Pet checks range. Wards forget old hits. Interrupts distinguish new casts when the game identifies them.
+- The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet.
 - Group buffs skip the dead. Sharing picks up newly enabled buffs and leaves out Unending Breath when reserved for requests. Mass resurrection returns if the same people die again.
 - A passer-by's request survives a buff back. Short names inside words no longer cause repeat requests. Trades recheck the recipient, request and skip lists. A full trade window leaves the request open.
 - Delayed thanks stop at loading screens. Clearing your target can thank a giver who left sight. One press covers all unseen buffs. A target and nameplate count once. Late buff messages no longer take credit for the next giver.

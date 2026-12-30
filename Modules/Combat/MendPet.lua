@@ -117,6 +117,7 @@ local FLAVOUR = ns.Flavour and ns.Flavour.flavour
 local button, header, icon, glow, pulse, nameText, keyText, fader, cover
 -- Between the pull and the release: the cover stands only then.
 local fightOn = false
+local LIFE_EVENTS = { "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
 -- Whether the button takes a click, as SetMouse last left it (BreakFree.lua's rule).
 local mouseOn = false
 local armedMacro, placedKey, paintedKey, keyLabel
@@ -155,6 +156,7 @@ end
 -- Whether it is lit, whether health was readable, and whether movement alone
 -- could change the answer.
 local function Lit(now)
+	if plain(UnitIsDeadOrGhost("player")) == true then return false, true end
 	if readyAt and now < readyAt then return false, true end
 	if plain(_G.UnitExists("pet")) ~= true or plain(_G.UnitIsDead("pet")) == true then return false, true end
 	local health, most = plain(_G.UnitHealth("pet")), plain(_G.UnitHealthMax("pet"))
@@ -415,6 +417,7 @@ function MendPet:Refresh()
 			MendPet.frame:UnregisterEvent("UPDATE_BINDINGS")
 			MendPet.frame:UnregisterEvent("UNIT_HEALTH")
 			MendPet.frame:UnregisterEvent("UNIT_MAXHEALTH")
+			for _, event in ipairs(LIFE_EVENTS) do MendPet.frame:UnregisterEvent(event) end
 		end
 		if button then
 			Disarm()
@@ -436,6 +439,7 @@ function MendPet:Refresh()
 		-- Your own casts alone: WoW Forever and retail hide whose anybody else's was.
 		frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 		frame:RegisterEvent("UNIT_PET")
+		for _, event in ipairs(LIFE_EVENTS) do frame:RegisterEvent(event) end
 	end
 	Place(db.prompt)
 	Arm(name)
@@ -514,7 +518,7 @@ local function OnEvent(event, spellId)
 			button:SetAlpha(fadeTo)
 			fader:Hide()
 		end
-	elseif event == "UNIT_PET" then
+	elseif event == "UNIT_PET" or event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
 		paintedKey = nil
 		if InCombatLockdown() then Paint() end
 	elseif event == "SPELLS_CHANGED" then

@@ -9,6 +9,17 @@ def fault(file, old, new, label, scenario):
            expect="buttoncycle: " + scenario, script="runscenarios.py")
 
 
+HUNTER = "a hunter dies and revives with a hurt pet"
+DEAD = 'plain(UnitIsDeadOrGhost("player")) == true'
+fault(MP, DEAD, "false", "a dead hunter still sees Mend Pet", HUNTER)
+fault(MP, 'or event == "PLAYER_UNGHOST" then', "then", "Mend Pet waits for a health event after revival", HUNTER)
+fault(BF, DEAD, "false", "a dead player is still told to break free", "death ends a break free reminder")
+fault(BF, '\t\tframe:RegisterEvent("PLAYER_DEAD")\n', "",
+      "break free waits for a timer on death", "death ends a break free reminder")
+WARD = "death drops active and pending wards"
+fault(W, DEAD, "false", "a late hit lights a dead mage's ward", WARD)
+fault(W, 'elseif event == "PLAYER_DEAD" then', "elseif false then", "a hit survives death", WARD)
+
 PET = "a pet moving in and out of reach"
 fault(MP, "\tif health <= 0 then return false, true end\n", "",
       "a zero-health pet lights Mend Pet", PET)
