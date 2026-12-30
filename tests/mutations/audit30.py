@@ -131,9 +131,8 @@ mutate("Modules/Combat/CureFight.lua",
        "audit30: fight-key ownership removes the cure modifier",
        expect="a fight-key owner leaves the cure's Shift clause alone", script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tlocal resource = which == \"power\" and \"mana\" or which\n"
-       "\tlocal threshold = moments and moments[resource] or 20\n",
-       "\tlocal threshold = moments and moments[which] or 20\n",
+       "\treturn row.manaLine or db and db.moments and tonumber(db.moments.mana) or 20\n",
+       "\treturn row.manaLine or 20\n",
        "audit30: primary resource ignores the configured threshold",
        expect="generated friend, group, resource and own-aura signals read plain state", script=S)
 mutate("Looks/Painted.lua",

@@ -1797,10 +1797,8 @@ function UI.PaintPage(mode)
 	stamp = stamp + 1
 	COLUMN_W = CONTENT_W
 	local y = PAD_TOP
-	local part = UI.SubInView(m.id)
-	if m.page.noHead or part and part.def.noHead then
-		-- A page whose head is pinned over it (Prompt look's stage), or the part of
-		-- one in view (the cards' sample): its
+	if m.page.noHead then
+		-- A page whose head is pinned over it (Prompt look's stage): its
 		-- sections start at the top (Layout.lua, `noHead`).
 		m.title:Hide()
 		m.blurb:Hide()

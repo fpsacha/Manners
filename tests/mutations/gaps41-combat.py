@@ -95,7 +95,7 @@ fault(SENSE, "\t\tc:AddPoint(0, 1)\n\t\tc:AddPoint(math.max(0, t - edge), 1)\n\t
       "the hidden card shows at full health and goes at low", HIDDEN)
 fault(SENSE, "\tif type(value) == \"number\" and value > 1.5 then Sense.scale = 100 end\n", "",
       "a client that answers in percent never lights a hidden card", HIDDEN)
-fault(SENSE, "\t\tif own and own > 0 and own < 100 then threshold = own end\n", "",
+fault(SENSE, "\tlocal by = db and db.moments and db.moments.healthBy\n", "\tlocal by = nil\n",
       "an action's own health line is not used", HIDDEN)
 REFUSED = "a paint the game refuses leaves the card dark, its cover up, and is not tried again"
 fault(SENSE, "\tif refused[kind] then return false end\n\tif tried[kind] then\n", "\tif tried[kind] then\n",
@@ -139,7 +139,7 @@ fault(MOMENTS, "\t\tns.ExpirePendingClick(pending, L[\"you cast %s instead\"]:fo
       "a card's cast settles the prompt's own press", CLICK)
 fault(MOMENTS, "\t\t\t\tif slot.pressSerial == serial and not slot.went then\n", "\t\t\t\tif slot.pressSerial == serial then\n",
       "a press that cast is counted as one that did nothing", CLICK)
-ORDER = "the cards stand by urgency: interrupt, heal, defence, dispel, resource, buff"
+ORDER = "cards that join together stand by urgency, those with one word side by side"
 fault(MOMENTS, "\tif category == \"self_heal\" or category == \"party_heal\" or category == \"target_heal\" then return 3 end\n",
       "\tif category == \"target_heal\" then return 3 end\n", "a group's heal stands last of the cards", ORDER)
 TEXT = "each action's switch says what lights it"

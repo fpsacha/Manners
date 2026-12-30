@@ -12,7 +12,7 @@ SAVE = N + "Close without saving puts everything back, Save and close keeps it, 
 UNDO = N + "Undo and Redo step back and forward through every change, by button and by Ctrl Z and Ctrl Y"
 GRID = N + "Grid goes dim, bright, off and the lines round the pointer light up"
 SHIFT = N + "Shift drags one way only, and the screen's edges and middle are snapped to in words"
-ATTACH = N + "a card dropped in the slot beside the buff prompt attaches to it, glows the prompt, and moves with it"
+ATTACH = N + "a fight button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go"
 PANEL = N + "the place panel sets where the prompt sits, its scale, and centres it across the screen"
 LABEL = N + "a frame's name shows only while it is picked or under the pointer, and H puts the bar away"
 LIST = N + "every frame of the move is listed, a frame that is off saying why"
@@ -151,15 +151,10 @@ mutate(M,
        "\t\t\t\tif false then return id end\n",
        "move-editor: a side taken is not said to be taken",
        expect=ATTACH, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\t\tif x then own[slot.row.key] = { x = Round(x), y = Round(y) } end\n",
-       "",
-       "move-editor: an attached card is not put in its slot",
-       expect=ATTACH, script=S)
 mutate("Modules/Combat/Placement.lua",
-       "\t\tm.promptX, m.promptY, m.places, m.attach = d.promptX, d.promptY, CopyPlaces(d.places), CopyFlat(d.attach)\n",
-       "\t\tm.promptX, m.promptY, m.places = d.promptX, d.promptY, CopyPlaces(d.places)\n",
-       "move-editor: Undo leaves a card attached",
+       "\t\tm.places, m.attach = CopyPlaces(d.places), CopyFlat(d.attach)\n",
+       "\t\tm.places = CopyPlaces(d.places)\n",
+       "move-editor: Undo leaves a button attached",
        expect=ATTACH, script=S)
 mutate(B,
        "\t\tspec.attachSet(side)\n\t\tMover.Say(Mover.AttachedText(side))\n",
@@ -236,17 +231,7 @@ mutate(B,
 # In one spot
 SPOT = N + "in one spot the spot's box attaches beside the buff prompt and the row starts there"
 mutate("Modules/Combat/Moments.lua",
-       "\t\t\tax, ay = Round(rx), Round(ry)\n",
-       "",
-       "move-editor: an attached spot does not start the row",
-       expect=SPOT, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tif not Layout.AttachGet(\"@row\") then\n\t\tm.promptX = Round((tonumber(m.promptX) or 0) - dx)\n",
-       "\tif true then\n\t\tm.promptX = Round((tonumber(m.promptX) or 0) - dx)\n",
-       "move-editor: moving the prompt pins an attached spot",
-       expect=SPOT, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tdb.moments.attach = nil\n\tMoments.rowAt = nil\n",
-       "\tMoments.rowAt = nil\n",
+       "\tdb.moments.places, db.moments.attach = nil, nil\n",
+       "\tdb.moments.places = nil\n",
        "move-editor: Reset all keeps what is attached",
-       expect=SPOT, script=S)
+       expect=ATTACH, script=S)

@@ -169,15 +169,17 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     judged again as that ends (six seconds at most). They never infer a school from
     secrets, names or the combat log. On clients with secret combat values the feature
     makes no runtime frame and no options control.
-  - *The combat prompt.* The detected combat prompt (`Modules/Combat/Moments*.lua`,
-    Manners: Combat) covers every class through the client's action catalog. Every
-    action has an independent switch (off by default) and learned-spell gate, but the
-    player sees one prompt: the most urgent detected spell replaces its icon, name and
-    reason. The player may choose any look, size, quiet/pulse/strong-pulse alert and
-    optional sound in *In a fight*; the whole panel is the click target. Its secure
-    slots all share that place and no per-action binding is exposed. Macros, points,
-    size and mouse state are armed before combat; during lockdown only the selected
-    slot's visual z-order and the unprotected art change. A target-cast event is the
+  - *The fight cards.* The row of detected actions (`Modules/Combat/Moments*.lua`, `Row.lua`,
+    Manners: Combat) covers every class through the client's action catalog. Every action
+    has an independent switch (off by default), a learned-spell gate and a secure button of
+    its own at its own spot in one row (`moments.row`; `Row.Place`), whole on the screen,
+    never on another, on the buff prompt or on a fight button; the whole card is the click
+    target and no per-action binding is exposed. Macros, points, size and mouse state are
+    set out of a fight, the place settled once more at the pull (`Moments:Take`); during
+    lockdown only the unprotected art and the covers change. Everything seen of a card is on
+    `inner`, whose alpha the game may paint, so a card lit from a hidden value looks as any
+    other; the ring and the sound are extras for a need Lua plainly sees. Where only the
+    game can judge, the icon shows faint under the pointer (`slot.peek`). A target-cast event is the
     safe positive for an interrupt, so a secret interruptible flag never inserts a
     reveal click; an explicit uninterruptible cast is still dark, and on Forever so is
     one the client's spell data (`UninterruptibleData.lua`) says no interrupt stops,

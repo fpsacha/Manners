@@ -67,15 +67,15 @@ function, switch and test named. Change both together.
     little over a second of the last step is held back whole. *Hide the prompt in a
     fight* (off) disarms the prompt and its rows first, and only when the pull left
     the bar macro holding no cast.
-  - *The other fight buttons* (break free, Mend Pet, the cure, the wards, the combat
-    prompt) have a state driver each and sit at alpha 0. Lua paints only their regions
+  - *The other fight buttons* (break free, Mend Pet, the cure, the wards, the fight
+    cards) have a state driver each and sit at alpha 0. Lua paints only their regions
     and alpha, and only once a read in the fight has found the need. Nothing Manners
     chooses may keep the break-free button from being pressed; nothing of the cure
     button shows for nothing.
   - *Wards:* a plain `UNIT_COMBAT` `WOUND` on you with one fire or frost school, the
     ward known, affordable and ready. No ward button where combat values are secret.
-  - *The combat prompt:* each action has its own switch, off; one shows at a time and
-    the whole panel clicks. An interrupt takes one click on a detected cast, dark for a
+  - *The fight cards:* each action has its own switch, off, and its own place in one row
+    (`Row.lua`), settled out of a fight; the whole card clicks. An interrupt takes one click on a detected cast, dark for a
     cast no interrupt stops (`UninterruptibleData.lua` on Forever); never a click that
     only reveals. Own-buff cards and the Pack warning need a plain read or a kept record.
   - *Keys:* *In a fight, my key casts* and the cure's use of the prompt's key (both off)

@@ -15,21 +15,21 @@ P = "Modules/Combat/Placement.lua"
 mutate(M,
        "\tfor _, f in ipairs(followers) do ns.Guard(\"prompt move followers\", f.pin, dx, dy) end\n",
        "",
-       "move-mode: a drop of the prompt does not keep the cards where they stand",
-       expect=CARDS, script=S)
+       "move-mode: a drop of the prompt does not keep the fight buttons where they stand",
+       expect=BUTTONS, script=S)
 mutate(M,
        "\tif not anchor or (held and not first) or (InCombatLockdown() and not first) then return end\n",
        "\tif not anchor or (InCombatLockdown() and not first) then return end\n",
        "move-mode: the cards' spot follows the prompt while it is dragged",
        expect=CARDS, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tm.promptX = Round((tonumber(m.promptX) or 0) - dx)\n",
-       "\tm.promptX = Round((tonumber(m.promptX) or 0) + dx)\n",
-       "move-mode: the row's start is pinned the wrong way",
-       expect=CARDS, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tat:SetPoint(\"CENTER\", origin, \"CENTER\", tonumber(moments.promptX) or 0, tonumber(moments.promptY) or DefaultY(H))\n",
-       "\tat:SetPoint(\"CENTER\", R.button, \"CENTER\", tonumber(moments.promptX) or 0, tonumber(moments.promptY) or DefaultY(H))\n",
+mutate(P,
+       "at.x, at.y = at.x - dx, at.y - dy end\n",
+       "at.x, at.y = at.x + dx, at.y + dy end\n",
+       "move-mode: a fight button's place is pinned the wrong way",
+       expect=BUTTONS, script=S)
+mutate("Modules/Combat/Row.lua",
+       "\tf:SetPoint(\"CENTER\", UIParent, \"CENTER\", x, y)\n",
+       "\tf:SetPoint(\"CENTER\", ns.Prompt.regions.button, \"CENTER\", x, y)\n",
        "move-mode: the cards hang on the prompt itself",
        expect=CARDS, script=S)
 mutate(M,
@@ -62,12 +62,6 @@ mutate("Modules/Combat/Layout.lua",
        "\t\tbutton:SetPoint(\"LEFT\", relative, \"RIGHT\", GAP, 0)\n",
        "move-mode: a fight button ignores the place it was dragged to",
        expect=BUTTONS, script=S)
-mutate(P,
-       "\t\tlocal shown = frame:IsShown() and frame:IsMouseEnabled() and (slot ~= nil) == (not stacked)\n",
-       "\t\tlocal shown = frame:IsShown() and frame:IsMouseEnabled() and (slot ~= nil) == true\n",
-       "move-mode: one spot shows the cards' movers, not its box",
-       expect="combat-placement: All in one spot is one box to drag, and a look shows the cards one after another",
-       script=S)
 # --- review fixes: the mode's lifetime is PromptMove's, fight buttons with no card armed,
 # --- fight buttons kept on screen, saved layouts kept, Move over a preview, no stale page
 NOCARD = N + "with no combat card armed the fight buttons are in the move, and a prompt drop keeps it up"
@@ -78,16 +72,6 @@ AFTER = N + "Move after a setting's preview opens the mode"
 STALE = N + "a lock by any road but Done leaves no page to come back to"
 INIT = "Modules/Combat/Init.lua"
 
-mutate(P,
-       "function Move.Close()\n\tif Mover.Dragging() then Mover.Cancel() end\n",
-       "function Move.Close()\n\tif Mover.IsOpen(PromptMove.host) then Mover.Close(true) end\n\tif Mover.Dragging() then Mover.Cancel() end\n",
-       "move-mode: the cards' preview ending closes the whole mode",
-       expect=NOCARD, script=S)
-mutate(P,
-       "function Move.Close()\n\tif Mover.Dragging() then Mover.Cancel() end\n",
-       "function Move.Close()\n\tif Mover.IsOpen(PromptMove.host) then Mover.Close(true) end\n\tif Mover.Dragging() then Mover.Cancel() end\n",
-       "move-mode: Reset all closes the whole mode",
-       expect=RESET, script=S)
 mutate(P,
        "\tfor _, seed in ipairs(seeds) do SetSpot(seed[1], seed[2], seed[3]) end\n\tReplaceFight()\n",
        "\tfor _, seed in ipairs(seeds) do SetSpot(seed[1], seed[2], seed[3]) end\n\tif #seeds > 0 then ReplaceFight() end\n",
@@ -103,50 +87,20 @@ mutate(P,
        "\t\t\tif Moments:ResetPosition() then\n\t\t\t\tReplaceFight()\n",
        "move-mode: Reset all forgets the places but leaves the buttons where they were dragged",
        expect="move-mode: Reset all is one undoable step and Discard restores every place", script=S)
-mutate(M,
-       "\tlocal dx, dy = Round(x - (from[1] - sw / 2)), Round(y - (from[2] - sh / 2))\n",
-       "\tlocal dx, dy = x - (from[1] - sw / 2), y - (from[2] - sh / 2)\n",
-       "move-mode: a prompt drop leaves fractional places",
-       expect=N + "a prompt drop leaves the cards on whole points", script=S)
-mutate(INIT,
-       "\t\t\tmoments.placesMigrated = true\n",
-       "",
-       "move-mode: the layout migration runs at every refresh",
-       expect=SAVED, script=S)
-mutate(INIT,
-       "\t\t\t\t\tif not (type(key) == \"string\" and key:sub(1, 1) == \"@\") then moments.places[key] = nil end\n",
-       "",
-       "move-mode: a row picks up places it never read",
-       expect=SAVED, script=S)
-mutate(INIT,
-       "\t\t\t\tmoments.layout, moments.grow, moments.perLine = \"row\", \"right\", 0\n",
-       "\t\t\t\tmoments.layout = \"row\"\n",
-       "move-mode: a free layout takes a row's growth and cards per line",
-       expect=SAVED, script=S)
 mutate(P,
-       "\tstart = function()\n\t\tjoined = true\n\t\tMoments.Preview(true, true)\n\t\tShowFight()\n\tend,\n",
-       "\tstart = function()\n\t\tjoined = true\n\t\tMoments.Preview(true, true)\n\tend,\n",
+       "\tstart = function()\n\t\tjoined = true\n\t\tMoments.Preview(true)\n\t\tShowFight()\n\tend,\n",
+       "\tstart = function()\n\t\tjoined = true\n\t\tMoments.Preview(true)\n\tend,\n",
        "move-mode: the fight buttons wait for a combat card",
        expect=NOCARD, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\tEndPreview()\n\tend\n",
-       "\t\tEndPreview()\n\t\treturn false\n\tend\n",
-       "move-mode: Move over a setting's preview only ends the preview",
-       expect=AFTER, script=S)
 mutate(M,
        "\t\treturnPage = nil\n\t\tif Mover.IsOpen(HOST) then Mover.Close() end\n",
        "\t\tif Mover.IsOpen(HOST) then Mover.Close() end\n",
        "move-mode: a stale page waits for the next Done",
        expect=STALE, script=S)
-mutate(M,
-       "\tif Mover.IsOpen(HOST) then\n\t\tPromptMove.Sync()\n\t\treturn true\n\tend\n",
-       "\tif Mover.IsOpen(HOST) then return true end\n",
-       "move-mode: Move over a mode already up does not bring the cards back",
-       expect="a drop beside a scaled buff prompt was saved off where it landed", script=S)
 
 # A fight button's handle keeps a size of its own, and wears the combat card look's face.
 KEEP = N + "a click or a drag keeps break free and the cure on screen, their own size"
-FACE = N + "break free and the cure wear the card look with the spell's icon and name, only in the move"
+FACE = N + "break free and the cure wear the cards' frame with the spell's icon and name, only in the move"
 mutate(P,
        "\thandle:SetSize(button:GetWidth(), button:GetHeight())\n",
        "",
@@ -181,9 +135,4 @@ mutate(P,
        "h.moverArt.name:SetText(\"\")",
        "h.moverArt.name:SetText(def.label())",
        "move-mode: the fight buttons keep the overlapping top label",
-       expect=FACE, script=S)
-mutate("Modules/Combat/MomentsCard.lua",
-       "\ticon:SetDrawLayer(\"ARTWORK\", 3)\n",
-       "\ticon:SetDrawLayer(\"ARTWORK\", 0)\n",
-       "move-mode: the look's picture is drawn over the fight face's icon",
        expect=FACE, script=S)

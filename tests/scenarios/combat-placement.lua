@@ -1,7 +1,6 @@
--- Moving the combat cards (Modules/Combat/Placement.lua): snapping with guide
--- lines, the grid, arrow-key nudges, a typed place, no card left on another or
--- on the buff prompt, Escape and a fight's start ending the move, places saved
--- before this move read as they were, and a buff prompt with a scale of its own.
+-- Moving the row of fight cards (Modules/Combat/Placement.lua, Row.lua): one box with
+-- every card in it, snapping with guide lines, the grid, arrow-key nudges, a typed place,
+-- never left on the buff prompt, Escape and a fight's start ending the move.
 --
 -- Every scenario name starts with "combat-placement:" so the mutations in
 -- tests/mutations/combat-placement.py can name the one that has to catch them.
@@ -11,9 +10,8 @@ local fail, load, drive = H.fail, H.load, H.drive
 
 local PUMMEL, BASH = "combat-interrupt-pummel", "combat-interrupt-shield-bash"
 
--- Two warrior cards, each where it is dragged, the buff prompt's centre at px, py
--- on a screen of 2000 x 800 (what Around and the grid read).
-local function ready(scenario, layout, px, py)
+-- Two warrior cards, the buff prompt's centre at 600, 100 on a screen of 2000 x 800.
+local function ready(scenario)
 	Mock.reset()
 	Mock.class = "WARRIOR"
 	Mock.knownSpells = { [6552] = true, [72] = true }
@@ -25,12 +23,11 @@ local function ready(scenario, layout, px, py)
 	local pummel, bash = ns.caps.moments.byKey[PUMMEL], ns.caps.moments.byKey[BASH]
 	if not (pummel and bash) then fail(scenario, "SKIPPED -- both interrupts were not learned") return nil end
 	ns.db.profile.moments[PUMMEL], ns.db.profile.moments[BASH] = true, true
-	ns.db.profile.moments.layout = layout or "row"
-	ns.db.profile.moments.places, ns.db.profile.moments.promptX, ns.db.profile.moments.promptY = nil, nil, nil
 	local prompt = ns.Prompt:GetButton()
-	prompt.GetCenter = function() return px or 600, py or 100 end
+	prompt:SetSize(220, 44)
+	prompt.GetCenter = function() return 600, 100 end
 	ns.Moments:Refresh()
-	return ns, ns.Moments:Slot(pummel.row.slot), ns.Moments:Slot(bash.row.slot), prompt
+	return ns, ns.Moments.Row.Frame(), ns.db.profile.moments.row, ns.Moments:Slot(pummel.row.slot), ns.Moments:Slot(bash.row.slot)
 end
 
 local function done()
@@ -43,7 +40,7 @@ do
 	local scenario = "combat-placement: snapping lines a card up with the others, the buff prompt, the middle and the grid"
 	local ns = ready(scenario)
 	if ns then
-		local Move = ns.Moments.Move
+		local Move = ns.Mover
 		local W, Hh = 330, 66
 		local prompt = { { 0, 0, 110, 22 } }
 		local x, y, gx = Move.Snap(3, 300, W, Hh, prompt, nil, false)
@@ -70,240 +67,24 @@ do
 end
 
 do
-	local scenario = "combat-placement: a dragged card snaps beside another with guide lines and is kept there"
-	local ns, a, b = ready(scenario)
-	if ns then
-		local Move = ns.Moments.Move
-		ns.Moments.TogglePreview()
-		local h = a.handle
-		if not (Move.Open() and h and h:IsShown() and h.moverArt and h.moverArt:IsShown()) then
-			fail(scenario, "Move the cards gave the card no outlined mover")
-		elseif not (ns.Moments.Mover() and ns.Moments.Mover():IsShown()) then
-			fail(scenario, "no bar of tools while the cards are moved")
-		else
-			local W = a.placedSize[1]
-			local bx, by = b.placedAt[1], b.placedAt[2]
-			local cursor = { 600 + a.placedAt[1], 100 + a.placedAt[2] }
-			rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
-			h:GetScript("OnDragStart")(h)
-			if not Move.Dragging() then fail(scenario, "the drag did not start") end
-			local follow = a.button.points[#a.button.points]
-			if not (follow and follow[2] == h) then fail(scenario, "the card does not follow its mover while dragged") end
-			cursor[1], cursor[2] = 600 + bx + W + Move.GAP + 4, 100 + by + 2
-			Move.Step()
-			local gx, gy = Move.Guides()
-			if gx ~= bx + W / 2 + Move.GAP or gy == nil then
-				fail(scenario, "no guide line drawn where the card snapped: " .. tostring(gx) .. ", " .. tostring(gy))
-			end
-			h:GetScript("OnDragStop")(h)
-			local kept = ns.db.profile.moments.places and ns.db.profile.moments.places[a.row.key]
-			if not (kept and kept.x == bx + W + Move.GAP and kept.y == by) then
-				fail(scenario, "the card was not kept where it snapped: " .. tostring(kept and kept.x) .. ", " .. tostring(kept and kept.y))
-			end
-			if Move.Guides() ~= nil then fail(scenario, "a guide line stays after the drop") end
-			-- The other card closed up in the row once this one had a place of its own.
-			bx, by = b.placedAt[1], b.placedAt[2]
-			ns.Moments.SaveCardAt(a, bx + W + Move.GAP, by)
-			-- Alt held: dragged freely.
-			Mock.modifiers.alt = true
-			cursor[1], cursor[2] = 600 + bx + W + Move.GAP, 100 + by
-			h:GetScript("OnDragStart")(h)
-			cursor[1] = cursor[1] + 4
-			h:GetScript("OnDragStop")(h)
-			Mock.modifiers.alt = nil
-			kept = ns.db.profile.moments.places[a.row.key]
-			if kept.x ~= bx + W + Move.GAP + 4 then fail(scenario, "Alt did not let the card be placed without snapping: " .. tostring(kept.x)) end
-			-- Snap off in the bar: placed freely too.
-			ns.db.profile.moments.moveSnap = false
-			cursor[1] = 600 + kept.x
-			h:GetScript("OnDragStart")(h)
-			cursor[1] = cursor[1] - 3
-			h:GetScript("OnDragStop")(h)
-			if ns.db.profile.moments.places[a.row.key].x ~= bx + W + Move.GAP + 1 then
-				fail(scenario, "with Snap off the card did not land where it was dropped")
-			end
-		end
-		ns.Moments.EndPreview()
-	end
-	done()
-end
-
-do
-	local scenario = "combat-placement: the arrow keys nudge the picked card, Shift ten, never onto another and never in a fight"
-	local ns, a, b = ready(scenario)
-	if ns then
-		local Move = ns.Moments.Move
-		ns.Moments.TogglePreview()
-		local W = a.placedSize[1]
-		-- Once a card has a place of its own, the others close up in the row.
-		ns.Moments.SaveCardAt(a, 0, 400)
-		local bx, by = b.placedAt[1], b.placedAt[2]
-		ns.Moments.SaveCardAt(a, bx + W + 40, by)
-		local h = a.handle
-		h:GetScript("OnMouseDown")(h, "LeftButton")
-		if Move.Selected() ~= h then fail(scenario, "a click did not pick the card") end
-		local keys = Move.Keys()
-		if not (keys and keys:IsShown() and keys:IsKeyboardEnabled()) then fail(scenario, "the move does not take the arrow keys") end
-		local place = function() return ns.db.profile.moments.places[a.row.key] end
-		Move.KeyDown(keys, "RIGHT")
-		if place().x ~= bx + W + 41 then fail(scenario, "Right did not nudge the card a point: " .. tostring(place().x)) end
-		if keys._propagate ~= false then fail(scenario, "an arrow nudging a card still went on to the game") end
-		Mock.modifiers.shift = true
-		Move.KeyDown(keys, "UP")
-		Mock.modifiers.shift = nil
-		if place().y ~= by + 10 then fail(scenario, "Shift+Up did not nudge the card ten points: " .. tostring(place().y)) end
-		Move.KeyDown(keys, "W")
-		if keys._propagate ~= true then fail(scenario, "a key the move does not use was kept from the game") end
-		-- Against the other card, touching: a nudge onto it is refused.
-		ns.Moments.SaveCardAt(a, bx + W, by)
-		Move.KeyDown(keys, "LEFT")
-		if place().x ~= bx + W then fail(scenario, "a nudge put the card onto another: " .. tostring(place().x)) end
-		local bar = ns.Moments.Mover()
-		if not (bar and bar.status and (bar.status:GetText() or "") ~= "") then fail(scenario, "a refused nudge says nothing") end
-		-- In a fight: no key taken, nothing moved.
-		local calls = 0
-		local real = keys.SetPropagateKeyboardInput
-		keys.SetPropagateKeyboardInput = function(self, on) calls = calls + 1 return real(self, on) end
-		Mock.inCombat = true
-		Move.KeyDown(keys, "RIGHT")
-		Mock.inCombat = false
-		keys.SetPropagateKeyboardInput = real
-		if calls > 0 then fail(scenario, "the move touched the keyboard's propagation in a fight") end
-		if place().x ~= bx + W then fail(scenario, "a key moved a card in a fight") end
-		ns.Moments.EndPreview()
-	end
-	done()
-end
-
-do
-	local scenario = "combat-placement: a typed place lands there, or just clear of the buff prompt, and a card goes back in the row"
-	local ns, a = ready(scenario)
-	if ns then
-		local Move = ns.Moments.Move
-		ns.Moments.TogglePreview()
-		local h = a.handle
-		h:GetScript("OnMouseUp")(h, "RightButton")
-		if not ns.Moments.Previewing() then fail(scenario, "a right-click while moving ended the move") end
-		local panel = Move.Panel()
-		if not (panel and panel:IsShown()) then
-			fail(scenario, "a right-click on a card opens no place to type")
-		else
-			panel.x:SetText("-420")
-			panel.y:SetText("250")
-			Move.ApplyPanel()
-			local kept = ns.db.profile.moments.places and ns.db.profile.moments.places[a.row.key]
-			if not (kept and kept.x == -420 and kept.y == 250) then
-				fail(scenario, "the typed place was not kept: " .. tostring(kept and kept.x) .. ", " .. tostring(kept and kept.y))
-			end
-			panel.x:SetText("0")
-			panel.y:SetText("0")
-			Move.ApplyPanel()
-			kept = ns.db.profile.moments.places[a.row.key]
-			if (ns.Moments.Hitter(a))(kept.x, kept.y) ~= nil then
-				fail(scenario, "a card typed onto the buff prompt was left on it")
-			end
-			panel.back:GetScript("OnClick")(panel.back)
-			if ns.db.profile.moments.places and ns.db.profile.moments.places[a.row.key] then
-				fail(scenario, "Back in the row kept the card's own place")
-			end
-		end
-		ns.Moments.EndPreview()
-	end
-	done()
-end
-
-do
-	local scenario = "combat-placement: Escape or a fight's start ends the move, lets the keys go and keeps every place"
-	local ns, a = ready(scenario)
-	if ns then
-		local Move = ns.Moments.Move
-		ns.Moments.TogglePreview()
-		local keys = Move.Keys()
-		Move.KeyDown(keys, "ESCAPE")
-		if ns.Moments.Previewing() or Move.Open() then fail(scenario, "Escape did not end the move") end
-		if keys:IsShown() or keys:IsKeyboardEnabled() then fail(scenario, "the keys stay taken after the move") end
-		ns.Moments.SaveCardAt(a, -300, 200)
-		ns.Moments.TogglePreview()
-		local h = a.handle
-		rawset(_G, "GetCursorPosition", function() return 600 - 300, 100 + 200 end)
-		h:GetScript("OnDragStart")(h)
-		-- The pull, before the lockdown.
-		ns.addon:PLAYER_REGEN_DISABLED()
-		if ns.Moments.Previewing() or Move.Open() or Move.Dragging() then fail(scenario, "a fight's start did not end the move") end
-		if keys:IsShown() or keys:IsKeyboardEnabled() then fail(scenario, "a fight began with the move holding the keys") end
-		local bar = ns.Moments.Mover()
-		if bar and bar:IsShown() then fail(scenario, "the bar of tools stays up into the fight") end
-		local grid = Move.Grid()
-		if grid and grid:IsShown() then fail(scenario, "the grid stays up into the fight") end
-		local kept = ns.db.profile.moments.places and ns.db.profile.moments.places[a.row.key]
-		if not (kept and kept.x == -300 and kept.y == 200) then fail(scenario, "a fight's start lost the card's place") end
-		local point = a.button.points[#a.button.points]
-		if not point or point[2] == h then fail(scenario, "the card was left hanging from its mover at the pull") end
-	end
-	done()
-end
-
-do
-	local scenario = "combat-placement: places saved before are read as they were, and a scaled buff prompt places true"
-	local ns, a, _, prompt = ready(scenario)
-	if ns then
-		local Move = ns.Moments.Move
-		ns.db.profile.moments.places = { [a.row.key] = { x = 123.4, y = -250.6 } }
-		ns.Moments:Refresh()
-		local point = a.button.points[#a.button.points]
-		if not (point and point[4] == 123.4 and point[5] == -250.6) then
-			fail(scenario, "a place saved before is not where it was: " .. tostring(point and point[4]))
-		end
-		ns.Moments.TogglePreview()
-		ns.Moments.EndPreview()
-		local kept = ns.db.profile.moments.places[a.row.key]
-		if kept.x ~= 123.4 or kept.y ~= -250.6 then fail(scenario, "opening the move rewrote a place nobody moved") end
-		ns.db.profile.moments.layout = "row"
-		ns.db.profile.moments.promptX, ns.db.profile.moments.promptY = 10.25, 140.75
-		ns.Moments:Refresh()
-		local at = ns.Moments.Anchor().points[#ns.Moments.Anchor().points]
-		if not (at and at[4] == 10.25 and at[5] == 140.75) then fail(scenario, "the row's place saved before moved") end
-		-- A buff prompt at scale 2 answers its centre in its own units.
-		ns.db.profile.moments.layout = "row"
-		ns.db.profile.moments.moveSnap = false
-		ns.db.profile.prompt.scale = 2
-		prompt:SetScale(2)
-		prompt.GetCenter = function() return 300, 50 end
-		ns.Moments:Refresh()
-		ns.Moments.TogglePreview()
-		local h = a.handle
-		h:GetScript("OnDragStart")(h)
-		h.GetCenter = function() return 600 + 300, 100 + 400 end
-		h:GetScript("OnDragStop")(h)
-		kept = ns.db.profile.moments.places[a.row.key]
-		if not (kept.x == 300 and kept.y == 400) then
-			fail(scenario, "a drop beside a scaled buff prompt was saved off where it landed: " .. tostring(kept.x) .. ", " .. tostring(kept.y))
-		end
-		ns.Moments.EndPreview()
-		if Move.Open() then fail(scenario, "Done left the move open") end
-	end
-	done()
-end
-
-do
 	local scenario = "combat-placement: the grid and snap switches are in the options and on the bar"
 	local ns = ready(scenario)
 	if ns then
-		local Move = ns.Moments.Move
+		local Move = ns.Mover
 		local gridOption = H.findOption(ns.optionsTable, "combatActionMoveGrid")
 		local snapOption = H.findOption(ns.optionsTable, "combatActionMoveSnap")
 		if not (gridOption and snapOption) or gridOption.hidden() or snapOption.hidden() then
 			fail(scenario, "the Combat page has no Grid or Snap switch for the move")
 		else
 			if gridOption.get() ~= true or snapOption.get() ~= true then fail(scenario, "Grid and Snap are not on for the move") end
-			ns.Moments.TogglePreview()
+			ns.Moments.ToggleMove()
 			local grid = Move.Grid()
 			if not (grid and grid:IsShown() and (grid.used or 0) > 0) then fail(scenario, "the move draws no grid") end
 			gridOption.set(nil, false)
 			if ns.db.profile.moments.moveGrid ~= false or (grid and grid:IsShown()) then
 				fail(scenario, "Grid off in the options left the grid up")
 			end
-			local bar = ns.Moments.Mover()
+			local bar = ns.Mover.Bar(true)
 			bar.grid:GetScript("OnClick")(bar.grid)
 			if ns.db.profile.moments.moveGrid ~= true or not grid:IsShown() then fail(scenario, "the bar's Grid did not bring the grid back") end
 			bar.snap:GetScript("OnClick")(bar.snap)
@@ -324,143 +105,157 @@ do
 				fail(scenario, "Grid and Snap are placed nowhere and not listed as unplaced")
 			end
 			if not (bar.grid and bar.snap) then fail(scenario, "Grid and Snap are not on the move bar") end
-			ns.Moments.EndPreview()
+			ns.PromptMove.Finish()
 		end
 	end
 	done()
 end
 
 do
-	local scenario = "combat-placement: a look shown goes by itself, the move stays until Done"
-	local ns = ready(scenario)
+	local scenario = "combat-placement: the row is dragged as one box, snaps with a guide line, and is kept where it lands"
+	local ns, h, row, a, b = ready(scenario)
 	if ns then
-		ns.Moments.Preview(true)
-		Mock.runTimers(10)
-		if not ns.Moments.Previewing() then fail(scenario, "the preview closed on its own before the player finished moving it") end
-		Mock.runTimers(200)
-		if ns.Moments.Previewing() then fail(scenario, "a preview shown for a look never goes") end
-		ns.Moments.TogglePreview()
-		Mock.runTimers(300)
-		if not ns.Moments.Previewing() then fail(scenario, "the move ended by itself before Done") end
-		ns.Moments.EndPreview()
+		local Mover = ns.Mover
+		ns.Moments.ToggleMove()
+		if not (Mover.IsOpen() and h:IsMouseEnabled() and h.moverArt:IsShown()) then
+			fail(scenario, "Move gave the row no outlined box")
+		elseif not Mover.Bar(true):IsShown() then
+			fail(scenario, "no bar of tools while the row is moved")
+		else
+			if not (a.button:IsShown() and a.face:GetAlpha() == 1 and b.button:IsShown()) then fail(scenario, "the cards are not seen in the move") end
+			if a.button:GetAttribute("type1") then fail(scenario, "a card casts while it is moved") end
+			local apart = b.placedAt[1] - a.placedAt[1]
+			local at = ns.Moments.Row.At()
+			local cursor = { 1000 + at[1], 400 + at[2] }
+			rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
+			h:GetScript("OnDragStart")(h)
+			if not Mover.Dragging() then fail(scenario, "the drag did not start") end
+			cursor[1], cursor[2] = 1000 + 5, 400 + 200
+			Mover.Step()
+			local gx = Mover.Guides()
+			if gx ~= 0 or Mover.GuideWords() ~= ns.L["Middle of the screen"] then fail(scenario, "no guide line in the middle of the screen: " .. tostring(gx)) end
+			h:GetScript("OnDragStop")(h)
+			if row.place ~= "free" or row.x ~= 0 then fail(scenario, ("kept %s at %s, %s"):format(tostring(row.place), tostring(row.x), tostring(row.y))) end
+			if b.placedAt[1] - a.placedAt[1] ~= apart or b.placedAt[1] + a.placedAt[1] ~= 0 then fail(scenario, "the cards did not go together") end
+			-- Alt held: freely. Snap off: the same.
+			Mock.modifiers.alt = true
+			h:GetScript("OnDragStart")(h)
+			cursor[1] = cursor[1] + 3
+			h:GetScript("OnDragStop")(h)
+			Mock.modifiers.alt = nil
+			if row.x ~= 3 then fail(scenario, "Alt did not place it freely: " .. tostring(row.x)) end
+			ns.db.profile.moments.moveSnap = false
+			h:GetScript("OnDragStart")(h)
+			cursor[1] = cursor[1] - 1
+			h:GetScript("OnDragStop")(h)
+			h:GetScript("OnDragStart")(h)
+			cursor[1] = cursor[1] + 200
+			Mover.Step()
+			Mover.Cancel()
+			if h.points[1][2] ~= UIParent or h.points[1][3] ~= "CENTER" then fail(scenario, "a drag given up left it where it was held") end
+			if row.x ~= 2 then fail(scenario, "with Snap off it did not land where it was dropped: " .. tostring(row.x)) end
+		end
+		ns.PromptMove.Finish()
+		if h:IsMouseEnabled() or h._wheel or h.moverArt:IsShown() then fail(scenario, "the box takes the mouse after the move") end
 	end
 	done()
 end
 
 do
-	local scenario = "combat-placement: Each where I drag it is gone, and a save that chose it keeps every place as a row"
-	local ns, a = ready(scenario)
+	local scenario = "combat-placement: the arrow keys nudge the row, Shift ten, never onto the buff prompt and never in a fight"
+	local ns, h, row = ready(scenario)
 	if ns then
-		local m = ns.db.profile.moments
-		m.layout, m.placesMigrated = "free", true
-		m.places = { [a.row.key] = { x = 200, y = 150 } }
-		MannersAPI:Fire("ProfileChanged")
-		if m.layout ~= "row" then fail(scenario, "a save with Each where I drag it was not made a row: " .. tostring(m.layout)) end
-		ns.Moments:Refresh()
-		if not (a.placedAt and a.placedAt[1] == 200 and a.placedAt[2] == 150) then
-			fail(scenario, "the row lost the place a card was dragged to: " .. tostring(a.placedAt and a.placedAt[1]))
-		end
-		local option = H.findOption(ns.optionsTable, "combatActionLayout")
-		local count = 0
-		for _ in pairs(option and option.values or {}) do count = count + 1 end
-		if not option or count ~= 2 or option.values.free then fail(scenario, "the placement choice still offers Each where I drag it") end
-		-- The bar has no switch for it either.
-		ns.Moments.TogglePreview()
-		local bar = ns.Moments.Mover()
-		if bar and bar.extras and bar.extras.layout then fail(scenario, "the bar still has Each where I drag it") end
-		ns.Moments.EndPreview()
+		local Mover, Row = ns.Mover, ns.Moments.Row
+		ns.Moments.ToggleMove()
+		Row.Save(200, 100)
+		h:GetScript("OnMouseDown")(h, "LeftButton")
+		if Mover.Selected() ~= h then fail(scenario, "a click did not pick the row") end
+		local keys = Mover.Keys()
+		Mover.KeyDown(keys, "RIGHT")
+		if row.x ~= 201 or keys._propagate ~= false then fail(scenario, "Right did not nudge it a point: " .. tostring(row.x)) end
+		Mock.modifiers.shift = true
+		Mover.KeyDown(keys, "UP")
+		Mock.modifiers.shift = nil
+		if row.y ~= 110 then fail(scenario, "Shift+Up did not nudge it ten: " .. tostring(row.y)) end
+		Mover.KeyDown(keys, "W")
+		if keys._propagate ~= true then fail(scenario, "a key the move does not use was kept from the game") end
+		-- Just over the prompt (its centre 400 left of the middle and 300 down).
+		Row.Save(-400, -300 + 22 + Row.placed.h / 2 + 1)
+		local y = row.y
+		Mover.KeyDown(keys, "DOWN")
+		Mover.KeyDown(keys, "DOWN")
+		Mover.KeyDown(keys, "DOWN")
+		if row.y < y - 1 or Row.placed.onto then fail(scenario, "a nudge put it on the buff prompt: " .. tostring(row.y)) end
+		local bar = Mover.Bar(true)
+		if (bar.status:GetText() or "") == "" then fail(scenario, "a refused nudge says nothing") end
+		Mock.inCombat = true
+		local was = row.x
+		Mover.KeyDown(keys, "RIGHT")
+		Mock.inCombat = false
+		if row.x ~= was then fail(scenario, "a key moved it in a fight") end
+		ns.PromptMove.Finish()
 	end
 	done()
 end
 
 do
-	local scenario = "combat-placement: All in one spot is one box to drag, and a look shows the cards one after another"
-	local ns, a, b = ready(scenario, "stack")
+	local scenario = "combat-placement: a typed place lands there or just clear of the buff prompt, and the row can be put back and sized"
+	local ns, h, row = ready(scenario)
 	if ns then
-		local Move = ns.Moments.Move
-		ns.db.profile.moments.perLine = 1
-		ns.db.profile.moments.moveSnap = false
-		-- A look shown: the cards in a single line from the spot, never two columns, and nothing drags.
-		ns.Moments.Restyle()
-		if not (a.placedAt and b.placedAt and a.placedAt[2] == b.placedAt[2] and a.placedAt[1] ~= b.placedAt[1]) then
-			fail(scenario, "the cards are not one after another in a line in one spot")
-		end
-		if ns.Moments.placed.side ~= "right" then
-			fail(scenario, "two cards in one spot are not one after another in a row: " .. tostring(ns.Moments.placed.side))
-		end
-		if ns.Moments.Anchor():IsMouseEnabled() or (a.handle and a.handle:IsShown()) then
-			fail(scenario, "a look shown could be dragged")
-		end
-		ns.Moments.EndPreview()
-		-- The move: one box for the spot, no handle on any card.
-		ns.Moments.TogglePreview()
-		local box = ns.Moments.Anchor()
-		if not (Move.Open() and box.moverArt and box.moverArt:IsShown()) then fail(scenario, "no box for the spot in the move") end
-		if (a.handle and a.handle.moverArt:IsShown()) or (b.handle and b.handle.moverArt:IsShown()) then
-			fail(scenario, "a card has a mover in one spot")
-		end
-		-- Dragged like any item: the spot is kept.
-		box:GetScript("OnDragStart")(box)
-		if not ns.Mover.Dragging() then fail(scenario, "the spot's box did not drag") end
-		box.GetCenter = function() return 600 + 120, 100 + 300 end
-		box:GetScript("OnDragStop")(box)
-		local m = ns.db.profile.moments
-		if not (m.promptX == 120 and m.promptY == 300) then
-			fail(scenario, "the spot was not kept where it was dropped: " .. tostring(m.promptX) .. ", " .. tostring(m.promptY))
+		local Mover, Row = ns.Mover, ns.Moments.Row
+		ns.Moments.ToggleMove()
+		h:GetScript("OnMouseUp")(h, "RightButton")
+		local panel = Mover.Panel()
+		if not (panel and panel:IsShown()) then
+			fail(scenario, "a right-click opens no place to type")
+		else
+			panel.x:SetText("-420")
+			panel.y:SetText("250")
+			Mover.ApplyPanel()
+			if row.x ~= -420 or row.y ~= 250 then fail(scenario, ("typed -420, 250: %s, %s"):format(tostring(row.x), tostring(row.y))) end
+			panel.x:SetText("-400")
+			panel.y:SetText("-300")
+			Mover.ApplyPanel()
+			if Row.Hit()(row.x, row.y) ~= nil then fail(scenario, "typed onto the buff prompt it was left there") end
+			h:GetScript("OnMouseWheel")(h, 1)
+			if row.size ~= 59 then fail(scenario, "the wheel did not size the cards: " .. tostring(row.size)) end
+			Mover.Undo()
+			if row.size ~= nil then fail(scenario, "Undo did not take the size back") end
+			panel.back:GetScript("OnClick")(panel.back)
+			if row.place ~= "under" or row.x then fail(scenario, "Reset position did not put it back") end
 		end
 		ns.PromptMove.Finish()
 	end
 	done()
 end
 
--- [second pass]
--- The combat cards take their look, size and font from the buff prompt ("Same as
--- Manners"), so a change of it reaches them at the next scan, not at a fight's end.
 do
-	local scenario = "combat-placement: the cards follow the buff prompt's look, size and scale at the next scan"
-	local ns, a, b, prompt = ready(scenario)
+	local scenario = "combat-placement: Escape or a fight's start ends the move, lets the keys go and keeps the place"
+	local ns, h, row, a = ready(scenario)
 	if ns then
-		local p = ns.db.profile.prompt
-		ns.addon:Tick()
-		if ns.Moments:Wanted() then fail(scenario, "an idle scan has the cards placed again") end
-		p.style, p.height = "frost", 100
-		ns.Prompt:ApplyStyle()
-		ns.addon:Tick()
-		if a.cardLook ~= "frost" then fail(scenario, "the card still wears " .. tostring(a.cardLook)) end
-		if a.placedSize[2] ~= 150 then fail(scenario, "the card is still " .. tostring(a.placedSize[2]) .. " high beside a prompt of 100") end
-		for _, slot in ipairs({ a, b }) do
-			if slot.placedAt[2] - slot.placedSize[2] / 2 < 50 then
-				fail(scenario, "a card lies over the prompt grown to 100 high: " .. tostring(slot.placedAt[2]))
-			end
-		end
-		-- In a fight the style waits for its end, and so do the cards.
-		Mock.inCombat = true
-		p.height = 44
-		ns.Prompt:ApplyStyle()
-		if ns.Moments:Wanted() then fail(scenario, "a style held back by a fight asks the cards to move in it") end
-		Mock.inCombat = false
-		ns.addon:PLAYER_REGEN_ENABLED()
-		ns.addon:Tick()
-		if a.placedSize[2] ~= 66 then fail(scenario, "after the fight the card is " .. tostring(a.placedSize[2]) .. " high") end
-	end
-	done()
-end
-
-do
-	local scenario = "combat-placement: beside a scaled buff prompt the row still starts just above it"
-	local ns, a, b, prompt = ready(scenario)
-	if ns then
-		local p = ns.db.profile.prompt
-		p.scale = 1.5
-		prompt.GetCenter = function() return 1000 / 1.5, 300 / 1.5 end
-		ns.Prompt:ApplyStyle()
-		ns.addon:Tick()
-		-- The prompt is 66 high on the screen, a card 99: 33 and 49.5, the gap of 6 between.
-		local first = a.placedAt[1] == 0 and a or b
-		if not (first.placedAt[1] == 0 and first.placedAt[2] == 89) then
-			fail(scenario, ("the first card is at %s, %s"):format(tostring(a.placedAt[1]), tostring(a.placedAt[2])))
-		end
-		if a.movedOff or b.movedOff then fail(scenario, "a card was moved off " .. tostring(a.movedOff or b.movedOff)) end
+		local Mover = ns.Mover
+		ns.Moments.ToggleMove()
+		local keys = Mover.Keys()
+		Mover.KeyDown(keys, "ESCAPE")
+		if ns.Moments.Previewing() or Mover.IsOpen() then fail(scenario, "Escape did not end the move") end
+		if keys:IsShown() or keys:IsKeyboardEnabled() then fail(scenario, "the keys stay taken after the move") end
+		ns.Moments.Row.Save(-300, 200)
+		ns.Moments.ToggleMove()
+		Mock.runTimers(300)
+		if not ns.Moments.Moving() then fail(scenario, "the move ended by itself") end
+		local cursor = { 700, 600 }
+		rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
+		h:GetScript("OnDragStart")(h)
+		cursor[1] = 900
+		Mover.Step()
+		-- The pull, before the lockdown.
+		ns.addon:PLAYER_REGEN_DISABLED()
+		if ns.Moments.Previewing() or Mover.IsOpen() or Mover.Dragging() then fail(scenario, "a fight's start did not end the move") end
+		if keys:IsShown() or Mover.Bar(true):IsShown() or Mover.Grid():IsShown() then fail(scenario, "a tool of the move stays up into the fight") end
+		if row.x ~= -300 or row.y ~= 200 then fail(scenario, "a drag never let go of changed the place: " .. tostring(row.x)) end
+		local at = h.points[1]
+		if not (at and at[2] == UIParent and at[4] == -300) then fail(scenario, "the row was left where the drag had it: " .. tostring(at and at[4])) end
+		if not a.button:GetAttribute("type1") or h:IsMouseEnabled() then fail(scenario, "the fight begins with the cards as the move left them") end
 	end
 	done()
 end

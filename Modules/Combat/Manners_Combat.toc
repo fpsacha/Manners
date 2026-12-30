@@ -23,10 +23,9 @@ ActionsData.lua
 OwnBuffs.lua
 Racials.lua
 MomentsSense.lua
-MomentCardArt.lua
 MomentsCard.lua
 Moments.lua
+Row.lua
 Placement.lua
-Sample.lua
 Options.lua
 Init.lua

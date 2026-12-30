@@ -420,8 +420,8 @@ do
 			if not slot then fail(scenario, "no card for " .. case[3]) return end
 			if slot.state ~= "lit" then
 				fail(scenario, case[3] .. " is " .. tostring(slot.state) .. ": " .. tostring(slot.why))
-			elseif slot.reasonText ~= case[4] then
-				fail(scenario, ("%s's card says %q, not %q"):format(case[3], tostring(slot.reasonText), case[4]))
+			elseif ns.MomentCard.Reason(slot) ~= case[4] then
+				fail(scenario, ("%s's card says %q, not %q"):format(case[3], ns.MomentCard.Reason(slot), case[4]))
 			end
 			Mock.lossOfControl = nil
 			ctx.release()

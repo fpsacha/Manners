@@ -237,6 +237,8 @@ do
 			return
 		end
 		if #w.sounds ~= 1 then fail(scenario, "two needs at one look rang " .. #w.sounds .. " times") end
+		-- Past the time in which two needs have one sound.
+		w.look(2)
 		w.casting = false
 		w.event("UNIT_SPELLCAST_STOP", "target")
 		w.look()
@@ -295,6 +297,7 @@ do
 		w.falling = true
 		fall(10)
 		if slot.state ~= "lit" then fail(scenario, "two seconds into a fall the card is " .. state(slot)) end
+		ns.Moments:Fader().scripts.OnUpdate(ns.Moments:Fader(), 1)
 		if slot.face:GetAlpha() ~= 1 then fail(scenario, "the card is lit and nothing of it is drawn") end
 		if slot.cover:IsShown() then fail(scenario, "an invisible cover takes the clicks for the whole fall") end
 		if not slot.button:IsShown() then fail(scenario, "the button is not up") end
@@ -954,11 +957,14 @@ do
 		run(scenario, { flavour = o[1], class = o[2], known = { o[3] } }, function(ns, w)
 			local old, new, m = o[4], o[5], ns.db.profile.moments
 			if not w.entry(new) then fail(scenario, o[1] .. " has no " .. new) return end
-			m[old], m.healthBy[old], m.placesMigrated = true, 45, true
+			m[old], m.healthBy[old], m.manaBy[old] = true, 45, 35
+			m.row.order = { "first", old, "last" }
 			m.places, m.attach = { [old] = { x = 10, y = 200 } }, { [old] = "left" }
 			MannersAPI:Fire("ProfileChanged")
 			if m[new] ~= true or m[old] == true then fail(scenario, new .. " lost its switch") end
 			if m.healthBy[new] ~= 45 then fail(scenario, new .. " lost its health line") end
+			if m.manaBy[new] ~= 35 then fail(scenario, new .. " lost its mana line") end
+			if m.row.order[2] ~= new then fail(scenario, new .. " lost its place in the row") end
 			if not (m.places and m.places[new] and m.places[new].x == 10) then fail(scenario, new .. " lost its place") end
 			if not (m.attach and m.attach[new] == "left") then fail(scenario, new .. " is no longer beside the prompt") end
 		end)

@@ -1492,7 +1492,7 @@ def main():
                          "pick FIELD=VALUE (the Achievements board's choice: theme, filter, sort, search, others, account, or pin=ID), "
                          "banner SIZE (the achievements' notice over the window, small, large, or rank), "
                          "strip (three pinned goals on screen, over the window), "
-                         "cards KEY (the combat cards in that look, their gallery on Icons), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
+                         "cards KEY (five fight cards on, in that frame; plain is the gold edge), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
                          "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
     ap.add_argument("--tabs", action="store_true", help="every tab of a page, not only the one it opens on")

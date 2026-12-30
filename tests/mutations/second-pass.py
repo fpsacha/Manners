@@ -7,27 +7,17 @@
 S = "runscenarios.py"
 
 # ------------------------------------------------ drawn on the screen
-CARDS = "combat-placement: the cards follow the buff prompt's look, size and scale at the next scan"
+CARDS = "onerow: moving the buff prompt moves no card, but one put on the row pushes it clear"
 mutate("Prompt/Panel.lua",
        "\tS.styleSerial = (S.styleSerial or 0) + 1\n",
        "",
-       "second-pass: the combat cards never hear of a new look or size",
+       "second-pass: the row of cards never hears of a prompt moved",
        expect=CARDS, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tlocal _, half = Moments.Around()\n",
-       "\tlocal half = R.button and R.button:GetHeight() / 2\n",
-       "second-pass: the row's start by the prompt's unscaled height",
-       expect="combat-placement: beside a scaled buff prompt the row still starts just above it", script=S)
 NUDGE = "move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move"
 mutate("Modules/Combat/Moments.lua",
        "\t\t\t\tif not previewing then\n\t\t\t\t\tchanged = true\n\t\t\t\telseif not InCombatLockdown() then\n",
        "\t\t\t\tif true then\n\t\t\t\t\tchanged = true\n\t\t\t\telseif not InCombatLockdown() then\n",
        "second-pass: a nudge of the prompt ends the cards' move",
-       expect=NUDGE, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\t\t\tif not SameShape(db.prompt) then ns.Guard(\"combat prompt look\", Moments.Restyle) end\n",
-       "",
-       "second-pass: a new scale never reaches the cards being moved",
        expect=NUDGE, script=S)
 LEFT = "move-editor: break free attached at the prompt's left leaves the other fight buttons clear of the prompt"
 mutate("Modules/Combat/Layout.lua",
@@ -219,7 +209,7 @@ mutate("Commands.lua",
        "\t\t\tprofile.moments.combatPromptSizeSet = true\n",
        "",
        "second-pass: a combat prompt size of 100 arrives as 150",
-       expect=STRING, script=S)
+       expect="onerow: a settings string carries the row's look and order, never its place, and an older string is carried over", script=S)
 mutate("Commands.lua",
        "then kept.thanks = true end\n",
        "then kept.words = true end\n",

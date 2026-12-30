@@ -125,7 +125,7 @@ mutate("Modules/Combat/Options.lua",
        "racials: a racial that heals is away from the others",
        expect=PLACE, script=S)
 mutate("Modules/Combat/MomentsCard.lua",
-       "\tif says == \"cleanse\" then return Pair(L[\"a poison, disease or bleed is on you\"]) end\n",
+       "\tif says == \"cleanse\" then return L[\"a poison, disease or bleed is on you\"] end\n",
        "",
        "racials: Stoneform's card says nothing of the poison",
        expect="racials: each card says what it saw", script=S)
@@ -153,13 +153,13 @@ mutate("Modules/Combat/MomentsData.lua",
        "racials: Read Leyline throws away the cast under way",
        expect=LEY, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\telseif which == \"mana\" and slot and slot.row and slot.row.manaLine then\n",
-       "\telseif false then\n",
+       "\treturn row.manaLine or db and",
+       "\treturn db and",
        "racials: Read Leyline waits for the shared mana line",
        expect=LEYHID, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tif own and own > 0 and own < 100 then return own end\n\treturn row.manaLine\n",
-       "\treturn row.manaLine\n",
+       "\tif own and own > 0 and own < 100 then return own end\n\treturn row.manaLine or",
+       "\treturn row.manaLine or",
        "racials: the share of mana picked for Read Leyline is never read",
        expect=LEYLINE, script=S)
 mutate("Modules/Combat/Racials.lua",

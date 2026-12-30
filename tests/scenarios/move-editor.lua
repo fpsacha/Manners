@@ -2,8 +2,8 @@
 -- Modules/MyBuffs/Supplies.lua): Save and close and Close without saving, Escape asking
 -- "Keep the new places?" once something moved, Undo and Redo (Ctrl Z, Ctrl Y), Grid dim,
 -- bright and off with the lines lit round the pointer, Shift dragging one way only, the
--- screen's edges and middle snapped to in words, a frame dropped in the slot beside the
--- buff prompt attached to it (the prompt glows, the frame moves with it), the place
+-- screen's edges and middle snapped to in words, a fight button attached beside the
+-- buff prompt, the place
 -- panel's presets, scale, Moves with the buff prompt and Centre across the screen, a name
 -- only on the frame picked or under the pointer, H putting the bar away, and the keys
 -- taken only while the move is up.
@@ -15,7 +15,7 @@ local dir, H = ...
 local fail, load, drive = H.fail, H.load, H.drive
 
 -- The buff prompt at 1000 + p.x, 400 + p.y once it sits on CENTER (600, 100 before);
--- two warrior cards in a row above it when `cards`.
+-- two warrior cards when `cards`.
 local function ready(scenario, cards)
 	Mock.reset()
 	Mock.class = "WARRIOR"
@@ -32,7 +32,7 @@ local function ready(scenario, cards)
 		if not (pummel and bash) then fail(scenario, "SKIPPED -- both interrupts were not learned") return nil end
 		m[pummel.row.key], m[bash.row.key] = true, true
 	end
-	m.layout, m.places, m.promptX, m.promptY, m.attach = "row", nil, nil, nil, nil
+	m.places, m.attach = nil, nil
 	m.moveSnap, m.moveGrid, m.moveGridBright = true, true, nil
 	local prompt, p = ns.Prompt:GetButton(), ns.db.profile.prompt
 	prompt:SetSize(220, 44)
@@ -129,20 +129,21 @@ do
 		local h = PM.Handle()
 		h:GetScript("OnMouseDown")(h, "LeftButton")
 		Mover.KeyDown(keys, "RIGHT")
-		-- A second step: a card typed to a place of its own.
+		-- A second step: the row of cards typed to a place.
 		Mock.advance(5)
-		a.handle:GetScript("OnMouseUp")(a.handle, "RightButton")
+		local rowFrame = ns.Moments.Row.Frame()
+		rowFrame:GetScript("OnMouseUp")(rowFrame, "RightButton")
 		local panel = Mover.Panel()
 		panel.x:SetText("-250")
 		panel.y:SetText("120")
 		Mover.ApplyPanel()
 		local m = ns.db.profile.moments
-		if not (m.places and m.places[a.row.key] and m.places[a.row.key].x == -250) then fail(scenario, "the typed place was not kept") end
+		if m.row.x ~= -250 then fail(scenario, "the typed place was not kept") end
 		if not bar.undo:IsEnabled() then fail(scenario, "Undo is greyed after two changes") end
 		Mock.modifiers.ctrl = true
 		Mover.KeyDown(keys, "Z")
 		if keys._propagate ~= false then fail(scenario, "Ctrl Z still went on to the game") end
-		if m.places and m.places[a.row.key] then fail(scenario, "Ctrl Z did not take the card's place back") end
+		if m.row.place ~= "under" then fail(scenario, "Ctrl Z did not take the row's place back") end
 		if p.x ~= -399 then fail(scenario, "Ctrl Z undid more than one step: " .. tostring(p.x)) end
 		click(bar.undo)
 		if p.x ~= x0 then fail(scenario, "Undo did not take the nudge back: " .. tostring(p.x)) end
@@ -150,7 +151,7 @@ do
 		Mover.KeyDown(keys, "Y")
 		if p.x ~= -399 then fail(scenario, "Ctrl Y did not do the nudge again: " .. tostring(p.x)) end
 		click(bar.redo)
-		if not (m.places and m.places[a.row.key] and m.places[a.row.key].x == -250) then fail(scenario, "Redo did not do the typed place again") end
+		if m.row.x ~= -250 then fail(scenario, "Redo did not do the typed place again") end
 		-- A new change forgets what was undone.
 		click(bar.undo)
 		Mock.modifiers.ctrl = nil
@@ -258,75 +259,6 @@ do
 			fail(scenario, "the middle of the screen is not said in words: " .. tostring(Mover.GuideWords()))
 		end
 		stop()
-		ns.addon:HandleSlash("lock")
-	end
-	done()
-end
-
-do
-	local scenario = "move-editor: a card dropped in the slot beside the buff prompt attaches to it, glows the prompt, and moves with it"
-	local ns, p, a, b = ready(scenario, true)
-	if ns then
-		local Mover, PM, Layout = ns.Mover, ns.PromptMove, ns.CombatLayout
-		local m = ns.db.profile.moments
-		ns.addon:HandleSlash("unlock")
-		local hw, hh = ns.Moments.Around()
-		local W = a.placedSize[1]
-		-- A second card with a place of its own, to see it kept where it stands.
-		ns.Moments.SaveCardAt(b, -400, 200)
-		local h = a.handle
-		local cx, cy = 600 + a.placedAt[1], 100 + a.placedAt[2]
-		local stop = drag(h, { cx, cy }, { 600 + hw + Mover.GAP + W / 2 + 2, 100 + 1 })
-		Mover.Step()
-		if not PM.Handle().glow then fail(scenario, "the buff prompt does not glow over the slot") end
-		local gx = Mover.GuideWords()
-		if gx ~= ns.L["Let go to attach it to the right of the buff prompt"] then
-			fail(scenario, "no hint to let go to attach: " .. tostring(gx))
-		end
-		stop()
-		if Layout.AttachGet(a.row.key) ~= "right" then fail(scenario, "the card was not attached: " .. tostring(Layout.AttachGet(a.row.key))) end
-		if m.places and m.places[a.row.key] then fail(scenario, "an attached card keeps a place of its own") end
-		if PM.Handle().glow then fail(scenario, "the prompt still glows after the drop") end
-		local rx = a.placedAt[1]
-		if math.abs(rx - (hw + Mover.GAP + W / 2)) > 1 or math.abs(a.placedAt[2]) > 1 then
-			fail(scenario, "the card is not in the slot: " .. tostring(a.placedAt[1]) .. ", " .. tostring(a.placedAt[2]))
-		end
-		-- The prompt moves 10 points: the attached card goes with it (its place from the prompt
-		-- is the same), the other keeps its place on the screen.
-		local ph = PM.Handle()
-		ph:GetScript("OnMouseDown")(ph, "LeftButton")
-		local bx = m.places[b.row.key].x
-		Mock.modifiers.shift = true
-		Mover.KeyDown(Mover.Keys(), "RIGHT")
-		Mock.modifiers.shift = nil
-		if a.placedAt[1] ~= rx then fail(scenario, "the attached card did not move with the prompt") end
-		if Layout.AttachGet(a.row.key) ~= "right" then fail(scenario, "the prompt's move let the card go") end
-		if m.places[b.row.key].x ~= bx - 10 then fail(scenario, "the other card moved with the prompt: " .. tostring(m.places[b.row.key].x)) end
-		-- Its place panel: Moves with the buff prompt.
-		h:GetScript("OnMouseUp")(h, "RightButton")
-		local panel = Mover.Panel()
-		if not (panel and panel:IsShown() and panel.attach.above:IsShown()) then fail(scenario, "no Moves with the buff prompt in the card's panel") end
-		click(panel.attach.above)
-		if Layout.AttachGet(a.row.key) ~= "above" then fail(scenario, "the panel's Above did not attach it above") end
-		if math.abs(a.placedAt[1]) > 1 or a.placedAt[2] < hh then fail(scenario, "the card is not above the prompt: " .. tostring(a.placedAt[1]) .. ", " .. tostring(a.placedAt[2])) end
-		-- One card to a side: the other cannot take Above.
-		if PM.AttachTaken("above", b.row.key) ~= a.row.key then fail(scenario, "Above is not said to be taken") end
-		-- No: it lets go where it sits.
-		local ay = a.placedAt[2]
-		click(panel.attach.none)
-		if Layout.AttachGet(a.row.key) ~= nil then fail(scenario, "No did not let the card go") end
-		if not (m.places and m.places[a.row.key] and math.abs(m.places[a.row.key].y - ay) <= 1) then
-			fail(scenario, "the card did not keep where it sat when it let go")
-		end
-		-- Picked up from beside the prompt, it lets go on its own.
-		click(panel.attach.left)
-		local gone = drag(h, { 600 + a.placedAt[1], 100 + a.placedAt[2] }, { 600 + a.placedAt[1], 100 + a.placedAt[2] + 90 })
-		Mover.Step()
-		gone()
-		if Layout.AttachGet(a.row.key) ~= nil then fail(scenario, "a dragged card stays attached") end
-		-- Undo brings the attachment back.
-		Mover.Undo()
-		if Layout.AttachGet(a.row.key) ~= "left" then fail(scenario, "Undo did not bring the attachment back") end
 		ns.addon:HandleSlash("lock")
 	end
 	done()
@@ -493,7 +425,7 @@ do
 				if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "moving the prompt let the button go") end
 				-- Let go: where it sits is its own (the mock keeps no layout: say where it is).
 				button.GetCenter = function()
-					local px, py = ns.Moments.PromptCentre()
+					local px, py = ns.CombatLayout.PromptCentre()
 					return px + x, py + y
 				end
 				ns.Mover.Checkpoint()
@@ -507,42 +439,6 @@ do
 				spec.back()
 				if Layout.AttachGet("@breakfree") ~= nil or (m.places and m.places["@breakfree"]) then fail(scenario, "Reset position kept the attachment") end
 			end
-			ns.addon:HandleSlash("lock")
-		end
-	end
-	done()
-end
-
-do
-	local scenario = "move-editor: in one spot the spot's box attaches beside the buff prompt and the row starts there"
-	local ns, p = ready(scenario, true)
-	if ns then
-		local Mover, Layout = ns.Mover, ns.CombatLayout
-		local m = ns.db.profile.moments
-		m.layout = "stack"
-		ns.Moments:Refresh()
-		ns.addon:HandleSlash("unlock")
-		local spot = ns.Moments.Anchor()
-		local spec = spot and spot.mover
-		if not (spec and spec.attachSet) then
-			fail(scenario, "the spot's box has no way to attach")
-		else
-			local hw = ns.Moments.Around()
-			spec.attachSet("left")
-			if Layout.AttachGet("@row") ~= "left" then fail(scenario, "the spot was not attached") end
-			local row = ns.Moments.rowAt
-			if not (row and row[1] < -hw and math.abs(row[2]) <= 1) then
-				fail(scenario, "the row does not start left of the prompt: " .. tostring(row and row[1]) .. ", " .. tostring(row and row[2]))
-			end
-			-- The prompt moves: a spot that is attached is not pinned.
-			local x = m.promptX
-			local h = ns.PromptMove.Handle()
-			h:GetScript("OnMouseDown")(h, "LeftButton")
-			Mover.KeyDown(Mover.Keys(), "RIGHT")
-			if m.promptX ~= x or Layout.AttachGet("@row") ~= "left" then fail(scenario, "moving the prompt pinned an attached spot") end
-			-- Reset all lets go of it.
-			ns.Moments:ResetPosition()
-			if Layout.AttachGet("@row") ~= nil then fail(scenario, "Reset all kept the spot attached") end
 			ns.addon:HandleSlash("lock")
 		end
 	end
@@ -576,6 +472,53 @@ local function undead(scenario)
 end
 
 local function hangsOn(button) return button.points[#button.points][2] end
+
+do
+	local scenario = "move-editor: a fight button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go"
+	local ns, bf = undead(scenario)
+	if ns then
+		local Mover, PM, Layout = ns.Mover, ns.PromptMove, ns.CombatLayout
+		local m = ns.db.profile.moments
+		-- The mock keeps no layout: where the button is, from the last place it was given.
+		local spot = { 731, 100 }
+		bf.GetCenter = function()
+			local at = bf.points[#bf.points]
+			if at and at[2] == PM.Anchor() and at[1] == "CENTER" then return 600 + at[4], 100 + at[5] end
+			return spot[1], spot[2]
+		end
+		PM.Begin()
+		local h = ns.Moments.Move.FightHandle("@breakfree")
+		local hw = Layout.Around()
+		local W = bf:GetWidth()
+		local stop = drag(h, { 731, 100 }, { 600 + hw + Mover.GAP + W / 2 + 2, 101 })
+		Mover.Step()
+		if not PM.Handle().glow then fail(scenario, "the buff prompt does not glow over the slot") end
+		if Mover.GuideWords() ~= ns.L["Let go to attach it to the right of the buff prompt"] then
+			fail(scenario, "no hint to let go to attach: " .. tostring(Mover.GuideWords()))
+		end
+		stop()
+		if Layout.AttachGet("@breakfree") ~= "right" then fail(scenario, "it was not attached: " .. tostring(Layout.AttachGet("@breakfree"))) end
+		if PM.Handle().glow then fail(scenario, "the prompt still glows after the drop") end
+		if PM.AttachTaken("right", "@cure") ~= "@breakfree" then fail(scenario, "the side is not said to be taken") end
+		-- The place panel: another side, and none.
+		h:GetScript("OnMouseUp")(h, "RightButton")
+		local panel = Mover.Panel()
+		click(panel.attach.above)
+		if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "the panel's Above did not attach it above") end
+		-- Picked up from beside the prompt, it lets go on its own; Undo brings it back.
+		local x, y = bf:GetCenter()
+		local gone = drag(h, { x, y }, { x + 90, y + 90 })
+		Mover.Step()
+		gone()
+		if Layout.AttachGet("@breakfree") ~= nil then fail(scenario, "dragged away it stays attached") end
+		Mover.Undo()
+		if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "Undo did not bring the attachment back") end
+		ns.Moments:ResetPosition()
+		if m.attach then fail(scenario, "Reset all kept it attached") end
+		ns.addon:HandleSlash("lock")
+	end
+	done()
+end
 
 do
 	local scenario = "move-editor: break free attached at the prompt's left leaves the other fight buttons clear of the prompt"

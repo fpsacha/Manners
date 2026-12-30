@@ -23,7 +23,7 @@ end
 -- Actions the generated list (ActionsData.lua) files under another key than it once
 -- did: Prayer of Healing and Binding Heal light for your target where they heal it,
 -- Vanish and Feint for your health and not your energy. The switch goes along with
--- the health line and the place the card had.
+-- its own health line and its place in the row.
 local MOVED = {
 	["combat-party_heal-prayer-of-healing"] = "combat-target_heal-prayer-of-healing",
 	["combat-self_heal-binding-heal"] = "combat-target_heal-binding-heal",
@@ -39,12 +39,16 @@ local function CarryMoved(moments)
 	for old, new in pairs(MOVED) do
 		if here[new] and not here[old] then
 			if moments[old] == true then moments[new], moments[old] = true, false end
-			for _, field in ipairs({ "healthBy", "places", "attach", "sizes" }) do
+			for _, field in ipairs({ "healthBy", "manaBy", "places", "attach", "sizes" }) do
 				local kept = moments[field]
 				if type(kept) == "table" and kept[old] ~= nil then
 					if kept[new] == nil then kept[new] = kept[old] end
 					kept[old] = nil
 				end
+			end
+			local order = type(moments.row) == "table" and moments.row.order
+			for i, key in ipairs(type(order) == "table" and order or {}) do
+				if key == old then order[i] = new end
 			end
 		end
 	end
@@ -55,44 +59,8 @@ local function Refresh()
 	local db = api:GetProfile()
 	local moments = db and db.moments
 	if type(moments) == "table" then
-		if moments.cardSize == 100 and moments.combatPromptSizeSet ~= true then
-			moments.cardSize = 150
-		end
-		if moments.look ~= "same" and not (ns.MomentCard and ns.MomentCard.ValidLook(moments.look)) then
-			moments.look = "same"
-		end
-		if type(moments.neonText) ~= "boolean" then moments.neonText = false end
-		local Card = ns.MomentCard
-		if Card and not Card.SIDES[moments.wordsSide] then moments.wordsSide = "right" end
-		if Card and moments.glow ~= "own" and moments.glow ~= "kind" and not Card.GLOWS[moments.glow] then
-			moments.glow = "own"
-		end
-		if type(moments.sizes) == "table" then
-			for key, size in pairs(moments.sizes) do
-				if type(key) ~= "string" or type(size) ~= "number" or size ~= size then moments.sizes[key] = nil end
-			end
-			if next(moments.sizes) == nil then moments.sizes = nil end
-		elseif moments.sizes ~= nil then
-			moments.sizes = nil
-		end
-		-- "Each where I drag it" is gone: the row keeps every card's own place, so those who
-		-- chose it keep every position they set. Neon, once a switch, is the look "neon".
-		-- Once, so every card stays exactly where it was: a row never read the places a
-		-- free session once left behind, and a free layout always grew right, in one line.
-		if moments.placesMigrated ~= true then
-			if moments.layout == "free" then
-				moments.layout, moments.grow, moments.perLine = "row", "right", 0
-			elseif type(moments.places) == "table" then
-				for key in pairs(moments.places) do
-					if not (type(key) == "string" and key:sub(1, 1) == "@") then moments.places[key] = nil end
-				end
-				if next(moments.places) == nil then moments.places = nil end
-			end
-			moments.placesMigrated = true
-		end
-		if moments.layout == "free" then moments.layout = "row" end
 		CarryMoved(moments)
-		if moments.alert ~= "none" and moments.alert ~= "strong" then moments.alert = "pulse" end
+		if ns.Moments and ns.Moments.Row then ns.Moments.Row.Repair(moments) end
 		if type(moments.alertSound) ~= "boolean" then moments.alertSound = false end
 		if type(moments.moveGrid) ~= "boolean" then moments.moveGrid = true end
 		if type(moments.moveSnap) ~= "boolean" then moments.moveSnap = true end

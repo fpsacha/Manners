@@ -22,8 +22,44 @@ function Layout.Size(profile)
 		* (tonumber(profile.scale) or 1) + 0.5)
 end
 
+-- How big the buff prompt's own units are against UIParent's.
+local function Ratio(b)
+	local s, us = b:GetEffectiveScale(), UIParent:GetEffectiveScale()
+	if type(s) == "number" and type(us) == "number" and s > 0 and us > 0 then return s / us end
+	return 1
+end
+
+-- The buff prompt's centre in UIParent's units, the fight buttons' own: a prompt with a
+-- scale of its own answers GetCenter in its scaled units, so a place worked out from it
+-- unconverted would land away from where it was dropped.
+function Layout.PromptCentre()
+	local b = ns.Prompt.regions.button
+	if not b then return nil end
+	local x, y = b:GetCenter()
+	if type(x) ~= "number" or type(y) ~= "number" then return nil end
+	local k = Ratio(b)
+	return x * k, y * k
+end
+
+-- The buff prompt's half width and height, and the screen round it (left, right, bottom,
+-- top), in the same units; the screen nil where the client cannot say.
+function Layout.Around()
+	local b = ns.Prompt.regions.button
+	if not b then return nil end
+	local k = Ratio(b)
+	local w, h = b:GetWidth(), b:GetHeight()
+	if type(w) ~= "number" or type(h) ~= "number" or w <= 0 or h <= 0 then return nil end
+	local cx, cy = b:GetCenter()
+	local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+	if type(cx) ~= "number" or type(cy) ~= "number" or type(sw) ~= "number" or type(sh) ~= "number"
+		or sw <= 0 or sh <= 0 then
+		return w * k / 2, h * k / 2, nil
+	end
+	return w * k / 2, h * k / 2, { -cx * k, sw - cx * k, -cy * k, sh - cy * k }
+end
+
 -- The place a fight button was dragged to (the move mode, Placement.lua): from the
--- centre of the buff prompt's spot, in whole points, kept with the cards' places.
+-- centre of the buff prompt's spot, in whole points (moments.places).
 function Layout.Spot(key)
 	local db = ns.db and ns.db.profile
 	local places = db and type(db.moments) == "table" and db.moments.places
@@ -112,7 +148,7 @@ end
 -- Whether a box w wide and h high, centred at x, y from the buff prompt's centre, is
 -- clear of the prompt.
 function Layout.Clear(x, y, w, h)
-	local hw, hh = ns.Moments.Around()
+	local hw, hh = Layout.Around()
 	return not hw or math.abs(x) >= hw + w / 2 or math.abs(y) >= hh + h / 2
 end
 
@@ -120,7 +156,7 @@ end
 -- one beside it) and clear of the break-free button: at its own place, else at the
 -- prompt's right.
 function Layout.Roomy(x, y, w, h)
-	local hw, _, screen = ns.Moments.Around()
+	local hw, _, screen = Layout.Around()
 	if screen and (x - w / 2 < screen[1] or x + w / 2 > screen[2] or y - h / 2 < screen[3] or y + h / 2 > screen[4]) then
 		return false
 	end
@@ -171,7 +207,7 @@ function Layout.WardsBeside(profile)
 	local bx, by = Layout.Spot("@breakfree")
 	local prompt = ns.Prompt.regions.button
 	if not cx and not bx then return cure or bf or prompt end
-	local hw = ns.Moments.Around()
+	local hw = Layout.Around()
 	if not hw then return cure or bf or prompt end
 	local size = Layout.Size(profile)
 	local step = size + GAP

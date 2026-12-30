@@ -1130,6 +1130,8 @@ do
 		["prompt.relPoint"] = true,
 		["prompt.x"] = true,
 		["prompt.y"] = true,
+		-- And the row of fight cards.
+		["moments.row.place"] = true,
 		-- The consumables button's place, for the same reason.
 		["supplies.point"] = true,
 		["supplies.relPoint"] = true,
@@ -1158,6 +1160,11 @@ do
 		["milestones.enabled"] = true, ["milestones.toast"] = true, ["milestones.sound"] = true,
 		["buff.swimOnly"] = true, ["ownBuffs.leave.food12217"] = true,
 	}
+
+	-- How the fight cards looked before they were one row (Modules/Combat/Row.lua): an older
+	-- string says it in these, with what each was when it says nothing. Such a string
+	-- names no moments.row.version, and its cards are carried over as a profile's are.
+	local SHARE_OLD_CARDS = { cardSize = 150, look = "same", neonText = false }
 
 	-- Manners: Services keeps its choices in profile.services, one table for
 	-- each service (Modules/Services/Courtesy.lua) with nothing in it until the
@@ -1296,8 +1303,7 @@ do
 							-- A class to one buff key (A blessing for each class).
 							kind = "byclass"
 						elseif name == "moments.healthBy" or name == "moments.manaBy" then
-							-- An action's own health or mana line (In a fight, When an
-							-- action is needed), by its key.
+							-- An action's own health or mana line, by its key.
 							kind = "lines"
 						elseif name == "prompt.cureFightMods" then
 							-- The cures of the plain press, Shift and Ctrl, by class: ids.
@@ -1356,6 +1362,15 @@ do
 			path = { "ask" }, key = "blessingOrder" }
 		fields[#fields + 1] = { name = "ask.blessing", kind = "string",
 			path = { "ask" }, key = "blessing" }
+		-- The row of fight cards: no defaults for these either (Core.lua says why of the
+		-- version). A string that says anything of the row names the version.
+		for key, kind in pairs({ version = "number", size = "number", order = "keys" }) do
+			fields[#fields + 1] = { name = "moments.row." .. key, kind = kind, path = { "moments", "row" }, key = key }
+		end
+		for key, default in pairs(SHARE_OLD_CARDS) do
+			fields[#fields + 1] = { name = "moments." .. key, kind = type(default), path = { "moments" }, key = key,
+				default = default, oldCards = true }
+		end
 		for _, service in ipairs(SERVICES) do
 			local function add(key, kind, choices, none)
 				fields[#fields + 1] = { name = "services." .. service .. "." .. key, kind = kind,
@@ -1551,12 +1566,12 @@ do
 			if #classes == 0 then return nil end
 			table.sort(classes)
 			return table.concat(classes, ",")
-		elseif kind == "list" then
+		elseif kind == "list" or kind == "keys" then
 			-- Keys in their order, joined by colons: kings:might:wisdom.
 			if type(value) ~= "table" then return nil end
 			local list = {}
 			for _, key in ipairs(value) do
-				if type(key) == "string" and key:match("^[%w_]+$") then list[#list + 1] = key end
+				if type(key) == "string" and key:match(kind == "keys" and "^[%w_%-]+$" or "^[%w_]+$") then list[#list + 1] = key end
 			end
 			if #list == 0 then return nil end
 			return table.concat(list, ":")
@@ -1686,6 +1701,14 @@ do
 				out[#out + 1] = key
 			end
 			return out
+		elseif kind == "keys" then
+			-- The actions of the row of fight cards, whichever class they are.
+			local out = {}
+			for key in (raw .. ":"):gmatch("([^:]*):") do
+				if not key:match("^[%w_%-]+$") or #out >= 400 then return nil end
+				out[#out + 1] = key
+			end
+			return out
 		elseif kind == "groups" then
 			-- A raid has eight groups; anything else is not one.
 			local out = {}
@@ -1715,6 +1738,8 @@ do
 		for _, field in ipairs(ShareFields()) do
 			local holder = Holder(profile, field.path)
 			local value = holder and holder[field.key]
+			-- The cards' old look is said only by a profile not carried over yet.
+			if field.oldCards and type(profile.moments.row) == "table" and profile.moments.row.version == 1 then value = nil end
 			-- With Use my class's look on each character on, the style is this
 			-- character's class's look: the string carries the profile's own
 			-- look, which a Manners without the switch wears.
@@ -1728,6 +1753,16 @@ do
 				or field.name ~= "prompt.reasonPalette" and field.name:find("^prompt%.reason%u")) then text = nil end
 			if text then parts[#parts + 1] = field.name .. "=" .. text end
 		end
+		-- With nothing else to say of the row, its version goes unsaid: a string without
+		-- one is read as from before the row, and the usual row comes of it either way.
+		local version, said = nil, 0
+		for i, part in ipairs(parts) do
+			if part:find("^moments%.row%.") then
+				said = said + 1
+				if part:find("^moments%.row%.version=") then version = i end
+			end
+		end
+		if version and said == 1 then table.remove(parts, version) end
 		local signed = ns.SHARE_PREFIX .. table.concat(parts, ";")
 		return signed .. ":" .. Checksum(signed)
 	end
@@ -1788,7 +1823,8 @@ do
 				if field then
 					local value = DecodeValue(field, raw)
 					if value == nil then return nil, ns.SHARE_ERRORS.badValue:format(name) end
-					if values[name] == nil then count = count + 1 end
+					-- Which version wrote the row of fight cards is no setting of the player's.
+					if values[name] == nil and name ~= "moments.row.version" then count = count + 1 end
 					values[name] = value
 				elseif SHARE_SKIP[name:match("^[^%.]*")] or SHARE_SKIP_NAMES[name] then
 					-- A setting this version knows and keeps out of a paste,
@@ -1918,11 +1954,20 @@ do
 		for name in pairs(parsed.values) do
 			if name:find("^services%.") then ofServices = true break end
 		end
+		-- A string from before the cards were one row: everything of them but the place is
+		-- carried over (Row.lua, Migrate). A profile still to be carried over stays so.
+		local row = type(profile.moments) == "table" and profile.moments.row
+		local oldCards = parsed.values["moments.row.version"] == nil
+		local version = type(row) == "table" and row.version ~= nil and 0 or nil
 		for _, field in ipairs(ShareFields()) do
 			local holder = Holder(profile, field.path, true)
 			local value = parsed.values[field.name]
 			if value == nil then value = CopyValue(field.default) end
-			if not own and SHARE_KEEP_MINE[field.name] then
+			if not own and oldCards and field.name == "moments.row.version" then
+				holder[field.key] = version
+			elseif not own and (oldCards and field.name:find("^moments%.row%.") or not oldCards and field.oldCards) then
+				-- Nothing the string could know of.
+			elseif not own and SHARE_KEEP_MINE[field.name] then
 				if value == true and holder[field.key] ~= true then kept[SHARE_KEEP_MINE[field.name]] = true end
 			elseif not own and automatic and field.name:find("^beast%.companion") then
 				-- Preserve the selected gestures and their frequency too.
@@ -1970,8 +2015,8 @@ do
 			if next(services) == nil then profile.services = nil end
 		end
 		-- A size of 100 sent on purpose: a profile that never moved the slider is
-		-- otherwise given the combat prompt's own start (Combat's Init.lua).
-		if not own and parsed.values["moments.cardSize"] ~= nil and type(profile.moments) == "table" then
+		-- otherwise given the cards' own start (Combat's Row.lua).
+		if not own and oldCards and parsed.values["moments.cardSize"] ~= nil and type(profile.moments) == "table" then
 			profile.moments.combatPromptSizeSet = true
 		end
 		-- A string from before a battleground had a section of its own, with

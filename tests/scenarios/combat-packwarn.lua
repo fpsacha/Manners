@@ -1,5 +1,5 @@
 -- The Pack warning, a combat card for a hunter (off): lit in a fight only while
--- the player's OWN Aspect of the Pack is on, pulsing strong with a sound once,
+-- the player's OWN Aspect of the Pack is on, with a sound once,
 -- and one click casts a fighting aspect, which replaces the Pack. Built on
 -- combat-ownbuff.lua's run/pull/release harness. Routes (Sense.packup): a plain
 -- read on a client that shows auras (Classic Era), and on Forever the read made
@@ -293,13 +293,12 @@ do
 end
 
 do
-	local scenario = "combat-packwarn: the card pulses strong and sounds once whatever the alert setting"
+	local scenario = "combat-packwarn: the card sounds once whatever the sound setting"
 	run(scenario, "vanilla", nil, function(ns, ctx)
-		ns.db.profile.moments.alert, ns.db.profile.moments.alertSound = "none", false
+		ns.db.profile.moments.alertSound = false
 		ctx.worn[PACK] = pack(7, Mock.now + 600, "player")
 		pull(ns)
 		if ctx.state() ~= "lit" then fail(scenario, "not lit with the Pack up") return end
-		if ctx.slot.pulseLevel ~= "strong" then fail(scenario, "the card pulses " .. tostring(ctx.slot.pulseLevel)) end
 		if ctx.sounds ~= 1 then fail(scenario, "the alert sounded " .. ctx.sounds .. " times, not once") end
 		ctx.unit({})
 		settle()

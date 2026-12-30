@@ -17,8 +17,8 @@ mutate(MOMENTS,
        "third-moments: a card only the game may show rings at the pull",
        expect=N + "a card only the game may show rings nothing at the pull", script=S)
 mutate(MOMENTS,
-       "\tif ring and Sense.fighting and",
-       "\tif ring and ring == best and Sense.fighting and",
+       "\tif not ring then return end\n",
+       "\tif ring ~= best then return end\n",
        "third-moments: only the topmost card may ring",
        expect=N + "a need plainly seen rings once, under a card only the game may show", script=S)
 mutate(MOMENTS,
@@ -45,8 +45,8 @@ mutate("Modules/Achievements/Banner.lua",
 
 # ------------------------------------------------ Slow Fall and the row's order
 mutate(MOMENTS,
-       "\t\t\tand (slot.row.peace == true or Sense.fighting) then",
-       "\t\t\tand Sense.fighting then",
+       " and (slot.row.peace == true or Sense.fighting)\n",
+       " and Sense.fighting\n",
        "third-moments: Slow Fall is not drawn out of a fight, and its cover takes the clicks",
        expect=N + "Slow Fall shows while you fall out of a fight, and takes the click", script=S)
 ROW = N + "a ward and Slow Fall come before the reminder of your own buff"
@@ -64,8 +64,8 @@ mutate(MOMENTS,
 # ------------------------------------------------ what a card says
 SAYS = N + "each of the mage's cards says what it saw"
 mutate(CARD,
-       "\treturn Pair(ByNeed(slot))\n",
-       "\treturn Pair(L[\"combat need detected\"])\n",
+       "\treturn ByNeed(slot)\nend\n",
+       "\treturn L[\"combat need detected\"]\nend\n",
        "third-moments: a row written by hand says only that a need was detected",
        expect=SAYS, script=S)
 mutate(CARD,
@@ -89,7 +89,7 @@ mutate(CARD,
        "third-moments: Ice Block says only that a need was detected",
        expect=N + "no card of any class says only that a need was detected", script=S)
 mutate(MOMENTS,
-       "\ttip:AddLine(Card.Reason(slot, \"lit\"), 0.75, 0.75, 0.75, true)\n",
+       "\ttip:AddLine(Card.Reason(slot), 0.75, 0.75, 0.75, true)\n",
        "\ttip:AddLine(Why(slot), 0.75, 0.75, 0.75, true)\n",
        "third-moments: a lit card's tooltip lists the log's own checks, in English",
        expect=N + "a lit card's tooltip says the reason on the card, not the log's words", script=S)
@@ -335,8 +335,8 @@ for line, what in ((
         "\t[\"combat-self_resource-feint\"] = \"combat-self_defense-feint\",\n", "Feint")):
     mutate(INIT, line, "", "third-moments: %s loses its switch as it moves" % what, expect=MOVES, script=S)
 mutate(INIT,
-       "{ \"healthBy\", \"places\", \"attach\", \"sizes\" }",
-       "{ \"healthBy\", \"places\", \"sizes\" }",
+       "{ \"healthBy\", \"manaBy\", \"places\", \"attach\", \"sizes\" }",
+       "{ \"healthBy\", \"manaBy\", \"places\", \"sizes\" }",
        "third-moments: a card beside the prompt comes loose as its action moves",
        expect=MOVES, script=S)
 mutate(ACTIONS,

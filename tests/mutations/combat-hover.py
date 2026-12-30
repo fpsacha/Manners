@@ -8,7 +8,7 @@ KEY = "cleansweep: unused cure bindings leave the pending press alone"
 
 mutate(CARD, '\t\tif was ~= "dark" then OnLeave(slot) end\n', "",
        "combat-hover: a vanished card leaves its hover behind", expect=HOVER, script=S)
-mutate(CARD, "\t\t\t\tOnLeave(slot)\n\t\t\t\tGlowOn(slot, false)", "\t\t\t\tGlowOn(slot, false)",
+mutate(CARD, "\t\t\t\tslot.cover:Hide()\n\t\t\t\tOnLeave(slot)\n", "\t\t\t\tslot.cover:Hide()\n",
        "combat-hover: the card keeps its tooltip during a settings refresh",
        expect="sensesweep: settings can hide the card before the release event", script=S)
 mutate(CARD, 'if mouse ~= "LeftButton" or not slot.armedMacro then', 'if mouse ~= "LeftButton" then',

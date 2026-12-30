@@ -91,8 +91,8 @@ mutate("Prompt/Move.lua",
        "prompt-move: unlocking the prompt brings no cards into the move",
        expect=ONE, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\tif moving and PromptMove.Finish then\n",
-       "\t\tif false then\n",
+       "\tif Moments.Moving() then\n\t\tPromptMove.Finish()\n",
+       "\tif Moments.Moving() then\n",
        "prompt-move: ending Move the cards leaves the prompt unlocked",
        expect=ONE, script=S)
 mutate(M,

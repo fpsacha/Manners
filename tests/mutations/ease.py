@@ -239,8 +239,8 @@ mutate("Commands.lua",
        script="runscenarios.py")
 
 mutate("Commands.lua",
-       "\t\tif not own and SHARE_KEEP_MINE[field.name] then\n",
-       "\t\tif false then\n",
+       "\t\t\telseif not own and SHARE_KEEP_MINE[field.name] then\n",
+       "\t\t\telseif false then\n",
        "an import that switches speech on",
        expect="switched on speaking to other players",
        script="runscenarios.py")

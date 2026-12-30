@@ -56,7 +56,7 @@ end
 
 do
 	local scenario = "hunt41-life: the combat prompt's sliders are held to their ends"
-	local OFF = { cardSize = { -50, 75, 200 }, health = { 1e9, 5, 90 }, mana = { 1e9, 5, 90 }, perLine = { -3, 0, 16 } }
+	local OFF = { health = { 1e9, 5, 90 }, mana = { 1e9, 5, 90 } }
 	repaired(scenario, function(profile)
 		for key, case in pairs(OFF) do profile.moments[key] = case[1] end
 	end, function(profile)

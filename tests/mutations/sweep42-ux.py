@@ -112,13 +112,6 @@ mutate(LAYOUT,
        expect=N + "what a module does finds its switch", script=S)
 
 # 21. The cards' gallery speaks of the prompt.
-mutate("Options/Window/WidgetsTheme.lua",
-       "\tif row.item and type(trials) == \"table\" and trials[row.item.path] ~= nil then\n"
-       "\t\treturn L[\"Point at a look to try it on the cards; click to keep it.\"]\n",
-       "\tif false then\n"
-       "\t\treturn L[\"Point at a look to try it on the cards; click to keep it.\"]\n",
-       "sweep42-ux: the cards' gallery says its looks go on the prompt",
-       expect=N + "the cards' gallery says its looks go on the cards", script=S)
 
 mutate('Options/Window/Layout.lua',
        ('\t\t\tif p.silentChat ~= true or not (p.sources.group and p.groupBuffs.use) then return nil end\n'),

@@ -281,52 +281,26 @@ local NATIVE = {
 -- `category` wins; one with none takes it from CATEGORY here, so a look of
 -- its own Lua needs no line for it. tests/scenarios/painted.lua holds every
 -- look to exactly one.
--- "icon" holds the combat card's own looks (Looks.COMBAT_ONLY): shown on the combat
--- prompt's gallery only, never on the Manners prompt's.
-Looks.CATEGORIES = { "icon", "minimal", "classic", "themed", "class" }
-Looks.CATEGORY_TITLE = { minimal = L["Minimal"], classic = L["Classic"], themed = L["Themed"], class = L["Class"],
-	icon = L["Icons"] }
+Looks.CATEGORIES = { "minimal", "classic", "themed", "class" }
+Looks.CATEGORY_TITLE = { minimal = L["Minimal"], classic = L["Classic"], themed = L["Themed"], class = L["Class"] }
 local SHELVES = {
 	minimal = { "minimal", "ghost", "hairline", "pill", "slate", "outline", "luxe" },
 	classic = { "glass", "framed", "playerframe", "toast", "arcane" },
 	themed = { "ribbon", "letter", "warchief", "gearworks" },
 	class = { "frost", "archmage", "firemage", "fel", "wild", "lightbringer", "stormcaller", "ebon", "leather",
 		"forge", "priest", "rogue", "monk", "demonhunter", "evoker" },
-	icon = { "neon", "halo", "onyx", "steel", "gilded", "sunburst", "iron", "bone", "frostbite", "crystal",
-		"dragon", "thornwood", "runestone", "clockwork", "flamering", "felfire", "arcanecircle", "lightning" },
 }
--- THE ICON LOOKS, of the combat card alone, not a buff prompt's: the spell's icon in a
--- painted frame, square or round (Modules/Combat/MomentsCard.lua, SQUARE; their measures
--- are Looks/IconFrames.lua's). None is an entry of Looks.list, so the Manners prompt can
--- never wear one; the combat prompt's gallery lists them (Looks.Choices(true)).
+-- THE ICON FRAMES the fight cards may wear (Modules/Combat/MomentsCard.lua, SQUARE; their
+-- measures are Looks/IconFrames.lua's), and the name of each. None is an entry of
+-- Looks.list: the Manners prompt never wears one.
 Looks.COMBAT_ONLY = {
-	neon = { name = L["Neon -- a square in a glowing red frame, like an alarm light"], title = L["Neon"],
-		description = L["a square in a glowing red frame, like an alarm light"] },
-	halo = { name = L["Halo -- a square in a thin gold frame that breathes softly"], title = L["Halo"],
-		description = L["a square in a thin gold frame that breathes softly"] },
+	neon = L["Neon"], halo = L["Halo"], onyx = L["Onyx"], steel = L["Steel"], gilded = L["Gilded"],
+	sunburst = L["Sunburst"], iron = L["Iron"], bone = L["Bone"], frostbite = L["Frostbite"], crystal = L["Crystal"],
+	dragon = L["Dragon"], thornwood = L["Thornwood"], runestone = L["Runestone"], clockwork = L["Clockwork"],
+	flamering = L["Ring of fire"], felfire = L["Fel fire"], arcanecircle = L["Arcane circle"], lightning = L["Lightning"],
 }
-for key, words in pairs({
-	onyx = { L["Onyx"], L["a slim square of polished black stone"] },
-	steel = { L["Steel"], L["a slim round ring of brushed steel"] },
-	gilded = { L["Gilded"], L["a square of heavy gold with a ruby, Stormwind's finest"] },
-	sunburst = { L["Sunburst"], L["a round golden sun, fit for a paladin"] },
-	iron = { L["Iron"], L["a square of riveted iron with spikes, from Orgrimmar"] },
-	bone = { L["Bone"], L["a square of lashed bones with a small skull"] },
-	frostbite = { L["Frostbite"], L["a square of jagged ice from Icecrown"] },
-	crystal = { L["Crystal"], L["a square with violet crystals, from Dalaran"] },
-	dragon = { L["Dragon"], L["a bronze dragon curled round your spell"] },
-	thornwood = { L["Thornwood"], L["a round wreath of living branches"] },
-	runestone = { L["Runestone"], L["a round standing stone with glowing runes"] },
-	clockwork = { L["Clockwork"], L["a round brass gear that turns while it is lit"] },
-	flamering = { L["Ring of fire"], L["a round ring of fire that turns while it is lit"] },
-	felfire = { L["Fel fire"], L["a round ring of green fire that turns while it is lit"] },
-	arcanecircle = { L["Arcane circle"], L["a round circle of violet runes that turns while it is lit"] },
-	lightning = { L["Lightning"], L["a square of crackling lightning"] },
-}) do
-	Looks.COMBAT_ONLY[key] = { name = words[1] .. " -- " .. words[2], title = words[1], description = words[2] }
-end
--- An icon look's picture, whether it is light (ADD blended), and where the icon sits in
--- it with its shape: for the gallery's cards.
+-- An icon frame's picture, whether it is light (ADD blended), and where the icon sits in
+-- it with its shape.
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 function Looks.IconPicture(key)
 	local frame = Looks.ICON_FRAMES and Looks.ICON_FRAMES[key]
@@ -779,21 +753,14 @@ end
 
 -- Every look for the dropdown, one flat list, sorted by category and then
 -- within it (the picker's shelves, then `order`), each by its label.
-function Looks.Choices(withCombat)
+function Looks.Choices()
 	local values, sorting = {}, {}
 	for key, look in pairs(Looks.list) do
 		values[key] = look.name
 		sorting[#sorting + 1] = key
 	end
-	-- The combat prompt's gallery also holds the looks of the combat card alone.
-	if withCombat then
-		for key, look in pairs(Looks.COMBAT_ONLY) do
-			values[key] = look.name
-			sorting[#sorting + 1] = key
-		end
-	end
 	local function Order(key)
-		local look = Looks.list[key] or Looks.COMBAT_ONLY[key]
+		local look = Looks.list[key]
 		return look and look.order or 50
 	end
 	table.sort(sorting, function(a, b)
@@ -825,7 +792,7 @@ end
 -- The card a look has in the options window's picker: its name and its one
 -- line, from the look's own fields or else from its label.
 function Looks.Card(key)
-	local look = Looks.list[key] or Looks.COMBAT_ONLY[key]
+	local look = Looks.list[key]
 	if not look then return tostring(key), "" end
 	local title, line = SplitLabel(look.name)
 	return look.title or title, look.description or line

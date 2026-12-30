@@ -1320,9 +1320,7 @@ all four, what `kit.RingArt` is told).
 | `make_gearworks_textures.py` | `Textures/Gearworks/`, 31 files: the brass housing and its enamel plate, the gauge, its needle and dial, three cogs, steam, the round mask (`Gearworks_Mask`) | numpy, Pillow | |
 | `make_ebon_textures.py` | `Textures/Ebon/`, 32 files: the runeblade, the guard and its skull, the eight-sided mask (`Ebon_Mask`), three runes, soulfire and vapour for `Flow` | numpy, Pillow, scipy (`figures.py`) | |
 
-After any of them: `python tools/make_card_cutouts.py` (the combat prompt's transparent
-card), then `python tools/make_look_previews.py` (the picker's card, whose check reads the
-other's files too), and `python tools/audit_look_contrast.py --looks <key>`.
+After any of them: `python tools/make_look_previews.py` (the picker's card), and `python tools/audit_look_contrast.py --looks <key>`.
 
 ## make_painted_sheets.py
 
@@ -1357,8 +1355,8 @@ current. A new frame: a line in `prompts.py`, one in `FRAMES`, its name and line
 
 ## render_cards.py
 
-The combat cards drawn from the addon's own code, a sheet of looks:
-`python tools/render_cards.py OUT.png --looks dragon,frost --set neonText=true,wordsSide=below`.
+The row of fight cards drawn from the addon's own code, a sheet of frames:
+`python tools/render_cards.py OUT.png --frames plain,dragon --set "cards=10;lit=1,3;pressed=3;place=left"`.
 `--at 0.05,0.4` is a film strip, `--addon` draws another tree's. `render_cards.lua` lights them.
 
 ## make_neon_card.py
@@ -1575,12 +1573,7 @@ python tools/make_look_previews.py --out DIR    # the same files, into DIR
 python tools/make_look_previews.py --check      # current? exit 1 and say what is not
 ```
 
-The pictures are framed on the gallery's slate backdrop. The combat prompt
-(Manners: Combat) stands over the world, so it wears `Textures/Cards/Card_<key>[_earlier].tga`
-instead: the same picture, same size and layout, made by
-`python tools/make_card_cutouts.py` (`--check`: draws them again and says which are old; `check.py --release` runs it), which draws
-each look over flat black and flat white (`render_prompt.py`'s `black` and `white`
-backdrops) and works out each pixel's alpha and colour from the two.
+The pictures are framed on the gallery's slate backdrop.
 
 Each picture holds a tile where the look draws the spell icon (the renderer has no game
 art), and the card lays the real icon over it, drawn live by the client: no spell art is

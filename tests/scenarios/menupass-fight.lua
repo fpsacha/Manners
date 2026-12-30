@@ -330,7 +330,7 @@ do
 		if ns.OptionsPage.HasPrompt() then fail(scenario, "SKIPPED -- the rogue has a prompt") end
 		ns.OpenOptions("combat")
 		for _, path in ipairs({ "appearance.momentCombat_interrupt_kick", "appearance.combatActionStatus",
-			"appearance.combatActionAlert" }) do
+			"appearance.combatActionFrame" }) do
 			if not Shown(UI, path) then fail(scenario, path .. " is not shown") end
 		end
 		for _, path in ipairs({ "appearance.hideInFight" }) do
@@ -346,6 +346,6 @@ do
 	scenario = "menupass-fight: a rogue who knows no action has the cards' place and look"
 	with(scenario, { class = "ROGUE", race = "Human", known = {} }, function(ns, UI)
 		ns.OpenOptions("combat")
-		if not Shown(UI, "appearance.combatActionAlert") then fail(scenario, "the look of the cards is hidden until one is learned") end
+		if not Shown(UI, "appearance.combatActionFrame") then fail(scenario, "the look of the cards is hidden until one is learned") end
 	end)
 end

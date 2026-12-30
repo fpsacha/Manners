@@ -182,7 +182,7 @@ press does to your target, the bar macro, the favour ledger, the minimap button 
 game's friendly nameplates.
 
 - *Offer held-back buffs again* is there while the game has refused a buff on somebody.
-- *Move* opens one move for everything you can place: the prompt, each combat card, the fight
+- *Move* opens one move for everything you can place: the prompt, your row of fight cards, the fight
   buttons and the consumables button, each with an outline and a name on a light grid. Drag one,
   nudge with the arrow keys (Shift: ten), right-click to type a place. *Save and close* locks
   everything and brings you back; Escape does the same, and asks first whether to keep the new places
@@ -307,14 +307,10 @@ one click casts it, and its tooltip says why it lit up.
   Leyline: mana below* sets the share).
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
-- The cards wear your prompt's look, or one of their own under *Look*, where a strip on top shows your
-  own cards in the look you point at: the *Icons* tab has eighteen
-  painted frames, square and round, that go round the spell's icon alone. *Show the name beside the icon* and
-  *Where the words go* write its name and the reason on the side you like, *Colour of the glow* can say what
-  kind of action it is, and *Space between the cards* sets them apart.
-- *Move* places each card where you want it; the mouse wheel over one makes that one bigger or smaller.
-- *Let my clicks through the cards*, under *Where the cards sit*: whatever is under a card stays
-  clickable, and the card only shows what to press.
+- The cards stand in one row, each always in the same place: under you, over you, at your left or right, or
+  where you *Move* it. A lit card is the spell's icon in a gold edge, with one short word that says why.
+  *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.
+- *Click casts* off: the cards only remind you, and every click goes to what is behind them.
 - A card stays dark wherever the game hides what it would need to read.
 
 **The fight buttons**, beside the prompt

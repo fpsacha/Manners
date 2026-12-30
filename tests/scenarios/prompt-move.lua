@@ -302,7 +302,7 @@ local function warrior(scenario)
 	if not (pummel and bash) then fail(scenario, "SKIPPED -- both interrupts were not learned") return nil end
 	ns.db.profile.moments["combat-interrupt-pummel"], ns.db.profile.moments["combat-interrupt-shield-bash"] = true, true
 	ns.db.profile.moments.layout = "row"
-	ns.db.profile.moments.places, ns.db.profile.moments.promptX, ns.db.profile.moments.promptY = nil, nil, nil
+	ns.db.profile.moments.places = nil
 	local prompt, p = ns.Prompt:GetButton(), ns.db.profile.prompt
 	prompt.GetCenter = function()
 		if p.point == "CENTER" and p.relPoint == "CENTER" then return 1000 + p.x, 400 + p.y end
@@ -322,20 +322,20 @@ do
 		if not (Mover.IsOpen(PM.host) and ns.Moments.Moving()) then
 			fail(scenario, "unlocking the prompt did not show the cards in the same move")
 		end
-		local h = PM.Handle()
-		if not (h:IsShown() and a.handle and a.handle:IsShown() and a.handle.moverArt:IsShown()) then
-			fail(scenario, "the prompt and a card are not both outlined")
+		local h, rowFrame = PM.Handle(), ns.Moments.Row.Frame()
+		if not (h:IsShown() and rowFrame:IsMouseEnabled() and rowFrame.moverArt:IsShown()) then
+			fail(scenario, "the prompt and the row are not both outlined")
 		end
 		-- Picking a box makes the keys and the readout act on it.
-		a.handle:GetScript("OnMouseDown")(a.handle, "LeftButton")
+		rowFrame:GetScript("OnMouseDown")(rowFrame, "LeftButton")
 		local bar = Mover.Bar(true)
 		if not ((bar.coords:GetText() or ""):find("X ", 1, true)) then fail(scenario, "no coordinates for the picked box") end
 		-- While it is dragged the readout follows it.
 		do
 			local shown = bar.coords:GetText()
-			local cursor = { 600 + a.placedAt[1], 100 + a.placedAt[2] }
+			local cursor = { 600, 100 }
 			rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
-			a.handle:GetScript("OnDragStart")(a.handle)
+			rowFrame:GetScript("OnDragStart")(rowFrame)
 			cursor[1] = cursor[1] + 60
 			Mover.Step()
 			if bar.coords:GetText() == shown then fail(scenario, "the readout stays put while the picked box is dragged") end
@@ -343,15 +343,14 @@ do
 		end
 		local reset = bar.extras and bar.extras.reset
 		if not (reset and reset:IsShown()) then fail(scenario, "no Reset all on the shared bar") end
-		if bar.extras.layout then fail(scenario, "Each where I drag it is still on the bar") end
 		bar.done:GetScript("OnClick")(bar.done)
 		if p.locked ~= true or Mover.IsOpen() or ns.Moments.Previewing() then fail(scenario, "Done left the prompt unlocked or the cards up") end
 		-- The cards' button unlocks the prompt into the same move.
-		ns.Moments.TogglePreview()
+		ns.Moments.ToggleMove()
 		if p.locked ~= false or not Mover.IsOpen(PM.host) or not h:IsShown() then
 			fail(scenario, "Move the cards did not put the buff prompt in the move")
 		end
-		ns.Moments.TogglePreview()
+		ns.Moments.ToggleMove()
 		if p.locked ~= true or ns.Moments.Previewing() or Mover.IsOpen() then fail(scenario, "ending Move the cards left the prompt unlocked") end
 	end
 	done()

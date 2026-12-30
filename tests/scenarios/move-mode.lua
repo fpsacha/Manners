@@ -1,6 +1,6 @@
 -- The one move mode (Prompt/Move.lua's PromptMove.Begin, Modules/Combat/Placement.lua,
 -- Modules/MyBuffs/Supplies.lua): every Move control opens the same mode, where the buff
--- prompt, each combat card, the break-free and cure buttons and the consumables button
+-- prompt, the row of cards, the break-free and cure buttons and the consumables button
 -- are outlined and named and each is moved alone, nothing locks on a mouse release,
 -- Done and Escape lock everything and bring the options window back on the page it was
 -- opened from, and a fight's start ends it cleanly.
@@ -34,7 +34,7 @@ local function ready(scenario, opts)
 		if not (pummel and bash) then fail(scenario, "SKIPPED -- both interrupts were not learned") return nil end
 		m[pummel.row.key], m[bash.row.key] = true, true
 	end
-	m.layout, m.places, m.promptX, m.promptY = "row", nil, nil, nil
+	m.places = nil
 	m.moveSnap, m.moveGrid = false, true
 	local prompt, p = ns.Prompt:GetButton(), ns.db.profile.prompt
 	prompt.GetCenter = function()
@@ -53,10 +53,9 @@ local function done()
 	Mock.reset()
 end
 
--- Where a card sits on the screen: the buff prompt's centre and the card's place from it.
+-- Where a card sits on the screen: its place is from the middle of it.
 local function onScreen(ns, slot)
-	local cx, cy = ns.Moments.PromptCentre()
-	return cx + slot.placedAt[1], cy + slot.placedAt[2]
+	return 1000 + slot.placedAt[1], 400 + slot.placedAt[2]
 end
 
 do
@@ -68,8 +67,7 @@ do
 		local ax, ay = onScreen(ns, a)
 		local bx, by = onScreen(ns, b)
 		local h = ns.PromptMove.Handle()
-		-- The prompt moved 120 points right (a row start just above it stays clear of it),
-		-- let go: kept, never locked.
+		-- The prompt moved 120 points right, let go: kept, never locked.
 		ns.Mover.Nudge(h, 120, 0)
 		local ax2, ay2 = onScreen(ns, a)
 		local bx2, by2 = onScreen(ns, b)
@@ -78,9 +76,9 @@ do
 		end
 		if p.x ~= -280 or p.y ~= -300 then fail(scenario, "the prompt was not moved: " .. tostring(p.x) .. ", " .. tostring(p.y)) end
 		if p.locked ~= false then fail(scenario, "moving the prompt locked it") end
-		local at = ns.Moments.Anchor().points[#ns.Moments.Anchor().points]
-		if not (at and at[2] == ns.PromptMove.Anchor()) then fail(scenario, "the cards hang on the prompt itself, not on its spot") end
-		-- During the drag itself the cards stay put too (they hang on the prompt's spot).
+		local at = ns.Moments.Row.Frame().points[1]
+		if not (at and at[2] == UIParent) then fail(scenario, "the row hangs on the prompt, not on the screen") end
+		-- During the drag itself the prompt's spot stays put, for the fight buttons on it.
 		local spot = ns.PromptMove.Anchor()
 		local before = spot.points[#spot.points]
 		local cursor = { 1000 - 280, 400 - 300 }
@@ -173,7 +171,7 @@ do
 		if (handle.face.name:GetText() or "") == "" then fail(scenario, "break free wears no name in the move") end
 		-- Dragged to 300 right and 200 up of the prompt: its own place is kept, nothing else moves.
 		local m = ns.db.profile.moments
-		local px, py = ns.Moments.PromptCentre()
+		local px, py = ns.CombatLayout.PromptCentre()
 		local cardBefore = m.places
 		handle:GetScript("OnDragStart")(handle)
 		handle.GetCenter = function() return px + 300, py + 200 end
@@ -273,7 +271,8 @@ do
 	if ns then
 		local PM, Mover = ns.PromptMove, ns.Mover
 		local m = ns.db.profile.moments
-		m.promptX, m.promptY = 120, 80
+		local row = m.row
+		row.place, row.x, row.y, row.size = "free", 120, 80, 70
 		m.places = { ["@breakfree"] = { x = 40, y = 60 } }
 		m.attach = { ["@breakfree"] = "right" }
 		PM.Begin()
@@ -283,7 +282,7 @@ do
 			fail(scenario, "Reset all did not become one undoable step")
 		end
 		PM.Discard()
-		if m.promptX ~= 120 or m.promptY ~= 80
+		if row.place ~= "free" or row.x ~= 120 or row.y ~= 80 or row.size ~= 70
 			or not (m.places and m.places["@breakfree"] and m.places["@breakfree"].x == 40)
 			or not (m.attach and m.attach["@breakfree"] == "right") then
 			fail(scenario, "closing without saving did not restore the pre-reset places")
@@ -323,7 +322,7 @@ do
 		if math.abs((cu.x - bf.x) - (button:GetWidth() + 10)) > 1.01 then
 			fail(scenario, "the cure landed off break free's side: " .. tostring(cu.x - bf.x))
 		end
-		if bf.x ~= math.floor(bf.x) or bf.y ~= math.floor(bf.y) or cu.x ~= math.floor(cu.x) or m.promptX ~= math.floor(m.promptX) then
+		if bf.x ~= math.floor(bf.x) or bf.y ~= math.floor(bf.y) or cu.x ~= math.floor(cu.x) then
 			fail(scenario, "a drop left a fraction: " .. tostring(bf.x))
 		end
 		-- A button with a place already, the prompt moved again: its frame follows the number.
@@ -347,51 +346,6 @@ do
 end
 
 do
-	local scenario = "move-mode: saved layouts stay exactly as they were on the upgrade, once"
-	local ns, a = ready(scenario)
-	if ns then
-		local m = ns.db.profile.moments
-		-- A row that kept places of an old free session: the row never read them.
-		m.layout, m.grow, m.perLine = "row", "left", 3
-		m.places = { [a.row.key] = { x = 200, y = 150 }, ["@breakfree"] = { x = 5, y = 6 } }
-		m.placesMigrated = nil
-		MannersAPI:Fire("ProfileChanged")
-		if m.places and m.places[a.row.key] then fail(scenario, "a place a row never read was put to use on the upgrade") end
-		if not (m.places and m.places["@breakfree"]) then fail(scenario, "a fight button's place was dropped") end
-		if m.grow ~= "left" or m.perLine ~= 3 then fail(scenario, "a row's own growth and cards per line changed") end
-		-- Once: a place set afterwards stays through a profile change.
-		m.places[a.row.key] = { x = 210, y = 160 }
-		MannersAPI:Fire("ProfileChanged")
-		if not (m.places and m.places[a.row.key] and m.places[a.row.key].x == 210) then fail(scenario, "the migration ran again") end
-		-- A free layout grew right, in one line, whatever the row's settings were.
-		m.layout, m.grow, m.perLine, m.placesMigrated = "free", "up", 4, nil
-		m.places = { [a.row.key] = { x = 300, y = 120 } }
-		MannersAPI:Fire("ProfileChanged")
-		if m.layout ~= "row" or (m.grow or "right") ~= "right" or (m.perLine or 0) ~= 0 then
-			fail(scenario, ("a free layout did not keep growing right in one line: %s %s %s"):format(
-				tostring(m.layout), tostring(m.grow), tostring(m.perLine)))
-		end
-		if not (m.places and m.places[a.row.key] and m.places[a.row.key].x == 300) then fail(scenario, "a free layout lost a place") end
-	end
-	done()
-end
-
-do
-	local scenario = "move-mode: Move after a setting's preview opens the mode"
-	local ns = ready(scenario)
-	if ns then
-		ns.Moments.Restyle()
-		if not ns.Moments.Previewing() or ns.Moments.Moving() then fail(scenario, "SKIPPED -- no setting preview") end
-		ns.Moments.TogglePreview()
-		if not (ns.PromptMove.Active() and ns.Moments.Moving()) then
-			fail(scenario, "Move over a setting's preview only ended the preview")
-		end
-		ns.PromptMove.Finish()
-	end
-	done()
-end
-
-do
 	local scenario = "move-mode: a lock by any road but Done leaves no page to come back to"
 	local ns = ready(scenario)
 	if ns then
@@ -402,25 +356,6 @@ do
 		ns.addon:HandleSlash("unlock")
 		ns.Mover.Bar(true).done:GetScript("OnClick")(ns.Mover.Bar(true).done)
 		if ns.OptionsOpen() then fail(scenario, "a later move reopened a page it was not begun from") end
-	end
-	done()
-end
-
-do
-	local scenario = "move-mode: a prompt drop leaves the cards on whole points"
-	local ns, a = ready(scenario, { frac = 0.4 })
-	if ns then
-		local m = ns.db.profile.moments
-		m.places = { [a.row.key] = { x = 200, y = 150 } }
-		ns.Moments:Refresh()
-		ns.PromptMove.Begin()
-		ns.Mover.Nudge(ns.PromptMove.Handle(), 100, 0)
-		local at = m.places and m.places[a.row.key]
-		if not at then fail(scenario, "the card lost its place")
-		elseif at.x ~= math.floor(at.x) or at.y ~= math.floor(at.y) then
-			fail(scenario, "the card's place is a fraction: " .. tostring(at.x))
-		end
-		ns.PromptMove.Finish()
 	end
 	done()
 end
@@ -464,7 +399,7 @@ do
 	if ns then
 		local PM, Mover = ns.PromptMove, ns.Mover
 		PM.Begin()
-		local px, py = ns.Moments.PromptCentre()
+		local px, py = ns.CombatLayout.PromptCentre()
 		for _, key in ipairs({ "@breakfree", "@cure" }) do
 			local h, button = ns.Moments.Move.FightHandle(key), buttons[key]
 			local function same(when)
@@ -520,13 +455,13 @@ do
 end
 
 do
-	local scenario = "move-mode: break free and the cure wear the card look with the spell's icon and name, only in the move"
+	local scenario = "move-mode: break free and the cure wear the cards' frame with the spell's icon and name, only in the move"
 	local ns, buttons, p = fightPair(scenario)
 	if ns then
 		local PM = ns.PromptMove
 		local m = ns.db.profile.moments
 		p.iconSize, p.scale = 30, 1
-		m.look, m.cardSize = "neon", 135
+		m.row.frame = "neon"
 		local size = ns.CombatLayout.Size(p)
 		local alpha, shown = buttons["@breakfree"]:GetAlpha(), buttons["@breakfree"]:IsShown()
 		local want = { ["@breakfree"] = { "Will of the Forsaken", ns.BreakFree.Face() }, ["@cure"] = { "Remove Lesser Curse", ns.CureFight.Face() } }
@@ -545,18 +480,14 @@ do
 			if h:GetWidth() ~= size then fail(scenario, key .. " is the card's size, not the button's: " .. tostring(h:GetWidth())) end
 			if f.name:GetWidth() ~= size + 10 then fail(scenario, key .. "'s name box is not the size and a gap wide: " .. tostring(f.name:GetWidth())) end
 		end
-		-- Another look: the picture of that look, the icon inset in it.
-		m.look = "glass"
+		-- No frame: the gold edge.
+		m.row.frame = "plain"
 		PM.Finish()
 		PM.Begin()
 		for key in pairs(want) do
 			local f = ns.Moments.Move.FightHandle(key).face
-			if not tostring(f.shot:GetTexture()):find("Card_glass", 1, true) then fail(scenario, key .. " wears no glass picture: " .. tostring(f.shot:GetTexture())) end
-			if not ((f.icon._sublevel or 0) > (f.shot._sublevel or 0) and f.icon._layer == f.shot._layer) then
-				fail(scenario, key .. "'s icon is not drawn over the look's picture")
-			end
-			local tl = f.icon.points and f.icon.points[1]
-			if not (tl and tl[1] == "TOPLEFT" and (tl[4] or 0) > 0) then fail(scenario, key .. "'s icon is not inset in the picture") end
+			if f.shot:IsShown() or not f.gold:IsShown() then fail(scenario, key .. " wears no plain gold edge") end
+			if f.icon:GetWidth() ~= size - 12 then fail(scenario, key .. "'s icon is not inside its edge: " .. tostring(f.icon:GetWidth())) end
 		end
 		PM.Finish()
 		for key in pairs(want) do
@@ -573,25 +504,26 @@ end
 
 -- [second pass]
 -- The prompt restyled under the move (a nudge, its scale in the place panel): the cards
--- stay in the move, and take the new size.
+-- stay in the move, their own size.
 do
 	local scenario = "move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move"
 	local ns, a, _, p = ready(scenario)
 	if ns then
 		local PM, Mover = ns.PromptMove, ns.Mover
 		PM.Begin()
-		if not (a.handle and a.handle:IsShown()) then fail(scenario, "SKIPPED -- the card is not in the move") done() return end
+		local frame = ns.Moments.Row.Frame()
+		if not (frame:IsMouseEnabled() and frame.moverArt:IsShown()) then fail(scenario, "SKIPPED -- the row is not in the move") done() return end
 		local before = a.placedSize[2]
 		Mover.Nudge(PM.Handle(), 10, 0)
 		ns.addon:Tick()
-		if not (ns.Moments.Moving() and a.handle:IsShown()) then fail(scenario, "a nudge of the prompt took the cards out of the move") end
+		if not (ns.Moments.Moving() and frame:IsMouseEnabled()) then fail(scenario, "a nudge of the prompt took the cards out of the move") end
 		PM.SetScale(2)
 		ns.addon:Tick()
-		if not (ns.Moments.Moving() and a.handle:IsShown() and PM.Active()) then
+		if not (ns.Moments.Moving() and frame:IsMouseEnabled() and PM.Active()) then
 			fail(scenario, "a new scale took the cards out of the move")
 		end
-		if a.placedSize[2] ~= before * 2 then
-			fail(scenario, ("the prompt at scale 2, the card is still %s high"):format(tostring(a.placedSize[2])))
+		if a.placedSize[2] ~= before then
+			fail(scenario, ("the prompt at scale 2, the card is %s high"):format(tostring(a.placedSize[2])))
 		end
 		PM.Finish()
 	end
@@ -621,7 +553,7 @@ for _, road in ipairs({ "/manners off", "the launcher", "Manners is on" }) do
 		if Mover.Keys():IsShown() then fail(scenario, "it still takes the keys") end
 		if PM.Handle():IsShown() then fail(scenario, "the prompt's outline is still up") end
 		if fight:IsShown() then fail(scenario, "break free's box is still up") end
-		if a.handle and a.handle:IsShown() then fail(scenario, "a card's box is still up") end
+		if ns.Moments.Row.Frame():IsMouseEnabled() then fail(scenario, "the row's box is still up") end
 		if p.locked ~= true then fail(scenario, "the prompt was left unlocked, to be dragged at the next switch on") end
 	end
 	done()

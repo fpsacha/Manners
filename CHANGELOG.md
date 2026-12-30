@@ -7,6 +7,13 @@
 - **A new options window.** *Home* previews your prompt and tracks what you've tried. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples.
 - Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
 
+### Fight cards
+- **Your fight cards are now one row** under you, over you, at your left or right, or anywhere you move it. Up to six on a line, two lines from seven. Yours were carried over: the same actions, limits and order.
+- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still, flashes white when you press it, and looks the same when only the game knows it is needed.
+- The eighteen painted frames are under *Frame*. *Word under card*, *Size* and *Click casts* are beside it.
+- Where only the game can tell, pointing at a card's place shows the spell a click there casts.
+- A card for low health or mana no longer flickers when you hover at its limit.
+
 ### Looks
 - **Five looks repainted.** *Warchief*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.
 
@@ -17,7 +24,7 @@
 - *Move* has a shorter bar and a *Done* button. The arrows beside *Left / right* and *Up / down* start from the number you typed. Presets match their labels.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
-- *Fight* shows a sample of your cards in the look you point at, and lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
+- *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
 - Search, *Simple view* and *Snooze* are in the title bar. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
 - Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 
@@ -92,7 +99,6 @@
 - *Below my character* and *Above the action bars* had each other's names. Nothing you placed has moved.
 - *The prompt's key* asks before it takes a key the game uses. Change or clear it before you log out or reload, and the key does again what it did.
 - The arrows beside *Left / right* and *Up / down* start from the number you typed.
-- Pointing at a look for the fight cards no longer throws them over the options window, where they flashed under the pointer. Cards shown for their place stay behind the window.
 - Every search result can be reached, and choosing one quickly no longer reopens the list.
 - On a gamepad, finding *Snooze* highlights it and waits for your press.
 - Text boxes give the keyboard back when a question opens, a fight begins, the profile changes or their setting is greyed out.

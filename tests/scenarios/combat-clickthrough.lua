@@ -1,6 +1,6 @@
 -- Let my clicks through the cards (moments.clickThrough, off;
 -- Moments.lua SetMouse, Pull, Refresh; Modules/Combat/Options.lua
--- combatActionClickThrough): off, an armed card takes the mouse in a fight; on, it
+-- combatActionClickCasts): off, an armed card takes the mouse in a fight; on, it
 -- takes none from the pull on and its cover stays down; out of a fight it takes
 -- the mouse whatever the switch says.
 --
@@ -112,14 +112,14 @@ end
 do
 	local scenario = "combat-clickthrough: the option is on the Combat page and in the reset list"
 	run(scenario, function(ns, slot)
-		local option = H.findOption(ns.optionsTable, "combatActionClickThrough")
-		if not option then fail(scenario, "no combatActionClickThrough option") return end
-		if ns.WindowUI.PageOf("appearance.combatActionClickThrough") ~= "combat" then
-			fail(scenario, "the switch is not on the Combat page: " .. tostring(ns.WindowUI.PageOf("appearance.combatActionClickThrough")))
+		local option = H.findOption(ns.optionsTable, "combatActionClickCasts")
+		if not option then fail(scenario, "no combatActionClickCasts option") return end
+		if ns.WindowUI.PageOf("appearance.combatActionClickCasts") ~= "combat" then
+			fail(scenario, "the switch is not on the Combat page: " .. tostring(ns.WindowUI.PageOf("appearance.combatActionClickCasts")))
 		end
-		if option.get() ~= false then fail(scenario, "the option reads on in a new profile") end
-		option.set({ "appearance", "combatActionClickThrough" }, true)
-		if ns.db.profile.moments.clickThrough ~= true or option.get() ~= true then
+		if option.get() ~= true then fail(scenario, "Click casts reads off in a new profile") end
+		option.set({ "appearance", "combatActionClickCasts" }, false)
+		if ns.db.profile.moments.clickThrough ~= true or option.get() ~= false then
 			fail(scenario, "the option does not write moments.clickThrough")
 		end
 		local listed = {}
@@ -129,7 +129,7 @@ do
 		local found = false
 		for _, section in ipairs(pages.combat and pages.combat.sections or {}) do
 			for _, item in ipairs(section.items or {}) do
-				if item == "appearance.combatActionClickThrough" then found = true end
+				if item == "appearance.combatActionClickCasts" then found = true end
 			end
 		end
 		if not found then fail(scenario, "the Combat page layout does not list the switch") end

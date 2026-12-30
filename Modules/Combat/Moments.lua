@@ -1,29 +1,27 @@
--- Manners -- one combat prompt. It uses the normal Manners prompt's place and
--- changes to the most urgent action the fight has made relevant.
+-- Manners -- the fight cards: a row of actions, each in its own place, each lit only while
+-- the fight has made it needed.
 -- What each waits for is data (Modules/Combat/MomentsData.lua); what is true of the
--- situation is read by Modules/Combat/MomentsSense.lua; this file is the buttons.
+-- situation is read by Modules/Combat/MomentsSense.lua; how a card looks is
+-- Modules/Combat/MomentsCard.lua and where it stands Modules/Combat/Row.lua. This file is
+-- the buttons.
 --
--- ONE PROMPT = MANY SECURE ACTION SLOTS, ONLY ONE ROUTED TO THE TOP
---
--- A lit action is the prompt in the player's own look: the look's picture,
--- the spell's icon, its name and the reason ("you are stunned") written over it, in
--- the look's own fonts and colours (Modules/Combat/MomentsCard.lua, Modules/Combat/MomentCardArt.lua).
--- A look keeps its regions on the one secure prompt, so the card is the look's
--- picture, not a live second copy of it; its motion is a pulse of that picture.
+-- ONE CARD = ONE SECURE BUTTON, WITH EVERYTHING SEEN ON PLAIN FRAMES OVER IT
 --
 --   button   an internal MannersMoment<slot>, a SecureActionButtonTemplate with the macro,
 --            shown and hidden by one state driver ("[combat] fight; peace"),
 --            never written in a fight. It has NO region of its own and its own
---            alpha is never changed. Place sizes it to the card and sets its point.
---   face     a plain frame over it, alpha 0 at rest. Lua fades it (0.2 s), or sets
---            it at once for a fast row: the plain gate, never handed a hidden value.
+--            alpha is never changed. Row.lua sizes it to the card and sets its point.
+--   face     a plain frame over it, alpha 0 at rest. Lua fades it in (0.1 s) and out
+--            (0.2 s): the plain gate, never handed a hidden value.
 --   inner    on face. THE GAME paints its alpha from a hidden value
 --            (SetAlphaFromBoolean, a curve evaluated by UnitHealthPercent): where
 --            the client hides a value from Lua in a fight the button still lights
---            from it. The card, the flare, the hover and the key are regions of
---            inner, so what shows is face x inner.
---   mark     on face above inner, Lua's own: the PREVIEW tag, which the game never
---            paints away.
+--            from it. The whole card is regions of inner, so what shows is face x inner,
+--            and a card the game lights looks like any other.
+--   peek     on face, under inner: the icon, faint, while the pointer rests on a card
+--            only the game can judge. A click there casts whether or not it is lit, so
+--            nothing is ever cast that was not shown.
+--   mark     on face above inner, Lua's own: the ring round a card just lit.
 --   cover    an unprotected, mouse-enabled frame over the button. While the
 --            button is dark it swallows the click, so a click casts only while
 --            the button is lit. A frame that is not protected can be shown and
@@ -32,15 +30,13 @@
 --            as on a lit one: the owner found the two clicks this once took (the
 --            first only opened it) read as a button that does nothing.
 --
--- Every action has a place of its own, in a row from the anchor (just above the
--- normal prompt by default), the most urgent first. A card shows only while it
--- is needed, where it sits. Nothing is stacked: the client refuses to raise a
--- protected button over another in a fight (SetFrameLevel, patch 11.1.7), so a
--- shared spot only ever clicks what was on top at the pull. A secure action,
--- point, size, level or mouse setting never changes in a fight.
+-- Every action has a place of its own for the whole fight, its spot in the player's row.
+-- Nothing is stacked: the client refuses to raise a protected button over another in a
+-- fight (SetFrameLevel, patch 11.1.7), so a shared spot only ever clicks what was on top at
+-- the pull. A secure action, point, size, level or mouse setting never changes in a fight.
 --
--- The normal prompt binding retains its normal buffing job. The combat prompt is
--- deliberately clicked, and no learned action adds a binding to Key Bindings.
+-- The buff prompt's binding keeps its own job. The cards are clicked, and no learned
+-- action adds a binding to Key Bindings.
 --
 -- WHAT LUA MAY DO IN A FIGHT: paint regions and the alpha of the unprotected
 -- children, show and hide the cover. Never Show, Hide, SetPoint, SetSize,
@@ -51,10 +47,8 @@
 local ns = assert(MannersAPI and MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L
 local Prompt = ns.Prompt
-local Mover = assert(ns.Mover, "the core's move tools load first")
 local PromptMove = assert(ns.PromptMove, "the core's move tools load first")
 local Layout = assert(ns.CombatLayout, "Layout.lua loads first")
-local R = Prompt.regions
 local Sense = ns.Sense
 local Card = ns.MomentCard
 local plain, caps = ns.plain, ns.caps
@@ -68,7 +62,12 @@ local MAX = 64
 Moments.MAX = MAX
 local STATE = "mannersmoments"
 local DRIVER = "[combat] fight; peace"
-local FADE = 0.2
+-- Coming, going, and what is still lit as the fight ends.
+local FADE_IN, FADE_OUT, FADE_END = 0.1, 0.2, 0.3
+-- A press: white this long; its word back after this, if the card is still needed.
+local PRESS_WHITE, PRESS_WORD = 0.12, 0.6
+-- Two cards lit this close together have one ring between them, and this long one sound.
+local RING_APART, SOUND_APART = 0.3, 1.5
 local FLUSH = 0.1
 local RECHECK = 0.25
 local PRESS_WINDOW = 1
@@ -102,25 +101,24 @@ for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 
 -- Made slots by number, the ones armed now, and what the last Refresh settled.
 local slots, byId = {}, {}
-local header, ev, fader, anchor
-local Priority, SELECTED_LEVEL = nil, 500
+local header, ev, fader
+local Priority
+local rangAt, soundAt
 -- The layer the move is drawn on, over every window (the drag frame is on TOOLTIP, over
--- this). A setting shown stays on the cards' own layer, behind the options window.
+-- this).
 local MOVE_STRATA = "FULLSCREEN_DIALOG"
--- The sound a newly lit combat prompt plays, when its switch is on.
+-- The sound a newly lit card plays, when its switch is on.
 local ALERT_SOUND = 888
 -- The channel of the prompt's own sound (Prompt/Prompt.lua): heard with the game's
 -- sound effects turned down or off.
 local ALERT_CHANNEL = "Master"
 local dirtyRefresh, settledEnabled, settledCaps, settledOn = true, nil, nil, {}
 local lastLearned
--- What Wanted compares: the prompt's shape (Panel.lua's styleSerial) and the card size.
-local placedSerial, placedSize
-local previewing, previewSerial = false, 0
--- The preview is the move (the settings put away for it, the bar over the
--- prompt), not a look being tried. The options window comes back when the move mode
--- ends (Prompt/Move.lua), not from here.
-local moving = false
+-- What Wanted compares: the prompt's shape (Panel.lua's styleSerial), which the row keeps
+-- clear of.
+local placedSerial
+-- The cards shown out of a fight with nothing armed: to be moved (`moving`), or tried.
+local previewing, moving = false, false
 local fightEvents, peaceEvents = {}, {}
 local controlOn, ownCastOn, moveOn, fallOn = false, false, false, false
 -- Clocks kept for a spell no armed button of its own holds (Ice Block for Cold
@@ -434,28 +432,27 @@ end
 -- the cover and what is painted
 ---------------------------------------------------------------------------
 
--- Whether the cover is up: while the button is dark, or while another card has the
--- top (a card left under it, or under the buff prompt, must not catch a click
--- round the edge). The card on top, lit or lit by the game, takes one click.
+-- Whether the cover is up: while the button is dark. A card lit, or lit by the game,
+-- takes one click.
 local function CoverWanted(slot)
-	if not slot.mouseOn then return false end
-	return slot.state == "dark" or slot.routed ~= true
+	return slot.mouseOn == true and slot.state == "dark"
 end
 Moments.CoverWanted = CoverWanted
 
--- The icon of a button, on the layer the game paints and on the dim one Lua owns.
-local function SetIcon(slot, texture)
-	Card.SetIcon(slot, texture)
-end
-
-local function FadeTo(slot, to)
+local function FadeTo(slot, to, seconds)
 	local from = slot.face:GetAlpha()
+	slot.fadeTo = to
 	if from == to then
-		slot.fading, slot.fadeTo = false, to
+		slot.fading = false
 		return
 	end
-	slot.fadeFrom, slot.fadeTo, slot.fadeAt, slot.fading = from, to, GetTime(), true
+	slot.fadeFrom, slot.fadeAt, slot.fadeFor, slot.fading = from, GetTime(), seconds, true
 	fader:Show()
+end
+
+local function Still(slot, alpha)
+	slot.face:SetAlpha(alpha)
+	slot.fading, slot.fadeTo = false, alpha
 end
 
 local function FadeTick()
@@ -463,10 +460,15 @@ local function FadeTick()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.fading then
-			local t = (now - slot.fadeAt) / FADE
+			local t = (now - slot.fadeAt) / slot.fadeFor
 			if t >= 1 then
-				slot.face:SetAlpha(slot.fadeTo)
-				slot.fading = false
+				Still(slot, slot.fadeTo)
+				-- The last of a card that was lit as the fight ended.
+				if slot.leaving then
+					slot.leaving = false
+					slot.cover:Hide()
+					if not InCombatLockdown() then slot.button:Hide() end
+				end
 			else
 				slot.face:SetAlpha(slot.fadeFrom + (slot.fadeTo - slot.fadeFrom) * t)
 				any = true
@@ -476,23 +478,19 @@ local function FadeTick()
 	if not any then fader:Hide() end
 end
 
--- A card arriving: the fast rows (Blink, Counterspell, Ice Block, Cold Snap) are on
--- the screen in the same frame, the others fade in over a fifth of a second.
+-- A card arriving, as a lit one stands whatever a press had made of it.
 local function Appear(slot)
-	if slot.row.fast then
-		slot.face:SetAlpha(1)
-		slot.fading, slot.fadeTo = false, 1
-	else
-		FadeTo(slot, 1)
-	end
+	if slot.fadeTo == 1 then return end
+	Card.Rest(slot)
+	FadeTo(slot, 1, FADE_IN)
 end
 
-local function GlowOn(slot, on)
-	Card.Pulse(slot, on)
+local function Vanish(slot)
+	if slot.fadeTo ~= 0 then FadeTo(slot, 0, FADE_OUT) end
 end
 
 local function OnLeave(slot)
-	slot.hover:Hide()
+	slot.peek:Hide()
 	if slot.tipShown then
 		slot.tipShown = false
 		Layout.HideTip(slot.button)
@@ -504,28 +502,20 @@ end
 -- made; to game the client's paint comes first and the state only after it
 -- returned, so a throw leaves the previous, consistent state.
 local function Apply(slot, state)
-	local now = GetTime()
 	local was = slot.state
 	if state == "dark" then
 		if was ~= "dark" then OnLeave(slot) end
 		slot.state = "dark"
-		slot.cover:SetShown(CoverWanted(slot, now))
-		GlowOn(slot, false)
-		if was == "game" then
-			-- Lua does not know whether anything was visible: nothing may linger.
-			slot.face:SetAlpha(0)
-			slot.fading, slot.fadeTo = false, 0
-		elseif was == "lit" then
-			FadeTo(slot, 0)
-		end
+		slot.cover:SetShown(CoverWanted(slot))
+		Vanish(slot)
 		return
 	end
 	if state == "lit" then
 		slot.inner:SetAlpha(1)
 		slot.state = "lit"
+		slot.peek:Hide()
 		Appear(slot)
-		GlowOn(slot, true)
-		slot.cover:SetShown(CoverWanted(slot, now))
+		slot.cover:SetShown(CoverWanted(slot))
 		return
 	end
 	local game = slot.game
@@ -538,95 +528,49 @@ local function Apply(slot, state)
 	if was == "lit" then OnLeave(slot) end
 	slot.state = "game"
 	Appear(slot)
-	GlowOn(slot, true)
-	slot.cover:SetShown(CoverWanted(slot, now))
+	slot.cover:SetShown(CoverWanted(slot))
+	-- The pointer may have been resting there all along.
+	if was ~= "game" and slot.mouseOn and slot.button:IsMouseOver() then slot.peek:Show() end
 end
 
--- Whether a card and the buff prompt share any of the screen. A rect not on the
--- screen yet counts as shared: the combat prompt sits on Manners by default.
-local function Edges(frame)
-	local l, r, t, b = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
-	local scale = frame:GetEffectiveScale()
-	if type(l) ~= "number" or type(r) ~= "number" or type(t) ~= "number" or type(b) ~= "number"
-		or type(scale) ~= "number" or r <= l or t <= b then return nil end
-	return l * scale, r * scale, t * scale, b * scale
-end
-
-local function OverPrompt(slot)
-	if not R.button then return false end
-	local al, ar, at, ab = Edges(slot.button)
-	local bl, br, bt, bb = Edges(R.button)
-	if not (al and bl) then return true end
-	return al < br and bl < ar and ab < bt and bb < at
-end
-Moments.OverPrompt = OverPrompt
-
--- The buff prompt keeps its place while it offers somebody a buff, over a card
--- only the game can see (Lua cannot tell whether it shows, and an invisible card
--- on top would take the click meant for the buff). A card Lua knows is needed in a fight still takes the top.
-local function GivesWay(slot, busy)
-	if not busy then return false end
-	if Sense.fighting and slot.state ~= "game" then return false end
-	return OverPrompt(slot)
-end
-Moments.GivesWay = GivesWay
-
--- Every action has its own place (Place): a protected button cannot be raised
--- over another in a fight (SetFrameLevel is restricted since patch 11.1.7), so
--- the needed one is never brought to the top of a shared spot. Route only shows
--- the cards that are needed, each where it sits, and raises the cover of every
--- other: art and unprotected frames, allowed in a fight. `selected` is the most
--- urgent card shown, for the check-up. The sound is for a card that has just gone
+-- Shows the cards that are needed, each where it sits, and raises the cover of every
+-- other: art and unprotected frames, allowed in a fight. `selected` is the most urgent
+-- card shown, for the check-up. The ring and the sound are for a card that has just gone
 -- plainly lit, each once while it stays so (`rang`): one only the game may show
 -- (hidden health, from the pull on) may be nothing on the screen, and the card
 -- left when a more urgent one goes is no new need.
 local function Route()
 	if previewing then return end
 	local best, ring
-	local busy = Prompt ~= nil and type(Prompt.Showing) == "function" and Prompt:Showing() ~= nil
-	local yielded = false
-	local show = {}
-	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.armed and slot.state ~= "dark"
-			and (slot.row.peace == true or Sense.fighting) then
-			if GivesWay(slot, busy) then
-				yielded = true
-			else
-				show[slot] = true
-				if not best or Priority(slot) < Priority(best)
-					or (Priority(slot) == Priority(best) and slot.n < best.n) then
-					best = slot
-				end
-				if slot.state == "lit" and slot.rang ~= true and (not ring or Priority(slot) < Priority(ring)) then
-					ring = slot
-				end
-			end
-		end
-	end
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.button then
-			local shown = show[slot] == true
-			slot.routed = shown
-			slot.cover:SetShown(CoverWanted(slot))
-			slot.rang = shown and slot.state == "lit"
+			local shown = slot.armed == true and slot.state ~= "dark" and (slot.row.peace == true or Sense.fighting)
+			slot.cover:SetShown(CoverWanted(slot) or slot.leaving == true)
 			if shown then
-				slot.face:SetAlpha(1)
-				slot.fading = false
-				Card.ShowReason(slot, slot.state)
-				GlowOn(slot, true)
+				if not best or Priority(slot) < Priority(best) then best = slot end
+				if slot.state == "lit" and slot.rang ~= true and (not ring or Priority(slot) < Priority(ring)) then
+					ring = slot
+				end
+				Card.Write(slot)
+				Appear(slot)
 			else
-				slot.face:SetAlpha(0)
-				slot.fading = false
-				GlowOn(slot, false)
+				Vanish(slot)
 			end
+			slot.rang = shown and slot.state == "lit"
 		end
 	end
-	Moments.selected, Moments.yielded = best, yielded
+	Moments.selected = best
+	if not ring then return end
+	local now = GetTime()
+	if not rangAt or now - rangAt > RING_APART then
+		rangAt = now
+		Card.Ring(ring)
+	end
 	local m = Profile() and Profile().moments
-	if ring and Sense.fighting and type(_G.PlaySound) == "function" and type(m) == "table"
-		and (m.alertSound == true or ring.row.alert == "strong") then
+	if Sense.fighting and type(_G.PlaySound) == "function" and type(m) == "table"
+		and (m.alertSound == true or ring.row.alert == "strong") and (not soundAt or now - soundAt >= SOUND_APART) then
+		soundAt = now
 		ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND, ALERT_CHANNEL)
 	end
 end
@@ -638,11 +582,7 @@ local function CoverDown(slot, mouse)
 	-- or a click on the world.
 	if mouse ~= "LeftButton" then return end
 	slot.tally.cover = slot.tally.cover + 1
-	if slot.state == "dark" then
-		Trail(slot, "the cover took a click (dark: " .. tostring(slot.why or "no need") .. ")")
-	else
-		Trail(slot, "the cover took a click (another card or the buff prompt has the top)")
-	end
+	Trail(slot, "the cover took a click (dark: " .. tostring(slot.why or "no need") .. ")")
 end
 
 ---------------------------------------------------------------------------
@@ -706,8 +646,8 @@ local function Judge(slot, now)
 	-- stay true to the facts under them (Blink's kind of loss of control and a ward's
 	-- route are read again each time, so a root that becomes a stun is said so), and
 	-- only the text of a font string is written, when the words have changed
-	-- (ShowReason), which a fight allows.
-	if state ~= "dark" then Card.ShowReason(slot, state) end
+	-- (Card.Write), which a fight allows.
+	if state ~= "dark" then Card.Write(slot) end
 	if state == was then return end
 	if state == "lit" then
 		slot.tally.lit = slot.tally.lit + 1
@@ -835,6 +775,12 @@ local function PreClick(slot, mouse)
 		local serial = slot.pressSerial
 		local timer = _G.C_Timer
 		if type(timer) == "table" and type(timer.After) == "function" then
+			-- Seen at once, on a card only the game lights too: the flash is on inner.
+			Card.Press(slot)
+			timer.After(PRESS_WHITE, function() Card.Pressed(slot) end)
+			timer.After(PRESS_WORD, function()
+				if slot.pressSerial == serial then Card.Rest(slot) end
+			end)
 			timer.After(SILENT_SECONDS + castTime, function()
 				if slot.pressSerial == serial and not slot.went then
 					tally.silent = tally.silent + 1
@@ -847,9 +793,8 @@ end
 
 local function OnEnter(slot, self)
 	if slot.state == "dark" then return end
-	-- Not over a frame that is turning (Clockwork, lit): the copy would stand still on it.
-	if not (slot.spin and slot.spin:IsPlaying()) then slot.hover:Show() end
-	if slot.state ~= "lit" then return end
+	-- Lit or not, only the game knows: what a click casts, under the card.
+	if slot.state == "game" then slot.peek:Show() end
 	local tip = _G.GameTooltip
 	if not tip then return end
 	tip:SetOwner(self, "ANCHOR_TOP")
@@ -868,7 +813,7 @@ local function OnEnter(slot, self)
 		tip:AddLine(tostring(slot.name), 1, 1, 1)
 	end
 	-- The card's own reason, in the player's language (Why is the log's English).
-	tip:AddLine(Card.Reason(slot, "lit"), 0.75, 0.75, 0.75, true)
+	tip:AddLine(Card.Reason(slot), 0.75, 0.75, 0.75, true)
 	tip:AddLine(L["Click the card to cast it."], 0.75, 0.75, 0.75, true)
 	local key = slot.row.key
 	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
@@ -921,7 +866,7 @@ local function Create(n)
 	inner:SetAllPoints(face)
 	inner:SetFrameLevel(level + 3)
 	inner:SetAlpha(1)
-	-- On a frame of Lua's own above inner, not on inner, which the game may paint away.
+	-- A frame of Lua's own above inner, which the game may paint away.
 	local mark = CreateFrame("Frame", nil, face)
 	mark:SetAllPoints(face)
 	mark:SetFrameLevel(level + 4)
@@ -941,15 +886,7 @@ local function Create(n)
 	button:SetScript("OnLeave", function() OnLeave(slot) end)
 	button:Hide()
 	slot.button, slot.face, slot.inner, slot.mark, slot.cover = button, face, inner, mark, cover
-	-- The buff prompt coming and going out of a fight decides whether a card gives
-	-- way to it (Route); a hook on its scripts, so the prompt's code is untouched.
-	if not Moments.promptHooked and R.button and type(R.button.HookScript) == "function" then
-		Moments.promptHooked = true
-		local function Again() ns.Guard("combat prompt beside the buff prompt", Route) end
-		R.button:HookScript("OnShow", Again)
-		R.button:HookScript("OnHide", Again)
-	end
-	-- The card's regions (the picture, the icon, the lines, the flare, the ring) are on
+	-- The card's regions (the edge, the icon, the word, the ring) are on
 	-- these frames, made out of a fight here.
 	Card.Build(slot)
 	slots[n] = slot
@@ -1064,7 +1001,6 @@ end
 
 local function ReadKey(slot)
 	slot.keyLabel = nil
-	slot.keyText:SetText("")
 end
 
 -- A button takes a click only when no key is bound (then a click is the only way
@@ -1072,7 +1008,7 @@ end
 -- client refuses EnableMouse on a protected frame under the lockdown.
 local function SetMouse(slot, fight)
 	if InCombatLockdown() then return end
-	-- Let clicks through (moments.clickThrough, off): a card is a light to read,
+	-- Click casts off (moments.clickThrough): a card is a light to read,
 	-- never a button, so nothing of it catches a click meant for the world. The
 	-- client allows no change to that in a fight: a card cannot take clicks
 	-- while lit and none while dark.
@@ -1082,29 +1018,7 @@ local function SetMouse(slot, fight)
 	slot.mouseOn = on
 end
 
-local Place, JustClear, Hitter
-local ROW_GAP = 6
-
--- A slot's button and the frames on it, at `level`: out of a fight only.
-local function Levels(slot, level)
-	if InCombatLockdown() then return end
-	if slot.button:GetFrameLevel() == level and slot.routeLevel == level then return end
-	slot.button:SetFrameLevel(level)
-	slot.face:SetFrameLevel(level + 1)
-	slot.inner:SetFrameLevel(level + 3)
-	slot.mark:SetFrameLevel(level + 4)
-	slot.cover:SetFrameLevel(level + 10)
-	slot.routeLevel = level
-end
-
--- Where the combat prompt sits by default: just above the buff prompt, so the
--- two never share a spot (each takes its own clicks).
--- By the prompt's height as drawn (Around: a scale of its own counts), or the row's
--- own place would be one that Fit refuses for sitting on the prompt.
-local function DefaultY(h)
-	local _, half = Moments.Around()
-	return math.floor((half or 22) + h / 2 + ROW_GAP + 0.5)
-end
+local Place
 
 Priority = function(slot)
 	local row, needs = slot.row, slot.needs or {}
@@ -1125,759 +1039,31 @@ Priority = function(slot)
 	if category == "self_buff" then return 7 end
 	return 50
 end
+Moments.Priority = Priority
 
--- The space between two cards of the row, the player's.
-local function Gap()
-	local db = Profile()
-	local gap = db and type(db.moments) == "table" and tonumber(db.moments.gap) or ROW_GAP
-	return math.max(0, math.min(60, math.floor(gap + 0.5)))
-end
-
--- A card's own size beside the others' (moments.sizes, by its key; the move mode's wheel
--- and slider): 1 is the size the options give them all.
-local SIZE_MIN, SIZE_MAX = 0.5, 2
-Moments.SIZE_MIN, Moments.SIZE_MAX = SIZE_MIN, SIZE_MAX
--- The smallest a card is drawn: under it a bar's width stopped at 120 while its height went
--- on down, squeezing the picture. So the size itself stops there, the shape kept.
-local MIN_W, MIN_H = 120, 24
-
--- The look the cards wear for their shape: one under the pointer in the gallery counts.
-local function Wears()
-	local db = Profile()
-	return Moments.tried or (type(db) == "table" and type(db.moments) == "table" and db.moments.look or nil)
-end
-
--- The smallest size (of the prompt's own, 1) a card keeps its shape at: an icon look is
--- measured from its height alone.
-local function Least(p)
-	local least = MIN_H / math.max(1, tonumber(p.height) or 44)
-	if not Card.IsSquare(Wears()) then least = math.max(least, MIN_W / math.max(1, tonumber(p.width) or 220)) end
-	return least
-end
-
--- The smallest size of its own a card can have: 50%, or where it stops shrinking (the
--- options' size counted), in the wheel's steps of 5%. Never over 100%.
-function Moments.SizeFloor()
-	local db = Profile()
-	local p = db and db.prompt
-	if type(p) ~= "table" then return SIZE_MIN end
-	local percent = type(db.moments) == "table" and tonumber(db.moments.cardSize) or 150
-	local all = percent / 100 * (tonumber(p.scale) or 1)
-	if all <= 0 then return SIZE_MIN end
-	local floor = math.ceil(Least(p) / all * 20 - 0.0001) / 20
-	return math.max(SIZE_MIN, math.min(1, floor))
-end
-
-function Moments.SizeOf(key)
-	local db = Profile()
-	local sizes = db and type(db.moments) == "table" and db.moments.sizes
-	local own = type(sizes) == "table" and tonumber(sizes[key]) or 1
-	return math.max(Moments.SizeFloor(), math.min(SIZE_MAX, own))
-end
-
--- A card is the normal prompt's size at 100%, each in its own place (Place). `key`: that
--- card's, with its own size counted.
-function Moments.CardSize(p, key)
-	local db = Profile()
-	local percent = db and type(db.moments) == "table" and tonumber(db.moments.cardSize) or 150
-	if key ~= nil then percent = percent * Moments.SizeOf(key) end
-	local scale = tonumber(p.scale) or 1
-	-- Never under the smallest, and both sides stop together: the shape is the prompt's.
-	local all = math.max(Least(p), percent / 100 * scale)
-	local w = math.max(MIN_W, math.floor((tonumber(p.width) or 220) * all + 0.5))
-	local h = math.max(MIN_H, math.floor((tonumber(p.height) or 44) * all + 0.5))
-	-- An icon look's card is measured from that height (Card.Shape: the frame, and the words
-	-- beside it). A look tried in the gallery counts: one under the pointer is shown square.
-	local wears = Wears()
-	if Card.IsSquare(wears) then
-		local iw, ih = Card.IconSize(wears, h)
-		return iw, ih, scale
-	end
-	return w, h, scale
-end
-
--- The buff prompt's centre in UIParent's units, the cards' own: a prompt with a
--- scale of its own answers GetCenter in its scaled units, so a place worked out
--- from it unconverted would land away from where it was dropped.
-local function PromptCentre()
-	local b = R.button
-	if not b then return nil end
-	local x, y = b:GetCenter()
-	if type(x) ~= "number" or type(y) ~= "number" then return nil end
-	local k, s, us = 1, b:GetEffectiveScale(), UIParent:GetEffectiveScale()
-	if type(s) == "number" and type(us) == "number" and s > 0 and us > 0 then k = s / us end
-	return x * k, y * k
-end
-Moments.PromptCentre = PromptCentre
-
-local function Round(v) return math.floor(v + 0.5) end
-
--- The buff prompt was moved by dx, dy (right and up): the cards keep their places on
--- the screen, so every place kept from its centre gives that much back, and the row's
--- start, never moved, becomes a place of its own. Out of a fight only.
-function Moments.Pin(dx, dy)
-	local db = Profile()
-	local m = db and db.moments
-	if InCombatLockdown() or type(m) ~= "table" then return end
-	local _, H = Moments.CardSize(db.prompt)
-	-- A row attached to the buff prompt moves with it (its start is read from the side).
-	if not Layout.AttachGet("@row") then
-		m.promptX = Round((tonumber(m.promptX) or 0) - dx)
-		-- A row never moved starts where Place last put it: above the prompt by the row's
-		-- cell, which is the biggest card's height, not the options' size alone.
-		local at = Moments.rowAt
-		m.promptY = Round((tonumber(m.promptY) or at and tonumber(at[2]) or DefaultY(H)) - dy)
-	end
-	for _, at in pairs(type(m.places) == "table" and m.places or {}) do
-		if type(at) == "table" and tonumber(at.x) and tonumber(at.y) then
-			at.x, at.y = at.x - dx, at.y - dy
-		end
-	end
-	Place(db.prompt)
-end
-
--- Where the row starts (its drag frame), from the buff prompt's centre, in whole
--- points: a drop, a nudge or a typed place. Out of a fight only.
-function Moments.SaveRowAt(x, y)
-	local db = Profile()
-	if InCombatLockdown() or not (db and type(db.moments) == "table") then return false end
-	if type(x) ~= "number" or type(y) ~= "number" then return false end
-	db.moments.promptX, db.moments.promptY = Round(x), Round(y)
-	Place(db.prompt)
-	return true
-end
-
--- The row's drag frame (In a row, All in one spot); Modules/Combat/Placement.lua
--- makes it a mover.
-local function Anchor()
-	if anchor then return anchor end
-	anchor = CreateFrame("Frame", "MannersCombatPromptAnchor", UIParent)
-	anchor:SetClampedToScreen(true)
-	anchor:SetMovable(true)
-	anchor:SetFrameStrata("TOOLTIP")
-	anchor:EnableMouse(false)
-	if Moments.Move then Moments.Move.Dress(anchor, nil) end
-	return anchor
-end
-
--- A card dragged keeps a place of its own (moments.places[key], from the buff prompt's
--- centre, in whole points); the others stay in the row. While the cards are moved each
--- wears a handle of its own; the card follows it, and the place is kept on the drop, a
--- nudge or a typed place. Out of a fight only.
-function Moments.SaveCardAt(slot, x, y)
-	local db = Profile()
-	if InCombatLockdown() or not (db and type(db.moments) == "table" and slot and slot.row) then return false end
-	if type(x) ~= "number" or type(y) ~= "number" then return false end
-	db.moments.places = type(db.moments.places) == "table" and db.moments.places or {}
-	-- Dropped on another card or on the buff prompt: put just clear of it, and that
-	-- is the place kept, said once. A level cannot change in a fight, so a card under
-	-- another could never be clicked there; the pull never moves a placed card.
-	local onto
-	x, y, onto = JustClear(slot, x, y)
-	-- Whole points, unless rounding would tip it onto a card placed in fractions before.
-	local rx, ry = Round(x), Round(y)
-	if (Hitter(slot))(rx, ry) == nil then x, y = rx, ry end
-	db.moments.places[slot.row.key] = { x = x, y = y }
-	if onto then
-		local text = L["Moved just clear of %s: a card under another can't be clicked in a fight."]:format(onto)
-		ns.Trail("fight", "moment " .. slot.row.key .. ": " .. text)
-		if ns.addon and ns.addon.Print then ns.addon:Print(text) end
-	end
-	Place(db.prompt)
-	return true, onto
-end
-
--- The row back on its default place, just above the buff prompt.
-function Moments.ForgetRow()
-	local db = Profile()
-	if InCombatLockdown() or not (db and type(db.moments) == "table") then return false end
-	db.moments.promptX, db.moments.promptY = nil, nil
-	Layout.AttachSet("@row", nil)
-	Place(db.prompt)
-	return true
-end
-
--- One card back in the row, its own place forgotten. Out of a fight only.
-function Moments.ForgetCard(slot)
-	local db = Profile()
-	if InCombatLockdown() or not (db and type(db.moments) == "table" and slot and slot.row) then return false end
-	if type(db.moments.places) == "table" then
-		db.moments.places[slot.row.key] = nil
-		if next(db.moments.places) == nil then db.moments.places = nil end
-	end
-	Layout.AttachSet(slot.row.key, nil)
-	Place(db.prompt)
-	return true
-end
-
-local function Handle(slot)
-	if slot.handle then return slot.handle end
-	local h = CreateFrame("Frame", nil, UIParent)
-	h:SetClampedToScreen(true)
-	h:SetMovable(true)
-	h:SetFrameStrata("TOOLTIP")
-	h:Hide()
-	slot.handle = h
-	if Moments.Move then Moments.Move.Dress(h, slot) end
-	return h
-end
-Moments.Handle = Handle
-
-local function CombatStyle(p)
-	local db = Profile()
-	-- A look under the pointer in the options' gallery, for as long as it is there.
-	local tried = Moments.tried
-	if Card.IsSquare(tried) then return tried end
-	if tried and ns.Looks and ns.Looks.Allowed()[tried] then return tried end
-	local look = db and db.moments and db.moments.look
-	if Card.IsSquare(look) then return look end
-	if look ~= nil and look ~= "same" and ns.Looks and ns.Looks.Allowed()[look] then return look end
-	return p.style or "glass"
-end
-Moments.CombatStyle = CombatStyle
-
--- Where the cards go, worked out before any is placed, in the cards' own units
--- with the buff prompt's centre at 0, 0. A level cannot change in a fight, so a
--- card that shares any of the screen with another card or with the buff prompt
--- leaves a click dead for the whole fight (a lit card under a dark one's cover,
--- a lit card under a buff prompt that shows). So no card overlaps another or the
--- buff prompt: a card dragged ("each where I drag it") onto one, or a row that
--- would grow over the buff prompt, takes the row's next free place instead; and
--- a row too long for the screen goes on in another line, away from the buff
--- prompt, rather than off the edge where nobody can click it. Out of a fight
--- only, like every move (Place).
-
--- The buff prompt's half width and height, and the screen round it (left, right,
--- bottom, top), in the cards' units; the screen nil where the client cannot say.
-local function Around()
-	local b = R.button
-	if not b then return nil end
-	local k = 1
-	local s, us = b:GetEffectiveScale(), UIParent:GetEffectiveScale()
-	if type(s) == "number" and type(us) == "number" and s > 0 and us > 0 then k = s / us end
-	local w, h = b:GetWidth(), b:GetHeight()
-	if type(w) ~= "number" or type(h) ~= "number" or w <= 0 or h <= 0 then return nil end
-	local cx, cy = b:GetCenter()
-	local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
-	if type(cx) ~= "number" or type(cy) ~= "number" or type(sw) ~= "number" or type(sh) ~= "number"
-		or sw <= 0 or sh <= 0 then
-		return w * k / 2, h * k / 2, nil
-	end
-	return w * k / 2, h * k / 2, { -cx * k, sw - cx * k, -cy * k, sh - cy * k }
-end
-
-Moments.Around = Around
-
-local function OffScreen(x, y, W, H, screen)
-	return screen ~= nil and (x - W / 2 < screen[1] or x + W / 2 > screen[2] or y - H / 2 < screen[3]
-		or y + H / 2 > screen[4])
-end
-
--- Whether a card centred at x, y is clear of the buff prompt, of the cards
--- already placed and of the screen's edge; else what it would sit on.
-local function Clear(x, y, W, H, hw, hh, screen, taken)
-	if hw and math.abs(x) < hw + W / 2 and math.abs(y) < hh + H / 2 then return false, "the buff prompt" end
-	for _, t in ipairs(taken) do
-		if math.abs(x - t[1]) < W / 2 + t[3] and math.abs(y - t[2]) < H / 2 + t[4] then return false, "another card" end
-	end
-	if OffScreen(x, y, W, H, screen) then return false, "the edge of the screen" end
-	return true
-end
-
--- The clear spot nearest to ax, ay for a card of its own size w, h, or nil. Looked for
--- every few points over the whole screen, and flush against each of its edges: a card
--- bigger or smaller than the row's cell fits where a grid of whole cells finds nothing.
--- Where the client cannot say the screen, round the anchor as far as n cells (W, H).
-local NEAR_STEP = 8
-local function Nearest(ax, ay, w, h, W, H, hw, hh, screen, taken, n)
-	local bestX, bestY, bestD
-	local function Try(x, y)
-		local d = (x - ax) * (x - ax) + (y - ay) * (y - ay)
-		if (not bestD or d < bestD) and Clear(x, y, w, h, hw, hh, screen, taken) then bestX, bestY, bestD = x, y, d end
-	end
-	local gap = Gap()
-	local x1, x2, y1, y2 = ax - n * (W + gap), ax + n * (W + gap), ay - 2 * n * (H + gap), ay + 2 * n * (H + gap)
-	if screen then
-		x1, x2, y1, y2 = screen[1] + w / 2, screen[2] - w / 2, screen[3] + h / 2, screen[4] - h / 2
-		if x1 > x2 or y1 > y2 then return nil end
-	end
-	local i1, i2 = math.ceil((x1 - ax) / NEAR_STEP), math.floor((x2 - ax) / NEAR_STEP)
-	local j1, j2 = math.ceil((y1 - ay) / NEAR_STEP), math.floor((y2 - ay) / NEAR_STEP)
-	-- Outward from the anchor, column by column and up and down each: once a clear
-	-- spot is found nothing farther is tried, so the whole screen is walked only
-	-- when it holds none (a 4K screen is some 116,000 spots a card).
-	local i0, j0 = math.max(i1, math.min(i2, 0)), math.max(j1, math.min(j2, 0))
-	local function Column(i)
-		local x = ax + i * NEAR_STEP
-		local dx = (x - ax) * (x - ax)
-		for k = 0, math.max(j2 - j0, j0 - j1) do
-			local up, down = j0 + k, j0 - k
-			local least = math.huge
-			if up <= j2 then least = math.abs(up) end
-			if down >= j1 then least = math.min(least, math.abs(down)) end
-			if bestD and dx + (least * NEAR_STEP) * (least * NEAR_STEP) >= bestD then break end
-			if up <= j2 then Try(x, ay + up * NEAR_STEP) end
-			if k > 0 and down >= j1 then Try(x, ay + down * NEAR_STEP) end
-		end
-		if screen then
-			Try(x, y1)
-			Try(x, y2)
-		end
-	end
-	for k = 0, math.max(i2 - i0, i0 - i1) do
-		local right, left = i0 + k, i0 - k
-		local least = math.huge
-		if right <= i2 then least = math.abs(right) end
-		if left >= i1 then least = math.min(least, math.abs(left)) end
-		if bestD and (least * NEAR_STEP) * (least * NEAR_STEP) >= bestD then break end
-		if right <= i2 then Column(right) end
-		if k > 0 and left >= i1 then Column(left) end
-	end
-	if screen then
-		for j = j1, j2 do
-			Try(x1, ay + j * NEAR_STEP)
-			Try(x2, ay + j * NEAR_STEP)
-		end
-		Try(x1, y1) Try(x1, y2) Try(x2, y1) Try(x2, y2)
-	end
-	return bestX, bestY
-end
-
--- x, y brought onto the screen for a card w by h: the spot on it nearest to x, y.
-local function OnScreen(x, y, w, h, screen)
-	if not screen then return x, y end
-	if screen[2] - screen[1] >= w then x = math.max(screen[1] + w / 2, math.min(screen[2] - w / 2, x)) end
-	if screen[4] - screen[3] >= h then y = math.max(screen[3] + h / 2, math.min(screen[4] - h / 2, y)) end
-	return x, y
-end
-
--- Every card's place: { own = true, x, y } for a dragged card kept where it was
--- dropped, else { ox, oy } from the anchor at ax, ay; `moved` names what its
--- own place, or its row spot, would have sat on. Also how many go on a line. W and H are
--- the row's cell, as big as the biggest card in it; `sizes` each card's own. The last
--- answer is the first card no clear place was left for, or nil.
-local function FitOnce(order, free, places, ax, ay, dx, dy, W, H, cap, sizes)
-	local hw, hh, screen = Around()
-	local n = #order
-	local perLine = n
-	if screen and (dx ~= 0 or dy ~= 0) then
-		perLine = 0
-		for k = 0, n - 1 do
-			if OffScreen(ax + k * dx, ay + k * dy, W, H, screen) then break end
-			perLine = k + 1
-		end
-		perLine = math.max(1, perLine)
-	end
-	-- Cards per line, the player's grid: never more than the screen holds.
-	if (dx ~= 0 or dy ~= 0) and type(cap) == "number" and cap >= 1 then perLine = math.min(perLine, math.floor(cap)) end
-	-- The next line, away from the buff prompt; the other side once those run out.
-	local gap = Gap()
-	local lx, ly = 0, (ay >= 0 and 1 or -1) * (H + gap)
-	if dy ~= 0 then lx, ly = (ax >= 0 and 1 or -1) * (W + gap), 0 end
-	local function spot(k)
-		local line, col = math.floor(k / perLine), k % perLine
-		local m = line <= n and line or (n - line)
-		local ox, oy = col * dx + m * lx, col * dy + m * ly
-		return ax + ox, ay + oy, ox, oy
-	end
-	local fits, taken, nextK, limit = {}, {}, 0, math.max(1, perLine) * (2 * n + 1)
-	local crowded
-	-- A card the player dragged keeps the place they chose, always (the owner: "I
-	-- should be able to place each card where I decide"): a drop onto another card
-	-- or the buff prompt is put just clear of it when it lands (SaveCard), never
-	-- moved later. Placed first, so the cards never dragged go round them.
-	if free then
-		for _, slot in ipairs(order) do
-			local own = places[slot.row.key]
-			local x, y = own and tonumber(own.x), own and tonumber(own.y)
-			if x and y then
-				fits[slot] = { own = true, x = x, y = y }
-				taken[#taken + 1] = { x, y, sizes[slot][1] / 2, sizes[slot][2] / 2 }
-			end
-		end
-	end
-	for _, slot in ipairs(order) do
-		local fit = fits[slot] or {}
-		if not fit.own then
-			local w, h = sizes[slot][1], sizes[slot][2]
-			local x, y, ox, oy = spot(nextK)
-			local ok, what = Clear(x, y, w, h, hw, hh, screen, taken)
-			local k = nextK
-			if not ok then
-				fit.moved = fit.moved or what
-				for j = nextK + 1, limit - 1 do
-					local jx, jy, jox, joy = spot(j)
-					if Clear(jx, jy, w, h, hw, hh, screen, taken) then
-						x, y, ox, oy, k, ok = jx, jy, jox, joy, j, true
-						break
-					end
-				end
-			end
-			-- No line of the row has room (one growing up from a prompt at the top of the
-			-- screen): the nearest clear spot any way from the anchor.
-			if not ok then
-				local cx, cy = Nearest(ax, ay, w, h, W, H, hw, hh, screen, taken, n)
-				if cx then x, y, ox, oy, ok = cx, cy, cx - ax, cy - ay, true end
-			end
-			-- Nowhere clear at all: the row's own spot, brought onto the screen (a card off
-			-- it can be neither seen nor clicked).
-			if not ok then
-				x, y, ox, oy = spot(nextK)
-				k = nextK
-				x, y = OnScreen(x, y, w, h, screen)
-				ox, oy = x - ax, y - ay
-				crowded = crowded or slot
-			end
-			fit.ox, fit.oy = ox, oy
-			fits[slot] = fit
-			taken[#taken + 1] = { x, y, w / 2, h / 2 }
-			nextK = k + 1
-		end
-	end
-	return fits, math.min(perLine, math.max(1, n)), math.ceil(n / math.max(1, perLine)), crowded
-end
-
--- The row in its order; where a card is left with no clear place (one of twice the size
--- after small ones that took the room), once more with that card placed first. The row
--- keeps its order where that finds no more room.
-local function Fit(order, ...)
-	local fits, perLine, lines, crowded = FitOnce(order, ...)
-	if crowded and #order > 1 and order[1] ~= crowded then
-		local first = { crowded }
-		for _, slot in ipairs(order) do
-			if slot ~= crowded then first[#first + 1] = slot end
-		end
-		local again, per, count, still = FitOnce(first, ...)
-		if not still then return again, per, count end
-	end
-	return fits, perLine, lines
-end
-
--- Where a card dropped at x, y (from the buff prompt's centre) goes: there, when
--- it shares nothing; else the nearest place just clear of what it landed on, a
--- few pixels off, on the screen and clear of everything else. Also the name of
--- what it was dropped on. Out of a fight, on the drop (SaveCard).
-local DROP_GAP = 4
--- What a card centred at cx, cy would sit on: the name of the buff prompt or of
--- another card, false off the screen, nil where it shares nothing. Also the card's
--- size and the boxes it keeps clear of. Built once for a drag (Placement.lua).
-Hitter = function(slot)
-	local size = slot.placedSize
-	local W, H = size and size[1], size and size[2]
-	if not (W and H) then W, H = Moments.CardSize(Profile().prompt, slot.row.key) end
-	local hw, hh, screen = Around()
-	local others = {}
+-- The armed slots.
+local function Armed()
+	local out = {}
 	for n = 1, MAX do
-		local other = slots[n]
-		if other and other ~= slot and other.armed and other.placedAt then
-			local its = other.placedSize or { W, H }
-			others[#others + 1] = { other.placedAt[1], other.placedAt[2], tostring(other.name or other.row.key),
-				its[1] / 2, its[2] / 2 }
-		end
+		if slots[n] and slots[n].armed then out[#out + 1] = slots[n] end
 	end
-	local function Hit(cx, cy)
-		if hw and math.abs(cx) < hw + W / 2 and math.abs(cy) < hh + H / 2 then return L["the buff prompt"] end
-		for _, o in ipairs(others) do
-			if math.abs(cx - o[1]) < W / 2 + o[4] and math.abs(cy - o[2]) < H / 2 + o[5] then return o[3] end
-		end
-		if OffScreen(cx, cy, W, H, screen) then return false end
-		return nil
-	end
-	return Hit, W, H, hw, hh, others
-end
-Moments.Hitter = Hitter
-
-JustClear = function(slot, x, y)
-	local Hit, W, H, hw, hh, others = Hitter(slot)
-	local onto = Hit(x, y)
-	if onto == nil then return x, y, nil end
-	local best, bestD
-	local function Try(cx, cy)
-		if Hit(cx, cy) == nil then
-			local d = (cx - x) * (cx - x) + (cy - y) * (cy - y)
-			if not bestD or d < bestD then best, bestD = { cx, cy }, d end
-		end
-	end
-	-- Pushed out past each side of everything it could sit beside, nearest first.
-	local boxes = {}
-	if hw then boxes[1] = { 0, 0, hw, hh } end
-	for _, o in ipairs(others) do boxes[#boxes + 1] = { o[1], o[2], o[4], o[5] } end
-	for _, box in ipairs(boxes) do
-		local gx, gy = box[3] + W / 2 + DROP_GAP, box[4] + H / 2 + DROP_GAP
-		Try(box[1] - gx, y)
-		Try(box[1] + gx, y)
-		Try(x, box[2] - gy)
-		Try(x, box[2] + gy)
-	end
-	-- Hemmed in on every side: the nearest clear spot, ring by ring.
-	for r = 1, 60 do
-		if best then break end
-		local s = r * 8
-		for i = -r, r do
-			Try(x + i * 8, y + s)
-			Try(x + i * 8, y - s)
-			Try(x + s, y + i * 8)
-			Try(x - s, y + i * 8)
-		end
-	end
-	if not best then return x, y, nil end
-	return best[1], best[2], onto or nil
+	return out
 end
 
--- One card's own size (1: the others'), kept and applied. A card with a place of its own
--- grows round its middle, and is put just clear of what it then would cover; the row makes
--- room by itself. Out of a fight only.
-function Moments.SaveCardSize(slot, factor)
-	local db = Profile()
-	factor = tonumber(factor)
-	if InCombatLockdown() or not (factor and db and type(db.moments) == "table" and slot and slot.row) then return false end
-	local m, key = db.moments, slot.row.key
-	-- Not under where the card stops shrinking: the size kept is the size seen.
-	factor = math.max(Moments.SizeFloor(), math.min(SIZE_MAX, math.floor(factor * 20 + 0.5) / 20))
-	m.sizes = type(m.sizes) == "table" and m.sizes or {}
-	m.sizes[key] = factor ~= 1 and factor or nil
-	if next(m.sizes) == nil then m.sizes = nil end
-	local own = type(m.places) == "table" and m.places[key]
-	if type(own) == "table" and tonumber(own.x) and tonumber(own.y) then
-		slot.placedSize = { Moments.CardSize(db.prompt, key) }
-		-- Pushed aside as it grew, and not moved since: it goes from where it was, so made
-		-- small again it is back.
-		local from, ox, oy = slot.grewFrom, own.x, own.y
-		if from and from.px == own.x and from.py == own.y then ox, oy = from.x, from.y end
-		local x, y = JustClear(slot, ox, oy)
-		m.places[key] = { x = Round(x), y = Round(y) }
-		slot.grewFrom = { x = ox, y = oy, px = Round(x), py = Round(y) }
-	end
-	Place(db.prompt)
-	-- Attached to the buff prompt it cannot give way itself: a card dragged beside it does.
-	if Layout.AttachGet(key) and type(m.places) == "table" then
-		local moved
-		for n = 1, MAX do
-			local other = slots[n]
-			local at = other and other ~= slot and other.armed and other.placedAt and not Layout.AttachGet(other.row.key)
-				and m.places[other.row.key]
-			if at and (Hitter(other))(other.placedAt[1], other.placedAt[2]) then
-				local x, y = JustClear(other, other.placedAt[1], other.placedAt[2])
-				m.places[other.row.key] = { x = Round(x), y = Round(y) }
-				other.placedAt, moved = { x, y }, true
-			end
-		end
-		if moved then Place(db.prompt) end
-	end
-	return true
-end
-
--- A card attached to a side of the buff prompt, at x, y, against the attached cards placed
--- before it (`held`: x, y, half width, half height): two on adjoining sides (right and
--- above) share a corner of the screen once a card is wider or taller than the prompt, and
--- a level cannot change in a fight. The later one slides along its side, the shortest way
--- that leaves it clear and on the screen; it stays against the prompt.
-local function AttachClear(x, y, w, h, side, held, screen)
-	local function Hits(cx, cy)
-		for _, t in ipairs(held) do
-			if math.abs(cx - t[1]) < w / 2 + t[3] and math.abs(cy - t[2]) < h / 2 + t[4] then return true end
-		end
-		return false
-	end
-	if not Hits(x, y) then return x, y end
-	local level = side == "above" or side == "under"
-	local bestX, bestY, bestD, bestOn
-	for _, t in ipairs(held) do
-		for sign = -1, 1, 2 do
-			local cx, cy = x, y
-			if level then
-				cx = t[1] + sign * (t[3] + w / 2 + DROP_GAP)
-				cx = sign < 0 and math.floor(cx) or math.ceil(cx)
-			else
-				cy = t[2] + sign * (t[4] + h / 2 + DROP_GAP)
-				cy = sign < 0 and math.floor(cy) or math.ceil(cy)
-			end
-			if not Hits(cx, cy) then
-				local on = not OffScreen(cx, cy, w, h, screen)
-				local d = math.abs(cx - x) + math.abs(cy - y)
-				if not bestD or (on and not bestOn) or (on == bestOn and d < bestD) then
-					bestX, bestY, bestD, bestOn = cx, cy, d, on
-				end
-			end
-		end
-	end
-	if not bestD then return x, y end
-	return bestX, bestY
-end
-
--- The row's cell: as big as the biggest of the cards that sit in it (every armed one's; a
--- card with a place of its own is left out by the caller).
-local function Cell(p, order, sizes, places)
-	local W, H
-	for _, slot in ipairs(order) do
-		if not places[slot.row.key] and not Layout.AttachGet(slot.row.key) then
-			local size = sizes[slot]
-			W, H = math.max(W or 0, size[1]), math.max(H or 0, size[2])
-		end
-	end
-	if not W then W, H = Moments.CardSize(p) end
-	return W, H
-end
-
-Place = function(p)
-	local at = Anchor()
-	local db = Profile()
-	local moments = db and type(db.moments) == "table" and db.moments or {}
-	-- A place each, in a row from the anchor, the most urgent first: the order is
-	-- fixed out of a fight, so a card always appears where it appeared before.
-	local order = {}
-	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.armed then order[#order + 1] = slot end
-	end
-	table.sort(order, function(a, b)
-		local pa, pb = Priority(a), Priority(b)
-		if pa ~= pb then return pa < pb end
-		return a.n < b.n
-	end)
-	local sizes = {}
-	for _, slot in ipairs(order) do sizes[slot] = { Moments.CardSize(p, slot.row.key) } end
-	local W, H = Cell(p, order, sizes, moments.layout ~= "stack" and type(moments.places) == "table" and moments.places or {})
-	at:ClearAllPoints()
-	-- The prompt's spot (PromptMove.Anchor), not the prompt itself: a drag of the prompt
-	-- moves no card.
-	local origin = PromptMove.Anchor()
-	at:SetPoint("CENTER", origin, "CENTER", tonumber(moments.promptX) or 0, tonumber(moments.promptY) or DefaultY(H))
-	at:SetSize(W, H)
-	-- All in one spot is one box for the spot; otherwise each card has its own place when
-	-- it was ever dragged, and the rest sit in the row.
-	local stacked = moments.layout == "stack"
-	local free = not stacked
-	local places = type(moments.places) == "table" and moments.places or {}
-	-- Dragged only in the move mode (the options' Move, Prompt/Move.lua): a preview that
-	-- shows a look or a size only shows, whoever asked for it. In a row each card's own
-	-- handle takes the drag; in one spot the spot's box does.
-	local dragging = previewing == true and moving == true
-	Mover.Mouse(at, dragging and stacked)
-	-- "stack": one spot, for a single card. A level cannot change in a fight, so on a
-	-- shared spot only the card on top at the pull could ever take a click: a lit card
-	-- under a dark one was dead (the owner's Blink under Counterspell, 29 November).
-	-- With two or more armed, they sit in a row like "row", so the lit one is always
-	-- clickable. Otherwise a row growing `grow`-wards.
-	local stack = stacked and #order <= 1
-	local grow = moments.grow
-	local gap = Gap()
-	local dx, dy = W + gap, 0
-	if grow == "left" then dx = -dx
-	elseif grow == "up" then dx, dy = 0, H + gap
-	elseif grow == "down" then dx, dy = 0, -(H + gap) end
-	local ax, ay = tonumber(moments.promptX) or 0, tonumber(moments.promptY) or DefaultY(H)
-	-- Attached beside the buff prompt (the move's place panel, a drop in the slot): the
-	-- row starts there, and follows the prompt.
-	local rowSide = Layout.AttachGet("@row")
-	if rowSide then
-		local rx, ry = PromptMove.AttachOffset(rowSide, W, H)
-		if rx then
-			ax, ay = Round(rx), Round(ry)
-			at:ClearAllPoints()
-			at:SetPoint("CENTER", origin, "CENTER", ax, ay)
-		end
-	end
-	-- A card attached to the buff prompt has the place the side gives it.
-	if free and type(moments.attach) == "table" then
-		local own = {}
-		for k, v in pairs(places) do own[k] = v end
-		local held, _, _, screen = {}, Around()
-		for _, slot in ipairs(order) do
-			local side = Layout.AttachGet(slot.row.key)
-			if side then
-				local w, h = sizes[slot][1], sizes[slot][2]
-				local x, y = PromptMove.AttachOffset(side, w, h)
-				if x then own[slot.row.key] = { x = Round(x), y = Round(y) } end
-				if x then
-					local at = own[slot.row.key]
-					at.x, at.y = AttachClear(at.x, at.y, w, h, side, held, screen)
-					held[#held + 1] = { at.x, at.y, w / 2, h / 2 }
-				end
-			end
-		end
-		places = own
-	end
-	-- In one spot with two or more cards they sit one after another from the spot, in a
-	-- single line.
-	local fits, perLine, lines = Fit(order, free, places, ax, ay, dx, dy, W, H,
-		(not stacked) and tonumber(moments.perLine) or nil, sizes)
-	local placedN = 0
-	for i, slot in ipairs(order) do
-		do
-			local b = slot.button
-			local w, h = sizes[slot][1], sizes[slot][2]
-			b:ClearAllPoints()
-			local own = free and places[slot.row.key]
-			local spot = fits[slot]
-			if own and spot.own then
-				b:SetPoint("CENTER", origin, "CENTER", spot.x, spot.y)
-				slot.placedAt = { spot.x, spot.y }
-			else
-				-- Not dragged yet: the row's next free place.
-				b:SetPoint("CENTER", at, "CENTER", spot.ox, spot.oy)
-				slot.placedAt = { ax + spot.ox, ay + spot.oy }
-			end
-			slot.placedSize = { w, h }
-			-- Said once each time a card's place is taken from it, so a check-up
-			-- shows why a card is not where it was dragged.
-			if spot.moved ~= slot.movedOff then
-				slot.movedOff = spot.moved
-				if spot.moved then
-					ns.Trail("fight", ("moment %s: placed in the row's next free place, off %s"):format(slot.row.key,
-						spot.moved))
-				end
-			end
-			b:SetSize(w, h)
-			if free and dragging then
-				local handle = Handle(slot)
-				handle:ClearAllPoints()
-				handle:SetPoint("CENTER", b, "CENTER", 0, 0)
-				handle:SetSize(w, h)
-				Mover.Mouse(handle, true)
-				handle:Show()
-			elseif slot.handle then
-				Mover.Mouse(slot.handle, false)
-				slot.handle:Hide()
-			end
-			-- Over the buff prompt, under it: where the two share the screen the
-			-- buff prompt takes the click (a level cannot change in a fight). In a
-			-- stack the first in the order is the highest.
-			Levels(slot, (OverPrompt(slot) and 0 or SELECTED_LEVEL))
-			placedN = placedN + 1
-			local key = CombatStyle(p)
-			local sig = Card.Signature(slot, key, w, h)
-			if sig ~= slot.dressSig then
-				Card.Dress(slot, key, w, h)
-				slot.dressSig = sig
-			end
-		end
-	end
-	Moments.rowAt = { ax, ay }
-	-- The bar and a mover on each card only while the cards are being moved; a look
-	-- tried or a setting shown has the grid alone (Modules/Combat/Placement.lua).
-	if Moments.Move then Moments.Move.Show(previewing == true and moving == true, stacked) end
-	-- The size they were placed at, so the next scan sees nothing new (Wanted): a refresh
-	-- would end the move they were sized in.
-	placedSize = moments.cardSize
-	local baseW, baseH = Moments.CardSize(p)
-	Moments.placed = { side = stack and "stack" or (grow or "right"), w = baseW, h = baseH, look = CombatStyle(p),
-		cols = stack and 1 or perLine, perCol = stack and 1 or lines, n = placedN, rightwards = grow ~= "left" }
-	return "prompt"
+-- Every armed card at its place in the row. Out of a fight only.
+Place = function()
+	if InCombatLockdown() then return end
+	Moments.Row.Place(Armed())
+	if moving then Moments.Move.Show() end
 end
 Moments.Place = Place
-Moments.Anchor = Anchor
 
+-- Everything moved back where it was: the row, the break-free and the cure button.
 function Moments:ResetPosition()
 	local db = Profile()
 	if InCombatLockdown() or not db or type(db.moments) ~= "table" then return false end
-	db.moments.promptX, db.moments.promptY = nil, nil
-	db.moments.places = nil
-	db.moments.sizes = nil
-	db.moments.attach = nil
-	Moments.rowAt = nil
-	self:Refresh()
-	return true
+	db.moments.places, db.moments.attach = nil, nil
+	return Moments.Row.Reset()
 end
 
 -- Where a cooldown already running before the pull is known from: plain start
@@ -2031,41 +1217,29 @@ local function SchedulePeace()
 	timer.After(FLUSH, function() ns.Guard("moments", PeaceFlush) end)
 end
 
--- From a scan (Core.lua's TickBody) when Wanted says something changed, and as
--- a fight ends (Release). Out of combat only.
 local function ClosePreview()
 	if not previewing then return end
+	local wasMoving = moving
 	previewing, moving = false, false
-	previewSerial = previewSerial + 1
-	if anchor then
-		Mover.Mouse(anchor, false)
-		if Moments.Move then Moments.Move.Close() end
-	end
-	-- The grid a look shown had behind it goes with it.
-	if ns.Mover then ns.Mover.ShowGrid(false) end
+	if wasMoving then Moments.Move.Close() end
 	for n = 1, MAX do
 		local slot = slots[n]
-		if slot and slot.handle then
-			Mover.Mouse(slot.handle, false)
-			slot.handle:Hide()
+		if slot then
+			Card.Rest(slot)
+			if not InCombatLockdown() then slot.button:SetFrameStrata("MEDIUM") end
 		end
-	end
-	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.tag then
-			Card.Tag(slot, false)
-			Card.Pulse(slot, false)
-		end
-		if slot and not InCombatLockdown() then slot.button:SetFrameStrata("MEDIUM") end
 	end
 end
 
+-- From a scan (Core.lua's TickBody) when Wanted says something changed, and as
+-- a fight ends (Release). Out of combat only.
 function Moments:Refresh(keepLit)
 	if InCombatLockdown() then return end
 	local db = Profile()
 	if not db then return end
 	-- A refresh re-arms every macro and darkens every card: it ends a preview.
 	ClosePreview()
+	if type(db.moments) == "table" then Moments.Row.Migrate(db.moments) end
 	local mine = caps.moments
 	local switches = type(db.moments) == "table" and db.moments or {}
 	local wanted = {}
@@ -2093,7 +1267,7 @@ function Moments:Refresh(keepLit)
 				slot.row, slot.id, slot.name, slot.entry = entry.row, entry.id, entry.name, entry
 				slot.needs = Sense.NeedSet(entry.row)
 				slot.armed = true
-				SetIcon(slot, entry.icon)
+				Card.SetIcon(slot, entry.icon)
 				-- An own-buff row shares its spell with no clock: its casts are OwnCast's own loop.
 				-- A cheaper rank, cast from a bar or a macro, is a cast of the row all the same.
 				if entry.id and not entry.row.own and not entry.row.watch then
@@ -2153,17 +1327,11 @@ function Moments:Refresh(keepLit)
 	end
 	wipe(shadows)
 	for key, holder in pairs(kept) do shadows[key] = holder end
-	if any then
-		Place(db.prompt)
-		Sense.ReadScale()
-	else
-		-- No row stands: Pin has no place of it to keep (the default is above the prompt).
-		Moments.rowAt = nil
-	end
+	Place()
+	if any then Sense.ReadScale() end
 	-- What Wanted compares against, kept even with nothing armed so an idle scan
 	-- sees no change.
 	placedSerial = Prompt.state and Prompt.state.styleSerial
-	placedSize = type(db.moments) == "table" and db.moments.cardSize or nil
 	if header and header:GetAttribute("state-" .. STATE) ~= "peace" then
 		header:SetAttribute("state-" .. STATE, "peace")
 	end
@@ -2174,12 +1342,10 @@ function Moments:Refresh(keepLit)
 			local stays = keepLit and slot.armed and slot.row.peace == true and slot.state == "lit"
 			if not stays then
 				slot.state, slot.why = "dark", (slot.row and slot.row.peace == true) and "no need yet" or "not in a fight"
-				slot.face:SetAlpha(0)
-				slot.fading, slot.fadeTo = false, 0
+				Still(slot, 0)
+				slot.leaving = false
 				slot.cover:Hide()
-				Card.Tag(slot, false)
 				OnLeave(slot)
-				GlowOn(slot, false)
 				-- The driver hides what it showed for a fight but leaves a keep button to
 				-- Lua: every armed button that is not lit goes down here.
 				if slot.armed and slot.button:IsShown() then slot.button:Hide() end
@@ -2189,13 +1355,6 @@ function Moments:Refresh(keepLit)
 	SetRegistered()
 	Route()
 	settledEnabled, settledCaps, dirtyRefresh = on, mine, false
-end
-
--- Whether the cards still have the size and the look they were placed with.
-local function SameShape(p)
-	local at = Moments.placed
-	local W, H = Moments.CardSize(p)
-	return type(at) == "table" and at.w == W and at.h == H and at.look == CombatStyle(p)
 end
 
 -- Whether a scan has anything to do here. With nothing learned and nothing ever
@@ -2212,20 +1371,17 @@ function Moments:Wanted()
 			changed = true
 		else
 			local m = db.moments
-			-- The prompt's shape (a drag, a look, the font, the scale, the list: all end
-			-- in ApplyStyle, which moves the serial) and the card size.
+			-- The prompt's shape (a drag, a look, the scale, the list: all end in
+			-- ApplyStyle, which moves the serial): the row is put clear of it again.
 			local serial = Prompt.state and Prompt.state.styleSerial
-			if (type(m) == "table" and m.cardSize or nil) ~= placedSize then
-				changed = true
-			elseif serial ~= placedSerial then
-				-- A refresh ends a preview and a move, so under one the cards are shown
-				-- again as they were (Restyle), and only when something of them changed:
-				-- every nudge of the prompt in the move mode moves the serial too.
+			if serial ~= placedSerial then
+				-- A refresh would end a move, and every nudge of the prompt in one moves the
+				-- serial too: the row alone is settled again.
 				if not previewing then
 					changed = true
 				elseif not InCombatLockdown() then
 					placedSerial = serial
-					if not SameShape(db.prompt) then ns.Guard("combat prompt look", Moments.Restyle) end
+					ns.Guard("combat row", Place)
 				end
 			elseif mine and type(m) == "table" then
 				for _, entry in ipairs(mine.list) do
@@ -2251,72 +1407,29 @@ function Moments:Resume()
 end
 
 ---------------------------------------------------------------------------
--- the preview: where the buttons sit, shown out of a fight
+-- the cards shown out of a fight, with nothing armed
 ---------------------------------------------------------------------------
 
-local PREVIEW_SECONDS = 120
-
-local function Say(text)
-	if ns.addon and ns.addon.Print then ns.addon:Print(text) end
-end
-
--- The armed slots.
-local function Armed()
-	local out = {}
-	for n = 1, MAX do
-		if slots[n] and slots[n].armed then out[#out + 1] = slots[n] end
-	end
-	return out
-end
-
 -- Whether any button for the moment is armed (the launcher and the options ask).
-function Moments.AnyArmed()
-	for n = 1, MAX do
-		if slots[n] and slots[n].armed then return true end
-	end
-	return false
-end
+function Moments.AnyArmed() return Armed()[1] ~= nil end
 
-function Moments.Previewing()
-	return previewing == true
-end
+function Moments.Previewing() return previewing == true end
 
--- The bar of tools while the cards are moved (Placement.lua), nil before the first move.
-function Moments.Mover()
-	return Moments.Move and Moments.Move.Bar(true) or nil
-end
+-- Whether what is shown is the move (Move on screen).
+function Moments.Moving() return previewing == true and moving == true end
 
--- Whether the preview is the move (Move the cards), not a look shown.
-function Moments.Moving()
-	return previewing == true and moving == true
-end
-
--- Every card of the group in its own place, marked and pulsing, so the player
--- sees where each will appear; the other secure slots hidden.
-local function PreviewShow(group)
-	local inGroup = {}
-	for _, slot in ipairs(group) do inGroup[slot] = true end
-	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.armed then
-			local shown = inGroup[slot] == true
-			slot.routed = shown
-			if shown then
-				if moving then slot.button:SetFrameStrata(MOVE_STRATA) end
-				slot.button:Show()
-				slot.inner:SetAlpha(1)
-				slot.face:SetAlpha(1)
-				slot.fading, slot.fadeTo = false, 1
-				Card.ShowReason(slot, "lit")
-				Card.Tag(slot, true)
-				Card.Pulse(slot, true)
-			else
-				if slot.button:IsShown() then slot.button:Hide() end
-				slot.face:SetAlpha(0)
-				Card.Tag(slot, false)
-				Card.Pulse(slot, false)
-			end
-		end
+-- How each card stands while shown: `lit` a set of slots lit, `calm` the others at rest
+-- where they are, or out of sight. Only while a preview is up.
+function Moments.Pose(lit, calm)
+	if not previewing or InCombatLockdown() then return end
+	for _, slot in ipairs(Armed()) do
+		local on = lit[slot] == true
+		Card.Write(slot)
+		if on then Card.Rest(slot) else Card.Calm(slot) end
+		slot.inner:SetAlpha(1)
+		Still(slot, (on or calm) and 1 or 0)
+		slot.button:SetFrameStrata(moving and MOVE_STRATA or "MEDIUM")
+		slot.button:SetShown(on or calm == true)
 	end
 end
 
@@ -2329,97 +1442,38 @@ local function EndPreview()
 end
 Moments.EndPreview = EndPreview
 
--- A look or a setting shown on the preview only shows: it ends when the options window
--- is shut or its page is left (Options/Window/Window.lua). The move is no such preview.
-PromptMove.OnOptionsLeft(function()
-	if previewing and not moving then EndPreview() end
-end)
-
--- Lights the combat prompt, marked as a preview, so the player sees where it
--- sits and can drag it. It stays until they say they are done (the button
--- again, a right-click on it), a fight starts, or PREVIEW_SECONDS pass. Nothing
--- casts from it: every macro is taken off the buttons and every cover is up,
--- whatever the mouse says. Out of a fight only; a fight that begins ends it
--- before the lockdown (Take). `quiet`: a restyle showing it again says nothing.
-function Moments.Preview(quiet, move)
-	if InCombatLockdown() or Sense.fighting then
-		if not quiet then Say(L["|cffff8080not during a fight|r -- the preview can be shown once it ends."]) end
-		return false
-	end
-	if previewing then ClosePreview() end
+-- Every card at rest in its place, so the player sees where each will be; `move`: to be
+-- dragged. It stays until EndPreview, or a fight. Nothing casts from it: every macro is
+-- taken off the buttons and every cover is up, whatever the mouse says. Out of a fight
+-- only; a fight that begins ends it before the lockdown (Take).
+function Moments.Preview(move)
+	if InCombatLockdown() or Sense.fighting then return false end
+	ClosePreview()
 	if Moments:Wanted() then Moments:Refresh() end
 	local cards = Armed()
-	if #cards == 0 then
-		if not quiet then Say(L["No combat actions are enabled for this character."]) end
-		return false
+	if #cards == 0 then return false end
+	previewing, moving = true, move == true
+	for _, slot in ipairs(cards) do
+		Disarm(slot)
+		slot.leaving = false
+		slot.cover:Show()
 	end
-	if not quiet then
-		Say(move and L["Moving the combat cards: drag them, nudge one with the arrow keys or right-click it to type its place. Press Save and close when you are finished. Nothing casts from the preview."]
-			or L["Showing the cards. Drag one to move it, and right-click it or press Done moving when you are finished. Nothing casts from the preview."])
-	end
-	moving = move == true
-	previewing = true
-	previewSerial = previewSerial + 1
-	local serial = previewSerial
-	for n = 1, MAX do
-		local slot = slots[n]
-		if slot and slot.armed then
-			Disarm(slot)
-			slot.cover:Show()
-		end
-	end
-	Place(Profile().prompt)
-	PreviewShow(cards)
+	Place()
+	Moments.Pose({}, true)
 	if ns.RefreshOptionsDisplay then ns.Guard("options repaint", ns.RefreshOptionsDisplay) end
-	local timer = _G.C_Timer
-	if type(timer) ~= "table" or type(timer.After) ~= "function" then return true end
-	-- A look shown goes by itself; the move stays until Done, Escape or a fight.
-	timer.After(PREVIEW_SECONDS, function()
-		if serial == previewSerial and previewing and not moving then ns.Guard("moments", EndPreview) end
-	end)
 	return true
 end
 
--- The options window's one button: show the preview, or finish it.
-function Moments.TogglePreview()
-	if previewing then
-		-- The move is the one mode of the buff prompt's: ending it is Done, which locks
-		-- that too and brings the options back.
-		if moving and PromptMove.Finish then
-			PromptMove.Finish()
-			return false
-		end
-		-- A look or a setting shown: it goes, and Move opens the mode all the same.
-		EndPreview()
+-- The options window's one button: the move mode, or its end.
+function Moments.ToggleMove()
+	if Moments.Moving() then
+		PromptMove.Finish()
+		return false
 	end
-	-- Moving is the one move mode, whichever page asked for it.
 	return PromptMove.Begin()
 end
 
--- A setting that changes how the prompt looks: applied at once, and shown on
--- the preview, which comes up for it (quietly) so each change is seen as it is
--- made, and stays until the player is done with it. `look`: how a card looks, not
--- where it sits, is shown on the page's sample alone (Sample.lua), never on the screen.
-function Moments.Restyle(look)
-	if InCombatLockdown() or Sense.fighting then return false end
-	-- A move under way stays one: the cards keep their handles.
-	local wasMoving = previewing and moving
-	Moments:Refresh()
-	if Moments.Sample then Moments.Sample.Touch() end
-	if look and not wasMoving then return true end
-	Moments.Preview(true, wasMoving)
-	return true
-end
-
--- The options' gallery trying a look on the combat prompt (nil: the chosen one
--- back). Shown on the page's sample.
-function Moments.TryLook(key)
-	if InCombatLockdown() or Sense.fighting then return false end
-	Moments.tried = key
-	return Moments.Restyle(true)
-end
-
--- The sound the combat prompt plays, once, so the switch is heard as it is set.
+-- The sound a card plays, once, so the switch is heard as it is set.
 function Moments.SampleSound()
 	if type(_G.PlaySound) == "function" then
 		ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND, ALERT_CHANNEL)
@@ -2510,15 +1564,12 @@ end
 -- listing the kinds in the bags at this moment; a flush never counts.
 function Moments:Take()
 	if InCombatLockdown() then return end
-	-- A look under the pointer in the options is not the one the fight wears.
-	if Moments.tried then
-		Moments.tried = nil
-		Moments:Refresh()
-	end
 	-- A fight starting in the middle of a preview: every macro is armed again and every
 	-- card dark before the lockdown, which would leave them as the preview left them.
 	-- A move has ended already, and said so (Prompt/Move.lua, FightStarted).
 	if previewing then Moments:Refresh() end
+	-- Once more clear of whatever moved since, and whole on the screen.
+	Place()
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.armed then
@@ -2553,7 +1604,8 @@ local function Pull()
 			slot.trailAt, slot.trailCount, slot.heldCount = nil, 0, 0
 			slot.onGCD, slot.flip, slot.castOn, slot.castInfo = nil, nil, nil, nil
 			slot.state, slot.why, slot.heldWhy = "dark", nil, nil
-			slot.rang = nil
+			slot.rang, slot.leaving = nil, false
+			Still(slot, 0)
 			Seed(slot, now)
 			slot.cover:SetShown(slot.mouseOn == true)
 		end
@@ -2593,6 +1645,7 @@ function Moments:Release()
 		fightEvents[name] = nil
 	end
 	wipe(lastFight)
+	local left = {}
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot then
@@ -2602,9 +1655,8 @@ function Moments:Release()
 				-- A fight ending mid-fall: the button stays up until a read says you landed.
 				keepLit = true
 			else
+				if slot.armed and slot.state ~= "dark" then left[#left + 1] = slot end
 				if slot.state ~= "dark" then Apply(slot, "dark") end
-				slot.face:SetAlpha(0)
-				slot.fading = false
 			end
 		end
 	end
@@ -2617,6 +1669,16 @@ function Moments:Release()
 	end
 	dirtyRefresh = true
 	self:Refresh(keepLit)
+	-- What was still lit goes softly: shown a moment longer, its cover taking the click.
+	for _, slot in ipairs(left) do
+		if slot.armed and not InCombatLockdown() then
+			slot.leaving = true
+			slot.button:Show()
+			slot.cover:Show()
+			Still(slot, 1)
+			FadeTo(slot, 0, FADE_END)
+		end
+	end
 	if watch and moveOn then WatchShow(GetTime()) end
 end
 
@@ -2922,7 +1984,7 @@ function Moments.MarkWords()
 			or ("dark: " .. tostring(slot.why or "no need"))
 		out[#out + 1] = ("moment %s %s, shown %s, cover %s, key %s%s%s"):format(slot.row.key, verdict,
 			slot.button:IsShown() and "yes" or "no", slot.cover:IsShown() and "up" or "down", tostring(slot.keyLabel or "none"),
-			slot.state ~= "dark" and (", says: " .. tostring(slot.reasonText)) or "",
+			slot.state ~= "dark" and (", says: " .. tostring(slot.wordText)) or "",
 			slot.heldWhy and (", held dark: " .. slot.heldWhy) or "")
 	end
 	return out
@@ -2950,22 +2012,7 @@ function ns.MomentLines()
 			Yes(can.health), Yes(can.power), tostring(Sense.scale), #refused > 0 and table.concat(refused, ", ") or "none",
 			#Sense.lacking > 0 and table.concat(Sense.lacking, ", ") or "none", Yes(Sense.lockProven),
 			leaks > 0 and (leaks .. " times this session (or a macro of yours clicked it)") or "not this session")
-	-- Where the cards sit and what they wear, and whether the global cooldown can be read.
-	do
-		local placed = Moments.placed
-		local lookKey, picture
-		for n = 1, MAX do
-			local slot = slots[n]
-			if slot and slot.armed and slot.cardLook then
-				lookKey, picture = slot.cardLook, slot.picture
-				break
-			end
-		end
-		out[1] = out[1] .. ("; cards: %s of the prompt, %sx%s, %s placed, %s columns, look %s (picture: %s); global cooldown: %s")
-			:format(placed and placed.side or "none", tostring(placed and placed.w), tostring(placed and placed.h),
-				tostring(placed and placed.n or 0), tostring(placed and placed.cols or 0), tostring(lookKey or "none"),
-				tostring(picture or "none"), Sense.GcdWord())
-	end
+	out[1] = out[1] .. ("; %s; global cooldown: %s"):format(Moments.Row.Words(), Sense.GcdWord())
 	local known = 0
 	for _ in pairs(ns.UNINTERRUPTIBLE or {}) do known = known + 1 end
 	out[#out + 1] = ("moments: uninterruptible casts known: %d by spell id, %s by name; last cast read by %s")
@@ -2990,8 +2037,7 @@ function ns.MomentLines()
 				m[row.key] == true and "on" or "off",
 				armed and ("armed (" .. tostring(armed):gsub("\n", " | ") .. ")" .. shape) or (slot and slot.tooLong and "macro too long, not armed" or "not armed"),
 				tostring(slot and slot.keyLabel or (type(GetBindingKey) == "function" and (GetBindingKey("CLICK MannersMoment" .. row.slot .. ":LeftButton")) or "none")),
-				row.slot, (slot and slot.state ~= "dark" and Moments.selected ~= slot and Moments.yielded)
-					and "one click, under the buff prompt while it offers a buff" or "one click",
+				row.slot, "one click",
 				slot and (slot.state == "dark" and ("dark: " .. tostring(slot.why or "no need")) or slot.state) or "dark",
 				tally.lit, tally.game, tally.pressedLit + tally.pressedGame + tally.pressedDark, tally.out, tally.silent)
 		end
@@ -3065,11 +2111,8 @@ function Moments:Shadow(key) return shadows[key] end
 function Moments:Look(n)
 	local slot = slots[n]
 	if not slot then return nil end
-	return { icon = slot.card.icon, glow = slot.flare, key = slot.keyText, face = slot.face, inner = slot.inner,
-		alpha = slot.fadeTo, fader = fader, card = slot.card,
-		flare = slot.flare, tag = slot.tag, mark = slot.mark, hover = slot.hover,
-		reason = slot.card.lines.reason, name = slot.card.lines.name, w = slot.cardW, h = slot.cardH,
-		neon = slot.card.shot, neonPulse = slot.neonPulse }
+	return { icon = slot.card.icon, card = slot.card, word = slot.word, wash = slot.wash, peek = slot.peek, ring = slot.ring,
+		face = slot.face, inner = slot.inner, mark = slot.mark, alpha = slot.fadeTo, fader = fader }
 end
 function Moments:Slot(n) return slots[n] end
 function Moments:Header() return header end

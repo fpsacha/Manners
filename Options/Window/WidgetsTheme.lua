@@ -126,10 +126,7 @@ local DENSE_MIN, DENSE_COLUMNS = 150, 4
 -- two tabs, and under the row of them and under the line that follows.
 local TAB_H, TAB_PAD, TAB_GAP, TABS_GAP, HINT_GAP = 22, 9, 6, 7, 10
 -- In their order: For my class first, then All, then a shelf each.
-local TABS = { "mine", "all", "icon", "minimal", "classic", "themed", "class" }
--- The icon looks (Looks.COMBAT_ONLY) have a square picture this tall, and stand up to five to
--- a row, from this wide a card.
-local ICON_TALL, ICON_COLUMNS, ICON_MIN = 84, 5, 140
+local TABS = { "mine", "all", "minimal", "classic", "themed", "class" }
 -- The small New on a card: its height and the room either side of the word.
 local TAG_H, TAG_PAD = 14, 5
 -- Textures/Previews are 512 x 128.
@@ -308,17 +305,6 @@ local function Restyle()
 	if ns.WindowStage then ns.WindowStage.Touch() end
 end
 
--- A control that tries a look on something other than the prompt (the combat
--- prompt's gallery) says how in WindowLayout.trials[its path], a function of
--- the key (nil ends the trial). Not on the option itself: AceConfig refuses
--- a key it does not know, and the fallback dialog would not open.
-local function OwnTry(card)
-	local item = card.row and card.row.item
-	local trials = ns.WindowLayout and ns.WindowLayout.trials
-	local fn = item and type(trials) == "table" and trials[item.path]
-	return type(fn) == "function" and { tryLook = fn } or nil
-end
-
 -- The chosen look back on the prompt (`redraw`: drawn now; a click about to
 -- choose another, or the game logging out, need not).
 local function EndTrial(redraw)
@@ -326,10 +312,6 @@ local function EndTrial(redraw)
 	if not t then return end
 	trial = nil
 	t.card.trying = false
-	if t.own then
-		t.own.tryLook(nil)
-		return
-	end
 	-- The table the look was tried on, which a profile switch since may have left.
 	local p = t.p
 	-- The library strips a value equal to its default before the logout, and on the
@@ -347,15 +329,6 @@ local function TrialEvent(_, event)
 end
 
 local function Try(card)
-	local own = OwnTry(card)
-	if own then
-		if not card.key or InCombatLockdown() or W.Off(card.row) then return end
-		EndTrial(false)
-		trial = { key = card.key, card = card, own = own }
-		card.trying = true
-		own.tryLook(card.key)
-		return
-	end
 	local p = PromptSettings()
 	if not (p and card.key) or InCombatLockdown() or W.Off(card.row) then return end
 	local had = trial ~= nil
@@ -438,12 +411,9 @@ local function PlaceIcon(card)
 	local at, w, h = card.at, card.picW, card.picH
 	if not (at and w and h) then return end
 	local icon = card.icon
-	-- An icon look's picture is square, in the middle of the ground (Layout).
-	local x = 0
-	if ns.Looks.COMBAT_ONLY[card.key] then x, w = (w - h) / 2, h end
 	icon:ClearAllPoints()
-	icon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", x + at.l * w, -at.t * h)
-	icon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", x + at.r * w, -at.b * h)
+	icon:SetPoint("TOPLEFT", card.ground, "TOPLEFT", at.l * w, -at.t * h)
+	icon:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", at.r * w, -at.b * h)
 end
 
 -- The icon's shape: the look's own round mask on the overlay of a round look,
@@ -857,13 +827,6 @@ local function Hint(row)
 	if InCombatLockdown() then
 		return "|cffffd100" .. L["In a fight a look cannot change: the one you click goes on when the fight ends."] .. "|r"
 	end
-	-- The cards' own gallery (the layout's `trials`, OwnTry): the pointer tries
-	-- the look on the combat cards, and a click is that setting's, whatever the
-	-- prompt wears.
-	local trials = ns.WindowLayout and ns.WindowLayout.trials
-	if row.item and type(trials) == "table" and trials[row.item.path] ~= nil then
-		return L["Point at a look to try it on the cards; click to keep it."]
-	end
 	local p = PromptSettings()
 	local text = L["Point at a look to try it on the prompt; click to keep it."]
 	if p and p.classLook == true then
@@ -1031,11 +994,7 @@ KIND.themes = {
 		-- The registry's list, as the dropdown is made from it, asked at every
 		-- paint: a look registered since has a card the next time the page
 		-- is drawn.
-		-- The combat prompt's gallery (it tries looks on the combat card) also holds the
-		-- looks of the combat card alone, on their own shelf.
-		local trials = ns.WindowLayout and ns.WindowLayout.trials
-		local combat = row.item ~= nil and type(trials) == "table" and trials[row.item.path] ~= nil
-		local _, values = ns.Looks.Choices(combat)
+		local _, values = ns.Looks.Choices()
 		-- The chosen look: while one is tried under the pointer, the one it
 		-- stands in for.
 		local now = trial and trial.p == PromptSettings() and trial.was or Bind().Value(row.item)
@@ -1081,12 +1040,6 @@ KIND.themes = {
 			-- The picture of the art the prompt draws now: the earlier art's
 			-- while Earlier art is on.
 			local file = ns.Looks.PreviewFile(key)
-			-- A look of the combat card alone shows the card's own painting round the icon.
-			local light, iconAt = false, file and ns.Looks.PreviewIcon(key)
-			if not file and ns.Looks.COMBAT_ONLY[key] then file, light, iconAt = ns.Looks.IconPicture(key) end
-			card.shot:SetBlendMode(light and "ADD" or "BLEND")
-			-- A frame lies over its icon; a bar's icon over its picture.
-			if ns.Looks.COMBAT_ONLY[key] then card.shot:SetDrawLayer("OVERLAY", 0) else card.shot:SetDrawLayer("ARTWORK", 1) end
 			-- Kept for the tests: the client has no call that reads a texture's
 			-- file back.
 			card.file = file
@@ -1098,7 +1051,7 @@ KIND.themes = {
 				card.shot:Hide()
 				card.mark:Show()
 			end
-			DressIcon(card, iconAt, spell)
+			DressIcon(card, file and ns.Looks.PreviewIcon(key), spell)
 			DressText(card, file and ns.Looks.PreviewText(key))
 			Look(card)
 			card.inTab = Under(row.tab, key, mine)
@@ -1129,23 +1082,18 @@ KIND.themes = {
 		local cols = math.max(1, math.min(MAX_COLUMNS, math.floor((width + GAP) / (MIN_WIDTH + GAP))))
 		if Brief(row) then cols = math.max(1, math.min(DENSE_COLUMNS, math.floor((width + GAP) / (DENSE_MIN + GAP)))) end
 		row.cols = cols
-		local barCols, barBase = cols, math.floor((width - (cols - 1) * GAP) / cols)
+		local base = math.floor((width - (cols - 1) * GAP) / cols)
+		local extra = (width - (cols - 1) * GAP) - base * cols
 		-- One height for every picture, so the names line up across a row.
-		local barH = math.floor((barBase - 2 * PAD) / SHOT_RATIO + 0.5)
+		local shotH = math.floor((base - 2 * PAD) / SHOT_RATIO + 0.5)
 		-- All under a heading a shelf, each shelf's cards starting a row.
 		local heads = row.tab == "all"
 		local i = 1
 		while i <= count do
 			local cat = list[i].shelf
 			if heads and (i == 1 or list[i - 1].shelf ~= cat) then y = PlaceHead(row, cat, y, width) end
-			local square = ns.Looks.COMBAT_ONLY[list[i].key] ~= nil
-			cols = square and math.max(1, math.min(ICON_COLUMNS, math.floor((width + GAP) / (ICON_MIN + GAP)))) or barCols
-			local base = math.floor((width - (cols - 1) * GAP) / cols)
-			local extra = (width - (cols - 1) * GAP) - base * cols
-			local shotH = square and math.min(ICON_TALL, base - 2 * PAD) or barH
 			local last = math.min(count, i + cols - 1)
-			while last > i and (heads and list[last].shelf ~= cat
-				or (ns.Looks.COMBAT_ONLY[list[last].key] ~= nil) ~= square) do last = last - 1 end
+			while last > i and heads and list[last].shelf ~= cat do last = last - 1 end
 			local x, tallest = 0, 0
 			-- Every card of the row, the first few a unit wider where the
 			-- width does not divide, so the row runs the whole width.
@@ -1174,12 +1122,6 @@ KIND.themes = {
 				card.ground:SetSize(s.inner, s.shotH)
 				card.shot:ClearAllPoints()
 				card.shot:SetAllPoints(card.ground)
-				-- A combat look's painting is square: its own size, in the middle.
-				if ns.Looks.COMBAT_ONLY[card.key] then
-					card.shot:ClearAllPoints()
-					card.shot:SetPoint("CENTER", card.ground, "CENTER", 0, 0)
-					card.shot:SetSize(s.shotH, s.shotH)
-				end
 				card.picW, card.picH = s.inner, s.shotH
 				PlaceIcon(card)
 				PlaceText(card)

@@ -175,6 +175,8 @@ local function run(scenario, o, body)
 				if not w.entry(key) then fail(scenario, "SKIPPED -- " .. key .. " is not learned") end
 				ns.db.profile.moments[key] = true
 			end
+			-- As a row no player has touched stands, not in the order these were switched on.
+			ns.db.profile.moments.row.order = {}
 			ns.Moments:Refresh()
 		end
 		w.look = function(seconds) w.flag = nil Mock.runTimers(seconds or 0.3) end
@@ -201,6 +203,13 @@ local function run(scenario, o, body)
 		w.release = function()
 			Mock.inCombat = false
 			ns.addon:PLAYER_REGEN_ENABLED()
+		end
+		-- Whether a card is off the screen once its fade has run.
+		w.gone = function(slot)
+			Mock.advance(0.5)
+			local fader = ns.Moments:Fader()
+			fader:GetScript("OnUpdate")(fader, 0.5)
+			return slot.face:GetAlpha() == 0 and not slot.button:IsShown()
 		end
 		w.event = function(...)
 			w.flag = nil
@@ -494,7 +503,7 @@ do
 		w.is("counterspell", "lit", "an enemy casting as you target it")
 		if slot.cover:IsShown() then fail(scenario, "a lit card's cover takes the click") end
 		w.release()
-		if slot.state ~= "dark" or slot.face:GetAlpha() ~= 0 then fail(scenario, "the card is still up after the fight") end
+		if slot.state ~= "dark" or not w.gone(slot) then fail(scenario, "the card is still up after the fight") end
 	end)
 end
 
@@ -622,7 +631,7 @@ do
 			w.pull()
 			if w.shown(ice) ~= 1 then fail(scenario, "at 45% with a line of its own at 50 the game paints nothing") end
 			w.release()
-			if ice.face:GetAlpha() ~= 0 or ice.state ~= "dark" then fail(scenario, "a card left to the game is up after the fight") end
+			if not w.gone(ice) or ice.state ~= "dark" then fail(scenario, "a card left to the game is up after the fight") end
 		end)
 	end
 end
@@ -796,7 +805,8 @@ do
 		fall(1)
 		w.is("slowfall", "lit", "falling in a fight")
 		w.release()
-		if slot.state ~= "lit" or slot.face:GetAlpha() ~= 1 then fail(scenario, "the fight ended in the air and the card went") end
+		w.gone(slot)
+		if slot.state ~= "lit" or slot.face:GetAlpha() ~= 1 or not slot.button:IsShown() then fail(scenario, "the fight ended in the air and the card went") end
 		w.falling = false
 		w.event("PLAYER_STOPPED_MOVING")
 		fall(0.5)
@@ -858,9 +868,9 @@ do
 			w.is("managem", "lit", "low mana")
 			ice.button.scripts.OnEnter(ice.button)
 			if not tip.up or tip.said[1] ~= "spell 11958" then fail(scenario, "Ice Block's tooltip opens with " .. tostring(tip.said[1])) end
-			if not ice.hover:IsShown() then fail(scenario, "the card under the mouse is not marked") end
+			if ice.peek:IsShown() then fail(scenario, "a card Lua knows is lit has the faint icon under it") end
 			leave(ice.button)
-			if tip.up or ice.hover:IsShown() then fail(scenario, "the mouse left and the tooltip stays") end
+			if tip.up then fail(scenario, "the mouse left and the tooltip stays") end
 			tip.said = {}
 			gem.button.scripts.OnEnter(gem.button)
 			if tip.said[1] ~= "item 8007" then fail(scenario, "the gem's tooltip opens with " .. tostring(tip.said[1])) end
@@ -894,11 +904,11 @@ do
 end
 
 do
-	-- The nearest to the middle is the most urgent, whatever the order in the lists.
-	local scenario = "gaps41-combat: the cards stand by urgency: interrupt, heal, defence, dispel, resource, buff"
+	-- Cards that join together stand the most urgent first, those lit by one word side by side.
+	local scenario = "gaps41-combat: cards that join together stand by urgency, those with one word side by side"
 	run(scenario, { flavour = "mainline", class = "MONK", known = { 116705, 115078, 322101, 122278, 116849, 115399 } }, function(ns, w)
-		local order = { "combat-interrupt-spear-hand-strike", "combat-self_heal-expel-harm", "combat-target_heal-life-cocoon",
-			"combat-self_defense-dampen-harm", "combat-enemy_dispel-paralysis", "combat-self_resource-black-ox-brew" }
+		local order = { "combat-interrupt-spear-hand-strike", "combat-self_heal-expel-harm", "combat-self_defense-dampen-harm",
+			"combat-target_heal-life-cocoon", "combat-enemy_dispel-paralysis", "combat-self_resource-black-ox-brew" }
 		w.on(unpack(order))
 		for i = 2, #order do
 			local a, b = w.slot(order[i - 1]), w.slot(order[i])

@@ -1,16 +1,15 @@
-# Mutations for moving the combat cards (Modules/Combat/Placement.lua): the
-# snap and its guide lines, the grid, nudges and their keys, a typed place, the
-# move's end on Escape and at a fight's start, places saved before, a scaled
-# buff prompt. Each names the scenario in tests/scenarios/combat-placement.lua
-# that has to catch it.
+# Mutations for moving the row of fight cards (Modules/Combat/Placement.lua, Row.lua): the
+# snap and its guide lines, the grid, nudges and their keys, a typed place, the move's end
+# on Escape and at a fight's start. Each names the scenario in
+# tests/scenarios/combat-placement.lua that has to catch it.
 
 S = "runscenarios.py"
 N = "combat-placement: "
 SNAP = N + "snapping lines a card up with the others, the buff prompt, the middle and the grid"
-DRAG = N + "a dragged card snaps beside another with guide lines and is kept there"
-NUDGE = N + "the arrow keys nudge the picked card, Shift ten, never onto another and never in a fight"
-TYPED = N + "a typed place lands there, or just clear of the buff prompt, and a card goes back in the row"
-END = N + "Escape or a fight's start ends the move, lets the keys go and keeps every place"
+DRAG = N + "the row is dragged as one box, snaps with a guide line, and is kept where it lands"
+NUDGE = N + "the arrow keys nudge the row, Shift ten, never onto the buff prompt and never in a fight"
+TYPED = N + "a typed place lands there or just clear of the buff prompt, and the row can be put back and sized"
+END = N + "Escape or a fight's start ends the move, lets the keys go and keeps the place"
 OLD = N + "places saved before are read as they were, and a scaled buff prompt places true"
 TOOLS = N + "the grid and snap switches are in the options and on the bar"
 TIMER = N + "a look shown goes by itself, the move stays until Done"
@@ -63,7 +62,7 @@ mutate("Prompt/Move.lua",
 mutate("Prompt/Move.lua",
        "\tif onto ~= nil then\n\t\tFlash(frame)\n",
        "\tif false then\n\t\tFlash(frame)\n",
-       "combat-placement: a nudge puts a card onto another",
+       "combat-placement: a nudge puts the row onto the buff prompt",
        expect=NUDGE, script=S)
 mutate("Prompt/Move.lua",
        "\t\tlocal step = (IsShiftKeyDown and IsShiftKeyDown()) and BIG or STEP\n",
@@ -83,22 +82,12 @@ mutate("Prompt/Move.lua",
 mutate("Prompt/Move.lua",
        "\t\tif button == \"LeftButton\" and open then Select(self) end\n",
        "",
-       "combat-placement: a click does not pick a card",
+       "combat-placement: a click does not pick the row",
        expect=NUDGE, script=S)
 mutate("Prompt/Move.lua",
-       "\t\tif open then\n\t\t\tns.Guard(GUARD, Mover.OpenPanel, self)\n",
-       "\t\tif false then\n\t\t\tns.Guard(GUARD, Mover.OpenPanel, self)\n",
-       "combat-placement: a right-click opens no typed place",
-       expect=TYPED, script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\tfunction spec.save(x, y) return Moments.SaveCardAt(slot, x, y) end\n",
-       "\t\tfunction spec.save(x, y)\n\t\t\tlocal db = Profile()\n\t\t\tdb.moments.places = db.moments.places or {}\n\t\t\tdb.moments.places[slot.row.key] = { x = x, y = y }\n\t\t\tMoments.Place(db.prompt)\n\t\t\treturn true\n\t\tend\n",
-       "combat-placement: a typed place is kept on the buff prompt",
-       expect=TYPED, script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\tfunction spec.back() Moments.ForgetCard(slot) end\n",
+       "\t\tif open then ns.Guard(GUARD, Mover.OpenPanel, self) end\n",
        "",
-       "combat-placement: Back in the row keeps the card's place",
+       "combat-placement: a right-click opens no typed place",
        expect=TYPED, script=S)
 mutate("Prompt/Move.lua",
        "\t\telseif host and host.done then\n\t\t\tns.Guard(host.guard or GUARD, host.done)\n",
@@ -115,16 +104,6 @@ mutate("Prompt/Move.lua",
        "function Mover.Cancel()\n\tlocal d = drag\n",
        "combat-placement: a fight's start leaves the drag going",
        expect="a fight's start did not end the move", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tlocal k, s, us = 1, b:GetEffectiveScale(), UIParent:GetEffectiveScale()\n",
-       "\tlocal k, s, us = 1, nil, nil\n",
-       "combat-placement: a scaled buff prompt's centre is read unconverted",
-       expect=OLD, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\tlocal x, y = own and tonumber(own.x), own and tonumber(own.y)\n",
-       "\t\t\tlocal x, y = own and math.floor(tonumber(own.x) or 0), own and math.floor(tonumber(own.y) or 0)\n",
-       "combat-placement: a place saved before is rounded off where it was",
-       expect=OLD, script=S)
 mutate("Prompt/Move.lua",
        "\tif Mover.GridOn() then\n\t\tDrawGrid()\n",
        "\tif true then\n\t\tDrawGrid()\n",
@@ -135,41 +114,26 @@ mutate("Prompt/Move.lua",
        "\tdb.moments[field] = db.moments[field] ~= false\n",
        "combat-placement: the bar's switches do nothing",
        expect=TOOLS, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\tif serial == previewSerial and previewing and not moving then ns.Guard(\"moments\", EndPreview) end\n",
-       "\t\tif serial == previewSerial and previewing then ns.Guard(\"moments\", EndPreview) end\n",
-       "combat-placement: the move ends by itself",
-       expect=TIMER, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\tif serial == previewSerial and previewing and not moving then ns.Guard(\"moments\", EndPreview) end\n",
-       "\t\tif false then ns.Guard(\"moments\", EndPreview) end\n",
-       "combat-placement: a look shown never goes by itself",
-       expect=TIMER, script=S)
 
 LAYOUT = N + "Each where I drag it on the bar seeds every card where it sits and goes back to the layout before"
-mutate("Modules/Combat/Init.lua",
-       "\t\tif moments.layout == \"free\" then moments.layout = \"row\" end\n",
-       "",
-       "combat-placement: a save that chose Each where I drag it stays on a layout that is gone",
-       expect="a save with Each where I drag it was not made a row", script=S)
-mutate("Modules/Combat/Options.lua",
-       "values = { row = L[\"In a row\"], stack = L[\"All in one spot\"] },",
-       "values = { row = L[\"In a row\"], stack = L[\"All in one spot\"], free = \"Each where I drag it\" },",
-       "combat-placement: the placement choice still offers Each where I drag it",
-       expect="the placement choice still offers Each where I drag it", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t(not stacked) and tonumber(moments.perLine) or nil, sizes)",
-       "\t\ttonumber(moments.perLine) or nil, sizes)",
-       "combat-placement: one spot lines its cards up in columns by Cards per line",
-       expect="the cards are not one after another in a line in one spot", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\tlocal fits, perLine, lines = Fit(order, free, places, ax, ay, dx, dy, W, H,\n",
-       "\tlocal fits, perLine, lines = Fit(order, false, places, ax, ay, dx, dy, W, H,\n",
-       "combat-placement: a row ignores the places cards were dragged to",
-       expect="the row lost the place a card was dragged to", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tMover.Mouse(at, dragging and stacked)\n",
-       "\tMover.Mouse(at, false)\n",
-       "combat-placement: the spot's box takes no drag in one spot",
-       expect="no box for the spot in the move", script=S)
+mutate("Modules/Combat/Placement.lua",
+       "function ROW.back() Row.Reset() end\n",
+       "function ROW.back() end\n",
+       "combat-placement: Reset position leaves the row where it is",
+       expect=TYPED, script=S)
+mutate("Modules/Combat/Placement.lua",
+       "function ROW.scaleSet(value) return Row.SaveSize(value * 56) end\n",
+       "function ROW.scaleSet() end\n",
+       "combat-placement: the wheel sizes nothing",
+       expect=TYPED, script=S)
+mutate("Modules/Combat/Placement.lua",
+       "function ROW.restore() Moments.Place() end\n",
+       "function ROW.restore() end\n",
+       "combat-placement: a drag given up leaves the row where it was held",
+       expect=DRAG, script=S)
+mutate("Modules/Combat/Placement.lua",
+       "\tMover.Mouse(frame, false)\n",
+       "",
+       "combat-placement: the row's box takes the mouse after the move",
+       expect=DRAG, script=S)

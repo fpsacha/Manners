@@ -95,7 +95,7 @@ run("sensesweep: a hidden card leaves neither a tooltip nor a live key", functio
 	hover()
 	ctx.online = false
 	ctx.expect("dark", "UNIT_CONNECTION", "target")
-	if owner == button or ctx.slot.hover:IsShown() then fail(s, "the hover outlasted the card") end
+	if owner == button or ctx.slot.peek:IsShown() then fail(s, "the hover outlasted the card") end
 	ctx.online = true
 	ctx.expect("lit", "UNIT_CONNECTION", "target")
 	hover()
@@ -127,7 +127,7 @@ run("sensesweep: settings can hide the card before the release event", function(
 	Mock.inCombat = false
 	ns.db.profile.moments.sacrifice = false
 	ns.Moments:Refresh()
-	if owner == button or ctx.slot.hover:IsShown() then fail(s, "the tooltip outlasted the switch") end
+	if owner == button or ctx.slot.peek:IsShown() then fail(s, "the tooltip outlasted the switch") end
 end)
 
 run("sensesweep: the caster dies and returns during the fight", function(ctx)

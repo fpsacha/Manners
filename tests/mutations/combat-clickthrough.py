@@ -22,7 +22,7 @@ mutate("Modules/Combat/Moments.lua",
        "combat-clickthrough: the switch is ignored",
        expect=ON, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tns.db.profile.moments.clickThrough = value == true",
+       "\t\t\tns.db.profile.moments.clickThrough = value ~= true",
        "\t\t\tns.db.profile.moments.clickThrough = false",
        "combat-clickthrough: the option writes nothing",
        expect=OPT, script=S)
@@ -32,7 +32,7 @@ mutate("Modules/Combat/Options.lua",
        "combat-clickthrough: not in the reset list",
        expect=OPT, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\t\"appearance.combatActionClickThrough\",\n",
+       "\t\t\"appearance.combatActionClickCasts\",\n",
        "",
        "combat-clickthrough: not on the Combat page",
        expect=OPT, script=S)

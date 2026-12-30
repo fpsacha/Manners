@@ -561,34 +561,33 @@ function Sense.inrange(slot)
 	return "yes"
 end
 
--- The share of mana a row with a line of its own lights at: what the Combat page
--- set for it (moments.manaBy, by the row's key), else the row's own start.
+-- The share of mana, rage or energy an action lights at: its own (moments.manaBy, by the
+-- row's key), else the row's own start (Read Leyline: half), else the one for them all.
 function Sense.ManaLine(row)
 	local db = Profile()
 	local by = db and db.moments and db.moments.manaBy
 	local own = type(by) == "table" and tonumber(by[row.key]) or nil
 	if own and own > 0 and own < 100 then return own end
-	return row.manaLine
+	return row.manaLine or db and db.moments and tonumber(db.moments.mana) or 20
 end
+
+-- And the share of health.
+function Sense.HealthLine(row)
+	local db = Profile()
+	local by = db and db.moments and db.moments.healthBy
+	local own = type(by) == "table" and tonumber(by[row.key]) or nil
+	if own and own > 0 and own < 100 then return own end
+	return db and db.moments and tonumber(db.moments.health) or 20
+end
+
+-- A lit card goes out only this far over its line, or a bar that hovers at it would flicker.
+local HYSTERESIS = 3
 
 -- Your health or mana under the share the settings say. Plain numbers decide;
 -- where the game hides them, the game's own percent call evaluated through a
 -- curve paints the art ("num": the value is already 1 when the moment is on).
 local function LowAt(slot, unit, which)
-	local db = Profile()
-	local moments = db and db.moments
-	local resource = which == "power" and "mana" or which
-	local threshold = moments and moments[resource] or 20
-	-- An action's own health line, where the Combat page set one for it
-	-- (moments.healthBy, by the row's key); absent, the line above.
-	if which == "health" then
-		local own = moments and type(moments.healthBy) == "table" and slot and slot.row
-			and tonumber(moments.healthBy[slot.row.key])
-		if own and own > 0 and own < 100 then threshold = own end
-	elseif which == "mana" and slot and slot.row and slot.row.manaLine then
-		-- A row with a mana line of its own (Read Leyline: half until picked).
-		threshold = Sense.ManaLine(slot.row)
-	end
+	local threshold = which == "health" and Sense.HealthLine(slot.row) or Sense.ManaLine(slot.row)
 	local power = 0
 	if which == "power" and type(UnitPowerType) == "function" then
 		local raw = plain(UnitPowerType(unit))
@@ -606,7 +605,7 @@ local function LowAt(slot, unit, which)
 	-- A bar of zero is no low bar (a monk outside the healing spec has no mana).
 	if type(max) == "number" and max == 0 then return "no", "you have no mana" end
 	if type(cur) == "number" and type(max) == "number" and max > 0 then
-		if cur / max * 100 < threshold then return "yes" end
+		if cur / max * 100 < threshold + (slot.state == "lit" and HYSTERESIS or 0) then return "yes" end
 		return "no", which == "health" and "your health is not low" or "your mana is not low"
 	end
 	local percent = which == "health" and can.health or can.power

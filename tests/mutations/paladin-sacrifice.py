@@ -80,8 +80,8 @@ OWN = P + "an action's own health line decides when it lights"
 OWN_PAGE = P + "an action that is on offers a health line of its own on the Combat page"
 
 mutate("Modules/Combat/MomentsSense.lua",
-       "\t\tif own and own > 0 and own < 100 then threshold = own end\n",
-       "",
+       "\tlocal by = db and db.moments and db.moments.healthBy\n",
+       "\tlocal by = nil\n",
        "paladin-sacrifice: an action's own health line is never read",
        expect=OWN, script=S)
 

@@ -9,7 +9,7 @@ CAST = P + "a cast of Aspect of the Pack in the fight lights the card"
 DROP = P + "a cast of another aspect in the fight takes the card down"
 PRESS = P + "a press of the card takes it down"
 CASTS = P + "the card casts Aspect of the Hawk, never the Pack"
-PULSE = P + "the card pulses strong and sounds once whatever the alert setting"
+PULSE = P + "the card sounds once whatever the sound setting"
 
 mutate("Modules/Combat/OwnBuffs.lua",
        "needs = { \"fight\", \"packup\" }, alert = \"strong\" }\n\t\tlist[#list + 1] = row\n\t\tns.MOMENT_DEFAULTS[row.key] = false",
@@ -60,18 +60,13 @@ mutate("Modules/Combat/OwnBuffs.lua",
        "local SWITCH = { \"aspectpack\", \"aspectfalcon\",",
        "combat-packwarn: the card may cast the Pack",
        expect=CASTS, script=S)
-mutate("Modules/Combat/MomentsCard.lua",
-       "\tif slot.row and slot.row.alert == \"strong\" then level = \"strong\" end\n",
-       "",
-       "combat-packwarn: the card follows the alert setting",
-       expect=PULSE, script=S)
 mutate("Modules/Combat/Moments.lua",
        "\t\t\tif slot.ownRoute == \"watch\" then Sense.OwnWatch(slot, GetTime()) end\n",
        "",
        "combat-packwarn: the Pack is not read at the pull",
        expect=FOREVER, script=S)
 mutate("Modules/Combat/Moments.lua",
-       "\t\tand (m.alertSound == true or ring.row.alert == \"strong\") then",
-       "\t\tand m.alertSound == true then",
+       "\t\tand (m.alertSound == true or ring.row.alert == \"strong\")",
+       "\t\tand m.alertSound == true",
        "combat-packwarn: the card is silent when the alert sound is off",
        expect=PULSE, script=S)

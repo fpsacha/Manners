@@ -245,8 +245,8 @@ bg-hidden: a team-mate seen dead since your cast is offered again: SKIPPED -- An
 bg-hidden: a team-mate you just buffed is not offered again while the game hides their buffs: SKIPPED -- Anna is not offered at all: Anna, Bert, Cara, Dora
 bg-hidden: another refusal of a hidden team-mate leaves the rest offered: SKIPPED -- the hidden team is not offered the buff: Anna, Bert, Cara, Dora
 ## combat-actions.lua
-combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro: a self row on Forever has no macro: |/cast [@player] Arcane Intellect|
-combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro: a self row on Forever has no macro: |/stopcasting
+combat-actions: a self row has a macro that lands on you: a self row on Forever has no macro: |/cast [@player] Arcane Intellect|
+combat-actions: a self row has a macro that lands on you: a self row on Forever has no macro: |/stopcasting
 ## courtesy-review.lua
 courtesy-review: a conjure that failed is offered again, not a trade of water they cannot drink: SKIPPED -- somebody of level 30 is not offered a conjure over the level 55 water held
 courtesy-review: a courtesy standing does not stop the walk for a cure: SKIPPED -- the cursed party member is not offered the cure with nobody asking

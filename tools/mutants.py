@@ -40,7 +40,7 @@ import jobs
 # Generated data, the lines of the pools and what only draws: a fault there is no
 # decision gone wrong.
 SKIP = re.compile(r"^(Looks/|Phrases\.lua|Buffs\.lua|Foods\.lua|Consumables\.lua|Pets\.lua|Talents\.lua|Locales/"
-                  r"|WhatsNew\.lua|Selftest|Modules/Combat/(ActionsData|ImpairData|UninterruptibleData|MomentCardArt)\.lua"
+                  r"|WhatsNew\.lua|Selftest|Modules/Combat/(ActionsData|ImpairData|UninterruptibleData)\.lua"
                   r"|Modules/Pets/BeastFoods\.lua|Modules/Achievements/(Art|Banner|Board|Records|Standing|Strip|Place)\.lua"
                   r"|Prompt/(Effects|Panel|MoveBar)\.lua|Options/Window/)")
 # Words for a report or a log line: leaving one out changes nothing a player does.

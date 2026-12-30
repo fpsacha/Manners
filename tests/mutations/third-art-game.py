@@ -58,13 +58,6 @@ _t("Prompt/Panel.lua", "PlaceHalo(R.glowHalo, R.glowFrame, reach, reach, outer, 
    "PlaceHalo(R.glowHalo, R.glowFrame, reach, math.max(0, math.min(8, math.floor(limitV - half) - outer)), outer, roundSize, 0)",
    "Minimal's light two loose bars", _LIGHT + "minimal")
 
-# ------------------------------------------------ the cards
-_CARD = "the combat prompt's cards hold any words"
-_t("tools/make_card_cutouts.py", "\tif look.backed and look.PlaceBacking then look:PlaceBacking(look.backMost) end\n", "",
-   "Hairline's backing ends with the sample's words", _CARD)
-_t("tools/make_card_cutouts.py", '"sootFrame", "crest", "crestGlow",', '"sootFrame", "crestGlow",',
-   "the crest stands behind the Warchief's words", _CARD)
-
 # ------------------------------------------------ Your Calling
 _BOOK = "Your Calling's shield keeps its silver and its book"
 _ART = "Modules/Achievements/Art.lua"

@@ -14,8 +14,8 @@ S = "runscenarios.py"
 # --- the tabs ---------------------------------------------------------------
 
 mutate("Options/Window/WidgetsTheme.lua",
-       "local TABS = { \"mine\", \"all\", \"icon\", \"minimal\", \"classic\", \"themed\", \"class\" }\n",
-       "local TABS = { \"all\", \"mine\", \"icon\", \"minimal\", \"classic\", \"themed\", \"class\" }\n",
+       "local TABS = { \"mine\", \"all\", \"minimal\", \"classic\", \"themed\", \"class\" }\n",
+       "local TABS = { \"all\", \"mine\", \"minimal\", \"classic\", \"themed\", \"class\" }\n",
        "lookpage: For my class is not the first tab",
        expect="lookpage: a mage's tabs", script=S)
 
@@ -145,7 +145,7 @@ mutate(LAYOUT, "\t\t\tnoHead = true,\n", "",
        "lookpage: Prompt look draws its title over the gallery",
        expect="lookpage: gallery first", script=S)
 
-mutate(PAGE, "\tif m.page.noHead or part and part.def.noHead then\n", "\tif part and part.def.noHead then\n",
+mutate(PAGE, "\tif m.page.noHead then\n", "\tif false then\n",
        "lookpage: noHead is not read",
        expect="lookpage: gallery first", script=S)
 

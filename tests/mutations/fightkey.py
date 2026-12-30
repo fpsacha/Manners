@@ -180,11 +180,6 @@ mutate("Options/Window/Layout.lua",
        "fightkey: the controls are not placed",
        expect="fightkey: the controls sit under In a fight after the rota", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\t\tx, y, ox, oy = spot(nextK)\n\t\t\t\tk = nextK\n",
-       "\t\t\t\tx, y, ox, oy, k = spot(nextK)\n",
-       "combat-actions: a card with no clear place loses its line number",
-       expect="combat-actions: with no clear place on the screen the cards are still placed", script=S)
 
 # The macro named Manners on an action bar button (ns.PromptKeys, Clicks.lua).
 CK = "Clicks.lua"

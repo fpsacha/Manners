@@ -33,7 +33,7 @@
 -- to Dress, is { name(), where() -> {x, y}, size() -> W, H, origin() -> px, py,
 -- targets() -> boxes, screen, centre, canDrag(), hit() -> fn, nudgeHit() -> fn,
 -- save(x, y) -> ok, onto, restore(), back(), backLabel, hint, place(frame, x, y),
--- follow(frame), closeClick(), id, attachGet() -> side, attachSet(side), scaleGet(),
+-- follow(frame), id, attachGet() -> side, attachSet(side), scaleGet(),
 -- scaleSet(value), scaleMin, scaleMax,
 -- promptBox() -> { cx, cy, hw, hh } }: places are in points from origin(), a box is
 -- { cx, cy, hw, hh, name }. The grid and snap switches are moments.moveGrid (with
@@ -852,19 +852,14 @@ function Mover.Dress(frame, spec)
 	end)
 	frame:SetScript("OnMouseUp", function(self, button)
 		if button ~= "RightButton" then return end
-		-- While moving, a right-click types the place; what is shown for a look or a
-		-- setting ends with it.
-		if open then
-			ns.Guard(GUARD, Mover.OpenPanel, self)
-		elseif spec.closeClick then
-			ns.Guard(GUARD, spec.closeClick)
-		end
+		-- While moving, a right-click types the place.
+		if open then ns.Guard(GUARD, Mover.OpenPanel, self) end
 	end)
 	if spec.scaleSet then
 		frame:SetScript("OnMouseWheel", function(self, delta) ns.Guard(GUARD, Mover.Resize, self, delta) end)
 	end
 	-- Off until the host turns the frame's mouse on (Mover.Mouse): a frame that stays up
-	-- outside the move (the combat cards' spot) would keep the wheel from the camera.
+	-- outside the move (the row of fight cards) would keep the wheel from the camera.
 	frame:EnableMouseWheel(false)
 	frame:SetScript("OnEnter", function(self)
 		hovered = self
@@ -903,18 +898,6 @@ function Mover.Open(h)
 		k:EnableKeyboard(true)
 		k:SetPropagateKeyboardInput(true)
 		k:Show()
-	end
-end
-
--- The grid alone, while a look is previewed (no move is up): drawn when asked for,
--- put away when not; never taken down under a move that is open.
-function Mover.ShowGrid(on)
-	if open then return end
-	if on and Mover.GridOn() then
-		DrawGrid()
-		if grid then grid:Show() end
-	elseif grid then
-		grid:Hide()
 	end
 end
 
@@ -1267,14 +1250,6 @@ local function StopAll()
 		-- stays on the screen taking clicks.
 		if p.active() or (p.joined and p.joined()) then ns.Guard("prompt move provider", p.stop) end
 	end
-end
-
--- Whether a hook of the options window leaving is due: what a look being tried left
--- on screen goes (Window.lua, the page left or the window shut).
-local leftHooks = {}
-function PromptMove.OnOptionsLeft(fn) leftHooks[#leftHooks + 1] = fn end
-function PromptMove.OptionsLeft()
-	for _, fn in ipairs(leftHooks) do ns.Guard("options left", fn) end
 end
 
 -- Done, Escape: the prompt locked where it stands, as /manners lock does, every part

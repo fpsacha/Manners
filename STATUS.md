@@ -53,6 +53,9 @@ stands now. Keep it short: what ships goes to the history file or away.
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
 - **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
   clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
+- **One row (30 December, his choice), being built on branch `onerow`:** the fight cards are one row, moved as a whole
+  (`Modules/Combat/Row.lua`), in a plain gold edge or one of the 18 frames with one short word (`MomentsCard.lua`).
+  Looks, glows, pulses, layouts and a place or size for each card are out; `Row.Migrate` carries old profiles over.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), words on any side, the glow's colour, the gap, a size a card by the wheel in the move mode.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.

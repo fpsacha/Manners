@@ -1,65 +1,48 @@
--- The combat cards' states tools/render_cards.py draws: the addon's own cards, dressed and
--- lit by the addon's own code (Modules/Combat), on the mock client.
+-- The row of fight cards as tools/render_cards.py draws it: the addon's own cards, placed,
+-- dressed and lit by the addon's own code (Modules/Combat), on the mock client.
 --
--- Run by render_prompt.lua's R.drive: `R` its table, `look` the cards' look, `set` the
+-- Run by render_prompt.lua's R.drive: `R` its table, `frame` the cards' frame, `set` the
 -- other settings as "name=value,name=value", `after` the seconds since the cards lit.
-local R, look, set, after = ...
+local R, frame, set, after = ...
 
-local ACTIONS = { "combat-interrupt-pummel", "combat-interrupt-shield-bash", "combat-self_defense-shield-wall",
-	"combat-self_defense-last-stand" }
-local ICONS = { 1001, 1002, 1003, 1004 }
-
-Mock.class = "WARRIOR"
+Mock.class = "MAGE"
 local ns = R.helpers.load()
-Mock.class = "WARRIOR"
-Mock.knownSpells = { [6552] = true, [72] = true, [871] = true, [12975] = true }
+Mock.class = "MAGE"
+Mock.knownSpells = setmetatable({}, { __index = function() return true end })
 Mock.screenWidth, Mock.screenHeight = 1600, 1000
 R.helpers.boot(ns, {})
+-- A name of its own for every spell, or the mock's one name makes one card of them all.
+local named = ns.SpellNameFor
+ns.SpellNameFor = function(id) return "Spell " .. tostring(id) end
 ns.Guard("probe", ns.ProbeCapabilities)
+ns.SpellNameFor = named
+local opts = { cards = "6", lit = "1,3,6", pressed = "", place = "under", words = "true", size = "", effects = "" }
+for name, value in tostring(set or ""):gmatch("([%w]+)=([^;]+)") do opts[name] = value end
+if opts.effects ~= "" then ns.db.profile.prompt.effects = opts.effects end
 local m = ns.db.profile.moments
-local count = 4
-for name, value in tostring(set or ""):gmatch("([%w]+)=([%w%.%-]+)") do
-	if name == "cards" then count = tonumber(value)
-	elseif name == "effects" then ns.db.profile.prompt.effects = value
-	elseif value == "true" or value == "false" then m[name] = value == "true"
-	else m[name] = tonumber(value) or value end
-end
-m.look = look
-local on = 0
-for _, key in ipairs(ACTIONS) do
-	if ns.caps.moments.byKey[key] and on < count then
-		m[key] = true
-		on = on + 1
-	end
-end
+for i, entry in ipairs(ns.caps.moments.list) do m[entry.row.key] = i <= tonumber(opts.cards) end
 ns.Prompt:ApplyStyle()
 ns.Moments:Refresh()
-local first, last, shown = nil, nil, 0
-for n = 1, ns.Moments.MAX do
-	local slot = ns.Moments:Slot(n)
+local row = m.row
+row.frame, row.words, row.size, row.place = frame, opts.words == "true", tonumber(opts.size), opts.place
+ns.Moments.Place()
+local function has(list, i) return ("," .. list .. ","):find("," .. i .. ",", 1, true) ~= nil end
+for i, key in ipairs(row.order) do
+	local slot = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
 	if slot and slot.armed then
-		shown = shown + 1
-		first = first or slot
-		if not last or slot.placedAt[1] > last.placedAt[1] then last = slot end
-		if slot.placedAt[1] < first.placedAt[1] then first = slot end
-		ns.MomentCard.SetIcon(slot, ICONS[(shown - 1) % #ICONS + 1])
-		slot.state = "lit"
-		slot.button:Show()
+		ns.MomentCard.SetIcon(slot, 1000 + (i - 1) % 6 + 1)
+		local lit = has(opts.lit, i) or opts.lit == "all"
+		slot.button:SetShown(lit)
 		slot.face:SetAlpha(1)
 		slot.inner:SetAlpha(1)
-		ns.MomentCard.ShowReason(slot, "lit")
-		ns.MomentCard.Pulse(slot, true)
+		ns.MomentCard.Write(slot)
+		if lit and opts.ring then ns.MomentCard.Ring(slot) end
+		if has(opts.pressed, i) then ns.MomentCard.Press(slot) end
 	end
 end
-assert(first, "no card was armed")
--- What the view is centred on: a bare frame from the first card to the last.
-local view = CreateFrame("Frame", nil, UIParent)
-view:SetPoint("TOPLEFT", first.button, "TOPLEFT", 0, 0)
-view:SetPoint("BOTTOMRIGHT", last.button, "BOTTOMRIGHT", 0, 0)
 ns.Prompt:GetButton():Hide()
-Mock.advance(tonumber(after) or 0.05)
+Mock.advance(tonumber(after) or 0.4)
 FrameTree.settle()
-local snap = R.snap(ns, { title = look, backdrop = "dusk" })
-snap.button = view._serial
-snap.shown = shown
+local snap = R.snap(ns, { title = frame, backdrop = "dusk" })
+snap.button = ns.Moments.Row.Frame()._serial
 return snap

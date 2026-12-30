@@ -431,7 +431,7 @@ do
 	-- What of the cure lies on the prompt, or on another of its own buttons, now: each box
 	-- pushed back onto the screen, as the client does with a button past its edge.
 	local function trouble(ns)
-		local _, _, screen = ns.Moments.Around()
+		local _, _, screen = ns.CombatLayout.Around()
 		local function held(box)
 			if not (box and screen) then return box end
 			local dx = math.max(0, screen[1] - box[1]) + math.min(0, screen[2] - box[3])

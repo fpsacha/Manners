@@ -292,10 +292,16 @@ local function OnlyVisited(own)
 				if not (k == "carried" and v == true) then return false end
 			end
 		elseif key == "moments" and type(value) == "table" then
-			-- The combat cards' one-time layout stamp (Modules/Combat/Init.lua,
-			-- placesMigrated): no setting either.
+			-- The fight cards' stamps, today's (Modules/Combat/Row.lua, `version`) and an
+			-- older one: no setting either.
 			for k, v in pairs(value) do
-				if not (k == "placesMigrated" and v == true) then return false end
+				if k == "row" and type(v) == "table" then
+					for name, inner in pairs(v) do
+						if not (name == "version" and inner == 1) then return false end
+					end
+				elseif not (k == "placesMigrated" and v == true) then
+					return false
+				end
 			end
 		elseif (key == "optionalModulesMigratedCharacters"
 				or key == "optionalCombatMigratedCharacters") and type(value) == "table" then

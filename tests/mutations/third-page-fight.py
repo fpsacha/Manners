@@ -205,11 +205,6 @@ mutate("Modules/Combat/Options.lua",
        "\tif false then\n",
        "third-page-fight: Slow Fall's tooltip does not say falling",
        expect=TIPS, script=S)
-mutate("Modules/Combat/Options.lua",
-       "{ kind = \"count\", zero = L[\"As many as fit\"] }",
-       "{ kind = \"count\" }",
-       "third-page-fight: Cards per line reads 0",
-       expect="third-page-fight: Cards per line at 0 says what 0 is", script=S)
 
 CURE = "third-page-fight: a card that strips an enemy's buff says so, with the way to the cure for friends"
 mutate("Modules/Combat/Options.lua",

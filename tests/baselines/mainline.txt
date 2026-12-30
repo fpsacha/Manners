@@ -289,34 +289,15 @@ buffheld: a mage's scrolls count as consumables: SKIPPED -- this client has no s
 ## classskip.lua
 classskip: the grid lists the client's classes, ticked, and unticking stores it: the grid holds 13 classes on WoW Forever
 ## combat-actions.lua
-combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro: both interrupts were not learned
-## combat-halo.lua
-combat-halo: a valid look, a square of the slider's height, with the words and without: SKIPPED -- both interrupts were not learned
-combat-halo: never a buff prompt's look, on the Icons shelf after Neon, in the gallery: SKIPPED -- both interrupts were not learned
-combat-halo: the frame spans the square's side over the inner width at card size 60 and 300: SKIPPED -- both interrupts were not learned
-combat-halo: the frame's alpha, dark, steady and breathing per alert: SKIPPED -- both interrupts were not learned
-combat-halo: the painted frame is the halo texture, ADD blended, larger than the square: SKIPPED -- both interrupts were not learned
-## combat-neon.lua
-combat-neon: an unknown look still falls back to the Manners look, Neon stays: SKIPPED -- both interrupts were not learned
-combat-neon: the PREVIEW tag sits on the icon square, also with the words beside it: SKIPPED -- both interrupts were not learned
-combat-neon: the card is a square of the slider's height, its button the square's size: SKIPPED -- both interrupts were not learned
-combat-neon: the controls, Neon a look of the gallery and the name toggle only for Neon: SKIPPED -- both interrupts were not learned
-combat-neon: the name and reason sit beside the square only with the toggle: SKIPPED -- both interrupts were not learned
-combat-neon: the painted frame is the neon texture, ADD blended, larger than the square: SKIPPED -- both interrupts were not learned
-combat-neon: the row's spacing uses the square's width, with the words and without: SKIPPED -- both interrupts were not learned
+combat-actions: a self row has a macro that lands on you: a self row on Forever has no macro: |/cast [@player] Arcane Intellect|
+combat-actions: a self row has a macro that lands on you: a self row on Forever has no macro: |/stopcasting
 ## combat-placement.lua
-combat-placement: All in one spot is one box to drag, and a look shows the cards one after another: SKIPPED -- both interrupts were not learned
-combat-placement: Each where I drag it is gone, and a save that chose it keeps every place as a row: SKIPPED -- both interrupts were not learned
-combat-placement: Escape or a fight's start ends the move, lets the keys go and keeps every place: SKIPPED -- both interrupts were not learned
-combat-placement: a dragged card snaps beside another with guide lines and is kept there: SKIPPED -- both interrupts were not learned
-combat-placement: a look shown goes by itself, the move stays until Done: SKIPPED -- both interrupts were not learned
-combat-placement: a typed place lands there, or just clear of the buff prompt, and a card goes back in the row: SKIPPED -- both interrupts were not learned
-combat-placement: beside a scaled buff prompt the row still starts just above it: SKIPPED -- both interrupts were not learned
-combat-placement: places saved before are read as they were, and a scaled buff prompt places true: SKIPPED -- both interrupts were not learned
+combat-placement: Escape or a fight's start ends the move, lets the keys go and keeps the place: SKIPPED -- both interrupts were not learned
+combat-placement: a typed place lands there or just clear of the buff prompt, and the row can be put back and sized: SKIPPED -- both interrupts were not learned
 combat-placement: snapping lines a card up with the others, the buff prompt, the middle and the grid: SKIPPED -- both interrupts were not learned
-combat-placement: the arrow keys nudge the picked card, Shift ten, never onto another and never in a fight: SKIPPED -- both interrupts were not learned
-combat-placement: the cards follow the buff prompt's look, size and scale at the next scan: SKIPPED -- both interrupts were not learned
+combat-placement: the arrow keys nudge the row, Shift ten, never onto the buff prompt and never in a fight: SKIPPED -- both interrupts were not learned
 combat-placement: the grid and snap switches are in the options and on the bar: SKIPPED -- both interrupts were not learned
+combat-placement: the row is dragged as one box, snaps with a guide line, and is kept where it lands: SKIPPED -- both interrupts were not learned
 ## courtesy-review.lua
 courtesy-review: a conjure that failed is offered again, not a trade of water they cannot drink: SKIPPED -- somebody of level 30 is not offered a conjure over the level 55 water held
 courtesy-review: a courtesy standing does not stop the ask: SKIPPED -- the request for water was not kept
@@ -884,19 +865,14 @@ model: the strip names the launcher's state: SKIPPED -- the hunter has no prompt
 modules-plumbing: late Services reprobes registered buffs: attached Services has no Fire Shield control
 ## move-editor.lua
 move-editor: Undo and Redo step back and forward through every change, by button and by Ctrl Z and Ctrl Y: SKIPPED -- both interrupts were not learned
-move-editor: a card dropped in the slot beside the buff prompt attaches to it, glows the prompt, and moves with it: SKIPPED -- both interrupts were not learned
 move-editor: every frame of the move is listed, a frame that is off saying why: SKIPPED -- both interrupts were not learned
-move-editor: in one spot the spot's box attaches beside the buff prompt and the row starts there: SKIPPED -- both interrupts were not learned
 ## move-mode.lua
-move-mode: Move after a setting's preview opens the mode: SKIPPED -- both interrupts were not learned
 move-mode: Reset all keeps the buff prompt in the move: SKIPPED -- both interrupts were not learned
 move-mode: a fight's start ends the mode cleanly and nothing opens after it: SKIPPED -- both interrupts were not learned
 move-mode: a lock by any road but Done leaves no page to come back to: SKIPPED -- both interrupts were not learned
 move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move: SKIPPED -- both interrupts were not learned
-move-mode: a prompt drop leaves the cards on whole points: SKIPPED -- both interrupts were not learned
 move-mode: break free and the cure are in the move, each moved alone and kept: SKIPPED -- both interrupts were not learned
 move-mode: dragging the buff prompt moves none of the combat cards: SKIPPED -- both interrupts were not learned
-move-mode: saved layouts stay exactly as they were on the upgrade, once: SKIPPED -- both interrupts were not learned
 move-mode: switched off by /manners off, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
 move-mode: switched off by Manners is on, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
 move-mode: switched off by the launcher, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned

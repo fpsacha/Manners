@@ -451,19 +451,6 @@ do
 end
 
 do
-	local scenario = "third-page-fight: Cards per line at 0 says what 0 is"
-	with(scenario, { class = "MAGE" }, function(ns, UI)
-		ns.OpenOptions("combat")
-		if not drawn(UI, "appearance.combatActionPerLine") then fail(scenario, "SKIPPED -- Cards per line is not drawn") return end
-		local row = UI.RowFor("appearance.combatActionPerLine")
-		if row.box:GetText() ~= ns.L["As many as fit"] then fail(scenario, "its box reads " .. tostring(row.box:GetText())) end
-		ns.db.profile.moments.perLine = 4
-		ns.RefreshOptionsDisplay()
-		if row.box:GetText() ~= "4" then fail(scenario, "at 4 its box reads " .. tostring(row.box:GetText())) end
-	end)
-end
-
-do
 	-- A priest had the Dispel Magic card on and waited for it to light for the group.
 	local scenario = "third-page-fight: a card that strips an enemy's buff says so, with the way to the cure for friends"
 	local note, open = "appearance.combatActionCureNote", "appearance.combatActionCureOpen"

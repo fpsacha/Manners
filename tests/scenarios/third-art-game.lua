@@ -220,24 +220,6 @@ for _, style in ipairs({ "framed", "minimal" }) do
 	end
 end
 
--- ------------------------------------------------------------------ the cards
-do
-	local scenario = P .. "the combat prompt's cards hold any words: Hairline's backing to the end of their room, no crest behind the Warchief's"
-	Mock.reset()
-	local base = os.getenv("TEMP") or os.getenv("TMPDIR") or "/tmp"
-	local log = (base:gsub("\\", "/")) .. "/manners-cards-" .. tostring(dir):gsub("[^%w]", ""):sub(-40) .. "-"
-		.. tostring(rawget(_G, "MANNERS_RUN_ID") or 0) .. ".log"
-	os.execute((os.getenv("MANNERS_PYTHON") or "python") .. ' "' .. dir .. '/tools/make_card_cutouts.py" --check hairline warchief > "' .. log .. '" 2>&1')
-	local file = io.open(log, "rb")
-	local said = file and file:read("*a") or ""
-	if file then file:close() end
-	os.remove(log)
-	-- (CI's test job draws nothing: it has no Pillow.)
-	if not said:find("the cards are current", 1, true) and not said:find("No module named", 1, true) then
-		fail(scenario, "make_card_cutouts.py --check says: " .. said:sub(-300))
-	end
-end
-
 -- ------------------------------------------------------------------ Your Calling
 for _, one in ipairs({ { "MAGE", 0.25, 0.78 }, { "PRIEST" } }) do
 	local scenario = P .. "Your Calling's shield keeps its silver and its book, and its field alone has the class's colour: " .. one[1]

@@ -69,7 +69,7 @@ for _, class in ipairs({ "HUNTER", "ROGUE", "SHAMAN", "WARRIOR", "MAGE" }) do
 		-- What they came for: the looks, the place, the key, the snooze.
 		for page, paths in pairs({ appearance = { "appearance.style" }, quiet = { "when.hideMounted" },
 			general = { "general.bindKey", "general.previewStart", "general.moveToggle" },
-			combat = { "appearance.hideInFight", "appearance.combatActionLookSame", "appearance.combatActionMove" } }) do
+			combat = { "appearance.hideInFight", "appearance.combatActionFrame", "appearance.combatActionMove" } }) do
 			ns.OpenOptions(page)
 			for _, path in ipairs(paths) do
 				local item = UI.Item(path)

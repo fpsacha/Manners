@@ -226,7 +226,7 @@ local function ready(scenario, opts)
 		if not (pummel and bash) then fail(scenario, "SKIPPED -- both interrupts were not learned") return nil end
 		m[pummel.row.key], m[bash.row.key] = true, true
 	end
-	m.layout, m.places, m.promptX, m.promptY = "row", nil, nil, nil
+	m.places = nil
 	m.moveSnap, m.moveGrid = false, true
 	local prompt, p = ns.Prompt:GetButton(), ns.db.profile.prompt
 	prompt.GetCenter = function()
@@ -245,10 +245,9 @@ local function done()
 	Mock.reset()
 end
 
--- Where a card sits on the screen: the buff prompt's centre and the card's place from it.
+-- Where a card sits on the screen: its place is from the middle of it.
 local function onScreen(ns, slot)
-	local cx, cy = ns.Moments.PromptCentre()
-	return cx + slot.placedAt[1], cy + slot.placedAt[2]
+	return UIParent:GetWidth() / 2 + slot.placedAt[1], UIParent:GetHeight() / 2 + slot.placedAt[2]
 end
 
 

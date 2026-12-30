@@ -795,7 +795,6 @@ local function Hidden()
 	-- Nothing on screen for the prompt's repaint to keep up to date.
 	UI.rightNowPainted = nil
 	-- A look or a setting shown on the combat preview only shows while the window is up.
-	if ns.PromptMove then ns.PromptMove.OptionsLeft() end
 end
 
 function UI.Build()
@@ -919,7 +918,6 @@ function UI.ShowPage(id)
 	if was ~= id then UI.view.scrollY, UI.leadSought = 0, nil end
 	if was and was ~= id then UI.HidePage(was) end
 	-- ...and ends when its page is left.
-	if was and was ~= id and ns.PromptMove then ns.PromptMove.OptionsLeft() end
 	UI.Refresh()
 	if id == "appearance" and was ~= id and UI.Shown() then UI.LookOpened() end
 end

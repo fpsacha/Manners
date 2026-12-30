@@ -15,35 +15,10 @@ mutate("Modules/Combat/Options.lua",
        "combat actions: unlearned spells are shown in the menu",
        expect=N + "enabling a learned action exposes its option and one secure button", script=S)
 
-mutate("Modules/Combat/MomentsCard.lua",
-       "local file, at, textAt = CardFile(key), Looks.PreviewIcon(key), Looks.PreviewText(key)",
-       "local file, at, textAt = Looks.PreviewFile(key), Looks.PreviewIcon(key), Looks.PreviewText(key)",
-       "combat actions: the combat prompt wears the gallery's boxed picture",
-       expect="the combat prompt wears the gallery's boxed picture", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "local PREVIEW_SECONDS = 120",
-       "local PREVIEW_SECONDS = 5",
-       "combat actions: the move preview closes before the player is done",
-       expect="the preview closed on its own before the player finished moving it", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\tMoments.Preview(true, wasMoving)",
-       "\tlocal _ = wasMoving",
-       "combat actions: changing the look does not show the prompt",
-       expect="changing the look did not show the combat prompt to see the change", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "function Moments.TogglePreview()",
-       "function Moments.TogglePreview() do return Moments.Preview() end",
-       "combat actions: Done moving shows the preview again instead of ending it",
-       expect="Done moving did not end the preview", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\tlocal dragging = previewing == true and moving == true\n",
-       "\tlocal dragging = previewing == true\n",
-       "combat actions: a preview that is no move can be dragged",
-       expect="a preview that is no move can be dragged", script=S)
 
 mutate("Modules/Combat/Options.lua",
        "if switches[row.key] == true then on = on + 1 end",
@@ -52,10 +27,10 @@ mutate("Modules/Combat/Options.lua",
        expect="the status line does not count what is on", script=S)
 
 mutate("Modules/Combat/Options.lua",
-       '"moments.alert", "moments.alertSound",',
-       '"moments.alert", "moments.alertSound", "moments.promptX",',
+       '"moments.row.size", "moments.alertSound",',
+       '"moments.row.size", "moments.row.place", "moments.alertSound",',
        "combat actions: Reset this page on Combat moves the prompt",
-       expect="Reset this page on Combat does not put back the actions and look, or moves the prompt", script=S)
+       expect="Reset this page on Combat does not put back the actions and the frame, or moves the row", script=S)
 
 mutate("Modules/Combat/MomentsSense.lua",
        'local rawName, _, _, _, _, _, _, rawNotInt, rawId = UnitCastingInfo("target")',
@@ -64,8 +39,8 @@ mutate("Modules/Combat/MomentsSense.lua",
        expect=N + "a generated interrupt uses a plain target-cast signal without secure writes", script=S)
 
 mutate("Modules/Combat/Moments.lua",
-       "Moments.selected, Moments.yielded = best, yielded",
-       "Moments.selected, Moments.yielded = nil, yielded",
+       "\tMoments.selected = best\n",
+       "\tMoments.selected = nil\n",
        "combat actions: the routed combat action is not exposed to one prompt",
        expect=N + "simultaneous needs each show in their own place, with no secure frame raised in a fight", script=S)
 
@@ -133,29 +108,14 @@ mutate("Modules/Combat/MomentsSense.lua",
        "combat actions: a secret interruptibility read inserts a reveal click delay",
        expect=N + "a generated interrupt uses a plain target-cast signal without secure writes", script=S)
 
-mutate("Modules/Combat/MomentsCard.lua",
-       "button:SetHitRectInsets(0, 0, 0, 0)",
-       "button:SetHitRectInsets(0, w, 0, h)",
-       "combat actions: only the spell icon of the prompt is clickable",
-       expect=N + "enabling a learned action exposes its option and one secure button", script=S)
+
+
 
 mutate("Modules/Combat/Moments.lua",
-       "if look ~= nil and look ~= \"same\" and ns.Looks and ns.Looks.Allowed()[look] then return look end",
-       "if look ~= nil and look ~= \"same\" and ns.Looks and ns.Looks.Allowed()[look] then return p.style or \"glass\" end",
-       "combat actions: the battle prompt cannot use an independent look",
-       expect=N + "enabling a learned action exposes its option and one secure button", script=S)
-
-mutate("Modules/Combat/MomentsCard.lua",
-       'slot.pulseLevel = level',
-       'slot.pulseLevel = "pulse"',
-       "combat actions: Strong pulse is ignored by the alert animation",
-       expect=N + "a generated interrupt uses a plain target-cast signal without secure writes", script=S)
-
-mutate("Modules/Combat/Moments.lua",
-       "previewing, moving = false, false",
-       "previewing, moving = true, false",
-       "combat actions: ending a preview leaves its drag frame over the prompt",
-       expect="turning off the last action left the drag frame over the prompt", script=S)
+       "\tpreviewing, moving = false, false\n\tif wasMoving",
+       "\tpreviewing, moving = true, false\n\tif wasMoving",
+       "combat actions: ending the move leaves the cards shown",
+       expect="Done moving did not end the preview", script=S)
 
 mutate("Modules/Services/Courtesy.lua",
        'local cache = key .. "\\0" .. tostring(item or 0)',
@@ -164,17 +124,7 @@ mutate("Modules/Services/Courtesy.lua",
        expect="courtesy: mists: one refreshment spell keeps each recipient's item icon",
        script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "slot.button:SetFrameStrata(MOVE_STRATA)",
-       "local _ = MOVE_STRATA",
-       "combat actions: the preview is drawn under the options window",
-       expect="the preview is drawn under the options window", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\t\tif slot and not InCombatLockdown() then slot.button:SetFrameStrata(\"MEDIUM\") end",
-       "",
-       "combat actions: the prompt stays over every window after the preview",
-       expect="the prompt stayed over every window after the preview", script=S)
 mutate("Prompt/Move.lua",
        "\tif open and ns.CloseOptions and db.enabled then ns.Guard(\"options close\", ns.CloseOptions) end\n",
        "",
@@ -187,22 +137,7 @@ mutate("Prompt/Move.lua",
        "combat actions: the settings never come back after a move",
        expect="the settings did not come back on the Combat page", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\tif tried and ns.Looks and ns.Looks.Allowed()[tried] then return tried end",
-       "",
-       "combat actions: a look under the pointer is not shown on the combat prompt",
-       expect="a look under the pointer was not shown on the combat prompt", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\tif Moments.Move then Moments.Move.Show(previewing == true and moving == true, stacked) end",
-       "\tif Moments.Move then Moments.Move.Show(previewing == true, stacked) end",
-       "combat actions: trying a look shows the move bar",
-       expect="trying a look showed the move bar", script=S)
-mutate("Modules/Combat/Options.lua",
-       "hidden = function() return Off() or SameLook() end,",
-       "hidden = Off,",
-       "combat actions: the look gallery shows while the Manners look is worn",
-       expect="Same look as the buff prompt did not take the gallery's place", script=S)
 
 mutate("Modules/Combat/Options.lua",
        'if section.key == "combat.rota" or section.key == "combat.buttons" then',
@@ -215,17 +150,7 @@ mutate("Modules/Combat/ActionsData.lua",
        "combat actions: Forever's warrior loses Shield Wall",
        expect="WARRIOR has no combat-self_defense-shield-wall", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\treturn slot.state == \"dark\" or slot.routed ~= true\nend\nMoments.CoverWanted = CoverWanted",
-       "\treturn slot.state ~= \"lit\" or slot.routed ~= true\nend\nMoments.CoverWanted = CoverWanted",
-       "combat actions: a card the game shows keeps its cover, so a click does nothing",
-       expect=N + "one click casts where only the game knows; a dark card swallows it", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\treturn slot.state == \"dark\" or slot.routed ~= true\nend\nMoments.CoverWanted = CoverWanted",
-       "\treturn slot.routed ~= true\nend\nMoments.CoverWanted = CoverWanted",
-       "combat actions: a dark card has no cover, so a click casts anyway",
-       expect=N + "one click casts where only the game knows; a dark card swallows it", script=S)
 
 # A learned spell's icon is found by its name as well (Widgets.lua,
 # W.SpellIcon); a mana gem, no spell, has only this.
@@ -247,68 +172,13 @@ mutate("Options/Window/Widgets.lua",
        "options window: a switch's name is drawn over its spell icon",
        expect=N + "a combat action's switch wears its spell's icon", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\tif not busy then return false end\n\tif Sense.fighting",
-       "\tdo return false end\n\tif Sense.fighting",
-       "combat actions: a card only the game sees takes the buff prompt's click",
-       expect=N + "the buff prompt keeps its clicks over a card only the game sees", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tif Sense.fighting and slot.state ~= \"game\" then return false end",
-       "\tif false then return false end",
-       "combat actions: a needed card in a fight gives way to the buff prompt",
-       expect=N + "the buff prompt keeps its clicks over a card only the game sees", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\treturn slot.state == \"dark\" or slot.routed ~= true",
-       "\treturn slot.state == \"dark\"",
-       "combat actions: a card under the buff prompt casts from a click round its edge",
-       expect=N + "the buff prompt keeps its clicks over a card only the game sees", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\treturn al < br and bl < ar and ab < bt and bb < at",
-       "\treturn true",
-       "combat actions: a combat prompt moved off Manners still gives way",
-       expect=N + "the buff prompt keeps its clicks over a card only the game sees", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tlocal busy = Prompt ~= nil and type(Prompt.Showing) == \"function\" and Prompt:Showing() ~= nil",
-       "\tlocal busy = Prompt ~= nil and type(Prompt.Showing) == \"function\"",
-       "combat actions: the combat prompt gives way to a buff prompt that offers nothing",
-       expect=N + "the buff prompt keeps its clicks over a card only the game sees", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\tslot.routed = shown\n\t\t\tslot.cover:SetShown(CoverWanted(slot))",
-       "\t\t\tslot.routed = shown\n\t\t\tslot.button:SetFrameLevel(shown and 500 or 0)\n\t\t\tslot.cover:SetShown(CoverWanted(slot))",
-       "combat actions: the needed button is raised in a fight, which the client refuses",
-       expect="combat-actions: simultaneous needs each show in their own place, with no secure frame raised in a fight", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "b:SetPoint(\"CENTER\", at, \"CENTER\", spot.ox, spot.oy)",
-       "b:SetPoint(\"CENTER\", at, \"CENTER\", 0, 0)",
-       "combat actions: every action shares one place",
-       expect="combat-actions: simultaneous needs each show in their own place, with no secure frame raised in a fight", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "tonumber(moments.promptY) or DefaultY(H))",
-       "tonumber(moments.promptY) or 0)",
-       "combat actions: the combat prompt sits on the buff prompt by default",
-       expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "Levels(slot, (OverPrompt(slot) and 0 or SELECTED_LEVEL)",
-       "Levels(slot, (SELECTED_LEVEL)",
-       "combat actions: a card over the buff prompt takes its click",
-       expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "elseif grow == \"up\" then dx, dy = 0, H + gap",
-       "elseif grow == \"up\" then dx, dy = W + gap, 0",
-       "combat actions: a row set to grow up still grows right",
-       expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
 mutate("Prompt/Macro.lua",
        "\treturn TargetCommand() .. \" \" .. name\nend",
        "\treturn nil\nend",
        "combat actions: a self row on Forever has no macro",
-       expect="combat-actions: the combat prompt sits above the buff prompt, a place each, and a self row has a macro", script=S)
+       expect="combat-actions: a self row has a macro that lands on you", script=S)
 
-mutate("Modules/Combat/Options.lua",
-       "One spot holds a single action: Blizzard does not let an addon change which card is on top during a fight, so with two or more on, the cards sit in a row.",
-       "One spot shows every card in the same place; the most urgent one sits on top and takes the click, and each action's own key casts any of them.",
-       "combat actions: the one-spot text promises a key the cards never had",
-       expect=N + "one spot promises no key", script=S)
 
 mutate("Modules/Combat/ActionsData.lua",
        "\"combat-interrupt-silence\", category = \"interrupt\", ranks = {15487}",
@@ -328,11 +198,6 @@ mutate("Modules/Combat/ActionsData.lua",
        "combat actions: Silence fires at a cast that cannot be interrupted",
        expect=N + "a priest's Silence is an interrupt", script=S)
 
-mutate("Modules/Combat/Moments.lua",
-       "local stack = stacked and #order <= 1",
-       "local stack = stacked",
-       "combat actions: one spot piles two cards, and the one under can never be clicked",
-       expect="two cards in one spot are not one after another in a row", script=S)
 
 # Blink: lit only on a stun it breaks, never on a loss of control nobody read
 # (the owner's Blink lit at the pull with nothing on him, 29 November).
@@ -370,63 +235,3 @@ mutate("Modules/Combat/Moments.lua",
        expect=N + "a card with no macro on it never lights", script=S)
 
 PLACED = N + "no card sits on another card or on the buff prompt, or off the screen"
-mutate("Modules/Combat/Moments.lua",
-       "\tlocal onto = Hit(x, y)\n",
-       "\tlocal onto = nil\n",
-       "combat actions: a card dropped onto another or the buff prompt stays there",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tx, y, onto = JustClear(slot, x, y)\n",
-       "\tonto = nil\n",
-       "combat actions: a drop is saved on top of another card",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\tif not bestD or d < bestD then best, bestD = { cx, cy }, d end\n",
-       "\t\tif not bestD or d > bestD then best, bestD = { cx, cy }, d end\n",
-       "combat actions: a dropped card goes far off instead of just clear",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\t\tfits[slot] = { own = true, x = x, y = y }\n",
-       "\t\t\t\tfits[slot] = { own = false, x = x, y = y }\n",
-       "combat actions: the pull moves a card the player placed",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\tif (dx ~= 0 or dy ~= 0) and type(cap) == \"number\" and cap >= 1 then perLine = math.min(perLine, math.floor(cap)) end\n",
-       "",
-       "combat actions: Cards per line is not heeded",
-       expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\tif OffScreen(ax + k * dx, ay + k * dy, W, H, screen) then break end\n",
-       "",
-       "combat actions: a line runs on past the screen's edge",
-       expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\tcols = stack and 1 or perLine, perCol = stack and 1 or lines,",
-       "\t\tcols = stack and 1 or placedN, perCol = 1,",
-       "combat actions: the grid reported is not the one placed",
-       expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\t{ \"appearance.combatActionPerLine\", indent = true },\n",
-       "",
-       "combat actions: Cards per line has no place on the Combat page",
-       expect=N + "nine cards wrap into lines that stay on the screen, and Cards per line makes the grid", script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\tlocal ok, what = Clear(x, y, w, h, hw, hh, screen, taken)\n\t\t\tlocal k = nextK\n",
-       "\t\t\tlocal ok, what = true, nil\n\t\t\tlocal k = nextK\n",
-       "combat actions: a row grows over the buff prompt or off the screen",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "if hw and math.abs(x) < hw + W / 2 and math.abs(y) < hh + H / 2 then return false, \"the buff prompt\" end",
-       "if false then return false, \"the buff prompt\" end",
-       "combat actions: a card may sit on the buff prompt, which takes its click",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\tif math.abs(x - t[1]) < W / 2 + t[3] and math.abs(y - t[2]) < H / 2 + t[4] then return false, \"another card\" end\n",
-       "",
-       "combat actions: a card may sit on another card",
-       expect=PLACED, script=S)
-mutate("Modules/Combat/Moments.lua",
-       "\t\t\t\tns.Trail(\"fight\", (\"moment %s: placed in the row's next free place, off %s\"):format(slot.row.key,\n",
-       "\t\t\t\tlocal _ = ((\"%s%s\"):format(slot.row.key,\n",
-       "combat actions: a card moved off its place says nothing on the trail",
-       expect=PLACED, script=S)

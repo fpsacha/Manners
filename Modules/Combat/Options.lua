@@ -9,12 +9,14 @@ local function Profile()
 	return api:GetProfile()
 end
 
-local function CombatLooks()
-	local values, sorting = ns.Looks.Choices(true)
-	values.same = L["Same as Manners"]
-	table.insert(sorting, 1, "same")
-	return values, sorting
+-- The frames a card may wear, the plain gold edge first (Looks.COMBAT_ONLY names them).
+local FRAMES, FRAME_ORDER = { plain = L["Plain gold"] }, {}
+for key, name in pairs(ns.Looks.COMBAT_ONLY) do
+	FRAMES[key] = name
+	FRAME_ORDER[#FRAME_ORDER + 1] = key
 end
+table.sort(FRAME_ORDER, function(a, b) return FRAMES[a] < FRAMES[b] end)
+table.insert(FRAME_ORDER, 1, "plain")
 
 local function NoCures()
 	return not api:ModuleActive("combat") or not ns.ClassHasCures()
@@ -340,12 +342,11 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		return false
 	end
 	local function Off() return api:ModuleActive("combat") ~= true end
-	local function Restyle()
-		ns.Guard("combat prompt look", ns.Moments.Restyle)
-	end
-	-- How a card looks: seen on the page's sample.
-	local function Relook()
-		ns.Guard("combat prompt look", ns.Moments.Restyle, true)
+	-- A setting of the row (Row.lua), put on the cards at once, out of a fight.
+	local function RowGet(name) return ns.Moments.Row.Settings()[name] end
+	local function RowSet(name, value)
+		ns.Moments.Row.Settings()[name] = value
+		ns.Guard("combat row", ns.Moments.Place)
 	end
 
 	args.combatActionStatus = {
@@ -376,7 +377,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 		disabled = function() return InCombatLockdown() or not ns.Moments.AnyArmed() end,
 		hidden = Off,
-		func = function() ns.Guard("move combat prompt", ns.Moments.TogglePreview) end,
+		func = function() ns.Guard("move combat row", ns.Moments.ToggleMove) end,
 	}
 	-- Why Move is greyed, on its tip and beside it (Window/Layout.lua).
 	function Page.NoCardToMove()
@@ -385,17 +386,14 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	end
 	-- Shown only once something was moved: a greyed reset beside the move read
 	-- as a second, unclear way to place the prompt.
-	-- A card sized by the wheel, or attached beside the buff prompt, counts: the reset
-	-- undoes those too.
 	local function Moved()
 		local m = ns.db.profile.moments
-		return m.promptX ~= nil or m.promptY ~= nil or next(m.places or {}) ~= nil
-			or next(type(m.sizes) == "table" and m.sizes or {}) ~= nil
+		return RowGet("place") ~= "under" or RowGet("size") ~= nil or next(m.places or {}) ~= nil
 			or next(type(m.attach) == "table" and m.attach or {}) ~= nil
 	end
 	args.combatActionReset = {
 		type = "execute", name = L["Reset position"], order = 32.4997,
-		desc = L["Puts the cards back beside the buff prompt, and each card back to the size of the others."],
+		desc = L["Puts the row of cards back under you at its usual size, and the fight buttons beside the buff prompt."],
 		disabled = function() return InCombatLockdown() end,
 		hidden = function() return Off() or #Learned() == 0 or not Moved() end,
 		func = function() ns.Guard("reset combat prompt place", ns.Moments.ResetPosition, ns.Moments) end,
@@ -408,17 +406,17 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			get = function() return ns.db.profile.moments[field] ~= false end,
 			set = function(_, value)
 				ns.db.profile.moments[field] = value == true
-				if ns.Moments.Move and ns.Moments.Move.Open() and ns.Moments.Place then
-					ns.Guard("combat prompt move", ns.Moments.Place, ns.db.profile.prompt)
+				if ns.Moments.Move and ns.Moments.Move.Open() then
+					ns.Guard("combat prompt move", ns.Moments.Place)
 				end
 			end,
 		}
 	end
 	args.combatActionMoveGrid = MoveTool("moveGrid", L["Grid while moving the cards"],
-		L["Draws a light grid on the screen while you move the combat cards. With Snap on, the cards snap to it."],
+		L["Draws a light grid on the screen while you move things. With Snap on, they snap to it."],
 		32.49965)
 	args.combatActionMoveSnap = MoveTool("moveSnap", L["Snap while moving the cards"],
-		L["A card you drag snaps to the other cards' edges and centres, to the buff prompt and to the middle of the screen, with a guide line drawn. Hold Alt while dragging to place one freely."],
+		L["What you drag snaps to the buff prompt and to the middle of the screen, with a guide line drawn. Hold Alt while dragging to place it freely."],
 		32.49966)
 	local function SetEvery(value)
 		local switches = ns.db.profile.moments
@@ -527,186 +525,50 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
 		end,
 	}
-	local function SameLook() return ns.db.profile.moments.look == "same" end
-	local function SquareLook() return ns.MomentCard.IsSquare(ns.db.profile.moments.look) end
-	args.combatActionLookSame = {
-		type = "toggle", name = L["Same look as the buff prompt"], order = 32.5034,
-		desc = L["The cards look like your buff prompt. Off: pick a look of their own below."],
+	args.combatActionPlace = {
+		type = "select", name = L["Place"], order = 32.5034,
+		desc = L["Where your row of cards stands. At your left or right it stands upright. Move puts it anywhere."],
+		values = function()
+			local values = { under = L["Under you"], over = L["Over you"], left = L["Left"], right = L["Right"] }
+			if RowGet("place") == "free" then values.free = L["Where you put it"] end
+			return values
+		end,
+		sorting = function()
+			local list = { "under", "over", "left", "right" }
+			if RowGet("place") == "free" then list[5] = "free" end
+			return list
+		end,
 		width = "full", hidden = Off,
-		get = function() return SameLook() end,
-		set = function(_, value)
-			local m = ns.db.profile.moments
-			if value then
-				m.look = "same"
-			elseif SameLook() then
-				-- The gallery starts on the look it wore, so nothing jumps.
-				local style = ns.db.profile.prompt.style
-				m.look = type(style) == "string" and ns.Looks.Allowed()[style] and style or "glass"
-			end
-			Relook()
-		end,
+		disabled = function() return InCombatLockdown() end,
+		get = function() return RowGet("place") end,
+		set = function(_, value) ns.Guard("combat row place", ns.Moments.Row.SavePlace, value) end,
 	}
-	args.combatActionLook = {
-		type = "select", name = L["Look of the cards"], order = 32.5035,
-		desc = L["Any look you like, for the cards in a fight alone."],
-		values = CombatLooks(),
-		sorting = select(2, CombatLooks()),
-		width = "full",
-		hidden = function() return Off() or SameLook() end,
-		get = function()
-			local look = ns.db.profile.moments.look
-			if look == "same" then return ns.db.profile.prompt.style end
-			if ns.MomentCard.IsSquare(look) then return look end
-			return type(look) == "string" and ns.Looks.Allowed()[look] and look or ns.db.profile.prompt.style
-		end,
-		set = function(_, value)
-			ns.db.profile.moments.look =
-				type(value) == "string" and (ns.Looks.COMBAT_ONLY[value] or ns.Looks.Allowed()[value]) and value or "same"
-			ns.Moments.tried = nil
-			Relook()
-		end,
-	}
-	-- The icon looks (the gallery's Icons shelf, Looks.COMBAT_ONLY): their words are a
-	-- choice only while one of them is the look worn.
-	args.combatActionNeonText = {
-		type = "toggle", name = L["Show the name beside the icon"], order = 32.50346,
-		desc = L["Write the action's name and why it is lit beside the icon. Off, the card is the icon alone."],
-		width = "full", hidden = function() return Off() or not SquareLook() end,
-		get = function() return ns.db.profile.moments.neonText == true end,
-		set = function(_, value)
-			ns.db.profile.moments.neonText = value == true
-			Relook()
-		end,
-	}
-	args.combatActionWordsSide = {
-		type = "select", name = L["Where the words go"], order = 32.50347,
-		desc = L["Which side of the icon the name and the reason are written on."],
-		values = { right = L["Right"], left = L["Left"], above = L["Above"], below = L["Under"] },
-		sorting = { "right", "left", "above", "below" },
-		width = "full",
-		hidden = function() return Off() or not SquareLook() or ns.db.profile.moments.neonText ~= true end,
-		get = function() return ns.MomentCard.WordsSide() end,
-		set = function(_, value)
-			ns.db.profile.moments.wordsSide = ns.MomentCard.SIDES[value] and value or "right"
-			Relook()
-		end,
-	}
-	-- The gallery's cards try a look on the combat prompt under the pointer
-	-- (Options/Window/WidgetsTheme.lua, OwnTry), not on the Manners prompt.
-	if ns.WindowLayout then
-		ns.WindowLayout.trials = ns.WindowLayout.trials or {}
-		ns.WindowLayout.trials["appearance.combatActionLook"] = function(key)
-			ns.Guard("combat prompt look", ns.Moments.TryLook, key)
-		end
-	end
 	args.combatActionSize = {
-		type = "range", name = L["Size of the cards"], order = 32.5036,
-		desc = L["Compared with your buff prompt. Bigger is easier to see and to click in a fight."],
-		min = 75, max = 200, step = 5, width = "full",
+		type = "range", name = L["Size"], order = 32.5035,
+		desc = L["How big the cards are. Until you choose, 56, and 48 from seven cards on."],
+		min = 40, max = 80, step = 1, width = "full",
 		hidden = Off,
-		get = function() return ns.db.profile.moments.cardSize or 150 end,
-		set = function(_, value)
-			ns.db.profile.moments.cardSize = value
-			ns.db.profile.moments.combatPromptSizeSet = true
-			Restyle()
-		end,
-	}
-	args.combatActionGap = {
-		type = "range", name = L["Space between the cards"], order = 32.50366,
-		desc = L["How far apart the cards of the row stand, in points."],
-		min = 0, max = 60, step = 1, width = "full",
-		-- In one spot too once two actions are on: they sit in a row from it, by this space.
-		hidden = function() return Off() or ns.db.profile.moments.layout == "stack" and (CountOn()) <= 1 end,
-		get = function() return tonumber(ns.db.profile.moments.gap) or 6 end,
-		set = function(_, value)
-			ns.db.profile.moments.gap = math.max(0, math.min(60, math.floor((tonumber(value) or 6) + 0.5)))
-			Restyle()
-		end,
-	}
-	args.combatActionGlow = {
-		type = "select", name = L["Colour of the glow"], order = 32.50375,
-		desc = L["The light round a lit card. By kind of action: gold to interrupt, green to heal, red to defend yourself, blue to dispel, violet for mana, rage or energy."],
-		values = { own = L["The look's own"], kind = L["By kind of action"], gold = L["Gold"], red = L["Red"], green = L["Green"],
-			blue = L["Blue"], violet = L["Violet"], white = L["White"] },
-		sorting = { "own", "kind", "gold", "red", "green", "blue", "violet", "white" },
-		width = "full",
-		hidden = function() return Off() or ns.db.profile.moments.alert == "none" and not SquareLook() end,
-		get = function() return ns.db.profile.moments.glow or "own" end,
-		set = function(_, value)
-			ns.db.profile.moments.glow = (value == "kind" or ns.MomentCard.GLOWS[value]) and value or "own"
-			Relook()
-		end,
-	}
-	args.combatActionLayout = {
-		type = "select", name = L["How the cards are placed"], order = 32.50362,
-		desc = L["A row gives each action its own place, so a click always casts the card you see. One spot holds a single action: Blizzard does not let an addon change which card is on top during a fight, so with two or more on, the cards sit in a row."],
-		values = { row = L["In a row"], stack = L["All in one spot"] },
-		sorting = { "row", "stack" },
-		width = "full",
-		hidden = Off,
+		disabled = function() return InCombatLockdown() end,
 		get = function()
-			local layout = ns.db.profile.moments.layout
-			return layout == "stack" and layout or "row"
+			local on = CountOn()
+			return ns.Moments.Row.Size(on)
 		end,
-		set = function(_, value)
-			ns.db.profile.moments.layout = value == "stack" and value or "row"
-			Restyle()
-		end,
+		set = function(_, value) ns.Guard("combat row size", ns.Moments.Row.SaveSize, value) end,
 	}
-	args.combatActionGrow = {
-		type = "select", name = L["Which way the row grows"], order = 32.50364,
-		desc = L["From the place you chose, the most urgent action first."],
-		values = { right = L["Right"], left = L["Left"], up = L["Up"], down = L["Down"] },
-		sorting = { "right", "left", "up", "down" },
-		width = "full",
-		hidden = function()
-			local layout = ns.db.profile.moments.layout
-			return Off() or layout == "stack"
-		end,
-		get = function()
-			local grow = ns.db.profile.moments.grow
-			return (grow == "left" or grow == "up" or grow == "down") and grow or "right"
-		end,
-		set = function(_, value)
-			ns.db.profile.moments.grow = (value == "left" or value == "up" or value == "down") and value or "right"
-			Restyle()
-		end,
+	args.combatActionFrame = {
+		type = "select", name = L["Frame"], order = 32.5036,
+		desc = L["What is drawn round each card's icon."],
+		values = FRAMES, sorting = FRAME_ORDER,
+		width = "full", hidden = Off,
+		get = function() return RowGet("frame") end,
+		set = function(_, value) RowSet("frame", FRAMES[value] and value or "plain") end,
 	}
-	-- A grid: so many cards a line, then the next line (Moments.lua, Fit). 0 puts
-	-- as many on a line as the screen holds; a row never runs off the screen.
-	args.combatActionPerLine = {
-		type = "range", name = L["Cards per line"], order = 32.50365,
-		desc = L["How many cards sit on a line before the next line starts, away from the buff prompt. A line never runs off the edge of the screen."],
-		min = 0, max = 16, step = 1, width = "full",
-		hidden = function()
-			local layout = ns.db.profile.moments.layout
-			return Off() or layout == "stack"
-		end,
-		get = function() return tonumber(ns.db.profile.moments.perLine) or 0 end,
-		set = function(_, value)
-			value = math.floor(tonumber(value) or 0)
-			ns.db.profile.moments.perLine = math.max(0, math.min(16, value))
-			Restyle()
-		end,
-	}
-	-- Under All in one spot: why two cards or more stand in a row all the same.
-	args.combatActionPlaceHint = {
-		type = "description", order = 32.50363, width = "full", fontSize = "medium",
-		hidden = function() return Off() or ns.db.profile.moments.layout ~= "stack" end,
-		name = L["Drag the card: a single action shows on that spot. Blizzard does not let an addon change which card is on top during a fight, so two or more sit in a row from it."],
-	}
-	args.combatActionAlert = {
-		type = "select", name = L["How a lit card glows"], order = 32.5037,
-		desc = L["Quiet: a lit card stays still. Pulse: it glows gently. Strong pulse: faster and brighter."],
-		values = { none = L["Quiet"], pulse = L["Pulse"], strong = L["Strong pulse"] },
-		sorting = { "none", "pulse", "strong" },
-		width = "full",
-		hidden = Off,
-		get = function() return ns.db.profile.moments.alert or "pulse" end,
-		set = function(_, value)
-			ns.db.profile.moments.alert = value == "strong" and "strong" or (value == "none" and "none" or "pulse")
-			Relook()
-		end,
+	args.combatActionWords = {
+		type = "toggle", name = L["Word under card"], order = 32.5037,
+		desc = L["One or two words that say why a card is lit: Casting, Low health, Buff gone."],
+		width = "full", hidden = Off,
+		get = function() return RowGet("words") == true end,
+		set = function(_, value) RowSet("words", value == true) end,
 	}
 	args.combatActionSound = {
 		type = "toggle", name = L["Play a sound when a card lights up"], order = 32.5038,
@@ -720,16 +582,16 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 	}
 
-	args.combatActionClickThrough = {
-		type = "toggle", name = L["Let my clicks through the cards"], order = 32.5039,
-		desc = L["Off: the cards' place takes your clicks all fight, even while empty, so a lit card can be clicked at once. On: clicks go through to what is behind; a card only shows the action and you press the spell yourself. From the next fight."],
+	args.combatActionClickCasts = {
+		type = "toggle", name = L["Click casts"], order = 32.5039,
+		desc = L["On: one click on a lit card casts it. Off: the cards only remind you, and every click goes through to what is behind. From the next fight."],
 		width = "full",
 		hidden = Off,
-		get = function() return ns.db.profile.moments.clickThrough == true end,
+		get = function() return ns.db.profile.moments.clickThrough ~= true end,
 		set = function(_, value)
 			-- Read at the next pull (Moments.lua, SetMouse): the client allows no
 			-- change to a card's mouse in a fight.
-			ns.db.profile.moments.clickThrough = value == true
+			ns.db.profile.moments.clickThrough = value ~= true
 		end,
 	}
 
@@ -909,23 +771,14 @@ do
 		icon = SECTION_ICONS["combat.later"], items = {}, home = true }
 	sections[#sections + 1] = { key = "combat.start", title = L["Where the cards sit"], icon = SECTION_ICONS["combat.start"], items = {
 		"appearance.combatActionMove",
-		"appearance.combatActionLayout",
-		{ "appearance.combatActionPlaceHint", indent = true },
-		{ "appearance.combatActionGrow", indent = true },
-		{ "appearance.combatActionPerLine", indent = true },
-		{ "appearance.combatActionGap", indent = true },
-		"appearance.combatActionClickThrough",
+		"appearance.combatActionPlace",
+		"appearance.combatActionSize",
 	} }
-	-- What goes for whichever look is worn stands over the looks, under the sample
-	-- (Sample.lua): under them it was forty-nine cards down.
-	sections[#sections + 1] = { key = "combat.adjust", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
-		"appearance.combatActionLookSame",
-		{ "appearance.combatActionAlert", pair = true }, "appearance.combatActionGlow",
-		{ "appearance.combatActionSize", pair = true }, "appearance.combatActionSound",
-		"appearance.combatActionNeonText", { "appearance.combatActionWordsSide", indent = true },
-	} }
-	sections[#sections + 1] = { key = "combat.look", title = L["Look"], icon = SECTION_ICONS["combat.look"], items = {
-		{ "appearance.combatActionLook", widget = "themes", brief = true },
+	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
+		"appearance.combatActionFrame",
+		"appearance.combatActionWords",
+		"appearance.combatActionClickCasts",
+		"appearance.combatActionSound",
 	} }
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
@@ -957,8 +810,7 @@ do
 		sections = sections,
 		subpages = {
 			actions,
-			-- The sample pinned over it is its head.
-			{ "combat.adjust", "combat.look", title = L["Look"], noHead = true },
+			{ "combat.look", title = L["Look"] },
 			{ "combat.start", title = L["Where the cards sit"] },
 			{ "combat.rota", title = L["The buff prompt"] },
 			{ "combat.buttons", title = L["Fight buttons"] },
@@ -990,22 +842,18 @@ do
 		end
 		-- In a fight, the page says its changes wait for the fight's end, as In a fight did.
 		-- (Layout.lua keys the note by the combat page already.)
-		-- Asked for as a "grid" of cards, or "columns".
 		if type(layout.keywords) == "table" then
-			layout.keywords["appearance.combatActionPerLine"] = L["grid columns rows wrap line cards per row"]
 			layout.keywords["appearance.momentPackwarn"] = L["pack aspect daze dazed stun warning hunter"]
 			-- What the cards were called up to 1.16.3.
-			for _, name in ipairs({ "Move", "Layout", "LookSame", "Look", "Size", "Alert", "Sound", "ClickThrough", "WordsSide", "Glow", "Gap" }) do
+			for _, name in ipairs({ "Move", "Place", "Size", "Frame", "Words", "Sound", "ClickCasts" }) do
 				layout.keywords["appearance.combatAction" .. name] = L["Combat prompt"]
 			end
 			-- "Health below" is found by the words of its new name; this one is not.
 			layout.keywords["appearance.combatActionResource"] = L["Resource below"]
 		end
 		if type(layout.units) == "table" then
-			layout.units["appearance.combatActionSize"] = { kind = "percent" }
 			layout.units["appearance.combatActionHealth"] = { kind = "percent" }
 			layout.units["appearance.combatActionResource"] = { kind = "percent" }
-			layout.units["appearance.combatActionPerLine"] = { kind = "count", zero = L["As many as fit"] }
 		end
 	end
 end
@@ -1017,9 +865,8 @@ do
 	local reset = Page.RESET
 	if type(reset) == "table" then
 		local list = {
-			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.cardSize", "moments.look", "moments.neonText",
-			"moments.wordsSide", "moments.glow", "moments.gap", "moments.sizes",
-			"moments.alert", "moments.alertSound", "moments.clickThrough", "moments.layout", "moments.grow", "moments.perLine",
+			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.row.frame", "moments.row.words",
+			"moments.row.size", "moments.alertSound", "moments.clickThrough",
 			"moments.moveGrid", "moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and
 			-- the fight's buttons.

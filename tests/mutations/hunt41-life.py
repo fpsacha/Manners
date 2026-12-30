@@ -5,9 +5,9 @@
 S = "runscenarios.py"
 
 mutate('Core.lua',
-       ('\t{ "moments", "cardSize", 75, 200 },\n'),
+       ('\t{ "moments", "health", 5, 90 },\n'),
        "",
-       'hunt41-life: a card size no slider has',
+       'hunt41-life: a health limit no slider has',
        expect="hunt41-life: the combat prompt's sliders are held to their ends", script=S)
 
 mutate('Core.lua',

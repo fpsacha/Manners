@@ -528,20 +528,16 @@ function AFTER.tab(ns, _, key, notes)
 	notes[#notes + 1] = "tab: " .. tostring(key) .. " chosen"
 end
 
--- The combat cards in a look of their own (`cards dragon`), so their gallery shows, on the
--- Icons tab.
+-- Five fight cards on, in a frame (`cards dragon`; `cards plain`: the gold edge).
 function AFTER.cards(ns, _, key, notes)
 	local m = ns.db.profile.moments
 	for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do
 		if i <= 5 then m[entry.row.key] = true end
 	end
 	ns.Moments:Refresh()
-	m.look, m.neonText = key, true
+	m.row.frame = key
+	ns.Moments.Place()
 	ns.WindowUI.Refresh()
-	local row = ns.WindowUI.RowFor("appearance.combatActionLook")
-	local b = row and row.tabs and row.tabs.icon
-	assert(b and b:IsShown(), "no Icons tab over the combat looks")
-	b:GetScript("OnClick")(b, "LeftButton", false)
 	notes[#notes + 1] = "cards: " .. tostring(key)
 end
 
