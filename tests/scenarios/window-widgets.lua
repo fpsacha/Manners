@@ -176,3 +176,64 @@ do
 		end
 	end)
 end
+
+do
+	local scenario = "window: the new profile cannot answer the previous profile's reset"
+	with(scenario, "skip", function(ns, UI)
+		local W, default = ns.WindowWidgets, ns.defaults.profile.filters.skipSameClass
+		ns.db.profile.filters.skipSameClass = not default
+		press(UI.footer.reset)
+		local m = W.Asking()
+		if not m then return fail(scenario, "no reset question") end
+		ns.db:SetProfile("Raid")
+		if W.Asking() or m:IsShown() then fail(scenario, "the old reset is still offered") end
+		ns.db.profile.filters.skipSameClass = not default
+		press(m.yes)
+		if ns.db.profile.filters.skipSameClass == default then fail(scenario, "a stale Yes reset Raid") end
+		press(UI.footer.reset)
+		press(W.Asking() and W.Asking().yes)
+		if ns.db.profile.filters.skipSameClass ~= default then fail(scenario, "a fresh Yes cannot reset Raid") end
+	end)
+end
+
+do
+	local scenario = "window: What I changed leaves with the profile it describes"
+	with(scenario, "skip", function(ns, UI)
+		ns.db.profile.filters.skipSameClass = not ns.defaults.profile.filters.skipSameClass
+		local changed = UI.ShowChanged()
+		if #changed == 0 then return fail(scenario, "no changes on the first profile") end
+		ns.db:SetProfile("Raid")
+		if UI.search.changed or UI.search.results:IsShown() then fail(scenario, "the previous changes cover Raid") end
+		for _, hit in ipairs(UI.ShowChanged()) do
+			if hit.ref.path == "who.skipSameClass" then fail(scenario, "the new list still describes the first profile") end
+		end
+	end)
+end
+
+do
+	local scenario = "window: opening a question releases just the settings box behind it"
+	local oldFocus = rawget(_G, "GetCurrentKeyBoardFocus")
+	rawset(_G, "GetCurrentKeyBoardFocus", function() return Mock.focus end)
+	with(scenario, "profiles", function(ns, UI)
+		local args = ns.optionsTable.args.profiles.args
+		args.new.disabled, args.resetProfile.disabled = nil, nil
+		UI.Refresh()
+		local input, reset = UI.RowFor("profiles.new"), UI.RowFor("profiles.resetProfile")
+		if not (input and input.box and reset and reset.button) then return fail(scenario, "no profile controls") end
+		Mock.type(input.box, "Raid")
+		if not input.box:HasFocus() then return fail(scenario, "New profile has no focus") end
+		press(reset.button)
+		local m = ns.WindowWidgets.Asking()
+		if not m then return fail(scenario, "no question over the box") end
+		if input.box:HasFocus() then fail(scenario, "Enter can still create a profile behind the question") end
+		press(m.no)
+		if input.box:GetText() ~= "Raid" then fail(scenario, "Cancel discarded the name") end
+		local chat = CreateFrame("EditBox", nil, UIParent)
+		chat:SetFocus()
+		press(reset.button)
+		if not chat:HasFocus() then fail(scenario, "the question took focus from chat") end
+		chat:ClearFocus()
+		press(m.no)
+	end)
+	rawset(_G, "GetCurrentKeyBoardFocus", oldFocus)
+end

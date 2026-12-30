@@ -581,6 +581,11 @@ do
 	if api and api.RegisterCallback then api:RegisterCallback("ProfileChanged", function()
 		UI.ForgetDefaults()
 		ns.WindowWidgets.ForgetChoices()
+		-- A reset question and the list of changed settings both belong to
+		-- the old profile. Hiding the question answers No.
+		local question = ns.WindowWidgets.Asking()
+		if question and question:GetParent() == UI.frame then question:Hide() end
+		if UI.LeaveSearch then UI.LeaveSearch() end
 		-- A colour picker left up belongs to the profile it opened on.
 		if ns.WindowWidgets.PickerUp() then _G.ColorPickerFrame:Hide() end
 	end) end

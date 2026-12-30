@@ -7,6 +7,19 @@
 
 S = "runscenarios.py"
 
+mutate("Options/Window/WindowPage.lua",
+       "\t\tif question and question:GetParent() == UI.frame then question:Hide() end\n", "",
+       "window: an old confirmation can reset the next profile",
+       expect="window: the new profile cannot answer the previous profile's reset", script=S)
+mutate("Options/Window/WindowPage.lua",
+       "\t\tif UI.LeaveSearch then UI.LeaveSearch() end\n", "",
+       "window: the old list of changes survives a profile switch",
+       expect="window: What I changed leaves with the profile it describes", script=S)
+mutate("Options/Window/Widgets.lua",
+       "\tif ui and parent == ui.frame then ui.ReleaseKeyboard() end\n", "",
+       "window: an edit box takes Enter behind a question",
+       expect="window: opening a question releases just the settings box behind it", script=S)
+
 # A row that grows by itself (a refusal under its box) left in a slot laid
 # out for its old height.
 mutate("Options/Window/Window.lua",
