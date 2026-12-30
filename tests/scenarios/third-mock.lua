@@ -107,6 +107,18 @@ for _, flavour in ipairs({ "camelot", "mainline" }) do
 end
 
 do
+	local scenario = "third-mock: lowering the floor below a spell cost releases the group"
+	hidden(scenario, "camelot", function(ns, purse)
+		local f = ns.db.profile.filters
+		f.manaFloor, purse.mana = 40, 340
+		if not ns.SavingMana() then return fail(scenario, "did not start saving at 34 percent") end
+		f.manaFloor = 30
+		if ns.ManaFloorByCost(30) >= 30 then return fail(scenario, "the new floor still includes the dear rank") end
+		if ns.SavingMana() then fail(scenario, "still using the previous cost after lowering the floor") end
+	end)
+end
+
+do
 	local scenario = "third-mock: the floor stays as it was while no spell can tell your mana"
 	hidden(scenario, "camelot", function(ns, purse, offered)
 		ns.db.profile.filters.manaFloor = 40

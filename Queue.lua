@@ -2513,6 +2513,12 @@ function ns.SavingMana()
 		return nil
 	end
 	local floor = db and db.filters and db.filters.manaFloor
+	-- The extra five points prevent flicker for one setting. A new floor
+	-- or a different profile must start from the reading it has now.
+	if sweep.manaProfile ~= db or sweep.manaFloor ~= floor then
+		sweep.manaProfile, sweep.manaFloor = db, floor
+		sweep.saving, sweep.resume = nil, nil
+	end
 	if type(floor) ~= "number" or floor <= 0 then
 		sweep.saving = nil
 		return nil

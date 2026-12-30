@@ -434,6 +434,28 @@ local function lockdown()
 end
 
 do
+	local scenario = "window: combat releases the settings box but leaves chat alone"
+	with(scenario, {}, function(ns, UI)
+		GetCurrentKeyBoardFocus = function() return Mock.focus end
+		ns.OpenOptions("appearance")
+		UI.Reveal("appearance.scale")
+		local row = UI.RowFor("appearance.scale")
+		if not (row and row.box) then return fail(scenario, "missing the scale box") end
+		row.box:SetFocus()
+		if not row.box:HasFocus() then return fail(scenario, "the box could not take focus") end
+		pull(ns)
+		if row.box:HasFocus() then fail(scenario, "the box still swallows combat keys") end
+		ns.addon:PLAYER_REGEN_ENABLED()
+		local chat = CreateFrame("EditBox", nil, UIParent)
+		chat:SetFocus()
+		pull(ns)
+		if not chat:HasFocus() then fail(scenario, "an unrelated edit box lost focus") end
+		chat:ClearFocus()
+		ns.addon:PLAYER_REGEN_ENABLED()
+	end)
+end
+
+do
 	local scenario = "window: a fight starting shows on the window once lockdown begins"
 	with(scenario, {}, function(ns, UI)
 		local B, W = ns.WindowBind, ns.WindowWidgets

@@ -750,8 +750,14 @@ end
 local function Held()
 	if InCombatLockdown() then return "fight" end
 	if ns.pendingClick then return "press" end
+	-- Placement temporarily hides the setup window. It is still the same
+	-- set of choices and must finish on the profile it started with.
+	local setup = ns.FirstSetup
+	if setup and (setup.dragging or setup.IsOpen()) then return "window" end
 	local UI, W = ns.WindowUI, ns.WindowWidgets
 	if UI and UI.Shown and UI.Shown() then
+		-- A slider keeps writing its value until the mouse comes up.
+		if type(IsMouseButtonDown) == "function" and IsMouseButtonDown("LeftButton") then return "window" end
 		if W and W.Asking and W.Asking() then return "window" end
 		local focus = _G.GetCurrentKeyBoardFocus
 		if type(focus) == "function" and focus() then return "window" end

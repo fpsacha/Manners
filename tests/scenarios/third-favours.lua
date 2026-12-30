@@ -646,6 +646,22 @@ do
 	end)
 end
 
+do
+	local scenario = "third-favours: clearing a target thanks a caster who went out of sight"
+	with(scenario, UNSEEN, function(ns)
+		land(ns, nil)
+		Mock.unitNames.nameplate1 = nil
+		Mock.unitNames.target = { "Bo", "Brisk" }
+		classes.target = "WARRIOR"
+		run(ns, 3)
+		if #emotes ~= 0 then return fail(scenario, "thanked the unrelated target") end
+		Mock.unitNames.target = nil
+		ns.addon:PLAYER_TARGET_CHANGED()
+		run(ns, 2)
+		if #emotes ~= 1 or emotes[1][2] ~= nil then fail(scenario, "expected one untargeted thank, got " .. went()) end
+	end)
+end
+
 for _, case in ipairs({
 	{ "out of sight a moment later", function(ns)
 		land(ns, nil)

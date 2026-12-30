@@ -156,6 +156,23 @@ end
 -- ------------------------------------------------------------------ trinkets
 
 do
+	local scenario = "owntoys: a separate button follows the trinket to its new slot at the press"
+	with(scenario, function(ns)
+		world.equip[TRINKET], world.worn[13] = "INVTYPE_TRINKET", TRINKET
+		add(ns, "item:" .. TRINKET)
+		ns.db.profile.ownBuffs.apart = true
+		Mock.advance(5)
+		ns.Supplies:Refresh()
+		local b = ns.Supplies:Button()
+		if not b or not has(b:GetAttribute("macrotext1"), "/use 13") then return fail(scenario, "no trinket in slot 13") end
+		world.worn[13], world.worn[14] = 4242, TRINKET
+		ns.addon:PLAYER_EQUIPMENT_CHANGED(nil, 14, false)
+		b.scripts.PreClick(b, "LeftButton", true)
+		if not has(b:GetAttribute("macrotext1"), "/use 14") then fail(scenario, "used the previous slot") end
+	end)
+end
+
+do
 	local scenario = "owntoys: a worn trinket counts and is used with /use 13"
 	with(scenario, function(ns)
 		world.equip[TRINKET], world.worn[13] = "INVTYPE_TRINKET", TRINKET

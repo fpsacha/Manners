@@ -318,9 +318,13 @@ function Prompt:PaintRows(rows)
 					row.shown = true
 				end
 				-- The tooltip under the cursor says who the row names now.
-				if changed and row.hovered then
-					local onEnter = row.button:GetScript("OnEnter")
-					if onEnter then onEnter(row.button) end
+				if row.hovered then
+					local details = tostring(entry.reason) .. "\1" .. lib.TooltipDetails(entry)
+					if changed or row.tooltipDetails ~= details then
+						row.tooltipDetails = details
+						local onEnter = row.button:GetScript("OnEnter")
+						if onEnter then onEnter(row.button) end
+					end
 				end
 			end
 		elseif data and data.held and row.hovered then

@@ -127,6 +127,9 @@ local function said() return table.concat(Mock.printed, "\n") end
 -- calls there and nothing said yet.
 local function with(scenario, body)
 	Mock.reset()
+	-- A returning player can already have automatic rules. The setup tests
+	-- open the guide explicitly, as they would from Help.
+	Mock.sv = { global = { setupSeen = true } }
 	local saved = {}
 	for _, name in ipairs(TOUCHED) do saved[name] = rawget(_G, name) end
 	place(false, "none")
@@ -323,6 +326,39 @@ do
 end
 
 -- ------------------------------------------------------------------ held back
+do
+	local scenario = "autoprofile: a guided setup or a slider drag stays on one profile"
+	for _, kind in ipairs({ "setup", "placement", "slider" }) do
+		with(scenario, function(ns)
+			make(ns, "Raid")
+			switchOn(ns)
+			rule(ns, "raid", "Raid")
+			local slider
+			if kind == "slider" then
+				ns.OpenOptions("appearance")
+				ns.WindowUI.Reveal("appearance.scale")
+				slider = ns.WindowUI.RowFor("appearance.scale").slider
+				Mock.mouseDown(slider)
+			else
+				ns.FirstSetup.Open(true)
+				if not ns.FirstSetup.IsOpen() then return fail(scenario, "setup did not open") end
+				if kind == "placement" then
+					ns.FirstSetup.Drag()
+					if not ns.FirstSetup.dragging then return fail(scenario, "placement did not start") end
+				end
+			end
+			arrive(true, "raid")
+			Mock.runTimers(3)
+			uses(scenario, ns, "Default", "during " .. kind)
+			if slider then Mock.mouseUp(slider)
+			elseif kind == "placement" then ns.addon:HandleSlash("lock")
+			else ns.FirstSetup.window:Hide() end
+			Mock.runTimers(1.1)
+			uses(scenario, ns, "Raid", "after " .. kind)
+		end)
+	end
+end
+
 do
 	local scenario = "autoprofile: a press waiting to be settled or a box being typed in holds the switch back"
 	with(scenario, function(ns)

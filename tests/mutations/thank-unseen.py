@@ -352,7 +352,7 @@ mutate("Favours.lua",
 # ------------------------------------------------ kept behind your target
 KEPT = "thank-unseen: held by your target, "
 mutate("Favours.lua",
-       "\t\tif why == L[\"you have somebody targeted\"] then kept = { seen = seen, till = now + KEEP } end\n",
+       "\t\tif why == L[\"you have somebody targeted\"] then kept = { seen = seen, name = seen.name, till = now + KEEP } end\n",
        "",
        "thank-unseen: a thank held by your target is dropped",
        expect=KEPT + "it goes once you have none", script=S)
@@ -362,8 +362,8 @@ mutate("Favours.lua",
        "thank-unseen: a new target loses the thank kept",
        expect=KEPT + "a new target within the half second keeps it", script=S)
 mutate("Favours.lua",
-       "\t\tif now >= mine.till then kept = nil return end\n",
-       "",
+       "\t\tif now < mine.till then return false end\n",
+       "\t\tif true then return false end\n",
        "thank-unseen: a kept thank goes however late",
        expect=KEPT + "it is let go of after half a minute", script=S)
 mutate("Favours.lua",
@@ -377,7 +377,7 @@ mutate("Core.lua",
        "thank-unseen: nobody hears the target go",
        expect=KEPT + "it goes once you have none", script=S)
 mutate("Favours.lua",
-       "\t\t\tif seen.name ~= nil then return end\n",
+       "\t\t\tif seen.name ~= mine.name then return end\n",
        "",
        "thank-unseen: nobody is thanked for a buff whose caster was named",
        expect="favour-caster: a thank kept behind your target is dropped once the caster is named", script=S)

@@ -127,6 +127,8 @@ end
 -- A session with the library's calls there and nothing said yet.
 local function with(scenario, body)
 	Mock.reset()
+	-- Exercise profile operations after the first setup has been put away.
+	Mock.sv = { global = { setupSeen = true } }
 	local saved = {}
 	for _, name in ipairs(TOUCHED) do saved[name] = rawget(_G, name) end
 	local ok, err = pcall(function()

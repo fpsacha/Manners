@@ -96,7 +96,7 @@ mutate("Prompt/Press.lua",
        expect="thankpress: a press sends what would have gone by itself", script=S)
 
 mutate("ThankPress.lua",
-       "\tlocal why = ns.ThankNow.Press(item.seen, emote, whisper, item.unseen)\n",
+       "\tlocal why = ns.ThankNow.Press(item.seen, emote, whisper, item.unseen, item.keys)\n",
        "\tlocal why = nil\n",
        "thankpress: a press sends nothing",
        expect="thankpress: a press sends what would have gone by itself", script=S)

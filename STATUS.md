@@ -10,7 +10,10 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *28 December 2026. Latest release: v1.17.3 (28 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
-- **Unreleased fixes.** Covered conflicting death readings, explicit requests hidden by a favour,
+- **Unreleased fixes.** Delayed thanks stop at zoning, a combined thank covers every spell and clearing
+  a target can still thank a vanished caster. Added cases for moving a trinket, changing the mana floor,
+  automatic profiles during setup and dragging, combat focus and open tooltips.
+  Covered conflicting death readings, explicit requests hidden by a favour,
   pet and service changes between display and click, name privacy after a friendship changes,
   search and profile switches, guided practice keys and interrupted moves. The action bar still
   runs its prewritten macro. The release hold remains in place.

@@ -62,6 +62,33 @@ local function hear(ns, event, text, sender, guid)
 	ns.addon[event](ns.addon, event, text, sender, "Common", "", "", "", 0, 0, "", 0, 1, guid)
 end
 
+Mock.reset()
+Mock.setFlavour("vanilla")
+do
+	local scenario = "mana floor: a changed threshold starts from the current reading"
+	with(scenario, { UnitPower = playerPower, UnitPowerMax = playerPowerMax }, function()
+		local ns = load(scenario)
+		if not ns then return end
+		freshPrompt(ns, scenario)
+		ns.db:SetProfile("Fresh")
+		ns.db.profile.filters.manaFloor = 30
+		ns.db:SetProfile("Default")
+		mana, most = 320, 1000
+		ns.db.profile.filters.manaFloor = 40
+		if not ns.SavingMana() then return fail(scenario, "did not start saving") end
+		ns.db.profile.filters.manaFloor = 30
+		if ns.SavingMana() then fail(scenario, "the old margin survived a new threshold") end
+		mana = 250
+		ns.SavingMana()
+		mana = 320
+		if not ns.SavingMana() then fail(scenario, "lost the margin on the same threshold") end
+		ns.db:SetProfile("Fresh")
+		if ns.db.profile.filters.manaFloor ~= 30 then return fail(scenario, "lost the new profile's floor") end
+		if ns.SavingMana() then fail(scenario, "the old profile kept saving") end
+		noErrors(scenario, ns)
+	end)
+end
+
 -- ------------------------------------------------------------------ mana 1
 Mock.reset()
 Mock.setFlavour("vanilla")

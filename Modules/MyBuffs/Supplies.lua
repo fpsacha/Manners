@@ -225,6 +225,9 @@ local function PreClick(_, mouse)
 		Disarm()
 		return
 	end
+	-- The same trinket can have moved to the other slot since the repaint.
+	-- Rebuild before recording a press, while we can still change the button.
+	Arm(fresh)
 	ns.MarkAttempted(current.name, current.buff.key)
 	pressed = { name = current.name, key = current.buff.key, spell = current.buff, at = now,
 		before = ns.NoteScrollPress(current.buff) }

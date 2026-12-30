@@ -597,6 +597,19 @@ local function listed()
 end
 
 do
+	local scenario = "thank-unseen: zoning cancels the gap retry"
+	classic(scenario, { unseen = true, whisper = true, thank = true, owed = false }, function(ns)
+		land(ns, nil, 1126)
+		Mock.advance(1)
+		fromTheLog(ns)
+		if #emotes ~= 1 or #whispers ~= 0 then return fail(scenario, "no gap to wait out") end
+		ns.ResetAuraBaseline()
+		Mock.runTimers(15)
+		if #whispers ~= 0 then fail(scenario, "the whisper crossed the loading screen") end
+	end)
+end
+
+do
 	local scenario = "thank-unseen: a whisper waiting for the gap respects a change of mind"
 	for _, keep in ipairs({ true, false }) do
 		classic(scenario, { unseen = true, whisper = true, thank = true, owed = false }, function(ns)
@@ -726,6 +739,34 @@ local function aimed(scenario, opts, body)
 			names.target = nil
 			ns.addon:PLAYER_TARGET_CHANGED()
 		end)
+	end)
+end
+
+do
+	local scenario = "thank-unseen: zoning cancels pauses and leaves the next thank free"
+	for _, named in ipairs({ true, false }) do
+		with(scenario, { unseen = true, delay = true }, function(ns)
+			land(ns, named and "nameplate1" or nil)
+			if #emotes > 0 then return fail(scenario, "no pause to cancel") end
+			ns.ResetAuraBaseline()
+			if ns.thankLog.waiting then fail(scenario, "still waiting after zoning") end
+			Mock.runTimers(5)
+			if #emotes > 0 then fail(scenario, named and "named thank crossed zones" or "unseen thank crossed zones") end
+			primeAuras(ns)
+			land(ns, nil, 1126)
+			Mock.runTimers(5)
+			if atNobody() ~= 1 then fail(scenario, "the new zone could not thank") end
+		end)
+	end
+end
+
+do
+	local scenario = "thank-unseen: a target cleared at the deadline cannot extend it"
+	aimed(scenario, {}, function(ns, _, clear)
+		Mock.runTimers(24.9)
+		clear()
+		Mock.runTimers(1)
+		if #emotes > 0 then fail(scenario, "the half-second check sent an expired thank") end
 	end)
 end
 

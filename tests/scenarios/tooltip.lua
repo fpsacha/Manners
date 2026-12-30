@@ -231,6 +231,64 @@ do
 end
 
 do
+	local scenario = "tooltip: a hovered group cast follows changing counts"
+	session(scenario, { edit = function(_, p) p.tooltip = "full" end }, function(ns)
+		local entry = ns.Prompt.state.current
+		local group = { missing = 4, low = 0, label = "your party", members = {}, reagentWaived = true }
+		entry.groupCast = group
+		ns.Prompt:ApplyTarget(entry)
+		local button = ns.Prompt:GetButton()
+		if not has(hover(button), "4 in your party are missing") then return fail(scenario, "missing initial count") end
+		button.scripts.OnUpdate(button, 0.3)
+		group.missing, group.low = 3, 1
+		Mock.tooltip = {}
+		button.scripts.OnUpdate(button, 0.3)
+		if not has(blob(), "3 in your party are missing") or not has(blob(), "1 more is running out") then
+			fail(scenario, "the old count stayed on screen")
+		end
+		Mock.tooltip = {}
+		button.scripts.OnUpdate(button, 0.3)
+		if #Mock.tooltip > 0 then fail(scenario, "redrew the same counts") end
+		-- The count can change back before the first tick of the next hover.
+		leave(button)
+		group.missing = 2
+		if not has(hover(button), "2 in your party are missing") then return fail(scenario, "second hover") end
+		group.missing = 3
+		Mock.tooltip = {}
+		button.scripts.OnUpdate(button, 0.3)
+		if not has(blob(), "3 in your party are missing") then fail(scenario, "reused the previous hover") end
+		leave(button)
+	end)
+end
+
+do
+	local scenario = "tooltip: a hovered name follows the reason and expiry"
+	session(scenario, { edit = function(_, p) p.tooltip = "full" end }, function(ns, r)
+		local b = row(r, 1)
+		local entry = b.mannersRow.entry
+		if not (entry and hover(b)) then return fail(scenario, "no hovered row") end
+		local function paint()
+			Mock.tooltip = {}
+			ns.Prompt:PaintRows({ { entry = entry } })
+			return blob()
+		end
+		paint()
+		entry.reason = "asked"
+		if not has(paint(), "Asked you for it in chat.") then fail(scenario, "the row kept its old reason") end
+		entry.remaining = 125
+		if not has(paint(), "expires in 2m") then fail(scenario, "the row kept its old expiry") end
+		entry.remaining = 124
+		if paint() ~= "" then fail(scenario, "redrew an unchanged minute") end
+		leave(b)
+		entry.remaining = 185
+		if not has(hover(b), "expires in 3m") then return fail(scenario, "second hover") end
+		entry.remaining = 123
+		if not has(paint(), "expires in 2m") then fail(scenario, "reused the previous row hover") end
+		leave(b)
+	end)
+end
+
+do
 	local scenario = "tooltip: the short tooltip is for a group cast too"
 	session(scenario, { edit = function(_, p) p.tooltip = "short" end }, function(ns)
 		local top = ns.Prompt.state.current

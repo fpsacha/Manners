@@ -558,6 +558,7 @@ do
 	-- never came back (a guard only: C_Timer always calls) holds nothing once it
 	-- is well past the longest pause.
 	local waiting
+	local thankZone = 0
 
 	-- The end of the pause: the switches read again, since either may have been
 	-- turned off meanwhile, then every rule, then the thank.
@@ -627,7 +628,9 @@ do
 			if why == L["thanked somebody a moment ago"] and not seen.gapRetry and lastAt
 				and type(retry) == "table" and type(retry.After) == "function" then
 				seen.gapRetry = true
+				local zone = thankZone
 				retry.After(lastAt + GAP - now + 0.5, function()
+					if zone ~= thankZone then return end
 					-- The switches as they are now, not as they were.
 					if not (ns.db and ns.db.profile and ns.db.profile.enabled) then return end
 					local live = ns.db and ns.db.profile and ns.db.profile.prompt
@@ -649,7 +652,8 @@ do
 		timer.After(PAUSE_MIN + math.random() * (PAUSE_MAX - PAUSE_MIN), function()
 			-- Let go before anything can throw, or a throw would hold every
 			-- thank back until the guard above lapses.
-			if waiting == mine then waiting = nil end
+			if waiting ~= mine then return end
+			waiting = nil
 			if ns.thankLog.waiting == mine then ns.thankLog.waiting = nil end
 			local sent = lastAt
 			ns.Guard("thank after a pause", Paused, seen, emote, whisper)
@@ -695,7 +699,7 @@ do
 		return nil
 	end
 
-	local function SendUnseen(seen, now)
+	local function SendUnseen(seen, now, keys)
 		local prompt = ns.db and ns.db.profile and ns.db.profile.prompt
 		-- No target: the one difference from Send's emote.
 		local ok, answer = pcall(EmoteCall(), ns.ThankEmoteToken(prompt, true))
@@ -709,6 +713,10 @@ do
 			if now - at >= PER_PERSON then unseenAt[key] = nil end
 		end
 		unseenAt[seen.key] = now
+		-- One press can thank several buffs received together.
+		if keys then
+			for key in pairs(keys) do unseenAt[key] = now end
+		end
 		answer = plain(answer)
 		if answer == true then
 			SkipUnseen(seen.key, now, L["the game did not allow it"])
@@ -724,7 +732,13 @@ do
 	local KEEP, SETTLE = 30, 0.5
 	local kept
 	local function Keep(seen, now, why)
-		if why == L["you have somebody targeted"] then kept = { seen = seen, till = now + KEEP } end
+		if why == L["you have somebody targeted"] then kept = { seen = seen, name = seen.name, till = now + KEEP } end
+	end
+
+	local function Expired(mine, now)
+		if now < mine.till then return false end
+		kept = nil
+		return true
 	end
 
 	PausedUnseen = function(seen)
@@ -758,7 +772,7 @@ do
 		local mine = kept
 		if not mine then return end
 		local now, timer = GetTime(), _G.C_Timer
-		if now >= mine.till then kept = nil return end
+		if Expired(mine, now) then return end
 		if mine.asked or type(timer) ~= "table" or type(timer.After) ~= "function" then return end
 		if Answer(UnitExists, "target") ~= false then return end
 		mine.asked = true
@@ -769,15 +783,21 @@ do
 		timer.After(wait, function()
 			mine.asked = nil
 			if kept ~= mine then return end
+			if Expired(mine, GetTime()) then return end
 			if Answer(UnitExists, "target") ~= false then return end
 			kept = nil
-			if seen.name ~= nil then return end
+			-- A newly found caster gets their own thank. A caster already
+			-- named but out of sight when we kept this one still needs it.
+			if seen.name ~= mine.name then return end
 			ns.Guard("thank once untargeted", PausedUnseen, seen)
 		end)
 	end
 
 	-- A loading screen: whoever it was is not here any more.
-	function ns.ForgetKeptThank() kept = nil end
+	function ns.ForgetKeptThank()
+		kept, waiting, ns.thankLog.waiting = nil, nil, nil
+		thankZone = thankZone + 1
+	end
 
 	ThankUnseen = function(seen)
 		local db = ns.db and ns.db.profile
@@ -820,7 +840,8 @@ do
 		local pause = PAUSE_MIN + math.random() * (PAUSE_MAX - PAUSE_MIN)
 		if seen.awaitCast and seen.high then pause = math.max(pause, seen.high + 0.2 - now) end
 		timer.After(pause, function()
-			if waiting == mine then waiting = nil end
+			if waiting ~= mine then return end
+			waiting = nil
 			local sent = lastAt
 			ns.Guard("thank after a pause", PausedUnseen, seen)
 			Behind(mine, sent)
@@ -833,7 +854,7 @@ do
 	-- read under may name somebody else by now. Answers why nothing went, or
 	-- nil. The switches are the caller's to read.
 	ns.ThankNow = {
-		Press = function(seen, emote, whisper, unseen)
+		Press = function(seen, emote, whisper, unseen, keys)
 			local now = GetTime()
 			if unseen then
 				local why = UnseenBlocked(seen, now, true)
@@ -841,7 +862,7 @@ do
 					SkipUnseen(seen.key, now, why)
 					return why
 				end
-				return SendUnseen(seen, now)
+				return SendUnseen(seen, now, keys)
 			end
 			local probe = seen
 			if not seen.byName then

@@ -409,7 +409,7 @@ function TP.Pressed(S)
 		RepaintNow()
 		return
 	end
-	local why = ns.ThankNow.Press(item.seen, emote, whisper, item.unseen)
+	local why = ns.ThankNow.Press(item.seen, emote, whisper, item.unseen, item.keys)
 	if why and item.unseen and why == L["you have somebody targeted"] then
 		-- Kept: the reason line says to clear the target, and a press then thanks.
 		ns.MarkAttempted(UNSEEN, "thank:" .. item.id, 0)

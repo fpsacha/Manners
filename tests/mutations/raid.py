@@ -364,8 +364,8 @@ mutate("Queue.lua",
 
 # An open tooltip not rebuilt when mana crosses the floor.
 mutate("Prompt/Button.lua",
-       " .. \"\\1\" .. tostring((ns.SavingMana()))",
-       "",
+       "tostring(floor), tostring(resume) }, \"\\1\")",
+       "\"\" }, \"\\1\")",
        "open tooltip deaf to the mana floor",
        expect="an open tooltip went on saying mana is being saved after it came back",
        script="runscenarios.py")

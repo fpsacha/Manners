@@ -1010,6 +1010,25 @@ do
 end
 
 do
+	local scenario = "thankpress: one press thanks both unseen spells"
+	with(scenario, { unitClass = "WARRIOR", unseen = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
+		local int = ns.FindBuff("MAGE", "intellect")
+		local fort, intellect = fortitude(ns), ns.BUFF_BY_ID[10157] and 10157 or (int and int.ranks[1])
+		if not intellect then return fail(scenario, "no Arcane Intellect here") end
+		favour(ns, nil, fort)
+		Mock.advance(1)
+		favour(ns, nil, intellect)
+		if #thanks(ns) ~= 1 then return fail(scenario, "missing the combined thank") end
+		ns.Prompt:Refresh()
+		press(ns)
+		if #emotes ~= 1 then return fail(scenario, "the press did not thank once") end
+		Mock.advance(20)
+		favour(ns, nil, fort)
+		if #thanks(ns) ~= 0 then fail(scenario, "the first spell asked for a second thank") end
+	end)
+end
+
+do
 	local scenario = "thankpress: unseen, two spells let go are both held back"
 	with(scenario, { unitClass = "WARRIOR", unseen = true, names = { nameplate1 = { "Anna", "Aim" } } }, function(ns)
 		local int = ns.FindBuff("MAGE", "intellect")

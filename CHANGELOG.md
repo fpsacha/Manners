@@ -3,32 +3,32 @@
 ## Unreleased
 
 ### Highlights
-- **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Classes with no buff to give have their own page. Existing players can choose *Run the guided setup* under *Help* and keep any setting they leave alone.
-- **A new options window.** Big icons at the left, from *Home* to *Help*, a short list beside them, and a small example at the top of most pages that shows what it does as you have set it.
+- **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help* to change just the settings you choose.
+- **A new options window.** Icons run from *Home* to *Help*. A short list shows your choices and most pages show a live example. *Home* previews your prompt and tracks what you have tried.
 - **People** opens on three picture cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
 - **Extras** puts *Services*, *Achievements* and *My companion* on one page, a card and a switch each. Each says when nothing is picked inside it.
-- **Moved, so that it is where you look:** *Top-ups and favours* is gone. When somebody is offered your buff again is on *Buffs I give*, favours are on *People*, and so are group buffs, beside your raid groups. *Words* and *Profiles* have an icon of their own. The search still knows the old names.
+- Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
 
 ### Looks
-- **Five looks painted again:** *Warrior* (an iron wheel of short thorns and tusks, an axe blade at its end), *Letter* (a great wax seal, vellum in walnut and gold, a pen nib), *Ribbon* (a gold laurel with rubies on crimson velvet), *Hunter* (antlers, saddle leather, a bronze arrowhead) and *Arcane* (Dalaran's silver and violet, crystals in a claw). *Earlier art* still has the old drawings.
+- **Five looks repainted.** *Warrior*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.
 
 ### Options
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
 - Pasting settings keeps your speech and whisper choices. *Friends and guildmates* follows changes to your lists while the prompt is up. An unnamed thank-you explains when it needs the emote.
-- *Home* shows your prompt as you wear it. After the setup it lists what is left to try, each with a tick once it is on.
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
 - *Move* has a shorter bar and a *Done* button. The labels for *Below my character* and *Above the action bars* now match their positions. An interrupted setup leaves the normal move tools available.
 - A service (water, portals, healthstones) turned on also turns on *Answer people who ask me in chat* (it was called *People who ask me in chat*).
 - **Every page from level one.** *Prompt look* shows your own button and lets you set its key before you learn a buff. New warriors skip the question about buffing passers-by.
 - *Fight* lists abilities under *Not learned yet*. Turn one on and its card is ready when you learn it. *Fight* and *Myself* have switches at the top of the list. Disabled modules appear in grey with *Reload now* and *Cancel change* on their pages.
-- *Pets* is a hunter's page, under *Myself*. Other classes have *My companion*, for the small pet that follows them.
-- The short list shows your choices under each page name. Search, *Simple view* and *Snooze* are in the title bar. On a gamepad, finding *Snooze* highlights it and waits for your press.
-- Rogues, hunters and shamans find how early their own buffs come back, and how long a right-click holds one off, on *My own buffs*.
-- Search results stay closed after a quick selection. Changing profiles prevents an open menu from editing the next profile.
+- Hunters have *Pets* under *Myself*. Other classes have *My companion*. Rogues, hunters and shamans find refresh and right-click delays on *My own buffs*.
+- Search, *Simple view* and *Snooze* are in the title bar. Selecting *Snooze* in search on a gamepad highlights it and waits for your press. Search results stay closed after a quick selection.
+- Automatic profile switches wait for setup and slider drags. A menu left open cannot edit the next profile. Settings boxes let go of your keyboard when combat begins.
 
 ### Fixes
 - The prompt waits for a fresh press if a pet action, food or service changes. A press to conjure water can no longer open a trade instead.
 - Group buffs leave out anyone reported dead. A passer-by's request for a specific buff stays on the prompt if they buff you back.
+- Delayed thanks stop at loading screens. Clearing your target can thank a caster who left sight. One press covers all the unseen buffs on that prompt.
+- *Save mana below* follows a new setting or profile immediately. The consumables button follows a trinket moved between slots. Open tooltips update group counts and expiry times.
 
 ## 1.17.3
 

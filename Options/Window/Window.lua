@@ -730,6 +730,21 @@ local function BuildGrip(f)
 	f:SetScript("OnSizeChanged", UI.Guarded(function() UI.Resized(not UI.sizing) end))
 end
 
+local function InWindow(frame)
+	while frame do
+		if frame == UI.frame then return true end
+		frame = type(frame.GetParent) == "function" and frame:GetParent() or nil
+	end
+	return false
+end
+
+local function ReleaseKeyboard()
+	local W = ns.WindowWidgets
+	if W and W.StopCapture then W.StopCapture() end
+	local focus = type(GetCurrentKeyBoardFocus) == "function" and GetCurrentKeyBoardFocus() or nil
+	if InWindow(focus) and type(focus.ClearFocus) == "function" then focus:ClearFocus() end
+end
+
 -- A fight starting. The client says so just before lockdown begins, so the
 -- repaint Core asks for then still reads every control as live; one more on
 -- the next frame, under lockdown, greys out what the game refuses and puts
@@ -739,7 +754,7 @@ local fightToken = 0
 
 local function FightStarting()
 	local W = ns.WindowWidgets
-	if W and W.StopCapture then W.StopCapture() end
+	ReleaseKeyboard()
 	-- The game's colour picker takes every key until it is closed: put away
 	-- with the colour chosen so far, which each move of it saved.
 	if W and W.PickerUp and W.PickerUp() then _G.ColorPickerFrame:Hide() end
@@ -759,21 +774,6 @@ end
 -- Asked at every change of the cursor, so it answers at once for any other.
 local function CursorChanged()
 	if ns.macroOnCursor and UI.Shown() and not ns.Setup.Carrying() then UI.Refresh() end
-end
-
-local function InWindow(frame)
-	while frame do
-		if frame == UI.frame then return true end
-		frame = type(frame.GetParent) == "function" and frame:GetParent() or nil
-	end
-	return false
-end
-
-local function ReleaseKeyboard()
-	local W = ns.WindowWidgets
-	if W and W.StopCapture then W.StopCapture() end
-	local focus = type(GetCurrentKeyBoardFocus) == "function" and GetCurrentKeyBoardFocus() or nil
-	if InWindow(focus) and type(focus.ClearFocus) == "function" then focus:ClearFocus() end
 end
 
 local function Hidden()

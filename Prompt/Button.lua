@@ -239,6 +239,24 @@ local function GroupTooltipLines(entry, group, brief)
 	end
 end
 
+-- The same person can keep the same spell while the reason for casting it
+-- changes. Compare displayed times rather than redrawing on every scan.
+-- Only the prompt or row actually under the cursor needs this work.
+function lib.TooltipDetails(entry)
+	local group = entry.groupCast or entry.wide
+	if group then
+		return table.concat({ "group", tostring(group.label), tostring(group.class),
+			tostring(group.missing), tostring(group.low), tostring(group.reagentWaived),
+			tostring(group.reagents), table.concat(group.members or {}, "\2") }, "\1")
+	end
+	local floor, resume = ns.SavingMana()
+	return table.concat({ tostring(entry.sweep), tostring(entry.close), tostring(entry.guild),
+		tostring(entry.known), tostring(entry.checked), RemainingText(entry.remaining) or "",
+		tostring(entry.duration), tostring(entry.lead), tostring(entry.leadKind),
+		entry.cure and ns.CureReason(entry, true) or "", tostring(entry.owner),
+		tostring(floor), tostring(resume) }, "\1")
+end
+
 -- How much of the tooltip the player's setting gives right now: "full", "short"
 -- or nil for none. Shift always opens the full one, and is all that opens it
 -- under "only while holding Shift". Read at every hover and every change of
@@ -530,6 +548,8 @@ do
 
 	local function OnLeave(self)
 		UnwatchShift(self)
+		-- The first tick on the next hover must compare with a fresh tooltip.
+		self.tooltipFor = nil
 		GameTooltip:Hide()
 		if S.activeLook then S.activeLook:Hover(false) end
 		if not S.activeLook then Prompt:HoverBezel(false) end
@@ -564,10 +584,7 @@ do
 		-- line.
 		local shown = table.concat({ S.current.name, S.current.buff.key, tostring(S.current.reason),
 			tostring(S.phraseText), tostring(S.appliedKey) }, "\1")
-		-- And whether a ready check or a death put them first, and whether
-		-- mana is being saved: both come and go while the same person stays
-		-- on the panel, since the owed and the asked are never held back.
-		shown = shown .. "\1" .. tostring(S.current.sweep) .. "\1" .. tostring((ns.SavingMana()))
+		shown = shown .. "\1" .. lib.TooltipDetails(S.current)
 		if self.tooltipFor ~= shown then
 			self.tooltipFor = shown
 			local onEnter = self:GetScript("OnEnter")
@@ -594,6 +611,7 @@ do
 		local row = self.mannersRow
 		row.hovered = nil
 		UnwatchShift(self)
+		row.tooltipDetails = nil
 		if row.wash then row.wash:Hide() end
 		if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
 	end
