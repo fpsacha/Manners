@@ -327,7 +327,7 @@ mutate("Modules/Pets/HunterPet.lua",
 
 # ------------------------------------------------ bond
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\t\t\tTrigger(\"praise\", now)\n",
+       "\t\t\t\tTrigger(\"praise\", now, fought)\n",
        "",
        "hunterpet: no praise after a hard fight",
        expect="hunterpet: a press on a moment does the emote and is remembered", script=S)
@@ -485,9 +485,9 @@ mutate("Modules/Pets/HunterPet.lua",
        expect="hunterpet: a food too low for the pet is not learned", script=S)
 
 mutate("Modules/Pets/HunterPet.lua",
-       "\tif not st.family then\n\t\tguessed[item] = eats == true\n\t\treturn\n\tend\n"
-       "\tif type(db.beastFood) ~= \"table\" then db.beastFood = {} end\n\tlocal key = tostring(st.family)\n",
-       "\tif type(db.beastFood) ~= \"table\" then db.beastFood = {} end\n\tlocal key = tostring(st.family or \"?\")\n",
+       "\tif not press.family then\n\t\tguessed[item] = eats == true\n\t\treturn\n\tend\n"
+       "\tif type(db.beastFood) ~= \"table\" then db.beastFood = {} end\n\tlocal key = tostring(press.family)\n",
+       "\tif type(db.beastFood) ~= \"table\" then db.beastFood = {} end\n\tlocal key = tostring(press.family or \"?\")\n",
        "hunterpet: every pet of no family shares one food record",
        expect="hunterpet: a food too low for the pet is not learned", script=S)
 

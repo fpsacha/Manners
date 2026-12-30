@@ -9,8 +9,8 @@ mutate(
 
 mutate(
     "Modules/Pets/Companion.lua",
-    "if was and Out() == was and clock.pullAt and now - clock.pullAt >= C.HARD_FIGHT then Trigger(\"praise\", now) end",
-    "if was and Out() == was then Trigger(\"praise\", now) end",
+    "if was and OutGuid() == was and clock.pullAt and now - clock.pullAt >= C.HARD_FIGHT then Trigger(\"praise\", now) end",
+    "if was and OutGuid() == was then Trigger(\"praise\", now) end",
     "companion: any fight brings a moment",
     expect="a short fight offered a moment",
     script="runscenarios.py",
@@ -27,7 +27,7 @@ mutate(
 
 mutate(
     "Modules/Pets/Companion.lua",
-    "if Out() ~= moment.name then moment = nil return queue, verdicts end",
+    "if Out() ~= moment.name or named.guid ~= moment.guid then moment = nil return queue, verdicts end",
     "local _ = Out()",
     "companion: a moment outlives the companion put away",
     expect="the moment stayed after the companion was put away",

@@ -243,7 +243,7 @@ local function Trigger(kind, now)
 	named.guid = nil
 	local name = Out()
 	if not name then return end
-	moment = { kind = kind, at = now, name = name }
+	moment = { kind = kind, at = now, name = name, guid = named.guid }
 	ns.Trail("pet", "a moment with the companion: " .. kind, name)
 	After(0, RepaintNow)
 	After((C.EXPIRE[kind] or 60) + 0.05, RepaintNow)
@@ -392,7 +392,7 @@ local function SendParked()
 	local now = GetTime()
 	if ns.SnoozeLeft and ns.SnoozeLeft(now) then return end
 	if Held(now) then return end
-	if Lapsed(now) or Out() ~= m.name then moment = nil return end
+	if Lapsed(now) or Out() ~= m.name or named.guid ~= m.guid then moment = nil return end
 	if not Auto() then m.parked = nil return end
 	DoItself(now)
 end
@@ -437,7 +437,7 @@ local function OfferNow(queue, verdicts, now)
 	Idle(now)
 	if not moment or Held(now) then return queue, verdicts end
 	-- Put away, or another one out, since the moment came: it is gone.
-	if Out() ~= moment.name then moment = nil return queue, verdicts end
+	if Out() ~= moment.name or named.guid ~= moment.guid then moment = nil return queue, verdicts end
 	if Auto() then
 		Park()
 		return queue, verdicts
@@ -701,9 +701,12 @@ local function Rested(resting, now)
 	if resting and clock.resting == false and clock.leftRest and now - clock.leftRest >= C.AWAY_FROM_REST then
 		-- The game brings the companion back a moment after a loading screen: asked
 		-- once more where it is not out yet.
+		local function Home()
+			if clock.resting then ns.Guard("companion home", Trigger, "home", GetTime()) end
+		end
 		After(C.SETTLE, function()
-			ns.Guard("companion home", Trigger, "home", GetTime())
-			if not Out() then After(C.BACK, function() ns.Guard("companion home", Trigger, "home", GetTime()) end) end
+			Home()
+			if not Out() then After(C.BACK, Home) end
 		end)
 	end
 	if not resting and clock.resting ~= false then clock.leftRest = now end
@@ -715,7 +718,7 @@ local function OnEvent(_, event, first, second)
 	local now = GetTime()
 	if event == "PLAYER_REGEN_DISABLED" then
 		Release()
-		clock.pullAt, clock.outAtPull, clock.quietSince = now, Out(), nil
+		clock.pullAt, clock.outAtPull, clock.quietSince = now, OutGuid(), nil
 	elseif event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN" then
 		-- Our own send, just made: the game will not take it by itself.
 		if (first == "Manners" or first == "Manners_Pets") and session.sentAt and now - session.sentAt < 2
@@ -727,7 +730,7 @@ local function OnEvent(_, event, first, second)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		clock.afterFight, clock.quietSince = now + C.AFTER_FIGHT, now
 		local was = clock.outAtPull
-		if was and Out() == was and clock.pullAt and now - clock.pullAt >= C.HARD_FIGHT then Trigger("praise", now) end
+		if was and OutGuid() == was and clock.pullAt and now - clock.pullAt >= C.HARD_FIGHT then Trigger("praise", now) end
 		clock.pullAt, clock.outAtPull = nil, nil
 		After(C.AFTER_FIGHT + 0.05, RepaintNow)
 	elseif event == "PLAYER_ENTERING_WORLD" then
