@@ -422,6 +422,10 @@ function Pet:JournalChanged()
 	if not ns.ModuleActive("mybuffs") then return end
 	local out, guid = JournalOut()
 	if not out then return end
+	-- The journal has already shown the pet. Losing it before the next
+	-- scan (a death, for instance) cannot undo a successful summon.
+	if session.judging then session.judging, session.failures = nil, 0 end
+	if session.asked and session.asked.guid == guid then session.asked = nil end
 	local mine = Char(true)
 	if not mine then return end
 	mine.out, mine.dismissed, mine.guid, mine.last = nil, nil, guid, "journal"
