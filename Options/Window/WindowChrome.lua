@@ -675,6 +675,14 @@ function UI.PaintSubBar(top)
 	elseif stage then
 		stage.Hide()
 	end
+	-- A module's page keeps a strip of its own there (Modules/Combat/Sample.lua).
+	for page, strip in pairs(UI.Layout().pinned or {}) do
+		if page == id and (UI.visiblePages or {})[id] then
+			pre = strip.Paint(bar, width, ns.WindowWidgets)
+		else
+			strip.Hide()
+		end
+	end
 	if #subs > 0 then
 		local current, warned = UI.SubInView(id), SubWarnings(id)
 		local right = UI.WIDTH - UI.SIDEBAR - 1 - 28 - BAR_PAD

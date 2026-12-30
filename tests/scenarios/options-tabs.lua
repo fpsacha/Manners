@@ -149,7 +149,7 @@ do
 	with(scenario, function(ns, UI)
 		for _, case in ipairs({ { "appearance.fontSize", "appearance.text" }, { "appearance.showQueue", "appearance.queue" },
 			{ "appearance.scale", "appearance.where" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
-			{ "appearance.combatActionSize", "combat.start" }, { "appearance.hideInFight", "combat.rota" } }) do
+			{ "appearance.combatActionSize", "combat.adjust" }, { "appearance.combatActionGap", "combat.start" }, { "appearance.hideInFight", "combat.rota" } }) do
 			local path, want = case[1], case[2]
 			ns.OpenOptions("who")
 			local w = UI.Where(path)

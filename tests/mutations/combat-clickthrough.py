@@ -32,7 +32,7 @@ mutate("Modules/Combat/Options.lua",
        "combat-clickthrough: not in the reset list",
        expect=OPT, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\"appearance.combatActionSound\", \"appearance.combatActionClickThrough\",",
-       "\"appearance.combatActionSound\",",
+       "\t\t\"appearance.combatActionClickThrough\",\n",
+       "",
        "combat-clickthrough: not on the Combat page",
        expect=OPT, script=S)

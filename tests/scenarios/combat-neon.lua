@@ -222,7 +222,7 @@ do
 			ns.Moments.TryLook(nil)
 			local want = { ["appearance.combatActionNeonText"] = true }
 			for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
-				if section.key == "combat.look" then
+				if section.key == "combat.adjust" then
 					for _, item in ipairs(section.items) do
 						local path = type(item) == "table" and item[1] or item
 						want[path] = nil

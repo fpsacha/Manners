@@ -145,7 +145,7 @@ mutate(LAYOUT, "\t\t\tnoHead = true,\n", "",
        "lookpage: Prompt look draws its title over the gallery",
        expect="lookpage: gallery first", script=S)
 
-mutate(PAGE, "\tif m.page.noHead then\n", "\tif false then\n",
+mutate(PAGE, "\tif m.page.noHead or part and part.def.noHead then\n", "\tif part and part.def.noHead then\n",
        "lookpage: noHead is not read",
        expect="lookpage: gallery first", script=S)
 
@@ -162,7 +162,7 @@ mutate(T, "local DENSE_MIN, DENSE_COLUMNS = 150, 4\n", "local DENSE_MIN, DENSE_C
        "lookpage: three to a row on the dense gallery",
        expect="lookpage: four across", script=S)
 
-mutate(T, "\t\t\tcard.desc:SetText(row.dense and \"\" or W.Trim(line))\n",
+mutate(T, "\t\t\tcard.desc:SetText(brief and \"\" or W.Trim(line))\n",
        "\t\t\tcard.desc:SetText(W.Trim(line))\n",
        "lookpage: a dense card writes its line",
        expect="lookpage: card without its line", script=S)

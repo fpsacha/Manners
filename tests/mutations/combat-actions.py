@@ -165,8 +165,8 @@ mutate("Modules/Services/Courtesy.lua",
        script=S)
 
 mutate("Modules/Combat/Moments.lua",
-       "\t\t\t\tslot.button:SetFrameStrata(PREVIEW_STRATA)",
-       "\t\t\t\tlocal _ = PREVIEW_STRATA",
+       "slot.button:SetFrameStrata(MOVE_STRATA)",
+       "local _ = MOVE_STRATA",
        "combat actions: the preview is drawn under the options window",
        expect="the preview is drawn under the options window", script=S)
 

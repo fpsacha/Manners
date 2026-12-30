@@ -532,6 +532,10 @@ end
 -- Icons tab.
 function AFTER.cards(ns, _, key, notes)
 	local m = ns.db.profile.moments
+	for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do
+		if i <= 5 then m[entry.row.key] = true end
+	end
+	ns.Moments:Refresh()
 	m.look, m.neonText = key, true
 	ns.WindowUI.Refresh()
 	local row = ns.WindowUI.RowFor("appearance.combatActionLook")
@@ -788,8 +792,15 @@ function AFTER.sub(ns, _, key, notes)
 	for _, b in ipairs(UI.subbar.chips) do
 		if b.key == key and b:IsShown() then chip = b end
 	end
-	assert(chip, "no sub-division " .. tostring(key) .. " on this page")
-	chip:GetScript("OnClick")(chip, "LeftButton", false)
+	if chip then
+		chip:GetScript("OnClick")(chip, "LeftButton", false)
+	else
+		-- In the short list, where the page's parts are its section's own.
+		local shown
+		for _, sub in ipairs(UI.SubsShown(UI.page)) do shown = shown or sub.key == key end
+		assert(shown, "no sub-division " .. tostring(key) .. " on this page")
+		UI.ShowSub(UI.page, key)
+	end
 	notes[#notes + 1] = "sub: " .. tostring(key) .. " chosen"
 end
 

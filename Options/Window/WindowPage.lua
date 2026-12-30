@@ -1340,7 +1340,8 @@ end
 -- its own (Prompt look), a card named as its tab is.
 local function SaidByTab(sec)
 	local m = models[UI.page]
-	local sub = m and m.page.noHead and sec.sub or nil
+	local sub = m and sec.sub or nil
+	if sub and not (m.page.noHead or sub.def.noHead) then return false end
 	return sub ~= nil and UI.Plain(UI.SubLabel(sub)) == UI.Plain(SectionText(sec))
 end
 
@@ -1796,8 +1797,10 @@ function UI.PaintPage(mode)
 	stamp = stamp + 1
 	COLUMN_W = CONTENT_W
 	local y = PAD_TOP
-	if m.page.noHead then
-		-- A page whose head is pinned over it (Prompt look's stage): its
+	local part = UI.SubInView(m.id)
+	if m.page.noHead or part and part.def.noHead then
+		-- A page whose head is pinned over it (Prompt look's stage), or the part of
+		-- one in view (the cards' sample): its
 		-- sections start at the top (Layout.lua, `noHead`).
 		m.title:Hide()
 		m.blurb:Hide()

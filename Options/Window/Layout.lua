@@ -83,7 +83,8 @@
 -- marked `noAll = true` (Look, Combat) has no All: it opens on its first tab,
 -- and every one of its sections must sit in exactly one tab. Nothing
 -- moves between pages: they are only a way to look at one. A page marked
--- `noHead = true` (Prompt look, whose stage is its head) draws no title
+-- A subpage may say `noHead = true` too; `brief = true` on a gallery draws no line
+-- under each look's name. `noHead = true` (Prompt look, whose stage is its head) draws no title
 -- or line over its sections; its title and blurb still name it in the sidebar
 -- and the search.
 --
@@ -1476,7 +1477,7 @@ ns.WindowLayout = {
 		["pet.switch"] = true, ["achievements.switch"] = true,
 		-- Look's gallery, so a window dragged wide has three cards to a row
 		-- over the columns of settings.
-		["appearance.themes"] = true,
+		["appearance.themes"] = true, ["combat.adjust"] = true, ["combat.look"] = true,
 	},
 
 	-- How a note is drawn when not in the label colour: grey (a colour code

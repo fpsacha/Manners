@@ -343,6 +343,10 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	local function Restyle()
 		ns.Guard("combat prompt look", ns.Moments.Restyle)
 	end
+	-- How a card looks: seen on the page's sample.
+	local function Relook()
+		ns.Guard("combat prompt look", ns.Moments.Restyle, true)
+	end
 
 	args.combatActionStatus = {
 		type = "description", order = 32.4995, width = "full", fontSize = "medium",
@@ -539,7 +543,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				local style = ns.db.profile.prompt.style
 				m.look = type(style) == "string" and ns.Looks.Allowed()[style] and style or "glass"
 			end
-			Restyle()
+			Relook()
 		end,
 	}
 	args.combatActionLook = {
@@ -559,7 +563,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			ns.db.profile.moments.look =
 				type(value) == "string" and (ns.Looks.COMBAT_ONLY[value] or ns.Looks.Allowed()[value]) and value or "same"
 			ns.Moments.tried = nil
-			Restyle()
+			Relook()
 		end,
 	}
 	-- The icon looks (the gallery's Icons shelf, Looks.COMBAT_ONLY): their words are a
@@ -571,7 +575,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = function() return ns.db.profile.moments.neonText == true end,
 		set = function(_, value)
 			ns.db.profile.moments.neonText = value == true
-			Restyle()
+			Relook()
 		end,
 	}
 	args.combatActionWordsSide = {
@@ -584,7 +588,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = function() return ns.MomentCard.WordsSide() end,
 		set = function(_, value)
 			ns.db.profile.moments.wordsSide = ns.MomentCard.SIDES[value] and value or "right"
-			Restyle()
+			Relook()
 		end,
 	}
 	-- The gallery's cards try a look on the combat prompt under the pointer
@@ -630,7 +634,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = function() return ns.db.profile.moments.glow or "own" end,
 		set = function(_, value)
 			ns.db.profile.moments.glow = (value == "kind" or ns.MomentCard.GLOWS[value]) and value or "own"
-			Restyle()
+			Relook()
 		end,
 	}
 	args.combatActionLayout = {
@@ -701,7 +705,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = function() return ns.db.profile.moments.alert or "pulse" end,
 		set = function(_, value)
 			ns.db.profile.moments.alert = value == "strong" and "strong" or (value == "none" and "none" or "pulse")
-			Restyle()
+			Relook()
 		end,
 	}
 	args.combatActionSound = {
@@ -910,12 +914,18 @@ do
 		{ "appearance.combatActionGrow", indent = true },
 		{ "appearance.combatActionPerLine", indent = true },
 		{ "appearance.combatActionGap", indent = true },
+		"appearance.combatActionClickThrough",
 	} }
-	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
+	-- What goes for whichever look is worn stands over the looks, under the sample
+	-- (Sample.lua): under them it was forty-nine cards down.
+	sections[#sections + 1] = { key = "combat.adjust", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
 		"appearance.combatActionLookSame",
-		{ "appearance.combatActionLook", widget = "themes" }, "appearance.combatActionNeonText",
-		{ "appearance.combatActionWordsSide", indent = true }, "appearance.combatActionSize",
-		"appearance.combatActionAlert", "appearance.combatActionGlow", "appearance.combatActionSound", "appearance.combatActionClickThrough",
+		{ "appearance.combatActionAlert", pair = true }, "appearance.combatActionGlow",
+		{ "appearance.combatActionSize", pair = true }, "appearance.combatActionSound",
+		"appearance.combatActionNeonText", { "appearance.combatActionWordsSide", indent = true },
+	} }
+	sections[#sections + 1] = { key = "combat.look", title = L["Look"], icon = SECTION_ICONS["combat.look"], items = {
+		{ "appearance.combatActionLook", widget = "themes", brief = true },
 	} }
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
@@ -947,7 +957,9 @@ do
 		sections = sections,
 		subpages = {
 			actions,
-			{ "combat.start", "combat.look", title = L["Place and look"] },
+			-- The sample pinned over it is its head.
+			{ "combat.adjust", "combat.look", title = L["Look"], noHead = true },
+			{ "combat.start", title = L["Where the cards sit"] },
 			{ "combat.rota", title = L["The buff prompt"] },
 			{ "combat.buttons", title = L["Fight buttons"] },
 		},

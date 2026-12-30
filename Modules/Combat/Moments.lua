@@ -104,9 +104,9 @@ for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 local slots, byId = {}, {}
 local header, ev, fader, anchor
 local Priority, SELECTED_LEVEL = nil, 500
--- The layer the preview is drawn on: over the options window it is opened from
--- (the drag frame is on TOOLTIP, over this).
-local PREVIEW_STRATA = "FULLSCREEN_DIALOG"
+-- The layer the move is drawn on, over every window (the drag frame is on TOOLTIP, over
+-- this). A setting shown stays on the cards' own layer, behind the options window.
+local MOVE_STRATA = "FULLSCREEN_DIALOG"
 -- The sound a newly lit combat prompt plays, when its switch is on.
 local ALERT_SOUND = 888
 -- The channel of the prompt's own sound (Prompt/Prompt.lua): heard with the game's
@@ -2302,8 +2302,7 @@ local function PreviewShow(group)
 			local shown = inGroup[slot] == true
 			slot.routed = shown
 			if shown then
-				-- Over the options window it was opened from, for as long as it is shown.
-				slot.button:SetFrameStrata(PREVIEW_STRATA)
+				if moving then slot.button:SetFrameStrata(MOVE_STRATA) end
 				slot.button:Show()
 				slot.inner:SetAlpha(1)
 				slot.face:SetAlpha(1)
@@ -2399,28 +2398,25 @@ end
 
 -- A setting that changes how the prompt looks: applied at once, and shown on
 -- the preview, which comes up for it (quietly) so each change is seen as it is
--- made, and stays until the player is done with it.
-function Moments.Restyle()
+-- made, and stays until the player is done with it. `look`: how a card looks, not
+-- where it sits, is shown on the page's sample alone (Sample.lua), never on the screen.
+function Moments.Restyle(look)
 	if InCombatLockdown() or Sense.fighting then return false end
 	-- A move under way stays one: the cards keep their handles.
 	local wasMoving = previewing and moving
 	Moments:Refresh()
+	if Moments.Sample then Moments.Sample.Touch() end
+	if look and not wasMoving then return true end
 	Moments.Preview(true, wasMoving)
 	return true
 end
 
 -- The options' gallery trying a look on the combat prompt (nil: the chosen one
--- back). Shown on the preview, which comes up for it.
+-- back). Shown on the page's sample.
 function Moments.TryLook(key)
 	if InCombatLockdown() or Sense.fighting then return false end
 	Moments.tried = key
-	-- The trial over: the preview it brought up goes with it, unless the cards
-	-- are being moved.
-	if key == nil and previewing and not moving then
-		EndPreview()
-		return true
-	end
-	return Moments.Restyle()
+	return Moments.Restyle(true)
 end
 
 -- The sound the combat prompt plays, once, so the switch is heard as it is set.

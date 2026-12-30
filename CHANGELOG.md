@@ -17,8 +17,8 @@
 - *Move* has a shorter bar and a *Done* button. The arrows beside *Left / right* and *Up / down* start from the number you typed. Presets match their labels.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
-- *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
-- Search, *Simple view* and *Snooze* are in the title bar. Browse every match with the wheel, arrows or buttons. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
+- *Fight* shows a sample of your cards in the look you point at, and lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
+- Search, *Simple view* and *Snooze* are in the title bar. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
 - Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 
 ### Fixes
@@ -90,6 +90,7 @@
 - *Below my character* and *Above the action bars* had each other's names. Nothing you placed has moved.
 - *The prompt's key* asks before it takes a key the game uses. Change or clear it before you log out or reload, and the key does again what it did.
 - The arrows beside *Left / right* and *Up / down* start from the number you typed.
+- Pointing at a look for the fight cards no longer throws them over the options window, where they flashed under the pointer. Cards shown for their place stay behind the window.
 - Every search result can be reached, and choosing one quickly no longer reopens the list.
 - On a gamepad, finding *Snooze* highlights it and waits for your press.
 - Text boxes give the keyboard back when a question opens, a fight begins, the profile changes or their setting is greyed out.

@@ -103,6 +103,7 @@ local FLAGS = { indent = true, pair = true, standIn = true, short = true, lead =
 	submenu = true, master = true, members = true, waiting = true,
 	-- The look gallery with every look at once (WidgetsTheme.lua, KIND.themes).
 	dense = true,
+	brief = true,
 	-- The switches a row shares (WindowPage.lua, UnderOff), and a text box
 	-- sized to what it holds (WidgetsEntry.lua, Lines).
 	needs = true, lines = true, placeholder = true }

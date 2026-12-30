@@ -27,5 +27,6 @@ MomentCardArt.lua
 MomentsCard.lua
 Moments.lua
 Placement.lua
+Sample.lua
 Options.lua
 Init.lua

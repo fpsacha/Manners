@@ -156,7 +156,7 @@ do
 		-- A live spell's icon is a file id, on an open title and on a fold.
 		layoutSection(ns, "people.never").icon = function() return 135932 end
 		layoutSection(ns, "people.skip").icon = function() return 135932 end
-		layoutSection(ns, "combat.look").icon = "Interface\\AddOns\\Manners\\Textures\\Manners64"
+		layoutSection(ns, "combat.adjust").icon = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 	end }, function(_, UI)
 		-- The picture as the section shows it, on its fold or beside its title.
 		local function cut(key)
@@ -170,7 +170,7 @@ do
 			local got, texture = cut(key)
 			if got ~= coords then fail(scenario, key .. " draws " .. texture .. " at " .. got) end
 		end
-		want("combat.look", "0 1 0 1")
+		want("combat.adjust", "0 1 0 1")
 		UI.ShowPage("people")
 		want("people.group", "0.08 0.92 0.08 0.92")
 		want("people.first", "0.08 0.92 0.08 0.92")

@@ -758,6 +758,13 @@ local function Dense(row)
 	return type(layout) == "table" and layout.dense == true
 end
 
+-- Whether a card is a picture and its name, as many to a row as dense ones: a strip
+-- over the page already names the look under the pointer (`brief`).
+local function Brief(row)
+	local layout = row.item and row.item.layout
+	return row.dense or type(layout) == "table" and layout.brief == true
+end
+
 -- The cards in view with For my class's first (card.shelf "mine"), each group
 -- in the order it came in.
 local function MineFirst(list)
@@ -1065,9 +1072,10 @@ KIND.themes = {
 			card.title:SetText(W.Trim(title))
 			-- Dense: the name wraps rather than being cut, and no line (the
 			-- stage writes the line of the look under the pointer).
-			if row.dense then W.Wrapping(card.title) end
-			card.desc:SetText(row.dense and "" or W.Trim(line))
-			card.desc:SetShown(not row.dense)
+			local brief = Brief(row)
+			if brief then W.Wrapping(card.title) end
+			card.desc:SetText(brief and "" or W.Trim(line))
+			card.desc:SetShown(not brief)
 			card.isNew = ns.Looks.IsNew(key)
 			card.newTag:SetShown(card.isNew)
 			-- The picture of the art the prompt draws now: the earlier art's
@@ -1119,7 +1127,7 @@ KIND.themes = {
 		local count = #list
 		if count == 0 then return y end
 		local cols = math.max(1, math.min(MAX_COLUMNS, math.floor((width + GAP) / (MIN_WIDTH + GAP))))
-		if row.dense then cols = math.max(1, math.min(DENSE_COLUMNS, math.floor((width + GAP) / (DENSE_MIN + GAP)))) end
+		if Brief(row) then cols = math.max(1, math.min(DENSE_COLUMNS, math.floor((width + GAP) / (DENSE_MIN + GAP)))) end
 		row.cols = cols
 		local barCols, barBase = cols, math.floor((width - (cols - 1) * GAP) / cols)
 		-- One height for every picture, so the names line up across a row.

@@ -63,9 +63,9 @@ mutate(WIDGETS, "\tlocal base = math.max(width, row.column or 0)\n", "\tlocal ba
 COLUMN = P + "in a narrow column a slider and a dropdown start at one place"
 mutate(PAGE, "math.max(widest[tag] or 0, e.row.fieldNeed or 0)", "math.max(widest[tag] or 0, e.kind ~= \"range\" and e.row.fieldNeed or 0)",
        P + "the dropdowns are not told what a slider needs", expect=COLUMN, script=S)
-mutate("Modules/Combat/Options.lua", "\"appearance.combatActionAlert\", \"appearance.combatActionGlow\"",
-       "{ \"appearance.combatActionAlert\", match = \"combatPrompt\" }, \"appearance.combatActionGlow\"",
-       P + "How a lit card glows keeps a width of its own", expect=COLUMN, script=S)
+mutate("Modules/Combat/Options.lua", "\t\t\"appearance.combatActionLayout\",\n",
+       "\t\t{ \"appearance.combatActionLayout\", match = \"combatPrompt\" },\n",
+       P + "How the cards are placed keeps a width of its own", expect=COLUMN, script=S)
 mutate(ENTRY, "\t\trow.low:SetShown(line == nil)\n", "\t\trow.low:SetShown(true)\n",
        P + "the rail's ends are written over the row under it",
        expect=P + "words too long for one line stand over their control", script=S)

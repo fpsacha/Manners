@@ -261,9 +261,6 @@ do
 				fail(scenario, "the prompt stayed over every window after the preview: " .. tostring(strata[#strata]))
 			end
 			look.set(nil, "same")
-			if not ns.Moments.Previewing() then
-				fail(scenario, "changing the look did not show the combat prompt to see the change")
-			end
 			-- A preview that is no move only shows: nothing in it takes a drag or a click.
 			ns.Moments.Preview()
 			local anchorFrame = ns.Moments.Anchor()
@@ -856,7 +853,7 @@ do
 				same.set(nil, false)
 				tryLook("frost")
 				local slot = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
-				if not (ns.Moments.Previewing() and slot and slot.cardLook == "frost") then
+				if ns.Moments.CombatStyle(ns.db.profile.prompt) ~= "frost" or ns.Moments.Previewing() then
 					fail(scenario, "a look under the pointer was not shown on the combat prompt")
 				end
 				if bar and bar:IsShown() then fail(scenario, "trying a look showed the move bar") end
