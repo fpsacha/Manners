@@ -89,7 +89,7 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "\t\tand not ns.SnoozeLeft(now) and ns.SupplyEntry(db, now) or nil\n"
        "\tif not fresh or not fresh.buff or not current.buff\n"
        "\t\tor fresh.name ~= current.name or fresh.buff.key ~= current.buff.key then\n"
-       "\t\tDisarm()\n"
+       "\t\tWithdraw()\n"
        "\t\treturn\n"
        "\tend\n"
        "\t-- Moving since the scan armed it (Core.lua, ns.StillCut), or a cast or the global\n"

@@ -91,6 +91,11 @@ local function Disarm()
 	end
 end
 
+local function Withdraw()
+	Disarm()
+	button:Hide()
+end
+
 local function Arm(entry)
 	current = entry
 	local macro = ns.ItemMacro(entry)
@@ -180,19 +185,35 @@ local function Wear(db)
 end
 
 
--- The last press, until its cast ends: { name, key, spell, before, at }.
+-- The last press, until its cast ends: { name, key, spell, before, at, sent, guid }.
 local pressed
+
+-- The first matching send belongs to this press. A second use of the same oil
+-- from another button may be refused while the first is still going on.
+local function CastSent(guid, spellId)
+	local p = pressed
+	if p and not p.sent and ns.plain(spellId) == p.spell.ranks[1] then
+		p.sent, p.guid = true, ns.plain(guid)
+	end
+end
 
 -- How that cast ended (the player's own casts, Create). Cut short or turned down,
 -- nothing was used: the press is taken back as the prompt's is (Clicks.lua,
 -- ScrollCastStopped), and the item is back in two seconds, not after the retry time.
-local function CastEnded(event, spellId)
+local function CastEnded(event, guid, spellId)
 	local p = pressed
-	if not p or ns.plain(spellId) ~= p.spell.ranks[1] then return end
+	if not p then return end
+	guid = ns.plain(guid)
+	local identified = p.guid ~= nil and guid ~= nil
+	if identified then
+		if p.guid ~= guid then return end
+	elseif ns.plain(spellId) ~= p.spell.ranks[1] then
+		return
+	end
 	-- Turned down while a cast is running: a second use of it, and the first goes on.
 	-- The cast alone, not ns.CastReady: where the client gives no figure for the global
 	-- cooldown it is counted from the send, and every refusal falls inside it.
-	if event == "UNIT_SPELLCAST_FAILED" and type(_G.UnitCastingInfo) == "function"
+	if not identified and event == "UNIT_SPELLCAST_FAILED" and type(_G.UnitCastingInfo) == "function"
 		and ns.plain((_G.UnitCastingInfo("player"))) ~= nil then
 		return
 	end
@@ -216,7 +237,7 @@ local function PreClick(_, mouse)
 		and not ns.SnoozeLeft(now) and ns.SupplyEntry(db, now) or nil
 	if not fresh or not fresh.buff or not current.buff
 		or fresh.name ~= current.name or fresh.buff.key ~= current.buff.key then
-		Disarm()
+		Withdraw()
 		return
 	end
 	-- Moving since the scan armed it (Core.lua, ns.StillCut), or a cast or the global
@@ -259,7 +280,7 @@ end
 
 local function OnLeave()
 	local tip = _G.GameTooltip
-	if tip then tip:Hide() end
+	if tip and tip:IsOwned(button) then tip:Hide() end
 end
 
 -- Made the first time it is wanted, out of combat.
@@ -306,14 +327,18 @@ function Supplies:Create()
 	-- The pull ends a move (the driver hides the button itself).
 	local watch = CreateFrame("Frame")
 	watch:RegisterEvent("PLAYER_REGEN_DISABLED")
+	watch:RegisterUnitEvent("UNIT_SPELLCAST_SENT", "player")
 	watch:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 	watch:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
 	watch:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
-	watch:SetScript("OnEvent", function(_, event, _, _, spellId)
-		if event == "PLAYER_REGEN_DISABLED" then Supplies:Pull() else CastEnded(event, spellId) end
+	watch:SetScript("OnEvent", function(_, event, _, a, b, c)
+		if event == "PLAYER_REGEN_DISABLED" then Supplies:Pull()
+		elseif event == "UNIT_SPELLCAST_SENT" then CastSent(b, c)
+		else CastEnded(event, a, b) end
 	end)
 	button:SetScript("OnEnter", OnEnter)
 	button:SetScript("OnLeave", OnLeave)
+	button:HookScript("OnHide", OnLeave)
 	button:Hide()
 	if type(_G.RegisterStateDriver) == "function" then
 		local ok, made = pcall(CreateFrame, "Frame", nil, UIParent, "SecureHandlerStateTemplate")
@@ -333,8 +358,7 @@ function Supplies:Refresh(now)
 	if not db or InCombatLockdown() then return end
 	if not ns.ModuleActive("mybuffs") or not ns.ItemsApart(db) then
 		if button then
-			Disarm()
-			button:Hide()
+			Withdraw()
 		end
 		return
 	end
@@ -364,8 +388,7 @@ function Supplies:Refresh(now)
 	now = now or GetTime()
 	local entry = db.enabled and not ns.SnoozeLeft(now) and ns.SupplyEntry(db, now) or nil
 	if not entry then
-		Disarm()
-		button:Hide()
+		Withdraw()
 		return
 	end
 	local before = current and current.buff and current.buff.key
@@ -389,8 +412,7 @@ function Supplies:Suspend()
 	Supplies.Stop()
 	if not button then return end
 	pressed = nil
-	Disarm()
-	button:Hide()
+	Withdraw()
 end
 
 -- In the one move mode (Prompt/Move.lua) ---------------------------------
@@ -511,6 +533,7 @@ function Supplies.Start()
 	if not button then Supplies:Create() end
 	if not button then return end
 	joined = true
+	OnLeave()
 	Supplies:Refresh()
 	if not handle then
 		handle = CreateFrame("Frame", "MannersSuppliesMover", UIParent)
