@@ -37,12 +37,10 @@ mutate('GroupBuffs.lua',
        expect='hunt41-group: Greater Might with a warrior out of sight wearing your Kings', script=S)
 
 mutate('Prompt/Move.lua',
-       ('\tif screen and W then\n'
-        '\t\tx = math.max(screen[1] + W / 2,'),
-       ('\tif false then\n'
-        '\t\tx = math.max(screen[1] + W / 2,'),
-       'hunt41-group: a place typed off the screen moves the cards',
-       expect='hunt41-group: X 5000 typed for the buff prompt moves no combat card', script=S)
+       ('\tif d.piece.thing and sw then\n'),
+       ('\tif false then\n'),
+       'hunt41-group: the buff prompt is kept half off the screen',
+       expect='hunt41-group: the buff prompt dragged to 990 moves no combat card', script=S)
 
 mutate('Prompt/Move.lua',
        ('\t\tleft.locked = true\n'),

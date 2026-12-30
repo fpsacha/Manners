@@ -22,12 +22,6 @@ local editUnlocked
 -- Whether the prompt was unlocked for the game's Edit Mode, which moves it its own way.
 function Prompt:EditUnlocked() return editUnlocked == true end
 
--- What locks an unlocked prompt again, for its second line and its tooltip: the
--- game's Edit Mode closing, or the move's own button (MoveBar.lua).
-function Prompt:LocksLine()
-	return editUnlocked and L["It locks when Edit Mode closes"] or L["Done keeps it here"]
-end
-
 -- Ends a move under way: the frame let go, where it landed saved, and the
 -- prompt locked. Shared by the release and by a fight arriving mid-drag, which
 -- must leave the prompt in the same place.
@@ -358,7 +352,7 @@ end
 local BUTTON_SCRIPTS, ROW_SCRIPTS
 do
 	local function OnDragStart(self)
-		-- The move mode drags the prompt through its own handle (Prompt/Move.lua); only
+		-- The move screen drags the prompt itself (Prompt/Move.lua); only
 		-- the game's Edit Mode lets the button itself be dragged, and nothing locks it.
 		if ns.db.profile.prompt.locked or InCombatLockdown() or not editUnlocked then return end
 		self:StartMoving()
@@ -499,7 +493,7 @@ do
 		GameTooltip:SetOwner(owner, "ANCHOR_TOP")
 		GameTooltip:AddLine("Manners")
 		GameTooltip:AddLine(L["Drag to move"], 1, 0.82, 0)
-		GameTooltip:AddLine(Prompt:LocksLine(), 0.7, 0.7, 0.7, true)
+		GameTooltip:AddLine(L["It locks when Edit Mode closes"], 0.7, 0.7, 0.7, true)
 		GameTooltip:AddLine(L["not buffing while unlocked"], 1, 0.5, 0.5, true)
 		GameTooltip:Show()
 	end
@@ -666,6 +660,8 @@ do
 
 	local function Entered()
 		local db = ns.db and ns.db.profile
+		-- The move screen would lie over the game's own.
+		if ns.PromptMove then ns.PromptMove.Leave() end
 		if not db or not db.enabled or not db.prompt.moveInEditMode then return end
 		if not db.prompt.locked or InCombatLockdown() then return end
 		if not (ns.caps.hasClassBuffs == true or ns.OwnBuffsOnly()) then return end

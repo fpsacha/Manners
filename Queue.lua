@@ -298,6 +298,8 @@ end
 -- whole, too. Only here are they told of a logout.
 function addon:SaveAtLogout()
 	self:SaveDebts()
+	-- With the move screen up: what was placed is kept, and the prompt is locked again.
+	if ns.PromptMove then ns.Guard("move screen at logout", ns.PromptMove.Leave) end
 	ns.TellModules("Logout")
 end
 

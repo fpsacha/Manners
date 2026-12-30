@@ -104,8 +104,8 @@ mutate(TRY,
        P + "the window stays over the cards tried",
        expect=SHOW, script=S)
 mutate(TRY,
-       "\tif not step or not Moments.Previewing() then return Try.Stop() end\n",
-       "\tif not step then return end\n",
+       "\t\tif over then return over() end\n\t\treturn Try.Stop()\n",
+       "\t\treturn\n",
        P + "Try it never ends",
        expect=SHOW, script=S)
 mutate(TRY,

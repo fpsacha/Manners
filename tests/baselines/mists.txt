@@ -276,13 +276,6 @@ classskip: the grid lists the client's classes, ticked, and unticking stores it:
 ## combat-actions.lua
 combat-actions: a self row has a macro that lands on you: a self row on Forever has no macro: |/cast [@player] Arcane Intellect|
 combat-actions: a self row has a macro that lands on you: a self row on Forever has no macro: |/stopcasting
-## combat-placement.lua
-combat-placement: Escape or a fight's start ends the move, lets the keys go and keeps the place: SKIPPED -- both interrupts were not learned
-combat-placement: a typed place lands there or just clear of the buff prompt, and the row can be put back and sized: SKIPPED -- both interrupts were not learned
-combat-placement: snapping lines a card up with the others, the buff prompt, the middle and the grid: SKIPPED -- both interrupts were not learned
-combat-placement: the arrow keys nudge the row, Shift ten, never onto the buff prompt and never in a fight: SKIPPED -- both interrupts were not learned
-combat-placement: the grid and snap switches are in the options and on the bar: SKIPPED -- both interrupts were not learned
-combat-placement: the row is dragged as one box, snaps with a guide line, and is kept where it lands: SKIPPED -- both interrupts were not learned
 ## courtesy-review.lua
 courtesy-review: a conjure that failed is offered again, not a trade of water they cannot drink: SKIPPED -- somebody of level 30 is not offered a conjure over the level 55 water held
 courtesy-review: a courtesy standing does not stop the ask: SKIPPED -- the request for water was not kept
@@ -512,8 +505,8 @@ hunt3-seams: the resting line is not spent while Hide all Manners messages is on
 hunt39-press: the spoken line gets the room the shorter hand-back leaves: the line that fits exactly (target false) was left out: /target Anna Aim / /cast [help] Arcane Intellect / /cleartarget
 hunt39-press: the spoken line gets the room the shorter hand-back leaves: the line that fits exactly (target true) was left out: /target Anna Aim / /cast [help] Arcane Intellect / /targetlasttarget
 ## hunt41-group.lua
-hunt41-group: X 300 typed for the buff prompt moves no combat card: SKIPPED -- both interrupts were not learned
-hunt41-group: X 5000 typed for the buff prompt moves no combat card: SKIPPED -- both interrupts were not learned
+hunt41-group: the buff prompt dragged to 300 moves no combat card: SKIPPED -- both interrupts were not learned
+hunt41-group: the buff prompt dragged to 990 moves no combat card: SKIPPED -- both interrupts were not learned
 hunt41-group: a dungeon shared with a user who offers there (yes): Dain, in Bert's share, is offered to both
 hunt41-group: a profile changed after a move comes back locked: SKIPPED -- both interrupts were not learned
 hunt41-group: a profile changed during a move comes back locked: SKIPPED -- both interrupts were not learned
@@ -800,22 +793,6 @@ menupass-search: what players typed finds their setting: SKIPPED -- no tracking 
 model: Who to buff's red dot is nothing to offer: SKIPPED -- the pin did not hold
 ## modules-plumbing.lua
 modules-plumbing: late Services reprobes registered buffs: attached Services has no Fire Shield control
-## move-editor.lua
-move-editor: Undo and Redo step back and forward through every change, by button and by Ctrl Z and Ctrl Y: SKIPPED -- both interrupts were not learned
-move-editor: every frame of the move is listed, a frame that is off saying why: SKIPPED -- both interrupts were not learned
-## move-mode.lua
-move-mode: Move on screen on the Fight page has its own short bar: size, Put back and Done: SKIPPED -- both interrupts were not learned
-move-mode: Reset all keeps the buff prompt in the move: SKIPPED -- both interrupts were not learned
-move-mode: a fight's start ends the mode cleanly and nothing opens after it: SKIPPED -- both interrupts were not learned
-move-mode: a lock by any road but Done leaves no page to come back to: SKIPPED -- both interrupts were not learned
-move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move: SKIPPED -- both interrupts were not learned
-move-mode: break free and the cure are in the move, each moved alone and kept: SKIPPED -- both interrupts were not learned
-move-mode: dragging the buff prompt moves none of the combat cards: SKIPPED -- both interrupts were not learned
-move-mode: faint squares stand where the row was, only while it is moved and somewhere else: SKIPPED -- both interrupts were not learned
-move-mode: switched off by /manners off, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
-move-mode: switched off by Manners is on, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
-move-mode: switched off by the launcher, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
-move-mode: the one mode is opened by every Move and Done brings the options back on that page: SKIPPED -- both interrupts were not learned
 ## mutelist.lua
 mutelist: a courtesy asked for by somebody muted waits, and debug says why: SKIPPED -- the request for water is not offered before she is muted
 ## names-own-lines.lua
@@ -939,8 +916,6 @@ an old reading of somebody's buffs is replaced by a new one: somebody whose buff
 each favour out of sight is judged on its own class: a warrior who buffed you out of sight was offered intellect
 the never-offer list asked between scans reads the list: SKIPPED -- the stranger was not offered to begin with
 the never-offer list edited behind the queue is honoured at once: SKIPPED -- the two strangers were not both offered to begin with
-## prompt-move.lua
-prompt-move: Move the prompt and Move the cards are one move, shown together, closed by one Done: SKIPPED -- both interrupts were not learned
 ## pvp.lua
 pvp: a flagged member keeps back only their own class's Greater Blessing (a mage): SKIPPED -- no Greater Blessing of Might for the warriors with nobody flagged
 pvp: a flagged member keeps back only their own class's Greater Blessing (a warrior): SKIPPED -- no Greater Blessing of Might for the warriors with nobody flagged

@@ -2304,8 +2304,8 @@ mutate("Prompt/Refresh.lua",
 #     and then painting the same line anyway leaves the panel telling the user
 #     to drag a frame OnDragStart refuses for exactly as long as Show does.
 mutate("Prompt/Refresh.lua",
-       "\t\tif SetPanelShown(true) then",
-       "\t\tif true then",
+       "\t\tlocal shown = SetPanelShown(true)\n",
+       "\t\tSetPanelShown(true)\n\t\tlocal shown = true\n",
        "an unlocked prompt inviting a drag in combat",
        expect="told the user to drag it during a fight",
        script="runscenarios.py")

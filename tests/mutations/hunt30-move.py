@@ -36,14 +36,14 @@ mutate("Prompt/Move.lua",
 
 # And locking the same way.
 mutate("Prompt/Move.lua",
-       "\tlocal page = returnPage\n\treturnPage = nil\n",
-       "\tlocal page = nil\n\treturnPage = nil\n",
+       "\tlocal setup, page = FromSetup(), returnPage\n",
+       "\tlocal setup, page = FromSetup(), nil\n",
        "hunt30-move: Done does not bring the window back",
        expect=HEADER, script=S)
 
 # The window left over a prompt that is behind it.
 mutate("Prompt/Move.lua",
-       "\tif open and ns.CloseOptions and db.enabled then ns.Guard(\"options close\", ns.CloseOptions) end\n",
+       "\tif window and ns.CloseOptions and db.enabled then ns.Guard(\"options close\", ns.CloseOptions) end\n",
        "",
        "hunt30-move: the window stays over the prompt it was asked to move",
        expect=HEADER, script=S)
@@ -204,7 +204,7 @@ mutate("Options/Window/Window.lua",
 # ------------------------------------------------ the prompt
 # The second line the red warning it was.
 mutate("Prompt/Refresh.lua",
-       "\t\t\tif R.subText:IsShown() then SetLine(R.subText, self:LocksLine()) end\n",
+       "\t\t\tif R.subText:IsShown() then SetLine(R.subText, L[\"It locks when Edit Mode closes\"]) end\n",
        "\t\t\tif R.subText:IsShown() then SetLine(R.subText, \"|cffff8080\" .. L[\"not buffing while unlocked\"] .. \"|r\") end\n",
        "hunt30-move: the unlocked prompt's second line is the red warning",
        expect=LINES + " (luxe)", script=S)

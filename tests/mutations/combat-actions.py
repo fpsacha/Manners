@@ -126,7 +126,7 @@ mutate("Modules/Services/Courtesy.lua",
 
 
 mutate("Prompt/Move.lua",
-       "\tif open and ns.CloseOptions and db.enabled then ns.Guard(\"options close\", ns.CloseOptions) end\n",
+       "\tif window and ns.CloseOptions and db.enabled then ns.Guard(\"options close\", ns.CloseOptions) end\n",
        "",
        "combat actions: the settings stay open over the prompt being moved",
        expect="the settings stayed open over the prompt being moved", script=S)

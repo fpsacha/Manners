@@ -1873,7 +1873,7 @@ withTree("look-leather: the cursor lights the brass, and unlocked it can still b
 	p.locked = false
 	ns.Prompt:ApplyStyle()
 	tick(ns)
-	if not (r.name._text or ""):find("Drag to move", 1, true) then fail(scenario, "unlocked, the first line does not say it can be dragged: " .. tostring(r.name._text)) end
+	if not (r.name._text or ""):find("Arthas", 1, true) then fail(scenario, "unlocked, no sample stands on it to be dragged: " .. tostring(r.name._text)) end
 	if not b:IsShown() then fail(scenario, "unlocked, the prompt is not up") end
 	p.locked = true
 end)

@@ -99,7 +99,7 @@ do
 
 		-- Done ends the move: locked, and the window back on the page it was opened from.
 		if not ns.PromptMove.Active() then fail(scenario, "pressing Move opened no move mode") end
-		ns.Mover.Bar(true).done:GetScript("OnClick")(ns.Mover.Bar(true).done)
+		ns.Mover.BarPart("done"):GetScript("OnClick")()
 		if p.locked ~= true then fail(scenario, "Done left the prompt unlocked") end
 		if not (ns.OptionsOpen() and UI.page == "general") then
 			fail(scenario, "Done did not bring the options back on the page the move was opened from: " .. tostring(UI.page))
@@ -177,7 +177,7 @@ do
 		if not ns.Prompt:GetButton():IsShown() then
 			fail(scenario, "the unlocked prompt is not on screen to be dragged")
 		end
-		if not tostring(R.nameText:GetText()):find("Drag to move", 1, true) then
+		if not tostring(R.nameText:GetText()):find("Arthas", 1, true) then
 			fail(scenario, "the unlocked prompt's first line reads " .. tostring(R.nameText:GetText()))
 		end
 		-- Look opened again, over an unlocked prompt: no preview started on it.
@@ -324,7 +324,7 @@ do
 		press(stage.move)
 		if ns.db.profile.prompt.locked ~= false then fail(scenario, "pressing the button did not unlock") end
 		if not ns.PromptMove.Active() then fail(scenario, "pressing the button opened no move mode") return end
-		ns.Mover.Bar(true).done:GetScript("OnClick")(ns.Mover.Bar(true).done)
+		ns.Mover.BarPart("done"):GetScript("OnClick")()
 		if ns.db.profile.prompt.locked ~= true then fail(scenario, "Done did not lock") end
 		if not (ns.OptionsOpen() and UI.page == "appearance") then fail(scenario, "Done did not come back to Look") end
 		ns.Prompt:ExitTest()
@@ -357,7 +357,7 @@ do
 			if option.name ~= "Move" then fail(scenario, "it reads " .. tostring(option.name)) end
 			option.func({})
 			if p.locked ~= false then fail(scenario, "the button did not open the move") end
-			if not option.desc({}):find("Save and close, or Escape, ends the move", 1, true) then
+			if not option.desc({}):find("The white outline is what will move", 1, true) then
 				fail(scenario, "its tooltip reads " .. option.desc({}))
 			end
 			ns.addon:HandleSlash("lock")
@@ -440,10 +440,24 @@ do
 end
 
 -- ------------------------------------------------------------------ the prompt
--- Unlocked, the prompt's second line says what happens next, in the look's own
+-- Unlocked for the game's Edit Mode (in the move screen a sample stands on it), the prompt's second line says what happens next, in the look's own
 -- colour rather than a red warning, in the built-in looks and the three that
 -- draw their lines themselves; the warning is its tooltip's, which stays up
 -- while there is something to drag.
+-- Edit Mode opened or closed, as the game says it.
+local function editMode(ns, event)
+	local registry, edit = rawget(_G, "EventRegistry"), rawget(_G, "C_EditMode")
+	if not ns.heardEdit then
+		ns.heardEdit = {}
+		rawset(_G, "EventRegistry", { RegisterCallback = function(_, name, fn) ns.heardEdit[name] = fn end })
+		rawset(_G, "C_EditMode", {})
+		ns.WatchEditMode()
+	end
+	ns.heardEdit[event]()
+	rawset(_G, "EventRegistry", registry)
+	rawset(_G, "C_EditMode", edit)
+end
+
 local LOOKS = { "glass", "framed", "minimal", "luxe", "toast", "arcane", "ribbon", "letter", "leather", "forge" }
 
 for _, look in ipairs(LOOKS) do
@@ -451,22 +465,22 @@ for _, look in ipairs(LOOKS) do
 	with(scenario, "MAGE", function(ns)
 		local p, R = ns.db.profile.prompt, ns.Prompt.regions
 		p.style = look
-		ns.addon:HandleSlash("unlock")
+		editMode(ns, "EditMode.Enter")
 		ns.addon:Tick()
 		local name, sub = tostring(R.nameText:GetText()), tostring(R.subText:GetText())
 		if not name:find("Drag to move", 1, true) then fail(scenario, "the first line reads " .. name) end
 		-- Read as the eye does: a look that sets its second line in capitals,
 		-- letter-spaced or not, still says it.
-		if not sub:lower():gsub("%s+", ""):find("donekeepsithere", 1, true) then
+		if not sub:lower():gsub("%s+", ""):find("itlockswheneditmodecloses", 1, true) then
 			fail(scenario, "the second line reads " .. sub)
 		end
 		if sub:find("not buffing", 1, true) or sub:lower():find("|cffff8080", 1, true) then
 			fail(scenario, "the second line is still the red warning: " .. sub)
 		end
 		-- Locked again, the person comes back and the line goes.
-		ns.addon:HandleSlash("lock")
+		editMode(ns, "EditMode.Exit")
 		ns.addon:Tick()
-		if tostring(R.subText:GetText()):find("Save and close", 1, true) then
+		if tostring(R.subText:GetText()):find("It locks when", 1, true) then
 			fail(scenario, "the second line stayed after locking")
 		end
 	end)
@@ -490,10 +504,10 @@ do
 			if GameTooltip:IsOwned(button) then
 				fail(scenario, "a locked prompt with nobody on it has a tooltip: " .. tip())
 			end
-			ns.addon:HandleSlash("unlock")
+			editMode(ns, "EditMode.Enter")
 			ns.addon:Tick()
 			button.scripts.OnEnter(button)
-			for _, want in ipairs({ "Drag to move", "Done keeps it here", "not buffing while unlocked" }) do
+			for _, want in ipairs({ "Drag to move", "It locks when Edit Mode closes", "not buffing while unlocked" }) do
 				if not tip():find(want, 1, true) then
 					fail(scenario, ("the tooltip does not say %q: %s"):format(want, (tip():gsub("\n", " / "))))
 				end
@@ -504,14 +518,14 @@ do
 			end
 			-- Locked, it goes: what the button describes now is whoever it is armed
 			-- at (a mage's own buff), not a drag.
-			ns.addon:HandleSlash("lock")
+			editMode(ns, "EditMode.Exit")
 			ns.addon:Tick()
 			tick()
 			if tip():find("Drag to move", 1, true) or tip():find("not buffing while unlocked", 1, true) then
 				fail(scenario, "the drag tooltip stayed up over a locked prompt: " .. (tip():gsub("\n", " / ")))
 			end
 			-- Switched off or in a preview the panel is not up to be dragged.
-			ns.addon:HandleSlash("unlock")
+			editMode(ns, "EditMode.Enter")
 			ns.addon:HandleSlash("off")
 			button.scripts.OnEnter(button)
 			if GameTooltip:IsOwned(button) then

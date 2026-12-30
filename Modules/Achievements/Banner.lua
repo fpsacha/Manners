@@ -98,16 +98,24 @@ end
 -- the banner
 ---------------------------------------------------------------------------
 
-local function Size() return SIZES[A.Database().banner.size] or SIZES.small end
+-- The size chosen on the page, and the share of it the move screen's corners set.
+local function Share() return A.Database().banner.share end
+local function Size()
+	local size, k = SIZES[A.Database().banner.size] or SIZES.small, Share()
+	if k == 1 then return size end
+	return { w = size.w * k, title = size.title * k, detail = size.detail * k }
+end
 
 -- A line at its size, or as much smaller as its words need to fit.
 local function FitLine(fs, text, size, room)
 	fs:SetWidth(0)
 	fs:SetText(text)
+	-- One made small in the move screen has smaller words from the start.
+	local least = math.min(10, size)
 	repeat
 		Art.Size(fs, size)
 		size = size - 1
-	until size < 10 or W.Measure(fs) <= room
+	until size < least or W.Measure(fs) <= room
 	fs:SetWidth(room)
 end
 
@@ -288,12 +296,16 @@ local function Show(entry)
 end
 
 place = A.Placeable({
-	id = "achievementBanner", name = L["Manners: achievement banner"], chip = L["Achievement banner"],
+	id = "achievementBanner", strata = "DIALOG",
 	default = { point = "TOP", x = 0, y = -80 },
 	saved = function() return A.Database().banner end,
 	frame = Frame,
 	wanted = function() return A.Database().notification == "banner" end,
-	why = function() return L["Choose Banner first."] end,
+	sized = Share,
+	resize = function(share)
+		A.Database().banner.share = share
+		A.ResizeBanner()
+	end,
 	-- Moved, it stands still with an example on it, and what comes waits.
 	show = function(on)
 		local b = Frame()

@@ -31,7 +31,7 @@ _t(G, "	if at - 1 >= #keys - at + 1 then return keys[1] end\n", "	if at - 1 < #k
 _t(G, "	if nx then g.x, g.y = Tenth(g.x + x - nx), Tenth(g.y + y - ny) end\n", "", "every card of the group moves", _OUT)
 _t(G, "			if #g.keys > 0 then out[#out + 1] = g end\n", "			out[#out + 1] = g\n", "an empty group is left behind", _OUT)
 _IN = "a card or a whole group joins another where it is dropped, and takes its size and gap"
-_t(G, "		if #keys == 1 and upright ~= nil then target.upright = upright or nil end\n", "", "under a card alone it stands beside it", _IN)
+_t(G, "			target.upright = upright or nil\n		end\n		KeepSize(target)\n", "		end\n		KeepSize(target)\n", "under a card alone it stands beside it", _IN)
 _t(G, "			for k, each in ipairs(coming) do table.insert(target.keys, place + k - 1, each) end\n",
    "			for _, each in ipairs(coming) do target.keys[#target.keys + 1] = each end\n", "what joins goes to the end", _IN)
 _t(G, "			if each == key and at > k then at = at - 1 break end\n", "", "a card moved along its own line goes one too far", _IN)

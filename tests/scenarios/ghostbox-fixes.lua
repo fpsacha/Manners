@@ -1,5 +1,5 @@
--- The move mode's boxes over the fight buttons (Modules/Combat/Placement.lua)
--- go when the move ends, however it ends. Left behind they are invisible,
+-- What the move screen puts over the fight buttons (Prompt/MoveArt.lua's glass, the
+-- pictures of Modules/Combat/Placement.lua) goes when the move ends, however it ends. Left behind they are invisible,
 -- take the mouse and eat every click where break free and the cure stand,
 -- out of a fight too.
 --
@@ -33,7 +33,7 @@ local function with(scenario, body)
 			ns.PromptMove.Begin()
 			local box = ns.Moments.Groups.Frame(ns.Moments.Groups.Of("@breakfree"))
 			local face = ns.Moments.Move.FaceOf("@breakfree")
-			if not (box and box:IsShown() and box:IsMouseEnabled() and face and face:IsShown()) then
+			if not (box and ns.Mover.Glass():IsShown() and face and face:IsShown()) then
 				fail(scenario, "SKIPPED -- the move put no box over break free")
 				return
 			end
@@ -48,7 +48,7 @@ local function with(scenario, body)
 end
 
 local function gone(ns, scenario, box, when)
-	if box:IsShown() and box:IsMouseEnabled() then
+	if box:IsMouseEnabled() or ns.Mover.Glass():IsShown() then
 		fail(scenario, "a box over break free still takes the mouse " .. when)
 	end
 	if ns.Moments.Move.FaceOf("@breakfree"):IsShown() then fail(scenario, "break free's picture stands there " .. when) end

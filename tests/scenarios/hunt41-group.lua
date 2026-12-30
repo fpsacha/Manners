@@ -227,7 +227,7 @@ local function ready(scenario, opts)
 		m[pummel.row.key], m[bash.row.key] = true, true
 	end
 	m.places = nil
-	m.moveSnap, m.moveGrid = false, true
+	m.moveSnap = false
 	local prompt, p = ns.Prompt:GetButton(), ns.db.profile.prompt
 	prompt.GetCenter = function()
 		if p.point == "CENTER" and p.relPoint == "CENTER" then return 1000 + p.x, 400 + p.y end
@@ -409,22 +409,22 @@ local function clamped(prompt, p)
 		return math.max(w / 2, math.min(2000 - w / 2, 1000 + p.x)), math.max(h / 2, math.min(800 - h / 2, 400 + p.y))
 	end
 end
-for _, x in ipairs({ 300, 5000 }) do
-	local scenario = "hunt41-group: X " .. x .. " typed for the buff prompt moves no combat card"
+for _, x in ipairs({ 300, 990 }) do
+	local scenario = "hunt41-group: the buff prompt dragged to " .. x .. " moves no combat card"
 	local ns, a, _, p, prompt = ready(scenario)
 	if ns then
 		clamped(prompt, p)
 		ns.PromptMove.Begin()
+		local w = dofile(dir .. "/tests/hand.lua")(ns)
 		local ax, ay = onScreen(ns, a)
-		ns.Mover.OpenPanel(ns.PromptMove.Handle())
-		local panel = ns.Mover.Panel()
-		panel.x:SetText(tostring(x))
-		panel.y:SetText("100")
-		ns.Mover.ApplyPanel()
+		w.drag(-400, -300, x, 100)
+		-- Whole on the screen, where the client keeps it.
+		if p.x > 1000 - prompt:GetWidth() / 2 then fail(scenario, "it is kept at " .. p.x) end
 		local ax2, ay2 = onScreen(ns, a)
 		if math.abs(ax2 - ax) > 1 or math.abs(ay2 - ay) > 1 then
 			fail(scenario, ("the card went from %d, %d to %d, %d"):format(ax, ay, ax2, ay2))
 		end
+		w.done()
 	end
 	done()
 end
@@ -435,7 +435,7 @@ for _, saved in ipairs({ true, false }) do
 	if ns then
 		local PM = ns.PromptMove
 		PM.Begin()
-		ns.Mover.Nudge(PM.Handle(), 10, 0)
+		ns.Mover.Nudge("prompt", 10, 0)
 		if saved then PM.Finish() end
 		ns.db:SetProfile("Other")
 		ns.addon:Tick()

@@ -1214,7 +1214,7 @@ local defaults = {
 			-- And its own mana, rage or energy line; one not in it lights at `mana`.
 			manaBy = {},
 			-- Move the cards: the grid drawn and the snap, only while the cards are moved.
-			moveGrid = true, moveSnap = true },
+			moveSnap = true },
 	},
 }
 ns.defaults = defaults
@@ -7985,7 +7985,7 @@ function addon:PLAYER_REGEN_DISABLED()
 	-- First, while the button can still be touched: a drag held into the pull
 	-- is let go of and its position kept, rather than released in the fight.
 	if ns.Prompt then ns.Guard("drag at fight start", ns.Prompt.FinishDragForFight, ns.Prompt) end
-	-- The move tools of an unlocked prompt come down with it; nothing is written.
+	-- The move screen comes down with it, what is held kept where the hand has it.
 	if ns.PromptMove then ns.Guard("prompt move at fight start", ns.PromptMove.FightStarted) end
 	-- A list row holds a macro only for the length of a press, so this finds
 	-- nothing unless a press was cut short; but the fight freezes whatever it
@@ -8030,7 +8030,7 @@ end
 
 function addon:PLAYER_REGEN_ENABLED()
 	ns.Trail("fight", "the fight ended")
-	-- An unlocked prompt is up to be moved again (Prompt/Move.lua).
+	-- The move screen a fight closed comes back (Prompt/Move.lua).
 	if ns.PromptMove then ns.Guard("prompt move after the fight", ns.PromptMove.FightEnded) end
 	-- Before any release below: what the fight did is still readable.
 	ns.Guard("fight summary", ns.FightSummary)

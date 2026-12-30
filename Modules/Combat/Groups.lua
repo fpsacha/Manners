@@ -72,6 +72,12 @@ local function Round(v) return math.floor(v + 0.5) end
 local function Tenth(v) return math.floor(v * 10 + 0.5) / 10 end
 local function Number(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 local function Clamp(size) return math.max(SIZE_MIN, math.min(SIZE_MAX, Round(size))) end
+-- A group at a usual place made the player's own, where it stands (`p`).
+local function Own(g, p)
+	if not (g and g.place and p) then return end
+	g.place, g.x, g.y, g.upright = nil, p.x, p.y, p.upright or nil
+	if p.size ~= Groups.UsualFor(p.n) then g.size = p.size end
+end
 -- A card's own size is drawn in whole points and kept finer: a group made bigger and smaller
 -- again step by step leaves its share as it was.
 local function Fine(size) return math.max(SIZE_MIN, math.min(SIZE_MAX, math.floor(size * 100 + 0.5) / 100)) end
@@ -473,6 +479,7 @@ local function Levels()
 	end)
 	for i, item in ipairs(order) do
 		local level = i * BAND
+		Groups.at[item.key].level = level
 		if item.slot then Moments.SetLevel(item.slot, level) else item.card.level(level) end
 	end
 end
@@ -487,6 +494,54 @@ local function Watch()
 	watch:SetScript("OnEvent", function()
 		if not InCombatLockdown() and ns.ModuleActive("combat") then ns.Guard("fight cards", Moments.Place) end
 	end)
+end
+
+-- The card the player's hand has just put somewhere: its group is none of what a usual
+-- place keeps clear of (ByHand).
+local dropped
+
+-- Where every group of `list` stands, by its number, as Groups.placed says it.
+local function Arrange(list)
+	local placed = {}
+	local prompt, around = PromptMove.Box(), {}
+	if prompt then around[1] = { prompt[1], prompt[2], prompt[3], prompt[4], L["the buff prompt"] } end
+	local loose = dropped and Groups.Of(dropped, list)
+	local function Put(i, g, keys)
+		local size = SizeOf(g, #keys)
+		local shape = ShapeOf(g, keys, size)
+		local x, y, onto, clear = g.x, g.y, nil, true
+		if g.place then
+			while true do
+				local w, h = shape.l + shape.r, shape.t + shape.b
+				local hx, hy = Home(g.place, w, h)
+				x, y, onto, clear = Groups.Settle(hx, hy, w, h, around)
+				if clear or size <= LEAST then break end
+				size = math.max(LEAST, size - 2)
+				shape = ShapeOf(g, keys, size)
+			end
+			-- The middle of the cards, from the middle of all that is drawn.
+			x, y = Round(x + (shape.l - shape.r) / 2), Round(y + (shape.b - shape.t) / 2)
+		else
+			x, y = InReach(x, y, shape)
+		end
+		local b = Box(x, y, shape)
+		if i ~= loose then
+			around[#around + 1] = { (b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[2] - b[1]) / 2, (b[4] - b[3]) / 2, L["the other cards"] }
+		end
+		placed[i] = { x = x, y = y, w = shape.w, h = shape.h, box = b, n = #keys, size = size, lines = shape.lines,
+			side = Side(g), upright = Side(g) ~= nil, place = g.place, onto = onto, clear = clear, keys = keys, spots = shape.spots,
+			group = g }
+	end
+	-- What the player put somewhere first: the usual places keep clear of it.
+	for _, usual in ipairs({ false, true }) do
+		for i, g in ipairs(list) do
+			if (g.place ~= nil) == usual then
+				local keys = Shown(g)
+				if #keys > 0 then Put(i, g, keys) end
+			end
+		end
+	end
+	return placed
 end
 
 -- Every card that is on at its spot, dressed: `slots`, the armed actions, and the cards
@@ -509,40 +564,7 @@ function Groups.Place(slots)
 	if next(on) == nil then return end
 	Watch()
 	Adopt(list, slots)
-	local prompt, around = PromptMove.Box(), {}
-	if prompt then around[1] = { prompt[1], prompt[2], prompt[3], prompt[4], L["the buff prompt"] } end
-	local function Put(i, g, keys)
-		local size = SizeOf(g, #keys)
-		local shape = ShapeOf(g, keys, size)
-		local x, y, onto, clear = g.x, g.y, nil, true
-		if g.place then
-			while true do
-				local w, h = shape.l + shape.r, shape.t + shape.b
-				local hx, hy = Home(g.place, w, h)
-				x, y, onto, clear = Groups.Settle(hx, hy, w, h, around)
-				if clear or size <= LEAST then break end
-				size = math.max(LEAST, size - 2)
-				shape = ShapeOf(g, keys, size)
-			end
-			-- The middle of the cards, from the middle of all that is drawn.
-			x, y = Round(x + (shape.l - shape.r) / 2), Round(y + (shape.b - shape.t) / 2)
-		else
-			x, y = InReach(x, y, shape)
-		end
-		local b = Box(x, y, shape)
-		around[#around + 1] = { (b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[2] - b[1]) / 2, (b[4] - b[3]) / 2, L["the other cards"] }
-		Groups.placed[i] = { x = x, y = y, w = shape.w, h = shape.h, box = b, n = #keys, size = size, lines = shape.lines,
-			side = Side(g), upright = Side(g) ~= nil, place = g.place, onto = onto, clear = clear, keys = keys, spots = shape.spots }
-	end
-	-- What the player put somewhere first: the usual places keep clear of it.
-	for _, usual in ipairs({ false, true }) do
-		for i, g in ipairs(list) do
-			if (g.place ~= nil) == usual then
-				local keys = Shown(g)
-				if #keys > 0 then Put(i, g, keys) end
-			end
-		end
-	end
+	for i, p in pairs(Arrange(list)) do Groups.placed[i] = p end
 	local look = Groups.Look()
 	for i, p in pairs(Groups.placed) do
 		local f = Groups.Frame(i)
@@ -572,6 +594,10 @@ function Groups.Place(slots)
 		if on[card.key] and card.placed then card.placed(Groups.at[card.key]) end
 	end
 end
+
+-- The action a card is, nil for one of Layout.lua's, for one that is not on neither.
+function Groups.Slot(key) return on[key] and on[key].slot end
+function Groups.Button(key) return on[key] and on[key].button end
 
 -- Whether a card of any kind is on and has its button.
 function Groups.Any() return next(Groups.placed) ~= nil end
@@ -667,6 +693,57 @@ function Groups.Steady(change)
 		end
 	end
 	if moved then Moments.Place() end
+end
+
+-- `change`, something the player's hand put somewhere in the move screen, `what` the card
+-- it held (nil: a thing that is no card). No other card steps aside for it: a group at a
+-- usual place that would is the player's own from now on, where it stands.
+function Groups.ByHand(what, change)
+	local before = {}
+	for _, p in pairs(Groups.placed) do
+		if p.place then before[p.place] = p end
+	end
+	dropped = what
+	local a, b = change()
+	dropped = nil
+	if InCombatLockdown() then return a, b end
+	local list, moved = Groups.List(), false
+	for i, p in pairs(Arrange(list)) do
+		local now, was = Groups.placed[i], p.place and before[p.place]
+		if was and now and Groups.Of(what or "", list) ~= i then
+			-- Its cards changed (one was taken out): where it stands with them, else where it was.
+			local still = (now.w ~= was.w or now.h ~= was.h or now.n ~= was.n) and now or was
+			if still.x ~= p.x or still.y ~= p.y or still.size ~= p.size then
+				Groups.Own(i, still)
+				moved = true
+			end
+		end
+	end
+	if moved then Moments.Place() end
+	return a, b
+end
+
+function Groups.Own(i, p) return Own(Groups.List()[i], p or Groups.placed[i]) end
+
+-- `list` in place of the groups there are, with nothing drawn yet: a change begun again
+-- from where the hand took hold. The next change draws it.
+function Groups.From(list)
+	local moments = Kept()
+	if not InCombatLockdown() and moments then moments.groups = Groups.Copy(list) end
+end
+
+-- The icons' size of a group (or of one card of it), its middle to each side of what is
+-- drawn: left, right, bottom, top.
+function Groups.Reach(i, key, size)
+	local g = Groups.List()[i]
+	if not g then return nil end
+	local s
+	if key and #Shown(g) > 1 then
+		s = Groups.Shape({ size }, { side = Side(g), words = Groups.Look().words })
+	else
+		s = ShapeOf(g, Shown(g), size)
+	end
+	return -s.l, s.r, -s.b, s.t
 end
 
 -- The first group with a card on, which the options page and the short move are about.
@@ -854,25 +931,38 @@ function Groups.Pull(key, x, y)
 	return done and Groups.Of(made.keys[1]) or false
 end
 
+local function OrderOn(list, key, at)
+	local i, k = Groups.Of(key, list)
+	if not i then return false end
+	local g = list[i]
+	table.remove(g.keys, k)
+	local before, place = Shown(g)[at], #g.keys + 1
+	for n, each in ipairs(g.keys) do if each == before then place = n end end
+	table.insert(g.keys, place, key)
+end
+
+-- A card to another position among those of its own group that are on; the group stays.
+function Groups.Order(key, at)
+	return Change(function(list) return OrderOn(list, key, at) end)
+end
+
 -- A card (its key) or a whole group (its number) put into group `to`, before the card that
 -- is `at`-th there now of those that are on. It takes the size and the gap of the group it
 -- joins. `upright`: beside a card alone, whether the two stand. Answers the group's number.
-function Groups.Join(what, to, at, upright)
+local function JoinOn(list, what, to, at, upright)
 	local key = type(what) == "string" and what or nil
-	local target = Groups.List()[to]
-	if not target or not key and (what == to or not Groups.List()[what]) then return false end
-	if key and Groups.Of(key) == to then
-		local keys = Shown(target)
-		for k, each in ipairs(keys) do
+	local target = list[to]
+	if not target or not key and (what == to or not list[what]) then return nil end
+	if key and Groups.Of(key, list) == to then
+		for k, each in ipairs(Shown(target)) do
 			if each == key and at > k then at = at - 1 break end
 		end
-		return Groups.Order(key, at) and to
-	end
-	local done = Change(function(list)
+		OrderOn(list, key, at)
+	else
 		local coming = { key }
 		local before = Shown(target)[at]
 		if key then
-			if not Take(list, key) then return false end
+			if not Take(list, key) then return nil end
 		else
 			coming = list[what].keys
 			table.remove(list, what)
@@ -881,7 +971,12 @@ function Groups.Join(what, to, at, upright)
 		local place, n = #target.keys + 1, #keys + 1
 		for k, each in ipairs(target.keys) do if each == before then place = k end end
 		for k, each in ipairs(keys) do if each == before then n = k end end
-		if #keys == 1 and upright ~= nil then target.upright = upright or nil end
+		if #keys == 1 and upright ~= nil then
+			-- Standing under you, or lying at your side: a place of its own from now on.
+			local p = Groups.placed[to]
+			if p and p.upright ~= upright then Own(target, p) end
+			target.upright = upright or nil
+		end
 		KeepSize(target)
 		Holding(target, Longer(keys, n), function()
 			for k, each in ipairs(coming) do table.insert(target.keys, place + k - 1, each) end
@@ -889,21 +984,28 @@ function Groups.Join(what, to, at, upright)
 				target.perLine = LINE_MAX
 			end
 		end)
+	end
+	return target
+end
+
+function Groups.Join(what, to, at, upright)
+	local target
+	local done = Change(function(list)
+		target = JoinOn(list, what, to, at, upright)
+		return target ~= nil
 	end)
 	return done and Groups.Of(target.keys[1]) or false
 end
 
--- A card to another position among those of its own group that are on; the group stays.
-function Groups.Order(key, at)
-	return Change(function(list)
-		local i, k = Groups.Of(key, list)
-		if not i then return false end
-		local g = list[i]
-		table.remove(g.keys, k)
-		local before, place = Shown(g)[at], #g.keys + 1
-		for n, each in ipairs(g.keys) do if each == before then place = n end end
-		table.insert(g.keys, place, key)
-	end)
+-- What Join would do, and nothing done: how the group taking it would stand, as
+-- Groups.placed says it, or nil.
+function Groups.Would(what, to, at, upright)
+	local list = Groups.Copy()
+	local target = JoinOn(list, what, to, at, upright)
+	for _, p in pairs(target and Arrange(list) or {}) do
+		if p.group == target then return p end
+	end
+	return nil
 end
 
 -- The groups as they are read: those with a card on from left to right, then the others.

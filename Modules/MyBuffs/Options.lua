@@ -837,7 +837,7 @@ local function AddSelfControls(args)
 			-- Its key, the game's binding as the prompt's is (Options/Start.lua,
 			-- Setup), saved with the binding set; under the switch. Shown only
 			-- while the button is on.
-			-- Shown, named and dragged where it goes, as the combat prompt is moved.
+			-- In the move screen, chosen.
 			ownApartMove = {
 				type = "execute",
 				name = L["Move"],
@@ -846,7 +846,7 @@ local function AddSelfControls(args)
 				hidden = function() return NothingForSelf() or ns.db.profile.ownBuffs.apart ~= true end,
 				disabled = function() return InCombatLockdown() end,
 				func = function()
-					if ns.PromptMove then ns.Guard("consumables button", ns.PromptMove.Begin) end
+					if ns.PromptMove then ns.Guard("consumables button", ns.PromptMove.Begin, nil, "@supplies") end
 				end,
 			},
 			ownApartKey = {

@@ -375,21 +375,16 @@ do
 	local scenario = P .. "the banner and the pinned goals are moved in the one move mode, undone and put back"
 	with(scenario, function(ns, A, db)
 		local PM, Mover = ns.PromptMove, ns.Mover
-		local function chips()
-			local out = {}
-			for _, e in ipairs(PM.Frames()) do out[e.name] = e.on end
-			return out
-		end
-		-- With neither in use a move lists them greyed, saying what to turn on.
+		local function up(id) return Mover.Find("@" .. id) ~= nil end
+		-- With neither in use a move has neither.
 		PM.Begin()
-		if chips()["Achievement banner"] ~= false or chips()["Pinned goals"] ~= false or A.BannerPlace.Moving() then
-			fail(scenario, "a move puts up what is not in use, or does not name it")
-		end
+		if up("achievementBanner") or up("achievementStrip") or A.BannerPlace.Moving() then fail(scenario, "a move puts up what is not in use") end
 		PM.Finish()
 		db.notification = "banner"
 		A.ShowStrip(true)
 		H.findOption(ns.optionsTable, "achievementMove").func()
-		if not (PM.Active() and chips()["Achievement banner"] and chips()["Pinned goals"]) then fail(scenario, "Move does not put both up") return end
+		if not (PM.Active() and up("achievementBanner") and up("achievementStrip")) then fail(scenario, "Move does not put both up") return end
+		if (Mover.Chosen() or {}).id ~= "@achievementBanner" then fail(scenario, "from its page the banner is not chosen") end
 		local b, strip = A.BannerPlace.frame(), A.StripPlace.frame()
 		if not (b:IsShown() and b.art:GetAlpha() == 1 and strip:IsShown() and strip.lines[1]:IsShown()) then
 			fail(scenario, "there is nothing to see while it is moved")
@@ -401,8 +396,7 @@ do
 		local w, h = UIParent.GetWidth, UIParent.GetHeight
 		UIParent.GetWidth, UIParent.GetHeight = function() return 1600 end, function() return 900 end
 		b.GetCenter = function() return 800 + (db.banner.x or 0), 450 + (db.banner.y or 300) end
-		local handle = A.BannerPlace.Handle()
-		handle:GetScript("OnMouseDown")(handle, "LeftButton")
+		Mover.Stale()
 		Mover.KeyDown(Mover.Keys(), "RIGHT")
 		if db.banner.point ~= "CENTER" or db.banner.x ~= 1 or db.banner.y ~= 300 then
 			fail(scenario, ("a nudge keeps %s %s %s"):format(tostring(db.banner.point), tostring(db.banner.x), tostring(db.banner.y)))
@@ -413,10 +407,24 @@ do
 		at = b.points[#b.points]
 		if db.banner.point ~= nil or at[1] ~= "TOP" then fail(scenario, "Undo leaves it moved") end
 		Mover.Redo()
+		-- By a corner it is bigger or smaller, about its middle, its words with it; the size
+		-- chosen on the page is the size it is a share of.
+		local hand = dofile(dir .. "/tests/hand.lua")(ns)
+		local wide = b:GetWidth()
+		local cx, cy = hand.corner("@achievementBanner", 1, 1)
+		hand.drag(cx, cy, cx + wide / 4, cy + wide / 16)
+		if db.banner.share ~= 1.5 or b:GetWidth() ~= wide * 1.5 or db.banner.x ~= 1 then
+			fail(scenario, ("a corner makes it %s, %s wide"):format(tostring(db.banner.share), tostring(b:GetWidth())))
+		end
+		Mover.Undo()
+		if db.banner.share ~= 1 or b:GetWidth() ~= wide then fail(scenario, "Undo leaves it bigger") end
+		-- The pinned goals have no size of their own: no corners.
+		if Mover.Find("@achievementStrip").by.Size(Mover.Find("@achievementStrip")) then fail(scenario, "the pinned goals have corners that do nothing") end
+		hand.done()
 		PM.Finish()
 		Mock.runTimers(0)
 		UIParent.GetWidth, UIParent.GetHeight = w, h
-		if handle:IsShown() or A.BannerPlace.Moving() then fail(scenario, "Done leaves its handle up") end
+		if A.BannerPlace.Moving() then fail(scenario, "Done leaves it up") end
 		if b.title:GetText() ~= A.BY_ID.thanks.name or not b:IsShown() then fail(scenario, "what waited is not told once the move is done") end
 		if strip:IsShown() then fail(scenario, "the move done, the pinned goals stay with nothing pinned") end
 		H.findOption(ns.optionsTable, "achievementMoveBack").func()
@@ -453,90 +461,6 @@ do
 		ns.PromptMove.Finish()
 	end)
 end
-
-do
-	-- On a screen modelled whole (tests/frametree.lua), as the bar is painted.
-	local scenario = P .. "the move's bar names the banner and the pinned goals, and does not lie over them"
-	local FT = dofile(dir .. "/tests/frametree.lua")
-	-- Every frame answers for its edges as the tree has them.
-	local function modelled()
-		FT.install()
-		local make = CreateFrame
-		rawset(_G, "CreateFrame", function(...)
-			local f = make(...)
-			local function edge(axis, high)
-				return function(self)
-					local lo, hi = FT.span(self, axis)
-					return lo and (high and hi or lo) / FT.scaleOf(self) or nil
-				end
-			end
-			f.GetLeft, f.GetRight = edge("x", false), edge("x", true)
-			f.GetBottom, f.GetTop = edge("y", false), edge("y", true)
-			return f
-		end)
-	end
-	with(scenario, function(ns, A, db)
-		local bar, PM, Mover = nil, ns.PromptMove, ns.Mover
-		-- What its chips say, as painted: the name, then the reason of one that is off.
-		local function chip(name)
-			for _, p in ipairs(bar.pills) do
-				if p:IsShown() and p.label:GetText() == name then return p._off == true, p.why:GetText() or "", p end
-			end
-		end
-		local function under(f)
-			return f:GetLeft() < bar:GetRight() and f:GetRight() > bar:GetLeft() and f:GetBottom() < bar:GetTop() and f:GetTop() > bar:GetBottom()
-		end
-		PM.Begin()
-		bar = Mover.Bar(true)
-		-- What is off waits behind one chip that counts it.
-		if chip("Achievement banner") ~= nil then fail(scenario, "what is off is listed before anybody asked") end
-		for _, p in ipairs(bar.pills) do
-			if p:IsShown() and (p.label:GetText() or ""):find("not turned on", 1, true) then p:GetScript("OnClick")(p, "LeftButton") break end
-		end
-		local off, why = chip("Achievement banner")
-		if off ~= true or why ~= "Choose Banner first." then fail(scenario, "with None chosen the banner's chip says: " .. tostring(why)) end
-		off, why = chip("Pinned goals")
-		if off ~= true or why ~= "Turn on Show pinned goals on screen, in Achievements." then fail(scenario, "with them off the pinned goals' chip says: " .. tostring(why)) end
-		if math.abs(bar:GetTop() - (UIParent:GetHeight() - 14)) > 0.5 then fail(scenario, "with nothing under it the bar is not at the top") end
-		PM.Finish()
-		db.notification = "banner"
-		A.ShowStrip(true)
-		A.BeginMove()
-		local b = A.BannerPlace.frame()
-		if not (A.BannerPlace.Moving() and b:GetTop() and b:GetTop() > UIParent:GetHeight() - 200) then
-			fail(scenario, "SKIPPED -- the banner is not at the top: " .. tostring(b:GetTop())) return
-		end
-		local pill
-		off, why, pill = chip("Achievement banner")
-		if off ~= false or why ~= "" then fail(scenario, "the banner up, its chip is off: " .. tostring(why)) return end
-		if chip("Pinned goals") ~= false then fail(scenario, "the pinned goals up, their chip is off") end
-		-- The host's own buttons stand at the end of the first row of chips.
-		ns.PromptMove.host.extras[#ns.PromptMove.host.extras + 1] = { key = "test", text = "Put every one of them back", func = function() end }
-		Mover.PaintBar()
-		local extra = bar.extras.test
-		for _, p in ipairs(bar.pills) do
-			if p:IsShown() and p:GetRight() > extra:GetLeft() and p:GetTop() > extra:GetBottom() + 1 then
-				fail(scenario, p.label:GetText() .. " lies under the buttons of the row")
-			end
-		end
-		ns.PromptMove.host.extras[#ns.PromptMove.host.extras] = nil
-		if under(b) or under(A.BannerPlace.Handle()) then fail(scenario, "the bar lies over the banner") end
-		if bar.toast:GetBottom() < bar:GetTop() then fail(scenario, "what is said last lies over the bar") end
-		press(pill)
-		if Mover.Selected() ~= A.BannerPlace.Handle() then fail(scenario, "its chip does not pick it") end
-		PM.Finish()
-		-- Moved out of the way, the bar is back at the top.
-		db.banner.point, db.banner.relPoint, db.banner.x, db.banner.y = "CENTER", "CENTER", 0, 0
-		A.BeginMove()
-		if math.abs(bar:GetTop() - (UIParent:GetHeight() - 14)) > 0.5 then fail(scenario, "the bar stays at the foot for good") end
-		PM.Finish()
-	end, nil, modelled)
-	FT.uninstall()
-end
-
----------------------------------------------------------------------------
--- all my characters
----------------------------------------------------------------------------
 
 do
 	local scenario = P .. "All characters tells of every record, adds the people up once, and writes to none"

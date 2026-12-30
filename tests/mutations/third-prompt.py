@@ -45,10 +45,10 @@ mutate("Prompt/Paint.lua",
 
 # ------------------------------------------------ what locks it again
 mutate(BUTTON,
-       "\treturn editUnlocked and L[\"It locks when Edit Mode closes\"] or L[\"Done keeps it here\"]\n",
-       "\treturn L[\"Done keeps it here\"]\n",
+       "\t\tGameTooltip:AddLine(L[\"It locks when Edit Mode closes\"], 0.7, 0.7, 0.7, true)\n",
+       "",
        "third-prompt: in Edit Mode the prompt names a button that is not there",
-       expect="third-prompt: an unlocked prompt names what locks it, in Edit Mode too", script=S)
+       expect="third-prompt: in Edit Mode the prompt names what locks it", script=S)
 
 # ------------------------------------------------ the tooltip
 mutate(BUTTON,

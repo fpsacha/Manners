@@ -1769,7 +1769,11 @@ function CureFight:Button(index) return slots[index or 1].button end
 function CureFight.Face(index)
 	local a, b, c = CureFight.Chosen()
 	local first = index == 2 and b or a or b or c
-	return first and first.cure.info and first.cure.info.icon or FALLBACK_ICON, first and first.name or nil
+	-- The word it would say, where it takes off one kind only.
+	local kind = first and next(first.kinds) or nil
+	if kind and next(first.kinds, kind) ~= nil then kind = nil end
+	return first and first.cure.info and first.cure.info.icon or FALLBACK_ICON, first and first.name or nil,
+		kind and ns.CureWord(kind) or L["Debuff"]
 end
 function CureFight:Header() return header end
 -- The cover over a button (shown while it is out of sight in a fight).
@@ -1795,8 +1799,7 @@ for index = 1, 2 do
 		end,
 		button = function() return slot.button end,
 		face = function()
-			local icon, name = CureFight.Face(index)
-			return icon, name, L["Debuff"]
+			return CureFight.Face(index)
 		end,
 		dress = function(frame, size, side, room)
 			Layout.Dress(slot.look, frame, size, side, room, WORDS)

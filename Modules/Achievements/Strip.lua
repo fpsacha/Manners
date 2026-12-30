@@ -139,20 +139,19 @@ function A.PaintStrip()
 	end
 	for i = #pinned + 1, #f.lines do f.lines[i]:Hide() end
 	f:SetHeight(PAD * 2 + #pinned * LINE_H)
-	place.Fit()
+	if moving then ns.Mover.Stale() end
 	if not (f:IsShown() or moving) then place.Put() end
 	f:Show()
 end
 
 place = A.Placeable({
-	id = "achievementStrip", name = L["Manners: pinned goals"], chip = L["Pinned goals"],
+	id = "achievementStrip", strata = "LOW",
 	default = { point = "LEFT", x = 24, y = 40 },
 	-- A line more or less moves none of the others.
 	hangs = true,
 	saved = function() return A.Database().strip end,
 	frame = Frame,
 	wanted = Wanted,
-	why = function() return L["Turn on %s, in %s."]:format(L["Show pinned goals on screen"], L["Achievements"]) end,
 	show = function() A.PaintStrip() end,
 })
 A.StripPlace = place

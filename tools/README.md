@@ -1357,6 +1357,8 @@ current. A new frame: a line in `prompts.py`, one in `FRAMES`, and its name in
 
 The row of fight cards drawn from the addon's own code, a sheet of frames:
 `python tools/render_cards.py OUT.png --frames plain,dragon --set "cards=10;lit=1,3;pressed=3;place=left"`.
+`--scene move --set "layout=owner;others=true;act=pull"` draws the move screen with the hand in it (`act`: rest, only, chosen,
+pull, drag, corner, side, ask; `--locale deDE`; `MANNERS_GAME_ART` a folder of the game's icons by file id).
 `--at 0.05,0.4` is a film strip, `--addon` draws another tree's. `render_cards.lua` lights them.
 `own=up` or `own=gone` adds a card of your own buff with the game's tile over it or away.
 `--scene fight` draws the whole screen in the four moments of a fight, `--scene move --set "by=150,-120"`

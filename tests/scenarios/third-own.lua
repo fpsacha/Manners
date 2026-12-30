@@ -239,64 +239,45 @@ do
 	Mock.reset()
 end
 
--- ------------------------------------------ the outline of what is dragged
+-- ------------------------------------------ the outline of what is moved
 do
-	-- As the client has it once a drag has taken a handle's anchors away: one
-	-- point left, and no size but its own.
-	local function outline(scenario, what, handle, frame)
-		if not handle then fail(scenario, "SKIPPED -- no handle over " .. what) return end
-		handle.GetCenter = function() return 500, 300 end
-		frame.GetCenter = handle.GetCenter
-		handle:GetScript("OnDragStart")(handle)
-		local w, h = handle._width, handle._height
-		if #handle.points ~= 1 then
-			fail(scenario, "SKIPPED -- " .. what .. " is not being dragged")
-		elseif w ~= frame:GetWidth() or h ~= frame:GetHeight() or not w or w <= 0 then
-			fail(scenario, ("%s is dragged with an outline of %s x %s, not %s x %s"):format(what, tostring(w), tostring(h),
-				tostring(frame:GetWidth()), tostring(frame:GetHeight())))
-		end
-		handle:GetScript("OnDragStop")(handle)
-	end
-	local scenario = "third-own: what is dragged keeps its outline for the whole drag"
+	local scenario = "third-own: what is moved has its outline round it, as it grows"
 	Mock.reset()
 	Mock.class = "PRIEST"
 	Mock.screenWidth, Mock.screenHeight = 2000, 800
 	local ns = load(scenario)
 	if ns then
 		drive(scenario, ns)
-		local A = ns.Achievements
+		local A, M = ns.Achievements, ns.Mover
 		ns.db.profile.sources.self, ns.db.profile.ownBuffs.apart = true, true
 		A.Database().notification = "banner"
 		A.ShowStrip(true)
 		ns.PromptMove.Begin()
-		outline(scenario, "the consumables button", ns.Supplies:Handle(), ns.Supplies:Button())
-		-- Its size changed with the move still up: the outline is the button's all the same.
-		ns.db.profile.supplies.size = 80
-		ns.Supplies:Refresh()
-		local wide, high = ns.Supplies:Handle():GetSize()
-		if ns.Supplies:Button():GetWidth() ~= 80 then
-			fail(scenario, "SKIPPED -- the consumables button did not grow")
-		elseif wide ~= 80 or high ~= 80 then
-			fail(scenario, ("the consumables button grew to 80 in an outline of %s x %s"):format(tostring(wide), tostring(high)))
+		local function round(what, id, frame)
+			local p = M.Find(id)
+			if not p then return fail(scenario, "SKIPPED -- " .. what .. " is not in it") end
+			local o = M.Outline(p)
+			if o[2] - o[1] ~= frame:GetWidth() + 16 or o[4] - o[3] ~= frame:GetHeight() + 16 then
+				fail(scenario, ("%s of %s x %s has an outline of %s x %s"):format(what, frame:GetWidth(), frame:GetHeight(), o[2] - o[1], o[4] - o[3]))
+			end
 		end
-		outline(scenario, "the achievement banner", A.BannerPlace.Handle(), A.BannerPlace.frame())
+		round("the consumables button", "@supplies", ns.Supplies:Button())
+		M.Grow("@supplies", 16)
+		if ns.Supplies:Button():GetWidth() ~= 80 then fail(scenario, "SKIPPED -- the consumables button did not grow") end
+		round("the consumables button, grown", "@supplies", ns.Supplies:Button())
+		round("the achievement banner", "@achievementBanner", A.BannerPlace.frame())
 		local strip = A.StripPlace.frame()
-		outline(scenario, "the pinned goals", A.StripPlace.Handle(), strip)
+		round("the pinned goals", "@achievementStrip", strip)
 		-- A goal pinned meanwhile: the outline goes round it as well.
-		local before = strip:GetHeight()
-		local pins = 0
+		local before, pins = strip:GetHeight(), 0
 		for _, def in ipairs(A.NextUp(A.State(), 3)) do
 			if not A.IsPinned(A.State(), def) then A.TogglePin(def) pins = pins + 1 end
 		end
 		A.PaintStrip()
-		if pins < 2 or strip:GetHeight() <= before then
-			fail(scenario, "SKIPPED -- the pinned goals did not grow")
-		elseif A.StripPlace.Handle()._height ~= strip:GetHeight() then
-			fail(scenario, "the pinned goals grew out of their outline")
-		end
+		if pins < 2 or strip:GetHeight() <= before then fail(scenario, "SKIPPED -- the pinned goals did not grow") end
+		round("the pinned goals, grown", "@achievementStrip", strip)
 		ns.PromptMove.Finish()
 	end
-	rawset(_G, "GetCursorPosition", nil)
 	Mock.reset()
 end
 

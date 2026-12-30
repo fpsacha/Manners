@@ -5,14 +5,15 @@
     python tools/render_cards.py OUT.png --frames plain,dragon --set "cards=10;lit=all;place=left"
     python tools/render_cards.py OUT.png --frames plain --set "lit=1;ring=1" --at 0.05,0.15,0.3
     python tools/render_cards.py OUT.png --frames plain,neon --set "own=up;cards=2"  # the game's calm tile
-    python tools/render_cards.py OUT.png --scene move --set "by=150,-120"           # Move on screen
+    python tools/render_cards.py OUT.png --scene move --set "layout=owner;others=true;act=pull"  # the move screen
     python tools/render_cards.py OUT.png --scene try --at 1,2,4,5.85                # Try it, seconds in
     python tools/render_cards.py OUT.png --scene fight                              # the four moments
 
 --set takes, parted by semicolons: cards, lit and pressed (which, counted from the first;
 lit=all), place, size, words, ring, effects=calm|full, own=up|gone. A scene is the whole screen:
 the pull, one needed, three needed, one pressed; `--world PICTURE` puts one behind it. `--icons DIR`
-reads real spell icons, named as in TILES, from a folder of your own. Drawn by tools/render_prompt.py's
+reads real spell icons, named as in TILES, from a folder of your own. The move screen takes `layout`
+(owner, row, over), `act` (rest, only, chosen, pull, drag, corner, side, ask), `cards`, `others`, `size`. Drawn by tools/render_prompt.py's
 renderer, with its limits.
 """
 import argparse
@@ -30,6 +31,28 @@ TILES = {1001: ("Counterspell", (0.05, 0.02, 0.2), (0.6, 0.5, 1.0)), 1002: ("Bli
 
 MOMENTS = [("At the pull", "lit=none"), ("One needed", "lit=1"), ("Three needed", "lit=1,3,6"),
            ("Just pressed", "lit=1,3,6;pressed=1")]
+
+
+def game_icons():
+    """The game's own icons by their file id, where MANNERS_GAME_ART has them."""
+    drawn, folder = rp.icon_tile, os.environ.get("MANNERS_GAME_ART") or ""
+
+    def tile(file, w, h):
+        path = os.path.join(folder, "icon~%d.png" % file)
+        if not folder or not os.path.exists(path):
+            return drawn(file, w, h)
+        img = Image.open(path).convert("RGB").resize((max(1, w), max(1, h)), Image.LANCZOS)
+        return rp.np.asarray(img).astype(rp.np.float32) / 255
+    rp.icon_tile = tile
+    # And those named by their path, as a bag or an achievement's are.
+    read = rp.load_image_file
+
+    def load(file):
+        path = os.path.join(folder, str(file).lower().replace("\\", "~") + ".png")
+        if folder and str(file).lower().startswith("interface\\icons\\") and os.path.exists(path):
+            return rp.np.asarray(Image.open(path).convert("RGBA")).astype(rp.np.float32) / 255
+        return read(file)
+    rp.load_image_file = load
 
 
 def real_icons(folder):
@@ -83,10 +106,12 @@ def main():
     ap.add_argument("--world")
     ap.add_argument("--icons")
     ap.add_argument("--addon", default=rp.ROOT)
+    ap.add_argument("--locale")
     args = ap.parse_args()
     rp.SPELL_ICONS.update(TILES)
     rp.TILE_W, rp.TILE_H = (int(v) for v in args.size.split("x"))
-    R = rp.load_states(os.path.abspath(args.addon))
+    R = rp.load_states(os.path.abspath(args.addon), args.locale)
+    game_icons()
     driver = os.path.join(rp.ROOT, "tools", "render_cards.lua").replace("\\", "/")
     if args.icons:
         real_icons(args.icons)

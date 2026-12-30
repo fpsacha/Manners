@@ -14,7 +14,8 @@
 - **Enemy buffs too.** On WoW Forever and retail the cards for Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform now light in a fight.
 - **Better timing.** No interrupt card for a cast nobody can stop, and none forgotten for a whole boss after two misses. No card asks for a spell you cannot cast while stunned or silenced. Low health and low mana cards no longer blink at your limit.
 - **Only when it helps.** Mana Shield lights again as soon as it breaks. Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card. Heals skip friends out of reach, and Earth Shield those who have it. Cold Snap waits for Ice Block to end. Spell Lock no longer cancels your cast.
-- *Move on screen* has a short bar: the size, *Put back* and *Done*. H brings the other tools.
+- **A new move screen.** Everything stands there as it does in the game. The white outline is what will move: drag a card for its group, its *Only this* tag for that card alone. Corners size, the side shapes a group, and a card dropped on another group joins it.
+- Its bar has *One row*, *Tidy up*, *Same size for all*, *Snap*, *Undo* and *Cancel* when they apply. If a fight starts, what you placed is kept and the screen comes back after it.
 - **Your cure, breaking free, Mend Pet and the ward buttons are cards too:** the same size and look, with one word for why: *Cursed*, *Feared*, *Pet low*. They no longer follow the buff prompt or its size.
 - Where two cards overlap, the more urgent one is on top, and breaking free is over all.
 - *Frame* shows the eighteen painted frames. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.

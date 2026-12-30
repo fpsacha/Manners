@@ -49,7 +49,7 @@ _t(MAIN, "and one ~= oldest and TierOf(st, one) < #one.goals\n", "and one ~= old
    "a complete one is kept among the pins", _AWAY)
 _GROW = "the pinned goals grow downward from where they were put"
 _t(STRIP, "\thangs = true,\n", "", "the pinned goals grow from their middle", _GROW)
-_t(PLACE, "Round(y + p.frame():GetHeight() / 2)", "Round(y)", "the pinned goals drop by half their height at a move", _GROW)
+_t(PLACE, "x, y + p.frame():GetHeight() / 2\n", "x, y\n", "the pinned goals drop by half their height at a move", _GROW)
 _NOTE = "the pinned goals switched on with nothing pinned say so under the switch"
 _t(MAIN, "return not Database().strip.shown or #Pinned(State()) > 0 end", "return true end",
    "the switch shows nothing and says nothing", _NOTE)

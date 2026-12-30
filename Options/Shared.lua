@@ -208,11 +208,10 @@ function Page.OwnSwitchWaiting()
 end
 
 -- Move: the one button for where things sit, on every page that has one (the window's
--- header, Look, the Combat page, My own buffs). It opens the one move mode
--- (Prompt/Move.lua, PromptMove.Begin): the options window is put away, and the buff
--- prompt, every combat card, the break-free and cure buttons and the consumables
--- button each show with an outline, a name, the grid and snapping, to be dragged
--- one at a time. Done or Escape locks everything and brings this window back on the
+-- header, Look, the Combat page, My own buffs). It opens the one move screen
+-- (Prompt/Move.lua, PromptMove.Begin): the options window is put away, and everything
+-- Manners puts on screen stands there as in the game, to be dragged and sized.
+-- Done or Escape locks everything and brings this window back on the
 -- page it was opened from. The window draws it twice, in its header (general.moveToggle)
 -- and at the top of Look (appearance.move), because its layout places a definition
 -- once; this makes both, and the fallback dialog gets them as ordinary buttons.
@@ -220,7 +219,7 @@ end
 -- It moves a secure prompt, which the client refuses in a fight, so it is greyed out
 -- there with the minimap menu's words.
 function Page.MoveDesc()
-	return L["Shows everything Manners puts on screen, with a light grid and a bar of tools: the prompt, each combat card, the fight buttons and the consumables button. Drag one, nudge it with the arrow keys or right-click it to type its place. Save and close, or Escape, ends the move and brings you back to this page."]
+	return L["Shows everything Manners puts on screen, where it is and as big as it is. The white outline is what will move: drag it, or drag a corner to make it bigger or smaller. Done brings you back to this page."]
 end
 
 local function MoveControl(order, also)
@@ -239,7 +238,9 @@ local function MoveControl(order, also)
 		disabled = function() return InCombatLockdown() end,
 		func = function()
 			if InCombatLockdown() then return end
-			if ns.PromptMove then ns.PromptMove.Begin() end
+			-- From Look the prompt is what it is about.
+			local look = ns.OptionsTab and ns.OptionsOpen and ns.OptionsOpen() and ns.OptionsTab() == "appearance"
+			if ns.PromptMove then ns.PromptMove.Begin(nil, look and "prompt" or nil) end
 		end,
 	}
 end

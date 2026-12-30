@@ -91,16 +91,9 @@ _STILL = X + "a banner on screen as a move starts stands still for it"
 _x(BANNER, "\t\tbanner:SetScript(\"OnUpdate\", nil)\n\t\tif not place.Moving() then banner:Hide() end\n",
    "\t\tif not place.Moving() then\n\t\t\tbanner:SetScript(\"OnUpdate\", nil)\n\t\t\tbanner:Hide()\n\t\tend\n",
    "a banner fades away while it is moved", _STILL)
-_BAR = X + "the move's bar names the banner and the pinned goals, and does not lie over them"
-_x("Prompt/Move.lua", "\tif Mover.PaintBar then Mover.PaintBar() end\n\tif opening", "\tif opening",
-   "the move's bar is painted before the banner is up", _BAR)
-_x("Prompt/Move.lua", "\tif opening and Mover.PlaceBar then Mover.PlaceBar() end\n", "", "the move's bar lies over the banner", _BAR)
-_x("Prompt/MoveBar.lua", "local foot = top > 0 and Covered(INSET) < top", "local foot = bar.toast ~= nil and Covered(INSET) < 9",
-   "the move's bar is at the foot of the screen for nothing", _BAR)
-_x("Prompt/MoveBar.lua", "\t\tbar.toast:SetPoint(\"BOTTOM\", bar, \"TOP\", 0, 8)\n", "\t\tbar.toast:SetPoint(\"BOTTOM\", UIParent, \"BOTTOM\", 0, 36)\n",
-   "what is said last lies over the move's bar", _BAR)
-_x("Prompt/MoveBar.lua", "width - (y == top and taken or 0)", "width", "a chip of the move's bar lies under Reset all", _BAR)
-_x(PLACE, "on = moving, why = p.why()", "on = moving", "a frame not in use does not say why it cannot be moved", _BAR)
+_x(BANNER, "\treturn { w = size.w * k, title = size.title * k, detail = size.detail * k }\n", "\treturn size\n", "a corner of the banner does nothing", _MOVE)
+_x(PLACE, "\t\t\tif p.resize and p.sized() ~= d.share then p.resize(d.share) end\n", "", "Undo leaves the banner bigger", _MOVE)
+_x(PLACE, "\tif p.resize then\n\t\tthing.sizeMin", "\tif true then\n\t\tthing.sizeMin", "the pinned goals have corners that do nothing", _MOVE)
 
 # ----------------------------------------------------------- all my characters
 _ALL = X + "All characters tells of every record, adds the people up once, and writes to none"

@@ -123,7 +123,7 @@ SETTING = T + "a setting that keeps or forgets the favours is no logout"
 mutate("Queue.lua", "\tns.Guard(\"SaveDebts\", SaveDebts)\nend\n",
        "\tns.Guard(\"SaveDebts\", SaveDebts)\n\tns.TellModules(\"Logout\")\nend\n",
        "third-pets: a setting changed at an inn is a night there", expect=SETTING, script=S)
-mutate("Queue.lua", "\tself:SaveDebts()\n\tns.TellModules(", "\tns.TellModules(",
+mutate("Queue.lua", "\tself:SaveDebts()\n\t-- With", "\t-- With",
        "third-pets: the logout forgets the favours", expect=SETTING, script=S)
 
 # ------------------------------------------------ an encounter

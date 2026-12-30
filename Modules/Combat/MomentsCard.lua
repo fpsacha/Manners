@@ -199,9 +199,9 @@ local function Variants(slot)
 end
 
 -- The word written for what is true now. In a fight this is a SetText on a font string
--- and nothing else, and only when the word differs.
-function Card.Write(slot)
-	local text = Card.Word(slot)
+-- and nothing else, and only when the word differs. `text`: another, in the move screen.
+function Card.Write(slot, text)
+	text = text or Card.Word(slot)
 	if text ~= slot.wordText then
 		slot.wordText = text
 		slot.word:SetText(text)

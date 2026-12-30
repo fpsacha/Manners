@@ -1507,8 +1507,8 @@ local function EndPreview()
 end
 Moments.EndPreview = EndPreview
 
--- Every card at rest in its place, so the player sees where each will be; `move`: to be
--- dragged. It stays until EndPreview, or a fight. Nothing casts from it: every macro is
+-- Every card at rest in its place, so the player sees where each will be; `move`: lit, in the
+-- move screen (Placement.lua). It stays until EndPreview, or a fight. Nothing casts from it: every macro is
 -- taken off the buttons and every cover is up, whatever the mouse says. Out of a fight
 -- only; a fight that begins ends it before the lockdown (Take).
 function Moments.Preview(move)
@@ -1525,7 +1525,7 @@ function Moments.Preview(move)
 		ns.OwnTile.Show(slot, false)
 	end
 	Place()
-	Moments.Pose({}, true)
+	if not moving then Moments.Pose({}, true) end
 	if ns.RefreshOptionsDisplay then ns.Guard("options repaint", ns.RefreshOptionsDisplay) end
 	return true
 end
@@ -1536,7 +1536,7 @@ function Moments.ToggleMove()
 		PromptMove.Finish()
 		return false
 	end
-	return PromptMove.Begin(nil, Moments.Move.Focus())
+	return PromptMove.Begin()
 end
 
 -- The sound a card plays, once, so the switch is heard as it is set.

@@ -92,6 +92,8 @@ local function Database()
 	db.sound = nil
 	banner.sound = tonumber(banner.sound) or 0
 	if banner.size ~= "large" then banner.size = "small" end
+	-- Made bigger or smaller by hand in the move screen: a share of that size.
+	banner.share = type(banner.share) == "number" and math.max(0.5, math.min(3, banner.share)) or 1
 	banner.holdCombat = banner.holdCombat ~= false
 	local notification = db.notification == "toast" and "banner" or db.notification
 	if notification ~= "banner" and notification ~= "chat" then notification = "none" end

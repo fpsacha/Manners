@@ -27,6 +27,8 @@ Try.STEPS = STEPS
 
 local frame
 local run, back = 0, false
+-- What to tell when the steps are over, in the move screen.
+local over
 
 function Try.Running() return frame ~= nil and frame:IsShown() == true end
 
@@ -56,10 +58,13 @@ function Try.Stop()
 end
 
 local function Step(token, i)
-	if token ~= run or not Try.Running() then return end
+	if token ~= run then return end
 	local step = STEPS[i]
 	-- Something else ended the preview (a fight, the cards read again): nothing to show.
-	if not step or not Moments.Previewing() then return Try.Stop() end
+	if not step or not Moments.Previewing() then
+		if over then return over() end
+		return Try.Stop()
+	end
 	local slots, lit = Slots(), {}
 	for _, n in ipairs(step[2]) do
 		if slots[n] then lit[slots[n]] = true end
@@ -69,6 +74,16 @@ local function Step(token, i)
 	Moments.Pose(lit, step[3])
 	if step[4] and slots[step[4]] then Card.Press(slots[step[4]]) end
 	_G.C_Timer.After(step[1], function() ns.Guard("try the cards", Step, token, i + 1) end)
+end
+
+-- The same from the move screen (Placement.lua), which has the cards up already: `done` is
+-- told when it is over. Halt ends it before that.
+function Try.Play(done)
+	run, over = run + 1, done
+	Step(run, 1)
+end
+function Try.Halt()
+	run, over = run + 1, nil
 end
 
 local function Build()
@@ -102,7 +117,7 @@ function Try.Start()
 	back = ns.OptionsOpen() == true
 	if back then ns.CloseOptions() end
 	frame:Show()
-	run = run + 1
+	run, over = run + 1, nil
 	Step(run, 1)
 	return true
 end

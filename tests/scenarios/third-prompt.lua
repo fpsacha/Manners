@@ -188,17 +188,12 @@ for _, case in ipairs({
 end
 
 -- ------------------------------------------------------------ what locks it again
--- The move has no Done button, and in the game's Edit Mode no bar of ours at all.
+-- In the game's Edit Mode there is no bar of ours.
 do
-	local scenario = "third-prompt: an unlocked prompt names what locks it, in Edit Mode too"
+	local scenario = "third-prompt: in Edit Mode the prompt names what locks it"
 	local calls = {}
 	with(scenario, function(ns)
 		ns.WatchEditMode()
-		ns.addon:HandleSlash("unlock")
-		ns.addon:Tick()
-		if not lines(ns):find("Done keeps it here", 1, true) then fail(scenario, "unlocked, the panel says " .. lines(ns)) end
-		if not hover(ns):find("Done keeps it here", 1, true) then fail(scenario, "unlocked, the tooltip says " .. hover(ns)) end
-		ns.addon:HandleSlash("lock")
 		if not calls["EditMode.Enter"] then fail(scenario, "SKIPPED -- Edit Mode is not watched") return end
 		calls["EditMode.Enter"]()
 		ns.addon:Tick()

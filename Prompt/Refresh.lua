@@ -70,6 +70,13 @@ local function TestEntry()
 	}
 end
 
+-- Who stands on it in the move screen: a name anybody knows.
+local function MovedEntry()
+	local entry = TestEntry()
+	if entry.reason ~= "self" then entry.short = ns.PromptMove.FromSetup() and "Anna Aim" or "Arthas" end
+	return entry
+end
+
 local TEST_SECONDS = 20
 
 -- `line` is the whole chat line for a preview that ended on its own, written
@@ -233,8 +240,9 @@ function Prompt:RefreshPanel()
 	if not db.enabled and ns.PromptMove then ns.PromptMove.Off() end
 
 	-- Nothing to cast on anybody, yourself included: a hunter with an aspect
-	-- learned has a prompt, for his own.
-	if not ns.CanCastAnything() and not S.testMode then
+	-- learned has a prompt, for his own. In the move screen it stands there all the same.
+	local moving = ns.PromptMove and ns.PromptMove.Active()
+	if not ns.CanCastAnything() and not S.testMode and not moving then
 		-- Disarmed like every branch that hides the panel: a probe that
 		-- answered nothing for a moment (a client still loading spell data)
 		-- left the last person's macro on the binding, and a fight froze it.
@@ -323,14 +331,21 @@ function Prompt:RefreshPanel()
 		self:StopAttention()
 		HideQueue()
 		ClearHold()
-		if SetPanelShown(true) then
+		local shown = SetPanelShown(true)
+		if shown and moving then
+			-- In the move screen it looks as it does with somebody on it.
+			if S.activeLook then S.activeLook:ClearOutcome() end
+			R.resultFill:Hide()
+			self:Paint(MovedEntry(), 0)
+		elseif shown then
+			-- For the game's Edit Mode, which moves it its own way.
 			SetLine(R.nameText, "|cffffd100" .. L["Drag to move"] .. "|r")
 			S.outcomePainted = nil
 			-- What happens next, in the look's own reason-line colour: the
 			-- red warning this used to be said something was wrong, and
 			-- nothing is. "not buffing while unlocked" is the tooltip's
 			-- (Button.lua).
-			if R.subText:IsShown() then SetLine(R.subText, self:LocksLine()) end
+			if R.subText:IsShown() then SetLine(R.subText, L["It locks when Edit Mode closes"]) end
 			ShowChip(false)
 			R.countText:SetText("")
 			R.resultFill:Hide()

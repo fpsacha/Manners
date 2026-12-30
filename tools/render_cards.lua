@@ -5,6 +5,103 @@
 -- other settings as "name=value,name=value", `after` the seconds since the cards lit.
 local R, frame, set, after = ...
 
+-- The move screen (Prompt/Move.lua), the hand in it moved by the addon's own code. `layout`:
+-- `owner` the cards in groups round the screen, `row` one row of `cards`, `over` two groups on
+-- each other; `act`: `rest` pointing at a card, `only` at its tag, `pull` one card held over
+-- another group, `drag` a group on its way, `corner` held, `side` held, `chosen` a group.
+function R.moveScreen(ns, opts, keys)
+	local Groups, Mover, m = ns.Moments.Groups, ns.Mover, ns.db.profile.moments
+	-- The game's own icon of each spell (SpellMisc.SpellIconFileDataID, WoW Forever).
+	local ICONS = { [2139] = 135856, [1953] = 135736, [12472] = 135865, [12051] = 136075, [130] = 135992, [543] = 135806,
+		[6143] = 135850, [11426] = 135988, [7302] = 135843, [11958] = 135841, [1463] = 136153, [6117] = 135991 }
+	local function row(spell)
+		for _, entry in ipairs(ns.caps.moments.list) do
+			for _, id in ipairs(entry.row.ranks or entry.row.makes or {}) do
+				if id == spell then return entry.row.key end
+			end
+		end
+	end
+	if opts.layout == "owner" then
+		for _, entry in ipairs(ns.caps.moments.list) do m[entry.row.key] = false end
+		local size = tonumber(opts.size) or 48
+		local function G(x, y, upright, ...) return { x = x, y = y, upright = upright, size = size, keys = { ... } } end
+		m.groups = { G(518, 40, true, row(543), row(11426), row(6143), row(7302) or row(1463)), G(-625, 137, true, row(12472), row(1953)),
+			G(-438, -150, true, row(12051), row(10053)), G(300, 180, nil, row(2139)), G(380, 27, true, "@cure", "@breakfree"), G(518, -275, nil, row(130)) }
+		for _, g in ipairs(m.groups) do for i = #g.keys, 1, -1 do if m[g.keys[i]] == false then m[g.keys[i]] = true end end end
+	elseif opts.layout == "over" then
+		m.groups = { { x = 200, y = 60, upright = true, keys = { keys[1], keys[2], keys[3] } }, { x = 235, y = 110, keys = { keys[4], keys[5] } } }
+	end
+	if opts.others then
+		ns.db.profile.ownBuffs.apart = true
+		MannersAchievementsDB = MannersAchievementsDB or {}
+		MannersAchievementsDB.notification = "banner"
+		MannersAchievementsDB.banner = { point = "CENTER", relPoint = "CENTER", x = 24, y = 353 }
+	end
+	ns.Moments:Refresh()
+	local cursor = { 800, 450 }
+	rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
+	ns.PromptMove.Begin()
+	for i, entry in ipairs(ns.Moments.Rows()) do
+		local slot = ns.Moments:Slot(entry.row.slot)
+		local file = entry.row.items and 134116
+		for _, id in ipairs(entry.row.ranks or {}) do file = file or ICONS[id] end
+		if slot and slot.armed then ns.MomentCard.SetIcon(slot, file or 1000 + (i - 1) % 6 + 1) end
+	end
+	local function to(x, y)
+		cursor[1], cursor[2] = x + 800, y + 450
+		Mock.advance(0.06)
+		Mover.Tick(0.06)
+	end
+	local function hold(x, y, dx, dy)
+		to(x, y)
+		Mover.Down("LeftButton")
+		for k = 1, 12 do to(x + dx * k / 12, y + dy * k / 12) end
+		for _ = 1, 6 do to(x + dx, y + dy) end
+	end
+	local card = Groups.at[opts.on or (opts.layout == "owner" and row(11426)) or keys[2] or keys[1]]
+	local p = Groups.placed[card.group]
+	local tag = p.side and { card.x + (p.side == "left" and -1 or 1) * (card.cell / 2 + 20), card.y } or { card.x, card.y - card.cell / 2 - 14 }
+	local act = opts.act or "rest"
+	if act == "only" then
+		to(card.x, card.y)
+		to(tag[1], tag[2])
+	elseif act == "pull" then
+		local blink, there = Groups.at[row(1953)] or card, Groups.at[row(2139)]
+		to(blink.x, blink.y)
+		local q = Groups.placed[blink.group]
+		local bx = q.side == "left" and blink.x - blink.cell / 2 - 24 or q.side and blink.x + blink.cell / 2 + 24 or blink.x
+		local by = q.side and blink.y or blink.y - blink.cell / 2 - 14
+		to(bx, by)
+		hold(bx, by, there.x + 72 - bx, there.y - 22 - by)
+	elseif act == "drag" then
+		hold(card.x, card.y, tonumber(opts.dx) or -120, tonumber(opts.dy) or -60)
+	elseif act == "corner" then
+		to(card.x, card.y)
+		hold(p.box[1] - 9, p.box[4] + 9, tonumber(opts.dx) or -9, tonumber(opts.dy) or 40)
+	elseif act == "side" then
+		to(card.x, card.y)
+		if p.upright then hold(p.box[2] + 9, card.y, tonumber(opts.dx) or 70, 0) else hold(p.x, p.box[3] - 9, 0, tonumber(opts.dy) or -70) end
+	elseif act == "chosen" then
+		to(card.x, card.y)
+		Mover.Down("LeftButton")
+		Mover.Up("LeftButton")
+	elseif act == "rest" then
+		to(card.x, card.y)
+	elseif act == "ask" then
+		hold(card.x, card.y, 30, 30)
+		Mover.Up("LeftButton")
+		Mover.Choose(nil)
+		Mover.Ask(true)
+	end
+	Mover.Tick(0.1)
+	Mock.advance(0.4)
+	FrameTree.settle()
+	ns.Mover.Dim():SetAlpha(1)
+	local snap = R.snap(ns, { title = "", backdrop = "dusk" })
+	snap.button, snap.scene = nil, "move"
+	return snap
+end
+
 -- `scene=try`: Try it, as many seconds in as `after`. `scene=move`: Move on screen as the Fight page opens it, the whole screen, the row dragged
 -- by `by=x,y` from where it stood. `own=up` or `own=gone`: a priest's Inner Fire card lit as in
 -- a fight on WoW Forever, with the game's own tile over it, or taken away.
@@ -13,7 +110,7 @@ local R, frame, set, after = ...
 local own, scene = tostring(set):match("own=(%a+)"), tostring(set):match("scene=(%a+)")
 local class = own and "PRIEST" or "MAGE"
 Mock.class = class
-if own then Mock.setFlavour("camelot") end
+if own or scene == "move" then Mock.setFlavour("camelot") end
 local ns = R.helpers.load()
 Mock.class = class
 Mock.knownSpells = setmetatable({}, { __index = function() return true end })
@@ -79,15 +176,7 @@ if scene == "try" then
 	snap.button = nil
 	return snap
 end
-if scene == "move" then
-	ns.Moments.ToggleMove()
-	local x, y = tostring(opts.by):match("(-?%d+),(-?%d+)")
-	if x then
-		ns.Mover.Checkpoint()
-		Groups.Move(1, Groups.placed[1].x + tonumber(x), Groups.placed[1].y + tonumber(y))
-	end
-	ns.Mover.PaintBar()
-end
+if scene == "move" then return R.moveScreen(ns, opts, keys) end
 local function has(list, i) return ("," .. list .. ","):find("," .. i .. ",", 1, true) ~= nil end
 for i, key in ipairs(keys) do
 	local slot = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)

@@ -13,7 +13,7 @@ mutate("Prompt/Panel.lua",
        "\tS.styleSerial = 1\n",
        "second-pass: the row of cards never hears of a prompt moved",
        expect=CARDS, script=S)
-NUDGE = "move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move"
+NUDGE = "move-mode: a nudge or a new size of the buff prompt leaves the cards in it"
 mutate("Modules/Combat/Moments.lua",
        "\t\t\t\tif not previewing then\n\t\t\t\t\tchanged = true\n\t\t\t\telseif not InCombatLockdown() then\n",
        "\t\t\t\tif true then\n\t\t\t\t\tchanged = true\n\t\t\t\telseif not InCombatLockdown() then\n",
@@ -26,10 +26,10 @@ mutate("Prompt/Refresh.lua",
        "second-pass: switching Manners off leaves the move up",
        expect=OFF, script=S)
 mutate("Prompt/Move.lua",
-       "\treturnPage = nil\n\tMover.Close()\n\tStopAll()\n\tlocal p = ns.db.profile.prompt\n",
-       "\treturnPage = nil\n\tMover.Close()\n\tlocal p = ns.db.profile.prompt\n",
-       "second-pass: switching off leaves the fight buttons' boxes up",
-       expect=OFF, script=S)
+       "\tMover.Settle()\n\tMover.Close()\n\tStopAll()\n",
+       "\tMover.Settle()\n\tMover.Close()\n",
+       "second-pass: the move closed for good leaves the cards up",
+       expect="move-mode: a logout and the game's Edit Mode close it with everything kept", script=S)
 mutate("Looks/Painted.lua",
        "\tlocal up = Painted.KeyShown(look) and Looks.KeyActs(look.kit)\n",
        "\tlocal up = Painted.KeyShown(look)\n",
@@ -103,11 +103,6 @@ mutate("Modules/Combat/Wards.lua",
        "\tif active ~= key or type(left) ~= \"number\" or left > worth then Hush() end\n",
        "second-pass: cast after cast takes a ready ward's button down",
        expect=WARD, script=S)
-mutate("Prompt/Move.lua",
-       "\t\tif d.spec.follow and d.spec.restore then d.spec.restore() end\n",
-       "",
-       "second-pass: a click leaves the button on its handle",
-       expect="move-editor: a button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go", script=S)
 mutate("Modules/Combat/Wards.lua",
        "\tlocal worth = DUE_SECONDS - (GetTime() - at)\n",
        "\tlocal worth = DUE_SECONDS\n",

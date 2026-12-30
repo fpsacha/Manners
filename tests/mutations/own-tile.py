@@ -1,6 +1,5 @@
 # Your own buff's card where the client hides your auras in a fight: the game's own tile
-# over the lit card (tests/scenarios/own-tile.lua), and the short bar of the row's move
-# (tests/scenarios/move-mode.lua).
+# over the lit card (tests/scenarios/own-tile.lua).
 #
 # Run by tests/selftest.py with mutate() in scope.
 
@@ -9,7 +8,6 @@ CARD = "Modules/Combat/MomentsCard.lua"
 MOMENTS = "Modules/Combat/Moments.lua"
 SENSE = "Modules/Combat/MomentsSense.lua"
 PLACE = "Modules/Combat/Placement.lua"
-BAR = "Prompt/MoveBar.lua"
 
 
 def _t(file, old, new, label, expect):
@@ -40,10 +38,3 @@ _t(SENSE, '	if shown then route = route .. "; " .. shown end\n', "", "the check-
    "own-tile: where the client refuses its display the record answers, and the check-up says which")
 _t(TILE, '		if row.own and slot.ownRoute == "watch" then\n', "		if row.own then\n", "a tile where the buff is read plainly",
    "own-tile: where the buff is read plainly the card shows only once it is gone")
-
-_BAR = "move-mode: Move on screen on the Fight page has its own short bar: size, Put back and Done"
-_t(MOMENTS, "PromptMove.Begin(nil, Moments.Move.Focus())", "PromptMove.Begin()", "the row's move has the whole bar", _BAR)
-_t(BAR, "		focus.sizeSet(Round(value))\n", "", "the bar's size does nothing", _BAR)
-_t(BAR, "		focus.back()\n", "", "Put back does nothing", _BAR)
-_t(BAR, "		wide = on ~= true\n", "", "H does nothing on the short bar", _BAR)
-_t("Prompt/Move.lua", "	HOST.focus = nil\n	-- A fight", "	-- A fight", "the short bar stays for every later move", _BAR)

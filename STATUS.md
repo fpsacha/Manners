@@ -58,7 +58,7 @@ stands now. Keep it short: what ships goes to the history file or away.
   Looks, glows, pulses and the old layouts are out.
   The Fight page is rebuilt round it (`FightPage.lua`, `TryIt.lua`): one part over the whole width, a tile an action, the
   limits on the tiles, the order dragged; the prompt in a fight and the fight buttons are two parts behind a button.
-  *Move on screen* has a short bar of its own. Own-buff cards on Forever and retail are covered by the game's own aura display
+  Own-buff cards on Forever and retail are covered by the game's own aura display
   while the buff is up (`OwnTile.lua`, issue 164): not seen in the game yet; `/manners debug` says which way is used.
   Timing (WORK items 1 to 6): a hidden interrupt flag is the game's to paint, two misses count for one spell and a minute, a
   stun or a silence darkens the cards it shuts out, the calm tile stands through no rage, a hidden bar fades at its line; and
@@ -73,9 +73,14 @@ stands now. Keep it short: what ships goes to the history file or away.
   half minute after your own cast answers.
   **Groups (his word, the same day: total freedom).** Cards stand in groups anywhere, each group and each card any size from 32 to
   112 (`Groups.lua`), the cure, break free, Mend Pet and the wards among them as cards like the others; `Carry.lua` brings a
-  profile over with every icon where it stood. The old move screen and page work on top of it (each group is one box; the page's
-  row is all cards in reading order, its Place the first group's); the new move screen and the page's own controls for groups come
-  next. **Cannot be done under the hard rules:** a dark card over a lit one lets no click through; the urgent one is on top instead.
+  profile over with every icon where it stood. The page's row is all cards in reading order, its Place the first group's; its own controls for
+  groups (gap, cards per line, One row, Tidy up) come next. **Cannot be done under the hard rules:** a dark card over a lit one lets no click through; the urgent one is on top instead.
+  **The move screen is new** (EDITOR.md's rules: the white outline is what will move): one glass over a dimmed game with its own hit
+  testing (`Prompt/Move.lua`), its drawing (`MoveArt.lua`) and one bar (`MoveBar.lua`); the grid, names, coordinates, the typed-place
+  panel, attaching to the prompt and Reset all are gone. It closes at a pull with everything kept and comes back half a second after
+  the fight, undo included. The banner has a size of its own there (`banner.share`), the pinned goals none. The prompt, the banner, the
+  goals and the consumables button are kept whole on the screen by the client; only cards may stand partly off it.
+  **Not seen in the game:** the key that closes it (Escape, Enter) staying from the game, and the feel of the hand.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), now the frames a row may wear.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.

@@ -44,13 +44,13 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "\tif not db.prompt.locked then\n\t\tDisarm()\n",
        "\tif not db.prompt.locked then\n",
        "supplies: armed while unlocked",
-       expect="supplies: unlocked it shows, arms nothing, and a drag keeps its place", script=S)
+       expect="supplies: unlocked it shows, arms nothing, and is dragged and sized by hand", script=S)
 
 mutate("Modules/MyBuffs/Supplies.lua",
-       "\ts.point, s.relPoint, s.x, s.y = \"CENTER\", \"CENTER\", Round(x), Round(y)\n",
+       "\ts.point, s.relPoint, s.x, s.y = \"CENTER\", \"CENTER\", x, y\n",
        "",
        "supplies: a drag is not kept",
-       expect="supplies: unlocked it shows, arms nothing, and a drag keeps its place", script=S)
+       expect="supplies: unlocked it shows, arms nothing, and is dragged and sized by hand", script=S)
 
 mutate("Modules/MyBuffs/Supplies.lua",
        "\tif macro == armedMacro and button:GetAttribute(\"macrotext1\") == macro then return end\n",
@@ -94,14 +94,14 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "supplies: nothing under the button says what it is",
        expect="supplies: the button is named and moved from My own buffs", script=S)
 mutate("Modules/MyBuffs/Supplies.lua",
-       "function SPEC.canDrag() return Mover.IsOpen(PromptMove.host) and not InCombatLockdown() end",
-       "function SPEC.canDrag() return false end",
-       "supplies: the mover cannot drag it in the move mode",
-       expect="supplies: unlocked it shows, arms nothing, and a drag keeps its place", script=S)
-mutate("Modules/MyBuffs/Supplies.lua",
-       "\thandle.moverArt.name:SetText(SPEC.name())\n",
+       "\tProfile().supplies.size = size\n",
        "",
-       "supplies: the mover shows no outline naming the button",
+       "supplies: its corners do nothing",
+       expect="supplies: unlocked it shows, arms nothing, and is dragged and sized by hand", script=S)
+mutate("Modules/MyBuffs/Options.lua",
+       "ns.PromptMove.Begin, nil, \"@supplies\")",
+       "ns.PromptMove.Begin)",
+       "supplies: its Move does not have it chosen",
        expect="supplies: the button is named and moved from My own buffs", script=S)
 mutate("Modules/MyBuffs/Supplies.lua",
        "function Supplies:Pull()\n\tSupplies.Stop()",
@@ -128,9 +128,9 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "supplies: the name switch does nothing", expect=N, script=S)
 
 mutate("Modules/MyBuffs/Supplies.lua",
+       "\t\tcaption:Hide()\n",
        "\t\tcaption:Show()\n",
-       "",
-       "supplies: the placeholder loses its name", expect=N, script=S)
+       "supplies: a name stands under it in the move screen", expect=N, script=S)
 
 mutate("Modules/MyBuffs/Options.lua",
        "\t\t\t\t\tns.db.profile.ownBuffs.apartName = value == true\n",
@@ -142,3 +142,9 @@ mutate("Options/Advanced.lua",
        "",
        "supplies: the reset keeps the name switch",
        expect="supplies: the name switch goes back with My own buffs' reset", script=S)
+
+OLD = "supplies: one an older version kept attached to the buff prompt has that place as its own"
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\tif s.attach then LetGo(s) end\n",
+       "",
+       "supplies: one that was attached goes back to where it was before", expect=OLD, script=S)

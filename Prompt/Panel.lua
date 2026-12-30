@@ -485,8 +485,8 @@ function Prompt:AccentColor(reason)
 	return c[1], c[2], c[3], 1
 end
 
--- The style applied, and then the move tools put up or down to match the lock
--- (Prompt/Move.lua: an unlocked prompt is moved with them).
+-- The style applied, and then the move screen put up or down to match the lock
+-- (Prompt/Move.lua: an unlocked prompt is moved in it).
 function Prompt:ApplyStyle()
 	self:ApplyStyleNow()
 	-- What takes its shape from the prompt's (the combat cards: the look, the size, the

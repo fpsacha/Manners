@@ -71,23 +71,17 @@ allow-list, `PET_KEYS` in `Modules.lua`): pet care and companion moments wait wh
 prompt is held back for a mount, a fishing pole in the main hand or a profession window.
 
 `ns.Mover` and `ns.PromptMove` (`Prompt/Move.lua`) are read-only to Combat, My Buffs and
-Achievements: one move mode for the buff prompt, the cards, the fight buttons, the consumables
-button, and the achievements' banner and pinned goals. A module calls `PromptMove.RegisterProvider` once ({ `active`, `start`, `stop`,
-`extras` }; `RegisterPartner` is its old name) and, for what hangs on the prompt,
-`PromptMove.RegisterFollower` ({ `pin(dx, dy)` }), `PromptMove.Anchor()` (the prompt's
-spot to place from), `PromptMove.Begin(page)` (every Move control, the one way in),
-`PromptMove.Finish` (Done), `PromptMove.OnOptionsLeft(fn)` (what a look shown must end
-with), and `Mover.Open(PromptMove.host)`, `Mover.Close(quiet)`, `Mover.IsOpen`,
-`Mover.ShowGrid`, `Mover.Dress(frame, spec)` (a spec is `name`, `where`, `size`, `origin`,
-`targets`, `canDrag`, `hit`, `nudgeHit`, `save`, `restore`, `back`, `follow`; to be attachable beside the
-buff prompt also `id`, `attachGet`, `attachSet(side)` and `promptBox`) with the
-tools' names (`Mover.Snap`, `Nudge`, `KeyDown`, ...). What a module keeps of its places is one
-`Mover.Track({ get, set })`, so Undo and Close without saving bring it back; a change made
-through the tools is a `Mover.Checkpoint()` first. A provider may also give `module`,
-`frames()` (its chips on the bar, off ones with a reason) and `attached()`; what is attached
-sits at `PromptMove.AttachOffset(side, w, h)` from `PromptMove.Anchor()`, and
-`PromptMove.OnAnchored(fn)` tells it the prompt changed size. Nothing is written on a secure
-frame in a fight.
+Achievements: one move screen for the buff prompt, the fight cards, the consumables button and
+the achievements' banner and pinned goals. A module calls `PromptMove.RegisterProvider` once
+({ `active`, `joined`, `start`, `stop` }) and gives its pieces: `Mover.AddThing(thing)` for a plain
+frame's place (`id`, `up`, `where`, `size`, `put`, `save`, `restore`, `clicks`, and where it has them
+`sizeGet`, `sizeSet`, `sizeMin`, `sizeMax`, `sizeUsual`, `sizeStep`, `percent`, `away`, `back`), or
+`Mover.AddCards` (Combat alone). Places are from the middle of the screen, in UIParent's units.
+While it is up a frame stands on `PromptMove.STRATA`. `PromptMove.Begin(page, id)` is the one way
+in (`id`: that piece chosen), `PromptMove.Finish` Done, `Mover.Stale()` says a piece changed. What a
+module keeps of its places is one `Mover.Track({ get, set })`, so Undo and Cancel bring it back.
+`PromptMove.AttachOffset(side, w, h)` is only for what an older version kept attached to the
+prompt. Nothing is written on a secure frame in a fight.
 
 The saved feature paths remain under `MannersDB` so enabling a module restores
 the player's old choices. Achievements alone owns
@@ -95,8 +89,7 @@ the player's old choices. Achievements alone owns
 or queue. The only game events it registers are `PLAYER_REGEN_DISABLED` and
 `PLAYER_REGEN_ENABLED`, and only while a notice waits or is up, or a pinned goal is on
 screen. Its two frames on screen join the one move mode as any module's do (`ns.Mover`,
-`ns.PromptMove`, `Modules/Achievements/Place.lua`) and stand on the move's bar greyed, saying
-what to turn on, while they are not in use; `ns.OpenOptions` takes a click on either to its card.
+`ns.PromptMove`, `Modules/Achievements/Place.lua`) while they are in use; `ns.OpenOptions` takes a click on either to its card.
 
 `MigrateOptionalModules` reads legacy feature switches once per profile. It
 enables My Buffs or Services only for a pre-existing profile whose feature

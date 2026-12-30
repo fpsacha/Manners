@@ -390,26 +390,14 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		hidden = function() return Off() or #Learned() == 0 or not Moved() end,
 		func = function() ns.Guard("reset combat prompt place", ns.Moments.ResetPosition, ns.Moments) end,
 	}
-	-- How the move behaves: the bar while moving has the same two switches.
-	local function MoveTool(field, name, desc, order)
-		return {
-			type = "toggle", name = name, desc = desc, order = order, width = "full",
-			hidden = function() return Off() or #Learned() == 0 end,
-			get = function() return ns.db.profile.moments[field] ~= false end,
-			set = function(_, value)
-				ns.db.profile.moments[field] = value == true
-				if ns.Moments.Move and ns.Moments.Move.Open() then
-					ns.Guard("combat prompt move", ns.Moments.Place)
-				end
-			end,
-		}
-	end
-	args.combatActionMoveGrid = MoveTool("moveGrid", L["Grid while moving the cards"],
-		L["Draws a light grid on the screen while you move things. With Snap on, they snap to it."],
-		32.49965)
-	args.combatActionMoveSnap = MoveTool("moveSnap", L["Snap while moving the cards"],
-		L["What you drag snaps to the buff prompt and to the middle of the screen, with a guide line drawn. Hold Alt while dragging to place it freely."],
-		32.49966)
+	-- How the move screen behaves: its bar has the same switch.
+	args.combatActionMoveSnap = {
+		type = "toggle", name = L["Snap"], order = 32.49966, width = "full",
+		desc = L["In the move screen, what you drag lines up with the middle of the screen, its edges and the other things there. Hold Alt while dragging to place it freely."],
+		hidden = function() return Off() or #Learned() == 0 end,
+		get = function() return ns.db.profile.moments.moveSnap ~= false end,
+		set = function(_, value) ns.db.profile.moments.moveSnap = value == true end,
+	}
 	-- The usual place the first group stands at, "free" for one that was moved.
 	local function PlaceNow()
 		local g = ns.Moments.Groups.List()[ns.Moments.Groups.First()]
@@ -647,7 +635,7 @@ do
 		-- The card placement tools live on the move bar (Reset all, Grid, Snap):
 		-- the page keeps only the Move button.
 		if type(layout.unplaced) == "table" then
-			for _, name in ipairs({ "combatActionReset", "combatActionMoveGrid", "combatActionMoveSnap" }) do
+			for _, name in ipairs({ "combatActionReset", "combatActionMoveSnap" }) do
 				layout.unplaced["appearance." .. name] = true
 			end
 		end
@@ -685,7 +673,7 @@ do
 		local list = {
 			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.row.frame", "moments.row.words",
 			"moments.alertSound", "moments.clickThrough",
-			"moments.moveGrid", "moments.moveSnap",
+			"moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and
 			-- the fight's buttons.
 			"prompt.hideInFight", "prompt.fightRota", "prompt.breakFree", "beast.fightMend", "prompt.cureFight",

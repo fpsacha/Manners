@@ -137,9 +137,16 @@ run("a move interrupted by a pull or a lock leaves the next move independent", f
 			ns.addon:HandleSlash("lock")
 		end
 		if move.Active() or FS.IsOpen() then fail(scenario, reason .. " left the move or setup open") end
+		-- After a fight it comes back by itself, the prompt alone.
+		if reason == "pull" then
+			Mock.advance(1)
+			Mock.runTimers(1)
+			if not move.Active() or not ns.Mover.BarPart("place") then return fail(scenario, "the setup's move did not come back after the fight") end
+			ns.addon:HandleSlash("lock")
+		end
 		ns.addon:HandleSlash("move")
 		if not move.Active() then return fail(scenario, "SKIPPED -- no ordinary move") end
-		if not ns.Mover.Bar(true).grid:IsShown() then fail(scenario, reason .. " left the ordinary move without tools") end
+		if not ns.Mover.BarPart("snap") then fail(scenario, reason .. " left the ordinary move without tools") end
 		move.Finish()
 		if FS.IsOpen() then fail(scenario, reason .. " made an unrelated Done reopen setup") end
 		ns.addon:HandleSlash("")

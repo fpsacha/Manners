@@ -607,9 +607,9 @@ do
 		freshPrompt(ns, scenario)
 		ns.addon:HandleSlash("unlock")
 		ns.addon:Tick()
-		if ns.Prompt:GetButton():IsShown() then
-			fail(scenario, "SKIPPED -- a rogue's unlocked prompt is on screen")
-		else
+		-- In the move screen a sample stands there to be placed; a lock takes it away.
+		if not ns.Prompt:GetButton():IsShown() then fail(scenario, "there is nothing to place in the move screen") end
+		do
 			local tip = tooltipLines()
 			if tip:find("Unlocked", 1, true) or tip:find("dragged", 1, true) then
 				fail(scenario, "a rogue, unlocked, is told there is a prompt to drag: " .. tip)
@@ -624,6 +624,8 @@ do
 			if not ok then fail(scenario, tostring(err)) end
 		end
 		ns.addon:HandleSlash("lock")
+		ns.addon:Tick()
+		if ns.Prompt:GetButton():IsShown() then fail(scenario, "locked, a prompt that casts nothing stays on the screen") end
 		guarded(scenario, ns)
 	end
 	restore()
@@ -641,9 +643,9 @@ do
 		ns.addon:HandleSlash("unlock")
 		ns.addon:HandleSlash("snooze 5")
 		ns.addon:Tick()
-		if ns.Prompt:GetButton():IsShown() then
-			fail(scenario, "SKIPPED -- the unlocked prompt is on screen with nothing learned")
-		else
+		-- In the move screen a sample stands there to be placed; a lock takes it away.
+		if not ns.Prompt:GetButton():IsShown() then fail(scenario, "there is nothing to place in the move screen") end
+		do
 			local tip = tooltipLines()
 			if tip:find("Unlocked", 1, true) or tip:find("dragged", 1, true) then
 				fail(scenario, "nothing learned, unlocked and snoozed, the tooltip offers a prompt to drag: " .. tip)

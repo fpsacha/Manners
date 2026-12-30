@@ -243,7 +243,7 @@ do
 			end
 			local rowFrame = ns.Moments.Groups.Frame(1)
 			ns.Moments.ToggleMove()
-			if not (ns.Moments.Moving() and rowFrame:IsMouseEnabled()) then
+			if not (ns.Moments.Moving() and ns.Mover.Find("g:" .. key)) then
 				fail(scenario, "the row could not be dragged in the move")
 			end
 			if strata[#strata] ~= "FULLSCREEN_DIALOG" then
@@ -849,7 +849,7 @@ do
 			if not ns.Moments.Previewing() then fail(scenario, "the move did not show the prompt") end
 			if ns.OptionsOpen() then fail(scenario, "the settings stayed open over the prompt being moved") end
 			if not (bar and bar:IsShown()) then fail(scenario, "no bar says how to move the prompt and finish") end
-			if bar and bar.done then bar.done:GetScript("OnClick")(bar.done) end
+			ns.Mover.BarPart("done"):GetScript("OnClick")()
 			if ns.Moments.Previewing() then fail(scenario, "Done on the bar did not finish the move") end
 			if not ns.OptionsOpen() or ns.OptionsTab() ~= "combat" then
 				fail(scenario, "the settings did not come back on the Combat page: " .. tostring(ns.OptionsTab()))

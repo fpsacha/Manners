@@ -213,13 +213,16 @@ do
 	local scenario = "editmode: a prompt the player unlocked is not locked by Edit Mode closing"
 	with(scenario, function(ns, registry)
 		local p = ns.db.profile.prompt
+		-- Edit Mode open with its switch off: the player's own move is not Edit Mode's.
+		p.moveInEditMode = false
+		registry:TriggerEvent("EditMode.Enter")
 		ns.addon:HandleSlash("unlock")
 		Mock.printed = {}
-		registry:TriggerEvent("EditMode.Enter")
 		registry:TriggerEvent("EditMode.Exit")
 		if p.locked ~= false then fail(scenario, "Edit Mode closing locked a prompt the player had unlocked") end
 		if said() ~= "" then fail(scenario, "Edit Mode spoke over a prompt the player unlocked: " .. said()) end
 		ns.addon:HandleSlash("lock")
+		p.moveInEditMode = true
 
 		-- Locked by hand while Edit Mode is open: closing says nothing more.
 		registry:TriggerEvent("EditMode.Enter")

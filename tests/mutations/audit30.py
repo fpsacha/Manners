@@ -115,11 +115,6 @@ mutate("Prompt/Rows.lua",
        "\t\tif false then\n",
        "audit30: row buttons stay visible at a pull",
        expect="a click on a name in a fight does nothing at all", script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\t\tif Moments:ResetPosition() then Mover.Push(before) end\n",
-       "\t\t\tMoments:ResetPosition()\n",
-       "audit30: Reset all is not undoable",
-       expect="Reset all is one undoable step and Discard restores every place", script=S)
 mutate("Modules/Combat/Wards.lua",
        "\t\tif was then Layout.Put() end\n",
        "",

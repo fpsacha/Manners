@@ -483,11 +483,11 @@ end
 for _, mode in ipairs({ "full", "short", "shift", "off" }) do
 	local scenario = "tooltip: the drag tooltip stays under " .. mode
 	session(scenario, { edit = function(_, p) p.tooltip = mode end }, function(ns)
-		ns.addon:HandleSlash("unlock")
+		ns.db.profile.prompt.locked = false
 		ns.addon:Tick()
 		local button = ns.Prompt:GetButton()
 		local said = hover(button)
-		for _, want in ipairs({ "Drag to move", "Done keeps it here", "not buffing while unlocked" }) do
+		for _, want in ipairs({ "Drag to move", "It locks when Edit Mode closes", "not buffing while unlocked" }) do
 			if not has(said, want) then
 				fail(scenario, ("the drag tooltip does not say %q: %s"):format(want, tostring(said)))
 			end

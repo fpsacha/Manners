@@ -222,8 +222,8 @@ do
 		A.TogglePin(A.BY_ID.returns)
 		A.ShowStrip(true)
 		H.findOption(ns.optionsTable, "achievementStripMove").func()
-		local strip, handle = A.StripPlace.frame(), A.StripPlace.Handle()
-		if not (A.StripPlace.Moving() and handle and strip:GetHeight() == 48) then fail(scenario, "SKIPPED -- one line is not up to be moved") return end
+		local strip = A.StripPlace.frame()
+		if not (A.StripPlace.Moving() and strip:GetHeight() == 48) then fail(scenario, "SKIPPED -- one line is not up to be moved") return end
 		UIParent.GetWidth, UIParent.GetHeight = function() return 1600 end, function() return 900 end
 		-- Where its anchor puts its middle: hung from its middle at first, 300 up.
 		local function top()
@@ -231,7 +231,8 @@ do
 			return at[5] + (at[1] == "CENTER" and strip:GetHeight() / 2 or 0), at
 		end
 		strip.GetCenter = function() return 900, 450 + (db.strip.y and top() - strip:GetHeight() / 2 or 300) end
-		handle:GetScript("OnMouseDown")(handle, "LeftButton")
+		ns.Mover.Stale()
+		ns.Mover.Choose("@achievementStrip")
 		ns.Mover.KeyDown(ns.Mover.Keys(), "RIGHT")
 		local put, at = top()
 		if put ~= 324 or at[4] ~= 101 then fail(scenario, ("moved, its top is at %s, %s"):format(tostring(at[4]), tostring(put))) end

@@ -7,7 +7,7 @@ mutate(M, "\tif ns.FirstSetup then ns.FirstSetup.dragging = nil end\n", "",
        "tidy-setup: an interruption leaves later moves in guided mode",
        expect="a move interrupted by a pull or a lock leaves the next move independent", script=S)
 
-mutate(M, "\tlocal setup = ns.FirstSetup and ns.FirstSetup.dragging\n", "\tlocal setup = nil\n",
+mutate(M, "\tlocal setup, page = FromSetup(), returnPage\n", "\tlocal setup, page = nil, returnPage\n",
        "tidy-setup: Done forgets which window started the move",
        expect="Done on a guided move comes back to the place step", script=S)
 

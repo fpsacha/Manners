@@ -348,8 +348,8 @@ mutate("Speech.lua",
 # --- a prompt for a hunter (Prompt.lua) ---
 
 mutate("Prompt/Refresh.lua",
-       "\tif not ns.CanCastAnything() and not S.testMode then\n",
-       "\tif not ns.caps.anyKnown and not S.testMode then\n",
+       "\tif not ns.CanCastAnything() and not S.testMode and not moving then\n",
+       "\tif not ns.caps.anyKnown and not S.testMode and not moving then\n",
        "own: no prompt for a hunter",
        expect="the hunter's prompt is not up on his aspect", script=S)
 

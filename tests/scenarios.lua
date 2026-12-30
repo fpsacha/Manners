@@ -15791,32 +15791,34 @@ if ns then
 	end
 	Mock.inCombat = false
 
-	-- Unlocked, the prompt is dragged through the move mode's handle (the button itself
-	-- takes no drag outside Edit Mode), and still held when the pull starts: dropped
-	-- unsaved, and nothing done to the secure button in combat.
+	-- Unlocked, the prompt is dragged in the move screen (the button itself takes no drag
+	-- outside Edit Mode), and still held when the pull starts: kept where the hand has it
+	-- before the lockdown, and nothing done to the secure button in combat.
 	p.locked = false
 	ns.Prompt:Refresh()
 	button.GetCenter = function() return 600, 100 end
 	ns.Prompt:ApplyStyle()
 	stops = 0
-	local handle = ns.PromptMove.Handle()
-	local x0 = p.x
-	if handle then
-		handle:GetScript("OnDragStart")(handle)
+	if ns.PromptMove.Active() then
+		local w = dofile(dir .. "/tests/hand.lua")(ns)
+		local at = ns.Mover.Find("prompt")
+		ns.db.profile.moments.moveSnap = false
+		w.hold(at.x, at.y, at.x + 30, at.y + 20)
 		ns.addon:PLAYER_REGEN_DISABLED()
+		if p.point ~= "CENTER" or p.x ~= at.x + 30 or p.y ~= at.y + 20 then
+			fail(scenario, "a drag held into a pull lost the place the hand had it at")
+		end
 		Mock.inCombat = true
 		Mock.protectedCalls = {}
-		handle:GetScript("OnDragStop")(handle)
+		w.up()
 		if stoppedInCombat() then
 			fail(scenario, "a drag held into a pull was ended in combat on the secure button")
 		end
-		if p.x ~= x0 then
-			fail(scenario, "a drag held into a pull saved a place it never dropped on")
-		end
+		w.done()
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_ENABLED()
 	else
-		fail(scenario, "SKIPPED -- the move gave the prompt no handle")
+		fail(scenario, "SKIPPED -- no move screen for an unlocked prompt")
 	end
 
 	-- The button itself takes no drag now, so nothing locks and nothing says moved.

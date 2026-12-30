@@ -249,15 +249,15 @@ mutate(C,
 
 # ------------------------------------------------ the move mode
 mutate("Prompt/Move.lua",
-       "\t\tns.addon:Print(L[\"A fight began, so moving stopped. Every place you set is kept.\"])\n",
+       "\tns.addon:Print(L[\"A fight began. Everything you placed is kept.\"])\n",
        "",
        "third-press: a fight ends the move without a word",
-       expect="prompt-move: a fight's start closes the move, and nothing is written under the lockdown", script=S)
+       expect="move-mode: a fight in the middle of a drag keeps what the hand has, closes, and it comes back with its undo", script=S)
 mutate("Prompt/Move.lua",
-       "\tif was then\n\t\tMover.Close(true)\n",
-       "\tdo\n\t\tMover.Close(true)\n",
+       "\t\tStopAll()\n\t\treturn\n\tend\n\tMover.EndTry()\n",
+       "\t\tStopAll()\n\tend\n\tMover.EndTry()\n",
        "third-press: every pull says that the moving stopped",
-       expect="prompt-move: a fight with no move up says nothing of one", script=S)
+       expect="move-mode: a fight does not bring it back where the player went another way, nor speaks of it unasked", script=S)
 
 # ------------------------------------------------ the keys lent for a fight
 PAGE = "fightkey: bar key: the key is the bar's while it shows another page"

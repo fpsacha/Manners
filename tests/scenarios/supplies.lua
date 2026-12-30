@@ -256,7 +256,7 @@ do
 end
 
 do
-	local scenario = "supplies: unlocked it shows, arms nothing, and a drag keeps its place"
+	local scenario = "supplies: unlocked it shows, arms nothing, and is dragged and sized by hand"
 	fed(scenario, true, function(ns)
 		ns.addon:HandleSlash("unlock")
 		tick(ns)
@@ -271,21 +271,27 @@ do
 					"consumables, the drag placeholder: its tooltip does not name " .. tostring(where) .. ": " .. table.concat(Mock.tooltip, " | "))
 			end
 		end
-		-- Unlocked is the one move mode: the button wears an outline and a name there, and
-		-- its own handle takes the drag (the button itself no longer does).
-		local h = ns.Supplies:Handle()
-		if not (h and h:IsShown() and h.moverArt:IsShown()) then fail(scenario, "the button wears no outline in the move") return end
-		if b.scripts.OnDragStart then fail(scenario, "the button itself still takes a drag") end
-		ns.db.profile.moments.moveSnap = false
-		local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
-		h:GetScript("OnDragStart")(h)
-		h.GetCenter = function() return sw / 2 + 333, sh / 2 + 444 end
-		h:GetScript("OnDragStop")(h)
+		-- Unlocked is the move screen: the button is one of its pieces, dragged and sized there.
+		if b.caption:IsShown() then fail(scenario, "a name stands under it in the move screen") end
 		local s = ns.db.profile.supplies
-		if s.point ~= "CENTER" or s.relPoint ~= "CENTER" or s.x ~= 333 or s.y ~= 444 then
-			fail(scenario, ("the drag was saved as %s %s %s %s"):format(tostring(s.point), tostring(s.relPoint),
-				tostring(s.x), tostring(s.y)))
+		local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+		b.GetCenter = function() return sw / 2 + (s.point == "CENTER" and s.x or -170), sh / 2 + (s.point == "CENTER" and s.y or -100) end
+		ns.db.profile.moments.moveSnap = false
+		ns.Mover.Stale()
+		local w = dofile(dir .. "/tests/hand.lua")(ns)
+		w.drag(-170, -100, -150, 44)
+		if s.point ~= "CENTER" or s.relPoint ~= "CENTER" or s.x ~= -150 or s.y ~= 44 then
+			fail(scenario, ("dropped at -150, 44 it is kept at %s %s, %s"):format(tostring(s.point), tostring(s.x), tostring(s.y)))
 		end
+		local x, y = w.corner("@supplies", 1, 1)
+		w.drag(x, y, x + 8, y + 8)
+		if s.size ~= 64 or s.x ~= -150 then fail(scenario, "a corner drawn out by eight makes it " .. tostring(s.size)) end
+		if not w.bar():find("home", 1, true) then fail(scenario, "no Usual place for one that was moved") end
+		w.press("undo")
+		if s.size ~= 48 or s.x ~= -150 then fail(scenario, "Undo leaves it " .. tostring(s.size)) end
+		w.press("home")
+		if s.point ~= "BOTTOM" or s.x ~= -170 or s.y ~= 300 then fail(scenario, "Usual place does not put it back") end
+		w.done()
 		if ns.db.profile.prompt.locked ~= false then fail(scenario, "a drop locked the prompt") end
 		ns.addon:HandleSlash("lock")
 		tick(ns)
@@ -371,11 +377,11 @@ do
 		if ns.defaults.profile.supplies.size < 48 then fail(scenario, "the button is still small by default") end
 		if (b.caption:GetText() or "") == "" then fail(scenario, "nothing under the button says what it is") end
 		ns.db.profile.prompt.locked = true
-		-- The options' Move opens the one move mode: the button is outlined and named in it.
-		ns.PromptMove.Begin()
-		local h = ns.Supplies:Handle()
-		if not (h and h:IsShown() and h.moverArt:IsShown() and h.moverArt.name:GetText() == "Manners: consumables") then
-			fail(scenario, "moving it shows no outline naming it")
+		-- Its page's Move opens the move screen with it chosen.
+		ns.OpenOptions("mybuffs", true)
+		findOption(ns.optionsTable, "ownApartMove").func()
+		if not (ns.Supplies:Moving() and (ns.Mover.Chosen() or {}).id == "@supplies") then
+			fail(scenario, "its Move does not have it chosen")
 			return
 		end
 		if b:GetAttribute("macrotext1") ~= nil then fail(scenario, "the button is armed while it is moved") end
@@ -385,7 +391,6 @@ do
 		if ns.Supplies:Moving() then fail(scenario, "a fight did not end the move") end
 		ns.addon:HandleSlash("lock")
 		tick(ns)
-		if h:IsShown() then fail(scenario, "the outline stayed after the move") end
 		if not (b:GetAttribute("macrotext1") or ""):find("/use", 1, true) then fail(scenario, "not armed again after the move") end
 	end)
 end
@@ -410,8 +415,7 @@ do
 		end
 		ns.PromptMove.Begin()
 		tick(ns)
-		if b.caption:GetText() ~= "Manners: consumables" then fail(scenario, "the unlocked placeholder lost its name") end
-		if not b.caption:IsShown() then fail(scenario, "the button being moved lost its name") end
+		if b.caption:IsShown() then fail(scenario, "a name stands under it while it is moved") end
 		ns.addon:HandleSlash("lock")
 		tick(ns)
 		if b.caption:IsShown() then fail(scenario, "the name came back after the move") end
@@ -433,38 +437,24 @@ do
 end
 
 do
-	local scenario = "supplies: attached beside the buff prompt it hangs on the prompt's spot, lets go where it sits, and Undo brings it back"
+	local scenario = "supplies: one an older version kept attached to the buff prompt has that place as its own"
 	fed(scenario, true, function(ns)
-		ns.addon:HandleSlash("unlock")
-		local h = ns.Supplies:Handle()
-		local spec = h and h.mover
-		if not (spec and spec.attachSet and spec.promptBox) then fail(scenario, "the button's mover has no way to attach") return end
 		local s = ns.db.profile.supplies
-		ns.Mover.Checkpoint()
-		spec.attachSet("left")
-		if s.attach ~= "left" or spec.attachGet() ~= "left" then fail(scenario, "the button was not attached") return end
-		local pts = button(ns).points
-		local last = pts[#pts]
-		if not (last and last[2] == ns.PromptMove.Anchor()) then fail(scenario, "an attached button is not hung on the prompt's spot") end
-		local ox, oy = ns.PromptMove.AttachOffset("left", s.size, s.size)
-		if not (last and ox and last[4] == math.floor(ox + 0.5) and last[5] == math.floor(oy + 0.5)) then
-			fail(scenario, "the button is not in the left slot: " .. tostring(last and last[4]) .. ", " .. tostring(last and last[5]))
+		local prompt = ns.Prompt:GetButton()
+		prompt:SetSize(200, 40)
+		local sw, sh = UIParent:GetWidth(), UIParent:GetHeight()
+		local x = 100
+		prompt.GetCenter = function() return sw / 2 + x, sh / 2 - 50 end
+		s.attach = "left"
+		ns.Supplies:Refresh()
+		if s.attach ~= nil or s.point ~= "CENTER" or s.x ~= 100 - 100 - 6 - 24 or s.y ~= -50 then
+			fail(scenario, ("it is kept %s, at %s %s, %s"):format(tostring(s.attach), tostring(s.point), tostring(s.x), tostring(s.y)))
 		end
-		if ns.PromptMove.AttachTaken("left", "@fight") ~= "@supplies" then fail(scenario, "the left side is not said to be taken") end
-		-- Let go: where it sits is its own place.
-		ns.Mover.Checkpoint()
-		spec.attachSet(nil)
-		if s.attach ~= nil or s.point ~= "CENTER" then fail(scenario, "letting go kept the attachment or lost the place") end
-		-- Undo twice: attached again, then as it began.
-		ns.Mover.Undo()
-		if s.attach ~= "left" then fail(scenario, "Undo did not bring the attachment back") end
-		ns.Mover.Undo()
-		if s.attach ~= nil or s.point ~= "BOTTOM" then fail(scenario, "Undo did not bring the first place back: " .. tostring(s.point)) end
-		-- Close without saving: back as it was when the move opened.
-		ns.Mover.Checkpoint()
-		spec.attachSet("above")
-		ns.PromptMove.Discard()
-		if s.attach ~= nil or ns.db.profile.prompt.locked ~= true then fail(scenario, "Close without saving kept the attachment") end
+		-- And no longer hangs on it.
+		x = 300
+		ns.Prompt:ApplyStyle()
+		ns.Supplies:Refresh()
+		if s.x ~= -30 then fail(scenario, "it went along with the prompt") end
 	end)
 end
 

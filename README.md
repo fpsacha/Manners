@@ -182,11 +182,11 @@ press does to your target, the bar macro, the favour ledger, the minimap button 
 game's friendly nameplates.
 
 - *Offer held-back buffs again* is there while the game has refused a buff on somebody.
-- *Move* opens one move for everything you can place: the prompt, your row of fight cards, the fight
-  buttons and the consumables button, each with an outline and a name on a light grid. Drag one,
-  nudge with the arrow keys (Shift: ten), right-click to type a place. *Save and close* locks
-  everything and brings you back; Escape does the same, and asks first whether to keep the new places
-  if you moved something. A fight's start ends the move.
+- *Move* shows everything Manners puts on screen, where it is and as big as it is. The white outline is
+  what will move: drag it, or drag a corner to make it bigger or smaller (the mouse wheel does it too).
+  The arrow keys nudge, with Shift ten points. Things line up with each other; hold Alt, or switch *Snap*
+  off, to put one exactly where you like. *Undo* takes back one step, *Cancel* all of them, *Done* keeps them.
+  If a fight starts, everything you placed is kept, and the screen comes back after it.
 - *Show a line in my chat window when I log in* (on) is under *Chat and minimap*.
 - A module's switch, with *Cancel change* and *Reload now* while a change waits, is on the module's
   own page while it is off or waiting: nothing reloads by itself.
@@ -310,7 +310,9 @@ needed, one click casts it, and its tooltip says why it lit up.
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
 - A new player has one row, under you, over you or at your left or right (*Place*). *Move on screen* puts it
-  anywhere, and a card you drag where you like stays there. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
+  anywhere, and a card you drag where you like stays there. Drag a card and its whole group comes; point at its
+  *Only this* tag and just that card does. Drop it on another group to join it. *One row* puts them all
+  back in one line, *Tidy up* evens them out. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
   a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. *Your row* shows them in their order: drag a card to change it. *Try it*
   plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.

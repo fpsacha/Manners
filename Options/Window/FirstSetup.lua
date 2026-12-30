@@ -813,7 +813,7 @@ function FS.Drag()
 	if InCombatLockdown() then return end
 	FS.dragging = true
 	window:Hide()
-	if not ns.PromptMove.Begin(false) then
+	if not ns.PromptMove.Begin(false, "prompt") then
 		FS.dragging = nil
 		window:Show()
 	end
