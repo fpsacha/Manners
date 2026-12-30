@@ -294,13 +294,12 @@ local function HoldLost(row)
 end
 
 -- The mouse held on the slider or a nudge arrow: the window fades for a look
--- at the prompt, and a repaint leaves the thumb where the player has it. A
--- press lets go of the box beside it without committing, or the box would
--- keep the old number and put it back when it lost the focus; and a press
--- while a hold stands holds afresh, its release having gone missing.
+-- at the prompt, and a repaint leaves the thumb where the player has it.
+-- A drag replaces the number in the box. A nudge needs that number until
+-- the click lands, since the player may have just typed it.
 local function Held(row, on)
 	if on and row.off then return false end
-	if on and row.box:HasFocus() then Leave(row) end
+	if on and row.slider and row.box:HasFocus() then Leave(row) end
 	if not on and not row.held then return false end
 	row.held = on
 	W.Hold(row, on)
@@ -469,13 +468,20 @@ local function NumberParse(_, text)
 	return n and Clamp(n) or nil
 end
 
-local function Nudge(row, by)
+local function Nudge(row, by, clicked)
 	if W.Off(row) then return end
 	if IsShiftKeyDown and IsShiftKeyDown() then by = by * 10 end
-	W.Apply(row, Clamp(Number(Bind().Value(row.item)) + by))
+	-- A single change, even when the box holds an edit. An incomplete
+	-- number or a box left untouched follows the latest saved position.
+	local typed
+	if row.box:HasFocus() then
+		if not Untouched(row) then typed = NumberParse(row, row.box:GetText() or "") end
+		if clicked then Leave(row) end
+	end
+	W.Apply(row, Clamp((typed or Number(Bind().Value(row.item))) + by))
 end
 
-local function ArrowClicked(b) Nudge(b.row, b.step) end
+local function ArrowClicked(b) Nudge(b.row, b.step, true) end
 
 local function ArrowHeld(b, on) Held(b.row, on) end
 
@@ -820,6 +826,7 @@ local function AcceptClicked(b)
 		ShowError(row, msg)
 		return
 	end
+	row.pasteProfile = nil
 	HideError(row)
 	if not W.Waiting(row) then row.box:SetText(Current(row)) end
 	Leave(row)
@@ -828,6 +835,9 @@ end
 
 local function MultiTyped(box, userInput)
 	local row = box.row
+	-- A paste has an empty getter. Keep it while the player fills in
+	-- the destination name or changes another option on this page.
+	if userInput and TypingOnly(row) then row.pasteProfile = ns.db.profile end
 	if userInput and ReadOnly(row) then
 		box:SetText(Current(row))
 		box:HighlightText()
@@ -841,6 +851,7 @@ end
 
 local function MultiEscape(box)
 	local row = box.row
+	row.pasteProfile = nil
 	HideError(row)
 	box:SetText(Current(row))
 	Leave(row)
@@ -960,6 +971,9 @@ KIND.multiline = {
 		row.scroll, row.box = scroll, box
 		row.bar = ScrollBar(row)
 		MultiScripts(row)
+		if TypingOnly(row) then
+			row.frame:SetScript("OnHide", function() ns.Guard("options box", MultiEscape, box) end)
+		end
 		W.Tip(box, row)
 		if not ReadOnly(row) then
 			row.accept = W.Button(row.frame, ACCEPT, AcceptClicked)
@@ -971,8 +985,9 @@ KIND.multiline = {
 		row.label:SetText(W.Trim(W.Name(row)))
 		TextColour(row.label, row.off and T.dim or T.ink)
 		local box = row.box
+		if row.pasteProfile and row.pasteProfile ~= ns.db.profile then MultiEscape(box) end
 		if row.off and box:HasFocus() then Leave(row) end
-		if not box:HasFocus() and not row.error then
+		if not box:HasFocus() and not row.error and not row.pasteProfile then
 			local v = Current(row)
 			if box:GetText() ~= v then box:SetText(v) end
 		end
