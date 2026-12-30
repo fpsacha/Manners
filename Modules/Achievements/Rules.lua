@@ -997,8 +997,14 @@ local function OnReceived(_, seen, _, _, back, unreached)
 	beyond[name] = unreached == true or nil
 	-- The one you asked, or the first of the class that heard you.
 	local class = api:Plain(seen.class) or ""
-	if Lately(asked, name, now) or Lately(askedClass, class, now) then
-		granted[name], asked[name], askedClass[class] = now, nil, nil
+	local request = asked[name]
+	if not request or now - request.at > RECENT_SECONDS then request = askedClass[class] end
+	if request and now - request.at <= RECENT_SECONDS then
+		granted[name] = now
+		-- The target and the class point to one request. An answer through
+		-- either route spends it, even if the target's class was withheld.
+		if asked[request.name] == request then asked[request.name] = nil end
+		if request.class and askedClass[request.class] == request then askedClass[request.class] = nil end
 	end
 	Counted(function(st)
 		Collect(st, "givers", name, "givers")
@@ -1168,8 +1174,9 @@ local function OnAsked(_, name, class)
 	local now = GetTime()
 	Sweep(asked, now)
 	Sweep(granted, now)
-	asked[name] = now
-	if class then askedClass[class] = now end
+	local request = { at = now, name = name, class = class }
+	if class then askedClass[class] = request end
+	asked[name] = request
 end
 
 local function OnHeard(_, name)

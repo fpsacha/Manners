@@ -180,11 +180,13 @@ end
 -- is not asked the same thing by the same words two minutes later.
 do
 	local scenario = "ask-emote: an ask of the whole class is not made again of the next one of it"
-	local function two(ask, set, want)
+	local function two(ask, set, want, overlap)
 		with(scenario, function(ns)
 			local told
 			MannersAPI:RegisterCallback("Ask.Sent", function(_, _, class) told = class end)
-			local undo = strangers({ nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Bess", "Bow" } })
+			local undo = strangers({ nameplate1 = { overlap and "Pri" or "Anna", "Aim" },
+				nameplate2 = { overlap and "Tha" or "Bess", "Bow" } })
+			if overlap then ns.db.profile.speech.firstNameOnly = true end
 			for key, value in pairs(set) do ns.db.profile.ask[key] = value end
 			ns.nameplateUnits.nameplate2 = true
 			ns.Prompt:Refresh()
@@ -213,6 +215,30 @@ do
 	two("a line with her name, in /say", { line = "moment", channel = "SAY" }, true)
 	-- Her name is in every whisper but one of the player's own words: still one person asked.
 	two("a whisper", { line = "own", own = "Any {class} about with {buff}?", channel = "WHISPER" }, true)
+	-- Pri and Tha also occur inside Priest and Thank. Neither one was addressed.
+	two("a name inside a word", { line = "any", channel = "SAY" }, false, true)
+	two("a name inside my own words", { line = "own", own = "Any {class}? Thank you.", channel = "EMOTE" }, false, true)
+	two("my own words address a person", { line = "own", own = "Thank you, {name}!", channel = "SAY" }, true, true)
+	two("empty words use the named fallback", { line = "own", own = "", channel = "SAY" }, true, true)
+	with(scenario, function(ns, ask)
+		local told
+		MannersAPI:RegisterCallback("Ask.Sent", function(_, _, class) told = class end)
+		local undo = strangers({ nameplate1 = { "Priest", "Aim" } })
+		ns.db.profile.speech.firstNameOnly = true
+		ask.line, ask.channel, ask.own = "own", "SAY", "{name}, please?"
+		ns.Prompt:Refresh()
+		local S = ns.Prompt.state
+		local before = S.askMacro
+		ask.own = "{class}, please?"
+		ns.Prompt:Refresh()
+		if not before or S.askMacro ~= before then
+			fail(scenario, "different lines: " .. tostring(before) .. " / " .. tostring(S.askMacro))
+		else
+			ns.AskPressed(S, S.askMacro)
+			if told ~= "PRIEST" then fail(scenario, "identical macro kept the old audience") end
+		end
+		undo()
+	end)
 end
 
 do

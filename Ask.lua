@@ -464,8 +464,8 @@ function Ask.Rest(db)
 	return ask and type(ask.rest) == "number" and ask.rest or Ask.REST_SECONDS
 end
 
-function Ask.HeldBack(db, now, pointed)
-	local open = Ask.NowOpen(now)
+function Ask.HeldBack(db, now, pointed, opening)
+	local open = opening or Ask.NowOpen(now)
 	if not open and not (db and type(db.sources) == "table" and db.sources.ask == true) then return "off" end
 	local prompt = ns.Prompt
 	if InCombatLockdown() or (prompt and prompt.armedForFight == true) then return "fight" end
@@ -679,9 +679,9 @@ end
 -- the line and its macro
 ---------------------------------------------------------------------------
 
--- The line for this person as it would be said, and for an In character line
--- the line as written. `avoid` is an In character line not to say twice
--- running.
+-- The spoken line, the In character choice to avoid next time, and the
+-- template actually used. A short name can also occur inside an ordinary
+-- word, so the spoken text cannot tell us whether the line addressed them.
 local function Compose(db, entry, room, avoid)
 	local spell = ns.BuffName(entry.buff)
 	-- In an emote the client writes your name first, so a line of the addon's
@@ -698,8 +698,9 @@ local function Compose(db, entry, room, avoid)
 	-- My own words, ahead of the In character set: the player wrote them.
 	if db.ask.line == "own" then
 		-- Empty, Fill gives nil and the plain line below is said.
-		local text = Fill(Ask.CleanOwn(db.ask.own), true)
-		if text and #text <= room then return text end
+		local own = Ask.CleanOwn(db.ask.own)
+		local text = Fill(own, true)
+		if text and #text <= room then return text, nil, own end
 	end
 	-- The line to any of their class is for the people who hear it: whispered,
 	-- "Could any Mage here ..." reaches one person, who gets the first line
@@ -723,11 +724,12 @@ local function Compose(db, entry, room, avoid)
 		if #others > 0 then fits = others end
 		if #fits > 0 then
 			local pick = fits[math.random(#fits)]
-			return pick[1], pick[2]
+			return pick[1], pick[2], pick[2]
 		end
 	end
-	local text = Fill(Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]])
-	if text and #text <= room then return text end
+	local template = Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]]
+	local text = Fill(template)
+	if text and #text <= room then return text, nil, template end
 	return nil
 end
 
@@ -753,17 +755,18 @@ function Ask.MacroFor(entry, state)
 	local identity = table.concat({ entry.name, entry.buff.key, tostring(db.ask.channel), tostring(db.ask.line),
 		tostring(db.ask.own),
 		tostring(db.speech and db.speech.presetChoice), tostring(db.speech and db.speech.firstNameOnly) }, "\1")
-	local line, source
+	local line, source, template
 	if state and state.askKey == identity and state.askLine and #state.askLine <= room then
-		line, source = state.askLine, state.askSource
+		line, source, template = state.askLine, state.askSource, state.askTemplate
 	else
-		line, source = Compose(db, entry, room, Ask.lastSource)
-		if state then state.askKey, state.askLine, state.askSource = identity, line, source end
+		line, source, template = Compose(db, entry, room, Ask.lastSource)
+		if state then state.askKey, state.askLine, state.askSource, state.askTemplate = identity, line, source, template end
 	end
 	if not line then return nil end
 	local macro = "/" .. command .. " " .. line
 	if to and ns.WhisperGoesTo(macro) ~= to then return nil end
-	return macro, line, source
+	local public = channel ~= "WHISPER" and not template:find("{name}", 1, true)
+	return macro, line, source, public
 end
 
 ---------------------------------------------------------------------------
@@ -1002,21 +1005,21 @@ end
 -- "Ask for my missing buffs now" (Who to buff, the minimap menu): opens the
 -- one-minute window and says who the next press asks. Writes no setting.
 function Ask.Now()
-	if InCombatLockdown() then
+	local now = GetTime()
+	local held = Ask.HeldBack(Profile(), now, nil, true)
+	if held == "fight" then
 		addon:Print(L["Nobody is asked in a fight. Try again once it ends."])
 		return
+	elseif held == "battle" then
+		addon:Print(L["Nobody is asked in a battleground or an arena."])
+		return
 	end
-	Ask.nowUntil = GetTime() + Ask.NOW_SECONDS
+	Ask.nowUntil = now + Ask.NOW_SECONDS
 	Ask.lastName = nil
 	-- Set by a scan that passes somebody near over for having been asked already
 	-- (AskedLately): by the one this asks for, not by one before a snooze.
 	Ask.heldAsked = false
 	ns.Guard("ask now", ns.Prompt.Refresh, ns.Prompt)
-	local held = Ask.HeldBack(Profile(), GetTime())
-	if held == "battle" then
-		addon:Print(L["Nobody is asked in a battleground or an arena."])
-		return
-	end
 	-- What the prompt shows, not a fresh queue: off or snoozed, no panel is up.
 	local showing = ns.Prompt.Showing and ns.Prompt:Showing()
 	local found = type(showing) == "table" and showing.ask and showing or nil
@@ -1052,7 +1055,7 @@ local CLEARED = { "type1", "macrotext1", "spell1", "unit1", "type", "macrotext",
 function ns.AskArm(R, S, entry)
 	local now = GetTime()
 	local db = Profile()
-	local macro, line, source
+	local macro, _, source, public
 	local name, key = entry.name, entry.buff.key
 	local wanted = entry.buff.wanted
 	if db and not Ask.HeldBack(db, now, entry.pointed) and not ns.IsBlocked(name, key, now)
@@ -1060,9 +1063,11 @@ function ns.AskArm(R, S, entry)
 			entry.pointed == true and db.ask.targetNow == true))
 		-- Landed on you since the scan that found them: nothing left to ask for.
 		and not (wanted and Wearing(wanted, now) ~= false) then
-		macro, line, source = Ask.MacroFor(entry, S)
+		macro, _, source, public = Ask.MacroFor(entry, S)
 	end
 	local applied = table.concat({ "ask", name, key, tostring(macro) }, "\1")
+	-- Two different templates can produce exactly the same macro.
+	S.askPublic, S.askWritten = public, source
 	if applied == S.appliedKey then return end
 
 	-- Nothing of a buff's press stands under an ask: no record for a settle,
@@ -1081,7 +1086,7 @@ function ns.AskArm(R, S, entry)
 	else
 		for _, attribute in ipairs(CLEARED) do R.button:SetAttribute(attribute, nil) end
 	end
-	S.askMacro, S.askSaid, S.askWritten = macro, line, source
+	S.askMacro = macro
 	if not S.isRow then
 		ns.lastMacro = macro or "[ask, not armed]"
 		ns.SyncMacroSlot(nil)
@@ -1100,10 +1105,8 @@ function ns.AskPressed(S, ran)
 	local wanted = entry.buff.wanted
 	NoteAsked(entry.name, wanted and wanted.key or entry.buff.key, now)
 	-- Said aloud and naming nobody: asked of the whole class (AskedLately).
-	local db = Profile()
-	local who, ofClass = ns.SaidName(entry.short or entry.name), nil
-	if wanted and entry.class and db and db.ask.channel ~= "WHISPER" and type(S.askSaid) == "string"
-		and not (type(who) == "string" and S.askSaid:find(who, 1, true)) then
+	local ofClass
+	if wanted and entry.class and S.askPublic then
 		askedAll[entry.class .. "\0" .. wanted.key] = now
 		ofClass = entry.class
 	end
@@ -1115,7 +1118,7 @@ function ns.AskPressed(S, ran)
 	if S.askWritten then Ask.lastSource = S.askWritten end
 	ns.Trail("ask", ("asked for %s, from %s"):format(tostring(wanted and wanted.key),
 		S.isRow and "the list" or "the prompt"), entry.name)
-	S.askMacro, S.askKey, S.askLine, S.askSource = nil, nil, nil, nil
+	S.askMacro, S.askKey, S.askLine, S.askSource, S.askTemplate = nil, nil, nil, nil, nil
 	Ask.ForgetWorn()
 	if not S.isRow then ns.Prompt:StopAttention() end
 	ns.Guard("ask repaint", ns.Prompt.Refresh, ns.Prompt)

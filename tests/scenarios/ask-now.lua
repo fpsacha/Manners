@@ -362,9 +362,18 @@ do
 		if not said():find("fight", 1, true) then fail(scenario, "the button said nothing in a fight: |" .. said() .. "|") end
 		Mock.inCombat = false
 		Mock.printed = {}
+		ns.db.profile.sources.ask = false
 		ns.Ask.Now()
 		if not said():find("battleground", 1, true) then fail(scenario, "the button said nothing in a battleground: |" .. said() .. "|") end
+		if ns.Ask.NowOpen() then fail(scenario, "the button opened the window in an arena") end
 		rawset(_G, "IsInInstance", original.IsInInstance)
+		if asking(ns) then fail(scenario, "a rejected ask appeared after leaving the arena") end
+		ns.Ask.nowUntil = nil
+		ns.Prompt.armedForFight = true
+		ns.Ask.Now()
+		ns.Prompt.armedForFight = nil
+		if ns.Ask.NowOpen() then fail(scenario, "the button opened the window at the pull") end
+		ns.db.profile.sources.ask = true
 		-- The menu entry, greyed with the fight's label and a tooltip, clicked anyway.
 		ns.Ask.nowUntil = nil
 		Mock.inCombat = true

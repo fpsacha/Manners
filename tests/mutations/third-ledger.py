@@ -38,7 +38,7 @@ mutate("Ledger.lua",
        "third-ledger: today counts only the one a shout was aimed at",
        expect=SHOUT, script=S)
 mutate("Ledger.lua",
-       "\tUntoday(s, \"casts\", undo.castAt)\n",
+       "\tUntoday(s, \"casts\", undo.castAt, undo.today)\n",
        "",
        "third-ledger: a refused shout stays in today's box",
        expect=SHOUT, script=S)

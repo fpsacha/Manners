@@ -64,10 +64,10 @@ mutate("Core.lua",
 
 # The quotes put on after the line was measured.
 mutate("Ask.lua",
-       "\tlocal text = Fill(Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]])\n"
-       "\tif text and #text <= room then return text end\n",
-       "\tlocal text = Fill(Ask.LINES[key] or Ask.LINES[Ask.LINE_ORDER[1]], true)\n"
-       "\tif text and #text <= room then return quote and quote:format(text) or text end\n",
+       "\tlocal text = Fill(template)\n"
+       "\tif text and #text <= room then return text, nil, template end\n",
+       "\tlocal text = Fill(template, true)\n"
+       "\tif text and #text <= room then return quote and quote:format(text) or text, nil, template end\n",
        "ask-emote: the quotes not counted",
        expect=ROOM, script=S)
 
@@ -85,19 +85,25 @@ mutate("Options/Who.lua",
        expect=PRESS, script=S)
 
 WHOLE = "ask-emote: an ask of the whole class is not made again of the next one of it"
+mutate("Ask.lua", 'not template:find("{name}", 1, true)', 'not line:find(ns.SaidName(entry.short or entry.name), 1, true)',
+       "ask-emote: a name inside another word makes the request personal",
+       expect=WHOLE + ": a name inside a word", script=S)
+mutate("Ask.lua", "S.askPublic, S.askWritten = public, source",
+       "if applied ~= S.appliedKey then S.askPublic, S.askWritten = public, source end",
+       "ask-emote: the same macro keeps the old audience", expect=WHOLE + ": identical macro", script=S)
 mutate("Ask.lua",
        "\t\taskedAll[entry.class .. \"\\0\" .. wanted.key] = now\n",
        "",
        "ask-emote: an ask of the whole class counts for one of them",
        expect=WHOLE, script=S)
 mutate("Ask.lua",
-       "\t\tand not (type(who) == \"string\" and S.askSaid:find(who, 1, true)) then\n",
-       "\t\tthen\n",
+       'local public = channel ~= "WHISPER" and not template:find("{name}", 1, true)',
+       'local public = channel ~= "WHISPER"',
        "ask-emote: an ask that names her counts for the whole class",
        expect=WHOLE + ": a line with her name", script=S)
 mutate("Ask.lua",
-       "\tif wanted and entry.class and db and db.ask.channel ~= \"WHISPER\" and type(S.askSaid)",
-       "\tif wanted and entry.class and db and type(S.askSaid)",
+       'local public = channel ~= "WHISPER" and not template:find',
+       'local public = not template:find',
        "ask-emote: a whisper counts for the whole class",
        expect=WHOLE + ": a whisper", script=S)
 mutate("Ask.lua",

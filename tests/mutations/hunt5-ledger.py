@@ -76,8 +76,8 @@ mutate("Ledger.lua",
        "hunt5 ledger: a damaged asked mark kept",
        expect=ASKED, script=S)
 mutate("Ledger.lua",
-       "\t\tif not e.asked then Untoday(s, \"given\", e.at) end\n",
-       "\t\tUntoday(s, \"given\", e.at)\n",
+       "\t\tif not e.asked then Untoday(s, \"given\", e.at, undo.today) end\n",
+       "\t\tUntoday(s, \"given\", e.at, undo.today)\n",
        "hunt5 ledger: refused asked-for buff comes off today's gifts",
        expect=ASKED, script=S)
 mutate("Ledger.lua",
@@ -115,20 +115,24 @@ mutate("Ledger.lua",
        "hunt5 ledger: a favour made up at its return is not counted for today",
        expect=UNDO, script=S)
 mutate("Ledger.lua",
-       "\t\tUntoday(s, \"returned\", e.at)\n",
+       "\t\tUntoday(s, \"returned\", e.at, undo.today)\n",
        "",
        "hunt5 ledger: a refused return stays in today's count",
        expect=UNDO, script=S)
 mutate("Ledger.lua",
-       "\t\t\tUntoday(s, \"received\", e.at)\n",
+       "\t\t\tUntoday(s, \"received\", e.at, undo.today)\n",
        "",
        "hunt5 ledger: a made-up favour refused stays in today's count",
        expect=UNDO, script=S)
 mutate("Ledger.lua",
-       "\t\t\t\tUntoday(s, \"received\", math.max(open.at, e.at))\n",
+       "\t\t\t\t\tUntoday(s, \"received\", math.max(open.at, e.at))\n",
        "",
        "hunt5 ledger: a folded favour is counted twice today",
        expect=UNDO, script=S)
+mutate("Ledger.lua", "and (not counted or s.today == counted) and", "and",
+       "hunt5 ledger: a refusal subtracts a later gift after Clear", expect=UNDO, script=S)
+mutate("Ledger.lua", "or StartOfToday(open.at) ~= StartOfToday(e.at) then", "then",
+       "hunt5 ledger: a merged favour stays counted after midnight", expect=UNDO, script=S)
 mutate("Ledger.lua",
        "\t\t\tif key ~= \"casts\" then s.today[key] = Whole(today[key]) and today[key] or 0 end\n",
        "\t\t\tif key ~= \"casts\" then s.today[key] = today[key] end\n",

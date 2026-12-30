@@ -657,6 +657,13 @@ do
 		if massOf(list) or resFor(list, ANNA) or resFor(list, BERT) then
 			fail(scenario, "somebody the group's cast reached is offered again straight after it")
 		end
+		world.dead.party1, world.dead.party2 = nil, nil
+		queue(ns)
+		world.dead.party1, world.dead.party2 = true, true
+		list = queue(ns, 3)
+		if not massOf(list) then fail(scenario, "the same two died again and only the singles came back") end
+		ns.MarkSkipped(mass.name, mass.buff.key, 30)
+		if massOf(queue(ns, 3)) then fail(scenario, "a skipped group cast came back early") end
 	end)
 end
 

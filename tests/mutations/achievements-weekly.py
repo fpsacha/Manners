@@ -32,7 +32,11 @@ _y(WEEKLY, "function A.WeekCount(st, metric, who)\n\tif not Wanted() then return
    "switched off, the week goes on counting", _KEPT)
 
 _MONDAY = Y + "a week finished just before it ends is kept once its last cast is settled"
-_y(WEEKLY, 'and type(now.done) == "table" then Judge(st, now) end', 'and type(now.done) == "table" then local _ = now end',
+_y(WEEKLY, "if st.unsettled then st.pendingWeek = now else Judge(st, now) end", "Judge(st, now)",
+   "reading the page grants an unsettled week", _MONDAY)
+_y(WEEKLY, "if CompleteRecord(st.pendingWeek) then Judge(st, st.pendingWeek) end", "",
+   "reading the page drops the previous week", _MONDAY)
+_y(WEEKLY, 'st.pendingWeek = now else Judge(st, now) end', 'st.pendingWeek = now end',
    "a week whose last cast settles after midnight is lost", _MONDAY)
 
 _DAYS = Y + "days of good manners and zones are told by what was done, not by how often"

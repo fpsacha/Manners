@@ -695,7 +695,11 @@ end
 
 local function Rest(pending, seconds)
 	for _, name in ipairs(pending.names) do ns.MarkAttempted(name, KEY, seconds) end
-	if pending.mass then ns.MarkAttempted(pending.name, MASS_KEY, seconds) end
+	-- Once the cast lands, each recipient waits for acceptance separately.
+	-- The alphabetical anchor must not block a new set of deaths.
+	if pending.mass and not ns.IsSkipped(pending.name, MASS_KEY) then
+		ns.MarkAttempted(pending.name, MASS_KEY, seconds == ACCEPT_SECONDS and 0 or seconds)
+	end
 end
 
 function Res.Pressed(entry)

@@ -239,6 +239,10 @@ mutate("Resurrect.lua",
        "res: the group's cast for one",
        expect="res: several dead are offered the one cast for the group", script=S)
 
+mutate("Resurrect.lua", "seconds == ACCEPT_SECONDS and 0 or seconds", "seconds",
+       "res: the first cast hides another group death",
+       expect="res: several dead are offered the one cast for the group", script=S)
+
 # ------------------------------------------------------------ the press
 # No rest for the length of the cast: offered again two seconds into it.
 mutate("Resurrect.lua",

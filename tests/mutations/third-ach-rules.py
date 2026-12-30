@@ -130,9 +130,14 @@ _t(RULES, "\tif Named(name) and beyond[name] then\n", "\tif false then\n",
 _t("Favours.lua", "\t\t\tnil, ns.CouldOffer(hasMana, inParty, inGroup, seen.tank, seen.class) == nil)\n", "\t\t\tnil, true)\n",
    "nobody a warrior leaves unanswered spoils the day", "a passer-by a shout never reaches spoils no clean day")
 _ALOUD = T + "asked aloud of a whole class, the first of it who answers is the one to thank"
-_t(RULES, "if Lately(asked, name, now) or Lately(askedClass, class, now) then", "if Lately(asked, name, now) then",
+_t(RULES, "if asked[request.name] == request then asked[request.name] = nil end", "asked[name] = nil",
+   "the original target can answer a public request twice", _ALOUD)
+_t(RULES, "if class then askedClass[class] = request end",
+   "if class then if askedClass[class] then asked[askedClass[class].name] = nil end askedClass[class] = request end",
+   "a second request erases the first", _ALOUD)
+_t(RULES, "then request = askedClass[class] end", "then request = nil end",
    "an ask said aloud counts for nobody but the one it was aimed at", _ALOUD)
-_t(RULES, "granted[name], asked[name], askedClass[class] = now, nil, nil", "granted[name], asked[name] = now, nil",
+_t(RULES, "if request.class and askedClass[request.class] == request then askedClass[request.class] = nil end", "",
    "one ask is answered by every mage who comes by", _ALOUD)
 _t("Ask.lua", "\t\tofClass = entry.class\n", "", "the modules are not told a whole class was asked",
    "ask-emote: an ask of the whole class is not made again of the next one of it")

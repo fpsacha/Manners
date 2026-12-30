@@ -10,7 +10,11 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *28 December 2026. Latest release: v1.17.3 (28 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
-- **Unreleased fixes.** Delayed thanks stop at zoning, a combined thank covers every spell and clearing
+- **Unreleased fixes.** Group sharing picks up newly enabled buffs and gives back Unending Breath
+  when it is reserved for requests. Mass resurrection returns for a second set of deaths. Refused
+  asks stay closed, and the chosen template tells whether an ask is public. Checked achievement
+  credit for replies and late refusals across midnight, and ledger counts after Clear.
+  Delayed thanks stop at zoning, a combined thank covers every spell and clearing
   a target can still thank a vanished caster. Added cases for moving a trinket, changing the mana floor,
   automatic profiles during setup and dragging, combat focus and open tooltips.
   Covered conflicting death readings, explicit requests hidden by a favour,

@@ -247,6 +247,8 @@ do
 		reads(scenario, st, { please = 1, calling = 1 }, "another mage than the one it was aimed at")
 		answered("Cy", "MAGE")
 		reads(scenario, st, { please = 1 }, "a mage who came by once it was answered")
+		answered("Anna", "MAGE")
+		reads(scenario, st, { please = 1, calling = 1 }, "the original mage after another answered")
 		-- A whisper is for one alone.
 		api:Fire("Ask.Sent", "Dee")
 		answered("Eve", "MAGE")
@@ -255,6 +257,16 @@ do
 		Mock.advance(601)
 		answered("Gus", "MAGE")
 		reads(scenario, st, { please = 1 }, "ten minutes later")
+		api:Fire("Ask.Sent", "Hope", "MAGE")
+		answered("Hope", nil)
+		answered("Ian", "MAGE")
+		reads(scenario, st, { please = 2, calling = 2 }, "the original mage with the class withheld, then another")
+		-- Separate requests to two priests can both be answered.
+		api:Fire("Ask.Sent", "Jane", "PRIEST")
+		api:Fire("Ask.Sent", "Kay", "PRIEST")
+		answered("Jane", "PRIEST")
+		answered("Kay", "PRIEST")
+		reads(scenario, st, { please = 4, calling = 4 }, "two people asked and two answers")
 	end)
 end
 

@@ -165,6 +165,7 @@ local function Payload()
 			-- of your class would leave you a share that never gets it.
 			if (not pinned or pinned.key == buff.key) and not buff.oneTarget
 				and not (db.buff.meOnly and db.buff.meOnly[buff.key])
+				and not (buff.returnOnly and db.buff.keptBack and db.buff.keptBack[buff.key])
 				and not (short and (ns.BuffSeconds(buff) or 0) > 0 and ns.BuffSeconds(buff) <= short) then
 				me.keys[buff.key] = (ready and ready[buff.key]) and "group" or "single"
 			end
@@ -700,7 +701,9 @@ function Share:Tick(now)
 		or (self.said ~= nil and self.said ~= sig)
 	if not want then
 		self.newcomer, self.reply = false, false
-		if next(users) then self.due = now + POLL end
+		-- A first buff can become available without a roster change or
+		-- anybody else knowing enough to start the conversation.
+		if next(users) or not speaks then self.due = now + POLL end
 		return
 	end
 	local chat = _G.C_ChatInfo
@@ -724,7 +727,7 @@ function Share:Tick(now)
 		stats.sent = stats.sent + 1
 		self.greeted, self.newcomer, self.reply, self.said = true, false, false, sig
 		self.ask = false
-		if next(users) then self.due = now + POLL end
+		if next(users) or not speaks then self.due = now + POLL end
 	else
 		stats.failed = stats.failed + 1
 		stats.result = result

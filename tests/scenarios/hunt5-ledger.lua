@@ -552,6 +552,36 @@ do
 		-- Clear takes the day's counts with the list, as its tooltip says.
 		L.Clear()
 		if s.today ~= nil then fail(scenario, "Clear kept today's counts") end
+
+		-- Two casts with Clear between them. Refusing the first can undo
+		-- its lifetime credit but cannot touch the new counts.
+		clock = GetTime()
+		local _, before = ns.LedgerBox.Counts()
+		L.Settled("Anna Aim", nil, { inGroup = true }, 1459)
+		L.Clear()
+		Mock.advance(1.5)
+		L.Settled("Bess Bow", nil, { inGroup = true }, 1459)
+		L.Refused("Anna Aim", clock)
+		local today, total = ns.LedgerBox.Counts()
+		if today ~= 1 or total ~= before + 1 or s.today.given ~= 1 then
+			fail(scenario, "refusing a pre-Clear gift took a later gift off the count")
+		end
+		L.Refused("Bess Bow", GetTime())
+		today, total = ns.LedgerBox.Counts()
+		if today ~= 0 or total ~= before then fail(scenario, "the second refusal did not undo its own gift") end
+
+		-- The second buff comes after midnight. Its new row folds into
+		-- yesterday's favour and must leave today's count as well.
+		Mock.epoch = os.time({ year = 2026, month = 9, day = 24, hour = 23, min = 59, sec = 59 })
+		L.Received({ name = "Cora Vell", key = 1459 })
+		clock = GetTime()
+		L.Settled("Cora Vell", { at = clock }, {}, 1459)
+		Mock.advance(1)
+		Mock.epoch = os.time({ year = 2026, month = 9, day = 25, hour = 0, min = 0, sec = 0 })
+		L.Received({ name = "Cora Vell", key = 1459 })
+		expect("the second buff after midnight", 1, 0)
+		L.Refused("Cora Vell", clock)
+		expect("the first cast refused after midnight", 0, 0)
 		guarded(scenario, ns)
 	end
 	date, time = realDate, realTime

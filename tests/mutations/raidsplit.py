@@ -494,3 +494,10 @@ mutate("Share.lua",
        "\t\t\tif not buff.oneTarget\n",
        "raidsplit: a buff held to me alone is still a share I take",
        expect="raidsplit: a buff held to me alone is handed back to the others of my class", script=S)
+
+mutate("Share.lua", "if next(users) or not speaks then self.due", "if next(users) then self.due",
+       "raidsplit: nobody checks for the first buff again",
+       expect="raidsplit: share the first buff enabled in a standing party", script=S)
+mutate("Share.lua", "and not (buff.returnOnly and db.buff.keptBack and db.buff.keptBack[buff.key])", "",
+       "raidsplit: claim a buff held for returns",
+       expect="raidsplit: no share for a buff kept for requests and returns", script=S)

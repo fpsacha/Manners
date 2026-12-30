@@ -1373,6 +1373,41 @@ do
 	rawset(_G, "GetNormalizedRealmName", had)
 end
 
+-- Both players can enable a first buff without anybody joining or leaving.
+do
+	local scenario = "raidsplit: share the first buff enabled in a standing party"
+	with(scenario, { chars = party(), known = MAGE_SINGLE }, function(ns, ctx)
+		ns.db.profile.buff.meOnly.intellect = true
+		Mock.frameEvent("PLAYER_ENTERING_WORLD")
+		Mock.advance(6)
+		ns.addon:Tick()
+		if #ctx.sent > 0 then fail(scenario, "announced a self-only buff") end
+		ns.db.profile.buff.meOnly.intellect = nil
+		for _ = 1, 4 do Mock.advance(6) ns.addon:Tick() end
+		if #ctx.sent ~= 1 or not ctx.sent[1][2]:find(";intellect", 1, true) then
+			fail(scenario, "expected one hello with Intellect, got " .. #ctx.sent)
+		end
+	end)
+end
+
+do
+	local scenario = "raidsplit: no share for a buff kept for requests and returns"
+	local chars = party()
+	chars[1].class, chars[2].class = "WARLOCK", "WARLOCK"
+	with(scenario, { chars = chars, known = { 5697 } }, function(ns, ctx)
+		Mock.frameEvent("PLAYER_ENTERING_WORLD")
+		Mock.advance(6)
+		ns.addon:Tick()
+		if not ctx.sent[1] or not ctx.sent[1][2]:find(";breath", 1, true) then
+			return fail(scenario, "no initial share of Unending Breath")
+		end
+		hello(ns, chars[2], { keys = { breath = "single" } })
+		ns.db.profile.buff.keptBack.breath = true
+		for _ = 1, 3 do Mock.advance(6) ns.addon:Tick() end
+		if ctx.sent[#ctx.sent][2]:find("breath", 1, true) then fail(scenario, "still claims Unending Breath") end
+	end)
+end
+
 -- A buff held to yourself (Offer to: Only me) is no share you take: said in the
 -- hello, the other mage would leave your half of the group without it.
 do

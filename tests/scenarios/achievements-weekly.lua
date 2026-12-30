@@ -126,15 +126,19 @@ do
 	local scenario = P .. "a week finished just before it ends is kept once its last cast is settled"
 	clocked(scenario, epochOf(2026, 6, 7, 23, 59) + 59, { setup = function() Mock.class = "PRIEST" end }, function(ns, api, st)
 		local A = ns.Achievements
-		for _, refused in ipairs({ true, false }) do
+		for pass = 1, 4 do
+			local refused, readEarly = pass % 2 == 1, pass > 2
 			only(A, st, "asked", "thankdays", "returns")
 			st.thisWeek.done = { thankdays = true, returns = true }
 			st.thisWeek.seen = { asked = { ["20260606\0Asker"] = 1 } }
 			local week = st.thisWeek.n
 			local at = settled(api, "Asker 2", nil, { reason = "asked", buffKey = "fortitude" })
 			if st.weeksKept[week] then fail(scenario, "kept before the server has answered") end
+			Mock.advance(1.25)
+			if readEarly then A.Week(st) end
+			if st.weeksKept[week] then fail(scenario, "opening the page on Monday granted Sunday too early") end
 			if refused then api:Fire("Favour.Refused", "Asker 2", at) end
-			Mock.runTimers(3)
+			Mock.runTimers(1.75)
 			if A.Week(st).over or st.thisWeek.n ~= week + 1 then fail(scenario, "Monday does not begin a new week") end
 			if (st.weeksKept[week] == true) == refused then fail(scenario, refused and "a refused cast keeps the week" or "the week is lost at midnight") end
 			Mock.advance(7 * DAY - 3)

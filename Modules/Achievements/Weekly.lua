@@ -202,6 +202,11 @@ local function Judge(st, now)
 	end
 end
 
+local function CompleteRecord(now)
+	return type(now) == "table" and type(now.n) == "number" and type(now.ids) == "table"
+		and type(now.seen) == "table" and type(now.done) == "table"
+end
+
 -- This week's record, begun when the week is new; nil until every module is
 -- loaded, since what this character can do is not known before. One of the three
 -- that a module switched off took away is drawn again.
@@ -209,9 +214,11 @@ local function ThisWeek(st)
 	if not A.Ready() then return nil end
 	local n, now = WeekNow(), st.thisWeek
 	if now.n ~= n or type(now.ids) ~= "table" then
-		-- The week before, where its last count had yet to settle at midnight.
-		if type(now.n) == "number" and type(now.ids) == "table" and type(now.seen) == "table"
-			and type(now.done) == "table" then Judge(st, now) end
+		-- The page may open on Monday while Sunday's final cast can still
+		-- be refused. Keep the same record the undo functions point to.
+		if CompleteRecord(now) then
+			if st.unsettled then st.pendingWeek = now else Judge(st, now) end
+		end
 		now = { n = n, ids = Draw(n), seen = {}, done = {} }
 		st.thisWeek = now
 	end
@@ -250,7 +257,10 @@ end
 
 -- Once the counts are settled (Rules.lua, Settle).
 function A.WeekCheck(st)
-	local now = Wanted() and ThisWeek(st)
+	if not Wanted() then return end
+	if CompleteRecord(st.pendingWeek) then Judge(st, st.pendingWeek) end
+	st.pendingWeek = nil
+	local now = ThisWeek(st)
 	if now then Judge(st, now) end
 end
 

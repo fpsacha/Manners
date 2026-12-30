@@ -5,8 +5,7 @@
 ### Highlights
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help* to change just the settings you choose.
 - **A new options window.** Icons run from *Home* to *Help*. A short list shows your choices and most pages show a live example. *Home* previews your prompt and tracks what you have tried.
-- **People** opens on three picture cards: *People who buff me*, *My party and raid* and *Passers-by*. Click one to turn it on or off; what goes with it is under its own heading, and leaves with it.
-- **Extras** puts *Services*, *Achievements* and *My companion* on one page, a card and a switch each. Each says when nothing is picked inside it.
+- **People** has a card for each of *People who buff me*, *My party and raid* and *Passers-by*. **Extras** has cards for *Services*, *Achievements* and *My companion*. Click a card to switch it on or off.
 - Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
 
 ### Looks
@@ -18,17 +17,18 @@
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
 - *Move* has a shorter bar and a *Done* button. The labels for *Below my character* and *Above the action bars* now match their positions. An interrupted setup leaves the normal move tools available.
 - A service (water, portals, healthstones) turned on also turns on *Answer people who ask me in chat* (it was called *People who ask me in chat*).
-- **Every page from level one.** *Prompt look* shows your own button and lets you set its key before you learn a buff. New warriors skip the question about buffing passers-by.
+- **Every page from level one.** Set your prompt key before learning a buff. New warriors skip the question about passers-by. Hunters have *Pets* under *Myself*. Other classes have *My companion*.
 - *Fight* lists abilities under *Not learned yet*. Turn one on and its card is ready when you learn it. *Fight* and *Myself* have switches at the top of the list. Disabled modules appear in grey with *Reload now* and *Cancel change* on their pages.
-- Hunters have *Pets* under *Myself*. Other classes have *My companion*. Rogues, hunters and shamans find refresh and right-click delays on *My own buffs*.
 - Search, *Simple view* and *Snooze* are in the title bar. Selecting *Snooze* in search on a gamepad highlights it and waits for your press. Search results stay closed after a quick selection.
 - Automatic profile switches wait for setup and slider drags. A menu left open cannot edit the next profile. Settings boxes let go of your keyboard when combat begins.
 
 ### Fixes
 - The prompt waits for a fresh press if a pet action, food or service changes. A press to conjure water can no longer open a trade instead.
-- Group buffs leave out anyone reported dead. A passer-by's request for a specific buff stays on the prompt if they buff you back.
+- Group buffs skip the dead. Sharing picks up newly enabled buffs and leaves out Unending Breath when reserved for requests. Mass resurrection returns if the same people die again.
+- A passer-by's request survives a buff back. A short name inside a word no longer causes repeat requests. A rejected *Ask now* stays closed after combat or an arena.
 - Delayed thanks stop at loading screens. Clearing your target can thank a caster who left sight. One press covers all the unseen buffs on that prompt.
-- *Save mana below* follows a new setting or profile immediately. The consumables button follows a trinket moved between slots. Open tooltips update group counts and expiry times.
+- *Save mana below* follows setting and profile changes. The consumables button follows a moved trinket. Open tooltips update group counts and expiry times. Rogues, hunters and shamans find refresh and right-click delays on *My own buffs*.
+- Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
 
 ## 1.17.3
 

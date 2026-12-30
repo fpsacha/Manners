@@ -606,8 +606,9 @@ end
 
 -- One off today's `key` for a row dated `at`, while today is still the day it
 -- was counted on: after midnight, or after Clear, it is not in the count.
-local function Untoday(s, key, at)
-	if s.today and s.today.day == StartOfToday(at) then
+local function Untoday(s, key, at, counted)
+	-- A later cast can have started fresh counts after Clear on the same day.
+	if s.today and (not counted or s.today == counted) and s.today.day == StartOfToday(at) then
 		s.today[key] = math.max(0, (s.today[key] or 0) - 1)
 	end
 end
@@ -830,6 +831,7 @@ function Ledger.Settled(name, wasOwed, pending, spellId)
 	local gave = GaveSpell(pending, spellId)
 	local undo = { name = name, clock = clock, castAt = now }
 	local today = Today(s, now)
+	undo.today = today
 	if wasOwed then
 		local e = FindOpen(s, name)
 		if not e then
@@ -899,19 +901,19 @@ function Ledger.Refused(name, clock)
 	-- the same, and a favour Core has just put back gets its owed row back, or
 	-- the next return would make a row and count the favour twice.
 	local e = undo.entry
-	Untoday(s, "casts", undo.castAt)
+	Untoday(s, "casts", undo.castAt, undo.today)
 	if undo.to then
 		Remove(s, e)
 		Bump(s, undo.to == "group" and "group" or "strangers", -1)
 		-- Today's count too, which never had a buff somebody asked for.
-		if not e.asked then Untoday(s, "given", e.at) end
+		if not e.asked then Untoday(s, "given", e.at, undo.today) end
 	else
 		Bump(s, "returned", -1)
-		Untoday(s, "returned", e.at)
+		Untoday(s, "returned", e.at, undo.today)
 		if undo.created then
 			Remove(s, e)
 			Bump(s, "received", -1)
-			Untoday(s, "received", e.at)
+			Untoday(s, "received", e.at, undo.today)
 		else
 			-- Somebody who buffed you again before the refusal arrived already
 			-- has an owed row, and Core keeps one debt per person, so the two
@@ -920,7 +922,11 @@ function Ledger.Refused(name, clock)
 			-- was yesterday's.
 			local open = FindOpen(s, e.name)
 			if open and open ~= e then
-				Untoday(s, "received", math.max(open.at, e.at))
+				-- A second landing after midnight belongs to the new day's
+				-- counts, even though it folds into yesterday's favour.
+				if s.today == undo.today or StartOfToday(open.at) ~= StartOfToday(e.at) then
+					Untoday(s, "received", math.max(open.at, e.at))
+				end
 				open.times = open.times + e.times
 				for _, id in ipairs(e.spells) do AddSpell(open, id) end
 				open.at = math.min(open.at, e.at)

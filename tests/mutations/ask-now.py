@@ -63,6 +63,12 @@ mutate("Ask.lua",
        "ask-now: the window passes the battleground check",
        expect=FIGHT, script=S)
 
+# A rejected click must not schedule a later request.
+mutate("Ask.lua", 'elseif held == "battle" then\n\t\taddon:Print', 'elseif false then\n\t\taddon:Print',
+       "ask-now: a refusal holds an ask until the arena ends", expect=FIGHT, script=S)
+mutate("Ask.lua", 'if held == "fight" then\n\t\taddon:Print', 'if InCombatLockdown() then\n\t\taddon:Print',
+       "ask-now: a click at the pull opens the window", expect=FIGHT, script=S)
+
 # The menu entry is greyed in a fight.
 mutate("Options/Launcher.lua",
        "\tif fight then HeldForFight(askNow) end\n",
