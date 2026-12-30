@@ -326,8 +326,7 @@ local function labelOf(frame)
 	end
 end
 
--- The search box: the window's own handle on it if it keeps one, else the
--- topmost shown edit box in the sidebar (search sits at the sidebar's top).
+-- Fallback for older windows with the search box in the sidebar.
 local function searchBox(win)
 	if type(win.search) == "table" and win.search._kind == "EditBox" then return win.search end
 	local wlo = FT.span(win, "x")
@@ -795,14 +794,27 @@ function AFTER.sub(ns, _, key, notes)
 end
 
 function AFTER.search(ns, win, text)
-	local box = searchBox(win)
-	assert(box, "no search box in the window's sidebar")
+	local search = ns.WindowUI and ns.WindowUI.search
+	local box = search and search.box or searchBox(win)
+	assert(box, "no search box in the window")
 	if box.SetFocus then box:SetFocus() end
 	box:SetText(text or "")
 	local changed = box.scripts and box.scripts.OnTextChanged
 	if changed then changed(box, true) end
 	-- Past the 0.15 s the search waits for typing to stop.
 	Mock.runTimers(0.3)
+	if search and search.results and (text or ""):find("%S") then
+		assert(search.results:IsShown(), "search results did not open")
+	end
+end
+
+AFTER["next-results"] = function(ns)
+	local search = ns.WindowUI.search
+	local button = search.changedMore
+	assert(search.results:IsShown() and button:IsShown(), "no next page of results")
+	local before = search.buttons[1].ref
+	button:Click("LeftButton")
+	assert(search.buttons[1].ref ~= before and search.previous:IsShown(), "search did not advance")
 end
 
 -- "combat\nsearch\tthe words" from the renderer: one state a line, its

@@ -271,6 +271,29 @@ do
 end
 
 do
+	local scenario = "gamepad: Escape and Find close only the dropdown"
+	with(scenario, true, function(ns)
+		local row, field = dropDown(scenario, ns)
+		if not row then return end
+		local UI = ns.WindowUI
+		local down = UI.frame:GetScript("OnKeyDown")
+		local before = row.value:GetText()
+		press(field)
+		local list = ns.WindowWidgets.choiceList
+		down(UI.frame, "ESCAPE")
+		if list.screen:IsShown() or UI.frame._propagate ~= false then fail(scenario, "Escape went past the list") end
+		down(UI.frame, "ESCAPE")
+		if UI.frame._propagate ~= true then fail(scenario, "Escape stayed trapped") end
+		press(field)
+		Mock.modifiers.ctrl = true
+		down(UI.frame, "F")
+		Mock.modifiers.ctrl = false
+		if list.screen:IsShown() or not UI.search.box:HasFocus() then fail(scenario, "Find is behind the list") end
+		if row.value:GetText() ~= before then fail(scenario, "closing the list changed the setting") end
+	end)
+end
+
+do
 	local scenario = "gamepad: the list shuts with the window"
 	with(scenario, true, function(ns)
 		local row, field = dropDown(scenario, ns)

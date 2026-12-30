@@ -1,4 +1,4 @@
--- Manners -- options window: the search box at the top of the sidebar and its
+-- Manners -- options window: the search box in the title bar and its
 -- results over the content. Matching and ranking are
 -- ns.WindowSearch's (Search.lua); this file asks the model what is on screen
 -- now, shows what was found and jumps to it.
@@ -255,50 +255,68 @@ end
 
 local function PointerOff(b) b:SetScript("OnUpdate", nil) end
 
--- How many results the list shows.
-local function Listed()
-	local count = 0
-	for _, b in ipairs(search.buttons) do
-		if b:IsShown() then count = count + 1 end
-	end
-	return count
+-- The same eight rows serve search and What I changed. Moving the view
+-- reuses the ranked list rather than reading every setting again.
+local function Matches()
+	return search.changed and search.changed.list or search.found
 end
 
--- `found` holds one more than is shown when there are more: the last line
--- then says to keep typing, rather than the list ending as if it were all.
-local function ShowResults(found)
-	local panel = search.results
-	local count = 0
-	for i = 1, MAX_RESULTS do
-		local b, hit = search.buttons[i], found[i]
+local function ShowPage(index)
+	local list, panel = Matches(), search.results
+	local total = #list
+	local first = math.floor((index - 1) / MAX_RESULTS) * MAX_RESULTS + 1
+	local count = math.min(MAX_RESULTS, total - first + 1)
+	search.first = first
+	for i, b in ipairs(search.buttons) do
+		local hit = list[first + i - 1]
 		if hit then
-			count = i
 			FillResult(b, hit)
 			b:Show()
 		else
+			b.ref = nil
 			b:Hide()
 		end
 	end
-	if count == 0 then
-		-- The client's own sentence for an empty search where it has one,
-		-- ours where it has not; the box goes red as well.
-		search.moreLine:Hide()
-		search.changedMore:Hide()
-		search.noneLine:SetText(search.none)
-		search.noneLine:Show()
-		panel:SetHeight(RESULT_H)
-		panel:Show()
-		Bad(true)
-		return
+	local paged = total > MAX_RESULTS
+	local left = total - first - count + 1
+	search.previous:SetShown(first > 1)
+	search.changedMore:SetShown(left > 0)
+	search.moreLine:SetShown(paged)
+	search.rule:SetShown(paged)
+	if paged then
+		search.moreLine:SetText(("%d - %d  /  %d"):format(first, first + count - 1, total))
+		local nextPage = search.changedMore
+		nextPage.label:SetText(search.changed and L["%d more"]:format(left) or L["Next"])
+		nextPage:SetWidth(math.max(110, math.ceil(ns.WindowWidgets.Measure(nextPage.label)) + 28))
 	end
-	search.noneLine:Hide()
-	search.changedMore:Hide()
-	Bad(false)
-	PointAt(1)
-	local more = found[MAX_RESULTS + 1] ~= nil
-	search.moreLine:SetShown(more)
-	panel:SetHeight(count * RESULT_H + 8 + (more and 20 or 0))
+	search.noneLine:SetShown(total == 0)
+	if total == 0 then
+		search.noneLine:SetText(search.changed and L["Nothing changed from the defaults."] or search.none)
+	else
+		PointAt(index - first + 1)
+	end
+	Bad(total == 0 and not search.changed)
+	panel:SetHeight(total == 0 and RESULT_H or count * RESULT_H + 8 + (paged and 40 or 0))
 	panel:Show()
+end
+
+local function TurnPage(by)
+	if search.pending then UI.RunSearch() return end
+	local first = search.first + by * MAX_RESULTS
+	if first >= 1 and first <= #Matches() then ShowPage(first) end
+end
+
+-- Remember the actual setting, even when it is reached through another
+-- switch. When the box regains focus the results may be in a different order.
+local function Destination(ref)
+	return ref.via or ref.path or ref.header
+end
+
+local function ChooseResult(b)
+	if b and b:IsShown() and b.ref then
+		if not search.changed and not search.pending then search.resume = Destination(b.ref) end
+		UI.Choose(b.ref)
+	end
 end
 
 function UI.RunSearch()
@@ -310,54 +328,18 @@ function UI.RunSearch()
 		Bad(false)
 		return
 	end
-	-- One more than the list shows, to know whether there are more.
-	local found = ns.WindowSearch.Find(text, Entries(), MAX_RESULTS + 1) or {}
+	local entries = Entries()
+	local found = ns.WindowSearch.Find(text, entries, #entries) or {}
 	search.found = found
 	search.changed = nil
-	ShowResults(found)
-end
-
--- The next eight changed settings, with a last line saying how many more
--- there are when there are.
-local function ShowChangedPage()
-	local state = search.changed
-	local list, from = state.list, state.from
-	local panel = search.results
-	search.moreLine:Hide()
-	if #list == 0 then
-		for i = 1, MAX_RESULTS do search.buttons[i]:Hide() end
-		search.changedMore:Hide()
-		search.noneLine:SetText(L["Nothing changed from the defaults."])
-		search.noneLine:Show()
-		panel:SetHeight(RESULT_H)
-		panel:Show()
-		Bad(false)
-		return
-	end
-	search.noneLine:Hide()
-	Bad(false)
-	local count = 0
-	for i = 1, MAX_RESULTS do
-		local b, hit = search.buttons[i], list[from + i - 1]
-		if hit then
-			count = i
-			FillResult(b, hit)
-			b:Show()
-		else
-			b:Hide()
+	local index = 1
+	if search.resume then
+		for i, hit in ipairs(found) do
+			if Destination(hit.ref) == search.resume then index = i break end
 		end
+		search.resume = nil
 	end
-	PointAt(1)
-	local left = #list - (from + count - 1)
-	local more = search.changedMore
-	more:SetShown(left > 0)
-	if left > 0 then
-		more.label:SetText(L["%d more"]:format(left))
-		more:ClearAllPoints()
-		more:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -(4 + count * RESULT_H))
-	end
-	panel:SetHeight(count * RESULT_H + 8 + (left > 0 and 24 or 0))
-	panel:Show()
+	ShowPage(index)
 end
 
 -- The footer's What I changed: every setting shown now that is not at its
@@ -374,14 +356,16 @@ function UI.ShowChanged()
 		if item and (UI.IsChanged(own, item) or UI.Differs(own, item)) then list[#list + 1] = hit end
 	end
 	search.found = {}
-	search.changed = { list = list, from = 1 }
-	ShowChangedPage()
+	search.changed = { list = list }
+	search.resume = nil
+	ShowPage(1)
 	return list
 end
 
 -- 0.15 s after typing stops.
 local function Typed()
 	local box = search.box
+	search.resume = nil
 	search.placeholder:SetShown((box:GetText() or "") == "" and not box:HasFocus())
 	search.token = search.token + 1
 	search.pending = true
@@ -397,15 +381,21 @@ local function Entered()
 	if search.pending then UI.RunSearch() end
 	if not search.results:IsShown() then return end
 	local b = search.buttons[search.at]
-	if b and b:IsShown() and b.ref then UI.Choose(b.ref) end
+	ChooseResult(b)
 end
 
 -- The up and down arrows walk the list, and stop at its ends.
 local function Walked(_, key)
 	if key ~= "UP" and key ~= "DOWN" then return end
 	if search.pending then UI.RunSearch() end
-	local count = search.results:IsShown() and Listed() or 0
-	if count > 0 then PointAt(math.max(1, math.min(count, search.at + (key == "UP" and -1 or 1)))) end
+	if not search.results:IsShown() then return end
+	local index = search.first + search.at - 1 + (key == "UP" and -1 or 1)
+	if index < 1 or index > #Matches() then return end
+	if index < search.first or index >= search.first + MAX_RESULTS then
+		ShowPage(index)
+	else
+		PointAt(index - search.first + 1)
+	end
 end
 
 -- The cursor back in the box: what stands in it is chosen, so the next words
@@ -455,7 +445,7 @@ local function ResultButton(panel, i)
 	b.where:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -2)
 	b.where:SetWidth(RESULT_W - 24)
 	b.where:SetWordWrap(false)
-	b:SetScript("OnClick", UI.Guarded(function(self) if self.ref then UI.Choose(self.ref) end end))
+	b:SetScript("OnClick", UI.Guarded(ChooseResult))
 	-- One mark for the keys and the pointer: whichever moved it last.
 	b.number = i
 	b:SetScript("OnEnter", function(self) self:SetScript("OnUpdate", PointerOn) end)
@@ -491,29 +481,24 @@ local function BuildResults()
 	search.noneLine = UI.Text(panel, GameFontDisable, C.hint)
 	search.noneLine:SetPoint("LEFT", panel, "LEFT", 12, 0)
 	search.noneLine:Hide()
-	-- Under the last result, when the search found more than the list holds.
-	search.moreLine = UI.Text(panel, GameFontDisableSmall, C.hint)
-	search.moreLine:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -(4 + MAX_RESULTS * RESULT_H + 4))
-	search.moreLine:SetText(L["More matches: keep typing"])
-	search.moreLine:Hide()
-	-- What I changed, when it runs past one panel: the next eight on a click.
-	local more = CreateFrame("Button", nil, panel)
-	more:SetSize(RESULT_W - 8, 24)
-	more.hover = UI.Solid(more, "BACKGROUND", C.hover)
-	more.hover:SetAllPoints()
-	more.hover:Hide()
-	more.label = UI.Text(more, GameFontHighlightSmall, C.ink)
-	more.label:SetPoint("LEFT", more, "LEFT", 8, 0)
-	more:SetScript("OnClick", UI.Guarded(function()
-		local state = search.changed
-		if not state then return end
-		state.from = state.from + MAX_RESULTS
-		ShowChangedPage()
+	-- Keep the controls below the last row, including a short final page.
+	local W = ns.WindowWidgets
+	search.previous = W.Button(panel, L["Back"], function() TurnPage(-1) end)
+	search.previous:SetSize(math.max(110, search.previous:GetWidth()), 28)
+	search.previous:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
+	search.changedMore = W.Button(panel, L["Next"], function() TurnPage(1) end)
+	search.changedMore:SetHeight(28)
+	search.changedMore:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
+	search.moreLine = UI.Text(panel, GameFontHighlightSmall, C.hint)
+	search.moreLine:SetPoint("CENTER", panel, "BOTTOM", 0, 22)
+	search.rule = UI.Solid(panel, "ARTWORK", C.line)
+	search.rule:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 5, 42)
+	search.rule:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -5, 42)
+	search.rule:SetHeight(1)
+	panel:EnableMouseWheel(true)
+	panel:SetScript("OnMouseWheel", UI.Guarded(function(_, delta)
+		if delta ~= 0 then TurnPage(delta > 0 and -1 or 1) end
 	end))
-	more:SetScript("OnEnter", function(self) self.hover:Show() end)
-	more:SetScript("OnLeave", function(self) self.hover:Hide() end)
-	more:Hide()
-	search.changedMore = more
 	-- Under the box, over the open page.
 	panel:SetPoint("TOPLEFT", search.box, "BOTTOMLEFT", 0, -4)
 	panel:Hide()
@@ -600,9 +585,15 @@ end
 -- the window is shut,
 -- and a key box (WidgetsChoice.lua) takes keys only while it waits, as before
 -- (GitHub issue 106).
+local function InputBusy()
+	local W = ns.WindowWidgets
+	return W.Asking() or W.Capturing() or W.PickerUp()
+end
+
 function UI.FocusSearch()
 	local box = search.box
-	if not box or not UI.Shown() then return false end
+	if not box or not UI.Shown() or InputBusy() then return false end
+	ns.WindowWidgets.CloseList()
 	box:SetFocus()
 	return true
 end
@@ -618,12 +609,15 @@ end
 function UI.BuildFindKey(f)
 	local function Keys(self, key)
 		if InCombatLockdown() then return end
-		local take = key == "F" and type(IsControlKeyDown) == "function" and IsControlKeyDown()
+		local take = key == "F" and not InputBusy() and type(IsControlKeyDown) == "function" and IsControlKeyDown()
 			and not (type(IsShiftKeyDown) == "function" and IsShiftKeyDown())
 			and not (type(IsAltKeyDown) == "function" and IsAltKeyDown())
 		-- A question asked over the list is what Escape answers first.
-		local shut = key == "ESCAPE" and search.results:IsShown() and not ns.WindowWidgets.Asking()
+		local list = ns.WindowWidgets.choiceList
+		local drop = list and list.screen:IsShown()
+		local shut = key == "ESCAPE" and (drop or search.results:IsShown()) and not InputBusy()
 		if self.SetPropagateKeyboardInput then self:SetPropagateKeyboardInput(not (take or shut)) end
+		if shut and drop then ns.WindowWidgets.CloseList() return end
 		if take then UI.FocusSearch() elseif shut then UI.CloseResults() end
 	end
 	f:SetScript("OnKeyDown", function(self, key) ns.Guard("options find key", Keys, self, key) end)

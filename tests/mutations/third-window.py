@@ -105,10 +105,31 @@ mutate(SEARCH,
        "third-window: a click on the page does not close the list",
        expect=AWAY, script=S)
 mutate(SEARCH,
-       "\t\tlocal shut = key == \"ESCAPE\" and search.results:IsShown() and not ns.WindowWidgets.Asking()\n",
+       "\t\tlocal shut = key == \"ESCAPE\" and (drop or search.results:IsShown()) and not InputBusy()\n",
        "\t\tlocal shut = false\n",
        "third-window: Escape shuts the window from under the list",
        expect=AWAY, script=S)
+PAGES = P + "every search result can be reached and revisited"
+mutate(SEARCH, "local first = search.first + by * MAX_RESULTS", "local first = search.first",
+       "result pages: the buttons cannot change page", expect=PAGES, script=S)
+mutate(SEARCH, "TurnPage(delta > 0 and -1 or 1)", "TurnPage(0)",
+       "result pages: the wheel leaves the same matches", expect=PAGES, script=S)
+mutate(SEARCH, "if index < search.first or index >= search.first + MAX_RESULTS then\n\t\tShowPage(index)",
+       "if index < search.first or index >= search.first + MAX_RESULTS then\n\t\treturn",
+       "result pages: the arrows stop after eight", expect=PAGES, script=S)
+mutate(SEARCH, "search.resume = Destination(b.ref)", "search.resume = nil",
+       "result pages: the last choice is lost", expect=PAGES, script=S)
+mutate(SEARCH, "search.previous:SetShown(first > 1)", "search.previous:SetShown(first > 1 and not search.changed)",
+       "result pages: no way back through changes", expect="menupass-changed: What I changed lists", script=S)
+mutate(SEARCH, "return W.Asking() or W.Capturing() or W.PickerUp()", "return W.Capturing() or W.PickerUp()",
+       "result pages: find types behind a confirmation",
+       expect=P + "a confirmation keeps search from taking the keyboard", script=S)
+mutate(SEARCH, "if shut and drop then ns.WindowWidgets.CloseList() return end", "",
+       "result pages: Escape leaves the dropdown",
+       expect="gamepad: Escape and Find close only the dropdown", script=S)
+mutate(SEARCH, "ns.WindowWidgets.CloseList()\n\tbox:SetFocus()", "box:SetFocus()",
+       "result pages: find stays behind the dropdown",
+       expect="gamepad: Escape and Find close only the dropdown", script=S)
 NAMES = P + "modules finds the modules, simple view its switch, and move no arrow of a list"
 mutate(LAYOUT,
        "\t\twords[\"general.modules\" .. name] = L[\"Optional modules\"] .. \" \" .. L[\"Choose modules\"]\n",

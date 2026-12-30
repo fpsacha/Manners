@@ -285,6 +285,78 @@ do
 end
 
 do
+	local scenario = "third-window: every search result can be reached and revisited"
+	with(scenario, { page = "general" }, function(ns, UI)
+		local s = UI.search
+		s.box:SetFocus()
+		local hits = type_(UI, "buff")
+		if #hits < 18 then fail(scenario, "only the first few matches were kept") return end
+		local function shown(i) return s.buttons[i]:IsShown() and s.buttons[i].ref end
+		local function page(n)
+			local start = 8 * (n - 1) + 1
+			if shown(1) ~= hits[start].ref then fail(scenario, "wrong first result on page " .. n) end
+			if s.moreLine:GetText() ~= ("%d - %d  /  %d"):format(start, math.min(start + 7, #hits), #hits) then
+				fail(scenario, "wrong range on page " .. n)
+			end
+		end
+		page(1)
+		if s.previous:IsShown() then fail(scenario, "Back on the first page") end
+		press(s.changedMore)
+		page(2)
+		press(s.previous)
+		page(1)
+		local wheel = s.results:GetScript("OnMouseWheel")
+		if not wheel then fail(scenario, "no wheel") return end
+		wheel(s.results, -1)
+		page(2)
+		wheel(s.results, 1)
+		page(1)
+		for i = 1, 8 do key(UI, "DOWN") end
+		page(2)
+		if marked(UI) ~= 1 then fail(scenario, "Down missed the ninth result") end
+		key(UI, "UP")
+		if marked(UI) ~= 8 or shown(8) ~= hits[8].ref then fail(scenario, "Up missed the eighth result") end
+		key(UI, "DOWN")
+		key(UI, "DOWN")
+		local wanted = hits[10].ref
+		key(UI, "ENTER")
+		if s.results:IsShown() or UI.page ~= wanted.page then fail(scenario, "Enter missed the chosen page") end
+		UI.FocusSearch()
+		if marked(UI) ~= 2 or not shown(2) or shown(2).path ~= wanted.path then
+			fail(scenario, "returning to the same search lost the selected setting")
+		end
+		hits = s.found
+		for i = 1, #hits do key(UI, "DOWN") end
+		page(math.ceil(#hits / 8))
+		local last = (#hits - 1) % 8 + 1
+		if s.changedMore:IsShown() or marked(UI) ~= last or shown(last) ~= hits[#hits].ref then
+			fail(scenario, "the last row is unreachable or Next ran past it")
+		end
+		for i = last + 1, 8 do if shown(i) then fail(scenario, "old row " .. i .. " remains") end end
+		local fresh = type_(UI, "sound")
+		if shown(1) ~= fresh[1].ref or marked(UI) ~= 1 or s.previous:IsShown() then fail(scenario, "old page on new search") end
+		type_(UI, "zzqqxx")
+		if s.previous:IsShown() or s.changedMore:IsShown() or s.moreLine:IsShown() then fail(scenario, "pager on empty search") end
+	end)
+end
+
+do
+	local scenario = "third-window: a confirmation keeps search from taking the keyboard"
+	with(scenario, { page = "general" }, function(ns, UI)
+		local W = ns.WindowWidgets
+		W.Modal(UI.frame, "Confirm?", function() end, function() end)
+		Mock.modifiers.ctrl = true
+		local down = UI.frame:GetScript("OnKeyDown")
+		down(UI.frame, "F")
+		Mock.modifiers.ctrl = false
+		if UI.search.box:HasFocus() or UI.FocusSearch() or not W.Asking() or UI.frame._propagate == false then
+			fail(scenario, "search took input behind the question")
+		end
+		if W.Asking() then W.Asking():Hide() end
+	end)
+end
+
+do
 	local scenario = "third-window: clicking a result cancels a search still waiting for typing to settle"
 	with(scenario, { page = "general" }, function(ns, UI)
 		local search = UI.search

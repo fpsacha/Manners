@@ -235,8 +235,8 @@ mutate(LAYOUT, "\t\t[\"general.silentChat\"] = L[\"chat spam messages print quie
        "ux-redesign: quiet finds nothing",
        expect="ux-redesign: the search box finds quiet", script=S)
 
-mutate(WSEARCH, "\tlocal found = ns.WindowSearch.Find(text, Entries(), MAX_RESULTS + 1) or {}\n",
-       "\tlocal found = ns.WindowSearch.Find(text, Entries(), MAX_RESULTS) or {}\n",
+mutate(WSEARCH, "\tlocal found = ns.WindowSearch.Find(text, entries, #entries) or {}\n",
+       "\tlocal found = ns.WindowSearch.Find(text, entries, MAX_RESULTS) or {}\n",
        "ux-redesign: the list ends as if it were all",
        expect="ux-redesign: the search box finds quiet, says when there is more", script=S)
 

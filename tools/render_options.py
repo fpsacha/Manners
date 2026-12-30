@@ -78,7 +78,7 @@ TOL = 0.5
 STATES = ("combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
-          "small")
+          "small", "next-results")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
 # the list for those languages; the Latin faces after them, for what is left.
@@ -1456,6 +1456,11 @@ def demo(args):
             if (k, t) not in found:
                 print("      MISSED planted (%s) [%s]" % (k, t))
                 ok = False
+    # Drive the real window too. A mock sidebar cannot catch a relocated search box.
+    search = R["page"]("who", "search\tbuff\nnext-results")
+    if search["failed"] or search["errors"]:
+        print("  search failed: %s" % (search["failed"] or search["firstError"]))
+        ok = False
     for n in notes:
         print("  note: " + n)
     print("  proof: %s" % ("every planted fault found, nothing else" if ok else "FAILED"))

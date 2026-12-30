@@ -990,7 +990,8 @@ and can be given more than once:
 | `banner SIZE` | the achievements' notice over the window, a second in: `small`, `large`, or `rank` for a new rank's |
 | `small NAME` | one of the small windows drawn in the options window's place: `bug` (Report a bug as it opens), `made` (its report made), `fight` (asked for in a fight), `links`, `names` (the ledger's Copy names) |
 | `strip` | three pinned achievements on screen, over the window's middle |
-| `search WORDS` | the words typed into the search box in the title bar (`window.search`, else the topmost edit box in the sidebar), with the 0.15 s wait let run |
+| `search WORDS` | the words typed into the search box in the title bar, after the 0.15 s wait |
+| `next-results` | click Next after a search with more than eight matches. Repeat to advance again |
 | `sub KEY` | the page's sub-division KEY (its first section's key, `who.myself`) chosen as a click on its chip in the bar over the page chooses it |
 
 Before the picture is taken, every shown frame of the window gets a second of

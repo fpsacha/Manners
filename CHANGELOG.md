@@ -13,14 +13,14 @@
 
 ### Options
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
-- Pasting settings keeps your speech and whisper choices. *Friends and guildmates* follows changes to your lists while the prompt is up. An unnamed thank-you explains when it needs the emote.
+- Pasted settings stay put while you name a profile. Imports keep your speech and whisper choices. *Friends and guildmates* follows changes to your lists. An unnamed thank-you explains when it needs the emote.
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
-- *Move* has a shorter bar and a *Done* button. The labels for *Below my character* and *Above the action bars* now match their positions. An interrupted setup leaves the normal move tools available.
-- A service (water, portals, healthstones) turned on also turns on *Answer people who ask me in chat* (it was called *People who ask me in chat*).
+- *Move* has a shorter bar and a *Done* button. Position arrows start from the number you typed. The preset labels match their positions. Move tools stay available after an interrupted setup.
+- Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set your prompt key before learning a buff. New warriors skip the question about passers-by. Hunters have *Pets* under *Myself*. Other classes have *My companion*.
 - *Fight* lists abilities under *Not learned yet*. Turn one on and its card is ready when you learn it. *Fight* and *Myself* have switches at the top of the list. Disabled modules appear in grey with *Reload now* and *Cancel change* on their pages.
-- Search, *Simple view* and *Snooze* are in the title bar. Selecting *Snooze* in search on a gamepad highlights it and waits for your press. Search results stay closed after a quick selection.
-- Automatic profile switches wait for setup and slider drags. A menu left open cannot edit the next profile. Settings boxes let go of your keyboard when combat begins.
+- Search, *Simple view* and *Snooze* are in the title bar. Browse every match with the wheel, arrows or buttons. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
+- Profile switches wait for setup and slider drags. Open menus and reset questions close on a switch. Text boxes let go of your keyboard when a question opens or combat begins.
 
 ### Fixes
 - The prompt waits for a fresh press if a pet action, food or service changes. A press to conjure water can no longer open a trade instead.

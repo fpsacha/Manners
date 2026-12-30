@@ -169,7 +169,9 @@ buffs, and a hunter's Pets); *The prompt* (Prompt look); *Words* (Words and emot
 fight); *Extras* (Services, My companion, Achievements); and at the foot *Profiles* and *Help*
 (Diagnostics). A short list beside them names the pages, or the parts of a page that stands alone, with how each is
 set under its name, and has the switch of an optional module: *Fight*, *Myself* and the three
-extras. The search box, *Simple view* and *Snooze* are in the title bar on every page. A page's name from an older version still finds its new page in the search box.
+extras. The search box, *Simple view* and *Snooze* are in the title bar on every page. Search also knows the old page names.
+
+Press **Ctrl+F** to search. Use the up and down arrows and **Enter** to open a setting. Go back to the search box to pick up where you left off. For longer lists, use *Back* and *Next* or the mouse wheel. The wheel works in *What I changed* too.
 
 Below, "off" means off until you turn it on.
 

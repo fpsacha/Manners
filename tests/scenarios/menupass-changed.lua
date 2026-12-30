@@ -211,6 +211,14 @@ with(scenario, "MAGE", "general", function(ns, UI)
 		if search.buttons[1].ref ~= list[9].ref then fail(scenario, "the next page does not start at the ninth change") end
 		if #list - 16 > 0 and not more:IsShown() then fail(scenario, "no more line though there are more") end
 		if #list - 16 <= 0 and more:IsShown() then fail(scenario, "a more line at the end of the list") end
+		if not search.previous or not search.previous:IsShown() then
+			fail(scenario, "no way back to the first eight changes")
+		else
+			click(search.previous)
+			if search.buttons[1].ref ~= list[1].ref or search.previous:IsShown() then
+				fail(scenario, "Back missed the first change")
+			end
+		end
 	end
 	-- A choice opens its setting.
 	local pick = list[#list]
