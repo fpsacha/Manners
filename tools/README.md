@@ -1349,16 +1349,18 @@ look to it.
 The combat cards' other icon looks: `art/looks/icon-frames/<key>.jpg` (not shipped; painted
 by `prompts.py` beside them) cut out of their flat ground, squared on their opening and
 written to `Textures/Cards/Icon_<key>.tga`, with one row each in `Looks/IconFrames.lua`
-(where the opening is, round or square, light or solid, its glow's colour, whether it
-turns). Neon's and Halo's rows are in its `HEAD`. `--check` says whether the files are
-current. A new frame: a line in `prompts.py`, one in `FRAMES`, its name and line in
-`Looks.COMBAT_ONLY` and its key in `SHELVES.icon` (`Looks/Looks.lua`).
+(where the opening is, round or square, light or solid). Neon's and Halo's rows are in its `HEAD`. `--check` says whether the files are
+current. A new frame: a line in `prompts.py`, one in `FRAMES`, and its name in
+`Looks.COMBAT_ONLY` (`Looks/Looks.lua`).
 
 ## render_cards.py
 
 The row of fight cards drawn from the addon's own code, a sheet of frames:
 `python tools/render_cards.py OUT.png --frames plain,dragon --set "cards=10;lit=1,3;pressed=3;place=left"`.
 `--at 0.05,0.4` is a film strip, `--addon` draws another tree's. `render_cards.lua` lights them.
+`own=up` or `own=gone` adds a card of your own buff with the game's tile over it or away.
+`--scene fight` draws the whole screen in the four moments of a fight, `--scene move --set "by=150,-120"`
+Move on screen with the row dragged, `--scene try --at 1,2,4,5.85` Try it; `--world PICTURE` goes behind, `--icons DIR` gives real spell icons.
 
 ## make_neon_card.py
 

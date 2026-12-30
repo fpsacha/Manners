@@ -867,12 +867,14 @@ modules-plumbing: late Services reprobes registered buffs: attached Services has
 move-editor: Undo and Redo step back and forward through every change, by button and by Ctrl Z and Ctrl Y: SKIPPED -- both interrupts were not learned
 move-editor: every frame of the move is listed, a frame that is off saying why: SKIPPED -- both interrupts were not learned
 ## move-mode.lua
+move-mode: Move on screen on the Fight page has its own short bar: size, Put back and Done: SKIPPED -- both interrupts were not learned
 move-mode: Reset all keeps the buff prompt in the move: SKIPPED -- both interrupts were not learned
 move-mode: a fight's start ends the mode cleanly and nothing opens after it: SKIPPED -- both interrupts were not learned
 move-mode: a lock by any road but Done leaves no page to come back to: SKIPPED -- both interrupts were not learned
 move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move: SKIPPED -- both interrupts were not learned
 move-mode: break free and the cure are in the move, each moved alone and kept: SKIPPED -- both interrupts were not learned
 move-mode: dragging the buff prompt moves none of the combat cards: SKIPPED -- both interrupts were not learned
+move-mode: faint squares stand where the row was, only while it is moved and somewhere else: SKIPPED -- both interrupts were not learned
 move-mode: switched off by /manners off, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
 move-mode: switched off by Manners is on, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned
 move-mode: switched off by the launcher, the whole move goes with the prompt: SKIPPED -- both interrupts were not learned

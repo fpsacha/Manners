@@ -89,8 +89,8 @@ mutate(CARD,
        "third-moments: Ice Block says only that a need was detected",
        expect=N + "no card of any class says only that a need was detected", script=S)
 mutate(MOMENTS,
-       "\ttip:AddLine(Card.Reason(slot), 0.75, 0.75, 0.75, true)\n",
-       "\ttip:AddLine(Why(slot), 0.75, 0.75, 0.75, true)\n",
+       " and Card.CALM or Card.Reason(slot), 0.75, 0.75, 0.75, true)\n",
+       " and Card.CALM or Why(slot), 0.75, 0.75, 0.75, true)\n",
        "third-moments: a lit card's tooltip lists the log's own checks, in English",
        expect=N + "a lit card's tooltip says the reason on the card, not the log's words", script=S)
 

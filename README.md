@@ -301,7 +301,8 @@ needed, one click casts it, and its tooltip says why it lit up.
   shows its limit in a small box on its tile: click it to set that action's own. An
   interrupt card stays dark for a creature your interrupt did nothing to twice in that fight.
 - **Your own buffs**: Inner Fire, Touch of Weakness, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
-  a warrior's Battle Shout. A card lights only once that buff is found gone.
+  a warrior's Battle Shout. A card lights once that buff is gone, clicked off or used up. On WoW Forever
+  and retail its icon stands dim in its place while the buff is on, so you can see it go.
 - **Your race's abilities**, where your client has them: Stoneform for a poison or disease on you, Escape Artist
   when you are slowed or rooted, Will to Survive when you are stunned (on Mists, any loss of control), Gift
   of the Naaru when your health is low, a Skyborne's Read Leyline when your mana is below half (*Read
@@ -309,7 +310,8 @@ needed, one click casts it, and its tooltip says why it lit up.
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
 - The cards stand in one row, each always in the same place: under you, over you, at your left or right, or
-  where *Move on screen* puts it. *Your row* shows them in their order: drag a card to change it. *Try it*
+  where *Move on screen* puts it: drag the row, set its size on the bar, *Put back* if you liked it better
+  before. *Your row* shows them in their order: drag a card to change it. *Try it*
   plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.
 - *Click casts* off: the cards only remind you, and every click goes to what is behind them.

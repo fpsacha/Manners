@@ -29,7 +29,9 @@
 --   panel    a right-click on a mover: its place typed in, its own choices.
 --
 -- A HOST is the mode using the tools: { title, how(), done(), discard(), guard,
--- refresh(), closed(), extras = { { key, text, width, func } } }. A MOVER's SPEC, given
+-- refresh(), closed(), extras = { { key, text, width, func } }, focus }. `focus`, for a
+-- move begun for one thing: { title, frame(), sizeGet(), sizeSet(v), sizeMin, sizeMax,
+-- moved(), back() }, and the bar is its own short one. A MOVER's SPEC, given
 -- to Dress, is { name(), where() -> {x, y}, size() -> W, H, origin() -> px, py,
 -- targets() -> boxes, screen, centre, canDrag(), hit() -> fn, nudgeHit() -> fn,
 -- save(x, y) -> ok, onto, restore(), back(), backLabel, hint, place(frame, x, y),
@@ -1355,6 +1357,7 @@ function PromptMove.Frames()
 end
 
 function HOST.closed()
+	HOST.focus = nil
 	-- A fight, a profile change and /manners lock all bypass Done.
 	if ns.FirstSetup then ns.FirstSetup.dragging = nil end
 	if handle then
@@ -1420,6 +1423,7 @@ function PromptMove.Sync()
 	end
 	-- The bar was painted before any of them had its frame up.
 	if Mover.PaintBar then Mover.PaintBar() end
+	if opening and HOST.focus and HOST.focus.frame() then Select(HOST.focus.frame()) end
 	if opening and Mover.PlaceBar then Mover.PlaceBar() end
 end
 
@@ -1436,8 +1440,8 @@ end
 
 -- The one way in: the options window put away, the prompt unlocked, every mover up.
 -- `page` is the options page to come back to; by default the one in view, none when
--- the window is not open. Out of a fight only.
-function PromptMove.Begin(page)
+-- the window is not open. `focus` (HOST): begun for that one thing. Out of a fight only.
+function PromptMove.Begin(page, focus)
 	local db = ns.db and ns.db.profile
 	if not db or InCombatLockdown() or fighting then return false end
 	if Prompt.EditUnlocked and Prompt:EditUnlocked() then return false end
@@ -1452,8 +1456,10 @@ function PromptMove.Begin(page)
 	-- The window sits over the spot the prompt starts at, and a prompt behind it
 	-- cannot be dragged: out of the way, whenever there is a prompt up to drag.
 	if open and ns.CloseOptions and db.enabled then ns.Guard("options close", ns.CloseOptions) end
+	HOST.focus = focus
 	if ns.addon and ns.addon.HandleSlash then ns.addon:HandleSlash("unlock") end
 	if not Mover.IsOpen(HOST) then
+		HOST.focus = nil
 		-- Nothing to drag (the addon is off): the window stays as it was.
 		if open and not (ns.OptionsOpen and ns.OptionsOpen()) and ns.OpenOptions then
 			ns.Guard("options reopen", ns.OpenOptions, returnPage, true)

@@ -58,8 +58,11 @@ stands now. Keep it short: what ships goes to the history file or away.
   Looks, glows, pulses, layouts and a place or size for each card are out; `Row.Migrate` carries old profiles over.
   The Fight page is rebuilt round it (`FightPage.lua`, `TryIt.lua`): one part over the whole width, a tile an action, the
   limits on the tiles, the order dragged; the prompt in a fight and the fight buttons are two parts behind a button.
+  *Move on screen* has a short bar of its own. Own-buff cards on Forever and retail are covered by the game's own aura display
+  while the buff is up (`OwnTile.lua`, issue 164): not seen in the game yet; `/manners debug` says which way is used.
+  Mend Pet, break free, the cure and the wards joining the row is step 2, not begun.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
-  `tools/make_icon_frames.py`), words on any side, the glow's colour, the gap, a size a card by the wheel in the move mode.
+  `tools/make_icon_frames.py`), now the frames a row may wear.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.
 - **Sweep 42 (26 December, his ask):** three reviewers, then fixes: eight faults in the new cards (mixed sizes off the screen,
   a sized row jumping with the prompt, attached cards overlapping, the glow's blue), about twenty of the options' wording
@@ -117,8 +120,7 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 - **Forever 1.60.2** (on its test realm) is interface 16002: a toc update when it goes live.
 - **Not proven:** whether the Chinese and Korean emote lines put a letter straight against a name (`Favours.lua`,
-  `Names`), which would keep the double-thank guard from seeing it; whether `UNIT_AURA`'s removed list is hidden in a
-  Forever fight, which would leave the own-buff cards to their clock (their tooltip says so).
+  `Names`), which would keep the double-thank guard from seeing it.
 - **Other-client suite baselines remain conservative fixtures.** The exact data
   and client-specific focused files are green, but the whole off-Forever suites
   keep their historical failure baselines. New lines still fail a release;

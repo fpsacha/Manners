@@ -25,6 +25,7 @@ ActionsData.lua
 OwnBuffs.lua
 Racials.lua
 MomentsSense.lua
+OwnTile.lua
 MomentsCard.lua
 Moments.lua
 Row.lua

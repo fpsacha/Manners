@@ -341,6 +341,10 @@ sub-second subset for the middle of an edit.
   optional module source toc, for every loader. `harness.lua`: what
   `runharness.py` drives.
 - `frametree.lua`, `mockwidgets.lua`, `mockwindow.lua`: the mock's frames.
+  The game's aura container is there with `Mock.auraContainer` on: it draws
+  `Mock.hiddenDebuffs` (`HARMFUL`) or `Mock.hiddenBuffs[unit]`, a list of
+  `{ spellId = id }` (`HELPFUL`), as last redrawn (`Mock.auraEvent`,
+  `Mock.auraSweep`); `Mock.auraShows(box)` says whether it shows one.
   `mockwidgets.lua` also models Blizzard's secure handlers ("secure handlers
   and state drivers"): `RegisterStateDriver` and `RegisterAttributeDriver`
   (refused in a fight; answered at once, then on `Mock.runTimers` every 0.2 s

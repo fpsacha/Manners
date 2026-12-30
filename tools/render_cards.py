@@ -4,15 +4,21 @@
     python tools/render_cards.py OUT.png --frames plain --set "lit=1,3,6;pressed=1"
     python tools/render_cards.py OUT.png --frames plain,dragon --set "cards=10;lit=all;place=left"
     python tools/render_cards.py OUT.png --frames plain --set "lit=1;ring=1" --at 0.05,0.15,0.3
+    python tools/render_cards.py OUT.png --frames plain,neon --set "own=up;cards=2"  # the game's calm tile
+    python tools/render_cards.py OUT.png --scene move --set "by=150,-120"           # Move on screen
+    python tools/render_cards.py OUT.png --scene try --at 1,2,4,5.85                # Try it, seconds in
+    python tools/render_cards.py OUT.png --scene fight                              # the four moments
 
 --set takes, parted by semicolons: cards, lit and pressed (which, counted from the first;
-lit=all), place, size, words, ring, effects=calm|full. Drawn by tools/render_prompt.py's
+lit=all), place, size, words, ring, effects=calm|full, own=up|gone. A scene is the whole screen:
+the pull, one needed, three needed, one pressed; `--world PICTURE` puts one behind it. `--icons DIR`
+reads real spell icons, named as in TILES, from a folder of your own. Drawn by tools/render_prompt.py's
 renderer, with its limits.
 """
 import argparse
 import os
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 import render_prompt as rp
 
@@ -21,6 +27,48 @@ FRAMES = ("plain,neon,halo,onyx,steel,gilded,sunburst,iron,bone,frostbite,crysta
 TILES = {1001: ("Counterspell", (0.05, 0.02, 0.2), (0.6, 0.5, 1.0)), 1002: ("Blink", (0.3, 0.1, 0.35), (1.0, 0.9, 1.0)),
          1003: ("Ice Barrier", (0.02, 0.2, 0.2), (0.5, 1.0, 0.95)), 1004: ("Cold Snap", (0.02, 0.05, 0.3), (0.4, 0.7, 1.0)),
          1005: ("Evocation", (0.2, 0.08, 0.35), (0.9, 0.7, 1.0)), 1006: ("Mana gem", (0.4, 0.15, 0.03), (1.0, 0.8, 0.5))}
+
+MOMENTS = [("At the pull", "lit=none"), ("One needed", "lit=1"), ("Three needed", "lit=1,3,6"),
+           ("Just pressed", "lit=1,3,6;pressed=1")]
+
+
+def real_icons(folder):
+    """Spell icons from pictures in `folder`, where there is one for the spell."""
+    drawn = rp.icon_tile
+
+    def tile(file, w, h):
+        name = TILES.get(file, ("",))[0].lower().replace(" ", "")
+        path = os.path.join(folder, name + ".png")
+        if not name or not os.path.exists(path):
+            return drawn(file, w, h)
+        img = Image.open(path).convert("RGB").resize((max(1, w), max(1, h)), Image.LANCZOS)
+        return rp.np.asarray(img).astype(rp.np.float32) / 255
+    rp.icon_tile = tile
+
+
+def whole_screen(snap, world):
+    """The whole screen, on a picture of the world if there is one, with two action bars."""
+    rp.TILE_W, rp.TILE_H = snap["screen"]["width"], snap["screen"]["height"]
+    # draw_state looks a little above the middle of the view, which is 322 up.
+    snap["lift"] = rp.TILE_H * 0.82 - 22 - 322
+    snap["backdrop"] = None
+    behind = rp.Canvas.backdrop
+
+    def put(self, kind=None, seed=7):
+        behind(self, kind, seed)
+        h, w = self.rgb.shape[:2]
+        if world:
+            self.rgb[:] = rp.np.asarray(ImageOps.fit(Image.open(world).convert("RGBA"), (w, h)).convert("RGB")).astype(rp.np.float32) / 255
+        px = h / rp.TILE_H
+        for line in (0, 1):
+            for i in range(12):
+                x, y = (rp.TILE_W / 2 - 250 + i * 42) * px, h - (52 + line * 42) * px
+                self.rgb[int(y):int(y + 37 * px), int(x):int(x + 37 * px)] = (0.05, 0.07, 0.12)
+    rp.Canvas.backdrop = put
+    try:
+        return rp.draw_state(snap, px=2).convert("RGB")
+    finally:
+        rp.Canvas.backdrop = behind
 
 
 def main():
@@ -31,14 +79,33 @@ def main():
     ap.add_argument("--at", default="0.4")
     ap.add_argument("--cols", type=int, default=3)
     ap.add_argument("--size", default="500x140", help="the view, in the game's units")
+    ap.add_argument("--scene", choices=("move", "fight", "try"))
+    ap.add_argument("--world")
+    ap.add_argument("--icons")
     ap.add_argument("--addon", default=rp.ROOT)
     args = ap.parse_args()
     rp.SPELL_ICONS.update(TILES)
     rp.TILE_W, rp.TILE_H = (int(v) for v in args.size.split("x"))
     R = rp.load_states(os.path.abspath(args.addon))
     driver = os.path.join(rp.ROOT, "tools", "render_cards.lua").replace("\\", "/")
+    if args.icons:
+        real_icons(args.icons)
     shots = []
-    for frame in args.frames.split(","):
+    if args.scene:
+        frame = "plain" if args.frames == FRAMES else args.frames
+        takes = [(title, settings, 0.4) for title, settings in MOMENTS]
+        if args.scene != "fight":
+            takes = [("", "", float(at)) for at in args.at.split(",")]
+        for title, settings, at in takes:
+            snap = rp.to_py(R.drive(driver, frame, ";".join(filter(None, ["scene=" + args.scene, settings, args.settings])), at))
+            if snap.get("errors"):
+                raise SystemExit("the addon threw: %s" % snap.get("firstError"))
+            img = whole_screen(snap, args.world)
+            ImageDraw.Draw(img).text((24, 20), title, fill="white", font=rp.get_font(34))
+            shots.append(img)
+        args.cols = min(2, len(shots))
+        args.frames = ""
+    for frame in filter(None, args.frames.split(",")):
         for at in args.at.split(","):
             snap = rp.to_py(R.drive(driver, frame, args.settings, float(at)))
             if snap.get("errors"):

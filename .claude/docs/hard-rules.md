@@ -194,8 +194,17 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     a tile each on the Fight page) light when
     `Sense.owngone` finds your buff gone: a plain read by id where the client never
     withholds (or calls every rank NeverSecret), else a record kept out of a fight
-    (instance, end time, a plain removed list, your own recast) and blind, so dark, with
-    none; a secret removed list is never read as a removal and `/manners debug` names
+    (instance, end time, a plain removed list, your own recast). Where the client hides
+    your auras (issue 164: `UNIT_AURA` says nothing there in a fight) and the record knows
+    of no loss, the card is lit all fight and THE GAME covers it while the buff is up:
+    `OwnTile.lua`, the aura container of `CureNeed.lua` on `player`, filter `HELPFUL`,
+    `includeSpellIDs` every rank, made out of a fight on the card's face above all of it.
+    It is as big as everything the card draws (its word is written on the card, not under
+    it), never fades (half faded it would let the lit card through), is down in a preview,
+    and is never asked anything. It is the one thing seen in a fight without a need. Never
+    `C_UnitAuras.GetUnitAuraInstanceIDs` for this: refused to addons there in a fight.
+    Where the client refuses the container the record answers alone and is blind, so dark, with
+    none (`tests/scenarios/own-tile.lua`); a secret removed list is never read as a removal and `/manners debug` names
     each row's route and rank secrecy, and the Pack warning lights only on a plain read
     or kept record of your own Pack. A selfCast, partyOnly group buff (Battle Shout)
     gets the same card (`AddShouts`, OwnBuffs.lua). The held prompt of a shout paints

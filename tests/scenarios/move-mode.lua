@@ -558,3 +558,87 @@ for _, road in ipairs({ "/manners off", "the launcher", "Manners is on" }) do
 	end
 	done()
 end
+
+-- Move on screen on the Fight page: the row alone, a short bar, faint squares where it stood.
+do
+	local scenario = "move-mode: Move on screen on the Fight page has its own short bar: size, Put back and Done"
+	local ns, pummel = ready(scenario)
+	if ns then
+		local Row = ns.Moments.Row
+		local at, size = Row.placed, Row.placed.size
+		ns.Moments.ToggleMove()
+		local bar = ns.Mover.Bar(true)
+		if not bar or not bar:IsShown() then fail(scenario, "no bar") else
+			if ns.Mover.Selected() ~= Row.Frame() then fail(scenario, "the arrow keys do not move the row") end
+			for name, on in pairs({ size = true, back = true, done = true, grid = false, undo = false, hide = false, discard = false }) do
+				if bar[name]:IsShown() ~= on then fail(scenario, name .. (on and " is not on the bar" or " is on the short bar")) end
+			end
+			if not bar.back._off then fail(scenario, "Put back is lit with nothing moved") end
+			-- A drag, as it is let go: somewhere else, then back.
+			ns.Mover.Checkpoint()
+			Row.Save(at.x + 300, at.y + 100)
+			ns.Mover.PaintBar()
+			if Row.placed.x ~= at.x + 300 then fail(scenario, "the row did not move") end
+			bar.size:GetScript("OnValueChanged")(bar.size, 70)
+			if Row.placed.size ~= 70 or bar.sizeValue:GetText() ~= "70" then fail(scenario, "the size slider made icons of " .. tostring(Row.placed.size)) end
+			if bar.back._off then fail(scenario, "Put back is greyed once the row has moved") end
+			bar.back:GetScript("OnClick")(bar.back)
+			if Row.placed.x ~= at.x or Row.placed.y ~= at.y or Row.placed.size ~= size or ns.db.profile.moments.row.place ~= "under" then
+				fail(scenario, ("Put back left it at %s, %s, size %s"):format(tostring(Row.placed.x), tostring(Row.placed.y), tostring(Row.placed.size)))
+			end
+			ns.Mover.Undo()
+			if Row.placed.size ~= 70 then fail(scenario, "Put back cannot be undone") end
+			-- H: every tool, and the short bar again.
+			ns.Mover.ToggleBar()
+			if not (bar.grid:IsShown() and bar.undo:IsShown()) or bar.size:IsShown() then fail(scenario, "H does not show every tool") end
+			ns.Mover.ToggleBar()
+			if bar.grid:IsShown() or not bar.size:IsShown() then fail(scenario, "H does not bring the short bar back") end
+			ns.PromptMove.Finish()
+			if ns.Moments.Moving() or Row.Frame().ground:IsShown() then fail(scenario, "Done left the move up") end
+			if Row.placed.size ~= 70 then fail(scenario, "Done did not keep the new size") end
+			-- Any other Move control: every tool from the start.
+			ns.addon:HandleSlash("unlock")
+			if not bar.grid:IsShown() or bar.size:IsShown() then fail(scenario, "the buff prompt's move has the row's short bar") end
+			ns.PromptMove.Finish()
+		end
+	end
+	done()
+end
+
+do
+	local scenario = "move-mode: faint squares stand where the row was, only while it is moved and somewhere else"
+	local ns = ready(scenario)
+	if ns then
+		local Row, made = ns.Moments.Row, {}
+		local create = CreateFrame
+		CreateFrame = function(...)
+			local f = create(...)
+			made[#made + 1] = f
+			return f
+		end
+		local at = Row.placed
+		ns.Moments.ToggleMove()
+		local function squares()
+			for _, f in ipairs(made) do
+				if f.squares then return f:IsShown() and f or nil end
+			end
+		end
+		if squares() then fail(scenario, "they show before anything moved") end
+		Row.Save(at.x - 200, at.y)
+		CreateFrame = create
+		local was = squares()
+		if not was then fail(scenario, "nothing shows where the row was") else
+			local point = was.points[1]
+			if point[4] ~= at.x or point[5] ~= at.y then fail(scenario, "they are not where the row was") end
+			local n = 0
+			for _, square in ipairs(was.squares) do if square.rim:IsShown() then n = n + 1 end end
+			if n ~= at.n then fail(scenario, n .. " squares for " .. at.n .. " cards") end
+			Row.Save(at.x, at.y)
+			if squares() then fail(scenario, "they show under the row back in its place") end
+			Row.Save(at.x - 200, at.y)
+			ns.PromptMove.Finish()
+			if squares() then fail(scenario, "they stay once the move is over") end
+		end
+	end
+	done()
+end

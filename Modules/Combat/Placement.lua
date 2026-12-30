@@ -69,8 +69,79 @@ function ROW.save(x, y) return Row.Save(x, y) end
 function ROW.back() Row.Reset() end
 ROW.backLabel = L["Reset position"]
 ROW.hint = L["From the middle of the screen, in points: right and up are positive."]
+
+-- The row's settings and where it stood as the move began.
+local began
+local function Kept()
+	local row = Row.Settings()
+	return { place = row.place, x = row.x, y = row.y, upright = row.upright, size = row.size }
+end
+local function Moved()
+	local p, b = Row.placed, began and began.placed
+	return p ~= nil and b ~= nil and (p.x ~= b.x or p.y ~= b.y or p.size ~= b.size or p.upright ~= b.upright)
+end
+
+-- Faint squares where it stood, once it is anywhere else.
+local was
+local function PaintWas(on)
+	if not on then
+		if was then was:Hide() end
+		return
+	end
+	if not was then
+		was = CreateFrame("Frame", nil, UIParent)
+		was:SetFrameStrata("HIGH")
+		was:EnableMouse(false)
+		was.squares = {}
+		was.text = was:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		was.text:SetPoint("TOP", was, "BOTTOM", 0, -6)
+		was.text:SetTextColor(0.82, 0.78, 0.71)
+		was.text:SetText(L["Was here"])
+	end
+	local b = began.placed
+	was:ClearAllPoints()
+	was:SetPoint("CENTER", UIParent, "CENTER", b.x, b.y)
+	was:SetSize(b.w, b.h)
+	for i = 1, math.max(#b.spots, #was.squares) do
+		local at, square = b.spots[i], was.squares[i]
+		if at and not square then
+			square = { rim = was:CreateTexture(nil, "BACKGROUND"), fill = was:CreateTexture(nil, "BORDER") }
+			square.rim:SetColorTexture(0.7, 0.67, 0.6, 0.55)
+			square.fill:SetColorTexture(0.118, 0.157, 0.243, 0.6)
+			square.fill:SetPoint("TOPLEFT", square.rim, "TOPLEFT", 1, -1)
+			square.fill:SetPoint("BOTTOMRIGHT", square.rim, "BOTTOMRIGHT", -1, 1)
+			was.squares[i] = square
+		end
+		square.rim:SetShown(at ~= nil)
+		square.fill:SetShown(at ~= nil)
+		if at then
+			square.rim:ClearAllPoints()
+			square.rim:SetPoint("CENTER", was, "CENTER", at[1], at[2])
+			square.rim:SetSize(b.cell, b.cell)
+		end
+	end
+	was:Show()
+end
+
+function ROW.follow() PaintWas(true) end
 -- A drag let go of unsaved.
 function ROW.restore() Moments.Place() end
+
+-- The move begun for the row alone (Move on screen on the Fight page): the short bar.
+Move.FOCUS = {
+	title = L["Drag your row"], sizeMin = Row.SIZE_MIN, sizeMax = Row.SIZE_MAX,
+	frame = function() return Moments.Moving() and Row.placed and Row.Frame() or nil end,
+	-- The size asked for: a small screen may draw it smaller.
+	sizeGet = function() return Row.Size(Row.placed and Row.placed.n or 1) end,
+	sizeSet = Row.SaveSize,
+	moved = Moved,
+	back = function()
+		if InCombatLockdown() or not began then return end
+		local row = Row.Settings()
+		for _, field in ipairs({ "place", "x", "y", "upright", "size" }) do row[field] = began.row[field] end
+		Moments.Place()
+	end,
+}
 
 ---------------------------------------------------------------------------
 -- the fight buttons: break free and the cure
@@ -467,6 +538,23 @@ function Move.Show()
 	PromptMove.Join()
 	Mover.Open(PromptMove.host)
 	Mover.Mouse(frame, true)
+	-- A little room round the cards, on a dark ground under them.
+	if not frame.ground then
+		frame.moverArt:ClearAllPoints()
+		frame.moverArt:SetPoint("TOPLEFT", frame, "TOPLEFT", -8, 8)
+		frame.moverArt:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 8, -8)
+		frame.moverArt.fill:SetAlpha(0)
+		local ground = CreateFrame("Frame", nil, UIParent)
+		ground:SetFrameStrata("FULLSCREEN")
+		ground:SetAllPoints(frame.moverArt)
+		local dark = ground:CreateTexture(nil, "BACKGROUND")
+		dark:SetColorTexture(0.039, 0.059, 0.102, 0.8)
+		dark:SetAllPoints(ground)
+		frame.ground = ground
+	end
+	frame.ground:Show()
+	if not began then began = { row = Kept(), placed = Row.placed } end
+	PaintWas(Moved())
 	frame.moverArt:Show()
 	frame.moverArt.name:SetText(ROW.name())
 	Mover.Paint(frame)
@@ -486,5 +574,8 @@ function Move.Close()
 	if not frame.moverArt then return end
 	Mover.Mouse(frame, false)
 	frame.moverArt:Hide()
+	frame.ground:Hide()
+	began = nil
+	PaintWas(false)
 	Mover.Deselect(frame)
 end

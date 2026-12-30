@@ -77,7 +77,8 @@ function, switch and test named. Change both together.
   - *The fight cards:* each action has its own switch, off, and its own place in one row
     (`Row.lua`), settled out of a fight; the whole card clicks. An interrupt takes one click on a detected cast, dark for a
     cast no interrupt stops (`UninterruptibleData.lua` on Forever); never a click that
-    only reveals. Own-buff cards and the Pack warning need a plain read or a kept record.
+    only reveals. The Pack warning needs a plain read or a kept record; an
+    own-buff card too, or the game's own tile over it (`OwnTile.lua`: the one card seen in a fight before it is needed).
   - *Keys:* *In a fight, my key casts* and the cure's use of the prompt's key (both off)
     are override bindings set at the pull and cleared at the release; the cure's stands
     aside while a spell is picked. A main bar button's key is lent on a secure header
@@ -148,7 +149,8 @@ function, switch and test named. Change both together.
   releasing or answering players.
 - Work in a git worktree, never the live tree (`D:/Projects/WOW_Addons/Manners`).
 - Nothing is shown in a fight without a detected need: a button, line or light
-  appears only once a read in the fight has found it wanted.
+  appears only once a read in the fight has found it wanted. One exception: your own
+  buff's card stands dim where only the game knows whether the buff is on.
 - Never tell a player something is impossible: say what Manners does, or what
   it would take.
 - Never post a reply twice: before posting, look for a reply already there (the

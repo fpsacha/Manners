@@ -171,12 +171,15 @@ do
 		local X, W = world.X
 		local ok, err = pcall(function()
 			local steps = {
-				"setting+press_ready,0.800524,0.404637,0.738125,667290,0.234",
+				"press_ready,0.800524,0.404637,0.738125,667290,0.234",
 				"rest,0.910816,0.081065,0.460528,101374,2.127",
 			}
 			W = X.replayTo({ dir = dir, flavour = "vanilla", seed = 8170601, steps = steps }, #steps + 1)
 			if W.failure then return fail(scenario, W.failure.message) end
 			local f = W.ns.db.profile.filters
+			-- By its name: a step that picks a control by its number in the window picks another
+			-- one whenever a control comes or goes.
+			f.quietShortInTowns = true
 			assert(W.resting and f.quietShortInTowns and W.tok.nameplate1, "expected a resting druid")
 			local function check(label, missing)
 				W.failure = nil

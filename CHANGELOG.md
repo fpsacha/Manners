@@ -3,40 +3,34 @@
 ## Unreleased
 
 ### Highlights
-- **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help* to change just the settings you choose.
-- **A new options window.** *Home* previews your prompt and tracks what you've tried. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples.
-- Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
+- **Your fight cards are now one row** under you, over you, beside you or anywhere you move it. Yours were carried over: the same actions, limits and order.
+- **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help*.
+- **A new options window.** *Home* previews your prompt. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples. Search knows the old names.
 
 ### Fight cards
-- **Your fight cards are now one row** under you, over you, at your left or right, or anywhere you move it. Up to six on a line, two lines from seven. Yours were carried over: the same actions, limits and order.
-- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still, flashes white when you press it, and looks the same when only the game knows it is needed.
-- **One page for all of it.** Under *Fight*, click a tile to turn an action on and the small box on it to set its health or mana limit. Drag the cards of *Your row* into your order, click a place on the small screen, or use *Move on screen*. *Try it* shows how they light up.
-- *Frame* opens the eighteen painted frames as pictures. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
-- Where only the game can tell, pointing at a card's place shows the spell a click there casts.
-- A card for low health or mana no longer flickers when you hover at its limit.
+- A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still and flashes white when you press it.
+- **One page for all of it.** Under *Fight*, click a tile to turn an action on and its small box to set its health or mana limit. Drag the cards into your order. *Try it* shows how they light up.
+- **Your own buffs, seen in the fight.** On WoW Forever and retail the card for Inner Fire, Touch of Weakness, your shield, your armor or Battle Shout stands dim while the buff is on and lights the moment it goes, clicked off or used up too.
+- *Move on screen* has a short bar: the size, *Put back* and *Done*. Faint squares show where the row was. H brings the other tools.
+- *Frame* shows the eighteen painted frames. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
+- Pointing at a place only the game can judge shows the spell a click there casts. A card no longer flickers when you hover at its limit.
+- **What went:** the wide bars, arrangements, glow colours and pulses, and a place or size for each card. The fight buttons keep their own places.
 
 ### Looks
 - **Five looks repainted.** *Warchief*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.
 
 ### Options
-- **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
-- Imports keep your speech and whisper choices, even while *Ask for my missing buffs now* runs. *Friends and guildmates* follows your lists. An unnamed thank-you explains when it needs the emote.
-- Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
-- *Move* has a shorter bar and a *Done* button. The arrows beside *Left / right* and *Up / down* start from the number you typed. Presets match their labels.
-- Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
-- **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
-- *Fight* lets you pick cards *Not learned yet*, ahead. *Fight* and *Myself* have their own switches. Disabled modules appear in grey with *Reload now* and *Cancel change*.
-- Search, *Simple view* and *Snooze* are in the title bar. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
-- Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
+- **Use buff tags in my lines** under *Words* keeps a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` It turns on `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
+- **Every page from level one.** Set a key before learning a buff, and pick cards *Not learned yet*, ahead. Hunters have *Pets* under *Myself*, other classes *My companion*.
+- *Fight* and *Myself* have their own switches. Disabled modules appear in grey with *Reload now* and *Cancel change*. Search, *Simple view* and *Snooze* are in the title bar.
+- Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* count the services you can offer with your current settings.
+- Setup asks before taking a used key and restores it when you clear the binding.
 
 ### Fixes
-- Fight keys follow the macro across pages and forms. Disabled keys leave buffs alone. Reminders clear on death. Mend Pet follows your pet in and out of reach. Wards drop old hits. Interrupts tell casts apart. Battleground rules apply on arrival.
-- The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet.
-- Group buffs skip the dead. A revived player can earn a new buff back. Sharing respects request-only Unending Breath. Mass resurrection returns after a second wipe.
-- Requests respect realms and surnames. Remembered players follow your filters. A favour no longer hides a request. Trades recheck who asked and who to skip. Full trades leave requests open.
-- Delayed thanks stop at loading screens. An unseen giver can still get a thank-you if their name arrives late. Clearing your target resumes waiting thanks. One press covers all unseen buffs.
-- Interruptions keep the reminders you added. Spell links leave items with the same number alone. *Save mana below* follows profile changes. The consumables button tracks moved trinkets and repeated casts. Tooltips update counts and expiry.
-- A rejected *Ask for my missing buffs now* stays closed after combat or an arena. Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
+- **In a fight:** keys follow the macro across pages and forms. Reminders clear on death. Mend Pet follows your pet in and out of reach. Interrupts tell casts apart.
+- **Buffs:** group buffs skip the dead, and a revived player can earn a new buff back. Requests, trades and thanks stay with the right person.
+- **Profiles** wait for setup, moves, colours and slider drags. Imports keep your speech and whisper choices.
+- Every fix is listed below.
 
 ### Every fix: buffing back and offers
 - Somebody you buffed, who then died and came back, is offered a buff again when they buff you. The one you gave before a death you saw no longer counts.
@@ -97,6 +91,9 @@
 - Open tooltips follow the group's count, the reason and the time left.
 
 ### Every fix: options, setup and profiles
+- *Move* has a shorter bar and a *Done* button.
+- Rogues, hunters and shamans have the refresh and right-click delays on *My own buffs*.
+- *Friends and guildmates* follows your lists. A thank-you with no name to use says when it needs the emote.
 - *Below my character* and *Above the action bars* had each other's names. Nothing you placed has moved.
 - *The prompt's key* asks before it takes a key the game uses. Change or clear it before you log out or reload, and the key does again what it did.
 - The arrows beside *Left / right* and *Up / down* start from the number you typed.

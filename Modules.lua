@@ -164,7 +164,7 @@ local COMBAT_KEYS = {
 	CureScan = true, CureScanned = true, CureFor = true, CureSelf = true,
 	CuresRemembered = true, CureRemembers = true, CureLines = true, ForgetCureRead = true,
 	CureSuspend = true,
-	BreakFree = true, MendPet = true, CureFight = true, CureNeed = true,
+	BreakFree = true, MendPet = true, CureFight = true, CureNeed = true, OwnTile = true,
 	CombatLayout = true, ReactiveWards = true,
 	CombatActions = true, Moments = true, Sense = true, MomentCard = true,
 	Looks = true, LOCALE = true, ReagentCount = true, ReagentName = true, defaults = true,
@@ -195,7 +195,7 @@ local COMBAT_KEYS = {
 	BUFFS = true,
 }
 local COMBAT_WRITES = {
-	BreakFree = true, MendPet = true, CureFight = true, CureNeed = true,
+	BreakFree = true, MendPet = true, CureFight = true, CureNeed = true, OwnTile = true,
 	FightKey = true, FightKeyLines = true,
 	CombatLayout = true, ReactiveWards = true,
 	CombatActions = true, Moments = true, Sense = true, MomentCard = true,

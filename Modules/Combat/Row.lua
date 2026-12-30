@@ -405,7 +405,8 @@ function Row.Place(slots)
 		Card.Dress(slot, row.frame, size, row.words and (side or "under") or nil)
 	end
 	Row.placed = { x = x, y = y, w = w, h = h, n = n, size = size, lines = #Row.Lines(n), upright = side ~= nil,
-		place = row.place, frame = row.frame, onto = onto, clear = clear }
+		place = row.place, frame = row.frame, onto = onto, clear = clear,
+		spots = spots, cell = cell }
 	-- Said once each time it is put aside, for the check-up.
 	if onto ~= Row.said then
 		Row.said = onto

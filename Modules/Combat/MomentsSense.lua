@@ -179,6 +179,9 @@ local function PaintCall(inner, kind, rawA, held, count)
 			end
 		end
 		inner:SetAlpha(acc)
+	elseif kind == "own" then
+		-- Always lit: while the buff is up the game covers it (OwnTile.lua).
+		inner:SetAlpha(1)
 	end
 end
 
@@ -739,7 +742,9 @@ Sense.HELD_SECONDS = 30
 --          instance and end time kept as slot.own. In the fight it is gone when
 --          the pull's read was plainly empty, when a player UNIT_AURA's removed
 --          list (never a secret one) names the kept instance, or when the clock
---          reaches the end time. With no record it is blind.
+--          reaches the end time. Otherwise the game shows it, where it will (OwnTile.lua:
+--          the lit card under a tile of the game's own, which goes with the buff); where
+--          it will not, the record alone answers, and with no record it is blind.
 --   recast your own cast of a rank, or one the game will not name just after a
 --          press (Moments.lua, Answers), starts
 --          the clock again and clears "gone" (Sense.OwnRecast). The game says what
@@ -801,11 +806,8 @@ local function ReadOwn(ids, first, found, mine)
 	return "gone"
 end
 
--- Armed out of a fight: the ids the row watches (every rank of its family), the
--- route, and each rank's secrecy level for /manners debug.
-function Sense.OwnArm(slot, now)
-	local ids = slot.row.watch or slot.row.ranks or {}
-	slot.ownIds = ids
+-- The game's word on how secret each rank's aura is, and whether none ever is.
+function Sense.OwnLevels(ids)
 	local secrets = _G.C_Secrets
 	local ask = type(secrets) == "table" and secrets.GetSpellAuraSecrecy or nil
 	local enum = _G.Enum
@@ -817,7 +819,16 @@ function Sense.OwnArm(slot, now)
 		levels[i] = level == nil and "?" or level
 		if Withholds() and (never == nil or level ~= never) then plainAll = false end
 	end
-	slot.ownSecrecy = levels
+	return levels, plainAll
+end
+
+-- Armed out of a fight: the ids the row watches (every rank of its family), the
+-- route, and each rank's secrecy level for /manners debug.
+function Sense.OwnArm(slot, now)
+	local ids = slot.row.watch or slot.row.ranks or {}
+	slot.ownIds = ids
+	local plainAll
+	slot.ownSecrecy, plainAll = Sense.OwnLevels(ids)
 	slot.ownRoute = plainAll and "plain" or "watch"
 	if not slot.own or slot.ownRow ~= slot.row then slot.own = {} end
 	slot.ownRow = slot.row
@@ -952,6 +963,11 @@ function Sense.owngone(slot, now)
 	end
 	if own.gone then return "yes" end
 	if own.endsAt and now >= own.endsAt then return "yes" end
+	-- What the record knows of no removal is the game's to show.
+	if slot.tiled then
+		slot.game = { "own" }
+		return "game", "your own buff"
+	end
 	if own.instance or own.endsAt then return "no", "your own buff is up (by its record)" end
 	return "blind", "no record of your own buff"
 end
@@ -995,6 +1011,8 @@ function Sense.OwnWords(slot)
 	else
 		route = "blind"
 	end
+	local shown = ns.OwnTile.Words(slot)
+	if shown then route = route .. "; " .. shown end
 	local levels = {}
 	for i, id in ipairs(slot.ownIds or {}) do
 		levels[#levels + 1] = id .. "=" .. tostring(slot.ownSecrecy and slot.ownSecrecy[i] or "?")

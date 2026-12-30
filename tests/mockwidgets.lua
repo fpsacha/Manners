@@ -549,7 +549,10 @@ end
 
 local function redrawAuraBox(box)
 	local drawn = {}
-	for i, debuff in ipairs(hiddenFor(box._unit) or {}) do drawn[i] = debuff end
+	-- Mock.hiddenBuffs[unit]: the helpful auras the game sees there, { spellId = id }.
+	local seen = hiddenFor(box._unit)
+	if box._filter == "HELPFUL" then seen = Mock.hiddenBuffs and Mock.hiddenBuffs[box._unit] end
+	for i, debuff in ipairs(seen or {}) do drawn[i] = debuff end
 	box._drawn = drawn
 end
 
@@ -579,6 +582,14 @@ function Mock.auraEvent(unit)
 end
 
 local function slotAura(box, slot)
+	-- By the aura's own spell, which the game allows of a helpful aura on yourself.
+	if box._filter == "HELPFUL" then
+		local ids = slot.filters and slot.filters.includeSpellIDs
+		for _, buff in ipairs(box._drawn or {}) do
+			if not ids or ids[buff.spellId] then return buff end
+		end
+		return nil
+	end
 	-- "HARMFUL": every harmful aura; "|RAID": the ones the client counts as yours to remove.
 	if box._filter ~= "HARMFUL" and box._filter ~= "HARMFUL|RAID" then return nil end
 	local counted = box._filter == "HARMFUL|RAID"
@@ -631,6 +642,7 @@ local function makeAuraContainer(frame)
 		local slot = { key = key, frame = slotFrame, filters = options and options.candidateFilters }
 		self._slot = slot
 		if options and type(options.initializeFrame) == "function" then options.initializeFrame(slotFrame) end
+		if filter == "HELPFUL" then redrawAuraBox(self) end
 		for _, method in ipairs({ "IsShown", "IsVisible", "GetAlpha" }) do
 			local real = slotFrame[method]
 			slotFrame[method] = function(child, ...)
@@ -1397,7 +1409,7 @@ local function install()
 	driverTimer = 0
 	Mock.secureCode, Mock.snippetRuns, Mock.affectingCombat = nil, 0, nil
 	Mock.screenWidth = 1365
-	Mock.auraContainer, Mock.auraBoxes, Mock.hiddenDebuffs, Mock.hiddenFor = nil, nil, nil, nil
+	Mock.auraContainer, Mock.auraBoxes, Mock.hiddenDebuffs, Mock.hiddenFor, Mock.hiddenBuffs = nil, nil, nil, nil, nil
 	if installedMenu and rawget(_G, "MenuUtil") == installedMenu then MenuUtil = nil end
 	installedMenu = nil
 	for _, root in ipairs({ UIParent, GameTooltip }) do

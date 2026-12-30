@@ -95,9 +95,10 @@ local function Dress(frame, box)
 	ring:SetVertexColor(1, 0.82, 0.2)
 end
 
--- One container for `unit` under `parent`, with its slot. Throws where the
--- client refuses; the callers protect it (setup only).
-local function MakeBox(parent, unit)
+-- One container for `unit` under `parent`, with one slot for the auras that pass `filter`
+-- and `candidates`, its frame dressed by dress(frame, box) as it is made. Throws where the
+-- client refuses; the callers protect it (setup only). OwnTile.lua makes its own with it.
+local function MakeBox(parent, unit, filter, candidates, dress)
 	local box = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
 	if type(box) ~= "table" or type(box.SetUnit) ~= "function" or type(box.AddAuraSlot) ~= "function"
 		or type(box.SetAuraSlotCandidateFilters) ~= "function" then
@@ -105,9 +106,14 @@ local function MakeBox(parent, unit)
 	end
 	box:SetAllPoints(parent)
 	box:SetUnit(unit)
-	box:AddAuraSlot(SLOT, FILTER, { initializeFrame = function(frame) Dress(frame, box) end,
-		candidateFilters = { includeDispelTypes = {} } })
+	box:AddAuraSlot(SLOT, filter, { initializeFrame = function(frame) dress(frame, box) end,
+		candidateFilters = candidates })
 	return box
+end
+CureNeed.MakeBox = MakeBox
+
+local function NeedBox(parent, unit)
+	return MakeBox(parent, unit, FILTER, { includeDispelTypes = {} }, Dress)
 end
 
 -- Whether the game's aura display can stand in for the reads: asked once.
@@ -119,7 +125,7 @@ local function Probe()
 	end
 	local holder = CreateFrame("Frame", nil, UIParent)
 	holder:Hide()
-	local ok, err = pcall(MakeBox, holder, "player")
+	local ok, err = pcall(NeedBox, holder, "player")
 	probed = ok == true
 	if not ok then refused = tostring(err) end
 	return probed
@@ -144,7 +150,7 @@ function CureNeed.Attach(index, button)
 			wrap:SetAllPoints(holder)
 			wrap:Hide()
 			need.wraps[unit] = wrap
-			need.boxes[unit] = MakeBox(wrap, unit)
+			need.boxes[unit] = NeedBox(wrap, unit)
 		end
 	end)
 	if not ok then

@@ -119,6 +119,9 @@ local function ByNeed(slot)
 	return L["combat need detected"]
 end
 
+-- What is said of a card for your own buff while only the game knows whether it is on.
+Card.CALM = L["Lights up when this buff of yours drops in a fight. While the buff is on, its icon stands dim in its place."]
+
 -- The whole sentence, for the tooltip.
 function Card.Reason(slot)
 	local category = slot.row.category
@@ -252,8 +255,9 @@ function Card.IconSide(key, size)
 	return math.min(size, math.floor((size + 20) * sq.icon / sq.box))
 end
 
--- The picture drawn on a square `side` points wide, in this frame. Out of a fight only.
-function Card.Picture(art, key, side)
+-- The picture drawn on a square `side` points wide, in this frame; `room`, the widest its
+-- painting may be (a frame of light spills a little past that). Out of a fight only.
+function Card.Picture(art, key, side, room)
 	local sq = SQUARE[key]
 	local icon, shot = art.icon, art.shot
 	local size = Card.IconSide(key, side - 2 * Card.EDGE)
@@ -271,7 +275,10 @@ function Card.Picture(art, key, side)
 		shot:SetBlendMode(sq.light and "ADD" or "BLEND")
 		shot:ClearAllPoints()
 		shot:SetPoint("CENTER", art.owner, "CENTER", 0, 0)
-		shot:SetSize(whole, whole)
+		local drawn = math.min(whole, room or whole)
+		local cut = (1 - drawn / whole) / 2
+		shot:SetTexCoord(cut, 1 - cut, cut, 1 - cut)
+		shot:SetSize(drawn, drawn)
 	end
 end
 
@@ -347,13 +354,17 @@ end
 -- card's (what is still too long the client cuts), on its side of the card.
 local function PlaceWord(slot, size, side)
 	local word = slot.word
-	slot.worded = side ~= nil
+	slot.worded, slot.wordWide = side ~= nil, 0
 	word:SetShown(side ~= nil)
 	if not side then return end
 	local p = ns.db and ns.db.profile and ns.db.profile.prompt
 	local path, high, room = p and LSM:Fetch("font", p.font) or STANDARD_TEXT_FONT, Card.WordHeight(size), Card.WordRoom(size)
 	word:ClearAllPoints()
-	if side == "under" then
+	if slot.tiled then
+		-- On the card, where the game's tile covers it with the rest.
+		side, room = "under", size + 4
+		word:SetPoint("BOTTOM", slot.inner, "BOTTOM", 0, Card.EDGE)
+	elseif side == "under" then
 		word:SetPoint("TOP", slot.inner, "BOTTOM", 0, -Card.WORD_GAP)
 	elseif side == "left" then
 		word:SetPoint("RIGHT", slot.inner, "LEFT", -Card.WORD_GAP, 0)
@@ -370,6 +381,7 @@ local function PlaceWord(slot, size, side)
 			word:SetText(text)
 			widest = math.max(widest, Measure(word))
 		end
+		slot.wordWide = math.min(widest, room)
 		if widest <= room or high <= least then break end
 		high = high - 1
 	end
@@ -383,13 +395,16 @@ end
 function Card.Dress(slot, key, size, side)
 	if InCombatLockdown() then return end
 	local p = ns.db and ns.db.profile and ns.db.profile.prompt
-	local sig = table.concat({ key, size, tostring(side), tostring(p and p.font), slot.row.key }, ":")
+	local sig = table.concat({ key, size, tostring(side), tostring(p and p.font), slot.row.key, tostring(slot.tiled) }, ":")
 	if sig == slot.dressed then return end
 	slot.dressed = sig
-	Card.Picture(slot.card, key, size + 2 * Card.EDGE)
+	-- As far as a card reaches before the next one, which is what a calm tile may cover.
+	local whole = SQUARE[key] and size + 20 or size + 2 * Card.EDGE
+	Card.Picture(slot.card, key, size + 2 * Card.EDGE, slot.tiled and whole or nil)
 	local icon = Card.IconSide(key, size)
 	slot.peek:SetSize(icon, icon)
 	PlaceWord(slot, size, side)
+	if not ns.OwnTile.Fit(slot, key, size + 2 * Card.EDGE, whole, slot.wordWide, Card.WordHeight(size)) then slot.dressed = nil end
 	Card.Rest(slot)
 end
 

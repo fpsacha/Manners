@@ -22,6 +22,9 @@
 --            only the game can judge. A click there casts whether or not it is lit, so
 --            nothing is ever cast that was not shown.
 --   mark     on face above inner, Lua's own: the ring round a card just lit.
+--   tile     your own buff's card on a client that hides your auras: over all of it, the
+--            game's own tile while the buff is up (OwnTile.lua). Such a card is lit all
+--            fight long, the one thing that may be seen in a fight without a need.
 --   cover    an unprotected, mouse-enabled frame over the button. While the
 --            button is dark it swallows the click, so a click casts only while
 --            the button is lit. A frame that is not protected can be shown and
@@ -482,10 +485,13 @@ end
 local function Appear(slot)
 	if slot.fadeTo == 1 then return end
 	Card.Rest(slot)
+	-- Half faded, the game's tile would let the lit card under it through.
+	if slot.tiled then return Still(slot, 1) end
 	FadeTo(slot, 1, FADE_IN)
 end
 
 local function Vanish(slot)
+	if slot.tiled then return Still(slot, 0) end
 	if slot.fadeTo ~= 0 then FadeTo(slot, 0, FADE_OUT) end
 end
 
@@ -813,7 +819,7 @@ local function OnEnter(slot, self)
 		tip:AddLine(tostring(slot.name), 1, 1, 1)
 	end
 	-- The card's own reason, in the player's language (Why is the log's English).
-	tip:AddLine(Card.Reason(slot), 0.75, 0.75, 0.75, true)
+	tip:AddLine(slot.tiled and slot.state == "game" and Card.CALM or Card.Reason(slot), 0.75, 0.75, 0.75, true)
 	tip:AddLine(L["Click the card to cast it."], 0.75, 0.75, 0.75, true)
 	local key = slot.row.key
 	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
@@ -1274,7 +1280,10 @@ function Moments:Refresh(keepLit)
 					for _, id in ipairs(entry.row.ranks or {}) do byId[id] = byId[id] or slot end
 					byId[entry.id] = slot
 				end
-				if entry.row.own or entry.row.watch then Sense.OwnArm(slot, now) end
+				if entry.row.own or entry.row.watch then
+					Sense.OwnArm(slot, now)
+					ns.OwnTile.Attach(slot)
+				end
 				if entry.row.watch and not InCombatLockdown() then slot.watchName = ns.SpellNameFor(entry.row.watch[1]) end
 				ReadKey(slot)
 				SetMouse(slot)
@@ -1457,6 +1466,7 @@ function Moments.Preview(move)
 		Disarm(slot)
 		slot.leaving = false
 		slot.cover:Show()
+		ns.OwnTile.Show(slot, false)
 	end
 	Place()
 	Moments.Pose({}, true)
@@ -1470,7 +1480,7 @@ function Moments.ToggleMove()
 		PromptMove.Finish()
 		return false
 	end
-	return PromptMove.Begin()
+	return PromptMove.Begin(nil, Moments.Move.FOCUS)
 end
 
 -- The sound a card plays, once, so the switch is heard as it is set.
@@ -1655,7 +1665,7 @@ function Moments:Release()
 				-- A fight ending mid-fall: the button stays up until a read says you landed.
 				keepLit = true
 			else
-				if slot.armed and slot.state ~= "dark" then left[#left + 1] = slot end
+				if slot.armed and slot.state ~= "dark" and not slot.tiled then left[#left + 1] = slot end
 				if slot.state ~= "dark" then Apply(slot, "dark") end
 			end
 		end

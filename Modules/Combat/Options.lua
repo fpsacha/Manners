@@ -137,6 +137,7 @@ local function ActionDescription(row)
 		return L["Lights up while your own Aspect of the Pack is on in a fight. One click puts your fighting aspect on instead."]
 	end
 	if category == "self_buff" then
+		if ns.OwnTile.Would(row) then return ns.MomentCard.CALM end
 		return L["Lights up when this buff of yours drops in a fight. Stays dark when Manners cannot tell."]
 	end
 	-- The racials (MomentsData.lua, `says`); Gift of the Naaru is a self-heal below.

@@ -6,6 +6,8 @@
 -- Grid (dim, bright, off), the Snap switch, Undo and Redo, ? for the keys, Hide (H),
 -- Close (Close without saving once something moved) and Save and close; under it one
 -- chip for every frame that moves, a frame that is off saying why; under that the keys.
+-- Where one thing alone is moved (HOST.focus) the bar is short: a title, its size, Put back
+-- and Done; H shows the rest.
 -- A right-click on a frame opens its place panel: X and Y typed, the frame's own
 -- choices (where the prompt sits and its scale; which side of the buff prompt another
 -- frame moves with) and Centre across the screen. Escape asks "Keep the new places?"
@@ -34,6 +36,8 @@ local DARK = { 0.13, 0.10, 0.06 }
 local bar, panel, ask
 -- The keys and what is not turned on are a click away: most who come here move one thing.
 local mini, help, others = false, false, false
+-- One thing alone is moved (the host's `focus`): its own short bar, until H asks for all of it.
+local wide = false
 local toastToken = 0
 
 local function Host() return Mover.Host() end
@@ -143,6 +147,34 @@ local function Flat(parent, text, minWidth, onClick, primary)
 	b:SetText(text)
 	Paint(b)
 	return b
+end
+
+-- While a slider is given its value here, which is no change of the player's.
+local filling = false
+
+local function Slider(parent, onChange)
+	local s = CreateFrame("Slider", nil, parent)
+	s:EnableMouse(true)
+	s:SetOrientation("HORIZONTAL")
+	s:SetHeight(20)
+	s:SetObeyStepOnDrag(true)
+	local track = Solid(s, "BACKGROUND", RULE, 1)
+	track:SetPoint("LEFT", s, "LEFT", 0, 0)
+	track:SetPoint("RIGHT", s, "RIGHT", 0, 0)
+	track:SetHeight(4)
+	local thumb = Solid(s, "OVERLAY", GOLD, 1)
+	thumb:SetSize(10, 18)
+	s:SetThumbTexture(thumb)
+	-- Gold as far as it is set.
+	local done = Solid(s, "BORDER", GOLD, 1)
+	done:SetPoint("LEFT", s, "LEFT", 0, 0)
+	done:SetPoint("RIGHT", thumb, "LEFT", 0, 0)
+	done:SetHeight(4)
+	s:SetScript("OnValueChanged", function(self, value)
+		if filling then return end
+		ns.Guard(GUARD, onChange, value)
+	end)
+	return s
 end
 
 -- Says something at the foot of the screen for a few seconds ("" clears it).
@@ -333,6 +365,25 @@ function Mover.Bar(onlyMade)
 	bar.extras = {}
 	-- The bar when only the title and the two ways out are left (H).
 	bar.show = Flat(bar, L["Show the tools"], 110, function() Mover.Mini(false) end)
+	-- The short bar of a move of one thing (PaintFocus): its size, and back where it was.
+	bar.sizeLabel, bar.sizeValue = Text(bar, "GameFontHighlight", INK, "LEFT"), Text(bar, "GameFontHighlight", INK, "LEFT")
+	bar.sizeLabel:SetText(L["Size"])
+	bar.size = Slider(bar, function(value)
+		local focus = Host() and Host().focus
+		if not focus then return end
+		Mover.Checkpoint(true)
+		focus.sizeSet(Round(value))
+		Mover.PaintBar()
+	end)
+	bar.size:SetValueStep(1)
+	bar.size:SetWidth(120)
+	bar.back = Flat(bar, L["Put back"], 96, function()
+		local focus = Host() and Host().focus
+		if not focus then return end
+		Mover.Checkpoint()
+		focus.back()
+		Mover.PaintBar()
+	end)
 	bar:Hide()
 	return bar
 end
@@ -446,6 +497,40 @@ function Mover.SetNow(frame, at)
 	end
 end
 
+-- The bar when one thing alone is being moved (Move on screen, for the row of fight
+-- cards): what to do, its size, back where it was, and Done. H shows every tool.
+local function PaintFocus(focus)
+	for _, b in ipairs({ bar.grid, bar.snap, bar.undo, bar.redo, bar.help, bar.hide, bar.legend, bar.discard, bar.show }) do b:Hide() end
+	for _, p in ipairs(bar.pills) do p:Hide() end
+	for _, b in pairs(bar.extras) do b:Hide() end
+	bar.coords:SetText("")
+	bar.title:SetText(focus.title)
+	bar.title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+	local x = 30
+	local function Next(region, gap, width)
+		region:ClearAllPoints()
+		region:SetPoint("LEFT", bar, "LEFT", x, 0)
+		region:Show()
+		x = x + math.ceil(width or region:GetStringWidth() or 0) + gap
+	end
+	Next(bar.title, 44)
+	Next(bar.sizeLabel, 14)
+	filling = true
+	bar.size:SetMinMaxValues(focus.sizeMin, focus.sizeMax)
+	bar.size:SetValue(focus.sizeGet())
+	filling = false
+	Next(bar.size, 14, 120)
+	bar.sizeValue:SetText(tostring(Round(focus.sizeGet())))
+	Next(bar.sizeValue, 30)
+	Next(bar.back, 10, bar.back:GetWidth())
+	bar.back:SetOff(not focus.moved())
+	x = x + bar.done:GetWidth() + 14
+	bar.done:Show()
+	bar:SetSize(x, 58)
+	bar.done:ClearAllPoints()
+	bar.done:SetPoint("RIGHT", bar, "RIGHT", -14, 0)
+end
+
 -- Everything the bar shows, painted again from what is true now.
 function Mover.PaintBar()
 	if not bar then return end
@@ -469,6 +554,14 @@ function Mover.PaintBar()
 	bar.done:SetText(L["Done"])
 	bar.done:SetOff(false)
 	bar.help:SetPicked(help)
+	for _, b in ipairs({ bar.sizeLabel, bar.sizeValue, bar.size, bar.back }) do b:Hide() end
+	local focus = host and host.focus
+	if focus and not wide then return PaintFocus(focus) end
+	bar.done:ClearAllPoints()
+	bar.done:SetPoint("TOPRIGHT", bar, "TOPRIGHT", -12, -10)
+	bar.title:SetTextColor(INK[1], INK[2], INK[3])
+	bar.title:ClearAllPoints()
+	bar.title:SetPoint("TOPLEFT", bar, "TOPLEFT", 30, -10)
 	-- From the first setup: the one thing to do, and the way back.
 	if ns.FirstSetup and ns.FirstSetup.dragging then
 		bar:SetSize(math.min(620, UIParent:GetWidth() - 30), 60)
@@ -485,8 +578,6 @@ function Mover.PaintBar()
 	bar.coords:SetWidth(mini and 240 or 330)
 	if mini then
 		bar:SetSize(math.min(760, UIParent:GetWidth() - 30), 56)
-		bar.title:ClearAllPoints()
-		bar.title:SetPoint("TOPLEFT", bar, "TOPLEFT", 30, -10)
 		for _, b in ipairs({ bar.grid, bar.snap, bar.undo, bar.redo, bar.help, bar.hide, bar.legend }) do b:Hide() end
 		for _, p in ipairs(bar.pills) do p:Hide() end
 		for _, b in pairs(bar.extras) do b:Hide() end
@@ -554,7 +645,7 @@ end
 
 -- The move opened or closed: the question put away, the whole bar back, nothing said.
 function Mover.Quiet()
-	mini = false
+	mini, wide = false, false
 	if ask then ask:Hide() end
 	toastToken = toastToken + 1
 	if bar then
@@ -564,12 +655,20 @@ function Mover.Quiet()
 end
 
 function Mover.Mini(on)
+	-- Of a move of one thing, the short bar is what is left.
+	if Host() and Host().focus then
+		wide = on ~= true
+		return Mover.PaintBar()
+	end
 	mini = on == true
 	if not mini and bar then bar.show:Hide() end
 	Mover.PaintBar()
 end
 function Mover.IsMini() return mini end
-function Mover.ToggleBar() Mover.Mini(not mini) end
+function Mover.ToggleBar()
+	if Host() and Host().focus then return Mover.Mini(wide) end
+	Mover.Mini(not mini)
+end
 
 ---------------------------------------------------------------------------
 -- Keep the new places?
@@ -643,8 +742,6 @@ local LET_GO = {
 function Mover.AttachedText(side) return ATTACHED[side] or "" end
 function Mover.LetGoText(side) return LET_GO[side] or "" end
 
-local filling = false
-
 local function Box(parent, label)
 	local text = Text(parent, "GameFontHighlightSmall", HINT, "LEFT")
 	text:SetText(label)
@@ -658,26 +755,6 @@ local function Box(parent, label)
 		ns.Guard(GUARD, Mover.ApplyPanel)
 	end)
 	return text, box
-end
-
-local function Slider(parent, onChange)
-	local s = CreateFrame("Slider", nil, parent)
-	s:EnableMouse(true)
-	s:SetOrientation("HORIZONTAL")
-	s:SetHeight(20)
-	s:SetObeyStepOnDrag(true)
-	local track = Solid(s, "BACKGROUND", RULE, 1)
-	track:SetPoint("LEFT", s, "LEFT", 0, 0)
-	track:SetPoint("RIGHT", s, "RIGHT", 0, 0)
-	track:SetHeight(4)
-	local thumb = Solid(s, "OVERLAY", GOLD, 1)
-	thumb:SetSize(10, 18)
-	s:SetThumbTexture(thumb)
-	s:SetScript("OnValueChanged", function(self, value)
-		if filling then return end
-		ns.Guard(GUARD, onChange, value)
-	end)
-	return s
 end
 
 local function MakePanel()
