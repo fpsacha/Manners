@@ -216,6 +216,7 @@ end
 
 -- In a fight (Moments.lua says so at the pull, before the lockdown answers).
 function Sense.fight()
+	if plain(UnitIsDeadOrGhost("player")) == true then return "no", "you are dead" end
 	if Sense.fighting or InCombatLockdown() then return "yes" end
 	return "no", "not in a fight"
 end
@@ -396,6 +397,7 @@ function Sense.friendly()
 		return "no", "your target is not friendly"
 	end
 	if plain(UnitIsDeadOrGhost("target")) == true then return "no", "your target is dead" end
+	if plain(UnitIsConnected("target")) == false then return "no", "your target is offline" end
 	return "yes"
 end
 
@@ -440,18 +442,31 @@ end
 -- How many targets you have had: Moments.lua counts each PLAYER_TARGET_CHANGED.
 Sense.targets = 0
 
+-- A cast may already have been replaced when the timer runs, even if we
+-- missed its stop and the next start. Keep only the details the client gives
+-- plainly. With all details hidden we still have the events and the kind.
+local function CurrentCast()
+	local rawName, _, _, rawStart, _, _, _, _, rawId = UnitCastingInfo("target")
+	local channel = type(rawName) == "nil"
+	if channel then
+		rawName, _, _, rawStart, _, _, _, rawId = UnitChannelInfo("target")
+	end
+	if type(rawName) == "nil" then return nil end
+	return channel, plain(rawStart), plain(rawId), plain(rawName)
+end
+
 -- UNIT_SPELLCAST_SUCCEEDED of one of your interrupts, in a fight, at a target
 -- that was casting: looked at again in a moment.
 function Sense.InterruptTried(now)
 	local key = Sense.TargetKey()
 	if not key then return end
 	-- Only at a cast under way: one begun after the press is no answer.
-	local casting = UnitCastingInfo("target")
-	if type(casting) == "nil" then casting = UnitChannelInfo("target") end
-	if type(casting) == "nil" then return end
+	local channel, start, id, name = CurrentCast()
+	if channel == nil then return end
 	-- The GUID too, where it is plain: two of a pack share a name, and a miss on
 	-- one must not be charged to another tabbed to meanwhile.
-	local try = { key = key, at = now, guid = plain(UnitGUID("target")) }
+	local try = { key = key, at = now, guid = plain(UnitGUID("target")),
+		channel = channel, start = start, id = id, name = name }
 	Sense.try = try
 	local timer = _G.C_Timer
 	if type(timer) ~= "table" or type(timer.After) ~= "function" then return end
@@ -473,9 +488,11 @@ function Sense.InterruptJudged(try)
 	if try.landed or Sense.TargetKey() ~= try.key then return end
 	local guid = plain(UnitGUID("target"))
 	if type(try.guid) == "string" and type(guid) == "string" and guid ~= try.guid then return end
-	local casting = UnitCastingInfo("target")
-	if type(casting) == "nil" then casting = UnitChannelInfo("target") end
-	if type(casting) == "nil" then return end
+	local channel, start, id, name = CurrentCast()
+	if channel ~= try.channel then return end
+	if start and try.start and start ~= try.start then return end
+	if id and try.id and id ~= try.id then return end
+	if name and try.name and name ~= try.name then return end
 	Sense.immune[try.key] = (Sense.immune[try.key] or 0) + 1
 	if Sense.immune[try.key] == Sense.IMMUNE_AFTER and type(ns.Trail) == "function" then
 		ns.Trail("moments", "interrupts do nothing to " .. try.key .. ": its interrupt card stays dark")

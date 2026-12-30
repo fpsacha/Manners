@@ -50,8 +50,8 @@ end
 local slots, header = {}, nil
 local fightOn, active, frame, settledOn = false, nil, nil, nil
 -- The ward the last hit asked for while your own cast or the global cooldown still
--- held a press back, when that hit was, and whether a look at it again is on its way.
-local due, dueAt, looking = nil, 0, false
+-- held a press back, when that hit was, and when to check it again.
+local due, dueAt, looking = nil, 0, nil
 -- How long such a hit is worth: about the longest cast, never a cooldown, and never a
 -- chain of casts one after another.
 local DUE_SECONDS = 6
@@ -155,6 +155,10 @@ local function WardAura()
 	return false
 end
 
+local function HideTip(button)
+	if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+end
+
 local function Show(row, on)
 	local slot = slots[row.key]
 	if not slot or not slot.button then return end
@@ -166,6 +170,7 @@ local function Show(row, on)
 		slot.glow:Show()
 	else
 		slot.glow:Hide()
+		HideTip(slot.button)
 	end
 end
 
@@ -181,6 +186,8 @@ local function Judge(key, at)
 	local row = ROWS[key]
 	local worth = DUE_SECONDS - (GetTime() - at)
 	if not fightOn or not Wards.Applies() or WardAura() then return Hush() end
+	-- A late timer may find the spell ready long after this hit expired.
+	if worth < 0 then due = nil return end
 	local ready, left = Usable(row)
 	if ready then
 		if active ~= key then Hush() end
@@ -193,10 +200,15 @@ local function Judge(key, at)
 	if type(left) ~= "number" or left > worth then return end
 	due, dueAt = key, at
 	local timer = _G.C_Timer
-	if looking or type(timer) ~= "table" or type(timer.After) ~= "function" then return end
-	looking = true
+	if type(timer) ~= "table" or type(timer.After) ~= "function" then return end
+	-- A shorter cast can replace the previous one. Keep the earliest check
+	-- and let a superseded callback go by without judging the new hit.
+	local wake = GetTime() + left + 0.05
+	if looking and looking <= wake then return end
+	looking = wake
 	timer.After(left + 0.05, function()
-		looking = false
+		if looking ~= wake then return end
+		looking = nil
 		if due then ns.Guard("reactive wards", Judge, due, dueAt) end
 	end)
 end
@@ -323,7 +335,7 @@ local function CreateSlot(row, relative)
 	slots[row.key] = slot
 	button:SetScript("PreClick", function(_, mouse) PreClick(row, mouse) end)
 	button:SetScript("OnEnter", function(self) OnEnter(slot, self) end)
-	button:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+	button:SetScript("OnLeave", HideTip)
 	button:Hide()
 	return slot
 end
@@ -348,13 +360,14 @@ local function EventFrame()
 				if WardAura() then Hush() end
 			elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
 				local id = plain(flag)
-				if active and type(id) == "number" and RANK[id] then Hush() end
+				if (active or due) and type(id) == "number" and RANK[id] then Hush() end
 			elseif event == "SPELLS_CHANGED" then
 				if not InCombatLockdown() then
 					Wards.Learn()
 					Wards:Refresh()
 				else
-					dirty = true
+					-- Refresh must read the book again before it re-arms.
+					dirty, settledOn = true, false
 				end
 			end
 		end)

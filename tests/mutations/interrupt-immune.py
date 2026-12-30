@@ -27,13 +27,13 @@ mutate("Modules/Combat/MomentsSense.lua",
        "interrupt-immune: a landed interrupt keeps the count",
        expect=LAND, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tif type(casting) == \"nil\" then return end\n\t-- The GUID too",
+       "\tif channel == nil then return end\n\t-- The GUID too",
        "\t-- The GUID too",
        "interrupt-immune: a press at no cast is tried",
        expect=IDLE, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tif type(casting) == \"nil\" then return end\n\tSense.immune[try.key]",
-       "\tSense.immune[try.key]",
+       "\tif channel ~= try.channel then return end",
+       "\tif channel ~= nil and channel ~= try.channel then return end",
        "interrupt-immune: a cast gone at the check still counts",
        expect=IDLE, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
