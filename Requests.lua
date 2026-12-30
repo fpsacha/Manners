@@ -801,6 +801,7 @@ do
 		if request.guid and guid then return request.guid == guid end
 		return RequestName(request, name, short, first)
 	end
+	ns.RequestMadeBy = Made
 
 	-- A chat message from `channel` -- SAY, WHISPER and so on -- in the shape
 	-- the client hands it over: the text, the sender, and the sender's GUID.

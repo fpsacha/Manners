@@ -266,7 +266,7 @@ local SERVICE_KEYS = {
 	MarkAttempted = true, PRIORITY = true, PlayerClass = true,
 	ReagentCount = true, ReagentName = true, SnoozeLeft = true,
 	SpellKnown = true, SpellNameFor = true, TargetName = true,
-	UnitFullName = true, standingRequests = true, WindowLayout = true,
+	UnitFullName = true, standingRequests = true, RequestMadeBy = true, WindowLayout = true,
 	IsPlayerName = true, SavingMana = true, UnitHasMana = true, Courtesy = true,
 	ContextDecision = true, ContextTarget = true, caps = true, HousingKind = true,
 	PvPFlag = true, PvPHoldsBack = true,

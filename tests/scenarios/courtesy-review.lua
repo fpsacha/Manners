@@ -519,6 +519,7 @@ do
 				name = "Anna Aim", short = "Anna Aim", guid = "Player-1-nameplate1",
 				expires = GetTime() + 60, keys = { [case.key] = true },
 			}
+			ns.standingRequests[#ns.standingRequests + 1] = request
 			local entry = {
 				name = "Anna Aim",
 				courtesy = { stage = "trade", request = request, key = case.key,

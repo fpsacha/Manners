@@ -995,16 +995,14 @@ end
 -- something to add before it pays for the call.
 Courtesy.Standing = Standing
 
--- Whether a request was made by the person behind this token: the GUID where
--- both sides have one, else the name or its first word, as Requests.lua's own
--- Made has it.
+-- Apply the same name rules as chat, including realms and surnames when
+-- either side's GUID is hidden.
 local function Matches(request, unit)
 	local guid = plain(UnitGUID(unit))
 	if request.guid and type(guid) == "string" then return request.guid == guid end
 	local full = ns.UnitFullName(unit)
 	if not full then return false end
-	local first = FirstName(full)
-	return SameName(request.short, ShortName(full)) or (first ~= nil and SameName(request.short, first))
+	return ns.RequestMadeBy(request, nil, full, ShortName(full), FirstName(full))
 end
 
 local function ChatAllowed(name, st)
@@ -1800,8 +1798,7 @@ local function TakeBack(trade)
 			for _, other in ipairs(list) do
 				if other == request or other == back then
 					stands = true
-				elseif other.guid and request.guid and other.guid == request.guid
-					or not (other.guid and request.guid) and SameName(other.short, request.short) then
+				elseif ns.RequestMadeBy(request, other.guid, other.name, other.short, FirstName(other.name)) then
 					newer = true
 				end
 			end
@@ -2008,9 +2005,6 @@ function Hand(request, key, item, name)
 			kinds[Both(MySet()) and "water" or each:match("^courtesy:(%a+)")] = true
 		end
 		first = one or item
-		-- Chat's request is answered as it always was; a target offered
-		-- unasked stays on offer after a trade with nothing in it.
-		if count == 0 and not (type(request) == "table" and request.targeted) then Serve(request, key) end
 	else
 		if Place(item) then
 			count, keys[key] = 1, true
@@ -2050,6 +2044,20 @@ function TradingWith(request)
 	return plain(UnitExists("NPC")) == true and Matches(request, "NPC")
 end
 
+-- A press can wait for the other player to open the window. A request
+-- replaced in chat in the meantime no longer owns that trade.
+local function StillWanted(press, now, db)
+	local request = press.request
+	if request.targeted then return db.sources.courtesyTarget == true end
+	if not (request.fight or request.expires > now) or not request.keys[press.key] then return false end
+	for _, other in ipairs(ns.standingRequests) do
+		if other == request then
+			return not Policy(press.key:match("^courtesy:(%a+)"), MySet(), State(request))
+		end
+	end
+	return false
+end
+
 -- TRADE_SHOW: a trade is open. With whoever a trade press was for, that
 -- press's item goes in. With somebody who asked and opened the trade
 -- themselves, which is what people asking a mage for water mostly do, what
@@ -2059,19 +2067,18 @@ function Courtesy.TradeOpened()
 	waiting.trade = nil
 	if not ModuleOn() then return end
 	if InCombatLockdown() or plain(UnitExists("NPC")) ~= true then return end
+	local now = GetTime()
+	local db = addon.db and addon.db.profile
+	if not (db and db.enabled) or ns.SnoozeLeft(now) or (db.prompt and db.prompt.locked == false) then return end
 	if press and GetTime() - press.at <= 20 and Matches(press.request, "NPC") then
-		Hand(press.request, press.key, press.item, press.name)
-		return
+		if StillWanted(press, now, db) then
+			Hand(press.request, press.key, press.item, press.name)
+			return
+		end
 	end
 	local set = MySet()
 	local list = ns.standingRequests
 	if not set then return end
-	local now = GetTime()
-	-- No press came first, so this rests on the last scan's offer, and with
-	-- Manners switched off, snoozed or its prompt unlocked no scan offers
-	-- anything: what an earlier one left standing is not gone by.
-	local db = addon.db and addon.db.profile
-	if not (db and db.enabled) or ns.SnoozeLeft(now) or (db.prompt and db.prompt.locked == false) then return end
 	-- Those who asked. Your target who opens a trade unasked gets nothing put in:
 	-- only a press of the prompt (above) fills for them.
 	local requests = {}
