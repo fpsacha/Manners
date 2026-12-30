@@ -245,8 +245,8 @@ mutate("Favours.lua",
        "third-favours: a held thank is lost when the caster has gone",
        expect=STILL + " (out of sight a moment later)", script=S)
 mutate("Favours.lua",
-       "\t\t\t\tif not ns.UnitFor(seen.name, seen.unit) then ThankLate(seen) end\n",
-       "",
+       "\t\tif seen.fromMessage and seen.unseen and not seen.unit and not seen.byName and not seen.thankedNobody then\n",
+       "\t\tif false then\n",
        "third-favours: a held thank is lost when their Manners names somebody out of sight",
        expect=STILL + " (named by their own Manners, out of sight)", script=S)
 mutate("Favours.lua",

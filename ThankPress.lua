@@ -328,16 +328,19 @@ local function Offer(queue, verdicts)
 		end
 	end
 	-- Favours.lua's own hold (stealth, an encounter, chat held back): kept,
-	-- not offered, as a press could send nothing. Asked of one, since every
-	-- reason but a battleground's team is the player's own.
+	-- not offered, as a press could send nothing. In a battleground the
+	-- roster can change between gifts, so check the team for each giver.
 	local thankNow = ns.ThankNow
-	if thankNow and thankNow.Held(pending[1].seen) then
+	local byTeam = #pending > 1 and ns.InBattleground()
+	if not byTeam and thankNow and thankNow.Held(pending[1].seen) then
 		Unshown()
 		return queue, verdicts
 	end
 	for _, item in ipairs(pending) do
 		local entry = Wrap(item)
-		if taken[entry.name] then
+		if byTeam and thankNow and thankNow.Held(item.seen) then
+			item.shownAt = nil
+		elseif taken[entry.name] then
 			if not OnPrompt(item) then item.shownAt = nil end
 		else
 			taken[entry.name] = true
