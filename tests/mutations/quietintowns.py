@@ -29,8 +29,8 @@ mutate("Queue.lua",
        expect="quietintowns: on, a target or focus is still offered in a city", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tif inTown then break end\n",
-       "",
+       "\tif not db.sources.owed or inTown or manaHoldsAsked then\n",
+       "\tif not db.sources.owed or manaHoldsAsked then\n",
        "quietintowns: a favour owed with no token is still offered",
        expect="quietintowns: on, a favour owed to somebody out of sight waits for a city to end", script=S)
 
