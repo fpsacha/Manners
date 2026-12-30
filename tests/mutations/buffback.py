@@ -13,7 +13,7 @@ mutate("Favours.lua",
        expect="buffback: Forever: a passer-by you buffed first buffs you back a minute later and is not owed", script=S)
 
 mutate("Favours.lua",
-       "\t\tif ns.GaveLately(seen.name, now, leadOf) then return true end\n",
+       "\t\tif ns.GaveLately(seen.name, now, leadOf, seen.guid) then return true end\n",
        "",
        "buffback: Manners' own note not asked",
        expect="buffback: Forever: Manners' own note of the cast answers when her auras cannot be read", script=S)
@@ -37,8 +37,8 @@ mutate("Favours.lua",
        expect="buffback: retail: somebody whose copy of yours is about to run out is owed", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tif length > 0 and at + length - leadOf(length) > now then return key end\n",
-       "\t\t\tif length > 0 and at + length > now then return key end\n",
+       "\t\t\tif (not died or at > died) and length > 0 and at + length - leadOf(length) > now then return key end\n",
+       "\t\t\tif (not died or at > died) and length > 0 and at + length > now then return key end\n",
        "buffback: Manners' note ignores the lead",
        expect="buffback: Forever: somebody whose copy of yours is about to run out is owed", script=S)
 

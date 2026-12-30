@@ -112,7 +112,7 @@ do
 	-- that reached them), which covers a reading the game hides for the buff's
 	-- single length (the shorter of its two). Kept apart from gaveAt so the
 	-- ledger's gift reading (GaveLately) does not change. diedAt: when a scan
-	-- last saw a GUID dead, which ends a cover noted before it. A cover a
+	-- last saw a GUID dead, which ends a cover or gift noted before it. A cover a
 	-- refusal spread (SpreadBounce, below) is { at, ends } instead of a time:
 	-- it ends sooner than the buff would, and still only a death after it ends it
 	-- before then.
@@ -179,15 +179,16 @@ do
 	-- first (Favours.lua), which the aura alone cannot say on WoW Forever. A
 	-- cast that returned their favour is no gift: a buff from them after it is
 	-- a new favour.
-	function ns.GaveLately(name, now, leadOf)
+	function ns.GaveLately(name, now, leadOf, guid)
 		local entry = name and giftAt[name]
 		if not entry then return nil end
 		local class = ns.caps and ns.caps.class
+		local died = guid and diedAt[guid]
 		for key, at in pairs(entry) do
 			local buff = ns.FindBuff(class, key)
 			local single, group = ns.BuffSeconds(buff)
 			local length = math.max(single or 0, group or 0)
-			if length > 0 and at + length - leadOf(length) > now then return key end
+			if (not died or at > died) and length > 0 and at + length - leadOf(length) > now then return key end
 		end
 		return nil
 	end
@@ -4822,7 +4823,15 @@ function ns.BuildQueue(watch)
 	-- members), and buffing you proved they were in range, so they are offered
 	-- for a short grace window and then let go.
 	-- With nobody owed there is nobody to walk, and nothing is built for it.
-	if db.sources.owed and next(owed) ~= nil then
+	if not db.sources.owed or inTown or manaHoldsAsked then
+		-- No unit to point at, so no exemption from a quiet place. Tell
+		-- the prompt and the press to let go, leaving the debt for later.
+		-- A live offer still stands, and a remembered request or passer-by
+		-- gets its own verdict below when only favours are switched off.
+		for full in pairs(owed) do
+			if not seen[full] and not passing[full] then rejected[full] = true end
+		end
+	elseif next(owed) ~= nil then
 		local grace = db.timing.graceSeconds or 45
 		-- One table for every favour below; only what differs between two
 		-- people is written inside the loop.
@@ -4851,11 +4860,6 @@ function ns.BuildQueue(watch)
 			tanksOutside = tanksOutside,
 		}
 		for full, entry in pairs(owed) do
-			-- Nobody in a city or an inn, when that is asked for: no token to
-			-- point at them, so no exemption either.
-			if inTown then break end
-			-- Nor while the mana floor holds favours back too: the debt waits.
-			if manaHoldsAsked then break end
 			-- A token nobody pointed at found them a moment ago (`near`, written
 			-- by the walk): as good a sign they are about as a fresh favour, so
 			-- the cursor leaving them for the prompt does not take an older one

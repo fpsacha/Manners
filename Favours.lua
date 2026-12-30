@@ -1295,7 +1295,7 @@ do
 		local now = GetTime()
 		local opts = { inGroup = seen.inGroup, now = now, refreshUnder = db.filters.refreshUnder }
 		local function leadOf(length) return (ns.LeadFor(opts, length)) end
-		if ns.GaveLately(seen.name, now, leadOf) then return true end
+		if ns.GaveLately(seen.name, now, leadOf, seen.guid) then return true end
 		local unit = ns.UnitFor(seen.name, seen.unit)
 		if not unit then return false end
 		local guid = plain(UnitGUID(unit))

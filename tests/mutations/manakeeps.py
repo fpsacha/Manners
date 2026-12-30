@@ -21,8 +21,8 @@ mutate("Queue.lua",
        expect="somebody in the party was offered below the floor", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tif manaHoldsAsked then break end\n",
-       "",
+       "\tif not db.sources.owed or inTown or manaHoldsAsked then\n",
+       "\tif not db.sources.owed or inTown then\n",
        "manakeeps: the tokenless favour offered below the floor",
        expect="a favour nobody can see was offered below the floor", script=S)
 
