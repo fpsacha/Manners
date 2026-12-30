@@ -314,6 +314,34 @@ do
 end
 Mock.reset()
 
+do
+	local scenario = "courtesy-review: a press to conjure cannot open a trade"
+	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
+	local w = world({ known = MAGE })
+	with(scenario, w.globals, function()
+		local ns = load(scenario)
+		if not ns then return end
+		ready(ns, scenario, { "courtesyRefresh" })
+		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		ns.Prompt:Refresh()
+		local shown = ns.Prompt:Showing()
+		if not (shown and shown.courtesy and shown.courtesy.stage == "conjure") then
+			fail(scenario, "no conjure was shown")
+			return
+		end
+		w.bags[8079] = 20
+		local ran = pressButton(ns)
+		if ran then fail(scenario, "the first press ran " .. flat(ran)) end
+		Mock.advance(1)
+		ns.Prompt:Refresh()
+		ran = pressButton(ns)
+		if not (ran and ran:find("/trade", 1, true)) then fail(scenario, "no trade on the next press: " .. flat(ran)) end
+		noErrors(scenario, ns)
+	end)
+	restoreUnits()
+end
+Mock.reset()
+
 -- ---------------------------------------------------------- courtesy-review 4
 -- A conjure pressed is not a conjure made. One that failed (pressed on the
 -- move, or without the mana) leaves the conjure on the prompt, not a trade of

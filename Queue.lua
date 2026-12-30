@@ -4077,7 +4077,7 @@ function ns.BuildQueue(watch)
 		-- A stray comes round with no pointing: target and focus are the
 		-- player's own picking, the nameplate's token is not.
 		if stray then pointed = (unit == "target" or unit == "focus") or nil end
-		local ok, person = IsBuffableUnit(unit, f, owner, stray)
+		local ok, person, dead = IsBuffableUnit(unit, f, owner, stray)
 		if not ok then
 			-- A player's pet outside the group arrives as an NPC the first
 			-- time: kept for the second round when it is controlled by a
@@ -4103,9 +4103,17 @@ function ns.BuildQueue(watch)
 			-- fallbacks, which cannot check any of this, nor be held on the
 			-- panel by the cursor. The name costs a call, so only when a debt
 			-- outstanding or a passer-by remembered could resurface, or the
-			-- caller is watching (see above).
-			if person and (watch or next(owed) or next(passing)) then
+			-- caller is watching, or a death overrides another token.
+			if person and (dead or watch or next(owed) or next(passing)) then
 				local bad = ns.UnitFullName(unit)
+				-- The target may have given no answer before the party slot
+				-- reported a death. Withdraw even a distant member kept only
+				-- to count towards a group buff, before the group is formed.
+				if dead and bad and not owner and (seen[bad] or opts.folding) then
+					for i = #queue, 1, -1 do
+						if queue[i].name == bad and not queue[i].pet then table.remove(queue, i) end
+					end
+				end
 				-- Not a pet's over a person this scan has offered: the name is
 				-- theirs first.
 				if bad and not (owner and seen[bad]) then rejected[bad] = true end
@@ -4519,20 +4527,29 @@ function ns.BuildQueue(watch)
 			opts.isTank, opts.class = nil, nil
 		end
 		local buff, has, remaining, seconds, lead, leadKind
-		-- Somebody owed who asked for a blessing by name: the favour goes back with that
-		-- one, under a request's rules, since a second would take the first off again.
-		-- Buffs that stack come one after the other, the favour's first.
-		if isOwed and not unasked and ns.EXCLUSIVE_BUFFS[caps.class] then
+		-- A named blessing comes first because another would replace it.
+		-- For buffs that stack, try the usual favour first. If nothing suits
+		-- them (e.g. My group), their explicit request still stands.
+		local blessingFirst = isOwed and not unasked and ns.EXCLUSIVE_BUFFS[caps.class]
+		if not blessingFirst then
+			buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(asked or candidates, opts, ReadAura)
+		end
+		if not buff and isOwed and not unasked then
 			local wished, byName = ns.AskedFor(unit, full, now, candidates, askOnly)
 			if wished and byName then
 				local relevant, tanks, mine, group = opts.relevantOnly, opts.tanksOnly, opts.meOnly, opts.groupHeld
+				local anyway, petOut = opts.offerAnyway, opts.notPetOut
 				opts.asked, opts.relevantOnly, opts.tanksOnly, opts.meOnly, opts.groupHeld = true, false, nil, nil, nil
-				buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(wished, opts, ReadAura)
+				opts.offerAnyway, opts.notPetOut = blessingFirst and anyway, nil
+				local pick, known, left, duration, early, kind = ns.PickBuffFor(wished, opts, ReadAura)
+				opts.offerAnyway, opts.notPetOut = anyway, petOut
 				opts.asked, opts.relevantOnly, opts.tanksOnly, opts.meOnly, opts.groupHeld = false, relevant, tanks, mine, group
+				-- A miss must preserve the original reading for LetGoCovered.
+				if pick then buff, has, remaining, seconds, lead, leadKind = pick, known, left, duration, early, kind end
 			end
 		end
-		if not buff then
-			buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(asked or candidates, opts, ReadAura)
+		if blessingFirst and not buff then
+			buff, has, remaining, seconds, lead, leadKind = ns.PickBuffFor(candidates, opts, ReadAura)
 		end
 		-- In another Manners user's share of the group for that buff (Share.lua):
 		-- theirs to offer, unless you picked this one out. What is offered is

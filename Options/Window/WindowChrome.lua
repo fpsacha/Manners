@@ -94,7 +94,8 @@ function UI.FlashHeader(key)
 	frame.flashWash:SetAlpha(1)
 	frame.flashWash:Show()
 	frame:SetScript("OnUpdate", function(self, elapsed) ns.Guard("options flash", FlashStep, self, elapsed) end)
-	if key == "snooze" and header.snooze:IsShown() then SnoozeClicked(header.snooze) end
+	-- On a gamepad the button changes the snooze immediately. Search only lights it.
+	if key == "snooze" and header.snooze:IsShown() and not ns.GamepadActive() then SnoozeClicked(header.snooze) end
 end
 
 function SnoozeClicked(button)

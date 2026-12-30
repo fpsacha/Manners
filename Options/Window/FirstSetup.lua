@@ -346,6 +346,16 @@ Step("key", {
 		page.item = ns.WindowUI.Item("general.bindKey")
 		if page.item then
 			local def = setmetatable({ name = L["Your key"] }, { __index = page.item.def })
+			-- Show a key chosen here. Walking through setup again leaves the look alone.
+			def.set = function(info, key)
+				local old = ns.Setup.Key()
+				page.item.def.set(info, key)
+				local p = Prof().prompt
+				if key and key ~= old and key == ns.Setup.Key() and p.keycap == "look" then
+					p.keycap = "show"
+					ns.Prompt:ApplyStyle()
+				end
+			end
 			local item = setmetatable({ def = def, ctx = { Window = window, Repaint = function() FS.Paint() end } }, { __index = page.item })
 			page.row = W.Build("keybinding", page.box, item)
 			page.row.divides = false
@@ -395,10 +405,6 @@ Step("key", {
 			end
 		end
 		page.box:SetHeight(y + 22 + 30 + 16)
-	end,
-	-- A key set here is shown on the button, whatever the look does by itself.
-	Leave = function()
-		if ns.Setup.Key() and Prof().prompt.keycap ~= "hide" then Prof().prompt.keycap = "show" ns.Prompt:ApplyStyle() end
 	end,
 	next = function() return ns.Setup.Key() and L["Next"] or L["I will click it"] end,
 })
@@ -650,7 +656,18 @@ local function CardName(list, key, other)
 end
 
 -- What it all came to, and a press to practise on. Nothing is cast.
-local practised
+local practised, fighting
+
+-- Only offer a key this window can take away from the real prompt. Mouse and
+-- controller bindings still appear in the summary above the practice button.
+local function PracticeKey(chord)
+	if fighting or InCombatLockdown() or not window.SetPropagateKeyboardInput then return end
+	for _, key in ipairs(ns.Setup.Keys()) do
+		local name = key:match("([^-]+)$") or "-"
+		if (not chord or key == chord) and not name:match("^BUTTON%d+$")
+			and not name:match("^MOUSEWHEEL") and not name:match("^PAD") then return key end
+	end
+end
 
 Step("ready", {
 	Build = function(page)
@@ -722,7 +739,8 @@ Step("ready", {
 		else
 			page.say:SetText(Alone() and L["Try it: this is your button."] or L["Try it: Anna has just buffed you."])
 			W.TextColour(page.say, GOLD)
-			page.hint:SetText(key and L["Press %s, or click the button."]:format(KeyName(key)) or L["Click the button."])
+			local offered = PracticeKey()
+			page.hint:SetText(offered and L["Press %s, or click the button."]:format(KeyName(offered)) or L["Click the button."])
 		end
 		W.BorderColour(page.try.edges, practised and GREEN or GOLD)
 	end,
@@ -801,12 +819,6 @@ function FS.Drag()
 	end
 end
 
-function FS.Dragged()
-	if not FS.dragging then return end
-	FS.dragging = nil
-	FS.Open()
-end
-
 local function Build()
 	window = CreateFrame("Frame", "MannersFirstSetup", UIParent)
 	window:SetSize(WIDE, HIGH)
@@ -860,14 +872,29 @@ local function Build()
 	window.close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -12)
 	window.close:SetFrameLevel(window:GetFrameLevel() + 14)
 
-	-- The practice press by its key: read only on the last step, and every key goes on to
-	-- the game as well.
-	window:SetScript("OnKeyDown", function(_, key)
-		local bound = ns.Setup.Key()
-		if bound and key == bound:gsub("^.*%-", "") then ns.Guard("first setup", FS.Practise) end
+	-- Take only the exact binding, including repeat presses. Set propagation last
+	-- because showing the tick repaints the page and enables its keyboard again.
+	window:SetScript("OnKeyDown", function(self, key)
+		if fighting or InCombatLockdown() or steps[at].key ~= "ready" then return end
+		local matched = PracticeKey(W.KeyChord(key)) ~= nil
+		if matched then ns.Guard("first setup", FS.Practise) end
+		self:SetPropagateKeyboardInput(not matched)
 	end)
+	window:EnableKeyboard(false)
+	window:RegisterEvent("PLAYER_REGEN_DISABLED")
+	window:RegisterEvent("PLAYER_REGEN_ENABLED")
+	window:SetScript("OnEvent", function(self, event)
+		fighting = event == "PLAYER_REGEN_DISABLED"
+		if not self:IsVisible() then return end
+		if fighting then self:EnableKeyboard(false) end
+		if fighting and W.StopCapture then W.StopCapture() end
+		if steps[at].key == "ready" or steps[at].key == "key" then ns.Guard("first setup", FS.Paint) end
+	end)
+	-- The whole UI may have been hidden across a pull. Rebuild the hint and
+	-- check whether the key is safe to take each time the page comes back.
+	window:SetScript("OnShow", function() ns.Guard("first setup", FS.Paint) end)
 	window:SetScript("OnHide", function()
-		if not InCombatLockdown() then window:EnableKeyboard(false) end
+		window:EnableKeyboard(false)
 		if W.StopCapture then W.StopCapture() end
 		FS.EndPreview()
 		-- Hidden with the whole screen's art (Alt-Z): it comes back with it.
@@ -932,10 +959,10 @@ function FS.Paint()
 	local skip = step.skip and step.skip()
 	window.skip:SetShown(skip ~= nil)
 	if skip then W.ButtonLabel(window.skip, skip, 34) end
-	if step.key == "ready" and not InCombatLockdown() then
-		if window.SetPropagateKeyboardInput then window:SetPropagateKeyboardInput(true) end
+	if step.key == "ready" and window:IsVisible() and PracticeKey() then
+		window:SetPropagateKeyboardInput(true)
 		window:EnableKeyboard(true)
-	elseif not InCombatLockdown() then
+	else
 		window:EnableKeyboard(false)
 	end
 end
@@ -952,9 +979,8 @@ function FS.Open(fromStart)
 	if ns.OptionsOpen and ns.OptionsOpen() then ns.CloseOptions() end
 	Store().setupSeen = true
 	if Quick().Pending() then Store().setupStep = at end
-	window:Show()
+	if window:IsShown() then FS.Paint() else window:Show() end
 	window:Raise()
-	FS.Paint()
 	return true
 end
 

@@ -149,6 +149,45 @@ local function mistsPriest(ns)
 	return ids
 end
 
+-- The target and a party slot can point to the same player. A missing
+-- answer on one token must not undo a confirmed death on the other.
+do
+	local scenario = "res-review: a death rules out a buff through another token"
+	local names = { party1 = PARTY.party1, party2 = PARTY.party2, party3 = PARTY.party3, target = PARTY.party1 }
+	with(scenario, { names = names }, function(ns, world)
+		local anna, realDead, missing = filed(ANNA_PAIR), UnitIsDeadOrGhost
+		rawset(_G, "UnitInParty", function(unit) return names[unit] ~= nil end)
+		rawset(_G, "UnitIsDeadOrGhost", function(unit)
+			if unit == missing then return nil end
+			return realDead(unit)
+		end)
+		local function check(gone)
+			local list = queue(ns)
+			local offered
+			for _, entry in ipairs(list) do
+				if not entry.res and entry.name == anna then offered = true end
+				for _, member in ipairs(entry.groupCast and entry.groupCast.members or {}) do
+					if member == anna then offered = true end
+				end
+			end
+			if gone then
+				if not resFor(list, anna) then fail(scenario, "missing the resurrection") end
+				if offered then fail(scenario, "also offered a buff when " .. missing .. " gave no answer") end
+			elseif not offered then
+				fail(scenario, "missing the living player's buff")
+			end
+		end
+		check(false)
+		world.dead.target, world.dead.party1 = true, true
+		missing = "target"
+		check(true)
+		missing = "party1"
+		check(true)
+		world.dead.target, world.dead.party1, missing = nil, nil, nil
+		check(false)
+	end)
+end
+
 -- ----------------------------------------------------------- res-review 1
 -- Offer nothing in dungeons, raids and battlegrounds says nobody is offered
 -- anything there but your target or focus: a dead member of the group is

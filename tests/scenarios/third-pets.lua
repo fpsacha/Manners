@@ -359,6 +359,57 @@ local function clickRow(ns, name, which)
 end
 
 do
+	local scenario = "third-pets: a dropped Mend cannot use the hold ahead of Feed"
+	with(scenario, { flavour = "vanilla", world = function(p)
+		p.health, p.happy, p.bags = 30, 2, { QUAIL }
+	end }, function(ns)
+		ns.Prompt:Refresh()
+		local shown = ns.Prompt:Showing()
+		if not (shown and shown.care == "mend") then fail(scenario, "Mend was not shown: " .. dump(ns)) return end
+		ns.db.profile.beast.mend = false
+		local list = pets(ns)
+		if list.mend or not list.feed then fail(scenario, "Feed did not replace Mend: " .. dump(ns)) return end
+		local ran = pressButton(ns)
+		if ran then fail(scenario, "the held Mend ran " .. ran) end
+	end)
+end
+
+for _, case in ipairs({
+	{ "third-pets: the prompt does not substitute another food", false },
+	{ "third-pets: a list row does not substitute another food", true },
+}) do
+	local scenario, row = case[1], case[2]
+	with(scenario, { flavour = "vanilla", world = function(p)
+		p.health, p.happy, p.bags = row and 30 or 100, 2, { QUAIL }
+	end }, function(ns)
+		-- A held Mend leaves Feed on the first row.
+		if row then
+			listed(ns)
+			ns.Prompt:Refresh()
+			ns.db.profile.beast.mend = false
+		end
+		ns.Prompt:Refresh()
+		local button = row and ns.Prompt:Regions().rowButtons[1] or ns.Prompt:GetButton()
+		local shown = row and button.mannersRow and button.mannersRow.entry or ns.Prompt:Showing()
+		if not (shown and shown.item == QUAIL and button:IsVisible()) then
+			fail(scenario, "no quail on the button: " .. dump(ns))
+			return
+		end
+		P.bags = { EEL }
+		Mock.advance(6)
+		local feed = pets(ns).feed
+		if not (feed and feed.item == EEL) then fail(scenario, "no replacement food: " .. dump(ns)) return end
+		button.scripts.PreClick(button, "LeftButton", true)
+		local ran = button:GetAttribute("macrotext1")
+		button.scripts.PostClick(button, "LeftButton", true)
+		if ran then fail(scenario, "a press for quail ran " .. ran) end
+		Mock.advance(2)
+		ns.Prompt:Refresh()
+		if pressButton(ns) ~= "/cast Feed Pet\n/use item:" .. EEL then fail(scenario, "the new offer did not feed the pet") end
+	end)
+end
+
+do
 	local scenario = "third-pets: a moment pressed or let go in the list is gone for its gap"
 	for _, which in ipairs({ "LeftButton", "RightButton" }) do
 		with(scenario, { world = function(p) p.health = 30 end }, function(ns)

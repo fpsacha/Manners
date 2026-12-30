@@ -589,6 +589,10 @@ local function Arm(R, S, entry, silent)
 		and ns.LineRested(speaker, GetTime())
 	-- How often I say a line (Speech.lua, ns.LineTurn): whether this press is one that carries it.
 	local turn = ns.LineTurn()
+	-- A friend or guildmate can become a stranger while the same offer
+	-- stays up. Both the macro and the line kept across presses must agree.
+	local speech = ns.db.profile.speech
+	local nameAllowed = speak and speech.enabled and speech.nameWho == "known" and ns.SaysNameOf(speaker)
 
 	-- Everything the macro is built from, so it is not rebuilt at 2.5 Hz. Other
 	-- inputs come through InvalidateMacro; the unit is here for try's {unit},
@@ -607,6 +611,7 @@ local function Arm(R, S, entry, silent)
 		tostring(StillTargeted(entry)), tostring(speak),
 		tostring(entry.inGroup), speaker.name, tostring(speaker.reason),
 		tostring(turn),
+		tostring(nameAllowed),
 		-- The slot a worn trinket of your own is used from (STRATEGIES.scroll).
 		tostring(entry.buff.custom and ns.OwnItemHow and ns.OwnItemHow(entry.buff.item)) }, "\1")
 	if key == S.appliedKey then return end
@@ -660,6 +665,7 @@ local function Arm(R, S, entry, silent)
 	-- The group spell too, as in the macro's key: the line names the spell, and
 	-- one kept from a single cast would name the wrong one under a group cast.
 	local phraseIdentity = table.concat({ entry.name, entry.buff.key, tostring(entry.reason),
+		tostring(nameAllowed),
 		-- The same key can acquire its real spell name after the first read.
 		ns.EntrySpellName(entry),
 		tostring(speaker.reason),

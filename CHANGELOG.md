@@ -14,19 +14,21 @@
 
 ### Options
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
-- Pasting settings keeps your active speech and whisper naming choices. An unnamed thank-you now explains when it needs the emote.
+- Pasting settings keeps your speech and whisper choices. *Friends and guildmates* follows changes to your lists while the prompt is up. An unnamed thank-you explains when it needs the emote.
 - *Home* shows your prompt as you wear it. After the setup it lists what is left to try, each with a tick once it is on.
-- A key the game already uses is asked about before Manners takes it, and does its old job again when Manners lets it go.
-- *Move*: a shorter bar with one way out, *Done*. The names of two places, *Below my character* and *Above the action bars*, were the wrong way round; nothing has moved.
+- Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
+- *Move* has a shorter bar and a *Done* button. The labels for *Below my character* and *Above the action bars* now match their positions. An interrupted setup leaves the normal move tools available.
 - A service (water, portals, healthstones) turned on also turns on *Answer people who ask me in chat* (it was called *People who ask me in chat*).
-- **Every page from level one.** A hunter, rogue or shaman who had nothing to cast yet had no *Prompt look*, no *Move*, no *Snooze* and next to nothing under *Fight*. All of it is there now, for every class.
+- **Every page from level one.** *Prompt look* shows your own button and lets you set its key before you learn a buff. New warriors skip the question about buffing passers-by.
 - *Fight* lists abilities under *Not learned yet*. Turn one on and its card is ready when you learn it. *Fight* and *Myself* have switches at the top of the list. Disabled modules appear in grey with *Reload now* and *Cancel change* on their pages.
 - *Pets* is a hunter's page, under *Myself*. Other classes have *My companion*, for the small pet that follows them.
-- *Prompt look* shows your key, with a button to set it, and a class with no buff to give sees its own button in the sample.
-- A new warrior is no longer asked about buffing passers-by: Battle Shout reaches the party only.
-- The short list says how each page is set, under its name: *Everyone near me*, *Stay silent*, the look you wear. The search box, *Simple view* and *Snooze* are in the title bar.
+- The short list shows your choices under each page name. Search, *Simple view* and *Snooze* are in the title bar. On a gamepad, finding *Snooze* highlights it and waits for your press.
 - Rogues, hunters and shamans find how early their own buffs come back, and how long a right-click holds one off, on *My own buffs*.
-- Nothing you set has changed, and every setting is still there.
+- Search results stay closed after a quick selection. Changing profiles prevents an open menu from editing the next profile.
+
+### Fixes
+- The prompt waits for a fresh press if a pet action, food or service changes. A press to conjure water can no longer open a trade instead.
+- Group buffs leave out anyone reported dead. A passer-by's request for a specific buff stays on the prompt if they buff you back.
 
 ## 1.17.3
 

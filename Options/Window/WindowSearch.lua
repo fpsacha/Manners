@@ -187,9 +187,8 @@ function UI.CloseResults()
 	search.changed = nil
 end
 
--- A page shown by any other way than a result (the sidebar, a link, /manners
--- export): the results stop covering it, the box lets go of the keyboard, and
--- a search still waiting for typing to settle is dropped. The words stay.
+-- Leaving search drops any search still waiting for typing to settle.
+-- The words stay, even when a result was clicked just after a keystroke.
 function UI.LeaveSearch()
 	search.token = search.token + 1
 	search.pending = false
@@ -199,8 +198,7 @@ end
 
 -- Opens the page, its fold (kept open), scrolls to the row and flashes it.
 function UI.Choose(ref)
-	UI.CloseResults()
-	if search.box then search.box:ClearFocus() end
+	UI.LeaveSearch()
 	if ref.header then
 		UI.FlashHeader(ref.header)
 		return nil

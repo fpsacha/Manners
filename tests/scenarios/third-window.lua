@@ -285,6 +285,22 @@ do
 end
 
 do
+	local scenario = "third-window: clicking a result cancels a search still waiting for typing to settle"
+	with(scenario, { page = "general" }, function(ns, UI)
+		local search = UI.search
+		search.box:SetFocus()
+		local found = type_(UI, "simple view")
+		if not (found[1] and found[1].ref.header == "simple") then fail(scenario, "missing Simple view result") return end
+		search.box:SetText("simple")
+		if not (search.pending and search.buttons[1]:IsShown()) then fail(scenario, "no pending search over a list") return end
+		press(search.buttons[1])
+		if search.results:IsShown() or search.box:HasFocus() then fail(scenario, "the choice did not close search") end
+		Mock.runTimers(0.2)
+		if search.results:IsShown() then fail(scenario, "the delayed search covered the chosen control") end
+	end)
+end
+
+do
 	local scenario = "third-window: back in the box its words are chosen and its list is there again"
 	with(scenario, { page = "general" }, function(ns, UI)
 		local search = UI.search

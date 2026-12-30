@@ -94,6 +94,27 @@ do
 end
 
 do
+	local scenario = "names-said: a friendship changes while the same buff is offered"
+	session(scenario, "friend", function(ns, speech, entry)
+		speech.nameWho, entry.ranged, entry.targetName = "known", true, WHO
+		local function check(line)
+			ns.Prompt:ApplyTarget(entry)
+			local macro = ns.Prompt:GetButton():GetAttribute("macrotext1") or ""
+			if not macro:find(line, 1, true) or ns.Prompt.state.phraseText ~= line then
+				fail(scenario, "expected " .. line .. " in the prompt and macro, got " .. macro)
+			end
+		end
+		check(NAMED)
+		C_FriendList.IsFriend = function() return false end
+		Mock.advance(11)
+		check(BARE)
+		C_FriendList.IsFriend = function() return true end
+		Mock.advance(11)
+		check(NAMED)
+	end)
+end
+
+do
 	local scenario = "names-said: a line that needs the name is not said, and the others still are"
 	session(scenario, nil, function(ns, speech, entry)
 		speech.nameWho = "none"

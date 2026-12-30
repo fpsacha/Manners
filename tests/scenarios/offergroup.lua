@@ -108,6 +108,29 @@ do
 end
 
 do
+	local scenario = "offergroup: a favour must not hide an explicit request for a group buff"
+	session(scenario, function(ns)
+		ns.db.profile.buff.groupHeld.motw = true
+		ns.db.profile.sources.owed = true
+	end, function(ns)
+		local name = filed(STRANGER)
+		local function ask(text)
+			ns.addon.CHAT_MSG_SAY(ns.addon, "CHAT_MSG_SAY", text, name, "Common", "", "", "", 0, 0, "", 0, 1,
+				"Player-1-nameplate1")
+		end
+		ask("motw pls")
+		if offers(ns)[name] ~= "motw" then return fail(scenario, "the named request never appeared") end
+		H.owe(ns, name)
+		if offers(ns)[name] ~= "motw" then fail(scenario, "giving a buff hid the named request") end
+		ask("buff pls")
+		if offers(ns)[name] then fail(scenario, "a general request bypassed My group") end
+		ask("motw pls")
+		ns.db.profile.sources.asked = false
+		if offers(ns)[name] then fail(scenario, "a disabled request bypassed My group") end
+	end)
+end
+
+do
 	local scenario = "offergroup: held to me, nobody else is offered Mark of the Wild"
 	session(scenario, function(ns) ns.db.profile.buff.meOnly = { motw = true } end, function(ns)
 		local out = offers(ns)

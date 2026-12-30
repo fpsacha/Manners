@@ -125,6 +125,26 @@ do
 	end)
 end
 
+do
+	local scenario = "gamepad: finding Snooze leaves starting and stopping it to the player"
+	with(scenario, true, function(ns, count)
+		ns.OpenOptions()
+		ns.Prompt:ExitTest()
+		local UI = ns.WindowUI
+		local button = UI.header.snooze
+		UI.Choose({ header = "snooze" })
+		if not (button.flashWash and button.flashWash:IsShown()) then fail(scenario, "the button did not light up") end
+		if ns.SnoozeLeft() then fail(scenario, "search started a snooze") return end
+		press(button)
+		if not ns.SnoozeLeft() then fail(scenario, "the button did not snooze") return end
+		UI.Choose({ header = "snooze" })
+		if not ns.SnoozeLeft() then fail(scenario, "search ended the snooze") end
+		press(button)
+		if ns.SnoozeLeft() then fail(scenario, "the button did not end the snooze") end
+		if count() ~= 0 then fail(scenario, "search opened the client's menu") end
+	end)
+end
+
 -- A drop-down on Who to buff with more than one choice, its row and field.
 -- Buff to offer is a select on every class with a choice; a mage has Show me
 -- the prompt's neighbours, so the first select on the page does.
@@ -140,6 +160,46 @@ local function dropDown(scenario, ns)
 	end
 	fail(scenario, "SKIPPED -- no drop-down found on Who to buff")
 	return nil
+end
+
+do
+	local scenario = "gamepad: changing profile puts away the open list"
+	with(scenario, true, function(ns)
+		local row, field = dropDown(scenario, ns)
+		if not row then return end
+		press(field)
+		local list = ns.WindowWidgets.choiceList
+		if not (list and list.screen:IsShown()) then fail(scenario, "no list opened") return end
+		ns.db:SetProfile("Raid")
+		if list.screen:IsShown() then fail(scenario, "the previous profile's list stayed open") end
+	end)
+end
+
+do
+	local scenario = "gamepad: a client menu opened before a profile switch cannot edit the new profile"
+	with(scenario, false, function(ns)
+		local row, field = dropDown(scenario, ns)
+		if not row then return end
+		local other
+		MenuUtil.CreateContextMenu = function(owner, generator)
+			local root = {}
+			function root:CreateRadio(_, chosen, pick, key)
+				if not chosen(key) then other = function() pick(key) end end
+			end
+			generator(owner, root)
+		end
+		press(field)
+		if not other then fail(scenario, "no other choice in the menu") return end
+		ns.db:SetProfile("Raid")
+		local before = ns.WindowBind.Value(row.item)
+		other()
+		if ns.WindowBind.Value(row.item) ~= before then fail(scenario, "the old menu changed the new profile") end
+		other = nil
+		press(field)
+		if not other then fail(scenario, "the new profile could not open a menu") return end
+		other()
+		if ns.WindowBind.Value(row.item) == before then fail(scenario, "the new menu ignored the choice") end
+	end)
 end
 
 do

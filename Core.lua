@@ -6248,7 +6248,8 @@ ns.UnitHasMana = UnitHasMana
 -- rather than the token: dead, hostile, offline or too low is a judgement the
 -- tokenless owed fallback has to honour too, while "no such unit" or "that is
 -- you" says nothing about anybody. Only the first return may be tested for
--- truth; the second is advisory.
+-- truth; the second is advisory. The third flags a death, which overrides
+-- an earlier offer through a token that could not answer.
 --
 -- `pet` asks it of a group member's pet (Queue.lua, IterateUnits, with "My
 -- group's pets too" on): no player then, and never your own pet, which a raid
@@ -6276,7 +6277,7 @@ local function IsBuffableUnit(unit, f, pet, stray)
 		if ns.NoteSeenDead then ns.NoteSeenDead(guid, GetTime()) end
 		-- And the scan's dead are Resurrect.lua's to look at, while it is listening.
 		if ns.deadSeen then ns.deadSeen[#ns.deadSeen + 1] = unit end
-		return false, true
+		return false, true, true
 	end
 	return true
 end

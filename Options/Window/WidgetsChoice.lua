@@ -44,9 +44,14 @@ local function FacePath(key)
 	return fetch and fetch:Fetch("font", key, true) or nil
 end
 
+local choicesRevision = 0
+
 local function FillMenu(row, root, values)
+	local revision = choicesRevision
 	local isSelected = function(key) return IsChosen(row, key) end
-	local setSelected = function(key) ns.Guard("options menu", Pick, row, key) end
+	local setSelected = function(key)
+		if revision == choicesRevision then ns.Guard("options menu", Pick, row, key) end
+	end
 	if root.SetScrollMode then root:SetScrollMode(MENU_HEIGHT) end
 	local faces = IsFontPick(row)
 	for _, v in ipairs(values) do
@@ -76,6 +81,13 @@ local list
 
 local function CloseList()
 	if list then list.screen:Hide() end
+end
+
+-- A profile change can leave the same field visible. Dismiss our list and
+-- ignore any later selection from the client's menu for the old profile.
+function W.ForgetChoices()
+	choicesRevision = choicesRevision + 1
+	CloseList()
 end
 
 local function PaintList()
@@ -744,6 +756,7 @@ local function Chord(key)
 	if IsMetaKeyDown and IsMetaKeyDown() then prefix = prefix .. "META-" end
 	return prefix .. key
 end
+W.KeyChord = Chord
 
 -- The key, mouse button or turn of the wheel that ends a capture, bound with
 -- the modifiers held.

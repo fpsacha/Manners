@@ -236,6 +236,22 @@ local function ExplainEmptyPress(now)
 	return ExplainEmpty(now)
 end
 
+-- The same name can stand for a different action between paint and press.
+-- Pet care reuses a key across pets and foods, and every gesture shares one
+-- key, even a meal. A request can also turn a conjure into a trade.
+local function SameAction(shown, fresh)
+	if shown.care or shown.bond or fresh.care or fresh.bond then
+		return shown.care == fresh.care and shown.bond == fresh.bond and shown.moment == fresh.moment
+			and shown.petName == fresh.petName and shown.item == fresh.item and shown.buff.spell == fresh.buff.spell
+	end
+	local before, after = shown.courtesy, fresh.courtesy
+	if before or after then
+		return before and after and before.key == after.key and before.stage == after.stage
+			and before.spell == after.spell and before.item == after.item
+	end
+	return true
+end
+
 -- PreClick runs before the secure handler reads the attributes, so out of
 -- combat the target is re-resolved at the last moment: a nameplate token may
 -- since have been recycled to somebody else. Every mouse button
@@ -373,8 +389,8 @@ local function OnPreClick(self, mouseButton, down)
 		Prompt:ApplyTarget(nil)
 		return
 	end
-	-- Nor for a hunter's pet's care or moment the scan has dropped (HunterPet.lua).
-	if not top and S.current and (S.current.care or S.current.bond) then
+	-- Nor for pet care, a moment or a service the scan has dropped.
+	if not top and S.current and (S.current.care or S.current.bond or S.current.courtesy) then
 		Prompt:ApplyTarget(nil)
 		return
 	end
@@ -432,9 +448,12 @@ local function OnPreClick(self, mouseButton, down)
 		Prompt:MovedOn(top)
 		return
 	end
-	-- The same for a hunter's pet (HunterPet.lua): a moment is never a cast.
-	if S.current and top and top.name == S.current.name
-		and (top.care ~= S.current.care or (top.bond ~= nil) ~= (S.current.bond ~= nil)) then
+	-- The hold can keep a dropped action while another offer is still in the queue.
+	if pressStale and (top.care or top.bond or top.courtesy) then
+		Prompt:ApplyTarget(nil)
+		return
+	end
+	if S.current and top and top.name == S.current.name and not SameAction(S.current, top) then
 		Prompt:MovedOn(top)
 		return
 	end
@@ -925,7 +944,7 @@ local function OnRowPreClick(self, mouseButton, down)
 	local fresh
 	for _, candidate in ipairs(queue) do
 		if candidate.name == entry.name and candidate.buff and candidate.buff.key == entry.buff.key then
-			fresh = candidate
+			if SameAction(entry, candidate) then fresh = candidate end
 			break
 		end
 	end

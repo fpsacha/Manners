@@ -580,6 +580,7 @@ do
 	local api = _G.MannersAPI
 	if api and api.RegisterCallback then api:RegisterCallback("ProfileChanged", function()
 		UI.ForgetDefaults()
+		ns.WindowWidgets.ForgetChoices()
 		-- A colour picker left up belongs to the profile it opened on.
 		if ns.WindowWidgets.PickerUp() then _G.ColorPickerFrame:Hide() end
 	end) end

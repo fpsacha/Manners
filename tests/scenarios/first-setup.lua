@@ -122,6 +122,161 @@ run("the button stands in its place while the place is picked, and goes with the
 	noErrors(scenario, ns)
 end)
 
+run("a move interrupted by a pull or a lock leaves the next move independent", function(scenario)
+	local ns = login(scenario)
+	if not ns then return end
+	local FS, move = ns.FirstSetup, ns.PromptMove
+	if not to(ns, "place") then return fail(scenario, "SKIPPED -- no place step") end
+	for _, reason in ipairs({ "pull", "lock" }) do
+		FS.Drag()
+		if not move.Active() or FS.IsOpen() then return fail(scenario, "SKIPPED -- no move before " .. reason) end
+		if reason == "pull" then
+			ns.addon:PLAYER_REGEN_DISABLED()
+			ns.addon:PLAYER_REGEN_ENABLED()
+		else
+			ns.addon:HandleSlash("lock")
+		end
+		if move.Active() or FS.IsOpen() then fail(scenario, reason .. " left the move or setup open") end
+		ns.addon:HandleSlash("move")
+		if not move.Active() then return fail(scenario, "SKIPPED -- no ordinary move") end
+		if not ns.Mover.Bar(true).grid:IsShown() then fail(scenario, reason .. " left the ordinary move without tools") end
+		move.Finish()
+		if FS.IsOpen() then fail(scenario, reason .. " made an unrelated Done reopen setup") end
+		ns.addon:HandleSlash("")
+		if not FS.IsOpen() or FS.At() ~= "place" then return fail(scenario, "could not resume placement after " .. reason) end
+	end
+	noErrors(scenario, ns)
+end)
+
+run("Done on a guided move comes back to the place step", function(scenario)
+	local ns = login(scenario)
+	if not ns then return end
+	local FS = ns.FirstSetup
+	if not to(ns, "place") then return fail(scenario, "SKIPPED -- no place step") end
+	FS.Drag()
+	if not ns.PromptMove.Active() then return fail(scenario, "SKIPPED -- no move") end
+	ns.PromptMove.Finish()
+	if not FS.IsOpen() or FS.At() ~= "place" or not ns.Prompt:InTest() then fail(scenario, "Done lost the place preview") end
+	noErrors(scenario, ns)
+end)
+
+run("replaying setup with a key keeps the chosen look's keycap", function(scenario)
+	local ns = login(scenario, nil, { global = { setupSeen = true } })
+	if not ns then return end
+	ns.db.profile.firstRun = "answered"
+	local p = ns.db.profile.prompt
+	p.keycap = "look"
+	Mock.bindings = { G = ns.Setup.COMMAND }
+	ns.addon:HandleSlash("setup")
+	if not to(ns, "key") then return fail(scenario, "SKIPPED -- no key step") end
+	press(ns.FirstSetup.window.next)
+	if p.keycap ~= "look" then fail(scenario, "Next made a pre-existing key show on every look") end
+	noErrors(scenario, ns)
+end)
+
+run("a new key shows unless the player chose to hide it", function(scenario)
+	local ns = login(scenario)
+	if not ns then return end
+	local p = ns.db.profile.prompt
+	local page = to(ns, "key")
+	if not page then return fail(scenario, "SKIPPED -- no key step") end
+	for _, was in ipairs({ "look", "hide" }) do
+		p.keycap = was
+		local choice = page.keys[1].key
+		press(page.keys[1])
+		if not choice or ns.Setup.Key() ~= choice then return fail(scenario, "SKIPPED -- no free key taken") end
+		if p.keycap ~= (was == "look" and "show" or "hide") then fail(scenario, was .. " became " .. tostring(p.keycap)) end
+	end
+	noErrors(scenario, ns)
+end)
+
+run("practice checks modifiers and consumes only the exact bindings", function(scenario)
+	local ns = login(scenario)
+	if not ns then return end
+	Mock.bindings = { ["CTRL-G"] = ns.Setup.COMMAND, ["SHIFT--"] = ns.Setup.COMMAND }
+	local page, w = to(ns, "ready"), ns.FirstSetup.window
+	if not page then return fail(scenario, "SKIPPED -- no practice step") end
+	local function key(k, pass, done)
+		if not Mock.keyDown(w, k) then return fail(scenario, "keyboard off for " .. k) end
+		if w._propagate ~= pass then fail(scenario, "wrong propagation for " .. k) end
+		if page.done:IsShown() ~= done then fail(scenario, "wrong practice result for " .. k) end
+	end
+	key("G", true, false)
+	Mock.modifiers.shift = true
+	key("G", true, false)
+	Mock.modifiers.ctrl = true
+	key("G", true, false)
+	Mock.modifiers.shift = nil
+	key("G", false, true)
+	key("G", false, true)
+	key("H", true, true)
+	Mock.modifiers.ctrl, Mock.modifiers.shift = nil, true
+	key("-", false, true)
+	Mock.modifiers.shift = nil
+	press(w.next)
+	if Mock.keyDown(w, "G") then fail(scenario, "a closed setup still takes keys") end
+	noErrors(scenario, ns)
+end)
+
+run("practice resumes when the UI returns unless a fight began while hidden", function(scenario)
+	local ns = login(scenario)
+	if not ns then return end
+	Mock.bindings = { G = ns.Setup.COMMAND }
+	local page, w = to(ns, "ready"), ns.FirstSetup.window
+	if not page then return fail(scenario, "SKIPPED -- no practice step") end
+	local function toggle(pull)
+		-- The mock fires visibility scripts on a frame's own Hide and Show only.
+		UIParent:Hide()
+		local ok, err = pcall(function()
+			w:GetScript("OnHide")(w)
+			if w:IsKeyboardEnabled() then fail(scenario, "the hidden UI kept the practice key") end
+			if pull then
+				Mock.frameEvent("PLAYER_REGEN_DISABLED")
+				Mock.inCombat = true
+			end
+		end)
+		UIParent:Show()
+		if not ok then error(err) end
+		local refused = #Mock.refusedCalls
+		local show = w:GetScript("OnShow")
+		if show then show(w) end
+		if #Mock.refusedCalls ~= refused then fail(scenario, "restoring setup touched a protected control") end
+	end
+	toggle(false)
+	if not w:IsKeyboardEnabled() then fail(scenario, "the hint came back without a practice key") end
+	toggle(true)
+	if page.hint:GetText() ~= "Click the button." or Mock.keyDown(w, "G") then fail(scenario, "a hidden pull left the practice key armed") end
+	Mock.inCombat = false
+	Mock.frameEvent("PLAYER_REGEN_ENABLED")
+	if not Mock.keyDown(w, "G") or w._propagate or not page.done:IsShown() then fail(scenario, "the practice key never came back") end
+	noErrors(scenario, ns)
+end)
+
+run("practice offers only a click during combat or with a mouse binding", function(scenario)
+	local ns = login(scenario)
+	if not ns then return end
+	Mock.bindings = { G = ns.Setup.COMMAND }
+	local page, w = to(ns, "ready"), ns.FirstSetup.window
+	if not page then return fail(scenario, "SKIPPED -- no practice step") end
+	Mock.keyDown(w, "G")
+	Mock.frameEvent("PLAYER_REGEN_DISABLED")
+	Mock.inCombat = true
+	if Mock.keyDown(w, "G") then fail(scenario, "practice kept the keyboard at the pull") end
+	press(w.back)
+	press(w.next)
+	if page.hint:GetText() ~= "Click the button." or Mock.keyDown(w, "G") then fail(scenario, "practice asks for a key in a fight") end
+	press(page.try)
+	if not page.done:IsShown() then fail(scenario, "the practice click stopped working in combat") end
+	Mock.inCombat = false
+	Mock.frameEvent("PLAYER_REGEN_ENABLED")
+	if not Mock.keyDown(w, "G") or w._propagate then fail(scenario, "practice did not resume after combat") end
+	Mock.bindings = { BUTTON4 = ns.Setup.COMMAND }
+	press(w.back)
+	press(w.next)
+	if page.hint:GetText() ~= "Click the button." or w:IsKeyboardEnabled() then fail(scenario, "practice offers a mouse binding it cannot take") end
+	noErrors(scenario, ns)
+end)
+
 run("a class with no buff to give is asked what else it wants", function(scenario)
 	local ns = login(scenario, "ROGUE")
 	if not ns then return end

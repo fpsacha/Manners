@@ -84,9 +84,9 @@ mutate("Queue.lua",
        "linger: a token's verdict is ignored",
        expect="a remembered stranger was offered by name while a token turned her down", script=S)
 
-# Dead is a verdict the walk only writes down while somebody could resurface.
+# Drop the death verdict when a remembered passer-by could resurface.
 mutate("Queue.lua",
-       "\t\t\tif person and (watch or next(owed) or next(passing)) then\n",
+       "\t\t\tif person and (dead or watch or next(owed) or next(passing)) then\n",
        "\t\t\tif person and (watch or next(owed)) then\n",
        "linger: somebody dead is not written down",
        expect="linger: a remembered stranger a token finds dead is let go", script=S)
@@ -301,7 +301,7 @@ mutate("Prompt/Press.lua",
        expect="a press under the cursor cast at a group member found dead", script=S)
 
 mutate("Queue.lua",
-       "\t\t\tif person and (watch or next(owed) or next(passing)) then\n",
+       "\t\t\tif person and (dead or watch or next(owed) or next(passing)) then\n",
        "\t\t\tif person and (next(owed) or next(passing)) then\n",
        "linger: the walk writes nobody dead down for a watcher",
        expect="linger: under the cursor a group member turned down yields the panel (dead)", script=S)

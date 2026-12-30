@@ -1281,6 +1281,8 @@ end
 -- of the move ended with it, and the options window back on the page the move was
 -- begun from.
 function HOST.done()
+	-- Locking closes the mover. Only an explicit finish should return to setup.
+	local setup = ns.FirstSetup and ns.FirstSetup.dragging
 	local page = returnPage
 	returnPage = nil
 	if ns.addon and ns.addon.HandleSlash then ns.addon:HandleSlash("lock") end
@@ -1290,7 +1292,7 @@ function HOST.done()
 		ns.Guard("options reopen", ns.OpenOptions, page, true)
 	end
 	-- Dragged from the first setup: back to it.
-	if ns.FirstSetup and not InCombatLockdown() then ns.FirstSetup.Dragged() end
+	if setup and not InCombatLockdown() and not fighting then ns.FirstSetup.Open() end
 end
 PromptMove.Finish = HOST.done
 
@@ -1378,6 +1380,8 @@ function PromptMove.Frames()
 end
 
 function HOST.closed()
+	-- A fight, a profile change and /manners lock all bypass Done.
+	if ns.FirstSetup then ns.FirstSetup.dragging = nil end
 	if handle then
 		Mover.Mouse(handle, false)
 		handle:Hide()
