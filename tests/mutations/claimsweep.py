@@ -10,16 +10,34 @@ mutate(F,
        expect=N + "another buff from the same priest leaves the first message spent", script=S)
 
 mutate(F,
-       "if Spent(claim) then return true end\n\t\t\tclaims[#claims + 1] = claim",
-       "claims[#claims + 1] = claim\n\t\t\tif Spent(claim) then return true end",
+       "if Spent(claim) then return true end",
+       "",
        "claimsweep: a spent message waits to be used after its landing expires",
        expect=N + "a discarded message stays spent", script=S)
 
 mutate(F,
-       "not seen.decided and not seen.claimAmbiguous and math.abs",
-       "not seen.decided and math.abs",
+       "if not seen.claimAmbiguous then UseClaim(seen, claim, false) end",
+       "UseClaim(seen, claim, false)",
        "claimsweep: a repeated message wins a tie",
        expect=N + "a repeat message cannot break a tie", script=S)
+
+mutate(F,
+       "if not seen.claimAmbiguous then UseClaim(seen, claim, false) end\n\t\t\t\t\treturn true",
+       "if not seen.claimAmbiguous then UseClaim(seen, claim, false) end\n\t\t\t\t\tbreak",
+       "claimsweep: a repeat arriving during the tie names the next landing",
+       expect="while waiting second landing", script=S)
+
+mutate(F,
+       "if conflict then\n\t\t\t\tfound.used = true",
+       "if conflict then",
+       "claimsweep: expiring one side of a tie names the next landing",
+       expect="before second landing", script=S)
+
+mutate(F,
+       "if found then\n\t\t\t\t\t\tclaim.used = true",
+       "if found then",
+       "claimsweep: two copies of one message name two landings",
+       expect="duplicate second landing", script=S)
 
 mutate(F,
        "if other and (not guid or not other.guid) and plain(UnitIsUnit(unit, other.unit)) == true then",

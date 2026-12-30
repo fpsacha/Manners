@@ -476,8 +476,8 @@ mutate("Favours.lua",
        script=S)
 
 mutate("Favours.lua",
-       "\t\t\t\t\tif found and found.sender ~= claim.sender then return \"ambiguous\" end\n",
-       "\t\t\t\t\tif found and found.sender ~= claim.sender then return nil end\n",
+       "\t\t\t\tfound.used = true\n\t\t\t\treturn \"ambiguous\"\n",
+       "\t\t\t\tfound.used = true\n\t\t\t\treturn nil\n",
        "favour-caster: conflicting Manners claims fall through to the visible candidates",
        expect=N + "conflicting Manners claims cannot fall through to a visible caster",
        script=S)

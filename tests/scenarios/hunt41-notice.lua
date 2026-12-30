@@ -302,6 +302,36 @@ do
 end
 
 do
+	local scenario = "hunt41-notice: old messages cannot name a second buff as they expire"
+	for _, timing in ipairs({ "while waiting", "before", "duplicate", "new giver" }) do
+		with(scenario, { names = {} }, function(ns)
+			claim(ns, "Anna Aim")
+			if timing == "while waiting" then
+				claim(ns, "Cara Calm")
+				land(ns, nil)
+				Mock.runTimers(0.5)
+				claim(ns, "Anna Aim")
+			else
+				Mock.runTimers(0.5)
+				claim(ns, timing == "duplicate" and "Anna Aim" or "Cara Calm")
+				land(ns, nil)
+			end
+			-- For a tie, let just the first message expire. For a repeat
+			-- from one sender, both copies are still within the window.
+			Mock.runTimers(timing == "duplicate" and 2.5 or 3.7)
+			local first = timing == "duplicate" and "Anna Aim" or "nobody"
+			if owed(ns) ~= first then fail(scenario, timing .. " first landing, " .. outcome(ns)) end
+			wipe(ns.owed)
+			if timing == "new giver" then claim(ns, "Bea Bold") end
+			land(ns, nil)
+			Mock.runTimers(2)
+			local want = timing == "new giver" and "Bea Bold" or "nobody"
+			if owed(ns) ~= want then fail(scenario, timing .. " second landing, " .. outcome(ns)) end
+		end)
+	end
+end
+
+do
 	local scenario = "hunt41-notice: a target and plate known to be one person count once with a partial GUID"
 	for _, hidden in ipairs({ "target", "nameplate1", "neither" }) do
 		local names = { target = { "Anna", "Aim" }, nameplate1 = { "Anna", "Aim" } }

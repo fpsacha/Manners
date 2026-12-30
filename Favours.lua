@@ -2132,16 +2132,27 @@ do
 		end
 
 		local function ClaimFor(seen, landed)
-			local now, found = GetTime(), nil
+			local now, found, conflict = GetTime()
 			for i = #claims, 1, -1 do
 				local claim = claims[i]
 				if now - claim.at > CLAIM_KEEP then
 					table.remove(claims, i)
 				elseif not claim.used and not Spent(claim) and SameBuff(claim.spell, seen.key)
 					and math.abs(claim.at - landed) <= CLAIM_KEEP then
-					if found and found.sender ~= claim.sender then return "ambiguous" end
-					found = claim
+					-- All messages for this window belong to this landing.
+					-- A repeat or a tie must not become a new answer when
+					-- the first message expires a little before the rest.
+					if found then
+						claim.used = true
+						if found.sender ~= claim.sender then conflict = true end
+					else
+						found = claim
+					end
 				end
+			end
+			if conflict then
+				found.used = true
+				return "ambiguous"
 			end
 			return found
 		end
@@ -2219,16 +2230,16 @@ do
 			local now = GetTime()
 			local claim = { spell = spell, sender = sender, at = now }
 			if Spent(claim) then return true end
-			claims[#claims + 1] = claim
-			if #claims > 24 then table.remove(claims, 1) end
 			for i = 1, #cw.waiting do
 				local seen = cw.waiting[i]
-				if not seen.decided and not seen.claimAmbiguous and math.abs(now - seen.landedAt) <= CLAIM_KEEP
+				if not seen.decided and math.abs(now - seen.landedAt) <= CLAIM_KEEP
 					and SameBuff(seen.key, spell) then
-					UseClaim(seen, claim, false)
-					break
+					if not seen.claimAmbiguous then UseClaim(seen, claim, false) end
+					return true
 				end
 			end
+			claims[#claims + 1] = claim
+			if #claims > 24 then table.remove(claims, 1) end
 			return true
 		end
 
