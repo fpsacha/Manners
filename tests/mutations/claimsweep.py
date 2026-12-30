@@ -25,19 +25,19 @@ mutate(F,
        "if not seen.claimAmbiguous then UseClaim(seen, claim, false) end\n\t\t\t\t\treturn true",
        "if not seen.claimAmbiguous then UseClaim(seen, claim, false) end\n\t\t\t\t\tbreak",
        "claimsweep: a repeat arriving during the tie names the next landing",
-       expect="while waiting second landing", script=S)
+       expect=N + "old messages cannot name a second buff", script=S)
 
 mutate(F,
        "if conflict then\n\t\t\t\tfound.used = true",
        "if conflict then",
        "claimsweep: expiring one side of a tie names the next landing",
-       expect="before second landing", script=S)
+       expect=N + "old messages cannot name a second buff", script=S)
 
 mutate(F,
        "if found then\n\t\t\t\t\t\tclaim.used = true",
        "if found then",
        "claimsweep: two copies of one message name two landings",
-       expect="duplicate second landing", script=S)
+       expect=N + "old messages cannot name a second buff", script=S)
 
 mutate(F,
        "if other and (not guid or not other.guid) and plain(UnitIsUnit(unit, other.unit)) == true then",
