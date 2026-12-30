@@ -534,14 +534,14 @@ mutate("Favours.lua",
        expect=N + "a player below the landed rank's level is no candidate", script=S)
 
 mutate("Favours.lua",
-       "\t\t\t\tif dead == true or connected == false then return end\n",
-       "\t\t\t\tif connected == false then return end\n",
+       "\t\t\t\tif dead == true or connected == false then return RuleOut(unit, seenGuid) end\n",
+       "\t\t\t\tif connected == false then return RuleOut(unit, seenGuid) end\n",
        "favour-caster: a dead player can be the caster",
        expect=N + "a dead possible caster is not named", script=S)
 
 mutate("Favours.lua",
-       "\t\t\t\tif dead == true or connected == false then return end\n",
-       "\t\t\t\tif dead == true then return end\n",
+       "\t\t\t\tif dead == true or connected == false then return RuleOut(unit, seenGuid) end\n",
+       "\t\t\t\tif dead == true then return RuleOut(unit, seenGuid) end\n",
        "favour-caster: a disconnected player can be the caster",
        expect=N + "a disconnected possible caster is not named", script=S)
 
@@ -617,7 +617,7 @@ mutate("Favours.lua",
        expect=N + "a thank to nobody still goes for a caster only remembered", script=S)
 
 mutate("Favours.lua",
-       "\t\t\t\tif type(UnitIsEnemy) == \"function\" and plain(UnitIsEnemy(\"player\", unit)) == true then return end\n",
+       "\t\t\t\tif type(UnitIsEnemy) == \"function\" and plain(UnitIsEnemy(\"player\", unit)) == true then return RuleOut(unit, seenGuid) end\n",
        "",
        "audit December: a hostile player is credited for a buff",
        expect="favour-caster: a hostile player", script="runscenarios.py")

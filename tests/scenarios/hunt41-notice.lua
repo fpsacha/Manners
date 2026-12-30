@@ -10,7 +10,7 @@ local fail, load = H.fail, H.load
 local strangers, freshPrompt, primeAuras = H.strangers, H.freshPrompt, H.primeAuras
 
 local TOUCHED = { "IsInInstance", "DoEmote", "GetCVar", "UnitClass", "UnitLevel", "UnitIsVisible",
-	"C_UnitAuras", "C_Secrets" }
+	"C_UnitAuras", "C_Secrets", "UnitGUID", "UnitIsUnit", "UnitIsDeadOrGhost", "UnitIsConnected" }
 local FORTITUDE = 10938
 
 -- One session on WoW Forever, you a priest. opts: names (unit -> name), class (unit ->
@@ -242,5 +242,141 @@ do
 					reversed and "after" or "before", text))
 			end
 		end
+	end
+end
+
+local function claim(ns, sender, spell)
+	ns.addon:CHAT_MSG_ADDON(nil, "Manners", "B1:" .. (spell or FORTITUDE), "WHISPER", sender)
+end
+
+do
+	local scenario = "hunt41-notice: another buff from the same priest leaves the first message spent"
+	for _, timing in ipairs({ "early", "late", "new giver", "expired" }) do
+		local names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Cara", "Calm" } }
+		with(scenario, { names = names }, function(ns)
+			if timing == "early" then claim(ns, "Anna Aim", 1243) end
+			land(ns, "nameplate1")
+			if owed(ns) ~= "Anna Aim" then fail(scenario, "the named landing was lost") return end
+			Mock.runTimers(1.6)
+			land(ns, "nameplate1", ns.FindBuff("PRIEST", "spirit").ranks[1])
+			Mock.runTimers(timing == "expired" and 3 or 0.5)
+			wipe(ns.owed)
+			if timing ~= "early" then claim(ns, "Anna Aim", 1243) end
+			if timing == "new giver" then claim(ns, "Cara Calm") end
+			land(ns, nil)
+			Mock.runTimers(2)
+			local want = timing == "new giver" and "Cara Calm" or timing == "expired" and "Anna Aim" or "nobody"
+			if owed(ns) ~= want then fail(scenario, timing .. " wanted " .. want .. ", " .. outcome(ns)) end
+		end)
+	end
+end
+
+do
+	local scenario = "hunt41-notice: a discarded message stays spent after the original landing ages out"
+	local names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Cara", "Calm" } }
+	with(scenario, { names = names }, function(ns)
+		land(ns, "nameplate1")
+		Mock.runTimers(2)
+		claim(ns, "Anna Aim")
+		Mock.runTimers(2.5)
+		land(ns, "nameplate2", ns.FindBuff("PRIEST", "spirit").ranks[1])
+		wipe(ns.owed)
+		land(ns, nil)
+		Mock.runTimers(2)
+		if owed(ns) ~= "nobody" then fail(scenario, "reused a discarded message, " .. outcome(ns)) end
+	end)
+end
+
+do
+	local scenario = "hunt41-notice: a repeat message cannot break a tie between two casters"
+	with(scenario, { names = {} }, function(ns)
+		claim(ns, "Anna Aim")
+		claim(ns, "Cara Calm")
+		land(ns, nil)
+		claim(ns, "Anna Aim")
+		Mock.runTimers(2)
+		if owed(ns) ~= "nobody" or not ns.lastFavour or ns.lastFavour.why ~= "several" then
+			fail(scenario, "credited one of two conflicting messages, " .. outcome(ns))
+		end
+	end)
+end
+
+do
+	local scenario = "hunt41-notice: a target and plate known to be one person count once with a partial GUID"
+	for _, hidden in ipairs({ "target", "nameplate1", "neither" }) do
+		local names = { target = { "Anna", "Aim" }, nameplate1 = { "Anna", "Aim" } }
+		with(scenario, { names = names }, function(ns)
+			local guid, same = UnitGUID, UnitIsUnit
+			rawset(_G, "UnitGUID", function(unit)
+				if unit == hidden then return Mock.SECRET end
+				return guid(unit)
+			end)
+			rawset(_G, "UnitIsUnit", function(a, b)
+				if hidden ~= "neither" and ((a == "target" and b == "nameplate1")
+					or (a == "nameplate1" and b == "target")) then return true end
+				return same(a, b)
+			end)
+			land(ns, nil)
+			Mock.runTimers(2)
+			local want = hidden == "neither" and "nobody" or "Anna Aim"
+			if owed(ns) ~= want then fail(scenario, hidden .. " withheld, " .. outcome(ns)) end
+		end)
+	end
+end
+
+do
+	local scenario = "hunt41-notice: a remembered player ruled out in person cannot claim the next buff"
+	for _, reason in ipairs({ "dead", "offline", "hostile", "alive" }) do
+		local names = { target = { "Anna", "Aim" } }
+		with(scenario, { names = names }, function(ns)
+			local guid = UnitGUID
+			rawset(_G, "UnitGUID", function(unit)
+				if unit == "target" then return Mock.SECRET end
+				return guid(unit)
+			end)
+			ns.addon:PLAYER_TARGET_CHANGED()
+			if reason == "dead" then rawset(_G, "UnitIsDeadOrGhost", function(unit) return unit == "target" end) end
+			if reason == "offline" then rawset(_G, "UnitIsConnected", function(unit) return unit ~= "target" end) end
+			if reason == "hostile" then Mock.enemies = { target = true } end
+			land(ns, nil)
+			Mock.runTimers(2)
+			local want = reason == "alive" and "Anna Aim" or "nobody"
+			if owed(ns) ~= want then fail(scenario, reason .. ", " .. outcome(ns)) end
+		end)
+	end
+end
+
+do
+	local scenario = "hunt41-notice: a second sighting rules out an old caster even after the target is gone"
+	for _, reason in ipairs({ "dead", "offline", "hostile", "far", "alive" }) do
+		local names, hidden = { target = { "Anna", "Aim" } }, {}
+		with(scenario, { names = names, hidden = hidden }, function(ns)
+			ns.addon:PLAYER_TARGET_CHANGED()
+			if reason == "dead" then rawset(_G, "UnitIsDeadOrGhost", function(unit) return unit == "target" end) end
+			if reason == "offline" then rawset(_G, "UnitIsConnected", function(unit) return unit ~= "target" end) end
+			if reason == "hostile" then Mock.enemies = { target = true } end
+			if reason == "far" then hidden.target = true end
+			ns.addon:PLAYER_TARGET_CHANGED()
+			names.target, Mock.enemies = nil, nil
+			ns.addon:PLAYER_TARGET_CHANGED()
+			land(ns, nil)
+			Mock.runTimers(2)
+			local want = reason == "alive" and "Anna Aim" or "nobody"
+			if owed(ns) ~= want then fail(scenario, reason .. " after loss of target, " .. outcome(ns)) end
+		end)
+	end
+end
+
+do
+	local scenario = "hunt41-notice: an unreadable class on a dead player cannot hide the only living caster"
+	for _, dead in ipairs({ true, false }) do
+		local names = { nameplate1 = { "Anna", "Aim" }, nameplate2 = { "Cara", "Calm" } }
+		with(scenario, { names = names, class = { nameplate2 = Mock.SECRET } }, function(ns)
+			rawset(_G, "UnitIsDeadOrGhost", function(unit) return dead and unit == "nameplate2" end)
+			land(ns, nil)
+			Mock.runTimers(2)
+			local want = dead and "Anna Aim" or "nobody"
+			if owed(ns) ~= want then fail(scenario, "dead=" .. tostring(dead) .. ", " .. outcome(ns)) end
+		end)
 	end
 end

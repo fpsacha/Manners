@@ -1911,6 +1911,22 @@ do
 			PruneRecent(now)
 		end
 
+		-- A fresh sighting can rule a player out. A GUID might have been
+		-- withheld on either sighting, leaving just the full name in common.
+		local function RuleOut(unit, guid, name)
+			if not next(recent) then return end
+			guid = guid or plain(UnitGUID(unit))
+			name = name or ns.UnitFullName(unit)
+			if guid then recent[guid] = nil end
+			if not name then return end
+			recent[name] = nil
+			if not guid then
+				for id, e in pairs(recent) do
+					if e.name == name then recent[id] = nil end
+				end
+			end
+		end
+
 		-- Whoever `unit` holds now, as the walk below would judge them: nothing kept
 		-- for yourself, an NPC, the dead or the offline; a player any of whose
 		-- answers is withheld is kept as one who cannot be read (`unreadable`), so
@@ -1919,19 +1935,19 @@ do
 			if type(unit) ~= "string" then return end
 			if unit == "target" then cw.held = false end
 			if plain(UnitExists(unit)) ~= true then return end
-			if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return end
 			if plain(UnitIsUnit(unit, "player")) == true then return end
 			local isPlayer = plain(UnitIsPlayer(unit))
 			if isPlayer == false then return end
+			if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return RuleOut(unit) end
 			-- A target may outlast sight (a group member's); a nameplate just taken
 			-- away is somebody who was there a moment ago, so it is not asked.
 			if unit == "target" then
 				cw.held = true
-				if plain(UnitIsVisible and UnitIsVisible(unit)) == false then return end
+				if plain(UnitIsVisible and UnitIsVisible(unit)) == false then return RuleOut(unit) end
 			end
 			local dead = plain(UnitIsDeadOrGhost(unit))
 			local connected = plain(UnitIsConnected(unit))
-			if dead == true or connected == false then return end
+			if dead == true or connected == false then return RuleOut(unit) end
 			local guid = plain(UnitGUID(unit))
 			if type(guid) ~= "string" then guid = nil end
 			local name = ns.UnitFullName(unit)
@@ -1982,9 +1998,12 @@ do
 				if plain(UnitIsVisible and UnitIsVisible(unit)) == false then
 					local far = ns.UnitFullName(unit)
 					if type(far) == "string" then walked[far] = true end
-					return
+					return RuleOut(unit, seenGuid, far)
 				end
-				if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return end
+				if type(UnitIsEnemy) == "function" and plain(UnitIsEnemy("player", unit)) == true then return RuleOut(unit, seenGuid) end
+				local dead = plain(UnitIsDeadOrGhost(unit))
+				local connected = plain(UnitIsConnected(unit))
+				if dead == true or connected == false then return RuleOut(unit, seenGuid) end
 				local class = plain(select(2, UnitClass(unit)))
 				-- Withheld class: this player might be one who gives the buff.
 				if type(class) ~= "string" then
@@ -1992,9 +2011,6 @@ do
 					return
 				end
 				if not SpellHasClass(class, seen.key) then return end
-				local dead = plain(UnitIsDeadOrGhost(unit))
-				local connected = plain(UnitIsConnected(unit))
-				if dead == true or connected == false then return end
 				local name = ns.UnitFullName(unit)
 				if type(name) == "string" then walked[name] = true end
 				if type(name) ~= "string" or name == "" or dead == nil or connected == nil
@@ -2010,16 +2026,27 @@ do
 					end
 					if level < rankLevel then return end
 				end
-				local guid = plain(UnitGUID(unit))
-				local identity = type(guid) == "string" and guid or name
+				local guid = type(seenGuid) == "string" and seenGuid or nil
+				local identity = guid or name
 				if candidates[identity] then return end
+				-- A plate and your target can be the same person even if just
+				-- one gives a GUID. A matching name alone is not proof.
+				local other = byName[name]
+				if other and (not guid or not other.guid) and plain(UnitIsUnit(unit, other.unit)) == true then
+					other.ignored = other.ignored or ns.Ignored(unit, guid) or nil
+					if guid then
+						candidates[name], candidates[guid] = nil, other
+						other.guid = guid
+					end
+					return
+				end
 				local rec = {}
 				local ignored = ns.Ignored(unit, guid)
-				ReadCaster(unit, rec, true, type(guid) == "string" and guid or nil, name)
+				ReadCaster(unit, rec, true, guid, name)
 				if not rec.name then return end
 				rec.ignored = ignored or nil
 				candidates[identity] = rec
-				byName[name] = true
+				byName[name] = rec
 				count = count + 1
 			end)
 			-- Then those seen a moment ago whom no token above reached.
@@ -2083,15 +2110,25 @@ do
 		cw.NoteNamed = function(seen)
 			if seen.fromMessage or walkAfterFight then return end
 			local now = GetTime()
-			for name, n in pairs(cw.named) do
-				if now - n.at > CLAIM_KEEP then cw.named[name] = nil end
+			-- One priest can give Fortitude and Spirit within the same
+			-- window. Remember each spell family until its own time is up.
+			for i = #cw.named, 1, -1 do
+				local n = cw.named[i]
+				if now - n.at > CLAIM_KEEP or (n.name == seen.name and SameBuff(n.key, seen.key)) then
+					table.remove(cw.named, i)
+				end
 			end
-			cw.named[seen.name] = { key = seen.key, at = now }
+			cw.named[#cw.named + 1] = { name = seen.name, key = seen.key, at = now }
 		end
 
 		local function Spent(claim)
-			local n = cw.named[claim.sender]
-			return n ~= nil and SameBuff(n.key, claim.spell) and math.abs(claim.at - n.at) <= CLAIM_KEEP
+			for i = #cw.named, 1, -1 do
+				local n = cw.named[i]
+				if n.name == claim.sender and SameBuff(n.key, claim.spell) and math.abs(claim.at - n.at) <= CLAIM_KEEP then
+					return true
+				end
+			end
+			return false
 		end
 
 		local function ClaimFor(seen, landed)
@@ -2181,12 +2218,12 @@ do
 			sender = ns.FiledSender(sender)
 			local now = GetTime()
 			local claim = { spell = spell, sender = sender, at = now }
+			if Spent(claim) then return true end
 			claims[#claims + 1] = claim
 			if #claims > 24 then table.remove(claims, 1) end
-			if Spent(claim) then return true end
 			for i = 1, #cw.waiting do
 				local seen = cw.waiting[i]
-				if not seen.decided and math.abs(now - seen.landedAt) <= CLAIM_KEEP
+				if not seen.decided and not seen.claimAmbiguous and math.abs(now - seen.landedAt) <= CLAIM_KEEP
 					and SameBuff(seen.key, spell) then
 					UseClaim(seen, claim, false)
 					break
