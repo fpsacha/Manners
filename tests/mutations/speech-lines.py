@@ -61,7 +61,7 @@ mutate("Speech.lua",
 
 # A ready-made line said as an action: "Mortimer Cheers, Bram!".
 mutate("Speech.lua",
-       "\t\t\t\tif quote and SHIPPED[raw] then phrase = quote:format(phrase) end\n",
+       "\t\t\t\tif quote and not match and SHIPPED[raw] then phrase = quote:format(phrase) end\n",
        "",
        "emote never quotes a set's line",
        expect="speech-lines: an emote quotes the addon's lines",
@@ -69,7 +69,7 @@ mutate("Speech.lua",
 
 # A line the player wrote for an emote quoted too: "says, "bows to Bram.""
 mutate("Speech.lua",
-       "\t\t\t\tif quote and SHIPPED[raw] then phrase = quote:format(phrase) end\n",
+       "\t\t\t\tif quote and not match and SHIPPED[raw] then phrase = quote:format(phrase) end\n",
        "\t\t\t\tif quote then phrase = quote:format(phrase) end\n",
        "emote quotes the player's own line",
        expect="speech-lines: an emote quotes the addon's lines",

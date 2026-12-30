@@ -162,6 +162,49 @@ end
 --
 -- What tools/fuzz.py reports has to be told apart as well as found.
 
+-- Vanilla 8170601: a druid with Hold back short buffs in cities and inns.
+-- The checker used to demand Thorns from a resting player. A target, an
+-- outdoor cast and a spell longer than the setting must still be checked.
+do
+	local scenario = "fuzz-canary: a rest holds just the short buffs"
+	if load(scenario) and theWorld(scenario) then
+		local X, W = world.X
+		local ok, err = pcall(function()
+			local steps = {
+				"setting+press_ready,0.800524,0.404637,0.738125,667290,0.234",
+				"rest,0.910816,0.081065,0.460528,101374,2.127",
+			}
+			W = X.replayTo({ dir = dir, flavour = "vanilla", seed = 8170601, steps = steps }, #steps + 1)
+			if W.failure then return fail(scenario, W.failure.message) end
+			local f = W.ns.db.profile.filters
+			assert(W.resting and f.quietShortInTowns and W.tok.nameplate1, "expected a resting druid")
+			local function check(label, missing)
+				W.failure = nil
+				X.checkComplete(W, {}, false)
+				local flagged = W.failure and W.failure.kind == "missing" and W.failure.message:find("thorns", 1, true)
+				if missing and not flagged then fail(scenario, label .. " lost the missing-buff check") end
+				if not missing and W.failure then fail(scenario, label .. ": " .. W.failure.message) end
+			end
+			f.quietShortMinutes = 10
+			check("the limit itself", false)
+			f.quietShortMinutes = 9
+			check("longer than the limit", true)
+			f.quietShortMinutes = 15
+			W.tok.target = W.tok.nameplate1
+			check("the target", true)
+			W.tok.target, W.resting = nil, false
+			check("outside", true)
+			W.resting, f.quietShortInTowns = true, false
+			check("the switch off", true)
+		end)
+		if W then W.restoreFns() end
+		Mock.reset()
+		Mock.protectSecure = false
+		if not ok then fail(scenario, "the fuzzer threw: " .. tostring(err)) end
+		math.randomseed(os.time() + math.floor(os.clock() * 1000))
+	end
+end
+
 -- A step that does not parse, or names an op there is not, is no step: a run
 -- that went past it would call itself clean for steps it never played.
 for _, bad in ipairs({ "bogus", "nosuchop,0.1,0.2,0.3,4,0.5", "tick+nosuchop,0.1,0.2,0.3,4,0.5" }) do
