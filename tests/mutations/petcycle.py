@@ -18,15 +18,32 @@ mutate(PET, "tooLow[press.item] = press.level", 'tooLow[press.item] = Ask(_G.Uni
 mutate(PET, "\tdead = dead or st.health == 0\n", "",
        "petcycle: a pet at zero health is alive",
        expect="the pet at zero health was offered a mend", script=S)
-mutate(PET, "moment = { kind = kind, at = now, name = st.name }", "moment = { kind = kind, at = now }",
+mutate(PET, 'Trigger("praise", now, fought)', 'Trigger("praise", now, { name = false, family = false, guid = false })',
        "petcycle: a moment belongs to the pet at the first offer",
        expect="praised the replacement pet for somebody else's fight", script=S)
-mutate(PET, "\t\t\tif moment and moment.name and moment.name ~= name then moment = nil end\n", "",
+mutate(PET, "\t\t\tif moment and not SamePet(moment) then moment = nil end\n", "",
        "petcycle: an old high priority moment blocks the new pet",
        expect="an old gesture blocked a welcome", script=S)
-mutate(PET, 'if st.out and st.name == pet then ns.Guard("pet saved"', 'if true then ns.Guard("pet saved"',
+mutate(PET, 'if st.out and SamePet(pet) then Saved(GetTime(), pet, true)', 'if true then Saved(GetTime(), Identity(), true)',
        "petcycle: a health retry thanks the next pet",
        expect="thanked a pet that missed the fight", script=S)
+mutate(PET, 'if fought and st.out and SamePet(fought) then', 'if fought and st.out and fought.name == st.name then',
+       "petcycle: a namesake shares the fight",
+       expect="shared the fight with a namesake", script=S)
+mutate(PET, "if who.guid and who.guid ~= guid then return false end", "",
+       "petcycle: the name overrides a different id",
+       expect="a namesake kept the waiting praise", script=S)
+mutate(PET, "if st.out and SamePet(pet) then Saved(GetTime(), pet, true)",
+       "if st.out and pet.name == st.name then Saved(GetTime(), Identity(), true)",
+       "petcycle: a namesake gets thanks on a second read",
+       expect="thanked the namesake on a retry", script=S)
+mutate(PET, "if who.family and st.family and who.family ~= st.family then return false end", "",
+       "petcycle: a hidden id loses the family too",
+       expect="the cat got a wolf's praise", script=S)
+mutate(PET, "if type(guid) == \"string\" and guid ~= \"\" then\n\t\tif who.guid",
+       "if not guid then return false end\n\tif type(guid) == \"string\" and guid ~= \"\" then\n\t\tif who.guid",
+       "petcycle: a hidden id loses the pet's praise",
+       expect="lost praise for the same pet", script=S)
 mutate(JOURNAL, " or named.guid ~= moment.guid then", " then",
        "petcycle: an identical name carries a treat over",
        expect="the other Panda Cub got the treat", script=S)

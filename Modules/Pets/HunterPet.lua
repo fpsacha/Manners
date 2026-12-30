@@ -356,6 +356,26 @@ local function Rename(char, name, family, now)
 	if char.beastDead == from then char.beastDead = name end
 end
 
+-- Two pets can share a name. A readable id or family can rule one out,
+-- but a withheld answer at the end of combat cannot. Keep these only for
+-- the fight or the waiting gesture, never in the pet's saved history.
+local function Identity()
+	local guid = st.out and Ask(_G.UnitGUID, "pet")
+	return { name = st.name, family = st.family, guid = type(guid) == "string" and guid ~= "" and guid or nil }
+end
+
+local function SamePet(who)
+	if who.name and who.name ~= st.name then return false end
+	if who.family and st.family and who.family ~= st.family then return false end
+	local guid = Ask(_G.UnitGUID, "pet")
+	if type(guid) == "string" and guid ~= "" then
+		if who.guid and who.guid ~= guid then return false end
+		who.guid = guid
+	end
+	who.family = who.family or st.family
+	return true
+end
+
 local function ReadPet(now)
 	local wasOut = st.out
 	st.dirty, st.readAt = false, now
@@ -392,7 +412,7 @@ local function ReadPet(now)
 		-- is not: Dismiss Pet ends a moment before the client takes it away.)
 		if not wasOut then char.beastAway = nil end
 		if name then
-			if moment and moment.name and moment.name ~= name then moment = nil end
+			if moment and not SamePet(moment) then moment = nil end
 			if renamed.from then Rename(char, name, st.family, now) end
 			char.beastLast = name
 			local come = st.met == nil
@@ -794,7 +814,8 @@ local function Trigger(kind, now, extra)
 	if moment and K.RANK[moment.kind] >= K.RANK[kind] then return end
 	-- A fight's praise waits a few seconds before its first offer. Remember
 	-- who earned it even if a different pet is out when the wait ends.
-	moment = { kind = kind, at = now, name = st.name }
+	moment = Identity()
+	moment.kind, moment.at = kind, now
 	if extra then for k, v in pairs(extra) do moment[k] = v end end
 	ns.Trail("pet", "a moment with the pet: " .. kind, nil)
 	After(0, RepaintNow)
@@ -959,18 +980,19 @@ local function ReviveMoment()
 	clock.sorryTurn = not clock.sorryTurn
 	return clock.sorryTurn and "sorry" or "welcome"
 end
-local function Saved(now, again)
+local function Saved(now, pet, again)
 	if not On(Switches(Profile()), "saved") then return end
 	if Ask(_G.UnitIsDeadOrGhost, "player") == true then return end
 	local health, most = Ask(_G.UnitHealth, "player"), Ask(_G.UnitHealthMax, "player")
 	if type(health) == "number" and type(most) == "number" and most > 0 then
-		if health / most < K.SAVED_BELOW then Trigger("saved", now) end
+		if health / most < K.SAVED_BELOW then Trigger("saved", now, pet) end
 		return
 	end
 	if again then return end
-	local pet = st.name
 	After(0.2, function()
-		if st.out and st.name == pet then ns.Guard("pet saved", Saved, GetTime(), true) end
+		ns.Guard("pet saved", function()
+			if st.out and SamePet(pet) then Saved(GetTime(), pet, true) end
+		end)
 	end)
 end
 local function Loyalty()
@@ -1706,7 +1728,7 @@ local function OnEvent(event, ...)
 	if event == "UI_ERROR_MESSAGE" then return Refused(a, b) end
 	if event == "PLAYER_REGEN_DISABLED" then
 		ReadPet(now)
-		clock.pullAt, clock.petAtPull, clock.boss = now, st.out and st.name or nil, nil
+		clock.pullAt, clock.petAtPull, clock.boss = now, st.out and st.name and Identity() or nil, nil
 		clock.quietSince = nil
 		return
 	end
@@ -1724,16 +1746,17 @@ local function OnEvent(event, ...)
 		mendHeld = false
 		ReadPet(now)
 		Grew(now)
-		local pet = clock.petAtPull
-		if pet and st.out and st.name == pet then
-			Saved(now)
+		local fought = clock.petAtPull
+		if fought and st.out and SamePet(fought) then
+			local pet = fought.name
+			Saved(now, fought)
 			local char = Char()
 			local rec = char and Remembers() and Record(char, pet, st.family)
 			if rec then rec.fights = rec.fights + 1 end
 			if st.health and st.health < K.COMFORT_BELOW then
-				Trigger("comfort", now)
+				Trigger("comfort", now, fought)
 			elseif clock.boss or (clock.pullAt and now - clock.pullAt >= K.HARD_FIGHT) then
-				Trigger("praise", now)
+				Trigger("praise", now, fought)
 			end
 			Milestones(pet)
 		end

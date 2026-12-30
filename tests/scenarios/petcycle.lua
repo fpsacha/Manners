@@ -32,7 +32,9 @@ local function with(scenario, hunter, test)
 	end
 	if hunter then
 		Mock.knownSpells = { [982] = true, [136] = true, [6991] = true }
-		pet("UnitExists", function() return true end)
+		p.guid = "Pet-0-0001"
+		pet("UnitExists", function() return not p.away end)
+		pet("UnitGUID", function() return p.guid end)
 		pet("UnitName", function() return p.name end)
 		pet("UnitIsDead", function() return false end)
 		pet("UnitCreatureFamily", function() return p.family == 1 and "Wolf" or "Cat", p.family end)
@@ -166,6 +168,60 @@ with("petcycle: an old gesture never blocks the new pet's welcome", true, functi
 	Mock.advance(4)
 	local bond = entries(ns).bond
 	if not bond or bond.bond ~= "welcome" then fail(scenario, "an old gesture blocked a welcome") end
+end)
+
+with("petcycle: a namesake at the end of a fight earns no credit", true, function(ns, p, scenario)
+	event("PLAYER_REGEN_DISABLED")
+	Mock.advance(50)
+	p.guid = "Pet-0-0002"
+	event("PLAYER_REGEN_ENABLED")
+	Mock.advance(4)
+	if entries(ns).bond or ns.db.char.beasts.Rex.fights ~= 0 then fail(scenario, "shared the fight with a namesake") end
+end)
+
+with("petcycle: a waiting gesture knows which Rex fought", true, function(ns, p, scenario)
+	event("PLAYER_REGEN_DISABLED")
+	Mock.advance(50)
+	event("PLAYER_REGEN_ENABLED")
+	Mock.advance(4)
+	if not entries(ns).bond then return fail(scenario, "no praise to start with") end
+	p.guid = "Pet-0-0002"
+	event("UNIT_PET", "player")
+	if entries(ns).bond then fail(scenario, "a namesake kept the waiting praise") end
+end)
+
+with("petcycle: a health retry can tell two hunters' pets of one name apart", true, function(ns, p, scenario)
+	event("PLAYER_REGEN_DISABLED")
+	Mock.advance(5)
+	event("PLAYER_REGEN_ENABLED")
+	p.guid, p.playerHealth = "Pet-0-0002", 10
+	event("UNIT_PET", "player")
+	Mock.runTimers(4)
+	if entries(ns).bond then fail(scenario, "thanked the namesake on a retry") end
+end)
+
+with("petcycle: the family distinguishes namesakes when the id is hidden", true, function(ns, p, scenario)
+	p.guid = Mock.SECRET
+	event("PLAYER_REGEN_DISABLED")
+	Mock.advance(50)
+	p.family = 2
+	event("PLAYER_REGEN_ENABLED")
+	Mock.advance(4)
+	if entries(ns).bond then fail(scenario, "the cat got a wolf's praise") end
+end)
+
+with("petcycle: a hidden id or a brief absence keeps the same pet's praise", true, function(ns, p, scenario)
+	event("PLAYER_REGEN_DISABLED")
+	Mock.advance(50)
+	p.guid = Mock.SECRET
+	event("PLAYER_REGEN_ENABLED")
+	p.away = true
+	event("UNIT_PET", "player")
+	p.away, p.guid = false, "Pet-0-0001"
+	event("UNIT_PET", "player")
+	Mock.advance(4)
+	local bond = entries(ns).bond
+	if not bond or bond.bond ~= "praise" then fail(scenario, "lost praise for the same pet") end
 end)
 
 with("petcycle: a journal pet cannot inherit a namesake's treat", false, function(ns, p, scenario)

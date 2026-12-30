@@ -327,7 +327,7 @@ mutate("Modules/Pets/HunterPet.lua",
 
 # ------------------------------------------------ bond
 mutate("Modules/Pets/HunterPet.lua",
-       "\t\t\t\tTrigger(\"praise\", now)\n",
+       "\t\t\t\tTrigger(\"praise\", now, fought)\n",
        "",
        "hunterpet: no praise after a hard fight",
        expect="hunterpet: a press on a moment does the emote and is remembered", script=S)
