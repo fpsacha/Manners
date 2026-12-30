@@ -78,13 +78,13 @@ mutate("Favours.lua",
        expect="thank-unseen: never in a dungeon", script=S)
 
 mutate("Battle.lua",
-       "\tif not (type(seen) == \"table\" and seen.inGroup == true) then\n",
-       "\tif not (type(seen) == \"table\" and (seen.inGroup == true or seen.name == nil)) then\n",
+       "\tif not (type(seen) == \"table\" and seen.inGroup == true and StillOnTeam(seen)) then\n",
+       "\tif not (type(seen) == \"table\" and (seen.name == nil or (seen.inGroup == true and StillOnTeam(seen)))) then\n",
        "thank-unseen: nobody unseen taken for the team",
        expect="thank-unseen: never in a battleground", script=S)
 mutate("Battle.lua",
-       "\tif not (type(seen) == \"table\" and seen.inGroup == true) then\n",
-       "\tif not (type(seen) == \"table\" and seen.inGroup ~= false) then\n",
+       "\tif not (type(seen) == \"table\" and seen.inGroup == true and StillOnTeam(seen)) then\n",
+       "\tif not (type(seen) == \"table\" and (seen.inGroup == nil or (seen.inGroup == true and StillOnTeam(seen)))) then\n",
        "thank-unseen: an unknown team read as yours",
        expect="thank-unseen: never in a battleground", script=S)
 
