@@ -236,7 +236,7 @@ case("onerow-card: Click casts off lets every click through from the pull, and n
 end)
 
 case("onerow-card: every frame leaves the card's place and size as they are, its picture never on the next card", function(scenario, w)
-	local Card, Row = w.ns.MomentCard, w.ns.Moments.Row
+	local Card, Groups = w.ns.MomentCard, w.ns.Moments.Groups
 	local count = 0
 	local s = w.slots[2]
 	local at = s.placedAt[1]
@@ -244,22 +244,22 @@ case("onerow-card: every frame leaves the card's place and size as they are, its
 	if s.card.icon:GetWidth() ~= 56 then fail(scenario, "its icon is " .. s.card.icon:GetWidth()) end
 	for key in pairs(w.ns.Looks.ICON_FRAMES) do
 		count = count + 1
-		for _, size in ipairs({ 40, 56, 80 }) do
-			Row.Settings().frame = key
-			Row.SaveSize(size)
-			if s.button:GetWidth() ~= size + 12 then fail(scenario, key .. " made a card of another size") end
+		for _, size in ipairs({ 32, 56, 112 }) do
+			Groups.Look().frame = key
+			Groups.Resize(1, size)
+			if s.button:GetWidth() ~= Card.Cell(size) then fail(scenario, key .. " made a card of another size") end
 			if s.card.gold:IsShown() or s.card.black:IsShown() or not s.card.shot:IsShown() then fail(scenario, key .. " wears the gold edge too") end
 			local icon, whole = s.card.icon:GetWidth(), s.card.shot:GetWidth()
 			local sq = Card.SQUARE[key]
 			if icon > size or icon < size * 0.6 then fail(scenario, ("%s at %d has an icon of %d"):format(key, size, icon)) end
 			if math.abs(whole * (sq.at.r - sq.at.l) - icon) > 0.5 then fail(scenario, key .. "'s opening is not the icon's") end
 			-- What of the painting is a solid frame ends before the middle of the next card's edge.
-			if not sq.bare and whole * 0.94 > size + 20.5 then fail(scenario, ("%s at %d is %.1f wide, over the next card"):format(key, size, whole * 0.94)) end
+			if not sq.bare and whole * 0.94 > Card.Cell(size) + 8.5 then fail(scenario, ("%s at %d is %.1f wide, over the next card"):format(key, size, whole * 0.94)) end
 		end
 	end
 	if count ~= 18 then fail(scenario, "SKIPPED -- " .. count .. " frames, not 18") end
-	Row.Settings().frame = "plain"
-	Row.SaveSize(56)
+	Groups.Look().frame = "plain"
+	Groups.Resize(1, 56)
 	if not s.card.gold:IsShown() or s.card.shot:IsShown() or s.placedAt[1] ~= at then fail(scenario, "the plain card did not come back") end
 end)
 

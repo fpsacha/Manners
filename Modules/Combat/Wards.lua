@@ -13,18 +13,17 @@ local FIRE, FROST = 4, 16
 local STATE = "mannersreactivewards"
 local DRIVER = "[combat] fight; peace"
 local FALLBACK = "Interface\\Icons\\Spell_Fire_SealOfFire"
-local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 local FIGHT_EVENTS = { "UNIT_COMBAT", "UNIT_AURA", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_DEAD" }
 local ROWS = {
 	fire = {
 		key = "fire", school = FIRE,
 		ranks = { 27128, 10225, 10223, 8458, 8457, 543 },
-		icon = "Interface\\Icons\\Spell_Fire_SealOfFire",
+		icon = "Interface\\Icons\\Spell_Fire_SealOfFire", word = L["Fire hits"],
 	},
 	frost = {
 		key = "frost", school = FROST,
 		ranks = { 32796, 28609, 10177, 8462, 8461, 6143 },
-		icon = "Interface\\Icons\\Spell_Frost_FrostWard",
+		icon = "Interface\\Icons\\Spell_Frost_FrostWard", word = L["Frost hits"],
 	},
 }
 local ORDER = { ROWS.fire, ROWS.frost }
@@ -55,7 +54,6 @@ local due, dueAt, looking = nil, 0, nil
 -- How long such a hit is worth: about the longest cast, never a cooldown, and never a
 -- chain of casts one after another.
 local DUE_SECONDS = 6
-local placedIcon, placedScale, placedRight = nil, nil, nil
 local dirty = true
 -- Whether the frame hears the spell book change (Refresh): what was learned from it then
 -- stands, a class with no ward's nothing included, and no scan asks the client again.
@@ -160,14 +158,9 @@ local function Show(row, on)
 	if not slot or not slot.button then return end
 	slot.visible = on == true
 	slot.button:SetAlpha(slot.visible and 1 or 0)
-	slot.name:SetText(slot.visible and ("|cffffd100" .. row.name .. "|r") or "")
+	slot.look.word:SetText(slot.visible and row.word or "")
 	slot.cover:SetShown(fightOn and not slot.visible)
-	if slot.visible then
-		slot.glow:Show()
-	else
-		slot.glow:Hide()
-		Layout.HideTip(slot.button)
-	end
+	if not slot.visible then Layout.HideTip(slot.button) end
 end
 
 local function Hush()
@@ -269,16 +262,6 @@ local function OnEnter(slot, self)
 	tip:Show()
 end
 
-local function Place(profile)
-	local right = Layout.WardsBeside(profile)
-	local key = tostring(right)
-	if slots.fire and (placedIcon ~= profile.iconSize or placedScale ~= profile.scale or placedRight ~= key) then
-		Layout.PlaceRight(slots.fire.button, right, profile)
-		Layout.PlaceBelow(slots.frost.button, slots.fire.button, profile)
-		placedIcon, placedScale, placedRight = profile.iconSize, profile.scale, key
-	end
-end
-
 local SNIPPET = [=[
 	local fire = self:GetFrameRef("fireward")
 	local frost = self:GetFrameRef("frostward")
@@ -297,26 +280,13 @@ local function CreateSlot(row, relative)
 	local button = CreateFrame("Button", "Manners" .. row.key:gsub("^%l", string.upper) .. "Ward",
 		UIParent, "SecureActionButtonTemplate")
 	button:SetFrameStrata("MEDIUM")
-	button:SetClampedToScreen(true)
+	button:SetClampedToScreen(false)
 	button:RegisterForClicks("AnyDown")
 	button:SetAttribute("pressAndHoldAction", true)
 	button:SetAlpha(0)
 	button:EnableMouse(true)
-	local icon = button:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(button)
-	icon:SetTexture(row.icon or FALLBACK)
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-	local glow = button:CreateTexture(nil, "OVERLAY")
-	glow:SetTexture(GLOW)
-	glow:SetBlendMode("ADD")
-	glow:SetPoint("TOPLEFT", button, "TOPLEFT", -8, 8)
-	glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 8, -8)
-	glow:SetVertexColor(0.5, 0.85, 1)
-	glow:Hide()
-	local name = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	name:SetPoint("BOTTOMLEFT", button, "RIGHT", 4, 1)
-	name:SetText("")
-	button.words = { name }
+	local look = Layout.Face(button)
+	look.icon:SetTexture(row.icon or FALLBACK)
 	local cover = CreateFrame("Frame", nil, button)
 	cover:SetAllPoints(button)
 	cover:SetFrameLevel(button:GetFrameLevel() + 10)
@@ -327,8 +297,7 @@ local function CreateSlot(row, relative)
 		if index <= 5 then button:SetAttribute("type" .. index, "none") end
 		button:SetAttribute("*type" .. index, "none")
 	end
-	local slot = { row = row, button = button, icon = icon, glow = glow, name = name,
-		cover = cover, visible = false }
+	local slot = { row = row, button = button, look = look, cover = cover, visible = false }
 	slots[row.key] = slot
 	button:SetScript("PreClick", function(_, mouse) PreClick(row, mouse) end)
 	button:SetScript("OnEnter", function(self) OnEnter(slot, self) end)
@@ -411,6 +380,7 @@ function Wards:Refresh()
 	if not Wards.Applies(db) then
 		Disarm()
 		Hush()
+		local was = settledOn
 		fightOn, settledOn = false, false
 		if header then header:SetAttribute("manners-on", false) end
 		for _, row in ipairs(ORDER) do
@@ -418,6 +388,7 @@ function Wards:Refresh()
 			if slot and slot.button:IsShown() then slot.button:Hide() end
 		end
 		dirty = false
+		if was then Layout.Put() end
 		return
 	end
 	Wards:Create()
@@ -425,7 +396,7 @@ function Wards:Refresh()
 		Arm(row)
 		Show(row, false)
 	end
-	Place(db.prompt)
+	Layout.Put()
 	Hush()
 	if header then
 		header:SetAttribute("manners-on", true)
@@ -435,7 +406,6 @@ function Wards:Refresh()
 		local slot = slots[row.key]
 		if slot and slot.button:IsShown() then slot.button:Hide() end
 	end
-	placedIcon, placedScale = db.prompt.iconSize, db.prompt.scale
 	settledOn, dirty, fightOn = true, false, false
 end
 
@@ -443,11 +413,7 @@ function Wards:Wanted()
 	local db = Profile()
 	if not db or InCombatLockdown() then return false end
 	local on = Wards.Applies(db) and true or false
-	if dirty or on ~= settledOn then return true end
-	if not on then return false end
-	local p = db.prompt
-	local right = tostring(Layout.WardsBeside(p))
-	return p.iconSize ~= placedIcon or p.scale ~= placedScale or right ~= placedRight
+	return dirty or on ~= settledOn
 end
 
 function Wards:Release()
@@ -477,6 +443,20 @@ end
 function Wards:Button(key) local slot = slots[key or "fire"] return slot and slot.button end
 function Wards:Look(key)
 	local slot = slots[key or "fire"]
-	return slot and { alpha = slot.button:GetAlpha(), name = slot.name:GetText(),
+	return slot and { alpha = slot.button:GetAlpha(), word = slot.look.word:GetText(),
 		cover = slot.cover, visible = slot.visible }
+end
+
+-- Two of the fight cards, the frost one beside the fire one until the player moves it.
+for _, row in ipairs(ORDER) do
+	Layout.AddCard({ key = "@" .. row.key .. "ward", rank = 4, beside = row.key == "frost" and "@fireward" or nil,
+		applies = function() return Wards.Applies() and Wards.Known(row) end,
+		button = function() return Wards:Button(row.key) end,
+		face = function() return row.icon, row.name, row.word end,
+		dress = function(frame, size, side, room) Layout.Dress(slots[row.key].look, frame, size, side, room, { row.word }) end,
+		level = function(n)
+			slots[row.key].button:SetFrameLevel(n)
+			slots[row.key].cover:SetFrameLevel(n + 10)
+		end,
+	})
 end

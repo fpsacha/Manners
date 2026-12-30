@@ -269,10 +269,10 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		return waiting
 	end
 	local function Off() return api:ModuleActive("combat") ~= true end
-	-- A setting of the row (Row.lua), put on the cards at once, out of a fight.
-	local function RowGet(name) return ns.Moments.Row.Settings()[name] end
+	-- What all the cards share (Groups.lua, moments.row), put on them at once, out of a fight.
+	local function RowGet(name) return ns.Moments.Groups.Look()[name] end
 	local function RowSet(name, value)
-		ns.Moments.Row.Settings()[name] = value
+		ns.Moments.Groups.Look()[name] = value
 		ns.Guard("combat row", ns.Moments.Place)
 	end
 
@@ -285,7 +285,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		get = function() return api:IsModuleEnabled("combat") == true end,
 		set = function(_, value) api:SetModuleEnabled("combat", value == true) end,
 	}
-	-- Once, for a profile whose cards were arranged another way before (Row.Migrate).
+	-- Once, for a profile whose cards were arranged another way before (Carry.lua).
 	args.combatActionNews = {
 		type = "description", order = 32.4991, width = "full", fontSize = "medium",
 		name = L["Your cards are now one row. Move it as a whole with Move on screen."],
@@ -319,7 +319,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionTry = {
 		type = "execute", order = 32.49961, name = L["Try it"],
 		desc = L["Puts this window away and shows your cards where they stand: at rest, one needed, three needed, one pressed. Nothing is cast. Escape ends it."],
-		disabled = function() return InCombatLockdown() or not ns.Moments.AnyArmed() end,
+		disabled = function() return InCombatLockdown() or #ns.Moments.Groups.Keys() == 0 end,
 		hidden = function() return Off() or ns.OptionsFallback() end,
 		func = function() ns.Guard("try the cards", ns.Moments.Try.Start) end,
 	}
@@ -327,22 +327,22 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	-- On the page the card is the one clicked, and the two are arrows over the row.
 	local chosen
 	local function Chosen()
-		local keys = ns.Moments.Row.Keys()
+		local keys = ns.Moments.Groups.Keys()
 		for i, key in ipairs(keys) do
 			if key == chosen then return i, keys end
 		end
 		return keys[1] and 1 or nil, keys
 	end
-	local function OrderOff() return InCombatLockdown() or #ns.Moments.Row.Keys() < 2 end
+	local function OrderOff() return InCombatLockdown() or #ns.Moments.Groups.Keys() < 2 end
 	args.combatActionOrderPick = {
 		type = "select", order = 32.5041, name = L["Order of the cards"],
 		desc = L["Your first card stands leftmost, or on top. Drag the cards of the row, or choose one here and move it a step."],
 		values = function()
 			local values = {}
-			for _, key in ipairs(ns.Moments.Row.Keys()) do values[key] = ns.Moments.NameOf(key) or key end
+			for _, key in ipairs(ns.Moments.Groups.Keys()) do values[key] = ns.Moments.NameOf(key) or key end
 			return values
 		end,
-		sorting = function() return ns.Moments.Row.Keys() end,
+		sorting = function() return ns.Moments.Groups.Keys() end,
 		width = "full", hidden = Off, disabled = OrderOff,
 		get = function()
 			local at, keys = Chosen()
@@ -362,7 +362,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 				if not at or not keys[at + by] then return end
 				chosen = keys[at]
 				keys[at], keys[at + by] = keys[at + by], keys[at]
-				ns.Guard("combat row order", ns.Moments.Row.Reorder, keys)
+				ns.Guard("combat row order", ns.Moments.Groups.Reorder, keys)
 			end,
 		}
 	end
@@ -382,14 +382,10 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	end
 	-- Shown only once something was moved: a greyed reset beside the move read
 	-- as a second, unclear way to place the prompt.
-	local function Moved()
-		local m = ns.db.profile.moments
-		return RowGet("place") ~= "under" or RowGet("size") ~= nil or next(m.places or {}) ~= nil
-			or next(type(m.attach) == "table" and m.attach or {}) ~= nil
-	end
+	local function Moved() return ns.Moments.Groups.Moved() end
 	args.combatActionReset = {
 		type = "execute", name = L["Reset position"], order = 32.4997,
-		desc = L["Puts the row of cards back under you at its usual size, and the fight buttons beside the buff prompt."],
+		desc = L["Puts every card back in one row under you, at the usual size."],
 		disabled = function() return InCombatLockdown() end,
 		hidden = function() return Off() or #Learned() == 0 or not Moved() end,
 		func = function() ns.Guard("reset combat prompt place", ns.Moments.ResetPosition, ns.Moments) end,
@@ -414,35 +410,43 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionMoveSnap = MoveTool("moveSnap", L["Snap while moving the cards"],
 		L["What you drag snaps to the buff prompt and to the middle of the screen, with a guide line drawn. Hold Alt while dragging to place it freely."],
 		32.49966)
+	-- The usual place the first group stands at, "free" for one that was moved.
+	local function PlaceNow()
+		local g = ns.Moments.Groups.List()[ns.Moments.Groups.First()]
+		return not g and "under" or g.place or "free"
+	end
 	args.combatActionPlace = {
 		type = "select", name = L["Place"], order = 32.5034,
 		desc = L["Where your row of cards stands. At your left or right it stands upright. Move on screen puts it anywhere."],
 		values = function()
 			local values = { under = L["Under you"], over = L["Over you"], left = L["Left"], right = L["Right"] }
-			if RowGet("place") == "free" then values.free = L["Where you put it"] end
+			if PlaceNow() == "free" then values.free = L["Where you put it"] end
 			return values
 		end,
 		sorting = function()
 			local list = { "under", "over", "left", "right" }
-			if RowGet("place") == "free" then list[5] = "free" end
+			if PlaceNow() == "free" then list[5] = "free" end
 			return list
 		end,
 		width = "full", hidden = Off,
 		disabled = function() return InCombatLockdown() end,
-		get = function() return RowGet("place") end,
-		set = function(_, value) ns.Guard("combat row place", ns.Moments.Row.SavePlace, value) end,
+		get = PlaceNow,
+		set = function(_, value) ns.Guard("combat row place", ns.Moments.Groups.SavePlace, ns.Moments.Groups.First(), value) end,
 	}
 	args.combatActionSize = {
 		type = "range", name = L["Size"], order = 32.5035,
 		desc = L["How big the cards are. Until you choose, 56, and 48 from seven cards on."],
-		min = 40, max = 80, step = 1, width = "full",
+		min = ns.Moments.Groups.SIZE_MIN, max = ns.Moments.Groups.SIZE_MAX, step = 1, width = "full",
 		hidden = Off,
 		disabled = function() return InCombatLockdown() end,
 		get = function()
-			local on = CountOn()
-			return ns.Moments.Row.Size(on)
+			local p = ns.Moments.Groups.placed[ns.Moments.Groups.First()]
+			return p and p.size or ns.Moments.Groups.UsualFor((CountOn()))
 		end,
-		set = function(_, value) ns.Guard("combat row size", ns.Moments.Row.SaveSize, value) end,
+		-- Of every group: a card with a size of its own keeps its share of it.
+		set = function(_, value)
+			for i in ipairs(ns.Moments.Groups.List()) do ns.Guard("combat row size", ns.Moments.Groups.Resize, i, value) end
+		end,
 	}
 	args.combatActionFrame = {
 		type = "select", name = L["Frame"], order = 32.5036,
@@ -537,9 +541,11 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			get = function() return ns.db.profile.moments[row.key] == true end,
 			set = function(_, value)
 				-- An older profile is carried over with what was on before this.
-				ns.Moments.Row.Migrate(ns.db.profile.moments)
-				ns.db.profile.moments[row.key] = value == true
-				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
+				ns.Moments.Groups.Migrate(ns.db.profile.moments)
+				ns.Moments.Groups.Steady(function()
+					ns.db.profile.moments[row.key] = value == true
+					ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
+				end)
 			end,
 		}
 		-- The same switch while the spell is still to be learned.
@@ -550,7 +556,7 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			later.order = 32.7 + (row.slot or 0) * .001
 			later.hidden = function() return Off() or not ns.Moments.Later(row.key) end
 			later.set = function(_, value)
-				ns.Moments.Row.Migrate(ns.db.profile.moments)
+				ns.Moments.Groups.Migrate(ns.db.profile.moments)
 				ns.Moments.SetLater(row.key, value)
 				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
 			end
@@ -616,7 +622,7 @@ do
 				icon = moved["combat.rota"].icon, items = moved["combat.rota"].items }
 		end
 		if moved["combat.buttons"] then
-			sections[#sections + 1] = { key = "combat.buttons", title = L["Fight buttons beside the prompt"],
+			sections[#sections + 1] = { key = "combat.buttons", title = L["Fight buttons"],
 				icon = moved["combat.buttons"].icon, items = moved["combat.buttons"].items }
 		end
 	end
@@ -678,7 +684,7 @@ do
 	if type(reset) == "table" then
 		local list = {
 			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.row.frame", "moments.row.words",
-			"moments.row.size", "moments.row.order", "moments.alertSound", "moments.clickThrough",
+			"moments.alertSound", "moments.clickThrough",
 			"moments.moveGrid", "moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and
 			-- the fight's buttons.
@@ -692,6 +698,7 @@ do
 			if fightAfter then fightAfter() end
 			if api:ModuleActive("combat") and ns.Moments then
 				ns.Guard("reset combat actions", ns.Moments.Refresh, ns.Moments)
+				ns.Guard("reset the cards' sizes", ns.Moments.Groups.ResetLook)
 			end
 		end
 		reset.combat = list

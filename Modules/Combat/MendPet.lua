@@ -1,6 +1,5 @@
 -- Manners -- a hunter's Mend Pet in a fight: a small secure button of its own,
--- to the right of the prompt (or of the break-free button, where a Forsaken
--- hunter has both), with a key of its own, out of sight until the pet is below
+-- one of the fight cards (Groups.lua says where), with a key of its own, out of sight until the pet is below
 -- half its health, in reach, alive, and Mend Pet is not still at work, and
 -- then faded in and lit. Modelled on Modules/Combat/BreakFree.lua, whose header says
 -- why a fight needs a button of its own: the prompt is locked by the lockdown
@@ -19,7 +18,7 @@
 -- secret in a fight (Forever, retail) it cannot tell, so the button stays out
 -- of sight, its key still casting, unless When the fight buttons show
 -- (`prompt.fightButtons`) is at All fight: then it sits dim for the whole
--- fight, with its two lines shown where the health is secret. An invisible
+-- fight. An invisible
 -- button takes no click: in the default setting its mouse is off (out of a
 -- fight only, in Refresh and at the pull) and only the key casts; All fight,
 -- or no key bound, leaves the click on, and then a cover over it takes the
@@ -30,7 +29,6 @@
 local ns = assert(MannersAPI:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L
 local Prompt = ns.Prompt
-local R = Prompt.regions
 local Layout = assert(ns.CombatLayout, "Manners Combat layout API is missing")
 local InCombatLockdown = _G.InCombatLockdown
 local GetTime = _G.GetTime
@@ -105,7 +103,6 @@ local SUCCEED_SECONDS = 1
 -- A repaint after a health event waits this long; the last one is not lost.
 local REPAINT = 0.1
 local FALLBACK_ICON = "Interface\\Icons\\Ability_Hunter_MendPet"
-local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 -- How long Mend Pet works after a cast, by client: a channel of five seconds on
 -- Forever and Classic Era, a heal over time of fifteen on Burning Crusade and ten
 -- on Mists, a ten-second cooldown on retail.
@@ -114,19 +111,19 @@ local BUSY = { camelot = 5, vanilla = 5, tbc = 15, mists = 10, mainline = 10 }
 local FADE = 0.2
 local FLAVOUR = ns.Flavour and ns.Flavour.flavour
 
-local button, header, icon, glow, pulse, nameText, keyText, fader, cover
+-- `look`: what it draws (Layout.lua, Face).
+local button, header, look, fader, cover
 -- Between the pull and the release: the cover stands only then.
 local fightOn = false
 local LIFE_EVENTS = { "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
 -- Whether the button takes a click, as SetMouse last left it (BreakFree.lua's rule).
 local mouseOn = false
-local armedMacro, placedKey, paintedKey, keyLabel
+local armedMacro, paintedKey, keyLabel
 -- The alpha it is walking to (0: out of sight), where from and since when.
 local fadeFrom, fadeTo, fadeAt = 0, 0, 0
-local placedBeside = false
 local waitUntil, readyAt
 local paintDue = false
-local dirty, settledOn, placedIcon, placedScale = true, nil, nil, nil
+local dirty, settledOn = true, nil
 
 local function Profile()
 	return ns.db and ns.db.profile
@@ -222,16 +219,10 @@ local function Paint()
 	paintedKey = key
 	SetTo(lit and 1 or (always and (known and 0.35 or 0.6) or 0))
 	Cover()
-	Layout.Glow(glow, pulse, lit)
 	-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
 	if fadeTo == 0 then Layout.HideTip(button) end
-	if lit or (always and not known) then
-		nameText:SetText("|cffffd100" .. tostring(MendPet.MendName()) .. "|r")
-		keyText:SetText(keyLabel and L["press %s to mend your pet"]:format(keyLabel) or L["click to mend your pet"])
-	else
-		nameText:SetText("")
-		keyText:SetText("")
-	end
+	look.word:SetText(lit and L["Pet low"] or "")
+	look.key:SetText(fadeTo > 0 and keyLabel or "")
 	return lit
 end
 
@@ -254,19 +245,6 @@ local function Arm(name)
 	button:SetAttribute("type", "macro")
 	button:SetAttribute("macrotext", macro)
 	armedMacro = macro
-end
-
--- Beside the break-free button where there is one, else the prompt's right edge:
--- anchored to a frame (never a region: CLAUDE.md), the size of the prompt's icon.
-local function Place(p)
-	placedIcon, placedScale = p.iconSize, p.scale
-	local size = Layout.Size(p)
-	local beside = Layout.BesideBreakFree(p)
-	placedBeside = beside ~= nil
-	local key = size .. ":" .. tostring(placedBeside)
-	if key == placedKey then return end
-	placedKey = key
-	Layout.PlaceRight(button, beside or R.button, p)
 end
 
 -- A press, by its key or a left click: in a fight too. The press the prompt
@@ -314,7 +292,7 @@ function MendPet:Create()
 	if button or InCombatLockdown() then return end
 	button = CreateFrame("Button", "MannersMendPet", UIParent, "SecureActionButtonTemplate")
 	button:SetFrameStrata("MEDIUM")
-	button:SetClampedToScreen(true)
+	button:SetClampedToScreen(false)
 	button:RegisterForClicks("AnyDown")
 	-- A key press is a down click: without this the client takes it as neither
 	-- the action nor a release while ActionButtonUseKeyDown is off (Panel.lua).
@@ -322,31 +300,8 @@ function MendPet:Create()
 	button:SetAlpha(0)
 	-- No click until Refresh has decided (SetMouse).
 	button:EnableMouse(false)
-	icon = button:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(button)
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-	icon:SetTexture(ns.safecall(_G.C_Spell and _G.C_Spell.GetSpellTexture, MendId() or 136) or FALLBACK_ICON)
-	glow = button:CreateTexture(nil, "OVERLAY")
-	glow:SetTexture(GLOW)
-	glow:SetBlendMode("ADD")
-	glow:SetPoint("TOPLEFT", button, "TOPLEFT", -8, 8)
-	glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 8, -8)
-	glow:SetVertexColor(1, 0.82, 0.2)
-	glow:Hide()
-	pulse = glow:CreateAnimationGroup()
-	if type(pulse.SetLooping) == "function" then pulse:SetLooping("BOUNCE") end
-	local fade = pulse:CreateAnimation("Alpha")
-	fade:SetFromAlpha(1)
-	fade:SetToAlpha(0.25)
-	fade:SetDuration(0.45)
-	-- Its two lines go to its right, clear of a break-free button's lines.
-	nameText = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	nameText:SetPoint("BOTTOMLEFT", button, "RIGHT", 4, 1)
-	nameText:SetText("")
-	keyText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	keyText:SetPoint("TOPLEFT", button, "RIGHT", 4, -1)
-	keyText:SetText("")
-	button.words = { nameText, keyText }
+	look = Layout.Face(button)
+	look.icon:SetTexture(ns.safecall(_G.C_Spell and _G.C_Spell.GetSpellTexture, MendId() or 136) or FALLBACK_ICON)
 	-- The highlight is a region of the button: it takes the button's alpha, so
 	-- at alpha 0 nothing of it shows.
 	button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -419,7 +374,9 @@ function MendPet:Refresh()
 			if header and header:GetAttribute("manners-on") then header:SetAttribute("manners-on", false) end
 			if button:IsShown() then button:Hide() end
 		end
+		local was = settledOn
 		settledOn, dirty = false, false
+		if was then Layout.Put() end
 		return
 	end
 	if not button then self:Create() end
@@ -436,8 +393,8 @@ function MendPet:Refresh()
 		frame:RegisterEvent("UNIT_PET")
 		for _, event in ipairs(LIFE_EVENTS) do frame:RegisterEvent(event) end
 	end
-	Place(db.prompt)
 	Arm(name)
+	Layout.Put()
 	if header then
 		if header:GetAttribute("manners-on") ~= true then header:SetAttribute("manners-on", true) end
 		if header:GetAttribute("state-" .. STATE) ~= "peace" then header:SetAttribute("state-" .. STATE, "peace") end
@@ -462,11 +419,7 @@ function MendPet:Wanted()
 	local db = Profile()
 	if not db then return false end
 	local on = MendPet.Applies(db) and true or false
-	if on ~= settledOn then return true end
-	if not on then return false end
-	local p = db.prompt
-	if p.iconSize ~= placedIcon or p.scale ~= placedScale then return true end
-	return (Layout.BesideBreakFree(p) ~= nil) ~= placedBeside
+	return on ~= settledOn
 end
 
 -- Combat switched on again after it was off (Init.lua, `deaf`): the spellbook
@@ -575,8 +528,20 @@ end
 
 function MendPet:Button() return button end
 function MendPet:Header() return header end
--- What it shows: the spell's name and the key beside it, the glow.
+-- What it shows: why it is lit under it, the key it is bound to in its corner.
 function MendPet:Look()
 	if not button then return nil end
-	return { name = nameText, key = keyText, glow = glow, icon = icon, alpha = fadeTo, fader = fader }
+	return { word = look.word, key = look.key, icon = look.icon, art = look.art, alpha = fadeTo, fader = fader }
 end
+
+-- A card among the fight cards.
+Layout.AddCard({ key = "@mendpet", rank = 4.5,
+	applies = function() return MendPet.Applies() end,
+	button = function() return button end,
+	face = function() return MendPet.MendIcon() or FALLBACK_ICON, MendPet.MendName(), L["Pet low"] end,
+	dress = function(frame, size, side, room) Layout.Dress(look, frame, size, side, room, { L["Pet low"] }) end,
+	level = function(n)
+		button:SetFrameLevel(n)
+		cover:SetFrameLevel(n + 10)
+	end,
+})

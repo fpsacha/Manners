@@ -2,8 +2,8 @@
 -- Modules/MyBuffs/Supplies.lua): Save and close and Close without saving, Escape asking
 -- "Keep the new places?" once something moved, Undo and Redo (Ctrl Z, Ctrl Y), Grid dim,
 -- bright and off with the lines lit round the pointer, Shift dragging one way only, the
--- screen's edges and middle snapped to in words, a fight button attached beside the
--- buff prompt, the place
+-- screen's edges and middle snapped to in words, the consumables button attached beside
+-- the buff prompt, the place
 -- panel's presets, scale, Moves with the buff prompt and Centre across the screen, a name
 -- only on the frame picked or under the pointer, H putting the bar away, and the keys
 -- taken only while the move is up.
@@ -131,19 +131,19 @@ do
 		Mover.KeyDown(keys, "RIGHT")
 		-- A second step: the row of cards typed to a place.
 		Mock.advance(5)
-		local rowFrame = ns.Moments.Row.Frame()
+		local rowFrame = ns.Moments.Groups.Frame(1)
 		rowFrame:GetScript("OnMouseUp")(rowFrame, "RightButton")
 		local panel = Mover.Panel()
 		panel.x:SetText("-250")
 		panel.y:SetText("120")
 		Mover.ApplyPanel()
 		local m = ns.db.profile.moments
-		if m.row.x ~= -250 then fail(scenario, "the typed place was not kept") end
+		if m.groups[1].x ~= -250 then fail(scenario, "the typed place was not kept") end
 		if not bar.undo:IsEnabled() then fail(scenario, "Undo is greyed after two changes") end
 		Mock.modifiers.ctrl = true
 		Mover.KeyDown(keys, "Z")
 		if keys._propagate ~= false then fail(scenario, "Ctrl Z still went on to the game") end
-		if m.row.place ~= "under" then fail(scenario, "Ctrl Z did not take the row's place back") end
+		if m.groups[1].place ~= "under" then fail(scenario, "Ctrl Z did not take the row's place back") end
 		if p.x ~= -399 then fail(scenario, "Ctrl Z undid more than one step: " .. tostring(p.x)) end
 		click(bar.undo)
 		if p.x ~= x0 then fail(scenario, "Undo did not take the nudge back: " .. tostring(p.x)) end
@@ -151,7 +151,7 @@ do
 		Mover.KeyDown(keys, "Y")
 		if p.x ~= -399 then fail(scenario, "Ctrl Y did not do the nudge again: " .. tostring(p.x)) end
 		click(bar.redo)
-		if m.row.x ~= -250 then fail(scenario, "Redo did not do the typed place again") end
+		if m.groups[1].x ~= -250 then fail(scenario, "Redo did not do the typed place again") end
 		-- A new change forgets what was undone.
 		click(bar.undo)
 		Mock.modifiers.ctrl = nil
@@ -340,7 +340,7 @@ do
 		local list = PM.Frames()
 		local by = {}
 		for _, e in ipairs(list) do by[e.name] = e end
-		for _, name in ipairs({ ns.L["Buff prompt"], ns.L["Combat cards"], ns.L["Fight buttons"], ns.L["Consumables button"] }) do
+		for _, name in ipairs({ ns.L["Buff prompt"], ns.L["Combat cards"], ns.L["Consumables button"] }) do
 			if not by[name] then fail(scenario, "no chip for " .. name) end
 		end
 		if not (by[ns.L["Buff prompt"]] and by[ns.L["Buff prompt"]].on) then fail(scenario, "the buff prompt is not on") end
@@ -382,258 +382,56 @@ do
 end
 
 do
-	local scenario = "move-editor: a fight button attached beside the buff prompt keeps its side when the prompt moves"
-	Mock.reset()
-	Mock.class = "WARRIOR"
-	Mock.playerRace = "Scourge"
-	Mock.knownSpells = { [7744] = true }
-	Mock.screenWidth, Mock.screenHeight = 2000, 800
-	local ns = load(scenario)
+	local scenario = "move-editor: a button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go"
+	local ns = ready(scenario)
 	if ns then
-		ns.defaults.profile.prompt.breakFree = true
-		drive(scenario, ns)
-		local p = ns.db.profile.prompt
-		local prompt = ns.Prompt:GetButton()
-		prompt:SetSize(220, 44)
-		prompt.GetCenter = function()
-			if p.point == "CENTER" and p.relPoint == "CENTER" then return 1000 + p.x, 400 + p.y end
-			return 600, 100
-		end
-		ns.BreakFree:Refresh()
-		local button = ns.BreakFree:Button()
-		if not button then
-			fail(scenario, "SKIPPED -- no break-free button")
-		else
-			local Layout, m = ns.CombatLayout, ns.db.profile.moments
-			ns.PromptMove.Begin()
-			local fh = ns.Moments.Move.FightHandle("@breakfree")
-			local spec = fh and fh.mover
-			if not (spec and spec.attachSet) then fail(scenario, "break free has no way to attach") else
-				ns.Mover.Checkpoint()
-				spec.attachSet("above")
-				if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "break free was not attached above") end
-				local x, y = Layout.Spot("@breakfree")
-				if not (x == 0 and y and y > 22) then fail(scenario, "its place is not above the prompt: " .. tostring(x) .. ", " .. tostring(y)) end
-				if m.places and m.places["@breakfree"] then fail(scenario, "an attached button keeps a place of its own") end
-				local c = button.points[#button.points]
-				if not (c and c[2] == ns.PromptMove.Anchor() and c[4] == x and c[5] == y) then
-					fail(scenario, "the button hangs elsewhere than the prompt's spot, above it")
-				end
-				-- The prompt moves: it does not become a place of its own, it goes with the prompt.
-				ns.Mover.Nudge(ns.PromptMove.Handle(), 100, 0)
-				if m.places and m.places["@breakfree"] then fail(scenario, "moving the prompt pinned an attached button") end
-				if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "moving the prompt let the button go") end
-				-- Let go: where it sits is its own (the mock keeps no layout: say where it is).
-				button.GetCenter = function()
-					local px, py = ns.CombatLayout.PromptCentre()
-					return px + x, py + y
-				end
-				ns.Mover.Checkpoint()
-				spec.attachSet(nil)
-				local own = m.places and m.places["@breakfree"]
-				if not (own and own.x == 0 and own.y == y) or Layout.AttachGet("@breakfree") ~= nil then
-					fail(scenario, "letting go lost where it sat")
-				end
-				-- Reset position forgets both.
-				spec.attachSet("left")
-				spec.back()
-				if Layout.AttachGet("@breakfree") ~= nil or (m.places and m.places["@breakfree"]) then fail(scenario, "Reset position kept the attachment") end
-			end
-			ns.addon:HandleSlash("lock")
-		end
-	end
-	done()
-end
-
--- [second pass]
--- An undead with break free, the cure and the wards: what hangs at break free's right.
-local function undead(scenario)
-	Mock.reset()
-	Mock.setFlavour("vanilla")
-	Mock.class = "MAGE"
-	Mock.playerRace = "Scourge"
-	Mock.knownSpells = { [7744] = true, [10225] = true, [28609] = true, [475] = true }
-	Mock.screenWidth, Mock.screenHeight = 2000, 800
-	local ns = load(scenario)
-	if not ns then return nil end
-	drive(scenario, ns)
-	local p = ns.db.profile.prompt
-	p.breakFree, p.cureFight, p.reactiveWards = true, true, true
-	local prompt = ns.Prompt:GetButton()
-	prompt:SetSize(220, 44)
-	prompt.GetCenter = function() return 600, 100 end
-	ns.Guard("probe", ns.ProbeCapabilities)
-	ns.BreakFree:Refresh()
-	ns.CureFight:Refresh()
-	ns.ReactiveWards:Refresh()
-	local bf, cure, ward = ns.BreakFree:Button(), ns.CureFight:Button(), ns.ReactiveWards:Button("fire")
-	if not (bf and cure and ward) then fail(scenario, "SKIPPED -- not every button was made") return nil end
-	return ns, bf, cure, ward, prompt
-end
-
-local function hangsOn(button) return button.points[#button.points][2] end
-
-do
-	local scenario = "move-editor: a fight button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go"
-	local ns, bf = undead(scenario)
-	if ns then
-		local Mover, PM, Layout = ns.Mover, ns.PromptMove, ns.CombatLayout
-		local m = ns.db.profile.moments
-		-- The mock keeps no layout: where the button is, from the last place it was given.
-		local spot = { 731, 100 }
-		bf.GetCenter = function()
-			local at = bf.points[#bf.points]
-			if at and at[2] == PM.Anchor() and at[1] == "CENTER" then return 600 + at[4], 100 + at[5] end
-			return spot[1], spot[2]
-		end
+		local Mover, PM = ns.Mover, ns.PromptMove
+		ns.db.profile.sources.self, ns.db.profile.ownBuffs.apart = true, true
+		ns.Supplies:Refresh()
 		PM.Begin()
-		local h = ns.Moments.Move.FightHandle("@breakfree")
-		local hw = Layout.Around()
-		local W = bf:GetWidth()
-		local stop = drag(h, { 731, 100 }, { 600 + hw + Mover.GAP + W / 2 + 2, 101 })
+		local h, button = ns.Supplies:Handle(), ns.Supplies:Button()
+		if not (h and button) then fail(scenario, "SKIPPED -- no consumables button in the move") done() return end
+		local s, spec = ns.db.profile.supplies, h.mover
+		-- The mock keeps no layout: where the button is, from the last place it was given.
+		button.GetCenter = function()
+			local at = button.points[#button.points]
+			if at[2] == PM.Anchor() then return 600 + at[4], 100 + at[5] end
+			if at[2] == UIParent and at[1] == "CENTER" and at[3] == "CENTER" then return 1000 + at[4], 400 + at[5] end
+			return 830, 300
+		end
+		local function attached() return spec.attachGet() end
+		local W = button:GetWidth()
+		local slot = { 600 + 110 + Mover.GAP + W / 2 + 2, 101 }
+		-- A click is no change.
+		ns.db.profile.moments.moveSnap = false
+		drag(h, { 830, 300 }, { 830, 300 })()
+		ns.db.profile.moments.moveSnap = true
+		if Mover.CanUndo() or s.point == "CENTER" then fail(scenario, "a click gave it a place") end
+		if button.points[#button.points][2] == h then fail(scenario, "a click leaves the button on its handle") end
+		local stop = drag(h, { 830, 300 }, slot)
 		Mover.Step()
 		if not PM.Handle().glow then fail(scenario, "the buff prompt does not glow over the slot") end
 		if Mover.GuideWords() ~= ns.L["Let go to attach it to the right of the buff prompt"] then
 			fail(scenario, "no hint to let go to attach: " .. tostring(Mover.GuideWords()))
 		end
 		stop()
-		if Layout.AttachGet("@breakfree") ~= "right" then fail(scenario, "it was not attached: " .. tostring(Layout.AttachGet("@breakfree"))) end
+		if attached() ~= "right" then fail(scenario, "it was not attached: " .. tostring(attached())) end
 		if PM.Handle().glow then fail(scenario, "the prompt still glows after the drop") end
-		if PM.AttachTaken("right", "@cure") ~= "@breakfree" then fail(scenario, "the side is not said to be taken") end
+		if PM.AttachTaken("right", "@other") ~= "@supplies" or PM.AttachTaken("right", "@supplies") then fail(scenario, "the side is not said to be taken") end
 		-- The place panel: another side, and none.
 		h:GetScript("OnMouseUp")(h, "RightButton")
 		local panel = Mover.Panel()
 		click(panel.attach.above)
-		if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "the panel's Above did not attach it above") end
+		if attached() ~= "above" then fail(scenario, "the panel's Above did not attach it above") end
 		-- Picked up from beside the prompt, it lets go on its own; Undo brings it back.
-		local x, y = bf:GetCenter()
+		local x, y = button:GetCenter()
 		local gone = drag(h, { x, y }, { x + 90, y + 90 })
 		Mover.Step()
 		gone()
-		if Layout.AttachGet("@breakfree") ~= nil then fail(scenario, "dragged away it stays attached") end
+		if attached() ~= nil then fail(scenario, "dragged away it stays attached") end
 		Mover.Undo()
-		if Layout.AttachGet("@breakfree") ~= "above" then fail(scenario, "Undo did not bring the attachment back") end
-		ns.Moments:ResetPosition()
-		if m.attach then fail(scenario, "Reset all kept it attached") end
+		if attached() ~= "above" then fail(scenario, "Undo did not bring the attachment back") end
 		ns.addon:HandleSlash("lock")
-	end
-	done()
-end
-
-do
-	local scenario = "move-editor: break free attached at the prompt's left leaves the other fight buttons clear of the prompt"
-	local ns, bf, cure, ward, prompt = undead(scenario)
-	if ns then
-		local m = ns.db.profile.moments
-		if hangsOn(cure) ~= bf then fail(scenario, "SKIPPED -- the cure does not hang on break free to begin with") end
-		-- A profile that already has it there, the cure never moved.
-		m.attach = { ["@breakfree"] = "left" }
-		ns.BreakFree.Replace()
-		ns.addon:Tick()
-		if hangsOn(cure) == bf then fail(scenario, "the cure's button lies on the prompt, at break free's right") end
-		local right = hangsOn(ward)
-		if right == bf then fail(scenario, "Fire Ward's button lies on the prompt, at break free's right") end
-		if right ~= cure then fail(scenario, "Fire Ward does not keep its place after the cure") end
-		-- The cure itself at the left: the ward is not put after it either.
-		m.attach = { ["@cure"] = "left" }
-		ns.BreakFree.Replace()
-		ns.CureFight.Replace()
-		ns.addon:Tick()
-		if hangsOn(ward) == cure then fail(scenario, "Fire Ward's button lies on the prompt, at the cure's right") end
-		if hangsOn(ward) ~= bf then fail(scenario, "Fire Ward does not go after break free instead") end
-		-- Break free just left of a cure at the prompt's left: its right is the cure's place.
-		m.attach, m.places = { ["@cure"] = "left" }, { ["@breakfree"] = { x = -171, y = 0 } }
-		ns.BreakFree.Replace()
-		ns.CureFight.Replace()
-		ns.addon:Tick()
-		if hangsOn(ward) == bf then fail(scenario, "Fire Ward's button lies on the cure's, at break free's right") end
-		-- And the cure never moved, at break free's right out there: the same.
-		m.attach, m.places = nil, { ["@breakfree"] = { x = -211, y = 0 } }
-		ns.BreakFree.Replace()
-		ns.CureFight.Replace()
-		ns.addon:Tick()
-		if hangsOn(cure) == bf and hangsOn(ward) == bf then fail(scenario, "the cure and Fire Ward are both at break free's right") end
-		m.places = nil
-		-- Above the prompt there is room at its right.
-		m.attach = { ["@breakfree"] = "above" }
-		ns.BreakFree.Replace()
-		ns.CureFight.Replace()
-		ns.addon:Tick()
-		if hangsOn(cure) ~= bf then fail(scenario, "above the prompt the cure no longer hangs on break free") end
-		if ns.CureFight:Wanted() or ns.ReactiveWards:Wanted() then fail(scenario, "an idle scan has them placed again") end
-	end
-	done()
-end
-
-do
-	local scenario = "move-editor: attaching break free leaves the cure where it stands"
-	local ns, bf, cure = undead(scenario)
-	if ns then
-		local m = ns.db.profile.moments
-		ns.PromptMove.Begin()
-		local handle = ns.Moments.Move.FightHandle("@breakfree")
-		local spec = handle.mover
-		-- The place panel's side, a drop in the slot beside the prompt and a drop anywhere:
-		-- in a drag the cure, hung on break free, goes along until it is let go.
-		for _, how in ipairs({ "panel", "slot", "drop" }) do
-			spec.back()
-			m.places = nil
-			ns.CureFight.Replace()
-			local x = 775
-			cure.GetCenter = function() return x, 100 end
-			if how ~= "panel" then
-				spec.follow(handle)
-				x = 509
-			end
-			if how == "drop" then spec.save(-131, 0) else spec.attachSet("left") end
-			local at = m.places and m.places["@cure"]
-			if not (at and at.x == 175 and at.y == 0) then
-				fail(scenario, ("%s: the cure is kept at %s, not where it stood"):format(how, tostring(at and at.x)))
-			end
-		end
-		-- A drag given up leaves nothing kept.
-		spec.back()
-		m.places = nil
-		spec.follow(handle)
-		spec.restore()
-		if m.places then fail(scenario, "a drag given up gave the cure a place") end
-		-- Nor does a click, a drag that went nowhere: what stood then is not used later.
-		local was = 775
-		cure.GetCenter = function() return was, 100 end
-		m.moveSnap = false
-		bf.GetCenter = function() return 731, 100 end
-		handle.GetCenter = function() return 731, 100 end
-		handle:GetScript("OnDragStart")(handle)
-		handle:GetScript("OnDragStop")(handle)
-		if m.places then fail(scenario, "a click gave a place") end
-		was = 700
-		spec.save(300, 0)
-		local kept = m.places and m.places["@cure"]
-		if not (kept and kept.x == 100) then fail(scenario, "after a click the cure is kept at " .. tostring(kept and kept.x)) end
-		ns.addon:HandleSlash("lock")
-	end
-	done()
-end
-
-do
-	local scenario = "move-editor: an attached fight button keeps to the prompt's side when the prompt is made wider"
-	local ns, bf = undead(scenario)
-	if ns then
-		local p = ns.db.profile.prompt
-		ns.PromptMove.Begin()
-		ns.Moments.Move.FightHandle("@breakfree").mover.attachSet("right")
-		ns.addon:HandleSlash("lock")
-		local at = bf.points[#bf.points]
-		if not (at[1] == "CENTER" and at[4] - bf:GetWidth() / 2 >= p.width / 2) then
-			fail(scenario, "SKIPPED -- it is not at the prompt's right to begin with: " .. tostring(at[4]))
-		end
-		local before = at[4]
-		p.width = p.width + 100
-		ns.Prompt:ApplyStyle()
-		at = bf.points[#bf.points]
-		if at[4] ~= before + 50 then
-			fail(scenario, ("the prompt 50 wider on each side, break free went from %s to %s"):format(tostring(before), tostring(at[4])))
-		end
 	end
 	done()
 end

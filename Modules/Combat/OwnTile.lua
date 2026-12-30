@@ -104,19 +104,19 @@ end
 -- show through a gap in it; one of light by black as wide as it reaches (`room`). Out of
 -- a fight only, and only as the card itself is dressed anew. False where the client would
 -- not have it now (auras may be secret a while after a fight): to be asked again.
-function OwnTile.Fit(slot, key, side, room, wide, high)
+function OwnTile.Fit(slot, key, size, room, wide, high)
 	local tile = slot.tile
 	if not (tile and slot.tiled) or InCombatLockdown() then return true end
 	return (pcall(function()
 		local art, square = tile.art, ns.MomentCard.SQUARE[key]
-		ns.MomentCard.Picture(art, key, side, room)
+		ns.MomentCard.Picture(art, key, size, room)
 		art.black:ClearAllPoints()
 		if square and not square.light then
-			art.black:SetPoint("BOTTOM", art.owner, "BOTTOM", 0, ns.MomentCard.EDGE)
+			art.black:SetPoint("BOTTOM", art.owner, "BOTTOM", 0, (ns.MomentCard.Rim(size)))
 			art.black:SetSize(wide, high)
 			art.black:SetShown(wide > 0)
 		else
-			local whole = square and room or side
+			local whole = square and room or ns.MomentCard.Cell(size)
 			art.black:SetPoint("CENTER", art.owner, "CENTER", 0, 0)
 			art.black:SetSize(whole, whole)
 			art.black:Show()

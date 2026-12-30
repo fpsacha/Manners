@@ -833,7 +833,7 @@ do
 		-- Combat's folder loads after the profile is there (its Init.lua, Refresh).
 		ns.addon:RefreshConfig()
 		ns.db.profile.moments[KICK] = true
-		ns.db.profile.moments.row.size, ns.db.profile.moments.row.version = 64, 1
+		ns.db.profile.moments.groups, ns.db.profile.moments.row.version = { { place = "under", size = 64, keys = { KICK } } }, 2
 		text = ns.ExportSettings()
 		if not tostring(text):find("moments." .. KICK .. "=1", 1, true) then
 			fail(scenario, "SKIPPED -- the export does not carry it: " .. tostring(text):sub(1, 300))
@@ -855,8 +855,8 @@ do
 			if other.db.profile.moments[KICK] ~= true then fail(scenario, "Pummel did not come over") end
 			if tostring(message):find("newer version", 1, true) then fail(scenario, "called a newer version's: " .. message) end
 			-- The cards' size as it was sent.
-			if other.db.profile.moments.row.size ~= 64 then
-				fail(scenario, "the cards' size of 64 came over as " .. tostring(other.db.profile.moments.row.size))
+			if other.db.profile.moments.groups[1].size ~= 64 then
+				fail(scenario, "the cards' size of 64 came over as " .. tostring(other.db.profile.moments.groups[1].size))
 			end
 		end
 		-- With Manners: Combat off its switches do not exist: nothing newer is to blame.

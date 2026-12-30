@@ -402,144 +402,95 @@ end)
 -- where the buttons stand
 ---------------------------------------------------------------------------
 
--- A frame's box from the prompt's spot, by the last anchor of each frame down to it.
-local function Box(frame, anchor)
-	if frame == anchor then
-		local w, h = anchor._width or 0, anchor._height or 0
-		return { -w / 2, -h / 2, w / 2, h / 2 }
-	end
+-- A frame's box from the middle of the screen: a card's by the groups, a party member's
+-- button by the group's frame it hangs on.
+local function Box(ns, frame)
 	local pt = frame.points[#frame.points]
-	if not pt then return nil end
-	local at = Box(pt[2], anchor)
-	if not at then return nil end
-	local function along(point, low, high, a, b)
-		return point:find(low, 1, true) and a or point:find(high, 1, true) and b or (a + b) / 2
-	end
-	local x = along(pt[3], "LEFT", "RIGHT", at[1], at[3]) + (pt[4] or 0)
-	local y = along(pt[3], "BOTTOM", "TOP", at[2], at[4]) + (pt[5] or 0)
-	local w, h = frame._width or 0, frame._height or 0
-	local left = pt[1]:find("LEFT", 1, true) and x or pt[1]:find("RIGHT", 1, true) and x - w or x - w / 2
-	local bottom = pt[1]:find("BOTTOM", 1, true) and y or pt[1]:find("TOP", 1, true) and y - h or y - h / 2
-	return { left, bottom, left + w, bottom + h }
+	local group = pt and ns.Moments.Groups.placed[pt[2] and pt[2].group or 0]
+	if not group or pt[1] ~= "CENTER" or pt[3] ~= "CENTER" then return nil end
+	local x, y, half = group.x + pt[4], group.y + pt[5], frame._width / 2
+	return { x - half, y - half, x + half, y + half }
 end
 
 local function meets(a, b)
-	return a[1] < b[3] and a[3] > b[1] and a[2] < b[4] and a[4] > b[2]
+	return a[1] < b[3] - 0.01 and a[3] > b[1] + 0.01 and a[2] < b[4] - 0.01 and a[4] > b[2] + 0.01
 end
 
 do
-	-- What of the cure lies on the prompt, or on another of its own buttons, now: each box
-	-- pushed back onto the screen, as the client does with a button past its edge.
+	-- What of the cure lies on the prompt, on a card or on another of its own buttons, or
+	-- off the screen where there is room on it.
 	local function trouble(ns)
-		local _, _, screen = ns.CombatLayout.Around()
-		local function held(box)
-			if not (box and screen) then return box end
-			local dx = math.max(0, screen[1] - box[1]) + math.min(0, screen[2] - box[3])
-			local dy = math.max(0, screen[3] - box[2]) + math.min(0, screen[4] - box[4])
-			return { box[1] + dx, box[2] + dy, box[3] + dx, box[4] + dy }
-		end
-		local anchor = ns.PromptMove.Anchor()
-		local prompt = ns.Prompt.regions.button
-		anchor._width, anchor._height = prompt:GetWidth(), prompt:GetHeight()
-		local all = {}
+		local p = ns.db.profile.prompt
+		local prompt, all = ns.PromptMove.Box(), {}
 		for index = 1, 2 do
-			local b = ns.CureFight:Button(index)
-			if b and (index == 1 or ns.db.profile.prompt.cureFightEach) then all[#all + 1] = { "cure " .. index, held(Box(b, anchor)) } end
-			if ns.db.profile.prompt.cureFightPeople and (index == 1 or ns.db.profile.prompt.cureFightEach) then
-				for n = 1, 5 do all[#all + 1] = { "person " .. index .. "_" .. n, held(Box(person(index, n), anchor)) } end
+			if index == 1 or p.cureFightEach then
+				local b = ns.CureFight:Button(index)
+				all[#all + 1] = { "cure " .. index, b and Box(ns, b), true }
+				for n = 1, p.cureFightPeople and 5 or 0 do all[#all + 1] = { "person " .. index .. "_" .. n, Box(ns, person(index, n)) } end
 			end
 		end
-		local ground = Box(anchor, anchor)
+		local ground = { prompt[1] - prompt[3], prompt[2] - prompt[4], prompt[1] + prompt[3], prompt[2] + prompt[4] }
+		local sw, sh = ns.Moments.Groups.Screen()
 		for i, one in ipairs(all) do
-			if not one[2] then return one[1] .. " does not hang on the prompt's spot" end
-			if meets(one[2], ground) then
-				return ("%s (%.0f,%.0f to %.0f,%.0f) lies on the prompt"):format(one[1], one[2][1], one[2][2], one[2][3], one[2][4])
-			end
+			if not one[2] then return one[1] .. " hangs on no group" end
+			if not one[3] and meets(one[2], ground) then return one[1] .. " lies on the prompt" end
+			if one[2][1] < -sw / 2 or one[2][3] > sw / 2 or one[2][2] < -sh / 2 or one[2][4] > sh / 2 then return one[1] .. " is off the screen" end
 			for j = 1, i - 1 do
 				if meets(one[2], all[j][2]) then return one[1] .. " lies on " .. all[j][1] end
 			end
 		end
 		return nil
 	end
-	local scenario = P .. "wherever the cure is put, none of its buttons lies on the prompt"
-	with("wherever the cure is put, none of its buttons lies on the prompt", {}, function(ns)
+	with("wherever the cure is put, its party buttons lie on no card and not on the prompt", { size = 5, race = "Scourge",
+		known = { MOTW, CURE_POISON, REMOVE_CURSE, WOTF } }, function(ns, _, scenario)
 		local m, p = ns.db.profile.moments, ns.db.profile.prompt
-		local prompt = ns.Prompt.regions.button
-		for _, height in ipairs({ 44, 80, 140 }) do
-			prompt:SetSize(220, height)
-			for _, at in ipairs({ "above", "under", "left", "right", "dragged above", "dragged high left", "dragged low left", "free" }) do
-				m.attach, m.places = nil, nil
-				if at == "dragged above" then m.places = { ["@cure"] = { x = 40, y = height / 2 + 20 } }
-				elseif at == "dragged high left" then m.places = { ["@cure"] = { x = -130, y = height / 2 - 5 } }
-				elseif at == "dragged low left" then m.places = { ["@cure"] = { x = -130, y = -height / 2 - 20 } }
-				elseif at ~= "free" then m.attach = { ["@cure"] = at } end
-				ns.CureFight.Replace()
-				for _, each in ipairs({ true, false }) do
-					for _, people in ipairs({ false, true }) do
-						-- As the two switches do it: a Refresh, and nothing put again by hand.
-						p.cureFightEach, p.cureFightPeople = each, people
-						ns.CureFight:Refresh()
-						local wrong = trouble(ns)
-						if wrong then
-							fail(scenario, ("%s, a prompt %d high, %s, %s: %s"):format(at, height,
-								each and "two cures" or "one", people and "party buttons" or "none", wrong))
-						end
-						if ns.CureFight:Wanted() then fail(scenario, at .. ": an idle scan places it again") end
+		for _, at in ipairs({ { "under" }, { "over" }, { "left" }, { "right" }, { 0, -10 }, { -560, 250 }, { 560, -260 }, { 0, 300 },
+			{ -300, 0, true }, { 300, 0, true } }) do
+			for _, each in ipairs({ true, false }) do
+				for _, people in ipairs({ false, true }) do
+					m.groups = { { place = type(at[1]) == "string" and at[1] or nil, x = at[2] and at[1], y = at[2], upright = at[3], keys = { "@cure", "@cure2" } } }
+					-- As the two switches do it: a Refresh, and nothing put again by hand.
+					p.cureFightEach, p.cureFightPeople = each, people
+					ns.CureFight:Refresh()
+					local wrong = trouble(ns)
+					if wrong then
+						fail(scenario, ("%s %s, %s, %s: %s"):format(tostring(at[1]), tostring(at[2] or ""), each and "two cures" or "one",
+							people and "party buttons" or "none", wrong))
 					end
+					if ns.CureFight:Wanted() then fail(scenario, tostring(at[1]) .. ": an idle scan places it again") end
 				end
 			end
 		end
-	end)
-	with("the cure hung on a break free put under the prompt keeps its party buttons off it", {
-		class = "MAGE", race = "Scourge", known = { WOTF, 475 },
-	}, function(ns, _, name)
-		ns.Prompt.regions.button:SetSize(220, 44)
-		ns.db.profile.moments.places = { ["@breakfree"] = { x = -20, y = -45 } }
-		ns.db.profile.prompt.cureFightEach = false
-		ns.BreakFree.Replace()
+		-- A card where the first row would stand: the row goes elsewhere.
+		p.breakFree, p.cureFightEach, p.cureFightPeople = true, false, true
+		m.groups = { { x = 0, y = -100, keys = { "@cure" } }, { x = 0, y = -30, keys = { "@breakfree" } } }
 		ns.CureFight:Refresh()
-		ns.CureFight.Replace()
-		local cure = ns.CureFight:Button()
-		if not cure then fail(name, "SKIPPED -- no cure button") return end
-		if cure.points[#cure.points][2] ~= ns.BreakFree:Button() then fail(name, "SKIPPED -- the cure does not hang on break free") return end
-		local wrong = trouble(ns)
-		if wrong then fail(name, wrong) end
+		ns.BreakFree:Refresh()
+		local bf = Box(ns, ns.BreakFree:Button())
+		for n = 1, 5 do if meets(Box(ns, person(1, n)), bf) then fail(scenario, "party button " .. n .. " lies on another card") end end
+		-- As big as the cure's own icon, and under every card.
+		m.groups[1].size = 80
+		ns.CureFight:Refresh()
+		if person(1, 1):GetWidth() ~= 80 then fail(scenario, "a party button is " .. person(1, 1):GetWidth() .. " wide beside an icon of 80") end
+		for _, kid in ipairs(person(1, 1)._kids or {}) do
+			if kid._mouse == true and kid:GetFrameLevel() >= ns.CureFight:Button():GetFrameLevel() then fail(scenario, "a party button's cover is over a card") end
+		end
 	end)
-	with("a prompt made taller moves the buttons of a cure dragged beside it", {}, function(ns, _, name)
-		local p = ns.db.profile.prompt
-		p.height = 40
-		ns.Prompt:ApplyStyle()
-		ns.db.profile.moments.places = { ["@cure"] = { x = -(p.width / 2) - 30, y = 12 } }
-		ns.CureFight.Replace()
-		if trouble(ns) then fail(name, "SKIPPED -- in trouble before: " .. trouble(ns)) end
-		p.height = 80
-		ns.Prompt:ApplyStyle()
-		if ns.Prompt.regions.button:GetHeight() < 80 then fail(name, "SKIPPED -- the prompt did not grow") end
-		local wrong = trouble(ns)
-		if wrong then fail(name, wrong) end
-	end)
-	with("near the screen's left edge a cure at the prompt's left keeps its party buttons apart", { size = 5 }, function(ns, _, name)
+	with("a prompt brought onto them moves the cure's party buttons by the next pull", { size = 5 }, function(ns, _, name)
 		local prompt = ns.Prompt.regions.button
 		prompt:SetSize(220, 44)
-		prompt.GetCenter = function() return 200, 500 end
-		ns.db.profile.moments.attach = { ["@cure"] = "left" }
-		ns.CureFight.Replace()
-		local wrong = trouble(ns)
-		if wrong then fail(name, wrong) end
-	end)
-	with("a prompt brought near the edge moves the cure's party buttons by the next pull", { size = 5 }, function(ns, _, name)
-		local prompt = ns.Prompt.regions.button
-		prompt:SetSize(220, 44)
-		prompt.GetCenter = function() return 500, 500 end
-		ns.db.profile.moments.attach = { ["@cure"] = "left" }
-		ns.CureFight.Replace()
+		ns.db.profile.moments.groups = { { x = 0, y = -100, keys = { "@cure", "@cure2" } } }
+		prompt.GetCenter = function() return 200, 700 end
+		ns.CureFight:Refresh()
 		if trouble(ns) then fail(name, "SKIPPED -- in trouble before: " .. trouble(ns)) end
 		-- A place picked from the list, or the game's own Edit Mode: nothing of the cure is told.
-		prompt.GetCenter = function() return 200, 500 end
+		local b = person(1, 1)
+		local group = ns.Moments.Groups.placed[1]
+		local sw, sh = ns.Moments.Groups.Screen()
+		local x, y = group.x + b.points[#b.points][4] + sw / 2, group.y + b.points[#b.points][5] + sh / 2
+		prompt.GetCenter = function() return x, y end
 		if not trouble(ns) then fail(name, "SKIPPED -- the new place asks for no change") end
-		-- The client tells of the pull before its lockdown.
-		Mock.inCombat = false
-		Mock.frameEvent("PLAYER_REGEN_DISABLED")
+		pull(ns)
 		local wrong = trouble(ns)
 		if wrong then fail(name, wrong) end
 		release(ns)
@@ -548,90 +499,54 @@ end
 
 do
 	local PRIEST = { class = "PRIEST", race = "Scourge", known = { WOTF, 527, 528 } }
-	local function env(more)
-		local out = {}
-		for k, v in pairs(PRIEST) do out[k] = v end
-		for k, v in pairs(more) do out[k] = v end
-		return out
-	end
-	-- The names of the cure's covers standing on break free's place, and the highest of them.
-	local function over(ns)
-		local anchor, bf = ns.PromptMove.Anchor(), Box(ns.BreakFree:Button(), ns.PromptMove.Anchor())
-		local names, top = {}, 0
-		local function look(what, button)
-			if not (button and button:IsShown() and meets(Box(button, anchor), bf)) then return end
-			names[#names + 1] = what
-			for _, kid in ipairs(button._kids or {}) do
-				if kid._mouse == true and kid:IsShown() then top = math.max(top, kid:GetFrameLevel()) end
-			end
-		end
-		for index = 1, 2 do
-			look("cure " .. index, ns.CureFight:Button(index))
-			for n = 1, 5 do look("person " .. index .. "_" .. n, person(index, n)) end
-		end
-		return table.concat(names, ", "), top
-	end
-	-- The cure above the prompt and break free above the cure: each way round, something of
-	-- the cure stands there, dark, and the click is break free's all the same.
+	-- The player let the two lie on one another: dark or lit, the cure is under break free.
 	for _, row in ipairs({ { "forever", FOREVER }, { "classic era", { size = 5 } } }) do
-		with(row[1] .. ": will of the forsaken lit is above every cover of the cure", env(row[2]), function(ns, _, scenario)
-			ns.Prompt.regions.button:SetSize(220, 44)
-			ns.db.profile.moments.attach = { ["@cure"] = "above" }
-			ns.db.profile.moments.places = { ["@breakfree"] = { x = 0, y = 83 } }
-			ns.BreakFree.Replace()
+		local env = {}
+		for k, v in pairs(PRIEST) do env[k] = v end
+		for k, v in pairs(row[2]) do env[k] = v end
+		with(row[1] .. ": will of the forsaken lit is above every cover of the cure", env, function(ns, _, scenario)
+			ns.db.profile.moments.groups = { { x = -200, y = 83, keys = { "@cure", "@cure2" } }, { x = -200, y = 83, keys = { "@breakfree" } } }
+			ns.BreakFree:Refresh()
 			ns.CureFight:Refresh()
-			ns.CureFight.Replace()
+			local bf, button, top = Box(ns, ns.BreakFree:Button()), ns.BreakFree:Button(), 0
 			pull(ns)
 			lose()
-			local names, top = over(ns)
-			if top == 0 then fail(scenario, "SKIPPED -- no cover of the cure there: " .. names) return end
-			local button = ns.BreakFree:Button()
+			for index = 1, 2 do
+				for n = 0, 5 do
+					local b = n == 0 and ns.CureFight:Button(index) or person(index, n)
+					if b and Box(ns, b) and meets(Box(ns, b), bf) then
+						for _, kid in ipairs(b._kids or {}) do if kid._mouse == true then top = math.max(top, kid:GetFrameLevel()) end end
+					end
+				end
+			end
+			if top == 0 then fail(scenario, "SKIPPED -- no cover of the cure there") return end
 			if ns.BreakFree:Look().alpha ~= 1 then fail(scenario, "SKIPPED -- not lit") return end
 			if button:GetFrameLevel() <= top then
-				fail(scenario, ("%s over it, at %d against its %d: the click is swallowed"):format(names, top, button:GetFrameLevel()))
+				fail(scenario, ("a cover at %d over its %d: the click is swallowed"):format(top, button:GetFrameLevel()))
 			end
 			if Mock.clickAt(button) ~= button or casts() ~= 1 then fail(scenario, "a click on it does not cast it") end
 			regain()
 			release(ns)
 		end)
 	end
-	-- Where there is room elsewhere, nothing of the cure is put there to begin with.
-	with("nothing of the cure is put on the break-free button", env({ size = 5 }), function(ns, _, scenario)
-		ns.Prompt.regions.button:SetSize(220, 44)
-		for _, at in ipairs({
-			{ "the cure dragged above a break free never moved", { ["@cure"] = { x = 135, y = 40 } } },
-			{ "the cure at the prompt's left, break free above it", { ["@breakfree"] = { x = -135, y = 34 } }, { ["@cure"] = "left" } },
-		}) do
-			ns.db.profile.moments.places, ns.db.profile.moments.attach = at[2], at[3]
-			ns.BreakFree.Replace()
-			ns.CureFight:Refresh()
-			ns.CureFight.Replace()
-			pull(ns)
-			local names = over(ns)
-			if not ns.CureFight:Button(2):IsShown() then fail(scenario, "SKIPPED -- no second cure") end
-			if names ~= "" then fail(scenario, at[1] .. ": " .. names .. " on it") end
-			release(ns)
-		end
-	end)
 end
 
 with("a profile's places count from its first fight", { class = "MAGE", race = "Scourge", known = { WOTF, 475 } }, function(ns, _, scenario)
 	local db = ns.db.profile
-	local function place(button)
-		local pt = button.points[#button.points]
-		return pt[1] == "CENTER" and ("%d,%d"):format(pt[4], pt[5]) or "beside"
-	end
-	local bf, cure = ns.BreakFree:Button(), ns.CureFight:Button()
-	if not (bf and cure) then fail(scenario, "SKIPPED -- not both buttons") return end
-	local mine = { ["@cure"] = { x = -300, y = 200 }, ["@breakfree"] = { x = -300, y = 100 } }
+	if not (ns.BreakFree:Button() and ns.CureFight:Button()) then fail(scenario, "SKIPPED -- not both buttons") return end
 	for turn = 1, 2 do
-		db.moments.places = turn == 1 and mine or nil
+		db.moments.groups = turn == 1 and { { x = -300, y = 100, keys = { "@breakfree" } }, { x = -300, y = 200, keys = { "@cure" } } }
+			or { { place = "over", keys = { "@breakfree", "@cure" } } }
 		ns.addon:RefreshConfig("OnProfileChanged")
+		-- At once: whatever is moved next is moved from there.
+		if turn == 1 and (ns.Moments.Groups.at["@breakfree"] or {}).x ~= -300 then fail(scenario, "the new profile's places wait for something else") end
 		for _ = 1, 3 do ns.addon:Tick() end
 		pull(ns)
-		local wantBf, wantCure = turn == 1 and "-300,100" or "beside", turn == 1 and "-300,200" or "beside"
-		if place(bf) ~= wantBf then fail(scenario, ("turn %d: Will of the Forsaken is at %s, not %s"):format(turn, place(bf), wantBf)) end
-		if place(cure) ~= wantCure then fail(scenario, ("turn %d: the cure is at %s, not %s"):format(turn, place(cure), wantCure)) end
+		local bf, cure = ns.Moments.Groups.at["@breakfree"], ns.Moments.Groups.at["@cure"]
+		if turn == 1 and not (bf.x == -300 and bf.y == 100 and cure.y == 200) or turn == 2 and not (bf.y == cure.y and bf.x < cure.x and bf.y > 100) then
+			fail(scenario, ("turn %d: Will of the Forsaken is at %d, %d and the cure at %d, %d"):format(turn, bf.x, bf.y, cure.x, cure.y))
+		end
+		if Box(ns, ns.CureFight:Button())[1] ~= cure.x - cure.cell / 2 then fail(scenario, "the button is not where its card is") end
 		release(ns)
 	end
 end)
@@ -647,7 +562,7 @@ with("the cure switched off in a fight goes on till its end", {}, function(ns, w
 	if ns.CureFight:Look().alpha ~= 1 then fail(scenario, "SKIPPED -- not lit") return end
 	p.cureFight = false
 	goes(world, "party1")
-	if ns.CureFight:Look().alpha ~= 0 then fail(scenario, "the curse is gone and it says still: " .. tostring(ns.CureFight:Look().name:GetText())) end
+	if ns.CureFight:Look().alpha ~= 0 then fail(scenario, "the curse is gone and it says still: " .. tostring((tostring(ns.CureFight:Look().says or ""):match("^([^\n]*)") or ""))) end
 	if person(1, 2):GetAlpha() ~= 0 then fail(scenario, "Gwen's button stays lit") end
 	lands(world, "party2", "Curse")
 	if ns.CureFight:Look().alpha ~= 1 then fail(scenario, "a new curse in the same fight shows nothing") end
@@ -760,13 +675,17 @@ with("the cure's first line is who needs it, in their class colour", {}, functio
 	pull(ns)
 	lands(world, "party1", "Curse")
 	local look = ns.CureFight:Look()
-	local function lines() return tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "") end
+	local function lines()
+		local says = ns.CureFight:Look().says or ""
+		return says:match("^([^\n]*)") or "", says:match("\n(.*)$") or ""
+	end
 	local class = select(2, UnitClass("party1"))
 	local colour = RAID_CLASS_COLORS[class] and RAID_CLASS_COLORS[class].colorStr
 	local name, key = lines()
 	if not colour then fail(scenario, "SKIPPED -- no class colour in the mock") return end
 	if name ~= "|c" .. colour .. "Gwen|r" then fail(scenario, "with one in need it reads: " .. name) end
 	if not (key:find("^Cursed") and key:find("click", 1, true)) then fail(scenario, "under it: " .. key) end
+	if look.word:GetText() ~= "Cursed" then fail(scenario, "its word is " .. tostring(look.word:GetText())) end
 	lands(world, "party2", "Curse")
 	name = lines()
 	if not name:find("+1", 1, true) then fail(scenario, "with two in need it reads: " .. name) end
@@ -778,31 +697,26 @@ with("the cure's first line is who needs it, in their class colour", {}, functio
 	release(ns)
 end)
 
--- Prompt look > Alerts > Animations on Calm: nothing on the screen moves over and over.
+-- Lit, such a card stands still, whatever Animations says: it looks like any other card.
 for _, row in ipairs({
-	{ "Will of the Forsaken", UNDEAD, "BreakFree", "MannersBreakFree", function() lose() end },
-	{ "Mend Pet", HUNTER, "MendPet", "MannersMendPet", function(ns, world) health(ns, world, 40) end },
-	{ "the cure", {}, "CureFight", "MannersCureFight", function(_, world) lands(world, "party1", "Curse") end },
+	{ "Will of the Forsaken", UNDEAD, "BreakFree", "MannersBreakFree", function() lose() end, "Feared" },
+	{ "Mend Pet", HUNTER, "MendPet", "MannersMendPet", function(ns, world) health(ns, world, 40) end, "Pet low" },
+	{ "the cure", {}, "CureFight", "MannersCureFight", function(_, world) lands(world, "party1", "Curse") end, "Cursed" },
 }) do
-	local what, env, module, frameName, need = row[1], row[2], row[3], row[4], row[5]
-	with(("calm animations: %s glows and does not pulse"):format(what), env, function(ns, world, scenario)
-		local p = ns.db.profile.prompt
-		for _, effects in ipairs({ "full", "calm" }) do
-			p.effects = effects
-			pull(ns)
-			need(ns, world)
-			local look = ns[module]:Look()
-			if look.alpha ~= 1 or not look.glow:IsShown() then fail(scenario, "SKIPPED -- not lit, " .. effects) return end
-			local pulse = world.pulses[frameName]
-			if not pulse then fail(scenario, "SKIPPED -- no pulse seen made") return end
-			if effects == "full" and not pulse.runs then fail(scenario, "full animations, and it does not pulse") end
-			if effects == "calm" and pulse.runs then fail(scenario, "calm, and it pulses all the same") end
-			if effects == "calm" and look.glow:GetAlpha() >= 1 then fail(scenario, "calm, its glow stands at full strength") end
-			world.debuffs, world.health = {}, 100
-			regain()
-			release(ns)
-			if effects == "full" and pulse.runs then fail(scenario, "it pulses after the fight") end
+	local what, env, module, frameName, need, word = row[1], row[2], row[3], row[4], row[5], row[6]
+	with(("%s lit has a card's gold edge and its word, and nothing on it moves"):format(what), env, function(ns, world, scenario)
+		pull(ns)
+		need(ns, world)
+		local look = ns[module]:Look()
+		if look.alpha ~= 1 then fail(scenario, "SKIPPED -- not lit") return end
+		if world.pulses[frameName] then fail(scenario, "it has an animation of its own") end
+		if not look.art.gold:IsShown() or not look.word:IsShown() or look.word:GetText() ~= word then
+			fail(scenario, "its word is " .. tostring(look.word:GetText()))
 		end
+		if look.icon:GetWidth() ~= 56 or ns[module]:Button():GetWidth() ~= 68 then
+			fail(scenario, ("an icon of %s on a card of %s"):format(look.icon:GetWidth(), ns[module]:Button():GetWidth()))
+		end
+		release(ns)
 	end)
 end
 

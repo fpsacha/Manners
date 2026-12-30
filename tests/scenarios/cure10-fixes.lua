@@ -126,12 +126,12 @@ do
 		world.debuffs.party2 = { { kind = "Curse", left = 30 } }
 		landed("party2")
 		local look = ns.CureFight:Look(1)
-		if not (look.name:GetText() or ""):find("Hugo", 1, true) then
-			fail(s, "premise: Hugo is not the one picked: " .. tostring(look.name:GetText()))
+		if not ((tostring(look.says or ""):match("^([^\n]*)") or "") or ""):find("Hugo", 1, true) then
+			fail(s, "premise: Hugo is not the one picked: " .. tostring((tostring(look.says or ""):match("^([^\n]*)") or "")))
 			return
 		end
 		if person(1, 3):IsShown() then fail(s, "premise: Hugo's button is on the screen") end
-		local line = look.key:GetText() or ""
+		local line = (tostring(look.says or ""):match("\n(.*)$") or "") or ""
 		if line ~= "Cursed -- target Hugo and click" then
 			fail(s, "the line sends the player to a button that is not on the screen: '" .. line .. "'")
 		end
@@ -150,7 +150,7 @@ do
 		landed("party1", "Poison")
 		local b = person(1, 2)
 		if b:GetAlpha() ~= 1 then fail(s, "premise: Gwen's button is not lit") return end
-		local line = ns.CureFight:Look(1).key:GetText() or ""
+		local line = (tostring(ns.CureFight:Look(1).says or ""):match("\n(.*)$") or "") or ""
 		if not (line:lower():find("shift", 1, true) and line:find("Gwen", 1, true)) then
 			fail(s, "the line leaves out Shift: '" .. line .. "'")
 		end
@@ -174,64 +174,6 @@ do
 			tip.AddLine = add
 			local all = table.concat(lines, " / ")
 			if not all:lower():find("shift", 1, true) then fail(s, "the tooltip leaves out Shift: '" .. all .. "'") end
-		end
-	end)
-end
-
--- 3. The cure button attached under the buff prompt: the row of person
--- buttons above it, each with a cover that takes the mouse while dark, must
--- not stand over the prompt itself.
-do
-	local s = "cure10-fix: attached under the prompt, the person buttons do not stand over it"
-	with(s, {
-		setup = function(ns)
-			ns.db.profile.prompt.iconSize = 30
-			ns.CombatLayout.AttachSet("@cure", "under")
-		end,
-	}, function(ns)
-		ns.CureFight.Replace()
-		local cure = ns.CureFight:Button()
-		local anchor = ns.PromptMove.Anchor()
-		local pb = ns.Prompt.regions.button
-		local pw, ph = pb:GetWidth(), pb:GetHeight()
-		if not (cure and pw and ph and pw > 0 and ph > 0) then fail(s, "premise: no cure button or prompt size") return end
-		-- The prompt's box, from the spot it is centred on.
-		local P = { -pw / 2, -ph / 2, pw / 2, ph / 2 }
-		local cp = cure.points[#cure.points]
-		if not (cp and cp[2] == anchor and cp[1] == "CENTER" and cp[3] == "CENTER") then
-			fail(s, "premise: the cure button is not placed from the prompt's spot: " .. tostring(cp and cp[1]))
-			return
-		end
-		local cw, chh = cure._width or 0, cure._height or 0
-		local cx, cy = cp[4] or 0, cp[5] or 0
-		local C = { cx - cw / 2, cy - chh / 2, cx + cw / 2, cy + chh / 2 }
-		if C[4] > P[2] then fail(s, "premise: the cure button is not under the prompt") return end
-		for _, each in ipairs({ true, false }) do
-			ns.db.profile.prompt.cureFightEach = each
-			ns.CureFight:Refresh()
-			local b = person(1, 1)
-			local anchor = b.points[#b.points][2]
-			if anchor ~= ns.CureFight:Button(each and 2 or 1) then fail(s, "the row did not follow the last active cure") end
-		end
-		local function rectOf(b)
-			local pt = b.points[#b.points]
-			if not (pt and pt[2] == cure) then return nil end
-			local w, h = b._width or 0, b._height or 0
-			local rx = pt[3]:find("LEFT", 1, true) and C[1] or pt[3]:find("RIGHT", 1, true) and C[3] or (C[1] + C[3]) / 2
-			local ry = pt[3]:find("TOP", 1, true) and C[4] or pt[3]:find("BOTTOM", 1, true) and C[2] or (C[2] + C[4]) / 2
-			rx, ry = rx + (pt[4] or 0), ry + (pt[5] or 0)
-			local left = pt[1]:find("LEFT", 1, true) and rx or pt[1]:find("RIGHT", 1, true) and rx - w or rx - w / 2
-			local bottom = pt[1]:find("BOTTOM", 1, true) and ry or pt[1]:find("TOP", 1, true) and ry - h or ry - h / 2
-			return { left, bottom, left + w, bottom + h }
-		end
-		for n = 1, 5 do
-			local b = person(1, n)
-			local r = b and rectOf(b)
-			if r and r[1] < P[3] and r[3] > P[1] and r[2] < P[4] and r[4] > P[2] then
-				fail(s, ("person button %d (%.0f,%.0f to %.0f,%.0f) stands over the prompt (%.0f,%.0f to %.0f,%.0f)")
-					:format(n, r[1], r[2], r[3], r[4], P[1], P[2], P[3], P[4]))
-				return
-			end
 		end
 	end)
 end

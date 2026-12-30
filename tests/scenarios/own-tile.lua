@@ -49,7 +49,7 @@ local function with(scenario, env, body)
 		ns.SpellNameFor = named
 		local m = ns.db.profile.moments
 		for _, key in ipairs(KEYS) do m[key] = true end
-		if env.frame then m.row = { version = 1, frame = env.frame } end
+		if env.frame then m.row = { version = 2, frame = env.frame } end
 		w.ns, w.m = ns, m
 		-- What the game's display has to go by.
 		function w.wear(list)

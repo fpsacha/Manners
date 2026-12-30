@@ -256,7 +256,7 @@ do
 end
 
 do
-	local scenario = "combat-wards: the ward sits after the armed cure, never over it"
+	local scenario = "combat-wards: the two wards stand side by side among the fight cards, on no other"
 	Mock.reset()
 	Mock.setFlavour("vanilla")
 	Mock.class = "MAGE"
@@ -271,12 +271,19 @@ do
 		ns.BreakFree:Refresh()
 		ns.CureFight:Refresh()
 		ns.ReactiveWards:Refresh()
-		local cure = ns.CureFight:Button()
-		local ward = ns.ReactiveWards:Button("fire")
-		local at = ward and ward.points[#ward.points] or nil
-		if not (at and at[2] == cure) then
-			fail(scenario, "Fire Ward is anchored over the cure's button")
+		local at = ns.Moments.Groups.at
+		local fire, frost = at["@fireward"], at["@frostward"]
+		if not (fire and frost and at["@cure"] and at["@breakfree"]) then fail(scenario, "one of them has no place") return end
+		if frost.x - fire.x ~= fire.cell + 8 or frost.y ~= fire.y then fail(scenario, "Frost Ward does not stand beside Fire Ward") end
+		for a, one in pairs(at) do
+			for b, two in pairs(at) do
+				if a < b and math.abs(one.x - two.x) < one.cell and math.abs(one.y - two.y) < one.cell then fail(scenario, a .. " is on " .. b) end
+			end
 		end
+		-- The wards switched off, the others close up.
+		p.reactiveWards = false
+		ns.ReactiveWards:Refresh()
+		if at["@fireward"] or at["@breakfree"].x + at["@cure"].x ~= 0 then fail(scenario, "the row keeps a place for a ward switched off") end
 	end
 	Mock.reset()
 end

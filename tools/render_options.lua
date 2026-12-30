@@ -562,11 +562,11 @@ function AFTER.fight(ns, _, which, notes)
 	local UI, Page, m = ns.WindowUI, ns.Moments.Page, ns.db.profile.moments
 	notes[#notes + 1] = "fight: " .. tostring(which)
 	if which == "all" or which == "one" then
-		ns.Moments.Row.Migrate(m)
+		ns.Moments.Groups.Migrate(m)
 		for _, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do m[entry.row.key] = true end
 		ns.Moments:Refresh()
 	elseif which == "free" then
-		ns.Moments.Row.Save(-260, 90)
+		ns.Moments.Groups.Move(1, -260, 90)
 	elseif which == "news" then
 		m.row.news = true
 	end
@@ -586,7 +586,7 @@ end
 -- Five fight cards on, in a frame (`cards dragon`; `cards plain`: the gold edge).
 function AFTER.cards(ns, _, key, notes)
 	local m = ns.db.profile.moments
-	ns.Moments.Row.Migrate(m)
+	ns.Moments.Groups.Migrate(m)
 	for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do
 		if i <= 5 then m[entry.row.key] = true end
 	end

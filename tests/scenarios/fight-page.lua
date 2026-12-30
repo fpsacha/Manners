@@ -35,7 +35,7 @@ local function with(scenario, opts, body)
 		ns.Prompt:ExitTest()
 		local db = ns.db.profile
 		db.menuView = opts.view or "full"
-		ns.Moments.Row.Migrate(db.moments)
+		ns.Moments.Groups.Migrate(db.moments)
 		for i, entry in ipairs(ns.Moments.Rows()) do db.moments[entry.row.key] = i <= (opts.on or 5) end
 		ns.Moments:Refresh()
 		_G.GetCursorPosition = function() return cursor[1], cursor[2] end
@@ -56,7 +56,7 @@ end
 
 local function row(UI, name) return UI.RowFor("appearance.combatAction" .. name) end
 local function run(frame, script, ...) return frame:GetScript(script)(frame, ...) end
-local function order(ns) return table.concat(ns.Moments.Row.Keys(), " ") end
+local function order(ns) return table.concat(ns.Moments.Groups.Keys(), " ") end
 local function tileOf(UI, key)
 	for _, tile in ipairs(row(UI, "Status").shown) do
 		if tile.entry.key == key then return tile end
@@ -131,8 +131,8 @@ end
 do
 	local scenario = P .. "the row's cards are dragged into another order, and a card this character does not know keeps its place"
 	with(scenario, { on = 4 }, function(ns, UI, m, cursor)
-		table.insert(m.row.order, 2, "combat-interrupt-pummel")
-		local keys, r = ns.Moments.Row.Keys(), row(UI, "Place")
+		table.insert(m.groups[1].keys, 2, "combat-interrupt-pummel")
+		local keys, r = ns.Moments.Groups.Keys(), row(UI, "Place")
 		local first = r.byKey[keys[1]]
 		-- The pointer over the third card's place, then let go.
 		run(first, "OnDragStart")
@@ -143,7 +143,7 @@ do
 		run(first, "OnDragStop")
 		local want = table.concat({ keys[2], keys[3], keys[1], keys[4] }, " ")
 		if order(ns) ~= want then fail(scenario, "dropped on the third place, the row is " .. order(ns)) end
-		if m.row.order[2] ~= "combat-interrupt-pummel" then fail(scenario, "the warrior's card lost its place") end
+		if m.groups[1].keys[2] ~= "combat-interrupt-pummel" then fail(scenario, "the warrior's card lost its place") end
 		if first:GetScript("OnUpdate") then fail(scenario, "the card still follows the pointer") end
 		local slot = ns.Moments:Slot(ns.caps.moments.byKey[keys[2]].row.slot)
 		for _, key in ipairs({ keys[3], keys[1], keys[4] }) do
@@ -165,14 +165,14 @@ end
 do
 	local scenario = P .. "without a drag, a card clicked is moved by the two arrows"
 	with(scenario, { on = 3 }, function(ns, UI)
-		local keys, r = ns.Moments.Row.Keys(), row(UI, "Place")
+		local keys, r = ns.Moments.Groups.Keys(), row(UI, "Place")
 		if r.toLeft:IsShown() then fail(scenario, "the arrows are there with no card chosen") end
 		-- As the old dialog has them: two buttons, and the first card until one is chosen.
 		local right = UI.Item("appearance.combatActionOrderRight").def
 		right.func()
 		right.func()
 		if order(ns) ~= table.concat({ keys[2], keys[3], keys[1] }, " ") then fail(scenario, "two steps of the first card give " .. order(ns)) end
-		ns.Moments.Row.Reorder(keys)
+		ns.Moments.Groups.Reorder(keys)
 		UI.Refresh()
 		r.byKey[keys[1]]:Click()
 		if not (r.toLeft:IsShown() and r.toRight:IsShown()) then fail(scenario, "no arrows for a chosen card") return end
@@ -198,17 +198,17 @@ do
 		local r = row(UI, "Place")
 		for _, place in ipairs({ "left", "over", "right", "under" }) do
 			r.spotsAt[place]:Click()
-			if m.row.place ~= place then fail(scenario, place .. " set " .. tostring(m.row.place)) end
+			if m.groups[1].place ~= place then fail(scenario, place .. " set " .. tostring(m.groups[1].place)) end
 			for key, spot in pairs(r.spotsAt) do
 				if spot.wash:IsShown() ~= (key == place) then fail(scenario, "with " .. place .. " chosen, " .. key .. " is marked wrong") end
 			end
 		end
 		if r.own:IsShown() then fail(scenario, "a place of its own is drawn for a row that has none") end
-		ns.Moments.Row.Save(-300, 100)
+		ns.Moments.Groups.Move(1, -300, 100)
 		UI.Refresh()
 		if not r.own:IsShown() then fail(scenario, "a row that was moved is nowhere on the small screen") end
 		Mock.drag(r.size.slider, 64)
-		if m.row.size ~= 64 or r.size.box:GetText() ~= "64" then fail(scenario, "the slider set " .. tostring(m.row.size)) end
+		if m.groups[1].size ~= 64 or r.size.box:GetText() ~= "64" then fail(scenario, "the slider set " .. tostring(m.groups[1].size)) end
 		r.move:Click()
 		if not ns.Moments.Moving() or ns.OptionsOpen() then fail(scenario, "Move on screen opens no move, or leaves the window up") end
 		ns.PromptMove.Finish()
@@ -220,7 +220,7 @@ do
 	local scenario = P .. "Try it shows the cards calm, one, three and pressed, casts nothing, and brings the window back"
 	with(scenario, {}, function(ns, UI)
 		local Try, slots = ns.Moments.Try, {}
-		for i, key in ipairs(ns.Moments.Row.Keys()) do slots[i] = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot) end
+		for i, key in ipairs(ns.Moments.Groups.Keys()) do slots[i] = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot) end
 		local function seen()
 			local out = {}
 			for i, slot in ipairs(slots) do if slot.button:IsShown() then out[#out + 1] = i end end
@@ -351,11 +351,13 @@ do
 		local path = "appearance.combatActionSize"
 		if UI.Item(path).def.get() ~= 48 then fail(scenario, "SKIPPED -- eight cards are not at 48") return end
 		if UI.Differs(path, UI.Item(path)) then fail(scenario, "What I changed lists a size nobody chose") end
-		m.row.size = 60
+		m.groups[1].size = 60
 		if not UI.Differs(path, UI.Item(path)) then fail(scenario, "a chosen size is not listed") end
-		m.row.place = "left"
+		m.groups[1].place = "left"
+		m.row.frame = "steel"
 		ns.OptionsPage.ResetPage("combat")
-		if #m.row.order > 0 or m.row.size ~= nil or m.counterspell == true then fail(scenario, ("the reset left %d in the order, size %s, Counterspell %s"):format(#m.row.order, tostring(m.row.size), tostring(m.counterspell))) end
-		if m.row.place ~= "left" then fail(scenario, "the reset moved the row") end
+		if #m.groups[1].keys > 0 or m.groups[1].size ~= nil or m.counterspell == true then fail(scenario, ("the reset left %d in the order, size %s, Counterspell %s"):format(#m.groups[1].keys, tostring(m.groups[1].size), tostring(m.counterspell))) end
+		if m.row.frame ~= "plain" then fail(scenario, "the reset left the frame at " .. tostring(m.row.frame)) end
+		if m.groups[1].place ~= "left" then fail(scenario, "the reset moved the row") end
 	end)
 end

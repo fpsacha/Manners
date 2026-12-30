@@ -74,8 +74,9 @@ function, switch and test named. Change both together.
     button shows for nothing.
   - *Wards:* a plain `UNIT_COMBAT` `WOUND` on you with one fire or frost school, the
     ward known, affordable and ready. No ward button where combat values are secret.
-  - *The fight cards:* each action has its own switch, off, and its own place in one row
-    (`Row.lua`), settled out of a fight; the whole card clicks. An interrupt takes one click on a detected cast, dark for a
+  - *The fight cards:* each action has its own switch, off, and its own place in one of the
+    player's groups (`Groups.lua`; the buttons above are cards there too), settled out of a fight and
+    never moved from where the player put it; the most urgent on top, break free over all; the whole card clicks. An interrupt takes one click on a detected cast, dark for a
     cast no interrupt stops (`UninterruptibleData.lua` on Forever; a hidden flag is the
     game's to paint); never a click that only reveals. A buff to strip or an ailment of
     yours nobody can read is a card the game draws (`NeedBox.lua`). The Pack warning needs a plain read or a kept record; an

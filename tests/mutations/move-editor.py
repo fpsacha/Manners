@@ -12,7 +12,7 @@ SAVE = N + "Close without saving puts everything back, Save and close keeps it, 
 UNDO = N + "Undo and Redo step back and forward through every change, by button and by Ctrl Z and Ctrl Y"
 GRID = N + "Grid goes dim, bright, off and the lines round the pointer light up"
 SHIFT = N + "Shift drags one way only, and the screen's edges and middle are snapped to in words"
-ATTACH = N + "a fight button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go"
+ATTACH = N + "a button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go"
 PANEL = N + "the place panel sets where the prompt sits, its scale, and centres it across the screen"
 LABEL = N + "a frame's name shows only while it is picked or under the pointer, and H puts the bar away"
 LIST = N + "every frame of the move is listed, a frame that is off saying why"
@@ -141,9 +141,9 @@ mutate(M,
        "\tif false then\n\t\td.spec.attachSet(d.attach)\n",
        "move-editor: a drop in the slot attaches nothing",
        expect=ATTACH, script=S)
-mutate(M,
-       "\tif d.was then Mover.Detach(self, d.x, d.y) end\n",
-       "",
+mutate("Modules/MyBuffs/Supplies.lua",
+       "\ts.point, s.relPoint, s.x, s.y = \"CENTER\", \"CENTER\", Round(x), Round(y)\n\ts.attach = nil\n",
+       "\ts.point, s.relPoint, s.x, s.y = \"CENTER\", \"CENTER\", Round(x), Round(y)\n",
        "move-editor: a dragged frame stays attached",
        expect=ATTACH, script=S)
 mutate(M,
@@ -151,26 +151,11 @@ mutate(M,
        "\t\t\t\tif false then return id end\n",
        "move-editor: a side taken is not said to be taken",
        expect=ATTACH, script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\tm.places, m.attach = CopyPlaces(d.places), CopyFlat(d.attach)\n",
-       "\t\tm.places = CopyPlaces(d.places)\n",
-       "move-editor: Undo leaves a button attached",
-       expect=ATTACH, script=S)
 mutate(B,
        "\t\tspec.attachSet(side)\n\t\tMover.Say(Mover.AttachedText(side))\n",
        "\t\tMover.Say(Mover.AttachedText(side))\n",
        "move-editor: the panel's side attaches nothing",
        expect=ATTACH, script=S)
-mutate("Modules/Combat/Layout.lua",
-       "\t\tlocal ox, oy = ns.PromptMove.AttachOffset(side, size, size)\n",
-       "\t\tlocal ox, oy = nil, nil\n",
-       "move-editor: an attached fight button has no slot",
-       expect=BUTTON, script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\t\tLayout.AttachSet(def.key, side)\n\t\t\tSetSpot(def.key, nil)\n",
-       "\t\t\tSetSpot(def.key, nil)\n",
-       "move-editor: a fight button is not kept attached",
-       expect=BUTTON, script=S)
 mutate("Modules/MyBuffs/Supplies.lua",
        "\t\tbutton:SetPoint(\"CENTER\", PromptMove.Anchor(), \"CENTER\", ax, ay)\n",
        "\t\tbutton:SetPoint(\"CENTER\", UIParent, \"CENTER\", ax, ay)\n",
@@ -227,11 +212,3 @@ mutate(B,
        "\t\tAsk():Show()\n",
        "move-editor: the question is put in a fight",
        expect=FIGHT, script=S)
-
-# In one spot
-SPOT = N + "in one spot the spot's box attaches beside the buff prompt and the row starts there"
-mutate("Modules/Combat/Moments.lua",
-       "\tdb.moments.places, db.moments.attach = nil, nil\n",
-       "\tdb.moments.places = nil\n",
-       "move-editor: Reset all keeps what is attached",
-       expect=ATTACH, script=S)

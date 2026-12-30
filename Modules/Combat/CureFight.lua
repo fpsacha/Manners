@@ -1,5 +1,5 @@
--- Manners -- your cure in a fight: a small secure button of its own beside the
--- prompt (or beside the break-free button), with a key of its own, that is
+-- Manners -- your cure in a fight: a secure button of its own, one of the fight
+-- cards (Groups.lua says where it stands and how big), with a key of its own, that is
 -- never on the screen for nothing. It is out of sight, at alpha 0 with no
 -- tooltip and no highlight, for every fight, until Manners has DETECTED in that
 -- fight somebody it can help with your class's cure: a friendly player in
@@ -33,7 +33,7 @@
 --
 -- A class with two cures gets, with prompt.cureFightEach on (the default), a
 -- button for each: MannersCureFight casts the plain press's cure (Shift and
--- Ctrl still on its macro), MannersCureFight2 the Shift cure, below it, with a
+-- Ctrl still on its macro), MannersCureFight2 the Shift cure, beside it, with a
 -- key of its own, and each shows only for the kinds its cure takes off. With the
 -- switch off, or a class with one cure, there is one button. Both are SLOTS
 -- below: one table each, one header drives both.
@@ -48,11 +48,8 @@
 -- armed out of combat with type1 "spell", the slot's plain cure and a unit of
 -- its own. The first slot's mirror its macro's Shift and Ctrl cures (shift-type1,
 -- shift-spell1). No macro text and no [@unit] conditional: a unit attribute
--- resolves on every client. They sit in a row of the slot button's size above
--- the first slot's button and below the second's (anchored to the button, a
--- frame), clear of its two lines to the right and of the second slot below it; a
--- place of the button's own where that would lie on the prompt turns them round
--- (Shape).
+-- resolves on every client. They sit in a row over or beside the
+-- group the slot's card is in (PlacePeople), hung on the group's frame.
 -- The same header and state driver show and hide them, and the cure button's
 -- cover rule holds for each: a frame of their own, up while the button is out of
 -- sight, down while it is lit. Lua lights a person's button in a fight exactly
@@ -179,7 +176,6 @@ local SUCCEED_SECONDS = 1
 -- open, and the gap that swallows a double click (Modules/Combat/Moments.lua's own).
 local OPEN_SECONDS = 1.5
 local OPEN_GAP = 0.3
-local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 local FIGHT_EVENTS = { "UNIT_AURA", "UNIT_CONNECTION", "UNIT_FLAGS", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
 	"GROUP_ROSTER_UPDATE", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
@@ -192,20 +188,20 @@ for i = 1, 4 do PARTY[i] = "party" .. i end
 -- between two of them.
 local WHO = { "player", "party1", "party2", "party3", "party4" }
 local PEOPLE_GAP = 4
+local WHO_FONT = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 
 -- One button and all it keeps: [1] MannersCureFight, [2] MannersCureFight2.
--- button, icon, glow, pulse, nameText, keyText, cooldown, fader: its frame and
--- regions. visible, fadeFrom, fadeTo, fadeAt, shownAt: what it shows and where
--- it is fading to. paintedKey, keyLabel, armedMacro, placedKey: what was last
--- painted, the key it is bound to, the macro on it and where it was put. list:
+-- button, look, cooldown, fader: its frame and what is drawn on it (Layout.lua, Face).
+-- key: what the fight cards' groups call it. says: who needs it and what to press.
+-- visible, fadeFrom, fadeTo, fadeAt, shownAt: what it shows and where
+-- it is fading to. paintedKey, keyLabel, armedMacro: what was last
+-- painted, the key it is bound to and the macro on it. list:
 -- the cures it casts, in order; spells: the same as a set. people: its five
 -- person buttons ({ unit, button, cover, icon, nameText, modText }, WHO's order);
 -- peopleOn: they are armed for this fight.
--- Where the move mode keeps the first cure button (moments.places).
-local KEY = "@cure"
 local slots = {}
 for index = 1, 2 do
-	slots[index] = { index = index, visible = false, fadeFrom = 0, fadeTo = 0, fadeAt = 0,
+	slots[index] = { index = index, key = index == 1 and "@cure" or "@cure2", visible = false, fadeFrom = 0, fadeTo = 0, fadeAt = 0,
 		command = index == 1 and CureFight.COMMAND or CureFight.COMMAND2 }
 end
 
@@ -236,8 +232,8 @@ local function ClearPromptKey()
 	if InCombatLockdown() then return end
 	if keyOwner then keyOwner:Clear() end
 end
-local placedBeside, placedEach, placedPeople = false, false, false
-local dirtyRefresh, settledOn, placedIcon, placedScale = true, nil, nil, nil
+local placedEach, placedPeople = false, false
+local dirtyRefresh, settledOn = true, nil
 -- In a fight: the tokens read, those waiting for a read, and who needs a cure
 -- ([token] = { kind, debuff, ends, guid, name, spell }; kind and spell nil
 -- for somebody the game's list names with every aura withheld). `held`: tokens
@@ -468,106 +464,26 @@ local function ArmPeople(slot, spell, shiftSpell, ctrlSpell, none)
 	return enabled and #slot.people or 0
 end
 
--- How the rest stands round the first button, so that none of it lies on the buff
--- prompt: seen or not, each takes the clicks on its place for the whole fight. "right":
--- the second button below the first, a row of person buttons above the first (clear of
--- its lines to the right and of the second below it) and one below the second, both
--- going right. Where some of that would lie on the prompt: "left", the rows going left
--- (a cure at the prompt's left), "low", the first's row below everything (a cure under
--- it), "up", the second button above the first and its row (a cure above it). First one
--- with room for all of it (Layout.Roomy: on the screen, off the break-free button), then
--- any that is clear of the prompt. x and y: the first button's centre from the prompt's,
--- nil where it is at the prompt's right.
-local SHAPES = { "right", "left", "low", "up" }
-local function Shape(x, y, size, two, people)
-	if not x then return SHAPES[1] end
-	local row = size + PEOPLE_GAP
-	local wide = #WHO * row - PEOPLE_GAP
-	for pass = 1, 2 do
-		local function Free(cx, cy, w)
-			return Layout.Clear(cx, cy, w, size) and (pass == 2 or Layout.Roomy(cx, cy, w, size))
-		end
-		for _, shape in ipairs(SHAPES) do
-			local second = shape == "up" and y + size + Layout.GAP + (people and row or 0) or y - size - Layout.GAP
-			local across = x + (shape == "left" and size - wide or wide - size) / 2
-			local clear = not two or Free(x, second, size)
-			if clear and people then
-				local own = shape == "low" and (two and second - 2 * row or y - row) or y + row
-				clear = Free(across, own, wide) and (not two or Free(across, shape == "up" and second + row or second - row, wide))
-			end
-			if clear then return shape end
-		end
+-- After every card stands (Groups.lua): the row of person buttons of each slot, the size of
+-- its card's icon, over or beside its group and on no card, not on the buff prompt nor on
+-- the other slot's: seen or not, each takes the clicks on its place for the whole fight.
+-- They are under every card in the client's stack.
+local taken = {}
+local function PlacePeople(slot, at)
+	if slot.index == 1 then wipe(taken) end
+	if not (slot.people and at and PeopleOn(Profile())) then return end
+	local spots, group = ns.Moments.Groups.Strip(slot.key, #slot.people, at.size, PEOPLE_GAP, taken)
+	if not spots then return end
+	for n, person in ipairs(slot.people) do
+		person.button:ClearAllPoints()
+		person.button:SetPoint("CENTER", group, "CENTER", spots[n][1], spots[n][2])
+		person.button:SetSize(at.size, at.size)
+		person.button:SetFrameLevel(1)
+		person.cover:SetFrameLevel(11)
+		local high = math.max(9, math.min(15, math.floor(at.size / 4)))
+		person.nameText:SetFont(WHO_FONT, high, "OUTLINE")
+		person.modText:SetFont(WHO_FONT, high, "OUTLINE")
 	end
-	return SHAPES[1]
-end
-
--- Beside the break-free button where there is one, else the prompt's right edge:
--- anchored to a frame (never a region: CLAUDE.md), the size of the prompt's
--- icon. The second button and the rows of person buttons go round it (Shape).
-local function Place(p)
-	placedIcon, placedScale = p.iconSize, p.scale
-	local size = Layout.Size(p)
-	local beside = Layout.BesideBreakFree(p, slots[2].button and 2 or 1)
-	placedBeside = beside ~= nil
-	local first, second = slots[1], slots[2]
-	local sx, sy = Layout.Spot(KEY)
-	local x, y = sx, sy
-	if not x and beside then
-		x, y = Layout.Spot("@breakfree")
-		if x then x = x + size + Layout.GAP end
-	end
-	local two, people = second.list ~= nil and second.button ~= nil, PeopleOn(Profile())
-	local shape = Shape(x, y, size, two, people)
-	local key = size .. ":" .. tostring(placedBeside) .. ":" .. tostring(sx) .. ":" .. tostring(sy)
-	if key ~= first.placedKey then
-		first.placedKey = key
-		Layout.PlaceRight(first.button, beside or R.button, p, KEY)
-	end
-	local secondKey = size .. ":" .. shape .. ":" .. tostring(people)
-	if second.button and secondKey ~= second.placedKey then
-		second.placedKey = secondKey
-		if shape == "up" then
-			second.button:ClearAllPoints()
-			second.button:SetPoint("BOTTOM", first.button, "TOP", 0, Layout.GAP + (people and size + PEOPLE_GAP or 0))
-			second.button:SetSize(size, size)
-			Layout.Words(second.button, size)
-		else
-			Layout.PlaceBelow(second.button, first.button, p)
-		end
-	end
-	-- A row of person buttons the slot button's size, by the shape.
-	local peopleKey = size .. ":" .. shape .. ":" .. tostring(two)
-	for index = 1, 2 do
-		local slot = slots[index]
-		if slot.people and peopleKey ~= slot.peopleKey then
-			slot.peopleKey = peopleKey
-			-- "low": the first's row hangs below the second button's.
-			local by, gap = slot.button, PEOPLE_GAP
-			if index == 1 and shape == "low" and two then by, gap = second.button, size + 2 * PEOPLE_GAP end
-			local over = shape == "up" or index == 1 and shape ~= "low"
-			local side = shape == "left" and "RIGHT" or "LEFT"
-			for n, person in ipairs(slot.people) do
-				local at = (n - 1) * (size + PEOPLE_GAP)
-				person.button:ClearAllPoints()
-				person.button:SetPoint((over and "BOTTOM" or "TOP") .. side, by, (over and "TOP" or "BOTTOM") .. side,
-					shape == "left" and -at or at, over and gap or -gap)
-				person.button:SetSize(size, size)
-				Layout.Words(person.button, size)
-			end
-		end
-	end
-end
-
--- Put again where the player's move left it (the second button hangs on the first).
--- Out of a fight only.
-function CureFight.Replace()
-	local db = Profile()
-	local first = slots[1]
-	if not (first.button and db) or InCombatLockdown() then return end
-	first.placedKey = nil
-	first.peopleKey, slots[2].peopleKey = nil, nil
-	if slots[2].button then slots[2].placedKey = nil end
-	Place(db.prompt)
 end
 
 -- Where only the game knows (slot.gameOn): inside the moment the first of two
@@ -606,10 +522,10 @@ local function SetVisible(slot, on, ready)
 	slot.visible = on
 	-- Out of sight, the cover stands over a button that takes a click.
 	if slot.cover then slot.cover:SetShown(fightOn and not on and slot.mouseOn == true and not Open(slot, GetTime())) end
-	Layout.Glow(slot.glow, slot.pulse, on and ready == true)
+	slot.look.key:SetText(on and (slot.keyLabel or RoutedKey(slot)) or "")
 	if not on then
-		slot.nameText:SetText("")
-		slot.keyText:SetText("")
+		slot.look.word:SetText("")
+		slot.says = nil
 		if type(slot.cooldown.Clear) == "function" then slot.cooldown:Clear() end
 	end
 	if to == slot.fadeTo then return end
@@ -947,10 +863,12 @@ local function PaintSlot(slot, fighting, now)
 		.. ":" .. tostring(rec.name)
 	if key ~= slot.paintedKey then
 		slot.paintedKey = key
-		slot.icon:SetTexture(spell.cure.info and spell.cure.info.icon or FALLBACK_ICON)
-		-- Who it is, first and alone; what they carry and what to press, under it. The
-		-- spell is the icon beside the two, and named by its tooltip.
-		slot.nameText:SetText(WhoText(unit, rec) .. (count > 1 and (" |cff999999+%d|r"):format(count - 1) or ""))
+		slot.look.icon:SetTexture(spell.cure.info and spell.cure.info.icon or FALLBACK_ICON)
+		-- What they carry; or who it is, where they are to be targeted first and have no
+		-- button of their own to say so. The tooltip has all of it.
+		local who = WhoText(unit, rec)
+		local told = unit == "player" or slot.peopleOn and unit:find("^party%d$") ~= nil
+		slot.look.word:SetText(told and (rec.kind and ns.CureWord(rec.kind) or L["Debuff"]) or who)
 		local reason = L["a debuff you can remove"]
 		if rec.kind then
 			reasonOf.cure = rec.kind
@@ -958,7 +876,7 @@ local function PaintSlot(slot, fighting, now)
 		end
 		local what = ready and KeyLine(slot, unit, spell)
 			or left > 0 and L["your cure is cooling down"] or L["not enough mana for the cure"]
-		slot.keyText:SetText(L["%s -- %s"]:format(reason, what))
+		slot.says = who .. (count > 1 and (" |cff999999+%d|r"):format(count - 1) or "") .. "\n" .. L["%s -- %s"]:format(reason, what)
 		if left > 0 and type(slot.cooldown.SetCooldown) == "function" then slot.cooldown:SetCooldown(now + left - length, length) end
 	end
 	SetVisible(slot, true, ready)
@@ -1125,6 +1043,7 @@ local function OnEnter(slot, self)
 	elseif first then
 		tip:AddLine(tostring(first.name), 1, 1, 1)
 	end
+	if slot.says then tip:AddLine(slot.says, 1, 1, 1, true) end
 	tip:AddLine(caps.conditionalTargeting and L["Casts at the player under your mouse, else your target, else you."]
 		or L["Casts at your target when it is a friend, else at you."], 0.75, 0.75, 0.75, true)
 	if slot.index == 1 and armedShift then tip:AddLine(L["Hold Shift for %s."]:format(tostring(armedShift.name)), 0.75, 0.75, 0.75, true) end
@@ -1250,7 +1169,7 @@ local function MakePeople(slot)
 		local name = ("MannersCureWho%d_%d"):format(slot.index, n)
 		local button = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
 		button:SetFrameStrata("MEDIUM")
-		button:SetClampedToScreen(true)
+		button:SetClampedToScreen(false)
 		button:RegisterForClicks("AnyDown")
 		button:SetAttribute("pressAndHoldAction", true)
 		button:SetAlpha(0)
@@ -1261,18 +1180,16 @@ local function MakePeople(slot)
 		icon:SetTexture(FALLBACK_ICON)
 		-- The name along the bottom edge and the modifier along the top, small and outlined:
 		-- the name cut at its own button's edges, never written over the next one's.
-		local font = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
 		local nameText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		nameText:SetFont(font, 9, "OUTLINE")
+		nameText:SetFont(WHO_FONT, 9, "OUTLINE")
 		nameText:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", -1, 2)
 		nameText:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 1, 2)
 		nameText:SetWordWrap(false)
 		nameText:SetText("")
 		local modText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-		modText:SetFont(font, 9, "OUTLINE")
+		modText:SetFont(WHO_FONT, 9, "OUTLINE")
 		modText:SetPoint("TOP", button, "TOP", 0, -2)
 		modText:SetText("")
-		button.words = { nameText, modText }
 		button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 		for i = 2, 31 do
 			if i <= 5 then button:SetAttribute("type" .. i, "none") end
@@ -1305,7 +1222,7 @@ function CureFight:Create(index)
 	if index == 2 and not slots[1].button then return end
 	local button = CreateFrame("Button", index == 1 and "MannersCureFight" or "MannersCureFight2", UIParent, "SecureActionButtonTemplate")
 	button:SetFrameStrata("MEDIUM")
-	button:SetClampedToScreen(true)
+	button:SetClampedToScreen(false)
 	button:RegisterForClicks("AnyDown")
 	-- A key press is a down click: without this the client takes it as neither
 	-- the action nor a release while ActionButtonUseKeyDown is off (Panel.lua).
@@ -1313,36 +1230,13 @@ function CureFight:Create(index)
 	button:SetAlpha(0)
 	-- No click until Refresh has decided (SetMouse).
 	button:EnableMouse(false)
-	local icon = button:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(button)
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	local look = Layout.Face(button)
 	local list = ns.CureFightSpells()
 	local first = list and (list[index] or list[1])
-	icon:SetTexture(first and first.cure.info and first.cure.info.icon or FALLBACK_ICON)
-	local glow = button:CreateTexture(nil, "OVERLAY")
-	glow:SetTexture(GLOW)
-	glow:SetBlendMode("ADD")
-	glow:SetPoint("TOPLEFT", button, "TOPLEFT", -8, 8)
-	glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 8, -8)
-	glow:SetVertexColor(1, 0.82, 0.2)
-	glow:Hide()
-	local pulse = glow:CreateAnimationGroup()
-	if type(pulse.SetLooping) == "function" then pulse:SetLooping("BOUNCE") end
-	local fade = pulse:CreateAnimation("Alpha")
-	fade:SetFromAlpha(1)
-	fade:SetToAlpha(0.25)
-	fade:SetDuration(0.45)
-	-- Its two lines go to its right, clear of a break-free button's lines.
-	local nameText = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	nameText:SetPoint("BOTTOMLEFT", button, "RIGHT", 4, 1)
-	nameText:SetText("")
-	local keyText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	keyText:SetPoint("TOPLEFT", button, "RIGHT", 4, -1)
-	keyText:SetText("")
-	button.words = { nameText, keyText }
+	look.icon:SetTexture(first and first.cure.info and first.cure.info.icon or FALLBACK_ICON)
 	local okC, made = pcall(CreateFrame, "Cooldown", nil, button, "CooldownFrameTemplate")
 	local cooldown = okC and made or { SetCooldown = function() end }
-	if okC then cooldown:SetAllPoints(button) end
+	if okC then cooldown:SetAllPoints(look.icon) end
 	-- The highlight is a region of the button: it takes the button's alpha, so
 	-- at alpha 0 nothing of it shows.
 	button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -1375,8 +1269,7 @@ function CureFight:Create(index)
 	local fader = CreateFrame("Frame")
 	fader:Hide()
 	fader:SetScript("OnUpdate", function(self) Fade(slot, self) end)
-	slot.button, slot.icon, slot.glow, slot.pulse = button, icon, glow, pulse
-	slot.nameText, slot.keyText, slot.cooldown, slot.fader = nameText, keyText, cooldown, fader
+	slot.button, slot.look, slot.cooldown, slot.fader = button, look, cooldown, fader
 	if index == 2 then
 		if header and type(header.SetFrameRef) == "function" then header:SetFrameRef("cure2", button) end
 		MakePeople(slot)
@@ -1463,7 +1356,9 @@ function CureFight:Refresh()
 		end
 		armedList, armedTwo, armedKinds, placedEach, placedPeople = nil, false, nil, false, false
 		armedShift, armedCtrl, placedChoice, placedPromptKey = nil, nil, nil, nil
+		local was = settledOn
 		settledOn, dirtyRefresh = false, false
+		if was then Layout.Put() end
 		return
 	end
 	if not first.button then self:Create() end
@@ -1539,7 +1434,6 @@ function CureFight:Refresh()
 			if slot.button and CureNeed and CureNeed.Attach(index, slot.button) then CureNeed.SetKinds(index, kinds) end
 		end
 	end
-	Place(db.prompt)
 	if macro then Arm(first, macro) else Disarm(first) end
 	if each then
 		Arm(second, "/cast " .. Clause(shiftSpell.name, false))
@@ -1554,6 +1448,7 @@ function CureFight:Refresh()
 		armedPeople and ctrlOn or nil, ChoseNothing(db))
 	ArmPeople(second, people and each and shiftSpell or nil)
 	placedPeople = people
+	Layout.Put()
 	if header then
 		if header:GetAttribute("manners-people") ~= people then header:SetAttribute("manners-people", people) end
 		SyncParty()
@@ -1588,14 +1483,8 @@ function CureFight:Wanted()
 		if on ~= settledOn then
 			changed = true
 		elseif on then
-			local p = db.prompt
-			if ns.CureFightSpells() ~= armedList or p.iconSize ~= placedIcon or p.scale ~= placedScale
-					or EachCure(db) ~= placedEach or ChoiceKey(db) ~= placedChoice
-					or PromptKeyForCure(db) ~= placedPromptKey or PeopleOn(db) ~= placedPeople then
-				changed = true
-			else
-				changed = (Layout.BesideBreakFree(p, slots[2].button and 2 or 1) ~= nil) ~= placedBeside
-			end
+			changed = ns.CureFightSpells() ~= armedList or EachCure(db) ~= placedEach or ChoiceKey(db) ~= placedChoice
+				or PromptKeyForCure(db) ~= placedPromptKey or PeopleOn(db) ~= placedPeople
 		end
 	end
 	return changed and not InCombatLockdown()
@@ -1631,9 +1520,6 @@ end
 local function Pull()
 	if not (settledOn and slots[1].button and slots[1].armedMacro) then return end
 	SyncParty()
-	-- The prompt may stand elsewhere on the screen by now (a place picked from the list, the
-	-- game's own Edit Mode), with another way round for the rest: asked once a fight.
-	if not InCombatLockdown() then Place(Profile().prompt) end
 	for index = 1, 2 do
 		local slot = slots[index]
 		if slot.button then
@@ -1879,19 +1765,48 @@ end
 
 function CureFight:Button(index) return slots[index or 1].button end
 -- The icon and the name of the cure a press casts (the first a modifier has, with
--- the plain press set to Nothing), for the move mode's face and the options.
-function CureFight.Face()
+-- the plain press set to Nothing), or the second button's, for the move and the options.
+function CureFight.Face(index)
 	local a, b, c = CureFight.Chosen()
-	local first = a or b or c
+	local first = index == 2 and b or a or b or c
 	return first and first.cure.info and first.cure.info.icon or FALLBACK_ICON, first and first.name or nil
 end
 function CureFight:Header() return header end
 -- The cover over a button (shown while it is out of sight in a fight).
 function CureFight:Cover(index) return slots[index or 1].cover end
--- What it shows: the spell's name and the key line, the glow, and where it is
--- fading to (alpha is the target; the fader walks the button there).
+-- What it shows: the word under it, the key in its corner, all its tooltip says of who
+-- needs it, and where it is fading to (alpha is the target; the fader walks the button there).
 function CureFight:Look(index)
 	local slot = slots[index or 1]
 	if not slot.button then return nil end
-	return { name = slot.nameText, key = slot.keyText, glow = slot.glow, icon = slot.icon, alpha = slot.fadeTo, fader = slot.fader }
+	return { word = slot.look.word, key = slot.look.key, says = slot.says, icon = slot.look.icon, art = slot.look.art,
+		alpha = slot.fadeTo, fader = slot.fader }
+end
+
+-- Every word a cure's card may say, but for a name: the widest decides their size.
+local WORDS = { ns.CureWord("Curse"), ns.CureWord("Poison"), ns.CureWord("Disease"), ns.CureWord("Magic"), L["Debuff"] }
+-- Two of the fight cards: the second cure stands beside the first until it is moved.
+for index = 1, 2 do
+	local slot = slots[index]
+	Layout.AddCard({ key = slot.key, rank = 3.5, beside = index == 2 and "@cure" or nil,
+		applies = function()
+			local db = Profile()
+			return CureFight.Applies(db) and (index == 1 or EachCure(db))
+		end,
+		button = function() return slot.button end,
+		face = function()
+			local icon, name = CureFight.Face(index)
+			return icon, name, L["Debuff"]
+		end,
+		dress = function(frame, size, side, room)
+			Layout.Dress(slot.look, frame, size, side, room, WORDS)
+			if CureNeed then CureNeed.Dress(index, frame, size, side, room) end
+		end,
+		level = function(n)
+			slot.button:SetFrameLevel(n)
+			slot.cover:SetFrameLevel(n + 10)
+			if CureNeed then CureNeed.Level(index, n) end
+		end,
+		placed = function(at) PlacePeople(slot, at) end,
+	})
 end

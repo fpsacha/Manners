@@ -18,7 +18,7 @@ local W = assert(ns.WindowWidgets, "Manners options window is missing")
 local L = ns.L
 local T, KIND = W.Theme, W.KIND
 local Card, Moments = ns.MomentCard, ns.Moments
-local Row = Moments.Row
+local Groups = Moments.Groups
 
 local function Bind() return ns.WindowBind end
 
@@ -196,7 +196,7 @@ KIND.fighthead = {
 		row.frame:HookScript("OnHide", function()
 			if not row.told then return end
 			row.told = nil
-			local settings = Row.Settings()
+			local settings = Groups.Look()
 			if settings then settings.news = nil end
 		end)
 	end,
@@ -225,7 +225,6 @@ local ROW_H, PAD, HEADING, FOOT = 168, 18, 40, 14
 local MAP_W, MAP_H, SIDE_W, BLOCK_GAP = 208, 112, 192, 22
 -- One line of cards: their icons, and from one to the next. More lines stand closer.
 local ICON, STEP, CLOSER = 58, 74, 57
-local GOLD, BLACK = 4, 2
 
 -- The icon of an action, for a picture.
 local function IconOf(key) return ns.plain(Moments.IconOf(key)) or FALLBACK_ICON end
@@ -241,7 +240,7 @@ end
 -- Where each of n cards goes in the room at the left, from its top left: the spots, an
 -- icon's size, and whether there is room for the words.
 local function Spots(n, w)
-	local lines = Row.Lines(n)
+	local lines = Groups.Lines(n)
 	local step = math.min(#lines == 1 and STEP or CLOSER, math.floor(w / math.max(1, lines[1])))
 	local high = ROW_H - HEADING - FOOT
 	if #lines > 1 then step = math.min(step, math.floor(high / #lines)) end
@@ -259,10 +258,10 @@ end
 -- A card at its spot; lit, or at rest.
 local function DressCard(b, lit)
 	local row, art = b.row, b.art
-	local side = row.icon + 2 * (GOLD + BLACK)
+	local side = Card.Cell(row.icon)
 	b:SetSize(side, side)
 	art.icon:SetTexture(IconOf(b.key))
-	Card.Picture(art, lit and row.frameKey or "plain", side)
+	Card.Picture(art, lit and row.frameKey or "plain", row.icon)
 	if not lit then
 		art.black:Hide()
 		art.gold:Hide()
@@ -330,7 +329,7 @@ local function DropCard(b)
 	b:SetScript("OnUpdate", nil)
 	b:SetFrameLevel(row.left:GetFrameLevel() + 2)
 	-- A fight has begun with it in the hand: refused, and the row is read again.
-	Row.Reorder(row.keys)
+	Groups.Reorder(row.keys)
 	ns.WindowUI.Refresh()
 end
 
@@ -492,7 +491,7 @@ local function PaintMap(row)
 		SpotLook(b, SPOTS[key][3], n, key == place)
 		b:SetEnabled(not W.Off(row.place))
 	end
-	local at = place == "free" and Row.Settings() or nil
+	local at = place == "free" and Groups.placed[Groups.First()] or nil
 	row.own:SetShown(at ~= nil)
 	if not at then return end
 	SpotLook(row.own, at.upright == true, n, true)
@@ -545,7 +544,7 @@ KIND.fightrow = {
 	end,
 	Refresh = function(row)
 		if row.held then return end
-		row.keys = Row.Keys()
+		row.keys = Groups.Keys()
 		row.frameKey = Bind().Value(row.frameItem or Bind().Item("appearance.combatActionFrame", {}, row.ctx)) or "plain"
 		local here = {}
 		for _, key in ipairs(row.keys) do
@@ -796,7 +795,7 @@ local function Order(row)
 			later[#later + 1] = entry
 		end
 	end
-	for _, slot in ipairs(Row.ByReason(known)) do out[#out + 1] = slot.entry end
+	for _, slot in ipairs(Groups.ByReason(known)) do out[#out + 1] = slot.entry end
 	return out, later
 end
 
@@ -880,14 +879,14 @@ local function Sample(parent, side)
 end
 
 local function SampleIcon()
-	local key = Row.Keys()[1]
+	local key = Groups.Keys()[1]
 	local first = Moments.Rows()[1]
 	return IconOf(key or first and first.row.key or "")
 end
 
 local function PaintSample(f, key)
 	f.art.icon:SetTexture(SampleIcon())
-	Card.Picture(f.art, key, 68)
+	Card.Picture(f.art, key, 56)
 end
 
 local function OpenFrames(field)

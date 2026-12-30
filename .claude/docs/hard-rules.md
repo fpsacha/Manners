@@ -108,9 +108,10 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     (`manners-party`, written when they are armed and at the pull). While they are on
     and the picked person is in the party the line says "click Name's button". Where
     only the game's display knows who needs a cure (`CureNeed.Has`) there are no person
-    buttons. The second button and the rows stand by CureFight.lua's `Shape` (right,
-    left, low, up): the first way round with room (`Layout.Roomy`: on the screen, off
-    break free), else the first clear of the prompt, asked again at the pull. Switched
+    buttons. Its rows of person buttons
+    hang on the frame of the group the cure's card is in (`PlacePeople`, `Groups.Strip`):
+    on the screen, on no card, not on the prompt, asked again at the pull, and under every
+    card in the client's stack. Switched
     off in a fight, the cure and Mend Pet paint on by what was armed.
   - *The keys lent for a fight.* The cure's optional route of the prompt's key
     (`prompt.cureFightPromptKey`, off): an override binding of the keys bound to
@@ -169,13 +170,21 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     judged again as that ends (six seconds at most). They never infer a school from
     secrets, names or the combat log. On clients with secret combat values the feature
     makes no runtime frame and no options control.
-  - *The fight cards.* The row of detected actions (`Modules/Combat/Moments*.lua`, `Row.lua`,
-    Manners: Combat) covers every class through the client's action catalog. Every action
+  - *The fight cards.* The detected actions (`Modules/Combat/Moments*.lua`, `Groups.lua`,
+    Manners: Combat) cover every class through the client's action catalog. Every action
     has an independent switch (off by default), a learned-spell gate and a secure button of
-    its own at its own spot in one row (`moments.row`; `Row.Place`), whole on the screen,
-    never on another, on the buff prompt or on a fight button; the whole card is the click
-    target and no per-action binding is exposed. Macros, points, size and mouse state are
-    set out of a fight, the place settled once more at the pull (`Moments:Take`); during
+    its own at its own spot in one of the player's groups (`moments.groups`; `Groups.Place`);
+    break free, the cure, Mend Pet and the wards are cards there too, each still its own
+    button with its own driver and rules (`Layout.AddCard`). The whole card is the click
+    target and no per-action binding is exposed. A place the player chose is never changed by
+    Manners, over another card, the prompt or a bar included; only a group wholly off the
+    screen is drawn within reach. Places Manners picks (the usual ones) keep clear of the
+    prompt and of the other groups. Where two cards overlap the one on top has the click for
+    the whole fight, dark or lit: at each placing every card gets a band of 20 levels, the most
+    urgent highest (`Moments.Priority`, `rank`), break free over all, so nothing keeps it from
+    being pressed; a dark card's cover never lets a click through to its own button, or it
+    would cast unasked. Macros, points, size, level and mouse state are
+    set out of a fight, the places looked at once more at the pull (`Moments:Take`); during
     lockdown only the unprotected art and the covers change. Everything seen of a card is on
     `inner`, whose alpha the game may paint, so a card lit from a hidden value looks as any
     other; the ring and the sound are extras for a need Lua plainly sees. Where only the

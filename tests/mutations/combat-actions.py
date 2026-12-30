@@ -27,8 +27,8 @@ mutate("Modules/Combat/Options.lua",
        expect="the status line does not count what is on", script=S)
 
 mutate("Modules/Combat/Options.lua",
-       '"moments.row.size", "moments.row.order", "moments.alertSound",',
-       '"moments.row.size", "moments.row.place", "moments.alertSound",',
+       '"moments.row.words",\n\t\t\t"moments.alertSound",',
+       '"moments.row.words",\n\t\t\t"moments.groups", "moments.alertSound",',
        "combat actions: Reset this page on Combat moves the prompt",
        expect="Reset this page on Combat does not put back the actions and the frame, or moves the row", script=S)
 

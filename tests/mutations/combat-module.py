@@ -10,9 +10,9 @@ mutate("Modules/Combat/Manners_Combat.toc",
        expect=N + "the addon owns every fight button", script=S)
 
 mutate("Modules/Combat/Layout.lua",
-       "button:SetSize(size, size)\n",
-       "button:SetSize(size)\n",
-       "combat-module: shared button layout passes one SetSize coordinate",
+       "\tcards[#cards + 1] = card\n",
+       "\tcards[1] = card\n",
+       "combat-module: one of the fight's own cards takes the place of the last",
        expect=N + "the addon owns every fight button", script=S)
 
 mutate("Modules/Combat/Init.lua",

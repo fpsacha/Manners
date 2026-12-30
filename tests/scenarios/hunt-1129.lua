@@ -593,7 +593,7 @@ end
 local function mendShows(ns)
 	local button, look = ns.MendPet:Button(), ns.MendPet:Look()
 	if not (button and look) then return nil, "", "" end
-	return button:GetAlpha(), tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "")
+	return button:GetAlpha(), tostring(look.word:GetText() or ""), tostring(look.key:GetText() or "")
 end
 
 local function secure(ns)

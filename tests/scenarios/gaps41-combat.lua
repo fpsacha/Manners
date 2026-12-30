@@ -176,7 +176,7 @@ local function run(scenario, o, body)
 				ns.db.profile.moments[key] = true
 			end
 			-- As a row no player has touched stands, not in the order these were switched on.
-			ns.db.profile.moments.row.order = {}
+			ns.db.profile.moments.groups = { { place = "under", keys = {} } }
 			ns.Moments:Refresh()
 		end
 		w.look = function(seconds) w.flag = nil Mock.runTimers(seconds or 0.3) end
@@ -1225,7 +1225,7 @@ do
 			local out = {}
 			for index = 1, 2 do
 				local look = ns.CureFight:Look(index)
-				if look and look.alpha == 1 then out[#out + 1] = tostring(look.name:GetText()) end
+				if look and look.alpha == 1 then out[#out + 1] = tostring((tostring(look.says or ""):match("^([^\n]*)") or "")) end
 			end
 			return table.concat(out, " ")
 		end

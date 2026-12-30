@@ -133,7 +133,7 @@ PALADIN = "a paladin's second cure button has its switch and its key on the page
 _m(LOOK, "\t\treturn (select(2, ns.CureFight.Pair()))\n", "\t\tlocal l = ns.CureFightSpells() return l and l[2] or nil\n",
    "the second button's controls go by the kinds of debuff, not by the cures picked", PALADIN)
 KEYS = "the cure's key names the spell it casts, and there is no second key with Shift set to Nothing"
-_m(CURE, "\tlocal first = a or b or c\n", "\tlocal first = ns.CureFightSpells()[1]\n",
+_m(CURE, "\tlocal first = index == 2 and b or a or b or c\n", "\tlocal first = ns.CureFightSpells()[1]\n",
    "the cure's key names the class's first cure, not the one picked", KEYS)
 _m(CURE, "\treturn a, a ~= nil and b ~= a and b or nil\n", "\treturn a, ns.CureFightSpells()[2]\n",
    "a second key for a button that is not there", KEYS)

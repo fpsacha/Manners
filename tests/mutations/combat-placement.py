@@ -7,8 +7,8 @@ S = "runscenarios.py"
 N = "combat-placement: "
 SNAP = N + "snapping lines a card up with the others, the buff prompt, the middle and the grid"
 DRAG = N + "the row is dragged as one box, snaps with a guide line, and is kept where it lands"
-NUDGE = N + "the arrow keys nudge the row, Shift ten, never onto the buff prompt and never in a fight"
-TYPED = N + "a typed place lands there or just clear of the buff prompt, and the row can be put back and sized"
+NUDGE = N + "the arrow keys nudge the row, Shift ten, over the buff prompt too, and never in a fight"
+TYPED = N + "a typed place lands there, on the buff prompt too, and the row can be put back and sized"
 END = N + "Escape or a fight's start ends the move, lets the keys go and keeps the place"
 OLD = N + "places saved before are read as they were, and a scaled buff prompt places true"
 TOOLS = N + "the grid and snap switches are in the options and on the bar"
@@ -61,8 +61,8 @@ mutate("Prompt/Move.lua",
        expect=DRAG, script=S)
 mutate("Prompt/Move.lua",
        "\tif onto ~= nil then\n\t\tFlash(frame)\n",
-       "\tif false then\n\t\tFlash(frame)\n",
-       "combat-placement: a nudge puts the row onto the buff prompt",
+       "\tif true then\n\t\tFlash(frame)\n",
+       "combat-placement: a nudge onto the buff prompt is refused",
        expect=NUDGE, script=S)
 mutate("Prompt/Move.lua",
        "\t\tlocal step = (IsShiftKeyDown and IsShiftKeyDown()) and BIG or STEP\n",
@@ -118,18 +118,18 @@ mutate("Prompt/Move.lua",
 LAYOUT = N + "Each where I drag it on the bar seeds every card where it sits and goes back to the layout before"
 
 mutate("Modules/Combat/Placement.lua",
-       "function ROW.back() Row.Reset() end\n",
-       "function ROW.back() end\n",
+       "\tfunction spec.back() Groups.SavePlace(i, \"under\") end\n",
+       "\tfunction spec.back() end\n",
        "combat-placement: Reset position leaves the row where it is",
        expect=TYPED, script=S)
 mutate("Modules/Combat/Placement.lua",
-       "function ROW.scaleSet(value) return Row.SaveSize(value * 56) end\n",
-       "function ROW.scaleSet() end\n",
+       "\tfunction spec.scaleSet(value) return Groups.Resize(i, value * Groups.USUAL) end\n",
+       "\tfunction spec.scaleSet() end\n",
        "combat-placement: the wheel sizes nothing",
        expect=TYPED, script=S)
 mutate("Modules/Combat/Placement.lua",
-       "function ROW.restore() Moments.Place() end\n",
-       "function ROW.restore() end\n",
+       "\tfunction spec.restore() Moments.Place() end\n",
+       "\tfunction spec.restore() end\n",
        "combat-placement: a drag given up leaves the row where it was held",
        expect=DRAG, script=S)
 mutate("Modules/Combat/Placement.lua",

@@ -560,7 +560,6 @@ local function DragStop(self)
 		Paint(self)
 		return
 	end
-	if d.was then Mover.Detach(self, d.x, d.y) end
 	local _, onto = d.spec.save(d.x, d.y)
 	if onto then
 		Say(L["Moved just clear of %s: a card under another can't be clicked in a fight."]:format(onto))
@@ -953,10 +952,8 @@ end
 -- Done and Escape end it: everything locked, the options window back on the page it
 -- was opened from. Nothing locks when a drag is let go.
 --
--- Each item moves alone: what sits relative to the buff prompt (the cards, the fight
--- buttons) hangs on PromptMove.Anchor(), a plain frame left where the prompt was, and
--- a drop of the prompt hands every FOLLOWER the distance it moved so they all stay
--- where they stand.
+-- Each item moves alone: only what is attached to the buff prompt (the consumables
+-- button) hangs on PromptMove.Anchor(), a plain frame left where the prompt was.
 
 local PromptMove = {}
 ns.PromptMove = PromptMove
@@ -1005,12 +1002,10 @@ end
 ---------------------------------------------------------------------------
 
 local anchor
-local followers = {}
 
--- A plain frame at the prompt's centre, the size of the prompt: the combat cards and
--- the fight buttons are placed from it, not from the prompt, so a drag of the prompt
--- moves none of them. It is put back on the prompt whenever the prompt's style is
--- applied (SnapAnchor), so a preset or Edit Mode still brings them along as before.
+-- A plain frame at the prompt's centre, the size of the prompt: what is attached to it is
+-- placed from it, not from the prompt, whose own drag it waits out. It is put back on the
+-- prompt whenever the prompt's style is applied (SnapAnchor).
 function PromptMove.Anchor()
 	if anchor then return anchor end
 	anchor = CreateFrame("Frame", "MannersPromptSpot", UIParent)
@@ -1020,7 +1015,7 @@ function PromptMove.Anchor()
 	return anchor
 end
 
--- What sits beside the prompt attached (the consumables button, a card, a fight button)
+-- What sits beside the prompt attached (the consumables button)
 -- is placed again when the prompt's size changed: fn() is told out of a fight.
 local anchored = {}
 function PromptMove.OnAnchored(fn)
@@ -1041,7 +1036,6 @@ function PromptMove.SnapAnchor(first)
 		local w, h = b:GetWidth(), b:GetHeight()
 		anchor:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * k, y * k)
 		if type(w) == "number" and type(h) == "number" and w > 0 and h > 0 then anchor:SetSize(w * k, h * k) end
-		anchor.at = { x * k, y * k }
 		-- The prompt grew or shrank: whatever is attached to it is put again.
 		local sized = ("%.2f:%.2f"):format(type(w) == "number" and w * k or 0, type(h) == "number" and h * k or 0)
 		if anchor.sized ~= sized then
@@ -1053,31 +1047,13 @@ function PromptMove.SnapAnchor(first)
 	else
 		-- The client cannot say where the prompt is yet: with it, until it can.
 		anchor:SetAllPoints(b)
-		anchor.at = nil
 	end
 end
 
--- A FOLLOWER hangs on the anchor: { pin = function(dx, dy) }, told how far the prompt
--- was moved (UIParent's units, right and up positive) so it can keep its own place.
-function PromptMove.RegisterFollower(f)
-	followers[#followers + 1] = f
-end
-
--- Applies `change` (which moves the prompt) and then keeps every follower where it
--- stood. `x, y`: where the prompt's centre will be from the middle of the screen, when
--- the change says it; else read after.
-local function Keep(change, x, y)
-	local sw, sh = Screen()
-	local from = anchor and anchor.at
+-- The prompt let go of, and put where its settings say.
+local function Drop()
 	held = false
-	change()
-	if not (sw and from) then return end
-	if x == nil then x, y = CentreNow() end
-	if x == nil then return end
-	-- Whole points, once, so no follower is left on a fraction.
-	local dx, dy = Round(x - (from[1] - sw / 2)), Round(y - (from[2] - sh / 2))
-	if dx == 0 and dy == 0 then return end
-	for _, f in ipairs(followers) do ns.Guard("prompt move followers", f.pin, dx, dy) end
+	Prompt:ApplyStyle()
 end
 
 local SPEC = { id = "prompt", presets = true }
@@ -1104,8 +1080,7 @@ SPEC.scaleMin, SPEC.scaleMax = 0.5, 3
 function SPEC.scaleGet() return tonumber(ns.db and ns.db.profile.prompt.scale) or 1 end
 function SPEC.scaleSet(value) PromptMove.SetScale(value) end
 
--- The middle of the screen. The cards and the fight buttons are placed from the
--- anchor, so they stay where they are: the prompt snaps to the screen only.
+-- The middle of the screen: the prompt snaps to the screen only.
 function SPEC.targets()
 	local sw = Screen()
 	return {}, Limit(), sw and { 0, 0 } or nil
@@ -1126,18 +1101,16 @@ end
 -- prompt always keeps it (point, relPoint, x, y). Out of a fight only.
 function SPEC.save(x, y)
 	if InCombatLockdown() or type(x) ~= "number" or type(y) ~= "number" then return false end
-	-- On the screen, where the client would keep it: the followers are told how far it went.
+	-- On the screen, where the client would keep it.
 	local screen, W, H = Limit(), SPEC.size()
 	if screen and W then
 		x = math.max(screen[1] + W / 2, math.min(screen[2] - W / 2, x))
 		y = math.max(screen[3] + H / 2, math.min(screen[4] - H / 2, y))
 	end
-	Keep(function()
-		local p = ns.db.profile.prompt
-		p.point, p.relPoint = "CENTER", "CENTER"
-		p.x, p.y = Round(x), Round(y)
-		Prompt:ApplyStyle()
-	end, Round(x), Round(y))
+	local p = ns.db.profile.prompt
+	p.point, p.relPoint = "CENTER", "CENTER"
+	p.x, p.y = Round(x), Round(y)
+	Drop()
 	return true
 end
 
@@ -1150,18 +1123,14 @@ function SPEC.place(_, ax, ay)
 	b:SetPoint("CENTER", UIParent, "BOTTOMLEFT", ax / s, ay / s)
 end
 
-function SPEC.restore()
-	Keep(function() Prompt:ApplyStyle() end)
-end
+function SPEC.restore() Drop() end
 
 SPEC.backLabel = L["Reset position"]
 SPEC.hint = L["From the middle of the screen, in points: right and up are positive."]
 function SPEC.back()
-	Keep(function()
-		local d, now = ns.defaults.profile.prompt, ns.db.profile.prompt
-		now.point, now.relPoint, now.x, now.y = d.point, d.relPoint, d.x, d.y
-		Prompt:ApplyStyle()
-	end)
+	local d, now = ns.defaults.profile.prompt, ns.db.profile.prompt
+	now.point, now.relPoint, now.x, now.y = d.point, d.relPoint, d.x, d.y
+	Drop()
 end
 
 -- The prompt's own place and scale are one step of undo with everything else.
@@ -1341,7 +1310,6 @@ function PromptMove.Frames()
 	if not have.combat then
 		local why = Needs(L["Manners: Combat"], "general.modulesCombat", L["In a fight"])
 		out[#out + 1] = { name = L["Combat cards"], on = false, why = why }
-		out[#out + 1] = { name = L["Fight buttons"], on = false, why = why }
 	end
 	if not have.mybuffs then
 		out[#out + 1] = { name = L["Consumables button"], on = false,

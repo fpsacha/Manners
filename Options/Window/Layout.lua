@@ -1068,7 +1068,7 @@ ns.WindowLayout = {
 					{ "appearance.fightKeyCtrl", indent = true },
 					{ "appearance.fightKeyCtrlWho", indent = true },
 				} },
-				{ key = "combat.buttons", title = L["Fight buttons beside the prompt"], items = {
+				{ key = "combat.buttons", title = L["Fight buttons"], items = {
 					-- A Forsaken's Will of the Forsaken (Modules/Combat/BreakFree.lua).
 					"appearance.breakFree",
 					{ "appearance.breakFreeKey", indent = true },

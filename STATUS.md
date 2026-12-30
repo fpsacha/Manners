@@ -53,9 +53,9 @@ stands now. Keep it short: what ships goes to the history file or away.
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
 - **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
   clicks on a card), 600 lines; `card-places` and `look-switch` sweep where the cards go and how every look follows every other.
-- **One row (30 December, his choice), being built on branch `onerow`:** the fight cards are one row, moved as a whole
-  (`Modules/Combat/Row.lua`), in a plain gold edge or one of the 18 frames with one short word (`MomentsCard.lua`).
-  Looks, glows, pulses, layouts and a place or size for each card are out; `Row.Migrate` carries old profiles over.
+- **One row (30 December, his choice), being built on branch `onerow`:** the fight cards began as one row, now groups
+  (below), in a plain gold edge or one of the 18 frames with one short word (`MomentsCard.lua`).
+  Looks, glows, pulses and the old layouts are out.
   The Fight page is rebuilt round it (`FightPage.lua`, `TryIt.lua`): one part over the whole width, a tile an action, the
   limits on the tiles, the order dragged; the prompt in a fight and the fight buttons are two parts behind a button.
   *Move on screen* has a short bar of its own. Own-buff cards on Forever and retail are covered by the game's own aura display
@@ -71,7 +71,11 @@ stands now. Keep it short: what ships goes to the history file or away.
   reach, `missingon` who has Earth Shield or a beacon; Life Tap has its own limit; Cold Snap waits out the block
   (`card-needs.lua`). **Not proven in the game:** that the tile draws under a frame whose alpha is a hidden value; refused, the
   half minute after your own cast answers.
-  Mend Pet, break free, the cure and the wards joining the row is step 2, not begun.
+  **Groups (his word, the same day: total freedom).** Cards stand in groups anywhere, each group and each card any size from 32 to
+  112 (`Groups.lua`), the cure, break free, Mend Pet and the wards among them as cards like the others; `Carry.lua` brings a
+  profile over with every icon where it stood. The old move screen and page work on top of it (each group is one box; the page's
+  row is all cards in reading order, its Place the first group's); the new move screen and the page's own controls for groups come
+  next. **Cannot be done under the hard rules:** a dark card over a lit one lets no click through; the urgent one is on top instead.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), now the frames a row may wear.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.

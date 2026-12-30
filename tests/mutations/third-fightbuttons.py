@@ -71,43 +71,27 @@ _m(MP, "cover:SetShown(fightOn and fadeTo == 0 and mouseOn)", "cover:SetShown(fi
    "Mend Pet put out of sight in a fight is cast by a click on empty ground", PET)
 
 # ------------------------------------------------ where the buttons stand
-PLACED = "wherever the cure is put, none of its buttons lies on the prompt"
-for _shape in ("left", "low", "up"):
-    _m(CF, "\t\t\tif clear then return shape end\n",
-       "\t\t\tif clear and shape ~= \"%s\" then return shape end\n" % _shape,
-       "the cure's buttons never turn round (%s)" % _shape, PLACED)
-_m(CF, "0, Layout.GAP + (people and size + PEOPLE_GAP or 0))\n", "0, Layout.GAP)\n",
-   "stacked up, the second cure lies on the first's party buttons", PLACED)
-_m(CF, "\tlocal secondKey = size .. \":\" .. shape .. \":\" .. tostring(people)\n",
-   "\tlocal secondKey = tostring(size)\n",
-   "the second cure is not put again when the shape turns", PLACED)
-_m(CF, "\t\tif x then x = x + size + Layout.GAP end\n", "\t\tx = nil\n",
-   "a cure hung on a moved break free never looks where it is",
-   "the cure hung on a break free put under the prompt keeps its party buttons off it")
-_m("Modules/Combat/Placement.lua",
-   "\tif Layout.Spot(\"@breakfree\") or Layout.Spot(\"@cure\") then ReplaceFight() end\n",
-   "\tif Layout.AttachGet(\"@breakfree\") or Layout.AttachGet(\"@cure\") then ReplaceFight() end\n",
-   "a taller prompt grows into a dragged cure's buttons",
-   "a prompt made taller moves the buttons of a cure dragged beside it")
-EDGE = "near the screen's left edge a cure at the prompt's left keeps its party buttons apart"
-_m(CF, "\tfor pass = 1, 2 do\n", "\tfor pass = 2, 2 do\n",
-   "at the screen's edge the party buttons lie on each other", EDGE)
-_m(LAY, "\tif screen and (x - w / 2 < screen[1] or ", "\tif false and (x - w / 2 < screen[1] or ",
-   "nobody asks where the screen ends", EDGE)
-_m(CF, "\tif not InCombatLockdown() then Place(Profile().prompt) end\n", "",
-   "a prompt brought near the edge has the cure's party buttons on each other for a fight",
-   "a prompt brought near the edge moves the cure's party buttons by the next pull")
+PLACED = "wherever the cure is put, its party buttons lie on no card and not on the prompt"
+GROUPS = "Modules/Combat/Groups.lua"
+_m(GROUPS, "\t\t\tif math.abs(x - c.x) < w + c.cell / 2 and", "\t\t\tif false and math.abs(x - c.x) < w + c.cell / 2 and",
+   "the party buttons lie on a card", PLACED)
+_m(GROUPS, "\t\tif prompt and math.abs(x - prompt[1]) < w", "\t\tif false and math.abs(x - prompt[1]) < w",
+   "the party buttons lie on the buff prompt", PLACED)
+_m(GROUPS, "\ttaken[#taken + 1] = { pick[1]", "\ttaken = { pick[1]",
+   "the second cure's party buttons lie on the first's", PLACED)
+_m(GROUPS, "\t\tif screen and (x - w < -sw / 2", "\t\tif false and (x - w < -sw / 2",
+   "the party buttons leave the screen", PLACED)
+_m(CF, "\t\tperson.cover:SetFrameLevel(11)\n", "\t\tperson.cover:SetFrameLevel(400)\n",
+   "an unseen party button's cover is over the cards", PLACED)
+_m("Modules/Combat/Moments.lua", "\t-- Once more clear of whatever moved since, and whole on the screen.\n\tPlace()\n", "",
+   "a prompt brought onto the party buttons takes their clicks for a fight",
+   "a prompt brought onto them moves the cure's party buttons by the next pull")
 for _client in ("forever", "classic era"):
-    _m(BF, "\tbutton:SetFrameLevel(button:GetFrameLevel() + 20)\n", "",
+    _m(BF, "Layout.AddCard({ key = KEY, rank = -1,", "Layout.AddCard({ key = KEY, rank = 9,",
        "a cover of the cure swallows the click on Will of the Forsaken (%s)" % _client,
        "%s: will of the forsaken lit is above every cover of the cure" % _client)
-_m(LAY, "\tif not (hw and ns.BreakFree and ns.BreakFree.Applies()) then return true end\n", "\tif true then return true end\n",
-   "the cure's buttons are put on the break-free button", "nothing of the cure is put on the break-free button")
-PROFILE = "a profile's places count from its first fight"
-_m("Modules/Combat/Init.lua", "\tif ns.BreakFree then api:Guard(\"combat break free place\", ns.BreakFree.Replace) end\n", "",
-   "Will of the Forsaken stands where the old profile had it", PROFILE)
-_m("Modules/Combat/Init.lua", "\tif ns.CureFight then api:Guard(\"combat cure place\", ns.CureFight.Replace) end\n", "",
-   "the cure stands where the old profile had it", PROFILE)
+_m("Modules/Combat/Init.lua", "\tif ns.Moments and ns.Moments.Resume then api:Guard(\"combat actions resume\", ns.Moments.Resume, ns.Moments) end\n", "",
+   "the buttons stand where the old profile had them", "a profile's places count from its first fight")
 
 # ------------------------------------------------ switched off in a fight
 _m(CF, "\tif not Active() or slots[1].armedMacro == nil then return false end\n",
@@ -149,17 +133,18 @@ _m("Modules/Combat/Cures.lua", "\t\t[45032] = true, [45034] = true, -- Curse of 
 
 # ------------------------------------------------ what it says, and how it moves
 SAYS = "the cure's first line is who needs it, in their class colour"
-_m(CF, "\t\tslot.nameText:SetText(WhoText(unit, rec) .. ", "\t\tslot.nameText:SetText(tostring(spell.name) .. WhoText(unit, rec) .. ",
+_m(CF, "\t\tslot.says = who .. (count", "\t\tslot.says = tostring(spell.name) .. who .. (count",
    "the cure's first line opens with the spell", SAYS)
-_m(CF, "\t\tslot.keyText:SetText(L[\"%s -- %s\"]:format(reason, what))\n", "\t\tslot.keyText:SetText(what)\n",
+_m(CF, ".. L[\"%s -- %s\"]:format(reason, what)\n", ".. what\n",
    "the cure says nothing of the debuff", SAYS)
-_m(CF, "(count > 1 and (\" |cff999999+%d|r\"):format(count - 1) or \"\"))\n", "\"\")\n",
+_m(CF, "(count > 1 and (\" |cff999999+%d|r\"):format(count - 1) or \"\")", "\"\"",
    "the cure says nothing of the others in need", SAYS)
-for _who in ("Will of the Forsaken", "Mend Pet", "the cure"):
-    _m(LAY, "\tlocal loops = on and ns.Prompt.lib.FullEffects()\n", "\tlocal loops = on\n",
-       "calm animations, and it pulses (%s)" % _who, "calm animations: %s glows and does not pulse" % _who)
-_m(LAY, "\t\tglow:SetAlpha(on and 0.6 or 1)\n", "",
-   "the still glow stands at full strength", "calm animations: the cure glows and does not pulse")
+_m(CF, "slot.look.word:SetText(told and (rec.kind and ns.CureWord(rec.kind) or L[\"Debuff\"]) or who)", "slot.look.word:SetText(who)",
+   "the cure's card does not say what they have", SAYS)
+STILL = " lit has a card's gold edge and its word, and nothing on it moves"
+_m(BF, "\tlook.word:SetText(bright and word or \"\")\n", "", "Will of the Forsaken's card has no word", "Will of the Forsaken" + STILL)
+_m(MP, "\tlook.word:SetText(lit and L[\"Pet low\"] or \"\")\n", "", "Mend Pet's card has no word", "Mend Pet" + STILL)
+_m(LAY, "\tCard.Picture(look.art, frame, size)\n", "", "a fight button's icon is not a card's", "the cure" + STILL)
 BANNER = "calm animations: the achievement banner fades and neither slides nor shines"
 _m("Modules/Achievements/Banner.lua", "\tlocal off = calm and 0 or 1 - into\n", "\tlocal off = 1 - into\n",
    "calm animations, and the banner slides", BANNER)

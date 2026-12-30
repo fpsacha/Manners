@@ -958,13 +958,13 @@ do
 			local old, new, m = o[4], o[5], ns.db.profile.moments
 			if not w.entry(new) then fail(scenario, o[1] .. " has no " .. new) return end
 			m[old], m.healthBy[old], m.manaBy[old] = true, 45, 35
-			m.row.order = { "first", old, "last" }
+			m.groups = { { place = "under", keys = { "first", old, "last" }, sizes = { [old] = 40 } } }
 			m.places, m.attach = { [old] = { x = 10, y = 200 } }, { [old] = "left" }
 			MannersAPI:Fire("ProfileChanged")
 			if m[new] ~= true or m[old] == true then fail(scenario, new .. " lost its switch") end
 			if m.healthBy[new] ~= 45 then fail(scenario, new .. " lost its health line") end
 			if m.manaBy[new] ~= 35 then fail(scenario, new .. " lost its mana line") end
-			if m.row.order[2] ~= new then fail(scenario, new .. " lost its place in the row") end
+			if m.groups[1].keys[2] ~= new or m.groups[1].sizes[new] ~= 40 then fail(scenario, new .. " lost its place in the row") end
 			if not (m.places and m.places[new] and m.places[new].x == 10) then fail(scenario, new .. " lost its place") end
 			if not (m.attach and m.attach[new] == "left") then fail(scenario, new .. " is no longer beside the prompt") end
 		end)

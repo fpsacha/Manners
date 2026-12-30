@@ -330,14 +330,14 @@ local function event(name, ...) return Mock.frameEvent(name, ...) end
 local function wotf(ns)
 	local look = ns.BreakFree:Look()
 	if not look then return nil, false, "", "" end
-	return look.alpha, look.glow:IsShown() == true, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "")
+	return look.alpha, look.alpha == 1, tostring(look.word:GetText() or ""), tostring(look.key:GetText() or "")
 end
 
 -- The Mend Pet button's: the same.
 local function mend(ns)
 	local look = ns.MendPet:Look()
 	if not look then return nil, false, "", "" end
-	return look.alpha, look.glow:IsShown() == true, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "")
+	return look.alpha, look.alpha == 1, tostring(look.word:GetText() or ""), tostring(look.key:GetText() or "")
 end
 
 -- The fader run by hand, as the client's frames would: the button's own alpha
@@ -385,7 +385,7 @@ withBF("fightbuttons: will of the forsaken is out of sight until you are feared"
 	alpha, glow, name = wotf(ns)
 	if alpha ~= 1 then fail(scenario, "not bright while feared: " .. tostring(alpha)) end
 	if not glow then fail(scenario, "no glow while feared") end
-	if not name:find(SPELL, 1, true) then fail(scenario, "its name line reads " .. name) end
+	if name ~= "Feared" or key ~= "F" and key ~= "" then fail(scenario, "its word is " .. name) end
 	finish(ns.BreakFree:Look())
 	if button:GetAlpha() ~= 1 then fail(scenario, "the fade never reached the button: " .. tostring(button:GetAlpha())) end
 	button.scripts.OnEnter(button)
@@ -484,7 +484,7 @@ do
 		health(40)
 		alpha, glow, name, key = mend(ns)
 		if alpha ~= 1 then fail(scenario, "not lit at 40%: " .. tostring(alpha)) end
-		if not glow or not name:find("Mend Pet", 1, true) then fail(scenario, "its glow or name at 40%: |" .. name .. "|") end
+		if not glow or name ~= "Pet low" then fail(scenario, "its word at 40%: |" .. name .. "|") end
 		finish(ns.MendPet:Look())
 		if button:GetAlpha() ~= 1 then fail(scenario, "the fade never reached the button: " .. tostring(button:GetAlpha())) end
 		button.scripts.OnEnter(button)
@@ -577,7 +577,7 @@ do
 		Mock.runTimers(0.2)
 		local alpha, _, name, key = mend(ns)
 		if alpha ~= 0.6 then fail(scenario, "alpha is " .. tostring(alpha) .. " with the health secret") end
-		if name == "" or key == "" then fail(scenario, "its lines are gone with the health secret") end
+		if name ~= "" or key ~= "F" then fail(scenario, "nobody knows the pet is low and it says |" .. name .. "| |" .. key .. "|") end
 		release(ns)
 	end)
 end

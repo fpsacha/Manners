@@ -1130,8 +1130,6 @@ do
 		["prompt.relPoint"] = true,
 		["prompt.x"] = true,
 		["prompt.y"] = true,
-		-- And the row of fight cards.
-		["moments.row.place"] = true,
 		-- The consumables button's place, for the same reason.
 		["supplies.point"] = true,
 		["supplies.relPoint"] = true,
@@ -1161,7 +1159,7 @@ do
 		["buff.swimOnly"] = true, ["ownBuffs.leave.food12217"] = true,
 	}
 
-	-- How the fight cards looked before they were one row (Modules/Combat/Row.lua): an older
+	-- How the fight cards looked before they stood in groups (Modules/Combat/Carry.lua): an older
 	-- string says it in these, with what each was when it says nothing. Such a string
 	-- names no moments.row.version, and its cards are carried over as a profile's are.
 	local SHARE_OLD_CARDS = { cardSize = 150, look = "same", neonText = false }
@@ -1362,11 +1360,11 @@ do
 			path = { "ask" }, key = "blessingOrder" }
 		fields[#fields + 1] = { name = "ask.blessing", kind = "string",
 			path = { "ask" }, key = "blessing" }
-		-- The row of fight cards: no defaults for these either (Core.lua says why of the
-		-- version). A string that says anything of the row names the version.
-		for key, kind in pairs({ version = "number", size = "number", order = "keys" }) do
-			fields[#fields + 1] = { name = "moments.row." .. key, kind = kind, path = { "moments", "row" }, key = key }
-		end
+		-- The fight cards: no defaults for these either (Core.lua says why of the version). A
+		-- string that says anything of them names the version. Their groups travel without
+		-- where each stands, which is about the screen (MergeCards).
+		fields[#fields + 1] = { name = "moments.row.version", kind = "number", path = { "moments", "row" }, key = "version" }
+		fields[#fields + 1] = { name = "moments.groups", kind = "cards", path = { "moments" }, key = "groups" }
 		for key, default in pairs(SHARE_OLD_CARDS) do
 			fields[#fields + 1] = { name = "moments." .. key, kind = type(default), path = { "moments" }, key = key,
 				default = default, oldCards = true }
@@ -1566,12 +1564,32 @@ do
 			if #classes == 0 then return nil end
 			table.sort(classes)
 			return table.concat(classes, ",")
-		elseif kind == "list" or kind == "keys" then
+		elseif kind == "cards" then
+			-- The groups of fight cards joined by commas, each its size, gap, cards a line and
+			-- whether it stands, then its cards, joined by colons, one with a size of its own as
+			-- key~40: 56/8/4/u:counterspell:blink~40,0/-/0/-:evocation. 0 and - are the usual.
+			if type(value) ~= "table" then return nil end
+			local groups, said = {}, false
+			for _, g in ipairs(value) do
+				local out = { table.concat({ NumberText(Finite(g.size) and g.size or 0), g.gap and NumberText(g.gap) or "-",
+					NumberText(Finite(g.perLine) and g.perLine or 0), g.upright and "u" or "-" }, "/") }
+				said = said or out[1] ~= "0/-/0/-"
+				for _, key in ipairs(type(g.keys) == "table" and g.keys or {}) do
+					if type(key) == "string" and key:match("^@?[%w_%-]+$") then
+						local own = type(g.sizes) == "table" and g.sizes[key]
+						out[#out + 1] = Finite(own) and key .. "~" .. NumberText(own) or key
+						said = true
+					end
+				end
+				groups[#groups + 1] = table.concat(out, ":")
+			end
+			return said and table.concat(groups, ",") or nil
+		elseif kind == "list" then
 			-- Keys in their order, joined by colons: kings:might:wisdom.
 			if type(value) ~= "table" then return nil end
 			local list = {}
 			for _, key in ipairs(value) do
-				if type(key) == "string" and key:match(kind == "keys" and "^[%w_%-]+$" or "^[%w_]+$") then list[#list + 1] = key end
+				if type(key) == "string" and key:match("^[%w_]+$") then list[#list + 1] = key end
 			end
 			if #list == 0 then return nil end
 			return table.concat(list, ":")
@@ -1701,12 +1719,28 @@ do
 				out[#out + 1] = key
 			end
 			return out
-		elseif kind == "keys" then
-			-- The actions of the row of fight cards, whichever class they are.
-			local out = {}
-			for key in (raw .. ":"):gmatch("([^:]*):") do
-				if not key:match("^[%w_%-]+$") or #out >= 400 then return nil end
-				out[#out + 1] = key
+		elseif kind == "cards" then
+			-- Cards of whichever class; Groups.Repair makes the rest sound.
+			local out, count = {}, 0
+			for part in (raw .. ","):gmatch("([^,]*),") do
+				local size, gap, perLine, stands, keys = part:match("^([%d%.]+)/([%d%.%-]+)/(%d+)/([u%-])(.*)$")
+				size, perLine = tonumber(size), tonumber(perLine)
+				if not (size and perLine) or gap ~= "-" and not ReadNumber(gap) or #out >= 100 then return nil end
+				local g = { size = size > 0 and size or nil, gap = tonumber(gap), perLine = perLine > 0 and perLine or nil,
+					upright = stands == "u" or nil, keys = {} }
+				if keys ~= "" and keys:sub(1, 1) ~= ":" then return nil end
+				for each in keys:gmatch(":([^:]*)") do
+					local key, own = each:match("^(@?[%w_%-]+)~([%d%.]+)$")
+					key = key or each:match("^@?[%w_%-]+$")
+					count = count + 1
+					if not key or count > 400 then return nil end
+					g.keys[#g.keys + 1] = key
+					if tonumber(own) then
+						g.sizes = g.sizes or {}
+						g.sizes[key] = tonumber(own)
+					end
+				end
+				out[#out + 1] = g
 			end
 			return out
 		elseif kind == "groups" then
@@ -1757,7 +1791,7 @@ do
 		-- one is read as from before the row, and the usual row comes of it either way.
 		local version, said = nil, 0
 		for i, part in ipairs(parts) do
-			if part:find("^moments%.row%.") then
+			if part:find("^moments%.row%.") or part:find("^moments%.groups=") then
 				said = said + 1
 				if part:find("^moments%.row%.version=") then version = i end
 			end
@@ -1909,10 +1943,25 @@ do
 		end
 	end
 
-	local function CopyValue(v)
+	local CopyValue
+	function CopyValue(v)
 		if type(v) ~= "table" then return v end
 		local out = {}
-		for k, inner in pairs(v) do out[k] = inner end
+		for k, inner in pairs(v) do out[k] = CopyValue(inner) end
+		return out
+	end
+
+	-- The groups of a string where this player's own stand: the first of them where the first
+	-- is, and so on; one there is no place for here has a usual one (Groups.lua, Repair). A
+	-- string that names none leaves the player's, at the usual size and gap.
+	local function MergeCards(mine, theirs)
+		if type(mine) ~= "table" then return theirs end
+		local out = CopyValue(theirs or mine)
+		for i, g in ipairs(out) do
+			local at = type(mine[i]) == "table" and mine[i] or {}
+			g.place, g.x, g.y = at.place, at.x, at.y
+			if not theirs then g.size, g.sizes, g.gap, g.perLine = nil, nil, nil, nil end
+		end
 		return out
 	end
 
@@ -1954,8 +2003,8 @@ do
 		for name in pairs(parsed.values) do
 			if name:find("^services%.") then ofServices = true break end
 		end
-		-- A string from before the cards were one row: everything of them but the place is
-		-- carried over (Row.lua, Migrate). A profile still to be carried over stays so.
+		-- A string from before the cards stood in groups: everything of them but the places is
+		-- carried over (Carry.lua). A profile still to be carried over stays so.
 		local row = type(profile.moments) == "table" and profile.moments.row
 		local oldCards = parsed.values["moments.row.version"] == nil
 		local version = type(row) == "table" and row.version ~= nil and 0 or nil
@@ -1965,8 +2014,10 @@ do
 			if value == nil then value = CopyValue(field.default) end
 			if not own and oldCards and field.name == "moments.row.version" then
 				holder[field.key] = version
-			elseif not own and (oldCards and field.name:find("^moments%.row%.") or not oldCards and field.oldCards) then
+			elseif not own and (oldCards and (field.name:find("^moments%.row%.") or field.kind == "cards") or not oldCards and field.oldCards) then
 				-- Nothing the string could know of.
+			elseif not own and field.kind == "cards" then
+				holder[field.key] = MergeCards(holder[field.key], value)
 			elseif not own and SHARE_KEEP_MINE[field.name] then
 				if value == true and holder[field.key] ~= true then kept[SHARE_KEEP_MINE[field.name]] = true end
 			elseif not own and automatic and field.name:find("^beast%.companion") then
@@ -2015,7 +2066,7 @@ do
 			if next(services) == nil then profile.services = nil end
 		end
 		-- A size of 100 sent on purpose: a profile that never moved the slider is
-		-- otherwise given the cards' own start (Combat's Row.lua).
+		-- otherwise given the cards' own start (Combat's Carry.lua).
 		if not own and oldCards and parsed.values["moments.cardSize"] ~= nil and type(profile.moments) == "table" then
 			profile.moments.combatPromptSizeSet = true
 		end

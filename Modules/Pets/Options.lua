@@ -77,7 +77,7 @@ local function AddBeastControls(args)
 	-- Look, In a fight; the same switch sits here too, under the other Mend
 	-- Pet one, where a hunter turning Mend Pet off looks for it.
 	args.beastMendFight = { type = "toggle", name = L["Show a Mend Pet button in a fight when my pet is badly hurt"],
-		desc = L["A button beside the prompt, with its own key. It shows while your pet is under half health, in reach, and Mend Pet is ready. Where the game hides your pet's health, set Show the fight buttons to All fight."],
+		desc = L["One of your fight cards, with its own key. It shows while your pet is under half health, in reach, and Mend Pet is ready. Where the game hides your pet's health, set Show the fight buttons to All fight."],
 		order = 15.9841, width = "full",
 		hidden = function() return not ns.MendPet or NotHunter() or not ns.Beast.KnowsMend() end,
 		disabled = AllOff,

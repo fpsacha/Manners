@@ -1437,7 +1437,7 @@ Launch("launch.breakfree", "break free", function(add)
 		parts[#parts + 1] = "armed " .. Show(text)
 		if text ~= "/cast " .. info.name then worse(FAIL, "the button is not armed with the spell") end
 		local look = BreakFree:Look()
-		if not (look and look.name and look.key and look.glow) then worse(FAIL, "the button has nothing to show") end
+		if not (look and look.word and look.key and look.art) then worse(FAIL, "the button has nothing to show") end
 	end
 	if not header then
 		worse(FAIL, "no state driver was made, so the button never shows in a fight")

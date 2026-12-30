@@ -1202,9 +1202,10 @@ local defaults = {
 		-- Manners: Combat's one detected-action prompt. Every action is off until
 		-- the player enables its own switch.
 		moments = { health = 20, mana = 20, alertSound = false,
-			-- Where the cards stand, their frame and their words (Modules/Combat/Row.lua). No
-			-- version: a profile without one is from before the row, and is carried over.
-			row = { place = "under", frame = "plain", words = true, order = {} },
+			-- The cards' frame and their words. Where they stand is moments.groups
+			-- (Modules/Combat/Groups.lua), and has no default. No version either: a
+			-- profile without one is from before the groups, and is carried over (Carry.lua).
+			row = { frame = "plain", words = true },
 			-- On (Click casts off): the cards take no click in a fight, so a dark one never
 			-- stands between you and the world; you press the spell yourself.
 			clickThrough = false,

@@ -33,7 +33,7 @@ function Try.Running() return frame ~= nil and frame:IsShown() == true end
 -- The row's slots, the first card first.
 local function Slots()
 	local out = {}
-	for _, key in ipairs(Moments.Row.Keys()) do
+	for _, key in ipairs(Moments.Groups.Keys()) do
 		for _, entry in ipairs(Moments.Rows()) do
 			local slot = entry.row.key == key and Moments:Slot(entry.row.slot)
 			if slot and slot.armed then out[#out + 1] = slot end

@@ -82,9 +82,9 @@ mutate(MP,
        expect=FB + "mend pet is out of sight", script=S)
 
 mutate(MP,
-       "\tif lit or (always and not known) then\n",
-       "\tif lit or not known then\n",
-       "fightbuttons: mend pet's lines show with the health secret",
+       "\tlook.word:SetText(lit and L[\"Pet low\"] or \"\")\n",
+       "\tlook.word:SetText((lit or not known) and L[\"Pet low\"] or \"\")\n",
+       "fightbuttons: mend pet says the pet is low where its health is secret",
        expect="secret", script=S)
 
 # --- the setting

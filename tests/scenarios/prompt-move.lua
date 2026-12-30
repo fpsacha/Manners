@@ -322,7 +322,7 @@ do
 		if not (Mover.IsOpen(PM.host) and ns.Moments.Moving()) then
 			fail(scenario, "unlocking the prompt did not show the cards in the same move")
 		end
-		local h, rowFrame = PM.Handle(), ns.Moments.Row.Frame()
+		local h, rowFrame = PM.Handle(), ns.Moments.Groups.Frame(1)
 		if not (h:IsShown() and rowFrame:IsMouseEnabled() and rowFrame.moverArt:IsShown()) then
 			fail(scenario, "the prompt and the row are not both outlined")
 		end

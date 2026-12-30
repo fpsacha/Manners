@@ -488,7 +488,12 @@ end
 
 local DIFFERS = {
 	-- Shown as the size in use, which follows how many cards there are until one is chosen.
-	["appearance.combatActionSize"] = function() return Profile().moments.row.size ~= nil end,
+	["appearance.combatActionSize"] = function()
+		for _, g in ipairs(Profile().moments.groups or {}) do
+			if g.size ~= nil or g.sizes ~= nil then return true end
+		end
+		return false
+	end,
 	["appearance.posPreset"] = function() return ns.CurrentPositionPreset() ~= "bars" end,
 	["general.quickWho"] = function() return ns.QuickSetup.Match(ns.QuickSetup.WHO) ~= "nearby" end,
 	["general.quickVoice"] = function() return ns.QuickSetup.Match(ns.QuickSetup.VoiceList()) ~= "silent" end,

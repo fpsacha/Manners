@@ -270,7 +270,7 @@ end
 local function shows(ns, index)
 	local look = ns.CureFight:Look(index)
 	if not look then return nil, false, "", "" end
-	return look.alpha, look.glow:IsShown() == true, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or ""),
+	return look.alpha, look.alpha == 1, tostring((tostring(look.says or ""):match("^([^\n]*)") or "") or ""), tostring((tostring(look.says or ""):match("\n(.*)$") or "") or ""),
 		(tostring(look.icon.file):gsub("^icon of ", ""))
 end
 
@@ -1448,13 +1448,14 @@ with("curefight: A button for each cure off keeps one button and Shift", {}, fun
 	end
 end)
 
-with("curefight: the second button sits below the first, on a frame, and no protected call in a fight", {}, function(ns, world)
-	local scenario = "curefight: the second button sits below the first, on a frame, and no protected call in a fight"
+with("curefight: the second button stands beside the first, on a frame, and no protected call in a fight", {}, function(ns, world)
+	local scenario = "curefight: the second button stands beside the first, on a frame, and no protected call in a fight"
 	local first, second = ns.CureFight:Button(1), ns.CureFight:Button(2)
 	if not (first and second) then fail(scenario, "SKIPPED -- two buttons are not made") return end
 	local at = second.points and second.points[#second.points]
-	if not at or at[1] ~= "TOP" or at[2] ~= first or at[3] ~= "BOTTOM" then
-		fail(scenario, "the second button is not anchored TOP to the first's BOTTOM")
+	local a, b = ns.Moments.Groups.at["@cure"], ns.Moments.Groups.at["@cure2"]
+	if not (a and b) or a.y ~= b.y or b.x - a.x ~= a.cell + 8 then
+		fail(scenario, "the second button does not stand just right of the first")
 	end
 	if at and type(at[2]) == "table" and (at[2]._frameType == "FontString" or at[2]._frameType == "Texture") then
 		fail(scenario, "the second button is anchored to a region")

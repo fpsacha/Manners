@@ -1,5 +1,5 @@
 -- Manners -- the card a fight action is drawn as (Modules/Combat/Moments.lua makes the
--- buttons and says when each is needed, Row.lua where they stand): the spell's icon in a
+-- buttons and says when each is needed, Groups.lua where they stand): the spell's icon in a
 -- plain gold edge, or in one of the painted icon frames, and one short white word under it
 -- that says why. The icon is the name. While it is lit it stands still.
 --
@@ -31,10 +31,14 @@ local InCombatLockdown = _G.InCombatLockdown
 local Card = {}
 ns.MomentCard = Card
 
--- Outside the icon: the gold, then the black, on every side. A card is as big as its icon
--- and both, whichever frame it wears, so a frame changes no place and no click.
-local GOLD_EDGE, BLACK_EDGE = 4, 2
-Card.EDGE = GOLD_EDGE + BLACK_EDGE
+-- Outside the icon: the gold (4 at the usual 56, never under 3), then the black, on every
+-- side. A card is as big as its icon and both (Cell), whichever frame it wears, so a frame
+-- changes no place and no click.
+function Card.Rim(size)
+	local gold, black = math.max(3, math.floor(size / 14 + 0.5)), math.max(1, math.floor(size / 28 + 0.5))
+	return gold + black, black
+end
+function Card.Cell(size) return size + 2 * Card.Rim(size) end
 local GOLD, WHITE = { 1, 0.824, 0.243 }, { 1, 1, 1 }
 -- How a spell's icon is cropped: its built-in border goes.
 local CROP = 0.07
@@ -216,8 +220,6 @@ function Card.Art(owner)
 	art.black:SetColorTexture(0, 0, 0, 1)
 	art.black:SetAllPoints(owner)
 	art.gold = owner:CreateTexture(nil, "BORDER")
-	art.gold:SetPoint("TOPLEFT", owner, "TOPLEFT", BLACK_EDGE, -BLACK_EDGE)
-	art.gold:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -BLACK_EDGE, BLACK_EDGE)
 	art.icon = owner:CreateTexture(nil, "ARTWORK")
 	art.icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
 	art.shot = owner:CreateTexture(nil, "OVERLAY", nil, 0)
@@ -252,15 +254,20 @@ end
 function Card.IconSide(key, size)
 	local sq = SQUARE[key]
 	if not sq or sq.bare then return size end
-	return math.min(size, math.floor((size + 20) * sq.icon / sq.box))
+	return math.min(size, math.floor((Card.Cell(size) + 8) * sq.icon / sq.box))
 end
 
--- The picture drawn on a square `side` points wide, in this frame; `room`, the widest its
--- painting may be (a frame of light spills a little past that). Out of a fight only.
-function Card.Picture(art, key, side, room)
+-- The picture for an icon of `size`, in this frame, on a square as big as its Cell; `room`,
+-- the widest its painting may be (a frame of light spills a little past that). Out of a
+-- fight only.
+function Card.Picture(art, key, size, room)
 	local sq = SQUARE[key]
 	local icon, shot = art.icon, art.shot
-	local size = Card.IconSide(key, side - 2 * Card.EDGE)
+	local _, black = Card.Rim(size)
+	art.gold:ClearAllPoints()
+	art.gold:SetPoint("TOPLEFT", art.owner, "TOPLEFT", black, -black)
+	art.gold:SetPoint("BOTTOMRIGHT", art.owner, "BOTTOMRIGHT", -black, black)
+	size = Card.IconSide(key, size)
 	icon:ClearAllPoints()
 	icon:SetPoint("CENTER", art.owner, "CENTER", 0, 0)
 	icon:SetSize(size, size)
@@ -364,54 +371,69 @@ function Card.HangWord(word, owner, side)
 	word:SetTextColor(1, 1, 1)
 end
 
--- The word in the player's own font, a little smaller where it would run into the next
--- card's (what is still too long the client cuts), on its side of the card.
-local function PlaceWord(slot, size, side)
+-- The player's own font, by name, for whoever dresses a card anew when it changes.
+function Card.Font()
+	local p = ns.db and ns.db.profile and ns.db.profile.prompt
+	return tostring(p and p.font)
+end
+
+-- A word in the player's own font, for an icon of `size`, in `room` points: a little
+-- smaller where the widest it may say (`texts`) would run into the next card's; what is
+-- still too long the client cuts. Answers how wide that is.
+function Card.FitWord(word, size, room, texts)
+	local p = ns.db and ns.db.profile and ns.db.profile.prompt
+	local path, high = p and LSM:Fetch("font", p.font) or STANDARD_TEXT_FONT, Card.WordHeight(size)
+	local least, wide = math.max(8, high - 3), 0
+	while true do
+		SetFace(word, path, high)
+		local widest = 0
+		for _, text in ipairs(texts) do
+			word:SetText(text)
+			widest = math.max(widest, Measure(word))
+		end
+		wide = math.min(widest, room)
+		if widest <= room or high <= least then break end
+		high = high - 1
+	end
+	word:SetWidth(room)
+	return wide
+end
+
+-- A card's word on its side of it.
+local function PlaceWord(slot, size, side, room)
 	local word = slot.word
 	slot.worded, slot.wordWide = side ~= nil, 0
 	word:SetShown(side ~= nil)
 	if not side then return end
-	local p = ns.db and ns.db.profile and ns.db.profile.prompt
-	local path, high, room = p and LSM:Fetch("font", p.font) or STANDARD_TEXT_FONT, Card.WordHeight(size), Card.WordRoom(size)
 	Card.HangWord(word, slot.inner, slot.tiled and "under" or side)
 	if slot.tiled then
 		-- On the card, where the game's tile covers it with the rest.
 		room = size + 4
 		word:ClearAllPoints()
-		word:SetPoint("BOTTOM", slot.inner, "BOTTOM", 0, Card.EDGE)
+		word:SetPoint("BOTTOM", slot.inner, "BOTTOM", 0, (Card.Rim(size)))
 	end
-	local least = high - 3
-	while true do
-		SetFace(word, path, high)
-		local widest = 0
-		for _, text in ipairs(Variants(slot)) do
-			word:SetText(text)
-			widest = math.max(widest, Measure(word))
-		end
-		slot.wordWide = math.min(widest, room)
-		if widest <= room or high <= least then break end
-		high = high - 1
-	end
-	word:SetWidth(room)
+	slot.wordRoom = room
+	slot.wordWide = Card.FitWord(word, size, room, Variants(slot))
 	slot.wordText = nil
 	Card.Write(slot)
 end
 
 -- The card for icons of `size` in this frame, its word on `side` ("under", "left",
--- "right", nil for none). Out of a fight only, and only when something of it changed.
-function Card.Dress(slot, key, size, side)
+-- "right", nil for none) in `room` points. Out of a fight only, and only when something of
+-- it changed.
+function Card.Dress(slot, key, size, side, room)
 	if InCombatLockdown() then return end
-	local p = ns.db and ns.db.profile and ns.db.profile.prompt
-	local sig = table.concat({ key, size, tostring(side), tostring(p and p.font), slot.row.key, tostring(slot.tiled), tostring(slot.boxed) }, ":")
+	room = room or Card.WordRoom(size)
+	local sig = table.concat({ key, size, tostring(side), room, Card.Font(), slot.row.key, tostring(slot.tiled), tostring(slot.boxed) }, ":")
 	if sig == slot.dressed then return end
 	slot.dressed = sig
 	-- As far as a card reaches before the next one, which is what a calm tile may cover.
-	local whole = SQUARE[key] and size + 20 or size + 2 * Card.EDGE
-	Card.Picture(slot.card, key, size + 2 * Card.EDGE, slot.tiled and whole or nil)
+	local whole = SQUARE[key] and Card.Cell(size) + 8 or Card.Cell(size)
+	Card.Picture(slot.card, key, size, slot.tiled and whole or nil)
 	local icon = Card.IconSide(key, size)
 	slot.peek:SetSize(icon, icon)
-	PlaceWord(slot, size, side)
-	if not ns.OwnTile.Fit(slot, key, size + 2 * Card.EDGE, whole, slot.wordWide, Card.WordHeight(size)) then slot.dressed = nil end
+	PlaceWord(slot, size, side, room)
+	if not ns.OwnTile.Fit(slot, key, size, whole, slot.wordWide, Card.WordHeight(size)) then slot.dressed = nil end
 	if not ns.NeedBox.Fit(slot, key, size, side) then slot.dressed = nil end
 	Card.Rest(slot)
 end

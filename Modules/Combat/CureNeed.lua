@@ -69,30 +69,35 @@ local probed, refused
 -- kindsKey, ring, hint }
 local needs = {}
 
+-- One card of the game's as big as the cure's own (CureNeed.Dress).
+local function Fit(card, look)
+	ns.MomentCard.Picture(card.art, look.frame, look.size)
+	card.word:SetShown(look.side ~= nil)
+	if not look.side then return end
+	ns.MomentCard.HangWord(card.word, card.art.owner, look.side)
+	ns.MomentCard.FitWord(card.word, look.size, look.room, { L["Debuff"] })
+end
+
 -- The slot's frame, dressed as it is made (the game calls this before it locks
--- the frame): over its box, no mouse (the cure button above takes the click),
--- the aura's icon, and a border in the colour of its kind.
-local function Dress(frame, box)
+-- the frame): over its box, no mouse (the cure button above takes the click), a card
+-- with the aura's icon, and a border in the colour of its kind.
+local function Dress(frame, box, need)
 	frame:ClearAllPoints()
 	frame:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
 	frame:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
 	if type(frame.EnableMouse) == "function" then pcall(frame.EnableMouse, frame, false) end
-	local icon = frame:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(frame)
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-	frame:SetIcon(icon)
+	local card = { art = ns.MomentCard.Art(frame), word = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight") }
+	card.word:SetWordWrap(false)
+	Fit(card, need.look)
+	card.word:SetText(L["Debuff"])
+	need.cards[#need.cards + 1] = card
+	frame:SetIcon(card.art.icon)
 	local styles = _G.Enum and _G.Enum.CustomAuraButtonDispelTypeTextureStyle
 	if type(styles) == "table" and type(frame.AddDispelTypeTexture) == "function" then
 		local edge = frame:CreateTexture(nil, "OVERLAY")
-		edge:SetAllPoints(frame)
+		edge:SetAllPoints(card.art.icon)
 		pcall(frame.AddDispelTypeTexture, frame, edge, { style = styles.BorderWithIcon, showWhenHarmful = true })
 	end
-	local ring = frame:CreateTexture(nil, "OVERLAY")
-	ring:SetTexture(RING)
-	ring:SetBlendMode("ADD")
-	ring:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 6)
-	ring:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 6, -6)
-	ring:SetVertexColor(1, 0.82, 0.2)
 end
 
 -- One container for `unit` under `parent`, with one slot for the auras that pass `filter`
@@ -112,8 +117,9 @@ local function MakeBox(parent, unit, filter, candidates, dress)
 end
 CureNeed.MakeBox = MakeBox
 
-local function NeedBox(parent, unit)
-	return MakeBox(parent, unit, FILTER, { includeDispelTypes = {} }, Dress)
+local USUAL = { frame = "plain", size = 56, side = "under", room = 74 }
+local function NeedBox(parent, unit, need)
+	return MakeBox(parent, unit, FILTER, { includeDispelTypes = {} }, function(frame, box) Dress(frame, box, need) end)
 end
 
 -- Whether the game's aura display can stand in for the reads: asked once.
@@ -125,7 +131,7 @@ local function Probe()
 	end
 	local holder = CreateFrame("Frame", nil, UIParent)
 	holder:Hide()
-	local ok, err = pcall(NeedBox, holder, "player")
+	local ok, err = pcall(NeedBox, holder, "player", { cards = {}, look = USUAL })
 	probed = ok == true
 	if not ok then refused = tostring(err) end
 	return probed
@@ -143,14 +149,14 @@ function CureNeed.Attach(index, button)
 	holder:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
 	holder:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
 	holder:Hide()
-	local need = { holder = holder, wraps = {}, boxes = {} }
+	local need = { holder = holder, wraps = {}, boxes = {}, cards = {}, look = USUAL }
 	local ok, err = pcall(function()
 		for _, unit in ipairs(UNITS) do
 			local wrap = CreateFrame("Frame", nil, holder)
 			wrap:SetAllPoints(holder)
 			wrap:Hide()
 			need.wraps[unit] = wrap
-			need.boxes[unit] = NeedBox(wrap, unit)
+			need.boxes[unit] = NeedBox(wrap, unit, need)
 		end
 	end)
 	if not ok then
@@ -171,14 +177,36 @@ function CureNeed.Attach(index, button)
 	ring:SetPoint("TOPLEFT", mark, "TOPLEFT", -8, 8)
 	ring:SetPoint("BOTTOMRIGHT", mark, "BOTTOMRIGHT", 8, -8)
 	ring:SetVertexColor(1, 0.82, 0.2)
-	-- Where the button's own first line stands, which is empty while only the game knows.
+	-- Over the card: under it is the word the game may be showing.
 	local again = mark:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	again:SetPoint("BOTTOMLEFT", mark, "RIGHT", 4, 1)
+	again:SetPoint("BOTTOM", mark, "TOP", 0, 4)
 	again:SetText(L["Click again to cure"])
 	mark:Hide()
 	need.mark, need.hint = mark, hint
 	needs[index] = need
 	return need
+end
+
+-- The button's card drawn anew: every card of the game's under it likewise. Out of a fight
+-- only; where the client would not have it now (auras may be secret a while after a fight)
+-- it is asked again at the next.
+function CureNeed.Dress(index, frame, size, side, room)
+	local need = needs[index]
+	if not need or probed ~= true then return end
+	local sig = table.concat({ frame, size, tostring(side), room, ns.MomentCard.Font() }, ":")
+	if need.dressed == sig then return end
+	need.look = { frame = frame, size = size, side = side, room = room }
+	if pcall(function()
+		for _, card in ipairs(need.cards) do Fit(card, need.look) end
+	end) then need.dressed = sig end
+end
+
+-- Just under the button in the client's stack, wherever that is. The boxes go with it.
+function CureNeed.Level(index, level)
+	local need = needs[index]
+	if not need then return end
+	need.holder:SetFrameLevel(level - 5)
+	need.mark:SetFrameLevel(level)
 end
 
 -- Whether a button has the game's display under it.

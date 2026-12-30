@@ -46,9 +46,11 @@ local function CarryMoved(moments)
 					kept[old] = nil
 				end
 			end
-			local order = type(moments.row) == "table" and moments.row.order
-			for i, key in ipairs(type(order) == "table" and order or {}) do
-				if key == old then order[i] = new end
+			for _, g in ipairs(type(moments.groups) == "table" and moments.groups or {}) do
+				for i, key in ipairs(type(g.keys) == "table" and g.keys or {}) do
+					if key == old then g.keys[i] = new end
+				end
+				if type(g.sizes) == "table" and g.sizes[old] then g.sizes[new], g.sizes[old] = g.sizes[old], nil end
 			end
 		end
 	end
@@ -60,7 +62,7 @@ local function Refresh()
 	local moments = db and db.moments
 	if type(moments) == "table" then
 		CarryMoved(moments)
-		if ns.Moments and ns.Moments.Row then ns.Moments.Row.Repair(moments) end
+		if ns.Moments and ns.Moments.Groups then ns.Moments.Groups.Repair(moments) end
 		if type(moments.alertSound) ~= "boolean" then moments.alertSound = false end
 		if type(moments.moveGrid) ~= "boolean" then moments.moveGrid = true end
 		if type(moments.moveSnap) ~= "boolean" then moments.moveSnap = true end
@@ -80,13 +82,9 @@ local function Refresh()
 	if ns.Moments and ns.Moments:Wanted() then api:Guard("combat actions", ns.Moments.Refresh, ns.Moments) end
 end
 
-api:RegisterCallback("ProfileChanged", function()
-	Refresh()
-	-- Where the two buttons that can be moved stand is the profile's, and no scan reads it:
-	-- without this they kept the old profile's place through the first fight.
-	if ns.BreakFree then api:Guard("combat break free place", ns.BreakFree.Replace) end
-	if ns.CureFight then api:Guard("combat cure place", ns.CureFight.Replace) end
-end)
+-- Where the cards stand is the profile's, and no scan reads it: Moments:Resume puts them all
+-- again, whatever the new profile has on.
+api:RegisterCallback("ProfileChanged", Refresh)
 api:RegisterModuleLifecycle("combat", Suspend, Refresh)
 api:RegisterModule("combat", "Manners: Combat")
 ns.CombatActions = ns.Moments

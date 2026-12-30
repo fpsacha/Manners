@@ -31,8 +31,9 @@ local function with(scenario, body)
 				return
 			end
 			ns.PromptMove.Begin()
-			local box = ns.Moments.Move.FightHandle("@breakfree")
-			if not (box and box:IsShown() and box:IsMouseEnabled()) then
+			local box = ns.Moments.Groups.Frame(ns.Moments.Groups.Of("@breakfree"))
+			local face = ns.Moments.Move.FaceOf("@breakfree")
+			if not (box and box:IsShown() and box:IsMouseEnabled() and face and face:IsShown()) then
 				fail(scenario, "SKIPPED -- the move put no box over break free")
 				return
 			end
@@ -46,19 +47,20 @@ local function with(scenario, body)
 	Mock.reset()
 end
 
-local function gone(scenario, box, when)
+local function gone(ns, scenario, box, when)
 	if box:IsShown() and box:IsMouseEnabled() then
 		fail(scenario, "a box over break free still takes the mouse " .. when)
 	end
+	if ns.Moments.Move.FaceOf("@breakfree"):IsShown() then fail(scenario, "break free's picture stands there " .. when) end
 end
 
 do
 	local scenario = "ghostbox-fix: Done leaves nothing over the fight buttons"
 	with(scenario, function(ns, box)
 		ns.PromptMove.Finish()
-		gone(scenario, box, "after Done")
+		gone(ns, scenario, box, "after Done")
 		ns.Moments:Refresh()
-		gone(scenario, box, "after the next refresh")
+		gone(ns, scenario, box, "after the next refresh")
 	end)
 end
 
@@ -69,9 +71,9 @@ do
 	with(scenario, function(ns, box)
 		ns.Moments:Refresh()
 		ns.PromptMove.Finish()
-		gone(scenario, box, "after Done")
+		gone(ns, scenario, box, "after Done")
 		ns.Moments:Refresh()
-		gone(scenario, box, "after the next refresh")
+		gone(ns, scenario, box, "after the next refresh")
 	end)
 end
 
@@ -79,8 +81,8 @@ do
 	local scenario = "ghostbox-fix: /manners lock leaves nothing over the fight buttons"
 	with(scenario, function(ns, box)
 		ns.addon:HandleSlash("lock")
-		gone(scenario, box, "after /manners lock")
+		gone(ns, scenario, box, "after /manners lock")
 		ns.Moments:Refresh()
-		gone(scenario, box, "after the next refresh")
+		gone(ns, scenario, box, "after the next refresh")
 	end)
 end

@@ -316,7 +316,7 @@ end
 local function mendShows(ns)
 	local button, look = ns.MendPet:Button(), ns.MendPet:Look()
 	if not (button and look) then return nil, "", "" end
-	return look.alpha, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "")
+	return look.alpha, tostring(look.word:GetText() or ""), tostring(look.key:GetText() or "")
 end
 
 local function secure(ns)
@@ -808,7 +808,7 @@ do
 		Mock.runTimers(0.2)
 		local alpha, name, key = mendShows(ns)
 		if alpha ~= 1 then fail(scenario, "not lit at 40%: alpha " .. tostring(alpha)) end
-		if not name:find("Mend Pet", 1, true) or key ~= ns.L["press %s to mend your pet"]:format("F") then
+		if name ~= "Pet low" or key ~= "F" then
 			fail(scenario, "its lines are |" .. name .. "| |" .. key .. "|")
 		end
 		P.health = 80
@@ -837,7 +837,7 @@ do
 		Mock.runTimers(0.2)
 		local alpha, name, key = mendShows(ns)
 		if alpha ~= 0.6 then fail(scenario, "alpha is " .. tostring(alpha)) end
-		if name == "" or key == "" then fail(scenario, "its lines are gone with the health secret") end
+		if name ~= "" or key ~= "F" then fail(scenario, "nobody knows the pet is low and it says |" .. name .. "| |" .. key .. "|") end
 		release(ns)
 	end)
 end
@@ -873,7 +873,8 @@ do
 		Mock.runTimers(0)
 		local mend, free = ns.MendPet:Button(), ns.BreakFree:Button()
 		if not (mend and free) then fail(scenario, "SKIPPED -- both buttons are not made") return end
-		if not (mend.points[1] and mend.points[1][2] == free) then fail(scenario, "the Mend Pet button is not beside Will of the Forsaken") end
+		local a, b = ns.Moments.Groups.at["@mendpet"], ns.Moments.Groups.at["@breakfree"]
+		if not (a and b and a.group == b.group and math.abs(a.x - b.x) == b.cell + 8 and a.y == b.y) then fail(scenario, "the Mend Pet button is not beside Will of the Forsaken") end
 	end)
 	with(scenario, { flavour = "mists", known = { [883] = true, [982] = true, [136] = true } }, function(ns)
 		secure(ns)
@@ -882,7 +883,7 @@ do
 		Mock.runTimers(0)
 		local mend = ns.MendPet:Button()
 		if not mend then fail(scenario, "SKIPPED -- no button made") return end
-		if not (mend.points[1] and mend.points[1][2] == ns.Prompt:GetButton()) then fail(scenario, "the button is not beside the prompt") end
+		if mend.points[1][2] ~= ns.Moments.Groups.Frame(1) or ns.Moments.Groups.at["@mendpet"].x ~= 0 then fail(scenario, "the button is not in the middle of the row") end
 	end)
 end
 

@@ -47,16 +47,16 @@ mutate("Prompt/Refresh.lua",
        expect="third-own: /manners welcome still tells the whole of it", script=S)
 
 # ------------------------------------------------ the words beside the buttons
-WORDS = "third-own: the words beside a fight button grow with it, and a name keeps to its own button"
+WORDS = "third-own: a fight card's word grows with it, and a party member's name keeps to its own button"
 mutate("Modules/Combat/Layout.lua",
-       "\tbutton:SetSize(size, size)\n\tLayout.Words(button, size)\nend\n\n-- The glow",
-       "\tbutton:SetSize(size, size)\nend\n\n-- The glow",
+       "\t\tCard.FitWord(look.word, size, room, words)\n",
+       "",
        "third-own: a fight button at twice its size keeps its small words",
        expect=WORDS, script=S)
 mutate("Modules/Combat/CureFight.lua",
-       "\t\t\t\tLayout.Words(person.button, size)\n",
-       "",
-       "third-own: the names on the party's buttons stay small",
+       "\t\tperson.button:SetSize(at.size, at.size)\n",
+       "\t\tperson.button:SetSize(30, 30)\n",
+       "third-own: the party's buttons stay small beside a big cure",
        expect=WORDS, script=S)
 mutate("Modules/Combat/CureFight.lua",
        "\t\tnameText:SetWordWrap(false)\n",

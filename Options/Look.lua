@@ -561,7 +561,7 @@ function Page.BuildLookTab()
 			breakFree = {
 				type = "toggle",
 				name = L["Show a Will of the Forsaken button when I am feared, charmed or asleep"],
-				desc = L["A button beside the prompt, with its own key. It shows while you are feared, charmed or asleep, or lose control in a fight and the game does not say why. It is dim while the spell cools down."],
+				desc = L["One of your fight cards, with its own key. It shows while you are feared, charmed or asleep, or lose control in a fight and the game does not say why. It is dim while the spell cools down."],
 				order = 32.46,
 				width = "full",
 				image = function() return ns.caps.breakFree and ns.caps.breakFree.icon end,
@@ -605,7 +605,7 @@ function Page.BuildLookTab()
 			mendInFight = {
 				type = "toggle",
 				name = L["Show a Mend Pet button in a fight when my pet is badly hurt"],
-				desc = L["A button beside the prompt, with its own key. It shows while your pet is under half health, in reach, and Mend Pet is ready. Where the game hides your pet's health, set Show the fight buttons to All fight."],
+				desc = L["One of your fight cards, with its own key. It shows while your pet is under half health, in reach, and Mend Pet is ready. Where the game hides your pet's health, set Show the fight buttons to All fight."],
 				order = 32.48,
 				width = "full",
 				image = function() return ns.MendPet and ns.MendPet.MendIcon() end,
@@ -687,9 +687,9 @@ function Page.BuildLookTab()
 					local twice = ns.CureNeed and ns.CureNeed.TwoClicks()
 						and " " .. L["This version of the game hides the debuffs, so without a key it takes two clicks: the first wakes the button, a second one right after casts."] or ""
 					if ns.caps.conditionalTargeting then
-						return L["A button right of the prompt, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures whoever is under your mouse, else your target, else you."] .. twice
+						return L["One of your fight cards, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures whoever is under your mouse, else your target, else you."] .. twice
 					end
-					return L["A button right of the prompt, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures your target when it is a friend, else you."] .. twice
+					return L["One of your fight cards, there only while you, your target or somebody in your group has something your cure removes. It says who. A press cures your target when it is a friend, else you."] .. twice
 				end,
 				order = 32.491,
 				width = "full",

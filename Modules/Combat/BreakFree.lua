@@ -117,24 +117,25 @@ local SUCCEED_SECONDS = 1
 local UNSURE_SECONDS = 10
 -- The icon the client gives none for: Will of the Forsaken's own.
 local FALLBACK_ICON = "Interface\\Icons\\Spell_Shadow_RaiseDead"
-local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 
-local button, header, icon, glow, pulse, nameText, keyText, cooldown, fader, cover
+-- `look`: what it draws (Layout.lua, Face).
+local button, header, look, cooldown, fader, cover
 -- Between the pull and the release: the cover stands only then.
 local fightOn = false
 -- Whether the button takes a click, as SetMouse last left it: the client changes it in no
 -- fight, whatever is picked in the settings meanwhile.
 local mouseOn = false
--- Where the move mode keeps this button (moments.places), with the cards' places.
+-- What the fight cards' groups call it (moments.groups).
 local KEY = "@breakfree"
-local armedMacro, placedKey, paintedKey
+local armedMacro, paintedKey
 -- Whether the last paint was bright, and how often it turned bright this fight
 -- (the fight summary on the trail).
 local lit, litCount = false, 0
 -- The alpha it is walking to (0: out of sight), where from and since when.
 local fadeFrom, fadeTo, fadeAt = 0, 0, 0
--- Afflicted now (a type this breaks, or charmed), from the client's events.
-local afflicted = false
+-- Afflicted now (a type this breaks, or charmed), from the client's events, and by which
+-- type where the client says it.
+local afflicted, held = false, nil
 -- When control was last lost (PLAYER_CONTROL_LOST, or a LOSS_OF_CONTROL_ADDED
 -- whose type was secret), and whether `afflicted` is that guess alone: the
 -- game withheld the type, or has no loss-of-control API, and control is gone.
@@ -160,7 +161,7 @@ local recheckDue = false
 local keyLabel
 -- What the last Refresh settled: whether it applied, and the size it placed
 -- by. `dirty` asks for one more (the probe, a fight's end, a first scan).
-local dirty, settledOn, placedIcon, placedScale = true, nil, nil, nil
+local dirty, settledOn = true, nil
 
 local function Profile()
 	return ns.db and ns.db.profile
@@ -288,7 +289,7 @@ local function Read(eventIndex)
 		lostAt, lossEventIndex, info = nil, nil, nil
 	end
 	if not info then
-		afflicted, guessed, retrying = false, false, false
+		afflicted, guessed, retrying, held = false, false, false, nil
 		return nil, nil
 	end
 	local hit, kind, how = ReadLoss(info.row, eventIndex)
@@ -318,6 +319,7 @@ local function Read(eventIndex)
 		end
 	end
 	afflicted = hit == true or guessed
+	held = hit and kind or nil
 	return kind, how
 end
 
@@ -393,7 +395,8 @@ local function Paint()
 	local always = Always()
 	local shown = always or afflicted
 	local to = bright and 1 or (shown and (always and 0.35 or 0.6) or 0)
-	local key = tostring(bright) .. ":" .. tostring(cooling and readyAt) .. ":" .. tostring(keyLabel)
+	local word = (held == "FEAR" or held == "FEAR_MECHANIC") and L["Feared"] or L["No control"]
+	local key = word .. ":" .. tostring(bright) .. ":" .. tostring(cooling and readyAt) .. ":" .. tostring(keyLabel)
 		.. ":" .. tostring(info and info.name) .. ":" .. tostring(always) .. ":" .. tostring(to)
 	if key == paintedKey then
 		Cover()
@@ -404,22 +407,14 @@ local function Paint()
 	lit = bright
 	SetTo(to)
 	Cover()
-	Layout.Glow(glow, pulse, bright)
-	if info then icon:SetTexture(info.icon) end
+	if info then look.icon:SetTexture(info.icon) end
+	look.word:SetText(bright and word or "")
+	look.key:SetText(to > 0 and keyLabel or "")
 	if to == 0 then
 		-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
 		Layout.HideTip(button)
-		nameText:SetText("")
-		keyText:SetText("")
 		if type(cooldown.Clear) == "function" then cooldown:Clear() end
 		return bright
-	end
-	if bright then
-		nameText:SetText("|cffffd100" .. tostring(info.name) .. "|r")
-		keyText:SetText(keyLabel and L["press %s to break free"]:format(keyLabel) or L["click to break free"])
-	else
-		nameText:SetText("")
-		keyText:SetText("")
 	end
 	if type(cooldown.SetCooldown) ~= "function" then return bright end
 	if cooling and info then
@@ -449,26 +444,6 @@ local function Arm(name)
 	button:SetAttribute("type", "macro")
 	button:SetAttribute("macrotext", macro)
 	armedMacro = macro
-end
-
--- Beside the prompt's right edge, the size of its icon. Anchored to the
--- prompt's button, a frame (never a region: CLAUDE.md), which holds even
--- while the prompt is hidden.
-local function Place(p)
-	placedIcon, placedScale = p.iconSize, p.scale
-	local size = Layout.Size(p)
-	local sx, sy = Layout.Spot(KEY)
-	local key = size .. ":" .. tostring(sx) .. ":" .. tostring(sy)
-	if key == placedKey then return end
-	placedKey = key
-	Layout.PlaceRight(button, R.button, p, KEY)
-end
-
--- Put again where the player's move left it. Out of a fight only.
-function BreakFree.Replace()
-	placedKey = nil
-	local db = Profile()
-	if button and db and not InCombatLockdown() then Place(db.prompt) end
 end
 
 -- A press, by its key or a left click: in a fight too (an insecure PreClick
@@ -523,44 +498,19 @@ function BreakFree:Create()
 	if button or InCombatLockdown() then return end
 	button = CreateFrame("Button", "MannersBreakFree", UIParent, "SecureActionButtonTemplate")
 	button:SetFrameStrata("MEDIUM")
-	button:SetClampedToScreen(true)
+	button:SetClampedToScreen(false)
 	button:RegisterForClicks("AnyDown")
-	-- Above the covers of the cure's buttons (their level + 10), which may stand on the same
-	-- place: a level cannot change in a fight, and the click of a feared player is this one's.
-	button:SetFrameLevel(button:GetFrameLevel() + 20)
 	-- A key press is a down click: without this the client takes it as neither
 	-- the action nor a release while ActionButtonUseKeyDown is off (Panel.lua).
 	button:SetAttribute("pressAndHoldAction", true)
 	button:SetAlpha(0)
 	-- No click until Refresh has decided (SetMouse).
 	button:EnableMouse(false)
-	icon = button:CreateTexture(nil, "ARTWORK")
-	icon:SetAllPoints(button)
-	icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-	icon:SetTexture(FALLBACK_ICON)
-	glow = button:CreateTexture(nil, "OVERLAY")
-	glow:SetTexture(GLOW)
-	glow:SetBlendMode("ADD")
-	glow:SetPoint("TOPLEFT", button, "TOPLEFT", -8, 8)
-	glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 8, -8)
-	glow:SetVertexColor(1, 0.82, 0.2)
-	glow:Hide()
-	pulse = glow:CreateAnimationGroup()
-	if type(pulse.SetLooping) == "function" then pulse:SetLooping("BOUNCE") end
-	local fade = pulse:CreateAnimation("Alpha")
-	fade:SetFromAlpha(1)
-	fade:SetToAlpha(0.25)
-	fade:SetDuration(0.45)
-	nameText = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-	nameText:SetPoint("BOTTOMLEFT", button, "TOPLEFT", 0, 4)
-	nameText:SetText("")
-	keyText = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	keyText:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -3)
-	keyText:SetText("")
-	button.words = { nameText, keyText }
+	look = Layout.Face(button)
+	look.icon:SetTexture(FALLBACK_ICON)
 	local okC, made = pcall(CreateFrame, "Cooldown", nil, button, "CooldownFrameTemplate")
 	cooldown = okC and made or { SetCooldown = function() end }
-	if okC then cooldown:SetAllPoints(button) end
+	if okC then cooldown:SetAllPoints(look.icon) end
 	-- The highlight is a region of the button: it takes the button's alpha, so
 	-- at alpha 0 nothing of it shows.
 	button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -635,7 +585,9 @@ function BreakFree:Refresh()
 			if header and header:GetAttribute("manners-on") then header:SetAttribute("manners-on", false) end
 			if button:IsShown() then button:Hide() end
 		end
+		local was = settledOn
 		settledOn, dirty = false, false
+		if was then Layout.Put() end
 		return
 	end
 	if not button then self:Create() end
@@ -652,8 +604,8 @@ function BreakFree:Refresh()
 			frame:RegisterEvent("LOSS_OF_CONTROL_UPDATE")
 		end
 	end
-	Place(db.prompt)
 	Arm(info.name)
+	Layout.Put()
 	if header then
 		if header:GetAttribute("manners-on") ~= true then header:SetAttribute("manners-on", true) end
 		-- The next pull is a change whatever the driver last read.
@@ -672,7 +624,7 @@ end
 
 -- Whether a scan has anything to do here: out of a fight, and only when
 -- something changed since the last Refresh (the probe, a fight's end, the
--- switch, Manners itself, the prompt's size). Plain field reads, no pcall,
+-- switch, Manners itself). Plain field reads, no pcall,
 -- no client call beyond the lockdown's: an idle scan pays nothing for it,
 -- with the switch on or off.
 function BreakFree:Wanted()
@@ -683,10 +635,7 @@ function BreakFree:Wanted()
 	local db = Profile()
 	if not db then return false end
 	local on = BreakFree.Applies(db)
-	if on ~= settledOn then return true end
-	if not on then return false end
-	local p = db.prompt
-	return p.iconSize ~= placedIcon or p.scale ~= placedScale
+	return on ~= settledOn
 end
 
 -- PLAYER_REGEN_ENABLED, out of lockdown, before the combat release's repaint
@@ -744,7 +693,7 @@ function BreakFree.PaintPrompt(prompt, p)
 	S.outcomePainted = nil
 	if R.subText:IsShown() then
 		SetLine(R.subText, keyLabel and L["press %s to break free"]:format(keyLabel)
-			or L["click the button beside the prompt to break free"])
+			or L["click its card to break free"])
 	end
 	prompt:PaintAccent("owed")
 	prompt:SetCombatHold(false)
@@ -929,14 +878,28 @@ end
 function BreakFree:Button() return button end
 -- The spell it casts, for the move mode's label.
 function BreakFree.Name() local info = Known() return info and info.name or nil end
--- Its icon and name, for the move mode's face.
-function BreakFree.Face() local info = Known() return info and info.icon or FALLBACK_ICON, info and info.name or nil end
 function BreakFree:Header() return header end
--- What it shows: the spell's name over it, the key under it, the glow.
+-- What it shows: why it is lit under it, the key it is bound to in its corner.
 function BreakFree:Look()
 	if not button then return nil end
-	return { name = nameText, key = keyText, glow = glow, icon = icon, alpha = fadeTo, fader = fader }
+	return { word = look.word, key = look.key, icon = look.icon, art = look.art, alpha = fadeTo, fader = fader }
 end
+
+-- A card among the fight cards. Over them all, so that where the player lets two overlap
+-- the click of somebody feared is this one's: its cover stands down with it (Cover).
+Layout.AddCard({ key = KEY, rank = -1,
+	applies = function() return BreakFree.Applies() end,
+	button = function() return button end,
+	face = function()
+		local info = Known()
+		return info and info.icon or FALLBACK_ICON, info and info.name or nil, L["Feared"]
+	end,
+	dress = function(frame, size, side, room) Layout.Dress(look, frame, size, side, room, { L["Feared"], L["No control"] }) end,
+	level = function(n)
+		button:SetFrameLevel(n)
+		cover:SetFrameLevel(n + 10)
+	end,
+})
 
 -- The probe, and what it learns of breaking free, before anything asks.
 do

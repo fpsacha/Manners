@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Highlights
-- **Your fight cards are now one row** under you, over you, beside you or anywhere you move it. Yours were carried over: the same actions, limits and order.
+- **Your fight cards stand where you want them:** in a row, in groups or one by one, each as big as you like. Yours stay where you had them, with the same actions and limits.
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help*.
 - **A new options window.** *Home* previews your prompt. Click a card under *People* or *Extras* to switch a feature on or off. Most pages have live examples. Search knows the old names.
 
@@ -14,10 +14,12 @@
 - **Enemy buffs too.** On WoW Forever and retail the cards for Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform now light in a fight.
 - **Better timing.** No interrupt card for a cast nobody can stop, and none forgotten for a whole boss after two misses. No card asks for a spell you cannot cast while stunned or silenced. Low health and low mana cards no longer blink at your limit.
 - **Only when it helps.** Mana Shield lights again as soon as it breaks. Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card. Heals skip friends out of reach, and Earth Shield those who have it. Cold Snap waits for Ice Block to end. Spell Lock no longer cancels your cast.
-- *Move on screen* has a short bar: the size, *Put back* and *Done*. Faint squares show where the row was. H brings the other tools.
+- *Move on screen* has a short bar: the size, *Put back* and *Done*. H brings the other tools.
+- **Your cure, breaking free, Mend Pet and the ward buttons are cards too:** the same size and look, with one word for why: *Cursed*, *Feared*, *Pet low*. They no longer follow the buff prompt or its size.
+- Where two cards overlap, the more urgent one is on top, and breaking free is over all.
 - *Frame* shows the eighteen painted frames. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
 - Pointing at a place only the game can judge shows the spell a click there casts. A card no longer flickers when you hover at its limit.
-- **What went:** the wide bars, arrangements, glow colours and pulses, and a place or size for each card. The fight buttons keep their own places.
+- **What went:** the wide bars, the arrangements, glow colours and pulses.
 
 ### Looks
 - **Five looks repainted.** *Warchief*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.

@@ -2,7 +2,7 @@
 -- the fight has made it needed.
 -- What each waits for is data (Modules/Combat/MomentsData.lua); what is true of the
 -- situation is read by Modules/Combat/MomentsSense.lua; how a card looks is
--- Modules/Combat/MomentsCard.lua and where it stands Modules/Combat/Row.lua. This file is
+-- Modules/Combat/MomentsCard.lua and where it stands Modules/Combat/Groups.lua. This file is
 -- the buttons.
 --
 -- ONE CARD = ONE SECURE BUTTON, WITH EVERYTHING SEEN ON PLAIN FRAMES OVER IT
@@ -10,7 +10,7 @@
 --   button   an internal MannersMoment<slot>, a SecureActionButtonTemplate with the macro,
 --            shown and hidden by one state driver ("[combat] fight; peace"),
 --            never written in a fight. It has NO region of its own and its own
---            alpha is never changed. Row.lua sizes it to the card and sets its point.
+--            alpha is never changed. Groups.lua sizes it to the card and sets its point.
 --   face     a plain frame over it, alpha 0 at rest. Lua fades it in (0.1 s) and out
 --            (0.2 s): the plain gate, never handed a hidden value.
 --   inner    on face. THE GAME paints its alpha from a hidden value
@@ -35,10 +35,10 @@
 --            as on a lit one: the owner found the two clicks this once took (the
 --            first only opened it) read as a button that does nothing.
 --
--- Every action has a place of its own for the whole fight, its spot in the player's row.
--- Nothing is stacked: the client refuses to raise a protected button over another in a
--- fight (SetFrameLevel, patch 11.1.7), so a shared spot only ever clicks what was on top at
--- the pull. A secure action, point, size, level or mouse setting never changes in a fight.
+-- Every action has a place of its own for the whole fight, its spot in one of the player's
+-- groups. The client refuses to raise a protected button over another in a fight
+-- (SetFrameLevel, patch 11.1.7): where the player lets two overlap, the more urgent is on
+-- top from the pull on (Groups.lua, Levels) and has the click there, dark or lit. A secure action, point, size, level or mouse setting never changes in a fight.
 --
 -- The buff prompt's binding keeps its own job. The cards are clicked, and no learned
 -- action adds a binding to Key Bindings.
@@ -883,6 +883,19 @@ local SNIPPET = [=[
 	end
 ]=]
 
+-- The button's level in the client's stack with every frame of its own over it, as Create
+-- made them. Out of a fight only (Groups.lua, Levels).
+function Moments.SetLevel(slot, level)
+	if slot.button:GetFrameLevel() == level then return end
+	slot.button:SetFrameLevel(level)
+	slot.face:SetFrameLevel(level + 1)
+	slot.inner:SetFrameLevel(level + 3)
+	slot.mark:SetFrameLevel(level + 4)
+	if slot.tile then slot.tile.holder:SetFrameLevel(level + 5) end
+	if slot.box then slot.box.wrap:SetFrameLevel(level + 5) end
+	slot.cover:SetFrameLevel(level + 10)
+end
+
 local function Create(n)
 	if slots[n] or InCombatLockdown() then return slots[n] end
 	local slot = { n = n, state = "dark", tally = NewTally(), needs = {} }
@@ -1097,20 +1110,20 @@ local function Armed()
 	return out
 end
 
--- Every armed card at its place in the row. Out of a fight only.
+-- Every card that is on at its place in its group, the cure and the others that are no
+-- action of the page with them. An older profile is carried over first. Out of a fight only.
 Place = function()
-	if InCombatLockdown() then return end
-	Moments.Row.Place(Armed())
+	local db = Profile()
+	if InCombatLockdown() or not (db and Active() and type(db.moments) == "table") then return end
+	Moments.Groups.Migrate(db.moments)
+	Moments.Groups.Place(Armed())
 	if moving then Moments.Move.Show() end
 end
 Moments.Place = Place
 
--- Everything moved back where it was: the row, the break-free and the cure button.
+-- Everything moved back: one row at its usual place and size.
 function Moments:ResetPosition()
-	local db = Profile()
-	if InCombatLockdown() or not db or type(db.moments) ~= "table" then return false end
-	db.moments.places, db.moments.attach = nil, nil
-	return Moments.Row.Reset()
+	return Moments.Groups.Reset()
 end
 
 -- Where a cooldown already running before the pull is known from: plain start
@@ -1286,7 +1299,6 @@ function Moments:Refresh(keepLit)
 	if not db then return end
 	-- A refresh re-arms every macro and darkens every card: it ends a preview.
 	ClosePreview()
-	if type(db.moments) == "table" then Moments.Row.Migrate(db.moments) end
 	local mine = caps.moments
 	local switches = type(db.moments) == "table" and db.moments or {}
 	local wanted = {}
@@ -1463,8 +1475,8 @@ end
 -- the cards shown out of a fight, with nothing armed
 ---------------------------------------------------------------------------
 
--- Whether any button for the moment is armed (the launcher and the options ask).
-function Moments.AnyArmed() return Armed()[1] ~= nil end
+-- Whether there is any card to show or to move (the launcher and the options ask).
+function Moments.AnyArmed() return Armed()[1] ~= nil or Moments.Groups.Any() end
 
 function Moments.Previewing() return previewing == true end
 
@@ -1504,7 +1516,7 @@ function Moments.Preview(move)
 	ClosePreview()
 	if Moments:Wanted() then Moments:Refresh() end
 	local cards = Armed()
-	if #cards == 0 then return false end
+	if not Moments.AnyArmed() then return false end
 	previewing, moving = true, move == true
 	for _, slot in ipairs(cards) do
 		Disarm(slot)
@@ -1524,7 +1536,7 @@ function Moments.ToggleMove()
 		PromptMove.Finish()
 		return false
 	end
-	return PromptMove.Begin(nil, Moments.Move.FOCUS)
+	return PromptMove.Begin(nil, Moments.Move.Focus())
 end
 
 -- The sound a card plays, once, so the switch is heard as it is set.
@@ -2085,7 +2097,7 @@ function ns.MomentLines()
 			Yes(can.health), Yes(can.power), tostring(Sense.scale), #refused > 0 and table.concat(refused, ", ") or "none",
 			#Sense.lacking > 0 and table.concat(Sense.lacking, ", ") or "none", Yes(Sense.lockProven),
 			leaks > 0 and (leaks .. " times this session (or a macro of yours clicked it)") or "not this session")
-	out[1] = out[1] .. ("; %s; global cooldown: %s"):format(Moments.Row.Words(), Sense.GcdWord())
+	out[1] = out[1] .. ("; %s; global cooldown: %s"):format(Moments.Groups.Words(), Sense.GcdWord())
 	local known = 0
 	for _ in pairs(ns.UNINTERRUPTIBLE or {}) do known = known + 1 end
 	out[#out + 1] = ("moments: uninterruptible casts known: %d by spell id, %s by name; last cast read by %s")

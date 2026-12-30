@@ -309,6 +309,9 @@ local KIND_REASON = {
 	Poison = L["Poisoned"],
 }
 
+-- What somebody has, in a word, for the cure's card in a fight.
+function ns.CureWord(kind) return kind ~= "Magic" and KIND_REASON[kind] or KIND_LABEL[kind] end
+
 -- Whether this class has a cure on this client at all, learned or not: the
 -- options page shows its controls for nobody else.
 function ns.ClassHasCures()

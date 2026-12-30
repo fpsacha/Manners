@@ -1,6 +1,6 @@
--- Moving the row of fight cards (Modules/Combat/Placement.lua, Row.lua): one box with
+-- Moving the row of fight cards (Modules/Combat/Placement.lua, Groups.lua): one box with
 -- every card in it, snapping with guide lines, the grid, arrow-key nudges, a typed place,
--- never left on the buff prompt, Escape and a fight's start ending the move.
+-- left where it is put, Escape and a fight's start ending the move.
 --
 -- Every scenario name starts with "combat-placement:" so the mutations in
 -- tests/mutations/combat-placement.py can name the one that has to catch them.
@@ -27,7 +27,9 @@ local function ready(scenario)
 	prompt:SetSize(220, 44)
 	prompt.GetCenter = function() return 600, 100 end
 	ns.Moments:Refresh()
-	return ns, ns.Moments.Row.Frame(), ns.db.profile.moments.row, ns.Moments:Slot(pummel.row.slot), ns.Moments:Slot(bash.row.slot)
+	-- The first group as it is now: undo puts another table there.
+	local row = setmetatable({}, { __index = function(_, field) return ns.db.profile.moments.groups[1][field] end })
+	return ns, ns.Moments.Groups.Frame(1), row, ns.Moments:Slot(pummel.row.slot), ns.Moments:Slot(bash.row.slot)
 end
 
 local function done()
@@ -125,7 +127,7 @@ do
 			if not (a.button:IsShown() and a.face:GetAlpha() == 1 and b.button:IsShown()) then fail(scenario, "the cards are not seen in the move") end
 			if a.button:GetAttribute("type1") then fail(scenario, "a card casts while it is moved") end
 			local apart = b.placedAt[1] - a.placedAt[1]
-			local at = ns.Moments.Row.At()
+			local at = { ns.Moments.Groups.placed[1].x, ns.Moments.Groups.placed[1].y }
 			local cursor = { 1000 + at[1], 400 + at[2] }
 			rawset(_G, "GetCursorPosition", function() return cursor[1], cursor[2] end)
 			h:GetScript("OnDragStart")(h)
@@ -135,7 +137,7 @@ do
 			local gx = Mover.Guides()
 			if gx ~= 0 or Mover.GuideWords() ~= ns.L["Middle of the screen"] then fail(scenario, "no guide line in the middle of the screen: " .. tostring(gx)) end
 			h:GetScript("OnDragStop")(h)
-			if row.place ~= "free" or row.x ~= 0 then fail(scenario, ("kept %s at %s, %s"):format(tostring(row.place), tostring(row.x), tostring(row.y))) end
+			if row.place or row.x ~= 0 then fail(scenario, ("kept %s at %s, %s"):format(tostring(row.place), tostring(row.x), tostring(row.y))) end
 			if b.placedAt[1] - a.placedAt[1] ~= apart or b.placedAt[1] + a.placedAt[1] ~= 0 then fail(scenario, "the cards did not go together") end
 			-- Alt held: freely. Snap off: the same.
 			Mock.modifiers.alt = true
@@ -162,12 +164,13 @@ do
 end
 
 do
-	local scenario = "combat-placement: the arrow keys nudge the row, Shift ten, never onto the buff prompt and never in a fight"
+	local scenario = "combat-placement: the arrow keys nudge the row, Shift ten, over the buff prompt too, and never in a fight"
 	local ns, h, row = ready(scenario)
 	if ns then
-		local Mover, Row = ns.Mover, ns.Moments.Row
+		local Mover, Groups = ns.Mover, ns.Moments.Groups
 		ns.Moments.ToggleMove()
-		Row.Save(200, 100)
+		Groups.Move(1, 200, 100)
+		Mover.Select(nil)
 		h:GetScript("OnMouseDown")(h, "LeftButton")
 		if Mover.Selected() ~= h then fail(scenario, "a click did not pick the row") end
 		local keys = Mover.Keys()
@@ -180,14 +183,10 @@ do
 		Mover.KeyDown(keys, "W")
 		if keys._propagate ~= true then fail(scenario, "a key the move does not use was kept from the game") end
 		-- Just over the prompt (its centre 400 left of the middle and 300 down).
-		Row.Save(-400, -300 + 22 + Row.placed.h / 2 + 1)
+		Groups.Move(1, -400, -300 + 22 + Groups.placed[1].h / 2)
 		local y = row.y
 		Mover.KeyDown(keys, "DOWN")
-		Mover.KeyDown(keys, "DOWN")
-		Mover.KeyDown(keys, "DOWN")
-		if row.y < y - 1 or Row.placed.onto then fail(scenario, "a nudge put it on the buff prompt: " .. tostring(row.y)) end
-		local bar = Mover.Bar(true)
-		if (bar.status:GetText() or "") == "" then fail(scenario, "a refused nudge says nothing") end
+		if row.y ~= y - 1 or Groups.placed[1].y ~= y - 1 then fail(scenario, "a nudge onto the buff prompt was refused: " .. tostring(row.y)) end
 		Mock.inCombat = true
 		local was = row.x
 		Mover.KeyDown(keys, "RIGHT")
@@ -199,10 +198,10 @@ do
 end
 
 do
-	local scenario = "combat-placement: a typed place lands there or just clear of the buff prompt, and the row can be put back and sized"
+	local scenario = "combat-placement: a typed place lands there, on the buff prompt too, and the row can be put back and sized"
 	local ns, h, row = ready(scenario)
 	if ns then
-		local Mover, Row = ns.Mover, ns.Moments.Row
+		local Mover, Groups = ns.Mover, ns.Moments.Groups
 		ns.Moments.ToggleMove()
 		h:GetScript("OnMouseUp")(h, "RightButton")
 		local panel = Mover.Panel()
@@ -216,7 +215,7 @@ do
 			panel.x:SetText("-400")
 			panel.y:SetText("-300")
 			Mover.ApplyPanel()
-			if Row.Hit()(row.x, row.y) ~= nil then fail(scenario, "typed onto the buff prompt it was left there") end
+			if row.x ~= -400 or row.y ~= -300 then fail(scenario, "typed onto the buff prompt it was put elsewhere") end
 			h:GetScript("OnMouseWheel")(h, 1)
 			if row.size ~= 59 then fail(scenario, "the wheel did not size the cards: " .. tostring(row.size)) end
 			Mover.Undo()
@@ -239,7 +238,7 @@ do
 		Mover.KeyDown(keys, "ESCAPE")
 		if ns.Moments.Previewing() or Mover.IsOpen() then fail(scenario, "Escape did not end the move") end
 		if keys:IsShown() or keys:IsKeyboardEnabled() then fail(scenario, "the keys stay taken after the move") end
-		ns.Moments.Row.Save(-300, 200)
+		ns.Moments.Groups.Move(1, -300, 200)
 		ns.Moments.ToggleMove()
 		Mock.runTimers(300)
 		if not ns.Moments.Moving() then fail(scenario, "the move ended by itself") end

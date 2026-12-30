@@ -116,15 +116,15 @@ mutate("Prompt/Rows.lua",
        "audit30: row buttons stay visible at a pull",
        expect="a click on a name in a fight does nothing at all", script=S)
 mutate("Modules/Combat/Placement.lua",
-       "\t\t\t\tMover.Push(before)\n",
-       "",
+       "\t\t\tif Moments:ResetPosition() then Mover.Push(before) end\n",
+       "\t\t\tMoments:ResetPosition()\n",
        "audit30: Reset all is not undoable",
        expect="Reset all is one undoable step and Discard restores every place", script=S)
-mutate("Modules/Combat/Layout.lua",
-       "\tif not cx and not bx then return cure or bf or prompt end\n",
-       "\tif not cx and not bx then return bf or prompt end\n",
-       "audit30: wards anchor beside a nearer button they cover",
-       expect="combat-wards: the ward sits after the armed cure, never over it", script=S)
+mutate("Modules/Combat/Wards.lua",
+       "\t\tif was then Layout.Put() end\n",
+       "",
+       "audit30: wards switched off keep their place among the cards",
+       expect="combat-wards: the two wards stand side by side among the fight cards, on no other", script=S)
 mutate("Modules/Combat/CureFight.lua",
        "\tif slot.index == 1 and PromptKeyForCure(Profile()) and type(GetBindingKey) == \"function\" then\n",
        "\tif slot.index == 1 and PromptKeyOn(Profile()) and type(GetBindingKey) == \"function\" then\n",

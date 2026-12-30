@@ -14,8 +14,8 @@ mutate(BF,
        expect=ARMED, script=S)
 
 mutate(BF,
-       "\tif bright then\n\t\tnameText:SetText(",
-       "\tif bright then\n\t\tbutton:Show()\n\t\tnameText:SetText(",
+       "\tlook.word:SetText(bright and word or \"\")\n",
+       "\tif bright then button:Show() end\n\tlook.word:SetText(bright and word or \"\")\n",
        "breakfree: the paint shows the button in a fight",
        expect=ARMED, script=S)
 
@@ -80,8 +80,8 @@ mutate(BF,
        expect="breakfree: feared with the prompt off the screen, the button lights up", script=S)
 
 mutate(BF,
-       "\t\tkeyText:SetText(keyLabel and L[\"press %s to break free\"]:format(keyLabel) or L[\"click to break free\"])\n",
-       "\t\tkeyText:SetText(\"\")\n",
+       "\tlook.key:SetText(to > 0 and keyLabel or \"\")\n",
+       "",
        "breakfree: the button says nothing of its key",
        expect="breakfree: feared with the prompt off the screen, the button lights up", script=S)
 
@@ -307,8 +307,8 @@ mutate(BF,
        expect="breakfree: an idle scan pays nothing for it (switch off)", script=S)
 
 mutate(BF,
-       "\tif on ~= settledOn then return true end\n",
-       "",
+       "\treturn on ~= settledOn\n",
+       "\treturn false\n",
        "breakfree: the switch thrown is never taken up",
        expect="breakfree: an idle scan pays nothing for it", script=S)
 

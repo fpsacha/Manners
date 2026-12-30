@@ -244,7 +244,7 @@ do
 		world.debuffs.party1 = { { kind = "Curse", left = 30 } }
 		landed("party1")
 		local look = ns.CureFight:Look()
-		local text = look and look.key and look.key:GetText()
+		local text = look and (tostring(look.says or ""):match("\n(.*)$") or "")
 		if not (type(text) == "string" and text:find("press E", 1, true)) then
 			fail(s, "the key line is " .. tostring(text))
 		end
@@ -354,7 +354,7 @@ do
 		drain()
 		world.debuffs.player = { { kind = "Poison", left = 30 } }
 		landed("player")
-		local function line() return tostring(ns.CureFight:Look().key:GetText()) end
+		local function line() return tostring((tostring(ns.CureFight:Look().says or ""):match("\n(.*)$") or "")) end
 		Mock.actionPage = 2
 		drain()
 		if overrideOf("3") ~= "ACTIONBUTTON3" or overrideOf("4") ~= CURE then fail(s, "the new page needs key 4 alone") end
@@ -384,7 +384,7 @@ do
 		landed("player")
 		Mock.bonusPage = 9
 		drain()
-		if overrideOf("N") ~= CURE or not tostring(ns.CureFight:Look().key:GetText()):find("press %S*N") then
+		if overrideOf("N") ~= CURE or not tostring((tostring(ns.CureFight:Look().says or ""):match("\n(.*)$") or "")):find("press %S*N") then
 			fail(s, "the cure dropped the side bar's key from its label")
 		end
 		release(ns)
@@ -403,7 +403,7 @@ do
 		-- The button names the key only while the key is its own.
 		world.debuffs.player = { { kind = "Poison", left = 30 } }
 		landed("player")
-		local function line() return tostring(ns.CureFight:Look().key:GetText()) end
+		local function line() return tostring((tostring(ns.CureFight:Look().says or ""):match("\n(.*)$") or "")) end
 		if not line():find("press %S*3") then fail(s, "SKIPPED -- the button says " .. line()) return end
 		Mock.bonusPage = 9
 		drain()

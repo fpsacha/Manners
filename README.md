@@ -309,16 +309,16 @@ needed, one click casts it, and its tooltip says why it lit up.
   Leyline: mana below* sets the share).
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
-- The cards stand in one row, each always in the same place: under you, over you, at your left or right, or
-  where *Move on screen* puts it: drag the row, set its size on the bar, *Put back* if you liked it better
-  before. *Your row* shows them in their order: drag a card to change it. *Try it*
+- A new player has one row, under you, over you or at your left or right (*Place*). *Move on screen* puts it
+  anywhere, and a card you drag where you like stays there. Cards stand in groups: a row, lines, a column, or one by itself, each as big as you want, and
+  a card keeps its place for the whole fight. Your cure, breaking free and Mend Pet are cards among them. *Your row* shows them in their order: drag a card to change it. *Try it*
   plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.
 - *Click casts* off: the cards only remind you, and every click goes to what is behind them.
 - A card stays dark wherever the game hides what it would need to read.
 
-**The fight buttons**, beside the prompt
-- **Cure:** a button that appears while somebody needs your cure. A class with two cures gets
+**The fight buttons**, among your fight cards
+- **Cure:** a card that appears while somebody needs your cure. A class with two cures gets
   a button for each (*A button for each cure*). With that off there is one button, and Shift casts the second.
   A bound key can use mouseover where the game supports it.
 - *A button for each person in my party*, on Classic Era, Burning Crusade and Mists: a small button with

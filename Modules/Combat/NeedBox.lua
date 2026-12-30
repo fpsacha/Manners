@@ -109,13 +109,13 @@ function NeedBox.Fit(slot, key, size, side)
 	return (pcall(function()
 		local Card = ns.MomentCard
 		local art, word = made.art, made.word
-		Card.Picture(art, key, size + 2 * Card.EDGE)
+		Card.Picture(art, key, size)
 		art.icon:SetTexture(slot.iconFile)
 		word:SetShown(side ~= nil)
 		if not side then return end
 		Card.HangWord(word, art.owner, side)
 		word:SetFont(slot.word:GetFont())
-		word:SetWidth(Card.WordRoom(size))
+		word:SetWidth(slot.wordRoom or Card.WordRoom(size))
 		word:SetText(Card.Word(slot))
 	end))
 end

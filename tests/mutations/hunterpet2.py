@@ -215,12 +215,6 @@ mutate("Modules/Combat/MendPet.lua",
        "hunterpet2: a secret health read as nothing to say",
        expect=H2 + "mend button half lit with a secret health", script=S)
 
-mutate("Modules/Combat/MendPet.lua",
-       "local beside = Layout.BesideBreakFree(p)",
-       "local beside = nil",
-       "hunterpet2: the button placed over break free's",
-       expect=H2 + "mend button beside break free", script=S)
-
 # ------------------------------------------------ the hints
 mutate("Modules/Pets/HunterPetHints.lua",
        "LOW_FOOD = 5",

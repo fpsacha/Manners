@@ -292,13 +292,16 @@ local function OnlyVisited(own)
 				if not (k == "carried" and v == true) then return false end
 			end
 		elseif key == "moments" and type(value) == "table" then
-			-- The fight cards' stamps, today's (Modules/Combat/Row.lua, `version`) and an
-			-- older one: no setting either.
+			-- The fight cards' stamps, today's (Modules/Combat/Carry.lua, `version`, and the
+			-- one empty group it makes) and an older one: no setting either.
 			for k, v in pairs(value) do
 				if k == "row" and type(v) == "table" then
 					for name, inner in pairs(v) do
-						if not (name == "version" and inner == 1) then return false end
+						if not (name == "version" and inner == 2) then return false end
 					end
+				elseif k == "groups" and type(v) == "table" then
+					local g = v[1]
+					if #v ~= 1 or type(g) ~= "table" or g.place ~= "under" or next(g.keys or {}) ~= nil then return false end
 				elseif not (k == "placesMigrated" and v == true) then
 					return false
 				end

@@ -165,7 +165,7 @@ do
 		pull(ns)
 		for _ = 1, 3 do Mock.runTimers(0.11) end
 		local look = ns.CureFight:Look()
-		if not look or look.alpha ~= 1 or not tostring(look.name:GetText() or ""):find("Gwen", 1, true) then
+		if not look or look.alpha ~= 1 or not tostring((tostring(look.says or ""):match("^([^\n]*)") or "") or ""):find("Gwen", 1, true) then
 			fail(scenario, "SKIPPED -- not lit for Gwen's curse after the pull: " .. tostring(look and look.alpha))
 			release(ns)
 			return
@@ -176,7 +176,7 @@ do
 		local wasLit = true
 		for step = 1, 200 do
 			Mock.runTimers(0.05)
-			local lit = look.alpha == 1 and tostring(look.name:GetText() or "") ~= ""
+			local lit = look.alpha == 1 and tostring((tostring(look.says or ""):match("^([^\n]*)") or "") or "") ~= ""
 			if wasLit and not lit then
 				blinks = blinks + 1
 				firstAt = firstAt or step * 0.05
@@ -330,8 +330,8 @@ do
 		pull(ns)
 		for _ = 1, 3 do Mock.runTimers(0.11) end
 		local look = ns.CureFight:Look()
-		local nameLine = look and tostring(look.name:GetText() or "") or ""
-		local keyLine = look and look.key and tostring(look.key:GetText() or "") or ""
+		local nameLine = look and tostring((tostring(look.says or ""):match("^([^\n]*)") or "") or "") or ""
+		local keyLine = look and tostring((tostring(look.says or ""):match("\n(.*)$") or "") or "") or ""
 		if look and look.alpha == 1 then
 			if nameLine:find("nil", 1, true) then
 				fail(scenario, "the cure button names the person \"nil\": " .. nameLine)

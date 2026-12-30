@@ -42,8 +42,3 @@ mutate("Modules/Combat/MendPet.lua",
        "audit December: Combat relies on Pets to follow pet health",
        expect="Combat missed pet health events", script="runscenarios.py")
 
-mutate("Modules/Combat/MendPet.lua",
-       "\treturn (Layout.BesideBreakFree(p) ~= nil) ~= placedBeside\n",
-       "\treturn (Layout.BesideBreakFree(p) ~= false) ~= placedBeside\n",
-       "audit December: Mend Pet always needs a refresh",
-       expect="a settled Mend Pet", script="runscenarios.py")

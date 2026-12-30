@@ -222,13 +222,13 @@ do
 			words.set(nil, true)
 			if size.get() ~= 56 then fail(scenario, "the size on show is " .. tostring(size.get())) end
 			size.set(nil, 70)
-			if dressed.button._width ~= 82 then fail(scenario, "a size picked is not worn at once") end
+			if dressed.button._width ~= 86 then fail(scenario, "a size picked is not worn at once") end
 			place.set(nil, "left")
 			if dressed.placedAt[1] > -200 then fail(scenario, "Left did not put the card at your left") end
 			local reset = H.findOption(ns.optionsTable, "combatActionReset")
 			if reset.hidden() then fail(scenario, "Reset position is hidden after the row was moved") end
 			reset.func()
-			if ns.db.profile.moments.row.place ~= "under" or ns.db.profile.moments.row.size then fail(scenario, "Reset position did not put the row back") end
+			if ns.Moments.Groups.Moved() or ns.Moments.Groups.placed[1].size ~= 56 then fail(scenario, "Reset position did not put the row back") end
 			if not reset.hidden() then fail(scenario, "Reset position shows with nothing moved") end
 			sound.set(nil, true)
 			if ns.db.profile.moments.alertSound ~= true then fail(scenario, "the sound was not kept") end
@@ -241,7 +241,7 @@ do
 					if realStrata then return realStrata(self, s, ...) end
 				end
 			end
-			local rowFrame = ns.Moments.Row.Frame()
+			local rowFrame = ns.Moments.Groups.Frame(1)
 			ns.Moments.ToggleMove()
 			if not (ns.Moments.Moving() and rowFrame:IsMouseEnabled()) then
 				fail(scenario, "the row could not be dragged in the move")
@@ -288,7 +288,7 @@ do
 			local reset = ns.OptionsPage.RESET.combat
 			local listed = {}
 			for _, path in ipairs(reset or {}) do listed[path] = true end
-			if not (listed["moments." .. key] and listed["moments.row.frame"]) or listed["moments.row.place"] then
+			if not (listed["moments." .. key] and listed["moments.row.frame"]) or listed["moments.groups"] then
 				fail(scenario, "Reset this page on Combat does not put back the actions and the frame, or moves the row")
 			end
 			local pages = ns.WindowLayout and ns.WindowLayout.pages or {}
@@ -531,8 +531,8 @@ do
 				fail(scenario, "a card that shows keeps its cover, so its click does nothing")
 			end
 			local pummelPoint, bashPoint = first.points[1], second.points[1]
-			if not (pummelPoint and bashPoint and pummelPoint[2] == ns.Moments.Row.Frame()
-				and bashPoint[2] == ns.Moments.Row.Frame() and pummelPoint[4] ~= bashPoint[4]) then
+			if not (pummelPoint and bashPoint and pummelPoint[2] == ns.Moments.Groups.Frame(1)
+				and bashPoint[2] == ns.Moments.Groups.Frame(1) and pummelPoint[4] ~= bashPoint[4]) then
 				fail(scenario, "two actions share one place, so only the one on top could take a click")
 			end
 			if #Mock.protectedCalls > 0 then

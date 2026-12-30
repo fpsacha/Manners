@@ -10,7 +10,7 @@ S = "runscenarios.py"
 CARDS = "onerow: moving the buff prompt moves no card, but one put on the row pushes it clear"
 mutate("Prompt/Panel.lua",
        "\tS.styleSerial = (S.styleSerial or 0) + 1\n",
-       "",
+       "\tS.styleSerial = 1\n",
        "second-pass: the row of cards never hears of a prompt moved",
        expect=CARDS, script=S)
 NUDGE = "move-mode: a nudge or a new scale of the buff prompt leaves the cards in the move"
@@ -19,42 +19,6 @@ mutate("Modules/Combat/Moments.lua",
        "\t\t\t\tif true then\n\t\t\t\t\tchanged = true\n\t\t\t\telseif not InCombatLockdown() then\n",
        "second-pass: a nudge of the prompt ends the cards' move",
        expect=NUDGE, script=S)
-LEFT = "move-editor: break free attached at the prompt's left leaves the other fight buttons clear of the prompt"
-mutate("Modules/Combat/Layout.lua",
-       "\tif x and not RightClear(profile, x, y, rows or 1) then return nil end\n\treturn button\n",
-       "\treturn button\n",
-       "second-pass: the cure hangs over the prompt, right of break free",
-       expect=LEFT, script=S)
-mutate("Modules/Combat/Layout.lua",
-       "\tif cure and RightClear(profile, cx, cy, 2) and not",
-       "\tif cure and not",
-       "second-pass: a ward hangs over the prompt, right of the cure",
-       expect=LEFT, script=S)
-mutate("Modules/Combat/Layout.lua",
-       " and not (cure and Over(bx + step, by, cx, cy, rows)) then return bf end\n",
-       " then return bf end\n",
-       "second-pass: a ward lies on the cure, right of break free",
-       expect=LEFT, script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\tstood = CureStands()\n",
-       "",
-       "second-pass: a drag of break free leaves the cure where the drag took it",
-       expect="move-editor: attaching break free leaves the cure where it stands", script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\tstood = nil\n\t\tdef.module().Replace()\n",
-       "\t\tKeepCure()\n\t\tdef.module().Replace()\n",
-       "second-pass: a drag given up gives the cure a place",
-       expect="move-editor: attaching break free leaves the cure where it stands", script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\t\telse\n\t\t\tKeepCure()\n\t\t\tLayout.AttachSet(def.key, side)\n",
-       "\t\telse\n\t\t\tLayout.AttachSet(def.key, side)\n",
-       "second-pass: attaching break free drags the cure along",
-       expect="move-editor: attaching break free leaves the cure where it stands", script=S)
-mutate("Modules/Combat/Placement.lua",
-       "\tif Layout.Spot(\"@breakfree\") or Layout.Spot(\"@cure\") then ReplaceFight() end\n",
-       "",
-       "second-pass: a wider prompt grows over an attached fight button",
-       expect="move-editor: an attached fight button keeps to the prompt's side when the prompt is made wider", script=S)
 OFF = "move-mode: switched off by "
 mutate("Prompt/Refresh.lua",
        "\tif not db.enabled and ns.PromptMove then ns.PromptMove.Off() end\n",
@@ -142,8 +106,8 @@ mutate("Modules/Combat/Wards.lua",
 mutate("Prompt/Move.lua",
        "\t\tif d.spec.follow and d.spec.restore then d.spec.restore() end\n",
        "",
-       "second-pass: a click on break free is remembered as a drag",
-       expect="move-editor: attaching break free leaves the cure where it stands", script=S)
+       "second-pass: a click leaves the button on its handle",
+       expect="move-editor: a button dropped in the slot beside the buff prompt attaches to it, glows the prompt, and lets go", script=S)
 mutate("Modules/Combat/Wards.lua",
        "\tlocal worth = DUE_SECONDS - (GetTime() - at)\n",
        "\tlocal worth = DUE_SECONDS\n",
@@ -209,7 +173,7 @@ mutate("Commands.lua",
        "\t\t\tprofile.moments.combatPromptSizeSet = true\n",
        "",
        "second-pass: a combat prompt size of 100 arrives as 150",
-       expect="onerow: a settings string carries the row's look and order, never its place, and an older string is carried over", script=S)
+       expect="onerow: a settings string carries the cards' look, groups and order, never a place, and an older string is carried over", script=S)
 mutate("Commands.lua",
        "then kept.thanks = true end\n",
        "then kept.words = true end\n",

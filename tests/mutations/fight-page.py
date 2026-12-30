@@ -8,7 +8,7 @@ S = "runscenarios.py"
 P = "fight-page: "
 DRAWN = "Modules/Combat/FightPage.lua"
 OPTIONS = "Modules/Combat/Options.lua"
-ROW = "Modules/Combat/Row.lua"
+ROW = "Modules/Combat/Groups.lua"
 TRY = "Modules/Combat/TryIt.lua"
 PAGE = "Options/Window/WindowPage.lua"
 
@@ -59,13 +59,13 @@ mutate(DRAWN,
 
 DRAG = P + "the row's cards are dragged into another order"
 mutate(DRAWN,
-       "\tRow.Reorder(row.keys)\n",
+       "\tGroups.Reorder(row.keys)\n",
        "",
        P + "a card dropped goes back",
        expect=DRAG, script=S)
 mutate(ROW,
-       "\t\t\t\torder[#order + 1] = keys[n]\n\t\t\telse\n\t\t\t\torder[#order + 1] = key\n",
-       "\t\t\t\torder[#order + 1] = keys[n]\n",
+       "\t\t\t\tif mine[key] then\n",
+       "\t\t\t\tif true then\n",
        P + "a drag forgets the cards this character does not know",
        expect=DRAG, script=S)
 mutate(DRAWN,
@@ -152,8 +152,8 @@ mutate(DRAWN,
        expect=P + "the news of the one row is said on the first visit alone", script=S)
 RESET = P + "seven cards are not a changed size, and the reset puts back the order with the switches"
 mutate(PAGE,
-       "function() return Profile().moments.row.size ~= nil end",
-       "function() return true end",
+       "function()\n\t\tfor _, g in ipairs(Profile().moments.groups or {}) do\n",
+       "function()\n\t\tif true then return true end\n\t\tfor _, g in ipairs(Profile().moments.groups or {}) do\n",
        P + "What I changed lists a size nobody chose",
        expect=RESET, script=S)
 mutate("Options/Advanced.lua",

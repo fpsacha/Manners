@@ -109,7 +109,7 @@ end
 local function shows(ns)
 	local button, look = ns.BreakFree:Button(), ns.BreakFree:Look()
 	if not (button and look) then return false, "", "" end
-	return look.alpha == 1, tostring(look.name:GetText() or ""), tostring(look.key:GetText() or "")
+	return look.alpha == 1, tostring(look.word:GetText() or ""), tostring(look.key:GetText() or "")
 end
 
 local function promptLines(ns)
@@ -280,8 +280,8 @@ with("breakfree: feared with the prompt off the screen, the button lights up", f
 	lose("FEAR")
 	lit, name, key = shows(ns)
 	if not lit then fail(scenario, "not bright while feared") end
-	if not name:find(SPELL, 1, true) then fail(scenario, "its name line reads " .. name) end
-	if not key:find("press F to break free", 1, true) then fail(scenario, "its key line reads " .. key) end
+	if name ~= "Feared" then fail(scenario, "its word is " .. name) end
+	if key ~= "F" then fail(scenario, "its corner reads " .. key) end
 	regain()
 	lit, name = shows(ns)
 	if lit or name ~= "" then fail(scenario, "still lit once the fear ended") end
@@ -291,8 +291,8 @@ end, { nobody = true, people = {} })
 with("breakfree: with no key it says to click", function(ns, scenario)
 	pull(ns)
 	lose("SLEEP")
-	local lit, _, key = shows(ns)
-	if not lit or not key:find("click to break free", 1, true) then fail(scenario, "asleep with no key it reads " .. key) end
+	local lit, name, key = shows(ns)
+	if not lit or key ~= "" or name ~= "No control" then fail(scenario, "asleep with no key it reads " .. name .. ", " .. key) end
 	release(ns)
 end, { nobody = true, people = {}, key = false })
 
@@ -308,7 +308,7 @@ with("breakfree: a key bound since the last scan's work is the one it names", fu
 	lose("FEAR")
 	local lit, _, key = shows(ns)
 	if not lit then fail(scenario, "SKIPPED -- not lit") return end
-	if not key:find("press G to break free", 1, true) then fail(scenario, "its key line reads " .. key) end
+	if key ~= "G" then fail(scenario, "its corner reads " .. key) end
 	release(ns)
 end, { nobody = true, people = {} })
 

@@ -199,7 +199,7 @@ do
 		if not shown:find("Hugo", 1, true) then fail(s, "the button does not show the name: '" .. shown .. "'") end
 		if words(person(1, 2)) ~= "" then fail(s, "a dark button shows words: '" .. words(person(1, 2)) .. "'") end
 		local look = ns.CureFight:Look(1)
-		if not (look.name:GetText() or ""):find("Hugo", 1, true) then fail(s, "the slot's own line lost the name") end
+		if not ((tostring(look.says or ""):match("^([^\n]*)") or "") or ""):find("Hugo", 1, true) then fail(s, "the slot's own line lost the name") end
 	end)
 end
 
@@ -266,7 +266,7 @@ do
 		if not lineHas(ns, "a button for each person: off; 0 armed") then
 			fail(s, "the debug line: " .. table.concat(ns.CureFightLines(), " / "))
 		end
-		local line = ns.CureFight:Look(1).key:GetText() or ""
+		local line = (tostring(ns.CureFight:Look(1).says or ""):match("\n(.*)$") or "") or ""
 		if line ~= "Cursed -- target Hugo and click" then fail(s, "the line with the setting off: " .. line) end
 	end)
 end
@@ -278,7 +278,7 @@ do
 		drain()
 		world.debuffs.party2 = { { kind = "Curse", left = 30 } }
 		landed("party2")
-		local line = ns.CureFight:Look(1).key:GetText() or ""
+		local line = (tostring(ns.CureFight:Look(1).says or ""):match("\n(.*)$") or "") or ""
 		if line ~= "Cursed -- click Hugo's button" then fail(s, "no key: " .. line) end
 	end)
 	with(s, { key = "F" }, function(ns, world)
@@ -286,7 +286,7 @@ do
 		drain()
 		world.debuffs.party2 = { { kind = "Curse", left = 30 } }
 		landed("party2")
-		local line = ns.CureFight:Look(1).key:GetText() or ""
+		local line = (tostring(ns.CureFight:Look(1).says or ""):match("\n(.*)$") or "") or ""
 		if line ~= "Cursed -- point at Hugo and press F" then fail(s, "a key bound: " .. line) end
 	end)
 end

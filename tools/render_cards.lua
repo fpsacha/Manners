@@ -8,6 +8,8 @@ local R, frame, set, after = ...
 -- `scene=try`: Try it, as many seconds in as `after`. `scene=move`: Move on screen as the Fight page opens it, the whole screen, the row dragged
 -- by `by=x,y` from where it stood. `own=up` or `own=gone`: a priest's Inner Fire card lit as in
 -- a fight on WoW Forever, with the game's own tile over it, or taken away.
+-- `others=true`: an undead's break free and cure among the cards. `spread=true`: in groups of
+-- several shapes and sizes round the screen.
 local own, scene = tostring(set):match("own=(%a+)"), tostring(set):match("scene=(%a+)")
 local class = own and "PRIEST" or "MAGE"
 Mock.class = class
@@ -15,6 +17,7 @@ if own then Mock.setFlavour("camelot") end
 local ns = R.helpers.load()
 Mock.class = class
 Mock.knownSpells = setmetatable({}, { __index = function() return true end })
+if tostring(set):find("others=true", 1, true) then Mock.playerRace = "Scourge" end
 Mock.screenWidth, Mock.screenHeight = 1600, scene and 900 or 1000
 R.helpers.boot(ns, {})
 if own then
@@ -51,13 +54,25 @@ for i, entry in ipairs(ns.caps.moments.list) do
 end
 ns.Prompt:ApplyStyle()
 ns.Moments:Refresh()
-local row = m.row
-row.frame, row.words, row.size, row.place = frame, opts.words == "true", tonumber(opts.size), opts.place
+local Groups = ns.Moments.Groups
+if opts.others then
+	ns.db.profile.prompt.breakFree, ns.db.profile.prompt.cureFight = true, true
+	ns.BreakFree:Refresh()
+	ns.CureFight:Refresh()
+end
+m.row.frame, m.row.words = frame, opts.words == "true"
+m.groups[1].size, m.groups[1].place = tonumber(opts.size), opts.place
+if opts.spread then
+	local k = m.groups[1].keys
+	m.groups = { { x = 420, y = 60, upright = true, keys = { k[1], k[2], k[3] }, sizes = { [k[2]] = 90 } }, { x = -420, y = 120, upright = true, size = 48, keys = { k[4], k[5] } },
+		{ x = 0, y = -120, size = 72, keys = { k[6] } }, { x = -80, y = 220, size = 40, gap = 0, keys = { "@breakfree", "@cure" } } }
+end
 ns.Moments.Place()
+local keys = Groups.Keys()
 if scene == "try" then
 	-- Try it, `after` seconds in: nothing below touches the cards.
 	ns.Prompt:GetButton():Hide()
-	for i, key in ipairs(row.order) do ns.MomentCard.SetIcon(ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot), 1000 + (i - 1) % 6 + 1) end
+	for i, key in ipairs(keys) do ns.MomentCard.SetIcon(ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot), 1000 + (i - 1) % 6 + 1) end
 	ns.Moments.Try.Start()
 	for _ = 1, math.floor((tonumber(after) or 0) * 20) do Mock.advance(0.05) Mock.runTimers(0) end
 	local snap = R.snap(ns, {})
@@ -69,12 +84,12 @@ if scene == "move" then
 	local x, y = tostring(opts.by):match("(-?%d+),(-?%d+)")
 	if x then
 		ns.Mover.Checkpoint()
-		ns.Moments.Row.Save(ns.Moments.Row.placed.x + tonumber(x), ns.Moments.Row.placed.y + tonumber(y))
+		Groups.Move(1, Groups.placed[1].x + tonumber(x), Groups.placed[1].y + tonumber(y))
 	end
 	ns.Mover.PaintBar()
 end
 local function has(list, i) return ("," .. list .. ","):find("," .. i .. ",", 1, true) ~= nil end
-for i, key in ipairs(row.order) do
+for i, key in ipairs(keys) do
 	local slot = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
 	if slot and slot.armed then
 		ns.MomentCard.SetIcon(slot, 1000 + (i - 1) % 6 + 1)
@@ -95,6 +110,6 @@ if scene ~= "move" then ns.Prompt:GetButton():Hide() end
 Mock.advance(tonumber(after) or 0.4)
 FrameTree.settle()
 local snap = R.snap(ns, { title = frame, backdrop = "dusk" })
-snap.button = not scene and ns.Moments.Row.Frame()._serial or nil
+snap.button = not scene and Groups.Frame(1)._serial or nil
 snap.scene = scene
 return snap

@@ -1,5 +1,6 @@
--- Where the fight cards stand (Modules/Combat/Row.lua): one row, its shape, its place on
--- any screen, its order, what it keeps clear of, and the one move of an older profile.
+-- The fight cards as a new player has them (Modules/Combat/Groups.lua): one row, its shape,
+-- its usual places on any screen, its order, what it keeps clear of, and what of it is in a
+-- settings string. Groups of the player's own are groups.lua, an older profile carry.lua.
 --
 -- Every scenario name starts with "onerow: ".
 
@@ -31,7 +32,7 @@ local function ready(scenario, sw, sh, px, py, old)
 	ns.SpellNameFor = named
 	if old then
 		local m = ns.db.profile.moments
-		m.row = nil
+		m.row, m.groups = nil, nil
 		for name, value in pairs(old(ns, ns.caps.moments.list) or {}) do m[name] = value end
 	end
 	return ns, at
@@ -71,9 +72,9 @@ local function near(a, b, by) return math.abs(a - b) <= (by or 0.6) end
 case("onerow: one to six cards are one centred line, seven and more two or more, eight a line at most", function(scenario)
 	local ns = ready(scenario)
 	if ns then
-		local Row = ns.Moments.Row
+		local Groups = ns.Moments.Groups
 		for n, want in pairs({ [1] = "1", [6] = "6", [7] = "4 3", [8] = "4 4", [12] = "6 6", [16] = "8 8", [17] = "6 6 5", [40] = "8 8 8 8 8" }) do
-			local got = table.concat(Row.Lines(n), " ")
+			local got = table.concat(Groups.Lines(n), " ")
 			if got ~= want then fail(scenario, n .. " cards stand " .. got .. ", not " .. want) end
 		end
 		local slots = arm(ns, 6)
@@ -86,36 +87,36 @@ case("onerow: one to six cards are one centred line, seven and more two or more,
 				fail(scenario, "a card of six is not 68 wide and high: " .. tostring(slot.button:GetWidth()))
 			end
 			local at = slot.button.points[1]
-			if at[2] ~= Row.Frame() then fail(scenario, "a card hangs on something else than the row's frame") end
+			if at[2] ~= Groups.Frame(1) then fail(scenario, "a card hangs on something else than the group's frame") end
 		end
 		-- Just under the buff prompt's usual place: 134 below the middle of a screen 768 high.
 		if not near(slots[1].placedAt[2], -134, 1) then fail(scenario, "the row is at " .. slots[1].placedAt[2] .. ", not 134 below the middle") end
 		slots = arm(ns, 7)
-		if slots[1].button:GetWidth() ~= 60 then fail(scenario, "seven cards are not made for icons of 48: " .. slots[1].button:GetWidth()) end
+		if slots[1].button:GetWidth() ~= 58 then fail(scenario, "seven cards are not made for icons of 48: " .. slots[1].button:GetWidth()) end
 		local top, second = 0, 0
 		for _, slot in ipairs(slots) do
 			if near(slot.placedAt[2], slots[1].placedAt[2]) then top = top + 1 else second = second + 1 end
 		end
 		if top ~= 4 or second ~= 3 then fail(scenario, ("seven cards stand %d and %d"):format(top, second)) end
-		if not near(slots[1].placedAt[2] - slots[7].placedAt[2], 86) then
-			fail(scenario, "the second line is " .. (slots[1].placedAt[2] - slots[7].placedAt[2]) .. " below the first, not 86")
+		if not near(slots[1].placedAt[2] - slots[7].placedAt[2], 83) then
+			fail(scenario, "the second line is " .. (slots[1].placedAt[2] - slots[7].placedAt[2]) .. " below the first, not 83")
 		end
 		if not near(slots[5].placedAt[1] + slots[7].placedAt[1], 0) then fail(scenario, "the second line is not centred") end
-		Row.SaveSize(70)
-		if slots[1].button:GetWidth() ~= 82 then fail(scenario, "a size the player chose is not kept with seven cards") end
-		Row.SaveSize(500)
-		if ns.db.profile.moments.row.size ~= 80 then fail(scenario, "a size past 80 was kept") end
+		Groups.Resize(1, 70)
+		if slots[1].button:GetWidth() ~= 86 then fail(scenario, "a size the player chose is not kept with seven cards") end
+		Groups.Resize(1, 500)
+		if ns.db.profile.moments.groups[1].size ~= 112 then fail(scenario, "500 was kept as " .. tostring(ns.db.profile.moments.groups[1].size)) end
 	end
 end)
 
 case("onerow: at your left and right the row stands upright, over and under you it lies", function(scenario)
 	local ns = ready(scenario)
 	if ns then
-		local Row = ns.Moments.Row
+		local Groups = ns.Moments.Groups
 		local slots = arm(ns, 4)
 		if #slots < 4 then fail(scenario, "SKIPPED -- fewer than four cards") return end
 		for _, place in ipairs({ "left", "right", "over", "under" }) do
-			Row.SavePlace(place)
+			Groups.SavePlace(1, place)
 			local a, b = slots[1].placedAt, slots[4].placedAt
 			local upright = place == "left" or place == "right"
 			if upright ~= (a[1] == b[1]) or upright == (a[2] == b[2]) then fail(scenario, place .. " has the wrong shape") end
@@ -131,39 +132,36 @@ case("onerow: at your left and right the row stands upright, over and under you 
 	end
 end)
 
-case("onerow: whole on the screen, no card on another, on the buff prompt or on a fight button, wherever they are", function(scenario)
+case("onerow: whole on the screen, no card on another or on the buff prompt, wherever it is", function(scenario)
 	local tried = 0
 	for _, screen in ipairs({ { 1365, 768 }, { 1024, 768 }, { 2000, 1125 }, { 2133, 1200 } }) do
 		local sw, sh = screen[1], screen[2]
 		local ns, at = ready(scenario, sw, sh)
 		if not ns then return end
-		local Row = ns.Moments.Row
-		local free = CreateFrame("Button", nil, UIParent)
-		free:SetSize(40, 40)
-		free.GetCenter = function() return at[1] + 140, at[2] end
-		ns.BreakFree.Applies = function() return true end
-		ns.BreakFree.Button = function() return free end
+		local Groups = ns.Moments.Groups
 		for _, n in ipairs({ 1, 6, 7, 16 }) do
 			for _, spot in ipairs({ { 0.5, 0.42 }, { 0.5, 0.3 }, { 0.5, 0.05 }, { 0.12, 0.5 }, { 0.85, 0.6 } }) do
 				at[1], at[2] = math.floor(sw * spot[1]), math.floor(sh * spot[2])
-				for _, place in ipairs({ "under", "over", "left", "right", "free" }) do
+				for _, place in ipairs({ "under", "over", "left", "right" }) do
 					for _, words in ipairs({ true, false }) do
-						local row = ns.db.profile.moments.row
-						row.place, row.x, row.y, row.words = place, -4000, at[2] - sh / 2, words
+						local m = ns.db.profile.moments
+						m.row.words = words
+						if m.groups then m.groups[1].place = place end
 						local slots = arm(ns, n)
 						if #slots < n and n < 16 then fail(scenario, "SKIPPED -- fewer cards than asked") return end
 						local where = ("%d cards %s, words %s, the prompt at %d %d on %d x %d"):format(#slots, place, tostring(words),
 							at[1], at[2], sw, sh)
 						tried = tried + 1
-						local p = Row.placed
-						if math.abs(p.x) + p.w / 2 > sw / 2 + 0.6 or math.abs(p.y) + p.h / 2 > sh / 2 + 0.6 then
+						local p = Groups.placed[1]
+						if p.place ~= place then fail(scenario, "SKIPPED -- the row is at " .. tostring(p.place) .. ": " .. where) return end
+						if p.box[1] < -sw / 2 - 0.6 or p.box[2] > sw / 2 + 0.6 or p.box[3] < -sh / 2 - 0.6 or p.box[4] > sh / 2 + 0.6 then
 							fail(scenario, "off the screen: " .. where)
 							return
 						end
 						for i, slot in ipairs(slots) do
 							local a, half = slot.placedAt, slot.placedSize[1] / 2
 							if math.abs(a[1]) + half > p.x + p.w / 2 + math.abs(p.x) * 2 + 1 then fail(scenario, "a card out of its row: " .. where) return end
-							for name, b in pairs({ ["the buff prompt"] = { at[1], at[2], 110, 22 }, ["break free"] = { at[1] + 140, at[2], 20, 20 } }) do
+							for name, b in pairs({ ["the buff prompt"] = { at[1], at[2], 110, 22 } }) do
 								if math.abs(a[1] + sw / 2 - b[1]) < half + b[3] - 0.6 and math.abs(a[2] + sh / 2 - b[2]) < half + b[4] - 0.6 then
 									fail(scenario, slot.row.key .. " is on " .. name .. ": " .. where)
 									return
@@ -183,18 +181,25 @@ case("onerow: whole on the screen, no card on another, on the buff prompt or on 
 		end
 		Mock.reset()
 	end
-	if tried < 700 then fail(scenario, "SKIPPED -- only " .. tried .. " places tried") end
+	if tried < 600 then fail(scenario, "SKIPPED -- only " .. tried .. " places tried") end
 end)
 
 case("onerow: on a small screen the cards are drawn smaller rather than off it", function(scenario)
 	local ns = ready(scenario, 420, 320, 210, 40)
 	if ns then
-		ns.db.profile.moments.row.size = 80
+		arm(ns, 12)
+		ns.db.profile.moments.groups[1].size = 80
 		local slots = arm(ns, 12)
 		if #slots < 12 then fail(scenario, "SKIPPED -- fewer than twelve cards") return end
-		local p = ns.Moments.Row.placed
+		local p = ns.Moments.Groups.placed[1]
 		if p.size >= 80 or p.w > 420 or p.h > 320 then fail(scenario, ("icons of %d, %d x %d"):format(p.size, p.w, p.h)) end
-		if ns.db.profile.moments.row.size ~= 80 then fail(scenario, "the size the player chose was changed") end
+		-- At your right there is less room still: whole on the screen all the same.
+		for _, place in ipairs({ "right", "left", "over" }) do
+			ns.Moments.Groups.SavePlace(1, place)
+			p = ns.Moments.Groups.placed[1]
+			if p.box[1] < -210 or p.box[2] > 210 or p.box[3] < -160 or p.box[4] > 160 then fail(scenario, place .. " leaves the screen") end
+		end
+		if ns.db.profile.moments.groups[1].size ~= 80 then fail(scenario, "the size the player chose was changed") end
 	end
 end)
 
@@ -211,11 +216,11 @@ case("onerow: moving the buff prompt moves no card, but one put on the row pushe
 		at[1], at[2] = 1365 / 2, 768 / 2 - 134
 		-- Before the pull, though no scan has run since.
 		ns.Moments:Take()
-		local p = ns.Moments.Row.placed
+		local p = ns.Moments.Groups.placed[1]
 		if not p.onto or math.abs(p.y + 134) < p.h / 2 + 22 and math.abs(p.x) < p.w / 2 + 110 then
 			fail(scenario, ("a buff prompt dropped on the row left it there: %d, %d"):format(p.x, p.y))
 		end
-		if ns.db.profile.moments.row.place ~= "under" then fail(scenario, "being pushed aside changed the place chosen") end
+		if ns.db.profile.moments.groups[1].place ~= "under" then fail(scenario, "being pushed aside changed the place chosen") end
 	end
 end)
 
@@ -232,7 +237,7 @@ case("onerow: the order is the player's, a new card joins at the right end, one 
 		ns.Moments:Refresh()
 		local got = keys(arm(ns, 3))
 		if got ~= c .. " " .. a .. " " .. b then fail(scenario, "switched on one by one they stand: " .. got) end
-		m.row.order = { b, "not-known-now", c, a }
+		m.groups[1].keys = { b, "not-known-now", c, a }
 		got = keys(arm(ns, 3))
 		if got ~= b .. " " .. c .. " " .. a then fail(scenario, "the saved order is not kept: " .. got) end
 		m[c] = false
@@ -241,39 +246,37 @@ case("onerow: the order is the player's, a new card joins at the right end, one 
 		ns.Moments:Refresh()
 		got = keys(arm(ns, 3))
 		if got ~= b .. " " .. c .. " " .. a then fail(scenario, "switched off and on again it lost its position: " .. got) end
-		if table.concat(m.row.order, " ") ~= table.concat({ b, "not-known-now", c, a }, " ") then
-			fail(scenario, "a key not known now lost its position: " .. table.concat(m.row.order, " "))
+		if table.concat(m.groups[1].keys, " ") ~= table.concat({ b, "not-known-now", c, a }, " ") then
+			fail(scenario, "a key not known now lost its position: " .. table.concat(m.groups[1].keys, " "))
 		end
 	end
 end)
 
-case("onerow: a place dragged is kept, the row moved as one, and put back by Reset", function(scenario)
+case("onerow: moved, the row stays to the point and as one, and Reset puts it back", function(scenario)
 	local ns = ready(scenario)
 	if ns then
-		local Row = ns.Moments.Row
+		local Groups = ns.Moments.Groups
 		local slots = arm(ns, 3)
 		local gap = slots[2].placedAt[1] - slots[1].placedAt[1]
-		local ok = Row.Save(250, 150)
-		local row = ns.db.profile.moments.row
-		if not ok or row.place ~= "free" or row.x ~= 250 or row.y ~= 150 then
-			fail(scenario, ("dropped at 250, 150 it is kept %s at %s, %s"):format(tostring(row.place), tostring(row.x), tostring(row.y)))
+		local ok = Groups.Move(1, 250.24, 150)
+		local g = ns.db.profile.moments.groups[1]
+		if not ok or g.place or g.x ~= 250.2 or g.y ~= 150 then
+			fail(scenario, ("dropped at 250.24, 150 it is kept %s at %s, %s"):format(tostring(g.place), tostring(g.x), tostring(g.y)))
 		end
-		if slots[2].placedAt[1] ~= 250 or slots[2].placedAt[1] - slots[1].placedAt[1] ~= gap then fail(scenario, "the cards did not move as one") end
-		-- On the buff prompt: put clear of it, and that is what is kept.
-		local _, onto = Row.Save(0, -62)
-		if onto ~= "the buff prompt" then fail(scenario, "dropped on the buff prompt it was put clear of " .. tostring(onto)) end
-		if row.x ~= Row.placed.x or row.y ~= Row.placed.y or row.y == -62 then fail(scenario, "the place kept is not the one shown") end
-		if Row.Hit()(0, -62) ~= "the buff prompt" or Row.Hit()(3000, 0) ~= false or Row.Hit()(400, 200) ~= nil then
-			fail(scenario, "a drag is not told what it is over")
-		end
+		if slots[2].placedAt[1] ~= 250.2 or slots[2].placedAt[1] - slots[1].placedAt[1] ~= gap then fail(scenario, "the cards did not move as one") end
+		-- On the buff prompt too: the player put it there.
+		Groups.Move(1, 0, -62)
+		ns.Moments:Take()
+		if g.y ~= -62 or slots[2].placedAt[2] ~= -62 then fail(scenario, "dropped on the buff prompt it was moved off it") end
 		-- Upright it stays upright where it is dragged.
-		Row.SavePlace("left")
-		Row.Save(300, 100)
+		Groups.SavePlace(1, "left")
+		Groups.Move(1, 300, 100)
 		if slots[1].placedAt[1] ~= slots[3].placedAt[1] then fail(scenario, "an upright row lay down as it was dragged") end
-		Row.Reset()
-		if row.place ~= "under" or row.x or row.y or row.upright or row.size then fail(scenario, "Reset did not put the row back") end
+		ns.Moments:ResetPosition()
+		g = ns.db.profile.moments.groups[1]
+		if g.place ~= "under" or g.x or g.y or g.upright or g.size then fail(scenario, "Reset did not put the row back") end
 		Mock.inCombat = true
-		if Row.Save(10, 10) or Row.SaveSize(60) or Row.SavePlace("over") then fail(scenario, "the row was changed in a fight") end
+		if Groups.Move(1, 10, 10) or Groups.Resize(1, 60) or Groups.SavePlace(1, "over") then fail(scenario, "the row was changed in a fight") end
 		Mock.inCombat = false
 	end
 end)
@@ -281,196 +284,104 @@ end)
 case("onerow: settings gone wrong are mended", function(scenario)
 	local ns = ready(scenario)
 	if ns then
-		local Row = ns.Moments.Row
-		local m = { row = { place = "sideways", x = 0 / 0, y = 3, size = 999, frame = "tin", words = "yes", order = { "a", 4, "a", "b" },
-			version = "two", upright = 1 } }
-		local row = Row.Repair(m)
-		if row.place ~= "under" or row.x or row.size ~= 80 or row.frame ~= "plain" or row.words ~= true
-			or table.concat(row.order, " ") ~= "a b" or row.version ~= nil or row.upright ~= nil then
-			fail(scenario, "a value nobody can pick was kept")
+		local Groups = ns.Moments.Groups
+		local m = { row = { frame = "tin", words = "yes", version = 2 }, groups = {
+			{ place = "sideways", x = 0 / 0, y = 3, size = 999, gap = -4, perLine = 0.2, upright = 1, keys = { "a", 4, "a", "b" }, sizes = { a = 3, c = 40, b = "x" } },
+			7, { x = 5, y = 6, keys = {} }, { place = "over", x = 3, y = 4, keys = { "b", "d" } }, { x = 1, y = 2, keys = { "a" } }, { keys = { "e" } } } }
+		local row = Groups.Repair(m)
+		if row.frame ~= "plain" or row.words ~= true or row.version ~= 2 then fail(scenario, "a look nobody can pick was kept") end
+		if #m.groups ~= 3 then fail(scenario, #m.groups .. " groups of the three that hold a card") return end
+		local a, b, c = m.groups[1], m.groups[2], m.groups[3]
+		if a.place ~= "under" or a.x or a.size ~= 112 or a.gap ~= 0 or a.perLine ~= 1 or a.upright or table.concat(a.keys, " ") ~= "a b"
+			or a.sizes.a ~= 32 or a.sizes.b or a.sizes.c then
+			fail(scenario, "a value nobody can pick was kept in a group")
 		end
-		row = Row.Repair({ row = { place = "free" } })
-		if row.place ~= "under" then fail(scenario, "a free place with no place in it was kept") end
-		if type(Row.Repair({ row = 7 }).order) ~= "table" then fail(scenario, "a row that is no table was kept") end
-		if Row.SavePlace("tin") or Row.SaveSize("big") then fail(scenario, "a value nobody can pick was taken") end
+		-- A card in two groups is the first one's; a usual place needs no other.
+		if table.concat(b.keys, " ") ~= "d" or b.place ~= "over" or b.x then fail(scenario, "the second group holds " .. table.concat(b.keys, " ")) end
+		if c.place ~= "left" then fail(scenario, "a group with no place has " .. tostring(c.place)) end
+		m = { row = { version = 2 }, groups = { "x" } }
+		Groups.Repair(m)
+		if #m.groups ~= 1 or m.groups[1].place ~= "under" or #m.groups[1].keys ~= 0 then fail(scenario, "no group at all did not become the empty row") end
+		m = { row = 7 }
+		Groups.Repair(m)
+		if m.groups ~= nil or type(m.row) ~= "table" then fail(scenario, "a profile still to be carried over was given a row") end
+		if Groups.SavePlace(1, "tin") or Groups.Resize(1, "big") or Groups.Move(1, 0 / 0, 3) then fail(scenario, "a value nobody can pick was taken") end
 	end
 end)
 
----------------------------------------------------------------------------
--- a profile from before the row
----------------------------------------------------------------------------
-
-case("onerow: an old profile that never moved a card gets the usual place, its switches and words, one reason together", function(scenario)
-	local ns = ready(scenario, nil, nil, nil, nil, function(_, list)
-		local out = {}
-		for i = 1, 6 do out[list[i].row.key] = true end
-		out.health, out.alertSound, out.clickThrough = 35, true, true
-		return out
-	end)
-	if ns then
-		ns.Moments:Refresh()
-		local m = ns.db.profile.moments
-		local row = m.row
-		if row.version ~= 1 then fail(scenario, "it was not carried over") return end
-		if row.place ~= "under" or row.size or row.frame ~= "plain" or row.words ~= true then
-			fail(scenario, ("%s, size %s, frame %s, words %s"):format(tostring(row.place), tostring(row.size), tostring(row.frame), tostring(row.words)))
-		end
-		if m.health ~= 35 or m.alertSound ~= true or m.clickThrough ~= true then fail(scenario, "a limit, the sound or the clicks changed") end
-		local on, seen, last = 0, {}, nil
-		for _, entry in ipairs(ns.caps.moments.list) do if m[entry.row.key] then on = on + 1 end end
-		if on ~= 6 or #row.order ~= 6 then fail(scenario, ("%d switches on, %d in the order, of 6"):format(on, #row.order)) end
-		for _, key in ipairs(row.order) do
-			local word = ns.MomentCard.WordOf(ns.caps.moments.byKey[key].row)
-			if word ~= last and seen[word] then fail(scenario, word .. " stands in two places of the row") end
-			seen[word], last = true, word
-		end
-		if row.news ~= true then fail(scenario, "nothing tells the options page that the cards became one row") end
-		-- Once: what the player does after stays.
-		row.place, m.cardSize, m.promptX = "over", 200, 500
-		ns.Moments:Refresh()
-		if row.place ~= "over" or row.size then fail(scenario, "it was carried over twice") end
-	end
-end)
-
-case("onerow: an old row that was moved keeps its middle, its order, its size and its frame", function(scenario)
-	for _, grow in ipairs({ "right", "left", "down" }) do
-		local ns = ready(scenario, nil, nil, nil, nil, function(_, list)
-			local out = { promptX = 200, promptY = 300, look = "dragon", grow = grow, cardSize = 180, combatPromptSizeSet = true, gap = 10 }
-			for i = 1, 3 do out[list[i].row.key] = true end
-			return out
-		end)
-		if not ns then return end
-		ns.Moments:Refresh()
-		local m = ns.db.profile.moments
-		local row = m.row
-		-- A dragon at 180%: 79.2 high as a bar, its icon 85% of that, the frame round it.
-		local box = 79.2 * 0.85 / (0.7485 - 0.2515) * 0.94
-		local x, y = 200, 300 + 322 - 384
-		if grow == "right" then x = x + box + 10 elseif grow == "left" then x = x - box - 10 else y = y - box - 10 end
-		if row.place ~= "free" or not near(row.x, x, 2) or not near(row.y, y, 2) then
-			fail(scenario, ("%s: the middle is kept at %s, %s and was at %d, %d"):format(grow, tostring(row.x), tostring(row.y), x, y))
-		end
-		if row.frame ~= "dragon" then fail(scenario, "the frame became " .. tostring(row.frame)) end
-		if row.words ~= false then fail(scenario, "an icon that had no words has them now") end
-		if row.size ~= 67 then fail(scenario, "icons of 67 became " .. tostring(row.size)) end
-		if (row.upright == true) ~= (grow == "down") then fail(scenario, grow .. ": upright is " .. tostring(row.upright)) end
-		-- The most urgent was where the old row began.
-		local first = grow == "left" and row.order[3] or row.order[1]
-		local best, urgent = nil, nil
-		for i = 1, 3 do
-			local r = ns.caps.moments.list[i].row
-			local p = ns.Moments.Priority({ row = r, needs = ns.Sense.NeedSet(r) })
-			if not best or p < best then best, urgent = p, r.key end
-		end
-		if first ~= urgent then fail(scenario, grow .. ": the order changed, " .. tostring(first) .. " where " .. tostring(urgent) .. " was") end
-		if m.look ~= "dragon" or m.promptX ~= 200 then fail(scenario, "an old value was written over") end
-		Mock.reset()
-	end
-end)
-
-case("onerow: old cards dragged one by one become a row at their middle, read as they stood", function(scenario)
-	for _, tall in ipairs({ false, true }) do
-		local want
-		local ns = ready(scenario, nil, nil, nil, nil, function(_, list)
-			local a, b, c = list[1].row.key, list[2].row.key, list[3].row.key
-			want = tall and { b, c, a } or { c, a, b }
-			local places = tall and { [b] = { x = 300, y = 300 }, [c] = { x = 310, y = 200 }, [a] = { x = 300, y = 100 } }
-				or { [c] = { x = -300, y = 200 }, [a] = { x = -100, y = 210 }, [b] = { x = 200, y = 200 } }
-			places["@breakfree"] = { x = 40, y = 60 }
-			return { [a] = true, [b] = true, [c] = true, places = places, placesMigrated = true, look = "frost" }
-		end)
-		if not ns then return end
-		ns.Moments:Refresh()
-		local m = ns.db.profile.moments
-		local row = m.row
-		local x, y = tall and 300 or -100, 200 + 322 - 384
-		if row.place ~= "free" or not near(row.x, x, 60) or not near(row.y, y, 12) then
-			fail(scenario, ("the middle is kept at %s, %s and was at %d, %d"):format(tostring(row.x), tostring(row.y), x, y))
-		end
-		if (row.upright == true) ~= tall then fail(scenario, "upright is " .. tostring(row.upright)) end
-		if table.concat(row.order, " ") ~= table.concat(want, " ") then fail(scenario, "they are read " .. table.concat(row.order, " ")) end
-		if row.frame ~= "plain" or row.words ~= true or row.size then fail(scenario, "a bar did not become the plain card") end
-		if not (m.places and m.places["@breakfree"] and m.places["@breakfree"].x == 40) then fail(scenario, "break free lost its place") end
-		Mock.reset()
-	end
-	-- Attached beside the buff prompt counts as placed; the places a row once left behind do not.
-	local ns = ready(scenario, nil, nil, nil, nil, function(_, list)
-		return { [list[1].row.key] = true, attach = { [list[1].row.key] = "left" } }
-	end)
-	if ns then
-		ns.Moments:Refresh()
-		if ns.db.profile.moments.row.place ~= "free" or ns.db.profile.moments.row.x > -110 then fail(scenario, "a card attached at the left of the prompt was forgotten") end
-	end
-	ns = ready(scenario, nil, nil, nil, nil, function(_, list)
-		return { [list[1].row.key] = true, places = { [list[1].row.key] = { x = 300, y = 300 } } }
-	end)
-	if ns then
-		ns.Moments:Refresh()
-		if ns.db.profile.moments.row.place ~= "under" then fail(scenario, "a place nothing read any more moved the row") end
-	end
-end)
-
-case("onerow: nothing is carried over in a fight, nor before the buff prompt stands", function(scenario)
-	local ns = ready(scenario, nil, nil, nil, nil, function(_, list) return { [list[1].row.key] = true, promptX = 200, promptY = 300 } end)
-	if ns then
-		local m, Row = ns.db.profile.moments, ns.Moments.Row
-		Mock.inCombat = true
-		if Row.Migrate(m) or m.row.version then fail(scenario, "it was carried over in a fight") end
-		Mock.inCombat = false
-		local serial = ns.Prompt.state.styleSerial
-		ns.Prompt.state.styleSerial = nil
-		if Row.Migrate(m) or m.row.version then fail(scenario, "it was carried over before the buff prompt was put anywhere") end
-		ns.Prompt.state.styleSerial = serial
-		if not Row.Migrate(m) or m.row.place ~= "free" then fail(scenario, "it was not carried over once it could be") end
-	end
-end)
-
-case("onerow: a settings string carries the row's look and order, never its place, and an older string is carried over", function(scenario)
+case("onerow: a settings string carries the cards' look, groups and order, never a place, and an older string is carried over", function(scenario)
 	local ns = ready(scenario)
 	if ns then
-		local Row = ns.Moments.Row
+		local Groups = ns.Moments.Groups
 		arm(ns, 3)
 		local m = ns.db.profile.moments
-		m.row.order = { m.row.order[2], m.row.order[1], m.row.order[3] }
-		local order = table.concat(m.row.order, " ")
-		m.row.frame, m.row.words, m.row.size = "steel", false, 64
-		Row.Save(250, 150)
+		local keys = m.groups[1].keys
+		local a, b, c = keys[1], keys[2], keys[3]
+		Groups.Reorder({ b, a, c })
+		m.row.frame, m.row.words = "steel", false
+		Groups.Pull(c, 250, 150)
+		Groups.Resize(1, 64)
+		Groups.ResizeCard(b, 40)
+		Groups.SetGap(1, 20)
+		Groups.SetShape(1, true, 2)
 		local text = ns.ExportSettings()
-		if not text:find("moments.row.version=1", 1, true) or not text:find("moments.row.frame=steel", 1, true) then fail(scenario, "the row is not in the string: " .. text) end
-		if text:find("moments.row.x", 1, true) or text:find("moments.row.place", 1, true) then fail(scenario, "the place on this screen is in the string") end
-		m.row.order, m.row.frame, m.row.words, m.row.size = {}, "plain", true, nil
-		Row.SavePlace("over")
-		if not ns.ImportSettings(text) then fail(scenario, "its own string is refused") return end
-		local row = ns.db.profile.moments.row
-		if row.frame ~= "steel" or row.words ~= false or row.size ~= 64 or table.concat(row.order, " ") ~= order then
-			fail(scenario, ("read back: %s, words %s, size %s, %s"):format(tostring(row.frame), tostring(row.words), tostring(row.size), table.concat(row.order, " ")))
+		if not text:find("moments.row.version=2", 1, true) or not text:find("moments.row.frame=steel", 1, true)
+			or not text:find("moments.groups=64/20/2/u:" .. b .. "~40:" .. a, 1, true) then
+			fail(scenario, "the cards are not in the string: " .. text)
 		end
-		if row.place ~= "over" then fail(scenario, "a string moved the row to " .. tostring(row.place)) end
-		-- One from before the row: signed as any other.
+		if text:find("250", 1, true) or text:find("under", 1, true) then fail(scenario, "a place on this screen is in the string: " .. text) end
+		-- On a profile with one row over its head, and nothing said of the second group.
+		m.groups = { { place = "over", keys = { a, b, c } } }
+		m.row.frame, m.row.words = "plain", true
+		if not ns.ImportSettings(text) then fail(scenario, "its own string is refused") return end
+		m = ns.db.profile.moments
+		local g, h = m.groups[1], m.groups[2]
+		if m.row.frame ~= "steel" or m.row.words ~= false or not h or g.size ~= 64 or g.gap ~= 20 or g.perLine ~= 2 or not g.upright
+			or g.sizes[b] ~= 40 or table.concat(g.keys, " ") ~= b .. " " .. a or table.concat(h.keys, " ") ~= c then
+			fail(scenario, "read back it is " .. ns.ExportSettings())
+			return
+		end
+		if g.place ~= "over" then fail(scenario, "a string moved the row to " .. tostring(g.place)) end
+		if h.x or h.place ~= "under" then fail(scenario, "a group new here is at " .. tostring(h.place)) end
+		ns.UndoImport()
+		m = ns.db.profile.moments
+		if #m.groups ~= 1 or m.groups[1].size or #m.groups[1].keys ~= 3 or m.row.frame ~= "plain" then fail(scenario, "undoing it did not bring the row back") end
+		for _, bad in ipairs({ "x", "0/-/0/-b", "0/-/0/-:", "0/-/0/-:a~", "0/-/0" }) do
+			local body = "MNR1:moments.row.version=2;moments.groups=" .. bad
+			local h2 = 0
+			for i = 1, #body do h2 = (h2 * 31 + body:byte(i)) % 16777213 end
+			if ns.ImportSettings(("%s:%06x"):format(body, h2)) then fail(scenario, "a damaged list of groups was read: " .. bad) end
+		end
+		-- One from before the groups: signed as any other.
 		local function signed(body)
-			local h = 0
+			local h2 = 0
 			body = "MNR1:" .. body
-			for i = 1, #body do h = (h * 31 + body:byte(i)) % 16777213 end
-			return ("%s:%06x"):format(body, h)
+			for i = 1, #body do h2 = (h2 * 31 + body:byte(i)) % 16777213 end
+			return ("%s:%06x"):format(body, h2)
 		end
 		-- With a card on, and the old place of a profile carried over long ago still in it.
-		local m2 = ns.db.profile.moments
-		m2.promptX, m2.promptY = 300, 200
-		local ok, said = ns.ImportSettings(signed("moments." .. ns.caps.moments.list[1].row.key .. "=1;moments.cardSize=180;moments.look=dragon;moments.neonText=1;moments.gap=12;moments.perLine=3"))
-		row = ns.db.profile.moments.row
+		m.promptX, m.promptY = 300, 200
+		Groups.Pull(c, 250, 150)
+		local ok, said = ns.ImportSettings(signed("moments." .. a .. "=1;moments.cardSize=180;moments.look=dragon;moments.neonText=1;moments.gap=12;moments.perLine=3"))
+		m = ns.db.profile.moments
 		if not ok then fail(scenario, "an older string is refused: " .. tostring(said)) return end
-		if row.version ~= 1 or row.frame ~= "dragon" or row.words ~= true or row.size ~= 67 then
-			fail(scenario, ("an older string became %s, words %s, size %s"):format(tostring(row.frame), tostring(row.words), tostring(row.size)))
+		if m.row.version ~= 2 or m.row.frame ~= "dragon" or m.row.words ~= true or m.groups[1].size ~= 67 then
+			fail(scenario, ("an older string became %s, words %s, size %s"):format(tostring(m.row.frame), tostring(m.row.words), tostring(m.groups[1].size)))
 		end
-		if row.place ~= "over" then fail(scenario, "an older string moved the row") end
-		ns.UndoImport()
-		row = ns.db.profile.moments.row
-		if row.frame ~= "steel" or row.size ~= 64 then fail(scenario, "undoing it did not bring the row back") end
+		if m.groups[1].place ~= "over" or #m.groups ~= 2 or m.groups[2].x ~= 250 then fail(scenario, "an older string moved a group") end
 		-- 100 there was chosen: on a profile it may be the slider's first start.
 		ns.ImportSettings(signed("moments.cardSize=100"))
-		if ns.db.profile.moments.row.size ~= 40 then fail(scenario, "a size of 100 sent on purpose came over as " .. tostring(ns.db.profile.moments.row.size)) end
+		if ns.db.profile.moments.groups[1].size ~= 32 then fail(scenario, "a size of 100 sent on purpose came over as " .. tostring(ns.db.profile.moments.groups[1].size)) end
+		-- A string that says nothing of the cards: their places stay, their sizes are the usual.
+		ns.ImportSettings(signed("moments.row.version=2;moments.health=35"))
+		m = ns.db.profile.moments
+		if #m.groups ~= 2 or m.groups[2].x ~= 250 or m.groups[1].size then fail(scenario, "a string silent on the cards: " .. ns.ExportSettings()) end
+		ns.UndoImport()
+		if ns.db.profile.moments.groups[1].size ~= 32 then fail(scenario, "undoing that did not bring the size back") end
 		ns = ready(scenario)
 		ns.Moments:Refresh()
-		if ns.ExportSettings():find("moments.row", 1, true) then fail(scenario, "the usual row is in a string: " .. ns.ExportSettings()) end
+		if ns.ExportSettings():find("moments.row", 1, true) or ns.ExportSettings():find("moments.groups", 1, true) then
+			fail(scenario, "the usual row is in a string: " .. ns.ExportSettings())
+		end
 	end
 end)
