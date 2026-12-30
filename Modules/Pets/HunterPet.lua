@@ -946,7 +946,7 @@ local function MealStart(now, kind)
 	Pet(now)
 	if not (st.out and (st.happy or 3) < 3 and KnownAny(K.FEED)) then return end
 	local item = Beast.Food(now)
-	if item then Trigger("share", now, { item = item, name = st.name }) end
+	if item then Trigger("share", now, { item = item }) end
 end
 local function Anniversary(rec, now)
 	local first = tonumber(rec.first)

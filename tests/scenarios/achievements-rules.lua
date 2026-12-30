@@ -395,6 +395,11 @@ do
 		api:Fire("Favour.Received", { name = "Cy" })
 		api:Fire("Thanked", "Cy")
 		want("please", 1, "the buff came after ten minutes")
+		api:Fire("Ask.Sent", "Dee")
+		api:Fire("Favour.Received", { name = "Dee" })
+		Mock.advance(601)
+		api:Fire("Thanked", "Dee")
+		want("please", 1, "the thanks came after ten minutes")
 	end)
 	clocked(scenario, START, as("ROGUE"), function(_, api, st, go)
 		for i = 0, 2 do

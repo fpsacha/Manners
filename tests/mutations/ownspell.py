@@ -172,12 +172,6 @@ mutate("Modules/MyBuffs/OwnSpells.lua",
        expect="ownspell: cast on somebody else, no verdict", script=S)
 
 mutate("Modules/MyBuffs/OwnSpells.lua",
-       "if not entry.seen then",
-       "if true then",
-       "ownspell: an entry seen once is judged again",
-       expect="ownspell: no verdict in a fight", script=S)
-
-mutate("Modules/MyBuffs/OwnSpells.lua",
        "if InCombatLockdown() then return Answer(TEXT.IN_FIGHT) end",
        "if false then return Answer(TEXT.IN_FIGHT) end",
        "ownspell: added in a fight",

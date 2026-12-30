@@ -341,8 +341,8 @@ do
 		Mock.frameEvent("UNIT_COMBAT", "player", "WOUND", "", 100, FIRE)
 		if not shown(ns, "fire") then fail(scenario, "a second hit in a cast took it down") end
 		-- Nor cast after cast: the ward is as ready as it was.
-		for _ = 1, 4 do
-			Mock.advance(2)
+		for _, step in ipairs({ 2, 3, 3, 3 }) do
+			Mock.advance(step)
 			ends = GetTime() + 3
 			Mock.runTimers(0.1)
 		end

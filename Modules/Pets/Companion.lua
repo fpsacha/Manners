@@ -199,8 +199,6 @@ local function Out()
 				end
 			end
 		end
-		-- No name yet is no answer to keep.
-		if not named.name then named.guid = nil end
 	end
 	return named.name, named.icon
 end
