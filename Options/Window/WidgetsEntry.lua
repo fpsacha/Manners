@@ -252,20 +252,29 @@ end
 -- not know (another language) leave the number in the setting's own unit.
 local function ParseTimed(row, unit, text)
 	LearnLocaleLetters()
-	local clean = text:lower():gsub(",", "."):gsub("%.%s*$", "")
+	local clean = text:lower():gsub(",", ".")
+	if clean:find("%.%.") then return nil end
 	local own = unit.kind == "minutes" and 60 or 1
 	local total, pos, found, last = 0, 1, false, nil
 	while true do
-		local a, b, num, letters = clean:find("^%s*(%d*%.?%d+)%s*([^%d%s%.]*)[%s%.]*", pos)
+		-- A period may finish an abbreviation. After a space it can
+		-- start a fraction, as in "1 min .5 min".
+		local a, b, num, letters = clean:find("^%s*(%d*%.?%d+)%s*([^%d%s%.]*)%.?%s*", pos)
 		if not a then break end
 		local factor = LETTERS[letters]
 		if letters == "" then
+			-- A bare number finishes the duration. Never add two pasted
+			-- numbers together or read a second decimal point as a new term.
+			if b < #clean then return nil end
 			-- A bare number after "1h" is the next smaller unit: 1h30 is 90 min.
 			if last == 3600 then factor = 60 elseif last == 60 then factor = 1 else factor = own end
 		elseif not factor then
+			-- Allow an unfamiliar word at the end, but no signs or exponents.
+			if b < #clean or letters:find("%p") then return nil end
 			factor = own
 		end
 		total = total + tonumber(num) * factor
+		if total == math.huge then return nil end
 		last = factor
 		found = true
 		pos = b + 1

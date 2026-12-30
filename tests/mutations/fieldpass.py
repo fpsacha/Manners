@@ -33,3 +33,16 @@ fault(ENTRY, "return n and Clamp(n) or nil", "return tonumber(text) and Clamp(to
       "an infinite position moves the prompt", BAD)
 fault(ENTRY, 'local n = tonumber((text:gsub(",", ".")))', 'local n = tonumber((text:gsub(",", "."):gsub(" ", "")))',
       "two numbers are joined into one", BAD)
+TIME = "a broken duration leaves the previous interval alone"
+fault(ENTRY, 'if clean:find("%.%.") then return nil end', "",
+      "repeated decimal points start a second term", TIME)
+fault(ENTRY, "([^%d%s%.]*)%.?%s*", "([^%d%s%.]*)[%s%.]*",
+      "a fraction becomes a whole number", TIME)
+fault(ENTRY, "if b < #clean then return nil end", "",
+      "two numbers are added into one interval", TIME)
+fault(ENTRY, 'if b < #clean or letters:find("%p") then', 'if letters:find("%p") then',
+      "a pasted exponent changes the interval", TIME)
+fault(ENTRY, 'if b < #clean or letters:find("%p") then', 'if b < #clean then',
+      "a pasted percentage changes the interval", TIME)
+fault(ENTRY, "if total == math.huge then return nil end", "",
+      "a duration overflow moves the slider", TIME)

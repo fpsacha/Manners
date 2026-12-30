@@ -1951,7 +1951,7 @@ do
 				-- A line that is sent automatically is kept as the player wrote it,
 				-- regardless of whether asking for buffs is on.
 				if not SameValue(value, holder[field.key]) then kept.thanks = true end
-			elseif not own and asking and (SHARE_ASK[field.name] or keepVoice
+			elseif not own and (asking and SHARE_ASK[field.name] or keepVoice
 				and (field.name == "speech.presetChoice" or field.name == "speech.phrases")) then
 				-- Kept whatever the string holds, one made before asking existed
 				-- too; said only when that differs from the player's.

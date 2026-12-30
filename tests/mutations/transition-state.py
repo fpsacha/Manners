@@ -1,9 +1,13 @@
 S = "runscenarios.py"
 A = "autoprofile: a guided setup or a slider drag stays on one profile"
-for field in ("setup.dragging", "setup.IsOpen()"):
-    mutate("AutoProfile.lua", "setup and (setup.dragging or setup.IsOpen())",
-           "setup and " + ("setup.IsOpen()" if field == "setup.dragging" else "setup.dragging"),
-           "transition-state: switch profiles during " + field, expect=A, script=S)
+# Setup placement now also opens the standalone mover. Both checks protect
+# this interval, so simulate overlooking placement in both of them.
+mutate("AutoProfile.lua", 'setup and (setup.dragging or setup.IsOpen()) then return "window" end\n'
+       '\tif ns.PromptMove and ns.PromptMove.Active() then return "window" end',
+       'setup and setup.IsOpen() then return "window" end',
+       "transition-state: switch profiles during setup.dragging", expect=A, script=S)
+mutate("AutoProfile.lua", "setup and (setup.dragging or setup.IsOpen())", "setup and setup.dragging",
+       "transition-state: switch profiles during setup.IsOpen()", expect=A, script=S)
 mutate("AutoProfile.lua", 'if type(IsMouseButtonDown) == "function" and IsMouseButtonDown("LeftButton") then return "window" end',
        "", "transition-state: switch profiles during a drag", expect=A, script=S)
 mutate("Options/Window/Window.lua", "local function FightStarting()\n\tlocal W = ns.WindowWidgets\n\tReleaseKeyboard()",

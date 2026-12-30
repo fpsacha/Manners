@@ -97,6 +97,30 @@ check("a disabled hold releases the slider", function(ns, show, fail)
 	Mock.mouseUp(row.slider)
 end)
 
+check("a broken duration leaves the previous interval alone", function(ns, show, fail)
+	local row = show("advanced.skipSeconds")
+	local timing = ns.db.profile.timing
+	local function enter(text, expected)
+		timing.skipSeconds = 120
+		row:Refresh()
+		Mock.type(row.box, text)
+		Mock.press(row.box, "ENTER")
+		if timing.skipSeconds ~= expected then
+			fail(text:sub(1, 20) .. " gave " .. tostring(timing.skipSeconds) .. " seconds")
+		end
+	end
+	for _, text in ipairs({ "12 34", "1..2", "1.2.3", "1e999", "3-5", "20%", "1m-30",
+		"1m..5m", "23..", string.rep("9", 320) }) do
+		enter(text, 120)
+	end
+	enter("1m30", 90)
+	enter("1m .5m", 90)
+	enter("1 min. 30 sec.", 90)
+	enter("1 min 30 s", 90)
+	enter("1,5 min", 90)
+	enter("3 Min.", 180)
+end)
+
 check("malformed numbers leave the current setting in place", function(ns, show, fail)
 	local p = ns.db.profile
 	local function enter(row, text)

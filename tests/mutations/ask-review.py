@@ -60,7 +60,7 @@ mutate("Ask.lua",
 
 # A paste rewrites how and where an ask already on is said.
 mutate("Commands.lua",
-       "\t\t\telseif not own and asking and (SHARE_ASK[field.name] or keepVoice\n"
+       "\t\t\telseif not own and (asking and SHARE_ASK[field.name] or keepVoice\n"
        "\t\t\t\tand (field.name == \"speech.presetChoice\" or field.name == \"speech.phrases\")) then\n",
        "\t\t\telseif false then\n",
        "ask-review: a paste rewrites how and where you ask",
