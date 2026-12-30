@@ -31,8 +31,8 @@
 --   enabled   the master switch, off
 --   say       one line in chat a switch, on
 --   rules     situation -> profile name; absent is "Do not switch"
---   at        the situation last arrived in, kept over a /reload so a login
---             in the same place is no arrival
+--   at        the last settled situation, kept over a /reload so a login in
+--             the same place is no arrival, unless the switch was still held
 --   chose     { profile, at }: the profile the last automatic switch chose,
 --             for the page's "chosen for" line, while that profile is in use
 --
@@ -116,6 +116,7 @@ local NONE = ""
 -- for Duplicate and Rename, where a paste goes and the new profile's name,
 -- and the last action's line (with what Undo needs to take it back).
 local page = { pick = nil, draft = "", newName = "", into = "mine", pasteName = "", last = nil, pasting = false }
+local auto = { serial = 0, look = false, pending = nil, switching = nil, notBefore = nil }
 
 ---------------------------------------------------------------------------
 -- the library's calls
@@ -364,10 +365,14 @@ local function RenameProfile(db, old, name)
 	if old == P.Current() then
 		if type(db.CopyProfile) ~= "function" or type(db.DeleteProfile) ~= "function" then return false end
 		-- The switch below is the page's own doing, not the player picking
-		-- another profile: what automatic switching chose stays chosen.
+		-- another profile. Keep both a choice and an unfinished arrival
+		-- across the library's profile change callback.
 		local chose = st and st.chose
+		local look, pending, at = auto.look, auto.pending, st and st.at
 		db:SetProfile(name)
 		db:CopyProfile(old, true)
+		auto.look, auto.pending = look, pending
+		if st then st.at = at end
 		if st then st.chose = chose end
 	elseif not (sv and type(sv.profiles) == "table" and type(sv.profiles[old]) == "table") then
 		return false
@@ -723,8 +728,6 @@ end
 -- automatic switching
 ---------------------------------------------------------------------------
 
-local auto = { serial = 0, look = false, pending = nil, switching = nil, notBefore = nil }
-
 -- Where you are, by the game's word, or nil when it will not say (nothing is
 -- done then). Asked on a zone event, never on the scan, so protected like
 -- every other reader of it that is not on a busy path.
@@ -754,7 +757,9 @@ local function Held()
 	-- set of choices and must finish on the profile it started with.
 	local setup = ns.FirstSetup
 	if setup and (setup.dragging or setup.IsOpen()) then return "window" end
+	if ns.PromptMove and ns.PromptMove.Active() then return "window" end
 	local UI, W = ns.WindowUI, ns.WindowWidgets
+	if W and W.PickerUp and W.PickerUp() then return "window" end
 	if UI and UI.Shown and UI.Shown() then
 		-- A slider keeps writing its value until the mouse comes up.
 		if type(IsMouseButtonDown) == "function" and IsMouseButtonDown("LeftButton") then return "window" end
@@ -797,12 +802,14 @@ function Step()
 			auto.pending, st.at = nil, nil
 		end
 		if at and at ~= st.at then
-			st.at = at
-			if not manual then auto.pending = at end
+			if manual then st.at = at else auto.pending = at end
 		end
 	end
 	local at = auto.pending
 	if not at then return end
+	-- A retry may now find the rule gone or already satisfied. Either
+	-- completes the visit, just like a successful switch.
+	st.at = at
 	local name, current = st.rules[at], P.Current()
 	if not name or not current then
 		auto.pending = nil
@@ -820,6 +827,9 @@ function Step()
 		return
 	end
 	local held = Held()
+	-- The pending timer is session-only. Leave this visit unfinished in
+	-- the saved file so a reload can retry the rule for the actual place.
+	if held then st.at = nil end
 	-- A fight: PLAYER_REGEN_ENABLED asks again. Anything else: in a moment.
 	if held == "fight" then return end
 	if held then return Later(RETRY) end
@@ -1178,6 +1188,7 @@ do
 		if event == "OnProfileChanged" and not auto.switching then
 			local st = Store()
 			if st then st.chose = nil end
+			if st and auto.pending then st.at = auto.pending end
 			-- Still record this arrival once the zone settles, so another
 			-- event for the same visit cannot undo a manual choice.
 			if auto.look then auto.look = "manual" end
