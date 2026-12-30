@@ -97,7 +97,7 @@ local ALL_EVENTS = { "PLAYER_TARGET_CHANGED", "UNIT_HEALTH", "UNIT_MAXHEALTH", "
 	"LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE", "SPELL_UPDATE_COOLDOWN", "PLAYER_CONTROL_LOST",
 	"PLAYER_CONTROL_GAINED", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING",
 	"UNIT_SPELLCAST_SENT", "BAG_UPDATE_DELAYED", "UNIT_COMBAT", "UNIT_AURA", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-	"PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE" }
+	"PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION" }
 for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 
 -- Made slots by number, the ones armed now, and what the last Refresh settled.
@@ -2438,6 +2438,9 @@ local function Register(name, unit)
 end
 
 local function RegisterFight()
+	Register("PLAYER_DEAD")
+	Register("PLAYER_ALIVE")
+	Register("PLAYER_UNGHOST")
 	local health, groupHealth = false, false
 	for n = 1, MAX do
 		local slot = slots[n]
@@ -2451,6 +2454,7 @@ local function RegisterFight()
 		Register("UNIT_HEALTH")
 		Register("UNIT_MAXHEALTH")
 		Register("GROUP_ROSTER_UPDATE")
+		Register("UNIT_CONNECTION")
 	elseif health then
 		Register("UNIT_HEALTH")
 		Register("UNIT_MAXHEALTH")
@@ -2484,7 +2488,12 @@ local function RegisterFight()
 				for _, name in ipairs(TARGET_CAST) do Register(name, "target") end
 			end
 			if needs.stealable or needs.removable or needs.impaired then auraTarget = true end
-			if needs.friendly then Register("PLAYER_TARGET_CHANGED") end
+			-- A target can join, leave or reconnect without a change of target.
+			if needs.ingroup then Register("GROUP_ROSTER_UPDATE") end
+			if needs.friendly then
+				Register("PLAYER_TARGET_CHANGED")
+				Register("UNIT_CONNECTION")
+			end
 		end
 	end
 	-- One registration of the one event: a second call for another unit is no promise to add to the first.
@@ -2778,7 +2787,11 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		end
 		return Schedule()
 	end
-	if event == "GROUP_ROSTER_UPDATE" then return Schedule() end
+	if event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+		JudgeAll()
+		return Schedule()
+	end
+	if event == "GROUP_ROSTER_UPDATE" or event == "UNIT_CONNECTION" then return Schedule() end
 	if event == "UNIT_COMBAT" then
 		-- UNIT_COMBAT: unit, action, flag, amount, school.
 		Sense.Hit(a, d, GetTime())
