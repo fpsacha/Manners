@@ -1675,6 +1675,8 @@ do
 		if cached and now - cached.at < (cached.name and FOUND_SECONDS or MISS_SECONDS) then
 			return cached.name or nil
 		end
+		-- RememberPasserBy needs only what the walk already read for a filter.
+		if not unit then return nil end
 		local name
 		if type(_G.GetGuildInfo) == "function" then
 			local ok, answer = pcall(_G.GetGuildInfo, unit)
@@ -2945,7 +2947,7 @@ local function RememberPasserBy(entry, now, within, hasMana, guid)
 	-- leaves them.
 	memo.known, memo.checked, memo.close = entry.known, entry.checked, entry.close
 	memo.withheld = entry.withheld
-	memo.guild = entry.guild
+	memo.guild = entry.guild or GuildOf(nil, entry.name, now)
 	-- Their level while a token still says it, for the rank the macro names
 	-- once none does (Prompt/Macro.lua, ns.CastName): without it a low
 	-- passer-by remembered was cast at your best rank, and refused (GitHub
@@ -2966,6 +2968,15 @@ function ns.ForgetUnreadPassersBy()
 	for name, memo in pairs(passing) do
 		if memo.reason == "nearby" and memo.withheld then passing[name] = nil end
 	end
+end
+
+-- "Skip players of my class, who can buff themselves": the same rank
+-- exception on the walk and for a player the cursor has just left.
+local function CanSelfServe(candidate, level)
+	if candidate.selfCast or candidate.talent then return false end
+	local info = ns.BuffInfo(candidate)
+	local need = ns.RankLevel(info and info.topRank) or 1
+	return level == nil or level < 0 or level >= need
 end
 
 -- Whether the buff they were offered is still one the walk would offer them:
@@ -3064,6 +3075,9 @@ local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnl
 		-- wrote, and the back-off after refusals. A request answered, lapsed
 		-- or switched off is no reason left to offer them.
 		if (nearby and (drop or memo.within ~= db.filters.proximity))
+			or (nearby and db.filters.passersPicked == true)
+			or (memo.level and memo.level < (db.filters.minLevel or 1))
+			or (nearby and db.filters.skipSameClass and memo.class == caps.class and CanSelfServe(memo.buff, memo.level))
 			or (nearby and skipClasses and memo.class and skipClasses[memo.class])
 			or (nearby and passerLevel and memo.level and memo.level > passerLevel)
 			or (nearby and memo.guild and ns.GuildLeftOut(db, memo.guild))
@@ -3118,7 +3132,7 @@ local function OfferPassersBy(queue, seen, rejected, now, db, candidates, askOnl
 				PRIORITY[memo.reason], memo.reason, true, math.max(0, now - memo.seen))
 			queue[#queue].priority, queue[#queue].reason = decision.priority, decision.reason
 			-- Written after the table is built, as in the scan's own entry.
-			if memo.guild then queue[#queue].guild = memo.guild end
+			if db.prompt.showGuild and memo.guild then queue[#queue].guild = memo.guild end
 			if memo.level then queue[#queue].level = memo.level end
 		end
 	end
@@ -3183,11 +3197,7 @@ end
 -- walk reads a block as "just offered, wait", and the skip read that way left
 -- another paladin with nothing.
 local function SelfServed(candidate, opts)
-	if not opts.sameClass or candidate.selfCast or candidate.talent then return false end
-	local info = ns.BuffInfo(candidate)
-	local need = ns.RankLevel(info and info.topRank) or 1
-	local level = opts.level
-	return level == nil or level < 0 or level >= need
+	return opts.sameClass and CanSelfServe(candidate, opts.level)
 end
 
 local function QueueBlocked(candidate, opts)
@@ -4876,10 +4886,13 @@ function ns.BuildQueue(watch)
 				if pvpHeld and entry.pvp == true then
 					rejected[full] = true
 					pvpHeld[full] = true
+				elseif entry.level and entry.level < (f.minLevel or 1) then
+					-- A known level also ends a hold under the cursor.
+					rejected[full] = true
 				else
 					-- Resolved per person, through the same filters as the
-					-- main path. Class is all this path has; a tokenless entry
-					-- can never be level- or death-checked.
+					-- main path. A recorded level counts, while somebody
+					-- known only by name still gets the benefit of the doubt.
 					local hasMana
 					if entry.class then hasMana = MANA_CLASSES[entry.class] == true end
 

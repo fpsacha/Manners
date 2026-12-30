@@ -139,10 +139,14 @@ do
 				city = true
 				break
 			end
-			if type(maps.GetMapInfo) ~= "function" then break end
+			-- A failed lookup is not the end of the map tree. Leave it
+			-- uncached so a later scan in the same district can try again.
+			if type(maps.GetMapInfo) ~= "function" then return nil end
 			local found, info = pcall(maps.GetMapInfo, at)
-			local parent = found and type(info) == "table" and plain(info.parentMapID) or nil
-			if type(parent) ~= "number" or parent == 0 or parent == at then break end
+			info = found and plain(info) or nil
+			local parent = type(info) == "table" and plain(info.parentMapID) or nil
+			if type(parent) ~= "number" then return nil end
+			if parent == 0 or parent == at then break end
 			at = parent
 		end
 		lastMap, lastSet, lastCity = id, capitals, city
