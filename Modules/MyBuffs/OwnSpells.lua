@@ -301,7 +301,26 @@ local function OnYou(ranks, name)
 	return type(aura) == "table"
 end
 
-local function Judge(entry)
+-- Only a clear two seconds can tell us the cast left nothing. Listen for
+-- interruptions just while a check is due, even if we are alive or out of
+-- combat again by the time the timer runs.
+local pending, interruptions = {}
+local function Interrupt()
+	for verdict in pairs(pending) do verdict.said = "interrupted" end
+	wipe(pending)
+	if interruptions then interruptions:UnregisterAllEvents() end
+end
+
+api:RegisterCallback("ModuleStateChanged", function(_, id, active)
+	if id == "mybuffs" and not active then Interrupt() end
+end)
+
+local function Judge(entry, verdict)
+	if not pending[verdict] then return end
+	pending[verdict] = nil
+	if not next(pending) then interruptions:UnregisterAllEvents() end
+	if entry.seen then verdict.said = "seen on you" return end
+	verdict.said = "interrupted"
 	if not ns.ModuleActive("mybuffs") then return end
 	if InCombatLockdown() or not IndexOf(entry) then return end
 	local spell = ns.FindOwnSpell(KeyOf(entry))
@@ -309,7 +328,7 @@ local function Judge(entry)
 	-- An item by the name of its use's spell, as AddItem reads it: the item's own is
 	-- the name of no buff.
 	local up = OnYou(spell.ranks, entry.item and ns.SpellNameFor(entry.id) or entry.name or ns.BuffName(spell))
-	if lastVerdict then lastVerdict.said = up == nil and "the client would not say" or up and "seen on you" or "no aura: taken off" end
+	verdict.said = up == nil and "the client would not say" or up and "seen on you" or "no aura: taken off"
 	if up == nil then return end
 	if up then
 		entry.seen = true
@@ -323,6 +342,21 @@ local function Judge(entry)
 	said = line
 	addon:Print(line)
 	Changed()
+end
+
+local function CheckLater(entry, verdict)
+	if not interruptions then
+		interruptions = CreateFrame("Frame")
+		interruptions:SetScript("OnEvent", function() ns.Guard("own spell interrupted", Interrupt) end)
+	end
+	if not next(pending) then
+		interruptions:RegisterEvent("PLAYER_DEAD")
+		interruptions:RegisterEvent("PLAYER_LEAVING_WORLD")
+		interruptions:RegisterEvent("PLAYER_REGEN_DISABLED")
+	end
+	pending[verdict] = true
+	verdict.said = "waiting"
+	C_Timer.After(VERDICT_SECONDS, function() ns.Guard("own spell verdict", Judge, entry, verdict) end)
 end
 
 -- true for the player, false for somebody else, nil when the event named nobody.
@@ -433,15 +467,32 @@ function OS.Remove(which)
 	else
 		local typed = Trim(which)
 		if typed == "" then return Answer(TEXT.EMPTY) end
-		local id = tonumber(typed) or Resolve(typed)
+		-- A link names the kind too. An item and a spell may have the same
+		-- number, and an item's use is itself a spell.
+		local linked = tonumber(typed:match("|Hspell:(%d+)") or "")
 		local item = tonumber(typed:match("|Hitem:(%d+)") or typed:match("^item:(%d+)") or "")
+		local number, byItem, byUse = tonumber(typed)
+		local id = number or linked or item or Resolve(typed)
 		local lower = typed:lower()
 		for i, entry in ipairs(list) do
-			if entry.id == id or (item and entry.item == item) or (entry.item and entry.item == id)
-				or (entry.name and entry.name:lower() == lower) then
+			if linked then
+				if not entry.item and entry.id == linked then index = i break end
+			elseif item then
+				if entry.item == item then index = i break end
+			elseif entry.name and entry.name:lower() == lower then
 				index = i
+				break
+			elseif not entry.item and entry.id == id then
+				index = i
+			elseif number and entry.item == number then
+				byItem = i
+			elseif number and entry.id == number then
+				byUse = i
 			end
 		end
+		-- As when adding, a bare number names a spell first. Only an
+		-- actual number can fall back to an item id or its use.
+		index = index or byItem or byUse
 		if not index then return Answer(TEXT.NOT_LISTED:format(typed)) end
 	end
 	if not index then return Answer(TEXT.NOT_LISTED:format(tostring(which))) end
@@ -567,8 +618,7 @@ do
 		-- A cast that names nobody is yours (Blink; the client calls any spell that
 		-- can land on you helpful) unless a friend was your target when it went.
 		if me == nil and friend and ns.safecall(C_Spell and C_Spell.IsSpellHelpful, id) == true then return end
-		lastVerdict.said = "waiting"
-		C_Timer.After(VERDICT_SECONDS, function() ns.Guard("own spell verdict", Judge, entry) end)
+		CheckLater(entry, lastVerdict)
 	end
 end
 
