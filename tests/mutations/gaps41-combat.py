@@ -142,7 +142,7 @@ fault(OPTIONS, "\tif row.school then\n\t\treturn L[\"Lights up when fire", "\tif
 
 # ------------------------------------------------ the buttons beside the prompt
 BUTTON = "the ward button stays for another spell of yours, and goes with the ward or a press"
-fault(WARDS, "\t\t\t\tif active and type(id) == \"number\" and RANK[id] then Hush() end\n", "\t\t\t\tif active then Hush() end\n",
+fault(WARDS, "\t\t\t\tif (active or due) and type(id) == \"number\" and RANK[id] then Hush() end\n", "\t\t\t\tif active or due then Hush() end\n",
       "any spell of yours puts the ward button away", BUTTON)
 fault(WARDS, "\tHush()\n\tns.Trail(\"press\"", "\tns.Trail(\"press\"", "a pressed ward button stays up", BUTTON)
 fault(WARDS, "\tif not slot.visible then return end\n", "", "a ward button out of sight has a tooltip", BUTTON)

@@ -152,16 +152,21 @@ function MendPet.Applies(db)
 	return IsHunter() and MendPet.KnowsMend() and not loneWolf and HadPet()
 end
 
--- Whether it is lit, and whether the pet's health was readable.
+-- Whether it is lit, whether health was readable, and whether movement alone
+-- could change the answer.
 local function Lit(now)
 	if readyAt and now < readyAt then return false, true end
 	if plain(_G.UnitExists("pet")) ~= true or plain(_G.UnitIsDead("pet")) == true then return false, true end
 	local health, most = plain(_G.UnitHealth("pet")), plain(_G.UnitHealthMax("pet"))
 	if type(health) ~= "number" or type(most) ~= "number" or most <= 0 then return false, false end
+	if health <= 0 then return false, true end
 	if health / most >= MEND_BELOW then return false, true end
 	local range = _G.C_Spell and _G.C_Spell.IsSpellInRange
 	local id = MendId()
-	if type(range) == "function" and id and plain(range(id, "pet")) == false then return false, true end
+	if type(range) == "function" and id then
+		local near = plain(range(id, "pet"))
+		return near ~= false, true, type(near) == "boolean"
+	end
 	return true, true
 end
 
@@ -187,13 +192,25 @@ local function Cover()
 	cover:SetShown(fightOn and fadeTo == 0 and mouseOn)
 end
 
+local checkingRange = false
+
 -- Its own regions and its alpha, which the client lets an addon change in a
 -- fight. Out of sight unless lit (or All fight, which keeps it dim). By what was armed for
 -- this fight, not by the switch: a change made in a fight counts from the next one (its
 -- tooltip), and a lit button left alone would lie till the end.
 local function Paint()
 	if not Active() or armedMacro == nil then return false end
-	local lit, known = Lit(GetTime())
+	local lit, known, watch = Lit(GetTime())
+	-- A pet can run back into reach without gaining or losing health. Check
+	-- only in a fight with an injured, readable pet and a range answer.
+	local timer = _G.C_Timer
+	if watch and fightOn and not checkingRange and type(timer) == "table" and type(timer.After) == "function" then
+		checkingRange = true
+		timer.After(0.5, function()
+			checkingRange = false
+			if fightOn and Active() then ns.Guard("mend pet", Paint) end
+		end)
+	end
 	local always = Always()
 	local key = tostring(lit) .. ":" .. tostring(known) .. ":" .. tostring(keyLabel) .. ":" .. tostring(always)
 	if key == paintedKey then
@@ -254,6 +271,8 @@ end
 -- filed is not this one's, so it is let go with its own reason.
 local function PreClick(_, mouse)
 	if mouse ~= "LeftButton" then return end
+	-- The binding survives turning this button off.
+	if not armedMacro then return end
 	waitUntil = GetTime() + SUCCEED_SECONDS
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you mended your pet instead"]) end

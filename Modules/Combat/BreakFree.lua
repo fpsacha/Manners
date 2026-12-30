@@ -472,6 +472,8 @@ end
 -- own reason, here, before this press's own cast event can settle it.
 local function PreClick(_, mouse)
 	if mouse ~= "LeftButton" then return end
+	-- The binding survives turning this button off.
+	if not armedMacro then return end
 	waitUntil = GetTime() + SUCCEED_SECONDS
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you broke free instead"]) end
