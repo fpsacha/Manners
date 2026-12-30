@@ -599,6 +599,7 @@ local function SetVisible(slot, on, ready)
 		last.shows = last.shows + 1
 	end
 	if not on and slot.visible and slot.shownAt then
+		Layout.HideTip(slot.button)
 		last.shownFor = last.shownFor + (GetTime() - slot.shownAt)
 		slot.shownAt = nil
 	end
@@ -632,6 +633,7 @@ end
 local function DarkPeople(slot)
 	if not slot.people then return end
 	for _, person in ipairs(slot.people) do
+		if person.lit then Layout.HideTip(person.button) end
 		person.lit, person.paintedKey = false, nil
 		person.nameText:SetText("")
 		person.modText:SetText("")
@@ -992,6 +994,7 @@ local function PaintPeople(slot, fighting)
 			person.button:SetAlpha(1)
 			person.cover:Hide()
 		else
+			if person.lit then Layout.HideTip(person.button) end
 			person.lit, person.paintedKey = false, nil
 			person.nameText:SetText("")
 			person.modText:SetText("")
@@ -1087,7 +1090,7 @@ end
 -- A press, by its key or a left click: in a fight too. The press the prompt
 -- filed is not this one's, so it is let go with its own reason.
 local function PreClick(slot, mouse)
-	if mouse ~= "LeftButton" then return end
+	if mouse ~= "LeftButton" or not slot.armedMacro then return end
 	waitUntil = GetTime() + SUCCEED_SECONDS
 	NoteCured(slot)
 	-- A click that reached the button while the cover stood over it, with no key
@@ -1131,17 +1134,12 @@ local function OnEnter(slot, self)
 	tip:Show()
 end
 
-local function OnLeave()
-	local tip = _G.GameTooltip
-	if tip then tip:Hide() end
-end
-
 -- A press on a person's button: the prompt's waiting press is let go, as the
 -- cure button's own is.
-local function PersonPreClick(unit, mouse)
-	if mouse ~= "LeftButton" then return end
+local function PersonPreClick(person, mouse)
+	if mouse ~= "LeftButton" or not person.armed then return end
 	waitUntil = GetTime() + SUCCEED_SECONDS
-	NoteCured(nil, unit)
+	NoteCured(nil, person.unit)
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you cured somebody instead"]) end
 	ns.Trail("press", "pressed: cure in a fight (a person's button)")
@@ -1287,9 +1285,9 @@ local function MakePeople(slot)
 		cover:Hide()
 		local person = { unit = unit, button = button, cover = cover, icon = icon, nameText = nameText, modText = modText,
 			lit = false, armed = false }
-		button:SetScript("PreClick", function(_, mouse) PersonPreClick(unit, mouse) end)
+		button:SetScript("PreClick", function(_, mouse) PersonPreClick(person, mouse) end)
 		button:SetScript("OnEnter", function(self) PersonEnter(person, self) end)
-		button:SetScript("OnLeave", OnLeave)
+		button:SetScript("OnLeave", Layout.HideTip)
 		button:Hide()
 		slot.people[n] = person
 		if header and type(header.SetFrameRef) == "function" then
@@ -1372,7 +1370,7 @@ function CureFight:Create(index)
 	slot.cover = cover
 	button:SetScript("PreClick", function(_, mouse) PreClick(slot, mouse) end)
 	button:SetScript("OnEnter", function(self) OnEnter(slot, self) end)
-	button:SetScript("OnLeave", OnLeave)
+	button:SetScript("OnLeave", Layout.HideTip)
 	button:Hide()
 	local fader = CreateFrame("Frame")
 	fader:Hide()

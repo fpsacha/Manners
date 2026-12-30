@@ -31,6 +31,7 @@ local function run(scenario, body, partyHeal)
 		ns.db.profile.moments[key] = true
 		ns.Moments:Refresh()
 		local slot = ns.Moments:Slot(ns.caps.moments.byKey[key].row.slot)
+		ctx.slot = slot
 		local frame = ns.Moments:Frame()
 		Mock.eventSink = ns.addon
 		ns.addon:PLAYER_REGEN_DISABLED()
@@ -73,6 +74,42 @@ end
 
 run("sensesweep: a friendly target goes offline and reconnects", reconnect)
 run("sensesweep: a party heal wakes when a wounded member reconnects", reconnect, true)
+
+run("sensesweep: a hidden card leaves neither a tooltip nor a live key", function(ctx, ns, set)
+	local owner
+	local button = ctx.slot.button
+	set("GameTooltip", setmetatable({
+		SetOwner = function(_, who) owner = who end,
+		IsOwned = function(_, who) return owner == who end,
+		Hide = function() owner = nil end,
+	}, { __index = GameTooltip }))
+	local s = "sensesweep: a hidden card leaves neither a tooltip nor a live key"
+	local function hover()
+		button:GetScript("OnEnter")(button)
+		if owner ~= button then fail(s, "no card tooltip") end
+	end
+	hover()
+	owner = UIParent
+	button:GetScript("OnLeave")(button)
+	if owner ~= UIParent then fail(s, "hiding another button's tooltip") end
+	hover()
+	ctx.online = false
+	ctx.expect("dark", "UNIT_CONNECTION", "target")
+	if owner == button or ctx.slot.hover:IsShown() then fail(s, "the hover outlasted the card") end
+	ctx.online = true
+	ctx.expect("lit", "UNIT_CONNECTION", "target")
+	hover()
+	Mock.inCombat = false
+	ns.addon:PLAYER_REGEN_ENABLED()
+	if owner == button then fail(s, "the tooltip outlasted the fight") end
+	ns.db.profile.moments.sacrifice = false
+	ns.Moments:Refresh()
+	if button:GetAttribute("type1") then fail(s, "still armed") return end
+	ns.ExpirePendingClick = function() ns.pendingClick = nil end
+	ns.pendingClick = {}
+	button:GetScript("PreClick")(button, "LeftButton")
+	if not ns.pendingClick then fail(s, "disabled card stole the next press") end
+end)
 
 run("sensesweep: the caster dies and returns during the fight", function(ctx)
 	Mock.dead = true

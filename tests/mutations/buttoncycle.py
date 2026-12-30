@@ -44,6 +44,6 @@ fault(W, "if (active or due) and type(id)", "if active and type(id)",
 fault(W, "dirty, settledOn = true, false", "dirty = true",
       "a lost ward remains armed", "a spellbook change takes effect at the next pull")
 TIP = "a disappearing ward closes only its tooltip"
-fault(W, "\t\tHideTip(slot.button)\n", "", "the ward leaves a floating tooltip", TIP)
-fault(W, "if GameTooltip and GameTooltip:IsOwned(button) then", "if GameTooltip then",
+fault(W, "\t\tLayout.HideTip(slot.button)\n", "", "the ward leaves a floating tooltip", TIP)
+fault("Modules/Combat/Layout.lua", "if tip and tip:IsOwned(button) then", "if tip then",
       "leaving a ward hides another tooltip", TIP)

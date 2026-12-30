@@ -7,7 +7,7 @@ local strangers, freshPrompt = H.strangers, H.freshPrompt
 local MOTW, CURE_POISON, REMOVE_CURSE = 1126, 8946, 2782
 local NAMES = { [1126] = "Mark of the Wild", [8946] = "Cure Poison", [2782] = "Remove Curse" }
 local TOUCHED = { "IsSpellKnown", "IsPlayerSpell", "UnitInParty", "C_UnitAuras", "C_Spell",
-	"UnitGUID", "UnitIsDeadOrGhost" }
+	"UnitGUID", "UnitIsDeadOrGhost", "GameTooltip" }
 
 local function fullParty()
 	return { party1 = { "Gwen", "Hale" }, party2 = { "Hugo", "Holt" }, party3 = { "Ivy", "Isle" } }
@@ -94,6 +94,74 @@ local function heard(ns)
 	MannersAPI:RegisterCallback("Cure.Given", function(_, name) names[#names + 1] = name end)
 	local function sent() Mock.deliver(ns.CureFight.frame, "UNIT_SPELLCAST_SUCCEEDED", "player", "guid", REMOVE_CURSE) end
 	return names, sent
+end
+
+do
+	local s = "cleansweep: unused cure bindings leave the pending press alone"
+	with(s, function(ns)
+		local function check(button, label, armed)
+			local pending = {}
+			ns.pendingClick = pending
+			button:GetScript("PreClick")(button, "LeftButton")
+			if (ns.pendingClick == nil) ~= armed then fail(s, label .. " changed the wrong press") end
+		end
+		ns.ExpirePendingClick = function() ns.pendingClick = nil end
+		local p = ns.db.profile.prompt
+		p.cureFightEach = true
+		ns.CureFight:Refresh()
+		local first, second, who = ns.CureFight:Button(), ns.CureFight:Button(2), person(1, 2)
+		if not (first and second and who) then fail(s, "missing buttons") return end
+		check(first, "first", true)
+		check(second, "second", true)
+		check(who, "group", true)
+		p.cureFightEach = false
+		ns.CureFight:Refresh()
+		check(second, "spare second key", false)
+		p.cureFight = false
+		ns.CureFight:Refresh()
+		check(first, "disabled cure", false)
+		check(who, "disabled group", false)
+	end)
+end
+
+do
+	local s = "cleansweep: the tooltip follows a disappearing cure"
+	with(s, function(ns, world)
+		local owner
+		rawset(_G, "GameTooltip", setmetatable({
+			SetOwner = function(_, button) owner = button end,
+			IsOwned = function(_, button) return owner == button end,
+			Hide = function() owner = nil end,
+		}, { __index = GameTooltip }))
+		pull(ns)
+		drain()
+		local first, who = ns.CureFight:Button(), person(1, 2)
+		local function hover(button)
+			button:GetScript("OnEnter")(button)
+			if owner ~= button then fail(s, "no tooltip to start with") end
+		end
+		hover(who)
+		world.debuffs.party1 = nil
+		Mock.frameEvent("UNIT_AURA", "party1")
+		drain()
+		if owner == who then fail(s, "the person's tooltip outlasted the debuff") end
+		world.debuffs.party1 = { { kind = "Curse", left = 30 } }
+		Mock.frameEvent("UNIT_AURA", "party1")
+		drain()
+		hover(first)
+		world.dead.player = true
+		Mock.frameEvent("PLAYER_DEAD")
+		if owner == first then fail(s, "the cure's tooltip outlasted the button") end
+		owner = UIParent
+		first:GetScript("OnLeave")(first)
+		if owner ~= UIParent then fail(s, "a late mouse exit closed another tooltip") end
+		world.dead.player = nil
+		Mock.frameEvent("PLAYER_ALIVE")
+		drain()
+		hover(who)
+		Mock.frameEvent("PLAYER_DEAD")
+		if owner == who then fail(s, "the person's tooltip outlasted death") end
+	end)
 end
 
 do

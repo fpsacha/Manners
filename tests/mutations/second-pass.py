@@ -97,12 +97,12 @@ mutate("Modules/MyBuffs/Supplies.lua",
        "second-pass: the consumables bag is up in Edit Mode",
        expect="editmode: the consumables button promises no drag in the game's Edit Mode", script=S)
 mutate("Modules/Combat/MendPet.lua",
-       "\tif fadeTo == 0 and _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end\n",
+       "\tif fadeTo == 0 then Layout.HideTip(button) end\n",
        "",
        "second-pass: Mend Pet's tooltip hangs over nothing",
        expect="fightbuttons: mend pet's tooltip goes as the button fades under a mouse at rest", script=S)
 mutate("Modules/Combat/BreakFree.lua",
-       "\t\tif _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end\n",
+       "\t\tLayout.HideTip(button)\n",
        "",
        "second-pass: break free's tooltip hangs over nothing",
        expect="fightbuttons: will of the forsaken's tooltip goes as the button fades under a mouse at rest", script=S)

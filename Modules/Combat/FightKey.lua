@@ -364,6 +364,7 @@ local armedSig, taken, armedSlots
 local dirty, settledSig, settledState = true, nil, nil
 
 local function PreClick(_, mouse)
+	if not armedSig then return end
 	if mouse ~= "LeftButton" and mouse ~= PLAIN_CLICK and mouse ~= MOD_CLICK.shift and mouse ~= MOD_CLICK.ctrl then return end
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then ns.ExpirePendingClick(pending, L["you used your fight key instead"]) end

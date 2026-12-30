@@ -491,6 +491,14 @@ local function GlowOn(slot, on)
 	Card.Pulse(slot, on)
 end
 
+local function OnLeave(slot)
+	slot.hover:Hide()
+	if slot.tipShown then
+		slot.tipShown = false
+		Layout.HideTip(slot.button)
+	end
+end
+
 -- Applies a verdict to the art and the cover only: regions and unprotected
 -- frames, allowed in a fight. To dark the cover goes first and no client call is
 -- made; to game the client's paint comes first and the state only after it
@@ -499,6 +507,7 @@ local function Apply(slot, state)
 	local now = GetTime()
 	local was = slot.state
 	if state == "dark" then
+		if was ~= "dark" then OnLeave(slot) end
 		slot.state = "dark"
 		slot.cover:SetShown(CoverWanted(slot, now))
 		GlowOn(slot, false)
@@ -526,6 +535,7 @@ local function Apply(slot, state)
 		slot.why = "the game refused the paint for " .. kind
 		return Apply(slot, "dark")
 	end
+	if was == "lit" then OnLeave(slot) end
 	slot.state = "game"
 	Appear(slot)
 	GlowOn(slot, true)
@@ -793,7 +803,7 @@ end
 -- over it (and no key can have pressed it) is a leak: counted, told, never
 -- hidden.
 local function PreClick(slot, mouse)
-	if mouse ~= "LeftButton" then return end
+	if mouse ~= "LeftButton" or not slot.armedMacro then return end
 	local now = GetTime()
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then
@@ -862,15 +872,6 @@ local function OnEnter(slot, self)
 	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
 	slot.tipShown = true
 	tip:Show()
-end
-
-local function OnLeave(slot)
-	slot.hover:Hide()
-	if slot.tipShown then
-		slot.tipShown = false
-		local tip = _G.GameTooltip
-		if tip then tip:Hide() end
-	end
 end
 
 -- Runs in the restricted environment: every armed button shown for the fight,
@@ -2175,7 +2176,7 @@ function Moments:Refresh(keepLit)
 				slot.fading, slot.fadeTo = false, 0
 				slot.cover:Hide()
 				Card.Tag(slot, false)
-				slot.hover:Hide()
+				OnLeave(slot)
 				GlowOn(slot, false)
 				-- The driver hides what it showed for a fight but leaves a keep button to
 				-- Lua: every armed button that is not lit goes down here.

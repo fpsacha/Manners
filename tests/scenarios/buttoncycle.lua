@@ -90,6 +90,22 @@ cycle("a pet moving in and out of reach", "HUNTER", function(ns, world, fail)
 	if world.reads ~= 0 then fail("range checks continued after the fight") end
 end)
 
+cycle("leaving a combat button keeps the next tooltip", "HUNTER", function(ns, world, fail, replace)
+	local owner
+	replace("GameTooltip", setmetatable({
+		IsOwned = function(_, who) return owner == who end,
+		Hide = function() owner = nil end,
+	}, { __index = GameTooltip }))
+	for _, button in ipairs({ ns.BreakFree:Button(), ns.MendPet:Button() }) do
+		owner = button
+		button:GetScript("OnLeave")(button)
+		if owner then fail("the button left its own tooltip") end
+		owner = UIParent
+		button:GetScript("OnLeave")(button)
+		if owner ~= UIParent then fail("a late mouse exit hid another tooltip") end
+	end
+end)
+
 cycle("a disarmed key leaves the prompt alone", "HUNTER", function(ns, world, fail)
 	local p = ns.db.profile
 	local function check(component, group, key)

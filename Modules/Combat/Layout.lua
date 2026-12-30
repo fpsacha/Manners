@@ -9,6 +9,13 @@ local GAP = 10
 local USUAL = 30
 Layout.GAP = GAP
 
+-- A button can fade under a stationary pointer. A late mouse exit can
+-- arrive after a different button has already taken the tooltip.
+function Layout.HideTip(button)
+	local tip = _G.GameTooltip
+	if tip and tip:IsOwned(button) then tip:Hide() end
+end
+
 function Layout.Size(profile)
 	profile = profile or {}
 	return math.floor(math.max(24, math.min(48, tonumber(profile.iconSize) or USUAL))

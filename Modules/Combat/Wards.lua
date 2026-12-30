@@ -155,10 +155,6 @@ local function WardAura()
 	return false
 end
 
-local function HideTip(button)
-	if GameTooltip and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
-end
-
 local function Show(row, on)
 	local slot = slots[row.key]
 	if not slot or not slot.button then return end
@@ -170,7 +166,7 @@ local function Show(row, on)
 		slot.glow:Show()
 	else
 		slot.glow:Hide()
-		HideTip(slot.button)
+		Layout.HideTip(slot.button)
 	end
 end
 
@@ -336,7 +332,7 @@ local function CreateSlot(row, relative)
 	slots[row.key] = slot
 	button:SetScript("PreClick", function(_, mouse) PreClick(row, mouse) end)
 	button:SetScript("OnEnter", function(self) OnEnter(slot, self) end)
-	button:SetScript("OnLeave", HideTip)
+	button:SetScript("OnLeave", Layout.HideTip)
 	button:Hide()
 	return slot
 end

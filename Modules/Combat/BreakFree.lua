@@ -408,7 +408,7 @@ local function Paint()
 	if info then icon:SetTexture(info.icon) end
 	if to == 0 then
 		-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
-		if _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end
+		Layout.HideTip(button)
 		nameText:SetText("")
 		keyText:SetText("")
 		if type(cooldown.Clear) == "function" then cooldown:Clear() end
@@ -506,11 +506,6 @@ local function OnEnter(self)
 	tip:Show()
 end
 
-local function OnLeave()
-	local tip = _G.GameTooltip
-	if tip then tip:Hide() end
-end
-
 -- Runs in the restricted environment: shown for the fight, hidden after.
 local SNIPPET = [=[
 	local wotf = self:GetFrameRef("wotf")
@@ -585,7 +580,7 @@ function BreakFree:Create()
 	cover:Hide()
 	button:SetScript("PreClick", PreClick)
 	button:SetScript("OnEnter", OnEnter)
-	button:SetScript("OnLeave", OnLeave)
+	button:SetScript("OnLeave", Layout.HideTip)
 	button:Hide()
 	fader = CreateFrame("Frame")
 	fader:Hide()

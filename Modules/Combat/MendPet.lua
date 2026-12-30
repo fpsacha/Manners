@@ -224,7 +224,7 @@ local function Paint()
 	Cover()
 	Layout.Glow(glow, pulse, lit)
 	-- Its tooltip goes with it: a mouse at rest over it is told of no leaving.
-	if fadeTo == 0 and _G.GameTooltip and _G.GameTooltip:IsOwned(button) then _G.GameTooltip:Hide() end
+	if fadeTo == 0 then Layout.HideTip(button) end
 	if lit or (always and not known) then
 		nameText:SetText("|cffffd100" .. tostring(MendPet.MendName()) .. "|r")
 		keyText:SetText(keyLabel and L["press %s to mend your pet"]:format(keyLabel) or L["click to mend your pet"])
@@ -298,11 +298,6 @@ local function OnEnter(self)
 	tip:Show()
 end
 
-local function OnLeave()
-	local tip = _G.GameTooltip
-	if tip then tip:Hide() end
-end
-
 -- Runs in the restricted environment: shown for the fight, hidden after.
 local SNIPPET = [=[
 	local mend = self:GetFrameRef("mend")
@@ -369,7 +364,7 @@ function MendPet:Create()
 	cover:Hide()
 	button:SetScript("PreClick", PreClick)
 	button:SetScript("OnEnter", OnEnter)
-	button:SetScript("OnLeave", OnLeave)
+	button:SetScript("OnLeave", Layout.HideTip)
 	button:Hide()
 	fader = CreateFrame("Frame")
 	fader:Hide()

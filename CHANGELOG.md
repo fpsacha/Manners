@@ -22,7 +22,7 @@
 - Profile switches wait for setup and slider drags. Open menus and reset questions close on a switch. Text boxes let go of your keyboard when a question opens or combat begins.
 
 ### Fixes
-- Fight shortcuts follow the macro across pages and forms. Reminders follow deaths, revivals and group changes. Mend Pet checks range. Wards forget old hits. Interrupts distinguish new casts when the game identifies them.
+- Fight keys follow the macro across pages and forms. Disabled keys leave pending buffs alone. Reminders and tooltips clear on death. Mend Pet checks range. Wards drop old hits. Interrupts tell new casts apart when possible.
 - The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet.
 - Group buffs skip the dead. Sharing picks up newly enabled buffs and leaves out Unending Breath when reserved for requests. Mass resurrection returns if the same people die again.
 - A passer-by's request survives a buff back. Short names inside words no longer cause repeat requests. Trades recheck the recipient, request and skip lists. A full trade window leaves the request open.

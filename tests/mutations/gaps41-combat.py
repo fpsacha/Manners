@@ -125,7 +125,7 @@ fault(MOMENTS, "now < watchHold) then watch:Hide() end\n", "now < watchHold) the
 CLICK = "a card's presses are told apart, and a dark one's tooltip says nothing"
 fault(MOMENTS, "\t\ttip:SetItemByID(held)\n", "\t\ttip:AddLine(tostring(slot.name), 1, 1, 1)\n",
       "the gem's tooltip does not show the gem", CLICK)
-fault(MOMENTS, "\t\tif tip then tip:Hide() end\n\tend\nend\n", "\tend\nend\n", "a card's tooltip stays after the mouse", CLICK)
+fault(MOMENTS, "\t\tLayout.HideTip(slot.button)\n", "", "a card's tooltip stays after the mouse", CLICK)
 fault(MOMENTS, "\t\tns.ExpirePendingClick(pending, L[\"you cast %s instead\"]:format(slot.name))\n", "",
       "a card's cast settles the prompt's own press", CLICK)
 fault(MOMENTS, "\t\t\t\tif slot.pressSerial == serial and not slot.went then\n", "\t\t\t\tif slot.pressSerial == serial then\n",
@@ -151,12 +151,12 @@ fault("Modules/Combat/BreakFree.lua", "\tif left and left > 0 then return false 
       "the break-free button lights with its spell cooling down", BREAK)
 fault("Modules/Combat/BreakFree.lua", "\tif duration <= 1.5 then return 0 end\n", "",
       "the global cooldown keeps the break-free button dark", BREAK)
-fault("Modules/Combat/BreakFree.lua", '\tbutton:SetScript("OnLeave", OnLeave)\n', "",
+fault("Modules/Combat/BreakFree.lua", '\tbutton:SetScript("OnLeave", Layout.HideTip)\n', "",
       "the break-free button's tooltip stays after the mouse", BREAK)
 MEND = "Mend Pet is for a pet that is there, alive and under half its health"
 fault("Modules/Combat/MendPet.lua", "\tif health / most >= MEND_BELOW then", "\tif health / most > MEND_BELOW then",
       "Mend Pet is up at half", MEND)
-fault("Modules/Combat/MendPet.lua", '\tbutton:SetScript("OnLeave", OnLeave)\n', "", "Mend Pet's tooltip stays after the mouse", MEND)
+fault("Modules/Combat/MendPet.lua", '\tbutton:SetScript("OnLeave", Layout.HideTip)\n', "", "Mend Pet's tooltip stays after the mouse", MEND)
 
 # ------------------------------------------------ the list, the cures and the key
 ROWS = "the name under the cursor keeps its line as the list grows and shrinks, over the prompt or under it"

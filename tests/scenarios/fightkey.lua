@@ -867,6 +867,16 @@ end, { picks = { plain = "shield" }, key = false, edit = function()
 		M = "MULTIACTIONBAR4BUTTON6", L = "ACTIONBUTTON9" }
 end })
 
+each("fightkey: a disarmed fight key leaves the pending press alone", function(ns, scenario)
+	local button = ns.FightKey:Button()
+	if not button then fail(scenario, "no fight button") return end
+	ns.FightKey:Suspend()
+	ns.ExpirePendingClick = function() ns.pendingClick = nil end
+	ns.pendingClick = {}
+	button:GetScript("PreClick")(button, "LeftButton")
+	if not ns.pendingClick then fail(scenario, "the disabled key took the pending press") end
+end, { picks = { plain = "shield" } })
+
 each("fightkey: bar key: finding the macro after the pull takes its picks with it", function(ns, scenario)
 	if not onSlot(ns, scenario, 3) then return end
 	Mock.actionPage = 2
