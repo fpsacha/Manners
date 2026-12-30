@@ -245,9 +245,6 @@ end
 
 -- The words for a state: "lit" and "game" (or the slot's own state).
 function Card.Reason(slot, state)
-	if slot.row.partyUnit then
-		return ns.UnitFullName(slot.row.partyUnit) or L["Party member %d"]:format(slot.row.partyIndex)
-	end
 	local words = Words(slot)
 	if (state or slot.state) == "game" then return words.game end
 	return words.lit

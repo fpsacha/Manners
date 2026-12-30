@@ -13,7 +13,7 @@ local GLOBALS = { "IsFalling", "IsFlying", "UnitOnTaxi", "UnitExists", "UnitCanA
 	"UnitPowerPercent", "UnitCastingInfo", "UnitChannelInfo", "UnitIsPlayer", "UnitGUID", "UnitName", "C_CurveUtil",
 	"C_Spell", "C_UnitAuras", "C_Secrets", "C_Item", "C_Container", "C_LossOfControl", "HasFullControl", "Enum",
 	"GetItemCount", "GetNumGroupMembers", "IsInRaid", "IsInGroup", "GetRaidRosterInfo", "UnitIsConnected", "GetSpellCooldown",
-	"GetItemCooldown", "GameTooltip" }
+	"GetItemCooldown", "GameTooltip", "IsSpellInRange" }
 
 -- What a curve of the client's answers at x: straight lines between its points.
 local function CurveAt(curve, x)
@@ -408,6 +408,40 @@ end
 ---------------------------------------------------------------------------
 -- the target, its casts and its buffs
 ---------------------------------------------------------------------------
+
+do
+	local scenario = "gaps41-combat: the target card checks legacy range and waits for a slow cast"
+	run(scenario, { flavour = "vanilla", class = "PRIEST", known = { 2061 } }, function(ns, w)
+		local key = "combat-target_heal-flash-heal"
+		w.target, w.units.target = "friend", { hp = 10 }
+		w.units.party1 = { hp = 5 }
+		w.on(key)
+		local slot = w.slot(key)
+		if not slot then return end
+		rawset(_G, "IsSpellInRange", function(name, unit)
+			if name == slot.name and unit == "target" then return 0 end
+			return 1
+		end)
+		w.range = nil
+		w.pull()
+		w.is(key, "dark", "legacy range reports zero")
+		w.range = true
+		w.event("UNIT_HEALTH", "target")
+		w.is(key, "lit", "modern range takes precedence")
+		local before = ns.CastMs
+		ns.CastMs = function(id) return id == 2061 and 2000 or 0 end
+		w.press(slot)
+		ns.CastMs = before
+		w.look(2)
+		w.cast(2061)
+		w.look(1.5)
+		if slot.tally.out ~= 1 or slot.tally.silent ~= 0 then fail(scenario, "a slow cast was counted as a miss") end
+		w.units.target.hp = 100
+		w.event("UNIT_HEALTH", "target")
+		w.is(key, "dark", "only a non-target party member is injured")
+		w.release()
+	end)
+end
 
 do
 	local scenario = "gaps41-combat: Counterspell follows the enemy's cast, its flag, its range and your mana"

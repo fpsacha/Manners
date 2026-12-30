@@ -10,10 +10,12 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 *28 December 2026. Latest release: v1.17.3 (28 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
-- **Issues 157, 159, 162 and 163, unreleased.** Party heal is off by default. Pick a learned heal
-  under Fight, When an action is needed. Occupied slots at the pull have fixed party buttons outside
-  raids. Tagged lines keep their priority even with preset wording. Fixed missed returns after death,
-  stale offers and missed thanks to unseen casters. The exact setups for 157 and 159 still need player
+- **Scope, issue 163.** Keep Manners focused on buffs and thanks. The owner wants no expansion
+  into party healing. The unreleased party cards and settings were withdrawn. Keep existing target
+  actions. A request to fix bugs does not approve new features.
+- **Issues 157, 159 and 162, unreleased.** Tagged lines keep their priority even with preset
+  wording. Fixed missed returns after death, stale offers and missed thanks to unseen casters.
+  The exact setups for 157 and 159 still need player
   confirmation. No public replies or issue closures. The release hold stays in place.
 - **Requests and filters, unreleased.** Checked chat namesakes, repeated requests, battleground
   transitions and delayed thanks. Remembered players follow changes to filters. A missing map

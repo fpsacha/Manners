@@ -94,9 +94,6 @@ local function Refresh()
 		CarryMoved(moments)
 		if moments.alert ~= "none" and moments.alert ~= "strong" then moments.alert = "pulse" end
 		if type(moments.alertSound) ~= "boolean" then moments.alertSound = false end
-		if type(moments.partyHeal) ~= "string" then moments.partyHeal = "off" end
-		local line = tonumber(moments.partyHealth)
-		moments.partyHealth = line and line >= 5 and line <= 90 and line or 50
 		if type(moments.moveGrid) ~= "boolean" then moments.moveGrid = true end
 		if type(moments.moveSnap) ~= "boolean" then moments.moveSnap = true end
 		for _, key in ipairs(ns.MOMENT_KEYS) do

@@ -316,22 +316,17 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 		return out
 	end
-	local function PartyChoice()
-		return ns.Moments.PartySpell(ns.db.profile.moments.partyHeal)
-	end
 	local function CountOn()
 		local learned, on = Learned(), 0
 		local switches = ns.db.profile.moments
 		for _, row in ipairs(learned) do
 			if switches[row.key] == true then on = on + 1 end
 		end
-		if PartyChoice() then return on + 1, #learned + 1 end
 		return on, #learned
 	end
 	-- How many are on ahead of being learned.
 	local function Waiting()
 		local waiting = 0
-		if ns.db.profile.moments.partyHeal ~= "off" and not PartyChoice() then waiting = waiting + 1 end
 		for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do
 			if ns.db.profile.moments[row.key] == true and ns.Moments.Later(row.key) then waiting = waiting + 1 end
 		end
@@ -440,9 +435,8 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		type = "execute", name = L["Turn all off"], order = 32.4999,
 		desc = L["Turn off every action. No card then lights up in a fight."],
 		disabled = function() return InCombatLockdown() or (CountOn()) + Waiting() == 0 end,
-		hidden = function() return Off() or ns.db.profile.moments.partyHeal == "off" and #Learned() < 2 and Waiting() < 2 end,
+		hidden = function() return Off() or #Learned() < 2 and Waiting() < 2 end,
 		func = function()
-			ns.db.profile.moments.partyHeal = "off"
 			for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do
 				if ns.db.profile.moments[row.key] == true then ns.db.profile.moments[row.key] = false end
 			end
@@ -494,40 +488,6 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		desc = CureFightDesc,
 		hidden = NoCureHere,
 		func = function() ns.WindowUI.Choose({ path = "appearance.cureFight" }) end,
-	}
-	args.partyHeal = {
-		type = "select", name = L["Party heal"], order = 32.5008, width = "full",
-		desc = L["Pick a heal for your party outside raids. Each member has a fixed card in combat. Click it to heal them without changing targets."],
-		hidden = function()
-			if Off() then return true end
-			for _, row in ipairs(Learned()) do
-				if ns.Moments.PartySpell(row.key) then return false end
-			end
-			return true
-		end,
-		disabled = InCombatLockdown,
-		values = function()
-			local values = { off = L["Off"] }
-			for _, row in ipairs(Learned()) do
-				local spell = ns.Moments.PartySpell(row.key)
-				if spell then values[row.key] = spell.name end
-			end
-			return values
-		end,
-		get = function() return PartyChoice() and ns.db.profile.moments.partyHeal or "off" end,
-		set = function(_, key)
-			if InCombatLockdown() or not (key == "off" or ns.Moments.PartySpell(key)) then return end
-			ns.db.profile.moments.partyHeal = key
-			ns.Guard("party heal", ns.Moments.Refresh, ns.Moments)
-		end,
-	}
-	args.partyHealth = {
-		type = "range", name = L["Party health below"], order = 32.5009, width = "full",
-		desc = L["A party member's heal card lights up below this much health."],
-		min = 5, max = 90, step = 5,
-		hidden = function() return Off() or not PartyChoice() end,
-		get = function() return ns.db.profile.moments.partyHealth end,
-		set = function(_, value) ns.db.profile.moments.partyHealth = value end,
 	}
 	args.combatActionHealth = {
 		type = "range", name = L["Lights up when health is below"], order = 32.501,
@@ -895,8 +855,6 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			wipe(section.items)
 			section.items[1] = "appearance.combatActionHealth"
 			section.items[2] = "appearance.combatActionHealthEach"
-			section.items[3] = "appearance.partyHeal"
-			section.items[4] = "appearance.partyHealth"
 			-- Two to a row: a healer has a dozen.
 			for _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, columns = 2 } end
 			section.items[#section.items + 1] = "appearance.combatActionResource"
@@ -939,8 +897,7 @@ do
 	actions[#actions + 1] = "combat.thresholds"
 	sections[#sections + 1] = { key = "combat.thresholds", title = L["When an action is needed"],
 		icon = SECTION_ICONS["combat.thresholds"], items = {
-		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.partyHeal",
-		"appearance.partyHealth", "appearance.combatActionResource",
+		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
 	} }
 	-- What the class can still learn: switched on ahead, or only to see what is coming.
 	actions[#actions + 1] = "combat.later"
@@ -1014,7 +971,6 @@ do
 		if layout.simple and type(layout.simple.items) == "table" then
 			for _, path in ipairs({ "appearance.combatActionStatus", "appearance.combatActionMove",
 				"appearance.combatActionAllOn", "appearance.combatActionAllOff", "appearance.combatActionHealth",
-				"appearance.partyHeal", "appearance.partyHealth",
 				"appearance.combatActionKeyNote", "appearance.combatActionKeyOpen",
 				"appearance.combatActionCureNote", "appearance.combatActionCureOpen" }) do
 				layout.simple.items[path] = true
@@ -1036,7 +992,6 @@ do
 		if type(layout.units) == "table" then
 			layout.units["appearance.combatActionSize"] = { kind = "percent" }
 			layout.units["appearance.combatActionHealth"] = { kind = "percent" }
-			layout.units["appearance.partyHealth"] = { kind = "percent" }
 			layout.units["appearance.combatActionResource"] = { kind = "percent" }
 			layout.units["appearance.combatActionPerLine"] = { kind = "count", zero = L["As many as fit"] }
 		end
@@ -1051,7 +1006,6 @@ do
 	if type(reset) == "table" then
 		local list = {
 			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.cardSize", "moments.look", "moments.neonText",
-			"moments.partyHeal", "moments.partyHealth",
 			"moments.wordsSide", "moments.glow", "moments.gap", "moments.sizes",
 			"moments.alert", "moments.alertSound", "moments.clickThrough", "moments.layout", "moments.grow", "moments.perLine",
 			"moments.moveGrid", "moments.moveSnap",

@@ -1119,9 +1119,6 @@ do
 	-- prompt was unlocked would unlock everybody's, and an unlocked prompt never
 	-- casts. Where the prompt sits is about the screen.
 	local SHARE_SKIP_NAMES = {
-		-- Only the player picks a spell for the four party buttons.
-		["moments.partyHeal"] = true,
-		["moments.partyHealth"] = true,
 		-- A companion can already be set to act by itself. A paste must
 		-- never turn that back on or give either pet permission to speak.
 		["beast.companion"] = true,

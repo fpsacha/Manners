@@ -364,7 +364,7 @@ mutate("Modules/Combat/MomentsSense.lua",
        expect=BLINK, script=S)
 
 mutate("Modules/Combat/Moments.lua",
-       "\tif state ~= \"dark\" and slot.armedMacro == nil and not slot.armedSpell then\n",
+       "\tif state ~= \"dark\" and slot.armedMacro == nil then\n",
        "\tif false then\n",
        "combat actions: a card with no macro lights and its click does nothing",
        expect=N + "a card with no macro on it never lights", script=S)

@@ -53,6 +53,15 @@ fault(SENSE, "\tif guess then return \"yes\", nil, false end\n", "", "an enemy's
 fault(MOMENTS, "\twipe(Sense.lastHit)\n", "", "the last fight's fire lights a ward in the next", WARD)
 
 # ------------------------------------------------ the target
+TARGET = "the target card checks legacy range and waits for a slow cast"
+fault(SENSE, '_G.IsSpellInRange(slot.name, "target")', '_G.IsSpellInRange(slot.id, "target")',
+      "legacy target range takes an id", TARGET)
+fault(SENSE, "if range == nil and slot.name and", "if slot.name and",
+      "legacy target range replaces a known answer", TARGET)
+fault(MOMENTS, "now + PRESS_WINDOW + castTime", "now + PRESS_WINDOW",
+      "the target card forgets a slow cast", TARGET)
+fault(MOMENTS, "timer.After(SILENT_SECONDS + castTime,", "timer.After(SILENT_SECONDS,",
+      "the target card reports silence mid cast", TARGET)
 CS = "Counterspell follows the enemy's cast, its flag, its range and your mana"
 fault(SENSE, "\tif range == false or range == 0 then return \"no\", \"out of range\" end\n", "",
       "a card lights out of range", CS)

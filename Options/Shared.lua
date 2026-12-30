@@ -151,7 +151,6 @@ end
 function Page.CardsOn()
 	local on, m, usual = 0, ns.db.profile.moments, ns.defaults.profile.moments or {}
 	if type(m) ~= "table" or not ns.Moments then return 0 end
-	if ns.Moments.PartySpell(m.partyHeal) then on = on + 1 end
 	for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
 		if m[row.key] == true and usual[row.key] ~= true and (ns.Moments.Has(row.key) or ns.Moments.Later(row.key)) then on = on + 1 end
 	end

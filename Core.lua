@@ -1198,7 +1198,6 @@ local defaults = {
 		-- Manners: Combat's one detected-action prompt. Every action is off until
 		-- the player enables its own switch.
 		moments = { health = 20, mana = 20, cardSize = 150, look = "same", alert = "pulse", alertSound = false, neonText = false,
-			partyHeal = "off", partyHealth = 50,
 			-- An icon look's words: which side of the icon; a lit card's glow; the space between cards.
 			wordsSide = "right", glow = "own", gap = 6,
 			-- On: the cards take no click in a fight, so a dark one never stands
