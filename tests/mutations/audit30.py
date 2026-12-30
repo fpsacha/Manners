@@ -28,8 +28,8 @@ mutate("Modules.lua",
        "audit30: a loaded module stays pending",
        expect="a module enabled and loaded is not left pending", script=S)
 mutate("Requests.lua",
-       "\t\tif Qualified(request.name) and Qualified(name) then return SameName(request.name, name) end\n",
-       "\t\tif false and Qualified(request.name) and Qualified(name) then return SameName(request.name, name) end\n",
+       "\t\tif not ns.caps.unitNameIsSurname or Qualified(request.name) and Qualified(name) then\n",
+       "\t\tif false then\n",
        "audit30: qualified request names collapse to a first name",
        expect="serving a qualified request leaves another unpaired realm standing", script=S)
 mutate("Favours.lua",

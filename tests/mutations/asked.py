@@ -196,8 +196,8 @@ mutate("Requests.lua",
 
 # A newer request rejected in combat left the previous standing intent alive.
 mutate("Requests.lua",
-       "\t\t\tif Made(requests[i], guid, sender, short, nil) then table.remove(requests, i) end\n",
-       "\t\t\tif not InCombatLockdown() and Made(requests[i], guid, sender, short, nil) then table.remove(requests, i) end\n",
+       "\t\t\tif Made(previous, guid, sender, short, nil, true) then\n",
+       "\t\t\tif not InCombatLockdown() and Made(previous, guid, sender, short, nil, true) then\n",
        "rejected combat requests do not supersede older intent",
        expect="a rejected combat request supersedes the older intent",
        script="runscenarios.py")
@@ -268,8 +268,8 @@ mutate("Prompt/Paint.lua",
 
 # Every message from one person kept, not the last.
 mutate("Requests.lua",
-       "\t\t\tif Made(requests[i], guid, sender, short, nil) then table.remove(requests, i) end\n",
-       "",
+       "\t\t\tlocal previous = table.remove(requests, match)\n",
+       "\t\t\tlocal previous = requests[match]\n",
        "asking again adds a request",
        expect="requests are one per person, thirty at most",
        script="runscenarios.py")

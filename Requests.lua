@@ -553,15 +553,22 @@ do
 	-- or nil: the rules at the top of this section, in order. `channel` decides
 	-- whether the looser words count at all, and `guid` is the speaker's.
 	local function Asks(text, channel, guid)
+		-- A linked item with a buff's name is still an item inside a polite line.
+		local item = text:find("|Hitem:", 1, true) ~= nil
 		-- Another Manners asking. A line that names whom it asks is for them
 		-- alone: aloud, that is you only where the name or the class is yours,
 		-- or where nothing but a hello stands in the name's place.
 		local wanted, whom = ns.AskLineBuff(text)
-		local asked = wanted and Called(wanted)
+		local asked = not item and wanted and Called(wanted)
 		if asked then
 			local called, at = Words(channel ~= "WHISPER" and whom or ""), 1
 			while called[at] and Among(ASK.greeting, called[at]) do at = at + 1 end
 			local name = called[at]
+			-- A full address is for one character. A first name alone, a
+			-- class and a whisper still have their usual meanings below.
+			if ns.caps.unitNameIsSurname and called[at + 1] then
+				return SameName(table.concat(called, " ", at), ns.UnitFullName("player")) and asked or nil
+			end
 			if name == nil or SameName(name, plain(UnitName("player")))
 				or ASK.classes[name] == ns.PlayerClass() or YourClass(name) then
 				return asked
@@ -664,8 +671,6 @@ do
 			if Mark(words, phrase, covered) then pleased = true end
 		end
 		local strict, loose, everyday = {}, nil, false
-		-- A linked item with a buff's name on it is a potion, a book or a ring.
-		local item = text:find("|Hitem:", 1, true) ~= nil
 		for _, buff in ipairs(ns.GetClassBuffs(ns.PlayerClass()) or {}) do
 			if ns.IsBuffKnown(buff) and not item then
 				local strength, at = Names(words, lowered, buff, covered, strict)
@@ -766,6 +771,13 @@ do
 		local first = plain(UnitName("player"))
 		if type(first) ~= "string" then return nil end
 		local short = ShortName(sender)
+		-- FiledSender has removed our own realm where it could. When the
+		-- realm is unknown, keep treating a possible echo as our own.
+		if short == first and short ~= sender and not ns.caps.unitNameIsSurname then
+			local realm = _G.GetNormalizedRealmName
+			realm = type(realm) == "function" and plain(realm()) or nil
+			if type(realm) == "string" and realm ~= "" then return sender == ns.UnitFullName("player") end
+		end
 		return short == first or short == ns.UnitFullName("player")
 	end
 
@@ -779,16 +791,17 @@ do
 		end
 	end
 
-	-- An explicit realm or surname is part of a request's identity. A bare
-	-- sender may still match its first word, but two qualified names with the
-	-- same first word never match each other.
+	-- After removing the home realm, a bare name on a realm client is
+	-- local. Only clients with surnames can address someone by first name.
 	local function Qualified(name)
 		return type(name) == "string"
 			and (name:find("%-", 1, false) or (ns.caps.unitNameIsSurname and name:find("%s")))
 	end
 	local function RequestName(request, name, short, first)
 		if request.full then return SameName(request.full, name) end
-		if Qualified(request.name) and Qualified(name) then return SameName(request.name, name) end
+		if not ns.caps.unitNameIsSurname or Qualified(request.name) and Qualified(name) then
+			return SameName(request.name, name)
+		end
 		if Qualified(request.name) and not Qualified(name) then
 			return SameName(FirstName(request.name), short)
 		end
@@ -797,8 +810,11 @@ do
 	end
 	-- Whether a request was made by the person behind this unit: the GUID
 	-- where both sides have one, else the qualified name or its first word.
-	local function Made(request, guid, name, short, first)
+	local function Made(request, guid, name, short, first, chat)
 		if request.guid and guid then return request.guid == guid end
+		-- A second message may still carry the original short sender after
+		-- a unit filled in the surname. Never use this shortcut for a unit.
+		if chat and SameName(request.name, name) then return true end
 		return RequestName(request, name, short, first)
 	end
 	ns.RequestMadeBy = Made
@@ -817,6 +833,7 @@ do
 			return
 		end
 		if type(guid) ~= "string" or guid == "" then guid = nil end
+		if sender:find("-", 1, true) then sender = ns.FiledSender(sender) end
 		if Mine(sender, guid) ~= false then
 			ns.askScan.own = ns.askScan.own + 1
 			return
@@ -828,8 +845,22 @@ do
 		Sweep(now)
 		-- A recognized newer message replaces the person's pending intent,
 		-- including when the combat policy below accepts none of it.
+		local match, full
 		for i = #requests, 1, -1 do
-			if Made(requests[i], guid, sender, short, nil) then table.remove(requests, i) end
+			local previous = requests[i]
+			if Made(previous, guid, sender, short, nil, true) then
+				-- Two namesakes can both have asked with a GUID. A new
+				-- message without one must not replace either by guesswork.
+				if match then return end
+				match = i
+			end
+		end
+		if match then
+			local previous = table.remove(requests, match)
+			if ns.caps.unitNameIsSurname and not Qualified(sender) then
+				full = previous.full
+				guid = guid or previous.guid
+			end
 		end
 		-- A buff in a fight is held only from a whisper. A service can instead
 		-- choose to hold the request or let the fighting message go.
@@ -852,7 +883,7 @@ do
 		-- One standing request per person: asking again starts the minute again
 		-- and asks for what the accepted message asks for.
 		requests[#requests + 1] = {
-			name = sender, short = short, guid = guid, keys = keys, at = now,
+			name = sender, short = short, guid = guid, full = full, keys = keys, at = now,
 			expires = now + ASK_SECONDS, channel = channel,
 			fight = fighting,
 		}
