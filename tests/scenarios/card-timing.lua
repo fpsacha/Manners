@@ -9,7 +9,7 @@ local fail, load, drive = H.fail, H.load, H.drive
 
 local GLOBALS = { "UnitExists", "UnitCanAttack", "UnitIsDeadOrGhost", "UnitCastingInfo", "UnitChannelInfo", "UnitIsPlayer",
 	"UnitPower", "UnitPowerMax", "UnitPowerType", "UnitHealth", "UnitHealthMax", "UnitHealthPercent", "C_Spell", "C_CurveUtil",
-	"Enum", "PlaySound", "C_LossOfControl", "HasFullControl" }
+	"Enum", "PlaySound", "C_LossOfControl", "HasFullControl", "C_Item", "GetItemCount", "IsFalling", "C_UnitAuras" }
 
 -- A character with the cards of `o.on` switched on and an enemy as target; the world is
 -- `w`: hp, mp, casting, flag, name, id, lock.
@@ -70,7 +70,7 @@ local function run(scenario, o, body)
 			ns.Sense.Probe(slot.inner)
 		end
 		local ring = ns.MomentCard.Ring
-		ns.MomentCard.Ring = function(slot) slot.rings = slot.rings + 1 return ring(slot) end
+		ns.MomentCard.Ring = function(slot) slot.rings = (slot.rings or 0) + 1 return ring(slot) end
 		w.look = function(seconds) Mock.runTimers(seconds or 0.3) end
 		w.event = function(...) return Mock.deliver(ns.Moments:Frame(), ...) end
 		w.cast = function() w.casting = true w.event("UNIT_SPELLCAST_START", "target") end
@@ -194,6 +194,56 @@ do
 		if ns.Sense.lockProven ~= false then fail(scenario, "Counterspell's lock proved Blink's") end
 		if ns.Sense.locAt ~= nil then fail(scenario, "a loss of control is held for a Blink that is off") end
 	end)
+end
+
+do
+	-- A row with no cooldown to ask for was never asked about the lock.
+	local scenario = "card-timing: your own buff, the Pack warning, Slow Fall and the mana gem are shut out by a stun too"
+	local GEM, PACK = 5514, 13159
+	for _, case in ipairs({
+		{ key = "own_innerfire", class = "PRIEST", known = { 588 } },
+		{ key = "packwarn", class = "HUNTER", known = { PACK, 13165 }, worn = PACK },
+		{ key = "slowfall", class = "MAGE", known = { 130 }, falls = true },
+		{ key = "managem", class = "MAGE", known = { 759 }, mp = 10 },
+	}) do
+		run(scenario, { flavour = "vanilla", class = case.class, known = case.known, on = {} }, function(ns, w)
+			rawset(_G, "C_UnitAuras", { GetAuraDataByIndex = function() return nil end, GetUnitAuraBySpellID = function(_, id)
+				if id == case.worn then return { spellId = id, auraInstanceID = 3, sourceUnit = "player", isFromPlayerOrPlayerPet = true } end
+			end })
+			rawset(_G, "C_Item", setmetatable({ GetItemCount = function(id) return id == GEM and 1 or 0 end,
+				GetItemSpell = function(id) return "Gem", id == GEM and 5405 or nil end }, { __index = _G.C_Item }))
+			rawset(_G, "GetItemCount", _G.C_Item.GetItemCount)
+			rawset(_G, "IsFalling", function() return case.falls == true end)
+			local locked = {}
+			local lock = _G.C_Spell.GetSpellLossOfControlCooldownInfo
+			_G.C_Spell.GetSpellLossOfControlCooldownInfo = function(id) locked[id] = true return lock(id) end
+			w.mp = case.mp or 100
+			ns.db.profile.moments[case.key] = true
+			ns.Moments:Refresh()
+			local entry = ns.caps.moments and ns.caps.moments.byKey[case.key]
+			local slot = entry and ns.Moments:Slot(entry.row.slot)
+			if not slot then fail(scenario, "SKIPPED -- no card for " .. case.key) return end
+			w.pull()
+			w.look(2)
+			-- The watch of a fall asks by its own clock.
+			for _ = 1, case.falls and 7 or 0 do
+				Mock.advance(0.2)
+				ns.Moments:Watch().scripts.OnUpdate(ns.Moments:Watch(), 0.2)
+			end
+			if slot.state ~= "lit" then fail(scenario, "SKIPPED -- " .. case.key .. " is " .. slot.state .. ": " .. tostring(slot.why)) return end
+			w.lock = true
+			if not w.event("LOSS_OF_CONTROL_ADDED", "player") then fail(scenario, case.key .. ": the loss of control is not heard") end
+			if slot.state ~= "dark" or slot.why ~= "you cannot cast it now" then
+				fail(scenario, case.key .. " is asked for under a stun: " .. slot.state .. ", " .. tostring(slot.why))
+			end
+			w.look(1)
+			if slot.state ~= "dark" then fail(scenario, case.key .. " came back under the stun") end
+			w.lock = false
+			w.look(0.3)
+			if slot.state ~= "lit" then fail(scenario, case.key .. ", the stun over, is " .. slot.state .. ": " .. tostring(slot.why)) end
+			if case.key == "managem" and not locked[5405] then fail(scenario, "the lock was asked of another spell than the gem's") end
+		end)
+	end
 end
 
 do

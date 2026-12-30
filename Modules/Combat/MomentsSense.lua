@@ -331,9 +331,14 @@ local function LockRead(id)
 	return plain(rec.isActive)
 end
 
+-- Whether that lock is plainly on the card's spell. Asked of every one but those that end
+-- the loss of control, which Sense.stuck judges.
+local function ShutOut(slot)
+	return slot.id ~= nil and not slot.row.breaks and LockRead(slot.id) == true
+end
+
 function Sense.ready(slot, now)
-	-- Asked of every spell but those that end the loss of control, which Sense.stuck judges.
-	if slot.id and not slot.row.breaks and LockRead(slot.id) == true then return "no", "you cannot cast it now" end
+	if ShutOut(slot) then return "no", "you cannot cast it now" end
 	local cooling = Cooling(slot, slot.id, now)
 	if cooling == true then
 		-- Every action lights under the global cooldown alone: a wait of a second
@@ -349,6 +354,8 @@ function Sense.ready(slot, now)
 end
 
 function Sense.usable(slot)
+	-- A row with no cooldown of its own to ask for: your own buffs, Slow Fall.
+	if not (slot.needs and slot.needs.ready) and ShutOut(slot) then return "no", "you cannot cast it now" end
 	local spellApi = _G.C_Spell
 	local check = type(spellApi) == "table" and spellApi.IsSpellUsable or _G.IsUsableSpell
 	if type(check) ~= "function" then return "yes" end
@@ -1059,6 +1066,7 @@ end
 function Sense.packup(slot, now)
 	local own = slot.own
 	if not (own and slot.ownIds) then return "blind", "your aspect's record" end
+	if ShutOut(slot) then return "no", "you cannot cast it now" end
 	if slot.ownRoute == "plain" then
 		local ok, status = ns.safecallok(ReadOwn, slot.ownIds, own.worn, FOUND, true)
 		if not ok or status == "blind" then return "blind", "your auras" end
@@ -1342,10 +1350,18 @@ function Sense.CountItems(slot)
 	slot.count = counts
 	local api = _G.C_Item
 	local call = type(api) == "table" and type(api.GetItemCount) == "function" and api.GetItemCount or _G.GetItemCount
+	-- And the spell each one's use casts, once: what a stun shuts out.
+	local use = type(api) == "table" and type(api.GetItemSpell) == "function" and api.GetItemSpell or _G.GetItemSpell
+	local uses = slot.uses or {}
+	slot.uses = uses
 	for _, id in ipairs(slot.row.items or {}) do
 		local n
 		if type(call) == "function" then n = plain(call(id)) end
 		counts[id] = type(n) == "number" and n or 0
+		if counts[id] > 0 and uses[id] == nil and type(use) == "function" then
+			local spell = plain(select(2, use(id)))
+			uses[id] = type(spell) == "number" and spell or nil
+		end
 	end
 	return counts
 end
@@ -1382,12 +1398,13 @@ end
 -- A gem of a kind this client names is in the bags and off its cooldown.
 function Sense.itemready(slot, now)
 	local counts = slot.count
-	local anyCount, plainReady, unknown = false, false, false
+	local anyCount, plainReady, unknown, shut = false, false, false, false
 	for _, id in ipairs(slot.row.items or {}) do
 		if counts and (counts[id] or 0) > 0 then
 			anyCount = true
-			local cooling = ItemCooling(id, now)
-			if cooling == false then plainReady = true
+			local cooling, spell = ItemCooling(id, now), slot.uses and slot.uses[id]
+			if spell and LockRead(spell) == true then shut = true
+			elseif cooling == false then plainReady = true
 			elseif cooling == nil then unknown = true end
 		end
 	end
@@ -1398,7 +1415,7 @@ function Sense.itemready(slot, now)
 		if slot.readyAt and now < slot.readyAt then return "no", "the gem is cooling down" end
 		return "yes"
 	end
-	return "no", "the gem is cooling down"
+	return "no", shut and "you cannot cast it now" or "the gem is cooling down"
 end
 
 ---------------------------------------------------------------------------

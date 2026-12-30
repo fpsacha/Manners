@@ -1584,7 +1584,7 @@ local function RegisterFight()
 				auraPlayer = true
 			end
 			-- A spell shut out by a stun or a silence goes dark as it begins (Sense.ready).
-			if needs.ready or needs.stuck and type(_G.C_LossOfControl) == "table" then
+			if needs.ready or needs.usable or needs.itemready or needs.packup or needs.stuck and type(_G.C_LossOfControl) == "table" then
 				Register("LOSS_OF_CONTROL_ADDED")
 				Register("LOSS_OF_CONTROL_UPDATE")
 			end

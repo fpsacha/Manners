@@ -34,15 +34,24 @@ _t(MOMENTS, "soundRank and rank < soundRank", "soundRank", "a lesser card is hea
 
 # ------------------------------------------------ a spell shut out
 _SHUT = "card-timing: a spell a stun or a silence shuts out is not asked for until it is over"
-_t(SENSE, 'LockRead(slot.id) == true then return "no", "you cannot cast it now" end', "false then return end",
+_t(SENSE, '	if ShutOut(slot) then return "no", "you cannot cast it now" end\n	local cooling', "	local cooling",
    "a card asks for a spell you cannot cast", _SHUT)
-_t(MOMENTS, "			if needs.ready or needs.stuck and", "			if needs.stuck and", "a silence is seen only when something else is", _SHUT)
+_t(MOMENTS, "			if needs.ready or needs.usable or needs.itemready or needs.packup or needs.stuck and", "			if needs.stuck and", "a silence is seen only when something else is", _SHUT)
 _t(MOMENTS, '		JudgeAll()\n		return Schedule()\n	end\n	if event == "PLAYER_TARGET_CHANGED"',
    '		JudgeAll("stuck")\n		return Schedule()\n	end\n	if event == "PLAYER_TARGET_CHANGED"', "the card goes a moment late", _SHUT)
 _t(MOMENTS, '	["you cannot cast it now"] = true,', "	", "the card stays dark after the silence", _SHUT)
 _t(MOMENTS, '"LOSS_OF_CONTROL_ADDED" and controlOn then', '"LOSS_OF_CONTROL_ADDED" then', "a loss of control is held for nobody", _SHUT)
 _t(SENSE, "	return plain(rec.isActive)\nend\n", "	Sense.lockProven = true\n	return plain(rec.isActive)\nend\n",
    "another card's lock is read as Blink's", _SHUT)
+
+_SHUT2 = "card-timing: your own buff, the Pack warning, Slow Fall and the mana gem are shut out by a stun too"
+_t(SENSE, "	if not (slot.needs and slot.needs.ready) and ShutOut(slot)", "	if false", "a stun leaves your own buff's card lit", _SHUT2)
+_t(SENSE, '	if ShutOut(slot) then return "no", "you cannot cast it now" end\n	if slot.ownRoute', "	if slot.ownRoute",
+   "a stun leaves the Pack warning lit", _SHUT2)
+_t(SENSE, "			if spell and LockRead(spell) == true then shut = true", "			if false then shut = true", "a stun leaves the mana gem lit", _SHUT2)
+_t(SENSE, 'shut and "you cannot cast it now" or', "", "the gem's card stays dark after the stun", _SHUT2)
+_t(MOMENTS, "needs.ready or needs.usable or needs.itemready or needs.packup or", "needs.ready or",
+   "your own buff's card goes only at the next look", _SHUT2)
 
 # ------------------------------------------------ the slope at the line
 _LINE = "card-timing: a hidden bar is painted whole at its line and fades over four points"
