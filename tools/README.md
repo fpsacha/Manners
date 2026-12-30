@@ -1806,6 +1806,8 @@ client's own functions the scan calls and the memory it allocates. One
 `BUDGET` table holds a ceiling per client and situation for each of the three,
 at about measured + 25%, so a hot-path `safecall` put back, a call asked twice
 or a table built per person goes red on the client where it happens.
+It also holds one look at the fight cards, every card of a class on (`LOOKS`), to pcalls,
+client calls and KB.
 `MANNERS_PERF_REPORT=1 python tests/runscenarios.py --file perf-budget.lua`
 prints what each measures. No addon file keeps a copy of `pcall` of its own, or
 the counter could not see it; the first scenario there checks that. A count

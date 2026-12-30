@@ -682,10 +682,10 @@ function Sense.friendlowhealth(slot) return LowAt(slot, "target", "health") end
 
 function Sense.healthabove(slot)
 	local cur, max = plain(UnitHealth("player")), plain(UnitHealthMax("player"))
-	local threshold = ns.db and ns.db.profile and ns.db.profile.moments
-	threshold = threshold and tonumber(threshold.health) or 20
+	local threshold = Sense.HealthLine(slot.row)
 	if type(cur) == "number" and type(max) == "number" and max > 0 then
-		return cur / max * 100 >= threshold and "yes" or "no", "your health is too low"
+		local line = threshold - (slot.state == "lit" and HYSTERESIS or 0)
+		return cur / max * 100 >= line and "yes" or "no", "your health is too low"
 	end
 	local curve = can.health and Sense.HighCurve("health", threshold)
 	if not curve or type(_G.UnitHealthPercent) ~= "function" then return "blind", "your health" end
@@ -702,75 +702,105 @@ end
 local GROUP_UNITS = { "player", "party1", "party2", "party3", "party4" }
 for i = 1, 40 do GROUP_UNITS[#GROUP_UNITS + 1] = "raid" .. i end
 
-function Sense.partylowhealth(slot)
-	local hidden = false
-	local raid = type(IsInRaid) == "function" and plain(IsInRaid()) == true
-	local count = (type(GetNumGroupMembers) == "function" and plain(GetNumGroupMembers())) or 0
-	local wanted = raid and math.min(count, 40) or (count > 0 and math.min(count, 5) or 1)
-	local ownGroup
-	if raid and slot.row.partyOnly == true and type(_G.GetRaidRosterInfo) == "function" then
-		for i = 1, wanted do
+-- Your own subgroup in the raid, or nil.
+local function OwnGroup(count)
+	if type(_G.GetRaidRosterInfo) ~= "function" then return nil end
+	for i = 1, count do
+		if plain(_G.UnitIsUnit("raid" .. i, "player")) == true then
 			local _, _, subgroup = _G.GetRaidRosterInfo(i)
 			subgroup = plain(subgroup)
-			if plain(_G.UnitIsUnit("raid" .. i, "player")) == true then
-				ownGroup = type(subgroup) == "number" and subgroup or nil
-				break
-			end
+			return type(subgroup) == "number" and subgroup or nil
 		end
 	end
-	local seen = {}
-	for i, unit in ipairs(GROUP_UNITS) do
-		local raidIndex = i - 5
-		if raid and slot.row.partyOnly == true then
-			local _, _, subgroup = nil, nil, nil
-			if i > 5 and ownGroup and type(_G.GetRaidRosterInfo) == "function" then
-				_, _, subgroup = _G.GetRaidRosterInfo(raidIndex)
-			end
-			if i > 5 and (not ownGroup or plain(subgroup) ~= ownGroup) then unit = nil end
+end
+
+-- Somebody of your group plainly measured out of a heal's reach. Never asked of you.
+local function FarOff(unit)
+	local reach = _G.UnitInRange
+	if type(reach) ~= "function" or unit == "player" or plain(_G.UnitIsUnit(unit, "player")) == true then return false end
+	local near, checked = reach(unit)
+	return plain(near) == false and plain(checked) == true
+end
+
+-- Somebody low who is out of reach is passed over; with nobody else low the reason is
+-- one that passes by itself (Moments.lua, PENDING), so whoever walks in is seen.
+function Sense.partylowhealth(slot)
+	local count = (type(GetNumGroupMembers) == "function" and plain(GetNumGroupMembers())) or 0
+	local raid = type(IsInRaid) == "function" and plain(IsInRaid()) == true
+	local own = raid and slot.row.partyOnly == true and OwnGroup(math.min(count, 40)) or nil
+	-- The raid's tokens name you too. Your five are the party's own where the raid's list
+	-- would not say which five is yours.
+	local first, last = 0, count > 0 and math.min(count, 5) or 1
+	if raid then
+		if slot.row.partyOnly == true and not own then last = 5 else first, last = 5, math.min(count, 40) end
+	end
+	local hidden, far = false, false
+	for i = 1, last do
+		local unit, mine = GROUP_UNITS[first + i], true
+		if own then
+			local _, _, subgroup = _G.GetRaidRosterInfo(i)
+			mine = plain(subgroup) == own
 		end
-		if i > 5 and not raid then break end
-		if raid and unit == "player" then
-			-- Raid members below supply your own raid token too.
-		elseif not raid and i > wanted then
-			break
-		elseif raid and i > 5 and i - 5 > wanted then
-			break
-		end
-		if unit and plain(UnitExists(unit)) == true and plain(UnitIsDeadOrGhost(unit)) ~= true
+		if mine and plain(UnitExists(unit)) == true and plain(UnitIsDeadOrGhost(unit)) ~= true
 			and plain(UnitIsConnected(unit)) ~= false then
-			local guid = plain(UnitGUID(unit))
-			if type(guid) ~= "string" or not seen[guid] then
-				if type(guid) == "string" then seen[guid] = true end
-				local verdict, why = LowAt(slot, unit, "health")
-				if verdict == "yes" then return verdict end
-				if verdict == "game" then hidden, slot.game = true, nil end
+			local verdict = LowAt(slot, unit, "health")
+			if verdict == "yes" then
+				if not FarOff(unit) then return "yes" end
+				far = true
+			elseif verdict == "game" then
+				hidden, slot.game = true, nil
 			end
 		end
 	end
 	if hidden then return "blind", "the group's health values" end
+	if far then return "no", "whoever is low is out of reach" end
 	return "no", "nobody in your group is low on health"
 end
 
-function Sense.missingown(slot)
-	local auras = _G.C_UnitAuras
-	local read = type(auras) == "table" and auras.GetUnitAuraBySpellID or nil
-	if type(read) ~= "function" then return "blind", "your auras" end
-	for _, id in ipairs(slot.row.ranks or {}) do
-		local ok, aura = ns.safecallok(read, "player", id)
-		if not ok then return "blind", "your auras" end
-		if Secret(aura) then return "blind", "your auras" end
-		if type(aura) == "table" then return "no", "the protection is already on you" end
+local function WornWalk(unit, ids)
+	local read = _G.C_UnitAuras.GetUnitAuraBySpellID
+	for i = 1, #ids do
+		local aura = read(unit, ids[i])
+		if Secret(aura) then return nil end
+		if type(aura) == "table" then return true end
 	end
-	-- An aura the client hides is answered with nothing, not with a secret
-	-- (SecretPredicatesDocumentation.lua, RequiresNonSecretAura): right after your own cast
-	-- it is taken to be on you, or a card with no cooldown to go dark by (Mana Shield)
-	-- stayed lit and every press paid for the same shield again. For as long as it
-	-- lasts, where that is shorter (row.lasts: Shield Block's seven seconds).
-	if slot.castAt and GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then
+	return false
+end
+
+-- Whether a unit wears one of these auras: true plainly; nil where the client would not
+-- say; false where it answered with nothing, which is also how it answers of an aura it
+-- hides (SecretPredicatesDocumentation.lua, RequiresNonSecretAura). One pcall a walk, a
+-- restricted aura read.
+local function Worn(unit, ids)
+	local auras = _G.C_UnitAuras
+	if type(auras) ~= "table" or type(auras.GetUnitAuraBySpellID) ~= "function" then return nil end
+	local ok, worn = ns.safecallok(WornWalk, unit, ids or {})
+	if ok then return worn end
+	return nil
+end
+
+-- The protection is not on you already. Where the client hides it the game shows it, with
+-- a calm tile over the card (OwnTile.lua, row.tile), and only the moment the aura takes to
+-- land is waited for. With no tile, right after your own cast it is taken to be on you, or
+-- a card with no cooldown to go dark by (Mana Shield) stayed lit and every press paid for
+-- the same shield again: for as long as it lasts, where that is shorter (row.lasts: Shield
+-- Block's seven seconds).
+function Sense.missingown(slot)
+	local since = slot.castAt and GetTime() - slot.castAt
+	if slot.tiled and Sense.MaybeHidden(slot.id) then
+		if since and since < Sense.TILE_SECONDS then return "no", "you cast it a moment ago" end
+		slot.game = { "own" }
+		return "game", "whether the protection is on you"
+	end
+	local worn = Worn("player", slot.row.ranks)
+	if worn == nil then return "blind", "your auras" end
+	if worn then return "no", "the protection is already on you" end
+	if since and since < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then
 		return "no", "you cast it a moment ago"
 	end
 	return "yes"
 end
+Sense.TILE_SECONDS = 1
 Sense.HELD_SECONDS = 30
 
 ---------------------------------------------------------------------------
@@ -1085,6 +1115,10 @@ end
 -- free them (the owner's Blink lit at the pull with nothing on him, 29 November).
 -- Where the client has no loss-of-control API, the control events start the
 -- same question, ended by PLAYER_CONTROL_GAINED or ten seconds.
+-- The event may come before the game's own word on it: for a second after it, control
+-- that still reads as yours ends nothing, and one the game has not explained is read
+-- again (NOT_READ, in Moments.lua's PENDING) until the same ten seconds are over.
+local NOT_READ, LAG_SECONDS = "a loss of control not read yet", 1
 function Sense.stuck(slot, now)
 	local breakFree = ns.BreakFree
 	local read = breakFree and breakFree.ReadLoss
@@ -1104,27 +1138,26 @@ function Sense.stuck(slot, now)
 		return "no", "not a stun or a root"
 	end
 	local reported = how == "secret" and type(count) == "number" and count > 0
+	-- Control lost (PLAYER_CONTROL_LOST), or a loss of control reported by the game
+	-- that it would not name (LOSS_OF_CONTROL_ADDED, Sense.locAt): either starts the guess.
+	local lostAt = Sense.lostAt or Sense.locAt
+	local full
+	if type(_G.HasFullControl) == "function" then full = plain(_G.HasFullControl()) end
 	if not reported then
-		if how == nil and kind == nil then return "no", "you have control" end
 		-- The count itself is hidden, or the client has no such API: only a control
 		-- lost event says control is gone.
-		-- Control lost (PLAYER_CONTROL_LOST), or a loss of control reported by the game
-		-- that it would not name (LOSS_OF_CONTROL_ADDED, Sense.locAt): either starts the guess.
-		local lostAt = Sense.lostAt or Sense.locAt
 		if not lostAt then return "no", "you have control" end
-		local full
-		if type(_G.HasFullControl) == "function" then full = plain(_G.HasFullControl()) end
-		if full == true or now - lostAt > UNSURE_SECONDS then
+		if now - lostAt > (full == true and LAG_SECONDS or UNSURE_SECONDS) then
 			Sense.lostAt, Sense.locAt = nil, nil
 			return "no", "you have control"
 		end
+		if full == true then return "no", NOT_READ end
 	end
 	local flag = LockFlag(slot)
 	slot.lockFlag = flag
 	if flag == true then return "no", "the game locks it under this loss of control" end
-	local full
-	if type(_G.HasFullControl) == "function" then full = plain(_G.HasFullControl()) end
 	if flag == false and full == false then return "yes" end
+	if lostAt and now - lostAt <= UNSURE_SECONDS then return "no", NOT_READ end
 	return "blind", "a loss of control the game would not name"
 end
 
@@ -1143,12 +1176,19 @@ local LOCK_LANDS = 1
 -- switched on or not (Divine Shield forbids Blessing of Protection): { lock }, or
 -- { lock, ease } for a heal that takes seconds off it (lock.eased).
 local lockCasts = {}
+-- The other spells whose cast says something only of the one it went to: a row of yours
+-- that a friend may be given too (row.self), and a shield left on a friend (missingon).
+local heard = {}
 -- Who the game says such a cast was sent at, by cast. Wiped past 30 entries.
 local sentTo, sentCount = {}, 0
 
 function Sense.LearnLocks(rows)
 	wipe(lockCasts)
+	wipe(heard)
 	for _, row in ipairs(rows) do
+		if row.self or Sense.NeedSet(row).missingon then
+			for _, id in ipairs(row.ranks or {}) do heard[id] = true end
+		end
 		local lock = row.lockout
 		if lock then
 			for _, id in ipairs(row.ranks or {}) do lockCasts[id] = { lock = lock } end
@@ -1163,7 +1203,7 @@ end
 -- those of units neither you nor your pet are hidden: SecretPredicatesDocumentation.lua,
 -- SecretWhenUnitSpellCastRestricted).
 function Sense.LockSent(name, cast, id)
-	if id == nil or cast == nil or not lockCasts[id] then return end
+	if id == nil or cast == nil or not (lockCasts[id] or heard[id]) then return end
 	if sentCount >= 30 then sentTo, sentCount = {}, 0 end
 	sentTo[cast], sentCount = name, sentCount + 1
 end
@@ -1190,6 +1230,16 @@ local function CastWentTo(name, pressed)
 			return guid ~= nil and (guid == plain(UnitGUID("player")) or guid)
 		end
 	end
+end
+
+Sense.WentTo = function(cast, pressed) return CastWentTo(cast and sentTo[cast], pressed) end
+
+-- Whether a cast of a spell a friend may be given too landed on you: by the name it was
+-- sent with, or, where the game named nobody, by a press of the card or who is targeted.
+function Sense.CastOnYou(cast, pressed)
+	local name = cast and sentTo[cast]
+	if name == nil or name == "" then return pressed or OnYou() end
+	return name == plain(UnitName("player")) or name == ns.UnitFullName("player")
 end
 
 local function KeepLock(aura, whom, ends, now)
@@ -1264,6 +1314,18 @@ function Sense.nolockout(slot, now)
 	-- A client that hides nothing says when it is gone: you died, or it never landed.
 	if ends and now < ends and (Sense.MaybeHidden(lock.aura) or now - (at.cast or 0) < LOCK_LANDS) then
 		return "no", why
+	end
+	return "yes"
+end
+
+-- A shield or a beacon that stays (Earth Shield) is not on your friendly target already.
+-- Where the client hides their auras, for a while after your own cast on that same person.
+function Sense.missingon(slot, now)
+	if Worn("target", slot.row.ranks) then return "no", "it is on them already" end
+	local since = slot.laidOn and now - slot.laidAt
+	if since and since < Sense.HELD_SECONDS and slot.laidOn == plain(UnitGUID("target"))
+		and (Sense.MaybeHidden(slot.id) or since < LOCK_LANDS) then
+		return "no", "you cast it on them a moment ago"
 	end
 	return "yes"
 end
@@ -1377,6 +1439,8 @@ function Sense.falling(slot, now)
 	if type(_G.UnitOnTaxi) == "function" and plain(_G.UnitOnTaxi("player")) == true then return "no", "you are on a taxi" end
 	if plain(UnitIsDeadOrGhost("player")) == true then return "no", "you are dead" end
 	if slot.castAt and now - slot.castAt < (slot.row.seconds or 0) then return "no", "it is on you" end
+	-- Somebody else's, where the client says so: hidden, it reads as none.
+	if Worn("player", slot.row.ranks) then return "no", "it is on you" end
 	return "yes"
 end
 
@@ -1403,10 +1467,10 @@ function Sense.Hit(action, rawMask, now)
 	end
 end
 
--- Whether your target is casting or channelling now. Of what school, no client says
--- in a way an addon can read, so a cast only backs the guess below.
-local function TargetCasting(slot)
-	if slot.castOn == false then return false end
+-- Whether your target is an enemy casting or channelling now. Of what school, no client
+-- says in a way an addon can read, so a cast only backs the guess below.
+local function EnemyCasting(slot)
+	if slot.castOn == false or Sense.enemy() ~= "yes" then return false end
 	local rawName = UnitCastingInfo("target")
 	if type(rawName) ~= "nil" then return true end
 	rawName = UnitChannelInfo("target")
@@ -1414,11 +1478,10 @@ local function TargetCasting(slot)
 end
 
 -- Damage of the row's school hit you in the last ten seconds, and no other
--- ward school hit more recently. Or your target is casting now
--- (`guess`) and, this fight, the last ward school to hit you was this one: the guess the owner asked for while the enemy casts.
+-- ward school hit more recently, whoever is targeted. Or your target is an enemy casting now and, this fight, the last ward school to hit you was this one: the guess the owner asked for while the enemy casts.
 -- Nothing hit yet: dark. The third answer says which branch said yes: a hit
 -- within HIT_SECONDS (true), or the guess alone (false).
-local function ByHit(slot, now, guess)
+local function ByHit(slot, now)
 	local school = slot.row.school
 	local at = school and Sense.lastHit[school]
 	if not at then return "no", "nothing of that kind has hit you" end
@@ -1429,14 +1492,14 @@ local function ByHit(slot, now, guess)
 		end
 	end
 	if recent then return "yes", nil, true end
-	if guess then return "yes", nil, false end
+	if EnemyCasting(slot) then return "yes", nil, false end
 	return "no", "your target is not casting and nothing of that kind hit you lately"
 end
 
 -- A ward lights by what hit you (ByHit).
 function Sense.schoolhit(slot, now)
 	if not slot.row.school then return "no", "nothing of that kind has hit you" end
-	local verdict, why, recent = ByHit(slot, now, TargetCasting(slot))
+	local verdict, why, recent = ByHit(slot, now)
 	-- For the card's reason line: "just hit you" only for a hit within the last
 	-- HIT_SECONDS; a ward lit on the guess is lit by the target's cast.
 	slot.wardRoute = (verdict == "yes" and recent == true) and "hit" or "cast"
@@ -1705,7 +1768,8 @@ end
 -- Cold Snap brings back the partner spell: lit only while that one is plainly on
 -- cooldown, by the game's own figures or Manners' own clock for it. A partner
 -- that is ready, or whose cooldown the fight hides and no clock of ours knows,
--- keeps it dark.
+-- keeps it dark. So does one still on you (Ice Block: row.lasts seconds from your cast,
+-- or the aura itself where it is read): you are safe, and could not cast it.
 function Sense.partnercooling(slot, now)
 	local partner = slot.partner
 	if not partner then return "no", "the spell it brings back is not known" end
@@ -1713,10 +1777,18 @@ function Sense.partnercooling(slot, now)
 	-- A partner held only by the global cooldown (an Ice Block that was just cast, or
 	-- any other spell's global cooldown) is ready, or Cold Snap would light for nothing.
 	if cooling == true and OnlyGcd(partner, now) then return "no", "the spell it brings back is ready" end
-	if cooling == true then return "yes" end
 	if cooling == false then return "no", "the spell it brings back is ready" end
-	if partner.readyAt and now < partner.readyAt then return "yes" end
-	return "no", "the spell it brings back is ready, or its cooldown is hidden"
+	if cooling == nil and not (partner.readyAt and now < partner.readyAt) then
+		return "no", "the spell it brings back is ready, or its cooldown is hidden"
+	end
+	local lasts = partner.row.lasts
+	if lasts then
+		local since = partner.castAt and now - partner.castAt or lasts
+		if Worn("player", partner.row.ranks) or since < lasts and (Sense.MaybeHidden(partner.id) or since < LOCK_LANDS) then
+			return "no", "what it brings back is still on you"
+		end
+	end
+	return "yes"
 end
 
 ---------------------------------------------------------------------------
@@ -1731,6 +1803,7 @@ Sense.WORDS = {
 	lowhealth = "your health is low", lowmana = "your mana is low", stuck = "you are stunned or rooted",
 	lowpower = "your resource is low", friendlowhealth = "your friendly target is low on health", notself = "your target is somebody else", ingroup = "your target is in your group",
 	partylowhealth = "someone in your group is low on health", missingown = "the protection is not on you",
+	missingon = "it is not on them",
 	nolockout = "nothing on it that forbids the spell", itemready = "a gem in your bags, ready", falling = "you have been falling for a second",
 	partnercooling = "the spell it brings back is cooling down", stealable = "a buff you can steal",
 	removable = "a buff you can remove", impaired = "your friendly target is slowed or rooted",

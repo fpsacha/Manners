@@ -192,28 +192,32 @@ local function SameList(a, b)
 	if a.n ~= b.n then return false end
 	for i, x in ipairs(a.list) do
 		local y = b.list[i]
-		if not y or x.row ~= y.row or x.id ~= y.id or x.name ~= y.name or x.icon ~= y.icon or x.byBags ~= y.byBags then
+		if not y or x.row ~= y.row or x.id ~= y.id or x.name ~= y.name or x.icon ~= y.icon or x.byBags ~= y.byBags
+			or x.pets ~= y.pets then
 			return false
 		end
 	end
 	return true
 end
 
+-- Whether one spell book holds the spell, yours or your pet's, asked of that one alone.
+local function InBook(id, name, number)
+	local book = _G.C_SpellBook
+	if type(book) ~= "table" then return false end
+	local bank = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank[name] or number
+	return ns.safecall(book.IsSpellKnown, id, bank) == true or ns.safecall(book.IsSpellInSpellBook, id, bank, false) == true
+end
+
+-- Whether you, or your pet, can cast the spell; and whether it is the pet's.
 local function ActiveSpell(id)
 	local known = ns.SpellKnown(id) == true
-	if not known then
-		local book = _G.C_SpellBook
-		local pet = _G.Enum and _G.Enum.SpellBookSpellBank and _G.Enum.SpellBookSpellBank.Pet or 1
-		known = type(book) == "table" and
-			(ns.safecall(book.IsSpellKnown, id, pet) == true
-				or ns.safecall(book.IsSpellInSpellBook, id, pet, false) == true)
-		if not known then known = ns.safecall(_G.IsSpellKnown, id, true) == true end
-	end
-	if not known then return false end
+	local pets = not InBook(id, "Player", 0) and InBook(id, "Pet", 1)
+	if not (known or pets) then pets = ns.safecall(_G.IsSpellKnown, id, true) == true end
+	if not (known or pets) then return false end
 	local passive = _G.C_Spell and _G.C_Spell.IsSpellPassive
 	if type(passive) ~= "function" then passive = _G.IsPassiveSpell end
 	if type(passive) == "function" and ns.safecall(passive, id) == true then return false end
-	return true
+	return true, pets
 end
 
 -- The ranks an own-buff row casts: the spell picked in My own buffs for its
@@ -290,12 +294,13 @@ function Moments.Learn()
 			local casts = row.ranks
 			if row.packWarn then casts = SwitchRanks(row) elseif row.own then casts = OwnCastRanks(row) end
 			for _, rank in ipairs(casts) do
-				if ActiveSpell(rank) then
+				local known, pets = ActiveSpell(rank)
+				if known then
 					local name = ns.SpellNameFor(rank)
 					if type(name) == "string" and name ~= "" then
 						local icon = ns.safecall(C_Spell and C_Spell.GetSpellTexture, rank)
 							or ns.safecall(_G.GetSpellTexture, rank) or FALLBACK_ICON
-						local entry = { row = row, id = rank, name = name, icon = icon }
+						local entry = { row = row, id = rank, name = name, icon = icon, pets = pets }
 						-- An own-buff row may share a spell with a generated row: its own button.
 						if out.byName[name] and not row.own and not row.watch then break end
 						out.list[#out.list + 1] = entry
@@ -634,7 +639,9 @@ end
 local PENDING = { ["cooling down"] = true, ["out of range"] = true, ["not enough mana"] = true,
 	["the game says it cannot be cast now"] = true, ["you cast it a moment ago"] = true,
 	["you cannot cast it now"] = true, ["your interrupts did nothing to it"] = true,
-	["Forbearance"] = true, ["Weakened Soul"] = true, ["Hypothermia"] = true }
+	["Forbearance"] = true, ["Weakened Soul"] = true, ["Hypothermia"] = true,
+	["a loss of control not read yet"] = true, ["whoever is low is out of reach"] = true,
+	["you cast it on them a moment ago"] = true, ["what it brings back is still on you"] = true }
 
 local function Judge(slot, now)
 	-- The preview shows every card lit with nothing armed: a verdict would take it down.
@@ -852,7 +859,7 @@ local function OnEnter(slot, self)
 		tip:AddLine(tostring(slot.name), 1, 1, 1)
 	end
 	-- The card's own reason, in the player's language (Why is the log's English).
-	tip:AddLine(slot.tiled and slot.state == "game" and Card.CALM or Card.Reason(slot), 0.75, 0.75, 0.75, true)
+	tip:AddLine(slot.tiled and slot.row.own and slot.state == "game" and Card.CALM or Card.Reason(slot), 0.75, 0.75, 0.75, true)
 	tip:AddLine(L["Click the card to cast it."], 0.75, 0.75, 0.75, true)
 	local key = slot.row.key
 	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
@@ -986,8 +993,9 @@ local function MacroFor(slot)
 		return (row.stop and "/stopcasting\n" or "") .. table.concat(lines, "\n")
 	end
 	-- Never before a spell with a cast time of its own (a heal): a second press while
-	-- the card is still lit would cut short the very cast the first began.
-	local stop = row.stop and (slot.id == nil or ns.CastMs(slot.id) == 0) and "/stopcasting\n" or ""
+	-- the card is still lit would cut short the very cast the first began. Nor before the
+	-- pet's own spell (Spell Lock), which waits for no cast of yours.
+	local stop = row.stop and not (slot.entry and slot.entry.pets) and (slot.id == nil or ns.CastMs(slot.id) == 0) and "/stopcasting\n" or ""
 	if row.self then
 		if caps.conditionalTargeting then
 			slot.shape = "[@player]"
@@ -1315,8 +1323,8 @@ function Moments:Refresh(keepLit)
 				end
 				if entry.row.own or entry.row.watch then
 					Sense.OwnArm(slot, now)
-					ns.OwnTile.Attach(slot)
 				end
+				ns.OwnTile.Attach(slot)
 				ns.NeedBox.Attach(slot)
 				if entry.row.watch and not InCombatLockdown() then slot.watchName = ns.SpellNameFor(entry.row.watch[1]) end
 				ReadKey(slot)
@@ -1565,7 +1573,7 @@ local function RegisterFight()
 			if needs.casting or needs.interruptible then
 				for _, name in ipairs(TARGET_CAST) do Register(name, "target") end
 			end
-			if needs.casting or needs.enemy or needs.inrange or needs.stealable or needs.removable then
+			if needs.casting or needs.enemy or needs.inrange or needs.stealable or needs.removable or needs.schoolhit then
 				Register("PLAYER_TARGET_CHANGED")
 			end
 			if needs.lowmana or needs.lowpower then
@@ -1587,7 +1595,7 @@ local function RegisterFight()
 			if needs.schoolhit then
 				for _, name in ipairs(TARGET_CAST) do Register(name, "target") end
 			end
-			if needs.stealable or needs.removable or needs.impaired then auraTarget = true end
+			if needs.stealable or needs.removable or needs.impaired or needs.missingon then auraTarget = true end
 			-- A target can join, leave or reconnect without a change of target.
 			if needs.ingroup then Register("GROUP_ROSTER_UPDATE") end
 			if needs.friendly then
@@ -1802,7 +1810,9 @@ local function OwnCast(spellId, cast)
 	OwnRecast(type(id) == "number" and id or nil, now)
 	if type(id) ~= "number" then return end
 	local slot = byId[id]
-	Sense.LockCast(id, plain(cast), now, slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil)
+	cast = plain(cast)
+	local pressed = slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil
+	Sense.LockCast(id, cast, now, pressed)
 	-- A spell sharing its wait with others (`with`: the shocks) starts theirs.
 	for n = 1, MAX do
 		local other = slots[n]
@@ -1813,7 +1823,12 @@ local function OwnCast(spellId, cast)
 		local _, start, duration = Sense.Cool(id)
 		local left = (type(start) == "number" and type(duration) == "number" and duration > 1.5) and (start + duration - now) or nil
 		slot.readyAt = now + ((left and left > 1.5) and left or (slot.row.cooldown or 0))
-		slot.castAt = now
+		-- One given to a friend is not on you (Slow Fall).
+		if not slot.row.self or Sense.CastOnYou(cast, pressed) then slot.castAt = now end
+		if slot.needs and slot.needs.missingon then
+			local whom = Sense.WentTo(cast, pressed)
+			slot.laidOn, slot.laidAt = whom == true and plain(UnitGUID("player")) or whom, now
+		end
 		for n = 1, MAX do
 			local other = slots[n]
 			if other and other.armed and other ~= slot then Cross(slot, other) end
@@ -2106,7 +2121,7 @@ function ns.MomentLines()
 		if slot and slot.armed and slot.ownIds then
 			out[#out + 1] = ("moment %s: %s"):format(slot.row.key, Sense.OwnWords(slot))
 		end
-		local shown = slot and slot.armed and ns.NeedBox.Words(slot)
+		local shown = slot and slot.armed and (ns.NeedBox.Words(slot) or not slot.ownIds and ns.OwnTile.Words(slot))
 		if shown then out[#out + 1] = ("moment %s: %s"):format(slot.row.key, shown) end
 	end
 	return out

@@ -17,6 +17,13 @@
 -- Blizzard_AuraContainerUtil.lua, `forever` branch, read 30 December 2026.
 -- C_UnitAuras.GetUnitAuraInstanceIDs is refused to an addon in a fight there: not for this.
 --
+-- A DEFENCE of yours that may still be on you when it can be cast again (Mana Shield:
+-- row.tile, from the spell tables) has the same tile, hung on the card's painted part
+-- (slot.inner), so it comes and goes with it: health low with the shield up is the calm
+-- tile, with the shield broken the bare lit card. NOT SEEN IN THE GAME YET: that the tile
+-- draws under a frame whose alpha is a hidden value. Refused, the half minute after your
+-- own cast answers (Sense.missingown).
+--
 --   holder  a plain frame on the card's face, over everything Lua draws there, so it comes
 --           and goes with the card. Down while the cards are shown out of a fight
 --   box     the game's container, one slot, whose frame has the picture (Card.Art)
@@ -38,13 +45,13 @@ local DIM = 0.5
 -- Why the client would not make one, once it did not.
 local refused
 
-local function Make(slot)
-	local holder = CreateFrame("Frame", nil, slot.face)
+local function Make(slot, ranks)
+	local holder = CreateFrame("Frame", nil, slot.row.own and slot.face or slot.inner)
 	holder:SetAllPoints(slot.face)
 	holder:SetFrameLevel(slot.mark:GetFrameLevel() + 1)
 	local tile = { holder = holder }
 	local ids = {}
-	for _, id in ipairs(slot.ownIds) do ids[id] = true end
+	for _, id in ipairs(ranks) do ids[id] = true end
 	tile.box = CureNeed.MakeBox(holder, "player", "HELPFUL", { includeSpellIDs = ids }, function(frame, box)
 		frame:ClearAllPoints()
 		frame:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
@@ -66,12 +73,20 @@ end
 -- The card's tile, made the first time; none where Lua may read the buff itself, or the
 -- client will not make one.
 function OwnTile.Attach(slot)
-	if not (slot.row.own and slot.ownRoute == "watch" and caps.secretRestrictions == true) then
+	local row, ranks = slot.row, nil
+	if caps.secretRestrictions == true then
+		if row.own and slot.ownRoute == "watch" then
+			ranks = slot.ownIds
+		elseif row.tile and not select(2, ns.Sense.OwnLevels(row.ranks)) then
+			ranks = row.ranks
+		end
+	end
+	if not ranks then
 		slot.tiled = false
 		return OwnTile.Show(slot, false)
 	end
 	if not slot.tile and not refused and not InCombatLockdown() then
-		local ok, made = pcall(Make, slot)
+		local ok, made = pcall(Make, slot, ranks)
 		if ok then slot.tile = made else refused = tostring(made) end
 	end
 	slot.tiled = slot.tile ~= nil
@@ -128,6 +143,9 @@ end
 -- For /manners debug and the self-test.
 function OwnTile.Words(slot)
 	if slot.tiled then return "the game's own display covers the card while the buff is up" end
+	if slot.row.tile and refused and caps.secretRestrictions == true then
+		return "held for a while after your own cast (the game's own display was refused: " .. refused .. ")"
+	end
 	if slot.ownRoute ~= "watch" or not slot.row.own then return nil end
 	if caps.secretRestrictions ~= true then return "from the record" end
 	return "from the record (the game's own display was refused: " .. tostring(refused or "no reason given") .. ")"

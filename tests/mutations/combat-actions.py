@@ -66,8 +66,8 @@ mutate("Modules/Combat/ActionsData.lua",
        expect=N + "generated categories keep dangerous and pet-owned spells correct", script=S)
 
 mutate("Modules/Combat/MomentsSense.lua",
-       'if not ok then return "blind", "your auras" end',
-       'if not ok then aura = nil end',
+       'if worn == nil then return "blind", "your auras" end',
+       'if worn == nil then worn = false end',
        "combat actions: a refused aura read claims a protection is missing",
        expect=N + "generated friend, group, resource and own-aura signals read plain state", script=S)
 

@@ -65,6 +65,12 @@ stands now. Keep it short: what ships goes to the history file or away.
   Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform are drawn by the game where auras are hidden
   (`NeedBox.lua`). **Not proven in the game:** that its aura box draws an enemy's buffs, and whether an enrage's kind is "" or
   "Enrage" (both are asked for). Escape Artist and Blessing of Freedom still stay dark there: no filter names a slow.
+  Timing, second half (titles 7 to 13): a defence that can outlast its own cooldown (`row.tile`, generated: Mana Shield, Ice
+  Barrier) has the calm tile on `slot.inner`; Slow Fall minds whom it went to; Blink is read again until the game explains a loss
+  of control; Spell Lock from the pet's book has no `/stopcasting`; the wards need no target; a group heal skips who is out of
+  reach, `missingon` who has Earth Shield or a beacon; Life Tap has its own limit; Cold Snap waits out the block
+  (`card-needs.lua`). **Not proven in the game:** that the tile draws under a frame whose alpha is a hidden value; refused, the
+  half minute after your own cast answers.
   Mend Pet, break free, the cure and the wards joining the row is step 2, not begun.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), now the frames a row may wear.

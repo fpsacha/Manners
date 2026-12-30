@@ -110,3 +110,10 @@ mutate("Favours.lua",
        "if id == nil then return end",
        "perf-budget: the cast watch looks at every stranger's spell",
        expect="perf-budget: a stranger's cast that is no buff costs the cast watch nothing", script=S)
+
+# One protected call a rank again, for every defence of yours at every look.
+mutate("Modules/Combat/MomentsSense.lua",
+       "\tlocal ok, worn = ns.safecallok(WornWalk, unit, ids or {})\n",
+       "\tlocal ok, worn = true, false\n\tfor _, id in ipairs(ids or {}) do ok, worn = ns.safecallok(WornWalk, unit, { id }) end\n",
+       "perf-budget: a protected call for every rank of a defence",
+       expect="perf-budget: a look at every fight card stays inside its budget on every client", script=S)

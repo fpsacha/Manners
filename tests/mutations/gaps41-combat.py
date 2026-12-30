@@ -49,7 +49,7 @@ fault(SENSE, "\t\tif other ~= school and when > at and", "\t\tif other ~= school
       "a ward stays up for the kind before the last", WARD)
 fault(SENSE, "\tlocal recent = now - at <= HIT_SECONDS\n", "\tlocal recent = true\n",
       "one hit keeps a ward up for the fight", WARD)
-fault(SENSE, "\tif guess then return \"yes\", nil, false end\n", "", "an enemy's cast lights no ward after ten seconds", WARD)
+fault(SENSE, "\tif EnemyCasting(slot) then return \"yes\", nil, false end\n", "", "an enemy's cast lights no ward after ten seconds", WARD)
 fault(MOMENTS, "\twipe(Sense.lastHit)\n", "", "the last fight's fire lights a ward in the next", WARD)
 
 # ------------------------------------------------ the target
@@ -79,7 +79,7 @@ fault(SENSE, "\t\t\t\tif plain(rawFlag) == true then return \"yes\" end\n", "\t\
       "any buff of the enemy's can be stolen", STEAL)
 fault(SENSE, "EvaluateColorValueFromBoolean(rawSteal, 1, acc)", "EvaluateColorValueFromBoolean(rawSteal, 1, 0)",
       "only the last of the hidden buffs counts", STEAL)
-fault(MOMENTS, "if needs.stealable or needs.removable or needs.impaired then auraTarget = true end",
+fault(MOMENTS, "if needs.stealable or needs.removable or needs.impaired or needs.missingon then auraTarget = true end",
       "if needs.removable or needs.impaired then auraTarget = true end",
       "a buff the enemy gains is not heard for Spellsteal", STEAL)
 KINDS = "with the kinds hidden an enrage is removed on the game's word, alone but not in a group"
@@ -101,15 +101,15 @@ REFUSED = "a paint the game refuses leaves the card dark, its cover up, and is n
 fault(SENSE, "\tif refused[kind] then return false end\n\tif tried[kind] then\n", "\tif tried[kind] then\n",
       "a paint the game refused is made again and throws", REFUSED)
 TAP = "a bar you do not have is not low, and Life Tap is not asked for in danger"
-fault(SENSE, "\t\treturn cur / max * 100 >= threshold and \"yes\" or \"no\", \"your health is too low\"\n",
+fault(SENSE, "\t\treturn cur / max * 100 >= line and \"yes\" or \"no\", \"your health is too low\"\n",
       "\t\treturn \"yes\"\n", "Life Tap is asked for at five percent health", TAP)
 RAID = "in a raid Prayer of Healing is lit by your own five alone"
-fault(SENSE, "\t\t\tif i > 5 and (not ownGroup or plain(subgroup) ~= ownGroup) then unit = nil end\n", "",
+fault(SENSE, "\t\t\tmine = plain(subgroup) == own\n", "",
       "somebody low in another five lights the group heal", RAID)
-fault(SENSE, "\t\telseif raid and i > 5 and i - 5 > wanted then\n", "\t\telseif raid and i > 5 and i - 5 >= wanted then\n",
+fault(SENSE, "first, last = 5, math.min(count, 40) end", "first, last = 5, math.min(count, 40) - 1 end",
       "the last of the raid is never looked at", RAID)
-fault(SENSE, "\t\tif unit and plain(UnitExists(unit)) == true and plain(UnitIsDeadOrGhost(unit)) ~= true\n",
-      "\t\tif unit and plain(UnitExists(unit)) == true\n", "the dead light a group heal", RAID)
+fault(SENSE, "\t\tif mine and plain(UnitExists(unit)) == true and plain(UnitIsDeadOrGhost(unit)) ~= true\n",
+      "\t\tif mine and plain(UnitExists(unit)) == true\n", "the dead light a group heal", RAID)
 
 # ------------------------------------------------ Blink and Slow Fall
 BLINK = "Blink lights on a stun or a root it can be cast under, named or not"
@@ -117,7 +117,8 @@ fault(SENSE, "\tif flag == false and full == false then return \"yes\" end\n", "
       "Blink lights with you in control", BLINK)
 fault(SENSE, "\t\tif slot.lockFlag == true then return \"no\", \"the game locks it under this loss of control\" end\n", "",
       "Blink lights under a stun the game locks it in", BLINK)
-fault(SENSE, "\t\tif full == true or now - lostAt > UNSURE_SECONDS then\n", "\t\tif full == true then\n",
+fault(SENSE, "\t\tif now - lostAt > (full == true and LAG_SECONDS or UNSURE_SECONDS) then\n",
+      "\t\tif full == true and now - lostAt > LAG_SECONDS then\n",
       "one lost control lights Blink for the fight", BLINK)
 FALL = "Slow Fall is for a fall of your own, a second long, and not twice"
 fault(SENSE, "\tif not since or now - since < FALL_SECONDS then", "\tif not since then",

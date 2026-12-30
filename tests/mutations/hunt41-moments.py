@@ -21,8 +21,8 @@ mutate('Modules/Combat/Moments.lua',
 
 mutate('Modules/Combat/MomentsSense.lua',
        ('\t\t\tand plain(UnitIsConnected(unit)) ~= false then\n'
-        '\t\t\tlocal guid'),
+        '\t\t\tlocal verdict'),
        ('\t\t\tthen\n'
-        '\t\t\tlocal guid'),
+        '\t\t\tlocal verdict'),
        'hunt41-moments: somebody offline lights the group heal',
        expect='hunt41-moments: nobody offline lights a group heal', script=S)

@@ -50,7 +50,12 @@
 --              seconds a talent takes off it, `eased` the heals that take some off:
 --              { ranks, seconds, known = the talent it takes }
 --   with       { [spell id] = seconds }: the spells whose cast starts its wait too
---   lasts      seconds, for `missingown` where the aura is hidden: under HELD_SECONDS
+--   lasts      seconds the spell's aura is on you: for `missingown` where it is hidden and that
+--              is under HELD_SECONDS; for `partnercooling`, how long Ice Block runs (SpellMisc's
+--              DurationIndex in SpellDuration, 10000 on all five clients at the builds
+--              data-sources.md cites)
+--   tile       a defence that may still be on you when it can be cast again: covered by the
+--              game's calm tile while it is, where auras are hidden (OwnTile.lua)
 --   players    `ingroup` takes no pet
 --
 -- The ids are the ones each client's spell book names (data-sources.md).
@@ -92,7 +97,7 @@ local OLD = {
 	MAGE = {
 		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 30,
 			needs = { "fight", "ready", "enemy", "casting", "interruptible", "inrange", "usable" } },
-		Row { key = "iceblock", slot = 2, fast = true, ranks = { 11958 }, stop = true, guard = "twice", cooldown = 300,
+		Row { key = "iceblock", slot = 2, fast = true, ranks = { 11958 }, stop = true, guard = "twice", cooldown = 300, lasts = 10,
 			needs = { "fight", "ready", "usable", "lowhealth" } },
 		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 15,
 			breaks = { STUN = true, STUN_MECHANIC = true, ROOT = true },
@@ -108,10 +113,10 @@ local OLD = {
 			needs = { "fight", "ready", "partnercooling", "lowhealth" } },
 		Row { key = "fireward", slot = 9, ranks = { 10225, 10223, 8458, 8457, 543 }, school = 4, shares = "frostward",
 			stop = true, guard = "twice", cooldown = 30,
-			needs = { "fight", "ready", "usable", "enemy", "schoolhit" } },
+			needs = { "fight", "ready", "usable", "schoolhit" } },
 		Row { key = "frostward", slot = 10, ranks = { 28609, 10177, 8462, 8461, 6143 }, school = 16, shares = "fireward",
 			stop = true, guard = "twice", cooldown = 30,
-			needs = { "fight", "ready", "usable", "enemy", "schoolhit" } },
+			needs = { "fight", "ready", "usable", "schoolhit" } },
 	},
 }
 
@@ -119,7 +124,7 @@ local TBC = {
 	MAGE = {
 		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 24,
 			needs = { "fight", "ready", "enemy", "casting", "interruptible", "inrange", "usable" } },
-		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 300,
+		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 300, lasts = 10,
 			lockout = { aura = 41425, seconds = 30 },
 			needs = { "fight", "ready", "usable", "lowhealth", "nolockout" } },
 		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 15,
@@ -139,10 +144,10 @@ local TBC = {
 			needs = { "fight", "ready", "usable", "enemy", "inrange", "stealable" } },
 		Row { key = "fireward", slot = 9, ranks = { 27128, 10225, 10223, 8458, 8457, 543 }, school = 4, shares = "frostward",
 			stop = true, guard = "twice", cooldown = 30,
-			needs = { "fight", "ready", "usable", "enemy", "schoolhit" } },
+			needs = { "fight", "ready", "usable", "schoolhit" } },
 		Row { key = "frostward", slot = 10, ranks = { 32796, 28609, 10177, 8462, 8461, 6143 }, school = 16, shares = "fireward",
 			stop = true, guard = "twice", cooldown = 30,
-			needs = { "fight", "ready", "usable", "enemy", "schoolhit" } },
+			needs = { "fight", "ready", "usable", "schoolhit" } },
 	},
 }
 
@@ -150,7 +155,7 @@ local MISTS = {
 	MAGE = {
 		Row { key = "counterspell", slot = 1, fast = true, ranks = { 2139 }, stop = true, guard = "twice", blind = "weak", cooldown = 24,
 			needs = { "fight", "ready", "enemy", "casting", "interruptible", "inrange", "usable" } },
-		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 300,
+		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 300, lasts = 10,
 			lockout = { aura = 41425, seconds = 30 },
 			needs = { "fight", "ready", "usable", "lowhealth", "nolockout" } },
 		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 15,
@@ -182,7 +187,7 @@ local MAINLINE = {
 		Row { key = "blink", slot = 3, fast = true, ranks = { 1953 }, stop = true, cooldown = 20,
 			breaks = { STUN = true, STUN_MECHANIC = true, ROOT = true },
 			needs = { "fight", "stuck", "ready", "usable" } },
-		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 240,
+		Row { key = "iceblock", slot = 2, fast = true, ranks = { 45438 }, stop = true, guard = "twice", cooldown = 240, lasts = 10,
 			-- 12.1.7.71586: Frost Conditioning takes 10 s off Hypothermia (SpellEffect).
 			lockout = { aura = 41425, seconds = 30, shorter = { [1250315] = 10 } },
 			needs = { "fight", "ready", "usable", "lowhealth", "nolockout" } },

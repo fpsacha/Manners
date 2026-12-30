@@ -13,6 +13,7 @@
 - **Your own buffs, seen in the fight.** On WoW Forever and retail the card for Inner Fire, Touch of Weakness, your shield, your armor or Battle Shout stands dim while the buff is on and lights the moment it goes, clicked off or used up too.
 - **Enemy buffs too.** On WoW Forever and retail the cards for Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform now light in a fight.
 - **Better timing.** No interrupt card for a cast nobody can stop, and none forgotten for a whole boss after two misses. No card asks for a spell you cannot cast while stunned or silenced. Low health and low mana cards no longer blink at your limit.
+- **Only when it helps.** Mana Shield lights again as soon as it breaks. Fire Ward and Frost Ward need no target. Slow Fall on a friend no longer hides your own card. Heals skip friends out of reach, and Earth Shield those who have it. Cold Snap waits for Ice Block to end. Spell Lock no longer cancels your cast.
 - *Move on screen* has a short bar: the size, *Put back* and *Done*. Faint squares show where the row was. H brings the other tools.
 - *Frame* shows the eighteen painted frames. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
 - Pointing at a place only the game can judge shows the spell a click there casts. A card no longer flickers when you hover at its limit.

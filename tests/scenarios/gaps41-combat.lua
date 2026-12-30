@@ -315,6 +315,8 @@ do
 			w.is("coldsnap", "dark", how .. "at 10% with Ice Block ready")
 			w.cast(11958, 300)
 			w.is("iceblock", "dark", how .. "Ice Block spent")
+			-- Not while you stand in it: ten seconds, or the client's own word (card-needs.lua).
+			w.look(1)
 			w.is("coldsnap", "lit", how .. "Ice Block spent")
 			w.hp = 80
 			w.event("UNIT_HEALTH", "player")
@@ -345,6 +347,7 @@ do
 		w.look(201)
 		w.is("coldsnap", "dark", "Ice Block back")
 		w.cast(11958)
+		w.look(1)
 		w.is("coldsnap", "lit", "Ice Block cast in the fight")
 		-- The global cooldown alone is no reason to spend ten minutes.
 		w.release()
@@ -666,7 +669,7 @@ do
 		w.mp = 10
 		w.pull()
 		w.is(key, "lit", "low mana, full health")
-		for _, case in ipairs({ { 19, "dark" }, { 20, "lit" }, { 5, "dark" } }) do
+		for _, case in ipairs({ { 16, "dark" }, { 19, "dark" }, { 20, "lit" }, { 5, "dark" } }) do
 			w.hp = case[1]
 			w.event("UNIT_POWER_UPDATE", "player", "MANA")
 			w.is(key, case[2], "low mana, health at " .. case[1] .. "%")

@@ -159,8 +159,8 @@ mutate(MOMENTS,
        "third-moments: Weakened Soul is forgotten as you look at another friend",
        expect=SOUL, script=S)
 mutate(MOMENTS,
-       "\t[\"Forbearance\"] = true, [\"Weakened Soul\"] = true, [\"Hypothermia\"] = true }\n",
-       "}\n",
+       "\t[\"Forbearance\"] = true, [\"Weakened Soul\"] = true, [\"Hypothermia\"] = true,\n",
+       "",
        "third-moments: nobody looks again as Weakened Soul runs out",
        expect=SOUL, script=S)
 mutate(MOMENTS,
@@ -269,8 +269,8 @@ mutate(ACTIONS,
        expect=SHARED, script=S)
 BLOCK = N + "Shield Block is asked for again once it has run out"
 mutate(SENSE,
-       "GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS)",
-       "GetTime() - slot.castAt < Sense.HELD_SECONDS",
+       "since < (slot.row.lasts or Sense.HELD_SECONDS)",
+       "since < Sense.HELD_SECONDS",
        "third-moments: Shield Block is held for half a minute",
        expect=BLOCK, script=S)
 STRANGER = N + "a shield for the group alone is dark for a stranger"

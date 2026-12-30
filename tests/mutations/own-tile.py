@@ -19,7 +19,7 @@ def _t(file, old, new, label, expect):
 _GONE = "own-tile: on WoW Forever a buff gone in the fight lights its card, whatever took it"
 _t(SENSE, '		slot.game = { "own" }\n		return "game", "your own buff"\n', '		return "no", "your own buff"\n',
    "the card waits for the record", _GONE)
-_t(TILE, "for _, id in ipairs(slot.ownIds) do ids[id] = true end", "ids[slot.ownIds[1]] = true",
+_t(TILE, "for _, id in ipairs(ranks) do ids[id] = true end", "ids[ranks[1]] = true",
    "only the best rank covers the card", _GONE)
 _t(TILE, "{ includeSpellIDs = ids }", "{}", "any buff covers the card", _GONE)
 _ALONE = "own-tile: a card only the game knows of has no ring, no sound and no fade that would let it through"
@@ -38,7 +38,7 @@ _t(TILE, "	OwnTile.Show(slot, true)\n", "", "no tile after the cards were shown 
    "own-tile: the cards shown out of a fight have no tile on them")
 _t(SENSE, '	if shown then route = route .. "; " .. shown end\n', "", "the check-up does not say who shows the buff",
    "own-tile: where the client refuses its display the record answers, and the check-up says which")
-_t(TILE, 'slot.ownRoute == "watch" and caps.secretRestrictions == true', "true", "a tile where the buff is read plainly",
+_t(TILE, '		if row.own and slot.ownRoute == "watch" then\n', "		if row.own then\n", "a tile where the buff is read plainly",
    "own-tile: where the buff is read plainly the card shows only once it is gone")
 
 _BAR = "move-mode: Move on screen on the Fight page has its own short bar: size, Put back and Done"

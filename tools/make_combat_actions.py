@@ -85,6 +85,9 @@ RENEWED_HEALS = ("Flash Heal", "Lesser Heal", "Heal", "Greater Heal", "Penance")
 # How long the prompt itself takes a hidden aura to be on you after your own cast
 # (MomentsSense.lua, HELD_SECONDS): a shorter one is written down.
 HELD_SECONDS = 30
+# A shield or a beacon left on a friend for this long is asked for once a person: a heal
+# over time, which is worth casting again, is far shorter on every client.
+LASTING_SECONDS = 300
 
 
 def slug(text):
@@ -246,6 +249,11 @@ def category_row(key, name, ranks, category, effects, cooldown, extra):
         # Shorter than the prompt would hold it for, and ready again before that.
         if 0 < extra["lasts"] < HELD_SECONDS and row["cooldown"] < HELD_SECONDS:
             row["lasts"] = extra["lasts"]
+        # Still on you when it could be cast again, its aura the spell's own.
+        if extra["worn"] and extra["stays"] > row["cooldown"]:
+            row["tile"] = True
+    if category == "target_heal" and extra["laid"] and extra["stays"] >= LASTING_SECONDS:
+        row["needs"] += ("missingon",)
     lock = extra["lockout"]
     if lock:
         row["lockout"] = dict(lock, on="target") if category == "target_heal" else lock
@@ -302,6 +310,17 @@ def action_rows(flavour, cache, sister=None):
         """How long the spell's aura lasts, or 0."""
         return max([0] + [num(row.get("Duration")) / 1000 for own in misc.get(spell, ())
                           for row in lengths.get(num(own.get("DurationIndex")), ())])
+
+    def stays(spell):
+        """The same, one with no end lasting for ever."""
+        endless = any(num(row.get("Duration")) < 0 for own in misc.get(spell, ())
+                      for row in lengths.get(num(own.get("DurationIndex")), ()))
+        return float("inf") if endless else seconds(spell)
+
+    def leaves(spell, targets):
+        """Whether the spell's own aura is what it leaves on one of these targets."""
+        return any(num(effect.get("effect")) == 6 and effect["t0"] in targets
+                   for effect in client.effects.get(spell, ()))
 
     def shared(spell):
         """(category, seconds) of the wait a spell shares with others, or None."""
@@ -439,6 +458,9 @@ def action_rows(flavour, cache, sister=None):
             group["effects"], group["cooldown"], {
                 "taught": [effect for spell in taught for effect in client.effects.get(spell, ())],
                 "lasts": max(seconds(spell) for spell in taught),
+                "stays": max(stays(spell) for spell in taught),
+                "worn": all(leaves(spell, SELF_TARGETS) for spell in taught),
+                "laid": all(leaves(spell, FRIEND_TARGETS) for spell in taught),
                 "lockout": lockout(taught),
                 "with": {spell: wait for spell, wait in together.items() if names[spell] != group["name"]},
             }))

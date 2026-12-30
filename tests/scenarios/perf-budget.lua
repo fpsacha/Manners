@@ -704,3 +704,115 @@ do
 	local scenario = "perf-budget: a mage's scrolls cost a raid scan with group casts at most 2 pcalls"
 	ScrollsCost(scenario, "raidgc", "raidgcscrolls", BUDGET.camelot.raidgc[1] + 2, true)
 end
+
+-- ------------------------------------------------------------------ budget 8
+-- What one look at the fight cards costs: four a second while one is lit or waits on
+-- something no event tells of (Moments.lua, Flush). Every card its class can have is on at
+-- once, low on health and mana with an enemy casting, so each goes through most of its
+-- needs. LOOKS: client -> class -> pcalls, client calls, KB; a quarter over what was
+-- measured. The aura reads are the pcalls: one a walk, never one a rank.
+do
+	local scenario = "perf-budget: a look at every fight card stays inside its budget on every client"
+	local LOOKS = {
+		camelot = { MAGE = { 4, 384, 27 }, SHAMAN = { 4, 412, 29 }, PRIEST = { 8, 794, 54 } },
+		vanilla = { MAGE = { 5, 378, 31 }, SHAMAN = { 5, 433, 32 }, PRIEST = { 8, 744, 50 } },
+		tbc = { MAGE = { 9, 635, 51 }, PRIEST = { 8, 942, 62 } },
+		mists = { MAGE = { 16, 848, 67 }, WARLOCK = { 8, 545, 42 } },
+		mainline = { MAGE = { 16, 985, 69 }, SHAMAN = { 4, 628, 45 } },
+	}
+	local WORLD = { "UnitExists", "UnitCanAttack", "UnitCanAssist", "UnitIsDeadOrGhost", "UnitHealth", "UnitHealthMax",
+		"UnitPower", "UnitPowerMax", "UnitCastingInfo", "GetNumGroupMembers", "IsInRaid", "UnitInRange" }
+	local function look(client, class, friend, most)
+		local label = client .. " " .. class .. (friend and ", a friend targeted" or "")
+		Mock.reset()
+		Mock.setFlavour(client)
+		Mock.class = class
+		Mock.knownSpells = setmetatable({}, { __index = function() return true end })
+		Mock.secureActions = true
+		local saved = {}
+		for _, name in ipairs(WORLD) do saved[name] = rawget(_G, name) end
+		local ns = load(scenario)
+		if not ns then return end
+		H.drive(scenario, ns)
+		local realPcall, realXpcall = pcall, xpcall
+		local priorHook, priorMask, priorCount = debug.gethook()
+		local ok, err = pcall(function()
+			rawset(_G, "UnitExists", function(unit) return unit == "player" or unit == "target" or unit:find("^raid") ~= nil end)
+			rawset(_G, "UnitCanAttack", function() return not friend end)
+			rawset(_G, "UnitCanAssist", function() return friend == true end)
+			rawset(_G, "UnitIsDeadOrGhost", function() return false end)
+			rawset(_G, "UnitHealth", function() return 10 end)
+			rawset(_G, "UnitHealthMax", function() return 100 end)
+			rawset(_G, "UnitPower", function() return 10 end)
+			rawset(_G, "UnitPowerMax", function() return 100 end)
+			rawset(_G, "UnitCastingInfo", function() return "Bolt", "", 0, 0, 2000, false, "cast", false, 133 end)
+			rawset(_G, "GetNumGroupMembers", function() return 40 end)
+			rawset(_G, "IsInRaid", function() return true end)
+			-- Everybody low and nobody in reach: the whole raid is walked.
+			rawset(_G, "UnitInRange", function() return false, true end)
+			local named = ns.SpellNameFor
+			ns.SpellNameFor = function(id) return "Spell " .. tostring(id) end
+			ns.Guard("probe combat actions", ns.ProbeCapabilities)
+			ns.SpellNameFor = named
+			local cards = 0
+			for _, entry in ipairs(ns.Moments.Rows()) do
+				ns.db.profile.moments[entry.row.key] = true
+				cards = cards + 1
+			end
+			if cards < 5 then fail(scenario, "SKIPPED -- " .. label .. " has " .. cards .. " cards") return end
+			ns.Moments:Refresh()
+			Mock.eventSink = ns.addon
+			ns.addon:PLAYER_REGEN_DISABLED()
+			Mock.inCombat = true
+			Mock.frameEvent("PLAYER_REGEN_DISABLED")
+			Mock.runTimers(2)
+			local once = ns.Sense.Rejudge
+			local pcalls, asked = 0, 0
+			_G.pcall = function(fn, ...) pcalls = pcalls + 1 return realPcall(fn, ...) end
+			_G.xpcall = function(fn, h, ...) pcalls = pcalls + 1 return realXpcall(fn, h, ...) end
+			once()
+			_G.pcall, _G.xpcall = realPcall, realXpcall
+			local getinfo, issecret = debug.getinfo, _G.issecretvalue
+			debug.sethook(function()
+				local info = getinfo(2, "fS")
+				if not info or info.func == issecret or not fromDoubles(info.source) then return end
+				local from = getinfo(3, "S")
+				if from and fromDoubles(from.source) then return end
+				asked = asked + 1
+			end, "c")
+			once()
+			debug.sethook(priorHook, priorMask, priorCount)
+			collectgarbage("collect")
+			collectgarbage("stop")
+			local before = collectgarbage("count")
+			for _ = 1, 20 do once() end
+			local kb = (collectgarbage("count") - before) / 20
+			collectgarbage("restart")
+			if REPORT then
+				print(("perf-budget look %-8s %-8s %s cards %d pcalls %d calls %d kb %.2f"):format(client, class,
+					friend and "friend" or "enemy ", cards, pcalls, asked, kb))
+			end
+			if asked < cards then fail(scenario, label .. ": the hook saw " .. asked .. " calls: it is not counting") end
+			for i, got in ipairs({ pcalls, asked, kb }) do
+				if got > most[i] then
+					fail(scenario, ("%s, %d cards: %.1f %s a look, over the budget of %d"):format(label, cards, got,
+						({ "pcalls", "client calls", "KB" })[i], most[i]))
+				end
+			end
+			for _, e in ipairs(ns.errors or {}) do fail(scenario, "guarded: " .. tostring(e.where) .. " -> " .. tostring(e.err)) end
+		end)
+		debug.sethook(priorHook, priorMask, priorCount)
+		collectgarbage("restart")
+		_G.pcall, _G.xpcall = realPcall, realXpcall
+		Mock.inCombat = false
+		for _, name in ipairs(WORLD) do rawset(_G, name, saved[name]) end
+		Mock.reset()
+		if not ok then fail(scenario, "threw: " .. tostring(err)) end
+	end
+	for client, classes in pairs(LOOKS) do
+		for class, most in pairs(classes) do
+			look(client, class, false, most)
+			look(client, class, true, most)
+		end
+	end
+end

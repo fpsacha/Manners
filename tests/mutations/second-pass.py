@@ -104,7 +104,7 @@ mutate("Ledger.lua",
 
 # ------------------------------------------------ the first pass's own faults
 mutate("Modules/Combat/Moments.lua",
-       "\tlocal stop = row.stop and (slot.id == nil or ns.CastMs(slot.id) == 0) and \"/stopcasting\\n\" or \"\"\n",
+       "\tlocal stop = row.stop and not (slot.entry and slot.entry.pets) and (slot.id == nil or ns.CastMs(slot.id) == 0) and \"/stopcasting\\n\" or \"\"\n",
        "\tlocal stop = row.stop and \"/stopcasting\\n\" or \"\"\n",
        "second-pass: a second press of a heal's card cuts the heal",
        expect="racials: Gift of the Naaru stops a cast under way before it goes out, never its own", script=S)
@@ -322,7 +322,7 @@ mutate("Modules/Combat/BreakFree.lua",
        expect=LOSS, script=S)
 SENSE = "combat-actions:"
 mutate("Modules/Combat/MomentsSense.lua",
-       "\tif slot.castAt and GetTime() - slot.castAt < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then\n",
+       "\tif since and since < (slot.row.lasts or Sense.HELD_SECONDS) and Sense.MaybeHidden(slot.id) then\n",
        "\tif false then\n",
        "second-pass: a hidden shield just cast is asked for again",
        expect="a shield just cast is asked for again where the game hides it", script=S)

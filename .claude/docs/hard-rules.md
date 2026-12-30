@@ -197,7 +197,13 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     fades to nothing four points over it (`Sense.Curve`), steep for a card with a calm tile. A
     `peace` row (Slow Fall) works out of a fight too. A spell under a lockout
     (`Sense.locks`: Weakened Soul, Forbearance, a shared cooldown) or for the group
-    alone stays dark. The client's secure code reads no frame's alpha
+    alone stays dark. So does one its need does not hold for (`tests/scenarios/card-needs.lua`):
+    a group heal for whoever is plainly out of reach (`FarOff`), a lasting shield on a friend who
+    wears it or had it from you in the last half minute (`missingon`), Cold Snap while Ice Block
+    holds (`row.lasts`). A wait that no event ends is named in `PENDING` (Moments.lua), or
+    nobody looks again. A cast counts as on you only if it went to you (`Sense.CastOnYou`), a
+    pet's spell has no `/stopcasting` (`entry.pets`), and a ward goes by the hit, whoever is
+    targeted. The client's secure code reads no frame's alpha
     (RestrictedFrames.lua: `SetAlpha`, no getter), so a key cannot follow the lit card.
     The own-buff cards (`Modules/Combat/OwnBuffs.lua`, `category = "self_buff"`, off,
     a tile each on the Fight page) light when
@@ -212,6 +218,9 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     it), never fades (half faded it would let the lit card through), is down in a preview,
     and is never asked anything. It is the one thing seen in a fight without a need. Never
     `C_UnitAuras.GetUnitAuraInstanceIDs` for this: refused to addons there in a fight.
+    A defence that may still be on you when it is ready again (`row.tile`, written by
+    `make_combat_actions.py`: Mana Shield, Ice Barrier) has the same tile on `slot.inner`, so it
+    is painted away with the card while health is fine; `Sense.missingown` then answers "game".
     With nothing to pay for the spell the card rests (`OwnTile.Rests`, `slot.resting`): state
     dark, its own art at alpha 0, cover up, the tile left standing.
     Where the client refuses the container the record answers alone and is blind, so dark, with
