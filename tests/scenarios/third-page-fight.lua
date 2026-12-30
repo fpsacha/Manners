@@ -401,8 +401,8 @@ do
 						end
 						local read = {}
 						for _, need in ipairs(row.needs or {}) do read[need] = true end
-						local hidden = read.removable or read.stealable or read.impaired or read.selfcleanse or read.selfimpaired
-							or read.partylowhealth
+						-- A buff to strip and an ailment on you the game draws itself (need-box.lua).
+						local hidden = read.impaired or read.selfimpaired or read.partylowhealth
 						local warns = flavour == "camelot" and hidden and true or false
 						if has(text, HIDES) ~= warns then
 							fail(scenario, ("%s (%s) %s: %s"):format(row.key, flavour, warns and "never says it stays dark" or "says it stays dark", text))

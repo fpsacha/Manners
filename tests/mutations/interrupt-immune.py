@@ -22,7 +22,7 @@ mutate("Modules/Combat/MomentsSense.lua",
        "interrupt-immune: three misses needed",
        expect=TWO, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
-       "\t\tSense.immune[try.key] = nil\n",
+       "\t\tlocal _, memo = Sense.Misses(try.key, try.id, try.name, now)\n\t\tSense.immune[memo] = nil\n",
        "",
        "interrupt-immune: a landed interrupt keeps the count",
        expect=LAND, script=S)
@@ -87,3 +87,22 @@ mutate("Modules/Combat/Moments.lua",
        "if CAST_START[event] then",
        "audit December: new casts keep a past interrupt attempt",
        expect="interrupt-immune: the next cast", script="runscenarios.py")
+
+SPELL = P + "the memory is of one spell, and wears off a minute after the last miss"
+NAMELESS = P + "where the game names no spell the memory lasts twenty seconds"
+mutate("Modules/Combat/MomentsSense.lua",
+       'local memo = key .. ": " .. spell\n', "local memo = key\n",
+       "interrupt-immune: one spell missed darkens every cast of the creature",
+       expect=SPELL, script=S)
+mutate("Modules/Combat/MomentsSense.lua",
+       "local KNOWN_SECONDS, HIDDEN_SECONDS = 60, 20", "local KNOWN_SECONDS, HIDDEN_SECONDS = 600, 20",
+       "interrupt-immune: a spell missed twice is dark for the fight",
+       expect=SPELL, script=S)
+mutate("Modules/Combat/MomentsSense.lua",
+       "local KNOWN_SECONDS, HIDDEN_SECONDS = 60, 20", "local KNOWN_SECONDS, HIDDEN_SECONDS = 60, 60",
+       "interrupt-immune: a cast with no name is dark for a minute",
+       expect=NAMELESS, script=S)
+mutate("Modules/Combat/Moments.lua",
+       ' ["your interrupts did nothing to it"] = true,', "",
+       "interrupt-immune: nothing looks again as the memory wears off",
+       expect=SPELL, script=S)

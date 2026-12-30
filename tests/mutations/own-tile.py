@@ -24,7 +24,7 @@ _t(TILE, "for _, id in ipairs(slot.ownIds) do ids[id] = true end", "ids[slot.own
 _t(TILE, "{ includeSpellIDs = ids }", "{}", "any buff covers the card", _GONE)
 _ALONE = "own-tile: a card only the game knows of has no ring, no sound and no fade that would let it through"
 _t(MOMENTS, "	if slot.tiled then return Still(slot, 1) end\n", "", "the card fades in through its tile", _ALONE)
-_t(MOMENTS, '~= "dark" and not slot.tiled then left', '~= "dark" then left', "the card fades out through its tile", _ALONE)
+_t(MOMENTS, '~= "dark" and not (slot.tiled or slot.boxed) then left', '~= "dark" then left', "the card fades out through its tile", _ALONE)
 _t(TILE, "slot.mark:GetFrameLevel() + 1", "slot.mark:GetFrameLevel() - 3", "the tile lies under the card", _ALONE)
 _BIG = "own-tile: the tile is as big as all the card draws, its word and its frame with it"
 _t(TILE, "local whole = square and room or side", "local whole = side", "a frame of light shows round the tile", _BIG)

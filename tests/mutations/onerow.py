@@ -24,7 +24,7 @@ _t(ROW, "{ -(count - 1) * pitch / 2 + (k - 1) * pitch, h", "{ -w / 2 + cell / 2 
    "a short line is not centred", _LINES)
 _SIDES = ": at your left and right the row stands upright, over and under you it lies"
 _t(ROW, '	if row.place == "left" or row.place == "right" then return row.place end\n', "", "at your left it lies down", _SIDES)
-_t(CARD, '	elseif side == "left" then\n		word:SetPoint("RIGHT", slot.inner, "LEFT"', '	elseif side == "right" then\n		word:SetPoint("RIGHT", slot.inner, "LEFT"',
+_t(CARD, '	elseif side == "left" then\n		word:SetPoint("RIGHT", owner, "LEFT"', '	elseif side == "right" then\n		word:SetPoint("RIGHT", owner, "LEFT"',
    "the words of an upright row on the inner side", _SIDES)
 
 # ------------------------------------------------ the place
@@ -88,8 +88,8 @@ _t(CARD, "	slot.card = Card.Art(inner)\n", "	slot.card = Card.Art(mark)\n", "the
 _t(CARD, '	slot.word = inner:CreateFontString(nil, "OVERLAY", "GameFontHighlight")\n', '	slot.word = mark:CreateFontString(nil, "OVERLAY", "GameFontHighlight")\n',
    "the word stays while the game hides the card", _GAME)
 _TWO = _C + "two lit together have one ring, none with Animations on Calm, and one sound in a second and a half"
-_t(MOMENTS, "	if not rangAt or now - rangAt > RING_APART then\n", "	do\n", "a ring for each of two", _TWO)
-_t(MOMENTS, " and (not soundAt or now - soundAt >= SOUND_APART) then\n", " then\n", "a sound for each of two", _TWO)
+_t(MOMENTS, "	if ring and (not rangAt or now - rangAt > RING_APART) then\n", "	if ring then\n", "a ring for each of two", _TWO)
+_t(MOMENTS, " and (not soundAt or now - soundAt >= apart) then\n", " then\n", "a sound for each of two", _TWO)
 _t(CARD, "	if not (lib and lib.FullEffects and lib.FullEffects()) then return end\n", "", "a ring with Animations on Calm", _TWO)
 _PRESS = _C + "a press flashes white, also on the game's card, and the word comes back only if it is still needed"
 _t(MOMENTS, "			Card.Press(slot)\n", "", "a press shows nothing", _PRESS)

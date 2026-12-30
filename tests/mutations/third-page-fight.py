@@ -150,14 +150,14 @@ mutate("Modules/Combat/Options.lua",
        expect=OLD, script=S)
 TIPS = "third-page-fight: an action's tooltip is written for a player"
 mutate("Modules/Combat/Options.lua",
-       "\tif ns.caps.family ~= \"modern\" then return text end\n",
-       "",
+       "\tif ns.caps.family ~= \"modern\" or ns.NeedBox.Would(row) then return text end\n",
+       "\tif ns.NeedBox.Would(row) then return text end\n",
        "third-page-fight: a client that hides nothing is told a card stays dark",
        expect=TIPS, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\treturn Hides(L[\"For enemies: lights up when your enemy target has a buff this can remove.\"])\n",
-       "\t\treturn L[\"For enemies: lights up when your enemy target has a buff this can remove.\"]\n",
-       "third-page-fight: a shaman on Forever waits for a Purge that never lights",
+       "\t\treturn Hides(L[\"Lights up when your friendly target is slowed or rooted.\"], row)\n",
+       "\t\treturn L[\"Lights up when your friendly target is slowed or rooted.\"]\n",
+       "third-page-fight: a paladin on Forever waits for a Blessing of Freedom that never lights",
        expect=TIPS, script=S)
 mutate("Modules/Combat/Options.lua",
        "\t\tif reads.lowmana then return L[\"Lights up when you are low on mana.\"] end\n",

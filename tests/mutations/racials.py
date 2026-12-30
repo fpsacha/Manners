@@ -104,9 +104,8 @@ mutate("Modules/Combat/MomentsSense.lua",
        expect=STONE, script=S)
 mutate("Modules/Combat/MomentsSense.lua",
        "\tlocal ok, verdict, why = pcall(CleanseWalk, slot.row.kinds or {}, now)\n"
-       "\tif not ok then return Refused(verdict, \"your debuffs\") end\n"
-       "\treturn verdict, why\n",
-       "\treturn CleanseWalk(slot.row.kinds or {}, now)\n",
+       "\tif not ok then verdict, why = Refused(verdict, \"your debuffs\") end\n",
+       "\tlocal verdict, why = CleanseWalk(slot.row.kinds or {}, now)\n",
        "racials: a refused read of your debuffs throws",
        expect=STONE, script=S)
 mutate("Modules/Combat/MomentsSense.lua",

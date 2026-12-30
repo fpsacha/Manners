@@ -155,12 +155,13 @@ do
 			if channel then return name, "", 0, start, 3000, false, false, id end
 		end)
 		local function check(change, expected)
+			local tried = { id, name }
 			ns.Sense.InterruptTried(GetTime())
 			change()
 			Mock.runTimers(0.9)
-			local misses = ns.Sense.immune["Creature-1"] or 0
+			local misses = ns.Sense.Misses("Creature-1", tried[1], tried[2], GetTime())
 			if misses ~= expected then fail(scenario, "recorded " .. misses .. " misses, wanted " .. expected) end
-			ns.Sense.immune["Creature-1"] = nil
+			wipe(ns.Sense.immune)
 		end
 		check(function() start = 300 end, 0)
 		check(function() id = 2 end, 0)

@@ -118,9 +118,10 @@ local function ActionGroup(row)
 end
 
 -- What the client keeps from addons in a fight (WoW Forever and retail): said of
--- the actions that go by it, and on those clients alone.
-local function Hides(text)
-	if ns.caps.family ~= "modern" then return text end
+-- the actions that go by it, and on those clients alone; not of one the game draws there
+-- itself (NeedBox.lua).
+local function Hides(text, row)
+	if ns.caps.family ~= "modern" or ns.NeedBox.Would(row) then return text end
 	return text .. " " .. L["Where the game hides this from addons in a fight, as WoW Forever does, the card stays dark."]
 end
 
@@ -131,7 +132,7 @@ local function ActionDescription(row)
 		return L["Lights up when your target is casting something you can stop."]
 	end
 	if category == "enemy_dispel" or ActionGroup(row) == "enemy_dispel" then
-		return Hides(L["For enemies: lights up when your enemy target has a buff this can remove."])
+		return Hides(L["For enemies: lights up when your enemy target has a buff this can remove."], row)
 	end
 	if category == "self_warning" then
 		return L["Lights up while your own Aspect of the Pack is on in a fight. One click puts your fighting aspect on instead."]
@@ -142,10 +143,10 @@ local function ActionDescription(row)
 	end
 	-- The racials (MomentsData.lua, `says`); Gift of the Naaru is a self-heal below.
 	if row.says == "cleanse" then
-		return Hides(L["Lights up when a poison, disease or bleed is on you."])
+		return Hides(L["Lights up when a poison, disease or bleed is on you."], row)
 	end
 	if row.says == "slowed" then
-		return Hides(L["Lights up when you are slowed or rooted."])
+		return Hides(L["Lights up when you are slowed or rooted."], row)
 	end
 	if row.says == "stunned" then
 		return L["Lights up when you are stunned."]
@@ -157,10 +158,10 @@ local function ActionDescription(row)
 		return L["Lights up when your friendly target is low on health."]
 	end
 	if category == "target_freedom" then
-		return Hides(L["Lights up when your friendly target is slowed or rooted."])
+		return Hides(L["Lights up when your friendly target is slowed or rooted."], row)
 	end
 	if category == "party_heal" then
-		return Hides(L["Lights up when somebody in your group is low on health."])
+		return Hides(L["Lights up when somebody in your group is low on health."], row)
 	end
 	if category == "enemy_self_heal" or category == "self_heal" then
 		return L["Lights up when your health is low."]

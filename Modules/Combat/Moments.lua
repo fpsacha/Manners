@@ -22,6 +22,8 @@
 --            only the game can judge. A click there casts whether or not it is lit, so
 --            nothing is ever cast that was not shown.
 --   mark     on face above inner, Lua's own: the ring round a card just lit.
+--   box      an enemy's buff to strip, or an ailment on you, where the client hides them: the
+--            game draws the whole card itself while there is one (NeedBox.lua)
 --   tile     your own buff's card on a client that hides your auras: over all of it, the
 --            game's own tile while the buff is up (OwnTile.lua). Such a card is lit all
 --            fight long, the one thing that may be seen in a fight without a need.
@@ -71,6 +73,8 @@ local FADE_IN, FADE_OUT, FADE_END = 0.1, 0.2, 0.3
 local PRESS_WHITE, PRESS_WORD = 0.12, 0.6
 -- Two cards lit this close together have one ring between them, and this long one sound.
 local RING_APART, SOUND_APART = 0.3, 1.5
+-- But a more urgent card than the last that sounded, or a new cast, is heard this soon.
+local URGENT_APART = 0.4
 local FLUSH = 0.1
 local RECHECK = 0.25
 local PRESS_WINDOW = 1
@@ -106,7 +110,7 @@ for _, name in ipairs(TARGET_CAST) do ALL_EVENTS[#ALL_EVENTS + 1] = name end
 local slots, byId = {}, {}
 local header, ev, fader
 local Priority
-local rangAt, soundAt
+local rangAt, soundAt, soundRank
 -- The layer the move is drawn on, over every window (the drag frame is on TOOLTIP, over
 -- this).
 local MOVE_STRATA = "FULLSCREEN_DIALOG"
@@ -495,6 +499,12 @@ local function Vanish(slot)
 	if slot.fadeTo ~= 0 then FadeTo(slot, 0, FADE_OUT) end
 end
 
+-- Where only the game knows whether your target's cast can be stopped, the cast itself is
+-- still seen: such a card sounds, though what is on the screen is the game's to say.
+local function Heard(slot)
+	return slot.state == "lit" or slot.state == "game" and slot.needs.interruptible == true
+end
+
 local function OnLeave(slot)
 	slot.peek:Hide()
 	if slot.tipShown then
@@ -506,18 +516,25 @@ end
 -- Applies a verdict to the art and the cover only: regions and unprotected
 -- frames, allowed in a fight. To dark the cover goes first and no client call is
 -- made; to game the client's paint comes first and the state only after it
--- returned, so a throw leaves the previous, consistent state.
+-- returned, so a throw leaves the previous, consistent state. A card at rest
+-- (slot.resting) is dark with the game's calm tile left standing over nothing.
 local function Apply(slot, state)
 	local was = slot.state
 	if state == "dark" then
 		if was ~= "dark" then OnLeave(slot) end
 		slot.state = "dark"
 		slot.cover:SetShown(CoverWanted(slot))
+		ns.NeedBox.Show(slot, false)
+		if slot.resting then
+			slot.inner:SetAlpha(0)
+			return Still(slot, 1)
+		end
 		Vanish(slot)
 		return
 	end
 	if state == "lit" then
 		slot.inner:SetAlpha(1)
+		ns.NeedBox.Show(slot, false)
 		slot.state = "lit"
 		slot.peek:Hide()
 		Appear(slot)
@@ -531,6 +548,7 @@ local function Apply(slot, state)
 		slot.why = "the game refused the paint for " .. kind
 		return Apply(slot, "dark")
 	end
+	ns.NeedBox.Show(slot, kind == "box")
 	if was == "lit" then OnLeave(slot) end
 	slot.state = "game"
 	Appear(slot)
@@ -542,12 +560,13 @@ end
 -- Shows the cards that are needed, each where it sits, and raises the cover of every
 -- other: art and unprotected frames, allowed in a fight. `selected` is the most urgent
 -- card shown, for the check-up. The ring and the sound are for a card that has just gone
--- plainly lit, each once while it stays so (`rang`): one only the game may show
--- (hidden health, from the pull on) may be nothing on the screen, and the card
--- left when a more urgent one goes is no new need.
+-- plainly lit, each once while it stays so (`rang`), or once a cast: one only the game may
+-- show (hidden health, from the pull on) may be nothing on the screen, and the card
+-- left when a more urgent one goes is no new need. An interrupt the game judges sounds
+-- with no ring (Heard).
 local function Route()
 	if previewing then return end
-	local best, ring
+	local best, ring, sound
 	for n = 1, MAX do
 		local slot = slots[n]
 		if slot and slot.button then
@@ -555,28 +574,31 @@ local function Route()
 			slot.cover:SetShown(CoverWanted(slot) or slot.leaving == true)
 			if shown then
 				if not best or Priority(slot) < Priority(best) then best = slot end
-				if slot.state == "lit" and slot.rang ~= true and (not ring or Priority(slot) < Priority(ring)) then
-					ring = slot
+				if slot.rang ~= true and Heard(slot) then
+					if slot.state == "lit" and (not ring or Priority(slot) < Priority(ring)) then ring = slot end
+					if not sound or Priority(slot) < Priority(sound) then sound = slot end
 				end
 				Card.Write(slot)
 				Appear(slot)
-			else
+			elseif not slot.resting then
 				Vanish(slot)
 			end
-			slot.rang = shown and slot.state == "lit"
+			slot.rang = shown and Heard(slot)
 		end
 	end
 	Moments.selected = best
-	if not ring then return end
+	if not sound then return end
 	local now = GetTime()
-	if not rangAt or now - rangAt > RING_APART then
+	if ring and (not rangAt or now - rangAt > RING_APART) then
 		rangAt = now
 		Card.Ring(ring)
 	end
-	local m = Profile() and Profile().moments
+	local m, rank = Profile() and Profile().moments, Priority(sound)
+	local apart = (sound.newCast or soundRank and rank < soundRank) and URGENT_APART or SOUND_APART
+	sound.newCast = nil
 	if Sense.fighting and type(_G.PlaySound) == "function" and type(m) == "table"
-		and (m.alertSound == true or ring.row.alert == "strong") and (not soundAt or now - soundAt >= SOUND_APART) then
-		soundAt = now
+		and (m.alertSound == true or sound.row.alert == "strong") and (not soundAt or now - soundAt >= apart) then
+		soundAt, soundRank = now, rank
 		ns.Guard("combat alert sound", _G.PlaySound, ALERT_SOUND, ALERT_CHANNEL)
 	end
 end
@@ -611,6 +633,7 @@ end
 -- in a moment, an aura that forbids the spell or covers you running out unseen.
 local PENDING = { ["cooling down"] = true, ["out of range"] = true, ["not enough mana"] = true,
 	["the game says it cannot be cast now"] = true, ["you cast it a moment ago"] = true,
+	["you cannot cast it now"] = true, ["your interrupts did nothing to it"] = true,
 	["Forbearance"] = true, ["Weakened Soul"] = true, ["Hypothermia"] = true }
 
 local function Judge(slot, now)
@@ -625,8 +648,18 @@ local function Judge(slot, now)
 	end
 	local was = slot.state
 	slot.why, slot.note = why, note
-	if state == "game" or state ~= was then
+	local resting = state == "dark" and ns.OwnTile.Rests(slot, now)
+	if state == "game" or state ~= was or resting ~= (slot.resting == true) then
+		slot.resting = resting
 		Apply(slot, state)
+		-- The game's first refusal of a paint: judged again without it.
+		if state == "game" and slot.state == "dark" then
+			local again, reason, over = Sense.Evaluate(slot, now)
+			if again == "lit" then
+				slot.why, slot.note, note = reason, over, over
+				Apply(slot, again)
+			end
+		end
 		state = slot.state
 		if state ~= was and slot.row.peace == true and not InCombatLockdown() then PeaceShow(slot, state) end
 	end
@@ -1284,6 +1317,7 @@ function Moments:Refresh(keepLit)
 					Sense.OwnArm(slot, now)
 					ns.OwnTile.Attach(slot)
 				end
+				ns.NeedBox.Attach(slot)
 				if entry.row.watch and not InCombatLockdown() then slot.watchName = ns.SpellNameFor(entry.row.watch[1]) end
 				ReadKey(slot)
 				SetMouse(slot)
@@ -1350,6 +1384,8 @@ function Moments:Refresh(keepLit)
 			-- A button for a fall that a fight ended in the middle of stays up, lit.
 			local stays = keepLit and slot.armed and slot.row.peace == true and slot.state == "lit"
 			if not stays then
+				ns.NeedBox.Show(slot, false)
+				slot.resting = false
 				slot.state, slot.why = "dark", (slot.row and slot.row.peace == true) and "no need yet" or "not in a fight"
 				Still(slot, 0)
 				slot.leaving = false
@@ -1539,7 +1575,8 @@ local function RegisterFight()
 			if needs.missingown or needs.owngone or needs.packup or needs.selfcleanse or needs.selfimpaired then
 				auraPlayer = true
 			end
-			if needs.stuck and type(_G.C_LossOfControl) == "table" then
+			-- A spell shut out by a stun or a silence goes dark as it begins (Sense.ready).
+			if needs.ready or needs.stuck and type(_G.C_LossOfControl) == "table" then
 				Register("LOSS_OF_CONTROL_ADDED")
 				Register("LOSS_OF_CONTROL_UPDATE")
 			end
@@ -1614,7 +1651,7 @@ local function Pull()
 			slot.trailAt, slot.trailCount, slot.heldCount = nil, 0, 0
 			slot.onGCD, slot.flip, slot.castOn, slot.castInfo = nil, nil, nil, nil
 			slot.state, slot.why, slot.heldWhy = "dark", nil, nil
-			slot.rang, slot.leaving = nil, false
+			slot.rang, slot.leaving, slot.resting, slot.newCast = nil, false, false, nil
 			Still(slot, 0)
 			Seed(slot, now)
 			slot.cover:SetShown(slot.mouseOn == true)
@@ -1665,7 +1702,7 @@ function Moments:Release()
 				-- A fight ending mid-fall: the button stays up until a read says you landed.
 				keepLit = true
 			else
-				if slot.armed and slot.state ~= "dark" and not slot.tiled then left[#left + 1] = slot end
+				if slot.armed and slot.state ~= "dark" and not (slot.tiled or slot.boxed) then left[#left + 1] = slot end
 				if slot.state ~= "dark" then Apply(slot, "dark") end
 			end
 		end
@@ -1883,8 +1920,10 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		-- A fresh report of a loss of control the game would not name starts the guess at
 		-- once (the control events may come late or not at all), as the break-free button's
 		-- does; and the read is repeated, not left to the next event.
-		if event == "LOSS_OF_CONTROL_ADDED" then Sense.locAt = GetTime() end
-		JudgeAll("stuck")
+		-- Only while a card that asks is on (controlOn): nothing else would clear it.
+		if event == "LOSS_OF_CONTROL_ADDED" and controlOn then Sense.locAt = GetTime() end
+		-- Every card: the ones whose spell it shuts out go dark now.
+		JudgeAll()
 		return Schedule()
 	end
 	if event == "PLAYER_TARGET_CHANGED" then
@@ -1892,7 +1931,12 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		Sense.try = nil
 		for n = 1, MAX do
 			local slot = slots[n]
-			if slot and slot.armed then slot.castOn, slot.flip = nil, nil end
+			if slot and slot.armed then
+				slot.castOn, slot.flip = nil, nil
+				-- The game's box does not follow a token to somebody new: down, and up again
+				-- as its card is judged.
+				ns.NeedBox.Show(slot, false)
+			end
 		end
 		JudgeAll()
 		-- A caster out of range or a spell cooling down is waited on by the flush.
@@ -1935,10 +1979,14 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		Sense.try = nil
 		for n = 1, MAX do
 			local slot = slots[n]
-			if slot and slot.armed then slot.castOn, slot.flip = nil, nil end
+			if slot and slot.armed then
+				slot.castOn, slot.flip = nil, nil
+				if slot.needs.casting then slot.rang, slot.newCast = nil, true end
+			end
 		end
-		JudgeAll("schoolhit")
+		-- The interrupts first: a ward lit by the same cast is not the one to be heard.
 		JudgeAll("casting")
+		JudgeAll("schoolhit")
 		return Schedule()
 	elseif CAST_STOP[event] then
 		if event == "UNIT_SPELLCAST_INTERRUPTED" then Sense.InterruptLanded(GetTime()) end
@@ -2058,6 +2106,8 @@ function ns.MomentLines()
 		if slot and slot.armed and slot.ownIds then
 			out[#out + 1] = ("moment %s: %s"):format(slot.row.key, Sense.OwnWords(slot))
 		end
+		local shown = slot and slot.armed and ns.NeedBox.Words(slot)
+		if shown then out[#out + 1] = ("moment %s: %s"):format(slot.row.key, shown) end
 	end
 	return out
 end

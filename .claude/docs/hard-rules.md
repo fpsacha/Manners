@@ -181,11 +181,20 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     other; the ring and the sound are extras for a need Lua plainly sees. Where only the
     game can judge, the icon shows faint under the pointer (`slot.peek`). A target-cast event is the
     safe positive for an interrupt, so a secret interruptible flag never inserts a
-    reveal click; an explicit uninterruptible cast is still dark, and on Forever so is
+    reveal click: it is handed to the game, which paints the card at alpha 0 for a cast
+    nobody can stop (`Sense.interruptible`, state "game", cover down); no flag, or a paint
+    the game refuses, leaves the card lit. An explicit uninterruptible cast is dark, and on Forever so is
     one the client's spell data (`UninterruptibleData.lua`) says no interrupt stops,
     read by its plain spell id or English name; never a reveal click. Other withheld
     reads are never treated as a need without a safe positive signal. The alert's sound
-    rings once for a card that goes plainly lit, never for one only the game may show. A
+    rings once for a card that goes plainly lit, never for one only the game may show, with
+    one exception: an interrupt whose flag is hidden sounds once a cast, with no ring
+    (`Heard`). Sounds are 1.5 s apart, 0.4 s for a more urgent card or a new cast. Two
+    interrupts that did nothing darken the card for that creature's spell alone, for a
+    minute (`Sense.Misses`; twenty seconds where the spell has no name). A spell the game
+    locks under a loss of control is dark at once (`Sense.ready`, `LockRead`; never
+    `LockFlag`, which is Blink's proof). A hidden bar is whole at the player's line and
+    fades to nothing four points over it (`Sense.Curve`), steep for a card with a calm tile. A
     `peace` row (Slow Fall) works out of a fight too. A spell under a lockout
     (`Sense.locks`: Weakened Soul, Forbearance, a shared cooldown) or for the group
     alone stays dark. The client's secure code reads no frame's alpha
@@ -203,11 +212,19 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     it), never fades (half faded it would let the lit card through), is down in a preview,
     and is never asked anything. It is the one thing seen in a fight without a need. Never
     `C_UnitAuras.GetUnitAuraInstanceIDs` for this: refused to addons there in a fight.
+    With nothing to pay for the spell the card rests (`OwnTile.Rests`, `slot.resting`): state
+    dark, its own art at alpha 0, cover up, the tile left standing.
     Where the client refuses the container the record answers alone and is blind, so dark, with
     none (`tests/scenarios/own-tile.lua`); a secret removed list is never read as a removal and `/manners debug` names
     each row's route and rank secrecy, and the Pack warning lights only on a plain read
     or kept record of your own Pack. A selfCast, partyOnly group buff (Battle Shout)
-    gets the same card (`AddShouts`, OwnBuffs.lua). The held prompt of a shout paints
+    gets the same card (`AddShouts`, OwnBuffs.lua).
+    Where the walk over your target's buffs or your debuffs is blind (`removable`,
+    `stealable`, `selfcleanse`), the game draws the whole card (`NeedBox.lua`: `MakeBox` on
+    the target or on you, by dispel kind or stealable flag, dressed as the lit card; state
+    "game", `inner` at 0, no ring or sound); its wrap is up only while range, cooldown, mana and
+    a living enemy are plainly met, and goes down and up on a new target. A plain read wins.
+    Refused, dark (`tests/scenarios/need-box.lua`). Slows and roots have no filter: dark. The held prompt of a shout paints
     greyed and "already up" on a plain read of the aura (`Prompt:PaintShoutDone`,
     regions only), and back to held when it is gone or secret.
   - *Gone in 1.12 and not back.* *No flashes in a fight* and *Dim the prompt in combat*.

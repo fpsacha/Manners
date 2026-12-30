@@ -115,6 +115,16 @@ function OwnTile.Show(slot, on)
 	if slot.tile then slot.tile.holder:SetShown(on and slot.tiled) end
 end
 
+-- Whether a card that cannot be paid for just now rests: nothing of it is lit, and the tile
+-- stays for as long as the game keeps the buff up. With the buff gone by the record it is
+-- dark like any other. Its place is empty where the buff is gone and only the game knows.
+function OwnTile.Rests(slot, now)
+	if not slot.tiled or slot.failed ~= "usable" then return false end
+	local verdict = ns.Sense.owngone(slot, now)
+	slot.game = nil
+	return verdict == "game"
+end
+
 -- For /manners debug and the self-test.
 function OwnTile.Words(slot)
 	if slot.tiled then return "the game's own display covers the card while the buff is up" end

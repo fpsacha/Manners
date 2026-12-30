@@ -60,6 +60,11 @@ stands now. Keep it short: what ships goes to the history file or away.
   limits on the tiles, the order dragged; the prompt in a fight and the fight buttons are two parts behind a button.
   *Move on screen* has a short bar of its own. Own-buff cards on Forever and retail are covered by the game's own aura display
   while the buff is up (`OwnTile.lua`, issue 164): not seen in the game yet; `/manners debug` says which way is used.
+  Timing (WORK items 1 to 6): a hidden interrupt flag is the game's to paint, two misses count for one spell and a minute, a
+  stun or a silence darkens the cards it shuts out, the calm tile stands through no rage, a hidden bar fades at its line; and
+  Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform are drawn by the game where auras are hidden
+  (`NeedBox.lua`). **Not proven in the game:** that its aura box draws an enemy's buffs, and whether an enrage's kind is "" or
+  "Enrage" (both are asked for). Escape Artist and Blessing of Freedom still stay dark there: no filter names a slow.
   Mend Pet, break free, the cure and the wards joining the row is step 2, not begun.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), now the frames a row may wear.

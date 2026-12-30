@@ -12,18 +12,18 @@ DATA = "Modules/Combat/MomentsData.lua"
 
 # ------------------------------------------------ the alert's sound
 mutate(MOMENTS,
-       "\t\t\t\tif slot.state == \"lit\" and slot.rang ~= true and",
-       "\t\t\t\tif slot.rang ~= true and",
+       "\t\t\t\tif slot.rang ~= true and Heard(slot) then",
+       "\t\t\t\tif slot.rang ~= true then",
        "third-moments: a card only the game may show rings at the pull",
        expect=N + "a card only the game may show rings nothing at the pull", script=S)
 mutate(MOMENTS,
-       "\tif not ring then return end\n",
-       "\tif ring ~= best then return end\n",
+       "\tif not sound then return end\n",
+       "\tif sound ~= best then return end\n",
        "third-moments: only the topmost card may ring",
        expect=N + "a need plainly seen rings once, under a card only the game may show", script=S)
 mutate(MOMENTS,
-       "\t\t\tslot.rang = shown and slot.state == \"lit\"\n",
-       "\t\t\tslot.rang = shown and slot.state == \"lit\" and slot == best\n",
+       "\t\t\tslot.rang = shown and Heard(slot)\n",
+       "\t\t\tslot.rang = shown and Heard(slot) and slot == best\n",
        "third-moments: a card lit all along rings as the one above it goes",
        expect=N + "a card already lit does not ring again when a more urgent one goes", script=S)
 mutate(MOMENTS,

@@ -11,6 +11,8 @@
 - A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still and flashes white when you press it.
 - **One page for all of it.** Under *Fight*, click a tile to turn an action on and its small box to set its health or mana limit. Drag the cards into your order. *Try it* shows how they light up.
 - **Your own buffs, seen in the fight.** On WoW Forever and retail the card for Inner Fire, Touch of Weakness, your shield, your armor or Battle Shout stands dim while the buff is on and lights the moment it goes, clicked off or used up too.
+- **Enemy buffs too.** On WoW Forever and retail the cards for Purge, Dispel Magic, Tranquilizing Shot, Shield Slam, Spellsteal and Stoneform now light in a fight.
+- **Better timing.** No interrupt card for a cast nobody can stop, and none forgotten for a whole boss after two misses. No card asks for a spell you cannot cast while stunned or silenced. Low health and low mana cards no longer blink at your limit.
 - *Move on screen* has a short bar: the size, *Put back* and *Done*. Faint squares show where the row was. H brings the other tools.
 - *Frame* shows the eighteen painted frames. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
 - Pointing at a place only the game can judge shows the spell a click there casts. A card no longer flickers when you hover at its limit.

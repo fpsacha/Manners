@@ -76,8 +76,9 @@ function, switch and test named. Change both together.
     ward known, affordable and ready. No ward button where combat values are secret.
   - *The fight cards:* each action has its own switch, off, and its own place in one row
     (`Row.lua`), settled out of a fight; the whole card clicks. An interrupt takes one click on a detected cast, dark for a
-    cast no interrupt stops (`UninterruptibleData.lua` on Forever); never a click that
-    only reveals. The Pack warning needs a plain read or a kept record; an
+    cast no interrupt stops (`UninterruptibleData.lua` on Forever; a hidden flag is the
+    game's to paint); never a click that only reveals. A buff to strip or an ailment of
+    yours nobody can read is a card the game draws (`NeedBox.lua`). The Pack warning needs a plain read or a kept record; an
     own-buff card too, or the game's own tile over it (`OwnTile.lua`: the one card seen in a fight before it is needed).
   - *Keys:* *In a fight, my key casts* and the cure's use of the prompt's key (both off)
     are override bindings set at the pull and cleared at the release; the cure's stands

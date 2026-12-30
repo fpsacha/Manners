@@ -26,6 +26,7 @@ OwnBuffs.lua
 Racials.lua
 MomentsSense.lua
 OwnTile.lua
+NeedBox.lua
 MomentsCard.lua
 Moments.lua
 Row.lua

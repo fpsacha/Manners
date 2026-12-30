@@ -549,7 +549,8 @@ end
 
 local function redrawAuraBox(box)
 	local drawn = {}
-	-- Mock.hiddenBuffs[unit]: the helpful auras the game sees there, { spellId = id }.
+	-- Mock.hiddenBuffs[unit]: the helpful auras the game sees there, { spellId = id, kind = its
+	-- dispelName, steal = whether it can be stolen }.
 	local seen = hiddenFor(box._unit)
 	if box._filter == "HELPFUL" then seen = Mock.hiddenBuffs and Mock.hiddenBuffs[box._unit] end
 	for i, debuff in ipairs(seen or {}) do drawn[i] = debuff end
@@ -584,9 +585,11 @@ end
 local function slotAura(box, slot)
 	-- By the aura's own spell, which the game allows of a helpful aura on yourself.
 	if box._filter == "HELPFUL" then
-		local ids = slot.filters and slot.filters.includeSpellIDs
+		local pass = slot.filters or {}
+		local ids, kinds, steal = pass.includeSpellIDs, pass.includeDispelTypes, pass.isStealable
 		for _, buff in ipairs(box._drawn or {}) do
-			if not ids or ids[buff.spellId] then return buff end
+			if (not ids or ids[buff.spellId]) and (not kinds or kinds[buff.kind or false])
+				and (steal == nil or steal == (buff.steal == true)) then return buff end
 		end
 		return nil
 	end

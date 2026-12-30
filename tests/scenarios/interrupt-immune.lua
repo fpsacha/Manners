@@ -30,7 +30,7 @@ local function run(scenario, body)
 	drive(scenario, ns)
 	local saved = {}
 	for _, name in ipairs(GLOBALS) do saved[name] = rawget(_G, name) end
-	local ctx = { casting = false, guid = "Creature-0-1", name = "Ogre", player = false }
+	local ctx = { casting = false, guid = "Creature-0-1", name = "Ogre", player = false, spell = "Dangerous Cast", flag = false }
 	local ok, err = pcall(function()
 		ns.Guard("probe combat actions", ns.ProbeCapabilities)
 		local entry = ns.caps.moments and ns.caps.moments.byKey[KEY]
@@ -41,7 +41,7 @@ local function run(scenario, body)
 		Mock.eventSink = ns.addon
 		rawset(_G, "UnitCanAttack", function() return true end)
 		rawset(_G, "UnitCastingInfo", function()
-			if ctx.casting then return "Dangerous Cast", "", 0, 0, 2000, false, nil, false end
+			if ctx.casting then return ctx.spell, "", 0, 0, 2000, false, nil, ctx.flag, ctx.spellId end
 		end)
 		rawset(_G, "UnitChannelInfo", function() return nil end)
 		rawset(_G, "UnitIsPlayer", function() return ctx.player end)
@@ -81,7 +81,10 @@ local function run(scenario, body)
 				ctx.settle()
 			end
 		end
-		ctx.count = function() return ns.Sense.immune[ctx.guid ~= "secret" and ctx.guid or ctx.name] or 0 end
+		-- How often the cast on show was missed on this creature (or one of another key).
+		ctx.count = function(key)
+			return (ns.Sense.Misses(key or (ctx.guid ~= "secret" and ctx.guid or ctx.name), ctx.spellId, ctx.spell, GetTime()))
+		end
 		Mock.inCombat = false
 		ns.addon:PLAYER_REGEN_DISABLED()
 		Mock.inCombat = true
@@ -172,7 +175,7 @@ do
 		ctx.press() ctx.judge()
 		ctx.press() ctx.judge()
 		ctx.press() ctx.judge()
-		if ctx.count() ~= 0 then fail(scenario, "presses with no cast counted " .. ctx.count()) end
+		if next(ns.Sense.immune) ~= nil then fail(scenario, "presses with no cast were counted") end
 		-- A cast that begins after the press is no answer to it either.
 		ctx.press()
 		ctx.casting = true
@@ -196,7 +199,7 @@ do
 		-- Another of the pack, with the same name, tabbed to meanwhile.
 		ctx.guid = "Creature-0-2"
 		ctx.judge()
-		if ctx.count() ~= 0 or (ns.Sense.immune["Creature-0-1"] or 0) ~= 0 then
+		if ctx.count() ~= 0 or ctx.count("Creature-0-1") ~= 0 then
 			fail(scenario, "a miss on one mob was charged after another was targeted")
 		end
 		-- Nobody targeted at all.
@@ -204,7 +207,7 @@ do
 		ctx.press()
 		ctx.casting = false
 		ctx.judge()
-		if (ns.Sense.immune["Creature-0-1"] or 0) ~= 0 then fail(scenario, "a target with no cast counted") end
+		if ctx.count("Creature-0-1") ~= 0 then fail(scenario, "a target with no cast counted") end
 	end)
 end
 
@@ -249,8 +252,8 @@ do
 		ctx.cast()
 		ctx.press() ctx.judge()
 		ctx.press() ctx.judge()
-		if ns.Sense.immune["Creature-0-1"] ~= 2 then fail(scenario, "the plain GUID did not hold the count") end
-		if ns.Sense.immune["Ogre"] ~= nil then fail(scenario, "the name held a count where the GUID was plain") end
+		if ctx.count("Creature-0-1") ~= 2 then fail(scenario, "the plain GUID did not hold the count") end
+		if ctx.count("Ogre") ~= 0 then fail(scenario, "the name held a count where the GUID was plain") end
 		-- Another of the same name is not that one.
 		ctx.guid = "Creature-0-2"
 		if ctx.state() == "dark" and false then return end
@@ -262,7 +265,7 @@ do
 		ctx.stop() ctx.cast()
 		ctx.press() ctx.judge()
 		ctx.press() ctx.judge()
-		if ns.Sense.immune["Ogre"] ~= 2 then fail(scenario, "the name did not hold the count where the GUID was withheld: " .. tostring(ns.Sense.immune["Ogre"])) end
+		if ctx.count("Ogre") ~= 2 then fail(scenario, "the name did not hold the count where the GUID was withheld: " .. tostring(ctx.count("Ogre"))) end
 		if ctx.state() ~= "dark" then fail(scenario, "the card stayed lit for a creature known by name") end
 	end)
 end
@@ -300,5 +303,50 @@ do
 		ctx.settle()
 		ctx.cast()
 		if ctx.state() ~= "lit" then fail(scenario, "the next target pays for the last one: " .. tostring(ctx.slot.why)) end
+	end)
+end
+
+do
+	-- A boss's Frostbolt that would not be stopped says nothing of its other casts.
+	local scenario = "interrupt-immune: the memory is of one spell, and wears off a minute after the last miss"
+	run(scenario, function(ns, ctx)
+		ctx.spell, ctx.spellId = "Frostbolt", 116
+		ctx.cast()
+		ctx.press() ctx.judge()
+		ctx.press() ctx.judge()
+		if ctx.state() ~= "dark" then fail(scenario, "two misses left the card " .. ctx.state()) return end
+		ctx.stop()
+		ctx.spell, ctx.spellId = "Shadow Bolt", 686
+		ctx.cast()
+		if ctx.state() ~= "lit" then fail(scenario, "another spell of the same creature is dark: " .. tostring(ctx.slot.why)) end
+		ctx.press()
+		Mock.advance(0.1)
+		ctx.stop("UNIT_SPELLCAST_INTERRUPTED")
+		ctx.spell, ctx.spellId = "Frostbolt", 116
+		if ctx.count() ~= 2 then fail(scenario, "a landed interrupt of one spell forgot the other: " .. ctx.count()) end
+		Mock.advance(20)
+		ctx.cast()
+		if ctx.state() ~= "dark" then fail(scenario, "Frostbolt lights again within the minute") end
+		-- Under one cast, with no event of the target's: the quarter-second look sees it.
+		Mock.runTimers(30)
+		if ctx.state() ~= "lit" then fail(scenario, "Frostbolt is dark after a minute: " .. tostring(ctx.slot.why)) end
+	end)
+end
+
+do
+	-- WoW Forever names no cast: the count stands for all of the creature's, so it is short.
+	local scenario = "interrupt-immune: where the game names no spell the memory lasts twenty seconds"
+	run(scenario, function(ns, ctx)
+		ctx.spell, ctx.spellId, ctx.flag = Mock.SECRET, Mock.secretOf("number"), Mock.secretOf("boolean")
+		ctx.cast()
+		-- The second miss is known 0.8 s after its press: 11 s before ctx.judge is over.
+		ctx.press() ctx.judge()
+		ctx.press() ctx.judge()
+		if ctx.state() ~= "dark" then fail(scenario, "two misses left the card " .. ctx.state()) return end
+		Mock.advance(7)
+		ctx.settle()
+		if ctx.state() ~= "dark" then fail(scenario, "the card is back before its twenty seconds") end
+		Mock.runTimers(3)
+		if ctx.state() ~= "lit" then fail(scenario, "after twenty seconds the card is " .. ctx.state() .. ": " .. tostring(ctx.slot.why)) end
 	end)
 end

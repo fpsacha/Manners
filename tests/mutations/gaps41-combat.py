@@ -90,8 +90,8 @@ fault(SENSE, "\tif listRefused then return nil end\n\tif listTried", "\tif listT
 
 # ------------------------------------------------ hidden health and mana
 HIDDEN = "with health and mana hidden the game paints a card at its line and not over it"
-fault(SENSE, "\t\tc:AddPoint(0, 1)\n\t\tc:AddPoint(math.max(0, t - edge), 1)\n\t\tc:AddPoint(t, 0)\n\t\tc:AddPoint(Sense.scale, 0)\n",
-      "\t\tc:AddPoint(0, 0)\n\t\tc:AddPoint(math.max(0, t - edge), 0)\n\t\tc:AddPoint(t, 1)\n\t\tc:AddPoint(Sense.scale, 1)\n",
+fault(SENSE, "\t\tc:AddPoint(0, 1)\n\t\tc:AddPoint(steep and math.max(0, t - 0.001 * Sense.scale) or t, 1)\n\t\tc:AddPoint(over, 0)\n\t\tif over < Sense.scale then c:AddPoint(Sense.scale, 0) end\n",
+      "\t\tc:AddPoint(0, 0)\n\t\tc:AddPoint(t, 0)\n\t\tc:AddPoint(over, 1)\n",
       "the hidden card shows at full health and goes at low", HIDDEN)
 fault(SENSE, "\tif type(value) == \"number\" and value > 1.5 then Sense.scale = 100 end\n", "",
       "a client that answers in percent never lights a hidden card", HIDDEN)

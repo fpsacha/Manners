@@ -609,10 +609,10 @@ do
 			local ice, evo = w.slot("iceblock"), w.slot("evocation")
 			w.is("iceblock", "game", "health hidden")
 			w.is("evocation", "game", "mana hidden")
-			for _, case in ipairs({ { 100, 0 }, { 31, 0 }, { 29, 1 }, { 5, 1 } }) do
+			for _, case in ipairs({ { 100, 0 }, { 35, 0 }, { 34, 0 }, { 32, 0.5 }, { 30, 1 }, { 29, 1 }, { 5, 1 } }) do
 				w.hp = case[1]
 				local got = w.shown(ice)
-				if got ~= case[2] then
+				if type(got) ~= "number" or math.abs(got - case[2]) > 0.001 then
 					fail(scenario, ("at %d%% health of a line of 30 the game paints %s (its scale to %d)"):format(case[1], tostring(got), percent))
 				end
 			end

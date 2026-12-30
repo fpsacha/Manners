@@ -535,8 +535,8 @@ do
 		local answer = ns.Sense.lowmana(slot)
 		if answer ~= "game" then fail(scenario, "a hidden mana answered " .. tostring(answer)) return end
 		if not (asked and asked.unit == "player" and asked.power == 0) then fail(scenario, "it did not ask for your mana") return end
-		local edge = asked.curve.points[3]
-		if not (edge and math.abs(edge[1] / ns.Sense.scale - 0.5) < 0.0001 and edge[2] == 0) then
+		local edge = asked.curve.points[2]
+		if not (edge and math.abs(edge[1] / ns.Sense.scale - 0.5) < 0.0001 and edge[2] == 1) then
 			fail(scenario, "the curve's edge is at " .. tostring(edge and edge[1]) .. ", not half")
 		end
 	end)

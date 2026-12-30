@@ -202,3 +202,41 @@ do
 		end)
 	end
 end
+
+do
+	-- A warrior's rage goes to nothing after every blow: the calm tile blinked with it.
+	local scenario = "own-tile: with nothing to pay for it the calm tile stands, and nothing else does"
+	with(scenario, {}, function(ns, w)
+		local s = w.slot(KEYS[1])
+		w.m[KEYS[2]] = false
+		w.m.alertSound = true
+		ns.Moments:Refresh()
+		local saved, sound, pay, played = rawget(_G, "C_Spell"), rawget(_G, "PlaySound"), true, 0
+		rawset(_G, "PlaySound", function() played = played + 1 end)
+		rawset(_G, "C_Spell", setmetatable({ IsSpellUsable = function() return pay, not pay end }, { __index = saved }))
+		w.pull()
+		local least, set = 1, s.face.SetAlpha
+		s.face.SetAlpha = function(self, alpha) least = math.min(least, alpha) return set(self, alpha) end
+		for turn = 1, 2 do
+			pay = false
+			Mock.runTimers(0.3)
+			if s.state ~= "dark" or s.inner:GetAlpha() ~= 0 or not s.cover:IsShown() or s.peek:IsShown() then
+				fail(scenario, "turn " .. turn .. ", not payable: " .. s.state .. ", its own card at " .. s.inner:GetAlpha())
+			end
+			if not Mock.auraShows(s.tile.box) then fail(scenario, "the tile went with the mana") end
+			if ns.Moments.selected == s then fail(scenario, "a card at rest is the one selected") end
+			pay = true
+			Mock.runTimers(0.3)
+			if s.state ~= "game" or s.inner:GetAlpha() ~= 1 or s.cover:IsShown() then fail(scenario, "payable again, the card is " .. s.state) end
+		end
+		if least < 1 then fail(scenario, "the tile blinked") end
+		if played > 0 or s.ring:IsShown() then fail(scenario, "it rang") end
+		-- The record says it is gone: dark, like any card that cannot be paid for.
+		s.own.gone = true
+		pay = false
+		Mock.runTimers(0.3)
+		if s.face:GetAlpha() ~= 0 then fail(scenario, "gone by the record and not payable, something stands") end
+		rawset(_G, "C_Spell", saved)
+		rawset(_G, "PlaySound", sound)
+	end)
+end

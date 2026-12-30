@@ -103,9 +103,9 @@ mutate("Modules/Combat/ActionsData.lua",
        expect=N + "generated categories keep dangerous and pet-owned spells correct", script=S)
 
 mutate("Modules/Combat/MomentsSense.lua",
-       'if slot.row.category == "interrupt" or slot.row.key == "counterspell" then',
-       'if false and (slot.row.category == "interrupt" or slot.row.key == "counterspell") then',
-       "combat actions: a secret interruptibility read inserts a reveal click delay",
+       '\t\t\treturn "game", "whether it can be interrupted"\n\t\tend\n\t\treturn "yes"\n',
+       '\t\t\treturn "game", "whether it can be interrupted"\n\t\tend\n\t\treturn "no", "whether it can be interrupted"\n',
+       "combat actions: a secret interruptibility nobody can paint leaves the card dark",
        expect=N + "a generated interrupt uses a plain target-cast signal without secure writes", script=S)
 
 

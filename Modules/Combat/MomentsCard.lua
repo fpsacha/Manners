@@ -350,6 +350,20 @@ local function SetFace(text, path, size)
 	end
 end
 
+-- A word on its side of a card's picture (`owner`).
+function Card.HangWord(word, owner, side)
+	word:ClearAllPoints()
+	if side == "under" then
+		word:SetPoint("TOP", owner, "BOTTOM", 0, -Card.WORD_GAP)
+	elseif side == "left" then
+		word:SetPoint("RIGHT", owner, "LEFT", -Card.WORD_GAP, 0)
+	else
+		word:SetPoint("LEFT", owner, "RIGHT", Card.WORD_GAP, 0)
+	end
+	word:SetJustifyH(side == "under" and "CENTER" or side == "left" and "RIGHT" or "LEFT")
+	word:SetTextColor(1, 1, 1)
+end
+
 -- The word in the player's own font, a little smaller where it would run into the next
 -- card's (what is still too long the client cuts), on its side of the card.
 local function PlaceWord(slot, size, side)
@@ -359,20 +373,13 @@ local function PlaceWord(slot, size, side)
 	if not side then return end
 	local p = ns.db and ns.db.profile and ns.db.profile.prompt
 	local path, high, room = p and LSM:Fetch("font", p.font) or STANDARD_TEXT_FONT, Card.WordHeight(size), Card.WordRoom(size)
-	word:ClearAllPoints()
+	Card.HangWord(word, slot.inner, slot.tiled and "under" or side)
 	if slot.tiled then
 		-- On the card, where the game's tile covers it with the rest.
-		side, room = "under", size + 4
+		room = size + 4
+		word:ClearAllPoints()
 		word:SetPoint("BOTTOM", slot.inner, "BOTTOM", 0, Card.EDGE)
-	elseif side == "under" then
-		word:SetPoint("TOP", slot.inner, "BOTTOM", 0, -Card.WORD_GAP)
-	elseif side == "left" then
-		word:SetPoint("RIGHT", slot.inner, "LEFT", -Card.WORD_GAP, 0)
-	else
-		word:SetPoint("LEFT", slot.inner, "RIGHT", Card.WORD_GAP, 0)
 	end
-	word:SetJustifyH(side == "under" and "CENTER" or side == "left" and "RIGHT" or "LEFT")
-	word:SetTextColor(1, 1, 1)
 	local least = high - 3
 	while true do
 		SetFace(word, path, high)
@@ -395,7 +402,7 @@ end
 function Card.Dress(slot, key, size, side)
 	if InCombatLockdown() then return end
 	local p = ns.db and ns.db.profile and ns.db.profile.prompt
-	local sig = table.concat({ key, size, tostring(side), tostring(p and p.font), slot.row.key, tostring(slot.tiled) }, ":")
+	local sig = table.concat({ key, size, tostring(side), tostring(p and p.font), slot.row.key, tostring(slot.tiled), tostring(slot.boxed) }, ":")
 	if sig == slot.dressed then return end
 	slot.dressed = sig
 	-- As far as a card reaches before the next one, which is what a calm tile may cover.
@@ -405,6 +412,7 @@ function Card.Dress(slot, key, size, side)
 	slot.peek:SetSize(icon, icon)
 	PlaceWord(slot, size, side)
 	if not ns.OwnTile.Fit(slot, key, size + 2 * Card.EDGE, whole, slot.wordWide, Card.WordHeight(size)) then slot.dressed = nil end
+	if not ns.NeedBox.Fit(slot, key, size, side) then slot.dressed = nil end
 	Card.Rest(slot)
 end
 

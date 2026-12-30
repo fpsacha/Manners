@@ -111,26 +111,29 @@ function Sense.ReadScale()
 end
 
 ---------------------------------------------------------------------------
--- curves: a Linear curve with a steep edge, so nothing depends on how a Step
--- curve snaps. `low` is 1 under the threshold and 0 over it.
+-- curves, all Linear, so nothing depends on how a Step curve snaps. The low one is 1 up
+-- to the player's line and slopes to 0 SLOPE points over it: a bar that hovers at the line
+-- leaves the card a little faded, never blinking. `steep` drops at the line itself, for a
+-- card with a calm tile over it, which half faded would let the lit card through.
 ---------------------------------------------------------------------------
 
 local curves = {}
+local SLOPE = 4
 
-function Sense.Curve(kind, threshold)
+function Sense.Curve(kind, threshold, steep)
 	if not can.curve then return nil end
-	local key = kind .. ":" .. tostring(threshold) .. ":" .. Sense.scale
+	local key = kind .. ":" .. tostring(threshold) .. ":" .. Sense.scale .. (steep and ":steep" or "")
 	local made = curves[key]
 	if made ~= nil then return made or nil end
 	local t = (tonumber(threshold) or 20) / 100 * Sense.scale
-	local edge = 0.001 * Sense.scale
+	local over = steep and t or math.min(Sense.scale, t + SLOPE / 100 * Sense.scale)
 	local ok, curve = pcall(function()
 		local c = _G.C_CurveUtil.CreateCurve()
 		c:SetType(Enum.LuaCurveType.Linear)
 		c:AddPoint(0, 1)
-		c:AddPoint(math.max(0, t - edge), 1)
-		c:AddPoint(t, 0)
-		c:AddPoint(Sense.scale, 0)
+		c:AddPoint(steep and math.max(0, t - 0.001 * Sense.scale) or t, 1)
+		c:AddPoint(over, 0)
+		if over < Sense.scale then c:AddPoint(Sense.scale, 0) end
 		return c
 	end)
 	curves[key] = ok and curve or false
@@ -182,6 +185,9 @@ local function PaintCall(inner, kind, rawA, held, count)
 	elseif kind == "own" then
 		-- Always lit: while the buff is up the game covers it (OwnTile.lua).
 		inner:SetAlpha(1)
+	elseif kind == "box" then
+		-- Nothing of ours: the game draws the card itself while it is needed (NeedBox.lua).
+		inner:SetAlpha(0)
 	end
 end
 
@@ -315,7 +321,19 @@ function Sense.GcdWord()
 	return running and "running" or "not running"
 end
 
+-- The game's lock on one spell under a loss of control (a stun, a silence, a school shut
+-- out): true, false or nil where it says nothing.
+local function LockRead(id)
+	local spellApi = _G.C_Spell
+	if type(spellApi) ~= "table" or type(spellApi.GetSpellLossOfControlCooldownInfo) ~= "function" then return nil end
+	local rec = plain(spellApi.GetSpellLossOfControlCooldownInfo(id))
+	if type(rec) ~= "table" then return nil end
+	return plain(rec.isActive)
+end
+
 function Sense.ready(slot, now)
+	-- Asked of every spell but those that end the loss of control, which Sense.stuck judges.
+	if slot.id and not slot.row.breaks and LockRead(slot.id) == true then return "no", "you cannot cast it now" end
 	local cooling = Cooling(slot, slot.id, now)
 	if cooling == true then
 		-- Every action lights under the global cooldown alone: a wait of a second
@@ -420,15 +438,38 @@ function Sense.casting(slot)
 	return "yes"
 end
 
--- Targets your interrupts did nothing to: a creature immune to them, or one
--- whose cast the game will not let be interrupted, which Forever does not say
--- (the flag above is secret there). Kept by the creature (its GUID, or its
--- name where the GUID is withheld) for the fight (Moments.lua, Release, wipes it): two interrupts that went off at a
--- cast under way while it kept casting, and its card stays dark for it until
--- the fight ends. A dodge, a parry or a resist counts as one, which is why it
--- takes two. A cast you do interrupt clears the count. Players never.
+-- Casts your interrupts did nothing to: a creature immune to them, or a cast the
+-- game will not let be interrupted, which Forever does not say (the flag above is
+-- secret there). Kept by the creature AND the spell (SpellKey), so the boss's other
+-- casts light as ever: two interrupts that went off at a cast under way while it kept
+-- casting, and the card stays dark for that spell for a minute after the last (for
+-- twenty seconds where the game names no spell, when it stands for all of them), or
+-- until the fight ends (Moments.lua, Release, wipes it). A dodge, a parry or a resist
+-- counts as one, which is why it takes two. A cast you do interrupt clears its own
+-- count. Players never.
 Sense.immune = {}
 Sense.IMMUNE_AFTER = 2
+local KNOWN_SECONDS, HIDDEN_SECONDS = 60, 20
+
+local function SpellKey(rawId, rawName)
+	local id, name = plain(rawId), plain(rawName)
+	if type(id) == "number" then return tostring(id), KNOWN_SECONDS end
+	if type(name) == "string" and name ~= "" then return name, KNOWN_SECONDS end
+	return "a cast it would not name", HIDDEN_SECONDS
+end
+
+-- How often your interrupts did nothing to this creature's cast lately; and the name
+-- the count is kept under.
+function Sense.Misses(key, rawId, rawName, now)
+	local spell, keep = SpellKey(rawId, rawName)
+	local memo = key .. ": " .. spell
+	local kept = Sense.immune[memo]
+	if kept and now - kept.at >= keep then
+		Sense.immune[memo] = nil
+		kept = nil
+	end
+	return kept and kept.count or 0, memo
+end
 
 -- The creature's GUID where the client gives it plainly: one mob of a pack,
 -- never the others of its name. Its name only where the GUID is withheld.
@@ -481,7 +522,8 @@ function Sense.InterruptLanded(now)
 	local try = Sense.try
 	if try and now - try.at < 1.5 then
 		try.landed = true
-		Sense.immune[try.key] = nil
+		local _, memo = Sense.Misses(try.key, try.id, try.name, now)
+		Sense.immune[memo] = nil
 	end
 end
 
@@ -496,9 +538,11 @@ function Sense.InterruptJudged(try)
 	if start and try.start and start ~= try.start then return end
 	if id and try.id and id ~= try.id then return end
 	if name and try.name and name ~= try.name then return end
-	Sense.immune[try.key] = (Sense.immune[try.key] or 0) + 1
-	if Sense.immune[try.key] == Sense.IMMUNE_AFTER and type(ns.Trail) == "function" then
-		ns.Trail("moments", "interrupts do nothing to " .. try.key .. ": its interrupt card stays dark")
+	local now = _G.GetTime()
+	local misses, memo = Sense.Misses(try.key, try.id, try.name, now)
+	Sense.immune[memo] = { count = misses + 1, at = now }
+	if misses + 1 == Sense.IMMUNE_AFTER and type(ns.Trail) == "function" then
+		ns.Trail("moments", "interrupts do nothing to " .. memo .. ": the interrupt card stays dark for it")
 		-- Dark now, not at the next cast event.
 		if type(Sense.Rejudge) == "function" then Sense.Rejudge("interruptible") end
 	end
@@ -520,32 +564,32 @@ local function DataUninterruptible(info)
 	return false, nil
 end
 
-function Sense.interruptible(slot)
+-- Whether the cast can be stopped. Where the flag is hidden (WoW Forever, retail) it is
+-- handed to the game, which paints the card away for a cast nobody can interrupt. The
+-- cast itself is known, so where the game says nothing, or will not paint, the card is lit.
+function Sense.interruptible(slot, now)
+	local info = slot.castInfo
+	local rawNotInt, rawId, rawName
+	if info then rawNotInt, rawId, rawName = info[1], info[2], info[3] end
 	local key = Sense.TargetKey()
-	if key and (Sense.immune[key] or 0) >= Sense.IMMUNE_AFTER then
+	if key and next(Sense.immune) ~= nil and Sense.Misses(key, rawId, rawName, now or _G.GetTime()) >= Sense.IMMUNE_AFTER then
 		return "no", "your interrupts did nothing to it"
 	end
 	if slot.flip == true then return "yes" end
 	if slot.flip == false then return "no", "it cannot be interrupted" end
-	local info = slot.castInfo
-	local rawNotInt
-	if info then rawNotInt = info[1] end
 	if info and (Secret(rawNotInt) or type(rawNotInt) == "nil") then
 		local no, route = DataUninterruptible(info)
 		Sense.interruptRoute = route or "hidden"
 		if no then return "no", "it cannot be interrupted" end
 	end
+	local shape = type(rawNotInt)
 	if Secret(rawNotInt) then
-		if slot.row.category == "interrupt" or slot.row.key == "counterspell" then
-			return "yes"
-		end
-		if CanPaint("not") then
+		if shape == "boolean" and CanPaint("not") then
 			slot.game = { "not", rawNotInt }
 			return "game", "whether it can be interrupted"
 		end
-		return "blind", "whether it can be interrupted"
+		return "yes"
 	end
-	local shape = type(rawNotInt)
 	if shape == "nil" then return "yes" end
 	if shape ~= "boolean" then return "blind", "whether it can be interrupted" end
 	if plain(rawNotInt) == true then return "no", "it cannot be interrupted" end
@@ -612,7 +656,7 @@ local function LowAt(slot, unit, which)
 		return "no", which == "health" and "your health is not low" or "your mana is not low"
 	end
 	local percent = which == "health" and can.health or can.power
-	local curve = percent and Sense.Curve(which, threshold)
+	local curve = percent and Sense.Curve(which, threshold, slot.tiled == true)
 	if not curve then return "blind", "your " .. which end
 	local rawPct
 	if which == "health" then
@@ -627,7 +671,8 @@ local function LowAt(slot, unit, which)
 	end
 	local value = plain(rawPct)
 	if type(value) ~= "number" then return "blind", "your " .. which end
-	if value >= 0.5 then return "yes" end
+	-- The curve is 1 at the line and under it, and slopes away over it.
+	if value >= 0.999 then return "yes" end
 	return "no", which == "health" and "your health is not low" or "your mana is not low"
 end
 function Sense.lowhealth(slot) return LowAt(slot, "player", "health") end
@@ -1023,11 +1068,7 @@ end
 -- The game's per-spell lock flag, read only while a loss of control is on you:
 -- true, false or nil. Seen false once, it is proven to tell cases apart.
 local function LockFlag(slot)
-	local spellApi = _G.C_Spell
-	if type(spellApi) ~= "table" or type(spellApi.GetSpellLossOfControlCooldownInfo) ~= "function" then return nil end
-	local rec = plain(spellApi.GetSpellLossOfControlCooldownInfo(slot.id))
-	if type(rec) ~= "table" then return nil end
-	local flag = plain(rec.isActive)
+	local flag = LockRead(slot.id)
 	if flag == false then Sense.lockProven = true end
 	return flag
 end
@@ -1565,9 +1606,16 @@ local function GuardedWalk(slot, kinds, purge, words)
 	return verdict, why
 end
 
+-- What no read tells is left to the game, where it made a box that shows it (NeedBox.lua).
+local function OrBox(slot, verdict, why)
+	if verdict ~= "blind" or not slot.boxed then return verdict, why end
+	slot.game = { "box" }
+	return "game", why
+end
+
 -- A buff on the target the game marks as stealable (Spellsteal).
 function Sense.stealable(slot)
-	return GuardedWalk(slot, nil, true, STEAL_WORDS)
+	return OrBox(slot, GuardedWalk(slot, nil, true, STEAL_WORDS))
 end
 
 -- A buff on the target the row's spell removes (Purge, an offensive Dispel Magic,
@@ -1575,7 +1623,7 @@ end
 -- spell that removes magic, the game's own flag (row.purge).
 function Sense.removable(slot)
 	local row = slot.row
-	return GuardedWalk(slot, row.kinds, row.purge == true, REMOVE_WORDS)
+	return OrBox(slot, GuardedWalk(slot, row.kinds, row.purge == true, REMOVE_WORDS))
 end
 
 -- A debuff on the friendly target that slows or roots it (#71): its spell id in
@@ -1650,8 +1698,8 @@ end
 
 function Sense.selfcleanse(slot, now)
 	local ok, verdict, why = pcall(CleanseWalk, slot.row.kinds or {}, now)
-	if not ok then return Refused(verdict, "your debuffs") end
-	return verdict, why
+	if not ok then verdict, why = Refused(verdict, "your debuffs") end
+	return OrBox(slot, verdict, why)
 end
 
 -- Cold Snap brings back the partner spell: lit only while that one is plainly on
@@ -1692,11 +1740,11 @@ Sense.WORDS = {
 }
 
 -- "lit", "game" or "dark" and, for dark, why; the third answer names what was
--- passed over where a hidden value had no route.
+-- passed over where a hidden value had no route. slot.failed is the need that said no.
 function Sense.Evaluate(slot, now)
 	local row = slot.row
 	local needs = row.needs
-	slot.game = nil
+	slot.game, slot.failed = nil, nil
 	local game, gameWhat, passed
 	for i = 1, #needs do
 		local name = needs[i]
@@ -1704,7 +1752,7 @@ function Sense.Evaluate(slot, now)
 		if type(signal) ~= "function" then return "dark", "no signal " .. name end
 		local verdict, why = signal(slot, now)
 		if verdict == "no" then
-			slot.game = nil
+			slot.game, slot.failed = nil, name
 			return "dark", why
 		elseif verdict == "blind" then
 			if row.blind ~= "weak" then
