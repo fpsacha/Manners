@@ -10,7 +10,9 @@
 local dir, H = ...
 local fail, load, drive, findOption = H.fail, H.load, H.drive, H.findOption
 
-local WHO = "Munin Hugins"
+-- The name as the client gives it: a surname is WoW Forever's alone.
+Mock.reset()
+local WHO = Mock.surnames and "Munin Hugins" or "Munin"
 
 -- A session with speech on in /say, somebody on nameplate1, and `known` for what
 -- the client says of them: "friend", "guild" or nil.
@@ -43,7 +45,7 @@ local function session(scenario, known, body)
 	if not ok then fail(scenario, "threw: " .. tostring(err)) end
 end
 
-local NAMED = "/say Safe travels, Munin Hugins. The roads are not kind."
+local NAMED = "/say Safe travels, " .. WHO .. ". The roads are not kind."
 local BARE = "/say Safe travels. The roads are not kind."
 
 do
@@ -169,7 +171,7 @@ do
 	local scenario = "names-said: a friend is named in your own whispered thank-you"
 	session(scenario, "friend", function(ns, speech)
 		speech.nameWho, speech.thankOwn = "known", "Thank you, {name}!"
-		if ns.OwnThankLine({ name = WHO }, "nameplate1") ~= "Thank you, Munin Hugins!" then
+		if ns.OwnThankLine({ name = WHO }, "nameplate1") ~= "Thank you, " .. WHO .. "!" then
 			fail(scenario, "said " .. tostring(ns.OwnThankLine({ name = WHO }, "nameplate1")))
 		end
 	end)

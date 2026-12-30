@@ -1398,6 +1398,14 @@ do
 		Mock.frameEvent("PLAYER_ENTERING_WORLD")
 		Mock.advance(6)
 		ns.addon:Tick()
+		-- Where the buff is never offered unasked there is no share to take.
+		local breath = ns.FindBuff("WARLOCK", "breath")
+		if not breath or breath.neverAuto then
+			for _, sent in ipairs(ctx.sent) do
+				if sent[2]:find("breath", 1, true) then fail(scenario, "claims a buff it never offers") end
+			end
+			return
+		end
 		if not ctx.sent[1] or not ctx.sent[1][2]:find(";breath", 1, true) then
 			return fail(scenario, "no initial share of Unending Breath")
 		end

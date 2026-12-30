@@ -331,4 +331,4 @@ ns.Looks.previewTextEarlier = {
 		reason = { l = 0.30242, t = 0.53226, r = 0.77823, b = 0.69355, h = "LEFT", v = "MIDDLE", size = 0.16129, color = { 0.944, 0.812, 0.484, 1 }, shadow = { x = 0.01613, y = -0.01613, color = { 0, 0, 0, 0.8 } } },
 	},
 }
-ns.Looks.previewHash = "2cb978e874342e4af2803763f1b0df02731ac26443a9e19d7348ce5c62f64397"
+ns.Looks.previewHash = "b1bea90801555ce623b2ca084e5cdb9b46056a9513cc36e6e5b9d6666035d3f3"

@@ -424,12 +424,15 @@ do
 		Mock.type(row.box, ("x"):rep(51))
 		if c.create.disabled() ~= true then fail(scenario, "the button is lit for a name that will not do") end
 		Mock.type(row.box, "Raid")
-		-- A click on a button leaves the box holding the focus.
+		-- A click on a button leaves the box holding the focus, and the new
+		-- profile takes it away: the keyboard is the game's again.
+		if not row.box:HasFocus() then fail(scenario, "SKIPPED -- the box has no focus to give up") end
 		c.create.func()
 		if ns.db:GetCurrentProfile() ~= "Raid" then fail(scenario, "the button did not make the profile") end
 		ns.RepaintOptions()
-		if not row.box:HasFocus() then fail(scenario, "SKIPPED -- the box let go by itself") end
+		if row.box:HasFocus() then fail(scenario, "the box keeps the keyboard once the profile is made") end
 		if row.box:GetText() ~= "" or c.create.disabled() ~= true then fail(scenario, "the name stays in the box once it is made") end
+		row.box:SetFocus()
 		Mock.press(row.box, "ENTER")
 		if row.error then fail(scenario, "Enter after the button is refused: " .. tostring(row.error)) end
 		-- And Enter still does.

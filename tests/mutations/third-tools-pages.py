@@ -189,7 +189,7 @@ mutate("Options/Window/WidgetsEntry.lua",
        "\t\tif Kept(row) and box:HasFocus() and",
        "\t\tif false and",
        "third-tools-pages: a name used by the button stays in the box that holds the focus",
-       expect=MADE, script=S)
+       expect=P + "a name used by Duplicate leaves its box", script=S)
 mutate("Options/Window/WidgetsEntry.lua",
        "\treturn LIVE[row.item.path] or TYPED[row.item.path] ~= nil\n",
        "\treturn TYPED[row.item.path] ~= nil\n",

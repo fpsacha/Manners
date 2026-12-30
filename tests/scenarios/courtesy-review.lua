@@ -64,7 +64,7 @@ local SPELLS = {
 	[5504] = "Conjure Water", [5505] = "Conjure Water", [5506] = "Conjure Water", [6127] = "Conjure Water",
 	[10138] = "Conjure Water", [10139] = "Conjure Water", [10140] = "Conjure Water",
 	[587] = "Conjure Food", [28612] = "Conjure Food",
-	[42955] = "Conjure Refreshment",
+	[42955] = "Conjure Refreshment", [190336] = "Conjure Refreshment",
 	[53142] = "Portal: Dalaran - Northrend", [224871] = "Portal: Dalaran - Broken Isles",
 	[32267] = "Portal: Silvermoon", [1259194] = "Portal: Silvermoon City",
 }
@@ -316,20 +316,24 @@ Mock.reset()
 
 do
 	local scenario = "courtesy-review: a press to conjure cannot open a trade"
+	-- One refreshment for food and water on Mists and retail, water elsewhere.
+	local flavour = Mock.flavour
+	local spell = flavour == "mists" and 42955 or flavour == "mainline" and 190336 or nil
+	local item = spell == 42955 and 80610 or spell and 113509 or 8079
 	local restoreUnits = strangers({ nameplate1 = { "Anna", "Aim" } })
-	local w = world({ known = MAGE })
+	local w = world({ known = spell and { 1459, spell } or MAGE, levels = { nameplate1 = spell and 90 or 60 } })
 	with(scenario, w.globals, function()
 		local ns = load(scenario)
 		if not ns then return end
 		ready(ns, scenario, { "courtesyRefresh" })
-		hear(ns, "CHAT_MSG_SAY", "water pls", "Anna Aim", "Player-1-nameplate1")
+		hear(ns, "CHAT_MSG_SAY", "water pls", Mock.surnames and "Anna Aim" or "Anna", "Player-1-nameplate1")
 		ns.Prompt:Refresh()
 		local shown = ns.Prompt:Showing()
 		if not (shown and shown.courtesy and shown.courtesy.stage == "conjure") then
 			fail(scenario, "no conjure was shown")
 			return
 		end
-		w.bags[8079] = 20
+		w.bags[item] = 20
 		local ran = pressButton(ns)
 		if ran then fail(scenario, "the first press ran " .. flat(ran)) end
 		Mock.advance(1)
