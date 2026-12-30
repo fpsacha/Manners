@@ -569,6 +569,12 @@ function X.checkComplete(W, queue, standing)
 					local missed
 					for _, buff in ipairs(candidates) do
 						local fine = not ns.IsBlocked(name, buff.key, now)
+						-- Resting can hold short spells alone. Keep checking every
+						-- other spell, the target, focus and explicit requests below.
+						if fine and W.resting and f.quietShortInTowns and not pointed then
+							local seconds = ns.BuffSeconds(buff)
+							if seconds and seconds > 0 and seconds <= f.quietShortMinutes * 60 then fine = false end
+						end
 						-- A cast that lands on the whole party waits while one
 						-- of them is flagged and you are not.
 						if fine and standing and p.grouped and ns.WIDE_CASTS == true and not buff.alone

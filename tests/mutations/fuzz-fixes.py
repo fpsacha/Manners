@@ -82,6 +82,27 @@ mutate("Requests.lua",
 
 # ------------------------------------------------------------ the tool itself
 #
+REST = "fuzz-canary: a rest holds just the short buffs"
+mutate("tests/fuzz_check.lua",
+       "if fine and W.resting and f.quietShortInTowns and not pointed then",
+       "if false then",
+       "fuzz-canary: resting requires a short buff", expect=REST, script=S)
+mutate("tests/fuzz_check.lua",
+       "seconds <= f.quietShortMinutes * 60", "seconds < f.quietShortMinutes * 60",
+       "fuzz-canary: resting requires a buff at the exact limit", expect=REST, script=S)
+mutate("tests/fuzz_check.lua",
+       "seconds <= f.quietShortMinutes * 60", "seconds <= 3600",
+       "fuzz-canary: resting hides the loss of a longer buff", expect=REST, script=S)
+mutate("tests/fuzz_check.lua",
+       "W.resting and f.quietShortInTowns and not pointed", "W.resting and f.quietShortInTowns",
+       "fuzz-canary: resting hides the loss of a targeted buff", expect=REST, script=S)
+mutate("tests/fuzz_check.lua",
+       "W.resting and f.quietShortInTowns and not pointed", "f.quietShortInTowns and not pointed",
+       "fuzz-canary: resting rules follow a buff outside", expect=REST, script=S)
+mutate("tests/fuzz_check.lua",
+       "W.resting and f.quietShortInTowns and not pointed", "W.resting and not pointed",
+       "fuzz-canary: resting rules apply with the switch off", expect=REST, script=S)
+
 # A step list that holds a step which is not one, played as a clean run.
 mutate("tests/fuzz_world.lua",
        "\tlocal bad, why = badStep(list)\n\tif bad then\n",
