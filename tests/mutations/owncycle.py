@@ -33,6 +33,10 @@ mutate(P, "\tif session.judging then session.judging, session.failures = nil, 0 
        "owncycle: successful journal summons count against the refusal limit",
        expect="journal stopped at", script=S)
 
-mutate(P, "\tif session.asked and session.asked.guid == guid then session.asked = nil end\n", "",
+mutate(P, "\tif session.asked and session.asked.guid == guid and not session.asked.standing then session.asked = nil end\n", "",
        "owncycle: a manual summon counts as putting the pet away",
        expect="a successful summon was mistaken for dismissal", script=S)
+
+mutate(P, " and not session.asked.standing then session.asked = nil end", " then session.asked = nil end",
+       "owncycle: a pet still standing as it is put away is brought back",
+       expect="brought back the pet just put away", script=S)

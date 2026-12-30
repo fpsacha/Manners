@@ -46,6 +46,16 @@ mutate("tools/make_whatsnew.py",
        "    if True:\n",
        "third-docs-dev: release notes may be any length",
        expect="release-gates: release notes of more than twenty entries were let through", script=G)
+mutate("tools/make_whatsnew.py",
+       " and not t.startswith(WHOLE)]",
+       "]",
+       "third-docs-dev: the whole list of fixes goes into the game",
+       expect="release-gates: the whole list of fixes is shown in the game", script=G)
+mutate("tools/make_whatsnew.py",
+       ".split(\"\\n### \" + WHOLE, 1)[0].strip()\n",
+       ".strip()\n",
+       "third-docs-dev: the whole list of fixes counts as the short notes",
+       expect="release-gates: the whole list of fixes counts as the notes the game shows", script=G)
 mutate("tools/read_report.py",
        "    return out + marked + held[-3:], queue[:4]\n",
        "    return out + held[-3:], queue[:4]\n",

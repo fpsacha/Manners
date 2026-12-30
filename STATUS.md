@@ -8,31 +8,34 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## Where I left off
 
-*28 December 2026. Latest release: v1.17.3 (28 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
+*30 December 2026. Latest release: v1.17.4 (30 December), on GitHub, CurseForge and Wago and in the game folder. The tag v1.17.2 has no release: its build stopped at the size limit, before any upload.*
 
+- **1.17.4 (30 December, his word: release, with the full changelog).** All of the below down to 1.17.1. Two
+  reviewers' finds went in: a favour on file no longer ends a remembered cure, a pet put away stays away. The
+  changelog's `### Every fix` sections are the whole list, for the pages; the game shows the short notes.
 - **Scope, issue 163.** Keep Manners focused on buffs and thanks. The owner wants no expansion
   into party healing. The unreleased party cards and settings were withdrawn. Keep existing target
   actions. A request to fix bugs does not approve new features.
-- **Issues 157, 159 and 162, unreleased.** Tagged lines keep their priority even with preset
+- **Issues 157, 159 and 162.** Tagged lines keep their priority even with preset
   wording. Fixed missed returns after death, stale offers and missed thanks to unseen casters.
   The exact setups for 157 and 159 still need player
-  confirmation. No public replies or issue closures. The release hold stays in place.
-- **Requests and filters, unreleased.** Checked chat namesakes, repeated requests, battleground
+  confirmation. Not answered yet.
+- **Requests and filters.** Checked chat namesakes, repeated requests, battleground
   transitions and delayed thanks. Remembered players follow changes to filters. A missing map
   reading is retried. The separate consumables button tracks the cast it started.
-- **Profiles, unreleased.** Checked delayed switches over reloads, renames and edits, module
+- **Profiles.** Checked delayed switches over reloads, renames and edits, module
   migration with a missing folder, and old edits and bindings across profile changes. Pasting
   keeps active requests private. The realm clock shows a steady snooze end time.
-- **Combat, unreleased.** Checked key changes across action bar pages, forms and vehicles, cure
+- **Combat.** Checked key changes across action bar pages, forms and vehicles, cure
   credit across group swaps and consecutive fights, death and revival, interrupt timing, pet range,
-  wards, disabled bindings and tooltips in the simulator. The release hold still applies.
-- **Unreleased gameplay fixes.** Checked buff messages across overlapping spell families and stale
+  wards, disabled bindings and tooltips in the simulator.
+- **Gameplay fixes.** Checked buff messages across overlapping spell families and stale
   caster sightings, trades after a changed request or a skip, and pets changing while food or praise
   waits. Interrupted checks preserve custom buffs. Spell and item links select their own kind.
-- **Options, unreleased.** Search and *What I changed* share eight reusable rows and page in both
+- **Options.** Search and *What I changed* share eight reusable rows and page in both
   directions. Checked keyboard focus, profile changes during confirmation, pastes, number arrows,
   Home's checklist and service counts. The new window still needs a look in the game.
-- **Unreleased fixes.** Group sharing picks up newly enabled buffs and gives back Unending Breath
+- **More fixes.** Group sharing picks up newly enabled buffs and gives back Unending Breath
   when it is reserved for requests. Mass resurrection returns for a second set of deaths. Refused
   asks stay closed, and the chosen template tells whether an ask is public. Checked achievement
   credit for replies and late refusals across midnight, and ledger counts after Clear.
@@ -42,10 +45,10 @@ stands now. Keep it short: what ships goes to the history file or away.
   Covered conflicting death readings, explicit requests hidden by a favour,
   pet and service changes between display and click, name privacy after a friendship changes,
   search and profile switches, guided practice keys and interrupted moves. The action bar still
-  runs its prewritten macro. The release hold remains in place.
-- **Unreleased, issue 162:** *Use buff tags in my lines* is off by default. It covers both buff line boxes,
+  runs its prewritten macro.
+- **Issue 162:** *Use buff tags in my lines* is off by default. It covers both buff line boxes,
   group spell names, class and race words, and private previews. Imports protect active speech and whisper
-  privacy settings. The issue awaits a release and an owner-approved reply. The release hold still applies.
+  privacy settings. The issue awaits an owner-approved reply.
 - On 25 December the whole of the code was audited again (hunt 41): about ninety faults mended, each
   with a scenario and a mutation, and 163 checks for behaviour nothing watched (`gaps41-*`). Out as 1.17.1. `hand-drawn` is his own look: never touch it.
 - **After 1.17.1:** the combat module's dead code is out (the out-of-fight drink, the cast-school table, the first of two
@@ -59,14 +62,12 @@ stands now. Keep it short: what ships goes to the history file or away.
   after a loading screen, and `/manners debug target` naming the rule that holds a target back (issue 157's question).
   Left: the build-keyed memory of whether the client names your blessings starts over at every client patch, on purpose;
   seven long labels (60-70 characters) kept, their keys being named in tests and pages. Out in 1.17.3.
-- **The options window made over (28 December, on master, not released):** a rail of seven icons, a short list that says how
+- **The options window made over (28 December):** a rail of seven icons, a short list that says how
   each page is set, picture cards on People and Extras, search and Simple view in the title bar
   (`WindowRail.lua`, `WidgetsCards.lua`). The candidate
   paintings are on the local branch
   `looks44` in `art/ideas/`: 124 MB, never to be merged or pushed.
-- **Held (29 December, his word):** nothing goes out to players until he says so, the nightly release included. Merging
-  and copying to his game folder are fine.
-- **Five looks painted again (29 December):** Warchief, Letter, Ribbon, Hunter, Arcane; not released.
+- **Five looks painted again (29 December):** Warchief, Letter, Ribbon, Hunter, Arcane.
 - **The guided first setup (29 December, his ask):** `Options/Window/FirstSetup.lua`, judged by two test players over five
   rounds (4 and 5.5 out of 10 at first, 9.3 and 9.4 at the last). A new install meets it, nobody with settings does. Home's
   card draws the prompt as worn, and *Next steps* follows the setup. The two place names were swapped, the places were not.
@@ -99,7 +100,7 @@ stands now. Keep it short: what ships goes to the history file or away.
 
 ## State
 
-- **Released:** 1.17.3 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
+- **Released:** 1.17.4 on all five clients through CurseForge, Wago and GitHub. `CHANGELOG.md` says what each version brought.
 - **The owner does not test in the game** (21 November). The code is taken as
   working once the suites pass; players' reports find the rest, with
   `/manners debug`, `/manners errors` and the full check-up as their evidence.

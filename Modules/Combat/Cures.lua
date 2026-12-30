@@ -985,6 +985,11 @@ function ns.CureSelf(full)
 	return entry
 end
 
+-- Whether a passer-by's cure is remembered: CuresRemembered judges them (Queue.lua).
+function ns.CureRemembers(name)
+	return remembered[name] ~= nil
+end
+
 -- After the walk (Queue.lua, BuildQueue): the passers-by remembered that no
 -- token reached this scan. `seen` and `rejected` are the walk's; `drop` is
 -- everything that turns passers-by down as a kind (saving mana, a city-only

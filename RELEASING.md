@@ -24,7 +24,8 @@ afterwards — pushing it again only says it already exists.
    `## Unreleased` at the top of `CHANGELOG.md`, written for the people who play
    the game: this section is exactly what CurseForge, Wago and the GitHub release
    show. Twenty entries and 3,900 characters at most
-   (`tools/make_whatsnew.py --selftest`). In the same change, and before the release: `README.md`'s player
+   (`tools/make_whatsnew.py --selftest`), but for sections titled `### Every fix: ...`, last:
+   the whole list, which the pages show and the game does not. In the same change, and before the release: `README.md`'s player
    sections for every new or changed setting or behaviour; `STATUS.md` (the
    state's version, what is open and what only the live game can say);
    `.github/curseforge-description.md`, `wago-description.md` and

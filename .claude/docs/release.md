@@ -12,7 +12,8 @@ release with new features; the owner wants small numbers (28 November 2026).
    `## Unreleased` at the top of `CHANGELOG.md`, for players: `### Highlights` first,
    one line or two; a section named after each page with something new; `### Fixes`
    last. Twenty entries and 3,900 characters at most (the Discord post stops there;
-   `tools/make_whatsnew.py --selftest` fails more). A fix gets a line when a player
+   `tools/make_whatsnew.py --selftest` fails more), but for `### Every fix: ...` sections at the
+   very end, a full list for the pages alone (the owner asked for one, 30 December 2026). A fix gets a line when a player
    would have noticed the fault; the others share one last line. An entry's first
    sentence says it all, since What's new in the game shows no more, and the bold lead
    holds its own colon or comma (`**Offer to:**`). `tests/setversion.py` writes the day

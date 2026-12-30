@@ -14,17 +14,17 @@ mutate("Queue.lua",
 # A quiet rule applies to a giver who lost their unit, even under the cursor.
 hold = "prompt157: holding favours back ends the hold on a missing giver"
 mutate("Queue.lua",
-       "if not seen[full] and not passing[full] then rejected[full] = true end",
+       "if not seen[full] and not passing[full] and not (cures and cures(full)) then rejected[full] = true end",
        "",
        "prompt157: a held favour stays clickable", expect=hold, script=S)
 
 mutate("Queue.lua",
-       "if not seen[full] and not passing[full] then rejected[full] = true end",
-       "if not passing[full] then rejected[full] = true end",
+       "if not seen[full] and not passing[full] and not (cures and cures(full)) then rejected[full] = true end",
+       "if not passing[full] and not (cures and cures(full)) then rejected[full] = true end",
        "prompt157: a deliberate target is rejected too", expect=hold, script=S)
 
 mutate("Queue.lua",
-       "if not seen[full] and not passing[full] then rejected[full] = true end",
-       "if not seen[full] then rejected[full] = true end",
+       "if not seen[full] and not passing[full] and not (cures and cures(full)) then rejected[full] = true end",
+       "if not seen[full] and not (cures and cures(full)) then rejected[full] = true end",
        "prompt157: disabling favours cancels an independent passer-by",
        expect="prompt157: turning off favours leaves a remembered passer-by alone", script=S)

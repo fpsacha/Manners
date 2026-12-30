@@ -43,6 +43,9 @@ LONGEST = 220
 # The most the notes of one release may be: entries, and characters, where the Discord
 # post of them stops (.github/workflows/discord.yml).
 MOST_ENTRIES, MOST_CHARS = 20, 3900
+# Sections whose title starts so come last and are the whole list: for the pages
+# (CurseForge, Wago, GitHub) alone, outside the two limits and never in the game.
+WHOLE = "Every fix"
 # An entry's lead in the game's yellow, which the options window draws as its own
 # ink (Options/Window/Bind.lua), as it does the sections' titles
 # (Options/Start.lua, News): one colour, as a title says what it holds.
@@ -92,7 +95,7 @@ def releases(text, limit=RELEASES):
                 entry.append(line.strip())
             elif not line.strip():
                 entry = None
-        sections = [(t, [" ".join(e) for e in es]) for t, es in sections if es]
+        sections = [(t, [" ".join(e) for e in es]) for t, es in sections if es and not t.startswith(WHOLE)]
         if sections:
             out.append({"version": version, "date": date or tag_date(version), "sections": sections})
             if len(out) == limit:
@@ -164,7 +167,7 @@ def build():
 def too_long(text):
     """What is too much about the notes under "Unreleased", as a list of one or none."""
     top = re.search(r"(?ims)^## unreleased[ \t]*$(.*?)(?=^## |\Z)", text)
-    body = top.group(1).strip() if top else ""
+    body = (top.group(1) if top else "").split("\n### " + WHOLE, 1)[0].strip()
     count = len(re.findall(r"(?m)^- ", body))
     if count <= MOST_ENTRIES and len(body) <= MOST_CHARS:
         return []

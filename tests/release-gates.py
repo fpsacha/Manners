@@ -468,6 +468,11 @@ if "*2 December 2026*" not in top or top.count("2026*") != 1:
 many = "## Unreleased\n\n### Fixes\n" + "- **A thing:** it works.\n" * 21
 if not make_whatsnew.too_long(many + "\n## 1.0.0\n") or make_whatsnew.too_long(many.replace("- ", "", 1) + "## 1.0.0\n"):
     failures.append("release notes of more than twenty entries were let through")
+whole = "## 1.0.0\n\n### Highlights\n- One.\n\n### Every fix: thanks\n" + "- Two.\n" * 30
+if make_whatsnew.too_long(whole.replace("1.0.0", "Unreleased")):
+    failures.append("the whole list of fixes counts as the notes the game shows")
+if [s[0] for s in make_whatsnew.releases(whole)[0]["sections"]] != ["Highlights"]:
+    failures.append("the whole list of fixes is shown in the game")
 
 own, bare = off_every_branch()
 if "holds 1 commit(s) nothing else has" not in own or "holds nothing of its own" not in bare:

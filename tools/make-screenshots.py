@@ -2646,7 +2646,7 @@ GALLERY = [
     ("manners-options.png", "Set up one question at a time",
      "A guided setup opens at your first login: who to buff, which key, a look, what your character says and "
      "where the button stands, then a press to practise. It opens again under Help, and changes only what you pick.",
-     "The guided first setup asking who you want to buff, with three painted cards: people who buff me, my "
+     "The guided first setup asking who you want to buff, with three picture cards: people who buff me, my "
      "group too, and everyone near me"),
     ("manners-actionbar.png", "On a key, a bar or a controller",
      "Bind Buff the prompted player to a key, or drop the Manners macro on any action bar slot: the slot "

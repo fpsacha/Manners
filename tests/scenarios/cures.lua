@@ -851,6 +851,27 @@ do
 	end)
 end
 
+do
+	local scenario = "cures: a favour still on file does not end a remembered cure with returns switched off"
+	with(scenario, { names = { party1 = GWEN }, group = 2 }, function(ns, world)
+		ns.db.profile.sources.curesStrangers = true
+		world.names.mouseover = { "Nell", "Nash" }
+		world.debuffs.mouseover = { debuff("Curse", 300) }
+		local nell = filed(world.names.mouseover)
+		ns.owed[nell] = { at = GetTime(), expires = GetTime() + 600, short = "Nell", name = nell }
+		ns.db.profile.sources.owed = false
+		Mock.advance(4)
+		ns.BuildQueue()
+		world.names.mouseover, world.debuffs.mouseover = nil, nil
+		Mock.advance(3)
+		local found
+		for _, entry in ipairs(ns.BuildQueue()) do
+			if entry.name == nell and entry.cure == "Curse" then found = true end
+		end
+		if not found then fail(scenario, "the cure left with the cursor") end
+	end)
+end
+
 -- --------------------------------------------------------------- cures 19
 -- A reading is kept three seconds a person, as the buff read keeps its own,
 -- and forgotten when the client says their auras changed.

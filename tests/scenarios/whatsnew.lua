@@ -33,7 +33,8 @@ local function changelog()
 	for _, r in ipairs(releases) do
 		local sections = {}
 		for _, s in ipairs(r.sections) do
-			if s.entries > 0 then sections[#sections + 1] = s end
+			-- "Every fix" is the whole list, for the pages alone.
+			if s.entries > 0 and not s.title:find("^Every fix") then sections[#sections + 1] = s end
 		end
 		if #kept > 0 then
 			local brief = sections[1]

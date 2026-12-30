@@ -8,13 +8,13 @@
 - Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
 
 ### Looks
-- **Five looks repainted.** *Warrior*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.
+- **Five looks repainted.** *Warchief*, *Letter*, *Ribbon*, *Hunter* and *Arcane* have new art. *Earlier art* still has the old drawings.
 
 ### Options
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
-- Imports keep your speech and whisper choices, even during *Ask now*. *Friends and guildmates* follows your lists. An unnamed thank-you explains when it needs the emote.
+- Imports keep your speech and whisper choices, even while *Ask for my missing buffs now* runs. *Friends and guildmates* follows your lists. An unnamed thank-you explains when it needs the emote.
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
-- *Move* has a shorter bar and a *Done* button. Arrows respect typed values. Presets match their labels. You can still move after interrupting setup.
+- *Move* has a shorter bar and a *Done* button. The arrows beside *Left / right* and *Up / down* start from the number you typed. Presets match their labels.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
 - *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
@@ -22,13 +22,93 @@
 - Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 
 ### Fixes
-- Fight keys follow the macro across pages and forms. Disabled keys leave buffs alone. Reminders clear on death. Mend Pet checks range. Wards drop old hits. Interrupts tell casts apart. Battleground rules apply on arrival.
+- Fight keys follow the macro across pages and forms. Disabled keys leave buffs alone. Reminders clear on death. Mend Pet follows your pet in and out of reach. Wards drop old hits. Interrupts tell casts apart. Battleground rules apply on arrival.
 - The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet.
 - Group buffs skip the dead. A revived player can earn a new buff back. Sharing respects request-only Unending Breath. Mass resurrection returns after a second wipe.
-- Requests respect realms and surnames. Remembered players follow your filters. A buff back leaves other requests open. Trades recheck who asked and who to skip. Full trades leave requests open.
+- Requests respect realms and surnames. Remembered players follow your filters. A favour no longer hides a request. Trades recheck who asked and who to skip. Full trades leave requests open.
 - Delayed thanks stop at loading screens. An unseen giver can still get a thank-you if their name arrives late. Clearing your target resumes waiting thanks. One press covers all unseen buffs.
-- Interruptions keep custom buffs. Spell links leave items with the same number alone. *Save mana below* follows profile changes. The consumables button tracks moved trinkets and repeated casts. Tooltips update counts and expiry.
-- A rejected *Ask now* stays closed after combat or an arena. Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
+- Interruptions keep the reminders you added. Spell links leave items with the same number alone. *Save mana below* follows profile changes. The consumables button tracks moved trinkets and repeated casts. Tooltips update counts and expiry.
+- A rejected *Ask for my missing buffs now* stays closed after combat or an arena. Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
+
+### Every fix: buffing back and offers
+- Somebody you buffed, who then died and came back, is offered a buff again when they buff you. The one you gave before a death you saw no longer counts.
+- A prompt for somebody who buffed you goes away when they are out of sight and *Save mana below*, a quiet place or the favours switch holds them back. The favour itself is kept.
+- Buff messages are matched once each. Two casters, a repeated message or an old one no longer credit the wrong person.
+- Your target and their nameplate count as one person when the game gives only part of who they are.
+- Passers-by Manners remembers follow your filters when you change them, the minimum level included.
+- *Only passers-by I target* drops the passer-by your cursor has just left.
+- Group buffs leave out the dead, and so does the count beside them.
+- Sharing the group with other Manners users picks up a buff you have just turned on, and gives back Unending Breath when you keep it for requests.
+- Mass resurrection is offered again when the same people die a second time.
+- *Skip players below level* also holds for somebody who buffed you and has gone out of sight, when their level is known.
+- *Save mana below* follows a new setting or another profile at once.
+- Battleground and arena rules apply as you arrive, and a city map the game had not loaded is read again.
+
+### Every fix: requests, trades and services
+- A request in chat stays with the right person when two share a first name, by surname or by realm.
+- Somebody from another realm who shares your name can ask you for a buff.
+- A linked item with a buff's name in it is no longer taken as asking for the buff.
+- A passer-by's request for one buff stays on the prompt when they buff you first.
+- A press meant to conjure water can no longer open a trade instead.
+- A trade checks again who asked, what for, and who you skip or ignore. A full trade window leaves the request open.
+- A trade that opens after you snoozed Manners or turned that service off no longer has your water, food or healthstone put in.
+- *Ask for my missing buffs now*, turned down as a fight starts or in a battleground or an arena, no longer asks somebody once you are out.
+- *Ask for my missing buffs now* ends when you change profile, so it never asks with the other profile's words or channel.
+- When you ask a whole class aloud, a short player name hidden inside another word no longer makes Manners ask the next one of that class too soon.
+- Editing your lines changes the request already on the prompt.
+
+### Every fix: thanks and words
+- Somebody who buffed you from out of sight can still be thanked when the game gives their name late.
+- Clearing your target thanks a caster who has gone out of sight, and one press covers every unseen buff on the prompt.
+- Thanks still waiting stop at a loading screen, and a former teammate no longer blocks the next one.
+- *Friends and guildmates* follows your lists while the prompt is up, and a nameplate that changes hands never gives a stranger's name away.
+- With favours turned off, somebody you still owed a buff from before gets their thank-you again.
+- An unnamed thank-you says when it needs the emote.
+
+### Every fix: in a fight
+- *In a fight, my key casts* follows the Manners macro across bar pages, forms and vehicles, and so does *In a fight where the prompt holds nothing, its key casts my cure*.
+- A fight key that is turned off no longer uses up your press.
+- Reminders, cards and their tooltips clear when you die and return when you are up again.
+- An enemy that starts a new cast right after your interrupt no longer counts as immune, so your interrupt card keeps lighting up for it.
+- A card for a friendly target goes out when they go offline or leave your group, and lights up again when they are back.
+- The cure button counts for the right person after the group changes and in the next fight.
+- The Mend Pet button follows your pet in and out of reach, even when its health does not change.
+- The ward button no longer lights up for a hit that is long past.
+- Cards for your target check range on the older clients too, and wait for a slow cast.
+
+### Every fix: pets, your own buffs and items
+- Food, praise and gestures stay with the right pet when you switch, even with two of the same name.
+- Mend waits for a living pet, and a held press for it no longer goes to Feed.
+- A spell or item you added with *Add a spell or an item* stays on your list when a death, a fight or a loading screen follows right after you use it.
+- A companion pet you call out and lose at once is no longer taken for one you put away, and Manners keeps bringing one out after a few such losses.
+- Your companion's cuddle at an inn or a city is no longer offered once you have left.
+- A link to a spell no longer removes an item with the same number, nor the other way round.
+- The separate consumables button follows a trinket moved to the other slot, and the cast it started.
+- Open tooltips follow the group's count, the reason and the time left.
+
+### Every fix: options, setup and profiles
+- *Below my character* and *Above the action bars* had each other's names. Nothing you placed has moved.
+- *The prompt's key* asks before it takes a key the game uses. Change or clear it before you log out or reload, and the key does again what it did.
+- The arrows beside *Left / right* and *Up / down* start from the number you typed.
+- Every search result can be reached, and choosing one quickly no longer reopens the list.
+- On a gamepad, finding *Snooze* highlights it and waits for your press.
+- Text boxes give the keyboard back when a question opens, a fight begins, the profile changes or their setting is greyed out.
+- Escape closes an open list before the window, and Ctrl F no longer takes the keyboard from a question or a key you are setting.
+- Putting a setting back to its default also drops the number you were typing in its box.
+- What you were typing, an open menu or a question about a reset stays out of the next profile.
+- An automatic profile change waits while you move things, pick a colour or drag a slider. It is tried again after a reload, and renaming your profile no longer cancels it.
+- A module you turned off stays off when one of the addon's folders is missing.
+- Pasted settings keep your speech and whisper choices, and the channel and words you ask with while *Ask for my missing buffs now* runs.
+- Settings or names you pasted stay in the box while you change something else on the page.
+- A wrong number typed in a box leaves the setting as it was.
+- *Snooze* shows one steady end time.
+- The *Right now* line says when the prompt is for a thank-you or your pet's care. It called them passers-by before.
+- The choice of modules shown at login no longer closes by itself, or carries over to another profile.
+
+### Every fix: favours and achievements
+- A public request counts once towards achievements.
+- A buff turned down late no longer takes from the counts begun after *Clear*, nor gives a weekly goal at midnight.
+- The day's counts stay right when somebody buffs you again just after midnight and your buff back is then refused.
 
 ## 1.17.3
 

@@ -168,4 +168,19 @@ for _, client in ipairs({ "camelot", "mists", "mainline" }) do
 		ns.Pet:Tick(GetTime())
 		if j.calls ~= 1 then fail(named, "a successful summon was mistaken for dismissal") end
 	end, client)
+
+	local away = "owncycle: a pet put away stays away though it stands a moment longer on " .. client
+	session(away, function(ns, j)
+		j.out = pet
+		Mock.frameEvent("COMPANION_UPDATE", "CRITTER")
+		ns.Pet:PutAway(pet)
+		Mock.frameEvent("COMPANION_UPDATE", "CRITTER")
+		j.out = nil
+		Mock.frameEvent("COMPANION_UPDATE", "CRITTER")
+		for _ = 1, 2 do
+			Mock.advance(ns.Pet.TRY_EVERY + 1)
+			ns.Pet:Tick(GetTime())
+		end
+		if j.calls ~= 0 then fail(away, "brought back the pet just put away") end
+	end, client)
 end

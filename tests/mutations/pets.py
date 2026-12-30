@@ -136,7 +136,7 @@ mutate("Modules/MyBuffs/Companion.lua",
        expect="pets: a summon of another pet is no putting away", script=S)
 
 mutate("Modules/MyBuffs/Companion.lua",
-       "\tsession.asked = { guid = plain(guid), at = GetTime() }\n",
+       "\tsession.asked = { guid = guid, at = GetTime(), standing = guid ~= nil and guid == session.standing }\n",
        "",
        "pets: the player's putting away unheard",
        expect="pets: a pet the player puts away from the journal stays away", script=S)

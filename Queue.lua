@@ -4828,8 +4828,10 @@ function ns.BuildQueue(watch)
 		-- the prompt and the press to let go, leaving the debt for later.
 		-- A live offer still stands, and a remembered request or passer-by
 		-- gets its own verdict below when only favours are switched off.
+		-- So does somebody whose cure is remembered (Cures.lua).
+		local cures = not (inTown or manaHoldsAsked) and ns.CureRemembers
 		for full in pairs(owed) do
-			if not seen[full] and not passing[full] then rejected[full] = true end
+			if not seen[full] and not passing[full] and not (cures and cures(full)) then rejected[full] = true end
 		end
 	elseif next(owed) ~= nil then
 		local grace = db.timing.graceSeconds or 45

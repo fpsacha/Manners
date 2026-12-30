@@ -58,7 +58,7 @@ Pet.TRY_EVERY, Pet.CHECK_AFTER, Pet.GIVE_UP, Pet.SETTLE = TRY_EVERY, CHECK_AFTER
 -- screen, and whether a summon of ours is running (the hook below takes the
 -- player's own dismissals, not ours).
 local session = { lastTry = -math.huge, judging = nil, failures = 0, refused = false, quietUntil = 0,
-	ours = false }
+	ours = false, standing = nil }
 Pet.session = session
 
 -- Whether this client's pets all live in the journal (Mists and retail: the
@@ -421,11 +421,14 @@ end
 function Pet:JournalChanged()
 	if not ns.ModuleActive("mybuffs") then return end
 	local out, guid = JournalOut()
+	session.standing = out and guid or nil
 	if not out then return end
 	-- The journal has already shown the pet. Losing it before the next
 	-- scan (a death, for instance) cannot undo a successful summon.
 	if session.judging then session.judging, session.failures = nil, 0 end
-	if session.asked and session.asked.guid == guid then session.asked = nil end
+	-- A call that named the pet already out puts it away, though it still
+	-- stands for a moment: that one waits for JudgeAsked.
+	if session.asked and session.asked.guid == guid and not session.asked.standing then session.asked = nil end
 	local mine = Char(true)
 	if not mine then return end
 	mine.out, mine.dismissed, mine.guid, mine.last = nil, nil, guid, "journal"
@@ -444,7 +447,8 @@ function Pet:PutAway(guid)
 	-- put away before the switch was turned on does not keep the journal shut
 	-- once it is.
 	if not self:Wanted() then return end
-	session.asked = { guid = plain(guid), at = GetTime() }
+	guid = plain(guid)
+	session.asked = { guid = guid, at = GetTime(), standing = guid ~= nil and guid == session.standing }
 end
 
 -- No pet for so many seconds: never sooner than a wait already begun (control comes
@@ -459,6 +463,7 @@ function Pet:Gone(settle)
 	if not ns.ModuleActive("mybuffs") then return end
 	local mine = Char()
 	if mine then mine.out = nil end
+	session.standing = nil
 	if settle then Quiet(settle) end
 end
 
@@ -478,6 +483,8 @@ function Pet:OnEvent(event, ...)
 		-- A /reload keeps the pet; a login or a loading screen does not. A try it
 		-- cut short was not turned down.
 		if reload == true then
+			local out, guid = JournalOut()
+			session.standing = out and guid or nil
 			Quiet(SETTLE)
 		else
 			-- The family's word: Classic Era and Burning Crusade have the journal's calls too,

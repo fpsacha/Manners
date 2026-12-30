@@ -267,6 +267,12 @@ mutate("Queue.lua",
        "cures: the remembered are not offered",
        expect="cures: a passer-by under the cursor stays offered once it leaves them", script=S)
 
+mutate("Queue.lua",
+       " and not (cures and cures(full)) then rejected[full] = true end",
+       " then rejected[full] = true end",
+       "cures: a favour on file ends a remembered cure with returns off",
+       expect="cures: a favour still on file does not end a remembered cure", script=S)
+
 mutate("Modules/Combat/Cures.lua",
        "\t\t\tor now - memo.seen >= LINGER_SECONDS\n",
        "",

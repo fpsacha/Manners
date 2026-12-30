@@ -89,7 +89,7 @@ The optional modules come in the same zip and are switched on at the left of the
 
 Stay in the *Simple view* until you want more: the search box finds any setting.
 
-<img src=".github/media/manners-options.png" alt="The guided first setup asking who you want to buff, with three painted cards: people who buff me, my group too, and everyone near me" width="640">
+<img src=".github/media/manners-options.png" alt="The guided first setup asking who you want to buff, with three picture cards: people who buff me, my group too, and everyone near me" width="640">
 
 ## How it works
 
