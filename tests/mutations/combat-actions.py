@@ -10,8 +10,8 @@ mutate("Modules/Combat/MomentsData.lua",
        expect=N + "every client and class has an off-by-default detected action", script=S)
 
 mutate("Modules/Combat/Options.lua",
-       "hidden = function() return Off() or not ns.Moments.Has(row.key) end,",
-       "hidden = function() return Off() end,",
+       "hidden = function() return Off() or not ns.Moments.Has(row.key) end,\n\t\t\tget = function() return ns.db",
+       "hidden = function() return Off() end,\n\t\t\tget = function() return ns.db",
        "combat actions: unlearned spells are shown in the menu",
        expect=N + "enabling a learned action exposes its option and one secure button", script=S)
 
@@ -27,7 +27,7 @@ mutate("Modules/Combat/Options.lua",
        expect="the status line does not count what is on", script=S)
 
 mutate("Modules/Combat/Options.lua",
-       '"moments.row.size", "moments.alertSound",',
+       '"moments.row.size", "moments.row.order", "moments.alertSound",',
        '"moments.row.size", "moments.row.place", "moments.alertSound",',
        "combat actions: Reset this page on Combat moves the prompt",
        expect="Reset this page on Combat does not put back the actions and the frame, or moves the row", script=S)

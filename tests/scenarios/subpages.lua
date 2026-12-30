@@ -418,11 +418,11 @@ do
 		local sub = UI.SubInView("self")
 		if not (sub and sub.key == "self.custom") then fail(scenario, "the full view does not go back to the spell of my own") end
 	end)
-	-- People and In a fight have few enough there to stand on one page.
+	-- People has few enough there to stand on one page.
 	with(scenario, { class = "PALADIN", page = "people" }, function(ns, UI)
 		choose(UI, "people.first")
 		ns.SetMenuView("simple")
-		for _, id in ipairs({ "people", "combat" }) do
+		for _, id in ipairs({ "people" }) do
 			ns.OpenOptions(id)
 			if #chips(UI) > 0 then fail(scenario, "the simple view cuts " .. id .. " in " .. keysOf(chips(UI))) end
 			if UI.SubInView(id) ~= nil then fail(scenario, "the simple view draws a sub-division of " .. id .. " alone") end

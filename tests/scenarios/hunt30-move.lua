@@ -333,8 +333,8 @@ do
 		ns.OpenOptions("combat", true)
 		UI.Reveal("appearance.combatActionMove")
 		local w = UI.Where("appearance.combatActionMove")
-		local big = w and w.e.row and w.e.row.button
-		if not (big and big:GetHeight() == 28) then
+		local big = w and w.e.row and w.e.row.move
+		if not (big and big:GetHeight() == 32 and big:GetWidth() == w.e.row.try:GetWidth()) then
 			fail(scenario, "the combat card's Move is not as high as the others: " .. tostring(big and big:GetHeight()))
 		end
 	end)

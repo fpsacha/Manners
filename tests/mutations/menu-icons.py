@@ -19,11 +19,6 @@ mutate("Options/Window/Widgets.lua",
        "menu-icons: a dropdown naming no spell leads with an icon",
        expect=ICON, script=S)
 
-mutate("Modules/Combat/Options.lua",
-       "do section.items[i] = { path, columns = 2 } end",
-       "do section.items[i] = path end",
-       "combat-actions: the actions one to a row again",
-       expect="combat-actions: enabling a learned action exposes its option and one secure button", script=S)
 
 mutate("Options/Window/WindowChrome.lua",
        "\tfooter.changed:SetPoint(\"LEFT\", foot, \"LEFT\", UI.RAIL_IN, 0)\n",

@@ -125,13 +125,6 @@ do
 		local listed = {}
 		for _, path in ipairs(ns.OptionsPage.RESET.combat or {}) do listed[path] = true end
 		if not listed["moments.clickThrough"] then fail(scenario, "Reset this page on Combat leaves the switch alone") end
-		local pages = ns.WindowLayout and ns.WindowLayout.pages or {}
-		local found = false
-		for _, section in ipairs(pages.combat and pages.combat.sections or {}) do
-			for _, item in ipairs(section.items or {}) do
-				if item == "appearance.combatActionClickCasts" then found = true end
-			end
-		end
-		if not found then fail(scenario, "the Combat page layout does not list the switch") end
+		if not H.placedOn(ns, "appearance.combatActionClickCasts") then fail(scenario, "the Combat page layout does not list the switch") end
 	end)
 end

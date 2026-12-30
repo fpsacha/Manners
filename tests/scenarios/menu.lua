@@ -811,6 +811,8 @@ do
 						if e.isControl and UI.HiddenBySimple(e.path) and not UI.SwitchFor(e.path) then less = true end
 					end
 				end
+				-- Fight's cards are all there: it is said on the page's other parts.
+				if UI.WholePart(id) then UI.ShowSub(id, "combat.rota") end
 				if listed and shownRow(UI.MenuRow("more")) ~= less then
 					fail(scenario, class .. ": " .. id .. (less and " does not say more is in the full view"
 						or " says it has more settings, and has none"))

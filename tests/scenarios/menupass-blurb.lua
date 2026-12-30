@@ -75,6 +75,15 @@ local function check(scenario, ns, UI, what)
 		end
 		return
 	end
+	-- Fight's cards have a head of their own, drawn over the whole width: its title and its line.
+	if UI.WholePart(UI.page) then
+		local head = UI.RowFor("appearance.combatActionOn")
+		if m.title:IsShown() or m.blurb:IsShown() then fail(scenario, what .. ": two heads") end
+		if not (head and head.frame:IsShown() and (head.title:GetText() or "") ~= "" and (head.line:GetText() or "") ~= "") then
+			fail(scenario, what .. ": its own head says nothing")
+		end
+		return
+	end
 	-- Home's line says what the next press does (blurbNow): nothing on the
 	-- prompt, no line, and nothing drawn where it was.
 	if UI.page == "general" and ns.OptionsPage.PressLine() == "" then

@@ -430,14 +430,14 @@ do
 end
 
 do
-	local scenario = "racials: the switches sit under Other actions on the In a fight page, a heal's too"
+	local scenario = "racials: the switches are tiles of the In a fight page, a heal's too"
 	local function sits(ns, path)
 		local count = 0
 		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
-			for _, item in ipairs(section.items or {}) do
-				if (type(item) == "table" and item[1] or item) == path then
+			for _, one in ipairs(section.items[1] and type(section.items[1]) == "table" and section.items[1].ids or {}) do
+				if one == path then
 					count = count + 1
-					if section.key ~= "combat.other" then fail(scenario, path .. " is in " .. tostring(section.key)) end
+					if section.key ~= "combat.tiles" then fail(scenario, path .. " is in " .. tostring(section.key)) end
 				end
 			end
 		end
@@ -492,14 +492,12 @@ do
 		local path = "appearance.momentRacial_leylineMana"
 		local option = H.findOption(ns.optionsTable, "momentRacial_leylineMana")
 		if not option then fail(scenario, "Read Leyline has no mana line on the page") return end
-		if not option.hidden() then fail(scenario, "the choice shows while Read Leyline is off") end
 		ctx.on(LEY)
-		if option.hidden() then fail(scenario, "the choice is hidden while Read Leyline is on") end
-		if option.get() ~= "50" then fail(scenario, "a new profile's choice is " .. tostring(option.get())) end
-		if not (option.values["50"] and option.values["75"]) then fail(scenario, "half or three quarters is not among the choices") end
+		if option.hidden() then fail(scenario, "the choice is hidden from who knows Read Leyline") end
+		if option.get() ~= 50 then fail(scenario, "a new profile's choice is " .. tostring(option.get())) end
 		if not tostring(option.name()):find("Read Leyline", 1, true) then fail(scenario, "the choice does not name the action: " .. tostring(option.name())) end
-		option.set(nil, "75")
-		if option.get() ~= "75" then fail(scenario, "after 75% the choice reads " .. tostring(option.get())) end
+		option.set(nil, 75)
+		if option.get() ~= 75 then fail(scenario, "after 75% the choice reads " .. tostring(option.get())) end
 		if ns.db.profile.moments.manaBy[LEY] ~= 75 then fail(scenario, "75% was kept as " .. tostring(ns.db.profile.moments.manaBy[LEY])) end
 		ctx.mp = 70
 		ctx.pull()
@@ -507,22 +505,7 @@ do
 		if not slot then fail(scenario, "no card for Read Leyline") return end
 		if slot.state ~= "lit" then fail(scenario, "at 70% mana, on a line of 75, it is " .. tostring(slot.state) .. ": " .. tostring(slot.why)) end
 		ctx.release()
-		-- The shared line is for actions that read it: this druid has none.
-		local shared = H.findOption(ns.optionsTable, "combatActionResource")
-		if ns.Moments.Has("evocation") then
-			fail(scenario, "SKIPPED -- a druid with Evocation")
-		elseif shared and not shared.hidden() then
-			fail(scenario, "the shared mana line shows with nothing to read it")
-		end
-		local placed = false
-		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
-			if section.key == "combat.thresholds" then
-				for _, item in ipairs(section.items) do
-					if (type(item) == "table" and item[1] or item) == path then placed = true end
-				end
-			end
-		end
-		if not placed then fail(scenario, "the choice is not under When an action is needed") end
+		if ns.WindowUI.PageOf(path) ~= "combat" then fail(scenario, "the choice is not on the In a fight page") end
 		local listed = false
 		for _, key in ipairs(ns.OptionsPage.RESET.combat or {}) do if key == "moments.manaBy" then listed = true end end
 		if not listed then fail(scenario, "Reset this page on Combat keeps the mana line") end

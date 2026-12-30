@@ -31,21 +31,16 @@ mutate("Options/Shared.lua",
        "\tfor key, v in pairs(m) do\n\t\tif v == true and usual[key] ~= true then on = on + 1 end\n",
        "every-page: what is kept beside the cards is counted as one",
        expect=P + "what is kept beside the cards, or another class's, is not counted as a card", script=S)
-LATER = P + "an action not learned yet is switched on ahead, and leaves the list once learned"
+LATER = P + "an action not learned yet is switched on ahead, and has its own tile once learned"
 mutate("Modules/Combat/Options.lua",
        "\t\t\tlater.hidden = function() return Off() or not ns.Moments.Later(row.key) end\n",
        "\t\t\tlater.hidden = Off\n",
        "every-page: a learned action stays under Not learned yet",
        expect=LATER, script=S)
 mutate("Modules/Combat/Options.lua",
-       "\t\tif section.key == \"combat.later\" then\n",
-       "\t\tif section.key == \"combat.later\" and #Learned() > 0 then\n",
-       "every-page: a new character is not told what is coming",
-       expect=LATER, script=S)
-mutate("Modules/Combat/Options.lua",
-       "] = function() return #Learned() == 0 or ns.db.profile.moments[row.key] == true end\n",
-       "] = true\n",
-       "every-page: the simple view keeps the whole list of what is to be learned",
+       "\t\t\tlayout.simple.items[\"appearance.combatActionStatus\"] = true\n",
+       "",
+       "every-page: the simple view of a new character has nothing to pick",
        expect=LATER, script=S)
 mutate("Options/Window/Widgets.lua",
        "\tb.label:SetShadowColor(0, 0, 0, gold and 0 or 1)\n",
@@ -57,16 +52,6 @@ mutate("Options/Start.lua",
        "",
        "every-page: Lock it over a locked prompt",
        expect="the unlocked warning is up over a locked prompt", script=S)
-mutate("Modules/Combat/Options.lua",
-       "] = function() return #Learned() == 0 or ns.db.profile.moments[row.key] == true end\n",
-       "] = function() return #Learned() == 0 end\n",
-       "every-page: the simple view hides a card switched on ahead once something is learned",
-       expect=LATER, script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\t\t\tif ns.db.profile.moments[row.key] == true then ns.db.profile.moments[row.key] = false end\n",
-       "",
-       "every-page: Turn all off leaves the ones to be learned on",
-       expect=LATER, script=S)
 TAUGHT = P + "only what the class is taught is to be learned, each spell once"
 mutate("Modules/Combat/Moments.lua",
        " and (row.category == nil or row.later ~= nil)\n",

@@ -56,7 +56,7 @@ most, an optional `title`; `tests/scenarios/subpages.lua` holds the shape):
 a section named in none (the line a page opens with) is drawn with each. A page
 marked `noAll = true` (Look, and Combat as it registers itself) has no All chip:
 it opens on its first tab, every section sits in exactly one tab, and
-`UI.SubInView` falls back to the first tab for a nil or stale choice. They live
+`UI.SubInView` falls back to the first tab for a nil or stale choice. A page's `whole` (Fight) names the part drawn over the short list's room, with a head of its own (`UI.WholePart`); its button leads to the other parts, which have the list. They live
 in the layout, not the AceConfig definition, which rejects unknown keys.
 
 The pages, by the rail's sections (page ids; titles in brackets): `general`

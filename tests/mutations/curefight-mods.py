@@ -46,7 +46,7 @@ mutate("Modules/Combat/Options.lua",
        expect="curefight-mods: the switch is set in one place and Who to buff points at it", script=S)
 
 mutate("Modules.lua",
-       "\tOptionsWindow = true, WindowUI = true,\n",
-       "",
+       "\tOptionsWindow = true, WindowUI = true, WindowWidgets",
+       "\tOptionsWindow = true, WindowWidgets",
        "curefight-mods: the button on Buffs I give goes nowhere",
        expect="curefight-mods: the button on Buffs I give opens the switch on In a fight", script="runscenarios.py")

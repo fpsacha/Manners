@@ -95,7 +95,7 @@ do
 end
 
 do
-	local scenario = P .. "an action not learned yet is switched on ahead, and leaves the list once learned"
+	local scenario = P .. "an action not learned yet is switched on ahead, and has its own tile once learned"
 	local known = {}
 	with(scenario, "ROGUE", known, function(ns, UI)
 		local early, item
@@ -113,7 +113,7 @@ do
 		item = UI.Item(name .. "Later")
 		if not UI.RowShown(name .. "Later") then return fail(scenario, name .. " is not under Not learned yet") end
 		if UI.RowShown(name) then fail(scenario, name .. " is also among the learned ones") end
-		-- The short list has it while there is nothing else to pick.
+		-- The simple view has it too.
 		ns.db.profile.menuView = "simple"
 		if UI.HiddenBySimple(name .. "Later") then fail(scenario, "the simple view leaves a new character's page empty") end
 		ns.db.profile.menuView = "full"
@@ -128,26 +128,7 @@ do
 		if not UI.RowShown(name) then fail(scenario, "learned, it is not among the actions") end
 		if ns.WindowBind.Value(UI.Item(name)) ~= true then fail(scenario, "learned, it is off again") end
 		ns.db.profile.menuView = "simple"
-		local rest = 0
-		for _, row in ipairs(ns.MOMENTS.ROGUE) do
-			if ns.Moments.Later(row.key) then
-				rest = rest + 1
-				local path = "appearance.moment" .. (row.key:sub(1, 1):upper() .. row.key:sub(2)):gsub("[^%w_]", "_") .. "Later"
-				if not UI.HiddenBySimple(path) then fail(scenario, "the simple view keeps " .. path .. " for somebody with actions") end
-			end
-		end
-		if rest == 0 then fail(scenario, "SKIPPED -- nothing else to learn") end
-		-- One of the rest switched on: it stays on the short list, and Turn all off is for it too.
-		for _, row in ipairs(ns.MOMENTS.ROGUE) do
-			if ns.Moments.Later(row.key) then
-				local path = "appearance.moment" .. (row.key:sub(1, 1):upper() .. row.key:sub(2)):gsub("[^%w_]", "_") .. "Later"
-				ns.WindowBind.Commit(UI.Item(path), true)
-				if UI.HiddenBySimple(path) then fail(scenario, "the simple view hides " .. path .. " while it is on") end
-				ns.optionsTable.args.appearance.args.combatActionAllOff.func()
-				if ns.OptionsPage.CardsOn() ~= 0 then fail(scenario, "Turn all off left " .. ns.OptionsPage.CardsOn() .. " on") end
-				break
-			end
-		end
+		if UI.HiddenBySimple(name) then fail(scenario, "learned, the simple view leaves it out") end
 	end)
 end
 

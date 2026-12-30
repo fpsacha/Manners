@@ -27,5 +27,7 @@ MomentsCard.lua
 Moments.lua
 Row.lua
 Placement.lua
+TryIt.lua
 Options.lua
+FightPage.lua
 Init.lua

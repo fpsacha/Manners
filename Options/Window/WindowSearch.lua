@@ -132,10 +132,11 @@ local function HeaderEntries(out)
 end
 
 -- The buttons of an order list, which the window draws as arrows on each of its
--- lines (WidgetsOrder.lua): no button of that name is on the page a result
+-- lines (WidgetsOrder.lua; the fight cards' own over their row): no button of that name is on the page a result
 -- would open.
 local DRAWN_AS_ARROWS = {
 	["who.orderUp"] = true, ["who.orderDown"] = true, ["who.askOrderUp"] = true, ["who.askOrderDown"] = true,
+	["appearance.combatActionOrderLeft"] = true, ["appearance.combatActionOrderRight"] = true,
 }
 
 -- `withoutHeader`: the buttons at the top of the window left out, for the
@@ -208,7 +209,7 @@ function UI.Choose(ref)
 	if ref.via and UI.OffShortList(ref.via) then ns.SetMenuView("full") end
 	local e = UI.Reveal(ref.path)
 	local row = e and e.row
-	if row and row.Flash then row.Flash(row) end
+	if row and row.Flash then row.Flash(row, ref.path) end
 	return e
 end
 

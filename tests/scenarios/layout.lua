@@ -85,7 +85,6 @@ local STAND_IN = {
 	-- Services, for a class with none to give.
 	["who.servicesNone"] = true,
 	-- In a fight, how many actions are on, for a character with one or none.
-	["appearance.combatActionStatus"] = true,
 }
 
 local function ExpectedGroups()

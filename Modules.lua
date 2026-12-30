@@ -181,8 +181,10 @@ local COMBAT_KEYS = {
 	-- The combat prompt's move: the settings put away while it is moved, and
 	-- opened again on its page after; repainted as the preview starts and ends.
 	RefreshOptionsDisplay = true,
-	-- The window itself, for a button that goes to another page (read only).
-	OptionsWindow = true, WindowUI = true,
+	-- The window itself, for a button that goes to another part and for the page's own
+	-- drawing (FightPage.lua), and the way back to it once the cards were tried (read only).
+	OptionsWindow = true, WindowUI = true, WindowWidgets = true, WindowBind = true, MenuView = true,
+	OptionsFallback = true, OpenOptions = true, CloseOptions = true, OptionsOpen = true,
 	ContextDecision = true, ContextTarget = true,
 	ModuleActive = true, PromptKeys = true, KeyLoan = true,
 	-- Your own self-buff families, for the cards that light when one is gone (read only).
@@ -343,10 +345,14 @@ function api:RegisterOptionsPage(id, build, layout, sidebarGroup)
 		or type(layout) ~= "table" then return false end
 	-- Every module page leads with the module's own switch and state
 	-- (Layout.lua, ModuleLead), whatever the module's own sections are; a page
-	-- of tabs that has no All keeps it in its first.
+	-- of tabs that has no All keeps it in its first. One that places it itself keeps it there.
 	local make = ns.WindowLayout and ns.WindowLayout.ModuleLead
 	local lead = type(make) == "function" and make(id) or nil
-	if lead and type(layout.sections) == "table" and layout.sections[1] and layout.sections[1].key ~= lead.key then
+	local placed = false
+	for _, section in ipairs(type(layout.sections) == "table" and layout.sections or {}) do
+		placed = placed or lead ~= nil and section.key == lead.key
+	end
+	if lead and not placed and type(layout.sections) == "table" and layout.sections[1] then
 		table.insert(layout.sections, 1, lead)
 		local first = layout.noAll and type(layout.subpages) == "table" and layout.subpages[1]
 		if first then table.insert(first, 2, lead.key) end

@@ -54,7 +54,7 @@ local function keyOfView(UI, id)
 	return sub and sub.key
 end
 
-local PAGES = { appearance = "appearance.themes", combat = "combat.choose" }
+local PAGES = { appearance = "appearance.themes", combat = "combat.head" }
 
 -- ------------------------------------------------------------------ no All
 do
@@ -149,7 +149,7 @@ do
 	with(scenario, function(ns, UI)
 		for _, case in ipairs({ { "appearance.fontSize", "appearance.text" }, { "appearance.showQueue", "appearance.queue" },
 			{ "appearance.scale", "appearance.where" }, { "appearance.style", "appearance.themes" }, { "appearance.classLook", "appearance.themes" },
-			{ "appearance.combatActionFrame", "combat.look" }, { "appearance.combatActionSize", "combat.start" }, { "appearance.hideInFight", "combat.rota" } }) do
+			{ "appearance.combatActionFrame", "combat.head" }, { "appearance.combatActionSize", "combat.head" }, { "appearance.hideInFight", "combat.rota" } }) do
 			local path, want = case[1], case[2]
 			ns.OpenOptions("who")
 			local w = UI.Where(path)

@@ -10,7 +10,7 @@ ESCAPE = "racials: a gnome rooted sees Escape Artist"
 RACE = "racials: a non-dwarf never has the switch"
 WILL = "racials: Will to Survive breaks a stun on Forever and retail, any loss of control on Mists"
 NAARU = "racials: Gift of the Naaru lights at your health line, cast on you"
-PLACE = "racials: the switches sit under Other actions on the In a fight page"
+PLACE = "racials: the switches are tiles of the In a fight page"
 
 mutate("Modules/Combat/Racials.lua",
        "\t\tns.MOMENT_DEFAULTS[racial.key] = false\n",
@@ -119,11 +119,6 @@ mutate("Modules/Combat/Moments.lua",
        "\t\t\tif needs.missingown or needs.owngone or needs.packup then\n",
        "racials: no aura event for your own debuffs in a fight",
        expect="racials: a debuff landing in a fight lights the card", script=S)
-mutate("Modules/Combat/Options.lua",
-       "\tif row.race then return \"racial\" end\n",
-       "",
-       "racials: a racial that heals is away from the others",
-       expect=PLACE, script=S)
 mutate("Modules/Combat/MomentsCard.lua",
        "\tif says == \"cleanse\" then return L[\"a poison, disease or bleed is on you\"] end\n",
        "",
@@ -168,16 +163,6 @@ mutate("Modules/Combat/Racials.lua",
        "racials: a class with no mana gets Read Leyline",
        expect=LEYNONE, script=S)
 mutate("Modules/Combat/Options.lua",
-       "if SHARED[line][need] and not (need == \"lowmana\" and row.manaLine) then return true end",
-       "if SHARED[line][need] then return true end",
-       "racials: the shared mana line shows for Read Leyline, which does not read it",
-       expect=LEYLINE, script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\t\tfor _, path in ipairs(OwnMana.paths) do section.items[#section.items + 1] = path end\n",
-       "",
-       "racials: Read Leyline's share of mana is on no page",
-       expect=LEYLINE, script=S)
-mutate("Modules/Combat/Options.lua",
        "\"moments.mana\", \"moments.manaBy\",",
        "\"moments.mana\",",
        "racials: Reset this page on Combat keeps the share of mana picked",
@@ -194,3 +179,8 @@ mutate("Modules/Combat/Moments.lua",
        "\t\treturn line .. \"\\n/cast \" .. slot.name .. \"\\n/targetlasttarget\"\n",
        "combat-actions: Forever's cast on yourself waits for the one under way",
        expect="a self row on Forever has no macro", script=S)
+mutate("Modules/Combat/Options.lua",
+       "ACTIONS[#ACTIONS + 1], TILE_PATHS[#TILE_PATHS + 1] = action, path\n",
+       "ACTIONS[#ACTIONS + 1], TILE_PATHS[#TILE_PATHS + 1] = action, not row.race and path or nil\n",
+       "racials: a racial's switch is on no page",
+       expect=PLACE, script=S)

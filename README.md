@@ -284,7 +284,7 @@ A quick choice that sets the rest, then three parts.
   too, one person a press, even with asking off.
 
 ### In a fight
-Every page of the options is there from level one. Actions your class can still learn are under
+Every page of the options is there from level one. Actions your class can still learn are grey tiles marked
 *Not learned yet*: turn one on, and its card is ready the day you learn it.
 
 **The prompt**
@@ -295,9 +295,10 @@ Every page of the options is there from level one. Actions your class can still 
 
 The rest comes with **Manners: Combat**, and each card and button is off until you turn it on.
 
-**The combat prompt**, under *Actions to offer*: a card lights up only when an action you picked is needed,
-one click casts it, and its tooltip says why it lit up.
-- **Interrupts, dispels, defensives and heals.** A defensive can wait for a health line of its own. An
+**The fight cards**, a tile each under *Pick your cards*: a card lights up only when an action you picked is
+needed, one click casts it, and its tooltip says why it lit up.
+- **Interrupts, dispels, defensives and heals.** An action that waits for low health, mana, rage or energy
+  shows its limit in a small box on its tile: click it to set that action's own. An
   interrupt card stays dark for a creature your interrupt did nothing to twice in that fight.
 - **Your own buffs**: Inner Fire, Touch of Weakness, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
   a warrior's Battle Shout. A card lights only once that buff is found gone.
@@ -308,7 +309,8 @@ one click casts it, and its tooltip says why it lit up.
 - *Warn me while my Aspect of the Pack is on*, for a hunter: one click switches you to Aspect
   of the Hawk, or the aspect you picked in My own buffs.
 - The cards stand in one row, each always in the same place: under you, over you, at your left or right, or
-  where you *Move* it. A lit card is the spell's icon in a gold edge, with one short word that says why.
+  where *Move on screen* puts it. *Your row* shows them in their order: drag a card to change it. *Try it*
+  plays through what a fight brings, right where the cards stand. A lit card is the spell's icon in a gold edge, with one short word that says why.
   *Frame* has eighteen painted frames instead of the gold edge, and *Size* makes them bigger or smaller.
 - *Click casts* off: the cards only remind you, and every click goes to what is behind them.
 - A card stays dark wherever the game hides what it would need to read.
@@ -326,7 +328,7 @@ one click casts it, and its tooltip says why it lit up.
   Frost Ward** when fire or frost hits you.
 - Each takes a key or a controller button in **Options > Keybindings > Manners: Combat**.
 
-**The prompt's own key in a fight**
+**The prompt's own key in a fight**, behind *The buff prompt in a fight*
 - *In a fight, my key casts* set to a spell (Nothing by default) makes the key cast that spell for the whole
   fight instead of buffing: a shield on yourself, a heal on your target, anything you can cast. *Who it
   lands on* is beside it, and the key with Shift or Ctrl has a spell of its own. A click on the prompt

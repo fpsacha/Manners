@@ -1003,12 +1003,20 @@ local function FlashUpdate(frame, elapsed)
 	ns.Guard("options flash", FlashStep, frame, elapsed)
 end
 
-function Row.Flash(row)
-	if not row.flash then
-		row.flash = W.Solid(row.frame, "BACKGROUND", -8, T.flash)
-		row.flash:SetPoint("TOPLEFT", row.frame, "TOPLEFT", -4, 3)
-		row.flash:SetPoint("BOTTOMRIGHT", row.frame, "BOTTOMRIGHT", 4, -3)
-	end
+-- Of a row that draws several controls (a composite), the part that is this one's (its
+-- kind's `Part`): its frame, and how far down the row it is. Nil for any other row.
+function Row.PartOf(row, path)
+	local fn = KIND[row.kind].Part
+	if fn and path then return fn(row, path) end
+end
+
+function Row.Flash(row, path)
+	if not row.flash then row.flash = W.Solid(row.frame, "BACKGROUND", -8, T.flash) end
+	local part = row:PartOf(path)
+	row.flash:SetDrawLayer(part and "OVERLAY" or "BACKGROUND", part and 7 or -8)
+	row.flash:ClearAllPoints()
+	row.flash:SetPoint("TOPLEFT", part or row.frame, "TOPLEFT", part and 0 or -4, part and 0 or 3)
+	row.flash:SetPoint("BOTTOMRIGHT", part or row.frame, "BOTTOMRIGHT", part and 0 or 4, part and 0 or -3)
 	row.flashLeft = FLASH_SECONDS
 	row.flash:SetAlpha(1)
 	row.flash:Show()

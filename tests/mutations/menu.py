@@ -261,7 +261,7 @@ mutate(PAGE,
        expect="menu: the simple view draws only the essentials", script=S)
 
 mutate(PAGE,
-       "\tif m.leavesOut then y = PaintChrome(more, y, mode) else HideSection(more) end\n",
+       "\tif m.leavesOut and not whole then y = PaintChrome(more, y, mode) else HideSection(more) end\n",
        "",
        "menu: the simple view never says more is in the full view",
        expect="does not say more is in the full view", script=S)

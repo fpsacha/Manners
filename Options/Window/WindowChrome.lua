@@ -428,6 +428,8 @@ end
 function UI.PaintStrip()
 	-- Its right edge is the page's own, the scroll bar's 13 and the page's 28 in.
 	local s, width = strip, UI.WIDTH - UI.SIDEBAR - 1 - 28 - 41
+	-- From where the page begins: the short list comes and goes with the part in view.
+	s.frame:SetPoint("TOPLEFT", UI.frame, "TOPLEFT", UI.SIDEBAR + 1, -UI.HEADER)
 	local line, _, g, _, kind = StateLine()
 	local home = HomeSaysIt()
 	local lockShown = strip.lockItem ~= nil and not UI.Hidden(strip.lockItem) and not (home and home.action == "lock")

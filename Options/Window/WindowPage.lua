@@ -12,6 +12,8 @@ local L = ns.L
 local UI = ns.WindowUI
 
 local PAD_LEFT, PAD_RIGHT, PAD_TOP, PAD_BOTTOM = 28, 28, 18, 28
+-- Over and under a part drawn over the whole width (UI.WholePart).
+local PAD_WHOLE = 12
 -- The page's width: the window's, less the sidebar, the bar and the padding.
 -- Worked out again at every layout, since the window can be resized
 -- (Window.lua, UI.Resized).
@@ -485,6 +487,8 @@ local function CureModSaved(mod)
 end
 
 local DIFFERS = {
+	-- Shown as the size in use, which follows how many cards there are until one is chosen.
+	["appearance.combatActionSize"] = function() return Profile().moments.row.size ~= nil end,
 	["appearance.posPreset"] = function() return ns.CurrentPositionPreset() ~= "bars" end,
 	["general.quickWho"] = function() return ns.QuickSetup.Match(ns.QuickSetup.WHO) ~= "nearby" end,
 	["general.quickVoice"] = function() return ns.QuickSetup.Match(ns.QuickSetup.VoiceList()) ~= "silent" end,
@@ -1492,7 +1496,10 @@ local function LayoutSection(sec)
 		y = PlaceTitle(sec, y)
 		return LayoutRows(sec, y) + HEAD_GAP + CARD_GAP
 	end
-	return LayoutRows(sec, y) + SECTION_GAP
+	y = LayoutRows(sec, y)
+	-- The parts of a page of its own head stand closer, and its last line has nothing under it.
+	if sec.def.foot then return y - ROW_GAP end
+	return y + SECTION_GAP - (sec.def.close and ROW_GAP or 0)
 end
 
 -- Every row re-reads its label, value and greyed-out state; the widget
@@ -1601,6 +1608,16 @@ function UI.SubInView(id)
 	end
 	if shown[1] and UI.NoAll(id) then return shown[1] end
 	return nil
+end
+
+-- Whether what is in view is the part of the page that takes the whole width (the page's
+-- `whole`, Layout.lua: Fight's cards): with no short list beside it, and a head of its
+-- own. Not while the page's module is off: the list and its switch are there then.
+function UI.WholePart(id)
+	local page = UI.Layout().pages[id]
+	if not (page and page.whole) or UI.ModuleOff(id) then return false end
+	local sub = UI.SubInView(id)
+	return sub == nil or sub.key == page.whole
 end
 
 -- Whether the page has tabs only, never All (Layout.lua, `noAll`).
@@ -1718,6 +1735,11 @@ end
 local function FlowSpan(sec, y)
 	COLUMN_W = CONTENT_W
 	local h = LayoutSection(sec)
+	-- The last line of a page (`foot`) stands at the foot of the window while the page is
+	-- shorter than it.
+	if sec.def.foot then
+		y = math.max(y, (UI.view.height or 0) - PAD_WHOLE - h)
+	end
 	AnchorSection(sec, 0, y, 1, h)
 	return y + h
 end
@@ -1796,10 +1818,11 @@ function UI.PaintPage(mode)
 	BuildFrames(m)
 	stamp = stamp + 1
 	COLUMN_W = CONTENT_W
-	local y = PAD_TOP
-	if m.page.noHead then
-		-- A page whose head is pinned over it (Prompt look's stage): its
-		-- sections start at the top (Layout.lua, `noHead`).
+	local whole = UI.WholePart(m.id)
+	local y = whole and PAD_WHOLE or PAD_TOP
+	if m.page.noHead or whole then
+		-- A page whose head is pinned over it (Prompt look's stage), or a part
+		-- with one of its own: its sections start at the top (Layout.lua, `noHead`).
 		m.title:Hide()
 		m.blurb:Hide()
 		if UI.view.scene then UI.view.scene:Hide() end
@@ -1877,9 +1900,10 @@ function UI.PaintPage(mode)
 	-- Under the page: the way to the rest of its settings, or back to the few, where it has more.
 	local more = MenuSections().more
 	if mode ~= "reflow" then m.leavesOut = LeavesOut(m) end
-	if m.leavesOut then y = PaintChrome(more, y, mode) else HideSection(more) end
+	-- Not under a part drawn whole, which is all there: what is left out is of the others.
+	if m.leavesOut and not whole then y = PaintChrome(more, y, mode) else HideSection(more) end
 	if flat or not captioned then UI.ShowCaption(m, false) end
-	UI.SetContentHeight(y + PAD_BOTTOM)
+	UI.SetContentHeight(y + (whole and PAD_WHOLE or PAD_BOTTOM))
 end
 
 ---------------------------------------------------------------------------
@@ -1910,7 +1934,8 @@ function UI.Reveal(path)
 		return nil
 	end
 	local e = w.e
-	UI.ScrollTo(e.y - 30)
+	local _, down = e.row:PartOf(path)
+	UI.ScrollTo(e.y + (down or 0) - 30)
 	return e
 end
 

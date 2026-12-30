@@ -10,7 +10,8 @@
 ### Fight cards
 - **Your fight cards are now one row** under you, over you, at your left or right, or anywhere you move it. Up to six on a line, two lines from seven. Yours were carried over: the same actions, limits and order.
 - A lit card is the spell's icon in a gold edge with one short word: *Casting*, *Low health*, *Buff gone*. It stands still, flashes white when you press it, and looks the same when only the game knows it is needed.
-- The eighteen painted frames are under *Frame*. *Word under card*, *Size* and *Click casts* are beside it.
+- **One page for all of it.** Under *Fight*, click a tile to turn an action on and the small box on it to set its health or mana limit. Drag the cards of *Your row* into your order, click a place on the small screen, or use *Move on screen*. *Try it* shows how they light up.
+- *Frame* opens the eighteen painted frames as pictures. *Word under card*, *Click casts* and *Sound* are beside it. *The buff prompt in a fight* leads to the prompt, its key and the fight buttons.
 - Where only the game can tell, pointing at a card's place shows the spell a click there casts.
 - A card for low health or mana no longer flickers when you hover at its limit.
 
@@ -24,7 +25,7 @@
 - *Move* has a shorter bar and a *Done* button. The arrows beside *Left / right* and *Up / down* start from the number you typed. Presets match their labels.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
-- *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
+- *Fight* lets you pick cards *Not learned yet*, ahead. *Fight* and *Myself* have their own switches. Disabled modules appear in grey with *Reload now* and *Cancel change*.
 - Search, *Simple view* and *Snooze* are in the title bar. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
 - Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 

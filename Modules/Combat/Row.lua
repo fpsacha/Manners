@@ -312,6 +312,42 @@ function Row.Order(slots)
 	return slots
 end
 
+-- The keys of the cards that are on, in the row's order, for the options page; one the
+-- row has not placed yet last.
+function Row.Keys()
+	local row, moments = Row.Settings(), Profile().moments
+	local at, new, out = {}, {}, {}
+	for i, key in ipairs(row.order) do at[key] = i end
+	for _, entry in ipairs(Moments.Rows()) do
+		local key = entry.row.key
+		if moments[key] == true then
+			if at[key] then out[#out + 1] = key else new[#new + 1] = { row = entry.row, needs = ns.Sense.NeedSet(entry.row) } end
+		end
+	end
+	table.sort(out, function(a, b) return at[a] < at[b] end)
+	for _, slot in ipairs(Row.ByReason(new)) do out[#out + 1] = slot.row.key end
+	return out
+end
+
+-- The cards that are on put in this order. The places in the list that a key of theirs has
+-- now are filled again, so one this character does not know keeps its own.
+function Row.Reorder(keys)
+	return Change(function(row)
+		local mine, n, order = {}, 0, {}
+		for _, key in ipairs(keys) do mine[key] = true end
+		for _, key in ipairs(row.order) do
+			if mine[key] then
+				n = n + 1
+				order[#order + 1] = keys[n]
+			else
+				order[#order + 1] = key
+			end
+		end
+		for i = n + 1, #keys do order[#order + 1] = keys[i] end
+		row.order = order
+	end)
+end
+
 -- The most urgent first, and with each the others lit by the same word.
 function Row.ByReason(slots)
 	local first = {}

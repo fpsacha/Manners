@@ -78,7 +78,7 @@ TOL = 0.5
 STATES = ("combat", "unlocked", "snoozed", "order", "press", "folds-open", "scrolled", "modal", "search",
           "returning", "topups", "carrying", "big", "wide", "ultrawide", "simple", "offer", "switching", "sub",
           "platesoff", "learned", "modulesoff", "firstrun", "look", "earlier", "tab", "cards", "submenus", "record", "pick", "banner", "strip",
-          "small", "next-results")
+          "small", "next-results", "fight")
 
 # Faces with the script of the languages Candara has no glyphs for, first in
 # the list for those languages; the Latin faces after them, for what is left.
@@ -1339,7 +1339,7 @@ def state_spec(states):
         if name not in STATES:
             raise SystemExit("no such state %r (states: %s)" % (name, ", ".join(STATES)))
         arg = ""
-        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small"):
+        if name in ("search", "sub", "look", "tab", "cards", "record", "pick", "banner", "small", "fight"):
             if i + 1 >= len(flat):
                 raise SystemExit("--state %s needs %s" % (name, "the words to search for" if name == "search"
                                                             else "the sub-division's key, e.g. who.myself"))
@@ -1492,7 +1492,7 @@ def main():
                          "pick FIELD=VALUE (the Achievements board's choice: theme, filter, sort, search, others, account, or pin=ID), "
                          "banner SIZE (the achievements' notice over the window, small, large, or rank), "
                          "strip (three pinned goals on screen, over the window), "
-                         "cards KEY (five fight cards on, in that frame; plain is the gold edge), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
+                         "cards KEY (five fight cards on, in that frame; plain is the gold edge), fight WHAT (the Fight page: all, one, none, limit, frames, picked, free or news), tab KEY (that tab over the looks chosen: mine, all, minimal, classic, themed, class), "
                          "small NAME (that small window in the options window's place: bug, made, fight, links or names), "
                          "or search WORDS; repeatable")
     ap.add_argument("--tabs", action="store_true", help="every tab of a page, not only the one it opens on")

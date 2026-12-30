@@ -191,7 +191,7 @@ out of `CLAUDE.md`, word for word; `CLAUDE.md` is the index, read first.
     alone stays dark. The client's secure code reads no frame's alpha
     (RestrictedFrames.lua: `SetAlpha`, no getter), so a key cannot follow the lit card.
     The own-buff cards (`Modules/Combat/OwnBuffs.lua`, `category = "self_buff"`, off,
-    under *Actions to offer* on In a fight, in the box *Other actions*) light when
+    a tile each on the Fight page) light when
     `Sense.owngone` finds your buff gone: a plain read by id where the client never
     withholds (or calls every rank NeverSecret), else a record kept out of a fight
     (instance, end time, a plain removed list, your own recast) and blind, so dark, with

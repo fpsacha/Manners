@@ -166,7 +166,7 @@ do
 		if ns.WindowUI.PageOf("appearance.momentCombat_interrupt_pummel") ~= "combat" then
 			fail(scenario, "the generated action is not on the Combat page")
 		end
-		if ns.WindowUI.PageOf("appearance.combatActionHealth") ~= "combat"
+		if ns.WindowUI.PageOf("appearance.combatActionFrame") ~= "combat"
 			or ns.WindowUI.PageOf("appearance.combatActionMove") ~= "combat" then
 			fail(scenario, "the one combat prompt controls are not on the Combat page")
 		end
@@ -263,7 +263,7 @@ do
 			end
 			frame.set(nil, "plain")
 			move.func()
-			if ns.Moments.Previewing() or move.name() ~= "Move" then
+			if ns.Moments.Previewing() or move.name() ~= "Move on screen" then
 				fail(scenario, "Done moving did not end the preview")
 			end
 			if strata[#strata] ~= "MEDIUM" then
@@ -279,10 +279,9 @@ do
 			if dressed.button:IsShown() then fail(scenario, "a card posed dark is there") end
 			ns.Moments.EndPreview()
 			if not liftedButton:GetAttribute("type1") then fail(scenario, "the card casts nothing after it was shown") end
-			local allOff = H.findOption(ns.optionsTable, "combatActionAllOff")
 			local status = H.findOption(ns.optionsTable, "combatActionStatus")
-			if not (allOff and status) then
-				fail(scenario, "the Combat page has no status line or Turn all off")
+			if not status then
+				fail(scenario, "the Combat page has no status line")
 			elseif not status.name():find("1 of 1", 1, true) then
 				fail(scenario, "the status line does not count what is on: " .. tostring(status.name()))
 			end

@@ -1298,7 +1298,7 @@ function Page.BuildWhoTab()
 			shoutOffFight = {
 				type = "toggle",
 				name = L["Take my shout off the prompt when a fight starts"],
-				desc = L["On: a shout on the prompt goes away as a fight starts, instead of staying until it ends. To be told when it drops during a fight, turn on its card on In a fight, under Actions to offer."],
+				desc = L["On: a shout on the prompt goes away as a fight starts, instead of staying until it ends. To be told when it drops during a fight, turn on its card on In a fight."],
 				order = 4.863,
 				width = "full",
 				hidden = function()

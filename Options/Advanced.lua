@@ -397,6 +397,11 @@ local function ResetField(path)
 	if not section then name = path end
 	local default, into = ns.defaults.profile, ns.db.profile
 	if section then default, into = default[section], into[section] end
+	-- One of a table in the section (moments.row.frame).
+	local inner, own = name:match("^([^.]+)%.(.+)$")
+	if inner and type(default[inner]) == "table" and type(into[inner]) == "table" then
+		default, into, name = default[inner], into[inner], own
+	end
 	default = default[name]
 	local current = into[name]
 	local serviceFireShield = path == "buff.optIn" and type(current) == "table"

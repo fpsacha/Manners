@@ -125,11 +125,6 @@ mutate("Modules/Services/Options.lua",
        "section-icons: the portals' spell is looked for under the section's name",
        expect=N + "a service wears its own spell's icon", script=S)
 
-mutate("Modules/Combat/Options.lua",
-       "(GROUPS[ActionGroup(row)] or GROUPS.other).key == key and ns.Moments.Has(row.key) then",
-       "(GROUPS[ActionGroup(row)] or GROUPS.other).key == key then",
-       "section-icons: a kind of action wears one this character has not learned",
-       expect=N + "a kind of fight action wears the first one learned", script=S)
 
 # ------------------------------------------------------------------ the names
 mutate("Options/Window/Layout.lua",

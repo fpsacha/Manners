@@ -145,7 +145,7 @@ mutate(LAYOUT, "\t\t\tnoHead = true,\n", "",
        "lookpage: Prompt look draws its title over the gallery",
        expect="lookpage: gallery first", script=S)
 
-mutate(PAGE, "\tif m.page.noHead then\n", "\tif false then\n",
+mutate(PAGE, "\tif m.page.noHead or whole then\n", "\tif whole then\n",
        "lookpage: noHead is not read",
        expect="lookpage: gallery first", script=S)
 

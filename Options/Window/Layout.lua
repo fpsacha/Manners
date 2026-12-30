@@ -86,7 +86,10 @@
 -- `brief = true` on a gallery draws no line
 -- under each look's name. `noHead = true` (Prompt look, whose stage is its head) draws no title
 -- or line over its sections; its title and blurb still name it in the sidebar
--- and the search.
+-- and the search. `whole = <a part's first key>` (Fight): that part is drawn over the
+-- list's room too, with a head of its own among its sections (WindowPage.lua,
+-- UI.WholePart); a section's `close` stands nearer to the next, and `foot` at the foot of
+-- the window while the page is shorter than it.
 --
 -- `units` names the sliders whose box shows a unit (WidgetsEntry.lua,
 -- RangeText and RangeParse): path -> { kind = "seconds" | "minutes" |
@@ -492,7 +495,7 @@ ns.WindowLayout = {
 		profiles = function() return ns.db.GetCurrentProfile and ns.db:GetCurrentProfile() or nil end,
 		combat = function()
 			local on = ns.OptionsPage.CardsOn()
-			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick a card below"]
+			return on > 0 and L["Cards on: %d"]:format(on) or L["Nothing picked yet"]
 		end,
 	},
 	-- A page that is gone, and the page that has its controls now: what asks

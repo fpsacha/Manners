@@ -117,19 +117,14 @@ mutate("Options/Window/WidgetsEntry.lua",
 # ------------------------------------------------ In a fight
 CHOOSE = "third-page-fight: the simple view of In a fight has a switch for each action"
 mutate("Modules/Combat/Options.lua",
-       "\t\tif simple and type(simple.items) == \"table\" then simple.items[path] = true end\n",
+       "\t\t\tlayout.simple.items[\"appearance.combatActionStatus\"] = true\n",
        "",
-       "third-page-fight: the simple view of In a fight turns on every action or none",
+       "third-page-fight: the simple view of In a fight has none of its switches",
        expect=CHOOSE, script=S)
+TAP = "third-page-fight: Life Tap has the health line it waits on beside its mana, and says it"
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tif ns.db.profile.moments[row.key] == true and ReadsShared(row, line) then return true end\n",
-       "\t\t\tif ReadsShared(row, line) then return true end\n",
-       "third-page-fight: the health line is there with nothing on to read it",
-       expect=CHOOSE, script=S)
-TAP = "third-page-fight: Life Tap alone on shows the health line it waits on, and says it"
-mutate("Modules/Combat/Options.lua",
-       "partylowhealth = true, healthabove = true },\n",
-       "partylowhealth = true },\n",
+       "partylowhealth = true, healthabove = true }\n",
+       "partylowhealth = true }\n",
        "third-page-fight: Life Tap waits on a health line that is not on the page",
        expect=TAP, script=S)
 mutate("Modules/Combat/Options.lua",
@@ -137,7 +132,7 @@ mutate("Modules/Combat/Options.lua",
        "\t\tif false then\n",
        "third-page-fight: Life Tap's tooltip does not say its health",
        expect=TAP, script=S)
-OLD = "third-page-fight: search finds the actions by their old boxes, and the shared lines with nothing on"
+OLD = "third-page-fight: search finds the actions by their old boxes, and by what each waits for"
 mutate("Modules/Combat/Options.lua",
        "\tracial = L[\"Racial abilities\"],\n",
        "",
@@ -149,41 +144,10 @@ mutate("Modules/Combat/Options.lua",
        "third-page-fight: Defensive actions does not find a defensive spell",
        expect=OLD, script=S)
 mutate("Modules/Combat/Options.lua",
-       "if ReadsShared(row, \"health\") and not Needs(\"health\") then",
-       "if false then",
-       "third-page-fight: Health below finds nothing until an action is on",
+       "{ kind = \"percent\" }, known\n",
+       "{ kind = \"percent\" }, nil\n",
+       "third-page-fight: Resource below finds nothing",
        expect=OLD, script=S)
-mutate("Modules/Combat/Options.lua",
-       "if ReadsShared(row, \"health\") and not Needs(\"health\") then",
-       "if ReadsShared(row, \"health\") then",
-       "third-page-fight: Health below lists every action over the line itself",
-       expect=OLD, script=S)
-mutate("Modules/Combat/Options.lua",
-       "if ReadsShared(row, \"resource\") and not Needs(\"resource\") then",
-       "if false then",
-       "third-page-fight: Resource below finds nothing until an action is on",
-       expect=OLD, script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\t\tlayout.keywords[\"appearance.combatActionResource\"] = L[\"Resource below\"]\n",
-       "",
-       "third-page-fight: Resource below does not find the line renamed",
-       expect=OLD, script=S)
-KEY = "third-page-fight: In a fight says where its key is set, and goes there"
-mutate("Modules/Combat/Options.lua",
-       "\t\t\t\"appearance.combatActionKeyNote\",\n\t\t\t\"appearance.combatActionKeyOpen\",\n",
-       "\t\t\t\"appearance.combatActionKeyOpen\",\n",
-       "third-page-fight: nothing beside the actions says what the key does",
-       expect=KEY, script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\t\tif not spell then return L[\"Choose a spell for my key\"] end\n",
-       "\t\t\tif true then return L[\"Choose a spell for my key\"] end\n",
-       "third-page-fight: the button never says what the key casts",
-       expect=KEY, script=S)
-mutate("Modules/Combat/Options.lua",
-       "or #Learned() == 0 or not key or key.hidden() == true\n",
-       "or #Learned() == 0 or not key\n",
-       "third-page-fight: a rogue with no prompt is sent to its key",
-       expect=KEY, script=S)
 TIPS = "third-page-fight: an action's tooltip is written for a player"
 mutate("Modules/Combat/Options.lua",
        "\tif ns.caps.family ~= \"modern\" then return text end\n",
@@ -206,19 +170,9 @@ mutate("Modules/Combat/Options.lua",
        "third-page-fight: Slow Fall's tooltip does not say falling",
        expect=TIPS, script=S)
 
-CURE = "third-page-fight: a card that strips an enemy's buff says so, with the way to the cure for friends"
+CURE = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is a button away"
 mutate("Modules/Combat/Options.lua",
-       "\t\t\t\tsection.items[#section.items + 1] = \"appearance.combatActionCureOpen\"\n",
-       "",
-       "third-page-fight: no way from the strip card to the cure button",
-       expect=CURE, script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\tif Off() or not cure or not ns.CureLearned() then return true end\n",
-       "\t\tif Off() or not cure then return true end\n",
-       "third-page-fight: a hunter is sent to a cure it has not",
-       expect=CURE, script=S)
-mutate("Modules/Combat/Options.lua",
-       "\t\t\tif ActionGroup(row) == \"enemy_dispel\" then return false end\n",
-       "\t\t\tif row then return false end\n",
-       "third-page-fight: a druid with no strip card is told about one",
+       "func = function() ns.WindowUI.ShowSub(\"combat\", \"combat.rota\") end",
+       "func = function() end",
+       "third-page-fight: the button to the prompt in a fight goes nowhere",
        expect=CURE, script=S)

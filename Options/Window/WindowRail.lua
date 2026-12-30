@@ -68,10 +68,12 @@ end
 function UI.SectionOff(sec) return #sec.pages == 1 and UI.ModuleOff(sec.pages[1]) end
 
 -- Whether the short list has anything to list: a section of one page without
--- sub-divisions (Home) has none, and the page takes its room.
+-- sub-divisions (Home) has none, and the page takes its room; so does a part of a page
+-- drawn over the whole width (UI.WholePart).
 function UI.ListShown()
 	local sec = UI.SectionOf(UI.page)
 	if not sec then return true end
+	if UI.WholePart(UI.page) then return false end
 	return #UI.SectionListed(sec) > 1 or (UI.Layout().modules or {})[UI.page] ~= nil or #UI.SubsShown(UI.page) > 0
 end
 

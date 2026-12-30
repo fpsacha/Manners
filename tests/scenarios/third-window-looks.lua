@@ -276,15 +276,21 @@ end
 
 do
 	local scenario = P .. "in a narrow column a slider and a dropdown start at one place"
-	-- No part of a page has two such sections side by side now: the cards' two are put
-	-- in one, in columns, none of their rows paired.
+	-- No part of a page has two such sections side by side now: the two other parts of
+	-- Fight are put in one, in columns, with the row's place and size among their rows.
 	with(scenario, { page = "combat", class = "HUNTER", screen = { 2100, 1180 }, before = function(ns)
 		local layout = ns.WindowLayout
-		layout.pages.combat.subpages[2] = { "combat.start", "combat.look", title = "Both" }
+		layout.pages.combat.subpages[2] = { "combat.rota", "combat.buttons", title = "Both" }
 		table.remove(layout.pages.combat.subpages, 3)
+		for _, section in ipairs(layout.pages.combat.sections) do
+			if section.key == "combat.rota" then
+				table.insert(section.items, 1, "appearance.combatActionPlace")
+				table.insert(section.items, 2, "appearance.combatActionSize")
+			end
+		end
 	end }, function(_, UI)
 		UI.SetWindowSize(1320, 800)
-		UI.ShowSub("combat", "combat.start")
+		UI.ShowSub("combat", "combat.rota")
 		local first, kinds, compared = {}, {}, 0
 		rows(UI, function(e, sec)
 			if not (e.kind == "select" or e.kind == "range") or not e.row.lined or e.layout.pair then return end

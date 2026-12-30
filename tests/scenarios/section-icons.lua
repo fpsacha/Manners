@@ -35,7 +35,7 @@ local WORN = {
 	quiet = { "towns", "busy" },
 	click = { "speech", "said", "lines", "asking" },
 	profiles = { "pick", "start", "auto", "share" },
-	combat = { "choose", "thresholds", "start", "look", "rota", "buttons", "interrupt", "defense", "other" },
+	combat = { "rota", "buttons" },
 	self = { "myself", "when", "weapons", "items", "use", "custom" },
 	services = { "water", "food", "target", "portals", "healthstone", "summon", "soulstone", "slowfall",
 		"levitate", "waterwalking" },
@@ -156,7 +156,7 @@ do
 		-- A live spell's icon is a file id, on an open title and on a fold.
 		layoutSection(ns, "people.never").icon = function() return 135932 end
 		layoutSection(ns, "people.skip").icon = function() return 135932 end
-		layoutSection(ns, "combat.look").icon = "Interface\\AddOns\\Manners\\Textures\\Manners64"
+		layoutSection(ns, "combat.rota").icon = "Interface\\AddOns\\Manners\\Textures\\Manners64"
 	end }, function(_, UI)
 		-- The picture as the section shows it, on its fold or beside its title.
 		local function cut(key)
@@ -170,7 +170,7 @@ do
 			local got, texture = cut(key)
 			if got ~= coords then fail(scenario, key .. " draws " .. texture .. " at " .. got) end
 		end
-		want("combat.look", "0 1 0 1")
+		want("combat.rota", "0 1 0 1")
 		UI.ShowPage("people")
 		want("people.group", "0.08 0.92 0.08 0.92")
 		want("people.first", "0.08 0.92 0.08 0.92")
@@ -392,32 +392,5 @@ do
 		local got = layoutSection(ns, "services.waterwalking").icon()
 		rawset(_G, "GetSpellTexture", real)
 		if got ~= SPELL + spell then fail(scenario, "Water Walking wears " .. tostring(got)) end
-	end)
-end
-
-do
-	local scenario = "section-icons: a kind of fight action wears the first one learned, and its own while none is"
-	with(scenario, { class = "WARRIOR", page = "combat" }, function(ns)
-		local section = layoutSection(ns, "combat.interrupt")
-		if #(ns.caps.moments and ns.caps.moments.list or {}) > 0 then
-			for _, entry in ipairs(ns.caps.moments.list) do
-				if entry.row.category == "interrupt" then error("an interrupt is known already") end
-			end
-		end
-		if section.icon() ~= ICON .. "Spell_Holy_DispelMagic" then
-			fail(scenario, "with no interrupt learned it wears " .. tostring(section.icon()))
-		end
-		-- Every rank known: the first row of the kind, in the list's own order.
-		Mock.knownSpells = setmetatable({}, { __index = function() return true end })
-		ns.Guard("probe", ns.ProbeCapabilities)
-		local first
-		for _, item in ipairs(section.items) do
-			first = first or ns.WindowBind.Item(item[1])
-		end
-		local want = first and first.def.image()
-		if want == nil or section.icon() ~= want then
-			fail(scenario, "with every interrupt learned it wears " .. tostring(section.icon()) .. ", not "
-				.. tostring(want))
-		end
 	end)
 end

@@ -528,9 +528,65 @@ function AFTER.tab(ns, _, key, notes)
 	notes[#notes + 1] = "tab: " .. tostring(key) .. " chosen"
 end
 
+-- What can stand over the Fight page or on it: `fight all` (every action on), `one` (the first
+-- alone, and the class has no other), `none` (nothing learned), `limit` (the panel of the first
+-- tile with a limit), `frames` (the frames to choose from), `picked` (a card clicked), `free`
+-- (moved to a place of its own), `news` (an older profile's first look).
+-- A name of its own for every action: the mock has one for all it does not know, and an
+-- action with the name of another is not offered twice.
+local HAND_NAMES = { icebarrier = "Ice Barrier", coldsnap = "Cold Snap", blink = "Blink", managem = "Mana Gem",
+	evocation = "Evocation", manashield = "Mana Shield", iceblock = "Ice Block", slowfall = "Slow Fall", fireward = "Fire Ward",
+	frostward = "Frost Ward", counterspell = "Counterspell", dispel = "Dispel Magic", purge = "Purge", shieldslam = "Shield Slam" }
+local function nameActions(ns)
+	local names, real = {}, ns.SpellNameFor
+	for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
+		local name = HAND_NAMES[row.key]
+		local tail = row.key:match("^combat%-[%a_]+%-(.+)$")
+		if tail then name = tail:gsub("%-", " "):gsub("(%a)(%a*)", function(a, b) return a:upper() .. b end) end
+		for _, id in ipairs(name and row.ranks or {}) do names[id] = name end
+		for _, id in ipairs(name and row.makes or {}) do names[id] = name end
+	end
+	ns.SpellNameFor = function(id) return names[id] or real(id) end
+end
+function BEFORE.fight(ns, _, which)
+	nameActions(ns)
+	ns.ProbeCapabilities()
+	if which == "none" then IsSpellKnown, IsPlayerSpell = function() return false end, function() return false end
+	elseif which == "one" then
+		IsSpellKnown = function(id) return id == 2139 or id == 6552 end
+		IsPlayerSpell = IsSpellKnown
+	else return end
+	ns.ProbeCapabilities()
+end
+function AFTER.fight(ns, _, which, notes)
+	local UI, Page, m = ns.WindowUI, ns.Moments.Page, ns.db.profile.moments
+	notes[#notes + 1] = "fight: " .. tostring(which)
+	if which == "all" or which == "one" then
+		ns.Moments.Row.Migrate(m)
+		for _, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do m[entry.row.key] = true end
+		ns.Moments:Refresh()
+	elseif which == "free" then
+		ns.Moments.Row.Save(-260, 90)
+	elseif which == "news" then
+		m.row.news = true
+	end
+	UI.Refresh()
+	if which == "limit" then
+		for _, tile in ipairs(UI.RowFor("appearance.combatActionStatus").shown) do
+			if tile.box:IsShown() then return Page.OpenLimits(tile.box) end
+		end
+	elseif which == "frames" then
+		Page.OpenFrames(UI.RowFor("appearance.combatActionFrame").field)
+	elseif which == "picked" then
+		local row = UI.RowFor("appearance.combatActionPlace")
+		Page.Pick(row.byKey[row.keys[2]])
+	end
+end
+
 -- Five fight cards on, in a frame (`cards dragon`; `cards plain`: the gold edge).
 function AFTER.cards(ns, _, key, notes)
 	local m = ns.db.profile.moments
+	ns.Moments.Row.Migrate(m)
 	for i, entry in ipairs(ns.caps.moments and ns.caps.moments.list or {}) do
 		if i <= 5 then m[entry.row.key] = true end
 	end
@@ -860,7 +916,7 @@ function R.page(page, spec)
 		for _, s in ipairs(states) do
 			local fn = AFTER[s.name]
 			local takes = s.name == "search" or s.name == "sub" or s.name == "tab" or s.name == "cards" or s.name == "banner"
-				or s.name == "small"
+				or s.name == "small" or s.name == "fight"
 			if fn then fn(ns, win, takes and s.arg or page, notes) end
 		end
 		-- Past the window's fades, every timer run and every one-shot settled

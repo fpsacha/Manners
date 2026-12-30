@@ -77,7 +77,7 @@ mutate("Modules/Combat/Moments.lua",
        expect=RANK, script=S)
 
 OWN = P + "an action's own health line decides when it lights"
-OWN_PAGE = P + "an action that is on offers a health line of its own on the Combat page"
+OWN_PAGE = P + "an action has a health line of its own on its tile"
 
 mutate("Modules/Combat/MomentsSense.lua",
        "\tlocal by = db and db.moments and db.moments.healthBy\n",
@@ -85,16 +85,11 @@ mutate("Modules/Combat/MomentsSense.lua",
        "paladin-sacrifice: an action's own health line is never read",
        expect=OWN, script=S)
 
-mutate("Modules/Combat/Options.lua",
-       "\t\t\t\thidden = function() return not OwnHealth.Shown(row) end,\n",
-       "\t\t\t\thidden = function() return false end,\n",
-       "paladin-sacrifice: the health line of its own shows for an action that is off",
-       expect=OWN_PAGE, script=S)
 
 mutate("Modules/Combat/Options.lua",
-       "\t\t\tfor _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, columns = 2 } end\n",
+       "\t\tfor _, limit in ipairs(action.limits) do TILE_PATHS[#TILE_PATHS + 1] = limit.path end\n",
        "",
-       "paladin-sacrifice: the health lines of their own are on no section",
+       "paladin-sacrifice: the health lines of their own are on no page",
        expect=OWN_PAGE, script=S)
 
 mutate("Modules/Combat/Options.lua",

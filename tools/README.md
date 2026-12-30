@@ -945,6 +945,7 @@ python tools/render_options.py --class PRIEST --locale deDE --pages who,when
 python tools/render_options.py --class DRUID --flavour mists       # another client's buffs (KNOWS covers SHAMAN too)
 python tools/render_options.py --state combat --state search whisper --pages who
 python tools/render_options.py --pages appearance --state look frost --state earlier --state tab all
+python tools/render_options.py --pages combat --state learned --state cards plain --state fight limit  # the Fight page: all, one, none, limit, frames, picked, free, news
 python tools/render_options.py --pages achievements --state record 0.5 pick pin=raid   # somebody half way; a choice of the board's
                                                                  # Look with a look chosen, Earlier art on, a picker tab
 python tools/render_options.py --check                           # exit 1 on any fault

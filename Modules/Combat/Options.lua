@@ -4,6 +4,7 @@ local api = assert(MannersAPI, "Manners is required")
 local ns = assert(api:ModuleContext("combat"), "Manners module API is missing")
 local L = ns.L
 local Page = assert(ns.OptionsPage, "Manners options API is missing")
+local W = assert(ns.WindowWidgets, "Manners options window is missing")
 
 local function Profile()
 	return api:GetProfile()
@@ -111,53 +112,9 @@ api:InsertLayoutItems("who", "who.resStrangers", {
 	"who.cureSeconds", "who.curesFirst",
 })
 
--- The boxes the switches stand in: three, for a class has ten switches or so and
--- a box each kind left most of them with one.
-local INTERRUPT = { order = 1, title = L["Interrupts and dispels"], key = "combat.interrupt" }
-local DEFENSE = { order = 2, title = L["Defence and healing"], key = "combat.defense" }
-local OTHER = { order = 3, title = L["Other actions"], key = "combat.other" }
-local GROUPS = {
-	interrupt = INTERRUPT, enemy_dispel = INTERRUPT,
-	self_defense = DEFENSE, enemy_self_heal = DEFENSE, self_heal = DEFENSE,
-	target_heal = DEFENSE, party_heal = DEFENSE, target_freedom = DEFENSE,
-	control = OTHER, self_resource = OTHER, self_warning = OTHER, self_buff = OTHER,
-	-- Racials.lua's rows, whatever their need.
-	racial = OTHER,
-	other = OTHER,
-}
-
--- Each section's icon (Options/Window/Layout.lua, SECTION_ICONS): a kind of
--- action wears its first learned one's, and these while none is learned.
--- combat.rota and combat.buttons bring the ones the core gave them.
-local SECTION_ICONS = {
-	["combat.start"] = "Interface\\Icons\\Ability_DualWield",
-	["combat.choose"] = "Interface\\Icons\\Spell_Holy_HolySmite",
-	["combat.thresholds"] = "Interface\\Icons\\Spell_Holy_GreaterHeal",
-	["combat.look"] = "Interface\\Icons\\Spell_Holy_LayOnHands",
-	["combat.interrupt"] = "Interface\\Icons\\Spell_Holy_DispelMagic",
-	["combat.defense"] = "Interface\\Icons\\Spell_Holy_PowerWordShield",
-	["combat.other"] = "Interface\\Icons\\Spell_Holy_SealOfWisdom",
-	["combat.later"] = "Interface\\Icons\\INV_Misc_Note_01",
-}
-
--- The kind is read in one place (MomentsCard.lua, Card.Kind): the glow's colour goes by it too.
+-- The kind of an action, read in one place (MomentsCard.lua, Card.Kind): its word goes by it too.
 local function ActionGroup(row)
-	if row.race then return "racial" end
-	local kind = ns.MomentCard.Kind(row)
-	return GROUPS[kind] and kind or "other"
-end
-
--- A kind of action's icon, asked as the page is painted: what this character
--- has learned changes as it levels.
-local function KindIcon(key)
-	return function()
-		for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
-			if (GROUPS[ActionGroup(row)] or GROUPS.other).key == key and ns.Moments.Has(row.key) then
-				return ns.plain(ns.Moments.IconOf(row.key)) or SECTION_ICONS[key]
-			end
-		end
-		return SECTION_ICONS[key]
-	end
+	return row.race and "racial" or ns.MomentCard.Kind(row)
 end
 
 -- What the client keeps from addons in a fight (WoW Forever and retail): said of
@@ -213,10 +170,9 @@ local function ActionDescription(row)
 		end
 		local reads = {}
 		for _, need in ipairs(row.needs or {}) do reads[need] = true end
-		-- Life Tap: paid for in health, so it waits on the shared health line too.
+		-- Life Tap: paid for in health, so it waits on its health line too.
 		if reads.healthabove then
-			return L["Lights up when you are low on mana and your health is at %d%% or more, the line set under %s."]
-				:format(tonumber(ns.db.profile.moments.health) or 20, L["When an action is needed"])
+			return L["Lights up when you are low on mana and your health is at %d%% or more."]:format(ns.Sense.HealthLine(row))
 		end
 		if reads.lowmana then return L["Lights up when you are low on mana."] end
 		return L["Lights up when you are low on mana, rage or energy."]
@@ -239,18 +195,18 @@ local function ActionDescription(row)
 	return L["Lights up when you need it."]
 end
 
--- The needs that go by each of the two shared lines. `healthabove` stays dark
--- under the health line instead of lighting there, and reads it all the same.
-local SHARED = {
-	health = { lowhealth = true, friendlowhealth = true, partylowhealth = true, healthabove = true },
-	resource = { lowmana = true, lowpower = true },
-}
-local function ReadsShared(row, line)
+-- What an action waits for that is a share of something: its health (yours, or the friend's
+-- it heals), and its mana, rage or energy. Each is its own (moments.healthBy and manaBy,
+-- read by MomentsSense.lua's HealthLine and ManaLine), on the small box of its tile;
+-- `healthabove` stays dark under its line instead of lighting there.
+local HEALTH = { lowhealth = true, friendlowhealth = true, partylowhealth = true, healthabove = true }
+local function Limits(row)
+	local health, power
 	for _, need in ipairs(row.needs or {}) do
-		-- A row with a mana line of its own does not read the shared one.
-		if SHARED[line][need] and not (need == "lowmana" and row.manaLine) then return true end
+		if HEALTH[need] then health = need end
+		if need == "lowmana" or need == "lowpower" then power = need end
 	end
-	return false
+	return health, power
 end
 
 -- The names of the boxes some switches stood in up to 1.16.3: still searched for.
@@ -260,31 +216,9 @@ local OLD_BOXES = {
 	control = L["Movement and control"], target_freedom = L["Movement and control"],
 }
 
--- An action's own health line (moments.healthBy, read by MomentsSense.lua's
--- LowAt): the choices, the shared line first, and whether a row reads health.
-local OwnHealth = { sorting = { "shared" }, paths = {} }
-for n = 5, 90, 5 do OwnHealth.sorting[#OwnHealth.sorting + 1] = tostring(n) end
-function OwnHealth.Values()
-	local values = { shared = L["Shared (%d%%)"]:format(tonumber(ns.db.profile.moments.health) or 20) }
-	for n = 5, 90, 5 do values[tostring(n)] = ("%d%%"):format(n) end
-	return values
-end
-function OwnHealth.Reads(row)
-	for _, need in ipairs(row.needs or {}) do
-		if need == "lowhealth" or need == "friendlowhealth" or need == "partylowhealth" then return true end
-	end
-	return false
-end
-function OwnHealth.Shown(row)
-	return api:ModuleActive("combat") == true and ns.Moments.Has(row.key) and ns.db.profile.moments[row.key] == true
-end
-
--- The mana line of an action that has one of its own (MomentsData.lua, `manaLine`).
-local OwnMana = { sorting = {}, values = {}, paths = {} }
-for n = 10, 90, 5 do
-	OwnMana.sorting[#OwnMana.sorting + 1] = tostring(n)
-	OwnMana.values[tostring(n)] = ("%d%%"):format(n)
-end
+-- What the page draws, a tile each (FightPage.lua): filled as the options are built, with
+-- the paths of everything on the tiles for the search and the short view.
+local ACTIONS, TILE_PATHS = {}, {}
 
 api:RegisterOptionsExtension("appearance", function(_, args)
 	args.reactiveWards = {
@@ -308,8 +242,6 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			end
 		end,
 	}
-	-- The switches of the rows still to be learned.
-	local LATER = {}
 	-- The rows this character has learned, and how many of them are switched on.
 	local function Learned()
 		local out = {}
@@ -334,13 +266,6 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end
 		return waiting
 	end
-	-- Whether an action that is on goes by this shared line.
-	local function Needs(line)
-		for _, row in ipairs(Learned()) do
-			if ns.db.profile.moments[row.key] == true and ReadsShared(row, line) then return true end
-		end
-		return false
-	end
 	local function Off() return api:ModuleActive("combat") ~= true end
 	-- A setting of the row (Row.lua), put on the cards at once, out of a fight.
 	local function RowGet(name) return ns.Moments.Row.Settings()[name] end
@@ -349,27 +274,37 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		ns.Guard("combat row", ns.Moments.Place)
 	end
 
+	args.combatActionOn = {
+		type = "toggle", order = 32.499,
+		name = L["Fight cards on"],
+		desc = L["The whole of Manners: Combat, the cards and the fight buttons. Off now, and gone after the next reload."],
+		width = "full", hidden = Off,
+		disabled = function() return not api:CanToggleModule("combat") end,
+		get = function() return api:IsModuleEnabled("combat") == true end,
+		set = function(_, value) api:SetModuleEnabled("combat", value == true) end,
+	}
+	-- Once, for a profile whose cards were arranged another way before (Row.Migrate).
+	args.combatActionNews = {
+		type = "description", order = 32.4991, width = "full", fontSize = "medium",
+		name = L["Your cards are now one row. Move it as a whole with Move on screen."],
+		hidden = function() return Off() or RowGet("news") ~= true end,
+	}
 	args.combatActionStatus = {
 		type = "description", order = 32.4995, width = "full", fontSize = "medium",
 		hidden = Off,
 		name = function()
 			local on, learned = CountOn()
 			local waiting = Waiting()
-			local ahead = waiting > 0 and "\n" .. L["On, and ready the day you learn them: %d."]:format(waiting) or ""
-			if learned == 0 then
-				return L["This character has not learned an action Manners can offer in a fight yet. Turn on the ones you want below: each card is ready the day you learn it."] .. ahead
-			end
-			if on == 0 and waiting == 0 then
-				return L["Nothing is on yet. Turn on an action below: its card lights up in a fight only when you need it."]
-			end
-			return L["%d of %d on. A card lights up in a fight only when you need it; click it to cast."]:format(on, learned) .. ahead
+			local ahead = waiting > 0 and "  " .. L["On, and ready the day you learn them: %d."]:format(waiting) or ""
+			if learned == 0 then return waiting > 0 and W.Trim(ahead) or L["Turn on what you want ahead: each card is ready the day you learn it."] end
+			return L["%d of %d on"]:format(on, learned) .. ahead
 		end,
 	}
 	args.combatActionMove = {
 		type = "execute", order = 32.4996,
 		name = function()
 			if ns.Moments.Moving() then return L["Done moving"] end
-			return L["Move"]
+			return L["Move on screen"]
 		end,
 		desc = function()
 			if not ns.Moments.AnyArmed() then return Page.NoCardToMove() end
@@ -378,6 +313,65 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		disabled = function() return InCombatLockdown() or not ns.Moments.AnyArmed() end,
 		hidden = Off,
 		func = function() ns.Guard("move combat row", ns.Moments.ToggleMove) end,
+	}
+	args.combatActionTry = {
+		type = "execute", order = 32.49961, name = L["Try it"],
+		desc = L["Puts this window away and shows your cards where they stand: at rest, one needed, three needed, one pressed. Nothing is cast. Escape ends it."],
+		disabled = function() return InCombatLockdown() or not ns.Moments.AnyArmed() end,
+		hidden = function() return Off() or ns.OptionsFallback() end,
+		func = function() ns.Guard("try the cards", ns.Moments.Try.Start) end,
+	}
+	-- The order of the row, for whoever does not drag: the card, and one step either way.
+	-- On the page the card is the one clicked, and the two are arrows over the row.
+	local chosen
+	local function Chosen()
+		local keys = ns.Moments.Row.Keys()
+		for i, key in ipairs(keys) do
+			if key == chosen then return i, keys end
+		end
+		return keys[1] and 1 or nil, keys
+	end
+	local function OrderOff() return InCombatLockdown() or #ns.Moments.Row.Keys() < 2 end
+	args.combatActionOrderPick = {
+		type = "select", order = 32.5041, name = L["Order of the cards"],
+		desc = L["Your first card stands leftmost, or on top. Drag the cards of the row, or choose one here and move it a step."],
+		values = function()
+			local values = {}
+			for _, key in ipairs(ns.Moments.Row.Keys()) do values[key] = ns.Moments.NameOf(key) or key end
+			return values
+		end,
+		sorting = function() return ns.Moments.Row.Keys() end,
+		width = "full", hidden = Off, disabled = OrderOff,
+		get = function()
+			local at, keys = Chosen()
+			return at and keys[at]
+		end,
+		set = function(_, value) chosen = value end,
+	}
+	local function OrderStep(suffix, order, name, by)
+		args["combatActionOrder" .. suffix] = {
+			type = "execute", order = order, name = name, hidden = Off,
+			disabled = function()
+				local at, keys = Chosen()
+				return OrderOff() or not at or keys[at + by] == nil
+			end,
+			func = function()
+				local at, keys = Chosen()
+				if not at or not keys[at + by] then return end
+				chosen = keys[at]
+				keys[at], keys[at + by] = keys[at + by], keys[at]
+				ns.Guard("combat row order", ns.Moments.Row.Reorder, keys)
+			end,
+		}
+	end
+	OrderStep("Left", 32.5042, L["Move the card a step towards the first"], -1)
+	OrderStep("Right", 32.5043, L["Move the card a step towards the last"], 1)
+	-- To what a fight does beside the cards, on a part of the page of its own.
+	args.combatActionPrompt = {
+		type = "execute", order = 32.5044, name = L["The buff prompt in a fight"],
+		desc = L["What the buff prompt and its key do once a fight starts, and the fight buttons: your cure, breaking free, Mend Pet."],
+		hidden = function() return Off() or ns.OptionsFallback() end,
+		func = function() ns.WindowUI.ShowSub("combat", "combat.rota") end,
 	}
 	-- Why Move is greyed, on its tip and beside it (Window/Layout.lua).
 	function Page.NoCardToMove()
@@ -418,116 +412,9 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 	args.combatActionMoveSnap = MoveTool("moveSnap", L["Snap while moving the cards"],
 		L["What you drag snaps to the buff prompt and to the middle of the screen, with a guide line drawn. Hold Alt while dragging to place it freely."],
 		32.49966)
-	local function SetEvery(value)
-		local switches = ns.db.profile.moments
-		for _, row in ipairs(Learned()) do switches[row.key] = value end
-		ns.Guard("combat actions", ns.Moments.Refresh, ns.Moments)
-	end
-	args.combatActionAllOn = {
-		type = "execute", name = L["Turn all on"], order = 32.4998,
-		desc = L["Turn on every combat action this character has learned. Each still appears only when it is needed."],
-		disabled = function()
-			local on, learned = CountOn()
-			return InCombatLockdown() or on == learned
-		end,
-		hidden = function() return Off() or #Learned() < 2 end,
-		func = function() SetEvery(true) end,
-	}
-	args.combatActionAllOff = {
-		type = "execute", name = L["Turn all off"], order = 32.4999,
-		desc = L["Turn off every action. No card then lights up in a fight."],
-		disabled = function() return InCombatLockdown() or (CountOn()) + Waiting() == 0 end,
-		hidden = function() return Off() or #Learned() < 2 and Waiting() < 2 end,
-		func = function()
-			for _, row in ipairs(ns.MOMENTS[ns.caps.class] or {}) do
-				if ns.db.profile.moments[row.key] == true then ns.db.profile.moments[row.key] = false end
-			end
-			SetEvery(false)
-		end,
-	}
-	-- "Can one key do it?", asked again and again: what the prompt's key does in a
-	-- fight is a choice on another tab (Options/Look.lua, fightKeySpell), said here
-	-- where the cards are switched on, with the way there.
-	local function NoFightKey()
-		local key = args.fightKeySpell
-		return Off() or #Learned() == 0 or not key or key.hidden() == true
-	end
-	args.combatActionKeyNote = {
-		type = "description", order = 32.49991, width = "full", fontSize = "medium",
-		hidden = NoFightKey,
-		name = "|cff888888" .. L["You click the cards. Your prompt's key can cast a spell of your choice in a fight too."] .. "|r",
-	}
-	args.combatActionKeyOpen = {
-		type = "execute", order = 32.49992,
-		name = function()
-			local pick = args.fightKeySpell.get()
-			local spell = pick ~= "none" and args.fightKeySpell.values()[pick]
-			if not spell then return L["Choose a spell for my key"] end
-			return L["My key casts %s"]:format(spell)
-		end,
-		desc = function() return args.fightKeySpell.desc end,
-		hidden = NoFightKey,
-		func = function() ns.WindowUI.Choose({ path = "appearance.fightKeySpell" }) end,
-	}
-	-- "Dispel Magic is on and never shows for my group" (Discord): a card that strips a
-	-- buff is for enemies, the cure for friends has a button of its own on another tab.
-	local function NoCureHere()
-		local cure = args.cureFight
-		if Off() or not cure or not ns.CureLearned() then return true end
-		for _, row in ipairs(Learned()) do
-			if ActionGroup(row) == "enemy_dispel" then return false end
-		end
-		return true
-	end
-	args.combatActionCureNote = {
-		type = "description", order = 32.5501, width = "full", fontSize = "medium",
-		hidden = NoCureHere,
-		name = "|cff888888" .. L["These are for enemies. To dispel or cure your own group in a fight, use the cure button."] .. "|r",
-	}
-	args.combatActionCureOpen = {
-		type = "execute", order = 32.5502,
-		name = CureFightName,
-		desc = CureFightDesc,
-		hidden = NoCureHere,
-		func = function() ns.WindowUI.Choose({ path = "appearance.cureFight" }) end,
-	}
-	args.combatActionHealth = {
-		type = "range", name = L["Lights up when health is below"], order = 32.501,
-		desc = L["A healing or defensive action lights up once health falls below this: yours, or your friendly target's for a heal cast on them."],
-		min = 5, max = 90, step = 5, width = "full",
-		hidden = function() return Off() or not Needs("health") end,
-		get = function() return ns.db.profile.moments.health end,
-		set = function(_, value)
-			ns.db.profile.moments.health = value
-			ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
-		end,
-	}
-	-- Under it, a line of its own for each health action that is on (a
-	-- CurseForge request: Protection at 25, Lay on Hands at 20, Intervention at 10).
-	args.combatActionHealthEach = {
-		type = "description", order = 32.5011, width = "full", fontSize = "medium",
-		name = L["Or its own for each:"],
-		hidden = function()
-			for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
-				if OwnHealth.Reads(row) and OwnHealth.Shown(row) then return false end
-			end
-			return true
-		end,
-	}
-	args.combatActionResource = {
-		type = "range", name = L["Lights up when mana, rage or energy is below"], order = 32.502,
-		desc = L["An action that gives back mana, rage or energy lights up once yours falls below this."],
-		min = 5, max = 90, step = 5, width = "full",
-		hidden = function() return Off() or not Needs("resource") end,
-		get = function() return ns.db.profile.moments.mana end,
-		set = function(_, value)
-			ns.db.profile.moments.mana = value
-			ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
-		end,
-	}
 	args.combatActionPlace = {
 		type = "select", name = L["Place"], order = 32.5034,
-		desc = L["Where your row of cards stands. At your left or right it stands upright. Move puts it anywhere."],
+		desc = L["Where your row of cards stands. At your left or right it stands upright. Move on screen puts it anywhere."],
 		values = function()
 			local values = { under = L["Under you"], over = L["Over you"], left = L["Left"], right = L["Right"] }
 			if RowGet("place") == "free" then values.free = L["Where you put it"] end
@@ -595,32 +482,43 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 		end,
 	}
 
-	wipe(OwnHealth.paths)
-	wipe(OwnMana.paths)
+	wipe(ACTIONS)
+	for i = #TILE_PATHS, 1, -1 do TILE_PATHS[i] = nil end
+	TILE_PATHS[1] = "appearance.combatActionStatus"
 	local rows = ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}
-	local grouped = {}
-	local simple = ns.WindowLayout and ns.WindowLayout.simple
+	local layout = ns.WindowLayout or {}
+	local keywords = type(layout.keywords) == "table" and layout.keywords or {}
+	local units = type(layout.units) == "table" and layout.units or {}
+	-- A limit of one action, 5 to 90: `read` is what it stands at, its own or the start it
+	-- had before it was given one.
+	local function LimitOption(row, path, suffix, order, name, desc, field, read, short, known)
+		local full = path .. suffix
+		args[full:match("%.(.+)$")] = {
+			type = "range", name = function() return name:format(ns.Moments.NameOf(row.key) or row.key) end,
+			desc = desc, min = 5, max = 90, step = 5, order = order, width = "full",
+			hidden = function() return Off() or not ns.Moments.Has(row.key) end,
+			get = function() return read(row) end,
+			set = function(_, value)
+				local m = ns.db.profile.moments
+				if type(m[field]) ~= "table" then m[field] = {} end
+				m[field][row.key] = tonumber(value)
+				ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
+			end,
+		}
+		units[full], keywords[full] = { kind = "percent" }, known
+		return { path = full, short = short }
+	end
 	for _, row in ipairs(rows) do
 		local suffix = row.key:sub(1, 1):upper() .. row.key:sub(2)
 		-- The window's paths are tab.key with letters, digits and _ only.
 		local toggle = "moment" .. suffix:gsub("[^%w_]", "_")
 		local category = ActionGroup(row)
 		local path = "appearance." .. toggle
-		local definition = GROUPS[category] or GROUPS.other
-		grouped[definition.key] = grouped[definition.key] or { definition = definition, items = {} }
-		grouped[definition.key].items[#grouped[definition.key].items + 1] = path
-		-- In the simple view too, or a new player could turn on all of them or none.
-		if simple and type(simple.items) == "table" then simple.items[path] = true end
-		-- Found by its old box's name too, and by a shared line's while that line
-		-- waits for an action that reads it: turning this one on brings it up.
-		if ns.WindowLayout and type(ns.WindowLayout.keywords) == "table" and not row.packWarn then
-			ns.WindowLayout.keywords[path] = function()
-				local words = { OLD_BOXES[category] }
-				if ReadsShared(row, "health") and not Needs("health") then words[#words + 1] = L["Health below"] end
-				if ReadsShared(row, "resource") and not Needs("resource") then words[#words + 1] = L["Resource below"] end
-				return table.concat(words, " ")
-			end
-		end
+		local health, power = Limits(row)
+		local action = { key = row.key, row = row, path = path, limits = {} }
+		ACTIONS[#ACTIONS + 1], TILE_PATHS[#TILE_PATHS + 1] = action, path
+		-- Found by its old box's name too, and by what it waits for.
+		if not row.packWarn then keywords[path] = OLD_BOXES[category] end
 		args[toggle] = {
 			type = "toggle",
 			name = function()
@@ -636,150 +534,69 @@ api:RegisterOptionsExtension("appearance", function(_, args)
 			hidden = function() return Off() or not ns.Moments.Has(row.key) end,
 			get = function() return ns.db.profile.moments[row.key] == true end,
 			set = function(_, value)
+				-- An older profile is carried over with what was on before this.
+				ns.Moments.Row.Migrate(ns.db.profile.moments)
 				ns.db.profile.moments[row.key] = value == true
 				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
 			end,
 		}
-		-- The same switch while the spell is still to be learned, in a section of its own.
+		-- The same switch while the spell is still to be learned.
 		if row.ranks and not (row.own or row.watch or row.packWarn) then
-			LATER[#LATER + 1] = path .. "Later"
-			-- On the short list while there is nothing else to pick there, and while it is on.
-			if simple and type(simple.items) == "table" then 
-				simple.items[path .. "Later"] = function() return #Learned() == 0 or ns.db.profile.moments[row.key] == true end
-			end
+			TILE_PATHS[#TILE_PATHS + 1] = path .. "Later"
 			local later = {}
 			for field, value in pairs(args[toggle]) do later[field] = value end
 			later.order = 32.7 + (row.slot or 0) * .001
 			later.hidden = function() return Off() or not ns.Moments.Later(row.key) end
 			later.set = function(_, value)
+				ns.Moments.Row.Migrate(ns.db.profile.moments)
 				ns.Moments.SetLater(row.key, value)
 				ns.Guard("combat action", ns.Moments.Refresh, ns.Moments)
 			end
 			args[toggle .. "Later"] = later
 		end
-		if OwnHealth.Reads(row) then
-			OwnHealth.paths[#OwnHealth.paths + 1] = path .. "Health"
-			args[toggle .. "Health"] = {
-				type = "select",
-				name = function() return ns.Moments.NameOf(row.key) or row.key end,
-				desc = L["The action lights up below this much health: yours, or your friendly target's if it is cast on them. The first choice follows the shared setting above."],
-				values = OwnHealth.Values, sorting = OwnHealth.sorting,
-				order = 32.5012 + (row.slot or 0) * .00001,
-				width = "full",
-				hidden = function() return not OwnHealth.Shown(row) end,
-				get = function()
-					local own = type(ns.db.profile.moments.healthBy) == "table"
-						and tonumber(ns.db.profile.moments.healthBy[row.key])
-					return own and tostring(own) or "shared"
-				end,
-				set = function(_, value)
-					local m = ns.db.profile.moments
-					if type(m.healthBy) ~= "table" then m.healthBy = {} end
-					m.healthBy[row.key] = tonumber(value)
-					ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
-				end,
-			}
+		-- The one its word is about first: the box on the tile shows that one.
+		if power then
+			action.limits[1] = LimitOption(row, path, "Mana", 32.503 + (row.slot or 0) * .00001,
+				power == "lowmana" and L["%s: mana below"] or L["%s: mana, rage or energy below"],
+				L["The action lights up in a fight once yours is below this."], "manaBy", ns.Sense.ManaLine,
+				power == "lowmana" and L["Mana below"] or L["Resource below"], L["Resource below"])
 		end
-		if row.manaLine then
-			OwnMana.paths[#OwnMana.paths + 1] = path .. "Mana"
-			args[toggle .. "Mana"] = {
-				type = "select",
-				name = function() return L["%s: mana below"]:format(ns.Moments.NameOf(row.key) or row.key) end,
-				desc = L["The action lights up in a fight once your mana is below this."],
-				values = OwnMana.values, sorting = OwnMana.sorting,
-				order = 32.503 + (row.slot or 0) * .00001,
-				width = "full",
-				hidden = function() return not OwnHealth.Shown(row) end,
-				get = function() return tostring(ns.Sense.ManaLine(row)) end,
-				set = function(_, value)
-					local m = ns.db.profile.moments
-					if type(m.manaBy) ~= "table" then m.manaBy = {} end
-					m.manaBy[row.key] = tonumber(value)
-					ns.Guard("combat action threshold", ns.Moments.Refresh, ns.Moments)
-				end,
-			}
+		if health then
+			local above = health == "healthabove"
+			action.limits[#action.limits + 1] = LimitOption(row, path, "Health", 32.5012 + (row.slot or 0) * .00001,
+				above and L["%s: only with this much health"] or L["%s: health below"],
+				above and L["The action costs health: its card stays dark while yours is below this."]
+					or L["The action lights up below this much health: yours, or your friendly target's if it is cast on them."],
+				"healthBy", ns.Sense.HealthLine, above and L["Only with this much health"] or L["Health below"], L["Health below"])
 		end
-	end
-
-	-- Each group's switches into its section of the Combat page, in place: every
-	-- section emptied first, so a group this class lacks keeps nothing of another's.
-	-- The health lines of their own go under the shared line.
-	local page = ns.WindowLayout and ns.WindowLayout.pages and ns.WindowLayout.pages.combat
-	for _, section in ipairs(page and page.sections or {}) do
-		if section.key == "combat.later" then
-			wipe(section.items)
-			for i, path in ipairs(LATER) do section.items[i] = { path, columns = 2 } end
-		elseif section.home then
-			wipe(section.items)
-			local group = grouped[section.key]
-			for i, path in ipairs(group and group.items or {}) do section.items[i] = { path, columns = 2 } end
-			if section.key == INTERRUPT.key then
-				section.items[#section.items + 1] = "appearance.combatActionCureNote"
-				section.items[#section.items + 1] = "appearance.combatActionCureOpen"
-			end
-		elseif section.key == "combat.thresholds" then
-			wipe(section.items)
-			section.items[1] = "appearance.combatActionHealth"
-			section.items[2] = "appearance.combatActionHealthEach"
-			-- Two to a row: a healer has a dozen.
-			for _, path in ipairs(OwnHealth.paths) do section.items[#section.items + 1] = { path, columns = 2 } end
-			section.items[#section.items + 1] = "appearance.combatActionResource"
-			for _, path in ipairs(OwnMana.paths) do section.items[#section.items + 1] = path end
-		end
+		for _, limit in ipairs(action.limits) do TILE_PATHS[#TILE_PATHS + 1] = limit.path end
 	end
 	if Page.ForgetPageMap then Page.ForgetPageMap() end
 end)
 
--- The In a fight page, in the order it is set up: what to offer (a section per
--- kind of action, filled as the options are built, a section with nothing learned
--- not drawn) and when an action counts as needed, then where the cards sit and how
--- they look, the buff prompt in a fight, and the buttons beside it. Every control
--- keeps its "appearance." path, so its saved setting and a search for it are unchanged.
+-- The Fight page. Its first part takes the whole width and is drawn by FightPage.lua, four
+-- composites of the options above; the button on its last line leads to the two others,
+-- what the buff prompt does in a fight and the buttons beside it, which have the short
+-- list with the way back. Every control keeps its "appearance." path, so its saved
+-- setting and a search for it are unchanged.
 do
+	local function Paths(...)
+		local out = {}
+		for i, name in ipairs({ ... }) do out[i] = "appearance.combatAction" .. name end
+		return out
+	end
+	local HEAD = Paths("On", "News")
+	local ROW = Paths("OrderPick", "OrderLeft", "OrderRight", "Place", "Size", "Move", "Try")
+	local LINE = Paths("Frame", "Words", "ClickCasts", "Sound", "Prompt")
+	local cards = { "combat.head", "combat.switch", "combat.row", "combat.tiles", "combat.line", title = L["Fight cards"] }
 	local sections = {
-		{ key = "combat.choose", title = L["Actions to offer"], icon = SECTION_ICONS["combat.choose"], items = {
-			-- Alone here for a character with one action, or none yet.
-			{ "appearance.combatActionStatus", standIn = true },
-			{ "appearance.combatActionAllOn", buttons = true },
-			{ "appearance.combatActionAllOff", buttons = true },
-			"appearance.combatActionKeyNote",
-			"appearance.combatActionKeyOpen",
-		} },
+		{ key = "combat.head", close = true, items = { { composite = "fighthead", ids = HEAD } } },
+		-- The module's own switch, with its state and its reload: while it is off, or changed.
+		ns.WindowLayout.ModuleLead("combat"),
+		{ key = "combat.row", close = true, items = { { composite = "fightrow", ids = ROW } } },
+		{ key = "combat.tiles", close = true, items = { { composite = "fighttiles", ids = TILE_PATHS, actions = ACTIONS } } },
+		{ key = "combat.line", foot = true, items = { { composite = "fightline", ids = LINE } } },
 	}
-	local actions, seen, order = { title = L["Actions to offer"], "combat.choose" }, {}, {}
-	for _, definition in pairs(GROUPS) do
-		if not seen[definition.key] then
-			seen[definition.key] = true
-			order[#order + 1] = definition
-		end
-	end
-	table.sort(order, function(a, b) return a.order < b.order end)
-	for _, definition in ipairs(order) do
-		-- HOME: this kind of action's switches, filled as the options are built.
-		sections[#sections + 1] = { key = definition.key, title = definition.title,
-			icon = KindIcon(definition.key), items = {}, home = true }
-		actions[#actions + 1] = definition.key
-	end
-	actions[#actions + 1] = "combat.thresholds"
-	sections[#sections + 1] = { key = "combat.thresholds", title = L["When an action is needed"],
-		icon = SECTION_ICONS["combat.thresholds"], items = {
-		"appearance.combatActionHealth", "appearance.combatActionHealthEach", "appearance.combatActionResource",
-	} }
-	-- What the class can still learn: switched on ahead, or only to see what is coming.
-	actions[#actions + 1] = "combat.later"
-	sections[#sections + 1] = { key = "combat.later", title = L["Not learned yet"],
-		icon = SECTION_ICONS["combat.later"], items = {}, home = true }
-	sections[#sections + 1] = { key = "combat.start", title = L["Where the cards sit"], icon = SECTION_ICONS["combat.start"], items = {
-		"appearance.combatActionMove",
-		"appearance.combatActionPlace",
-		"appearance.combatActionSize",
-	} }
-	sections[#sections + 1] = { key = "combat.look", title = L["Look and alerts"], icon = SECTION_ICONS["combat.look"], items = {
-		"appearance.combatActionFrame",
-		"appearance.combatActionWords",
-		"appearance.combatActionClickCasts",
-		"appearance.combatActionSound",
-	} }
 	-- Everything In a fight held comes here, so every choice about a fight is on
 	-- one page (and In a fight, left with nothing, leaves the sidebar): what the
 	-- prompt does once a fight starts, first, and the buttons a fight brings up
@@ -808,16 +625,13 @@ do
 		blurb = L["Cards for the actions you pick, and what the buff prompt does once a fight starts."],
 		icon = "Interface\\Icons\\Ability_DualWield",
 		sections = sections,
+		whole = "combat.head",
 		subpages = {
-			actions,
-			{ "combat.look", title = L["Look"] },
-			{ "combat.start", title = L["Where the cards sit"] },
+			cards,
 			{ "combat.rota", title = L["The buff prompt"] },
 			{ "combat.buttons", title = L["Fight buttons"] },
 		},
-		-- Short tabs, no All: every section sits in exactly one. The few of the simple view
-		-- stand on one page.
-		simpleWhole = true,
+		-- No All: every section sits in exactly one part.
 		noAll = true,
 	}, "modules")
 	local layout = ns.WindowLayout
@@ -829,15 +643,17 @@ do
 				layout.unplaced["appearance." .. name] = true
 			end
 		end
-		-- The simple view keeps what sets the page up: how many are on, a switch each
-		-- (put here as the options are built) and one for all, the health an action
-		-- waits for, the way to a key, and moving the cards.
+		-- The cards' part is short as it is: the simple view keeps all of it.
+		-- (A row that draws several is there while one of them is on the short list.)
 		if layout.simple and type(layout.simple.items) == "table" then
-			for _, path in ipairs({ "appearance.combatActionStatus", "appearance.combatActionMove",
-				"appearance.combatActionAllOn", "appearance.combatActionAllOff", "appearance.combatActionHealth",
-				"appearance.combatActionKeyNote", "appearance.combatActionKeyOpen",
-				"appearance.combatActionCureNote", "appearance.combatActionCureOpen" }) do
-				layout.simple.items[path] = true
+			for _, list in ipairs({ HEAD, ROW, LINE }) do
+				for _, path in ipairs(list) do layout.simple.items[path] = true end
+			end
+			layout.simple.items["appearance.combatActionStatus"] = true
+		end
+		if type(layout.spans) == "table" then
+			for _, section in ipairs(sections) do
+				if section.key ~= "combat.rota" and section.key ~= "combat.buttons" then layout.spans[section.key] = true end
 			end
 		end
 		-- In a fight, the page says its changes wait for the fight's end, as In a fight did.
@@ -848,25 +664,19 @@ do
 			for _, name in ipairs({ "Move", "Place", "Size", "Frame", "Words", "Sound", "ClickCasts" }) do
 				layout.keywords["appearance.combatAction" .. name] = L["Combat prompt"]
 			end
-			-- "Health below" is found by the words of its new name; this one is not.
-			layout.keywords["appearance.combatActionResource"] = L["Resource below"]
-		end
-		if type(layout.units) == "table" then
-			layout.units["appearance.combatActionHealth"] = { kind = "percent" }
-			layout.units["appearance.combatActionResource"] = { kind = "percent" }
 		end
 	end
 end
 
 -- Reset this page on Combat: what it offers, its look and alerts, its
--- thresholds. Where the prompt sits is kept, as on every page; its own button
+-- thresholds, their order. Where the row stands is kept, as on every page; its own button
 -- puts it back.
 do
 	local reset = Page.RESET
 	if type(reset) == "table" then
 		local list = {
 			"moments.health", "moments.healthBy", "moments.mana", "moments.manaBy", "moments.row.frame", "moments.row.words",
-			"moments.row.size", "moments.alertSound", "moments.clickThrough",
+			"moments.row.size", "moments.row.order", "moments.alertSound", "moments.clickThrough",
 			"moments.moveGrid", "moments.moveSnap",
 			-- What came here from In a fight: hiding the prompt, the rota and
 			-- the fight's buttons.

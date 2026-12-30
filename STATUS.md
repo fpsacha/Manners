@@ -56,6 +56,8 @@ stands now. Keep it short: what ships goes to the history file or away.
 - **One row (30 December, his choice), being built on branch `onerow`:** the fight cards are one row, moved as a whole
   (`Modules/Combat/Row.lua`), in a plain gold edge or one of the 18 frames with one short word (`MomentsCard.lua`).
   Looks, glows, pulses, layouts and a place or size for each card are out; `Row.Migrate` carries old profiles over.
+  The Fight page is rebuilt round it (`FightPage.lua`, `TryIt.lua`): one part over the whole width, a tile an action, the
+  limits on the tiles, the order dragged; the prompt in a fight and the fight buttons are two parts behind a button.
 - **Icon looks (26 December, his ask):** 16 painted frames for the combat cards beside Neon and Halo (`Looks/IconFrames.lua`,
   `tools/make_icon_frames.py`), words on any side, the glow's colour, the gap, a size a card by the wheel in the move mode.
   `tools/render_cards.py` draws the cards. Out in 1.17.3.

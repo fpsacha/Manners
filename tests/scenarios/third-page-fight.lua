@@ -321,40 +321,38 @@ local function named()
 end
 
 do
-	local scenario = "third-page-fight: the simple view of In a fight has a switch for each action, and the health it waits for once one is on"
+	local scenario = "third-page-fight: the simple view of In a fight has a switch for each action, and what it waits for"
 	with(scenario, { class = "PALADIN", view = "simple", globals = named() }, function(ns, UI)
 		ns.OpenOptions("combat")
 		local shield = "appearance.momentCombat_self_defense_divine_shield"
 		if not UI.Item(shield) or UI.Hidden(UI.Item(shield)) then fail(scenario, "SKIPPED -- Divine Shield has no switch") return end
-		if not drawn(UI, shield) then fail(scenario, "a paladin can turn on every action or none, and not Divine Shield") end
-		if drawn(UI, "appearance.combatActionHealth") then fail(scenario, "the health line is there with nothing on to read it") end
-		UI.Item(shield).def.set(nil, true)
-		ns.RefreshOptionsDisplay()
-		if not drawn(UI, "appearance.combatActionHealth") then fail(scenario, "Divine Shield on, its health line is not there") end
+		if not drawn(UI, shield) then fail(scenario, "the simple view has no Divine Shield") end
+		if not drawn(UI, shield .. "Health") then fail(scenario, "nor the health it waits for") end
+		if UI.HiddenBySimple(shield) or UI.HiddenBySimple(shield .. "Health") then fail(scenario, "they are off the short list") end
 	end)
 end
 
--- Life Tap is paid for in health: under the shared line its card stays dark, so with
--- it alone on, the line is there and its tooltip says so.
+-- Life Tap is paid for in health: under its health line its card stays dark, so its tile
+-- has that line beside the mana it waits for, and its tooltip says it.
 do
-	local scenario = "third-page-fight: Life Tap alone on shows the health line it waits on, and says it"
+	local scenario = "third-page-fight: Life Tap has the health line it waits on beside its mana, and says it"
 	with(scenario, { class = "WARLOCK", flavour = "mists", globals = named() }, function(ns, UI)
 		ns.OpenOptions("combat")
 		local tap = "appearance.momentCombat_self_resource_life_tap"
 		if not UI.Item(tap) or UI.Hidden(UI.Item(tap)) then fail(scenario, "SKIPPED -- Life Tap has no switch") return end
-		UI.Item(tap).def.set(nil, true)
-		ns.db.profile.moments.health = 90
-		ns.RefreshOptionsDisplay()
-		if not drawn(UI, "appearance.combatActionHealth") then fail(scenario, "the health line that keeps its card dark is not on the page") end
+		local health = UI.Item(tap .. "Health")
+		if not health then fail(scenario, "the health line that keeps its card dark is not on the page") return end
+		health.def.set(nil, 90)
+		local row = UI.RowFor(tap)
+		local entry = row.byPath[tap]
+		if #entry.limits ~= 2 or entry.limits[1].path ~= tap .. "Mana" then fail(scenario, "its box does not show its mana first") end
 		local text = say(UI.Item(tap).def, "desc")
-		if not has(text, "90%") or not has(text, ns.L["When an action is needed"]) then
-			fail(scenario, "its tooltip does not say which health it waits on: " .. tostring(text))
-		end
+		if not has(text, "90%") then fail(scenario, "its tooltip does not say which health it waits on: " .. tostring(text)) end
 	end)
 end
 
 do
-	local scenario = "third-page-fight: search finds the actions by their old boxes, and the shared lines with nothing on"
+	local scenario = "third-page-fight: search finds the actions by their old boxes, and by what each waits for"
 	local shield = "appearance.momentCombat_self_defense_divine_shield"
 	local function finder(ns, UI)
 		return function(words, path)
@@ -377,44 +375,12 @@ do
 		end
 		if not racial then fail(scenario, "SKIPPED -- no racial learned") return end
 		if not finds(L["Racial abilities"], racial) then fail(scenario, "Racial abilities does not find " .. racial) end
-		-- Nothing on: the line is hidden, and found through an action that brings it up.
-		local health = "appearance.combatActionHealth"
-		if not finds(L["Health below"], shield) then fail(scenario, "with nothing on, Health below leads nowhere") end
-		UI.Item(shield).def.set(nil, true)
-		ns.RefreshOptionsDisplay()
-		if not finds(L["Health below"], health) then fail(scenario, "Health below does not find the line, on the page") end
-		if finds(L["Health below"], shield) then fail(scenario, "with the line on the page, Health below lists the actions too") end
+		if not finds(L["Health below"], shield .. "Health") then fail(scenario, "Health below does not find its limit") end
 	end)
 	with(scenario, { class = "WARLOCK", flavour = "mists", globals = named() }, function(ns, UI)
 		ns.OpenOptions("combat")
 		local finds, tap = finder(ns, UI), "appearance.momentCombat_self_resource_life_tap"
-		if not finds(ns.L["Resource below"], tap) then fail(scenario, "with nothing on, Resource below leads nowhere") end
-		UI.Item(tap).def.set(nil, true)
-		ns.RefreshOptionsDisplay()
-		if not finds(ns.L["Resource below"], "appearance.combatActionResource") then fail(scenario, "Resource below does not find the line, on the page") end
-	end)
-end
-
-do
-	local scenario = "third-page-fight: In a fight says where its key is set, and goes there"
-	with(scenario, { class = "PRIEST", globals = named() }, function(ns, UI)
-		ns.OpenOptions("combat")
-		local key = "appearance.combatActionKeyOpen"
-		if not (drawn(UI, "appearance.combatActionKeyNote") and drawn(UI, key)) then fail(scenario, "nothing about a key beside the actions") return end
-		local control, choice = UI.Item(key).def, UI.Item("appearance.fightKeySpell").def
-		if control.name() ~= ns.L["Choose a spell for my key"] then fail(scenario, "with none picked the button reads " .. tostring(control.name())) end
-		control.func()
-		if not UI.RowShown("appearance.fightKeySpell") then fail(scenario, "the button does not lead to the key's spell") end
-		local pick
-		for _, value in ipairs(choice.sorting()) do if value ~= "none" and not pick then pick = value end end
-		choice.set(nil, pick)
-		if control.name() ~= ns.L["My key casts %s"]:format(choice.values()[pick]) then
-			fail(scenario, "with a spell picked the button reads " .. tostring(control.name()))
-		end
-	end)
-	-- A rogue has no prompt, so no key of its own to point at.
-	with(scenario, { class = "ROGUE", known = { 1766 } }, function(ns)
-		if not findOption(ns.optionsTable, "combatActionKeyOpen").hidden() then fail(scenario, "a rogue with no prompt is sent to a key he has not") end
+		if not finds(ns.L["Resource below"], tap .. "Mana") then fail(scenario, "Resource below does not find its limit") end
 	end)
 end
 
@@ -452,30 +418,15 @@ end
 
 do
 	-- A priest had the Dispel Magic card on and waited for it to light for the group.
-	local scenario = "third-page-fight: a card that strips an enemy's buff says so, with the way to the cure for friends"
-	local note, open = "appearance.combatActionCureNote", "appearance.combatActionCureOpen"
-	for _, view in ipairs({ "full", "simple" }) do
-		with(scenario, { class = "PRIEST", globals = named(), view = view }, function(ns, UI)
-			ns.OpenOptions("combat")
-			if not (drawn(UI, note) and drawn(UI, open)) then fail(scenario, view .. ": nothing beside the card") return end
-			local tip = say(UI.Item("appearance.momentDispel").def, "desc")
-			if not has(tip, "For enemies") then fail(scenario, "the card's tooltip reads " .. tostring(tip)) end
-			local control = UI.Item(open).def
-			ns.db.profile.prompt.cureFight = false
-			if not has(control.name(), ns.L["Off"]) then fail(scenario, "off, the button reads " .. control.name()) end
-			ns.db.profile.prompt.cureFight = true
-			if not has(control.name(), ns.L["On"]) then fail(scenario, "on, the button reads " .. control.name()) end
-			if not has(say(control, "desc"), ns.L["Show my cure on a button in a fight, only while somebody needs it"]) then
-				fail(scenario, "its tooltip does not name the switch")
-			end
-			control.func()
-			if not UI.RowShown("appearance.cureFight") then fail(scenario, view .. ": the button does not lead to the cure's switch") end
-		end)
-	end
-	-- A hunter strips an enemy's buff and cures nobody; a druid cures and strips nothing.
-	for _, class in ipairs({ "HUNTER", "DRUID" }) do
-		with(scenario, { class = class, globals = named() }, function(ns)
-			if not findOption(ns.optionsTable, "combatActionCureOpen").hidden() then fail(scenario, class .. " is shown it") end
-		end)
-	end
+	local scenario = "third-page-fight: a card that strips an enemy's buff says so, and the cure for friends is a button away"
+	with(scenario, { class = "PRIEST", globals = named() }, function(ns, UI)
+		ns.OpenOptions("combat")
+		local tip = say(UI.Item("appearance.momentDispel").def, "desc")
+		if not has(tip, "For enemies") then fail(scenario, "the card's tooltip reads " .. tostring(tip)) end
+		local go = UI.RowFor("appearance.combatActionPrompt").go
+		if not go:IsShown() then fail(scenario, "no button to the rest of the fight") return end
+		go:Click()
+		if not UI.RowShown("appearance.hideInFight") then fail(scenario, "the button does not lead to the prompt in a fight") end
+		if not (UI.side.frame:IsShown() and drawn(UI, "appearance.cureFight")) then fail(scenario, "the cure's switch is not in the list beside it") end
+	end)
 end

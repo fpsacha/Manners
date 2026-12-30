@@ -222,34 +222,22 @@ do
 end
 
 do
-	local scenario = "paladin-sacrifice: an action that is on offers a health line of its own on the Combat page"
+	local scenario = "paladin-sacrifice: an action has a health line of its own on its tile"
 	run(scenario, "camelot", function(ns, ctx)
 		local path = "appearance.momentSacrificeHealth"
 		local option = H.findOption(ns.optionsTable, "momentSacrificeHealth")
 		if not option then fail(scenario, "Sacrifice has no health line of its own") return end
-		if not option.hidden() then fail(scenario, "the choice shows while Sacrifice is off") end
-		ns.db.profile.moments[SAC] = true
-		if option.hidden() then fail(scenario, "the choice is hidden while Sacrifice is on") end
-		if option.get() ~= "shared" then fail(scenario, "a new profile's choice is " .. tostring(option.get())) end
-		local values = type(option.values) == "function" and option.values() or option.values or {}
-		if not tostring(values.shared):find("20%", 1, true) then fail(scenario, "the first choice reads " .. tostring(values.shared)) end
-		option.set(nil, "25")
+		if option.hidden() then fail(scenario, "the choice is hidden from a paladin who knows Sacrifice") end
+		-- Until it is given one, where it always lit.
+		if option.get() ~= 20 then fail(scenario, "a new profile's choice is " .. tostring(option.get())) end
+		ns.db.profile.moments.health = 35
+		if option.get() ~= 35 then fail(scenario, "on an older profile's 35% the choice reads " .. tostring(option.get())) end
+		option.set(nil, 25)
 		if ns.db.profile.moments.healthBy[SAC] ~= 25 then
 			fail(scenario, "25% was kept as " .. tostring(ns.db.profile.moments.healthBy[SAC]))
 		end
-		if option.get() ~= "25" then fail(scenario, "after 25% the choice reads " .. tostring(option.get())) end
-		option.set(nil, "shared")
-		if ns.db.profile.moments.healthBy[SAC] ~= nil then fail(scenario, "the shared line kept a line of its own") end
+		if option.get() ~= 25 then fail(scenario, "after 25% the choice reads " .. tostring(option.get())) end
 		if ns.WindowUI.PageOf(path) ~= "combat" then fail(scenario, "the choice is not on the Combat page") end
-		local placed = false
-		for _, section in ipairs(ns.WindowLayout.pages.combat.sections) do
-			if section.key == "combat.thresholds" then
-				for _, item in ipairs(section.items) do
-					if (type(item) == "table" and item[1] or item) == path then placed = true end
-				end
-			end
-		end
-		if not placed then fail(scenario, "the choice is not under When an action is needed") end
 		local reset, listed = ns.OptionsPage.RESET and ns.OptionsPage.RESET.combat or {}, false
 		for _, key in ipairs(reset) do if key == "moments.healthBy" then listed = true end end
 		if not listed then fail(scenario, "Reset this page on Combat keeps the lines of their own") end

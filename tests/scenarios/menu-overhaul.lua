@@ -87,11 +87,13 @@ do
 	if ns then
 		for page in pairs(MODULE_PAGES) do
 			local sections = ns.WindowLayout.pages[page].sections
-			if not (sections[1] and sections[1].key == page .. ".switch") then
+			-- Fight has its own head over them (FightPage.lua).
+			local lead = sections[page == "combat" and 2 or 1]
+			if not (lead and lead.key == page .. ".switch") then
 				fail(scenario, page .. " does not lead with its module's own controls")
 			end
 		end
-		local combat = ns.WindowLayout.pages.combat.sections[1].items
+		local combat = ns.WindowLayout.pages.combat.sections[2].items
 		local joined = {}
 		for _, item in ipairs(combat) do joined[#joined + 1] = type(item) == "table" and item[1] or item end
 		if table.concat(joined, " ") ~= "general.modulesCombat general.modulesCombatHelp general.modulesCombatState general.modulesCombatCancel general.modulesCombatReload" then
@@ -113,7 +115,7 @@ do
 				fail(scenario, page .. " leaves the sidebar in Simple view")
 			end
 		end
-		if not UI.side.buttons.combat.moduleSwitch:IsVisible() then
+		if not UI.RowFor("appearance.combatActionOn").pill:IsVisible() then
 			fail(scenario, "the Combat module's switch is hidden in Simple view")
 		end
 		ns.OpenOptions("services")
@@ -129,13 +131,18 @@ do
 	if ns then
 		local UI = ns.WindowUI
 		ns.SetMenuView("full")
-		for page, title in pairs({ who = "Buffing", self = "Myself", appearance = "The prompt", click = "Words", combat = "Fight", pet = "Extras",
+		for page, title in pairs({ who = "Buffing", self = "Myself", appearance = "The prompt", click = "Words", pet = "Extras",
 			profiles = "Profiles", diagnostics = "Help" }) do
 			ns.OpenOptions(page)
 			if not (UI.side.frame:IsShown() and UI.side.title:GetText() == title) then
 				fail(scenario, ("on %s the list is headed %s, not %s"):format(page, tostring(UI.side.title:GetText()), title))
 			end
 		end
+		-- Fight's cards take the list's room; its other parts have it.
+		ns.OpenOptions("combat")
+		if UI.side.frame:IsShown() then fail(scenario, "a list stands beside the fight cards") end
+		UI.ShowSub("combat", "combat.rota")
+		if not (UI.side.frame:IsShown() and UI.side.title:GetText() == "Fight") then fail(scenario, "Fight's other parts have no list") end
 		local wide = UI.view.child:GetWidth()
 		ns.OpenOptions("general")
 		if UI.side.frame:IsShown() then fail(scenario, "Home has an empty list beside it") end
