@@ -802,6 +802,12 @@ do
 	ThankUnseen = function(seen)
 		local db = ns.db and ns.db.profile
 		if not UnseenLive(db) then return end
+		-- The same landing, now named by a message but still out of sight.
+		-- Keep its original deadline and any wait for a steady clear target.
+		if kept and kept.seen == seen then
+			kept.name = seen.name
+			return
+		end
 		local now = GetTime()
 		-- Ask me before thanking (ThankPress.lua): parked for a press, as ThankFavour parks one.
 		if db.prompt.thankAsk == true and ns.ThankPark then
@@ -1577,6 +1583,9 @@ do
 	-- by a buff for one target that is on somebody else, by a rule of your own
 	-- (HeldHere), or by a PvP flag.
 	local function GoesBack(db, seen)
+		-- Turning off returns leaves existing debts on file, but none of
+		-- them can put a buff on the prompt while that switch is off.
+		if not db.sources.owed then return false end
 		if owed[seen.name] == nil or HeldHere(db, seen) then return false end
 		judging = seen.name
 		local hasMana = seen.hasMana
@@ -1660,6 +1669,8 @@ do
 		if type(seen.name) ~= "string" or ns.UnitFor(seen.name) then return end
 		if Shout(seen.key) or GoesBack(db, seen) then return end
 		seen.byName = true
+		-- A late caster message can turn the pending emote into a whisper.
+		if seen.nobodyWaiting then seen.nobodyCancelled = true end
 		ns.Guard("thank emote", ThankFavour, seen, false, true)
 	end
 
@@ -1708,6 +1719,12 @@ do
 		-- the same landing when it reads it, claimed by the log or not. Only
 		-- somebody no token holds is whispered by name from here (ThankByName).
 		if not seen.unit then ThankByName(db, seen) end
+		-- The caster's message can arrive before the aura or after it.
+		-- A name alone identifies the giver but gives the emote no unit. Keep
+		-- the unseen thank unless one is already due or went by whisper.
+		if seen.fromMessage and seen.unseen and not seen.unit and not seen.byName and not seen.thankedNobody then
+			ThankNobody(seen)
+		end
 		if not seen.unit then return end
 		-- Named late from their cast, after a thank to nobody went (AwaitCaster): the
 		-- one landing is thanked once.
@@ -2184,11 +2201,11 @@ do
 			if not namedNow then
 				seen.decided = true
 				Forget(seen)
-				if seen.nobodyWaiting then
+				-- Only replace a delayed emote where we can aim one at the giver.
+				if seen.nobodyWaiting and seen.unit then
 					seen.nobodyCancelled = true
 					seen.thankedNobody = nil
 				end
-				if not ns.UnitFor(seen.name, seen.unit) then ThankLate(seen) end
 				seen.noThank = seen.thankedNobody
 				seen.filed = true
 				-- Replayed as it was the moment it landed, as Decide does: a favour
