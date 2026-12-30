@@ -4,8 +4,8 @@
 
 ### Highlights
 - **A guided first setup.** Pick who to buff, a key, a look, what to say and where to put the button, then practise a press. Run it again from *Help* to change just the settings you choose.
-- **A new options window.** Icons run from *Home* to *Help*. A short list shows your choices and most pages show a live example. *Home* previews your prompt and tracks what you have tried.
-- **People** has a card for each of *People who buff me*, *My party and raid* and *Passers-by*. **Extras** has cards for *Services*, *Achievements* and *My companion*. Click a card to switch it on or off.
+- **A new options window.** Icons run from *Home* to *Help*. Most pages show live examples. *Home* previews your prompt and tracks what you have tried.
+- **People** has cards for buffing back, groups and passers-by. **Extras** has *Services*, *Achievements* and *My companion*. Click a card to switch it on or off.
 - Find top-ups under *Buffs I give* and favours and group buffs under *People*. *Words* and *Profiles* have their own icons. Search knows the old names.
 
 ### Looks
@@ -15,20 +15,20 @@
 - **Use buff tags in my lines** under *Words* lets you keep a line for one buff or several, like `[Might/Kings] Safe travels, {class}.` Turn it on for `{race}`, `{Race}` and `{Class}` too. *Try a few lines* shows which spells match.
 - Pasted settings stay put while you name a profile. Imports keep your speech and whisper choices. *Friends and guildmates* follows changes to your lists. An unnamed thank-you explains when it needs the emote.
 - Setup asks before taking a used key and restores it when you clear the binding. Practising takes the exact shortcut and keeps it from firing the live prompt.
-- *Move* has a shorter bar and a *Done* button. Position arrows start from the number you typed. The preset labels match their positions. Move tools stay available after an interrupted setup.
+- *Move* has a shorter bar and a *Done* button. Arrows use the number you typed. Preset labels match their positions. Move tools stay available after an interrupted setup.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
-- **Every page from level one.** Set your prompt key before learning a buff. New warriors skip the question about passers-by. Hunters have *Pets* under *Myself*. Other classes have *My companion*.
-- *Fight* lists abilities under *Not learned yet*. Turn one on and its card is ready when you learn it. *Fight* and *Myself* have switches at the top of the list. Disabled modules appear in grey with *Reload now* and *Cancel change* on their pages.
+- **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
+- *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
 - Search, *Simple view* and *Snooze* are in the title bar. Browse every match with the wheel, arrows or buttons. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
 - Profile switches wait for setup and slider drags. Open menus and reset questions close on a switch. Text boxes let go of your keyboard when a question opens or combat begins.
 
 ### Fixes
-- The prompt waits for a fresh press if a pet action, food or service changes. A press to conjure water can no longer open a trade instead.
+- The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet. Mend waits for a living pet.
 - Group buffs skip the dead. Sharing picks up newly enabled buffs and leaves out Unending Breath when reserved for requests. Mass resurrection returns if the same people die again.
-- A passer-by's request survives a buff back. A short name inside a word no longer causes repeat requests. A rejected *Ask now* stays closed after combat or an arena.
-- Delayed thanks stop at loading screens. Clearing your target can thank a caster who left sight. One press covers all the unseen buffs on that prompt.
-- *Save mana below* follows setting and profile changes. The consumables button follows a moved trinket. Open tooltips update group counts and expiry times. Rogues, hunters and shamans find refresh and right-click delays on *My own buffs*.
-- Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
+- A passer-by's request survives a buff back. Short names inside words no longer cause repeat requests. Trades recheck the recipient, request and skip lists. A full trade window leaves the request open.
+- Delayed thanks stop at loading screens. Clearing your target can thank a giver who left sight. One press covers all unseen buffs. A target and nameplate count once. Late buff messages no longer take credit for the next giver.
+- Interruptions no longer remove custom buffs. A spell link leaves items with the same number alone. *Save mana below* follows profile changes. The consumables button follows a moved trinket. Tooltips update counts and expiry times.
+- A rejected *Ask now* stays closed after combat or an arena. Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
 
 ## 1.17.3
 

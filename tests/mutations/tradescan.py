@@ -43,3 +43,15 @@ mutate(F,
        "\t\tfirst = one or item\n\t\tif count == 0 and not request.targeted then Serve(request, key) end\n",
        "tradescan: a failed water trade still consumes the request",
        expect="no water went in but the request was lost", script=S)
+
+for old, new, label in (
+        ("if not full or ns.IsBlocked(full, nil, now) or ns.IsNeverOffered(full) then return end",
+         "if not full or ns.IsNeverOffered(full) then return end", "skip"),
+        ("if not full or ns.IsBlocked(full, nil, now) or ns.IsNeverOffered(full) then return end",
+         "if not full or ns.IsBlocked(full, nil, now) then return end", "never"),
+        ('if not State(request).pointed and ns.MuteListed(full, "NPC", now) then return end',
+         "", "muted"),
+        ('if (request.targeted or not grouped) and ns.Ignored("NPC", plain(UnitGUID("NPC"))) then return end',
+         "", "ignored")):
+    mutate(F, old, new, "tradescan: a delayed trade ignores a new block for " + label,
+           expect=label + " failed with press=", script=S)

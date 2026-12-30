@@ -19,7 +19,13 @@ local function scene(scenario, client, body, stone)
 	local function known(id) return spells[id] ~= nil end
 	local function count(id) return (id == items[1] or id == items[2]) and 20 or 0 end
 	local cursor
+	local guid = UnitGUID
 	local replace = {
+		-- The same targeted player keeps their GUID on the far side of the trade.
+		UnitGUID = function(unit)
+			if unit == "NPC" and names.target and names.NPC == names.target then return guid("target") end
+			return guid(unit)
+		end,
 		IsPlayerSpell = known, IsSpellKnown = known,
 		C_Spell = setmetatable({ GetSpellName = function(id) return spells[id] end }, { __index = C_Spell }),
 		C_Item = setmetatable({ GetItemCount = count }, { __index = C_Item }), GetItemCount = count,
@@ -134,19 +140,51 @@ end
 
 do
 	local scenario = P .. "a target offer cancelled while waiting is not a chat request"
-	scene(scenario, "camelot", function(ns, names, trade, e, ask, offer)
-		wipe(ns.standingRequests)
-		local sources = ns.db.profile.sources
-		names.target = names.nameplate1
-		sources.courtesyTarget = true
-		Mock.advance(1)
-		e = offer()
-		if not e or not e.courtesy.request.targeted then fail(scenario, "no target offer") return end
-		ns.Courtesy.Pressed(e, {}, GetTime())
-		sources.courtesyTarget = false
-		Mock.frameEvent("TRADE_SHOW")
-		if trade[1] then fail(scenario, "a chat service supplied the cancelled target trade") end
-	end)
+	for _, keep in ipairs({ true, false }) do
+		scene(scenario, "camelot", function(ns, names, trade, e, ask, offer)
+			wipe(ns.standingRequests)
+			local sources = ns.db.profile.sources
+			names.target = names.nameplate1
+			sources.courtesyTarget = true
+			Mock.advance(1)
+			e = offer()
+			if not e or not e.courtesy.request.targeted then fail(scenario, "no target offer") return end
+			ns.Courtesy.Pressed(e, {}, GetTime())
+			sources.courtesyTarget = keep
+			Mock.frameEvent("TRADE_SHOW")
+			if keep and not trade[1] then fail(scenario, "the valid target trade did not fill") end
+			if not keep and trade[1] then fail(scenario, "a chat service supplied the cancelled target trade") end
+		end)
+	end
+end
+
+do
+	local scenario = P .. "a newly skipped or ignored player cannot receive a delayed trade"
+	for _, reason in ipairs({ "skip", "never", "ignored", "muted", "other" }) do
+		for _, pressed in ipairs({ true, false }) do
+			local friends = rawget(_G, "C_FriendList")
+			scene(scenario, "camelot", function(ns, names, trade, e)
+				if pressed then ns.Courtesy.Pressed(e, {}, GetTime()) end
+				if reason == "skip" then
+					ns.BlockPerson(e.name, 30)
+				elseif reason == "never" then
+					ns.NeverOffer(e.name)
+				elseif reason == "ignored" then
+					rawset(_G, "C_FriendList", { IsIgnored = function(unit) return unit == "NPC" end })
+				elseif reason == "muted" then
+					ns.MuteListed = function(name) return name == e.name end
+				else
+					ns.BlockPerson("Anna Else", 30)
+				end
+				Mock.frameEvent("TRADE_SHOW")
+				local expect = reason == "other"
+				if (trade[1] == 8079) ~= expect or #ns.standingRequests ~= (expect and 0 or 1) then
+					fail(scenario, reason .. " failed with press=" .. tostring(pressed))
+				end
+			end)
+			rawset(_G, "C_FriendList", friends)
+		end
+	end
 end
 
 do

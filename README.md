@@ -367,6 +367,9 @@ Water, food, portals, stones and the other courtesies you give on request
 (Manners: Services), each with its own switch, all off until you turn them on. *Answer people who ask me in chat* is
 the one they wait for. A mage's Slow Fall and a priest's Levitate are there on Mists and retail.
 
+When a trade opens, Manners checks who asked and what they want before putting items in the window.
+If the window is full, the request stays open. You always decide whether to accept the trade.
+
 ### Pets
 For a hunter: Call Pet, Feed Pet, Mend Pet and small moments with your pet (Manners: Pets), and what
 *My companion* has.

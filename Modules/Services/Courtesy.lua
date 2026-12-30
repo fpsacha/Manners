@@ -1992,6 +1992,14 @@ end
 -- and accepting stays the player's. Water and food are filled in (Fill), a
 -- healthstone is one item.
 function Hand(request, key, item, name)
+	-- Either player can open this window between scans. Honour a skip or
+	-- a change of list made since the offer, before touching a bag slot.
+	-- The press itself blocks just this action, never the whole person.
+	local full, now = ns.UnitFullName("NPC") or name, GetTime()
+	if not full or ns.IsBlocked(full, nil, now) or ns.IsNeverOffered(full) then return end
+	if not State(request).pointed and ns.MuteListed(full, "NPC", now) then return end
+	local grouped = plain(UnitInParty and UnitInParty("NPC")) or plain(UnitInRaid and UnitInRaid("NPC"))
+	if (request.targeted or not grouped) and ns.Ignored("NPC", plain(UnitGUID("NPC"))) then return end
 	local count, first = 0, item
 	local kinds, keys = {}, {}
 	if key == "courtesy:water" or key == "courtesy:food" then

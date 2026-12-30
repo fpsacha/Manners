@@ -19,7 +19,9 @@ raw `ns` table.
   `AddLayoutSection`: model and layout ownership for loaded modules only.
 - `ModuleContext(id)`: a scoped allow-list used by moved code. Combat, Pets,
   My Buffs and Services each have separate read/write sets (`KeyLoan` is on Combat's,
-  `caps` on My Buffs', `KeepOwnClient` on Combat's and Pets').
+  `caps` on My Buffs', `KeepOwnClient` on Combat's and Pets'). Services uses
+  `RequestMadeBy` from Requests.lua to match a trade to the sender by GUID or
+  by the same qualified name rules used for chat.
 - `RecentLedgerEntries`: a bounded copy of at most 200 ledger rows, not the
   mutable store, with `asked`, `res` (told by the spell), `gave` and `key` (the
   family of the buff given, or given back).
