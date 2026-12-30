@@ -111,6 +111,25 @@ run("sensesweep: a hidden card leaves neither a tooltip nor a live key", functio
 	if not ns.pendingClick then fail(s, "disabled card stole the next press") end
 end)
 
+run("sensesweep: settings can hide the card before the release event", function(ctx, ns, set)
+	local s = "sensesweep: settings can hide the card before the release event"
+	local owner
+	local button = ctx.slot.button
+	set("GameTooltip", setmetatable({
+		SetOwner = function(_, who) owner = who end,
+		IsOwned = function(_, who) return owner == who end,
+		Hide = function() owner = nil end,
+	}, { __index = GameTooltip }))
+	button:GetScript("OnEnter")(button)
+	if owner ~= button then fail(s, "missing tooltip before the switch") return end
+	-- Refresh can run as soon as lockdown lifts. Let it retire the card
+	-- without the normal release first darkening it through Apply.
+	Mock.inCombat = false
+	ns.db.profile.moments.sacrifice = false
+	ns.Moments:Refresh()
+	if owner == button or ctx.slot.hover:IsShown() then fail(s, "the tooltip outlasted the switch") end
+end)
+
 run("sensesweep: the caster dies and returns during the fight", function(ctx)
 	Mock.dead = true
 	ctx.expect("dark", "PLAYER_DEAD")
