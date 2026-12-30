@@ -17,16 +17,16 @@
 - *Move* has a shorter bar and a *Done* button. Arrows respect typed values. Presets match their labels. You can still move after interrupting setup.
 - Choosing a chat service turns on *Answer people who ask me in chat*. *Home* and *Extras* now count the services you can offer with your current settings.
 - **Every page from level one.** Set a key before learning a buff. New warriors skip the passers-by question. Hunters have *Pets* under *Myself*. Other classes have *My companion*. Refresh and right-click delays are on *My own buffs* for rogues, hunters and shamans.
-- *Fight* lets you pick cards under *Not learned yet*. *Fight* and *Myself* have switches above the list. Disabled modules appear in grey with *Reload now* and *Cancel change*.
+- **Party heal** under *Fight* is off by default. Pick a heal for party members below 50% health or set your own limit. Click their card to heal without changing targets.
 - Search, *Simple view* and *Snooze* are in the title bar. Browse every match with the wheel, arrows or buttons. Search remembers your place. On a gamepad, finding *Snooze* waits for your press.
 - Profile switches wait for setup, moves, colours and slider drags. A reload retries a delayed switch. Old edits and shortcut keys stay on their own profile. Snooze keeps a steady end time.
 
 ### Fixes
 - Fight keys follow the macro across pages and forms. Disabled keys leave buffs alone. Reminders clear on death. Mend Pet checks range. Wards drop old hits. Interrupts tell casts apart. Battleground rules apply on arrival.
 - The prompt waits for a fresh press if a pet action, food or service changes. Switching pets updates food choices and cancels praise for the previous pet.
-- Group buffs skip the dead. Sharing picks up newly enabled buffs and leaves out Unending Breath when reserved for requests. Mass resurrection returns if the same people die again.
+- Group buffs skip the dead. A revived player can earn a new buff back. Sharing respects request-only Unending Breath. Mass resurrection returns after a second wipe.
 - Requests respect realms and surnames. Remembered players follow your filters. A buff back leaves other requests open. Trades recheck who asked and who to skip. Full trades leave requests open.
-- Delayed thanks stop at loading screens. Clearing your target can thank a giver who left sight. One press covers all unseen buffs. A target and nameplate count once. Late buff messages no longer take credit for the next giver.
+- Delayed thanks stop at loading screens. An unseen giver can still get a thank-you if their name arrives late. Clearing your target resumes waiting thanks. One press covers all unseen buffs.
 - Interruptions keep custom buffs. Spell links leave items with the same number alone. *Save mana below* follows profile changes. The consumables button tracks moved trinkets and repeated casts. Tooltips update counts and expiry.
 - A rejected *Ask now* stays closed after combat or an arena. Achievements count a public request once. Late refusals leave new ledger counts alone after *Clear* and no longer award a weekly goal at midnight.
 

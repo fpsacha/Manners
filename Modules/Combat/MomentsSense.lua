@@ -549,11 +549,26 @@ function Sense.interruptible(slot)
 	return "yes"
 end
 
+function Sense.partyfriend(slot)
+	local unit = slot.row.partyUnit
+	if type(IsInRaid) == "function" and plain(IsInRaid()) ~= false then return "no", "in a raid" end
+	if slot.partyAbsent or plain(UnitExists(unit)) ~= true then return "no", "no party member" end
+	if plain(UnitCanAssist("player", unit)) ~= true then return "no", "not friendly" end
+	if plain(UnitIsDeadOrGhost(unit)) ~= false then return "no", "dead or unknown" end
+	if plain(UnitIsConnected(unit)) ~= true then return "no", "offline or unknown" end
+	return "yes"
+end
+
 function Sense.inrange(slot)
 	local spellApi = _G.C_Spell
-	local check = type(spellApi) == "table" and spellApi.IsSpellInRange or _G.IsSpellInRange
-	if type(check) ~= "function" then return "yes" end
-	if plain(check(slot.id, "target")) == false then return "no", "out of range" end
+	local check = type(spellApi) == "table" and spellApi.IsSpellInRange
+	local unit = slot.row and slot.row.partyUnit or "target"
+	local range
+	if type(check) == "function" then range = plain(check(slot.id, unit)) end
+	if range == nil and slot.name and type(_G.IsSpellInRange) == "function" then
+		range = plain(_G.IsSpellInRange(slot.name, unit))
+	end
+	if range == false or range == 0 then return "no", "out of range" end
 	return "yes"
 end
 
@@ -580,6 +595,7 @@ local function LowAt(slot, unit, which)
 	if which == "health" then
 		local own = moments and type(moments.healthBy) == "table" and slot and slot.row
 			and tonumber(moments.healthBy[slot.row.key])
+		if slot and slot.row and slot.row.partyUnit then own = tonumber(moments and moments.partyHealth) or 50 end
 		if own and own > 0 and own < 100 then threshold = own end
 	elseif which == "mana" and slot and slot.row and slot.row.manaLine then
 		-- A row with a mana line of its own (Read Leyline: half until picked).
@@ -627,7 +643,7 @@ end
 function Sense.lowhealth(slot) return LowAt(slot, "player", "health") end
 function Sense.lowmana(slot) return LowAt(slot, "player", "mana") end
 function Sense.lowpower(slot) return LowAt(slot, "player", "power") end
-function Sense.friendlowhealth(slot) return LowAt(slot, "target", "health") end
+function Sense.friendlowhealth(slot) return LowAt(slot, slot.row and slot.row.partyUnit or "target", "health") end
 
 function Sense.healthabove(slot)
 	local cur, max = plain(UnitHealth("player")), plain(UnitHealthMax("player"))

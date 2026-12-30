@@ -54,7 +54,7 @@ fault(MOMENTS, "\twipe(Sense.lastHit)\n", "", "the last fight's fire lights a wa
 
 # ------------------------------------------------ the target
 CS = "Counterspell follows the enemy's cast, its flag, its range and your mana"
-fault(SENSE, "\tif plain(check(slot.id, \"target\")) == false then return \"no\", \"out of range\" end\n", "",
+fault(SENSE, "\tif range == false or range == 0 then return \"no\", \"out of range\" end\n", "",
       "a card lights out of range", CS)
 fault(SENSE, "\tif usable == false then\n\t\tif noMana", "\tif false then\n\t\tif noMana",
       "a card lights for a spell there is no mana for", CS)

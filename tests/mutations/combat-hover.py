@@ -11,7 +11,7 @@ mutate(CARD, '\t\tif was ~= "dark" then OnLeave(slot) end\n', "",
 mutate(CARD, "\t\t\t\tOnLeave(slot)\n\t\t\t\tGlowOn(slot, false)", "\t\t\t\tGlowOn(slot, false)",
        "combat-hover: the card keeps its tooltip during a settings refresh",
        expect="sensesweep: settings can hide the card before the release event", script=S)
-mutate(CARD, 'if mouse ~= "LeftButton" or not slot.armedMacro then', 'if mouse ~= "LeftButton" then',
+mutate(CARD, 'if mouse ~= "LeftButton" or not (slot.armedMacro or slot.armedSpell) then', 'if mouse ~= "LeftButton" then',
        "combat-hover: a disabled card still claims a press", expect=HOVER, script=S)
 mutate(CURE, 'if mouse ~= "LeftButton" or not slot.armedMacro then', 'if mouse ~= "LeftButton" then',
        "combat-hover: a disabled cure claims a press", expect=KEY, script=S)

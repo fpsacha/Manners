@@ -64,7 +64,9 @@ local GetTime = _G.GetTime
 local Moments = {}
 ns.Moments = Moments
 
-local MAX = 64
+-- Slots 1-64 belong to the class list. The four extra slots have permanent
+-- party unit tokens, independent of the action on the player's target.
+local MAX = 68
 Moments.MAX = MAX
 local STATE = "mannersmoments"
 local DRIVER = "[combat] fight; peace"
@@ -315,6 +317,23 @@ end
 function Moments.Has(key)
 	local mine = caps.moments
 	return mine ~= nil and mine.byKey[key] ~= nil
+end
+
+-- Only repeatable direct heals from the character's learned action list.
+-- The wider target_heal category includes shields, sacrifices and cooldowns.
+local directHeal = {
+	["flash-heal"] = true, heal = true, ["lesser-heal"] = true, ["greater-heal"] = true,
+	["flash-of-light"] = true, ["holy-light"] = true, ["divine-light"] = true,
+	["healing-touch"] = true, regrowth = true, nourish = true,
+	["healing-wave"] = true, ["lesser-healing-wave"] = true, ["greater-healing-wave"] = true,
+	["healing-surge"] = true, ["surging-mist"] = true, vivify = true, ["living-flame"] = true,
+}
+function Moments.PartySpell(key)
+	local mine = caps.moments
+	local entry = mine and mine.byKey[key]
+	local row = entry and entry.row
+	if row and row.category == "target_heal" and row.cooldown == 0
+		and directHeal[row.key:match("^combat%-target_heal%-(.+)$")] then return entry end
 end
 
 -- Whether a row is this character's to learn still: a spell its class is taught (`later`,
@@ -674,7 +693,7 @@ local function Judge(slot, now)
 	-- A button the pull left with no macro (no gem to use or conjure, a macro over
 	-- the limit, no name to target you by) is shown for the fight but casts
 	-- nothing: its card never lights, or a click on it would do nothing.
-	if state ~= "dark" and slot.armedMacro == nil then
+	if state ~= "dark" and slot.armedMacro == nil and not slot.armedSpell then
 		state, why, note = "dark", "no macro on it", nil
 	end
 	local was = slot.state
@@ -802,14 +821,20 @@ end
 -- one's, so it is let go. A click that reached the button while the cover stood
 -- over it (and no key can have pressed it) is a leak: counted, told, never
 -- hidden.
+local recentHeal
 local function PreClick(slot, mouse)
-	if mouse ~= "LeftButton" or not slot.armedMacro then return end
+	if mouse ~= "LeftButton" or not (slot.armedMacro or slot.armedSpell) then return end
 	local now = GetTime()
 	local pending = ns.pendingClick
 	if pending and ns.ExpirePendingClick then
 		ns.ExpirePendingClick(pending, L["you cast %s instead"]:format(slot.name))
 	end
-	slot.waitUntil = now + PRESS_WINDOW
+	local castTime = 0
+	if slot.row.category == "target_heal" and slot.id then
+		castTime = ns.CastMs(slot.id) / 1000
+		recentHeal, slot.healCast = slot, nil
+	end
+	slot.waitUntil = now + PRESS_WINDOW + castTime
 	slot.went = false
 	local tally, state = slot.tally, slot.state
 	if slot.keyLabel == nil and slot.cover:IsShown() then
@@ -833,7 +858,7 @@ local function PreClick(slot, mouse)
 		local serial = slot.pressSerial
 		local timer = _G.C_Timer
 		if type(timer) == "table" and type(timer.After) == "function" then
-			timer.After(SILENT_SECONDS, function()
+			timer.After(SILENT_SECONDS + castTime, function()
 				if slot.pressSerial == serial and not slot.went then
 					tally.silent = tally.silent + 1
 					Trail(slot, "pressed lit, nothing went out", true)
@@ -869,7 +894,7 @@ local function OnEnter(slot, self)
 	tip:AddLine(Card.Reason(slot, "lit"), 0.75, 0.75, 0.75, true)
 	tip:AddLine(L["Click the card to cast it."], 0.75, 0.75, 0.75, true)
 	local key = slot.row.key
-	ns.AddSettingsLine(tip, "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
+	ns.AddSettingsLine(tip, slot.row.partyUnit and "appearance.partyHeal" or "appearance.moment" .. key:sub(1, 1):upper() .. key:sub(2))
 	slot.tipShown = true
 	tip:Show()
 end
@@ -877,7 +902,7 @@ end
 -- Runs in the restricted environment: every armed button shown for the fight,
 -- hidden after, except a button that keeps its own show out of a fight.
 local SNIPPET = [=[
-	for i = 1, 64 do
+	for i = 1, 68 do
 		local b = self:GetFrameRef("m" .. i)
 		if b then
 			local on = self:GetAttribute("manners-on-" .. i)
@@ -1028,6 +1053,12 @@ end
 
 local function Disarm(slot)
 	local button = slot.button
+	if slot.armedSpell then
+		button:SetAttribute("type1", nil)
+		button:SetAttribute("unit", nil)
+		button:SetAttribute("spell", nil)
+		slot.armedSpell = nil
+	end
 	if slot.armedMacro ~= nil or button:GetAttribute("macrotext1") ~= nil then
 		button:SetAttribute("type1", nil)
 		button:SetAttribute("macrotext1", nil)
@@ -1039,6 +1070,14 @@ end
 
 local function Arm(slot)
 	if InCombatLockdown() then return end
+	if slot.row.partyUnit then
+		-- A direct spell, like a party cure. No target change or macro.
+		slot.button:SetAttribute("unit", slot.row.partyUnit)
+		slot.button:SetAttribute("spell", slot.name)
+		slot.button:SetAttribute("type1", "spell")
+		slot.armedSpell, slot.tooLong = true, false
+		return
+	end
 	local macro = MacroFor(slot)
 	if macro == nil then
 		Disarm(slot)
@@ -1062,7 +1101,7 @@ end
 
 local function ReadKey(slot)
 	slot.keyLabel = nil
-	slot.keyText:SetText("")
+	slot.keyText:SetText(slot.row and slot.row.partyIndex and tostring(slot.row.partyIndex) or "")
 end
 
 -- A button takes a click only when no key is bound (then a click is the only way
@@ -1076,6 +1115,12 @@ local function SetMouse(slot, fight)
 	-- while lit and none while dark.
 	local m = Profile() and Profile().moments
 	local on = slot.keyLabel == nil and not (fight and type(m) == "table" and m.clickThrough == true)
+	-- An empty seat has no button to click this fight. Reserve no mouse
+	-- space for it. A member filling it can be armed at the next pull.
+	local unit = slot.row.partyUnit
+	slot.partyAbsent = fight and unit and (plain(UnitExists(unit)) ~= true
+		or type(IsInRaid) == "function" and plain(IsInRaid()) ~= false)
+	if slot.partyAbsent then on = false end
 	slot.button:EnableMouse(on)
 	slot.mouseOn = on
 end
@@ -2058,6 +2103,21 @@ local function ClosePreview()
 	end
 end
 
+local function PartyButtons(wanted, switches)
+	local entry = Moments.PartySpell(switches.partyHeal)
+	if not entry then return end
+	for index = 1, 4 do
+		local n = 64 + index
+		local row = {
+			key = "partyHeal" .. index, slot = n, partyUnit = "party" .. index, partyIndex = index,
+			category = "target_heal", ranks = entry.row.ranks, fast = true, cooldown = 0,
+			needs = { "fight", "partyfriend", "ready", "usable", "inrange", "friendlowhealth" },
+		}
+		wanted[n] = { row = row, id = entry.id, name = entry.name, icon = entry.icon }
+		if not slots[n] then Create(n) end
+	end
+end
+
 function Moments:Refresh(keepLit)
 	if InCombatLockdown() then return end
 	local db = Profile()
@@ -2075,10 +2135,12 @@ function Moments:Refresh(keepLit)
 				if not slots[entry.row.slot] then Create(entry.row.slot) end
 			end
 		end
+		PartyButtons(wanted, switches)
 	end
 	wipe(byId)
 	Sense.LearnLocks(next(wanted) ~= nil and ns.MOMENTS[caps.class] or {})
 	wipe(settledOn)
+	settledOn.partyHeal = switches.partyHeal
 	if mine then
 		for _, entry in ipairs(mine.list) do settledOn[entry.row.key] = switches[entry.row.key] == true end
 	end
@@ -2094,7 +2156,7 @@ function Moments:Refresh(keepLit)
 				SetIcon(slot, entry.icon)
 				-- An own-buff row shares its spell with no clock: its casts are OwnCast's own loop.
 				-- A cheaper rank, cast from a bar or a macro, is a cast of the row all the same.
-				if entry.id and not entry.row.own and not entry.row.watch then
+				if entry.id and not entry.row.own and not entry.row.watch and not entry.row.partyUnit then
 					for _, id in ipairs(entry.row.ranks or {}) do byId[id] = byId[id] or slot end
 					byId[entry.id] = slot
 				end
@@ -2213,7 +2275,9 @@ function Moments:Wanted()
 			-- The prompt's shape (a drag, a look, the font, the scale, the list: all end
 			-- in ApplyStyle, which moves the serial) and the card size.
 			local serial = Prompt.state and Prompt.state.styleSerial
-			if (type(m) == "table" and m.cardSize or nil) ~= placedSize then
+			if type(m) == "table" and m.partyHeal ~= settledOn.partyHeal then
+				changed = true
+			elseif (type(m) == "table" and m.cardSize or nil) ~= placedSize then
 				changed = true
 			elseif serial ~= placedSerial then
 				-- A refresh ends a preview and a move, so under one the cards are shown
@@ -2447,7 +2511,7 @@ local function RegisterFight()
 		local slot = slots[n]
 		if slot and slot.armed then
 			health = health or slot.needs.lowhealth or slot.needs.friendlowhealth or slot.needs.healthabove
-			groupHealth = groupHealth or slot.needs.partylowhealth
+			groupHealth = groupHealth or slot.needs.partylowhealth or slot.needs.partyfriend
 		end
 	end
 	local auraPlayer, auraTarget = false, false
@@ -2695,6 +2759,22 @@ local function OwnCast(spellId, cast)
 	OwnRecast(type(id) == "number" and id or nil, now)
 	if type(id) ~= "number" then return end
 	local slot = byId[id]
+	-- Several cards can share the same heal. A second click while the
+	-- first cast is in flight must not take credit for the first.
+	local sent, healed = plain(cast), false
+	for n = 65, MAX do
+		local member = slots[n]
+		if member and member.armed and member.waitUntil and member.healCast ~= nil
+			and member.healCast == sent and Listed(member.row.ranks, id) then
+			healed = Went(member)
+			break
+		end
+	end
+	if not healed and recentHeal and recentHeal.armed and recentHeal.row.partyUnit
+		and recentHeal.healCast == nil and Listed(recentHeal.row.ranks, id)
+		and not (sent and slot and slot.healCast == sent) then
+		healed = Went(recentHeal)
+	end
 	Sense.LockCast(id, plain(cast), now, slot ~= nil and slot.waitUntil ~= nil and now <= slot.waitUntil)
 	-- A spell sharing its wait with others (`with`: the shocks) starts theirs.
 	for n = 1, MAX do
@@ -2714,7 +2794,7 @@ local function OwnCast(spellId, cast)
 		for _, holder in pairs(shadows) do
 			if holder ~= slot then Cross(slot, holder) end
 		end
-		if not slot.shadow then Went(slot) end
+		if not slot.shadow and not healed and (not slot.healCast or slot.healCast == sent) then Went(slot) end
 	end
 	-- A gem's use casts a spell of its own: any own cast inside the press window
 	-- answers a press of the gem, and its own clock begins.
@@ -2746,7 +2826,14 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		end
 		return OwnCast(b, a)
 	end
-	if event == "UNIT_SPELLCAST_SENT" then return Sense.LockSent(plain(a), plain(b), plain(c)) end
+	if event == "UNIT_SPELLCAST_SENT" then
+		local cast, id = plain(b), plain(c)
+		if recentHeal and recentHeal.armed and recentHeal.waitUntil and recentHeal.healCast == nil
+			and GetTime() <= recentHeal.waitUntil and Listed(recentHeal.row.ranks, id) then
+			recentHeal.healCast = cast
+		end
+		return Sense.LockSent(plain(a), cast, id)
+	end
 	if event == "PLAYER_STARTED_MOVING" then
 		Sense.moving = true
 		return WatchShow(GetTime())
@@ -2792,7 +2879,12 @@ function Moments.OnEvent(event, unit, a, b, c, d)
 		JudgeAll()
 		return Schedule()
 	end
-	if event == "GROUP_ROSTER_UPDATE" or event == "UNIT_CONNECTION" then return Schedule() end
+	if event == "GROUP_ROSTER_UPDATE" or event == "UNIT_CONNECTION" then
+		-- A secure party token may already point at a different player.
+		-- Cover it and dismiss the old tooltip before the next health read.
+		Darken("partyfriend", "party changed")
+		return Schedule()
+	end
 	if event == "UNIT_COMBAT" then
 		-- UNIT_COMBAT: unit, action, flag, amount, school.
 		Sense.Hit(a, d, GetTime())

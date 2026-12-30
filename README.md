@@ -299,6 +299,10 @@ The rest comes with **Manners: Combat**, and each card and button is off until y
 one click casts it, and its tooltip says why it lit up.
 - **Interrupts, dispels, defensives and heals.** A defensive can wait for a health line of its own. An
   interrupt card stays dark for a creature your interrupt did nothing to twice in that fight.
+- **Party heal** is off by default. Under *Fight* → *When an action is needed*, pick a learned heal
+  and set *Party health below* (50% to start). Each occupied party slot gets a card at the start of
+  a fight outside raids. Click it to heal that person without changing targets. Icon-only cards show
+  the party number. A slot that was empty at the start waits for the next fight.
 - **Your own buffs**: Inner Fire, Lightning or Water Shield, your armor, Demon Skin or Armor, Shadowguard and
   a warrior's Battle Shout. A card lights only once that buff is found gone.
 - **Your race's abilities**, where your client has them: Stoneform for a poison or disease on you, Escape Artist
