@@ -848,12 +848,15 @@ do
 				phrase = SanitizePhrase(ns.Swap(phrase, "{buff}", spell))
 			end
 			if phrase then
-				if quote and SHIPPED[raw] then phrase = quote:format(phrase) end
+				-- A matching tag makes this a line of the player's own,
+				-- even if stripping the tag left a preset's exact wording.
+				local match = ctx and ctx[i]
+				if quote and not match and SHIPPED[raw] then phrase = quote:format(phrase) end
 				local line = "/" .. command .. " " .. phrase
-				local to = not returning and RETURN_FIRST[raw] and thanks or fits
+				local to = not returning and not match and RETURN_FIRST[raw] and thanks or fits
 				if #line <= budget then
 					to[#to + 1] = line
-					if ctx and ctx[i] and to == fits then
+					if match and to == fits then
 						tagged = tagged or {}
 						tagged[#tagged + 1] = line
 					end
