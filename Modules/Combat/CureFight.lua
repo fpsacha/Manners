@@ -181,8 +181,8 @@ local OPEN_SECONDS = 1.5
 local OPEN_GAP = 0.3
 local GLOW = "Interface\\AddOns\\Manners\\Textures\\RingSq"
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
-local FIGHT_EVENTS = { "UNIT_AURA", "UNIT_CONNECTION", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
-	"GROUP_ROSTER_UPDATE" }
+local FIGHT_EVENTS = { "UNIT_AURA", "UNIT_CONNECTION", "UNIT_FLAGS", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+	"GROUP_ROSTER_UPDATE", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }
 
 local RAID, PARTY = {}, {}
 for i = 1, 40 do RAID[i] = "raid" .. i end
@@ -254,6 +254,7 @@ local refused = false
 local waitUntil
 -- Whether a fight is on (the pull to the release): the covers stand only then.
 local fightOn = false
+local playerDead = false
 -- The last fight, for /manners debug.
 -- `listAsked` reads that asked the game's list of removable debuffs, `listWithheld`
 -- of them with no count back (withheld, or no table), `listEmpty` with an empty list,
@@ -1053,12 +1054,21 @@ local function NoteCured(slot, unit)
 		unit = caps.conditionalTargeting and FriendAt("mouseover") and "mouseover" or FriendAt("target") and "target" or nil
 	end
 	if not unit or unit == "player" or plain(UnitIsUnit(unit, "player")) == true then return end
-	local found, guid = needy[unit] ~= nil or slot ~= nil and slot.gameOn == true, plain(UnitGUID(unit))
-	for _, rec in pairs(needy) do
-		if guid ~= nil and rec.guid == guid then found = true end
-	end
-	local name = found and ns.UnitFullName(unit) or nil
+	local name = ns.UnitFullName(unit)
 	if not name then return end
+	-- A target or party slot can change hands between the last aura read and
+	-- the press. Match the person, including a mouseover alias of a group
+	-- member. With a withheld GUID require the same token and full name.
+	local found, guid, now = slot ~= nil and slot.gameOn == true, plain(UnitGUID(unit)), GetTime()
+	for token, rec in pairs(needy) do
+		local bothKnown = guid ~= nil and rec.guid ~= nil
+		if not rec.away and (rec.spell == nil or rec.ends > now)
+			and ((bothKnown and guid == rec.guid) or (not bothKnown and token == unit and rec.name == name)) then
+			found = true
+			break
+		end
+	end
+	if not found then return end
 	cured = { name = name, inGroup = unit:find("^party") ~= nil
 		or plain(UnitInParty and UnitInParty(unit)) == true or (plain(UnitInRaid and UnitInRaid(unit)) or nil) ~= nil }
 end
@@ -1595,6 +1605,32 @@ function CureFight:Wanted()
 	return changed and not InCombatLockdown()
 end
 
+-- A death can interrupt a fight without ending it. Put away the pictures
+-- and the last press as on release, keeping the armed buttons untouched.
+local function StopWatching()
+	waitUntil, cured = nil, nil
+	wipe(needy)
+	wipe(dirty)
+	wipe(held)
+	for index = 1, 2 do
+		slots[index].gameOn = false
+		if CureNeed then CureNeed.End(index) end
+	end
+	Hush(slots[1])
+	Hush(slots[2])
+end
+
+local function StartWatching()
+	-- The game's own display under each button that has one (Lua's frames only).
+	for index = 1, 2 do
+		local slot = slots[index]
+		slot.gameOn = slot.button ~= nil and slot.list ~= nil and CureNeed ~= nil and CureNeed.Begin(index, watched)
+	end
+	Hush(slots[1])
+	Hush(slots[2])
+	Schedule()
+end
+
 -- The pull, before the lockdown: who is read, and the fight's events.
 local function Pull()
 	if not (settledOn and slots[1].button and slots[1].armedMacro) then return end
@@ -1623,14 +1659,8 @@ local function Pull()
 	for _, event in ipairs(FIGHT_EVENTS) do frame:RegisterEvent(event) end
 	-- Your own casts alone: WoW Forever and retail hide whose anybody else's was.
 	frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
-	-- The game's own display under each button that has one (Lua's frames only).
-	for index = 1, 2 do
-		local slot = slots[index]
-		slot.gameOn = slot.button ~= nil and slot.list ~= nil and CureNeed ~= nil and CureNeed.Begin(index, watched)
-	end
-	Hush(slots[1])
-	Hush(slots[2])
-	Schedule()
+	playerDead = plain(UnitIsDeadOrGhost("player")) == true
+	if playerDead then StopWatching() else StartWatching() end
 end
 
 -- THE PROMPT'S KEY (off: prompt.cureFightPromptKey). At the pull, after the
@@ -1685,15 +1715,7 @@ function CureFight:Release()
 	local frame = CureFight.frame
 	for _, event in ipairs(FIGHT_EVENTS) do frame:UnregisterEvent(event) end
 	frame:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED")
-	wipe(needy)
-	wipe(dirty)
-	wipe(held)
-	for index = 1, 2 do
-		slots[index].gameOn = false
-		if CureNeed then CureNeed.End(index) end
-	end
-	Hush(slots[1])
-	Hush(slots[2])
+	StopWatching()
 	dirtyRefresh = true
 	self:Refresh()
 end
@@ -1702,6 +1724,7 @@ end
 -- for somebody not shown (and not held back by a debuff never removed) only an
 -- added harmful aura (or a full update, or no payload) asks for a read.
 local function OnAura(unit, info)
+	if playerDead then return end
 	-- WoW Forever and retail withhold the token in a fight, and an addon may neither compare
 	-- it nor look it up: whose auras changed cannot be told, so everybody watched is read
 	-- again, on the one flush that is due.
@@ -1736,9 +1759,23 @@ local function OnEvent(event, unit, spellId)
 		Pull()
 	elseif event == "UPDATE_BINDINGS" then
 		if not InCombatLockdown() then dirtyRefresh = true end
+	elseif event == "PLAYER_DEAD" then
+		playerDead = true
+		StopWatching()
+	elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+		if not playerDead or plain(UnitIsDeadOrGhost("player")) == true then return end
+		playerDead = false
+		Watch()
+		for token in pairs(watched) do dirty[token] = true end
+		StartWatching()
+	elseif playerDead then
+		return
 	elseif event == "UNIT_CONNECTION" then
 		-- Someone already offline at the pull has no aura record to recheck.
-		if watched[unit] then dirty[unit] = true Schedule() end
+		OnAura(unit)
+	elseif event == "UNIT_FLAGS" then
+		-- Likewise somebody who was dead when we last looked.
+		OnAura(unit)
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		dirty.target = true
 		slots[1].paintedKey, slots[2].paintedKey = nil, nil
