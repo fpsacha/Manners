@@ -391,6 +391,8 @@ end
 -- line is the launcher's, for something that holds everybody back.
 ---------------------------------------------------------------------------
 
+-- The prompt can also hold actions that aren't offers to another player.
+local ACTION = { care = L["Pet care"], bond = L["Pet care"], thank = L["Thank you"] }
 local RIGHT_NOW = {
 	owed = L["Right now: |cffffffff%s|r -- %s, buffed you."],
 	group = L["Right now: |cffffffff%s|r -- %s, in your group."],
@@ -428,7 +430,16 @@ function Page.RightNow()
 	end
 	local who = tostring(showing.display or showing.short or showing.name)
 	local spell = (ns.EntrySpellName and ns.EntrySpellName(showing)) or (showing.buff and ns.BuffName(showing.buff)) or "?"
-	local text = (RIGHT_NOW[showing.reason] or RIGHT_NOW.nearby):format(who, tostring(spell))
+	local label = ACTION[showing.reason]
+	local text
+	if label then
+		-- A thank entry's display already says "Thank <name>".
+		local name = showing.short or who
+		local action = L["%s -- %s"]:format("|cffffffff" .. name .. "|r|cff888888", tostring(spell) .. " (" .. label .. ")")
+		text = L["Right now: %s"]:format(action)
+	else
+		text = (RIGHT_NOW[showing.reason] or RIGHT_NOW.nearby):format(who, tostring(spell))
+	end
 	if others == 1 then
 		text = text .. " " .. L["1 more is waiting."]
 	elseif others > 1 then
@@ -568,7 +579,7 @@ function Page.NextLine()
 	for _, entry in ipairs(type(queue) == "table" and queue or {}) do
 		-- Nor whoever the same press lands on, as in RightNow.
 		if entry.name ~= state.entry.name and not (state.entry.covers and state.entry.covers[entry.name]) then
-			local label = WAITING[entry.reason] or WAITING.nearby
+			local label = ACTION[entry.reason] or WAITING[entry.reason] or WAITING.nearby
 			local last = runs[#runs]
 			if last and last.label == label then
 				last.n = last.n + 1

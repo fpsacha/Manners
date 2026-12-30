@@ -462,13 +462,11 @@ ns.WindowLayout = {
 		who = "who.choice",
 		-- What is on inside an extra, whose own switch says only that it is there.
 		services = function()
-			local on = 0
-			for _, name in ipairs({ "Water", "Food", "Portals", "Healthstones", "Summons", "Soulstone", "SlowFall", "Levitate", "WaterWalking", "Target" }) do
-				local item = ns.WindowBind.Item("who.courtesy" .. name)
-				if item and not ns.WindowBind.Hidden(item) and ns.WindowBind.Value(item) == true then on = on + 1 end
-			end
-			if on == 0 then return L["Nothing picked yet"] end
-			return ns.db.profile.sources.asked == true and L["On: %d"]:format(on) or L["Waiting for the switch at the top"]
+			if not (ns.Courtesy and ns.Courtesy.PickedServices) then return L["Nothing picked yet"] end
+			local requests, other = ns.Courtesy.PickedServices()
+			local on = other + (ns.db.profile.sources.asked and requests or 0)
+			if on > 0 then return L["On: %d"]:format(on) end
+			return requests > 0 and L["Waiting for the switch at the top"] or L["Nothing picked yet"]
 		end,
 		pet = function()
 			for _, path in ipairs({ "who.beastAll", "who.beastCompanion" }) do

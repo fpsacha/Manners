@@ -176,7 +176,7 @@ local function CardsOn() return ns.OptionsPage.CardsOn() end
 -- Whether one of your own is reminded of; a warrior's shout for himself is its own switch.
 local function Reminded()
 	local p = ns.db.profile
-	return ns.OwnBuffsLive() == true or p.sources.self == true and p.ownBuffs.shoutAlone == true and ns.HasShout() == true
+	return ns.OffersSelf() or p.sources.self == true and p.ownBuffs.shoutAlone == true and ns.HasShout() == true
 end
 
 local function Prof() return ns.db.profile end
@@ -198,7 +198,10 @@ local STEPS = {
 		done = function() return ns.db.global ~= nil and ns.db.global.setupLook == true or Prompt().style ~= ns.defaults.profile.prompt.style end,
 		go = function() ns.WindowUI.ShowPage("appearance") end, button = L["See the looks"] },
 	{ name = L["Say thank you"], line = L["A /thank for whoever buffs you, or a line of your own."],
-		done = function() return ns.db.profile.prompt.thankEmote == true or ns.db.profile.prompt.thankWhisper == true or Prof().speech.enabled == true end,
+		done = function()
+			return ns.db.profile.prompt.thankEmote == true or ns.db.profile.prompt.thankWhisper == true
+				or ns.OptionsPage.HasClassBuffs() and Prof().speech.enabled == true
+		end,
 		go = function() ns.WindowUI.ShowPage("click") end, button = L["See the words"] },
 	{ name = L["Your own buffs"], line = function()
 			return Reminded() and L["Reminders are on: food, oils and flasks can join them."] or L["Be reminded when one of yours runs out."]
@@ -212,7 +215,10 @@ local STEPS = {
 			return on > 0 and L["Cards on: %d"]:format(on) or L["Pick the spells whose card lights up when you need them."]
 		end, shown = Fights, done = function() return CardsOn() > 0 end, go = function() ns.WindowUI.ShowPage("combat") end, button = L["Pick cards"] },
 	{ name = L["For people who ask"], line = L["What your class can make or cast for somebody who asks in chat."],
-		shown = Serves, done = function() return ns.db.profile.sources.asked == true end,
+		shown = Serves, done = function()
+			return ns.db.profile.sources.asked == true and ns.Courtesy and ns.Courtesy.PickedServices
+				and ns.Courtesy.PickedServices() > 0
+		end,
 		go = function() ns.WindowUI.ShowPage("services") end, button = L["See the services"] },
 }
 

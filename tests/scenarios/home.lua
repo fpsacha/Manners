@@ -122,6 +122,25 @@ end
 
 -- ------------------------------------------------------------------ the card
 do
+	local scenario = "home: pet care and thank you keep their names on the prompt and in the waiting line"
+	with(scenario, "MAGE", function(ns)
+		H.owe(ns, "Zora Zeal")
+		ns.addon:Tick()
+		local showing = ns.Prompt:Showing()
+		if not showing then return fail(scenario, "SKIPPED -- nobody is on the prompt") end
+		for _, reason in ipairs({ "care", "bond", "thank" }) do
+			local label = reason == "thank" and ns.L["Thank you"] or ns.L["Pet care"]
+			showing.reason = reason
+			ns.Prompt.state.pickedFrom = { showing, { name = "Other", reason = reason } }
+			local now = ns.OptionsPage.RightNow()
+			if not now:find(label, 1, true) or now:find("passer-by", 1, true) then fail(scenario, reason .. " says " .. now) end
+			local nextLine = ns.OptionsPage.NextLine()
+			if nextLine ~= ns.L["Next: %s"]:format(label .. " (1)") then fail(scenario, reason .. " next says " .. tostring(nextLine)) end
+		end
+	end)
+end
+
+do
 	local scenario = "home: the card names who the prompt is on, their spell and why, and what waits behind"
 	with(scenario, "MAGE", function(ns, UI)
 		H.owe(ns, "Zora Zeal")

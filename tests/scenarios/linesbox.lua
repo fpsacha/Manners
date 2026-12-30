@@ -100,6 +100,8 @@ run("linesbox: a box for typing into waits for Accept", function(scenario)
 	if paste then
 		Mock.type(paste.box, "not settings at all")
 		paste.box:ClearFocus()
+		-- Editing the destination name repaints the paste box.
+		paste:Refresh()
 		for _, p in ipairs(ctx.changes) do
 			if p == "profiles.sharePaste" then fail(scenario, "leaving the paste box applied what was in it") end
 		end
@@ -109,5 +111,68 @@ run("linesbox: a box for typing into waits for Accept", function(scenario)
 		if paste.box:GetText() ~= "not settings at all" then
 			fail(scenario, "leaving the paste box emptied it: " .. tostring(paste.box:GetText()))
 		end
+		if not paste.accept:IsEnabled() then fail(scenario, "the paste can no longer be accepted") end
+		paste.accept:Click()
+		paste:Refresh()
+		if not paste.err:IsShown() or paste.box:GetText() ~= "not settings at all" then
+			fail(scenario, "the refused paste did not stay for correction")
+		end
+		paste.frame:Hide()
+		paste.frame:Show()
+		paste:Refresh()
+		if paste.err:IsShown() or paste.box:GetText() ~= "" or paste.accept:IsEnabled() then
+			fail(scenario, "the refused paste followed the player back to the page")
+		end
 	end
+end)
+
+run("linesbox: a list waits for Accept on the same profile", function(scenario)
+	local ns, ctx = session(scenario)
+	local paste = ns and build(scenario, ns, ctx, "multiline", "who.neverPaste")
+	if not paste then return end
+	ns.ClearNeverList()
+	Mock.type(paste.box, "Anna\nHugo")
+	paste.box:ClearFocus()
+	paste:Refresh()
+	paste.accept:Click()
+	if not ns.IsNeverOffered("Anna") or not ns.IsNeverOffered("Hugo") then
+		fail(scenario, "the pasted list was lost on repaint")
+	end
+	if paste.box:GetText() ~= "" or paste.accept:IsEnabled() then fail(scenario, "Accept left the list in the box") end
+	Mock.type(paste.box, "Jane")
+	Mock.press(paste.box, "ESCAPE")
+	paste:Refresh()
+	if paste.box:GetText() ~= "" or ns.IsNeverOffered("Jane") then fail(scenario, "Escape kept the list") end
+	Mock.type(paste.box, "Ben")
+	ns.db:SetProfile("Another profile")
+	paste:Refresh()
+	if paste.box:GetText() ~= "" or paste.accept:IsEnabled() or paste.box:HasFocus() then
+		fail(scenario, "the unaccepted list crossed profiles")
+	end
+end)
+
+run("linesbox: a profile can be named after pasting its settings", function(scenario)
+	local ns = session(scenario)
+	if not ns then return end
+	local UI = ns.WindowUI
+	-- The mock tracks the current name in SetProfile but has no getter.
+	ns.db.GetCurrentProfile = function() return Mock.sv.profileName or "Default" end
+	ns.db.profile.prompt.width = 320
+	local settings = ns.ExportSettings()
+	ns.db.profile.prompt.width = 300
+	ns.OpenOptions("profiles")
+	local paste = UI.RowFor("profiles.sharePaste")
+	Mock.type(paste.box, settings)
+	ns.WindowWidgets.Apply(UI.RowFor("profiles.pasteInto"), "new")
+	Mock.type(UI.RowFor("profiles.pasteName").box, "Imported")
+	if paste.box:GetText() ~= settings or not paste.accept:IsEnabled() then
+		fail(scenario, "typing the destination erased the settings")
+		return
+	end
+	paste.accept:Click()
+	if ns.db:GetCurrentProfile() ~= "Imported" or ns.db.profile.prompt.width ~= 320 then
+		fail(scenario, "after pasting: " .. ns.db:GetCurrentProfile() .. ", width " .. tostring(ns.db.profile.prompt.width))
+	end
+	if paste.box:GetText() ~= "" or paste.accept:IsEnabled() then fail(scenario, "the accepted paste stayed") end
+	for _, e in ipairs(ns.errors or {}) do fail(scenario, "guarded: " .. tostring(e.err)) end
 end)

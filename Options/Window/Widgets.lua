@@ -642,6 +642,10 @@ function W.Modal(parent, text, onYes, onNo, yesLabel, noLabel)
 	asking = m
 	m:Show()
 	if m.Raise then m:Raise() end
+	-- A question blocks clicks on the page, but the box underneath can
+	-- still take Enter. Let go once the row knows it is waiting for us.
+	local ui = ns.WindowUI
+	if ui and parent == ui.frame then ui.ReleaseKeyboard() end
 	return m
 end
 

@@ -30,10 +30,10 @@ mutate("Options/Window/Window.lua",
        "hunt19-options: a Look box left for another page fades the window",
        expect="leaving Look inside the 1.5 s left the next page at", script=S)
 
-# The box beside a slider or nudge arrow keeps the keyboard, and its old
+# The box beside a slider keeps the keyboard, and its old
 # number, through the drag.
 mutate("Options/Window/WidgetsEntry.lua",
-       "\tif on and row.box:HasFocus() then Leave(row) end\n",
+       "\tif on and row.slider and row.box:HasFocus() then Leave(row) end\n",
        "",
        "hunt19-options: a drag beside a focused box is put back",
        expect="dragged to 2, the Scale box beside the slider reads", script=S)

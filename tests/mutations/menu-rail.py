@@ -3,6 +3,19 @@
 
 S = "runscenarios.py"
 
+SERVICES = "menu-rail: Services counts independent offers even with chat off and remembers what is waiting"
+mutate("Options/Window/Layout.lua", "local on = other + (ns.db.profile.sources.asked and requests or 0)",
+       "local on = ns.db.profile.sources.asked and (other + requests) or 0",
+       "statuspass: My target waits for chat", expect=SERVICES, script=S)
+mutate("Options/Window/Layout.lua", 'requests > 0 and L["Waiting for the switch at the top"] or L["Nothing picked yet"]',
+       'L["Nothing picked yet"]',
+       "statuspass: requests off forgets saved picks", expect=SERVICES, script=S)
+mutate("Modules/Services/Options.lua", "if Courtesy.FireShieldOn and Courtesy.FireShieldOn() then other = other + 1 end", "",
+       "statuspass: Extras leaves out Fire Shield", expect=SERVICES, script=S)
+mutate("Modules/Services/Options.lua", "if Courtesy.Has(setting) and Courtesy.ServiceOn(service) then requests",
+       "if Courtesy.ServiceOn(service) then requests",
+       "statuspass: a shared profile counts another class's services", expect=SERVICES, script=S)
+
 mutate("Options/Window/WindowRail.lua",
        '\t\tif page == rail.last[b.sec.key] then id = page end\n',
        '',

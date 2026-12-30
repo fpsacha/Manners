@@ -744,6 +744,7 @@ local function ReleaseKeyboard()
 	local focus = type(GetCurrentKeyBoardFocus) == "function" and GetCurrentKeyBoardFocus() or nil
 	if InWindow(focus) and type(focus.ClearFocus) == "function" then focus:ClearFocus() end
 end
+UI.ReleaseKeyboard = ReleaseKeyboard
 
 -- A fight starting. The client says so just before lockdown begins, so the
 -- repaint Core asks for then still reads every control as live; one more on

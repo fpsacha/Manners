@@ -616,6 +616,35 @@ run("widgets: the nudge arrows move by one, ten with Shift, within 2000", functi
 	end
 end)
 
+run("widgets: nudging starts from the typed position", function(scenario)
+	local ns, ctx = session(scenario)
+	local row = ns and build(scenario, ns, ctx, "number", "advanced.x", { widget = "number" })
+	if not row then return end
+	local P = ns.db.profile.prompt
+	P.x = 5
+	row:Refresh()
+	Mock.type(row.box, "90")
+	Mock.press(row.box, "UP")
+	if P.x ~= 91 or row.box:GetText() ~= "91" then fail(scenario, "Up ignored the typed position") end
+	Mock.type(row.box, "-40")
+	Mock.modifiers.shift = true
+	Mock.mouseDown(row.down)
+	row.down:Click("LeftButton")
+	Mock.mouseUp(row.down)
+	Mock.modifiers.shift = false
+	if P.x ~= -50 or row.box:GetText() ~= "-50" then fail(scenario, "Shift-click ignored the typed position") end
+	if row.box:HasFocus() then fail(scenario, "the box kept focus after clicking the arrow") end
+	if #ctx.changes ~= 2 then fail(scenario, "the nudges made " .. #ctx.changes .. " changes") end
+	Mock.type(row.box, "-")
+	Mock.press(row.box, "DOWN")
+	if P.x ~= -51 then fail(scenario, "an unfinished number lost the saved position") end
+	P.x = 12
+	row:Refresh()
+	Mock.press(row.box, "UP")
+	if P.x ~= 13 then fail(scenario, "the untouched box overrode a newer position") end
+	noErrors(scenario, ns)
+end)
+
 -- ------------------------------------------------------------------ never
 run("widgets: the never-offer list adds, removes and clears", function(scenario)
 	local ns, ctx = session(scenario)
