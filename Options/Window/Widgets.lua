@@ -1057,6 +1057,7 @@ local function MarkClick(self)
 	local row = self.row
 	local want = ns.WindowUI.DefaultOf(row.item.path, row.item)
 	if want == nil or W.Off(row) then return end
+	W.DiscardEdit(row)
 	if type(want) == "table" then
 		W.Commit(row, want[1], want[2], want[3], want[4] == nil and 1 or want[4])
 	else

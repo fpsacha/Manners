@@ -65,6 +65,26 @@ local function HideError(row)
 	W.Relayout(row)
 end
 
+-- A draft belongs to the setting and profile the player began editing.
+-- Include a refused entry or a paste which no longer has the focus.
+local edits = setmetatable({}, { __mode = "k" })
+local function BeginEdit(row)
+	edits[row] = true
+	row.given = row.box:GetText()
+end
+
+function W.DiscardEdit(row)
+	if not edits[row] then return end
+	-- Multiline pastes check their destination separately on refresh.
+	edits[row] = nil
+	if row.box:HasFocus() then Leave(row) end
+	HideError(row)
+end
+
+function W.ForgetEdits()
+	for row in pairs(edits) do W.DiscardEdit(row) end
+end
+
 -- What the box held as the cursor went into it. Left with that text still in it,
 -- nothing was typed, and a value changed meanwhile (a line set, a reset, the gold
 -- mark) stands: the old text is never written back over it.
@@ -108,7 +128,7 @@ local function ValueEscape(box)
 end
 
 local function ValueFocused(box)
-	box.row.given = box:GetText()
+	BeginEdit(box.row)
 	box:HighlightText()
 	BoxLook(box.row)
 end
@@ -254,6 +274,13 @@ local function ParseTimed(row, unit, text)
 	return total / own
 end
 
+-- Spaces may surround a value, but joining two pasted numbers or clamping
+-- an overflow to the end of the slider silently changes the setting.
+local function Decimal(text)
+	local n = tonumber((text:gsub(",", ".")))
+	if n and n > -math.huge and n < math.huge then return n end
+end
+
 local function RangeParse(row, text)
 	local unit = UnitOf(row)
 	-- The word the box shows for 0 (Off, Automatic) is taken back as 0.
@@ -267,7 +294,8 @@ local function RangeParse(row, text)
 		local n = ParseTimed(row, unit, text)
 		return n and Snap(row, n) or nil
 	end
-	local n = tonumber((text:gsub("%%", ""):gsub(",", "."):gsub("[ 	]", "")))
+	if row.item.def.isPercent or (unit and unit.kind == "percent") then text = text:gsub("%%%s*$", "") end
+	local n = Decimal(text)
 	if not n then return nil end
 	if row.item.def.isPercent then n = n / 100 end
 	return Snap(row, n)
@@ -288,7 +316,8 @@ end
 -- then. Let go here, or the slider and its box go on showing where the drag
 -- ended instead of the setting. A client that will not say keeps the hold.
 local function HoldLost(row)
-	if not row.held or type(IsMouseButtonDown) ~= "function" or IsMouseButtonDown("LeftButton") then return end
+	if not row.held then return end
+	if not row.off and (type(IsMouseButtonDown) ~= "function" or IsMouseButtonDown("LeftButton")) then return end
 	row.held = false
 	W.Hold(row, false)
 end
@@ -388,6 +417,7 @@ KIND.range = {
 	Refresh = function(row)
 		row.label:SetText(W.Trim(W.Name(row)))
 		TextColour(row.label, row.off and T.dim or T.ink)
+		if row.off and row.box:HasFocus() then Leave(row) end
 		local _, _, step, lo, hi = Bounds(row)
 		local v = Number(Bind().Value(row.item))
 		HoldLost(row)
@@ -464,7 +494,7 @@ local function NumberText(_, v)
 end
 
 local function NumberParse(_, text)
-	local n = tonumber((text:gsub(",", "."):gsub("[ \t]", "")))
+	local n = Decimal(text)
 	return n and Clamp(n) or nil
 end
 
@@ -657,7 +687,7 @@ local linkRow
 
 local function InputEntered(box)
 	local row = box.row
-	row.given = box:GetText()
+	BeginEdit(row)
 	if LINKS[row.item.path] then linkRow = row end
 	BoxLook(row)
 end
@@ -860,7 +890,7 @@ end
 
 local function MultiFocus(box, on)
 	local row = box.row
-	if on then row.given = box:GetText() end
+	if on then BeginEdit(row) end
 	W.FieldLook(row.scroll.look, row.off and "off" or (on and "focus" or nil))
 	if ReadOnly(row) then
 		if on then box:HighlightText() else box:HighlightText(0, 0) end

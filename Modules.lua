@@ -76,10 +76,18 @@ end
 function api:UnregisterCallback(event, callback, owner)
 	local list = callbacks[event]
 	if type(list) ~= "table" then return end
-	for i = #list, 1, -1 do
-		local one = list[i]
-		if one.callback == callback and one.owner == owner then table.remove(list, i) end
+	-- A listener can leave during Fire. Keep its iteration order intact and
+	-- mark any pending calls to that listener as cancelled. Copy on removal
+	-- so ordinary events never need to copy the list.
+	local kept = {}
+	for _, one in ipairs(list) do
+		if one.callback == callback and one.owner == owner then
+			one.removed = true
+		else
+			kept[#kept + 1] = one
+		end
 	end
+	callbacks[event] = #kept > 0 and kept or nil
 end
 
 -- One suspend/resume pair per loaded optional addon. Secure-frame creation and
@@ -113,9 +121,11 @@ function api:Fire(event, ...)
 	local args, n = { ... }, select("#", ...)
 	for i = 1, #list do
 		local one = list[i]
-		ns.Guard("module callback " .. event, function()
-			one.callback(one.owner, unpack(args, 1, n))
-		end)
+		if not one.removed then
+			ns.Guard("module callback " .. event, function()
+				one.callback(one.owner, unpack(args, 1, n))
+			end)
+		end
 	end
 end
 
@@ -739,17 +749,28 @@ function api:MigrateOptionalModules(legacyProfile)
 	local character = MigrationCharacter()
 	if not character then return false end
 	local changed = false
-	local modulesDone = MigrationDone(profile, "optionalModulesMigratedCharacters", character)
+	local marker = "optionalModulesMigratedCharacters"
+	local modulesDone = MigrationDone(profile, marker, character)
 	local combatDone = MigrationDone(profile, "optionalCombatMigratedCharacters", character)
 	local modulesReady, combatReady = true, true
 	if legacyProfile == true and not modulesDone then
-		if LegacyMyBuffsActive(profile) then
+		-- One folder may be missing. Remember the folder that did work until
+		-- both are settled so a retry cannot undo a later manual switch.
+		local own, services = "mybuffs:" .. character, "services:" .. character
+		local ownDone, servicesDone = MigrationDone(profile, marker, own), MigrationDone(profile, marker, services)
+		if not ownDone and LegacyMyBuffsActive(profile) then
 			changed = api:SetModuleEnabled("mybuffs", true) or changed
-			modulesReady = api:IsModuleEnabled("mybuffs")
+			ownDone = api:IsModuleEnabled("mybuffs")
+			modulesReady = ownDone
 		end
-		if LegacyServicesActive(profile) then
+		if not servicesDone and LegacyServicesActive(profile) then
 			changed = api:SetModuleEnabled("services", true) or changed
-			modulesReady = modulesReady and api:IsModuleEnabled("services")
+			servicesDone = api:IsModuleEnabled("services")
+			modulesReady = modulesReady and servicesDone
+		end
+		if not modulesReady then
+			if ownDone then MarkMigration(profile, marker, own) end
+			if servicesDone then MarkMigration(profile, marker, services) end
 		end
 	end
 	if legacyProfile == true and not combatDone then
@@ -759,7 +780,9 @@ function api:MigrateOptionalModules(legacyProfile)
 		end
 	end
 	if not modulesDone and modulesReady then
-		MarkMigration(profile, "optionalModulesMigratedCharacters", character)
+		MarkMigration(profile, marker, character)
+		profile[marker]["mybuffs:" .. character] = nil
+		profile[marker]["services:" .. character] = nil
 		modulesDone = true
 	end
 	if not combatDone and combatReady then
@@ -927,6 +950,9 @@ do
 	end
 
 	local function Attempt(token)
+		-- A release or zone change may already have presented this notice
+		-- before the login timer fires. Only the player dismisses it.
+		if token.presented and CurrentToken(token) then return true end
 		if not CurrentToken(token) or token.profile.moduleWelcome1125 == true then
 			if moduleWelcomeToken == token then
 				moduleWelcomeToken, moduleWelcomeOpen = nil, false
@@ -964,6 +990,9 @@ do
 
 	local function Schedule()
 		local profile = api:GetProfile()
+		if moduleWelcomeToken and not CurrentToken(moduleWelcomeToken) then
+			moduleWelcomeToken, moduleWelcomeOpen = nil, false
+		end
 		if type(profile) ~= "table" or profile.moduleWelcome1125 == true then return end
 		local old = moduleWelcomeToken
 		if old and old.profile == profile and old.presented ~= true then return end
