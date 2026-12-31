@@ -118,8 +118,8 @@ mutate(LOOK, "\t\t\t\thidden = function() return not ns.Looks.HasEarlierArt(P().
        "lookpage: Earlier art offered on a look with none",
        expect="Earlier art is offered on", script=S)
 
-mutate(LOOK, "\t\t\t\t\t\tlook = ns.Looks.KeyDefault(P().style) and L[\"As the look has it (shown)\"] or L[\"As the look has it (hidden)\"],\n",
-       "\t\t\t\t\t\tlook = ns.Looks.KeyDefault(P().style) and L[\"As the look has it (hidden)\"] or L[\"As the look has it (shown)\"],\n",
+mutate(LOOK, "\t\t\t\t\t\tlook = ns.Looks.KeyDefault(P().style) and L[\"Same as the look (shown)\"] or L[\"Same as the look (hidden)\"],\n",
+       "\t\t\t\t\t\tlook = ns.Looks.KeyDefault(P().style) and L[\"Same as the look (hidden)\"] or L[\"Same as the look (shown)\"],\n",
        "lookpage: the key's first choice says the opposite of what the look does",
        expect="does not say what Frost Mage does", script=S)
 

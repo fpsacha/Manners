@@ -333,12 +333,12 @@ function Page.BuildLookTab()
 			keycap = {
 				type = "select",
 				name = L["Show my key on the prompt"],
-				desc = L["Whether the key you press for the prompt is shown on it. As the look has it: on the class and themed looks, not on the calmer ones. Nothing is shown while no key is bound."],
+				desc = L["Whether the key you press for the prompt is shown on it. Same as the look: on the class and themed looks, not on the calmer ones. Nothing is shown while no key is bound."],
 				order = 21.6,
 				hidden = function() return not ns.Looks.DrawsKey(P().style) end,
 				values = function()
 					return {
-						look = ns.Looks.KeyDefault(P().style) and L["As the look has it (shown)"] or L["As the look has it (hidden)"],
+						look = ns.Looks.KeyDefault(P().style) and L["Same as the look (shown)"] or L["Same as the look (hidden)"],
 						show = L["Always"],
 						hide = L["Never"],
 					}

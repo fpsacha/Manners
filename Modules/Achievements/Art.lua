@@ -120,13 +120,12 @@ end
 -- itself is the middle one.
 local CLOTH = { [0] = { 0.72, 0.80, 0.94 }, { 1, 1, 1 }, { 1, 0.80, 0.52 } }
 
--- In the window: the painting only for a hidden one, the line for the rest.
+-- In the window: the painting only for a hidden one, the framed icon for the rest.
 local function Plain(s)
 	if not s.plain then return end
 	local veiled = s.metal == "Veiled"
 	s.face:SetShown(veiled)
-	s.line:SetShown(not veiled)
-	W.Colour(s.line, s.metal == "ShieldGold" and T.amber or T.black)
+	s.icon.plate:SetTexture(W.ART .. (s.metal == "ShieldGold" and "IconLit" or "IconPlate"))
 end
 
 -- Dressed for `def` as the character has it: the metal of the goals reached,

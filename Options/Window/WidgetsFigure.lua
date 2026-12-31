@@ -51,18 +51,26 @@ function W.Face(parent)
 	f.ring:SetPoint("CENTER", f, "CENTER", 0, 0)
 	f.dark:SetPoint("CENTER", f, "CENTER", 0, 0)
 	f.pic = f:CreateTexture(nil, "ARTWORK")
-	f.pic:SetAllPoints(f)
+	f.pic:SetPoint("CENTER", f, "CENTER", 0, 0)
 	local mask = f.CreateMaskTexture and f:CreateMaskTexture()
 	if mask then
 		mask:SetTexture(ROUND)
-		mask:SetAllPoints(f.pic)
+		mask:SetAllPoints(f)
 		f.pic:AddMaskTexture(mask)
+	end
+	-- A square icon stands whole inside the ring, a face fills it.
+	function f:Fit()
+		local whole = self.from == "class" or self.from == "none"
+		local side = (self.size or 1) * (whole and 0.76 or 1)
+		self.pic:SetSize(side, side)
 	end
 	function f:Lay(size)
 		self:SetSize(size, size)
 		self.ring:SetSize(size + 6, size + 6)
 		W.SetDisc(self.ring, size + 6)
 		W.Colour(self.ring, RING)
+		self.size = size
+		self:Fit()
 		self.dark:SetSize(size + 3, size + 3)
 		W.SetDisc(self.dark, size + 3)
 		W.Colour(self.dark, DARK)
@@ -70,6 +78,7 @@ function W.Face(parent)
 	-- Answers what it was drawn from: "unit", "race", "class" or "none".
 	function f:Show_(who)
 		self.from = Draw(self.pic, who)
+		self:Fit()
 		return self.from
 	end
 	return f

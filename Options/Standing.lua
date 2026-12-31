@@ -98,6 +98,11 @@ function Standing.Timing()
 	return L["Checked every %s s, tried again after %s s."]:format(tostring(t.scanInterval), tostring(t.retryCooldown))
 end
 
+-- The looks: whose is worn.
+function Standing.Looks()
+	return ns.db.profile.prompt.classLook == true and L["Each character wears a look of its class."] or L["Every character wears the same look."]
+end
+
 -- The prompt's colours: one for each reason, or one for all.
 function Standing.Colours()
 	return ns.db.profile.prompt.accentByReason ~= false and L["Each reason has its own colour."] or L["One colour for everybody."]

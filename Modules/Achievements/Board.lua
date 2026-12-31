@@ -80,7 +80,7 @@ local function CardTip(card)
 	for i, goal in ipairs(def.goals) do
 		local done = i <= tier
 		local worth = A.PointsOf(def, i) - A.PointsOf(def, i - 1)
-		local words = L["%s / %s, worth %d points"]:format(Num(done and goal or math.min(progress, goal)), Num(goal), worth)
+		local words = L["%s of %s, worth %d points"]:format(Num(done and goal or math.min(progress, goal)), Num(goal), worth)
 		if done then
 			local day, known = DayOf(st, def, i)
 			if day then words = words .. ", " .. (known and L["reached %s"] or L["reached before %s"]):format(day) end
@@ -181,7 +181,7 @@ local function Dress(card, def, st, away, other)
 	card.count:SetText("")
 	if card.barShown then
 		card.bar.share = A.Closeness(st, def)
-		card.count:SetText(L["%s / %s"]:format(Num(progress), Num(nextGoal)))
+		card.count:SetText(L["%s of %s"]:format(Num(progress), Num(nextGoal)))
 	end
 	local foot, colour = FootOf(st, def, tier, away, other)
 	card.day:SetText(foot)

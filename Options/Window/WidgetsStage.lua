@@ -701,6 +701,8 @@ local function Make()
 	s:EnableMouse(false)
 	s.note = W.Wrapping(W.Text(s, T.fonts.small, T.onClothSoft))
 	s.pic = MakePicture(s)
+	-- Where on the screen it stands, at the page's right end (the first setup's small screen).
+	s.map = ns.WindowPictures.New(s)
 	s.list = CreateFrame("Frame", nil, s)
 	s.list.rows = {}
 	s.moments = {}
@@ -823,6 +825,17 @@ local function PlaceBeside(s)
 	s.note:SetPoint("TOPLEFT", s, "TOPLEFT", x, -y)
 	s.list:ClearAllPoints()
 	s.list:SetPoint("TOPLEFT", s, "TOPLEFT", x, -(y + noteH))
+	-- The small screen beside them, where the sample and the list leave it its room.
+	local mapH = math.min(150, at.band)
+	local mapW = math.floor(mapH * 380 / 214)
+	local taken = (listH > 0 or noted) and x + math.min(300, width) or x - BESIDE
+	local fits = taken + 24 + mapW <= s.left + s.room and mapH >= 100
+	s.map:SetShown(fits)
+	if fits then
+		s.map:Draw("where", mapW)
+		s.map:ClearAllPoints()
+		s.map:SetPoint("TOPRIGHT", s, "TOPLEFT", s.left + s.room, -(s.top + math.floor((at.band - mapH) / 2)))
+	end
 end
 
 -- Whether the open page has the sample on its cloth now.

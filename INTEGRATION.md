@@ -73,7 +73,7 @@ wears, in one sitting. Two kinds:
   wrapper falls through to the look's own method and nothing of the painting
   shows (a plain look, which has no earlier art, stays painted).
 - **Show my key on the prompt** (`prompt.keycap`: `look`, `show`, `hide`):
-  `Looks.KeyWanted(look)`. "As the look has it" is the data's `keycap.shown`
+  `Looks.KeyWanted(look)`. "Same as the look" is the data's `keycap.shown`
   (the tool's `KEYCAP_HIDDEN`: hidden on glass, framed, toast, arcane, luxe,
   minimal, ghost, hairline, pill, slate; a meta.json may say `keycap_shown`).
   Every look's own `KeyLabel` already asks it.

@@ -91,7 +91,18 @@ local layout = {
 					-- How each stands now, and why one is not being offered.
 					"diagnostics.ownDiag",
 				} },
-				{ key = "self.weapons", title = L["Weapons"], items = {
+				-- Where, how early, and how long a right-click holds one back.
+				{ key = "self.when", title = L["When reminders appear"], items = {
+					"who.ownCities",
+					"when.selfTopUp",
+					{ "when.selfLead", indent = true },
+					{ "when.selfLeadNote", indent = true },
+					-- How long a right-click leaves one alone (Options/Advanced.lua),
+					-- and the choices under the prompt after it.
+					"advanced.ownSkipMinutes",
+					"advanced.ownSkipChoices",
+				} },
+				{ key = "self.weapons", title = L["Weapons"], breaks = true, items = {
 					-- A shaman's weapon imbues, spells: one a hand at a time.
 					"who.own_shamanimbue",
 					-- Retail's off hand: Flametongue beside Windfury, or a shield's ward.
@@ -116,7 +127,7 @@ local layout = {
 					{ "who.own_makestone", indent = true },
 					"who.own_lure",
 				} },
-				{ key = "self.items", title = L["Food, flasks and scrolls"], items = {
+				{ key = "self.items", title = L["Food, flasks and scrolls"], breaks = true, items = {
 					-- Food that gives Well Fed, off until it is turned on; every class has it.
 					-- The foods to leave out right under it.
 					"who.own_food",
@@ -182,20 +193,9 @@ local layout = {
 					{ "who.ownFoodOutside", indent = true },
 					{ "when.battleItems", indent = true },
 				} },
-				-- Where, how early, and how long a right-click holds one back.
-				{ key = "self.when", title = L["When reminders appear"], items = {
-					"who.ownCities",
-					"when.selfTopUp",
-					{ "when.selfLead", indent = true },
-					{ "when.selfLeadNote", indent = true },
-					-- How long a right-click leaves one alone (Options/Advanced.lua),
-					-- and the choices under the prompt after it.
-					"advanced.ownSkipMinutes",
-					"advanced.ownSkipChoices",
-				} },
 				-- A buff of your own Manners does not know (OwnSpells.lua): the box,
 				-- the answer to the last one typed, and a Remove for each spell.
-				{ key = "self.custom", title = L["Add a spell of my own"], items = {
+				{ key = "self.custom", title = L["Add a spell of my own"], breaks = true, items = {
 					"who.ownSpellNote",
 					"who.ownSpellAdd",
 					"who.ownSpellSaid",

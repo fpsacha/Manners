@@ -444,7 +444,7 @@ function Looks.DrawsKey(key)
 	return look ~= nil and type(look.KeyLabel) == "function"
 end
 
--- What "As the look has it" means for a style: shown or not (KeyWanted's own
+-- What "Same as the look" means for a style: shown or not (KeyWanted's own
 -- answer for the look, read before the look has been built).
 function Looks.KeyDefault(key)
 	local data = ns.PaintedData and ns.PaintedData[key]

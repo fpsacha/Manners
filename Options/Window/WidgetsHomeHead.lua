@@ -283,7 +283,7 @@ KIND.promptnow = {
 		local entry = false
 		if row.practice and not row.thanked then entry = Anna() elseif row.entry then entry = row.entry
 		elseif not (row.practice or row.empty) then entry = nil end
-		local w, tall, far, painted = ns.WindowStage.Fill(row.box, ns.db.profile.prompt.style, width, high * 1.3, entry, slot > 0 and slot + 10 or nil)
+		local w, tall, far, painted = ns.WindowStage.Fill(row.box, ns.db.profile.prompt.style, width, high * 1.3, entry, slot > 0 and slot + 18 or nil)
 		row.box:SetAlpha((row.empty or row.thanked) and 0.45 or 1)
 		row.box:ClearAllPoints()
 		row.box:SetPoint("LEFT", f, "TOPLEFT", 0, -high / 2)

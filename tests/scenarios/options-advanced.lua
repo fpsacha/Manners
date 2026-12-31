@@ -53,7 +53,7 @@ local MODEL = {
 	{ "ownSkipMinutes", 21.6, "A right-click skips my own buffs for" },
 	{ "scanInterval", 22, "Look for people every" },
 	{ "targetingHeader", 30, "Targeting" },
-	{ "restoreTarget", 31, "Hand my target back afterwards" },
+	{ "restoreTarget", 31, "Take my target back afterwards" },
 	{ "noTargetNote", 31.5 },
 	{ "exactPosHeader", 40, "Exact position" },
 	{ "x", 41, "Left / right" },

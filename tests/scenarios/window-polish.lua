@@ -322,7 +322,7 @@ do
 		Mock.inCombat = true
 		ns.RefreshOptionsDisplay()
 		if not UI.strip.combat then fail(scenario, "half of Home is greyed in a fight, and the strip gives no reason") end
-		if tostring(UI.strip.combat):find(ns.L["Hand my target back afterwards"], 1, true) then fail(scenario, "the strip speaks of targeting, whose switch is on The prompt") end
+		if tostring(UI.strip.combat):find(ns.L["Take my target back afterwards"], 1, true) then fail(scenario, "the strip speaks of targeting, whose switch is on The prompt") end
 		Mock.inCombat = false
 		ns.RefreshOptionsDisplay()
 	end)

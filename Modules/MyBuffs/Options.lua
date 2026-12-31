@@ -677,7 +677,7 @@ local function AddSelfControls(args)
 			-- and keeps the food and stones for later.
 			ownItemsLast = {
 				type = "toggle",
-				name = L["My consumables after everybody else"],
+				name = L["Offer my food and flasks last"],
 				desc = AwarenessToo(L["On: your own food, weapon stones and oils, flasks, elixirs and scrolls wait until nobody else needs a buff from you. In a busy place you buff other people first and keep your own for later."]),
 				order = 15.9505,
 				width = "full",

@@ -525,7 +525,7 @@ function Page.BuildAdvancedTab()
 				name = function()
 					local text = L["In a fight: what is greyed here comes back when it ends."]
 					if ns.OptionsFallback() then
-						text = text .. " " .. L["A change to %s waits until then."]:format("|cffffd100" .. L["Hand my target back afterwards"] .. "|r")
+						text = text .. " " .. L["A change to %s waits until then."]:format("|cffffd100" .. L["Take my target back afterwards"] .. "|r")
 					end
 					return text .. "\n"
 				end,
@@ -699,7 +699,7 @@ function Page.BuildAdvancedTab()
 			},
 			ownSkipChoices = {
 				type = "toggle",
-				name = L["After a right-click on my own buff, offer 15, 30, 45 or 60 minutes"],
+				name = L["Let me choose how long a right-click skips"],
 				desc = L["Four small buttons come up under the prompt for a few seconds after the right-click. Press one to leave that buff alone that long instead, while you fish or craft for example."],
 				order = 21.61,
 				width = "full",
@@ -723,7 +723,7 @@ function Page.BuildAdvancedTab()
 			targetingHeader = { type = "header", name = L["Targeting"], order = 30, hidden = NoOthers },
 			restoreTarget = {
 				type = "toggle",
-				name = L["Hand my target back afterwards"],
+				name = L["Take my target back afterwards"],
 				desc = L["The prompt has to target someone to buff them; this puts your old target back."],
 				order = 31,
 				width = "full",

@@ -698,8 +698,7 @@ KIND.input = {
 		W.Tip(box, row)
 		row.box = box
 		row.err = ErrorText(row.frame)
-		-- Words are typed in it: wider than a choice.
-		row.fieldNeed = 220
+		row.fieldNeed = W.FIELD_W
 		W.RowTarget(row)
 	end,
 	Refresh = function(row)

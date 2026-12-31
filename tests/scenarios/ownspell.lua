@@ -374,7 +374,7 @@ do
 		line = add(ns, "Mana Shield")
 		if not (has(line, "Mana Shield") and has(line, "on My own buffs")) then fail(scenario, "Mana Shield by name: " .. tostring(line)) end
 		line = add(ns, "Arcane Intellect")
-		if not has(line, "What to cast") then fail(scenario, "Arcane Intellect: " .. tostring(line)) end
+		if not has(line, "Which buff") then fail(scenario, "Arcane Intellect: " .. tostring(line)) end
 		if #list(ns) ~= 0 then fail(scenario, "the list is not empty") end
 	end)
 end
@@ -860,6 +860,6 @@ do
 		if #list(ns) ~= 0 then fail(scenario, "it went on the list") end
 		if not findOption(ns.optionsTable, "groupBuffsUse") then fail(scenario, "there is no such switch") end
 		local text = add(ns, "Mark of the Wild")
-		if not has(text, "What to cast") then fail(scenario, "the single buff answers: " .. tostring(text)) end
+		if not has(text, "Which buff") then fail(scenario, "the single buff answers: " .. tostring(text)) end
 	end)
 end

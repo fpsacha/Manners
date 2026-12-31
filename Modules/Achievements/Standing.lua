@@ -17,10 +17,10 @@ local W, Art = ns.WindowWidgets, A.Art
 if not (W and W.KIND and Art) then return end
 local T, KIND = W.Theme, W.KIND
 
-local BAR_H, SWITCH_H, GAP = 22, 28, 12
+local BAR_H, SWITCH_H, GAP = 5, 28, 12
 local CHARACTER_H, CHARACTER_MIN, FACE = 70, 330, 46
--- The bar to the next rank: dark enough for light words over it.
-local RANK_FILL = { 0.480, 0.312, 0.155 }
+-- The bar to the next rank, as every other bar of the window.
+local RANK_FILL = { 0.745, 0.525, 0.282 }
 
 local function Measures() return ns.WindowUI.Measures() end
 
@@ -118,11 +118,13 @@ local function BuildStanding(row)
 	row.rank = W.Text(f, T.fonts.large, T.heading)
 	row.over = W.Text(f, T.fonts.small, T.inkSoft)
 	row.over:SetWordWrap(false)
+	-- The window's thin bar, its words at its end.
 	row.rankBar = Art.Bar(f, RANK_FILL)
-	row.rankText = W.Text(row.rankBar, T.fonts.small, T.ink)
-	row.rankText:SetJustifyH("CENTER")
+	W.Colour(row.rankBar.track, W.TRACK)
+	row.rankText = W.Text(row.rankBar, T.fonts.small, T.inkSoft)
+	row.rankText:SetJustifyH("RIGHT")
 	row.rankText:SetWordWrap(false)
-	row.rankText:SetPoint("CENTER", row.rankBar, "CENTER", 0, 0)
+	row.rankText:SetPoint("LEFT", row.rankBar, "RIGHT", 14, 0)
 	row.facts = W.Wrapping(W.Text(f, T.fonts.small, T.hint))
 	row.characters = {}
 	row.switches = { Switch(row, false, L["This character"]), Switch(row, true, L["All characters"]) }
@@ -172,7 +174,7 @@ local function RefreshRank(row, st, stand)
 	if nextRank then
 		-- As full as its words say: a share of the points the next rank asks for.
 		row.rankBar.share = points / math.max(1, nextRank.at)
-		row.rankText:SetText(L["%s / %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name))
+		row.rankText:SetText(L["%s of %s points to %s"]:format(Art.Num(points), Art.Num(nextRank.at), nextRank.name))
 	else
 		row.rankBar.share = 1
 		local beyond = points - rank.at
@@ -285,14 +287,17 @@ local function LayoutRank(row, width, top)
 	Place(row.rank, f, 0, y)
 	row.over:ClearAllPoints()
 	row.over:SetPoint("LEFT", row.rank, "RIGHT", 12, -2)
-	local barW = math.min(math.floor(width * 0.45), width - nameW - 12 - math.ceil(W.Measure(row.over)) - 24)
-	local under = barW < math.ceil(W.Measure(row.rankText)) + 20
-	if under then
+	local said = math.ceil(W.Measure(row.rankText)) + 2
+	local barW = math.min(260, width - nameW - 12 - math.ceil(W.Measure(row.over)) - 24 - said - 14)
+	-- On a line of its own where a language needs one.
+	if barW < 90 then
 		y = y + 30
-		barW = width
+		barW = math.max(20, math.min(260, width - said - 14))
+		Place(row.rankBar, f, 0, y + 9)
+	else
+		Place(row.rankBar, f, width - said - 14 - barW, y + 11)
 	end
 	row.rankBar:SetHeight(BAR_H)
-	Place(row.rankBar, f, width - barW, y + 2)
 	Art.BarWidth(row.rankBar, barW)
 	y = y + 32
 	PlaceFigures(row.facts, row.figures, width)

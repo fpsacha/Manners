@@ -235,7 +235,7 @@ withTree("painted-framed: the icon sits in the socket, the words start in the we
 			if key:GetText() ~= "F" then fail(scenario, at .. ": the keycap reads " .. tostring(key:GetText())) end
 		end
 	end
-	-- As the look has it: no keycap on Framed, and nothing with no key bound.
+	-- Same as the look: no keycap on Framed, and nothing with no key bound.
 	local _, p, dress = upIn(ns, scenario, function(pp) pp.keycap = "look" end)
 	local art = dress and dress.paintedArt
 	if art and (FT.visible(art.keycap) or FT.visible(dress.keyText)) then fail(scenario, "as the look has it, Framed shows its keycap") end

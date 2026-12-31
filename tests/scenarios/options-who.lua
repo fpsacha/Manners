@@ -90,7 +90,7 @@ do
 		else
 			local a = who.args
 			local headers = {
-				{ "buffsHeader", "What to cast" }, { "sourcesHeader", "Offer my buff to" },
+				{ "buffsHeader", "Which buff" }, { "sourcesHeader", "Offer my buff to" },
 				{ "groupHeader", "My group and raid" }, { "firstHeader", "Who comes first" },
 				{ "skipHeader", "Who to skip" }, { "neverHeader", "Never offer" },
 			}

@@ -17,7 +17,7 @@ local function Bind() return ns.WindowBind end
 local GAP = 14
 -- As tall as a card grows where the window has the room, and the least its picture is given.
 local MOST, PICTURE = 279, { friend = 132, party = 132, passer = 132, speech = 128, services = 96, achievements = 96, companion = 96,
-	towns = 96, dungeons = 96, battle = 96, mana = 96 }
+	towns = 96, dungeons = 96, battle = 96, mana = 96, asking = 96 }
 -- From a card's top to its picture, and under its words.
 local TOP, FOOT = 18, 15
 -- What a card shows, by the path of its setting (WidgetsSpeech.lua); the buffs, for any other.

@@ -930,6 +930,7 @@ local function PaintAll()
 	Rehead()
 	UI.PaintFooter()
 	UI.LayHall()
+	UI.LayResults()
 	-- What the page's Right now line was painted from (see below).
 	UI.rightNowPainted = RIGHT_NOW_PAGES[UI.page] and UI.NowKey() or nil
 end
@@ -962,6 +963,7 @@ function UI.Reflow()
 	if UI.view then PlaceBody() end
 	PlaceAgain("reflow")
 	if UI.view and UI.page then Rehead() end
+	UI.LayResults()
 end
 
 -- After the spellbook changes (Core.lua probes it again on SPELLS_CHANGED,

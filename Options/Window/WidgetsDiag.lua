@@ -224,6 +224,9 @@ KIND.diaghelp = {
 		row.markNow:SetShown(keyed and row.parts.markNow ~= nil)
 		row.markStep.title:SetText("1. " .. row.markStep.words)
 		row.bugStep.title:SetText((keyed and "2. " or "") .. row.bugStep.words)
+		-- The page's gold button, unless what holds the prompt back has it.
+		row.bug.primary = Page().DiagState().run == nil
+		W.ButtonLook(row.bug)
 	end,
 	Layout = function(row, width)
 		local f = row.frame
@@ -668,7 +671,7 @@ KIND.diagclean = {
 }
 
 ---------------------------------------------------------------------------
--- the report's switch: Full check-up or Short summary
+-- the report's two buttons: a full check-up, or the short summary
 ---------------------------------------------------------------------------
 
 local function Lines(text)
@@ -684,15 +687,17 @@ end
 KIND.diagseg = {
 	Build = function(row)
 		local f = row.frame
-		row.full = W.Button(f, L["Full check-up"], Pressed(function()
+		-- Each runs at once and shows what came of it; the one shown is marked.
+		row.full = W.Button(f, L["Run a full check-up"], Pressed(function()
 			Page().reportOpen = false
+			local item = Bind().Item("diagnostics.fullReport", {}, row.ctx)
+			if item then Bind().Run(item) end
 			ShowAgain()
 		end))
 		row.short = W.Button(f, L["Short summary"], Pressed(function()
 			Page().reportOpen = true
 			ShowAgain()
 		end))
-		-- The two halves of a choice: the chosen one is not a button to press.
 		W.ChipWash(row.full)
 		W.ChipWash(row.short)
 		row.tag = W.Text(f, T.fonts.normalSmall, T.hint)
@@ -704,25 +709,16 @@ KIND.diagseg = {
 				r.box:HighlightText()
 			end
 		end))
-		row.run = W.Button(f, L["Run a full check-up"], Pressed(function()
-			local item = Bind().Item("diagnostics.fullReport", {}, row.ctx)
-			if item then Bind().Run(item) end
-		end))
 	end,
 	Refresh = function(row)
 		local P = Page()
 		local short = P.reportOpen == true
 		local text = (short and ns.ShortReport) and ns.ShortReport() or P.fullText
 		row.shown = short or P.fullText ~= nil
-		row.full.chosen, row.short.chosen = not short, short
+		row.full.chosen, row.short.chosen = not short and P.fullText ~= nil, short
 		W.ButtonLook(row.full)
 		W.ButtonLook(row.short)
 		row.tag:SetText(row.shown and L["%d lines, %d characters"]:format(Lines(text or ""), #(text or "")) or "")
-		W.ButtonLabel(row.run, (not short and P.fullText ~= nil) and L["Run it again"] or L["Run a full check-up"])
-		-- Gold, unless what holds the prompt back has the page's gold button.
-		row.run.primary = not short and P.fullText == nil and P.DiagState().run == nil
-		W.ButtonLook(row.run)
-		row.run:SetShown(not short)
 		row.select:SetShown(row.shown)
 	end,
 	Layout = function(row, width)
@@ -730,11 +726,11 @@ KIND.diagseg = {
 		row.full:ClearAllPoints()
 		row.full:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		row.short:ClearAllPoints()
-		row.short:SetPoint("TOPLEFT", row.full, "TOPRIGHT", T.joined, 0)
-		local x = row.full:GetWidth() + row.short:GetWidth() + T.joined + 14
+		row.short:SetPoint("TOPLEFT", row.full, "TOPRIGHT", T.gap, 0)
+		local x = row.full:GetWidth() + row.short:GetWidth() + T.gap + 14
 		-- The buttons at the right, in a second row when the width runs out.
 		local rx, down = width, 0
-		local both = (row.run:IsShown() and row.run:GetWidth() + T.gap or 0) + (row.select:IsShown() and row.select:GetWidth() + T.gap or 0)
+		local both = row.select:IsShown() and row.select:GetWidth() + T.gap or 0
 		if x - 14 + both > width then down = T.button + 8 end
 		local function Right(b)
 			if not b:IsShown() then return end
@@ -743,7 +739,6 @@ KIND.diagseg = {
 			b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", rx, -down)
 			rx = rx - T.gap
 		end
-		Right(row.run)
 		Right(row.select)
 		-- How long the report is: behind the choice, before the buttons under it, or on a line
 		-- of its own.

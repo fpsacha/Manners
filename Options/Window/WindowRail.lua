@@ -430,6 +430,8 @@ function UI.PaintRail()
 	ListPages(UI.Layout())
 	local open = UI.SectionOf(UI.page)
 	if open then rail.last[open.key] = UI.page end
+	-- What was found, or changed, is no page of the rail: no ribbon then.
+	if UI.Searching() then open = nil end
 	rail.frame:SetSize(m.rail, UI.HEIGHT)
 	UI.PlaceSearch(rail.frame, 14, m.rail - 28, m.search, m.searchH)
 	local at = Measured(m)

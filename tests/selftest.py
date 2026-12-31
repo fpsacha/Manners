@@ -4292,7 +4292,7 @@ mutate("Options/Look.lua",
        expect="a drag from 44 to 30 redrew the page",
        script="runscenarios.py")
 
-# The macro handing a target back whatever "Hand my target back afterwards"
+# The macro handing a target back whatever "Take my target back afterwards"
 # says. (The targeting note this once caught saying so is gone from the page.)
 mutate("Prompt/Macro.lua",
        "\tlocal restore = ns.db.profile.filters.restoreTarget == true\n"

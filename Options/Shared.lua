@@ -147,16 +147,17 @@ end
 
 -- How many fight cards of this character's class are switched on, for the line under In a
 -- fight. By its own rows: a shared profile holds the other classes' as well, and what else
--- is kept beside them is no card. Learned, or to be learned: one of a spell's two rows.
+-- is kept beside them is no card. Learned, and beside them those to be learned.
 function Page.CardsOn()
-	local on, m, usual = 0, ns.db.profile.moments, ns.defaults.profile.moments or {}
-	if type(m) ~= "table" or not ns.Moments then return 0 end
+	local on, later, m, usual = 0, 0, ns.db.profile.moments, ns.defaults.profile.moments or {}
+	if type(m) ~= "table" or not ns.Moments then return 0, 0 end
 	for _, row in ipairs(ns.MOMENTS and ns.MOMENTS[ns.caps.class] or {}) do
 		-- (One this client hides what it waits for lights for nobody.)
-		if m[row.key] == true and usual[row.key] ~= true and ns.Moments.CanLight(row)
-			and (ns.Moments.Has(row.key) or ns.Moments.Later(row.key)) then on = on + 1 end
+		if m[row.key] == true and usual[row.key] ~= true and ns.Moments.CanLight(row) then
+			if ns.Moments.Has(row.key) then on = on + 1 elseif ns.Moments.Later(row.key) then later = later + 1 end
+		end
 	end
-	return on
+	return on, later
 end
 
 Page.HasClassBuffs, Page.OnlyReachesGroup = HasClassBuffs, OnlyReachesGroup

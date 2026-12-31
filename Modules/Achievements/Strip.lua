@@ -87,7 +87,7 @@ local function DressLine(b, st, def)
 	b.def = def
 	Art.DressShield(b.shield, def, st)
 	b.name:SetText(def.name)
-	b.count:SetText(L["%s / %s"]:format(Art.Num(A.Value(st, def)), Art.Num(def.goals[A.TierOf(st, def) + 1])))
+	b.count:SetText(L["%s of %s"]:format(Art.Num(A.Value(st, def)), Art.Num(def.goals[A.TierOf(st, def) + 1])))
 	local room = WIDTH - 2 - (PAD + SHIELD + 8) - 8
 	local countW = math.ceil(W.Measure(b.count)) + 2
 	b.count:SetWidth(countW)

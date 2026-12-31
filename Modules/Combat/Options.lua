@@ -105,8 +105,12 @@ api:RegisterOptionsExtension("who", function(_, args)
 	}
 end)
 
+-- Set ahead of the day the first cure is learned: said beside each of the switches.
+local function NoCureYet() return not ns.CureLearned() and L["not learned yet"] or nil end
+
 api:InsertLayoutItems("who", "who.resStrangers", {
-	"who.curesNote", "who.cures", { "who.curesFight", indent = true }, "who.curesStrangers", "who.curesSelf",
+	"who.curesNote", { "who.cures", state = NoCureYet }, { "who.curesFight", indent = true },
+	{ "who.curesStrangers", state = NoCureYet }, { "who.curesSelf", state = NoCureYet },
 	-- About all three, so under none of them.
 	"who.cureSeconds", "who.curesFirst",
 })

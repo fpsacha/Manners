@@ -143,7 +143,7 @@ local ICONS = {
 -- none, or an untitled one, lays out as it always has.
 local SECTION_ICONS = {
 	["general.moduleChooser"] = "Interface\\Icons\\INV_Misc_Bag_10",
-	["general.minimap"] = "Interface\\Icons\\INV_Letter_15",
+	["general.minimap"] = "Interface\\Icons\\INV_Letter_06",
 	["diagnostics.see"] = "Interface\\Icons\\Spell_Holy_MindVision",
 	["diagnostics.tools"] = "Interface\\Icons\\INV_Misc_Gear_01",
 	["diagnostics.support"] = "Interface\\Icons\\INV_Misc_Note_02",
@@ -175,6 +175,7 @@ local SECTION_ICONS = {
 	["combat.rota"] = "Interface\\Icons\\INV_Misc_Key_03",
 	-- Will of the Forsaken (Modules/Combat/BreakFree.lua), the first of the buttons.
 	["combat.buttons"] = "Interface\\Icons\\Spell_Shadow_RaiseDead",
+	["appearance.about"] = "Interface\\Icons\\INV_Misc_Ribbon_01",
 	["appearance.colour"] = "Interface\\Icons\\INV_Misc_Flower_02",
 	["appearance.text"] = "Interface\\Icons\\INV_Misc_Note_02",
 	["appearance.wording"] = "Interface\\Icons\\INV_Letter_02",
@@ -595,7 +596,9 @@ ns.WindowLayout = {
 		end,
 		profiles = function() return ns.db.GetCurrentProfile and ns.db:GetCurrentProfile() or nil end,
 		combat = function()
-			local on = ns.OptionsPage.CardsOn()
+			-- Those that can light today; before the first of them, those that wait to be learned.
+			local on, later = ns.OptionsPage.CardsOn()
+			if on == 0 then on = later end
 			if on > 0 then return L["Cards on: %d"]:format(on) end
 			return L["None yet"]
 		end,
@@ -609,6 +612,9 @@ ns.WindowLayout = {
 		end,
 		pet = function() return PetOn() ~= true end,
 	},
+	-- A setting drawn on two pages by two controls: found once, at the page it is mainly of, which
+	-- names the other (`twin` marks the one that is left out).
+	twins = { ["appearance.hideInFight"] = "quiet" },
 	-- A page that is gone, and the page that has its controls now: what asks
 	-- for it by its old id (a bug report, a link, ns.OpenOptions) lands there.
 	pageAliases = { skip = "people", modules = "general", fight = "combat", when = "who" },
@@ -697,7 +703,7 @@ ns.WindowLayout = {
 				} },
 				-- A new profile's three questions (Start.lua, Quick.Asking), which have the page to
 				-- themselves until they are answered or skipped (WidgetsFirst.lua).
-				{ key = "general.firstRun", shows = Asking, title = L["|cffecbd78First:|r who gets your buff?"], items = {
+				{ key = "general.firstRun", asks = true, shows = Asking, title = L["|cffecbd78First:|r who gets your buff?"], items = {
 					{ composite = "firstwho", ids = { "general.firstWho", "general.firstWhoNote" } },
 				} },
 				-- What stands in the way of anybody being seen, and what a class with nothing for
@@ -711,10 +717,10 @@ ns.WindowLayout = {
 					"general.startPlatesNote",
 					{ "general.startShowPlates", mends = true },
 				} },
-				{ key = "general.firstSays", shows = Asking, title = L["|cffecbd78Then:|r what do you say?"], items = {
+				{ key = "general.firstSays", asks = true, shows = Asking, title = L["|cffecbd78Then:|r what do you say?"], items = {
 					{ composite = "firstvoice", ids = { "general.firstVoice", "general.firstVoiceNote" } },
 				} },
-				{ key = "general.firstKey", shows = Asking, title = L["|cffecbd78Last:|r which key returns the favour?"], items = {
+				{ key = "general.firstKey", asks = true, shows = Asking, title = L["|cffecbd78Last:|r which key returns the favour?"], items = {
 					{ composite = "firstkey", ids = { "general.firstDone", "general.firstSkip" } },
 				} },
 				-- The last favours and gifts, off the ledger (WidgetsHome.lua).
@@ -984,12 +990,14 @@ ns.WindowLayout = {
 				} },
 				{ key = "quiet.busy", title = L["While I'm busy"], items = {
 					-- In a fight's own switch, drawn here too on purpose.
-					{ "when.hideInFight", big = true, icon = GAME .. "Ability_DualWield", short = L["In a fight"], says = L["The prompt goes away."] },
+					{ "when.hideInFight", twin = true, big = true, icon = GAME .. "Ability_DualWield", short = L["In a fight"], says = L["The prompt goes away."] },
 					{ "when.hideMounted", big = true, icon = GAME .. "Ability_Mount_RidingHorse", short = L["Mounted"], says = L["The prompt goes away."] },
 					{ "when.hideFishing", big = true, icon = GAME .. "Trade_Fishing", short = L["Fishing"], says = L["The prompt goes away."] },
 					{ "when.hideCrafting", big = true, icon = GAME .. "INV_Misc_Gear_01", short = L["Crafting"], says = L["The prompt goes away."] },
 				} },
-				{ key = "quiet.mana", title = L["Low on mana"], items = {
+				{ key = "quiet.mana", title = L["Low on mana"],
+					off = { picture = "manalow", says = L["Below the share you set, your mana is kept for your own spells and nothing is offered."],
+						when = function() return (tonumber(ns.db.profile.filters.manaFloor) or 0) <= 0 end }, items = {
 					"when.manaFloor",
 					-- What it still offers below it: favours and requests, your
 					-- own buff only, or nothing.
@@ -1074,9 +1082,10 @@ ns.WindowLayout = {
 				-- Asking, not only giving (Ask.lua): the switch, how the ask is said,
 				-- gone while it is off, and the one-minute ask that works with it off
 				-- too. Every class's, a rogue's included.
-				{ key = "click.asking", title = L["Asking for a buff"], home = true,
-					off = { picture = "asking", says = L["Asks somebody near you for a buff you are missing."], press = "who.askNow" }, items = {
-					{ "who.ask", head = true },
+				{ key = "click.asking", title = L["Asking for a buff"], home = true, items = {
+					{ composite = "cards", across = true, ids = { "who.ask" }, pictures = { "asking" }, most = 279,
+						says = { L["Asks somebody near you for a buff you are missing."] } },
+					{ "who.askNow", buttons = true, short = L["Ask now"] },
 					{ "who.askChannel", indent = true },
 					{ "who.askLine", indent = true },
 					-- While In character speaks in its place.
@@ -1092,7 +1101,6 @@ ns.WindowLayout = {
 					{ "who.askTargetNow", indent = true },
 					{ "who.askMinLevel", indent = true },
 					{ "who.askInTowns", indent = true },
-					{ "who.askNow", buttons = true, short = L["Ask now"] },
 				} },
 			},
 		},
@@ -1202,17 +1210,19 @@ ns.WindowLayout = {
 					-- The line that says how to set a key, while there is none.
 					"general.keyReminder",
 				} },
-				-- Use my class's look on each character over the gallery, and what goes for whichever
-				-- look is worn (Earlier art and its line only for a look that has one, the gryphons
-				-- under it, only for Glass's); then every look at once, shelf by shelf
-				-- (WidgetsTheme.lua, `dense`), one tried on the sample and the prompt under the pointer.
+				-- Every look at once: the one worn now, then shelf by shelf (WidgetsTheme.lua, `dense`),
+				-- one tried on the sample and the prompt under the pointer.
 				{ key = "appearance.themes", title = L["Look"], items = {
+					{ "appearance.style", widget = "themes", dense = true },
+				} },
+				-- What goes for whichever look is worn (the old drawings and their line only for a look
+				-- that has them, the gryphons under them only for Glass's).
+				{ key = "appearance.about", title = L["About the looks"], fold = true, summary = PromptSays("Looks"), items = {
 					"appearance.classLook",
 					"appearance.peekOnChange",
-					"appearance.classicArt",
-					"appearance.classicArtNote",
+					{ "appearance.classicArt", short = L["The old drawings"] },
+					{ "appearance.classicArtNote", indent = true },
 					{ "appearance.gryphons", indent = true },
-					{ "appearance.style", widget = "themes", dense = true },
 				} },
 				-- Colour: the marker's colours by reason and what they are now, then
 				-- the panel's.
@@ -1342,8 +1352,9 @@ ns.WindowLayout = {
 				{ key = "profiles.start", title = L["Start afresh"], items = {
 					"profiles.new",
 					{ "profiles.create", buttons = true },
-					{ "profiles.resetProfile", buttons = true },
 					"profiles.newCharacters",
+					-- What cannot be undone, apart from the rest.
+					{ "profiles.resetProfile", danger = true },
 				} },
 				-- Switching profile by where you are (AutoProfile.lua). The
 				-- master switch, and under it a dropdown a situation and the
@@ -1393,9 +1404,6 @@ ns.WindowLayout = {
 				{ key = "diagnostics.now", title = L["What the prompt needs"], items = {
 					{ composite = "diagchecks", shownByNotes = true, ids = { "diagnostics.holdDiag" } },
 				} },
-				{ key = "diagnostics.help", title = L["Something went wrong?"], items = {
-					{ composite = "diaghelp", ids = { "diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
-				} },
 				{ key = "diagnostics.errors", title = function()
 					local n = #ns.errors
 					return n > 0 and (L["Errors"] .. " " .. n) or L["Errors"]
@@ -1405,7 +1413,10 @@ ns.WindowLayout = {
 					{ "diagnostics.noErrors", widget = "diagclean", standIn = true },
 					{ "diagnostics.allErrors", buttons = true },
 				} },
-				-- The report: Full check-up or Short summary over one box.
+				{ key = "diagnostics.help", title = L["Something went wrong?"], breaks = true, items = {
+					{ composite = "diaghelp", ids = { "diagnostics.markKey", "diagnostics.markNow", "diagnostics.reportBug" } },
+				} },
+				-- The report: a full check-up or the short summary, in one box.
 				{ key = "diagnostics.report", title = L["The report"], items = {
 					{ composite = "diagseg", ids = { "diagnostics.fullReport", "diagnostics.copyReport" } },
 					"diagnostics.report",

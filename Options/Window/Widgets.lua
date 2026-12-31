@@ -1422,6 +1422,8 @@ KIND.execute = {
 			b.primary = true
 			ButtonLook(b)
 		end
+		b.danger = (row.item.layout or {}).danger
+		ButtonLook(b)
 		b:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		W.Tip(b, row)
 		row.button = b

@@ -243,7 +243,7 @@ do
 end
 
 do
-	local scenario = "foodoutside: food still goes after everybody else with My consumables after everybody else on"
+	local scenario = "foodoutside: food still goes after everybody else with Offer my food and flasks last on"
 	with(scenario, {}, function(ns)
 		foodSetup(ns, true, true)
 		ns.db.profile.ownBuffs.itemsLast = true

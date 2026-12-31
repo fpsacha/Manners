@@ -16831,7 +16831,7 @@ local function optionText(value)
 end
 
 -- ------------------------------------------------------------------ 253
--- "Hand my target back afterwards" decides what the macro does.
+-- "Take my target back afterwards" decides what the macro does.
 --
 -- There was a note under it saying what the macro runs, and it once described
 -- a /targetlasttarget the switch had taken away. The note is gone -- the switch

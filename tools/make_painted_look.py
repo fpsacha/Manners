@@ -166,7 +166,7 @@ KEYCAP_NEAR, KEYCAP_MOST = 3, 16.0
 # core each end's outline comes to the middle's.
 SMOKE_BLUR, SMOKE_SOLID, SMOKE_FEATHER = 6.0, 6.0, 1.0
 # The looks whose keycap is hidden unless the player shows it (Show my key on
-# the prompt, "As the look has it"): the classic and the minimal ones. A
+# the prompt, "Same as the look"): the classic and the minimal ones. A
 # meta.json may say otherwise with keycap_shown.
 KEYCAP_HIDDEN = {"glass", "framed", "toast", "arcane", "luxe", "minimal", "ghost", "hairline", "pill", "slate",
                  "outline"}
@@ -955,7 +955,7 @@ def lua_data(all_data):
            "-- letter on the keycap. keycap: the keycap's middle (x from the bar's right) and size,",
            "-- and its piece (file, texcoords r b, size pw ph, its middle dx dy off the keycap's),",
            "-- drawn over the frame, which is whole under it; shown: whether the look shows it while",
-           "-- Show my key on the prompt is \"As the look has it\". keyOutline: a mid-toned keycap,",
+           "-- Show my key on the prompt is \"Same as the look\". keyOutline: a mid-toned keycap,",
            "-- its pale letter outlined. ink.light false, ink.name, ink.reason: words in the",
            "-- painting's own dark ink on a light ground. wellColour: the well's own, for the list's",
            "-- sheet. pane: a see-through pane's opacity (baked into the pieces); bare: words on",

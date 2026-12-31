@@ -347,45 +347,66 @@ local ROWS = { { "Size", "range" }, { "Frame", "fightframe" }, { "Words", "toggl
 	{ "ClickCasts", "toggle", L["Click casts"] }, { "Sound", "toggle", L["Sound"] } }
 
 -- A few cards for whoever has none, or the word that stands there while no card does.
-local OFFER_W, OFFER_ICON = 112, 46
+local OFFER_W, OFFER_ROW = 236, 52
 
 local function Offer(row)
 	local keys = Moments.Started() and {} or Moments.Offer()
-	local box, n, width = row.offer, #keys, 0
+	local box, n = row.offer, #keys
 	for i = 1, math.max(n, #box) do
 		local one = box[i]
 		if not one then
-			one = { icon = box:CreateTexture(nil, "ARTWORK"), name = W.Text(box, T.fonts.small, T.ink) }
+			one = { icon = box:CreateTexture(nil, "ARTWORK"), name = W.Wrapping(W.Text(box, T.fonts.small, T.ink)),
+				word = W.Wrapping(W.Text(box, T.fonts.small, T.hint)) }
 			W.Framed(one.icon)
-			one.icon:SetSize(OFFER_ICON, OFFER_ICON)
-			one.name:SetJustifyH("CENTER")
-			one.name:SetWidth(OFFER_W - 6)
-			one.name:SetPoint("TOP", one.icon, "BOTTOM", 0, -4)
 			box[i] = one
 		end
-		one.icon:SetShown(i <= n)
-		one.name:SetShown(i <= n)
+		for _, part in ipairs({ one.icon, one.name, one.word }) do part:SetShown(i <= n) end
 		if i <= n then
 			local icon, name = Face(keys[i])
+			local entry = ns.caps.moments and ns.caps.moments.byKey[keys[i]]
 			one.icon:SetTexture(icon)
 			one.name:SetText(name or "")
+			-- What it waits for, as the row under Pick your cards says it.
+			one.word:SetText(entry and Card.WhenOf(entry.row) or "")
 		end
 	end
 	row.offered = n
 	box:SetShown(n > 0)
+	if n > 0 then PaintPress(row.start) end
+end
+
+-- The offer laid in the right part of a picture `wide`, beside the character: a card a row.
+local function LayOffer(row, wide, high)
+	local box, n = row.offer, row.offered
 	if n == 0 then return end
-	PaintPress(row.start)
-	local high = 0
+	local w = math.min(OFFER_W, math.floor(wide * 0.5) - math.floor(high * 0.17) - 14)
+	local size = high > 300 and 40 or 32
+	local y = 12
 	for i = 1, n do
-		high = math.max(high, math.ceil(W.TextHeight(box[i].name)))
-		box[i].icon:ClearAllPoints()
-		box[i].icon:SetPoint("TOP", box, "TOP", (i - (n + 1) / 2) * OFFER_W, -16)
+		local one = box[i]
+		local x = 14 + size + 12
+		one.name:SetWidth(w - x - 10)
+		one.word:SetWidth(w - x - 10)
+		local words = math.ceil(W.TextHeight(one.name)) + 1 + math.ceil(W.TextHeight(one.word))
+		local each = math.max(high > 300 and OFFER_ROW or size + 6, words + 6)
+		one.icon:SetSize(size, size)
+		one.icon:ClearAllPoints()
+		one.icon:SetPoint("TOPLEFT", box, "TOPLEFT", 14, -(y + math.floor((each - size) / 2)))
+		one.name:ClearAllPoints()
+		one.name:SetPoint("TOPLEFT", box, "TOPLEFT", x, -(y + math.floor((each - words) / 2)))
+		one.word:ClearAllPoints()
+		one.word:SetPoint("TOPLEFT", one.name, "BOTTOMLEFT", 0, -1)
+		y = y + each
 	end
-	W.ButtonLabel(row.start, row.start.label:GetText(), 36)
+	W.ButtonLabel(row.start, row.start.label:GetText(), high > 300 and 36 or 32)
+	row.start:SetWidth(math.min(w - 28, math.max(row.start:GetWidth(), 120)))
 	row.start:ClearAllPoints()
-	row.start:SetPoint("TOP", box, "TOP", 0, -(16 + OFFER_ICON + 4 + high + 12))
-	width = math.max(n * OFFER_W, row.start:GetWidth(), math.ceil(W.Measure(row.own_))) + 32
-	box:SetSize(width, 16 + OFFER_ICON + 4 + high + 12 + 36 + 6 + 20 + 12)
+	row.start:SetPoint("TOP", box, "TOP", 0, -(y + 8))
+	row.own_:SetWidth(w - 20)
+	y = y + 8 + row.start:GetHeight() + 5 + math.ceil(W.TextHeight(row.own_)) + 9
+	box:SetSize(w, y)
+	box:ClearAllPoints()
+	box:SetPoint("RIGHT", row.stage.frame, "RIGHT", -14, 0)
 end
 
 -- What stands on the picture while no card does.
@@ -451,15 +472,15 @@ KIND.fightstage = {
 		local over = row.stage.frame
 		row.offer = CreateFrame("Frame", nil, over)
 		row.offer:SetFrameLevel(over:GetFrameLevel() + 8)
-		row.offer:SetPoint("BOTTOM", over, "BOTTOM", 0, 16)
 		W.Lifted(row.offer)
 		-- One option, two faces: the gold button of the offer, and its way back, in whose place
 		-- stands the way back from One row and Tidy up too.
 		row.start = Press(row, row.offer, Part(row, "combatActionStart"))
 		row.start.primary = true
-		row.own_ = W.Text(row.offer, T.fonts.small, T.hint)
+		row.own_ = W.Wrapping(W.Text(row.offer, T.fonts.small, T.hint))
+		row.own_:SetJustifyH("CENTER")
 		row.own_:SetText(L["or pick your own below"])
-		row.own_:SetPoint("TOP", row.start, "BOTTOM", 0, -6)
+		row.own_:SetPoint("TOP", row.start, "BOTTOM", 0, -5)
 		row.undo = Part(row, "combatActionBack")
 		row.back = ns.WindowUI.Words(over, "", T.gold, function() if not W.Off(row.back.part) then W.Run(row.back.part) end end)
 		row.back.part = row.undo
@@ -472,7 +493,6 @@ KIND.fightstage = {
 		front:SetAllPoints(over)
 		row.says = W.Wrapping(W.Text(front, T.fonts.label, T.ink))
 		row.says:SetJustifyH("CENTER")
-		row.says:SetPoint("TOP", over, "TOP", 0, -12)
 		-- The panel: its heading with a count, its rows, its buttons.
 		row.head = W.Text(row.frame, T.fonts.large, T.heading)
 		row.headRule = W.HeadRule(row.frame)
@@ -583,16 +603,32 @@ KIND.fightstage = {
 		row.stage.high = s.word
 		row.stage.frame:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, 0)
 		Stage.Paint(row.stage, wide, high)
-		row.says:SetWidth(math.min(W.NOTE_W, wide * 0.6))
-		-- The ribbon of what More holds stands in the gap before it.
+		LayOffer(row, wide, high)
+		-- Said where the offer would stand, or, once there are cards, over them.
+		local none = row.offered > 0 or not Groups.Any()
+		row.says:ClearAllPoints()
+		if none then
+			row.says:SetWidth(math.floor(wide * 0.5) - math.floor(high * 0.17) - 20)
+			row.says:SetPoint("RIGHT", row.stage.frame, "RIGHT", -20, 0)
+		else
+			row.says:SetWidth(math.min(W.NOTE_W, wide * 0.6))
+			row.says:SetPoint("TOP", row.stage.frame, "TOP", 0, -12)
+		end
+		Stage.Bars(row.stage, not none)
+		-- The ribbon of what More holds stands in it, before the word.
 		local n = 0
 		for _, part in ipairs(row.marks or {}) do
 			if part.mark:IsShown() and row:PartOf(part.item.path) == row.more then
 				part.mark:ClearAllPoints()
-				part.mark:SetPoint("RIGHT", row.more, "LEFT", -1, n * 12)
-				n = n - 1
+				-- (One for all of them.)
+				part.mark:SetPoint("LEFT", row.more, "LEFT", 11, 0)
+				part.mark:SetFrameLevel(row.more:GetFrameLevel() + 2)
+				part.mark:SetShown(n == 0)
+				n = n + 1
 			end
 		end
+		row.more.labelX = n > 0 and 8 or 0
+		row.more.label:SetPoint("CENTER", row.more, "CENTER", row.more.labelX, 0)
 		return high
 	end,
 	Part = function(row, path)
@@ -853,7 +889,7 @@ local function Grid(row, width)
 		cols = cols - 1
 	end
 	local least = icon + 10
-	for _, b in ipairs(row.shown) do least = math.max(least, LayTile(b, w, m.fold, icon) + 8) end
+	for _, b in ipairs(row.shown) do least = math.max(least, LayTile(b, w, m.fold, icon) + 16) end
 	return cols, w, gap, icon, least
 end
 

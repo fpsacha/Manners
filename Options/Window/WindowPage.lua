@@ -361,7 +361,9 @@ local function Judge(sec)
 	-- What the page draws of it besides its rows, read with them, so a reflow asks nothing again:
 	-- whether it is off (its own switch, in its heading), its icon, how it stands and how many
 	-- of its settings were changed.
-	sec.isOff = sec.visible and sec.def.off ~= nil and sec.head ~= nil and ns.WindowBind.Value(sec.head.item) ~= true
+	local off = sec.def.off
+	sec.isOff = sec.visible and off ~= nil and (off.when and off.when() == true
+		or not off.when and sec.head ~= nil and ns.WindowBind.Value(sec.head.item) ~= true)
 	if sec.visible and UI.AsFold(sec) then
 		sec.says, sec.saysShort = UI.FoldSummary(sec)
 		-- Its switch cannot be used now: why, in that line's place.
@@ -986,24 +988,6 @@ local function LeavesOut(m)
 	return false
 end
 
-local LEAD_GAP = 10
--- Over the changed settings alone, the way to those of every page. Answers the y under it.
-local function PaintLead(m, y)
-	local view, x = UI.view, UI.Measures().x
-	local alone = UI.changedOnly == m.id
-	if not view.everything then
-		view.everything = UI.Words(view.child, "", ns.WindowWidgets.Theme.gold, function() UI.ShowChanged() end)
-	end
-	view.everything:SetShown(alone)
-	if alone then
-		view.everything:Say(L["Everything I changed: %d"]:format(#UI.AllChanged()))
-		view.everything:ClearAllPoints()
-		view.everything:SetPoint("TOPLEFT", view.child, "TOPLEFT", x, -y)
-		y = y + view.everything:GetHeight() + LEAD_GAP
-	end
-	return y
-end
-
 -- What is left free under the last thing on a page.
 local PAGE_FOOT = 24
 -- A list with the ones that are on first (the layout's `onFirst`), each with what is indented under
@@ -1041,7 +1025,7 @@ local function Paint(mode)
 		if UI.PageChanges() == 0 then UI.changedOnly = nil end
 	end
 	local alone = UI.changedOnly == m.id
-	local top = PaintLead(m, UI.Measures().top)
+	local top = UI.Measures().top
 	-- Which sections show, all of them, before any is placed: the links
 	-- down the page name the ones that are there.
 	for _, sec in ipairs(m.sections) do
@@ -1099,7 +1083,8 @@ local function Paint(mode)
 			if #run > 0 then Flush() end
 			folds[#folds + 1] = sec
 		else
-			if #folds > 0 then Flush() end
+			-- (`breaks`: it begins a pair of its own, so that two headings stand on one line.)
+			if #folds > 0 or sec.def.breaks then Flush() end
 			if sec.span then
 				Flush()
 				Flow.Whole(sec)

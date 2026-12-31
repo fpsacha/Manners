@@ -89,6 +89,8 @@ local function Add(out, item, sec, id, title)
 		label = Ask(B.Text, item, "name") or "", desc = Ask(B.Text, item, "desc"), choices = choices,
 		keywords = Keywords(item.path), first = first,
 		section = UI.SectionText(sec), page = title, aliases = Aliases(id), ref = ref,
+		-- The other page the same setting stands on.
+		also = (UI.Layout().twins or {})[item.path],
 		-- What the simple view leaves out is found after what it shows.
 		far = UI.OffShortList(item.path) == true,
 	}
@@ -150,8 +152,9 @@ local function Entries(withoutHeader)
 			local page = layout.pages[id]
 			if page and UI.PageVisible(id) then
 				for _, sec in ipairs(UI.Model(id).sections) do
-					for _, e in ipairs(sec.entries) do
-						if e.layout.again then
+					-- (A new profile's questions are found while they are asked.)
+					for _, e in ipairs(sec.def.asks and not sec.def.shows() and {} or sec.entries) do
+						if e.layout.again or e.layout.twin then
 							-- Found on the pages they are of.
 						elseif e.subs then
 							for _, sub in ipairs(e.subs) do
@@ -244,6 +247,7 @@ local function FillResult(b, hit)
 	-- The page by the word it has in the rail.
 	local page = hit.ref.page and rail and #UI.SectionPages(rail) == 1 and rail.title or hit.page
 	local where = UI.Plain(page or "") .. (section and (" > " .. UI.Plain(section)) or "")
+	if hit.also then where = L["%s, and %s"]:format(where, UI.Layout().pages[hit.also].title) end
 	-- Hidden behind a switch: the result opens that switch, and says so in place
 	-- of the way there, which the click takes for you.
 	if hit.first then where = L["Turn on %s first"]:format(UI.Plain(hit.first)) end
@@ -539,6 +543,11 @@ function UI.PlaceResults()
 	search.nothing:SetPoint("TOPLEFT", panel, "TOPLEFT", m.x, -TOP)
 	search.moreLine:ClearAllPoints()
 	search.moreLine:SetPoint("TOP", panel, "TOPLEFT", m.x + search.width / 2, -(TOP + search.rows * RESULT_H + 20))
+end
+
+-- The list as it stands, laid again at the window's size: more or fewer rows of it.
+function UI.LayResults()
+	if UI.Searching() then ShowPage(math.max(1, (search.first or 1) + (search.at or 1) - 1)) end
 end
 
 -- The box over the rail.

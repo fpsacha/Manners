@@ -555,6 +555,25 @@ local function PlaceLine(card, name, spec, text)
 	fs:Show()
 end
 
+-- A picture smaller than its look was drawn for: the two lines are parted by what they need.
+local function PartLines(card)
+	local name, reason = card.lines.name, card.lines.reason
+	local at, w, h = card.textAt, card.picW, card.picH
+	if not (at and at.name and at.reason and w and h and name:IsShown() and reason:IsShown()) then return end
+	-- (Two that stand side by side need nothing.)
+	if at.name.r <= at.reason.l or at.reason.r <= at.name.l then return end
+	local need = (W.TextHeight(name) + W.TextHeight(reason)) / 2
+	local apart = ((at.reason.t + at.reason.b) - (at.name.t + at.name.b)) / 2 * h
+	local by = math.ceil((need - apart) / 2)
+	if apart <= 0 or by <= 0 then return end
+	for fs, step in pairs({ [name] = by, [reason] = -by }) do
+		local spec = fs == name and at.name or at.reason
+		fs:ClearAllPoints()
+		fs:SetPoint("TOPLEFT", card.ground, "TOPLEFT", spec.l * w, -spec.t * h + step)
+		fs:SetPoint("BOTTOMRIGHT", card.ground, "TOPLEFT", spec.r * w, -spec.b * h + step)
+	end
+end
+
 -- A card's two lines, for the look it is showing: `at` is what the look's
 -- picture records for them (nil for a look without any). card.textAt and the
 -- rest are kept for the tests. Placed once the picture's size is known (Layout)
@@ -571,6 +590,7 @@ local function PlaceText(card)
 			if name == "reason" then HidePill(card) end
 		end
 	end
+	PartLines(card)
 end
 
 local function DressText(card, at)
@@ -643,6 +663,7 @@ local function PlayerClass()
 end
 
 local function TabTitle(tab)
+	if tab == "worn" then return L["Worn now"] end
 	if tab == "mine" then return L["For my class"] end
 	if tab == "all" then return L["All"] end
 	return ns.Looks.CATEGORY_TITLE[tab] or tab
@@ -661,15 +682,15 @@ local function Brief(row)
 	return row.dense or type(layout) == "table" and layout.brief == true
 end
 
--- The cards in view with For my class's first (card.shelf "mine"), each group
+-- The cards in view with the one worn first, then For my class's (card.shelf), each group
 -- in the order it came in.
 local function MineFirst(list)
 	local out = {}
-	for _, card in ipairs(list) do
-		if card.shelf == "mine" then out[#out + 1] = card end
-	end
-	for _, card in ipairs(list) do
-		if card.shelf ~= "mine" then out[#out + 1] = card end
+	for _, shelf in ipairs({ "worn", "mine", "" }) do
+		for _, card in ipairs(list) do
+			local own = (card.shelf == "worn" or card.shelf == "mine") and card.shelf or ""
+			if own == shelf then out[#out + 1] = card end
+		end
 	end
 	return out
 end
@@ -794,7 +815,7 @@ local function Why(row)
 	end
 	local own = p.profileStyle
 	if why ~= "profile" and type(own) == "string" and own ~= key and ns.Looks.list[own] then
-		text = text .. " " .. L["This profile's own look, which every character wears with the switch above off: %s."]:format(W.Trim((ns.Looks.Card(own))))
+		text = text .. " " .. L["This profile's own look, which every character wears with the class looks off: %s."]:format(W.Trim((ns.Looks.Card(own))))
 	end
 	row.whyShown = true
 	row.why:SetText(text)
@@ -882,7 +903,8 @@ local function PlaceHead(row, cat, y, width)
 		row.heads[cat] = head
 	end
 	-- A shelf's own name, For my class's on a dense gallery; how many cards it holds.
-	head.text:SetText(("%s  |cffd5c7b9%d|r"):format(TabTitle(cat), (row.shelfCounts or row.counts)[cat] or 0))
+	head.text:SetText(cat == "worn" and TabTitle(cat)
+		or ("%s  |cffd5c7b9%d|r"):format(TabTitle(cat), (row.shelfCounts or row.counts)[cat] or 0))
 	head:ClearAllPoints()
 	head:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 0, -y)
 	head:SetSize(width, HEAD_H)
@@ -951,7 +973,8 @@ KIND.themes = {
 			card.category = ns.Looks.Category(key)
 			-- The shelf it stands on: dense, a look made for the class on For
 			-- my class and on no other.
-			card.shelf = row.dense and mine[key] and "mine" or card.category
+			-- (And the look that is worn before all of them, by itself.)
+			card.shelf = row.dense and (card.selected and "worn" or mine[key] and "mine") or card.category
 			if row.shelfCounts then row.shelfCounts[card.shelf] = (row.shelfCounts[card.shelf] or 0) + 1 end
 			local title, line = ns.Looks.Card(key)
 			card.title:SetText(W.Trim(title))

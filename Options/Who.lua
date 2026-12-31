@@ -1178,7 +1178,7 @@ function Page.BuildWhoTab()
 			combatNoticePeople = CombatNotice(39.6, true),
 
 			-------------------------------------------------- what to cast
-			buffsHeader = { type = "header", name = L["What to cast"], order = 1 },
+			buffsHeader = { type = "header", name = L["Which buff"], order = 1 },
 			choice = {
 				type = "select",
 				name = L["Buff to offer"],

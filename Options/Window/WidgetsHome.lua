@@ -127,11 +127,11 @@ local function LayKind(r, k, width, high, says)
 	r.face:ClearAllPoints()
 	r.face:SetPoint("LEFT", r, "LEFT", 3, 0)
 	local x = k.face + 17
-	r.name:SetWidth(k.words)
-	r.line:SetWidth(k.words)
+	r.name:SetWidth(k.words - 12)
+	r.line:SetWidth(k.words - 12)
 	-- How long ago, where there is room for it beside what it was.
 	r.line:SetText(says and r.what .. ", " .. r.ago or r.what)
-	if says and W.Measure(r.line) > k.words then r.line:SetText(r.what) end
+	if says and W.Measure(r.line) > k.words - 12 then r.line:SetText(r.what) end
 	local words = math.ceil(W.TextHeight(r.name)) + W.UNDER + math.ceil(W.TextHeight(r.line))
 	r.name:ClearAllPoints()
 	r.name:SetPoint("TOPLEFT", r, "TOPLEFT", x, -math.floor((high - words) / 2))
@@ -348,7 +348,10 @@ KIND.ison = {
 
 local function Prompt() return ns.db.profile.prompt end
 
-local function CardsOn() return ns.OptionsPage.CardsOn() end
+local function CardsOn()
+	local on, later = ns.OptionsPage.CardsOn()
+	return on + later
+end
 
 -- Whether one of your own is reminded of; a warrior's shout for himself is its own switch.
 local function Reminded()
@@ -437,6 +440,9 @@ function Home.FootCount()
 	return L["%d of %d candles"]:format(s.rank, #s.ladder)
 end
 
+-- An empty bar still shows how far it goes.
+W.TRACK = { 0.925, 0.741, 0.471, 0.20 }
+
 -- A row of a list of goals, which Manners: Achievements draws too (Modules/Achievements/Goals.lua).
 function W.GoalLine(parent, press)
 	local g = CreateFrame("Button", nil, parent)
@@ -448,7 +454,7 @@ function W.GoalLine(parent, press)
 	g.name = W.Text(g, T.fonts.label, T.ink)
 	g.line = W.Text(g, T.fonts.small, T.hint)
 	for _, fs in ipairs({ g.name, g.line }) do W.Wrapping(fs) end
-	g.track, g.bar = W.Solid(g, "BORDER", 1, T.field), W.Solid(g, "ARTWORK", 1)
+	g.track, g.bar = W.Solid(g, "BORDER", 1, W.TRACK), W.Solid(g, "ARTWORK", 1)
 	W.Gradient(g.bar, "VERTICAL", { 0.659, 0.439, 0.227 }, { 0.816, 0.604, 0.345 })
 	g.count = W.Text(g, T.fonts.small, T.inkSoft)
 	g.count:SetJustifyH("RIGHT")
@@ -460,7 +466,24 @@ end
 -- How long ago, in the ledger's words.
 function W.Ago(seconds) return ns.Ledger.Ago(seconds) end
 
-local GOAL_BAR = 134
+local GOAL_BAR, GOAL_SHORT = 134, 60
+-- In a row `width` wide, its icon `size`: how long its bar is, how wide its number, and the room of
+-- its words. In a low window the words come first: a short bar, and none while nothing was counted.
+local function GoalRoom(g, width, size, right)
+	local number = math.max(52, math.ceil(W.Measure(g.count)))
+	local most = UI().Measures().kind.says and GOAL_BAR or g.share == 0 and 0 or GOAL_SHORT
+	local bar = g.share and math.max(0, math.min(most, math.floor(width * 0.28), width - size - number - right - 200)) or 0
+	return bar, number, width - size - 13 - number - right - 14 - (bar > 0 and bar + 14 or 0)
+end
+
+-- How high such a row has to be for its words, with air over and under them.
+function W.GoalNeed(g, width, size, right)
+	local _, _, room = GoalRoom(g, width, size, right or 0)
+	g.name:SetWidth(room)
+	g.line:SetWidth(room)
+	return math.ceil(W.TextHeight(g.name)) + W.UNDER + math.ceil(W.TextHeight(g.line)) + 16
+end
+
 -- `icon`: how large its icon is; `right`: room kept at its right end. One with no `share` has no
 -- bar, and its count is a day.
 function W.LayGoal(g, x, y, width, h, icon, right)
@@ -470,12 +493,11 @@ function W.LayGoal(g, x, y, width, h, icon, right)
 	g:SetPoint("TOPLEFT", g:GetParent(), "TOPLEFT", x, -y)
 	g:SetSize(width, h)
 	g.icon:SetSize(size, size)
-	local number = math.max(52, math.ceil(W.Measure(g.count)))
+	local bar, number, room = GoalRoom(g, width, size, right)
 	g.count:SetWidth(number + 1)
 	g.count:ClearAllPoints()
 	g.count:SetPoint("RIGHT", g, "RIGHT", -right, 0)
 	number = number + right
-	local bar = g.share and math.max(0, math.min(GOAL_BAR, math.floor(width * 0.28), width - size - number - 200)) or 0
 	for _, t in ipairs({ g.track, g.bar }) do
 		t:SetHeight(5)
 		t:ClearAllPoints()
@@ -485,7 +507,6 @@ function W.LayGoal(g, x, y, width, h, icon, right)
 	g.bar:SetWidth(math.max(1, bar * (g.share or 0)))
 	g.track:SetShown(bar > 0)
 	g.bar:SetShown(bar > 0 and g.share > 0)
-	local room = width - size - 13 - number - 14 - (bar > 0 and bar + 14 or 0)
 	g.name:SetWidth(room)
 	g.line:SetWidth(room)
 	local words = math.ceil(W.TextHeight(g.name)) + W.UNDER + math.ceil(W.TextHeight(g.line))

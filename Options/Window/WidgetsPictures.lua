@@ -603,13 +603,36 @@ function CARD.ask(kit)
 	kit:Arrow(146, 84, 92)
 end
 
--- Your own face, and the line you would whisper to Anna: the one place on Words with your face.
-function OFF.asking(kit)
+-- The line you would say to Anna, by your own face, and what comes of it: she gives you the buff.
+-- The one place on Words with your face.
+function FLEX.asking(kit, w, h, card)
 	local Ask = ns.Ask
 	local line = Ask.LINES[ns.db.profile.ask.line] or Ask.LINES[Ask.LINE_ORDER[1]]
 	line = ns.Swap(ns.Swap(line, "{name}", NAMES.anna), "{class}", ClassName(Side().anna[2]))
-	kit:Face("me", 3, 12, 76)
-	kit:Bubble(ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or ""), 96, 25, 372, 51, WHISPER, 19, false, true, true)
+	line = ns.Swap(line, "{buff}", ns.SpellNameFor(ns.caps.class == "PRIEST" and 1459 or 1243) or "")
+	local two = h >= 150
+	local s = math.min(64, math.floor(two and (h - 24) / 2 or h - 8))
+	local top = two and (h - 2 * s - 22) / 2 or (h - s) / 2
+	kit:Face("me", 4, top, s)
+	kit:Bubble(line, s + 22, top + 2, w - s - 24, s - 4, WHISPER, 17, false, true, true)
+	if not two then return end
+	local y = top + s + 22
+	local x = w - 4 - s - 124 - s
+	kit:Face("me", x, y, s)
+	kit:Sign("arrow", x + s + 8, y + s / 2 - 12, 24):SetTexCoord(3 / 8, 2 / 8, 0, 1)
+	kit:Icon(card.theirs, x + s + 40, y + (s - 44) / 2, 44)
+	kit:Sign("arrow", x + s + 92, y + s / 2 - 12, 24):SetTexCoord(3 / 8, 2 / 8, 0, 1)
+	kit:Face("anna", w - 4 - s, y, s)
+end
+
+-- Your mana low, and your buff kept back.
+function OFF.manalow(kit)
+	kit:Face("me", 3, 8, 70)
+	kit:Fill(3, 88, 72, 9, DARK, "ARTWORK", 1)
+	kit:File("Interface\\TargetingFrame\\UI-StatusBar", 4, 89, 15, 7, "ARTWORK", 2):SetVertexColor(BARS.mana[1], BARS.mana[2], BARS.mana[3], 1)
+	kit:Sign("arrow", 96, 34, 26)
+	kit:Icon((Given()), 142, 20, 56, "none")
+	kit:Mark(false, 178, 56, 26)
 end
 
 -- A place, and the profile it brings, twice.

@@ -440,7 +440,7 @@ do
 		UI.ShowPart("appearance", "appearance.themes")
 		local item = ns.WindowBind.Item("appearance.keycap")
 		local values = ns.WindowBind.Values(item)
-		if not (values[1] and values[1][2] == L["As the look has it (shown)"]) then
+		if not (values[1] and values[1][2] == L["Same as the look (shown)"]) then
 			fail(scenario, "the key's first choice does not say what Frost Mage does: " .. tostring(values[1] and values[1][2]))
 		end
 		if UI.RowShown("appearance.gryphons") then fail(scenario, "Glass's gryphons are offered on Frost Mage") end

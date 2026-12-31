@@ -788,7 +788,7 @@ function UI.PaintFooter()
 	changed:SetShown(count > 0)
 	if count > 0 then
 		changed.chosen = UI.changedOnly == UI.page
-		local w = W.ButtonLabel(changed, count == 1 and L["Show the changed one"] or L["Show the %d changed"]:format(count)) + 16
+		local w = W.ButtonLabel(changed, changed.chosen and L["Show the whole page"] or count == 1 and L["Show the changed one"] or L["Show the %d changed"]:format(count)) + 16
 		changed:SetWidth(w)
 		changed.label:ClearAllPoints()
 		changed.label:SetPoint("CENTER", changed, "CENTER", changed.labelX, 0)

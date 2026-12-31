@@ -42,6 +42,8 @@ local x0, wide, between, half, M
 -- The share of the width the first of two halves has on a page that says so (the layout's
 -- `split`); its sections name the half they stand in (`half`).
 local split
+-- Whether the first heading of a page of changed settings has been laid; nil on any other page.
+local led
 
 -- How many columns a page of this width has.
 function UI.ColumnsFor(width)
@@ -247,6 +249,9 @@ local function TitleCell(sec, width)
 	local says, press
 	local less
 	if sec.def.aside then says, press, less = sec.def.aside() end
+	-- Over the changed settings alone, in the first heading: the way to those of every page.
+	local leads = led == false
+	if leads then says, press, less, led = L["Everything I changed: %d"]:format(#UI.AllChanged()), UI.ShowChanged, nil, true end
 	-- (Beside the switch, where there is one; short words where the long ones have no room.)
 	local far = head and W.SWITCH_W + 14 or 0
 	if says then
@@ -258,6 +263,7 @@ local function TitleCell(sec, width)
 		sec.beside:Say(says, press and T.gold or T.inkSoft)
 		if less and width - far - sec.beside:GetWidth() - 60 < UI.TextWidth(title, 23) then sec.beside:Say(less, T.inkSoft) end
 		room = width - far - sec.beside:GetWidth() - 16
+		if leads then UI.view.everything = sec.beside end
 	elseif sec.beside then
 		sec.beside:Hide()
 	end
@@ -536,7 +542,9 @@ local function OffCell(sec, width)
 	end }
 end
 
-local function IsOff(sec) return sec.isOff == true and Usable(sec.head) and not UI.Flat() end
+local function IsOff(sec)
+	return sec.isOff == true and (sec.def.off.when ~= nil or Usable(sec.head)) and not UI.Flat()
+end
 
 ---------------------------------------------------------------------------
 -- a section's rows, put together
@@ -749,6 +757,8 @@ end
 -- `m` gets how many columns the page has.
 function Flow.Begin(m)
 	M = UI.Measures()
+	led = nil
+	if UI.changedOnly == m.id then led = false end
 	split = m.page.split
 	x0, wide, between = M.x, UI.PageWidth(), M.columns
 	W.LINE = M.row

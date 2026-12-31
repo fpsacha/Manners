@@ -378,6 +378,7 @@ local function Scene(st)
 		local hole = W.Solid(f, "BORDER", 1, { 0.055, 0.035, 0.040, 1 })
 		hole:SetPoint("TOPLEFT", edge, "TOPLEFT", 1, -1)
 		hole:SetPoint("BOTTOMRIGHT", edge, "BOTTOMRIGHT", -1, 1)
+		edge.hole = hole
 		st.slots[i] = edge
 	end
 	st.edge = W.Plate(f, "Line", "BORDER", 3)
@@ -414,6 +415,14 @@ local function LayScene(st, w, h)
 	local side, pitch = math.floor(h * 0.043), h * 0.0513
 	for i, slot in ipairs(st.slots) do
 		Put(slot, math.floor(cx + (i - (SLOTS + 1) / 2) * pitch - side / 2), math.floor(h * 0.935), side, side)
+	end
+end
+
+-- The action bar's places at the foot of the picture: there with cards over them.
+function Stage.Bars(st, on)
+	for _, slot in ipairs(st.slots) do
+		slot:SetShown(on)
+		slot.hole:SetShown(on)
 	end
 end
 

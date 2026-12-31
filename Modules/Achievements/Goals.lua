@@ -60,6 +60,17 @@ local function Dress(g, icon, started, name, line)
 	g.line:SetText(line or "")
 end
 
+-- How high each row of a list is at the least: as the one with the most to say needs.
+local function Each(row, width)
+	local m = Measures()
+	local high = m.fold
+	for i = 1, row.count do
+		local g = row.lines[i]
+		high = math.max(high, W.GoalNeed(g, width, m.foldIcon, g.star:IsShown() and STAR or 0))
+	end
+	return high
+end
+
 -- `Fill(row, st)` dresses the rows and answers how many there are; `empty(row)`: what stands there
 -- while there is none; `note(row)`: a sentence under them, on the module's own page.
 local function List(kind, Fill, empty, note)
@@ -79,7 +90,7 @@ local function List(kind, Fill, empty, note)
 		end,
 		Layout = function(row, width)
 			local m = Measures()
-			local all = row.fill or MANY * m.fold
+			local all = row.fill or MANY * Each(row, width)
 			if row.count == 0 then
 				row.nothing:Lay(width, all, empty(row))
 				return all
@@ -95,7 +106,8 @@ local function List(kind, Fill, empty, note)
 		end,
 		Cells = function(row, width)
 			local m = Measures()
-			local out = { { h = MANY * m.fold, most = MANY * m.foldMost, spans = MANY, kind = "row" } }
+			local each = Each(row, width)
+			local out = { { h = MANY * each, most = MANY * math.max(each, m.foldMost), spans = MANY, kind = "row" } }
 			local says = note and row.count > 0 and ns.WindowUI.page == "achievements" and note(row) or nil
 			row.note:SetShown(says ~= nil)
 			if says then
@@ -128,7 +140,7 @@ List("achievementWeek", function(row, st)
 end, function() return L["Reach all three and the week counts."] end, function(row)
 	local week = row.week
 	local says = week.over and L["All three reached: this week counts."] or L["Reach all three and the week counts."]
-	if week.kept < week.asks then says = says .. " " .. L["%d of %d weeks for the %s seal."]:format(week.kept, week.asks, week.season.name) end
+	if week.kept < week.asks then return L["%d of %d weeks for the %s seal."]:format(week.kept, week.asks, week.season.name) end
 	return says
 end)
 
@@ -148,7 +160,7 @@ List("achievementNext", function(row, st)
 		local value, goal, pinned = A.Value(st, def), def.goals[A.TierOf(st, def) + 1], A.IsPinned(st, def)
 		g.def, g.share = def, A.Closeness(st, def)
 		Dress(g, def.icon, value > 0, def.name, def.desc)
-		g.count:SetText(L["%s / %s"]:format(Art.Num(value), Art.Num(goal)))
+		g.count:SetText(L["%s of %s"]:format(Art.Num(value), Art.Num(goal)))
 		-- Only a pinned one has its star here, to take the pin off.
 		Art.StarLook(g.star, def, pinned)
 		g.star:SetShown(pinned)
